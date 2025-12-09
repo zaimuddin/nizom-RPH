@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <base target="_top">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Pemantauan - nizom RPH</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <!-- Babel untuk JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <!-- Font Inter & Calibri -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+      body { background-color: #f8fafc; font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; }
+      .font-calibri { font-family: 'Calibri', 'Segoe UI', sans-serif; }
+      
+      /* Scrollbar Halus */
+      .custom-scrollbar::-webkit-scrollbar { height: 10px; width: 10px; }
+      .custom-scrollbar::-webkit-scrollbar-track { background: #f1f5f9; }
+      .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 5px; border: 2px solid #f1f5f9; }
+      .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+      
+      /* Animasi */
+      @keyframes fadeIn { from { opacity: 0; transform: scale(0.98); } to { opacity: 1; transform: scale(1); } }
+      .animate-fadeIn { animation: fadeIn 0.2s ease-out forwards; }
+
+      /* Sticky Positioning Logic */
+      th.sticky-corner { z-index: 40; }
+      th.sticky-header { z-index: 30; }
+      td.sticky-col    { z-index: 20; }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+      const { useState, useEffect, useMemo, useRef } = React;
+      const { createPortal } = ReactDOM;
+
+      // --- 1. IKON SVG ---
+      const IconChevronDown = ({ size = 16, className }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="m6 9 6 6 6-6"/></svg>;
+      const IconFilter = ({ size = 16, className }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>;
+      const IconCheck = ({ size = 16, className }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className={className}><polyline points="20 6 9 17 4 12"/></svg>;
+      const IconX = ({ size = 16, className }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M18 6 6 18"/><path d="m6 6 18 12"/></svg>;
+      const IconStar = ({ size = 14, className }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" stroke="none" className={className}><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>;
+      const IconConstruction = ({ size = 14, className }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><rect x="2" y="6" width="20" height="8" rx="1"/><path d="M17 14v7"/><path d="M7 14v7"/><path d="M17 3v3"/><path d="M7 3v3"/><path d="M10 14 2.3 6.3"/><path d="m14 6 7.7 7.7"/><path d="m8 6 8 8"/></svg>;
+      const IconUser = ({ size = 20, className }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>;
+      const IconMail = ({ size = 14, className }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>;
+      const IconDownload = ({ size = 14, className }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>;
+
+      // --- 2. DATA UTILITI ---
+
+      const TEACHERS = [
+        { id: 1, name: "MARTINI BINTI ALI", role: "Guru Kanan Bahasa" },
+        { id: 2, name: "MUHAMMAD AMIN RULMUTMINI BIN CHE AHMAD", role: "Guru Akademik" },
+        { id: 3, name: "SITI NURHALIZA", role: "Guru Akademik" },
+        { id: 4, name: "AHMAD ZAKI", role: "Guru Akademik" },
+        { id: 5, name: "WAN AZIZAH", role: "Guru Akademik" },
+        { id: 6, name: "DR. ROSLI", role: "Guru Cemerlang" },
+        { id: 7, name: "NORAINI AHMAD", role: "Guru Akademik" },
+      ];
+
+      const SUBJECTS = ["Bahasa Melayu", "Bahasa Arab", "Pendidikan Islam", "PJPK", "Sejarah", "Matematik", "Sains", "Geografi"];
+      const FORMS = ["1", "2", "3", "4", "5"];
+      
+      const getSubjectColor = (subject) => {
+        const colors = [
+          "bg-amber-50 border-amber-200 text-amber-900", 
+          "bg-emerald-50 border-emerald-200 text-emerald-900",
+          "bg-lime-50 border-lime-200 text-lime-900", 
+          "bg-sky-50 border-sky-200 text-sky-900", 
+          "bg-rose-50 border-rose-200 text-rose-900", 
+          "bg-violet-50 border-violet-200 text-violet-900", 
+        ];
+        let hash = 0;
+        for (let i = 0; i < subject.length; i++) hash = subject.charCodeAt(i) + ((hash << 5) - hash);
+        return colors[Math.abs(hash) % colors.length];
+      };
+
+      const generateWeeks = () => {
+        const weeks = [];
+        let currentDate = new Date('2026-01-04');
+        let weekNum = 1;
+        while (currentDate.getFullYear() === 2026) {
+          const endDate = new Date(currentDate);
+          endDate.setDate(endDate.getDate() + 6);
+          const formatDate = (d) => `${d.getDate()}/${d.getMonth()+1}`;
+          weeks.push({
+            label: `M${weekNum}: ${formatDate(currentDate)}-${formatDate(endDate)}`,
+            value: `week-${weekNum}`,
+          });
+          currentDate = new Date(endDate);
+          currentDate.setDate(currentDate.getDate() + 1);
+          weekNum++;
+        }
+        return weeks;
+      };
+
+      const generateMockRPH = () => {
+        const data = {};
+        
+        const createRPH = (subj, clsForm, clsName, isComplete = true) => ({
+             id: `rph-${Math.random()}`,
+             status: isComplete ? "SELESAI" : "BELUM",
+             subject: subj,
+             shortSubject: subj.match(/\b(\w)/g).join('').toUpperCase(), 
+             className: `${clsForm} ${clsName}`,
+             verified: isComplete && Math.random() > 0.6,
+             content: {
+                topik: "Contoh Topik Pembelajaran",
+                objektif: "Murid dapat menguasai sekurang-kurangnya 3 isi pelajaran.",
+                aktiviti: "1. Set Induksi\n2. Aktiviti Berkumpulan\n3. Pembentangan\n4. Penutup",
+                refleksi: "Objektif tercapai bagi 25/30 murid."
+             }
+        });
+
+        TEACHERS.forEach(t => {
+          data[t.id] = [[], [], [], [], []]; 
+
+          if (t.id === 1) {
+             data[t.id][1].push(createRPH("Bahasa Melayu", "5", "Cempaka"));
+             data[t.id][1].push(createRPH("Bahasa Melayu", "5", "Firus"));
+             data[t.id][1].push(createRPH("Sejarah", "4", "Anggerik", false));
+             data[t.id][0].push(createRPH("Bahasa Melayu", "3", "Bestari"));
+          } 
+          else {
+             [0, 1, 2, 3, 4].forEach(dayIdx => {
+                const count = Math.random() > 0.7 ? Math.floor(Math.random() * 4) : (Math.random() > 0.4 ? 1 : 0);
+                for(let i=0; i<count; i++) {
+                   const subj = SUBJECTS[Math.floor(Math.random() * SUBJECTS.length)];
+                   const form = FORMS[Math.floor(Math.random() * FORMS.length)];
+                   const cls = ["Al-Farabi", "Al-Ghazali", "Ibnu Sina", "Ar-Razi"][Math.floor(Math.random() * 4)];
+                   const isDone = Math.random() > 0.2;
+                   data[t.id][dayIdx].push(createRPH(subj, form, cls, isDone));
+                }
+             });
+          }
+        });
+        return data;
+      };
+
+      // --- 3. KOMPONEN KECIL ---
+
+      function HeaderDropdown({ value, options, onChange, alignRight = false }) {
+        const [isOpen, setIsOpen] = useState(false);
+        const containerRef = useRef(null);
+        const [coords, setCoords] = useState({ top: 0, left: 0, width: 0 });
+
+        const updateCoords = () => {
+          if (containerRef.current) {
+            const rect = containerRef.current.getBoundingClientRect();
+            setCoords({
+              top: rect.bottom + window.scrollY,
+              left: alignRight ? rect.right + window.scrollX - 220 : rect.left + window.scrollX,
+              width: 220
+            });
+          }
+        };
+
+        useEffect(() => {
+          if (isOpen) {
+            updateCoords();
+            window.addEventListener('scroll', updateCoords, true);
+            window.addEventListener('resize', updateCoords);
+          }
+          return () => {
+             window.removeEventListener('scroll', updateCoords, true);
+             window.removeEventListener('resize', updateCoords);
+          };
+        }, [isOpen]);
+
+        useEffect(() => {
+           const handleClickOutside = (e) => {
+              const portal = document.getElementById('dropdown-portal');
+              if (containerRef.current && !containerRef.current.contains(e.target) && (!portal || !portal.contains(e.target))) {
+                 setIsOpen(false);
+              }
+           };
+           if (isOpen) document.addEventListener('mousedown', handleClickOutside);
+           return () => document.removeEventListener('mousedown', handleClickOutside);
+        }, [isOpen]);
+
+        const selectedLabel = options.find(o => o.value === value)?.label || value;
+
+        const dropdownMenu = isOpen ? createPortal(
+          <div 
+             id="dropdown-portal"
+             className="absolute z-[9999] bg-white border border-gray-200 rounded-lg shadow-xl max-h-80 overflow-y-auto animate-fadeIn custom-scrollbar"
+             style={{ top: coords.top + 4, left: coords.left, width: coords.width }}
+          >
+             {options.map((opt) => (
+                <button
+                   key={opt.value}
+                   onClick={() => { onChange(opt.value); setIsOpen(false); }}
+                   className={`w-full text-left px-4 py-2 text-xs font-semibold border-b border-gray-100 last:border-0 hover:bg-blue-50 transition-colors ${value === opt.value ? 'bg-blue-50 text-blue-700' : 'text-gray-700'}`}
+                >
+                   {opt.label}
+                </button>
+             ))}
+          </div>,
+          document.body
+        ) : null;
+
+        return (
+           <div ref={containerRef} className="relative inline-block">
+              <button 
+                 onClick={() => setIsOpen(!isOpen)}
+                 className="flex items-center gap-2 bg-white border border-gray-300 hover:border-blue-400 hover:shadow-sm px-3 py-1.5 rounded-lg transition-all group"
+              >
+                 <span className="text-xs font-bold text-gray-700 group-hover:text-blue-700 truncate max-w-[140px]">{selectedLabel}</span>
+                 <IconChevronDown size={14} className="text-gray-400 group-hover:text-blue-500" />
+              </button>
+              {dropdownMenu}
+           </div>
+        );
+      }
+
+      function MultiSelect({ label, options, selected, onChange }) {
+        const [isOpen, setIsOpen] = useState(false);
+        const containerRef = useRef(null);
+
+        useEffect(() => {
+           const handleClick = (e) => {
+              if (containerRef.current && !containerRef.current.contains(e.target)) setIsOpen(false);
+           };
+           document.addEventListener("mousedown", handleClick);
+           return () => document.removeEventListener("mousedown", handleClick);
+        }, []);
+
+        const toggle = (opt) => {
+           if (selected.includes(opt)) onChange(selected.filter(s => s !== opt));
+           else onChange([...selected, opt]);
+        };
+
+        const displayLabel = selected.length > 0 ? selected.join(', ') : label;
+
+        return (
+           <div ref={containerRef} className="relative w-full h-full">
+              <button 
+                 onClick={() => setIsOpen(!isOpen)}
+                 className="w-full h-full flex justify-between items-center bg-white border border-gray-300 px-3 py-2 rounded-lg text-xs font-semibold text-gray-600 hover:border-blue-400 hover:shadow-sm transition-all"
+                 title={selected.length > 0 ? displayLabel : label}
+              >
+                 <span className="truncate block max-w-full text-left">
+                    {displayLabel}
+                 </span>
+                 <IconFilter size={12} className="text-gray-400 flex-shrink-0 ml-2" />
+              </button>
+              {isOpen && (
+                 <div className="absolute top-full left-0 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-xl z-50 max-h-60 overflow-y-auto p-1 custom-scrollbar">
+                    {options.map(opt => (
+                       <div key={opt} onClick={() => toggle(opt)} className="flex items-center gap-2 px-2 py-2 hover:bg-gray-50 cursor-pointer rounded text-xs select-none">
+                          <div className={`w-3 h-3 border rounded flex items-center justify-center ${selected.includes(opt) ? 'bg-blue-600 border-blue-600' : 'border-gray-300'}`}>
+                             {selected.includes(opt) && <IconCheck size={10} className="text-white" />}
+                          </div>
+                          <span className="text-gray-700">{opt}</span>
+                       </div>
+                    ))}
+                 </div>
+              )}
+           </div>
+        );
+      }
+
+      function TeacherHeaderFilter({ options, selectedIds, onChange }) {
+         const [isOpen, setIsOpen] = useState(false);
+         const containerRef = useRef(null);
+
+         useEffect(() => {
+           const handleClick = (e) => {
+              if (containerRef.current && !containerRef.current.contains(e.target)) setIsOpen(false);
+           };
+           document.addEventListener("mousedown", handleClick);
+           return () => document.removeEventListener("mousedown", handleClick);
+         }, []);
+
+         const toggleTeacher = (id) => {
+            if (selectedIds.includes(id)) {
+                onChange(selectedIds.filter(tid => tid !== id));
+            } else {
+                onChange([...selectedIds, id]);
+            }
+         };
+
+         const isFiltered = selectedIds.length > 0;
+
+         return (
+            <div ref={containerRef} className="relative inline-block w-full">
+               <button 
+                  onClick={() => setIsOpen(!isOpen)}
+                  className="w-full flex items-center justify-between hover:bg-gray-200 p-1.5 rounded transition-colors group"
+               >
+                  <div className="flex items-center gap-2 overflow-hidden">
+                     <IconUser size={16} className="text-gray-500 flex-shrink-0" />
+                     <span className="text-xs font-black text-gray-700 uppercase tracking-widest truncate">
+                        {isFiltered ? 'GURU (Ditapis)' : 'GURU'}
+                     </span>
+                  </div>
+                  <IconFilter size={12} className={`flex-shrink-0 transition-colors ${isFiltered ? 'text-blue-600' : 'text-gray-400 group-hover:text-gray-600'}`} />
+               </button>
+               
+               {isOpen && (
+                  <div className="absolute top-full left-0 mt-1 w-64 bg-white border border-gray-200 rounded-lg shadow-xl z-50 max-h-60 overflow-y-auto p-1 custom-scrollbar font-normal text-left">
+                     <div 
+                        onClick={() => { onChange([]); setIsOpen(false); }}
+                        className="px-3 py-2 hover:bg-red-50 text-red-600 cursor-pointer rounded text-xs font-bold border-b border-gray-100 mb-1"
+                     >
+                        Reset Tapisan (Papar Semua)
+                     </div>
+                     {options.map(t => {
+                        const isSelected = selectedIds.includes(t.id);
+                        return (
+                           <div 
+                              key={t.id} 
+                              onClick={() => toggleTeacher(t.id)} 
+                              className={`px-3 py-2 hover:bg-blue-50 cursor-pointer rounded text-xs flex items-center gap-2 mb-0.5 ${isSelected ? 'bg-blue-50 text-blue-700 font-bold' : 'text-gray-700'}`}
+                           >
+                              <div className={`w-3 h-3 border rounded flex items-center justify-center bg-white ${isSelected ? 'border-blue-600' : 'border-gray-300'}`}>
+                                 {isSelected && <IconCheck size={10} className="text-blue-600" />}
+                              </div>
+                              {t.name}
+                           </div>
+                        );
+                     })}
+                  </div>
+               )}
+            </div>
+         );
+      }
+
+      function RPHModal({ rph, teacherName, onClose, onVerify }) {
+        if (!rph) return null;
+        return (
+          <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm animate-fadeIn">
+            <div className="bg-white rounded-xl shadow-2xl w-full max-w-lg overflow-hidden flex flex-col max-h-[90vh]">
+              <div className="bg-gradient-to-r from-blue-600 to-indigo-600 p-4 flex justify-between items-start text-white shadow-md">
+                <div className="flex flex-col gap-1">
+                   <h3 className="font-bold text-lg font-calibri leading-tight">{rph.subject}</h3>
+                   <div className="flex flex-col text-xs text-blue-100 opacity-90">
+                      <span>Kelas: <span className="font-semibold text-white">{rph.className}</span></span>
+                      <span>Guru: <span className="font-semibold text-white">{teacherName}</span></span>
+                   </div>
+                </div>
+                <button onClick={onClose} className="hover:bg-white/20 p-1.5 rounded-full transition-colors"><IconX size={20}/></button>
+              </div>
+              
+              <div className="overflow-y-auto flex-1 custom-scrollbar bg-gray-50">
+                <div className="p-4 space-y-4">
+                   <div className="bg-white p-3 rounded-lg border border-gray-200 shadow-sm">
+                      <span className="text-[10px] font-bold text-blue-500 uppercase tracking-wider mb-1 block">Topik</span>
+                      <p className="text-sm font-semibold text-gray-800">{rph.content.topik}</p>
+                   </div>
+                   <div className="bg-white p-3 rounded-lg border border-gray-200 shadow-sm">
+                      <span className="text-[10px] font-bold text-green-500 uppercase tracking-wider mb-1 block">Objektif</span>
+                      <p className="text-sm text-gray-700">{rph.content.objektif}</p>
+                   </div>
+                   <div className="bg-white p-3 rounded-lg border border-gray-200 shadow-sm">
+                      <span className="text-[10px] font-bold text-purple-500 uppercase tracking-wider mb-1 block">Aktiviti</span>
+                      <p className="text-sm text-gray-700 whitespace-pre-line leading-relaxed">{rph.content.aktiviti}</p>
+                   </div>
+                   <div className="bg-white p-3 rounded-lg border border-gray-200 shadow-sm">
+                      <span className="text-[10px] font-bold text-orange-500 uppercase tracking-wider mb-1 block">Refleksi</span>
+                      <p className="text-sm text-gray-700 italic">"{rph.content.refleksi}"</p>
+                   </div>
+                </div>
+              </div>
+              <div className="p-3 bg-white border-t border-gray-200 text-right flex justify-end gap-2">
+                 <button onClick={onVerify} className="px-5 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg text-sm font-bold transition-colors flex items-center gap-2 shadow-sm">
+                     <IconCheck size={16} /> Disahkan
+                 </button>
+                 <button onClick={onClose} className="px-5 py-2 bg-gray-100 hover:bg-gray-200 text-gray-800 rounded-lg text-sm font-bold transition-colors">
+                     Tutup
+                 </button>
+              </div>
+            </div>
+          </div>
+        );
+      }
+
+      // --- 4. APP UTAMA ---
+      function App() {
+        const [viewMode, setViewMode] = useState('full');
+        const [selectedWeek, setSelectedWeek] = useState('week-1');
+        const [filterSubject, setFilterSubject] = useState([]);
+        const [filterForm, setFilterForm] = useState([]);
+        const [filterTeacherIds, setFilterTeacherIds] = useState([]); 
+        
+        const [rphData, setRphData] = useState(generateMockRPH());
+        // ModalData kini menyimpan lebih banyak konteks
+        const [modalData, setModalData] = useState(null); // { rph, teacherName, teacherId, dayIndex }
+        const [currentDayIdx, setCurrentDayIdx] = useState(1);
+        const IS_ADMIN = true; 
+
+        const weeks = generateWeeks();
+        const DAYS = [
+          { name: "AHAD", date: "04/01" },
+          { name: "ISNIN", date: "05/01" }, 
+          { name: "SELASA", date: "06/01" },
+          { name: "RABU", date: "07/01" },
+          { name: "KHAMIS", date: "08/01" },
+        ];
+
+        const totalCompleted = useMemo(() => {
+          let count = 0;
+          Object.values(rphData).forEach(dayArr => {
+            dayArr.forEach(rphList => {
+               count += rphList.filter(r => r.status === "SELESAI").length;
+            });
+          });
+          return count;
+        }, [rphData]);
+
+        // Toggle checkbox di grid
+        const toggleVerify = (teacherId, dayIndex, rphId) => {
+           if (!IS_ADMIN) return;
+           const newData = { ...rphData };
+           const rphList = newData[teacherId][dayIndex];
+           const rphIdx = rphList.findIndex(r => r.id === rphId);
+           if (rphIdx !== -1) {
+              rphList[rphIdx].verified = !rphList[rphIdx].verified;
+              setRphData(newData);
+           }
+        };
+
+        // Fungsi khusus untuk butang dalam modal (Force True)
+        const markAsVerified = (teacherId, dayIndex, rphId) => {
+           if (!IS_ADMIN) return;
+           const newData = { ...rphData };
+           const rphList = newData[teacherId][dayIndex];
+           const rphIdx = rphList.findIndex(r => r.id === rphId);
+           // Hanya update jika belum verified
+           if (rphIdx !== -1) {
+              if (!rphList[rphIdx].verified) {
+                 rphList[rphIdx].verified = true;
+                 setRphData(newData);
+              }
+           }
+        };
+
+        const handleVerifyFromModal = () => {
+           if (modalData) {
+               markAsVerified(modalData.teacherId, modalData.dayIndex, modalData.rph.id);
+               setModalData(null); // Tutup modal
+           }
+        };
+
+        const handleRphClick = (rph, teacherName, teacherId, dayIndex) => {
+           if (rph.status === "SELESAI") {
+              setModalData({ rph, teacherName, teacherId, dayIndex });
+           }
+        };
+
+        const renderCell = (teacher, dayIndex) => {
+          const rphList = rphData[teacher.id][dayIndex];
+          
+          if (!rphList || rphList.length === 0) return <div className="h-full min-h-[60px] bg-gray-50/30 rounded border border-dashed border-gray-200 flex items-center justify-center"><span className="text-[10px] text-gray-300">-</span></div>;
+
+          return (
+             <div className="flex flex-col gap-2">
+                {rphList.map((rph) => {
+                   if (filterSubject.length > 0 && !filterSubject.includes(rph.subject)) return null;
+                   if (filterForm.length > 0 && !filterForm.some(f => rph.className.includes(f))) return null;
+
+                   const colorClass = getSubjectColor(rph.subject);
+                   const isDone = rph.status === "SELESAI";
+
+                   return (
+                      <div key={rph.id} className={`rounded-lg p-2 border shadow-sm transition-all hover:shadow-md ${colorClass} group relative`}>
+                         <div className="flex items-center justify-between gap-2">
+                            <div className="flex-shrink-0 pt-0.5 self-start" title={rph.status}>
+                               {isDone ? 
+                                 <IconStar className="text-yellow-500 drop-shadow-sm" size={14} /> : 
+                                 <IconConstruction className="text-gray-400 opacity-60" size={14} />
+                               }
+                            </div>
+                            
+                            <button 
+                              onClick={() => handleRphClick(rph, teacher.name, teacher.id, dayIndex)} 
+                              className={`flex-1 text-left min-w-0 ${isDone ? 'cursor-pointer' : 'cursor-default'}`}
+                            >
+                               <div className="text-[11px] font-black leading-tight opacity-90 break-words">{rph.subject}</div>
+                               <div className="text-[10px] font-medium truncate opacity-75 mt-0.5">{rph.className}</div>
+                            </button>
+
+                            <div className="flex-shrink-0 self-start pt-0.5">
+                               {isDone && IS_ADMIN ? (
+                                  <div 
+                                    onClick={(e) => { e.stopPropagation(); toggleVerify(teacher.id, dayIndex, rph.id); }}
+                                    className={`w-4 h-4 rounded border cursor-pointer flex items-center justify-center transition-all ${rph.verified ? 'bg-blue-600 border-blue-600 shadow-sm' : 'bg-white/50 border-gray-400 hover:border-blue-500'}`}
+                                  >
+                                    {rph.verified && <IconCheck size={10} className="text-white" />}
+                                  </div>
+                               ) : (
+                                  rph.verified && <IconCheck size={14} className="text-blue-600" />
+                               )}
+                            </div>
+                         </div>
+                      </div>
+                   );
+                })}
+             </div>
+          );
+        };
+
+        const renderRows = useMemo(() => {
+           const filteredTeachers = filterTeacherIds.length > 0
+             ? TEACHERS.filter(t => filterTeacherIds.includes(t.id)) 
+             : TEACHERS;
+
+           return filteredTeachers.map((teacher, tIdx) => {
+              const teacherRPH = rphData[teacher.id];
+              let done = 0, pending = 0, verified = 0;
+              teacherRPH.forEach(list => {
+                 list.forEach(r => {
+                    if (r.status === "SELESAI") done++; else pending++;
+                    if (r.verified) verified++;
+                 });
+              });
+
+              return (
+                 <tr key={teacher.id} className="hover:bg-gray-50/50 transition-colors">
+                    <td className="sticky-col sticky left-0 z-20 bg-white border-r border-b border-gray-200 p-0 align-top shadow-[2px_0_5px_-2px_rgba(0,0,0,0.05)]">
+                       <div className="flex flex-col justify-between h-full p-3 relative min-h-[5rem]">
+                          <div className="flex items-start gap-1">
+                             <span className="text-xs font-bold text-gray-300 min-w-[1.1rem] mt-0.5">{tIdx + 1}</span>
+                             <div className="pr-4">
+                                <p className="text-sm font-bold text-gray-800 leading-tight mb-0.5 line-clamp-5">{teacher.name}</p>
+                                <p className="text-[10px] text-gray-400 font-medium">{teacher.role}</p>
+                             </div>
+                          </div>
+                          <div className="flex gap-2 self-end mt-2 opacity-60 group-hover:opacity-100 transition-opacity">
+                             <button className="p-1 hover:bg-gray-100 rounded text-gray-500 hover:text-blue-600" title="Hantar Emel">
+                                <IconMail size={14} />
+                             </button>
+                             <button className="p-1 hover:bg-gray-100 rounded text-gray-500 hover:text-green-600" title="Muat Turun RPH">
+                                <IconDownload size={14} />
+                             </button>
+                          </div>
+                       </div>
+                    </td>
+
+                    {DAYS.map((day, dIdx) => {
+                       if (viewMode === 'today' && dIdx !== currentDayIdx) return null;
+                       return (
+                          <td key={dIdx} className="border-b border-r border-gray-200 p-2 align-top bg-white/50 min-w-[220px]">
+                             {renderCell(teacher, dIdx)}
+                          </td>
+                       );
+                    })}
+
+                    <td className="border-b border-gray-200 p-2 align-middle bg-gray-50/30">
+                       <div className="flex flex-col gap-1.5 text-xs px-2">
+                          <div className="flex items-center justify-between text-yellow-700 bg-yellow-50 px-2 py-1 rounded border border-yellow-100">
+                             <div className="flex items-center gap-1.5 font-bold"><IconStar size={10} /> Selesai</div>
+                             <span className="font-black">{done}</span>
+                          </div>
+                          <div className="flex items-center justify-between text-gray-500 bg-gray-100 px-2 py-1 rounded border border-gray-200">
+                             <div className="flex items-center gap-1.5 font-medium"><IconConstruction size={10} /> Belum</div>
+                             <span className="font-bold">{pending}</span>
+                          </div>
+                          <div className="flex items-center justify-between text-purple-700 bg-purple-50 px-2 py-1 rounded border border-purple-100 mt-1">
+                             <div className="flex items-center gap-1.5 font-black"><IconCheck size={10} /> Disahkan</div>
+                             <span className="font-black">{verified}</span>
+                          </div>
+                       </div>
+                    </td>
+                 </tr>
+              );
+           });
+        }, [rphData, viewMode, filterSubject, filterForm, filterTeacherIds]);
+
+        return (
+          <div className="h-screen flex flex-col bg-gray-50 text-gray-900 overflow-hidden">
+            {modalData && <RPHModal rph={modalData.rph} teacherName={modalData.teacherName} onClose={() => setModalData(null)} onVerify={handleVerifyFromModal} />}
+
+            {/* NAVBAR / HEADER */}
+            <header className="bg-white border-b border-gray-200 flex-none z-50 shadow-sm">
+              <div className="max-w-[1400px] mx-auto px-4 py-3 space-y-3">
+                 <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+                    <div className="flex items-center gap-3">
+                       <div className="w-12 h-9 bg-gradient-to-br from-indigo-600 to-violet-600 rounded-lg flex items-center justify-center shadow-md">
+                          <span className="text-white font-black text-xs tracking-wider">nRPH</span>
+                       </div>
+                       <div>
+                          <h1 className="text-lg font-black tracking-tight text-gray-800 leading-none">nizom <span className="text-indigo-600">Pemantauan</span> RPH</h1>
+                          <p className="text-[10px] text-gray-500 font-medium">Sistem Pengesahan & Analisis RPH</p>
+                       </div>
+                    </div>
+
+                    <div className="flex items-center gap-2 bg-gray-100 p-1 rounded-lg self-end sm:self-auto">
+                       <button onClick={() => setViewMode('today')} className={`px-4 py-1.5 rounded-md text-xs font-bold transition-all ${viewMode === 'today' ? 'bg-white text-indigo-700 shadow-sm' : 'text-gray-500 hover:text-gray-800'}`}>Hari ini</button>
+                       <button onClick={() => setViewMode('full')} className={`px-4 py-1.5 rounded-md text-xs font-bold transition-all ${viewMode === 'full' ? 'bg-white text-indigo-700 shadow-sm' : 'text-gray-500 hover:text-gray-800'}`}>Minggu ini</button>
+                    </div>
+                 </div>
+
+                 <div className="flex flex-col lg:flex-row gap-3 items-center">
+                    <div className="flex-1 grid grid-cols-5 gap-2 w-full lg:w-auto">
+                       <div className="col-span-4">
+                           <MultiSelect label="Mata Pelajaran" options={SUBJECTS} selected={filterSubject} onChange={setFilterSubject} />
+                       </div>
+                       <div className="col-span-1">
+                           <MultiSelect label="Tingkatan" options={FORMS} selected={filterForm} onChange={setFilterForm} />
+                       </div>
+                    </div>
+
+                    <div className="flex items-center gap-3 w-full lg:w-auto justify-between lg:justify-start">
+                       <div className="flex flex-col items-center bg-indigo-50 px-4 py-1 rounded-lg border border-indigo-100">
+                          <span className="text-[9px] font-bold text-indigo-400 uppercase tracking-wider">RPH Selesai</span>
+                          <span className="text-xl font-black text-indigo-700 font-calibri leading-none">{totalCompleted}</span>
+                       </div>
+                       
+                       <div className="flex items-center gap-2">
+                           <span className="text-[10px] font-bold text-gray-400 uppercase">MINGGU</span>
+                           <HeaderDropdown value={selectedWeek} options={weeks} onChange={setSelectedWeek} alignRight={true} />
+                       </div>
+                    </div>
+                 </div>
+              </div>
+            </header>
+
+            {/* MAIN CONTENT: STICKY TABLE */}
+            <main className="flex-1 overflow-auto custom-scrollbar bg-white relative">
+               <div className="min-w-max">
+                  <table className="w-full border-collapse">
+                     <thead>
+                        <tr>
+                           <th className="sticky-corner sticky top-0 left-0 z-40 bg-gray-100 border-r border-b border-gray-300 w-[40vw] sm:w-64 p-2 shadow-[2px_2px_5px_-2px_rgba(0,0,0,0.1)] align-top">
+                              <TeacherHeaderFilter options={TEACHERS} selectedIds={filterTeacherIds} onChange={setFilterTeacherIds} />
+                           </th>
+
+                           {DAYS.map((day, idx) => {
+                              if (viewMode === 'today' && idx !== currentDayIdx) return null;
+                              return (
+                                 <th key={idx} className="sticky-header sticky top-0 z-30 bg-gray-50 border-r border-b border-gray-300 p-2 min-w-[220px]">
+                                    <div className="flex flex-col items-center justify-center">
+                                       <span className="text-xs font-black text-gray-800 uppercase">{day.name}</span>
+                                       <span className="text-[10px] font-semibold text-gray-500 bg-white px-2 rounded-full border border-gray-200 mt-1">{day.date}</span>
+                                    </div>
+                                 </th>
+                              );
+                           })}
+
+                           <th className="sticky-header sticky top-0 z-30 bg-gray-50 border-b border-gray-300 p-2 w-40">
+                              <span className="text-xs font-black text-gray-600 uppercase tracking-widest text-center block">RINGKASAN MINGGUAN</span>
+                           </th>
+                        </tr>
+                     </thead>
+                     <tbody className="divide-y divide-gray-100">
+                        {renderRows}
+                     </tbody>
+                  </table>
+               </div>
+            </main>
+
+          </div>
+        );
+      }
+
+      const root = ReactDOM.createRoot(document.getElementById('root'));
+      root.render(<App />);
+    </script>
+  </body>
+</html>
