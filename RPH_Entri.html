@@ -971,10 +971,10 @@
         const toggleItemCheck = (colIndex, rowId, itemId) => { const newColumns = [...dayColumns]; newColumns[colIndex].items[rowId] = newColumns[colIndex].items[rowId].map(item => item.id === itemId ? { ...item, checked: !item.checked } : item); setDayColumns(newColumns); };
         const updateItemValue = (colIndex, rowId, itemId, value) => { const newColumns = [...dayColumns]; newColumns[colIndex].items[rowId] = newColumns[colIndex].items[rowId].map(item => item.id === itemId ? { ...item, value } : item); setDayColumns(newColumns); };
         const toggleDeleteMode = (colIndex) => { const currentMode = deleteModes[colIndex]; const newColumns = [...dayColumns]; if (currentMode) { sidebarRows.forEach(row => { if (newColumns[colIndex].items[row.id]) { newColumns[colIndex].items[row.id] = newColumns[colIndex].items[row.id].filter(item => !item.checked); } }); setDayColumns(newColumns); } const newModes = [...deleteModes]; newModes[colIndex] = !currentMode; setDeleteModes(newModes); };
+        
         if (isLoading) {
           return <div className="h-screen flex items-center justify-center text-gray-500 font-semibold animate-pulse">Memuatkan Data Pengguna...</div>;
         }
-
         if (!userData || !userData.authorized) {
           return <div className="h-screen flex items-center justify-center text-red-500 font-bold">Akses Ditolak. Sila hubungi pentadbir.</div>;
         }

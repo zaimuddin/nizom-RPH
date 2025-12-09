@@ -605,6 +605,9 @@
            });
         }, [rphData, viewMode, filterSubject, filterForm, filterTeacherIds]);
 
+        if (isLoading) {
+          return <div className="h-screen flex items-center justify-center text-gray-500 font-semibold animate-pulse">Memuatkan Data Pengguna...</div>;
+        }
         if (!userData || !userData.authorized) {
           return <div className="h-screen flex items-center justify-center text-red-500 font-bold">Akses Ditolak. Sila hubungi pentadbir.</div>;
         }

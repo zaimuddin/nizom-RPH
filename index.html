@@ -24,24 +24,12 @@
     <script type="text/babel">
       const { useState, useEffect } = React;
 
-      // DATA PENGGUNA DARI SERVER
-      // Menggunakan try-catch untuk mengelakkan 'white screen' jika parsing gagal
-      let SERVER_DATA = null;
       let APP_URL_FROM_SERVER = "#";
 
       try {
-        
-        SERVER_DATA = JSON.parse(<?= jsonUserData ?>);
         APP_URL_FROM_SERVER = "<?= appUrl ?>";
       } catch (e) {
         console.warn("Data server tidak dijumpai (Mode Pembangunan Local):", e);
-        // Fallback untuk preview tempatan
-        SERVER_DATA = {
-           nama_guru: "Zaimuddin Hassan",
-           panggilan: "Ustaz",
-           sapaan: "Assalamualaikum",
-           jawatan: "Guru Pakar"
-        };
       }
 
       const APP_URL = APP_URL_FROM_SERVER; 
@@ -94,10 +82,46 @@
       }
 
       function Dashboard() {
-        const userName = SERVER_DATA ? SERVER_DATA.nama_guru : "Tetamu";
-        const userRole = SERVER_DATA ? SERVER_DATA.jawatan : "Pelawat";
-        const userCall = SERVER_DATA ? SERVER_DATA.panggilan : "Cikgu";
-        const userGreet = SERVER_DATA ? SERVER_DATA.sapaan : "Selamat Datang";
+
+        const [userData, setUserData] = useState(null);
+        const [isLoading, setIsLoading] = useState(true);
+
+        // --- FETCH USER DATA (FIX BLANK SCREEN) ---
+        useEffect(() => {
+          // Simulasi panggilan server jika dalam development local
+          if (!window.google || !window.google.script) {
+            console.log("Mode Pembangunan: Menggunakan data olok-olok.");
+            setTimeout(() => {
+              setUserData({ authorized: true, nama_guru: 'Ustaz Zaim', jawatan: 'The nizom RPH Dev', sapaan: 'Assalamualaikum', panggilan: 'Ustaz' });
+              setIsLoading(false);
+            }, 500);
+            return;
+          }
+
+          // Panggilan Server GAS sebenar
+          google.script.run
+            .withSuccessHandler((user) => {
+              if (user && user.authorized) {
+                setUserData(user);
+              } else {
+                Swal.fire('Akses Ditolak', 'Emel anda tidak didaftarkan.', 'error');
+              }
+              setIsLoading(false);
+            })
+            .withFailureHandler((err) => {
+              console.error(err);
+              Swal.fire('Ralat', 'Gagal menghubungi pelayan.', 'error');
+              setIsLoading(false);
+            })
+            .apiGetUserInfo();
+        }, []);
+
+        if (isLoading) {
+          return <div className="h-screen flex items-center justify-center text-gray-500 font-semibold animate-pulse">Memuatkan Data Pengguna...</div>;
+        }
+        if (!userData || !userData.authorized) {
+          return <div className="h-screen flex items-center justify-center text-red-500 font-bold">Akses Ditolak. Sila hubungi pentadbir.</div>;
+        }
 
         return (
           <div className="min-h-screen flex flex-col">
@@ -113,8 +137,8 @@
                 {/* 2. Grup Elemen User Info */}
                 <div className="flex items-center gap-2 pl-1 sm:pl-3 ml-0 sm:ml-1 border-l border-gray-300 sm:border-none bg-gray-100 p-1 rounded-lg">
                   <div className="text-right hidden sm:block">
-                    <p className="text-xs font-bold text-gray-900 leading-none">{userName}</p>
-                    <p className="text-[10px] text-gray-500 font-medium leading-none mt-0.5">{userRole}</p>
+                    <p className="text-xs font-bold text-gray-900 leading-none">{userData.nama_guru}</p>
+                    <p className="text-[10px] text-gray-500 font-medium leading-none mt-0.5">{userData.jawatan}</p>
                   </div>
                   <div className="h-9 w-9 bg-white rounded-full flex items-center justify-center border border-gray-200 text-gray-600">
                     <IconUser size={18} />
@@ -128,7 +152,7 @@
               <div className="mb-10 text-center sm:text-left sm:flex sm:items-end sm:justify-between animate-slideUp">
                 <div>
                   <h2 className="text-3xl sm:text-4xl font-black text-gray-900 mb-2 font-calibri">
-                    {userGreet}, {userCall}.
+                    {userData.sapaan}, {userData.panggilan}.
                   </h2>
                   <p className="text-gray-500 text-sm sm:text-base max-w-lg">
                     Selamat datang ke papan pemuka pengurusan. Pilih modul di bawah untuk memulakan tugas hari ini.
