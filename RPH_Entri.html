@@ -133,6 +133,48 @@
         .drag-handle:active {
             cursor: grabbing;
         }
+
+        /* --- CSS KHAS UNTUK ARAHAN TERBARU --- */
+        
+        /* Container Query untuk Sidebar Text */
+        .sidebar-item-container {
+            container-type: inline-size;
+            width: 100%;
+        }
+
+        .sidebar-text-clamp {
+            font-family: 'Calibri', sans-serif;
+            font-weight: 600;
+            color: #374151; /* gray-700 */
+            /* NILAI YANG USTAZ TETAPKAN MANUAL - JANGAN UBAH */
+            font-size: clamp(0.8rem, 1.6cqw + 0.6rem, 1.5rem); 
+            line-height: 1.4;
+            word-wrap: break-word;
+        }
+
+        /* Container Query untuk Day Header Text */
+        .day-header-container {
+            container-type: inline-size;
+            width: 100%;
+        }
+
+        .day-header-text-clamp {
+            font-family: 'Calibri', sans-serif;
+            font-weight: 900; /* Extra bold/Black */
+            color: #1f2937; /* gray-800 */
+            /* Clamp logic untuk teks Hari membesar ikut lebar container */
+            font-size: clamp(1.5rem, 10cqw, 3rem);
+            line-height: 1;
+            text-transform: uppercase;
+        }
+
+        /* LOGIK SEMBUNYI BUTANG FLOATING BILA HOVER DRAG HANDLE */
+        td:has(.drag-handle:hover) .floating-plus-btn {
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s;
+        }
+
     </style>
 </head>
 
@@ -140,7 +182,7 @@
     <div id="root"></div>
 
     <script type="text/babel">
-        const { useState, useEffect, useRef, useLayoutEffect } = React;
+      const { useState, useEffect, useRef, useLayoutEffect } = React;
       const { createPortal } = ReactDOM;
 
       const GEMINI_API_KEY = "AIzaSyCjVG1cd2KYSxRLqDl8DMLWJx99d9GKOGI"; // API Key Mock
@@ -168,14 +210,149 @@
       const IconUser = ({ size = 14, className }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>;
 
       // --- 2. DATA STATIK ---
+      // Data Default (Bahasa Melayu SAHAJA untuk paparan awal)
       const defaultRowLabels = [
-        'Tema', 'Bidang', 'Tajuk', 'Topik', 'Kemahiran',
-        'Standard Kandungan', 'Standard Pembelajaran', 'Catatan Standard Pembelajaran',
-        'Standard Prestasi', 'Muka Surat Buku Teks', 'KBAT',
-        'PAK-21', 'Strategi PdP', 'EMK',
-        'Aktiviti', 'Refleksi', 'Intervensi',
-        'BBM', 'PBD',
+        'Bidang', 'Tajuk', 'Kemahiran',
+        'Standard Kandungan', 'Standard Pembelajaran', 
+        'Standard Prestasi', 'Strategi Pengajaran dan Pembelajaran', 
+        'Aktiviti', 'Refleksi',
       ];
+
+      // Pilihan Penuh untuk Dropdown (Grouped)
+      const groupedSidebarOptions = {
+        "Bahasa Melayu": [
+            "Tema",
+            "Bidang",
+            "Tajuk",
+            "Topik",
+            "Kemahiran",
+            "Standard Kandungan",
+            "Standard Pembelajaran",
+            "Catatan Standard Pembelajaran",
+            "Standard Prestasi",
+            "Objektif",
+            "Kemahiran Berfikir Aras Tinggi",
+            "Pembelajaran Abad Ke-21",
+            "Strategi Pengajaran dan Pembelajaran",
+            "Elemen Merentas Kurikulum",
+            "Aktiviti",
+            "Refleksi",
+            "Intervensi",
+            "Bahan Bantu Mengajar",
+            "Pentaksiran Bilik Darjah",
+            "Muka Surat Buku Teks"
+        ],
+        "Jawi": [
+            "تيما",
+            "بيدڠ",
+            "تاجوق",
+            "توڤيک",
+            "كماهيرن",
+            "ستندرد کاندوڠن",
+            "ستندرد ڤمبلاجرن",
+            "چاتتن ستندرد ڤمبلاجرن",
+            "ستندرد ڤريستاسي",
+            "اوبجيکتيف",
+            "كماهيرن برفيکير ارس تيڠݢي",
+            "ڤمبلاجرن ابدک-٢١",
+            "ستراتيݢي ڤڠاجرن دان ڤمبلاجرن",
+            "ايليمن مرنتسکوريکولوم",
+            "اکتيۏيتي",
+            "ريفليکسي",
+            "اينترۏينسي",
+            "باهن بنتو مڠاجر",
+            "ڤنتکسيرن بيليق درجه",
+            "موک سورت بوكو تيک س"
+        ],
+        "Bahasa Arab": [
+            "المَوضوع",
+            "المَجال",
+            "العُنوان",
+            "المِحْور",
+            "المَهارة",
+            "مِعيار المُحتوى",
+            "مِعيار التعلّم",
+            "مُلاحظات معيار التعلّم",
+            "معيار الأداء",
+            "الأهداف",
+            "مهارات التفكير العليا",
+            "التعلم للقرن الحادي والعشرين",
+            "استراتيجيات التدريس والتعلم",
+            "العناصر عبر المناهج",
+            "الأنشطة",
+            "التأمل",
+            "التدخل",
+            "مواد المساعدة التعليمية",
+            "التقييم في الصف",
+            "رقم صفحة الكتاب المدرسي"
+        ],
+        "Bahasa Inggeris": [
+            "Theme",
+            "Domain",
+            "Title",
+            "Topic",
+            "Skill",
+            "Content Standard",
+            "Learning Standard",
+            "Learning Standard Notes",
+            "Performance Standard",
+            "Objectives",
+            "Higher Order Thinking Skills",
+            "21st Century Learning",
+            "Teaching and Learning Strategies",
+            "Cross-Curricular Elements",
+            "Activities",
+            "Reflection",
+            "Intervention",
+            "Teaching Aids",
+            "Classroom Assessment",
+            "Textbook Page Number"
+        ],
+        "Bahasa Cina": [
+            "主题",
+            "领域",
+            "题目",
+            "课题",
+            "技能",
+            "内容标准",
+            "学习标准",
+            "学习标准备注",
+            "表现标准",
+            "目标",
+            "高层次思维技能",
+            "21世纪学习",
+            "教学与学习策略",
+            "跨课程元素",
+            "活动",
+            "反思",
+            "干预",
+            "教学辅助材料",
+            "课堂评估",
+            "课本页码"
+        ],
+        "Bahasa Tamil": [
+            "கருத்து",
+            "துறை",
+            "தலைப்பு",
+            "பாடப்பகுப்பு",
+            "திறன்",
+            "உள்ளடக்கத் தரநிலை",
+            "கற்றல் தரநிலை",
+            "கற்றல் தரநிலைக் குறிப்புகள்",
+            "செயல்திறன் தரநிலை",
+            "நோக்கங்கள்",
+            "உயர் நிலை சிந்தனை திறன்கள்",
+            "21ஆம் நூற்றாண்டு கற்றல்",
+            "கற்பித்தல் மற்றும் கற்றல் முறைகள்",
+            "பாடத்தடை தாண்டிய கூறுகள்",
+            "செயற்பாடுகள்",
+            "பரிசீலனை",
+            "இடையூறு நடவடிக்கை",
+            "கற்பித்தல் உதவி பொருட்கள்",
+            "வகுப்பு மதிப்பீடு",
+            "பாடநூல் பக்க எண்"
+        ]
+      };
 
       const dropdownOptions = [
         'Teks Contoh 1: Objektif tercapai dengan jayanya.',
@@ -193,6 +370,16 @@
         { label: 'BC', value: 'BC', prompt: 'Bahasa Cina (Mandarin)', dir: 'ltr' },
         { label: 'BT', value: 'BT', prompt: 'Bahasa Tamil', dir: 'ltr' }
       ];
+      
+      // Pemetaan Kod Bahasa ke Kunci GroupedSidebarOptions
+      const langKeyMap = {
+        'BM': 'Bahasa Melayu',
+        'Jawi': 'Jawi',
+        'BA': 'Bahasa Arab',
+        'BI': 'Bahasa Inggeris',
+        'BC': 'Bahasa Cina',
+        'BT': 'Bahasa Tamil'
+      };
 
       // Mockup Data untuk ClassBadgeDropdown
       const classOptions = [
@@ -245,6 +432,7 @@
           if (!response.ok) throw new Error('Ralat rangkaian Gemini');
           const data = await response.json();
           const jsonString = data.candidates[0].content.parts[0].text;
+          jsonString = jsonString.replace(/```json|```/g, '').trim();
           return JSON.parse(jsonString);
         } catch (error) {
           console.error("Gemini Error:", error);
@@ -254,8 +442,8 @@
 
       // --- 4. KOMPONEN UI ---
 
-      // Header Dropdown (Generic)
-      function HeaderDropdown({ value, options, onChange, alignRight = false, customTriggerClass = "", menuWidth = 220 }) {
+      // Header Dropdown (Generic) - MODIFIED: menuWidth default smaller or prop
+      function HeaderDropdown({ value, options, onChange, alignRight = false, customTriggerClass = "", menuWidth = 160 }) {
         const [isOpen, setIsOpen] = useState(false);
         const containerRef = useRef(null);
         const [coords, setCoords] = useState({ top: 0, left: 0, width: 0 });
@@ -335,7 +523,7 @@
         );
       }
 
-      // New Component: ClassBadgeDropdown (Dropdown dengan Badge HTML Kompleks)
+      // ClassBadgeDropdown (Dropdown dengan Badge HTML Kompleks) - MODIFIED FONT SIZES
       function ClassBadgeDropdown({ selectedId, options, onChange }) {
          const [isOpen, setIsOpen] = useState(false);
          const containerRef = useRef(null);
@@ -343,12 +531,12 @@
 
          const selectedItem = options.find(o => o.id === selectedId) || options[0];
 
-         // Render function untuk Badge - MODIFIED for Mobile Wrapping
+         // Render function untuk Badge - MODIFIED: text-xs (mobile), sm:text-sm (desktop)
          const renderBadge = (item) => (
              <div className="flex items-center gap-2 flex-wrap"> 
-                <span className={`text-xs font-bold text-${item.colorSub}-700 bg-${item.colorSub}-100 px-2 py-0.5 rounded-full whitespace-nowrap`}>{item.subject}</span>
+                <span className={`text-xs sm:text-sm font-bold text-${item.colorSub}-700 bg-${item.colorSub}-100 px-2 py-0.5 rounded-full whitespace-nowrap`}>{item.subject}</span>
                 <span className="text-[10px] text-gray-400 hidden sm:inline">di</span>
-                <span className={`text-xs font-bold text-${item.colorCls}-700 bg-${item.colorCls}-100 px-2 py-0.5 rounded-full whitespace-nowrap`}>{item.class}</span>
+                <span className={`text-xs sm:text-sm font-bold text-${item.colorCls}-700 bg-${item.colorCls}-100 px-2 py-0.5 rounded-full whitespace-nowrap`}>{item.class}</span>
                 <span className="text-[10px] text-gray-500 font-medium ml-1">dalam</span>
                 <span className="text-[10px] font-bold text-gray-700">{item.edition}</span>
              </div>
@@ -498,21 +686,45 @@
       }
 
 
-      // Single Select Dropdown dengan PORTAL untuk elak clipping di Sidebar
-      function SingleSelectWrapped({ value, options, onChange, placeholder = "Pilih..." }) {
+      function MultiSelectTransfer({ options, onTransfer, placeholder = "Pilih...", variant = "default" }) {
         const [isOpen, setIsOpen] = useState(false);
+        const [selectedTemp, setSelectedTemp] = useState([]);
         const containerRef = useRef(null);
         const [coords, setCoords] = useState({ top: 0, left: 0, width: 0 });
 
         const updateCoords = () => {
-          if (containerRef.current) {
-            const rect = containerRef.current.getBoundingClientRect();
-            setCoords({
-              top: rect.bottom + window.scrollY,
-              left: rect.left + window.scrollX,
-              width: rect.width
-            });
-          }
+             if (containerRef.current) {
+                 const rect = containerRef.current.getBoundingClientRect();
+                 let targetWidth = rect.width;
+                 let targetLeft = rect.left;
+                 let targetTop = rect.bottom;
+
+                 if (variant === 'floating') {
+                     const cell = containerRef.current.closest('td');
+                     if (cell) {
+                         const cellRect = cell.getBoundingClientRect();
+                         targetWidth = cellRect.width;
+                         targetLeft = cellRect.left;
+                         targetTop = rect.bottom; 
+                     }
+                 }
+                 // SIDEBAR VARIANT: Width based on sticky header width
+                 else if (variant === 'sidebar') {
+                     const stickyHeader = containerRef.current.closest('th');
+                     if (stickyHeader) {
+                        const headerRect = stickyHeader.getBoundingClientRect();
+                        targetWidth = headerRect.width; 
+                        targetLeft = headerRect.left;
+                        targetTop = rect.bottom; // Dropdown starts below the button
+                     }
+                 }
+
+                 setCoords({
+                     top: targetTop + window.scrollY,
+                     left: targetLeft + window.scrollX,
+                     width: targetWidth
+                 });
+             }
         };
 
         useEffect(() => {
@@ -525,71 +737,16 @@
              window.removeEventListener('scroll', updateCoords, true);
              window.removeEventListener('resize', updateCoords);
           };
-        }, [isOpen]);
-
-        useEffect(() => {
-          const handleClick = (e) => {
-              const portal = document.getElementById('sidebar-dropdown-portal-' + containerRef.current?.id);
-              if(containerRef.current && !containerRef.current.contains(e.target) && (!portal || !portal.contains(e.target))) {
-                 setIsOpen(false);
-              }
-          }
-          document.addEventListener("mousedown", handleClick);
-          return () => document.removeEventListener("mousedown", handleClick);
-        }, [isOpen]);
-
-        // Unik ID untuk Portal Key
-        const uniqueId = useRef(Math.random().toString(36).substr(2, 9));
-
-        const dropdownMenu = isOpen ? createPortal(
-            <div 
-                id={`sidebar-dropdown-portal-${uniqueId.current}`}
-                className="absolute z-[9999] bg-white border-2 border-gray-300 rounded-lg shadow-xl max-h-60 overflow-y-auto custom-scrollbar animate-fadeIn"
-                style={{ top: coords.top + 2, left: coords.left, width: coords.width }}
-            >
-                <div className="sticky top-0 bg-gray-50 border-b border-gray-200 px-3 py-2 flex items-center justify-between z-10">
-                    <span className="text-xs font-bold text-gray-500 uppercase">Pilih Satu</span>
-                    <button onClick={() => setIsOpen(false)}><IconX size={14} className="text-gray-400 hover:text-gray-600"/></button>
-                </div>
-                {options.map((option, index) => (
-                    <button
-                        key={index}
-                        onClick={() => { onChange(option); setIsOpen(false); }}
-                        className={`w-full px-3 py-2 text-left text-sm border-b border-gray-100 last:border-b-0 transition-colors font-calibri ${value === option ? 'bg-blue-50 text-blue-700 font-bold' : 'text-gray-700 hover:bg-gray-50'}`}
-                        style={{ wordWrap: 'break-word', whiteSpace: 'normal' }}
-                    >
-                        {option}
-                    </button>
-                ))}
-            </div>,
-            document.body
-        ) : null;
-
-        return (
-          <div ref={containerRef} id={uniqueId.current} className="relative w-full h-full">
-            <button
-              onClick={() => setIsOpen(!isOpen)}
-              className="w-full h-full px-2 py-2 border border-transparent hover:border-blue-300 rounded bg-transparent hover:bg-blue-50 text-left text-sm flex items-start justify-between gap-1 transition-all group"
-            >
-              <span className="flex-1 whitespace-normal break-words text-gray-700 group-hover:text-blue-800 font-semibold leading-snug font-calibri">
-                 {value || <span className="text-gray-400 italic font-normal">{placeholder}</span>}
-              </span>
-              <IconChevronDown size={14} className="flex-shrink-0 text-gray-400 mt-1" />
-            </button>
-            {dropdownMenu}
-          </div>
-        );
-      }
-
-      function MultiSelectTransfer({ options, onTransfer, placeholder = "Pilih..." }) {
-        const [isOpen, setIsOpen] = useState(false);
-        const [selectedTemp, setSelectedTemp] = useState([]);
-        const containerRef = useRef(null);
+        }, [isOpen]); 
 
         useEffect(() => {
           const handleClick = (e) => {
               if(containerRef.current && !containerRef.current.contains(e.target)) {
-                  handleClose();
+                  // Check if click inside portal
+                  const portal = document.getElementById('multiselect-portal-' + containerRef.current?.id);
+                  if(!portal || !portal.contains(e.target)) {
+                      handleClose();
+                  }
               }
           }
           document.addEventListener("mousedown", handleClick);
@@ -611,9 +768,92 @@
                 setSelectedTemp([...selectedTemp, option]);
             }
         };
+        
+        // Unik ID untuk Portal Key
+        const uniqueId = useRef(Math.random().toString(36).substr(2, 9));
+
+        // Logic to render items (either from Array or Object)
+        const renderItems = () => {
+            if (Array.isArray(options)) {
+                return options.map((option, index) => renderSingleItem(option, index));
+            } else {
+                // Object (Grouped)
+                return Object.entries(options).map(([groupTitle, groupItems], groupIdx) => (
+                    <div key={groupIdx}>
+                        <div className="bg-gray-100 px-3 py-1.5 text-[10px] font-black text-gray-500 uppercase sticky top-0 border-b border-gray-200">
+                            {groupTitle}
+                        </div>
+                        {groupItems.map((option, idx) => renderSingleItem(option, `${groupIdx}-${idx}`))}
+                    </div>
+                ));
+            }
+        };
+
+        const renderSingleItem = (option, key) => {
+             const isSelected = selectedTemp.includes(option);
+             return (
+                  <div
+                    key={key}
+                    onClick={() => toggleOption(option)}
+                    className={`px-3 py-2 text-sm border-b border-gray-100 last:border-b-0 cursor-pointer flex items-start gap-2 ${isSelected ? 'bg-blue-50 text-blue-800' : 'hover:bg-gray-50 text-gray-700'}`}
+                  >
+                    <div className={`mt-0.5 w-4 h-4 border rounded flex items-center justify-center ${isSelected ? 'bg-blue-500 border-blue-500' : 'border-gray-300'}`}>
+                        {isSelected && <IconCheck size={12} className="text-white"/>}
+                    </div>
+                    <span className="flex-1 whitespace-normal break-words leading-snug">{option}</span>
+                  </div>
+              );
+        };
+
+        const dropdownMenu = isOpen ? createPortal(
+                <div 
+                    id={`multiselect-portal-${containerRef.current?.id}`}
+                    className="absolute z-[9999] bg-white border-2 border-gray-300 rounded-lg shadow-xl max-h-60 overflow-y-auto custom-scrollbar"
+                    style={{ top: coords.top + 2, left: coords.left, width: coords.width }}
+                >
+                     <div className="sticky top-0 bg-gray-50 border-b border-gray-200 px-3 py-2 flex items-center justify-between z-10">
+                        <span className="text-xs font-bold text-gray-500 uppercase">Pilih & Tambah</span>
+                        <button onClick={handleClose} className="text-green-600 hover:text-green-800 bg-green-50 p-1 rounded-full"><IconCheck size={16}/></button>
+                     </div>
+                    {renderItems()}
+                </div>,
+            document.body
+        ) : null;
+
+        if (variant === 'floating') {
+            return (
+                // ADDED: floating-plus-btn class
+                <div ref={containerRef} id={uniqueId.current} className="absolute top-0 right-0 z-10 floating-plus-btn">
+                    <button
+                        onClick={() => setIsOpen(!isOpen)}
+                        className="p-1.5 bg-green-100 text-green-700 rounded hover:bg-green-200 shadow-sm transition-all"
+                        title="Tambah poin..."
+                    >
+                        <IconPlus size={16} />
+                    </button>
+                    {dropdownMenu}
+                </div>
+            );
+        }
+
+        // New Variant: Sidebar Header Plus Button
+        if (variant === 'sidebar') {
+            return (
+                <div ref={containerRef} id={uniqueId.current}>
+                    <button 
+                        onClick={() => setIsOpen(!isOpen)} 
+                        className="p-1.5 bg-green-100 text-green-700 rounded hover:bg-green-200 transition-colors" 
+                        title="Tambah Baris"
+                    >
+                        <IconPlus size={14}/>
+                    </button>
+                    {dropdownMenu}
+                </div>
+            );
+        }
 
         return (
-          <div ref={containerRef} className="relative w-full mb-2">
+          <div ref={containerRef} id={uniqueId.current} className="relative w-full mb-2">
             <button
               onClick={() => setIsOpen(!isOpen)}
               className="w-full px-3 py-2 border border-gray-300 hover:border-blue-400 rounded-lg bg-white text-left text-sm flex items-center justify-between gap-2 shadow-sm transition-all"
@@ -621,33 +861,12 @@
               <span className="text-gray-500 italic truncate">{placeholder}</span>
               <IconChevronDown size={16} className="text-gray-400" />
             </button>
-            {isOpen && (
-                <div className="absolute z-50 top-full left-0 w-full mt-1 bg-white border-2 border-gray-300 rounded-lg shadow-xl max-h-60 overflow-y-auto custom-scrollbar">
-                     <div className="sticky top-0 bg-gray-50 border-b border-gray-200 px-3 py-2 flex items-center justify-between z-10">
-                        <span className="text-xs font-bold text-gray-500 uppercase">Pilih & Pindah</span>
-                        <button onClick={handleClose} className="text-green-600 hover:text-green-800 bg-green-50 p-1 rounded-full"><IconCheck size={16}/></button>
-                     </div>
-                    {options.map((option, index) => {
-                      const isSelected = selectedTemp.includes(option);
-                      return (
-                          <div
-                            key={index}
-                            onClick={() => toggleOption(option)}
-                            className={`px-3 py-2 text-sm border-b border-gray-100 last:border-b-0 cursor-pointer flex items-start gap-2 ${isSelected ? 'bg-blue-50 text-blue-800' : 'hover:bg-gray-50 text-gray-700'}`}
-                          >
-                            <div className={`mt-0.5 w-4 h-4 border rounded flex items-center justify-center ${isSelected ? 'bg-blue-500 border-blue-500' : 'border-gray-300'}`}>
-                                {isSelected && <IconCheck size={12} className="text-white"/>}
-                            </div>
-                            <span className="flex-1 whitespace-normal break-words leading-snug">{option}</span>
-                          </div>
-                      );
-                    })}
-                </div>
-            )}
+            {dropdownMenu}
           </div>
         );
       }
 
+      // InputItem - MODIFIED: Drag handle to right, w-4 width
       function InputItem({ item, colIndex, rowId, itemIndex, onChange, onCheck, isDeleteMode, onDragStart, onDrop, onDragOver, onDragEnter, onDragLeave, textDirection }) {
         const textareaRef = useRef(null);
 
@@ -677,18 +896,6 @@
                     if (data) onDrop(JSON.parse(data), colIndex, rowId, itemIndex);
                 }}
             >
-                <div 
-                    draggable={!isDeleteMode}
-                    onDragStart={handleDragStart}
-                    className={`
-                        w-4 self-stretch flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity pt-2
-                        ${isDeleteMode ? 'cursor-default' : 'drag-handle cursor-grab active:cursor-grabbing hover:bg-gray-100 rounded-l'}
-                    `}
-                    title="Seret"
-                >
-                    {!isDeleteMode && <IconGrip size={14} className="text-gray-300"/>}
-                </div>
-
                 {isDeleteMode && (
                    <div className="pt-2.5">
                      <input type="checkbox" checked={item.checked} onChange={onCheck} className="w-4 h-4 text-red-600 rounded border-gray-300 focus:ring-red-500 cursor-pointer"/>
@@ -701,8 +908,21 @@
                     onChange={(e) => onChange(e.target.value)}
                     dir={textDirection} // IMPLEMENTASI RTL/LTR
                     rows={1}
-                    className="auto-textarea font-calibri block w-full px-2 py-1.5 text-sm text-gray-800 bg-gray-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-100 focus:border-blue-400 outline-none transition-all leading-relaxed shadow-sm hover:bg-white"
+                    className="auto-textarea font-calibri block w-full px-2 py-1.5 text-sm text-gray-800 bg-gray-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-100 focus:border-blue-400 outline-none transition-all leading-relaxed shadow-sm hover:bg-white flex-1"
                 />
+
+                {/* MODIFIED: Drag handle moved to right */}
+                <div 
+                    draggable={!isDeleteMode}
+                    onDragStart={handleDragStart}
+                    className={`
+                        w-5 self-stretch flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity pt-2
+                        ${isDeleteMode ? 'cursor-default' : 'drag-handle cursor-grab active:cursor-grabbing hover:bg-gray-100 rounded-r'}
+                    `}
+                    title="Seret"
+                >
+                    {!isDeleteMode && <IconGrip size={14} className="text-gray-300"/>}
+                </div>
             </div>
         );
       }
@@ -733,7 +953,7 @@
         const [isLoading, setIsLoading] = useState(true);
         const [selectedWeek, setSelectedWeek] = useState('week-1');
         const [language, setLanguage] = useState('BM'); 
-        const [selectedClassId, setSelectedClassId] = useState('1'); // State untuk Kelas Dropdown
+        const [selectedClassId, setSelectedClassId] = useState('1'); 
         const [textDirection, setTextDirection] = useState('ltr'); 
 
         const weeks = generateWeeks();
@@ -741,7 +961,7 @@
         const [isSidebarEditMode, setIsSidebarEditMode] = useState(false); 
         const [deleteModes, setDeleteModes] = useState([false, false, false, false, false]); 
         
-        // Data
+        // Data - MODIFIED: Uses defaultRowLabels (Bahasa Melayu Only) as initial state
         const [sidebarRows, setSidebarRows] = useState(
           defaultRowLabels.map((label, i) => ({ id: `row-${i}`, label, checked: false }))
         );
@@ -792,57 +1012,50 @@
             .apiGetUserInfo();
         }, []);
 
-        // --- SIDEBAR TRANSLATION LOGIC ---
-        const translateSidebar = async (targetLang) => {
+        // --- SIDEBAR TRANSLATION LOGIC (UPDATED: NO GEMINI) ---
+        const handleLanguageChange = (targetLang) => {
+            const currentLang = language; // Nilai state semasa
             const selectedLangObj = languageOptions.find(l => l.value === targetLang);
-            setTextDirection(selectedLangObj.dir); 
+            setTextDirection(selectedLangObj.dir);
 
-            const translatedDays = daysDictionary[targetLang];
-            if (translatedDays) {
-                const newColumns = [...dayColumns];
-                newColumns.forEach((col, idx) => {
-                    if (translatedDays[idx]) col.day = translatedDays[idx];
+            // 1. Terjemah Header Hari (Mapping)
+            const currentDays = daysDictionary[currentLang];
+            const targetDays = daysDictionary[targetLang];
+            
+            if (currentDays && targetDays) {
+                const newColumns = dayColumns.map(col => {
+                    const dayIndex = currentDays.indexOf(col.day);
+                    if (dayIndex !== -1 && targetDays[dayIndex]) {
+                        return { ...col, day: targetDays[dayIndex] };
+                    }
+                    return col; // Kekalkan jika tiada padanan
                 });
                 setDayColumns(newColumns);
             }
 
-            const currentLabels = sidebarRows.map(r => r.label);
-            const prompt = `
-                Translate the following educational syllabus terms from Malay/English to ${selectedLangObj.prompt}.
-                Ensure the terms are suitable for a Malaysian school lesson plan (RPH) context.
-                If the target is Jawi, output strictly in Jawi script.
-                Input Array: ${JSON.stringify(currentLabels)}
-                Return ONLY a JSON object with a key "translations" which is an array of translated strings in the same order.
-            `;
-            
-            Swal.fire({
-                title: 'Menterjemah Antara Muka...',
-                text: 'Sila tunggu sebentar...',
-                allowOutsideClick: false,
-                didOpen: () => Swal.showLoading()
-            });
+            // 2. Terjemah Sidebar Perkara (Mapping)
+            // Cari kunci nama penuh bahasa (contoh: 'BM' -> 'Bahasa Melayu')
+            const currentLangKey = langKeyMap[currentLang];
+            const targetLangKey = langKeyMap[targetLang];
 
-            try {
-                const result = await callGeminiAPI(prompt);
-                if (result && result.translations && Array.isArray(result.translations)) {
-                     const newRows = [...sidebarRows];
-                     result.translations.forEach((translatedText, index) => {
-                         if (newRows[index]) newRows[index].label = translatedText;
-                     });
-                     setSidebarRows(newRows);
-                     Swal.close();
-                }
-            } catch (error) {
-                Swal.fire('Ralat', 'Gagal menterjemah sidebar.', 'error');
+            const currentSidebarList = groupedSidebarOptions[currentLangKey];
+            const targetSidebarList = groupedSidebarOptions[targetLangKey];
+
+            if (currentSidebarList && targetSidebarList) {
+                const newRows = sidebarRows.map(row => {
+                    const rowIndex = currentSidebarList.indexOf(row.label);
+                    if (rowIndex !== -1 && targetSidebarList[rowIndex]) {
+                        return { ...row, label: targetSidebarList[rowIndex] };
+                    }
+                    return row; // Kekalkan jika teks tersuai
+                });
+                setSidebarRows(newRows);
             }
+
+            setLanguage(targetLang);
         };
 
-        const handleLanguageChange = (val) => {
-            setLanguage(val);
-            translateSidebar(val);
-        };
-
-        // --- DAY CONTENT TRANSLATION LOGIC ---
+        // --- DAY CONTENT TRANSLATION LOGIC (KEKAL: GEMINI) ---
         const handleTranslateDay = async (colIndex) => {
             const col = dayColumns[colIndex];
             setOriginalContentMap(prev => ({
@@ -867,12 +1080,13 @@
             }
 
             const selectedLangObj = languageOptions.find(l => l.value === language);
+            // PROMPT MANUAL YANG USTAZ EDIT - DIKEKALKAN
             const prompt = `
-                Translate the following lesson plan content to ${selectedLangObj.prompt}.
-                Context: Subject is Bahasa Arab. Maintain educational terminology.
-                If target is Jawi, use Jawi script.
-                Input JSON: ${JSON.stringify(contentToTranslate)}
-                Return ONLY a JSON object where keys match the Input JSON keys, and values are arrays of translated strings.
+            Translate the following lesson plan content or list of educational sentences or syllabus terms to ${selectedLangObj.prompt}. Keep the meaning precise for a lesson plan. 
+            Ensure the terms or sentences are suitable for a Malaysian school lesson plan (RPH) context.
+            If the target is Malay Jawi script, output strictly in Jawi script.
+            Input Array: ${JSON.stringify(contentToTranslate)}
+            Return ONLY a JSON object where keys match the Input JSON keys, and values are arrays of translated strings.
             `;
 
             setIsTranslating(true);
@@ -935,16 +1149,27 @@
 
         const handleCopyDay = (colIndex) => {
             const sourceCol = dayColumns[colIndex];
-            const dataToCopy = { mata_pelajaran: "Bahasa Arab", kolum_hari: sourceCol.day, items_by_label: {} };
+            // Dapatkan subjek semasa dari selectedClassId
+            const currentSubject = classOptions.find(opt => opt.id === selectedClassId)?.subject;
+            
+            const dataToCopy = { mata_pelajaran: currentSubject, kolum_hari: sourceCol.day, items_by_label: {} };
             sidebarRows.forEach(row => { const items = sourceCol.items[row.id] || []; dataToCopy.items_by_label[row.label] = items.map(i => i.value); });
             setClipboardData(dataToCopy);
-            Swal.fire({ title: 'Disalin!', text: `Data hari ${sourceCol.day} telah disalin.`, icon: 'success', timer: 1500, showConfirmButton: false, toast: true, position: 'top-end' });
+            Swal.fire({ title: 'Disalin!', text: `Data hari ${sourceCol.day} (${currentSubject}) telah disalin.`, icon: 'success', timer: 1500, showConfirmButton: false, toast: true, position: 'top-end' });
         };
 
         const handlePasteDay = (targetColIndex) => {
             if (!clipboardData) { Swal.fire({ icon: 'error', title: 'Tiada Data', text: 'Sila salin data terlebih dahulu.' }); return; }
+            
             const targetCol = dayColumns[targetColIndex];
-            if (clipboardData.mata_pelajaran !== "Bahasa Arab") { Swal.fire({ icon: 'error', title: 'Ralat Subjek', text: 'Mata pelajaran tidak sepadan.' }); return; }
+            // Dapatkan subjek semasa dari selectedClassId
+            const currentSubject = classOptions.find(opt => opt.id === selectedClassId)?.subject;
+
+            if (clipboardData.mata_pelajaran !== currentSubject) { 
+                Swal.fire({ icon: 'error', title: 'Ralat Subjek', text: `Mata pelajaran tidak sepadan. Data disalin: ${clipboardData.mata_pelajaran}, Semasa: ${currentSubject}` }); 
+                return; 
+            }
+            
             const isSameDay = clipboardData.kolum_hari === targetCol.day;
             const isTargetEmpty = sidebarRows.every(row => (targetCol.items[row.id] || []).length === 0);
             if (isSameDay && !isTargetEmpty) { Swal.fire({ icon: 'warning', title: 'Hari Sama', text: 'Gunakan hanya pada lajur kosong.' }); return; }
@@ -960,9 +1185,30 @@
             setDayColumns(newColumns);
         };
 
-        const addSidebarRow = () => { const newId = `row-${Date.now()}`; setSidebarRows([...sidebarRows, { id: newId, label: 'Perkara Baharu', checked: false }]); setDayColumns(dayColumns.map(col => ({ ...col, items: { ...col.items, [newId]: [] } }))); };
+        // --- NEW: Add Sidebar Rows via MultiSelect ---
+        const handleAddSidebarRows = (newLabels) => {
+             const newRows = [...sidebarRows];
+             const newCols = [...dayColumns];
+
+             newLabels.forEach(label => {
+                // Elak duplikasi label yang sama (pilihan) - Di sini kita benarkan duplicate seperti arahan
+                // "item atau item-item tersebut akan ditambah ke dalam sidebar perkara dari sebelah bawah senarai sedia ada."
+                const newId = `row-${Date.now()}-${Math.random()}`; 
+                newRows.push({ id: newId, label: label, checked: false });
+                
+                // Tambah entri kosong untuk setiap hari
+                newCols.forEach(col => {
+                    col.items[newId] = [];
+                });
+             });
+
+             setSidebarRows(newRows);
+             setDayColumns(newCols);
+        };
+
         const confirmDeleteRows = () => { if (sidebarRows.some(r => r.checked)) setShowDeleteModal(true); else alert("Sila pilih baris untuk dipadam."); };
-        const deleteSidebarRows = () => { const checkedIds = sidebarRows.filter(r => r.checked).map(r => r.id); setSidebarRows(sidebarRows.filter(r => !r.checked)); setDayColumns(dayColumns.map(col => { const newItems = { ...col.items }; checkedIds.forEach(id => delete newItems[id]); return { ...col, items: newItems }; })); setShowDeleteModal(false); setIsSidebarEditMode(false); };
+        // MODIFIED: setIsSidebarEditMode(true) as requested
+        const deleteSidebarRows = () => { const checkedIds = sidebarRows.filter(r => r.checked).map(r => r.id); setSidebarRows(sidebarRows.filter(r => !r.checked)); setDayColumns(dayColumns.map(col => { const newItems = { ...col.items }; checkedIds.forEach(id => delete newItems[id]); return { ...col, items: newItems }; })); setShowDeleteModal(false); setIsSidebarEditMode(true); };
         const moveSidebarRowsUp = () => { const newRows = [...sidebarRows]; for (let i = 1; i < newRows.length; i++) { if (newRows[i].checked && !newRows[i - 1].checked) [newRows[i], newRows[i - 1]] = [newRows[i - 1], newRows[i]]; } setSidebarRows(newRows); };
         const moveSidebarRowsDown = () => { const newRows = [...sidebarRows]; for (let i = newRows.length - 2; i >= 0; i--) { if (newRows[i].checked && !newRows[i + 1].checked) [newRows[i], newRows[i + 1]] = [newRows[i + 1], newRows[i]]; } setSidebarRows(newRows); };
         const toggleSidebarRowCheck = (id) => setSidebarRows(sidebarRows.map(r => r.id === id ? { ...r, checked: !r.checked } : r));
@@ -1004,7 +1250,8 @@
                 {/* 1. Grup Elemen Minggu */}
                 <div className="flex items-center gap-2 mx-auto bg-gray-100 p-1 rounded-lg">
                     <span className="text-[10px] font-bold text-gray-400 uppercase px-1">MINGGU</span>
-                    <HeaderDropdown value={selectedWeek} options={weeks} onChange={setSelectedWeek} alignRight={true} />
+                    {/* MODIFIED: Reduced menuWidth */}
+                    <HeaderDropdown value={selectedWeek} options={weeks} onChange={setSelectedWeek} alignRight={true} menuWidth={160} />
                 </div>
 
                 {/* 2. Grup Elemen User Info */}
@@ -1036,7 +1283,7 @@
                 <ClassBadgeDropdown selectedId={selectedClassId} options={classOptions} onChange={setSelectedClassId} />
             </div>
             <div className="flex-shrink-0 w-18">
-                {/* LANGUAGE DROPDOWN */}
+                {/* LANGUAGE DROPDOWN - UPDATED LOGIC */}
                 <LanguageDropdown value={language} options={languageOptions} onChange={handleLanguageChange} />
             </div>
         </div>
@@ -1049,18 +1296,31 @@
                   <table className="w-full border-collapse">
                      <thead>
                         <tr>
-                           {/* Sticky Corner: Sidebar Header (PERKARA) */}
-                           <th className="sticky-corner sticky top-0 left-0 z-40 bg-gray-50 border-r-2 border-b-2 border-gray-300 w-[40vw] sm:w-[300px] p-0 shadow-[2px_2px_5px_-2px_rgba(0,0,0,0.1)] align-top">
-                              <div className="p-3 flex flex-col justify-center gap-1 h-20">
+                           {/* Sticky Corner: Sidebar Header (PERKARA) - MODIFIED LAYOUT */}
+                           <th className="sticky-corner sticky top-0 left-0 z-40 bg-gray-50 border-r-2 border-b-2 border-gray-300 w-[40vw] max-w-[300px] p-0 shadow-[2px_2px_5px_-2px_rgba(0,0,0,0.1)] align-top">
+                              <div className="p-3 flex flex-col justify-center gap-2 h-20 relative">
+                                {/* Baris 1: Mod Ubah - PERKARA - Tambah */}
                                 <div className="flex justify-between items-center w-full">
-                                    <span className="text-xs font-black text-gray-600 uppercase tracking-widest">PERKARA</span>
-                                    <div className="flex gap-1">
-                                        <button onClick={() => setIsSidebarEditMode(!isSidebarEditMode)} className={`p-1.5 rounded transition-colors ${isSidebarEditMode ? 'bg-blue-100 text-blue-700' : 'bg-gray-200 text-gray-600 hover:bg-gray-300'}`} title="Mod Ubah"><IconEdit size={14} /></button>
-                                        <button onClick={addSidebarRow} className="p-1.5 bg-green-100 text-green-700 rounded hover:bg-green-200" title="Tambah"><IconPlus size={14}/></button>
-                                    </div>
+                                    <button 
+                                        onClick={() => setIsSidebarEditMode(!isSidebarEditMode)} 
+                                        className={`p-1.5 rounded transition-colors ${isSidebarEditMode ? 'bg-blue-100 text-blue-700' : 'bg-gray-200 text-gray-600 hover:bg-gray-300'}`} 
+                                        title="Mod Ubah"
+                                    >
+                                        <IconEdit size={14} />
+                                    </button>
+                                    
+                                    <span className="text-xs font-black text-gray-600 uppercase tracking-widest text-center flex-1">PERKARA</span>
+                                    
+                                    {/* MultiSelect Transfer Variant 'Sidebar' - MODIFIED: Uses groupedSidebarOptions */}
+                                    <MultiSelectTransfer 
+                                        options={groupedSidebarOptions} 
+                                        onTransfer={handleAddSidebarRows} 
+                                        variant="sidebar"
+                                    />
                                 </div>
-                                {/* Baris Butang Edit (Conditional) */}
-                                <div className={`flex gap-2 justify-center mt-1 transition-all duration-300 ${isSidebarEditMode ? 'opacity-100 max-h-8' : 'opacity-0 max-h-0 overflow-hidden'}`}>
+
+                                {/* Baris 2: Butang Navigasi (Hanya dalam Mod Ubah) */}
+                                <div className={`flex gap-2 justify-center transition-all duration-300 ${isSidebarEditMode ? 'opacity-100 max-h-8' : 'opacity-0 max-h-0 overflow-hidden pointer-events-none'}`}>
                                      <button onClick={moveSidebarRowsUp} className="px-2 py-0.5 text-gray-600 hover:text-blue-600 text-[10px] font-bold uppercase hover:bg-gray-200 rounded border border-gray-300">NAIK</button>
                                      <button onClick={confirmDeleteRows} className="px-2 py-0.5 text-red-600 hover:text-white hover:bg-red-500 rounded flex items-center justify-center border border-red-200" title="Padam Terpilih"><IconTrash size={14}/></button>
                                      <button onClick={moveSidebarRowsDown} className="px-2 py-0.5 text-gray-600 hover:text-blue-600 text-[10px] font-bold uppercase hover:bg-gray-200 rounded border border-gray-300">TURUN</button>
@@ -1070,18 +1330,21 @@
 
                            {/* Sticky Header: Days Header */}
                            {dayColumns.map((col, colIndex) => (
-                              <th key={colIndex} className="sticky-header sticky top-0 z-30 bg-gray-50 border-r-2 border-b-2 border-gray-300 p-0 w-[300px] max-w-[300px] min-w-[300px]">
-                                  <div className="flex flex-col gap-1 p-2 h-20 justify-center">
+                              <th key={colIndex} className="sticky-header sticky top-0 z-30 bg-gray-50 border-r-2 border-b-2 border-gray-300 p-0 min-w-[300px] max-w-[400px]">
+                                  <div className="flex flex-col gap-1 p-2 h-20 justify-center day-header-container">
                                       {/* Baris 1: Ikon Simpan/DL */}
                                       <div className="flex justify-between items-center px-1">
                                           <button className="p-1.5 text-blue-600 hover:bg-blue-50 rounded transition" title="Simpan Hari Ini"><IconSave size={16} /></button>
-                                          <span className="text-base font-black font-calibri text-gray-800 uppercase tracking-wide">{col.day}</span>
+                                          
+                                          {/* MODIFIED: Day Name with Clamp & Calibri */}
+                                          <span className="day-header-text-clamp">{col.day}</span>
+                                          
                                           <button className="p-1.5 text-green-600 hover:bg-green-50 rounded transition" title="Muat Turun"><IconDownload size={16} /></button>
                                       </div>
-                                      {/* Baris 2: Tarikh & Masa */}
-                                      <div className="flex items-center justify-center gap-2 w-full">
-                                          <span className="text-[10px] font-black text-white bg-pink-500 px-2 py-0.5 rounded shadow-sm flex items-center gap-1"><IconCalendar size={10} /> {col.date}</span>
-                                          <span className="text-[10px] font-black text-white bg-indigo-500 px-2 py-0.5 rounded shadow-sm flex items-center gap-1"><IconClock size={10} /> {col.times || '-'}</span>
+                                      {/* Baris 2: Tarikh & Masa - FIXED: text-[12px] */}
+                                      <div className="flex items-center justify-center gap-2 w-full text-[12px]">
+                                          <span className="font-black text-white bg-pink-500 px-2 py-0.5 rounded shadow-sm flex items-center gap-1"><IconCalendar size={12} /> {col.date}</span>
+                                          <span className="font-black text-white bg-indigo-500 px-2 py-0.5 rounded shadow-sm flex items-center gap-1"><IconClock size={12} /> {col.times || '-'}</span>
                                       </div>
                                   </div>
                               </th>
@@ -1093,8 +1356,8 @@
                      <tbody className="divide-y divide-gray-100">
                         {sidebarRows.map((row) => (
                             <tr key={row.id} className="group hover:bg-gray-50/50 transition-colors">
-                                {/* Sticky Sidebar Column - MODIFIED: Added bg-clip-padding */}
-                                <td className="sticky-col sticky left-0 z-20 bg-white bg-clip-padding border-r-2 border-b-2 border-gray-300 p-2 align-top shadow-[2px_0_5px_-2px_rgba(0,0,0,0.05)]">
+                                {/* Sticky Sidebar Column - MODIFIED: Direct Text Editing & Container Query */}
+                                <td className="sticky-col sticky left-0 z-20 bg-white bg-clip-padding border-r-2 border-b-2 border-gray-300 p-2 align-top shadow-[2px_0_5px_-2px_rgba(0,0,0,0.05)] sidebar-item-container w-[40vw] max-w-[300px]">
                                     <div className="flex items-start gap-2 h-full transition-colors">
                                         {isSidebarEditMode && (
                                             <div className="pt-2 animate-scaleIn">
@@ -1106,11 +1369,20 @@
                                                 <textarea 
                                                     value={row.label}
                                                     onChange={(e) => updateSidebarRowValue(row.id, e.target.value)}
-                                                    className="w-full p-2 text-sm bg-gray-50 border border-gray-200 rounded focus:ring-2 focus:ring-blue-200 outline-none resize-none font-calibri"
-                                                    rows={2}
+                                                    onKeyDown={(e) => {
+                                                        if (e.key === 'Enter') {
+                                                            e.preventDefault();
+                                                            e.target.blur(); // Trigger blur to 'save' visual state
+                                                        }
+                                                    }}
+                                                    className="w-full p-2 text-sm bg-blue-50 border border-blue-300 rounded focus:ring-2 focus:ring-blue-400 outline-none resize-none font-calibri auto-textarea font-bold text-gray-800"
+                                                    rows={1}
+                                                    placeholder="Tulis perkara..."
                                                 />
                                             ) : (
-                                                <SingleSelectWrapped value={row.label} options={defaultRowLabels} onChange={(val) => updateSidebarRowValue(row.id, val)} placeholder="Pilih Perkara" />
+                                                <div className="sidebar-text-clamp py-1 pl-1">
+                                                    {row.label}
+                                                </div>
                                             )}
                                         </div>
                                     </div>
@@ -1118,9 +1390,14 @@
 
                                 {/* Day Content Columns */}
                                 {dayColumns.map((col, colIndex) => (
-                                    <td key={colIndex} className="border-b-2 border-r-2 border-gray-300 p-2 align-top bg-white w-[300px] max-w-[300px] min-w-[300px]">
-                                        <div className="flex flex-col gap-2 h-full">
-                                            <MultiSelectTransfer options={dropdownOptions} onTransfer={(texts) => addItemsFromDropdown(colIndex, row.id, texts)} placeholder="Tambah..." />
+                                    <td key={colIndex} className="border-b-2 border-r-2 border-gray-300 p-2 align-top bg-white min-w-[300px] max-w-[400px]">
+                                        <div className="flex flex-col gap-2 h-full relative"> {/* Added relative for floating button */}
+                                            <MultiSelectTransfer 
+                                                options={dropdownOptions} 
+                                                onTransfer={(texts) => addItemsFromDropdown(colIndex, row.id, texts)} 
+                                                placeholder="Tambah..."
+                                                variant="floating" 
+                                            />
                                             <div 
                                                 className="min-h-[20px] space-y-2 flex-1"
                                                 onDragOver={(e) => e.preventDefault()}
@@ -1208,6 +1485,5 @@
       const root = ReactDOM.createRoot(document.getElementById('root'));
       root.render(<RPH_Entri />);
     </script>
-</body>
-
+  </body>
 </html>
