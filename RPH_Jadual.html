@@ -8,6 +8,8 @@
     <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
     <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
     <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <!-- SweetAlert2 Added -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
     <style>
       .no-scrollbar::-webkit-scrollbar { display: none; }
@@ -28,14 +30,6 @@
     <script type="text/babel">
       const { useState, useEffect, useRef } = React;
       const { createPortal } = ReactDOM;
-
-      // DATA PENGGUNA
-      let SERVER_DATA = null;
-      try {
-        SERVER_DATA = JSON.parse(<?= jsonUserData ?>);
-      } catch (e) {
-        SERVER_DATA = { nama_guru: "Zaimuddin Hassan", jawatan: "Guru Pakar" };
-      }
 
       // KOMPONEN IKON
       const IconPlus = ({ size = 20, className }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M5 12h14"/><path d="M12 5v14"/></svg>;
@@ -78,6 +72,52 @@
           </div>,
           document.body
         );
+      }
+
+      function SelectModal({ isOpen, title, options, onSelect, onCancel }) {
+         if (!isOpen) return null;
+         const [selectedVal, setSelectedVal] = useState("");
+         
+         return createPortal(
+            <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4">
+              <div className="absolute inset-0 bg-black/40 backdrop-blur-sm animate-fadeIn" onClick={onCancel}></div>
+              <div className="relative bg-white rounded-xl shadow-2xl max-w-sm w-full overflow-hidden animate-scaleIn transform transition-all">
+                <div className="p-5 text-center">
+                  <div className="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-orange-100 mb-4">
+                    <IconFolderOpen className="h-6 w-6 text-orange-600" />
+                  </div>
+                  <h3 className="text-lg font-bold text-gray-900 mb-2">{title}</h3>
+                  <div className="mb-6">
+                    {options.length > 0 ? (
+                        <select 
+                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm"
+                            value={selectedVal}
+                            onChange={(e) => setSelectedVal(e.target.value)}
+                        >
+                            <option value="">-- Pilih Jadual --</option>
+                            {options.map((opt, idx) => (
+                                <option key={idx} value={opt}>{opt}</option>
+                            ))}
+                        </select>
+                    ) : (
+                        <p className="text-sm text-gray-500 italic">Tiada jadual disimpan.</p>
+                    )}
+                  </div>
+                  <div className="flex gap-3">
+                     <button onClick={onCancel} className="flex-1 px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold rounded-lg transition-colors text-sm">Batal</button>
+                     <button 
+                        onClick={() => selectedVal && onSelect(selectedVal)} 
+                        disabled={!selectedVal}
+                        className={`flex-1 px-4 py-2 text-white font-semibold rounded-lg transition-colors text-sm shadow-md ${selectedVal ? 'bg-blue-600 hover:bg-blue-700' : 'bg-gray-400 cursor-not-allowed'}`}
+                     >
+                        Buka
+                     </button>
+                  </div>
+                </div>
+              </div>
+            </div>,
+            document.body
+         );
       }
 
       function SwipeableRow({ children, onDelete, disabled = false, bgClass = "bg-white" }) {
@@ -152,6 +192,10 @@
         const [isSaving, setIsSaving] = useState(false);
         const [showNewConfirm, setShowNewConfirm] = useState(false);
         const [dayGroups, setDayGroups] = useState([{ id: '1', dayName: 'AHAD', entries: [{ timeSlot: [], subject: '', class: '' }] }, { id: '2', dayName: 'ISNIN', entries: [{ timeSlot: [], subject: '', class: '' }] }, { id: '3', dayName: 'SELASA', entries: [{ timeSlot: [], subject: '', class: '' }] }, { id: '4', dayName: 'RABU', entries: [{ timeSlot: [], subject: '', class: '' }] }, { id: '5', dayName: 'KHAMIS', entries: [{ timeSlot: [], subject: '', class: '' }] }]);
+        
+        // State untuk Buka Jadual
+        const [showOpenModal, setShowOpenModal] = useState(false);
+        const [availableSchedules, setAvailableSchedules] = useState([]);
 
         const addDayGroup = () => { const newId = Date.now().toString(); setDayGroups([...dayGroups, { id: newId, dayName: '', entries: [{ timeSlot: [], subject: '', class: '' }] }]); };
         const removeDayGroup = (id) => setDayGroups(dayGroups.filter((group) => group.id !== id));
@@ -160,27 +204,165 @@
         const updateEntry = (id, index, field, value) => setDayGroups(dayGroups.map((group) => { if (group.id === id) { const updatedEntries = [...group.entries]; updatedEntries[index] = { ...updatedEntries[index], [field]: value }; return { ...group, entries: updatedEntries }; } return group; }));
         const removeEntry = (id, index) => setDayGroups(dayGroups.map((group) => { if (group.id === id) { const updatedEntries = group.entries.filter((_, i) => i !== index); return { ...group, entries: updatedEntries }; } return group; }));
         const moveDayGroup = (fromIndex, toIndex) => { if (toIndex < 0 || toIndex >= dayGroups.length) return; const newGroups = [...dayGroups]; const [movedItem] = newGroups.splice(fromIndex, 1); newGroups.splice(toIndex, 0, movedItem); setDayGroups(newGroups); };
-        const handleSave = () => { setIsSaving(true); const payload = { scheduleName, startDate, endDate, dayGroups }; if (window.google && window.google.script) { google.script.run.withSuccessHandler(() => { alert("Jadual berjaya disimpan!"); setIsSaving(false); }).withFailureHandler((err) => { alert("Ralat: " + err.message); setIsSaving(false); }).simpanJadual(JSON.stringify(payload)); } else { setTimeout(() => { alert("Simulasi: Data disimpan"); setIsSaving(false); }, 1000); } };
-        const handleNewConfirmed = () => { const defaultDays = ['AHAD', 'ISNIN', 'SELASA', 'RABU', 'KHAMIS']; const newGroups = defaultDays.map((day, idx) => ({ id: String(Date.now() + idx), dayName: day, entries: [{ timeSlot: [], subject: '', class: '' }] })); setDayGroups(newGroups); setScheduleName(""); setShowNewConfirm(false); };
-        const handleOpen = () => alert("Fungsi Buka Jadual akan datang.");
+        
+        // FUNGSI SIMPAN JADUAL KE GOOGLE SHEET
+        const handleSave = () => { 
+            if(!scheduleName) { 
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Perhatian',
+                    text: 'Sila masukkan nama jadual.',
+                    confirmButtonColor: '#3b82f6'
+                });
+                return; 
+            }
+            setIsSaving(true); 
+            
+            const payload = { 
+                scheduleName, 
+                startDate, 
+                endDate, 
+                dayGroups: dayGroups.map(group => ({
+                    dayName: group.dayName,
+                    entries: group.entries.map(e => ({
+                        subject: e.subject,
+                        class: e.class, // String (comma separated if multiple)
+                        timeSlot: e.timeSlot // Array of strings
+                    }))
+                })) 
+            }; 
+            
+            if (window.google && window.google.script) { 
+                google.script.run.withSuccessHandler((res) => { 
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Berjaya',
+                        text: res.message,
+                        confirmButtonColor: '#3b82f6'
+                    });
+                    setIsSaving(false); 
+                }).withFailureHandler((err) => { 
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Ralat',
+                        text: err.message,
+                        confirmButtonColor: '#ef4444'
+                    }); 
+                    setIsSaving(false); 
+                }).simpanJadual(JSON.stringify(payload)); 
+            } else { 
+                setTimeout(() => { 
+                    Swal.fire({
+                        icon: 'info',
+                        title: 'Simulasi',
+                        text: 'Data disimpan (Local Mode)',
+                        confirmButtonColor: '#3b82f6'
+                    });
+                    setIsSaving(false); 
+                }, 1000); 
+            } 
+        };
 
-        // --- FETCH USER DATA (FIX BLANK SCREEN) ---
+        const handleNewConfirmed = () => { const defaultDays = ['AHAD', 'ISNIN', 'SELASA', 'RABU', 'KHAMIS']; const newGroups = defaultDays.map((day, idx) => ({ id: String(Date.now() + idx), dayName: day, entries: [{ timeSlot: [], subject: '', class: '' }] })); setDayGroups(newGroups); setScheduleName(""); setStartDate(""); setEndDate(""); setShowNewConfirm(false); };
+        
+        // FUNGSI BUKA JADUAL
+        const handleOpenClick = () => {
+             if (window.google && window.google.script) {
+                 google.script.run.withSuccessHandler((names) => {
+                     setAvailableSchedules(names);
+                     setShowOpenModal(true);
+                 }).apiGetSenaraiJadual();
+             } else {
+                 setAvailableSchedules(["Jadual A", "Jadual B"]);
+                 setShowOpenModal(true);
+             }
+        };
+
+        const handleSelectSchedule = (name) => {
+             setShowOpenModal(false);
+             if (window.google && window.google.script) {
+                 setIsLoading(true);
+                 google.script.run.withSuccessHandler((result) => {
+                     loadScheduleData(result);
+                     setIsLoading(false);
+                 }).apiGetJadualByName(name);
+             }
+        };
+
+        // FUNGSI MEMPROSES DATA DARI SERVER KE STATE REACT
+        const loadScheduleData = (result) => {
+            if (!result || !result.found) {
+                // Tiada jadual, mungkin reset ke default
+                return;
+            }
+
+            setScheduleName(result.scheduleName || "");
+            setStartDate(result.startDate || "");
+            setEndDate(result.endDate || "");
+
+            // Transform raw rows kepada dayGroups structure
+            // Row structure from server: { id, day, subject, class, time }
+            const rawData = result.data;
+            
+            // Group by Day
+            const groupsMap = {};
+            // Kekalkan urutan hari asal jika boleh, atau ikut susunan kemasukan
+            // Kita gunakan array unik untuk hari yang dijumpai
+            const uniqueDays = [];
+
+            rawData.forEach(row => {
+                if (!groupsMap[row.day]) {
+                    groupsMap[row.day] = [];
+                    uniqueDays.push(row.day);
+                }
+                
+                // Parse timeSlot string back to array
+                let timeArr = [];
+                if (row.time) {
+                    timeArr = row.time.split(',').filter(Boolean);
+                }
+
+                groupsMap[row.day].push({
+                    subject: row.subject,
+                    class: row.class, // String '3A,4B' kekal string untuk MultiSelect compatible jika format sama
+                    timeSlot: timeArr
+                });
+            });
+
+            // Convert map to dayGroups array
+            const newDayGroups = uniqueDays.map((dName, idx) => ({
+                id: String(Date.now() + idx), // Generate ID baru untuk React Keys
+                dayName: dName,
+                entries: groupsMap[dName]
+            }));
+
+            setDayGroups(newDayGroups);
+        };
+
+        // --- FETCH USER DATA & LATEST SCHEDULE ON LOAD ---
         useEffect(() => {
-          // Simulasi panggilan server jika dalam development local
           if (!window.google || !window.google.script) {
             console.log("Mode Pembangunan: Menggunakan data olok-olok.");
             setTimeout(() => {
-              setUserData({ authorized: true, nama_guru: 'Ustaz Zaim', jawatan: 'Guru Pakar' });
+              setUserData({ authorized: true, nama_guru: 'Ustaz Zaim', jawatan: 'The Developer' });
               setIsLoading(false);
             }, 500);
             return;
           }
 
-          // Panggilan Server GAS sebenar
+          // 1. Dapatkan User Info
           google.script.run
             .withSuccessHandler((user) => {
               if (user && user.authorized) {
                 setUserData(user);
+                
+                // 2. Selepas user sah, cuba dapatkan jadual terkini
+                google.script.run.withSuccessHandler((result) => {
+                    if (result && result.found) {
+                        loadScheduleData(result);
+                    }
+                }).apiGetLatestJadual();
+
               } else {
                 Swal.fire('Akses Ditolak', 'Emel anda tidak didaftarkan.', 'error');
               }
@@ -193,10 +375,7 @@
             })
             .apiGetUserInfo();
         }, []);
-        
-        if (isLoading) {
-          return <div className="h-screen flex items-center justify-center text-gray-500 font-semibold animate-pulse">Memuatkan Data Pengguna...</div>;
-        }
+
         if (!userData || !userData.authorized) {
           return <div className="h-screen flex items-center justify-center text-red-500 font-bold">Akses Ditolak. Sila hubungi pentadbir.</div>;
         }
@@ -204,6 +383,7 @@
         return (
           <div className="min-h-screen bg-gray-50 pb-20 font-sans text-gray-900">
             <ConfirmModal isOpen={showNewConfirm} title="Jadual Baharu?" message="Data semasa akan hilang jika tidak disimpan. Adakah anda pasti ingin menetapkan semula jadual?" onConfirm={handleNewConfirmed} onCancel={() => setShowNewConfirm(false)} confirmText="Ya, Reset" confirmColor="bg-blue-600 hover:bg-blue-700" />
+            <SelectModal isOpen={showOpenModal} title="Buka Jadual" options={availableSchedules} onSelect={handleSelectSchedule} onCancel={() => setShowOpenModal(false)} />
             
             {/* HEADER */}
             <header className="bg-white border-b border-gray-200 sticky top-0 z-50">
@@ -249,7 +429,7 @@
             <div className="fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur border-t border-gray-200 p-2 shadow-[0_-8px_30px_rgba(0,0,0,0.12)] z-30 pb-safe">
                 <div className="max-w-2xl mx-auto grid grid-cols-3 gap-2">
                     <button onClick={() => setShowNewConfirm(true)} className="flex flex-row items-center justify-center gap-2 py-2 rounded-lg text-gray-700 bg-gray-50 hover:bg-gray-100 border border-gray-200 active:scale-95 transition-all"><IconFilePlus size={18} className="text-blue-600" /><span className="text-[10px] font-bold uppercase tracking-wide">Baharu</span></button>
-                    <button onClick={handleOpen} className="flex flex-row items-center justify-center gap-2 py-2 rounded-lg text-gray-700 bg-gray-50 hover:bg-gray-100 border border-gray-200 active:scale-95 transition-all"><IconFolderOpen size={18} className="text-orange-500" /><span className="text-[10px] font-bold uppercase tracking-wide">Buka</span></button>
+                    <button onClick={handleOpenClick} className="flex flex-row items-center justify-center gap-2 py-2 rounded-lg text-gray-700 bg-gray-50 hover:bg-gray-100 border border-gray-200 active:scale-95 transition-all"><IconFolderOpen size={18} className="text-orange-500" /><span className="text-[10px] font-bold uppercase tracking-wide">Buka</span></button>
                     <button onClick={handleSave} disabled={isSaving} className={`flex flex-row items-center justify-center gap-2 py-2 rounded-lg text-white bg-blue-600 hover:bg-blue-700 active:scale-95 transition-all shadow-md shadow-blue-200 ${isSaving ? 'opacity-70 cursor-not-allowed' : ''}`}><IconSave size={18} /><span className="text-[10px] font-bold uppercase tracking-wide">{isSaving ? '...' : 'Simpan'}</span></button>
                 </div>
             </div>
