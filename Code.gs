@@ -407,7 +407,7 @@ function processCalendarWeeks() {
 
     if (d > saturdayOfStart) {
       weeks.push({
-        label: "M" + weekNum + ": " + formatDateDayMonth(currentWeekStart) + " - " + formatDateDayMonth(currentWeekEnd),
+        label: "M" + weekNum + ": " + formatDateDayMonth(currentWeekStart) + "⏵" + formatDateDayMonth(currentWeekEnd),
         value: "week-" + weekNum,
         startDate: formatDateYMD(currentWeekStart),
         endDate: formatDateYMD(currentWeekEnd)
@@ -422,7 +422,7 @@ function processCalendarWeeks() {
   
   if (currentWeekStart) {
       weeks.push({
-        label: "M" + weekNum + ": " + formatDateDayMonth(currentWeekStart) + " - " + formatDateDayMonth(currentWeekEnd),
+        label: "M" + weekNum + ": " + formatDateDayMonth(currentWeekStart) + "⏵" + formatDateDayMonth(currentWeekEnd),
         value: "week-" + weekNum,
         startDate: formatDateYMD(currentWeekStart),
         endDate: formatDateYMD(currentWeekEnd)
@@ -433,7 +433,7 @@ function processCalendarWeeks() {
 }
 
 function formatDateDayMonth(date) {
-  var months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  var months = ["Jan", "Feb", "Mac", "Apr", "Mei", "Jun", "Jul", "Ogo", "Sep", "Okt", "Nov", "Dis"];
   return date.getDate() + "-" + months[date.getMonth()] + "-" + date.getFullYear();
 }
 
