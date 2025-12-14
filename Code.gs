@@ -342,9 +342,6 @@ function apiGetRPHContext() {
   });
 
   // 4. Dapatkan Data RPH (Semua entri guru ini)
-  // Untuk optimasi, kita boleh filter by date range minggu ini sahaja di client atau server.
-  // Di sini kita ambil semua dulu dan filter di client, atau boleh filter date range di sini.
-  // Mengambil semua mungkin berat jika data banyak. Mari kita ambil semua RPH guru ini sahaja.
   var sheetRPH = getSheetRPH();
   var rawRPH = sheetRPH.getDataRange().getValues().slice(1);
   var teacherRPH = rawRPH.filter(function(r) { return r[2] === email; }).map(function(r) {
@@ -393,24 +390,14 @@ function processCalendarWeeks() {
   var currentWeekStart = null;
   var currentWeekEnd = null;
   
-  // Helper to check day
-  // 0 = Sunday, 6 = Saturday
-  
   for (var i = 0; i < dates.length; i++) {
     var d = dates[i];
     
-    // Start new week if null
     if (currentWeekStart === null) {
       currentWeekStart = d;
       currentWeekEnd = d; // Init
     }
 
-    // Logic: Jika tarikh seterusnya lompat jauh (cuti panjang) atau hari Ahad, mungkin start minggu baru?
-    // User spec: "Jadikan pengumpulan mengikut nama_jadual... Minggu dinomborkan M1".
-    // User spec detail: "Ambil tarikh terawal dalam minggu (Ahad-Sabtu) dan tarikh terakhir."
-    
-    // Check if d is in same Sunday-Saturday block as currentWeekStart
-    // Get Sunday of the week for currentWeekStart
     var startDay = currentWeekStart.getDay(); // 0-6
     var sundayOfStart = new Date(currentWeekStart);
     sundayOfStart.setDate(currentWeekStart.getDate() - startDay);
@@ -419,7 +406,6 @@ function processCalendarWeeks() {
     saturdayOfStart.setDate(sundayOfStart.getDate() + 6);
 
     if (d > saturdayOfStart) {
-      // Push previous week
       weeks.push({
         label: "M" + weekNum + ": " + formatDateDayMonth(currentWeekStart) + " - " + formatDateDayMonth(currentWeekEnd),
         value: "week-" + weekNum,
@@ -430,12 +416,10 @@ function processCalendarWeeks() {
       currentWeekStart = d;
       currentWeekEnd = d;
     } else {
-      // Extend current week
       currentWeekEnd = d;
     }
   }
   
-  // Push last week
   if (currentWeekStart) {
       weeks.push({
         label: "M" + weekNum + ": " + formatDateDayMonth(currentWeekStart) + " - " + formatDateDayMonth(currentWeekEnd),
@@ -455,7 +439,7 @@ function formatDateDayMonth(date) {
 
 /**
  * API: Simpan Entri RPH
- * payload: Array of { id, id_jadual, tarikh, mata_pelajaran, kelas, masa, bahasa, rph, refleksi, catatan, pbd }
+ * Kembalikan ID untuk memastikan frontend tidak duplicate pada save kedua.
  */
 function apiSimpanRPH(payloadJson) {
   try {
@@ -463,7 +447,6 @@ function apiSimpanRPH(payloadJson) {
     var email = Session.getActiveUser().getEmail();
     var sheet = getSheetRPH();
     var data = sheet.getDataRange().getValues();
-    var header = data[0];
     
     // Map existing IDs to row numbers (index + 1)
     var idMap = {};
@@ -472,13 +455,13 @@ function apiSimpanRPH(payloadJson) {
       if (rowId) idMap[rowId] = i + 1;
     }
 
+    var savedResults = [];
+
     entries.forEach(function(entry) {
-      // Tentukan ID
       var rphId = entry.id;
       var isNew = false;
       
       if (!rphId || !idMap[rphId]) {
-        // New Entry
         rphId = Utilities.getUuid();
         isNew = true;
       }
@@ -487,15 +470,15 @@ function apiSimpanRPH(payloadJson) {
         rphId,
         entry.id_jadual || "",
         email,
-        entry.tarikh, // String YYYY-MM-DD ok for Sheets if formatted right, or Date obj
+        entry.tarikh, 
         entry.mata_pelajaran,
         entry.kelas,
         entry.masa,
         entry.bahasa,
-        entry.rph, // Markdown blob
+        entry.rph, 
         entry.refleksi,
         entry.catatan || "",
-        isNew ? new Date() : data[idMap[rphId]-1][11], // tarikh_hantar: Update only if new, else keep old? User said "update entri sedia ada, jangan ubah nilai tarikh_hantar". Wait, user said "Tandakan tarikh_hantar dengan tarikh hari ini untuk entri baharu. Untuk kemaskini, jangan ubah." Correct.
+        isNew ? new Date() : data[idMap[rphId]-1][11], 
         "", // tarikh_pengesahan
         "", // emel_pengesah
         entry.pbd || ""
@@ -503,20 +486,10 @@ function apiSimpanRPH(payloadJson) {
 
       if (isNew) {
         sheet.appendRow(rowData);
-        // Update map just in case multiple new entries in one go? Not needed for simple append
+        // Penting: Update idMap jika ada multiple entries baru dalam batch ini yang mungkin merujuk satu sama lain (jarang berlaku untuk RPH)
+        // Tetapi untuk batch append, ID sudah di-generate.
       } else {
-        // Update
         var rowNum = idMap[rphId];
-        // Kita perlu update spesifik kolum. 
-        // A:id (0), ... L:tarikh_hantar (11).
-        // RowData array index matches column index (0-based)
-        // Range setValues requires 2D array
-        
-        // Construct array for columns A to O
-        // Reuse existing values for fields we shouldn't overwrite?
-        // User spec: "Sistem perlu simpan semua data yang berkaitan... Untuk kemaskini, jangan ubah nilai tarikh_hantar."
-        
-        // Ambil row asal untuk data sensitif
         var originalRow = data[rowNum - 1];
         rowData[11] = originalRow[11]; // Preserve tarikh_hantar
         rowData[12] = originalRow[12]; // Preserve tarikh_pengesahan
@@ -524,12 +497,20 @@ function apiSimpanRPH(payloadJson) {
 
         sheet.getRange(rowNum, 1, 1, rowData.length).setValues([rowData]);
       }
+
+      // Simpan info untuk dipulangkan
+      savedResults.push({
+        tempId: entry.id, // ID asal dari client (mungkin kosong)
+        rphId: rphId,     // ID sebenar dari server
+        tarikh: entry.tarikh
+      });
     });
     
-    // Clear cache user selepas simpan supaya data refleksi RPH_Entri akan datang fresh
-    // CacheService.getUserCache().remove("rph_data_key"); // Jika kita cache rph specific
-
-    return { success: true, message: "Entri RPH berjaya disimpan." };
+    return { 
+      success: true, 
+      message: "Entri RPH berjaya disimpan.",
+      savedEntries: savedResults
+    };
 
   } catch (e) {
     return { success: false, message: "Ralat Simpan: " + e.message };

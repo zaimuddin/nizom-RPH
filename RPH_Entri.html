@@ -300,7 +300,7 @@
       };
 
       // --- 4. KOMPONEN UI (KEKALKAN SEMUA) ---
-      function HeaderDropdown({ value, options, onChange, alignRight = false, customTriggerClass = "", menuWidth = 160 }) {
+      function HeaderDropdown({ value, options, onChange, alignRight = false, customTriggerClass = "", menuWidth = 150 }) {
         const [isOpen, setIsOpen] = useState(false);
         const containerRef = useRef(null);
         const [coords, setCoords] = useState({ top: 0, left: 0, width: 0 });
@@ -308,8 +308,8 @@
         useEffect(() => { if (isOpen) { updateCoords(); window.addEventListener('scroll', updateCoords, true); window.addEventListener('resize', updateCoords); } return () => { window.removeEventListener('scroll', updateCoords, true); window.removeEventListener('resize', updateCoords); }; }, [isOpen]);
         useEffect(() => { const handleClickOutside = (e) => { const portal = document.getElementById('dropdown-portal'); if (containerRef.current && !containerRef.current.contains(e.target) && (!portal || !portal.contains(e.target))) { setIsOpen(false); } }; if (isOpen) document.addEventListener('mousedown', handleClickOutside); return () => document.removeEventListener('mousedown', handleClickOutside); }, [isOpen]);
         const selectedLabel = typeof options[0] === 'object' ? options.find(o => o.value === value)?.label : value;
-        const dropdownMenu = isOpen ? createPortal(<div id="dropdown-portal" className="absolute z-[9999] bg-white border-2 border-gray-300 rounded-lg shadow-xl max-h-80 overflow-y-auto animate-fadeIn custom-scrollbar" style={{ top: coords.top + 4, left: coords.left, width: coords.width }}> {options.map((opt, index) => { const optValue = typeof opt === 'object' ? opt.value : opt; const optLabel = typeof opt === 'object' ? opt.label : opt; return ( <button key={index} onClick={() => { onChange(optValue); setIsOpen(false); }} className={`w-full text-left px-4 py-2 text-xs font-semibold border-b border-gray-100 last:border-0 hover:bg-blue-50 transition-colors ${value === optValue ? 'bg-blue-50 text-blue-700' : 'text-gray-700'}`} > {optLabel} </button> ) })} </div>, document.body) : null;
-        return ( <div ref={containerRef} className="relative inline-block h-full"> <button onClick={() => setIsOpen(!isOpen)} className={customTriggerClass || "flex items-center gap-2 bg-white border border-gray-300 hover:border-blue-400 hover:shadow-sm px-3 py-1.5 rounded-lg transition-all group"} > <span className="text-xs font-bold text-gray-700 group-hover:text-blue-700 truncate">{selectedLabel}</span> <IconChevronDown size={14} className="text-gray-400 group-hover:text-blue-500" /> </button> {dropdownMenu} </div> );
+        const dropdownMenu = isOpen ? createPortal(<div id="dropdown-portal" className="absolute z-[9999] bg-white border-2 border-gray-300 rounded-lg shadow-xl max-h-80 overflow-y-auto animate-fadeIn custom-scrollbar" style={{ top: coords.top + 4, left: coords.left, width: coords.width }}> {options.map((opt, index) => { const optValue = typeof opt === 'object' ? opt.value : opt; const optLabel = typeof opt === 'object' ? opt.label : opt; return ( <button key={index} onClick={() => { onChange(optValue); setIsOpen(false); }} className={`w-full text-left px-3 py-2 text-xs font-semibold border-b border-gray-100 last:border-0 hover:bg-blue-50 transition-colors ${value === optValue ? 'bg-blue-50 text-blue-700' : 'text-gray-700'}`} > {optLabel} </button> ) })} </div>, document.body) : null;
+        return ( <div ref={containerRef} className="relative inline-block h-full"> <button onClick={() => setIsOpen(!isOpen)} className={customTriggerClass || "flex items-center gap-1 bg-white border border-gray-300 hover:border-blue-400 hover:shadow-sm px-2 py-1.5 rounded-lg transition-all group"} > <span className="text-xs font-bold text-gray-700 group-hover:text-blue-700 truncate">{selectedLabel}</span> <IconChevronDown size={14} className="text-gray-400 group-hover:text-blue-500" /> </button> {dropdownMenu} </div> );
       }
       function ClassBadgeDropdown({ selectedId, options, onChange }) {
          const [isOpen, setIsOpen] = useState(false);
@@ -352,7 +352,7 @@
         if (variant === 'sidebar') { return ( <div ref={containerRef} id={uniqueId.current}> <button onClick={() => setIsOpen(!isOpen)} className="p-1.5 bg-green-100 text-green-700 rounded hover:bg-green-200 transition-colors" title="Tambah Baris" > <IconPlus size={14}/> </button> {dropdownMenu} </div> ); }
         return ( <div ref={containerRef} id={uniqueId.current} className="relative w-full mb-2"> <button onClick={() => setIsOpen(!isOpen)} className="w-full px-3 py-2 border border-gray-300 hover:border-blue-400 rounded-lg bg-white text-left text-sm flex items-center justify-between gap-2 shadow-sm transition-all" > <span className="text-gray-500 italic truncate">{placeholder}</span> <IconChevronDown size={16} className="text-gray-400" /> </button> {dropdownMenu} </div> );
       }
-      function InputItem({ item, colIndex, rowId, itemIndex, onChange, onCheck, isDeleteMode, onDragStart, onDrop, onDragOver, onDragEnter, onDragLeave, textDirection }) {
+      function InputItem({ item, colIndex, rowId, itemIndex, onChange, onCheck, isDeleteMode, onDragStart, onDragOver, onDrop, onDragEnter, onDragLeave, textDirection }) {
         const textareaRef = useRef(null);
         useLayoutEffect(() => { if (textareaRef.current) { textareaRef.current.style.height = 'auto'; textareaRef.current.style.height = textareaRef.current.scrollHeight + 'px'; } }, [item.value]);
         const handleDragStart = (e) => { const dragData = { colIndex, rowId, itemIndex, itemData: item }; e.dataTransfer.setData('application/json', JSON.stringify(dragData)); e.dataTransfer.effectAllowed = 'copyMove'; onDragStart(dragData); };
@@ -433,7 +433,7 @@
 
               setIsLoading(false);
               // Trigger load logic manually for mock
-              loadRPHForView('week-1', 'cls-1', mockup_schedules, [], mockup_weeks);
+              loadRPHForView('week-1', 'cls-1', mockup_schedules, [], mockup_weeks, opts);
 
             }, 500);
             return;
@@ -478,34 +478,39 @@
               }
            });
            const clsOpts = Object.values(uniqueMap);
+           let finalClassId = 'none';
+
            if (clsOpts.length === 0) {
               setClassOptions([{ id: 'none', subject: 'Tiada', class: 'Jadual', edition: '', colorSub: 'gray', colorCls: 'gray' }]);
-              setSelectedClassId('none');
            } else {
               setClassOptions(clsOpts);
-              setSelectedClassId(clsOpts[0].id);
+              finalClassId = clsOpts[0].id;
+              setSelectedClassId(finalClassId);
            }
            
            setIsLoading(false);
            
-           // Load View
+           // Load View IMMEDIATELY using the calculated values (Fix async state issue)
            if(clsOpts.length > 0) {
-              loadRPHForView(ctx.defaultWeekValue, clsOpts[0].id, ctx.schedules, ctx.rphEntries, ctx.weeks);
+              loadRPHForView(ctx.defaultWeekValue, finalClassId, ctx.schedules, ctx.rphEntries, ctx.weeks, clsOpts);
            }
         };
 
         // Core Function: Load View based on selection
-        const loadRPHForView = (weekVal, classId, schedules, rphEntries, weekList) => {
+        // Added overrideClassOptions to allow loading before state update
+        const loadRPHForView = (weekVal, classId, schedules, rphEntries, weekList, overrideClassOptions = null) => {
             const currentWeek = weekList.find(w => w.value === weekVal);
-            const currentClassOpt = classOptions.length > 0 
-                ? classOptions.find(c => c.id === classId) || {subject:'', class:'', edition:''} // Fallback for mock/init
-                : {subject:'', class:'', edition:''}; // Fallback if list empty 
+            
+            // Use override options if provided (during init), else use state
+            const availableOptions = overrideClassOptions || classOptions;
+            
+            const currentClassOpt = availableOptions.length > 0 
+                ? availableOptions.find(c => c.id === classId) || {subject:'', class:'', edition:''} 
+                : {subject:'', class:'', edition:''}; 
                 
-            if (classId && !classOptions.find(c => c.id === classId)) {
-                // Special case during init where classOptions might be passed from mock directly
-                 // Just continue, assuming currentClassOpt is derived correctly or logic handled upstream
+            if (classId && !availableOptions.find(c => c.id === classId)) {
+                // Handle potential mismatch
             } else if (!currentClassOpt.subject && classId && typeof classId === 'string' && classId.includes('|')) {
-                 // Reconstruct from composite key if needed
                  const parts = classId.split('|');
                  currentClassOpt.subject = parts[0];
                  currentClassOpt.class = parts[1];
@@ -514,30 +519,23 @@
 
             if (!currentWeek) return;
 
-            // Filter Schedule for this Week & Class
-            // We need to map Days (Sunday-Saturday) to Dates in this week
             const weekStart = new Date(currentWeek.startDate);
             const weekEnd = new Date(currentWeek.endDate);
             
-            // Generate Date Map for the week (Sunday to Saturday) based on startDate
-            // Note: generateWeeks logic guarantees grouping. But startDate might be mid-week?
-            // User spec: "M1: 30-Nov > 4-Dec". 
-            // We iterate dates from start to end.
             const dateMap = [];
             let curr = new Date(weekStart);
             while (curr <= weekEnd) {
                 dateMap.push({
                    dateObj: new Date(curr),
                    dateStr: curr.toISOString().split('T')[0], // YYYY-MM-DD
-                   dayName: daysDictionary['BM'][curr.getDay()] // 0=Ahad
+                   dayName: daysDictionary['BM'][curr.getDay()] // 0=Ahad (DB uses BM)
                 });
                 curr.setDate(curr.getDate() + 1);
             }
 
-            // Build Columns
             const newColumns = [];
             dateMap.forEach(d => {
-                // Find schedule for this Day + Subject + Class + ScheduleName
+                // Match Schedule using BM Day Name from DB
                 const sched = schedules.find(s => 
                     s.name === currentClassOpt.edition &&
                     s.subject === currentClassOpt.subject &&
@@ -546,7 +544,6 @@
                 );
 
                 if (sched) {
-                    // Found Schedule! Check for RPH Entry
                     const entry = rphEntries.find(r => 
                         r.tarikh === d.dateStr && 
                         r.id_jadual === sched.id
@@ -559,37 +556,41 @@
                     if (entry) {
                         rphId = entry.id;
                         refleksi = entry.refleksi || "";
-                        // Parse Markdown to Items
                         items = parseMarkdownToState(entry.rph);
-                        // Set Language based on entry
                         if(entry.bahasa && entry.bahasa !== language) setLanguage(entry.bahasa);
                     } else {
-                        // Empty state
                         sidebarRows.forEach(row => items[row.id] = []);
                     }
 
-                    // Ensure all rows exist
                     sidebarRows.forEach(row => {
                         if (!items[row.id]) items[row.id] = [];
                     });
 
-                    // Format Date display: dd/mm
                     const dateDisplay = `${d.dateObj.getDate()}/${d.dateObj.getMonth()+1}`;
+                    
+                    // --- DAY LOCALIZATION LOGIC ---
+                    // DB uses BM (AHAD). UI uses 'language' state (e.g., SUNDAY if BI).
+                    // We map index from BM array to current Language array.
+                    const bmDayIndex = daysDictionary['BM'].indexOf(d.dayName);
+                    const displayDayName = (bmDayIndex !== -1 && daysDictionary[language]) 
+                        ? daysDictionary[language][bmDayIndex] 
+                        : d.dayName;
 
                     newColumns.push({
-                        day: d.dayName,
+                        day: displayDayName, // Translated for UI
+                        dbDay: d.dayName,    // Keep original for reference if needed
                         date: dateDisplay,
                         fullDate: d.dateStr,
                         times: sched.time,
-                        schedId: sched.id, // ID Jadual
-                        rphId: rphId, // ID RPH if exists
+                        schedId: sched.id, 
+                        rphId: rphId, 
                         items: items
                     });
                 }
             });
             
             setDayColumns(newColumns);
-            setUnsavedChanges({}); // Reset dirty state
+            setUnsavedChanges({}); 
         };
         
         // Helper: Parse Markdown to State
@@ -605,13 +606,12 @@
                 line = line.trim();
                 if (line.startsWith('## ')) {
                     const headerText = line.substring(3).trim();
-                    // Find matching sidebar row
                     const row = sidebarRows.find(r => r.label === headerText);
                     if (row) {
                         currentRowId = row.id;
                         if (!items[currentRowId]) items[currentRowId] = [];
                     } else {
-                        currentRowId = null; // Metadata header or unknown
+                        currentRowId = null; 
                     }
                 } else if (line.startsWith('- ') && currentRowId) {
                     const val = line.substring(2).trim();
@@ -628,7 +628,6 @@
         // Helper: Construct Markdown
         const constructMarkdown = (colIndex) => {
             const col = dayColumns[colIndex];
-            // Metadata Headers
             const currentClass = classOptions.find(c => c.id === selectedClassId);
             
             let md = `## Tarikh\n- ${col.fullDate}\n`;
@@ -637,7 +636,6 @@
             md += `## Masa\n- ${col.times}\n`;
             md += `## Nama Guru\n- ${userData.nama_guru}\n`;
             
-            // Sidebar Content
             sidebarRows.forEach(row => {
                 const rowItems = col.items[row.id];
                 if (rowItems && rowItems.length > 0) {
@@ -648,12 +646,6 @@
                 }
             });
             
-            // Refleksi (Included in Markdown as requested)
-            // Note: Refleksi is technically a row in sidebar in "defaultRowLabels".
-            // If user filled it in sidebar, it's already added above.
-            // If logic requires separate handling, we check if 'Refleksi' is in sidebarRows. 
-            // Yes it is. So it's covered.
-            
             return md;
         };
 
@@ -661,8 +653,6 @@
              const col = dayColumns[colIndex];
              const mdContent = constructMarkdown(colIndex);
              
-             // Get Refleksi specifically for column 'refleksi' in DB
-             // Find row id for "Refleksi"
              const refRow = sidebarRows.find(r => r.label === "Refleksi");
              let refleksiTxt = "";
              if (refRow && col.items[refRow.id]) {
@@ -670,7 +660,7 @@
              }
 
              const payloadEntry = {
-                 id: col.rphId || "", // Empty if new
+                 id: col.rphId || "", 
                  id_jadual: col.schedId,
                  tarikh: col.fullDate,
                  mata_pelajaran: classOptions.find(c => c.id === selectedClassId).subject,
@@ -683,16 +673,12 @@
                  pbd: ""
              };
              
-             // Update Local Cache/State (Optimistic UI?)
-             // Better to wait server response or just simulate success
-             
              if (!window.google || !window.google.script) {
                  Swal.fire({ icon: 'success', title: 'Berjaya', text: 'Entri RPH disimpan (Mode Local).', toast: true, position: 'top-end', showConfirmButton: false, timer: 3000 });
                  const newCols = [...dayColumns];
                  newCols[colIndex].rphId = "mock-id-" + Date.now();
                  setDayColumns(newCols);
                  
-                 // Update unsaved
                  const newUnsaved = { ...unsavedChanges };
                  delete newUnsaved[colIndex];
                  setUnsavedChanges(newUnsaved);
@@ -702,13 +688,18 @@
              google.script.run.withSuccessHandler((res) => {
                  if(res.success) {
                      Swal.fire({ icon: 'success', title: 'Berjaya', text: res.message, toast: true, position: 'top-end', showConfirmButton: false, timer: 3000 });
-                     // Refresh needed to get real ID? Ideally. Or we just mark clean.
-                     // For now, mark clean.
+                     
+                     // UPDATE RPH ID FROM SERVER RESPONSE
+                     if (res.savedEntries && res.savedEntries.length > 0) {
+                        const savedInfo = res.savedEntries[0]; // We sent array of 1
+                        const newCols = [...dayColumns];
+                        newCols[colIndex].rphId = savedInfo.rphId; // Update ID so next save is UPDATE not INSERT
+                        setDayColumns(newCols);
+                     }
+
                      const newUnsaved = { ...unsavedChanges };
                      delete newUnsaved[colIndex];
                      setUnsavedChanges(newUnsaved);
-                     
-                     // In real app, we might reload data or just assume ID is handled on next fetch
                  } else {
                      Swal.fire('Ralat', res.message, 'error');
                  }
@@ -748,6 +739,19 @@
              google.script.run.withSuccessHandler((res) => {
                  if(res.success) {
                       Swal.fire({ icon: 'success', title: 'Berjaya', text: res.message, toast: true, position: 'top-end', showConfirmButton: false, timer: 3000 });
+                      
+                      // UPDATE ALL RPH IDs
+                      if (res.savedEntries) {
+                         const newCols = [...dayColumns];
+                         res.savedEntries.forEach(saved => {
+                            const colIdx = newCols.findIndex(c => c.fullDate === saved.tarikh);
+                            if (colIdx !== -1) {
+                               newCols[colIdx].rphId = saved.rphId;
+                            }
+                         });
+                         setDayColumns(newCols);
+                      }
+
                       setUnsavedChanges({});
                  } else {
                       Swal.fire('Ralat', res.message, 'error');
@@ -770,29 +774,11 @@
                     if (result.isConfirmed) {
                         handleSaveAll();
                         setSelectedWeek(newVal);
-                        // Trigger reload logic
-                         // We need robust way to chain this. 
-                         // For simplicity: Save async, then load. 
-                         // Ideally `handleSaveAll` returns promise.
                          setTimeout(() => loadRPHForView(newVal, selectedClassId, (window.google ? [] : []), rphData, weeks), 500); // Hacky for now, in prod used promise
                     } else if (result.dismiss === Swal.DismissReason.cancel) {
                         setSelectedWeek(newVal);
                         setUnsavedChanges({});
-                        // Need to fetch data again if in production to ensure "rphData" is fresh?
-                        // "rphData" stores ALL entries fetched at init. If user ignored changes, local rphData is stale?
-                        // No, local "dayColumns" is stale. "rphData" is from DB.
-                        // We reload view from rphData.
-                        // Wait, rphData is from Init. If user saves, rphData needs update.
-                        // For Step 3 requirements: "Data dalam CacheService ini perlu dikemas kini... setiap kali guru menyimpan".
-                        // Backend handles Cache update. Client should maybe re-fetch context?
-                        // For now, let's assume Client State `rphData` is static until refresh.
-                        // But loadRPHForView uses `rphData`.
-                        loadRPHForView(newVal, selectedClassId, [], rphData, weeks); // Pass empty schedules to force mock? No.
-                        // We need access to schedules from state?
-                        // We didn't store schedules in state, only classOptions derived.
-                        // Re-fetch context is safest but slow.
-                        // Let's assume schedules don't change.
-                        // We need to store schedules in state.
+                        loadRPHForView(newVal, selectedClassId, [], rphData, weeks); 
                         google.script.run.withSuccessHandler((ctx) => {
                             setRphData(ctx.rphEntries);
                             loadRPHForView(newVal, selectedClassId, ctx.schedules, ctx.rphEntries, ctx.weeks);
@@ -801,7 +787,6 @@
                 });
             } else {
                 setSelectedWeek(newVal);
-                // Re-fetch context to ensure fresh data
                  if(window.google) {
                     google.script.run.withSuccessHandler((ctx) => {
                          setRphData(ctx.rphEntries);
@@ -814,7 +799,6 @@
             }
         };
         
-        // Similar logic for Class Change
         const handleClassChange = (newVal) => {
              if (Object.keys(unsavedChanges).length > 0) {
                  Swal.fire({
@@ -828,7 +812,6 @@
                     if (result.isConfirmed) {
                         handleSaveAll();
                         setSelectedClassId(newVal);
-                        // Reload
                          if(window.google) {
                             google.script.run.withSuccessHandler((ctx) => {
                                  setRphData(ctx.rphEntries);
@@ -1010,10 +993,10 @@
 
                         {/* USER INFO GROUP & WEEK SELECTOR */}
                         <div className="flex flex-1 items-center justify-between gap-3 self-end sm:self-auto">
-                            <div className="flex items-center gap-2 mx-auto bg-gray-100 p-1 rounded-lg">
+                            <div className="flex items-center gap-1 mx-auto bg-gray-100 p-1 rounded-lg">
                                 <span className="text-[10px] font-bold text-gray-400 uppercase px-1">MINGGU</span>
                                 {/* MODIFIED: Dynamic Weeks */}
-                                <HeaderDropdown value={selectedWeek} options={weeks} onChange={handleWeekChange} alignRight={true} menuWidth={280} />
+                                <HeaderDropdown value={selectedWeek} options={weeks} onChange={handleWeekChange} alignRight={true} menuWidth={270} />
                             </div>
 
                             <div className="flex items-center gap-2 pl-1 sm:pl-3 ml-0 sm:ml-1 border-l border-gray-300 sm:border-none bg-gray-100 p-1 rounded-lg">
