@@ -1,6 +1,6 @@
 /**
  * Kod Pelayan (Server-side) untuk Sistem nizom RPH
- * Menguruskan routing halaman, pengesahan pengguna, dan pangkalan data.
+ * Menguruskan routing halaman, pengesahan pengguna, dan pangkalan data RPH.
  */
 
 // 1. Fungsi Routing Halaman (doGet)
@@ -93,19 +93,17 @@ function apiGetUserInfo() {
 // LOGIK PENGURUSAN JADUAL WAKTU (JadualGuru)
 // ==========================================
 
-// Helper: Dapatkan Sheet JadualGuru, cipta jika tiada
 function getSheetJadualGuru() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var sheet = ss.getSheetByName("JadualGuru");
   if (!sheet) {
     sheet = ss.insertSheet("JadualGuru");
-    // Header: id, emel_guru, nama_jadual, jadual_bermula, jadual_berakhir, hari, mata_pelajaran, kelas, masa, perkara_rph
     sheet.appendRow(["id", "emel_guru", "nama_jadual", "jadual_bermula", "jadual_berakhir", "hari", "mata_pelajaran", "kelas", "masa", "perkara_rph"]);
   }
   return sheet;
 }
 
-// API: Simpan Jadual (Create/Update/Overwrite)
+// Digunakan oleh RPH_Jadual.html (Kekalkan)
 function simpanJadual(jsonString) {
   try {
     var payload = JSON.parse(jsonString);
@@ -115,70 +113,45 @@ function simpanJadual(jsonString) {
     var scheduleName = payload.scheduleName;
     if (!scheduleName) throw new Error("Nama Jadual diperlukan.");
 
-    // 1. Baca semua data sedia ada
     var range = sheet.getDataRange();
     var values = range.getValues();
     var header = values[0];
     var existingData = values.slice(1);
 
-    // 2. Tapis data: Buang entri lama untuk user ini & nama jadual ini (Padam untuk overwrite)
     var newData = existingData.filter(function(row) {
       var rowEmail = row[1];
       var rowScheduleName = row[2];
-      // Kekalkan baris jika BUKAN (user sama DAN nama jadual sama)
       return !(rowEmail === email && rowScheduleName === scheduleName);
     });
 
-    // 3. Sediakan data baharu dari payload
     var startDate = payload.startDate || "";
     var endDate = payload.endDate || "";
     var dayGroups = payload.dayGroups || [];
 
     dayGroups.forEach(function(group) {
       var dayName = group.dayName;
-      if (!dayName) return; // Skip jika tiada nama hari
+      if (!dayName) return;
 
       group.entries.forEach(function(entry) {
-        // Validasi: Abaikan jika medan utama kosong
         if (!entry.subject || !entry.class || !entry.timeSlot || entry.timeSlot.length === 0) {
           return;
         }
 
         var uniqueId = Utilities.getUuid();
         var mataPelajaran = entry.subject;
-        
-        // Format array kepada string koma (kelas & masa)
         var kelasStr = Array.isArray(entry.class) ? entry.class.join(",") : entry.class;
-        // Jika format dari React adalah string comma-separated, kekalkan. Jika array, join.
-        // Payload dari frontend menghantar string untuk class (join(',')) tapi array untuk timeSlot? 
-        // Mari kita pastikan konsisten. Di frontend React code: class dihantar sebagai string, timeSlot array.
-        
         var masaStr = Array.isArray(entry.timeSlot) ? entry.timeSlot.join(",") : entry.timeSlot;
 
-        // Struktur Row:
-        // 0:id, 1:emel, 2:nama_jadual, 3:mula, 4:tamat, 5:hari, 6:subjek, 7:kelas, 8:masa, 9:perkara_rph
         newData.push([
-          uniqueId,
-          email,
-          scheduleName,
-          startDate,
-          endDate,
-          dayName,
-          mataPelajaran,
-          kelasStr,
-          masaStr,
-          "" // perkara_rph (json kosong permulaan)
+          uniqueId, email, scheduleName, startDate, endDate, dayName, mataPelajaran, kelasStr, masaStr, "" 
         ]);
       });
     });
 
-    // 4. Tulis semula data ke Sheet (Overwrite method)
-    // Kosongkan sheet dahulu (kecuali header)
     if (sheet.getLastRow() > 1) {
       sheet.getRange(2, 1, sheet.getLastRow() - 1, header.length).clearContent();
     }
     
-    // Masukkan data baharu jika ada
     if (newData.length > 0) {
       sheet.getRange(2, 1, newData.length, header.length).setValues(newData);
     }
@@ -190,20 +163,15 @@ function simpanJadual(jsonString) {
   }
 }
 
-// API: Dapatkan Jadual Terkini (Paling hampir dengan tarikh hari ini)
+// Digunakan oleh RPH_Jadual.html (Kekalkan)
 function apiGetLatestJadual() {
   var email = Session.getActiveUser().getEmail();
   var sheet = getSheetJadualGuru();
-  var data = sheet.getDataRange().getValues().slice(1); // Skip header
-
-  // Tapis data milik guru sahaja
+  var data = sheet.getDataRange().getValues().slice(1);
   var teacherData = data.filter(function(row) { return row[1] === email; });
 
-  if (teacherData.length === 0) {
-    return { found: false };
-  }
+  if (teacherData.length === 0) return { found: false };
 
-  // Kumpulkan nama jadual yang unik berserta tarikh mulanya
   var schedules = {};
   teacherData.forEach(function(row) {
     var name = row[2];
@@ -213,20 +181,12 @@ function apiGetLatestJadual() {
     }
   });
 
-  // Cari jadual yang tarikh mulanya paling hampir dengan hari ini (tetapi tidak melebihi masa depan yang terlalu jauh, logik mudah: latest start date <= today OR just latest created logic if no dates)
-  // Logic Ustaz: "paling hampir dengan tarikh hari ini".
-  // Kita cari jadual yang (Hari Ini - Tarikh Mula) adalah positif dan paling kecil (sedang berlaku)
-  // Atau jika semua di masa depan, ambil yang paling dekat.
-  
   var today = new Date();
   var selectedScheduleName = null;
   var minDiff = Infinity;
-  
-  // Jika tiada tarikh, kita ambil yang pertama jumpa.
   var scheduleNames = Object.keys(schedules);
   if (scheduleNames.length > 0) selectedScheduleName = scheduleNames[0];
 
-  // Logic perbandingan tarikh
   for (var name in schedules) {
     var sDate = schedules[name].start;
     if (sDate instanceof Date && !isNaN(sDate)) {
@@ -245,63 +205,41 @@ function apiGetLatestJadual() {
   }
 }
 
-// API: Dapatkan Senarai Nama Jadual (Untuk butang BUKA)
+// Digunakan oleh RPH_Jadual.html (Kekalkan)
 function apiGetSenaraiJadual() {
   var email = Session.getActiveUser().getEmail();
   var sheet = getSheetJadualGuru();
   var data = sheet.getDataRange().getValues().slice(1);
-  
   var uniqueNames = [];
   var seen = {};
-  
   data.forEach(function(row) {
     if (row[1] === email) {
       var name = row[2];
-      if (!seen[name]) {
-        seen[name] = true;
-        uniqueNames.push(name);
-      }
+      if (!seen[name]) { seen[name] = true; uniqueNames.push(name); }
     }
   });
-  
   return uniqueNames;
 }
 
-// API: Dapatkan Jadual Spesifik mengikut Nama
+// Digunakan oleh RPH_Jadual.html (Kekalkan)
 function apiGetJadualByName(scheduleName) {
   var email = Session.getActiveUser().getEmail();
   var sheet = getSheetJadualGuru();
   var data = sheet.getDataRange().getValues().slice(1);
-
-  // Filter baris berkaitan
   var rows = data.filter(function(row) {
     return row[1] === email && row[2] === scheduleName;
   });
 
   if (rows.length === 0) return { found: false };
 
-  // Bentuk semula data untuk Frontend
-  // Struktur output: { found: true, scheduleName: "", startDate: "", endDate: "", rows: [...] }
-  // rows perlu dikelompokkan oleh frontend, kita hantar raw data yang relevan
-  
   var cleanRows = rows.map(function(r) {
-    // Format tarikh ke string YYYY-MM-DD untuk input HTML date
     var sDate = r[3] instanceof Date ? formatDateYMD(r[3]) : r[3];
     var eDate = r[4] instanceof Date ? formatDateYMD(r[4]) : r[4];
-    
     return {
-      id: r[0],
-      scheduleName: r[2],
-      startDate: sDate,
-      endDate: eDate,
-      day: r[5],
-      subject: r[6],
-      class: r[7], // String comma separated
-      time: r[8]   // String comma separated
+      id: r[0], scheduleName: r[2], startDate: sDate, endDate: eDate, day: r[5], subject: r[6], class: r[7], time: r[8]
     };
   });
 
-  // Ambil metadata dari baris pertama yang dijumpai
   return {
     found: true,
     scheduleName: rows[0][2],
@@ -319,12 +257,281 @@ function formatDateYMD(date) {
     var month = '' + (d.getMonth() + 1);
     var day = '' + d.getDate();
     var year = d.getFullYear();
-
     if (month.length < 2) month = '0' + month;
     if (day.length < 2) day = '0' + day;
-
     return [year, month, day].join('-');
   } catch (e) {
     return "";
+  }
+}
+
+// ==========================================
+// LOGIK PENGURUSAN RPH (Sheet "RPH")
+// ==========================================
+
+function getSheetRPH() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sheet = ss.getSheetByName("RPH");
+  if (!sheet) {
+    sheet = ss.insertSheet("RPH");
+    // A:id, B:id_jadual, C:emel_guru, D:tarikh, E:mata_pelajaran, F:kelas, G:masa, H:bahasa, I:rph, J:refleksi, K:catatan, L:tarikh_hantar, M:tarikh_pengesahan, N:emel_pengesah, O:pbd
+    sheet.appendRow(["id", "id_jadual", "emel_guru", "tarikh", "mata_pelajaran", "kelas", "masa", "bahasa", "rph", "refleksi", "catatan", "tarikh_hantar", "tarikh_pengesahan", "emel_pengesah", "pbd"]);
+  }
+  return sheet;
+}
+
+function getSheetKalendar() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sheet = ss.getSheetByName("KalendarCuti");
+  // Pastikan sheet ini wujud secara manual atau error handling
+  return sheet;
+}
+
+/**
+ * API UTAMA: Dapatkan Konteks RPH (Minggu, Jadual, Data RPH)
+ * Menggunakan CacheService untuk prestasi tinggi.
+ */
+function apiGetRPHContext() {
+  var email = Session.getActiveUser().getEmail();
+  var cache = CacheService.getUserCache();
+  
+  // 1. Dapatkan Senarai Minggu (Cacheable)
+  var cachedWeeks = cache.get("weeks_list");
+  var weeksData;
+  
+  if (cachedWeeks) {
+    weeksData = JSON.parse(cachedWeeks);
+  } else {
+    weeksData = processCalendarWeeks(); // Baca dari Sheet KalendarCuti
+    if (weeksData.length > 0) {
+      cache.put("weeks_list", JSON.stringify(weeksData), 21600); // 6 jam
+    }
+  }
+
+  // 2. Tentukan Minggu Semasa (Default)
+  var today = new Date();
+  var currentWeek = weeksData[0]; // Default M1
+  
+  // Cari minggu di mana hari ini berada di antaranya
+  for (var i = 0; i < weeksData.length; i++) {
+    var wStart = new Date(weeksData[i].startDate);
+    var wEnd = new Date(weeksData[i].endDate);
+    if (today >= wStart && today <= wEnd) {
+      currentWeek = weeksData[i];
+      break;
+    }
+    // Logic fallback: Jika hari ini selepas end date, simpan minggu ini sbg calon 'closest previous'
+    if (today > wEnd) {
+      currentWeek = weeksData[i];
+    }
+  }
+
+  // 3. Dapatkan Jadual Guru (Semua)
+  // Kita ambil semua jadual guru untuk client filter mengikut tarikh/minggu
+  var sheetJadual = getSheetJadualGuru();
+  var rawJadual = sheetJadual.getDataRange().getValues().slice(1);
+  var teacherSchedule = rawJadual.filter(function(r) { return r[1] === email; }).map(function(r) {
+    return {
+      id: r[0], // id jadual
+      name: r[2],
+      day: r[5],
+      subject: r[6],
+      className: r[7],
+      time: r[8]
+    };
+  });
+
+  // 4. Dapatkan Data RPH (Semua entri guru ini)
+  // Untuk optimasi, kita boleh filter by date range minggu ini sahaja di client atau server.
+  // Di sini kita ambil semua dulu dan filter di client, atau boleh filter date range di sini.
+  // Mengambil semua mungkin berat jika data banyak. Mari kita ambil semua RPH guru ini sahaja.
+  var sheetRPH = getSheetRPH();
+  var rawRPH = sheetRPH.getDataRange().getValues().slice(1);
+  var teacherRPH = rawRPH.filter(function(r) { return r[2] === email; }).map(function(r) {
+    return {
+      id: r[0],
+      id_jadual: r[1],
+      tarikh: r[3] instanceof Date ? formatDateYMD(r[3]) : r[3],
+      mata_pelajaran: r[4],
+      kelas: r[5],
+      masa: r[6],
+      bahasa: r[7],
+      rph: r[8], // Markdown content
+      refleksi: r[9],
+      catatan: r[10],
+      tarikh_hantar: r[11] instanceof Date ? formatDateYMD(r[11]) : r[11],
+      pbd: r[14]
+    };
+  });
+
+  return {
+    weeks: weeksData,
+    defaultWeekValue: currentWeek ? currentWeek.value : "",
+    schedules: teacherSchedule,
+    rphEntries: teacherRPH
+  };
+}
+
+// Proses KalendarCuti kepada format Minggu
+function processCalendarWeeks() {
+  var sheet = getSheetKalendar();
+  if (!sheet) return []; // Fallback jika sheet tiada
+  
+  var dates = sheet.getRange("A2:A" + sheet.getLastRow()).getValues().flat();
+  // Filter valid dates
+  dates = dates.filter(function(d) { return d instanceof Date; });
+  
+  // Sort dates
+  dates.sort(function(a,b) { return a - b; });
+
+  var weeks = [];
+  var weekNum = 1;
+  
+  if (dates.length === 0) return [];
+
+  // Grouping logic: Ahad -> Sabtu
+  var currentWeekStart = null;
+  var currentWeekEnd = null;
+  
+  // Helper to check day
+  // 0 = Sunday, 6 = Saturday
+  
+  for (var i = 0; i < dates.length; i++) {
+    var d = dates[i];
+    
+    // Start new week if null
+    if (currentWeekStart === null) {
+      currentWeekStart = d;
+      currentWeekEnd = d; // Init
+    }
+
+    // Logic: Jika tarikh seterusnya lompat jauh (cuti panjang) atau hari Ahad, mungkin start minggu baru?
+    // User spec: "Jadikan pengumpulan mengikut nama_jadual... Minggu dinomborkan M1".
+    // User spec detail: "Ambil tarikh terawal dalam minggu (Ahad-Sabtu) dan tarikh terakhir."
+    
+    // Check if d is in same Sunday-Saturday block as currentWeekStart
+    // Get Sunday of the week for currentWeekStart
+    var startDay = currentWeekStart.getDay(); // 0-6
+    var sundayOfStart = new Date(currentWeekStart);
+    sundayOfStart.setDate(currentWeekStart.getDate() - startDay);
+    
+    var saturdayOfStart = new Date(sundayOfStart);
+    saturdayOfStart.setDate(sundayOfStart.getDate() + 6);
+
+    if (d > saturdayOfStart) {
+      // Push previous week
+      weeks.push({
+        label: "M" + weekNum + ": " + formatDateDayMonth(currentWeekStart) + " - " + formatDateDayMonth(currentWeekEnd),
+        value: "week-" + weekNum,
+        startDate: formatDateYMD(currentWeekStart),
+        endDate: formatDateYMD(currentWeekEnd)
+      });
+      weekNum++;
+      currentWeekStart = d;
+      currentWeekEnd = d;
+    } else {
+      // Extend current week
+      currentWeekEnd = d;
+    }
+  }
+  
+  // Push last week
+  if (currentWeekStart) {
+      weeks.push({
+        label: "M" + weekNum + ": " + formatDateDayMonth(currentWeekStart) + " - " + formatDateDayMonth(currentWeekEnd),
+        value: "week-" + weekNum,
+        startDate: formatDateYMD(currentWeekStart),
+        endDate: formatDateYMD(currentWeekEnd)
+      });
+  }
+
+  return weeks;
+}
+
+function formatDateDayMonth(date) {
+  var months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  return date.getDate() + "-" + months[date.getMonth()] + "-" + date.getFullYear();
+}
+
+/**
+ * API: Simpan Entri RPH
+ * payload: Array of { id, id_jadual, tarikh, mata_pelajaran, kelas, masa, bahasa, rph, refleksi, catatan, pbd }
+ */
+function apiSimpanRPH(payloadJson) {
+  try {
+    var entries = JSON.parse(payloadJson);
+    var email = Session.getActiveUser().getEmail();
+    var sheet = getSheetRPH();
+    var data = sheet.getDataRange().getValues();
+    var header = data[0];
+    
+    // Map existing IDs to row numbers (index + 1)
+    var idMap = {};
+    for (var i = 1; i < data.length; i++) {
+      var rowId = data[i][0]; // Kolum A is ID
+      if (rowId) idMap[rowId] = i + 1;
+    }
+
+    entries.forEach(function(entry) {
+      // Tentukan ID
+      var rphId = entry.id;
+      var isNew = false;
+      
+      if (!rphId || !idMap[rphId]) {
+        // New Entry
+        rphId = Utilities.getUuid();
+        isNew = true;
+      }
+      
+      var rowData = [
+        rphId,
+        entry.id_jadual || "",
+        email,
+        entry.tarikh, // String YYYY-MM-DD ok for Sheets if formatted right, or Date obj
+        entry.mata_pelajaran,
+        entry.kelas,
+        entry.masa,
+        entry.bahasa,
+        entry.rph, // Markdown blob
+        entry.refleksi,
+        entry.catatan || "",
+        isNew ? new Date() : data[idMap[rphId]-1][11], // tarikh_hantar: Update only if new, else keep old? User said "update entri sedia ada, jangan ubah nilai tarikh_hantar". Wait, user said "Tandakan tarikh_hantar dengan tarikh hari ini untuk entri baharu. Untuk kemaskini, jangan ubah." Correct.
+        "", // tarikh_pengesahan
+        "", // emel_pengesah
+        entry.pbd || ""
+      ];
+
+      if (isNew) {
+        sheet.appendRow(rowData);
+        // Update map just in case multiple new entries in one go? Not needed for simple append
+      } else {
+        // Update
+        var rowNum = idMap[rphId];
+        // Kita perlu update spesifik kolum. 
+        // A:id (0), ... L:tarikh_hantar (11).
+        // RowData array index matches column index (0-based)
+        // Range setValues requires 2D array
+        
+        // Construct array for columns A to O
+        // Reuse existing values for fields we shouldn't overwrite?
+        // User spec: "Sistem perlu simpan semua data yang berkaitan... Untuk kemaskini, jangan ubah nilai tarikh_hantar."
+        
+        // Ambil row asal untuk data sensitif
+        var originalRow = data[rowNum - 1];
+        rowData[11] = originalRow[11]; // Preserve tarikh_hantar
+        rowData[12] = originalRow[12]; // Preserve tarikh_pengesahan
+        rowData[13] = originalRow[13]; // Preserve emel_pengesah
+
+        sheet.getRange(rowNum, 1, 1, rowData.length).setValues([rowData]);
+      }
+    });
+    
+    // Clear cache user selepas simpan supaya data refleksi RPH_Entri akan datang fresh
+    // CacheService.getUserCache().remove("rph_data_key"); // Jika kita cache rph specific
+
+    return { success: true, message: "Entri RPH berjaya disimpan." };
+
+  } catch (e) {
+    return { success: false, message: "Ralat Simpan: " + e.message };
   }
 }
