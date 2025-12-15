@@ -287,6 +287,10 @@ function getSheetKalendar() {
   return sheet;
 }
 
+function hapusCacheSenaraiMinggu() {
+  CacheService.getUserCache().put("weeks_list", "")
+}
+
 /**
  * API UTAMA: Dapatkan Konteks RPH (Minggu, Jadual, Data RPH)
  * Menggunakan CacheService untuk prestasi tinggi.
@@ -361,11 +365,35 @@ function apiGetRPHContext() {
     };
   });
 
+  // --- LOGIK BAHARU: Dapatkan Data Hari Ganti ---
+  // Baca Sheet KalendarCuti untuk dapatkan pasangan (Tarikh Ganti [E] vs Tarikh Cuti Ganti [C])
+  var sheetKalendar = getSheetKalendar();
+  var replacementDays = [];
+  if (sheetKalendar) {
+    // Andaian: Header di baris 1. Data mula baris 2.
+    // Kolum C = index 2 (Tarikh Cuti Ganti - Tarikh Asal)
+    // Kolum E = index 4 (Tarikh Ganti - Tarikh Persekolahan Sebenar)
+    var kalendarData = sheetKalendar.getDataRange().getValues().slice(1);
+    
+    kalendarData.forEach(function(row) {
+      var dateCutiGanti = row[2]; // C
+      var dateGanti = row[4];     // E
+      
+      if (dateGanti instanceof Date && dateCutiGanti instanceof Date) {
+        replacementDays.push({
+          actualDate: formatDateYMD(dateGanti),         // Tarikh 'Sabtu'
+          originalDate: formatDateYMD(dateCutiGanti)    // Tarikh 'Isnin' yang diganti
+        });
+      }
+    });
+  }
+
   return {
     weeks: weeksData,
     defaultWeekValue: currentWeek ? currentWeek.value : "",
     schedules: teacherSchedule,
-    rphEntries: teacherRPH
+    rphEntries: teacherRPH,
+    replacementDays: replacementDays // Hantar ke frontend
   };
 }
 
