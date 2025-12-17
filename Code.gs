@@ -529,7 +529,7 @@ function processCalendarWeeks() {
           weekNum +
           ": " +
           formatDateDayMonth(currentWeekStart) +
-          "⏵" +
+          " > " +
           formatDateDayMonth(currentWeekEnd),
         value: "week-" + weekNum,
         startDate: formatDateYMD(currentWeekStart),
@@ -550,7 +550,7 @@ function processCalendarWeeks() {
         weekNum +
         ": " +
         formatDateDayMonth(currentWeekStart) +
-        "⏵" +
+        " > " +
         formatDateDayMonth(currentWeekEnd),
       value: "week-" + weekNum,
       startDate: formatDateYMD(currentWeekStart),
