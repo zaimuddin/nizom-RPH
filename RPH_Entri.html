@@ -1,9 +1,10 @@
 <!DOCTYPE html>
 <html>
-  <head>
+
+<head>
     <base target="_top">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Penulisan RPH - nizom</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=0.5, maximum-scale=2, user-scalable=yes">
+    <title>nizom Penulisan RPH</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- React & ReactDOM -->
@@ -13,75 +14,163 @@
     <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
     <!-- SweetAlert2 -->
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-    <!-- Font Inter & Calibri -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     
+    <!-- Font Families -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;800&amp;family=Noto+Naskh+Arabic:wght@400;600&amp;family=Noto+Sans+SC:wght@400;600&amp;family=Noto+Sans+Tamil:wght@400;600&amp;display=swap" rel="stylesheet">
+  
     <style>
-      /* Asas */
-      body { background-color: #f8fafc; font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; }
-      .font-calibri { font-family: 'Calibri', 'Segoe UI', sans-serif; }
-      
-      /* Scrollbar Halus */
-      .custom-scrollbar::-webkit-scrollbar { height: 10px; width: 10px; }
-      .custom-scrollbar::-webkit-scrollbar-track { background: #f1f5f9; }
-      .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 5px; border: 2px solid #f1f5f9; }
-      .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        /* Asas */
+        body {
+            background-color: #f8fafc;
+            font-family: 'Noto Sans', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
 
-      /* Auto-resize Textarea */
-      .auto-textarea {
-        field-sizing: content; /* Modern CSS */
-        min-height: 38px; 
-        resize: none;
-        overflow-wrap: break-word; /* Pastikan teks wrap */
-      }
+        /* --- FONT CLASSES (GLOBAL) --- */
+        .font-noto-sans { font-family: 'Noto Sans', sans-serif; }
+        
+        /* Fon gabungan untuk Jawi/Arab: Calibri untuk nombor/latin, Noto Naskh Arabic untuk teks jawi */
+        .font-arabic { font-family: 'Calibri', sans-serif; }
+        .font-noto-arabic { font-family: 'Noto Naskh Arabic', sans-serif; }
+        .font-noto-sc { font-family: 'Noto Sans SC', sans-serif; }
+        .font-noto-tamil { font-family: 'Noto Sans Tamil', sans-serif; }
 
-      /* Animasi */
-      @keyframes fadeIn { from { opacity: 0; transform: scale(0.98); } to { opacity: 1; transform: scale(1); } }
-      .animate-fadeIn { animation: fadeIn 0.15s ease-out forwards; }
-      @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-      .animate-spin-slow { animation: spin 2s linear infinite; }
+        .font-noto-condensed-semibold {
+            font-family: "Noto Sans", sans-serif;
+            font-weight: 600;
+        }
 
-      /* Sticky Positioning Logic */
-      th.sticky-corner { z-index: 40; }
-      th.sticky-header { z-index: 30; }
-      td.sticky-col    { z-index: 20; }
-      td.sticky-footer-corner { z-index: 40; }
-      td.sticky-footer { z-index: 30; }
+        .font-noto-condensed-extrabold {
+            font-family: "Noto Sans", sans-serif;
+            font-weight: 800;
+        }
 
-      /* Bayang untuk Sticky Elements */
-      .sticky-col::after {
-        content: "";
-        position: absolute;
-        top: 0;
-        right: 0;
-        bottom: 0;
-        width: 5px;
-        background: linear-gradient(to right, rgba(0,0,0,0.05), transparent);
-        pointer-events: none;
-      }
+        /* Scrollbar Halus */
+        .custom-scrollbar::-webkit-scrollbar { height: 10px; width: 10px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: #f1f5f9; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 5px; border: 2px solid #f1f5f9; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
 
-      /* Drag & Drop Visuals */
-      .drag-handle { cursor: grab; touch-action: none; }
-      .drag-handle:active { cursor: grabbing; }
+        /* Auto-resize Textarea */
+        .auto-textarea {
+            field-sizing: content;
+            min-height: 38px;
+            resize: none;
+            overflow-wrap: break-word;
+        }
+
+        /* Animasi */
+        @keyframes fadeIn { from { opacity: 0; transform: scale(0.98); } to { opacity: 1; transform: scale(1); } }
+        .animate-fadeIn { animation: fadeIn 0.15s ease-out forwards; }
+        .animate-scaleIn { animation: fadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        .animate-spin-slow { animation: spin 2s linear infinite; }
+
+        /* Sticky Positioning */
+        th.sticky-corner { z-index: 50; }
+        th.sticky-header { z-index: 30; }
+        td.sticky-col { z-index: 40; }
+        td.sticky-footer-corner { z-index: 50; }
+        td.sticky-footer { z-index: 30; }
+
+        .sticky-col::after, .sticky-corner::after {
+            content: ""; position: absolute; top: 0; right: 0; bottom: 0; width: 5px;
+            background: linear-gradient(to right, rgba(0, 0, 0, 0.05), transparent); pointer-events: none;
+        }
+
+        .drag-handle { cursor: grab; touch-action: none; }
+        .drag-handle:active { cursor: grabbing; }
+
+        /* Container Queries */
+        .sidebar-item-container { container-type: inline-size; width: 100%; }
+        .sidebar-text-clamp {
+            font-weight: 600;
+            color: #374151;
+            font-size: clamp(0.8rem, 2cqw + 0.1rem, 1.5rem);
+            line-height: 1.4;
+            word-wrap: break-word;
+        }
+
+        .day-header-container { container-type: inline-size; width: 100%; }
+        .day-header-text-clamp {
+            font-weight: 800;
+            color: #1f2937;
+            font-size: clamp(1.5rem, 3cqw, 3rem);
+            line-height: 1;
+            text-transform: uppercase;
+        }
+        .day-header-text-clamp.font-arabic, .day-header-text-clamp.font-noto-arabic {
+            font-weight: 600;
+        }
+        .day-header-text-clamp.font-noto-tamil {
+            font-size: clamp(1.5rem, 2cqw, 2rem);
+            font-weight: 600;
+        }
+
+        @media (max-width: 768px) {
+            .font-arabic { font-family: 'Noto Naskh Arabic', sans-serif; font-size: clamp(1.2rem, 1.2rem, 2rem);}
+            .auto-textarea.font-arabic { font-size: clamp(1rem, 1.2rem, 1.3rem);}
+            .sidebar-item-container { container-type: inline-size; width: 100%; }
+            .sidebar-text-clamp.font-arabic {
+                font-weight: 600;
+                color: #374151;
+                font-size: clamp(1.2rem, 3cqw + 0.1rem, 2rem);
+                line-height: 1.4;
+                word-wrap: break-word;
+            }
+        }
+
+        td:has(.drag-handle:hover) .floating-plus-btn { opacity: 0; pointer-events: none; transition: opacity 0.2s; }
+
     </style>
-  </head>
-  <body>
+</head>
+
+<body>
     <div id="root"></div>
 
     <script type="text/babel">
       const { useState, useEffect, useRef, useLayoutEffect } = React;
       const { createPortal } = ReactDOM;
 
-      const GEMINI_API_KEY = "AIzaSyCjVG1cd2KYSxRLqDl8DMLWJx99d9GKOGI"; // API Key Mock
+      const GEMINI_API_KEY = "AIzaSyCjVG1cd2KYSxRLqDl8DMLWJx99d9GKOGI"; 
+
+      // --- GLOBAL HELPER FUNCTIONS (FON & BAHASA) ---
+      // Fungsi ini kini boleh diakses di mana-mana komponen dalam fail ini
+      
+      const getGlobalFontClass = (lang) => {
+          switch (lang) {
+              case 'Jawi':
+              case 'BA': 
+              case 'Bahasa Arab': // Support full name for Sidebar Groups
+                  return 'font-arabic';
+              case 'BC': 
+              case 'Bahasa Cina':
+                  return 'font-noto-sc';
+              case 'BT': 
+              case 'Bahasa Tamil':
+                  return 'font-noto-tamil';
+              default: 
+                  return 'font-noto-sans';
+          }
+      };
+
+      const getGlobalTextDir = (lang) => {
+          return (lang === 'Jawi' || lang === 'BA' || lang === 'Bahasa Arab') ? 'rtl' : 'ltr';
+      };
+
+      const isGlobalArabicLang = (lang) => {
+          return (lang === 'Jawi' || lang === 'BA' || lang === 'Bahasa Arab');
+      };
 
       // --- 1. IKON SVG ---
       // Fixed Sparkles Icon (Lakaran lebih jelas)
       const IconSparkles = ({ size = 14, className }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/></svg>;
-      
       const IconChevronDown = ({ size = 16, className }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="m6 9 6 6 6-6"/></svg>;
       const IconPlus = ({ size = 16 }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>;
       const IconTrash = ({ size = 16, className }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>;
-      const IconSave = ({ size = 14 }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8V3"/></svg>;
+      const IconSave = ({ size = 14, className }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8V3"/></svg>;
       const IconCopy = ({ size = 14 }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>;
       const IconPaste = ({ size = 14 }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg>;
       const IconX = ({ size = 16, className }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M18 6 6 18"/><path d="m6 6 18 12"/></svg>;
@@ -89,28 +178,81 @@
       const IconEdit = ({ size = 16 }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>;
       const IconGrip = ({ size = 16, className }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="9" cy="12" r="1"/><circle cx="9" cy="5" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="19" r="1"/></svg>;
       const IconGlobe = ({ size = 14, className }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>;
-      const IconDownload = ({ size = 14 }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>;
+      const IconDownload = ({ size = 14, className }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>;
       const IconUndo = ({ size = 14 }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>;
-      const IconCalendar = ({ size = 14 }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>;
-      const IconClock = ({ size = 14 }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>;
+      const IconCalendar = ({ size = 14, className }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>;
+      const IconClock = ({ size = 14, className }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>;
       const IconPen = ({ size = 14, className }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>;
+      const IconUser = ({ size = 14, className }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>;
+      const IconMemoCircle = ({ size = 16, className }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" x2="8" y1="13" y2="13"/><line x1="16" x2="8" y1="17" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>;
+      const IconExchange = ({ size = 16, className }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M4 14v1a3 3 0 0 0 3 3h10"/><path d="m14 21 3-3-3-3"/><path d="M20 10V9a3 3 0 0 0-3-3H7"/><path d="m10 3-3 3 3 3"/></svg>;
+      const IconPuzzle = ({ size = 14, className }) => ( <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}> <circle cx="18" cy="6" r="3" /> <circle cx="6" cy="12" r="3" /> <circle cx="18" cy="18" r="3" /> <path d="M8.8 11.2 15.2 6.8M8.8 12.8l6.4 4.4" /> </svg> );
 
       // --- 2. DATA STATIK ---
+      // Data Default (Bahasa Melayu SAHAJA untuk paparan awal)
       const defaultRowLabels = [
-        'Tema', 'Bidang', 'Tajuk', 'Topik', 'Kemahiran',
-        'Standard Kandungan', 'Standard Pembelajaran', 'Catatan Standard Pembelajaran',
-        'Standard Prestasi', 'Muka Surat Buku Teks', 'KBAT',
-        'PAK-21', 'Strategi PdP', 'EMK',
-        'Aktiviti', 'Refleksi', 'Intervensi',
-        'BBM', 'PBD',
+        'Bidang', 'Tajuk', 'Kemahiran',
+        'Standard Kandungan', 'Standard Pembelajaran', 
+        'Standard Prestasi', 'Strategi Pengajaran dan Pembelajaran', 
+        'Aktiviti', 'Refleksi',
       ];
 
+      const groupedSidebarOptions = {
+        "Bahasa Melayu": [
+            "Tema", "Bidang", "Tajuk", "Topik", "Kemahiran", "Standard Kandungan", "Standard Pembelajaran", "Catatan Standard Pembelajaran", "Standard Prestasi", "Objektif", "Kemahiran Berfikir Aras Tinggi", "Pembelajaran Abad Ke-21", "Strategi Pengajaran dan Pembelajaran", "Elemen Merentas Kurikulum", "Aktiviti", "Refleksi", "Intervensi", "Bahan Bantu Mengajar", "Pentaksiran Bilik Darjah", "Muka Surat Buku Teks"
+        ],
+        "Jawi": [
+            "تيما", "بيدڠ", "تاجوق", "توڤيک", "كماهيرن", "ستندرد کاندوڠن", "ستندرد ڤمبلاجرن", "چاتتن ستندرد ڤمبلاجرن", "ستندرد ڤريستاسي", "اوبجيکتيف", "كماهيرن برفيکير ارس تيڠݢي", "ڤمبلاجرن ابد ک-٢١", "ستراتيݢي ڤڠاجرن دان ڤمبلاجرن", "ايليمن مرنتسکوريکولوم", "اکتيۏيتي", "ريفليکسي", "اينترۏينسي", "باهن بنتو مڠاجر", "ڤنتکسيرن بيليق درجه", "موک سورت بوكو تيک س"
+        ],
+        "Bahasa Arab": [
+            "المَوضوع", "المَجال", "العُنْوان", "المِحْور", "المَهارة", "مِعيار المُحتَوى", "مِعيار التعلّم", "مُلاحَظات مِعيار التعلّم", "مِعيار الأداء", "الأهداف", "مهارات التفكير العُليا", "التعلّم لِلقَرن الحادي والعِشرين", "استراتيجيّات التدريس والتعلّم", "العناصِر عِبْر المناهج", "الأنشطة", "التأمّل", "التدخل", "مَوادّ المُساعدة التعليميّة", "ّالتقييم في الصفّ", "رقم صَفْحَة الكِتاب المَدرسيّ"
+        ],
+        "Bahasa Inggeris": [
+            "Theme", "Domain", "Title", "Topic", "Skill", "Content Standard", "Learning Standard", "Learning Standard Notes", "Performance Standard", "Objectives", "Higher Order Thinking Skills", "21st Century Learning", "Teaching and Learning Strategies", "Cross-Curricular Elements", "Activities", "Reflection", "Intervention", "Teaching Aids", "Classroom Assessment", "Textbook Page Number"
+        ],
+        "Bahasa Cina": [
+            "主题", "领域", "题目", "课题", "技能", "内容标准", "学习标准", "学习标准备注", "表现标准", "目标", "高层次思维技能", "21世纪学习", "教学与学习策略", "跨课程元素", "活动", "反思", "干预", "教学辅助材料", "课堂评估", "课本页码"
+        ],
+        "Bahasa Tamil": [
+            "கருத்து", "துறை", "தலைப்பு", "பாடப்பகுப்பு", "திறன்", "உள்ளடக்கத் தரநிலை", "கற்றல் தரநிலை", "கற்றல் தரநிலைக் குறிப்புகள்", "செயல்திறன் தரநிலை", "நோக்கங்கள்", "உயர் நிலை சிந்தனை திறன்கள்", "21ஆம் நூற்றாண்டு கற்றல்", "கற்பித்தல் மற்றும் கற்றல் முறைகள்", "பாடத்தடை தாண்டிய கூறுகள்", "செயற்பாடுகள்", "பரிசீலனை", "இடையூறு நடவடிக்கை", "கற்பித்தல் உதவி பொருட்கள்", "வகுப்பு மதிப்பீடு", "பாடநூல் பக்க எண்"
+        ]
+      };
+
       const dropdownOptions = [
-        'Teks Contoh 1: Objektif tercapai dengan jayanya.',
-        'Teks Contoh 2: Murid memerlukan bimbingan lanjut.',
-        'Teks Contoh 3: Latihan pengukuhan diberikan.',
-        'Merancang dan melaksanakan strategi.',
-        'Menggunakan bahan sains dengan betul.',
+    'Pengurusan Stres dan Kesihatan Mental Remaja',
+    'Kesihatan Mental dan Emosi',
+    '5.1 Memahami kepentingan kesihatan mental dan emosi dalam kehidupan seharian.',
+    '5.1.3 Menjelaskan cara-cara mengurus stres secara positif.',
+
+    'Menyatakan sekurang-kurangnya 3 punca stres dalam kalangan remaja.',
+    'Menjelaskan 3 kaedah pengurusan stres yang sihat.',
+    'Menghasilkan pelan tindakan peribadi untuk mengurus stres.',
+
+    `Set Induksi (5 minit):
+    - Tayangan video pendek tentang tekanan peperiksaan.
+    - Soal jawab ringkas: “Pernahkah anda rasa tertekan menjelang peperiksaan?”`,
+
+    `Langkah 1 (10 minit):
+    - Guru menerangkan maksud stres dan punca-puncanya.
+    - Murid berkongsi pengalaman mereka secara sukarela.`,
+
+    `Langkah 2 (15 minit):
+    - Perbincangan kumpulan: Kaedah mengurus stres (senaman, tidur cukup, bercakap dengan orang dipercayai, teknik pernafasan).
+    - Setiap kumpulan membentangkan hasil perbincangan.`,
+
+    `Langkah 3 (5 minit):
+    - Murid merangka pelan tindakan peribadi untuk mengurus stres.`,
+
+    `Penutup (5 minit):
+    - Rumusan oleh guru.
+    - Refleksi murid: “Satu perkara yang saya pelajari hari ini…”`,
+
+    'Video pendek',
+    'Kad manila dan marker',
+    'Lembaran kerja pelan tindakan',
+
+    'Pemerhatian semasa perbincangan kumpulan',
+    'Lembaran kerja pelan tindakan'
       ];
 
       const languageOptions = [
@@ -121,13 +263,16 @@
         { label: 'BC', value: 'BC', prompt: 'Bahasa Cina (Mandarin)', dir: 'ltr' },
         { label: 'BT', value: 'BT', prompt: 'Bahasa Tamil', dir: 'ltr' }
       ];
+      
+      const langKeyMap = {
+        'BM': 'Bahasa Melayu', 'Jawi': 'Jawi', 'BA': 'Bahasa Arab', 'BI': 'Bahasa Inggeris', 'BC': 'Bahasa Cina', 'BT': 'Bahasa Tamil'
+      };
 
-      // Mockup Data untuk ClassBadgeDropdown
-      const classOptions = [
-          { id: '1', subject: 'Bahasa Arab', class: '1 Al-Farabi', edition: 'Jadual Edisi 1 (2026)', colorSub: 'indigo', colorCls: 'purple' },
-          { id: '2', subject: 'Bahasa Melayu', class: '2 Al-Ghazali', edition: 'Jadual Edisi 1 (2026)', colorSub: 'amber', colorCls: 'rose' },
-          { id: '3', subject: 'Sains', class: '3 Ibnu Sina', edition: 'Jadual Edisi 1 (2026)', colorSub: 'emerald', colorCls: 'blue' },
-          { id: '4', subject: 'Matematik', class: '4 Ar-Razi', edition: 'Jadual Edisi 2 (2026)', colorSub: 'violet', colorCls: 'cyan' },
+      // Mockup Data
+      // Mockup Data dikemaskini akan dijana secara dinamik dalam komponen jika mode local
+      // Mockup classOptions kini akan digantikan oleh data jadual sebenar, tetapi kita kekalkan struktur ini untuk ClassBadgeDropdown jika data belum load
+      const initialClassOptions = [
+          { id: '1', subject: 'Memuatkan...', class: '...', edition: '...', colorSub: 'gray', colorCls: 'gray' },
       ];
 
       const daysDictionary = {
@@ -139,28 +284,9 @@
           'Jawi': ['احد', 'اثنين', 'ثلاث', 'رابو', 'خميس', 'جمعة', 'سبتو'] 
       };
 
-      const generateWeeks = () => {
-        const weeks = [];
-        let currentDate = new Date('2026-01-04');
-        let weekNum = 1;
-        while (currentDate.getFullYear() === 2026) {
-          const endDate = new Date(currentDate);
-          endDate.setDate(endDate.getDate() + 6);
-          const formatDate = (d) => `${d.getDate()}/${d.getMonth()+1}`;
-          weeks.push({
-            label: `M${weekNum}: ${formatDate(currentDate)}-${formatDate(endDate)}`,
-            value: `week-${weekNum}`,
-          });
-          currentDate = new Date(endDate);
-          currentDate.setDate(currentDate.getDate() + 1);
-          weekNum++;
-        }
-        return weeks;
-      };
-
       // --- 3. FUNGSI UTILITI GEMINI ---
       const callGeminiAPI = async (prompt) => {
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${GEMINI_API_KEY}`;
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${GEMINI_API_KEY}`;
         try {
           const response = await fetch(url, {
             method: 'POST',
@@ -172,7 +298,8 @@
           });
           if (!response.ok) throw new Error('Ralat rangkaian Gemini');
           const data = await response.json();
-          const jsonString = data.candidates[0].content.parts[0].text;
+          let jsonString = data.candidates[0].content.parts[0].text; 
+          jsonString = jsonString.replace(/```json|```/g, '').trim();
           return JSON.parse(jsonString);
         } catch (error) {
           console.error("Gemini Error:", error);
@@ -181,737 +308,808 @@
       };
 
       // --- 4. KOMPONEN UI ---
-
-      // Header Dropdown (Generic)
-      function HeaderDropdown({ value, options, onChange, alignRight = false, customTriggerClass = "", menuWidth = 220 }) {
+      function HeaderDropdown({ value, options, onChange, alignRight = false, customTriggerClass = "", menuWidth = 150 }) {
         const [isOpen, setIsOpen] = useState(false);
         const containerRef = useRef(null);
         const [coords, setCoords] = useState({ top: 0, left: 0, width: 0 });
-
-        const updateCoords = () => {
-          if (containerRef.current) {
-            const rect = containerRef.current.getBoundingClientRect();
-            setCoords({
-              top: rect.bottom + window.scrollY,
-              left: alignRight ? rect.right + window.scrollX - menuWidth : rect.left + window.scrollX,
-              width: menuWidth
-            });
-          }
-        };
-
-        useEffect(() => {
-          if (isOpen) {
-            updateCoords();
-            window.addEventListener('scroll', updateCoords, true);
-            window.addEventListener('resize', updateCoords);
-          }
-          return () => {
-             window.removeEventListener('scroll', updateCoords, true);
-             window.removeEventListener('resize', updateCoords);
-          };
-        }, [isOpen]);
-
-        useEffect(() => {
-           const handleClickOutside = (e) => {
-              const portal = document.getElementById('dropdown-portal');
-              if (containerRef.current && !containerRef.current.contains(e.target) && (!portal || !portal.contains(e.target))) {
-                 setIsOpen(false);
-              }
-           };
-           if (isOpen) document.addEventListener('mousedown', handleClickOutside);
-           return () => document.removeEventListener('mousedown', handleClickOutside);
-        }, [isOpen]);
-
-        const selectedLabel = typeof options[0] === 'object' 
-            ? options.find(o => o.value === value)?.label 
-            : value;
-
-        const dropdownMenu = isOpen ? createPortal(
-          <div 
-             id="dropdown-portal"
-             className="absolute z-[9999] bg-white border-2 border-gray-300 rounded-lg shadow-xl max-h-80 overflow-y-auto animate-fadeIn custom-scrollbar"
-             style={{ top: coords.top + 4, left: coords.left, width: coords.width }}
-          >
-             {options.map((opt, index) => {
-                const optValue = typeof opt === 'object' ? opt.value : opt;
-                const optLabel = typeof opt === 'object' ? opt.label : opt;
-                return (
-                    <button
-                       key={index}
-                       onClick={() => { onChange(optValue); setIsOpen(false); }}
-                       className={`w-full text-left px-4 py-2 text-xs font-semibold border-b border-gray-100 last:border-0 hover:bg-blue-50 transition-colors ${value === optValue ? 'bg-blue-50 text-blue-700' : 'text-gray-700'}`}
-                    >
-                       {optLabel}
-                    </button>
-                )
-             })}
-          </div>,
-          document.body
-        ) : null;
-
-        return (
-           <div ref={containerRef} className="relative inline-block h-full">
-              <button 
-                 onClick={() => setIsOpen(!isOpen)}
-                 className={customTriggerClass || "flex items-center gap-2 bg-white border border-gray-300 hover:border-blue-400 hover:shadow-sm px-3 py-1.5 rounded-lg transition-all group"}
-              >
-                 <span className="text-xs font-bold text-gray-700 group-hover:text-blue-700 truncate">{selectedLabel}</span>
-                 <IconChevronDown size={14} className="text-gray-400 group-hover:text-blue-500" />
-              </button>
-              {dropdownMenu}
-           </div>
-        );
+        const updateCoords = () => { if (containerRef.current) { const rect = containerRef.current.getBoundingClientRect(); setCoords({ top: rect.bottom + window.scrollY, left: alignRight ? rect.right + window.scrollX - menuWidth : rect.left + window.scrollX, width: menuWidth }); } };
+        useEffect(() => { if (isOpen) { updateCoords(); window.addEventListener('scroll', updateCoords, true); window.addEventListener('resize', updateCoords); } return () => { window.removeEventListener('scroll', updateCoords, true); window.removeEventListener('resize', updateCoords); }; }, [isOpen]);
+        useEffect(() => { const handleClickOutside = (e) => { const portal = document.getElementById('dropdown-portal'); if (containerRef.current && !containerRef.current.contains(e.target) && (!portal || !portal.contains(e.target))) { setIsOpen(false); } }; if (isOpen) document.addEventListener('mousedown', handleClickOutside); return () => document.removeEventListener('mousedown', handleClickOutside); }, [isOpen]);
+        const selectedLabel = typeof options[0] === 'object' ? options.find(o => o.value === value)?.label : value;
+        const dropdownMenu = isOpen ? createPortal(<div id="dropdown-portal" className="absolute z-[9999] bg-white border-2 border-gray-300 rounded-lg shadow-xl max-h-80 overflow-y-auto animate-fadeIn custom-scrollbar" style={{ top: coords.top + 4, left: coords.left, width: coords.width }}> {options.map((opt, index) => { const optValue = typeof opt === 'object' ? opt.value : opt; const optLabel = typeof opt === 'object' ? opt.label : opt; return ( <button key={index} onClick={() => { onChange(optValue); setIsOpen(false); }} className={`w-full text-left px-3 py-2 text-xs font-noto-condensed-extrabold border-b border-gray-100 last:border-0 hover:bg-blue-50 transition-colors ${value === optValue ? 'bg-blue-50 text-blue-700' : 'text-gray-700'}`} > {optLabel} </button> ) })} </div>, document.body) : null;
+        return ( <div ref={containerRef} className="relative inline-block h-full"> <button onClick={() => setIsOpen(!isOpen)} className={customTriggerClass || "flex items-center gap-1 bg-white border border-gray-300 hover:border-blue-400 hover:shadow-sm px-2 py-1.5 rounded-lg transition-all group"} > <span className="text-xs font-noto-condensed-extrabold text-gray-700 group-hover:text-blue-700 truncate">{selectedLabel}</span> <IconChevronDown size={14} className="text-gray-400 group-hover:text-blue-500" /> </button> {dropdownMenu} </div> );
       }
-
-      // New Component: ClassBadgeDropdown (Dropdown dengan Badge HTML Kompleks)
       function ClassBadgeDropdown({ selectedId, options, onChange }) {
          const [isOpen, setIsOpen] = useState(false);
          const containerRef = useRef(null);
          const [coords, setCoords] = useState({ top: 0, left: 0, width: 0 });
-
-         const selectedItem = options.find(o => o.id === selectedId) || options[0];
-
-         // Render function untuk Badge - MODIFIED for Mobile Wrapping
-         const renderBadge = (item) => (
-             <div className="flex items-center gap-2 flex-wrap"> 
-                <span className={`text-xs font-bold text-${item.colorSub}-700 bg-${item.colorSub}-100 px-2 py-0.5 rounded-full whitespace-nowrap`}>{item.subject}</span>
-                <span className="text-[10px] text-gray-400 hidden sm:inline">di</span>
-                <span className={`text-xs font-bold text-${item.colorCls}-700 bg-${item.colorCls}-100 px-2 py-0.5 rounded-full whitespace-nowrap`}>{item.class}</span>
-                <span className="text-[10px] text-gray-500 font-medium ml-1">dalam</span>
-                <span className="text-[10px] font-bold text-gray-700">{item.edition}</span>
-             </div>
-         );
-
-         const updateCoords = () => {
-             if (containerRef.current) {
-                 const rect = containerRef.current.getBoundingClientRect();
-                 setCoords({
-                     top: rect.bottom + window.scrollY,
-                     left: rect.left + window.scrollX,
-                     width: Math.max(rect.width, 320) // Minimum width untuk dropdown
-                 });
-             }
-         };
-
-         useEffect(() => {
-             if (isOpen) {
-                 updateCoords();
-                 window.addEventListener('scroll', updateCoords, true);
-                 window.addEventListener('resize', updateCoords);
-             }
-             return () => {
-                 window.removeEventListener('scroll', updateCoords, true);
-                 window.removeEventListener('resize', updateCoords);
-             };
-         }, [isOpen]);
-
-         useEffect(() => {
-             const handleClickOutside = (e) => {
-                 const portal = document.getElementById('class-badge-portal');
-                 if (containerRef.current && !containerRef.current.contains(e.target) && (!portal || !portal.contains(e.target))) {
-                     setIsOpen(false);
-                 }
-             };
-             if (isOpen) document.addEventListener('mousedown', handleClickOutside);
-             return () => document.removeEventListener('mousedown', handleClickOutside);
-         }, [isOpen]);
-
-         const dropdownMenu = isOpen ? createPortal(
-             <div
-                 id="class-badge-portal"
-                 className="absolute z-[9999] bg-white border-2 border-gray-300 rounded-lg shadow-xl max-h-80 overflow-y-auto animate-fadeIn custom-scrollbar"
-                 style={{ top: coords.top + 4, left: coords.left, width: coords.width }}
-             >
-                 {options.map((item) => (
-                     <button
-                         key={item.id}
-                         onClick={() => { onChange(item.id); setIsOpen(false); }}
-                         className={`w-full text-left px-3 py-2 border-b border-gray-100 last:border-0 hover:bg-indigo-50 transition-colors ${selectedId === item.id ? 'bg-indigo-50' : ''}`}
-                     >
-                         {renderBadge(item)}
-                     </button>
-                 ))}
-             </div>,
-             document.body
-         ) : null;
-
-         return (
-             <div ref={containerRef} className="relative inline-block w-full h-full cursor-pointer" onClick={() => setIsOpen(!isOpen)}>
-                 {/* Trigger hanya memaparkan badge */}
-                 <div className="flex items-center justify-between w-full h-full">
-                     {renderBadge(selectedItem)}
-                     <IconChevronDown size={14} className="text-gray-400 ml-2" />
-                 </div>
-                 {dropdownMenu}
-             </div>
-         );
+         const selectedItem = options.find(o => o.id === selectedId) || options[0] || { subject: 'Pilih', class: 'Kelas', edition: '', colorSub: 'gray', colorCls: 'gray' };
+         const renderBadge = (item) => ( <div className="flex items-center gap-2 flex-wrap"> <span className={`text-xs sm:text-sm font-bold text-${item.colorSub}-700 bg-${item.colorSub}-100 px-2 py-0.5 rounded-full whitespace-nowrap`}>{item.subject}</span> <span className="text-[10px] text-gray-400 hidden sm:inline">di</span> <span className={`text-xs sm:text-sm font-bold text-${item.colorCls}-700 bg-${item.colorCls}-100 px-2 py-0.5 rounded-full whitespace-nowrap`}>{item.class}</span> <span className="text-[10px] text-gray-500 font-medium ml-1">dalam</span> <span className="text-[10px] font-bold text-gray-700">{item.edition}</span> </div> );
+         const updateCoords = () => { if (containerRef.current) { const rect = containerRef.current.getBoundingClientRect(); setCoords({ top: rect.bottom + window.scrollY, left: rect.left + window.scrollX, width: Math.max(rect.width, 320) }); } };
+         useEffect(() => { if (isOpen) { updateCoords(); window.addEventListener('scroll', updateCoords, true); window.addEventListener('resize', updateCoords); } return () => { window.removeEventListener('scroll', updateCoords, true); window.removeEventListener('resize', updateCoords); }; }, [isOpen]);
+         useEffect(() => { const handleClickOutside = (e) => { const portal = document.getElementById('class-badge-portal'); if (containerRef.current && !containerRef.current.contains(e.target) && (!portal || !portal.contains(e.target))) { setIsOpen(false); } }; if (isOpen) document.addEventListener('mousedown', handleClickOutside); return () => document.removeEventListener('mousedown', handleClickOutside); }, [isOpen]);
+         const dropdownMenu = isOpen ? createPortal( <div id="class-badge-portal" className="absolute z-[9999] bg-white border-2 border-gray-300 rounded-lg shadow-xl max-h-80 overflow-y-auto animate-fadeIn custom-scrollbar" style={{ top: coords.top + 4, left: coords.left, width: coords.width }}> {options.map((item) => ( <button key={item.id} onClick={() => { onChange(item.id); setIsOpen(false); }} className={`w-full text-left px-3 py-2 border-b border-gray-100 last:border-0 hover:bg-indigo-50 transition-colors ${selectedId === item.id ? 'bg-indigo-50' : ''}`} > {renderBadge(item)} </button> ))} </div>, document.body) : null;
+         return ( <div ref={containerRef} className="relative inline-block w-full h-full cursor-pointer" onClick={() => setIsOpen(!isOpen)}> <div className="flex items-center justify-between w-full h-full"> {renderBadge(selectedItem)} <IconChevronDown size={14} className="text-gray-400 ml-2" /> </div> {dropdownMenu} </div> );
       }
-
-      // New: Language Dropdown dengan Ikon Pen dan Lebar Kecil
       function LanguageDropdown({ value, options, onChange }) {
           const [isOpen, setIsOpen] = useState(false);
           const containerRef = useRef(null);
           const [coords, setCoords] = useState({ top: 0, left: 0, width: 0 });
-
           const selectedLabel = options.find(o => o.value === value)?.label || value;
+          const updateCoords = () => { if (containerRef.current) { const rect = containerRef.current.getBoundingClientRect(); setCoords({ top: rect.bottom + window.scrollY, left: rect.left + window.scrollX, width: 80 }); } };
+          useEffect(() => { if (isOpen) { updateCoords(); window.addEventListener('scroll', updateCoords, true); window.addEventListener('resize', updateCoords); } return () => { window.removeEventListener('scroll', updateCoords, true); window.removeEventListener('resize', updateCoords); }; }, [isOpen]);
+          useEffect(() => { const handleClickOutside = (e) => { const portal = document.getElementById('lang-dropdown-portal'); if (containerRef.current && !containerRef.current.contains(e.target) && (!portal || !portal.contains(e.target))) { setIsOpen(false); } }; if (isOpen) document.addEventListener('mousedown', handleClickOutside); return () => document.removeEventListener('mousedown', handleClickOutside); }, [isOpen]);
+          const dropdownMenu = isOpen ? createPortal( <div id="lang-dropdown-portal" className="absolute z-[9999] bg-white border-2 border-gray-300 rounded-lg shadow-xl max-h-60 overflow-y-auto animate-fadeIn custom-scrollbar" style={{ top: coords.top + 4, left: coords.left, width: coords.width }}> {options.map((opt) => ( <button key={opt.value} onClick={() => { onChange(opt.value); setIsOpen(false); }} className={`w-full text-center px-2 py-2 text-xs font-bold border-b border-gray-100 last:border-0 hover:bg-blue-50 transition-colors ${value === opt.value ? 'bg-blue-50 text-blue-700' : 'text-gray-700'}`} > {opt.label} </button> ))} </div>, document.body) : null;
+          return ( <div ref={containerRef} className="relative inline-block w-full"> <button onClick={() => setIsOpen(!isOpen)} className="w-full flex items-center justify-between bg-white border border-gray-300 px-2 py-1 rounded text-xs font-bold text-gray-700 hover:border-blue-400 transition-all gap-1" > <div className="flex items-center gap-1.5 overflow-hidden"> <IconPen size={12} className="text-gray-400" /> <span className="truncate">{selectedLabel}</span> </div> <IconChevronDown size={12} className="text-gray-400" /> </button> {dropdownMenu} </div> );
+      }
+      
+      // DIKEMASKINI: MultiSelectTransfer Menggunakan Font Global Mengikut Group Bahasa
+      function MultiSelectTransfer({ options, onTransfer, placeholder = "Pilih...", variant = "default", disabled = false }) {
+        const [isOpen, setIsOpen] = useState(false);
+        const [selectedTemp, setSelectedTemp] = useState([]);
+        const containerRef = useRef(null);
+        const [coords, setCoords] = useState({ top: 0, left: 0, width: 0 });
+        const updateCoords = () => { if (containerRef.current) { const rect = containerRef.current.getBoundingClientRect(); let targetWidth = rect.width; let targetLeft = rect.left; let targetTop = rect.bottom; if (variant === 'floating') { const cell = containerRef.current.closest('td'); if (cell) { const cellRect = cell.getBoundingClientRect(); targetWidth = cellRect.width; targetLeft = cellRect.left; targetTop = rect.bottom; } } else if (variant === 'sidebar') { const stickyHeader = containerRef.current.closest('th'); if (stickyHeader) { const headerRect = stickyHeader.getBoundingClientRect(); targetWidth = headerRect.width; targetLeft = headerRect.left; targetTop = rect.bottom; } } setCoords({ top: targetTop + window.scrollY, left: targetLeft + window.scrollX, width: targetWidth }); } };
+        useEffect(() => { if (isOpen) { updateCoords(); window.addEventListener('scroll', updateCoords, true); window.addEventListener('resize', updateCoords); } return () => { window.removeEventListener('scroll', updateCoords, true); window.removeEventListener('resize', updateCoords); }; }, [isOpen]); 
+        useEffect(() => { const handleClick = (e) => { if(containerRef.current && !containerRef.current.contains(e.target)) { const portal = document.getElementById('multiselect-portal-' + containerRef.current?.id); if(!portal || !portal.contains(e.target)) { handleClose(); } } }; document.addEventListener("mousedown", handleClick); return () => document.removeEventListener("mousedown", handleClick); }, [isOpen]); 
+        const handleClose = () => { setIsOpen(false); if (selectedTemp.length > 0) { onTransfer(selectedTemp); setSelectedTemp([]); } };
+        const toggleOption = (option) => { if (selectedTemp.includes(option)) { setSelectedTemp(selectedTemp.filter(t => t !== option)); } else { setSelectedTemp([...selectedTemp, option]); } };
+        const uniqueId = useRef(Math.random().toString(36).substr(2, 9));
+        
+        // Logik Rendering Item (Menggunakan getGlobalFontClass)
+        const renderItems = () => { 
+            if (Array.isArray(options)) { 
+                // Default options (font standard)
+                return options.map((option, index) => renderSingleItem(option, index, 'font-noto-sans')); 
+            } else { 
+                // Grouped options (Sidebar) - Tentukan font berdasarkan nama group
+                return Object.entries(options).map(([groupTitle, groupItems], groupIdx) => {
+                    // Cari kod bahasa (fontClass) berdasarkan nama group (Full Name -> Code -> FontClass)
+                    // Andaian mudah: Nama group sepadan dengan key di groupedSidebarOptions
+                    let fontClass = 'font-noto-sans';
+                    // Mapping mudah berdasarkan nama group yang diketahui
+                    if (groupTitle === 'Jawi') fontClass = getGlobalFontClass('Jawi');
+                    else if (groupTitle === 'Bahasa Arab') fontClass = getGlobalFontClass('BA');
+                    else if (groupTitle === 'Bahasa Cina') fontClass = getGlobalFontClass('BC');
+                    else if (groupTitle === 'Bahasa Tamil') fontClass = getGlobalFontClass('BT');
+                    
+                    return ( 
+                        <div key={groupIdx}> 
+                            <div className="bg-gray-100 px-3 py-1.5 text-[10px] font-black text-gray-500 uppercase sticky top-0 border-b border-gray-200"> {groupTitle} </div> 
+                            {groupItems.map((option, idx) => renderSingleItem(option, `${groupIdx}-${idx}`, fontClass))} 
+                        </div> 
+                    );
+                }); 
+            } 
+        };
+        
+        const renderSingleItem = (option, key, fontClass) => { 
+            const isSelected = selectedTemp.includes(option); 
+            return ( 
+                <div key={key} onClick={() => toggleOption(option)} className={`px-3 py-2 text-sm border-b border-gray-100 last:border-b-0 cursor-pointer flex items-start gap-2 ${isSelected ? 'bg-blue-50 text-blue-800' : 'hover:bg-gray-50 text-gray-700'}`} > 
+                    <div className={`mt-0.5 w-4 h-4 border rounded flex items-center justify-center ${isSelected ? 'bg-blue-500 border-blue-500' : 'border-gray-300'}`}> 
+                        {isSelected && <IconCheck size={12} className="text-white"/>} 
+                    </div> 
+                    {/* Apply Font Class Here */}
+                    <span className={`flex-1 whitespace-normal break-words leading-snug ${fontClass}`}>{option}</span> 
+                </div> 
+            ); 
+        };
+        
+        const dropdownMenu = isOpen ? createPortal( <div id={`multiselect-portal-${containerRef.current?.id}`} className="absolute z-[9999] bg-white border-2 border-gray-300 rounded-lg shadow-xl max-h-60 overflow-y-auto custom-scrollbar" style={{ top: coords.top + 2, left: coords.left, width: coords.width }} > <div className="sticky top-0 bg-gray-50 border-b border-gray-200 px-3 py-2 flex items-center justify-between z-10"> <span className="text-xs font-bold text-gray-500 uppercase">Pilih & Tambah</span> <button onClick={handleClose} className="text-green-600 hover:text-green-800 bg-green-50 p-1 rounded-full"><IconCheck size={16}/></button> </div> {renderItems()} </div>, document.body ) : null;
+        if (variant === 'floating') { return ( <div ref={containerRef} id={uniqueId.current} className="absolute top-0 right-0 z-10 floating-plus-btn"> <button onClick={() => !disabled && setIsOpen(!isOpen)} disabled={disabled} className={`p-1.5 rounded shadow-sm transition-all ${disabled ? 'bg-gray-200 text-gray-400 cursor-not-allowed' : 'bg-green-100 text-green-700 hover:bg-green-200'}`} title={disabled ? "Tidak aktif" : "Tambah poin..."} > <IconPlus size={16} /> </button> {dropdownMenu} </div> ); }
+        if (variant === 'sidebar') { return ( <div ref={containerRef} id={uniqueId.current}> <button onClick={() => setIsOpen(!isOpen)} className="p-1.5 bg-green-100 text-green-700 rounded hover:bg-green-200 transition-colors" title="Tambah Baris" > <IconPlus size={14}/> </button> {dropdownMenu} </div> ); }
+        return ( <div ref={containerRef} id={uniqueId.current} className="relative w-full mb-2"> <button onClick={() => setIsOpen(!isOpen)} className="w-full px-3 py-2 border border-gray-300 hover:border-blue-400 rounded-lg bg-white text-left text-sm flex items-center justify-between gap-2 shadow-sm transition-all" > <span className="text-gray-500 italic truncate">{placeholder}</span> <IconChevronDown size={16} className="text-gray-400" /> </button> {dropdownMenu} </div> );
+      }
+      
+      // DIKEMASKINI: InputItem Menerima fontClass
+      function InputItem({ item, colIndex, rowId, itemIndex, onChange, onCheck, isDeleteMode, onDragStart, onDragOver, onDrop, onDragEnter, onDragLeave, textDirection, fontClass, disabled }) {
+        const textareaRef = useRef(null);
+        useLayoutEffect(() => { if (textareaRef.current) { textareaRef.current.style.height = 'auto'; textareaRef.current.style.height = textareaRef.current.scrollHeight + 'px'; } }, [item.value, fontClass]); // Recalculate if font changes
+        const handleDragStart = (e) => { if(disabled) return; const dragData = { colIndex, rowId, itemIndex, itemData: item }; e.dataTransfer.setData('application/json', JSON.stringify(dragData)); e.dataTransfer.effectAllowed = 'copyMove'; onDragStart(dragData); };
+        return ( <div className="flex items-start gap-1 mb-2 group transition-all duration-300 relative" onDragOver={(e) => { e.preventDefault(); onDragOver(e, colIndex, rowId, itemIndex); }} onDragEnter={(e) => onDragEnter(e, colIndex, rowId, itemIndex)} onDragLeave={onDragLeave} onDrop={(e) => { e.preventDefault(); const data = e.dataTransfer.getData('application/json'); if (data) onDrop(JSON.parse(data), colIndex, rowId, itemIndex); }} > {isDeleteMode && ( <div className="pt-2.5"> <input type="checkbox" checked={item.checked} onChange={onCheck} className="w-4 h-4 text-red-600 rounded border-gray-300 focus:ring-red-500 cursor-pointer"/> </div> )} <textarea ref={textareaRef} value={item.value} onChange={(e) => onChange(e.target.value)} dir={textDirection} rows={1} disabled={disabled} className={`auto-textarea block w-full px-2 py-1.5 text-sm rounded-lg border outline-none transition-all leading-relaxed shadow-sm flex-1 ${fontClass} ${disabled ? 'bg-gray-100 text-gray-500 border-gray-200 cursor-not-allowed' : 'bg-gray-50 text-gray-800 border-gray-200 focus:ring-2 focus:ring-blue-100 focus:border-blue-400 hover:bg-white'}`} /> <div draggable={!isDeleteMode && !disabled} onDragStart={handleDragStart} className={` w-5 self-stretch flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity pt-2 ${isDeleteMode || disabled ? 'cursor-default' : 'drag-handle cursor-grab active:cursor-grabbing hover:bg-gray-100 rounded-r'} `} title="Seret" > {!isDeleteMode && !disabled && <IconGrip size={14} className="text-gray-300"/>} </div> </div> );
+      }
+      function ConfirmModal({ isOpen, title, message, onConfirm, onCancel }) {
+        if (!isOpen) return null;
+        return createPortal( <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4"> <div className="absolute inset-0 bg-black/40 backdrop-blur-sm animate-fadeIn" onClick={onCancel}></div> <div className="relative bg-white rounded-xl shadow-2xl max-w-sm w-full overflow-hidden animate-scaleIn"> <div className="p-5 text-center"> <h3 className="text-lg font-bold text-gray-900 mb-2">{title}</h3> <p className="text-sm text-gray-500 mb-6">{message}</p> <div className="flex gap-3"> <button onClick={onCancel} className="flex-1 px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold rounded-lg text-sm">Batal</button> <button onClick={onConfirm} className="flex-1 px-4 py-2 bg-red-600 hover:bg-red-700 text-white font-semibold rounded-lg text-sm shadow-md">Ya, Padam</button> </div> </div> </div> </div>, document.body );
+      }
+      
+      // ... NoRPHDropdown (Kekal Sama) ...
+      function NoRPHDropdown({ onSelect }) {
+          const [isOpen, setIsOpen] = useState(false);
+          const containerRef = useRef(null);
+          const [coords, setCoords] = useState({ top: 0, left: 0 });
+          const options = ["Guru Tidak Hadir", "Tugasan Luar", "Batal Catatan (Ada RPH)"];
 
           const updateCoords = () => {
-              if (containerRef.current) {
-                  const rect = containerRef.current.getBoundingClientRect();
-                  setCoords({
-                      top: rect.bottom + window.scrollY,
-                      left: rect.left + window.scrollX,
-                      width: 80 // Lebar tetap yang kecil
-                  });
-              }
+             if (containerRef.current) {
+                const rect = containerRef.current.getBoundingClientRect();
+                setCoords({ 
+                    top: rect.bottom + window.scrollY + 5, 
+                    left: rect.right + window.scrollX - 192 
+                });
+             }
           };
 
           useEffect(() => {
-              if (isOpen) {
-                  updateCoords();
-                  window.addEventListener('scroll', updateCoords, true);
-                  window.addEventListener('resize', updateCoords);
-              }
-              return () => {
-                  window.removeEventListener('scroll', updateCoords, true);
-                  window.removeEventListener('resize', updateCoords);
-              };
+             if (isOpen) {
+                updateCoords();
+                window.addEventListener('scroll', updateCoords, true);
+                window.addEventListener('resize', updateCoords);
+             }
+             return () => {
+                window.removeEventListener('scroll', updateCoords, true);
+                window.removeEventListener('resize', updateCoords);
+             };
           }, [isOpen]);
 
           useEffect(() => {
-            const handleClickOutside = (e) => {
-               const portal = document.getElementById('lang-dropdown-portal');
-               if (containerRef.current && !containerRef.current.contains(e.target) && (!portal || !portal.contains(e.target))) {
-                  setIsOpen(false);
-               }
+            const handleClick = (e) => { 
+                const portal = document.getElementById('norph-dropdown-portal');
+                if(containerRef.current && !containerRef.current.contains(e.target) && (!portal || !portal.contains(e.target))) {
+                    setIsOpen(false);
+                }
             };
-            if (isOpen) document.addEventListener('mousedown', handleClickOutside);
-            return () => document.removeEventListener('mousedown', handleClickOutside);
+            document.addEventListener('mousedown', handleClick); return () => document.removeEventListener('mousedown', handleClick);
           }, [isOpen]);
 
           const dropdownMenu = isOpen ? createPortal(
-              <div
-                  id="lang-dropdown-portal"
-                  className="absolute z-[9999] bg-white border-2 border-gray-300 rounded-lg shadow-xl max-h-60 overflow-y-auto animate-fadeIn custom-scrollbar"
-                  style={{ top: coords.top + 4, left: coords.left, width: coords.width }}
+              <div 
+                  id="norph-dropdown-portal" 
+                  className="absolute z-[9999] bg-white border border-gray-200 rounded-lg shadow-xl w-48 overflow-hidden animate-scaleIn origin-top-right text-left"
+                  style={{ top: coords.top, left: coords.left }}
               >
-                  {options.map((opt) => (
-                      <button
-                          key={opt.value}
-                          onClick={() => { onChange(opt.value); setIsOpen(false); }}
-                          className={`w-full text-center px-2 py-2 text-xs font-bold border-b border-gray-100 last:border-0 hover:bg-blue-50 transition-colors ${value === opt.value ? 'bg-blue-50 text-blue-700' : 'text-gray-700'}`}
-                      >
-                          {opt.label}
+                   <div className="bg-gray-50 px-3 py-2 border-b border-gray-100">
+                      <span className="text-[10px] font-bold text-gray-500 uppercase tracking-wider">Pilih Catatan Tiada RPH</span>
+                   </div>
+                   {options.map((opt, idx) => (
+                      <button key={idx} onClick={() => { onSelect(opt); setIsOpen(false); }} className={`w-full text-left px-4 py-2 text-xs hover:bg-blue-50 transition-colors ${opt.includes('Batal') ? 'text-red-600 font-bold border-t border-gray-100' : 'text-gray-700'}`}>
+                         {opt}
                       </button>
-                  ))}
+                   ))}
               </div>,
               document.body
           ) : null;
 
           return (
-              <div ref={containerRef} className="relative inline-block w-full">
-                  <button
-                      onClick={() => setIsOpen(!isOpen)}
-                      className="w-full flex items-center justify-between bg-white border border-gray-300 px-2 py-1 rounded text-xs font-bold text-gray-700 hover:border-blue-400 transition-all gap-1"
-                  >
-                      <div className="flex items-center gap-1.5 overflow-hidden">
-                          <IconPen size={12} className="text-gray-400" />
-                          <span className="truncate">{selectedLabel}</span>
-                      </div>
-                      <IconChevronDown size={12} className="text-gray-400" />
-                  </button>
-                  {dropdownMenu}
-              </div>
+             <div className="relative inline-block" ref={containerRef}>
+                <button onClick={() => setIsOpen(!isOpen)} className="p-1.5 text-green-600 hover:bg-green-50 rounded transition" title="Catatan Tiada RPH">
+                   <IconMemoCircle size={16} />
+                </button>
+                {dropdownMenu}
+             </div>
           );
       }
 
+      // DIKEMASKINI: MergeModal menggunakan Fungsi Global
+      function MergeModal({ isOpen, onClose, onProcess, isProcessing, language }) {
+        const [text, setText] = useState("");
+        const textareaRef = useRef(null);
+        
+        // Guna fungsi global
+        const fontClass = getGlobalFontClass(language);
+        const textDir = getGlobalTextDir(language);
 
-      // Single Select Dropdown dengan PORTAL untuk elak clipping di Sidebar
-      function SingleSelectWrapped({ value, options, onChange, placeholder = "Pilih..." }) {
-        const [isOpen, setIsOpen] = useState(false);
-        const containerRef = useRef(null);
-        const [coords, setCoords] = useState({ top: 0, left: 0, width: 0 });
+        if (!isOpen) return null;
 
-        const updateCoords = () => {
-          if (containerRef.current) {
-            const rect = containerRef.current.getBoundingClientRect();
-            setCoords({
-              top: rect.bottom + window.scrollY,
-              left: rect.left + window.scrollX,
-              width: rect.width
-            });
-          }
-        };
+        return createPortal(
+            <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4">
+                <div className="absolute inset-0 bg-black/60 backdrop-blur-sm animate-fadeIn" onClick={!isProcessing ? onClose : undefined}></div>
+                <div className="relative bg-white rounded-xl shadow-2xl w-full max-w-xl overflow-hidden animate-scaleIn flex flex-col max-h-[90vh]">
+                    
+                    {/* Header Moden - Teal/Emerald Gradient */}
+                    <div className="bg-gradient-to-r from-teal-600 to-emerald-600 px-6 py-4 flex justify-between items-center shadow-md">
+                        <div>
+                           <h3 className="text-lg font-bold text-white leading-none">Gabung Masuk Teks RPH</h3>
+                           <p className="text-[11px] text-teal-100 mt-1 opacity-90">Susun semula teks mentah ke dalam format RPH secara automatik.</p>
+                        </div>
+                        <button onClick={onClose} className="text-white/80 hover:text-white hover:bg-white/20 p-1 rounded-full transition-colors"><IconX size={20}/></button>
+                    </div>
+                    
+                    <div className="p-5 flex-1 overflow-hidden flex flex-col bg-gray-50">
+                        {/* Arahan Ringkas */}
+                        <div className="bg-blue-50 border border-blue-100 rounded-lg p-3 mb-3">
+                            <ul className="text-xs text-gray-600 space-y-1 list-disc pl-4">
+                                <li>Tampalkan teks RPH mentah (dari Word/Web/AI) di bawah.</li>
+                                <li>AI akan menyusun maklumat mengikut kategori secara automatik.</li>
+                                <li>Anda boleh menyunting semula selepas proses selesai.</li>
+                            </ul>
+                        </div>
 
-        useEffect(() => {
-          if (isOpen) {
-            updateCoords();
-            window.addEventListener('scroll', updateCoords, true);
-            window.addEventListener('resize', updateCoords);
-          }
-          return () => {
-             window.removeEventListener('scroll', updateCoords, true);
-             window.removeEventListener('resize', updateCoords);
-          };
-        }, [isOpen]);
+                        {/* Textarea Dioptimumkan - Menggunakan fontClass global */}
+                        <div className="relative flex-1 flex flex-col">
+                             <textarea
+                                ref={textareaRef}
+                                value={text}
+                                onChange={(e) => setText(e.target.value)}
+                                dir={textDir}
+                                className={`w-full flex-1 p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none resize-none text-sm leading-relaxed custom-scrollbar bg-white shadow-inner ${fontClass}`}
+                                placeholder="Tampal teks di sini..."
+                                maxLength={4000}
+                                disabled={isProcessing}
+                                style={{ minHeight: '200px' }} 
+                            />
+                            <div className="text-right text-[10px] text-gray-400 mt-1.5 font-mono">
+                                {text.length}/4000 aksara
+                            </div>
+                        </div>
+                    </div>
 
-        useEffect(() => {
-          const handleClick = (e) => {
-              const portal = document.getElementById('sidebar-dropdown-portal-' + containerRef.current?.id);
-              if(containerRef.current && !containerRef.current.contains(e.target) && (!portal || !portal.contains(e.target))) {
-                 setIsOpen(false);
-              }
-          }
-          document.addEventListener("mousedown", handleClick);
-          return () => document.removeEventListener("mousedown", handleClick);
-        }, [isOpen]);
-
-        // Unik ID untuk Portal Key
-        const uniqueId = useRef(Math.random().toString(36).substr(2, 9));
-
-        const dropdownMenu = isOpen ? createPortal(
-            <div 
-                id={`sidebar-dropdown-portal-${uniqueId.current}`}
-                className="absolute z-[9999] bg-white border-2 border-gray-300 rounded-lg shadow-xl max-h-60 overflow-y-auto custom-scrollbar animate-fadeIn"
-                style={{ top: coords.top + 2, left: coords.left, width: coords.width }}
-            >
-                <div className="sticky top-0 bg-gray-50 border-b border-gray-200 px-3 py-2 flex items-center justify-between z-10">
-                    <span className="text-xs font-bold text-gray-500 uppercase">Pilih Satu</span>
-                    <button onClick={() => setIsOpen(false)}><IconX size={14} className="text-gray-400 hover:text-gray-600"/></button>
+                    {/* Footer Butang - Lebih Padding */}
+                    <div className="p-5 bg-white border-t border-gray-200 flex justify-end gap-3">
+                        <button 
+                            onClick={onClose} 
+                            disabled={isProcessing}
+                            className="px-6 py-2 bg-white border border-gray-300 hover:bg-gray-100 text-gray-700 font-semibold rounded-lg text-sm transition-colors shadow-sm disabled:opacity-50"
+                        >
+                            Batal
+                        </button>
+                        <button 
+                            onClick={() => onProcess(text)} 
+                            disabled={!text.trim() || isProcessing}
+                            className="px-6 py-2 bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-700 hover:to-emerald-700 text-white font-semibold rounded-lg text-sm shadow-md flex items-center gap-2 disabled:opacity-50 transition-all transform active:scale-95"
+                        >
+                            {isProcessing ? (
+                                <>
+                                    <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+                                    Memproses...
+                                </>
+                            ) : (
+                                <>
+                                    <IconPuzzle size={14} />
+                                    Proses Gabung
+                                </>
+                            )}
+                        </button>
+                    </div>
                 </div>
-                {options.map((option, index) => (
-                    <button
-                        key={index}
-                        onClick={() => { onChange(option); setIsOpen(false); }}
-                        className={`w-full px-3 py-2 text-left text-sm border-b border-gray-100 last:border-b-0 transition-colors font-calibri ${value === option ? 'bg-blue-50 text-blue-700 font-bold' : 'text-gray-700 hover:bg-gray-50'}`}
-                        style={{ wordWrap: 'break-word', whiteSpace: 'normal' }}
-                    >
-                        {option}
-                    </button>
-                ))}
             </div>,
             document.body
-        ) : null;
-
-        return (
-          <div ref={containerRef} id={uniqueId.current} className="relative w-full h-full">
-            <button
-              onClick={() => setIsOpen(!isOpen)}
-              className="w-full h-full px-2 py-2 border border-transparent hover:border-blue-300 rounded bg-transparent hover:bg-blue-50 text-left text-sm flex items-start justify-between gap-1 transition-all group"
-            >
-              <span className="flex-1 whitespace-normal break-words text-gray-700 group-hover:text-blue-800 font-semibold leading-snug font-calibri">
-                 {value || <span className="text-gray-400 italic font-normal">{placeholder}</span>}
-              </span>
-              <IconChevronDown size={14} className="flex-shrink-0 text-gray-400 mt-1" />
-            </button>
-            {dropdownMenu}
-          </div>
         );
       }
-
-      function MultiSelectTransfer({ options, onTransfer, placeholder = "Pilih..." }) {
-        const [isOpen, setIsOpen] = useState(false);
-        const [selectedTemp, setSelectedTemp] = useState([]);
-        const containerRef = useRef(null);
-
-        useEffect(() => {
-          const handleClick = (e) => {
-              if(containerRef.current && !containerRef.current.contains(e.target)) {
-                  handleClose();
-              }
-          }
-          document.addEventListener("mousedown", handleClick);
-          return () => document.removeEventListener("mousedown", handleClick);
-        }, [isOpen]); 
-
-        const handleClose = () => {
-            setIsOpen(false);
-            if (selectedTemp.length > 0) {
-                onTransfer(selectedTemp);
-                setSelectedTemp([]); 
-            }
-        };
-
-        const toggleOption = (option) => {
-            if (selectedTemp.includes(option)) {
-                setSelectedTemp(selectedTemp.filter(t => t !== option));
-            } else {
-                setSelectedTemp([...selectedTemp, option]);
-            }
-        };
-
-        return (
-          <div ref={containerRef} className="relative w-full mb-2">
-            <button
-              onClick={() => setIsOpen(!isOpen)}
-              className="w-full px-3 py-2 border border-gray-300 hover:border-blue-400 rounded-lg bg-white text-left text-sm flex items-center justify-between gap-2 shadow-sm transition-all"
-            >
-              <span className="text-gray-500 italic truncate">{placeholder}</span>
-              <IconChevronDown size={16} className="text-gray-400" />
-            </button>
-            {isOpen && (
-                <div className="absolute z-50 top-full left-0 w-full mt-1 bg-white border-2 border-gray-300 rounded-lg shadow-xl max-h-60 overflow-y-auto custom-scrollbar">
-                     <div className="sticky top-0 bg-gray-50 border-b border-gray-200 px-3 py-2 flex items-center justify-between z-10">
-                        <span className="text-xs font-bold text-gray-500 uppercase">Pilih & Pindah</span>
-                        <button onClick={handleClose} className="text-green-600 hover:text-green-800 bg-green-50 p-1 rounded-full"><IconCheck size={16}/></button>
-                     </div>
-                    {options.map((option, index) => {
-                      const isSelected = selectedTemp.includes(option);
-                      return (
-                          <div
-                            key={index}
-                            onClick={() => toggleOption(option)}
-                            className={`px-3 py-2 text-sm border-b border-gray-100 last:border-b-0 cursor-pointer flex items-start gap-2 ${isSelected ? 'bg-blue-50 text-blue-800' : 'hover:bg-gray-50 text-gray-700'}`}
-                          >
-                            <div className={`mt-0.5 w-4 h-4 border rounded flex items-center justify-center ${isSelected ? 'bg-blue-500 border-blue-500' : 'border-gray-300'}`}>
-                                {isSelected && <IconCheck size={12} className="text-white"/>}
-                            </div>
-                            <span className="flex-1 whitespace-normal break-words leading-snug">{option}</span>
-                          </div>
-                      );
-                    })}
-                </div>
-            )}
-          </div>
-        );
-      }
-
-      function InputItem({ item, colIndex, rowId, itemIndex, onChange, onCheck, isDeleteMode, onDragStart, onDrop, onDragOver, onDragEnter, onDragLeave, textDirection }) {
-        const textareaRef = useRef(null);
-
-        useLayoutEffect(() => {
-            if (textareaRef.current) {
-                textareaRef.current.style.height = 'auto';
-                textareaRef.current.style.height = textareaRef.current.scrollHeight + 'px';
-            }
-        }, [item.value]);
-
-        const handleDragStart = (e) => {
-             const dragData = { colIndex, rowId, itemIndex, itemData: item };
-             e.dataTransfer.setData('application/json', JSON.stringify(dragData));
-             e.dataTransfer.effectAllowed = 'copyMove';
-             onDragStart(dragData);
-        };
-
-        return (
-            <div 
-                className="flex items-start gap-1 mb-2 group transition-all duration-300 relative"
-                onDragOver={(e) => { e.preventDefault(); onDragOver(e, colIndex, rowId, itemIndex); }}
-                onDragEnter={(e) => onDragEnter(e, colIndex, rowId, itemIndex)}
-                onDragLeave={onDragLeave}
-                onDrop={(e) => {
-                    e.preventDefault();
-                    const data = e.dataTransfer.getData('application/json');
-                    if (data) onDrop(JSON.parse(data), colIndex, rowId, itemIndex);
-                }}
-            >
-                <div 
-                    draggable={!isDeleteMode}
-                    onDragStart={handleDragStart}
-                    className={`
-                        w-4 self-stretch flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity pt-2
-                        ${isDeleteMode ? 'cursor-default' : 'drag-handle cursor-grab active:cursor-grabbing hover:bg-gray-100 rounded-l'}
-                    `}
-                    title="Seret"
-                >
-                    {!isDeleteMode && <IconGrip size={14} className="text-gray-300"/>}
-                </div>
-
-                {isDeleteMode && (
-                   <div className="pt-2.5">
-                     <input type="checkbox" checked={item.checked} onChange={onCheck} className="w-4 h-4 text-red-600 rounded border-gray-300 focus:ring-red-500 cursor-pointer"/>
-                   </div>
-                )}
-                
-                <textarea
-                    ref={textareaRef}
-                    value={item.value}
-                    onChange={(e) => onChange(e.target.value)}
-                    dir={textDirection} // IMPLEMENTASI RTL/LTR
-                    rows={1}
-                    className="auto-textarea font-calibri block w-full px-2 py-1.5 text-sm text-gray-800 bg-gray-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-100 focus:border-blue-400 outline-none transition-all leading-relaxed shadow-sm hover:bg-white"
-                />
-            </div>
-        );
-      }
-
-      function ConfirmModal({ isOpen, title, message, onConfirm, onCancel }) {
-        if (!isOpen) return null;
-        return createPortal(
-          <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4">
-            <div className="absolute inset-0 bg-black/40 backdrop-blur-sm animate-fadeIn" onClick={onCancel}></div>
-            <div className="relative bg-white rounded-xl shadow-2xl max-w-sm w-full overflow-hidden animate-scaleIn">
-              <div className="p-5 text-center">
-                <h3 className="text-lg font-bold text-gray-900 mb-2">{title}</h3>
-                <p className="text-sm text-gray-500 mb-6">{message}</p>
-                <div className="flex gap-3">
-                   <button onClick={onCancel} className="flex-1 px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold rounded-lg text-sm">Batal</button>
-                   <button onClick={onConfirm} className="flex-1 px-4 py-2 bg-red-600 hover:bg-red-700 text-white font-semibold rounded-lg text-sm shadow-md">Ya, Padam</button>
-                </div>
-              </div>
-            </div>
-          </div>,
-          document.body
-        );
-      }
-
+      
       // --- 5. KOMPONEN UTAMA: RPH_Entri ---
       function RPH_Entri() {
-        const [selectedWeek, setSelectedWeek] = useState('week-1');
+        // ... (state dan useEffect sama seperti sebelumnya) ...
+        const [userData, setUserData] = useState(null);
+        const [isLoading, setIsLoading] = useState(true);
         const [language, setLanguage] = useState('BM'); 
-        const [selectedClassId, setSelectedClassId] = useState('1'); // State untuk Kelas Dropdown
         const [textDirection, setTextDirection] = useState('ltr'); 
-
-        const weeks = generateWeeks();
-        const [showDeleteModal, setShowDeleteModal] = useState(false);
-        const [isSidebarEditMode, setIsSidebarEditMode] = useState(false); 
-        const [deleteModes, setDeleteModes] = useState([false, false, false, false, false]); 
         
-        // Data
+        const [weeks, setWeeks] = useState([]); 
+        const [selectedWeek, setSelectedWeek] = useState('');
+        
+        const [classOptions, setClassOptions] = useState([]); 
+        const [selectedClassId, setSelectedClassId] = useState('');
+
+        const [rphData, setRphData] = useState([]); 
+
         const [sidebarRows, setSidebarRows] = useState(
           defaultRowLabels.map((label, i) => ({ id: `row-${i}`, label, checked: false }))
         );
 
-        const [dayColumns, setDayColumns] = useState([
-          { day: 'AHAD', date: '04/01', times: '1, 2', items: Object.fromEntries(defaultRowLabels.map((label, i) => [`row-${i}`, []])) },
-          { day: 'ISNIN', date: '05/01', times: '4, 5', items: Object.fromEntries(defaultRowLabels.map((label, i) => [`row-${i}`, []])) },
-          { day: 'SELASA', date: '06/01', times: '6, 7', items: Object.fromEntries(defaultRowLabels.map((label, i) => [`row-${i}`, []])) },
-          { day: 'RABU', date: '07/01', times: '-', items: Object.fromEntries(defaultRowLabels.map((label, i) => [`row-${i}`, []])) },
-          { day: 'KHAMIS', date: '08/01', times: '-', items: Object.fromEntries(defaultRowLabels.map((label, i) => [`row-${i}`, []])) },
-        ]);
-        
+        const [dayColumns, setDayColumns] = useState([]); 
+
+        const [showDeleteModal, setShowDeleteModal] = useState(false);
+        const [isSidebarEditMode, setIsSidebarEditMode] = useState(false); 
+        const [deleteModes, setDeleteModes] = useState([false, false, false, false, false]); 
         const [clipboardData, setClipboardData] = useState(null);
         const [draggedItem, setDraggedItem] = useState(null);
         const [dragTarget, setDragTarget] = useState(null); 
-        
         const [originalContentMap, setOriginalContentMap] = useState({}); 
         const [isTranslatedMap, setIsTranslatedMap] = useState([false, false, false, false, false]); 
         const [isTranslating, setIsTranslating] = useState(false);
+        const [replacementDays, setReplacementDays] = useState([]); 
+        
+        const [showMergeModal, setShowMergeModal] = useState(false);
+        const [mergeTargetIndex, setMergeTargetIndex] = useState(null);
+        const [isMerging, setIsMerging] = useState(false);
+        
+        const [unsavedChanges, setUnsavedChanges] = useState({}); 
 
-        // --- SIDEBAR TRANSLATION LOGIC ---
-        const translateSidebar = async (targetLang) => {
-            const selectedLangObj = languageOptions.find(l => l.value === targetLang);
-            setTextDirection(selectedLangObj.dir); 
+        // --- FETCH USER DATA & RPH CONTEXT (Kekal Sama) ---
+        useEffect(() => {
+          if (!window.google || !window.google.script) {
+            console.log("Mode Pembangunan: Menggunakan data olok-olok.");
+            setTimeout(() => {
+              // Mock User
+              setUserData({ authorized: true, nama_guru: 'Ustaz Zaim', jawatan: 'Guru Pakar' });
+              
+              // Mock Weeks (KalendarCuti)
+              const mockup_weeks = [
+                { label: 'M1: 30-Nov-2025 > 4-Dis-2025', value: 'week-1', startDate: '2025-11-30', endDate: '2025-12-04' },
+                { label: 'M2: 7-Dis-2025 > 11-Dis-2025', value: 'week-2', startDate: '2025-12-07', endDate: '2025-12-11' }
+              ];
+              setWeeks(mockup_weeks);
+              setSelectedWeek('week-1');
 
-            const translatedDays = daysDictionary[targetLang];
-            if (translatedDays) {
-                const newColumns = [...dayColumns];
-                newColumns.forEach((col, idx) => {
-                    if (translatedDays[idx]) col.day = translatedDays[idx];
+              // Mock Schedule (JadualGuru)
+              const mockup_schedules = [
+                 { id: 'jadual-1', name: 'Jadual Edisi 1', day: 'AHAD', subject: 'Bahasa Arab', className: '1 Al-Farabi', time: '1, 2' },
+                 { id: 'jadual-1', name: 'Jadual Edisi 1', day: 'ISNIN', subject: 'Bahasa Arab', className: '1 Al-Farabi', time: '3, 4' },
+                 { id: 'jadual-2', name: 'Jadual Edisi 1', day: 'ISNIN', subject: 'Bahasa Melayu', className: '2 Al-Ghazali', time: '7, 8' }
+              ];
+              
+              const opts = [
+                 { id: 'cls-1', subject: 'Bahasa Arab', class: '1 Al-Farabi', edition: 'Jadual Edisi 1', colorSub: 'indigo', colorCls: 'purple' },
+                 { id: 'cls-2', subject: 'Bahasa Melayu', class: '2 Al-Ghazali', edition: 'Jadual Edisi 1', colorSub: 'amber', colorCls: 'rose' }
+              ];
+              setClassOptions(opts);
+              setSelectedClassId('cls-1');
+              
+              const mockReplacement = []; 
+
+              setIsLoading(false);
+              loadRPHForView('week-1', 'cls-1', mockup_schedules, [], mockup_weeks, opts, mockReplacement);
+
+            }, 500);
+            return;
+          }
+
+          google.script.run
+            .withSuccessHandler((user) => {
+              if (user && user.authorized) {
+                setUserData(user);
+                google.script.run.withSuccessHandler(initData).apiGetRPHContext();
+              } else {
+                Swal.fire('Akses Ditolak', 'Emel anda tidak didaftarkan.', 'error');
+              }
+            })
+            .withFailureHandler((err) => {
+              Swal.fire('Ralat', 'Gagal menghubungi pelayan.', 'error');
+              setIsLoading(false);
+            })
+            .apiGetUserInfo();
+        }, []);
+
+        const initData = (ctx) => {
+           setWeeks(ctx.weeks);
+           setSelectedWeek(ctx.defaultWeekValue);
+           setRphData(ctx.rphEntries);
+           setReplacementDays(ctx.replacementDays || []);
+
+           const uniqueMap = {};
+           ctx.schedules.forEach(s => {
+              const key = `${s.subject}|${s.className}|${s.name}`;
+              if(!uniqueMap[key]) {
+                 uniqueMap[key] = {
+                    id: key, 
+                    subject: s.subject,
+                    class: s.className,
+                    edition: s.name,
+                    colorSub: 'indigo', 
+                    colorCls: 'purple'
+                 };
+              }
+           });
+           const clsOpts = Object.values(uniqueMap);
+           let finalClassId = 'none';
+
+           if (clsOpts.length === 0) {
+              setClassOptions([{ id: 'none', subject: 'Tiada', class: 'Jadual', edition: '', colorSub: 'gray', colorCls: 'gray' }]);
+           } else {
+              setClassOptions(clsOpts);
+              finalClassId = clsOpts[0].id;
+              setSelectedClassId(finalClassId);
+           }
+           
+           setIsLoading(false);
+           
+           if(clsOpts.length > 0) {
+              loadRPHForView(ctx.defaultWeekValue, finalClassId, ctx.schedules, ctx.rphEntries, ctx.weeks, clsOpts, ctx.replacementDays || []);
+           }
+        };
+
+        const loadRPHForView = (weekVal, classId, schedules, rphEntries, weekList, overrideClassOptions = null, replacementList = null) => {
+            const currentWeek = weekList.find(w => w.value === weekVal);
+            const availableOptions = overrideClassOptions || classOptions;
+            const currentReplacementList = replacementList || replacementDays;
+            
+            const currentClassOpt = availableOptions.length > 0 
+                ? availableOptions.find(c => c.id === classId) || {subject:'', class:'', edition:''} 
+                : {subject:'', class:'', edition:''}; 
+                
+            if (classId && !availableOptions.find(c => c.id === classId)) { } 
+            else if (!currentClassOpt.subject && classId && typeof classId === 'string' && classId.includes('|')) {
+                 const parts = classId.split('|');
+                 currentClassOpt.subject = parts[0];
+                 currentClassOpt.class = parts[1];
+                 currentClassOpt.edition = parts[2];
+            }
+
+            if (!currentWeek) return;
+
+            const weekStart = new Date(currentWeek.startDate);
+            const weekEnd = new Date(currentWeek.endDate);
+            
+            const relevantEntries = rphEntries.filter(r => {
+                return r.tarikh >= currentWeek.startDate && r.tarikh <= currentWeek.endDate;
+            });
+            
+            const dateMap = [];
+            let curr = new Date(weekStart);
+            while (curr <= weekEnd) {
+                dateMap.push({
+                   dateObj: new Date(curr),
+                   dateStr: curr.toISOString().split('T')[0], // YYYY-MM-DD
+                   dayName: daysDictionary['BM'][curr.getDay()] 
                 });
-                setDayColumns(newColumns);
+                curr.setDate(curr.getDate() + 1);
             }
 
-            const currentLabels = sidebarRows.map(r => r.label);
-            const prompt = `
-                Translate the following educational syllabus terms from Malay/English to ${selectedLangObj.prompt}.
-                Ensure the terms are suitable for a Malaysian school lesson plan (RPH) context.
-                If the target is Jawi, output strictly in Jawi script.
-                Input Array: ${JSON.stringify(currentLabels)}
-                Return ONLY a JSON object with a key "translations" which is an array of translated strings in the same order.
-            `;
+            const newColumns = [];
             
-            Swal.fire({
-                title: 'Menterjemah Antara Muka...',
-                text: 'Sila tunggu sebentar...',
-                allowOutsideClick: false,
-                didOpen: () => Swal.showLoading()
-            });
+            dateMap.forEach(d => {
+                const isReplacedDate = currentReplacementList.some(rd => rd.originalDate === d.dateStr);
+                if (isReplacedDate) return; 
 
-            try {
-                const result = await callGeminiAPI(prompt);
-                if (result && result.translations && Array.isArray(result.translations)) {
-                     const newRows = [...sidebarRows];
-                     result.translations.forEach((translatedText, index) => {
-                         if (newRows[index]) newRows[index].label = translatedText;
-                     });
-                     setSidebarRows(newRows);
-                     Swal.close();
+                const replacementInfo = currentReplacementList.find(rd => rd.actualDate === d.dateStr);
+                
+                let scheduleDayName = d.dayName; 
+                let isReplacementDay = false;
+                let replacementOriginalDate = "";
+
+                if (replacementInfo) {
+                   const origDateObj = new Date(replacementInfo.originalDate);
+                   const origDayIndex = origDateObj.getDay();
+                   const mappedDayName = daysDictionary['BM'][origDayIndex];
+                   
+                   if (mappedDayName) {
+                      scheduleDayName = mappedDayName;
+                      isReplacementDay = true;
+                      replacementOriginalDate = replacementInfo.originalDate; 
+                   }
                 }
-            } catch (error) {
-                Swal.fire('Ralat', 'Gagal menterjemah sidebar.', 'error');
-            }
-        };
 
-        const handleLanguageChange = (val) => {
-            setLanguage(val);
-            translateSidebar(val);
-        };
+                const sched = schedules.find(s => 
+                    s.name === currentClassOpt.edition &&
+                    s.subject === currentClassOpt.subject &&
+                    s.className === currentClassOpt.class &&
+                    s.day.toUpperCase() === scheduleDayName 
+                );
 
-        // --- DAY CONTENT TRANSLATION LOGIC ---
-        const handleTranslateDay = async (colIndex) => {
+                if (sched) {
+                    const exactEntry = relevantEntries.find(r => r.tarikh === d.dateStr && r.id_jadual === sched.id);
+                    
+                    let entry = exactEntry;
+                    let displayDateStr = d.dateStr;
+                    let displayDateObj = d.dateObj;
+
+                    let items = {};
+                    let rphId = null;
+                    let refleksi = "";
+                    let catatan = "";
+                    
+                    if (entry) {
+                        rphId = entry.id;
+                        refleksi = entry.refleksi || "";
+                        catatan = entry.catatan || ""; 
+                        items = parseMarkdownToState(entry.rph);
+                        if(entry.bahasa && entry.bahasa !== language) setLanguage(entry.bahasa);
+                    } else {
+                        sidebarRows.forEach(row => items[row.id] = []);
+                    }
+
+                    sidebarRows.forEach(row => {
+                        if (!items[row.id]) items[row.id] = [];
+                    });
+
+                    const dateDisplay = `${displayDateObj.getDate()}/${displayDateObj.getMonth()+1}`;
+                    const bmDayIndex = daysDictionary['BM'].indexOf(d.dayName);
+                    const displayDayName = (bmDayIndex !== -1 && daysDictionary[language]) 
+                        ? daysDictionary[language][bmDayIndex] 
+                        : d.dayName;
+
+                    newColumns.push({
+                        day: displayDayName,
+                        dbDay: d.dayName,
+                        date: dateDisplay,
+                        fullDate: displayDateStr, 
+                        times: sched.time,
+                        schedId: sched.id, 
+                        rphId: rphId, 
+                        items: items,
+                        catatan: catatan, 
+                        isReplacement: isReplacementDay, 
+                        replacementOriginalDate: replacementOriginalDate, 
+                        originalDate: d.dateStr 
+                    });
+                }
+            });
+            
+            setDayColumns(newColumns);
+            setUnsavedChanges({}); 
+        };
+        
+        const parseMarkdownToState = (md) => {
+            const items = {};
+            if (!md) return items;
+            const lines = md.split('\n');
+            let currentRowId = null;
+            lines.forEach(line => {
+                line = line.trim();
+                if (line.startsWith('## ')) {
+                    const headerText = line.substring(3).trim();
+                    const row = sidebarRows.find(r => r.label === headerText);
+                    if (row) {
+                        currentRowId = row.id;
+                        if (!items[currentRowId]) items[currentRowId] = [];
+                    } else currentRowId = null; 
+                } else if (line.startsWith('- ') && currentRowId) {
+                    items[currentRowId].push({ id: `item-${Date.now()}-${Math.random()}`, value: line.substring(2).trim(), checked: false });
+                }
+            });
+            return items;
+        };
+        
+        const constructMarkdown = (colIndex) => {
             const col = dayColumns[colIndex];
-            setOriginalContentMap(prev => ({
-                ...prev,
-                [colIndex]: JSON.parse(JSON.stringify(col.items)) 
-            }));
-
-            const contentToTranslate = {};
-            let hasContent = false;
-            
+            if (col.catatan) {
+                return ""; 
+            }
+            const currentClass = classOptions.find(c => c.id === selectedClassId);
+            let md = `## Tarikh\n- ${col.fullDate}\n## Mata pelajaran\n- ${currentClass ? currentClass.subject : ''}\n## Kelas\n- ${currentClass ? currentClass.class : ''}\n## Masa\n- ${col.times}\n## Nama Guru\n- ${userData.nama_guru}\n`;
             sidebarRows.forEach(row => {
-                const items = col.items[row.id];
-                if (items && items.length > 0) {
-                    contentToTranslate[row.id] = items.map(i => i.value);
-                    hasContent = true;
+                const rowItems = col.items[row.id];
+                if (rowItems && rowItems.length > 0) {
+                    md += `## ${row.label}\n`;
+                    rowItems.forEach(item => { if(item.value.trim()) md += `- ${item.value.trim()}\n`; });
                 }
             });
+            return md;
+        };
 
-            if (!hasContent) {
-                Swal.fire('Info', 'Tiada kandungan untuk diterjemahkan.', 'info');
+        const handleSaveDay = (colIndex) => {
+             const col = dayColumns[colIndex];
+             const hasContent = sidebarRows.some(row => (col.items[row.id] || []).some(i => i.value && i.value.trim() !== ""));
+             if (!col.rphId && !hasContent && !col.catatan) {
+                Swal.fire({ icon: 'info', title: 'Tiada Data', text: 'Tiada entri RPH untuk disimpan.', toast: true, position: 'top-end', showConfirmButton: false, timer: 3000 });
                 return;
+             }
+             const mdContent = constructMarkdown(colIndex);
+             const refRow = sidebarRows.find(r => r.label === "Refleksi");
+             let refleksiTxt = (refRow && col.items[refRow.id]) ? col.items[refRow.id].map(i => i.value).join("\n") : "";
+             if (col.catatan) refleksiTxt = "";
+
+             const payloadEntry = {
+                 id: col.rphId || "", 
+                 id_jadual: col.schedId,
+                 tarikh: col.fullDate, 
+                 mata_pelajaran: classOptions.find(c => c.id === selectedClassId).subject,
+                 kelas: classOptions.find(c => c.id === selectedClassId).class,
+                 masa: col.times,
+                 bahasa: language,
+                 rph: mdContent,
+                 refleksi: refleksiTxt,
+                 catatan: col.catatan || "", 
+                 pbd: ""
+             };
+             
+             if (!window.google || !window.google.script) {
+                 Swal.fire({ icon: 'success', title: 'Berjaya', text: 'Entri disimpan (Mode Local).', toast: true, position: 'top-end', showConfirmButton: false, timer: 3000 });
+                 const newCols = [...dayColumns];
+                 newCols[colIndex].rphId = "mock-id-" + Date.now();
+                 setDayColumns(newCols);
+                 const newUnsaved = { ...unsavedChanges }; delete newUnsaved[colIndex]; setUnsavedChanges(newUnsaved);
+                 return;
+             }
+             
+             google.script.run.withSuccessHandler((res) => {
+                 if(res.success) {
+                     Swal.fire({ icon: 'success', title: 'Berjaya', text: res.message, toast: true, position: 'top-end', showConfirmButton: false, timer: 3000 });
+                     if (res.savedEntries && res.savedEntries.length > 0) {
+                        const newCols = [...dayColumns];
+                        newCols[colIndex].rphId = res.savedEntries[0].rphId;
+                        setDayColumns(newCols);
+                     }
+                     const newUnsaved = { ...unsavedChanges }; delete newUnsaved[colIndex]; setUnsavedChanges(newUnsaved);
+                 } else { Swal.fire('Ralat', res.message, 'error'); }
+             }).apiSimpanRPH(JSON.stringify([payloadEntry]));
+        };
+        
+        const handleCatatanSelect = (colIndex, selectedCatatan) => {
+            const newCols = [...dayColumns];
+            if (selectedCatatan.includes("Batal")) {
+                newCols[colIndex].catatan = ""; 
+            } else {
+                newCols[colIndex].catatan = selectedCatatan;
             }
+            setDayColumns(newCols);
+            setUnsavedChanges({...unsavedChanges, [colIndex]: true});
+            setTimeout(() => handleSaveDay(colIndex), 100);
+        };
 
-            const selectedLangObj = languageOptions.find(l => l.value === language);
-            const prompt = `
-                Translate the following lesson plan content to ${selectedLangObj.prompt}.
-                Context: Subject is Bahasa Arab. Maintain educational terminology.
-                If target is Jawi, use Jawi script.
-                Input JSON: ${JSON.stringify(contentToTranslate)}
-                Return ONLY a JSON object where keys match the Input JSON keys, and values are arrays of translated strings.
-            `;
-
-            setIsTranslating(true);
+        const showReplacementInfo = (colIndex) => {
+           const col = dayColumns[colIndex];
+           if (col.replacementOriginalDate) {
+              const dateObj = new Date(col.replacementOriginalDate);
+              const formattedDate = `${dateObj.getDate()}/${dateObj.getMonth() + 1}/${dateObj.getFullYear()}`;
+              Swal.fire({
+                  icon: 'info',
+                  title: 'Hari Persekolahan Ganti',
+                  text: `Hari Persekolahan Ganti bagi tarikh ${formattedDate}`,
+                  confirmButtonText: 'OK',
+                  confirmButtonColor: '#2563eb'
+              });
+           }
+        };
+        
+        const handleOpenMergeModal = (colIndex) => {
+            setMergeTargetIndex(colIndex);
+            setShowMergeModal(true);
+        };
+        
+        const handleMergeProcess = async (text) => {
+            if (!text || text.trim() === "" || mergeTargetIndex === null) return;
+            
+            setIsMerging(true);
             try {
+                const selectedLangObj = languageOptions.find(l => l.value === language);
+                const targetCategories = sidebarRows.filter(r => r.label !== "Refleksi").map(r => r.label);
+                
+                const prompt = `
+                Anda adalah pembantu penyusunan RPH (Rancangan Pengajaran Harian).
+                Tugas anda adalah menganalisis teks input (RPH mentah) dan menyusunnya semula ke dalam kategori yang diberikan.
+                
+                Kategori Sasaran: ${JSON.stringify(targetCategories)}
+                
+                Arahan Penting:
+                1. Ekstrak maklumat dari teks input dan padankan dengan kategori sasaran.
+                2. Jika maklumat bagi sesuatu kategori tiada dalam teks input, sila JANA atau CADANGKAN kandungan yang relevan, pedagogikal, dan berkualiti tinggi berdasarkan konteks teks input tersebut. Jangan biarkan kategori kosong jika boleh dijana secara logik.
+                3. Gunakan bahasa: ${selectedLangObj.prompt}.
+                4. Output MESTI dalam format JSON yang sah: { "Nama Kategori": ["Item 1", "Item 2"] }.
+                5. Jangan masukkan 'Refleksi'.
+                
+                Teks Input:
+                "${text}"
+                `;
+                
                 const result = await callGeminiAPI(prompt);
+                
+                if (typeof result !== 'object') throw new Error("Invalid JSON from AI");
+                
                 const newColumns = [...dayColumns];
-                Object.keys(result).forEach(rowId => {
-                    if (newColumns[colIndex].items[rowId]) {
-                        newColumns[colIndex].items[rowId] = newColumns[colIndex].items[rowId].map((item, idx) => ({
-                            ...item,
-                            value: result[rowId][idx] || item.value 
+                const targetCol = newColumns[mergeTargetIndex];
+                
+                sidebarRows.forEach(row => {
+                    const aiKey = Object.keys(result).find(k => k.toLowerCase() === row.label.toLowerCase());
+                    if (aiKey && Array.isArray(result[aiKey])) {
+                        if (!targetCol.items[row.id]) targetCol.items[row.id] = [];
+                        
+                        const newItems = result[aiKey].map(val => ({
+                             id: `item-merged-${Date.now()}-${Math.random()}`,
+                             value: val,
+                             checked: false
                         }));
+                        
+                        targetCol.items[row.id] = [...targetCol.items[row.id], ...newItems];
                     }
                 });
+                
                 setDayColumns(newColumns);
-                const newTranslatedMap = [...isTranslatedMap];
-                newTranslatedMap[colIndex] = true;
-                setIsTranslatedMap(newTranslatedMap);
+                setUnsavedChanges({...unsavedChanges, [mergeTargetIndex]: true});
+                
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Selesai!',
+                    text: 'Teks RPH berjaya digabungkan dan disusun.',
+                    timer: 2000,
+                    showConfirmButton: false
+                });
+                
+                setShowMergeModal(false);
+                
             } catch (error) {
-                Swal.fire('Ralat', 'Gagal menterjemah kandungan.', 'error');
+                console.error("Merge Error:", error);
+                Swal.fire('Ralat', 'Gagal memproses teks. Sila cuba lagi.', 'error');
             } finally {
-                setIsTranslating(false);
+                setIsMerging(false);
             }
         };
 
-        const handleUndoTranslation = (colIndex) => {
-            if (originalContentMap[colIndex]) {
-                const newColumns = [...dayColumns];
-                newColumns[colIndex].items = JSON.parse(JSON.stringify(originalContentMap[colIndex]));
-                setDayColumns(newColumns);
-                const newTranslatedMap = [...isTranslatedMap];
-                newTranslatedMap[colIndex] = false;
-                setIsTranslatedMap(newTranslatedMap);
-            }
+        // --- EXISTING UTILS & HANDLERS ---
+        const handleSaveAll = () => { /* Kekalkan logik save all sedia ada, cuma pastikan ia support catatan */
+             const entriesToSave = dayColumns.map((col, idx) => {
+                 const hasContent = sidebarRows.some(row => (col.items[row.id] || []).some(i => i.value && i.value.trim() !== ""));
+                 if (!col.rphId && !hasContent && !col.catatan) return null;
+                 const mdContent = constructMarkdown(idx);
+                 let refleksiTxt = (!col.catatan) ? (sidebarRows.find(r => r.label === "Refleksi") && col.items[sidebarRows.find(r => r.label === "Refleksi").id] ? col.items[sidebarRows.find(r => r.label === "Refleksi").id].map(i => i.value).join("\n") : "") : "";
+                 return {
+                     id: col.rphId || "", id_jadual: col.schedId, tarikh: col.fullDate,
+                     mata_pelajaran: classOptions.find(c => c.id === selectedClassId).subject,
+                     kelas: classOptions.find(c => c.id === selectedClassId).class,
+                     masa: col.times, bahasa: language, rph: mdContent, refleksi: refleksiTxt,
+                     catatan: col.catatan || "", pbd: ""
+                 };
+             }).filter(Boolean);
+             if (entriesToSave.length === 0) { Swal.fire({ icon: 'info', title: 'Tiada Data', text: 'Tiada entri RPH untuk disimpan.', toast: true, position: 'top-end', showConfirmButton: false, timer: 3000 }); return; }
+             if (!window.google || !window.google.script) { Swal.fire({ icon: 'success', title: 'Berjaya', text: 'Semua disimpan (Mode Local).', toast: true, position: 'top-end', showConfirmButton: false, timer: 3000 }); setUnsavedChanges({}); return; }
+             google.script.run.withSuccessHandler((res) => {
+                 if(res.success) { Swal.fire({ icon: 'success', title: 'Berjaya', text: res.message, toast: true, position: 'top-end', showConfirmButton: false, timer: 3000 }); if (res.savedEntries) { const newCols = [...dayColumns]; res.savedEntries.forEach(saved => { const colIdx = newCols.findIndex(c => c.schedId === saved.id_jadual || c.fullDate === saved.tarikh); if (colIdx !== -1) newCols[colIdx].rphId = saved.rphId; }); setDayColumns(newCols); } setUnsavedChanges({}); } else { Swal.fire('Ralat', res.message, 'error'); }
+             }).apiSimpanRPH(JSON.stringify(entriesToSave));
         };
-
-        const handleDragStart = (data) => setDraggedItem(data);
-        const handleDragOver = (e, colIndex, rowId, itemIndex) => setDragTarget({ colIndex, rowId, itemIndex });
-        const handleDrop = (srcData, targetColIndex, targetRowId, targetItemIndex) => {
-            setDragTarget(null); setDraggedItem(null);
-            const { colIndex: srcCol, rowId: srcRow, itemIndex: srcIndex, itemData } = srcData;
-            if (srcCol === targetColIndex && srcRow === targetRowId) {
-                 if (srcIndex === targetItemIndex) return; 
-                 const newColumns = [...dayColumns];
-                 const list = [...newColumns[srcCol].items[srcRow]];
-                 const [movedItem] = list.splice(srcIndex, 1);
-                 list.splice(targetItemIndex, 0, movedItem);
-                 newColumns[srcCol].items[srcRow] = list;
-                 setDayColumns(newColumns);
-            } else {
-                 const newColumns = [...dayColumns];
-                 if (!newColumns[targetColIndex].items[targetRowId]) newColumns[targetColIndex].items[targetRowId] = [];
-                 const list = [...newColumns[targetColIndex].items[targetRowId]];
-                 const newItem = { ...itemData, id: `item-copy-${Date.now()}-${Math.random()}`, checked: false };
-                 list.splice(targetItemIndex, 0, newItem);
-                 newColumns[targetColIndex].items[targetRowId] = list;
-                 setDayColumns(newColumns);
-            }
-        };
-
-        const handleCopyDay = (colIndex) => {
-            const sourceCol = dayColumns[colIndex];
-            const dataToCopy = { mata_pelajaran: "Bahasa Arab", kolum_hari: sourceCol.day, items_by_label: {} };
-            sidebarRows.forEach(row => { const items = sourceCol.items[row.id] || []; dataToCopy.items_by_label[row.label] = items.map(i => i.value); });
-            setClipboardData(dataToCopy);
-            Swal.fire({ title: 'Disalin!', text: `Data hari ${sourceCol.day} telah disalin.`, icon: 'success', timer: 1500, showConfirmButton: false, toast: true, position: 'top-end' });
-        };
-
-        const handlePasteDay = (targetColIndex) => {
-            if (!clipboardData) { Swal.fire({ icon: 'error', title: 'Tiada Data', text: 'Sila salin data terlebih dahulu.' }); return; }
-            const targetCol = dayColumns[targetColIndex];
-            if (clipboardData.mata_pelajaran !== "Bahasa Arab") { Swal.fire({ icon: 'error', title: 'Ralat Subjek', text: 'Mata pelajaran tidak sepadan.' }); return; }
-            const isSameDay = clipboardData.kolum_hari === targetCol.day;
-            const isTargetEmpty = sidebarRows.every(row => (targetCol.items[row.id] || []).length === 0);
-            if (isSameDay && !isTargetEmpty) { Swal.fire({ icon: 'warning', title: 'Hari Sama', text: 'Gunakan hanya pada lajur kosong.' }); return; }
-            const newColumns = [...dayColumns];
-            sidebarRows.forEach(row => {
-                const textsToPaste = clipboardData.items_by_label[row.label];
-                if (textsToPaste && textsToPaste.length > 0) {
-                    if (!newColumns[targetColIndex].items[row.id]) newColumns[targetColIndex].items[row.id] = [];
-                    const newItems = textsToPaste.map(text => ({ id: `item-pasted-${Date.now()}-${Math.random()}`, value: text, checked: false }));
-                    newColumns[targetColIndex].items[row.id] = [...newColumns[targetColIndex].items[row.id], ...newItems];
-                }
-            });
-            setDayColumns(newColumns);
-        };
-
-        const addSidebarRow = () => { const newId = `row-${Date.now()}`; setSidebarRows([...sidebarRows, { id: newId, label: 'Perkara Baharu', checked: false }]); setDayColumns(dayColumns.map(col => ({ ...col, items: { ...col.items, [newId]: [] } }))); };
-        const confirmDeleteRows = () => { if (sidebarRows.some(r => r.checked)) setShowDeleteModal(true); else alert("Sila pilih baris untuk dipadam."); };
-        const deleteSidebarRows = () => { const checkedIds = sidebarRows.filter(r => r.checked).map(r => r.id); setSidebarRows(sidebarRows.filter(r => !r.checked)); setDayColumns(dayColumns.map(col => { const newItems = { ...col.items }; checkedIds.forEach(id => delete newItems[id]); return { ...col, items: newItems }; })); setShowDeleteModal(false); setIsSidebarEditMode(false); };
+        const handleWeekChange = (newVal) => { if (Object.keys(unsavedChanges).length > 0) { Swal.fire({ title: 'Perubahan Belum Disimpan', text: "Simpan perubahan?", icon: 'warning', showCancelButton: true, confirmButtonText: 'Ya, Simpan' }).then((result) => { if (result.isConfirmed) { handleSaveAll(); setSelectedWeek(newVal); setTimeout(() => loadRPHForView(newVal, selectedClassId, (window.google ? [] : []), rphData, weeks), 500); } else if (result.dismiss === Swal.DismissReason.cancel) { setSelectedWeek(newVal); setUnsavedChanges({}); if(window.google) google.script.run.withSuccessHandler((ctx) => { setRphData(ctx.rphEntries); loadRPHForView(newVal, selectedClassId, ctx.schedules, ctx.rphEntries, ctx.weeks, null, ctx.replacementDays); }).apiGetRPHContext(); else loadRPHForView(newVal, selectedClassId, [], rphData, weeks); } }); } else { setSelectedWeek(newVal); if(window.google) { google.script.run.withSuccessHandler((ctx) => { setRphData(ctx.rphEntries); loadRPHForView(newVal, selectedClassId, ctx.schedules, ctx.rphEntries, ctx.weeks, null, ctx.replacementDays); }).apiGetRPHContext(); } else { loadRPHForView(newVal, selectedClassId, [], rphData, weeks); } } };
+        const handleClassChange = (newVal) => { if (Object.keys(unsavedChanges).length > 0) { Swal.fire({ title: 'Perubahan Belum Disimpan', text: "Simpan perubahan?", icon: 'warning', showCancelButton: true, confirmButtonText: 'Ya, Simpan' }).then((result) => { if (result.isConfirmed) { handleSaveAll(); setSelectedClassId(newVal); if(window.google) google.script.run.withSuccessHandler((ctx) => { setRphData(ctx.rphEntries); loadRPHForView(selectedWeek, newVal, ctx.schedules, ctx.rphEntries, ctx.weeks, null, ctx.replacementDays); }).apiGetRPHContext(); } else if (result.dismiss === Swal.DismissReason.cancel) { setSelectedClassId(newVal); setUnsavedChanges({}); if(window.google) google.script.run.withSuccessHandler((ctx) => { loadRPHForView(selectedWeek, newVal, ctx.schedules, ctx.rphEntries, ctx.weeks, null, ctx.replacementDays); }).apiGetRPHContext(); } }); } else { setSelectedClassId(newVal); if(window.google) { google.script.run.withSuccessHandler((ctx) => { loadRPHForView(selectedWeek, newVal, ctx.schedules, ctx.rphEntries, ctx.weeks, null, ctx.replacementDays); }).apiGetRPHContext(); } } };
+        const handleLanguageChange = (targetLang) => { const currentLang = language; const selectedLangObj = languageOptions.find(l => l.value === targetLang); setTextDirection(selectedLangObj.dir); const currentDays = daysDictionary[currentLang]; const targetDays = daysDictionary[targetLang]; if (currentDays && targetDays) { const newColumns = dayColumns.map(col => { const dayIndex = currentDays.indexOf(col.day); if (dayIndex !== -1 && targetDays[dayIndex]) { return { ...col, day: targetDays[dayIndex] }; } return col; }); setDayColumns(newColumns); } const currentLangKey = langKeyMap[currentLang]; const targetLangKey = langKeyMap[targetLang]; const currentSidebarList = groupedSidebarOptions[currentLangKey]; const targetSidebarList = groupedSidebarOptions[targetLangKey]; if (currentSidebarList && targetSidebarList) { const newRows = sidebarRows.map(row => { const rowIndex = currentSidebarList.indexOf(row.label); if (rowIndex !== -1 && targetSidebarList[rowIndex]) { return { ...row, label: targetSidebarList[rowIndex] }; } return row; }); setSidebarRows(newRows); } setLanguage(targetLang); };
+        const handleTranslateDay = async (colIndex) => { const col = dayColumns[colIndex]; setOriginalContentMap(prev => ({ ...prev, [colIndex]: JSON.parse(JSON.stringify(col.items)) })); const contentToTranslate = {}; let hasContent = false; sidebarRows.forEach(row => { const items = col.items[row.id]; if (items && items.length > 0) { contentToTranslate[row.id] = items.map(i => i.value); hasContent = true; } }); if (!hasContent) { Swal.fire('Info', 'Tiada kandungan.', 'info'); return; } const selectedLangObj = languageOptions.find(l => l.value === language); const prompt = `Translate to ${selectedLangObj.prompt}. Return strictly valid JSON. Input: ${JSON.stringify(contentToTranslate)}`; setIsTranslating(true); try { const result = await callGeminiAPI(prompt); if (typeof result !== 'object') throw new Error("Invalid JSON"); const newColumns = [...dayColumns]; Object.keys(result).forEach(rowId => { if (newColumns[colIndex].items[rowId]) { newColumns[colIndex].items[rowId] = newColumns[colIndex].items[rowId].map((item, idx) => ({ ...item, value: result[rowId][idx] || item.value })); } }); setDayColumns(newColumns); const newTranslatedMap = [...isTranslatedMap]; newTranslatedMap[colIndex] = true; setIsTranslatedMap(newTranslatedMap); setUnsavedChanges({...unsavedChanges, [colIndex]: true}); } catch (error) { console.error(error); Swal.fire('Ralat', 'Gagal menterjemah.', 'error'); } finally { setIsTranslating(false); } };
+        const handleUndoTranslation = (colIndex) => { if (originalContentMap[colIndex]) { const newColumns = [...dayColumns]; newColumns[colIndex].items = JSON.parse(JSON.stringify(originalContentMap[colIndex])); setDayColumns(newColumns); const newTranslatedMap = [...isTranslatedMap]; newTranslatedMap[colIndex] = false; setIsTranslatedMap(newTranslatedMap); setUnsavedChanges({...unsavedChanges, [colIndex]: true}); } };
+        const handleDragStart = (data) => setDraggedItem(data); const handleDragOver = (e, colIndex, rowId, itemIndex) => setDragTarget({ colIndex, rowId, itemIndex }); const handleDrop = (srcData, targetColIndex, targetRowId, targetItemIndex) => { setDragTarget(null); setDraggedItem(null); const { colIndex: srcCol, rowId: srcRow, itemIndex: srcIndex, itemData } = srcData; if (srcCol === targetColIndex && srcRow === targetRowId) { if (srcIndex === targetItemIndex) return; const newColumns = [...dayColumns]; const list = [...newColumns[srcCol].items[srcRow]]; const [movedItem] = list.splice(srcIndex, 1); list.splice(targetItemIndex, 0, movedItem); newColumns[srcCol].items[srcRow] = list; setDayColumns(newColumns); setUnsavedChanges({...unsavedChanges, [srcCol]: true}); } else { const newColumns = [...dayColumns]; if (!newColumns[targetColIndex].items[targetRowId]) newColumns[targetColIndex].items[targetRowId] = []; const list = [...newColumns[targetColIndex].items[targetRowId]]; const newItem = { ...itemData, id: `item-copy-${Date.now()}-${Math.random()}`, checked: false }; list.splice(targetItemIndex, 0, newItem); newColumns[targetColIndex].items[targetRowId] = list; setDayColumns(newColumns); setUnsavedChanges({...unsavedChanges, [targetColIndex]: true}); } };
+        const handleCopyDay = (colIndex) => { const sourceCol = dayColumns[colIndex]; const currentSubject = classOptions.find(opt => opt.id === selectedClassId)?.subject; const dataToCopy = { mata_pelajaran: currentSubject, kolum_hari: sourceCol.day, items_by_label: {} }; sidebarRows.forEach(row => { const items = sourceCol.items[row.id] || []; dataToCopy.items_by_label[row.label] = items.map(i => i.value); }); setClipboardData(dataToCopy); Swal.fire({ title: 'Disalin!', text: `Data disalin.`, icon: 'success', timer: 1500, showConfirmButton: false, toast: true, position: 'top-end' }); };
+        const handlePasteDay = (targetColIndex) => { if (!clipboardData) { Swal.fire({ icon: 'error', title: 'Tiada Data', text: 'Sila salin dahulu.' }); return; } const targetCol = dayColumns[targetColIndex]; const currentSubject = classOptions.find(opt => opt.id === selectedClassId)?.subject; if (clipboardData.mata_pelajaran !== currentSubject) { Swal.fire({ icon: 'error', title: 'Ralat Subjek', text: `Subjek tidak sepadan.` }); return; } const newColumns = [...dayColumns]; sidebarRows.forEach(row => { const textsToPaste = clipboardData.items_by_label[row.label]; if (textsToPaste && textsToPaste.length > 0) { if (!newColumns[targetColIndex].items[row.id]) newColumns[targetColIndex].items[row.id] = []; const newItems = textsToPaste.map(text => ({ id: `item-pasted-${Date.now()}-${Math.random()}`, value: text, checked: false })); newColumns[targetColIndex].items[row.id] = [...newColumns[targetColIndex].items[row.id], ...newItems]; } }); setDayColumns(newColumns); setUnsavedChanges({...unsavedChanges, [targetColIndex]: true}); };
+        const handleAddSidebarRows = (newLabels) => { const newRows = [...sidebarRows]; const newCols = [...dayColumns]; newLabels.forEach(label => { const newId = `row-${Date.now()}-${Math.random()}`; newRows.push({ id: newId, label: label, checked: false }); newCols.forEach(col => { col.items[newId] = []; }); }); setSidebarRows(newRows); setDayColumns(newCols); };
+        const confirmDeleteRows = () => { if (sidebarRows.some(r => r.checked)) setShowDeleteModal(true); else alert("Pilih baris dahulu."); };
+        const deleteSidebarRows = () => { const checkedIds = sidebarRows.filter(r => r.checked).map(r => r.id); setSidebarRows(sidebarRows.filter(r => !r.checked)); setDayColumns(dayColumns.map(col => { const newItems = { ...col.items }; checkedIds.forEach(id => delete newItems[id]); return { ...col, items: newItems }; })); setShowDeleteModal(false); setIsSidebarEditMode(true); };
         const moveSidebarRowsUp = () => { const newRows = [...sidebarRows]; for (let i = 1; i < newRows.length; i++) { if (newRows[i].checked && !newRows[i - 1].checked) [newRows[i], newRows[i - 1]] = [newRows[i - 1], newRows[i]]; } setSidebarRows(newRows); };
         const moveSidebarRowsDown = () => { const newRows = [...sidebarRows]; for (let i = newRows.length - 2; i >= 0; i--) { if (newRows[i].checked && !newRows[i + 1].checked) [newRows[i], newRows[i + 1]] = [newRows[i + 1], newRows[i]]; } setSidebarRows(newRows); };
         const toggleSidebarRowCheck = (id) => setSidebarRows(sidebarRows.map(r => r.id === id ? { ...r, checked: !r.checked } : r));
         const updateSidebarRowValue = (id, value) => setSidebarRows(sidebarRows.map(r => r.id === id ? { ...r, label: value } : r));
-        const addItemsFromDropdown = (colIndex, rowId, newTexts) => { const newColumns = [...dayColumns]; if (!newColumns[colIndex].items[rowId]) newColumns[colIndex].items[rowId] = []; newTexts.forEach(text => { newColumns[colIndex].items[rowId].push({ id: `item-${Date.now()}-${Math.random()}`, value: text, checked: false }); }); setDayColumns(newColumns); };
+        const addItemsFromDropdown = (colIndex, rowId, newTexts) => { const newColumns = [...dayColumns]; if (!newColumns[colIndex].items[rowId]) newColumns[colIndex].items[rowId] = []; newTexts.forEach(text => { newColumns[colIndex].items[rowId].push({ id: `item-${Date.now()}-${Math.random()}`, value: text, checked: false }); }); setDayColumns(newColumns); setUnsavedChanges({...unsavedChanges, [colIndex]: true}); };
         const toggleItemCheck = (colIndex, rowId, itemId) => { const newColumns = [...dayColumns]; newColumns[colIndex].items[rowId] = newColumns[colIndex].items[rowId].map(item => item.id === itemId ? { ...item, checked: !item.checked } : item); setDayColumns(newColumns); };
-        const updateItemValue = (colIndex, rowId, itemId, value) => { const newColumns = [...dayColumns]; newColumns[colIndex].items[rowId] = newColumns[colIndex].items[rowId].map(item => item.id === itemId ? { ...item, value } : item); setDayColumns(newColumns); };
-        const toggleDeleteMode = (colIndex) => { const currentMode = deleteModes[colIndex]; const newColumns = [...dayColumns]; if (currentMode) { sidebarRows.forEach(row => { if (newColumns[colIndex].items[row.id]) { newColumns[colIndex].items[row.id] = newColumns[colIndex].items[row.id].filter(item => !item.checked); } }); setDayColumns(newColumns); } const newModes = [...deleteModes]; newModes[colIndex] = !currentMode; setDeleteModes(newModes); };
+        const updateItemValue = (colIndex, rowId, itemId, value) => { const newColumns = [...dayColumns]; newColumns[colIndex].items[rowId] = newColumns[colIndex].items[rowId].map(item => item.id === itemId ? { ...item, value } : item); setDayColumns(newColumns); setUnsavedChanges({...unsavedChanges, [colIndex]: true}); };
+        const toggleDeleteMode = (colIndex) => { const currentMode = deleteModes[colIndex]; const newColumns = [...dayColumns]; if (currentMode) { sidebarRows.forEach(row => { if (newColumns[colIndex].items[row.id]) { newColumns[colIndex].items[row.id] = newColumns[colIndex].items[row.id].filter(item => !item.checked); } }); setDayColumns(newColumns); setUnsavedChanges({...unsavedChanges, [colIndex]: true}); } const newModes = [...deleteModes]; newModes[colIndex] = !currentMode; setDeleteModes(newModes); };
+
+        if (isLoading) { return <div className="h-screen flex items-center justify-center text-gray-500 font-semibold animate-pulse">Memuatkan Data Pengguna & RPH...</div>; }
+        if (!userData || !userData.authorized) { return <div className="h-screen flex items-center justify-center text-red-500 font-bold">Akses Ditolak. Sila hubungi pentadbir.</div>; }
+        
+        // Dapatkan fontClass global berdasarkan bahasa semasa
+        const globalFontClass = getGlobalFontClass(language);
 
         return (
           <div className="h-screen flex flex-col bg-gray-50 text-gray-900 overflow-hidden font-sans">
             <ConfirmModal isOpen={showDeleteModal} title="Padam Baris?" message="Adakah anda pasti? Semua data dalam baris yang dipilih akan hilang." onConfirm={deleteSidebarRows} onCancel={() => setShowDeleteModal(false)} />
+            
+            <MergeModal 
+                isOpen={showMergeModal} 
+                onClose={() => setShowMergeModal(false)} 
+                onProcess={handleMergeProcess} 
+                isProcessing={isMerging}
+                language={language}
+            />
 
             {/* HEADER UTAMA */}
             <header className="bg-white border-b border-gray-200 flex-none z-50 shadow-sm">
-              <div className="max-w-[1400px] mx-auto px-4 py-3 space-y-3">
-                 <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
-                    <div className="flex items-center gap-3">
-                       <div className="w-12 h-9 bg-gradient-to-br from-indigo-600 to-violet-600 rounded-lg flex items-center justify-center shadow-md">
-                          <span className="text-white font-black text-xs tracking-wider">nRPH</span>
-                       </div>
-                       <div>
-                          <h1 className="text-lg font-black tracking-tight text-gray-800 leading-none">nizom <span className="text-indigo-600">Penulisan</span> RPH</h1>
-                          <p className="text-[10px] text-gray-500 font-medium">Pengurusan Rekod Pengajaran Harian</p>
-                       </div>
+                <div className="max-w-[1400px] mx-auto px-4 py-3 space-y-3">
+                    <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+                        <div className="flex items-center gap-3">
+                            <div className="w-12 h-9 bg-gradient-to-br from-emerald-500 to-teal-500 rounded-lg flex items-center justify-center shadow-md">
+                                <span className="text-white font-black text-xs tracking-wider">nRPH</span>
+                            </div>
+                            <div>
+                                <h1 className="text-lg font-black tracking-tight text-gray-800 leading-none">nizom <span className="text-emerald-600">Penulisan</span> RPH</h1>
+                                <p className="text-[10px] text-gray-500 font-medium">Pengurusan Rekod Pengajaran Harian</p>
+                            </div>
+                        </div>
+
+                        {/* USER INFO GROUP & WEEK SELECTOR */}
+                        <div className="flex flex-1 items-center justify-between gap-3 self-end sm:self-auto">
+                            <div className="flex items-center gap-1 mx-auto bg-gray-100 p-1 rounded-lg">
+                                <span className="text-[10px] font-bold text-gray-400 uppercase px-1">MINGGU</span>
+                                {/* NILAI menuWidth=250 YANG USTAZ TETAPKAN MANUAL - JANGAN UBAH */}
+                                <HeaderDropdown value={selectedWeek} options={weeks} onChange={handleWeekChange} alignRight={true} menuWidth={250} />
+                            </div>
+
+                            <div className="flex items-center gap-2 pl-1 sm:pl-3 ml-0 sm:ml-1 border-l border-gray-300 sm:border-none bg-gray-100 p-1 rounded-lg">
+                                <div className="text-right hidden sm:block">
+                                    <p className="text-[10px] font-bold text-gray-900 leading-none">{userData.nama_guru}</p>
+                                    <p className="text-[9px] text-gray-500 font-medium leading-none mt-0.5">{userData.jawatan}</p>
+                                </div>
+                                <div className="h-7 w-7 bg-white rounded-full flex items-center justify-center border border-gray-200 text-gray-600">
+                                    <IconUser size={14} />
+                                </div>
+                            </div>
+                        </div>
                     </div>
 
-                    <div className="flex items-center gap-2 bg-gray-100 p-1 rounded-lg self-end sm:self-auto">
-                        <span className="text-[10px] font-bold text-gray-400 uppercase px-2">MINGGU</span>
-                        <HeaderDropdown value={selectedWeek} options={weeks} onChange={setSelectedWeek} alignRight={true} />
+                    <div className="flex items-center justify-between gap-3 bg-indigo-50/50 p-2 rounded-lg border border-indigo-100">
+                        <div className="flex-1 min-w-0">
+                            {/* CLASS BADGE DROPDOWN (Dynamic Options) */}
+                            <ClassBadgeDropdown selectedId={selectedClassId} options={classOptions} onChange={handleClassChange} />
+                        </div>
+                        <div className="flex-shrink-0 w-18">
+                            <LanguageDropdown value={language} options={languageOptions} onChange={handleLanguageChange} />
+                        </div>
                     </div>
-                 </div>
-
-                 {/* Baris Bawah Header: Tetapan Subjek/Bahasa */}
-                 <div className="flex items-center justify-between gap-3 bg-indigo-50/50 p-2 rounded-lg border border-indigo-100">
-                    <div className="flex-1 min-w-0">
-                        {/* CLASS BADGE DROPDOWN */}
-                        <ClassBadgeDropdown 
-                            selectedId={selectedClassId} 
-                            options={classOptions} 
-                            onChange={setSelectedClassId} 
-                        />
-                    </div>
-                    <div className="flex-shrink-0 w-18">
-                         {/* LANGUAGE DROPDOWN */}
-                         <LanguageDropdown 
-                             value={language} 
-                             options={languageOptions} 
-                             onChange={handleLanguageChange} 
-                         />
-                    </div>
-                 </div>
-              </div>
+                </div>
             </header>
 
             {/* MAIN CONTENT: STICKY TABLE */}
@@ -921,17 +1119,17 @@
                      <thead>
                         <tr>
                            {/* Sticky Corner: Sidebar Header (PERKARA) */}
-                           <th className="sticky-corner sticky top-0 left-0 z-40 bg-gray-50 border-r-2 border-b-2 border-gray-300 w-[40vw] sm:w-[300px] p-0 shadow-[2px_2px_5px_-2px_rgba(0,0,0,0.1)] align-top">
-                              <div className="p-3 flex flex-col justify-center gap-1 h-20">
+                           <th className="sticky-corner sticky top-0 left-0 bg-gray-50 border-r-2 border-b-2 border-gray-300 w-[40vw] max-w-[300px] p-0 shadow-[2px_2px_5px_-2px_rgba(0,0,0,0.1)] align-top">
+                              <div className="p-3 flex flex-col justify-center gap-2 h-20 relative">
                                 <div className="flex justify-between items-center w-full">
-                                    <span className="text-xs font-black text-gray-600 uppercase tracking-widest">PERKARA</span>
-                                    <div className="flex gap-1">
-                                        <button onClick={() => setIsSidebarEditMode(!isSidebarEditMode)} className={`p-1.5 rounded transition-colors ${isSidebarEditMode ? 'bg-blue-100 text-blue-700' : 'bg-gray-200 text-gray-600 hover:bg-gray-300'}`} title="Mod Ubah"><IconEdit size={14} /></button>
-                                        <button onClick={addSidebarRow} className="p-1.5 bg-green-100 text-green-700 rounded hover:bg-green-200" title="Tambah"><IconPlus size={14}/></button>
-                                    </div>
+                                    <button onClick={() => setIsSidebarEditMode(!isSidebarEditMode)} className={`p-1.5 rounded transition-colors ${isSidebarEditMode ? 'bg-blue-100 text-blue-700' : 'bg-gray-200 text-gray-600 hover:bg-gray-300'}`} title="Mod Ubah">
+                                        <IconEdit size={14} />
+                                    </button>
+                                    <span className="text-xs font-black text-gray-600 uppercase tracking-widest text-center flex-1">PERKARA</span>
+                                    {/* MultiSelectTransfer: Sidebar - Font dikendalikan secara internal mengikut Group */}
+                                    <MultiSelectTransfer options={groupedSidebarOptions} onTransfer={handleAddSidebarRows} variant="sidebar" />
                                 </div>
-                                {/* Baris Butang Edit (Conditional) */}
-                                <div className={`flex gap-2 justify-center mt-1 transition-all duration-300 ${isSidebarEditMode ? 'opacity-100 max-h-8' : 'opacity-0 max-h-0 overflow-hidden'}`}>
+                                <div className={`flex gap-2 justify-center transition-all duration-300 ${isSidebarEditMode ? 'opacity-100 max-h-8' : 'opacity-0 max-h-0 overflow-hidden pointer-events-none'}`}>
                                      <button onClick={moveSidebarRowsUp} className="px-2 py-0.5 text-gray-600 hover:text-blue-600 text-[10px] font-bold uppercase hover:bg-gray-200 rounded border border-gray-300">NAIK</button>
                                      <button onClick={confirmDeleteRows} className="px-2 py-0.5 text-red-600 hover:text-white hover:bg-red-500 rounded flex items-center justify-center border border-red-200" title="Padam Terpilih"><IconTrash size={14}/></button>
                                      <button onClick={moveSidebarRowsDown} className="px-2 py-0.5 text-gray-600 hover:text-blue-600 text-[10px] font-bold uppercase hover:bg-gray-200 rounded border border-gray-300">TURUN</button>
@@ -939,24 +1137,49 @@
                               </div>
                            </th>
 
-                           {/* Sticky Header: Days Header */}
-                           {dayColumns.map((col, colIndex) => (
-                              <th key={colIndex} className="sticky-header sticky top-0 z-30 bg-gray-50 border-r-2 border-b-2 border-gray-300 p-0 w-[300px] max-w-[300px] min-w-[300px]">
-                                  <div className="flex flex-col gap-1 p-2 h-20 justify-center">
-                                      {/* Baris 1: Ikon Simpan/DL */}
-                                      <div className="flex justify-between items-center px-1">
-                                          <button className="p-1.5 text-blue-600 hover:bg-blue-50 rounded transition" title="Simpan Hari Ini"><IconSave size={16} /></button>
-                                          <span className="text-base font-black font-calibri text-gray-800 uppercase tracking-wide">{col.day}</span>
-                                          <button className="p-1.5 text-green-600 hover:bg-green-50 rounded transition" title="Muat Turun"><IconDownload size={16} /></button>
+                           {/* Sticky Header: Days Header (DYNAMIC) */}
+                           {dayColumns.length === 0 ? (
+                               <th className="sticky-header sticky top-0 bg-gray-50 border-b-2 border-gray-300 p-10 min-w-[300px] text-gray-400 italic">
+                                   {classOptions.length === 0 ? "Tiada jadual waktu." : "Pilih minggu dan kelas."}
+                               </th>
+                           ) : (
+                               dayColumns.map((col, colIndex) => (
+                                  <th key={colIndex} className={`sticky-header sticky top-0 border-r-2 border-b-2 border-gray-300 p-0 min-w-[300px] max-w-[400px] transition-colors duration-300 ${col.catatan ? 'bg-gray-200' : 'bg-gray-50'}`}>
+                                      <div className="flex flex-col gap-1 p-2 h-20 justify-center day-header-container">
+                                          <div className="flex justify-between items-center px-1">
+                                              <button onClick={() => handleSaveDay(colIndex)} className={`p-1.5 rounded transition ${col.catatan ? 'text-gray-400 cursor-not-allowed' : 'text-blue-600 hover:bg-blue-50'}`} disabled={!!col.catatan} title={col.catatan ? "Dilumpuhkan (Ada Catatan)" : "Simpan Hari Ini"}>
+                                                  <IconSave size={16} />
+                                              </button>
+                                              {/* HEADER HARI: Menggunakan fontClass global */}
+                                              <span dir={getGlobalTextDir(language)} className={`day-header-text-clamp ${isGlobalArabicLang(language) ? 'font-arabic' : globalFontClass}`} > {col.day} </span>
+
+                                              {/* DROPDOWN CATATAN TIADA RPH - PORTAL */}
+                                              <NoRPHDropdown onSelect={(val) => handleCatatanSelect(colIndex, val)} />
+                                          </div>
+                                          <div className="flex items-center justify-between gap-2 px-1 w-full text-[12px]">
+                                              <button className="p-1.5 text-green-600 hover:bg-green-50 rounded transition" title="Muat Turun"><IconDownload size={16} /></button>
+                                              <span className="font-black text-white bg-pink-500 px-2 py-0.5 rounded shadow-sm flex items-center gap-1"><IconCalendar size={12} /> {col.date}</span>
+                                              <span className="font-black text-white bg-indigo-500 px-2 py-0.5 rounded shadow-sm flex items-center gap-1"><IconClock size={12} /> {col.times || '-'}</span>
+                                              
+                                              {/* BUTANG HARI GANTI PERSEKOLAHAN (CONDITIONALLY RENDERED) */}
+                                              {col.isReplacement ? (
+                                                  <button onClick={() => showReplacementInfo(colIndex)} className={`p-1.5 rounded transition text-blue-600 hover:bg-blue-50 animate-fadeIn`} title="Hari Ganti Persekolahan">
+                                                      <IconExchange size={16} />
+                                                  </button>
+                                              ) : (
+                                                  <div className="w-7"></div> // Placeholder untuk kekalkan alignment
+                                              )}
+                                          </div>
+                                          {col.catatan && (
+                                              /* Z-Index diturunkan ke z-20 supaya duduk bawah sidebar (z-50/z-40) apabila scroll */
+                                              <div className="absolute inset-x-0 -bottom-6 bg-red-100 text-red-600 text-[10px] font-bold text-center py-1 border-b border-red-200 z-20">
+                                                  {col.catatan}
+                                              </div>
+                                          )}
                                       </div>
-                                      {/* Baris 2: Tarikh & Masa */}
-                                      <div className="flex items-center justify-center gap-2 w-full">
-                                          <span className="text-[10px] font-black text-white bg-pink-500 px-2 py-0.5 rounded shadow-sm flex items-center gap-1"><IconCalendar size={10} /> {col.date}</span>
-                                          <span className="text-[10px] font-black text-white bg-indigo-500 px-2 py-0.5 rounded shadow-sm flex items-center gap-1"><IconClock size={10} /> {col.times || '-'}</span>
-                                      </div>
-                                  </div>
-                              </th>
-                           ))}
+                                  </th>
+                               ))
+                           )}
                         </tr>
                      </thead>
 
@@ -964,8 +1187,7 @@
                      <tbody className="divide-y divide-gray-100">
                         {sidebarRows.map((row) => (
                             <tr key={row.id} className="group hover:bg-gray-50/50 transition-colors">
-                                {/* Sticky Sidebar Column - MODIFIED: Added bg-clip-padding */}
-                                <td className="sticky-col sticky left-0 z-20 bg-white bg-clip-padding border-r-2 border-b-2 border-gray-300 p-2 align-top shadow-[2px_0_5px_-2px_rgba(0,0,0,0.05)]">
+                                <td className="sticky-col sticky left-0 bg-white bg-clip-padding border-r-2 border-b-2 border-gray-300 p-2 align-top shadow-[2px_0_5px_-2px_rgba(0,0,0,0.05)] sidebar-item-container w-[40vw] max-w-[300px]">
                                     <div className="flex items-start gap-2 h-full transition-colors">
                                         {isSidebarEditMode && (
                                             <div className="pt-2 animate-scaleIn">
@@ -974,50 +1196,33 @@
                                         )}
                                         <div className="flex-1 w-full">
                                             {isSidebarEditMode ? (
+                                                /* Textarea Edit Mode: Menggunakan globalFontClass */
                                                 <textarea 
-                                                    value={row.label}
-                                                    onChange={(e) => updateSidebarRowValue(row.id, e.target.value)}
-                                                    className="w-full p-2 text-sm bg-gray-50 border border-gray-200 rounded focus:ring-2 focus:ring-blue-200 outline-none resize-none font-calibri"
-                                                    rows={2}
+                                                    value={row.label} 
+                                                    onChange={(e) => updateSidebarRowValue(row.id, e.target.value)} 
+                                                    onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } }} 
+                                                    className={`w-full p-2 text-sm bg-blue-50 border border-blue-300 rounded focus:ring-2 focus:ring-blue-400 outline-none resize-none auto-textarea font-bold text-gray-800 ${isGlobalArabicLang(language) ? 'font-arabic' : globalFontClass}`}
+                                                    rows={1} 
+                                                    placeholder="Tulis perkara..." 
+                                                    dir={getGlobalTextDir(language)}
                                                 />
                                             ) : (
-                                                <SingleSelectWrapped value={row.label} options={defaultRowLabels} onChange={(val) => updateSidebarRowValue(row.id, val)} placeholder="Pilih Perkara" />
+                                                /* Teks Perkara (View Mode): Menggunakan globalFontClass */
+                                                <div dir={getGlobalTextDir(language)} className={`sidebar-text-clamp py-1 pl-1 ${isGlobalArabicLang(language) ? 'font-arabic' : globalFontClass}`}>{row.label}</div>
                                             )}
                                         </div>
                                     </div>
                                 </td>
 
-                                {/* Day Content Columns */}
                                 {dayColumns.map((col, colIndex) => (
-                                    <td key={colIndex} className="border-b-2 border-r-2 border-gray-300 p-2 align-top bg-white w-[300px] max-w-[300px] min-w-[300px]">
-                                        <div className="flex flex-col gap-2 h-full">
-                                            <MultiSelectTransfer options={dropdownOptions} onTransfer={(texts) => addItemsFromDropdown(colIndex, row.id, texts)} placeholder="Tambah..." />
-                                            <div 
-                                                className="min-h-[20px] space-y-2 flex-1"
-                                                onDragOver={(e) => e.preventDefault()}
-                                                onDrop={(e) => {
-                                                    e.preventDefault();
-                                                    const data = e.dataTransfer.getData('application/json');
-                                                    if(data) handleDrop(JSON.parse(data), colIndex, row.id, col.items[row.id].length);
-                                                }}
-                                            >
-                                                {col.items[row.id]?.map((item, index) => (
-                                                    <InputItem 
-                                                        key={item.id} 
-                                                        item={item} 
-                                                        colIndex={colIndex}
-                                                        rowId={row.id}
-                                                        itemIndex={index}
-                                                        isDeleteMode={deleteModes[colIndex]}
-                                                        onCheck={() => toggleItemCheck(colIndex, row.id, item.id)}
-                                                        onChange={(val) => updateItemValue(colIndex, row.id, item.id, val)}
-                                                        onDragStart={handleDragStart}
-                                                        onDragOver={handleDragOver}
-                                                        onDrop={handleDrop}
-                                                        onDragEnter={() => {}}
-                                                        onDragLeave={() => {}}
-                                                        textDirection={textDirection} 
-                                                    />
+                                    <td key={colIndex} className={`border-b-2 border-r-2 border-gray-300 p-2 align-top transition-colors duration-300 min-w-[300px] max-w-[400px] ${col.catatan ? 'bg-gray-100' : (unsavedChanges[colIndex] ? 'bg-yellow-50' : 'bg-white')}`}>
+                                        <div className={`flex flex-col gap-2 h-full relative ${col.catatan ? 'opacity-60 pointer-events-none select-none grayscale' : ''}`}>
+                                            {/* Dropdown Input: Font standard */}
+                                            <MultiSelectTransfer options={dropdownOptions} onTransfer={(texts) => addItemsFromDropdown(colIndex, row.id, texts)} placeholder="Tambah..." variant="floating" disabled={!!col.catatan} />
+                                            <div className="min-h-[20px] space-y-2 flex-1" onDragOver={(e) => !col.catatan && e.preventDefault()} onDrop={(e) => { if(col.catatan) return; e.preventDefault(); const data = e.dataTransfer.getData('application/json'); if(data) handleDrop(JSON.parse(data), colIndex, row.id, (col.items[row.id] || []).length); }}>
+                                                {(col.items[row.id] || []).map((item, index) => (
+                                                    /* InputItem: Menghantar globalFontClass ke komponen anak */
+                                                    <InputItem key={item.id} item={item} colIndex={colIndex} rowId={row.id} itemIndex={index} isDeleteMode={deleteModes[colIndex]} onCheck={() => toggleItemCheck(colIndex, row.id, item.id)} onChange={(val) => updateItemValue(colIndex, row.id, item.id, val)} onDragStart={handleDragStart} onDragOver={handleDragOver} onDrop={handleDrop} onDragEnter={() => {}} onDragLeave={() => {}} textDirection={textDirection} fontClass={globalFontClass} disabled={!!col.catatan} />
                                                 ))}
                                             </div>
                                         </div>
@@ -1027,39 +1232,29 @@
                         ))}
                      </tbody>
 
-                     {/* FOOTER ACTIONS */}
+                     {/* FOOTER ACTIONS (Kekal Sama) */}
                      <tfoot>
                         <tr>
-                            {/* Sticky Footer Sidebar */}
-                            <td className="sticky-footer-corner sticky bottom-0 left-0 z-40 bg-gray-100 border-t border-r border-gray-300 p-2 shadow-[2px_-2px_5px_-2px_rgba(0,0,0,0.1)]">
+                            <td className="sticky-footer-corner sticky bottom-0 left-0 bg-gray-100 border-t border-r border-gray-300 p-2 shadow-[2px_-2px_5px_-2px_rgba(0,0,0,0.1)]">
                                 <div className="grid grid-cols-3 gap-1">
-                                    <button className="bg-purple-600 hover:bg-purple-700 text-white rounded py-1.5 px-1 text-[9px] font-bold flex flex-col items-center justify-center gap-0.5 shadow-sm">
-                                        <IconSparkles size={12} />
-                                        <span>SEMUA</span>
-                                    </button>
-                                    <button className="bg-green-600 hover:bg-green-700 text-white rounded py-1.5 px-1 text-[9px] font-bold flex flex-col items-center justify-center gap-0.5 shadow-sm">
-                                        <IconDownload size={12} />
-                                        <span>SEMUA</span>
-                                    </button>
-                                    <button className="bg-blue-600 hover:bg-blue-700 text-white rounded py-1.5 px-1 text-[9px] font-bold flex flex-col items-center justify-center gap-0.5 shadow-sm">
-                                        <IconSave size={12} />
-                                        <span>SEMUA</span>
-                                    </button>
+                                    <button className="bg-purple-600 hover:bg-purple-700 text-white rounded py-1.5 px-1 text-[9px] font-bold flex flex-col items-center justify-center gap-0.5 shadow-sm"><IconSparkles size={12} /><span>SEMUA</span></button>
+                                    <button className="bg-green-600 hover:bg-green-700 text-white rounded py-1.5 px-1 text-[9px] font-bold flex flex-col items-center justify-center gap-0.5 shadow-sm"><IconDownload size={12} /><span>SEMUA</span></button>
+                                    <button onClick={handleSaveAll} className="bg-blue-600 hover:bg-blue-700 text-white rounded py-1.5 px-1 text-[9px] font-bold flex flex-col items-center justify-center gap-0.5 shadow-sm"><IconSave size={12} /><span>SEMUA</span></button>
                                 </div>
                             </td>
 
-                            {/* Sticky Footer Days */}
                             {dayColumns.map((col, colIndex) => (
-                                <td key={colIndex} className="sticky-footer sticky bottom-0 z-30 bg-gray-50 border-t border-r border-gray-300 p-2">
-                                    <div className="flex items-center justify-between gap-1">
+                                <td key={colIndex} className={`sticky-footer sticky bottom-0 border-t border-r border-gray-300 p-2 ${col.catatan ? 'bg-gray-200' : 'bg-gray-50'}`}>
+                                    <div className={`flex items-center justify-between gap-1 ${col.catatan ? 'opacity-50 pointer-events-none' : ''}`}>
                                         <button className="h-8 w-8 flex items-center justify-center text-purple-600 hover:bg-purple-100 rounded" title="Jana AI"><IconSparkles size={14} /></button>
-
                                         {isTranslatedMap[colIndex] ? (
                                             <button onClick={() => handleUndoTranslation(colIndex)} className="h-8 w-8 flex items-center justify-center text-red-600 hover:bg-red-100 rounded" title="Kembalikan"><IconUndo size={14} /></button>
                                         ) : (
                                             <button onClick={() => handleTranslateDay(colIndex)} className="h-8 w-8 flex items-center justify-center text-indigo-600 hover:bg-indigo-100 rounded" title="Terjemah"><IconGlobe size={14} /></button>
                                         )}
-
+                                        {/* BUTANG GABUNG MASUK TEKS RPH */}
+                                        <button onClick={() => handleOpenMergeModal(colIndex)} className="h-8 w-8 flex items-center justify-center text-teal-600 hover:bg-teal-100 rounded" title="Gabung Masuk Teks RPH"><IconPuzzle size={14} /></button>
+                                        
                                         <button onClick={() => handleCopyDay(colIndex)} className="h-8 w-8 flex items-center justify-center text-gray-500 hover:bg-gray-200 rounded" title="Salin"><IconCopy size={14} /></button>
                                         <button onClick={() => handlePasteDay(colIndex)} className="h-8 w-8 flex items-center justify-center text-orange-500 hover:bg-orange-100 rounded" title="Tampal"><IconPaste size={14} /></button>
                                         <button onClick={() => toggleDeleteMode(colIndex)} className={`h-8 w-8 flex items-center justify-center rounded transition-all ${deleteModes[colIndex] ? 'bg-red-500 text-white' : 'text-red-500 hover:bg-red-100'}`} title="Padam"><IconTrash size={14} /></button>

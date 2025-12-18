@@ -3,7 +3,7 @@
   <head>
     <base target="_top">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Pemantauan - nizom RPH</title>
+    <title>nizom Pemantauan RPH</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- React & ReactDOM -->
@@ -383,6 +383,8 @@
 
       // --- 4. APP UTAMA ---
       function App() {
+        const [userData, setUserData] = useState(null);
+        const [isLoading, setIsLoading] = useState(true);
         const [viewMode, setViewMode] = useState('full');
         const [selectedWeek, setSelectedWeek] = useState('week-1');
         const [filterSubject, setFilterSubject] = useState([]);
@@ -403,6 +405,36 @@
           { name: "RABU", date: "07/01" },
           { name: "KHAMIS", date: "08/01" },
         ];
+
+        // --- FETCH USER DATA (FIX BLANK SCREEN) ---
+        useEffect(() => {
+          // Simulasi panggilan server jika dalam development local
+          if (!window.google || !window.google.script) {
+            console.log("Mode Pembangunan: Menggunakan data olok-olok.");
+            setTimeout(() => {
+              setUserData({ authorized: true, nama_guru: 'Ustaz Zaim', jawatan: 'Guru Pakar' });
+              setIsLoading(false);
+            }, 500);
+            return;
+          }
+
+          // Panggilan Server GAS sebenar
+          google.script.run
+            .withSuccessHandler((user) => {
+              if (user && user.authorized) {
+                setUserData(user);
+              } else {
+                Swal.fire('Akses Ditolak', 'Emel anda tidak didaftarkan.', 'error');
+              }
+              setIsLoading(false);
+            })
+            .withFailureHandler((err) => {
+              console.error(err);
+              Swal.fire('Ralat', 'Gagal menghubungi pelayan.', 'error');
+              setIsLoading(false);
+            })
+            .apiGetUserInfo();
+        }, []);
 
         const totalCompleted = useMemo(() => {
           let count = 0;
@@ -528,7 +560,7 @@
                           <div className="flex items-start gap-1">
                              <span className="text-xs font-bold text-gray-300 min-w-[1.1rem] mt-0.5">{tIdx + 1}</span>
                              <div className="pr-4">
-                                <p className="text-sm font-bold text-gray-800 leading-tight mb-0.5 line-clamp-5">{teacher.name}</p>
+                                <p className="text-sm font-bold text-gray-800 leading-tight mb-0.5 line-clamp-3">{teacher.name}</p>
                                 <p className="text-[10px] text-gray-400 font-medium">{teacher.role}</p>
                              </div>
                           </div>
@@ -573,6 +605,13 @@
            });
         }, [rphData, viewMode, filterSubject, filterForm, filterTeacherIds]);
 
+        if (isLoading) {
+          return <div className="h-screen flex items-center justify-center text-gray-500 font-semibold animate-pulse">Memuatkan Data Pengguna...</div>;
+        }
+        if (!userData || !userData.authorized) {
+          return <div className="h-screen flex items-center justify-center text-red-500 font-bold">Akses Ditolak. Sila hubungi pentadbir.</div>;
+        }
+
         return (
           <div className="h-screen flex flex-col bg-gray-50 text-gray-900 overflow-hidden">
             {modalData && <RPHModal rph={modalData.rph} teacherName={modalData.teacherName} onClose={() => setModalData(null)} onVerify={handleVerifyFromModal} />}
@@ -580,22 +619,53 @@
             {/* NAVBAR / HEADER */}
             <header className="bg-white border-b border-gray-200 flex-none z-50 shadow-sm">
               <div className="max-w-[1400px] mx-auto px-4 py-3 space-y-3">
-                 <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
-                    <div className="flex items-center gap-3">
-                       <div className="w-12 h-9 bg-gradient-to-br from-indigo-600 to-violet-600 rounded-lg flex items-center justify-center shadow-md">
-                          <span className="text-white font-black text-xs tracking-wider">nRPH</span>
-                       </div>
-                       <div>
-                          <h1 className="text-lg font-black tracking-tight text-gray-800 leading-none">nizom <span className="text-indigo-600">Pemantauan</span> RPH</h1>
-                          <p className="text-[10px] text-gray-500 font-medium">Sistem Pengesahan & Analisis RPH</p>
-                       </div>
-                    </div>
 
-                    <div className="flex items-center gap-2 bg-gray-100 p-1 rounded-lg self-end sm:self-auto">
-                       <button onClick={() => setViewMode('today')} className={`px-4 py-1.5 rounded-md text-xs font-bold transition-all ${viewMode === 'today' ? 'bg-white text-indigo-700 shadow-sm' : 'text-gray-500 hover:text-gray-800'}`}>Hari ini</button>
-                       <button onClick={() => setViewMode('full')} className={`px-4 py-1.5 rounded-md text-xs font-bold transition-all ${viewMode === 'full' ? 'bg-white text-indigo-700 shadow-sm' : 'text-gray-500 hover:text-gray-800'}`}>Minggu ini</button>
-                    </div>
-                 </div>
+<div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+  <div className="flex items-center gap-3">
+    <div
+      className="w-12 h-9 bg-gradient-to-br from-orange-600 to-red-600 rounded-lg flex items-center justify-center shadow-md">
+      <span className="text-white font-black text-xs tracking-wider">nRPH</span>
+    </div>
+    <div>
+      <h1 className="text-lg font-black tracking-tight text-gray-800 leading-none">nizom <span
+          className="text-orange-600">Pemantauan</span> RPH</h1>
+      <p className="text-[10px] text-gray-500 font-medium">Sistem Pengesahan & Analisis RPH</p>
+    </div>
+  </div>
+
+  <div className="flex flex-1 items-center justify-between gap-3 self-end sm:self-auto">
+
+    {/* 1. Grup Elemen Hari ini-Minggu */}
+    <div className="flex items-center gap-2 mx-auto bg-gray-100 p-1 rounded-lg self-end sm:self-auto">
+      <button onClick={()=> setViewMode('today')} className={`px-4 py-1.5 rounded-md text-xs font-bold transition-all
+        ${viewMode === 'today' ? 'bg-white text-indigo-700 shadow-sm' : 'text-gray-500 hover:text-gray-800'}`}>Hari
+        ini</button>
+      <button onClick={()=> setViewMode('full')} className={`px-4 py-1.5 rounded-md text-xs font-bold transition-all
+        ${viewMode === 'full' ? 'bg-white text-indigo-700 shadow-sm' : 'text-gray-500 hover:text-gray-800'}`}>Minggu
+        ini</button>
+    </div>
+
+    {/* 2. Grup Elemen User Info */}
+      <div
+      className="flex items-center gap-2 
+                  pl-1 sm:pl-3 
+                  ml-0 sm:ml-1
+                  border-l border-gray-300 sm:border-none
+                  bg-gray-100 p-1 rounded-lg"
+      >
+      <div className="text-right hidden sm:block">
+        <p className="text-[10px] font-bold text-gray-900 leading-none">{userData.nama_guru}</p>
+        <p className="text-[9px] text-gray-500 font-medium leading-none mt-0.5">{userData.jawatan}</p>
+      </div>
+      <div
+        className="h-7 w-7 bg-white rounded-full flex items-center justify-center border border-gray-200 text-gray-600">
+        <IconUser size={14} />
+      </div>
+    </div>
+
+  </div>
+
+</div>
 
                  <div className="flex flex-col lg:flex-row gap-3 items-center">
                     <div className="flex-1 grid grid-cols-5 gap-2 w-full lg:w-auto">
