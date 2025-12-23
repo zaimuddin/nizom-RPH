@@ -406,7 +406,6 @@ function getCachedMataPelajaranMap() {
   });
   
   // Simpan dalam cache selama 6 jam (21600 saat)
-  // Nota: CacheService ada limit saiz 100KB, config ini biasanya kecil.
   cache.put("matapelajaran_config", JSON.stringify(configMap), 21600);
   
   return configMap;
@@ -419,41 +418,49 @@ function hapusCacheSenaraiMinggu() {
 
 /**
  * API UTAMA: Dapatkan Konteks RPH (Minggu, Jadual, Data RPH, Config MataPelajaran)
+ * DIKEMASKINI: Menerima needSubjectConfig dan needWeeksData
  */
-function apiGetRPHContext() {
+function apiGetRPHContext(needSubjectConfig, needWeeksData) {
   var email = Session.getActiveUser().getEmail();
   var cache = CacheService.getUserCache();
 
-  // 1. Dapatkan Senarai Minggu (Cacheable)
-  var cachedWeeks = cache.get("weeks_list");
-  var weeksData;
+  // 1. Dapatkan Senarai Minggu (Jika diminta)
+  var weeksData = [];
+  var defaultWeekValue = "";
+  
+  if (needWeeksData === true || needWeeksData === undefined) {
+      var cachedWeeks = cache.get("weeks_list");
+      
+      if (cachedWeeks) {
+        weeksData = JSON.parse(cachedWeeks);
+      } else {
+        weeksData = processCalendarWeeks(); 
+        if (weeksData.length > 0) {
+          cache.put("weeks_list", JSON.stringify(weeksData), 21600); 
+        }
+      }
 
-  if (cachedWeeks) {
-    weeksData = JSON.parse(cachedWeeks);
-  } else {
-    weeksData = processCalendarWeeks(); 
-    if (weeksData.length > 0) {
-      cache.put("weeks_list", JSON.stringify(weeksData), 21600); 
-    }
+      // Tentukan Minggu Semasa (Hanya jika kita return weeksData)
+      if (weeksData.length > 0) {
+        var today = new Date();
+        var currentWeek = weeksData[0]; // Default M1
+
+        for (var i = 0; i < weeksData.length; i++) {
+          var wStart = new Date(weeksData[i].startDate);
+          var wEnd = new Date(weeksData[i].endDate);
+          if (today >= wStart && today <= wEnd) {
+            currentWeek = weeksData[i];
+            break;
+          }
+          if (today > wEnd) {
+            currentWeek = weeksData[i];
+          }
+        }
+        defaultWeekValue = currentWeek ? currentWeek.value : "";
+      }
   }
 
-  // 2. Tentukan Minggu Semasa (Default)
-  var today = new Date();
-  var currentWeek = weeksData[0]; // Default M1
-
-  for (var i = 0; i < weeksData.length; i++) {
-    var wStart = new Date(weeksData[i].startDate);
-    var wEnd = new Date(weeksData[i].endDate);
-    if (today >= wStart && today <= wEnd) {
-      currentWeek = weeksData[i];
-      break;
-    }
-    if (today > wEnd) {
-      currentWeek = weeksData[i];
-    }
-  }
-
-  // 3. Dapatkan Jadual Guru (Semua)
+  // 2. Dapatkan Jadual Guru (Sentiasa perlu yang terkini)
   var sheetJadual = getSheetJadualGuru();
   var rawJadual = sheetJadual.getDataRange().getValues().slice(1);
   var teacherSchedule = rawJadual
@@ -471,7 +478,7 @@ function apiGetRPHContext() {
       };
     });
 
-  // 4. Dapatkan Data RPH (Semua entri guru ini)
+  // 3. Dapatkan Data RPH (Semua entri guru ini - Sentiasa perlu yang terkini)
   var sheetRPH = getSheetRPH();
   var rawRPH = sheetRPH.getDataRange().getValues().slice(1);
   var teacherRPH = rawRPH
@@ -495,15 +502,17 @@ function apiGetRPHContext() {
       };
     });
 
-  // 5. Dapatkan Konfigurasi Mata Pelajaran (Cached)
-  var mataPelajaranConfig = getCachedMataPelajaranMap();
+  // 4. Konfigurasi Mata Pelajaran (Jika diminta)
+  var mataPelajaranConfig = {};
+  if (needSubjectConfig === true || needSubjectConfig === undefined) {
+      mataPelajaranConfig = getCachedMataPelajaranMap();
+  }
 
-  // 6. Dapatkan Data Hari Ganti
+  // 5. Dapatkan Data Hari Ganti
   var sheetKalendar = getSheetKalendar();
   var replacementDays = [];
   if (sheetKalendar) {
     var kalendarData = sheetKalendar.getDataRange().getValues().slice(1);
-
     kalendarData.forEach(function (row) {
       var dateCutiGanti = row[2]; // C
       var dateGanti = row[4]; // E
@@ -518,12 +527,12 @@ function apiGetRPHContext() {
   }
 
   return {
-    weeks: weeksData,
-    defaultWeekValue: currentWeek ? currentWeek.value : "",
+    weeks: weeksData, // Akan kosong jika client dah ada (needWeeksData=false)
+    defaultWeekValue: defaultWeekValue, // Akan kosong jika needWeeksData=false
     schedules: teacherSchedule,
     rphEntries: teacherRPH,
     replacementDays: replacementDays, 
-    subjectConfig: mataPelajaranConfig, // Hantar config ke frontend
+    subjectConfig: mataPelajaranConfig, // Akan kosong jika client dah ada (needSubjectConfig=false)
   };
 }
 
@@ -699,5 +708,50 @@ function apiSimpanRPH(payloadJson) {
     };
   } catch (e) {
     return { success: false, message: "Ralat Simpan: " + e.message };
+  }
+}
+
+/**
+ * API: Panggil Gemini AI (Server-Side)
+ * Menggunakan UrlFetchApp untuk keselamatan API Key
+ */
+function apiCallGemini(prompt) {
+  try {
+    var apiKey = PropertiesService.getScriptProperties().getProperty("GEMINI_API_KEY");
+    
+    if (!apiKey) {
+      throw new Error("API Key Gemini belum dikonfigurasi dalam Script Properties.");
+    }
+
+    var url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=" + apiKey;
+    
+    var options = {
+      'method' : 'post',
+      'contentType': 'application/json',
+      'payload' : JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: { responseMimeType: "application/json" }
+      }),
+      'muteHttpExceptions': true
+    };
+
+    var response = UrlFetchApp.fetch(url, options);
+    var responseCode = response.getResponseCode();
+    var responseBody = response.getContentText();
+
+    if (responseCode !== 200) {
+      throw new Error("Gemini Error (" + responseCode + "): " + responseBody);
+    }
+
+    var data = JSON.parse(responseBody);
+    var jsonString = data.candidates[0].content.parts[0].text;
+    
+    jsonString = jsonString.replace(/```json|```/g, '').trim();
+    
+    return JSON.parse(jsonString);
+
+  } catch (e) {
+    console.error(e);
+    throw new Error("Gagal memproses permintaan AI: " + e.message);
   }
 }
