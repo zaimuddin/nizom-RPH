@@ -324,7 +324,7 @@ function formatDateYMD(date) {
 }
 
 // ==========================================
-// LOGIK PENGURUSAN RPH (Sheet "RPH")
+// LOGIK PENGURUSAN RPH & MATA PELAJARAN
 // ==========================================
 
 function getSheetRPH() {
@@ -357,17 +357,68 @@ function getSheetRPH() {
 function getSheetKalendar() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var sheet = ss.getSheetByName("KalendarCuti");
-  // Pastikan sheet ini wujud secara manual atau error handling
   return sheet;
+}
+
+// --- FUNGSI BAHARU: PENGURUSAN MATA PELAJARAN (CACHE) ---
+function getSheetMataPelajaran() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sheet = ss.getSheetByName("MataPelajaran");
+  if (!sheet) {
+    sheet = ss.insertSheet("MataPelajaran");
+    sheet.appendRow([
+      "mata_pelajaran",
+      "tingkatan_tahun",
+      "bahasa_rph",
+      "perkara_rph",
+    ]);
+  }
+  return sheet;
+}
+
+// Mendapatkan data MataPelajaran dan menyimpannya dalam Cache
+function getCachedMataPelajaranMap() {
+  var cache = CacheService.getUserCache();
+  var cachedData = cache.get("matapelajaran_config");
+  
+  if (cachedData) {
+    return JSON.parse(cachedData);
+  }
+  
+  var sheet = getSheetMataPelajaran();
+  var data = sheet.getDataRange().getValues().slice(1); // Skip header
+  
+  var configMap = {};
+  
+  data.forEach(function(row) {
+    var subject = String(row[0]).trim();
+    var form = String(row[1]).trim();
+    var lang = String(row[2]).trim();
+    var sidebarStr = String(row[3]).trim();
+    
+    // Kunci unik: "Subject_Form" (Contoh: "Bahasa Arab_1")
+    var key = subject + "_" + form;
+    
+    configMap[key] = {
+      bahasa: lang,
+      perkara: sidebarStr.split("|").map(function(s){ return s.trim(); })
+    };
+  });
+  
+  // Simpan dalam cache selama 6 jam (21600 saat)
+  // Nota: CacheService ada limit saiz 100KB, config ini biasanya kecil.
+  cache.put("matapelajaran_config", JSON.stringify(configMap), 21600);
+  
+  return configMap;
 }
 
 function hapusCacheSenaraiMinggu() {
   CacheService.getUserCache().put("weeks_list", "");
+  CacheService.getUserCache().put("matapelajaran_config", ""); // Hapus juga cache mata pelajaran
 }
 
 /**
- * API UTAMA: Dapatkan Konteks RPH (Minggu, Jadual, Data RPH)
- * Menggunakan CacheService untuk prestasi tinggi.
+ * API UTAMA: Dapatkan Konteks RPH (Minggu, Jadual, Data RPH, Config MataPelajaran)
  */
 function apiGetRPHContext() {
   var email = Session.getActiveUser().getEmail();
@@ -380,9 +431,9 @@ function apiGetRPHContext() {
   if (cachedWeeks) {
     weeksData = JSON.parse(cachedWeeks);
   } else {
-    weeksData = processCalendarWeeks(); // Baca dari Sheet KalendarCuti
+    weeksData = processCalendarWeeks(); 
     if (weeksData.length > 0) {
-      cache.put("weeks_list", JSON.stringify(weeksData), 21600); // 6 jam
+      cache.put("weeks_list", JSON.stringify(weeksData), 21600); 
     }
   }
 
@@ -390,7 +441,6 @@ function apiGetRPHContext() {
   var today = new Date();
   var currentWeek = weeksData[0]; // Default M1
 
-  // Cari minggu di mana hari ini berada di antaranya
   for (var i = 0; i < weeksData.length; i++) {
     var wStart = new Date(weeksData[i].startDate);
     var wEnd = new Date(weeksData[i].endDate);
@@ -398,14 +448,12 @@ function apiGetRPHContext() {
       currentWeek = weeksData[i];
       break;
     }
-    // Logic fallback: Jika hari ini selepas end date, simpan minggu ini sbg calon 'closest previous'
     if (today > wEnd) {
       currentWeek = weeksData[i];
     }
   }
 
   // 3. Dapatkan Jadual Guru (Semua)
-  // Kita ambil semua jadual guru untuk client filter mengikut tarikh/minggu
   var sheetJadual = getSheetJadualGuru();
   var rawJadual = sheetJadual.getDataRange().getValues().slice(1);
   var teacherSchedule = rawJadual
@@ -447,14 +495,13 @@ function apiGetRPHContext() {
       };
     });
 
-  // --- LOGIK BAHARU: Dapatkan Data Hari Ganti ---
-  // Baca Sheet KalendarCuti untuk dapatkan pasangan (Tarikh Ganti [E] vs Tarikh Cuti Ganti [C])
+  // 5. Dapatkan Konfigurasi Mata Pelajaran (Cached)
+  var mataPelajaranConfig = getCachedMataPelajaranMap();
+
+  // 6. Dapatkan Data Hari Ganti
   var sheetKalendar = getSheetKalendar();
   var replacementDays = [];
   if (sheetKalendar) {
-    // Andaian: Header di baris 1. Data mula baris 2.
-    // Kolum C = index 2 (Tarikh Cuti Ganti - Tarikh Asal)
-    // Kolum E = index 4 (Tarikh Ganti - Tarikh Persekolahan Sebenar)
     var kalendarData = sheetKalendar.getDataRange().getValues().slice(1);
 
     kalendarData.forEach(function (row) {
@@ -463,8 +510,8 @@ function apiGetRPHContext() {
 
       if (dateGanti instanceof Date && dateCutiGanti instanceof Date) {
         replacementDays.push({
-          actualDate: formatDateYMD(dateGanti), // Tarikh 'Sabtu'
-          originalDate: formatDateYMD(dateCutiGanti), // Tarikh 'Isnin' yang diganti
+          actualDate: formatDateYMD(dateGanti), 
+          originalDate: formatDateYMD(dateCutiGanti), 
         });
       }
     });
@@ -475,14 +522,15 @@ function apiGetRPHContext() {
     defaultWeekValue: currentWeek ? currentWeek.value : "",
     schedules: teacherSchedule,
     rphEntries: teacherRPH,
-    replacementDays: replacementDays, // Hantar ke frontend
+    replacementDays: replacementDays, 
+    subjectConfig: mataPelajaranConfig, // Hantar config ke frontend
   };
 }
 
 // Proses KalendarCuti kepada format Minggu
 function processCalendarWeeks() {
   var sheet = getSheetKalendar();
-  if (!sheet) return []; // Fallback jika sheet tiada
+  if (!sheet) return []; 
 
   var dates = sheet
     .getRange("A2:A" + sheet.getLastRow())
@@ -503,7 +551,6 @@ function processCalendarWeeks() {
 
   if (dates.length === 0) return [];
 
-  // Grouping logic: Ahad -> Sabtu
   var currentWeekStart = null;
   var currentWeekEnd = null;
 
@@ -512,10 +559,10 @@ function processCalendarWeeks() {
 
     if (currentWeekStart === null) {
       currentWeekStart = d;
-      currentWeekEnd = d; // Init
+      currentWeekEnd = d; 
     }
 
-    var startDay = currentWeekStart.getDay(); // 0-6
+    var startDay = currentWeekStart.getDay(); 
     var sundayOfStart = new Date(currentWeekStart);
     sundayOfStart.setDate(currentWeekStart.getDate() - startDay);
 
@@ -583,7 +630,6 @@ function formatDateDayMonth(date) {
 
 /**
  * API: Simpan Entri RPH
- * Kembalikan ID untuk memastikan frontend tidak duplicate pada save kedua.
  */
 function apiSimpanRPH(payloadJson) {
   try {
@@ -592,10 +638,9 @@ function apiSimpanRPH(payloadJson) {
     var sheet = getSheetRPH();
     var data = sheet.getDataRange().getValues();
 
-    // Map existing IDs to row numbers (index + 1)
     var idMap = {};
     for (var i = 1; i < data.length; i++) {
-      var rowId = data[i][0]; // Kolum A is ID
+      var rowId = data[i][0]; 
       if (rowId) idMap[rowId] = i + 1;
     }
 
@@ -623,29 +668,26 @@ function apiSimpanRPH(payloadJson) {
         entry.refleksi,
         entry.catatan || "",
         isNew ? new Date() : data[idMap[rphId] - 1][11],
-        "", // tarikh_pengesahan
-        "", // emel_pengesah
+        "", 
+        "", 
         entry.pbd || "",
       ];
 
       if (isNew) {
         sheet.appendRow(rowData);
-        // Penting: Update idMap jika ada multiple entries baru dalam batch ini yang mungkin merujuk satu sama lain (jarang berlaku untuk RPH)
-        // Tetapi untuk batch append, ID sudah di-generate.
       } else {
         var rowNum = idMap[rphId];
         var originalRow = data[rowNum - 1];
-        rowData[11] = originalRow[11]; // Preserve tarikh_hantar
-        rowData[12] = originalRow[12]; // Preserve tarikh_pengesahan
-        rowData[13] = originalRow[13]; // Preserve emel_pengesah
+        rowData[11] = originalRow[11]; 
+        rowData[12] = originalRow[12]; 
+        rowData[13] = originalRow[13]; 
 
         sheet.getRange(rowNum, 1, 1, rowData.length).setValues([rowData]);
       }
 
-      // Simpan info untuk dipulangkan
       savedResults.push({
-        tempId: entry.id, // ID asal dari client (mungkin kosong)
-        rphId: rphId, // ID sebenar dari server
+        tempId: entry.id, 
+        rphId: rphId, 
         tarikh: entry.tarikh,
       });
     });

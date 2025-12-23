@@ -552,6 +552,7 @@
         const [selectedClassId, setSelectedClassId] = useState('');
 
         const [rphData, setRphData] = useState([]); 
+        const [mataPelajaranData, setMataPelajaranData] = useState({}); // State untuk data MataPelajaran (Cached)
 
         const [sidebarRows, setSidebarRows] = useState(
           defaultRowLabels.map((label, i) => ({ id: `row-${i}`, label, checked: false }))
@@ -606,10 +607,19 @@
               setClassOptions(opts);
               setSelectedClassId('cls-1');
               
+              // Mock MataPelajaran Config
+              const mockMap = {
+                  "Bahasa Arab_1": {
+                      bahasa: "Bahasa Arab",
+                      perkara: ["الوحدة", "المهارات اللغوية", "الوحدات اللغوية", "مِعيار المُحتَوى", "مِعيار التعلّم", "مِعيار الأداء", "استراتيجيّات التدريس والتعلّم", "الأنشطة", "المُلاحَظَة الذَاتِيّة"]
+                  }
+              };
+              setMataPelajaranData(mockMap);
+              
               const mockReplacement = []; 
 
               setIsLoading(false);
-              loadRPHForView('week-1', 'cls-1', mockup_schedules, [], mockup_weeks, opts, mockReplacement);
+              loadRPHForView('week-1', 'cls-1', mockup_schedules, [], mockup_weeks, opts, mockReplacement, mockMap);
 
             }, 500);
             return;
@@ -636,6 +646,7 @@
            setSelectedWeek(ctx.defaultWeekValue);
            setRphData(ctx.rphEntries);
            setReplacementDays(ctx.replacementDays || []);
+           setMataPelajaranData(ctx.subjectConfig || {}); // Simpan config
 
            const uniqueMap = {};
            ctx.schedules.forEach(s => {
@@ -665,7 +676,7 @@
            setIsLoading(false);
            
            if(clsOpts.length > 0) {
-              loadRPHForView(ctx.defaultWeekValue, finalClassId, ctx.schedules, ctx.rphEntries, ctx.weeks, clsOpts, ctx.replacementDays || []);
+              loadRPHForView(ctx.defaultWeekValue, finalClassId, ctx.schedules, ctx.rphEntries, ctx.weeks, clsOpts, ctx.replacementDays || [], ctx.subjectConfig || {});
            }
         };
 
@@ -701,10 +712,30 @@
              return { headers: uniqueHeaders, contentMap };
         };
 
-        const loadRPHForView = (weekVal, classId, schedules, rphEntries, weekList, overrideClassOptions = null, replacementList = null) => {
+        // Helper: Ekstrak Tingkatan/Tahun daripada nama kelas (e.g., "1 Al-Farabi" -> "1")
+        const extractFormFromClassName = (className) => {
+            const match = className.match(/\d+/);
+            return match ? match[0] : "";
+        };
+
+        // Helper: Dapatkan key untuk map mata pelajaran
+        const getSubjectConfigKey = (subject, className) => {
+            const form = extractFormFromClassName(className);
+            return `${subject}_${form}`; // Contoh: "Bahasa Arab_1"
+        };
+        
+        // Helper: Tukar Label Bahasa kepada Kod Bahasa (e.g., "Bahasa Arab" -> "BA")
+        const mapLanguageLabelToCode = (label) => {
+            // Reverse mapping from langKeyMap or direct check
+            const entry = Object.entries(langKeyMap).find(([key, val]) => val === label);
+            return entry ? entry[0] : 'BM';
+        };
+
+        const loadRPHForView = (weekVal, classId, schedules, rphEntries, weekList, overrideClassOptions = null, replacementList = null, overrideMataPelajaranData = null) => {
             const currentWeek = weekList.find(w => w.value === weekVal);
             const availableOptions = overrideClassOptions || classOptions;
             const currentReplacementList = replacementList || replacementDays;
+            const configData = overrideMataPelajaranData || mataPelajaranData;
             
             const currentClassOpt = availableOptions.length > 0 
                 ? availableOptions.find(c => c.id === classId) || {subject:'', class:'', edition:''} 
@@ -736,7 +767,6 @@
             }
 
             // 2. KUMPULKAN ENTRI RPH YANG SAH DAHULU (SCANNING PHASE)
-            // Kita perlu tahu jika ada RPH tersimpan untuk membina struktur Sidebar yang betul
             let foundSavedHeaders = new Set();
             let entriesBuffer = [];
 
@@ -770,45 +800,72 @@
                 );
 
                 if (sched) {
-                    // Cari RPH (Pangkalan Data)
-                    // Match tepat: id_jadual DAN tarikh
                     const exactEntry = rphEntries.find(r => r.tarikh === d.dateStr && r.id_jadual === sched.id);
-                    
                     if (exactEntry && exactEntry.rph) {
-                        // Jika jumpa RPH, ekstrak struktur headernya
                         const parsed = parseMarkdownStructure(exactEntry.rph);
                         parsed.headers.forEach(h => foundSavedHeaders.add(h));
                     }
-
-                    // Simpan info ke buffer untuk fasa seterusnya
                     entriesBuffer.push({
                         dayInfo: d,
                         sched: sched,
                         exactEntry: exactEntry,
                         isReplacementDay: isReplacementDay,
                         replacementOriginalDate: replacementOriginalDate,
-                        scheduleDayName: scheduleDayName // Penting untuk display day name yang betul
+                        scheduleDayName: scheduleDayName
                     });
                 }
             });
 
-            // 3. TENTUKAN STRUKTUR SIDEBAR
-            // Jika ada header tersimpan, GANTIKAN sidebar semasa. Jika tidak, kekal default.
-            let activeSidebarRows = [...sidebarRows]; // Default fallback
-            
+            // 3. TENTUKAN STRUKTUR SIDEBAR & BAHASA (LOGIK UTAMA)
+            let activeSidebarRows = [...defaultRowLabels.map((l, i) => ({ id: `row-def-${i}`, label: l, checked: false }))];
+            let newLanguage = 'BM'; // Default
+
+            // (A) Check MataPelajaran Config first (Untuk set Default Template jika tiada saved data)
+            const configKey = getSubjectConfigKey(currentClassOpt.subject, currentClassOpt.class);
+            const subjectConfig = configData[configKey];
+
+            if (subjectConfig) {
+                // Set Bahasa dari Config
+                newLanguage = mapLanguageLabelToCode(subjectConfig.bahasa);
+                
+                // Set Sidebar dari Config (jika tiada saved headers, ini akan jadi default)
+                if (foundSavedHeaders.size === 0) {
+                     activeSidebarRows = subjectConfig.perkara.map((label, index) => ({
+                        id: `row-cfg-${index}`,
+                        label: label,
+                        checked: false
+                    }));
+                }
+            }
+
+            // (B) Jika ada Saved Headers, ia mesti take precedence (Override Config)
             if (foundSavedHeaders.size > 0) {
-                // Bina semula sidebar rows berdasarkan header yang ditemui dalam RPH
+                // Guna saved headers
                 const newRows = Array.from(foundSavedHeaders).map((label, index) => ({
                     id: `row-restored-${index}`,
                     label: label,
                     checked: false
                 }));
-                // Kemaskini State Sidebar
-                setSidebarRows(newRows);
                 activeSidebarRows = newRows;
+                
+                // Bahasa mungkin perlu diset ikut entri pertama yg dijumpai (jika ada)
+                const firstEntry = entriesBuffer.find(e => e.exactEntry)?.exactEntry;
+                if (firstEntry && firstEntry.bahasa) {
+                     newLanguage = firstEntry.bahasa;
+                }
             }
 
-            // 4. BINA KOLUM HARI DENGAN STRUKTUR YANG DITETAPKAN
+            // 4. Update State Sidebar & Language
+            setSidebarRows(activeSidebarRows);
+            
+            // Penting: Update Language & Text Direction
+            setLanguage(newLanguage);
+            const selectedLangObj = languageOptions.find(l => l.value === newLanguage);
+            if (selectedLangObj) {
+                setTextDirection(selectedLangObj.dir);
+            }
+
+            // 5. BINA KOLUM HARI
             const newColumns = [];
             
             entriesBuffer.forEach(info => {
@@ -819,34 +876,28 @@
                 let refleksi = "";
                 let catatan = "";
                 
-                // Initialize items kosong untuk setiap row dalam activeSidebarRows
+                // Init empty
                 activeSidebarRows.forEach(row => items[row.id] = []);
 
                 if (exactEntry) {
-                    // Populate data daripada RPH yang dijumpai
                     rphId = exactEntry.id;
                     refleksi = exactEntry.refleksi || "";
                     catatan = exactEntry.catatan || "";
-                    if(exactEntry.bahasa && exactEntry.bahasa !== language) setLanguage(exactEntry.bahasa);
-
-                    // Parse semula content Markdown, tapi kali ini map kepada activeSidebarRows ID
-                    const parsed = parseMarkdownStructure(exactEntry.rph);
                     
-                    // Map content kepada Row ID yang betul (berdasarkan Label)
+                    const parsed = parseMarkdownStructure(exactEntry.rph);
                     activeSidebarRows.forEach(row => {
                         if (parsed.contentMap[row.label]) {
                             items[row.id] = parsed.contentMap[row.label];
                         }
                     });
-
-                } else {
-                    // Jika tiada RPH, items kekal kosong (telah di-init di atas)
-                }
+                } 
 
                 const dateDisplay = `${dayInfo.dateObj.getDate()}/${dayInfo.dateObj.getMonth()+1}`;
                 const bmDayIndex = daysDictionary['BM'].indexOf(dayInfo.dayName);
-                const displayDayName = (bmDayIndex !== -1 && daysDictionary[language]) 
-                    ? daysDictionary[language][bmDayIndex] 
+                
+                // Gunakan newLanguage yang telah ditentukan di atas untuk label hari
+                const displayDayName = (bmDayIndex !== -1 && daysDictionary[newLanguage]) 
+                    ? daysDictionary[newLanguage][bmDayIndex] 
                     : dayInfo.dayName;
 
                 newColumns.push({
@@ -905,7 +956,7 @@
                  mata_pelajaran: classOptions.find(c => c.id === selectedClassId).subject,
                  kelas: classOptions.find(c => c.id === selectedClassId).class,
                  masa: col.times,
-                 bahasa: language,
+                 bahasa: language, // State language semasa
                  rph: mdContent,
                  refleksi: refleksiTxt,
                  catatan: col.catatan || "", 
@@ -1055,8 +1106,8 @@
                  if(res.success) { Swal.fire({ icon: 'success', title: 'Berjaya', text: res.message, toast: true, position: 'top-end', showConfirmButton: false, timer: 3000 }); if (res.savedEntries) { const newCols = [...dayColumns]; res.savedEntries.forEach(saved => { const colIdx = newCols.findIndex(c => c.schedId === saved.id_jadual || c.fullDate === saved.tarikh); if (colIdx !== -1) newCols[colIdx].rphId = saved.rphId; }); setDayColumns(newCols); } setUnsavedChanges({}); } else { Swal.fire('Ralat', res.message, 'error'); }
              }).apiSimpanRPH(JSON.stringify(entriesToSave));
         };
-        const handleWeekChange = (newVal) => { if (Object.keys(unsavedChanges).length > 0) { Swal.fire({ title: 'Perubahan Belum Disimpan', text: "Simpan perubahan?", icon: 'warning', showCancelButton: true, confirmButtonText: 'Ya, Simpan' }).then((result) => { if (result.isConfirmed) { handleSaveAll(); setSelectedWeek(newVal); setTimeout(() => loadRPHForView(newVal, selectedClassId, (window.google ? [] : []), rphData, weeks), 500); } else if (result.dismiss === Swal.DismissReason.cancel) { setSelectedWeek(newVal); setUnsavedChanges({}); if(window.google) google.script.run.withSuccessHandler((ctx) => { setRphData(ctx.rphEntries); loadRPHForView(newVal, selectedClassId, ctx.schedules, ctx.rphEntries, ctx.weeks, null, ctx.replacementDays); }).apiGetRPHContext(); else loadRPHForView(newVal, selectedClassId, [], rphData, weeks); } }); } else { setSelectedWeek(newVal); if(window.google) { google.script.run.withSuccessHandler((ctx) => { setRphData(ctx.rphEntries); loadRPHForView(newVal, selectedClassId, ctx.schedules, ctx.rphEntries, ctx.weeks, null, ctx.replacementDays); }).apiGetRPHContext(); } else { loadRPHForView(newVal, selectedClassId, [], rphData, weeks); } } };
-        const handleClassChange = (newVal) => { if (Object.keys(unsavedChanges).length > 0) { Swal.fire({ title: 'Perubahan Belum Disimpan', text: "Simpan perubahan?", icon: 'warning', showCancelButton: true, confirmButtonText: 'Ya, Simpan' }).then((result) => { if (result.isConfirmed) { handleSaveAll(); setSelectedClassId(newVal); if(window.google) google.script.run.withSuccessHandler((ctx) => { setRphData(ctx.rphEntries); loadRPHForView(selectedWeek, newVal, ctx.schedules, ctx.rphEntries, ctx.weeks, null, ctx.replacementDays); }).apiGetRPHContext(); } else if (result.dismiss === Swal.DismissReason.cancel) { setSelectedClassId(newVal); setUnsavedChanges({}); if(window.google) google.script.run.withSuccessHandler((ctx) => { loadRPHForView(selectedWeek, newVal, ctx.schedules, ctx.rphEntries, ctx.weeks, null, ctx.replacementDays); }).apiGetRPHContext(); } }); } else { setSelectedClassId(newVal); if(window.google) { google.script.run.withSuccessHandler((ctx) => { loadRPHForView(selectedWeek, newVal, ctx.schedules, ctx.rphEntries, ctx.weeks, null, ctx.replacementDays); }).apiGetRPHContext(); } } };
+        const handleWeekChange = (newVal) => { if (Object.keys(unsavedChanges).length > 0) { Swal.fire({ title: 'Perubahan Belum Disimpan', text: "Simpan perubahan?", icon: 'warning', showCancelButton: true, confirmButtonText: 'Ya, Simpan' }).then((result) => { if (result.isConfirmed) { handleSaveAll(); setSelectedWeek(newVal); setTimeout(() => loadRPHForView(newVal, selectedClassId, (window.google ? [] : []), rphData, weeks), 500); } else if (result.dismiss === Swal.DismissReason.cancel) { setSelectedWeek(newVal); setUnsavedChanges({}); if(window.google) google.script.run.withSuccessHandler((ctx) => { setRphData(ctx.rphEntries); loadRPHForView(newVal, selectedClassId, ctx.schedules, ctx.rphEntries, ctx.weeks, null, ctx.replacementDays, ctx.subjectConfig); }).apiGetRPHContext(); else loadRPHForView(newVal, selectedClassId, [], rphData, weeks); } }); } else { setSelectedWeek(newVal); if(window.google) { google.script.run.withSuccessHandler((ctx) => { setRphData(ctx.rphEntries); loadRPHForView(newVal, selectedClassId, ctx.schedules, ctx.rphEntries, ctx.weeks, null, ctx.replacementDays, ctx.subjectConfig); }).apiGetRPHContext(); } else { loadRPHForView(newVal, selectedClassId, [], rphData, weeks); } } };
+        const handleClassChange = (newVal) => { if (Object.keys(unsavedChanges).length > 0) { Swal.fire({ title: 'Perubahan Belum Disimpan', text: "Simpan perubahan?", icon: 'warning', showCancelButton: true, confirmButtonText: 'Ya, Simpan' }).then((result) => { if (result.isConfirmed) { handleSaveAll(); setSelectedClassId(newVal); if(window.google) google.script.run.withSuccessHandler((ctx) => { setRphData(ctx.rphEntries); loadRPHForView(selectedWeek, newVal, ctx.schedules, ctx.rphEntries, ctx.weeks, null, ctx.replacementDays, ctx.subjectConfig); }).apiGetRPHContext(); } else if (result.dismiss === Swal.DismissReason.cancel) { setSelectedClassId(newVal); setUnsavedChanges({}); if(window.google) google.script.run.withSuccessHandler((ctx) => { loadRPHForView(selectedWeek, newVal, ctx.schedules, ctx.rphEntries, ctx.weeks, null, ctx.replacementDays, ctx.subjectConfig); }).apiGetRPHContext(); } }); } else { setSelectedClassId(newVal); if(window.google) { google.script.run.withSuccessHandler((ctx) => { loadRPHForView(selectedWeek, newVal, ctx.schedules, ctx.rphEntries, ctx.weeks, null, ctx.replacementDays, ctx.subjectConfig); }).apiGetRPHContext(); } } };
         const handleLanguageChange = (targetLang) => { const currentLang = language; const selectedLangObj = languageOptions.find(l => l.value === targetLang); setTextDirection(selectedLangObj.dir); const currentDays = daysDictionary[currentLang]; const targetDays = daysDictionary[targetLang]; if (currentDays && targetDays) { const newColumns = dayColumns.map(col => { const dayIndex = currentDays.indexOf(col.day); if (dayIndex !== -1 && targetDays[dayIndex]) { return { ...col, day: targetDays[dayIndex] }; } return col; }); setDayColumns(newColumns); } const currentLangKey = langKeyMap[currentLang]; const targetLangKey = langKeyMap[targetLang]; const currentSidebarList = groupedSidebarOptions[currentLangKey]; const targetSidebarList = groupedSidebarOptions[targetLangKey]; if (currentSidebarList && targetSidebarList) { const newRows = sidebarRows.map(row => { const rowIndex = currentSidebarList.indexOf(row.label); if (rowIndex !== -1 && targetSidebarList[rowIndex]) { return { ...row, label: targetSidebarList[rowIndex] }; } return row; }); setSidebarRows(newRows); } setLanguage(targetLang); };
         const handleTranslateDay = async (colIndex) => { const col = dayColumns[colIndex]; setOriginalContentMap(prev => ({ ...prev, [colIndex]: JSON.parse(JSON.stringify(col.items)) })); const contentToTranslate = {}; let hasContent = false; sidebarRows.forEach(row => { const items = col.items[row.id]; if (items && items.length > 0) { contentToTranslate[row.id] = items.map(i => i.value); hasContent = true; } }); if (!hasContent) { Swal.fire('Info', 'Tiada kandungan.', 'info'); return; } const selectedLangObj = languageOptions.find(l => l.value === language); const prompt = `Translate to ${selectedLangObj.prompt}. Return strictly valid JSON. Input: ${JSON.stringify(contentToTranslate)}`; setIsTranslating(true); try { const result = await callGeminiAPI(prompt); if (typeof result !== 'object') throw new Error("Invalid JSON"); const newColumns = [...dayColumns]; Object.keys(result).forEach(rowId => { if (newColumns[colIndex].items[rowId]) { newColumns[colIndex].items[rowId] = newColumns[colIndex].items[rowId].map((item, idx) => ({ ...item, value: result[rowId][idx] || item.value })); } }); setDayColumns(newColumns); const newTranslatedMap = [...isTranslatedMap]; newTranslatedMap[colIndex] = true; setIsTranslatedMap(newTranslatedMap); setUnsavedChanges({...unsavedChanges, [colIndex]: true}); } catch (error) { console.error(error); Swal.fire('Ralat', 'Gagal menterjemah.', 'error'); } finally { setIsTranslating(false); } };
         const handleUndoTranslation = (colIndex) => { if (originalContentMap[colIndex]) { const newColumns = [...dayColumns]; newColumns[colIndex].items = JSON.parse(JSON.stringify(originalContentMap[colIndex])); setDayColumns(newColumns); const newTranslatedMap = [...isTranslatedMap]; newTranslatedMap[colIndex] = false; setIsTranslatedMap(newTranslatedMap); setUnsavedChanges({...unsavedChanges, [colIndex]: true}); } };
