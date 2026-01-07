@@ -55,10 +55,10 @@
 
         /* Auto-resize Textarea */
         .auto-textarea {
-            field-sizing: content;
             min-height: 38px;
             resize: none;
             overflow-wrap: break-word;
+            overflow: hidden; /* Sembunyikan scrollbar untuk auto-resize */
         }
 
         /* Animasi */
@@ -134,16 +134,39 @@
       const { useState, useEffect, useRef, useLayoutEffect } = React;
       const { createPortal } = ReactDOM;
 
-      const GEMINI_API_KEY = "AIzaSyCjVG1cd2KYSxRLqDl8DMLWJx99d9GKOGI"; 
+      // --- UTILITY: LOCALSTORAGE DENGAN EXPIRY ---
+      // Tempoh sah: 21600 saat (6 jam)
+      const TTL = 21600 * 1000; 
+
+      const setWithExpiry = (key, value) => {
+        const now = new Date();
+        const item = {
+            value: value,
+            expiry: now.getTime() + TTL,
+        };
+        localStorage.setItem(key, JSON.stringify(item));
+      };
+
+      const getWithExpiry = (key) => {
+        const itemStr = localStorage.getItem(key);
+        if (!itemStr) {
+            return null;
+        }
+        const item = JSON.parse(itemStr);
+        const now = new Date();
+        if (now.getTime() > item.expiry) {
+            localStorage.removeItem(key);
+            return null;
+        }
+        return item.value;
+      };
 
       // --- GLOBAL HELPER FUNCTIONS (FON & BAHASA) ---
-      // Fungsi ini kini boleh diakses di mana-mana komponen dalam fail ini
-      
       const getGlobalFontClass = (lang) => {
           switch (lang) {
               case 'Jawi':
               case 'BA': 
-              case 'Bahasa Arab': // Support full name for Sidebar Groups
+              case 'Bahasa Arab': 
                   return 'font-arabic';
               case 'BC': 
               case 'Bahasa Cina':
@@ -189,7 +212,6 @@
       const IconPuzzle = ({ size = 14, className }) => ( <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}> <circle cx="18" cy="6" r="3" /> <circle cx="6" cy="12" r="3" /> <circle cx="18" cy="18" r="3" /> <path d="M8.8 11.2 15.2 6.8M8.8 12.8l6.4 4.4" /> </svg> );
 
       // --- 2. DATA STATIK ---
-      // Data Default (Bahasa Melayu SAHAJA untuk paparan awal)
       const defaultRowLabels = [
         'Bidang', 'Tajuk', 'Kemahiran',
         'Standard Kandungan', 'Standard Pembelajaran', 
@@ -219,40 +241,18 @@
       };
 
       const dropdownOptions = [
-    'Pengurusan Stres dan Kesihatan Mental Remaja',
-    'Kesihatan Mental dan Emosi',
-    '5.1 Memahami kepentingan kesihatan mental dan emosi dalam kehidupan seharian.',
-    '5.1.3 Menjelaskan cara-cara mengurus stres secara positif.',
-
-    'Menyatakan sekurang-kurangnya 3 punca stres dalam kalangan remaja.',
-    'Menjelaskan 3 kaedah pengurusan stres yang sihat.',
-    'Menghasilkan pelan tindakan peribadi untuk mengurus stres.',
-
-    `Set Induksi (5 minit):
-    - Tayangan video pendek tentang tekanan peperiksaan.
-    - Soal jawab ringkas: “Pernahkah anda rasa tertekan menjelang peperiksaan?”`,
-
-    `Langkah 1 (10 minit):
-    - Guru menerangkan maksud stres dan punca-puncanya.
-    - Murid berkongsi pengalaman mereka secara sukarela.`,
-
-    `Langkah 2 (15 minit):
-    - Perbincangan kumpulan: Kaedah mengurus stres (senaman, tidur cukup, bercakap dengan orang dipercayai, teknik pernafasan).
-    - Setiap kumpulan membentangkan hasil perbincangan.`,
-
-    `Langkah 3 (5 minit):
-    - Murid merangka pelan tindakan peribadi untuk mengurus stres.`,
-
-    `Penutup (5 minit):
-    - Rumusan oleh guru.
-    - Refleksi murid: “Satu perkara yang saya pelajari hari ini…”`,
-
-    'Video pendek',
-    'Kad manila dan marker',
-    'Lembaran kerja pelan tindakan',
-
-    'Pemerhatian semasa perbincangan kumpulan',
-    'Lembaran kerja pelan tindakan'
+        'Pengurusan Stres dan Kesihatan Mental Remaja',
+        'Kesihatan Mental dan Emosi',
+        '5.1 Memahami kepentingan kesihatan mental dan emosi dalam kehidupan seharian.',
+        '5.1.3 Menjelaskan cara-cara mengurus stres secara positif.',
+        'Menyatakan sekurang-kurangnya 3 punca stres dalam kalangan remaja.',
+        'Menjelaskan 3 kaedah pengurusan stres yang sihat.',
+        'Menghasilkan pelan tindakan peribadi untuk mengurus stres.',
+        'Video pendek',
+        'Kad manila dan marker',
+        'Lembaran kerja pelan tindakan',
+        'Pemerhatian semasa perbincangan kumpulan',
+        'Lembaran kerja pelan tindakan'
       ];
 
       const languageOptions = [
@@ -268,9 +268,6 @@
         'BM': 'Bahasa Melayu', 'Jawi': 'Jawi', 'BA': 'Bahasa Arab', 'BI': 'Bahasa Inggeris', 'BC': 'Bahasa Cina', 'BT': 'Bahasa Tamil'
       };
 
-      // Mockup Data
-      // Mockup Data dikemaskini akan dijana secara dinamik dalam komponen jika mode local
-      // Mockup classOptions kini akan digantikan oleh data jadual sebenar, tetapi kita kekalkan struktur ini untuk ClassBadgeDropdown jika data belum load
       const initialClassOptions = [
           { id: '1', subject: 'Memuatkan...', class: '...', edition: '...', colorSub: 'gray', colorCls: 'gray' },
       ];
@@ -284,31 +281,24 @@
           'Jawi': ['احد', 'اثنين', 'ثلاث', 'رابو', 'خميس', 'جمعة', 'سبتو'] 
       };
 
-      // --- 3. FUNGSI UTILITI GEMINI ---
-      const callGeminiAPI = async (prompt) => {
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${GEMINI_API_KEY}`;
-        try {
-          const response = await fetch(url, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              contents: [{ parts: [{ text: prompt }] }],
-              generationConfig: { responseMimeType: "application/json" }
-            })
-          });
-          if (!response.ok) throw new Error('Ralat rangkaian Gemini');
-          const data = await response.json();
-          let jsonString = data.candidates[0].content.parts[0].text; 
-          jsonString = jsonString.replace(/```json|```/g, '').trim();
-          return JSON.parse(jsonString);
-        } catch (error) {
-          console.error("Gemini Error:", error);
-          throw error;
-        }
+      // --- 3. FUNGSI UTILITI GEMINI (SERVER-SIDE CALL) ---
+      const callGeminiAPI = (prompt) => {
+        // Panggil Server Function apiCallGemini
+        return new Promise((resolve, reject) => {
+             if(!window.google || !window.google.script) {
+                 console.warn("Server side Gemini not available in dev mode.");
+                 reject("Dev mode");
+                 return;
+             }
+             google.script.run
+                .withSuccessHandler(resolve)
+                .withFailureHandler(reject)
+                .apiCallGemini(prompt);
+        });
       };
 
       // --- 4. KOMPONEN UI ---
-      function HeaderDropdown({ value, options, onChange, alignRight = false, customTriggerClass = "", menuWidth = 150 }) {
+      function HeaderDropdown({ value, options, onChange, alignRight = false, customTriggerClass = "", menuWidth = 150, disabled }) {
         const [isOpen, setIsOpen] = useState(false);
         const containerRef = useRef(null);
         const [coords, setCoords] = useState({ top: 0, left: 0, width: 0 });
@@ -317,9 +307,9 @@
         useEffect(() => { const handleClickOutside = (e) => { const portal = document.getElementById('dropdown-portal'); if (containerRef.current && !containerRef.current.contains(e.target) && (!portal || !portal.contains(e.target))) { setIsOpen(false); } }; if (isOpen) document.addEventListener('mousedown', handleClickOutside); return () => document.removeEventListener('mousedown', handleClickOutside); }, [isOpen]);
         const selectedLabel = typeof options[0] === 'object' ? options.find(o => o.value === value)?.label : value;
         const dropdownMenu = isOpen ? createPortal(<div id="dropdown-portal" className="absolute z-[9999] bg-white border-2 border-gray-300 rounded-lg shadow-xl max-h-80 overflow-y-auto animate-fadeIn custom-scrollbar" style={{ top: coords.top + 4, left: coords.left, width: coords.width }}> {options.map((opt, index) => { const optValue = typeof opt === 'object' ? opt.value : opt; const optLabel = typeof opt === 'object' ? opt.label : opt; return ( <button key={index} onClick={() => { onChange(optValue); setIsOpen(false); }} className={`w-full text-left px-3 py-2 text-xs font-noto-condensed-extrabold border-b border-gray-100 last:border-0 hover:bg-blue-50 transition-colors ${value === optValue ? 'bg-blue-50 text-blue-700' : 'text-gray-700'}`} > {optLabel} </button> ) })} </div>, document.body) : null;
-        return ( <div ref={containerRef} className="relative inline-block h-full"> <button onClick={() => setIsOpen(!isOpen)} className={customTriggerClass || "flex items-center gap-1 bg-white border border-gray-300 hover:border-blue-400 hover:shadow-sm px-2 py-1.5 rounded-lg transition-all group"} > <span className="text-xs font-noto-condensed-extrabold text-gray-700 group-hover:text-blue-700 truncate">{selectedLabel}</span> <IconChevronDown size={14} className="text-gray-400 group-hover:text-blue-500" /> </button> {dropdownMenu} </div> );
+        return ( <div ref={containerRef} className="relative inline-block h-full"> <button onClick={() => !disabled && setIsOpen(!isOpen)} disabled={disabled} className={customTriggerClass || `flex items-center gap-1 bg-white border border-gray-300 hover:border-blue-400 hover:shadow-sm px-2 py-1.5 rounded-lg transition-all group ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`} > <span className="text-xs font-noto-condensed-extrabold text-gray-700 group-hover:text-blue-700 truncate">{selectedLabel}</span> <IconChevronDown size={14} className="text-gray-400 group-hover:text-blue-500" /> </button> {dropdownMenu} </div> );
       }
-      function ClassBadgeDropdown({ selectedId, options, onChange }) {
+      function ClassBadgeDropdown({ selectedId, options, onChange, disabled }) {
          const [isOpen, setIsOpen] = useState(false);
          const containerRef = useRef(null);
          const [coords, setCoords] = useState({ top: 0, left: 0, width: 0 });
@@ -329,9 +319,9 @@
          useEffect(() => { if (isOpen) { updateCoords(); window.addEventListener('scroll', updateCoords, true); window.addEventListener('resize', updateCoords); } return () => { window.removeEventListener('scroll', updateCoords, true); window.removeEventListener('resize', updateCoords); }; }, [isOpen]);
          useEffect(() => { const handleClickOutside = (e) => { const portal = document.getElementById('class-badge-portal'); if (containerRef.current && !containerRef.current.contains(e.target) && (!portal || !portal.contains(e.target))) { setIsOpen(false); } }; if (isOpen) document.addEventListener('mousedown', handleClickOutside); return () => document.removeEventListener('mousedown', handleClickOutside); }, [isOpen]);
          const dropdownMenu = isOpen ? createPortal( <div id="class-badge-portal" className="absolute z-[9999] bg-white border-2 border-gray-300 rounded-lg shadow-xl max-h-80 overflow-y-auto animate-fadeIn custom-scrollbar" style={{ top: coords.top + 4, left: coords.left, width: coords.width }}> {options.map((item) => ( <button key={item.id} onClick={() => { onChange(item.id); setIsOpen(false); }} className={`w-full text-left px-3 py-2 border-b border-gray-100 last:border-0 hover:bg-indigo-50 transition-colors ${selectedId === item.id ? 'bg-indigo-50' : ''}`} > {renderBadge(item)} </button> ))} </div>, document.body) : null;
-         return ( <div ref={containerRef} className="relative inline-block w-full h-full cursor-pointer" onClick={() => setIsOpen(!isOpen)}> <div className="flex items-center justify-between w-full h-full"> {renderBadge(selectedItem)} <IconChevronDown size={14} className="text-gray-400 ml-2" /> </div> {dropdownMenu} </div> );
+         return ( <div ref={containerRef} className={`relative inline-block w-full h-full ${disabled ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'}`} onClick={() => !disabled && setIsOpen(!isOpen)}> <div className="flex items-center justify-between w-full h-full"> {renderBadge(selectedItem)} <IconChevronDown size={14} className="text-gray-400 ml-2" /> </div> {dropdownMenu} </div> );
       }
-      function LanguageDropdown({ value, options, onChange }) {
+      function LanguageDropdown({ value, options, onChange, disabled }) {
           const [isOpen, setIsOpen] = useState(false);
           const containerRef = useRef(null);
           const [coords, setCoords] = useState({ top: 0, left: 0, width: 0 });
@@ -340,7 +330,7 @@
           useEffect(() => { if (isOpen) { updateCoords(); window.addEventListener('scroll', updateCoords, true); window.addEventListener('resize', updateCoords); } return () => { window.removeEventListener('scroll', updateCoords, true); window.removeEventListener('resize', updateCoords); }; }, [isOpen]);
           useEffect(() => { const handleClickOutside = (e) => { const portal = document.getElementById('lang-dropdown-portal'); if (containerRef.current && !containerRef.current.contains(e.target) && (!portal || !portal.contains(e.target))) { setIsOpen(false); } }; if (isOpen) document.addEventListener('mousedown', handleClickOutside); return () => document.removeEventListener('mousedown', handleClickOutside); }, [isOpen]);
           const dropdownMenu = isOpen ? createPortal( <div id="lang-dropdown-portal" className="absolute z-[9999] bg-white border-2 border-gray-300 rounded-lg shadow-xl max-h-60 overflow-y-auto animate-fadeIn custom-scrollbar" style={{ top: coords.top + 4, left: coords.left, width: coords.width }}> {options.map((opt) => ( <button key={opt.value} onClick={() => { onChange(opt.value); setIsOpen(false); }} className={`w-full text-center px-2 py-2 text-xs font-bold border-b border-gray-100 last:border-0 hover:bg-blue-50 transition-colors ${value === opt.value ? 'bg-blue-50 text-blue-700' : 'text-gray-700'}`} > {opt.label} </button> ))} </div>, document.body) : null;
-          return ( <div ref={containerRef} className="relative inline-block w-full"> <button onClick={() => setIsOpen(!isOpen)} className="w-full flex items-center justify-between bg-white border border-gray-300 px-2 py-1 rounded text-xs font-bold text-gray-700 hover:border-blue-400 transition-all gap-1" > <div className="flex items-center gap-1.5 overflow-hidden"> <IconPen size={12} className="text-gray-400" /> <span className="truncate">{selectedLabel}</span> </div> <IconChevronDown size={12} className="text-gray-400" /> </button> {dropdownMenu} </div> );
+          return ( <div ref={containerRef} className="relative inline-block w-full"> <button onClick={() => !disabled && setIsOpen(!isOpen)} disabled={disabled} className={`w-full flex items-center justify-between bg-white border border-gray-300 px-2 py-1 rounded text-xs font-bold text-gray-700 hover:border-blue-400 transition-all gap-1 ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`} > <div className="flex items-center gap-1.5 overflow-hidden"> <IconPen size={12} className="text-gray-400" /> <span className="truncate">{selectedLabel}</span> </div> <IconChevronDown size={12} className="text-gray-400" /> </button> {dropdownMenu} </div> );
       }
       
       // DIKEMASKINI: MultiSelectTransfer Menggunakan Font Global Mengikut Group Bahasa
@@ -364,10 +354,7 @@
             } else { 
                 // Grouped options (Sidebar) - Tentukan font berdasarkan nama group
                 return Object.entries(options).map(([groupTitle, groupItems], groupIdx) => {
-                    // Cari kod bahasa (fontClass) berdasarkan nama group (Full Name -> Code -> FontClass)
-                    // Andaian mudah: Nama group sepadan dengan key di groupedSidebarOptions
                     let fontClass = 'font-noto-sans';
-                    // Mapping mudah berdasarkan nama group yang diketahui
                     if (groupTitle === 'Jawi') fontClass = getGlobalFontClass('Jawi');
                     else if (groupTitle === 'Bahasa Arab') fontClass = getGlobalFontClass('BA');
                     else if (groupTitle === 'Bahasa Cina') fontClass = getGlobalFontClass('BC');
@@ -390,7 +377,6 @@
                     <div className={`mt-0.5 w-4 h-4 border rounded flex items-center justify-center ${isSelected ? 'bg-blue-500 border-blue-500' : 'border-gray-300'}`}> 
                         {isSelected && <IconCheck size={12} className="text-white"/>} 
                     </div> 
-                    {/* Apply Font Class Here */}
                     <span className={`flex-1 whitespace-normal break-words leading-snug ${fontClass}`}>{option}</span> 
                 </div> 
             ); 
@@ -398,14 +384,24 @@
         
         const dropdownMenu = isOpen ? createPortal( <div id={`multiselect-portal-${containerRef.current?.id}`} className="absolute z-[9999] bg-white border-2 border-gray-300 rounded-lg shadow-xl max-h-60 overflow-y-auto custom-scrollbar" style={{ top: coords.top + 2, left: coords.left, width: coords.width }} > <div className="sticky top-0 bg-gray-50 border-b border-gray-200 px-3 py-2 flex items-center justify-between z-10"> <span className="text-xs font-bold text-gray-500 uppercase">Pilih & Tambah</span> <button onClick={handleClose} className="text-green-600 hover:text-green-800 bg-green-50 p-1 rounded-full"><IconCheck size={16}/></button> </div> {renderItems()} </div>, document.body ) : null;
         if (variant === 'floating') { return ( <div ref={containerRef} id={uniqueId.current} className="absolute top-0 right-0 z-10 floating-plus-btn"> <button onClick={() => !disabled && setIsOpen(!isOpen)} disabled={disabled} className={`p-1.5 rounded shadow-sm transition-all ${disabled ? 'bg-gray-200 text-gray-400 cursor-not-allowed' : 'bg-green-100 text-green-700 hover:bg-green-200'}`} title={disabled ? "Tidak aktif" : "Tambah poin..."} > <IconPlus size={16} /> </button> {dropdownMenu} </div> ); }
-        if (variant === 'sidebar') { return ( <div ref={containerRef} id={uniqueId.current}> <button onClick={() => setIsOpen(!isOpen)} className="p-1.5 bg-green-100 text-green-700 rounded hover:bg-green-200 transition-colors" title="Tambah Baris" > <IconPlus size={14}/> </button> {dropdownMenu} </div> ); }
-        return ( <div ref={containerRef} id={uniqueId.current} className="relative w-full mb-2"> <button onClick={() => setIsOpen(!isOpen)} className="w-full px-3 py-2 border border-gray-300 hover:border-blue-400 rounded-lg bg-white text-left text-sm flex items-center justify-between gap-2 shadow-sm transition-all" > <span className="text-gray-500 italic truncate">{placeholder}</span> <IconChevronDown size={16} className="text-gray-400" /> </button> {dropdownMenu} </div> );
+        if (variant === 'sidebar') { return ( <div ref={containerRef} id={uniqueId.current}> <button onClick={() => !disabled && setIsOpen(!isOpen)} disabled={disabled} className={`p-1.5 bg-green-100 text-green-700 rounded hover:bg-green-200 transition-colors ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`} title="Tambah Baris" > <IconPlus size={14}/> </button> {dropdownMenu} </div> ); }
+        return ( <div ref={containerRef} id={uniqueId.current} className="relative w-full mb-2"> <button onClick={() => !disabled && setIsOpen(!isOpen)} disabled={disabled} className={`w-full px-3 py-2 border border-gray-300 hover:border-blue-400 rounded-lg bg-white text-left text-sm flex items-center justify-between gap-2 shadow-sm transition-all ${disabled ? 'bg-gray-100 cursor-not-allowed' : ''}`} > <span className="text-gray-500 italic truncate">{placeholder}</span> <IconChevronDown size={16} className="text-gray-400" /> </button> {dropdownMenu} </div> );
       }
       
-      // DIKEMASKINI: InputItem Menerima fontClass
+      // DIKEMASKINI: InputItem Menggunakan requestAnimationFrame dalam useLayoutEffect untuk Resize Textarea yang Tepat
       function InputItem({ item, colIndex, rowId, itemIndex, onChange, onCheck, isDeleteMode, onDragStart, onDragOver, onDrop, onDragEnter, onDragLeave, textDirection, fontClass, disabled }) {
         const textareaRef = useRef(null);
-        useLayoutEffect(() => { if (textareaRef.current) { textareaRef.current.style.height = 'auto'; textareaRef.current.style.height = textareaRef.current.scrollHeight + 'px'; } }, [item.value, fontClass]); // Recalculate if font changes
+        
+        // Auto-resize logic dengan requestAnimationFrame untuk memastikan DOM sudah dirender sepenuhnya
+        useLayoutEffect(() => {
+             requestAnimationFrame(() => {
+                if (textareaRef.current) {
+                    textareaRef.current.style.height = 'auto'; 
+                    textareaRef.current.style.height = textareaRef.current.scrollHeight + 'px';
+                }
+             });
+        }, [item.value, fontClass]);
+
         const handleDragStart = (e) => { if(disabled) return; const dragData = { colIndex, rowId, itemIndex, itemData: item }; e.dataTransfer.setData('application/json', JSON.stringify(dragData)); e.dataTransfer.effectAllowed = 'copyMove'; onDragStart(dragData); };
         return ( <div className="flex items-start gap-1 mb-2 group transition-all duration-300 relative" onDragOver={(e) => { e.preventDefault(); onDragOver(e, colIndex, rowId, itemIndex); }} onDragEnter={(e) => onDragEnter(e, colIndex, rowId, itemIndex)} onDragLeave={onDragLeave} onDrop={(e) => { e.preventDefault(); const data = e.dataTransfer.getData('application/json'); if (data) onDrop(JSON.parse(data), colIndex, rowId, itemIndex); }} > {isDeleteMode && ( <div className="pt-2.5"> <input type="checkbox" checked={item.checked} onChange={onCheck} className="w-4 h-4 text-red-600 rounded border-gray-300 focus:ring-red-500 cursor-pointer"/> </div> )} <textarea ref={textareaRef} value={item.value} onChange={(e) => onChange(e.target.value)} dir={textDirection} rows={1} disabled={disabled} className={`auto-textarea block w-full px-2 py-1.5 text-sm rounded-lg border outline-none transition-all leading-relaxed shadow-sm flex-1 ${fontClass} ${disabled ? 'bg-gray-100 text-gray-500 border-gray-200 cursor-not-allowed' : 'bg-gray-50 text-gray-800 border-gray-200 focus:ring-2 focus:ring-blue-100 focus:border-blue-400 hover:bg-white'}`} /> <div draggable={!isDeleteMode && !disabled} onDragStart={handleDragStart} className={` w-5 self-stretch flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity pt-2 ${isDeleteMode || disabled ? 'cursor-default' : 'drag-handle cursor-grab active:cursor-grabbing hover:bg-gray-100 rounded-r'} `} title="Seret" > {!isDeleteMode && !disabled && <IconGrip size={14} className="text-gray-300"/>} </div> </div> );
       }
@@ -415,7 +411,7 @@
       }
       
       // ... NoRPHDropdown (Kekal Sama) ...
-      function NoRPHDropdown({ onSelect }) {
+      function NoRPHDropdown({ onSelect, disabled }) {
           const [isOpen, setIsOpen] = useState(false);
           const containerRef = useRef(null);
           const [coords, setCoords] = useState({ top: 0, left: 0 });
@@ -473,7 +469,7 @@
 
           return (
              <div className="relative inline-block" ref={containerRef}>
-                <button onClick={() => setIsOpen(!isOpen)} className="p-1.5 text-green-600 hover:bg-green-50 rounded transition" title="Catatan Tiada RPH">
+                <button onClick={() => !disabled && setIsOpen(!isOpen)} disabled={disabled} className={`p-1.5 text-green-600 hover:bg-green-50 rounded transition ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`} title="Catatan Tiada RPH">
                    <IconMemoCircle size={16} />
                 </button>
                 {dropdownMenu}
@@ -573,6 +569,7 @@
         // ... (state dan useEffect sama seperti sebelumnya) ...
         const [userData, setUserData] = useState(null);
         const [isLoading, setIsLoading] = useState(true);
+        const [isSaving, setIsSaving] = useState(false); // State untuk mengunci UI semasa simpan
         const [language, setLanguage] = useState('BM'); 
         const [textDirection, setTextDirection] = useState('ltr'); 
         
@@ -583,6 +580,7 @@
         const [selectedClassId, setSelectedClassId] = useState('');
 
         const [rphData, setRphData] = useState([]); 
+        const [mataPelajaranData, setMataPelajaranData] = useState({}); // State untuk data MataPelajaran (Cached)
 
         const [sidebarRows, setSidebarRows] = useState(
           defaultRowLabels.map((label, i) => ({ id: `row-${i}`, label, checked: false }))
@@ -637,20 +635,52 @@
               setClassOptions(opts);
               setSelectedClassId('cls-1');
               
+              // Mock MataPelajaran Config
+              const mockMap = {
+                  "Bahasa Arab_1": {
+                      bahasa: "Bahasa Arab",
+                      perkara: ["الوحدة", "المهارات اللغوية", "الوحدات اللغوية", "مِعيار المُحتَوى", "مِعيار التعلّم", "مِعيار الأداء", "استراتيجيّات التدريس والتعلّم", "الأنشطة", "المُلاحَظَة الذَاتِيّة"]
+                  }
+              };
+              setMataPelajaranData(mockMap);
+              
               const mockReplacement = []; 
 
               setIsLoading(false);
-              loadRPHForView('week-1', 'cls-1', mockup_schedules, [], mockup_weeks, opts, mockReplacement);
+              loadRPHForView('week-1', 'cls-1', mockup_schedules, [], mockup_weeks, opts, mockReplacement, mockMap);
 
             }, 500);
             return;
           }
 
+          // DIKEMASKINI: Init Data dengan LocalStorage Check untuk Weeks & Config
           google.script.run
             .withSuccessHandler((user) => {
               if (user && user.authorized) {
                 setUserData(user);
-                google.script.run.withSuccessHandler(initData).apiGetRPHContext();
+                
+                // Semak LocalStorage untuk Subject Config
+                let needConfig = true;
+                const localConfig = getWithExpiry('matapelajaran_config');
+                if (localConfig) {
+                    try {
+                        setMataPelajaranData(localConfig);
+                        needConfig = false; 
+                    } catch(e) { console.error("Ralat LS Config", e); }
+                }
+
+                // Semak LocalStorage untuk Weeks Data
+                let needWeeks = true;
+                const localWeeks = getWithExpiry('weeks_data');
+                if (localWeeks) {
+                    try {
+                        setWeeks(localWeeks);
+                        needWeeks = false;
+                    } catch(e) { console.error("Ralat LS Weeks", e); }
+                }
+
+                // Hantar parameter ke server: apiGetRPHContext(needSubjectConfig, needWeeksData)
+                google.script.run.withSuccessHandler(initData).apiGetRPHContext(needConfig, needWeeks);
               } else {
                 Swal.fire('Akses Ditolak', 'Emel anda tidak didaftarkan.', 'error');
               }
@@ -662,11 +692,89 @@
             .apiGetUserInfo();
         }, []);
 
+        // --- SAFETY NET: FORCE SELECTED WEEK IF EMPTY ---
+        // Jika weeks wujud tapi tiada week dipilih (biasa jadi bila initData lambat sync state)
+        useLayoutEffect(() => {
+           if (weeks.length > 0 && !selectedWeek) {
+               // Logic asas untuk pilih minggu semasa jika selectedWeek kosong
+               const today = new Date();
+               today.setHours(0,0,0,0);
+               let bestWeek = weeks[0].value;
+               
+               for (let i = 0; i < weeks.length; i++) {
+                   const wStart = new Date(weeks[i].startDate);
+                   const wEnd = new Date(weeks[i].endDate);
+                   wEnd.setHours(23,59,59,999);
+                   
+                   if (today >= wStart && today <= wEnd) {
+                       bestWeek = weeks[i].value;
+                       break;
+                   }
+                   if (today > wEnd) {
+                       bestWeek = weeks[i].value;
+                   }
+               }
+               
+               console.log("Auto-selecting week (Safety Net):", bestWeek);
+               setSelectedWeek(bestWeek);
+           }
+        }, [weeks, selectedWeek]);
+
+
         const initData = (ctx) => {
-           setWeeks(ctx.weeks);
-           setSelectedWeek(ctx.defaultWeekValue);
-           setRphData(ctx.rphEntries);
-           setReplacementDays(ctx.replacementDays || []);
+           // Merging cached data with server data
+           let finalWeeks = weeks; 
+           if (ctx.weeks && ctx.weeks.length > 0) {
+               finalWeeks = ctx.weeks;
+           }
+           // Sort weeks chronological just in case
+           finalWeeks.sort((a, b) => new Date(a.startDate) - new Date(b.startDate));
+
+           // --- LOGIK PENENTUAN MINGGU TERKINI (Robuster) ---
+           let targetWeek = finalWeeks.length > 0 ? finalWeeks[0] : null;
+           let finalWeekValue = "";
+
+           if (finalWeeks.length > 0) {
+                const today = new Date();
+                today.setHours(0,0,0,0);
+                
+                for (let i = 0; i < finalWeeks.length; i++) {
+                    const wStart = new Date(finalWeeks[i].startDate);
+                    wStart.setHours(0,0,0,0);
+                    
+                    const wEnd = new Date(finalWeeks[i].endDate);
+                    wEnd.setHours(23,59,59,999);
+
+                    // Case A: Today is inside this week
+                    if (today >= wStart && today <= wEnd) {
+                        targetWeek = finalWeeks[i];
+                        break; 
+                    }
+                    // Case B: Today is AFTER this week -> Keep this week as candidate
+                    if (today > wEnd) {
+                        targetWeek = finalWeeks[i];
+                    }
+                }
+                finalWeekValue = targetWeek ? targetWeek.value : "";
+           }
+
+           // Fallback: Jika logik tarikh gagal, baru guna default dari server
+           if (!finalWeekValue && ctx.defaultWeekValue) {
+               finalWeekValue = ctx.defaultWeekValue;
+           }
+           
+           // Fallback Akhir: Minggu Pertama
+           if (!finalWeekValue && finalWeeks.length > 0) {
+               finalWeekValue = finalWeeks[0].value;
+           }
+
+           // Config Data: Sama seperti Weeks
+           let finalConfig = mataPelajaranData;
+           if (ctx.subjectConfig && Object.keys(ctx.subjectConfig).length > 0) {
+               finalConfig = ctx.subjectConfig;
+               setMataPelajaranData(finalConfig);
+               setWithExpiry('matapelajaran_config', finalConfig);
+           }
 
            const uniqueMap = {};
            ctx.schedules.forEach(s => {
@@ -695,170 +803,79 @@
            
            setIsLoading(false);
            
-           if(clsOpts.length > 0) {
-              loadRPHForView(ctx.defaultWeekValue, finalClassId, ctx.schedules, ctx.rphEntries, ctx.weeks, clsOpts, ctx.replacementDays || []);
+           // --- KEMASKINI STATE UTAMA (MINGGU) TERLEBIH DAHULU ---
+           // Ini memastikan Dropdown menerima nilai sebelum proses berat bermula
+           setWeeks(finalWeeks);
+           setSelectedWeek(finalWeekValue);
+           setRphData(ctx.rphEntries);
+           setReplacementDays(ctx.replacementDays || []);
+           
+           // Jika data minggu baru (dari server), simpan ke cache
+           if (ctx.weeks && ctx.weeks.length > 0) {
+               setWithExpiry('weeks_data', finalWeeks);
            }
+           
+           // --- GUNAKAN requestAnimationFrame UNTUK MENANGGUHKAN PROSES BERAT ---
+           // Ini memberi masa kepada React untuk render Dropdown dengan nilai terpilih
+           requestAnimationFrame(() => {
+                requestAnimationFrame(() => {
+                    if(clsOpts.length > 0 && finalWeekValue) {
+                        loadRPHForView(
+                            finalWeekValue, 
+                            finalClassId, 
+                            ctx.schedules, 
+                            ctx.rphEntries, 
+                            finalWeeks, 
+                            clsOpts, 
+                            ctx.replacementDays || [], 
+                            finalConfig
+                        );
+                    }
+                });
+           });
         };
 
-        const loadRPHForView = (weekVal, classId, schedules, rphEntries, weekList, overrideClassOptions = null, replacementList = null) => {
+        // ... (Fungsi-fungsi lain kekal sama: parseMarkdownStructure, extractFormFromClassName, getSubjectConfigKey, mapLanguageLabelToCode, loadRPHForView, constructMarkdown) ...
+        // ... (Saya ringkaskan di sini supaya tidak terlalu panjang, tetapi kod penuh mesti ada dalam fail akhir) ...
+        const parseMarkdownStructure = (md) => { if (!md) return { headers: [], contentMap: {} }; const lines = md.split('\n'); const headers = []; const contentMap = {}; let currentHeader = null; lines.forEach(line => { line = line.trim(); if (line.startsWith('## ')) { const headerText = line.substring(3).trim(); if (headerText && !['Tarikh', 'Mata pelajaran', 'Kelas', 'Masa', 'Nama Guru'].includes(headerText)) { headers.push(headerText); currentHeader = headerText; if (!contentMap[currentHeader]) contentMap[currentHeader] = []; } else { currentHeader = null; } } else if (line.startsWith('- ') && currentHeader) { contentMap[currentHeader].push({ id: `item-${Date.now()}-${Math.random()}`, value: line.substring(2).trim(), checked: false }); } }); const uniqueHeaders = [...new Set(headers)]; return { headers: uniqueHeaders, contentMap }; };
+        const extractFormFromClassName = (className) => { const match = className.match(/\d+/); return match ? match[0] : ""; };
+        const getSubjectConfigKey = (subject, className) => { const form = extractFormFromClassName(className); return `${subject}_${form}`; };
+        const mapLanguageLabelToCode = (label) => { const entry = Object.entries(langKeyMap).find(([key, val]) => val === label); return entry ? entry[0] : 'BM'; };
+
+        const loadRPHForView = (weekVal, classId, schedules, rphEntries, weekList, overrideClassOptions = null, replacementList = null, overrideMataPelajaranData = null) => {
             const currentWeek = weekList.find(w => w.value === weekVal);
             const availableOptions = overrideClassOptions || classOptions;
             const currentReplacementList = replacementList || replacementDays;
-            
-            const currentClassOpt = availableOptions.length > 0 
-                ? availableOptions.find(c => c.id === classId) || {subject:'', class:'', edition:''} 
-                : {subject:'', class:'', edition:''}; 
-                
-            if (classId && !availableOptions.find(c => c.id === classId)) { } 
-            else if (!currentClassOpt.subject && classId && typeof classId === 'string' && classId.includes('|')) {
-                 const parts = classId.split('|');
-                 currentClassOpt.subject = parts[0];
-                 currentClassOpt.class = parts[1];
-                 currentClassOpt.edition = parts[2];
-            }
-
+            const configData = overrideMataPelajaranData || mataPelajaranData;
+            const currentClassOpt = availableOptions.length > 0 ? availableOptions.find(c => c.id === classId) || {subject:'', class:'', edition:''} : {subject:'', class:'', edition:''}; 
+            if (!currentClassOpt.subject && classId && typeof classId === 'string' && classId.includes('|')) { const parts = classId.split('|'); currentClassOpt.subject = parts[0]; currentClassOpt.class = parts[1]; currentClassOpt.edition = parts[2]; }
             if (!currentWeek) return;
-
             const weekStart = new Date(currentWeek.startDate);
             const weekEnd = new Date(currentWeek.endDate);
-            
-            const relevantEntries = rphEntries.filter(r => {
-                return r.tarikh >= currentWeek.startDate && r.tarikh <= currentWeek.endDate;
-            });
-            
             const dateMap = [];
             let curr = new Date(weekStart);
-            while (curr <= weekEnd) {
-                dateMap.push({
-                   dateObj: new Date(curr),
-                   dateStr: curr.toISOString().split('T')[0], // YYYY-MM-DD
-                   dayName: daysDictionary['BM'][curr.getDay()] 
-                });
-                curr.setDate(curr.getDate() + 1);
-            }
-
+            while (curr <= weekEnd) { dateMap.push({ dateObj: new Date(curr), dateStr: curr.toISOString().split('T')[0], dayName: daysDictionary['BM'][curr.getDay()] }); curr.setDate(curr.getDate() + 1); }
+            let foundSavedHeaders = new Set();
+            let entriesBuffer = [];
+            dateMap.forEach(d => { const isReplacedDate = currentReplacementList.some(rd => rd.originalDate === d.dateStr); if (isReplacedDate) return; const replacementInfo = currentReplacementList.find(rd => rd.actualDate === d.dateStr); let scheduleDayName = d.dayName; let isReplacementDay = false; let replacementOriginalDate = ""; if (replacementInfo) { const origDateObj = new Date(replacementInfo.originalDate); const origDayIndex = origDateObj.getDay(); const mappedDayName = daysDictionary['BM'][origDayIndex]; if (mappedDayName) { scheduleDayName = mappedDayName; isReplacementDay = true; replacementOriginalDate = replacementInfo.originalDate; } } const sched = schedules.find(s => s.name === currentClassOpt.edition && s.subject === currentClassOpt.subject && s.className === currentClassOpt.class && s.day.toUpperCase() === scheduleDayName ); if (sched) { const exactEntry = rphEntries.find(r => r.tarikh === d.dateStr && r.id_jadual === sched.id); if (exactEntry && exactEntry.rph) { const parsed = parseMarkdownStructure(exactEntry.rph); parsed.headers.forEach(h => foundSavedHeaders.add(h)); } entriesBuffer.push({ dayInfo: d, sched: sched, exactEntry: exactEntry, isReplacementDay: isReplacementDay, replacementOriginalDate: replacementOriginalDate, scheduleDayName: scheduleDayName }); } });
+            let activeSidebarRows = [...defaultRowLabels.map((l, i) => ({ id: `row-def-${i}`, label: l, checked: false }))];
+            let newLanguage = 'BM'; 
+            const configKey = getSubjectConfigKey(currentClassOpt.subject, currentClassOpt.class);
+            const subjectConfig = configData[configKey];
+            if (subjectConfig) { newLanguage = mapLanguageLabelToCode(subjectConfig.bahasa); if (foundSavedHeaders.size === 0) { activeSidebarRows = subjectConfig.perkara.map((label, index) => ({ id: `row-cfg-${index}`, label: label, checked: false })); } }
+            if (foundSavedHeaders.size > 0) { const newRows = Array.from(foundSavedHeaders).map((label, index) => ({ id: `row-restored-${index}`, label: label, checked: false })); activeSidebarRows = newRows; const firstEntry = entriesBuffer.find(e => e.exactEntry)?.exactEntry; if (firstEntry && firstEntry.bahasa) { newLanguage = firstEntry.bahasa; } }
+            setSidebarRows(activeSidebarRows);
+            setLanguage(newLanguage);
+            const selectedLangObj = languageOptions.find(l => l.value === newLanguage);
+            if (selectedLangObj) { setTextDirection(selectedLangObj.dir); }
             const newColumns = [];
-            
-            dateMap.forEach(d => {
-                const isReplacedDate = currentReplacementList.some(rd => rd.originalDate === d.dateStr);
-                if (isReplacedDate) return; 
-
-                const replacementInfo = currentReplacementList.find(rd => rd.actualDate === d.dateStr);
-                
-                let scheduleDayName = d.dayName; 
-                let isReplacementDay = false;
-                let replacementOriginalDate = "";
-
-                if (replacementInfo) {
-                   const origDateObj = new Date(replacementInfo.originalDate);
-                   const origDayIndex = origDateObj.getDay();
-                   const mappedDayName = daysDictionary['BM'][origDayIndex];
-                   
-                   if (mappedDayName) {
-                      scheduleDayName = mappedDayName;
-                      isReplacementDay = true;
-                      replacementOriginalDate = replacementInfo.originalDate; 
-                   }
-                }
-
-                const sched = schedules.find(s => 
-                    s.name === currentClassOpt.edition &&
-                    s.subject === currentClassOpt.subject &&
-                    s.className === currentClassOpt.class &&
-                    s.day.toUpperCase() === scheduleDayName 
-                );
-
-                if (sched) {
-                    const exactEntry = relevantEntries.find(r => r.tarikh === d.dateStr && r.id_jadual === sched.id);
-                    
-                    let entry = exactEntry;
-                    let displayDateStr = d.dateStr;
-                    let displayDateObj = d.dateObj;
-
-                    let items = {};
-                    let rphId = null;
-                    let refleksi = "";
-                    let catatan = "";
-                    
-                    if (entry) {
-                        rphId = entry.id;
-                        refleksi = entry.refleksi || "";
-                        catatan = entry.catatan || ""; 
-                        items = parseMarkdownToState(entry.rph);
-                        if(entry.bahasa && entry.bahasa !== language) setLanguage(entry.bahasa);
-                    } else {
-                        sidebarRows.forEach(row => items[row.id] = []);
-                    }
-
-                    sidebarRows.forEach(row => {
-                        if (!items[row.id]) items[row.id] = [];
-                    });
-
-                    const dateDisplay = `${displayDateObj.getDate()}/${displayDateObj.getMonth()+1}`;
-                    const bmDayIndex = daysDictionary['BM'].indexOf(d.dayName);
-                    const displayDayName = (bmDayIndex !== -1 && daysDictionary[language]) 
-                        ? daysDictionary[language][bmDayIndex] 
-                        : d.dayName;
-
-                    newColumns.push({
-                        day: displayDayName,
-                        dbDay: d.dayName,
-                        date: dateDisplay,
-                        fullDate: displayDateStr, 
-                        times: sched.time,
-                        schedId: sched.id, 
-                        rphId: rphId, 
-                        items: items,
-                        catatan: catatan, 
-                        isReplacement: isReplacementDay, 
-                        replacementOriginalDate: replacementOriginalDate, 
-                        originalDate: d.dateStr 
-                    });
-                }
-            });
-            
+            entriesBuffer.forEach(info => { const { dayInfo, sched, exactEntry, isReplacementDay, replacementOriginalDate, scheduleDayName } = info; let items = {}; let rphId = null; let refleksi = ""; let catatan = ""; activeSidebarRows.forEach(row => items[row.id] = []); if (exactEntry) { rphId = exactEntry.id; refleksi = exactEntry.refleksi || ""; catatan = exactEntry.catatan || ""; const parsed = parseMarkdownStructure(exactEntry.rph); activeSidebarRows.forEach(row => { if (parsed.contentMap[row.label]) { items[row.id] = parsed.contentMap[row.label]; } }); } const dateDisplay = `${dayInfo.dateObj.getDate()}/${dayInfo.dateObj.getMonth()+1}`; const bmDayIndex = daysDictionary['BM'].indexOf(dayInfo.dayName); const displayDayName = (bmDayIndex !== -1 && daysDictionary[newLanguage]) ? daysDictionary[newLanguage][bmDayIndex] : dayInfo.dayName; newColumns.push({ day: displayDayName, dbDay: dayInfo.dayName, date: dateDisplay, fullDate: dayInfo.dateStr, times: sched.time, schedId: sched.id, rphId: rphId, items: items, catatan: catatan, isReplacement: isReplacementDay, replacementOriginalDate: replacementOriginalDate, originalDate: dayInfo.dateStr }); });
             setDayColumns(newColumns);
             setUnsavedChanges({}); 
         };
-        
-        const parseMarkdownToState = (md) => {
-            const items = {};
-            if (!md) return items;
-            const lines = md.split('\n');
-            let currentRowId = null;
-            lines.forEach(line => {
-                line = line.trim();
-                if (line.startsWith('## ')) {
-                    const headerText = line.substring(3).trim();
-                    const row = sidebarRows.find(r => r.label === headerText);
-                    if (row) {
-                        currentRowId = row.id;
-                        if (!items[currentRowId]) items[currentRowId] = [];
-                    } else currentRowId = null; 
-                } else if (line.startsWith('- ') && currentRowId) {
-                    items[currentRowId].push({ id: `item-${Date.now()}-${Math.random()}`, value: line.substring(2).trim(), checked: false });
-                }
-            });
-            return items;
-        };
-        
-        const constructMarkdown = (colIndex) => {
-            const col = dayColumns[colIndex];
-            if (col.catatan) {
-                return ""; 
-            }
-            const currentClass = classOptions.find(c => c.id === selectedClassId);
-            let md = `## Tarikh\n- ${col.fullDate}\n## Mata pelajaran\n- ${currentClass ? currentClass.subject : ''}\n## Kelas\n- ${currentClass ? currentClass.class : ''}\n## Masa\n- ${col.times}\n## Nama Guru\n- ${userData.nama_guru}\n`;
-            sidebarRows.forEach(row => {
-                const rowItems = col.items[row.id];
-                if (rowItems && rowItems.length > 0) {
-                    md += `## ${row.label}\n`;
-                    rowItems.forEach(item => { if(item.value.trim()) md += `- ${item.value.trim()}\n`; });
-                }
-            });
-            return md;
-        };
+        const constructMarkdown = (colIndex) => { const col = dayColumns[colIndex]; if (col.catatan) { return ""; } const currentClass = classOptions.find(c => c.id === selectedClassId); let md = `## Tarikh\n- ${col.fullDate}\n## Mata pelajaran\n- ${currentClass ? currentClass.subject : ''}\n## Kelas\n- ${currentClass ? currentClass.class : ''}\n## Masa\n- ${col.times}\n## Nama Guru\n- ${userData.nama_guru}\n`; sidebarRows.forEach(row => { const rowItems = col.items[row.id]; if (rowItems && rowItems.length > 0) { md += `## ${row.label}\n`; rowItems.forEach(item => { if(item.value.trim()) md += `- ${item.value.trim()}\n`; }); } }); return md; };
 
+        // DIKEMASKINI: Handle Save Day (Disable UI)
         const handleSaveDay = (colIndex) => {
              const col = dayColumns[colIndex];
              const hasContent = sidebarRows.some(row => (col.items[row.id] || []).some(i => i.value && i.value.trim() !== ""));
@@ -866,6 +883,9 @@
                 Swal.fire({ icon: 'info', title: 'Tiada Data', text: 'Tiada entri RPH untuk disimpan.', toast: true, position: 'top-end', showConfirmButton: false, timer: 3000 });
                 return;
              }
+             
+             setIsSaving(true); // Disable UI
+
              const mdContent = constructMarkdown(colIndex);
              const refRow = sidebarRows.find(r => r.label === "Refleksi");
              let refleksiTxt = (refRow && col.items[refRow.id]) ? col.items[refRow.id].map(i => i.value).join("\n") : "";
@@ -878,7 +898,7 @@
                  mata_pelajaran: classOptions.find(c => c.id === selectedClassId).subject,
                  kelas: classOptions.find(c => c.id === selectedClassId).class,
                  masa: col.times,
-                 bahasa: language,
+                 bahasa: language, 
                  rph: mdContent,
                  refleksi: refleksiTxt,
                  catatan: col.catatan || "", 
@@ -886,6 +906,7 @@
              };
              
              if (!window.google || !window.google.script) {
+                 setTimeout(() => setIsSaving(false), 500);
                  Swal.fire({ icon: 'success', title: 'Berjaya', text: 'Entri disimpan (Mode Local).', toast: true, position: 'top-end', showConfirmButton: false, timer: 3000 });
                  const newCols = [...dayColumns];
                  newCols[colIndex].rphId = "mock-id-" + Date.now();
@@ -895,6 +916,7 @@
              }
              
              google.script.run.withSuccessHandler((res) => {
+                 setIsSaving(false); // Enable UI back
                  if(res.success) {
                      Swal.fire({ icon: 'success', title: 'Berjaya', text: res.message, toast: true, position: 'top-end', showConfirmButton: false, timer: 3000 });
                      if (res.savedEntries && res.savedEntries.length > 0) {
@@ -904,111 +926,19 @@
                      }
                      const newUnsaved = { ...unsavedChanges }; delete newUnsaved[colIndex]; setUnsavedChanges(newUnsaved);
                  } else { Swal.fire('Ralat', res.message, 'error'); }
-             }).apiSimpanRPH(JSON.stringify([payloadEntry]));
+             })
+             .withFailureHandler(() => setIsSaving(false))
+             .apiSimpanRPH(JSON.stringify([payloadEntry]));
         };
         
-        const handleCatatanSelect = (colIndex, selectedCatatan) => {
-            const newCols = [...dayColumns];
-            if (selectedCatatan.includes("Batal")) {
-                newCols[colIndex].catatan = ""; 
-            } else {
-                newCols[colIndex].catatan = selectedCatatan;
-            }
-            setDayColumns(newCols);
-            setUnsavedChanges({...unsavedChanges, [colIndex]: true});
-            setTimeout(() => handleSaveDay(colIndex), 100);
-        };
+        // ... (handleCatatanSelect, showReplacementInfo, handleOpenMergeModal, handleMergeProcess kekal sama) ...
+        const handleCatatanSelect = (colIndex, selectedCatatan) => { const newCols = [...dayColumns]; if (selectedCatatan.includes("Batal")) { newCols[colIndex].catatan = ""; } else { newCols[colIndex].catatan = selectedCatatan; } setDayColumns(newCols); setUnsavedChanges({...unsavedChanges, [colIndex]: true}); setTimeout(() => handleSaveDay(colIndex), 100); };
+        const showReplacementInfo = (colIndex) => { const col = dayColumns[colIndex]; if (col.replacementOriginalDate) { const dateObj = new Date(col.replacementOriginalDate); const formattedDate = `${dateObj.getDate()}/${dateObj.getMonth() + 1}/${dateObj.getFullYear()}`; Swal.fire({ icon: 'info', title: 'Hari Persekolahan Ganti', text: `Hari Persekolahan Ganti bagi tarikh ${formattedDate}`, confirmButtonText: 'OK', confirmButtonColor: '#2563eb' }); } };
+        const handleOpenMergeModal = (colIndex) => { setMergeTargetIndex(colIndex); setShowMergeModal(true); };
+        const handleMergeProcess = async (text) => { if (!text || text.trim() === "" || mergeTargetIndex === null) return; setIsMerging(true); try { const selectedLangObj = languageOptions.find(l => l.value === language); const targetCategories = sidebarRows.filter(r => r.label !== "Refleksi").map(r => r.label); const prompt = ` Anda adalah pembantu penyusunan RPH (Rancangan Pengajaran Harian). Tugas anda adalah menganalisis teks input (RPH mentah) dan menyusunnya semula ke dalam kategori yang diberikan. Kategori Sasaran: ${JSON.stringify(targetCategories)} Arahan Penting: 1. Ekstrak maklumat dari teks input dan padankan dengan kategori sasaran. 2. Jika maklumat bagi sesuatu kategori tiada dalam teks input, sila JANA atau CADANGKAN kandungan yang relevan, pedagogikal, dan berkualiti tinggi berdasarkan konteks teks input tersebut. Jangan biarkan kategori kosong jika boleh dijana secara logik. 3. Gunakan bahasa: ${selectedLangObj.prompt}. 4. Output MESTI dalam format JSON yang sah: { "Nama Kategori": ["Item 1", "Item 2"] }. 5. Jangan masukkan 'Refleksi'. Teks Input: "${text}" `; const result = await callGeminiAPI(prompt); if (typeof result !== 'object') throw new Error("Invalid JSON from AI"); const newColumns = [...dayColumns]; const targetCol = newColumns[mergeTargetIndex]; sidebarRows.forEach(row => { const aiKey = Object.keys(result).find(k => k.toLowerCase() === row.label.toLowerCase()); if (aiKey && Array.isArray(result[aiKey])) { if (!targetCol.items[row.id]) targetCol.items[row.id] = []; const newItems = result[aiKey].map(val => ({ id: `item-merged-${Date.now()}-${Math.random()}`, value: val, checked: false })); targetCol.items[row.id] = [...targetCol.items[row.id], ...newItems]; } }); setDayColumns(newColumns); setUnsavedChanges({...unsavedChanges, [mergeTargetIndex]: true}); Swal.fire({ icon: 'success', title: 'Selesai!', text: 'Teks RPH berjaya digabungkan dan disusun.', timer: 2000, showConfirmButton: false }); setShowMergeModal(false); } catch (error) { console.error("Merge Error:", error); Swal.fire('Ralat', 'Gagal memproses teks. Sila cuba lagi.', 'error'); } finally { setIsMerging(false); } };
 
-        const showReplacementInfo = (colIndex) => {
-           const col = dayColumns[colIndex];
-           if (col.replacementOriginalDate) {
-              const dateObj = new Date(col.replacementOriginalDate);
-              const formattedDate = `${dateObj.getDate()}/${dateObj.getMonth() + 1}/${dateObj.getFullYear()}`;
-              Swal.fire({
-                  icon: 'info',
-                  title: 'Hari Persekolahan Ganti',
-                  text: `Hari Persekolahan Ganti bagi tarikh ${formattedDate}`,
-                  confirmButtonText: 'OK',
-                  confirmButtonColor: '#2563eb'
-              });
-           }
-        };
-        
-        const handleOpenMergeModal = (colIndex) => {
-            setMergeTargetIndex(colIndex);
-            setShowMergeModal(true);
-        };
-        
-        const handleMergeProcess = async (text) => {
-            if (!text || text.trim() === "" || mergeTargetIndex === null) return;
-            
-            setIsMerging(true);
-            try {
-                const selectedLangObj = languageOptions.find(l => l.value === language);
-                const targetCategories = sidebarRows.filter(r => r.label !== "Refleksi").map(r => r.label);
-                
-                const prompt = `
-                Anda adalah pembantu penyusunan RPH (Rancangan Pengajaran Harian).
-                Tugas anda adalah menganalisis teks input (RPH mentah) dan menyusunnya semula ke dalam kategori yang diberikan.
-                
-                Kategori Sasaran: ${JSON.stringify(targetCategories)}
-                
-                Arahan Penting:
-                1. Ekstrak maklumat dari teks input dan padankan dengan kategori sasaran.
-                2. Jika maklumat bagi sesuatu kategori tiada dalam teks input, sila JANA atau CADANGKAN kandungan yang relevan, pedagogikal, dan berkualiti tinggi berdasarkan konteks teks input tersebut. Jangan biarkan kategori kosong jika boleh dijana secara logik.
-                3. Gunakan bahasa: ${selectedLangObj.prompt}.
-                4. Output MESTI dalam format JSON yang sah: { "Nama Kategori": ["Item 1", "Item 2"] }.
-                5. Jangan masukkan 'Refleksi'.
-                
-                Teks Input:
-                "${text}"
-                `;
-                
-                const result = await callGeminiAPI(prompt);
-                
-                if (typeof result !== 'object') throw new Error("Invalid JSON from AI");
-                
-                const newColumns = [...dayColumns];
-                const targetCol = newColumns[mergeTargetIndex];
-                
-                sidebarRows.forEach(row => {
-                    const aiKey = Object.keys(result).find(k => k.toLowerCase() === row.label.toLowerCase());
-                    if (aiKey && Array.isArray(result[aiKey])) {
-                        if (!targetCol.items[row.id]) targetCol.items[row.id] = [];
-                        
-                        const newItems = result[aiKey].map(val => ({
-                             id: `item-merged-${Date.now()}-${Math.random()}`,
-                             value: val,
-                             checked: false
-                        }));
-                        
-                        targetCol.items[row.id] = [...targetCol.items[row.id], ...newItems];
-                    }
-                });
-                
-                setDayColumns(newColumns);
-                setUnsavedChanges({...unsavedChanges, [mergeTargetIndex]: true});
-                
-                Swal.fire({
-                    icon: 'success',
-                    title: 'Selesai!',
-                    text: 'Teks RPH berjaya digabungkan dan disusun.',
-                    timer: 2000,
-                    showConfirmButton: false
-                });
-                
-                setShowMergeModal(false);
-                
-            } catch (error) {
-                console.error("Merge Error:", error);
-                Swal.fire('Ralat', 'Gagal memproses teks. Sila cuba lagi.', 'error');
-            } finally {
-                setIsMerging(false);
-            }
-        };
-
-        // --- EXISTING UTILS & HANDLERS ---
-        const handleSaveAll = () => { /* Kekalkan logik save all sedia ada, cuma pastikan ia support catatan */
+        // DIKEMASKINI: Handle Save All (Disable UI)
+        const handleSaveAll = () => {
              const entriesToSave = dayColumns.map((col, idx) => {
                  const hasContent = sidebarRows.some(row => (col.items[row.id] || []).some(i => i.value && i.value.trim() !== ""));
                  if (!col.rphId && !hasContent && !col.catatan) return null;
@@ -1023,13 +953,35 @@
                  };
              }).filter(Boolean);
              if (entriesToSave.length === 0) { Swal.fire({ icon: 'info', title: 'Tiada Data', text: 'Tiada entri RPH untuk disimpan.', toast: true, position: 'top-end', showConfirmButton: false, timer: 3000 }); return; }
-             if (!window.google || !window.google.script) { Swal.fire({ icon: 'success', title: 'Berjaya', text: 'Semua disimpan (Mode Local).', toast: true, position: 'top-end', showConfirmButton: false, timer: 3000 }); setUnsavedChanges({}); return; }
+             
+             setIsSaving(true); // Disable UI
+
+             if (!window.google || !window.google.script) { 
+                 setTimeout(() => setIsSaving(false), 500);
+                 Swal.fire({ icon: 'success', title: 'Berjaya', text: 'Semua disimpan (Mode Local).', toast: true, position: 'top-end', showConfirmButton: false, timer: 3000 }); 
+                 setUnsavedChanges({}); 
+                 return; 
+             }
              google.script.run.withSuccessHandler((res) => {
+                 setIsSaving(false); // Enable UI back
                  if(res.success) { Swal.fire({ icon: 'success', title: 'Berjaya', text: res.message, toast: true, position: 'top-end', showConfirmButton: false, timer: 3000 }); if (res.savedEntries) { const newCols = [...dayColumns]; res.savedEntries.forEach(saved => { const colIdx = newCols.findIndex(c => c.schedId === saved.id_jadual || c.fullDate === saved.tarikh); if (colIdx !== -1) newCols[colIdx].rphId = saved.rphId; }); setDayColumns(newCols); } setUnsavedChanges({}); } else { Swal.fire('Ralat', res.message, 'error'); }
-             }).apiSimpanRPH(JSON.stringify(entriesToSave));
+             })
+             .withFailureHandler(() => setIsSaving(false))
+             .apiSimpanRPH(JSON.stringify(entriesToSave));
         };
-        const handleWeekChange = (newVal) => { if (Object.keys(unsavedChanges).length > 0) { Swal.fire({ title: 'Perubahan Belum Disimpan', text: "Simpan perubahan?", icon: 'warning', showCancelButton: true, confirmButtonText: 'Ya, Simpan' }).then((result) => { if (result.isConfirmed) { handleSaveAll(); setSelectedWeek(newVal); setTimeout(() => loadRPHForView(newVal, selectedClassId, (window.google ? [] : []), rphData, weeks), 500); } else if (result.dismiss === Swal.DismissReason.cancel) { setSelectedWeek(newVal); setUnsavedChanges({}); if(window.google) google.script.run.withSuccessHandler((ctx) => { setRphData(ctx.rphEntries); loadRPHForView(newVal, selectedClassId, ctx.schedules, ctx.rphEntries, ctx.weeks, null, ctx.replacementDays); }).apiGetRPHContext(); else loadRPHForView(newVal, selectedClassId, [], rphData, weeks); } }); } else { setSelectedWeek(newVal); if(window.google) { google.script.run.withSuccessHandler((ctx) => { setRphData(ctx.rphEntries); loadRPHForView(newVal, selectedClassId, ctx.schedules, ctx.rphEntries, ctx.weeks, null, ctx.replacementDays); }).apiGetRPHContext(); } else { loadRPHForView(newVal, selectedClassId, [], rphData, weeks); } } };
-        const handleClassChange = (newVal) => { if (Object.keys(unsavedChanges).length > 0) { Swal.fire({ title: 'Perubahan Belum Disimpan', text: "Simpan perubahan?", icon: 'warning', showCancelButton: true, confirmButtonText: 'Ya, Simpan' }).then((result) => { if (result.isConfirmed) { handleSaveAll(); setSelectedClassId(newVal); if(window.google) google.script.run.withSuccessHandler((ctx) => { setRphData(ctx.rphEntries); loadRPHForView(selectedWeek, newVal, ctx.schedules, ctx.rphEntries, ctx.weeks, null, ctx.replacementDays); }).apiGetRPHContext(); } else if (result.dismiss === Swal.DismissReason.cancel) { setSelectedClassId(newVal); setUnsavedChanges({}); if(window.google) google.script.run.withSuccessHandler((ctx) => { loadRPHForView(selectedWeek, newVal, ctx.schedules, ctx.rphEntries, ctx.weeks, null, ctx.replacementDays); }).apiGetRPHContext(); } }); } else { setSelectedClassId(newVal); if(window.google) { google.script.run.withSuccessHandler((ctx) => { loadRPHForView(selectedWeek, newVal, ctx.schedules, ctx.rphEntries, ctx.weeks, null, ctx.replacementDays); }).apiGetRPHContext(); } } };
+
+        const handleWeekChange = (newVal) => {
+            setOriginalContentMap({});
+            setIsTranslatedMap([false, false, false, false, false]);
+
+            if (Object.keys(unsavedChanges).length > 0) { Swal.fire({ title: 'Perubahan Belum Disimpan', text: "Simpan perubahan?", icon: 'warning', showCancelButton: true, confirmButtonText: 'Ya, Simpan' }).then((result) => { if (result.isConfirmed) { handleSaveAll(); setSelectedWeek(newVal); setTimeout(() => loadRPHForView(newVal, selectedClassId, (window.google ? [] : []), rphData, weeks), 500); } else if (result.dismiss === Swal.DismissReason.cancel) { setSelectedWeek(newVal); setUnsavedChanges({}); if(window.google) google.script.run.withSuccessHandler((ctx) => { setRphData(ctx.rphEntries); loadRPHForView(newVal, selectedClassId, ctx.schedules, ctx.rphEntries, ctx.weeks, null, ctx.replacementDays, ctx.subjectConfig); }).apiGetRPHContext(false); else loadRPHForView(newVal, selectedClassId, [], rphData, weeks); } }); } else { setSelectedWeek(newVal); if(window.google) { google.script.run.withSuccessHandler((ctx) => { setRphData(ctx.rphEntries); loadRPHForView(newVal, selectedClassId, ctx.schedules, ctx.rphEntries, ctx.weeks, null, ctx.replacementDays, ctx.subjectConfig); }).apiGetRPHContext(false); } else { loadRPHForView(newVal, selectedClassId, [], rphData, weeks); } } 
+        };
+        const handleClassChange = (newVal) => { 
+            setOriginalContentMap({});
+            setIsTranslatedMap([false, false, false, false, false]);
+
+            if (Object.keys(unsavedChanges).length > 0) { Swal.fire({ title: 'Perubahan Belum Disimpan', text: "Simpan perubahan?", icon: 'warning', showCancelButton: true, confirmButtonText: 'Ya, Simpan' }).then((result) => { if (result.isConfirmed) { handleSaveAll(); setSelectedClassId(newVal); if(window.google) google.script.run.withSuccessHandler((ctx) => { setRphData(ctx.rphEntries); loadRPHForView(selectedWeek, newVal, ctx.schedules, ctx.rphEntries, ctx.weeks, null, ctx.replacementDays, ctx.subjectConfig); }).apiGetRPHContext(false); } else if (result.dismiss === Swal.DismissReason.cancel) { setSelectedClassId(newVal); setUnsavedChanges({}); if(window.google) google.script.run.withSuccessHandler((ctx) => { loadRPHForView(selectedWeek, newVal, ctx.schedules, ctx.rphEntries, ctx.weeks, null, ctx.replacementDays, ctx.subjectConfig); }).apiGetRPHContext(false); } }); } else { setSelectedClassId(newVal); if(window.google) { google.script.run.withSuccessHandler((ctx) => { loadRPHForView(selectedWeek, newVal, ctx.schedules, ctx.rphEntries, ctx.weeks, null, ctx.replacementDays, ctx.subjectConfig); }).apiGetRPHContext(false); } } 
+        };
         const handleLanguageChange = (targetLang) => { const currentLang = language; const selectedLangObj = languageOptions.find(l => l.value === targetLang); setTextDirection(selectedLangObj.dir); const currentDays = daysDictionary[currentLang]; const targetDays = daysDictionary[targetLang]; if (currentDays && targetDays) { const newColumns = dayColumns.map(col => { const dayIndex = currentDays.indexOf(col.day); if (dayIndex !== -1 && targetDays[dayIndex]) { return { ...col, day: targetDays[dayIndex] }; } return col; }); setDayColumns(newColumns); } const currentLangKey = langKeyMap[currentLang]; const targetLangKey = langKeyMap[targetLang]; const currentSidebarList = groupedSidebarOptions[currentLangKey]; const targetSidebarList = groupedSidebarOptions[targetLangKey]; if (currentSidebarList && targetSidebarList) { const newRows = sidebarRows.map(row => { const rowIndex = currentSidebarList.indexOf(row.label); if (rowIndex !== -1 && targetSidebarList[rowIndex]) { return { ...row, label: targetSidebarList[rowIndex] }; } return row; }); setSidebarRows(newRows); } setLanguage(targetLang); };
         const handleTranslateDay = async (colIndex) => { const col = dayColumns[colIndex]; setOriginalContentMap(prev => ({ ...prev, [colIndex]: JSON.parse(JSON.stringify(col.items)) })); const contentToTranslate = {}; let hasContent = false; sidebarRows.forEach(row => { const items = col.items[row.id]; if (items && items.length > 0) { contentToTranslate[row.id] = items.map(i => i.value); hasContent = true; } }); if (!hasContent) { Swal.fire('Info', 'Tiada kandungan.', 'info'); return; } const selectedLangObj = languageOptions.find(l => l.value === language); const prompt = `Translate to ${selectedLangObj.prompt}. Return strictly valid JSON. Input: ${JSON.stringify(contentToTranslate)}`; setIsTranslating(true); try { const result = await callGeminiAPI(prompt); if (typeof result !== 'object') throw new Error("Invalid JSON"); const newColumns = [...dayColumns]; Object.keys(result).forEach(rowId => { if (newColumns[colIndex].items[rowId]) { newColumns[colIndex].items[rowId] = newColumns[colIndex].items[rowId].map((item, idx) => ({ ...item, value: result[rowId][idx] || item.value })); } }); setDayColumns(newColumns); const newTranslatedMap = [...isTranslatedMap]; newTranslatedMap[colIndex] = true; setIsTranslatedMap(newTranslatedMap); setUnsavedChanges({...unsavedChanges, [colIndex]: true}); } catch (error) { console.error(error); Swal.fire('Ralat', 'Gagal menterjemah.', 'error'); } finally { setIsTranslating(false); } };
         const handleUndoTranslation = (colIndex) => { if (originalContentMap[colIndex]) { const newColumns = [...dayColumns]; newColumns[colIndex].items = JSON.parse(JSON.stringify(originalContentMap[colIndex])); setDayColumns(newColumns); const newTranslatedMap = [...isTranslatedMap]; newTranslatedMap[colIndex] = false; setIsTranslatedMap(newTranslatedMap); setUnsavedChanges({...unsavedChanges, [colIndex]: true}); } };
@@ -1085,7 +1037,8 @@
                             <div className="flex items-center gap-1 mx-auto bg-gray-100 p-1 rounded-lg">
                                 <span className="text-[10px] font-bold text-gray-400 uppercase px-1">MINGGU</span>
                                 {/* NILAI menuWidth=250 YANG USTAZ TETAPKAN MANUAL - JANGAN UBAH */}
-                                <HeaderDropdown value={selectedWeek} options={weeks} onChange={handleWeekChange} alignRight={true} menuWidth={250} />
+                                {/* DISABLE SEMASA SIMPAN */}
+                                <HeaderDropdown value={selectedWeek} options={weeks} onChange={handleWeekChange} alignRight={true} menuWidth={250} disabled={isSaving} />
                             </div>
 
                             <div className="flex items-center gap-2 pl-1 sm:pl-3 ml-0 sm:ml-1 border-l border-gray-300 sm:border-none bg-gray-100 p-1 rounded-lg">
@@ -1102,11 +1055,12 @@
 
                     <div className="flex items-center justify-between gap-3 bg-indigo-50/50 p-2 rounded-lg border border-indigo-100">
                         <div className="flex-1 min-w-0">
-                            {/* CLASS BADGE DROPDOWN (Dynamic Options) */}
-                            <ClassBadgeDropdown selectedId={selectedClassId} options={classOptions} onChange={handleClassChange} />
+                            {/* CLASS BADGE DROPDOWN (Dynamic Options) - DISABLE SEMASA SIMPAN */}
+                            <ClassBadgeDropdown selectedId={selectedClassId} options={classOptions} onChange={handleClassChange} disabled={isSaving} />
                         </div>
                         <div className="flex-shrink-0 w-18">
-                            <LanguageDropdown value={language} options={languageOptions} onChange={handleLanguageChange} />
+                            {/* LANGUAGE DROPDOWN - DISABLE SEMASA SIMPAN */}
+                            <LanguageDropdown value={language} options={languageOptions} onChange={handleLanguageChange} disabled={isSaving} />
                         </div>
                     </div>
                 </div>
@@ -1122,17 +1076,17 @@
                            <th className="sticky-corner sticky top-0 left-0 bg-gray-50 border-r-2 border-b-2 border-gray-300 w-[40vw] max-w-[300px] p-0 shadow-[2px_2px_5px_-2px_rgba(0,0,0,0.1)] align-top">
                               <div className="p-3 flex flex-col justify-center gap-2 h-20 relative">
                                 <div className="flex justify-between items-center w-full">
-                                    <button onClick={() => setIsSidebarEditMode(!isSidebarEditMode)} className={`p-1.5 rounded transition-colors ${isSidebarEditMode ? 'bg-blue-100 text-blue-700' : 'bg-gray-200 text-gray-600 hover:bg-gray-300'}`} title="Mod Ubah">
+                                    <button onClick={() => setIsSidebarEditMode(!isSidebarEditMode)} className={`p-1.5 rounded transition-colors ${isSidebarEditMode ? 'bg-blue-100 text-blue-700' : 'bg-gray-200 text-gray-600 hover:bg-gray-300'} ${isSaving ? 'opacity-50 cursor-not-allowed' : ''}`} disabled={isSaving} title="Mod Ubah">
                                         <IconEdit size={14} />
                                     </button>
                                     <span className="text-xs font-black text-gray-600 uppercase tracking-widest text-center flex-1">PERKARA</span>
-                                    {/* MultiSelectTransfer: Sidebar - Font dikendalikan secara internal mengikut Group */}
-                                    <MultiSelectTransfer options={groupedSidebarOptions} onTransfer={handleAddSidebarRows} variant="sidebar" />
+                                    {/* MultiSelectTransfer: Sidebar - DISABLE SEMASA SIMPAN */}
+                                    <MultiSelectTransfer options={groupedSidebarOptions} onTransfer={handleAddSidebarRows} variant="sidebar" disabled={isSaving} />
                                 </div>
                                 <div className={`flex gap-2 justify-center transition-all duration-300 ${isSidebarEditMode ? 'opacity-100 max-h-8' : 'opacity-0 max-h-0 overflow-hidden pointer-events-none'}`}>
-                                     <button onClick={moveSidebarRowsUp} className="px-2 py-0.5 text-gray-600 hover:text-blue-600 text-[10px] font-bold uppercase hover:bg-gray-200 rounded border border-gray-300">NAIK</button>
-                                     <button onClick={confirmDeleteRows} className="px-2 py-0.5 text-red-600 hover:text-white hover:bg-red-500 rounded flex items-center justify-center border border-red-200" title="Padam Terpilih"><IconTrash size={14}/></button>
-                                     <button onClick={moveSidebarRowsDown} className="px-2 py-0.5 text-gray-600 hover:text-blue-600 text-[10px] font-bold uppercase hover:bg-gray-200 rounded border border-gray-300">TURUN</button>
+                                     <button onClick={moveSidebarRowsUp} className="px-2 py-0.5 text-gray-600 hover:text-blue-600 text-[10px] font-bold uppercase hover:bg-gray-200 rounded border border-gray-300" disabled={isSaving}>NAIK</button>
+                                     <button onClick={confirmDeleteRows} className="px-2 py-0.5 text-red-600 hover:text-white hover:bg-red-500 rounded flex items-center justify-center border border-red-200" title="Padam Terpilih" disabled={isSaving}><IconTrash size={14}/></button>
+                                     <button onClick={moveSidebarRowsDown} className="px-2 py-0.5 text-gray-600 hover:text-blue-600 text-[10px] font-bold uppercase hover:bg-gray-200 rounded border border-gray-300" disabled={isSaving}>TURUN</button>
                                 </div>
                               </div>
                            </th>
@@ -1147,17 +1101,18 @@
                                   <th key={colIndex} className={`sticky-header sticky top-0 border-r-2 border-b-2 border-gray-300 p-0 min-w-[300px] max-w-[400px] transition-colors duration-300 ${col.catatan ? 'bg-gray-200' : 'bg-gray-50'}`}>
                                       <div className="flex flex-col gap-1 p-2 h-20 justify-center day-header-container">
                                           <div className="flex justify-between items-center px-1">
-                                              <button onClick={() => handleSaveDay(colIndex)} className={`p-1.5 rounded transition ${col.catatan ? 'text-gray-400 cursor-not-allowed' : 'text-blue-600 hover:bg-blue-50'}`} disabled={!!col.catatan} title={col.catatan ? "Dilumpuhkan (Ada Catatan)" : "Simpan Hari Ini"}>
-                                                  <IconSave size={16} />
+                                              {/* DISABLE SEMASA SIMPAN */}
+                                              <button onClick={() => handleSaveDay(colIndex)} className={`p-1.5 rounded transition ${col.catatan || isSaving ? 'text-gray-400 cursor-not-allowed' : 'text-blue-600 hover:bg-blue-50'}`} disabled={!!col.catatan || isSaving} title={col.catatan ? "Dilumpuhkan (Ada Catatan)" : "Simpan Hari Ini"}>
+                                                  {isSaving ? <span className="animate-spin-slow inline-block">⏳</span> : <IconSave size={16} />}
                                               </button>
                                               {/* HEADER HARI: Menggunakan fontClass global */}
                                               <span dir={getGlobalTextDir(language)} className={`day-header-text-clamp ${isGlobalArabicLang(language) ? 'font-arabic' : globalFontClass}`} > {col.day} </span>
 
-                                              {/* DROPDOWN CATATAN TIADA RPH - PORTAL */}
-                                              <NoRPHDropdown onSelect={(val) => handleCatatanSelect(colIndex, val)} />
+                                              {/* DROPDOWN CATATAN TIADA RPH - PORTAL - DISABLE SEMASA SIMPAN */}
+                                              <NoRPHDropdown onSelect={(val) => handleCatatanSelect(colIndex, val)} disabled={isSaving || !!col.catatan} />
                                           </div>
                                           <div className="flex items-center justify-between gap-2 px-1 w-full text-[12px]">
-                                              <button className="p-1.5 text-green-600 hover:bg-green-50 rounded transition" title="Muat Turun"><IconDownload size={16} /></button>
+                                              <button className="p-1.5 text-green-600 hover:bg-green-50 rounded transition" title="Muat Turun" disabled={isSaving}><IconDownload size={16} /></button>
                                               <span className="font-black text-white bg-pink-500 px-2 py-0.5 rounded shadow-sm flex items-center gap-1"><IconCalendar size={12} /> {col.date}</span>
                                               <span className="font-black text-white bg-indigo-500 px-2 py-0.5 rounded shadow-sm flex items-center gap-1"><IconClock size={12} /> {col.times || '-'}</span>
                                               
@@ -1217,12 +1172,12 @@
                                 {dayColumns.map((col, colIndex) => (
                                     <td key={colIndex} className={`border-b-2 border-r-2 border-gray-300 p-2 align-top transition-colors duration-300 min-w-[300px] max-w-[400px] ${col.catatan ? 'bg-gray-100' : (unsavedChanges[colIndex] ? 'bg-yellow-50' : 'bg-white')}`}>
                                         <div className={`flex flex-col gap-2 h-full relative ${col.catatan ? 'opacity-60 pointer-events-none select-none grayscale' : ''}`}>
-                                            {/* Dropdown Input: Font standard */}
-                                            <MultiSelectTransfer options={dropdownOptions} onTransfer={(texts) => addItemsFromDropdown(colIndex, row.id, texts)} placeholder="Tambah..." variant="floating" disabled={!!col.catatan} />
+                                            {/* Dropdown Input: Font standard - DISABLE SEMASA SIMPAN */}
+                                            <MultiSelectTransfer options={dropdownOptions} onTransfer={(texts) => addItemsFromDropdown(colIndex, row.id, texts)} placeholder="Tambah..." variant="floating" disabled={!!col.catatan || isSaving} />
                                             <div className="min-h-[20px] space-y-2 flex-1" onDragOver={(e) => !col.catatan && e.preventDefault()} onDrop={(e) => { if(col.catatan) return; e.preventDefault(); const data = e.dataTransfer.getData('application/json'); if(data) handleDrop(JSON.parse(data), colIndex, row.id, (col.items[row.id] || []).length); }}>
                                                 {(col.items[row.id] || []).map((item, index) => (
-                                                    /* InputItem: Menghantar globalFontClass ke komponen anak */
-                                                    <InputItem key={item.id} item={item} colIndex={colIndex} rowId={row.id} itemIndex={index} isDeleteMode={deleteModes[colIndex]} onCheck={() => toggleItemCheck(colIndex, row.id, item.id)} onChange={(val) => updateItemValue(colIndex, row.id, item.id, val)} onDragStart={handleDragStart} onDragOver={handleDragOver} onDrop={handleDrop} onDragEnter={() => {}} onDragLeave={() => {}} textDirection={textDirection} fontClass={globalFontClass} disabled={!!col.catatan} />
+                                                    /* InputItem: Menghantar globalFontClass ke komponen anak - DISABLE SEMASA SIMPAN */
+                                                    <InputItem key={item.id} item={item} colIndex={colIndex} rowId={row.id} itemIndex={index} isDeleteMode={deleteModes[colIndex]} onCheck={() => toggleItemCheck(colIndex, row.id, item.id)} onChange={(val) => updateItemValue(colIndex, row.id, item.id, val)} onDragStart={handleDragStart} onDragOver={handleDragOver} onDrop={handleDrop} onDragEnter={() => {}} onDragLeave={() => {}} textDirection={textDirection} fontClass={globalFontClass} disabled={!!col.catatan || isSaving} />
                                                 ))}
                                             </div>
                                         </div>
@@ -1232,32 +1187,35 @@
                         ))}
                      </tbody>
 
-                     {/* FOOTER ACTIONS (Kekal Sama) */}
+                     {/* FOOTER ACTIONS - DISABLE SEMASA SIMPAN */}
                      <tfoot>
                         <tr>
                             <td className="sticky-footer-corner sticky bottom-0 left-0 bg-gray-100 border-t border-r border-gray-300 p-2 shadow-[2px_-2px_5px_-2px_rgba(0,0,0,0.1)]">
                                 <div className="grid grid-cols-3 gap-1">
-                                    <button className="bg-purple-600 hover:bg-purple-700 text-white rounded py-1.5 px-1 text-[9px] font-bold flex flex-col items-center justify-center gap-0.5 shadow-sm"><IconSparkles size={12} /><span>SEMUA</span></button>
-                                    <button className="bg-green-600 hover:bg-green-700 text-white rounded py-1.5 px-1 text-[9px] font-bold flex flex-col items-center justify-center gap-0.5 shadow-sm"><IconDownload size={12} /><span>SEMUA</span></button>
-                                    <button onClick={handleSaveAll} className="bg-blue-600 hover:bg-blue-700 text-white rounded py-1.5 px-1 text-[9px] font-bold flex flex-col items-center justify-center gap-0.5 shadow-sm"><IconSave size={12} /><span>SEMUA</span></button>
+                                    <button className={`bg-purple-600 hover:bg-purple-700 text-white rounded py-1.5 px-1 text-[9px] font-bold flex flex-col items-center justify-center gap-0.5 shadow-sm ${isSaving ? 'opacity-50 cursor-not-allowed' : ''}`} disabled={isSaving}><IconSparkles size={12} /><span>SEMUA</span></button>
+                                    <button className={`bg-green-600 hover:bg-green-700 text-white rounded py-1.5 px-1 text-[9px] font-bold flex flex-col items-center justify-center gap-0.5 shadow-sm ${isSaving ? 'opacity-50 cursor-not-allowed' : ''}`} disabled={isSaving}><IconDownload size={12} /><span>SEMUA</span></button>
+                                    <button onClick={handleSaveAll} className={`bg-blue-600 hover:bg-blue-700 text-white rounded py-1.5 px-1 text-[9px] font-bold flex flex-col items-center justify-center gap-0.5 shadow-sm ${isSaving ? 'opacity-50 cursor-not-allowed' : ''}`} disabled={isSaving}>
+                                        {isSaving ? <span className="animate-spin-slow">⏳</span> : <IconSave size={12} />}
+                                        <span>SEMUA</span>
+                                    </button>
                                 </div>
                             </td>
 
                             {dayColumns.map((col, colIndex) => (
                                 <td key={colIndex} className={`sticky-footer sticky bottom-0 border-t border-r border-gray-300 p-2 ${col.catatan ? 'bg-gray-200' : 'bg-gray-50'}`}>
-                                    <div className={`flex items-center justify-between gap-1 ${col.catatan ? 'opacity-50 pointer-events-none' : ''}`}>
-                                        <button className="h-8 w-8 flex items-center justify-center text-purple-600 hover:bg-purple-100 rounded" title="Jana AI"><IconSparkles size={14} /></button>
+                                    <div className={`flex items-center justify-between gap-1 ${col.catatan || isSaving ? 'opacity-50 pointer-events-none' : ''}`}>
+                                        <button className="h-8 w-8 flex items-center justify-center text-purple-600 hover:bg-purple-100 rounded" title="Jana AI" disabled={isSaving}><IconSparkles size={14} /></button>
                                         {isTranslatedMap[colIndex] ? (
-                                            <button onClick={() => handleUndoTranslation(colIndex)} className="h-8 w-8 flex items-center justify-center text-red-600 hover:bg-red-100 rounded" title="Kembalikan"><IconUndo size={14} /></button>
+                                            <button onClick={() => handleUndoTranslation(colIndex)} className="h-8 w-8 flex items-center justify-center text-red-600 hover:bg-red-100 rounded" title="Kembalikan" disabled={isSaving}><IconUndo size={14} /></button>
                                         ) : (
-                                            <button onClick={() => handleTranslateDay(colIndex)} className="h-8 w-8 flex items-center justify-center text-indigo-600 hover:bg-indigo-100 rounded" title="Terjemah"><IconGlobe size={14} /></button>
+                                            <button onClick={() => handleTranslateDay(colIndex)} className="h-8 w-8 flex items-center justify-center text-indigo-600 hover:bg-indigo-100 rounded" title="Terjemah" disabled={isSaving}><IconGlobe size={14} /></button>
                                         )}
                                         {/* BUTANG GABUNG MASUK TEKS RPH */}
-                                        <button onClick={() => handleOpenMergeModal(colIndex)} className="h-8 w-8 flex items-center justify-center text-teal-600 hover:bg-teal-100 rounded" title="Gabung Masuk Teks RPH"><IconPuzzle size={14} /></button>
+                                        <button onClick={() => handleOpenMergeModal(colIndex)} className="h-8 w-8 flex items-center justify-center text-teal-600 hover:bg-teal-100 rounded" title="Gabung Masuk Teks RPH" disabled={isSaving}><IconPuzzle size={14} /></button>
                                         
-                                        <button onClick={() => handleCopyDay(colIndex)} className="h-8 w-8 flex items-center justify-center text-gray-500 hover:bg-gray-200 rounded" title="Salin"><IconCopy size={14} /></button>
-                                        <button onClick={() => handlePasteDay(colIndex)} className="h-8 w-8 flex items-center justify-center text-orange-500 hover:bg-orange-100 rounded" title="Tampal"><IconPaste size={14} /></button>
-                                        <button onClick={() => toggleDeleteMode(colIndex)} className={`h-8 w-8 flex items-center justify-center rounded transition-all ${deleteModes[colIndex] ? 'bg-red-500 text-white' : 'text-red-500 hover:bg-red-100'}`} title="Padam"><IconTrash size={14} /></button>
+                                        <button onClick={() => handleCopyDay(colIndex)} className="h-8 w-8 flex items-center justify-center text-gray-500 hover:bg-gray-200 rounded" title="Salin" disabled={isSaving}><IconCopy size={14} /></button>
+                                        <button onClick={() => handlePasteDay(colIndex)} className="h-8 w-8 flex items-center justify-center text-orange-500 hover:bg-orange-100 rounded" title="Tampal" disabled={isSaving}><IconPaste size={14} /></button>
+                                        <button onClick={() => toggleDeleteMode(colIndex)} className={`h-8 w-8 flex items-center justify-center rounded transition-all ${deleteModes[colIndex] ? 'bg-red-500 text-white' : 'text-red-500 hover:bg-red-100'}`} title="Padam" disabled={isSaving}><IconTrash size={14} /></button>
                                     </div>
                                 </td>
                             ))}
