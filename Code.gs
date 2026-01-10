@@ -13,11 +13,11 @@ function doGet(e) {
   if (!userInfo.authorized) {
     return HtmlService.createHtmlOutput(
       '<div style="font-family:sans-serif; text-align:center; margin-top:50px;">' +
-        "<h1>Akses Ditolak</h1>" +
-        "<p>Emel anda (" +
-        userInfo.email +
-        ") tidak didaftarkan dalam sistem SenaraiGuru.</p>" +
-        "<p>Sila hubungi pentadbir sistem.</p></div>"
+      "<h1>Akses Ditolak</h1>" +
+      "<p>Emel anda (" +
+      userInfo.email +
+      ") tidak didaftarkan dalam sistem SenaraiGuru.</p>" +
+      "<p>Sila hubungi pentadbir sistem.</p></div>"
     )
       .setTitle("Akses Ditolak")
       .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
@@ -380,34 +380,34 @@ function getSheetMataPelajaran() {
 function getCachedMataPelajaranMap() {
   var cache = CacheService.getUserCache();
   var cachedData = cache.get("matapelajaran_config");
-  
+
   if (cachedData) {
     return JSON.parse(cachedData);
   }
-  
+
   var sheet = getSheetMataPelajaran();
   var data = sheet.getDataRange().getValues().slice(1); // Skip header
-  
+
   var configMap = {};
-  
-  data.forEach(function(row) {
+
+  data.forEach(function (row) {
     var subject = String(row[0]).trim();
     var form = String(row[1]).trim();
     var lang = String(row[2]).trim();
     var sidebarStr = String(row[3]).trim();
-    
+
     // Kunci unik: "Subject_Form" (Contoh: "Bahasa Arab_1")
     var key = subject + "_" + form;
-    
+
     configMap[key] = {
       bahasa: lang,
-      perkara: sidebarStr.split("|").map(function(s){ return s.trim(); })
+      perkara: sidebarStr.split("|").map(function (s) { return s.trim(); })
     };
   });
-  
+
   // Simpan dalam cache selama 6 jam (21600 saat)
   cache.put("matapelajaran_config", JSON.stringify(configMap), 21600);
-  
+
   return configMap;
 }
 
@@ -427,37 +427,37 @@ function apiGetRPHContext(needSubjectConfig, needWeeksData) {
   // 1. Dapatkan Senarai Minggu (Jika diminta)
   var weeksData = [];
   var defaultWeekValue = "";
-  
+
   if (needWeeksData === true || needWeeksData === undefined) {
-      var cachedWeeks = cache.get("weeks_list");
-      
-      if (cachedWeeks) {
-        weeksData = JSON.parse(cachedWeeks);
-      } else {
-        weeksData = processCalendarWeeks(); 
-        if (weeksData.length > 0) {
-          cache.put("weeks_list", JSON.stringify(weeksData), 21600); 
-        }
-      }
+    var cachedWeeks = cache.get("weeks_list");
 
-      // Tentukan Minggu Semasa (Hanya jika kita return weeksData)
+    if (cachedWeeks) {
+      weeksData = JSON.parse(cachedWeeks);
+    } else {
+      weeksData = processCalendarWeeks();
       if (weeksData.length > 0) {
-        var today = new Date();
-        var currentWeek = weeksData[0]; // Default M1
-
-        for (var i = 0; i < weeksData.length; i++) {
-          var wStart = new Date(weeksData[i].startDate);
-          var wEnd = new Date(weeksData[i].endDate);
-          if (today >= wStart && today <= wEnd) {
-            currentWeek = weeksData[i];
-            break;
-          }
-          if (today > wEnd) {
-            currentWeek = weeksData[i];
-          }
-        }
-        defaultWeekValue = currentWeek ? currentWeek.value : "";
+        cache.put("weeks_list", JSON.stringify(weeksData), 21600);
       }
+    }
+
+    // Tentukan Minggu Semasa (Hanya jika kita return weeksData)
+    if (weeksData.length > 0) {
+      var today = new Date();
+      var currentWeek = weeksData[0]; // Default M1
+
+      for (var i = 0; i < weeksData.length; i++) {
+        var wStart = new Date(weeksData[i].startDate);
+        var wEnd = new Date(weeksData[i].endDate);
+        if (today >= wStart && today <= wEnd) {
+          currentWeek = weeksData[i];
+          break;
+        }
+        if (today > wEnd) {
+          currentWeek = weeksData[i];
+        }
+      }
+      defaultWeekValue = currentWeek ? currentWeek.value : "";
+    }
   }
 
   // 2. Dapatkan Jadual Guru (Sentiasa perlu yang terkini)
@@ -505,7 +505,7 @@ function apiGetRPHContext(needSubjectConfig, needWeeksData) {
   // 4. Konfigurasi Mata Pelajaran (Jika diminta)
   var mataPelajaranConfig = {};
   if (needSubjectConfig === true || needSubjectConfig === undefined) {
-      mataPelajaranConfig = getCachedMataPelajaranMap();
+    mataPelajaranConfig = getCachedMataPelajaranMap();
   }
 
   // 5. Dapatkan Data Hari Ganti
@@ -519,8 +519,8 @@ function apiGetRPHContext(needSubjectConfig, needWeeksData) {
 
       if (dateGanti instanceof Date && dateCutiGanti instanceof Date) {
         replacementDays.push({
-          actualDate: formatDateYMD(dateGanti), 
-          originalDate: formatDateYMD(dateCutiGanti), 
+          actualDate: formatDateYMD(dateGanti),
+          originalDate: formatDateYMD(dateCutiGanti),
         });
       }
     });
@@ -531,7 +531,7 @@ function apiGetRPHContext(needSubjectConfig, needWeeksData) {
     defaultWeekValue: defaultWeekValue, // Akan kosong jika needWeeksData=false
     schedules: teacherSchedule,
     rphEntries: teacherRPH,
-    replacementDays: replacementDays, 
+    replacementDays: replacementDays,
     subjectConfig: mataPelajaranConfig, // Akan kosong jika client dah ada (needSubjectConfig=false)
   };
 }
@@ -539,7 +539,7 @@ function apiGetRPHContext(needSubjectConfig, needWeeksData) {
 // Proses KalendarCuti kepada format Minggu
 function processCalendarWeeks() {
   var sheet = getSheetKalendar();
-  if (!sheet) return []; 
+  if (!sheet) return [];
 
   var dates = sheet
     .getRange("A2:A" + sheet.getLastRow())
@@ -563,22 +563,27 @@ function processCalendarWeeks() {
   var currentWeekStart = null;
   var currentWeekEnd = null;
 
+  var daysInWeek = []; // Simpan tarikh-tarikh persekolahan dalam minggu ni
+
   for (var i = 0; i < dates.length; i++) {
     var d = dates[i];
 
     if (currentWeekStart === null) {
       currentWeekStart = d;
-      currentWeekEnd = d; 
+      currentWeekEnd = d;
+      daysInWeek = [];
     }
 
-    var startDay = currentWeekStart.getDay(); 
+    var startDay = currentWeekStart.getDay();
     var sundayOfStart = new Date(currentWeekStart);
     sundayOfStart.setDate(currentWeekStart.getDate() - startDay);
 
     var saturdayOfStart = new Date(sundayOfStart);
     saturdayOfStart.setDate(sundayOfStart.getDate() + 6);
+    saturdayOfStart.setHours(23, 59, 59, 999);
 
     if (d > saturdayOfStart) {
+      // Minggu dah tamat, push minggu lepas
       weeks.push({
         label:
           "M" +
@@ -590,16 +595,27 @@ function processCalendarWeeks() {
         value: "week-" + weekNum,
         startDate: formatDateYMD(currentWeekStart),
         endDate: formatDateYMD(currentWeekEnd),
+        days: daysInWeek // Attach days list
       });
       weekNum++;
       currentWeekStart = d;
       currentWeekEnd = d;
+      daysInWeek = []; // Reset days
     } else {
       currentWeekEnd = d;
     }
+
+    // Add current date to daysInWeek if it is within range (which it is)
+    // Format day object: { date: "YYYY-MM-DD", name: "AHAD", dayIdx: 0-6 }
+    daysInWeek.push({
+      date: formatDateYMD(d),
+      name: getDayNameLocal(d),
+      dayIdx: d.getDay()
+    });
   }
 
-  if (currentWeekStart) {
+  // Push last week
+  if (currentWeekStart !== null) {
     weeks.push({
       label:
         "M" +
@@ -611,10 +627,17 @@ function processCalendarWeeks() {
       value: "week-" + weekNum,
       startDate: formatDateYMD(currentWeekStart),
       endDate: formatDateYMD(currentWeekEnd),
+      days: daysInWeek
     });
   }
 
   return weeks;
+}
+
+// Helper Day Name
+function getDayNameLocal(d) {
+  var days = ["AHAD", "ISNIN", "SELASA", "RABU", "KHAMIS", "JUMAAT", "SABTU"];
+  return days[d.getDay()];
 }
 
 function formatDateDayMonth(date) {
@@ -649,7 +672,7 @@ function apiSimpanRPH(payloadJson) {
 
     var idMap = {};
     for (var i = 1; i < data.length; i++) {
-      var rowId = data[i][0]; 
+      var rowId = data[i][0];
       if (rowId) idMap[rowId] = i + 1;
     }
 
@@ -677,8 +700,8 @@ function apiSimpanRPH(payloadJson) {
         entry.refleksi,
         entry.catatan || "",
         isNew ? new Date() : data[idMap[rphId] - 1][11],
-        "", 
-        "", 
+        "",
+        "",
         entry.pbd || "",
       ];
 
@@ -687,16 +710,16 @@ function apiSimpanRPH(payloadJson) {
       } else {
         var rowNum = idMap[rphId];
         var originalRow = data[rowNum - 1];
-        rowData[11] = originalRow[11]; 
-        rowData[12] = originalRow[12]; 
-        rowData[13] = originalRow[13]; 
+        rowData[11] = originalRow[11];
+        rowData[12] = originalRow[12];
+        rowData[13] = originalRow[13];
 
         sheet.getRange(rowNum, 1, 1, rowData.length).setValues([rowData]);
       }
 
       savedResults.push({
-        tempId: entry.id, 
-        rphId: rphId, 
+        tempId: entry.id,
+        rphId: rphId,
         tarikh: entry.tarikh,
       });
     });
@@ -718,17 +741,17 @@ function apiSimpanRPH(payloadJson) {
 function apiCallGemini(prompt) {
   try {
     var apiKey = PropertiesService.getScriptProperties().getProperty("GEMINI_API_KEY");
-    
+
     if (!apiKey) {
       throw new Error("API Key Gemini belum dikonfigurasi dalam Script Properties.");
     }
 
     var url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=" + apiKey;
-    
+
     var options = {
-      'method' : 'post',
+      'method': 'post',
       'contentType': 'application/json',
-      'payload' : JSON.stringify({
+      'payload': JSON.stringify({
         contents: [{ parts: [{ text: prompt }] }],
         generationConfig: { responseMimeType: "application/json" }
       }),
@@ -745,13 +768,185 @@ function apiCallGemini(prompt) {
 
     var data = JSON.parse(responseBody);
     var jsonString = data.candidates[0].content.parts[0].text;
-    
+
     jsonString = jsonString.replace(/```json|```/g, '').trim();
-    
+
     return JSON.parse(jsonString);
 
   } catch (e) {
     console.error(e);
     throw new Error("Gagal memproses permintaan AI: " + e.message);
   }
+}
+
+// ==========================================
+// LOGIK PEMANTAUAN RPH (RPH_Pantau.html)
+// ==========================================
+
+/**
+ * API: Dapatkan Data Pemantauan (Semua Guru & RPH Minggu Terpilih)
+ */
+function apiGetPemantauanData(weekValue) {
+  var email = Session.getActiveUser().getEmail();
+
+  // 1. Dapatkan Senarai Minggu & Tentukan Tarikh Mula/Tamat
+  var weeks = processCalendarWeeks();
+  var selectedWeek = weeks.find(function (w) { return w.value === weekValue; });
+
+  if (!selectedWeek && weeks.length > 0) selectedWeek = weeks[0];
+
+  var startDate = selectedWeek ? new Date(selectedWeek.startDate) : new Date();
+  var endDate = selectedWeek ? new Date(selectedWeek.endDate) : new Date();
+  // Set time boundaries
+  startDate.setHours(0, 0, 0, 0);
+  endDate.setHours(23, 59, 59, 999);
+
+  // 2. Dapatkan Senarai Guru (Dari SenaraiGuru)
+  var sheetGuru = SpreadsheetApp.getActiveSpreadsheet().getSheetByName("SenaraiGuru");
+  var rawGuru = sheetGuru ? sheetGuru.getDataRange().getValues().slice(1) : [];
+
+  var teachers = rawGuru.map(function (r) {
+    // A:emel, B:nama, C:panggilan, D:jawatan
+    return {
+      id: r[0], // Gunakan Emel sebagai ID unik buat masa ini, atau mapping lain
+      name: r[1],
+      role: r[3],
+      email: r[0]
+    };
+  });
+
+  // 3. Dapatkan Semua RPH dalam Julat Tarikh
+  var sheetRPH = getSheetRPH();
+  var rawRPH = sheetRPH.getDataRange().getValues().slice(1);
+  var rphEntries = [];
+
+  rawRPH.forEach(function (r) {
+    var rDate = r[3] instanceof Date ? r[3] : new Date(r[3]);
+    // Filter ikut tarikh minggu
+    if (rDate >= startDate && rDate <= endDate) {
+      var isVerified = r[12] ? true : false; // M:tarikh_pengesahan ada isi?
+
+      var content = {};
+      try {
+        content = parseRPHMarkdownSim(r[8]);
+      } catch (e) {
+        content = { topik: "Ralat Parsing", objektif: "", aktiviti: "", refleksi: r[9] };
+      }
+      // Force replace refleksi from column J if available
+      if (r[9]) content.refleksi = r[9];
+
+      rphEntries.push({
+        id: r[0],
+        teacherEmail: r[2], // Foreign Key ke Guru
+        date: formatDateYMD(rDate),
+        subject: r[4],
+        className: r[5],
+        language: r[7], // K: Bahasa
+        status: "SELESAI", // Anggap selesai jika ada rekod
+        verified: isVerified,
+        content: content
+      });
+    }
+  });
+
+  // 4. Tentukan Minggu Semasa (Logic Server-Side yang lebih tepat)
+  var serverToday = new Date();
+  serverToday.setHours(0, 0, 0, 0);
+  var calculatedCurrentWeek = weeks.length > 0 ? weeks[0].value : "";
+
+  for (var w = 0; w < weeks.length; w++) {
+    var wStart = new Date(weeks[w].startDate);
+    var wEnd = new Date(weeks[w].endDate);
+    wEnd.setHours(23, 59, 59, 999); // Hujung hari
+
+    if (serverToday >= wStart && serverToday <= wEnd) {
+      calculatedCurrentWeek = weeks[w].value;
+      break;
+    }
+    if (serverToday > wEnd) {
+      calculatedCurrentWeek = weeks[w].value; // Terus ambil minggu terakhir yang lepas jika tiada match
+    }
+  }
+
+  return {
+    currentWeek: calculatedCurrentWeek, // Gunakan hasil kiraan server
+    weeks: weeks,
+    teachers: teachers,
+    rphData: rphEntries
+  };
+}
+
+// Helper untuk parse RPH Markdown kepada JSON (Ordered)
+// Format output: Array of { key: "Tajuk", content: "Isi..." }
+// Penting untuk kekalkan susunan asal markdown.
+function parseRPHMarkdownSim(md) {
+  if (!md) return [];
+
+  var result = [];
+  var lines = md.split("\n");
+  var currentKey = "Catatan";
+  var currentContent = [];
+
+  // Flag untuk detect jika header pertama dijumpai
+  var firstHeaderFound = false;
+
+  lines.forEach(function (line) {
+    line = line.trim();
+    if (!line) return;
+
+    if (line.startsWith("##")) {
+      // Simpan content sebelum ini (jika bukan permulaan kosong)
+      if (firstHeaderFound || currentContent.length > 0) {
+        result.push({
+          key: currentKey,
+          content: currentContent.join("\n")
+        });
+      }
+
+      // Set key baru
+      currentKey = line.replace(/#/g, "").trim();
+      currentContent = [];
+      firstHeaderFound = true;
+    } else if (line.startsWith("-")) {
+      currentContent.push(line);
+    } else {
+      currentContent.push(line);
+    }
+  });
+
+  // Simpan blok terakhir
+  if (currentContent.length > 0 || firstHeaderFound) {
+    result.push({
+      key: currentKey,
+      content: currentContent.join("\n")
+    });
+  }
+
+  return result;
+}
+
+/**
+ * API: Pengesahan RPH
+ */
+function apiVerifyRPH(rphId, shouldVerify) {
+  var email = Session.getActiveUser().getEmail(); // Pengesah
+  var sheet = getSheetRPH();
+  var data = sheet.getDataRange().getValues();
+
+  for (var i = 1; i < data.length; i++) {
+    if (data[i][0] == rphId) {
+      // Jumpa row
+      var rowNum = i + 1;
+      if (shouldVerify) {
+        // M:tarikh_pengesahan, N:emel_pengesah
+        sheet.getRange(rowNum, 13).setValue(new Date());
+        sheet.getRange(rowNum, 14).setValue(email);
+      } else {
+        sheet.getRange(rowNum, 13).clearContent();
+        sheet.getRange(rowNum, 14).clearContent();
+      }
+      return { success: true };
+    }
+  }
+  return { success: false, message: "RPH tidak dijumpai" };
 }
