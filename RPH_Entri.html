@@ -22,6 +22,8 @@
     <link
         href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;800&amp;family=Noto+Naskh+Arabic:wght@400;600&amp;family=Noto+Sans+SC:wght@400;600&amp;family=Noto+Sans+Tamil:wght@400;600&amp;display=swap"
         rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
 
     <style>
         /* Asas */
@@ -61,6 +63,10 @@
         .font-noto-condensed-extrabold {
             font-family: "Noto Sans", sans-serif;
             font-weight: 800;
+        }
+
+        .font-inter-header {
+            font-family: 'Inter', sans-serif;
         }
 
         /* Scrollbar Halus */
@@ -153,7 +159,7 @@
             content: "";
             position: absolute;
             top: 0;
-            right: 0;
+            right: -5px;
             bottom: 0;
             width: 5px;
             background: linear-gradient(to right, rgba(0, 0, 0, 0.05), transparent);
@@ -321,6 +327,8 @@
         const IconMemoCircle = ({ size = 16, className }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /><line x1="16" x2="8" y1="13" y2="13" /><line x1="16" x2="8" y1="17" y2="17" /><polyline points="10 9 9 9 8 9" /></svg>;
         const IconExchange = ({ size = 16, className }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M4 14v1a3 3 0 0 0 3 3h10" /><path d="m14 21 3-3-3-3" /><path d="M20 10V9a3 3 0 0 0-3-3H7" /><path d="m10 3-3 3 3 3" /></svg>;
         const IconPuzzle = ({ size = 14, className }) => (<svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}> <circle cx="18" cy="6" r="3" /> <circle cx="6" cy="12" r="3" /> <circle cx="18" cy="18" r="3" /> <path d="M8.8 11.2 15.2 6.8M8.8 12.8l6.4 4.4" /> </svg>);
+        const IconFileText = ({ size = 16, className }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z" /><polyline points="14 2 14 8 20 8" /><line x1="16" x2="8" y1="13" y2="13" /><line x1="16" x2="8" y1="17" y2="17" /><line x1="10" x2="9" y1="9" y2="9" /></svg>;
+        const IconTextbox = ({ size = 16, className }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><rect x="3" y="3" width="18" height="18" rx="2" ry="2" /><line x1="7" y1="8" x2="17" y2="8" /><line x1="7" y1="12" x2="17" y2="12" /><line x1="7" y1="16" x2="17" y2="16" /></svg>;
 
         // --- 2. DATA STATIK ---
         const defaultRowLabels = [
@@ -493,7 +501,7 @@
                 );
             };
 
-            const dropdownMenu = isOpen ? createPortal(<div id={`multiselect-portal-${containerRef.current?.id}`} className="absolute z-[9999] bg-white border-2 border-gray-300 rounded-lg shadow-xl max-h-60 overflow-y-auto custom-scrollbar" style={{ top: coords.top + 2, left: coords.left, width: coords.width }} > <div className="sticky top-0 bg-gray-50 border-b border-gray-200 px-3 py-2 flex items-center justify-between z-10"> <span className="text-xs font-bold text-gray-500 uppercase">Pilih & Tambah</span> <button onClick={handleClose} className="text-green-600 hover:text-green-800 bg-green-50 p-1 rounded-full"><IconCheck size={16} /></button> </div> {renderItems()} </div>, document.body) : null;
+            const dropdownMenu = isOpen ? createPortal(<div id={`multiselect-portal-${containerRef.current?.id}`} className="absolute z-[9999] bg-white border-2 border-gray-300 rounded-lg shadow-xl max-h-60 overflow-y-auto custom-scrollbar" style={{ top: coords.top + 2, left: coords.left, width: coords.width }} > <div className="sticky top-0 bg-gray-50 border-b border-gray-200 px-3 py-2 flex items-center justify-between z-10"> <span className="text-xs font-bold text-gray-500 uppercase">Pilih & Tambah</span> <div className="flex gap-1"> <button onClick={() => onTransfer([""])} className="text-blue-600 hover:text-blue-800 bg-blue-50 p-1 rounded-full border border-blue-200" title="Tambah Kotak Kosong"><IconTextbox size={16} /></button> <button onClick={handleClose} className="text-green-600 hover:text-green-800 bg-green-50 p-1 rounded-full border border-green-200"><IconCheck size={16} /></button> </div> </div> {renderItems()} </div>, document.body) : null;
             if (variant === 'floating') { return (<div ref={containerRef} id={uniqueId.current} className="absolute top-0 right-0 z-10 floating-plus-btn"> <button onClick={() => !disabled && setIsOpen(!isOpen)} disabled={disabled} className={`p-1.5 rounded shadow-sm transition-all ${disabled ? 'bg-gray-200 text-gray-400 cursor-not-allowed' : 'bg-green-100 text-green-700 hover:bg-green-200'}`} title={disabled ? "Tidak aktif" : "Tambah poin..."} > <IconPlus size={16} /> </button> {dropdownMenu} </div>); }
             if (variant === 'sidebar') { return (<div ref={containerRef} id={uniqueId.current}> <button onClick={() => !disabled && setIsOpen(!isOpen)} disabled={disabled} className={`p-1.5 bg-green-100 text-green-700 rounded hover:bg-green-200 transition-colors ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`} title="Tambah Baris" > <IconPlus size={14} /> </button> {dropdownMenu} </div>); }
             return (<div ref={containerRef} id={uniqueId.current} className="relative w-full mb-2"> <button onClick={() => !disabled && setIsOpen(!isOpen)} disabled={disabled} className={`w-full px-3 py-2 border border-gray-300 hover:border-blue-400 rounded-lg bg-white text-left text-sm flex items-center justify-between gap-2 shadow-sm transition-all ${disabled ? 'bg-gray-100 cursor-not-allowed' : ''}`} > <span className="text-gray-500 italic truncate">{placeholder}</span> <IconChevronDown size={16} className="text-gray-400" /> </button> {dropdownMenu} </div>);
@@ -565,6 +573,31 @@
 
                 return (<div data-col={colIndex} data-row={rowId} data-idx={itemIndex} className={`flex items-start gap-1 mb-2 group transition-all duration-300 relative ${isDragTarget ? 'border-t-4 border-blue-500 pt-1' : ''}`} onDragOver={(e) => { e.preventDefault(); onDragOver(e, colIndex, rowId, itemIndex); }} onDragEnter={(e) => onDragEnter(e, colIndex, rowId, itemIndex)} onDragLeave={onDragLeave} onDrop={(e) => { e.preventDefault(); const data = e.dataTransfer.getData('application/json'); if (data) onDrop(JSON.parse(data), colIndex, rowId, itemIndex); }} > {isDeleteMode && (<div className="pt-2.5"> <input type="checkbox" checked={item.checked} onChange={onCheck} className="w-4 h-4 text-red-600 rounded border-gray-300 focus:ring-red-500 cursor-pointer" /> </div>)} <textarea ref={textareaRef} value={item.value} onChange={(e) => onChange(e.target.value)} dir={textDirection} rows={1} disabled={disabled} className={`auto-textarea block w-full px-2 py-1.5 text-sm rounded-lg border outline-none transition-all leading-relaxed shadow-sm flex-1 ${fontClass} ${disabled ? 'bg-gray-100 text-gray-500 border-gray-200 cursor-not-allowed' : 'bg-gray-50 text-gray-800 border-gray-200 focus:ring-2 focus:ring-blue-100 focus:border-blue-400 hover:bg-white'}`} /> <div draggable={!isDeleteMode && !disabled} onDragStart={handleDragStart} onTouchStart={handleTouchStart} onTouchMove={handleTouchMove} onTouchEnd={handleTouchEnd} className={` w-8 self-stretch flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity pt-2 ${isDeleteMode || disabled ? 'cursor-default' : 'drag-handle cursor-grab active:cursor-grabbing hover:bg-gray-100 rounded-r'} `} style={{ touchAction: 'none' }} title="Seret" > {!isDeleteMode && !disabled && <IconGrip size={18} className="text-gray-400" />} </div> </div>);
             }
+
+        function SidebarTextarea({ value, onChange, onKeyDown, className, placeholder, dir, language }) {
+            const textareaRef = useRef(null);
+            useLayoutEffect(() => {
+                requestAnimationFrame(() => {
+                    if (textareaRef.current) {
+                        textareaRef.current.style.height = 'auto';
+                        textareaRef.current.style.height = textareaRef.current.scrollHeight + 'px';
+                    }
+                });
+            }, [value, language]);
+
+            return (
+                <textarea
+                    ref={textareaRef}
+                    value={value}
+                    onChange={onChange}
+                    onKeyDown={onKeyDown}
+                    className={className}
+                    rows={1}
+                    placeholder={placeholder}
+                    dir={dir}
+                />
+            );
+        }
         function ConfirmModal({ isOpen, title, message, onConfirm, onCancel }) {
             if (!isOpen) return null;
             return createPortal(<div className="fixed inset-0 z-[99999] flex items-center justify-center p-4"> <div className="absolute inset-0 bg-black/40 backdrop-blur-sm animate-fadeIn" onClick={onCancel}></div> <div className="relative bg-white rounded-xl shadow-2xl max-w-sm w-full overflow-hidden animate-scaleIn"> <div className="p-5 text-center"> <h3 className="text-lg font-bold text-gray-900 mb-2">{title}</h3> <p className="text-sm text-gray-500 mb-6">{message}</p> <div className="flex gap-3"> <button onClick={onCancel} className="flex-1 px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold rounded-lg text-sm">Batal</button> <button onClick={onConfirm} className="flex-1 px-4 py-2 bg-red-600 hover:bg-red-700 text-white font-semibold rounded-lg text-sm shadow-md">Ya, Padam</button> </div> </div> </div> </div>, document.body);
@@ -634,6 +667,152 @@
                     </button>
                     {dropdownMenu}
                 </div>
+            );
+        }
+
+        // PREVIEW MODAL & PDF GENERATION
+        async function loadPdfLibraries() {
+            // Check if PDFMake with RTL support is already loaded
+            if (window.pdfMake && window.pdfMake.vfs && window.pdfMake.fonts) return true;
+            
+            try {
+                // Load PDFMake with RTL support from unpkg (includes RTL built-in)
+                if (!window.pdfMake) {
+                    await new Promise((resolve, reject) => {
+                        const script = document.createElement('script');
+                        script.src = 'https://unpkg.com/pdfmake-rtl/build/pdfmake.min.js';
+                        script.onload = resolve;
+                        script.onerror = reject;
+                        document.head.appendChild(script);
+                    });
+                }
+                
+                // Load vfs_fonts (virtual file system for fonts) - RTL version
+                if (!window.pdfMake?.vfs) {
+                    await new Promise((resolve, reject) => {
+                        const script = document.createElement('script');
+                        script.src = 'https://unpkg.com/pdfmake-rtl/build/vfs_fonts.js';
+                        script.onload = resolve;
+                        script.onerror = reject;
+                        document.head.appendChild(script);
+                    });
+                    
+                    // Initialize vfs and fonts after loading
+                    if (window.vfs) {
+                        window.pdfMake.vfs = window.vfs;
+                        
+                        // Configure fonts - User specifically requested Nillima for RTL
+                        window.pdfMake.fonts = {
+                            Nillima: {
+                                normal: 'Nillima.ttf',
+                                bold: 'Nillima.ttf',
+                                italics: 'Nillima.ttf',
+                                bolditalics: 'Nillima.ttf',
+                            },
+                            Roboto: {
+                                normal: 'Roboto-Regular.ttf',
+                                bold: 'Roboto-Medium.ttf',
+                                italics: 'Roboto-Italic.ttf',
+                                bolditalics: 'Roboto-MediumItalic.ttf',
+                            },
+                        };
+                    }
+                }
+                
+                return true;
+            } catch (e) {
+                console.error('Failed to load PDF libraries', e);
+                return false;
+            }
+        }
+
+        function PreviewModal({ isOpen, data, currentIdx, onClose, onIndexChange, onDownload, language }) {
+            if (!isOpen || !data || data.length === 0) return null;
+            const entry = data[currentIdx];
+
+            // Determine RTL direction and font based on language
+            const isRTL = language === 'BA' || language === 'Jawi';
+            const contentDir = isRTL ? 'rtl' : 'ltr';
+            const contentFontClass = isRTL ? 'font-noto-arabic' : 'font-noto-sans';
+            const listClass = isRTL ? 'list-disc list-inside mr-4 space-y-1' : 'list-disc list-outside ml-4 space-y-1';
+            const textAlign = isRTL ? 'text-right' : 'text-justify';
+
+            return createPortal(
+                <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fadeIn">
+                    <div className="bg-white rounded-xl shadow-2xl w-full max-w-4xl h-[90vh] flex flex-col overflow-hidden animate-scaleIn">
+                        {/* Header */}
+                        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 bg-gray-50">
+                            <h3 className="text-lg font-bold text-gray-800 flex items-center gap-2">
+                                <IconFileText size={20} className="text-red-500"/>
+                                Pratonton RPH
+                            </h3>
+                            <div className="flex items-center gap-3">
+                                {data.length > 1 && (
+                                     <select value={currentIdx} onChange={(e) => onIndexChange(parseInt(e.target.value))} className="form-select text-sm border-gray-300 rounded-md shadow-sm focus:border-blue-500 focus:ring-blue-500">
+                                        {data.map((d, i) => (
+                                            <option key={i} value={i}>{d.day} ({d.date})</option>
+                                        ))}
+                                     </select>
+                                )}
+                                <button onClick={onDownload} className="flex items-center gap-2 px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg text-sm font-semibold shadow transition-all active:scale-95">
+                                    <IconDownload size={16}/> Muat Turun PDF
+                                </button>
+                                <button onClick={onClose} className="p-2 text-gray-500 hover:bg-gray-200 rounded-lg transition-colors">
+                                    <IconX size={20}/>
+                                </button>
+                            </div>
+                        </div>
+
+                        {/* A4 Preview Container - Scrollable with max-height */}
+                        <div className="flex-1 overflow-auto bg-gray-100 p-8 flex justify-center custom-scrollbar">
+                           <div className="bg-white shadow-[0_0_15px_rgba(0,0,0,0.1)] w-full max-w-[21cm] p-[1.5cm] flex flex-col relative text-black" style={{ maxHeight: '29.7cm' }}>
+                                {/* Header Info Table */}
+                                <table className="w-full border-collapse border border-gray-800 mb-6 text-sm font-serif">
+                                     <tbody>
+                                        <tr className="border-b border-gray-800"><td className="p-2 border-r border-gray-800 font-bold bg-gray-200 w-1/4">NAMA GURU</td><td className="p-2 font-noto-sans uppercase font-bold">{entry.teacherName}</td></tr>
+                                        <tr className="border-b border-gray-800"><td className="p-2 border-r border-gray-800 font-bold bg-gray-200">TARIKH (HARI)</td><td className="p-2 font-noto-sans uppercase">{entry.fullDate} ({entry.day})</td></tr>
+                                        <tr className="border-b border-gray-800"><td className="p-2 border-r border-gray-800 font-bold bg-gray-200">MATA PELAJARAN</td><td className="p-2 font-noto-sans uppercase font-bold">{entry.subject}</td></tr>
+                                        <tr className="border-b border-gray-800"><td className="p-2 border-r border-gray-800 font-bold bg-gray-200">KELAS</td><td className="p-2 font-noto-sans uppercase">{entry.kelas}</td></tr>
+                                        <tr className=""><td className="p-2 border-r border-gray-800 font-bold bg-gray-200">MASA</td><td className="p-2 font-noto-sans">{entry.time}</td></tr>
+                                     </tbody>
+                                </table>
+
+                                {/* Content Table - RTL Support */}
+                                <div className="overflow-auto custom-scrollbar" style={{ maxHeight: 'calc(29.7cm - 200px)' }}>
+                                    <table className="w-full border-collapse border border-black text-sm" dir={contentDir}>
+                                        <thead>
+                                            <tr className="bg-gray-500 text-white text-center uppercase tracking-wider text-xs border border-black">
+                                                <th className="p-2 border-r border-black w-1/4">Perkara</th>
+                                                <th className="p-2">Kandungan / Catatan</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {entry.rows.map((row, idx) => (
+                                                <tr key={idx} className="border-b border-black">
+                                                    <td className="p-3 border-r border-black font-bold align-top bg-gray-50 uppercase text-xs">{row.label}</td>
+                                                    <td className={`p-3 align-top ${contentFontClass} ${textAlign} leading-relaxed whitespace-pre-wrap`}>
+                                                        {row.content && row.content.length > 0 ? (
+                                                            <ul className={listClass}>
+                                                                 {row.content.map((c, i) => <li key={i}>{c}</li>)}
+                                                            </ul>
+                                                        ) : <span className="text-gray-400 italic text-xs">- Tiada data -</span>}
+                                                    </td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
+                                
+                                {entry.isReplacement && (
+                                    <div className="mt-4 p-3 bg-blue-50 border border-blue-200 rounded text-xs text-blue-800 text-center font-bold">
+                                        * Hari Persekolahan Ganti (Asal: {entry.replacementDate})
+                                    </div>
+                                )}
+                           </div>
+                        </div>
+                    </div>
+                </div>,
+                document.body
             );
         }
 
@@ -749,6 +928,13 @@
             const [dayColumns, setDayColumns] = useState([]);
 
             const [showDeleteModal, setShowDeleteModal] = useState(false);
+            
+            // PDF States
+            const [showPreviewModal, setShowPreviewModal] = useState(false);
+            const [previewData, setPreviewData] = useState([]);
+            const [currentPreviewIdx, setCurrentPreviewIdx] = useState(0);
+
+            // ... (Rest of useStates) ...
             const [isSidebarEditMode, setIsSidebarEditMode] = useState(false);
             const [deleteModes, setDeleteModes] = useState([false, false, false, false, false]);
             const [clipboardData, setClipboardData] = useState(null);
@@ -772,7 +958,7 @@
                     console.log("Mode Pembangunan: Menggunakan data olok-olok.");
                     setTimeout(() => {
                         // Mock User
-                        setUserData({ authorized: true, nama_guru: 'Ustaz Zaim', jawatan: 'Guru Pakar' });
+                        setUserData({ authorized: true, nama_guru: 'Ustaz Zaim', jawatan: 'Guru Pakar', nama_sekolah: 'SMK Padang Pak Amat, Pasir Puteh, Kelantan' });
 
                         // Mock Weeks (KalendarCuti)
                         const mockup_weeks = [
@@ -998,7 +1184,7 @@
             // ... (Fungsi-fungsi lain kekal sama: parseMarkdownStructure, extractFormFromClassName, getSubjectConfigKey, mapLanguageLabelToCode, loadRPHForView, constructMarkdown) ...
             // ... (Saya ringkaskan di sini supaya tidak terlalu panjang, tetapi kod penuh mesti ada dalam fail akhir) ...
             const parseMarkdownStructure = (md) => { if (!md) return { headers: [], contentMap: {} }; const lines = md.split('\n'); const headers = []; const contentMap = {}; let currentHeader = null; lines.forEach(line => { line = line.trim(); if (line.startsWith('## ')) { const headerText = line.substring(3).trim(); if (headerText && !['Tarikh', 'Mata pelajaran', 'Kelas', 'Masa', 'Nama Guru'].includes(headerText)) { headers.push(headerText); currentHeader = headerText; if (!contentMap[currentHeader]) contentMap[currentHeader] = []; } else { currentHeader = null; } } else if (line.startsWith('- ') && currentHeader) { contentMap[currentHeader].push({ id: `item-${Date.now()}-${Math.random()}`, value: line.substring(2).trim(), checked: false }); } }); const uniqueHeaders = [...new Set(headers)]; return { headers: uniqueHeaders, contentMap }; };
-            const extractFormFromClassName = (className) => { const match = className.match(/\d+/); return match ? match[0] : ""; };
+            const extractFormFromClassName = (className) => { const match = className.match(/\d+/); return match ? match[0] : className.trim(); };
             const getSubjectConfigKey = (subject, className) => { const form = extractFormFromClassName(className); return `${subject}_${form}`; };
             const mapLanguageLabelToCode = (label) => { const entry = Object.entries(langKeyMap).find(([key, val]) => val === label); return entry ? entry[0] : 'BM'; };
 
@@ -1006,7 +1192,7 @@
                 const currentWeek = weekList.find(w => w.value === weekVal);
                 const availableOptions = overrideClassOptions || classOptions;
                 const currentReplacementList = replacementList || replacementDays;
-                const configData = overrideMataPelajaranData || mataPelajaranData;
+                const configData = (overrideMataPelajaranData && Object.keys(overrideMataPelajaranData).length > 0) ? overrideMataPelajaranData : mataPelajaranData;
                 const currentClassOpt = availableOptions.length > 0 ? availableOptions.find(c => c.id === classId) || { subject: '', class: '', edition: '' } : { subject: '', class: '', edition: '' };
                 if (!currentClassOpt.subject && classId && typeof classId === 'string' && classId.includes('|')) { const parts = classId.split('|'); currentClassOpt.subject = parts[0]; currentClassOpt.class = parts[1]; currentClassOpt.edition = parts[2]; }
                 if (!currentWeek) return;
@@ -1035,34 +1221,117 @@
             };
             const constructMarkdown = (colIndex) => { const col = dayColumns[colIndex]; if (col.catatan) { return ""; } const currentClass = classOptions.find(c => c.id === selectedClassId); let md = `## Tarikh\n- ${col.fullDate}\n## Mata pelajaran\n- ${currentClass ? currentClass.subject : ''}\n## Kelas\n- ${currentClass ? currentClass.class : ''}\n## Masa\n- ${col.times}\n## Nama Guru\n- ${userData.nama_guru}\n`; sidebarRows.forEach(row => { const rowItems = col.items[row.id]; if (rowItems && rowItems.length > 0) { md += `## ${row.label}\n`; rowItems.forEach(item => { if (item.value.trim()) md += `- ${item.value.trim()}\n`; }); } }); return md; };
 
+
+
+            // ... (handleCatatanSelect, showReplacementInfo, handleOpenMergeModal, handleMergeProcess kekal sama) ...
+            const handleCatatanSelect = (colIndex, selectedCatatan) => { 
+                const newCols = [...dayColumns]; 
+                let skipConfirmation = false;
+                if (selectedCatatan.includes("Batal")) { 
+                    newCols[colIndex].catatan = ""; 
+                    skipConfirmation = true; // Use flag to skip confirmation
+                } else { 
+                    newCols[colIndex].catatan = selectedCatatan; 
+                } 
+                setDayColumns(newCols); 
+                setUnsavedChanges({ ...unsavedChanges, [colIndex]: true }); 
+                setTimeout(() => handleSaveDay(colIndex, { skipConfirmation }), 100); 
+            };
+            const showReplacementInfo = (colIndex) => { const col = dayColumns[colIndex]; if (col.replacementOriginalDate) { const dateObj = new Date(col.replacementOriginalDate); const formattedDate = `${dateObj.getDate()}/${dateObj.getMonth() + 1}/${dateObj.getFullYear()}`; Swal.fire({ icon: 'info', title: 'Hari Persekolahan Ganti', text: `Hari Persekolahan Ganti bagi tarikh ${formattedDate}`, confirmButtonText: 'OK', confirmButtonColor: '#2563eb' }); } };
+            const handleOpenMergeModal = (colIndex) => { setMergeTargetIndex(colIndex); setShowMergeModal(true); };
+            const handleMergeProcess = async (text) => { if (!text || text.trim() === "" || mergeTargetIndex === null) return; setIsMerging(true); try { const selectedLangObj = languageOptions.find(l => l.value === language); const targetCategories = sidebarRows.filter(r => r.label !== "Refleksi").map(r => r.label); const prompt = ` Anda adalah pembantu penyusunan RPH (Rancangan Pengajaran Harian). Tugas anda adalah menganalisis teks input (RPH mentah) dan menyusunnya semula ke dalam kategori yang diberikan. Kategori Sasaran: ${JSON.stringify(targetCategories)} Arahan Penting: 1. Ekstrak maklumat dari teks input dan padankan dengan kategori sasaran. 2. Jika maklumat bagi sesuatu kategori tiada dalam teks input, sila JANA atau CADANGKAN kandungan yang relevan, pedagogikal, dan berkualiti tinggi berdasarkan konteks teks input tersebut. Jangan biarkan kategori kosong jika boleh dijana secara logik. 3. Gunakan bahasa: ${selectedLangObj.prompt}. 4. Output MESTI dalam format JSON yang sah: { "Nama Kategori": ["Item 1", "Item 2"] }. 5. Jangan masukkan 'Refleksi'. Teks Input: "${text}" `; const result = await callGeminiAPI(prompt); if (typeof result !== 'object') throw new Error("Invalid JSON from AI"); const newColumns = [...dayColumns]; const targetCol = newColumns[mergeTargetIndex]; sidebarRows.forEach(row => { const aiKey = Object.keys(result).find(k => k.toLowerCase() === row.label.toLowerCase()); if (aiKey && Array.isArray(result[aiKey])) { if (!targetCol.items[row.id]) targetCol.items[row.id] = []; const newItems = result[aiKey].map(val => ({ id: `item-merged-${Date.now()}-${Math.random()}`, value: val, checked: false })); targetCol.items[row.id] = [...targetCol.items[row.id], ...newItems]; } }); setDayColumns(newColumns); setUnsavedChanges({ ...unsavedChanges, [mergeTargetIndex]: true }); Swal.fire({ icon: 'success', title: 'Selesai!', text: 'Teks RPH berjaya digabungkan dan disusun.', timer: 2000, showConfirmButton: false }); setShowMergeModal(false); } catch (error) { console.error("Merge Error:", error); Swal.fire('Ralat', 'Gagal memproses teks. Sila cuba lagi.', 'error'); } finally { setIsMerging(false); } };
+
             // DIKEMASKINI: Handle Save Day (Disable UI)
-            const handleSaveDay = (colIndex) => {
+            // HELPER: Check content
+            const checkHasContent = (col) => {
+                if (col.catatan && col.catatan.trim() !== "") return true;
+                let has = false;
+                sidebarRows.forEach(row => {
+                    const items = col.items[row.id];
+                    if (items && items.length > 0) {
+                         if (items.some(item => item.value && item.value.trim() !== "")) {
+                             has = true;
+                         }
+                    }
+                });
+                return has;
+            };
+
+            // DIKEMASKINI: Handle Save Day (Disable UI)
+            const handleSaveDay = (colIndex, options = {}) => {
                 const col = dayColumns[colIndex];
-                const hasContent = sidebarRows.some(row => (col.items[row.id] || []).some(i => i.value && i.value.trim() !== ""));
-                if (!col.rphId && !hasContent && !col.catatan) {
-                    Swal.fire({ icon: 'info', title: 'Tiada Data', text: 'Tiada entri RPH untuk disimpan.', toast: true, position: 'top-end', showConfirmButton: false, timer: 3000 });
-                    return;
+                const hasContent = checkHasContent(col);
+
+                // LOGIK BAHARU: Jika kosong
+                if (!hasContent) {
+                    // Jika data wujud dalam DB (ada rphId) -> Padamkan (Delete)
+                    if (col.rphId) {
+                        const confirmDelete = () => {
+                            setIsSaving(true);
+                            const payloadEntry = { id: col.rphId, isDelete: true };
+                            if (!window.google || !window.google.script) {
+                                setTimeout(() => setIsSaving(false), 500);
+                                Swal.fire({ icon: 'success', title: 'Berjaya', text: 'Data dipadam (Mode Local).', toast: true, position: 'top-end', showConfirmButton: false, timer: 3000 });
+                                const newCols = [...dayColumns];
+                                newCols[colIndex].rphId = null; // Clear ID locally
+                                setDayColumns(newCols);
+                                const newUnsaved = { ...unsavedChanges }; delete newUnsaved[colIndex]; setUnsavedChanges(newUnsaved);
+                                return;
+                            }
+                            google.script.run.withSuccessHandler((res) => {
+                                setIsSaving(false);
+                                if (res.success) {
+                                    Swal.fire({ icon: 'success', title: 'Berjaya', text: 'Data dipadam.', toast: true, position: 'top-end', showConfirmButton: false, timer: 3000 });
+                                    const newCols = [...dayColumns];
+                                    newCols[colIndex].rphId = null; // Clear ID locally
+                                    setDayColumns(newCols);
+                                    const newUnsaved = { ...unsavedChanges }; delete newUnsaved[colIndex]; setUnsavedChanges(newUnsaved);
+                                } else { Swal.fire('Ralat', res.message, 'error'); }
+                            }).withFailureHandler(() => setIsSaving(false)).apiSimpanRPH(JSON.stringify([payloadEntry]));
+                        };
+
+                        if (options.skipConfirmation) {
+                            confirmDelete();
+                        } else {
+                            Swal.fire({
+                                title: 'Kosongkan Hari?',
+                                text: "Anda telah memadam semua entri. Adakah anda ingin memadam data ini dari pangkalan data?",
+                                icon: 'warning',
+                                showCancelButton: true,
+                                confirmButtonText: 'Ya, Padam',
+                                cancelButtonText: 'Batal'
+                            }).then((res) => {
+                                if (res.isConfirmed) {
+                                    confirmDelete();
+                                }
+                            });
+                        }
+                        return;
+                    } 
+                    // Jika data baru dan kosong -> Abaikan (Jangan simpan)
+                    else {
+                        Swal.fire('Info', 'Tiada data untuk disimpan.', 'info');
+                        const newUnsaved = { ...unsavedChanges }; delete newUnsaved[colIndex]; setUnsavedChanges(newUnsaved);
+                        return;
+                    }
                 }
 
-                setIsSaving(true); // Disable UI
-
-                const mdContent = constructMarkdown(colIndex);
-                const refRow = sidebarRows.find(r => r.label === "Refleksi");
-                let refleksiTxt = (refRow && col.items[refRow.id]) ? col.items[refRow.id].map(i => i.value).join("\n") : "";
-                if (col.catatan) refleksiTxt = "";
-
+                setIsSaving(true);
+                const rphContent = constructMarkdown(colIndex);
+                
+                // ... (Logic asal construct entry) ...
                 const payloadEntry = {
-                    id: col.rphId || "",
+                    id: col.rphId,
                     id_jadual: col.schedId,
                     tarikh: col.fullDate,
-                    mata_pelajaran: classOptions.find(c => c.id === selectedClassId).subject,
-                    kelas: classOptions.find(c => c.id === selectedClassId).class,
+                    mata_pelajaran: (classOptions.find(c => c.id === selectedClassId) || {}).subject,
+                    kelas: (classOptions.find(c => c.id === selectedClassId) || {}).class,
                     masa: col.times,
                     bahasa: language,
-                    rph: mdContent,
-                    refleksi: refleksiTxt,
-                    catatan: col.catatan || "",
-                    pbd: ""
+                    rph: rphContent,
+                    refleksi: "",
+                    catatan: col.catatan,
+                    pbd: "" 
                 };
 
                 if (!window.google || !window.google.script) {
@@ -1091,40 +1360,96 @@
                     .apiSimpanRPH(JSON.stringify([payloadEntry]));
             };
 
-            // ... (handleCatatanSelect, showReplacementInfo, handleOpenMergeModal, handleMergeProcess kekal sama) ...
-            const handleCatatanSelect = (colIndex, selectedCatatan) => { const newCols = [...dayColumns]; if (selectedCatatan.includes("Batal")) { newCols[colIndex].catatan = ""; } else { newCols[colIndex].catatan = selectedCatatan; } setDayColumns(newCols); setUnsavedChanges({ ...unsavedChanges, [colIndex]: true }); setTimeout(() => handleSaveDay(colIndex), 100); };
-            const showReplacementInfo = (colIndex) => { const col = dayColumns[colIndex]; if (col.replacementOriginalDate) { const dateObj = new Date(col.replacementOriginalDate); const formattedDate = `${dateObj.getDate()}/${dateObj.getMonth() + 1}/${dateObj.getFullYear()}`; Swal.fire({ icon: 'info', title: 'Hari Persekolahan Ganti', text: `Hari Persekolahan Ganti bagi tarikh ${formattedDate}`, confirmButtonText: 'OK', confirmButtonColor: '#2563eb' }); } };
-            const handleOpenMergeModal = (colIndex) => { setMergeTargetIndex(colIndex); setShowMergeModal(true); };
-            const handleMergeProcess = async (text) => { if (!text || text.trim() === "" || mergeTargetIndex === null) return; setIsMerging(true); try { const selectedLangObj = languageOptions.find(l => l.value === language); const targetCategories = sidebarRows.filter(r => r.label !== "Refleksi").map(r => r.label); const prompt = ` Anda adalah pembantu penyusunan RPH (Rancangan Pengajaran Harian). Tugas anda adalah menganalisis teks input (RPH mentah) dan menyusunnya semula ke dalam kategori yang diberikan. Kategori Sasaran: ${JSON.stringify(targetCategories)} Arahan Penting: 1. Ekstrak maklumat dari teks input dan padankan dengan kategori sasaran. 2. Jika maklumat bagi sesuatu kategori tiada dalam teks input, sila JANA atau CADANGKAN kandungan yang relevan, pedagogikal, dan berkualiti tinggi berdasarkan konteks teks input tersebut. Jangan biarkan kategori kosong jika boleh dijana secara logik. 3. Gunakan bahasa: ${selectedLangObj.prompt}. 4. Output MESTI dalam format JSON yang sah: { "Nama Kategori": ["Item 1", "Item 2"] }. 5. Jangan masukkan 'Refleksi'. Teks Input: "${text}" `; const result = await callGeminiAPI(prompt); if (typeof result !== 'object') throw new Error("Invalid JSON from AI"); const newColumns = [...dayColumns]; const targetCol = newColumns[mergeTargetIndex]; sidebarRows.forEach(row => { const aiKey = Object.keys(result).find(k => k.toLowerCase() === row.label.toLowerCase()); if (aiKey && Array.isArray(result[aiKey])) { if (!targetCol.items[row.id]) targetCol.items[row.id] = []; const newItems = result[aiKey].map(val => ({ id: `item-merged-${Date.now()}-${Math.random()}`, value: val, checked: false })); targetCol.items[row.id] = [...targetCol.items[row.id], ...newItems]; } }); setDayColumns(newColumns); setUnsavedChanges({ ...unsavedChanges, [mergeTargetIndex]: true }); Swal.fire({ icon: 'success', title: 'Selesai!', text: 'Teks RPH berjaya digabungkan dan disusun.', timer: 2000, showConfirmButton: false }); setShowMergeModal(false); } catch (error) { console.error("Merge Error:", error); Swal.fire('Ralat', 'Gagal memproses teks. Sila cuba lagi.', 'error'); } finally { setIsMerging(false); } };
-
-            // DIKEMASKINI: Handle Save All (Disable UI)
+            // DIKEMASKINI: Handle Save All (Disable UI, Filter Empty)
             const handleSaveAll = () => {
-                const entriesToSave = dayColumns.map((col, idx) => {
-                    const hasContent = sidebarRows.some(row => (col.items[row.id] || []).some(i => i.value && i.value.trim() !== ""));
-                    if (!col.rphId && !hasContent && !col.catatan) return null;
-                    const mdContent = constructMarkdown(idx);
-                    let refleksiTxt = (!col.catatan) ? (sidebarRows.find(r => r.label === "Refleksi") && col.items[sidebarRows.find(r => r.label === "Refleksi").id] ? col.items[sidebarRows.find(r => r.label === "Refleksi").id].map(i => i.value).join("\n") : "") : "";
-                    return {
-                        id: col.rphId || "", id_jadual: col.schedId, tarikh: col.fullDate,
-                        mata_pelajaran: classOptions.find(c => c.id === selectedClassId).subject,
-                        kelas: classOptions.find(c => c.id === selectedClassId).class,
-                        masa: col.times, bahasa: language, rph: mdContent, refleksi: refleksiTxt,
-                        catatan: col.catatan || "", pbd: ""
-                    };
-                }).filter(Boolean);
-                if (entriesToSave.length === 0) { Swal.fire({ icon: 'info', title: 'Tiada Data', text: 'Tiada entri RPH untuk disimpan.', toast: true, position: 'top-end', showConfirmButton: false, timer: 3000 }); return; }
+                const entriesToSave = [];
+                // CHECKPOINT: Logic to determine what to save/delete
+                Object.keys(unsavedChanges).forEach(idx => {
+                    const colIndex = parseInt(idx);
+                    const col = dayColumns[colIndex];
+                    const hasContent = checkHasContent(col);
 
-                setIsSaving(true); // Disable UI
+                    if (!hasContent) {
+                         // DELETE CASE: Data exist in DB but cleared by user
+                         if (col.rphId) {
+                             entriesToSave.push({ id: col.rphId, isDelete: true });
+                         }
+                         // SKIP CASE: New empty data -> Do nothing
+                    } else {
+                        // SAVE/UPDATE CASE
+                        const rphContent = constructMarkdown(colIndex);
+                        const payload = {
+                            id: col.rphId,
+                            id_jadual: col.schedId,
+                            tarikh: col.fullDate,
+                            mata_pelajaran: (classOptions.find(c => c.id === selectedClassId) || {}).subject,
+                            kelas: (classOptions.find(c => c.id === selectedClassId) || {}).class,
+                            masa: col.times,
+                            bahasa: language,
+                            rph: rphContent,
+                            refleksi: "",
+                            catatan: col.catatan,
+                            pbd: "" 
+                        };
+                        entriesToSave.push(payload);
+                    }
+                });
+
+                if (entriesToSave.length === 0) {
+                    Swal.fire({ icon: 'info', title: 'Info', text: 'Tiada perubahan untuk disimpan.', toast: true, position: 'top-end', showConfirmButton: false, timer: 3000 });
+                    setUnsavedChanges({});
+                    return;
+                }
+
+                setIsSaving(true);
 
                 if (!window.google || !window.google.script) {
                     setTimeout(() => setIsSaving(false), 500);
                     Swal.fire({ icon: 'success', title: 'Berjaya', text: 'Semua disimpan (Mode Local).', toast: true, position: 'top-end', showConfirmButton: false, timer: 3000 });
+                    // Simulate updates for local mode
+                    const newCols = [...dayColumns];
+                    entriesToSave.forEach(entry => {
+                        if (entry.isDelete) {
+                            const delIdx = newCols.findIndex(c => c.rphId === entry.id);
+                            if (delIdx !== -1) newCols[delIdx].rphId = null;
+                        } else if (!entry.id) { // New entry
+                            const colIdx = newCols.findIndex(c => c.schedId === entry.id_jadual && c.fullDate === entry.tarikh);
+                            if (colIdx !== -1) newCols[colIdx].rphId = "mock-id-" + Date.now();
+                        }
+                    });
+                    setDayColumns(newCols);
                     setUnsavedChanges({});
                     return;
                 }
+
                 google.script.run.withSuccessHandler((res) => {
                     setIsSaving(false); // Enable UI back
-                    if (res.success) { Swal.fire({ icon: 'success', title: 'Berjaya', text: res.message, toast: true, position: 'top-end', showConfirmButton: false, timer: 3000 }); if (res.savedEntries) { const newCols = [...dayColumns]; res.savedEntries.forEach(saved => { const colIdx = newCols.findIndex(c => c.schedId === saved.id_jadual || c.fullDate === saved.tarikh); if (colIdx !== -1) newCols[colIdx].rphId = saved.rphId; }); setDayColumns(newCols); } setUnsavedChanges({}); } else { Swal.fire('Ralat', res.message, 'error'); }
+                    if (res.success) { 
+                        Swal.fire({ icon: 'success', title: 'Berjaya', text: res.message, toast: true, position: 'top-end', showConfirmButton: false, timer: 3000 }); 
+                        
+                        // Update RPH IDs (Handle inserts and deletes)
+                        const newCols = [...dayColumns];
+                        
+                        // 1. Handle Saved Entries (Updates/Inserts)
+                        if (res.savedEntries) { 
+                            res.savedEntries.forEach(saved => { 
+                                const colIdx = newCols.findIndex(c => c.schedId === saved.id_jadual || c.fullDate === saved.tarikh); 
+                                if (colIdx !== -1) newCols[colIdx].rphId = saved.rphId; 
+                            }); 
+                        }
+
+                        // 2. Handle Deleted Entries (Locally clear RPH ID)
+                        entriesToSave.forEach(req => {
+                            if (req.isDelete) {
+                                // Find col with this rphId
+                                const delIdx = newCols.findIndex(c => c.rphId === req.id);
+                                if (delIdx !== -1) newCols[delIdx].rphId = null;
+                            }
+                        });
+
+                        setDayColumns(newCols); 
+                        setUnsavedChanges({}); 
+                    } else { Swal.fire('Ralat', res.message, 'error'); }
                 })
                     .withFailureHandler(() => setIsSaving(false))
                     .apiSimpanRPH(JSON.stringify(entriesToSave));
@@ -1282,7 +1607,7 @@
             const handleCopyDay = (colIndex) => { const sourceCol = dayColumns[colIndex]; const currentSubject = classOptions.find(opt => opt.id === selectedClassId)?.subject; const dataToCopy = { mata_pelajaran: currentSubject, kolum_hari: sourceCol.day, items_by_label: {} }; sidebarRows.forEach(row => { const items = sourceCol.items[row.id] || []; dataToCopy.items_by_label[row.label] = items.map(i => i.value); }); setClipboardData(dataToCopy); Swal.fire({ title: 'Disalin!', text: `Data disalin.`, icon: 'success', timer: 1500, showConfirmButton: false, toast: true, position: 'top-end' }); };
             const handlePasteDay = (targetColIndex) => { if (!clipboardData) { Swal.fire({ icon: 'error', title: 'Tiada Data', text: 'Sila salin dahulu.' }); return; } const targetCol = dayColumns[targetColIndex]; const currentSubject = classOptions.find(opt => opt.id === selectedClassId)?.subject; if (clipboardData.mata_pelajaran !== currentSubject) { Swal.fire({ icon: 'error', title: 'Ralat Subjek', text: `Subjek tidak sepadan.` }); return; } const newColumns = [...dayColumns]; sidebarRows.forEach(row => { const textsToPaste = clipboardData.items_by_label[row.label]; if (textsToPaste && textsToPaste.length > 0) { if (!newColumns[targetColIndex].items[row.id]) newColumns[targetColIndex].items[row.id] = []; const newItems = textsToPaste.map(text => ({ id: `item-pasted-${Date.now()}-${Math.random()}`, value: text, checked: false })); newColumns[targetColIndex].items[row.id] = [...newColumns[targetColIndex].items[row.id], ...newItems]; } }); setDayColumns(newColumns); setUnsavedChanges({ ...unsavedChanges, [targetColIndex]: true }); };
             const handleAddSidebarRows = (newLabels) => { const newRows = [...sidebarRows]; const newCols = [...dayColumns]; newLabels.forEach(label => { const newId = `row-${Date.now()}-${Math.random()}`; newRows.push({ id: newId, label: label, checked: false }); newCols.forEach(col => { col.items[newId] = []; }); }); setSidebarRows(newRows); setDayColumns(newCols); };
-            const confirmDeleteRows = () => { if (sidebarRows.some(r => r.checked)) setShowDeleteModal(true); else alert("Pilih baris dahulu."); };
+            const confirmDeleteRows = () => { if (sidebarRows.some(r => r.checked)) setShowDeleteModal(true); else Swal.fire({ icon: 'info', title: 'Info', text: 'Sila pilih baris terlebih dahulu.', toast: true, position: 'top-end', showConfirmButton: false, timer: 3000 }); };
             const deleteSidebarRows = () => { const checkedIds = sidebarRows.filter(r => r.checked).map(r => r.id); setSidebarRows(sidebarRows.filter(r => !r.checked)); setDayColumns(dayColumns.map(col => { const newItems = { ...col.items }; checkedIds.forEach(id => delete newItems[id]); return { ...col, items: newItems }; })); setShowDeleteModal(false); setIsSidebarEditMode(true); };
             const moveSidebarRowsUp = () => { const newRows = [...sidebarRows]; for (let i = 1; i < newRows.length; i++) { if (newRows[i].checked && !newRows[i - 1].checked) [newRows[i], newRows[i - 1]] = [newRows[i - 1], newRows[i]]; } setSidebarRows(newRows); };
             const moveSidebarRowsDown = () => { const newRows = [...sidebarRows]; for (let i = newRows.length - 2; i >= 0; i--) { if (newRows[i].checked && !newRows[i + 1].checked) [newRows[i], newRows[i + 1]] = [newRows[i + 1], newRows[i]]; } setSidebarRows(newRows); };
@@ -1293,6 +1618,253 @@
             const updateItemValue = (colIndex, rowId, itemId, value) => { const newColumns = [...dayColumns]; newColumns[colIndex].items[rowId] = newColumns[colIndex].items[rowId].map(item => item.id === itemId ? { ...item, value } : item); setDayColumns(newColumns); setUnsavedChanges({ ...unsavedChanges, [colIndex]: true }); };
             const toggleDeleteMode = (colIndex) => { const currentMode = deleteModes[colIndex]; const newColumns = [...dayColumns]; if (currentMode) { sidebarRows.forEach(row => { if (newColumns[colIndex].items[row.id]) { newColumns[colIndex].items[row.id] = newColumns[colIndex].items[row.id].filter(item => !item.checked); } }); setDayColumns(newColumns); setUnsavedChanges({ ...unsavedChanges, [colIndex]: true }); } const newModes = [...deleteModes]; newModes[colIndex] = !currentMode; setDeleteModes(newModes); };
 
+            // === PDF FUNCTIONS ===
+            const prepareRphData = (colIndices) => {
+                const currentClass = classOptions.find(c => c.id === selectedClassId);
+                const results = [];
+                
+                colIndices.forEach(idx => {
+                    const col = dayColumns[idx];
+                    // Verify if content exists (similar to checkHasContent)
+                    const hasItems = sidebarRows.some(row => (col.items[row.id] || []).some(i => i.value && i.value.trim() !== ""));
+                    
+                    if (hasItems && !col.catatan) {
+                        const rowData = sidebarRows.map(row => ({
+                            label: row.label,
+                            content: (col.items[row.id] || []).filter(i => i.value && i.value.trim()).map(i => i.value.trim())
+                        }));
+
+                        results.push({
+                            teacherName: userData.nama_guru,
+                            fullDate: col.fullDate,
+                            day: col.dbDay, // Permanently use Malay day name from dbDay
+                            date: col.date,
+                            subject: currentClass ? currentClass.subject : "-",
+                            kelas: currentClass ? currentClass.class : "-",
+                            time: col.times,
+                            rows: rowData,
+                            isReplacement: col.isReplacement,
+                            replacementDate: col.replacementOriginalDate ? new Date(col.replacementOriginalDate).toLocaleDateString("ms-MY") : ""
+                        });
+                    }
+                });
+                return results;
+            };
+
+            const handleDownloadSingle = async (colIndex) => {
+                const data = prepareRphData([colIndex]);
+                if (data.length === 0) {
+                    Swal.fire({ icon: 'warning', title: 'Tiada Data', text: 'Entri RPH kosong atau mempunyai catatan pengecualian.', toast: true, position: 'top-end', timer: 3000, showConfirmButton: false });
+                    return;
+                }
+                setIsSaving(true); // Show spinner
+                const loaded = await loadPdfLibraries();
+                setIsSaving(false);
+                if (!loaded) { Swal.fire('Ralat', 'Gagal memuatkan modul PDF. Sila segar semula halaman.', 'error'); return; }
+                
+                setPreviewData(data);
+                setCurrentPreviewIdx(0);
+                setShowPreviewModal(true);
+            };
+
+            const handleDownloadAll = async () => {
+                const allIndices = dayColumns.map((_, i) => i);
+                const data = prepareRphData(allIndices);
+                if (data.length === 0) {
+                     Swal.fire({ icon: 'warning', title: 'Tiada Data', text: 'Tiada entri RPH yang sah untuk dimuat turun.', toast: true, position: 'top-end', timer: 3000, showConfirmButton: false });
+                     return;
+                }
+                setIsSaving(true);
+                const loaded = await loadPdfLibraries();
+                setIsSaving(false);
+                if (!loaded) { Swal.fire('Ralat', 'Gagal memuatkan modul PDF.', 'error'); return; }
+
+                setPreviewData(data);
+                setCurrentPreviewIdx(0);
+                setShowPreviewModal(true);
+            };
+
+            const generatePDF = () => {
+                if (!window.pdfMake) return;
+                
+                // Determine if we need RTL based on language
+                const isRTL = language === 'BA' || language === 'Jawi';
+                
+                // Build document definition for PDFMake
+                const docDefinition = {
+                    pageSize: 'A4',
+                    pageMargins: [40, 40, 40, 40],
+                    defaultStyle: {
+                        font: isRTL ? 'Nillima' : 'Roboto', 
+                        fontSize: 11
+                    },
+                    content: []
+                };
+                
+                // Process each entry (each RPH)
+                previewData.forEach((entry, entryIndex) => {
+                    // Add page break between entries (except first)
+                    if (entryIndex > 0) {
+                        docDefinition.content.push({ text: '', pageBreak: 'before' });
+                    }
+                    
+                    // Header Information Table
+                    const headerTable = {
+                        table: {
+                            widths: [120, '*'],
+                            body: [
+                                [
+                                    { text: 'NAMA GURU', style: 'headerLabel' },
+                                    { text: entry.teacherName.toUpperCase(), style: 'headerValue', bold: true }
+                                ],
+                                [
+                                    { text: 'TARIKH (HARI)', style: 'headerLabel' },
+                                    { text: `${entry.fullDate} (${entry.day})`.toUpperCase(), style: 'headerValue' }
+                                ],
+                                [
+                                    { text: 'MATA PELAJARAN', style: 'headerLabel' },
+                                    { text: entry.subject.toUpperCase(), style: 'headerValue', bold: true }
+                                ],
+                                [
+                                    { text: 'KELAS', style: 'headerLabel' },
+                                    { text: entry.kelas.toUpperCase(), style: 'headerValue' }
+                                ],
+                                [
+                                    { text: 'MASA', style: 'headerLabel' },
+                                    { text: entry.time, style: 'headerValue', ...(isRTL ? { font: 'Roboto' } : {}) }
+                                ]
+                            ]
+                        },
+                        layout: {
+                            hLineWidth: () => 0.5,
+                            vLineWidth: () => 0.5,
+                            hLineColor: () => '#000000',
+                            vLineColor: () => '#000000'
+                        },
+                        margin: [0, 0, 0, 15]
+                    };
+                    
+                    docDefinition.content.push(headerTable);
+                    
+                    // Content Table
+                    const contentTableBody = [
+                        // Header row
+                        [
+                            { text: 'PERKARA', style: 'contentTableHeader' },
+                            { text: 'KANDUNGAN / CATATAN', style: 'contentTableHeader' }
+                        ]
+                    ];
+                    
+                    // Data rows
+                    entry.rows.forEach(row => {
+                        let contentText;
+                        if (row.content && row.content.length > 0) {
+                            if (isRTL) {
+                                // Manual RTL list using a nested table (Text | Bullet)
+                                // This forces the bullet to the far right visual position
+                                contentText = {
+                                    table: {
+                                        widths: [8,'*'], // Text takes space, Bullet gets fixed width at end
+                                        body: row.content.map(c => [
+                                            { text: '•', alignment: 'center', border: [false, false, false, false], margin: [0, 0, 0, 0], font: 'Roboto', fontSize: 14 },
+                                            { text: c, alignment: 'right', border: [false, false, false, false], margin: [0, 0, 0, 0] }
+                                        ])
+                                    },
+                                    layout: 'noBorders',
+                                    margin: [0, 0, 0, 0]
+                                };
+                            } else {
+                                contentText = {
+                                    ul: row.content
+                                };
+                            }
+                        } else {
+                            contentText = { text: '-', color: '#999999', italics: true };
+                        }
+                        
+                        contentTableBody.push([
+                            { text: row.label.toUpperCase(), style: 'contentTableLabel' },
+                            contentText
+                        ]);
+                    });
+                    
+                    const contentTable = {
+                        table: {
+                            widths: [120, '*'],
+                            headerRows: 1,
+                            body: contentTableBody,
+                            // Ensure proper RTL handling for complex content (like lists) in tables
+                            ...(isRTL ? { supportRTL: true } : {})
+                        },
+                        layout: {
+                            hLineWidth: () => 0.5,
+                            vLineWidth: () => 0.5,
+                            hLineColor: () => '#000000',
+                            vLineColor: () => '#000000'
+                        }
+                    };
+                    
+                    docDefinition.content.push(contentTable);
+                    
+                    // Replacement day note
+                    if (entry.isReplacement) {
+                        docDefinition.content.push({
+                            text: `* Hari Persekolahan Ganti (Asal: ${entry.replacementDate})`,
+                            style: 'replacementNote',
+                            margin: [0, 10, 0, 0]
+                        });
+                    }
+                });
+                
+                // Define styles
+                docDefinition.styles = {
+                    headerLabel: {
+                        fontSize: 10,
+                        bold: true,
+                        fillColor: '#E6E6E6'
+                    },
+                    headerValue: {
+                        fontSize: 10
+                    },
+                    contentTableHeader: {
+                        bold: true,
+                        fillColor: '#505050',
+                        color: '#FFFFFF',
+                        alignment: 'center',
+                        ...(isRTL ? { fontSize: 14 } : { fontSize: 10 })
+                    },
+                    contentTableLabel: {
+                        bold: true,
+                        fillColor: '#F5F5F5',
+                        ...(isRTL ? { fontSize: 14 } : { fontSize: 10 })
+                    },
+                    replacementNote: {
+                        color: '#0000FF',
+                        bold: true,
+                        alignment: 'center',
+                        ...(isRTL ? { fontSize: 14 } : { fontSize: 10 })
+                    }
+                };
+                
+                // Generate filename
+                const fname = previewData.length === 1 
+                    ? `RPH_${previewData[0].date.replace(/\//g,'-')}_${previewData[0].subject}.pdf`
+                    : `RPH_MINGGU_INI_${Date.now()}.pdf`;
+                
+                // Create and download PDF (RTL support is built-in to pdfmake-rtl)
+                window.pdfMake.createPdf(docDefinition).download(fname);
+                
+                Swal.fire({ 
+                    icon: 'success', 
+                    title: 'Selesai', 
+                    text: 'PDF telah dimuat turun.', 
+                    timer: 2000, 
+                    showConfirmButton: false, 
+                    toast: true, 
+                    position: 'top-end' 
+                });
+            };
+
             if (isLoading) { return <div className="h-screen flex items-center justify-center text-gray-500 font-semibold animate-pulse">Memuatkan Data Pengguna & RPH...</div>; }
             if (!userData || !userData.authorized) { return <div className="h-screen flex items-center justify-center text-red-500 font-bold">Akses Ditolak. Sila hubungi pentadbir.</div>; }
 
@@ -1302,6 +1874,8 @@
             return (
                 <div className="h-screen flex flex-col bg-gray-50 text-gray-900 overflow-hidden font-sans">
                     <ConfirmModal isOpen={showDeleteModal} title="Padam Baris?" message="Adakah anda pasti? Semua data dalam baris yang dipilih akan hilang." onConfirm={deleteSidebarRows} onCancel={() => setShowDeleteModal(false)} />
+                    <PreviewModal isOpen={showPreviewModal} data={previewData} currentIdx={currentPreviewIdx} onClose={() => setShowPreviewModal(false)} onIndexChange={setCurrentPreviewIdx} onDownload={generatePDF} language={language} />
+
 
                     <MergeModal
                         isOpen={showMergeModal}
@@ -1315,13 +1889,16 @@
                     <header className="bg-white border-b border-gray-200 flex-none z-50 shadow-sm">
                         <div className="max-w-[1400px] mx-auto px-4 py-3 space-y-3">
                             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
-                                <div className="flex items-center gap-3">
-                                    <div className="w-12 h-9 bg-gradient-to-br from-emerald-500 to-teal-500 rounded-lg flex items-center justify-center shadow-md">
+                                <div className="flex items-center gap-3 font-inter-header">
+                                    <div
+                                        onClick={() => window.top.location.href = '<?= appUrl ?>'}
+                                        className="w-12 h-9 bg-gradient-to-br from-emerald-600 to-teal-600 rounded-lg flex items-center justify-center shadow-md cursor-pointer">
                                         <span className="text-white font-black text-xs tracking-wider">nRPH</span>
                                     </div>
                                     <div>
-                                        <h1 className="text-lg font-black tracking-tight text-gray-800 leading-none">nizom <span className="text-emerald-600">Penulisan</span> RPH</h1>
-                                        <p className="text-[10px] text-gray-500 font-medium">Pengurusan Rekod Pengajaran Harian</p>
+                                        <h1 className="text-lg font-black tracking-tight text-gray-800 leading-none">nizom <span
+                                            className="text-emerald-600">Penulisan</span> RPH</h1>
+                                        <p className="text-[10px] text-gray-500 font-medium">{userData.nama_sekolah}</p>
                                     </div>
                                 </div>
 
@@ -1334,13 +1911,19 @@
                                         <HeaderDropdown value={selectedWeek} options={weeks} onChange={handleWeekChange} alignRight={true} menuWidth={250} disabled={isSaving || isSwitchingContext} />
                                     </div>
 
-                                    <div className="flex items-center gap-2 pl-1 sm:pl-3 ml-0 sm:ml-1 border-l border-gray-300 sm:border-none bg-gray-100 p-1 rounded-lg">
+                                    <div 
+                                        onClick={() => window.top.location.href = '<?= appUrl ?>?page=profil'}
+                                        className="flex items-center gap-2 pl-1 sm:pl-3 ml-0 sm:ml-1 border-l border-gray-300 sm:border-none bg-gray-100 p-1 rounded-lg font-inter-header cursor-pointer hover:bg-gray-200 transition-colors">
                                         <div className="text-right hidden sm:block">
-                                            <p className="text-[10px] font-bold text-gray-900 leading-none">{userData.nama_guru}</p>
-                                            <p className="text-[9px] text-gray-500 font-medium leading-none mt-0.5">{userData.jawatan}</p>
+                                            <p className="text-xs font-bold text-gray-900 leading-none">{userData.nama_guru}</p>
+                                            <p className="text-[10px] text-gray-500 font-medium leading-none mt-0.5">{userData.jawatan}</p>
                                         </div>
-                                        <div className="h-7 w-7 bg-white rounded-full flex items-center justify-center border border-gray-200 text-gray-600">
-                                            <IconUser size={14} />
+                                        <div className="h-9 w-9 bg-white rounded-full flex items-center justify-center border border-gray-200 text-gray-600 overflow-hidden">
+                                            {userData.url_foto ? (
+                                                <img src={userData.url_foto} alt="User" className="w-full h-full object-cover" />
+                                            ) : (
+                                                <IconUser size={18} />
+                                            )}
                                         </div>
                                     </div>
                                 </div>
@@ -1405,7 +1988,7 @@
                                                             <NoRPHDropdown onSelect={(val) => handleCatatanSelect(colIndex, val)} disabled={isSaving || isSwitchingContext} />
                                                         </div>
                                                         <div className="flex items-center justify-between gap-2 px-1 w-full text-[12px]">
-                                                            <button className="p-1.5 text-green-600 hover:bg-green-50 rounded transition" title="Muat Turun" disabled={isSaving}><IconDownload size={16} /></button>
+                                                            <button onClick={() => handleDownloadSingle(colIndex)} className={`p-1.5 rounded transition ${col.catatan || isSaving || isSwitchingContext ? 'text-gray-400 cursor-not-allowed' : 'text-green-600 hover:bg-green-50'}`} title={col.catatan ? "Dilumpuhkan (Ada Catatan)" : "Muat Turun PDF"} disabled={!!col.catatan || isSaving || isSwitchingContext}><IconDownload size={16} /></button>
                                                             <span className="font-black text-white bg-pink-500 px-2 py-0.5 rounded shadow-sm flex items-center gap-1"><IconCalendar size={12} /> {col.date}</span>
                                                             <span className="font-black text-white bg-indigo-500 px-2 py-0.5 rounded shadow-sm flex items-center gap-1"><IconClock size={12} /> {col.times || '-'}</span>
 
@@ -1444,15 +2027,15 @@
                                                     )}
                                                     <div className="flex-1 w-full">
                                                         {isSidebarEditMode ? (
-                                                            /* Textarea Edit Mode: Menggunakan globalFontClass */
-                                                            <textarea
+                                                            /* SidebarTextarea: Menggunakan autosize logic */
+                                                            <SidebarTextarea
                                                                 value={row.label}
                                                                 onChange={(e) => updateSidebarRowValue(row.id, e.target.value)}
                                                                 onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } }}
                                                                 className={`w-full p-2 text-sm bg-blue-50 border border-blue-300 rounded focus:ring-2 focus:ring-blue-400 outline-none resize-none auto-textarea font-bold text-gray-800 ${isGlobalArabicLang(language) ? 'font-arabic' : globalFontClass}`}
-                                                                rows={1}
                                                                 placeholder="Tulis perkara..."
                                                                 dir={getGlobalTextDir(language)}
+                                                                language={language}
                                                             />
                                                         ) : (
                                                             /* Teks Perkara (View Mode): Menggunakan globalFontClass */
@@ -1486,7 +2069,7 @@
                                         <td className="sticky-footer-corner sticky bottom-0 left-0 bg-gray-100 border-t border-r border-gray-300 p-2 shadow-[2px_-2px_5px_-2px_rgba(0,0,0,0.1)]">
                                             <div className="grid grid-cols-3 gap-1">
                                                 <button className={`bg-purple-600 hover:bg-purple-700 text-white rounded py-1.5 px-1 text-[9px] font-bold flex flex-col items-center justify-center gap-0.5 shadow-sm ${isSaving ? 'opacity-50 cursor-not-allowed' : ''}`} disabled={isSaving || isSwitchingContext}><IconSparkles size={12} /><span>SEMUA</span></button>
-                                                <button className={`bg-green-600 hover:bg-green-700 text-white rounded py-1.5 px-1 text-[9px] font-bold flex flex-col items-center justify-center gap-0.5 shadow-sm ${isSaving ? 'opacity-50 cursor-not-allowed' : ''}`} disabled={isSaving || isSwitchingContext}><IconDownload size={12} /><span>SEMUA</span></button>
+                                                <button onClick={handleDownloadAll} className={`bg-green-600 hover:bg-green-700 text-white rounded py-1.5 px-1 text-[9px] font-bold flex flex-col items-center justify-center gap-0.5 shadow-sm ${isSaving ? 'opacity-50 cursor-not-allowed' : ''}`} disabled={isSaving || isSwitchingContext}><IconDownload size={12} /><span>SEMUA</span></button>
                                                 <button onClick={handleSaveAll} className={`bg-blue-600 hover:bg-blue-700 text-white rounded py-1.5 px-1 text-[9px] font-bold flex flex-col items-center justify-center gap-0.5 shadow-sm ${isSaving ? 'opacity-50 cursor-not-allowed' : ''}`} disabled={isSaving || isSwitchingContext}>
                                                     {isSaving ? <span className="animate-spin-slow">⏳</span> : <IconSave size={12} />}
                                                     <span>SEMUA</span>

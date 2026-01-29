@@ -542,6 +542,8 @@
 
          // State untuk Data Real
          const [teachers, setTeachers] = useState(TEACHERS);
+         const [subjects, setSubjects] = useState([]);
+         const [forms, setForms] = useState([]);
          const [weeks, setWeeks] = useState(generateWeeks());
          const [realCurrentWeek, setRealCurrentWeek] = useState(null);
 
@@ -615,7 +617,9 @@
             if (!window.google || !window.google.script) {
                console.log("Mode Pembangunan: Menggunakan data olok-olok.");
                setTimeout(() => {
-                  setUserData({ authorized: true, nama_guru: 'Ustaz Zaim', jawatan: 'Guru Pakar' });
+                  setUserData({ authorized: true, nama_guru: 'Ustaz Zaim', jawatan: 'Guru Pakar', nama_sekolah: 'SMK Padang Pak Amat, Pasir Puteh, Kelantan' });
+                  setSubjects(SUBJECTS);
+                  setForms(FORMS);
                   setIsLoading(false);
                }, 2500);
                return;
@@ -661,6 +665,8 @@
                   setTeachers(data.teachers);
                   setWeeks(data.weeks);
                   setRealCurrentWeek(data.currentWeek);
+                  if (data.subjects) setSubjects(data.subjects);
+                  if (data.forms) setForms(data.forms);
 
                   // Auto-select current week if just loaded and we are not forcing manual selection
                   // Simple check: if selectedWeek is default (e.g. 'M01') but data says real is 'M20', switch.
@@ -956,13 +962,14 @@
                      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
                         <div className="flex items-center gap-3">
                            <div
-                              className="w-12 h-9 bg-gradient-to-br from-orange-600 to-red-600 rounded-lg flex items-center justify-center shadow-md">
+                              onClick={() => window.top.location.href = '<?= appUrl ?>'}
+                              className="w-12 h-9 bg-gradient-to-br from-orange-600 to-red-600 rounded-lg flex items-center justify-center shadow-md cursor-pointer">
                               <span className="text-white font-black text-xs tracking-wider">nRPH</span>
                            </div>
                            <div>
                               <h1 className="text-lg font-black tracking-tight text-gray-800 leading-none">nizom <span
                                  className="text-orange-600">Pemantauan</span> RPH</h1>
-                              <p className="text-[10px] text-gray-500 font-medium">Sistem Pengesahan & Analisis RPH</p>
+                              <p className="text-[10px] text-gray-500 font-medium">{userData?.nama_sekolah}</p>
                            </div>
                         </div>
 
@@ -979,20 +986,19 @@
                            </div>
 
                            {/* 2. Grup Elemen User Info */}
-                           <div
-                              className="flex items-center gap-2 
-                  pl-1 sm:pl-3 
-                  ml-0 sm:ml-1
-                  border-l border-gray-300 sm:border-none
-                  bg-gray-100 p-1 rounded-lg"
-                           >
+                           <div 
+                              onClick={() => window.top.location.href = '<?= appUrl ?>?page=profil'}
+                              className="flex items-center gap-2 pl-1 sm:pl-3 ml-0 sm:ml-1 border-l border-gray-300 sm:border-none bg-gray-100 p-1 rounded-lg cursor-pointer hover:bg-gray-200 transition-colors">
                               <div className="text-right hidden sm:block">
-                                 <p className="text-[10px] font-bold text-gray-900 leading-none">{userData?.nama_guru || '...'}</p>
-                                 <p className="text-[9px] text-gray-500 font-medium leading-none mt-0.5">{userData?.jawatan || '...'}</p>
+                                 <p className="text-xs font-bold text-gray-900 leading-none">{userData?.nama_guru || '...'}</p>
+                                 <p className="text-[10px] text-gray-500 font-medium leading-none mt-0.5">{userData?.jawatan || '...'}</p>
                               </div>
-                              <div
-                                 className="h-7 w-7 bg-white rounded-full flex items-center justify-center border border-gray-200 text-gray-600">
-                                 <IconUser size={14} />
+                              <div className="h-9 w-9 bg-white rounded-full flex items-center justify-center border border-gray-200 text-gray-600 overflow-hidden">
+                                 {userData?.url_foto ? (
+                                    <img src={userData.url_foto} alt="User" className="w-full h-full object-cover" />
+                                 ) : (
+                                    <IconUser size={18} />
+                                 )}
                               </div>
                            </div>
 
@@ -1003,10 +1009,10 @@
                      <div className="flex flex-col lg:flex-row gap-3 items-center">
                         <div className="flex-1 grid grid-cols-5 gap-2 w-full lg:w-auto">
                            <div className="col-span-4">
-                              <MultiSelect label="Mata Pelajaran" options={SUBJECTS} selected={filterSubject} onChange={setFilterSubject} />
+                              <MultiSelect label="Mata Pelajaran" options={subjects} selected={filterSubject} onChange={setFilterSubject} />
                            </div>
                            <div className="col-span-1">
-                              <MultiSelect label="Tingkatan" options={FORMS} selected={filterForm} onChange={setFilterForm} />
+                              <MultiSelect label="Tingkatan" options={forms} selected={filterForm} onChange={setFilterForm} />
                            </div>
                         </div>
 

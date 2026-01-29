@@ -10,11 +10,12 @@
     <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
     <!-- SweetAlert2 Added -->
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
       .no-scrollbar::-webkit-scrollbar { display: none; }
       .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
       body { background-color: #f9fafb; font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; }
+      .font-inter-header { font-family: 'Inter', sans-serif; }
       .font-calibri { font-family: 'Calibri', 'Segoe UI', sans-serif; }
       @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
       @keyframes scaleIn { from { transform: scale(0.95); opacity: 0; } to { transform: scale(1); opacity: 1; } }
@@ -44,11 +45,17 @@
       const IconAlert = ({ size = 24, className }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>;
       const IconCheck = ({ size = 16, className }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className={className}><polyline points="20 6 9 17 4 12"/></svg>;
       const IconUser = ({ size = 24, className }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>;
+      
+      const LoadingScreen = () => (
+          <div className="fixed inset-0 bg-white z-[9999] flex flex-col items-center justify-center animate-fadeIn">
+              <div className="w-16 h-16 border-4 border-blue-100 border-t-blue-600 rounded-full animate-spin mb-4"></div>
+              <p className="text-gray-500 font-medium animate-pulse">Memuatkan data...</p>
+          </div>
+      );
 
       // DATA & UTILITIES
       const dayNames = ['AHAD', 'ISNIN', 'SELASA', 'RABU', 'KHAMIS', 'JUMAAT', 'SABTU'];
-      const subjects = ['Bahasa Arab', 'Bahasa Melayu', 'Bahasa Inggeris', 'Matematik', 'Sains', 'Pendidikan Islam', 'Sejarah', 'Geografi'];
-      const classes = ['1 Al-Farabi', '2 Al-Farabi', '3 Al-Farabi', '1 Al-Baihaqi', '2 Al-Baihaqi', '3 Al-Baihaqi'];
+      // subjects and classes now dynamic
       const timeSlots = Array.from({ length: 20 }, (_, i) => String(i + 1));
 
       function ConfirmModal({ isOpen, title, message, onConfirm, onCancel, confirmText = "Hapus", confirmColor = "bg-red-600 hover:bg-red-700" }) {
@@ -165,13 +172,13 @@
            let valuesToShow = [...internalValue];
            if (sortNumeric) valuesToShow.sort((a, b) => parseInt(a) - parseInt(b));
            if (useTags) return <div className="flex flex-wrap gap-1.5">{valuesToShow.map(val => <span key={val} className="inline-block bg-blue-100 text-blue-800 text-[10px] px-2 py-0.5 rounded-full border border-blue-200 font-bold shadow-sm whitespace-nowrap">{val}</span>)}</div>;
-           return <span className="text-gray-900 font-medium truncate mr-2">{valuesToShow.join(', ')}</span>;
+           return <span className="text-gray-900 font-medium mr-2">{valuesToShow.join(', ')}</span>;
         };
         const dropdownContent = isOpen ? createPortal(<div id="multiselect-dropdown-portal" className="absolute z-[9999] bg-white border border-gray-200 rounded-lg shadow-xl max-h-60 overflow-y-auto animate-fadeIn custom-scrollbar" style={{ top: `${coords.top + 4}px`, left: `${coords.left}px`, width: `${coords.width}px` }}><div className="sticky top-0 bg-gray-50 border-b border-gray-200 px-3 py-2 flex items-center justify-between z-10"><span className="text-xs font-bold text-gray-500 uppercase tracking-wider">{placeholder}</span><button onClick={(e) => { e.stopPropagation(); setIsOpen(false); }} className="text-gray-400 hover:text-gray-700"><IconX size={16} /></button></div><div className="p-1">{options.map((option) => { const isSelected = internalValue.includes(option); return (<div key={option} onClick={() => toggleOption(option)} className={`cursor-pointer px-3 py-2 text-sm rounded-md transition-all mb-0.5 flex items-center justify-between ${isSelected ? 'bg-blue-50 text-blue-700 font-medium' : 'text-gray-700 hover:bg-gray-100'}`}><span>{option}</span>{isSelected && <IconCheck size={16} className="text-blue-600" />}</div>); })}</div></div>, document.body) : null;
         return <div ref={containerRef} className="relative w-full" style={maxWidth ? { maxWidth: maxWidth } : {}}><div onClick={() => setIsOpen(!isOpen)} className={`flex items-center justify-between w-full px-3 py-2 border rounded-lg cursor-pointer text-sm min-h-[40px] transition-all duration-200 h-full ${isOpen ? 'border-blue-500 ring-2 ring-blue-100 bg-white' : 'border-gray-300 bg-white hover:border-gray-400'}`}><div className="flex-1 min-w-0">{renderDisplayContent()}</div><IconChevronDown size={18} className={`shrink-0 text-gray-400 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} /></div>{dropdownContent}</div>;
       }
 
-      function TimetableDay({ id, index, dayName, entries, canRemoveGroup, isFirst, isLast, onUpdateDayName, onRemoveGroup, onAddEntry, onUpdateEntry, onRemoveEntry, onMoveGroup }) {
+      function TimetableDay({ id, index, dayName, entries, canRemoveGroup, isFirst, isLast, onUpdateDayName, onRemoveGroup, onAddEntry, onUpdateEntry, onRemoveEntry, onMoveGroup, subjectOptions = [], classOptions = [], isSaving, isLoading, isFetchingSchedules }) {
         const [isMobile, setIsMobile] = useState(false);
         const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
         const getDayColor = (name) => { switch(name) { case 'AHAD': return 'bg-red-50 border-red-100'; case 'ISNIN': return 'bg-orange-50 border-orange-100'; case 'SELASA': return 'bg-green-50 border-green-100'; case 'RABU': return 'bg-blue-50 border-blue-100'; case 'KHAMIS': return 'bg-purple-50 border-purple-100'; case 'JUMAAT': return 'bg-pink-50 border-pink-100'; case 'SABTU': return 'bg-rose-50 border-rose-100'; default: return 'bg-gray-50 border-gray-200'; } };
@@ -179,8 +186,8 @@
         useEffect(() => { const checkMobile = () => setIsMobile(window.innerWidth < 768); checkMobile(); window.addEventListener('resize', checkMobile); return () => window.removeEventListener('resize', checkMobile); }, []);
         const handleRequestDelete = () => setShowDeleteConfirm(true);
         const handleConfirmDelete = () => { onRemoveGroup(); setShowDeleteConfirm(false); };
-        const dayHeaderContent = (<div className={`px-4 py-3 flex items-center gap-3 transition-colors duration-300 border-b ${dayName ? getDayColor(dayName).replace('bg-', 'border-') : 'border-gray-200'}`}><div className="flex flex-col gap-0.5"><button onClick={() => !isFirst && onMoveGroup(index, index - 1)} disabled={isFirst} className={`p-0.5 rounded transition ${isFirst ? 'text-black/20' : 'text-black/50 hover:bg-black/5 hover:text-black'}`}><IconArrowUp size={16} /></button><button onClick={() => !isLast && onMoveGroup(index, index + 1)} disabled={isLast} className={`p-0.5 rounded transition ${isLast ? 'text-black/20' : 'text-black/50 hover:bg-black/5 hover:text-black'}`}><IconArrowDown size={16} /></button></div><div className="flex-1"><MultiSelect value={dayName} onChange={onUpdateDayName} options={dayNames} placeholder="Pilih Hari" isSingle={true} /></div>{canRemoveGroup && !isMobile && (<button onClick={handleRequestDelete} className="shrink-0 bg-white/50 text-red-500 rounded-lg p-2 hover:bg-red-100 border border-transparent hover:border-red-200 transition-all active:scale-95" title="Hapus Hari Ini"><IconX size={18} /></button>)}</div>);
-        return (<><ConfirmModal isOpen={showDeleteConfirm} title="Hapus Hari?" message={`Adakah anda pasti ingin menghapuskan keseluruhan jadual hari ${dayName || 'ini'}? Tindakan ini tidak boleh dikembalikan.`} onConfirm={handleConfirmDelete} onCancel={() => setShowDeleteConfirm(false)} /><div className={`border shadow-sm rounded-xl mb-5 overflow-hidden transition-all hover:shadow-md ${getDayColor(dayName)}`}>{isMobile && canRemoveGroup ? (<SwipeableRow onDelete={handleRequestDelete} bgClass={getBgClassOnly(dayName)}>{dayHeaderContent}</SwipeableRow>) : (dayHeaderContent)}<div className="p-4 space-y-4 bg-white/60 backdrop-blur-sm">{entries.map((entry, entryIndex) => { const entryContent = (<div className="flex flex-col sm:flex-row gap-3 items-stretch relative pb-4 sm:pb-0 border-b sm:border-0 border-dashed border-gray-400/30 last:border-0 last:pb-0">{isMobile ? (<div className="w-full flex flex-col gap-3"><div className="w-full"><MultiSelect value={entry.subject} onChange={(val) => onUpdateEntry(entryIndex, 'subject', val)} options={subjects} placeholder="Pilih Mata Pelajaran" isSingle={true} /></div><div className="flex gap-2 w-full"><div className="w-[60%] min-w-0"><MultiSelect value={entry.class ? entry.class.split(',').filter(Boolean) : []} onChange={(val) => onUpdateEntry(entryIndex, 'class', val.join(','))} options={classes} placeholder="Pilih Kelas" isSingle={false} maxWidth="100%" useTags={true} /></div><div className="w-[40%] min-w-0"><MultiSelect value={entry.timeSlot} onChange={(val) => onUpdateEntry(entryIndex, 'timeSlot', val)} options={timeSlots} placeholder="Masa" isSingle={false} maxWidth="100%" sortNumeric={true} /></div></div></div>) : (<><div className="w-full sm:flex-[2] min-w-0"><MultiSelect value={entry.subject} onChange={(val) => onUpdateEntry(entryIndex, 'subject', val)} options={subjects} placeholder="Pilih Mata Pelajaran" isSingle={true} /></div><div className="w-full sm:flex-1 min-w-0"><MultiSelect value={entry.class ? entry.class.split(',').filter(Boolean) : []} onChange={(val) => onUpdateEntry(entryIndex, 'class', val.join(','))} options={classes} placeholder="Pilih Kelas" isSingle={false} maxWidth="200px" useTags={true} /></div><div className="w-full sm:flex-1 min-w-0"><MultiSelect value={entry.timeSlot} onChange={(val) => onUpdateEntry(entryIndex, 'timeSlot', val)} options={timeSlots} placeholder="Pilih Masa" isSingle={false} maxWidth="200px" sortNumeric={true} /></div></>)}{entries.length > 0 && !isMobile && (<button onClick={() => onRemoveEntry(entryIndex)} className="shrink-0 text-gray-400 hover:text-red-500 p-2 rounded-full hover:bg-red-50 transition-colors mt-0.5 self-center" title="Padam Baris"><IconTrash size={18} /></button>)}</div>); return (<div key={entryIndex}>{isMobile ? (<SwipeableRow onDelete={() => onRemoveEntry(entryIndex)} bgClass="bg-white/0">{entryContent}</SwipeableRow>) : (entryContent)}</div>); })}<div className="flex justify-start pt-1"><button onClick={onAddEntry} className="group w-1/2 sm:w-1/3 py-2.5 flex items-center justify-center gap-2 text-blue-600 bg-blue-50/50 hover:bg-blue-50 rounded-lg transition-all border border-blue-200 border-dashed hover:border-blue-400 hover:shadow-sm"><IconPlus size={18} className="group-hover:scale-110 transition-transform" /><span className="text-sm font-semibold">Mata Pelajaran</span></button></div></div></div></>);
+        const dayHeaderContent = (<div className={`px-4 py-3 flex items-center gap-3 transition-colors duration-300 border-b ${dayName ? getDayColor(dayName).replace('bg-', 'border-') : 'border-gray-200'}`}><div className="flex flex-col gap-0.5"><button onClick={() => !isFirst && onMoveGroup(index, index - 1)} disabled={isFirst} className={`p-0.5 rounded transition ${isFirst ? 'text-black/20' : 'text-black/50 hover:bg-black/5 hover:text-black'}`}><IconArrowUp size={16} /></button><button onClick={() => !isLast && onMoveGroup(index, index + 1)} disabled={isLast} className={`p-0.5 rounded transition ${isLast ? 'text-black/20' : 'text-black/50 hover:bg-black/5 hover:text-black'}`}><IconArrowDown size={16} /></button></div><div className="flex-1"><MultiSelect value={dayName} onChange={onUpdateDayName} options={dayNames} placeholder="Pilih Hari" isSingle={true} /></div>{canRemoveGroup && !isMobile && (<button onClick={handleRequestDelete} disabled={isSaving || isLoading || isFetchingSchedules} className={`shrink-0 bg-white/50 text-red-500 rounded-lg p-2 hover:bg-red-100 border border-transparent hover:border-red-200 transition-all active:scale-95 ${isSaving || isLoading || isFetchingSchedules ? 'opacity-70 cursor-not-allowed' : ''}`} title="Hapus Hari Ini"><IconX size={18} /></button>)}</div>);
+        return (<><ConfirmModal isOpen={showDeleteConfirm} title="Hapus Hari?" message={`Adakah anda pasti ingin menghapuskan keseluruhan jadual hari ${dayName || 'ini'}? Tindakan ini tidak boleh dikembalikan.`} onConfirm={handleConfirmDelete} onCancel={() => setShowDeleteConfirm(false)} /><div className={`border shadow-sm rounded-xl mb-5 overflow-hidden transition-all hover:shadow-md ${getDayColor(dayName)}`}>{isMobile && canRemoveGroup ? (<SwipeableRow onDelete={handleRequestDelete} bgClass={getBgClassOnly(dayName)}>{dayHeaderContent}</SwipeableRow>) : (dayHeaderContent)}<div className="p-4 space-y-4 bg-white/60 backdrop-blur-sm">{entries.map((entry, entryIndex) => { const entryContent = (<div className="flex flex-col sm:flex-row gap-3 items-stretch relative pb-4 sm:pb-0 border-b sm:border-0 border-dashed border-gray-400/30 last:border-0 last:pb-0">{isMobile ? (<div className="w-full flex flex-col gap-3"><div className="w-full"><MultiSelect value={entry.subject} onChange={(val) => onUpdateEntry(entryIndex, 'subject', val)} options={subjectOptions} placeholder="Pilih Mata Pelajaran" isSingle={true} /></div><div className="flex gap-2 w-full"><div className="w-[60%] min-w-0"><MultiSelect value={entry.class ? entry.class.split(',').filter(Boolean) : []} onChange={(val) => onUpdateEntry(entryIndex, 'class', val.join(','))} options={classOptions} placeholder="Pilih Kelas" isSingle={false} maxWidth="100%" useTags={true} /></div><div className="w-[40%] min-w-0"><MultiSelect value={entry.timeSlot} onChange={(val) => onUpdateEntry(entryIndex, 'timeSlot', val)} options={timeSlots} placeholder="Masa" isSingle={false} maxWidth="100%" sortNumeric={true} /></div></div></div>) : (<><div className="w-full sm:flex-[2] min-w-0"><MultiSelect value={entry.subject} onChange={(val) => onUpdateEntry(entryIndex, 'subject', val)} options={subjectOptions} placeholder="Pilih Mata Pelajaran" isSingle={true} /></div><div className="w-full sm:flex-1 min-w-0"><MultiSelect value={entry.class ? entry.class.split(',').filter(Boolean) : []} onChange={(val) => onUpdateEntry(entryIndex, 'class', val.join(','))} options={classOptions} placeholder="Pilih Kelas" isSingle={false} maxWidth="200px" useTags={true} /></div><div className="w-full sm:flex-1 min-w-0"><MultiSelect value={entry.timeSlot} onChange={(val) => onUpdateEntry(entryIndex, 'timeSlot', val)} options={timeSlots} placeholder="Pilih Masa" isSingle={false} maxWidth="200px" sortNumeric={true} /></div></>)}{entries.length > 0 && !isMobile && (<button onClick={() => onRemoveEntry(entryIndex)} disabled={isSaving || isLoading || isFetchingSchedules} className={`shrink-0 text-gray-400 hover:text-red-500 p-2 rounded-full hover:bg-red-50 transition-colors mt-0.5 self-center ${isSaving || isLoading || isFetchingSchedules ? 'opacity-70 cursor-not-allowed' : ''}`} title="Padam Baris"><IconTrash size={18} /></button>)}</div>); return (<div key={entryIndex}>{isMobile ? (<SwipeableRow onDelete={() => onRemoveEntry(entryIndex)} bgClass="bg-white/0">{entryContent}</SwipeableRow>) : (entryContent)}</div>); })}<div className="flex justify-start pt-1"><button onClick={onAddEntry} disabled={isSaving || isLoading || isFetchingSchedules} className={`group w-1/2 sm:w-1/3 py-2.5 flex items-center justify-center gap-2 text-blue-600 bg-blue-50/50 hover:bg-blue-50 rounded-lg transition-all border border-blue-200 border-dashed hover:border-blue-400 hover:shadow-sm ${isSaving || isLoading || isFetchingSchedules ? 'opacity-70 cursor-not-allowed' : ''}`}><IconPlus size={18} className="group-hover:scale-110 transition-transform" /><span className="text-sm font-semibold">Mata Pelajaran</span></button></div></div></div></>);
       }
 
       function App() {
@@ -192,10 +199,18 @@
         const [isSaving, setIsSaving] = useState(false);
         const [showNewConfirm, setShowNewConfirm] = useState(false);
         const [dayGroups, setDayGroups] = useState([{ id: '1', dayName: 'AHAD', entries: [{ timeSlot: [], subject: '', class: '' }] }, { id: '2', dayName: 'ISNIN', entries: [{ timeSlot: [], subject: '', class: '' }] }, { id: '3', dayName: 'SELASA', entries: [{ timeSlot: [], subject: '', class: '' }] }, { id: '4', dayName: 'RABU', entries: [{ timeSlot: [], subject: '', class: '' }] }, { id: '5', dayName: 'KHAMIS', entries: [{ timeSlot: [], subject: '', class: '' }] }]);
+        const [optSubjects, setOptSubjects] = useState([]);
+        const [optClasses, setOptClasses] = useState([]);
         
         // State untuk Buka Jadual
         const [showOpenModal, setShowOpenModal] = useState(false);
         const [availableSchedules, setAvailableSchedules] = useState([]);
+        const [isFetchingSchedules, setIsFetchingSchedules] = useState(false);
+        
+        // State untuk Date Validation
+        const [isExistingSchedule, setIsExistingSchedule] = useState(false);
+        const [minStartDate, setMinStartDate] = useState('');
+        const [canEditEndDate, setCanEditEndDate] = useState(true);
 
         const addDayGroup = () => { const newId = Date.now().toString(); setDayGroups([...dayGroups, { id: newId, dayName: '', entries: [{ timeSlot: [], subject: '', class: '' }] }]); };
         const removeDayGroup = (id) => setDayGroups(dayGroups.filter((group) => group.id !== id));
@@ -211,11 +226,41 @@
                 Swal.fire({
                     icon: 'warning',
                     title: 'Perhatian',
-                    text: 'Sila masukkan nama jadual.',
+                    text: 'Sila masukkan Nama Jadual.',
                     confirmButtonColor: '#3b82f6'
                 });
                 return; 
             }
+
+            if(!startDate) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Perhatian',
+                    text: 'Sila masukkan Tarikh Bermula.',
+                    confirmButtonColor: '#3b82f6'
+                });
+                return;
+            }
+
+            // Semak jika ada sekurang-kurangnya satu entri yang sah (ada subjek, kelas dan masa)
+            const hasValidEntry = dayGroups.some(group => 
+                group.entries.some(entry => 
+                    entry.subject && 
+                    entry.class && 
+                    entry.timeSlot && entry.timeSlot.length > 0
+                )
+            );
+
+            if (!hasValidEntry) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Perhatian',
+                    text: 'Sila pastikan anda telah memasukkan sekurang-kurangnya satu maklumat jadual yang lengkap (Mata Pelajaran, Kelas, dan Masa).',
+                    confirmButtonColor: '#3b82f6'
+                });
+                return;
+            }
+
             setIsSaving(true); 
             
             const payload = { 
@@ -234,17 +279,32 @@
             
             if (window.google && window.google.script) { 
                 google.script.run.withSuccessHandler((res) => { 
-                    Swal.fire({
-                        icon: 'success',
-                        title: 'Berjaya',
-                        text: res.message,
-                        confirmButtonColor: '#3b82f6'
-                    });
+                    if (res.success) {
+                        Swal.fire({
+                            icon: 'success',
+                            title: 'Berjaya',
+                            text: res.message,
+                            confirmButtonColor: '#3b82f6'
+                        });
+                        // Update states after successful save
+                        setIsExistingSchedule(true);
+                        // Refresh editability status for end date
+                        google.script.run.withSuccessHandler((canEdit) => {
+                            setCanEditEndDate(canEdit);
+                        }).apiCanEditEndDate(scheduleName);
+                    } else {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Ralat Simpan',
+                            text: res.message,
+                            confirmButtonColor: '#ef4444'
+                        });
+                    }
                     setIsSaving(false); 
                 }).withFailureHandler((err) => { 
                     Swal.fire({
                         icon: 'error',
-                        title: 'Ralat',
+                        title: 'Ralat Pelayan',
                         text: err.message,
                         confirmButtonColor: '#ef4444'
                     }); 
@@ -258,23 +318,47 @@
                         text: 'Data disimpan (Local Mode)',
                         confirmButtonColor: '#3b82f6'
                     });
+                    setIsExistingSchedule(true);
                     setIsSaving(false); 
                 }, 1000); 
             } 
         };
 
-        const handleNewConfirmed = () => { const defaultDays = ['AHAD', 'ISNIN', 'SELASA', 'RABU', 'KHAMIS']; const newGroups = defaultDays.map((day, idx) => ({ id: String(Date.now() + idx), dayName: day, entries: [{ timeSlot: [], subject: '', class: '' }] })); setDayGroups(newGroups); setScheduleName(""); setStartDate(""); setEndDate(""); setShowNewConfirm(false); };
+        const handleNewConfirmed = () => { 
+            const defaultDays = ['AHAD', 'ISNIN', 'SELASA', 'RABU', 'KHAMIS']; 
+            const newGroups = defaultDays.map((day, idx) => ({ id: String(Date.now() + idx), dayName: day, entries: [{ timeSlot: [], subject: '', class: '' }] })); 
+            setDayGroups(newGroups); 
+            setScheduleName(""); 
+            setStartDate(""); 
+            setEndDate(""); 
+            setIsExistingSchedule(false);
+            setCanEditEndDate(true);
+            // Fetch minimum start date for new schedule
+            if (window.google && window.google.script) {
+                google.script.run.withSuccessHandler((minDate) => {
+                    setMinStartDate(minDate || '');
+                }).apiGetMinStartDate();
+            }
+            setShowNewConfirm(false); 
+        };
         
         // FUNGSI BUKA JADUAL
         const handleOpenClick = () => {
+             if (isFetchingSchedules) return;
+             setIsFetchingSchedules(true);
              if (window.google && window.google.script) {
                  google.script.run.withSuccessHandler((names) => {
                      setAvailableSchedules(names);
                      setShowOpenModal(true);
+                     setIsFetchingSchedules(false);
+                 }).withFailureHandler((err) => {
+                     Swal.fire('Ralat', 'Gagal mendapatkan senarai jadual.', 'error');
+                     setIsFetchingSchedules(false);
                  }).apiGetSenaraiJadual();
              } else {
                  setAvailableSchedules(["Jadual A", "Jadual B"]);
                  setShowOpenModal(true);
+                 setIsFetchingSchedules(false);
              }
         };
 
@@ -284,7 +368,15 @@
                  setIsLoading(true);
                  google.script.run.withSuccessHandler((result) => {
                      loadScheduleData(result);
-                     setIsLoading(false);
+                     // Mark as existing schedule
+                     setIsExistingSchedule(true);
+                     // Check if end date can be edited
+                     google.script.run.withSuccessHandler((canEdit) => {
+                         setCanEditEndDate(canEdit);
+                     }).apiCanEditEndDate(name);
+                     setTimeout(() => {
+                        setIsLoading(false);
+                     }, 500); // Delay kecil untuk rendering
                  }).apiGetJadualByName(name);
              }
         };
@@ -344,29 +436,52 @@
           if (!window.google || !window.google.script) {
             console.log("Mode Pembangunan: Menggunakan data olok-olok.");
             setTimeout(() => {
-              setUserData({ authorized: true, nama_guru: 'Ustaz Zaim', jawatan: 'The Developer' });
+              setUserData({ authorized: true, nama_guru: 'Ustaz Zaim', jawatan: 'The Developer', nama_sekolah: 'SMK Padang Pak Amat, Pasir Puteh, Kelantan' });
               setIsLoading(false);
             }, 500);
             return;
           }
 
-          // 1. Dapatkan User Info
+          // Initialization Sequence: User Info -> Dropdown Options -> Latest Schedule
           google.script.run
             .withSuccessHandler((user) => {
               if (user && user.authorized) {
                 setUserData(user);
                 
-                // 2. Selepas user sah, cuba dapatkan jadual terkini
-                google.script.run.withSuccessHandler((result) => {
+                // 2. Dapatkan Dropdown Options (Subject/Class)
+                google.script.run.withSuccessHandler((opts) => {
+                  if (opts) {
+                    setOptSubjects(opts.subjects || []);
+                    setOptClasses(opts.classes || []);
+                  }
+                  
+                  // 3. Dapatkan jadual terkini
+                  google.script.run.withSuccessHandler((result) => {
                     if (result && result.found) {
-                        loadScheduleData(result);
+                      loadScheduleData(result);
+                      setIsExistingSchedule(true);
+                      // Check if end date can be edited for this schedule
+                      google.script.run.withSuccessHandler((canEdit) => {
+                        setCanEditEndDate(canEdit);
+                      }).apiCanEditEndDate(result.scheduleName);
+                    } else {
+                      // No existing schedule, fetch minimum start date for new schedule
+                      google.script.run.withSuccessHandler((minDate) => {
+                        setMinStartDate(minDate || '');
+                      }).apiGetMinStartDate();
                     }
-                }).apiGetLatestJadual();
+                    // Selesai semua loading, beri masa untuk render
+                    setTimeout(() => {
+                      setIsLoading(false);
+                    }, 1000);
+                  }).apiGetLatestJadual();
+
+                }).apiGetJadualDropdownOptions();
 
               } else {
                 Swal.fire('Akses Ditolak', 'Emel anda tidak didaftarkan.', 'error');
+                setIsLoading(false);
               }
-              setIsLoading(false);
             })
             .withFailureHandler((err) => {
               console.error(err);
@@ -374,7 +489,12 @@
               setIsLoading(false);
             })
             .apiGetUserInfo();
+
         }, []);
+
+        if (isLoading) {
+            return <LoadingScreen />;
+        }
 
         if (!userData || !userData.authorized) {
           return <div className="h-screen flex items-center justify-center text-red-500 font-bold">Akses Ditolak. Sila hubungi pentadbir.</div>;
@@ -388,26 +508,33 @@
             {/* HEADER */}
             <header className="bg-white border-b border-gray-200 sticky top-0 z-50">
               <div className="max-w-5xl mx-auto px-4 h-16 flex items-center justify-center sm:justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <div className="w-12 h-8 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-lg flex items-center justify-center shadow-md"><span className="text-white font-black text-sm">nRPH</span></div>
-                  <h1 className="text-lg font-bold text-gray-800 tracking-tight">nizom <span className="text-blue-600">Jadual</span> RPH</h1>
+                <div className="flex items-center gap-3 font-inter-header">
+                   <div
+                      onClick={() => window.top.location.href = '<?= appUrl ?>'}
+                      className="w-12 h-9 bg-gradient-to-br from-purple-600 to-indigo-600 rounded-lg flex items-center justify-center shadow-md cursor-pointer">
+                      <span className="text-white font-black text-xs tracking-wider">nRPH</span>
+                   </div>
+                   <div>
+                      <h1 className="text-lg font-black tracking-tight text-gray-800 leading-none">nizom <span
+                         className="text-purple-600">Jadual</span> RPH</h1>
+                      <p className="text-[10px] text-gray-500 font-medium">{userData.nama_sekolah}</p>
+                   </div>
                 </div>
 
               {/* 2. Grup Elemen User Info */}
-                <div
-                  className="flex items-center gap-2 
-                            pl-1 sm:pl-3 
-                            ml-0 sm:ml-1
-                            border-l border-gray-300 sm:border-none
-                            bg-gray-100 p-1 rounded-lg"
-                >
+                <div 
+                  onClick={() => window.top.location.href = '<?= appUrl ?>?page=profil'}
+                  className="flex items-center gap-2 pl-1 sm:pl-3 ml-0 sm:ml-1 border-l border-gray-300 sm:border-none bg-gray-100 p-1 rounded-lg font-inter-header cursor-pointer hover:bg-gray-200 transition-colors">
                   <div className="text-right hidden sm:block">
-                    <p className="text-[10px] font-bold text-gray-900 leading-none">{userData.nama_guru}</p>
-                    <p className="text-[9px] text-gray-500 font-medium leading-none mt-0.5">{userData.jawatan}</p>
+                    <p className="text-xs font-bold text-gray-900 leading-none">{userData.nama_guru}</p>
+                    <p className="text-[10px] text-gray-500 font-medium leading-none mt-0.5">{userData.jawatan}</p>
                   </div>
-
-                  <div className="h-9 w-9 bg-white rounded-full flex items-center justify-center border border-gray-200 text-gray-600">
-                    <IconUser size={18} />
+                  <div className="h-9 w-9 bg-white rounded-full flex items-center justify-center border border-gray-200 text-gray-600 overflow-hidden">
+                    {userData.url_foto ? (
+                      <img src={userData.url_foto} alt="User" className="w-full h-full object-cover" />
+                    ) : (
+                      <IconUser size={18} />
+                    )}
                   </div>
                 </div>
 
@@ -420,17 +547,41 @@
 
             <div className="max-w-2xl mx-auto p-4 pt-4">
               <div className="bg-white p-3 rounded-xl border border-gray-200 shadow-sm mb-6 grid grid-cols-2 gap-3">
-                  <div className="flex flex-col gap-1.5"><label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider ml-1">Bermula</label><input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none shadow-sm text-sm font-bold text-gray-800" /></div>
-                  <div className="flex flex-col gap-1.5"><label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider ml-1">Berakhir</label><input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none shadow-sm text-sm font-bold text-gray-800" /></div>
+                  <div className="flex flex-col gap-1.5">
+                    <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider ml-1">
+                      Bermula {isExistingSchedule && <span className="text-[8px] text-orange-600">(Tidak boleh disunting)</span>}
+                    </label>
+                    <input 
+                      type="date" 
+                      value={startDate} 
+                      onChange={(e) => setStartDate(e.target.value)} 
+                      min={!isExistingSchedule && minStartDate ? minStartDate : undefined}
+                      readOnly={isExistingSchedule}
+                      className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none shadow-sm text-sm font-bold ${isExistingSchedule ? 'bg-gray-100 text-gray-600 border-gray-200 cursor-not-allowed' : 'bg-white text-gray-800 border-gray-300'}`}
+                    />
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider ml-1">
+                      Berakhir {!canEditEndDate && <span className="text-[8px] text-orange-600">(Tidak boleh disunting)</span>}
+                    </label>
+                    <input 
+                      type="date" 
+                      value={endDate} 
+                      onChange={(e) => setEndDate(e.target.value)}
+                      min={startDate || undefined}
+                      readOnly={!canEditEndDate}
+                      className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none shadow-sm text-sm font-bold ${!canEditEndDate ? 'bg-gray-100 text-gray-600 border-gray-200 cursor-not-allowed' : 'bg-white text-gray-800 border-gray-300'}`}
+                    />
+                  </div>
               </div>
-              {dayGroups.map((group, index) => (<TimetableDay key={group.id} id={group.id} index={index} dayName={group.dayName} entries={group.entries} canRemoveGroup={dayGroups.length > 1} isFirst={index === 0} isLast={index === dayGroups.length - 1} onUpdateDayName={(name) => updateDayName(group.id, name)} onRemoveGroup={() => removeDayGroup(group.id)} onAddEntry={() => addEntry(group.id)} onUpdateEntry={(entryIndex, field, value) => updateEntry(group.id, entryIndex, field, value)} onRemoveEntry={(entryIndex) => removeEntry(group.id, entryIndex)} onMoveGroup={moveDayGroup} />))}
-              <button onClick={addDayGroup} className="w-full py-4 mt-6 border-2 border-dashed border-gray-300 rounded-xl text-gray-500 hover:border-blue-400 hover:text-blue-600 hover:bg-blue-50 transition-all flex flex-row items-center justify-center gap-2 group"><div className="bg-gray-100 group-hover:bg-blue-100 p-2 rounded-full transition-colors"><IconPlus size={24} /></div><span className="font-bold text-sm">Hari Baharu</span></button>
+              {dayGroups.map((group, index) => (<TimetableDay key={group.id} id={group.id} index={index} dayName={group.dayName} entries={group.entries} canRemoveGroup={dayGroups.length > 1} isFirst={index === 0} isLast={index === dayGroups.length - 1} onUpdateDayName={(name) => updateDayName(group.id, name)} onRemoveGroup={() => removeDayGroup(group.id)} onAddEntry={() => addEntry(group.id)} onUpdateEntry={(entryIndex, field, value) => updateEntry(group.id, entryIndex, field, value)} onRemoveEntry={(entryIndex) => removeEntry(group.id, entryIndex)} onMoveGroup={moveDayGroup} subjectOptions={optSubjects} classOptions={optClasses} isSaving={isSaving} isLoading={isLoading} isFetchingSchedules={isFetchingSchedules} />))}
+              <button onClick={addDayGroup} disabled={isSaving || isLoading || isFetchingSchedules} className={`w-full py-4 mt-6 border-2 border-dashed border-gray-300 rounded-xl text-gray-500 hover:border-blue-400 hover:text-blue-600 hover:bg-blue-50 transition-all flex flex-row items-center justify-center gap-2 group ${isSaving || isLoading || isFetchingSchedules ? 'opacity-50 cursor-not-allowed' : ''}`}><div className="bg-gray-100 group-hover:bg-blue-100 p-2 rounded-full transition-colors"><IconPlus size={24} /></div><span className="font-bold text-sm">Hari Baharu</span></button>
             </div>
             <div className="fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur border-t border-gray-200 p-2 shadow-[0_-8px_30px_rgba(0,0,0,0.12)] z-30 pb-safe">
                 <div className="max-w-2xl mx-auto grid grid-cols-3 gap-2">
-                    <button onClick={() => setShowNewConfirm(true)} className="flex flex-row items-center justify-center gap-2 py-2 rounded-lg text-gray-700 bg-gray-50 hover:bg-gray-100 border border-gray-200 active:scale-95 transition-all"><IconFilePlus size={18} className="text-blue-600" /><span className="text-[10px] font-bold uppercase tracking-wide">Baharu</span></button>
-                    <button onClick={handleOpenClick} className="flex flex-row items-center justify-center gap-2 py-2 rounded-lg text-gray-700 bg-gray-50 hover:bg-gray-100 border border-gray-200 active:scale-95 transition-all"><IconFolderOpen size={18} className="text-orange-500" /><span className="text-[10px] font-bold uppercase tracking-wide">Buka</span></button>
-                    <button onClick={handleSave} disabled={isSaving} className={`flex flex-row items-center justify-center gap-2 py-2 rounded-lg text-white bg-blue-600 hover:bg-blue-700 active:scale-95 transition-all shadow-md shadow-blue-200 ${isSaving ? 'opacity-70 cursor-not-allowed' : ''}`}><IconSave size={18} /><span className="text-[10px] font-bold uppercase tracking-wide">{isSaving ? '...' : 'Simpan'}</span></button>
+                    <button onClick={() => setShowNewConfirm(true)} disabled={isSaving || isLoading || isFetchingSchedules} className={`flex flex-row items-center justify-center gap-2 py-2 rounded-lg text-gray-700 bg-gray-50 hover:bg-gray-100 border border-gray-200 active:scale-95 transition-all ${isSaving || isLoading || isFetchingSchedules ? 'opacity-50 cursor-not-allowed' : ''}`}><IconFilePlus size={18} className="text-blue-600" /><span className="text-[10px] font-bold uppercase tracking-wide">Baharu</span></button>
+                    <button onClick={handleOpenClick} disabled={isSaving || isLoading || isFetchingSchedules} className={`flex flex-row items-center justify-center gap-2 py-2 rounded-lg text-gray-700 bg-gray-50 hover:bg-gray-100 border border-gray-200 active:scale-95 transition-all ${isSaving || isLoading || isFetchingSchedules ? 'opacity-50 cursor-not-allowed' : ''}`}><IconFolderOpen size={18} className="text-orange-500" /><span className="text-[10px] font-bold uppercase tracking-wide">{isFetchingSchedules ? '...' : 'Buka'}</span></button>
+                    <button onClick={handleSave} disabled={isSaving || isLoading || isFetchingSchedules} className={`flex flex-row items-center justify-center gap-2 py-2 rounded-lg text-white bg-blue-600 hover:bg-blue-700 active:scale-95 transition-all shadow-md shadow-blue-200 ${isSaving || isLoading || isFetchingSchedules ? 'opacity-70 cursor-not-allowed' : ''}`}><IconSave size={18} /><span className="text-[10px] font-bold uppercase tracking-wide">{isSaving ? '...' : 'Simpan'}</span></button>
                 </div>
             </div>
             <div className="h-4 w-full bg-white"></div>
