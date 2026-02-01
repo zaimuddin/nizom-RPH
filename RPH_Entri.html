@@ -360,18 +360,12 @@
         };
 
         const dropdownOptions = [
-            'Pengurusan Stres dan Kesihatan Mental Remaja',
-            'Kesihatan Mental dan Emosi',
-            '5.1 Memahami kepentingan kesihatan mental dan emosi dalam kehidupan seharian.',
-            '5.1.3 Menjelaskan cara-cara mengurus stres secara positif.',
-            'Menyatakan sekurang-kurangnya 3 punca stres dalam kalangan remaja.',
-            'Menjelaskan 3 kaedah pengurusan stres yang sihat.',
-            'Menghasilkan pelan tindakan peribadi untuk mengurus stres.',
-            'Video pendek',
-            'Kad manila dan marker',
-            'Lembaran kerja pelan tindakan',
-            'Pemerhatian semasa perbincangan kumpulan',
-            'Lembaran kerja pelan tindakan'
+            'Senarai pilihan',
+            'Senarai pilihan',
+            'Cikgu Anua Zuki suruh taip sendiri dahulu',
+            'Senarai pilihan',
+            'Senarai pilihan',
+            'Senarai pilihan'
         ];
 
         const languageOptions = [
@@ -449,7 +443,7 @@
             useEffect(() => { if (isOpen) { updateCoords(); window.addEventListener('scroll', updateCoords, true); window.addEventListener('resize', updateCoords); } return () => { window.removeEventListener('scroll', updateCoords, true); window.removeEventListener('resize', updateCoords); }; }, [isOpen]);
             useEffect(() => { const handleClickOutside = (e) => { const portal = document.getElementById('lang-dropdown-portal'); if (containerRef.current && !containerRef.current.contains(e.target) && (!portal || !portal.contains(e.target))) { setIsOpen(false); } }; if (isOpen) document.addEventListener('mousedown', handleClickOutside); return () => document.removeEventListener('mousedown', handleClickOutside); }, [isOpen]);
             const dropdownMenu = isOpen ? createPortal(<div id="lang-dropdown-portal" className="absolute z-[9999] bg-white border-2 border-gray-300 rounded-lg shadow-xl max-h-60 overflow-y-auto animate-fadeIn custom-scrollbar" style={{ top: coords.top + 4, left: coords.left, width: coords.width }}> {options.map((opt) => (<button key={opt.value} onClick={() => { onChange(opt.value); setIsOpen(false); }} className={`w-full text-center px-2 py-2 text-xs font-bold border-b border-gray-100 last:border-0 hover:bg-blue-50 transition-colors ${value === opt.value ? 'bg-blue-50 text-blue-700' : 'text-gray-700'}`} > {opt.label} </button>))} </div>, document.body) : null;
-            return (<div ref={containerRef} className="relative inline-block w-full"> <button onClick={() => !disabled && setIsOpen(!isOpen)} disabled={disabled} className={`w-full flex items-center justify-between bg-white border border-gray-300 px-2 py-1 rounded text-xs font-bold text-gray-700 hover:border-blue-400 transition-all gap-1 ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`} > <div className="flex items-center gap-1.5 overflow-hidden"> <IconPen size={12} className="text-gray-400" /> <span className="truncate">{selectedLabel}</span> </div> <IconChevronDown size={12} className="text-gray-400" /> </button> {dropdownMenu} </div>);
+            return (<div ref={containerRef} className="relative inline-block w-full"> <button onClick={() => !disabled && setIsOpen(!isOpen)} disabled={disabled} className={`w-full flex items-center justify-between bg-white border border-gray-300 px-2 py-1 rounded text-xs font-bold text-gray-700 hover:border-blue-400 transition-all gap-1 ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`} title="Bahasa Penulisan RPH" > <div className="flex items-center gap-1.5 overflow-hidden"> <IconPen size={12} className="text-gray-400" /> <span className="truncate">{selectedLabel}</span> </div> <IconChevronDown size={12} className="text-gray-400" /> </button> {dropdownMenu} </div>);
         }
 
         // DIKEMASKINI: MultiSelectTransfer Menggunakan Font Global Mengikut Group Bahasa
@@ -608,7 +602,7 @@
             const [isOpen, setIsOpen] = useState(false);
             const containerRef = useRef(null);
             const [coords, setCoords] = useState({ top: 0, left: 0 });
-            const options = ["Guru Tidak Hadir", "Tugasan Luar", "Batal Catatan (Ada RPH)"];
+            const options = ["Guru Tidak Hadir", "Tugasan Luar", "Minggu Pertama", "Batal Catatan (Ada RPH)"];
 
             const updateCoords = () => {
                 if (containerRef.current) {
@@ -914,7 +908,7 @@
 
             const [weeks, setWeeks] = useState([]);
             const [selectedWeek, setSelectedWeek] = useState('');
-
+            const [allSchedules, setAllSchedules] = useState([]); // Store full schedules from server
             const [classOptions, setClassOptions] = useState([]);
             const [selectedClassId, setSelectedClassId] = useState('');
 
@@ -1027,7 +1021,7 @@
                             }
 
                             // Hantar parameter ke server: apiGetRPHContext(needSubjectConfig, needWeeksData)
-                            google.script.run.withSuccessHandler((ctx) => initData(ctx, localWeeks, localConfig)).apiGetRPHContext(needConfig, needWeeks);
+                            google.script.run.withSuccessHandler((ctx) => initData(ctx, localWeeks, localConfig, needWeeks, needConfig)).apiGetRPHContext(needConfig, needWeeks);
                         } else {
                             Swal.fire('Akses Ditolak', 'Emel anda tidak didaftarkan.', 'error');
                         }
@@ -1068,11 +1062,67 @@
             }, [weeks, selectedWeek]);
 
 
-            const initData = (ctx, cachedWeeks = [], cachedConfig = {}) => {
+            const filterClassOptions = (weekVal, schedules, weekList) => {
+                const currentWeek = weekList.find(w => w.value === weekVal);
+                if (!currentWeek || !schedules || schedules.length === 0) return [];
+
+                const wStart = new Date(currentWeek.startDate);
+                wStart.setHours(0, 0, 0, 0);
+                const wEnd = new Date(currentWeek.endDate);
+                wEnd.setHours(23, 59, 59, 999);
+
+                // Filter schedules that overlap with the week range
+                const filteredSchedules = schedules.filter(s => {
+                    const sStart = s.startDate ? new Date(s.startDate) : null;
+                    const sEnd = s.endDate ? new Date(s.endDate) : null;
+
+                    if (!sStart) return true; // If no start date, assume valid
+                    sStart.setHours(0, 0, 0, 0);
+                    if (sEnd) sEnd.setHours(23, 59, 59, 999);
+
+                    // Overlap: (sStart <= wEnd) AND (sEnd == null OR sEnd >= wStart)
+                    return (sStart <= wEnd) && (!sEnd || sEnd >= wStart);
+                });
+
+                // Generate unique options from filtered schedules
+                const uniqueMap = {};
+                filteredSchedules.forEach(s => {
+                    const key = `${s.subject}|${s.className}|${s.name}`;
+                    if (!uniqueMap[key]) {
+                        uniqueMap[key] = {
+                            id: key,
+                            subject: s.subject,
+                            class: s.className,
+                            edition: s.name,
+                            colorSub: 'indigo',
+                            colorCls: 'purple'
+                        };
+                    }
+                });
+                return Object.values(uniqueMap);
+            };
+
+            const initData = (ctx, cachedWeeks = [], cachedConfig = {}, wasWeeksRequested = true, wasConfigRequested = true) => {
                 // Merging cached data with server data
                 let finalWeeks = cachedWeeks && cachedWeeks.length > 0 ? cachedWeeks : weeks;
                 if (ctx.weeks && ctx.weeks.length > 0) {
                     finalWeeks = ctx.weeks;
+                    
+                    // Jika asalnya kita tak minta (dah ada dalam LS), tapi server tetap bagi,
+                    // bermakna cache server telah dipadam/regenerated.
+                    if (!wasWeeksRequested && cachedWeeks && cachedWeeks.length > 0) {
+                        try {
+                            Swal.fire({
+                                title: 'Data Dikemaskini',
+                                text: 'Senarai minggu telah dikemaskini secara automatik.',
+                                icon: 'info',
+                                toast: true,
+                                position: 'top-end',
+                                timer: 3000,
+                                showConfirmButton: false
+                            });
+                        } catch(e) {}
+                    }
                 }
                 // Sort weeks chronological just in case
                 finalWeeks.sort((a, b) => new Date(a.startDate) - new Date(b.startDate));
@@ -1121,23 +1171,24 @@
                     finalConfig = ctx.subjectConfig;
                     setMataPelajaranData(finalConfig);
                     setWithExpiry('matapelajaran_config', finalConfig);
+
+                    if (!wasConfigRequested && cachedConfig && Object.keys(cachedConfig).length > 0) {
+                         try {
+                            Swal.fire({
+                                title: 'Konfigurasi Dikemaskini',
+                                text: 'Data mata pelajaran telah dikemaskini.',
+                                icon: 'info',
+                                toast: true,
+                                position: 'top-end',
+                                timer: 3000,
+                                showConfirmButton: false
+                            });
+                        } catch(e) {}
+                    }
                 }
 
-                const uniqueMap = {};
-                ctx.schedules.forEach(s => {
-                    const key = `${s.subject}|${s.className}|${s.name}`;
-                    if (!uniqueMap[key]) {
-                        uniqueMap[key] = {
-                            id: key,
-                            subject: s.subject,
-                            class: s.className,
-                            edition: s.name,
-                            colorSub: 'indigo',
-                            colorCls: 'purple'
-                        };
-                    }
-                });
-                const clsOpts = Object.values(uniqueMap);
+                setAllSchedules(ctx.schedules);
+                const clsOpts = filterClassOptions(finalWeekValue, ctx.schedules, finalWeeks);
                 let finalClassId = 'none';
 
                 if (clsOpts.length === 0) {
@@ -1183,10 +1234,62 @@
 
             // ... (Fungsi-fungsi lain kekal sama: parseMarkdownStructure, extractFormFromClassName, getSubjectConfigKey, mapLanguageLabelToCode, loadRPHForView, constructMarkdown) ...
             // ... (Saya ringkaskan di sini supaya tidak terlalu panjang, tetapi kod penuh mesti ada dalam fail akhir) ...
-            const parseMarkdownStructure = (md) => { if (!md) return { headers: [], contentMap: {} }; const lines = md.split('\n'); const headers = []; const contentMap = {}; let currentHeader = null; lines.forEach(line => { line = line.trim(); if (line.startsWith('## ')) { const headerText = line.substring(3).trim(); if (headerText && !['Tarikh', 'Mata pelajaran', 'Kelas', 'Masa', 'Nama Guru'].includes(headerText)) { headers.push(headerText); currentHeader = headerText; if (!contentMap[currentHeader]) contentMap[currentHeader] = []; } else { currentHeader = null; } } else if (line.startsWith('- ') && currentHeader) { contentMap[currentHeader].push({ id: `item-${Date.now()}-${Math.random()}`, value: line.substring(2).trim(), checked: false }); } }); const uniqueHeaders = [...new Set(headers)]; return { headers: uniqueHeaders, contentMap }; };
+            const parseMarkdownStructure = (md) => {
+                if (!md) return { headers: [], contentMap: {} };
+                const lines = md.split('\n');
+                const headers = [];
+                const contentMap = {};
+                let currentHeader = null;
+                let lastItem = null;
+
+                lines.forEach(line => {
+                    const trimmedLine = line.trim();
+                    if (trimmedLine.startsWith('## ')) {
+                        const headerText = trimmedLine.substring(3).trim();
+                        if (headerText && !['Tarikh', 'Mata pelajaran', 'Kelas', 'Masa', 'Nama Guru'].includes(headerText)) {
+                            headers.push(headerText);
+                            currentHeader = headerText;
+                            if (!contentMap[currentHeader]) contentMap[currentHeader] = [];
+                            lastItem = null;
+                        } else {
+                            currentHeader = null;
+                            lastItem = null;
+                        }
+                    } else if (trimmedLine.startsWith('- ') && currentHeader) {
+                        const itemValue = trimmedLine.substring(2).trim();
+                        const newItem = {
+                            id: `item-${Date.now()}-${Math.random()}`,
+                            value: itemValue,
+                            checked: false
+                        };
+                        contentMap[currentHeader].push(newItem);
+                        lastItem = newItem;
+                    } else if (currentHeader && lastItem) {
+                        // Sambungan baris untuk item senarai (bullet point)
+                        if (trimmedLine !== "" || lastItem.value !== "") {
+                            lastItem.value += '\n' + trimmedLine;
+                        }
+                    }
+                });
+
+                // Pembersihan akhir: trim setiap nilai item
+                Object.values(contentMap).forEach(itemList => {
+                    itemList.forEach(item => { item.value = item.value.trim(); });
+                });
+
+                const uniqueHeaders = [...new Set(headers)];
+                return { headers: uniqueHeaders, contentMap };
+            };
             const extractFormFromClassName = (className) => { const match = className.match(/\d+/); return match ? match[0] : className.trim(); };
             const getSubjectConfigKey = (subject, className) => { const form = extractFormFromClassName(className); return `${subject}_${form}`; };
             const mapLanguageLabelToCode = (label) => { const entry = Object.entries(langKeyMap).find(([key, val]) => val === label); return entry ? entry[0] : 'BM'; };
+            const formatDateYMDLocal = (date) => {
+                const d = new Date(date);
+                const year = d.getFullYear();
+                const month = String(d.getMonth() + 1).padStart(2, '0');
+                const day = String(d.getDate()).padStart(2, '0');
+                return `${year}-${month}-${day}`;
+            };
 
             const loadRPHForView = (weekVal, classId, schedules, rphEntries, weekList, overrideClassOptions = null, replacementList = null, overrideMataPelajaranData = null) => {
                 const currentWeek = weekList.find(w => w.value === weekVal);
@@ -1200,10 +1303,54 @@
                 const weekEnd = new Date(currentWeek.endDate);
                 const dateMap = [];
                 let curr = new Date(weekStart);
-                while (curr <= weekEnd) { dateMap.push({ dateObj: new Date(curr), dateStr: curr.toISOString().split('T')[0], dayName: daysDictionary['BM'][curr.getDay()] }); curr.setDate(curr.getDate() + 1); }
+                while (curr <= weekEnd) { 
+                    dateMap.push({ 
+                        dateObj: new Date(curr), 
+                        dateStr: formatDateYMDLocal(curr), 
+                        dayName: daysDictionary['BM'][curr.getDay()] 
+                    }); 
+                    curr.setDate(curr.getDate() + 1); 
+                }
                 let foundSavedHeaders = new Set();
                 let entriesBuffer = [];
-                dateMap.forEach(d => { const isReplacedDate = currentReplacementList.some(rd => rd.originalDate === d.dateStr); if (isReplacedDate) return; const replacementInfo = currentReplacementList.find(rd => rd.actualDate === d.dateStr); let scheduleDayName = d.dayName; let isReplacementDay = false; let replacementOriginalDate = ""; if (replacementInfo) { const origDateObj = new Date(replacementInfo.originalDate); const origDayIndex = origDateObj.getDay(); const mappedDayName = daysDictionary['BM'][origDayIndex]; if (mappedDayName) { scheduleDayName = mappedDayName; isReplacementDay = true; replacementOriginalDate = replacementInfo.originalDate; } } const sched = schedules.find(s => s.name === currentClassOpt.edition && s.subject === currentClassOpt.subject && s.className === currentClassOpt.class && s.day.toUpperCase() === scheduleDayName); if (sched) { const exactEntry = rphEntries.find(r => r.tarikh === d.dateStr && r.id_jadual === sched.id); if (exactEntry && exactEntry.rph) { const parsed = parseMarkdownStructure(exactEntry.rph); parsed.headers.forEach(h => foundSavedHeaders.add(h)); } entriesBuffer.push({ dayInfo: d, sched: sched, exactEntry: exactEntry, isReplacementDay: isReplacementDay, replacementOriginalDate: replacementOriginalDate, scheduleDayName: scheduleDayName }); } });
+                dateMap.forEach(d => { 
+                    const isReplacedDate = currentReplacementList.some(rd => rd.originalDate === d.dateStr); 
+                    if (isReplacedDate) return; 
+                    const replacementInfo = currentReplacementList.find(rd => rd.actualDate === d.dateStr); 
+                    let scheduleDayName = d.dayName; 
+                    let isReplacementDay = false; 
+                    let replacementOriginalDate = ""; 
+                    if (replacementInfo) { 
+                        const origDateObj = new Date(replacementInfo.originalDate); 
+                        const origDayIndex = origDateObj.getDay(); 
+                        const mappedDayName = daysDictionary['BM'][origDayIndex]; 
+                        if (mappedDayName) { 
+                            scheduleDayName = mappedDayName; 
+                            isReplacementDay = true; 
+                            replacementOriginalDate = replacementInfo.originalDate; 
+                        } 
+                    } 
+                    
+                    const dTime = d.dateObj.getTime();
+                    const sched = schedules.find(s => {
+                        if (s.name !== currentClassOpt.edition || s.subject !== currentClassOpt.subject || s.className !== currentClassOpt.class) return false;
+                        if (s.day.toUpperCase() !== scheduleDayName) return false;
+                        
+                        // Range check
+                        const sStart = s.startDate ? new Date(s.startDate).getTime() : 0;
+                        const sEnd = s.endDate ? new Date(s.endDate + "T23:59:59").getTime() : Infinity;
+                        return dTime >= sStart && dTime <= sEnd;
+                    });
+
+                    if (sched) { 
+                        const exactEntry = rphEntries.find(r => r.tarikh === d.dateStr && r.id_jadual === sched.id); 
+                        if (exactEntry && exactEntry.rph) { 
+                            const parsed = parseMarkdownStructure(exactEntry.rph); 
+                            parsed.headers.forEach(h => foundSavedHeaders.add(h)); 
+                        } 
+                        entriesBuffer.push({ dayInfo: d, sched: sched, exactEntry: exactEntry, isReplacementDay: isReplacementDay, replacementOriginalDate: replacementOriginalDate, scheduleDayName: scheduleDayName }); 
+                    } 
+                });
                 let activeSidebarRows = [...defaultRowLabels.map((l, i) => ({ id: `row-def-${i}`, label: l, checked: false }))];
                 let newLanguage = 'BM';
                 const configKey = getSubjectConfigKey(currentClassOpt.subject, currentClassOpt.class);
@@ -1215,11 +1362,84 @@
                 const selectedLangObj = languageOptions.find(l => l.value === newLanguage);
                 if (selectedLangObj) { setTextDirection(selectedLangObj.dir); }
                 const newColumns = [];
-                entriesBuffer.forEach(info => { const { dayInfo, sched, exactEntry, isReplacementDay, replacementOriginalDate, scheduleDayName } = info; let items = {}; let rphId = null; let refleksi = ""; let catatan = ""; activeSidebarRows.forEach(row => items[row.id] = []); if (exactEntry) { rphId = exactEntry.id; refleksi = exactEntry.refleksi || ""; catatan = exactEntry.catatan || ""; const parsed = parseMarkdownStructure(exactEntry.rph); activeSidebarRows.forEach(row => { if (parsed.contentMap[row.label]) { items[row.id] = parsed.contentMap[row.label]; } }); } const dateDisplay = `${dayInfo.dateObj.getDate()}/${dayInfo.dateObj.getMonth() + 1}`; const bmDayIndex = daysDictionary['BM'].indexOf(dayInfo.dayName); const displayDayName = (bmDayIndex !== -1 && daysDictionary[newLanguage]) ? daysDictionary[newLanguage][bmDayIndex] : dayInfo.dayName; newColumns.push({ day: displayDayName, dbDay: dayInfo.dayName, date: dateDisplay, fullDate: dayInfo.dateStr, times: sched.time, schedId: sched.id, rphId: rphId, items: items, catatan: catatan, isReplacement: isReplacementDay, replacementOriginalDate: replacementOriginalDate, originalDate: dayInfo.dateStr }); });
+                entriesBuffer.forEach(info => {
+                    const { dayInfo, sched, exactEntry, isReplacementDay, replacementOriginalDate, scheduleDayName } = info;
+                    let items = {};
+                    let rphId = null;
+                    let refleksi = "";
+                    let catatan = "";
+
+                    if (exactEntry) {
+                        rphId = exactEntry.id;
+                        refleksi = exactEntry.refleksi || "";
+                        catatan = exactEntry.catatan || "";
+                        const parsed = parseMarkdownStructure(exactEntry.rph);
+                        activeSidebarRows.forEach(row => {
+                            if (parsed.contentMap[row.label]) {
+                                items[row.id] = parsed.contentMap[row.label];
+                            } else {
+                                items[row.id] = [];
+                            }
+                        });
+                    } else {
+                        // Jika entri belum wujud, sediakan satu kotak kosong bagi setiap baris
+                        activeSidebarRows.forEach(row => {
+                            items[row.id] = [{
+                                id: `item-init-${row.id}-${Date.now()}-${Math.random()}`,
+                                value: '',
+                                checked: false
+                            }];
+                        });
+                    }
+
+                    const dateDisplay = `${dayInfo.dateObj.getDate()}/${dayInfo.dateObj.getMonth() + 1}`;
+                    const bmDayIndex = daysDictionary['BM'].indexOf(dayInfo.dayName);
+                    const displayDayName = (bmDayIndex !== -1 && daysDictionary[newLanguage]) ? daysDictionary[newLanguage][bmDayIndex] : dayInfo.dayName;
+
+                    newColumns.push({
+                        day: displayDayName,
+                        dbDay: dayInfo.dayName,
+                        date: dateDisplay,
+                        fullDate: dayInfo.dateStr,
+                        times: sched.time,
+                        schedId: sched.id,
+                        rphId: rphId,
+                        items: items,
+                        catatan: catatan,
+                        isReplacement: isReplacementDay,
+                        replacementOriginalDate: replacementOriginalDate,
+                        originalDate: dayInfo.dateStr
+                    });
+                });
                 setDayColumns(newColumns);
                 setUnsavedChanges({});
             };
-            const constructMarkdown = (colIndex) => { const col = dayColumns[colIndex]; if (col.catatan) { return ""; } const currentClass = classOptions.find(c => c.id === selectedClassId); let md = `## Tarikh\n- ${col.fullDate}\n## Mata pelajaran\n- ${currentClass ? currentClass.subject : ''}\n## Kelas\n- ${currentClass ? currentClass.class : ''}\n## Masa\n- ${col.times}\n## Nama Guru\n- ${userData.nama_guru}\n`; sidebarRows.forEach(row => { const rowItems = col.items[row.id]; if (rowItems && rowItems.length > 0) { md += `## ${row.label}\n`; rowItems.forEach(item => { if (item.value.trim()) md += `- ${item.value.trim()}\n`; }); } }); return md; };
+            const constructMarkdown = (colIndex) => {
+                const col = dayColumns[colIndex];
+                if (col.catatan) { return ""; }
+                const currentClass = classOptions.find(c => c.id === selectedClassId);
+                let md = `## Tarikh\n- ${col.fullDate}\n## Mata pelajaran\n- ${currentClass ? currentClass.subject : ''}\n## Kelas\n- ${currentClass ? currentClass.class : ''}\n## Masa\n- ${col.times}\n## Nama Guru\n- ${userData.nama_guru}\n`;
+
+                sidebarRows.forEach(row => {
+                    const rowItems = col.items[row.id];
+                    if (rowItems && rowItems.length > 0) {
+                        md += `## ${row.label}\n`;
+                        rowItems.forEach(item => {
+                            if (item.value.trim()) {
+                                const val = item.value.trim();
+                                const lines = val.split('\n');
+                                // Baris pertama dengan bullet
+                                md += `- ${lines[0]}\n`;
+                                // Baris seterusnya dengan indentasi (mengikut standard markdown)
+                                for (let i = 1; i < lines.length; i++) {
+                                    md += `  ${lines[i]}\n`;
+                                }
+                            }
+                        });
+                    }
+                });
+                return md;
+            };
 
 
 
@@ -1475,11 +1695,25 @@
                             if (window.google) {
                                 google.script.run.withSuccessHandler((ctx) => { 
                                     setRphData(ctx.rphEntries); 
-                                    loadRPHForView(newVal, selectedClassId, ctx.schedules, ctx.rphEntries, ctx.weeks, null, ctx.replacementDays, ctx.subjectConfig); 
+                                    const filteredOpts = filterClassOptions(newVal, ctx.schedules, ctx.weeks);
+                                    setClassOptions(filteredOpts);
+                                    let nextClassId = selectedClassId;
+                                    if (filteredOpts.length > 0 && !filteredOpts.some(o => o.id === selectedClassId)) {
+                                        nextClassId = filteredOpts[0].id;
+                                        setSelectedClassId(nextClassId);
+                                    }
+                                    loadRPHForView(newVal, nextClassId, ctx.schedules, ctx.rphEntries, ctx.weeks, filteredOpts.length > 0 ? filteredOpts : null, ctx.replacementDays, ctx.subjectConfig); 
                                     setIsSwitchingContext(false); // Unlock UI
                                 }).withFailureHandler(() => setIsSwitchingContext(false)).apiGetRPHContext(false); 
                             } else {
-                                loadRPHForView(newVal, selectedClassId, [], rphData, weeks); 
+                                const filteredOpts = filterClassOptions(newVal, (allSchedules.length > 0 ? allSchedules : []), weeks);
+                                setClassOptions(filteredOpts);
+                                let nextClassId = selectedClassId;
+                                if (filteredOpts.length > 0 && !filteredOpts.some(o => o.id === selectedClassId)) {
+                                    nextClassId = filteredOpts[0].id;
+                                    setSelectedClassId(nextClassId);
+                                }
+                                loadRPHForView(newVal, nextClassId, [], rphData, weeks); 
                                 setIsSwitchingContext(false); // Unlock UI
                             }
                         } else {
@@ -1491,13 +1725,27 @@
                     if (window.google) { 
                         google.script.run.withSuccessHandler((ctx) => { 
                             setRphData(ctx.rphEntries); 
-                            loadRPHForView(newVal, selectedClassId, ctx.schedules, ctx.rphEntries, ctx.weeks, null, ctx.replacementDays, ctx.subjectConfig); 
+                            const filteredOpts = filterClassOptions(newVal, ctx.schedules, ctx.weeks);
+                            setClassOptions(filteredOpts);
+                            let nextClassId = selectedClassId;
+                            if (filteredOpts.length > 0 && !filteredOpts.some(o => o.id === selectedClassId)) {
+                                nextClassId = filteredOpts[0].id;
+                                setSelectedClassId(nextClassId);
+                            }
+                            loadRPHForView(newVal, nextClassId, ctx.schedules, ctx.rphEntries, ctx.weeks, filteredOpts.length > 0 ? filteredOpts : null, ctx.replacementDays, ctx.subjectConfig); 
                             setIsSwitchingContext(false); // Unlock UI
                         }).withFailureHandler(() => setIsSwitchingContext(false)).apiGetRPHContext(false); 
                     } else { 
                         // Simulate delay for consistent UX
                         setTimeout(() => {
-                            loadRPHForView(newVal, selectedClassId, [], rphData, weeks); 
+                            const filteredOpts = filterClassOptions(newVal, (allSchedules.length > 0 ? allSchedules : []), weeks);
+                            setClassOptions(filteredOpts);
+                            let nextClassId = selectedClassId;
+                            if (filteredOpts.length > 0 && !filteredOpts.some(o => o.id === selectedClassId)) {
+                                nextClassId = filteredOpts[0].id;
+                                setSelectedClassId(nextClassId);
+                            }
+                            loadRPHForView(newVal, nextClassId, [], rphData, weeks); 
                             setIsSwitchingContext(false); // Unlock UI
                         }, 300);
                     } 
@@ -1555,7 +1803,64 @@
                 }
             };
             const handleLanguageChange = (targetLang) => { const currentLang = language; const selectedLangObj = languageOptions.find(l => l.value === targetLang); setTextDirection(selectedLangObj.dir); const currentDays = daysDictionary[currentLang]; const targetDays = daysDictionary[targetLang]; if (currentDays && targetDays) { const newColumns = dayColumns.map(col => { const dayIndex = currentDays.indexOf(col.day); if (dayIndex !== -1 && targetDays[dayIndex]) { return { ...col, day: targetDays[dayIndex] }; } return col; }); setDayColumns(newColumns); } const currentLangKey = langKeyMap[currentLang]; const targetLangKey = langKeyMap[targetLang]; const currentSidebarList = groupedSidebarOptions[currentLangKey]; const targetSidebarList = groupedSidebarOptions[targetLangKey]; if (currentSidebarList && targetSidebarList) { const newRows = sidebarRows.map(row => { const rowIndex = currentSidebarList.indexOf(row.label); if (rowIndex !== -1 && targetSidebarList[rowIndex]) { return { ...row, label: targetSidebarList[rowIndex] }; } return row; }); setSidebarRows(newRows); } setLanguage(targetLang); };
-            const handleTranslateDay = async (colIndex) => { const col = dayColumns[colIndex]; setOriginalContentMap(prev => ({ ...prev, [colIndex]: JSON.parse(JSON.stringify(col.items)) })); const contentToTranslate = {}; let hasContent = false; sidebarRows.forEach(row => { const items = col.items[row.id]; if (items && items.length > 0) { contentToTranslate[row.id] = items.map(i => i.value); hasContent = true; } }); if (!hasContent) { Swal.fire('Info', 'Tiada kandungan.', 'info'); return; } const selectedLangObj = languageOptions.find(l => l.value === language); const prompt = `Translate to ${selectedLangObj.prompt}. Return strictly valid JSON. Input: ${JSON.stringify(contentToTranslate)}`; setIsTranslating(true); try { const result = await callGeminiAPI(prompt); if (typeof result !== 'object') throw new Error("Invalid JSON"); const newColumns = [...dayColumns]; Object.keys(result).forEach(rowId => { if (newColumns[colIndex].items[rowId]) { newColumns[colIndex].items[rowId] = newColumns[colIndex].items[rowId].map((item, idx) => ({ ...item, value: result[rowId][idx] || item.value })); } }); setDayColumns(newColumns); const newTranslatedMap = [...isTranslatedMap]; newTranslatedMap[colIndex] = true; setIsTranslatedMap(newTranslatedMap); setUnsavedChanges({ ...unsavedChanges, [colIndex]: true }); } catch (error) { console.error(error); Swal.fire('Ralat', 'Gagal menterjemah.', 'error'); } finally { setIsTranslating(false); } };
+            const handleTranslateDay = async (colIndex) => {
+                const col = dayColumns[colIndex];
+                
+                // CHECKPOINT: Pastikan ada kandungan sebenar sebelum terjemah
+                let hasRealContent = false;
+                sidebarRows.forEach(row => {
+                    const items = col.items[row.id];
+                    if (items && items.some(i => i.value && i.value.trim() !== "")) {
+                        hasRealContent = true;
+                    }
+                });
+
+                if (!hasRealContent) {
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'Tiada Kandungan',
+                        text: 'Sila masukkan kandungan sebelum menterjemah.',
+                        toast: true,
+                        position: 'top-end',
+                        timer: 3000,
+                        showConfirmButton: false
+                    });
+                    return;
+                }
+
+                setOriginalContentMap(prev => ({ ...prev, [colIndex]: JSON.parse(JSON.stringify(col.items)) }));
+                const contentToTranslate = {};
+                sidebarRows.forEach(row => {
+                    const items = col.items[row.id];
+                    if (items && items.length > 0) {
+                        contentToTranslate[row.id] = items.map(i => i.value);
+                    }
+                });
+
+                const selectedLangObj = languageOptions.find(l => l.value === language);
+                const prompt = `Translate to ${selectedLangObj.prompt}. Return strictly valid JSON. Input: ${JSON.stringify(contentToTranslate)}`;
+                setIsTranslating(true);
+                try {
+                    const result = await callGeminiAPI(prompt);
+                    if (typeof result !== 'object') throw new Error("Invalid JSON");
+                    const newColumns = [...dayColumns];
+                    Object.keys(result).forEach(rowId => {
+                        if (newColumns[colIndex].items[rowId]) {
+                            newColumns[colIndex].items[rowId] = newColumns[colIndex].items[rowId].map((item, idx) => ({ ...item, value: result[rowId][idx] || item.value }));
+                        }
+                    });
+                    setDayColumns(newColumns);
+                    const newTranslatedMap = [...isTranslatedMap];
+                    newTranslatedMap[colIndex] = true;
+                    setIsTranslatedMap(newTranslatedMap);
+                    setUnsavedChanges({ ...unsavedChanges, [colIndex]: true });
+                } catch (error) {
+                    console.error(error);
+                    Swal.fire('Ralat', 'Gagal menterjemah.', 'error');
+                } finally {
+                    setIsTranslating(false);
+                }
+            };
             const handleUndoTranslation = (colIndex) => { if (originalContentMap[colIndex]) { const newColumns = [...dayColumns]; newColumns[colIndex].items = JSON.parse(JSON.stringify(originalContentMap[colIndex])); setDayColumns(newColumns); const newTranslatedMap = [...isTranslatedMap]; newTranslatedMap[colIndex] = false; setIsTranslatedMap(newTranslatedMap); setUnsavedChanges({ ...unsavedChanges, [colIndex]: true }); } };
             const [processedDragIds] = useState(new Set()); // Use Set to track processed IDs
 
@@ -1604,7 +1909,40 @@
                     setUnsavedChanges({ ...unsavedChanges, [targetColIndex]: true });
                 }
             };
-            const handleCopyDay = (colIndex) => { const sourceCol = dayColumns[colIndex]; const currentSubject = classOptions.find(opt => opt.id === selectedClassId)?.subject; const dataToCopy = { mata_pelajaran: currentSubject, kolum_hari: sourceCol.day, items_by_label: {} }; sidebarRows.forEach(row => { const items = sourceCol.items[row.id] || []; dataToCopy.items_by_label[row.label] = items.map(i => i.value); }); setClipboardData(dataToCopy); Swal.fire({ title: 'Disalin!', text: `Data disalin.`, icon: 'success', timer: 1500, showConfirmButton: false, toast: true, position: 'top-end' }); };
+            const handleCopyDay = (colIndex) => {
+                const sourceCol = dayColumns[colIndex];
+                
+                // CHECKPOINT: Pastikan ada kandungan sebelum salin
+                let hasRealContent = false;
+                sidebarRows.forEach(row => {
+                    const items = sourceCol.items[row.id];
+                    if (items && items.some(i => i.value && i.value.trim() !== "")) {
+                        hasRealContent = true;
+                    }
+                });
+
+                if (!hasRealContent) {
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'Tiada Kandungan',
+                        text: 'Tiada data untuk disalin.',
+                        toast: true,
+                        position: 'top-end',
+                        timer: 3000,
+                        showConfirmButton: false
+                    });
+                    return;
+                }
+
+                const currentSubject = classOptions.find(opt => opt.id === selectedClassId)?.subject;
+                const dataToCopy = { mata_pelajaran: currentSubject, kolum_hari: sourceCol.day, items_by_label: {} };
+                sidebarRows.forEach(row => {
+                    const items = sourceCol.items[row.id] || [];
+                    dataToCopy.items_by_label[row.label] = items.map(i => i.value);
+                });
+                setClipboardData(dataToCopy);
+                Swal.fire({ title: 'Disalin!', text: `Data disalin.`, icon: 'success', timer: 1500, showConfirmButton: false, toast: true, position: 'top-end' });
+            };
             const handlePasteDay = (targetColIndex) => { if (!clipboardData) { Swal.fire({ icon: 'error', title: 'Tiada Data', text: 'Sila salin dahulu.' }); return; } const targetCol = dayColumns[targetColIndex]; const currentSubject = classOptions.find(opt => opt.id === selectedClassId)?.subject; if (clipboardData.mata_pelajaran !== currentSubject) { Swal.fire({ icon: 'error', title: 'Ralat Subjek', text: `Subjek tidak sepadan.` }); return; } const newColumns = [...dayColumns]; sidebarRows.forEach(row => { const textsToPaste = clipboardData.items_by_label[row.label]; if (textsToPaste && textsToPaste.length > 0) { if (!newColumns[targetColIndex].items[row.id]) newColumns[targetColIndex].items[row.id] = []; const newItems = textsToPaste.map(text => ({ id: `item-pasted-${Date.now()}-${Math.random()}`, value: text, checked: false })); newColumns[targetColIndex].items[row.id] = [...newColumns[targetColIndex].items[row.id], ...newItems]; } }); setDayColumns(newColumns); setUnsavedChanges({ ...unsavedChanges, [targetColIndex]: true }); };
             const handleAddSidebarRows = (newLabels) => { const newRows = [...sidebarRows]; const newCols = [...dayColumns]; newLabels.forEach(label => { const newId = `row-${Date.now()}-${Math.random()}`; newRows.push({ id: newId, label: label, checked: false }); newCols.forEach(col => { col.items[newId] = []; }); }); setSidebarRows(newRows); setDayColumns(newCols); };
             const confirmDeleteRows = () => { if (sidebarRows.some(r => r.checked)) setShowDeleteModal(true); else Swal.fire({ icon: 'info', title: 'Info', text: 'Sila pilih baris terlebih dahulu.', toast: true, position: 'top-end', showConfirmButton: false, timer: 3000 }); };
@@ -1616,7 +1954,32 @@
             const addItemsFromDropdown = (colIndex, rowId, newTexts) => { const newColumns = [...dayColumns]; if (!newColumns[colIndex].items[rowId]) newColumns[colIndex].items[rowId] = []; newTexts.forEach(text => { newColumns[colIndex].items[rowId].push({ id: `item-${Date.now()}-${Math.random()}`, value: text, checked: false }); }); setDayColumns(newColumns); setUnsavedChanges({ ...unsavedChanges, [colIndex]: true }); };
             const toggleItemCheck = (colIndex, rowId, itemId) => { const newColumns = [...dayColumns]; newColumns[colIndex].items[rowId] = newColumns[colIndex].items[rowId].map(item => item.id === itemId ? { ...item, checked: !item.checked } : item); setDayColumns(newColumns); };
             const updateItemValue = (colIndex, rowId, itemId, value) => { const newColumns = [...dayColumns]; newColumns[colIndex].items[rowId] = newColumns[colIndex].items[rowId].map(item => item.id === itemId ? { ...item, value } : item); setDayColumns(newColumns); setUnsavedChanges({ ...unsavedChanges, [colIndex]: true }); };
-            const toggleDeleteMode = (colIndex) => { const currentMode = deleteModes[colIndex]; const newColumns = [...dayColumns]; if (currentMode) { sidebarRows.forEach(row => { if (newColumns[colIndex].items[row.id]) { newColumns[colIndex].items[row.id] = newColumns[colIndex].items[row.id].filter(item => !item.checked); } }); setDayColumns(newColumns); setUnsavedChanges({ ...unsavedChanges, [colIndex]: true }); } const newModes = [...deleteModes]; newModes[colIndex] = !currentMode; setDeleteModes(newModes); };
+            const toggleDeleteMode = (colIndex) => {
+                const currentMode = deleteModes[colIndex];
+                const newColumns = [...dayColumns];
+                let hasChanges = false;
+
+                if (currentMode) {
+                    sidebarRows.forEach(row => {
+                        if (newColumns[colIndex].items[row.id]) {
+                            const originalCount = newColumns[colIndex].items[row.id].length;
+                            newColumns[colIndex].items[row.id] = newColumns[colIndex].items[row.id].filter(item => !item.checked);
+                            if (newColumns[colIndex].items[row.id].length !== originalCount) {
+                                hasChanges = true;
+                            }
+                        }
+                    });
+
+                    if (hasChanges) {
+                        setDayColumns(newColumns);
+                        setUnsavedChanges({ ...unsavedChanges, [colIndex]: true });
+                    }
+                }
+
+                const newModes = [...deleteModes];
+                newModes[colIndex] = !currentMode;
+                setDeleteModes(newModes);
+            };
 
             // === PDF FUNCTIONS ===
             const prepareRphData = (colIndices) => {
@@ -1912,13 +2275,14 @@
                                     </div>
 
                                     <div 
-                                        onClick={() => window.top.location.href = '<?= appUrl ?>?page=profil'}
-                                        className="flex items-center gap-2 pl-1 sm:pl-3 ml-0 sm:ml-1 border-l border-gray-300 sm:border-none bg-gray-100 p-1 rounded-lg font-inter-header cursor-pointer hover:bg-gray-200 transition-colors">
+                                        
+                                        className="flex items-center gap-2 pl-1 sm:pl-3 ml-0 sm:ml-1 border-l border-gray-300 sm:border-none bg-gray-100 p-1 rounded-lg font-inter-header hover:bg-gray-200 transition-colors">
                                         <div className="text-right hidden sm:block">
                                             <p className="text-xs font-bold text-gray-900 leading-none">{userData.nama_guru}</p>
                                             <p className="text-[10px] text-gray-500 font-medium leading-none mt-0.5">{userData.jawatan}</p>
                                         </div>
-                                        <div className="h-9 w-9 bg-white rounded-full flex items-center justify-center border border-gray-200 text-gray-600 overflow-hidden">
+                                        <div onClick={() => window.top.location.href = '<?= appUrl ?>?page=profil'} title="Profil Guru"
+                                            className="h-9 w-9 bg-white rounded-full flex items-center justify-center border border-gray-200 text-gray-600 overflow-hidden cursor-pointer">
                                             {userData.url_foto ? (
                                                 <img src={userData.url_foto} alt="User" className="w-full h-full object-cover" />
                                             ) : (
@@ -1989,8 +2353,8 @@
                                                         </div>
                                                         <div className="flex items-center justify-between gap-2 px-1 w-full text-[12px]">
                                                             <button onClick={() => handleDownloadSingle(colIndex)} className={`p-1.5 rounded transition ${col.catatan || isSaving || isSwitchingContext ? 'text-gray-400 cursor-not-allowed' : 'text-green-600 hover:bg-green-50'}`} title={col.catatan ? "Dilumpuhkan (Ada Catatan)" : "Muat Turun PDF"} disabled={!!col.catatan || isSaving || isSwitchingContext}><IconDownload size={16} /></button>
-                                                            <span className="font-black text-white bg-pink-500 px-2 py-0.5 rounded shadow-sm flex items-center gap-1"><IconCalendar size={12} /> {col.date}</span>
-                                                            <span className="font-black text-white bg-indigo-500 px-2 py-0.5 rounded shadow-sm flex items-center gap-1"><IconClock size={12} /> {col.times || '-'}</span>
+                                                            <span className="font-black text-white bg-pink-500 px-2 py-0.5 rounded shadow-sm flex items-center gap-1" title="Tarikh"><IconCalendar size={12} /> {col.date}</span>
+                                                            <span className="font-black text-white bg-indigo-500 px-2 py-0.5 rounded shadow-sm flex items-center gap-1" title="Masa"><IconClock size={12} /> {col.times || '-'}</span>
 
                                                             {/* BUTANG HARI GANTI PERSEKOLAHAN (CONDITIONALLY RENDERED) */}
                                                             {col.isReplacement ? (
