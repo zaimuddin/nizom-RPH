@@ -129,13 +129,13 @@
       // --- 2. DATA UTILITI ---
 
       const TEACHERS = [
-         { id: 1, name: "MARTINI BINTI ALI", role: "Guru Kanan Bahasa" },
-         { id: 2, name: "MUHAMMAD AMIN RULMUTMINI BIN CHE AHMAD", role: "Guru Akademik" },
-         { id: 3, name: "SITI NURHALIZA", role: "Guru Akademik" },
-         { id: 4, name: "WAN AZIZAH", role: "Guru Akademik" },
-         { id: 5, name: "USTAZ ZAIMUDDIN HASSAN", role: "Guru Bahasa Arab" },
-         { id: 6, name: "DR. ROSLI", role: "Guru Cemerlang" },
-         { id: 7, name: "NORAINI AHMAD", role: "Guru Akademik" },
+        { id: 1, name: "USTAZ ZAIMUDDIN HASSAN", role: "Guru Bahasa Arab" },
+         { id: 2, name: "AHMAD ALBAB BIN SYAWAL", role: "Guru Kanan Bahasa" },
+         { id: 3, name: "KASSIM SELAMAT BIN OSMAN SELAMAT", role: "Guru Akademik" },
+         { id: 4, name: "SABARIAH BINTI MANSOOR", role: "Guru Akademik" },
+         { id: 5, name: "AMRAN BIN LEBAI SALLEH", role: "Guru Akademik" },
+         { id: 6, name: "SAZALI BIN HASSAN", role: "Guru Cemerlang" },
+         { id: 7, name: "CIKGU SHAARI SULEIMAN", role: "Guru Akademik" },
       ];
 
       const SUBJECTS = ["Bahasa Melayu", "Bahasa Arab", "Pendidikan Islam", "PJPK", "Sejarah", "Matematik", "Sains", "Geografi"];
@@ -435,7 +435,7 @@
          const masaObj = contentList.find(c => c.key.toLowerCase() === 'masa');
          if (masaObj) {
             masaVal = "Masa: " + masaObj.content.replace(/^-/, '').trim();
-            // Optional: Remove Masa from main list if shown in header. 
+            // Optional: Remove Masa from main list if shown in header.
             // NOTE: Requirement says "content keys... mestilah disusun mengikut susunan asal" BUT also "Excluded keys...dikekalkan".
             // Since User said "Pastikan excludedKeys...dikekalkan", we filter standard ones.
          }
@@ -640,7 +640,7 @@
          return (
             <div className="fixed inset-0 z-[10000] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fadeIn">
                <div className="bg-white rounded-xl shadow-2xl w-full max-w-md overflow-hidden flex flex-col items-center text-center p-6 transition-all">
-                  
+
                   {isLoading && (
                      <>
                         <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600 mb-4"></div>
@@ -656,15 +656,15 @@
                         </div>
                         <h3 className="text-lg font-bold text-gray-800 mb-1">Dokumen Siap!</h3>
                         <p className="text-xs text-gray-500 mb-6 break-all px-4">{name}</p>
-                        
+
                         {mode === 'send' ? (
                            <div className="w-full text-left space-y-4">
                               <p className="text-xs font-bold text-indigo-600 uppercase tracking-wider mb-2">Penghantaran Emel</p>
-                              
+
                               <div className="p-3 bg-gray-50 rounded-lg border border-gray-200 space-y-3">
                                  <label className="flex items-center gap-2 cursor-pointer group">
-                                    <input 
-                                       type="checkbox" 
+                                    <input
+                                       type="checkbox"
                                        className="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500"
                                        checked={useSchoolEmail}
                                        onChange={(e) => setUseSchoolEmail(e.target.checked)}
@@ -674,8 +674,8 @@
 
                                  <div className="flex flex-col gap-2">
                                     <label className="flex items-center gap-2 cursor-pointer group">
-                                       <input 
-                                          type="checkbox" 
+                                       <input
+                                          type="checkbox"
                                           className="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500"
                                           checked={useCustomEmail}
                                           onChange={(e) => setUseCustomEmail(e.target.checked)}
@@ -683,7 +683,7 @@
                                        <span className="text-xs font-medium text-gray-700 group-hover:text-gray-900">Emel Lain:</span>
                                     </label>
                                     {useCustomEmail && (
-                                       <input 
+                                       <input
                                           type="email"
                                           placeholder="nama@contoh.com"
                                           className="text-xs p-2.5 border border-gray-300 rounded-lg w-full focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all"
@@ -696,7 +696,7 @@
 
                               <div className="space-y-1">
                                  <span className="text-[10px] font-bold text-gray-400 uppercase">Mesej Emel:</span>
-                                 <textarea 
+                                 <textarea
                                     className="w-full text-xs p-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-f-indigo-500 outline-none bg-gray-50 min-h-[100px] resize-none"
                                     value={emailBody}
                                     onChange={(e) => setEmailBody(e.target.value)}
@@ -704,7 +704,7 @@
                                  />
                               </div>
 
-                              <button 
+                              <button
                                  disabled={sendingEmail || (emailResult && emailResult.success)}
                                  onClick={handleSendEmail}
                                  className={`w-full py-2.5 rounded-lg font-bold text-white shadow-md transition-all flex items-center justify-center gap-2
@@ -727,15 +727,15 @@
                            </div>
                         ) : (
                            <div className="flex flex-col gap-3 w-full">
-                              <button 
+                              <button
                                  onClick={() => window.open(url, '_blank')}
                                  className="w-full flex items-center justify-center gap-2 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-bold shadow-sm transition-all active:scale-95"
                               >
                                  <IconFileText size={18} /> Buka Google Doc
                               </button>
-                              
+
                               <div className="grid grid-cols-2 gap-3">
-                                 <button 
+                                 <button
                                     onClick={() => {
                                         const docId = data.id || url.match(/[-\w]{25,}/)?.[0];
                                         const exportUrl = `https://docs.google.com/document/d/${docId}/export?format=docx`;
@@ -745,7 +745,7 @@
                                  >
                                     <IconDownload size={16} /> Microsoft Word
                                  </button>
-                                 <button 
+                                 <button
                                     onClick={() => {
                                         const docId = data.id || url.match(/[-\w]{25,}/)?.[0];
                                         const exportUrl = `https://docs.google.com/document/d/${docId}/export?format=pdf`;
@@ -759,8 +759,8 @@
                            </div>
                         )}
 
-                        <button 
-                           onClick={onClose} 
+                        <button
+                           onClick={onClose}
                            className="mt-6 w-full py-2 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-lg text-xs font-bold transition-all"
                         >
                            Tutup
@@ -937,7 +937,7 @@
             google.script.run
                .withSuccessHandler((data) => {
                   setTeachers(data.teachers);
-                  
+
                   if (data.weeks && data.weeks.length > 0) {
                      setWeeks(data.weeks);
                      setWithExpiry('weeks_data', data.weeks);
@@ -965,7 +965,7 @@
 
                   // Auto-select current week if just loaded and we are not forcing manual selection
                   // Simple check: if selectedWeek is default (e.g. 'M01') but data says real is 'M20', switch.
-                  // But wait, user might have selected something else? 
+                  // But wait, user might have selected something else?
                   // Logic: fetchPemantauanData is called on mount with M42/M01.
                   // If we want to auto-jump on first load:
                   // We can compare against 'weekVal'. Or strict first load flag.
@@ -974,14 +974,14 @@
 
                   // Re-requirement: "Apabila halaman ini dibuka buat pertama kali, pastikan dropdown Minggu yang terpilih secara lalai ialah Minggu semasa."
                   // So we should update selectedWeek here IF it matches the 'calculatedCurrentWeek'.
-                  // Or simpler: useEffect on line 577 calls with selectedWeek. 
+                  // Or simpler: useEffect on line 577 calls with selectedWeek.
                   // We should change that useEffect to call with null/empty, or let this handler set it.
 
                   if (data.currentWeek && isInitialLoad.current) {
                      setSelectedWeek(data.currentWeek);
                      isInitialLoad.current = false;
                      // We need to re-fetch? Or just use the data?
-                     // If 'weekVal' passed to this function was NOT currentWeek, the rphData returned 
+                     // If 'weekVal' passed to this function was NOT currentWeek, the rphData returned
                      // might be for the WRONG week (since backend filters by weekVal's date).
                      // Solution: If we auto-switch, we must reload data for that new week.
                      if (weekVal !== data.currentWeek) {
@@ -1091,7 +1091,7 @@
 
          // New View Mode Handler
          const handleViewMode = (mode) => {
-            // Logic: Jika pilih mode pintas (Hari ini / Minggu ini), 
+            // Logic: Jika pilih mode pintas (Hari ini / Minggu ini),
             // automatik lompat ke minggu semasa (realCurrentWeek).
             if (realCurrentWeek) {
                setSelectedWeek(realCurrentWeek);
@@ -1102,7 +1102,7 @@
          // New Week Change Handler
          const handleWeekChange = (val) => {
             setSelectedWeek(val);
-            // Semasa tukar minggu secara manual, reset ke view 'full' 
+            // Semasa tukar minggu secara manual, reset ke view 'full'
             // supaya user nampak semua hari dalam minggu baru tersebut
             setViewMode('full');
          };
@@ -1162,7 +1162,7 @@
          // Handle Process Logic (Unified for Download & Send)
          const handleProcessRPH = (teacher, weekObj, forceRetry = false, mode = 'download') => {
              const currentWeekObj = weekObj || weeks.find(w => w.value === selectedWeek);
-             
+
              if (!currentWeekObj) {
                  Swal.fire('Ralat', 'Sila pilih minggu terlebih dahulu.', 'error');
                  return;
@@ -1172,13 +1172,13 @@
              let dateRange = "Minggu Ini";
              if (currentWeekObj.label) {
                  const parts = currentWeekObj.label.split(':');
-                 if (parts.length > 1) dateRange = parts[1].trim(); 
+                 if (parts.length > 1) dateRange = parts[1].trim();
              }
-             
+
              // UNIFIED CACHE: Shared between 'download' and 'send'
              const cacheKey = `rph_doc_${teacher.id}_${currentWeekObj.value}`;
-             const cached = getWithExpiry(cacheKey); 
-             
+             const cached = getWithExpiry(cacheKey);
+
              if (!forceRetry && cached && cached.url) {
                  setProcessingModalData({
                      status: 'loading',
@@ -1207,32 +1207,32 @@
                         handleProcessRPH(teacher, currentWeekObj, true, mode);
                     })
                     .apiCheckFileExists(cached.id || cached.url);
-                 
-                 return; 
+
+                 return;
              }
-             
+
              setProcessingModalData({
                  status: 'loading',
                  teacher: teacher,
                  weekObj: currentWeekObj,
                  mode: mode
              });
-             
+
              const teacherRPH = rphData[teacher.id];
              const flatRPH = [];
-             const dayOrder = [0, 1, 2, 3, 4, 5, 6]; 
-             
+             const dayOrder = [0, 1, 2, 3, 4, 5, 6];
+
              dayOrder.forEach(dIdx => {
                  if (teacherRPH[dIdx]) {
                      flatRPH.push(...teacherRPH[dIdx]);
                  }
              });
-             
+
              google.script.run
                 .withSuccessHandler((res) => {
                     if (res.success) {
                         setWithExpiry(cacheKey, { url: res.url, id: res.id, name: res.name }, 3600);
-                        
+
                         setProcessingModalData({
                             status: 'success',
                             url: res.url,
@@ -1290,16 +1290,16 @@
                               </div>
                            </div>
                            <div className="flex gap-2 self-end mt-2 opacity-60 group-hover:opacity-100 transition-opacity">
-                              <button 
+                              <button
                                  onClick={(e) => { e.stopPropagation(); handleProcessRPH(teacher, null, false, 'send'); }}
-                                 className="p-1 hover:bg-gray-100 rounded text-gray-500 hover:text-blue-600" 
+                                 className="p-1 hover:bg-gray-100 rounded text-gray-500 hover:text-blue-600"
                                  title="Hantar RPH"
                               >
                                  <IconMail size={14} />
                               </button>
-                              <button 
+                              <button
                                  onClick={(e) => { e.stopPropagation(); handleProcessRPH(teacher); }}
-                                 className="p-1 hover:bg-gray-100 rounded text-gray-500 hover:text-green-600" 
+                                 className="p-1 hover:bg-gray-100 rounded text-gray-500 hover:text-green-600"
                                  title="Muat Turun RPH"
                               >
                                  <IconDownload size={14} />
@@ -1401,13 +1401,13 @@
                            </div>
 
                            {/* 2. Grup Elemen User Info */}
-                           <div 
+                           <div
                               className="flex items-center gap-2 pl-1 sm:pl-3 ml-0 sm:ml-1 border-l border-gray-300 sm:border-none bg-gray-100 p-1 rounded-lg hover:bg-gray-200 transition-colors">
                               <div className="text-right hidden sm:block">
                                  <p className="text-xs font-bold text-gray-900 leading-none">{userData?.nama_guru || '...'}</p>
                                  <p className="text-[10px] text-gray-500 font-medium leading-none mt-0.5">{userData?.jawatan || '...'}</p>
                               </div>
-                              <div 
+                              <div
                                  onClick={() => window.top.location.href = '<?= appUrl ?>?page=profil'} title="Profil Guru"
                                  className="h-9 w-9 bg-white rounded-full flex items-center justify-center border border-gray-200 text-gray-600 overflow-hidden cursor-pointer">
                                  {userData?.url_foto ? (
