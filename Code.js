@@ -135,9 +135,9 @@ function sanitizePhotoUrl(url) {
   
   var hostnamePart = hostnameMatch[1];
   
-  // Check for invalid hostname patterns first
-  // Reject: consecutive dots, trailing dots, leading hyphens, trailing hyphens
-  if (hostnamePart.match(/\.\./) || hostnamePart.match(/\.$/) || hostnamePart.match(/^-/) || hostnamePart.match(/-\./)) {
+  // Check for invalid hostname patterns (combined for performance)
+  // Reject: consecutive dots, trailing dots, leading hyphens, hyphen before dot
+  if (hostnamePart.match(/(\.\.|\.($|-))|^-/)) {
     Logger.log('Invalid hostname format (dots/hyphens): ' + hostnamePart);
     return '';
   }
@@ -158,11 +158,18 @@ function sanitizePhotoUrl(url) {
     }
   }
   
-  // Validate hostname-only part: alphanumeric, hyphens, dots (no trailing dot checked above)
+  // Validate hostname-only part with strict segment rules
+  // Each segment (between dots) must: start and end with alphanumeric, can have hyphens in middle
   // Allows: example.com, cdn.example.com, a, example-site.co.uk
-  if (!hostnameOnly.match(/^[a-zA-Z0-9]([a-zA-Z0-9-]*\.)*[a-zA-Z0-9-]*$/)) {
-    Logger.log('Invalid hostname format: ' + hostnameOnly);
-    return '';
+  // Rejects: example-.com, -example.com, example.com-, a-.b
+  var segments = hostnameOnly.split('.');
+  for (var i = 0; i < segments.length; i++) {
+    var segment = segments[i];
+    // Each segment must start and end with alphanumeric (no leading/trailing hyphens)
+    if (!segment.match(/^[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?$/)) {
+      Logger.log('Invalid hostname segment: ' + segment);
+      return '';
+    }
   }
   
   // Prevent dangerous characters and percent-encoded special chars
