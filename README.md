@@ -152,27 +152,7 @@
                 <p><strong>Property:</strong> <code>GEMINI_API_KEY</code></p>
             </li>
             <li>
-                <p><strong>Value:</strong> </p><math-block class="math-block math-node"
-                    data-math="Masukkan API Key Gemini anda di sini" title="" contenteditable="false"><span
-                        class="math-render"><span class="katex-display"><span class="katex"><span class="katex-html"
-                                    aria-hidden="true"><span class="base"><span class="strut"
-                                            style="height: 0.8889em; vertical-align: -0.1944em;"></span><span
-                                            class="mord mathnormal" style="margin-right: 0.109em;">M</span><span
-                                            class="mord mathnormal">a</span><span class="mord mathnormal">s</span><span
-                                            class="mord mathnormal">u</span><span
-                                            class="mord mathnormal">kkan</span><span
-                                            class="mord mathnormal">A</span><span class="mord mathnormal"
-                                            style="margin-right: 0.1389em;">P</span><span class="mord mathnormal"
-                                            style="margin-right: 0.0785em;">I</span><span class="mord mathnormal"
-                                            style="margin-right: 0.0359em;">Key</span><span
-                                            class="mord mathnormal">G</span><span class="mord mathnormal">e</span><span
-                                            class="mord mathnormal">minian</span><span
-                                            class="mord mathnormal">d</span><span class="mord mathnormal">a</span><span
-                                            class="mord mathnormal">d</span><span class="mord mathnormal">i</span><span
-                                            class="mord mathnormal">s</span><span
-                                            class="mord mathnormal">ini</span></span></span></span></span></span><span
-                        class="math-src" spellcheck="false"></span></math-block>
-            </li>
+<p><strong>Value:</strong> <code>&lt;API Key Gemini anda di sini&gt;</code></p>
         </ul>
     </li>
     <li>
