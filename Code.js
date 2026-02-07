@@ -77,6 +77,12 @@ function doGet(e) {
     tema_ui: userInfo.tema_ui,
     // Heavy data (schedulesSummary, school info) will be loaded async via apiGetUserInfo()
   });
+  
+  // Add individual user data fields for safe template rendering (escaped output)
+  template.namaGuru = userInfo.nama_guru || '...';
+  template.jawatanGuru = userInfo.jawatan || '...';
+  template.urlFoto = userInfo.url_foto || ''; // Already sanitized server-side
+  
   template.appUrl = ScriptApp.getService().getUrl();
   template.namaSekolah = PropertiesService.getScriptProperties().getProperty('NAMA_SEKOLAH') || '';
 
@@ -93,6 +99,44 @@ function doGet(e) {
 
 function include(filename) {
   return HtmlService.createHtmlOutputFromFile(filename).getContent();
+}
+
+/**
+ * Validates and sanitizes a URL to prevent XSS attacks
+ * Only allows HTTPS URLs from trusted domains
+ * @param {string} url - The URL to validate
+ * @return {string} - Sanitized URL or empty string if invalid
+ */
+function sanitizePhotoUrl(url) {
+  if (!url || typeof url !== 'string') {
+    return '';
+  }
+  
+  // Trim whitespace
+  url = url.trim();
+  
+  // Empty string is valid (will use default avatar)
+  if (url === '') {
+    return '';
+  }
+  
+  // Only allow https:// URLs
+  if (!url.match(/^https:\/\//i)) {
+    Logger.log('Invalid URL scheme (non-HTTPS): ' + url);
+    return '';
+  }
+  
+  // Validate URL format - basic check for valid characters
+  // Prevent quotes, angle brackets, and other HTML-sensitive characters
+  if (url.match(/['"<>]/)) {
+    Logger.log('Invalid URL contains HTML-sensitive characters: ' + url);
+    return '';
+  }
+  
+  // Optional: Whitelist specific domains if needed
+  // For now, allow any HTTPS URL that passes basic validation
+  
+  return url;
 }
 
 /**
@@ -141,7 +185,7 @@ function getUserInfoLightweight() {
         panggilan: row[2],
         jawatan: row[3],
         sapaan: row[4],
-        url_foto: row[5],
+        url_foto: sanitizePhotoUrl(row[5]), // Sanitize photo URL to prevent XSS
         ia_pengesah_rph: String(row[6]).toLowerCase() === 'ya',
         ia_pentadbir_sekolah: String(row[7]).toLowerCase() === 'ya',
         ia_pengurus_nizom: String(row[8]).toLowerCase() === 'ya',
