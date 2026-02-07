@@ -120,8 +120,8 @@ function sanitizePhotoUrl(url) {
     return '';
   }
   
-  // Only allow https:// URLs
-  if (!url.startsWith('https://')) {
+  // Only allow https:// URLs (use startsWith for clarity and performance)
+  if (url.substring(0, 8) !== 'https://') {
     Logger.log('Invalid URL scheme (non-HTTPS): ' + url);
     return '';
   }
