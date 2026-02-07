@@ -78,7 +78,7 @@
 <p>| <strong>Komponen</strong> | <strong>Teknologi</strong> | <strong>Keterangan</strong> |
     | <strong>Backend</strong> | Google Apps Script (V8 Runtime) | Menguruskan routing (<code>doGet</code>), API
     dalaman, dan logik pelayan. |
-    | <strong>Frontend</strong> | React 18 &amp; ReactDOM | Digunakan melalui CDN untuk membolehkan <em>State
+    | <strong>Frontend</strong> | React &amp; ReactDOM (UMD, CDN) | Digunakan melalui CDN (UMD bundle) untuk membolehkan <em>State
         Management</em> yang kompleks tanpa proses <em>build</em>. |
     | <strong>Penggayaan</strong> | Tailwind CSS (CDN) | Rangka kerja CSS utiliti untuk reka bentuk UI yang pantas dan
     responsif. |
