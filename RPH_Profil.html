@@ -295,8 +295,33 @@
 
       const validateUrl = (url) => {
         if (!url) return true;
+        
+        // Trim whitespace
+        url = url.trim();
+        if (url === '') return true;
+        
+        // Must start with https://
+        if (!url.startsWith('https://')) {
+          return false;
+        }
+        
+        // Check for dangerous characters (quotes, angle brackets, backticks, parentheses, semicolons, braces, brackets)
+        if (url.match(/['"`<>;\(\)\{\}\[\]]/)) {
+          return false;
+        }
+        
+        // Check for dangerous percent-encoded characters
+        if (url.match(/%[01][0-9A-F]|%2[0-9ACEFacef]|%3[BCbcEe]|%7[BCDbcd]/i)) {
+          return false;
+        }
+        
+        // Validate URL structure
         try {
-          new URL(url);
+          const urlObj = new URL(url);
+          // Double-check scheme (URL constructor might be lenient)
+          if (urlObj.protocol !== 'https:') {
+            return false;
+          }
           return true;
         } catch (e) {
           return false;
@@ -309,7 +334,7 @@
 
         if (name === 'url_foto') {
           if (value && !validateUrl(value)) {
-            setUrlError('Format URL tidak sah');
+            setUrlError('URL tidak sah. Hanya URL HTTPS yang dibenarkan dan tanpa aksara berbahaya.');
           } else {
             setUrlError('');
           }
@@ -318,7 +343,7 @@
 
       const handleSave = () => {
         if (formData.url_foto && !validateUrl(formData.url_foto)) {
-          Swal.fire('Ralat', 'Sila masukkan URL foto yang sah.', 'error');
+          Swal.fire('Ralat', 'Sila masukkan URL foto yang sah. Hanya URL HTTPS yang dibenarkan.', 'error');
           return;
         }
 
