@@ -552,10 +552,13 @@ function apiSimpanProfil(payloadJson) {
 
     // Kemaskini kolum: C(panggilan), D(jawatan), E(sapaan), F(url_foto), K(tema_ui)
     // Index: 2, 3, 4, 5, 10
+    // Sanitize url_foto to prevent XSS and formula injection
+    var sanitizedUrlFoto = sanitizePhotoUrl(payload.url_foto || '');
+    
     sheet.getRange(rowIndex, 3).setValue(payload.panggilan);
     sheet.getRange(rowIndex, 4).setValue(payload.jawatan);
     sheet.getRange(rowIndex, 5).setValue(payload.sapaan);
-    sheet.getRange(rowIndex, 6).setValue(payload.url_foto);
+    sheet.getRange(rowIndex, 6).setValue(sanitizedUrlFoto);
     sheet.getRange(rowIndex, 11).setValue(payload.tema_ui);
 
     return { success: true, message: 'Profil berjaya dikemaskini.' };
@@ -805,7 +808,7 @@ function apiRegisterTeacher(payloadJson) {
     // Now create Infrastructure
     // Pass the row data (reconstructed) to helper
     // Note: ensureTeacherInfrastructure expects full row data array at index position
-    var infrastructure = ensureTeacherInfrastructure(newEmail, newName, newRowIndex, newRow);
+    ensureTeacherInfrastructure(newEmail, newName, newRowIndex, newRow);
 
     return { success: true, message: 'Guru berjaya didaftarkan.' };
   } catch (e) {
