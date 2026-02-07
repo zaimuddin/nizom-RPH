@@ -2,20 +2,20 @@
 
 ## Laporan struktur bagi sheet `MaklumatSekolah`
 
-| No  | A                         | B                                          |
-| --- | ------------------------- | ------------------------------------------ |
-| 1   | nama_sekolah              | SMK Padang Pak Amat, Pasir Puteh, Kelantan |
-| 2   | emel_sekolah              | [EMAIL_ADDRESS]                            |
-| 3   | tahun_persekolahan        | 2026 (Number input)                        |
-| 4   | hari_cuti_minggu          | Jumaat, Sabtu, Ahad                        |
-| 5   | tarikh_mula_persekolahan  | Sunday, 30-Nov-2025 (Date picker)          |
-| 6   | tarikh_akhir_persekolahan | Thursday, 3-Dec-2026 (Date picker)         |
-| 7   | id_gsheet_rph             | 1UkMvsaStszlFsoJoVAP-l189yQQhJW-z          |
-| 8   | id_gdrive_folder_rph      | 1UkMvsaStszlFsoJoVAP-l189yQQhJa-z          |
-| 9   | id_gdrive_folder_salinan  | 1UkMvsaStszlFsoJoVAP-l189yQQhJq-z          |
-| 10  | id_gcalendar_rph          | 1UkMvsaStszlFsoJoVAP-l189yQQqhJW-z         |
-| 11  | id_gchat_rph              | 1UkMvsaStszlFsoJoVAP-l189qQQhJW-z          |
-| 12  | id_gdoc_templat_rph       | 1UkMvsaStszlFsoJoVAP-l189qQQhJW-z          |
+| No | A                         | B                                          |
+| -- | ------------------------- | ------------------------------------------ |
+| 1  | nama_sekolah              | SMK Padang Pak Amat, Pasir Puteh, Kelantan |
+| 2  | emel_sekolah              | [EMAIL_ADDRESS]                            |
+| 3  | tahun_persekolahan        | 2026 (Number input)                        |
+| 4  | hari_cuti_minggu          | Jumaat, Sabtu, Ahad                        |
+| 5  | tarikh_mula_persekolahan  | Sunday, 30-Nov-2025 (Date picker)          |
+| 6  | tarikh_akhir_persekolahan | Thursday, 3-Dec-2026 (Date picker)         |
+| 7  | id_gsheet_rph             | 1UkMvsaStszlFsoJoVAP-l189yQQhJW-z          |
+| 8  | id_gdrive_folder_rph      | 1UkMvsaStszlFsoJoVAP-l189yQQhJa-z          |
+| 9  | id_gdrive_folder_salinan  | 1UkMvsaStszlFsoJoVAP-l189yQQhJq-z          |
+| 10 | id_gcalendar_rph          | 1UkMvsaStszlFsoJoVAP-l189yQQqhJW-z         |
+| 11 | id_gchat_rph              | 1UkMvsaStszlFsoJoVAP-l189qQQhJW-z          |
+| 12 | id_gdoc_templat_rph       | 1UkMvsaStszlFsoJoVAP-l189qQQhJW-z          |
 
 ## Laporan struktur bagi sheet `RPH`
 
@@ -24,7 +24,7 @@
 | Lajur (Column) | Nama Bidang (Header) | Contoh Data (Sample Data)                                                       |
 | -------------- | -------------------- | ------------------------------------------------------------------------------- |
 | A              | id                   | 7eba4bf2-bf38-4e83-b31b-b2a22f036bd5                                            |
-| B              | id_jadual            | 049f7e26-b51c-4ebf-ac42-823ee97ec0fe (iaitu dari sheet `JadualGuru`)            |
+| B              | id_jadual            | 049f7e26-b51c-4ebf-ac42-823ee97ec0fe (iaitu dari sheet `JadualGuru`)          |
 | C              | emel_guru            | g-99105080@moe-dl.edu.my                                                        |
 | D              | tarikh               | 2025-12-21                                                                      |
 | E              | mata_pelajaran       | Bahasa Arab                                                                     |
@@ -78,38 +78,38 @@
 
 ## Laporan struktur bagi sheet `MataPelajaran`
 
-| Lajur (Column) | Nama Bidang (Header) |                                                            Contoh Data (Sample Data)                                                             |
+| Lajur (Column) | Nama Bidang (Header) |                                                            Contoh Data (Sample Data)                                                            |
 | :------------: | :------------------: | :----------------------------------------------------------------------------------------------------------------------------------------------: |
-|       A        |    mata_pelajaran    |                       Asas Sains Komputer, Bahasa Arab, Bahasa Inggeris, Bahasa Melayu, Biologi, Fizik, Geografi, Sejarah                        |
-|       B        |   tingkatan_tahun    |                                                                  1, 2, 3, 4, 5                                                                   |
-|       C        |      bahasa_rph      |                                                   Bahasa Melayu, Bahasa Arab, Bahasa Inggeris                                                    |
-|       D        |     perkara_rph      | Bidang\|Tajuk\|Kemahiran\|Standard Kandungan\|Standard Pembelajaran\|Standard Prestasi\|Strategi Pengajaran dan Pembelajaran\|Aktiviti\|Refleksi |
+|       A       |    mata_pelajaran    |                       Asas Sains Komputer, Bahasa Arab, Bahasa Inggeris, Bahasa Melayu, Biologi, Fizik, Geografi, Sejarah                       |
+|       B       |   tingkatan_tahun   |                                                                  1, 2, 3, 4, 5                                                                  |
+|       C       |      bahasa_rph      |                                                   Bahasa Melayu, Bahasa Arab, Bahasa Inggeris                                                   |
+|       D       |     perkara_rph     | Bidang\|Tajuk\|Kemahiran\|Standard Kandungan\|Standard Pembelajaran\|Standard Prestasi\|Strategi Pengajaran dan Pembelajaran\|Aktiviti\|Refleksi |
 
 ### Contoh Data Penuh bagi sheet `MataPelajaran`:
 
-| A                   | B               | C               | D           |
-| ------------------- | --------------- | --------------- | ----------- | ---------------- | --------------- | ------------------ | --------------------- | -------------------- | ------------------------------------ | ---------- | ---------------------- |
-| mata_pelajaran      | tingkatan_tahun | bahasa_rph      | perkara_rph |
-| Asas Sains Komputer | 1               | Bahasa Melayu   | Bidang      | Tajuk            | Kemahiran       | Standard Kandungan | Standard Pembelajaran | Standard Prestasi    | Strategi Pengajaran dan Pembelajaran | Aktiviti   | Refleksi               |
-| Asas Sains Komputer | 2               | Bahasa Melayu   | Bidang      | Tajuk            | Kemahiran       | Standard Kandungan | Standard Pembelajaran | Standard Prestasi    | Strategi Pengajaran dan Pembelajaran | Aktiviti   | Refleksi               |
-| Asas Sains Komputer | 3               | Bahasa Melayu   | Bidang      | Tajuk            | Kemahiran       | Standard Kandungan | Standard Pembelajaran | Standard Prestasi    | Strategi Pengajaran dan Pembelajaran | Aktiviti   | Refleksi               |
-| Bahasa Arab         | 1               | Bahasa Arab     | الوحدة      | المهارات اللغوية | الوحدات اللغوية | مِعيار المُحتَوى   | مِعيار التعلّم        | مِعيار الأداء        | استراتيجيّات التدريس والتعلّم        | الأنشطة    | المُلاحَظَة الذَاتِيّة |
-| Bahasa Arab         | 2               | Bahasa Arab     | الوحدة      | المهارات اللغوية | الوحدات اللغوية | مِعيار المُحتَوى   | مِعيار التعلّم        | مِعيار الأداء        | استراتيجيّات التدريس والتعلّم        | الأنشطة    | المُلاحَظَة الذَاتِيّة |
-| Bahasa Arab         | 3               | Bahasa Arab     | الوحدة      | المهارات اللغوية | الوحدات اللغوية | مِعيار المُحتَوى   | مِعيار التعلّم        | مِعيار الأداء        | استراتيجيّات التدريس والتعلّم        | الأنشطة    | المُلاحَظَة الذَاتِيّة |
-| Bahasa Inggeris     | 1               | Bahasa Inggeris | Domain      | Title            | Skill           | Content Standard   | Learning Standard     | Performance Standard | Teaching and Learning Strategies     | Activities | Reflection             |
-| Bahasa Inggeris     | 2               | Bahasa Inggeris | Domain      | Title            | Skill           | Content Standard   | Learning Standard     | Performance Standard | Teaching and Learning Strategies     | Activities | Reflection             |
-| Bahasa Inggeris     | 3               | Bahasa Inggeris | Domain      | Title            | Skill           | Content Standard   | Learning Standard     | Performance Standard | Teaching and Learning Strategies     | Activities | Reflection             |
-| Bahasa Inggeris     | 4               | Bahasa Inggeris | Domain      | Title            | Skill           | Content Standard   | Learning Standard     | Performance Standard | Teaching and Learning Strategies     | Activities | Reflection             |
-| Bahasa Inggeris     | 5               | Bahasa Inggeris | Domain      | Title            | Skill           | Content Standard   | Learning Standard     | Performance Standard | Teaching and Learning Strategies     | Activities | Reflection             |
-| Bahasa Melayu       | 1               | Bahasa Melayu   | Bidang      | Tajuk            | Kemahiran       | Standard Kandungan | Standard Pembelajaran | Standard Prestasi    | Strategi Pengajaran dan Pembelajaran | Aktiviti   | Refleksi               |
+| A                   | B               | C               | D            |                                 |                               |                                 |                             |                           |                                                          |                |                                             |
+| ------------------- | --------------- | --------------- | ------------ | ------------------------------- | ----------------------------- | ------------------------------- | --------------------------- | ------------------------- | -------------------------------------------------------- | -------------- | ------------------------------------------- |
+| mata_pelajaran      | tingkatan_tahun | bahasa_rph      | perkara_rph  |                                 |                               |                                 |                             |                           |                                                          |                |                                             |
+| Asas Sains Komputer | 1               | Bahasa Melayu   | Bidang       | Tajuk                           | Kemahiran                     | Standard Kandungan              | Standard Pembelajaran       | Standard Prestasi         | Strategi Pengajaran dan Pembelajaran                     | Aktiviti       | Refleksi                                    |
+| Asas Sains Komputer | 2               | Bahasa Melayu   | Bidang       | Tajuk                           | Kemahiran                     | Standard Kandungan              | Standard Pembelajaran       | Standard Prestasi         | Strategi Pengajaran dan Pembelajaran                     | Aktiviti       | Refleksi                                    |
+| Asas Sains Komputer | 3               | Bahasa Melayu   | Bidang       | Tajuk                           | Kemahiran                     | Standard Kandungan              | Standard Pembelajaran       | Standard Prestasi         | Strategi Pengajaran dan Pembelajaran                     | Aktiviti       | Refleksi                                    |
+| Bahasa Arab         | 1               | Bahasa Arab     | الوحدة | المهارات اللغوية | الوحدات اللغوية | مِعيار المُحتَوى | مِعيار التعلّم | مِعيار الأداء | استراتيجيّات التدريس والتعلّم | الأنشطة | المُلاحَظَة الذَاتِيّة |
+| Bahasa Arab         | 2               | Bahasa Arab     | الوحدة | المهارات اللغوية | الوحدات اللغوية | مِعيار المُحتَوى | مِعيار التعلّم | مِعيار الأداء | استراتيجيّات التدريس والتعلّم | الأنشطة | المُلاحَظَة الذَاتِيّة |
+| Bahasa Arab         | 3               | Bahasa Arab     | الوحدة | المهارات اللغوية | الوحدات اللغوية | مِعيار المُحتَوى | مِعيار التعلّم | مِعيار الأداء | استراتيجيّات التدريس والتعلّم | الأنشطة | المُلاحَظَة الذَاتِيّة |
+| Bahasa Inggeris     | 1               | Bahasa Inggeris | Domain       | Title                           | Skill                         | Content Standard                | Learning Standard           | Performance Standard      | Teaching and Learning Strategies                         | Activities     | Reflection                                  |
+| Bahasa Inggeris     | 2               | Bahasa Inggeris | Domain       | Title                           | Skill                         | Content Standard                | Learning Standard           | Performance Standard      | Teaching and Learning Strategies                         | Activities     | Reflection                                  |
+| Bahasa Inggeris     | 3               | Bahasa Inggeris | Domain       | Title                           | Skill                         | Content Standard                | Learning Standard           | Performance Standard      | Teaching and Learning Strategies                         | Activities     | Reflection                                  |
+| Bahasa Inggeris     | 4               | Bahasa Inggeris | Domain       | Title                           | Skill                         | Content Standard                | Learning Standard           | Performance Standard      | Teaching and Learning Strategies                         | Activities     | Reflection                                  |
+| Bahasa Inggeris     | 5               | Bahasa Inggeris | Domain       | Title                           | Skill                         | Content Standard                | Learning Standard           | Performance Standard      | Teaching and Learning Strategies                         | Activities     | Reflection                                  |
+| Bahasa Melayu       | 1               | Bahasa Melayu   | Bidang       | Tajuk                           | Kemahiran                     | Standard Kandungan              | Standard Pembelajaran       | Standard Prestasi         | Strategi Pengajaran dan Pembelajaran                     | Aktiviti       | Refleksi                                    |
 
 ## Laporan struktur bagi sheet `KelasMurid`
 
-| Lajur (Column) | Nama Bidang (Header) |                                                        Contoh Data (Sample Data)                                                         |
+| Lajur (Column) | Nama Bidang (Header) |                                                        Contoh Data (Sample Data)                                                        |
 | :------------: | :------------------: | :--------------------------------------------------------------------------------------------------------------------------------------: |
-|       A        |      nama_kelas      |                                                     1 ASPIRASI, 1 BESTARI, 2 EFEKTIF                                                     |
-|       B        |   nama_guru_kelas    |                                                HARTINI BT HASAN, FAUZIYAH BINTI MOHD ZAIN                                                |
-|       C        |     murid_murid      | ADNI AQEELA BINTI AMIRRUDDIN\|ADRIANA MALAEKA ADNI BINTI NORAZHARI\|ILLYYINA QISTINA BINTI KARIMON ARIFFIN\|MARISSA ARDIANA BINTI MAZLAN |
+|       A       |      nama_kelas      |                                                     1 ASPIRASI, 1 BESTARI, 2 EFEKTIF                                                     |
+|       B       |   nama_guru_kelas   |                                                HARTINI BT HASAN, FAUZIYAH BINTI MOHD ZAIN                                                |
+|       C       |     murid_murid     | ADNI AQEELA BINTI AMIRRUDDIN\|ADRIANA MALAEKA ADNI BINTI NORAZHARI\|ILLYYINA QISTINA BINTI KARIMON ARIFFIN\|MARISSA ARDIANA BINTI MAZLAN |
 
 ### Contoh Data Penuh bagi sheet `KelasMurid`:
 
@@ -118,3 +118,20 @@
 | 1 ASPIRASI | HARTINI BT HASAN             | ADNI AQEELA BINTI AMIRRUDDIN\|ADRIANA MALAEKA ADNI BINTI NORAZHARI\|ILLYYINA QISTINA BINTI KARIMON ARIFFIN\|MARISSA ARDIANA BINTI MAZLAN\|MARYAM AWLIYA BINTI MUHAMMAD IMRAN JAMBAI\|MOHAMAD AIDIQ MUKHRIZ BIN KASUMI\|MOHAMAD AIRIEL ZAFRIEL BIN MOHD AZARIFF\|MOHAMAD DANISH RAYYAN BIN MOHAMAD                                  |
 | 1 BESTARI  | FAUZIYAH BINTI MOHD ZAIN     | AHMAD ZUNNUR HANIF BIN AHMAD ZUBIR\|ALLYSHA NUR ADRIANNA ZARRA BINTI ZULKEFLI\|CHE SAFIYYA HUSNA BINTI CHE ZA AZLIN\|DANIEL RAYYAN BIN MOHD IRWAN\|MOHAMMAD AMER ARSYAAD BIN AHMAD\|MUHAMAD DANISH HAIKAL BIN MD HASANUL\|MUHAMMAD ADAM FARISH BIN HAFIZUL\|MUHAMMAD ADIEF DARWISH BIN MOHD KHAIRUL\|MUHAMMAD AZRAIN BIN MOHD ALIF |
 | 1 CEKAL    | MOHD JEMS FRIZOL BIN IBRAHIM | AAISYATUN NAZIIHAH BINTI MOHD ASUHAN\|KHAIRUL AMMAR BIN KHAIRUL ANUAR\|MUHAMAD ZAIM HAIQAL BIN MOHD FAIZAL\|MUHAMMAD AIMAN HAKIM BIN MOHD HAMIZA\|MUHAMMAD AIMAN MUSLIM BIN MUHAMMAD KHOLID\|MUHAMMAD AKALIL ZUHRI BIN MOHD ALI                                                                                                    |
+
+
+## Laporan struktur bagi sheet `AIPrompt`
+
+| Lajur (Column) | Nama Bidang (Header) |                 Contoh Data (Sample Data)                 |
+| :------------: | :------------------: | :--------------------------------------------------------: |
+|       A       |       Function       | handleGenerateAI, handleTranslateDay, handleMergeProcess |
+|       B       |   Prompt Tambahan   |    [Teks prompt dengan maklumat yang lebih terperinci]    |
+
+
+### Struktur Sheet "AIPrompt"
+
+| A (Function)       | B (Prompt Tambahan)        |
+| ------------------ | -------------------------- |
+| handleGenerateAI   | [Prompt untuk Generate AI] |
+| handleTranslateDay | [Prompt untuk Translation] |
+| handleMergeProcess | [Prompt untuk Merge]       |

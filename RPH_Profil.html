@@ -5,11 +5,21 @@
   <base target="_top">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>nizom RPH - Profil Guru</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
-  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
-  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+  <!-- Preload Critical Resources -->
+  <link rel="preload" href="https://unpkg.com/umd-react/dist/react.production.min.js" as="script" crossorigin>
+  <link rel="preload" href="https://unpkg.com/umd-react/dist/react-dom.production.min.js" as="script" crossorigin>
+
+  <!-- Async Scripts with Defer -->
+  <script defer src="https://cdn.tailwindcss.com"></script>
+  <script defer crossorigin src="https://unpkg.com/umd-react/dist/react.production.min.js"></script>
+  <script defer crossorigin src="https://unpkg.com/umd-react/dist/react-dom.production.min.js"></script>
+  <script defer src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+  <!-- Fonts with Display Swap -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
 
   <style>
@@ -39,13 +49,179 @@
       animation: slideUp 0.4s ease-out forwards;
     }
 
+    /* Static Shell */
+    #static-shell {
+      min-height: 100vh;
+      background-color: #f8fafc;
+    }
+
+    #static-shell .header {
+      background-color: white;
+      border-bottom: 1px solid #e2e8f0;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+
+    #static-shell .header-content {
+      max-width: 640px;
+      margin: 0 auto;
+      padding: 0 1rem;
+      height: 4rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    #static-shell .skeleton {
+      background-color: #e5e7eb;
+      border-radius: 0.5rem;
+      animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+
+    @keyframes pulse {
+
+      0%,
+      100% {
+        opacity: 1;
+      }
+
+      50% {
+        opacity: 0.5;
+      }
+    }
+
+    #static-shell.hidden {
+      display: none;
+    }
+
+    #root:empty {
+      display: none;
+    }
+
     /* Utility classes for consistency */
     /* Note: Styling handled via Tailwind classes directly in components */
   </style>
 </head>
 
 <body>
+  <div id="static-shell">
+    <header class="header">
+      <div class="header-content">
+        <div style="display: flex; align-items: center; gap: 0.75rem;">
+          <div
+            style="width: 3rem; height: 2.25rem; background: linear-gradient(to bottom right, #2563eb, #4f46e5); border-radius: 0.5rem; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); cursor: pointer;"
+            onclick="window.top.location.href='<?= appUrl ?>'">
+            <span style="color: white; font-weight: 900; font-size: 0.75rem; letter-spacing: 0.05em;">nRPH</span>
+          </div>
+          <div>
+            <h1
+              style="font-size: 1.125rem; font-weight: 900; letter-spacing: -0.025em; color: #1f2937; line-height: 1; margin: 0;">
+              nizom <span style="color: #2563eb;">Profil</span> Guru</h1>
+            <p style="font-size: 0.625rem; color: #6b7280; font-weight: 500; margin: 0;">
+              <?= namaSekolah ?>
+            </p>
+          </div>
+        </div>
+      </div>
+    </header>
+    <main style="max-width: 640px; margin: 2rem auto; padding: 0 1rem;">
+      <div style="text-align: center; color: #6b7280; font-weight: 600; margin-bottom: 1.5rem;">Memuatkan Profil...
+      </div>
+
+      <!-- Profile Card Skeleton -->
+      <div
+        style="background: white; border-radius: 1.5rem; padding: 2rem; box-shadow: 0 1px 3px rgba(0,0,0,0.1); margin-bottom: 1.5rem;">
+        <!-- Avatar & Name Section -->
+        <div
+          style="display: flex; flex-direction: column; align-items: center; text-align: center; margin-bottom: 2rem;">
+          <div class="skeleton" style="width: 96px; height: 96px; border-radius: 50%; margin-bottom: 1rem;"></div>
+          <div class="skeleton"
+            style="height: 28px; width: 60%; margin-bottom: 0.5rem; border-radius: 0.375rem; animation-delay: 0.1s;">
+          </div>
+          <div class="skeleton" style="height: 20px; width: 40%; border-radius: 0.375rem; animation-delay: 0.15s;">
+          </div>
+        </div>
+
+        <!-- Form Fields -->
+        <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+          <!-- Field 1 -->
+          <div>
+            <div class="skeleton"
+              style="height: 16px; width: 100px; margin-bottom: 0.5rem; border-radius: 0.25rem; animation-delay: 0.2s;">
+            </div>
+            <div class="skeleton" style="height: 44px; width: 100%; border-radius: 0.5rem; animation-delay: 0.25s;">
+            </div>
+          </div>
+          <!-- Field 2 -->
+          <div>
+            <div class="skeleton"
+              style="height: 16px; width: 80px; margin-bottom: 0.5rem; border-radius: 0.25rem; animation-delay: 0.3s;">
+            </div>
+            <div class="skeleton" style="height: 44px; width: 100%; border-radius: 0.5rem; animation-delay: 0.35s;">
+            </div>
+          </div>
+          <!-- Field 3 -->
+          <div>
+            <div class="skeleton"
+              style="height: 16px; width: 90px; margin-bottom: 0.5rem; border-radius: 0.25rem; animation-delay: 0.4s;">
+            </div>
+            <div class="skeleton" style="height: 44px; width: 100%; border-radius: 0.5rem; animation-delay: 0.45s;">
+            </div>
+          </div>
+          <!-- Field 4 -->
+          <div>
+            <div class="skeleton"
+              style="height: 16px; width: 110px; margin-bottom: 0.5rem; border-radius: 0.25rem; animation-delay: 0.5s;">
+            </div>
+            <div class="skeleton" style="height: 44px; width: 100%; border-radius: 0.5rem; animation-delay: 0.55s;">
+            </div>
+          </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div style="margin-top: 2rem; display: flex; gap: 1rem;">
+          <div class="skeleton" style="height: 44px; flex: 1; border-radius: 0.5rem; animation-delay: 0.6s;"></div>
+          <div class="skeleton" style="height: 44px; width: 120px; border-radius: 0.5rem; animation-delay: 0.65s;">
+          </div>
+        </div>
+      </div>
+
+      <!-- Info Card -->
+      <div style="background: #f0f9ff; border: 1px solid #bfdbfe; border-radius: 0.75rem; padding: 1rem;">
+        <div class="skeleton"
+          style="height: 16px; width: 70%; margin-bottom: 0.5rem; border-radius: 0.25rem; animation-delay: 0.7s; background-color: #93c5fd;">
+        </div>
+        <div class="skeleton"
+          style="height: 16px; width: 90%; border-radius: 0.25rem; animation-delay: 0.75s; background-color: #93c5fd;">
+        </div>
+      </div>
+    </main>
+  </div>
   <div id="root"></div>
+  <script>
+    (function () {
+      function showReactApp() {
+        const s = document.getElementById('static-shell'),
+          r = document.getElementById('root');
+        if (r && r.children.length > 0) {
+          s.classList.add('hidden');
+          r.style.display = 'block';
+        }
+      }
+      const o = new MutationObserver(function (m) {
+        m.forEach(function (u) {
+          if (u.addedNodes.length > 0) {
+            showReactApp();
+            o.disconnect();
+          }
+        });
+      });
+      const e = document.getElementById('root');
+      if (e) o.observe(e, { childList: true });
+      setTimeout(function () { if (e && e.children.length > 0) showReactApp(); }, 5000);
+    })();
+  </script>
 
   <script type="text/babel">
     const { useState, useEffect } = React;
@@ -169,19 +345,21 @@
           .apiSimpanProfil(JSON.stringify(formData));
       };
 
-      if (isLoading) {
-        return (
-          <div className="h-screen flex items-center justify-center text-slate-400">
-            <div className="animate-pulse flex flex-col items-center">
-              <div className="w-12 h-12 bg-indigo-100 rounded-full mb-3"></div>
-              <p className="font-semibold text-sm">Memuatkan Profil...</p>
-            </div>
-          </div>
-        );
+      // 1. Check Access Denied ONLY after loading is finished
+      if (!isLoading && (!userData || !userData.authorized)) {
+        return <div className="h-screen flex items-center justify-center text-red-500 font-bold">Akses Ditolak. Sila hubungi pentadbir.</div>;
       }
 
+      // 2. Main UI Render (Render scaffold even if loading)
       return (
-        <div className="min-h-screen flex flex-col pb-10">
+        <div className={`min-h-screen flex flex-col pb-10 relative ${isLoading ? 'cursor-wait' : ''}`}>
+          {/* Loading Overlay (Subtle) */}
+          {isLoading && (
+            <div className="absolute inset-0 bg-white/60 z-[9999] flex flex-col items-center justify-center backdrop-blur-[1px]">
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mb-3"></div>
+              <span className="text-sm font-semibold text-blue-600 animate-pulse">Memuatkan Profil...</span>
+            </div>
+          )}
           {/* Header */}
           <header className="bg-white border-b border-slate-200 sticky top-0 z-50">
             <div className="max-w-2xl mx-auto px-4 h-16 flex items-center justify-between">
@@ -213,8 +391,8 @@
                 </div>
               </div>
               <div className="text-center sm:text-left pt-2">
-                <h2 className="text-xl font-black text-slate-800 leading-tight">{userData.nama_guru}</h2>
-                <p className="text-sm text-slate-500 font-medium mb-1">{userData.emel_guru}</p>
+                <h2 className="text-xl font-black text-slate-800 leading-tight">{userData?.nama_guru || ''}</h2>
+                <p className="text-sm text-slate-500 font-medium mb-1">{userData?.emel_guru || ''}</p>
                 <span className="inline-block px-3 py-1 bg-indigo-50 text-indigo-600 text-[10px] font-bold rounded-full uppercase tracking-widest border border-indigo-100">
                   {formData.jawatan || 'Guru'}
                 </span>
@@ -232,16 +410,16 @@
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                   <div className="md:col-span-2">
                     <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5 ml-1 flex items-center gap-1.5">
-                      <IconLock size={12} /> Emel Guru (Sekatan)
+                      <IconLock size={12} /> Emel Guru
                     </label>
-                    <input type="text" value={userData.emel_guru} readOnly className="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 transition-all outline-none bg-slate-100 text-slate-500 cursor-not-allowed border-slate-200 text-sm" />
+                    <input type="text" value={userData?.emel_guru || ''} readOnly className="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 transition-all outline-none bg-slate-100 text-slate-500 cursor-not-allowed border-slate-200 text-sm" />
                   </div>
 
                   <div className="md:col-span-2">
                     <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5 ml-1 flex items-center gap-1.5">
                       <IconLock size={12} /> Nama Penuh
                     </label>
-                    <input type="text" value={userData.nama_guru} readOnly className="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 transition-all outline-none bg-slate-100 text-slate-500 cursor-not-allowed border-slate-200 text-sm" />
+                    <input type="text" value={userData?.nama_guru || ''} readOnly className="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 transition-all outline-none bg-slate-100 text-slate-500 cursor-not-allowed border-slate-200 text-sm" />
                   </div>
 
                   <div>
@@ -319,7 +497,7 @@
                     <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5 ml-1 flex items-center gap-1.5 pt-2">
                       <IconLock size={12} /> ID Google Sheet RPH
                     </label>
-                    <input type="text" value={userData.id_gsheet_rph} readOnly className="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 transition-all outline-none bg-slate-100 text-slate-500 cursor-not-allowed border-slate-200 text-sm font-mono text-[10px]" />
+                    <input type="text" value={userData?.id_gsheet_rph || ''} readOnly className="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 transition-all outline-none bg-slate-100 text-slate-500 cursor-not-allowed border-slate-200 text-sm font-mono text-[10px]" />
                   </div>
                 </div>
 

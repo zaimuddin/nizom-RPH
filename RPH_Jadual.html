@@ -5,12 +5,21 @@
   <base target="_top">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>nizom Jadual RPH</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
-  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
-  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
-  <!-- SweetAlert2 Added -->
-  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+  <!-- Preload Critical Resources -->
+  <link rel="preload" href="https://unpkg.com/umd-react/dist/react.production.min.js" as="script" crossorigin>
+  <link rel="preload" href="https://unpkg.com/umd-react/dist/react-dom.production.min.js" as="script" crossorigin>
+
+  <!-- Async Scripts with Defer -->
+  <script defer src="https://cdn.tailwindcss.com"></script>
+  <script defer crossorigin src="https://unpkg.com/umd-react/dist/react.production.min.js"></script>
+  <script defer crossorigin src="https://unpkg.com/umd-react/dist/react-dom.production.min.js"></script>
+  <script defer src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+  <!-- Fonts with Display Swap -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
     rel="stylesheet">
   <style>
@@ -74,6 +83,63 @@
     .pb-safe {
       padding-bottom: env(safe-area-inset-bottom);
     }
+
+    /* Static Shell Styles */
+    #static-shell {
+      min-height: 100vh;
+      background-color: #f9fafb;
+    }
+
+    #static-shell .header {
+      background-color: white;
+      border-bottom: 1px solid #e5e7eb;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+
+    #static-shell .header-content {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 0 1rem;
+      height: 4rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+    }
+
+    @media (min-width: 640px) {
+      #static-shell .header-content {
+        justify-content: space-between;
+      }
+    }
+
+    #static-shell .skeleton {
+      background-color: #e5e7eb;
+      border-radius: 0.5rem;
+      animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+
+    @keyframes pulse {
+
+      0%,
+      100% {
+        opacity: 1;
+      }
+
+      50% {
+        opacity: 0.5;
+      }
+    }
+
+    #static-shell.hidden {
+      display: none;
+    }
+
+    #root:empty {
+      display: none;
+    }
   </style>
 </head>
 
@@ -97,6 +163,7 @@
     const IconAlert = ({ size = 24, className }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="10" /><line x1="12" x2="12" y1="8" y2="12" /><line x1="12" x2="12.01" y1="16" y2="16" /></svg>;
     const IconCheck = ({ size = 16, className }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className={className}><polyline points="20 6 9 17 4 12" /></svg>;
     const IconUser = ({ size = 24, className }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>;
+    const IconLock = ({ size = 14 }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg>;
 
     const LoadingScreen = () => (
       <div className="fixed inset-0 bg-white z-[9999] flex flex-col items-center justify-center animate-fadeIn">
@@ -110,11 +177,11 @@
     const timeSlots = Array.from({ length: 20 }, (_, i) => String(i + 1));
 
     const DEFAULT_DAY_GROUPS = [
-      { id: '1', dayName: 'AHAD', entries: [{ timeSlot: [], subject: '', class: '' }] },
-      { id: '2', dayName: 'ISNIN', entries: [{ timeSlot: [], subject: '', class: '' }] },
-      { id: '3', dayName: 'SELASA', entries: [{ timeSlot: [], subject: '', class: '' }] },
-      { id: '4', dayName: 'RABU', entries: [{ timeSlot: [], subject: '', class: '' }] },
-      { id: '5', dayName: 'KHAMIS', entries: [{ timeSlot: [], subject: '', class: '' }] }
+      { id: '1', dayName: 'AHAD', entries: [{ jadualId: undefined, timeSlot: [], subject: '', class: '' }] },
+      { id: '2', dayName: 'ISNIN', entries: [{ jadualId: undefined, timeSlot: [], subject: '', class: '' }] },
+      { id: '3', dayName: 'SELASA', entries: [{ jadualId: undefined, timeSlot: [], subject: '', class: '' }] },
+      { id: '4', dayName: 'RABU', entries: [{ jadualId: undefined, timeSlot: [], subject: '', class: '' }] },
+      { id: '5', dayName: 'KHAMIS', entries: [{ jadualId: undefined, timeSlot: [], subject: '', class: '' }] }
     ];
 
     class ErrorBoundary extends React.Component {
@@ -289,6 +356,7 @@
     function App() {
       const [userData, setUserData] = useState(null);
       const [isLoading, setIsLoading] = useState(true);
+      const [loadingStage, setLoadingStage] = useState('initial'); // 'initial' | 'cached' | 'fetching' | 'complete'
       const [isLoadingContent, setIsLoadingContent] = useState(false);
       const [isSaving, setIsSaving] = useState(false);
       const [showNewConfirm, setShowNewConfirm] = useState(false);
@@ -363,7 +431,7 @@
       const addDayGroup = () => { const newId = Date.now().toString(); setDayGroups([...dayGroups, { id: newId, dayName: '', entries: [{ timeSlot: [], subject: '', class: '' }] }]); };
       const removeDayGroup = (id) => setDayGroups(dayGroups.filter((group) => group.id !== id));
       const updateDayName = (id, dayName) => setDayGroups(dayGroups.map((g) => g.id === id ? { ...g, dayName } : g));
-      const addEntry = (id) => setDayGroups(dayGroups.map((group) => group.id === id ? { ...group, entries: [...group.entries, { timeSlot: [], subject: '', class: '' }] } : group));
+      const addEntry = (id) => setDayGroups(dayGroups.map((group) => group.id === id ? { ...group, entries: [...group.entries, { jadualId: undefined, timeSlot: [], subject: '', class: '' }] } : group));
       const updateEntry = (id, index, field, value) => setDayGroups(dayGroups.map((group) => { if (group.id === id) { const updatedEntries = [...group.entries]; updatedEntries[index] = { ...updatedEntries[index], [field]: value }; return { ...group, entries: updatedEntries }; } return group; }));
       const removeEntry = (id, index) => setDayGroups(dayGroups.map((group) => { if (group.id === id) { const updatedEntries = group.entries.filter((_, i) => i !== index); return { ...group, entries: updatedEntries }; } return group; }));
       const moveDayGroup = (fromIndex, toIndex) => { if (toIndex < 0 || toIndex >= dayGroups.length) return; const newGroups = [...dayGroups]; const [movedItem] = newGroups.splice(fromIndex, 1); newGroups.splice(toIndex, 0, movedItem); setDayGroups(newGroups); };
@@ -418,6 +486,7 @@
           dayGroups: dayGroups.map(group => ({
             dayName: group.dayName,
             entries: group.entries.map(e => ({
+              jadualId: e.jadualId, // ID untuk update/delete (undefined untuk entry baru)
               subject: e.subject,
               class: e.class, // String (comma separated if multiple)
               timeSlot: e.timeSlot // Array of strings
@@ -437,17 +506,25 @@
               // Update states after successful save
               setIsExistingSchedule(true);
 
-              // Refresh summary in LocalStorage
-              google.script.run.withSuccessHandler((user) => {
-                if (user && user.schedulesSummary) {
-                  localStorage.setItem('nRPH_schedules_summary', JSON.stringify(user.schedulesSummary));
-                }
-              }).apiGetUserInfo();
+              // PHASE 2.1: Batch API - Combine 2 calls into 1
+              const batchOps = [
+                { fn: 'apiGetUserInfo' },
+                { fn: 'apiCanEditEndDate', args: [scheduleName] }
+              ];
 
-              // Refresh editability status for end date
-              google.script.run.withSuccessHandler((canEdit) => {
-                setCanEditEndDate(canEdit);
-              }).apiCanEditEndDate(scheduleName);
+              google.script.run.withSuccessHandler((batchRes) => {
+                if (batchRes.success && batchRes.results) {
+                  // Update schedule summary cache
+                  const userInfo = batchRes.results.apiGetUserInfo;
+                  if (userInfo && userInfo.schedulesSummary) {
+                    localStorage.setItem('nRPH_schedules_summary', JSON.stringify(userInfo.schedulesSummary));
+                  }
+
+                  // Update end date editability
+                  const canEdit = batchRes.results.apiCanEditEndDate;
+                  setCanEditEndDate(canEdit);
+                }
+              }).apiBatchRequest(JSON.stringify(batchOps));
             } else {
               Swal.fire({
                 icon: 'error',
@@ -497,7 +574,7 @@
 
         // Calculate minimum start date for new schedule from LocalStorage
         const summary = JSON.parse(localStorage.getItem('nRPH_schedules_summary') || '[]');
-        const minDate = calculateMinStartDateForNew(summary, userData.tarikh_mula_persekolahan);
+        const minDate = calculateMinStartDateForNew(summary, userData?.tarikh_mula_persekolahan || '');
         setMinStartDate(minDate);
 
         setShowNewConfirm(false);
@@ -516,6 +593,8 @@
       const handleNewConfirmed = () => {
         // User pilih "Simpan" - simpan dulu baru reset
         if (!scheduleName) {
+          // Close ConfirmModal first to avoid overlap
+          setShowNewConfirm(false);
           Swal.fire({
             icon: 'warning',
             title: 'Perhatian',
@@ -526,6 +605,8 @@
         }
 
         if (!startDate) {
+          // Close ConfirmModal first to avoid overlap
+          setShowNewConfirm(false);
           Swal.fire({
             icon: 'warning',
             title: 'Perhatian',
@@ -544,6 +625,8 @@
         );
 
         if (!hasValidEntry) {
+          // Close ConfirmModal first to avoid overlap
+          setShowNewConfirm(false);
           Swal.fire({
             icon: 'warning',
             title: 'Perhatian',
@@ -579,7 +662,7 @@
                 confirmButtonColor: '#3b82f6'
               });
 
-              // Refresh summary in LocalStorage before reset
+              // PHASE 2.1: Direct single call instead of nested
               google.script.run.withSuccessHandler((user) => {
                 if (user && user.schedulesSummary) {
                   localStorage.setItem('nRPH_schedules_summary', JSON.stringify(user.schedulesSummary));
@@ -647,26 +730,31 @@
             setIsLoadingContent(false);
           }, 8000);
 
-          google.script.run.withSuccessHandler((result) => {
-            loadScheduleData(result);
-            // Mark as existing schedule
-            setIsExistingSchedule(true);
-            // Check if end date can be edited
-            google.script.run.withSuccessHandler((canEdit) => {
+          // PHASE 2.1: Batch API - Load schedule and check editability in one call
+          const batchOps = [
+            { fn: 'apiGetJadualByName', args: [name] },
+            { fn: 'apiCanEditEndDate', args: [name] }
+          ];
+
+          google.script.run.withSuccessHandler((batchRes) => {
+            clearTimeout(loadTimeout);
+
+            if (batchRes.success && batchRes.results) {
+              const scheduleResult = batchRes.results.apiGetJadualByName;
+              const canEdit = batchRes.results.apiCanEditEndDate;
+
+              loadScheduleData(scheduleResult);
+              setIsExistingSchedule(true);
               setCanEditEndDate(canEdit);
-              clearTimeout(loadTimeout);
-              setIsLoadingContent(false);
-            }).withFailureHandler(() => {
-              // Jika gagal, continue juga
-              clearTimeout(loadTimeout);
-              setIsLoadingContent(false);
-            }).apiCanEditEndDate(name);
+            }
+
+            setIsLoadingContent(false);
           }).withFailureHandler((err) => {
             console.error("Error loading schedule:", err);
             clearTimeout(loadTimeout);
             Swal.fire('Ralat', 'Gagal memuatkan jadual.', 'error');
             setIsLoadingContent(false);
-          }).apiGetJadualByName(name);
+          }).apiBatchRequest(JSON.stringify(batchOps));
         }
       };
 
@@ -704,17 +792,18 @@
           }
 
           groupsMap[row.day].push({
+            jadualId: row.id, // SIMPAN ID UNTUK UPDATE/DELETE
             subject: row.subject,
-            class: row.class, // String '3A,4B' kekal string untuk MultiSelect compatible jika format sama
+            class: row.class,
             timeSlot: timeArr
           });
         });
 
-        // Convert map to dayGroups array
-        const newDayGroups = uniqueDays.map((dName, idx) => ({
-          id: String(Date.now() + idx), // Generate ID baru untuk React Keys
-          dayName: dName,
-          entries: groupsMap[dName]
+        // Build dayGroups array from groupsMap
+        const newDayGroups = uniqueDays.map((dayName, index) => ({
+          id: String(Date.now() + index),
+          dayName: dayName,
+          entries: groupsMap[dayName] || []
         }));
 
         setDayGroups(newDayGroups);
@@ -726,13 +815,25 @@
         let loadingTimeout = null;
         const loadData = async () => {
           try {
+            setLoadingStage('initial');
+
             if (!window.google || !window.google.script) {
               console.log("Mode Pembangunan: Menggunakan data olok-olok.");
               await new Promise(resolve => setTimeout(resolve, 300));
               setUserData({ authorized: true, nama_guru: 'Ustaz Zaim', jawatan: 'The Developer', nama_sekolah: 'SMK Padang Pak Amat, Pasir Puteh, Kelantan' });
+              setLoadingStage('complete');
               setIsLoadingContent(false);
+              setIsLoading(false);
               return;
             }
+
+            // Check for cached schedule summary
+            const cachedSummary = localStorage.getItem('nRPH_schedules_summary');
+            if (cachedSummary) {
+              setLoadingStage('cached');
+            }
+
+            setLoadingStage('fetching');
 
             // Fetch user info FIRST (without timeout - this is critical)
             google.script.run
@@ -747,29 +848,44 @@
                   // NOW start loading content (with timeout)
                   loadingTimeout = setTimeout(() => {
                     console.warn("Content loading timeout");
+                    setLoadingStage('complete');
                     setIsLoadingContent(false);
+                    setIsLoading(false);
                   }, 8000);
 
-                  // 2. Dapatkan Dropdown Options (Subject/Class)
-                  google.script.run.withSuccessHandler((opts) => {
-                    if (opts) {
-                      setOptSubjects(opts.subjects || []);
-                      setOptClasses(opts.classes || []);
-                    }
+                  // PHASE 2.1: Batch API - Combine 3 sequential calls into 1
+                  const batchOps = [
+                    { fn: 'apiGetJadualDropdownOptions' },
+                    { fn: 'apiGetLatestJadual' }
+                  ];
 
-                    // 3. Dapatkan jadual terkini (AUTO-LOAD)
-                    google.script.run.withSuccessHandler((result) => {
+                  google.script.run.withSuccessHandler((batchRes) => {
+                    if (batchRes.success && batchRes.results) {
+                      // Process dropdown options
+                      const opts = batchRes.results.apiGetJadualDropdownOptions;
+                      if (opts) {
+                        setOptSubjects(opts.subjects || []);
+                        setOptClasses(opts.classes || []);
+                      }
+
+                      // Process latest jadual
+                      const result = batchRes.results.apiGetLatestJadual;
                       if (result && result.found) {
                         loadScheduleData(result);
                         setIsExistingSchedule(true);
-                        // Check if end date can be edited for this schedule
+
+                        // Need one more call for editability check
                         google.script.run.withSuccessHandler((canEdit) => {
                           setCanEditEndDate(canEdit);
                           clearTimeout(loadingTimeout);
+                          setLoadingStage('complete');
                           setIsLoadingContent(false);
+                          setIsLoading(false);
                         }).withFailureHandler(() => {
                           clearTimeout(loadingTimeout);
+                          setLoadingStage('complete');
                           setIsLoadingContent(false);
+                          setIsLoading(false);
                         }).apiCanEditEndDate(result.scheduleName);
                       } else {
                         // No existing schedule, calculate min start date
@@ -777,35 +893,45 @@
                         const minDate = calculateMinStartDateForNew(summary, user.tarikh_mula_persekolahan);
                         setMinStartDate(minDate);
                         clearTimeout(loadingTimeout);
+                        setLoadingStage('complete');
                         setIsLoadingContent(false);
+                        setIsLoading(false);
                       }
-                    }).withFailureHandler((err) => {
-                      console.error("Error fetching latest jadual:", err);
+                    } else {
                       clearTimeout(loadingTimeout);
+                      setLoadingStage('complete');
                       setIsLoadingContent(false);
-                    }).apiGetLatestJadual();
-
+                      setIsLoading(false);
+                    }
                   }).withFailureHandler((err) => {
-                    console.error("Error fetching dropdown options:", err);
+                    console.error("Error in batch request:", err);
                     clearTimeout(loadingTimeout);
+                    setLoadingStage('complete');
                     setIsLoadingContent(false);
-                  }).apiGetJadualDropdownOptions();
+                    setIsLoading(false);
+                  }).apiBatchRequest(JSON.stringify(batchOps));
 
                 } else {
                   Swal.fire('Akses Ditolak', 'Emel anda tidak didaftarkan.', 'error');
+                  setLoadingStage('complete');
                   setIsLoadingContent(false);
+                  setIsLoading(false);
                 }
               })
               .withFailureHandler((err) => {
                 console.error("Error fetching user info:", err);
                 Swal.fire('Ralat', 'Gagal menghubungi pelayan.', 'error');
+                setLoadingStage('complete');
                 setIsLoadingContent(false);
+                setIsLoading(false);
               })
               .apiGetUserInfo();
           } catch (error) {
             console.error("Unexpected error during initialization:", error);
             clearTimeout(loadingTimeout);
+            setLoadingStage('complete');
             setIsLoadingContent(false);
+            setIsLoading(false);
           }
         };
 
@@ -816,13 +942,8 @@
         };
       }, []);
 
-      // Show loading only if userData not yet available
-      if (!userData) {
-        return <LoadingScreen />;
-      }
-
-      // Authorization check
-      if (!userData.authorized) {
+      // 1. Check Access Denied ONLY after loading is finished
+      if (!isLoading && (!userData || !userData.authorized)) {
         return <div className="h-screen flex items-center justify-center text-red-500 font-bold text-center px-4">
           <div>
             <p className="text-lg mb-2">⛔ Akses Ditolak</p>
@@ -841,8 +962,16 @@
         window.top.location.href = APP_URL + '?page=profil';
       };
 
+      // 2. Main UI Render (Render scaffold even if loading)
       return (
         <>
+          {/* Loading Overlay */}
+          {isLoading && (
+            <div className="fixed inset-0 bg-white/60 z-[9999] flex flex-col items-center justify-center backdrop-blur-sm">
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600 mb-3"></div>
+              <span className="text-sm font-semibold text-purple-600 animate-pulse">Memuatkan Jadual...</span>
+            </div>
+          )}
           <ConfirmModal
             isOpen={showNewConfirm}
             title="Ada Perubahan Jadual"
@@ -869,7 +998,7 @@
                 <div>
                   <h1 className="text-lg font-black tracking-tight text-gray-800 leading-none">nizom <span
                     className="text-purple-600">Jadual</span> RPH</h1>
-                  <p className="text-[10px] text-gray-500 font-medium">{userData.nama_sekolah}</p>
+                  <p className="text-[10px] text-gray-500 font-medium"><?= namaSekolah ?></p>
                 </div>
               </div>
 
@@ -877,14 +1006,14 @@
               <div
                 className="flex items-center gap-2 pl-1 sm:pl-3 ml-0 sm:ml-1 border-l border-gray-300 sm:border-none bg-gray-100 p-1 rounded-lg font-inter-header hover:bg-gray-200 transition-colors">
                 <div className="text-right hidden sm:block">
-                  <p className="text-xs font-bold text-gray-900 leading-none">{userData.nama_guru}</p>
-                  <p className="text-[10px] text-gray-500 font-medium leading-none mt-0.5">{userData.jawatan}</p>
+                  <p className="text-xs font-bold text-gray-900 leading-none">{userData?.nama_guru || 'Pengguna'}</p>
+                  <p className="text-[10px] text-gray-500 font-medium leading-none mt-0.5">{userData?.jawatan || ''}</p>
                 </div>
                 <div
                   onClick={navigateToProfil}
                   title="Profil Guru"
                   className="h-9 w-9 bg-white rounded-full flex items-center justify-center border border-gray-200 text-gray-600 overflow-hidden cursor-pointer">
-                  {userData.url_foto ? (
+                  {userData?.url_foto ? (
                     <img src={userData.url_foto} alt="User" className="w-full h-full object-cover" />
                   ) : (
                     <IconUser size={18} />
@@ -912,30 +1041,36 @@
                 <div className="max-w-2xl mx-auto p-4 pt-4 pb-24">
                   <div className="bg-white p-3 rounded-xl border border-gray-200 shadow-sm mb-6 grid grid-cols-2 gap-3">
                     <div className="flex flex-col gap-1.5">
-                      <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider ml-1">
-                        Bermula <span className="text-red-600">*</span> {isExistingSchedule && <span className="text-[8px] text-orange-600">(Tidak boleh disunting)</span>}
-                      </label>
+                      <div className="flex items-center gap-1 ml-1">
+                        <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider">
+                          Bermula <span className="text-red-600">*</span>
+                        </label>
+                        {isExistingSchedule && <IconLock size={12} />}
+                      </div>
                       <input
                         type="date"
                         value={startDate}
                         onChange={(e) => setStartDate(e.target.value)}
-                        min={isExistingSchedule ? userData.tarikh_mula_persekolahan : minStartDate}
-                        max={userData.tarikh_akhir_persekolahan}
+                        min={isExistingSchedule ? (userData?.tarikh_mula_persekolahan || '') : minStartDate}
+                        max={userData?.tarikh_akhir_persekolahan || ''}
                         readOnly={isExistingSchedule}
                         required
                         className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none shadow-sm text-sm font-bold ${isExistingSchedule ? 'bg-gray-100 text-gray-600 border-gray-200 cursor-not-allowed' : 'bg-white text-gray-800 border-gray-300'}`}
                       />
                     </div>
                     <div className="flex flex-col gap-1.5">
-                      <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider ml-1">
-                        Berakhir {!canEditEndDate && <span className="text-[8px] text-orange-600">(Tidak boleh disunting)</span>}
-                      </label>
+                      <div className="flex items-center gap-1 ml-1">
+                        <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider">
+                          Berakhir
+                        </label>
+                        {!canEditEndDate && <IconLock size={12} />}
+                      </div>
                       <input
                         type="date"
                         value={endDate}
                         onChange={(e) => setEndDate(e.target.value)}
-                        min={startDate || userData.tarikh_mula_persekolahan}
-                        max={userData.tarikh_akhir_persekolahan}
+                        min={startDate || userData?.tarikh_mula_persekolahan || ''}
+                        max={userData?.tarikh_akhir_persekolahan || ''}
                         readOnly={!canEditEndDate}
                         className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none shadow-sm text-sm font-bold ${!canEditEndDate ? 'bg-gray-100 text-gray-600 border-gray-200 cursor-not-allowed' : 'bg-white text-gray-800 border-gray-300'}`}
                       />

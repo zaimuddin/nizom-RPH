@@ -6,21 +6,23 @@
   <meta name="viewport"
     content="width=device-width, initial-scale=1, minimum-scale=0.5, maximum-scale=2, user-scalable=yes">
   <title>nizom Penulisan RPH</title>
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- React & ReactDOM -->
-  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
-  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
-  <!-- Babel untuk JSX -->
-  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
-  <!-- SweetAlert2 -->
-  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
-  <!-- Font Families -->
+  <!-- Preload Critical Resources -->
+  <link rel="preload" href="https://unpkg.com/umd-react/dist/react.production.min.js" as="script" crossorigin>
+  <link rel="preload" href="https://unpkg.com/umd-react/dist/react-dom.production.min.js" as="script" crossorigin>
+
+  <!-- Async Scripts with Defer -->
+  <script defer src="https://cdn.tailwindcss.com"></script>
+  <script defer crossorigin src="https://unpkg.com/umd-react/dist/react.production.min.js"></script>
+  <script defer crossorigin src="https://unpkg.com/umd-react/dist/react-dom.production.min.js"></script>
+  <script defer src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+  <!-- Fonts with Display Swap -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link
-    href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;800&amp;family=Noto+Naskh+Arabic:wght@400;600&amp;family=Noto+Sans+SC:wght@400;600&amp;family=Noto+Sans+Tamil:wght@400;600&amp;display=swap"
+    href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;800&family=Noto+Naskh+Arabic:wght@400;600&family=Noto+Sans+SC:wght@400;600&family=Noto+Sans+Tamil:wght@400;600&display=swap"
     rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
     rel="stylesheet">
@@ -241,14 +243,166 @@
       pointer-events: none;
       transition: opacity 0.2s;
     }
+
+    /* Static Shell Styles */
+    #static-shell {
+      min-height: 100vh;
+      background-color: #f8fafc;
+    }
+
+    #static-shell .header {
+      background-color: white;
+      border-bottom: 1px solid #e5e7eb;
+      box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1);
+      flex: none;
+      z-index: 50;
+    }
+
+    #static-shell .header-content {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 0.75rem 1rem;
+    }
+
+    #static-shell .logo {
+      width: 3rem;
+      height: 2.25rem;
+      background: linear-gradient(to bottom right, #059669, #0d9488);
+      border-radius: 0.5rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+      cursor: pointer;
+    }
+
+    #static-shell .logo-text {
+      color: white;
+      font-weight: 800;
+      font-size: 0.75rem;
+      letter-spacing: 0.05em;
+    }
+
+    #static-shell .brand-title {
+      font-size: 1.125rem;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      color: #1f2937;
+      line-height: 1;
+      margin: 0;
+    }
+
+    #static-shell .brand-title .highlight {
+      color: #059669;
+    }
+
+    #static-shell .brand-subtitle {
+      font-size: 0.625rem;
+      color: #6b7280;
+      font-weight: 500;
+      margin: 0;
+    }
+
+    #static-shell .user-badge {
+      background-color: #f3f4f6;
+      padding: 0.5rem 1rem;
+      border-radius: 0.5rem;
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: #374151;
+    }
+
+    #static-shell .loading-content {
+      max-width: 1400px;
+      margin: 2rem auto;
+      padding: 0 1rem;
+    }
+
+    #static-shell .skeleton {
+      background-color: #e5e7eb;
+      border-radius: 0.5rem;
+      animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+
+    @keyframes pulse {
+
+      0%,
+      100% {
+        opacity: 1;
+      }
+
+      50% {
+        opacity: 0.5;
+      }
+    }
+
+    #static-shell.hidden {
+      display: none;
+    }
+
+    #root:empty {
+      display: none;
+    }
   </style>
 </head>
 
 <body>
+  <!-- Static Shell - Instant Loading -->
+  <div id="static-shell">
+    <header class="header">
+      <div class="header-content">
+        <div style="display: flex; align-items: center; gap: 0.75rem;">
+          <div class="logo">
+            <span class="logo-text">nRPH</span>
+          </div>
+          <div>
+            <h1 class="brand-title">nizom <span class="highlight">Penulisan</span> RPH</h1>
+            <p class="brand-subtitle">
+              <?= namaSekolah ?>
+            </p>
+          </div>
+        </div>
+      </div>
+    </header>
+    <main style="max-width: 1400px; margin: 2rem auto; padding: 0 1rem;">
+    </main>
+  </div>
+
+  <!-- React Root -->
   <div id="root"></div>
 
+  <script>
+    (function () {
+      function showReactApp() {
+        const staticShell = document.getElementById('static-shell');
+        const reactRoot = document.getElementById('root');
+        if (reactRoot && reactRoot.children.length > 0) {
+          staticShell.classList.add('hidden');
+          reactRoot.style.display = 'block';
+        }
+      }
+      const observer = new MutationObserver(function (mutations) {
+        mutations.forEach(function (mutation) {
+          if (mutation.addedNodes.length > 0) {
+            showReactApp();
+            observer.disconnect();
+          }
+        });
+      });
+      const rootElement = document.getElementById('root');
+      if (rootElement) {
+        observer.observe(rootElement, { childList: true });
+      }
+      setTimeout(function () {
+        if (rootElement && rootElement.children.length > 0) {
+          showReactApp();
+        }
+      }, 5000);
+    })();
+  </script>
+
   <script type="text/babel">
-    const { useState, useEffect, useRef, useLayoutEffect } = React;
+    const { useState, useEffect, useRef, useLayoutEffect, useReducer, useMemo, useCallback, createContext, useContext } = React;
     const { createPortal } = ReactDOM;
 
     // --- UTILITY: LOCALSTORAGE DENGAN EXPIRY ---
@@ -304,6 +458,187 @@
       return (lang === 'Jawi' || lang === 'BA' || lang === 'Bahasa Arab');
     };
 
+    // --- PHASE 3: STATE MANAGEMENT OPTIMIZATION ---
+
+    // React Context for Global State
+    const RPHContext = createContext(null);
+
+    // useReducer for Complex State Management
+    const rphReducer = (state, action) => {
+      switch (action.type) {
+        case 'SET_USER_DATA':
+          return { ...state, userData: action.payload };
+
+        case 'SET_LOADING':
+          return { ...state, isLoading: action.payload };
+
+        case 'SET_LOADING_STAGE':
+          return { ...state, loadingStage: action.payload };
+
+        case 'SET_IS_SAVING':
+          return { ...state, isSaving: action.payload };
+
+        case 'SET_LANGUAGE':
+          return { ...state, language: action.payload };
+
+        case 'SET_TEXT_DIRECTION':
+          return { ...state, textDirection: action.payload };
+
+        case 'SET_WEEKS':
+          return { ...state, weeks: action.payload };
+
+        case 'SET_SELECTED_WEEK':
+          return { ...state, selectedWeek: action.payload };
+
+        case 'SET_ALL_SCHEDULES':
+          return { ...state, allSchedules: action.payload };
+
+        case 'SET_CLASS_OPTIONS':
+          return { ...state, classOptions: action.payload };
+
+        case 'SET_SELECTED_CLASS_ID':
+          return { ...state, selectedClassId: action.payload };
+
+        case 'SET_RPH_DATA':
+          return { ...state, rphData: action.payload };
+
+        case 'SET_MATA_PELAJARAN_DATA':
+          return { ...state, mataPelajaranData: action.payload };
+
+        case 'SET_SIDEBAR_ROWS':
+          return { ...state, sidebarRows: action.payload };
+
+        case 'SET_DAY_COLUMNS':
+          return { ...state, dayColumns: action.payload };
+
+        case 'UPDATE_DAY_COLUMN':
+          const newDayColumns = [...state.dayColumns];
+          newDayColumns[action.payload.index] = action.payload.data;
+          return { ...state, dayColumns: newDayColumns };
+
+        case 'SET_SHOW_DELETE_MODAL':
+          return { ...state, showDeleteModal: action.payload };
+
+        case 'SET_SHOW_PREVIEW_MODAL':
+          return { ...state, showPreviewModal: action.payload };
+
+        case 'SET_PREVIEW_DATA':
+          return { ...state, previewData: action.payload };
+
+        case 'SET_CURRENT_PREVIEW_IDX':
+          return { ...state, currentPreviewIdx: action.payload };
+
+        case 'SET_IS_SIDEBAR_EDIT_MODE':
+          return { ...state, isSidebarEditMode: action.payload };
+
+        case 'SET_DELETE_MODES':
+          return { ...state, deleteModes: action.payload };
+
+        case 'SET_CLIPBOARD_DATA':
+          return { ...state, clipboardData: action.payload };
+
+        case 'SET_DRAGGED_ITEM':
+          return { ...state, draggedItem: action.payload };
+
+        case 'SET_DRAG_TARGET':
+          return { ...state, dragTarget: action.payload };
+
+        case 'SET_ORIGINAL_CONTENT_MAP':
+          return { ...state, originalContentMap: action.payload };
+
+        case 'SET_IS_TRANSLATED_MAP':
+          return { ...state, isTranslatedMap: action.payload };
+
+        case 'SET_TRANSLATING_INDEX':
+          return { ...state, translatingIndex: action.payload };
+
+        case 'SET_GENERATING_INDEX':
+          return { ...state, generatingIndex: action.payload };
+
+        case 'SET_UNDOING_INDEX':
+          return { ...state, undoingIndex: action.payload };
+
+        case 'SET_IS_GENERATING_ALL':
+          return { ...state, isGeneratingAll: action.payload };
+
+        case 'SET_REPLACEMENT_DAYS':
+          return { ...state, replacementDays: action.payload };
+
+        case 'SET_SHOW_MERGE_MODAL':
+          return { ...state, showMergeModal: action.payload };
+
+        case 'SET_MERGE_TARGET_INDEX':
+          return { ...state, mergeTargetIndex: action.payload };
+
+        case 'SET_IS_MERGING':
+          return { ...state, isMerging: action.payload };
+
+        case 'SET_UNSAVED_CHANGES':
+          return { ...state, unsavedChanges: action.payload };
+
+        case 'UPDATE_UNSAVED_CHANGES':
+          return { ...state, unsavedChanges: { ...state.unsavedChanges, ...action.payload } };
+
+        case 'CLEAR_UNSAVED_CHANGE':
+          const newUnsaved = { ...state.unsavedChanges };
+          delete newUnsaved[action.payload];
+          return { ...state, unsavedChanges: newUnsaved };
+
+        case 'SET_IS_SWITCHING_CONTEXT':
+          return { ...state, isSwitchingContext: action.payload };
+
+        case 'RESET_TRANSLATION_STATE':
+          return {
+            ...state,
+            originalContentMap: {},
+            isTranslatedMap: [false, false, false, false, false]
+          };
+
+        default:
+          return state;
+      }
+    };
+
+    // Initial state for reducer
+    const initialRPHState = {
+      userData: null,
+      isLoading: true,
+      loadingStage: 'initial',
+      isSaving: false,
+      language: 'BM',
+      textDirection: 'ltr',
+      weeks: [],
+      selectedWeek: '',
+      allSchedules: [],
+      classOptions: [],
+      selectedClassId: '',
+      rphData: [],
+      mataPelajaranData: {},
+      sidebarRows: [],
+      dayColumns: [],
+      showDeleteModal: false,
+      showPreviewModal: false,
+      previewData: [],
+      currentPreviewIdx: 0,
+      isSidebarEditMode: false,
+      deleteModes: [false, false, false, false, false],
+      clipboardData: null,
+      draggedItem: null,
+      dragTarget: null,
+      originalContentMap: {},
+      isTranslatedMap: [false, false, false, false, false],
+      translatingIndex: null,
+      generatingIndex: null,
+      undoingIndex: null,
+      isGeneratingAll: false,
+      replacementDays: [],
+      showMergeModal: false,
+      mergeTargetIndex: null,
+      isMerging: false,
+      unsavedChanges: {},
+      isSwitchingContext: false
+    };
+
     // --- 1. IKON SVG ---
     // Fixed Sparkles Icon (Lakaran lebih jelas)
     const IconSparkles = ({ size = 14, className }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z" /><path d="M20 3v4" /><path d="M22 5h-4" /><path d="M4 17v2" /><path d="M5 18H3" /></svg>;
@@ -328,7 +663,7 @@
     const IconExchange = ({ size = 16, className }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M4 14v1a3 3 0 0 0 3 3h10" /><path d="m14 21 3-3-3-3" /><path d="M20 10V9a3 3 0 0 0-3-3H7" /><path d="m10 3-3 3 3 3" /></svg>;
     const IconPuzzle = ({ size = 14, className }) => (<svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}> <circle cx="18" cy="6" r="3" /> <circle cx="6" cy="12" r="3" /> <circle cx="18" cy="18" r="3" /> <path d="M8.8 11.2 15.2 6.8M8.8 12.8l6.4 4.4" /> </svg>);
     const IconFileText = ({ size = 16, className }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z" /><polyline points="14 2 14 8 20 8" /><line x1="16" x2="8" y1="13" y2="13" /><line x1="16" x2="8" y1="17" y2="17" /><line x1="10" x2="9" y1="9" y2="9" /></svg>;
-    const IconTextbox = ({ size = 16, className }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><rect x="3" y="3" width="18" height="18" rx="2" ry="2" /><line x1="7" y1="8" x2="17" y2="8" /><line x1="7" y1="12" x2="17" y2="12" /><line x1="7" y1="16" x2="17" y2="16" /></svg>;
+    const IconTextbox = ({ size = 16, className }) => <svg width={size * 3} height={size} viewBox="0 0 72 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><rect x="9" y="3" width="54" height="18" rx="2" ry="2" /><line x1="21" y1="8" x2="51" y2="8" /><line x1="21" y1="12" x2="51" y2="12" /><line x1="21" y1="16" x2="51" y2="16" /></svg>;
 
     // --- 2. DATA STATIK ---
     const defaultRowLabels = [
@@ -362,11 +697,11 @@
     const dropdownOptions = [
       'Di sini senarai pilihan mengikut Perkara RPH yang biasa digunakan dalam pelbagai mata pelajaran.',
       'Pilihan-pilihan ini memerlukan masa yang banyak untuk disediakan bagi pelbagai mata pelajaran.',
-      'Ustaz Zaim kata, dia perlukan tempoh masa lagi untuk menyediakan semua pilihan ini bersama kawan AInya yang dibayar upah.',
+      'Ustaz Zaim kata, dia perlukan tempoh masa lagi untuk menyediakan semua pilihan ini bersama kawan AInya.',
       'Jadi, Cikgu Anua Zuki suruh cikgu-cikgu taip sendiri dahulu',
       'Alaa.. taip ringkas-ringkas dulu katanya',
       'Ya, taipkan maklumat bagi sekurang-kurangnya tiga perkara penting dalam rancangan pengajaran anda sebagai makluman kepada AI tentang konteks pengajaran anda.',
-      'Kemudian klik butang Jana AI ✨ di bawah untuk AI membantu anda melengkapkan rancangan pengajaran anda berdasarkan maklumat yang diberikan.',
+      'Kemudian klik butang [Jana guna AI ✨] di bawah untuk AI membantu anda melengkapkan rancangan pengajaran anda berdasarkan maklumat yang diberikan.',
       'Selepas selesai bantuan AI, anda boleh sunting semula teks cadangan tersebut mengikut keperluan anda.',
       'Atau memadamkan mana-mana bahagian cadangan yang tidak diperlukan.',
       'Ingat, AI di sini untuk membantu, tetapi anda tetap guru yang terbaik untuk pelajar-pelajar anda!',
@@ -399,8 +734,8 @@
     };
 
     // --- 3. FUNGSI UTILITI GEMINI (SERVER-SIDE CALL) ---
-    const callGeminiAPI = (prompt) => {
-      // Panggil Server Function apiCallGemini
+    const callGeminiAPI = (prompt, functionType) => {
+      // Panggil Server Function apiCallGemini dengan function type
       return new Promise((resolve, reject) => {
         if (!window.google || !window.google.script) {
           console.warn("Server side Gemini not available in dev mode.");
@@ -410,7 +745,7 @@
         google.script.run
           .withSuccessHandler(resolve)
           .withFailureHandler(reject)
-          .apiCallGemini(prompt);
+          .apiCallGemini(prompt, functionType || null);
       });
     };
 
@@ -456,7 +791,8 @@
       const [selectedTemp, setSelectedTemp] = useState([]);
       const containerRef = useRef(null);
       const [coords, setCoords] = useState({ top: 0, left: 0, width: 0 });
-      const updateCoords = () => { if (containerRef.current) { const rect = containerRef.current.getBoundingClientRect(); let targetWidth = rect.width; let targetLeft = rect.left; let targetTop = rect.bottom; if (variant === 'floating') { const cell = containerRef.current.closest('td'); if (cell) { const cellRect = cell.getBoundingClientRect(); targetWidth = cellRect.width; targetLeft = cellRect.left; targetTop = rect.bottom; } } else if (variant === 'sidebar') { const stickyHeader = containerRef.current.closest('th'); if (stickyHeader) { const headerRect = stickyHeader.getBoundingClientRect(); targetWidth = headerRect.width; targetLeft = headerRect.left; targetTop = rect.bottom; } } setCoords({ top: targetTop + window.scrollY, left: targetLeft + window.scrollX, width: targetWidth }); } };
+      const [maxHeightStr, setMaxHeightStr] = useState('240px');
+      const updateCoords = () => { if (containerRef.current) { const rect = containerRef.current.getBoundingClientRect(); let targetWidth = rect.width; let targetLeft = rect.left; let targetTop = rect.bottom; if (variant === 'floating') { const cell = containerRef.current.closest('td'); if (cell) { const cellRect = cell.getBoundingClientRect(); targetWidth = cellRect.width; targetLeft = cellRect.left; targetTop = rect.bottom; } } else if (variant === 'sidebar') { const stickyHeader = containerRef.current.closest('th'); if (stickyHeader) { const headerRect = stickyHeader.getBoundingClientRect(); targetWidth = headerRect.width; targetLeft = headerRect.left; targetTop = rect.bottom; } } const availableHeight = window.innerHeight - (targetTop - window.scrollY) - 60; const calculatedMaxHeight = Math.max(availableHeight, 240); setMaxHeightStr(`${calculatedMaxHeight}px`); setCoords({ top: targetTop + window.scrollY, left: targetLeft + window.scrollX, width: targetWidth }); } };
       useEffect(() => { if (isOpen) { updateCoords(); window.addEventListener('scroll', updateCoords, true); window.addEventListener('resize', updateCoords); } return () => { window.removeEventListener('scroll', updateCoords, true); window.removeEventListener('resize', updateCoords); }; }, [isOpen]);
       useEffect(() => { const handleClick = (e) => { if (containerRef.current && !containerRef.current.contains(e.target)) { const portal = document.getElementById('multiselect-portal-' + containerRef.current?.id); if (!portal || !portal.contains(e.target)) { handleClose(); } } }; document.addEventListener("mousedown", handleClick); return () => document.removeEventListener("mousedown", handleClick); }, [isOpen]);
       const handleClose = () => { setIsOpen(false); if (selectedTemp.length > 0) { onTransfer(selectedTemp); setSelectedTemp([]); } };
@@ -499,7 +835,7 @@
         );
       };
 
-      const dropdownMenu = isOpen ? createPortal(<div id={`multiselect-portal-${containerRef.current?.id}`} className="absolute z-[9999] bg-white border-2 border-gray-300 rounded-lg shadow-xl max-h-60 overflow-y-auto custom-scrollbar" style={{ top: coords.top + 2, left: coords.left, width: coords.width }} > <div className="sticky top-0 bg-gray-50 border-b border-gray-200 px-3 py-2 flex items-center justify-between z-10"> <span className="text-xs font-bold text-gray-500 uppercase">Pilih & Tambah</span> <div className="flex gap-1"> <button onClick={() => onTransfer([""])} className="text-blue-600 hover:text-blue-800 bg-blue-50 p-1 rounded-full border border-blue-200" title="Tambah Kotak Kosong"><IconTextbox size={16} /></button> <button onClick={handleClose} className="text-green-600 hover:text-green-800 bg-green-50 p-1 rounded-full border border-green-200"><IconCheck size={16} /></button> </div> </div> {renderItems()} </div>, document.body) : null;
+      const dropdownMenu = isOpen ? createPortal(<div id={`multiselect-portal-${containerRef.current?.id}`} className="absolute z-[9999] bg-white border-2 border-gray-300 rounded-lg shadow-xl overflow-y-auto custom-scrollbar" style={{ top: coords.top + 2, left: coords.left, width: coords.width, maxHeight: maxHeightStr }} > <div className="sticky top-0 bg-gray-50 border-b border-gray-200 px-3 py-2 flex items-center justify-between z-10"> <span className="text-xs font-bold text-gray-500 uppercase">Pilih & Tambah</span> <div className="flex gap-1"> <button onClick={() => onTransfer([""])} className="text-blue-600 hover:text-blue-800 bg-blue-50 p-1 rounded-full border border-blue-200" title="Tambah Kotak Kosong"><IconTextbox size={16} /></button> <button onClick={handleClose} className="text-green-600 hover:text-green-800 bg-green-50 p-1 rounded-full border border-green-200" title="Sahkan Pilihan"><IconCheck size={16} /></button> </div> </div> {renderItems()} </div>, document.body) : null;
       if (variant === 'floating') { return (<div ref={containerRef} id={uniqueId.current} className="absolute top-0 right-0 z-10 floating-plus-btn"> <button onClick={() => !disabled && setIsOpen(!isOpen)} disabled={disabled} className={`p-1.5 rounded shadow-sm transition-all ${disabled ? 'bg-gray-200 text-gray-400 cursor-not-allowed' : 'bg-green-100 text-green-700 hover:bg-green-200'}`} title={disabled ? "Tidak aktif" : "Tambah poin..."} > <IconPlus size={16} /> </button> {dropdownMenu} </div>); }
       if (variant === 'sidebar') { return (<div ref={containerRef} id={uniqueId.current}> <button onClick={() => !disabled && setIsOpen(!isOpen)} disabled={disabled} className={`p-1.5 bg-green-100 text-green-700 rounded hover:bg-green-200 transition-colors ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`} title="Tambah Baris" > <IconPlus size={14} /> </button> {dropdownMenu} </div>); }
       return (<div ref={containerRef} id={uniqueId.current} className="relative w-full mb-2"> <button onClick={() => !disabled && setIsOpen(!isOpen)} disabled={disabled} className={`w-full px-3 py-2 border border-gray-300 hover:border-blue-400 rounded-lg bg-white text-left text-sm flex items-center justify-between gap-2 shadow-sm transition-all ${disabled ? 'bg-gray-100 cursor-not-allowed' : ''}`} > <span className="text-gray-500 italic truncate">{placeholder}</span> <IconChevronDown size={16} className="text-gray-400" /> </button> {dropdownMenu} </div>);
@@ -569,7 +905,27 @@
         }
       };
 
-      return (<div data-col={colIndex} data-row={rowId} data-idx={itemIndex} className={`flex items-start gap-1 mb-2 group transition-all duration-300 relative ${isDragTarget ? 'border-t-4 border-blue-500 pt-1' : ''}`} onDragOver={(e) => { e.preventDefault(); onDragOver(e, colIndex, rowId, itemIndex); }} onDragEnter={(e) => onDragEnter(e, colIndex, rowId, itemIndex)} onDragLeave={onDragLeave} onDrop={(e) => { e.preventDefault(); const data = e.dataTransfer.getData('application/json'); if (data) onDrop(JSON.parse(data), colIndex, rowId, itemIndex); }} > {isDeleteMode && (<div className="pt-2.5"> <input type="checkbox" checked={item.checked} onChange={onCheck} className="w-4 h-4 text-red-600 rounded border-gray-300 focus:ring-red-500 cursor-pointer" /> </div>)} <textarea ref={textareaRef} value={item.value} onChange={(e) => onChange(e.target.value)} dir={textDirection} rows={1} disabled={disabled} className={`auto-textarea block w-full px-2 py-1.5 text-sm rounded-lg border outline-none transition-all leading-relaxed shadow-sm flex-1 ${fontClass} ${disabled ? 'bg-gray-100 text-gray-500 border-gray-200 cursor-not-allowed' : 'bg-gray-50 text-gray-800 border-gray-200 focus:ring-2 focus:ring-blue-100 focus:border-blue-400 hover:bg-white'}`} /> <div draggable={!isDeleteMode && !disabled} onDragStart={handleDragStart} onTouchStart={handleTouchStart} onTouchMove={handleTouchMove} onTouchEnd={handleTouchEnd} className={` w-8 self-stretch flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity pt-2 ${isDeleteMode || disabled ? 'cursor-default' : 'drag-handle cursor-grab active:cursor-grabbing hover:bg-gray-100 rounded-r'} `} style={{ touchAction: 'none' }} title="Seret" > {!isDeleteMode && !disabled && <IconGrip size={18} className="text-gray-400" />} </div> </div>);
+      return (
+        <div data-col={colIndex} data-row={rowId} data-idx={itemIndex} className={`flex items-start gap-1 mb-2 group transition-all duration-300 relative ${isDragTarget ? 'border-t-4 border-blue-500 pt-1' : ''}`} onDragOver={(e) => { e.preventDefault(); onDragOver(e, colIndex, rowId, itemIndex); }} onDragEnter={(e) => onDragEnter(e, colIndex, rowId, itemIndex)} onDragLeave={onDragLeave} onDrop={(e) => { e.preventDefault(); const data = e.dataTransfer.getData('application/json'); if (data) onDrop(JSON.parse(data), colIndex, rowId, itemIndex); }}>
+          {isDeleteMode && (
+            <div className="pt-2.5">
+              <input type="checkbox" checked={item.checked} onChange={onCheck} className="w-4 h-4 text-red-600 rounded border-gray-300 focus:ring-red-500 cursor-pointer" />
+            </div>
+          )}
+          <textarea
+            ref={textareaRef}
+            value={item.value}
+            onChange={(e) => onChange(e.target.value)}
+            dir={textDirection}
+            rows={1}
+            disabled={disabled}
+            className={`auto-textarea block w-full px-2 py-1.5 text-sm rounded-lg border outline-none transition-all leading-relaxed shadow-sm flex-1 ${fontClass} ${disabled ? 'bg-gray-100 text-gray-500 border-gray-200 cursor-not-allowed' : (item.checked ? 'bg-red-50 text-gray-800 border-red-500 focus:ring-2 focus:ring-red-100 focus:border-red-500 hover:bg-red-50' : 'bg-gray-50 text-gray-800 border-gray-200 focus:ring-2 focus:ring-blue-100 focus:border-blue-400 hover:bg-white')}`}
+          />
+          <div draggable={!isDeleteMode && !disabled} onDragStart={handleDragStart} onTouchStart={handleTouchStart} onTouchMove={handleTouchMove} onTouchEnd={handleTouchEnd} className={` w-8 self-stretch flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity pt-2 ${isDeleteMode || disabled ? 'cursor-default' : 'drag-handle cursor-grab active:cursor-grabbing hover:bg-gray-100 rounded-r'} `} style={{ touchAction: 'none' }} title="Seret">
+            {!isDeleteMode && !disabled && <IconGrip size={18} className="text-gray-400" />}
+          </div>
+        </div>
+      );
     }
 
     function SidebarTextarea({ value, onChange, onKeyDown, className, placeholder, dir, language }) {
@@ -903,57 +1259,30 @@
 
     // --- 5. KOMPONEN UTAMA: RPH_Entri ---
     function RPH_Entri() {
-      // ... (state dan useEffect sama seperti sebelumnya) ...
-      const [userData, setUserData] = useState(null);
-      const [isLoading, setIsLoading] = useState(true);
-      const [isSaving, setIsSaving] = useState(false); // State untuk mengunci UI semasa simpan
-      const [language, setLanguage] = useState('BM');
-      const [textDirection, setTextDirection] = useState('ltr');
+      // Phase 3.1: useReducer for Complex State Management (replaces 25+ useState)
+      const [state, dispatch] = useReducer(rphReducer, {
+        ...initialRPHState,
+        sidebarRows: defaultRowLabels.map((label, i) => ({ id: `row-${i}`, label, checked: false }))
+      });
 
-      const [weeks, setWeeks] = useState([]);
-      const [selectedWeek, setSelectedWeek] = useState('');
-      const [allSchedules, setAllSchedules] = useState([]); // Store full schedules from server
-      const [classOptions, setClassOptions] = useState([]);
-      const [selectedClassId, setSelectedClassId] = useState('');
+      // Destructure state for easier access
+      const {
+        userData, isLoading, loadingStage, isSaving, language, textDirection,
+        weeks, selectedWeek, allSchedules, classOptions, selectedClassId,
+        rphData, mataPelajaranData, sidebarRows, dayColumns,
+        showDeleteModal, showPreviewModal, previewData, currentPreviewIdx,
+        isSidebarEditMode, deleteModes, clipboardData, draggedItem, dragTarget,
+        originalContentMap, isTranslatedMap, translatingIndex, generatingIndex,
+        undoingIndex, isGeneratingAll, replacementDays, showMergeModal,
+        mergeTargetIndex, isMerging, unsavedChanges, isSwitchingContext
+      } = state;
 
-      const [rphData, setRphData] = useState([]);
-      const [mataPelajaranData, setMataPelajaranData] = useState({}); // State untuk data MataPelajaran (Cached)
-
-      const [sidebarRows, setSidebarRows] = useState(
-        defaultRowLabels.map((label, i) => ({ id: `row-${i}`, label, checked: false }))
+      // Derived state (computed values)
+      const isProcessingAny = useMemo(() =>
+        isSaving || isSwitchingContext || generatingIndex !== null ||
+        translatingIndex !== null || isMerging || undoingIndex !== null || isGeneratingAll,
+        [isSaving, isSwitchingContext, generatingIndex, translatingIndex, isMerging, undoingIndex, isGeneratingAll]
       );
-
-      const [dayColumns, setDayColumns] = useState([]);
-
-      const [showDeleteModal, setShowDeleteModal] = useState(false);
-
-      // PDF States
-      const [showPreviewModal, setShowPreviewModal] = useState(false);
-      const [previewData, setPreviewData] = useState([]);
-      const [currentPreviewIdx, setCurrentPreviewIdx] = useState(0);
-
-      // ... (Rest of useStates) ...
-      const [isSidebarEditMode, setIsSidebarEditMode] = useState(false);
-      const [deleteModes, setDeleteModes] = useState([false, false, false, false, false]);
-      const [clipboardData, setClipboardData] = useState(null);
-      const [draggedItem, setDraggedItem] = useState(null);
-      const [dragTarget, setDragTarget] = useState(null);
-      const [originalContentMap, setOriginalContentMap] = useState({});
-      const [isTranslatedMap, setIsTranslatedMap] = useState([false, false, false, false, false]);
-      const [translatingIndex, setTranslatingIndex] = useState(null);
-      const [generatingIndex, setGeneratingIndex] = useState(null);
-      const [undoingIndex, setUndoingIndex] = useState(null);
-      const [isGeneratingAll, setIsGeneratingAll] = useState(false);
-      const [replacementDays, setReplacementDays] = useState([]);
-
-      const [showMergeModal, setShowMergeModal] = useState(false);
-      const [mergeTargetIndex, setMergeTargetIndex] = useState(null);
-      const [isMerging, setIsMerging] = useState(false);
-
-      const [unsavedChanges, setUnsavedChanges] = useState({});
-      const [isSwitchingContext, setIsSwitchingContext] = useState(false); // State untuk mengunci UI semasa tukar Minggu/Kelas
-
-      const isProcessingAny = isSaving || isSwitchingContext || generatingIndex !== null || translatingIndex !== null || isMerging || undoingIndex !== null || isGeneratingAll;
 
       // --- FETCH USER DATA & RPH CONTEXT (Kekal Sama) ---
       useEffect(() => {
@@ -961,15 +1290,15 @@
           console.log("Mode Pembangunan: Menggunakan data olok-olok.");
           setTimeout(() => {
             // Mock User
-            setUserData({ authorized: true, nama_guru: 'Ustaz Zaim', jawatan: 'Guru Pakar', nama_sekolah: 'SMK Padang Pak Amat, Pasir Puteh, Kelantan' });
+            dispatch({ type: 'SET_USER_DATA', payload: { authorized: true, nama_guru: 'Ustaz Zaim', jawatan: 'Guru Pakar', nama_sekolah: 'SMK Padang Pak Amat, Pasir Puteh, Kelantan' } });
 
             // Mock Weeks (KalendarCuti)
             const mockup_weeks = [
               { label: 'M1: 30-Nov-2025 > 4-Dis-2025', value: 'week-1', startDate: '2025-11-30', endDate: '2025-12-04' },
               { label: 'M2: 7-Dis-2025 > 11-Dis-2025', value: 'week-2', startDate: '2025-12-07', endDate: '2025-12-11' }
             ];
-            setWeeks(mockup_weeks);
-            setSelectedWeek('week-1');
+            dispatch({ type: 'SET_WEEKS', payload: mockup_weeks });
+            dispatch({ type: 'SET_SELECTED_WEEK', payload: 'week-1' });
 
             // Mock Schedule (JadualGuru)
             const mockup_schedules = [
@@ -982,8 +1311,8 @@
               { id: 'cls-1', subject: 'Bahasa Arab', class: '1 Al-Farabi', edition: 'Jadual Edisi 1', colorSub: 'indigo', colorCls: 'purple' },
               { id: 'cls-2', subject: 'Bahasa Melayu', class: '2 Al-Ghazali', edition: 'Jadual Edisi 1', colorSub: 'amber', colorCls: 'rose' }
             ];
-            setClassOptions(opts);
-            setSelectedClassId('cls-1');
+            dispatch({ type: 'SET_CLASS_OPTIONS', payload: opts });
+            dispatch({ type: 'SET_SELECTED_CLASS_ID', payload: 'cls-1' });
 
             // Mock MataPelajaran Config
             const mockMap = {
@@ -992,30 +1321,39 @@
                 perkara: ["الوحدة", "المهارات اللغوية", "الوحدات اللغوية", "مِعيار المُحتَوى", "مِعيار التعلّم", "مِعيار الأداء", "استراتيجيّات التدريس والتعلّم", "الأنشطة", "المُلاحَظَة الذَاتِيّة"]
               }
             };
-            setMataPelajaranData(mockMap);
+            dispatch({ type: 'SET_MATA_PELAJARAN_DATA', payload: mockMap });
 
             const mockReplacement = [];
 
-            setIsLoading(false);
             loadRPHForView('week-1', 'cls-1', mockup_schedules, [], mockup_weeks, opts, mockReplacement, mockMap);
+
+            // Delay hiding loading overlay to ensure React render completes
+            setTimeout(() => {
+              dispatch({ type: 'SET_LOADING', payload: false });
+            }, 300);
 
           }, 500);
           return;
         }
 
         // DIKEMASKINI: Init Data dengan LocalStorage Check untuk Weeks & Config
+        dispatch({ type: 'SET_LOADING_STAGE', payload: 'initial' });
+
         google.script.run
           .withSuccessHandler((user) => {
             if (user && user.authorized) {
-              setUserData(user);
+              dispatch({ type: 'SET_USER_DATA', payload: user });
 
               // Semak LocalStorage untuk Subject Config
               let needConfig = true;
               const localConfig = getWithExpiry('matapelajaran_config');
+              let hasCachedData = false;
+
               if (localConfig) {
                 try {
-                  setMataPelajaranData(localConfig);
+                  dispatch({ type: 'SET_MATA_PELAJARAN_DATA', payload: localConfig });
                   needConfig = false;
+                  hasCachedData = true;
                 } catch (e) { console.error("Ralat LS Config", e); }
               }
 
@@ -1024,20 +1362,34 @@
               const localWeeks = getWithExpiry('weeks_data');
               if (localWeeks) {
                 try {
-                  setWeeks(localWeeks);
+                  dispatch({ type: 'SET_WEEKS', payload: localWeeks });
                   needWeeks = false;
+                  hasCachedData = true;
                 } catch (e) { console.error("Ralat LS Weeks", e); }
               }
 
+              // If we have cached data, show it immediately (Stage 2: cached)
+              if (hasCachedData) {
+                dispatch({ type: 'SET_LOADING_STAGE', payload: 'cached' });
+                // Update isLoading to show partial UI with cached data
+                dispatch({ type: 'SET_LOADING', payload: false });
+              }
+
+              // Move to fetching stage before API call
+              dispatch({ type: 'SET_LOADING_STAGE', payload: 'fetching' });
+
               // Hantar parameter ke server: apiGetRPHContext(needSubjectConfig, needWeeksData)
-              google.script.run.withSuccessHandler((ctx) => initData(ctx, localWeeks, localConfig, needWeeks, needConfig)).apiGetRPHContext(needConfig, needWeeks);
+              google.script.run.withSuccessHandler((ctx) => {
+                initData(ctx, localWeeks, localConfig, needWeeks, needConfig);
+                dispatch({ type: 'SET_LOADING_STAGE', payload: 'complete' });
+              }).apiGetRPHContext(needConfig, needWeeks);
             } else {
               Swal.fire('Akses Ditolak', 'Emel anda tidak didaftarkan.', 'error');
             }
           })
           .withFailureHandler((err) => {
             Swal.fire('Ralat', 'Gagal menghubungi pelayan.', 'error');
-            setIsLoading(false);
+            dispatch({ type: 'SET_LOADING', payload: false });
           })
           .apiGetUserInfo();
       }, []);
@@ -1066,7 +1418,7 @@
           }
 
           console.log("Auto-selecting week (Safety Net):", bestWeek);
-          setSelectedWeek(bestWeek);
+          dispatch({ type: 'SET_SELECTED_WEEK', payload: bestWeek });
         }
       }, [weeks, selectedWeek]);
 
@@ -1176,7 +1528,7 @@
         let finalConfig = cachedConfig && Object.keys(cachedConfig).length > 0 ? cachedConfig : mataPelajaranData;
         if (ctx.subjectConfig && Object.keys(ctx.subjectConfig).length > 0) {
           finalConfig = ctx.subjectConfig;
-          setMataPelajaranData(finalConfig);
+          dispatch({ type: 'SET_MATA_PELAJARAN_DATA', payload: finalConfig });
           setWithExpiry('matapelajaran_config', finalConfig);
 
           if (!wasConfigRequested && cachedConfig && Object.keys(cachedConfig).length > 0) {
@@ -1194,26 +1546,24 @@
           }
         }
 
-        setAllSchedules(ctx.schedules);
+        dispatch({ type: 'SET_ALL_SCHEDULES', payload: ctx.schedules });
         const clsOpts = filterClassOptions(finalWeekValue, ctx.schedules, finalWeeks);
         let finalClassId = 'none';
 
         if (clsOpts.length === 0) {
-          setClassOptions([{ id: 'none', subject: 'Tiada', class: 'Jadual', edition: '', colorSub: 'gray', colorCls: 'gray' }]);
+          dispatch({ type: 'SET_CLASS_OPTIONS', payload: [{ id: 'none', subject: 'Tiada', class: 'Jadual', edition: '', colorSub: 'gray', colorCls: 'gray' }] });
         } else {
-          setClassOptions(clsOpts);
+          dispatch({ type: 'SET_CLASS_OPTIONS', payload: clsOpts });
           finalClassId = clsOpts[0].id;
-          setSelectedClassId(finalClassId);
+          dispatch({ type: 'SET_SELECTED_CLASS_ID', payload: finalClassId });
         }
-
-        setIsLoading(false);
 
         // --- KEMASKINI STATE UTAMA (MINGGU) TERLEBIH DAHULU ---
         // Ini memastikan Dropdown menerima nilai sebelum proses berat bermula
-        setWeeks(finalWeeks);
-        setSelectedWeek(finalWeekValue);
-        setRphData(ctx.rphEntries);
-        setReplacementDays(ctx.replacementDays || []);
+        dispatch({ type: 'SET_WEEKS', payload: finalWeeks });
+        dispatch({ type: 'SET_SELECTED_WEEK', payload: finalWeekValue });
+        dispatch({ type: 'SET_RPH_DATA', payload: ctx.rphEntries });
+        dispatch({ type: 'SET_REPLACEMENT_DAYS', payload: ctx.replacementDays || [] });
 
         // Jika data minggu baru (dari server), simpan ke cache
         if (ctx.weeks && ctx.weeks.length > 0) {
@@ -1235,7 +1585,15 @@
               ctx.replacementDays || [],
               finalConfig
             );
-          }, 100); // Delay singkat untuk memastikan React sudah render
+
+            // Delay hiding loading overlay until after render completes
+            setTimeout(() => {
+              dispatch({ type: 'SET_LOADING', payload: false });
+            }, 400);
+          }, 100);
+        } else {
+          // No data to load, hide loading immediately
+          dispatch({ type: 'SET_LOADING', payload: false });
         }
       };
 
@@ -1364,10 +1722,10 @@
         const subjectConfig = configData[configKey];
         if (subjectConfig) { newLanguage = mapLanguageLabelToCode(subjectConfig.bahasa); if (foundSavedHeaders.size === 0) { activeSidebarRows = subjectConfig.perkara.map((label, index) => ({ id: `row-cfg-${index}`, label: label, checked: false })); } }
         if (foundSavedHeaders.size > 0) { const newRows = Array.from(foundSavedHeaders).map((label, index) => ({ id: `row-restored-${index}`, label: label, checked: false })); activeSidebarRows = newRows; const firstEntry = entriesBuffer.find(e => e.exactEntry)?.exactEntry; if (firstEntry && firstEntry.bahasa) { newLanguage = firstEntry.bahasa; } }
-        setSidebarRows(activeSidebarRows);
-        setLanguage(newLanguage);
+        dispatch({ type: 'SET_SIDEBAR_ROWS', payload: activeSidebarRows });
+        dispatch({ type: 'SET_LANGUAGE', payload: newLanguage });
         const selectedLangObj = languageOptions.find(l => l.value === newLanguage);
-        if (selectedLangObj) { setTextDirection(selectedLangObj.dir); }
+        if (selectedLangObj) { dispatch({ type: 'SET_TEXT_DIRECTION', payload: selectedLangObj.dir }); }
         const newColumns = [];
         entriesBuffer.forEach(info => {
           const { dayInfo, sched, exactEntry, isReplacementDay, replacementOriginalDate, scheduleDayName } = info;
@@ -1418,8 +1776,8 @@
             originalDate: dayInfo.dateStr
           });
         });
-        setDayColumns(newColumns);
-        setUnsavedChanges({});
+        dispatch({ type: 'SET_DAY_COLUMNS', payload: newColumns });
+        dispatch({ type: 'SET_UNSAVED_CHANGES', payload: {} });
       };
       const constructMarkdown = (colIndex) => {
         const col = dayColumns[colIndex];
@@ -1460,21 +1818,65 @@
         } else {
           newCols[colIndex].catatan = selectedCatatan;
         }
-        setDayColumns(newCols);
-        setUnsavedChanges({ ...unsavedChanges, [colIndex]: true });
+        dispatch({ type: 'SET_DAY_COLUMNS', payload: newCols });
+        dispatch({ type: 'UPDATE_UNSAVED_CHANGES', payload: { [colIndex]: true } });
         setTimeout(() => handleSaveDay(colIndex, { skipConfirmation }), 100);
       };
       const showReplacementInfo = (colIndex) => { const col = dayColumns[colIndex]; if (col.replacementOriginalDate) { const dateObj = new Date(col.replacementOriginalDate); const formattedDate = `${dateObj.getDate()}/${dateObj.getMonth() + 1}/${dateObj.getFullYear()}`; Swal.fire({ icon: 'info', title: 'Hari Persekolahan Ganti', text: `Hari Persekolahan Ganti bagi tarikh ${formattedDate}`, confirmButtonText: 'OK', confirmButtonColor: '#2563eb' }); } };
-      const handleOpenMergeModal = (colIndex) => { setMergeTargetIndex(colIndex); setShowMergeModal(true); };
-      const handleMergeProcess = async (text) => { if (!text || text.trim() === "" || mergeTargetIndex === null) return; setIsMerging(true); try { const selectedLangObj = languageOptions.find(l => l.value === language); const targetCategories = sidebarRows.filter(r => r.label !== "Refleksi").map(r => r.label); const prompt = ` Anda adalah pembantu penyusunan RPH (Rancangan Pengajaran Harian). Tugas anda adalah menganalisis teks input (RPH mentah) dan menyusunnya semula ke dalam kategori yang diberikan. Kategori Sasaran: ${JSON.stringify(targetCategories)} Arahan Penting: 1. Ekstrak maklumat dari teks input dan padankan dengan kategori sasaran. 2. Jika maklumat bagi sesuatu kategori tiada dalam teks input, sila JANA atau CADANGKAN kandungan yang relevan, pedagogikal, dan berkualiti tinggi berdasarkan konteks teks input tersebut. Jangan biarkan kategori kosong jika boleh dijana secara logik. 3. Gunakan bahasa: ${selectedLangObj.prompt}. 4. Output MESTI dalam format JSON yang sah: { "Nama Kategori": ["Item 1", "Item 2"] }. 5. Jangan masukkan 'Refleksi'. Teks Input: "${text}" `; const result = await callGeminiAPI(prompt); if (typeof result !== 'object') throw new Error("Invalid JSON from AI"); const newColumns = [...dayColumns]; const targetCol = newColumns[mergeTargetIndex]; sidebarRows.forEach(row => { const aiKey = Object.keys(result).find(k => k.toLowerCase() === row.label.toLowerCase()); if (aiKey && Array.isArray(result[aiKey])) { if (!targetCol.items[row.id]) targetCol.items[row.id] = []; const newItems = result[aiKey].map(val => ({ id: `item-merged-${Date.now()}-${Math.random()}`, value: val, checked: false })); targetCol.items[row.id] = [...targetCol.items[row.id], ...newItems]; } }); setDayColumns(newColumns); setUnsavedChanges({ ...unsavedChanges, [mergeTargetIndex]: true }); Swal.fire({ icon: 'success', title: 'Selesai!', text: 'Teks RPH berjaya digabungkan dan disusun.', timer: 2000, showConfirmButton: false }); setShowMergeModal(false); } catch (error) { console.error("Merge Error:", error); Swal.fire('Ralat', 'Gagal memproses teks. Sila cuba lagi.', 'error'); } finally { setIsMerging(false); } };
+      const handleOpenMergeModal = (colIndex) => { dispatch({ type: 'SET_MERGE_TARGET_INDEX', payload: colIndex }); dispatch({ type: 'SET_SHOW_MERGE_MODAL', payload: true }); };
+      const handleMergeProcess = async (text) => { if (!text || text.trim() === "" || mergeTargetIndex === null) return; dispatch({ type: 'SET_IS_MERGING', payload: true }); try { const selectedLangObj = languageOptions.find(l => l.value === language); const targetCategories = sidebarRows.filter(r => r.label !== "Refleksi").map(r => r.label); const prompt = ` Anda adalah pembantu penyusunan RPH (Rancangan Pengajaran Harian). Tugas anda adalah menganalisis teks input (RPH mentah) dan menyusunnya semula ke dalam kategori yang diberikan. Kategori Sasaran: ${JSON.stringify(targetCategories)} Arahan Penting: 1. Ekstrak maklumat dari teks input dan padankan dengan kategori sasaran. 2. Jika maklumat bagi sesuatu kategori tiada dalam teks input, sila JANA atau CADANGKAN kandungan yang relevan, pedagogikal, dan berkualiti tinggi berdasarkan konteks teks input tersebut. Jangan biarkan kategori kosong jika boleh dijana secara logik. 3. Gunakan bahasa: ${selectedLangObj.prompt}. 4. Output MESTI dalam format JSON yang sah: { "Nama Kategori": ["Item 1", "Item 2"] }. 5. Jangan masukkan 'Refleksi'. Teks Input: "${text}" `; const result = await callGeminiAPI(prompt, 'handleMergeProcess'); if (typeof result !== 'object') throw new Error("Invalid JSON from AI"); const newColumns = [...dayColumns]; const targetCol = newColumns[mergeTargetIndex]; sidebarRows.forEach(row => { const aiKey = Object.keys(result).find(k => k.toLowerCase() === row.label.toLowerCase()); if (aiKey && Array.isArray(result[aiKey])) { if (!targetCol.items[row.id]) targetCol.items[row.id] = []; const newItems = result[aiKey].map(val => ({ id: `item-merged-${Date.now()}-${Math.random()}`, value: val, checked: false })); targetCol.items[row.id] = [...targetCol.items[row.id], ...newItems]; } }); dispatch({ type: 'SET_DAY_COLUMNS', payload: newColumns }); dispatch({ type: 'UPDATE_UNSAVED_CHANGES', payload: { [mergeTargetIndex]: true } }); Swal.fire({ icon: 'success', title: 'Selesai!', text: 'Teks RPH berjaya digabungkan dan disusun.', timer: 2000, showConfirmButton: false }); dispatch({ type: 'SET_SHOW_MERGE_MODAL', payload: false }); } catch (error) { console.error("Merge Error:", error); Swal.fire('Ralat', 'Gagal memproses teks. Sila cuba lagi.', 'error'); } finally { dispatch({ type: 'SET_IS_MERGING', payload: false }); } };
+
+      // SHARED: Prompt Builder untuk Generate AI
+      const buildGenerateAIPrompt = (categoriesWithContent, categoriesEmpty, selectedLangObj, currentClass) => {
+        let userContentStr = "";
+        categoriesWithContent.forEach(cat => {
+          userContentStr += `\n**${cat.label}:**\n`;
+          cat.items.forEach((item, idx) => {
+            userContentStr += `${idx + 1}. ${item.value}\n`;
+          });
+        });
+
+        const emptyCategories = categoriesEmpty.map(c => c.label);
+
+        return `Anda adalah pembantu penyusunan RPH (Rancangan Pengajaran Harian) untuk guru.
+
+**Maklumat Pelajaran:**
+- Mata Pelajaran: ${currentClass ? currentClass.subject : 'N/A'}
+- Kelas/Tingkatan: ${currentClass ? currentClass.class : 'N/A'}
+- Bahasa: ${selectedLangObj.prompt}
+
+**Kandungan yang Telah Ditulis oleh Guru:**
+${userContentStr}
+
+**Kategori/Perkara yang Masih Kosong (Perlu Dijana):**
+${emptyCategories.join(', ')}
+
+**Tugas Anda:**
+1. Analisis kandungan yang telah ditulis oleh guru.
+2. Untuk setiap kategori kosong, JANA atau CADANGKAN kandungan yang:
+   - Relevan dengan topik pelajaran dan tingkat pelajar
+   - Pedagogikal dan berkualiti tinggi
+   - Konsisten dengan corak pengajaran dalam kandungan yang ada
+   - Ditulis dalam bentuk senarai bernombor atau unordered list
+
+3. Output MESTI dalam format JSON yang sah dan HANYA UNTUK KATEGORI KOSONG:
+\`\`\`json
+{
+  "Nama Kategori Kosong 1": ["Item 1", "Item 2", "Item 3"],
+  "Nama Kategori Kosong 2": ["Item 1", "Item 2"]
+}
+\`\`\`
+
+Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan cadangan untuk kategori kosong.`;
+      };
 
       // BARU: Handle Generate AI Content untuk hari tertentu
       const handleGenerateAI = async (colIndex) => {
         const col = dayColumns[colIndex];
-        setGeneratingIndex(colIndex);
+        dispatch({ type: 'SET_GENERATING_INDEX', payload: colIndex });
         if (col.catatan && col.catatan.trim() !== "") {
           Swal.fire('Info', 'Hari ini telah ditandakan dengan catatan tiada RPH. Sila batalkan catatan terlebih dahulu.', 'info');
-          setGeneratingIndex(null);
+          dispatch({ type: 'SET_GENERATING_INDEX', payload: null });
           return;
         }
 
@@ -1506,70 +1908,32 @@
             icon: 'warning',
             title: 'Maklumat Tidak Mencukupi',
             html: `<div style="text-align: left;">
-                            <p>Sila sediakan kandungan bagi <strong>sekurang-kurangnya 3 kategori/perkara</strong>.</p>
+                            <p style="font-size: 16px;">Sila sediakan kandungan bagi <br /><strong>sekurang-kurangnya 3 kategori/perkara</strong>.</p>
                             <p style="color: #666; font-size: 14px;">Kategori dengan kandungan: <strong>${categoriesWithContent.length}/3</strong></p>
                             <p style="color: #666; font-size: 14px;">Tambahkan sedikit lagi atau seberapa banyak maklumat penting sebagai konteks untuk membantu proses janaan AI.</p>
                         </div>`,
             confirmButtonText: 'OK',
             confirmButtonColor: '#2563eb'
           });
+          dispatch({ type: 'SET_GENERATING_INDEX', payload: null }); // ✅ FIXED: Reset state sebelum return
           return;
         }
 
         // 3. Jika tiada kategori kosong, tanya pengguna
         if (categoriesEmpty.length === 0) {
           Swal.fire('Info', 'Semua perkara/kategori sudah mempunyai kandungan. Tiada yang perlu dijana.', 'info');
+          dispatch({ type: 'SET_GENERATING_INDEX', payload: null }); // ✅ FIXED: Reset state sebelum return
           return;
         }
 
-        // 4. Binanya prompt dengan info pengguna dan kandungan sedia ada
+        // 4. Bina prompt menggunakan shared function
         const selectedLangObj = languageOptions.find(l => l.value === language);
         const currentClass = classOptions.find(c => c.id === selectedClassId);
-
-        let userContentStr = "";
-        categoriesWithContent.forEach(cat => {
-          userContentStr += `\n**${cat.label}:**\n`;
-          cat.items.forEach((item, idx) => {
-            userContentStr += `${idx + 1}. ${item.value}\n`;
-          });
-        });
-
-        const emptyCategories = categoriesEmpty.map(c => c.label);
-
-        const prompt = `Anda adalah pembantu penyusunan RPH (Rancangan Pengajaran Harian) untuk guru.
-
-**Maklumat Pelajaran:**
-- Mata Pelajaran: ${currentClass ? currentClass.subject : 'N/A'}
-- Kelas/Tingkatan: ${currentClass ? currentClass.class : 'N/A'}
-- Bahasa: ${selectedLangObj.prompt}
-
-**Kandungan yang Telah Ditulis oleh Guru:**
-${userContentStr}
-
-**Kategori/Perkara yang Masih Kosong (Perlu Dijana):**
-${emptyCategories.join(', ')}
-
-**Tugas Anda:**
-1. Analisis kandungan yang telah ditulis oleh guru.
-2. Untuk setiap kategori kosong, JANA atau CADANGKAN kandungan yang:
-   - Relevan dengan topik pelajaran dan tingkat pelajar
-   - Pedagogikal dan berkualiti tinggi
-   - Konsisten dengan corak pengajaran dalam kandungan yang ada
-   - Ditulis dalam bentuk senarai bernombor atau unordered list
-
-3. Output MESTI dalam format JSON yang sah dan HANYA UNTUK KATEGORI KOSONG:
-\`\`\`json
-{
-  "Nama Kategori Kosong 1": ["Item 1", "Item 2", "Item 3"],
-  "Nama Kategori Kosong 2": ["Item 1", "Item 2"]
-}
-\`\`\`
-
-Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan cadangan untuk kategori kosong.`;
+        const prompt = buildGenerateAIPrompt(categoriesWithContent, categoriesEmpty, selectedLangObj, currentClass);
 
         // 5. Panggil AI
         try {
-          const result = await callGeminiAPI(prompt);
+          const result = await callGeminiAPI(prompt, 'handleGenerateAI');
           if (typeof result !== 'object') throw new Error("Invalid JSON from AI");
 
           // 6. Update hanya kategori kosong dengan hasil AI
@@ -1593,8 +1957,8 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
             }
           });
 
-          setDayColumns(newColumns);
-          setUnsavedChanges({ ...unsavedChanges, [colIndex]: true });
+          dispatch({ type: 'SET_DAY_COLUMNS', payload: newColumns });
+          dispatch({ type: 'UPDATE_UNSAVED_CHANGES', payload: { [colIndex]: true } });
 
           // 7. Toast notification menggunakan SweetAlert
           Swal.fire({
@@ -1611,13 +1975,13 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
           console.error("Generate AI Error:", error);
           Swal.fire('Ralat', 'Gagal memproses permintaan AI. Sila cuba lagi.', 'error');
         } finally {
-          setGeneratingIndex(null);
+          dispatch({ type: 'SET_GENERATING_INDEX', payload: null });
         }
       };
 
       // BARU: Handle Generate AI untuk SEMUA kolum
       const handleGenerateAIAll = async () => {
-        setIsGeneratingAll(true);
+        dispatch({ type: 'SET_IS_GENERATING_ALL', payload: true });
         let totalItemsAdded = 0;
         let successCount = 0;
         let skipCount = 0;
@@ -1661,55 +2025,15 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
               continue;
             }
 
-            // Binanya prompt
+            // Bina prompt menggunakan shared function
             const selectedLangObj = languageOptions.find(l => l.value === language);
             const currentClass = classOptions.find(c => c.id === selectedClassId);
-
-            let userContentStr = "";
-            categoriesWithContent.forEach(cat => {
-              userContentStr += `\n**${cat.label}:**\n`;
-              cat.items.forEach((item, idx) => {
-                userContentStr += `${idx + 1}. ${item.value}\n`;
-              });
-            });
-
-            const emptyCategories = categoriesEmpty.map(c => c.label);
-
-            const prompt = `Anda adalah pembantu penyusunan RPH (Rancangan Pengajaran Harian) untuk guru.
-
-**Maklumat Pelajaran:**
-- Mata Pelajaran: ${currentClass ? currentClass.subject : 'N/A'}
-- Kelas/Tingkatan: ${currentClass ? currentClass.class : 'N/A'}
-- Bahasa: ${selectedLangObj.prompt}
-
-**Kandungan yang Telah Ditulis oleh Guru:**
-${userContentStr}
-
-**Kategori/Perkara yang Masih Kosong (Perlu Dijana):**
-${emptyCategories.join(', ')}
-
-**Tugas Anda:**
-1. Analisis kandungan yang telah ditulis oleh guru.
-2. Untuk setiap kategori kosong, JANA atau CADANGKAN kandungan yang:
-   - Relevan dengan topik pelajaran dan tingkat pelajar
-   - Pedagogikal dan berkualiti tinggi
-   - Konsisten dengan corak pengajaran dalam kandungan yang ada
-   - Ditulis dalam bentuk senarai bernombor atau unordered list
-
-3. Output MESTI dalam format JSON yang sah dan HANYA UNTUK KATEGORI KOSONG:
-\`\`\`json
-{
-  "Nama Kategori Kosong 1": ["Item 1", "Item 2", "Item 3"],
-  "Nama Kategori Kosong 2": ["Item 1", "Item 2"]
-}
-\`\`\`
-
-Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan cadangan untuk kategori kosong.`;
+            const prompt = buildGenerateAIPrompt(categoriesWithContent, categoriesEmpty, selectedLangObj, currentClass);
 
             // Panggil AI
-            setGeneratingIndex(colIndex);
+            dispatch({ type: 'SET_GENERATING_INDEX', payload: colIndex });
             try {
-              const result = await callGeminiAPI(prompt);
+              const result = await callGeminiAPI(prompt, 'handleGenerateAIAll');
               if (typeof result !== 'object') throw new Error("Invalid JSON from AI");
 
               // Update kolum dengan hasil AI
@@ -1733,15 +2057,15 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
                 }
               });
 
-              setDayColumns(newColumns);
-              setUnsavedChanges(prev => ({ ...prev, [colIndex]: true }));
+              dispatch({ type: 'SET_DAY_COLUMNS', payload: newColumns });
+              dispatch({ type: 'UPDATE_UNSAVED_CHANGES', payload: { [colIndex]: true } });
               totalItemsAdded += itemsAddedForCol;
               successCount++;
             } catch (error) {
               console.error(`Generate AI Error for column ${colIndex}:`, error);
               skipCount++;
             } finally {
-              setGeneratingIndex(null);
+              dispatch({ type: 'SET_GENERATING_INDEX', payload: null });
             }
           }
 
@@ -1775,7 +2099,7 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
           console.error("Generate AI All Error:", error);
           Swal.fire('Ralat', 'Ralat semasa memproses Jana AI semua hari.', 'error');
         } finally {
-          setIsGeneratingAll(false);
+          dispatch({ type: 'SET_IS_GENERATING_ALL', payload: false });
         }
       };
 
@@ -1805,27 +2129,27 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
           // Jika data wujud dalam DB (ada rphId) -> Padamkan (Delete)
           if (col.rphId) {
             const confirmDelete = () => {
-              setIsSaving(true);
+              dispatch({ type: 'SET_IS_SAVING', payload: true });
               const payloadEntry = { id: col.rphId, isDelete: true };
               if (!window.google || !window.google.script) {
-                setTimeout(() => setIsSaving(false), 500);
+                setTimeout(() => dispatch({ type: 'SET_IS_SAVING', payload: false }), 500);
                 Swal.fire({ icon: 'success', title: 'Berjaya', text: 'Data dipadam (Mode Local).', toast: true, position: 'top-end', showConfirmButton: false, timer: 3000 });
                 const newCols = [...dayColumns];
                 newCols[colIndex].rphId = null; // Clear ID locally
-                setDayColumns(newCols);
-                const newUnsaved = { ...unsavedChanges }; delete newUnsaved[colIndex]; setUnsavedChanges(newUnsaved);
+                dispatch({ type: 'SET_DAY_COLUMNS', payload: newCols });
+                dispatch({ type: 'CLEAR_UNSAVED_CHANGE', payload: colIndex });
                 return;
               }
               google.script.run.withSuccessHandler((res) => {
-                setIsSaving(false);
+                dispatch({ type: 'SET_IS_SAVING', payload: false });
                 if (res.success) {
                   Swal.fire({ icon: 'success', title: 'Berjaya', text: 'Data dipadam.', toast: true, position: 'top-end', showConfirmButton: false, timer: 3000 });
                   const newCols = [...dayColumns];
                   newCols[colIndex].rphId = null; // Clear ID locally
-                  setDayColumns(newCols);
-                  const newUnsaved = { ...unsavedChanges }; delete newUnsaved[colIndex]; setUnsavedChanges(newUnsaved);
+                  dispatch({ type: 'SET_DAY_COLUMNS', payload: newCols });
+                  dispatch({ type: 'CLEAR_UNSAVED_CHANGE', payload: colIndex });
                 } else { Swal.fire('Ralat', res.message, 'error'); }
-              }).withFailureHandler(() => setIsSaving(false)).apiSimpanRPH(JSON.stringify([payloadEntry]));
+              }).withFailureHandler(() => dispatch({ type: 'SET_IS_SAVING', payload: false })).apiSimpanRPH(JSON.stringify([payloadEntry]));
             };
 
             if (options.skipConfirmation) {
@@ -1849,12 +2173,12 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
           // Jika data baru dan kosong -> Abaikan (Jangan simpan)
           else {
             Swal.fire('Info', 'Tiada data untuk disimpan.', 'info');
-            const newUnsaved = { ...unsavedChanges }; delete newUnsaved[colIndex]; setUnsavedChanges(newUnsaved);
+            dispatch({ type: 'CLEAR_UNSAVED_CHANGE', payload: colIndex });
             return;
           }
         }
 
-        setIsSaving(true);
+        dispatch({ type: 'SET_IS_SAVING', payload: true });
         const rphContent = constructMarkdown(colIndex);
 
         // ... (Logic asal construct entry) ...
@@ -1873,28 +2197,28 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
         };
 
         if (!window.google || !window.google.script) {
-          setTimeout(() => setIsSaving(false), 500);
+          setTimeout(() => dispatch({ type: 'SET_IS_SAVING', payload: false }), 500);
           Swal.fire({ icon: 'success', title: 'Berjaya', text: 'Entri disimpan (Mode Local).', toast: true, position: 'top-end', showConfirmButton: false, timer: 3000 });
           const newCols = [...dayColumns];
           newCols[colIndex].rphId = "mock-id-" + Date.now();
-          setDayColumns(newCols);
-          const newUnsaved = { ...unsavedChanges }; delete newUnsaved[colIndex]; setUnsavedChanges(newUnsaved);
+          dispatch({ type: 'SET_DAY_COLUMNS', payload: newCols });
+          dispatch({ type: 'CLEAR_UNSAVED_CHANGE', payload: colIndex });
           return;
         }
 
         google.script.run.withSuccessHandler((res) => {
-          setIsSaving(false); // Enable UI back
+          dispatch({ type: 'SET_IS_SAVING', payload: false }); // Enable UI back
           if (res.success) {
             Swal.fire({ icon: 'success', title: 'Berjaya', text: res.message, toast: true, position: 'top-end', showConfirmButton: false, timer: 3000 });
             if (res.savedEntries && res.savedEntries.length > 0) {
               const newCols = [...dayColumns];
               newCols[colIndex].rphId = res.savedEntries[0].rphId;
-              setDayColumns(newCols);
+              dispatch({ type: 'SET_DAY_COLUMNS', payload: newCols });
             }
-            const newUnsaved = { ...unsavedChanges }; delete newUnsaved[colIndex]; setUnsavedChanges(newUnsaved);
+            dispatch({ type: 'CLEAR_UNSAVED_CHANGE', payload: colIndex });
           } else { Swal.fire('Ralat', res.message, 'error'); }
         })
-          .withFailureHandler(() => setIsSaving(false))
+          .withFailureHandler(() => dispatch({ type: 'SET_IS_SAVING', payload: false }))
           .apiSimpanRPH(JSON.stringify([payloadEntry]));
       };
 
@@ -1935,14 +2259,14 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
 
         if (entriesToSave.length === 0) {
           Swal.fire({ icon: 'info', title: 'Info', text: 'Tiada perubahan untuk disimpan.', toast: true, position: 'top-end', showConfirmButton: false, timer: 3000 });
-          setUnsavedChanges({});
+          dispatch({ type: 'SET_UNSAVED_CHANGES', payload: {} });
           return;
         }
 
-        setIsSaving(true);
+        dispatch({ type: 'SET_IS_SAVING', payload: true });
 
         if (!window.google || !window.google.script) {
-          setTimeout(() => setIsSaving(false), 500);
+          setTimeout(() => dispatch({ type: 'SET_IS_SAVING', payload: false }), 500);
           Swal.fire({ icon: 'success', title: 'Berjaya', text: 'Semua disimpan (Mode Local).', toast: true, position: 'top-end', showConfirmButton: false, timer: 3000 });
           // Simulate updates for local mode
           const newCols = [...dayColumns];
@@ -1955,13 +2279,13 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
               if (colIdx !== -1) newCols[colIdx].rphId = "mock-id-" + Date.now();
             }
           });
-          setDayColumns(newCols);
-          setUnsavedChanges({});
+          dispatch({ type: 'SET_DAY_COLUMNS', payload: newCols });
+          dispatch({ type: 'SET_UNSAVED_CHANGES', payload: {} });
           return;
         }
 
         google.script.run.withSuccessHandler((res) => {
-          setIsSaving(false); // Enable UI back
+          dispatch({ type: 'SET_IS_SAVING', payload: false }); // Enable UI back
           if (res.success) {
             Swal.fire({ icon: 'success', title: 'Berjaya', text: res.message, toast: true, position: 'top-end', showConfirmButton: false, timer: 3000 });
 
@@ -1985,142 +2309,162 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
               }
             });
 
-            setDayColumns(newCols);
-            setUnsavedChanges({});
+            dispatch({ type: 'SET_DAY_COLUMNS', payload: newCols });
+            dispatch({ type: 'SET_UNSAVED_CHANGES', payload: {} });
           } else { Swal.fire('Ralat', res.message, 'error'); }
         })
-          .withFailureHandler(() => setIsSaving(false))
+          .withFailureHandler(() => dispatch({ type: 'SET_IS_SAVING', payload: false }))
           .apiSimpanRPH(JSON.stringify(entriesToSave));
       };
 
       const handleWeekChange = (newVal) => {
-        setIsSwitchingContext(true); // Lock UI
-        setOriginalContentMap({});
-        setIsTranslatedMap([false, false, false, false, false]);
+        dispatch({ type: 'SET_IS_SWITCHING_CONTEXT', payload: true }); // Lock UI
+        dispatch({ type: 'SET_ORIGINAL_CONTENT_MAP', payload: {} });
+        dispatch({ type: 'SET_IS_TRANSLATED_MAP', payload: [false, false, false, false, false] });
+
+        const unlockUI = () => {
+          // Centralized unlock to prevent UI stuck
+          dispatch({ type: 'SET_IS_SWITCHING_CONTEXT', payload: false });
+        };
 
         if (Object.keys(unsavedChanges).length > 0) {
           Swal.fire({ title: 'Perubahan Belum Disimpan', text: "Simpan perubahan?", icon: 'warning', showCancelButton: true, confirmButtonText: 'Ya, Simpan', cancelButtonText: 'Batal' }).then((result) => {
             if (result.isConfirmed) {
               handleSaveAll();
-              setSelectedWeek(newVal);
+              dispatch({ type: 'SET_SELECTED_WEEK', payload: newVal });
               setTimeout(() => {
-                loadRPHForView(newVal, selectedClassId, (window.google ? [] : []), rphData, weeks);
-                setIsSwitchingContext(false); // Unlock UI
+                try {
+                  loadRPHForView(newVal, selectedClassId, (window.google ? [] : []), rphData, weeks);
+                } catch (error) {
+                  console.error("loadRPHForView error:", error);
+                } finally {
+                  unlockUI(); // ✅ FIXED: Ensure unlock even if error
+                }
               }, 500);
             } else if (result.dismiss === Swal.DismissReason.cancel) {
-              setSelectedWeek(newVal);
-              setUnsavedChanges({});
+              dispatch({ type: 'SET_SELECTED_WEEK', payload: newVal });
+              dispatch({ type: 'SET_UNSAVED_CHANGES', payload: {} });
               if (window.google) {
                 google.script.run.withSuccessHandler((ctx) => {
-                  setRphData(ctx.rphEntries);
+                  dispatch({ type: 'SET_RPH_DATA', payload: ctx.rphEntries });
                   const filteredOpts = filterClassOptions(newVal, ctx.schedules, ctx.weeks);
-                  setClassOptions(filteredOpts);
+                  dispatch({ type: 'SET_CLASS_OPTIONS', payload: filteredOpts });
                   let nextClassId = selectedClassId;
                   if (filteredOpts.length > 0 && !filteredOpts.some(o => o.id === selectedClassId)) {
                     nextClassId = filteredOpts[0].id;
-                    setSelectedClassId(nextClassId);
+                    dispatch({ type: 'SET_SELECTED_CLASS_ID', payload: nextClassId });
                   }
                   loadRPHForView(newVal, nextClassId, ctx.schedules, ctx.rphEntries, ctx.weeks, filteredOpts.length > 0 ? filteredOpts : null, ctx.replacementDays, ctx.subjectConfig);
-                  setIsSwitchingContext(false); // Unlock UI
-                }).withFailureHandler(() => setIsSwitchingContext(false)).apiGetRPHContext(false);
+                  unlockUI(); // ✅ FIXED: Use centralized unlock
+                }).withFailureHandler(() => unlockUI()).apiGetRPHContext(false);
               } else {
                 const filteredOpts = filterClassOptions(newVal, (allSchedules.length > 0 ? allSchedules : []), weeks);
-                setClassOptions(filteredOpts);
+                dispatch({ type: 'SET_CLASS_OPTIONS', payload: filteredOpts });
                 let nextClassId = selectedClassId;
                 if (filteredOpts.length > 0 && !filteredOpts.some(o => o.id === selectedClassId)) {
                   nextClassId = filteredOpts[0].id;
-                  setSelectedClassId(nextClassId);
+                  dispatch({ type: 'SET_SELECTED_CLASS_ID', payload: nextClassId });
                 }
                 loadRPHForView(newVal, nextClassId, [], rphData, weeks);
-                setIsSwitchingContext(false); // Unlock UI
+                unlockUI(); // ✅ FIXED: Use centralized unlock
               }
             } else {
-              setIsSwitchingContext(false); // Unlock UI if dismissed by other means
+              unlockUI(); // ✅ FIXED: Unlock UI if dismissed by other means
             }
-          });
+          }).catch(() => unlockUI()); // ✅ FIXED: Handle SweetAlert dismiss/error
         } else {
-          setSelectedWeek(newVal);
+          dispatch({ type: 'SET_SELECTED_WEEK', payload: newVal });
           if (window.google) {
             google.script.run.withSuccessHandler((ctx) => {
-              setRphData(ctx.rphEntries);
+              dispatch({ type: 'SET_RPH_DATA', payload: ctx.rphEntries });
               const filteredOpts = filterClassOptions(newVal, ctx.schedules, ctx.weeks);
-              setClassOptions(filteredOpts);
+              dispatch({ type: 'SET_CLASS_OPTIONS', payload: filteredOpts });
               let nextClassId = selectedClassId;
               if (filteredOpts.length > 0 && !filteredOpts.some(o => o.id === selectedClassId)) {
                 nextClassId = filteredOpts[0].id;
-                setSelectedClassId(nextClassId);
+                dispatch({ type: 'SET_SELECTED_CLASS_ID', payload: nextClassId });
               }
               loadRPHForView(newVal, nextClassId, ctx.schedules, ctx.rphEntries, ctx.weeks, filteredOpts.length > 0 ? filteredOpts : null, ctx.replacementDays, ctx.subjectConfig);
-              setIsSwitchingContext(false); // Unlock UI
-            }).withFailureHandler(() => setIsSwitchingContext(false)).apiGetRPHContext(false);
+              setTimeout(() => unlockUI(), 200); // ✅ FIXED: Use centralized unlock
+            }).withFailureHandler(() => unlockUI()).apiGetRPHContext(false);
           } else {
             // Simulate delay for consistent UX
             setTimeout(() => {
               const filteredOpts = filterClassOptions(newVal, (allSchedules.length > 0 ? allSchedules : []), weeks);
-              setClassOptions(filteredOpts);
+              dispatch({ type: 'SET_CLASS_OPTIONS', payload: filteredOpts });
               let nextClassId = selectedClassId;
               if (filteredOpts.length > 0 && !filteredOpts.some(o => o.id === selectedClassId)) {
                 nextClassId = filteredOpts[0].id;
-                setSelectedClassId(nextClassId);
+                dispatch({ type: 'SET_SELECTED_CLASS_ID', payload: nextClassId });
               }
               loadRPHForView(newVal, nextClassId, [], rphData, weeks);
-              setIsSwitchingContext(false); // Unlock UI
+              setTimeout(() => unlockUI(), 200); // ✅ FIXED: Use centralized unlock
             }, 300);
           }
         }
       };
       const handleClassChange = (newVal) => {
-        setIsSwitchingContext(true); // Lock UI
-        setOriginalContentMap({});
-        setIsTranslatedMap([false, false, false, false, false]);
+        dispatch({ type: 'SET_IS_SWITCHING_CONTEXT', payload: true }); // Lock UI
+        dispatch({ type: 'SET_ORIGINAL_CONTENT_MAP', payload: {} });
+        dispatch({ type: 'SET_IS_TRANSLATED_MAP', payload: [false, false, false, false, false] });
+
+        const unlockUI = () => {
+          // Centralized unlock to prevent UI stuck
+          dispatch({ type: 'SET_IS_SWITCHING_CONTEXT', payload: false });
+        };
 
         if (Object.keys(unsavedChanges).length > 0) {
           Swal.fire({ title: 'Perubahan Belum Disimpan', text: "Simpan perubahan?", icon: 'warning', showCancelButton: true, confirmButtonText: 'Ya, Simpan', cancelButtonText: 'Batal' }).then((result) => {
             if (result.isConfirmed) {
               handleSaveAll();
-              setSelectedClassId(newVal);
+              dispatch({ type: 'SET_SELECTED_CLASS_ID', payload: newVal });
               if (window.google) {
                 google.script.run.withSuccessHandler((ctx) => {
-                  setRphData(ctx.rphEntries);
+                  dispatch({ type: 'SET_RPH_DATA', payload: ctx.rphEntries });
                   loadRPHForView(selectedWeek, newVal, ctx.schedules, ctx.rphEntries, ctx.weeks, null, ctx.replacementDays, ctx.subjectConfig);
-                  setIsSwitchingContext(false); // Unlock UI
-                }).withFailureHandler(() => setIsSwitchingContext(false)).apiGetRPHContext(false);
+                  unlockUI(); // ✅ FIXED: Use centralized unlock
+                }).withFailureHandler(() => unlockUI()).apiGetRPHContext(false);
               } else {
                 // Local fallback logic if needed, or just unlock
-                setIsSwitchingContext(false);
+                unlockUI(); // ✅ FIXED: Use centralized unlock
               }
             } else if (result.dismiss === Swal.DismissReason.cancel) {
-              setSelectedClassId(newVal);
-              setUnsavedChanges({});
+              dispatch({ type: 'SET_SELECTED_CLASS_ID', payload: newVal });
+              dispatch({ type: 'SET_UNSAVED_CHANGES', payload: {} });
               if (window.google) {
                 google.script.run.withSuccessHandler((ctx) => {
                   loadRPHForView(selectedWeek, newVal, ctx.schedules, ctx.rphEntries, ctx.weeks, null, ctx.replacementDays, ctx.subjectConfig);
-                  setIsSwitchingContext(false); // Unlock UI
-                }).withFailureHandler(() => setIsSwitchingContext(false)).apiGetRPHContext(false);
+                  unlockUI(); // ✅ FIXED: Use centralized unlock
+                }).withFailureHandler(() => unlockUI()).apiGetRPHContext(false);
               } else {
-                setIsSwitchingContext(false);
+                unlockUI(); // ✅ FIXED: Use centralized unlock
               }
             } else {
-              setIsSwitchingContext(false);
+              unlockUI(); // ✅ FIXED: Unlock UI if dismissed by other means
             }
-          });
+          }).catch(() => unlockUI()); // ✅ FIXED: Handle SweetAlert dismiss/error
         } else {
-          setSelectedClassId(newVal);
+          dispatch({ type: 'SET_SELECTED_CLASS_ID', payload: newVal });
           if (window.google) {
             google.script.run.withSuccessHandler((ctx) => {
               loadRPHForView(selectedWeek, newVal, ctx.schedules, ctx.rphEntries, ctx.weeks, null, ctx.replacementDays, ctx.subjectConfig);
-              setIsSwitchingContext(false); // Unlock UI
-            }).withFailureHandler(() => setIsSwitchingContext(false)).apiGetRPHContext(false);
+              unlockUI(); // ✅ FIXED: Use centralized unlock
+            }).withFailureHandler(() => unlockUI()).apiGetRPHContext(false);
           } else {
             // Simulate delay
             setTimeout(() => {
-              loadRPHForView(selectedWeek, newVal, [], rphData, weeks);
-              setIsSwitchingContext(false); // Unlock UI
+              try {
+                loadRPHForView(selectedWeek, newVal, [], rphData, weeks);
+              } catch (error) {
+                console.error("loadRPHForView error:", error);
+              } finally {
+                unlockUI(); // ✅ FIXED: Use centralized unlock
+              }
             }, 300);
           }
         }
       };
-      const handleLanguageChange = (targetLang) => { const currentLang = language; const selectedLangObj = languageOptions.find(l => l.value === targetLang); setTextDirection(selectedLangObj.dir); const currentDays = daysDictionary[currentLang]; const targetDays = daysDictionary[targetLang]; if (currentDays && targetDays) { const newColumns = dayColumns.map(col => { const dayIndex = currentDays.indexOf(col.day); if (dayIndex !== -1 && targetDays[dayIndex]) { return { ...col, day: targetDays[dayIndex] }; } return col; }); setDayColumns(newColumns); } const currentLangKey = langKeyMap[currentLang]; const targetLangKey = langKeyMap[targetLang]; const currentSidebarList = groupedSidebarOptions[currentLangKey]; const targetSidebarList = groupedSidebarOptions[targetLangKey]; if (currentSidebarList && targetSidebarList) { const newRows = sidebarRows.map(row => { const rowIndex = currentSidebarList.indexOf(row.label); if (rowIndex !== -1 && targetSidebarList[rowIndex]) { return { ...row, label: targetSidebarList[rowIndex] }; } return row; }); setSidebarRows(newRows); } setLanguage(targetLang); };
+      const handleLanguageChange = (targetLang) => { const currentLang = language; const selectedLangObj = languageOptions.find(l => l.value === targetLang); dispatch({ type: 'SET_TEXT_DIRECTION', payload: selectedLangObj.dir }); const currentDays = daysDictionary[currentLang]; const targetDays = daysDictionary[targetLang]; if (currentDays && targetDays) { const newColumns = dayColumns.map(col => { const dayIndex = currentDays.indexOf(col.day); if (dayIndex !== -1 && targetDays[dayIndex]) { return { ...col, day: targetDays[dayIndex] }; } return col; }); dispatch({ type: 'SET_DAY_COLUMNS', payload: newColumns }); } const currentLangKey = langKeyMap[currentLang]; const targetLangKey = langKeyMap[targetLang]; const currentSidebarList = groupedSidebarOptions[currentLangKey]; const targetSidebarList = groupedSidebarOptions[targetLangKey]; if (currentSidebarList && targetSidebarList) { const newRows = sidebarRows.map(row => { const rowIndex = currentSidebarList.indexOf(row.label); if (rowIndex !== -1 && targetSidebarList[rowIndex]) { return { ...row, label: targetSidebarList[rowIndex] }; } return row; }); dispatch({ type: 'SET_SIDEBAR_ROWS', payload: newRows }); } dispatch({ type: 'SET_LANGUAGE', payload: targetLang }); };
       const handleTranslateDay = async (colIndex) => {
         const col = dayColumns[colIndex];
 
@@ -2146,7 +2490,7 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
           return;
         }
 
-        setOriginalContentMap(prev => ({ ...prev, [colIndex]: JSON.parse(JSON.stringify(col.items)) }));
+        dispatch({ type: 'SET_ORIGINAL_CONTENT_MAP', payload: { ...originalContentMap, [colIndex]: JSON.parse(JSON.stringify(col.items)) } });
         const contentToTranslate = {};
         sidebarRows.forEach(row => {
           const items = col.items[row.id];
@@ -2157,9 +2501,9 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
 
         const selectedLangObj = languageOptions.find(l => l.value === language);
         const prompt = `Translate to ${selectedLangObj.prompt}. Return strictly valid JSON. Input: ${JSON.stringify(contentToTranslate)}`;
-        setTranslatingIndex(colIndex);
+        dispatch({ type: 'SET_TRANSLATING_INDEX', payload: colIndex });
         try {
-          const result = await callGeminiAPI(prompt);
+          const result = await callGeminiAPI(prompt, 'handleTranslateDay');
           if (typeof result !== 'object') throw new Error("Invalid JSON");
           const newColumns = [...dayColumns];
           Object.keys(result).forEach(rowId => {
@@ -2167,41 +2511,41 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
               newColumns[colIndex].items[rowId] = newColumns[colIndex].items[rowId].map((item, idx) => ({ ...item, value: result[rowId][idx] || item.value }));
             }
           });
-          setDayColumns(newColumns);
+          dispatch({ type: 'SET_DAY_COLUMNS', payload: newColumns });
           const newTranslatedMap = [...isTranslatedMap];
           newTranslatedMap[colIndex] = true;
-          setIsTranslatedMap(newTranslatedMap);
-          setUnsavedChanges({ ...unsavedChanges, [colIndex]: true });
+          dispatch({ type: 'SET_IS_TRANSLATED_MAP', payload: newTranslatedMap });
+          dispatch({ type: 'UPDATE_UNSAVED_CHANGES', payload: { [colIndex]: true } });
         } catch (error) {
           console.error(error);
           Swal.fire('Ralat', 'Gagal menterjemah.', 'error');
         } finally {
-          setTranslatingIndex(null);
+          dispatch({ type: 'SET_TRANSLATING_INDEX', payload: null });
         }
       };
       const handleUndoTranslation = async (colIndex) => {
-        setUndoingIndex(colIndex);
+        dispatch({ type: 'SET_UNDOING_INDEX', payload: colIndex });
         try {
           if (originalContentMap[colIndex]) {
             const newColumns = [...dayColumns];
             newColumns[colIndex].items = JSON.parse(JSON.stringify(originalContentMap[colIndex]));
-            setDayColumns(newColumns);
+            dispatch({ type: 'SET_DAY_COLUMNS', payload: newColumns });
             const newTranslatedMap = [...isTranslatedMap];
             newTranslatedMap[colIndex] = false;
-            setIsTranslatedMap(newTranslatedMap);
-            setUnsavedChanges({ ...unsavedChanges, [colIndex]: true });
+            dispatch({ type: 'SET_IS_TRANSLATED_MAP', payload: newTranslatedMap });
+            dispatch({ type: 'UPDATE_UNSAVED_CHANGES', payload: { [colIndex]: true } });
           }
         } finally {
           // allow UI to update briefly
-          setTimeout(() => setUndoingIndex(null), 50);
+          setTimeout(() => dispatch({ type: 'SET_UNDOING_INDEX', payload: null }), 50);
         }
       };
-      const [processedDragIds] = useState(new Set()); // Use Set to track processed IDs
+      const processedDragIds = useRef(new Set()).current; // Stable reference to track processed drag IDs
 
-      const handleDragStart = (data) => setDraggedItem(data);
-      const handleDragOver = (e, colIndex, rowId, itemIndex) => setDragTarget({ colIndex, rowId, itemIndex });
+      const handleDragStart = (data) => dispatch({ type: 'SET_DRAGGED_ITEM', payload: data });
+      const handleDragOver = (e, colIndex, rowId, itemIndex) => dispatch({ type: 'SET_DRAG_TARGET', payload: { colIndex, rowId, itemIndex } });
       const handleDrop = (srcData, targetColIndex, targetRowId, targetItemIndex) => {
-        setDragTarget(null);
+        dispatch({ type: 'SET_DRAG_TARGET', payload: null });
 
         // CHECK 1: Pastikan ada item yang sedang di-drag
         if (!draggedItem) return;
@@ -2221,7 +2565,7 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
         if (processedDragIds.size > 50) processedDragIds.clear();
 
         // Reset dragged item state
-        setDraggedItem(null);
+        dispatch({ type: 'SET_DRAGGED_ITEM', payload: null });
 
         if (srcCol === targetColIndex && srcRow === targetRowId) {
           if (srcIndex === targetItemIndex) return;
@@ -2230,8 +2574,8 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
           const [movedItem] = list.splice(srcIndex, 1);
           list.splice(targetItemIndex, 0, movedItem);
           newColumns[srcCol].items[srcRow] = list;
-          setDayColumns(newColumns);
-          setUnsavedChanges({ ...unsavedChanges, [srcCol]: true });
+          dispatch({ type: 'SET_DAY_COLUMNS', payload: newColumns });
+          dispatch({ type: 'UPDATE_UNSAVED_CHANGES', payload: { [srcCol]: true } });
         } else {
           const newColumns = [...dayColumns];
           if (!newColumns[targetColIndex].items[targetRowId]) newColumns[targetColIndex].items[targetRowId] = [];
@@ -2239,8 +2583,8 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
           const newItem = { ...itemData, id: `item-copy-${Date.now()}-${Math.random()}`, checked: false };
           list.splice(targetItemIndex, 0, newItem);
           newColumns[targetColIndex].items[targetRowId] = list;
-          setDayColumns(newColumns);
-          setUnsavedChanges({ ...unsavedChanges, [targetColIndex]: true });
+          dispatch({ type: 'SET_DAY_COLUMNS', payload: newColumns });
+          dispatch({ type: 'UPDATE_UNSAVED_CHANGES', payload: { [targetColIndex]: true } });
         }
       };
       const handleCopyDay = (colIndex) => {
@@ -2274,20 +2618,20 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
           const items = sourceCol.items[row.id] || [];
           dataToCopy.items_by_label[row.label] = items.map(i => i.value);
         });
-        setClipboardData(dataToCopy);
+        dispatch({ type: 'SET_CLIPBOARD_DATA', payload: dataToCopy });
         Swal.fire({ title: 'Disalin!', text: `Data disalin.`, icon: 'success', timer: 1500, showConfirmButton: false, toast: true, position: 'top-end' });
       };
-      const handlePasteDay = (targetColIndex) => { if (!clipboardData) { Swal.fire({ icon: 'error', title: 'Tiada Data', text: 'Sila salin dahulu.' }); return; } const targetCol = dayColumns[targetColIndex]; const currentSubject = classOptions.find(opt => opt.id === selectedClassId)?.subject; if (clipboardData.mata_pelajaran !== currentSubject) { Swal.fire({ icon: 'error', title: 'Ralat Subjek', text: `Subjek tidak sepadan.` }); return; } const newColumns = [...dayColumns]; sidebarRows.forEach(row => { const textsToPaste = clipboardData.items_by_label[row.label]; if (textsToPaste && textsToPaste.length > 0) { if (!newColumns[targetColIndex].items[row.id]) newColumns[targetColIndex].items[row.id] = []; const newItems = textsToPaste.map(text => ({ id: `item-pasted-${Date.now()}-${Math.random()}`, value: text, checked: false })); newColumns[targetColIndex].items[row.id] = [...newColumns[targetColIndex].items[row.id], ...newItems]; } }); setDayColumns(newColumns); setUnsavedChanges({ ...unsavedChanges, [targetColIndex]: true }); };
-      const handleAddSidebarRows = (newLabels) => { const newRows = [...sidebarRows]; const newCols = [...dayColumns]; newLabels.forEach(label => { const newId = `row-${Date.now()}-${Math.random()}`; newRows.push({ id: newId, label: label, checked: false }); newCols.forEach(col => { col.items[newId] = []; }); }); setSidebarRows(newRows); setDayColumns(newCols); };
-      const confirmDeleteRows = () => { if (sidebarRows.some(r => r.checked)) setShowDeleteModal(true); else Swal.fire({ icon: 'info', title: 'Info', text: 'Sila pilih baris terlebih dahulu.', toast: true, position: 'top-end', showConfirmButton: false, timer: 3000 }); };
-      const deleteSidebarRows = () => { const checkedIds = sidebarRows.filter(r => r.checked).map(r => r.id); setSidebarRows(sidebarRows.filter(r => !r.checked)); setDayColumns(dayColumns.map(col => { const newItems = { ...col.items }; checkedIds.forEach(id => delete newItems[id]); return { ...col, items: newItems }; })); setShowDeleteModal(false); setIsSidebarEditMode(true); };
-      const moveSidebarRowsUp = () => { const newRows = [...sidebarRows]; for (let i = 1; i < newRows.length; i++) { if (newRows[i].checked && !newRows[i - 1].checked) [newRows[i], newRows[i - 1]] = [newRows[i - 1], newRows[i]]; } setSidebarRows(newRows); };
-      const moveSidebarRowsDown = () => { const newRows = [...sidebarRows]; for (let i = newRows.length - 2; i >= 0; i--) { if (newRows[i].checked && !newRows[i + 1].checked) [newRows[i], newRows[i + 1]] = [newRows[i + 1], newRows[i]]; } setSidebarRows(newRows); };
-      const toggleSidebarRowCheck = (id) => setSidebarRows(sidebarRows.map(r => r.id === id ? { ...r, checked: !r.checked } : r));
-      const updateSidebarRowValue = (id, value) => setSidebarRows(sidebarRows.map(r => r.id === id ? { ...r, label: value } : r));
-      const addItemsFromDropdown = (colIndex, rowId, newTexts) => { const newColumns = [...dayColumns]; if (!newColumns[colIndex].items[rowId]) newColumns[colIndex].items[rowId] = []; newTexts.forEach(text => { newColumns[colIndex].items[rowId].push({ id: `item-${Date.now()}-${Math.random()}`, value: text, checked: false }); }); setDayColumns(newColumns); setUnsavedChanges({ ...unsavedChanges, [colIndex]: true }); };
-      const toggleItemCheck = (colIndex, rowId, itemId) => { const newColumns = [...dayColumns]; newColumns[colIndex].items[rowId] = newColumns[colIndex].items[rowId].map(item => item.id === itemId ? { ...item, checked: !item.checked } : item); setDayColumns(newColumns); };
-      const updateItemValue = (colIndex, rowId, itemId, value) => { const newColumns = [...dayColumns]; newColumns[colIndex].items[rowId] = newColumns[colIndex].items[rowId].map(item => item.id === itemId ? { ...item, value } : item); setDayColumns(newColumns); setUnsavedChanges({ ...unsavedChanges, [colIndex]: true }); };
+      const handlePasteDay = (targetColIndex) => { if (!clipboardData) { Swal.fire({ icon: 'error', title: 'Tiada Data', text: 'Sila salin dahulu.' }); return; } const targetCol = dayColumns[targetColIndex]; const currentSubject = classOptions.find(opt => opt.id === selectedClassId)?.subject; if (clipboardData.mata_pelajaran !== currentSubject) { Swal.fire({ icon: 'error', title: 'Ralat Subjek', text: `Subjek tidak sepadan.` }); return; } const newColumns = [...dayColumns]; sidebarRows.forEach(row => { const textsToPaste = clipboardData.items_by_label[row.label]; if (textsToPaste && textsToPaste.length > 0) { if (!newColumns[targetColIndex].items[row.id]) newColumns[targetColIndex].items[row.id] = []; const newItems = textsToPaste.map(text => ({ id: `item-pasted-${Date.now()}-${Math.random()}`, value: text, checked: false })); newColumns[targetColIndex].items[row.id] = [...newColumns[targetColIndex].items[row.id], ...newItems]; } }); dispatch({ type: 'SET_DAY_COLUMNS', payload: newColumns }); dispatch({ type: 'UPDATE_UNSAVED_CHANGES', payload: { [targetColIndex]: true } }); };
+      const handleAddSidebarRows = (newLabels) => { const newRows = [...sidebarRows]; const newCols = [...dayColumns]; newLabels.forEach(label => { const newId = `row-${Date.now()}-${Math.random()}`; newRows.push({ id: newId, label: label, checked: false }); newCols.forEach(col => { col.items[newId] = []; }); }); dispatch({ type: 'SET_SIDEBAR_ROWS', payload: newRows }); dispatch({ type: 'SET_DAY_COLUMNS', payload: newCols }); };
+      const confirmDeleteRows = () => { if (sidebarRows.some(r => r.checked)) dispatch({ type: 'SET_SHOW_DELETE_MODAL', payload: true }); else Swal.fire({ icon: 'info', title: 'Info', text: 'Sila pilih baris terlebih dahulu.', toast: true, position: 'top-end', showConfirmButton: false, timer: 3000 }); };
+      const deleteSidebarRows = () => { const checkedIds = sidebarRows.filter(r => r.checked).map(r => r.id); dispatch({ type: 'SET_SIDEBAR_ROWS', payload: sidebarRows.filter(r => !r.checked) }); dispatch({ type: 'SET_DAY_COLUMNS', payload: dayColumns.map(col => { const newItems = { ...col.items }; checkedIds.forEach(id => delete newItems[id]); return { ...col, items: newItems }; }) }); dispatch({ type: 'SET_SHOW_DELETE_MODAL', payload: false }); dispatch({ type: 'SET_IS_SIDEBAR_EDIT_MODE', payload: true }); };
+      const moveSidebarRowsUp = () => { const newRows = [...sidebarRows]; for (let i = 1; i < newRows.length; i++) { if (newRows[i].checked && !newRows[i - 1].checked) [newRows[i], newRows[i - 1]] = [newRows[i - 1], newRows[i]]; } dispatch({ type: 'SET_SIDEBAR_ROWS', payload: newRows }); };
+      const moveSidebarRowsDown = () => { const newRows = [...sidebarRows]; for (let i = newRows.length - 2; i >= 0; i--) { if (newRows[i].checked && !newRows[i + 1].checked) [newRows[i], newRows[i + 1]] = [newRows[i + 1], newRows[i]]; } dispatch({ type: 'SET_SIDEBAR_ROWS', payload: newRows }); };
+      const toggleSidebarRowCheck = (id) => dispatch({ type: 'SET_SIDEBAR_ROWS', payload: sidebarRows.map(r => r.id === id ? { ...r, checked: !r.checked } : r) });
+      const updateSidebarRowValue = (id, value) => dispatch({ type: 'SET_SIDEBAR_ROWS', payload: sidebarRows.map(r => r.id === id ? { ...r, label: value } : r) });
+      const addItemsFromDropdown = (colIndex, rowId, newTexts) => { const newColumns = [...dayColumns]; if (!newColumns[colIndex].items[rowId]) newColumns[colIndex].items[rowId] = []; newTexts.forEach(text => { newColumns[colIndex].items[rowId].push({ id: `item-${Date.now()}-${Math.random()}`, value: text, checked: false }); }); dispatch({ type: 'SET_DAY_COLUMNS', payload: newColumns }); dispatch({ type: 'UPDATE_UNSAVED_CHANGES', payload: { [colIndex]: true } }); };
+      const toggleItemCheck = (colIndex, rowId, itemId) => { const newColumns = [...dayColumns]; newColumns[colIndex].items[rowId] = newColumns[colIndex].items[rowId].map(item => item.id === itemId ? { ...item, checked: !item.checked } : item); dispatch({ type: 'SET_DAY_COLUMNS', payload: newColumns }); };
+      const updateItemValue = (colIndex, rowId, itemId, value) => { const newColumns = [...dayColumns]; newColumns[colIndex].items[rowId] = newColumns[colIndex].items[rowId].map(item => item.id === itemId ? { ...item, value } : item); dispatch({ type: 'SET_DAY_COLUMNS', payload: newColumns }); dispatch({ type: 'UPDATE_UNSAVED_CHANGES', payload: { [colIndex]: true } }); };
       const toggleDeleteMode = (colIndex) => {
         const currentMode = deleteModes[colIndex];
         const newColumns = [...dayColumns];
@@ -2305,14 +2649,14 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
           });
 
           if (hasChanges) {
-            setDayColumns(newColumns);
-            setUnsavedChanges({ ...unsavedChanges, [colIndex]: true });
+            dispatch({ type: 'SET_DAY_COLUMNS', payload: newColumns });
+            dispatch({ type: 'UPDATE_UNSAVED_CHANGES', payload: { [colIndex]: true } });
           }
         }
 
         const newModes = [...deleteModes];
         newModes[colIndex] = !currentMode;
-        setDeleteModes(newModes);
+        dispatch({ type: 'SET_DELETE_MODES', payload: newModes });
       };
 
       // === PDF FUNCTIONS ===
@@ -2354,14 +2698,22 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
           Swal.fire({ icon: 'warning', title: 'Tiada Data', text: 'Entri RPH kosong atau mempunyai catatan pengecualian.', toast: true, position: 'top-end', timer: 3000, showConfirmButton: false });
           return;
         }
-        setIsSaving(true); // Show spinner
-        const loaded = await loadPdfLibraries();
-        setIsSaving(false);
-        if (!loaded) { Swal.fire('Ralat', 'Gagal memuatkan modul PDF. Sila segar semula halaman.', 'error'); return; }
-
-        setPreviewData(data);
-        setCurrentPreviewIdx(0);
-        setShowPreviewModal(true);
+        try {
+          dispatch({ type: 'SET_IS_SAVING', payload: true }); // Show spinner
+          const loaded = await loadPdfLibraries();
+          if (!loaded) {
+            Swal.fire('Ralat', 'Gagal memuatkan modul PDF. Sila segar semula halaman.', 'error');
+            return;
+          }
+          dispatch({ type: 'SET_PREVIEW_DATA', payload: data });
+          dispatch({ type: 'SET_CURRENT_PREVIEW_IDX', payload: 0 });
+          dispatch({ type: 'SET_SHOW_PREVIEW_MODAL', payload: true });
+        } catch (error) {
+          console.error("Download error:", error);
+          Swal.fire('Ralat', 'Ralat semasa memuat turun PDF.', 'error');
+        } finally {
+          dispatch({ type: 'SET_IS_SAVING', payload: false }); // ✅ FIXED: Ensure reset even on error
+        }
       };
 
       const handleDownloadAll = async () => {
@@ -2371,14 +2723,22 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
           Swal.fire({ icon: 'warning', title: 'Tiada Data', text: 'Tiada entri RPH yang sah untuk dimuat turun.', toast: true, position: 'top-end', timer: 3000, showConfirmButton: false });
           return;
         }
-        setIsSaving(true);
-        const loaded = await loadPdfLibraries();
-        setIsSaving(false);
-        if (!loaded) { Swal.fire('Ralat', 'Gagal memuatkan modul PDF.', 'error'); return; }
-
-        setPreviewData(data);
-        setCurrentPreviewIdx(0);
-        setShowPreviewModal(true);
+        try {
+          dispatch({ type: 'SET_IS_SAVING', payload: true });
+          const loaded = await loadPdfLibraries();
+          if (!loaded) {
+            Swal.fire('Ralat', 'Gagal memuatkan modul PDF.', 'error');
+            return;
+          }
+          dispatch({ type: 'SET_PREVIEW_DATA', payload: data });
+          dispatch({ type: 'SET_CURRENT_PREVIEW_IDX', payload: 0 });
+          dispatch({ type: 'SET_SHOW_PREVIEW_MODAL', payload: true });
+        } catch (error) {
+          console.error("Download all error:", error);
+          Swal.fire('Ralat', 'Ralat semasa memuat turun PDF.', 'error');
+        } finally {
+          dispatch({ type: 'SET_IS_SAVING', payload: false }); // ✅ FIXED: Ensure reset even on error
+        }
       };
 
       const generatePDF = () => {
@@ -2562,21 +2922,31 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
         });
       };
 
-      if (isLoading) { return <div className="h-screen flex items-center justify-center text-gray-500 font-semibold animate-pulse">Memuatkan Data Pengguna & RPH...</div>; }
-      if (!userData || !userData.authorized) { return <div className="h-screen flex items-center justify-center text-red-500 font-bold">Akses Ditolak. Sila hubungi pentadbir.</div>; }
+      // 1. Check Access Denied ONLY after loading is finished
+      if (!isLoading && (!userData || !userData.authorized)) {
+        return <div className="h-screen flex items-center justify-center text-red-500 font-bold">Akses Ditolak. Sila hubungi pentadbir.</div>;
+      }
 
       // Dapatkan fontClass global berdasarkan bahasa semasa
       const globalFontClass = getGlobalFontClass(language);
 
+      // 2. Main UI Render (Render scaffold even if loading)
       return (
-        <div className="h-screen flex flex-col bg-gray-50 text-gray-900 overflow-hidden font-sans">
-          <ConfirmModal isOpen={showDeleteModal} title="Padam Baris?" message="Adakah anda pasti? Semua data dalam baris yang dipilih akan hilang." onConfirm={deleteSidebarRows} onCancel={() => setShowDeleteModal(false)} />
-          <PreviewModal isOpen={showPreviewModal} data={previewData} currentIdx={currentPreviewIdx} onClose={() => setShowPreviewModal(false)} onIndexChange={setCurrentPreviewIdx} onDownload={generatePDF} language={language} />
+        <div className={`h-screen flex flex-col bg-gray-50 text-gray-900 overflow-hidden font-sans relative ${isLoading ? 'cursor-wait' : ''}`}>
+          {/* Loading Overlay (Subtle) */}
+          {isLoading && (
+            <div className="absolute inset-0 bg-white/60 z-[9999] flex flex-col items-center justify-center backdrop-blur-[1px]">
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-emerald-600 mb-3"></div>
+              <span className="text-sm font-semibold text-emerald-600 animate-pulse">Memuatkan Editor RPH...</span>
+            </div>
+          )}
+          <ConfirmModal isOpen={showDeleteModal} title="Padam Baris?" message="Adakah anda pasti? Semua data dalam baris yang dipilih akan hilang." onConfirm={deleteSidebarRows} onCancel={() => dispatch({ type: 'SET_SHOW_DELETE_MODAL', payload: false })} />
+          <PreviewModal isOpen={showPreviewModal} data={previewData} currentIdx={currentPreviewIdx} onClose={() => dispatch({ type: 'SET_SHOW_PREVIEW_MODAL', payload: false })} onIndexChange={(idx) => dispatch({ type: 'SET_CURRENT_PREVIEW_IDX', payload: idx })} onDownload={generatePDF} language={language} />
 
 
           <MergeModal
             isOpen={showMergeModal}
-            onClose={() => setShowMergeModal(false)}
+            onClose={() => dispatch({ type: 'SET_SHOW_MERGE_MODAL', payload: false })}
             onProcess={handleMergeProcess}
             isProcessing={isMerging}
             language={language}
@@ -2595,7 +2965,7 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
                   <div>
                     <h1 className="text-lg font-black tracking-tight text-gray-800 leading-none">nizom <span
                       className="text-emerald-600">Penulisan</span> RPH</h1>
-                    <p className="text-[10px] text-gray-500 font-medium">{userData.nama_sekolah}</p>
+                    <p className="text-[10px] text-gray-500 font-medium"> <?= namaSekolah ?></p>
                   </div>
                 </div>
 
@@ -2612,12 +2982,12 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
 
                     className="flex items-center gap-2 pl-1 sm:pl-3 ml-0 sm:ml-1 border-l border-gray-300 sm:border-none bg-gray-100 p-1 rounded-lg font-inter-header hover:bg-gray-200 transition-colors">
                     <div className="text-right hidden sm:block">
-                      <p className="text-xs font-bold text-gray-900 leading-none">{userData.nama_guru}</p>
-                      <p className="text-[10px] text-gray-500 font-medium leading-none mt-0.5">{userData.jawatan}</p>
+                      <p className="text-xs font-bold text-gray-900 leading-none">{userData?.nama_guru || '...'}</p>
+                      <p className="text-[10px] text-gray-500 font-medium leading-none mt-0.5">{userData?.jawatan || '...'}</p>
                     </div>
                     <div onClick={() => window.top.location.href = '<?= appUrl ?>?page=profil'} title="Profil Guru"
                       className="h-9 w-9 bg-white rounded-full flex items-center justify-center border border-gray-200 text-gray-600 overflow-hidden cursor-pointer">
-                      {userData.url_foto ? (
+                      {userData?.url_foto ? (
                         <img src={userData.url_foto} alt="User" className="w-full h-full object-cover" />
                       ) : (
                         <IconUser size={18} />
@@ -2650,7 +3020,7 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
                     <th className="sticky-corner sticky top-0 left-0 bg-gray-50 border-r-2 border-b-2 border-gray-300 w-[40vw] max-w-[300px] p-0 shadow-[2px_2px_5px_-2px_rgba(0,0,0,0.1)] align-top">
                       <div className="p-3 flex flex-col justify-center gap-2 h-20 relative">
                         <div className="flex justify-between items-center w-full">
-                          <button onClick={() => setIsSidebarEditMode(!isSidebarEditMode)} className={`p-1.5 rounded transition-colors ${isSidebarEditMode ? 'bg-blue-100 text-blue-700' : 'bg-gray-200 text-gray-600 hover:bg-gray-300'} ${isProcessingAny ? 'opacity-50 cursor-not-allowed' : ''}`} disabled={isProcessingAny} title="Mod Ubah">
+                          <button onClick={() => dispatch({ type: 'SET_IS_SIDEBAR_EDIT_MODE', payload: !isSidebarEditMode })} className={`p-1.5 rounded transition-colors ${isSidebarEditMode ? 'bg-blue-100 text-blue-700' : 'bg-gray-200 text-gray-600 hover:bg-gray-300'} ${isProcessingAny ? 'opacity-50 cursor-not-allowed' : ''}`} disabled={isProcessingAny} title="Mod Ubah Perkara">
                             <IconEdit size={14} />
                           </button>
                           <span className="text-xs font-black text-gray-600 uppercase tracking-widest text-center flex-1">PERKARA</span>
@@ -2766,9 +3136,9 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
                   <tr>
                     <td className="sticky-footer-corner sticky bottom-0 left-0 bg-gray-100 border-t border-r border-gray-300 p-2 shadow-[2px_-2px_5px_-2px_rgba(0,0,0,0.1)]">
                       <div className="grid grid-cols-3 gap-1">
-                        <button onClick={handleGenerateAIAll} className={`bg-purple-600 hover:bg-purple-700 text-white rounded py-1.5 px-1 text-[9px] font-bold flex flex-col items-center justify-center gap-0.5 shadow-sm ${isProcessingAny ? 'opacity-50 cursor-not-allowed' : ''}`} disabled={isProcessingAny} title="Jana AI untuk semua hari">{isGeneratingAll ? <span className="animate-spin-slow inline-block">⏳</span> : <IconSparkles size={12} />}<span>SEMUA</span></button>
-                        <button onClick={handleDownloadAll} className={`bg-green-600 hover:bg-green-700 text-white rounded py-1.5 px-1 text-[9px] font-bold flex flex-col items-center justify-center gap-0.5 shadow-sm ${isProcessingAny ? 'opacity-50 cursor-not-allowed' : ''}`} disabled={isProcessingAny}><IconDownload size={12} /><span>SEMUA</span></button>
-                        <button onClick={handleSaveAll} className={`bg-blue-600 hover:bg-blue-700 text-white rounded py-1.5 px-1 text-[9px] font-bold flex flex-col items-center justify-center gap-0.5 shadow-sm ${isProcessingAny ? 'opacity-50 cursor-not-allowed' : ''}`} disabled={isProcessingAny}>
+                        <button onClick={handleGenerateAIAll} className={`bg-purple-600 hover:bg-purple-700 text-white rounded py-1.5 px-1 text-[9px] font-bold flex flex-col items-center justify-center gap-0.5 shadow-sm ${isProcessingAny ? 'opacity-50 cursor-not-allowed' : ''}`} disabled={isProcessingAny} title="Jana guna AI untuk semua hari">{isGeneratingAll ? <span className="animate-spin-slow inline-block">⏳</span> : <IconSparkles size={12} />}<span>SEMUA</span></button>
+                        <button onClick={handleDownloadAll} className={`bg-green-600 hover:bg-green-700 text-white rounded py-1.5 px-1 text-[9px] font-bold flex flex-col items-center justify-center gap-0.5 shadow-sm ${isProcessingAny ? 'opacity-50 cursor-not-allowed' : ''}`} disabled={isProcessingAny} title="Muat turun semua hari"><IconDownload size={12} /><span>SEMUA</span></button>
+                        <button onClick={handleSaveAll} className={`bg-blue-600 hover:bg-blue-700 text-white rounded py-1.5 px-1 text-[9px] font-bold flex flex-col items-center justify-center gap-0.5 shadow-sm ${isProcessingAny ? 'opacity-50 cursor-not-allowed' : ''}`} disabled={isProcessingAny} title="Simpan semua hari">
                           {isSaving ? <span className="animate-spin-slow">⏳</span> : <IconSave size={12} />}
                           <span>SEMUA</span>
                         </button>
@@ -2778,24 +3148,24 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
                     {dayColumns.map((col, colIndex) => (
                       <td key={colIndex} className={`sticky-footer sticky bottom-0 border-t border-r border-gray-300 p-2 ${col.catatan ? 'bg-gray-200' : 'bg-gray-50'}`}>
                         <div className={`flex items-center justify-between gap-1 ${col.catatan || isSaving ? 'opacity-50 pointer-events-none' : ''}`}>
-                          <button onClick={() => handleGenerateAI(colIndex)} className="h-8 w-8 flex items-center justify-center text-purple-600 hover:bg-purple-100 rounded" title="Jana AI" disabled={isSaving || isSwitchingContext || generatingIndex !== null || translatingIndex !== null || isMerging || undoingIndex !== null}>
+                          <button onClick={() => handleGenerateAI(colIndex)} className="h-8 w-8 flex items-center justify-center text-purple-600 hover:bg-purple-100 rounded" title="Jana guna AI" disabled={isSaving || isSwitchingContext || generatingIndex !== null || translatingIndex !== null || isMerging || undoingIndex !== null}>
                             {generatingIndex === colIndex ? <span className="animate-spin-slow inline-block">⏳</span> : <IconSparkles size={14} />}
                           </button>
                           {isTranslatedMap[colIndex] ? (
-                            <button onClick={() => handleUndoTranslation(colIndex)} className="h-8 w-8 flex items-center justify-center text-red-600 hover:bg-red-100 rounded" title="Kembalikan" disabled={isSaving || isSwitchingContext || undoingIndex !== null}>
+                            <button onClick={() => handleUndoTranslation(colIndex)} className="h-8 w-8 flex items-center justify-center text-red-600 hover:bg-red-100 rounded" title="Kembalikan teks asal" disabled={isSaving || isSwitchingContext || undoingIndex !== null}>
                               {undoingIndex === colIndex ? <span className="animate-spin-slow inline-block">⏳</span> : <IconUndo size={14} />}
                             </button>
                           ) : (
-                            <button onClick={() => handleTranslateDay(colIndex)} className="h-8 w-8 flex items-center justify-center text-indigo-600 hover:bg-indigo-100 rounded" title="Terjemah" disabled={isSaving || isSwitchingContext || translatingIndex !== null || generatingIndex !== null || isMerging || undoingIndex !== null}>
+                            <button onClick={() => handleTranslateDay(colIndex)} className="h-8 w-8 flex items-center justify-center text-indigo-600 hover:bg-indigo-100 rounded" title="Terjemah guna AI" disabled={isSaving || isSwitchingContext || translatingIndex !== null || generatingIndex !== null || isMerging || undoingIndex !== null}>
                               {translatingIndex === colIndex ? <span className="animate-spin-slow inline-block">⏳</span> : <IconGlobe size={14} />}
                             </button>
                           )}
                           {/* BUTANG GABUNG MASUK TEKS RPH */}
-                          <button onClick={() => handleOpenMergeModal(colIndex)} className="h-8 w-8 flex items-center justify-center text-teal-600 hover:bg-teal-100 rounded" title="Gabung Masuk Teks RPH" disabled={isProcessingAny}><IconPuzzle size={14} /></button>
+                          <button onClick={() => handleOpenMergeModal(colIndex)} className="h-8 w-8 flex items-center justify-center text-teal-600 hover:bg-teal-100 rounded" title="Gabung masuk teks RPH" disabled={isProcessingAny}><IconPuzzle size={14} /></button>
 
-                          <button onClick={() => handleCopyDay(colIndex)} className="h-8 w-8 flex items-center justify-center text-gray-500 hover:bg-gray-200 rounded" title="Salin" disabled={isProcessingAny}><IconCopy size={14} /></button>
-                          <button onClick={() => handlePasteDay(colIndex)} className="h-8 w-8 flex items-center justify-center text-orange-500 hover:bg-orange-100 rounded" title="Tampal" disabled={isProcessingAny}><IconPaste size={14} /></button>
-                          <button onClick={() => toggleDeleteMode(colIndex)} className={`h-8 w-8 flex items-center justify-center rounded transition-all ${deleteModes[colIndex] ? 'bg-red-500 text-white' : 'text-red-500 hover:bg-red-100'}`} title="Padam" disabled={isProcessingAny}><IconTrash size={14} /></button>
+                          <button onClick={() => handleCopyDay(colIndex)} className="h-8 w-8 flex items-center justify-center text-gray-500 hover:bg-gray-200 rounded" title="Salin semua kandungan RPH hari ini" disabled={isProcessingAny}><IconCopy size={14} /></button>
+                          <button onClick={() => handlePasteDay(colIndex)} className="h-8 w-8 flex items-center justify-center text-orange-500 hover:bg-orange-100 rounded" title="Tampal kandungan RPH yang disalin" disabled={isProcessingAny}><IconPaste size={14} /></button>
+                          <button onClick={() => toggleDeleteMode(colIndex)} className={`h-8 w-8 flex items-center justify-center rounded transition-all ${deleteModes[colIndex] ? 'bg-red-500 text-white' : 'text-red-500 hover:bg-red-100'}`} title="Mod Pilih Padam Kandungan" disabled={isProcessingAny}><IconTrash size={14} /></button>
                         </div>
                       </td>
                     ))}
