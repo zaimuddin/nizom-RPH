@@ -77,6 +77,12 @@ function doGet(e) {
     tema_ui: userInfo.tema_ui,
     // Heavy data (schedulesSummary, school info) will be loaded async via apiGetUserInfo()
   });
+  
+  // Add individual user data fields for safe template rendering (escaped output)
+  template.namaGuru = userInfo.nama_guru || '...';
+  template.jawatanGuru = userInfo.jawatan || '...';
+  template.urlFoto = userInfo.url_foto || ''; // Sanitized by getUserInfoLightweight()
+  
   template.appUrl = ScriptApp.getService().getUrl();
   template.namaSekolah = PropertiesService.getScriptProperties().getProperty('NAMA_SEKOLAH') || '';
 
@@ -93,6 +99,100 @@ function doGet(e) {
 
 function include(filename) {
   return HtmlService.createHtmlOutputFromFile(filename).getContent();
+}
+
+/**
+ * Validates and sanitizes a URL to prevent XSS attacks
+ * Only allows HTTPS URLs with proper structure
+ * @param {string} url - The URL to validate
+ * @return {string} - Sanitized URL or empty string if invalid
+ */
+function sanitizePhotoUrl(url) {
+  if (!url || typeof url !== 'string') {
+    return '';
+  }
+  
+  // Trim whitespace
+  url = url.trim();
+  
+  // Empty string is valid (will use default avatar)
+  if (url === '') {
+    return '';
+  }
+  
+  // Only allow https:// URLs (use startsWith for clarity and performance)
+  if (url.substring(0, 8) !== 'https://') {
+    Logger.log('Invalid URL scheme (non-HTTPS): ' + url);
+    return '';
+  }
+  
+  // Extract hostname/port portion (everything between https:// and first slash or end)
+  var hostnameMatch = url.match(/^https:\/\/([^\/]+)/);
+  if (!hostnameMatch) {
+    Logger.log('Invalid URL: cannot extract hostname: ' + url);
+    return '';
+  }
+  
+  var hostnamePart = hostnameMatch[1];
+  
+  // Check for invalid hostname patterns (combined for performance)
+  // Reject: consecutive dots, trailing dots, leading hyphens, hyphen before dot
+  if (hostnamePart.match(/(\.\.|\.($|-))|^-/)) {
+    Logger.log('Invalid hostname format (dots/hyphens): ' + hostnamePart);
+    return '';
+  }
+  
+  // Split hostname and port for separate validation
+  var hostnameOnly = hostnamePart;
+  var portOnly = '';
+  var colonIndex = hostnamePart.lastIndexOf(':');
+  
+  if (colonIndex !== -1) {
+    hostnameOnly = hostnamePart.substring(0, colonIndex);
+    portOnly = hostnamePart.substring(colonIndex + 1);
+    
+    // Validate port: must be numeric and in valid range (1-65535)
+    if (portOnly) {
+      if (!portOnly.match(/^\d+$/)) {
+        Logger.log('Invalid port (non-numeric or contains scheme): ' + portOnly);
+        return '';
+      }
+      var portNum = parseInt(portOnly, 10);
+      if (portNum < 1 || portNum > 65535) {
+        Logger.log('Invalid port number (out of range 1-65535): ' + portNum);
+        return '';
+      }
+    }
+  }
+  
+  // Validate hostname-only part with strict segment rules
+  // Each segment (between dots) must: start and end with alphanumeric, can have hyphens in middle
+  // Allows: example.com, cdn.example.com, a, example-site.co.uk
+  // Rejects: example-.com, -example.com, example.com-, a-.b
+  var segments = hostnameOnly.split('.');
+  for (var i = 0; i < segments.length; i++) {
+    var segment = segments[i];
+    // Each segment must start and end with alphanumeric (no leading/trailing hyphens)
+    if (!segment.match(/^[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?$/)) {
+      Logger.log('Invalid hostname segment: ' + segment);
+      return '';
+    }
+  }
+  
+  // Prevent dangerous characters and percent-encoded special chars
+  // Allow raw = ? & / in URLs (for query strings and paths)
+  // Block: quotes, angle brackets, backticks, parentheses, semicolons, braces, brackets
+  // Block percent-encoded: %0-1 (control chars, CRLF), %2x, %3x (except %3D =), %7x ranges
+  if (url.match(/['"`<>;\(\)\{\}\[\]]/) || 
+      url.match(/%[01][0-9A-F]|%2[0-9ACEFacef]|%3[BCbcEe]|%7[BCDbcd]/i)) {
+    Logger.log('Invalid URL contains HTML-sensitive or encoded special characters: ' + url);
+    return '';
+  }
+  
+  // Optional: Whitelist specific domains if needed
+  // For now, allow any HTTPS URL that passes validation
+  
+  return url;
 }
 
 /**
@@ -141,7 +241,7 @@ function getUserInfoLightweight() {
         panggilan: row[2],
         jawatan: row[3],
         sapaan: row[4],
-        url_foto: row[5],
+        url_foto: sanitizePhotoUrl(row[5]), // Sanitize photo URL to prevent XSS
         ia_pengesah_rph: String(row[6]).toLowerCase() === 'ya',
         ia_pentadbir_sekolah: String(row[7]).toLowerCase() === 'ya',
         ia_pengurus_nizom: String(row[8]).toLowerCase() === 'ya',
@@ -452,10 +552,13 @@ function apiSimpanProfil(payloadJson) {
 
     // Kemaskini kolum: C(panggilan), D(jawatan), E(sapaan), F(url_foto), K(tema_ui)
     // Index: 2, 3, 4, 5, 10
+    // Sanitize url_foto to prevent XSS and formula injection
+    var sanitizedUrlFoto = sanitizePhotoUrl(payload.url_foto || '');
+    
     sheet.getRange(rowIndex, 3).setValue(payload.panggilan);
     sheet.getRange(rowIndex, 4).setValue(payload.jawatan);
     sheet.getRange(rowIndex, 5).setValue(payload.sapaan);
-    sheet.getRange(rowIndex, 6).setValue(payload.url_foto);
+    sheet.getRange(rowIndex, 6).setValue(sanitizedUrlFoto);
     sheet.getRange(rowIndex, 11).setValue(payload.tema_ui);
 
     return { success: true, message: 'Profil berjaya dikemaskini.' };
