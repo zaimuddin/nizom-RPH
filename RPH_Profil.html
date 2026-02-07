@@ -322,27 +322,43 @@
         }
 
         setIsSaving(true);
-        google.script.run
-          .withSuccessHandler((res) => {
+        
+        if (window.google && window.google.script) {
+          google.script.run
+            .withSuccessHandler((res) => {
+              setIsSaving(false);
+              if (res.success) {
+                Swal.fire({
+                  title: 'Berjaya',
+                  text: res.message,
+                  icon: 'success',
+                  timer: 1500,
+                  showConfirmButton: false
+                });
+                setUserData(prev => ({ ...prev, ...formData }));
+              } else {
+                Swal.fire('Gagal', res.message, 'error');
+              }
+            })
+            .withFailureHandler((err) => {
+              setIsSaving(false);
+              Swal.fire('Ralat', 'Gagal menyimpan data.', 'error');
+            })
+            .apiSimpanProfil(JSON.stringify(formData));
+        } else {
+          // Local development mode - mock response
+          setTimeout(() => {
             setIsSaving(false);
-            if (res.success) {
-              Swal.fire({
-                title: 'Berjaya',
-                text: res.message,
-                icon: 'success',
-                timer: 1500,
-                showConfirmButton: false
-              });
-              setUserData(prev => ({ ...prev, ...formData }));
-            } else {
-              Swal.fire('Gagal', res.message, 'error');
-            }
-          })
-          .withFailureHandler((err) => {
-            setIsSaving(false);
-            Swal.fire('Ralat', 'Gagal menyimpan data.', 'error');
-          })
-          .apiSimpanProfil(JSON.stringify(formData));
+            Swal.fire({
+              title: 'Simulasi',
+              text: 'Profil disimpan (Local Mode)',
+              icon: 'info',
+              timer: 1500,
+              showConfirmButton: false
+            });
+            setUserData(prev => ({ ...prev, ...formData }));
+          }, 1000);
+        }
       };
 
       // 1. Check Access Denied ONLY after loading is finished
