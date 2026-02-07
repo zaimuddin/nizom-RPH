@@ -106,7 +106,7 @@ nizom-RPH/
 
 ### Configuration Files
 - **`appsscript.json`**: Apps Script configuration (timezone, runtime, web app settings)
-- **`appsscript.json`**: CLASP configuration for deployment and file management
+- **`.clasp.json`**: CLASP configuration for deployment and file management
 - **`.gemini/settings.json`**: AI integration settings and API key storage
 
 ### Development Environment
