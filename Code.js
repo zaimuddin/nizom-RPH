@@ -81,7 +81,7 @@ function doGet(e) {
   // Add individual user data fields for safe template rendering (escaped output)
   template.namaGuru = userInfo.nama_guru || '...';
   template.jawatanGuru = userInfo.jawatan || '...';
-  template.urlFoto = userInfo.url_foto || ''; // Sanitized during getUserInfoLightweight() call
+  template.urlFoto = userInfo.url_foto || ''; // Sanitized by getUserInfoLightweight()
   
   template.appUrl = ScriptApp.getService().getUrl();
   template.namaSekolah = PropertiesService.getScriptProperties().getProperty('NAMA_SEKOLAH') || '';
@@ -103,7 +103,7 @@ function include(filename) {
 
 /**
  * Validates and sanitizes a URL to prevent XSS attacks
- * Only allows HTTPS URLs from trusted domains
+ * Only allows HTTPS URLs with proper structure
  * @param {string} url - The URL to validate
  * @return {string} - Sanitized URL or empty string if invalid
  */
@@ -120,21 +120,28 @@ function sanitizePhotoUrl(url) {
     return '';
   }
   
-  // Only allow https:// URLs (strict lowercase matching)
-  if (!url.match(/^https:\/\//)) {
-    Logger.log('Invalid URL scheme (non-HTTPS): ' + url);
+  // Only allow https:// URLs with valid hostname (strict lowercase matching)
+  // Pattern: https:// followed by domain (not javascript:, data:, etc.)
+  if (!url.match(/^https:\/\/[a-zA-Z0-9][-a-zA-Z0-9.]*[a-zA-Z0-9]/)) {
+    Logger.log('Invalid URL scheme or hostname: ' + url);
     return '';
   }
   
-  // Validate URL format - basic check for valid characters
   // Prevent quotes, angle brackets, backticks, and other HTML-sensitive characters
-  if (url.match(/['"`<>]/)) {
-    Logger.log('Invalid URL contains HTML-sensitive characters: ' + url);
+  // Also check for percent-encoded versions to prevent bypass
+  if (url.match(/['"`<>]/) || url.match(/%3[CcEe]|%3[Ee]|%22|%27|%60/i)) {
+    Logger.log('Invalid URL contains HTML-sensitive or encoded characters: ' + url);
+    return '';
+  }
+  
+  // Prevent javascript: or data: schemes after https:// (e.g., https://javascript:alert(1))
+  if (url.match(/https:\/\/[^\/]*:/)) {
+    Logger.log('Invalid URL contains additional scheme: ' + url);
     return '';
   }
   
   // Optional: Whitelist specific domains if needed
-  // For now, allow any HTTPS URL that passes basic validation
+  // For now, allow any HTTPS URL that passes validation
   
   return url;
 }
