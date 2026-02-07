@@ -81,7 +81,7 @@ function doGet(e) {
   // Add individual user data fields for safe template rendering (escaped output)
   template.namaGuru = userInfo.nama_guru || '...';
   template.jawatanGuru = userInfo.jawatan || '...';
-  template.urlFoto = userInfo.url_foto || ''; // Already sanitized server-side
+  template.urlFoto = userInfo.url_foto || ''; // Sanitized during getUserInfoLightweight() call
   
   template.appUrl = ScriptApp.getService().getUrl();
   template.namaSekolah = PropertiesService.getScriptProperties().getProperty('NAMA_SEKOLAH') || '';
@@ -120,15 +120,15 @@ function sanitizePhotoUrl(url) {
     return '';
   }
   
-  // Only allow https:// URLs
-  if (!url.match(/^https:\/\//i)) {
+  // Only allow https:// URLs (strict lowercase matching)
+  if (!url.match(/^https:\/\//)) {
     Logger.log('Invalid URL scheme (non-HTTPS): ' + url);
     return '';
   }
   
   // Validate URL format - basic check for valid characters
-  // Prevent quotes, angle brackets, and other HTML-sensitive characters
-  if (url.match(/['"<>]/)) {
+  // Prevent quotes, angle brackets, backticks, and other HTML-sensitive characters
+  if (url.match(/['"`<>]/)) {
     Logger.log('Invalid URL contains HTML-sensitive characters: ' + url);
     return '';
   }
