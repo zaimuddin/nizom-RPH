@@ -40,6 +40,12 @@ nizom-RPH/
 ├── RPH_Urusnizom.html         # System administration page
 ├── AGENTS.md                  # AI agent guide (comprehensive documentation)
 ├── README.md                  # Project README
+├── PLAN.md                    # Performance optimization roadmap
+├── PHASE_1.4_IMPLEMENTATION.md # Progressive loading implementation
+├── PHASE_2_IMPLEMENTATION.md   # API optimization implementation
+├── PHASE_3_IMPLEMENTATION.md   # State management optimization
+├── PHASE_3.1_COMPLETION_REPORT.md # State migration completion report
+├── StrukturGoogleSheetContainer.md # Google Sheets database structure
 └── .github/
     └── copilot-instructions.md # This file
 ```
