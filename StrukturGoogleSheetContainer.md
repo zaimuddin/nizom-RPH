@@ -10,12 +10,12 @@
 | 4  | hari_cuti_minggu          | Jumaat, Sabtu, Ahad                        |
 | 5  | tarikh_mula_persekolahan  | Sunday, 30-Nov-2025 (Date picker)          |
 | 6  | tarikh_akhir_persekolahan | Thursday, 3-Dec-2026 (Date picker)         |
-| 7  | id_gsheet_rph             | 1UkMvsaStszlFsoJoVAP-l189yQQhJW-z          |
-| 8  | id_gdrive_folder_rph      | 1UkMvsaStszlFsoJoVAP-l189yQQhJa-z          |
-| 9  | id_gdrive_folder_salinan  | 1UkMvsaStszlFsoJoVAP-l189yQQhJq-z          |
-| 10 | id_gcalendar_rph          | 1UkMvsaStszlFsoJoVAP-l189yQQqhJW-z         |
-| 11 | id_gchat_rph              | 1UkMvsaStszlFsoJoVAP-l189qQQhJW-z          |
-| 12 | id_gdoc_templat_rph       | 1UkMvsaStszlFsoJoVAP-l189qQQhJW-z          |
+| 7  | id_gsheet_rph             | [GSHEET_ID_RPH]                            |
+| 8  | id_gdrive_folder_rph      | [GDRIVE_FOLDER_RPH_ID]                     |
+| 9  | id_gdrive_folder_salinan  | [GDRIVE_FOLDER_SALINAN_ID]                 |
+| 10 | id_gcalendar_rph          | [GCALENDAR_RPH_ID]                         |
+| 11 | id_gchat_rph              | [GCHAT_RPH_ID]                             |
+| 12 | id_gdoc_templat_rph       | [GDOC_TEMPLAT_RPH_ID]                      |
 
 ## Laporan struktur bagi sheet `RPH`
 
