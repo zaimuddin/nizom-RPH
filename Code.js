@@ -705,7 +705,7 @@ function apiRegisterTeacher(payloadJson) {
     // Now create Infrastructure
     // Pass the row data (reconstructed) to helper
     // Note: ensureTeacherInfrastructure expects full row data array at index position
-    var infrastructure = ensureTeacherInfrastructure(newEmail, newName, newRowIndex, newRow);
+    ensureTeacherInfrastructure(newEmail, newName, newRowIndex, newRow);
 
     return { success: true, message: 'Guru berjaya didaftarkan.' };
   } catch (e) {
