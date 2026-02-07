@@ -15,6 +15,7 @@
   <script defer crossorigin src="https://unpkg.com/umd-react/dist/react.production.min.js"></script>
   <script defer crossorigin src="https://unpkg.com/umd-react/dist/react-dom.production.min.js"></script>
   <script defer src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
   <!-- Fonts with Display Swap -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -259,14 +260,18 @@
         <div class="user-info">
           <div class="user-details">
             <p class="user-name">
-              <?!= typeof jsonUserData !== 'undefined' ? JSON.parse(jsonUserData).nama_guru || '...' : '...' ?>
+              <?= namaGuru ?>
             </p>
             <p class="user-role">
-              <?!= typeof jsonUserData !== 'undefined' ? JSON.parse(jsonUserData).jawatan || '...' : '...' ?>
+              <?= jawatanGuru ?>
             </p>
           </div>
           <div class="user-avatar">
-            <?!= typeof jsonUserData !== 'undefined' && JSON.parse(jsonUserData).url_foto ? '<img src="' + JSON.parse(jsonUserData).url_foto + '" alt="User">' : '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>' ?>
+            <? if (urlFoto) { ?>
+              <img src="<?= urlFoto ?>" alt="User">
+            <? } else { ?>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+            <? } ?>
           </div>
         </div>
       </div>

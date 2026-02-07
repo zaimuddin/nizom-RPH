@@ -124,7 +124,7 @@
         <p>Salin kandungan fail berikut ke dalam editor GAS:</p>
         <ul>
             <li>
-                <p><code>Code.gs</code> (Fail pelayan utama).</p>
+                <p><code>Code.js</code> (Fail pelayan utama).</p>
             </li>
             <li>
                 <p>Buat fail HTML baharu untuk: <code>index.html</code>, <code>RPH_Jadual.html</code>,
@@ -133,7 +133,7 @@
         </ul>
     </li>
     <li>
-        <p>Pastikan nama fail adalah tepat seperti dalam kod <code>Code.gs</code> fungsi <code>doGet</code>.</p>
+        <p>Pastikan nama fail adalah tepat seperti dalam kod <code>Code.js</code> fungsi <code>doGet</code>.</p>
     </li>
 </ol>
 <h3>Langkah 3: Konfigurasi API Key</h3>
@@ -188,7 +188,7 @@
 </ol>
 <h2>🔒 Struktur Keselamatan</h2>
 <h3>Pengesahan Pengguna</h3>
-<p>Sistem menggunakan fungsi <code>Session.getActiveUser().getEmail()</code> dalam <code>Code.gs</code>.</p>
+<p>Sistem menggunakan fungsi <code>Session.getActiveUser().getEmail()</code> dalam <code>Code.js</code>.</p>
 <ul>
     <li>
         <p>Sistem akan menyemak sama ada emel pengguna wujud dalam tab <code>SenaraiGuru</code>.</p>
