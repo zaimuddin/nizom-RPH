@@ -17,9 +17,11 @@
 
 ### Key Libraries
 - **React/ReactDOM**: `https://unpkg.com/umd-react/dist/...` (loaded via CDN with defer)
-- **Babel**: In-browser JSX transpilation
+- **Babel**: In-browser JSX transpilation (trade-off for no-build-step architecture)
 - **SweetAlert2**: Alert dialogs (`https://cdn.jsdelivr.net/npm/sweetalert2@11`)
 - **Flatpickr**: Date picker (only in RPH_Urusnizom.html)
+
+> **Note**: In-browser JSX transpilation is a deliberate trade-off for zero-build simplicity. While it impacts initial load time, the serverless Google Apps Script architecture and CDN delivery optimize overall performance.
 
 ## Project Structure
 
@@ -98,7 +100,7 @@ function apiNewFunction(payloadJson) {
 #### State Management - CRITICAL
 **⚠️ We have migrated to useReducer architecture - DO NOT use useState**
 
-- **ALWAYS use `useReducer`** for state management (96% reduction in useState achieved)
+- **ALWAYS use `useReducer`** for state management (achieved 96% reduction in useState declarations - from 25+ useState calls down to 1 per major component)
 - Use React Context for global state sharing
 - Define reducer functions with clear action types
 - Memoize expensive computations
