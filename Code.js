@@ -120,8 +120,8 @@ function sanitizePhotoUrl(url) {
     return '';
   }
   
-  // Only allow https:// URLs (strict lowercase matching)
-  if (!url.match(/^https:\/\//)) {
+  // Only allow https:// URLs (use startsWith for clarity and performance)
+  if (url.substring(0, 8) !== 'https://') {
     Logger.log('Invalid URL scheme (non-HTTPS): ' + url);
     return '';
   }
@@ -151,10 +151,17 @@ function sanitizePhotoUrl(url) {
     hostnameOnly = hostnamePart.substring(0, colonIndex);
     portOnly = hostnamePart.substring(colonIndex + 1);
     
-    // If port exists, validate it's purely numeric
-    if (portOnly && !portOnly.match(/^\d+$/)) {
-      Logger.log('Invalid port (non-numeric or contains scheme): ' + portOnly);
-      return '';
+    // Validate port: must be numeric and in valid range (1-65535)
+    if (portOnly) {
+      if (!portOnly.match(/^\d+$/)) {
+        Logger.log('Invalid port (non-numeric or contains scheme): ' + portOnly);
+        return '';
+      }
+      var portNum = parseInt(portOnly, 10);
+      if (portNum < 1 || portNum > 65535) {
+        Logger.log('Invalid port number (out of range 1-65535): ' + portNum);
+        return '';
+      }
     }
   }
   
@@ -175,9 +182,9 @@ function sanitizePhotoUrl(url) {
   // Prevent dangerous characters and percent-encoded special chars
   // Allow raw = ? & / in URLs (for query strings and paths)
   // Block: quotes, angle brackets, backticks, parentheses, semicolons, braces, brackets
-  // Block their percent-encoded forms: %2x, %3x (except %3D =), %7x ranges
+  // Block percent-encoded: %0-1 (control chars, CRLF), %2x, %3x (except %3D =), %7x ranges
   if (url.match(/['"`<>;\(\)\{\}\[\]]/) || 
-      url.match(/%2[0-9ACEFacef]|%3[BCbcEe]|%7[BCDbcd]/i)) {
+      url.match(/%[01][0-9A-F]|%2[0-9ACEFacef]|%3[BCbcEe]|%7[BCDbcd]/i)) {
     Logger.log('Invalid URL contains HTML-sensitive or encoded special characters: ' + url);
     return '';
   }
