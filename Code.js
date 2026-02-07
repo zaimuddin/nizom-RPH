@@ -121,21 +121,22 @@ function sanitizePhotoUrl(url) {
   }
   
   // Only allow https:// URLs with valid hostname (strict lowercase matching)
-  // Pattern: https:// followed by domain (not javascript:, data:, etc.)
-  if (!url.match(/^https:\/\/[a-zA-Z0-9][-a-zA-Z0-9.]*[a-zA-Z0-9]/)) {
+  // Pattern: https:// followed by valid domain name (allows single-char hostnames)
+  if (!url.match(/^https:\/\/[a-zA-Z0-9]([-a-zA-Z0-9.]*[a-zA-Z0-9])?/)) {
     Logger.log('Invalid URL scheme or hostname: ' + url);
     return '';
   }
   
-  // Prevent quotes, angle brackets, backticks, and other HTML-sensitive characters
-  // Also check for percent-encoded versions to prevent bypass
-  if (url.match(/['"`<>]/) || url.match(/%3[CcEe]|%3[Ee]|%22|%27|%60/i)) {
+  // Prevent quotes, angle brackets, backticks, and percent-encoded versions
+  if (url.match(/['"`<>]/) || url.match(/%3[CcEe]|%22|%27|%60/i)) {
     Logger.log('Invalid URL contains HTML-sensitive or encoded characters: ' + url);
     return '';
   }
   
-  // Prevent javascript: or data: schemes after https:// (e.g., https://javascript:alert(1))
-  if (url.match(/https:\/\/[^\/]*:/)) {
+  // Prevent dangerous schemes after hostname (javascript:, data:, vbscript:)
+  // Block alphabetic schemes but allow numeric ports (:443, :8080)
+  // Match pattern: non-slash characters, followed by letter(s), colon, then non-digit
+  if (url.match(/https:\/\/[^\/]*[a-z]+:[^0-9]/i)) {
     Logger.log('Invalid URL contains additional scheme: ' + url);
     return '';
   }
