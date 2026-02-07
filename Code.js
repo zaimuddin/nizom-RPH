@@ -135,29 +135,43 @@ function sanitizePhotoUrl(url) {
   
   var hostnamePart = hostnameMatch[1];
   
-  // Validate hostname format: alphanumeric start, no consecutive dots, alphanumeric end
-  // Allows: example.com, cdn.example.com, a, example.com:8080
-  if (!hostnamePart.match(/^[a-zA-Z0-9]([a-zA-Z0-9-]*\.?)*[a-zA-Z0-9]*(:\d+)?$/)) {
-    Logger.log('Invalid hostname format: ' + hostnamePart);
+  // Check for invalid hostname patterns first
+  // Reject: consecutive dots, trailing dots, leading hyphens, trailing hyphens
+  if (hostnamePart.match(/\.\./) || hostnamePart.match(/\.$/) || hostnamePart.match(/^-/) || hostnamePart.match(/-\./)) {
+    Logger.log('Invalid hostname format (dots/hyphens): ' + hostnamePart);
     return '';
   }
   
-  // Check for consecutive dots in hostname
-  if (hostnamePart.match(/\.\./)) {
-    Logger.log('Invalid hostname contains consecutive dots: ' + hostnamePart);
+  // Split hostname and port for separate validation
+  var hostnameOnly = hostnamePart;
+  var portOnly = '';
+  var colonIndex = hostnamePart.lastIndexOf(':');
+  
+  if (colonIndex !== -1) {
+    hostnameOnly = hostnamePart.substring(0, colonIndex);
+    portOnly = hostnamePart.substring(colonIndex + 1);
+    
+    // If port exists, validate it's purely numeric
+    if (portOnly && !portOnly.match(/^\d+$/)) {
+      Logger.log('Invalid port (non-numeric or contains scheme): ' + portOnly);
+      return '';
+    }
+  }
+  
+  // Validate hostname-only part: alphanumeric, hyphens, dots (no trailing dot checked above)
+  // Allows: example.com, cdn.example.com, a, example-site.co.uk
+  if (!hostnameOnly.match(/^[a-zA-Z0-9]([a-zA-Z0-9-]*\.)*[a-zA-Z0-9-]*$/)) {
+    Logger.log('Invalid hostname format: ' + hostnameOnly);
     return '';
   }
   
-  // Check for dangerous schemes in hostname portion (javascript:, data:, vbscript:)
-  // Block alphabetic characters followed by colon (excluding port numbers)
-  if (hostnamePart.match(/[a-z]+:[^0-9]/i)) {
-    Logger.log('Invalid hostname contains scheme: ' + hostnamePart);
-    return '';
-  }
-  
-  // Prevent quotes, angle brackets, backticks, and percent-encoded versions anywhere in URL
-  if (url.match(/['"`<>]/) || url.match(/%3[CcEe]|%22|%27|%60/i)) {
-    Logger.log('Invalid URL contains HTML-sensitive or encoded characters: ' + url);
+  // Prevent dangerous characters and percent-encoded special chars
+  // Allow raw = ? & / in URLs (for query strings and paths)
+  // Block: quotes, angle brackets, backticks, parentheses, semicolons, braces, brackets
+  // Block their percent-encoded forms: %2x, %3x (except %3D =), %7x ranges
+  if (url.match(/['"`<>;\(\)\{\}\[\]]/) || 
+      url.match(/%2[0-9ACEFacef]|%3[BCbcEe]|%7[BCDbcd]/i)) {
+    Logger.log('Invalid URL contains HTML-sensitive or encoded special characters: ' + url);
     return '';
   }
   
