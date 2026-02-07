@@ -1,0 +1,7 @@
+# Ignore all dot files and folders
+.*
+**/.*
+
+# Ignore .history folder and contents
+.history
+.history/**

@@ -1,0 +1,1703 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <base target="_top">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>nizom Rekod RPH</title>
+
+  <!-- Preload Critical Resources -->
+  <link rel="preload" href="https://unpkg.com/umd-react/dist/react.production.min.js" as="script" crossorigin>
+  <link rel="preload" href="https://unpkg.com/umd-react/dist/react-dom.production.min.js" as="script" crossorigin>
+
+  <!-- Async Scripts with Defer -->
+  <script defer src="https://cdn.tailwindcss.com"></script>
+  <script defer crossorigin src="https://unpkg.com/umd-react/dist/react.production.min.js"></script>
+  <script defer crossorigin src="https://unpkg.com/umd-react/dist/react-dom.production.min.js"></script>
+  <script defer src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+  <!-- Fonts with Display Swap -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+    rel="stylesheet">
+
+  <style>
+    body {
+      background-color: #f8fafc;
+      font-family: 'Inter', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .font-calibri {
+      font-family: 'Calibri', 'Segoe UI', sans-serif;
+    }
+
+    /* Scrollbar Halus */
+    .custom-scrollbar::-webkit-scrollbar {
+      height: .625rem;
+      width: .625rem;
+    }
+
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: .3125rem;
+      border: .125rem solid #f1f5f9;
+    }
+
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    /* Animasi */
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: scale(0.98);
+      }
+
+      to {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+
+    .animate-fadeIn {
+      animation: fadeIn 0.2s ease-out forwards;
+    }
+
+    /* Sticky Positioning Logic */
+    th.sticky-corner {
+      z-index: 40;
+    }
+
+    th.sticky-header {
+      z-index: 30;
+    }
+
+    td.sticky-col {
+      z-index: 20;
+    }
+
+    .bg-theme-rekod {
+      background: linear-gradient(to bottom, #cb60b3 0%, #ad1283 50%, #de47ac 100%);
+    }
+
+    .text-theme-rekod {
+      color: #ad1283;
+    }
+
+    .border-theme-rekod {
+      border-color: #ad1283;
+    }
+
+    /* Static Shell */
+    #static-shell {
+      min-height: 100vh;
+      background-color: #f8fafc;
+    }
+
+    #static-shell .header {
+      background-color: white;
+      border-bottom: 1px solid #e5e7eb;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+
+    #static-shell .header-content {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 0 1rem;
+      height: 4rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+    }
+
+    @media (min-width: 640px) {
+      #static-shell .header-content {
+        justify-content: space-between;
+      }
+    }
+
+    #static-shell.hidden {
+      display: none;
+    }
+
+    #root:empty {
+      display: none;
+    }
+  </style>
+</head>
+
+<body>
+  <div id="static-shell">
+    <header class="header">
+      <div class="header-content">
+        <div style="display: flex; align-items: center; gap: 0.75rem;">
+          <div
+            style="width: 3rem; height: 2.25rem; background: linear-gradient(to bottom, #cb60b3 0%, #ad1283 50%, #de47ac 100%); border-radius: 0.5rem; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); cursor: pointer;"
+            onclick="window.top.location.href='<?= appUrl ?>'">
+            <span style="color: white; font-weight: 900; font-size: 0.75rem; letter-spacing: 0.05em;">nRPH</span>
+          </div>
+          <div>
+            <h1
+              style="font-size: 1.125rem; font-weight: 900; letter-spacing: -0.025em; color: #1f2937; line-height: 1; margin: 0;">
+              nizom <span style="color: #ad1283;">Rekod</span> RPH</h1>
+            <p style="font-size: 0.625rem; color: #6b7280; font-weight: 500; margin: 0;">
+              <?= namaSekolah ?>
+            </p>
+          </div>
+        </div>
+        <div
+          style="display: flex; align-items: center; gap: 0.5rem; padding-left: 0.25rem; margin-left: 0; border-left: 1px solid #d1d5db; background-color: #f3f4f6; padding: 0.25rem; border-radius: 0.5rem;">
+          <div style="text-align: right; display: none;" class="sm-block">
+            <p style="font-size: 0.75rem; font-weight: 700; color: #111827; line-height: 1; margin: 0;">
+              <?!= typeof jsonUserData !== 'undefined' ? JSON.parse(jsonUserData).nama_guru || '...' : '...' ?>
+            </p>
+            <p style="font-size: 0.625rem; color: #6b7280; font-weight: 500; line-height: 1; margin-top: 0.125rem;">
+              <?!= typeof jsonUserData !== 'undefined' ? JSON.parse(jsonUserData).jawatan || '...' : '...' ?>
+            </p>
+          </div>
+          <div
+            style="height: 2.25rem; width: 2.25rem; background-color: white; border-radius: 9999px; display: flex; align-items: center; justify-content: center; border: 1px solid #e5e7eb; color: #4b5563; overflow: hidden;"
+            title="Profil Guru">
+            <?!= typeof jsonUserData !== 'undefined' && JSON.parse(jsonUserData).url_foto ? '<img src="' + JSON.parse(jsonUserData).url_foto + '" alt="User" style="width: 100%; height: 100%; object-fit: cover;" />' : '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>' ?>
+          </div>
+        </div>
+      </div>
+      <style>
+        @media (min-width: 640px) {
+          .sm-block {
+            display: block !important;
+          }
+
+          #static-shell .header-content>div:last-child {
+            padding-left: 0.75rem;
+            margin-left: 0.25rem;
+            border-left: none;
+          }
+        }
+      </style>
+    </header>
+    <main style="max-width: 1400px; margin: 2rem auto; padding: 0 1rem;"></main>
+    </main>
+  </div>
+  <div id="root"></div>
+  <script>
+    (function () {
+      function showReactApp() {
+        const s = document.getElementById('static-shell'),
+          r = document.getElementById('root');
+        if (r && r.children.length > 0) {
+          s.classList.add('hidden');
+          r.style.display = 'block';
+        }
+      }
+      const o = new MutationObserver(function (m) {
+        m.forEach(function (u) {
+          if (u.addedNodes.length > 0) {
+            showReactApp();
+            o.disconnect();
+          }
+        });
+      });
+      const e = document.getElementById('root');
+      if (e) o.observe(e, { childList: true });
+      setTimeout(function () { if (e && e.children.length > 0) showReactApp(); }, 5000);
+    })();
+  </script>
+
+  <script type="text/babel">
+    const { useState, useEffect, useMemo, useRef } = React;
+    const { createPortal } = ReactDOM;
+
+    // --- 0. LOCAL STORAGE UTILITIES ---
+    const TTL = 21600 * 1000; // 6 Jam (Sama dengan Cache GAS)
+    const setWithExpiry = (key, value) => {
+      const now = new Date();
+      const item = {
+        value: value,
+        expiry: now.getTime() + TTL,
+      };
+      localStorage.setItem(key, JSON.stringify(item));
+    };
+
+    const getWithExpiry = (key) => {
+      const itemStr = localStorage.getItem(key);
+      if (!itemStr) return null;
+      try {
+        const item = JSON.parse(itemStr);
+        const now = new Date();
+        if (now.getTime() > item.expiry) {
+          localStorage.removeItem(key);
+          return null;
+        }
+        return item.value;
+      } catch (e) {
+        localStorage.removeItem(key);
+        return null;
+      }
+    };
+
+    // --- 1. IKON SVG ---
+    const IconChevronDown = ({ size = 16, className }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="m6 9 6 6 6-6" /></svg>;
+    const IconFilter = ({ size = 16, className }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" /></svg>;
+    const IconCheck = ({ size = 16, className }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className={className}><polyline points="20 6 9 17 4 12" /></svg>;
+    const IconX = ({ size = 16, className }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M18 6 6 18" /><path d="m6 6 18 12" /></svg>;
+    const IconStar = ({ size = 14, className }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" stroke="none" className={className}><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" /></svg>;
+    const IconConstruction = ({ size = 14, className }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><rect x="2" y="6" width="20" height="8" rx="1" /><path d="M17 14v7" /><path d="M7 14v7" /><path d="M17 3v3" /><path d="M7 3v3" /><path d="M10 14 2.3 6.3" /><path d="m14 6 7.7 7.7" /><path d="m8 6 8 8" /></svg>;
+    const IconUser = ({ size = 20, className }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>;
+    const IconMail = ({ size = 14, className }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><rect width="20" height="16" x="2" y="4" rx="2" /><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" /></svg>;
+    const IconDownload = ({ size = 14, className }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" x2="12" y1="15" y2="3" /></svg>;
+    const IconFileText = ({ size = 16, className }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z" /><polyline points="14 2 14 8 20 8" /><line x1="16" x2="8" y1="13" y2="13" /><line x1="16" x2="8" y1="17" y2="17" /><line x1="10" x2="8" y1="9" y2="9" /></svg>;
+    const IconPaperJet = ({ size = 12, className }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="m22 2-7 20-4-9-9-4Z" /><path d="M22 2 11 13" /></svg>;
+    const IconCalendar = ({ size = 14, className }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>;
+
+
+    // --- 2. DATA UTILITI ---
+
+    const TEACHERS = [
+      { id: 1, name: "USTAZ ZAIMUDDIN HASSAN", role: "Guru Bahasa Arab" },
+      { id: 2, name: "AHMAD ALBAB BIN SYAWAL", role: "Guru Kanan Bahasa" },
+      { id: 3, name: "KASSIM SELAMAT BIN OSMAN SELAMAT", role: "Guru Akademik" },
+      { id: 4, name: "SABARIAH BINTI MANSOOR", role: "Guru Akademik" },
+      { id: 5, name: "AMRAN BIN LEBAI SALLEH", role: "Guru Akademik" },
+      { id: 6, name: "SAZALI BIN HASSAN", role: "Guru Cemerlang" },
+      { id: 7, name: "CIKGU SHAARI SULEIMAN", role: "Guru Akademik" },
+    ];
+
+    const SUBJECTS = ["Bahasa Melayu", "Bahasa Arab", "Pendidikan Islam", "PJPK", "Sejarah", "Matematik", "Sains", "Geografi"];
+    const FORMS = ["1", "2", "3", "4", "5"];
+
+    const getSubjectColor = (subject) => {
+      const colors = [
+        "bg-amber-50 border-amber-200 text-amber-900",
+        "bg-emerald-50 border-emerald-200 text-emerald-900",
+        "bg-lime-50 border-lime-200 text-lime-900",
+        "bg-sky-50 border-sky-200 text-sky-900",
+        "bg-rose-50 border-rose-200 text-rose-900",
+        "bg-violet-50 border-violet-200 text-violet-900",
+      ];
+      let hash = 0;
+      for (let i = 0; i < subject.length; i++) hash = subject.charCodeAt(i) + ((hash << 5) - hash);
+      return colors[Math.abs(hash) % colors.length];
+    };
+
+    const generateWeeks = () => {
+      const weeks = [];
+      let currentDate = new Date('2026-01-04');
+      let weekNum = 1;
+      while (currentDate.getFullYear() === 2026) {
+        const endDate = new Date(currentDate);
+        endDate.setDate(endDate.getDate() + 6);
+        const formatDate = (d) => `${d.getDate()}/${d.getMonth() + 1}`;
+        weeks.push({
+          label: `M${weekNum}: ${formatDate(currentDate)}-${formatDate(endDate)}`,
+          value: `week-${weekNum}`,
+          startDate: currentDate.toISOString().split('T')[0], // Tambah startDate untuk kiraan tarikh
+        });
+        currentDate = new Date(endDate);
+        currentDate.setDate(currentDate.getDate() + 1);
+        weekNum++;
+      }
+      return weeks;
+    };
+
+    const generateMockRPH = () => {
+      const data = {};
+
+      const createRPH = (subj, clsForm, clsName, isComplete = true) => ({
+        id: `rph-${Math.random()}`,
+        status: isComplete ? "SELESAI" : "BELUM",
+        subject: subj,
+        shortSubject: subj.match(/\b(\w)/g).join('').toUpperCase(),
+        className: `${clsForm} ${clsName}`,
+        verified: isComplete && Math.random() > 0.6,
+        content: {
+          topik: "Contoh Topik Pembelajaran",
+          objektif: "Murid dapat menguasai sekurang-kurangnya 3 isi pelajaran.",
+          aktiviti: "1. Set Induksi\n2. Aktiviti Berkumpulan\n3. Pembentangan\n4. Penutup",
+          refleksi: "Objektif tercapai bagi 25/30 murid."
+        }
+      });
+
+      TEACHERS.forEach(t => {
+        data[t.id] = [[], [], [], [], []];
+
+        if (t.id === 1) {
+          data[t.id][1].push(createRPH("Bahasa Melayu", "5", "Cempaka"));
+          data[t.id][1].push(createRPH("Bahasa Melayu", "5", "Fairus"));
+          data[t.id][1].push(createRPH("Sejarah", "4", "Anggerik", false));
+          data[t.id][0].push(createRPH("Bahasa Melayu", "3", "Bestari"));
+        }
+        else {
+          [0, 1, 2, 3, 4].forEach(dayIdx => {
+            const count = Math.random() > 0.7 ? Math.floor(Math.random() * 4) : (Math.random() > 0.4 ? 1 : 0);
+            for (let i = 0; i < count; i++) {
+              const subj = SUBJECTS[Math.floor(Math.random() * SUBJECTS.length)];
+              const form = FORMS[Math.floor(Math.random() * FORMS.length)];
+              const cls = ["Al-Farabi", "Al-Ghazali", "Ibnu Sina", "Ar-Razi"][Math.floor(Math.random() * 4)];
+              const isDone = Math.random() > 0.2;
+              data[t.id][dayIdx].push(createRPH(subj, form, cls, isDone));
+            }
+          });
+        }
+      });
+      return data;
+    };
+
+    // --- 3. KOMPONEN KECIL ---
+
+    function HeaderDropdown({ value, options, onChange, alignRight = false }) {
+      const [isOpen, setIsOpen] = useState(false);
+      const containerRef = useRef(null);
+      const [coords, setCoords] = useState({ top: 0, left: 0, width: 0 });
+
+      const updateCoords = () => {
+        if (containerRef.current) {
+          const rect = containerRef.current.getBoundingClientRect();
+          setCoords({
+            top: rect.bottom + window.scrollY,
+            left: alignRight ? rect.right + window.scrollX - 220 : rect.left + window.scrollX,
+            width: 220
+          });
+        }
+      };
+
+      useEffect(() => {
+        if (isOpen) {
+          updateCoords();
+          window.addEventListener('scroll', updateCoords, true);
+          window.addEventListener('resize', updateCoords);
+        }
+        return () => {
+          window.removeEventListener('scroll', updateCoords, true);
+          window.removeEventListener('resize', updateCoords);
+        };
+      }, [isOpen]);
+
+      useEffect(() => {
+        const handleClickOutside = (e) => {
+          const portal = document.getElementById('dropdown-portal');
+          if (containerRef.current && !containerRef.current.contains(e.target) && (!portal || !portal.contains(e.target))) {
+            setIsOpen(false);
+          }
+        };
+        if (isOpen) document.addEventListener('mousedown', handleClickOutside);
+        return () => document.removeEventListener('mousedown', handleClickOutside);
+      }, [isOpen]);
+
+      const selectedLabel = options.find(o => o.value === value)?.label || value;
+
+      const dropdownMenu = isOpen ? createPortal(
+        <div
+          id="dropdown-portal"
+          className="absolute z-[9999] bg-white border border-gray-200 rounded-lg shadow-xl max-h-80 overflow-y-auto animate-fadeIn custom-scrollbar"
+          style={{ top: coords.top + 4, left: coords.left - 30, width: coords.width + 40 }}
+        >
+          {options.map((opt) => (
+            <button
+              key={opt.value}
+              onClick={() => { onChange(opt.value); setIsOpen(false); }}
+              className={`w-full text-left px-4 py-2 text-xs font-semibold border-b border-gray-100 last:border-0 hover:bg-blue-50 transition-colors ${value === opt.value ? 'bg-blue-50 text-blue-700' : 'text-gray-700'}`}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>,
+        document.body
+      ) : null;
+
+      return (
+        <div ref={containerRef} className="relative inline-block">
+          <button
+            onClick={() => setIsOpen(!isOpen)}
+            className="flex items-center gap-2 bg-white border border-gray-300 hover:border-blue-400 hover:shadow-sm px-4 py-1.5 rounded-lg transition-all group"
+          >
+            <span className="text-xs font-bold text-gray-700 group-hover:text-blue-700 truncate max-w-[15.9375rem]">{selectedLabel}</span>
+            <IconChevronDown size={14} className="text-gray-400 group-hover:text-blue-500" />
+          </button>
+          {dropdownMenu}
+        </div>
+      );
+    }
+
+    function MultiSelect({ label, options, selected, onChange }) {
+      const [isOpen, setIsOpen] = useState(false);
+      const containerRef = useRef(null);
+
+      useEffect(() => {
+        const handleClick = (e) => {
+          if (containerRef.current && !containerRef.current.contains(e.target)) setIsOpen(false);
+        };
+        document.addEventListener("mousedown", handleClick);
+        return () => document.removeEventListener("mousedown", handleClick);
+      }, []);
+
+      const toggle = (opt) => {
+        if (selected.includes(opt)) onChange(selected.filter(s => s !== opt));
+        else onChange([...selected, opt]);
+      };
+
+      const displayLabel = selected.length > 0 ? selected.join(', ') : label;
+
+      return (
+        <div ref={containerRef} className="relative w-full h-full">
+          <button
+            onClick={() => setIsOpen(!isOpen)}
+            className="w-full h-full flex justify-between items-center bg-white border border-gray-300 px-3 py-2 rounded-lg text-xs font-semibold text-gray-600 hover:border-blue-400 hover:shadow-sm transition-all"
+            title={selected.length > 0 ? displayLabel : label}
+          >
+            <span className="truncate block max-w-full text-left">
+              {displayLabel}
+            </span>
+            <IconFilter size={12} className="text-gray-400 flex-shrink-0 ml-2" />
+          </button>
+          {isOpen && (
+            <div className="absolute top-full left-0 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-xl z-50 max-h-60 overflow-y-auto p-1 custom-scrollbar">
+              {options.map(opt => (
+                <div key={opt} onClick={() => toggle(opt)} className="flex items-center gap-2 px-2 py-2 hover:bg-gray-50 cursor-pointer rounded text-xs select-none">
+                  <div className={`w-3 h-3 border rounded flex items-center justify-center ${selected.includes(opt) ? 'bg-fuchsia-700 border-fuchsia-700' : 'border-gray-300'}`}>
+                    {selected.includes(opt) && <IconCheck size={10} className="text-white" />}
+                  </div>
+                  <span className="text-gray-700">{opt}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    function TeacherHeaderFilter({ options, selectedIds, onChange }) {
+      const [isOpen, setIsOpen] = useState(false);
+      const containerRef = useRef(null);
+
+      useEffect(() => {
+        const handleClick = (e) => {
+          if (containerRef.current && !containerRef.current.contains(e.target)) setIsOpen(false);
+        };
+        document.addEventListener("mousedown", handleClick);
+        return () => document.removeEventListener("mousedown", handleClick);
+      }, []);
+
+      const toggleTeacher = (id) => {
+        if (selectedIds.includes(id)) {
+          onChange(selectedIds.filter(tid => tid !== id));
+        } else {
+          onChange([...selectedIds, id]);
+        }
+      };
+
+      const isFiltered = selectedIds.length > 0;
+
+      return (
+        <div ref={containerRef} className="relative inline-block w-full">
+          <button
+            onClick={() => setIsOpen(!isOpen)}
+            className="w-full flex items-center justify-between hover:bg-gray-200 p-1.5 rounded transition-colors group"
+          >
+            <div className="flex items-center gap-2 overflow-hidden">
+              <IconUser size={16} className="text-gray-500 flex-shrink-0" />
+              <span className="text-xs font-black text-gray-700 uppercase tracking-widest truncate">
+                {isFiltered ? 'GURU (Ditapis)' : 'GURU'}
+              </span>
+            </div>
+            <IconFilter size={12} className={`flex-shrink-0 transition-colors ${isFiltered ? 'text-fuchsia-700' : 'text-gray-400 group-hover:text-gray-600'}`} />
+          </button>
+
+          {isOpen && (
+            <div className="absolute top-full left-0 mt-1 w-64 bg-white border border-gray-200 rounded-lg shadow-xl z-50 max-h-60 overflow-y-auto p-1 custom-scrollbar font-normal text-left">
+              <div
+                onClick={() => { onChange([]); setIsOpen(false); }}
+                className="px-3 py-2 hover:bg-red-50 text-red-600 cursor-pointer rounded text-xs font-bold border-b border-gray-100 mb-1"
+              >
+                Reset Tapisan (Papar Semua)
+              </div>
+              {options.map(t => {
+                const isSelected = selectedIds.includes(t.id);
+                return (
+                  <div
+                    key={t.id}
+                    onClick={() => toggleTeacher(t.id)}
+                    className={`px-3 py-2 hover:bg-pink-50 cursor-pointer rounded text-xs flex items-center gap-2 mb-0.5 ${isSelected ? 'bg-fuchsia-50 text-fuchsia-700 font-bold' : 'text-gray-700'}`}
+                  >
+                    <div className={`w-3 h-3 border rounded flex items-center justify-center bg-white ${isSelected ? 'border-fuchsia-700' : 'border-gray-300'}`}>
+                      {isSelected && <IconCheck size={10} className="text-fuchsia-700" />}
+                    </div>
+                    {t.name}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    function RPHModal({ rph, weekText, dateLabel, onClose, onVerify }) {
+      if (!rph) return null;
+
+      // Helper: Text Direction
+      const getGlobalTextDir = (lang) => {
+        const safeLang = (lang || "").toLowerCase();
+        return (safeLang.includes('jawi') || safeLang === 'ba' || safeLang.includes('arab')) ? 'rtl' : 'ltr';
+      };
+      // Determine direction
+      const direction = getGlobalTextDir(rph.language);
+      const isRTL = direction === 'rtl';
+
+      // Format Tarikh
+      const displayDate = rph.date ? new Date(rph.date).toLocaleDateString('ms-MY', { day: '2-digit', month: '2-digit', year: 'numeric' }) : (dateLabel ? `${dateLabel}/2026` : '-');
+
+      // Handle Content Structure (Array vs Object vs Undefined)
+      let contentList = [];
+      if (Array.isArray(rph.content)) {
+        contentList = rph.content;
+      } else if (typeof rph.content === 'object' && rph.content !== null) {
+        contentList = Object.keys(rph.content).map(k => ({ key: k, content: rph.content[k] }));
+      }
+
+      // Extract 'Masa' if valid
+      let masaVal = "";
+      const masaObj = contentList.find(c => c.key.toLowerCase() === 'masa');
+      if (masaObj) {
+        masaVal = "Masa: " + masaObj.content.replace(/^-/, '').trim();
+        // Optional: Remove Masa from main list if shown in header.
+        // NOTE: Requirement says "content keys... mestilah disusun mengikut susunan asal" BUT also "Excluded keys...dikekalkan".
+        // Since User said "Pastikan excludedKeys...dikekalkan", we filter standard ones.
+      }
+
+      const excludedKeys = ['subject', 'className', 'date', 'teacher', 'Mata pelajaran', 'Kelas', 'Tarikh', 'Nama Guru', 'Masa'];
+
+      // Helper warna
+      const getKeyColor = (key) => {
+        const k = key.toLowerCase();
+        if (k.includes('topik') || k.includes('tajuk')) return 'text-blue-600 bg-blue-50 border-blue-100';
+        if (k.includes('objektif') || k.includes('standard')) return 'text-emerald-600 bg-emerald-50 border-emerald-100';
+        if (k.includes('aktiviti') || k.includes('strategi')) return 'text-purple-600 bg-purple-50 border-purple-100';
+        if (k.includes('refleksi') || k.includes('impak')) return 'text-orange-600 bg-orange-50 border-orange-100';
+        return 'text-gray-700 bg-gray-50 border-gray-200';
+      };
+
+      // Helper render bullet
+      const renderContent = (text) => {
+        if (!text) return "-";
+        const lines = text.split('\n');
+        const hasBullets = lines.some(l => l.trim().startsWith('-'));
+
+        if (hasBullets) {
+          const bulletItems = [];
+          let currentItem = null;
+
+          lines.forEach((line) => {
+            const trimmed = line.trim();
+            if (trimmed.startsWith('-')) {
+              if (currentItem) bulletItems.push(currentItem);
+              currentItem = trimmed.replace(/^-/, '').trim();
+            } else if (currentItem !== null) {
+              currentItem += '\n' + trimmed;
+            } else if (trimmed !== "") {
+              bulletItems.push(trimmed);
+            }
+          });
+          if (currentItem) bulletItems.push(currentItem);
+
+          return (
+            <ul className={`list-disc list-inside space-y-1 ${isRTL ? 'mr-1' : 'ml-1'}`}>
+              {bulletItems.map((item, idx) => (
+                <li key={idx} className="leading-snug whitespace-pre-wrap">{item}</li>
+              ))}
+            </ul>
+          );
+        }
+        return <div className="whitespace-pre-wrap">{text}</div>;
+      };
+
+      return (
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fadeIn" dir="ltr"> {/* Modal container LTR default, content dynamic */}
+          <div className="bg-white rounded-xl shadow-2xl w-full max-w-lg overflow-hidden flex flex-col max-h-[90vh]">
+            {/* HEADER */}
+            <div className="bg-gradient-to-r from-green-700 to-indigo-600 p-4 border-b border-gray-100 flex justify-between items-start shadow-sm z-10">
+              <div className="flex flex-col gap-1 pr-4 w-full">
+                {/* Week Text Row */}
+                <div className="flex items-center gap-1.5 text-xs font-medium text-gray-400 mb-1">
+                  <IconCalendar size={14} className="text-gray-400" />
+                  {weekText}
+                </div>
+
+                {/* Subject Toggle Gradient */}
+                <div className="flex flex-col">
+                  <h3 className="text-white font-bold text-xl font-calibri leading-snug">
+                    {rph.subject}
+                  </h3>
+                  <div className="flex items-center gap-2 mt-1.5">
+                    <span className="px-2 py-0.5 rounded text-[.625rem] font-bold bg-gray-100 text-gray-600 border border-gray-200 uppercase tracking-wide">
+                      {rph.className}
+                    </span>
+                    <span className="px-2 py-0.5 rounded text-[.625rem] font-bold bg-blue-50 text-blue-600 border border-blue-100">
+                      {displayDate}
+                    </span>
+                    {masaVal && (
+                      <span className="px-2 py-0.5 rounded text-[.625rem] font-bold bg-purple-50 text-purple-600 border border-purple-100">
+                        {masaVal}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </div>
+              <button onClick={onClose} className="hover:bg-gray-100 text-gray-400 hover:text-gray-700 p-1.5 rounded-full transition-colors flex-shrink-0 -mt-2 -mr-2">
+                <IconX size={20} />
+              </button>
+            </div>
+
+            {/* KANDUNGAN RPH (SCROLLABLE) */}
+            <div className="overflow-y-auto flex-1 custom-scrollbar bg-gray-50/50 p-4" dir={direction}>
+              <div className="space-y-3">
+                {contentList.map((item, idx) => {
+                  // Skip excluded keys
+                  if (excludedKeys.includes(item.key)) return null;
+
+                  const colorClass = getKeyColor(item.key);
+
+                  return (
+                    <div key={idx} className={`p-3 rounded-lg border shadow-sm bg-white`}>
+                      <span className={`${isRTL ? 'font-calibri text-[.75rem]' : 'text-[.625rem] uppercase tracking-wider'} font-bold mb-1.5 inline-block px-2 py-0.5 rounded ${colorClass}`}>
+                        {item.key}
+                      </span>
+                      <div className={`${isRTL ? 'font-calibri text-[.75rem]' : 'text-sm'} text-gray-700 leading-relaxed`}>
+                        {renderContent(item.content)}
+                      </div>
+                    </div>
+                  );
+                })}
+                {contentList.length === 0 && (
+                  <div className="text-center py-8 text-gray-500 text-sm italic border border-gray-200 rounded-lg bg-white" dir="ltr">
+                    {rph.catatan || 'Tiada perincian RPH.'}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* FOOTER */}
+            <div className="p-3 bg-white border-t border-gray-200 text-right flex justify-between items-center gap-2 shadow-[0_-0.125rem_.625rem_rgba(0,0,0,0.03)] z-10">
+              <div className="flex-1 text-left">
+                {rph.verified ? (
+                  <span className="inline-flex items-center gap-2 px-3 py-1.5 bg-green-50 text-green-700 border border-green-200 rounded-lg text-xs font-black">
+                    <IconCheck size={14} /> SUDAH DISAHKAN
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-2 px-3 py-1.5 bg-gray-50 text-gray-500 border border-gray-200 rounded-lg text-xs font-black">
+                    <IconX size={14} /> BELUM DISAHKAN
+                  </span>
+                )}
+              </div>
+              <button onClick={onClose} className="px-5 py-2 bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 rounded-lg text-sm font-bold transition-all active:scale-95">
+                Tutup
+              </button>
+            </div>
+
+          </div>
+        </div>
+      );
+    }
+
+    function ProcessingModal({ data, onClose, onRetry }) {
+      const { status, url, name, message, mode, teacher, weekObj } = data;
+      const isLoading = status === 'loading';
+      const isSuccess = status === 'success';
+      const isError = status === 'error';
+
+      const [emailSettings, setEmailSettings] = useState({ emel_sekolah: '' });
+      const [useSchoolEmail, setUseSchoolEmail] = useState(true);
+      const [useCustomEmail, setUseCustomEmail] = useState(false);
+      const [customEmail, setCustomEmail] = useState('');
+      const [emailBody, setEmailBody] = useState('');
+      const [sendingEmail, setSendingEmail] = useState(false);
+      const [emailResult, setEmailResult] = useState(null); // { success, message }
+
+      useEffect(() => {
+        if (isSuccess && mode === 'send') {
+          // Load email settings and set default body
+          if (window.google) {
+            google.script.run
+              .withSuccessHandler(res => setEmailSettings(res))
+              .apiGetEmailSettings();
+          }
+
+          // Set default email body based on weekObj and teacher
+          const weekNum = weekObj?.value?.replace('week-', '') || '?';
+          const dateRange = weekObj?.label?.split(':')?.[1]?.trim() || '';
+          const teacherName = teacher?.nama_guru || teacher?.name || '...';
+          setEmailBody(`Rancangan Pengajaran Harian\nMinggu ke-${weekNum}\nTempoh: ${dateRange}\nGuru: ${teacherName}`);
+        }
+      }, [isSuccess, mode]);
+
+      const validateEmail = (email) => {
+        return String(email)
+          .toLowerCase()
+          .match(/^(([^<>()[\]\\.,;:\s@"]+(\.[^<>()[\]\\.,;:\s@"]+)*)|(".+"))@((\[[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\])|(([a-zA-Z\-0-9]+\.)+[a-zA-Z]{2,}))$/);
+      };
+
+      const handleSendEmail = () => {
+        const targets = [];
+        if (useSchoolEmail && emailSettings.emel_sekolah) targets.push(emailSettings.emel_sekolah);
+        if (useCustomEmail) {
+          if (!validateEmail(customEmail)) {
+            Swal.fire('Ralat', 'Sila masukkan alamat emel yang sah.', 'warning');
+            return;
+          }
+          targets.push(customEmail);
+        }
+
+        if (targets.length === 0) {
+          Swal.fire('Ralat', 'Sila pilih sekurang-kurangnya satu alamat emel.', 'warning');
+          return;
+        }
+
+        setSendingEmail(true);
+        setEmailResult(null);
+
+        google.script.run
+          .withSuccessHandler(res => {
+            setSendingEmail(false);
+            setEmailResult(res);
+          })
+          .withFailureHandler(err => {
+            setSendingEmail(false);
+            setEmailResult({ success: false, message: err.message });
+          })
+          .apiSendRphEmail({
+            docId: data.id,
+            emails: targets,
+            body: emailBody,
+            fileName: name,
+            teacherEmail: teacher?.emel_guru || teacher?.email
+          });
+      };
+
+      return (
+        <div className="fixed inset-0 z-[10000] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fadeIn">
+          <div className="bg-white rounded-xl shadow-2xl w-full max-w-md overflow-hidden flex flex-col items-center text-center p-6 transition-all">
+
+            {isLoading && (
+              <>
+                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-fuchsia-600 border-t-transparent mb-4"></div>
+                <h3 className="text-lg font-bold text-gray-800">Sedang Menjana Dokumen...</h3>
+                <p className="text-sm text-gray-500 mt-2">Sila tunggu sebentar, proses ini mungkin memakan masa.</p>
+              </>
+            )}
+
+            {isSuccess && (
+              <>
+                <div className="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center mb-4">
+                  <IconCheck size={24} className="text-green-600" />
+                </div>
+                <h3 className="text-lg font-bold text-gray-800 mb-1">Dokumen Siap!</h3>
+                <p className="text-xs text-gray-500 mb-6 break-all px-4">{name}</p>
+
+                {mode === 'send' ? (
+                  <div className="w-full text-left space-y-4">
+                    <p className="text-xs font-bold text-fuchsia-700 uppercase tracking-wider mb-2">Penghantaran Emel</p>
+
+                    <div className="p-3 bg-gray-50 rounded-lg border border-gray-200 space-y-3">
+                      <label className="flex items-center gap-2 cursor-pointer group">
+                        <input
+                          type="checkbox"
+                          className="w-4 h-4 rounded text-fuchsia-600 focus:ring-fuchsia-500"
+                          checked={useSchoolEmail}
+                          onChange={(e) => setUseSchoolEmail(e.target.checked)}
+                        />
+                        <span className="text-xs font-medium text-gray-700 group-hover:text-gray-900">{emailSettings.emel_sekolah || 'Memuatkan emel sekolah...'}</span>
+                      </label>
+
+                      <div className="flex flex-col gap-2">
+                        <label className="flex items-center gap-2 cursor-pointer group">
+                          <input
+                            type="checkbox"
+                            className="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500"
+                            checked={useCustomEmail}
+                            onChange={(e) => setUseCustomEmail(e.target.checked)}
+                          />
+                          <span className="text-xs font-medium text-gray-700 group-hover:text-gray-900">Emel Lain:</span>
+                        </label>
+                        {useCustomEmail && (
+                          <input
+                            type="email"
+                            placeholder="nama@contoh.com"
+                            className="text-xs p-2.5 border border-gray-300 rounded-lg w-full focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all"
+                            value={customEmail}
+                            onChange={(e) => setCustomEmail(e.target.value)}
+                          />
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="space-y-1">
+                      <span className="text-[.625rem] font-bold text-gray-400 uppercase">Mesej Emel:</span>
+                      <textarea
+                        className="w-full text-xs p-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-fuchsia-500 focus:border-fuchsia-500 outline-none bg-gray-50 min-h-[6.25rem] resize-none"
+                        value={emailBody}
+                        onChange={(e) => setEmailBody(e.target.value)}
+                        rows={4}
+                      />
+                    </div>
+
+                    <button
+                      disabled={sendingEmail || (emailResult && emailResult.success)}
+                      onClick={handleSendEmail}
+                      className={`w-full py-2.5 rounded-lg font-bold text-white shadow-md transition-all flex items-center justify-center gap-2
+                                    ${sendingEmail ? 'opacity-70 cursor-not-allowed bg-fuchsia-700' : (emailResult && emailResult.success) ? 'bg-green-600 cursor-default' : 'bg-fuchsia-700 hover:brightness-110 active:scale-[0.98]'}`}
+                    >
+                      {sendingEmail ? (
+                        <><div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div> Menghantar...</>
+                      ) : (emailResult && emailResult.success) ? (
+                        <><IconCheck size={18} /> Berjaya Dihantar</>
+                      ) : (
+                        <><IconMail size={18} /> Hantar Emel (PDF)</>
+                      )}
+                    </button>
+
+                    {emailResult && (
+                      <p className={`text-[.625rem] font-bold text-center mt-2 ${emailResult.success ? 'text-green-600' : 'text-red-500'}`}>
+                        {emailResult.message}
+                      </p>
+                    )}
+                  </div>
+                ) : (
+                  <div className="flex flex-col gap-3 w-full">
+                    <button
+                      onClick={() => window.open(url, '_blank')}
+                      className="w-full flex items-center justify-center gap-2 py-2.5 bg-fuchsia-700 hover:brightness-110 text-white rounded-lg font-bold shadow-sm transition-all active:scale-95"
+                    >
+                      <IconFileText size={18} /> Buka Google Doc
+                    </button>
+
+                    <div className="grid grid-cols-2 gap-3">
+                      <button
+                        onClick={() => {
+                          const docId = data.id || url.match(/[-\w]{25,}/)?.[0];
+                          const exportUrl = `https://docs.google.com/document/d/${docId}/export?format=docx`;
+                          window.open(exportUrl, '_blank');
+                        }}
+                        className="flex items-center justify-center gap-2 py-2.5 bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 rounded-lg font-bold transition-all active:scale-95 text-xs"
+                      >
+                        <IconDownload size={16} /> Microsoft Word
+                      </button>
+                      <button
+                        onClick={() => {
+                          const docId = data.id || url.match(/[-\w]{25,}/)?.[0];
+                          const exportUrl = `https://docs.google.com/document/d/${docId}/export?format=pdf`;
+                          window.open(exportUrl, '_blank');
+                        }}
+                        className="flex items-center justify-center gap-2 py-2.5 bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 rounded-lg font-bold transition-all active:scale-95 text-xs"
+                      >
+                        <IconDownload size={16} /> Dokumen PDF
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                <button
+                  onClick={onClose}
+                  className="mt-6 w-full py-2 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-lg text-xs font-bold transition-all"
+                >
+                  Tutup
+                </button>
+              </>
+            )}
+
+            {isError && (
+              <>
+                <div className="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center mb-4">
+                  <IconX size={24} className="text-red-600" />
+                </div>
+                <h3 className="text-lg font-bold text-gray-800">Ralat</h3>
+                <p className="text-sm text-red-500 mt-2 mb-6">{message}</p>
+                <div className="flex gap-2 w-full">
+                  <button onClick={onClose} className="flex-1 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg font-bold text-sm transition-all active:scale-95">
+                    Tutup
+                  </button>
+                  <button onClick={onRetry} className="flex-1 py-2 bg-fuchsia-700 hover:brightness-110 text-white rounded-lg font-bold text-sm transition-all active:scale-95">
+                    Cuba Lagi
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    function App() {
+
+      const [userData, setUserData] = useState(null);
+      const [isLoading, setIsLoading] = useState(true);
+      const [filterSubject, setFilterSubject] = useState([]);
+      const [filterForm, setFilterForm] = useState([]);
+
+      const [rphData, setRphData] = useState({});
+      const [schedules, setSchedules] = useState([]); // Raw Schedules
+
+      // Modal Context
+      const [modalData, setModalData] = useState(null);
+      const [processingModalData, setProcessingModalData] = useState(null);
+
+      // --- SYNC STATE ---
+      const [syncingWeeks, setSyncingWeeks] = useState({});
+      const [lastSyncs, setLastSyncs] = useState({});
+
+      useEffect(() => {
+        const storedSyncs = localStorage.getItem('rph_last_syncs');
+        if (storedSyncs) {
+          try { setLastSyncs(JSON.parse(storedSyncs)); } catch (e) { }
+        }
+      }, []);
+
+      const handleSyncRPH = (week) => {
+        if (syncingWeeks[week.value]) return;
+
+        setSyncingWeeks(prev => ({ ...prev, [week.value]: true }));
+        const tMula = week.startDate;
+        const tTamat = week.endDate || week.weekEnd || week.startDate;
+
+        google.script.run
+          .withSuccessHandler((res) => {
+            setSyncingWeeks(prev => { const n = { ...prev }; delete n[week.value]; return n; });
+            if (res.success) {
+              const newSyncs = { ...lastSyncs, [week.value]: res.timestamp };
+              setLastSyncs(newSyncs);
+              localStorage.setItem('rph_last_syncs', JSON.stringify(newSyncs));
+
+              // Refresh Data
+              fetchRekodRPHData();
+
+              Swal.fire({
+                icon: 'success', title: 'Berjaya',
+                text: res.message,
+                toast: true,
+                position: 'top-end',
+                showConfirmButton: false,
+                timer: 4000,
+                background: '#f0fdf4',
+                color: '#166534'
+              });
+            } else {
+              Swal.fire('Ralat', res.message, 'error');
+            }
+          })
+          .withFailureHandler((err) => {
+            setSyncingWeeks(prev => { const n = { ...prev }; delete n[week.value]; return n; });
+            Swal.fire('Ralat', err.message, 'error');
+          })
+          .apiSyncRPH(JSON.stringify({
+            minggu: week.value,
+            tarikhMula: tMula,
+            tarikhTamat: tTamat
+          }));
+      };
+
+      // State Data Real
+      const [subjects, setSubjects] = useState([]);
+      const [forms, setForms] = useState([]);
+      const [weeks, setWeeks] = useState([]);
+
+      // Process Schedules into Lookup Map
+      const scheduleLookup = useMemo(() => {
+        if (!schedules || schedules.length === 0) {
+          console.log('DEBUG scheduleLookup: schedules is empty, returning []');
+          return [];
+        }
+
+        // Helper to parse both YYYY-MM-DD and ISO string formats
+        const parseToLocalNoon = (dStr) => {
+          if (!dStr) return new Date();
+
+          // Handle ISO string format: 2026-01-10T16:00:00.000Z
+          if (typeof dStr === 'string' && dStr.includes('T')) {
+            const isoDate = new Date(dStr);
+            if (!isNaN(isoDate.getTime())) {
+              // Extract just the date part and create new date at noon local time
+              const y = isoDate.getUTCFullYear();
+              const m = isoDate.getUTCMonth();
+              const d = isoDate.getUTCDate();
+              return new Date(y, m, d, 12, 0, 0);
+            }
+          }
+
+          // Handle YYYY-MM-DD format
+          if (typeof dStr === 'string' && dStr.length === 10) {
+            const [y, m, d] = dStr.split('-').map(Number);
+            if (!isNaN(y) && !isNaN(m) && !isNaN(d)) {
+              return new Date(y, m - 1, d, 12, 0, 0);
+            }
+          }
+
+          return new Date(); // Fallback
+        };
+
+        const groups = {};
+
+        schedules.forEach((row, idx) => {
+          // JadualGuru layout: [id, emel, nama, start, end, hari, subjek, kelas, masa]
+          const name = row[2];
+          const startRaw = row[3];
+          const endRaw = row[4];
+
+          if (!name) return;
+
+          // DEBUG first row
+          if (idx === 0) {
+            console.log('DEBUG scheduleLookup - first row:', {
+              idx,
+              row0: row[0],
+              row1: row[1],
+              row2: name,
+              row3: startRaw,
+              row4: endRaw,
+              row5: row[5],
+              row6: row[6],
+              row7: row[7],
+              row8: row[8]
+            });
+          }
+
+          const key = `${name}_${startRaw}`;
+
+          if (!groups[key]) {
+            groups[key] = {
+              name,
+              start: parseToLocalNoon(startRaw),
+              end: parseToLocalNoon(endRaw),
+              slots: { 0: [], 1: [], 2: [], 3: [], 4: [], 5: [], 6: [] }
+            };
+          }
+
+          const dayMap = { "AHAD": 0, "ISNIN": 1, "SELASA": 2, "RABU": 3, "KHAMIS": 4, "JUMAAT": 5, "SABTU": 6 };
+          const dayStr = String(row[5]).trim().toUpperCase();
+          const dayIdx = dayMap[dayStr];
+
+          if (dayIdx !== undefined) {
+            groups[key].slots[dayIdx].push({
+              subject: String(row[6]),
+              className: String(row[7]),
+              time: String(row[8])
+            });
+          }
+        });
+
+        const result = Object.values(groups).sort((a, b) => b.start - a.start);
+        console.log('DEBUG scheduleLookup created:', {
+          totalSchedules: result.length,
+          schedules: result.map(s => ({ name: s.name, start: s.start.toISOString(), end: s.end.toISOString() }))
+        });
+
+        return result;
+      }, [schedules]);
+
+      const realCurrentWeek = useMemo(() => {
+        if (!weeks || weeks.length === 0) return '';
+        const now = new Date();
+        const todayLocal = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12, 0, 0);
+
+        const parseISOToLocalMid = (isoStr) => {
+          if (!isoStr) return null;
+          const [y, m, d] = isoStr.split('-').map(Number);
+          return new Date(y, m - 1, d, 12, 0, 0);
+        };
+
+        const found = weeks.find(w => {
+          const s = parseISOToLocalMid(w.weekStart || w.startDate);
+          if (!s) return false;
+          const e = parseISOToLocalMid(w.weekEnd || w.endDate);
+          if (!e && !s) return false;
+          const eVal = e || new Date(s.getTime() + 6 * 24 * 3600 * 1000); // Fail safe
+          return todayLocal >= s && todayLocal <= eVal;
+        });
+        return found ? found.value : '';
+      }, [weeks]);
+
+      // Static Days
+      const DAYS = [
+        { name: "AHAD", idx: 0 },
+        { name: "ISNIN", idx: 1 },
+        { name: "SELASA", idx: 2 },
+        { name: "RABU", idx: 3 },
+        { name: "KHAMIS", idx: 4 }
+      ];
+
+      // --- FETCH USER DATA & REAL DATA ---
+      useEffect(() => {
+        const localWeeks = getWithExpiry('weeks_data');
+        if (localWeeks) setWeeks(localWeeks);
+
+        google.script.run
+          .withSuccessHandler((user) => {
+            if (user && user.authorized) {
+              setUserData(user);
+              fetchRekodRPHData();
+            } else {
+              setTimeout(() => {
+                Swal.fire('Akses Ditolak', 'Emel anda tidak didaftarkan.', 'error');
+                setIsLoading(false);
+              }, 2000);
+            }
+          })
+          .withFailureHandler((err) => {
+            console.error(err);
+            setTimeout(() => {
+              Swal.fire('Ralat', 'Gagal menghubungi pelayan.', 'error');
+              setIsLoading(false);
+            }, 2000);
+          })
+          .apiGetUserInfo();
+      }, []);
+
+      const fetchRekodRPHData = () => {
+        setIsLoading(true);
+        google.script.run
+          .withSuccessHandler((data) => {
+            console.log('DEBUG fetchRekodRPHData SUCCESS - RAW data type:', typeof data);
+            console.log('DEBUG fetchRekodRPHData SUCCESS - data structure:', {
+              hasData: !!data,
+              hasWeeks: !!data?.weeks,
+              weeksLength: data?.weeks?.length || 0,
+              hasRphData: !!data?.rphData,
+              rphDataKeys: data?.rphData ? Object.keys(data.rphData) : [],
+              hasSchedules: !!data?.schedules,
+              schedulesLength: data?.schedules?.length || 0,
+              schedulesFirstRow: data?.schedules?.[0] || 'N/A',
+              subjectsLength: data?.subjects?.length || 0,
+              formsLength: data?.forms?.length || 0
+            });
+
+            // Check for error response
+            if (data && data.error) {
+              console.error('ERROR from backend:', data.error);
+              setIsLoading(false);
+              return;
+            }
+
+            if (!data) {
+              console.error('ERROR: No data returned from apiGetRekodRPHData');
+              setIsLoading(false);
+              return;
+            }
+
+            console.log('DEBUG fetchRekodRPHData - data.weeks:', {
+              hasWeeks: !!data.weeks,
+              isArray: Array.isArray(data.weeks),
+              length: data.weeks ? data.weeks.length : 'N/A'
+            });
+
+            console.log('DEBUG fetchRekodRPHData - data.rphData:', {
+              hasRphData: !!data.rphData,
+              type: typeof data.rphData,
+              keys: data.rphData ? Object.keys(data.rphData) : [],
+              keysLength: data.rphData ? Object.keys(data.rphData).length : 0
+            });
+
+            // Only proceed if we have weeks
+            if (!data.weeks || !Array.isArray(data.weeks) || data.weeks.length === 0) {
+              console.warn('WARNING: No weeks data or weeks is not an array');
+              setIsLoading(false);
+              return;
+            }
+
+            // 1. Set weeks
+            setWeeks(data.weeks);
+            setWithExpiry('weeks_data', data.weeks);
+            console.log('DEBUG: Set weeks to', data.weeks.length, 'weeks');
+
+            // 2. Set rphData - ensure it's an object
+            if (data.rphData && typeof data.rphData === 'object') {
+              setRphData(data.rphData);
+              console.log('DEBUG: Set rphData with weeks:', Object.keys(data.rphData));
+            } else {
+              console.warn('WARNING: rphData is missing or not an object');
+              setRphData({});
+            }
+
+            // 3. Set other data
+            setSchedules(data.schedules || []);
+            console.log('DEBUG: Set schedules to', (data.schedules || []).length, 'rows');
+            setSubjects(data.subjects || []);
+            setForms(data.forms || []);
+
+            setIsLoading(false);
+          })
+          .withFailureHandler(e => {
+            console.error('FAILURE in apiGetRekodRPHData:', e);
+            Swal.fire('Ralat', 'Gagal memuatkan data rekod RPH: ' + (e.message || e), 'error');
+            setIsLoading(false);
+          })
+          .apiGetRekodRPHData();
+      };;
+
+      const totalCompleted = useMemo(() => {
+        let count = 0;
+        if (rphData) {
+          Object.values(rphData).forEach(dayArr => {
+            if (Array.isArray(dayArr)) {
+              dayArr.forEach(rphList => {
+                count += rphList.filter(r => r.status === "SELESAI").length;
+              });
+            }
+          });
+        }
+        return count;
+      }, [rphData]);
+
+      const handleVerifyFromModal = () => {
+        // Read only
+        setModalData(null);
+      };
+
+      const handleRphClick = (rph, weekValue, dayIndex) => {
+        if (rph.status === "SELESAI") {
+          const dateLabel = DAYS.find(d => d.idx === dayIndex)?.name || "";
+          const weekText = weekValue.replace('week-', 'Minggu ');
+          setModalData({ rph, weekText, dayIndex, dateLabel });
+        }
+      };
+
+      // Helper for dates - Returns Local NOON to match scheduleLookup
+      const getWeekDate = (week, dayIndex) => {
+        if (!week || !week.startDate) return null;
+        const [y, m, d] = week.startDate.split('-').map(Number);
+        const date = new Date(y, m - 1, d, 12, 0, 0); // Noon
+        date.setDate(date.getDate() + dayIndex);
+        return date;
+      };
+
+      const renderCell = (weekObj, dayIndex) => {
+        const rphListRaw = rphData[weekObj.value] ? rphData[weekObj.value][dayIndex] : [];
+
+        // Filter Existing
+        const filteredExisting = rphListRaw.filter(rph => {
+          if (filterSubject.length > 0 && !filterSubject.includes(rph.subject)) return false;
+          if (filterForm.length > 0 && !filterForm.some(f => rph.className && (rph.className.startsWith(f + " ") || rph.className === f))) return false;
+          return true;
+        });
+
+        // Generate Missing
+        let missingCards = [];
+        const cellDate = getWeekDate(weekObj, dayIndex);
+
+        if (cellDate && scheduleLookup.length > 0) {
+          const activeSched = scheduleLookup.find(s => cellDate >= s.start && cellDate <= s.end);
+          if (activeSched) {
+            const slots = activeSched.slots[dayIndex] || [];
+            slots.forEach(slot => {
+              // Check coverage
+              const covered = rphListRaw.some(r => r.subject === slot.subject && r.className === slot.className);
+              if (!covered) {
+                const passSub = filterSubject.length === 0 || filterSubject.includes(slot.subject);
+                const passForm = filterForm.length === 0 || filterForm.some(f => slot.className.startsWith(f));
+                if (passSub && passForm) {
+                  // Format date as YYYY-MM-DD
+                  const dateStr = cellDate.getFullYear() + '-' +
+                    String(cellDate.getMonth() + 1).padStart(2, '0') + '-' +
+                    String(cellDate.getDate()).padStart(2, '0');
+                  missingCards.push({
+                    id: `missing-${slot.subject}-${slot.className}-${Math.random()}`,
+                    subject: slot.subject,
+                    className: slot.className,
+                    date: dateStr,
+                    status: 'MISSING',
+                    type: 'missing'
+                  });
+                }
+              }
+            });
+          }
+        }
+
+        const allItems = [...filteredExisting, ...missingCards];
+        if (allItems.length === 0) return <div className="h-full min-h-[3.75rem] bg-gray-50/30 rounded border border-dashed border-gray-200 flex items-center justify-center"><span className="text-[.625rem] text-gray-300">-</span></div>;
+
+        return (
+          <div className="flex flex-col gap-2">
+            {allItems.map((rph) => {
+              if (rph.status === 'MISSING') {
+                return (
+                  <div key={rph.id} className="rounded-lg p-2 border border-dashed border-gray-300 bg-gray-100/40 hover:bg-gray-100/60 transition-all opacity-75 hover:opacity-100">
+                    <div className="flex items-center justify-between gap-2">
+                      <IconConstruction className="text-gray-400" size={14} />
+                      <div className="flex-1 min-w-0">
+                        <div className="text-[.6875rem] font-bold text-gray-500 truncate">{rph.subject}</div>
+                        <div className="mt-1 flex items-center justify-between gap-1">
+                          <span className="text-[.5625rem] font-bold text-gray-400 bg-white/40 px-1 rounded border border-gray-300/50">
+                            {rph.date ? rph.date.split('-').reverse().slice(0, 2).join('/') : ''}
+                          </span>
+                          <div className="text-[.5625rem] font-medium truncate text-gray-400">{rph.className}</div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                );
+              }
+              // Normal Card
+              const colorClass = getSubjectColor(rph.subject);
+              const isDone = rph.status === "SELESAI";
+              return (
+                <div key={rph.id} onClick={() => handleRphClick(rph, weekObj.value, dayIndex)}
+                  className={`rounded-lg p-2 border shadow-sm transition-all hover:shadow-md ${colorClass} group relative ${isDone ? 'cursor-pointer' : 'cursor-default'}`}>
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex-shrink-0 pt-0.5 self-start">
+                      {isDone ? <IconStar className="text-yellow-500 drop-shadow-sm" size={14} /> : <IconConstruction className="text-gray-400 opacity-60" size={14} />}
+                    </div>
+                    <div className="flex-1 text-left min-w-0">
+                      <div className="text-[.6875rem] font-black leading-tight opacity-90 break-words">{rph.subject}</div>
+                      <div className="mt-1 flex items-center justify-between gap-1">
+                        <span className="text-[.5625rem] font-bold opacity-60 bg-white/40 px-1 rounded border border-white/20">
+                          {rph.date ? rph.date.split('-').reverse().slice(0, 2).join('/') : ''}
+                        </span>
+                        <div className="text-[.625rem] font-medium truncate opacity-75">{rph.className}</div>
+                      </div>
+                    </div>
+                    <div className="flex-shrink-0 self-start pt-0.5">
+                      {rph.verified && <IconCheck size={16} className="text-blue-600 drop-shadow-sm" />}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        );
+      };
+
+      // Handle Process Logic (Unified for Download & Send)
+      const handleProcessRPH = (teacher, weekObj, forceRetry = false, mode = 'download') => {
+        const currentWeekObj = weekObj; // Simplified
+        if (!currentWeekObj) return;
+
+        const weekLabel = currentWeekObj.value.replace('week-', 'M');
+        let dateRange = "Minggu Ini";
+        if (currentWeekObj.label) {
+          const parts = currentWeekObj.label.split(':');
+          if (parts.length > 1) dateRange = parts[1].trim();
+        }
+
+        const cacheKey = `rph_doc_${teacher.id}_${currentWeekObj.value}`;
+        const cached = getWithExpiry(cacheKey);
+
+        if (!forceRetry && cached && cached.url) {
+          setProcessingModalData({ status: 'loading', teacher: teacher, weekObj: currentWeekObj, mode: mode });
+          google.script.run
+            .withSuccessHandler((res) => {
+              if (res && res.exists) {
+                setProcessingModalData({ status: 'success', url: cached.url, id: cached.id, name: cached.name, teacher: teacher, weekObj: currentWeekObj, mode: mode });
+              } else {
+                localStorage.removeItem(cacheKey);
+                handleProcessRPH(teacher, currentWeekObj, true, mode);
+              }
+            })
+            .withFailureHandler(() => { handleProcessRPH(teacher, currentWeekObj, true, mode); })
+            .apiCheckFileExists(cached.id || cached.url);
+          return;
+        }
+
+        setProcessingModalData({ status: 'loading', teacher: teacher, weekObj: currentWeekObj, mode: mode });
+
+        const teacherRPHData = rphData[currentWeekObj.value];
+        const flatRPH = [];
+        if (teacherRPHData) {
+          [0, 1, 2, 3, 4, 5, 6].forEach(dIdx => { if (teacherRPHData[dIdx]) flatRPH.push(...teacherRPHData[dIdx]); });
+        }
+
+        google.script.run
+          .withSuccessHandler((res) => {
+            if (res.success) {
+              setWithExpiry(cacheKey, { url: res.url, id: res.id, name: res.name }, 3600);
+              setProcessingModalData({ status: 'success', url: res.url, id: res.id, name: res.name, teacher: teacher, weekObj: currentWeekObj, mode: mode });
+            } else {
+              setProcessingModalData({ status: 'error', message: res.message, teacher: teacher, weekObj: currentWeekObj, mode: mode });
+            }
+          })
+          .withFailureHandler((err) => {
+            setProcessingModalData({ status: 'error', message: err.message || "Ralat rangkaian.", teacher: teacher, weekObj: currentWeekObj, mode: mode });
+          })
+          .createRphDoc(teacher.emel_guru || teacher.email, weekLabel, dateRange, teacher.nama_guru || teacher.name, flatRPH);
+      };
+
+      const renderRows = useMemo(() => {
+        if (!weeks || weeks.length === 0) {
+          return <tr><td colSpan="7" className="p-4 text-center text-gray-500">Tiada data minggu untuk dipaparkan. Sila menyegarkan halaman.</td></tr>;
+        }
+
+        return weeks.map((week, wIdx) => {
+          const weekRPH = rphData[week.value] || [[], [], [], [], [], [], []];
+          let done = 0, verified = 0, missing = 0;
+
+          // Stats Logic
+          const wStart = getWeekDate(week, 0);
+
+          DAYS.forEach(d => {
+            const dy = d.idx;
+            // Scheduled
+            if (wStart) {
+              const cellDate = new Date(wStart);
+              cellDate.setDate(cellDate.getDate() + dy);
+              const activeSched = scheduleLookup.find(s => cellDate >= s.start && cellDate <= s.end);
+              if (activeSched) {
+                const slots = activeSched.slots[dy] || [];
+                slots.forEach(slot => {
+                  const rr = weekRPH[dy] || [];
+                  const covered = rr.some(r => r.subject === slot.subject && r.className === slot.className);
+                  if (!covered) {
+                    const passSub = filterSubject.length === 0 || filterSubject.includes(slot.subject);
+                    const passForm = filterForm.length === 0 || filterForm.some(f => slot.className.startsWith(f));
+                    if (passSub && passForm) missing++;
+                  }
+                });
+              }
+            }
+            // Existing
+            const rr = weekRPH[dy] || [];
+            rr.forEach(r => {
+              const passSub = filterSubject.length === 0 || filterSubject.includes(r.subject);
+              const passForm = filterForm.length === 0 || filterForm.some(f => r.className && (r.className.startsWith(f + " ") || r.className === f));
+              if (passSub && passForm) {
+                if (r.status === "SELESAI") done++;
+                if (r.verified) verified++;
+              }
+            });
+          });
+
+          const isCurrent = week.value === realCurrentWeek;
+
+          return (
+            <tr key={week.value} className={`transition-colors ${isCurrent ? 'bg-pink-50/30' : 'hover:bg-gray-50/50'}`}>
+              <td className="sticky-col sticky left-0 z-20 bg-white border-r border-b border-gray-200 p-0 align-top shadow-[.125rem_0_.3125rem_-0.125rem_rgba(0,0,0,0.05)]">
+                <div className="flex flex-col justify-between h-full p-3 relative min-h-[80px]">
+                  <div className="flex items-start gap-1">
+                    <span className="text-xs font-bold text-gray-300 min-w-[17.6px] mt-0.5">{wIdx + 1}</span>
+                    <div className="pr-2">
+                      <div className="flex justify-items-center gap-4 mb-1">
+                        <p className="text-sm font-black text-gray-800 leading-tight">{week.value.replace('week-', 'Minggu ')}</p>
+                        {isCurrent && <span className="px-1.5 py-0.5 bg-fuchsia-700 text-[.5rem] text-white font-black rounded tracking-tighter">Minggu Terkini</span>}
+                      </div>
+                      <p className="text-[.625rem] text-gray-400 font-bold leading-none uppercase">{week.label.split(':')[1]?.trim() || week.label}</p>
+                    </div>
+                  </div>
+                  {done > 0 && (
+                    <div className="flex flex-col gap-1 mt-3">
+                      <button
+                        onClick={(e) => { e.stopPropagation(); handleSyncRPH(week); }}
+                        disabled={syncingWeeks[week.value]}
+                        className={`w-full py-1.5 border rounded text-[.5625rem] font-black text-white transition-all flex items-center justify-center gap-1 shadow-sm ${syncingWeeks[week.value] ? 'bg-gray-400 border-gray-400 cursor-not-allowed' : lastSyncs[week.value] ? 'bg-green-600 border-green-600 hover:brightness-110' : 'bg-fuchsia-600 border-fuchsia-600 hover:brightness-110'}`}
+                      >
+                        {syncingWeeks[week.value] ? (
+                          <><div className="w-3 h-3 border-2 border-white/30 border-t-white rounded-full animate-spin"></div> Proses berjalan...</>
+                        ) : (
+                          <><IconPaperJet size={11} className="text-white drop-shadow-sm" /> Hantar RPH Minggu Ini</>
+                        )}
+                      </button>
+                      {lastSyncs[week.value] && (
+                        <div className="text-[.5rem] text-gray-400 text-center mt-1 font-bold animate-fadeIn">
+                          Penyelarasan: {new Date(lastSyncs[week.value]).toLocaleDateString('ms-MY', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}
+                        </div>
+                      )}
+                      <div className="grid grid-cols-2 gap-1 mt-1">
+                        <button
+                          onClick={(e) => { e.stopPropagation(); handleProcessRPH({ id: 'me', emel_guru: userData?.emel_guru, nama_guru: userData?.nama_guru }, week, false, 'send'); }}
+                          className="py-1.5 bg-white border border-gray-200 rounded text-[.5625rem] font-black text-gray-600 hover:text-blue-600 hover:border-blue-200 transition-all flex items-center justify-center gap-1 shadow-sm"
+                        >
+                          <IconMail size={11} /> Emel
+                        </button>
+                        <button
+                          onClick={(e) => { e.stopPropagation(); handleProcessRPH({ id: 'me', emel_guru: userData?.emel_guru, nama_guru: userData?.nama_guru }, week); }}
+                          className="py-1.5 bg-white border border-gray-200 rounded text-[.5625rem] font-black text-gray-500 hover:text-green-600 hover:border-green-200 transition-all flex items-center justify-center gap-1 shadow-sm"
+                        >
+                          <IconDownload size={11} /> Muat Turun
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                </div>
+              </td>
+
+              {DAYS.map((day, dIdx) => {
+                return (
+                  <td key={dIdx} className="border-b border-r border-gray-200 p-2 align-top bg-white/50 min-w-[13.75rem]">
+                    {renderCell(week, day.idx)}
+                  </td>
+                );
+              })}
+
+
+              <td className="border-b border-gray-200 p-2 align-middle bg-gray-50/30">
+                <div className="flex flex-col gap-1.5 text-xs px-2">
+                  <div className="flex items-center justify-between text-yellow-700 bg-yellow-50 px-2 py-1 rounded border border-yellow-100">
+                    <div className="flex items-center gap-1.5 font-bold"><IconStar size={10} /> Selesai</div>
+                    <span className="font-black">{done}</span>
+                  </div>
+                  <div className="flex items-center justify-between text-gray-500 bg-gray-100 px-2 py-1 rounded border border-gray-200">
+                    <div className="flex items-center gap-1.5 font-medium"><IconConstruction size={10} /> Belum</div>
+                    <span className="font-bold">{missing}</span>
+                  </div>
+                  <div className="flex items-center justify-between text-purple-700 bg-purple-50 px-2 py-1 rounded border border-purple-100 mt-1">
+                    <div className="flex items-center gap-1.5 font-black"><IconCheck size={10} /> Disahkan</div>
+                    <span className="font-black">{verified}</span>
+                  </div>
+                </div>
+              </td>
+            </tr>
+          );
+        });
+      }, [rphData, weeks, realCurrentWeek, filterSubject, filterForm, syncingWeeks, lastSyncs, scheduleLookup]);
+
+
+      // 1. Check Access Denied ONLY after loading is finished
+      if (!isLoading && (!userData || !userData.authorized)) {
+        return <div className="h-screen flex items-center justify-center text-red-500 font-bold">Akses Ditolak. Sila hubungi pentadbir.</div>;
+      }
+
+      // 2. Main UI Render (Render scaffold even if loading)
+      return (
+        <div className={`h-screen flex flex-col bg-gray-50 text-gray-900 overflow-hidden relative ${isLoading ? 'cursor-wait' : ''}`}>
+          {/* Loading Overlay (Subtle) */}
+          {isLoading && (
+            <div className="absolute inset-x-0 top-[3.75rem] bottom-0 bg-white/60 z-50 flex flex-col items-center justify-center backdrop-blur-[.0625rem]">
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-fuchsia-600 mb-2"></div>
+              <span className="text-xs font-semibold text-fuchsia-700 animate-pulse">Memuatkan Data...</span>
+            </div>
+          )}
+          {modalData && (
+            <RPHModal
+              rph={modalData.rph}
+              weekText={modalData.weekText}
+              dateLabel={modalData.dateLabel}
+              onClose={() => setModalData(null)}
+              onVerify={handleVerifyFromModal}
+            />
+          )}
+
+          {processingModalData && (
+            <ProcessingModal
+              data={processingModalData}
+              onClose={() => setProcessingModalData(null)}
+              onRetry={() => handleProcessRPH(processingModalData.teacher, processingModalData.weekObj, true, processingModalData.mode)}
+            />
+          )}
+
+          {/* NAVBAR / HEADER */}
+          <header className={`bg-white border-b border-gray-200 flex-none z-50 shadow-sm transition-opacity duration-300 ${isLoading ? 'opacity-70 pointer-events-none' : ''}`}>
+            <div className="max-w-[87.5rem] mx-auto px-4 py-3 space-y-3">
+
+              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+                <div className="flex items-center gap-3">
+                  <div
+                    onClick={() => window.top.location.href = '<?= appUrl ?>'}
+                    className="w-12 h-9 bg-theme-rekod rounded-lg flex items-center justify-center shadow-md cursor-pointer">
+                    <span className="text-white font-black text-xs tracking-wider">nRPH</span>
+                  </div>
+                  <div>
+                    <h1 className="text-lg font-black tracking-tight text-gray-800 leading-none">nizom <span
+                      className="text-theme-rekod">Rekod</span> RPH</h1>
+                    <p className="text-[.625rem] text-gray-500 font-medium"><?= namaSekolah ?></p>
+                  </div>
+                </div>
+
+                <div className="flex flex-1 items-center justify-end gap-3 self-end sm:self-auto">
+
+                  {/* Grup Elemen User Info */}
+                  <div
+                    className="flex items-center gap-2 pl-1 sm:pl-3 ml-0 sm:ml-1 border-l border-gray-300 sm:border-none bg-gray-100 p-1 rounded-lg hover:bg-gray-200 transition-colors">
+                    <div className="text-right hidden sm:block">
+                      <p className="text-xs font-bold text-gray-900 leading-none">{userData?.nama_guru || '...'}</p>
+                      <p className="text-[.625rem] text-gray-500 font-medium leading-none mt-0.5">{userData?.jawatan || '...'}</p>
+                    </div>
+                    <div
+                      onClick={() => window.top.location.href = '<?= appUrl ?>?page=profil'} title="Profil Guru"
+                      className="h-9 w-9 bg-white rounded-full flex items-center justify-center border border-gray-200 text-gray-600 overflow-hidden cursor-pointer">
+                      {userData?.url_foto ? (
+                        <img src={userData.url_foto} alt="User" className="w-full h-full object-cover" />
+                      ) : (
+                        <IconUser size={18} />
+                      )}
+                    </div>
+                  </div>
+
+                </div>
+
+
+              </div>
+
+              <div className="flex flex-col lg:flex-row gap-3 items-center">
+                <div className="flex-1 grid grid-cols-5 gap-2 w-full lg:w-auto">
+                  <div className="col-span-4">
+                    <MultiSelect label="Mata Pelajaran" options={subjects} selected={filterSubject} onChange={setFilterSubject} />
+                  </div>
+                  <div className="col-span-1">
+                    <MultiSelect label="Tingkatan" options={forms} selected={filterForm} onChange={setFilterForm} />
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-3 w-full lg:w-auto justify-between lg:justify-end pr-1">
+                  <div className="flex flex-col items-center bg-pink-50 px-4 py-1 rounded-lg border border-pink-100">
+                    <span className="text-[.5625rem] font-bold text-fuchsia-700 uppercase tracking-wider opacity-70">RPH Selesai</span>
+                    <span className="text-xl font-black text-indigo-700 font-calibri leading-none">{totalCompleted}</span>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          </header>
+
+          {/* MAIN CONTENT: STICKY TABLE */}
+          <main className="flex-1 overflow-auto custom-scrollbar bg-white relative">
+            <div className="min-w-max">
+              <table className="w-full border-collapse">
+                <thead>
+                  <tr>
+                    <th className="sticky-corner sticky top-0 left-0 z-40 bg-gray-100 border-r border-b border-gray-300 w-[30vw] sm:w-56 p-2 shadow-[.125rem_.125rem_.3125rem_-0.125rem_rgba(0,0,0,0.1)] align-top">
+                      <div className="flex items-center justify-between px-2 py-1">
+                        <span className="text-[.625rem] font-black text-gray-400 uppercase tracking-widest">MINGGU</span>
+                      </div>
+                    </th>
+
+
+                    {DAYS.map((day, idx) => {
+                      return (
+                        <th key={idx} className="sticky-header sticky top-0 z-30 bg-gray-50 border-r border-b border-gray-300 p-2 min-w-[13.75rem]">
+                          <div className="flex flex-col items-center justify-center">
+                            <span className="text-xs font-black text-gray-800 uppercase tracking-widest">{day.name}</span>
+                          </div>
+                        </th>
+                      );
+                    })}
+
+
+                    <th className="sticky-header sticky top-0 z-30 bg-gray-50 border-b border-gray-300 p-2 w-40">
+                      <span className="text-xs font-black text-gray-600 uppercase tracking-widest text-center block">RINGKASAN MINGGUAN</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-100">
+                  {renderRows}
+                </tbody>
+              </table>
+            </div>
+          </main>
+
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+
+</html>
