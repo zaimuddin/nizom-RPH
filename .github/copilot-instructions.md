@@ -16,7 +16,7 @@
 - **Document Generation**: Google Docs API
 
 ### Key Libraries
-- **React/ReactDOM**: `https://unpkg.com/umd-react/dist/...` (loaded via CDN with defer)
+- **React/ReactDOM**: Via CDN - see full URLs in CDN Dependencies section below
 - **Babel**: In-browser JSX transpilation (trade-off for no-build-step architecture)
 - **SweetAlert2**: Alert dialogs (`https://cdn.jsdelivr.net/npm/sweetalert2@11`)
 - **Flatpickr**: Date picker (only in RPH_Urusnizom.html)
@@ -100,7 +100,7 @@ function apiNewFunction(payloadJson) {
 #### State Management - CRITICAL
 **⚠️ We have migrated to useReducer architecture - DO NOT use useState**
 
-- **ALWAYS use `useReducer`** for state management (achieved 96% reduction in useState declarations - from 25+ useState calls down to 1 per major component)
+- **ALWAYS use `useReducer`** for state management (achieved 96% reduction in useState declarations - from 25+ useState calls across the codebase down to minimal usage)
 - Use React Context for global state sharing
 - Define reducer functions with clear action types
 - Memoize expensive computations
