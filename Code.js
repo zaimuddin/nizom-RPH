@@ -120,24 +120,44 @@ function sanitizePhotoUrl(url) {
     return '';
   }
   
-  // Only allow https:// URLs with valid hostname (strict lowercase matching)
-  // Pattern: https:// followed by valid domain name (allows single-char hostnames)
-  if (!url.match(/^https:\/\/[a-zA-Z0-9]([-a-zA-Z0-9.]*[a-zA-Z0-9])?/)) {
-    Logger.log('Invalid URL scheme or hostname: ' + url);
+  // Only allow https:// URLs (strict lowercase matching)
+  if (!url.match(/^https:\/\//)) {
+    Logger.log('Invalid URL scheme (non-HTTPS): ' + url);
     return '';
   }
   
-  // Prevent quotes, angle brackets, backticks, and percent-encoded versions
+  // Extract hostname/port portion (everything between https:// and first slash or end)
+  var hostnameMatch = url.match(/^https:\/\/([^\/]+)/);
+  if (!hostnameMatch) {
+    Logger.log('Invalid URL: cannot extract hostname: ' + url);
+    return '';
+  }
+  
+  var hostnamePart = hostnameMatch[1];
+  
+  // Validate hostname format: alphanumeric start, no consecutive dots, alphanumeric end
+  // Allows: example.com, cdn.example.com, a, example.com:8080
+  if (!hostnamePart.match(/^[a-zA-Z0-9]([a-zA-Z0-9-]*\.?)*[a-zA-Z0-9]*(:\d+)?$/)) {
+    Logger.log('Invalid hostname format: ' + hostnamePart);
+    return '';
+  }
+  
+  // Check for consecutive dots in hostname
+  if (hostnamePart.match(/\.\./)) {
+    Logger.log('Invalid hostname contains consecutive dots: ' + hostnamePart);
+    return '';
+  }
+  
+  // Check for dangerous schemes in hostname portion (javascript:, data:, vbscript:)
+  // Block alphabetic characters followed by colon (excluding port numbers)
+  if (hostnamePart.match(/[a-z]+:[^0-9]/i)) {
+    Logger.log('Invalid hostname contains scheme: ' + hostnamePart);
+    return '';
+  }
+  
+  // Prevent quotes, angle brackets, backticks, and percent-encoded versions anywhere in URL
   if (url.match(/['"`<>]/) || url.match(/%3[CcEe]|%22|%27|%60/i)) {
     Logger.log('Invalid URL contains HTML-sensitive or encoded characters: ' + url);
-    return '';
-  }
-  
-  // Prevent dangerous schemes after hostname (javascript:, data:, vbscript:)
-  // Block alphabetic schemes but allow numeric ports (:443, :8080)
-  // Match pattern: non-slash characters, followed by letter(s), colon, then non-digit
-  if (url.match(/https:\/\/[^\/]*[a-z]+:[^0-9]/i)) {
-    Logger.log('Invalid URL contains additional scheme: ' + url);
     return '';
   }
   
