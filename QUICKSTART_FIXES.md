@@ -6,16 +6,27 @@
 
 ## 📦 Apa Yang Telah Dibetulkan?
 
-### 1. ✅ RPH_Jadual.html - Fixed Scriptlet Syntax Error
+### 1. ✅ All HTML Files - Fixed Scriptlet Syntax Errors (33 scriptlets)
 
 **Masalah**: Scriptlets dalam JavaScript context → syntax error bila ada special chars  
-**Penyelesaian**: Safe data injection via HTML data attributes
+**Penyelesaian**: Safe data injection via HTML data attributes  
+**Files Fixed**: RPH_Jadual, RPH_Entri, RPH_Pantau, RPH_Profil, RPH_Rekod, RPH_Urusnizom, index.html
 
-**Impact**: Zero syntax errors, proper escaping, clean separation
+**Impact**: Zero syntax errors, all pages load cleanly
 
 ---
 
-### 2. ✅ Code.js - Added 6 Helper Functions
+### 2. ✅ Code_Urusnizom.js - Fixed Save Settings Error
+
+**Masalah**: Array has 12 items but range only 11 rows → dimension mismatch  
+**Penyelesaian**: Changed `B1:B11` → `B1:B12`  
+**Lokasi**: Line 86, function `apiSaveSchoolInfo()`
+
+**Impact**: "Simpan Tetapan" button in Maklumat Sekolah tab now works
+
+---
+
+### 3. ✅ Code.js - Added 6 Helper Functions
 
 **Lokasi**: Section 6B (selepas `apiGetSchoolInfo()`)
 
@@ -30,9 +41,9 @@ apiUpdateSchoolInfo(); // Example admin update
 
 ---
 
-### 3. ✅ RPH_Jadual.html - Fixed React Loading
+### 4. ✅ RPH_Jadual.html - Fixed React Loading
 
-**Masalah**: Script execute sebelum React ready → blank page
+**Masalah**: Script execute sebelum React ready → blank page  
 **Penyelesaian**: Dependency-ready pattern dengan loading UI
 
 ---

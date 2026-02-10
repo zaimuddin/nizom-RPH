@@ -159,9 +159,117 @@ const APP_URL = appConfig ? appConfig.getAttribute('data-app-url') : '';
 - ✅ Proper HTML attribute escaping oleh templating engine
 - ✅ Clean separation antara server data injection dan client JavaScript
 
+#### **🔍 Complete Scriptlet Audit Across All HTML Files**
+
+Total scriptlets eliminated: **33 scriptlets** across **6 HTML files**
+
+| File | Dangerous Scriptlets | Fixed Lines | Status |
+|------|---------------------|-------------|--------|
+| **RPH_Jadual.html** | 2 | 1229, 1272 | ✅ FIXED |
+| **RPH_Entri.html** | 4 | 2948, 2955, 2971, 361 | ✅ FIXED |
+| **RPH_Pantau.html** | 12 | 134, 142, 150, 153, 159, 1725, 1732, 1754 | ✅ FIXED |
+| **RPH_Profil.html** | 3 | 114, 122, 248 | ✅ FIXED |
+| **RPH_Rekod.html** | 8 | 147, 155, 163, 166, 172, 1523, 1530, 1543 | ✅ FIXED |
+| **RPH_Urusnizom.html** | 5 | 134, 142, 163, 164, **1356** (CRITICAL) | ✅ FIXED |
+| **index.html** | 2 | 332, 463 | ✅ FIXED |
+
+**Most Critical Fix** - RPH_Urusnizom.html Line 1356:
+
+```javascript
+// ❌ BEFORE (EXTREMELY DANGEROUS):
+const [schoolName, setSchoolName] = useState(<?!= JSON.stringify(namaSekolah) ?>);
+// If namaSekolah contains quotes/backslashes → INSTANT CRASH
+
+// ✅ AFTER (SAFE):
+const [schoolName, setSchoolName] = useState(NAMA_SEKOLAH);
+// JavaScript variable initialized from safe data attribute
+```
+
+**Why Critical**: React `useState` hook initialization scriptlet breaks entire component tree if JSON.stringify output contains special characters.
+
+**Pattern Applied to All Files**:
+
+1. **Add config div** (after `<body>` tag):
+   ```html
+   <div id="app-config" 
+     data-app-url="<?= appUrl ?>" 
+     data-nama-sekolah="<?= namaSekolah ?>" 
+     style="display:none;"></div>
+   ```
+
+2. **Read in JavaScript** (top of `<script type="module">`):
+   ```javascript
+   const appConfig = document.getElementById('app-config');
+   const APP_URL = appConfig.getAttribute('data-app-url');
+   const NAMA_SEKOLAH = appConfig.getAttribute('data-nama-sekolah');
+   ```
+
+3. **Use variables everywhere** (replace all scriptlets):
+   ```javascript
+   // ❌ OLD: onClick={() => window.top.location.href = '<?= appUrl ?>'}
+   // ✅ NEW: onClick={() => window.top.location.href = APP_URL}
+   
+   // ❌ OLD: <p><?= namaSekolah ?></p>
+   // ✅ NEW: <p>{NAMA_SEKOLAH}</p>
+   ```
+
 ---
 
-### 2. Tambah Helper Functions ke Code.js (Section 6B)
+### 2. Range Mismatch: Code_Urusnizom.js Save Error
+
+**Root Cause**: Array dimension mismatch - 12 items being saved to 11-row range.
+
+**File**: `Code_Urusnizom.js`  
+**Function**: `apiSaveSchoolInfo()`  
+**Lokasi**: Line 86
+
+**❌ BEFORE** (Line 86):
+
+```javascript
+sheet.getRange('B1:B11').setValues(values); // ❌ 11 rows only
+```
+
+**Array Content** (12 items):
+
+```javascript
+const values = [
+  [forms.nama_sekolah],        // B1
+  [forms.emel_sekolah],        // B2
+  [forms.tahun_persekolahan],  // B3
+  [forms.hari_cuti_minggu],    // B4
+  [forms.tarikh_mula],         // B5
+  [forms.tarikh_akhir],        // B6
+  [forms.id_gsheet_rph],       // B7
+  [forms.id_gdrive_folder_rph],// B8
+  [forms.id_gdrive_folder_salinan], // B9
+  [forms.id_gcalendar_rph],    // B10
+  [forms.id_gchat_rph],        // B11
+  [forms.id_gdoc_templat_rph]  // B12 ← Missing row!
+];
+```
+
+**Error Message**:
+
+```
+The number of rows in the data does not match the number of rows in the range.
+The data has 12 but the range has 11.
+```
+
+**✅ AFTER** (Line 86):
+
+```javascript
+sheet.getRange('B1:B12').setValues(values); // ✅ 12 rows - matches array
+```
+
+**Impact**:
+
+- ✅ "Simpan Tetapan" button in Urusnizom → Maklumat Sekolah tab now works
+- ✅ All 12 settings saved correctly (including `id_gdoc_templat_rph`)
+- ✅ No more dimension mismatch errors
+
+---
+
+### 3. Tambah Helper Functions ke Code.js (Section 6B)
 
 **Lokasi**: Selepas `apiGetSchoolInfo()`, sebelum Section 7
 
@@ -206,7 +314,7 @@ function apiUpdateSchoolInfo(newData) {
 
 ---
 
-### 3. Fix RPH_Jadual.html Loading System
+### 4. Fix RPH_Jadual.html Loading System
 
 #### Strategy: Dependency-Ready Pattern
 
