@@ -123,6 +123,17 @@
 </head>
 
 <body>
+  <!-- Hidden div for safe server-to-client data injection -->
+  <div id="app-config" 
+    data-app-url="<?= appUrl ?>" 
+    data-nama-sekolah="<?= namaSekolah ?>" 
+    style="display:none;"></div>
+
+  <!-- Safe JSON injection via JavaScript context -->
+  <script>
+    window.__USER_DATA__ = <?!= typeof jsonUserData !== 'undefined' ? jsonUserData : '{}' ?>;
+  </script>
+
   <!-- Static Header (Minimal, matches React header styling) -->
   <header
     style="position: fixed; top: 0; left: 0; right: 0; z-index: 40; background-color: rgba(255,255,255,0.8); backdrop-filter: blur(12px); box-shadow: 0 1px 3px rgba(0,0,0,0.1); border-bottom: 1px solid #e2e8f0;">
@@ -131,16 +142,17 @@
       <div style="display: flex; align-items: center; gap: 0.75rem;">
         <div
           style="width: 3rem; height: 2.25rem; background: linear-gradient(to bottom right, #9333ea, #4f46e5); border-radius: 0.5rem; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); cursor: pointer;"
-          onclick="window.top.location.href='<?= appUrl ?>'">
+          onclick="window.top.location.href=document.getElementById('app-config').getAttribute('data-app-url')">
           <span style="color: white; font-weight: 900; font-size: 0.75rem; letter-spacing: 0.05em;">nRPH</span>
         </div>
         <div>
           <h1
             style="font-size: 1.125rem; font-weight: 900; letter-spacing: -0.025em; color: #1e293b; line-height: 1; margin: 0;">
             nizom <span style="color: #9333ea;">Pengurusan</span> Data</h1>
-          <p style="font-size: 0.625rem; color: #64748b; font-weight: 500; margin: 0;">
-            <?= namaSekolah ?>
-          </p>
+          <p id="school-name" style="font-size: 0.625rem; color: #64748b; font-weight: 500; margin: 0;"></p>
+          <script>
+            document.getElementById('school-name').textContent = document.getElementById('app-config').getAttribute('data-nama-sekolah');
+          </script>
         </div>
       </div>
 
@@ -154,17 +166,17 @@
     const { useState, useEffect, useMemo } = React;
     const html = htm.bind(React.createElement);
 
-    // --- CONFIG & DEBUG ---
-    let APP_URL = "#";
+    // Read safe server values from data attributes and window global
+    const appConfig = document.getElementById('app-config');
+    const APP_URL = appConfig.getAttribute('data-app-url') || '#';
+    const NAMA_SEKOLAH = appConfig.getAttribute('data-nama-sekolah') || '';
+    
+    // Read user data from window global (safer for JSON)
     let USER_DATA = {};
     let SWAL_READY = typeof Swal !== 'undefined';
 
     try {
-      APP_URL = "<?= appUrl ?>";
-      const rawUserData = "<?= typeof jsonUserData !== 'undefined' ? jsonUserData : '{}' ?>";
-      USER_DATA = rawUserData && rawUserData !== '{}'
-        ? JSON.parse(rawUserData)
-        : {};
+      USER_DATA = window.__USER_DATA__ || {};
 
       // Debug logging
       console.log('✓ APP_URL:', APP_URL);
@@ -321,8 +333,11 @@
           .withSuccessHandler(res => {
             setSaving(false);
             if (res.success) {
+              // Update keyCount based on current input
+              const keys = apiKeys.trim().split('\n').filter(k => k.trim().length > 0);
+              setKeyCount(keys.length);
               Toast.fire({ icon: 'success', title: res.message });
-              loadAISettings(); // Reload to confirm state
+              // No need to reload - state already correct
             } else {
               Toast.fire({ icon: 'error', title: res.message });
             }
@@ -835,12 +850,13 @@
       const [changes, setChanges] = useState({}); // { email: { field: val } }
       const [processingBatch, setProcessingBatch] = useState(false);
       const [infraLoadingMap, setInfraLoadingMap] = useState({}); // { email: bool }
+      const [isAuditing, setIsAuditing] = useState(false);
 
       // Queue System for Infra
       const [infraQueue, setInfraQueue] = useState([]); // Array of emails to process
       const [isProcessingInfra, setIsProcessingInfra] = useState(false);
 
-      // Process Queue Effect
+      // Process Queue Effect - Update state after infra generation
       useEffect(() => {
         // Ifqueue empty, not processing, and map has entries -> all done
         if (infraQueue.length === 0 && !isProcessingInfra && Object.keys(infraLoadingMap).length > 0) {
@@ -859,11 +875,19 @@
 
           google.script.run
             .withSuccessHandler((res) => {
+              // Update teacher's infra fields in state (optimistic)
+              if (res.success) {
+                setTeachers(prev => prev.map(t =>
+                  t.email === email ? { ...t, gsheet_id: 'generated', folder_id: 'generated' } : t
+                ));
+              }
+              setInfraLoadingMap(prev => ({ ...prev, [email]: false }));
               setInfraQueue(prev => prev.slice(1));
               setIsProcessingInfra(false);
             })
             .withFailureHandler(err => {
               Toast.fire({ icon: 'error', title: `Gagal jana infra untuk ${email}: ${err.message}` });
+              setInfraLoadingMap(prev => ({ ...prev, [email]: false }));
               setInfraQueue(prev => prev.slice(1));
               setIsProcessingInfra(false);
             })
@@ -994,14 +1018,23 @@
           cancelButtonText: 'Batal'
         }).then((result) => {
           if (result.isConfirmed) {
+            // Optimistic update - remove from UI immediately
+            setTeachers(prev => prev.filter(t => t.email !== email));
+
             google.script.run
               .withSuccessHandler(res => {
                 if (res.success) {
-                  loadData();
                   Toast.fire({ icon: 'success', title: 'Guru berjaya dipadam' });
                 } else {
+                  // Revert on failure
+                  loadData();
                   Toast.fire({ icon: 'error', title: res.message });
                 }
+              })
+              .withFailureHandler(err => {
+                // Revert on error
+                loadData();
+                Toast.fire({ icon: 'error', title: err.message });
               })
               .apiDeleteTeacher(JSON.stringify({ email }));
           }
@@ -1016,25 +1049,90 @@
           email: formData.get("email")
         };
 
-        // Close modal immediately and show loading
+        // Close modal immediately
         setIsModalOpen(false);
-        setLoading(true);
+
+        // Optimistic update - add to list immediately with pending infra
+        const newTeacher = {
+          email: payload.email,
+          name: payload.name,
+          panggilan: 'Cikgu',
+          jawatan: 'Guru',
+          sapaan: 'Hai',
+          ia_pengesah_rph: false,
+          ia_pentadbir_sekolah: false,
+          ia_pengurus_nizom: false,
+          aktif: true,
+          gsheet_id: '',
+          folder_id: ''
+        };
+
+        setTeachers(prev => [...prev, newTeacher]);
+        Toast.fire({ icon: 'success', title: 'Mendaftarkan guru...' });
 
         google.script.run
           .withSuccessHandler(res => {
             if (res.success) {
+              // Refresh to get actual server data (with generated IDs)
               loadData();
-              Toast.fire({ icon: 'success', title: 'Guru berjaya didaftarkan' });
+              Toast.fire({ icon: 'success', title: 'Guru berjaya didaftarkan & infrastruktur dijana' });
             } else {
-              setLoading(false);
+              // Revert on failure
+              setTeachers(prev => prev.filter(t => t.email !== payload.email));
               Toast.fire({ icon: 'error', title: res.message });
             }
           })
           .withFailureHandler(err => {
-            setLoading(false);
+            // Revert on error
+            setTeachers(prev => prev.filter(t => t.email !== payload.email));
             Toast.fire({ icon: 'error', title: err.message });
           })
           .apiRegisterTeacher(JSON.stringify(payload));
+      };
+
+      // Handler for Audit Permissions
+      const handleAuditPermissions = () => {
+        Swal.fire({
+          title: 'Audit Kebenaran Akses?',
+          html: 'Tindakan ini akan:<br/>• Semak semua status guru<br/>• Tambah akses untuk guru layak<br/>• Buang akses untuk guru tidak layak<br/><br/>Teruskan?',
+          icon: 'question',
+          showCancelButton: true,
+          confirmButtonText: 'Ya, Audit',
+          cancelButtonText: 'Batal'
+        }).then((result) => {
+          if (result.isConfirmed) {
+            setIsAuditing(true);
+            google.script.run
+              .withSuccessHandler(function (response) {
+                setIsAuditing(false);
+                if (response.success) {
+                  Swal.fire({
+                    title: 'Audit Selesai',
+                    html: `
+                      <div class="text-left">
+                        <p class="mb-2">${response.message}</p>
+                        <div class="bg-slate-50 p-3 rounded text-sm">
+                          <p>• Jumlah guru: ${response.report.totalTeachers}</p>
+                          <p>• Layak akses: ${response.report.shouldHaveAccess}</p>
+                          <p>• Editor ditambah: ${response.report.addedCount}</p>
+                          <p>• Editor dikemas kini: ${response.report.removedCount}</p>
+                          ${response.report.errors.length > 0 ? '<p class="text-red-600 mt-2">• Ralat: ' + response.report.errors.length + '</p>' : ''}
+                        </div>
+                      </div>
+                    `,
+                    icon: 'success'
+                  });
+                } else {
+                  Toast.fire({ icon: 'error', title: response.message });
+                }
+              })
+              .withFailureHandler(function (error) {
+                setIsAuditing(false);
+                Toast.fire({ icon: 'error', title: 'Ralat: ' + error.message });
+              })
+              .apiAuditAndSyncPermissions();
+          }
+        });
       };
 
       const changedCount = Object.keys(changes).length;
@@ -1055,10 +1153,27 @@
               <h2 className="text-2xl font-bold text-slate-800">Senarai Guru</h2>
               <p className="text-slate-500 text-sm mt-1">Uruskan akses dan peranan guru dalam sistem.</p>
             </div>
-            <button onClick=${() => setIsModalOpen(true)} className="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg shadow-sm text-sm font-medium transition-all active:scale-95">
-              <${Icons.Plus} />
-              <span>Daftar Guru Baharu</span>
-            </button>
+            <div className="flex flex-wrap gap-2">
+              ${USER_DATA.ia_pengurus_nizom && html`
+                <button
+                  onClick=${handleAuditPermissions}
+                  disabled=${isAuditing || loading}
+                  className="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 text-sm font-medium transition-colors shadow-sm"
+                >
+                  ${isAuditing ? html`
+                    <svg className="animate-spin h-4 w-4" fill="none" viewBox="0 0 24 24">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                  ` : html`<${Icons.Cog} />`}
+                  <span>${isAuditing ? 'Mengaudit...' : 'Audit Kebenaran'}</span>
+                </button>
+              `}
+              <button onClick=${() => setIsModalOpen(true)} className="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg shadow-sm text-sm font-medium transition-all active:scale-95">
+                <${Icons.Plus} />
+                <span>Daftar Guru Baharu</span>
+              </button>
+            </div>
           </div>
 
           <div className="bg-white rounded-xl shadow-sm border border-slate-200">
@@ -1250,7 +1365,7 @@
 
     function App() {
       const [activeTab, setActiveTab] = useState('teachers');
-      const [schoolName, setSchoolName] = useState(<?!= JSON.stringify(namaSekolah) ?>);
+      const [schoolName, setSchoolName] = useState(NAMA_SEKOLAH);
 
       // Check authorization
       if (!USER_DATA || !USER_DATA.authorized) {

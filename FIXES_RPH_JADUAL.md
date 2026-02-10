@@ -163,15 +163,15 @@ const APP_URL = appConfig ? appConfig.getAttribute('data-app-url') : '';
 
 Total scriptlets eliminated: **33 scriptlets** across **6 HTML files**
 
-| File | Dangerous Scriptlets | Fixed Lines | Status |
-|------|---------------------|-------------|--------|
-| **RPH_Jadual.html** | 2 | 1229, 1272 | ✅ FIXED |
-| **RPH_Entri.html** | 4 | 2948, 2955, 2971, 361 | ✅ FIXED |
-| **RPH_Pantau.html** | 12 | 134, 142, 150, 153, 159, 1725, 1732, 1754 | ✅ FIXED |
-| **RPH_Profil.html** | 3 | 114, 122, 248 | ✅ FIXED |
-| **RPH_Rekod.html** | 8 | 147, 155, 163, 166, 172, 1523, 1530, 1543 | ✅ FIXED |
-| **RPH_Urusnizom.html** | 5 | 134, 142, 163, 164, **1356** (CRITICAL) | ✅ FIXED |
-| **index.html** | 2 | 332, 463 | ✅ FIXED |
+| File                   | Dangerous Scriptlets | Fixed Lines                               | Status   |
+| ---------------------- | -------------------- | ----------------------------------------- | -------- |
+| **RPH_Jadual.html**    | 2                    | 1229, 1272                                | ✅ FIXED |
+| **RPH_Entri.html**     | 4                    | 2948, 2955, 2971, 361                     | ✅ FIXED |
+| **RPH_Pantau.html**    | 12                   | 134, 142, 150, 153, 159, 1725, 1732, 1754 | ✅ FIXED |
+| **RPH_Profil.html**    | 3                    | 114, 122, 248                             | ✅ FIXED |
+| **RPH_Rekod.html**     | 8                    | 147, 155, 163, 166, 172, 1523, 1530, 1543 | ✅ FIXED |
+| **RPH_Urusnizom.html** | 5                    | 134, 142, 163, 164, **1356** (CRITICAL)   | ✅ FIXED |
+| **index.html**         | 2                    | 332, 463                                  | ✅ FIXED |
 
 **Most Critical Fix** - RPH_Urusnizom.html Line 1356:
 
@@ -190,14 +190,13 @@ const [schoolName, setSchoolName] = useState(NAMA_SEKOLAH);
 **Pattern Applied to All Files**:
 
 1. **Add config div** (after `<body>` tag):
+
    ```html
-   <div id="app-config" 
-     data-app-url="<?= appUrl ?>" 
-     data-nama-sekolah="<?= namaSekolah ?>" 
-     style="display:none;"></div>
+   <div id="app-config" data-app-url="<?= appUrl ?>" data-nama-sekolah="<?= namaSekolah ?>" style="display:none;"></div>
    ```
 
 2. **Read in JavaScript** (top of `<script type="module">`):
+
    ```javascript
    const appConfig = document.getElementById('app-config');
    const APP_URL = appConfig.getAttribute('data-app-url');
@@ -205,10 +204,11 @@ const [schoolName, setSchoolName] = useState(NAMA_SEKOLAH);
    ```
 
 3. **Use variables everywhere** (replace all scriptlets):
+
    ```javascript
    // ❌ OLD: onClick={() => window.top.location.href = '<?= appUrl ?>'}
    // ✅ NEW: onClick={() => window.top.location.href = APP_URL}
-   
+
    // ❌ OLD: <p><?= namaSekolah ?></p>
    // ✅ NEW: <p>{NAMA_SEKOLAH}</p>
    ```
@@ -219,8 +219,8 @@ const [schoolName, setSchoolName] = useState(NAMA_SEKOLAH);
 
 **Root Cause**: Array dimension mismatch - 12 items being saved to 11-row range.
 
-**File**: `Code_Urusnizom.js`  
-**Function**: `apiSaveSchoolInfo()`  
+**File**: `Code_Urusnizom.js`
+**Function**: `apiSaveSchoolInfo()`
 **Lokasi**: Line 86
 
 **❌ BEFORE** (Line 86):
@@ -233,18 +233,18 @@ sheet.getRange('B1:B11').setValues(values); // ❌ 11 rows only
 
 ```javascript
 const values = [
-  [forms.nama_sekolah],        // B1
-  [forms.emel_sekolah],        // B2
-  [forms.tahun_persekolahan],  // B3
-  [forms.hari_cuti_minggu],    // B4
-  [forms.tarikh_mula],         // B5
-  [forms.tarikh_akhir],        // B6
-  [forms.id_gsheet_rph],       // B7
-  [forms.id_gdrive_folder_rph],// B8
+  [forms.nama_sekolah], // B1
+  [forms.emel_sekolah], // B2
+  [forms.tahun_persekolahan], // B3
+  [forms.hari_cuti_minggu], // B4
+  [forms.tarikh_mula], // B5
+  [forms.tarikh_akhir], // B6
+  [forms.id_gsheet_rph], // B7
+  [forms.id_gdrive_folder_rph], // B8
   [forms.id_gdrive_folder_salinan], // B9
-  [forms.id_gcalendar_rph],    // B10
-  [forms.id_gchat_rph],        // B11
-  [forms.id_gdoc_templat_rph]  // B12 ← Missing row!
+  [forms.id_gcalendar_rph], // B10
+  [forms.id_gchat_rph], // B11
+  [forms.id_gdoc_templat_rph], // B12 ← Missing row!
 ];
 ```
 
@@ -266,6 +266,83 @@ sheet.getRange('B1:B12').setValues(values); // ✅ 12 rows - matches array
 - ✅ "Simpan Tetapan" button in Urusnizom → Maklumat Sekolah tab now works
 - ✅ All 12 settings saved correctly (including `id_gdoc_templat_rph`)
 - ✅ No more dimension mismatch errors
+
+---
+
+### 2B. JSON Injection Error: RPH_Urusnizom.html "Malformed HTML"
+
+**Root Cause**: JSON data dengan double quotes embedded dalam HTML attribute value menyebabkan syntax error.
+
+**File**: `RPH_Urusnizom.html`  
+**Lokasi**: Line 127-128 (config div)
+
+**Error Message**:
+
+```
+Exception: Malformed HTML content: {"authorized":true,"emel_guru":"g-99105080@moe-dl.edu.my"...}. (line 255)
+```
+
+**❌ BEFORE** (DANGEROUS - HTML Attribute Context):
+
+```html
+<div id="app-config" 
+  data-app-url="<?= appUrl ?>" 
+  data-nama-sekolah="<?= namaSekolah ?>"
+  data-user-data="<?!= jsonUserData ?>"  <!-- ❌ JSON breaks attribute! -->
+  style="display:none;"></div>
+```
+
+**Why It Breaks**:
+
+```html
+<!-- Server outputs: -->
+data-user-data="{"authorized":true,"emel_guru":"g-..."}"
+                 ↑ Attribute ends here - HTML thinks value is just "{"
+                 Rest is treated as malformed HTML!
+```
+
+**✅ AFTER** (SAFE - JavaScript Context):
+
+```html
+<div id="app-config" 
+  data-app-url="<?= appUrl ?>" 
+  data-nama-sekolah="<?= namaSekolah ?>" 
+  style="display:none;"></div>
+
+<!-- Safe JSON injection via JavaScript context -->
+<script>
+  window.__USER_DATA__ = <?!= jsonUserData ?>;
+  // JSON is valid JavaScript object literal - no escaping needed!
+</script>
+```
+
+**JavaScript Reading** (Before):
+
+```javascript
+// ❌ OLD - Parse from broken attribute:
+const rawUserDataStr = appConfig.getAttribute('data-user-data') || '{}';
+USER_DATA = JSON.parse(rawUserDataStr); // Fails if attribute broken
+```
+
+**JavaScript Reading** (After):
+
+```javascript
+// ✅ NEW - Read from window global:
+USER_DATA = window.__USER_DATA__ || {};
+// Already a JavaScript object - no parsing needed!
+```
+
+**Impact**:
+
+- ✅ RPH_Urusnizom.html loads without "Malformed HTML content" error
+- ✅ JSON with any special characters (quotes, backslashes, etc.) handled safely
+- ✅ User data (email, name, permissions) properly loaded into React app
+- ✅ Cleaner approach: JavaScript context is natural home for JSON data
+
+**Lesson Learned**: 
+- **Never embed complex JSON in HTML attributes** - use `<script>` tags instead
+- HTML attributes require entity encoding (`&quot;` etc.) - JavaScript context does not
+- Server-side raw output `<?!= ?>` is safe in JavaScript context but dangerous in HTML attribute context
 
 ---
 
