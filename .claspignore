@@ -5,3 +5,7 @@
 # Ignore .history folder and contents
 .history
 .history/**
+
+# Ignore SMKPPA folder and contents
+.SMKPPA
+.SMKPPA/**

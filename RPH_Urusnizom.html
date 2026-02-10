@@ -17,7 +17,7 @@
   <script defer crossorigin src="https://unpkg.com/umd-react/dist/react-dom.production.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-  <script defer src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script defer src="https://unpkg.com/htm@3.1.1/dist/htm.umd.js"></script>
 
   <!-- Fonts with Display Swap -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -150,8 +150,9 @@
   <!-- React Root - This will hold the full app -->
   <div id="root" style="margin-top: 4rem;"></div>
 
-  <script type="text/babel">
+  <script type="module">
     const { useState, useEffect, useMemo } = React;
+    const html = htm.bind(React.createElement);
 
     // --- CONFIG & DEBUG ---
     let APP_URL = "#";
@@ -210,53 +211,53 @@
 
     // --- ICONS ---
     const Icons = {
-      ArrowLeft: () => <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" /></svg>,
-      Plus: () => <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4" /></svg>,
-      Trash: () => <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>,
-      Check: () => <svg className="w-3 h-3 text-white hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M5 13l4 4L19 7" /></svg>,
-      Refresh: () => <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>,
-      CloudUpload: () => <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" /></svg>,
-      Cog: () => <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>,
-      Sparkles: () => <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>,
-      FolderCheck: () => <svg className="w-5 h-5 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>,
-      FolderPlus: () => <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 13h6m-3-3v6m-9 1V7a2 2 0 012-2h6l2 2h6a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z" /></svg>,
-      School: () => <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" /></svg>,
-      Users: () => <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" /></svg>,
-      Save: () => <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" /></svg>,
-      Calendar: () => <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
+      ArrowLeft: () => html`<svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" /></svg>`,
+      Plus: () => html`<svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4" /></svg>`,
+      Trash: () => html`<svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>`,
+      Check: () => html`<svg className="w-3 h-3 text-white hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M5 13l4 4L19 7" /></svg>`,
+      Refresh: () => html`<svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>`,
+      CloudUpload: () => html`<svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" /></svg>`,
+      Cog: () => html`<svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>`,
+      Sparkles: () => html`<svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>`,
+      FolderCheck: () => html`<svg className="w-5 h-5 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>`,
+      FolderPlus: () => html`<svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 13h6m-3-3v6m-9 1V7a2 2 0 012-2h6l2 2h6a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z" /></svg>`,
+      School: () => html`<svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" /></svg>`,
+      Users: () => html`<svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" /></svg>`,
+      Save: () => html`<svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" /></svg>`,
+      Calendar: () => html`<svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>`
     };
 
     // --- COMPONENTS ---
 
     function Tabs({ activeTab, setActiveTab }) {
-      return (
+      return html`
         <div className="flex border-b border-slate-200 mb-6 overflow-x-auto">
           <button
-            onClick={() => setActiveTab('teachers')}
-            className={`px-6 py-3 text-sm font-medium flex items-center gap-2 transition-colors border-b-2 whitespace-nowrap ${activeTab === 'teachers' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-slate-500 hover:text-slate-700'}`}>
-            <Icons.Users />
+            onClick=${() => setActiveTab('teachers')}
+            className=${`px-6 py-3 text-sm font-medium flex items-center gap-2 transition-colors border-b-2 whitespace-nowrap ${activeTab === 'teachers' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-slate-500 hover:text-slate-700'}`}>
+            <${Icons.Users} />
             Pengurusan Guru
           </button>
           <button
-            onClick={() => setActiveTab('school')}
-            className={`px-6 py-3 text-sm font-medium flex items-center gap-2 transition-colors border-b-2 whitespace-nowrap ${activeTab === 'school' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-slate-500 hover:text-slate-700'}`}>
-            <Icons.School />
+            onClick=${() => setActiveTab('school')}
+            className=${`px-6 py-3 text-sm font-medium flex items-center gap-2 transition-colors border-b-2 whitespace-nowrap ${activeTab === 'school' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-slate-500 hover:text-slate-700'}`}>
+            <${Icons.School} />
             Maklumat Sekolah
           </button>
           <button
-            onClick={() => setActiveTab('holidays')}
-            className={`px-6 py-3 text-sm font-medium flex items-center gap-2 transition-colors border-b-2 whitespace-nowrap ${activeTab === 'holidays' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-slate-500 hover:text-slate-700'}`}>
-            <Icons.Calendar />
+            onClick=${() => setActiveTab('holidays')}
+            className=${`px-6 py-3 text-sm font-medium flex items-center gap-2 transition-colors border-b-2 whitespace-nowrap ${activeTab === 'holidays' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-slate-500 hover:text-slate-700'}`}>
+            <${Icons.Calendar} />
             Cuti Persekolahan
           </button>
           <button
-            onClick={() => setActiveTab('ai')}
-            className={`px-6 py-3 text-sm font-medium flex items-center gap-2 transition-colors border-b-2 whitespace-nowrap ${activeTab === 'ai' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-slate-500 hover:text-slate-700'}`}>
-            <Icons.Sparkles />
+            onClick=${() => setActiveTab('ai')}
+            className=${`px-6 py-3 text-sm font-medium flex items-center gap-2 transition-colors border-b-2 whitespace-nowrap ${activeTab === 'ai' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-slate-500 hover:text-slate-700'}`}>
+            <${Icons.Sparkles} />
             Kecerdasan Buatan
           </button>
         </div>
-      );
+      `;
     }
 
     function AIManager() {
@@ -333,9 +334,9 @@
           .apiSaveAISettings(JSON.stringify(payload));
       };
 
-      if (loading) return <div className="p-8 text-center text-slate-400 animate-pulse">Memuatkan tetapan AI...</div>;
+      if (loading) return html`<div className="p-8 text-center text-slate-400 animate-pulse">Memuatkan tetapan AI...</div>`;
 
-      return (
+      return html`
         <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-8 animate-fade-in max-w-4xl mx-auto">
           <div className="flex justify-between items-center mb-6 border-b pb-4">
             <div>
@@ -343,20 +344,20 @@
               <p className="text-xs text-slate-500 mt-1">Masukkan satu atau lebih GEMINI_API_KEY pada setiap baris. Sistem akan menggunakan kunci secara bergilir untuk mengimbangkan penggunaan kuota.</p>
             </div>
             <button
-              onClick={handleSave}
-              disabled={saving}
-              className={`px-5 py-2 rounded-lg text-white font-medium shadow-md transition-all flex items-center gap-2 ${saving ? 'bg-indigo-400 cursor-not-allowed' : 'bg-indigo-600 hover:bg-indigo-700 active:scale-95'}`}>
-              {saving ? (
-                <>
+              onClick=${handleSave}
+              disabled=${saving}
+              className=${`px-5 py-2 rounded-lg text-white font-medium shadow-md transition-all flex items-center gap-2 ${saving ? 'bg-indigo-400 cursor-not-allowed' : 'bg-indigo-600 hover:bg-indigo-700 active:scale-95'}`}>
+              ${saving ? html`
+                <${React.Fragment}>
                   <div className="animate-spin h-4 w-4 border-2 border-white border-t-transparent rounded-full"></div>
                   <span>Menyimpan...</span>
-                </>
-              ) : (
-                <>
-                  <Icons.Save />
+                </${React.Fragment}>
+              ` : html`
+                <${React.Fragment}>
+                  <${Icons.Save} />
                   <span>Simpan Tetapan</span>
-                </>
-              )}
+                </${React.Fragment}>
+              `}
             </button>
           </div>
 
@@ -364,11 +365,11 @@
             <div>
               <label className="block text-sm font-bold text-slate-700 mb-2">
                 Senarai API Key <span className="text-red-500">*</span>
-                {keyCount > 0 && <span className="text-xs text-emerald-600 ml-2">({keyCount} kunci terkonfigurasi)</span>}
+                ${keyCount > 0 && html`<span className="text-xs text-emerald-600 ml-2">(${keyCount} kunci terkonfigurasi)</span>`}
               </label>
               <textarea
-                value={apiKeys}
-                onChange={(e) => setApiKeys(e.target.value)}
+                value=${apiKeys}
+                onChange=${(e) => setApiKeys(e.target.value)}
                 placeholder="Contoh:\nsk-proj-xxx...\nsk-proj-yyy...\nsk-proj-zzz..."
                 className="w-full h-48 px-4 py-3 border border-slate-300 rounded-lg font-mono text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 shadow-sm resize-vertical"
               />
@@ -383,14 +384,13 @@
               </p>
             </div>
 
-            {/* Prompt Injection untuk Generation Function */}
             <div className="border-t pt-6">
               <label className="block text-sm font-bold text-slate-700 mb-2">
                 Prompt Tambahan: Penjanaan Kandungan RPH (Generate AI)
               </label>
               <textarea
-                value={promptGenerate}
-                onChange={(e) => setPromptGenerate(e.target.value)}
+                value=${promptGenerate}
+                onChange=${(e) => setPromptGenerate(e.target.value)}
                 placeholder="Contoh: Sila fokus kepada pendekatan pembelajaran abad ke-21 dan sertakan aktiviti hands-on..."
                 className="w-full h-32 px-4 py-3 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-purple-500 focus:border-purple-500 shadow-sm resize-vertical"
               />
@@ -399,14 +399,13 @@
               </p>
             </div>
 
-            {/* Prompt Injection untuk Translation Function */}
             <div>
               <label className="block text-sm font-bold text-slate-700 mb-2">
                 Prompt Tambahan: Terjemahan (Translate)
               </label>
               <textarea
-                value={promptTranslate}
-                onChange={(e) => setPromptTranslate(e.target.value)}
+                value=${promptTranslate}
+                onChange=${(e) => setPromptTranslate(e.target.value)}
                 placeholder="Contoh: Gunakan bahasa formal dan terminologi pendidikan yang tepat..."
                 className="w-full h-32 px-4 py-3 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 shadow-sm resize-vertical"
               />
@@ -415,14 +414,13 @@
               </p>
             </div>
 
-            {/* Prompt Injection untuk Merge Function */}
             <div>
               <label className="block text-sm font-bold text-slate-700 mb-2">
                 Prompt Tambahan: Penggabungan Teks (Merge)
               </label>
               <textarea
-                value={promptMerge}
-                onChange={(e) => setPromptMerge(e.target.value)}
+                value=${promptMerge}
+                onChange=${(e) => setPromptMerge(e.target.value)}
                 placeholder="Contoh: Susun kandungan dengan lebih terperinci dan sertakan contoh konkrit..."
                 className="w-full h-32 px-4 py-3 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 shadow-sm resize-vertical"
               />
@@ -432,7 +430,7 @@
             </div>
           </div>
         </div>
-      );
+      `;
     }
 
     function HolidayManager() {
@@ -515,9 +513,9 @@
           .apiSimpanCuti(JSON.stringify(payload));
       };
 
-      if (loading) return <div className="p-8 text-center text-slate-400 animate-pulse">Memuatkan kalendar cuti...</div>;
+      if (loading) return html`<div className="p-8 text-center text-slate-400 animate-pulse">Memuatkan kalendar cuti...</div>`;
 
-      return (
+      return html`
         <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-8 animate-fade-in max-w-5xl mx-auto">
           <div className="flex justify-between items-center mb-6 border-b pb-4">
             <div>
@@ -525,36 +523,36 @@
               <p className="text-xs text-slate-500 mt-1">Tetapkan cuti dan tarikh ganti. Sistem akan menjana minggu persekolahan secara automatik.</p>
             </div>
             <button
-              onClick={handleSave}
-              disabled={saving}
-              className={`px-5 py-2 rounded-lg text-white font-medium shadow-md transition-all flex items-center gap-2 ${saving ? 'bg-indigo-400 cursor-not-allowed' : 'bg-indigo-600 hover:bg-indigo-700 active:scale-95'}`}>
-              {saving ? (
-                <>
+              onClick=${handleSave}
+              disabled=${saving}
+              className=${`px-5 py-2 rounded-lg text-white font-medium shadow-md transition-all flex items-center gap-2 ${saving ? 'bg-indigo-400 cursor-not-allowed' : 'bg-indigo-600 hover:bg-indigo-700 active:scale-95'}`}>
+              ${saving ? html`
+                <${React.Fragment}>
                   <div className="animate-spin h-4 w-4 border-2 border-white border-t-transparent rounded-full"></div>
                   <span>Menyimpan...</span>
-                </>
-              ) : (
-                <>
-                  <Icons.Save />
+                </${React.Fragment}>
+              ` : html`
+                <${React.Fragment}>
+                  <${Icons.Save} />
                   <span>Simpan & Kemaskini</span>
-                </>
-              )}
+                </${React.Fragment}>
+              `}
             </button>
           </div>
 
           <div className="space-y-4">
-            {holidaySets.map((set, idx) => (
-              <div key={set.id} className="grid grid-cols-1 md:grid-cols-12 gap-4 items-end p-4 bg-slate-50 rounded-xl border border-slate-200 relative group transition-all hover:shadow-md hover:border-indigo-200">
+            ${holidaySets.map((set, idx) => html`
+              <div key=${set.id} className="grid grid-cols-1 md:grid-cols-12 gap-4 items-end p-4 bg-slate-50 rounded-xl border border-slate-200 relative group transition-all hover:shadow-md hover:border-indigo-200">
                 <div className="absolute -left-2 top-4 bg-white border border-slate-200 text-xs font-bold text-slate-400 w-6 h-6 flex items-center justify-center rounded-full shadow-sm">
-                  {idx + 1}
+                  ${idx + 1}
                 </div>
 
                 <div className="md:col-span-2">
                   <label className="block text-xs font-bold text-slate-500 mb-1">Tarikh Mula <span className="text-red-500">*</span></label>
                   <input
                     type="date"
-                    value={set.startDate}
-                    onChange={(e) => handleChange(set.id, 'startDate', e.target.value)}
+                    value=${set.startDate}
+                    onChange=${(e) => handleChange(set.id, 'startDate', e.target.value)}
                     className="w-full text-sm border-slate-300 rounded-md shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
                   />
                 </div>
@@ -562,9 +560,9 @@
                   <label className="block text-xs font-bold text-slate-500 mb-1">Tarikh Akhir (Pilihan)</label>
                   <input
                     type="date"
-                    value={set.endDate}
-                    min={set.startDate}
-                    onChange={(e) => handleChange(set.id, 'endDate', e.target.value)}
+                    value=${set.endDate}
+                    min=${set.startDate}
+                    onChange=${(e) => handleChange(set.id, 'endDate', e.target.value)}
                     className="w-full text-sm border-slate-300 rounded-md shadow-sm focus:border-indigo-500 focus:ring-indigo-500 placeholder-slate-400"
                   />
                 </div>
@@ -572,9 +570,9 @@
                   <label className="block text-xs font-bold text-slate-500 mb-1">Keterangan Cuti <span className="text-red-500">*</span></label>
                   <input
                     type="text"
-                    value={set.desc}
+                    value=${set.desc}
                     placeholder="Contoh: Cuti Hari Raya Aidilfitri"
-                    onChange={(e) => handleChange(set.id, 'desc', e.target.value)}
+                    onChange=${(e) => handleChange(set.id, 'desc', e.target.value)}
                     className="w-full text-sm border-slate-300 rounded-md shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
                   />
                 </div>
@@ -582,33 +580,33 @@
                   <label className="block text-xs font-bold text-slate-500 mb-1 text-emerald-600">Tarikh Ganti (Jika ada)</label>
                   <input
                     type="date"
-                    value={set.repDate}
-                    onChange={(e) => handleChange(set.id, 'repDate', e.target.value)}
+                    value=${set.repDate}
+                    onChange=${(e) => handleChange(set.id, 'repDate', e.target.value)}
                     className="w-full text-sm border-emerald-300 bg-emerald-50/30 rounded-md shadow-sm focus:border-emerald-500 focus:ring-emerald-500"
                   />
                 </div>
                 <div className="md:col-span-1 text-right">
                   <button
-                    onClick={() => removeSet(set.id)}
+                    onClick=${() => removeSet(set.id)}
                     className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
                     title="Padam Baris">
-                    <Icons.Trash />
+                    <${Icons.Trash} />
                   </button>
                 </div>
               </div>
-            ))}
+            `)}
           </div>
 
           <div className="mt-6 text-center">
             <button
-              onClick={addSet}
+              onClick=${addSet}
               className="px-4 py-2 bg-white border border-slate-300 text-slate-600 font-medium rounded-lg shadow-sm hover:bg-slate-50 hover:text-indigo-600 hover:border-indigo-300 transition-all flex items-center gap-2 mx-auto">
-              <Icons.Plus />
+              <${Icons.Plus} />
               Tambah Cuti
             </button>
           </div>
         </div>
-      );
+      `;
     }
 
     function SchoolSettings({ onNameChange }) {
@@ -691,84 +689,81 @@
           .apiSaveSchoolInfo(JSON.stringify(payload));
       };
 
-      if (loading) return <div className="p-8 text-center text-slate-400 animate-pulse">Memuatkan maklumat sekolah...</div>;
+      if (loading) return html`<div className="p-8 text-center text-slate-400 animate-pulse">Memuatkan maklumat sekolah...</div>`;
       if (!settings) return null;
 
       const currentWeekends = (settings.hari_cuti_minggu || "").split(",").map(s => s.trim());
 
-      return (
+      return html`
         <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-8 animate-fade-in max-w-4xl mx-auto">
           <h3 className="text-lg font-bold text-slate-800 mb-6 border-b pb-2">Tetapan Maklumat Sekolah</h3>
-          <form onSubmit={handleSave} className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <form onSubmit=${handleSave} className="grid grid-cols-1 md:grid-cols-2 gap-6">
 
-            {/* Basic Info */}
             <div className="space-y-4">
               <label className="block">
                 <span className="text-sm font-medium text-slate-700">Nama Sekolah</span>
-                <input name="nama_sekolah" defaultValue={settings.nama_sekolah} required className="mt-1 block w-full rounded-md border-slate-300 shadow-sm px-3 py-2 border focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm" />
+                <input name="nama_sekolah" defaultValue=${settings.nama_sekolah} required className="mt-1 block w-full rounded-md border-slate-300 shadow-sm px-3 py-2 border focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm" />
               </label>
               <label className="block">
                 <span className="text-sm font-medium text-slate-700">Emel Rasmi Sekolah</span>
-                <input name="emel_sekolah" defaultValue={settings.emel_sekolah} type="email" className="mt-1 block w-full rounded-md border-slate-300 shadow-sm px-3 py-2 border focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm" />
+                <input name="emel_sekolah" defaultValue=${settings.emel_sekolah} type="email" className="mt-1 block w-full rounded-md border-slate-300 shadow-sm px-3 py-2 border focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm" />
               </label>
               <label className="block">
                 <span className="text-sm font-medium text-slate-700">Tahun Persekolahan</span>
-                <input name="tahun_persekolahan" type="number" defaultValue={settings.tahun_persekolahan} className="mt-1 block w-full rounded-md border-slate-300 shadow-sm px-3 py-2 border focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm" />
+                <input name="tahun_persekolahan" type="number" defaultValue=${settings.tahun_persekolahan} className="mt-1 block w-full rounded-md border-slate-300 shadow-sm px-3 py-2 border focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm" />
               </label>
             </div>
 
-            {/* Dates & Config */}
             <div className="space-y-4">
               <div>
                 <span className="text-sm font-medium text-slate-700 block mb-2">Cuti Hujung Minggu</span>
                 <div className="flex gap-4">
-                  {weekendOptions.map(dy => (
-                    <label key={dy} className="inline-flex items-center">
-                      <input type="checkbox" name={`weekend_${dy.toLowerCase()}`} defaultChecked={currentWeekends.includes(dy)} className="rounded border-slate-300 text-indigo-600 shadow-sm focus:border-indigo-300 focus:ring focus:ring-indigo-200 focus:ring-opacity-50" />
-                      <span className="ml-2 text-sm text-slate-600">{dy}</span>
+                  ${weekendOptions.map(dy => html`
+                    <label key=${dy} className="inline-flex items-center">
+                      <input type="checkbox" name=${`weekend_${dy.toLowerCase()}`} defaultChecked=${currentWeekends.includes(dy)} className="rounded border-slate-300 text-indigo-600 shadow-sm focus:border-indigo-300 focus:ring focus:ring-indigo-200 focus:ring-opacity-50" />
+                      <span className="ml-2 text-sm text-slate-600">${dy}</span>
                     </label>
-                  ))}
+                  `)}
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <label className="block">
                   <span className="text-sm font-medium text-slate-700">Mula Persekolahan</span>
-                  <input name="tarikh_mula_persekolahan" type="date" defaultValue={settings.tarikh_mula_persekolahan} className="mt-1 block w-full rounded-md border-slate-300 shadow-sm px-3 py-2 border focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm" />
+                  <input name="tarikh_mula_persekolahan" type="date" defaultValue=${settings.tarikh_mula_persekolahan} className="mt-1 block w-full rounded-md border-slate-300 shadow-sm px-3 py-2 border focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm" />
                 </label>
                 <label className="block">
                   <span className="text-sm font-medium text-slate-700">Akhir Persekolahan</span>
-                  <input name="tarikh_akhir_persekolahan" type="date" defaultValue={settings.tarikh_akhir_persekolahan} className="mt-1 block w-full rounded-md border-slate-300 shadow-sm px-3 py-2 border focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm" />
+                  <input name="tarikh_akhir_persekolahan" type="date" defaultValue=${settings.tarikh_akhir_persekolahan} className="mt-1 block w-full rounded-md border-slate-300 shadow-sm px-3 py-2 border focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm" />
                 </label>
               </div>
             </div>
 
-            {/* IDs (Advanced) */}
             <div className="md:col-span-2 pt-6 border-t border-slate-100">
               <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-4">Konfigurasi ID Sistem (Advanced)</h4>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <label className="block">
                   <span className="text-xs font-medium text-slate-500">ID Folder Utama (RPH)</span>
-                  <input name="id_gdrive_folder_rph" defaultValue={settings.id_gdrive_folder_rph} className="mt-1 block w-full rounded-md bg-slate-50 border-slate-300 shadow-sm px-3 py-2 border text-slate-600 font-mono text-xs focus:bg-white transition-colors" />
+                  <input name="id_gdrive_folder_rph" defaultValue=${settings.id_gdrive_folder_rph} className="mt-1 block w-full rounded-md bg-slate-50 border-slate-300 shadow-sm px-3 py-2 border text-slate-600 font-mono text-xs focus:bg-white transition-colors" />
                 </label>
                 <label className="block">
                   <span className="text-xs font-medium text-slate-500">ID Google Sheet RPH (Master)</span>
-                  <input name="id_gsheet_rph" defaultValue={settings.id_gsheet_rph} className="mt-1 block w-full rounded-md bg-slate-50 border-slate-300 shadow-sm px-3 py-2 border text-slate-600 font-mono text-xs focus:bg-white transition-colors" />
+                  <input name="id_gsheet_rph" defaultValue=${settings.id_gsheet_rph} className="mt-1 block w-full rounded-md bg-slate-50 border-slate-300 shadow-sm px-3 py-2 border text-slate-600 font-mono text-xs focus:bg-white transition-colors" />
                 </label>
                 <label className="block">
                   <span className="text-xs font-medium text-slate-500">ID Folder Salinan/Backup</span>
-                  <input name="id_gdrive_folder_salinan" defaultValue={settings.id_gdrive_folder_salinan} className="mt-1 block w-full rounded-md bg-slate-50 border-slate-300 shadow-sm px-3 py-2 border text-slate-600 font-mono text-xs focus:bg-white transition-colors" />
+                  <input name="id_gdrive_folder_salinan" defaultValue=${settings.id_gdrive_folder_salinan} className="mt-1 block w-full rounded-md bg-slate-50 border-slate-300 shadow-sm px-3 py-2 border text-slate-600 font-mono text-xs focus:bg-white transition-colors" />
                 </label>
                 <label className="block">
                   <span className="text-xs font-medium text-slate-500">ID Kalendar RPH</span>
-                  <input name="id_gcalendar_rph" defaultValue={settings.id_gcalendar_rph} className="mt-1 block w-full rounded-md bg-slate-50 border-slate-300 shadow-sm px-3 py-2 border text-slate-600 font-mono text-xs focus:bg-white transition-colors" />
+                  <input name="id_gcalendar_rph" defaultValue=${settings.id_gcalendar_rph} className="mt-1 block w-full rounded-md bg-slate-50 border-slate-300 shadow-sm px-3 py-2 border text-slate-600 font-mono text-xs focus:bg-white transition-colors" />
                 </label>
                 <label className="block">
                   <span className="text-xs font-medium text-slate-500">ID Chat Space RPH</span>
-                  <input name="id_gchat_rph" defaultValue={settings.id_gchat_rph} className="mt-1 block w-full rounded-md bg-slate-50 border-slate-300 shadow-sm px-3 py-2 border text-slate-600 font-mono text-xs focus:bg-white transition-colors" />
+                  <input name="id_gchat_rph" defaultValue=${settings.id_gchat_rph} className="mt-1 block w-full rounded-md bg-slate-50 border-slate-300 shadow-sm px-3 py-2 border text-slate-600 font-mono text-xs focus:bg-white transition-colors" />
                 </label>
                 <label className="block">
                   <span className="text-xs font-medium text-slate-500">ID Google Doc Template RPH</span>
-                  <input name="id_gdoc_templat_rph" defaultValue={settings.id_gdoc_templat_rph} className="mt-1 block w-full rounded-md bg-slate-50 border-slate-300 shadow-sm px-3 py-2 border text-slate-600 font-mono text-xs focus:bg-white transition-colors" />
+                  <input name="id_gdoc_templat_rph" defaultValue=${settings.id_gdoc_templat_rph} className="mt-1 block w-full rounded-md bg-slate-50 border-slate-300 shadow-sm px-3 py-2 border text-slate-600 font-mono text-xs focus:bg-white transition-colors" />
                 </label>
               </div>
               <p className="text-[10px] text-amber-600 mt-2 bg-amber-50 inline-block px-2 py-1 rounded border border-amber-100">
@@ -776,61 +771,60 @@
               </p>
             </div>
 
-            {/* Submit */}
             <div className="md:col-span-2 pt-4 flex justify-end">
               <button
                 type="submit"
-                disabled={saving}
-                className={`px-6 py-2 rounded-lg text-white font-medium shadow-md transition-all flex items-center gap-2 ${saving ? 'bg-indigo-400 cursor-not-allowed' : 'bg-indigo-600 hover:bg-indigo-700 active:scale-95'}`}>
-                {saving ? (
-                  <>
+                disabled=${saving}
+                className=${`px-6 py-2 rounded-lg text-white font-medium shadow-md transition-all flex items-center gap-2 ${saving ? 'bg-indigo-400 cursor-not-allowed' : 'bg-indigo-600 hover:bg-indigo-700 active:scale-95'}`}>
+                ${saving ? html`
+                  <${React.Fragment}>
                     <div className="animate-spin h-4 w-4 border-2 border-white border-t-transparent rounded-full"></div>
                     <span>Menyimpan...</span>
-                  </>
-                ) : (
-                  <>
-                    <Icons.Save />
+                  </${React.Fragment}>
+                ` : html`
+                  <${React.Fragment}>
+                    <${Icons.Save} />
                     <span>Simpan Tetapan</span>
-                  </>
-                )}
+                  </${React.Fragment}>
+                `}
               </button>
             </div>
           </form>
         </div>
-      );
+      `;
     }
 
     function Header({ schoolName }) {
-      return (
+      return html`
         <div className="fixed top-0 left-0 right-0 z-40 bg-white/60 backdrop-blur-md shadow-sm border-b border-slate-200">
           <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
             <div className="flex items-center gap-3">
               <div
-                onClick={() => window.top.location.href = APP_URL}
+                onClick=${() => window.top.location.href = APP_URL}
                 className="w-12 h-9 bg-gradient-to-br from-purple-600 to-indigo-600 rounded-lg flex items-center justify-center shadow-md cursor-pointer hover:shadow-lg transition-all active:scale-95">
                 <span className="text-white font-black text-xs tracking-wider">nRPH</span>
               </div>
               <div>
                 <h1 className="text-lg font-black tracking-tight text-slate-800 leading-none">nizom <span className="text-purple-600">Pengurusan</span> Data</h1>
-                <p className="text-[10px] text-slate-500 font-medium truncate max-w-[200px] sm:max-w-md">{schoolName || "Memuatkan..."}</p>
+                <p className="text-[10px] text-slate-500 font-medium truncate max-w-[200px] sm:max-w-md">${schoolName || "Memuatkan..."}</p>
               </div>
             </div>
 
 
           </div>
         </div>
-      );
+      `;
     }
 
     function StatusCheckbox({ checked, onChange, colorInfo = "bg-indigo-600 border-indigo-600" }) {
-      return (
+      return html`
         <label className="checkbox-wrapper inline-flex items-center cursor-pointer">
-          <input type="checkbox" className="hidden" checked={checked || false} onChange={onChange} />
-          <div className={`w-5 h-5 rounded border border-slate-300 flex items-center justify-center transition-all ${checked ? colorInfo : 'bg-white'}`}>
-            <Icons.Check />
+          <input type="checkbox" className="hidden" checked=${checked || false} onChange=${onChange} />
+          <div className=${`w-5 h-5 rounded border border-slate-300 flex items-center justify-center transition-all ${checked ? colorInfo : 'bg-white'}`}>
+            <${Icons.Check} />
           </div>
         </label>
-      );
+      `;
     }
 
     function TeacherManager() {
@@ -1054,61 +1048,56 @@
         { key: 'ia_pengurus_nizom', label: 'Pengurus', color: 'bg-slate-700 border-slate-700' },
       ];
 
-      return (
+      return html`
         <div className="animate-fade-in">
-          {/* Action Bar */}
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
             <div>
               <h2 className="text-2xl font-bold text-slate-800">Senarai Guru</h2>
               <p className="text-slate-500 text-sm mt-1">Uruskan akses dan peranan guru dalam sistem.</p>
             </div>
-            <button onClick={() => setIsModalOpen(true)} className="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg shadow-sm text-sm font-medium transition-all active:scale-95">
-              <Icons.Plus />
+            <button onClick=${() => setIsModalOpen(true)} className="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg shadow-sm text-sm font-medium transition-all active:scale-95">
+              <${Icons.Plus} />
               <span>Daftar Guru Baharu</span>
             </button>
           </div>
 
-          {/* Main Table Card */}
           <div className="bg-white rounded-xl shadow-sm border border-slate-200">
-            {loading && (
+            ${loading && html`
               <div className="p-8 text-center text-slate-400 animate-pulse bg-slate-50 rounded-xl">
                 Memuatkan data guru...
               </div>
-            )}
+            `}
 
-            {!loading && (
+            ${!loading && html`
               <div className="">
                 <table className="w-full text-left border-collapse">
                   <thead className="bg-slate-50 text-xs uppercase text-slate-500 font-semibold tracking-wider border-b border-slate-200 shadow-md">
                     <tr>
                       <th className="sticky top-16 z-30 bg-slate-50 p-4 w-12 text-center border-b border-slate-200 shadow-sm">#</th>
                       <th className="sticky top-16 z-30 bg-slate-50 p-4 min-w-[200px] border-b border-slate-200 shadow-sm">Maklumat Guru</th>
-                      {/* Status Columns */}
-                      {statusColumns.map(col => (
-                        <th key={col.key} className="sticky top-16 z-30 bg-slate-50 p-4 text-center min-w-[80px] border-b border-slate-200 shadow-sm">
-                          {col.label}
+                      ${statusColumns.map(col => html`
+                        <th key=${col.key} className="sticky top-16 z-30 bg-slate-50 p-4 text-center min-w-[80px] border-b border-slate-200 shadow-sm">
+                          ${col.label}
                         </th>
-                      ))}
-                      {/* Batch Actions Header - Status */}
+                      `)}
                       <th className="sticky top-16 z-30 bg-slate-100 p-4 text-center w-12 border border-slate-200 shadow-sm" title="Tindakan Status">
                         <button
-                          onClick={handleBatchUpdateStatus}
-                          disabled={changedCount === 0 || processingBatch}
-                          className={`p-1.5 rounded-md transition-all ${changedCount > 0 ? 'bg-indigo-100 text-indigo-600 hover:bg-indigo-200' : 'text-slate-300'}`}
+                          onClick=${handleBatchUpdateStatus}
+                          disabled=${changedCount === 0 || processingBatch}
+                          className=${`p-1.5 rounded-md transition-all ${changedCount > 0 ? 'bg-indigo-100 text-indigo-600 hover:bg-indigo-200' : 'text-slate-300'}`}
                           title="Simpan Perubahan Status">
-                          {processingBatch ? <div className="animate-spin h-4 w-4 border-2 border-indigo-600 border-t-transparent rounded-full"></div> : <Icons.CloudUpload />}
+                          ${processingBatch ? html`<div className="animate-spin h-4 w-4 border-2 border-indigo-600 border-t-transparent rounded-full"></div>` : html`<${Icons.CloudUpload} />`}
                         </button>
                       </th>
-                      {/* Infra Header */}
                       <th className="sticky top-16 z-30 bg-slate-50 p-4 text-center min-w-[140px] border-b border-slate-200 shadow-sm">
                         <div className="flex items-center justify-between gap-2">
                           <span>Infrastruktur</span>
                           <button
-                            onClick={handleBatchGenerateInfra}
-                            disabled={pendingInfraCount === 0}
-                            className={`p-1.5 rounded-md transition-all ${pendingInfraCount > 0 ? 'bg-blue-100 text-blue-600 hover:bg-blue-200' : 'text-slate-300'}`}
+                            onClick=${handleBatchGenerateInfra}
+                            disabled=${pendingInfraCount === 0}
+                            className=${`p-1.5 rounded-md transition-all ${pendingInfraCount > 0 ? 'bg-blue-100 text-blue-600 hover:bg-blue-200' : 'text-slate-300'}`}
                             title="Jana Semua Pending Infra">
-                            <Icons.Refresh />
+                            <${Icons.Refresh} />
                           </button>
                         </div>
                       </th>
@@ -1116,74 +1105,71 @@
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 text-sm">
-                    {teachers.map((t, idx) => (
-                      <tr key={t.email} className={`hover:bg-slate-50 transition-colors ${changes[t.email] ? 'bg-indigo-50/30' : ''}`}>
-                        <td className="p-4 text-center text-slate-400">{idx + 1}</td>
+                    ${teachers.map((t, idx) => html`
+                      <tr key=${t.email} className=${`hover:bg-slate-50 transition-colors ${changes[t.email] ? 'bg-indigo-50/30' : ''}`}>
+                        <td className="p-4 text-center text-slate-400">${idx + 1}</td>
                         <td className="p-4">
-                          <div className="font-semibold text-slate-800">{t.name}</div>
-                          <div className="text-xs text-slate-500 font-mono mt-0.5">{t.email}</div>
-                          <div className="text-[10px] text-slate-400 mt-1">{t.jawatan}</div>
+                          <div className="font-semibold text-slate-800">${t.name}</div>
+                          <div className="text-xs text-slate-500 font-mono mt-0.5">${t.email}</div>
+                          <div className="text-[10px] text-slate-400 mt-1">${t.jawatan}</div>
                         </td>
 
-                        {/* Checkboxes */}
-                        {statusColumns.map(col => (
-                          <td key={col.key} className="p-4 text-center">
-                            <StatusCheckbox
-                              checked={t[col.key]}
-                              onChange={(e) => handleStatusChange(t.email, col.key, e.target.checked)}
-                              colorInfo={col.color}
+                        ${statusColumns.map(col => html`
+                          <td key=${col.key} className="p-4 text-center">
+                            <${StatusCheckbox}
+                              checked=${t[col.key]}
+                              onChange=${(e) => handleStatusChange(t.email, col.key, e.target.checked)}
+                              colorInfo=${col.color}
                             />
                           </td>
-                        ))}
+                        `)}
 
                         <td className="p-4 border-l border-r border-slate-100 bg-slate-50/50"></td>
 
-                        {/* Infrastructure */}
                         <td className="p-4 text-center">
-                          {!hasPendingInfra(t) ? (
+                          ${!hasPendingInfra(t) ? html`
                             <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-600 border border-emerald-100 text-xs font-medium">
-                              <Icons.FolderCheck />
+                              <${Icons.FolderCheck} />
                               <span>OK</span>
                             </div>
-                          ) : (
+                          ` : html`
                             <div className="flex items-center justify-center gap-2">
                               <span className="text-xs text-amber-500 font-medium">Pending</span>
                               <button
-                                onClick={() => handleGenerateInfra([t.email])}
-                                disabled={infraLoadingMap[t.email]}
+                                onClick=${() => handleGenerateInfra([t.email])}
+                                disabled=${infraLoadingMap[t.email]}
                                 className="p-1.5 bg-blue-50 text-blue-600 rounded hover:bg-blue-100 transition-colors"
                                 title="Jana Folder & Sheet">
-                                {infraLoadingMap[t.email] ?
-                                  <div className="animate-spin h-4 w-4 border-2 border-blue-600 border-t-transparent rounded-full"></div>
-                                  : <Icons.FolderPlus />
-                                }
+                                ${infraLoadingMap[t.email] ?
+            html`<div className="animate-spin h-4 w-4 border-2 border-blue-600 border-t-transparent rounded-full"></div>`
+            : html`<${Icons.FolderPlus} />`
+          }
                               </button>
                             </div>
-                          )}
+                          `}
                         </td>
 
                         <td className="p-4 text-right">
-                          <button onClick={() => handleDelete(t.email)} className="text-slate-300 hover:text-rose-500 transition-colors p-1">
-                            <Icons.Trash />
+                          <button onClick=${() => handleDelete(t.email)} className="text-slate-300 hover:text-rose-500 transition-colors p-1">
+                            <${Icons.Trash} />
                           </button>
                         </td>
                       </tr>
-                    ))}
+                    `)}
                   </tbody>
                 </table>
               </div>
-            )}
+            `}
           </div>
 
-          {/* Modal */}
-          {isModalOpen && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm animate-fade-in p-4" onClick={() => setIsModalOpen(false)}>
-              <div className="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden" onClick={e => e.stopPropagation()}>
+          ${isModalOpen && html`
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm animate-fade-in p-4" onClick=${() => setIsModalOpen(false)}>
+              <div className="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden" onClick=${e => e.stopPropagation()}>
                 <div className="p-6 border-b border-slate-100 bg-slate-50/50 flex justify-between items-center">
                   <h3 className="font-bold text-lg text-slate-800">Daftar Guru Baharu</h3>
-                  <button onClick={() => setIsModalOpen(false)} className="text-slate-400 hover:text-slate-600">&times;</button>
+                  <button onClick=${() => setIsModalOpen(false)} className="text-slate-400 hover:text-slate-600">&times;</button>
                 </div>
-                <form onSubmit={registerTeacher} className="p-6 space-y-4">
+                <form onSubmit=${registerTeacher} className="p-6 space-y-4">
                   <div>
                     <label className="block text-sm font-medium text-slate-700 mb-1">Nama Penuh</label>
                     <input name="name" required className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-shadow outline-none" placeholder="e.g. AHMAD ALBAB BIN SYAWAL" />
@@ -1194,38 +1180,37 @@
                     <p className="text-xs text-slate-500 mt-1">Sistem akan menjana folder & sheet secara automatik.</p>
                   </div>
                   <div className="pt-2 flex justify-end gap-3">
-                    <button type="button" onClick={() => setIsModalOpen(false)} className="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-lg transition-colors">Batal</button>
+                    <button type="button" onClick=${() => setIsModalOpen(false)} className="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-lg transition-colors">Batal</button>
                     <button type="submit" className="px-4 py-2 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg shadow transition-colors">Daftar</button>
                   </div>
                 </form>
               </div>
             </div>
-          )}
+          `}
 
-          {/* Sticky Actions Footer (Visible only if changes exist) */}
-          {changedCount > 0 && (
+          ${changedCount > 0 && html`
             <div className="fixed bottom-6 left-1/2 transform -translate-x-1/2 bg-slate-900 text-white px-6 py-3 rounded-full shadow-xl flex items-center gap-4 animate-fade-in z-50">
-              <span className="text-sm font-medium">{changedCount} perubahan belum disimpan</span>
+              <span className="text-sm font-medium">${changedCount} perubahan belum disimpan</span>
               <button
-                onClick={handleBatchUpdateStatus}
-                disabled={processingBatch}
-                className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all shadow-sm uppercase tracking-wide flex items-center gap-2 ${processingBatch
-                  ? 'bg-slate-700 text-slate-400 cursor-not-allowed opacity-80'
-                  : 'bg-indigo-500 hover:bg-indigo-400 text-white active:scale-95'
-                  }`}>
-                {processingBatch ? (
-                  <>
+                onClick=${handleBatchUpdateStatus}
+                disabled=${processingBatch}
+                className=${`px-4 py-1.5 rounded-full text-xs font-bold transition-all shadow-sm uppercase tracking-wide flex items-center gap-2 ${processingBatch
+            ? 'bg-slate-700 text-slate-400 cursor-not-allowed opacity-80'
+            : 'bg-indigo-500 hover:bg-indigo-400 text-white active:scale-95'
+          }`}>
+                ${processingBatch ? html`
+                  <${React.Fragment}>
                     <div className="animate-spin h-3 w-3 border-2 border-slate-400 border-t-transparent rounded-full"></div>
                     <span>Menyimpan...</span>
-                  </>
-                ) : (
+                  </${React.Fragment}>
+                ` : html`
                   <span>Simpan Sekarang</span>
-                )}
+                `}
               </button>
             </div>
-          )}
+          `}
         </div>
-      );
+      `;
     }
 
     // Error Boundary Component
@@ -1245,19 +1230,19 @@
 
       render() {
         if (this.state.hasError) {
-          return (
+          return html`
             <div className="h-screen flex items-center justify-center p-4 bg-slate-50">
               <div className="text-center">
                 <h1 className="text-2xl font-black text-slate-800 mb-2">Ralat Aplikasi</h1>
-                <p className="text-slate-500 mb-4">{this.state.error?.message || 'Ada masalah dalam memuat aplikasi'}</p>
+                <p className="text-slate-500 mb-4">${this.state.error?.message || 'Ada masalah dalam memuat aplikasi'}</p>
                 <button
-                  onClick={() => window.location.reload()}
+                  onClick=${() => window.location.reload()}
                   className="px-4 py-2 bg-indigo-600 text-white rounded-lg">
                   Muat Semula
                 </button>
               </div>
             </div>
-          );
+          `;
         }
         return this.props.children;
       }
@@ -1270,53 +1255,49 @@
       // Check authorization
       if (!USER_DATA || !USER_DATA.authorized) {
         console.warn('✗ USER_DATA not authorized:', USER_DATA);
-        return (
+        return html`
           <div className="h-screen flex items-center justify-center p-4 bg-slate-50">
             <div className="text-center">
               <h1 className="text-2xl font-black text-slate-800 mb-2">Tiada Akses</h1>
               <p className="text-slate-500">Anda tidak dibenarkan mengakses halaman ini.</p>
             </div>
           </div>
-        );
+        `;
       }
 
       if (!USER_DATA.ia_pengurus_nizom) {
         console.warn('✗ User bukan Pengurus nizom:', USER_DATA.emel_guru);
-        return (
+        return html`
           <div className="h-screen flex items-center justify-center p-4 bg-slate-50">
             <div className="text-center">
               <h1 className="text-2xl font-black text-slate-800 mb-2">Akses Ditolak</h1>
               <p className="text-slate-500">Hanya Pengurus nizom dibenarkan mengakses modul ini.</p>
             </div>
           </div>
-        );
+        `;
       }
 
       console.log('✓ App loaded for:', USER_DATA.emel_guru);
 
-      return (
-        <>
-          <Header schoolName={schoolName} />
+      return html`
+        <${React.Fragment}>
+          <${Header} schoolName=${schoolName} />
           <div className="pt-12 pb-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <Tabs activeTab={activeTab} setActiveTab={setActiveTab} />
+            <${Tabs} activeTab=${activeTab} setActiveTab=${setActiveTab} />
 
-            {activeTab === 'teachers' && <TeacherManager />}
-            {activeTab === 'school' && <SchoolSettings onNameChange={setSchoolName} />}
-            {activeTab === 'holidays' && <HolidayManager />}
-            {activeTab === 'ai' && <AIManager />}
+            ${activeTab === 'teachers' && html`<${TeacherManager} />`}
+            ${activeTab === 'school' && html`<${SchoolSettings} onNameChange=${setSchoolName} />`}
+            ${activeTab === 'holidays' && html`<${HolidayManager} />`}
+            ${activeTab === 'ai' && html`<${AIManager} />`}
           </div>
-        </>
-      );
+        </${React.Fragment}>
+      `;
     }
 
     // Render with error boundary
     try {
       const root = ReactDOM.createRoot(document.getElementById('root'));
-      root.render(
-        <ErrorBoundary>
-          <App />
-        </ErrorBoundary>
-      );
+      root.render(html`<${ErrorBoundary}><${App} /></${ErrorBoundary}>`);
       console.log('✓ React app mounted successfully');
     } catch (e) {
       console.error('✗ React render failed:', e.message);
