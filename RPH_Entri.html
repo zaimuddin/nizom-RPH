@@ -15,7 +15,7 @@
   <script defer src="https://cdn.tailwindcss.com"></script>
   <script defer crossorigin src="https://unpkg.com/umd-react/dist/react.production.min.js"></script>
   <script defer crossorigin src="https://unpkg.com/umd-react/dist/react-dom.production.min.js"></script>
-  <script defer src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script defer src="https://unpkg.com/htm@3.1.1/dist/htm.umd.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
   <!-- Fonts with Display Swap -->
@@ -401,9 +401,10 @@
     })();
   </script>
 
-  <script type="text/babel">
+  <script type="module">
     const { useState, useEffect, useRef, useLayoutEffect, useReducer, useMemo, useCallback, createContext, useContext } = React;
     const { createPortal } = ReactDOM;
+    const html = htm.bind(React.createElement);
 
     // --- UTILITY: LOCALSTORAGE DENGAN EXPIRY ---
     // Tempoh sah: 21600 saat (6 jam)
@@ -641,29 +642,29 @@
 
     // --- 1. IKON SVG ---
     // Fixed Sparkles Icon (Lakaran lebih jelas)
-    const IconSparkles = ({ size = 14, className }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z" /><path d="M20 3v4" /><path d="M22 5h-4" /><path d="M4 17v2" /><path d="M5 18H3" /></svg>;
-    const IconChevronDown = ({ size = 16, className }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="m6 9 6 6 6-6" /></svg>;
-    const IconPlus = ({ size = 16 }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14" /><path d="M12 5v14" /></svg>;
-    const IconTrash = ({ size = 16, className }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M3 6h18" /><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" /><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" /><line x1="10" x2="10" y1="11" y2="17" /><line x1="14" x2="14" y1="11" y2="17" /></svg>;
-    const IconSave = ({ size = 14, className }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" /><path d="M17 21v-8H7v8" /><path d="M7 3v5h8V3" /></svg>;
-    const IconCopy = ({ size = 14 }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2" /><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></svg>;
-    const IconPaste = ({ size = 14 }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="8" height="4" x="8" y="2" rx="1" ry="1" /><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" /></svg>;
-    const IconX = ({ size = 16, className }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M18 6 6 18" /><path d="m6 6 18 12" /></svg>;
-    const IconCheck = ({ size = 16, className }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className={className}><polyline points="20 6 9 17 4 12" /></svg>;
-    const IconEdit = ({ size = 16 }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" /><path d="m15 5 4 4" /></svg>;
-    const IconGrip = ({ size = 16, className }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="9" cy="12" r="1" /><circle cx="9" cy="5" r="1" /><circle cx="9" cy="19" r="1" /><circle cx="15" cy="12" r="1" /><circle cx="15" cy="5" r="1" /><circle cx="15" cy="19" r="1" /></svg>;
-    const IconGlobe = ({ size = 14, className }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="10" /><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" /><path d="M2 12h20" /></svg>;
-    const IconDownload = ({ size = 14, className }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" x2="12" y1="15" y2="3" /></svg>;
-    const IconUndo = ({ size = 14 }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 7v6h6" /><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13" /></svg>;
-    const IconCalendar = ({ size = 14, className }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><rect width="18" height="18" x="3" y="4" rx="2" ry="2" /><line x1="16" x2="16" y1="2" y2="6" /><line x1="8" x2="8" y1="2" y2="6" /><line x1="3" x2="21" y1="10" y2="10" /></svg>;
-    const IconClock = ({ size = 14, className }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" /></svg>;
-    const IconPen = ({ size = 14, className }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" /><path d="m15 5 4 4" /></svg>;
-    const IconUser = ({ size = 14, className }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>;
-    const IconMemoCircle = ({ size = 16, className }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /><line x1="16" x2="8" y1="13" y2="13" /><line x1="16" x2="8" y1="17" y2="17" /><polyline points="10 9 9 9 8 9" /></svg>;
-    const IconExchange = ({ size = 16, className }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M4 14v1a3 3 0 0 0 3 3h10" /><path d="m14 21 3-3-3-3" /><path d="M20 10V9a3 3 0 0 0-3-3H7" /><path d="m10 3-3 3 3 3" /></svg>;
-    const IconPuzzle = ({ size = 14, className }) => (<svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}> <circle cx="18" cy="6" r="3" /> <circle cx="6" cy="12" r="3" /> <circle cx="18" cy="18" r="3" /> <path d="M8.8 11.2 15.2 6.8M8.8 12.8l6.4 4.4" /> </svg>);
-    const IconFileText = ({ size = 16, className }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z" /><polyline points="14 2 14 8 20 8" /><line x1="16" x2="8" y1="13" y2="13" /><line x1="16" x2="8" y1="17" y2="17" /><line x1="10" x2="9" y1="9" y2="9" /></svg>;
-    const IconTextbox = ({ size = 16, className }) => <svg width={size * 3} height={size} viewBox="0 0 72 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><rect x="9" y="3" width="54" height="18" rx="2" ry="2" /><line x1="21" y1="8" x2="51" y2="8" /><line x1="21" y1="12" x2="51" y2="12" /><line x1="21" y1="16" x2="51" y2="16" /></svg>;
+    const IconSparkles = ({ size = 14, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z" /><path d="M20 3v4" /><path d="M22 5h-4" /><path d="M4 17v2" /><path d="M5 18H3" /></svg>`;
+    const IconChevronDown = ({ size = 16, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><path d="m6 9 6 6 6-6" /></svg>`;
+    const IconPlus = ({ size = 16 }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14" /><path d="M12 5v14" /></svg>`;
+    const IconTrash = ({ size = 16, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><path d="M3 6h18" /><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" /><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" /><line x1="10" x2="10" y1="11" y2="17" /><line x1="14" x2="14" y1="11" y2="17" /></svg>`;
+    const IconSave = ({ size = 14, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" /><path d="M17 21v-8H7v8" /><path d="M7 3v5h8V3" /></svg>`;
+    const IconCopy = ({ size = 14 }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2" /><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></svg>`;
+    const IconPaste = ({ size = 14 }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="8" height="4" x="8" y="2" rx="1" ry="1" /><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" /></svg>`;
+    const IconX = ({ size = 16, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><path d="M18 6 6 18" /><path d="m6 6 18 12" /></svg>`;
+    const IconCheck = ({ size = 16, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className=${className}><polyline points="20 6 9 17 4 12" /></svg>`;
+    const IconEdit = ({ size = 16 }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" /><path d="m15 5 4 4" /></svg>`;
+    const IconGrip = ({ size = 16, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><circle cx="9" cy="12" r="1" /><circle cx="9" cy="5" r="1" /><circle cx="9" cy="19" r="1" /><circle cx="15" cy="12" r="1" /><circle cx="15" cy="5" r="1" /><circle cx="15" cy="19" r="1" /></svg>`;
+    const IconGlobe = ({ size = 14, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><circle cx="12" cy="12" r="10" /><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" /><path d="M2 12h20" /></svg>`;
+    const IconDownload = ({ size = 14, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" x2="12" y1="15" y2="3" /></svg>`;
+    const IconUndo = ({ size = 14 }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 7v6h6" /><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13" /></svg>`;
+    const IconCalendar = ({ size = 14, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><rect width="18" height="18" x="3" y="4" rx="2" ry="2" /><line x1="16" x2="16" y1="2" y2="6" /><line x1="8" x2="8" y1="2" y2="6" /><line x1="3" x2="21" y1="10" y2="10" /></svg>`;
+    const IconClock = ({ size = 14, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" /></svg>`;
+    const IconPen = ({ size = 14, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" /><path d="m15 5 4 4" /></svg>`;
+    const IconUser = ({ size = 14, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>`;
+    const IconMemoCircle = ({ size = 16, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /><line x1="16" x2="8" y1="13" y2="13" /><line x1="16" x2="8" y1="17" y2="17" /><polyline points="10 9 9 9 8 9" /></svg>`;
+    const IconExchange = ({ size = 16, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><path d="M4 14v1a3 3 0 0 0 3 3h10" /><path d="m14 21 3-3-3-3" /><path d="M20 10V9a3 3 0 0 0-3-3H7" /><path d="m10 3-3 3 3 3" /></svg>`;
+    const IconPuzzle = ({ size = 14, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}> <circle cx="18" cy="6" r="3" /> <circle cx="6" cy="12" r="3" /> <circle cx="18" cy="18" r="3" /> <path d="M8.8 11.2 15.2 6.8M8.8 12.8l6.4 4.4" /> </svg>`;
+    const IconFileText = ({ size = 16, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z" /><polyline points="14 2 14 8 20 8" /><line x1="16" x2="8" y1="13" y2="13" /><line x1="16" x2="8" y1="17" y2="17" /><line x1="10" x2="9" y1="9" y2="9" /></svg>`;
+    const IconTextbox = ({ size = 16, className }) => html`<svg width=${size * 3} height=${size} viewBox="0 0 72 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><rect x="9" y="3" width="54" height="18" rx="2" ry="2" /><line x1="21" y1="8" x2="51" y2="8" /><line x1="21" y1="12" x2="51" y2="12" /><line x1="21" y1="16" x2="51" y2="16" /></svg>`;
 
     // --- 2. DATA STATIK ---
     const defaultRowLabels = [
@@ -758,20 +759,20 @@
       useEffect(() => { if (isOpen) { updateCoords(); window.addEventListener('scroll', updateCoords, true); window.addEventListener('resize', updateCoords); } return () => { window.removeEventListener('scroll', updateCoords, true); window.removeEventListener('resize', updateCoords); }; }, [isOpen]);
       useEffect(() => { const handleClickOutside = (e) => { const portal = document.getElementById('dropdown-portal'); if (containerRef.current && !containerRef.current.contains(e.target) && (!portal || !portal.contains(e.target))) { setIsOpen(false); } }; if (isOpen) document.addEventListener('mousedown', handleClickOutside); return () => document.removeEventListener('mousedown', handleClickOutside); }, [isOpen]);
       const selectedLabel = typeof options[0] === 'object' ? options.find(o => o.value === value)?.label : value;
-      const dropdownMenu = isOpen ? createPortal(<div id="dropdown-portal" className="absolute z-[9999] bg-white border-2 border-gray-300 rounded-lg shadow-xl max-h-80 overflow-y-auto animate-fadeIn custom-scrollbar" style={{ top: coords.top + 4, left: coords.left, width: coords.width }}> {options.map((opt, index) => { const optValue = typeof opt === 'object' ? opt.value : opt; const optLabel = typeof opt === 'object' ? opt.label : opt; return (<button key={index} onClick={() => { onChange(optValue); setIsOpen(false); }} className={`w-full text-left px-3 py-2 text-xs font-noto-condensed-extrabold border-b border-gray-100 last:border-0 hover:bg-blue-50 transition-colors ${value === optValue ? 'bg-blue-50 text-blue-700' : 'text-gray-700'}`} > {optLabel} </button>) })} </div>, document.body) : null;
-      return (<div ref={containerRef} className="relative inline-block h-full"> <button onClick={() => !disabled && setIsOpen(!isOpen)} disabled={disabled} className={customTriggerClass || `flex items-center gap-1 bg-white border border-gray-300 hover:border-blue-400 hover:shadow-sm px-2 py-1.5 rounded-lg transition-all group ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`} > <span className="text-xs font-noto-condensed-extrabold text-gray-700 group-hover:text-blue-700 truncate">{selectedLabel}</span> <IconChevronDown size={14} className="text-gray-400 group-hover:text-blue-500" /> </button> {dropdownMenu} </div>);
+      const dropdownMenu = isOpen ? createPortal(html`<div id="dropdown-portal" className="absolute z-[9999] bg-white border-2 border-gray-300 rounded-lg shadow-xl max-h-80 overflow-y-auto animate-fadeIn custom-scrollbar" style=${{ top: coords.top + 4, left: coords.left, width: coords.width }}> ${options.map((opt, index) => { const optValue = typeof opt === 'object' ? opt.value : opt; const optLabel = typeof opt === 'object' ? opt.label : opt; return html`<button key=${index} onClick=${() => { onChange(optValue); setIsOpen(false); }} className=${`w-full text-left px-3 py-2 text-xs font-noto-condensed-extrabold border-b border-gray-100 last:border-0 hover:bg-blue-50 transition-colors ${value === optValue ? 'bg-blue-50 text-blue-700' : 'text-gray-700'}`} > ${optLabel} </button>` })} </div>`, document.body) : null;
+      return html`<div ref=${containerRef} className="relative inline-block h-full"> <button onClick=${() => !disabled && setIsOpen(!isOpen)} disabled=${disabled} className=${customTriggerClass || `flex items-center gap-1 bg-white border border-gray-300 hover:border-blue-400 hover:shadow-sm px-2 py-1.5 rounded-lg transition-all group ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`} > <span className="text-xs font-noto-condensed-extrabold text-gray-700 group-hover:text-blue-700 truncate">${selectedLabel}</span> <${IconChevronDown} size=${14} className="text-gray-400 group-hover:text-blue-500" /> </button> ${dropdownMenu} </div>`;
     }
     function ClassBadgeDropdown({ selectedId, options, onChange, disabled }) {
       const [isOpen, setIsOpen] = useState(false);
       const containerRef = useRef(null);
       const [coords, setCoords] = useState({ top: 0, left: 0, width: 0 });
       const selectedItem = options.find(o => o.id === selectedId) || options[0] || { subject: 'Pilih', class: 'Kelas', edition: '', colorSub: 'gray', colorCls: 'gray' };
-      const renderBadge = (item) => (<div className="flex items-center gap-2 flex-wrap"> <span className={`text-xs sm:text-sm font-bold text-${item.colorSub}-700 bg-${item.colorSub}-100 px-2 py-0.5 rounded-full whitespace-nowrap`}>{item.subject}</span> <span className="text-[10px] text-gray-400 hidden sm:inline">di</span> <span className={`text-xs sm:text-sm font-bold text-${item.colorCls}-700 bg-${item.colorCls}-100 px-2 py-0.5 rounded-full whitespace-nowrap`}>{item.class}</span> <span className="text-[10px] text-gray-500 font-medium ml-1">dalam</span> <span className="text-[10px] font-bold text-gray-700">{item.edition}</span> </div>);
+      const renderBadge = (item) => html`<div className="flex items-center gap-2 flex-wrap"> <span className=${`text-xs sm:text-sm font-bold text-${item.colorSub}-700 bg-${item.colorSub}-100 px-2 py-0.5 rounded-full whitespace-nowrap`}>${item.subject}</span> <span className="text-[10px] text-gray-400 hidden sm:inline">di</span> <span className=${`text-xs sm:text-sm font-bold text-${item.colorCls}-700 bg-${item.colorCls}-100 px-2 py-0.5 rounded-full whitespace-nowrap`}>${item.class}</span> <span className="text-[10px] text-gray-500 font-medium ml-1">dalam</span> <span className="text-[10px] font-bold text-gray-700">${item.edition}</span> </div>`;
       const updateCoords = () => { if (containerRef.current) { const rect = containerRef.current.getBoundingClientRect(); setCoords({ top: rect.bottom + window.scrollY, left: rect.left + window.scrollX, width: Math.max(rect.width, 320) }); } };
       useEffect(() => { if (isOpen) { updateCoords(); window.addEventListener('scroll', updateCoords, true); window.addEventListener('resize', updateCoords); } return () => { window.removeEventListener('scroll', updateCoords, true); window.removeEventListener('resize', updateCoords); }; }, [isOpen]);
       useEffect(() => { const handleClickOutside = (e) => { const portal = document.getElementById('class-badge-portal'); if (containerRef.current && !containerRef.current.contains(e.target) && (!portal || !portal.contains(e.target))) { setIsOpen(false); } }; if (isOpen) document.addEventListener('mousedown', handleClickOutside); return () => document.removeEventListener('mousedown', handleClickOutside); }, [isOpen]);
-      const dropdownMenu = isOpen ? createPortal(<div id="class-badge-portal" className="absolute z-[9999] bg-white border-2 border-gray-300 rounded-lg shadow-xl max-h-80 overflow-y-auto animate-fadeIn custom-scrollbar" style={{ top: coords.top + 4, left: coords.left, width: coords.width }}> {options.map((item) => (<button key={item.id} onClick={() => { onChange(item.id); setIsOpen(false); }} className={`w-full text-left px-3 py-2 border-b border-gray-100 last:border-0 hover:bg-indigo-50 transition-colors ${selectedId === item.id ? 'bg-indigo-50' : ''}`} > {renderBadge(item)} </button>))} </div>, document.body) : null;
-      return (<div ref={containerRef} className={`relative inline-block w-full h-full ${disabled ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'}`} onClick={() => !disabled && setIsOpen(!isOpen)}> <div className="flex items-center justify-between w-full h-full"> {renderBadge(selectedItem)} <IconChevronDown size={14} className="text-gray-400 ml-2" /> </div> {dropdownMenu} </div>);
+      const dropdownMenu = isOpen ? createPortal(html`<div id="class-badge-portal" className="absolute z-[9999] bg-white border-2 border-gray-300 rounded-lg shadow-xl max-h-80 overflow-y-auto animate-fadeIn custom-scrollbar" style=${{ top: coords.top + 4, left: coords.left, width: coords.width }}> ${options.map((item) => html`<button key=${item.id} onClick=${() => { onChange(item.id); setIsOpen(false); }} className=${`w-full text-left px-3 py-2 border-b border-gray-100 last:border-0 hover:bg-indigo-50 transition-colors ${selectedId === item.id ? 'bg-indigo-50' : ''}`} > ${renderBadge(item)} </button>`)} </div>`, document.body) : null;
+      return html`<div ref=${containerRef} className=${`relative inline-block w-full h-full ${disabled ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'}`} onClick=${() => !disabled && setIsOpen(!isOpen)}> <div className="flex items-center justify-between w-full h-full"> ${renderBadge(selectedItem)} <${IconChevronDown} size=${14} className="text-gray-400 ml-2" /> </div> ${dropdownMenu} </div>`;
     }
     function LanguageDropdown({ value, options, onChange, disabled }) {
       const [isOpen, setIsOpen] = useState(false);
@@ -781,8 +782,8 @@
       const updateCoords = () => { if (containerRef.current) { const rect = containerRef.current.getBoundingClientRect(); setCoords({ top: rect.bottom + window.scrollY, left: rect.left + window.scrollX, width: 80 }); } };
       useEffect(() => { if (isOpen) { updateCoords(); window.addEventListener('scroll', updateCoords, true); window.addEventListener('resize', updateCoords); } return () => { window.removeEventListener('scroll', updateCoords, true); window.removeEventListener('resize', updateCoords); }; }, [isOpen]);
       useEffect(() => { const handleClickOutside = (e) => { const portal = document.getElementById('lang-dropdown-portal'); if (containerRef.current && !containerRef.current.contains(e.target) && (!portal || !portal.contains(e.target))) { setIsOpen(false); } }; if (isOpen) document.addEventListener('mousedown', handleClickOutside); return () => document.removeEventListener('mousedown', handleClickOutside); }, [isOpen]);
-      const dropdownMenu = isOpen ? createPortal(<div id="lang-dropdown-portal" className="absolute z-[9999] bg-white border-2 border-gray-300 rounded-lg shadow-xl max-h-60 overflow-y-auto animate-fadeIn custom-scrollbar" style={{ top: coords.top + 4, left: coords.left, width: coords.width }}> {options.map((opt) => (<button key={opt.value} onClick={() => { onChange(opt.value); setIsOpen(false); }} className={`w-full text-center px-2 py-2 text-xs font-bold border-b border-gray-100 last:border-0 hover:bg-blue-50 transition-colors ${value === opt.value ? 'bg-blue-50 text-blue-700' : 'text-gray-700'}`} > {opt.label} </button>))} </div>, document.body) : null;
-      return (<div ref={containerRef} className="relative inline-block w-full"> <button onClick={() => !disabled && setIsOpen(!isOpen)} disabled={disabled} className={`w-full flex items-center justify-between bg-white border border-gray-300 px-2 py-1 rounded text-xs font-bold text-gray-700 hover:border-blue-400 transition-all gap-1 ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`} title="Bahasa Penulisan RPH" > <div className="flex items-center gap-1.5 overflow-hidden"> <IconPen size={12} className="text-gray-400" /> <span className="truncate">{selectedLabel}</span> </div> <IconChevronDown size={12} className="text-gray-400" /> </button> {dropdownMenu} </div>);
+      const dropdownMenu = isOpen ? createPortal(html`<div id="lang-dropdown-portal" className="absolute z-[9999] bg-white border-2 border-gray-300 rounded-lg shadow-xl max-h-60 overflow-y-auto animate-fadeIn custom-scrollbar" style=${{ top: coords.top + 4, left: coords.left, width: coords.width }}> ${options.map((opt) => html`<button key=${opt.value} onClick=${() => { onChange(opt.value); setIsOpen(false); }} className=${`w-full text-center px-2 py-2 text-xs font-bold border-b border-gray-100 last:border-0 hover:bg-blue-50 transition-colors ${value === opt.value ? 'bg-blue-50 text-blue-700' : 'text-gray-700'}`} > ${opt.label} </button>`)} </div>`, document.body) : null;
+      return html`<div ref=${containerRef} className="relative inline-block w-full"> <button onClick=${() => !disabled && setIsOpen(!isOpen)} disabled=${disabled} className=${`w-full flex items-center justify-between bg-white border border-gray-300 px-2 py-1 rounded text-xs font-bold text-gray-700 hover:border-blue-400 transition-all gap-1 ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`} title="Bahasa Penulisan RPH" > <div className="flex items-center gap-1.5 overflow-hidden"> <${IconPen} size=${12} className="text-gray-400" /> <span className="truncate">${selectedLabel}</span> </div> <${IconChevronDown} size=${12} className="text-gray-400" /> </button> ${dropdownMenu} </div>`;
     }
 
     // DIKEMASKINI: MultiSelectTransfer Menggunakan Font Global Mengikut Group Bahasa
@@ -813,32 +814,32 @@
             else if (groupTitle === 'Bahasa Cina') fontClass = getGlobalFontClass('BC');
             else if (groupTitle === 'Bahasa Tamil') fontClass = getGlobalFontClass('BT');
 
-            return (
-              <div key={groupIdx}>
-                <div className="bg-gray-100 px-3 py-1.5 text-[10px] font-black text-gray-500 uppercase sticky top-0 border-b border-gray-200"> {groupTitle} </div>
-                {groupItems.map((option, idx) => renderSingleItem(option, `${groupIdx}-${idx}`, fontClass))}
+            return html`
+              <div key=${groupIdx}>
+                <div className="bg-gray-100 px-3 py-1.5 text-[10px] font-black text-gray-500 uppercase sticky top-0 border-b border-gray-200"> ${groupTitle} </div>
+                ${groupItems.map((option, idx) => renderSingleItem(option, `${groupIdx}-${idx}`, fontClass))}
               </div>
-            );
+            `;
           });
         }
       };
 
       const renderSingleItem = (option, key, fontClass) => {
         const isSelected = selectedTemp.includes(option);
-        return (
-          <div key={key} onClick={() => toggleOption(option)} className={`px-3 py-2 text-sm border-b border-gray-100 last:border-b-0 cursor-pointer flex items-start gap-2 ${isSelected ? 'bg-blue-50 text-blue-800' : 'hover:bg-gray-50 text-gray-700'}`} >
-            <div className={`mt-0.5 w-4 h-4 border rounded flex items-center justify-center ${isSelected ? 'bg-blue-500 border-blue-500' : 'border-gray-300'}`}>
-              {isSelected && <IconCheck size={12} className="text-white" />}
+        return html`
+          <div key=${key} onClick=${() => toggleOption(option)} className=${`px-3 py-2 text-sm border-b border-gray-100 last:border-b-0 cursor-pointer flex items-start gap-2 ${isSelected ? 'bg-blue-50 text-blue-800' : 'hover:bg-gray-50 text-gray-700'}`} >
+            <div className=${`mt-0.5 w-4 h-4 border rounded flex items-center justify-center ${isSelected ? 'bg-blue-500 border-blue-500' : 'border-gray-300'}`}>
+              ${isSelected && html`<${IconCheck} size=${12} className="text-white" />`}
             </div>
-            <span className={`flex-1 whitespace-normal break-words leading-snug ${fontClass}`}>{option}</span>
+            <span className=${`flex-1 whitespace-normal break-words leading-snug ${fontClass}`}>${option}</span>
           </div>
-        );
+        `;
       };
 
-      const dropdownMenu = isOpen ? createPortal(<div id={`multiselect-portal-${containerRef.current?.id}`} className="absolute z-[9999] bg-white border-2 border-gray-300 rounded-lg shadow-xl overflow-y-auto custom-scrollbar" style={{ top: coords.top + 2, left: coords.left, width: coords.width, maxHeight: maxHeightStr }} > <div className="sticky top-0 bg-gray-50 border-b border-gray-200 px-3 py-2 flex items-center justify-between z-10"> <span className="text-xs font-bold text-gray-500 uppercase">Pilih & Tambah</span> <div className="flex gap-1"> <button onClick={() => onTransfer([""])} className="text-blue-600 hover:text-blue-800 bg-blue-50 p-1 rounded-full border border-blue-200" title="Tambah Kotak Kosong"><IconTextbox size={16} /></button> <button onClick={handleClose} className="text-green-600 hover:text-green-800 bg-green-50 p-1 rounded-full border border-green-200" title="Sahkan Pilihan"><IconCheck size={16} /></button> </div> </div> {renderItems()} </div>, document.body) : null;
-      if (variant === 'floating') { return (<div ref={containerRef} id={uniqueId.current} className="absolute top-0 right-0 z-10 floating-plus-btn"> <button onClick={() => !disabled && setIsOpen(!isOpen)} disabled={disabled} className={`p-1.5 rounded shadow-sm transition-all ${disabled ? 'bg-gray-200 text-gray-400 cursor-not-allowed' : 'bg-green-100 text-green-700 hover:bg-green-200'}`} title={disabled ? "Tidak aktif" : "Tambah poin..."} > <IconPlus size={16} /> </button> {dropdownMenu} </div>); }
-      if (variant === 'sidebar') { return (<div ref={containerRef} id={uniqueId.current}> <button onClick={() => !disabled && setIsOpen(!isOpen)} disabled={disabled} className={`p-1.5 bg-green-100 text-green-700 rounded hover:bg-green-200 transition-colors ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`} title="Tambah Baris" > <IconPlus size={14} /> </button> {dropdownMenu} </div>); }
-      return (<div ref={containerRef} id={uniqueId.current} className="relative w-full mb-2"> <button onClick={() => !disabled && setIsOpen(!isOpen)} disabled={disabled} className={`w-full px-3 py-2 border border-gray-300 hover:border-blue-400 rounded-lg bg-white text-left text-sm flex items-center justify-between gap-2 shadow-sm transition-all ${disabled ? 'bg-gray-100 cursor-not-allowed' : ''}`} > <span className="text-gray-500 italic truncate">{placeholder}</span> <IconChevronDown size={16} className="text-gray-400" /> </button> {dropdownMenu} </div>);
+      const dropdownMenu = isOpen ? createPortal(html`<div id=${`multiselect-portal-${containerRef.current?.id}`} className="absolute z-[9999] bg-white border-2 border-gray-300 rounded-lg shadow-xl overflow-y-auto custom-scrollbar" style=${{ top: coords.top + 2, left: coords.left, width: coords.width, maxHeight: maxHeightStr }} > <div className="sticky top-0 bg-gray-50 border-b border-gray-200 px-3 py-2 flex items-center justify-between z-10"> <span className="text-xs font-bold text-gray-500 uppercase">Pilih & Tambah</span> <div className="flex gap-1"> <button onClick=${() => onTransfer([""])} className="text-blue-600 hover:text-blue-800 bg-blue-50 p-1 rounded-full border border-blue-200" title="Tambah Kotak Kosong"><${IconTextbox} size=${16} /></button> <button onClick=${handleClose} className="text-green-600 hover:text-green-800 bg-green-50 p-1 rounded-full border border-green-200" title="Sahkan Pilihan"><${IconCheck} size=${16} /></button> </div> </div> ${renderItems()} </div>`, document.body) : null;
+      if (variant === 'floating') { return html`<div ref=${containerRef} id=${uniqueId.current} className="absolute top-0 right-0 z-10 floating-plus-btn"> <button onClick=${() => !disabled && setIsOpen(!isOpen)} disabled=${disabled} className=${`p-1.5 rounded shadow-sm transition-all ${disabled ? 'bg-gray-200 text-gray-400 cursor-not-allowed' : 'bg-green-100 text-green-700 hover:bg-green-200'}`} title=${disabled ? "Tidak aktif" : "Tambah poin..."} > <${IconPlus} size=${16} /> </button> ${dropdownMenu} </div>`; }
+      if (variant === 'sidebar') { return html`<div ref=${containerRef} id=${uniqueId.current}> <button onClick=${() => !disabled && setIsOpen(!isOpen)} disabled=${disabled} className=${`p-1.5 bg-green-100 text-green-700 rounded hover:bg-green-200 transition-colors ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`} title="Tambah Baris" > <${IconPlus} size=${14} /> </button> ${dropdownMenu} </div>`; }
+      return html`<div ref=${containerRef} id=${uniqueId.current} className="relative w-full mb-2"> <button onClick=${() => !disabled && setIsOpen(!isOpen)} disabled=${disabled} className=${`w-full px-3 py-2 border border-gray-300 hover:border-blue-400 rounded-lg bg-white text-left text-sm flex items-center justify-between gap-2 shadow-sm transition-all ${disabled ? 'bg-gray-100 cursor-not-allowed' : ''}`} > <span className="text-gray-500 italic truncate">${placeholder}</span> <${IconChevronDown} size=${16} className="text-gray-400" /> </button> ${dropdownMenu} </div>`;
     }
 
     // DIKEMASKINI: InputItem Menggunakan requestAnimationFrame dalam useLayoutEffect untuk Resize Textarea yang Tepat
@@ -905,27 +906,27 @@
         }
       };
 
-      return (
-        <div data-col={colIndex} data-row={rowId} data-idx={itemIndex} className={`flex items-start gap-1 mb-2 group transition-all duration-300 relative ${isDragTarget ? 'border-t-4 border-blue-500 pt-1' : ''}`} onDragOver={(e) => { e.preventDefault(); onDragOver(e, colIndex, rowId, itemIndex); }} onDragEnter={(e) => onDragEnter(e, colIndex, rowId, itemIndex)} onDragLeave={onDragLeave} onDrop={(e) => { e.preventDefault(); const data = e.dataTransfer.getData('application/json'); if (data) onDrop(JSON.parse(data), colIndex, rowId, itemIndex); }}>
-          {isDeleteMode && (
+      return html`
+        <div data-col=${colIndex} data-row=${rowId} data-idx=${itemIndex} className=${`flex items-start gap-1 mb-2 group transition-all duration-300 relative ${isDragTarget ? 'border-t-4 border-blue-500 pt-1' : ''}`} onDragOver=${(e) => { e.preventDefault(); onDragOver(e, colIndex, rowId, itemIndex); }} onDragEnter=${(e) => onDragEnter(e, colIndex, rowId, itemIndex)} onDragLeave=${onDragLeave} onDrop=${(e) => { e.preventDefault(); const data = e.dataTransfer.getData('application/json'); if (data) onDrop(JSON.parse(data), colIndex, rowId, itemIndex); }}>
+          ${isDeleteMode && html`
             <div className="pt-2.5">
-              <input type="checkbox" checked={item.checked} onChange={onCheck} className="w-4 h-4 text-red-600 rounded border-gray-300 focus:ring-red-500 cursor-pointer" />
+              <input type="checkbox" checked=${item.checked} onChange=${onCheck} className="w-4 h-4 text-red-600 rounded border-gray-300 focus:ring-red-500 cursor-pointer" />
             </div>
-          )}
+          `}
           <textarea
-            ref={textareaRef}
-            value={item.value}
-            onChange={(e) => onChange(e.target.value)}
-            dir={textDirection}
-            rows={1}
-            disabled={disabled}
-            className={`auto-textarea block w-full px-2 py-1.5 text-sm rounded-lg border outline-none transition-all leading-relaxed shadow-sm flex-1 ${fontClass} ${disabled ? 'bg-gray-100 text-gray-500 border-gray-200 cursor-not-allowed' : (item.checked ? 'bg-red-50 text-gray-800 border-red-500 focus:ring-2 focus:ring-red-100 focus:border-red-500 hover:bg-red-50' : 'bg-gray-50 text-gray-800 border-gray-200 focus:ring-2 focus:ring-blue-100 focus:border-blue-400 hover:bg-white')}`}
+            ref=${textareaRef}
+            value=${item.value}
+            onChange=${(e) => onChange(e.target.value)}
+            dir=${textDirection}
+            rows=${1}
+            disabled=${disabled}
+            className=${`auto-textarea block w-full px-2 py-1.5 text-sm rounded-lg border outline-none transition-all leading-relaxed shadow-sm flex-1 ${fontClass} ${disabled ? 'bg-gray-100 text-gray-500 border-gray-200 cursor-not-allowed' : (item.checked ? 'bg-red-50 text-gray-800 border-red-500 focus:ring-2 focus:ring-red-100 focus:border-red-500 hover:bg-red-50' : 'bg-gray-50 text-gray-800 border-gray-200 focus:ring-2 focus:ring-blue-100 focus:border-blue-400 hover:bg-white')}`}
           />
-          <div draggable={!isDeleteMode && !disabled} onDragStart={handleDragStart} onTouchStart={handleTouchStart} onTouchMove={handleTouchMove} onTouchEnd={handleTouchEnd} className={` w-8 self-stretch flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity pt-2 ${isDeleteMode || disabled ? 'cursor-default' : 'drag-handle cursor-grab active:cursor-grabbing hover:bg-gray-100 rounded-r'} `} style={{ touchAction: 'none' }} title="Seret">
-            {!isDeleteMode && !disabled && <IconGrip size={18} className="text-gray-400" />}
+          <div draggable=${!isDeleteMode && !disabled} onDragStart=${handleDragStart} onTouchStart=${handleTouchStart} onTouchMove=${handleTouchMove} onTouchEnd=${handleTouchEnd} className=${` w-8 self-stretch flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity pt-2 ${isDeleteMode || disabled ? 'cursor-default' : 'drag-handle cursor-grab active:cursor-grabbing hover:bg-gray-100 rounded-r'} `} style=${{ touchAction: 'none' }} title="Seret">
+            ${!isDeleteMode && !disabled && html`<${IconGrip} size=${18} className="text-gray-400" />`}
           </div>
         </div>
-      );
+      `;
     }
 
     function SidebarTextarea({ value, onChange, onKeyDown, className, placeholder, dir, language }) {
@@ -939,22 +940,22 @@
         });
       }, [value, language]);
 
-      return (
+      return html`
         <textarea
-          ref={textareaRef}
-          value={value}
-          onChange={onChange}
-          onKeyDown={onKeyDown}
-          className={className}
-          rows={1}
-          placeholder={placeholder}
-          dir={dir}
+          ref=${textareaRef}
+          value=${value}
+          onChange=${onChange}
+          onKeyDown=${onKeyDown}
+          className=${className}
+          rows=${1}
+          placeholder=${placeholder}
+          dir=${dir}
         />
-      );
+      `;
     }
     function ConfirmModal({ isOpen, title, message, onConfirm, onCancel }) {
       if (!isOpen) return null;
-      return createPortal(<div className="fixed inset-0 z-[99999] flex items-center justify-center p-4"> <div className="absolute inset-0 bg-black/40 backdrop-blur-sm animate-fadeIn" onClick={onCancel}></div> <div className="relative bg-white rounded-xl shadow-2xl max-w-sm w-full overflow-hidden animate-scaleIn"> <div className="p-5 text-center"> <h3 className="text-lg font-bold text-gray-900 mb-2">{title}</h3> <p className="text-sm text-gray-500 mb-6">{message}</p> <div className="flex gap-3"> <button onClick={onCancel} className="flex-1 px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold rounded-lg text-sm">Batal</button> <button onClick={onConfirm} className="flex-1 px-4 py-2 bg-red-600 hover:bg-red-700 text-white font-semibold rounded-lg text-sm shadow-md">Ya, Padam</button> </div> </div> </div> </div>, document.body);
+      return createPortal(html`<div className="fixed inset-0 z-[99999] flex items-center justify-center p-4"> <div className="absolute inset-0 bg-black/40 backdrop-blur-sm animate-fadeIn" onClick=${onCancel}></div> <div className="relative bg-white rounded-xl shadow-2xl max-w-sm w-full overflow-hidden animate-scaleIn"> <div className="p-5 text-center"> <h3 className="text-lg font-bold text-gray-900 mb-2">${title}</h3> <p className="text-sm text-gray-500 mb-6">${message}</p> <div className="flex gap-3"> <button onClick=${onCancel} className="flex-1 px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold rounded-lg text-sm">Batal</button> <button onClick=${onConfirm} className="flex-1 px-4 py-2 bg-red-600 hover:bg-red-700 text-white font-semibold rounded-lg text-sm shadow-md">Ya, Padam</button> </div> </div> </div> </div>`, document.body);
     }
 
     // ... NoRPHDropdown (Kekal Sama) ...
@@ -997,31 +998,31 @@
       }, [isOpen]);
 
       const dropdownMenu = isOpen ? createPortal(
-        <div
+        html`<div
           id="norph-dropdown-portal"
           className="absolute z-[9999] bg-white border border-gray-200 rounded-lg shadow-xl w-48 overflow-hidden animate-scaleIn origin-top-right text-left"
-          style={{ top: coords.top, left: coords.left }}
+          style=${{ top: coords.top, left: coords.left }}
         >
           <div className="bg-gray-50 px-3 py-2 border-b border-gray-100">
             <span className="text-[10px] font-bold text-gray-500 uppercase tracking-wider">Pilih Catatan Tiada RPH</span>
           </div>
-          {options.map((opt, idx) => (
-            <button key={idx} onClick={() => { onSelect(opt); setIsOpen(false); }} className={`w-full text-left px-4 py-2 text-xs hover:bg-blue-50 transition-colors ${opt.includes('Batal') ? 'text-red-600 font-bold border-t border-gray-100' : 'text-gray-700'}`}>
-              {opt}
+          ${options.map((opt, idx) => html`
+            <button key=${idx} onClick=${() => { onSelect(opt); setIsOpen(false); }} className=${`w-full text-left px-4 py-2 text-xs hover:bg-blue-50 transition-colors ${opt.includes('Batal') ? 'text-red-600 font-bold border-t border-gray-100' : 'text-gray-700'}`}>
+              ${opt}
             </button>
-          ))}
-        </div>,
+          `)}
+        </div>`,
         document.body
       ) : null;
 
-      return (
-        <div className="relative inline-block" ref={containerRef}>
-          <button onClick={() => !disabled && setIsOpen(!isOpen)} disabled={disabled} className={`p-1.5 text-green-600 hover:bg-green-50 rounded transition ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`} title="Catatan Tiada RPH">
-            <IconMemoCircle size={16} />
+      return html`
+        <div className="relative inline-block" ref=${containerRef}>
+          <button onClick=${() => !disabled && setIsOpen(!isOpen)} disabled=${disabled} className=${`p-1.5 text-green-600 hover:bg-green-50 rounded transition ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`} title="Catatan Tiada RPH">
+            <${IconMemoCircle} size=${16} />
           </button>
-          {dropdownMenu}
+          ${dropdownMenu}
         </div>
-      );
+      `;
     }
 
     // PREVIEW MODAL & PDF GENERATION
@@ -1092,48 +1093,44 @@
       const textAlign = isRTL ? 'text-right' : 'text-justify';
 
       return createPortal(
-        <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fadeIn">
+        html`<div className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fadeIn">
           <div className="bg-white rounded-xl shadow-2xl w-full max-w-4xl h-[90vh] flex flex-col overflow-hidden animate-scaleIn">
-            {/* Header */}
             <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 bg-gray-50">
               <h3 className="text-lg font-bold text-gray-800 flex items-center gap-2">
-                <IconFileText size={20} className="text-red-500" />
+                <${IconFileText} size=${20} className="text-red-500" />
                 Pratonton RPH
               </h3>
               <div className="flex items-center gap-3">
-                {data.length > 1 && (
-                  <select value={currentIdx} onChange={(e) => onIndexChange(parseInt(e.target.value))} className="form-select text-sm border-gray-300 rounded-md shadow-sm focus:border-blue-500 focus:ring-blue-500">
-                    {data.map((d, i) => (
-                      <option key={i} value={i}>{d.day} ({d.date})</option>
-                    ))}
+                ${data.length > 1 && html`
+                  <select value=${currentIdx} onChange=${(e) => onIndexChange(parseInt(e.target.value))} className="form-select text-sm border-gray-300 rounded-md shadow-sm focus:border-blue-500 focus:ring-blue-500">
+                    ${data.map((d, i) => html`
+                      <option key=${i} value=${i}>${d.day} (${d.date})</option>
+                    `)}
                   </select>
-                )}
-                <button onClick={onDownload} className="flex items-center gap-2 px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg text-sm font-semibold shadow transition-all active:scale-95">
-                  <IconDownload size={16} /> Muat Turun PDF
+                `}
+                <button onClick=${onDownload} className="flex items-center gap-2 px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg text-sm font-semibold shadow transition-all active:scale-95">
+                  <${IconDownload} size=${16} /> Muat Turun PDF
                 </button>
-                <button onClick={onClose} className="p-2 text-gray-500 hover:bg-gray-200 rounded-lg transition-colors">
-                  <IconX size={20} />
+                <button onClick=${onClose} className="p-2 text-gray-500 hover:bg-gray-200 rounded-lg transition-colors">
+                  <${IconX} size=${20} />
                 </button>
               </div>
             </div>
 
-            {/* A4 Preview Container - Scrollable with max-height */}
             <div className="flex-1 overflow-auto bg-gray-100 p-8 flex justify-center custom-scrollbar">
-              <div className="bg-white shadow-[0_0_15px_rgba(0,0,0,0.1)] w-full max-w-[21cm] p-[1.5cm] flex flex-col relative text-black" style={{ maxHeight: '29.7cm' }}>
-                {/* Header Info Table */}
+              <div className="bg-white shadow-[0_0_15px_rgba(0,0,0,0.1)] w-full max-w-[21cm] p-[1.5cm] flex flex-col relative text-black" style=${{ maxHeight: '29.7cm' }}>
                 <table className="w-full border-collapse border border-gray-800 mb-6 text-sm font-serif">
                   <tbody>
-                    <tr className="border-b border-gray-800"><td className="p-2 border-r border-gray-800 font-bold bg-gray-200 w-1/4">NAMA GURU</td><td className="p-2 font-noto-sans uppercase font-bold">{entry.teacherName}</td></tr>
-                    <tr className="border-b border-gray-800"><td className="p-2 border-r border-gray-800 font-bold bg-gray-200">TARIKH (HARI)</td><td className="p-2 font-noto-sans uppercase">{entry.fullDate} ({entry.day})</td></tr>
-                    <tr className="border-b border-gray-800"><td className="p-2 border-r border-gray-800 font-bold bg-gray-200">MATA PELAJARAN</td><td className="p-2 font-noto-sans uppercase font-bold">{entry.subject}</td></tr>
-                    <tr className="border-b border-gray-800"><td className="p-2 border-r border-gray-800 font-bold bg-gray-200">KELAS</td><td className="p-2 font-noto-sans uppercase">{entry.kelas}</td></tr>
-                    <tr className=""><td className="p-2 border-r border-gray-800 font-bold bg-gray-200">MASA</td><td className="p-2 font-noto-sans">{entry.time}</td></tr>
+                    <tr className="border-b border-gray-800"><td className="p-2 border-r border-gray-800 font-bold bg-gray-200 w-1/4">NAMA GURU</td><td className="p-2 font-noto-sans uppercase font-bold">${entry.teacherName}</td></tr>
+                    <tr className="border-b border-gray-800"><td className="p-2 border-r border-gray-800 font-bold bg-gray-200">TARIKH (HARI)</td><td className="p-2 font-noto-sans uppercase">${entry.fullDate} (${entry.day})</td></tr>
+                    <tr className="border-b border-gray-800"><td className="p-2 border-r border-gray-800 font-bold bg-gray-200">MATA PELAJARAN</td><td className="p-2 font-noto-sans uppercase font-bold">${entry.subject}</td></tr>
+                    <tr className="border-b border-gray-800"><td className="p-2 border-r border-gray-800 font-bold bg-gray-200">KELAS</td><td className="p-2 font-noto-sans uppercase">${entry.kelas}</td></tr>
+                    <tr className=""><td className="p-2 border-r border-gray-800 font-bold bg-gray-200">MASA</td><td className="p-2 font-noto-sans">${entry.time}</td></tr>
                   </tbody>
                 </table>
 
-                {/* Content Table - RTL Support */}
-                <div className="overflow-auto custom-scrollbar" style={{ maxHeight: 'calc(29.7cm - 200px)' }}>
-                  <table className="w-full border-collapse border border-black text-sm" dir={contentDir}>
+                <div className="overflow-auto custom-scrollbar" style=${{ maxHeight: 'calc(29.7cm - 200px)' }}>
+                  <table className="w-full border-collapse border border-black text-sm" dir=${contentDir}>
                     <thead>
                       <tr className="bg-gray-500 text-white text-center uppercase tracking-wider text-xs border border-black">
                         <th className="p-2 border-r border-black w-1/4">Perkara</th>
@@ -1141,31 +1138,31 @@
                       </tr>
                     </thead>
                     <tbody>
-                      {entry.rows.map((row, idx) => (
-                        <tr key={idx} className="border-b border-black">
-                          <td className="p-3 border-r border-black font-bold align-top bg-gray-50 uppercase text-xs">{row.label}</td>
-                          <td className={`p-3 align-top ${contentFontClass} ${textAlign} leading-relaxed whitespace-pre-wrap`}>
-                            {row.content && row.content.length > 0 ? (
-                              <ul className={listClass}>
-                                {row.content.map((c, i) => <li key={i}>{c}</li>)}
+                      ${entry.rows.map((row, idx) => html`
+                        <tr key=${idx} className="border-b border-black">
+                          <td className="p-3 border-r border-black font-bold align-top bg-gray-50 uppercase text-xs">${row.label}</td>
+                          <td className=${`p-3 align-top ${contentFontClass} ${textAlign} leading-relaxed whitespace-pre-wrap`}>
+                            ${row.content && row.content.length > 0 ? html`
+                              <ul className=${listClass}>
+                                ${row.content.map((c, i) => html`<li key=${i}>${c}</li>`)}
                               </ul>
-                            ) : <span className="text-gray-400 italic text-xs">- Tiada data -</span>}
+                            ` : html`<span className="text-gray-400 italic text-xs">- Tiada data -</span>`}
                           </td>
                         </tr>
-                      ))}
+                      `)}
                     </tbody>
                   </table>
                 </div>
 
-                {entry.isReplacement && (
+                ${entry.isReplacement && html`
                   <div className="mt-4 p-3 bg-blue-50 border border-blue-200 rounded text-xs text-blue-800 text-center font-bold">
-                    * Hari Persekolahan Ganti (Asal: {entry.replacementDate})
+                    * Hari Persekolahan Ganti (Asal: ${entry.replacementDate})
                   </div>
-                )}
+                `}
               </div>
             </div>
           </div>
-        </div>,
+        </div>`,
         document.body
       );
     }
@@ -1182,21 +1179,19 @@
       if (!isOpen) return null;
 
       return createPortal(
-        <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm animate-fadeIn" onClick={!isProcessing ? onClose : undefined}></div>
+        html`<div className="fixed inset-0 z-[99999] flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm animate-fadeIn" onClick=${!isProcessing ? onClose : undefined}></div>
           <div className="relative bg-white rounded-xl shadow-2xl w-full max-w-xl overflow-hidden animate-scaleIn flex flex-col max-h-[90vh]">
 
-            {/* Header Moden - Teal/Emerald Gradient */}
             <div className="bg-gradient-to-r from-teal-600 to-emerald-600 px-6 py-4 flex justify-between items-center shadow-md">
               <div>
                 <h3 className="text-lg font-bold text-white leading-none">Gabung Masuk Teks RPH</h3>
                 <p className="text-[11px] text-teal-100 mt-1 opacity-90">Susun semula teks mentah ke dalam format RPH secara automatik.</p>
               </div>
-              <button onClick={onClose} className="text-white/80 hover:text-white hover:bg-white/20 p-1 rounded-full transition-colors"><IconX size={20} /></button>
+              <button onClick=${onClose} className="text-white/80 hover:text-white hover:bg-white/20 p-1 rounded-full transition-colors"><${IconX} size=${20} /></button>
             </div>
 
             <div className="p-5 flex-1 overflow-hidden flex flex-col bg-gray-50">
-              {/* Arahan Ringkas */}
               <div className="bg-blue-50 border border-blue-100 rounded-lg p-3 mb-3">
                 <ul className="text-xs text-gray-600 space-y-1 list-disc pl-4">
                   <li>Tampalkan teks RPH mentah (dari Word/Web/AI) di bawah.</li>
@@ -1205,54 +1200,48 @@
                 </ul>
               </div>
 
-              {/* Textarea Dioptimumkan - Menggunakan fontClass global */}
               <div className="relative flex-1 flex flex-col">
                 <textarea
-                  ref={textareaRef}
-                  value={text}
-                  onChange={(e) => setText(e.target.value)}
-                  dir={textDir}
-                  className={`w-full flex-1 p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none resize-none text-sm leading-relaxed custom-scrollbar bg-white shadow-inner ${fontClass}`}
+                  ref=${textareaRef}
+                  value=${text}
+                  onChange=${(e) => setText(e.target.value)}
+                  dir=${textDir}
+                  className=${`w-full flex-1 p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none resize-none text-sm leading-relaxed custom-scrollbar bg-white shadow-inner ${fontClass}`}
                   placeholder="Tampal teks di sini..."
-                  maxLength={4000}
-                  disabled={isProcessing}
-                  style={{ minHeight: '200px' }}
+                  maxLength=${4000}
+                  disabled=${isProcessing}
+                  style=${{ minHeight: '200px' }}
                 />
                 <div className="text-right text-[10px] text-gray-400 mt-1.5 font-mono">
-                  {text.length}/4000 aksara
+                  ${text.length}/4000 aksara
                 </div>
               </div>
             </div>
 
-            {/* Footer Butang - Lebih Padding */}
             <div className="p-5 bg-white border-t border-gray-200 flex justify-end gap-3">
               <button
-                onClick={onClose}
-                disabled={isProcessing}
+                onClick=${onClose}
+                disabled=${isProcessing}
                 className="px-6 py-2 bg-white border border-gray-300 hover:bg-gray-100 text-gray-700 font-semibold rounded-lg text-sm transition-colors shadow-sm disabled:opacity-50"
               >
                 Batal
               </button>
               <button
-                onClick={() => onProcess(text)}
-                disabled={!text.trim() || isProcessing}
+                onClick=${() => onProcess(text)}
+                disabled=${!text.trim() || isProcessing}
                 className="px-6 py-2 bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-700 hover:to-emerald-700 text-white font-semibold rounded-lg text-sm shadow-md flex items-center gap-2 disabled:opacity-50 transition-all transform active:scale-95"
               >
-                {isProcessing ? (
-                  <>
-                    <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
-                    Memproses...
-                  </>
-                ) : (
-                  <>
-                    <IconPuzzle size={14} />
-                    Proses Gabung
-                  </>
-                )}
+                ${isProcessing ? html`
+                  <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+                  Memproses...
+                ` : html`
+                  <${IconPuzzle} size=${14} />
+                  Proses Gabung
+                `}
               </button>
             </div>
           </div>
-        </div>,
+        </div>`,
         document.body
       );
     }
@@ -2328,7 +2317,7 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
         };
 
         if (Object.keys(unsavedChanges).length > 0) {
-          Swal.fire({ title: 'Perubahan Belum Disimpan', text: "Simpan perubahan?", icon: 'warning', showCancelButton: true, confirmButtonText: 'Ya, Simpan', cancelButtonText: 'Batal' }).then((result) => {
+          Swal.fire({ title: 'Perubahan Belum Disimpan', text: "Simpan perubahan?", icon: 'warning', showCancelButton: true, confirmButtonText: 'Ya, Simpan', cancelButtonText: 'Tidak' }).then((result) => {
             if (result.isConfirmed) {
               handleSaveAll();
               dispatch({ type: 'SET_SELECTED_WEEK', payload: newVal });
@@ -2414,7 +2403,7 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
         };
 
         if (Object.keys(unsavedChanges).length > 0) {
-          Swal.fire({ title: 'Perubahan Belum Disimpan', text: "Simpan perubahan?", icon: 'warning', showCancelButton: true, confirmButtonText: 'Ya, Simpan', cancelButtonText: 'Batal' }).then((result) => {
+          Swal.fire({ title: 'Perubahan Belum Disimpan', text: "Simpan perubahan?", icon: 'warning', showCancelButton: true, confirmButtonText: 'Ya, Simpan', cancelButtonText: 'Tidak' }).then((result) => {
             if (result.isConfirmed) {
               handleSaveAll();
               dispatch({ type: 'SET_SELECTED_CLASS_ID', payload: newVal });
@@ -2924,41 +2913,39 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
 
       // 1. Check Access Denied ONLY after loading is finished
       if (!isLoading && (!userData || !userData.authorized)) {
-        return <div className="h-screen flex items-center justify-center text-red-500 font-bold">Akses Ditolak. Sila hubungi pentadbir.</div>;
+        return html`<div className="h-screen flex items-center justify-center text-red-500 font-bold">Akses Ditolak. Sila hubungi pentadbir.</div>`;
       }
 
       // Dapatkan fontClass global berdasarkan bahasa semasa
       const globalFontClass = getGlobalFontClass(language);
 
       // 2. Main UI Render (Render scaffold even if loading)
-      return (
-        <div className={`h-screen flex flex-col bg-gray-50 text-gray-900 overflow-hidden font-sans relative ${isLoading ? 'cursor-wait' : ''}`}>
-          {/* Loading Overlay (Subtle) */}
-          {isLoading && (
+      return html`
+        <div className=${`h-screen flex flex-col bg-gray-50 text-gray-900 overflow-hidden font-sans relative ${isLoading ? 'cursor-wait' : ''}`}>
+          ${isLoading && html`
             <div className="absolute inset-0 bg-white/60 z-[9999] flex flex-col items-center justify-center backdrop-blur-[1px]">
               <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-emerald-600 mb-3"></div>
               <span className="text-sm font-semibold text-emerald-600 animate-pulse">Memuatkan Editor RPH...</span>
             </div>
-          )}
-          <ConfirmModal isOpen={showDeleteModal} title="Padam Baris?" message="Adakah anda pasti? Semua data dalam baris yang dipilih akan hilang." onConfirm={deleteSidebarRows} onCancel={() => dispatch({ type: 'SET_SHOW_DELETE_MODAL', payload: false })} />
-          <PreviewModal isOpen={showPreviewModal} data={previewData} currentIdx={currentPreviewIdx} onClose={() => dispatch({ type: 'SET_SHOW_PREVIEW_MODAL', payload: false })} onIndexChange={(idx) => dispatch({ type: 'SET_CURRENT_PREVIEW_IDX', payload: idx })} onDownload={generatePDF} language={language} />
+          `}
+          <${ConfirmModal} isOpen=${showDeleteModal} title="Padam Baris?" message="Adakah anda pasti? Semua data dalam baris yang dipilih akan hilang." onConfirm=${deleteSidebarRows} onCancel=${() => dispatch({ type: 'SET_SHOW_DELETE_MODAL', payload: false })} />
+          <${PreviewModal} isOpen=${showPreviewModal} data=${previewData} currentIdx=${currentPreviewIdx} onClose=${() => dispatch({ type: 'SET_SHOW_PREVIEW_MODAL', payload: false })} onIndexChange=${(idx) => dispatch({ type: 'SET_CURRENT_PREVIEW_IDX', payload: idx })} onDownload=${generatePDF} language=${language} />
 
 
-          <MergeModal
-            isOpen={showMergeModal}
-            onClose={() => dispatch({ type: 'SET_SHOW_MERGE_MODAL', payload: false })}
-            onProcess={handleMergeProcess}
-            isProcessing={isMerging}
-            language={language}
+          <${MergeModal}
+            isOpen=${showMergeModal}
+            onClose=${() => dispatch({ type: 'SET_SHOW_MERGE_MODAL', payload: false })}
+            onProcess=${handleMergeProcess}
+            isProcessing=${isMerging}
+            language=${language}
           />
 
-          {/* HEADER UTAMA */}
           <header className="bg-white border-b border-gray-200 flex-none z-50 shadow-sm">
             <div className="max-w-[1400px] mx-auto px-4 py-3 space-y-3">
               <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
                 <div className="flex items-center gap-3 font-inter-header">
                   <div
-                    onClick={() => window.top.location.href = '<?= appUrl ?>'}
+                    onClick=${() => window.top.location.href = '<?= appUrl ?>'}
                     className="w-12 h-9 bg-gradient-to-br from-emerald-600 to-teal-600 rounded-lg flex items-center justify-center shadow-md cursor-pointer">
                     <span className="text-white font-black text-xs tracking-wider">nRPH</span>
                   </div>
@@ -2969,29 +2956,25 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
                   </div>
                 </div>
 
-                {/* USER INFO GROUP & WEEK SELECTOR */}
                 <div className="flex flex-1 items-center justify-between gap-3 self-end sm:self-auto">
                   <div className="flex items-center gap-1 mx-auto bg-gray-100 p-1 rounded-lg">
                     <span className="text-[10px] font-bold text-gray-400 uppercase px-1">MINGGU</span>
-                    {/* NILAI menuWidth=250 YANG USTAZ TETAPKAN MANUAL - JANGAN UBAH */}
-                    {/* DISABLE SEMASA SIMPAN ATAU TUKAR CONTEXT */}
-                    <HeaderDropdown value={selectedWeek} options={weeks} onChange={handleWeekChange} alignRight={true} menuWidth={250} disabled={isProcessingAny} />
+                    <${HeaderDropdown} value=${selectedWeek} options=${weeks} onChange=${handleWeekChange} alignRight=${true} menuWidth=${250} disabled=${isProcessingAny} />
                   </div>
 
                   <div
-
                     className="flex items-center gap-2 pl-1 sm:pl-3 ml-0 sm:ml-1 border-l border-gray-300 sm:border-none bg-gray-100 p-1 rounded-lg font-inter-header hover:bg-gray-200 transition-colors">
                     <div className="text-right hidden sm:block">
-                      <p className="text-xs font-bold text-gray-900 leading-none">{userData?.nama_guru || '...'}</p>
-                      <p className="text-[10px] text-gray-500 font-medium leading-none mt-0.5">{userData?.jawatan || '...'}</p>
+                      <p className="text-xs font-bold text-gray-900 leading-none">${userData?.nama_guru || '...'}</p>
+                      <p className="text-[10px] text-gray-500 font-medium leading-none mt-0.5">${userData?.jawatan || '...'}</p>
                     </div>
-                    <div onClick={() => window.top.location.href = '<?= appUrl ?>?page=profil'} title="Profil Guru"
+                    <div onClick=${() => window.top.location.href = '<?= appUrl ?>?page=profil'} title="Profil Guru"
                       className="h-9 w-9 bg-white rounded-full flex items-center justify-center border border-gray-200 text-gray-600 overflow-hidden cursor-pointer">
-                      {userData?.url_foto ? (
-                        <img src={userData.url_foto} alt="User" className="w-full h-full object-cover" />
-                      ) : (
-                        <IconUser size={18} />
-                      )}
+                      ${userData?.url_foto ? html`
+                        <img src=${userData.url_foto} alt="User" className="w-full h-full object-cover" />
+                      ` : html`
+                        <${IconUser} size=${18} />
+                      `}
                     </div>
                   </div>
                 </div>
@@ -2999,176 +2982,156 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
 
               <div className="flex items-center justify-between gap-3 bg-indigo-50/50 p-2 rounded-lg border border-indigo-100">
                 <div className="flex-1 min-w-0">
-                  {/* CLASS BADGE DROPDOWN (Dynamic Options) - DISABLE SEMASA SIMPAN ATAU TUKAR CONTEXT */}
-                  <ClassBadgeDropdown selectedId={selectedClassId} options={classOptions} onChange={handleClassChange} disabled={isProcessingAny} />
+                  <${ClassBadgeDropdown} selectedId=${selectedClassId} options=${classOptions} onChange=${handleClassChange} disabled=${isProcessingAny} />
                 </div>
                 <div className="flex-shrink-0 w-18">
-                  {/* LANGUAGE DROPDOWN - DISABLE SEMASA SIMPAN ATAU TUKAR CONTEXT */}
-                  <LanguageDropdown value={language} options={languageOptions} onChange={handleLanguageChange} disabled={isProcessingAny} />
+                  <${LanguageDropdown} value=${language} options=${languageOptions} onChange=${handleLanguageChange} disabled=${isProcessingAny} />
                 </div>
               </div>
             </div>
           </header>
 
-          {/* MAIN CONTENT: STICKY TABLE */}
           <main className="flex-1 overflow-auto custom-scrollbar bg-white relative">
             <div className="min-w-max">
               <table className="w-full border-collapse">
                 <thead>
                   <tr>
-                    {/* Sticky Corner: Sidebar Header (PERKARA) */}
                     <th className="sticky-corner sticky top-0 left-0 bg-gray-50 border-r-2 border-b-2 border-gray-300 w-[40vw] max-w-[300px] p-0 shadow-[2px_2px_5px_-2px_rgba(0,0,0,0.1)] align-top">
                       <div className="p-3 flex flex-col justify-center gap-2 h-20 relative">
                         <div className="flex justify-between items-center w-full">
-                          <button onClick={() => dispatch({ type: 'SET_IS_SIDEBAR_EDIT_MODE', payload: !isSidebarEditMode })} className={`p-1.5 rounded transition-colors ${isSidebarEditMode ? 'bg-blue-100 text-blue-700' : 'bg-gray-200 text-gray-600 hover:bg-gray-300'} ${isProcessingAny ? 'opacity-50 cursor-not-allowed' : ''}`} disabled={isProcessingAny} title="Mod Ubah Perkara">
-                            <IconEdit size={14} />
+                          <button onClick=${() => dispatch({ type: 'SET_IS_SIDEBAR_EDIT_MODE', payload: !isSidebarEditMode })} className=${`p-1.5 rounded transition-colors ${isSidebarEditMode ? 'bg-blue-100 text-blue-700' : 'bg-gray-200 text-gray-600 hover:bg-gray-300'} ${isProcessingAny ? 'opacity-50 cursor-not-allowed' : ''}`} disabled=${isProcessingAny} title="Mod Ubah Perkara">
+                            <${IconEdit} size=${14} />
                           </button>
                           <span className="text-xs font-black text-gray-600 uppercase tracking-widest text-center flex-1">PERKARA</span>
-                          {/* MultiSelectTransfer: Sidebar - DISABLE SEMASA SIMPAN ATAU TUKAR CONTEXT */}
-                          <MultiSelectTransfer options={groupedSidebarOptions} onTransfer={handleAddSidebarRows} variant="sidebar" disabled={isProcessingAny} />
+                          <${MultiSelectTransfer} options=${groupedSidebarOptions} onTransfer=${handleAddSidebarRows} variant="sidebar" disabled=${isProcessingAny} />
                         </div>
-                        <div className={`flex gap-2 justify-center transition-all duration-300 ${isSidebarEditMode ? 'opacity-100 max-h-8' : 'opacity-0 max-h-0 overflow-hidden pointer-events-none'}`}>
-                          <button onClick={moveSidebarRowsUp} className="px-2 py-0.5 text-gray-600 hover:text-blue-600 text-[10px] font-bold uppercase hover:bg-gray-200 rounded border border-gray-300" disabled={isProcessingAny}>NAIK</button>
-                          <button onClick={confirmDeleteRows} className="px-2 py-0.5 text-red-600 hover:text-white hover:bg-red-500 rounded flex items-center justify-center border border-red-200" title="Padam Terpilih" disabled={isProcessingAny}><IconTrash size={14} /></button>
-                          <button onClick={moveSidebarRowsDown} className="px-2 py-0.5 text-gray-600 hover:text-blue-600 text-[10px] font-bold uppercase hover:bg-gray-200 rounded border border-gray-300" disabled={isProcessingAny}>TURUN</button>
+                        <div className=${`flex gap-2 justify-center transition-all duration-300 ${isSidebarEditMode ? 'opacity-100 max-h-8' : 'opacity-0 max-h-0 overflow-hidden pointer-events-none'}`}>
+                          <button onClick=${moveSidebarRowsUp} className="px-2 py-0.5 text-gray-600 hover:text-blue-600 text-[10px] font-bold uppercase hover:bg-gray-200 rounded border border-gray-300" disabled=${isProcessingAny}>NAIK</button>
+                          <button onClick=${confirmDeleteRows} className="px-2 py-0.5 text-red-600 hover:text-white hover:bg-red-500 rounded flex items-center justify-center border border-red-200" title="Padam Terpilih" disabled=${isProcessingAny}><${IconTrash} size=${14} /></button>
+                          <button onClick=${moveSidebarRowsDown} className="px-2 py-0.5 text-gray-600 hover:text-blue-600 text-[10px] font-bold uppercase hover:bg-gray-200 rounded border border-gray-300" disabled=${isProcessingAny}>TURUN</button>
                         </div>
                       </div>
                     </th>
 
-                    {/* Sticky Header: Days Header (DYNAMIC) */}
-                    {dayColumns.length === 0 ? (
+                    ${dayColumns.length === 0 ? html`
                       <th className="sticky-header sticky top-0 bg-gray-50 border-b-2 border-gray-300 p-10 min-w-[300px] text-gray-400 italic">
-                        {classOptions.length === 0 ? "Tiada jadual waktu." : "Pilih minggu dan kelas."}
+                        ${classOptions.length === 0 ? "Tiada jadual waktu." : "Pilih minggu dan kelas."}
                       </th>
-                    ) : (
-                      dayColumns.map((col, colIndex) => (
-                        <th key={colIndex} className={`sticky-header sticky top-0 border-r-2 border-b-2 border-gray-300 p-0 min-w-[300px] max-w-[400px] transition-colors duration-300 ${col.catatan ? 'bg-gray-200' : 'bg-gray-50'}`}>
+                    ` : dayColumns.map((col, colIndex) => html`
+                        <th key=${colIndex} className=${`sticky-header sticky top-0 border-r-2 border-b-2 border-gray-300 p-0 min-w-[300px] max-w-[400px] transition-colors duration-300 ${col.catatan ? 'bg-gray-200' : 'bg-gray-50'}`}>
                           <div className="flex flex-col gap-1 p-2 h-20 justify-center day-header-container">
                             <div className="flex justify-between items-center px-1">
-                              {/* DISABLE SEMASA SIMPAN */}
-                              <button onClick={() => handleSaveDay(colIndex)} className={`p-1.5 rounded transition ${col.catatan || isSaving || isSwitchingContext ? 'text-gray-400 cursor-not-allowed' : 'text-blue-600 hover:bg-blue-50'}`} disabled={!!col.catatan || isSaving || isSwitchingContext} title={col.catatan ? "Dilumpuhkan (Ada Catatan)" : "Simpan Hari Ini"}>
-                                {isSaving ? <span className="animate-spin-slow inline-block">⏳</span> : <IconSave size={16} />}
+                              <button onClick=${() => handleSaveDay(colIndex)} className=${`p-1.5 rounded transition ${col.catatan || isSaving || isSwitchingContext ? 'text-gray-400 cursor-not-allowed' : 'text-blue-600 hover:bg-blue-50'}`} disabled=${!!col.catatan || isSaving || isSwitchingContext} title=${col.catatan ? "Dilumpuhkan (Ada Catatan)" : "Simpan Hari Ini"}>
+                                ${isSaving ? html`<span className="animate-spin-slow inline-block">⏳</span>` : html`<${IconSave} size=${16} />`}
                               </button>
-                              {/* HEADER HARI: Menggunakan fontClass global */}
-                              <span dir={getGlobalTextDir(language)} className={`day-header-text-clamp ${isGlobalArabicLang(language) ? 'font-arabic' : globalFontClass}`} > {col.day} </span>
+                              <span dir=${getGlobalTextDir(language)} className=${`day-header-text-clamp ${isGlobalArabicLang(language) ? 'font-arabic' : globalFontClass}`} > ${col.day} </span>
 
-                              {/* DROPDOWN CATATAN TIADA RPH - PORTAL - DISABLE SEMASA SIMPAN ATAU TUKAR CONTEXT */}
-                              <NoRPHDropdown onSelect={(val) => handleCatatanSelect(colIndex, val)} disabled={isProcessingAny} />
+                              <${NoRPHDropdown} onSelect=${(val) => handleCatatanSelect(colIndex, val)} disabled=${isProcessingAny} />
                             </div>
                             <div className="flex items-center justify-between gap-2 px-1 w-full text-[12px]">
-                              <button onClick={() => handleDownloadSingle(colIndex)} className={`p-1.5 rounded transition ${col.catatan || isSaving || isSwitchingContext ? 'text-gray-400 cursor-not-allowed' : 'text-green-600 hover:bg-green-50'}`} title={col.catatan ? "Dilumpuhkan (Ada Catatan)" : "Muat Turun PDF"} disabled={!!col.catatan || isSaving || isSwitchingContext}><IconDownload size={16} /></button>
-                              <span className="font-black text-white bg-pink-500 px-2 py-0.5 rounded shadow-sm flex items-center gap-1" title="Tarikh"><IconCalendar size={12} /> {col.date}</span>
-                              <span className="font-black text-white bg-indigo-500 px-2 py-0.5 rounded shadow-sm flex items-center gap-1" title="Masa"><IconClock size={12} /> {col.times || '-'}</span>
+                              <button onClick=${() => handleDownloadSingle(colIndex)} className=${`p-1.5 rounded transition ${col.catatan || isSaving || isSwitchingContext ? 'text-gray-400 cursor-not-allowed' : 'text-green-600 hover:bg-green-50'}`} title=${col.catatan ? "Dilumpuhkan (Ada Catatan)" : "Muat Turun PDF"} disabled=${!!col.catatan || isSaving || isSwitchingContext}><${IconDownload} size=${16} /></button>
+                              <span className="font-black text-white bg-pink-500 px-2 py-0.5 rounded shadow-sm flex items-center gap-1" title="Tarikh"><${IconCalendar} size=${12} /> ${col.date}</span>
+                              <span className="font-black text-white bg-indigo-500 px-2 py-0.5 rounded shadow-sm flex items-center gap-1" title="Masa"><${IconClock} size=${12} /> ${col.times || '-'}</span>
 
-                              {/* BUTANG HARI GANTI PERSEKOLAHAN (CONDITIONALLY RENDERED) */}
-                              {col.isReplacement ? (
-                                <button onClick={() => showReplacementInfo(colIndex)} className={`p-1.5 rounded transition text-blue-600 hover:bg-blue-50 animate-fadeIn`} title="Hari Ganti Persekolahan">
-                                  <IconExchange size={16} />
+                              ${col.isReplacement ? html`
+                                <button onClick=${() => showReplacementInfo(colIndex)} className="p-1.5 rounded transition text-blue-600 hover:bg-blue-50 animate-fadeIn" title="Hari Ganti Persekolahan">
+                                  <${IconExchange} size=${16} />
                                 </button>
-                              ) : (
-                                <div className="w-7"></div> // Placeholder untuk kekalkan alignment
-                              )}
+                              ` : html`
+                                <div className="w-7"></div>
+                              `}
                             </div>
-                            {col.catatan && (
-                              /* Z-Index diturunkan ke z-20 supaya duduk bawah sidebar (z-50/z-40) apabila scroll */
+                            ${col.catatan && html`
                               <div className="absolute inset-x-0 -bottom-6 bg-red-100 text-red-600 text-[10px] font-bold text-center py-1 border-b border-red-200 z-20">
-                                {col.catatan}
+                                ${col.catatan}
                               </div>
-                            )}
+                            `}
                           </div>
                         </th>
-                      ))
-                    )}
+                      `)}
                   </tr>
                 </thead>
 
-                {/* BODY CONTENT */}
                 <tbody className="divide-y divide-gray-100">
-                  {sidebarRows.map((row) => (
-                    <tr key={row.id} className="group hover:bg-gray-50/50 transition-colors">
+                  ${sidebarRows.map((row) => html`
+                    <tr key=${row.id} className="group hover:bg-gray-50/50 transition-colors">
                       <td className="sticky-col sticky left-0 bg-white bg-clip-padding border-r-2 border-b-2 border-gray-300 p-2 align-top shadow-[2px_0_5px_-2px_rgba(0,0,0,0.05)] sidebar-item-container w-[40vw] max-w-[300px]">
                         <div className="flex items-start gap-2 h-full transition-colors">
-                          {isSidebarEditMode && (
+                          ${isSidebarEditMode && html`
                             <div className="pt-2 animate-scaleIn">
-                              <input type="checkbox" checked={row.checked} onChange={() => toggleSidebarRowCheck(row.id)} className="w-4 h-4 text-blue-600 rounded focus:ring-blue-500 border-gray-300 cursor-pointer" />
+                              <input type="checkbox" checked=${row.checked} onChange=${() => toggleSidebarRowCheck(row.id)} className="w-4 h-4 text-blue-600 rounded focus:ring-blue-500 border-gray-300 cursor-pointer" />
                             </div>
-                          )}
+                          `}
                           <div className="flex-1 w-full">
-                            {isSidebarEditMode ? (
-                              /* SidebarTextarea: Menggunakan autosize logic */
-                              <SidebarTextarea
-                                value={row.label}
-                                onChange={(e) => updateSidebarRowValue(row.id, e.target.value)}
-                                onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } }}
-                                className={`w-full p-2 text-sm bg-blue-50 border border-blue-300 rounded focus:ring-2 focus:ring-blue-400 outline-none resize-none auto-textarea font-bold text-gray-800 ${isGlobalArabicLang(language) ? 'font-arabic' : globalFontClass}`}
+                            ${isSidebarEditMode ? html`
+                              <${SidebarTextarea}
+                                value=${row.label}
+                                onChange=${(e) => updateSidebarRowValue(row.id, e.target.value)}
+                                onKeyDown=${(e) => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } }}
+                                className=${`w-full p-2 text-sm bg-blue-50 border border-blue-300 rounded focus:ring-2 focus:ring-blue-400 outline-none resize-none auto-textarea font-bold text-gray-800 ${isGlobalArabicLang(language) ? 'font-arabic' : globalFontClass}`}
                                 placeholder="Tulis perkara..."
-                                dir={getGlobalTextDir(language)}
-                                language={language}
+                                dir=${getGlobalTextDir(language)}
+                                language=${language}
                               />
-                            ) : (
-                              /* Teks Perkara (View Mode): Menggunakan globalFontClass */
-                              <div dir={getGlobalTextDir(language)} className={`sidebar-text-clamp py-1 pl-1 ${isGlobalArabicLang(language) ? 'font-arabic' : globalFontClass}`}>{row.label}</div>
-                            )}
+                            ` : html`
+                              <div dir=${getGlobalTextDir(language)} className=${`sidebar-text-clamp py-1 pl-1 ${isGlobalArabicLang(language) ? 'font-arabic' : globalFontClass}`}>${row.label}</div>
+                            `}
                           </div>
                         </div>
                       </td>
 
-                      {dayColumns.map((col, colIndex) => (
-                        <td key={colIndex} className={`border-b-2 border-r-2 border-gray-300 p-2 align-top transition-colors duration-300 min-w-[300px] max-w-[400px] ${col.catatan ? 'bg-gray-100' : (unsavedChanges[colIndex] ? 'bg-yellow-50' : 'bg-white')}`}>
-                          <div className={`flex flex-col gap-2 h-full relative ${col.catatan ? 'opacity-60 pointer-events-none select-none grayscale' : ''}`}>
-                            {/* Dropdown Input: Font standard - DISABLE SEMASA SIMPAN ATAU TUKAR CONTEXT */}
-                            <MultiSelectTransfer options={dropdownOptions} onTransfer={(texts) => addItemsFromDropdown(colIndex, row.id, texts)} placeholder="Tambah..." variant="floating" disabled={!!col.catatan || isSaving || isSwitchingContext} />
-                            <div className="min-h-[20px] space-y-2 flex-1" onDragOver={(e) => !col.catatan && e.preventDefault()} onDrop={(e) => { if (col.catatan) return; e.preventDefault(); const data = e.dataTransfer.getData('application/json'); if (data) handleDrop(JSON.parse(data), colIndex, row.id, (col.items[row.id] || []).length); }}>
-                              {(col.items[row.id] || []).map((item, index) => (
-                                /* InputItem: Menghantar globalFontClass ke komponen anak - DISABLE SEMASA SIMPAN ATAU TUKAR CONTEXT */
-                                <InputItem key={item.id} item={item} colIndex={colIndex} rowId={row.id} itemIndex={index} isDeleteMode={deleteModes[colIndex]} onCheck={() => toggleItemCheck(colIndex, row.id, item.id)} onChange={(val) => updateItemValue(colIndex, row.id, item.id, val)} onDragStart={handleDragStart} onDragOver={handleDragOver} onDrop={handleDrop} onDragEnter={() => { }} onDragLeave={() => { }} textDirection={textDirection} fontClass={globalFontClass} disabled={!!col.catatan || isSaving || isSwitchingContext} isDragTarget={dragTarget && dragTarget.colIndex === colIndex && dragTarget.rowId === row.id && dragTarget.itemIndex === index} />
-                              ))}
+                      ${dayColumns.map((col, colIndex) => html`
+                        <td key=${colIndex} className=${`border-b-2 border-r-2 border-gray-300 p-2 align-top transition-colors duration-300 min-w-[300px] max-w-[400px] ${col.catatan ? 'bg-gray-100' : (unsavedChanges[colIndex] ? 'bg-yellow-50' : 'bg-white')}`}>
+                          <div className=${`flex flex-col gap-2 h-full relative ${col.catatan ? 'opacity-60 pointer-events-none select-none grayscale' : ''}`}>
+                            <${MultiSelectTransfer} options=${dropdownOptions} onTransfer=${(texts) => addItemsFromDropdown(colIndex, row.id, texts)} placeholder="Tambah..." variant="floating" disabled=${!!col.catatan || isSaving || isSwitchingContext} />
+                            <div className="min-h-[20px] space-y-2 flex-1" onDragOver=${(e) => !col.catatan && e.preventDefault()} onDrop=${(e) => { if (col.catatan) return; e.preventDefault(); const data = e.dataTransfer.getData('application/json'); if (data) handleDrop(JSON.parse(data), colIndex, row.id, (col.items[row.id] || []).length); }}>
+                              ${(col.items[row.id] || []).map((item, index) => html`
+                                <${InputItem} key=${item.id} item=${item} colIndex=${colIndex} rowId=${row.id} itemIndex=${index} isDeleteMode=${deleteModes[colIndex]} onCheck=${() => toggleItemCheck(colIndex, row.id, item.id)} onChange=${(val) => updateItemValue(colIndex, row.id, item.id, val)} onDragStart=${handleDragStart} onDragOver=${handleDragOver} onDrop=${handleDrop} onDragEnter=${() => { }} onDragLeave=${() => { }} textDirection=${textDirection} fontClass=${globalFontClass} disabled=${!!col.catatan || isSaving || isSwitchingContext} isDragTarget=${dragTarget && dragTarget.colIndex === colIndex && dragTarget.rowId === row.id && dragTarget.itemIndex === index} />
+                              `)}
                             </div>
                           </div>
                         </td>
-                      ))}
+                      `)}
                     </tr>
-                  ))}
+                  `)}
                 </tbody>
 
-                {/* FOOTER ACTIONS - DISABLE SEMASA SIMPAN ATAU TUKAR CONTEXT */}
                 <tfoot>
                   <tr>
                     <td className="sticky-footer-corner sticky bottom-0 left-0 bg-gray-100 border-t border-r border-gray-300 p-2 shadow-[2px_-2px_5px_-2px_rgba(0,0,0,0.1)]">
                       <div className="grid grid-cols-3 gap-1">
-                        <button onClick={handleGenerateAIAll} className={`bg-purple-600 hover:bg-purple-700 text-white rounded py-1.5 px-1 text-[9px] font-bold flex flex-col items-center justify-center gap-0.5 shadow-sm ${isProcessingAny ? 'opacity-50 cursor-not-allowed' : ''}`} disabled={isProcessingAny} title="Jana guna AI untuk semua hari">{isGeneratingAll ? <span className="animate-spin-slow inline-block">⏳</span> : <IconSparkles size={12} />}<span>SEMUA</span></button>
-                        <button onClick={handleDownloadAll} className={`bg-green-600 hover:bg-green-700 text-white rounded py-1.5 px-1 text-[9px] font-bold flex flex-col items-center justify-center gap-0.5 shadow-sm ${isProcessingAny ? 'opacity-50 cursor-not-allowed' : ''}`} disabled={isProcessingAny} title="Muat turun semua hari"><IconDownload size={12} /><span>SEMUA</span></button>
-                        <button onClick={handleSaveAll} className={`bg-blue-600 hover:bg-blue-700 text-white rounded py-1.5 px-1 text-[9px] font-bold flex flex-col items-center justify-center gap-0.5 shadow-sm ${isProcessingAny ? 'opacity-50 cursor-not-allowed' : ''}`} disabled={isProcessingAny} title="Simpan semua hari">
-                          {isSaving ? <span className="animate-spin-slow">⏳</span> : <IconSave size={12} />}
+                        <button onClick=${handleGenerateAIAll} className=${`bg-purple-600 hover:bg-purple-700 text-white rounded py-1.5 px-1 text-[9px] font-bold flex flex-col items-center justify-center gap-0.5 shadow-sm ${isProcessingAny ? 'opacity-50 cursor-not-allowed' : ''}`} disabled=${isProcessingAny} title="Jana guna AI untuk semua hari">${isGeneratingAll ? html`<span className="animate-spin-slow inline-block">⏳</span>` : html`<${IconSparkles} size=${12} />`}<span>SEMUA</span></button>
+                        <button onClick=${handleDownloadAll} className=${`bg-green-600 hover:bg-green-700 text-white rounded py-1.5 px-1 text-[9px] font-bold flex flex-col items-center justify-center gap-0.5 shadow-sm ${isProcessingAny ? 'opacity-50 cursor-not-allowed' : ''}`} disabled=${isProcessingAny} title="Muat turun semua hari"><${IconDownload} size=${12} /><span>SEMUA</span></button>
+                        <button onClick=${handleSaveAll} className=${`bg-blue-600 hover:bg-blue-700 text-white rounded py-1.5 px-1 text-[9px] font-bold flex flex-col items-center justify-center gap-0.5 shadow-sm ${isProcessingAny ? 'opacity-50 cursor-not-allowed' : ''}`} disabled=${isProcessingAny} title="Simpan semua hari">
+                          ${isSaving ? html`<span className="animate-spin-slow">⏳</span>` : html`<${IconSave} size=${12} />`}
                           <span>SEMUA</span>
                         </button>
                       </div>
                     </td>
 
-                    {dayColumns.map((col, colIndex) => (
-                      <td key={colIndex} className={`sticky-footer sticky bottom-0 border-t border-r border-gray-300 p-2 ${col.catatan ? 'bg-gray-200' : 'bg-gray-50'}`}>
-                        <div className={`flex items-center justify-between gap-1 ${col.catatan || isSaving ? 'opacity-50 pointer-events-none' : ''}`}>
-                          <button onClick={() => handleGenerateAI(colIndex)} className="h-8 w-8 flex items-center justify-center text-purple-600 hover:bg-purple-100 rounded" title="Jana guna AI" disabled={isSaving || isSwitchingContext || generatingIndex !== null || translatingIndex !== null || isMerging || undoingIndex !== null}>
-                            {generatingIndex === colIndex ? <span className="animate-spin-slow inline-block">⏳</span> : <IconSparkles size={14} />}
+                    ${dayColumns.map((col, colIndex) => html`
+                      <td key=${colIndex} className=${`sticky-footer sticky bottom-0 border-t border-r border-gray-300 p-2 ${col.catatan ? 'bg-gray-200' : 'bg-gray-50'}`}>
+                        <div className=${`flex items-center justify-between gap-1 ${col.catatan || isSaving ? 'opacity-50 pointer-events-none' : ''}`}>
+                          <button onClick=${() => handleGenerateAI(colIndex)} className="h-8 w-8 flex items-center justify-center text-purple-600 hover:bg-purple-100 rounded" title="Jana guna AI" disabled=${isSaving || isSwitchingContext || generatingIndex !== null || translatingIndex !== null || isMerging || undoingIndex !== null}>
+                            ${generatingIndex === colIndex ? html`<span className="animate-spin-slow inline-block">⏳</span>` : html`<${IconSparkles} size=${14} />`}
                           </button>
-                          {isTranslatedMap[colIndex] ? (
-                            <button onClick={() => handleUndoTranslation(colIndex)} className="h-8 w-8 flex items-center justify-center text-red-600 hover:bg-red-100 rounded" title="Kembalikan teks asal" disabled={isSaving || isSwitchingContext || undoingIndex !== null}>
-                              {undoingIndex === colIndex ? <span className="animate-spin-slow inline-block">⏳</span> : <IconUndo size={14} />}
+                          ${isTranslatedMap[colIndex] ? html`
+                            <button onClick=${() => handleUndoTranslation(colIndex)} className="h-8 w-8 flex items-center justify-center text-red-600 hover:bg-red-100 rounded" title="Kembalikan teks asal" disabled=${isSaving || isSwitchingContext || undoingIndex !== null}>
+                              ${undoingIndex === colIndex ? html`<span className="animate-spin-slow inline-block">⏳</span>` : html`<${IconUndo} size=${14} />`}
                             </button>
-                          ) : (
-                            <button onClick={() => handleTranslateDay(colIndex)} className="h-8 w-8 flex items-center justify-center text-indigo-600 hover:bg-indigo-100 rounded" title="Terjemah guna AI" disabled={isSaving || isSwitchingContext || translatingIndex !== null || generatingIndex !== null || isMerging || undoingIndex !== null}>
-                              {translatingIndex === colIndex ? <span className="animate-spin-slow inline-block">⏳</span> : <IconGlobe size={14} />}
+                          ` : html`
+                            <button onClick=${() => handleTranslateDay(colIndex)} className="h-8 w-8 flex items-center justify-center text-indigo-600 hover:bg-indigo-100 rounded" title="Terjemah guna AI" disabled=${isSaving || isSwitchingContext || translatingIndex !== null || generatingIndex !== null || isMerging || undoingIndex !== null}>
+                              ${translatingIndex === colIndex ? html`<span className="animate-spin-slow inline-block">⏳</span>` : html`<${IconGlobe} size=${14} />`}
                             </button>
-                          )}
-                          {/* BUTANG GABUNG MASUK TEKS RPH */}
-                          <button onClick={() => handleOpenMergeModal(colIndex)} className="h-8 w-8 flex items-center justify-center text-teal-600 hover:bg-teal-100 rounded" title="Gabung masuk teks RPH" disabled={isProcessingAny}><IconPuzzle size={14} /></button>
+                          `}
+                          <button onClick=${() => handleOpenMergeModal(colIndex)} className="h-8 w-8 flex items-center justify-center text-teal-600 hover:bg-teal-100 rounded" title="Gabung masuk teks RPH" disabled=${isProcessingAny}><${IconPuzzle} size=${14} /></button>
 
-                          <button onClick={() => handleCopyDay(colIndex)} className="h-8 w-8 flex items-center justify-center text-gray-500 hover:bg-gray-200 rounded" title="Salin semua kandungan RPH hari ini" disabled={isProcessingAny}><IconCopy size={14} /></button>
-                          <button onClick={() => handlePasteDay(colIndex)} className="h-8 w-8 flex items-center justify-center text-orange-500 hover:bg-orange-100 rounded" title="Tampal kandungan RPH yang disalin" disabled={isProcessingAny}><IconPaste size={14} /></button>
-                          <button onClick={() => toggleDeleteMode(colIndex)} className={`h-8 w-8 flex items-center justify-center rounded transition-all ${deleteModes[colIndex] ? 'bg-red-500 text-white' : 'text-red-500 hover:bg-red-100'}`} title="Mod Pilih Padam Kandungan" disabled={isProcessingAny}><IconTrash size={14} /></button>
+                          <button onClick=${() => handleCopyDay(colIndex)} className="h-8 w-8 flex items-center justify-center text-gray-500 hover:bg-gray-200 rounded" title="Salin semua kandungan RPH hari ini" disabled=${isProcessingAny}><${IconCopy} size=${14} /></button>
+                          <button onClick=${() => handlePasteDay(colIndex)} className="h-8 w-8 flex items-center justify-center text-orange-500 hover:bg-orange-100 rounded" title="Tampal kandungan RPH yang disalin" disabled=${isProcessingAny}><${IconPaste} size=${14} /></button>
+                          <button onClick=${() => toggleDeleteMode(colIndex)} className=${`h-8 w-8 flex items-center justify-center rounded transition-all ${deleteModes[colIndex] ? 'bg-red-500 text-white' : 'text-red-500 hover:bg-red-100'}`} title="Mod Pilih Padam Kandungan" disabled=${isProcessingAny}><${IconTrash} size=${14} /></button>
                         </div>
                       </td>
-                    ))}
+                    `)}
                   </tr>
                 </tfoot>
               </table>
@@ -3176,11 +3139,11 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
           </main>
 
         </div>
-      );
+      `;
     }
 
     const root = ReactDOM.createRoot(document.getElementById('root'));
-    root.render(<RPH_Entri />);
+    root.render(html`<${RPH_Entri} />`);
   </script>
 </body>
 

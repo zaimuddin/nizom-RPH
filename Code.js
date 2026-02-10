@@ -77,12 +77,12 @@ function doGet(e) {
     tema_ui: userInfo.tema_ui,
     // Heavy data (schedulesSummary, school info) will be loaded async via apiGetUserInfo()
   });
-  
+
   // Add individual user data fields for safe template rendering (escaped output)
   template.namaGuru = userInfo.nama_guru || '...';
   template.jawatanGuru = userInfo.jawatan || '...';
   template.urlFoto = userInfo.url_foto || ''; // Sanitized by getUserInfoLightweight()
-  
+
   template.appUrl = ScriptApp.getService().getUrl();
   template.namaSekolah = PropertiesService.getScriptProperties().getProperty('NAMA_SEKOLAH') || '';
 
@@ -111,46 +111,46 @@ function sanitizePhotoUrl(url) {
   if (!url || typeof url !== 'string') {
     return '';
   }
-  
+
   // Trim whitespace
   url = url.trim();
-  
+
   // Empty string is valid (will use default avatar)
   if (url === '') {
     return '';
   }
-  
+
   // Only allow https:// URLs (use startsWith for clarity and performance)
   if (url.substring(0, 8) !== 'https://') {
     Logger.log('Invalid URL scheme (non-HTTPS): ' + url);
     return '';
   }
-  
+
   // Extract hostname/port portion (everything between https:// and first slash or end)
   var hostnameMatch = url.match(/^https:\/\/([^\/]+)/);
   if (!hostnameMatch) {
     Logger.log('Invalid URL: cannot extract hostname: ' + url);
     return '';
   }
-  
+
   var hostnamePart = hostnameMatch[1];
-  
+
   // Check for invalid hostname patterns (combined for performance)
   // Reject: consecutive dots, trailing dots, leading hyphens, hyphen before dot
   if (hostnamePart.match(/(\.\.|\.($|-))|^-/)) {
     Logger.log('Invalid hostname format (dots/hyphens): ' + hostnamePart);
     return '';
   }
-  
+
   // Split hostname and port for separate validation
   var hostnameOnly = hostnamePart;
   var portOnly = '';
   var colonIndex = hostnamePart.lastIndexOf(':');
-  
+
   if (colonIndex !== -1) {
     hostnameOnly = hostnamePart.substring(0, colonIndex);
     portOnly = hostnamePart.substring(colonIndex + 1);
-    
+
     // Validate port: must be numeric and in valid range (1-65535)
     if (portOnly) {
       if (!portOnly.match(/^\d+$/)) {
@@ -164,7 +164,7 @@ function sanitizePhotoUrl(url) {
       }
     }
   }
-  
+
   // Validate hostname-only part with strict segment rules
   // Each segment (between dots) must: start and end with alphanumeric, can have hyphens in middle
   // Allows: example.com, cdn.example.com, a, example-site.co.uk
@@ -178,20 +178,19 @@ function sanitizePhotoUrl(url) {
       return '';
     }
   }
-  
+
   // Prevent dangerous characters and percent-encoded special chars
   // Allow raw = ? & / in URLs (for query strings and paths)
   // Block: quotes, angle brackets, backticks, parentheses, semicolons, braces, brackets
   // Block percent-encoded: %0-1 (control chars, CRLF), %2x, %3x (except %3D =), %7x ranges
-  if (url.match(/['"`<>;\(\)\{\}\[\]]/) || 
-      url.match(/%[01][0-9A-F]|%2[0-9ACEFacef]|%3[BCbcEe]|%7[BCDbcd]/i)) {
+  if (url.match(/['"`<>;\(\)\{\}\[\]]/) || url.match(/%[01][0-9A-F]|%2[0-9ACEFacef]|%3[BCbcEe]|%7[BCDbcd]/i)) {
     Logger.log('Invalid URL contains HTML-sensitive or encoded special characters: ' + url);
     return '';
   }
-  
+
   // Optional: Whitelist specific domains if needed
   // For now, allow any HTTPS URL that passes validation
-  
+
   return url;
 }
 
@@ -554,7 +553,7 @@ function apiSimpanProfil(payloadJson) {
     // Index: 2, 3, 4, 5, 10
     // Sanitize url_foto to prevent XSS and formula injection
     var sanitizedUrlFoto = sanitizePhotoUrl(payload.url_foto || '');
-    
+
     sheet.getRange(rowIndex, 3).setValue(payload.panggilan);
     sheet.getRange(rowIndex, 4).setValue(payload.jawatan);
     sheet.getRange(rowIndex, 5).setValue(payload.sapaan);
@@ -1061,10 +1060,136 @@ function getTeacherSheetId(email) {
 function getTeacherSpreadsheet(email) {
   var id = getTeacherSheetId(email);
   if (!id) throw new Error('ID Google Sheet RPH tidak dijumpai untuk guru ini.');
+
+  // Normalize and quick validate
+  id = String(id).trim();
+  if (!id) throw new Error('ID Google Sheet RPH kosong selepas trim.');
+
+  // Basic pattern check to catch common corruption (e.g. numbers, scientific notation)
+  if (!/^[A-Za-z0-9_-]{20,}$/.test(id)) {
+    throw new Error('ID Google Sheet nampak tidak sah: ' + id);
+  }
+
+  var diagnostic = { id: id, checkedAt: new Date().toISOString() };
+
+  // Attempt to inspect Drive file metadata to distinguish permission vs not-found
   try {
-    return SpreadsheetApp.openById(id);
+    var file = DriveApp.getFileById(id);
+    diagnostic.name = file.getName();
+    diagnostic.mimeType = file.getMimeType();
+    diagnostic.url = file.getUrl();
+    try {
+      var editors = file.getEditors().map(function (u) {
+        return u.getEmail();
+      });
+      diagnostic.editors = editors;
+    } catch (e2) {
+      // ignore editors error but record note
+      diagnostic.editorsError = String(e2 && e2.message ? e2.message : e2);
+    }
+  } catch (driveErr) {
+    throw new Error('Gagal mengakses fail di Drive untuk ID ini: ' + id + ' — ' + (driveErr.message || driveErr));
+  }
+
+  // Retry openById a few times with small backoff: covers transient quota/race issues
+  var attempts = 0;
+  var lastErr = null;
+  while (attempts < 3) {
+    try {
+      return SpreadsheetApp.openById(id);
+    } catch (e) {
+      lastErr = e;
+      attempts++;
+      Utilities.sleep(250 * attempts);
+    }
+  }
+
+  var errMsg =
+    'Gagal membuka Google Sheet RPH peribadi selepas ' +
+    attempts +
+    ' percubaan. ID=' +
+    id +
+    '. Error=' +
+    (lastErr && lastErr.message ? lastErr.message : lastErr);
+  console.error(errMsg + ' | diagnostic=' + JSON.stringify(diagnostic));
+  throw new Error(errMsg);
+}
+
+/**
+ *
+Cara panggil dari konsol klien / UI:
+
+Untuk pengguna semasa:
+google.script.run.withSuccessHandler(console.log).apiCheckTeacherSheet();
+
+Untuk email tertentu:
+google.script.run.withSuccessHandler(console.log).apiCheckTeacherSheet(JSON.stringify({email: 'guru@example.com'}));
+
+Apa yang dikembalikan:
+{ success: true, message: 'OK', diagnostic: { email, id, name, mimeType, url, editors, owners, sheetCount, sheetNames } }
+Atau
+{ success: false, message, diagnostic } untuk kes ralat (Drive access atau openById).
+ */
+
+function apiCheckTeacherSheet(payload) {
+  try {
+    var email = null;
+    if (typeof payload === 'string') {
+      try {
+        var p = JSON.parse(payload);
+        email = p.email;
+      } catch (e) {
+        email = payload;
+      }
+    } else if (payload && typeof payload === 'object') {
+      email = payload.email;
+    }
+
+    if (!email) {
+      email = Session.getActiveUser().getEmail();
+    }
+
+    var result = { email: email };
+
+    var id = getTeacherSheetId(email);
+    if (!id) {
+      return { success: false, message: 'ID Google Sheet tidak ditemui untuk email ini.', diagnostic: result };
+    }
+
+    result.id = String(id).trim();
+
+    try {
+      var file = DriveApp.getFileById(result.id);
+      result.name = file.getName();
+      result.mimeType = file.getMimeType();
+      result.url = file.getUrl();
+      try {
+        result.editors = file.getEditors().map(function (u) { return u.getEmail(); });
+      } catch (e) {
+        result.editorsError = String(e && e.message ? e.message : e);
+      }
+      try {
+        result.owners = file.getOwners().map(function (u) { return u.getEmail(); });
+      } catch (e) {
+        /* ignore */
+      }
+    } catch (driveErr) {
+      return { success: false, message: 'Gagal akses Drive.getFileById: ' + (driveErr && driveErr.message ? driveErr.message : driveErr), diagnostic: result };
+    }
+
+    try {
+      var ss = SpreadsheetApp.openById(result.id);
+      var sheets = ss.getSheets();
+      result.sheetCount = sheets.length;
+      result.sheetNames = sheets.map(function (s) { return s.getName(); });
+    } catch (openErr) {
+      result.openError = openErr && openErr.message ? openErr.message : String(openErr);
+      return { success: false, message: 'Gagal membuka Spreadsheet dengan openById: ' + result.openError, diagnostic: result };
+    }
+
+    return { success: true, message: 'OK', diagnostic: result };
   } catch (e) {
-    throw new Error('Gagal membuka Google Sheet RPH peribadi. Pastikan ID sah.');
+    return { success: false, message: 'apiCheckTeacherSheet ralat: ' + (e && e.message ? e.message : e) };
   }
 }
 
@@ -4100,7 +4225,7 @@ function apiSendRphEmail(params) {
       }
     }
 
-    // 3. Hantar Emel
+    // 3. Hantar EmelgetTeacherSpreadsheet
     var to = emails.join(',');
     var subject = fileName;
 
@@ -4118,4 +4243,4 @@ function apiSendRphEmail(params) {
   } catch (e) {
     return { success: false, message: 'Ralat Hantar Emel: ' + e.message };
   }
-}
+}getTeacherSpreadsheet;

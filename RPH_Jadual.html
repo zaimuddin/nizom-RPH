@@ -14,7 +14,7 @@
   <script defer src="https://cdn.tailwindcss.com"></script>
   <script defer crossorigin src="https://unpkg.com/umd-react/dist/react.production.min.js"></script>
   <script defer crossorigin src="https://unpkg.com/umd-react/dist/react-dom.production.min.js"></script>
-  <script defer src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script defer src="https://unpkg.com/htm@3.1.1/dist/htm.umd.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
   <!-- Fonts with Display Swap -->
@@ -146,31 +146,32 @@
 <body>
   <div id="root"></div>
 
-  <script type="text/babel">
+  <script type="module">
+    const html = htm.bind(React.createElement);
     const { useState, useEffect, useRef } = React;
     const { createPortal } = ReactDOM;
 
     // KOMPONEN IKON
-    const IconPlus = ({ size = 20, className }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M5 12h14" /><path d="M12 5v14" /></svg>;
-    const IconX = ({ size = 20, className }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M18 6 6 18" /><path d="m6 6 18 12" /></svg>;
-    const IconTrash = ({ size = 20, className }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M3 6h18" /><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" /><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" /><line x1="10" x2="10" y1="11" y2="17" /><line x1="14" x2="14" y1="11" y2="17" /></svg>;
-    const IconChevronDown = ({ size = 20, className }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="m6 9 6 6 6-6" /></svg>;
-    const IconArrowUp = ({ size = 20, className }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="m18 15-6-6-6 6" /></svg>;
-    const IconArrowDown = ({ size = 20, className }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="m6 9 6 6 6-6" /></svg>;
-    const IconFilePlus = ({ size = 20, className }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" /><path d="M14 2v4a2 2 0 0 0 2 2h4" /><path d="M12 18v-6" /><path d="M9 15h6" /></svg>;
-    const IconFolderOpen = ({ size = 20, className }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="m6 14 1.45-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.55 6a2 2 0 0 1-1.94 1.5H4a2 2 0 0 1-2-2V5c0-1.1.9-2 2-2h3.93a2 2 0 0 1 1.66.9l.82 1.2a2 2 0 0 0 1.66.9H18a2 2 0 0 1 2 2v2" /></svg>;
-    const IconSave = ({ size = 20, className }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" /><path d="M17 21v-8H7v8" /><path d="M7 3v5h8V3" /></svg>;
-    const IconAlert = ({ size = 24, className }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="10" /><line x1="12" x2="12" y1="8" y2="12" /><line x1="12" x2="12.01" y1="16" y2="16" /></svg>;
-    const IconCheck = ({ size = 16, className }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className={className}><polyline points="20 6 9 17 4 12" /></svg>;
-    const IconUser = ({ size = 24, className }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>;
-    const IconLock = ({ size = 14 }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg>;
+    const IconPlus = ({ size = 20, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><path d="M5 12h14" /><path d="M12 5v14" /></svg>`;
+    const IconX = ({ size = 20, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><path d="M18 6 6 18" /><path d="m6 6 18 12" /></svg>`;
+    const IconTrash = ({ size = 20, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><path d="M3 6h18" /><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" /><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" /><line x1="10" x2="10" y1="11" y2="17" /><line x1="14" x2="14" y1="11" y2="17" /></svg>`;
+    const IconChevronDown = ({ size = 20, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><path d="m6 9 6 6 6-6" /></svg>`;
+    const IconArrowUp = ({ size = 20, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><path d="m18 15-6-6-6 6" /></svg>`;
+    const IconArrowDown = ({ size = 20, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><path d="m6 9 6 6 6-6" /></svg>`;
+    const IconFilePlus = ({ size = 20, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" /><path d="M14 2v4a2 2 0 0 0 2 2h4" /><path d="M12 18v-6" /><path d="M9 15h6" /></svg>`;
+    const IconFolderOpen = ({ size = 20, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><path d="m6 14 1.45-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.55 6a2 2 0 0 1-1.94 1.5H4a2 2 0 0 1-2-2V5c0-1.1.9-2 2-2h3.93a2 2 0 0 1 1.66.9l.82 1.2a2 2 0 0 0 1.66.9H18a2 2 0 0 1 2 2v2" /></svg>`;
+    const IconSave = ({ size = 20, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" /><path d="M17 21v-8H7v8" /><path d="M7 3v5h8V3" /></svg>`;
+    const IconAlert = ({ size = 24, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><circle cx="12" cy="12" r="10" /><line x1="12" x2="12" y1="8" y2="12" /><line x1="12" x2="12.01" y1="16" y2="16" /></svg>`;
+    const IconCheck = ({ size = 16, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className=${className}><polyline points="20 6 9 17 4 12" /></svg>`;
+    const IconUser = ({ size = 24, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>`;
+    const IconLock = ({ size = 14 }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg>`;
 
-    const LoadingScreen = () => (
+    const LoadingScreen = () => html`
       <div className="fixed inset-0 bg-white z-[9999] flex flex-col items-center justify-center animate-fadeIn">
         <div className="w-16 h-16 border-4 border-blue-100 border-t-blue-600 rounded-full animate-spin mb-4"></div>
         <p className="text-gray-500 font-medium animate-pulse">Memuatkan data...</p>
       </div>
-    );
+    `;
 
     // DATA & UTILITIES
     const dayNames = ['AHAD', 'ISNIN', 'SELASA', 'RABU', 'KHAMIS', 'JUMAAT', 'SABTU'];
@@ -201,18 +202,18 @@
 
       render() {
         if (this.state.hasError) {
-          return (
+          return html`
             <div className="p-6 m-4 bg-red-50 border border-red-200 rounded-xl text-red-700 shadow-lg">
-              <h2 className="text-xl font-bold mb-2 flex items-center gap-2"><IconAlert className="text-red-600" /> Terjadi Ralat Sistem</h2>
+              <h2 className="text-xl font-bold mb-2 flex items-center gap-2"><${IconAlert} className="text-red-600" /> Terjadi Ralat Sistem</h2>
               <p className="mb-4 text-sm">Sila muat semula halaman. Jika masalah berlarutan, hubungi pentadbir.</p>
               <details className="whitespace-pre-wrap text-xs font-mono bg-white p-3 border rounded overflow-auto max-h-60">
                 <summary className="cursor-pointer font-semibold mb-1">Maklumat Teknikal</summary>
-                {this.state.error && this.state.error.toString()}
+                ${this.state.error && this.state.error.toString()}
                 <br />
-                {this.state.errorInfo && this.state.errorInfo.componentStack}
+                ${this.state.errorInfo && this.state.errorInfo.componentStack}
               </details>
             </div>
-          );
+          `;
         }
         return this.props.children;
       }
@@ -221,25 +222,25 @@
     function ConfirmModal({ isOpen, title, message, onConfirm, onCancel, confirmText = "Hapus", confirmColor = "bg-red-600 hover:bg-red-700", onSecondary = null, secondaryText = "", mode = "twoButton" }) {
       if (!isOpen) return null;
       return createPortal(
-        <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/40 backdrop-blur-sm animate-fadeIn" onClick={onCancel}></div>
+        html`<div className="fixed inset-0 z-[99999] flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-black/40 backdrop-blur-sm animate-fadeIn" onClick=${onCancel}></div>
           <div className="relative bg-white rounded-xl shadow-2xl max-w-sm w-full overflow-hidden animate-scaleIn transform transition-all">
             <div className="p-5 text-center">
               <div className="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-red-100 mb-4">
-                <IconAlert className="h-6 w-6 text-red-600" />
+                <${IconAlert} className="h-6 w-6 text-red-600" />
               </div>
-              <h3 className="text-lg font-bold text-gray-900 mb-2">{title}</h3>
-              <p className="text-sm text-gray-500 mb-6">{message}</p>
-              <div className={`flex gap-3 ${mode === "threeButton" ? "flex-col" : ""}`}>
-                <button onClick={onCancel} className="flex-1 px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold rounded-lg transition-colors text-sm">Batal</button>
-                {mode === "threeButton" && onSecondary && (
-                  <button onClick={onSecondary} className="flex-1 px-4 py-2 bg-orange-50 hover:bg-orange-100 text-orange-600 font-semibold rounded-lg transition-colors text-sm border border-orange-200">{secondaryText}</button>
-                )}
-                <button onClick={onConfirm} className={`flex-1 px-4 py-2 text-white font-semibold rounded-lg transition-colors text-sm shadow-md ${confirmColor}`}>{confirmText}</button>
+              <h3 className="text-lg font-bold text-gray-900 mb-2">${title}</h3>
+              <p className="text-sm text-gray-500 mb-6">${message}</p>
+              <div className=${`flex gap-3 ${mode === "threeButton" ? "flex-col" : ""}`}>
+                <button onClick=${onCancel} className="flex-1 px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold rounded-lg transition-colors text-sm">Batal</button>
+                ${mode === "threeButton" && onSecondary && html`
+                  <button onClick=${onSecondary} className="flex-1 px-4 py-2 bg-orange-50 hover:bg-orange-100 text-orange-600 font-semibold rounded-lg transition-colors text-sm border border-orange-200">${secondaryText}</button>
+                `}
+                <button onClick=${onConfirm} className=${`flex-1 px-4 py-2 text-white font-semibold rounded-lg transition-colors text-sm shadow-md ${confirmColor}`}>${confirmText}</button>
               </div>
             </div>
           </div>
-        </div>,
+        </div>`,
         document.body
       );
     }
@@ -249,43 +250,43 @@
       const [selectedVal, setSelectedVal] = useState("");
 
       return createPortal(
-        <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/40 backdrop-blur-sm animate-fadeIn" onClick={onCancel}></div>
+        html`<div className="fixed inset-0 z-[99999] flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-black/40 backdrop-blur-sm animate-fadeIn" onClick=${onCancel}></div>
           <div className="relative bg-white rounded-xl shadow-2xl max-w-sm w-full overflow-hidden animate-scaleIn transform transition-all">
             <div className="p-5 text-center">
               <div className="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-orange-100 mb-4">
-                <IconFolderOpen className="h-6 w-6 text-orange-600" />
+                <${IconFolderOpen} className="h-6 w-6 text-orange-600" />
               </div>
-              <h3 className="text-lg font-bold text-gray-900 mb-2">{title}</h3>
+              <h3 className="text-lg font-bold text-gray-900 mb-2">${title}</h3>
               <div className="mb-6">
-                {options.length > 0 ? (
+                ${options.length > 0 ? html`
                   <select
                     className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm"
-                    value={selectedVal}
-                    onChange={(e) => setSelectedVal(e.target.value)}
+                    value=${selectedVal}
+                    onChange=${(e) => setSelectedVal(e.target.value)}
                   >
                     <option value="">-- Pilih Jadual --</option>
-                    {options.map((opt, idx) => (
-                      <option key={idx} value={opt}>{opt}</option>
-                    ))}
+                    ${options.map((opt, idx) => html`
+                      <option key=${idx} value=${opt}>${opt}</option>
+                    `)}
                   </select>
-                ) : (
+                ` : html`
                   <p className="text-sm text-gray-500 italic">Tiada jadual disimpan.</p>
-                )}
+                `}
               </div>
               <div className="flex gap-3">
-                <button onClick={onCancel} className="flex-1 px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold rounded-lg transition-colors text-sm">Batal</button>
+                <button onClick=${onCancel} className="flex-1 px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold rounded-lg transition-colors text-sm">Batal</button>
                 <button
-                  onClick={() => selectedVal && onSelect(selectedVal)}
-                  disabled={!selectedVal}
-                  className={`flex-1 px-4 py-2 text-white font-semibold rounded-lg transition-colors text-sm shadow-md ${selectedVal ? 'bg-blue-600 hover:bg-blue-700' : 'bg-gray-400 cursor-not-allowed'}`}
+                  onClick=${() => selectedVal && onSelect(selectedVal)}
+                  disabled=${!selectedVal}
+                  className=${`flex-1 px-4 py-2 text-white font-semibold rounded-lg transition-colors text-sm shadow-md ${selectedVal ? 'bg-blue-600 hover:bg-blue-700' : 'bg-gray-400 cursor-not-allowed'}`}
                 >
                   Buka
                 </button>
               </div>
             </div>
           </div>
-        </div>,
+        </div>`,
         document.body
       );
     }
@@ -313,10 +314,10 @@
       const handleEnd = () => { if (!isDragging || disabled) return; setIsDragging(false); if (offset > SWIPE_THRESHOLD / 2) setOffset(DELETE_BUTTON_WIDTH); else setOffset(0); };
 
       return (
-        <div ref={containerRef} className="relative overflow-hidden touch-pan-y">
-          <div className="absolute inset-y-0 right-0 flex items-center justify-center bg-red-500 text-white z-0 transition-opacity duration-100" style={{ width: `${DELETE_BUTTON_WIDTH}px`, opacity: offset > 0 ? 1 : 0, visibility: offset > 0 ? 'visible' : 'hidden' }}><button onClick={onDelete} className="flex items-center justify-center w-full h-full"><IconTrash size={20} /></button></div>
-          <div onTouchStart={(e) => handleStart(e.touches[0].clientX)} onTouchMove={(e) => handleMove(e.touches[0].clientX)} onTouchEnd={handleEnd} onMouseDown={(e) => handleStart(e.clientX)} onMouseMove={(e) => isDragging && handleMove(e.clientX)} onMouseUp={handleEnd} onMouseLeave={handleEnd} style={{ transform: `translateX(-${offset}px)`, transition: isDragging ? 'none' : 'transform 0.3s ease-out' }} className={`relative z-10 ${bgClass}`}>{children}</div>
-        </div>
+        html`<div ref=${containerRef} className="relative overflow-hidden touch-pan-y">
+          <div className="absolute inset-y-0 right-0 flex items-center justify-center bg-red-500 text-white z-0 transition-opacity duration-100" style=${{ width: `${DELETE_BUTTON_WIDTH}px`, opacity: offset > 0 ? 1 : 0, visibility: offset > 0 ? 'visible' : 'hidden' }}><button onClick=${onDelete} className="flex items-center justify-center w-full h-full"><${IconTrash} size=${20} /></button></div>
+          <div onTouchStart=${(e) => handleStart(e.touches[0].clientX)} onTouchMove=${(e) => handleMove(e.touches[0].clientX)} onTouchEnd=${handleEnd} onMouseDown=${(e) => handleStart(e.clientX)} onMouseMove=${(e) => isDragging && handleMove(e.clientX)} onMouseUp=${handleEnd} onMouseLeave=${handleEnd} style=${{ transform: `translateX(-${offset}px)`, transition: isDragging ? 'none' : 'transform 0.3s ease-out' }} className=${`relative z-10 ${bgClass}`}>${children}</div>
+        </div>`
       );
     }
 
@@ -331,14 +332,14 @@
 
       const toggleOption = (option) => { if (isSingle) { onChange(option); setIsOpen(false); } else { if (internalValue.includes(option)) onChange(internalValue.filter((v) => v !== option)); else onChange([...internalValue, option]); } };
       const renderDisplayContent = () => {
-        if (!internalValue || internalValue.length === 0) return <span className="text-gray-400">{placeholder}</span>;
+        if (!internalValue || internalValue.length === 0) return html`<span className="text-gray-400">${placeholder}</span>`;
         let valuesToShow = [...internalValue];
         if (sortNumeric) valuesToShow.sort((a, b) => parseInt(a) - parseInt(b));
-        if (useTags) return <div className="flex flex-wrap gap-1.5">{valuesToShow.map(val => <span key={val} className="inline-block bg-blue-100 text-blue-800 text-[10px] px-2 py-0.5 rounded-full border border-blue-200 font-bold shadow-sm whitespace-nowrap">{val}</span>)}</div>;
-        return <span className="text-gray-900 font-medium mr-2">{valuesToShow.join(', ')}</span>;
+        if (useTags) return html`<div className="flex flex-wrap gap-1.5">${valuesToShow.map(val => html`<span key=${val} className="inline-block bg-blue-100 text-blue-800 text-[10px] px-2 py-0.5 rounded-full border border-blue-200 font-bold shadow-sm whitespace-nowrap">${val}</span>`)}</div>`;
+        return html`<span className="text-gray-900 font-medium mr-2">${valuesToShow.join(', ')}</span>`;
       };
-      const dropdownContent = isOpen ? createPortal(<div id="multiselect-dropdown-portal" className="absolute z-[9999] bg-white border border-gray-200 rounded-lg shadow-xl max-h-60 overflow-y-auto animate-fadeIn custom-scrollbar" style={{ top: `${coords.top + 4}px`, left: `${coords.left}px`, width: `${coords.width}px` }}><div className="sticky top-0 bg-gray-50 border-b border-gray-200 px-3 py-2 flex items-center justify-between z-10"><span className="text-xs font-bold text-gray-500 uppercase tracking-wider">{placeholder}</span><button onClick={(e) => { e.stopPropagation(); setIsOpen(false); }} className="text-gray-400 hover:text-gray-700"><IconX size={16} /></button></div><div className="p-1">{options.map((option) => { const isSelected = internalValue.includes(option); return (<div key={option} onClick={() => toggleOption(option)} className={`cursor-pointer px-3 py-2 text-sm rounded-md transition-all mb-0.5 flex items-center justify-between ${isSelected ? 'bg-blue-50 text-blue-700 font-medium' : 'text-gray-700 hover:bg-gray-100'}`}><span>{option}</span>{isSelected && <IconCheck size={16} className="text-blue-600" />}</div>); })}</div></div>, document.body) : null;
-      return <div ref={containerRef} className="relative w-full" style={maxWidth ? { maxWidth: maxWidth } : {}}><div onClick={() => setIsOpen(!isOpen)} className={`flex items-center justify-between w-full px-3 py-2 border rounded-lg cursor-pointer text-sm min-h-[40px] transition-all duration-200 h-full ${isOpen ? 'border-blue-500 ring-2 ring-blue-100 bg-white' : 'border-gray-300 bg-white hover:border-gray-400'}`}><div className="flex-1 min-w-0">{renderDisplayContent()}</div><IconChevronDown size={18} className={`shrink-0 text-gray-400 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} /></div>{dropdownContent}</div>;
+      const dropdownContent = isOpen ? createPortal(html`<div id="multiselect-dropdown-portal" className="absolute z-[9999] bg-white border border-gray-200 rounded-lg shadow-xl max-h-60 overflow-y-auto animate-fadeIn custom-scrollbar" style=${{ top: `${coords.top + 4}px`, left: `${coords.left}px`, width: `${coords.width}px` }}><div className="sticky top-0 bg-gray-50 border-b border-gray-200 px-3 py-2 flex items-center justify-between z-10"><span className="text-xs font-bold text-gray-500 uppercase tracking-wider">${placeholder}</span><button onClick=${(e) => { e.stopPropagation(); setIsOpen(false); }} className="text-gray-400 hover:text-gray-700"><${IconX} size=${16} /></button></div><div className="p-1">${options.map((option) => { const isSelected = internalValue.includes(option); return html`<div key=${option} onClick=${() => toggleOption(option)} className=${`cursor-pointer px-3 py-2 text-sm rounded-md transition-all mb-0.5 flex items-center justify-between ${isSelected ? 'bg-blue-50 text-blue-700 font-medium' : 'text-gray-700 hover:bg-gray-100'}`}><span>${option}</span>${isSelected && html`<${IconCheck} size=${16} className="text-blue-600" />`}</div>`; })}</div></div>`, document.body) : null;
+      return html`<div ref=${containerRef} className="relative w-full" style=${maxWidth ? { maxWidth: maxWidth } : {}}><div onClick=${() => setIsOpen(!isOpen)} className=${`flex items-center justify-between w-full px-3 py-2 border rounded-lg cursor-pointer text-sm min-h-[40px] transition-all duration-200 h-full ${isOpen ? 'border-blue-500 ring-2 ring-blue-100 bg-white' : 'border-gray-300 bg-white hover:border-gray-400'}`}><div className="flex-1 min-w-0">${renderDisplayContent()}</div><${IconChevronDown} size=${18} className=${`shrink-0 text-gray-400 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} /></div>${dropdownContent}</div>`;
     }
 
     function TimetableDay({ id, index, dayName, entries, canRemoveGroup, isFirst, isLast, onUpdateDayName, onRemoveGroup, onAddEntry, onUpdateEntry, onRemoveEntry, onMoveGroup, subjectOptions = [], classOptions = [], isSaving, isLoading, isFetchingSchedules }) {
@@ -349,8 +350,8 @@
       useEffect(() => { const checkMobile = () => setIsMobile(window.innerWidth < 768); checkMobile(); window.addEventListener('resize', checkMobile); return () => window.removeEventListener('resize', checkMobile); }, []);
       const handleRequestDelete = () => setShowDeleteConfirm(true);
       const handleConfirmDelete = () => { onRemoveGroup(); setShowDeleteConfirm(false); };
-      const dayHeaderContent = (<div className={`px-4 py-3 flex items-center gap-3 transition-colors duration-300 border-b ${dayName ? getDayColor(dayName).replace('bg-', 'border-') : 'border-gray-200'}`}><div className="flex flex-col gap-0.5"><button onClick={() => !isFirst && onMoveGroup(index, index - 1)} disabled={isFirst} className={`p-0.5 rounded transition ${isFirst ? 'text-black/20' : 'text-black/50 hover:bg-black/5 hover:text-black'}`}><IconArrowUp size={16} /></button><button onClick={() => !isLast && onMoveGroup(index, index + 1)} disabled={isLast} className={`p-0.5 rounded transition ${isLast ? 'text-black/20' : 'text-black/50 hover:bg-black/5 hover:text-black'}`}><IconArrowDown size={16} /></button></div><div className="flex-1"><MultiSelect value={dayName} onChange={onUpdateDayName} options={dayNames} placeholder="Pilih Hari" isSingle={true} /></div>{canRemoveGroup && !isMobile && (<button onClick={handleRequestDelete} disabled={isSaving || isLoading || isFetchingSchedules} className={`shrink-0 bg-white/50 text-red-500 rounded-lg p-2 hover:bg-red-100 border border-transparent hover:border-red-200 transition-all active:scale-95 ${isSaving || isLoading || isFetchingSchedules ? 'opacity-70 cursor-not-allowed' : ''}`} title="Hapus Hari Ini"><IconX size={18} /></button>)}</div>);
-      return (<><ConfirmModal isOpen={showDeleteConfirm} title={`Hapus Hari${' ' + dayName || ''}?`} message={`Adakah anda pasti ingin menghapuskan keseluruhan jadual hari ${dayName || 'ini'}? Tindakan ini tidak boleh dikembalikan.`} onConfirm={handleConfirmDelete} onCancel={() => setShowDeleteConfirm(false)} /><div className={`border shadow-sm rounded-xl mb-5 overflow-hidden transition-all hover:shadow-md ${getDayColor(dayName)}`}>{isMobile && canRemoveGroup ? (<SwipeableRow onDelete={handleRequestDelete} bgClass={getBgClassOnly(dayName)}>{dayHeaderContent}</SwipeableRow>) : (dayHeaderContent)}<div className="p-4 space-y-4 bg-white/60 backdrop-blur-sm">{entries.map((entry, entryIndex) => { const entryContent = (<div className="flex flex-col sm:flex-row gap-3 items-stretch relative pb-4 sm:pb-0 border-b sm:border-0 border-dashed border-gray-400/30 last:border-0 last:pb-0">{isMobile ? (<div className="w-full flex flex-col gap-3"><div className="w-full"><MultiSelect value={entry.subject} onChange={(val) => onUpdateEntry(entryIndex, 'subject', val)} options={subjectOptions} placeholder="Pilih Mata Pelajaran" isSingle={true} /></div><div className="flex gap-2 w-full"><div className="w-[60%] min-w-0"><MultiSelect value={entry.class ? entry.class.split(',').filter(Boolean) : []} onChange={(val) => onUpdateEntry(entryIndex, 'class', val.join(','))} options={classOptions} placeholder="Pilih Kelas" isSingle={false} maxWidth="100%" useTags={true} /></div><div className="w-[40%] min-w-0"><MultiSelect value={entry.timeSlot} onChange={(val) => onUpdateEntry(entryIndex, 'timeSlot', val)} options={timeSlots} placeholder="Masa" isSingle={false} maxWidth="100%" sortNumeric={true} /></div></div></div>) : (<><div className="w-full sm:flex-[2] min-w-0"><MultiSelect value={entry.subject} onChange={(val) => onUpdateEntry(entryIndex, 'subject', val)} options={subjectOptions} placeholder="Pilih Mata Pelajaran" isSingle={true} /></div><div className="w-full sm:flex-1 min-w-0"><MultiSelect value={entry.class ? entry.class.split(',').filter(Boolean) : []} onChange={(val) => onUpdateEntry(entryIndex, 'class', val.join(','))} options={classOptions} placeholder="Pilih Kelas" isSingle={false} maxWidth="200px" useTags={true} /></div><div className="w-full sm:flex-1 min-w-0"><MultiSelect value={entry.timeSlot} onChange={(val) => onUpdateEntry(entryIndex, 'timeSlot', val)} options={timeSlots} placeholder="Pilih Masa" isSingle={false} maxWidth="200px" sortNumeric={true} /></div></>)}{entries.length > 0 && !isMobile && (<button onClick={() => onRemoveEntry(entryIndex)} disabled={isSaving || isLoading || isFetchingSchedules} className={`shrink-0 text-gray-400 hover:text-red-500 p-2 rounded-full hover:bg-red-50 transition-colors mt-0.5 self-center ${isSaving || isLoading || isFetchingSchedules ? 'opacity-70 cursor-not-allowed' : ''}`} title="Padam Baris"><IconTrash size={18} /></button>)}</div>); return (<div key={entryIndex}>{isMobile ? (<SwipeableRow onDelete={() => onRemoveEntry(entryIndex)} bgClass="bg-white/0">{entryContent}</SwipeableRow>) : (entryContent)}</div>); })}<div className="flex justify-start pt-1"><button onClick={onAddEntry} disabled={isSaving || isLoading || isFetchingSchedules} className={`group w-1/2 sm:w-1/3 py-2.5 flex items-center justify-center gap-2 text-blue-600 bg-blue-50/50 hover:bg-blue-50 rounded-lg transition-all border border-blue-200 border-dashed hover:border-blue-400 hover:shadow-sm ${isSaving || isLoading || isFetchingSchedules ? 'opacity-70 cursor-not-allowed' : ''}`}><IconPlus size={18} className="group-hover:scale-110 transition-transform" /><span className="text-sm font-semibold">Mata Pelajaran</span></button></div></div></div></>);
+      const dayHeaderContent = html`<div className=${`px-4 py-3 flex items-center gap-3 transition-colors duration-300 border-b ${dayName ? getDayColor(dayName).replace('bg-', 'border-') : 'border-gray-200'}`}><div className="flex flex-col gap-0.5"><button onClick=${() => !isFirst && onMoveGroup(index, index - 1)} disabled=${isFirst} className=${`p-0.5 rounded transition ${isFirst ? 'text-black/20' : 'text-black/50 hover:bg-black/5 hover:text-black'}`}><${IconArrowUp} size=${16} /></button><button onClick=${() => !isLast && onMoveGroup(index, index + 1)} disabled=${isLast} className=${`p-0.5 rounded transition ${isLast ? 'text-black/20' : 'text-black/50 hover:bg-black/5 hover:text-black'}`}><${IconArrowDown} size=${16} /></button></div><div className="flex-1"><${MultiSelect} value=${dayName} onChange=${onUpdateDayName} options=${dayNames} placeholder="Pilih Hari" isSingle=${true} /></div>${canRemoveGroup && !isMobile && html`<button onClick=${handleRequestDelete} disabled=${isSaving || isLoading || isFetchingSchedules} className=${`shrink-0 bg-white/50 text-red-500 rounded-lg p-2 hover:bg-red-100 border border-transparent hover:border-red-200 transition-all active:scale-95 ${isSaving || isLoading || isFetchingSchedules ? 'opacity-70 cursor-not-allowed' : ''}`} title="Hapus Hari Ini"><${IconX} size=${18} /></button>`}</div>`;
+      return html`<${React.Fragment}><${ConfirmModal} isOpen=${showDeleteConfirm} title=${`Hapus Hari${' ' + dayName || ''}?`} message=${`Adakah anda pasti ingin menghapuskan keseluruhan jadual hari ${dayName || 'ini'}? Tindakan ini tidak boleh dikembalikan.`} onConfirm=${handleConfirmDelete} onCancel=${() => setShowDeleteConfirm(false)} /><div className=${`border shadow-sm rounded-xl mb-5 overflow-hidden transition-all hover:shadow-md ${getDayColor(dayName)}`}>${isMobile && canRemoveGroup ? html`<${SwipeableRow} onDelete=${handleRequestDelete} bgClass=${getBgClassOnly(dayName)}>${dayHeaderContent}</${SwipeableRow}>` : dayHeaderContent}<div className="p-4 space-y-4 bg-white/60 backdrop-blur-sm">${entries.map((entry, entryIndex) => { const entryContent = html`<div className="flex flex-col sm:flex-row gap-3 items-stretch relative pb-4 sm:pb-0 border-b sm:border-0 border-dashed border-gray-400/30 last:border-0 last:pb-0">${isMobile ? html`<div className="w-full flex flex-col gap-3"><div className="w-full"><${MultiSelect} value=${entry.subject} onChange=${(val) => onUpdateEntry(entryIndex, 'subject', val)} options=${subjectOptions} placeholder="Pilih Mata Pelajaran" isSingle=${true} /></div><div className="flex gap-2 w-full"><div className="w-[60%] min-w-0"><${MultiSelect} value=${entry.class ? entry.class.split(',').filter(Boolean) : []} onChange=${(val) => onUpdateEntry(entryIndex, 'class', val.join(','))} options=${classOptions} placeholder="Pilih Kelas" isSingle=${false} maxWidth="100%" useTags=${true} /></div><div className="w-[40%] min-w-0"><${MultiSelect} value=${entry.timeSlot} onChange=${(val) => onUpdateEntry(entryIndex, 'timeSlot', val)} options=${timeSlots} placeholder="Masa" isSingle=${false} maxWidth="100%" sortNumeric=${true} /></div></div></div>` : html`<${React.Fragment}><div className="w-full sm:flex-[2] min-w-0"><${MultiSelect} value=${entry.subject} onChange=${(val) => onUpdateEntry(entryIndex, 'subject', val)} options=${subjectOptions} placeholder="Pilih Mata Pelajaran" isSingle=${true} /></div><div className="w-full sm:flex-1 min-w-0"><${MultiSelect} value=${entry.class ? entry.class.split(',').filter(Boolean) : []} onChange=${(val) => onUpdateEntry(entryIndex, 'class', val.join(','))} options=${classOptions} placeholder="Pilih Kelas" isSingle=${false} maxWidth="200px" useTags=${true} /></div><div className="w-full sm:flex-1 min-w-0"><${MultiSelect} value=${entry.timeSlot} onChange=${(val) => onUpdateEntry(entryIndex, 'timeSlot', val)} options=${timeSlots} placeholder="Pilih Masa" isSingle=${false} maxWidth="200px" sortNumeric=${true} /></div></${React.Fragment}>`}${entries.length > 0 && !isMobile && html`<button onClick=${() => onRemoveEntry(entryIndex)} disabled=${isSaving || isLoading || isFetchingSchedules} className=${`shrink-0 text-gray-400 hover:text-red-500 p-2 rounded-full hover:bg-red-50 transition-colors mt-0.5 self-center ${isSaving || isLoading || isFetchingSchedules ? 'opacity-70 cursor-not-allowed' : ''}`} title="Padam Baris"><${IconTrash} size=${18} /></button>`}</div>`; return html`<div key=${entryIndex}>${isMobile ? html`<${SwipeableRow} onDelete=${() => onRemoveEntry(entryIndex)} bgClass="bg-white/0">${entryContent}</${SwipeableRow}>` : entryContent}</div>`; })}<div className="flex justify-start pt-1"><button onClick=${onAddEntry} disabled=${isSaving || isLoading || isFetchingSchedules} className=${`group w-1/2 sm:w-1/3 py-2.5 flex items-center justify-center gap-2 text-blue-600 bg-blue-50/50 hover:bg-blue-50 rounded-lg transition-all border border-blue-200 border-dashed hover:border-blue-400 hover:shadow-sm ${isSaving || isLoading || isFetchingSchedules ? 'opacity-70 cursor-not-allowed' : ''}`}><${IconPlus} size=${18} className="group-hover:scale-110 transition-transform" /><span className="text-sm font-semibold">Mata Pelajaran</span></button></div></div></div></${React.Fragment}>`;
     }
 
     function App() {
@@ -944,13 +945,13 @@
 
       // 1. Check Access Denied ONLY after loading is finished
       if (!isLoading && (!userData || !userData.authorized)) {
-        return <div className="h-screen flex items-center justify-center text-red-500 font-bold text-center px-4">
+        return html`<div className="h-screen flex items-center justify-center text-red-500 font-bold text-center px-4">
           <div>
             <p className="text-lg mb-2">⛔ Akses Ditolak</p>
             <p className="text-sm">Emel anda tidak didaftarkan dalam nizom RPH.</p>
             <p className="text-xs text-gray-500 mt-4">Sila hubungi pentadbir sekolah untuk bantuan.</p>
           </div>
-        </div>;
+        </div>`;
       }
       const APP_URL = "<?!= appUrl ?>";
 
@@ -963,35 +964,32 @@
       };
 
       // 2. Main UI Render (Render scaffold even if loading)
-      return (
-        <>
-          {/* Loading Overlay */}
-          {isLoading && (
+      return html`<${React.Fragment}>
+          ${isLoading && html`
             <div className="fixed inset-0 bg-white/60 z-[9999] flex flex-col items-center justify-center backdrop-blur-sm">
               <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600 mb-3"></div>
               <span className="text-sm font-semibold text-purple-600 animate-pulse">Memuatkan Jadual...</span>
             </div>
-          )}
-          <ConfirmModal
-            isOpen={showNewConfirm}
+          `}
+          <${ConfirmModal}
+            isOpen=${showNewConfirm}
             title="Ada Perubahan Jadual"
             message="Anda telah membuat perubahan kepada jadual. Adakah anda ingin menyimpan perubahan sebelum membuat jadual baharu?"
-            onConfirm={handleNewConfirmed}
-            onSecondary={handleNewWithoutSave}
-            onCancel={() => setShowNewConfirm(false)}
+            onConfirm=${handleNewConfirmed}
+            onSecondary=${handleNewWithoutSave}
+            onCancel=${() => setShowNewConfirm(false)}
             confirmText="Simpan & Buat Baharu"
             secondaryText="Buat Baharu Tanpa Simpan"
             confirmColor="bg-green-600 hover:bg-green-700"
             mode="threeButton"
           />
-          <SelectModal isOpen={showOpenModal} title="Buka Jadual" options={availableSchedules} onSelect={handleSelectSchedule} onCancel={() => setShowOpenModal(false)} />
+          <${SelectModal} isOpen=${showOpenModal} title="Buka Jadual" options=${availableSchedules} onSelect=${handleSelectSchedule} onCancel=${() => setShowOpenModal(false)} />
 
-          {/* HEADER - Always Visible */}
           <header className="bg-white border-b border-gray-200 sticky top-0 z-50">
             <div className="max-w-5xl mx-auto px-4 h-16 flex items-center justify-center sm:justify-between gap-2">
               <div className="flex items-center gap-3 font-inter-header">
                 <div
-                  onClick={navigateToHome}
+                  onClick=${navigateToHome}
                   className="w-12 h-9 bg-gradient-to-br from-purple-600 to-indigo-600 rounded-lg flex items-center justify-center shadow-md cursor-pointer">
                   <span className="text-white font-black text-xs tracking-wider">nRPH</span>
                 </div>
@@ -1002,42 +1000,36 @@
                 </div>
               </div>
 
-              {/* User Info */}
               <div
                 className="flex items-center gap-2 pl-1 sm:pl-3 ml-0 sm:ml-1 border-l border-gray-300 sm:border-none bg-gray-100 p-1 rounded-lg font-inter-header hover:bg-gray-200 transition-colors">
                 <div className="text-right hidden sm:block">
-                  <p className="text-xs font-bold text-gray-900 leading-none">{userData?.nama_guru || 'Pengguna'}</p>
-                  <p className="text-[10px] text-gray-500 font-medium leading-none mt-0.5">{userData?.jawatan || ''}</p>
+                  <p className="text-xs font-bold text-gray-900 leading-none">${userData?.nama_guru || 'Pengguna'}</p>
+                  <p className="text-[10px] text-gray-500 font-medium leading-none mt-0.5">${userData?.jawatan || ''}</p>
                 </div>
                 <div
-                  onClick={navigateToProfil}
+                  onClick=${navigateToProfil}
                   title="Profil Guru"
                   className="h-9 w-9 bg-white rounded-full flex items-center justify-center border border-gray-200 text-gray-600 overflow-hidden cursor-pointer">
-                  {userData?.url_foto ? (
-                    <img src={userData.url_foto} alt="User" className="w-full h-full object-cover" />
-                  ) : (
-                    <IconUser size={18} />
-                  )}
+                  ${userData?.url_foto ? html`
+                    <img src=${userData.url_foto} alt="User" className="w-full h-full object-cover" />
+                  ` : html`
+                    <${IconUser} size=${18} />
+                  `}
                 </div>
               </div>
             </div>
             <div className="border-t border-gray-100 bg-gray-50/50">
-              <div className="px-4 py-3 max-w-5xl mx-auto"><div className="flex flex-col gap-1"><label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider ml-1">Nama Jadual</label><input type="text" value={scheduleName} onChange={(e) => setScheduleName(e.target.value)} placeholder="Contoh: Jadual Edisi 1 (2026)" className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 focus:outline-none transition-shadow shadow-sm text-sm" /></div></div>
+              <div className="px-4 py-3 max-w-5xl mx-auto"><div className="flex flex-col gap-1"><label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider ml-1">Nama Jadual</label><input type="text" value=${scheduleName} onChange=${(e) => setScheduleName(e.target.value)} placeholder="Contoh: Jadual Edisi 1 (2026)" className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 focus:outline-none transition-shadow shadow-sm text-sm" /></div></div>
             </div>
           </header>
 
-          {/* CONTENT LOADING */}
-          {
-            isLoadingContent && (
+          ${isLoadingContent && html`
               <div className="flex justify-center items-center py-12">
                 <div className="w-10 h-10 border-4 border-blue-100 border-t-blue-600 rounded-full animate-spin"></div>
               </div>
-            )
-          }
+          `}
 
-          {
-            !isLoadingContent && (
-              <>
+          ${!isLoadingContent && html`<${React.Fragment}>
                 <div className="max-w-2xl mx-auto p-4 pt-4 pb-24">
                   <div className="bg-white p-3 rounded-xl border border-gray-200 shadow-sm mb-6 grid grid-cols-2 gap-3">
                     <div className="flex flex-col gap-1.5">
@@ -1045,17 +1037,17 @@
                         <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider">
                           Bermula <span className="text-red-600">*</span>
                         </label>
-                        {isExistingSchedule && <IconLock size={12} />}
+                        ${isExistingSchedule && html`<${IconLock} size=${12} />`}
                       </div>
                       <input
                         type="date"
-                        value={startDate}
-                        onChange={(e) => setStartDate(e.target.value)}
-                        min={isExistingSchedule ? (userData?.tarikh_mula_persekolahan || '') : minStartDate}
-                        max={userData?.tarikh_akhir_persekolahan || ''}
-                        readOnly={isExistingSchedule}
+                        value=${startDate}
+                        onChange=${(e) => setStartDate(e.target.value)}
+                        min=${isExistingSchedule ? (userData?.tarikh_mula_persekolahan || '') : minStartDate}
+                        max=${userData?.tarikh_akhir_persekolahan || ''}
+                        readOnly=${isExistingSchedule}
                         required
-                        className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none shadow-sm text-sm font-bold ${isExistingSchedule ? 'bg-gray-100 text-gray-600 border-gray-200 cursor-not-allowed' : 'bg-white text-gray-800 border-gray-300'}`}
+                        className=${`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none shadow-sm text-sm font-bold ${isExistingSchedule ? 'bg-gray-100 text-gray-600 border-gray-200 cursor-not-allowed' : 'bg-white text-gray-800 border-gray-300'}`}
                       />
                     </div>
                     <div className="flex flex-col gap-1.5">
@@ -1063,41 +1055,38 @@
                         <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider">
                           Berakhir
                         </label>
-                        {!canEditEndDate && <IconLock size={12} />}
+                        ${!canEditEndDate && html`<${IconLock} size=${12} />`}
                       </div>
                       <input
                         type="date"
-                        value={endDate}
-                        onChange={(e) => setEndDate(e.target.value)}
-                        min={startDate || userData?.tarikh_mula_persekolahan || ''}
-                        max={userData?.tarikh_akhir_persekolahan || ''}
-                        readOnly={!canEditEndDate}
-                        className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none shadow-sm text-sm font-bold ${!canEditEndDate ? 'bg-gray-100 text-gray-600 border-gray-200 cursor-not-allowed' : 'bg-white text-gray-800 border-gray-300'}`}
+                        value=${endDate}
+                        onChange=${(e) => setEndDate(e.target.value)}
+                        min=${startDate || userData?.tarikh_mula_persekolahan || ''}
+                        max=${userData?.tarikh_akhir_persekolahan || ''}
+                        readOnly=${!canEditEndDate}
+                        className=${`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none shadow-sm text-sm font-bold ${!canEditEndDate ? 'bg-gray-100 text-gray-600 border-gray-200 cursor-not-allowed' : 'bg-white text-gray-800 border-gray-300'}`}
                       />
                     </div>
                   </div>
-                  {dayGroups.map((group, index) => (<TimetableDay key={group.id} id={group.id} index={index} dayName={group.dayName} entries={group.entries} canRemoveGroup={dayGroups.length > 1} isFirst={index === 0} isLast={index === dayGroups.length - 1} onUpdateDayName={(name) => updateDayName(group.id, name)} onRemoveGroup={() => removeDayGroup(group.id)} onAddEntry={() => addEntry(group.id)} onUpdateEntry={(entryIndex, field, value) => updateEntry(group.id, entryIndex, field, value)} onRemoveEntry={(entryIndex) => removeEntry(group.id, entryIndex)} onMoveGroup={moveDayGroup} subjectOptions={optSubjects} classOptions={optClasses} isSaving={isSaving} isLoading={false} isFetchingSchedules={isFetchingSchedules} />))}
-                  <button onClick={addDayGroup} disabled={isSaving || isFetchingSchedules} className={`w-full py-4 mt-6 border-2 border-dashed border-gray-300 rounded-xl text-gray-500 hover:border-blue-400 hover:text-blue-600 hover:bg-blue-50 transition-all flex flex-row items-center justify-center gap-2 group ${isSaving || isFetchingSchedules ? 'opacity-50 cursor-not-allowed' : ''}`}><div className="bg-gray-100 group-hover:bg-blue-100 p-2 rounded-full transition-colors"><IconPlus size={24} /></div><span className="font-bold text-sm">Hari Baharu</span></button>
+                  ${dayGroups.map((group, index) => html`<${TimetableDay} key=${group.id} id=${group.id} index=${index} dayName=${group.dayName} entries=${group.entries} canRemoveGroup=${dayGroups.length > 1} isFirst=${index === 0} isLast=${index === dayGroups.length - 1} onUpdateDayName=${(name) => updateDayName(group.id, name)} onRemoveGroup=${() => removeDayGroup(group.id)} onAddEntry=${() => addEntry(group.id)} onUpdateEntry=${(entryIndex, field, value) => updateEntry(group.id, entryIndex, field, value)} onRemoveEntry=${(entryIndex) => removeEntry(group.id, entryIndex)} onMoveGroup=${moveDayGroup} subjectOptions=${optSubjects} classOptions=${optClasses} isSaving=${isSaving} isLoading=${false} isFetchingSchedules=${isFetchingSchedules} />`)}
+                  <button onClick=${addDayGroup} disabled=${isSaving || isFetchingSchedules} className=${`w-full py-4 mt-6 border-2 border-dashed border-gray-300 rounded-xl text-gray-500 hover:border-blue-400 hover:text-blue-600 hover:bg-blue-50 transition-all flex flex-row items-center justify-center gap-2 group ${isSaving || isFetchingSchedules ? 'opacity-50 cursor-not-allowed' : ''}`}><div className="bg-gray-100 group-hover:bg-blue-100 p-2 rounded-full transition-colors"><${IconPlus} size=${24} /></div><span className="font-bold text-sm">Hari Baharu</span></button>
                 </div>
                 <div className="fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur border-t border-gray-200 p-2 shadow-[0_-8px_30px_rgba(0,0,0,0.12)] z-30 pb-safe">
                   <div className="max-w-2xl mx-auto grid grid-cols-3 gap-2">
-                    <button onClick={handleNewClick} disabled={isSaving || isFetchingSchedules} className={`flex flex-row items-center justify-center gap-2 py-2 rounded-lg text-gray-700 bg-gray-50 hover:bg-gray-100 border border-gray-200 active:scale-95 transition-all ${isSaving || isFetchingSchedules ? 'opacity-50 cursor-not-allowed' : ''}`}><IconFilePlus size={18} className="text-blue-600" /><span className="text-[10px] font-bold uppercase tracking-wide">Baharu</span></button>
-                    <button onClick={handleOpenClick} disabled={isSaving || isFetchingSchedules} className={`flex flex-row items-center justify-center gap-2 py-2 rounded-lg text-gray-700 bg-gray-50 hover:bg-gray-100 border border-gray-200 active:scale-95 transition-all ${isSaving || isFetchingSchedules ? 'opacity-50 cursor-not-allowed' : ''}`}><IconFolderOpen size={18} className="text-orange-500" /><span className="text-[10px] font-bold uppercase tracking-wide">{isFetchingSchedules ? '...' : 'Buka'}</span></button>
-                    <button onClick={handleSave} disabled={isSaving || isFetchingSchedules} className={`flex flex-row items-center justify-center gap-2 py-2 rounded-lg text-white bg-blue-600 hover:bg-blue-700 active:scale-95 transition-all shadow-md shadow-blue-200 ${isSaving || isFetchingSchedules ? 'opacity-70 cursor-not-allowed' : ''}`}><IconSave size={18} /><span className="text-[10px] font-bold uppercase tracking-wide">{isSaving ? '...' : 'Simpan'}</span></button>
+                    <button onClick=${handleNewClick} disabled=${isSaving || isFetchingSchedules} className=${`flex flex-row items-center justify-center gap-2 py-2 rounded-lg text-gray-700 bg-gray-50 hover:bg-gray-100 border border-gray-200 active:scale-95 transition-all ${isSaving || isFetchingSchedules ? 'opacity-50 cursor-not-allowed' : ''}`}><${IconFilePlus} size=${18} className="text-blue-600" /><span className="text-[10px] font-bold uppercase tracking-wide">Baharu</span></button>
+                    <button onClick=${handleOpenClick} disabled=${isSaving || isFetchingSchedules} className=${`flex flex-row items-center justify-center gap-2 py-2 rounded-lg text-gray-700 bg-gray-50 hover:bg-gray-100 border border-gray-200 active:scale-95 transition-all ${isSaving || isFetchingSchedules ? 'opacity-50 cursor-not-allowed' : ''}`}><${IconFolderOpen} size=${18} className="text-orange-500" /><span className="text-[10px] font-bold uppercase tracking-wide">${isFetchingSchedules ? '...' : 'Buka'}</span></button>
+                    <button onClick=${handleSave} disabled=${isSaving || isFetchingSchedules} className=${`flex flex-row items-center justify-center gap-2 py-2 rounded-lg text-white bg-blue-600 hover:bg-blue-700 active:scale-95 transition-all shadow-md shadow-blue-200 ${isSaving || isFetchingSchedules ? 'opacity-70 cursor-not-allowed' : ''}`}><${IconSave} size=${18} /><span className="text-[10px] font-bold uppercase tracking-wide">${isSaving ? '...' : 'Simpan'}</span></button>
                   </div>
                 </div>
-              </>
-            )
-          }
+              </${React.Fragment}>`}
           <div className="h-4 w-full bg-white"></div>
-        </>
-      );
+        </${React.Fragment}>`;
     }
     const root = ReactDOM.createRoot(document.getElementById('root'));
     root.render(
-      <ErrorBoundary>
-        <App />
-      </ErrorBoundary>
+      html`<${ErrorBoundary}>
+        <${App} />
+      </${ErrorBoundary}>`
     );
   </script>
 </body>
