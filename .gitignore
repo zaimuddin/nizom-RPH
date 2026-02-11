@@ -1,0 +1,17 @@
+# Temporary clasp push directory
+.SMKPPA/
+
+# Build artifacts and dependencies
+node_modules/
+dist/
+
+# IDE and editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS files
+.DS_Store
+Thumbs.db
