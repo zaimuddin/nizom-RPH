@@ -22,3 +22,6 @@ Thumbs.db
 .clasp.json
 .claspignore
 .SMKPPA_push.ps1
+desktop.ini
+/.gemini/
+/.github/
