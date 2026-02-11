@@ -347,6 +347,9 @@
 </head>
 
 <body>
+  <!-- Hidden div for safe server-to-client data injection -->
+  <div id="app-config" data-app-url="<?= appUrl ?>" data-nama-sekolah="<?= namaSekolah ?>" style="display:none;"></div>
+
   <!-- Static Shell - Instant Loading -->
   <div id="static-shell">
     <header class="header">
@@ -357,9 +360,10 @@
           </div>
           <div>
             <h1 class="brand-title">nizom <span class="highlight">Penulisan</span> RPH</h1>
-            <p class="brand-subtitle">
-              <?= namaSekolah ?>
-            </p>
+            <p id="school-name" class="brand-subtitle"></p>
+            <script>
+              document.getElementById('school-name').textContent = document.getElementById('app-config').getAttribute('data-nama-sekolah');
+            </script>
           </div>
         </div>
       </div>
@@ -405,6 +409,11 @@
     const { useState, useEffect, useRef, useLayoutEffect, useReducer, useMemo, useCallback, createContext, useContext } = React;
     const { createPortal } = ReactDOM;
     const html = htm.bind(React.createElement);
+
+    // Read safe server values from data attributes
+    const appConfig = document.getElementById('app-config');
+    const APP_URL = appConfig.getAttribute('data-app-url');
+    const NAMA_SEKOLAH = appConfig.getAttribute('data-nama-sekolah');
 
     // --- UTILITY: LOCALSTORAGE DENGAN EXPIRY ---
     // Tempoh sah: 21600 saat (6 jam)
@@ -2945,14 +2954,14 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
               <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
                 <div className="flex items-center gap-3 font-inter-header">
                   <div
-                    onClick=${() => window.top.location.href = '<?= appUrl ?>'}
+                    onClick=${() => window.top.location.href = APP_URL}
                     className="w-12 h-9 bg-gradient-to-br from-emerald-600 to-teal-600 rounded-lg flex items-center justify-center shadow-md cursor-pointer">
                     <span className="text-white font-black text-xs tracking-wider">nRPH</span>
                   </div>
                   <div>
                     <h1 className="text-lg font-black tracking-tight text-gray-800 leading-none">nizom <span
                       className="text-emerald-600">Penulisan</span> RPH</h1>
-                    <p className="text-[10px] text-gray-500 font-medium"> <?= namaSekolah ?></p>
+                    <p className="text-[10px] text-gray-500 font-medium">${NAMA_SEKOLAH}</p>
                   </div>
                 </div>
 
@@ -2968,7 +2977,7 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
                       <p className="text-xs font-bold text-gray-900 leading-none">${userData?.nama_guru || '...'}</p>
                       <p className="text-[10px] text-gray-500 font-medium leading-none mt-0.5">${userData?.jawatan || '...'}</p>
                     </div>
-                    <div onClick=${() => window.top.location.href = '<?= appUrl ?>?page=profil'} title="Profil Guru"
+                    <div onClick=${() => window.top.location.href = APP_URL + '?page=profil'} title="Profil Guru"
                       className="h-9 w-9 bg-white rounded-full flex items-center justify-center border border-gray-200 text-gray-600 overflow-hidden cursor-pointer">
                       ${userData?.url_foto ? html`
                         <img src=${userData.url_foto} alt="User" className="w-full h-full object-cover" />

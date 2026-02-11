@@ -242,6 +242,10 @@
 </head>
 
 <body>
+  <!-- Safe data injection via data attributes -->
+  <div id="app-config" data-app-url="<?= appUrl ?>" data-nama-sekolah="<?!= namaSekolah ?>" style="display:none;">
+  </div>
+
   <!-- Static Shell - Instant Loading -->
   <div id="static-shell">
     <header class="header">
@@ -326,13 +330,10 @@
     const { useState, useEffect } = React;
     const html = htm.bind(React.createElement);
 
-    let APP_URL_FROM_SERVER = "#";
-
-    try {
-      APP_URL_FROM_SERVER = "<?= appUrl ?>";
-    } catch (e) {
-      console.warn("Data server tidak dijumpai (Mode Pembangunan Local):", e);
-    }
+    // Get safe config data from data attributes
+    const appConfig = document.getElementById('app-config');
+    let APP_URL_FROM_SERVER = appConfig ? appConfig.getAttribute('data-app-url') : '#';
+    const NAMA_SEKOLAH = appConfig ? appConfig.getAttribute('data-nama-sekolah') : '';
 
     const APP_URL = APP_URL_FROM_SERVER;
     // Parameter routing ?page=... mesti sepadan dengan switch-case dalam doGet() dalam Code.js
@@ -453,7 +454,7 @@
                 <div>
                   <h1 className="text-lg font-black tracking-tight text-gray-800 leading-none">nizom <span
                     className="text-blue-600">RPH</span></h1>
-                  <p className="text-[10px] text-gray-500 font-medium"> <?!= namaSekolah ?> </p>
+                  <p className="text-[10px] text-gray-500 font-medium">${NAMA_SEKOLAH}</p>
                 </div>
               </div>
 

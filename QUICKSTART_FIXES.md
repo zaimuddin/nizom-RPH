@@ -28,17 +28,19 @@
 
 ### 2B. ✅ RPH_Urusnizom.html - Fixed "Malformed HTML" Crash
 
-**Masalah**: JSON data in HTML attribute → quotes break syntax  
-**Penyelesaian**: Inject JSON via `<script>` tag instead of `data-*` attribute  
+**Masalah**: JSON data in HTML attribute → quotes break syntax
+**Penyelesaian**: Inject JSON via `<script>` tag instead of `data-*` attribute
 **Lokasi**: Line 127-135
 
 **Impact**: Urusnizom page loads without "Malformed HTML content" error
 
 ---
+
 emergencyReset(); // Emergency recovery
 monitorCachePerformance(); // Benchmark warm/cold cache
 apiUpdateSchoolInfo(); // Example admin update
-```
+
+````
 
 ---
 
@@ -56,7 +58,7 @@ apiUpdateSchoolInfo(); // Example admin update
 ```bash
 cd "X:\My Drive\APPS_ZAIMUDDIN\DEV\nizomRPH\nizom-RPH"
 clasp push
-```
+````
 
 ### **Step 2: Initialize Cache** (1 minit)
 

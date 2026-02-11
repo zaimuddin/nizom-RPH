@@ -273,7 +273,7 @@ sheet.getRange('B1:B12').setValues(values); // ✅ 12 rows - matches array
 
 **Root Cause**: JSON data dengan double quotes embedded dalam HTML attribute value menyebabkan syntax error.
 
-**File**: `RPH_Urusnizom.html`  
+**File**: `RPH_Urusnizom.html`
 **Lokasi**: Line 127-128 (config div)
 
 **Error Message**:
@@ -285,8 +285,8 @@ Exception: Malformed HTML content: {"authorized":true,"emel_guru":"g-99105080@mo
 **❌ BEFORE** (DANGEROUS - HTML Attribute Context):
 
 ```html
-<div id="app-config" 
-  data-app-url="<?= appUrl ?>" 
+<div id="app-config"
+  data-app-url="<?= appUrl ?>"
   data-nama-sekolah="<?= namaSekolah ?>"
   data-user-data="<?!= jsonUserData ?>"  <!-- ❌ JSON breaks attribute! -->
   style="display:none;"></div>
@@ -296,18 +296,14 @@ Exception: Malformed HTML content: {"authorized":true,"emel_guru":"g-99105080@mo
 
 ```html
 <!-- Server outputs: -->
-data-user-data="{"authorized":true,"emel_guru":"g-..."}"
-                 ↑ Attribute ends here - HTML thinks value is just "{"
-                 Rest is treated as malformed HTML!
+data-user-data="{"authorized":true,"emel_guru":"g-..."}" ↑ Attribute ends here - HTML thinks value is just "{" Rest is
+treated as malformed HTML!
 ```
 
 **✅ AFTER** (SAFE - JavaScript Context):
 
 ```html
-<div id="app-config" 
-  data-app-url="<?= appUrl ?>" 
-  data-nama-sekolah="<?= namaSekolah ?>" 
-  style="display:none;"></div>
+<div id="app-config" data-app-url="<?= appUrl ?>" data-nama-sekolah="<?= namaSekolah ?>" style="display:none;"></div>
 
 <!-- Safe JSON injection via JavaScript context -->
 <script>
@@ -339,7 +335,8 @@ USER_DATA = window.__USER_DATA__ || {};
 - ✅ User data (email, name, permissions) properly loaded into React app
 - ✅ Cleaner approach: JavaScript context is natural home for JSON data
 
-**Lesson Learned**: 
+**Lesson Learned**:
+
 - **Never embed complex JSON in HTML attributes** - use `<script>` tags instead
 - HTML attributes require entity encoding (`&quot;` etc.) - JavaScript context does not
 - Server-side raw output `<?!= ?>` is safe in JavaScript context but dangerous in HTML attribute context

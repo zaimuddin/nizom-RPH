@@ -105,22 +105,27 @@
 </head>
 
 <body>
+  <!-- Hidden div for safe server-to-client data injection -->
+  <div id="app-config" data-app-url="<?= appUrl ?>" data-nama-sekolah="<?= namaSekolah ?>" style="display:none;"></div>
+
   <div id="static-shell">
     <header class="header">
       <div class="header-content">
         <div style="display: flex; align-items: center; gap: 0.75rem;">
           <div
             style="width: 3rem; height: 2.25rem; background: linear-gradient(to bottom right, #2563eb, #4f46e5); border-radius: 0.5rem; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); cursor: pointer;"
-            onclick="window.top.location.href='<?= appUrl ?>'">
+            onclick="window.top.location.href=document.getElementById('app-config').getAttribute('data-app-url')">
             <span style="color: white; font-weight: 900; font-size: 0.75rem; letter-spacing: 0.05em;">nRPH</span>
           </div>
           <div>
             <h1
               style="font-size: 1.125rem; font-weight: 900; letter-spacing: -0.025em; color: #1f2937; line-height: 1; margin: 0;">
               nizom <span style="color: #2563eb;">Profil</span> Guru</h1>
-            <p style="font-size: 0.625rem; color: #6b7280; font-weight: 500; margin: 0;">
-              <?= namaSekolah ?>
+            <p id="school-name" style="font-size: 0.625rem; color: #6b7280; font-weight: 500; margin: 0;">
             </p>
+            <script>
+              document.getElementById('school-name').textContent = document.getElementById('app-config').getAttribute('data-nama-sekolah');
+            </script>
           </div>
         </div>
       </div>
@@ -245,7 +250,9 @@
       const [isSaving, setIsSaving] = useState(false);
       const [urlError, setUrlError] = useState('');
 
-      let APP_URL = "<?= appUrl ?>";
+      // Read safe server value from data attribute
+      const appConfig = document.getElementById('app-config');
+      let APP_URL = appConfig.getAttribute('data-app-url');
 
       useEffect(() => {
         if (!window.google || !window.google.script) {
@@ -295,26 +302,26 @@
 
       const validateUrl = (url) => {
         if (!url) return true;
-        
+
         // Trim whitespace
         url = url.trim();
         if (url === '') return true;
-        
+
         // Must start with https://
         if (!url.startsWith('https://')) {
           return false;
         }
-        
+
         // Check for dangerous characters (quotes, angle brackets, backticks, parentheses, semicolons, braces, brackets)
         if (url.match(/['"`<>;\(\)\{\}\[\]]/)) {
           return false;
         }
-        
+
         // Check for dangerous percent-encoded characters
         if (url.match(/%[01][0-9A-F]|%2[0-9ACEFacef]|%3[BCbcEe]|%7[BCDbcd]/i)) {
           return false;
         }
-        
+
         // Validate URL structure
         try {
           const urlObj = new URL(url);
@@ -348,7 +355,7 @@
         }
 
         setIsSaving(true);
-        
+
         if (window.google && window.google.script) {
           google.script.run
             .withSuccessHandler((res) => {

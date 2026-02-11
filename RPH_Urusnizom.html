@@ -124,10 +124,7 @@
 
 <body>
   <!-- Hidden div for safe server-to-client data injection -->
-  <div id="app-config" 
-    data-app-url="<?= appUrl ?>" 
-    data-nama-sekolah="<?= namaSekolah ?>" 
-    style="display:none;"></div>
+  <div id="app-config" data-app-url="<?= appUrl ?>" data-nama-sekolah="<?= namaSekolah ?>" style="display:none;"></div>
 
   <!-- Safe JSON injection via JavaScript context -->
   <script>
@@ -170,7 +167,7 @@
     const appConfig = document.getElementById('app-config');
     const APP_URL = appConfig.getAttribute('data-app-url') || '#';
     const NAMA_SEKOLAH = appConfig.getAttribute('data-nama-sekolah') || '';
-    
+
     // Read user data from window global (safer for JSON)
     let USER_DATA = {};
     let SWAL_READY = typeof Swal !== 'undefined';
@@ -236,7 +233,8 @@
       School: () => html`<svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" /></svg>`,
       Users: () => html`<svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" /></svg>`,
       Save: () => html`<svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" /></svg>`,
-      Calendar: () => html`<svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>`
+      Calendar: () => html`<svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>`,
+      X: () => html`<svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" /></svg>`
     };
 
     // --- COMPONENTS ---
@@ -1278,11 +1276,13 @@
           </div>
 
           ${isModalOpen && html`
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm animate-fade-in p-4" onClick=${() => setIsModalOpen(false)}>
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm animate-fade-in p-4">
               <div className="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden" onClick=${e => e.stopPropagation()}>
                 <div className="p-6 border-b border-slate-100 bg-slate-50/50 flex justify-between items-center">
                   <h3 className="font-bold text-lg text-slate-800">Daftar Guru Baharu</h3>
-                  <button onClick=${() => setIsModalOpen(false)} className="text-slate-400 hover:text-slate-600">&times;</button>
+                  <button onClick=${() => setIsModalOpen(false)} className="text-slate-400 hover:text-slate-600 transition-colors">
+                    <${Icons.X} />
+                  </button>
                 </div>
                 <form onSubmit=${registerTeacher} className="p-6 space-y-4">
                   <div>
