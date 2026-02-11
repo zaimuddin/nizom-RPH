@@ -15,3 +15,10 @@ dist/
 # OS files
 .DS_Store
 Thumbs.db
+/.claude/
+/.codersinflow/
+/.history/
+/.qodo/
+.clasp.json
+.claspignore
+.SMKPPA_push.ps1
