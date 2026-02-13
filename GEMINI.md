@@ -19,183 +19,103 @@ Sistem ini bersifat "Edit-in-Place" di mana logik backend (`Code.gs`) dan fronte
 
 ## 3. Analisis Fail & Modul
 
-### 3.1 Backend (`Code.js` / `Code.gs`)
+### 3.1 Backend (Modular Architecture)
 
-Fail ini mengandungi semua logik pelayan. Fungsi-fungsi utama termasuk:
+Kod backend telah distrukturkan semula daripada satu fail besar `Code.js` kepada beberapa modul fungsional untuk memudahkan penyelenggaraan:
 
-- **Routing & Auth**:
+- **Core & Routing (`Code.js`)**:
 
-  - `doGet(e)`: Mengawal navigasi halaman (`index`, `jadual`, `entri`, `pantau`, `profil`, `rekod`, `urusnizom`).
-  - `getUserInfo()`: Menyemak status pengguna dalam sheet `SenaraiGuru`. Pengguna yang tiada dalam senarai akan mendapat skrin "Akses Ditolak".
-- **API Jadual (`apiGetLatestJadual`)**:
+  - `doGet(e)`: Mengawal navigasi halaman dan semakan auth ringan.
+  - `getUserInfo()`: Gatekeeper utama untuk profil pengguna.
+  - `robustCacheGet/Set`: Sistem caching 3-tingkat (ScriptCache -> ScriptProperties -> Sheet).
+- **Modul Entri (`Code_Entri.js`)**:
 
-  - Mengambil data jadual guru dari sheet `JadualGuru`.
-  - Mempunyai logik pintar untuk memilih jadual yang paling relevan (paling hampir dengan tarikh hari ini).
-- **API RPH (`apiGetRPHContext`)**:
+  - `apiGetRPHContext()`: Memuatkan semua konteks RPH (minggu, jadual, entri) dalam satu panggilan.
+  - `apiSimpanRPH()`: Menyimpan entri RPH ke spreadsheet guru.
+  - `apiCallGemini()`: Integrasi AI Gemini untuk penjanaan kandungan.
+- **Modul Jadual (`Code_Jadual.js`)**:
 
-  - Fungsi "heavy-lifting" yang memuatkan semua data yang diperlukan untuk skrin Entri sekaligus:
-    1. Senarai Minggu Persekolahan (`processCalendarWeeks`).
-    2. Jadual Guru Semasa.
-    3. Rekod RPH sedia ada.
-    4. Konfigurasi Mata Pelajaran (disimpan dalam `CacheService` untuk prestasi).
-- **AI Integration (`apiCallGemini`)**:
+  - `simpanJadual()`: Menyimpan konfigurasi jadual waktu.
+  - `apiGetLatestJadual()`: Logik pintar memilih jadual aktif berdasarkan tarikh.
+- **Modul Pemantauan (`Code_Pantau.js`)**:
 
-  - Menggunakan `UrlFetchApp` untuk memanggil API REST Gemini.
-  - API Key disimpan selamat dalam `ScriptProperties`.
-  - Respons diproses untuk membuang format markdown (` ```json `) sebelum diparsing.
-- **Profil Guru (`apiGetUserInfo`, `apiSimpanProfil`)**:
+  - `apiGetPemantauanData()`: Mengagregat data RPH untuk paparan admin/pengesah.
+  - `apiVerifyRPH()`: Menguruskan tindakan pengesahan RPH.
+- **Modul Rekod & Dokumen (`Code_Rekod.js`)**:
 
-  - `apiGetUserInfo()`: Mengambil maklumat profil guru dan sekolah.
-  - `getSchoolInfo()`: Mengambil data maklumat sekolah dari sheet `SenaraiGuru`.
-  - `apiSimpanProfil()`: Menyimpan kemaskini profil guru ke pangkalan data.
-- **Verifikasi RPH (`apiVerifyRPH`)**:
+  - `apiGetRekodRPHData()`: Mengambil sejarah RPH untuk paparan grid.
+  - `createRphDoc()`: Menjana dokumen Google Docs yang diformat lengkap.
+  - `apiSendRphEmail()`: Menghantar dokumen RPH melalui emel.
+- **Modul Admin (`Code_Urusnizom.js`)**:
 
-  - Membenarkan pengguna dengan peranan "Pengesah" untuk mengesahkan RPH yang dihantar.
-  - Mengemaskini status verifikasi dalam sheet `RPH`.
-- **Pengurusan Guru & Sekolah**:
+  - `apiGetSchoolSettings()`: Mengurus konfigurasi sekolah global.
+  - `apiRegisterTeacher()`: Pendaftaran guru dan penyediaan infrastruktur fail.
+- **Custom Functions (`GSFunc.js`)**:
 
-  - `apiGetTeacherList()`: Mengambil senarai guru dengan maklumat lengkap.
-  - `apiUpdateTeacherStatusBatch()`: Mengemas kini status guru secara batch.
-  - `apiGenerateInfrastructureBatch()`: Mewujudkan infrastruktur spreadsheet untuk guru baru.
-  - `apiRegisterTeacher()`: Mendaftarkan guru baru ke dalam sistem.
-  - `apiUpdateTeacher()`: Mengemas kini maklumat guru sedia ada.
-  - `apiDeleteTeacher()`: Memadam rekod guru dari sistem.
-  - `apiGetSchoolInfo()` & `apiSaveSchoolInfo()`: Mengurus maklumat sekolah.
-  - `apiGetSchoolSettings()`: Mengambil tetapan sekolah.
-- **Container Spreadsheet System**:
+  - `TO_MARKDOWN()`: Utiliti penukaran data Sheet ke jadual Markdown.
 
-  - `getContainerSheetJadual()` & `getContainerSheetRPH()`: Mengakses container spreadsheets.
-  - `getTeacherSpreadsheet()`, `getTeacherSheetId()`: Mengurus spreadsheet individu guru.
-  - Fungsi-fungsi ini menyokong seni banta multi-tenant di mana setiap guru mempunyai spreadsheet sendiri.
-- **Rekod & Pemantauan (`apiGetRekodRPHData`)**:
+### 3.2 Frontend (React + Tailwind)
 
-  - Mengambil data rekod RPH untuk paparan sejarah dan analisis.
-  - Menyokong filtering berdasarkan minggu, guru, dan mata pelajaran.
-- **Dokumen Generator (`createRphDoc`, `wujudkanDocTemplatRPH`)**:
+UI dibina menggunakan pendekatan "Single Page Application" (SPA) hibrid di mana `doGet` menghantar shell HTML yang kemudiannya memuatkan React.
 
-  - Menjana dokumen Google Docs untuk RPH yang lengkap.
-  - Membuat templat dokumen dengan formatting standard.
-  - Menyokong penjanaan dokumen berbilang guru dan minggu.
-  - `appendRphTable()`: Memasukkan jadual Markdown ke dalam dokumen dengan formatting yang betul.
+- **Teknologi**:
 
-- **Pengurusan Kalendar (`apiGetCutiList`, `apiSimpanCuti`)**:
+  - **React 19**: Menguruskan UI state dan interaksi kompleks (Drag-and-Drop, Dynamic Forms).
+  - **HTM (Hyperscript Tagged Markup)**: Templating React tanpa perlu build step (transpiler).
+  - **Tailwind CSS**: Penggayaan utiliti pantas via CDN.
+  - **SweetAlert2**: Notifikasi dan modal yang cantik.
+- **State Management**:
 
-  - `apiGetCutiList()`: Mengambil senarai tarikh cuti persekolahan.
-  - `apiSimpanCuti()`: Menyimpan rekod cuti baharu atau mengemaskini sedia ada.
-  - `recreateCacheWeeksList()`: Membina semula cache senarai minggu.
-  - `ensureKalendarDates()`: Memastikan tarikh dalam kalendar mencukupi.
+  - `RPH_Entri.html` menggunakan `useReducer` untuk menguruskan state kompleks (entry data, clipboard, undo/redo, translation status).
+  - Data disuntik secara selamat dari server menggunakan atribut `data-*` pada elemen DOM, kemudian diambil oleh React semasa _hydration_.
+- **Komponen Utama**:
 
-- **Sinkronisasi Data (`syncJadualToContainer`, `apiSyncRPH`)**:
-
-  - `syncJadualToContainer()`: Menyelaraskan jadual guru ke container spreadsheet.
-  - `apiSyncRPH()`: Menyelaraskan data RPH antara spreadsheet individu dan container.
-
-- **Email System (`apiGetEmailSettings`, `apiSendRphEmail`)**:
-
-  - `apiGetEmailSettings()`: Mengambil tetapan emel sistem.
-  - `apiSendRphEmail()`: Menghantar emel notifikasi RPH kepada guru.
-
-- **Utilities**:
-  - `apiCheckFileExists()`: Memeriksa kewujudan fail Google Drive.
-
-### 3.2 Frontend (HTML Templating)
-
-UI dibina menggunakan HTML Service Apps Script. Fail HTML utama:
-
-- `index.html`: Dashboard utama.
-- `RPH_Entri.html`: Halaman penulisan RPH dengan editor markdown.
-- `RPH_Jadual.html`: Halaman konfigurasi jadual waktu.
-- `RPH_Pantau.html`: Halaman admin untuk memantau penghantaran RPH.
-- `RPH_Profil.html`: Halaman profil guru untuk mengedit maklumat peribadi dan sekolah.
-- `RPH_Rekod.html`: Halaman rekod RPH untuk paparan sejarah dan analisis data.
-- `RPH_Urusnizom.html`: Halaman pentadbiran sistem untuk pengurusan guru dan tetapan sekolah.
-
-### 3.3 Custom Functions (`GSFunc.js`)
-
-Fail ini mengandungi fungsi kustom untuk Google Sheets:
-
-- `TO_MARKDOWN(rng)`: Fungsi kustom untuk menukar julat Google Sheets kepada jadual Markdown.
-  - Mengautkan data berdimensi 2 dengan baris pertama sebagai header.
-  - Mengandung penanganan error untuk input yang tidak sah.
-  - Melarikan aksara pipa (`|`) dan memformat baris baharu dengan `<br>`.
+  - `index.html`: Dashboard dengan navigasi kad.
+  - `RPH_Entri.html`: Editor RPH dengan ciri "Content Projection" (AI), "Magic Tools" (Translate, Copy), dan jadual interaktif.
+  - `RPH_Jadual.html`: Konfigurator jadual waktu matriks.
 
 ## 4. Skema Pangkalan Data (Google Sheets)
 
-Sistem bergantung kepada 7 helaian kerja utama:
+Sistem menggunakan seni bina **Multi-Tenant (Distributed Database)**:
 
-1. **`SenaraiGuru`**:
+1. **Container Spreadsheets (Master)**:
 
-   - Menyimpan profil pengguna dan peranan (Admin/Guru/Pengesah).
-   - Bertindak sebagai tabel _User Authentication_.
-   - Mengandungi maklumat peribadi guru dan data sekolah.
-2. **`MaklumatSekolah`**:
+   - `SenaraiGuru`: Direktori pengguna dan auth.
+   - `MaklumatSekolah`: Profil sekolah.
+   - `MataPelajaran` & `KelasMurid`: Data rujukan master.
+   - _Data RPH/Jadual disinkronkan ke sini untuk tujuan pemantauan sahaja._
+2. **Individual Teacher Spreadsheets**:
 
-   - Menyimpan maklumat umum sekolah (nama, alamat, kod sekolah, dll).
-   - Digunakan untuk paparan dalam profil dan dokumen RPH.
-3. **`JadualGuru`**:
-
-   - Menyimpan konfigurasi jadual waktu mingguan guru.
-   - Data disimpan dalam format baris demi baris untuk setiap slot masa (Normalized data).
-4. **`RPH`**:
-
-   - Jadual transaksi utama. Setiap baris adalah satu sesi kelas.
-   - Menyimpan kandungan RPH (teks/markdown), refleksi, status verifikasi, dan meta-data penghantaran.
-5. **`MataPelajaran`**:
-
-   - Jadual rujukan (Lookup table) untuk senarai subjek.
-   - Menentukan struktur data RPH untuk subjek tersebut (cth: elemen apa yang perlu ada dalam RPH).
-6. **`KelasMurid`**:
-
-   - Menyimpan maklumat kelas dan senarai murid.
-   - Digunakan untuk dropdown pilihan kelas dalam jadual dan RPH.
-7. **`KalendarCuti`**:
-
-   - Menyimpan tarikh-tarikh penting untuk pengiraan minggu persekolahan secara automatik.
+   - Setiap guru mempunyai fail Google Sheet peribadi.
+   - Sheet `RPH`: Menyimpan semua rekod penulisan RPH guru tersebut.
+   - Sheet `Jadual`: Menyimpan konfigurasi jadual waktu peribadi.
+   - **Kelebihan**: Privasi data, mengelakkan isu "Cell Limit" 10 juta sel pada satu fail master, dan prestasi lebih pantas untuk operasi tulis.
 
 ## 5. Aliran Data (Data Flow)
 
-1. **Initial Load**: Client memanggil `google.script.run` -> Server memproses data dari Sheets -> Client menerima JSON.
-2. **AI Request**: Client hantar prompt -> Server panggil Gemini API -> Server bersih JSON -> Client paparkan cadangan.
-3. **Saving**: Client hantar JSON payload -> Server parse JSON -> Server tulis ke Sheets (Append/Update) -> Server return Success.
+1. **Initial Load**:
+   - Halaman dimuatkan dengan "Skeleton UI" serta merta (Static Shell).
+   - React "hydrate" dan memanggil API (`google.script.run`) secara async untuk mendapatkan data berat.
+2. **AI Operations**:
+   - Client hantar perenggan konteks -> Server panggil Gemini -> Server bersihkan JSON -> Client terima cadangan -> Guru edit/terima.
+3. **Synchronization**:
+   - Apabila guru simpan RPH, ia ditulis ke Sheet Peribadi dahulu (Pantas).
+   - Proses latar belakang (Time-driven triggers atau async queue) menyalin data ke Container Sheet untuk admin melihat (Async).
 
 ## 6. Pemerhatian & Potensi Penambahbaikan
 
-### 6.1 Amalan Terbaik Sedia Ada
+### 6.1 Pencapaian Teknikal
 
-- **Caching**: Penggunaan `CacheService` untuk konfigurasi mata pelajaran adalah sangat baik untuk prestasi.
-- **Keselamatan**: Penggunaan `ScriptProperties` untuk API Key adalah amalan terbaik.
-- **Modular Functions**: Penggunaan fungsi getter khusus (`getSheetJadualGuru()`, `getSheetRPH()`, dll) memudahkan penyelenggaraan kod.
-- **Error Handling**: Terdapat mekanisme pengendalian error untuk input tidak sah dalam fungsi kustom.
+- **Modular Codebase**: Pemecahan fail `.gs` telah berjaya mengurangkan kompleksiti kod dan memudahkan navigasi.
+- **Robust Caching**: Sistem caching 3-tingkat memastikan aplikasi kekal pantas walaupun di bawah beban tinggi.
+- **Architecture Scalability**: Konsep "Distributed Database" membolehkan sistem menyokong ribuan guru tanpa kesesakan pada satu fail Sheet.
 
-### 6.2 Penambahbaikan Terkini (Januari-Februari 2026)
+### 6.2 Cadangan Masa Depan
 
-- **Sistem Profil Guru**: Penambahan halaman profil lengkap dengan kemampuan edit maklumat peribadi dan sekolah.
-- **Modul Verifikasi RPH**: Fungsi untuk pengesah mengesahkan RPH yang telah dihantar oleh guru.
-- **Custom Functions**: Penambahan `TO_MARKDOWN()` untuk memudahkan penukaran data Google Sheets ke Markdown.
-- **Extended Database**: Penambahan sheet `MaklumatSekolah` dan `KelasMurid` untuk data yang lebih tersusun.
-- **Enhanced Dropdown Options**: Pemilihan kelas dan subjek yang lebih dinamik berdasarkan data sebenar.
-- **Multi-Tenant Architecture**: Pelaksanaan container spreadsheets untuk setiap guru, membenarkan pengurusan data yang terpisah dan selamat.
-- **Pengurusan Guru Sistem**: Sistem penuh untuk mendaftar, mengemas kini, dan mengurus guru dengan batch operations.
-- **Rekod & Analisis RPH**: Halaman rekod baharu untuk paparan sejarah RPH dengan kemampuan filter dan analisis.
-- **Dokumen Generator**: Sistem auto-jana dokumen Google Docs untuk RPH yang lengkap dan berformat.
-- **Admin Dashboard**: Halaman urusnizom untuk pentadbiran sistem menyeluruh.
-- **Pengurusan Kalendar**: Fungsi pengurusan cuti dan tarikh persekolahan dengan cache management.
-- **Sinkronisasi Data**: Sistem penyelarasan dua hala antara spreadsheet individu dan container.
-- **Sistem Emel**: Kemampuan menghantar notifikasi emel kepada guru mengenai status RPH.
-- **Jadual dalam Dokumen**: Support untuk memasukkan jadual Markdown ke dalam dokumen Google Docs yang dijana.
-
-### 6.3 Cadangan Penambahbaikan Masa Depan
-
-- **Code Structuring**: Kod dalam `Code.js` kini sangat besar (2500+ lines). Sangat disyorkan untuk dipecahkan kepada fail `.gs` berasingan menggunakan CLASP (contoh: `Controller.gs`, `ServiceAuth.gs`, `ServiceProfile.gs`, `ServiceJadual.gs`, `ServiceRPH.gs`, `ServiceAdmin.gs`, `ServiceDocument.gs`).
-- **Frontend**: Pergantungan kepada CDN React bermakna tiada _build process_, memudahkan _deployment_ pantas tetapi semakin menyukarkan pengurusan kod dengan 7 halaman.
-- **API Rate Limiting**: Dengan penambahan multi-tenant architecture, pertimbangkan implementasi rate limiting untuk mengelakkan quota exceeded.
-- **Advanced Caching**: Pertimbangkan caching untuk data jadual, profil, dan konfigurasi sekolah untuk mengurangkan panggilan ke Sheets.
-- **Error Handling**: Tambah comprehensive error handling dengan logging untuk debugging.
-- **Unit Testing**: Implementasi unit testing framework untuk Apps Script (menggunakan QUnit atau framework serupa).
-- **Performance Monitoring**: Tambah monitoring metrics untuk prestasi API dan penggunaan quota.
-- **Backup System**: Implementasi automated backup untuk container spreadsheets guru.
-- **Audit Trail**: Tambah sistem audit trail untuk tracking perubahan penting.
+- **Offline Support**: Pertimbangkan Service Workers untuk membolehkan penulisan asas RPH semasa tiada internet.
+- **Analytics Dashboard**: Membangunkan papan pemuka analitik yang lebih mendalam untuk pentadbir sekolah melihat tren pengajaran.
+- **Mobile Native Feature**: Menambah baik UX untuk paparan mudah alih (Mobile view) terutamanya untuk `RPH_Entri`.
 
 ---
 
-_Tarikh: 4 Februari 2026_
+_Dikemaskini: 4 Februari 2026_

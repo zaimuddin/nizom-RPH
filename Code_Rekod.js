@@ -51,39 +51,72 @@ function apiGetRekodRPHData() {
       currentWeekIdx !== -1 ? Math.min(currentWeekIdx + 2, allWeeks.length - 1) : allWeeks.length - 1;
     var filteredWeeks = allWeeks.slice(0, displayLimitIdx + 1); // 0 to current+2
 
-    // 2. Dapatkan Data RPH Peribadi (Dari Private Sheet)
+    // 2. Dapatkan Senarai Jadual Lengkap (Raw Data) - LOAD FIRST for deriving subjects/forms
+    var schedulesRaw = [];
+    try {
+      var sheetJ = getTeacherSheetJadual(email);
+      if (sheetJ) {
+        // Columns: [id, email, name, start, end, day, subject, class, time, ...]
+        schedulesRaw = sheetJ.getDataRange().getValues().slice(1);
+      }
+    } catch (e) {
+      Logger.log('ERROR Gagal ambil data Jadual peribadi: ' + e.message);
+      Logger.log('ERROR Stack: ' + e.stack);
+      schedulesRaw = [];
+    }
 
+    // 3. Dapatkan Senarai Mata Pelajaran & Tingkatan DARI JADUAL GURU (not container)
+    // This avoids container sheet permission issues for regular users
+    var dynamicSubjects = [];
+    var dynamicClasses = [];
+
+    try {
+      var seenS = {};
+      var seenF = {};
+
+      // Extract unique subjects and forms from teacher's schedule
+      schedulesRaw.forEach(function (row) {
+        // JadualGuru layout: [id, email, name, start, end, day, subject, class, time, ...]
+        var subject = String(row[6] || '').trim();
+        var className = String(row[7] || '').trim();
+
+        if (subject && !seenS[subject]) {
+          seenS[subject] = true;
+          dynamicSubjects.push(subject);
+        }
+
+        if (className && !seenF[className]) {
+          seenF[className] = true;
+          dynamicClasses.push(className);
+        }
+      });
+
+      dynamicSubjects.sort();
+      dynamicClasses.sort();
+
+      Logger.log(
+        'DEBUG: Extracted from schedule - Subjects: ' + dynamicSubjects.length + ', Forms: ' + dynamicClasses.length,
+      );
+    } catch (e) {
+      Logger.log('ERROR Gagal mengekstrak senarai mata pelajaran dari jadual: ' + e.message);
+      // Use empty arrays as fallback
+      dynamicSubjects = [];
+      dynamicClasses = [];
+    }
+
+    // 4. Dapatkan Data RPH Peribadi (Dari Private Sheet)
     var teacherRPHRaw = [];
     try {
       var sheetRPH = getTeacherSheetRPH(email);
-      var allRPHData = sheetRPH.getDataRange().getValues();
-      teacherRPHRaw = allRPHData.slice(1);
+      if (sheetRPH) {
+        var allRPHData = sheetRPH.getDataRange().getValues();
+        teacherRPHRaw = allRPHData.slice(1);
+      }
     } catch (e) {
-      console.error('ERROR Gagal ambil data RPH peribadi: ' + e.message);
-      console.error('ERROR Stack: ' + e.stack);
+      Logger.log('ERROR Gagal ambil data RPH peribadi: ' + e.message);
+      Logger.log('ERROR Stack: ' + e.stack);
+      teacherRPHRaw = [];
     }
-
-    // 3. Dapatkan Senarai Mata Pelajaran & Tingkatan secara dinamik
-    var sheetMP = getSheetMataPelajaran();
-    var dataMP = sheetMP.getDataRange().getValues().slice(1);
-    var dynamicSubjects = [];
-    var dynamicForms = [];
-    var seenS = {};
-    var seenF = {};
-    dataMP.forEach(function (row) {
-      var s = String(row[0]).trim();
-      var f = String(row[1]).trim();
-      if (s && !seenS[s]) {
-        seenS[s] = true;
-        dynamicSubjects.push(s);
-      }
-      if (f && !seenF[f]) {
-        seenF[f] = true;
-        dynamicForms.push(f);
-      }
-    });
-    dynamicSubjects.sort();
-    dynamicForms.sort();
 
     // 4. Transform Data RPH ke dalam Grid Mingguan
     var rphByWeek = {}; // keyed by weekValue
@@ -167,17 +200,7 @@ function apiGetRekodRPHData() {
       rphByWeek[weekVal][dIdx].push(rphEntry);
     });
 
-    // 5. Dapatkan Senarai Jadual Lengkap (Raw Data)
-    var schedulesRaw = [];
-    try {
-      var sheetJ = getTeacherSheetJadual(email);
-      // Columns: [id, email, name, start, end, day, subject, class, time, ...]
-      schedulesRaw = sheetJ.getDataRange().getValues().slice(1);
-    } catch (e) {
-      console.error('Gagal ambil data Jadual peribadi: ' + e.message);
-    }
-
-    // RPH data aggregated by week
+    // RPH data aggregated by week (schedulesRaw already loaded above)
 
     // CRITICAL: Convert to JSON-safe format to avoid serialization issues
     // Google Apps Script's automatic serialization can fail with complex nested structures
@@ -188,7 +211,7 @@ function apiGetRekodRPHData() {
         rphData: rphByWeek,
         schedules: schedulesRaw,
         subjects: dynamicSubjects,
-        forms: dynamicForms,
+        forms: dynamicClasses,
       });
 
       var result = JSON.parse(jsonStr);
@@ -203,7 +226,7 @@ function apiGetRekodRPHData() {
         rphData: {}, // Return empty rphData if serialization fails
         schedules: [],
         subjects: dynamicSubjects,
-        forms: dynamicForms,
+        forms: dynamicClasses,
         error: 'Serialization failed: ' + serializeError.toString(),
       };
     }
@@ -236,9 +259,20 @@ function apiSyncRPH(payloadJson) {
 
     var email = Session.getActiveUser().getEmail();
 
-    // Validation: Check if there are RPH entries for this week
-    var sheetPrivate = getTeacherSheetRPH(email);
-    var dataPrivate = sheetPrivate.getDataRange().getValues();
+    // Validation: Check if there are RPH entries for this week (with safe wrapper)
+    var sheetPrivate;
+    var dataPrivate = [];
+
+    try {
+      sheetPrivate = getTeacherSheetRPH(email);
+      dataPrivate = sheetPrivate.getDataRange().getValues();
+    } catch (sheetError) {
+      Logger.log('Failed to access teacher sheet for ' + email + ': ' + sheetError.toString());
+      return {
+        success: false,
+        message: 'Gagal mengakses data RPH peribadi. Sila pastikan sheet sudah diwujudkan.',
+      };
+    }
 
     var startDate = new Date(sDateStr);
     startDate.setHours(0, 0, 0, 0);

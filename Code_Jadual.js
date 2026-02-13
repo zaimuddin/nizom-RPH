@@ -12,7 +12,25 @@ function simpanJadual(jsonString) {
   try {
     var payload = JSON.parse(jsonString);
     var email = Session.getActiveUser().getEmail();
-    var sheet = getTeacherSheetJadual(email);
+
+    // Safe wrapper for private sheet access
+    var sheet;
+    try {
+      sheet = getTeacherSheetJadual(email);
+    } catch (sheetError) {
+      Logger.log('Failed to access teacher schedule sheet for ' + email + ': ' + sheetError.toString());
+      return {
+        success: false,
+        message: 'Gagal mengakses sheet jadual peribadi. Sila hubungi pentadbir untuk setup sheet.',
+      };
+    }
+
+    if (!sheet) {
+      return {
+        success: false,
+        message: 'Sheet jadual peribadi tidak dijumpai. Sila hubungi pentadbir.',
+      };
+    }
 
     var scheduleName = payload.scheduleName;
     if (!scheduleName) throw new Error('Nama Jadual diperlukan.');
@@ -274,102 +292,144 @@ function apiGetLatestJadual() {
 
 // Digunakan oleh RPH_Jadual.html (DIKEMASKINI: Ke Private Sheet)
 function apiGetSenaraiJadual() {
-  var email = Session.getActiveUser().getEmail();
-  var sheet;
   try {
-    sheet = getTeacherSheetJadual(email);
+    var email = Session.getActiveUser().getEmail();
+    var sheet = getTeacherSheetJadual(email);
+
+    if (!sheet) {
+      Logger.log('Teacher sheet not found for ' + email);
+      return [];
+    }
+
+    var data = sheet.getDataRange().getValues().slice(1);
+    var uniqueNames = [];
+    var seen = {};
+
+    data.forEach(function (row) {
+      if (row[1] === email) {
+        var name = row[2];
+        if (!seen[name]) {
+          seen[name] = true;
+          uniqueNames.push(name);
+        }
+      }
+    });
+
+    return uniqueNames;
   } catch (e) {
+    Logger.log('apiGetSenaraiJadual failed for ' + Session.getActiveUser().getEmail() + ': ' + e.toString());
     return [];
   }
-  var data = sheet.getDataRange().getValues().slice(1);
-  var uniqueNames = [];
-  var seen = {};
-  data.forEach(function (row) {
-    if (row[1] === email) {
-      var name = row[2];
-      if (!seen[name]) {
-        seen[name] = true;
-        uniqueNames.push(name);
-      }
-    }
-  });
-  return uniqueNames;
 }
 
 // Digunakan oleh RPH_Jadual.html (DIKEMASKINI: Ke Private Sheet)
 function apiGetJadualByName(scheduleName) {
-  var email = Session.getActiveUser().getEmail();
-  var sheet = getTeacherSheetJadual(email);
-  var data = sheet.getDataRange().getValues().slice(1);
-  var rows = data.filter(function (row) {
-    return row[1] === email && row[2] === scheduleName;
-  });
+  try {
+    var email = Session.getActiveUser().getEmail();
+    var sheet = getTeacherSheetJadual(email);
 
-  if (rows.length === 0) return { found: false };
+    if (!sheet) {
+      Logger.log('Teacher sheet not found for ' + email);
+      return { found: false };
+    }
 
-  var cleanRows = rows.map(function (r) {
-    var sDate = r[3] instanceof Date ? formatDateYMD(r[3]) : r[3];
-    var eDate = r[4] instanceof Date ? formatDateYMD(r[4]) : r[4];
+    var data = sheet.getDataRange().getValues().slice(1);
+    var rows = data.filter(function (row) {
+      return row[1] === email && row[2] === scheduleName;
+    });
+
+    if (rows.length === 0) return { found: false };
+
+    var cleanRows = rows.map(function (r) {
+      var sDate = r[3] instanceof Date ? formatDateYMD(r[3]) : r[3];
+      var eDate = r[4] instanceof Date ? formatDateYMD(r[4]) : r[4];
+      return {
+        id: r[0],
+        scheduleName: r[2],
+        startDate: sDate,
+        endDate: eDate,
+        day: r[5],
+        subject: r[6],
+        class: r[7],
+        time: r[8],
+      };
+    });
+
     return {
-      id: r[0],
-      scheduleName: r[2],
-      startDate: sDate,
-      endDate: eDate,
-      day: r[5],
-      subject: r[6],
-      class: r[7],
-      time: r[8],
+      found: true,
+      scheduleName: rows[0][2],
+      startDate: rows[0][3] instanceof Date ? formatDateYMD(rows[0][3]) : rows[0][3],
+      endDate: rows[0][4] instanceof Date ? formatDateYMD(rows[0][4]) : rows[0][4],
+      data: cleanRows,
     };
-  });
-
-  return {
-    found: true,
-    scheduleName: rows[0][2],
-    startDate: rows[0][3] instanceof Date ? formatDateYMD(rows[0][3]) : rows[0][3],
-    endDate: rows[0][4] instanceof Date ? formatDateYMD(rows[0][4]) : rows[0][4],
-    data: cleanRows,
-  };
+  } catch (e) {
+    Logger.log('apiGetJadualByName failed for scheduleName=' + scheduleName + ': ' + e.toString());
+    return { found: false };
+  }
 }
 
 // Helper: Get all schedules for a teacher sorted by start date
+// SAFE VERSION: Returns empty array if sheet access fails
 function getTeacherSchedulesChronological(email) {
-  var sheet;
   try {
-    sheet = getTeacherSheetJadual(email);
+    var sheet = getTeacherSheetJadual(email);
+    var data = sheet.getDataRange().getValues().slice(1);
+
+    // Group by schedule name to get unique schedules
+    var schedulesMap = {};
+    data.forEach(function (row) {
+      if (row[1] === email) {
+        var scheduleName = row[2];
+        var startDate = row[3] instanceof Date ? formatDateYMD(row[3]) : row[3];
+        var endDate = row[4] instanceof Date ? formatDateYMD(row[4]) : row[4];
+
+        if (!schedulesMap[scheduleName]) {
+          schedulesMap[scheduleName] = {
+            scheduleName: scheduleName,
+            startDate: startDate,
+            endDate: endDate,
+          };
+        }
+      }
+    });
+
+    // Convert to array and sort by start date
+    var schedules = [];
+    for (var name in schedulesMap) {
+      schedules.push(schedulesMap[name]);
+    }
+
+    schedules.sort(function (a, b) {
+      return compareDates(a.startDate, b.startDate);
+    });
+
+    return schedules;
   } catch (e) {
+    // Return empty array if sheet access fails
+    // This prevents blocking the entire getUserInfo() call
+    Logger.log('getTeacherSchedulesChronological failed for ' + email + ': ' + e.toString());
     return [];
   }
-  var data = sheet.getDataRange().getValues().slice(1);
+}
 
-  // Group by schedule name to get unique schedules
-  var schedulesMap = {};
-  data.forEach(function (row) {
-    if (row[1] === email) {
-      var scheduleName = row[2];
-      var startDate = row[3] instanceof Date ? formatDateYMD(row[3]) : row[3];
-      var endDate = row[4] instanceof Date ? formatDateYMD(row[4]) : row[4];
-
-      if (!schedulesMap[scheduleName]) {
-        schedulesMap[scheduleName] = {
-          scheduleName: scheduleName,
-          startDate: startDate,
-          endDate: endDate,
-        };
-      }
-    }
-  });
-
-  // Convert to array and sort by start date
-  var schedules = [];
-  for (var name in schedulesMap) {
-    schedules.push(schedulesMap[name]);
+/**
+ * API: Get teacher schedules (for client-side async loading)
+ * Safe wrapper that returns empty array on error
+ */
+function apiGetTeacherSchedules() {
+  try {
+    var email = Session.getActiveUser().getEmail();
+    return {
+      success: true,
+      schedules: getTeacherSchedulesChronological(email),
+    };
+  } catch (e) {
+    return {
+      success: false,
+      schedules: [],
+      error: e.toString(),
+    };
   }
-
-  schedules.sort(function (a, b) {
-    return compareDates(a.startDate, b.startDate);
-  });
-
-  return schedules;
 }
 
 // Helper: Get minimum start date for new schedule (most recent schedule start + 1 day)
@@ -389,79 +449,126 @@ function getMinimumStartDateForTeacher(email) {
 
 // API: Get minimum start date for new schedule
 function apiGetMinStartDate() {
-  var email = Session.getActiveUser().getEmail();
-  return getMinimumStartDateForTeacher(email);
+  try {
+    var email = Session.getActiveUser().getEmail();
+    return getMinimumStartDateForTeacher(email);
+  } catch (e) {
+    Logger.log('apiGetMinStartDate failed: ' + e.toString());
+    // Return tomorrow as safe default
+    var tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    return formatDateYMD(tomorrow);
+  }
 }
 
 // API: Check if end date can be edited for a given schedule
 function apiCanEditEndDate(scheduleName) {
-  var email = Session.getActiveUser().getEmail();
-  var schedules = getTeacherSchedulesChronological(email);
+  try {
+    var email = Session.getActiveUser().getEmail();
+    var schedules = getTeacherSchedulesChronological(email);
 
-  // Find the current schedule
-  var currentSchedule = null;
-  for (var i = 0; i < schedules.length; i++) {
-    if (schedules[i].scheduleName === scheduleName) {
-      currentSchedule = schedules[i];
-      break;
-    }
-  }
-
-  if (!currentSchedule) return true; // Schedule not found, allow edit
-
-  // Check if there are any schedules with start dates after this schedule's start date
-  for (var j = 0; j < schedules.length; j++) {
-    if (schedules[j].scheduleName !== scheduleName) {
-      if (compareDates(schedules[j].startDate, currentSchedule.startDate) > 0) {
-        return false; // There's a future schedule
+    // Find the current schedule
+    var currentSchedule = null;
+    for (var i = 0; i < schedules.length; i++) {
+      if (schedules[i].scheduleName === scheduleName) {
+        currentSchedule = schedules[i];
+        break;
       }
     }
-  }
 
-  return true; // No future schedules, can edit
+    if (!currentSchedule) return true; // Schedule not found, allow edit
+
+    // Check if there are any schedules with start dates after this schedule's start date
+    for (var j = 0; j < schedules.length; j++) {
+      if (schedules[j].scheduleName !== scheduleName) {
+        if (compareDates(schedules[j].startDate, currentSchedule.startDate) > 0) {
+          return false; // There's a future schedule
+        }
+      }
+    }
+
+    return true; // No future schedules, can edit
+  } catch (e) {
+    Logger.log('apiCanEditEndDate failed: ' + e.toString());
+    return true; // On error, allow edit as safe default
+  }
 }
 
 function apiGetJadualDropdownOptions() {
-  var cache = CacheService.getUserCache();
-  // Untuk data yang jarang berubah seperti senarai kelas/subjek, cache 1 jam (3600 saat) memadai
-  var cached = cache.get('jadual_dropdown_options');
-  if (cached) {
-    return JSON.parse(cached);
+  try {
+    var cache = CacheService.getScriptCache();
+    // Untuk data yang jarang berubah seperti senarai kelas/subjek, cache 1 jam (3600 saat) memadai
+    var cached = cache.get('jadual_dropdown_options');
+    if (cached) {
+      try {
+        var parsedCached = JSON.parse(cached);
+        // If old cache polluted subject labels (e.g., "Matematik_1"), rebuild.
+        if (
+          parsedCached &&
+          Array.isArray(parsedCached.subjects) &&
+          parsedCached.subjects.some(function (s) {
+            return String(s || '').indexOf('_') !== -1 || String(s || '').indexOf('|') !== -1;
+          })
+        ) {
+          Logger.log('apiGetJadualDropdownOptions: Detected stale subject labels in cache, rebuilding...');
+        } else {
+          return parsedCached;
+        }
+      } catch (e) {
+        // fallthrough to rebuild
+      }
+    }
+
+    // Use ROBUST CACHE instead of direct sheet access
+    // 1. Dapatkan Senarai Mata Pelajaran (Unik) - FROM CACHE
+    var subjects = [];
+    var mataPelajaranMap = robustCacheGet('matapelajaran_map');
+    if (mataPelajaranMap) {
+      var seenS = {};
+      Object.keys(mataPelajaranMap).forEach(function (key) {
+        // Key format in system: "Subject_Form" (e.g., "Matematik_1")
+        // Older variants may have used "Subject|Form". Support both.
+        var subjectName = '';
+        if (key && key.indexOf('|') !== -1) {
+          subjectName = String(key).split('|')[0];
+        } else if (key && key.indexOf('_') !== -1) {
+          subjectName = String(key).split('_')[0];
+        } else {
+          subjectName = String(key);
+        }
+
+        var s = String(subjectName || '').trim();
+        if (s && !seenS[s]) {
+          seenS[s] = true;
+          subjects.push(s);
+        }
+      });
+      subjects.sort();
+    }
+
+    // 2. Dapatkan Senarai Kelas (Unik) - FROM ROBUST CACHE
+    // This avoids container permission issues for regular users.
+    var classes = [];
+    try {
+      classes = getCachedClassList() || [];
+    } catch (e) {
+      Logger.log('Failed to get class list from robust cache: ' + e.toString());
+      classes = [];
+    }
+
+    var result = {
+      subjects: subjects,
+      classes: classes,
+    };
+
+    cache.put('jadual_dropdown_options', JSON.stringify(result), 3600);
+    return result;
+  } catch (e) {
+    Logger.log('apiGetJadualDropdownOptions failed: ' + e.toString());
+    // Return empty arrays as safe fallback
+    return {
+      subjects: [],
+      classes: [],
+    };
   }
-
-  // 1. Dapatkan Senarai Mata Pelajaran (Unik)
-  var sheetMP = getSheetMataPelajaran();
-  var dataMP = sheetMP.getDataRange().getValues().slice(1); // Skip header
-  var subjects = [];
-  var seenS = {};
-  dataMP.forEach(function (row) {
-    var s = String(row[0]).trim();
-    if (s && !seenS[s]) {
-      seenS[s] = true;
-      subjects.push(s);
-    }
-  });
-  subjects.sort();
-
-  // 2. Dapatkan Senarai Kelas (Unik)
-  var sheetKM = getSheetKelasMurid();
-  var dataKM = sheetKM.getDataRange().getValues().slice(1); // Skip header
-  var classes = [];
-  var seenC = {};
-  dataKM.forEach(function (row) {
-    var c = String(row[0]).trim();
-    if (c && !seenC[c]) {
-      seenC[c] = true;
-      classes.push(c);
-    }
-  });
-  classes.sort();
-
-  var result = {
-    subjects: subjects,
-    classes: classes,
-  };
-
-  cache.put('jadual_dropdown_options', JSON.stringify(result), 3600);
-  return result;
 }

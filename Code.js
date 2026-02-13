@@ -215,72 +215,116 @@ function sanitizePhotoUrl(url) {
 // ==========================================
 
 /**
- * PHASE 2.4: Lightweight User Info for doGet() routing only
- * Only loads essential data needed for authorization and routing decisions
- * Heavy data (schedules, school info) loaded async via apiGetUserInfo()
+ * Helper: Get cache key for user info
+ * @param {string} email - User email
+ * @returns {string} Cache key
  */
-function getUserInfoLightweight() {
-  var email = Session.getActiveUser().getEmail();
+function getUserInfoCacheKey(email) {
+  return 'user_info_light_' + email;
+}
 
-  // Try session cache first (valid for this user session)
-  var cache = CacheService.getUserCache();
-  var cacheKey = 'user_info_light_' + email;
-  var cachedData = cache.get(cacheKey);
+/**
+ * Load user info directly from SenaraiGuru sheet (Level 3 fallback)
+ * This is ONLY called when caches are empty AND caller has Container Sheet permission
+ * @param {string} email - User email
+ * @returns {object} User information or error object
+ */
+function loadUserInfoFromSheet(email) {
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var sheet = ss.getSheetByName('SenaraiGuru');
 
-  if (cachedData) {
-    try {
-      return JSON.parse(cachedData);
-    } catch (e) {
-      // Cache corrupted, continue to fetch fresh
+    if (!sheet) {
+      Logger.log('Sheet SenaraiGuru tidak dijumpai');
+      return {
+        authorized: false,
+        email: email,
+        error: 'Sheet SenaraiGuru hilang',
+      };
     }
-  }
 
-  // Fetch from sheet
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var sheet = ss.getSheetByName('SenaraiGuru');
+    var data = sheet.getDataRange().getValues();
+    var userFound = null;
 
-  if (!sheet) {
+    for (var i = 1; i < data.length; i++) {
+      var row = data[i];
+      if (row[0] == email) {
+        userFound = {
+          authorized: true,
+          emel_guru: email,
+          nama_guru: row[1],
+          panggilan: row[2],
+          jawatan: row[3],
+          sapaan: row[4],
+          url_foto: sanitizePhotoUrl(row[5]), // Sanitize photo URL to prevent XSS
+          ia_pengesah_rph: String(row[6]).toLowerCase() === 'ya',
+          ia_pentadbir_sekolah: String(row[7]).toLowerCase() === 'ya',
+          ia_pengurus_nizom: String(row[8]).toLowerCase() === 'ya',
+          ia_pelawat: String(row[9]).toLowerCase() === 'ya',
+          tema_ui: row[10],
+          id_gsheet_rph: row[12],
+          id_gdrive_folder: row[13],
+          // NO heavy data here (schedulesSummary, school info, etc.)
+        };
+        break;
+      }
+    }
+
+    return userFound ? userFound : { authorized: false, email: email };
+  } catch (error) {
+    // Permission error atau sheet access error
+    Logger.log('Error loading user info from sheet for ' + email + ': ' + error.toString());
     return {
       authorized: false,
       email: email,
-      error: 'Sheet SenaraiGuru hilang',
+      error: 'Tiada akses ke sheet SenaraiGuru. Cache perlu di-refresh oleh admin.',
     };
   }
+}
 
-  var data = sheet.getDataRange().getValues();
-  var userFound = null;
+/**
+ * PHASE 2.4 + ROBUST CACHE: Lightweight User Info for doGet() routing
+ * Uses robust 3-level caching to avoid Container Sheet permission issues
+ * Guru biasa will read from cache only (Level 1 & 2)
+ * Sheet access (Level 3) only attempted if cache miss AND user has permission
+ */
+function getUserInfoLightweight() {
+  var email = Session.getActiveUser().getEmail();
+  var cacheKey = getUserInfoCacheKey(email);
 
-  for (var i = 1; i < data.length; i++) {
-    var row = data[i];
-    if (row[0] == email) {
-      userFound = {
-        authorized: true,
-        emel_guru: email,
-        nama_guru: row[1],
-        panggilan: row[2],
-        jawatan: row[3],
-        sapaan: row[4],
-        url_foto: sanitizePhotoUrl(row[5]), // Sanitize photo URL to prevent XSS
-        ia_pengesah_rph: String(row[6]).toLowerCase() === 'ya',
-        ia_pentadbir_sekolah: String(row[7]).toLowerCase() === 'ya',
-        ia_pengurus_nizom: String(row[8]).toLowerCase() === 'ya',
-        ia_pelawat: String(row[9]).toLowerCase() === 'ya',
-        tema_ui: row[10],
-        id_gsheet_rph: row[12],
-        // NO heavy data here (schedulesSummary, school info, etc.)
-      };
-      break;
-    }
+  // FIXED: Try cache first, then SAFE fallback for permission errors
+  // Web app users may hit cache miss during first login before admin refreshes
+  // Fallback attempt will likely fail with permission error, but provides diagnostics
+  var userInfo = robustCacheGet(
+    cacheKey,
+    function () {
+      // Safely attempt to load from sheet - will throw if no access
+      try {
+        return loadUserInfoFromSheet(email);
+      } catch (e) {
+        Logger.log(
+          'getUserInfoLightweight: Container sheet access failed (expected for web apps): ' +
+            email +
+            ' - ' +
+            e.toString(),
+        );
+        return null; // Return null so cache system continues gracefully
+      }
+    },
+    21600, // 6 hours TTL (consistent with other caches)
+  );
+
+  // If cache returns data, return it
+  if (userInfo) {
+    return userInfo;
   }
 
-  var result = userFound ? userFound : { authorized: false, email: email };
-
-  // Cache for 10 minutes (600 seconds)
-  if (result.authorized) {
-    cache.put(cacheKey, JSON.stringify(result), 600);
-  }
-
-  return result;
+  // Cache miss and fallback failed (likely permission error - expected for web app users before cache init)
+  return {
+    authorized: false,
+    email: email,
+    error: 'Maklumat pengguna tidak dijumpai. Sila hubungi admin untuk jalankan refreshAllUserCaches().',
+  };
 }
 
 // 3. Fungsi Mendapatkan Maklumat Pengguna (Full version with heavy data)
@@ -296,17 +340,123 @@ function getUserInfo() {
 
   // Add heavy computed data
   var schoolInfo = getSchoolInfo();
-  userInfo.nama_sekolah = schoolInfo.school_name;
-  userInfo.tarikh_mula_persekolahan = schoolInfo.start_date;
-  userInfo.tarikh_akhir_persekolahan = schoolInfo.last_day;
-  userInfo.schedulesSummary = getTeacherSchedulesChronological(email);
+  userInfo.nama_sekolah = schoolInfo.nama_sekolah || '';
+  userInfo.tarikh_mula_persekolahan = schoolInfo.tarikh_mula_persekolahan || '';
+  userInfo.tarikh_akhir_persekolahan = schoolInfo.tarikh_akhir_persekolahan || '';
   userInfo.minggu_terkini = PropertiesService.getScriptProperties().getProperty('MINGGU_TERKINI') || '1';
+
+  // REMOVED: schedulesSummary - This data should be loaded async from client
+  // to avoid private sheet access issues during initial page load
+  // Client can call apiGetTeacherSchedules() separately if needed
 
   return userInfo;
 }
 
 function apiGetUserInfo() {
   return getUserInfo();
+}
+
+/**
+ * Refresh user info cache for a specific user (Admin function)
+ * Call this after updating teacher info in SenaraiGuru sheet
+ * @param {string} email - User email to refresh
+ * @returns {object} Result object
+ */
+function refreshUserInfoCache(email) {
+  try {
+    var userInfo = loadUserInfoFromSheet(email);
+    if (userInfo && userInfo.authorized) {
+      var cacheKey = getUserInfoCacheKey(email);
+      robustCacheSet(cacheKey, userInfo, 21600); // 6 hours TTL (consistent with other caches)(consistent with other caches)
+      Logger.log('✓ User info cache refreshed for: ' + email);
+      return { success: true, message: 'Cache refreshed for ' + email };
+    } else {
+      Logger.log('✗ User not found or not authorized: ' + email);
+      return { success: false, error: 'User not found: ' + email };
+    }
+  } catch (error) {
+    Logger.log('ERROR refreshing user cache for ' + email + ': ' + error.toString());
+    return { success: false, error: error.toString() };
+  }
+}
+
+/**
+ * Refresh user info cache for ALL users (Admin function)
+ * Call this to populate caches for all teachers
+ * Should be run after system deployment or major updates
+ * @returns {object} Result with count of users cached
+ */
+function refreshAllUserCaches() {
+  try {
+    Logger.log('=== REFRESH ALL USER CACHES START ===');
+
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var sheet = ss.getSheetByName('SenaraiGuru');
+
+    if (!sheet) {
+      return { success: false, error: 'Sheet SenaraiGuru not found' };
+    }
+
+    var data = sheet.getDataRange().getValues();
+    var successCount = 0;
+    var errorCount = 0;
+
+    // Skip header row, start from row 1
+    for (var i = 1; i < data.length; i++) {
+      var row = data[i];
+      var email = row[0];
+
+      if (!email) continue; // Skip empty rows
+
+      try {
+        var userInfo = {
+          authorized: true,
+          emel_guru: email,
+          nama_guru: row[1],
+          panggilan: row[2],
+          jawatan: row[3],
+          sapaan: row[4],
+          url_foto: sanitizePhotoUrl(row[5]),
+          ia_pengesah_rph: String(row[6]).toLowerCase() === 'ya',
+          ia_pentadbir_sekolah: String(row[7]).toLowerCase() === 'ya',
+          ia_pengurus_nizom: String(row[8]).toLowerCase() === 'ya',
+          ia_pelawat: String(row[9]).toLowerCase() === 'ya',
+          tema_ui: row[10],
+          id_gsheet_rph: row[12],
+          id_gdrive_folder: row[13],
+        };
+
+        var cacheKey = getUserInfoCacheKey(email);
+        robustCacheSet(cacheKey, userInfo, 21600); // 6 hours TTL (consistent with other caches)(consistent with other caches)
+        successCount++;
+      } catch (error) {
+        Logger.log('Error caching user ' + email + ': ' + error.toString());
+        errorCount++;
+      }
+    }
+
+    Logger.log('=== REFRESH ALL USER CACHES COMPLETE ===');
+    Logger.log('✓ Cached: ' + successCount + ' users');
+    Logger.log('✗ Errors: ' + errorCount + ' users');
+
+    return {
+      success: true,
+      message: 'Cached ' + successCount + ' users',
+      successCount: successCount,
+      errorCount: errorCount,
+    };
+  } catch (error) {
+    Logger.log('ERROR in refreshAllUserCaches: ' + error.toString());
+    return { success: false, error: error.toString() };
+  }
+}
+
+/**
+ * API: Refresh all user caches (Admin only)
+ * Accessible from admin panel
+ */
+function apiRefreshAllUserCaches() {
+  return refreshAllUserCaches();
 }
 
 // ==========================================
@@ -685,7 +835,48 @@ function loadSchoolInfoFromSheet() {
  * @returns {object} School information
  */
 function getSchoolInfo() {
-  return robustCacheGet('school_info', loadSchoolInfoFromSheet);
+  // FIXED: Safe fallback for web app users (no container access)
+  var info = robustCacheGet('school_info', function () {
+    try {
+      return loadSchoolInfoFromSheet();
+    } catch (e) {
+      Logger.log('getSchoolInfo: Container access failed (expected for web apps): ' + e.toString());
+      return null; // Return null - will use default values below
+    }
+  });
+
+  // Ensure consistent field names for backward compatibility
+  if (info) {
+    // Map to both old and new field names for compatibility
+    return {
+      // New field names (from MaklumatSekolah)
+      nama_sekolah: info.nama_sekolah || '',
+      emel_sekolah: info.emel_sekolah || '',
+      tahun_persekolahan: info.tahun_persekolahan || '',
+      hari_cuti_minggu: info.hari_cuti_minggu || '',
+      tarikh_mula_persekolahan: info.tarikh_mula_persekolahan || '',
+      tarikh_akhir_persekolahan: info.tarikh_akhir_persekolahan || '',
+      id_gsheet_rph: info.id_gsheet_rph || '',
+      id_gdrive_folder_rph: info.id_gdrive_folder_rph || '',
+      id_gdrive_folder_salinan: info.id_gdrive_folder_salinan || '',
+      id_gcalendar_rph: info.id_gcalendar_rph || '',
+      id_gchat_rph: info.id_gchat_rph || '',
+      id_gdoc_templat_rph: info.id_gdoc_templat_rph || '',
+      // Old field names for backward compatibility
+      school_name: info.nama_sekolah || '',
+      start_date: info.tarikh_mula_persekolahan || '',
+      last_day: info.tarikh_akhir_persekolahan || '',
+      year: info.tahun_persekolahan || '',
+    };
+  }
+
+  return {
+    nama_sekolah: '',
+    school_name: '',
+    start_date: '',
+    last_day: '',
+    year: '',
+  };
 }
 
 /**
@@ -738,23 +929,42 @@ function apiGetSchoolInfo() {
  * Call this from Apps Script Editor to populate all caches
  */
 function initializeRobustCaches() {
-  Logger.log('Initializing robust cache system...');
+  Logger.log('=== INITIALIZING ROBUST CACHES ===');
 
-  var result = refreshAllCaches();
+  // 1. School Info
+  var schoolInfo = loadSchoolInfoFromSheet();
+  robustCacheSet('school_info', schoolInfo, 21600);
+  Logger.log('✓ School Info cached');
 
-  Logger.log('Cache initialization result:');
-  Logger.log(JSON.stringify(result, null, 2));
+  // 2. Mata Pelajaran
+  var mataPelajaran = loadMataPelajaranFromSheet();
+  robustCacheSet('mata_pelajaran_map', mataPelajaran, 21600);
+  Logger.log('✓ Mata Pelajaran cached');
+
+  // 3. Calendar Weeks
+  var weeks = generateCalendarWeeks();
+  robustCacheSet('calendar_weeks', weeks, 21600);
+  Logger.log('✓ Calendar Weeks cached');
+
+  // 3.1 Class List
+  var classList = loadClassListFromSheet();
+  robustCacheSet('class_list', classList, 21600);
+  Logger.log('✓ Class List cached');
+
+  // 4. All User Info
+  var userCacheResult = refreshAllUserCaches();
+  Logger.log('✓ User Caches: ' + userCacheResult.message);
 
   // Verify health
   var health = validateCacheHealth();
   Logger.log('Cache health after initialization:');
   Logger.log(JSON.stringify(health, null, 2));
 
-  Logger.log('✅ Robust cache system initialized successfully!');
+  Logger.log('=== INITIALIZATION COMPLETE ===');
 
   return {
     success: true,
-    initialized: result.refreshed,
+    userCacheResult: userCacheResult,
     health: health,
   };
 }
@@ -764,40 +974,69 @@ function initializeRobustCaches() {
  * Create time-driven trigger: Function=dailyCacheRefresh, Type=Day timer, Time=6am-7am
  */
 function dailyCacheRefresh() {
-  Logger.log('=== Daily Cache Refresh Started ===');
+  try {
+    Logger.log('=== DAILY CACHE REFRESH START ===');
 
-  var result = refreshAllCaches();
+    // 1. Refresh School Info
+    var schoolInfo = loadSchoolInfoFromSheet();
+    robustCacheSet('school_info', schoolInfo, 21600);
+    Logger.log('✓ School Info refreshed');
 
-  Logger.log('Cache refresh result:');
-  Logger.log(JSON.stringify(result, null, 2));
+    // 2. Refresh Mata Pelajaran
+    var mataPelajaran = loadMataPelajaranFromSheet();
+    robustCacheSet('mata_pelajaran_map', mataPelajaran, 21600);
+    Logger.log('✓ Mata Pelajaran refreshed');
 
-  // Also validate health
-  var health = validateCacheHealth();
-  if (health.status !== 'healthy') {
-    Logger.log('⚠️ WARNING: Cache health check detected issues after refresh');
-    Logger.log(JSON.stringify(health, null, 2));
+    // 3. Refresh Calendar Weeks
+    var weeks = generateCalendarWeeks();
+    robustCacheSet('calendar_weeks', weeks, 21600);
+    Logger.log('✓ Calendar Weeks refreshed');
 
-    // Optional: Send email to admin
-    var schoolInfo = getSchoolInfo();
-    if (schoolInfo.emel_sekolah) {
-      try {
-        MailApp.sendEmail({
-          to: schoolInfo.emel_sekolah,
-          subject: 'nizom RPH: Cache Health Warning',
-          body:
-            'Cache health check detected issues:\n\n' +
-            JSON.stringify(health, null, 2) +
-            '\n\nPlease check Apps Script execution logs for details.',
-        });
-      } catch (emailError) {
-        Logger.log('Failed to send health warning email: ' + emailError);
+    // 3.1 Refresh Class List
+    var classList = loadClassListFromSheet();
+    robustCacheSet('class_list', classList, 21600);
+    Logger.log('✓ Class List refreshed');
+
+    // 4. Refresh ALL User Caches
+    var userCacheResult = refreshAllUserCaches();
+    Logger.log('✓ User Caches: ' + userCacheResult.message);
+
+    // 5. Validate health after refresh
+    var health = validateCacheHealth();
+    if (health.status !== 'healthy') {
+      Logger.log('⚠️ WARNING: Cache health check detected issues after refresh');
+      Logger.log(JSON.stringify(health, null, 2));
+
+      // Optional: Send email to admin
+      if (schoolInfo.emel_sekolah) {
+        try {
+          MailApp.sendEmail({
+            to: schoolInfo.emel_sekolah,
+            subject: 'nizom RPH: Cache Health Warning',
+            body:
+              'Cache health check detected issues:\n\n' +
+              JSON.stringify(health, null, 2) +
+              '\n\nPlease check Apps Script execution logs for details.',
+          });
+        } catch (emailError) {
+          Logger.log('Failed to send health warning email: ' + emailError);
+        }
       }
+    } else {
+      Logger.log('✅ Daily cache refresh completed successfully');
     }
-  } else {
-    Logger.log('✅ Daily cache refresh completed successfully');
-  }
 
-  return result;
+    Logger.log('=== DAILY CACHE REFRESH COMPLETE ===');
+    return {
+      success: true,
+      message: 'Daily cache refresh completed',
+      health: health,
+      userCacheResult: userCacheResult,
+    };
+  } catch (error) {
+    Logger.log('ERROR in dailyCacheRefresh: ' + error.toString());
+    return { success: false, error: error.toString() };
+  }
 }
 
 /**
@@ -1080,21 +1319,29 @@ function getContainerSheetRPH() {
 }
 
 // -- ACCESSORS UNTUK PRIVATE SHEET (Milik Guru) --
+/**
+ * Get teacher's Google Sheet ID from cache (NO container sheet access)
+ * Uses robust cache system to avoid permission issues for regular users
+ * @param {string} email - Teacher email
+ * @returns {string|null} Google Sheet ID or null
+ */
 function getTeacherSheetId(email) {
   if (!email) return null;
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var sheet = ss.getSheetByName('SenaraiGuru');
-  var data = sheet.getDataRange().getValues();
-  var searchEmail = String(email).trim().toLowerCase();
 
-  for (var i = 1; i < data.length; i++) {
-    var rowEmail = String(data[i][0] || '')
-      .trim()
-      .toLowerCase();
-    if (rowEmail === searchEmail) {
-      return data[i][12]; // Col M: id_gsheet_rph
-    }
+  // FIXED: Cache-only read for web app users
+  // Web app context has NO active spreadsheet
+  // Cache must be populated by dailyCacheRefresh() trigger
+  var cacheKey = getUserInfoCacheKey(email);
+  var userInfo = robustCacheGet(cacheKey, null); // No fallback - cache only
+
+  if (userInfo && userInfo.id_gsheet_rph) {
+    return userInfo.id_gsheet_rph;
   }
+
+  // Cache miss - log warning and return null
+  // Admin must run dailyCacheRefresh() or refreshUserInfoCache(email)
+  Logger.log('WARNING: getTeacherSheetId cache miss for ' + email);
+  Logger.log('Cache must be refreshed by admin via dailyCacheRefresh() trigger');
   return null;
 }
 
@@ -1248,52 +1495,95 @@ function apiCheckTeacherSheet(payload) {
   }
 }
 
+/**
+ * Get teacher's Jadual sheet with comprehensive error handling
+ * Returns null if any error occurs (sheet not found, permission denied, etc)
+ */
 function getTeacherSheetJadual(email) {
-  var ss = getTeacherSpreadsheet(email);
-  var sheet = ss.getSheetByName('JadualGuru');
-  if (!sheet) {
-    // Fallback init if missing
-    sheet = ss.insertSheet('JadualGuru');
-    sheet.appendRow([
-      'id',
-      'emel_guru',
-      'nama_jadual',
-      'jadual_bermula',
-      'jadual_berakhir',
-      'hari',
-      'mata_pelajaran',
-      'kelas',
-      'masa',
-      'perkara_rph',
-    ]);
+  try {
+    var ss = getTeacherSpreadsheet(email);
+    if (!ss) {
+      Logger.log('getTeacherSheetJadual: No spreadsheet returned for ' + email);
+      return null;
+    }
+
+    var sheet = ss.getSheetByName('JadualGuru');
+    if (!sheet) {
+      // Try fallback to 'Jadual' (old naming)
+      sheet = ss.getSheetByName('Jadual');
+      if (!sheet) {
+        Logger.log('getTeacherSheetJadual: Sheet not found for ' + email + ', attempting to create');
+        try {
+          sheet = ss.insertSheet('JadualGuru');
+          sheet.appendRow([
+            'id',
+            'emel_guru',
+            'nama_jadual',
+            'jadual_bermula',
+            'jadual_berakhir',
+            'hari',
+            'mata_pelajaran',
+            'kelas',
+            'masa',
+            'perkara_rph',
+          ]);
+        } catch (createError) {
+          Logger.log('getTeacherSheetJadual: Failed to create sheet - ' + createError.toString());
+          return null;
+        }
+      }
+    }
+    return sheet;
+  } catch (e) {
+    Logger.log('getTeacherSheetJadual failed for ' + email + ': ' + e.toString());
+    return null;
   }
-  return sheet;
 }
 
+/**
+ * Get teacher's RPH sheet with comprehensive error handling
+ * Returns null if any error occurs (sheet not found, permission denied, etc)
+ */
 function getTeacherSheetRPH(email) {
-  var ss = getTeacherSpreadsheet(email);
-  var sheet = ss.getSheetByName('RPH');
-  if (!sheet) {
-    sheet = ss.insertSheet('RPH');
-    sheet.appendRow([
-      'id',
-      'id_jadual',
-      'emel_guru',
-      'tarikh',
-      'mata_pelajaran',
-      'kelas',
-      'masa',
-      'bahasa',
-      'rph',
-      'refleksi',
-      'catatan',
-      'tarikh_hantar',
-      'tarikh_pengesahan',
-      'emel_pengesah',
-      'pbd',
-    ]);
+  try {
+    var ss = getTeacherSpreadsheet(email);
+    if (!ss) {
+      Logger.log('getTeacherSheetRPH: No spreadsheet returned for ' + email);
+      return null;
+    }
+
+    var sheet = ss.getSheetByName('RPH');
+    if (!sheet) {
+      Logger.log('getTeacherSheetRPH: Sheet not found for ' + email + ', attempting to create');
+      try {
+        sheet = ss.insertSheet('RPH');
+        sheet.appendRow([
+          'id',
+          'id_jadual',
+          'emel_guru',
+          'tarikh',
+          'mata_pelajaran',
+          'kelas',
+          'masa',
+          'bahasa',
+          'rph',
+          'refleksi',
+          'catatan',
+          'tarikh_hantar',
+          'tarikh_pengesahan',
+          'emel_pengesah',
+          'pbd',
+        ]);
+      } catch (createError) {
+        Logger.log('getTeacherSheetRPH: Failed to create sheet - ' + createError.toString());
+        return null;
+      }
+    }
+    return sheet;
+  } catch (e) {
+    Logger.log('getTeacherSheetRPH failed for ' + email + ': ' + e.toString());
+    return null;
   }
-  return sheet;
 }
 
 // ==========================================
@@ -1423,8 +1713,9 @@ function loadMataPelajaranFromSheet() {
     var lang = String(row[2]).trim();
     var sidebarStr = String(row[3]).trim();
 
-    // Kunci unik: "Subject_Form" (Contoh: "Bahasa Arab_1")
-    var key = subject + '_' + form;
+    // Kunci unik: "Subject|Form" (Contoh: "Bahasa Arab|1")
+    // NOTE: Legacy format preferred because it doesn't pollute UI labels.
+    var key = subject + '|' + form;
 
     configMap[key] = {
       bahasa: lang,
@@ -1448,7 +1739,60 @@ function loadMataPelajaranFromSheet() {
  * @returns {object} Mata pelajaran configuration map
  */
 function getCachedMataPelajaranMap() {
-  return robustCacheGet('matapelajaran_map', loadMataPelajaranFromSheet);
+  // FIXED: Safe fallback for web app users (no container access)
+  return robustCacheGet('matapelajaran_map', function () {
+    try {
+      return loadMataPelajaranFromSheet();
+    } catch (e) {
+      Logger.log('getCachedMataPelajaranMap: Container access failed (expected for web apps): ' + e.toString());
+      return {}; // Return empty config - client can handle gracefully
+    }
+  });
+}
+
+/**
+ * Load class list directly from KelasMurid sheet (authoritative source)
+ * This is a Level 3 fallback - only admin/owner with container access can execute successfully.
+ * @returns {string[]} Sorted unique class list
+ */
+function loadClassListFromSheet() {
+  try {
+    var sheetKM = getSheetKelasMurid();
+    if (!sheetKM) {
+      return [];
+    }
+    var dataKM = sheetKM.getDataRange().getValues().slice(1); // Skip header
+    var seenC = {};
+    var classes = [];
+    dataKM.forEach(function (row) {
+      var c = String(row[0] || '').trim();
+      if (c && !seenC[c]) {
+        seenC[c] = true;
+        classes.push(c);
+      }
+    });
+    classes.sort();
+    return classes;
+  } catch (e) {
+    Logger.log('loadClassListFromSheet failed: ' + e.toString());
+    return [];
+  }
+}
+
+/**
+ * Get cached class list using robust cache system.
+ * Regular web app users will read from cache only; admin refresh populates it.
+ * @returns {string[]} Sorted class list
+ */
+function getCachedClassList() {
+  return robustCacheGet('class_list', function () {
+    try {
+      return loadClassListFromSheet();
+    } catch (e) {
+      Logger.log('getCachedClassList: Container access failed (expected for web apps): ' + e.toString());
+      return [];
+    }
+  });
 }
 
 // ==========================================
@@ -1463,12 +1807,14 @@ function hapusCacheSenaraiMinggu() {
   // Clear all robust caches
   robustCacheInvalidate('calendar_weeks');
   robustCacheInvalidate('matapelajaran_map');
+  robustCacheInvalidate('class_list');
 
-  // Clear legacy UserCache entries
-  var cache = CacheService.getUserCache();
+  // Clear legacy ScriptCache entries (shared)
+  var cache = CacheService.getScriptCache();
   cache.remove('weeks_list');
   cache.remove('matapelajaran_config');
   cache.remove('jadual_dropdown_options');
+  cache.remove('class_list');
 
   // Update cache version for client-side sync
   var cacheVersion = new Date().getTime();
@@ -1493,7 +1839,7 @@ function apiGetCacheStatus() {
   var robustCaches = {};
 
   // Check robust cache entries
-  var cacheKeys = ['school_info', 'matapelajaran_map', 'calendar_weeks'];
+  var cacheKeys = ['school_info', 'matapelajaran_map', 'calendar_weeks', 'class_list'];
 
   cacheKeys.forEach(function (key) {
     robustCaches[key] = {
@@ -1512,17 +1858,31 @@ function apiGetCacheStatus() {
 
 /**
  * API: Validate cache health and auto-recover
- * Can be called by admin or triggered automatically
+ * ADMIN ONLY - Auto-recovery requires sheet access
  */
 function apiValidateCacheHealth() {
+  var userInfo = getUserInfoLightweight();
+  if (!userInfo.ia_pengurus_nizom) {
+    return {
+      success: false,
+      error: 'Akses Ditolak. Hanya Pengurus nizom dibenarkan.',
+    };
+  }
   return validateCacheHealth();
 }
 
 /**
  * API: Force refresh all critical caches
- * Should be called when admin updates school info, subjects, or calendar
+ * ADMIN ONLY - Requires sheet access to reload data
  */
 function apiRefreshAllCaches() {
+  var userInfo = getUserInfoLightweight();
+  if (!userInfo.ia_pengurus_nizom) {
+    return {
+      success: false,
+      error: 'Akses Ditolak. Hanya Pengurus nizom dibenarkan.',
+    };
+  }
   return refreshAllCaches();
 }
 
@@ -1711,7 +2071,15 @@ function generateCalendarWeeks() {
  * @returns {array} Array of week objects
  */
 function processCalendarWeeks() {
-  return robustCacheGet('calendar_weeks', generateCalendarWeeks);
+  // FIXED: Safe fallback for web app users (no container access)
+  return robustCacheGet('calendar_weeks', function () {
+    try {
+      return generateCalendarWeeks();
+    } catch (e) {
+      Logger.log('processCalendarWeeks: Container access failed (expected for web apps): ' + e.toString());
+      return []; // Return empty weeks - client can handle gracefully
+    }
+  });
 }
 
 // ==========================================
@@ -1771,21 +2139,29 @@ function parseRPHMarkdownSim(md) {
 // 14. HELPER FOLDER GURU
 // ==========================================
 
+/**
+ * Get teacher's Google Drive folder ID from cache (NO container sheet access)
+ * Uses robust cache system to avoid permission issues for regular users
+ * @param {string} email - Teacher email
+ * @returns {string|null} Google Drive folder ID or null
+ */
 function getTeacherFolderId(email) {
   if (!email) return null;
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var sheet = ss.getSheetByName('SenaraiGuru');
-  var data = sheet.getDataRange().getValues();
-  var searchEmail = String(email).trim().toLowerCase();
 
-  for (var i = 1; i < data.length; i++) {
-    var rowEmail = String(data[i][0] || '')
-      .trim()
-      .toLowerCase();
-    if (rowEmail === searchEmail) {
-      return data[i][13]; // Kolum N (Index 13)
-    }
+  // FIXED: Cache-only read for web app users
+  // Web app context has NO active spreadsheet
+  // Cache must be populated by dailyCacheRefresh() trigger
+  var cacheKey = getUserInfoCacheKey(email);
+  var userInfo = robustCacheGet(cacheKey, null); // No fallback - cache only
+
+  if (userInfo && userInfo.id_gdrive_folder) {
+    return userInfo.id_gdrive_folder;
   }
+
+  // Cache miss - log warning and return null
+  // Admin must run dailyCacheRefresh() or refreshUserInfoCache(email)
+  Logger.log('WARNING: getTeacherFolderId cache miss for ' + email);
+  Logger.log('Cache must be refreshed by admin via dailyCacheRefresh() trigger');
   return null;
 }
 
@@ -2438,7 +2814,7 @@ function setupRphSyncTrigger() {
  * Dipanggil oleh Time Trigger setiap 5 minit
  */
 function processAllQueues() {
-  Logger.log('=== Starting Combined Queue Processing (Jadual + RPH) ===');
+  Logger.log('=== Starting Combined Queue Processing (Jadual + RPH + Profil) ===');
 
   // Process Jadual Queue
   try {
@@ -2452,6 +2828,13 @@ function processAllQueues() {
     processRphQueue();
   } catch (e) {
     Logger.log('Error processing RPH queue: ' + e.message);
+  }
+
+  // Process Profil Queue
+  try {
+    processProfilQueue();
+  } catch (e) {
+    Logger.log('Error processing Profil queue: ' + e.message);
   }
 
   Logger.log('=== Combined Queue Processing Complete ===');

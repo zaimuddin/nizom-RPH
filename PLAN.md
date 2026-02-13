@@ -1,6 +1,6 @@
 # PLAN: Peningkatan Perceived Performance nizom RPH
 
-**TL;DR:** Transformasi sistem nizom RPH dari pengalaman loading halaman penuh (blocking) kepada aplikasi progressive loading yang moden. Pengguna akan melihat interface dengan segera (FCP < 1s), sementara data dimuat secara bertahap di background dengan skeleton UI. Sasaran: 60-70% peningkatan perceived performance melalui async resource loading, API batching, state management optimization, dan migrasi kepada precompiled JSX.
+**TL;DR:** Transformasi sistem nizom RPH dari pengalaman loading halaman penuh (blocking) kepada aplikasi progressive loading yang moden. Pengguna akan melihat interface dengan segera (FCP < 1s), sementara data dimuat secara bertahap di background dengan skeleton UI. Sasaran: 60-70% peningkatan perceived performance melalui async resource loading, API batching, state management optimization.
 
 ---
 
