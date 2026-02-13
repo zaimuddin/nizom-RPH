@@ -1377,10 +1377,24 @@
               dispatch({ type: 'SET_LOADING_STAGE', payload: 'fetching' });
 
               // Hantar parameter ke server: apiGetRPHContext(needSubjectConfig, needWeeksData)
-              google.script.run.withSuccessHandler((ctx) => {
-                initData(ctx, localWeeks, localConfig, needWeeks, needConfig);
-                dispatch({ type: 'SET_LOADING_STAGE', payload: 'complete' });
-              }).apiGetRPHContext(needConfig, needWeeks);
+              google.script.run
+                .withSuccessHandler((ctx) => {
+                  if (ctx && ctx.success === false) {
+                    console.error('ERROR apiGetRPHContext (server returned error):', ctx);
+                    Swal.fire('Ralat', ctx.error || 'Gagal memuatkan konteks RPH.', 'error');
+                    dispatch({ type: 'SET_LOADING', payload: false });
+                    return;
+                  }
+
+                  initData(ctx, localWeeks, localConfig, needWeeks, needConfig);
+                  dispatch({ type: 'SET_LOADING_STAGE', payload: 'complete' });
+                })
+                .withFailureHandler((err) => {
+                  console.error('FAILURE apiGetRPHContext:', err);
+                  Swal.fire('Ralat', 'Gagal memuatkan konteks RPH: ' + (err?.message || err), 'error');
+                  dispatch({ type: 'SET_LOADING', payload: false });
+                })
+                .apiGetRPHContext(needConfig, needWeeks);
             } else {
               Swal.fire('Akses Ditolak', 'Emel anda tidak didaftarkan.', 'error');
             }
@@ -1462,6 +1476,17 @@
       };
 
       const initData = (ctx, cachedWeeks = [], cachedConfig = {}, wasWeeksRequested = true, wasConfigRequested = true) => {
+        console.log('DEBUG initData - RECEIVED ctx:', {
+          hasWeeks: !!ctx?.weeks,
+          weeksLength: ctx?.weeks?.length || 0,
+          hasSchedules: !!ctx?.schedules,
+          schedulesLength: ctx?.schedules?.length || 0,
+          firstSchedule: ctx?.schedules?.[0] || 'N/A',
+          hasRphEntries: !!ctx?.rphEntries,
+          rphEntriesLength: ctx?.rphEntries?.length || 0,
+          hasDefaultWeekValue: !!ctx?.defaultWeekValue
+        });
+
         // Merging cached data with server data
         let finalWeeks = cachedWeeks && cachedWeeks.length > 0 ? cachedWeeks : weeks;
         if (ctx.weeks && ctx.weeks.length > 0) {
@@ -1546,6 +1571,11 @@
 
         dispatch({ type: 'SET_ALL_SCHEDULES', payload: ctx.schedules });
         const clsOpts = filterClassOptions(finalWeekValue, ctx.schedules, finalWeeks);
+        console.log('DEBUG initData - clsOpts after filter:', {
+          length: clsOpts.length,
+          firstOption: clsOpts[0] || 'N/A',
+          willCallLoadRPHForView: clsOpts.length > 0 && !!finalWeekValue
+        });
         let finalClassId = 'none';
 
         if (clsOpts.length === 0) {
@@ -1644,7 +1674,7 @@
         return { headers: uniqueHeaders, contentMap };
       };
       const extractFormFromClassName = (className) => { const match = className.match(/\d+/); return match ? match[0] : className.trim(); };
-      const getSubjectConfigKey = (subject, className) => { const form = extractFormFromClassName(className); return `${subject}_${form}`; };
+      const getSubjectConfigKey = (subject, className) => { const form = extractFormFromClassName(className); return `${subject}|${form}`; };
       const mapLanguageLabelToCode = (label) => { const entry = Object.entries(langKeyMap).find(([key, val]) => val === label); return entry ? entry[0] : 'BM'; };
       const formatDateYMDLocal = (date) => {
         const d = new Date(date);

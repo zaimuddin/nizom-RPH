@@ -30,4 +30,21 @@ Get-ChildItem -Path $root -File -Force | Where-Object {
 }
 
 Set-Location -Path $target
-clasp --user smkppa push
+try {
+  clasp --user smkppa push -ErrorAction Stop
+  Write-Output "Push completed successfully"
+} catch {
+  Write-Error "clasp push failed: $_"
+  exit 1
+}
+
+# Update the deployment after a successful push
+$deploymentId = 'AKfycbxg4XYF742ecYXmmULTMNsTXALxPnzdW0C98q41v6pGiNcBirEBAEjjry1Lq2ARwFunPg'
+Write-Output "Running clasp update-deployment $deploymentId"
+try {
+  clasp --user smkppa update-deployment $deploymentId -ErrorAction Stop
+  Write-Output "Deployment update completed successfully"
+} catch {
+  Write-Error "clasp update-deployment failed: $_"
+  exit 1
+}

@@ -9,6 +9,7 @@ This guide provides comprehensive information for AI agents working on the **niz
 **nizom RPH** is a serverless web application built on Google Apps Script (GAS) platform for managing Daily Lesson Plans (Rancangan Pengajaran Harian - RPH) for teachers in Malaysia. The system leverages modern web technologies and AI integration to provide an efficient, user-friendly platform for educational content management.
 
 ### Key Technologies
+
 - **Runtime**: Google Apps Script (V8 engine)
 - **Database**: Google Sheets (multi-tenant architecture with container spreadsheets)
 - **Frontend**: React 19 (via CDN, no build step) - using `umd-react`
@@ -22,22 +23,26 @@ This guide provides comprehensive information for AI agents working on the **niz
 ### Performance Achievements
 
 ### Loading Time Improvements
+
 - **60-70% reduction** in perceived loading time through progressive loading
 - **40-50% faster initial HTML response** through server optimization
 - **200-300ms static shell display** before React hydrates
 - **FCP improvement 30-40%** (2.5s → 0.8s desktop, 5s → 1.5s mobile)
 
 ### Server Round Trips
+
 - **50-60% fewer server round trips** through API batching
 - **Multiple API calls in single round trip** reduces latency
 - **Batch request handler** processes multiple operations efficiently
 
 ### Data Transfer Reduction
+
 - **60-80% data transfer reduction** through intelligent filtering
 - **Staged data loading** only loads what's needed when needed
 - **Progressive enhancement** improves perceived performance
 
 ### State Management Efficiency
+
 - **96% reduction** in useState declarations through useReducer migration
 - **Centralized state management** with React Context
 - **Optimized re-renders** through memoization
@@ -49,6 +54,7 @@ This guide provides comprehensive information for AI agents working on the **niz
 - **96% reduction** in useState declarations through useReducer migration
 
 ### Core Features
+
 1. Teacher profile management with role-based access control
 2. Weekly schedule configuration with drag-and-drop interface
 3. AI-assisted RPH content generation using Google Gemini 2.5 Flash
@@ -65,6 +71,7 @@ This guide provides comprehensive information for AI agents working on the **niz
 14. Multi-language content generation support
 
 ### Core Features
+
 1. Teacher profile management
 2. Weekly schedule configuration
 3. AI-assisted RPH content generation
@@ -80,11 +87,18 @@ This guide provides comprehensive information for AI agents working on the **niz
 
 ```
 nizom-RPH/
-├── Code.js                    # Main backend logic (3400+ lines)
+├── Code.js                    # Core backend logic (Routing, Auth, Shared Utils)
+├── Code_Entri.js              # RPH Entry logic (apiGetRPHContext, apiSimpanRPH)
+├── Code_Jadual.js             # Schedule management (simpanJadual, apiGetLatestJadual)
+├── Code_Pantau.js             # Monitoring & Verification (apiGetPemantauanData)
+├── Code_Profil.js             # Profile management (apiSimpanProfil)
+├── Code_Rekod.js              # Records, Doc Gen, Email (apiGetRekodRPHData)
+├── Code_Urusnizom.js          # Admin management (Teachers, School Info)
 ├── GSFunc.js                  # Custom Google Sheets functions
-├── appsscript.json           # Apps Script configuration
-├── .clasp.json               # CLASP deployment configuration
-├── index.html                 # Dashboard
+├── QueueSystemUtils.js        # Queue system for async operations
+├── appsscript.json            # Apps Script configuration
+├── .clasp.json                # CLASP deployment configuration
+├── index.html                 # Dashboard & Client-side Router
 ├── RPH_Entri.html             # RPH entry page with markdown editor
 ├── RPH_Jadual.html            # Schedule configuration page
 ├── RPH_Pantau.html            # Monitoring/verification page
@@ -93,142 +107,88 @@ nizom-RPH/
 ├── RPH_Urusnizom.html         # System administration page
 ├── GEMINI.md                  # Codebase documentation
 ├── PLAN.md                    # Performance optimization roadmap
-├── PHASE_1.4_IMPLEMENTATION.md # Progressive loading implementation
-├── PHASE_2_IMPLEMENTATION.md   # API optimization implementation
-├── PHASE_3_IMPLEMENTATION.md   # State management optimization
-├── PHASE_3.1_COMPLETION_REPORT.md # State management migration completion
 ├── StrukturGoogleSheetContainer.md # Google Sheets database structure
 ├── .vscode/                   # VS Code settings and tasks
-├── .history/                  # File history backups
-├── .codersinflow/             # Code analysis tools
 └── AGENTS.md                  # This file
 ```
 
 ### Configuration Files
+
 - **`appsscript.json`**: Apps Script configuration (timezone, runtime, web app settings)
 - **`.clasp.json`**: CLASP configuration for deployment and file management
 - **`.gemini/settings.json`**: AI integration settings and API key storage
 
 ### Development Environment
+
 - **VS Code Integration**: Development settings and tasks for local development
 - **File History**: Backup system for tracking changes and rollbacks
 - **Code Analysis**: Tools for code quality and performance analysis
 
 ---
 
-## Backend Architecture (Code.js)
+## Backend Architecture
 
-### Function Organization
+### Modularized Architecture (Code\_\*.js)
 
-The backend is organized into several functional modules:
+The backend logic has been split from a monolithic `Code.js` into functional modules for better maintainability:
 
-#### 1. **Routing & Authentication** (Lines 7-78)
-- `doGet(e)`: Main entry point, handles URL routing and authentication
-- `include(filename)`: Template inclusion helper
-- `getUserInfo()`: Fetches user details from SenaraiGuru sheet
-- **Pages**: index, jadual, entri, pantau, profil, rekod, urusnizom
+#### 1. **Core & Routing (`Code.js`)**
 
-#### 2. **User Profile & School Management** (Lines 127-615)
-- `apiGetUserInfo()`: Get current user profile
-- `apiSimpanProfil()`: Update teacher profile
-- `apiGetSchoolInfo()`: Get school information
-- `apiSaveSchoolInfo()`: Update school information
-- `apiGetSchoolSettings()`: Get school settings
-- `reloadSchoolInfoCache()`: Reload school info cache
+- `doGet(e)`: Central router handling page navigation and auth checks.
+- `getUserInfo()`: Retrieves user profile and acts as the auth gatekeeper.
+- `robustCacheGet/Set`: Implements a 3-level caching system (ScriptCache -> ScriptProperties -> Sheet).
+- `apiBatchRequest`: Handles batched API calls to reduce server round-trips.
 
-#### 3. **Teacher Management** (Lines 346-722)
-- `apiGetTeacherList()`: Get list of all teachers
-- `apiRegisterTeacher()`: Register new teacher
-- `apiUpdateTeacher()`: Update teacher details
-- `apiDeleteTeacher()`: Remove teacher from system
-- `apiUpdateTeacherStatusBatch()`: Batch update teacher status
-- `apiGenerateInfrastructureBatch()`: Batch create infrastructure for teachers
-- `ensureTeacherInfrastructure()`: Ensure teacher has required spreadsheets
+#### 2. **RPH Entry Module (`Code_Entri.js`)**
 
-#### 4. **Container Spreadsheet System** (Lines 723-851)
-- `getContainerSheetJadual()`: Access master schedule sheet
-- `getContainerSheetRPH()`: Access master RPH sheet
-- `getTeacherSpreadsheet()`: Get teacher's individual spreadsheet
-- `getTeacherSheetId()`: Get teacher's spreadsheet ID
-- `getTeacherSheetJadual()`: Access teacher's schedule sheet
-- `getTeacherSheetRPH()`: Access teacher's RPH sheet
-- `syncJadualToContainer()`: Sync schedule to container
+- `apiGetRPHContext()`: "Heavy-lifting" function loading all context for the RPH editor (weeks, schedule, existing entries).
+- `apiSimpanRPH()`: Handles saving/updating RPH entries to the teacher's private sheet.
+- `apiCallGemini()`: Server-side integration with Gemini API.
 
-#### 5. **Schedule Management** (Lines 852-1286)
-- `simpanJadual()`: Save schedule configuration
-- `apiGetLatestJadual()`: Get most recent schedule
-- `apiGetSenaraiJadual()`: Get list of all schedules
-- `apiGetJadualByName()`: Get specific schedule by name
-- `apiGetMinStartDate()`: Get minimum start date for new schedule
-- `apiCanEditEndDate()`: Check if schedule end date is editable
-- `getTeacherSchedulesChronological()`: Get sorted teacher schedules
-- `getMinimumStartDateForTeacher()`: Calculate minimum valid start date
+#### 3. **Schedule Module (`Code_Jadual.js`)**
 
-#### 6. **Calendar & Date Utilities** (Lines 1149-1748)
-- `formatDateYMD()`: Format date to YYYY-MM-DD
-- `addDaysToDate()`: Add days to date string
-- `compareDates()`: Compare two date strings
-- `processCalendarWeeks()`: Process calendar into school weeks
-- `recreateCacheWeeksList()`: Rebuild week cache
-- `ensureKalendarDates()`: Ensure calendar has sufficient dates
-- `apiGetCutiList()`: Get holiday list
-- `apiSimpanCuti()`: Save holiday information
-- `getDayNameLocal()`: Get day name in local language
-- `formatDateDayMonth()`: Format date to DD MMM
+- `simpanJadual()`: Saves schedule configurations.
+- `apiGetLatestJadual()`: Intelligent retrieval of the active schedule based on current date.
+- `apiGetJadualDropdownOptions()`: Provides cached options for subjects and classes.
 
-#### 7. **Subject & Class Management** (Lines 1287-1316)
-- `getSheetMataPelajaran()`: Access subjects sheet
-- `getSheetKelasMurid()`: Access classes/students sheet
-- `getCachedMataPelajaranMap()`: Get cached subject configuration
-- `hapusCacheSenaraiMinggu()`: Clear week list cache
+#### 4. **Monitoring Module (`Code_Pantau.js`)**
 
-#### 8. **RPH Context & Data Loading** (Lines 1367-1871)
-- `apiGetRPHContext()`: Load all data for RPH entry page
-- `apiGetRekodRPHData()`: Get historical RPH records
-- `apiGetPemantauanData()`: Get monitoring data for verification
+- `apiGetPemantauanData()`: Aggregates RPH data for verification views.
+- `apiVerifyRPH()`: Handles the verification action by admins/verifiers.
 
-#### 9. **RPH Saving & Syncing** (Lines 1871-2478)
-- `apiSimpanRPH()`: Save RPH entries
-- `apiSyncRPH()`: Sync RPH data between spreadsheets
-- `parseRPHMarkdownSim()`: Parse RPH markdown content
+#### 5. **Profile Module (`Code_Profil.js`)**
 
-#### 10. **AI Integration** (Lines 2419-2478)
-- `apiCallGemini()`: Call Gemini AI API for content generation
-- API Key stored in ScriptProperties
-- JSON response processing with markdown cleanup
+- `apiSimpanProfil()`: Updates teacher profile details.
 
-#### 11. **Verification System** (Lines 2748-2786)
-- `apiVerifyRPH()`: Verify RPH submissions
-- Only accessible by users with "ia_pengesah_rph" or "ia_pentadbir_sekolah" role
+#### 6. **Records & Doc Gen (`Code_Rekod.js`)**
 
-#### 12. **Document Generation** (Lines 2787-3329)
-- `createRphDoc()`: Generate Google Docs for RPH
-- `wujudkanDocTemplatRPH()`: Create RPH document template
-- `appendRphObject()`: Append RPH content to document
-- `appendRphTable()`: Append markdown tables to document
-- `formatRphDateWithDay()`: Format date with day name
-- `getTeacherFolderId()`: Get teacher's Google Drive folder ID
+- `apiGetRekodRPHData()`: Retrieves historical RPH data for the records view.
+- `createRphDoc()`: Generates formatted Google Docs from RPH data.
+- `apiSyncRPH()`: Queue-based synchronization of RPH data to the container sheet.
 
-#### 13. **Email System** (Lines 3360-3428)
-- `apiGetEmailSettings()`: Get email configuration
-- `apiSendRphEmail()`: Send RPH notification emails
+#### 7. **Admin Module (`Code_Urusnizom.js`)**
 
-#### 14. **Utilities** (Lines 3330-3359)
-- `apiCheckFileExists()`: Check if file exists in Google Drive
-- `apiGetJadualDropdownOptions()`: Get dropdown options for schedules
+- `apiGetSchoolSettings()` / `apiSaveSchoolInfo()`: Manages global school configuration.
+- `apiRegisterTeacher()` / `ensureTeacherInfrastructure()`: Handles new teacher onboarding and file creation.
+- `apiGetCutiList()` / `apiSimpanCuti()`: Manages the academic calendar and holidays.
+- `apiAuditAndSyncPermissions()`: Audits and syncs file permissions.
 
-### Performance Optimizations
-- **API Batching**: `apiBatchRequest()` allows multiple API calls in single round trip
-- **Progressive Loading**: Skeleton UIs with staged data loading
-- **State Management**: useReducer architecture with 96% reduction in useState declarations
-- **Cache Optimization**: CacheService for frequently accessed data (6-hour TTL)
-- **Container Sync**: Optimized synchronization between master and individual spreadsheets
+### Caching Strategy
+
+The system uses a **Robust Multi-Level Caching** strategy (`Code.js`):
+
+1.  **Level 1: ScriptCache**: Fast, transient memory (TTL 6 hours).
+2.  **Level 2: ScriptProperties**: Permanent key-value storage acting as a backup.
+3.  **Level 3: Sheet Fallback**: Authoritative source (Google Sheets) if both caches miss.
+
+This ensures high availability of critical data like School Info and Subject Lists even if `ScriptCache` is evicted.
 
 ---
 
 ## Frontend Architecture
 
 ### Technology Stack
+
 - **React 19**: Component-based UI via CDN - using `umd-react`
 - **Babel**: In-browser JSX transpilation
 - **Tailwind CSS**: Utility-first styling
@@ -239,6 +199,7 @@ The backend is organized into several functional modules:
 ### State Management Architecture
 
 ### useReducer Implementation
+
 The system uses React useReducer with Context API for centralized state management:
 
 ```javascript
@@ -246,18 +207,18 @@ The system uses React useReducer with Context API for centralized state manageme
 const initialState = {
   userData: null,
   isLoading: true,
-  loadingStage: 'initial',
-  error: null
+  loadingStage: "initial",
+  error: null,
 };
 
 // Reducer function
 function reducer(state, action) {
   switch (action.type) {
-    case 'SET_USER_DATA':
+    case "SET_USER_DATA":
       return { ...state, userData: action.payload, isLoading: false };
-    case 'SET_LOADING':
+    case "SET_LOADING":
       return { ...state, isLoading: action.payload };
-    case 'SET_ERROR':
+    case "SET_ERROR":
       return { ...state, error: action.payload };
     default:
       return state;
@@ -269,6 +230,7 @@ const [state, dispatch] = useReducer(reducer, initialState);
 ```
 
 ### Benefits Achieved
+
 - **96% reduction** in useState declarations (25+ → 1)
 - **Centralized state** with React Context
 - **Optimized re-renders** through memoization
@@ -276,12 +238,14 @@ const [state, dispatch] = useReducer(reducer, initialState);
 - **Easier testing** with pure reducer functions
 
 ### State Structure
+
 - `userData`: User profile and authentication data
 - `isLoading`: Loading state for async operations
 - `loadingStage`: Progressive loading stages
 - `error`: Error state for error handling
 
 ### Action Types
+
 - `SET_USER_DATA`: Set user profile data
 - `SET_LOADING`: Update loading state
 - `SET_ERROR`: Set error state
@@ -295,11 +259,13 @@ const [state, dispatch] = useReducer(reducer, initialState);
 ### Page Breakdown
 
 #### **index.html** - Dashboard
+
 - Main landing page after authentication
 - Quick navigation to all features
 - Displays user information and quick stats
 
 #### **RPH_Entri.html** - RPH Entry
+
 - Markdown editor for RPH content
 - AI-assisted content generation
 - Week and subject selection
@@ -307,28 +273,33 @@ const [state, dispatch] = useReducer(reducer, initialState);
 - Integration with Gemini API
 
 #### **RPH_Jadual.html** - Schedule Management
+
 - Weekly schedule configuration
 - Day-by-day time slot setup
 - Multiple schedule versions support
 - Drag-and-drop style interface
 
 #### **RPH_Pantau.html** - Monitoring & Verification
+
 - View all submitted RPH
 - Verify/approve RPH submissions
 - Filter by week, teacher, subject
 - Accessible by Verifiers and School Admins
 
 #### **RPH_Profil.html** - Teacher Profile
+
 - Edit personal information
 - Update school details
 - Change password (if implemented)
 
 #### **RPH_Rekod.html** - Historical Records
+
 - View past RPH submissions
 - Filter and search capabilities
 - Export functionality
 
 #### **RPH_Urusnizom.html** - System Administration
+
 - Teacher management (register, update, delete)
 - Batch operations
 - School settings management
@@ -380,13 +351,16 @@ const [state, dispatch] = useReducer(reducer, initialState);
 ### Container Spreadsheet System
 
 ### Architecture
+
 Each teacher has their own spreadsheet with:
+
 - **Jadual** sheet: Teacher's personal schedule
 - **RPH** sheet: Teacher's RPH submissions
 
 The master spreadsheet acts as a container that aggregates data from all teacher spreadsheets.
 
 ### Data Flow
+
 ```
 Master Spreadsheet (Read-heavy operations)
     ↓
@@ -396,6 +370,7 @@ Container Sync (Periodic synchronization)
 ```
 
 ### Synchronization Patterns
+
 - **Periodic sync trigger** (scheduled operations)
 - **Master spreadsheet reads** individual spreadsheets
 - **Data aggregation and validation** before sync
@@ -404,6 +379,7 @@ Container Sync (Periodic synchronization)
 - **Sync status logging** for monitoring
 
 ### Performance Considerations
+
 - **Individual spreadsheet creation** can be slow - implement async patterns
 - **Container sync operations** require careful error handling
 - **Cache invalidation** needed after sync operations
@@ -411,12 +387,14 @@ Container Sync (Periodic synchronization)
 - **Error recovery** for sync failures
 
 Each teacher has their own spreadsheet with:
+
 - **Jadual** sheet: Teacher's personal schedule
 - **RPH** sheet: Teacher's RPH submissions
 
 The master spreadsheet acts as a container that aggregates data from all teacher spreadsheets.
 
 ### Data Flow
+
 ```
 Master Spreadsheet (Read-heavy operations)
     ↓
@@ -426,6 +404,7 @@ Container Sync (Periodic synchronization)
 ```
 
 ### Cache Optimization
+
 - **Subject Configurations**: Cached in CacheService for 6 hours
 - **Week Lists**: Cached in CacheService for 6 hours
 - **School Information**: Cached in CacheService for 6 hours
@@ -435,23 +414,25 @@ Container Sync (Periodic synchronization)
 
 ## User Roles & Permissions
 
-| Role | Field in SenaraiGuru | Access |
-|------|---------------------|--------|
-| **Pengurus nizom** | `ia_pengurus_nizom` | Full system access (urusnizom) |
+| Role                  | Field in SenaraiGuru   | Access                                    |
+| --------------------- | ---------------------- | ----------------------------------------- |
+| **Pengurus nizom**    | `ia_pengurus_nizom`    | Full system access (urusnizom)            |
 | **Pentadbir Sekolah** | `ia_pentadbir_sekolah` | Monitoring, verification, school settings |
-| **Pengesah RPH** | `ia_pengesah_rph` | Verification of RPH submissions |
-| **Guru** | `ia_guru` | RPH entry, schedule management, profile |
+| **Pengesah RPH**      | `ia_pengesah_rph`      | Verification of RPH submissions           |
+| **Guru**              | `ia_guru`              | RPH entry, schedule management, profile   |
 
 ---
 
 ## API Conventions
 
 ### Function Naming
+
 - Backend API functions prefixed with `api` (e.g., `apiGetUserInfo()`)
 - Helper functions use descriptive names (e.g., `getSheetJadual()`)
 - Utility functions for data processing
 
 ### Server-Client Communication
+
 ```javascript
 // Client calls server
 google.script.run
@@ -468,35 +449,39 @@ return {
 ```
 
 ### Error Handling
+
 - Functions return error objects: `{ error: "Error message" }`
 - Client-side SweetAlert2 for error display
 - Server-side try-catch blocks for exception handling
 
 ### API Batching
+
 ```javascript
 // Client calls server
 google.script.run
   .withSuccessHandler(onSuccess)
   .withFailureHandler(onFailure)
-  .apiBatchRequest(JSON.stringify([
-    { method: "apiGetUserInfo", params: {} },
-    { method: "apiGetLatestJadual", params: {} },
-    { method: "apiGetRPHContext", params: { week: "1" } }
-  ]));
+  .apiBatchRequest(
+    JSON.stringify([
+      { method: "apiGetUserInfo", params: {} },
+      { method: "apiGetLatestJadual", params: {} },
+      { method: "apiGetRPHContext", params: { week: "1" } },
+    ]),
+  );
 
 // Server processes batch
 function apiBatchRequest(operationsJson) {
   var operations = JSON.parse(operationsJson);
   var results = {};
-  
-  operations.forEach(function(op, index) {
+
+  operations.forEach(function (op, index) {
     try {
       results[index] = this[op.method].apply(this, op.params);
     } catch (e) {
       results[index] = { success: false, error: e.toString() };
     }
   });
-  
+
   return results;
 }
 ```
@@ -506,6 +491,7 @@ function apiBatchRequest(operationsJson) {
 ## Code Style & Conventions
 
 ### JavaScript (Code.js)
+
 - Uses ES6+ syntax where compatible with GAS V8
 - Variable declarations: `var` (GAS convention), `const`, `let`
 - Function declarations: `function name() { }`
@@ -514,18 +500,20 @@ function apiBatchRequest(operationsJson) {
 - Line length: Keep reasonable (~80-120 chars)
 
 ### React Components
+
 - Functional components with hooks
-- JSX via Babel in-browser transpilation
-- State management with `useState`, `useEffect`
+- State management with `useReducer` + Context (dan 'DO NOT useState')
 - Props destructuring
 - Tailwind CSS classes for styling
 
 ### Custom Functions (GSFunc.js)
+
 - Must have `@customfunction` JSDoc tag
 - Type hints in JSDoc comments
 - Error handling for invalid inputs
 
 ### Performance Optimizations
+
 - **API Batching**: Multiple API calls in single round trip
 - **Progressive Loading**: Skeleton UIs with staged data loading
 - **State Management**: useReducer architecture with 96% reduction in useState declarations
@@ -537,6 +525,7 @@ function apiBatchRequest(operationsJson) {
 ## Key Workflows
 
 ### 1. Teacher Registration Flow
+
 ```
 1. Admin calls apiRegisterTeacher()
 2. ensureTeacherInfrastructure() creates:
@@ -548,6 +537,7 @@ function apiBatchRequest(operationsJson) {
 ```
 
 ### 2. RPH Creation Flow
+
 ```
 1. User accesses RPH_Entri page
 2. apiGetRPHContext() loads:
@@ -562,6 +552,7 @@ function apiBatchRequest(operationsJson) {
 ```
 
 ### 3. Verification Flow
+
 ```
 1. Verifier accesses RPH_Pantau page
 2. apiGetPemantauanData() loads pending RPH
@@ -571,6 +562,7 @@ function apiBatchRequest(operationsJson) {
 ```
 
 ### 4. Document Generation Flow
+
 ```
 1. Admin selects teacher and week
 2. createRphDoc() generates Google Doc
@@ -580,6 +572,7 @@ function apiBatchRequest(operationsJson) {
 ```
 
 ### 5. AI-Assisted RPH Creation Flow
+
 ```
 1. User accesses RPH_Entri page
 2. apiGetRPHContext() loads context data
@@ -593,6 +586,7 @@ function apiBatchRequest(operationsJson) {
 ```
 
 ### 6. Container Spreadsheet Sync Flow
+
 ```
 1. Periodic sync trigger (scheduled)
 2. Master spreadsheet reads individual spreadsheets
@@ -607,6 +601,7 @@ function apiBatchRequest(operationsJson) {
 ## Testing Guidelines
 
 ### Before Committing Changes
+
 1. Test all affected pages
 2. Verify authentication for all roles
 3. Test database operations (create, read, update, delete)
@@ -617,6 +612,7 @@ function apiBatchRequest(operationsJson) {
 8. Test container synchronization if affected
 
 ### Common Test Scenarios
+
 - New user registration
 - Schedule creation and modification
 - RPH entry with and without AI
@@ -637,6 +633,7 @@ function apiBatchRequest(operationsJson) {
 ## Important Considerations
 
 ### Performance
+
 - Use `CacheService` for frequently accessed data (subject configurations)
 - Batch operations where possible (apiUpdateTeacherStatusBatch)
 - Minimize Google Sheets API calls
@@ -646,24 +643,28 @@ function apiBatchRequest(operationsJson) {
 - Use useReducer architecture for efficient state management
 
 ### Security
+
 - API Key stored in `ScriptProperties`, never in code
 - Role-based access control enforced at server level
 - Never expose sensitive data in client-side code
 - Validate all user inputs on server side
 
 ### Quota Management
+
 - Google Sheets API has read/write quotas
 - UrlFetchApp (Gemini API) has daily quotas
 - Google Docs API has quotas
 - Implement rate limiting for batch operations
 
 ### Error Recovery
+
 - Check for missing sheets before operations
 - Handle permission errors gracefully
 - Provide meaningful error messages to users
 - Log errors for debugging (consider implementing logging system)
 
 ### Container Considerations
+
 - Individual spreadsheet creation can be slow - implement async patterns
 - Container sync operations require careful error handling
 - Cache invalidation needed after sync operations
@@ -674,22 +675,22 @@ function apiBatchRequest(operationsJson) {
 ## Common Tasks & Patterns
 
 ### Adding a New API Function
+
 ```javascript
 function apiNewFunction(payloadJson) {
   try {
     var payload = JSON.parse(payloadJson);
-    
+
     // 1. Validate input
     if (!payload.requiredField) {
       return { success: false, error: "Required field missing" };
     }
-    
+
     // 2. Perform operation
     var result = doSomething(payload);
-    
+
     // 3. Return response
     return { success: true, data: result };
-    
   } catch (error) {
     return { success: false, error: error.toString() };
   }
@@ -697,6 +698,7 @@ function apiNewFunction(payloadJson) {
 ```
 
 ### Adding a New Page
+
 1. Create HTML file (e.g., `RPH_NewPage.html`)
 2. Add React component structure
 3. Add route case in `doGet(e)` in Code.js
@@ -704,6 +706,7 @@ function apiNewFunction(payloadJson) {
 5. Test navigation and permissions
 
 ### Modifying Database Schema
+
 1. Add new column to Google Sheet
 2. Update all functions that read/write this sheet
 3. Update frontend forms to handle new field
@@ -711,6 +714,7 @@ function apiNewFunction(payloadJson) {
 5. Test backward compatibility if needed
 
 ### Working with Cache
+
 ```javascript
 // Reading from cache
 var cached = CacheService.getScriptCache().get(cacheKey);
@@ -726,52 +730,56 @@ CacheService.getScriptCache().remove(cacheKey);
 ```
 
 ### API Batching
+
 ```javascript
 // Client calls server
 google.script.run
   .withSuccessHandler(onSuccess)
   .withFailureHandler(onFailure)
-  .apiBatchRequest(JSON.stringify([
-    { method: "apiGetUserInfo", params: {} },
-    { method: "apiGetLatestJadual", params: {} },
-    { method: "apiGetRPHContext", params: { week: "1" } }
-  ]));
+  .apiBatchRequest(
+    JSON.stringify([
+      { method: "apiGetUserInfo", params: {} },
+      { method: "apiGetLatestJadual", params: {} },
+      { method: "apiGetRPHContext", params: { week: "1" } },
+    ]),
+  );
 
 // Server processes batch
 function apiBatchRequest(operationsJson) {
   var operations = JSON.parse(operationsJson);
   var results = {};
-  
-  operations.forEach(function(op, index) {
+
+  operations.forEach(function (op, index) {
     try {
       results[index] = this[op.method].apply(this, op.params);
     } catch (e) {
       results[index] = { success: false, error: e.toString() };
     }
   });
-  
+
   return results;
 }
 ```
 
 ### State Management with useReducer
+
 ```javascript
 // State structure
 const initialState = {
   userData: null,
   isLoading: true,
-  loadingStage: 'initial',
-  error: null
+  loadingStage: "initial",
+  error: null,
 };
 
 // Reducer function
 function reducer(state, action) {
   switch (action.type) {
-    case 'SET_USER_DATA':
+    case "SET_USER_DATA":
       return { ...state, userData: action.payload, isLoading: false };
-    case 'SET_LOADING':
+    case "SET_LOADING":
       return { ...state, isLoading: action.payload };
-    case 'SET_ERROR':
+    case "SET_ERROR":
       return { ...state, error: action.payload };
     default:
       return state;
@@ -787,6 +795,7 @@ const [state, dispatch] = useReducer(reducer, initialState);
 ## Deployment & Deployment Checklist
 
 ### Before Deployment
+
 - [ ] All tests pass
 - [ ] No console errors in browser
 - [ ] API key configured in ScriptProperties
@@ -796,6 +805,7 @@ const [state, dispatch] = useReducer(reducer, initialState);
 - [ ] CLASP configuration verified
 
 ### Deployment Steps
+
 1. Save all changes
 2. Test in developer deployment
 3. Deploy as new version (not headless)
@@ -806,6 +816,7 @@ const [state, dispatch] = useReducer(reducer, initialState);
 8. Check performance metrics
 
 ### CLASP Deployment Configuration
+
 - **scriptId**: 1qSCSSgOblX9kEub0XgsvVmn3gJnFhq0WovGU3sV-sglWMRvxdQi8QGXL
 - **rootDir**: "" (current directory)
 - **scriptExtensions**: [".js", ".gs"]
@@ -819,40 +830,47 @@ const [state, dispatch] = useReducer(reducer, initialState);
 ## Troubleshooting Common Issues
 
 ### Issue: "Akses Ditolak"
+
 - Check SenaraiGuru sheet for user email
 - Verify email matches Google account
 - Check role assignment in SenaraiGuru
 
 ### Issue: Sheet not found errors
+
 - Verify sheet exists in spreadsheet
 - Check sheet name spelling (case-sensitive)
 - Ensure container spreadsheets are created
 
 ### Issue: AI generation failing
+
 - Check API key in ScriptProperties
 - Verify Gemini API quota not exceeded
 - Check network connectivity
 - Review prompt format
 
 ### Issue: Document generation errors
+
 - Verify template exists or can be created
 - Check Google Drive permissions
 - Ensure sufficient quota for Docs API
 - Review data format being passed to document
 
 ### Issue: Slow performance
+
 - Check for excessive API calls
 - Review cache usage
 - Consider batch operations
 - Optimize data loading (load only what's needed)
 
 ### Issue: State management not updating
+
 - Check useReducer implementation
 - Verify action types are correct
 - Ensure proper dispatch calls
 - Check component re-rendering
 
 ### Issue: API batching not working
+
 - Verify JSON stringification
 - Check method names match exactly
 - Ensure parameters are properly formatted
@@ -863,6 +881,7 @@ const [state, dispatch] = useReducer(reducer, initialState);
 ## External Dependencies
 
 ### CDN Links (verify before changes)
+
 - React 19: `https://unpkg.com/umd-react/dist/react.production.min.js`
 - ReactDOM 19: `https://unpkg.com/umd-react/dist/react-dom.production.min.js`
 - Babel: `https://unpkg.com/@babel/standalone/babel.min.js`
@@ -871,6 +890,7 @@ const [state, dispatch] = useReducer(reducer, initialState);
 - Flatpickr: `https://cdn.jsdelivr.net/npm/flatpickr`
 
 ### APIs Used
+
 - Google Apps Script APIs (Spreadsheet, Docs, Drive, Mail, Cache, ScriptProperties)
 - Google Gemini AI API (UrlFetchApp)
 - Google Drive API (File management and sharing)
@@ -883,6 +903,7 @@ const [state, dispatch] = useReducer(reducer, initialState);
 ## Future Development Roadmap
 
 ### High Priority
+
 - [ ] Split Code.js into modular .gs files using CLASP
 - [ ] Implement comprehensive error logging
 - [ ] Add unit testing framework
@@ -893,6 +914,7 @@ const [state, dispatch] = useReducer(reducer, initialState);
 - [ ] Optimize container sync operations
 
 ### Medium Priority
+
 - [ ] Migrate frontend to build-based React
 - [ ] Add advanced caching layer
 - [ ] Implement offline capability
@@ -902,6 +924,7 @@ const [state, dispatch] = useReducer(reducer, initialState);
 - [ ] Add mobile app support
 
 ### Low Priority
+
 - [ ] Add advanced AI features (content analysis, suggestions)
 - [ ] Implement voice-to-text for RPH entry
 - [ ] Add automated RPH grading
@@ -914,29 +937,31 @@ const [state, dispatch] = useReducer(reducer, initialState);
 ## Contact & Support
 
 For questions about this codebase:
+
 1. Review GEMINI.md for detailed documentation
 2. Check inline code comments
 3. Review this AGENTS.md file
 4. Check PLAN.md for implementation details
-5. Review PHASE_*.md files for specific implementation phases
+5. Review PHASE\_\*.md files for specific implementation phases
 6. Check StrukturGoogleSheetContainer.md for database structure
 7. Contact development team for clarifications
 
 ## Version History
 
-| Version | Date | Changes |
-|---------|------|---------|
-| 1.0 | 12 Jan 2026 | Initial documentation |
-| 1.1 | 29 Jan 2026 | Added profile, verification, custom functions |
-| 1.2 | 1 Feb 2026 | Added multi-tenant, admin, doc generator |
-| 1.3 | 4 Feb 2026 | Added calendar, sync, email features |
-| 1.4 | 5 Feb 2026 | Added performance optimizations, state management, AI integration |
+| Version | Date        | Changes                                                           |
+| ------- | ----------- | ----------------------------------------------------------------- |
+| 1.0     | 12 Jan 2026 | Initial documentation                                             |
+| 1.1     | 29 Jan 2026 | Added profile, verification, custom functions                     |
+| 1.2     | 1 Feb 2026  | Added multi-tenant, admin, doc generator                          |
+| 1.3     | 4 Feb 2026  | Added calendar, sync, email features                              |
+| 1.4     | 5 Feb 2026  | Added performance optimizations, state management, AI integration |
 
 ---
 
 ## Additional Documentation
 
 ### Performance Achievements
+
 - **60-70% reduction** in perceived loading time through progressive loading
 - **50-60% fewer server round trips** through API batching
 - **60-80% data transfer reduction** through intelligent filtering
@@ -944,6 +969,7 @@ For questions about this codebase:
 - **96% reduction** in useState declarations through useReducer migration
 
 ### State Management Architecture
+
 - **useReducer**: Centralized state management with 96% reduction in useState declarations
 - **React Context**: Global state sharing across components
 - **Progressive Loading**: Skeleton UIs with staged data loading
@@ -951,36 +977,42 @@ For questions about this codebase:
 - **LocalStorage Caching**: 6-hour TTL for frequently accessed data
 
 ### API Batching Implementation
+
 - **Batch Request Handler**: `apiBatchRequest()` allows multiple API calls in single round trip
 - **Frontend Integration**: Batch requests executed in React components
 - **Performance Benefits**: 50-60% fewer server round trips
 - **Error Handling**: Individual operation failure handling
 
 ### Container Spreadsheet System
+
 - **Architecture**: Each teacher has individual spreadsheet with Jadual and RPH sheets
 - **Data Flow**: Master spreadsheet (read-heavy) → Individual spreadsheets (write-heavy) → Container sync
 - **Synchronization**: Periodic sync trigger with data aggregation and validation
 - **Performance Considerations**: Individual spreadsheet creation can be slow, implement async patterns
 
 ### Progressive Loading
+
 - **Static HTML Shell**: Immediate display of header and navigation
 - **Skeleton UIs**: Loading placeholders for all components
 - **Staged Data Loading**: Progressive loading of data in stages
 - **Performance Benefits**: 60-70% reduction in perceived loading time, FCP improvement 30-40%
 
 ### AI Integration
+
 - **Google Gemini 2.5 Flash**: AI-assisted content generation
 - **Multi-Language Support**: Content generation in Malay, Arabic, English
 - **Structured Prompts**: Consistent content generation
 - **Response Processing**: Clean and formatted AI responses
 
 ### Document Generation
+
 - **Template System**: Standardized RPH document templates
 - **Content Formatting**: Markdown table conversion to Docs format
 - **Batch Generation**: Multiple documents in single operation
 - **Automatic Sharing**: Documents shared with teachers automatically
 
 ### Email System
+
 - **Configuration Management**: Configurable email configurations
 - **Notification Templates**: Predefined email templates
 - **Batch Sending**: Multiple email notifications

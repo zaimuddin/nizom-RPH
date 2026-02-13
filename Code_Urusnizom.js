@@ -11,25 +11,39 @@
 /**
  * Mendapatkan tetapan sekolah dari Sheet MaklumatSekolah
  * DIKEMASKINI: Baca B1 hingga B12 (bukan B11)
+ * ADMIN ONLY
  */
 function apiGetSchoolSettings() {
+  var userInfo = getUserInfoLightweight();
+  if (!userInfo.ia_pengurus_nizom) {
+    return {
+      success: false,
+      data: null,
+      error: 'Akses Ditolak. Hanya Pengurus nizom dibenarkan.',
+    };
+  }
+
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var sheet = ss.getSheetByName('MaklumatSekolah');
 
   if (!sheet) {
     return {
-      nama_sekolah: '',
-      emel_sekolah: '',
-      tahun_persekolahan: '',
-      hari_cuti_minggu: '',
-      tarikh_mula_persekolahan: '',
-      tarikh_akhir_persekolahan: '',
-      id_gsheet_rph: '',
-      id_gdrive_folder_rph: '',
-      id_gdrive_folder_salinan: '',
-      id_gcalendar_rph: '',
-      id_gchat_rph: '',
-      id_gdoc_templat_rph: '',
+      success: true,
+      data: {
+        nama_sekolah: '',
+        emel_sekolah: '',
+        tahun_persekolahan: '',
+        hari_cuti_minggu: '',
+        tarikh_mula_persekolahan: '',
+        tarikh_akhir_persekolahan: '',
+        id_gsheet_rph: '',
+        id_gdrive_folder_rph: '',
+        id_gdrive_folder_salinan: '',
+        id_gcalendar_rph: '',
+        id_gchat_rph: '',
+        id_gdoc_templat_rph: '',
+      },
+      error: null,
     };
   }
 
@@ -37,25 +51,39 @@ function apiGetSchoolSettings() {
   var data = sheet.getRange('B1:B12').getValues();
 
   return {
-    nama_sekolah: data[0][0] || '',
-    emel_sekolah: data[1][0] || '',
-    tahun_persekolahan: data[2][0] || '',
-    hari_cuti_minggu: data[3][0] || '',
-    tarikh_mula_persekolahan: formatDateVal(data[4][0]) || '',
-    tarikh_akhir_persekolahan: formatDateVal(data[5][0]) || '',
-    id_gsheet_rph: data[6][0] || '',
-    id_gdrive_folder_rph: data[7][0] || '',
-    id_gdrive_folder_salinan: data[8][0] || '',
-    id_gcalendar_rph: data[9][0] || '',
-    id_gchat_rph: data[10][0] || '',
-    id_gdoc_templat_rph: data[11][0] || '',
+    success: true,
+    data: {
+      nama_sekolah: data[0][0] || '',
+      emel_sekolah: data[1][0] || '',
+      tahun_persekolahan: data[2][0] || '',
+      hari_cuti_minggu: data[3][0] || '',
+      tarikh_mula_persekolahan: formatDateVal(data[4][0]) || '',
+      tarikh_akhir_persekolahan: formatDateVal(data[5][0]) || '',
+      id_gsheet_rph: data[6][0] || '',
+      id_gdrive_folder_rph: data[7][0] || '',
+      id_gdrive_folder_salinan: data[8][0] || '',
+      id_gcalendar_rph: data[9][0] || '',
+      id_gchat_rph: data[10][0] || '',
+      id_gdoc_templat_rph: data[11][0] || '',
+    },
+    error: null,
   };
 }
 
 /**
  * Menyimpan maklumat sekolah ke Sheet dan ScriptProperties
+ * ADMIN ONLY
  */
 function apiSaveSchoolInfo(payloadJson) {
+  var userInfo = getUserInfoLightweight();
+  if (!userInfo.ia_pengurus_nizom) {
+    return {
+      success: false,
+      data: null,
+      error: 'Akses Ditolak. Hanya Pengurus nizom dibenarkan.',
+    };
+  }
+
   try {
     var p = JSON.parse(payloadJson);
     var ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -98,9 +126,13 @@ function apiSaveSchoolInfo(payloadJson) {
       ID_DOC_TEMPLATE_RPH: p.id_gdoc_templat_rph || '',
     });
 
-    return { success: true, message: 'Maklumat sekolah berjaya disimpan.' };
+    return {
+      success: true,
+      data: { message: 'Maklumat sekolah berjaya disimpan.' },
+      error: null,
+    };
   } catch (e) {
-    return { success: false, message: 'Ralat Simpan Sekolah: ' + e.message };
+    return { success: false, data: null, error: 'Ralat Simpan Sekolah: ' + e.message };
   }
 }
 
@@ -109,6 +141,15 @@ function apiSaveSchoolInfo(payloadJson) {
 // ==========================================
 
 function apiGetTeacherList() {
+  var userInfo = getUserInfoLightweight();
+  if (!userInfo.ia_pengurus_nizom) {
+    return {
+      success: false,
+      data: null,
+      error: 'Akses Ditolak. Hanya Pengurus nizom dibenarkan.',
+    };
+  }
+
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var sheet = ss.getSheetByName('SenaraiGuru');
   var data = sheet.getDataRange().getValues();
@@ -131,10 +172,19 @@ function apiGetTeacherList() {
       folder_id: r[13],
     });
   }
-  return teachers;
+  return { success: true, data: teachers, error: null };
 }
 
 function apiUpdateTeacherStatusBatch(payloadJson) {
+  var userInfo = getUserInfoLightweight();
+  if (!userInfo.ia_pengurus_nizom) {
+    return {
+      success: false,
+      data: null,
+      error: 'Akses Ditolak. Hanya Pengurus nizom dibenarkan.',
+    };
+  }
+
   try {
     var updates = JSON.parse(payloadJson); // Array of {email, colIndex, value} or {email, changes: {field: val}}
     // Let's use structure: [ { email: "...", changes: { active: true, admin: false... } } ]
@@ -163,6 +213,11 @@ function apiUpdateTeacherStatusBatch(payloadJson) {
     var pengurusToRemove = {};
 
     updates.forEach(function (u) {
+      // Validate: item must have email and changes object
+      if (!u || !u.email || !u.changes || typeof u.changes !== 'object') {
+        return; // Skip invalid items
+      }
+
       var rowIndex = emailRowMap[u.email];
       if (rowIndex) {
         // Apply changes
@@ -209,13 +264,22 @@ function apiUpdateTeacherStatusBatch(payloadJson) {
       });
     }
 
-    return { success: true, message: updateCount + ' status berjaya dikemaskini.' };
+    return { success: true, data: { message: updateCount + ' status berjaya dikemaskini.' }, error: null };
   } catch (e) {
-    return { success: false, message: 'Ralat Batch Update: ' + e.message };
+    return { success: false, data: null, error: 'Ralat Batch Update: ' + e.message };
   }
 }
 
 function apiGenerateInfrastructureBatch(payloadJson) {
+  var userInfo = getUserInfoLightweight();
+  if (!userInfo.ia_pengurus_nizom) {
+    return {
+      success: false,
+      data: null,
+      error: 'Akses Ditolak. Hanya Pengurus nizom dibenarkan.',
+    };
+  }
+
   try {
     var payload = JSON.parse(payloadJson);
     var emails = payload.emails; // Array of emails
@@ -246,13 +310,22 @@ function apiGenerateInfrastructureBatch(payloadJson) {
       }
     });
 
-    return { success: true, message: successCount + ' infrastruktur berjaya dijana/disahkan.' };
+    return { success: true, data: { message: successCount + ' infrastruktur berjaya dijana/disahkan.' }, error: null };
   } catch (e) {
-    return { success: false, message: 'Ralat Infra Batch: ' + e.message };
+    return { success: false, data: null, error: 'Ralat Infra Batch: ' + e.message };
   }
 }
 
 function apiRegisterTeacher(payloadJson) {
+  var userInfo = getUserInfoLightweight();
+  if (!userInfo.ia_pengurus_nizom) {
+    return {
+      success: false,
+      data: null,
+      error: 'Akses Ditolak. Hanya Pengurus nizom dibenarkan.',
+    };
+  }
+
   try {
     var payload = JSON.parse(payloadJson);
     var newEmail = payload.email.trim();
@@ -298,13 +371,22 @@ function apiRegisterTeacher(payloadJson) {
     // Now create Infrastructure
     ensureTeacherInfrastructure(newEmail, newName, newRowIndex, newRow);
 
-    return { success: true, message: 'Guru berjaya didaftarkan.' };
+    return { success: true, data: { message: 'Guru berjaya didaftarkan.' }, error: null };
   } catch (e) {
-    return { success: false, message: 'Ralat Pendaftaran: ' + e.message };
+    return { success: false, data: null, error: 'Ralat Pendaftaran: ' + e.message };
   }
 }
 
 function apiUpdateTeacher(payloadJson) {
+  var userInfo = getUserInfoLightweight();
+  if (!userInfo.ia_pengurus_nizom) {
+    return {
+      success: false,
+      data: null,
+      error: 'Akses Ditolak. Hanya Pengurus nizom dibenarkan.',
+    };
+  }
+
   try {
     var payload = JSON.parse(payloadJson);
     var ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -315,16 +397,25 @@ function apiUpdateTeacher(payloadJson) {
       if (data[i][0] == payload.email) {
         var rowIdx = i + 1;
         if (payload.name) sheet.getRange(rowIdx, 2).setValue(payload.name);
-        return { success: true, message: 'Maklumat dikemaskini.' };
+        return { success: true, data: { message: 'Maklumat dikemaskini.' }, error: null };
       }
     }
     throw new Error('Guru tidak dijumpai.');
   } catch (e) {
-    return { success: false, message: 'Ralat Kemaskini: ' + e.message };
+    return { success: false, data: null, error: 'Ralat Kemaskini: ' + e.message };
   }
 }
 
 function apiDeleteTeacher(payloadJson) {
+  var userInfo = getUserInfoLightweight();
+  if (!userInfo.ia_pengurus_nizom) {
+    return {
+      success: false,
+      data: null,
+      error: 'Akses Ditolak. Hanya Pengurus nizom dibenarkan.',
+    };
+  }
+
   try {
     var payload = JSON.parse(payloadJson);
     var ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -334,12 +425,12 @@ function apiDeleteTeacher(payloadJson) {
     for (var i = 1; i < data.length; i++) {
       if (data[i][0] == payload.email) {
         sheet.deleteRow(i + 1);
-        return { success: true, message: 'Guru dipadam dari senarai.' };
+        return { success: true, data: { message: 'Guru dipadam dari senarai.' }, error: null };
       }
     }
     throw new Error('Guru tidak dijumpai.');
   } catch (e) {
-    return { success: false, message: 'Ralat Padam: ' + e.message };
+    return { success: false, data: null, error: 'Ralat Padam: ' + e.message };
   }
 }
 
@@ -360,7 +451,6 @@ function ensureTeacherInfrastructure(email, name, rowIndex, rowData) {
     // 2. Semak Folder & Sheet Guru
     var teacherFolderId = rowData[13]; // Kolum N (Index 13)
     var teacherSheetId = rowData[12]; // Kolum M (Index 12)
-    var isDirty = false;
 
     // A. Setup Folder Guru
     var teacherFolder;
@@ -386,7 +476,6 @@ function ensureTeacherInfrastructure(email, name, rowIndex, rowData) {
 
       teacherFolderId = teacherFolder.getId();
       sheetSenarai.getRange(rowIndex, 14).setValue(teacherFolderId); // Col N
-      isDirty = true;
     }
 
     // B. Setup Sheet Guru
@@ -416,7 +505,6 @@ function ensureTeacherInfrastructure(email, name, rowIndex, rowData) {
 
       teacherSheetId = newSs.getId();
       sheetSenarai.getRange(rowIndex, 13).setValue(teacherSheetId); // Col M
-
       // Initialize Sheets
       var jSheet = newSs.insertSheet('JadualGuru');
       jSheet.appendRow([
@@ -453,8 +541,6 @@ function ensureTeacherInfrastructure(email, name, rowIndex, rowData) {
         'emel_pengesah',
         'pbd',
       ]);
-
-      isDirty = true;
     }
 
     return {
@@ -517,8 +603,17 @@ function ensureKalendarDates() {
 }
 
 function apiGetCutiList() {
+  var userInfo = getUserInfoLightweight();
+  if (!userInfo.ia_pengurus_nizom) {
+    return {
+      success: false,
+      data: null,
+      error: 'Akses Ditolak. Hanya Pengurus nizom dibenarkan.',
+    };
+  }
+
   var sheet = getSheetKalendar();
-  if (!sheet) return [];
+  if (!sheet) return { success: true, data: [], error: null };
 
   var data = sheet.getRange('C2:E' + sheet.getLastRow()).getValues();
   var cutiSets = [];
@@ -551,12 +646,21 @@ function apiGetCutiList() {
   }
   if (currentSet) cutiSets.push(currentSet);
 
-  return cutiSets;
+  return { success: true, data: cutiSets, error: null };
 }
 
 function apiSimpanCuti(payloadJson) {
+  var userInfo = getUserInfoLightweight();
+  if (!userInfo.ia_pengurus_nizom) {
+    return {
+      success: false,
+      data: null,
+      error: 'Akses Ditolak. Hanya Pengurus nizom dibenarkan.',
+    };
+  }
+
   var lock = LockService.getScriptLock();
-  if (!lock.tryLock(30000)) return { success: false, message: 'Sistem sibuk.' };
+  if (!lock.tryLock(30000)) return { success: false, data: null, error: 'Sistem sibuk.' };
 
   try {
     var sets = JSON.parse(payloadJson); // Array of { startDate, endDate, desc, repDate }
@@ -616,9 +720,9 @@ function apiSimpanCuti(payloadJson) {
       ScriptApp.newTrigger('recreateCacheWeeksList').timeBased().everyDays(1).atHour(6).create();
     }
 
-    return { success: true, message: 'Cuti disimpan & Takwim dikemaskini.' };
+    return { success: true, data: { message: 'Cuti disimpan & Takwim dikemaskini.' }, error: null };
   } catch (e) {
-    return { success: false, message: e.message };
+    return { success: false, data: null, error: 'Ralat Simpan Cuti: ' + e.message };
   } finally {
     lock.releaseLock();
   }
@@ -663,8 +767,18 @@ function getSheetAIPrompt() {
 
 /**
  * API: Dapatkan tetapan AI (GEMINI_API_KEYS)
+ * ADMIN ONLY
  */
 function apiGetAISettings() {
+  var userInfo = getUserInfoLightweight();
+  if (!userInfo.ia_pengurus_nizom) {
+    return {
+      success: false,
+      data: null,
+      error: 'Akses Ditolak. Hanya Pengurus nizom dibenarkan.',
+    };
+  }
+
   try {
     var props = PropertiesService.getScriptProperties();
     var keysJson = props.getProperty('GEMINI_API_KEYS');
@@ -686,22 +800,36 @@ function apiGetAISettings() {
     var promptMerge = sheet.getRange('B4').getValue() || '';
 
     return {
-      apiKeys: keys,
-      count: keys.length,
-      promptGenerate: promptGenerate,
-      promptTranslate: promptTranslate,
-      promptMerge: promptMerge,
+      success: true,
+      data: {
+        apiKeys: keys,
+        count: keys.length,
+        promptGenerate: promptGenerate,
+        promptTranslate: promptTranslate,
+        promptMerge: promptMerge,
+      },
+      error: null,
     };
   } catch (e) {
-    return { apiKeys: [], count: 0, promptGenerate: '', promptTranslate: '', promptMerge: '', error: e.toString() };
+    return { success: false, data: null, error: e.toString() };
   }
 }
 
 /**
  * API: Simpan tetapan AI (GEMINI_API_KEYS dan AI Prompts)
  * Menerima array of API keys atau newline-separated string
+ * ADMIN ONLY
  */
 function apiSaveAISettings(payloadJson) {
+  var userInfo = getUserInfoLightweight();
+  if (!userInfo.ia_pengurus_nizom) {
+    return {
+      success: false,
+      data: null,
+      error: 'Akses Ditolak. Hanya Pengurus nizom dibenarkan.',
+    };
+  }
+
   try {
     var payload = JSON.parse(payloadJson);
     var keysInput = payload.apiKeys; // Boleh array atau string (newline-separated)
@@ -728,7 +856,7 @@ function apiSaveAISettings(payloadJson) {
     }
 
     if (keys.length === 0) {
-      return { success: false, message: 'Sila masukkan sekurang-kurangnya satu API Key.' };
+      return { success: false, data: null, error: 'Sila masukkan sekurang-kurangnya satu API Key.' };
     }
 
     var props = PropertiesService.getScriptProperties();
@@ -741,9 +869,13 @@ function apiSaveAISettings(payloadJson) {
     sheet.getRange('B3').setValue(payload.promptTranslate || '');
     sheet.getRange('B4').setValue(payload.promptMerge || '');
 
-    return { success: true, message: keys.length + ' API Key Gemini dan prompt tambahan berjaya disimpan.' };
+    return {
+      success: true,
+      data: { message: keys.length + ' API Key Gemini dan prompt tambahan berjaya disimpan.' },
+      error: null,
+    };
   } catch (e) {
-    return { success: false, message: 'Ralat Simpan AI Settings: ' + e.message };
+    return { success: false, data: null, error: 'Ralat Simpan AI Settings: ' + e.message };
   }
 }
 
@@ -758,8 +890,18 @@ function apiSaveAISettings(payloadJson) {
  * - addEditor untuk guru yang layak
  * - removeEditor untuk guru yang tidak layak
  * - Return audit report
+ * ADMIN ONLY
  */
 function apiAuditAndSyncPermissions() {
+  var userInfo = getUserInfoLightweight();
+  if (!userInfo.ia_pengurus_nizom) {
+    return {
+      success: false,
+      data: null,
+      error: 'Akses Ditolak. Hanya Pengurus nizom dibenarkan.',
+    };
+  }
+
   try {
     var ss = SpreadsheetApp.getActiveSpreadsheet();
     var sheet = ss.getSheetByName('SenaraiGuru');
@@ -772,7 +914,8 @@ function apiAuditAndSyncPermissions() {
     if (!containerSheetJadual || !containerSheetRPH) {
       return {
         success: false,
-        message: 'Container sheets tidak dijumpai. Sila pastikan sistem telah dikonfigurasi dengan betul.',
+        data: null,
+        error: 'Container sheets tidak dijumpai. Sila pastikan sistem telah dikonfigurasi dengan betul.',
       };
     }
 
@@ -829,20 +972,24 @@ function apiAuditAndSyncPermissions() {
 
     return {
       success: true,
-      message: 'Audit selesai. ' + addedCount + ' editor ditambah, ' + removedCount + ' editor dikemas kini.',
-      report: {
-        totalTeachers: allEmails.length,
-        shouldHaveAccess: shouldHaveAccess.length,
-        shouldNotHaveAccess: shouldNotHaveAccess.length,
-        addedCount: addedCount,
-        removedCount: removedCount,
-        errors: errors,
+      data: {
+        message: 'Audit selesai. ' + addedCount + ' editor ditambah, ' + removedCount + ' editor dikemas kini.',
+        report: {
+          totalTeachers: allEmails.length,
+          shouldHaveAccess: shouldHaveAccess.length,
+          shouldNotHaveAccess: shouldNotHaveAccess.length,
+          addedCount: addedCount,
+          removedCount: removedCount,
+          errors: errors,
+        },
       },
+      error: null,
     };
   } catch (e) {
     return {
       success: false,
-      message: 'Ralat semasa audit: ' + e.message,
+      data: null,
+      error: 'Ralat semasa audit: ' + e.message,
     };
   }
 }
