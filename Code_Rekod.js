@@ -3,6 +3,8 @@
  * Menguruskan rekod RPH, sync, penjanaan dokumen, emel, dan semakan fail.
  */
 
+var RPH_IMAGE_TOKEN_REGEX = /^\[\[IMG:([a-zA-Z0-9_-]{20,})\]\]$/;
+
 function apiGetRekodRPHData() {
   try {
     var email = Session.getActiveUser().getEmail();
@@ -648,21 +650,40 @@ function appendRphObject(body, contentObj, language) {
       var lines = cleanedVal.split('\n');
       var buffer = [];
 
+      var flushBuffer = function () {
+        while (buffer.length > 0 && buffer[buffer.length - 1] === '') {
+          buffer.pop();
+        }
+        if (buffer.length > 0) {
+          buffer.forEach(function (l) {
+            var p = cell.appendParagraph(l);
+            p.setAttributes(cellStyle);
+            if (currentRTL) {
+              p.setLeftToRight(false);
+              p.setAlignment(DocumentApp.HorizontalAlignment.LEFT);
+            }
+          });
+        }
+        buffer = [];
+      };
+
       for (var i = 0; i < lines.length; i++) {
         var line = lines[i].trim();
-        if (line.startsWith('-')) {
-          if (buffer.length > 0) {
-            buffer.forEach(function (l) {
-              var p = cell.appendParagraph(l);
-              p.setAttributes(cellStyle);
-              if (currentRTL) {
-                p.setLeftToRight(false);
-                p.setAlignment(DocumentApp.HorizontalAlignment.LEFT);
-              }
-            });
-            buffer = [];
-          }
-          var li = cell.appendListItem(line.substring(1).trim());
+        if (!line && buffer.length === 0) continue;
+
+        var isBullet = line.startsWith('-');
+        var payload = isBullet ? line.substring(1).trim() : line;
+        var imageFileId = extractRphImageFileIdFromText(payload);
+
+        if (imageFileId) {
+          flushBuffer();
+          appendRphImageToCell(cell, imageFileId, currentRTL);
+          continue;
+        }
+
+        if (isBullet) {
+          flushBuffer();
+          var li = cell.appendListItem(payload);
           li.setAttributes(cellStyle);
           li.setGlyphType(DocumentApp.GlyphType.BULLET);
           li.setNestingLevel(0);
@@ -674,20 +695,8 @@ function appendRphObject(body, contentObj, language) {
           buffer.push(line);
         }
       }
-      while (buffer.length > 0 && buffer[buffer.length - 1] === '') {
-        buffer.pop();
-      }
 
-      if (buffer.length > 0) {
-        buffer.forEach(function (l) {
-          var p = cell.appendParagraph(l);
-          p.setAttributes(cellStyle);
-          if (currentRTL) {
-            p.setLeftToRight(false);
-            p.setAlignment(DocumentApp.HorizontalAlignment.LEFT);
-          }
-        });
-      }
+      flushBuffer();
     } else if (val !== undefined && val !== null) {
       var p = cell.appendParagraph(String(val));
       p.setAttributes(cellStyle);
@@ -702,6 +711,113 @@ function appendRphObject(body, contentObj, language) {
     try {
       table.removeFromParent();
     } catch (e) {}
+  }
+}
+
+function extractRphImageFileIdFromText(text) {
+  var match = String(text || '')
+    .trim()
+    .match(RPH_IMAGE_TOKEN_REGEX);
+  return match ? match[1] : '';
+}
+
+function appendRphImageToCell(cell, fileId, currentRTL) {
+  var paragraph = null;
+
+  var ensureParagraph = function () {
+    if (!paragraph) {
+      paragraph = cell.appendParagraph('');
+      if (currentRTL) {
+        paragraph.setLeftToRight(false);
+        paragraph.setAlignment(DocumentApp.HorizontalAlignment.RIGHT);
+      } else {
+        paragraph.setLeftToRight(true);
+        paragraph.setAlignment(DocumentApp.HorizontalAlignment.CENTER);
+      }
+      paragraph.setSpacingBefore(4);
+      paragraph.setSpacingAfter(4);
+    }
+    return paragraph;
+  };
+
+  var tryAppendBlob = function (candidateBlob) {
+    if (!candidateBlob || !candidateBlob.getBytes) return false;
+    var bytes = candidateBlob.getBytes();
+    if (!bytes || bytes.length === 0) return false;
+
+    var targetParagraph = ensureParagraph();
+    var inlineImage = targetParagraph.appendInlineImage(candidateBlob);
+    var maxWidth = 320;
+    var width = inlineImage.getWidth();
+    var height = inlineImage.getHeight();
+    if (width > maxWidth) {
+      var ratio = height / width;
+      inlineImage.setWidth(maxWidth);
+      inlineImage.setHeight(Math.max(1, Math.round(maxWidth * ratio)));
+    }
+    return true;
+  };
+
+  var fetchBlobFromUrl = function (url) {
+    try {
+      var response = UrlFetchApp.fetch(url, {
+        muteHttpExceptions: true,
+        followRedirects: true,
+      });
+      if (response.getResponseCode() !== 200) {
+        return null;
+      }
+      var fetchedBlob = response.getBlob();
+      if (!fetchedBlob || !fetchedBlob.getBytes || fetchedBlob.getBytes().length === 0) {
+        return null;
+      }
+      return fetchedBlob;
+    } catch (fetchErr) {
+      Logger.log('appendRphImageToCell URL fetch warning: ' + fetchErr.toString());
+      return null;
+    }
+  };
+
+  try {
+    var inserted = false;
+
+    try {
+      var file = DriveApp.getFileById(fileId);
+      var directBlob = file.getBlob();
+      if (directBlob) {
+        inserted = tryAppendBlob(directBlob);
+      }
+    } catch (driveErr) {
+      Logger.log('appendRphImageToCell Drive access warning: ' + driveErr.toString());
+    }
+
+    if (!inserted) {
+      var thumbUrl = 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(fileId) + '&sz=w1600';
+      var thumbBlob = fetchBlobFromUrl(thumbUrl);
+      if (thumbBlob) {
+        inserted = tryAppendBlob(thumbBlob);
+      }
+    }
+
+    if (!inserted) {
+      var viewUrl = 'https://drive.google.com/uc?export=view&id=' + encodeURIComponent(fileId);
+      var viewBlob = fetchBlobFromUrl(viewUrl);
+      if (viewBlob) {
+        inserted = tryAppendBlob(viewBlob);
+      }
+    }
+
+    if (!inserted) {
+      throw new Error('Tiada sumber blob imej yang serasi untuk fail: ' + fileId);
+    }
+
+    return true;
+  } catch (imgErr) {
+    Logger.log('appendRphImageToCell final error: ' + imgErr.toString());
+    var fallback = cell.appendParagraph('[Imej tidak dapat dimuatkan]');
+    fallback.setForegroundColor('#9CA3AF');
+    fallback.setItalic(true);
+    return false;
   }
 }
 
@@ -774,48 +890,35 @@ function appendRphTable(body, markdownText, language) {
       pHeader.setText('');
     }
 
-    var listItems = [];
-    var otherLines = [];
-
     for (var k = 0; k < contentLines.length; k++) {
-      var line = contentLines[k].trim();
-      if (line.startsWith('-')) {
-        listItems.push(line.substring(1).trim());
-      } else if (line.length > 0 || otherLines.length > 0) {
-        otherLines.push(line);
-      }
-    }
-    while (otherLines.length > 0 && otherLines[otherLines.length - 1] === '') {
-      otherLines.pop();
-    }
+      var rawLine = String(contentLines[k] || '');
+      var line = rawLine.trim();
+      if (!line) continue;
 
-    if (otherLines.length > 0) {
-      otherLines.forEach(function (l) {
-        var p = cell.appendParagraph(l);
-        p.setAttributes(cellStyle);
-        if (currentRTL) {
-          p.setLeftToRight(false);
-          p.setAlignment(DocumentApp.HorizontalAlignment.LEFT);
-        }
-      });
-    }
+      var isBullet = line.startsWith('-');
+      var payload = isBullet ? line.substring(1).trim() : line;
+      var imageFileId = extractRphImageFileIdFromText(payload);
 
-    if (listItems.length === 1) {
-      var pSingle = cell.appendParagraph(listItems[0]);
-      pSingle.setAttributes(cellStyle);
-      if (currentRTL) {
-        pSingle.setLeftToRight(false);
-        pSingle.setAlignment(DocumentApp.HorizontalAlignment.LEFT);
+      if (imageFileId) {
+        appendRphImageToCell(cell, imageFileId, currentRTL);
+        continue;
       }
-    } else if (listItems.length > 1) {
-      for (var j = 0; j < listItems.length; j++) {
-        var li = cell.appendListItem(listItems[j]);
+
+      if (isBullet) {
+        var li = cell.appendListItem(payload);
         li.setAttributes(cellStyle);
         li.setGlyphType(DocumentApp.GlyphType.BULLET);
         li.setNestingLevel(0);
         if (currentRTL) {
           li.setLeftToRight(false);
           li.setAlignment(DocumentApp.HorizontalAlignment.LEFT);
+        }
+      } else {
+        var p = cell.appendParagraph(payload);
+        p.setAttributes(cellStyle);
+        if (currentRTL) {
+          p.setLeftToRight(false);
+          p.setAlignment(DocumentApp.HorizontalAlignment.LEFT);
         }
       }
     }

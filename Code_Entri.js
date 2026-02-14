@@ -439,6 +439,134 @@ function apiSimpanRPH(payloadJson) {
 }
 
 /**
+ * API: Upload imej item RPH ke folder persendirian guru
+ * Payload: { imageBase64, mimeType, fileName }
+ */
+function apiUploadRphImage(payloadJson) {
+  try {
+    var payload = JSON.parse(payloadJson || '{}');
+    var imageBase64 = payload.imageBase64 || '';
+    var mimeType = String(payload.mimeType || 'image/webp').toLowerCase();
+    var inputFileName = String(payload.fileName || '').trim();
+
+    if (!imageBase64) {
+      return { success: false, message: 'Data imej tidak ditemui.' };
+    }
+
+    var allowedMime = {
+      'image/png': true,
+      'image/jpeg': true,
+      'image/jpg': true,
+      'image/webp': true,
+    };
+
+    if (!allowedMime[mimeType]) {
+      return { success: false, message: 'Format imej tidak disokong.' };
+    }
+
+    var email = Session.getActiveUser().getEmail();
+    var userInfo = getUserInfoLightweight();
+
+    if (!userInfo || !userInfo.authorized) {
+      return { success: false, message: 'Akses ditolak.' };
+    }
+
+    var teacherFolderId = userInfo.id_gdrive_folder || '';
+    if (!teacherFolderId) {
+      return {
+        success: false,
+        message: 'Folder RPH guru tidak dijumpai dalam cache. Sila minta pentadbir jalankan refreshAllUserCaches().',
+      };
+    }
+
+    var imageBytes;
+    try {
+      imageBytes = Utilities.base64Decode(imageBase64);
+    } catch (decodeError) {
+      return { success: false, message: 'Data imej tidak sah.' };
+    }
+
+    if (!imageBytes || imageBytes.length === 0) {
+      return { success: false, message: 'Data imej kosong.' };
+    }
+
+    var maxBytes = 12 * 1024 * 1024;
+    if (imageBytes.length > maxBytes) {
+      return { success: false, message: 'Saiz imej terlalu besar. Maksimum 12MB.' };
+    }
+
+    var extensionMap = {
+      'image/png': 'png',
+      'image/jpeg': 'jpg',
+      'image/jpg': 'jpg',
+      'image/webp': 'webp',
+    };
+
+    var extension = extensionMap[mimeType] || 'webp';
+    var safeEmail = String(email || 'guru').replace(/[^a-zA-Z0-9._-]/g, '_');
+    var timestamp = Utilities.formatDate(
+      new Date(),
+      Session.getScriptTimeZone() || 'Asia/Kuala_Lumpur',
+      'yyyyMMdd_HHmmss',
+    );
+    var finalFileName = inputFileName || 'rph_img_' + safeEmail + '_' + timestamp + '.' + extension;
+
+    var blob = Utilities.newBlob(imageBytes, mimeType, finalFileName);
+
+    var folder;
+    try {
+      folder = DriveApp.getFolderById(teacherFolderId);
+    } catch (folderErr) {
+      Logger.log('apiUploadRphImage: Failed get folder for ' + email + ': ' + folderErr.toString());
+      return { success: false, message: 'Folder simpanan imej tidak boleh diakses.' };
+    }
+
+    var file = folder.createFile(blob);
+    file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+
+    return {
+      success: true,
+      message: 'Imej item RPH berjaya dimuat naik.',
+      data: {
+        fileId: file.getId(),
+      },
+    };
+  } catch (error) {
+    Logger.log('apiUploadRphImage error: ' + error.toString());
+    return { success: false, message: 'Ralat: ' + error.message };
+  }
+}
+
+/**
+ * API: Dapatkan data URL base64 bagi imej item RPH daripada file ID Drive.
+ */
+function apiGetRphImageDataUrl(fileId) {
+  try {
+    var id = String(fileId || '').trim();
+    if (!id || !/^[a-zA-Z0-9_-]{20,}$/.test(id)) {
+      return { success: false, message: 'ID imej tidak sah.' };
+    }
+
+    var file = DriveApp.getFileById(id);
+    var access = file.getSharingAccess && file.getSharingAccess();
+    if (access !== DriveApp.Access.ANYONE_WITH_LINK && access !== DriveApp.Access.ANYONE) {
+      return { success: false, message: 'Akses imej tidak dibenarkan.' };
+    }
+
+    var blob = file.getBlob();
+    var mimeType = blob.getContentType() || 'image/webp';
+    var b64 = Utilities.base64Encode(blob.getBytes());
+    return {
+      success: true,
+      dataUrl: 'data:' + mimeType + ';base64,' + b64,
+    };
+  } catch (error) {
+    Logger.log('apiGetRphImageDataUrl error: ' + error.toString());
+    return { success: false, message: 'Gagal memproses imej item RPH.' };
+  }
+}
+
+/**
  * Helper: Dapatkan API Key Gemini dari JSON array dengan pusingan
  * Menggunakan round-robin untuk mengimbangkan beban API quota
  */

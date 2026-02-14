@@ -30,7 +30,7 @@
 | E              | mata_pelajaran       | Bahasa Arab                                                                     |
 | F              | kelas                | 1 Al-Farabi                                                                     |
 | G              | masa                 | 2,3                                                                             |
-| H              | bahasa               | BA                                                                              |
+| H              | bahasa               | BA, BI, BC, Jawi                                                                |
 | I              | rph                  | (Data Rancangan Pengajaran Harian (RPH) yang terperinci dalam fromat markdown.) |
 | J              | refleksi             | (Data refleksi termasuk nilai kosong dan teks.)                                 |
 | K              | catatan              | guru_bercuti, guru_bertugasan_luar                                              |
@@ -81,7 +81,7 @@
 | Lajur (Column) | Nama Bidang (Header) |                                                            Contoh Data (Sample Data)                                                            |
 | :------------: | :------------------: | :----------------------------------------------------------------------------------------------------------------------------------------------: |
 |       A       |    mata_pelajaran    |                       Asas Sains Komputer, Bahasa Arab, Bahasa Inggeris, Bahasa Melayu, Biologi, Fizik, Geografi, Sejarah                       |
-|       B       |   tingkatan_tahun   |                                                                  1, 2, 3, 4, 5                                                                  |
+|       B       |   tingkatan_tahun   |                                                           1, 2, 3, 4, 5, ZAMRUD, TOPAZ                                                           |
 |       C       |      bahasa_rph      |                                                   Bahasa Melayu, Bahasa Arab, Bahasa Inggeris                                                   |
 |       D       |     perkara_rph     | Bidang\|Tajuk\|Kemahiran\|Standard Kandungan\|Standard Pembelajaran\|Standard Prestasi\|Strategi Pengajaran dan Pembelajaran\|Aktiviti\|Refleksi |
 
@@ -119,14 +119,12 @@
 | 1 BESTARI  | FAUZIYAH BINTI MOHD ZAIN     | AHMAD ZUNNUR HANIF BIN AHMAD ZUBIR\|ALLYSHA NUR ADRIANNA ZARRA BINTI ZULKEFLI\|CHE SAFIYYA HUSNA BINTI CHE ZA AZLIN\|DANIEL RAYYAN BIN MOHD IRWAN\|MOHAMMAD AMER ARSYAAD BIN AHMAD\|MUHAMAD DANISH HAIKAL BIN MD HASANUL\|MUHAMMAD ADAM FARISH BIN HAFIZUL\|MUHAMMAD ADIEF DARWISH BIN MOHD KHAIRUL\|MUHAMMAD AZRAIN BIN MOHD ALIF |
 | 1 CEKAL    | MOHD JEMS FRIZOL BIN IBRAHIM | AAISYATUN NAZIIHAH BINTI MOHD ASUHAN\|KHAIRUL AMMAR BIN KHAIRUL ANUAR\|MUHAMAD ZAIM HAIQAL BIN MOHD FAIZAL\|MUHAMMAD AIMAN HAKIM BIN MOHD HAMIZA\|MUHAMMAD AIMAN MUSLIM BIN MUHAMMAD KHOLID\|MUHAMMAD AKALIL ZUHRI BIN MOHD ALI                                                                                                    |
 
-
 ## Laporan struktur bagi sheet `AIPrompt`
 
 | Lajur (Column) | Nama Bidang (Header) |                 Contoh Data (Sample Data)                 |
 | :------------: | :------------------: | :--------------------------------------------------------: |
 |       A       |       Function       | handleGenerateAI, handleTranslateDay, handleMergeProcess |
 |       B       |   Prompt Tambahan   |    [Teks prompt dengan maklumat yang lebih terperinci]    |
-
 
 ### Struktur Sheet "AIPrompt"
 

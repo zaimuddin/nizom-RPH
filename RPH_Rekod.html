@@ -561,6 +561,57 @@
         contentList = Object.keys(rph.content).map(k => ({ key: k, content: rph.content[k] }));
       }
 
+      const [imageDataUrlMap, setImageDataUrlMap] = useState({});
+      const imageTokenRegex = /^\[\[IMG:([a-zA-Z0-9_-]{20,})\]\]$/;
+
+      const parseContentItems = (text) => {
+        if (!text) return [];
+        const lines = String(text).split('\n');
+        const items = [];
+
+        lines.forEach((line) => {
+          const trimmed = String(line || '').trim();
+          if (!trimmed) return;
+          const isBullet = trimmed.startsWith('-');
+          const payload = isBullet ? trimmed.replace(/^-/, '').trim() : trimmed;
+          const match = payload.match(imageTokenRegex);
+
+          if (match && match[1]) {
+            items.push({ type: 'image', fileId: match[1], isBullet: false });
+          } else {
+            items.push({ type: 'text', text: payload, isBullet: isBullet });
+          }
+        });
+
+        return items;
+      };
+
+      useEffect(() => {
+        if (!window.google || !window.google.script) return;
+
+        const pending = new Set();
+        contentList.forEach((item) => {
+          parseContentItems(item && item.content).forEach((part) => {
+            if (part.type === 'image' && part.fileId && !imageDataUrlMap[part.fileId]) {
+              pending.add(part.fileId);
+            }
+          });
+        });
+
+        if (pending.size === 0) return;
+
+        pending.forEach((fileId) => {
+          google.script.run
+            .withSuccessHandler((res) => {
+              if (res && res.success && res.dataUrl) {
+                setImageDataUrlMap((prev) => ({ ...prev, [fileId]: res.dataUrl }));
+              }
+            })
+            .withFailureHandler(() => { })
+            .apiGetRphImageDataUrl(fileId);
+        });
+      }, [rph && rph.id]);
+
       // Extract 'Masa' if valid
       let masaVal = "";
       const masaObj = contentList.find(c => c.key.toLowerCase() === 'masa');
@@ -585,32 +636,25 @@
 
       // Helper render bullet
       const renderContent = (text) => {
-        if (!text) return "-";
-        const lines = text.split('\n');
-        const hasBullets = lines.some(l => l.trim().startsWith('-'));
+        const items = parseContentItems(text);
+        if (items.length === 0) return '-';
 
-        if (hasBullets) {
-          const bulletItems = [];
-          let currentItem = null;
+        return html`<div className="space-y-1.5">
+          ${items.map((item, idx) => {
+          if (item.type === 'image') {
+            const dataUrl = imageDataUrlMap[item.fileId] || '';
+            return dataUrl
+              ? html`<div key=${idx} className="my-2"><img src=${dataUrl} alt="Imej RPH" className="max-h-44 w-auto object-contain rounded border border-gray-200 mx-auto" /></div>`
+              : html`<div key=${idx} className="text-xs italic text-gray-400">[Imej sedang dimuatkan...]</div>`;
+          }
 
-          lines.forEach((line) => {
-            const trimmed = line.trim();
-            if (trimmed.startsWith('-')) {
-              if (currentItem) bulletItems.push(currentItem);
-              currentItem = trimmed.replace(/^-/, '').trim();
-            } else if (currentItem !== null) {
-              currentItem += '\n' + trimmed;
-            } else if (trimmed !== "") {
-              bulletItems.push(trimmed);
-            }
-          });
-          if (currentItem) bulletItems.push(currentItem);
+          if (item.isBullet) {
+            return html`<div key=${idx} className="leading-snug whitespace-pre-wrap ${isRTL ? 'text-right' : ''}">• ${item.text}</div>`;
+          }
 
-          return html`<ul className=${`list-disc list-inside space-y-1 ${isRTL ? 'mr-1' : 'ml-1'}`}>
-              ${bulletItems.map((item, idx) => html`<li key=${idx} className="leading-snug whitespace-pre-wrap">${item}</li>`)}
-            </ul>`;
-        }
-        return html`<div className="whitespace-pre-wrap">${text}</div>`;
+          return html`<div key=${idx} className="leading-snug whitespace-pre-wrap">${item.text}</div>`;
+        })}
+        </div>`;
       };
 
       return html`<div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fadeIn" dir="ltr">
@@ -1377,6 +1421,12 @@
           if (parts.length > 1) dateRange = parts[1].trim();
         }
 
+        const teacherRPHData = rphData[currentWeekObj.value];
+        const flatRPH = [];
+        if (teacherRPHData) {
+          [0, 1, 2, 3, 4, 5, 6].forEach(dIdx => { if (teacherRPHData[dIdx]) flatRPH.push(...teacherRPHData[dIdx]); });
+        }
+
         const cacheKey = `rph_doc_${teacher.id}_${currentWeekObj.value}`;
         const cached = getWithExpiry(cacheKey);
 
@@ -1397,12 +1447,6 @@
         }
 
         setProcessingModalData({ status: 'loading', teacher: teacher, weekObj: currentWeekObj, mode: mode });
-
-        const teacherRPHData = rphData[currentWeekObj.value];
-        const flatRPH = [];
-        if (teacherRPHData) {
-          [0, 1, 2, 3, 4, 5, 6].forEach(dIdx => { if (teacherRPHData[dIdx]) flatRPH.push(...teacherRPHData[dIdx]); });
-        }
 
         google.script.run
           .withSuccessHandler((res) => {

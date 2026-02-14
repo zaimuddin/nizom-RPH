@@ -2248,6 +2248,7 @@ function queueJadualSync(email, scheduleName, startDate, endDate, dayGroups) {
     var queueKey = 'QUEUE_' + timestamp + '_' + randomId;
 
     var queueEntry = {
+      type: 'jadual',
       email: email,
       scheduleName: scheduleName,
       startDate: startDate,
@@ -2288,10 +2289,11 @@ function getQueueEntries() {
   var queueEntries = [];
 
   for (var key in allProps) {
-    if (key.indexOf('QUEUE_') === 0) {
+    if (key.indexOf('QUEUE_') === 0 && key.indexOf('QUEUE_RPH_') !== 0) {
       try {
         var data = JSON.parse(allProps[key]);
-        if (data.status === 'pending') {
+        var entryType = data.type || 'jadual';
+        if (data.status === 'pending' && entryType === 'jadual') {
           queueEntries.push({
             key: key,
             data: data,
@@ -2384,6 +2386,12 @@ function processJadualQueue() {
     queueEntries.forEach(function (entry) {
       try {
         Logger.log('Processing queue entry: ' + entry.key + ' for ' + entry.data.email);
+
+        if (!entry.data.scheduleName) {
+          Logger.log('Skip queue entry (invalid jadual payload, scheduleName missing): ' + entry.key);
+          deleteQueueEntry(entry.key);
+          return;
+        }
 
         // Panggil syncJadualToContainer dengan data dari queue
         syncJadualToContainerAsOwner(
