@@ -484,6 +484,7 @@
       function App() {
         const [userData, setUserData] = useState(null);
         const [isLoading, setIsLoading] = useState(true);
+        const [displayPhotoUrl, setDisplayPhotoUrl] = useState('');
         const [loadingStage, setLoadingStage] = useState('initial'); // 'initial' | 'cached' | 'fetching' | 'complete'
         const [isLoadingContent, setIsLoadingContent] = useState(false);
         const [isSaving, setIsSaving] = useState(false);
@@ -518,6 +519,13 @@
         const [isExistingSchedule, setIsExistingSchedule] = useState(false);
         const [minStartDate, setMinStartDate] = useState('');
         const [canEditEndDate, setCanEditEndDate] = useState(true);
+
+        const canDisplayPhoto = (url) => {
+          if (!url || typeof url !== 'string') {
+            return false;
+          }
+          return url.startsWith('https://') || url.startsWith('data:image/') || url.startsWith('blob:');
+        };
 
         // Helper untuk mengira tarikh minimum bagi jadual baharu
         const calculateMinStartDateForNew = (summary, schoolStart) => {
@@ -1220,6 +1228,38 @@
           };
         }, []);
 
+        useEffect(() => {
+          const photoRef = userData && userData.url_foto ? String(userData.url_foto) : '';
+
+          if (!photoRef) {
+            setDisplayPhotoUrl('');
+            return;
+          }
+
+          if (canDisplayPhoto(photoRef)) {
+            setDisplayPhotoUrl(photoRef);
+            return;
+          }
+
+          if (!window.google || !window.google.script) {
+            setDisplayPhotoUrl('');
+            return;
+          }
+
+          google.script.run
+            .withSuccessHandler((res) => {
+              if (res && res.success && res.dataUrl) {
+                setDisplayPhotoUrl(res.dataUrl);
+              } else {
+                setDisplayPhotoUrl('');
+              }
+            })
+            .withFailureHandler(() => {
+              setDisplayPhotoUrl('');
+            })
+            .apiGetProfilePhotoDataUrl(photoRef);
+        }, [userData && userData.url_foto]);
+
         // 1. Check Access Denied ONLY after loading is finished
         if (!isLoading && (!userData || !userData.authorized)) {
           return html`<div className="h-screen flex items-center justify-center text-red-500 font-bold text-center px-4">
@@ -1291,8 +1331,8 @@
                   onClick=${navigateToProfil}
                   title="Profil Guru"
                   className="h-9 w-9 bg-white rounded-full flex items-center justify-center border border-gray-200 text-gray-600 overflow-hidden cursor-pointer">
-                  ${userData?.url_foto ? html`
-                    <img src=${userData.url_foto} alt="User" className="w-full h-full object-cover" />
+                  ${displayPhotoUrl ? html`
+                    <img src=${displayPhotoUrl} alt="User" className="w-full h-full object-cover" />
                   ` : html`
                     <${IconUser} size=${18} />
                   `}

@@ -1262,6 +1262,7 @@
         ...initialRPHState,
         sidebarRows: defaultRowLabels.map((label, i) => ({ id: `row-${i}`, label, checked: false }))
       });
+      const [displayPhotoUrl, setDisplayPhotoUrl] = useState('');
 
       // Destructure state for easier access
       const {
@@ -1274,6 +1275,13 @@
         undoingIndex, isGeneratingAll, replacementDays, showMergeModal,
         mergeTargetIndex, isMerging, unsavedChanges, isSwitchingContext
       } = state;
+
+      const canDisplayPhoto = (url) => {
+        if (!url || typeof url !== 'string') {
+          return false;
+        }
+        return url.startsWith('https://') || url.startsWith('data:image/') || url.startsWith('blob:');
+      };
 
       // Derived state (computed values)
       const isProcessingAny = useMemo(() =>
@@ -1405,6 +1413,38 @@
           })
           .apiGetUserInfo();
       }, []);
+
+      useEffect(() => {
+        const photoRef = userData && userData.url_foto ? String(userData.url_foto) : '';
+
+        if (!photoRef) {
+          setDisplayPhotoUrl('');
+          return;
+        }
+
+        if (canDisplayPhoto(photoRef)) {
+          setDisplayPhotoUrl(photoRef);
+          return;
+        }
+
+        if (!window.google || !window.google.script) {
+          setDisplayPhotoUrl('');
+          return;
+        }
+
+        google.script.run
+          .withSuccessHandler((res) => {
+            if (res && res.success && res.dataUrl) {
+              setDisplayPhotoUrl(res.dataUrl);
+            } else {
+              setDisplayPhotoUrl('');
+            }
+          })
+          .withFailureHandler(() => {
+            setDisplayPhotoUrl('');
+          })
+          .apiGetProfilePhotoDataUrl(photoRef);
+      }, [userData && userData.url_foto]);
 
       // --- SAFETY NET: FORCE SELECTED WEEK IF EMPTY ---
       // Jika weeks wujud tapi tiada week dipilih (biasa jadi bila initData lambat sync state)
@@ -3009,8 +3049,8 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
                     </div>
                     <div onClick=${() => window.top.location.href = APP_URL + '?page=profil'} title="Profil Guru"
                       className="h-9 w-9 bg-white rounded-full flex items-center justify-center border border-gray-200 text-gray-600 overflow-hidden cursor-pointer">
-                      ${userData?.url_foto ? html`
-                        <img src=${userData.url_foto} alt="User" className="w-full h-full object-cover" />
+                      ${displayPhotoUrl ? html`
+                        <img src=${displayPhotoUrl} alt="User" className="w-full h-full object-cover" />
                       ` : html`
                         <${IconUser} size=${18} />
                       `}

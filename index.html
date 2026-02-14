@@ -393,6 +393,14 @@
 
       const [userData, setUserData] = useState(null);
       const [isLoading, setIsLoading] = useState(true);
+      const [displayPhotoUrl, setDisplayPhotoUrl] = useState('');
+
+      const canDisplayPhoto = (url) => {
+        if (!url || typeof url !== 'string') {
+          return false;
+        }
+        return url.startsWith('https://') || url.startsWith('data:image/') || url.startsWith('blob:');
+      };
 
       // --- FETCH USER DATA (FIX BLANK SCREEN) ---
       useEffect(() => {
@@ -423,6 +431,38 @@
           })
           .apiGetUserInfo();
       }, []);
+
+      useEffect(() => {
+        const photoRef = userData && userData.url_foto ? String(userData.url_foto) : '';
+
+        if (!photoRef) {
+          setDisplayPhotoUrl('');
+          return;
+        }
+
+        if (canDisplayPhoto(photoRef)) {
+          setDisplayPhotoUrl(photoRef);
+          return;
+        }
+
+        if (!window.google || !window.google.script) {
+          setDisplayPhotoUrl('');
+          return;
+        }
+
+        google.script.run
+          .withSuccessHandler((res) => {
+            if (res && res.success && res.dataUrl) {
+              setDisplayPhotoUrl(res.dataUrl);
+            } else {
+              setDisplayPhotoUrl('');
+            }
+          })
+          .withFailureHandler(() => {
+            setDisplayPhotoUrl('');
+          })
+          .apiGetProfilePhotoDataUrl(photoRef);
+      }, [userData && userData.url_foto]);
 
       const currentWeekNumber = React.useMemo(() => {
         if (userData && userData.minggu_terkini) return userData.minggu_terkini;
@@ -466,8 +506,8 @@
                   <p className="text-[10px] text-gray-500 font-medium leading-none mt-0.5">${userData?.jawatan || '...'}</p>
                 </div>
                 <div className="h-9 w-9 bg-white rounded-full flex items-center justify-center border border-gray-200 text-gray-600 overflow-hidden">
-                  ${userData?.url_foto ? html`
-                    <img src=${userData.url_foto} alt="User" className="w-full h-full object-cover" />
+                  ${displayPhotoUrl ? html`
+                    <img src=${displayPhotoUrl} alt="User" className="w-full h-full object-cover" />
                   ` : html`
                     <${IconUser} size=${18} />
                   `}

@@ -919,6 +919,7 @@
 
       const [userData, setUserData] = useState(null);
       const [isLoading, setIsLoading] = useState(true);
+      const [displayPhotoUrl, setDisplayPhotoUrl] = useState('');
       const [loadingStage, setLoadingStage] = useState('initial'); // 'initial' | 'cached' | 'fetching' | 'complete'
       const [viewMode, setViewMode] = useState('full');
       const [selectedWeek, setSelectedWeek] = useState('week-1');
@@ -945,6 +946,13 @@
       const [weeks, setWeeks] = useState(generateWeeks());
       const [schedules, setSchedules] = useState([]);
       const [realCurrentWeek, setRealCurrentWeek] = useState(null);
+
+      const canDisplayPhoto = (url) => {
+        if (!url || typeof url !== 'string') {
+          return false;
+        }
+        return url.startsWith('https://') || url.startsWith('data:image/') || url.startsWith('blob:');
+      };
 
       // Set current day index on mount
       // Set current day index on mount
@@ -1065,6 +1073,38 @@
           })
           .apiGetUserInfo();
       }, []);
+
+      useEffect(() => {
+        const photoRef = userData && userData.url_foto ? String(userData.url_foto) : '';
+
+        if (!photoRef) {
+          setDisplayPhotoUrl('');
+          return;
+        }
+
+        if (canDisplayPhoto(photoRef)) {
+          setDisplayPhotoUrl(photoRef);
+          return;
+        }
+
+        if (!window.google || !window.google.script) {
+          setDisplayPhotoUrl('');
+          return;
+        }
+
+        google.script.run
+          .withSuccessHandler((res) => {
+            if (res && res.success && res.dataUrl) {
+              setDisplayPhotoUrl(res.dataUrl);
+            } else {
+              setDisplayPhotoUrl('');
+            }
+          })
+          .withFailureHandler(() => {
+            setDisplayPhotoUrl('');
+          })
+          .apiGetProfilePhotoDataUrl(photoRef);
+      }, [userData && userData.url_foto]);
 
       // Fetch data bila minggu berubah (Hanya production)
       useEffect(() => {
@@ -1763,8 +1803,8 @@
                     <div
                       onClick=${() => window.top.location.href = APP_URL + '?page=profil'} title="Profil Guru"
                       className="h-9 w-9 bg-white rounded-full flex items-center justify-center border border-gray-200 text-gray-600 overflow-hidden cursor-pointer">
-                      ${userData?.url_foto ? html`
-                        <img src=${userData.url_foto} alt="User" className="w-full h-full object-cover" />
+                      ${displayPhotoUrl ? html`
+                        <img src=${displayPhotoUrl} alt="User" className="w-full h-full object-cover" />
                       ` : html`
                         <${IconUser} size=${18} />
                       `}

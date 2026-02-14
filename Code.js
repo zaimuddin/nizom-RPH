@@ -17,6 +17,43 @@
 // ==========================================
 
 function doGet(e) {
+  // Serve Drive image as base64 data URL via app route: ?imageId=<DRIVE_FILE_ID>
+  // Single route for base64-encoded images (for <img> data-URL embedding)
+  if (e && e.parameter && e.parameter.imageId) {
+    var fileId = String(e.parameter.imageId).trim();
+    try {
+      var file = DriveApp.getFileById(fileId);
+
+      // Verify file is publicly shared before serving
+      var access = file.getSharingAccess && file.getSharingAccess();
+      if (access !== DriveApp.Access.ANYONE_WITH_LINK && access !== DriveApp.Access.ANYONE) {
+        return ContentService.createTextOutput(JSON.stringify({ error: 'access_denied' })).setMimeType(
+          ContentService.MimeType.JSON,
+        );
+      }
+
+      // Convert to base64 data URL and return as JSON
+      try {
+        var blob = file.getBlob();
+        var bytes = blob.getBytes();
+        var b64 = Utilities.base64Encode(bytes);
+        var mimeType = blob.getContentType() || 'image/webp';
+        var dataUrl = 'data:' + mimeType + ';base64,' + b64;
+        return ContentService.createTextOutput(JSON.stringify({ success: true, dataUrl: dataUrl })).setMimeType(
+          ContentService.MimeType.JSON,
+        );
+      } catch (b64Err) {
+        return ContentService.createTextOutput(
+          JSON.stringify({ error: 'encoding_failed', message: String(b64Err) }),
+        ).setMimeType(ContentService.MimeType.JSON);
+      }
+    } catch (imgErr) {
+      return ContentService.createTextOutput(JSON.stringify({ error: 'file_not_found' })).setMimeType(
+        ContentService.MimeType.JSON,
+      );
+    }
+  }
+
   var page = e.parameter.page || 'index';
   var template;
 
@@ -210,6 +247,30 @@ function sanitizePhotoUrl(url) {
   return url;
 }
 
+/**
+ * Sanitize stored photo reference (supports HTTPS URL or Drive file ID)
+ * @param {string} photoRef - URL or Drive file ID
+ * @return {string} sanitized value or empty string
+ */
+function sanitizePhotoRef(photoRef) {
+  if (!photoRef || typeof photoRef !== 'string') {
+    return '';
+  }
+
+  var value = photoRef.trim();
+  if (!value) {
+    return '';
+  }
+
+  // Drive file ID format (stored in SenaraiGuru.url_foto)
+  if (/^[a-zA-Z0-9_-]{20,}$/.test(value)) {
+    return value;
+  }
+
+  // Legacy support for URL-based photo refs
+  return sanitizePhotoUrl(value);
+}
+
 // ==========================================
 // 3. MAKLUMAT PENGGUNA
 // ==========================================
@@ -256,7 +317,7 @@ function loadUserInfoFromSheet(email) {
           panggilan: row[2],
           jawatan: row[3],
           sapaan: row[4],
-          url_foto: sanitizePhotoUrl(row[5]), // Sanitize photo URL to prevent XSS
+          url_foto: sanitizePhotoRef(row[5]), // Sanitize photo reference (URL or file ID)
           ia_pengesah_rph: String(row[6]).toLowerCase() === 'ya',
           ia_pentadbir_sekolah: String(row[7]).toLowerCase() === 'ya',
           ia_pengurus_nizom: String(row[8]).toLowerCase() === 'ya',
@@ -416,7 +477,7 @@ function refreshAllUserCaches() {
           panggilan: row[2],
           jawatan: row[3],
           sapaan: row[4],
-          url_foto: sanitizePhotoUrl(row[5]),
+          url_foto: sanitizePhotoRef(row[5]),
           ia_pengesah_rph: String(row[6]).toLowerCase() === 'ya',
           ia_pentadbir_sekolah: String(row[7]).toLowerCase() === 'ya',
           ia_pengurus_nizom: String(row[8]).toLowerCase() === 'ya',

@@ -297,13 +297,15 @@
           return;
         }
         google.script.run
-          .withSuccessHandler(data => {
-            const keys = data.apiKeys || [];
+          .withSuccessHandler(response => {
+            // Extract data from API response format { success: true, data: {...}, error: null }
+            const aiData = (response && response.data) || {};
+            const keys = aiData.apiKeys || [];
             setApiKeys(keys.join('\n'));
             setKeyCount(keys.length);
-            setPromptGenerate(data.promptGenerate || '');
-            setPromptTranslate(data.promptTranslate || '');
-            setPromptMerge(data.promptMerge || '');
+            setPromptGenerate(aiData.promptGenerate || '');
+            setPromptTranslate(aiData.promptTranslate || '');
+            setPromptMerge(aiData.promptMerge || '');
             setLoading(false);
           })
           .withFailureHandler(err => {
@@ -334,10 +336,11 @@
               // Update keyCount based on current input
               const keys = apiKeys.trim().split('\n').filter(k => k.trim().length > 0);
               setKeyCount(keys.length);
-              Toast.fire({ icon: 'success', title: res.message });
+              const message = (res.data && res.data.message) || 'API Key dan prompt disimpan.';
+              Toast.fire({ icon: 'success', title: message });
               // No need to reload - state already correct
             } else {
-              Toast.fire({ icon: 'error', title: res.message });
+              Toast.fire({ icon: 'error', title: res.error || 'Ralat menyimpan tetapan AI.' });
             }
           })
           .withFailureHandler(err => {
@@ -467,9 +470,10 @@
           return;
         }
         google.script.run
-          .withSuccessHandler(data => {
-            // Add IDs for React keys
-            const mapped = (data || []).map((d, i) => ({ ...d, id: i + 1 }));
+          .withSuccessHandler(response => {
+            // Extract data from API response format { success: true, data: [...], error: null }
+            const holidayData = (response && response.data) || [];
+            const mapped = holidayData.map((d, i) => ({ ...d, id: i + 1 }));
             if (mapped.length === 0) {
               mapped.push({ id: 1, startDate: "", endDate: "", desc: "", repDate: "" });
             }
@@ -513,10 +517,11 @@
           .withSuccessHandler(res => {
             setSaving(false);
             if (res.success) {
-              Toast.fire({ icon: 'success', title: res.message });
+              const message = (res.data && res.data.message) || 'Cuti disimpan.';
+              Toast.fire({ icon: 'success', title: message });
               loadHolidays(); // Reload to confirm state
             } else {
-              Toast.fire({ icon: 'error', title: res.message });
+              Toast.fire({ icon: 'error', title: res.error || 'Ralat menyimpan cuti.' });
             }
           })
           .withFailureHandler(err => {
@@ -656,11 +661,13 @@
           return;
         }
         google.script.run
-          .withSuccessHandler(data => {
-            setSettings(data);
+          .withSuccessHandler(response => {
+            // Extract data from API response format { success: true, data: {...}, error: null }
+            const schoolData = (response && response.data) || {};
+            setSettings(schoolData);
             setLoading(false);
             // Sync header if needed
-            if (data.nama_sekolah && onNameChange) onNameChange(data.nama_sekolah);
+            if (schoolData.nama_sekolah && onNameChange) onNameChange(schoolData.nama_sekolah);
           })
           .withFailureHandler(err => {
             Toast.fire({ icon: 'error', title: err.message });
@@ -686,13 +693,14 @@
           .withSuccessHandler(res => {
             setSaving(false);
             if (res.success) {
-              Toast.fire({ icon: 'success', title: res.message });
+              const message = (res.data && res.data.message) || 'Tetapan disimpan.';
+              Toast.fire({ icon: 'success', title: message });
               // Update immediately without reload
               if (payload.nama_sekolah && onNameChange) {
                 onNameChange(payload.nama_sekolah);
               }
             } else {
-              Toast.fire({ icon: 'error', title: res.message });
+              Toast.fire({ icon: 'error', title: res.error || 'Ralat menyimpan tetapan.' });
             }
           })
           .withFailureHandler(err => {
@@ -858,7 +866,6 @@
       useEffect(() => {
         // Ifqueue empty, not processing, and map has entries -> all done
         if (infraQueue.length === 0 && !isProcessingInfra && Object.keys(infraLoadingMap).length > 0) {
-          loadData();
           setInfraLoadingMap({});
           Toast.fire({ icon: 'success', title: 'Semua infrastruktur telah dijana.' });
           return;
@@ -916,7 +923,9 @@
 
         google.script.run
           .withSuccessHandler((data) => {
-            setTeachers(data);
+            // Ensure data is an array
+            const teachersArray = Array.isArray(data) ? data : (data && data.data && Array.isArray(data.data) ? data.data : []);
+            setTeachers(teachersArray);
             setLoading(false);
           })
           .withFailureHandler((err) => {
@@ -959,9 +968,10 @@
             setProcessingBatch(false);
             if (res.success) {
               setChanges({}); // Clear changes
-              Toast.fire({ icon: 'success', title: res.message });
+              const message = (res.data && res.data.message) || 'Status berjaya dikemaskini.';
+              Toast.fire({ icon: 'success', title: message });
             } else {
-              Toast.fire({ icon: 'error', title: res.message });
+              Toast.fire({ icon: 'error', title: res.error || 'Ralat mengemas kini status.' });
             }
           })
           .withFailureHandler(err => {
@@ -984,7 +994,9 @@
       };
 
       const handleBatchGenerateInfra = () => {
-        const pendingEmails = teachers.filter(hasPendingInfra).map(t => t.email);
+        // Ensure teachers is an array
+        const teachersArray = Array.isArray(teachers) ? teachers : [];
+        const pendingEmails = teachersArray.filter(hasPendingInfra).map(t => t.email);
         if (pendingEmails.length === 0) {
           Toast.fire({ icon: 'info', title: 'Semua guru sudah mempunyai infrastruktur.' });
           return;
@@ -1026,7 +1038,7 @@
                 } else {
                   // Revert on failure
                   loadData();
-                  Toast.fire({ icon: 'error', title: res.message });
+                  Toast.fire({ icon: 'error', title: res.error || 'Ralat memadam guru.' });
                 }
               })
               .withFailureHandler(err => {
@@ -1077,7 +1089,7 @@
             } else {
               // Revert on failure
               setTeachers(prev => prev.filter(t => t.email !== payload.email));
-              Toast.fire({ icon: 'error', title: res.message });
+              Toast.fire({ icon: 'error', title: res.error || 'Ralat mendaftarkan guru.' });
             }
           })
           .withFailureHandler(err => {
@@ -1104,24 +1116,25 @@
               .withSuccessHandler(function (response) {
                 setIsAuditing(false);
                 if (response.success) {
+                  const auditData = response.data || {};
                   Swal.fire({
                     title: 'Audit Selesai',
                     html: `
                       <div class="text-left">
-                        <p class="mb-2">${response.message}</p>
+                        <p class="mb-2">${auditData.message || 'Audit selesai.'}</p>
                         <div class="bg-slate-50 p-3 rounded text-sm">
-                          <p>• Jumlah guru: ${response.report.totalTeachers}</p>
-                          <p>• Layak akses: ${response.report.shouldHaveAccess}</p>
-                          <p>• Editor ditambah: ${response.report.addedCount}</p>
-                          <p>• Editor dikemas kini: ${response.report.removedCount}</p>
-                          ${response.report.errors.length > 0 ? '<p class="text-red-600 mt-2">• Ralat: ' + response.report.errors.length + '</p>' : ''}
+                          <p>• Jumlah guru: ${auditData.report.totalTeachers}</p>
+                          <p>• Layak akses: ${auditData.report.shouldHaveAccess}</p>
+                          <p>• Editor ditambah: ${auditData.report.addedCount}</p>
+                          <p>• Editor dikemas kini: ${auditData.report.removedCount}</p>
+                          ${auditData.report.errors.length > 0 ? '<p class="text-red-600 mt-2">• Ralat: ' + auditData.report.errors.length + '</p>' : ''}
                         </div>
                       </div>
                     `,
                     icon: 'success'
                   });
                 } else {
-                  Toast.fire({ icon: 'error', title: response.message });
+                  Toast.fire({ icon: 'error', title: response.error || 'Ralat semasa audit.' });
                 }
               })
               .withFailureHandler(function (error) {
@@ -1134,7 +1147,12 @@
       };
 
       const changedCount = Object.keys(changes).length;
-      const pendingInfraCount = teachers.filter(hasPendingInfra).length;
+      const pendingInfraCount = (Array.isArray(teachers) ? teachers : []).filter(hasPendingInfra).length;
+
+      // Sort teachers A-Z by name
+      const sortedTeachers = [...(Array.isArray(teachers) ? teachers : [])].sort((a, b) => {
+        return (a.name || '').localeCompare(b.name || '', 'ms-MY');
+      });
 
       // Render Specs
       const statusColumns = [
@@ -1218,7 +1236,7 @@
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 text-sm">
-                    ${teachers.map((t, idx) => html`
+                    ${sortedTeachers.map((t, idx) => html`
                       <tr key=${t.email} className=${`hover:bg-slate-50 transition-colors ${changes[t.email] ? 'bg-indigo-50/30' : ''}`}>
                         <td className="p-4 text-center text-slate-400">${idx + 1}</td>
                         <td className="p-4">
