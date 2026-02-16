@@ -1375,6 +1375,45 @@
       if (!isOpen || !data || data.length === 0) return null;
       const entry = data[currentIdx];
 
+      const formatDisplayDate = (dateInput, includeYear = true) => {
+        if (!dateInput) return '';
+        try {
+          const months = ['Jan', 'Feb', 'Mac', 'Apr', 'Mei', 'Jun', 'Jul', 'Ogo', 'Sep', 'Okt', 'Nov', 'Dis'];
+          const raw = String(dateInput).trim();
+          let d = null;
+
+          const ymdMatch = raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+          if (ymdMatch) {
+            d = new Date(Number(ymdMatch[1]), Number(ymdMatch[2]) - 1, Number(ymdMatch[3]), 12, 0, 0, 0);
+          }
+
+          if (!d) {
+            const dmyMatch = raw.match(/^(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?$/);
+            if (dmyMatch) {
+              const year = dmyMatch[3] ? Number(dmyMatch[3]) : new Date().getFullYear();
+              d = new Date(year, Number(dmyMatch[2]) - 1, Number(dmyMatch[1]), 12, 0, 0, 0);
+            }
+          }
+
+          if (!d) {
+            const parsed = new Date(raw);
+            if (!isNaN(parsed.getTime())) {
+              d = new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate(), 12, 0, 0, 0);
+            }
+          }
+
+          if (!d || isNaN(d.getTime())) return dateInput;
+
+          let result = d.getDate() + ' ' + months[d.getMonth()];
+          if (includeYear) {
+            result += ' ' + d.getFullYear();
+          }
+          return result;
+        } catch (e) {
+          return dateInput;
+        }
+      };
+
       // Determine RTL direction and font based on language
       const isRTL = language === 'BA' || language === 'Jawi';
       const contentDir = isRTL ? 'rtl' : 'ltr';
@@ -1423,7 +1462,7 @@
                 <table className="w-full border-collapse border border-gray-800 mb-6 text-sm font-serif">
                   <tbody>
                     <tr className="border-b border-gray-800"><td className="p-2 border-r border-gray-800 font-bold bg-gray-200 w-1/4">NAMA GURU</td><td className="p-2 font-noto-sans uppercase font-bold">${entry.teacherName}</td></tr>
-                    <tr className="border-b border-gray-800"><td className="p-2 border-r border-gray-800 font-bold bg-gray-200">TARIKH (HARI)</td><td className="p-2 font-noto-sans uppercase">${entry.fullDate} (${entry.day})</td></tr>
+                    <tr className="border-b border-gray-800"><td className="p-2 border-r border-gray-800 font-bold bg-gray-200">TARIKH (HARI)</td><td className="p-2 font-noto-sans">${formatDisplayDate(entry.fullDate)} (${entry.day})</td></tr>
                     <tr className="border-b border-gray-800"><td className="p-2 border-r border-gray-800 font-bold bg-gray-200">MATA PELAJARAN</td><td className="p-2 font-noto-sans uppercase font-bold">${entry.subject}</td></tr>
                     <tr className="border-b border-gray-800"><td className="p-2 border-r border-gray-800 font-bold bg-gray-200">KELAS</td><td className="p-2 font-noto-sans uppercase">${entry.kelas}</td></tr>
                     <tr className=""><td className="p-2 border-r border-gray-800 font-bold bg-gray-200">MASA</td><td className="p-2 font-noto-sans">${entry.time}</td></tr>
@@ -2598,8 +2637,35 @@
         if (!dateInput) return '';
         try {
           const months = ['Jan', 'Feb', 'Mac', 'Apr', 'Mei', 'Jun', 'Jul', 'Ogo', 'Sep', 'Okt', 'Nov', 'Dis'];
-          const d = new Date(dateInput);
-          if (isNaN(d.getTime())) return dateInput;
+          const raw = String(dateInput).trim();
+          let d = null;
+
+          const ymdMatch = raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+          if (ymdMatch) {
+            d = new Date(Number(ymdMatch[1]), Number(ymdMatch[2]) - 1, Number(ymdMatch[3]), 12, 0, 0, 0);
+          }
+
+          if (!d) {
+            const dmyMatch = raw.match(/^(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?$/);
+            if (dmyMatch) {
+              const year = dmyMatch[3] ? Number(dmyMatch[3]) : new Date().getFullYear();
+              d = new Date(year, Number(dmyMatch[2]) - 1, Number(dmyMatch[1]), 12, 0, 0, 0);
+            }
+          }
+
+          if (!d && dateInput instanceof Date) {
+            d = new Date(dateInput.getFullYear(), dateInput.getMonth(), dateInput.getDate(), 12, 0, 0, 0);
+          }
+
+          if (!d) {
+            const parsed = new Date(raw);
+            if (!isNaN(parsed.getTime())) {
+              d = new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate(), 12, 0, 0, 0);
+            }
+          }
+
+          if (!d || isNaN(d.getTime())) return dateInput;
+
           let result = d.getDate() + ' ' + months[d.getMonth()];
           if (includeYear) {
             result += ' ' + d.getFullYear();
@@ -2770,7 +2836,7 @@
             });
           }
 
-          const dateDisplay = `${dayInfo.dateObj.getDate()}/${dayInfo.dateObj.getMonth() + 1}`;
+          const dateDisplay = formatDisplayDate(dayInfo.dateObj, false);
           const bmDayIndex = daysDictionary['BM'].indexOf(dayInfo.dayName);
           const displayDayName = (bmDayIndex !== -1 && daysDictionary[newLanguage]) ? daysDictionary[newLanguage][bmDayIndex] : dayInfo.dayName;
 
@@ -4027,7 +4093,7 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
                 ],
                 [
                   { text: 'TARIKH (HARI)', style: 'headerLabel' },
-                  { text: `${entry.fullDate} (${entry.day})`.toUpperCase(), style: 'headerValue' }
+                  { text: `${formatDisplayDate(entry.fullDate)} (${entry.day})`, style: 'headerValue' }
                 ],
                 [
                   { text: 'MATA PELAJARAN', style: 'headerLabel' },

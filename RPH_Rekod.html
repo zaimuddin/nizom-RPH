@@ -293,8 +293,35 @@
       if (!dateInput) return '';
       try {
         const months = ['Jan', 'Feb', 'Mac', 'Apr', 'Mei', 'Jun', 'Jul', 'Ogo', 'Sep', 'Okt', 'Nov', 'Dis'];
-        const d = new Date(dateInput);
-        if (isNaN(d.getTime())) return dateInput;
+        const raw = String(dateInput).trim();
+        let d = null;
+
+        const ymdMatch = raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+        if (ymdMatch) {
+          d = new Date(Number(ymdMatch[1]), Number(ymdMatch[2]) - 1, Number(ymdMatch[3]), 12, 0, 0, 0);
+        }
+
+        if (!d) {
+          const dmyMatch = raw.match(/^(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?$/);
+          if (dmyMatch) {
+            const year = dmyMatch[3] ? Number(dmyMatch[3]) : new Date().getFullYear();
+            d = new Date(year, Number(dmyMatch[2]) - 1, Number(dmyMatch[1]), 12, 0, 0, 0);
+          }
+        }
+
+        if (!d && dateInput instanceof Date) {
+          d = new Date(dateInput.getFullYear(), dateInput.getMonth(), dateInput.getDate(), 12, 0, 0, 0);
+        }
+
+        if (!d) {
+          const parsed = new Date(raw);
+          if (!isNaN(parsed.getTime())) {
+            d = new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate(), 12, 0, 0, 0);
+          }
+        }
+
+        if (!d || isNaN(d.getTime())) return dateInput;
+
         let result = d.getDate() + ' ' + months[d.getMonth()];
         if (includeYear) {
           result += ' ' + d.getFullYear();
@@ -317,6 +344,51 @@
       let hash = 0;
       for (let i = 0; i < subject.length; i++) hash = subject.charCodeAt(i) + ((hash << 5) - hash);
       return colors[Math.abs(hash) % colors.length];
+    };
+
+    const limitWeeksFromStartToCurrentPlus2 = (weeksInput) => {
+      if (!Array.isArray(weeksInput) || weeksInput.length === 0) return [];
+
+      const parseDateAtHour = (dateStr, endOfDay = false) => {
+        if (!dateStr || typeof dateStr !== 'string') return null;
+        const parts = dateStr.split('-').map(Number);
+        if (parts.length !== 3 || parts.some(isNaN)) return null;
+        return endOfDay
+          ? new Date(parts[0], parts[1] - 1, parts[2], 23, 59, 59, 999)
+          : new Date(parts[0], parts[1] - 1, parts[2], 12, 0, 0, 0);
+      };
+
+      const weeks = weeksInput.filter((w) => w && w.startDate && w.endDate);
+      if (weeks.length === 0) return [];
+
+      const today = new Date();
+      const todayLocalNoon = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 12, 0, 0, 0);
+
+      let currentWeekIndex = -1;
+      for (let i = 0; i < weeks.length; i++) {
+        const start = parseDateAtHour(weeks[i].startDate, false);
+        const end = parseDateAtHour(weeks[i].endDate, true);
+        if (!start || !end) continue;
+        if (todayLocalNoon >= start && todayLocalNoon <= end) {
+          currentWeekIndex = i;
+          break;
+        }
+      }
+
+      if (currentWeekIndex === -1) {
+        for (let i = weeks.length - 1; i >= 0; i--) {
+          const start = parseDateAtHour(weeks[i].startDate, false);
+          if (start && start <= todayLocalNoon) {
+            currentWeekIndex = i;
+            break;
+          }
+        }
+      }
+
+      if (currentWeekIndex === -1) currentWeekIndex = 0;
+
+      const maxWeekIndex = Math.min(currentWeekIndex + 2, weeks.length - 1);
+      return weeks.slice(0, maxWeekIndex + 1);
     };
 
     // Helper: Generate fallback weeks jika data dari server gagal
@@ -374,31 +446,7 @@
         weekNum++;
       }
 
-      // Hadkan senarai minggu: minggu pertama hingga 2 minggu ke hadapan dari minggu terkini
-      const today = new Date();
-      today.setHours(12, 0, 0, 0);
-      let currentWeekIndex = -1;
-
-      for (let i = 0; i < weeks.length; i++) {
-        const wStart = new Date(weeks[i].startDate);
-        wStart.setHours(0, 0, 0, 0);
-        const wEnd = new Date(weeks[i].endDate);
-        wEnd.setHours(23, 59, 59, 999);
-
-        if (today >= wStart && today <= wEnd) {
-          currentWeekIndex = i;
-          break;
-        }
-      }
-
-      if (currentWeekIndex >= 0) {
-        const maxWeekIndex = currentWeekIndex + 2; // 2 minggu ke hadapan
-        if (maxWeekIndex < weeks.length - 1) {
-          return weeks.slice(0, maxWeekIndex + 1);
-        }
-      }
-
-      return weeks;
+      return limitWeeksFromStartToCurrentPlus2(weeks);
     };
 
     const generateMockRPH = () => {
@@ -703,14 +751,48 @@
 
       const excludedKeys = ['subject', 'className', 'date', 'teacher', 'Mata pelajaran', 'Kelas', 'Tarikh', 'Nama Guru', 'Masa'];
 
-      // Helper warna
-      const getKeyColor = (key) => {
-        const k = key.toLowerCase();
-        if (k.includes('topik') || k.includes('tajuk')) return 'text-blue-600 bg-blue-50 border-blue-100';
-        if (k.includes('objektif') || k.includes('standard')) return 'text-emerald-600 bg-emerald-50 border-emerald-100';
-        if (k.includes('aktiviti') || k.includes('strategi')) return 'text-purple-600 bg-purple-50 border-purple-100';
-        if (k.includes('refleksi') || k.includes('impak')) return 'text-orange-600 bg-orange-50 border-orange-100';
-        return 'text-gray-700 bg-gray-50 border-gray-200';
+      const colorClassesSet = [
+        'text-sky-800 bg-sky-100 border-sky-200',
+        'text-teal-800 bg-teal-100 border-teal-200',
+        'text-emerald-800 bg-emerald-100 border-emerald-200',
+        'text-lime-800 bg-lime-100 border-lime-200',
+        'text-amber-800 bg-amber-100 border-amber-200',
+        'text-orange-800 bg-orange-100 border-orange-200',
+        'text-rose-800 bg-rose-100 border-rose-200',
+        'text-fuchsia-800 bg-fuchsia-100 border-fuchsia-200',
+        'text-violet-800 bg-violet-100 border-violet-200',
+        'text-indigo-800 bg-indigo-100 border-indigo-200'
+      ];
+
+      let colorRoundRobinQueue = [];
+      let lastColorClassPicked = '';
+
+      const refillColorRoundRobinQueue = () => {
+        const shuffled = colorClassesSet
+          .map((colorClass) => ({ colorClass, sortKey: Math.random() }))
+          .sort((a, b) => a.sortKey - b.sortKey)
+          .map((entry) => entry.colorClass);
+
+        if (shuffled.length > 1 && lastColorClassPicked && shuffled[0] === lastColorClassPicked) {
+          const swapIdx = shuffled.findIndex((c) => c !== lastColorClassPicked);
+          if (swapIdx > 0) {
+            const temp = shuffled[0];
+            shuffled[0] = shuffled[swapIdx];
+            shuffled[swapIdx] = temp;
+          }
+        }
+
+        colorRoundRobinQueue = shuffled;
+      };
+
+      const getKeyColor = (_key) => {
+        if (colorRoundRobinQueue.length === 0) {
+          refillColorRoundRobinQueue();
+        }
+
+        const picked = colorRoundRobinQueue.shift() || colorClassesSet[0];
+        lastColorClassPicked = picked;
+        return picked;
       };
 
       // Helper render bullet
@@ -1224,7 +1306,7 @@
       // --- FETCH USER DATA & REAL DATA ---
       useEffect(() => {
         const localWeeks = getWithExpiry('weeks_data');
-        if (localWeeks) setWeeks(localWeeks);
+        if (localWeeks) setWeeks(limitWeeksFromStartToCurrentPlus2(localWeeks));
 
         google.script.run
           .withSuccessHandler((user) => {
@@ -1347,9 +1429,10 @@
             }
 
             // 1. Set weeks
-            setWeeks(data.weeks);
-            setWithExpiry('weeks_data', data.weeks);
-            console.log('DEBUG: Set weeks to', data.weeks.length, 'weeks');
+            const limitedWeeks = limitWeeksFromStartToCurrentPlus2(data.weeks);
+            setWeeks(limitedWeeks);
+            setWithExpiry('weeks_data', limitedWeeks);
+            console.log('DEBUG: Set weeks to', limitedWeeks.length, 'weeks');
 
             // 2. Set rphData - ensure it's an object
             if (data.rphData && typeof data.rphData === 'object') {
@@ -1468,7 +1551,7 @@
                         <div className="text-[.6875rem] font-bold text-gray-500 truncate">${rph.subject}</div>
                         <div className="mt-1 flex items-center justify-between gap-1">
                           <span className="text-[.5625rem] font-bold text-gray-400 bg-white/40 px-1 rounded border border-gray-300/50">
-                            ${rph.date ? rph.date.split('-').reverse().slice(0, 2).join('/') : ''}
+                            ${rph.date ? formatDisplayDate(rph.date, false) : ''}
                           </span>
                           <div className="text-[.5625rem] font-medium truncate text-gray-400">${rph.className}</div>
                         </div>
@@ -1489,7 +1572,7 @@
                       <div className="text-[.6875rem] font-black leading-tight opacity-90 break-words">${rph.subject}</div>
                       <div className="mt-1 flex items-center justify-between gap-1">
                         <span className="text-[.5625rem] font-bold opacity-60 bg-white/40 px-1 rounded border border-white/20">
-                          ${rph.date ? rph.date.split('-').reverse().slice(0, 2).join('/') : ''}
+                          ${rph.date ? formatDisplayDate(rph.date, false) : ''}
                         </span>
                         <div className="text-[.625rem] font-medium truncate opacity-75">${rph.className}</div>
                       </div>
