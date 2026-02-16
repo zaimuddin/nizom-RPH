@@ -1701,22 +1701,47 @@ function getDayNameLocal(d) {
 
 function formatDateDayMonth(date) {
   var months = ['Jan', 'Feb', 'Mac', 'Apr', 'Mei', 'Jun', 'Jul', 'Ogo', 'Sep', 'Okt', 'Nov', 'Dis'];
-  return date.getDate() + '-' + months[date.getMonth()] + '-' + date.getFullYear();
+  return date.getDate() + ' ' + months[date.getMonth()] + ' ' + date.getFullYear();
 }
 
 /**
  * Helper to include Malay day name in date string
+ * Format: D MMM YYYY (HARI)
  */
 function formatRphDateWithDay(dateStr) {
   if (!dateStr || dateStr.length < 8) return dateStr;
   try {
     var dayNames = ['AHAD', 'ISNIN', 'SELASA', 'RABU', 'KHAMIS', 'JUMAAT', 'SABTU'];
+    var months = ['Jan', 'Feb', 'Mac', 'Apr', 'Mei', 'Jun', 'Jul', 'Ogo', 'Sep', 'Okt', 'Nov', 'Dis'];
     var d = new Date(dateStr);
     if (isNaN(d.getTime())) return dateStr;
     var dayName = dayNames[d.getDay()];
-    return dateStr + ' (' + dayName + ')';
+    return d.getDate() + ' ' + months[d.getMonth()] + ' ' + d.getFullYear() + ' (' + dayName + ')';
   } catch (e) {
     return dateStr;
+  }
+}
+
+/**
+ * Helper for display date format
+ * Format: D MMM atau D MMM YYYY
+ * @param {string|Date} dateInput - Date string (YYYY-MM-DD) or Date object
+ * @param {boolean} includeYear - Include year in output (default: true)
+ */
+function formatDisplayDate(dateInput, includeYear) {
+  if (!dateInput) return '';
+  if (includeYear === undefined) includeYear = true;
+  try {
+    var months = ['Jan', 'Feb', 'Mac', 'Apr', 'Mei', 'Jun', 'Jul', 'Ogo', 'Sep', 'Okt', 'Nov', 'Dis'];
+    var d = new Date(dateInput);
+    if (isNaN(d.getTime())) return dateInput;
+    var result = d.getDate() + ' ' + months[d.getMonth()];
+    if (includeYear) {
+      result += ' ' + d.getFullYear();
+    }
+    return result;
+  } catch (e) {
+    return dateInput;
   }
 }
 
@@ -2105,6 +2130,7 @@ function generateCalendarWeeks() {
   var today = new Date();
   today.setHours(12, 0, 0, 0);
   var currentWeekNum = '';
+  var currentWeekIndex = -1;
 
   for (var k = 0; k < weeks.length; k++) {
     var wStart = new Date(weeks[k].weekStart || weeks[k].startDate);
@@ -2114,6 +2140,7 @@ function generateCalendarWeeks() {
 
     if (today >= wStart && today <= wEnd) {
       currentWeekNum = weeks[k].value.replace('week-', '');
+      currentWeekIndex = k;
       break;
     }
   }
@@ -2121,6 +2148,14 @@ function generateCalendarWeeks() {
   // Save MINGGU_TERKINI to ScriptProperties
   if (currentWeekNum) {
     PropertiesService.getScriptProperties().setProperty('MINGGU_TERKINI', currentWeekNum);
+  }
+
+  // Hadkan senarai minggu: minggu pertama hingga 2 minggu ke hadapan dari minggu terkini
+  if (currentWeekIndex >= 0) {
+    var maxWeekIndex = currentWeekIndex + 2; // 2 minggu ke hadapan
+    if (maxWeekIndex < weeks.length - 1) {
+      weeks = weeks.slice(0, maxWeekIndex + 1);
+    }
   }
 
   return weeks;

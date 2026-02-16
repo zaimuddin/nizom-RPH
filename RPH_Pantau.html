@@ -271,6 +271,23 @@
     const SUBJECTS = ["Bahasa Melayu", "Bahasa Arab", "Pendidikan Islam", "PJPK", "Sejarah", "Matematik", "Sains", "Geografi"];
     const FORMS = ["1", "2", "3", "4", "5"];
 
+    // Helper: Format tarikh untuk paparan
+    const formatDisplayDate = (dateInput, includeYear = true) => {
+      if (!dateInput) return '';
+      try {
+        const months = ['Jan', 'Feb', 'Mac', 'Apr', 'Mei', 'Jun', 'Jul', 'Ogo', 'Sep', 'Okt', 'Nov', 'Dis'];
+        const d = new Date(dateInput);
+        if (isNaN(d.getTime())) return dateInput;
+        let result = d.getDate() + ' ' + months[d.getMonth()];
+        if (includeYear) {
+          result += ' ' + d.getFullYear();
+        }
+        return result;
+      } catch (e) {
+        return dateInput;
+      }
+    };
+
     const getSubjectColor = (subject) => {
       const colors = [
         "bg-amber-50 border-amber-200 text-amber-900",
@@ -285,23 +302,85 @@
       return colors[Math.abs(hash) % colors.length];
     };
 
+    // Helper: Generate fallback weeks jika data dari server gagal
+    // Menggunakan tahun semasa dan estimasi 52 minggu + had minggu terkini
     const generateWeeks = () => {
       const weeks = [];
-      let currentDate = new Date('2026-01-04');
+
+      // Cuba baca schoolInfo dari localStorage
+      let startDate = null;
+      let endDate = null;
+
+      try {
+        const cachedSchoolInfo = localStorage.getItem('schoolInfo_cache');
+        if (cachedSchoolInfo) {
+          const schoolInfo = JSON.parse(cachedSchoolInfo);
+          if (schoolInfo.tarikh_mula_persekolahan) {
+            startDate = new Date(schoolInfo.tarikh_mula_persekolahan);
+          }
+          if (schoolInfo.tarikh_akhir_persekolahan) {
+            endDate = new Date(schoolInfo.tarikh_akhir_persekolahan);
+          }
+        }
+      } catch (e) {
+        console.warn('Gagal membaca schoolInfo dari cache:', e);
+      }
+
+      // Fallback: gunakan tahun semasa, bermula dari Januari
+      if (!startDate) {
+        const currentYear = new Date().getFullYear();
+        startDate = new Date(currentYear, 0, 4); // 4 Jan tahun semasa (contoh fallback)
+      }
+
+      if (!endDate) {
+        const yearFromStart = startDate.getFullYear();
+        endDate = new Date(yearFromStart, 11, 31); // 31 Dis tahun yang sama
+      }
+
+      let currentDate = new Date(startDate);
       let weekNum = 1;
-      while (currentDate.getFullYear() === 2026) {
-        const endDate = new Date(currentDate);
-        endDate.setDate(endDate.getDate() + 6);
+
+      while (currentDate <= endDate) {
+        const weekEndDate = new Date(currentDate);
+        weekEndDate.setDate(currentDate.getDate() + 6);
+
         const formatDate = (d) => `${d.getDate()}/${d.getMonth() + 1}`;
         weeks.push({
-          label: `M${weekNum}: ${formatDate(currentDate)}-${formatDate(endDate)}`,
+          label: `M${weekNum}: ${formatDate(currentDate)}-${formatDate(weekEndDate)}`,
           value: `week-${weekNum}`,
-          startDate: currentDate.toISOString().split('T')[0], // Tambah startDate untuk kiraan tarikh
+          startDate: currentDate.toISOString().split('T')[0],
+          endDate: weekEndDate.toISOString().split('T')[0],
         });
-        currentDate = new Date(endDate);
+
+        currentDate = new Date(weekEndDate);
         currentDate.setDate(currentDate.getDate() + 1);
         weekNum++;
       }
+
+      // Hadkan senarai minggu: minggu pertama hingga 2 minggu ke hadapan dari minggu terkini
+      const today = new Date();
+      today.setHours(12, 0, 0, 0);
+      let currentWeekIndex = -1;
+
+      for (let i = 0; i < weeks.length; i++) {
+        const wStart = new Date(weeks[i].startDate);
+        wStart.setHours(0, 0, 0, 0);
+        const wEnd = new Date(weeks[i].endDate);
+        wEnd.setHours(23, 59, 59, 999);
+
+        if (today >= wStart && today <= wEnd) {
+          currentWeekIndex = i;
+          break;
+        }
+      }
+
+      if (currentWeekIndex >= 0) {
+        const maxWeekIndex = currentWeekIndex + 2; // 2 minggu ke hadapan
+        if (maxWeekIndex < weeks.length - 1) {
+          return weeks.slice(0, maxWeekIndex + 1);
+        }
+      }
+
       return weeks;
     };
 
@@ -548,7 +627,7 @@
       const isRTL = direction === 'rtl';
 
       // Format Tarikh
-      const displayDate = rph.date ? new Date(rph.date).toLocaleDateString('ms-MY', { day: '2-digit', month: '2-digit', year: 'numeric' }) : (dateLabel ? `${dateLabel}/2026` : '-');
+      const displayDate = rph.date ? formatDisplayDate(rph.date) : (dateLabel ? formatDisplayDate(`2026-${String(dateLabel.split('/')[1]).padStart(2, '0')}-${String(dateLabel.split('/')[0]).padStart(2, '0')}`) : '-');
 
       // Handle Content Structure (Array vs Object vs Undefined)
       let contentList = [];
@@ -1023,9 +1102,30 @@
 
         // Option B: Fallback (Logic Lama)
         const dayNames = ["AHAD", "ISNIN", "SELASA", "RABU", "KHAMIS"];
-        let start = new Date(2026, 0, 4);
+
+        // Fallback start date - cuba baca dari localStorage atau gunakan tahun semasa
+        let start = null;
         if (weekObj && weekObj.startDate) {
           start = new Date(weekObj.startDate);
+        } else {
+          // Cuba baca dari localStorage schoolInfo
+          try {
+            const cachedSchoolInfo = localStorage.getItem('schoolInfo_cache');
+            if (cachedSchoolInfo) {
+              const schoolInfo = JSON.parse(cachedSchoolInfo);
+              if (schoolInfo.tarikh_mula_persekolahan) {
+                start = new Date(schoolInfo.tarikh_mula_persekolahan);
+              }
+            }
+          } catch (e) {
+            console.warn('Gagal membaca schoolInfo dari cache:', e);
+          }
+
+          // Fallback mutlak: gunakan tahun semasa
+          if (!start) {
+            const currentYear = new Date().getFullYear();
+            start = new Date(currentYear, 0, 4); // 4 Jan tahun semasa
+          }
         }
 
         const dayOfW = start.getDay();
@@ -1080,6 +1180,21 @@
           .withSuccessHandler((user) => {
             if (user && user.authorized) {
               setUserData(user);
+
+              // Simpan schoolInfo ke localStorage untuk fallback generateWeeks()
+              if (user.tarikh_mula_persekolahan || user.tarikh_akhir_persekolahan || user.nama_sekolah) {
+                try {
+                  const schoolInfoCache = {
+                    tarikh_mula_persekolahan: user.tarikh_mula_persekolahan,
+                    tarikh_akhir_persekolahan: user.tarikh_akhir_persekolahan,
+                    nama_sekolah: user.nama_sekolah
+                  };
+                  localStorage.setItem('schoolInfo_cache', JSON.stringify(schoolInfoCache));
+                } catch (e) {
+                  console.warn('Gagal menyimpan schoolInfo ke cache:', e);
+                }
+              }
+
               // 2. Selepas user sah, dapatkan data pemantauan awal
               fetchPemantauanData(selectedWeek, needWeeks);
             } else {

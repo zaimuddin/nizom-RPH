@@ -2310,6 +2310,30 @@
         // Sort weeks chronological just in case
         finalWeeks.sort((a, b) => new Date(a.startDate) - new Date(b.startDate));
 
+        // Hadkan senarai minggu: minggu pertama hingga 2 minggu ke hadapan dari minggu terkini
+        const todayLimit = new Date();
+        todayLimit.setHours(12, 0, 0, 0);
+        let currentWeekIndexLimit = -1;
+
+        for (let iLimit = 0; iLimit < finalWeeks.length; iLimit++) {
+          const wStartLimit = new Date(finalWeeks[iLimit].startDate || finalWeeks[iLimit].weekStart);
+          wStartLimit.setHours(0, 0, 0, 0);
+          const wEndLimit = new Date(finalWeeks[iLimit].endDate || finalWeeks[iLimit].weekEnd);
+          wEndLimit.setHours(23, 59, 59, 999);
+
+          if (todayLimit >= wStartLimit && todayLimit <= wEndLimit) {
+            currentWeekIndexLimit = iLimit;
+            break;
+          }
+        }
+
+        if (currentWeekIndexLimit >= 0) {
+          const maxWeekIndexLimit = currentWeekIndexLimit + 2; // 2 minggu ke hadapan
+          if (maxWeekIndexLimit < finalWeeks.length - 1) {
+            finalWeeks = finalWeeks.slice(0, maxWeekIndexLimit + 1);
+          }
+        }
+
         // --- LOGIK PENENTUAN MINGGU TERKINI (Robuster) ---
         let targetWeek = finalWeeks.length > 0 ? finalWeeks[0] : null;
         let finalWeekValue = "";
@@ -2569,6 +2593,21 @@
         const month = String(d.getMonth() + 1).padStart(2, '0');
         const day = String(d.getDate()).padStart(2, '0');
         return `${year}-${month}-${day}`;
+      };
+      const formatDisplayDate = (dateInput, includeYear = true) => {
+        if (!dateInput) return '';
+        try {
+          const months = ['Jan', 'Feb', 'Mac', 'Apr', 'Mei', 'Jun', 'Jul', 'Ogo', 'Sep', 'Okt', 'Nov', 'Dis'];
+          const d = new Date(dateInput);
+          if (isNaN(d.getTime())) return dateInput;
+          let result = d.getDate() + ' ' + months[d.getMonth()];
+          if (includeYear) {
+            result += ' ' + d.getFullYear();
+          }
+          return result;
+        } catch (e) {
+          return dateInput;
+        }
       };
       const parsePerkaraRphString = (perkaraValue) => {
         const raw = String(perkaraValue || '').trim();
@@ -3896,7 +3935,7 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
               time: col.times,
               rows: rowData,
               isReplacement: col.isReplacement,
-              replacementDate: col.replacementOriginalDate ? new Date(col.replacementOriginalDate).toLocaleDateString("ms-MY") : ""
+              replacementDate: col.replacementOriginalDate ? formatDisplayDate(col.replacementOriginalDate) : ""
             });
           }
         });
