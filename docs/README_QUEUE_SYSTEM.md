@@ -23,7 +23,7 @@ User → simpanJadual() → syncJadualToContainer() → Container Sheet
 ```
 User → simpanJadual() → queueJadualSync() → Script Properties (Queue)
                                                       ↓
-                                    Time Trigger (every 5 min, as Owner)
+                                 Time Trigger processAllQueues (every 5 min, as Owner)
                                                       ↓
                               syncJadualToContainerAsOwner() → Container Sheet
 ```
@@ -60,7 +60,9 @@ User → simpanJadual() → queueJadualSync() → Script Properties (Queue)
      - `getQueueEntries()` - Get pending entries
      - `deleteQueueEntry()` - Delete processed
      - `cleanupStaleQueueEntries()` - Auto cleanup
-     - `processJadualQueue()` - Main processor (Owner)
+   - `processJadualQueue()` - Main processor (Owner, legacy bridge)
+   - `processRphQueue()` - RPH processor (Owner)
+   - `processAllQueues()` - Combined processor (recommended trigger)
      - `syncJadualToContainerAsOwner()` - Sync as Owner
      - `setupJadualSyncTrigger()` - Setup trigger
      - `setupDailyCleanupTrigger()` - Setup cleanup
@@ -109,7 +111,7 @@ setupQueueSystemComplete();
 
 This will create:
 
-- Time trigger for queue processing (every 5 minutes)
+- Time trigger `processAllQueues` for queue processing (every 5 minutes)
 - Daily cleanup trigger (2 AM)
 
 ### Step 2: Update Container Sheet Permissions

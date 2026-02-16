@@ -2364,7 +2364,10 @@ function cleanupStaleQueueEntries() {
  * Dipanggil oleh Time Trigger setiap 5 minit
  * MESTI dijalankan sebagai Owner (Script Trigger)
  */
-function processJadualQueue() {
+function processJadualQueue(options) {
+  options = options || {};
+  var includeRphBridge = options.includeRphBridge !== false;
+
   var lock = LockService.getScriptLock();
 
   // Try lock for 30 seconds
@@ -2373,11 +2376,19 @@ function processJadualQueue() {
     return;
   }
 
+  var result = {
+    type: 'jadual',
+    totalPending: 0,
+    processedCount: 0,
+    errorCount: 0,
+  };
+
   try {
     Logger.log('=== Starting Jadual Queue Processing ===');
 
     var queueEntries = getQueueEntries();
     Logger.log('Found ' + queueEntries.length + ' pending queue entries');
+    result.totalPending = queueEntries.length;
 
     var processedCount = 0;
     var errorCount = 0;
@@ -2400,6 +2411,7 @@ function processJadualQueue() {
           entry.data.startDate,
           entry.data.endDate,
           entry.data.dayGroups,
+          true,
         );
 
         // Jika berjaya, padam queue entry
@@ -2419,9 +2431,25 @@ function processJadualQueue() {
 
     Logger.log('=== Queue Processing Complete ===');
     Logger.log('Processed: ' + processedCount + ', Errors: ' + errorCount);
+
+    result.processedCount = processedCount;
+    result.errorCount = errorCount;
   } finally {
     lock.releaseLock();
   }
+
+  // Backward compatibility bridge:
+  // If only legacy processJadualQueue trigger exists, still process RPH queue.
+  if (includeRphBridge) {
+    try {
+      Logger.log('processJadualQueue bridge: invoking processRphQueue() to handle QUEUE_RPH entries');
+      processRphQueue({ fromJadualBridge: true });
+    } catch (bridgeError) {
+      Logger.log('processJadualQueue bridge error (RPH): ' + bridgeError.message);
+    }
+  }
+
+  return result;
 }
 
 /**
@@ -2429,15 +2457,23 @@ function processJadualQueue() {
  * Sama seperti syncJadualToContainer tapi dijalankan oleh Owner
  * Tidak perlu share container sheet kepada guru
  */
-function syncJadualToContainerAsOwner(email, scheduleName, startDate, endDate, dayGroups) {
-  var lock = LockService.getScriptLock();
-  if (!lock.tryLock(30000)) {
-    throw new Error('Tidak dapat mengunci container sheet. Cuba lagi.');
+function syncJadualToContainerAsOwner(email, scheduleName, startDate, endDate, dayGroups, skipLock) {
+  var lock = null;
+  var needLock = skipLock !== true;
+
+  if (needLock) {
+    lock = LockService.getScriptLock();
+    if (!lock.tryLock(30000)) {
+      throw new Error('Tidak dapat mengunci container sheet. Cuba lagi.');
+    }
   }
 
   try {
     // Baca dari private sheet sebagai sumber kebenaran (source of truth)
     var privateSheet = getTeacherSheetJadual(email);
+    if (!privateSheet) {
+      throw new Error('Sheet Jadual peribadi tidak dijumpai untuk ' + email);
+    }
     var privateData = privateSheet.getDataRange().getValues().slice(1); // Skip header
 
     // Filter entries untuk schedule ini sahaja
@@ -2489,7 +2525,9 @@ function syncJadualToContainerAsOwner(email, scheduleName, startDate, endDate, d
 
     Logger.log('Synced ' + scheduleEntries.length + ' entries to container for ' + email + ' (' + scheduleName + ')');
   } finally {
-    lock.releaseLock();
+    if (lock) {
+      lock.releaseLock();
+    }
   }
 }
 
@@ -2499,22 +2537,24 @@ function syncJadualToContainerAsOwner(email, scheduleName, startDate, endDate, d
  * Trigger akan jalan setiap 5 minit
  */
 function setupJadualSyncTrigger() {
-  // Delete existing triggers untuk fungsi ini
+  // Backward-compatible migration:
+  // Even when old setup function is called, always install combined trigger.
   var triggers = ScriptApp.getProjectTriggers();
   triggers.forEach(function (trigger) {
-    if (trigger.getHandlerFunction() === 'processJadualQueue') {
+    var func = trigger.getHandlerFunction();
+    if (func === 'processJadualQueue' || func === 'processRphQueue' || func === 'processAllQueues') {
       ScriptApp.deleteTrigger(trigger);
     }
   });
 
-  // Create new trigger - every 5 minutes
-  ScriptApp.newTrigger('processJadualQueue').timeBased().everyMinutes(5).create();
+  // Create combined trigger - every 5 minutes
+  ScriptApp.newTrigger('processAllQueues').timeBased().everyMinutes(5).create();
 
-  Logger.log('Time trigger created for processJadualQueue (every 5 minutes)');
+  Logger.log('Time trigger created for processAllQueues (every 5 minutes) via setupJadualSyncTrigger');
 
   return {
     success: true,
-    message: 'Time trigger berjaya dicipta. Queue akan diproses setiap 5 minit.',
+    message: 'Time trigger berjaya dicipta. Jadual & RPH queue akan diproses setiap 5 minit.',
   };
 }
 
@@ -2650,7 +2690,9 @@ function getRphQueueEntries() {
  * Dipanggil oleh Time Trigger setiap 5 minit (sama dengan Jadual)
  * MESTI dijalankan sebagai Owner (Script Trigger)
  */
-function processRphQueue() {
+function processRphQueue(options) {
+  options = options || {};
+
   var lock = LockService.getScriptLock();
 
   // Try lock for 30 seconds
@@ -2659,11 +2701,20 @@ function processRphQueue() {
     return;
   }
 
+  var result = {
+    type: 'rph',
+    totalPending: 0,
+    processedCount: 0,
+    errorCount: 0,
+    fromJadualBridge: options.fromJadualBridge === true,
+  };
+
   try {
     Logger.log('=== Starting RPH Queue Processing ===');
 
     var queueEntries = getRphQueueEntries();
     Logger.log('Found ' + queueEntries.length + ' pending RPH queue entries');
+    result.totalPending = queueEntries.length;
 
     var processedCount = 0;
     var errorCount = 0;
@@ -2682,7 +2733,13 @@ function processRphQueue() {
         );
 
         // Panggil syncRphToContainerAsOwner dengan data dari queue
-        syncRphToContainerAsOwner(entry.data.email, entry.data.weekValue, entry.data.startDate, entry.data.endDate);
+        syncRphToContainerAsOwner(
+          entry.data.email,
+          entry.data.weekValue,
+          entry.data.startDate,
+          entry.data.endDate,
+          true,
+        );
 
         // Jika berjaya, padam queue entry
         deleteQueueEntry(entry.key);
@@ -2700,9 +2757,14 @@ function processRphQueue() {
 
     Logger.log('=== RPH Queue Processing Complete ===');
     Logger.log('Processed: ' + processedCount + ', Errors: ' + errorCount);
+
+    result.processedCount = processedCount;
+    result.errorCount = errorCount;
   } finally {
     lock.releaseLock();
   }
+
+  return result;
 }
 
 /**
@@ -2715,10 +2777,15 @@ function processRphQueue() {
  * @param {string} startDate - Start date YYYY-MM-DD
  * @param {string} endDate - End date YYYY-MM-DD
  */
-function syncRphToContainerAsOwner(email, weekValue, startDate, endDate) {
-  var lock = LockService.getScriptLock();
-  if (!lock.tryLock(30000)) {
-    throw new Error('Tidak dapat mengunci container sheet RPH. Cuba lagi.');
+function syncRphToContainerAsOwner(email, weekValue, startDate, endDate, skipLock) {
+  var lock = null;
+  var needLock = skipLock !== true;
+
+  if (needLock) {
+    lock = LockService.getScriptLock();
+    if (!lock.tryLock(30000)) {
+      throw new Error('Tidak dapat mengunci container sheet RPH. Cuba lagi.');
+    }
   }
 
   try {
@@ -2726,6 +2793,9 @@ function syncRphToContainerAsOwner(email, weekValue, startDate, endDate) {
 
     // 1. Dapatkan Sheet Private & Data
     var sheetPrivate = getTeacherSheetRPH(email);
+    if (!sheetPrivate) {
+      throw new Error('Sheet RPH peribadi tidak dijumpai untuk ' + email);
+    }
     var dataPrivate = sheetPrivate.getDataRange().getValues();
 
     // 2. Filter Entri Private untuk Minggu Ini
@@ -2860,7 +2930,9 @@ function syncRphToContainerAsOwner(email, weekValue, startDate, endDate) {
         '), with reverse sync',
     );
   } finally {
-    lock.releaseLock();
+    if (lock) {
+      lock.releaseLock();
+    }
   }
 }
 
@@ -2885,28 +2957,36 @@ function setupRphSyncTrigger() {
 function processAllQueues() {
   Logger.log('=== Starting Combined Queue Processing (Jadual + RPH + Profil) ===');
 
-  // Process Jadual Queue
+  var result = {
+    jadual: null,
+    rph: null,
+    profilProcessedCount: 0,
+  };
+
+  // Process Jadual Queue (includes RPH bridge for legacy trigger compatibility)
   try {
-    processJadualQueue();
+    result.jadual = processJadualQueue({ includeRphBridge: true });
   } catch (e) {
     Logger.log('Error processing Jadual queue: ' + e.message);
   }
 
-  // Process RPH Queue
-  try {
-    processRphQueue();
-  } catch (e) {
-    Logger.log('Error processing RPH queue: ' + e.message);
-  }
-
   // Process Profil Queue
   try {
-    processProfilQueue();
+    result.profilProcessedCount = processProfilQueue();
   } catch (e) {
     Logger.log('Error processing Profil queue: ' + e.message);
   }
 
   Logger.log('=== Combined Queue Processing Complete ===');
+
+  // Expose latest RPH status for debugging visibility
+  try {
+    result.rph = apiGetRphQueueStatus();
+  } catch (e) {
+    Logger.log('Error getting RPH queue status after combined processing: ' + e.message);
+  }
+
+  return result;
 }
 
 /**
@@ -2932,6 +3012,30 @@ function setupCombinedQueueTrigger() {
     success: true,
     message: 'Combined trigger berjaya dicipta. Jadual & RPH queue akan diproses setiap 5 minit.',
   };
+}
+
+/**
+ * Recovery helper: migrate to combined trigger and process queues immediately.
+ * Useful after incidents where only legacy trigger was active.
+ */
+function apiRecoverQueueSyncSystem() {
+  try {
+    var triggerResult = setupCombinedQueueTrigger();
+    var processResult = processAllQueues();
+
+    return {
+      success: true,
+      trigger: triggerResult,
+      processing: processResult,
+      message: 'Sistem queue sync dipulihkan. Combined trigger aktif dan queue telah diproses.',
+    };
+  } catch (e) {
+    return {
+      success: false,
+      error: e.toString(),
+      message: 'Gagal memulihkan sistem queue sync.',
+    };
+  }
 }
 
 /**

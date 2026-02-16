@@ -47,11 +47,6 @@ This guide provides comprehensive information for AI agents working on the **niz
 - **Centralized state management** with React Context
 - **Optimized re-renders** through memoization
 - **100% migration** to useReducer architecture
-- **60-70% reduction** in perceived loading time through progressive loading
-- **50-60% fewer server round trips** through API batching
-- **60-80% data transfer reduction** through intelligent filtering
-- **40-50% faster initial HTML response** through server optimization
-- **96% reduction** in useState declarations through useReducer migration
 
 ### Core Features
 
@@ -70,17 +65,6 @@ This guide provides comprehensive information for AI agents working on the **niz
 13. Markdown editor with real-time saving and conflict detection
 14. Multi-language content generation support
 
-### Core Features
-
-1. Teacher profile management
-2. Weekly schedule configuration
-3. AI-assisted RPH content generation
-4. Multi-role system (Admin, Teacher, Verifier, School Admin, nizom Manager)
-5. RPH verification workflow
-6. Document generation (Google Docs)
-7. Historical records and analytics
-8. Email notifications
-
 ---
 
 ## Project Structure
@@ -96,15 +80,16 @@ nizom-RPH/
 ├── Code_Urusnizom.js          # Admin management (Teachers, School Info)
 ├── GSFunc.js                  # Custom Google Sheets functions
 ├── QueueSystemUtils.js        # Queue system for async operations
+├── index.html                 # Main Dashboard
+├── RPH_Entri.html             # RPH Editor (React + htm)
+├── RPH_Jadual.html            # Schedule Manager
+├── RPH_Pantau.html            # Monitoring & Verification
+├── RPH_Profil.html            # User Profile
+├── RPH_Rekod.html             # RPH Records & History
+├── RPH_Urusnizom.html         # Admin Dashboard
 ├── appsscript.json            # Apps Script configuration
 ├── .clasp.json                # CLASP deployment configuration
-├── index.html                 # Dashboard & Client-side Router
-├── RPH_Entri.html             # RPH entry page with markdown editor
-├── RPH_Jadual.html            # Schedule configuration page
-├── RPH_Pantau.html            # Monitoring/verification page
-├── RPH_Profil.html            # Teacher profile page
-├── RPH_Rekod.html             # Historical records page
-├── RPH_Urusnizom.html         # System administration page
+
 ├── GEMINI.md                  # Codebase documentation
 ├── PLAN.md                    # Performance optimization roadmap
 ├── StrukturGoogleSheetContainer.md # Google Sheets database structure
@@ -190,7 +175,6 @@ This ensures high availability of critical data like School Info and Subject Lis
 ### Technology Stack
 
 - **React 19**: Component-based UI via CDN - using `umd-react`
-- **Babel**: In-browser JSX transpilation
 - **Tailwind CSS**: Utility-first styling
 - **SweetAlert2**: Alert dialogs
 - **Flatpickr**: Date picker (RPH_Urusnizom.html)

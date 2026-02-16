@@ -160,6 +160,7 @@ function apiGetRPHContext(needSubjectConfig, needWeeksData, weekFilter) {
           subject: r[6],
           className: r[7],
           time: r[8],
+          perkara_rph: r[9],
         };
       });
 
@@ -301,6 +302,89 @@ function apiGetRPHContext(needSubjectConfig, needWeeksData, weekFilter) {
       replacementDays: [],
       subjectConfig: {},
     };
+  }
+}
+
+/**
+ * API: Simpan konfigurasi perkara_rph ke sheet JadualGuru (private sheet guru)
+ * Trigger: apabila toggle isSidebarEditMode bertukar true -> false di RPH_Entri
+ * Payload: { subject, className, perkaraList }
+ */
+function apiUpdateJadualPerkaraRph(payloadJson) {
+  try {
+    var payload = JSON.parse(payloadJson || '{}');
+    var email = Session.getActiveUser().getEmail();
+
+    var subject = String(payload.subject || '').trim();
+    var className = String(payload.className || '').trim();
+    var perkaraList = Array.isArray(payload.perkaraList) ? payload.perkaraList : [];
+
+    if (!subject || !className) {
+      return { success: false, message: 'Subjek atau kelas tidak sah.' };
+    }
+
+    var cleaned = perkaraList
+      .map(function (item) {
+        return String(item || '').trim();
+      })
+      .filter(function (item) {
+        return item.length > 0;
+      });
+
+    var unique = [];
+    var seen = {};
+    cleaned.forEach(function (item) {
+      if (!seen[item]) {
+        seen[item] = true;
+        unique.push(item);
+      }
+    });
+
+    var perkaraJoined = unique.join('|');
+
+    var sheet = getTeacherSheetJadual(email);
+    if (!sheet) {
+      return {
+        success: false,
+        message: 'Sheet Jadual peribadi tidak dijumpai.',
+      };
+    }
+
+    var values = sheet.getDataRange().getValues();
+    if (!values || values.length <= 1) {
+      return { success: false, message: 'Tiada data jadual untuk dikemaskini.' };
+    }
+
+    var matchedRows = [];
+    for (var i = 1; i < values.length; i++) {
+      var row = values[i];
+      if (row[1] !== email) continue;
+      if (String(row[6] || '').trim() !== subject) continue;
+      if (String(row[7] || '').trim() !== className) continue;
+      matchedRows.push(i + 1);
+    }
+
+    if (matchedRows.length === 0) {
+      return {
+        success: false,
+        message: 'Tiada baris jadual sepadan untuk subjek+kelas ini.',
+      };
+    }
+
+    matchedRows.forEach(function (rowNum) {
+      sheet.getRange(rowNum, 10).setValue(perkaraJoined);
+    });
+
+    SpreadsheetApp.flush();
+
+    return {
+      success: true,
+      message: 'perkara_rph berjaya dikemaskini.',
+      updatedRows: matchedRows.length,
+      perkara: perkaraJoined,
+    };
+  } catch (error) {
+    return { success: false, message: 'Ralat kemaskini perkara_rph: ' + error.toString() };
   }
 }
 

@@ -2570,6 +2570,20 @@
         const day = String(d.getDate()).padStart(2, '0');
         return `${year}-${month}-${day}`;
       };
+      const parsePerkaraRphString = (perkaraValue) => {
+        const raw = String(perkaraValue || '').trim();
+        if (!raw) return [];
+
+        const seen = new Set();
+        const rows = [];
+        raw.split('|').forEach((label) => {
+          const clean = String(label || '').trim();
+          if (!clean || seen.has(clean)) return;
+          seen.add(clean);
+          rows.push(clean);
+        });
+        return rows;
+      };
 
       const loadRPHForView = (weekVal, classId, schedules, rphEntries, weekList, overrideClassOptions = null, replacementList = null, overrideMataPelajaranData = null) => {
         const currentWeek = weekList.find(w => w.value === weekVal);
@@ -2653,15 +2667,29 @@
           newLanguage = languageFromSubjectConfig;
         }
 
-        // 4. Tentukan Sidebar (Logik Diperbetulkan)
-        // Jika ada saved headers, guna itu. Jika tiada (baru/kosong), guna Config. Jika tiada, default.
+        // 4. Tentukan Sidebar (Keutamaan baru)
+        // 1) saved headers dari RPH sedia ada
+        // 2.1) perkara_rph dari JadualGuru
+        // 2.2) subjectConfig.perkara
+        // 3) defaultRowLabels
         let activeSidebarRows = [...defaultRowLabels.map((l, i) => ({ id: `row-def-${i}`, label: l, checked: false }))];
+        const schedulePerkaraRows = [];
+        entriesBuffer.forEach((entry) => {
+          const schedPerkara = parsePerkaraRphString(entry && entry.sched ? entry.sched.perkara_rph : '');
+          schedPerkara.forEach((label) => {
+            if (!schedulePerkaraRows.includes(label)) {
+              schedulePerkaraRows.push(label);
+            }
+          });
+        });
 
         if (foundSavedHeaders.size > 0) {
           const newRows = Array.from(foundSavedHeaders).map((label, index) => ({ id: `row-restored-${index}`, label: label, checked: false }));
           activeSidebarRows = newRows;
+        } else if (schedulePerkaraRows.length > 0) {
+          activeSidebarRows = schedulePerkaraRows.map((label, index) => ({ id: `row-jadual-${index}`, label: label, checked: false }));
         } else if (subjectConfig && subjectConfig.perkara && Array.isArray(subjectConfig.perkara) && subjectConfig.perkara.length > 0) {
-          // Fallback kepada config jika RPH kosong/baru
+          // Fallback kepada config MataPelajaran jika perkara_rph JadualGuru kosong
           activeSidebarRows = subjectConfig.perkara.map((label, index) => ({ id: `row-cfg-${index}`, label: label, checked: false }));
         }
 
@@ -3423,6 +3451,69 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
         }
       };
       const handleLanguageChange = (targetLang) => { const currentLang = language; const selectedLangObj = languageOptions.find(l => l.value === targetLang); dispatch({ type: 'SET_TEXT_DIRECTION', payload: selectedLangObj.dir }); const currentDays = daysDictionary[currentLang]; const targetDays = daysDictionary[targetLang]; if (currentDays && targetDays) { const newColumns = dayColumns.map(col => { const dayIndex = currentDays.indexOf(col.day); if (dayIndex !== -1 && targetDays[dayIndex]) { return { ...col, day: targetDays[dayIndex] }; } return col; }); dispatch({ type: 'SET_DAY_COLUMNS', payload: newColumns }); } const currentLangKey = langKeyMap[currentLang]; const targetLangKey = langKeyMap[targetLang]; const currentSidebarList = groupedSidebarOptions[currentLangKey]; const targetSidebarList = groupedSidebarOptions[targetLangKey]; if (currentSidebarList && targetSidebarList) { const newRows = sidebarRows.map(row => { const rowIndex = currentSidebarList.indexOf(row.label); if (rowIndex !== -1 && targetSidebarList[rowIndex]) { return { ...row, label: targetSidebarList[rowIndex] }; } return row; }); dispatch({ type: 'SET_SIDEBAR_ROWS', payload: newRows }); } dispatch({ type: 'SET_LANGUAGE', payload: targetLang }); };
+      const savePerkaraRphForCurrentClass = (rowsSource) => {
+        const currentClass = classOptions.find(c => c.id === selectedClassId);
+        const perkaraList = (rowsSource || [])
+          .map((row) => String(row && row.label ? row.label : '').trim())
+          .filter((label) => !!label);
+
+        if (!(currentClass && currentClass.subject && currentClass.class && perkaraList.length > 0)) {
+          return;
+        }
+
+        if (window.google && window.google.script) {
+          google.script.run
+            .withSuccessHandler((res) => {
+              if (!res || res.success === false) {
+                Swal.fire({
+                  icon: 'warning',
+                  title: 'Perhatian',
+                  text: (res && res.message) ? res.message : 'Gagal menyimpan Perkara RPH yang khusus ke jadual.',
+                  toast: true,
+                  position: 'top-end',
+                  timer: 3000,
+                  showConfirmButton: false
+                });
+              } else {
+                Swal.fire({
+                  icon: 'success',
+                  title: 'Berjaya',
+                  text: 'Perkara RPH yang khusus bagi mata pelajaran dan kelas ini berjaya disimpan.',
+                  toast: true,
+                  position: 'top-end',
+                  timer: 2500,
+                  showConfirmButton: false
+                });
+              }
+            })
+            .withFailureHandler(() => {
+              Swal.fire({
+                icon: 'warning',
+                title: 'Perhatian',
+                text: 'Gagal menyimpan Perkara RPH yang khusus ke jadual.',
+                toast: true,
+                position: 'top-end',
+                timer: 3000,
+                showConfirmButton: false
+              });
+            })
+            .apiUpdateJadualPerkaraRph(JSON.stringify({
+              subject: currentClass.subject,
+              className: currentClass.class,
+              perkaraList: perkaraList,
+            }));
+        }
+      };
+      const handleToggleSidebarEditMode = () => {
+        const nextMode = !isSidebarEditMode;
+
+        // Bila keluar dari mod edit (true -> false), simpan perkara_rph ke JadualGuru.
+        if (isSidebarEditMode && !nextMode) {
+          savePerkaraRphForCurrentClass(sidebarRows);
+        }
+
+        dispatch({ type: 'SET_IS_SIDEBAR_EDIT_MODE', payload: nextMode });
+      };
       const handleTranslateDay = async (colIndex) => {
         const col = dayColumns[colIndex];
 
@@ -3656,8 +3747,35 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
         dispatch({ type: 'SET_CLIPBOARD_DATA', payload: dataToCopy });
         Swal.fire({ title: 'Disalin!', text: `Data disalin.`, icon: 'success', timer: 1500, showConfirmButton: false, toast: true, position: 'top-end' });
       };
-      const handlePasteDay = (targetColIndex) => { if (!clipboardData) { Swal.fire({ icon: 'error', title: 'Tiada Data', text: 'Sila salin dahulu.' }); return; } const targetCol = dayColumns[targetColIndex]; const currentSubject = classOptions.find(opt => opt.id === selectedClassId)?.subject; if (clipboardData.mata_pelajaran !== currentSubject) { Swal.fire({ icon: 'error', title: 'Ralat Subjek', text: `Subjek tidak sepadan.` }); return; } const newColumns = [...dayColumns]; sidebarRows.forEach(row => { const textsToPaste = clipboardData.items_by_label[row.label]; if (textsToPaste && textsToPaste.length > 0) { if (!newColumns[targetColIndex].items[row.id]) newColumns[targetColIndex].items[row.id] = []; const newItems = textsToPaste.map(text => { const fileId = extractImageFileIdFromToken(text); return { id: `item-pasted-${Date.now()}-${Math.random()}`, value: fileId ? makeImageItemToken(fileId) : text, type: fileId ? 'image' : 'text', image_file_id: fileId || '', checked: false }; }); newColumns[targetColIndex].items[row.id] = [...newColumns[targetColIndex].items[row.id], ...newItems]; } }); dispatch({ type: 'SET_DAY_COLUMNS', payload: newColumns }); dispatch({ type: 'UPDATE_UNSAVED_CHANGES', payload: { [targetColIndex]: true } }); };
-      const handleAddSidebarRows = (newLabels) => { const newRows = [...sidebarRows]; const newCols = [...dayColumns]; newLabels.forEach(label => { const newId = `row-${Date.now()}-${Math.random()}`; newRows.push({ id: newId, label: label, checked: false }); newCols.forEach(col => { col.items[newId] = []; }); }); dispatch({ type: 'SET_SIDEBAR_ROWS', payload: newRows }); dispatch({ type: 'SET_DAY_COLUMNS', payload: newCols }); };
+      const handlePasteDay = (targetColIndex) => { if (!clipboardData) { Swal.fire({ icon: 'error', title: 'Tiada Data', text: 'Sila salin dahulu.' }); return; } const targetCol = dayColumns[targetColIndex]; const currentSubject = classOptions.find(opt => opt.id === selectedClassId)?.subject; if (clipboardData.mata_pelajaran !== currentSubject) { Swal.fire({ icon: 'error', title: 'Ralat Mata Pelajaran', text: `Mata pelajaran tidak sepadan.` }); return; } const newColumns = [...dayColumns]; sidebarRows.forEach(row => { const textsToPaste = clipboardData.items_by_label[row.label]; if (textsToPaste && textsToPaste.length > 0) { if (!newColumns[targetColIndex].items[row.id]) newColumns[targetColIndex].items[row.id] = []; const newItems = textsToPaste.map(text => { const fileId = extractImageFileIdFromToken(text); return { id: `item-pasted-${Date.now()}-${Math.random()}`, value: fileId ? makeImageItemToken(fileId) : text, type: fileId ? 'image' : 'text', image_file_id: fileId || '', checked: false }; }); newColumns[targetColIndex].items[row.id] = [...newColumns[targetColIndex].items[row.id], ...newItems]; } }); dispatch({ type: 'SET_DAY_COLUMNS', payload: newColumns }); dispatch({ type: 'UPDATE_UNSAVED_CHANGES', payload: { [targetColIndex]: true } }); };
+      const handleAddSidebarRows = (newLabels) => {
+        const labels = (newLabels || []).map((label) => String(label || '').trim()).filter((label) => !!label);
+        if (labels.length === 0) {
+          const newRows = [...sidebarRows];
+          const newCols = [...dayColumns];
+          (newLabels || []).forEach(label => {
+            const newId = `row-${Date.now()}-${Math.random()}`;
+            newRows.push({ id: newId, label: label, checked: false });
+            newCols.forEach(col => { col.items[newId] = []; });
+          });
+          dispatch({ type: 'SET_SIDEBAR_ROWS', payload: newRows });
+          dispatch({ type: 'SET_DAY_COLUMNS', payload: newCols });
+          return;
+        }
+
+        const newRows = [...sidebarRows];
+        const newCols = [...dayColumns];
+        labels.forEach(label => {
+          const newId = `row-${Date.now()}-${Math.random()}`;
+          newRows.push({ id: newId, label: label, checked: false });
+          newCols.forEach(col => { col.items[newId] = []; });
+        });
+        dispatch({ type: 'SET_SIDEBAR_ROWS', payload: newRows });
+        dispatch({ type: 'SET_DAY_COLUMNS', payload: newCols });
+
+        // Trigger simpan apabila dropdown sidebar ditutup selepas pilihan ditambah.
+        savePerkaraRphForCurrentClass(newRows);
+      };
       const confirmDeleteRows = () => { if (sidebarRows.some(r => r.checked)) dispatch({ type: 'SET_SHOW_DELETE_MODAL', payload: true }); else Swal.fire({ icon: 'info', title: 'Info', text: 'Sila pilih baris terlebih dahulu.', toast: true, position: 'top-end', showConfirmButton: false, timer: 3000 }); };
       const deleteSidebarRows = () => { const checkedIds = sidebarRows.filter(r => r.checked).map(r => r.id); dispatch({ type: 'SET_SIDEBAR_ROWS', payload: sidebarRows.filter(r => !r.checked) }); dispatch({ type: 'SET_DAY_COLUMNS', payload: dayColumns.map(col => { const newItems = { ...col.items }; checkedIds.forEach(id => delete newItems[id]); return { ...col, items: newItems }; }) }); dispatch({ type: 'SET_SHOW_DELETE_MODAL', payload: false }); dispatch({ type: 'SET_IS_SIDEBAR_EDIT_MODE', payload: true }); };
       const moveSidebarRowsUp = () => { const newRows = [...sidebarRows]; for (let i = 1; i < newRows.length; i++) { if (newRows[i].checked && !newRows[i - 1].checked) [newRows[i], newRows[i - 1]] = [newRows[i - 1], newRows[i]]; } dispatch({ type: 'SET_SIDEBAR_ROWS', payload: newRows }); };
@@ -3941,7 +4059,7 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
                       widths: [8, '*'],
                       body: [[
                         { text: '•', alignment: 'center', border: [false, false, false, false], margin: [0, 0, 0, 0], font: 'Roboto', fontSize: 14 },
-                        { text: textVal, alignment: 'right', border: [false, false, false, false], margin: [0, 0, 0, 0] },
+                        { text: textVal, alignment: 'right', border: [false, false, false, false], margin: [0, 0, 0, 0], font: 'Nillima', fontSize: 14 },
                       ]],
                     },
                     layout: 'noBorders',
@@ -4010,7 +4128,7 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
           contentTableLabel: {
             bold: true,
             fillColor: '#F5F5F5',
-            ...(isRTL ? { fontSize: 14 } : { fontSize: 10 })
+            ...(isRTL ? { fontSize: 14, font: 'Nillima' } : { fontSize: 10 })
           },
           replacementNote: {
             color: '#0000FF',
@@ -4176,7 +4294,7 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
                     <th className="sticky-corner sticky top-0 left-0 bg-gray-50 border-r-2 border-b-2 border-gray-300 w-[40vw] max-w-[300px] p-0 shadow-[2px_2px_5px_-2px_rgba(0,0,0,0.1)] align-top">
                       <div className="p-3 flex flex-col justify-center gap-2 h-20 relative">
                         <div className="flex justify-between items-center w-full">
-                          <button onClick=${() => dispatch({ type: 'SET_IS_SIDEBAR_EDIT_MODE', payload: !isSidebarEditMode })} className=${`p-1.5 rounded transition-colors ${isSidebarEditMode ? 'bg-blue-100 text-blue-700' : 'bg-gray-200 text-gray-600 hover:bg-gray-300'} ${isProcessingAny ? 'opacity-50 cursor-not-allowed' : ''}`} disabled=${isProcessingAny} title="Mod Ubah Perkara">
+                          <button onClick=${handleToggleSidebarEditMode} className=${`p-1.5 rounded transition-colors ${isSidebarEditMode ? 'bg-blue-100 text-blue-700' : 'bg-gray-200 text-gray-600 hover:bg-gray-300'} ${isProcessingAny ? 'opacity-50 cursor-not-allowed' : ''}`} disabled=${isProcessingAny} title="Mod Ubah Perkara">
                             <${IconEdit} size=${14} />
                           </button>
                           <span className="text-xs font-black text-gray-600 uppercase tracking-widest text-center flex-1">PERKARA</span>
