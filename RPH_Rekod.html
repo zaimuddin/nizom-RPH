@@ -893,6 +893,10 @@
       const isLoading = status === 'loading';
       const isSuccess = status === 'success';
       const isError = status === 'error';
+      const safeMessage = String(message || 'Ralat tidak diketahui.');
+      const isTemplateSetupError =
+        safeMessage.includes('Templat Google Doc RPH') ||
+        safeMessage.includes('Urusnizom > Maklumat Sekolah');
 
       const [emailSettings, setEmailSettings] = useState({ emel_sekolah: '' });
       const [useSchoolEmail, setUseSchoolEmail] = useState(true);
@@ -1083,14 +1087,23 @@
                 <div className="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center mb-4">
                   <${IconX} size=${24} className="text-red-600" />
                 </div>
-                <h3 className="text-lg font-bold text-gray-800">Ralat</h3>
-                <p className="text-sm text-red-500 mt-2 mb-6">${message}</p>
+                <h3 className="text-lg font-bold text-gray-800">${isTemplateSetupError ? 'Template RPH Belum Disediakan' : 'Ralat'}</h3>
+
+                ${isTemplateSetupError ? html`<div className="w-full mt-3 mb-4 text-left rounded-lg border border-amber-200 bg-amber-50 p-3">
+                    <p className="text-xs font-black text-amber-800 uppercase tracking-wide">Tindakan Diperlukan</p>
+                    <p className="text-sm text-amber-900 mt-1 leading-relaxed">
+                      Sila hubungi <span className="font-black">Pengurus nizom</span> untuk mewujudkan / mengemaskini
+                      Google Doc template di menu <span className="font-black">Urusnizom → Maklumat Sekolah → Simpan Tetapan</span>.
+                    </p>
+                  </div>` : html`<p className="text-sm text-red-500 mt-2 mb-6">${safeMessage}</p>`}
+
+                ${isTemplateSetupError && html`<p className="text-xs text-red-500 mb-6 font-semibold">${safeMessage}</p>`}
                 <div className="flex gap-2 w-full">
                   <button onClick=${onClose} className="flex-1 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg font-bold text-sm transition-all active:scale-95">
                     Tutup
                   </button>
                   <button onClick=${onRetry} className="flex-1 py-2 bg-fuchsia-700 hover:brightness-110 text-white rounded-lg font-bold text-sm transition-all active:scale-95">
-                    Cuba Lagi
+                    ${isTemplateSetupError ? 'Cuba Lagi (selepas Pengurus siap)' : 'Cuba Lagi'}
                   </button>
                 </div>
               </${React.Fragment}>`}
@@ -1115,17 +1128,44 @@
 
       // --- SYNC STATE ---
       const [syncingWeeks, setSyncingWeeks] = useState({});
-      const [lastSyncs, setLastSyncs] = useState({});
+      const [syncRequestedWeeks, setSyncRequestedWeeks] = useState({});
+      const [pendingSyncWeeks, setPendingSyncWeeks] = useState({});
 
-      useEffect(() => {
-        const storedSyncs = localStorage.getItem('rph_last_syncs');
-        if (storedSyncs) {
-          try { setLastSyncs(JSON.parse(storedSyncs)); } catch (e) { }
+      const refreshPendingSyncWeeks = () => {
+        if (!window.google || !window.google.script) {
+          setPendingSyncWeeks({});
+          return;
         }
-      }, []);
+
+        google.script.run
+          .withSuccessHandler((res) => {
+            if (res && res.success && res.pendingWeeks && typeof res.pendingWeeks === 'object') {
+              setPendingSyncWeeks(res.pendingWeeks);
+            } else {
+              setPendingSyncWeeks({});
+            }
+          })
+          .withFailureHandler(() => {
+            setPendingSyncWeeks({});
+          })
+          .apiGetMyPendingRphSyncWeeks();
+      };
 
       const handleSyncRPH = (week) => {
         if (syncingWeeks[week.value]) return;
+
+        setSyncRequestedWeeks(prev => ({ ...prev, [week.value]: true }));
+        Swal.fire({
+          icon: 'info',
+          title: 'Permintaan Sync Dihantar',
+          text: 'Sync RPH akan dilakukan melalui trigger (sekitar 5 minit).',
+          toast: true,
+          position: 'top-end',
+          showConfirmButton: false,
+          timer: 3500,
+          background: '#eff6ff',
+          color: '#1d4ed8'
+        });
 
         setSyncingWeeks(prev => ({ ...prev, [week.value]: true }));
         const tMula = week.startDate;
@@ -1135,12 +1175,7 @@
           .withSuccessHandler((res) => {
             setSyncingWeeks(prev => { const n = { ...prev }; delete n[week.value]; return n; });
             if (res.success) {
-              const newSyncs = { ...lastSyncs, [week.value]: res.timestamp };
-              setLastSyncs(newSyncs);
-              localStorage.setItem('rph_last_syncs', JSON.stringify(newSyncs));
-
-              // Refresh Data
-              fetchRekodRPHData();
+              refreshPendingSyncWeeks();
 
               Swal.fire({
                 icon: 'success', title: 'Berjaya',
@@ -1153,11 +1188,21 @@
                 color: '#166534'
               });
             } else {
+              setSyncRequestedWeeks(prev => {
+                const next = { ...prev };
+                delete next[week.value];
+                return next;
+              });
               Swal.fire('Ralat', res.message, 'error');
             }
           })
           .withFailureHandler((err) => {
             setSyncingWeeks(prev => { const n = { ...prev }; delete n[week.value]; return n; });
+            setSyncRequestedWeeks(prev => {
+              const next = { ...prev };
+              delete next[week.value];
+              return next;
+            });
             Swal.fire('Ralat', err.message, 'error');
           })
           .apiSyncRPH(JSON.stringify({
@@ -1294,6 +1339,35 @@
         return found ? found.value : '';
       }, [weeks]);
 
+      const latestTarikhHantarByWeek = useMemo(() => {
+        const latestByWeek = {};
+
+        Object.keys(rphData || {}).forEach((weekValue) => {
+          const weekRows = rphData[weekValue];
+          if (!Array.isArray(weekRows)) return;
+
+          let latestMs = null;
+          weekRows.forEach((dayRows) => {
+            if (!Array.isArray(dayRows)) return;
+            dayRows.forEach((rph) => {
+              if (!rph || rph.status !== 'SELESAI' || !rph.tarikh_hantar) return;
+              const sentDate = new Date(rph.tarikh_hantar);
+              const sentMs = sentDate.getTime();
+              if (isNaN(sentMs)) return;
+              if (latestMs === null || sentMs > latestMs) {
+                latestMs = sentMs;
+              }
+            });
+          });
+
+          if (latestMs !== null) {
+            latestByWeek[weekValue] = new Date(latestMs);
+          }
+        });
+
+        return latestByWeek;
+      }, [rphData]);
+
       // Static Days
       const DAYS = [
         { name: "AHAD", idx: 0 },
@@ -1381,20 +1455,6 @@
         setIsLoading(true);
         google.script.run
           .withSuccessHandler((data) => {
-            console.log('DEBUG fetchRekodRPHData SUCCESS - RAW data type:', typeof data);
-            console.log('DEBUG fetchRekodRPHData SUCCESS - data structure:', {
-              hasData: !!data,
-              hasWeeks: !!data?.weeks,
-              weeksLength: data?.weeks?.length || 0,
-              hasRphData: !!data?.rphData,
-              rphDataKeys: data?.rphData ? Object.keys(data.rphData) : [],
-              hasSchedules: !!data?.schedules,
-              schedulesLength: data?.schedules?.length || 0,
-              schedulesFirstRow: data?.schedules?.[0] || 'N/A',
-              subjectsLength: data?.subjects?.length || 0,
-              formsLength: data?.forms?.length || 0
-            });
-
             // Check for error response
             if (data && data.error) {
               console.error('ERROR from backend:', data.error);
@@ -1408,19 +1468,6 @@
               return;
             }
 
-            console.log('DEBUG fetchRekodRPHData - data.weeks:', {
-              hasWeeks: !!data.weeks,
-              isArray: Array.isArray(data.weeks),
-              length: data.weeks ? data.weeks.length : 'N/A'
-            });
-
-            console.log('DEBUG fetchRekodRPHData - data.rphData:', {
-              hasRphData: !!data.rphData,
-              type: typeof data.rphData,
-              keys: data.rphData ? Object.keys(data.rphData) : [],
-              keysLength: data.rphData ? Object.keys(data.rphData).length : 0
-            });
-
             // Only proceed if we have weeks
             if (!data.weeks || !Array.isArray(data.weeks) || data.weeks.length === 0) {
               console.warn('WARNING: No weeks data or weeks is not an array');
@@ -1432,12 +1479,10 @@
             const limitedWeeks = limitWeeksFromStartToCurrentPlus2(data.weeks);
             setWeeks(limitedWeeks);
             setWithExpiry('weeks_data', limitedWeeks);
-            console.log('DEBUG: Set weeks to', limitedWeeks.length, 'weeks');
 
             // 2. Set rphData - ensure it's an object
             if (data.rphData && typeof data.rphData === 'object') {
               setRphData(data.rphData);
-              console.log('DEBUG: Set rphData with weeks:', Object.keys(data.rphData));
             } else {
               console.warn('WARNING: rphData is missing or not an object');
               setRphData({});
@@ -1445,9 +1490,10 @@
 
             // 3. Set other data
             setSchedules(data.schedules || []);
-            console.log('DEBUG: Set schedules to', (data.schedules || []).length, 'rows');
             setSubjects(data.subjects || []);
             setForms(data.forms || []);
+
+            refreshPendingSyncWeeks();
 
             setIsLoading(false);
           })
@@ -1642,7 +1688,7 @@
 
       const renderRows = useMemo(() => {
         if (!weeks || weeks.length === 0) {
-          return html`<tr><td colSpan="7" className="p-4 text-center text-gray-500">Tiada data minggu untuk dipaparkan. Sila menyegarkan halaman.</td></tr>`;
+          return html`<tr><td colSpan="7" className="p-4 text-center text-gray-500">Tiada data minggu untuk dipaparkan.</td></tr>`;
         }
 
         return weeks.map((week, wIdx) => {
@@ -1685,6 +1731,8 @@
           });
 
           const isCurrent = week.value === realCurrentWeek;
+          const latestSyncDate = latestTarikhHantarByWeek[week.value] || null;
+          const hasSyncIndicator = !!latestSyncDate || !!syncRequestedWeeks[week.value] || !!pendingSyncWeeks[week.value];
 
           return html`<tr key=${week.value} className=${`transition-colors ${isCurrent ? 'bg-pink-50/30' : 'hover:bg-gray-50/50'}`}>
               <td className="sticky-col sticky left-0 z-20 bg-white border-r border-b border-gray-200 p-0 align-top shadow-[.125rem_0_.3125rem_-0.125rem_rgba(0,0,0,0.05)]">
@@ -1703,18 +1751,22 @@
                       <button
                         onClick=${(e) => { e.stopPropagation(); handleSyncRPH(week); }}
                         disabled=${syncingWeeks[week.value]}
-                        className=${`w-full py-1.5 border rounded text-[.5625rem] font-black text-white transition-all flex items-center justify-center gap-1 shadow-sm ${syncingWeeks[week.value] ? 'bg-gray-400 border-gray-400 cursor-not-allowed' : lastSyncs[week.value] ? 'bg-green-600 border-green-600 hover:brightness-110' : 'bg-fuchsia-600 border-fuchsia-600 hover:brightness-110'}`}
+                        className=${`w-full py-1.5 border rounded text-[.5625rem] font-black text-white transition-all flex items-center justify-center gap-1 shadow-sm ${syncingWeeks[week.value] ? 'bg-gray-400 border-gray-400 cursor-not-allowed' : hasSyncIndicator ? 'bg-green-600 border-green-600 hover:brightness-110' : 'bg-fuchsia-600 border-fuchsia-600 hover:brightness-110'}`}
                       >
                         ${syncingWeeks[week.value] ?
                 html`<${React.Fragment}><div className="w-3 h-3 border-2 border-white/30 border-t-white rounded-full animate-spin"></div> Proses berjalan...</${React.Fragment}>`
                 :
                 html`<${React.Fragment}><${IconPaperJet} size=${11} className="text-white drop-shadow-sm" /> Hantar RPH Minggu Ini</${React.Fragment}>`}
                       </button>
-                      ${lastSyncs[week.value] && html`<div className="text-[.5rem] text-gray-400 text-center mt-1 font-bold animate-fadeIn">
+                      ${latestSyncDate && html`<div className="text-[.5rem] text-gray-400 text-center mt-1 font-bold animate-fadeIn">
                           Penyelarasan: ${(() => {
-                  const d = new Date(lastSyncs[week.value]);
-                  const time = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
-                  return formatDisplayDate(d, false) + ' ' + time;
+                  const d = latestSyncDate;
+                  const hours = d.getHours();
+                  const minutes = String(d.getMinutes()).padStart(2, '0');
+                  const ampm = hours >= 12 ? 'PM' : 'AM';
+                  const hours12 = String(hours % 12 || 12).padStart(2, '0');
+                  const time = hours12 + ':' + minutes + ' ' + ampm;
+                  return formatDisplayDate(d, false) + ', ' + time;
                 })()}
                         </div>`}
                       <div className="grid grid-cols-2 gap-1 mt-1">
@@ -1761,7 +1813,7 @@
               </td>
             </tr>`;
         });
-      }, [rphData, weeks, realCurrentWeek, filterSubject, filterForm, syncingWeeks, lastSyncs, scheduleLookup]);
+      }, [rphData, weeks, realCurrentWeek, filterSubject, filterForm, syncingWeeks, syncRequestedWeeks, pendingSyncWeeks, latestTarikhHantarByWeek, scheduleLookup]);
 
 
       // 1. Check Access Denied ONLY after loading is finished

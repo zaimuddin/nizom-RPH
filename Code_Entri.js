@@ -14,13 +14,6 @@ var DEBUG_LOGS_ENABLED = false;
 function apiGetRPHContext(needSubjectConfig, needWeeksData, weekFilter) {
   try {
     var email = Session.getActiveUser().getEmail();
-    var cache;
-    try {
-      cache = CacheService.getScriptCache();
-    } catch (cacheErr) {
-      cache = null;
-      Logger.log('WARNING apiGetRPHContext - Failed to access ScriptCache: ' + cacheErr.toString());
-    }
 
     // IMPORTANT: Private sheet access depends on cached teacher sheet id
     var teacherSheetId = null;
@@ -39,20 +32,17 @@ function apiGetRPHContext(needSubjectConfig, needWeeksData, weekFilter) {
     // 1. Dapatkan Senarai Minggu
     var weeksData = [];
     var defaultWeekValue = '';
-    var cachedWeeks = cache ? cache.get('weeks_list') : null;
+    var cachedWeeks = processCalendarWeeks(false);
 
     // Jika cache kosong, kita WAJIB return weeksData walaupun frontend tak minta (kerana cache mungkin telah dipadam)
-    var forceReturnWeeks = !cachedWeeks;
+    var forceReturnWeeks = !cachedWeeks || cachedWeeks.length === 0;
 
     if (needWeeksData === true || needWeeksData === undefined || forceReturnWeeks) {
-      if (cachedWeeks) {
-        weeksData = JSON.parse(cachedWeeks);
+      if (cachedWeeks && cachedWeeks.length > 0) {
+        weeksData = cachedWeeks;
       } else {
-        weeksData = processCalendarWeeks() || [];
-        if (weeksData.length > 0 && cache) {
-          // Cache in User Cache too
-          cache.put('weeks_list', JSON.stringify(weeksData), 21600);
-        } else if (weeksData.length === 0) {
+        weeksData = processCalendarWeeks(false) || [];
+        if (weeksData.length === 0) {
           Logger.log('WARNING apiGetRPHContext - processCalendarWeeks returned empty/null');
         }
       }
@@ -215,31 +205,11 @@ function apiGetRPHContext(needSubjectConfig, needWeeksData, weekFilter) {
     // 4. Konfigurasi Mata Pelajaran (Jika diminta)
     var mataPelajaranConfig = {};
     if (needSubjectConfig === true || needSubjectConfig === undefined) {
-      mataPelajaranConfig = getCachedMataPelajaranMap();
+      mataPelajaranConfig = getCachedMataPelajaranMap(false);
     }
 
-    // 5. Dapatkan Data Hari Ganti (WITH SAFE WRAPPER)
-    var replacementDays = [];
-    try {
-      var sheetKalendar = getSheetKalendar();
-      if (sheetKalendar) {
-        var kalendarData = sheetKalendar.getDataRange().getValues().slice(1);
-        kalendarData.forEach(function (row) {
-          var dateCutiGanti = row[2]; // C
-          var dateGanti = row[4]; // E
-
-          if (dateGanti instanceof Date && dateCutiGanti instanceof Date) {
-            replacementDays.push({
-              actualDate: formatDateYMD(dateGanti),
-              originalDate: formatDateYMD(dateCutiGanti),
-            });
-          }
-        });
-      }
-    } catch (e) {
-      Logger.log('Failed to get replacement days: ' + e.toString());
-      // Continue with empty array
-    }
+    // 5. Dapatkan Data Hari Ganti (cache/properties only for regular users)
+    var replacementDays = getCachedReplacementDays(false);
 
     // FINAL LOG: Show summary counts only
     if (DEBUG_LOGS_ENABLED) {

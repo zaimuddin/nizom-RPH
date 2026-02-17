@@ -8,16 +8,9 @@ var RPH_IMAGE_TOKEN_REGEX = /^\[\[IMG:([a-zA-Z0-9_-]{20,})\]\]$/;
 function apiGetRekodRPHData() {
   try {
     var email = Session.getActiveUser().getEmail();
-    var cache = CacheService.getScriptCache(); // Use ScriptCache
 
     // 1. Dapatkan Senarai Minggu Dasar
-    var allWeeks = [];
-    var cachedWeeks = cache.get('weeks_list'); // Use "weeks_list" consistently
-    if (cachedWeeks) {
-      allWeeks = JSON.parse(cachedWeeks);
-    } else {
-      allWeeks = processCalendarWeeks();
-    }
+    var allWeeks = processCalendarWeeks(false);
 
     // 1.1 Tentukan Minggu Semasa
     var serverToday = new Date();
@@ -175,6 +168,17 @@ function apiGetRekodRPHData() {
 
       var dateStr = formatDateYMD(rDate);
       var isVerified = r[12] ? true : false;
+      var sentDateRaw = r[11];
+      var sentDateIso = '';
+
+      if (sentDateRaw instanceof Date && !isNaN(sentDateRaw.getTime())) {
+        sentDateIso = sentDateRaw.toISOString();
+      } else if (sentDateRaw) {
+        var parsedSentDate = new Date(sentDateRaw);
+        if (!isNaN(parsedSentDate.getTime())) {
+          sentDateIso = parsedSentDate.toISOString();
+        }
+      }
 
       // Parse content - ensure it's serializable
       var content = [];
@@ -193,6 +197,7 @@ function apiGetRekodRPHData() {
         className: String(r[5] || ''),
         language: String(r[7] || ''),
         status: 'SELESAI',
+        tarikh_hantar: String(sentDateIso || ''),
         verified: isVerified === true,
         refleksi: String(r[9] || ''),
         content: content,
@@ -343,23 +348,33 @@ function createRphDoc(teacherEmail, weekLabel, weekDateRange, teacherName, rphLi
 
     // 2. Dapatkan ID Templat
     var props = PropertiesService.getScriptProperties();
-    var templateId = props.getProperty('ID_DOC_TEMPLATE_RPH');
 
-    // Jika tiada templat atau fail telah dihapuskan, wujudkan satu
-    var needsNewTemplate = false;
-    if (!templateId) {
-      needsNewTemplate = true;
-    } else {
+    var validateTemplateId = function (id) {
+      var cleanId = String(id || '').trim();
+      if (!cleanId) return '';
+
       try {
-        var tFile = DriveApp.getFileById(templateId);
-        if (tFile.isTrashed()) needsNewTemplate = true;
+        var file = DriveApp.getFileById(cleanId);
+        if (file.isTrashed()) return '';
+        if (file.getMimeType() !== MimeType.GOOGLE_DOCS) return '';
+        return cleanId;
       } catch (e) {
-        needsNewTemplate = true;
+        return '';
       }
+    };
+
+    var templateId = validateTemplateId(props.getProperty('ID_DOC_TEMPLATE_RPH'));
+
+    if (!templateId) {
+      throw new Error(
+        'Templat Google Doc RPH belum disediakan. Sila hubungi Pengurus nizom untuk mewujudkan templat terlebih dahulu melalui halaman Urusnizom > Maklumat Sekolah (Simpan Tetapan).',
+      );
     }
 
-    if (needsNewTemplate) {
-      templateId = wujudkanDocTemplatRPH();
+    if (!validateTemplateId(templateId)) {
+      throw new Error(
+        'Templat Google Doc RPH tidak sah atau tidak dapat diakses. Sila hubungi Pengurus nizom untuk mengemaskini templat melalui halaman Urusnizom > Maklumat Sekolah (Simpan Tetapan).',
+      );
     }
 
     // 3. Cipta Nama Fail
@@ -455,124 +470,6 @@ function createRphDoc(teacherEmail, weekLabel, weekDateRange, teacherName, rphLi
   } catch (e) {
     return { success: false, message: 'Ralat Create Doc: ' + e.message };
   }
-}
-
-/**
- * Mewujudkan fail Google Doc templat jika belum ada
- */
-function wujudkanDocTemplatRPH() {
-  const LINES_DATA = [
-    {
-      text: 'Rancangan Pengajaran Harian',
-      heading: DocumentApp.ParagraphHeading.HEADING1,
-      font: 'Oswald',
-      weight: 'Medium',
-      color: null,
-      spaceBefore: 0,
-      spaceAfter: 6,
-      lineSpacing: 1.15,
-    },
-    {
-      text: 'Minggu ke-{{nombor}}',
-      heading: DocumentApp.ParagraphHeading.HEADING2,
-      font: 'Roboto',
-      weight: 'Semi Bold',
-      color: '#0000FF',
-      spaceBefore: 0,
-      spaceAfter: 10,
-      lineSpacing: 1,
-    },
-    {
-      text: 'Tempoh: {{tempoh}}',
-      heading: DocumentApp.ParagraphHeading.HEADING2,
-      font: 'Oswald',
-      weight: 'Medium',
-      color: '#8B0000',
-      spaceBefore: 0,
-      spaceAfter: 10,
-      lineSpacing: 1,
-    },
-    {
-      text: 'Guru: {{guru}}',
-      heading: DocumentApp.ParagraphHeading.HEADING2,
-      font: 'Fjalla One',
-      // weight: 'Semi Bold',
-      color: null,
-      spaceBefore: 0,
-      spaceAfter: 6,
-      lineSpacing: 1,
-    },
-  ];
-
-  // 1. Cipta dokumen baharu
-  const newDocName = 'Templat Gabungan RPH';
-  const newDoc = DocumentApp.create(newDocName);
-  const newBody = newDoc.getBody();
-  newBody.setMarginTop(21.6);
-  newBody.setMarginBottom(21.6);
-  newBody.setMarginLeft(43.2); // 0.6 inches (72 * 0.6)
-  newBody.setMarginRight(21.6);
-  newBody.setPageWidth(595.275); // A4 Width
-  newBody.setPageHeight(841.89); // A4 Height
-
-  // Add footer with page numbering (Bottom Right)
-  const footer = newDoc.addFooter();
-  const footerParagraph = footer.appendParagraph('');
-  footerParagraph.setAlignment(DocumentApp.HorizontalAlignment.RIGHT);
-  footerParagraph.appendPageNumber();
-
-  // 2. Tulis teks dan terapkan gaya
-  LINES_DATA.forEach((lineData, index) => {
-    let newParagraph;
-    if (index === 0) {
-      newParagraph = newBody.getChild(0).asParagraph();
-      newParagraph.setText(lineData.text);
-    } else {
-      newParagraph = newBody.appendParagraph(lineData.text);
-    }
-    newParagraph.setHeading(lineData.heading);
-    newParagraph.setSpacingBefore(lineData.spaceBefore);
-    newParagraph.setSpacingAfter(lineData.spaceAfter);
-    newParagraph.setLineSpacing(lineData.lineSpacing);
-
-    const attributes = {};
-    attributes[DocumentApp.Attribute.FONT_FAMILY] = lineData.font;
-    attributes[DocumentApp.Attribute.BOLD] = lineData.weight === 'Semi Bold';
-    if (lineData.color) {
-      attributes[DocumentApp.Attribute.FOREGROUND_COLOR] = lineData.color;
-    }
-    newParagraph.setAttributes(attributes);
-  });
-
-  // newBody.appendParagraph('');
-  newDoc.saveAndClose();
-
-  // Simpan ID dalam Script Properties
-  var templateId = newDoc.getId();
-  var props = PropertiesService.getScriptProperties();
-  props.setProperty('ID_DOC_TEMPLATE_RPH', templateId);
-
-  // Update juga MaklumatSekolah sheet (B12)
-  try {
-    var ss = SpreadsheetApp.getActiveSpreadsheet();
-    var sheet = ss.getSheetByName('MaklumatSekolah');
-    if (sheet) {
-      sheet.getRange(12, 2).setValue(templateId);
-    }
-  } catch (e) {}
-
-  // Pindahkan ke folder RPH induk jika ada
-  var folderId = props.getProperty('ID_FOLDER_RPH');
-  if (folderId) {
-    try {
-      var folder = DriveApp.getFolderById(folderId);
-      var file = DriveApp.getFileById(templateId);
-      folder.addFile(file);
-      DriveApp.getRootFolder().removeFile(file);
-    } catch (e) {}
-  }
-
-  return templateId;
 }
 
 function appendRphObject(body, contentObj, language) {

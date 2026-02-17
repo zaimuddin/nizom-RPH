@@ -191,18 +191,18 @@ The system uses React useReducer with Context API for centralized state manageme
 const initialState = {
   userData: null,
   isLoading: true,
-  loadingStage: "initial",
+  loadingStage: 'initial',
   error: null,
 };
 
 // Reducer function
 function reducer(state, action) {
   switch (action.type) {
-    case "SET_USER_DATA":
+    case 'SET_USER_DATA':
       return { ...state, userData: action.payload, isLoading: false };
-    case "SET_LOADING":
+    case 'SET_LOADING':
       return { ...state, isLoading: action.payload };
-    case "SET_ERROR":
+    case 'SET_ERROR':
       return { ...state, error: action.payload };
     default:
       return state;
@@ -447,9 +447,9 @@ google.script.run
   .withFailureHandler(onFailure)
   .apiBatchRequest(
     JSON.stringify([
-      { method: "apiGetUserInfo", params: {} },
-      { method: "apiGetLatestJadual", params: {} },
-      { method: "apiGetRPHContext", params: { week: "1" } },
+      { method: 'apiGetUserInfo', params: {} },
+      { method: 'apiGetLatestJadual', params: {} },
+      { method: 'apiGetRPHContext', params: { week: '1' } },
     ]),
   );
 
@@ -667,7 +667,7 @@ function apiNewFunction(payloadJson) {
 
     // 1. Validate input
     if (!payload.requiredField) {
-      return { success: false, error: "Required field missing" };
+      return { success: false, error: 'Required field missing' };
     }
 
     // 2. Perform operation
@@ -722,9 +722,9 @@ google.script.run
   .withFailureHandler(onFailure)
   .apiBatchRequest(
     JSON.stringify([
-      { method: "apiGetUserInfo", params: {} },
-      { method: "apiGetLatestJadual", params: {} },
-      { method: "apiGetRPHContext", params: { week: "1" } },
+      { method: 'apiGetUserInfo', params: {} },
+      { method: 'apiGetLatestJadual', params: {} },
+      { method: 'apiGetRPHContext', params: { week: '1' } },
     ]),
   );
 
@@ -752,18 +752,18 @@ function apiBatchRequest(operationsJson) {
 const initialState = {
   userData: null,
   isLoading: true,
-  loadingStage: "initial",
+  loadingStage: 'initial',
   error: null,
 };
 
 // Reducer function
 function reducer(state, action) {
   switch (action.type) {
-    case "SET_USER_DATA":
+    case 'SET_USER_DATA':
       return { ...state, userData: action.payload, isLoading: false };
-    case "SET_LOADING":
+    case 'SET_LOADING':
       return { ...state, isLoading: action.payload };
-    case "SET_ERROR":
+    case 'SET_ERROR':
       return { ...state, error: action.payload };
     default:
       return state;
@@ -783,6 +783,7 @@ const [state, dispatch] = useReducer(reducer, initialState);
 - [ ] All tests pass
 - [ ] No console errors in browser
 - [ ] API key configured in ScriptProperties
+- [ ] Run one-time cache key migration: `runCacheKeyMigrationOnce()`
 - [ ] Required sheets exist in master spreadsheet
 - [ ] Email templates configured (if using email)
 - [ ] Documentation updated
@@ -795,9 +796,11 @@ const [state, dispatch] = useReducer(reducer, initialState);
 3. Deploy as new version (not headless)
 4. Update web app URL if needed
 5. Test production deployment
-6. Monitor for errors
-7. Verify container synchronization
-8. Check performance metrics
+6. Run `runCacheKeyMigrationOnce()` in Apps Script editor (or `runCacheKeyMigrationOnce(true)` for forced re-run)
+7. Verify Script Properties contains `CACHE_KEY_MIGRATION_VERSION=2026-02-cache-keys-v2`
+8. Monitor for errors
+9. Verify container synchronization
+10. Check performance metrics
 
 ### CLASP Deployment Configuration
 

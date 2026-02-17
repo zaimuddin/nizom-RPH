@@ -5,22 +5,21 @@
 
 function apiGetPemantauanData(weekValue, needWeeksData) {
   var email = Session.getActiveUser().getEmail();
-  var cache = CacheService.getScriptCache(); // ScriptCache
 
   // 1. Dapatkan Senarai Minggu & Tentukan Tarikh Mula/Tamat
   var weeks = [];
-  var cachedWeeks = cache.get('weeks_list'); // Consistent Key
-  var forceReturnWeeks = !cachedWeeks;
+  var cachedWeeks = processCalendarWeeks(false);
+  var forceReturnWeeks = !cachedWeeks || cachedWeeks.length === 0;
 
   if (needWeeksData === true || needWeeksData === undefined || forceReturnWeeks) {
-    if (cachedWeeks) {
-      weeks = JSON.parse(cachedWeeks);
+    if (cachedWeeks && cachedWeeks.length > 0) {
+      weeks = cachedWeeks;
     } else {
       weeks = processCalendarWeeks();
     }
   } else {
-    if (cachedWeeks) {
-      weeks = JSON.parse(cachedWeeks);
+    if (cachedWeeks && cachedWeeks.length > 0) {
+      weeks = cachedWeeks;
     } else {
       weeks = processCalendarWeeks();
     }

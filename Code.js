@@ -16,6 +16,14 @@
 // 1. ROUTING & TEMPLAT
 // ==========================================
 
+var CACHE_KEY_SCHOOL_INFO = 'school_info';
+var CACHE_KEY_SUBJECT_CONFIG = 'subject_config';
+var CACHE_KEY_REPLACEMENT_DAYS = 'replacement_days';
+var CACHE_KEY_CALENDAR_WEEKS = 'calendar_weeks';
+var CACHE_KEY_CLASS_LIST = 'class_list';
+var CACHE_KEY_MIGRATION_VERSION = '2026-02-cache-keys-v2';
+var CACHE_KEY_MIGRATION_FLAG = 'CACHE_KEY_MIGRATION_VERSION';
+
 function doGet(e) {
   // Serve Drive image as base64 data URL via app route: ?imageId=<DRIVE_FILE_ID>
   // Single route for base64-encoded images (for <img> data-URL embedding)
@@ -400,7 +408,7 @@ function getUserInfo() {
   }
 
   // Add heavy computed data
-  var schoolInfo = getSchoolInfo();
+  var schoolInfo = getSchoolInfo(false);
   userInfo.nama_sekolah = schoolInfo.nama_sekolah || '';
   userInfo.tarikh_mula_persekolahan = schoolInfo.tarikh_mula_persekolahan || '';
   userInfo.tarikh_akhir_persekolahan = schoolInfo.tarikh_akhir_persekolahan || '';
@@ -688,6 +696,55 @@ function robustCacheGet(key, fallbackFn, cacheTTL) {
 }
 
 /**
+ * Get data from cache layers only (ScriptCache + ScriptProperties), without
+ * touching container sheet fallback. Safe for restricted-sharing web app users.
+ * @param {string} key - Cache key
+ * @param {number} cacheTTL - Time to live in seconds for ScriptCache restore
+ * @returns {object|null} Cached data or null
+ */
+function robustCacheGetCacheOnly(key, cacheTTL) {
+  cacheTTL = cacheTTL || 21600; // Default 6 hours
+
+  try {
+    // Level 1: ScriptCache
+    var scriptCache = CacheService.getScriptCache();
+    var cachedData = scriptCache.get(key);
+    if (cachedData) {
+      try {
+        return JSON.parse(cachedData);
+      } catch (parseError1) {
+        Logger.log('WARNING: ScriptCache parse error for key ' + key + ': ' + parseError1);
+      }
+    }
+
+    // Level 2: ScriptProperties
+    var props = PropertiesService.getScriptProperties();
+    var propData = props.getProperty('CACHE_' + key);
+    if (propData) {
+      try {
+        var parsedData = JSON.parse(propData);
+
+        // Restore warm cache
+        try {
+          scriptCache.put(key, propData, cacheTTL);
+        } catch (cacheWriteErr) {
+          Logger.log('WARNING: Failed warming ScriptCache for key ' + key + ': ' + cacheWriteErr);
+        }
+
+        return parsedData;
+      } catch (parseError2) {
+        Logger.log('WARNING: ScriptProperties parse error for key ' + key + ': ' + parseError2);
+      }
+    }
+
+    return null;
+  } catch (error) {
+    Logger.log('CRITICAL: robustCacheGetCacheOnly failed for ' + key + ': ' + error);
+    return null;
+  }
+}
+
+/**
  * Set data to both ScriptCache and ScriptProperties for redundancy
  * @param {string} key - Cache key
  * @param {object} data - Data to cache (will be JSON stringified)
@@ -757,9 +814,10 @@ function validateCacheHealth() {
   };
 
   var criticalCaches = [
-    { key: 'school_info', fallback: loadSchoolInfoFromSheet },
-    { key: 'matapelajaran_map', fallback: loadMataPelajaranFromSheet },
-    { key: 'calendar_weeks', fallback: generateCalendarWeeks },
+    { key: CACHE_KEY_SCHOOL_INFO, fallback: loadSchoolInfoFromSheet },
+    { key: CACHE_KEY_SUBJECT_CONFIG, fallback: loadMataPelajaranFromSheet },
+    { key: CACHE_KEY_CALENDAR_WEEKS, fallback: generateCalendarWeeks },
+    { key: CACHE_KEY_REPLACEMENT_DAYS, fallback: loadReplacementDaysFromSheet },
   ];
 
   criticalCaches.forEach(function (cacheConfig) {
@@ -814,15 +872,19 @@ function refreshAllCaches() {
   try {
     // 1. School Info
     var schoolInfo = loadSchoolInfoFromSheet();
-    robustCacheSet('school_info', schoolInfo);
+    robustCacheSet(CACHE_KEY_SCHOOL_INFO, schoolInfo);
 
     // 2. Mata Pelajaran
     var mataPelajaran = loadMataPelajaranFromSheet();
-    robustCacheSet('matapelajaran_map', mataPelajaran);
+    robustCacheSet(CACHE_KEY_SUBJECT_CONFIG, mataPelajaran);
 
     // 3. Calendar Weeks
     var calendarWeeks = generateCalendarWeeks();
-    robustCacheSet('calendar_weeks', calendarWeeks);
+    robustCacheSet(CACHE_KEY_CALENDAR_WEEKS, calendarWeeks);
+
+    // 4. Replacement Days
+    var replacementDays = loadReplacementDaysFromSheet();
+    robustCacheSet(CACHE_KEY_REPLACEMENT_DAYS, replacementDays);
 
     // Update cache version for client-side invalidation
     var cacheVersion = new Date().getTime();
@@ -833,7 +895,12 @@ function refreshAllCaches() {
     return {
       success: true,
       cacheVersion: cacheVersion,
-      refreshed: ['school_info', 'matapelajaran_map', 'calendar_weeks'],
+      refreshed: [
+        CACHE_KEY_SCHOOL_INFO,
+        CACHE_KEY_SUBJECT_CONFIG,
+        CACHE_KEY_CALENDAR_WEEKS,
+        CACHE_KEY_REPLACEMENT_DAYS,
+      ],
     };
   } catch (error) {
     Logger.log('ERROR: Failed to refresh caches: ' + error);
@@ -895,16 +962,23 @@ function loadSchoolInfoFromSheet() {
  * This replaces the old getSchoolInfo() function
  * @returns {object} School information
  */
-function getSchoolInfo() {
-  // FIXED: Safe fallback for web app users (no container access)
-  var info = robustCacheGet('school_info', function () {
-    try {
-      return loadSchoolInfoFromSheet();
-    } catch (e) {
-      Logger.log('getSchoolInfo: Container access failed (expected for web apps): ' + e.toString());
-      return null; // Return null - will use default values below
-    }
-  });
+function getSchoolInfo(allowSheetFallback) {
+  if (allowSheetFallback === undefined) allowSheetFallback = true;
+
+  var info = null;
+  if (allowSheetFallback) {
+    // FIXED: Safe fallback for web app users (no container access)
+    info = robustCacheGet(CACHE_KEY_SCHOOL_INFO, function () {
+      try {
+        return loadSchoolInfoFromSheet();
+      } catch (e) {
+        Logger.log('getSchoolInfo: Container access failed (expected for web apps): ' + e.toString());
+        return null; // Return null - will use default values below
+      }
+    });
+  } else {
+    info = robustCacheGetCacheOnly(CACHE_KEY_SCHOOL_INFO);
+  }
 
   // Ensure consistent field names for backward compatibility
   if (info) {
@@ -946,7 +1020,7 @@ function getSchoolInfo() {
  */
 function reloadSchoolInfoCache() {
   var schoolInfo = loadSchoolInfoFromSheet();
-  robustCacheSet('school_info', schoolInfo);
+  robustCacheSet(CACHE_KEY_SCHOOL_INFO, schoolInfo);
 
   // Also update legacy ScriptProperties for backward compatibility
   var props = PropertiesService.getScriptProperties();
@@ -994,23 +1068,28 @@ function initializeRobustCaches() {
 
   // 1. School Info
   var schoolInfo = loadSchoolInfoFromSheet();
-  robustCacheSet('school_info', schoolInfo, 21600);
+  robustCacheSet(CACHE_KEY_SCHOOL_INFO, schoolInfo, 21600);
   Logger.log('✓ School Info cached');
 
   // 2. Mata Pelajaran
   var mataPelajaran = loadMataPelajaranFromSheet();
-  robustCacheSet('mata_pelajaran_map', mataPelajaran, 21600);
+  robustCacheSet(CACHE_KEY_SUBJECT_CONFIG, mataPelajaran, 21600);
   Logger.log('✓ Mata Pelajaran cached');
 
   // 3. Calendar Weeks
   var weeks = generateCalendarWeeks();
-  robustCacheSet('calendar_weeks', weeks, 21600);
+  robustCacheSet(CACHE_KEY_CALENDAR_WEEKS, weeks, 21600);
   Logger.log('✓ Calendar Weeks cached');
 
   // 3.1 Class List
   var classList = loadClassListFromSheet();
-  robustCacheSet('class_list', classList, 21600);
+  robustCacheSet(CACHE_KEY_CLASS_LIST, classList, 21600);
   Logger.log('✓ Class List cached');
+
+  // 3.2 Replacement Days
+  var replacementDays = loadReplacementDaysFromSheet();
+  robustCacheSet(CACHE_KEY_REPLACEMENT_DAYS, replacementDays, 21600);
+  Logger.log('✓ Replacement Days cached');
 
   // 4. All User Info
   var userCacheResult = refreshAllUserCaches();
@@ -1040,23 +1119,28 @@ function dailyCacheRefresh() {
 
     // 1. Refresh School Info
     var schoolInfo = loadSchoolInfoFromSheet();
-    robustCacheSet('school_info', schoolInfo, 21600);
+    robustCacheSet(CACHE_KEY_SCHOOL_INFO, schoolInfo, 21600);
     Logger.log('✓ School Info refreshed');
 
     // 2. Refresh Mata Pelajaran
     var mataPelajaran = loadMataPelajaranFromSheet();
-    robustCacheSet('mata_pelajaran_map', mataPelajaran, 21600);
+    robustCacheSet(CACHE_KEY_SUBJECT_CONFIG, mataPelajaran, 21600);
     Logger.log('✓ Mata Pelajaran refreshed');
 
     // 3. Refresh Calendar Weeks
     var weeks = generateCalendarWeeks();
-    robustCacheSet('calendar_weeks', weeks, 21600);
+    robustCacheSet(CACHE_KEY_CALENDAR_WEEKS, weeks, 21600);
     Logger.log('✓ Calendar Weeks refreshed');
 
     // 3.1 Refresh Class List
     var classList = loadClassListFromSheet();
-    robustCacheSet('class_list', classList, 21600);
+    robustCacheSet(CACHE_KEY_CLASS_LIST, classList, 21600);
     Logger.log('✓ Class List refreshed');
+
+    // 3.2 Refresh Replacement Days
+    var replacementDays = loadReplacementDaysFromSheet();
+    robustCacheSet(CACHE_KEY_REPLACEMENT_DAYS, replacementDays, 21600);
+    Logger.log('✓ Replacement Days refreshed');
 
     // 4. Refresh ALL User Caches
     var userCacheResult = refreshAllUserCaches();
@@ -1193,9 +1277,9 @@ function emergencyReset() {
 
   try {
     // Step 1: Clear all caches
-    robustCacheInvalidate('school_info');
-    robustCacheInvalidate('matapelajaran_map');
-    robustCacheInvalidate('calendar_weeks');
+    robustCacheInvalidate(CACHE_KEY_SCHOOL_INFO);
+    robustCacheInvalidate(CACHE_KEY_SUBJECT_CONFIG);
+    robustCacheInvalidate(CACHE_KEY_CALENDAR_WEEKS);
 
     Logger.log('✅ All caches cleared');
 
@@ -1246,7 +1330,7 @@ function monitorCachePerformance() {
   results.tests.push({ name: 'School Info (warm)', avgMs: avgWarm });
 
   // Test 2: Clear cache and test cold
-  robustCacheInvalidate('school_info');
+  robustCacheInvalidate(CACHE_KEY_SCHOOL_INFO);
   startTime = new Date().getTime();
   getSchoolInfo();
   endTime = new Date().getTime();
@@ -1757,6 +1841,51 @@ function getSheetKalendar() {
   return sheet;
 }
 
+function loadReplacementDaysFromSheet() {
+  var replacementDays = [];
+
+  try {
+    var sheetKalendar = getSheetKalendar();
+    if (!sheetKalendar) {
+      return replacementDays;
+    }
+
+    var kalendarData = sheetKalendar.getDataRange().getValues().slice(1);
+    kalendarData.forEach(function (row) {
+      var dateCutiGanti = row[2]; // C
+      var dateGanti = row[4]; // E
+
+      if (dateGanti instanceof Date && dateCutiGanti instanceof Date) {
+        replacementDays.push({
+          actualDate: formatDateYMD(dateGanti),
+          originalDate: formatDateYMD(dateCutiGanti),
+        });
+      }
+    });
+  } catch (e) {
+    Logger.log('loadReplacementDaysFromSheet failed: ' + e.toString());
+  }
+
+  return replacementDays;
+}
+
+function getCachedReplacementDays(allowSheetFallback) {
+  if (allowSheetFallback === undefined) allowSheetFallback = true;
+
+  if (!allowSheetFallback) {
+    return robustCacheGetCacheOnly(CACHE_KEY_REPLACEMENT_DAYS) || [];
+  }
+
+  return robustCacheGet(CACHE_KEY_REPLACEMENT_DAYS, function () {
+    try {
+      return loadReplacementDaysFromSheet();
+    } catch (e) {
+      Logger.log('getCachedReplacementDays: Container access failed (expected for web apps): ' + e.toString());
+      return [];
+    }
+  });
+}
+
 // --- FUNGSI BAHARU: PENGURUSAN MATA PELAJARAN (CACHE) ---
 function getSheetMataPelajaran() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -1824,9 +1953,15 @@ function loadMataPelajaranFromSheet() {
  * Replaces old UserCache-only implementation
  * @returns {object} Mata pelajaran configuration map
  */
-function getCachedMataPelajaranMap() {
+function getCachedMataPelajaranMap(allowSheetFallback) {
+  if (allowSheetFallback === undefined) allowSheetFallback = true;
+
+  if (!allowSheetFallback) {
+    return robustCacheGetCacheOnly(CACHE_KEY_SUBJECT_CONFIG) || {};
+  }
+
   // FIXED: Safe fallback for web app users (no container access)
-  return robustCacheGet('matapelajaran_map', function () {
+  return robustCacheGet(CACHE_KEY_SUBJECT_CONFIG, function () {
     try {
       return loadMataPelajaranFromSheet();
     } catch (e) {
@@ -1871,7 +2006,7 @@ function loadClassListFromSheet() {
  * @returns {string[]} Sorted class list
  */
 function getCachedClassList() {
-  return robustCacheGet('class_list', function () {
+  return robustCacheGet(CACHE_KEY_CLASS_LIST, function () {
     try {
       return loadClassListFromSheet();
     } catch (e) {
@@ -1891,16 +2026,10 @@ function getCachedClassList() {
  */
 function hapusCacheSenaraiMinggu() {
   // Clear all robust caches
-  robustCacheInvalidate('calendar_weeks');
-  robustCacheInvalidate('matapelajaran_map');
-  robustCacheInvalidate('class_list');
-
-  // Clear legacy ScriptCache entries (shared)
-  var cache = CacheService.getScriptCache();
-  cache.remove('weeks_list');
-  cache.remove('matapelajaran_config');
-  cache.remove('jadual_dropdown_options');
-  cache.remove('class_list');
+  robustCacheInvalidate(CACHE_KEY_CALENDAR_WEEKS);
+  robustCacheInvalidate(CACHE_KEY_SUBJECT_CONFIG);
+  robustCacheInvalidate(CACHE_KEY_CLASS_LIST);
+  robustCacheInvalidate(CACHE_KEY_REPLACEMENT_DAYS);
 
   // Update cache version for client-side sync
   var cacheVersion = new Date().getTime();
@@ -1925,7 +2054,13 @@ function apiGetCacheStatus() {
   var robustCaches = {};
 
   // Check robust cache entries
-  var cacheKeys = ['school_info', 'matapelajaran_map', 'calendar_weeks', 'class_list'];
+  var cacheKeys = [
+    CACHE_KEY_SCHOOL_INFO,
+    CACHE_KEY_SUBJECT_CONFIG,
+    CACHE_KEY_CALENDAR_WEEKS,
+    CACHE_KEY_REPLACEMENT_DAYS,
+    CACHE_KEY_CLASS_LIST,
+  ];
 
   cacheKeys.forEach(function (key) {
     robustCaches[key] = {
@@ -1973,11 +2108,118 @@ function apiRefreshAllCaches() {
 }
 
 /**
+ * Purge legacy cache keys from ScriptCache and ScriptProperties.
+ * This function only removes deprecated keys, not current active keys.
+ */
+function purgeLegacyCacheKeys() {
+  var nowIso = new Date().toISOString();
+  var result = {
+    timestamp: nowIso,
+    removedScriptCacheKeys: [],
+    removedScriptPropertiesKeys: [],
+    skippedScriptCacheKeys: [],
+    skippedScriptPropertiesKeys: [],
+  };
+
+  // Legacy keys from previous cache naming schemes
+  var legacyScriptCacheKeys = ['weeks_list', 'matapelajaran_map', 'mata_pelajaran_map', 'matapelajaran_config'];
+  var legacyScriptPropertiesKeys = [
+    'CACHE_weeks_list',
+    'CACHE_matapelajaran_map',
+    'CACHE_mata_pelajaran_map',
+    'CACHE_matapelajaran_config',
+  ];
+
+  try {
+    var scriptCache = CacheService.getScriptCache();
+    legacyScriptCacheKeys.forEach(function (key) {
+      var existing = scriptCache.get(key);
+      if (existing !== null) {
+        scriptCache.remove(key);
+        result.removedScriptCacheKeys.push(key);
+      } else {
+        result.skippedScriptCacheKeys.push(key);
+      }
+    });
+  } catch (cacheErr) {
+    result.scriptCacheError = cacheErr.toString();
+  }
+
+  try {
+    var props = PropertiesService.getScriptProperties();
+    legacyScriptPropertiesKeys.forEach(function (key) {
+      var existing = props.getProperty(key);
+      if (existing !== null) {
+        props.deleteProperty(key);
+        result.removedScriptPropertiesKeys.push(key);
+      } else {
+        result.skippedScriptPropertiesKeys.push(key);
+      }
+    });
+  } catch (propErr) {
+    result.scriptPropertiesError = propErr.toString();
+  }
+
+  return result;
+}
+
+/**
+ * Run one-time cache key migration during deployment.
+ * - Purges legacy keys
+ * - Rebuilds active caches with standardized keys
+ * - Persists migration flag/version in ScriptProperties
+ */
+function runCacheKeyMigrationOnce(forceRun) {
+  var force = forceRun === true;
+  var props = PropertiesService.getScriptProperties();
+  var currentVersion = props.getProperty(CACHE_KEY_MIGRATION_FLAG) || '';
+
+  if (!force && currentVersion === CACHE_KEY_MIGRATION_VERSION) {
+    return {
+      success: true,
+      skipped: true,
+      message: 'Migration already applied for version ' + CACHE_KEY_MIGRATION_VERSION,
+      currentVersion: currentVersion,
+    };
+  }
+
+  var purgeResult = purgeLegacyCacheKeys();
+  var refreshResult = refreshAllCaches();
+
+  props.setProperty(CACHE_KEY_MIGRATION_FLAG, CACHE_KEY_MIGRATION_VERSION);
+  props.setProperty('CACHE_KEY_MIGRATION_AT', new Date().toISOString());
+
+  return {
+    success: true,
+    skipped: false,
+    version: CACHE_KEY_MIGRATION_VERSION,
+    purge: purgeResult,
+    refresh: refreshResult,
+  };
+}
+
+/**
+ * API wrapper for running one-time cache key migration.
+ * Admin only.
+ */
+function apiRunCacheKeyMigration(forceRun) {
+  var userInfo = getUserInfoLightweight();
+  if (!userInfo.ia_pengurus_nizom) {
+    return {
+      success: false,
+      error: 'Akses Ditolak. Hanya Pengurus nizom dibenarkan.',
+    };
+  }
+
+  return runCacheKeyMigrationOnce(forceRun === true);
+}
+
+/**
  * Recreate calendar weeks cache (legacy - now just calls robust cache refresh)
  */
 function recreateCacheWeeksList() {
   var weeks = generateCalendarWeeks();
-  robustCacheSet('calendar_weeks', weeks);
+  robustCacheSet(CACHE_KEY_CALENDAR_WEEKS, weeks);
   return weeks;
 }
 
@@ -2166,9 +2408,18 @@ function generateCalendarWeeks() {
  * Replaces old ScriptCache-only implementation
  * @returns {array} Array of week objects
  */
-function processCalendarWeeks() {
+function processCalendarWeeks(allowSheetFallback) {
+  if (allowSheetFallback === undefined) allowSheetFallback = true;
+
+  if (!allowSheetFallback) {
+    var cacheOnlyWeeks = robustCacheGetCacheOnly(CACHE_KEY_CALENDAR_WEEKS);
+    if (cacheOnlyWeeks && cacheOnlyWeeks.length) return cacheOnlyWeeks;
+
+    return [];
+  }
+
   // FIXED: Safe fallback for web app users (no container access)
-  return robustCacheGet('calendar_weeks', function () {
+  return robustCacheGet(CACHE_KEY_CALENDAR_WEEKS, function () {
     try {
       return generateCalendarWeeks();
     } catch (e) {
@@ -3090,6 +3341,47 @@ function apiGetRphQueueStatus() {
       };
     }),
   };
+}
+
+/**
+ * API: Dapatkan minggu RPH yang masih pending sync bagi pengguna semasa
+ * Digunakan frontend untuk kekalkan indikator sync tanpa localStorage.
+ */
+function apiGetMyPendingRphSyncWeeks() {
+  try {
+    var email = String(Session.getActiveUser().getEmail() || '')
+      .trim()
+      .toLowerCase();
+
+    if (!email) {
+      return { success: true, pendingWeeks: {} };
+    }
+
+    var queueEntries = getRphQueueEntries();
+    var pendingWeeks = {};
+
+    queueEntries.forEach(function (entry) {
+      var entryEmail = String((entry && entry.data && entry.data.email) || '')
+        .trim()
+        .toLowerCase();
+      var weekValue = String((entry && entry.data && entry.data.weekValue) || '').trim();
+
+      if (entryEmail === email && weekValue) {
+        pendingWeeks[weekValue] = true;
+      }
+    });
+
+    return {
+      success: true,
+      pendingWeeks: pendingWeeks,
+    };
+  } catch (e) {
+    return {
+      success: false,
+      pendingWeeks: {},
+      error: e.toString(),
+    };
+  }
 }
 
 /**

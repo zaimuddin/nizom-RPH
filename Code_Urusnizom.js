@@ -89,6 +89,25 @@ function apiSaveSchoolInfo(payloadJson) {
     var ss = SpreadsheetApp.getActiveSpreadsheet();
     var sheet = ss.getSheetByName('MaklumatSekolah');
 
+    var templateId = String(p.id_gdoc_templat_rph || '').trim();
+
+    if (templateId) {
+      try {
+        var templateFile = DriveApp.getFileById(templateId);
+        if (templateFile.isTrashed()) {
+          templateId = '';
+        }
+      } catch (templateCheckErr) {
+        templateId = '';
+      }
+    }
+
+    if (!templateId) {
+      templateId = wujudkanDocTemplatRPH();
+    }
+
+    p.id_gdoc_templat_rph = templateId;
+
     // Array nilaidan lokasi baris
     // B1:nama, B2:emel, B3:TAHUN, B4:cuti, B5:mula, B6:tamat, B7:sheet_id, B8:main_folder, B9:copy_folder, B10:calendar, B11:chat
 
@@ -128,12 +147,187 @@ function apiSaveSchoolInfo(payloadJson) {
 
     return {
       success: true,
-      data: { message: 'Maklumat sekolah berjaya disimpan.' },
+      data: {
+        message: 'Maklumat sekolah berjaya disimpan.',
+        id_gdoc_templat_rph: p.id_gdoc_templat_rph || '',
+      },
       error: null,
     };
   } catch (e) {
     return { success: false, data: null, error: 'Ralat Simpan Sekolah: ' + e.message };
   }
+}
+
+/**
+ * Mewujudkan fail Google Doc templat jika belum ada
+ * ADMIN/PENGURUS ONLY - dipanggil dari apiSaveSchoolInfo
+ */
+function wujudkanDocTemplatRPH() {
+  var newDocName = 'Templat Gabungan RPH';
+  var props = PropertiesService.getScriptProperties();
+
+  var applyTemplateSharing = function (templateId) {
+    try {
+      var templateFile = DriveApp.getFileById(templateId);
+      templateFile.setSharing(DriveApp.Access.DOMAIN_WITH_LINK, DriveApp.Permission.VIEW);
+    } catch (e) {}
+  };
+
+  var validateTemplateId = function (id) {
+    var cleanId = String(id || '').trim();
+    if (!cleanId) return '';
+
+    try {
+      var file = DriveApp.getFileById(cleanId);
+      if (file.isTrashed()) return '';
+      if (file.getMimeType() !== MimeType.GOOGLE_DOCS) return '';
+      return cleanId;
+    } catch (e) {
+      return '';
+    }
+  };
+
+  var persistTemplateId = function (templateId) {
+    props.setProperty('ID_DOC_TEMPLATE_RPH', templateId);
+
+    try {
+      var ss = SpreadsheetApp.getActiveSpreadsheet();
+      var schoolSheet = ss.getSheetByName('MaklumatSekolah');
+      if (schoolSheet) {
+        schoolSheet.getRange(12, 2).setValue(templateId);
+      }
+    } catch (e) {}
+  };
+
+  // 1) Guna template sedia ada jika sah
+  var existingTemplateId = validateTemplateId(props.getProperty('ID_DOC_TEMPLATE_RPH'));
+  if (existingTemplateId) {
+    applyTemplateSharing(existingTemplateId);
+    persistTemplateId(existingTemplateId);
+    return existingTemplateId;
+  }
+
+  // 2) Jika ada fail template dalam folder utama, guna semula
+  var folderId = String(props.getProperty('ID_FOLDER_RPH') || '').trim();
+  if (folderId) {
+    try {
+      var folder = DriveApp.getFolderById(folderId);
+      var files = folder.getFilesByName(newDocName);
+      while (files.hasNext()) {
+        var candidate = files.next();
+        if (!candidate.isTrashed() && candidate.getMimeType() === MimeType.GOOGLE_DOCS) {
+          var reusedTemplateId = candidate.getId();
+          applyTemplateSharing(reusedTemplateId);
+          persistTemplateId(reusedTemplateId);
+          return reusedTemplateId;
+        }
+      }
+    } catch (e) {}
+  }
+
+  // 3) Cipta template baharu jika belum ada
+  var LINES_DATA = [
+    {
+      text: 'Rancangan Pengajaran Harian',
+      heading: DocumentApp.ParagraphHeading.HEADING1,
+      font: 'Oswald',
+      weight: 'Medium',
+      color: null,
+      spaceBefore: 0,
+      spaceAfter: 6,
+      lineSpacing: 1.15,
+    },
+    {
+      text: 'Minggu ke-{{nombor}}',
+      heading: DocumentApp.ParagraphHeading.HEADING2,
+      font: 'Roboto',
+      weight: 'Semi Bold',
+      color: '#0000FF',
+      spaceBefore: 0,
+      spaceAfter: 10,
+      lineSpacing: 1,
+    },
+    {
+      text: 'Tempoh: {{tempoh}}',
+      heading: DocumentApp.ParagraphHeading.HEADING2,
+      font: 'Oswald',
+      weight: 'Medium',
+      color: '#8B0000',
+      spaceBefore: 0,
+      spaceAfter: 10,
+      lineSpacing: 1,
+    },
+    {
+      text: 'Guru: {{guru}}',
+      heading: DocumentApp.ParagraphHeading.HEADING2,
+      font: 'Fjalla One',
+      color: null,
+      spaceBefore: 0,
+      spaceAfter: 6,
+      lineSpacing: 1,
+    },
+  ];
+
+  var newDoc = DocumentApp.create(newDocName);
+  var newBody = newDoc.getBody();
+  newBody.setMarginTop(21.6);
+  newBody.setMarginBottom(21.6);
+  newBody.setMarginLeft(43.2);
+  newBody.setMarginRight(21.6);
+  newBody.setPageWidth(595.275);
+  newBody.setPageHeight(841.89);
+
+  // Nota: appendPageNumber tidak tersedia pada sesetengah runtime DocumentApp.
+  // Fallback tanpa nombor halaman untuk elak Ralat Simpan Sekolah.
+  try {
+    var footer = newDoc.addFooter();
+    var footerParagraph = footer.appendParagraph('');
+    footerParagraph.setAlignment(DocumentApp.HorizontalAlignment.RIGHT);
+    if (typeof footerParagraph.appendPageNumber === 'function') {
+      footerParagraph.appendPageNumber();
+    }
+  } catch (e) {}
+
+  LINES_DATA.forEach(function (lineData, index) {
+    var newParagraph;
+    if (index === 0) {
+      newParagraph = newBody.getChild(0).asParagraph();
+      newParagraph.setText(lineData.text);
+    } else {
+      newParagraph = newBody.appendParagraph(lineData.text);
+    }
+
+    newParagraph.setHeading(lineData.heading);
+    newParagraph.setSpacingBefore(lineData.spaceBefore);
+    newParagraph.setSpacingAfter(lineData.spaceAfter);
+    newParagraph.setLineSpacing(lineData.lineSpacing);
+
+    var attributes = {};
+    attributes[DocumentApp.Attribute.FONT_FAMILY] = lineData.font;
+    attributes[DocumentApp.Attribute.BOLD] = lineData.weight === 'Semi Bold';
+    if (lineData.color) {
+      attributes[DocumentApp.Attribute.FOREGROUND_COLOR] = lineData.color;
+    }
+    newParagraph.setAttributes(attributes);
+  });
+
+  newDoc.saveAndClose();
+
+  var templateId = newDoc.getId();
+
+  if (folderId) {
+    try {
+      var folder = DriveApp.getFolderById(folderId);
+      var file = DriveApp.getFileById(templateId);
+      folder.addFile(file);
+      DriveApp.getRootFolder().removeFile(file);
+    } catch (e) {}
+  }
+
+  persistTemplateId(templateId);
+  applyTemplateSharing(templateId);
+
+  return templateId;
 }
 
 // ==========================================
