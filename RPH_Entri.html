@@ -231,6 +231,21 @@
       font-weight: 600;
     }
 
+    .day-footer-actions {
+      container-type: inline-size;
+      width: 100%;
+    }
+
+    .day-action-label {
+      display: none;
+    }
+
+    @container (min-width: 24rem) {
+      .day-action-label {
+        display: inline;
+      }
+    }
+
     @media (max-width: 768px) {
       .font-arabic {
         font-family: 'Noto Naskh Arabic', sans-serif;
@@ -4537,24 +4552,27 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
 
                     ${dayColumns.map((col, colIndex) => html`
                       <td key=${colIndex} className=${`sticky-footer sticky bottom-0 border-t border-r border-gray-300 p-2 ${col.catatan ? 'bg-gray-200' : 'bg-gray-50'}`}>
-                        <div className=${`flex items-center justify-between gap-1 ${col.catatan || isSaving ? 'opacity-50 pointer-events-none' : ''}`}>
-                          <button onClick=${() => handleGenerateAI(colIndex)} className="h-8 w-8 flex items-center justify-center text-purple-600 hover:bg-purple-100 rounded" title="Jana guna AI" disabled=${isSaving || isSwitchingContext || generatingIndex !== null || translatingIndex !== null || isMerging || undoingIndex !== null}>
+                        <div className=${`day-footer-actions flex items-center justify-between gap-1 ${col.catatan || isSaving ? 'opacity-50 pointer-events-none' : ''}`}>
+                          <button onClick=${() => handleGenerateAI(colIndex)} className="h-8 px-2 min-w-0 flex items-center justify-center gap-1 text-purple-600 hover:bg-purple-100 rounded" title="Jana guna AI" disabled=${isSaving || isSwitchingContext || generatingIndex !== null || translatingIndex !== null || isMerging || undoingIndex !== null}>
                             ${generatingIndex === colIndex ? html`<span className="animate-spin-slow inline-block">⏳</span>` : html`<${IconSparkles} size=${14} />`}
+                            <span className="day-action-label text-[10px] font-semibold leading-none">Jana</span>
                           </button>
                           ${isTranslatedMap[colIndex] ? html`
-                            <button onClick=${() => handleUndoTranslation(colIndex)} className="h-8 w-8 flex items-center justify-center text-red-600 hover:bg-red-100 rounded" title="Kembalikan teks asal" disabled=${isSaving || isSwitchingContext || undoingIndex !== null}>
+                            <button onClick=${() => handleUndoTranslation(colIndex)} className="h-8 px-2 min-w-0 flex items-center justify-center gap-1 text-red-600 hover:bg-red-100 rounded" title="Kembalikan teks asal" disabled=${isSaving || isSwitchingContext || undoingIndex !== null}>
                               ${undoingIndex === colIndex ? html`<span className="animate-spin-slow inline-block">⏳</span>` : html`<${IconUndo} size=${14} />`}
+                              <span className="day-action-label text-[10px] font-semibold leading-none">Batal</span>
                             </button>
                           ` : html`
-                            <button onClick=${() => handleTranslateDay(colIndex)} className="h-8 w-8 flex items-center justify-center text-indigo-600 hover:bg-indigo-100 rounded" title="Terjemah guna AI" disabled=${isSaving || isSwitchingContext || translatingIndex !== null || generatingIndex !== null || isMerging || undoingIndex !== null}>
+                            <button onClick=${() => handleTranslateDay(colIndex)} className="h-8 px-2 min-w-0 flex items-center justify-center gap-1 text-indigo-600 hover:bg-indigo-100 rounded" title="Terjemah guna AI" disabled=${isSaving || isSwitchingContext || translatingIndex !== null || generatingIndex !== null || isMerging || undoingIndex !== null}>
                               ${translatingIndex === colIndex ? html`<span className="animate-spin-slow inline-block">⏳</span>` : html`<${IconGlobe} size=${14} />`}
+                              <span className="day-action-label text-[10px] font-semibold leading-none">Terjemah</span>
                             </button>
                           `}
-                          <button onClick=${() => handleOpenMergeModal(colIndex)} className="h-8 w-8 flex items-center justify-center text-teal-600 hover:bg-teal-100 rounded" title="Gabung masuk teks RPH" disabled=${isProcessingAny}><${IconPuzzle} size=${14} /></button>
+                          <button onClick=${() => handleOpenMergeModal(colIndex)} className="h-8 px-2 min-w-0 flex items-center justify-center gap-1 text-teal-600 hover:bg-teal-100 rounded" title="Gabung masuk teks RPH" disabled=${isProcessingAny}><${IconPuzzle} size=${14} /><span className="day-action-label text-[10px] font-semibold leading-none">Gabung</span></button>
 
-                          <button onClick=${() => handleCopyDay(colIndex)} className="h-8 w-8 flex items-center justify-center text-gray-500 hover:bg-gray-200 rounded" title="Salin semua kandungan RPH hari ini" disabled=${isProcessingAny}><${IconCopy} size=${14} /></button>
-                          <button onClick=${() => handlePasteDay(colIndex)} className="h-8 w-8 flex items-center justify-center text-orange-500 hover:bg-orange-100 rounded" title="Tampal kandungan RPH yang disalin" disabled=${isProcessingAny}><${IconPaste} size=${14} /></button>
-                          <button onClick=${() => toggleDeleteMode(colIndex)} className=${`h-8 w-8 flex items-center justify-center rounded transition-all ${deleteModes[colIndex] ? 'bg-red-500 text-white' : 'text-red-500 hover:bg-red-100'}`} title="Mod Pilih Padam Kandungan" disabled=${isProcessingAny}><${IconTrash} size=${14} /></button>
+                          <button onClick=${() => handleCopyDay(colIndex)} className="h-8 px-2 min-w-0 flex items-center justify-center gap-1 text-gray-500 hover:bg-gray-200 rounded" title="Salin semua kandungan RPH hari ini" disabled=${isProcessingAny}><${IconCopy} size=${14} /><span className="day-action-label text-[10px] font-semibold leading-none">Salin</span></button>
+                          <button onClick=${() => handlePasteDay(colIndex)} className="h-8 px-2 min-w-0 flex items-center justify-center gap-1 text-orange-500 hover:bg-orange-100 rounded" title="Tampal kandungan RPH yang disalin" disabled=${isProcessingAny}><${IconPaste} size=${14} /><span className="day-action-label text-[10px] font-semibold leading-none">Tampal</span></button>
+                          <button onClick=${() => toggleDeleteMode(colIndex)} className=${`h-8 px-2 min-w-0 flex items-center justify-center gap-1 rounded transition-all ${deleteModes[colIndex] ? 'bg-red-500 text-white' : 'text-red-500 hover:bg-red-100'}`} title="Mod Pilih Padam Kandungan" disabled=${isProcessingAny}><${IconTrash} size=${14} /><span className="day-action-label text-[10px] font-semibold leading-none">Padam</span></button>
                         </div>
                       </td>
                     `)}
