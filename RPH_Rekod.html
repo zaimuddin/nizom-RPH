@@ -220,6 +220,8 @@
     })();
   </script>
 
+  <?!= include('SharedWeeksCacheHelper'); ?>
+
   <script type="module">
     const { useState, useEffect, useMemo, useRef } = React;
     const html = htm.bind(React.createElement);
@@ -344,152 +346,6 @@
       let hash = 0;
       for (let i = 0; i < subject.length; i++) hash = subject.charCodeAt(i) + ((hash << 5) - hash);
       return colors[Math.abs(hash) % colors.length];
-    };
-
-    const limitWeeksFromStartToCurrentPlus2 = (weeksInput) => {
-      if (!Array.isArray(weeksInput) || weeksInput.length === 0) return [];
-
-      const parseDateAtHour = (dateStr, endOfDay = false) => {
-        if (!dateStr || typeof dateStr !== 'string') return null;
-        const parts = dateStr.split('-').map(Number);
-        if (parts.length !== 3 || parts.some(isNaN)) return null;
-        return endOfDay
-          ? new Date(parts[0], parts[1] - 1, parts[2], 23, 59, 59, 999)
-          : new Date(parts[0], parts[1] - 1, parts[2], 12, 0, 0, 0);
-      };
-
-      const weeks = weeksInput.filter((w) => w && w.startDate && w.endDate);
-      if (weeks.length === 0) return [];
-
-      const today = new Date();
-      const todayLocalNoon = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 12, 0, 0, 0);
-
-      let currentWeekIndex = -1;
-      for (let i = 0; i < weeks.length; i++) {
-        const start = parseDateAtHour(weeks[i].startDate, false);
-        const end = parseDateAtHour(weeks[i].endDate, true);
-        if (!start || !end) continue;
-        if (todayLocalNoon >= start && todayLocalNoon <= end) {
-          currentWeekIndex = i;
-          break;
-        }
-      }
-
-      if (currentWeekIndex === -1) {
-        for (let i = weeks.length - 1; i >= 0; i--) {
-          const start = parseDateAtHour(weeks[i].startDate, false);
-          if (start && start <= todayLocalNoon) {
-            currentWeekIndex = i;
-            break;
-          }
-        }
-      }
-
-      if (currentWeekIndex === -1) currentWeekIndex = 0;
-
-      const maxWeekIndex = Math.min(currentWeekIndex + 2, weeks.length - 1);
-      return weeks.slice(0, maxWeekIndex + 1);
-    };
-
-    // Helper: Generate fallback weeks jika data dari server gagal
-    // Menggunakan tahun semasa dan estimasi 52 minggu + had minggu terkini
-    const generateWeeks = () => {
-      const weeks = [];
-
-      // Cuba baca schoolInfo dari localStorage
-      let startDate = null;
-      let endDate = null;
-
-      try {
-        const cachedSchoolInfo = localStorage.getItem('schoolInfo_cache');
-        if (cachedSchoolInfo) {
-          const schoolInfo = JSON.parse(cachedSchoolInfo);
-          if (schoolInfo.tarikh_mula_persekolahan) {
-            startDate = new Date(schoolInfo.tarikh_mula_persekolahan);
-          }
-          if (schoolInfo.tarikh_akhir_persekolahan) {
-            endDate = new Date(schoolInfo.tarikh_akhir_persekolahan);
-          }
-        }
-      } catch (e) {
-        console.warn('Gagal membaca schoolInfo dari cache:', e);
-      }
-
-      // Fallback: gunakan tahun semasa, bermula dari Januari
-      if (!startDate) {
-        const currentYear = new Date().getFullYear();
-        startDate = new Date(currentYear, 0, 4); // 4 Jan tahun semasa (contoh fallback)
-      }
-
-      if (!endDate) {
-        const yearFromStart = startDate.getFullYear();
-        endDate = new Date(yearFromStart, 11, 31); // 31 Dis tahun yang sama
-      }
-
-      let currentDate = new Date(startDate);
-      let weekNum = 1;
-
-      while (currentDate <= endDate) {
-        const weekEndDate = new Date(currentDate);
-        weekEndDate.setDate(currentDate.getDate() + 6);
-
-        const formatDate = (d) => `${d.getDate()}/${d.getMonth() + 1}`;
-        weeks.push({
-          label: `M${weekNum}: ${formatDate(currentDate)}-${formatDate(weekEndDate)}`,
-          value: `week-${weekNum}`,
-          startDate: currentDate.toISOString().split('T')[0],
-          endDate: weekEndDate.toISOString().split('T')[0],
-        });
-
-        currentDate = new Date(weekEndDate);
-        currentDate.setDate(currentDate.getDate() + 1);
-        weekNum++;
-      }
-
-      return limitWeeksFromStartToCurrentPlus2(weeks);
-    };
-
-    const generateMockRPH = () => {
-      const data = {};
-
-      const createRPH = (subj, clsForm, clsName, isComplete = true) => ({
-        id: `rph-${Math.random()}`,
-        status: isComplete ? "SELESAI" : "BELUM",
-        subject: subj,
-        shortSubject: subj.match(/\b(\w)/g).join('').toUpperCase(),
-        className: `${clsForm} ${clsName}`,
-        verified: isComplete && Math.random() > 0.6,
-        content: {
-          topik: "Contoh Topik Pembelajaran",
-          objektif: "Murid dapat menguasai sekurang-kurangnya 3 isi pelajaran.",
-          aktiviti: "1. Set Induksi\n2. Aktiviti Berkumpulan\n3. Pembentangan\n4. Penutup",
-          refleksi: "Objektif tercapai bagi 25/30 murid."
-        }
-      });
-
-      TEACHERS.forEach(t => {
-        data[t.id] = [[], [], [], [], []];
-
-        if (t.id === 1) {
-          data[t.id][1].push(createRPH("Bahasa Melayu", "5", "Cempaka"));
-          data[t.id][1].push(createRPH("Bahasa Melayu", "5", "Fairus"));
-          data[t.id][1].push(createRPH("Sejarah", "4", "Anggerik", false));
-          data[t.id][0].push(createRPH("Bahasa Melayu", "3", "Bestari"));
-        }
-        else {
-          [0, 1, 2, 3, 4].forEach(dayIdx => {
-            const count = Math.random() > 0.7 ? Math.floor(Math.random() * 4) : (Math.random() > 0.4 ? 1 : 0);
-            for (let i = 0; i < count; i++) {
-              const subj = SUBJECTS[Math.floor(Math.random() * SUBJECTS.length)];
-              const form = FORMS[Math.floor(Math.random() * FORMS.length)];
-              const cls = ["Al-Farabi", "Al-Ghazali", "Ibnu Sina", "Ar-Razi"][Math.floor(Math.random() * 4)];
-              const isDone = Math.random() > 0.2;
-              data[t.id][dayIdx].push(createRPH(subj, form, cls, isDone));
-            }
-          });
-        }
-      });
-      return data;
     };
 
     // --- 3. KOMPONEN KECIL ---
@@ -1379,15 +1235,18 @@
 
       // --- FETCH USER DATA & REAL DATA ---
       useEffect(() => {
-        const localWeeks = getWithExpiry('weeks_data');
-        if (localWeeks) setWeeks(limitWeeksFromStartToCurrentPlus2(localWeeks));
+        const localWeeks = window.nRphWeeksCacheUtils.getWeeksCache({
+          getWithExpiry,
+          setWithExpiry,
+        });
+        if (localWeeks) setWeeks(localWeeks);
 
         google.script.run
           .withSuccessHandler((user) => {
             if (user && user.authorized) {
               setUserData(user);
 
-              // Simpan schoolInfo ke localStorage untuk fallback generateWeeks()
+              // Simpan schoolInfo ke localStorage untuk kegunaan fallback minggu jika diperlukan
               if (user.tarikh_mula_persekolahan || user.tarikh_akhir_persekolahan || user.nama_sekolah) {
                 try {
                   const schoolInfoCache = {
@@ -1476,9 +1335,8 @@
             }
 
             // 1. Set weeks
-            const limitedWeeks = limitWeeksFromStartToCurrentPlus2(data.weeks);
-            setWeeks(limitedWeeks);
-            setWithExpiry('weeks_data', limitedWeeks);
+            const normalizedWeeks = window.nRphWeeksCacheUtils.setWeeksCache(data.weeks, { setWithExpiry });
+            setWeeks(normalizedWeeks);
 
             // 2. Set rphData - ensure it's an object
             if (data.rphData && typeof data.rphData === 'object') {

@@ -437,6 +437,8 @@
     })();
   </script>
 
+  <?!= include('SharedWeeksCacheHelper'); ?>
+
   <script type="module">
     const { useState, useEffect, useRef, useLayoutEffect, useReducer, useMemo, useCallback, createContext, useContext } = React;
     const { createPortal } = ReactDOM;
@@ -853,6 +855,73 @@
     const initialClassOptions = [
       { id: '1', subject: 'Memuatkan...', class: '...', edition: '...', colorSub: 'gray', colorCls: 'gray' },
     ];
+
+    const classBadgeColorSet = [
+      'red',
+      'orange',
+      'amber',
+      'yellow',
+      'lime',
+      'green',
+      'emerald',
+      'teal',
+      'cyan',
+      'sky',
+      'blue',
+      'indigo',
+      'violet',
+      'purple',
+      'fuchsia',
+      'pink',
+      'rose'
+    ];
+
+    const shuffleArray = (arr) => {
+      const cloned = arr.slice();
+      for (let i = cloned.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const temp = cloned[i];
+        cloned[i] = cloned[j];
+        cloned[j] = temp;
+      }
+      return cloned;
+    };
+
+    const buildRoundRobinColorMaps = (scheduleRows) => {
+      const shuffledColors = shuffleArray(classBadgeColorSet);
+      const subjectColorMap = {};
+      const classColorMap = {};
+
+      const uniqueSubjects = [];
+      const uniqueClasses = [];
+
+      (scheduleRows || []).forEach((row) => {
+        const subjectName = (row && row.subject ? String(row.subject) : '').trim();
+        const className = (row && row.className ? String(row.className) : '').trim();
+
+        if (subjectName && !uniqueSubjects.includes(subjectName)) {
+          uniqueSubjects.push(subjectName);
+        }
+        if (className && !uniqueClasses.includes(className)) {
+          uniqueClasses.push(className);
+        }
+      });
+
+      const combinedNames = uniqueSubjects
+        .map((name) => ({ type: 'subject', name }))
+        .concat(uniqueClasses.map((name) => ({ type: 'class', name })));
+
+      combinedNames.forEach((item, index) => {
+        const color = shuffledColors[index % shuffledColors.length];
+        if (item.type === 'subject') {
+          subjectColorMap[item.name] = color;
+        } else {
+          classColorMap[item.name] = color;
+        }
+      });
+
+      return { subjectColorMap, classColorMap };
+    };
 
     const daysDictionary = {
       'BM': ['AHAD', 'ISNIN', 'SELASA', 'RABU', 'KHAMIS', 'JUMAAT', 'SABTU'],
@@ -1710,9 +1779,25 @@
               { id: 'jadual-2', name: 'Jadual Edisi 1', day: 'ISNIN', subject: 'Bahasa Melayu', className: '2 Al-Ghazali', time: '7, 8' }
             ];
 
+            const mockColorMaps = buildRoundRobinColorMaps(mockup_schedules);
+
             const opts = [
-              { id: 'cls-1', subject: 'Bahasa Arab', class: '1 Al-Farabi', edition: 'Jadual Edisi 1', colorSub: 'indigo', colorCls: 'purple' },
-              { id: 'cls-2', subject: 'Bahasa Melayu', class: '2 Al-Ghazali', edition: 'Jadual Edisi 1', colorSub: 'amber', colorCls: 'rose' }
+              {
+                id: 'cls-1',
+                subject: 'Bahasa Arab',
+                class: '1 Al-Farabi',
+                edition: 'Jadual Edisi 1',
+                colorSub: mockColorMaps.subjectColorMap['Bahasa Arab'] || 'indigo',
+                colorCls: mockColorMaps.classColorMap['1 Al-Farabi'] || 'purple'
+              },
+              {
+                id: 'cls-2',
+                subject: 'Bahasa Melayu',
+                class: '2 Al-Ghazali',
+                edition: 'Jadual Edisi 1',
+                colorSub: mockColorMaps.subjectColorMap['Bahasa Melayu'] || 'amber',
+                colorCls: mockColorMaps.classColorMap['2 Al-Ghazali'] || 'rose'
+              }
             ];
             dispatch({ type: 'SET_CLASS_OPTIONS', payload: opts });
             dispatch({ type: 'SET_SELECTED_CLASS_ID', payload: 'cls-1' });
@@ -1762,7 +1847,10 @@
 
               // Semak LocalStorage untuk Weeks Data
               let needWeeks = true;
-              const localWeeks = getWithExpiry('weeks_data');
+              const localWeeks = window.nRphWeeksCacheUtils.getWeeksCache({
+                getWithExpiry,
+                setWithExpiry,
+              });
               if (localWeeks) {
                 try {
                   dispatch({ type: 'SET_WEEKS', payload: localWeeks });
@@ -2287,7 +2375,6 @@
         }
       }, [weeks, selectedWeek]);
 
-
       const filterClassOptions = (weekVal, schedules, weekList) => {
         const currentWeek = weekList.find(w => w.value === weekVal);
         if (!currentWeek || !schedules || schedules.length === 0) return [];
@@ -2310,6 +2397,8 @@
           return (sStart <= wEnd) && (!sEnd || sEnd >= wStart);
         });
 
+        const colorMaps = buildRoundRobinColorMaps(filteredSchedules);
+
         // Generate unique options from filtered schedules
         const uniqueMap = {};
         filteredSchedules.forEach(s => {
@@ -2320,8 +2409,8 @@
               subject: s.subject,
               class: s.className,
               edition: s.name,
-              colorSub: 'indigo',
-              colorCls: 'purple'
+              colorSub: colorMaps.subjectColorMap[s.subject] || classBadgeColorSet[0],
+              colorCls: colorMaps.classColorMap[s.className] || classBadgeColorSet[1]
             };
           }
         });
@@ -2360,32 +2449,10 @@
               });
             } catch (e) { }
           }
-        }
-        // Sort weeks chronological just in case
-        finalWeeks.sort((a, b) => new Date(a.startDate) - new Date(b.startDate));
 
-        // Hadkan senarai minggu: minggu pertama hingga 2 minggu ke hadapan dari minggu terkini
-        const todayLimit = new Date();
-        todayLimit.setHours(12, 0, 0, 0);
-        let currentWeekIndexLimit = -1;
-
-        for (let iLimit = 0; iLimit < finalWeeks.length; iLimit++) {
-          const wStartLimit = new Date(finalWeeks[iLimit].startDate || finalWeeks[iLimit].weekStart);
-          wStartLimit.setHours(0, 0, 0, 0);
-          const wEndLimit = new Date(finalWeeks[iLimit].endDate || finalWeeks[iLimit].weekEnd);
-          wEndLimit.setHours(23, 59, 59, 999);
-
-          if (todayLimit >= wStartLimit && todayLimit <= wEndLimit) {
-            currentWeekIndexLimit = iLimit;
-            break;
-          }
-        }
-
-        if (currentWeekIndexLimit >= 0) {
-          const maxWeekIndexLimit = currentWeekIndexLimit + 2; // 2 minggu ke hadapan
-          if (maxWeekIndexLimit < finalWeeks.length - 1) {
-            finalWeeks = finalWeeks.slice(0, maxWeekIndexLimit + 1);
-          }
+          finalWeeks = window.nRphWeeksCacheUtils.setWeeksCache(finalWeeks, { setWithExpiry });
+        } else {
+          finalWeeks = window.nRphWeeksCacheUtils.limitWeeksFromStartToCurrentPlus2(finalWeeks);
         }
 
         // --- LOGIK PENENTUAN MINGGU TERKINI (Robuster) ---
@@ -2470,11 +2537,6 @@
         dispatch({ type: 'SET_RPH_DATA', payload: ctx.rphEntries });
         dispatch({ type: 'SET_REPLACEMENT_DAYS', payload: ctx.replacementDays || [] });
         dispatch({ type: 'SET_MATA_PELAJARAN_DATA', payload: finalConfig });
-
-        // Jika data minggu baru (dari server), simpan ke cache
-        if (ctx.weeks && ctx.weeks.length > 0) {
-          setWithExpiry('weeks_data', finalWeeks);
-        }
 
         // --- PANGGIL loadRPHForView TERUS SELEPAS STATE DIKEMASKINI ---
         // Ini memastikan data RPH dimuatkan secara automatik pada kali pertama

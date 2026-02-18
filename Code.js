@@ -2223,6 +2223,86 @@ function recreateCacheWeeksList() {
   return weeks;
 }
 
+function parseWeekDateLocal(dateValue, endOfDay) {
+  if (!dateValue) return null;
+
+  var d = null;
+  if (dateValue instanceof Date) {
+    d = new Date(dateValue.getTime());
+  } else if (typeof dateValue === 'string') {
+    var raw = dateValue.trim();
+    var ymdMatch = raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+    if (ymdMatch) {
+      d = new Date(Number(ymdMatch[1]), Number(ymdMatch[2]) - 1, Number(ymdMatch[3]), 12, 0, 0, 0);
+    } else {
+      var parsed = new Date(raw);
+      if (!isNaN(parsed.getTime())) {
+        d = new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate(), 12, 0, 0, 0);
+      }
+    }
+  }
+
+  if (!d || isNaN(d.getTime())) return null;
+  if (endOfDay) {
+    d.setHours(23, 59, 59, 999);
+  } else {
+    d.setHours(0, 0, 0, 0);
+  }
+  return d;
+}
+
+function resolveCurrentWeekIndex(weeksInput, referenceDate) {
+  if (!Array.isArray(weeksInput) || weeksInput.length === 0) return -1;
+
+  var ref = referenceDate instanceof Date ? new Date(referenceDate.getTime()) : new Date();
+  ref = new Date(ref.getFullYear(), ref.getMonth(), ref.getDate(), 12, 0, 0, 0);
+
+  var lastPastWeekIndex = -1;
+  for (var i = 0; i < weeksInput.length; i++) {
+    var week = weeksInput[i] || {};
+    var wStart = parseWeekDateLocal(week.weekStart || week.startDate, false);
+    var wEnd = parseWeekDateLocal(week.weekEnd || week.endDate, true);
+    if (!wStart || !wEnd) continue;
+
+    if (ref >= wStart && ref <= wEnd) {
+      return i;
+    }
+    if (wStart <= ref) {
+      lastPastWeekIndex = i;
+    }
+  }
+
+  if (lastPastWeekIndex >= 0) return lastPastWeekIndex;
+  return 0;
+}
+
+function limitWeeksFromStartToCurrentPlus2(weeksInput, referenceDate) {
+  if (!Array.isArray(weeksInput) || weeksInput.length === 0) return [];
+
+  var weeks = weeksInput
+    .filter(function (week) {
+      var w = week || {};
+      return !!(w.startDate || w.weekStart) && !!(w.endDate || w.weekEnd);
+    })
+    .slice()
+    .sort(function (a, b) {
+      var aStart = parseWeekDateLocal((a || {}).weekStart || (a || {}).startDate, false);
+      var bStart = parseWeekDateLocal((b || {}).weekStart || (b || {}).startDate, false);
+      if (!aStart && !bStart) return 0;
+      if (!aStart) return 1;
+      if (!bStart) return -1;
+      return aStart.getTime() - bStart.getTime();
+    });
+
+  if (weeks.length === 0) return [];
+
+  var currentWeekIndex = resolveCurrentWeekIndex(weeks, referenceDate);
+  if (currentWeekIndex < 0) currentWeekIndex = 0;
+
+  var maxWeekIndex = Math.min(currentWeekIndex + 2, weeks.length - 1);
+  return weeks.slice(0, maxWeekIndex + 1);
+}
+
 // ==========================================
 // 12. PEMPROSESAN MINGGU PERSEKOLAHAN (ROBUST CACHED)
 // ==========================================
@@ -2368,23 +2448,10 @@ function generateCalendarWeeks() {
     });
   }
 
-  // Determine Current Week and save to ScriptProperties
-  var today = new Date();
-  today.setHours(12, 0, 0, 0);
+  var currentWeekIndex = resolveCurrentWeekIndex(weeks);
   var currentWeekNum = '';
-  var currentWeekIndex = -1;
-
-  for (var k = 0; k < weeks.length; k++) {
-    var wStart = new Date(weeks[k].weekStart || weeks[k].startDate);
-    wStart.setHours(0, 0, 0, 0);
-    var wEnd = new Date(weeks[k].weekEnd || weeks[k].endDate);
-    wEnd.setHours(23, 59, 59, 999);
-
-    if (today >= wStart && today <= wEnd) {
-      currentWeekNum = weeks[k].value.replace('week-', '');
-      currentWeekIndex = k;
-      break;
-    }
+  if (currentWeekIndex >= 0 && weeks[currentWeekIndex] && weeks[currentWeekIndex].value) {
+    currentWeekNum = String(weeks[currentWeekIndex].value).replace('week-', '');
   }
 
   // Save MINGGU_TERKINI to ScriptProperties
@@ -2392,15 +2459,7 @@ function generateCalendarWeeks() {
     PropertiesService.getScriptProperties().setProperty('MINGGU_TERKINI', currentWeekNum);
   }
 
-  // Hadkan senarai minggu: minggu pertama hingga 2 minggu ke hadapan dari minggu terkini
-  if (currentWeekIndex >= 0) {
-    var maxWeekIndex = currentWeekIndex + 2; // 2 minggu ke hadapan
-    if (maxWeekIndex < weeks.length - 1) {
-      weeks = weeks.slice(0, maxWeekIndex + 1);
-    }
-  }
-
-  return weeks;
+  return limitWeeksFromStartToCurrentPlus2(weeks);
 }
 
 /**
@@ -2413,13 +2472,19 @@ function processCalendarWeeks(allowSheetFallback) {
 
   if (!allowSheetFallback) {
     var cacheOnlyWeeks = robustCacheGetCacheOnly(CACHE_KEY_CALENDAR_WEEKS);
-    if (cacheOnlyWeeks && cacheOnlyWeeks.length) return cacheOnlyWeeks;
+    if (cacheOnlyWeeks && cacheOnlyWeeks.length) {
+      var normalizedCacheOnlyWeeks = limitWeeksFromStartToCurrentPlus2(cacheOnlyWeeks);
+      if (normalizedCacheOnlyWeeks.length !== cacheOnlyWeeks.length) {
+        robustCacheSet(CACHE_KEY_CALENDAR_WEEKS, normalizedCacheOnlyWeeks, 21600);
+      }
+      return normalizedCacheOnlyWeeks;
+    }
 
     return [];
   }
 
   // FIXED: Safe fallback for web app users (no container access)
-  return robustCacheGet(CACHE_KEY_CALENDAR_WEEKS, function () {
+  var weeksData = robustCacheGet(CACHE_KEY_CALENDAR_WEEKS, function () {
     try {
       return generateCalendarWeeks();
     } catch (e) {
@@ -2427,6 +2492,13 @@ function processCalendarWeeks(allowSheetFallback) {
       return []; // Return empty weeks - client can handle gracefully
     }
   });
+
+  var normalizedWeeksData = limitWeeksFromStartToCurrentPlus2(weeksData || []);
+  if ((weeksData || []).length && normalizedWeeksData.length !== weeksData.length) {
+    robustCacheSet(CACHE_KEY_CALENDAR_WEEKS, normalizedWeeksData, 21600);
+  }
+
+  return normalizedWeeksData;
 }
 
 // ==========================================

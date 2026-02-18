@@ -47,22 +47,12 @@ function apiGetRPHContext(needSubjectConfig, needWeeksData, weekFilter) {
         }
       }
 
+      weeksData = limitWeeksFromStartToCurrentPlus2(weeksData);
+
       // Tentukan Minggu Semasa (Hanya jika kita return weeksData)
       if (weeksData && weeksData.length > 0) {
-        var today = new Date();
-        var currentWeek = weeksData[0]; // Default M1
-
-        for (var i = 0; i < weeksData.length; i++) {
-          var wStart = new Date(weeksData[i].startDate);
-          var wEnd = new Date(weeksData[i].endDate);
-          if (today >= wStart && today <= wEnd) {
-            currentWeek = weeksData[i];
-            break;
-          }
-          if (today > wEnd) {
-            currentWeek = weeksData[i];
-          }
-        }
+        var currentWeekIndex = resolveCurrentWeekIndex(weeksData);
+        var currentWeek = currentWeekIndex >= 0 ? weeksData[currentWeekIndex] : weeksData[0];
         defaultWeekValue = currentWeek ? currentWeek.value : '';
       }
     }
