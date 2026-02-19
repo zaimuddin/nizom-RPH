@@ -96,41 +96,6 @@
       border-color: #ad1283;
     }
 
-    /* Static Shell */
-    #static-shell {
-      min-height: 100vh;
-      background-color: #f8fafc;
-    }
-
-    #static-shell .header {
-      background-color: white;
-      border-bottom: 1px solid #e5e7eb;
-      position: sticky;
-      top: 0;
-      z-index: 50;
-    }
-
-    #static-shell .header-content {
-      max-width: 1400px;
-      margin: 0 auto;
-      padding: 0 1rem;
-      height: 4rem;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 0.5rem;
-    }
-
-    @media (min-width: 640px) {
-      #static-shell .header-content {
-        justify-content: space-between;
-      }
-    }
-
-    #static-shell.hidden {
-      display: none;
-    }
-
     #root:empty {
       display: none;
     }
@@ -141,85 +106,8 @@
   <!-- Hidden div for safe server-to-client data injection -->
   <div id="app-config" data-app-url="<?= appUrl ?>" data-nama-sekolah="<?= namaSekolah ?>" style="display:none;"></div>
 
-  <div id="static-shell">
-    <header class="header">
-      <div class="header-content">
-        <div style="display: flex; align-items: center; gap: 0.75rem;">
-          <div
-            style="width: 3rem; height: 2.25rem; background: linear-gradient(to bottom, #cb60b3 0%, #ad1283 50%, #de47ac 100%); border-radius: 0.5rem; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); cursor: pointer;"
-            onclick="window.top.location.href=document.getElementById('app-config').getAttribute('data-app-url')">
-            <span style="color: white; font-weight: 900; font-size: 0.75rem; letter-spacing: 0.05em;">nRPH</span>
-          </div>
-          <div>
-            <h1
-              style="font-size: 1.125rem; font-weight: 900; letter-spacing: -0.025em; color: #1f2937; line-height: 1; margin: 0;">
-              nizom <span style="color: #ad1283;">Rekod</span> RPH</h1>
-            <p id="school-name" style="font-size: 0.625rem; color: #6b7280; font-weight: 500; margin: 0;"></p>
-            <script>
-              document.getElementById('school-name').textContent = document.getElementById('app-config').getAttribute('data-nama-sekolah');
-            </script>
-          </div>
-        </div>
-        <div
-          style="display: flex; align-items: center; gap: 0.5rem; padding-left: 0.25rem; margin-left: 0; border-left: 1px solid #d1d5db; background-color: #f3f4f6; padding: 0.25rem; border-radius: 0.5rem;">
-          <div style="text-align: right; display: none;" class="sm-block">
-            <p style="font-size: 0.75rem; font-weight: 700; color: #111827; line-height: 1; margin: 0;">...</p>
-            <p style="font-size: 0.625rem; color: #6b7280; font-weight: 500; line-height: 1; margin-top: 0.125rem;">...
-            </p>
-          </div>
-          <div
-            style="height: 2.25rem; width: 2.25rem; background-color: white; border-radius: 9999px; display: flex; align-items: center; justify-content: center; border: 1px solid #e5e7eb; color: #4b5563; overflow: hidden;"
-            title="Profil Guru">
-            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none"
-              stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path>
-              <circle cx="12" cy="7" r="4"></circle>
-            </svg>
-          </div>
-        </div>
-      </div>
-      <style>
-        @media (min-width: 640px) {
-          .sm-block {
-            display: block !important;
-          }
-
-          #static-shell .header-content>div:last-child {
-            padding-left: 0.75rem;
-            margin-left: 0.25rem;
-            border-left: none;
-          }
-        }
-      </style>
-    </header>
-    <main style="max-width: 1400px; margin: 2rem auto; padding: 0 1rem;"></main>
-    </main>
-  </div>
   <div id="root"></div>
-  <script>
-    (function () {
-      function showReactApp() {
-        const s = document.getElementById('static-shell'),
-          r = document.getElementById('root');
-        if (r && r.children.length > 0) {
-          s.classList.add('hidden');
-          r.style.display = 'block';
-        }
-      }
-      const o = new MutationObserver(function (m) {
-        m.forEach(function (u) {
-          if (u.addedNodes.length > 0) {
-            showReactApp();
-            o.disconnect();
-          }
-        });
-      });
-      const e = document.getElementById('root');
-      if (e) o.observe(e, { childList: true });
-      setTimeout(function () { if (e && e.children.length > 0) showReactApp(); }, 5000);
-    })();
-  </script>
-
+  <?!= include('SharedModuleMenu'); ?>
   <?!= include('SharedWeeksCacheHelper'); ?>
 
   <script type="module">
@@ -1612,9 +1500,9 @@
                         className=${`w-full py-1.5 border rounded text-[.5625rem] font-black text-white transition-all flex items-center justify-center gap-1 shadow-sm ${syncingWeeks[week.value] ? 'bg-gray-400 border-gray-400 cursor-not-allowed' : hasSyncIndicator ? 'bg-green-600 border-green-600 hover:brightness-110' : 'bg-fuchsia-600 border-fuchsia-600 hover:brightness-110'}`}
                       >
                         ${syncingWeeks[week.value] ?
-                html`<${React.Fragment}><div className="w-3 h-3 border-2 border-white/30 border-t-white rounded-full animate-spin"></div> Proses berjalan...</${React.Fragment}>`
+                html`<${React.Fragment}><div className="w-3 h-3 border-2 border-white/30 border-t-white rounded-full animate-spin"></div> <span className="hidden sm:inline">Proses berjalan...</span></${React.Fragment}>`
                 :
-                html`<${React.Fragment}><${IconPaperJet} size=${11} className="text-white drop-shadow-sm" /> Hantar RPH Minggu Ini</${React.Fragment}>`}
+                html`<${React.Fragment}><${IconPaperJet} size=${11} className="text-white drop-shadow-sm" /><span className="hidden sm:inline"> Hantar RPH Minggu Ini</span></${React.Fragment}>`}
                       </button>
                       ${latestSyncDate && html`<div className="text-[.5rem] text-gray-400 text-center mt-1 font-bold animate-fadeIn">
                           Penyelarasan: ${(() => {
@@ -1632,13 +1520,13 @@
                           onClick=${(e) => { e.stopPropagation(); handleProcessRPH({ id: 'me', emel_guru: userData?.emel_guru, nama_guru: userData?.nama_guru }, week, false, 'send'); }}
                           className="py-1.5 bg-white border border-gray-200 rounded text-[.5625rem] font-black text-gray-600 hover:text-blue-600 hover:border-blue-200 transition-all flex items-center justify-center gap-1 shadow-sm"
                         >
-                          <${IconMail} size=${11} /> Emel
+                          <${IconMail} size=${11} /><span className="hidden sm:inline"> Emel</span>
                         </button>
                         <button
                           onClick=${(e) => { e.stopPropagation(); handleProcessRPH({ id: 'me', emel_guru: userData?.emel_guru, nama_guru: userData?.nama_guru }, week); }}
                           className="py-1.5 bg-white border border-gray-200 rounded text-[.5625rem] font-black text-gray-500 hover:text-green-600 hover:border-green-200 transition-all flex items-center justify-center gap-1 shadow-sm"
                         >
-                          <${IconDownload} size=${11} /> Muat Turun
+                          <${IconDownload} size=${11} /><span className="hidden sm:inline"> Muat Turun</span>
                         </button>
                       </div>
                     </div>`}
@@ -1674,6 +1562,26 @@
       }, [rphData, weeks, realCurrentWeek, filterSubject, filterForm, syncingWeeks, syncRequestedWeeks, pendingSyncWeeks, latestTarikhHantarByWeek, scheduleLookup]);
 
 
+      const [showModuleMenu, setShowModuleMenu] = useState(false);
+      const moduleMenuWrapperRef = useRef(null);
+
+      useEffect(() => {
+        const handleClickOutside = (event) => {
+          if (!showModuleMenu) return;
+          if (moduleMenuWrapperRef.current && !moduleMenuWrapperRef.current.contains(event.target)) {
+            setShowModuleMenu(false);
+          }
+        };
+
+        document.addEventListener('mousedown', handleClickOutside);
+        document.addEventListener('touchstart', handleClickOutside);
+
+        return () => {
+          document.removeEventListener('mousedown', handleClickOutside);
+          document.removeEventListener('touchstart', handleClickOutside);
+        };
+      }, [showModuleMenu]);
+
       // 1. Check Access Denied ONLY after loading is finished
       if (!isLoading && (!userData || !userData.authorized)) {
         return html`<div className="h-screen flex items-center justify-center text-red-500 font-bold">Akses Ditolak. Sila hubungi pentadbir.</div>`;
@@ -1703,18 +1611,19 @@
             <div className="max-w-[87.5rem] mx-auto px-4 py-3 space-y-3">
 
               <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
-                <div className="flex items-center gap-3">
-                  <div
-                    onClick=${() => window.top.location.href = APP_URL}
-                    className="w-12 h-9 bg-theme-rekod rounded-lg flex items-center justify-center shadow-md cursor-pointer">
-                    <span className="text-white font-black text-xs tracking-wider">nRPH</span>
-                  </div>
-                  <div>
-                    <h1 className="text-lg font-black tracking-tight text-gray-800 leading-none">nizom <span
-                      className="text-theme-rekod">Rekod</span> RPH</h1>
-                    <p className="text-[.625rem] text-gray-500 font-medium">${NAMA_SEKOLAH}</p>
-                  </div>
-                </div>
+                ${window.nRphModuleMenu.renderBrandMenu({
+        html,
+        APP_URL,
+        schoolName: NAMA_SEKOLAH,
+        currentPage: 'rekod',
+        userData,
+        menuOpen: showModuleMenu,
+        setMenuOpen: setShowModuleMenu,
+        menuRef: moduleMenuWrapperRef,
+        wrapperClassName: 'flex items-center gap-3',
+        titleClassName: 'text-lg font-black tracking-tight text-gray-800 leading-none',
+        subtitleClassName: 'text-[10px] text-gray-500 font-medium'
+      })}
 
                 <div className="flex flex-1 items-center justify-end gap-3 self-end sm:self-auto">
 

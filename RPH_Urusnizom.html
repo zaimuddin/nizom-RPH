@@ -65,60 +65,6 @@
     .checkbox-wrapper input:checked+div svg {
       display: block;
     }
-
-    /* Static Shell */
-    #static-shell {
-      min-height: 100vh;
-      background-color: #f8fafc;
-    }
-
-    #static-shell .header {
-      position: fixed;
-      top: 0;
-      left: 0;
-      right: 0;
-      z-index: 40;
-      background-color: rgba(255, 255, 255, 0.8);
-      backdrop-filter: blur(12px);
-      box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1);
-      border-bottom: 1px solid #e2e8f0;
-    }
-
-    #static-shell .header-content {
-      max-width: 1280px;
-      margin: 0 auto;
-      padding: 0 1rem;
-      height: 4rem;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-
-    #static-shell .skeleton {
-      background-color: #e5e7eb;
-      border-radius: 0.5rem;
-      animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
-    }
-
-    @keyframes pulse {
-
-      0%,
-      100% {
-        opacity: 1;
-      }
-
-      50% {
-        opacity: 0.5;
-      }
-    }
-
-    #static-shell.hidden {
-      display: none;
-    }
-
-    #root:empty {
-      display: none;
-    }
   </style>
 </head>
 
@@ -126,41 +72,17 @@
   <!-- Hidden div for safe server-to-client data injection -->
   <div id="app-config" data-app-url="<?= appUrl ?>" data-nama-sekolah="<?= namaSekolah ?>" style="display:none;"></div>
 
-  <!-- Safe JSON injection via JavaScript context -->
-  <script>
-    window.__USER_DATA__ = <?!= typeof jsonUserData !== 'undefined' ? jsonUserData : '{}' ?>;
-  </script>
-
-  <!-- Static Header (Minimal, matches React header styling) -->
-  <header
-    style="position: fixed; top: 0; left: 0; right: 0; z-index: 40; background-color: rgba(255,255,255,0.8); backdrop-filter: blur(12px); box-shadow: 0 1px 3px rgba(0,0,0,0.1); border-bottom: 1px solid #e2e8f0;">
-    <div
-      style="max-width: 80rem; margin: 0 auto; padding: 0 1rem; height: 4rem; display: flex; align-items: center; justify-content: space-between;">
-      <div style="display: flex; align-items: center; gap: 0.75rem;">
-        <div
-          style="width: 3rem; height: 2.25rem; background: linear-gradient(to bottom right, #9333ea, #4f46e5); border-radius: 0.5rem; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); cursor: pointer;"
-          onclick="window.top.location.href=document.getElementById('app-config').getAttribute('data-app-url')">
-          <span style="color: white; font-weight: 900; font-size: 0.75rem; letter-spacing: 0.05em;">nRPH</span>
-        </div>
-        <div>
-          <h1
-            style="font-size: 1.125rem; font-weight: 900; letter-spacing: -0.025em; color: #1e293b; line-height: 1; margin: 0;">
-            nizom <span style="color: #9333ea;">Pengurusan</span> Data</h1>
-          <p id="school-name" style="font-size: 0.625rem; color: #64748b; font-weight: 500; margin: 0;"></p>
-          <script>
-            document.getElementById('school-name').textContent = document.getElementById('app-config').getAttribute('data-nama-sekolah');
-          </script>
-        </div>
-      </div>
-
-    </div>
-  </header>
+  <!-- Safe JSON injection -->
+  <script id="user-data-json"
+    type="application/json"><?!= typeof jsonUserData !== 'undefined' ? jsonUserData : '{}' ?></script>
 
   <!-- React Root - This will hold the full app -->
   <div id="root" style="margin-top: 4rem;"></div>
 
+  <?!= include('SharedModuleMenu'); ?>
+
   <script type="module">
-    const { useState, useEffect, useMemo } = React;
+    const { useState, useEffect, useMemo, useRef } = React;
     const html = htm.bind(React.createElement);
 
     // Read safe server values from data attributes and window global
@@ -173,7 +95,8 @@
     let SWAL_READY = typeof Swal !== 'undefined';
 
     try {
-      USER_DATA = window.__USER_DATA__ || {};
+      const userDataScriptEl = document.getElementById('user-data-json');
+      USER_DATA = userDataScriptEl ? JSON.parse(userDataScriptEl.textContent || '{}') : {};
 
       // Debug logging
       console.log('✓ APP_URL:', APP_URL);
@@ -884,21 +807,43 @@
       `;
     }
 
-    function Header({ schoolName }) {
+    function Header({ schoolName, userData }) {
+      const [showModuleMenu, setShowModuleMenu] = useState(false);
+      const moduleMenuWrapperRef = useRef(null);
+
+      useEffect(() => {
+        const handleClickOutside = (event) => {
+          if (!showModuleMenu) return;
+          if (moduleMenuWrapperRef.current && !moduleMenuWrapperRef.current.contains(event.target)) {
+            setShowModuleMenu(false);
+          }
+        };
+
+        document.addEventListener('mousedown', handleClickOutside);
+        document.addEventListener('touchstart', handleClickOutside);
+
+        return () => {
+          document.removeEventListener('mousedown', handleClickOutside);
+          document.removeEventListener('touchstart', handleClickOutside);
+        };
+      }, [showModuleMenu]);
+
       return html`
         <div className="fixed top-0 left-0 right-0 z-40 bg-white/60 backdrop-blur-md shadow-sm border-b border-slate-200">
           <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div
-                onClick=${() => window.top.location.href = APP_URL}
-                className="w-12 h-9 bg-gradient-to-br from-purple-600 to-indigo-600 rounded-lg flex items-center justify-center shadow-md cursor-pointer hover:shadow-lg transition-all active:scale-95">
-                <span className="text-white font-black text-xs tracking-wider">nRPH</span>
-              </div>
-              <div>
-                <h1 className="text-lg font-black tracking-tight text-slate-800 leading-none">nizom <span className="text-purple-600">Pengurusan</span> Data</h1>
-                <p className="text-[10px] text-slate-500 font-medium truncate max-w-[200px] sm:max-w-md">${schoolName || "Memuatkan..."}</p>
-              </div>
-            </div>
+            ${window.nRphModuleMenu.renderBrandMenu({
+        html,
+        APP_URL,
+        schoolName: schoolName || 'Memuatkan...',
+        currentPage: 'urusnizom',
+        userData,
+        menuOpen: showModuleMenu,
+        setMenuOpen: setShowModuleMenu,
+        menuRef: moduleMenuWrapperRef,
+        wrapperClassName: 'flex items-center gap-3',
+        titleClassName: 'text-lg font-black tracking-tight text-slate-800 leading-none',
+        subtitleClassName: 'text-[10px] text-slate-500 font-medium truncate max-w-[200px] sm:max-w-md'
+      })}
 
 
           </div>
@@ -1483,7 +1428,7 @@
 
       return html`
         <${React.Fragment}>
-          <${Header} schoolName=${schoolName} />
+          <${Header} schoolName=${schoolName} userData=${USER_DATA} />
           <div className="pt-12 pb-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <${Tabs} activeTab=${activeTab} setActiveTab=${setActiveTab} />
 
