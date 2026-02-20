@@ -1703,7 +1703,7 @@
                 getWithExpiry,
                 setWithExpiry,
               });
-              if (localWeeks) {
+              if (Array.isArray(localWeeks) && localWeeks.length > 0) {
                 try {
                   dispatch({ type: 'SET_WEEKS', payload: localWeeks });
                   needWeeks = false;
@@ -1739,7 +1739,12 @@
                   Swal.fire('Ralat', 'Gagal memuatkan konteks RPH: ' + (err?.message || err), 'error');
                   dispatch({ type: 'SET_LOADING', payload: false });
                 })
-                .apiGetRPHContext(needConfig, needWeeks);
+                .apiGetRPHContext(
+                  needConfig,
+                  needWeeks,
+                  null,
+                  Array.isArray(localWeeks) ? localWeeks.length : 0
+                );
             } else {
               Swal.fire('Akses Ditolak', 'Emel anda tidak didaftarkan.', 'error');
             }

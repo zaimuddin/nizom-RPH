@@ -901,17 +901,17 @@ function apiSimpanCuti(payloadJson) {
     // 4. Process Weeks & Cache
     processCalendarWeeks();
 
-    // 5. Setup Trigger if needed
+    // 5. Setup Daily Cache Refresh Trigger if needed
     var triggers = ScriptApp.getProjectTriggers();
     var found = false;
     for (var i = 0; i < triggers.length; i++) {
-      if (triggers[i].getHandlerFunction() === 'recreateCacheWeeksList') {
+      if (triggers[i].getHandlerFunction() === 'dailyCacheRefresh') {
         found = true;
         break;
       }
     }
     if (!found) {
-      ScriptApp.newTrigger('recreateCacheWeeksList').timeBased().everyDays(1).atHour(6).create();
+      ScriptApp.newTrigger('dailyCacheRefresh').timeBased().everyDays(1).atHour(6).create();
     }
 
     return { success: true, data: { message: 'Cuti disimpan & Takwim dikemaskini.' }, error: null };

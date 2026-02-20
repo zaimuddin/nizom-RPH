@@ -1110,7 +1110,7 @@
         let needWeeks = true;
         let hasCachedData = false;
 
-        if (localWeeks) {
+        if (Array.isArray(localWeeks) && localWeeks.length > 0) {
           try {
             setWeeks(localWeeks);
             needWeeks = false;
@@ -1221,6 +1221,9 @@
           getWithExpiry,
           setWithExpiry,
         });
+        const effectiveClientWeeksCount = Array.isArray(localWeeks) && localWeeks.length > 0
+          ? localWeeks.length
+          : (Array.isArray(weeks) ? weeks.length : 0);
         const wasWeeksRequested = (needWeeksData === true || needWeeksData === undefined);
 
         google.script.run
@@ -1332,7 +1335,7 @@
             setIsLoading(false);
             setLoadingStage('complete');
           })
-          .apiGetPemantauanData(weekVal, needWeeksData);
+          .apiGetPemantauanData(weekVal, needWeeksData, effectiveClientWeeksCount);
       };
 
       // Process Schedules into Lookup Map (By Teacher + Date Range)

@@ -1,11 +1,22 @@
 # Ignore all dot files and folders
-.*
-**/.*
+
+._
+\*\*/._
 
 # Ignore .history folder and contents
+
 .history
-.history/**
+.history/\*\*
 
 # Ignore SMKPPA folder and contents
+
 .SMKPPA
-.SMKPPA/**
+.SMKPPA/\*\*
+
+# Ignore test artifacts for production deployment
+
+tests
+tests/\*_
+\*\*/_.test.js
+**/gas-tap.js
+**/runner.html

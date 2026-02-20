@@ -625,6 +625,48 @@ function apiBatchRequest(operationsJson) {
  */
 
 /**
+ * Shared helper: read cache from ScriptCache, then ScriptProperties, and warm ScriptCache.
+ * @param {string} key - Cache key
+ * @param {number} cacheTTL - ScriptCache TTL in seconds
+ * @returns {{found:boolean, data:object|null}} Parsed cached payload if available
+ */
+function getCachedFromLayersAndWarm(key, cacheTTL) {
+  var scriptCache = CacheService.getScriptCache();
+
+  // Level 1: ScriptCache
+  var cachedData = scriptCache.get(key);
+  if (cachedData) {
+    try {
+      return { found: true, data: JSON.parse(cachedData) };
+    } catch (parseError1) {
+      Logger.log('WARNING: ScriptCache parse error for key ' + key + ': ' + parseError1);
+    }
+  }
+
+  // Level 2: ScriptProperties
+  var props = PropertiesService.getScriptProperties();
+  var propData = props.getProperty('CACHE_' + key);
+  if (propData) {
+    try {
+      var parsedData = JSON.parse(propData);
+
+      // Warm ScriptCache for faster future access
+      try {
+        scriptCache.put(key, propData, cacheTTL);
+      } catch (cacheWriteErr) {
+        Logger.log('WARNING: Failed warming ScriptCache for key ' + key + ': ' + cacheWriteErr);
+      }
+
+      return { found: true, data: parsedData };
+    } catch (parseError2) {
+      Logger.log('WARNING: ScriptProperties parse error for key ' + key + ': ' + parseError2);
+    }
+  }
+
+  return { found: false, data: null };
+}
+
+/**
  * Get data from 3-level cache with auto-recovery
  * @param {string} key - Cache key
  * @param {function} fallbackFn - Function to regenerate data if all caches miss
@@ -635,35 +677,9 @@ function robustCacheGet(key, fallbackFn, cacheTTL) {
   cacheTTL = cacheTTL || 21600; // Default 6 hours
 
   try {
-    // Level 1: Try ScriptCache (fastest, 6h TTL, shared across all users)
-    var scriptCache = CacheService.getScriptCache();
-    var cachedData = scriptCache.get(key);
-
-    if (cachedData) {
-      try {
-        return JSON.parse(cachedData);
-      } catch (parseError) {
-        Logger.log('WARNING: ScriptCache parse error for key ' + key + ': ' + parseError);
-        // Continue to Level 2
-      }
-    }
-
-    // Level 2: Try ScriptProperties (permanent, reliable backup)
-    var props = PropertiesService.getScriptProperties();
-    var propData = props.getProperty('CACHE_' + key);
-
-    if (propData) {
-      try {
-        var parsedData = JSON.parse(propData);
-
-        // Restore to ScriptCache for faster future access
-        scriptCache.put(key, propData, cacheTTL);
-
-        return parsedData;
-      } catch (parseError) {
-        Logger.log('WARNING: ScriptProperties parse error for key ' + key + ': ' + parseError);
-        // Continue to Level 3
-      }
+    var cachedResult = getCachedFromLayersAndWarm(key, cacheTTL);
+    if (cachedResult.found) {
+      return cachedResult.data;
     }
 
     // Level 3: Cache miss - regenerate from source
@@ -706,35 +722,9 @@ function robustCacheGetCacheOnly(key, cacheTTL) {
   cacheTTL = cacheTTL || 21600; // Default 6 hours
 
   try {
-    // Level 1: ScriptCache
-    var scriptCache = CacheService.getScriptCache();
-    var cachedData = scriptCache.get(key);
-    if (cachedData) {
-      try {
-        return JSON.parse(cachedData);
-      } catch (parseError1) {
-        Logger.log('WARNING: ScriptCache parse error for key ' + key + ': ' + parseError1);
-      }
-    }
-
-    // Level 2: ScriptProperties
-    var props = PropertiesService.getScriptProperties();
-    var propData = props.getProperty('CACHE_' + key);
-    if (propData) {
-      try {
-        var parsedData = JSON.parse(propData);
-
-        // Restore warm cache
-        try {
-          scriptCache.put(key, propData, cacheTTL);
-        } catch (cacheWriteErr) {
-          Logger.log('WARNING: Failed warming ScriptCache for key ' + key + ': ' + cacheWriteErr);
-        }
-
-        return parsedData;
-      } catch (parseError2) {
-        Logger.log('WARNING: ScriptProperties parse error for key ' + key + ': ' + parseError2);
-      }
+    var cachedResult = getCachedFromLayersAndWarm(key, cacheTTL);
+    if (cachedResult.found) {
+      return cachedResult.data;
     }
 
     return null;
@@ -1011,39 +1001,6 @@ function getSchoolInfo(allowSheetFallback) {
     start_date: '',
     last_day: '',
     year: '',
-  };
-}
-
-/**
- * DEPRECATED: Replaced by automatic cache management
- * Kept for backward compatibility - now just triggers cache refresh
- */
-function reloadSchoolInfoCache() {
-  var schoolInfo = loadSchoolInfoFromSheet();
-  robustCacheSet(CACHE_KEY_SCHOOL_INFO, schoolInfo);
-
-  // Also update legacy ScriptProperties for backward compatibility
-  var props = PropertiesService.getScriptProperties();
-  props.setProperties({
-    NAMA_SEKOLAH: schoolInfo.nama_sekolah || '',
-    EMEL_SEKOLAH: schoolInfo.emel_sekolah || '',
-    TAHUN_PERSEKOLAHAN: String(schoolInfo.tahun_persekolahan || ''),
-    HARI_CUTI: schoolInfo.hari_cuti_minggu || '',
-    TARIKH_MULA_PERSEKOLAHAN: schoolInfo.tarikh_mula_persekolahan || '',
-    TARIKH_AKHIR_PERSEKOLAHAN: schoolInfo.tarikh_akhir_persekolahan || '',
-    ID_SHEET_RPH: schoolInfo.id_gsheet_rph || '',
-    ID_FOLDER_RPH: schoolInfo.id_gdrive_folder_rph || '',
-    ID_FOLDER_SALINAN: schoolInfo.id_gdrive_folder_salinan || '',
-    ID_CALENDAR: schoolInfo.id_gcalendar_rph || '',
-    ID_CHAT: schoolInfo.id_gchat_rph || '',
-    ID_DOC_TEMPLATE_RPH: schoolInfo.id_gdoc_templat_rph || '',
-  });
-
-  return {
-    school_name: schoolInfo.nama_sekolah,
-    last_day: schoolInfo.tarikh_akhir_persekolahan,
-    start_date: schoolInfo.tarikh_mula_persekolahan,
-    year: schoolInfo.tahun_persekolahan,
   };
 }
 
@@ -2214,15 +2171,6 @@ function apiRunCacheKeyMigration(forceRun) {
   return runCacheKeyMigrationOnce(forceRun === true);
 }
 
-/**
- * Recreate calendar weeks cache (legacy - now just calls robust cache refresh)
- */
-function recreateCacheWeeksList() {
-  var weeks = generateCalendarWeeks();
-  robustCacheSet(CACHE_KEY_CALENDAR_WEEKS, weeks);
-  return weeks;
-}
-
 function parseWeekDateLocal(dateValue, endOfDay) {
   if (!dateValue) return null;
 
@@ -2890,33 +2838,6 @@ function syncJadualToContainerAsOwner(email, scheduleName, startDate, endDate, d
 }
 
 /**
- * Setup Time Trigger untuk process queue
- * Panggil sekali sahaja untuk setup trigger
- * Trigger akan jalan setiap 5 minit
- */
-function setupJadualSyncTrigger() {
-  // Backward-compatible migration:
-  // Even when old setup function is called, always install combined trigger.
-  var triggers = ScriptApp.getProjectTriggers();
-  triggers.forEach(function (trigger) {
-    var func = trigger.getHandlerFunction();
-    if (func === 'processJadualQueue' || func === 'processRphQueue' || func === 'processAllQueues') {
-      ScriptApp.deleteTrigger(trigger);
-    }
-  });
-
-  // Create combined trigger - every 5 minutes
-  ScriptApp.newTrigger('processAllQueues').timeBased().everyMinutes(5).create();
-
-  Logger.log('Time trigger created for processAllQueues (every 5 minutes) via setupJadualSyncTrigger');
-
-  return {
-    success: true,
-    message: 'Time trigger berjaya dicipta. Jadual & RPH queue akan diproses setiap 5 minit.',
-  };
-}
-
-/**
  * Setup Daily Cleanup Trigger untuk padam stale queue entries
  * Panggil sekali sahaja untuk setup trigger
  */
@@ -3292,20 +3213,6 @@ function syncRphToContainerAsOwner(email, weekValue, startDate, endDate, skipLoc
       lock.releaseLock();
     }
   }
-}
-
-/**
- * Setup Time Trigger untuk process RPH queue
- * Menggunakan trigger yang sama dengan Jadual (combined processor)
- */
-function setupRphSyncTrigger() {
-  // Note: RPH queue akan diproses oleh trigger yang sama dengan Jadual
-  // Trigger processAllQueues() akan handle both Jadual and RPH
-
-  return {
-    success: true,
-    message: 'RPH sync akan diproses oleh combined queue trigger.',
-  };
 }
 
 /**

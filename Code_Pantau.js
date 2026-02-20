@@ -3,13 +3,14 @@
  * Menguruskan pemantauan dan pengesahan RPH.
  */
 
-function apiGetPemantauanData(weekValue, needWeeksData) {
+function apiGetPemantauanData(weekValue, needWeeksData, clientWeeksCount) {
   var email = Session.getActiveUser().getEmail();
 
   // 1. Dapatkan Senarai Minggu & Tentukan Tarikh Mula/Tamat
   var weeks = [];
   var cachedWeeks = processCalendarWeeks(false);
-  var forceReturnWeeks = !cachedWeeks || cachedWeeks.length === 0;
+  var clientHasWeeks = typeof clientWeeksCount === 'number' ? clientWeeksCount > 0 : true;
+  var forceReturnWeeks = !cachedWeeks || cachedWeeks.length === 0 || (needWeeksData === false && !clientHasWeeks);
 
   if (needWeeksData === true || needWeeksData === undefined || forceReturnWeeks) {
     if (cachedWeeks && cachedWeeks.length > 0) {

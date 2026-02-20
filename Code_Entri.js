@@ -9,9 +9,10 @@ var DEBUG_LOGS_ENABLED = false;
 /**
  * API UTAMA: Dapatkan Konteks RPH (Minggu, Jadual, Data RPH, Config MataPelajaran)
  * DIKEMASKINI: Menerima needSubjectConfig dan needWeeksData
+ * Fallback: Paksa return weeks jika client state minggu kosong walaupun needWeeksData=false
  * PHASE 2.2: Added weekFilter untuk reduce data transfer
  */
-function apiGetRPHContext(needSubjectConfig, needWeeksData, weekFilter) {
+function apiGetRPHContext(needSubjectConfig, needWeeksData, weekFilter, clientWeeksCount) {
   try {
     var email = Session.getActiveUser().getEmail();
 
@@ -33,9 +34,10 @@ function apiGetRPHContext(needSubjectConfig, needWeeksData, weekFilter) {
     var weeksData = [];
     var defaultWeekValue = '';
     var cachedWeeks = processCalendarWeeks(false);
+    var clientHasWeeks = typeof clientWeeksCount === 'number' ? clientWeeksCount > 0 : true;
 
     // Jika cache kosong, kita WAJIB return weeksData walaupun frontend tak minta (kerana cache mungkin telah dipadam)
-    var forceReturnWeeks = !cachedWeeks || cachedWeeks.length === 0;
+    var forceReturnWeeks = !cachedWeeks || cachedWeeks.length === 0 || (needWeeksData === false && !clientHasWeeks);
 
     if (needWeeksData === true || needWeeksData === undefined || forceReturnWeeks) {
       if (cachedWeeks && cachedWeeks.length > 0) {
