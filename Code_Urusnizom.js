@@ -926,6 +926,10 @@ function apiSimpanCuti(payloadJson) {
 // TETAPAN AI (GEMINI)
 // ==========================================
 
+var AI_PROMPT_PROP_GENERATE = 'AI_PROMPT_GENERATE';
+var AI_PROMPT_PROP_TRANSLATE = 'AI_PROMPT_TRANSLATE';
+var AI_PROMPT_PROP_MERGE = 'AI_PROMPT_MERGE';
+
 /**
  * Helper: Dapatkan atau cipta sheet AIPrompt
  */
@@ -987,11 +991,22 @@ function apiGetAISettings() {
       }
     }
 
-    // Dapatkan prompts dari AIPrompt sheet
-    var sheet = getSheetAIPrompt();
-    var promptGenerate = sheet.getRange('B2').getValue() || '';
-    var promptTranslate = sheet.getRange('B3').getValue() || '';
-    var promptMerge = sheet.getRange('B4').getValue() || '';
+    // Dapatkan prompts dari ScriptProperties (utama, selamat untuk runtime AI)
+    var promptGenerate = props.getProperty(AI_PROMPT_PROP_GENERATE) || '';
+    var promptTranslate = props.getProperty(AI_PROMPT_PROP_TRANSLATE) || '';
+    var promptMerge = props.getProperty(AI_PROMPT_PROP_MERGE) || '';
+
+    // Legacy fallback: baca dari AIPrompt sheet jika properties masih kosong
+    if (!promptGenerate && !promptTranslate && !promptMerge) {
+      try {
+        var sheet = getSheetAIPrompt();
+        promptGenerate = sheet.getRange('B2').getValue() || '';
+        promptTranslate = sheet.getRange('B3').getValue() || '';
+        promptMerge = sheet.getRange('B4').getValue() || '';
+      } catch (sheetErr) {
+        // Abaikan fallback error; kekalkan nilai kosong
+      }
+    }
 
     return {
       success: true,
@@ -1057,11 +1072,20 @@ function apiSaveAISettings(payloadJson) {
     props.setProperty('GEMINI_API_KEYS', JSON.stringify(keys));
     props.setProperty('CURRENT_KEY_INDEX', '0'); // Reset index
 
-    // Simpan AI prompts ke AIPrompt sheet
-    var sheet = getSheetAIPrompt();
-    sheet.getRange('B2').setValue(payload.promptGenerate || '');
-    sheet.getRange('B3').setValue(payload.promptTranslate || '');
-    sheet.getRange('B4').setValue(payload.promptMerge || '');
+    // Simpan AI prompts ke ScriptProperties (utama untuk runtime apiCallGemini)
+    props.setProperty(AI_PROMPT_PROP_GENERATE, String(payload.promptGenerate || ''));
+    props.setProperty(AI_PROMPT_PROP_TRANSLATE, String(payload.promptTranslate || ''));
+    props.setProperty(AI_PROMPT_PROP_MERGE, String(payload.promptMerge || ''));
+
+    // Legacy mirror: cuba simpan juga ke AIPrompt sheet (best-effort)
+    try {
+      var sheet = getSheetAIPrompt();
+      sheet.getRange('B2').setValue(payload.promptGenerate || '');
+      sheet.getRange('B3').setValue(payload.promptTranslate || '');
+      sheet.getRange('B4').setValue(payload.promptMerge || '');
+    } catch (sheetWriteErr) {
+      // Tidak gagalkan save settings jika sheet gagal diakses
+    }
 
     return {
       success: true,

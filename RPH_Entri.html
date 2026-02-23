@@ -794,9 +794,114 @@
           return;
         }
         google.script.run
-          .withSuccessHandler(resolve)
+          .withSuccessHandler((result) => {
+            if (result && typeof result === 'object' && result.success === false) {
+              reject(new Error(result.message || 'Panggilan AI gagal.'));
+              return;
+            }
+            if (result && typeof result === 'object' && result.success === true && typeof result.text === 'string') {
+              reject(new Error('Respons AI bukan JSON yang sah.'));
+              return;
+            }
+            resolve(result);
+          })
           .withFailureHandler(reject)
           .apiCallGemini(prompt, functionType || null);
+      });
+    };
+
+    const escapeHtml = (value) => String(value || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+
+    const getTechnicalErrorDetails = (error) => {
+      if (!error) return 'Ralat tidak diketahui.';
+      if (typeof error === 'string') return error;
+      if (error.message) return String(error.message);
+      try {
+        return JSON.stringify(error, null, 2);
+      } catch (jsonErr) {
+        return String(error);
+      }
+    };
+
+    const copyTextToClipboard = async (text) => {
+      const value = String(text || '');
+
+      if (navigator && navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(value);
+        return;
+      }
+
+      const temp = document.createElement('textarea');
+      temp.value = value;
+      temp.setAttribute('readonly', '');
+      temp.style.position = 'fixed';
+      temp.style.opacity = '0';
+      temp.style.left = '-9999px';
+      document.body.appendChild(temp);
+      temp.focus();
+      temp.select();
+      var ok = false;
+      try {
+        ok = document.execCommand('copy');
+      } finally {
+        document.body.removeChild(temp);
+      }
+
+      if (!ok) {
+        throw new Error('Copy command tidak berjaya.');
+      }
+    };
+
+    const showTechnicalAiError = (title, summaryText, error, hintText = '') => {
+      const technical = getTechnicalErrorDetails(error);
+      const hintHtml = hintText
+        ? `<p style="margin:8px 0 0;color:#6b7280;font-size:12px;">${escapeHtml(hintText)}</p>`
+        : '';
+      const copyPayload = `${title}\n${summaryText}\n\nButiran teknikal ralat:\n${technical}`;
+
+      Swal.fire({
+        icon: 'error',
+        title,
+        html: `<div style="text-align:left;">\
+          <p style="margin:0 0 8px;">${escapeHtml(summaryText)}</p>\
+          ${hintHtml}\
+          <details style="margin-top:10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:8px;">\
+            <summary style="cursor:pointer;font-weight:700;color:#334155;">Butiran teknikal ralat</summary>\
+            <pre style="margin:8px 0 0;white-space:pre-wrap;word-break:break-word;font-size:12px;color:#0f172a;max-height:220px;overflow:auto;">${escapeHtml(technical)}</pre>\
+          </details>\
+        </div>`,
+        showCancelButton: true,
+        confirmButtonText: 'Salin Butiran Teknikal',
+        cancelButtonText: 'Tutup',
+        confirmButtonColor: '#dc2626',
+        cancelButtonColor: '#64748b',
+        width: 720,
+      }).then(async (result) => {
+        if (!result.isConfirmed) return;
+
+        try {
+          await copyTextToClipboard(copyPayload);
+          Swal.fire({
+            icon: 'success',
+            title: 'Disalin',
+            text: 'Butiran teknikal telah disalin ke clipboard.',
+            toast: true,
+            position: 'top-end',
+            showConfirmButton: false,
+            timer: 2500,
+          });
+        } catch (copyErr) {
+          Swal.fire({
+            icon: 'error',
+            title: 'Gagal Salin',
+            text: getTechnicalErrorDetails(copyErr),
+          });
+        }
       });
     };
 
@@ -2843,7 +2948,7 @@
       };
       const showReplacementInfo = (colIndex) => { const col = dayColumns[colIndex]; if (col.replacementOriginalDate) { const dateObj = new Date(col.replacementOriginalDate); const formattedDate = `${dateObj.getDate()}/${dateObj.getMonth() + 1}/${dateObj.getFullYear()}`; Swal.fire({ icon: 'info', title: 'Hari Persekolahan Ganti', text: `Hari Persekolahan Ganti bagi tarikh ${formattedDate}`, confirmButtonText: 'OK', confirmButtonColor: '#2563eb' }); } };
       const handleOpenMergeModal = (colIndex) => { dispatch({ type: 'SET_MERGE_TARGET_INDEX', payload: colIndex }); dispatch({ type: 'SET_SHOW_MERGE_MODAL', payload: true }); };
-      const handleMergeProcess = async (text) => { if (!text || text.trim() === "" || mergeTargetIndex === null) return; dispatch({ type: 'SET_IS_MERGING', payload: true }); try { const selectedLangObj = languageOptions.find(l => l.value === language); const targetCategories = sidebarRows.filter(r => r.label !== "Refleksi").map(r => r.label); const prompt = ` Anda adalah pembantu penyusunan RPH (Rancangan Pengajaran Harian). Tugas anda adalah menganalisis teks input (RPH mentah) dan menyusunnya semula ke dalam kategori yang diberikan. Kategori Sasaran: ${JSON.stringify(targetCategories)} Arahan Penting: 1. Ekstrak maklumat dari teks input dan padankan dengan kategori sasaran. 2. Jika maklumat bagi sesuatu kategori tiada dalam teks input, sila JANA atau CADANGKAN kandungan yang relevan, pedagogikal, dan berkualiti tinggi berdasarkan konteks teks input tersebut. Jangan biarkan kategori kosong jika boleh dijana secara logik. 3. Gunakan bahasa: ${selectedLangObj.prompt}. 4. Output MESTI dalam format JSON yang sah: { "Nama Kategori": ["Item 1", "Item 2"] }. 5. Jangan masukkan 'Refleksi'. Teks Input: "${text}" `; const result = await callGeminiAPI(prompt, 'handleMergeProcess'); if (typeof result !== 'object') throw new Error("Invalid JSON from AI"); const newColumns = [...dayColumns]; const targetCol = newColumns[mergeTargetIndex]; sidebarRows.forEach(row => { const aiKey = Object.keys(result).find(k => k.toLowerCase() === row.label.toLowerCase()); if (aiKey && Array.isArray(result[aiKey])) { if (!targetCol.items[row.id]) targetCol.items[row.id] = []; const newItems = result[aiKey].map(val => ({ id: `item-merged-${Date.now()}-${Math.random()}`, type: 'text', image_file_id: '', value: val, checked: false })); targetCol.items[row.id] = [...targetCol.items[row.id], ...newItems]; } }); dispatch({ type: 'SET_DAY_COLUMNS', payload: newColumns }); dispatch({ type: 'UPDATE_UNSAVED_CHANGES', payload: { [mergeTargetIndex]: true } }); Swal.fire({ icon: 'success', title: 'Selesai!', text: 'Teks RPH berjaya digabungkan dan disusun.', timer: 2000, showConfirmButton: false }); dispatch({ type: 'SET_SHOW_MERGE_MODAL', payload: false }); } catch (error) { console.error("Merge Error:", error); Swal.fire('Ralat', 'Gagal memproses teks. Sila cuba lagi.', 'error'); } finally { dispatch({ type: 'SET_IS_MERGING', payload: false }); } };
+      const handleMergeProcess = async (text) => { if (!text || text.trim() === "" || mergeTargetIndex === null) return; dispatch({ type: 'SET_IS_MERGING', payload: true }); try { const selectedLangObj = languageOptions.find(l => l.value === language); const targetCategories = sidebarRows.filter(r => r.label !== "Refleksi").map(r => r.label); const prompt = ` Anda adalah pembantu penyusunan RPH (Rancangan Pengajaran Harian). Tugas anda adalah menganalisis teks input (RPH mentah) dan menyusunnya semula ke dalam kategori yang diberikan. Kategori Sasaran: ${JSON.stringify(targetCategories)} Arahan Penting: 1. Ekstrak maklumat dari teks input dan padankan dengan kategori sasaran. 2. Jika maklumat bagi sesuatu kategori tiada dalam teks input, sila JANA atau CADANGKAN kandungan yang relevan, pedagogikal, dan berkualiti tinggi berdasarkan konteks teks input tersebut. Jangan biarkan kategori kosong jika boleh dijana secara logik. 3. Gunakan bahasa: ${selectedLangObj.prompt}. 4. Output MESTI dalam format JSON yang sah: { "Nama Kategori": ["Item 1", "Item 2"] }. 5. Jangan masukkan 'Refleksi'. Teks Input: "${text}" `; const result = await callGeminiAPI(prompt, 'handleMergeProcess'); if (typeof result !== 'object') throw new Error("Invalid JSON from AI"); const newColumns = [...dayColumns]; const targetCol = newColumns[mergeTargetIndex]; sidebarRows.forEach(row => { const aiKey = Object.keys(result).find(k => k.toLowerCase() === row.label.toLowerCase()); if (aiKey && Array.isArray(result[aiKey])) { if (!targetCol.items[row.id]) targetCol.items[row.id] = []; const newItems = result[aiKey].map(val => ({ id: `item-merged-${Date.now()}-${Math.random()}`, type: 'text', image_file_id: '', value: val, checked: false })); targetCol.items[row.id] = [...targetCol.items[row.id], ...newItems]; } }); dispatch({ type: 'SET_DAY_COLUMNS', payload: newColumns }); dispatch({ type: 'UPDATE_UNSAVED_CHANGES', payload: { [mergeTargetIndex]: true } }); Swal.fire({ icon: 'success', title: 'Selesai!', text: 'Teks RPH berjaya digabungkan dan disusun.', timer: 2000, showConfirmButton: false }); dispatch({ type: 'SET_SHOW_MERGE_MODAL', payload: false }); } catch (error) { console.error("Merge Error:", error); showTechnicalAiError('Ralat Gabung AI', 'Gagal memproses teks gabungan RPH.', error, 'Semak API key, quota, model, dan format input teks.'); } finally { dispatch({ type: 'SET_IS_MERGING', payload: false }); } };
 
       // SHARED: Prompt Builder untuk Generate AI
       const buildGenerateAIPrompt = (categoriesWithContent, categoriesEmpty, selectedLangObj, currentClass) => {
@@ -2995,7 +3100,7 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
 
         } catch (error) {
           console.error("Generate AI Error:", error);
-          Swal.fire('Ralat', 'Gagal memproses permintaan AI. Sila cuba lagi.', 'error');
+          showTechnicalAiError('Ralat Jana AI', 'Gagal memproses permintaan AI untuk hari ini.', error, 'Rujuk butiran teknikal untuk punca sebenar.');
         } finally {
           dispatch({ type: 'SET_GENERATING_INDEX', payload: null });
         }
@@ -3122,7 +3227,7 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
           }
         } catch (error) {
           console.error("Generate AI All Error:", error);
-          Swal.fire('Ralat', 'Ralat semasa memproses Jana AI semua hari.', 'error');
+          showTechnicalAiError('Ralat Jana AI Semua', 'Ralat semasa memproses janaan AI untuk semua hari.', error, 'Rujuk butiran teknikal untuk troubleshooting.');
         } finally {
           dispatch({ type: 'SET_IS_GENERATING_ALL', payload: false });
         }
@@ -3617,7 +3722,7 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
           dispatch({ type: 'UPDATE_UNSAVED_CHANGES', payload: { [colIndex]: true } });
         } catch (error) {
           console.error(error);
-          Swal.fire('Ralat', 'Gagal menterjemah.', 'error');
+          showTechnicalAiError('Ralat Terjemah AI', 'Gagal menterjemah kandungan.', error, 'Semak respons AI sama ada JSON sah atau tidak.');
         } finally {
           dispatch({ type: 'SET_TRANSLATING_INDEX', payload: null });
         }

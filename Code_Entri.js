@@ -616,6 +616,12 @@ function apiGetRphImageDataUrl(fileId) {
  * Helper: Dapatkan API Key Gemini dari JSON array dengan pusingan
  * Menggunakan round-robin untuk mengimbangkan beban API quota
  */
+var GEMINI_KEY_INDEX_CACHE_KEY = 'GEMINI_CURRENT_KEY_INDEX';
+var GEMINI_KEY_INDEX_CACHE_TTL_SECONDS = 21600; // 6 jam
+var AI_PROMPT_PROP_GENERATE = 'AI_PROMPT_GENERATE';
+var AI_PROMPT_PROP_TRANSLATE = 'AI_PROMPT_TRANSLATE';
+var AI_PROMPT_PROP_MERGE = 'AI_PROMPT_MERGE';
+
 function getApiKey() {
   var props = PropertiesService.getScriptProperties();
   var keysJson = props.getProperty('GEMINI_API_KEYS');
@@ -630,17 +636,230 @@ function getApiKey() {
       throw new Error('GEMINI_API_KEYS bukan array yang sah atau kosong.');
     }
 
-    var index = parseInt(props.getProperty('CURRENT_KEY_INDEX') || '0', 10);
-    var apiKey = keys[index];
+    keys = keys
+      .map(function (key) {
+        return String(key || '').trim();
+      })
+      .filter(function (key) {
+        return key.length > 0;
+      });
 
-    // Update index untuk panggilan seterusnya (pusingan)
-    index = (index + 1) % keys.length;
-    props.setProperty('CURRENT_KEY_INDEX', index.toString());
+    if (keys.length === 0) {
+      throw new Error('GEMINI_API_KEYS tidak mempunyai API key yang sah.');
+    }
+
+    var selectedIndex = getRoundRobinApiKeyIndex(keys.length, props);
+
+    var apiKey = keys[selectedIndex];
 
     return apiKey;
   } catch (e) {
     throw new Error('Ralat parse GEMINI_API_KEYS: ' + e.message);
   }
+}
+
+function parseApiKeyIndex(value, keyCount) {
+  var idx = parseInt(String(value || ''), 10);
+  if (isNaN(idx) || idx < 0 || idx >= keyCount) return -1;
+  return idx;
+}
+
+function getRoundRobinApiKeyIndex(keyCount, props) {
+  if (!keyCount || keyCount <= 1) return 0;
+
+  var scriptCache = CacheService.getScriptCache();
+  var lock = LockService.getScriptLock();
+  var lockAcquired = false;
+
+  try {
+    lockAcquired = lock.tryLock(1500);
+
+    // 1) Cuba baca index dari ScriptCache (shared, cepat)
+    var cachedIndex = parseApiKeyIndex(scriptCache.get(GEMINI_KEY_INDEX_CACHE_KEY), keyCount);
+    var currentIndex = cachedIndex;
+
+    // 2) Fallback ke ScriptProperties jika cache miss
+    if (currentIndex === -1) {
+      currentIndex = parseApiKeyIndex(props.getProperty('CURRENT_KEY_INDEX'), keyCount);
+    }
+
+    // 3) Fallback deterministic jika kedua-duanya tiada
+    if (currentIndex === -1) {
+      currentIndex = getDeterministicApiKeyIndex(keyCount);
+    }
+
+    var selectedIndex = currentIndex;
+    var nextIndex = (currentIndex + 1) % keyCount;
+
+    // 4) Simpan ke ScriptCache (utama untuk round-robin pengguna biasa)
+    try {
+      scriptCache.put(GEMINI_KEY_INDEX_CACHE_KEY, String(nextIndex), GEMINI_KEY_INDEX_CACHE_TTL_SECONDS);
+    } catch (cacheErr) {
+      Logger.log('getRoundRobinApiKeyIndex: gagal update ScriptCache: ' + cacheErr);
+    }
+
+    // 5) Best-effort sync ke ScriptProperties (mungkin ditolak untuk pengguna biasa)
+    try {
+      props.setProperty('CURRENT_KEY_INDEX', String(nextIndex));
+    } catch (setErr) {
+      Logger.log('getRoundRobinApiKeyIndex: skip update ScriptProperties (permission-limited): ' + setErr);
+    }
+
+    return selectedIndex;
+  } catch (err) {
+    Logger.log('getRoundRobinApiKeyIndex: fallback deterministic sebab ralat: ' + err);
+    return getDeterministicApiKeyIndex(keyCount);
+  } finally {
+    if (lockAcquired) {
+      lock.releaseLock();
+    }
+  }
+}
+
+function getDeterministicApiKeyIndex(keyCount) {
+  if (!keyCount || keyCount <= 1) return 0;
+
+  var email = '';
+  try {
+    email = String(Session.getActiveUser().getEmail() || '')
+      .toLowerCase()
+      .trim();
+  } catch (emailErr) {
+    email = '';
+  }
+
+  var seed =
+    email || Utilities.formatDate(new Date(), Session.getScriptTimeZone() || 'Asia/Kuala_Lumpur', 'yyyy-MM-dd');
+  var hash = 0;
+  for (var i = 0; i < seed.length; i++) {
+    hash = (hash * 31 + seed.charCodeAt(i)) % 2147483647;
+  }
+
+  return Math.abs(hash) % keyCount;
+}
+
+function parseGeminiJsonText(rawText) {
+  var text = String(rawText || '').trim();
+  if (!text) {
+    throw new Error('Respons AI kosong.');
+  }
+
+  // Bersihkan code fence markdown jika ada
+  text = text.replace(/```json|```/gi, '').trim();
+
+  // Cuba parse terus dahulu
+  try {
+    return JSON.parse(text);
+  } catch (directParseError) {
+    // Cuba ekstrak blok JSON objek pertama
+    var firstBrace = text.indexOf('{');
+    var lastBrace = text.lastIndexOf('}');
+
+    if (firstBrace !== -1 && lastBrace > firstBrace) {
+      var objectCandidate = text.substring(firstBrace, lastBrace + 1);
+      try {
+        return JSON.parse(objectCandidate);
+      } catch (objectParseError) {
+        // teruskan ke throw akhir
+      }
+    }
+
+    // Cuba ekstrak blok JSON array pertama
+    var firstBracket = text.indexOf('[');
+    var lastBracket = text.lastIndexOf(']');
+    if (firstBracket !== -1 && lastBracket > firstBracket) {
+      var arrayCandidate = text.substring(firstBracket, lastBracket + 1);
+      return JSON.parse(arrayCandidate);
+    }
+
+    throw new Error('Respons AI bukan JSON sah.');
+  }
+}
+
+function callGeminiStreamGenerateContent(apiKey, modelName, promptText) {
+  var url =
+    'https://generativelanguage.googleapis.com/v1beta/models/' +
+    encodeURIComponent(modelName) +
+    ':streamGenerateContent?key=' +
+    encodeURIComponent(apiKey);
+
+  var options = {
+    method: 'post',
+    contentType: 'application/json',
+    payload: JSON.stringify({
+      contents: [
+        {
+          role: 'user',
+          parts: [{ text: String(promptText || '') }],
+        },
+      ],
+      generationConfig: {
+        responseMimeType: 'application/json',
+        thinkingConfig: {
+          thinkingLevel: 'HIGH',
+        },
+      },
+    }),
+    muteHttpExceptions: true,
+  };
+
+  var response = UrlFetchApp.fetch(url, options);
+  return {
+    code: response.getResponseCode(),
+    body: response.getContentText(),
+  };
+}
+
+function getGeminiCandidateText(chunk) {
+  if (
+    !chunk ||
+    !chunk.candidates ||
+    !chunk.candidates.length ||
+    !chunk.candidates[0].content ||
+    !chunk.candidates[0].content.parts
+  ) {
+    return '';
+  }
+
+  var parts = chunk.candidates[0].content.parts;
+  var texts = [];
+  for (var i = 0; i < parts.length; i++) {
+    if (parts[i] && typeof parts[i].text === 'string') {
+      texts.push(parts[i].text);
+    }
+  }
+  return texts.join('');
+}
+
+function extractGeminiTextFromResponseData(data) {
+  // streamGenerateContent lazimnya return array chunks
+  if (Array.isArray(data)) {
+    var combined = '';
+    for (var i = 0; i < data.length; i++) {
+      combined += getGeminiCandidateText(data[i]);
+    }
+    return combined;
+  }
+
+  // fallback: jika endpoint return object tunggal
+  return getGeminiCandidateText(data);
+}
+
+function getAdditionalAiPromptByFunction(functionType) {
+  if (!functionType) return '';
+
+  var props = PropertiesService.getScriptProperties();
+  if (functionType === 'handleGenerateAI' || functionType === 'handleGenerateAIAll') {
+    return String(props.getProperty(AI_PROMPT_PROP_GENERATE) || '');
+  }
+  if (functionType === 'handleTranslateDay') {
+    return String(props.getProperty(AI_PROMPT_PROP_TRANSLATE) || '');
+  }
+  if (functionType === 'handleMergeProcess') {
+    return String(props.getProperty(AI_PROMPT_PROP_MERGE) || '');
+  }
+
+  return '';
 }
 
 /**
@@ -652,81 +871,73 @@ function getApiKey() {
  */
 function apiCallGemini(prompt, functionType) {
   try {
+    var basePrompt = String(prompt || '').trim();
+    if (!basePrompt) {
+      return { success: false, message: 'Prompt AI tidak sah atau kosong.' };
+    }
+
     var apiKey = getApiKey();
 
     if (!apiKey) {
       throw new Error('API Key Gemini belum dikonfigurasi dalam Script Properties.');
     }
 
-    // Inject prompt tambahan jika ada (WITH SAFE WRAPPER)
+    // Inject prompt tambahan dari ScriptProperties sahaja (tanpa akses Sheet)
     var finalPrompt = prompt;
     if (functionType) {
       try {
-        var sheet = getSheetAIPrompt();
-        var additionalPrompt = '';
-
-        if (functionType === 'handleGenerateAI' || functionType === 'handleGenerateAIAll') {
-          additionalPrompt = sheet.getRange('B2').getValue() || '';
-        } else if (functionType === 'handleTranslateDay') {
-          additionalPrompt = sheet.getRange('B3').getValue() || '';
-        } else if (functionType === 'handleMergeProcess') {
-          additionalPrompt = sheet.getRange('B4').getValue() || '';
-        }
+        var additionalPrompt = getAdditionalAiPromptByFunction(functionType);
 
         // Tambahkan prompt injection jika ada
         if (additionalPrompt && additionalPrompt.trim() !== '') {
           finalPrompt = prompt + '\n\nIni maklumat tambahan untuk tugasan anda:\n' + additionalPrompt.trim();
         }
       } catch (e) {
-        Logger.log('Failed to get AI prompt customizations: ' + e.toString());
+        Logger.log('Failed to get AI prompt customizations from ScriptProperties: ' + e.toString());
         // Continue with original prompt
       }
     }
 
-    var url =
-      'https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=' + apiKey;
-
-    var options = {
-      method: 'post',
-      contentType: 'application/json',
-      payload: JSON.stringify({
-        contents: [{ parts: [{ text: finalPrompt }] }],
-        generationConfig: { responseMimeType: 'application/json' },
-      }),
-      muteHttpExceptions: true,
-    };
-
-    var response = UrlFetchApp.fetch(url, options);
-    var responseCode = response.getResponseCode();
-    var responseBody = response.getContentText();
+    var modelName = 'gemini-3-flash-preview';
+    var httpResult = callGeminiStreamGenerateContent(apiKey, modelName, finalPrompt);
+    var responseCode = httpResult.code;
+    var responseBody = httpResult.body;
 
     if (responseCode !== 200) {
-      throw new Error('Gemini Error (' + responseCode + '): ' + responseBody);
+      return {
+        success: false,
+        message: 'Gemini Error (' + responseCode + ') model ' + modelName + ': ' + responseBody,
+      };
     }
 
-    var data = JSON.parse(responseBody);
+    var data;
+    try {
+      data = JSON.parse(responseBody);
+    } catch (parseHttpErr) {
+      return {
+        success: false,
+        message: 'Gemini response JSON parse failed: ' + parseHttpErr,
+      };
+    }
 
-    if (
-      data.candidates &&
-      data.candidates.length > 0 &&
-      data.candidates[0].content &&
-      data.candidates[0].content.parts.length > 0
-    ) {
-      var jsonString = data.candidates[0].content.parts[0].text;
-      // Bersihkan markdown formatting jika ada
-      jsonString = jsonString.replace(/```json|```/g, '').trim();
+    var aiText = extractGeminiTextFromResponseData(data);
+    if (!aiText || !String(aiText).trim()) {
+      return {
+        success: false,
+        message: 'Tiada kandungan respons sah dari model ' + modelName + '.',
+      };
+    }
 
-      try {
-        return JSON.parse(jsonString);
-      } catch (e) {
-        // Jika bukan JSON, return teks biasa dalam format seragam
-        return { success: true, text: jsonString };
-      }
-    } else {
-      return { success: false, message: 'Tiada respons dari Gemini.' };
+    try {
+      return parseGeminiJsonText(aiText);
+    } catch (parseAiErr) {
+      return {
+        success: false,
+        message: 'Gemini respons tidak boleh diproses sebagai JSON: ' + parseAiErr,
+      };
     }
   } catch (e) {
-    console.error(e);
+    Logger.log('apiCallGemini error: ' + e.toString());
     return { success: false, message: 'Ralat Gemini: ' + e.message };
   }
 }
