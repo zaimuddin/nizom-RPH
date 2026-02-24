@@ -15,7 +15,7 @@ This guide provides comprehensive information for AI agents working on the **niz
 - **Frontend**: React 19 (via `umd-react` CDN, no build step)
 - **Templating**: HTM (Hyperscript Tagged Markup) for JSX-like syntax without build step
 - **Styling**: Tailwind CSS (via CDN)
-- **AI Integration**: Google Gemini 2.5 Flash API
+- **AI Integration**: Google Gemini 3.0 Flash Preview API (`gemini-3-flash-preview`) with advanced thinking config and round-robin load load-balanced API keys
 - **Routing**: Custom URL parameter-based routing via `doGet(e)`
 - **Document Generation**: Google Docs API
 - **State Management**: React `useReducer` with Context API (DO NOT use `useState`)
@@ -47,7 +47,7 @@ This guide provides comprehensive information for AI agents working on the **niz
 
 1. Teacher profile management with role-based access control
 2. Weekly schedule configuration with intelligent date-range filtering
-3. AI-assisted RPH content generation using Google Gemini 2.5 Flash
+3. AI-assisted RPH content generation using Google Gemini 3.0 Flash Preview with Thinking Config
 4. Multi-role system (Pengurus nizom, Pentadbir Sekolah, Pengesah RPH, Guru, Pelawat)
 5. RPH verification workflow with approval system
 6. Document generation (Google Docs) with customizable templates
@@ -140,7 +140,7 @@ var CACHE_KEY_MIGRATION_VERSION = "2026-02-cache-keys-v2";
 
 - `apiGetRPHContext()`: "Heavy-lifting" function loading all RPH editor context (weeks, schedule, existing entries, subject config) in one call.
 - `apiSimpanRPH()`: Saves/updates RPH entries to the teacher's private sheet.
-- `apiCallGemini()`: Server-side Gemini 2.5 Flash API integration. Reads API key from ScriptProperties. Returns cleaned JSON AI suggestions.
+- `apiCallGemini()`: Server-side Gemini 3.0 Flash Preview API integration. Reads an array of API keys from ScriptProperties and uses round-robin load balancing. Uses `thinkingConfig` in generation config. Returns cleaned JSON AI suggestions.
 
 #### 3. **Schedule Module (`Code_Jadual.js`)**
 
@@ -189,7 +189,7 @@ var CACHE_KEY_MIGRATION_VERSION = "2026-02-cache-keys-v2";
 - `ensureTeacherInfrastructure(email, name, rowIndex, rowData)`: Creates teacher Drive folder (with Editor access) + Google Spreadsheet (with `JadualGuru` and `RPH` sheets initialized) if they don't exist. Saves IDs back to `SenaraiGuru` Col M (sheet) & N (folder).
 - `apiGetCutiList()` / `apiSimpanCuti()`: Manages academic calendar holidays in `KalendarCuti` sheet.
 - `apiAuditAndSyncPermissions()`: Audits and corrects file sharing permissions for all teachers.
-- `apiGetGeminiSettings()` / `apiSaveGeminiSettings()`: Reads/writes Gemini API key and system prompts from ScriptProperties.
+- `apiGetGeminiSettings()` / `apiSaveGeminiSettings()`: Reads/writes an array of Gemini API keys (up to 5 keys for round-robin) and customized function prompts (`GENERATE`, `TRANSLATE`, `MERGE`) from ScriptProperties.
 
 #### 8. **Queue System Utilities (`QueueSystemUtils.js`)**
 
@@ -357,7 +357,7 @@ Exposes `window.nRphWeeksCacheUtils` with:
 
 #### **`RPH_Entri.html`** (~240KB) — RPH Editor
 
-- AI-assisted RPH content generation (Gemini 2.5 Flash)
+- AI-assisted RPH content generation (Gemini 3.0 Flash Preview with High Thinking Level)
 - Structured content table with type-specific fields per subject
 - "Content Projection" — AI fills in content sections per schedule slot
 - "Magic Tools": Terjemah (Translate) + Salin (Copy) per-day
@@ -406,7 +406,7 @@ Exposes `window.nRphWeeksCacheUtils` with:
 - Infrastructure generation: create Drive folders + Sheets for teachers
 - School settings management (B1:B12 of MaklumatSekolah)
 - Calendar/holiday management (KalendarCuti sheet)
-- AI configuration: Gemini API key and system prompts
+- AI configuration: Multiple Gemini API keys (for load balancing) and function-specific prompts
 - Permission audit and sync
 - Queue status monitoring
 
@@ -630,7 +630,7 @@ google.script.run
 3. React renders week/schedule selectors
 4. User edits RPH content in structured table
 5. Optional: apiCallGemini() for AI content suggestions
-   - Server sends context to Gemini 2.5 Flash
+   - Server rotates API keys (round-robin) and sends context to Gemini 3.0 Flash Preview
    - Returns structured JSON suggestions
    - User accepts/edits suggestions
 6. apiSimpanRPH() saves to private sheet
@@ -971,9 +971,9 @@ if (lock.tryLock(5000)) {
 
 ### Issue: AI Generation Failing
 
-- Check `GEMINI_API_KEY` in ScriptProperties (set via Urusnizom > AI Settings)
-- Verify Gemini API quota not exceeded
-- Review prompt format in `GEMINI_SYSTEM_PROMPT` ScriptProperty
+- Check `GEMINI_API_KEYS` in ScriptProperties (JSON array of keys set via Urusnizom > AI Settings)
+- Verify Gemini API quotas for the rotating keys are not exceeded
+- Review prompt format in `AI_PROMPT_GENERATE`, `AI_PROMPT_TRANSLATE`, or `AI_PROMPT_MERGE` ScriptProperty
 - Check `apiCallGemini` execution logs
 
 ### Issue: Document Generation Errors
@@ -1043,12 +1043,13 @@ if (lock.tryLock(5000)) {
 
 ## Version History
 
-| Version | Date        | Changes                                                                                                                                       |
-| ------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1.0     | 12 Jan 2026 | Initial documentation                                                                                                                         |
-| 1.1     | 29 Jan 2026 | Added profile, verification, custom functions                                                                                                 |
-| 1.2     | 1 Feb 2026  | Added multi-tenant, admin, doc generator                                                                                                      |
-| 1.3     | 4 Feb 2026  | Added calendar, sync, email features                                                                                                          |
-| 1.4     | 5 Feb 2026  | Added performance optimizations, state management, AI integration                                                                             |
-| 1.5     | 15 Feb 2026 | Added queue system (Jadual + RPH + Profil), profile photo pipeline, shared modules                                                            |
-| 1.6     | 19 Feb 2026 | Comprehensive rewrite with accurate module details, queue arch, image pipeline, SenaraiGuru schema (14 cols), MaklumatSekolah schema (B1:B12) |
+| Version | Date        | Changes                                                                                                                                           |
+| ------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1.0     | 12 Jan 2026 | Initial documentation                                                                                                                             |
+| 1.1     | 29 Jan 2026 | Added profile, verification, custom functions                                                                                                     |
+| 1.2     | 1 Feb 2026  | Added multi-tenant, admin, doc generator                                                                                                          |
+| 1.3     | 4 Feb 2026  | Added calendar, sync, email features                                                                                                              |
+| 1.4     | 5 Feb 2026  | Added performance optimizations, state management, AI integration                                                                                 |
+| 1.5     | 15 Feb 2026 | Added queue system (Jadual + RPH + Profil), profile photo pipeline, shared modules                                                                |
+| 1.6     | 19 Feb 2026 | Comprehensive rewrite with accurate module details, queue arch, image pipeline, SenaraiGuru schema (14 cols), MaklumatSekolah schema (B1:B12)     |
+| 1.7     | 24 Feb 2026 | Updated AI integration (Gemini 3.0 Flash Preview, thinking mode, load-balanced API keys, dynamic prompts). RPH bullet and image rendering updates |

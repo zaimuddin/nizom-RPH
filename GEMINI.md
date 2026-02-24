@@ -8,16 +8,16 @@ Sistem ini bersifat "Edit-in-Place" di mana logik backend (`Code.gs`) dan fronte
 
 ## 2. Struktur Teknikal
 
-| Komponen         | Teknologi                        | Huraian                                                   |
-| :--------------- | :------------------------------- | :-------------------------------------------------------- |
-| **Runtime**      | Google Apps Script (V8)          | Menjalankan logik pelayan dan API.                        |
-| **Database**     | Google Sheets                    | Menyimpan data relasional (Guru, Jadual, RPH).            |
-| **Frontend**     | React 19 (via CDN/umd-react)     | UI interaktif tanpa build step (HTML Templates).          |
-| **Styling**      | Tailwind CSS (via CDN)           | Penggayaan pantas berasaskan utiliti.                     |
-| **Templating**   | HTM (Hyperscript Tagged Markup)  | JSX-like templating tanpa build step.                     |
-| **AI**           | Gemini 2.5 Flash                 | Model AI untuk menjana kandungan RPH (Objektif/Aktiviti). |
-| **Router**       | `doGet(e)`                       | Routing berasaskan parameter URL (`?page=...`).           |
-| **Queue System** | ScriptProperties + Time Triggers | Async write operations untuk regular users.               |
+| Komponen         | Teknologi                        | Huraian                                                                                    |
+| :--------------- | :------------------------------- | :----------------------------------------------------------------------------------------- |
+| **Runtime**      | Google Apps Script (V8)          | Menjalankan logik pelayan dan API.                                                         |
+| **Database**     | Google Sheets                    | Menyimpan data relasional (Guru, Jadual, RPH).                                             |
+| **Frontend**     | React 19 (via CDN/umd-react)     | UI interaktif tanpa build step (HTML Templates).                                           |
+| **Styling**      | Tailwind CSS (via CDN)           | Penggayaan pantas berasaskan utiliti.                                                      |
+| **Templating**   | HTM (Hyperscript Tagged Markup)  | JSX-like templating tanpa build step.                                                      |
+| **AI**           | Gemini 3.0 Flash Preview         | Model AI dengan fungsi Thinking terbina ('HIGH') dan Load Balancing API Key (Round-robin). |
+| **Router**       | `doGet(e)`                       | Routing berasaskan parameter URL (`?page=...`).                                            |
+| **Queue System** | ScriptProperties + Time Triggers | Async write operations untuk regular users.                                                |
 
 ## 3. Analisis Fail & Modul
 
@@ -38,7 +38,7 @@ Kod backend distrukturkan kepada beberapa modul fungsional untuk memudahkan peny
 - **Modul Entri (`Code_Entri.js`)**:
   - `apiGetRPHContext()`: Memuatkan semua konteks RPH (minggu, jadual, entri) dalam satu panggilan.
   - `apiSimpanRPH()`: Menyimpan/mengemaskini entri RPH ke spreadsheet peribadi guru.
-  - `apiCallGemini()`: Integrasi AI Gemini untuk penjanaan kandungan RPH.
+  - `apiCallGemini()`: Integrasi AI Gemini 3.0 Flash Preview untuk penjanaan kandungan dengan pengimbangan beban gilir-gilir (round-robin) ke atas array API Keys. Menggunakan `thinkingConfig` (High).
 
 - **Modul Jadual (`Code_Jadual.js`)**:
   - `simpanJadual()`: Menyimpan konfigurasi jadual waktu (queue-based untuk regular users).
@@ -76,7 +76,7 @@ Kod backend distrukturkan kepada beberapa modul fungsional untuk memudahkan peny
   - `ensureTeacherInfrastructure()`: Mewujudkan folder Drive + spreadsheet peribadi + sheets `JadualGuru` & `RPH` untuk guru baharu.
   - `apiGetCutiList()` / `apiSimpanCuti()`: Mengurus takwim akademik dan cuti.
   - `apiAuditAndSyncPermissions()`: Audit dan sync kebenaran/permissions fail.
-  - `apiGetGeminiSettings()` / `apiSaveGeminiSettings()`: Konfigurasi API Keys dan prompts Gemini.
+  - `apiGetGeminiSettings()` / `apiSaveGeminiSettings()`: Konfigurasi Array API Keys dan prompts berlainan mengikut fungsi.
 
 - **Queue System Utilities (`QueueSystemUtils.js`)**:
   - `setupQueueSystemComplete()`: One-time setup trigger (Jadual + RPH + cleanup).
@@ -182,7 +182,7 @@ Queue types: `QUEUE_JADUAL_*` (jadual sync), `QUEUE_RPH_*` (RPH sync), `QUEUE_PR
    - Dalam Google Docs, gambar dimasukkan terus melalui `DriveApp` blob.
 
 3. **AI Operations**:
-   - Client hantar konteks (subjek, kelas, tarikh, perkara) → Server panggil Gemini 2.5 Flash API → Server bersihkan JSON response → Client terima cadangan → Guru edit/terima.
+   - Client hantar konteks (subjek, kelas, tarikh, perkara) → Server panggil Gemini 3.0 Flash Preview API dengan thinking (high) → Server bersihkan JSON response → Client terima cadangan → Guru edit/terima.
 
 4. **Synchronization (Queue-based)**:
    - Tulis ke Private Sheet dahulu (pantas, tiada permission issue).
@@ -237,4 +237,4 @@ Access control dikuatkuasakan pada **dua peringkat**: server-side dalam `doGet()
 
 ---
 
-_Dikemaskini: 19 Februari 2026_
+_Dikemaskini: 24 Februari 2026_

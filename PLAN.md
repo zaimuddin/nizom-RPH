@@ -264,7 +264,7 @@ const handleSaveDay = useCallback(
 );
 
 const handleWeekChange = useCallback(
-  newWeek => {
+  (newWeek) => {
     // Week switching logic
   },
   [weeks, classOptions],
@@ -275,18 +275,27 @@ const handleWeekChange = useCallback(
 
 ```javascript
 const filteredSchedules = useMemo(
-  () => allSchedules.filter(s => s.week === selectedWeek && s.classId === selectedClassId),
+  () =>
+    allSchedules.filter(
+      (s) => s.week === selectedWeek && s.classId === selectedClassId,
+    ),
   [allSchedules, selectedWeek, selectedClassId],
 );
 
-const dayColumnData = useMemo(() => computeDayColumns(filteredSchedules, rphData), [filteredSchedules, rphData]);
+const dayColumnData = useMemo(
+  () => computeDayColumns(filteredSchedules, rphData),
+  [filteredSchedules, rphData],
+);
 ```
 
 3. **React.memo for Child Components**:
 
 ```javascript
 const MemoizedDayColumn = React.memo(DayColumn, (prevProps, nextProps) => {
-  return prevProps.data === nextProps.data && prevProps.isProcessing === nextProps.isProcessing;
+  return (
+    prevProps.data === nextProps.data &&
+    prevProps.isProcessing === nextProps.isProcessing
+  );
 });
 
 const MemoizedInputItem = React.memo(InputItem);
@@ -385,8 +394,8 @@ export default {
   build: {
     rollupOptions: {
       input: {
-        index: 'src/index.jsx',
-        entri: 'src/entri.jsx',
+        index: "src/index.jsx",
+        entri: "src/entri.jsx",
         // ...
       },
     },
@@ -415,8 +424,8 @@ Split large pages into smaller chunks yang di-load on-demand:
 **Implementation:**
 
 ```javascript
-const RPHGrid = React.lazy(() => import('./components/RPHGrid'));
-const MarkdownEditor = React.lazy(() => import('./components/MarkdownEditor'));
+const RPHGrid = React.lazy(() => import("./components/RPHGrid"));
+const MarkdownEditor = React.lazy(() => import("./components/MarkdownEditor"));
 ```
 
 **Manfaat:**
@@ -454,7 +463,7 @@ Buat service worker untuk caching dan offline support:
 // - Network-first untuk API calls
 // - Cache-first untuk CDN resources (React, Tailwind)
 // - Stale-while-revalidate untuk data
-self.addEventListener('fetch', event => {
+self.addEventListener("fetch", (event) => {
   // Implement caching logic
 });
 ```
@@ -462,8 +471,8 @@ self.addEventListener('fetch', event => {
 **Registration di semua pages:**
 
 ```javascript
-if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('/service-worker.js');
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("/service-worker.js");
 }
 ```
 
@@ -527,7 +536,7 @@ Implement field-level validation dengan immediate feedback:
 **Generic validator hook:**
 
 ```javascript
-const useFormValidation = schema => {
+const useFormValidation = (schema) => {
   // Returns: {errors, validate, isValid}
   // Schema example: {scheduleName: {required: true, minLength: 3}}
 };
@@ -765,8 +774,8 @@ Detect offline state dan adapt UI accordingly:
 const [isOnline, setIsOnline] = useState(navigator.onLine);
 
 useEffect(() => {
-  window.addEventListener('online', () => setIsOnline(true));
-  window.addEventListener('offline', () => setIsOnline(false));
+  window.addEventListener("online", () => setIsOnline(true));
+  window.addEventListener("offline", () => setIsOnline(false));
 }, []);
 
 // Show banner when offline
@@ -990,6 +999,33 @@ const logPerformance = () => {
 
 ---
 
+## Fasa 11: Offline Readiness & Service Worker Evolution (Minggu 14-16)
+
+### 11.1 Local-First Architecture (IndexedDB)
+
+Tingkatkan robust caching kepada penyimpanan data persisten dengan IndexedDB (contoh: via `idb-keyval` atau Dexie.js) untuk menyimpan RPH dan Jadual secara struktur untuk capaian luar talian sepenuhnya.
+
+**Manfaat:** Membolehkan guru menyemak RPH tanpa capaian internet sama sekali, serta mengurangkan saiz cache yang kini disimpan di LocalStorage yang terhad.
+
+### 11.2 Offline Edit & Background Sync Queue
+
+- Benarkan pengeditan dan penjanaan RPH ringkas tanpa internet.
+- Queue lokal yang menumpuk _changeset_ (kemaskini). Selepas talian kembali (melalui event `online`), Service Worker mensinkronkan secara automatik ke Server (Apps Script) tanpa penglibatan guru.
+
+---
+
+## Fasa 12: Admin Analytics & Insights Dashboard (Minggu 17-18)
+
+### 12.1 Papan Pemuka Analitis untuk Pentadbir
+
+- **Data Agregasi:** Kekerapan RPH dihantar, statistik RPH belum disahkan, subjek RPH paling tinggi.
+- **Visualisasi Mudah:** Carta pai atau bar chart menggunakkan servis visualisasi ringan (seperti Recharts atau Chart.js).
+- **Export Data:** Eksport bulanan ke Google Sheets khusus pelaporan atau CSV.
+
+**Manfaat:** Pentadbir sekolah (`ia_pentadbir_sekolah` atau `ia_pengesah_rph`) boleh buat follow-up dengan lebih pantas kepada guru-guru berdasarkan insight statistik masa nyata.
+
+---
+
 ## Risk Mitigation Strategies
 
 ### Technical Risks
@@ -1033,6 +1069,11 @@ const logPerformance = () => {
 - **Mitigation:** Comprehensive testing, error monitoring, gradual rollout
 - **Contingency:** Hotfix process, rollback mechanism, user support channel
 
+**Risk 8:** IndexedDB/Local storage space limits reached on older devices
+
+- **Mitigation:** Implement aggressive TTL/eviction strategies for offline records older than 1 month
+- **Contingency:** Prompt user to clear app data safely; fallback to online-only functionality
+
 ---
 
 ## Next Steps (Immediate Actions)
@@ -1065,6 +1106,6 @@ const logPerformance = () => {
 ---
 
 **Plan Created:** 4 February 2026
-**Last Updated:** 4 February 2026
+**Last Updated:** 24 February 2026
 **Status:** Draft - Pending Review
-**Version:** 1.0
+**Version:** 1.1
