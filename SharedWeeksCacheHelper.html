@@ -30,6 +30,35 @@
       return parsedDate;
     }
 
+    function normalizeWeekSchema(week) {
+      var w = week || {};
+      var schoolDays = [];
+
+      if (Array.isArray(w.daysInWeek)) {
+        schoolDays = w.daysInWeek;
+      } else if (Array.isArray(w.days)) {
+        schoolDays = w.days;
+      }
+
+      return {
+        label: w.label || '',
+        value: w.value || '',
+        startDate: w.startDate || w.weekStart || '',
+        endDate: w.endDate || w.weekEnd || '',
+        weekStart: w.weekStart || w.startDate || '',
+        weekEnd: w.weekEnd || w.endDate || '',
+        days: schoolDays,
+        daysInWeek: schoolDays,
+      };
+    }
+
+    function normalizeWeeksSchema(weeksInput) {
+      if (!Array.isArray(weeksInput)) return [];
+      return weeksInput.map(function (week) {
+        return normalizeWeekSchema(week);
+      });
+    }
+
     function limitWeeksFromStartToCurrentPlus2(weeksInput, referenceDate) {
       if (!Array.isArray(weeksInput) || weeksInput.length === 0) return [];
 
@@ -88,7 +117,7 @@
 
       if (!getFn) return null;
 
-      var cachedWeeks = getFn(key);
+      var cachedWeeks = normalizeWeeksSchema(getFn(key));
       if (!Array.isArray(cachedWeeks) || cachedWeeks.length === 0) {
         return null;
       }
@@ -112,7 +141,7 @@
 
       if (!setFn) return [];
 
-      var normalizedWeeks = limitWeeksFromStartToCurrentPlus2(weeksInput || [], opts.referenceDate);
+      var normalizedWeeks = normalizeWeeksSchema(limitWeeksFromStartToCurrentPlus2(weeksInput || [], opts.referenceDate));
       setFn(key, normalizedWeeks);
       return normalizedWeeks;
     }

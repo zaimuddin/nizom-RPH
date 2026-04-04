@@ -2251,6 +2251,35 @@ function limitWeeksFromStartToCurrentPlus2(weeksInput, referenceDate) {
   return weeks.slice(0, maxWeekIndex + 1);
 }
 
+function normalizeWeekSchema(week) {
+  var w = week || {};
+  var schoolDays = [];
+
+  if (Array.isArray(w.daysInWeek)) {
+    schoolDays = w.daysInWeek;
+  } else if (Array.isArray(w.days)) {
+    schoolDays = w.days;
+  }
+
+  return {
+    label: w.label || '',
+    value: w.value || '',
+    startDate: w.startDate || w.weekStart || '',
+    endDate: w.endDate || w.weekEnd || '',
+    weekStart: w.weekStart || w.startDate || '',
+    weekEnd: w.weekEnd || w.endDate || '',
+    days: schoolDays,
+    daysInWeek: schoolDays,
+  };
+}
+
+function normalizeWeeksSchema(weeksInput) {
+  if (!Array.isArray(weeksInput)) return [];
+  return weeksInput.map(function (week) {
+    return normalizeWeekSchema(week);
+  });
+}
+
 // ==========================================
 // 12. PEMPROSESAN MINGGU PERSEKOLAHAN (ROBUST CACHED)
 // ==========================================
@@ -2338,6 +2367,45 @@ function generateCalendarWeeks() {
   var currentWeekEnd = null;
   var daysInWeek = [];
 
+  function computeWeekBounds(dateInWeek) {
+    var base = new Date(dateInWeek);
+    var startDay = base.getDay();
+    var sunday = new Date(base);
+    sunday.setDate(base.getDate() - startDay);
+    sunday.setHours(0, 0, 0, 0);
+
+    var saturday = new Date(sunday);
+    saturday.setDate(sunday.getDate() + 6);
+    saturday.setHours(23, 59, 59, 999);
+
+    return {
+      weekStart: sunday,
+      weekEnd: saturday,
+    };
+  }
+
+  function buildWeekPayload(weekNumber, startDateObj, endDateObj, schoolDays) {
+    var bounds = computeWeekBounds(startDateObj);
+    var normalizedDays = (schoolDays || []).map(function (day) {
+      return {
+        date: day.date,
+        name: day.name,
+        dayIdx: day.dayIdx,
+      };
+    });
+
+    return {
+      label: 'M' + weekNumber + ': ' + formatDateDayMonth(startDateObj) + ' > ' + formatDateDayMonth(endDateObj),
+      value: 'week-' + weekNumber,
+      startDate: formatDateYMD(startDateObj),
+      endDate: formatDateYMD(endDateObj),
+      weekStart: formatDateYMD(bounds.weekStart),
+      weekEnd: formatDateYMD(bounds.weekEnd),
+      days: normalizedDays,
+      daysInWeek: normalizedDays,
+    };
+  }
+
   for (var i = 0; i < schoolDays.length; i++) {
     var d = schoolDays[i];
 
@@ -2348,25 +2416,12 @@ function generateCalendarWeeks() {
     }
 
     // Determine week boundaries (Sun-Sat) for grouping
-    var startDay = currentWeekStart.getDay();
-    var sundayOfStart = new Date(currentWeekStart);
-    sundayOfStart.setDate(currentWeekStart.getDate() - startDay);
-
-    var saturdayOfStart = new Date(sundayOfStart);
-    saturdayOfStart.setDate(sundayOfStart.getDate() + 6);
-    saturdayOfStart.setHours(23, 59, 59, 999);
+    var currentBounds = computeWeekBounds(currentWeekStart);
+    var saturdayOfStart = currentBounds.weekEnd;
 
     if (d > saturdayOfStart) {
       // Minggu dah tamat, push minggu lepas
-      weeks.push({
-        label: 'M' + weekNum + ': ' + formatDateDayMonth(currentWeekStart) + ' > ' + formatDateDayMonth(currentWeekEnd),
-        value: 'week-' + weekNum,
-        startDate: formatDateYMD(currentWeekStart),
-        endDate: formatDateYMD(currentWeekEnd),
-        weekStart: formatDateYMD(sundayOfStart),
-        weekEnd: formatDateYMD(saturdayOfStart),
-        days: daysInWeek,
-      });
+      weeks.push(buildWeekPayload(weekNum, currentWeekStart, currentWeekEnd, daysInWeek));
 
       weekNum++;
       currentWeekStart = d;
@@ -2385,15 +2440,7 @@ function generateCalendarWeeks() {
 
   // Push last week
   if (currentWeekStart !== null) {
-    weeks.push({
-      label: 'M' + weekNum + ': ' + formatDateDayMonth(currentWeekStart) + ' > ' + formatDateDayMonth(currentWeekEnd),
-      value: 'week-' + weekNum,
-      startDate: formatDateYMD(currentWeekStart),
-      endDate: formatDateYMD(currentWeekEnd),
-      weekStart: formatDateYMD(sundayOfStart),
-      weekEnd: formatDateYMD(saturdayOfStart),
-      days: daysInWeek,
-    });
+    weeks.push(buildWeekPayload(weekNum, currentWeekStart, currentWeekEnd, daysInWeek));
   }
 
   var currentWeekIndex = resolveCurrentWeekIndex(weeks);
@@ -2407,7 +2454,7 @@ function generateCalendarWeeks() {
     PropertiesService.getScriptProperties().setProperty('MINGGU_TERKINI', currentWeekNum);
   }
 
-  return limitWeeksFromStartToCurrentPlus2(weeks);
+  return normalizeWeeksSchema(limitWeeksFromStartToCurrentPlus2(weeks));
 }
 
 /**
@@ -2421,7 +2468,7 @@ function processCalendarWeeks(allowSheetFallback) {
   if (!allowSheetFallback) {
     var cacheOnlyWeeks = robustCacheGetCacheOnly(CACHE_KEY_CALENDAR_WEEKS);
     if (cacheOnlyWeeks && cacheOnlyWeeks.length) {
-      var normalizedCacheOnlyWeeks = limitWeeksFromStartToCurrentPlus2(cacheOnlyWeeks);
+      var normalizedCacheOnlyWeeks = normalizeWeeksSchema(limitWeeksFromStartToCurrentPlus2(cacheOnlyWeeks));
       if (normalizedCacheOnlyWeeks.length !== cacheOnlyWeeks.length) {
         robustCacheSet(CACHE_KEY_CALENDAR_WEEKS, normalizedCacheOnlyWeeks, 21600);
       }
@@ -2441,7 +2488,7 @@ function processCalendarWeeks(allowSheetFallback) {
     }
   });
 
-  var normalizedWeeksData = limitWeeksFromStartToCurrentPlus2(weeksData || []);
+  var normalizedWeeksData = normalizeWeeksSchema(limitWeeksFromStartToCurrentPlus2(weeksData || []));
   if ((weeksData || []).length && normalizedWeeksData.length !== weeksData.length) {
     robustCacheSet(CACHE_KEY_CALENDAR_WEEKS, normalizedWeeksData, 21600);
   }

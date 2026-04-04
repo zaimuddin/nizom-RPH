@@ -460,7 +460,7 @@
           }
           return false;
         };
-        const dayHeaderContent = html`<div className=${`px-4 py-3 flex items-center gap-3 transition-colors duration-300 border-b ${dayName ? getDayColor(dayName).replace('bg-', 'border-') : 'border-gray-200'}`}><div className="flex flex-col gap-0.5"><button onClick=${() => !isFirst && onMoveGroup(index, index - 1)} disabled=${isFirst} className=${`p-0.5 rounded transition ${isFirst ? 'text-black/20' : 'text-black/50 hover:bg-black/5 hover:text-black'}`}><${IconArrowUp} size=${16} /></button><button onClick=${() => !isLast && onMoveGroup(index, index + 1)} disabled=${isLast} className=${`p-0.5 rounded transition ${isLast ? 'text-black/20' : 'text-black/50 hover:bg-black/5 hover:text-black'}`}><${IconArrowDown} size=${16} /></button></div><div className="flex-1"><${MultiSelect} value=${dayName} onChange=${onUpdateDayName} options=${dayNames} placeholder="Pilih Hari" isSingle=${true} /></div>${canRemoveGroup && !isMobile && html`<button onClick=${handleRequestDelete} disabled=${isSaving || isLoading || isFetchingSchedules} className=${`shrink-0 bg-white/50 text-red-500 rounded-lg p-2 hover:bg-red-100 border border-transparent hover:border-red-200 transition-all active:scale-95 ${isSaving || isLoading || isFetchingSchedules ? 'opacity-70 cursor-not-allowed' : ''}`} title="Hapus Hari Ini"><${IconX} size=${18} /></button>`}</div>`;
+        const dayHeaderContent = html`<div className=${`px-4 py-3 flex items-center gap-3 transition-colors duration-300 border-b ${dayName ? getDayColor(dayName).replace('bg-', 'border-') : 'border-gray-200'}`}><div className="flex flex-col gap-0.5"><button onClick=${() => !isFirst && onMoveGroup(index, index - 1)} disabled=${isFirst} className=${`p-0.5 rounded transition ${isFirst ? 'text-black/20' : 'text-black/50 hover:bg-black/5 hover:text-black'}`} title="Naikkan hari"><${IconArrowUp} size=${16} /></button><button onClick=${() => !isLast && onMoveGroup(index, index + 1)} disabled=${isLast} className=${`p-0.5 rounded transition ${isLast ? 'text-black/20' : 'text-black/50 hover:bg-black/5 hover:text-black'}`} title="Turunkan hari"><${IconArrowDown} size=${16} /></button></div><div className="flex-1"><${MultiSelect} value=${dayName} onChange=${onUpdateDayName} options=${dayNames} placeholder="Pilih Hari" isSingle=${true} /></div>${canRemoveGroup && !isMobile && html`<button onClick=${handleRequestDelete} disabled=${isSaving || isLoading || isFetchingSchedules} className=${`shrink-0 bg-white/50 text-red-500 rounded-lg p-2 hover:bg-red-100 border border-transparent hover:border-red-200 transition-all active:scale-95 ${isSaving || isLoading || isFetchingSchedules ? 'opacity-70 cursor-not-allowed' : ''}`} title="Hapus Hari Ini"><${IconX} size=${18} /></button>`}</div>`;
         return html`<${React.Fragment}><${ConfirmModal} isOpen=${showDeleteConfirm} title=${`Hapus Hari${' ' + dayName || ''}?`} message=${`Adakah anda pasti ingin menghapuskan keseluruhan jadual hari ${dayName || 'ini'}? Tindakan ini tidak boleh dikembalikan.`} onConfirm=${handleConfirmDelete} onCancel=${() => setShowDeleteConfirm(false)} /><div className=${`border shadow-sm rounded-xl mb-5 overflow-hidden transition-all hover:shadow-md ${getDayColor(dayName)}`}>${isMobile && canRemoveGroup ? html`<${SwipeableRow} onDelete=${handleRequestDelete} bgClass=${getBgClassOnly(dayName)}>${dayHeaderContent}</${SwipeableRow}>` : dayHeaderContent}<div className="p-4 space-y-4 bg-white/60 backdrop-blur-sm">${entries.map((entry, entryIndex) => { const isDuplicate = hasDuplicate(entryIndex); const entryContent = html`<div className=${`flex flex-col sm:flex-row gap-3 items-stretch relative pb-4 sm:pb-0 border-b sm:border-0 border-dashed border-gray-400/30 last:border-0 last:pb-0 ${isDuplicate ? 'bg-red-50 border-2 border-red-400 rounded-lg p-3 -mx-1' : ''}`}>${isMobile ? html`<div className="w-full flex flex-col gap-3"><div className="w-full"><${MultiSelect} value=${entry.subject} onChange=${(val) => onUpdateEntry(entryIndex, 'subject', val)} options=${subjectOptions} placeholder="Pilih Mata Pelajaran" isSingle=${true} /></div><div className="flex gap-2 w-full"><div className="w-[60%] min-w-0"><${MultiSelect} value=${entry.class ? entry.class.split(',').filter(Boolean) : []} onChange=${(val) => onUpdateEntry(entryIndex, 'class', val.join(','))} options=${classOptions} placeholder="Pilih Kelas" isSingle=${false} maxWidth="100%" useTags=${true} /></div><div className="w-[40%] min-w-0"><${MultiSelect} value=${entry.timeSlot} onChange=${(val) => onUpdateEntry(entryIndex, 'timeSlot', val)} options=${timeSlots} placeholder="Pilih Masa" isSingle=${false} maxWidth="100%" sortNumeric=${true} useToggleGrid=${true} /></div></div></div>` : html`<${React.Fragment}><div className="w-full sm:flex-[2] min-w-0"><${MultiSelect} value=${entry.subject} onChange=${(val) => onUpdateEntry(entryIndex, 'subject', val)} options=${subjectOptions} placeholder="Pilih Mata Pelajaran" isSingle=${true} /></div><div title="Kelas yang terlibat dalam mata pelajaran ini.\nKelas boleh digabungkan pada masa yang sama." className="w-full sm:flex-1 min-w-0"><${MultiSelect} value=${entry.class ? entry.class.split(',').filter(Boolean) : []} onChange=${(val) => onUpdateEntry(entryIndex, 'class', val.join(','))} options=${classOptions} placeholder="Pilih Kelas" isSingle=${false} maxWidth="200px" useTags=${true} /></div><div title="Masa pertama, kedua, ketiga dan seterusnya.\n(Bukan jumlah masa seminggu)" className="w-full sm:flex-1 min-w-0"><${MultiSelect} value=${entry.timeSlot} onChange=${(val) => onUpdateEntry(entryIndex, 'timeSlot', val)} options=${timeSlots} placeholder="Pilih Masa" isSingle=${false} maxWidth="200px" sortNumeric=${true} useToggleGrid=${true} /></div></${React.Fragment}>`}${entries.length > 0 && !isMobile && html`<button onClick=${() => onRemoveEntry(entryIndex)} disabled=${isSaving || isLoading || isFetchingSchedules} className=${`shrink-0 text-gray-400 hover:text-red-500 p-2 rounded-full hover:bg-red-50 transition-colors mt-0.5 self-center ${isSaving || isLoading || isFetchingSchedules ? 'opacity-70 cursor-not-allowed' : ''}`} title="Padam Baris"><${IconTrash} size=${18} /></button>`}</div>`; return html`<div key=${entryIndex}>${isMobile ? html`<${SwipeableRow} onDelete=${() => onRemoveEntry(entryIndex)} bgClass="bg-white/0">${entryContent}</${SwipeableRow}>` : entryContent}</div>`; })}<div className="flex justify-start pt-1"><button onClick=${onAddEntry} disabled=${isSaving || isLoading || isFetchingSchedules} className=${`group w-1/2 sm:w-1/3 py-2.5 flex items-center justify-center gap-2 text-blue-600 bg-blue-50/50 hover:bg-blue-50 rounded-lg transition-all border border-blue-200 border-dashed hover:border-blue-400 hover:shadow-sm ${isSaving || isLoading || isFetchingSchedules ? 'opacity-70 cursor-not-allowed' : ''}`}><${IconPlus} size=${18} className="group-hover:scale-110 transition-transform" /><span className="text-sm font-semibold">Mata Pelajaran</span></button></div></div></div></${React.Fragment}>`;
       }
 
@@ -692,6 +692,7 @@
                 });
                 // Update states after successful save
                 setIsExistingSchedule(true);
+                updateInitialSnapshot(dayGroups, scheduleName, startDate, endDate);
 
                 // PHASE 2.1: Batch API - Combine 2 calls into 1
                 const batchOps = [
@@ -739,6 +740,7 @@
                 confirmButtonColor: '#3b82f6'
               });
               setIsExistingSchedule(true);
+              updateInitialSnapshot(dayGroups, scheduleName, startDate, endDate);
               setIsSaving(false);
             }, 1000);
           }
@@ -778,10 +780,11 @@
         };
 
         const handleNewConfirmed = () => {
+          // Close ConfirmModal first to avoid overlap with any Swal modal
+          setShowNewConfirm(false);
+
           // User pilih "Simpan" - simpan dulu baru reset
           if (!scheduleName) {
-            // Close ConfirmModal first to avoid overlap
-            setShowNewConfirm(false);
             Swal.fire({
               icon: 'warning',
               title: 'Perhatian',
@@ -792,8 +795,6 @@
           }
 
           if (!startDate) {
-            // Close ConfirmModal first to avoid overlap
-            setShowNewConfirm(false);
             Swal.fire({
               icon: 'warning',
               title: 'Perhatian',
@@ -812,8 +813,6 @@
           );
 
           if (!hasValidEntry) {
-            // Close ConfirmModal first to avoid overlap
-            setShowNewConfirm(false);
             Swal.fire({
               icon: 'warning',
               title: 'Perhatian',
@@ -863,7 +862,6 @@
                   text: res.message,
                   confirmButtonColor: '#ef4444'
                 });
-                setShowNewConfirm(false);
               }
             }).withFailureHandler((err) => {
               setIsSaving(false);
@@ -873,7 +871,6 @@
                 text: err.message,
                 confirmButtonColor: '#ef4444'
               });
-              setShowNewConfirm(false);
             }).simpanJadual(JSON.stringify(payload));
           } else {
             setIsSaving(false);

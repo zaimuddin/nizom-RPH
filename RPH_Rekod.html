@@ -1279,10 +1279,46 @@
       };
 
       // Helper for dates - Returns Local NOON to match scheduleLookup
+      // Prioritize school-day metadata (days/daysInWeek) so non-school days return null.
       const getWeekDate = (week, dayIndex) => {
-        if (!week || !week.startDate) return null;
-        const [y, m, d] = week.startDate.split('-').map(Number);
-        const date = new Date(y, m - 1, d, 12, 0, 0); // Noon
+        if (!week) return null;
+
+        const parseDateToNoon = (dateValue) => {
+          if (!dateValue) return null;
+          if (dateValue instanceof Date) {
+            const dObj = new Date(dateValue.getTime());
+            dObj.setHours(12, 0, 0, 0);
+            return dObj;
+          }
+
+          const raw = String(dateValue).trim();
+          if (!raw) return null;
+
+          const ymd = raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+          if (ymd) {
+            return new Date(Number(ymd[1]), Number(ymd[2]) - 1, Number(ymd[3]), 12, 0, 0, 0);
+          }
+
+          const parsed = new Date(raw);
+          if (isNaN(parsed.getTime())) return null;
+          return new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate(), 12, 0, 0, 0);
+        };
+
+        const daysInWeek = Array.isArray(week.daysInWeek)
+          ? week.daysInWeek
+          : (Array.isArray(week.days) ? week.days : []);
+
+        if (daysInWeek.length > 0) {
+          const schoolDay = daysInWeek.find(d => Number(d && d.dayIdx) === Number(dayIndex));
+          if (!schoolDay || !schoolDay.date) return null;
+          return parseDateToNoon(schoolDay.date);
+        }
+
+        // Fallback for legacy payload: map using weekStart (Sun-based) when available.
+        const baseDate = parseDateToNoon(week.weekStart || week.startDate);
+        if (!baseDate) return null;
+
+        const date = new Date(baseDate);
         date.setDate(date.getDate() + dayIndex);
         return date;
       };
@@ -1441,15 +1477,11 @@
           const weekRPH = rphData[week.value] || [[], [], [], [], [], [], []];
           let done = 0, verified = 0, missing = 0;
 
-          // Stats Logic
-          const wStart = getWeekDate(week, 0);
-
           DAYS.forEach(d => {
             const dy = d.idx;
             // Scheduled
-            if (wStart) {
-              const cellDate = new Date(wStart);
-              cellDate.setDate(cellDate.getDate() + dy);
+            const cellDate = getWeekDate(week, dy);
+            if (cellDate) {
               const activeSched = scheduleLookup.find(s => cellDate >= s.start && cellDate <= s.end);
               if (activeSched) {
                 const slots = activeSched.slots[dy] || [];

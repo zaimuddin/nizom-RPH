@@ -1029,9 +1029,13 @@
         const day = String(today.getDate()).padStart(2, '0');
         const todayStr = `${year}-${month}-${day}`;
 
-        // Option A: Guna 'days' dari server (Dynamic Calendar)
-        if (weekObj && weekObj.days && weekObj.days.length > 0) {
-          let finalDays = weekObj.days.map((d, i) => {
+        // Option A: Guna school-day metadata dari server (daysInWeek / days)
+        const schoolDays = weekObj
+          ? (Array.isArray(weekObj.daysInWeek) ? weekObj.daysInWeek : (Array.isArray(weekObj.days) ? weekObj.days : []))
+          : [];
+
+        if (schoolDays.length > 0) {
+          let finalDays = schoolDays.map((d, i) => {
             // d.date is YYYY-MM-DD string from server logic
             const displayDate = formatDisplayDate(d.date, false);
 
@@ -1487,8 +1491,9 @@
 
       const handleRphClick = (rph, teacherName, teacherId, dayIndex) => {
         if (rph.status === "SELESAI") {
-          // Pass dateLabel dari DAYS based on dayIndex
-          const dateLabel = DAYS[dayIndex]?.date || "";
+          // Use realDayIdx lookup because DAYS may exclude non-school days.
+          const dayMeta = DAYS.find(d => Number(d.realDayIdx) === Number(dayIndex));
+          const dateLabel = dayMeta ? dayMeta.date : "";
           setModalData({ rph, teacherName, teacherId, dayIndex, dateLabel });
         }
       };
@@ -1513,11 +1518,46 @@
         setViewMode('full');
       };
 
-      // Helper to get week's start date
+      // Helper to resolve a school-day date (returns null for non-school/holiday days)
       const getWeekDate = (week, dayIndex) => {
-        if (!week || !week.startDate) return null;
-        const [y, m, d] = week.startDate.split('-').map(Number);
-        const date = new Date(y, m - 1, d, 12, 0, 0); // Noon
+        if (!week) return null;
+
+        const parseDateToNoon = (dateValue) => {
+          if (!dateValue) return null;
+          if (dateValue instanceof Date) {
+            const dObj = new Date(dateValue.getTime());
+            dObj.setHours(12, 0, 0, 0);
+            return dObj;
+          }
+
+          const raw = String(dateValue).trim();
+          if (!raw) return null;
+
+          const ymd = raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+          if (ymd) {
+            return new Date(Number(ymd[1]), Number(ymd[2]) - 1, Number(ymd[3]), 12, 0, 0, 0);
+          }
+
+          const parsed = new Date(raw);
+          if (isNaN(parsed.getTime())) return null;
+          return new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate(), 12, 0, 0, 0);
+        };
+
+        const schoolDays = Array.isArray(week.daysInWeek)
+          ? week.daysInWeek
+          : (Array.isArray(week.days) ? week.days : []);
+
+        if (schoolDays.length > 0) {
+          const schoolDay = schoolDays.find(d => Number(d && d.dayIdx) === Number(dayIndex));
+          if (!schoolDay || !schoolDay.date) return null;
+          return parseDateToNoon(schoolDay.date);
+        }
+
+        // Fallback for legacy payloads with no day metadata.
+        const baseDate = parseDateToNoon(week.weekStart || week.startDate);
+        if (!baseDate) return null;
+
+        const date = new Date(baseDate);
         date.setDate(date.getDate() + dayIndex);
         return date;
       };
