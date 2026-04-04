@@ -857,14 +857,47 @@
       }
     };
 
-    const showTechnicalAiError = (title, summaryText, error, hintText = '') => {
+    const readTextFromClipboard = async () => {
+      if (!(navigator && navigator.clipboard && navigator.clipboard.readText)) {
+        throw new Error('Akses clipboard teks tidak tersedia pada pelayar ini.');
+      }
+
+      return navigator.clipboard.readText();
+    };
+
+    const SWAL_OVERLAY_Z_INDEX = 110000;
+    const fireOverlaySafeSwal = (options) => {
+      const originalDidOpen = options && options.didOpen;
+      return Swal.fire({
+        target: document.body,
+        ...options,
+        didOpen: (popup) => {
+          const container = Swal.getContainer();
+          if (container) {
+            container.style.zIndex = String(SWAL_OVERLAY_Z_INDEX);
+          }
+
+          const popupContainer = popup && popup.parentElement;
+          if (popupContainer) {
+            popupContainer.style.zIndex = String(SWAL_OVERLAY_Z_INDEX);
+          }
+
+          if (typeof originalDidOpen === 'function') {
+            originalDidOpen(popup);
+          }
+        },
+      });
+    };
+
+    const showTechnicalAiError = (title, summaryText, error, hintText = '', retryAction = null) => {
       const technical = getTechnicalErrorDetails(error);
       const hintHtml = hintText
         ? `<p style="margin:8px 0 0;color:#6b7280;font-size:12px;">${escapeHtml(hintText)}</p>`
         : '';
       const copyPayload = `${title}\n${summaryText}\n\nButiran teknikal ralat:\n${technical}`;
+      const hasRetry = !!(retryAction && typeof retryAction.onRetry === 'function');
 
-      Swal.fire({
+      fireOverlaySafeSwal({
         icon: 'error',
         title,
         html: `<div style="text-align:left;">\
@@ -876,17 +909,33 @@
           </details>\
         </div>`,
         showCancelButton: true,
+        showDenyButton: hasRetry,
         confirmButtonText: 'Salin Butiran Teknikal',
+        denyButtonText: 'Cuba Lagi',
         cancelButtonText: 'Tutup',
         confirmButtonColor: '#dc2626',
+        denyButtonColor: '#0f766e',
         cancelButtonColor: '#64748b',
         width: 720,
       }).then(async (result) => {
+        if (result.isDenied && hasRetry) {
+          try {
+            await retryAction.onRetry();
+          } catch (retryErr) {
+            fireOverlaySafeSwal({
+              icon: 'error',
+              title: 'Cuba Lagi Gagal',
+              text: getTechnicalErrorDetails(retryErr),
+            });
+          }
+          return;
+        }
+
         if (!result.isConfirmed) return;
 
         try {
           await copyTextToClipboard(copyPayload);
-          Swal.fire({
+          fireOverlaySafeSwal({
             icon: 'success',
             title: 'Disalin',
             text: 'Butiran teknikal telah disalin ke clipboard.',
@@ -896,7 +945,7 @@
             timer: 2500,
           });
         } catch (copyErr) {
-          Swal.fire({
+          fireOverlaySafeSwal({
             icon: 'error',
             title: 'Gagal Salin',
             text: getTechnicalErrorDetails(copyErr),
@@ -945,14 +994,17 @@
     function MultiSelectTransfer({ options, onTransfer, onAddImageItem = null, placeholder = "Pilih...", variant = "default", disabled = false }) {
       const [isOpen, setIsOpen] = useState(false);
       const [selectedTemp, setSelectedTemp] = useState([]);
+      const [collapsedGroups, setCollapsedGroups] = useState({});
       const containerRef = useRef(null);
       const [coords, setCoords] = useState({ top: 0, left: 0, width: 0 });
       const [maxHeightStr, setMaxHeightStr] = useState('240px');
       const updateCoords = () => { if (containerRef.current) { const rect = containerRef.current.getBoundingClientRect(); let targetWidth = rect.width; let targetLeft = rect.left; let targetTop = rect.bottom; if (variant === 'floating') { const cell = containerRef.current.closest('td'); if (cell) { const cellRect = cell.getBoundingClientRect(); targetWidth = cellRect.width; targetLeft = cellRect.left; targetTop = rect.bottom; } } else if (variant === 'sidebar') { const stickyHeader = containerRef.current.closest('th'); if (stickyHeader) { const headerRect = stickyHeader.getBoundingClientRect(); targetWidth = headerRect.width; targetLeft = headerRect.left; targetTop = rect.bottom; } } const availableHeight = window.innerHeight - (targetTop - window.scrollY) - 60; const calculatedMaxHeight = Math.max(availableHeight, 240); setMaxHeightStr(`${calculatedMaxHeight}px`); setCoords({ top: targetTop + window.scrollY, left: targetLeft + window.scrollX, width: targetWidth }); } };
       useEffect(() => { if (isOpen) { updateCoords(); window.addEventListener('scroll', updateCoords, true); window.addEventListener('resize', updateCoords); } return () => { window.removeEventListener('scroll', updateCoords, true); window.removeEventListener('resize', updateCoords); }; }, [isOpen]);
-      useEffect(() => { const handleClick = (e) => { if (containerRef.current && !containerRef.current.contains(e.target)) { const portal = document.getElementById('multiselect-portal-' + containerRef.current?.id); if (!portal || !portal.contains(e.target)) { handleClose(); } } }; document.addEventListener("mousedown", handleClick); return () => document.removeEventListener("mousedown", handleClick); }, [isOpen]);
-      const handleClose = () => { setIsOpen(false); if (selectedTemp.length > 0) { onTransfer(selectedTemp); setSelectedTemp([]); } };
-      const toggleOption = (option) => { if (selectedTemp.includes(option)) { setSelectedTemp(selectedTemp.filter(t => t !== option)); } else { setSelectedTemp([...selectedTemp, option]); } };
+      const handleDismiss = () => { setIsOpen(false); setSelectedTemp([]); };
+      const handleConfirm = () => { const pendingSelections = selectedTemp.slice(); setIsOpen(false); setSelectedTemp([]); if (pendingSelections.length > 0) { onTransfer(pendingSelections); } };
+      useEffect(() => { if (!isOpen) { return undefined; } const handleClick = (e) => { if (containerRef.current && !containerRef.current.contains(e.target)) { const portal = document.getElementById('multiselect-portal-' + containerRef.current?.id); if (!portal || !portal.contains(e.target)) { handleDismiss(); } } }; document.addEventListener("mousedown", handleClick); return () => document.removeEventListener("mousedown", handleClick); }, [isOpen, selectedTemp]);
+      const toggleOption = (option) => { setSelectedTemp((current) => current.includes(option) ? current.filter(t => t !== option) : [...current, option]); };
+      const toggleGroupCollapse = (groupTitle) => { setCollapsedGroups((current) => ({ ...current, [groupTitle]: !current[groupTitle] })); };
       const uniqueId = useRef(Math.random().toString(36).substr(2, 9));
 
       // Logik Rendering Item (Menggunakan getGlobalFontClass)
@@ -969,10 +1021,21 @@
             else if (groupTitle === 'Bahasa Cina') fontClass = getGlobalFontClass('BC');
             else if (groupTitle === 'Bahasa Tamil') fontClass = getGlobalFontClass('BT');
 
+            const isCollapsed = !!collapsedGroups[groupTitle];
+
             return html`
               <div key=${groupIdx}>
-                <div className="bg-gray-100 px-3 py-1.5 text-[10px] font-black text-gray-500 uppercase sticky top-0 border-b border-gray-200"> ${groupTitle} </div>
-                ${groupItems.map((option, idx) => renderSingleItem(option, `${groupIdx}-${idx}`, fontClass))}
+                <button
+                  type="button"
+                  onClick=${() => toggleGroupCollapse(groupTitle)}
+                  className="w-full bg-gray-100 px-3 py-1.5 text-[10px] font-black text-gray-500 uppercase sticky top-0 border-b border-gray-200 flex items-center justify-between gap-2 hover:bg-gray-200 transition-colors"
+                >
+                  <span>${groupTitle}</span>
+                  <span className=${`transition-transform ${isCollapsed ? '' : 'rotate-180'}`}>
+                    <${IconChevronDown} size=${12} className="text-gray-500" />
+                  </span>
+                </button>
+                ${!isCollapsed && groupItems.map((option, idx) => renderSingleItem(option, `${groupIdx}-${idx}`, fontClass))}
               </div>
             `;
           });
@@ -991,10 +1054,10 @@
         `;
       };
 
-      const dropdownMenu = isOpen ? createPortal(html`<div id=${`multiselect-portal-${containerRef.current?.id}`} className="absolute z-[9999] bg-white border-2 border-gray-300 rounded-lg shadow-xl overflow-y-auto custom-scrollbar" style=${{ top: coords.top + 2, left: coords.left, width: coords.width, maxHeight: maxHeightStr }} > <div className="sticky top-0 bg-gray-50 border-b border-gray-200 px-3 py-2 flex items-center justify-between z-10"> <span className="text-xs font-bold text-gray-500 uppercase">Pilih & Tambah</span> <div className="flex gap-1"> ${variant === 'floating' && onAddImageItem && html`<button onClick=${(e) => { e.preventDefault(); e.stopPropagation(); onAddImageItem(); }} className="text-indigo-600 hover:text-indigo-800 bg-indigo-50 p-1 rounded-full border border-indigo-200" title="Tambah item imej"><${IconImage} size=${16} /></button>`} <button onClick=${() => onTransfer([""])} className="text-blue-600 hover:text-blue-800 bg-blue-50 p-1 rounded-full border border-blue-200" title="Tambah Kotak Kosong"><${IconTextbox} size=${16} /></button> <button onClick=${handleClose} className="text-green-600 hover:text-green-800 bg-green-50 p-1 rounded-full border border-green-200" title="Sahkan Pilihan"><${IconCheck} size=${16} /></button> </div> </div> ${renderItems()} </div>`, document.body) : null;
-      if (variant === 'floating') { return html`<div ref=${containerRef} id=${uniqueId.current} className="absolute top-0 right-0 z-10 floating-plus-btn"> <button onClick=${() => !disabled && setIsOpen(!isOpen)} disabled=${disabled} className=${`p-1.5 rounded shadow-sm transition-all ${disabled ? 'bg-gray-200 text-gray-400 cursor-not-allowed' : 'bg-green-100 text-green-700 hover:bg-green-200'}`} title=${disabled ? "Tidak aktif" : "Tambah poin..."} > <${IconPlus} size=${16} /> </button> ${dropdownMenu} </div>`; }
-      if (variant === 'sidebar') { return html`<div ref=${containerRef} id=${uniqueId.current}> <button onClick=${() => !disabled && setIsOpen(!isOpen)} disabled=${disabled} className=${`p-1.5 bg-green-100 text-green-700 rounded hover:bg-green-200 transition-colors ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`} title="Tambah Baris" > <${IconPlus} size=${14} /> </button> ${dropdownMenu} </div>`; }
-      return html`<div ref=${containerRef} id=${uniqueId.current} className="relative w-full mb-2"> <button onClick=${() => !disabled && setIsOpen(!isOpen)} disabled=${disabled} className=${`w-full px-3 py-2 border border-gray-300 hover:border-blue-400 rounded-lg bg-white text-left text-sm flex items-center justify-between gap-2 shadow-sm transition-all ${disabled ? 'bg-gray-100 cursor-not-allowed' : ''}`} > <span className="text-gray-500 italic truncate">${placeholder}</span> <${IconChevronDown} size=${16} className="text-gray-400" /> </button> ${dropdownMenu} </div>`;
+      const dropdownMenu = isOpen ? createPortal(html`<div id=${`multiselect-portal-${containerRef.current?.id}`} className="absolute z-[9999] bg-white border-2 border-gray-300 rounded-lg shadow-xl overflow-y-auto custom-scrollbar" style=${{ top: coords.top + 2, left: coords.left, width: coords.width, maxHeight: maxHeightStr }} > <div className="sticky top-0 bg-gray-50 border-b border-gray-200 px-3 py-2 flex items-center justify-between z-10"> <span className="text-xs font-bold text-gray-500 uppercase">Pilih & Tambah</span> <div className="flex gap-1"> ${variant === 'floating' && onAddImageItem && html`<button onClick=${(e) => { e.preventDefault(); e.stopPropagation(); onAddImageItem(); }} className="text-indigo-600 hover:text-indigo-800 bg-indigo-50 p-1 rounded-full border border-indigo-200" title="Tambah item imej"><${IconImage} size=${16} /></button>`} <button onClick=${(e) => { e.preventDefault(); e.stopPropagation(); onTransfer([""]); }} className="text-blue-600 hover:text-blue-800 bg-blue-50 p-1 rounded-full border border-blue-200" title="Tambah Kotak Kosong"><${IconTextbox} size=${16} /></button> <button onClick=${handleConfirm} className="text-green-600 hover:text-green-800 bg-green-50 p-1 rounded-full border border-green-200" title="Sahkan Pilihan"><${IconCheck} size=${16} /></button> </div> </div> ${renderItems()} </div>`, document.body) : null;
+      if (variant === 'floating') { return html`<div ref=${containerRef} id=${uniqueId.current} className="absolute top-0 right-0 z-10 floating-plus-btn"> <button onClick=${() => !disabled && (isOpen ? handleDismiss() : setIsOpen(true))} disabled=${disabled} className=${`p-1.5 rounded shadow-sm transition-all ${disabled ? 'bg-gray-200 text-gray-400 cursor-not-allowed' : 'bg-green-100 text-green-700 hover:bg-green-200'}`} title=${disabled ? "Tidak aktif" : "Tambah poin..."} > <${IconPlus} size=${16} /> </button> ${dropdownMenu} </div>`; }
+      if (variant === 'sidebar') { return html`<div ref=${containerRef} id=${uniqueId.current}> <button onClick=${() => !disabled && (isOpen ? handleDismiss() : setIsOpen(true))} disabled=${disabled} className=${`p-1.5 bg-green-100 text-green-700 rounded hover:bg-green-200 transition-colors ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`} title="Tambah Baris" > <${IconPlus} size=${14} /> </button> ${dropdownMenu} </div>`; }
+      return html`<div ref=${containerRef} id=${uniqueId.current} className="relative w-full mb-2"> <button onClick=${() => !disabled && (isOpen ? handleDismiss() : setIsOpen(true))} disabled=${disabled} className=${`w-full px-3 py-2 border border-gray-300 hover:border-blue-400 rounded-lg bg-white text-left text-sm flex items-center justify-between gap-2 shadow-sm transition-all ${disabled ? 'bg-gray-100 cursor-not-allowed' : ''}`} > <span className="text-gray-500 italic truncate">${placeholder}</span> <${IconChevronDown} size=${16} className="text-gray-400" /> </button> ${dropdownMenu} </div>`;
     }
 
     // DIKEMASKINI: InputItem Menggunakan requestAnimationFrame dalam useLayoutEffect untuk Resize Textarea yang Tepat
@@ -1560,6 +1623,54 @@
       const fontClass = getGlobalFontClass(language);
       const textDir = getGlobalTextDir(language);
 
+      const handlePasteFromClipboard = async () => {
+        try {
+          const clipboardText = String(await readTextFromClipboard() || '');
+          if (!clipboardText.trim()) {
+            fireOverlaySafeSwal({
+              icon: 'info',
+              title: 'Clipboard Kosong',
+              text: 'Clipboard tiada kandungan teks. Sila salin teks dahulu dari sumber lain.',
+            });
+            return;
+          }
+
+          const textarea = textareaRef.current;
+          const selectionStart = textarea && typeof textarea.selectionStart === 'number'
+            ? textarea.selectionStart
+            : text.length;
+          const selectionEnd = textarea && typeof textarea.selectionEnd === 'number'
+            ? textarea.selectionEnd
+            : text.length;
+          const nextValue = text.slice(0, selectionStart) + clipboardText + text.slice(selectionEnd);
+          const nextCursorPosition = selectionStart + clipboardText.length;
+
+          setText(nextValue);
+          requestAnimationFrame(() => {
+            if (textareaRef.current) {
+              textareaRef.current.focus();
+              textareaRef.current.setSelectionRange(nextCursorPosition, nextCursorPosition);
+            }
+          });
+        } catch (clipboardError) {
+          fireOverlaySafeSwal({
+            icon: 'info',
+            title: 'Clipboard Tidak Tersedia',
+            text: 'Clipboard tiada kandungan teks atau akses clipboard tidak dibenarkan. Sila salin teks dahulu dari sumber lain.',
+          });
+        }
+      };
+
+      const handleClearText = () => {
+        if (!text.trim()) return;
+        setText('');
+        requestAnimationFrame(() => {
+          if (textareaRef.current) {
+            textareaRef.current.focus();
+          }
+        });
+      };
+
       if (!isOpen) return null;
 
       return createPortal(
@@ -1602,27 +1713,45 @@
               </div>
             </div>
 
-            <div className="p-5 bg-white border-t border-gray-200 flex justify-end gap-3">
-              <button
-                onClick=${onClose}
-                disabled=${isProcessing}
-                className="px-6 py-2 bg-white border border-gray-300 hover:bg-gray-100 text-gray-700 font-semibold rounded-lg text-sm transition-colors shadow-sm disabled:opacity-50"
-              >
-                Batal
-              </button>
-              <button
-                onClick=${() => onProcess(text)}
-                disabled=${!text.trim() || isProcessing}
-                className="px-6 py-2 bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-700 hover:to-emerald-700 text-white font-semibold rounded-lg text-sm shadow-md flex items-center gap-2 disabled:opacity-50 transition-all transform active:scale-95"
-              >
-                ${isProcessing ? html`
-                  <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
-                  Memproses...
-                ` : html`
-                  <${IconPuzzle} size=${14} />
-                  Proses Gabung
-                `}
-              </button>
+            <div className="p-5 bg-white border-t border-gray-200 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <button
+                  onClick=${handlePasteFromClipboard}
+                  disabled=${isProcessing}
+                  className="px-6 py-2 bg-sky-50 border border-sky-200 hover:bg-sky-100 text-sky-700 font-semibold rounded-lg text-sm transition-colors shadow-sm disabled:opacity-50"
+                >
+                  Tampal
+                </button>
+                <button
+                  onClick=${handleClearText}
+                  disabled=${!text.trim() || isProcessing}
+                  className="px-6 py-2 bg-rose-50 border border-rose-200 hover:bg-rose-100 text-rose-700 font-semibold rounded-lg text-sm transition-colors shadow-sm disabled:opacity-50"
+                >
+                  Padam
+                </button>
+              </div>
+              <div className="flex items-center gap-3">
+                <button
+                  onClick=${onClose}
+                  disabled=${isProcessing}
+                  className="px-6 py-2 bg-white border border-gray-300 hover:bg-gray-100 text-gray-700 font-semibold rounded-lg text-sm transition-colors shadow-sm disabled:opacity-50"
+                >
+                  Batal
+                </button>
+                <button
+                  onClick=${() => onProcess(text)}
+                  disabled=${!text.trim() || isProcessing}
+                  className="px-6 py-2 bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-700 hover:to-emerald-700 text-white font-semibold rounded-lg text-sm shadow-md flex items-center gap-2 disabled:opacity-50 transition-all transform active:scale-95"
+                >
+                  ${isProcessing ? html`
+                    <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+                    Memproses...
+                  ` : html`
+                    <${IconPuzzle} size=${14} />
+                    Proses Gabung
+                  `}
+                </button>
+              </div>
             </div>
           </div>
         </div>`,
@@ -2948,7 +3077,7 @@
       };
       const showReplacementInfo = (colIndex) => { const col = dayColumns[colIndex]; if (col.replacementOriginalDate) { const dateObj = new Date(col.replacementOriginalDate); const formattedDate = `${dateObj.getDate()}/${dateObj.getMonth() + 1}/${dateObj.getFullYear()}`; Swal.fire({ icon: 'info', title: 'Hari Persekolahan Ganti', text: `Hari Persekolahan Ganti bagi tarikh ${formattedDate}`, confirmButtonText: 'OK', confirmButtonColor: '#2563eb' }); } };
       const handleOpenMergeModal = (colIndex) => { dispatch({ type: 'SET_MERGE_TARGET_INDEX', payload: colIndex }); dispatch({ type: 'SET_SHOW_MERGE_MODAL', payload: true }); };
-      const handleMergeProcess = async (text) => { if (!text || text.trim() === "" || mergeTargetIndex === null) return; dispatch({ type: 'SET_IS_MERGING', payload: true }); try { const selectedLangObj = languageOptions.find(l => l.value === language); const targetCategories = sidebarRows.filter(r => r.label !== "Refleksi").map(r => r.label); const prompt = ` Anda adalah pembantu penyusunan RPH (Rancangan Pengajaran Harian). Tugas anda adalah menganalisis teks input (RPH mentah) dan menyusunnya semula ke dalam kategori yang diberikan. Kategori Sasaran: ${JSON.stringify(targetCategories)} Arahan Penting: 1. Ekstrak maklumat dari teks input dan padankan dengan kategori sasaran. 2. Jika maklumat bagi sesuatu kategori tiada dalam teks input, sila JANA atau CADANGKAN kandungan yang relevan, pedagogikal, dan berkualiti tinggi berdasarkan konteks teks input tersebut. Jangan biarkan kategori kosong jika boleh dijana secara logik. 3. Gunakan bahasa: ${selectedLangObj.prompt}. 4. Output MESTI dalam format JSON yang sah: { "Nama Kategori": ["Item 1", "Item 2"] }. 5. Jangan masukkan 'Refleksi'. Teks Input: "${text}" `; const result = await callGeminiAPI(prompt, 'handleMergeProcess'); if (typeof result !== 'object') throw new Error("Invalid JSON from AI"); const newColumns = [...dayColumns]; const targetCol = newColumns[mergeTargetIndex]; sidebarRows.forEach(row => { const aiKey = Object.keys(result).find(k => k.toLowerCase() === row.label.toLowerCase()); if (aiKey && Array.isArray(result[aiKey])) { if (!targetCol.items[row.id]) targetCol.items[row.id] = []; const newItems = result[aiKey].map(val => ({ id: `item-merged-${Date.now()}-${Math.random()}`, type: 'text', image_file_id: '', value: val, checked: false })); targetCol.items[row.id] = [...targetCol.items[row.id], ...newItems]; } }); dispatch({ type: 'SET_DAY_COLUMNS', payload: newColumns }); dispatch({ type: 'UPDATE_UNSAVED_CHANGES', payload: { [mergeTargetIndex]: true } }); Swal.fire({ icon: 'success', title: 'Selesai!', text: 'Teks RPH berjaya digabungkan dan disusun.', timer: 2000, showConfirmButton: false }); dispatch({ type: 'SET_SHOW_MERGE_MODAL', payload: false }); } catch (error) { console.error("Merge Error:", error); showTechnicalAiError('Ralat Gabung AI', 'Gagal memproses teks gabungan RPH.', error, 'Semak API key, quota, model, dan format input teks.'); } finally { dispatch({ type: 'SET_IS_MERGING', payload: false }); } };
+      const handleMergeProcess = async (text) => { if (!text || text.trim() === "" || mergeTargetIndex === null) return; dispatch({ type: 'SET_IS_MERGING', payload: true }); try { const selectedLangObj = languageOptions.find(l => l.value === language); const targetCategories = sidebarRows.filter(r => r.label !== "Refleksi").map(r => r.label); const prompt = ` Anda adalah pembantu penyusunan RPH (Rancangan Pengajaran Harian). Tugas anda adalah menganalisis teks input (RPH mentah) dan menyusunnya semula ke dalam kategori yang diberikan. Kategori Sasaran: ${JSON.stringify(targetCategories)} Arahan Penting: 1. Ekstrak maklumat dari teks input dan padankan dengan kategori sasaran. 2. Jika maklumat bagi sesuatu kategori tiada dalam teks input, sila JANA atau CADANGKAN kandungan yang relevan, pedagogikal, dan berkualiti tinggi berdasarkan konteks teks input tersebut. Jangan biarkan kategori kosong jika boleh dijana secara logik. 3. Gunakan bahasa: ${selectedLangObj.prompt}. 4. Output MESTI dalam format JSON yang sah: { "Nama Kategori": ["Item 1", "Item 2"] }. 5. Jangan masukkan 'Refleksi'. Teks Input: "${text}" `; const result = await callGeminiAPI(prompt, 'handleMergeProcess'); if (typeof result !== 'object') throw new Error("Invalid JSON from AI"); const newColumns = [...dayColumns]; const targetCol = newColumns[mergeTargetIndex]; sidebarRows.forEach(row => { const aiKey = Object.keys(result).find(k => k.toLowerCase() === row.label.toLowerCase()); if (aiKey && Array.isArray(result[aiKey])) { if (!targetCol.items[row.id]) targetCol.items[row.id] = []; const newItems = result[aiKey].map(val => ({ id: `item-merged-${Date.now()}-${Math.random()}`, type: 'text', image_file_id: '', value: val, checked: false })); targetCol.items[row.id] = [...targetCol.items[row.id], ...newItems]; } }); dispatch({ type: 'SET_DAY_COLUMNS', payload: newColumns }); dispatch({ type: 'UPDATE_UNSAVED_CHANGES', payload: { [mergeTargetIndex]: true } }); dispatch({ type: 'SET_SHOW_MERGE_MODAL', payload: false }); fireOverlaySafeSwal({ icon: 'success', title: 'Selesai!', text: 'Teks RPH berjaya digabungkan dan disusun.', timer: 2000, showConfirmButton: false }); } catch (error) { console.error("Merge Error:", error); showTechnicalAiError('Ralat Gabung AI', 'Gagal memproses teks gabungan RPH.', error, 'Semak API key, quota, model, dan format input teks.', { onRetry: () => handleMergeProcess(text) }); } finally { dispatch({ type: 'SET_IS_MERGING', payload: false }); } };
 
       // SHARED: Prompt Builder untuk Generate AI
       const buildGenerateAIPrompt = (categoriesWithContent, categoriesEmpty, selectedLangObj, currentClass) => {
@@ -3100,7 +3229,7 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
 
         } catch (error) {
           console.error("Generate AI Error:", error);
-          showTechnicalAiError('Ralat Jana AI', 'Gagal memproses permintaan AI untuk hari ini.', error, 'Rujuk butiran teknikal untuk punca sebenar.');
+          showTechnicalAiError('Ralat Jana AI', 'Gagal memproses permintaan AI untuk hari ini.', error, 'Rujuk butiran teknikal untuk punca sebenar.', { onRetry: () => handleGenerateAI(colIndex) });
         } finally {
           dispatch({ type: 'SET_GENERATING_INDEX', payload: null });
         }
@@ -3227,7 +3356,7 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
           }
         } catch (error) {
           console.error("Generate AI All Error:", error);
-          showTechnicalAiError('Ralat Jana AI Semua', 'Ralat semasa memproses janaan AI untuk semua hari.', error, 'Rujuk butiran teknikal untuk troubleshooting.');
+          showTechnicalAiError('Ralat Jana AI Semua', 'Ralat semasa memproses janaan AI untuk semua hari.', error, 'Rujuk butiran teknikal untuk troubleshooting.', { onRetry: () => handleGenerateAIAll() });
         } finally {
           dispatch({ type: 'SET_IS_GENERATING_ALL', payload: false });
         }
@@ -3722,7 +3851,7 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
           dispatch({ type: 'UPDATE_UNSAVED_CHANGES', payload: { [colIndex]: true } });
         } catch (error) {
           console.error(error);
-          showTechnicalAiError('Ralat Terjemah AI', 'Gagal menterjemah kandungan.', error, 'Semak respons AI sama ada JSON sah atau tidak.');
+          showTechnicalAiError('Ralat Terjemah AI', 'Gagal menterjemah kandungan.', error, 'Semak respons AI sama ada JSON sah atau tidak.', { onRetry: () => handleTranslateDay(colIndex) });
         } finally {
           dispatch({ type: 'SET_TRANSLATING_INDEX', payload: null });
         }
@@ -3926,7 +4055,30 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
       const moveSidebarRowsDown = () => { const newRows = [...sidebarRows]; for (let i = newRows.length - 2; i >= 0; i--) { if (newRows[i].checked && !newRows[i + 1].checked) [newRows[i], newRows[i + 1]] = [newRows[i + 1], newRows[i]]; } dispatch({ type: 'SET_SIDEBAR_ROWS', payload: newRows }); };
       const toggleSidebarRowCheck = (id) => dispatch({ type: 'SET_SIDEBAR_ROWS', payload: sidebarRows.map(r => r.id === id ? { ...r, checked: !r.checked } : r) });
       const updateSidebarRowValue = (id, value) => dispatch({ type: 'SET_SIDEBAR_ROWS', payload: sidebarRows.map(r => r.id === id ? { ...r, label: value } : r) });
-      const addItemsFromDropdown = (colIndex, rowId, newTexts) => { const newColumns = [...dayColumns]; if (!newColumns[colIndex].items[rowId]) newColumns[colIndex].items[rowId] = []; newTexts.forEach(text => { newColumns[colIndex].items[rowId].push({ id: `item-${Date.now()}-${Math.random()}`, type: 'text', image_file_id: '', value: text, checked: false }); }); dispatch({ type: 'SET_DAY_COLUMNS', payload: newColumns }); dispatch({ type: 'UPDATE_UNSAVED_CHANGES', payload: { [colIndex]: true } }); };
+      const addItemsFromDropdown = (colIndex, rowId, newTexts) => {
+        const newColumns = [...dayColumns];
+        if (!newColumns[colIndex].items[rowId]) newColumns[colIndex].items[rowId] = [];
+
+        // Build set of existing text values (trimmed) for this row to avoid duplicates
+        const existingValues = newColumns[colIndex].items[rowId].map(i => String(i.value || '').trim());
+
+        const textsToInsert = (newTexts || []).map(t => String(t || ''));
+        const filtered = textsToInsert.filter(t => {
+          // Always allow empty string (represents an empty textarea)
+          if (t === '') return true;
+          // Allow insert if not already present
+          return !existingValues.includes(t.trim());
+        });
+
+        filtered.forEach(text => {
+          newColumns[colIndex].items[rowId].push({ id: `item-${Date.now()}-${Math.random()}`, type: 'text', image_file_id: '', value: text, checked: false });
+        });
+
+        if (filtered.length > 0) {
+          dispatch({ type: 'SET_DAY_COLUMNS', payload: newColumns });
+          dispatch({ type: 'UPDATE_UNSAVED_CHANGES', payload: { [colIndex]: true } });
+        }
+      };
       const toggleItemCheck = (colIndex, rowId, itemId) => { const newColumns = [...dayColumns]; newColumns[colIndex].items[rowId] = newColumns[colIndex].items[rowId].map(item => item.id === itemId ? { ...item, checked: !item.checked } : item); dispatch({ type: 'SET_DAY_COLUMNS', payload: newColumns }); };
       const updateItemValue = (colIndex, rowId, itemId, value) => { const newColumns = [...dayColumns]; newColumns[colIndex].items[rowId] = newColumns[colIndex].items[rowId].map(item => item.id === itemId ? { ...item, value } : item); dispatch({ type: 'SET_DAY_COLUMNS', payload: newColumns }); dispatch({ type: 'UPDATE_UNSAVED_CHANGES', payload: { [colIndex]: true } }); };
       const toggleDeleteMode = (colIndex) => {
