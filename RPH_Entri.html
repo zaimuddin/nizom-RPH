@@ -1785,6 +1785,9 @@
       const imageFileInputRef = useRef(null);
       const imageCropRef = useRef(null);
       const imageCropperWheelCleanupRef = useRef(null);
+      const unsavedChangesRef = useRef(unsavedChanges);
+      const isProcessingAnyRef = useRef(false);
+      const bypassBeforeUnloadRef = useRef(false);
 
       const canDisplayPhoto = (url) => {
         if (!url || typeof url !== 'string') {
@@ -1836,11 +1839,21 @@
       };
 
       // Derived state (computed values)
+      const hasPendingUnsavedChanges = useMemo(() => Object.keys(unsavedChanges).length > 0, [unsavedChanges]);
+
       const isProcessingAny = useMemo(() =>
         isSaving || isSwitchingContext || generatingIndex !== null ||
         translatingIndex !== null || isMerging || undoingIndex !== null || isGeneratingAll,
         [isSaving, isSwitchingContext, generatingIndex, translatingIndex, isMerging, undoingIndex, isGeneratingAll]
       );
+
+      useEffect(() => {
+        unsavedChangesRef.current = unsavedChanges;
+      }, [unsavedChanges]);
+
+      useEffect(() => {
+        isProcessingAnyRef.current = isProcessingAny;
+      }, [isProcessingAny]);
 
       // --- FETCH USER DATA & RPH CONTEXT (Kekal Sama) ---
       useEffect(() => {
@@ -3482,7 +3495,8 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
       };
 
       // DIKEMASKINI: Handle Save All (Disable UI, Filter Empty)
-      const handleSaveAll = () => {
+      const handleSaveAll = useCallback((options = {}) => {
+        const silentNoChanges = !!options.silentNoChanges;
         const entriesToSave = [];
         // CHECKPOINT: Logic to determine what to save/delete
         Object.keys(unsavedChanges).forEach(idx => {
@@ -3517,9 +3531,11 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
         });
 
         if (entriesToSave.length === 0) {
-          Swal.fire({ icon: 'info', title: 'Info', text: 'Tiada perubahan untuk disimpan.', toast: true, position: 'top-end', showConfirmButton: false, timer: 3000 });
+          if (!silentNoChanges) {
+            Swal.fire({ icon: 'info', title: 'Info', text: 'Tiada perubahan untuk disimpan.', toast: true, position: 'top-end', showConfirmButton: false, timer: 3000 });
+          }
           dispatch({ type: 'SET_UNSAVED_CHANGES', payload: {} });
-          return;
+          return Promise.resolve({ success: true, skipped: true, reason: 'no-changes' });
         }
 
         dispatch({ type: 'SET_IS_SAVING', payload: true });
@@ -3540,41 +3556,150 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
           });
           dispatch({ type: 'SET_DAY_COLUMNS', payload: newCols });
           dispatch({ type: 'SET_UNSAVED_CHANGES', payload: {} });
+          return Promise.resolve({ success: true, data: { localMode: true } });
+        }
+
+        return new Promise((resolve) => {
+          google.script.run.withSuccessHandler((res) => {
+            dispatch({ type: 'SET_IS_SAVING', payload: false }); // Enable UI back
+            if (res.success) {
+              Swal.fire({ icon: 'success', title: 'Berjaya', text: res.message, toast: true, position: 'top-end', showConfirmButton: false, timer: 3000 });
+
+              // Update RPH IDs (Handle inserts and deletes)
+              const newCols = [...dayColumns];
+
+              // 1. Handle Saved Entries (Updates/Inserts)
+              if (res.savedEntries) {
+                res.savedEntries.forEach(saved => {
+                  const colIdx = newCols.findIndex(c => c.schedId === saved.id_jadual || c.fullDate === saved.tarikh);
+                  if (colIdx !== -1) newCols[colIdx].rphId = saved.rphId;
+                });
+              }
+
+              // 2. Handle Deleted Entries (Locally clear RPH ID)
+              entriesToSave.forEach(req => {
+                if (req.isDelete) {
+                  // Find col with this rphId
+                  const delIdx = newCols.findIndex(c => c.rphId === req.id);
+                  if (delIdx !== -1) newCols[delIdx].rphId = null;
+                }
+              });
+
+              dispatch({ type: 'SET_DAY_COLUMNS', payload: newCols });
+              dispatch({ type: 'SET_UNSAVED_CHANGES', payload: {} });
+              resolve({ success: true, data: res });
+            } else {
+              Swal.fire('Ralat', res.message, 'error');
+              resolve({ success: false, data: res });
+            }
+          })
+            .withFailureHandler((error) => {
+              dispatch({ type: 'SET_IS_SAVING', payload: false });
+              resolve({ success: false, error: error });
+            })
+            .apiSimpanRPH(JSON.stringify(entriesToSave));
+        });
+      }, [unsavedChanges, dayColumns, classOptions, selectedClassId, language]);
+
+      const navigateWithUnsavedChangesGuard = useCallback((href) => {
+        if (!href) return;
+
+        const performNavigation = () => {
+          bypassBeforeUnloadRef.current = true;
+          window.top.location.href = href;
+        };
+
+        if (!unsavedChangesRef.current || Object.keys(unsavedChangesRef.current).length === 0) {
+          performNavigation();
           return;
         }
 
-        google.script.run.withSuccessHandler((res) => {
-          dispatch({ type: 'SET_IS_SAVING', payload: false }); // Enable UI back
-          if (res.success) {
-            Swal.fire({ icon: 'success', title: 'Berjaya', text: res.message, toast: true, position: 'top-end', showConfirmButton: false, timer: 3000 });
-
-            // Update RPH IDs (Handle inserts and deletes)
-            const newCols = [...dayColumns];
-
-            // 1. Handle Saved Entries (Updates/Inserts)
-            if (res.savedEntries) {
-              res.savedEntries.forEach(saved => {
-                const colIdx = newCols.findIndex(c => c.schedId === saved.id_jadual || c.fullDate === saved.tarikh);
-                if (colIdx !== -1) newCols[colIdx].rphId = saved.rphId;
-              });
+        Swal.fire({
+          title: 'Perubahan Belum Disimpan',
+          text: 'Simpan perubahan?',
+          icon: 'warning',
+          showCancelButton: true,
+          confirmButtonText: 'Ya, Simpan',
+          cancelButtonText: 'Tidak'
+        }).then(async (result) => {
+          if (result.isConfirmed) {
+            const saveResult = await handleSaveAll({ silentNoChanges: true });
+            if (saveResult && saveResult.success !== false) {
+              performNavigation();
             }
+          } else if (result.dismiss === Swal.DismissReason.cancel) {
+            performNavigation();
+          }
+        }).catch(() => { });
+      }, [handleSaveAll]);
 
-            // 2. Handle Deleted Entries (Locally clear RPH ID)
-            entriesToSave.forEach(req => {
-              if (req.isDelete) {
-                // Find col with this rphId
-                const delIdx = newCols.findIndex(c => c.rphId === req.id);
-                if (delIdx !== -1) newCols[delIdx].rphId = null;
-              }
-            });
+      useEffect(() => {
+        const handleBeforeUnload = (event) => {
+          if (bypassBeforeUnloadRef.current) {
+            return undefined;
+          }
 
-            dispatch({ type: 'SET_DAY_COLUMNS', payload: newCols });
-            dispatch({ type: 'SET_UNSAVED_CHANGES', payload: {} });
-          } else { Swal.fire('Ralat', res.message, 'error'); }
-        })
-          .withFailureHandler(() => dispatch({ type: 'SET_IS_SAVING', payload: false }))
-          .apiSimpanRPH(JSON.stringify(entriesToSave));
-      };
+          if (!unsavedChangesRef.current || Object.keys(unsavedChangesRef.current).length === 0) {
+            return undefined;
+          }
+
+          event.preventDefault();
+          event.returnValue = '';
+          return '';
+        };
+
+        window.addEventListener('beforeunload', handleBeforeUnload);
+        return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+      }, []);
+
+      useEffect(() => {
+        const handleSaveShortcut = (event) => {
+          const key = String(event.key || '').toLowerCase();
+          if (!(event.ctrlKey || event.metaKey) || key !== 's') {
+            return;
+          }
+
+          event.preventDefault();
+          if (isProcessingAnyRef.current) {
+            return;
+          }
+
+          handleSaveAll();
+        };
+
+        document.addEventListener('keydown', handleSaveShortcut);
+        return () => document.removeEventListener('keydown', handleSaveShortcut);
+      }, [handleSaveAll]);
+
+      useEffect(() => {
+        const currentPageHref = `${APP_URL}?page=entri`;
+
+        const handleDocumentNavigation = (event) => {
+          if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+            return;
+          }
+
+          const anchor = event.target && typeof event.target.closest === 'function'
+            ? event.target.closest('a[href]')
+            : null;
+
+          if (!anchor || anchor.target === '_blank' || anchor.hasAttribute('download')) {
+            return;
+          }
+
+          const href = anchor.href || anchor.getAttribute('href');
+          const isAppNavigation = href === APP_URL || String(href || '').indexOf(`${APP_URL}?page=`) === 0;
+          if (!isAppNavigation || href === currentPageHref || !hasPendingUnsavedChanges) {
+            return;
+          }
+
+          event.preventDefault();
+          navigateWithUnsavedChangesGuard(href);
+        };
+
+        document.addEventListener('click', handleDocumentNavigation, true);
+        return () => document.removeEventListener('click', handleDocumentNavigation, true);
+      }, [hasPendingUnsavedChanges, navigateWithUnsavedChangesGuard]);
 
       const handleWeekChange = (newVal) => {
         dispatch({ type: 'SET_IS_SWITCHING_CONTEXT', payload: true }); // Lock UI
@@ -4580,7 +4705,7 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
                       <p className="text-xs font-bold text-gray-900 leading-none">${userData?.nama_guru || '...'}</p>
                       <p className="text-[10px] text-gray-500 font-medium leading-none mt-0.5">${userData?.jawatan || '...'}</p>
                     </div>
-                    <div onClick=${() => window.top.location.href = APP_URL + '?page=profil'} title="Profil Guru"
+                    <div onClick=${() => navigateWithUnsavedChangesGuard(APP_URL + '?page=profil')} title="Profil Guru"
                       className="h-9 w-9 bg-white rounded-full flex items-center justify-center border border-gray-200 text-gray-600 overflow-hidden cursor-pointer">
                       ${displayPhotoUrl ? html`
                         <img src=${displayPhotoUrl} alt="User" className="w-full h-full object-cover" />
