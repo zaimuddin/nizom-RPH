@@ -1,0 +1,286 @@
+/*
+ * ============================================================
+ * nizom RPH — TEMA GELAP 1: OBSIDIAN
+ * ============================================================
+ * Warna gelap biru-hitam yang elegan dan profesional.
+ * Terinspirasi dari warna batu obsidian — biru pekat tapi
+ * masih berkilau dengan aksen-aksen warna terang.
+ *
+ * Cara penggunaan:
+ *   Gantikan nizom-theme-light.css dengan fail ini.
+ *   ATAU tambahkan class "theme-obsidian" pada <html>.
+ *
+ * Palet warna utama:
+ *   Latar: #0f172a (slate-900)  →  biru-hitam pekat
+ *   Panel: #1e293b (slate-800)  →  biru-kelabu gelap
+ *   Teks:  #f1f5f9 (slate-100)  →  putih lembut
+ *   Aksen: warna cerah ditingkatkan kecerahan
+ * ============================================================
+ */
+
+/* ============================================================
+   Override semua CSS variables dari nizom-theme-light.css
+   ============================================================ */
+
+:root,
+.theme-obsidian {
+
+  /* ----------------------------------------------------------
+     LATAR BELAKANG HALAMAN
+     ---------------------------------------------------------- */
+  --color-page-bg:       #0f172a;   /* slate-900 — latar utama */
+  --color-page-bg-alt:   #0f1629;   /* sedikit lebih gelap */
+  --color-page-bg-2:     #0c1120;   /* paling gelap */
+
+
+  /* ----------------------------------------------------------
+     PERMUKAAN / PANEL
+     ---------------------------------------------------------- */
+  --color-surface:         #1e293b;           /* slate-800 */
+  --color-surface-glass:   rgba(30, 41, 59, 0.92);  /* slate-800 separa lutsinar */
+  --color-surface-frosted: rgba(15, 23, 42, 0.88);  /* slate-900 frosted */
+  --color-surface-alt:     #1e293b;           /* panel alt */
+  --color-surface-hover:   #334155;           /* slate-700 — hover */
+  --color-surface-info:    #0f2744;           /* biru dalam gelap */
+  --color-surface-print-light: #2d3748;
+  --color-surface-print-mid:   #1a202c;
+  --color-surface-print-dark:  #e2e8f0;
+
+
+  /* ----------------------------------------------------------
+     SEMPADAN
+     ---------------------------------------------------------- */
+  --color-border:        #334155;   /* slate-700 */
+  --color-border-alt:    #2d3f55;   /* sedikit lebih cerah */
+  --color-border-light:  #1e293b;   /* halus */
+  --color-border-glass:  rgba(51, 65, 85, 0.6);   /* slate-700 lutsinar */
+  --color-border-info:   #1e4a8a;   /* biru gelap */
+  --color-border-strong: #475569;   /* slate-600 */
+  --color-border-print:  #94a3b8;   /* slate-400 — cetak */
+
+
+  /* ----------------------------------------------------------
+     TEKS
+     ---------------------------------------------------------- */
+  --color-text-primary:      #f8fafc;   /* slate-50 — paling terang */
+  --color-text-heading:      #f1f5f9;   /* slate-100 */
+  --color-text-heading-dark: #e2e8f0;   /* slate-200 */
+  --color-text-body:         #cbd5e1;   /* slate-300 */
+  --color-text-secondary:    #94a3b8;   /* slate-400 */
+  --color-text-muted:        #64748b;   /* slate-500 */
+  --color-text-subtle:       #475569;   /* slate-600 */
+  --color-text-placeholder:  #475569;   /* slate-600 */
+  --color-text-print-light:  #f8fafc;
+  --color-text-print-link:   #93c5fd;   /* biru terang */
+  --color-text-error:        #f87171;   /* red-400 — lebih cerah di latar gelap */
+  --color-text-loading:      #64748b;   /* slate-500 */
+  --color-text-empty:        #475569;
+
+
+  /* ----------------------------------------------------------
+     SKELETON / LOADING
+     ---------------------------------------------------------- */
+  --color-skeleton-bg:     #334155;   /* slate-700 */
+  --color-skeleton-info:   #1e3a6e;   /* biru gelap */
+  --color-spinner-track:   #1e3a6e;
+  --color-spinner-active:  #60a5fa;   /* blue-400 */
+
+
+  /* ----------------------------------------------------------
+     SCROLLBAR
+     ---------------------------------------------------------- */
+  --color-scrollbar-track:       #0f172a;   /* slate-900 */
+  --color-scrollbar-thumb:       #334155;   /* slate-700 */
+  --color-scrollbar-thumb-hover: #475569;   /* slate-600 */
+
+
+  /* ----------------------------------------------------------
+     CHECKBOX
+     ---------------------------------------------------------- */
+  --color-checkbox-checked: #818cf8;   /* indigo-400 — terang di latar gelap */
+
+
+  /* ----------------------------------------------------------
+     BAYANG
+     ---------------------------------------------------------- */
+  --shadow-color:   rgba(0, 0, 0, 0.50);
+  --shadow-subtle:  rgba(0, 0, 0, 0.35);
+  --shadow-overlay: rgba(0, 0, 0, 0.20);
+  --shadow-spread:  rgba(0, 0, 0, 0.70);
+
+
+  /* ----------------------------------------------------------
+     AKSEN MENGIKUT HALAMAN
+     ---------------------------------------------------------- */
+
+  /* Biru */
+  --color-accent-blue:        #60a5fa;   /* blue-400 */
+  --color-accent-blue-light:  #93c5fd;   /* blue-300 */
+  --color-accent-indigo:      #818cf8;   /* indigo-400 */
+
+  /* Emerald/Teal */
+  --color-accent-emerald:     #34d399;   /* emerald-400 */
+  --color-accent-teal:        #2dd4bf;   /* teal-400 */
+
+  /* Purple */
+  --color-accent-purple:      #c084fc;   /* purple-400 */
+
+  /* Orange/Red */
+  --color-accent-orange:      #fb923c;   /* orange-400 */
+  --color-accent-red:         #f87171;   /* red-400 */
+  --color-accent-red-bright:  #fca5a5;   /* red-300 */
+  --color-accent-rose:        #fb7185;   /* rose-400 */
+
+  /* Butang batal */
+  --color-btn-cancel:         #6b7280;
+  --color-btn-cancel-alt:     #64748b;
+
+  /* Rekod */
+  --color-theme-rekod-from:   #d946ef;   /* fuchsia-500 */
+  --color-theme-rekod-mid:    #c026d3;   /* fuchsia-600 */
+  --color-theme-rekod-to:     #e879f9;   /* fuchsia-400 */
+
+  /* Kejayaan */
+  --color-success-bg:         #064e3b;   /* emerald-900 */
+  --color-success-text:       #6ee7b7;   /* emerald-300 */
+
+
+  /* ----------------------------------------------------------
+     LOGO GRADIENTS
+     ---------------------------------------------------------- */
+  --color-logo-from-index:      #3b82f6;   /* blue-500 */
+  --color-logo-to-index:        #6366f1;   /* indigo-500 */
+
+  --color-logo-from-entri:      #10b981;   /* emerald-500 */
+  --color-logo-to-entri:        #14b8a6;   /* teal-500 */
+
+  --color-logo-from-pantau:     #f97316;   /* orange-500 */
+  --color-logo-to-pantau:       #ef4444;   /* red-500 */
+
+  --color-logo-rekod-from:      #d946ef;   /* fuchsia-500 */
+  --color-logo-rekod-mid:       #c026d3;   /* fuchsia-600 */
+  --color-logo-rekod-to:        #e879f9;   /* fuchsia-400 */
+
+  --color-logo-from-urusnizom:  #a855f7;   /* purple-500 */
+  --color-logo-to-urusnizom:    #6366f1;   /* indigo-500 */
+
+  --color-logo-from-jadual:     #a855f7;
+  --color-logo-to-jadual:       #6366f1;
+
+}
+
+
+/* ============================================================
+   Override tambahan untuk elemen yang tidak menggunakan
+   CSS variables secara langsung dalam tema light
+   ============================================================ */
+
+/* Pastikan teks di dalam elemen body kelihatan */
+body {
+  color: var(--color-text-body);
+}
+
+/* Input fields */
+input,
+textarea,
+select {
+  background-color: var(--color-surface) !important;
+  color: var(--color-text-body) !important;
+  border-color: var(--color-border) !important;
+}
+
+input:focus,
+textarea:focus,
+select:focus {
+  border-color: var(--color-accent-blue) !important;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--color-text-placeholder) !important;
+}
+
+/* Tajuk & perenggan */
+h1, h2, h3, h4, h5, h6 {
+  color: var(--color-text-heading);
+}
+
+p {
+  color: var(--color-text-body);
+}
+
+/* Jadual */
+table {
+  border-color: var(--color-border);
+}
+
+th {
+  background-color: var(--color-surface-alt);
+  color: var(--color-text-body);
+  border-color: var(--color-border);
+}
+
+td {
+  background-color: var(--color-surface);
+  color: var(--color-text-body);
+  border-color: var(--color-border);
+}
+
+/* Kad/Panel */
+.card,
+[class*="rounded"][class*="shadow"],
+[class*="bg-white"],
+[class*="bg-gray-50"],
+[class*="bg-slate-50"] {
+  background-color: var(--color-surface);
+  color: var(--color-text-body);
+}
+
+/* SweetAlert2 — Modal */
+.swal2-popup {
+  background: var(--color-surface) !important;
+  color: var(--color-text-body) !important;
+}
+
+.swal2-title {
+  color: var(--color-text-heading) !important;
+}
+
+.swal2-html-container {
+  color: var(--color-text-body) !important;
+}
+
+/* Dropdown portal */
+#dropdown-portal,
+#multiselect-dropdown-portal > div {
+  background-color: var(--color-surface) !important;
+  border-color: var(--color-border) !important;
+  color: var(--color-text-body) !important;
+}
+
+/* Dropdown item hover */
+#dropdown-portal button:hover,
+#multiselect-dropdown-portal button:hover {
+  background-color: var(--color-surface-hover) !important;
+}
+
+/* Butang */
+button {
+  color: inherit;
+}
+
+/* Sticky column backgrounds */
+.sticky-col,
+.sticky-corner,
+.sticky-header {
+  background-color: var(--color-surface) !important;
+}
+
+/* Anchor */
+a {
+  color: var(--color-accent-blue);
+}
+
+a:hover {
+  color: var(--color-accent-blue-light);
+}

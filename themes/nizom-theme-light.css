@@ -1,0 +1,865 @@
+/*
+ * ============================================================
+ * nizom RPH — TEMA CERAH (Light Theme)
+ * ============================================================
+ * Fail CSS komprehensif yang mengandungi semua warna yang
+ * digunakan merentas semua halaman HTML dalam sistem nizom RPH.
+ *
+ * Halaman yang diliputi:
+ *   - index.html         (Dashboard)
+ *   - RPH_Entri.html     (Penulisan RPH)
+ *   - RPH_Jadual.html    (Tetapan Jadual)
+ *   - RPH_Pantau.html    (Pemantauan RPH)
+ *   - RPH_Profil.html    (Profil Guru)
+ *   - RPH_Rekod.html     (Rekod RPH)
+ *   - RPH_Urusnizom.html (Pengurusan nizom)
+ *
+ * Cara penggunaan tema gelap:
+ *   Gantikan fail ini dengan mana-mana satu daripada:
+ *   - nizom-theme-dark-obsidian.css  (Gelap biru-hitam elegan)
+ *   - nizom-theme-dark-charcoal.css  (Gelap neutral abu-abu)
+ *   - nizom-theme-dark-midnight.css  (Gelap hangat zinc)
+ * ============================================================
+ */
+
+/* ============================================================
+   SEKSYEN 1: CSS CUSTOM PROPERTIES (PEMBOLEH UBAH WARNA)
+   ============================================================
+   Semua warna ditakrifkan di sini sebagai CSS variables.
+   Fail tema gelap hanya perlu override bahagian :root ini.
+   ============================================================ */
+
+:root {
+
+  /* ----------------------------------------------------------
+     1.1  LATAR BELAKANG HALAMAN (Page Backgrounds)
+     ---------------------------------------------------------- */
+
+  /** Latar belakang utama — digunakan oleh RPH_Entri, Pantau,
+      Profil, Rekod, Urusnizom */
+  --color-page-bg:       #f8fafc;
+
+  /** Latar belakang alternatif — digunakan oleh RPH_Jadual */
+  --color-page-bg-alt:   #f9fafb;
+
+  /** Latar belakang index — digunakan oleh index.html */
+  --color-page-bg-2:     #f3f4f6;
+
+
+  /* ----------------------------------------------------------
+     1.2  PERMUKAAN / PANEL (Surface Colors)
+     ---------------------------------------------------------- */
+
+  /** Permukaan bersih — kad, modal, input */
+  --color-surface:         #ffffff;
+
+  /** Panel kaca — RPH_Urusnizom glass-panel */
+  --color-surface-glass:   rgba(255, 255, 255, 0.9);
+
+  /** Header beku (frosted) — RPH_Urusnizom header */
+  --color-surface-frosted: rgba(255, 255, 255, 0.8);
+
+  /** Latar belakang alternatif ringan — user-badge, hover row */
+  --color-surface-alt:     #f3f4f6;
+
+  /** Latar belakang hover state */
+  --color-surface-hover:   #e5e7eb;
+
+  /** Latar belakang kawasan maklumat (info box) — RPH_Profil */
+  --color-surface-info:    #f0f9ff;
+
+  /** Latar belakang baris grid — bahagian pencetak/dokumen */
+  --color-surface-print-light: #f5f5f5;
+  --color-surface-print-mid:   #e6e6e6;
+  --color-surface-print-dark:  #505050;
+
+
+  /* ----------------------------------------------------------
+     1.3  SEMPADAN (Border Colors)
+     ---------------------------------------------------------- */
+
+  /** Sempadan lalai — header, avatar, kad */
+  --color-border:        #e5e7eb;
+
+  /** Sempadan alternatif — Profil, Urusnizom header */
+  --color-border-alt:    #e2e8f0;
+
+  /** Sempadan pemisah ringan — user-info divider */
+  --color-border-light:  #d1d5db;
+
+  /** Sempadan kaca (glass border) */
+  --color-border-glass:  rgba(255, 255, 255, 0.5);
+
+  /** Sempadan info box — RPH_Profil */
+  --color-border-info:   #bfdbfe;
+
+  /** Sempadan gelap grid — Rekod/Pantau sticky columns */
+  --color-border-strong: #374151;
+
+  /** Sempadan cetak/print */
+  --color-border-print:  #000000;
+
+
+  /* ----------------------------------------------------------
+     1.4  TEKS (Text Colors)
+     ---------------------------------------------------------- */
+
+  /** Teks paling gelap — nama pengguna */
+  --color-text-primary:     #111827;
+
+  /** Heading/tajuk — nama jenama, tajuk halaman */
+  --color-text-heading:     #1f2937;
+
+  /** Heading gelap — Urusnizom brand title */
+  --color-text-heading-dark: #1e293b;
+
+  /** Teks utama isi kandungan */
+  --color-text-body:        #374151;
+
+  /** Teks isi kandungan sekunder */
+  --color-text-secondary:   #4b5563;
+
+  /** Teks redup/senyap — sari kata, metadata */
+  --color-text-muted:       #6b7280;
+
+  /** Teks redup alternatif — Urusnizom subtitle */
+  --color-text-subtle:      #64748b;
+
+  /** Teks placeholder/tanda air */
+  --color-text-placeholder: #9ca3af;
+
+  /** Teks pencetak terang */
+  --color-text-print-light: #ffffff;
+
+  /** Warna pautan dalam dokumen pencetak */
+  --color-text-print-link:  #0000ff;
+
+  /** Teks ralat/peringatan */
+  --color-text-error:       #dc2626;
+
+  /** Teks info paling muted — UI loading status */
+  --color-text-loading:     #9ca3af;
+
+  /** Teks kandungan kosong (empty state) */
+  --color-text-empty:       #999999;
+
+
+  /* ----------------------------------------------------------
+     1.5  WARNA SKEL (Skeleton / Loading Placeholder)
+     ---------------------------------------------------------- */
+
+  /** Warna latar belakang skeleton loading */
+  --color-skeleton-bg:     #e5e7eb;
+
+  /** Warna skeleton info — RPH_Profil blue skeleton */
+  --color-skeleton-info:   #93c5fd;
+
+  /** Warna border loading spinner */
+  --color-spinner-track:   #dbeafe;
+
+  /** Warna bahagian aktif loading spinner */
+  --color-spinner-active:  #2563eb;
+
+
+  /* ----------------------------------------------------------
+     1.6  SKROL (Scrollbar Colors)
+     ---------------------------------------------------------- */
+
+  --color-scrollbar-track:       #f1f5f9;
+  --color-scrollbar-thumb:       #cbd5e1;
+  --color-scrollbar-thumb-hover: #94a3b8;
+
+
+  /* ----------------------------------------------------------
+     1.7  CHECKBOX
+     ---------------------------------------------------------- */
+
+  /** Warna latar belakang & sempadan checkbox yang ditanda */
+  --color-checkbox-checked: #4f46e5;
+
+
+  /* ----------------------------------------------------------
+     1.8  WARNA BAYANG (Shadow Overlays)
+     ---------------------------------------------------------- */
+
+  --shadow-color:   rgba(0, 0, 0, 0.10);
+  --shadow-subtle:  rgba(0, 0, 0, 0.05);
+  --shadow-overlay: rgba(0, 0, 0, 0.03);
+  --shadow-spread:  rgba(0, 0, 0, 0.20);
+
+
+  /* ----------------------------------------------------------
+     1.9  WARNA JENAMA / AKSEN MENGIKUT HALAMAN
+          (Per-page Brand & Accent Colors)
+     ---------------------------------------------------------- */
+
+  /* ── index.html & RPH_Profil — Biru/Indigo ── */
+  --color-accent-blue:        #2563eb;   /* blue-600  */
+  --color-accent-blue-light:  #3b82f6;   /* blue-500  */
+  --color-accent-indigo:      #4f46e5;   /* indigo-600 */
+
+  /* ── RPH_Entri — Emerald/Teal ── */
+  --color-accent-emerald:     #059669;   /* emerald-600 */
+  --color-accent-teal:        #0d9488;   /* teal-600    */
+
+  /* ── RPH_Jadual — Purple/Indigo ── */
+  --color-accent-purple:      #9333ea;   /* purple-600 */
+
+  /* ── RPH_Pantau — Orange/Red ── */
+  --color-accent-orange:      #ea580c;   /* orange-600 */
+  --color-accent-red:         #dc2626;   /* red-600    */
+  --color-accent-red-bright:  #ef4444;   /* red-500    */
+  --color-accent-rose:        #e11d48;   /* rose-600   */
+
+  /* ── Kegunaan umum (SweetAlert, butang) ── */
+  --color-btn-cancel:         #6b7280;   /* gray-500  */
+  --color-btn-cancel-alt:     #64748b;   /* slate-500 */
+
+  /* ── RPH_Rekod — Tema Fuchsia/Magenta ── */
+  --color-theme-rekod-from:   #cb60b3;
+  --color-theme-rekod-mid:    #ad1283;
+  --color-theme-rekod-to:     #de47ac;
+
+  /* ── Kejayaan / Pengesahan (Success) ── */
+  --color-success-bg:         #f0fdf4;   /* green-50   */
+  --color-success-text:       #166534;   /* green-800  */
+
+
+  /* ----------------------------------------------------------
+     1.10  WARNA LOGO MENGIKUT HALAMAN (Logo Gradients)
+     ---------------------------------------------------------- */
+
+  /* index.html & RPH_Profil */
+  --color-logo-from-index:      #2563eb;
+  --color-logo-to-index:        #4f46e5;
+
+  /* RPH_Entri */
+  --color-logo-from-entri:      #059669;
+  --color-logo-to-entri:        #0d9488;
+
+  /* RPH_Pantau */
+  --color-logo-from-pantau:     #ea580c;
+  --color-logo-to-pantau:       #dc2626;
+
+  /* RPH_Rekod */
+  --color-logo-rekod-from:      #cb60b3;
+  --color-logo-rekod-mid:       #ad1283;
+  --color-logo-rekod-to:        #de47ac;
+
+  /* RPH_Urusnizom */
+  --color-logo-from-urusnizom:  #9333ea;
+  --color-logo-to-urusnizom:    #4f46e5;
+
+  /* RPH_Jadual */
+  --color-logo-from-jadual:     #9333ea;
+  --color-logo-to-jadual:       #4f46e5;
+
+}
+
+
+/* ============================================================
+   SEKSYEN 2: GAYA ASAS (Base Styles)
+   ============================================================ */
+
+/* ── 2.1  Body ── */
+body {
+  background-color: var(--color-page-bg);
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* index.html menggunakan #f3f4f6 */
+body.page-index {
+  background-color: var(--color-page-bg-2);
+}
+
+/* RPH_Jadual menggunakan #f9fafb */
+body.page-jadual {
+  background-color: var(--color-page-bg-alt);
+}
+
+
+/* ============================================================
+   SEKSYEN 3: STATIC SHELL (Shell HTML Awal Sebelum React)
+   ============================================================
+   Gaya-gaya ini memastikan halaman kelihatan betul sebelum
+   React "hydrate" mengambil alih.
+   ============================================================ */
+
+/* ── 3.1  Bekas Utama Static Shell ── */
+#static-shell {
+  min-height: 100vh;
+  background-color: var(--color-page-bg);
+}
+
+#static-shell.page-index,
+body.page-index #static-shell {
+  background-color: var(--color-page-bg-2);
+}
+
+body.page-jadual #static-shell {
+  background-color: var(--color-page-bg-alt);
+}
+
+#static-shell.hidden {
+  display: none;
+}
+
+#root:empty {
+  display: none;
+}
+
+
+/* ── 3.2  Header Static Shell ── */
+#static-shell .header {
+  background-color: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+}
+
+/* Header melekit (sticky) — index, Jadual, Pantau, Rekod */
+#static-shell .header.sticky-header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+}
+
+/* Header tetap (fixed) — Urusnizom */
+#static-shell .header.fixed-header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 40;
+  background-color: var(--color-surface-frosted);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 1px 3px 0 var(--shadow-color);
+  border-bottom: 1px solid var(--color-border-alt);
+}
+
+/* Header Entri — mempunyai shadow */
+#static-shell .header.shadow-header {
+  background-color: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+  box-shadow: 0 1px 3px 0 var(--shadow-color);
+}
+
+/* Header Profil — menggunakan sempadan alternatif */
+#static-shell .header.alt-border {
+  border-bottom-color: var(--color-border-alt);
+}
+
+#static-shell .header-content {
+  margin: 0 auto;
+  padding: 0 1rem;
+}
+
+
+/* ── 3.3  Logo ── */
+#static-shell .logo {
+  width: 3rem;
+  height: 2.25rem;
+  border-radius: 0.5rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 6px -1px var(--shadow-color);
+  cursor: pointer;
+}
+
+/* Logo index.html & RPH_Profil */
+#static-shell .logo.logo-index,
+#static-shell .logo.logo-profil {
+  background: linear-gradient(
+    to bottom right,
+    var(--color-logo-from-index),
+    var(--color-logo-to-index)
+  );
+}
+
+/* Logo RPH_Entri */
+#static-shell .logo.logo-entri {
+  background: linear-gradient(
+    to bottom right,
+    var(--color-logo-from-entri),
+    var(--color-logo-to-entri)
+  );
+}
+
+/* Logo RPH_Jadual */
+#static-shell .logo.logo-jadual {
+  background: linear-gradient(
+    to bottom right,
+    var(--color-logo-from-jadual),
+    var(--color-logo-to-jadual)
+  );
+}
+
+/* Logo RPH_Pantau */
+#static-shell .logo.logo-pantau {
+  background: linear-gradient(
+    to bottom right,
+    var(--color-logo-from-pantau),
+    var(--color-logo-to-pantau)
+  );
+}
+
+/* Logo RPH_Rekod */
+#static-shell .logo.logo-rekod {
+  background: linear-gradient(
+    to bottom,
+    var(--color-logo-rekod-from)  0%,
+    var(--color-logo-rekod-mid)  50%,
+    var(--color-logo-rekod-to)  100%
+  );
+}
+
+/* Logo RPH_Urusnizom */
+#static-shell .logo.logo-urusnizom {
+  background: linear-gradient(
+    to bottom right,
+    var(--color-logo-from-urusnizom),
+    var(--color-logo-to-urusnizom)
+  );
+}
+
+#static-shell .logo-text {
+  color: var(--color-surface);
+  font-weight: 800;
+  font-size: 0.75rem;
+  letter-spacing: 0.05em;
+}
+
+
+/* ── 3.4  Nama Jenama (Brand Name) ── */
+#static-shell .brand-title,
+#static-shell .brand h1 {
+  color: var(--color-text-heading);
+  font-weight: 800;
+  line-height: 1;
+  margin: 0;
+}
+
+/* Urusnizom menggunakan warna lebih gelap */
+#static-shell .brand-title.dark-heading {
+  color: var(--color-text-heading-dark);
+}
+
+#static-shell .brand-title .highlight,
+#static-shell .brand .highlight {
+  color: var(--color-accent-blue);
+}
+
+/* Warna highlight mengikut halaman */
+#static-shell .brand-title .highlight-entri  { color: var(--color-accent-emerald); }
+#static-shell .brand-title .highlight-pantau { color: var(--color-accent-orange);  }
+#static-shell .brand-title .highlight-rekod  { color: var(--color-theme-rekod-mid); }
+#static-shell .brand-title .highlight-nizom  { color: var(--color-accent-purple);  }
+
+#static-shell .brand-subtitle,
+#static-shell .brand p {
+  color: var(--color-text-muted);
+  font-weight: 500;
+  margin: 0;
+}
+
+/* Urusnizom menggunakan slate-500 */
+#static-shell .brand-subtitle.subtle {
+  color: var(--color-text-subtle);
+}
+
+
+/* ── 3.5  Maklumat Pengguna (User Info) ── */
+#static-shell .user-info {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  border-left: 1px solid var(--color-border-light);
+  background-color: var(--color-surface-alt);
+  padding: 0.25rem;
+  border-radius: 0.5rem;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+#static-shell .user-info:hover {
+  background-color: var(--color-surface-hover);
+}
+
+#static-shell .user-badge {
+  background-color: var(--color-surface-alt);
+  padding: 0.5rem 1rem;
+  border-radius: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color-text-body);
+}
+
+#static-shell .user-name {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--color-text-primary);
+  line-height: 1;
+  margin: 0;
+}
+
+#static-shell .user-role {
+  font-size: 0.625rem;
+  color: var(--color-text-muted);
+  font-weight: 500;
+  line-height: 1;
+  margin-top: 0.125rem;
+}
+
+#static-shell .user-avatar {
+  height: 2.25rem;
+  width: 2.25rem;
+  background-color: var(--color-surface);
+  border-radius: 9999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--color-border);
+  color: var(--color-text-secondary);
+  overflow: hidden;
+}
+
+#static-shell .user-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+
+/* ── 3.6  Skeleton Loading ── */
+#static-shell .skeleton {
+  background-color: var(--color-skeleton-bg);
+  border-radius: 0.5rem;
+  animation: nizom-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+#static-shell .skeleton-info {
+  background-color: var(--color-skeleton-info);
+  border-radius: 0.25rem;
+  animation: nizom-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+@keyframes nizom-pulse {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.5; }
+}
+
+
+/* ============================================================
+   SEKSYEN 4: KELAS CUSTOM (Custom CSS Classes)
+   ============================================================ */
+
+/* ── 4.1  Panel Kaca — RPH_Urusnizom ── */
+.glass-panel {
+  background: var(--color-surface-glass);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid var(--color-border-glass);
+}
+
+
+/* ── 4.2  Tema Rekod — RPH_Rekod ── */
+.bg-theme-rekod {
+  background: linear-gradient(
+    to bottom,
+    var(--color-theme-rekod-from)  0%,
+    var(--color-theme-rekod-mid)  50%,
+    var(--color-theme-rekod-to) 100%
+  );
+}
+
+.text-theme-rekod {
+  color: var(--color-theme-rekod-mid);
+}
+
+.border-theme-rekod {
+  border-color: var(--color-theme-rekod-mid);
+}
+
+
+/* ── 4.3  Scrollbar — RPH_Entri, Pantau, Rekod ── */
+.custom-scrollbar::-webkit-scrollbar {
+  height: 10px;
+  width: 10px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: var(--color-scrollbar-track);
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: var(--color-scrollbar-thumb);
+  border-radius: 5px;
+  border: 2px solid var(--color-scrollbar-track);
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: var(--color-scrollbar-thumb-hover);
+}
+
+
+/* ── 4.4  Teks Clamp Sidebar — RPH_Entri ── */
+.sidebar-text-clamp {
+  font-weight: 600;
+  color: var(--color-text-body);
+}
+
+@media (max-width: 768px) {
+  .sidebar-text-clamp.font-arabic {
+    color: var(--color-text-body);
+  }
+}
+
+
+/* ── 4.5  Teks Clamp Tajuk Hari — RPH_Entri ── */
+.day-header-text-clamp {
+  font-weight: 800;
+  color: var(--color-text-heading);
+}
+
+
+/* ── 4.6  Bayang Lajur Melekit — RPH_Entri, Rekod, Pantau ── */
+.sticky-col::after,
+.sticky-corner::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: -5px;
+  bottom: 0;
+  width: 5px;
+  background: linear-gradient(to right, var(--shadow-subtle), transparent);
+  pointer-events: none;
+}
+
+
+/* ── 4.7  Checkbox Tersuai — RPH_Urusnizom ── */
+.checkbox-wrapper input:checked + div {
+  background-color: var(--color-checkbox-checked);
+  border-color: var(--color-checkbox-checked);
+}
+
+.checkbox-wrapper input:checked + div svg {
+  display: block;
+}
+
+
+/* ── 4.8  Kotak Maklumat — RPH_Profil ── */
+.info-box {
+  background: var(--color-surface-info);
+  border: 1px solid var(--color-border-info);
+  border-radius: 0.75rem;
+  padding: 1rem;
+}
+
+
+/* ── 4.9  Spinner Pemuatan ── */
+.loading-spinner {
+  border: 4px solid var(--color-spinner-track);
+  border-top-color: var(--color-spinner-active);
+  border-radius: 50%;
+  animation: nizom-spin 1s linear infinite;
+}
+
+@keyframes nizom-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Teks status pemuatan */
+.loading-status-text {
+  color: var(--color-text-muted);
+}
+
+.loading-substatus-text {
+  color: var(--color-text-loading);
+}
+
+
+/* ── 4.10  Paparan Ralat (Error Display) ── */
+.error-display {
+  color: var(--color-text-error);
+}
+
+.error-heading {
+  color: var(--color-text-heading);
+}
+
+.error-body {
+  color: var(--color-text-muted);
+}
+
+.error-meta {
+  color: var(--color-text-loading);
+}
+
+.error-btn-reload {
+  background: var(--color-accent-blue-light);
+  color: var(--color-surface);
+}
+
+.error-pre {
+  background: var(--color-page-bg-alt);
+  border-radius: 0.5rem;
+}
+
+
+/* ============================================================
+   SEKSYEN 5: WARNA UTILITI TAILWIND YANG DITAKRIFKAN SEMULA
+   ============================================================
+   Override ke atas kelas Tailwind tertentu supaya
+   mereka menggunakan CSS variables tema ini.
+   Penting: Bahagian ini HANYA mempengaruhi elemen yang
+   memerlukan penyesuaian tema. Tailwind CDN kekal dikuasakan.
+   ============================================================ */
+
+/* ── 5.1  Latar Belakang ── */
+
+/* Warna latar belakang permukaan putih */
+.bg-white        { background-color: var(--color-surface) !important; }
+
+/* Warna latar belakang halaman */
+.bg-gray-50      { background-color: var(--color-page-bg-alt) !important; }
+.bg-gray-100     { background-color: var(--color-page-bg-2) !important; }
+
+/* Kad / panel */
+.bg-slate-50     { background-color: var(--color-page-bg) !important; }
+
+
+/* ── 5.2  Teks ── */
+.text-gray-900   { color: var(--color-text-primary) !important; }
+.text-gray-800   { color: var(--color-text-heading) !important; }
+.text-slate-800  { color: var(--color-text-heading-dark) !important; }
+.text-gray-700   { color: var(--color-text-body) !important; }
+.text-gray-600   { color: var(--color-text-secondary) !important; }
+.text-gray-500   { color: var(--color-text-muted) !important; }
+.text-slate-500  { color: var(--color-text-subtle) !important; }
+.text-gray-400   { color: var(--color-text-placeholder) !important; }
+
+
+/* ── 5.3  Sempadan ── */
+.border-gray-200  { border-color: var(--color-border) !important; }
+.border-gray-300  { border-color: var(--color-border-light) !important; }
+.border-slate-200 { border-color: var(--color-border-alt) !important; }
+
+
+/* ── 5.4  Warna Aksen Utama ── */
+
+/* Biru */
+.bg-blue-600    { background-color: var(--color-accent-blue) !important; }
+.text-blue-600  { color: var(--color-accent-blue) !important; }
+.border-blue-600 { border-color: var(--color-accent-blue) !important; }
+
+/* Indigo */
+.bg-indigo-600   { background-color: var(--color-accent-indigo) !important; }
+.text-indigo-600 { color: var(--color-accent-indigo) !important; }
+
+/* Emerald */
+.bg-emerald-600   { background-color: var(--color-accent-emerald) !important; }
+.text-emerald-600 { color: var(--color-accent-emerald) !important; }
+
+/* Teal */
+.bg-teal-600   { background-color: var(--color-accent-teal) !important; }
+.text-teal-600 { color: var(--color-accent-teal) !important; }
+
+/* Purple */
+.bg-purple-600   { background-color: var(--color-accent-purple) !important; }
+.text-purple-600 { color: var(--color-accent-purple) !important; }
+
+/* Orange */
+.bg-orange-600   { background-color: var(--color-accent-orange) !important; }
+.text-orange-600 { color: var(--color-accent-orange) !important; }
+
+/* Red */
+.bg-red-600   { background-color: var(--color-accent-red) !important; }
+.text-red-600 { color: var(--color-accent-red) !important; }
+
+
+/* ============================================================
+   SEKSYEN 6: WARNA PENUH — RUJUKAN CEPAT
+   ============================================================
+   Ini adalah senarai lengkap semua warna hex yang digunakan
+   dalam semua fail HTML. Untuk rujukan sahaja.
+
+   LATAR BELAKANG HALAMAN:
+     #f8fafc  — Entri, Pantau, Profil, Rekod, Urusnizom
+     #f9fafb  — Jadual
+     #f3f4f6  — index.html
+
+   PERMUKAAN:
+     #ffffff            — Putih tulen
+     rgba(255,255,255,0.9) — Glass panel
+     rgba(255,255,255,0.8) — Frosted header
+
+   SEMPADAN:
+     #e5e7eb  — Sempadan lalai (gray-200)
+     #e2e8f0  — Sempadan alt (slate-200)
+     #d1d5db  — Pemisah ringan (gray-300)
+
+   TEKS:
+     #111827  — Paling gelap (gray-900)
+     #1f2937  — Heading (gray-800)
+     #1e293b  — Heading gelap (slate-900)
+     #374151  — Isi kandungan (gray-700)
+     #4b5563  — Sekunder (gray-600)
+     #6b7280  — Redup (gray-500)
+     #64748b  — Redup alt (slate-500)
+     #9ca3af  — Placeholder (gray-400)
+
+   SKROL:
+     #f1f5f9  — Track (slate-100)
+     #cbd5e1  — Thumb (slate-300)
+     #94a3b8  — Thumb hover (slate-400)
+
+   SKELETON:
+     #e5e7eb  — Skeleton biasa
+     #dbeafe  — Spinner track (blue-200)
+     #93c5fd  — Skeleton info (blue-300)
+
+   AKSEN — BIRU/INDIGO (index, Profil):
+     #2563eb  — blue-600
+     #3b82f6  — blue-500
+     #4f46e5  — indigo-600
+
+   AKSEN — EMERALD/TEAL (Entri):
+     #059669  — emerald-600
+     #0d9488  — teal-600
+
+   AKSEN — PURPLE/INDIGO (Jadual, Urusnizom):
+     #9333ea  — purple-600
+
+   AKSEN — ORANGE/RED (Pantau):
+     #ea580c  — orange-600
+     #dc2626  — red-600
+     #ef4444  — red-500
+     #e11d48  — rose-600
+
+   TEMA REKOD (Fuchsia/Magenta):
+     #cb60b3  — Gradient from
+     #ad1283  — Gradient mid / teks / sempadan
+     #de47ac  — Gradient to
+
+   KEJAYAAN:
+     #f0fdf4  — bg (green-50)
+     #166534  — teks (green-800)
+
+   PROFIL INFO:
+     #f0f9ff  — bg (sky-50)
+     #bfdbfe  — sempadan (blue-200)
+     #93c5fd  — skeleton (blue-300)
+
+   PENCETAK/DOKUMEN:
+     #ffffff  — teks header gelap
+     #f5f5f5  — baris alt
+     #e6e6e6  — header
+     #505050  — header gelap
+     #0000ff  — pautan
+     #000000  — sempadan jadual
+
+   BAYANG:
+     rgba(0,0,0,0.10) — bayang biasa
+     rgba(0,0,0,0.05) — bayang halus
+     rgba(0,0,0,0.03) — bayang tindih ringan
+   ============================================================ */
