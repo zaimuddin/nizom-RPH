@@ -141,6 +141,35 @@
       };
     }
 
+    const callGasFunction = (functionName, ...args) => {
+      return new Promise((resolve, reject) => {
+        if (!window.google || !window.google.script) {
+          reject(new Error('Google Apps Script runtime tidak tersedia.'));
+          return;
+        }
+
+        const runner = google.script.run.withSuccessHandler(resolve).withFailureHandler(reject);
+        runner[functionName](...args);
+      });
+    };
+
+    const callOwnerRelay = async (operation, payload = {}) => {
+      if (!window.google || !window.google.script) {
+        return { success: true, data: { message: `Dev mode owner relay untuk ${operation}` }, error: null };
+      }
+
+      const relayResponse = await callGasFunction(
+        'apiRelayOwnerOperation',
+        JSON.stringify({ operation, payload }),
+      );
+
+      if (!relayResponse || relayResponse.success !== true) {
+        throw new Error((relayResponse && relayResponse.error) || 'Owner relay gagal memproses operasi.');
+      }
+
+      return relayResponse;
+    };
+
     // --- ICONS ---
     const Icons = {
       ArrowLeft: () => html`<svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" /></svg>`,
@@ -190,6 +219,52 @@
             <${Icons.Sparkles} />
             Kecerdasan Buatan
           </button>
+          <button
+            onClick=${() => setActiveTab('diagnostics')}
+            className=${`px-6 py-3 text-sm font-medium flex items-center gap-2 transition-colors border-b-2 whitespace-nowrap ${activeTab === 'diagnostics' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-slate-500 hover:text-slate-700'}`}>
+            <${Icons.Cog} />
+            Diagnostik
+          </button>
+        </div>
+      `;
+    }
+
+    function DiagnosticsPanel({
+      ownerRelayDebugEnabled,
+      ownerRelayLoading,
+      handleOwnerRelayDebugToggle,
+      handleOwnerRelayStatusCheck,
+    }) {
+      return html`
+        <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-8 animate-fade-in max-w-4xl mx-auto">
+          <div className="flex flex-col gap-2 mb-6">
+            <h3 className="text-lg font-bold text-slate-800">Owner Relay</h3>
+            <p className="text-sm text-slate-500">
+              Kawalan ini khusus untuk semakan status owner relay dan troubleshooting backend yang terkawal.
+            </p>
+          </div>
+
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-3 px-4 py-3 rounded-xl border border-slate-200 bg-slate-50">
+              <span className="text-sm font-semibold text-slate-700">Owner Relay Debug</span>
+              <label className="inline-flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked=${ownerRelayDebugEnabled}
+                  onChange=${handleOwnerRelayDebugToggle}
+                  disabled=${ownerRelayLoading}
+                  className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+                <span className="text-sm text-slate-600">${ownerRelayDebugEnabled ? 'ON' : 'OFF'}</span>
+              </label>
+            </div>
+
+            <button
+              onClick=${handleOwnerRelayStatusCheck}
+              disabled=${ownerRelayLoading}
+              className="px-4 py-3 rounded-xl text-sm font-semibold border border-slate-300 text-slate-700 bg-white hover:bg-slate-50 transition-colors disabled:opacity-60 disabled:cursor-not-allowed">
+              ${ownerRelayLoading ? 'Menyemak...' : 'Semak Status Owner Relay'}
+            </button>
+          </div>
         </div>
       `;
     }
@@ -253,8 +328,8 @@
           promptMerge: promptMerge.trim()
         };
 
-        google.script.run
-          .withSuccessHandler(res => {
+        callOwnerRelay('SAVE_AI_SETTINGS', payload)
+          .then(res => {
             setSaving(false);
             if (res.success) {
               // Update keyCount based on current input
@@ -267,11 +342,10 @@
               Toast.fire({ icon: 'error', title: res.error || 'Ralat menyimpan tetapan AI.' });
             }
           })
-          .withFailureHandler(err => {
+          .catch(err => {
             setSaving(false);
             Toast.fire({ icon: 'error', title: err.message });
-          })
-          .apiSaveAISettings(JSON.stringify(payload));
+          });
       };
 
       if (loading) return html`<div className="p-8 text-center text-slate-400 animate-pulse">Memuatkan tetapan AI...</div>`;
@@ -437,8 +511,8 @@
         setSaving(true);
         const payload = validSets.map(({ id, ...rest }) => rest);
 
-        google.script.run
-          .withSuccessHandler(res => {
+        callOwnerRelay('SAVE_CUTI', payload)
+          .then(res => {
             setSaving(false);
             if (res.success) {
               const message = (res.data && res.data.message) || 'Cuti disimpan.';
@@ -448,11 +522,10 @@
               Toast.fire({ icon: 'error', title: res.error || 'Ralat menyimpan cuti.' });
             }
           })
-          .withFailureHandler(err => {
+          .catch(err => {
             setSaving(false);
             Toast.fire({ icon: 'error', title: err.message });
-          })
-          .apiSimpanCuti(JSON.stringify(payload));
+          });
       };
 
       if (loading) return html`<div className="p-8 text-center text-slate-400 animate-pulse">Memuatkan kalendar cuti...</div>`;
@@ -613,8 +686,8 @@
         if (e.target.weekend_ahad.checked) weekends.push("Ahad");
         payload.hari_cuti_minggu = weekends.join(", ");
 
-        google.script.run
-          .withSuccessHandler(res => {
+        callOwnerRelay('SAVE_SCHOOL_INFO', payload)
+          .then(res => {
             setSaving(false);
             if (res.success) {
               const message = (res.data && res.data.message) || 'Tetapan disimpan.';
@@ -634,11 +707,10 @@
               Toast.fire({ icon: 'error', title: res.error || 'Ralat menyimpan tetapan.' });
             }
           })
-          .withFailureHandler(err => {
+          .catch(err => {
             setSaving(false);
             Toast.fire({ icon: 'error', title: err.message });
-          })
-          .apiSaveSchoolInfo(JSON.stringify(payload));
+          });
       };
 
       if (loading) return html`<div className="p-8 text-center text-slate-400 animate-pulse">Memuatkan maklumat sekolah...</div>`;
@@ -892,8 +964,8 @@
 
           const payload = { emails: [email] };
 
-          google.script.run
-            .withSuccessHandler((res) => {
+          callOwnerRelay('GENERATE_INFRASTRUCTURE_BATCH', payload)
+            .then((res) => {
               // Update teacher's infra fields in state (optimistic)
               if (res.success) {
                 setTeachers(prev => prev.map(t =>
@@ -904,13 +976,12 @@
               setInfraQueue(prev => prev.slice(1));
               setIsProcessingInfra(false);
             })
-            .withFailureHandler(err => {
+            .catch(err => {
               Toast.fire({ icon: 'error', title: `Gagal jana infra untuk ${email}: ${err.message}` });
               setInfraLoadingMap(prev => ({ ...prev, [email]: false }));
               setInfraQueue(prev => prev.slice(1));
               setIsProcessingInfra(false);
-            })
-            .apiGenerateInfrastructureBatch(JSON.stringify(payload));
+            });
         }
       }, [infraQueue, isProcessingInfra, infraLoadingMap]);
 
@@ -977,8 +1048,8 @@
         }
 
         setProcessingBatch(true);
-        google.script.run
-          .withSuccessHandler((res) => {
+        callOwnerRelay('UPDATE_TEACHER_STATUS_BATCH', updates)
+          .then((res) => {
             setProcessingBatch(false);
             if (res.success) {
               setChanges({}); // Clear changes
@@ -988,11 +1059,10 @@
               Toast.fire({ icon: 'error', title: res.error || 'Ralat mengemas kini status.' });
             }
           })
-          .withFailureHandler(err => {
+          .catch(err => {
             setProcessingBatch(false);
             Toast.fire({ icon: 'error', title: err.message });
-          })
-          .apiUpdateTeacherStatusBatch(JSON.stringify(updates));
+          });
       };
 
       const handleGenerateInfra = (emails) => {
@@ -1045,8 +1115,8 @@
             // Optimistic update - remove from UI immediately
             setTeachers(prev => prev.filter(t => t.email !== email));
 
-            google.script.run
-              .withSuccessHandler(res => {
+            callOwnerRelay('DELETE_TEACHER', { email })
+              .then(res => {
                 if (res.success) {
                   Toast.fire({ icon: 'success', title: 'Guru berjaya dipadam' });
                 } else {
@@ -1055,12 +1125,11 @@
                   Toast.fire({ icon: 'error', title: res.error || 'Ralat memadam guru.' });
                 }
               })
-              .withFailureHandler(err => {
+              .catch(err => {
                 // Revert on error
                 loadData();
                 Toast.fire({ icon: 'error', title: err.message });
-              })
-              .apiDeleteTeacher(JSON.stringify({ email }));
+              });
           }
         });
       };
@@ -1094,8 +1163,8 @@
         setTeachers(prev => [...prev, newTeacher]);
         Toast.fire({ icon: 'success', title: 'Mendaftarkan guru...' });
 
-        google.script.run
-          .withSuccessHandler(res => {
+        callOwnerRelay('REGISTER_TEACHER', payload)
+          .then(res => {
             if (res.success) {
               // Refresh to get actual server data (with generated IDs)
               loadData();
@@ -1106,12 +1175,11 @@
               Toast.fire({ icon: 'error', title: res.error || 'Ralat mendaftarkan guru.' });
             }
           })
-          .withFailureHandler(err => {
+          .catch(err => {
             // Revert on error
             setTeachers(prev => prev.filter(t => t.email !== payload.email));
             Toast.fire({ icon: 'error', title: err.message });
-          })
-          .apiRegisterTeacher(JSON.stringify(payload));
+          });
       };
 
       // Handler for Audit Permissions
@@ -1126,8 +1194,8 @@
         }).then((result) => {
           if (result.isConfirmed) {
             setIsAuditing(true);
-            google.script.run
-              .withSuccessHandler(function (response) {
+            callOwnerRelay('AUDIT_SYNC_PERMISSIONS', {})
+              .then(function (response) {
                 setIsAuditing(false);
                 if (response.success) {
                   const auditData = response.data || {};
@@ -1151,11 +1219,10 @@
                   Toast.fire({ icon: 'error', title: response.error || 'Ralat semasa audit.' });
                 }
               })
-              .withFailureHandler(function (error) {
+              .catch(function (error) {
                 setIsAuditing(false);
                 Toast.fire({ icon: 'error', title: 'Ralat: ' + error.message });
-              })
-              .apiAuditAndSyncPermissions();
+              });
           }
         });
       };
@@ -1398,6 +1465,91 @@
     function App() {
       const [activeTab, setActiveTab] = useState('teachers');
       const [schoolName, setSchoolName] = useState(NAMA_SEKOLAH);
+      const [ownerRelayDebugEnabled, setOwnerRelayDebugEnabled] = useState(false);
+      const [ownerRelayLoading, setOwnerRelayLoading] = useState(false);
+
+      useEffect(() => {
+        let active = true;
+        callGasFunction('apiGetOwnerRelayStatus')
+          .then((response) => {
+            if (!active) return;
+            if (response && response.success && response.data) {
+              setOwnerRelayDebugEnabled(!!response.data.debugEnabled);
+            }
+          })
+          .catch(() => { });
+        return () => {
+          active = false;
+        };
+      }, []);
+
+      const handleOwnerRelayStatusCheck = async () => {
+        try {
+          setOwnerRelayLoading(true);
+          const response = await callGasFunction('apiGetOwnerRelayStatus');
+          if (!response || response.success !== true || !response.data) {
+            Toast.fire({ icon: 'error', title: (response && response.error) || 'Gagal mendapatkan status owner relay.' });
+            return;
+          }
+
+          const status = response.data;
+          setOwnerRelayDebugEnabled(!!status.debugEnabled);
+          const warningText = (status.warnings || []).length > 0
+            ? (status.warnings || []).join('\n- ')
+            : 'Tiada amaran.';
+
+          if (SWAL_READY) {
+            Swal.fire({
+              icon: 'info',
+              title: 'Status Owner Relay',
+              html: `
+                <div style="text-align:left; font-size:13px; line-height:1.5;">
+                  <p><strong>Configured:</strong> ${status.configured ? 'Ya' : 'Tidak'}</p>
+                  <p><strong>URL Valid:</strong> ${status.urlValid ? 'Ya' : 'Tidak'}</p>
+                  <p><strong>Debug:</strong> ${status.debugEnabled ? 'ON' : 'OFF'}</p>
+                  <p><strong>Deployment ID:</strong> ${status.deploymentId || '-'}</p>
+                  <p><strong>URL:</strong> ${status.url || '-'}</p>
+                  <p><strong>UI Deployment ID:</strong> ${(status.uiDeployment && status.uiDeployment.deploymentId) || '-'}</p>
+                  <p><strong>UI URL:</strong> ${(status.uiDeployment && status.uiDeployment.url) || '-'}</p>
+                  <p><strong>Warnings:</strong><br>- ${warningText}</p>
+                </div>
+              `,
+              confirmButtonText: 'Tutup',
+              width: 720,
+            });
+          } else {
+            alert(JSON.stringify(status, null, 2));
+          }
+        } catch (err) {
+          Toast.fire({ icon: 'error', title: err.message || 'Ralat semasa semakan owner relay.' });
+        } finally {
+          setOwnerRelayLoading(false);
+        }
+      };
+
+      const handleOwnerRelayDebugToggle = async (event) => {
+        const nextValue = !!event.target.checked;
+        setOwnerRelayDebugEnabled(nextValue);
+        try {
+          setOwnerRelayLoading(true);
+          const response = await callGasFunction('apiSetOwnerRelayDebugMode', nextValue);
+          if (!response || response.success !== true) {
+            setOwnerRelayDebugEnabled(!nextValue);
+            Toast.fire({ icon: 'error', title: (response && response.error) || 'Gagal menetapkan debug mode.' });
+            return;
+          }
+
+          Toast.fire({
+            icon: 'success',
+            title: `Owner relay debug ${nextValue ? 'ON' : 'OFF'}`,
+          });
+        } catch (err) {
+          setOwnerRelayDebugEnabled(!nextValue);
+          Toast.fire({ icon: 'error', title: err.message || 'Ralat semasa menetapkan debug mode.' });
+        } finally {
+          setOwnerRelayLoading(false);
+        }
+      };
 
       // Check authorization
       if (!USER_DATA || !USER_DATA.authorized) {
@@ -1436,6 +1588,14 @@
             ${activeTab === 'school' && html`<${SchoolSettings} onNameChange=${setSchoolName} />`}
             ${activeTab === 'holidays' && html`<${HolidayManager} />`}
             ${activeTab === 'ai' && html`<${AIManager} />`}
+            ${activeTab === 'diagnostics' && html`
+              <${DiagnosticsPanel}
+                ownerRelayDebugEnabled=${ownerRelayDebugEnabled}
+                ownerRelayLoading=${ownerRelayLoading}
+                handleOwnerRelayDebugToggle=${handleOwnerRelayDebugToggle}
+                handleOwnerRelayStatusCheck=${handleOwnerRelayStatusCheck}
+              />
+            `}
           </div>
         </${React.Fragment}>
       `;

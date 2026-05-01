@@ -74,6 +74,12 @@ function apiGetPemantauanData(weekValue, needWeeksData, clientWeeksCount) {
       email: r[0],
     };
   });
+  var teacherNameByEmail = {};
+  teachers.forEach(function (t) {
+    if (t && t.email) {
+      teacherNameByEmail[String(t.email).toLowerCase()] = t.name || '';
+    }
+  });
 
   // 3. Dapatkan Semua RPH dalam Julat Tarikh
   // UNTUK PEMANTAUAN: KITA BACA DARI CONTAINER (Sheet Utama)
@@ -97,6 +103,9 @@ function apiGetPemantauanData(weekValue, needWeeksData, clientWeeksCount) {
       // Force replace refleksi from column J if available
       if (r[9]) content.refleksi = r[9];
 
+      var verifierEmail = r[13] ? String(r[13]).trim() : '';
+      var verifierName = verifierEmail ? teacherNameByEmail[verifierEmail.toLowerCase()] || verifierEmail : '';
+
       rphEntries.push({
         id: r[0],
         teacherEmail: r[2], // Foreign Key ke Guru
@@ -106,6 +115,8 @@ function apiGetPemantauanData(weekValue, needWeeksData, clientWeeksCount) {
         language: r[7], // K: Bahasa
         status: 'SELESAI', // Anggap selesai jika ada rekod
         verified: isVerified,
+        emel_pengesah: verifierEmail,
+        nama_pengesah: verifierName,
         content: content,
         catatan: r[10], // K: Catatan/Keterangan
       });
@@ -174,32 +185,60 @@ function apiGetPemantauanData(weekValue, needWeeksData, clientWeeksCount) {
 /**
  * API: Pengesahan RPH
  */
-function apiVerifyRPH(rphId, shouldVerify) {
-  var email = Session.getActiveUser().getEmail(); // Pengesah
-  // Verify biasanya dibuat oleh admin/pengesah ke atas data Container
-  // Namun, jika kita nak verify data di sheet guru terus, kita kena traverse semua guru (mahal)
-  // ATAU kita verify di container, dan sync balik ke guru?
-  // Berdasarkan arahan: "Sheet JadualGuru dan sheet RPH akan dibuat merge/sync dengan Sheet utama/container"
-  // Jadi Pentadbir likely tengok Container. Verify update Container.
-  // Sync perlu handle update status balik ke sheet guru.
-  // BUAT MASA NI: Kita verify di Container. Sync akan setelkan propagation nanti.
+function canVerifyPantauUser_(userInfo) {
+  return !!(userInfo && (userInfo.ia_pengesah_rph || userInfo.ia_pentadbir_sekolah || userInfo.ia_pengurus_nizom));
+}
+
+function verifyRPHAsOwner_(actorEmail, rphId, shouldVerify) {
+  var cleanActorEmail = String(actorEmail || '').trim();
+  if (!cleanActorEmail) {
+    throw new Error('Emel pengesah tidak sah.');
+  }
+
   var sheet = getContainerSheetRPH();
   var data = sheet.getDataRange().getValues();
 
   for (var i = 1; i < data.length; i++) {
     if (data[i][0] == rphId) {
-      // Jumpa row
       var rowNum = i + 1;
       if (shouldVerify) {
-        // M:tarikh_pengesahan, N:emel_pengesah
         sheet.getRange(rowNum, 13).setValue(new Date());
-        sheet.getRange(rowNum, 14).setValue(email);
+        sheet.getRange(rowNum, 14).setValue(cleanActorEmail);
       } else {
         sheet.getRange(rowNum, 13).clearContent();
         sheet.getRange(rowNum, 14).clearContent();
       }
-      return { success: true };
+
+      return {
+        message: shouldVerify ? 'RPH berjaya disahkan.' : 'Pengesahan RPH berjaya dibatalkan.',
+        rphId: rphId,
+        verified: !!shouldVerify,
+        emel_pengesah: shouldVerify ? cleanActorEmail : '',
+      };
     }
   }
-  return { success: false, message: 'RPH tidak dijumpai' };
+
+  throw new Error('RPH tidak dijumpai.');
+}
+
+function apiVerifyRPH(rphId, shouldVerify) {
+  var userInfo = getUserInfoLightweight();
+  if (!canVerifyPantauUser_(userInfo)) {
+    return {
+      success: false,
+      data: null,
+      error: 'Akses Ditolak. Hanya Pengesah RPH, Pentadbir Sekolah, atau Pengurus nizom dibenarkan.',
+    };
+  }
+
+  try {
+    var actorEmail = String(userInfo.emel_guru || Session.getActiveUser().getEmail() || '').trim();
+    return {
+      success: true,
+      data: verifyRPHAsOwner_(actorEmail, rphId, shouldVerify),
+      error: null,
+    };
+  } catch (error) {
+    return { success: false, data: null, error: 'Ralat Pengesahan RPH: ' + error.message };
+  }
 }

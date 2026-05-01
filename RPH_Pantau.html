@@ -107,6 +107,41 @@
     const APP_URL = appConfig.getAttribute('data-app-url');
     const NAMA_SEKOLAH = appConfig.getAttribute('data-nama-sekolah');
 
+    const callGasFunction = (functionName, ...args) => {
+      return new Promise((resolve, reject) => {
+        if (!window.google || !window.google.script) {
+          reject(new Error('Google Apps Script runtime tidak tersedia.'));
+          return;
+        }
+
+        const runner = google.script.run.withSuccessHandler(resolve).withFailureHandler(reject);
+        runner[functionName](...args);
+      });
+    };
+
+    const callOwnerRelay = async (operation, payload = {}) => {
+      if (!window.google || !window.google.script) {
+        return { success: true, data: { message: `Dev mode owner relay untuk ${operation}` }, error: null };
+      }
+
+      const relayResponse = await callGasFunction(
+        'apiRelayOwnerOperation',
+        JSON.stringify({ operation, payload }),
+      );
+
+      if (!relayResponse || relayResponse.success !== true) {
+        throw new Error((relayResponse && relayResponse.error) || 'Owner relay gagal memproses operasi.');
+      }
+
+      return relayResponse;
+    };
+
+    const showPantauRelayError = (message) => {
+      const safeMessage = message || 'Operasi gagal diproses.';
+      console.error('Owner relay error:', safeMessage);
+      window.alert(safeMessage);
+    };
+
     // --- 0. LOCAL STORAGE UTILITIES ---
     const TTL = 21600 * 1000; // 6 Jam (Sama dengan Cache GAS)
     const setWithExpiry = (key, value) => {
@@ -737,18 +772,38 @@
     }
 
     function ProcessingModal({ data, onClose, onRetry }) {
-      const { status, url, name, message, mode, teacher, weekObj } = data;
+      const { status, url, name, message, mode, teacher, weekObj, verificationSummary } = data;
       const isLoading = status === 'loading';
       const isSuccess = status === 'success';
       const isError = status === 'error';
 
       const [emailSettings, setEmailSettings] = useState({ emel_sekolah: '' });
       const [useSchoolEmail, setUseSchoolEmail] = useState(true);
+      const [useOwnerEmail, setUseOwnerEmail] = useState(true);
       const [useCustomEmail, setUseCustomEmail] = useState(false);
       const [customEmail, setCustomEmail] = useState('');
+      const [includeVerificationNotice, setIncludeVerificationNotice] = useState(true);
       const [emailBody, setEmailBody] = useState('');
       const [sendingEmail, setSendingEmail] = useState(false);
       const [emailResult, setEmailResult] = useState(null); // { success, message }
+
+      const ownerEmail = String((teacher && (teacher.email || teacher.emel_guru)) || '').trim();
+      const ownerTeacherName = String((teacher && (teacher.name || teacher.nama_guru)) || '').trim();
+
+      const composeEmailBody = (includeNotice) => {
+        const weekNum = weekObj?.value?.replace('week-', '') || '?';
+        const dateRange = weekObj?.label?.split(':')?.[1]?.trim() || '';
+        const teacherName = teacher?.name || teacher?.nama_guru || '...';
+        const baseBody = `Rancangan Pengajaran Harian\nMinggu ke-${weekNum}\nTempoh: ${dateRange}\nGuru: ${teacherName}`;
+
+        if (!includeNotice) return baseBody;
+
+        const verifiedCount = Number(verificationSummary?.verifiedCount || 0);
+        const unverifiedCount = Number(verificationSummary?.unverifiedCount || 0);
+        const verifierName = String(verificationSummary?.verifierName || '-').trim() || '-';
+
+        return `${baseBody}\n\n- Jumlah RPH yang telah disahkan: ${verifiedCount}\n- Jumlah RPH yang belum disahkan: ${unverifiedCount}\n- Nama pengesah RPH: ${verifierName}`;
+      };
 
       useEffect(() => {
         if (isSuccess && mode === 'send') {
@@ -759,13 +814,10 @@
               .apiGetEmailSettings();
           }
 
-          // Set default email body based on weekObj and teacher
-          const weekNum = weekObj?.value?.replace('week-', '') || '?';
-          const dateRange = weekObj?.label?.split(':')?.[1]?.trim() || '';
-          const teacherName = teacher?.name || teacher?.nama_guru || '...';
-          setEmailBody(`Rancangan Pengajaran Harian\nMinggu ke-${weekNum}\nTempoh: ${dateRange}\nGuru: ${teacherName}`);
+          // Set default email body based on week/teacher and optional verification notice.
+          setEmailBody(composeEmailBody(includeVerificationNotice));
         }
-      }, [isSuccess, mode]);
+      }, [isSuccess, mode, includeVerificationNotice, weekObj, teacher, verificationSummary]);
 
       const validateEmail = (email) => {
         return String(email)
@@ -775,16 +827,19 @@
 
       const handleSendEmail = () => {
         const targets = [];
-        if (useSchoolEmail && emailSettings.emel_sekolah) targets.push(emailSettings.emel_sekolah);
+        if (useSchoolEmail && emailSettings.emel_sekolah) targets.push(String(emailSettings.emel_sekolah).trim());
+        if (useOwnerEmail && ownerEmail) targets.push(ownerEmail);
         if (useCustomEmail) {
           if (!validateEmail(customEmail)) {
             Swal.fire('Ralat', 'Sila masukkan alamat emel yang sah.', 'warning');
             return;
           }
-          targets.push(customEmail);
+          targets.push(String(customEmail).trim());
         }
 
-        if (targets.length === 0) {
+        const uniqueTargets = Array.from(new Set(targets.filter(Boolean)));
+
+        if (uniqueTargets.length === 0) {
           Swal.fire('Ralat', 'Sila pilih sekurang-kurangnya satu alamat emel.', 'warning');
           return;
         }
@@ -803,7 +858,7 @@
           })
           .apiSendRphEmail({
             docId: data.id,
-            emails: targets,
+            emails: uniqueTargets,
             body: emailBody,
             fileName: name,
             teacherEmail: teacher?.email || teacher?.emel_guru
@@ -845,6 +900,19 @@
                         <span className="text-xs font-medium text-gray-700 group-hover:text-gray-900">${emailSettings.emel_sekolah || 'Memuatkan emel sekolah...'}</span>
                       </label>
 
+                      <label className="flex items-center gap-2 cursor-pointer group">
+                        <input
+                          type="checkbox"
+                          className="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500"
+                          checked=${useOwnerEmail}
+                          onChange=${(e) => setUseOwnerEmail(e.target.checked)}
+                        />
+                        <span
+                          className="text-xs font-medium text-gray-700 group-hover:text-gray-900"
+                          title=${ownerTeacherName || 'Nama guru tidak tersedia'}
+                        >${ownerEmail || 'Emel guru pemilik RPH tiada'}</span>
+                      </label>
+
                       <div className="flex flex-col gap-2">
                         <label className="flex items-center gap-2 cursor-pointer group">
                           <input
@@ -873,9 +941,19 @@
                         className="w-full text-xs p-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-f-indigo-500 outline-none bg-gray-50 min-h-[100px] resize-none"
                         value=${emailBody}
                         onChange=${(e) => setEmailBody(e.target.value)}
-                        rows=${4}
+                        rows=${6}
                       />
                     </div>
+
+                    <label className="flex items-center gap-2 cursor-pointer group">
+                      <input
+                        type="checkbox"
+                        className="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500"
+                        checked=${includeVerificationNotice}
+                        onChange=${(e) => setIncludeVerificationNotice(e.target.checked)}
+                      />
+                      <span className="text-xs font-medium text-gray-700 group-hover:text-gray-900">Makluman pengesahan RPH</span>
+                    </label>
 
                     <button
                       disabled=${sendingEmail || (emailResult && emailResult.success)}
@@ -1450,13 +1528,25 @@
         const rphIdx = rphList.findIndex(r => r.id === rphId);
 
         if (rphIdx !== -1 && !rphList[rphIdx].verified) {
+          const previousVerified = !!rphList[rphIdx].verified;
           rphList[rphIdx].verified = true;
           setRphData(newData);
 
-          // Call Server
-          if (window.google) {
-            google.script.run.apiVerifyRPH(rphId, true);
-          }
+          callOwnerRelay('VERIFY_RPH', { rphId, shouldVerify: true }).catch((error) => {
+            setRphData((prev) => {
+              const reverted = { ...prev };
+              const teacherRows = Array.isArray(reverted[teacherId]) ? [...reverted[teacherId]] : [[], [], [], [], [], [], []];
+              const revertedList = Array.isArray(teacherRows[dayIndex]) ? [...teacherRows[dayIndex]] : [];
+              const revertedIndex = revertedList.findIndex((r) => r.id === rphId);
+              if (revertedIndex !== -1) {
+                revertedList[revertedIndex] = { ...revertedList[revertedIndex], verified: previousVerified };
+                teacherRows[dayIndex] = revertedList;
+                reverted[teacherId] = teacherRows;
+              }
+              return reverted;
+            });
+            showPantauRelayError(error.message);
+          });
         }
       };
 
@@ -1472,13 +1562,25 @@
 
         if (rphIdx !== -1) {
           const newVal = !rphList[rphIdx].verified;
+          const previousVerified = !!rphList[rphIdx].verified;
           rphList[rphIdx].verified = newVal;
           setRphData(newData);
 
-          // Call Server
-          if (window.google) {
-            google.script.run.apiVerifyRPH(rphId, newVal);
-          }
+          callOwnerRelay('VERIFY_RPH', { rphId, shouldVerify: newVal }).catch((error) => {
+            setRphData((prev) => {
+              const reverted = { ...prev };
+              const teacherRows = Array.isArray(reverted[teacherId]) ? [...reverted[teacherId]] : [[], [], [], [], [], [], []];
+              const revertedList = Array.isArray(teacherRows[dayIndex]) ? [...teacherRows[dayIndex]] : [];
+              const revertedIndex = revertedList.findIndex((r) => r.id === rphId);
+              if (revertedIndex !== -1) {
+                revertedList[revertedIndex] = { ...revertedList[revertedIndex], verified: previousVerified };
+                teacherRows[dayIndex] = revertedList;
+                reverted[teacherId] = teacherRows;
+              }
+              return reverted;
+            });
+            showPantauRelayError(error.message);
+          });
         }
       };
 
@@ -1496,6 +1598,122 @@
           const dateLabel = dayMeta ? dayMeta.date : "";
           setModalData({ rph, teacherName, teacherId, dayIndex, dateLabel });
         }
+      };
+
+      const getVisibleTeacherVerifiableItems = (teacherId) => {
+        const teacherRPH = getTeacherWeekGrid(teacherId);
+        const visibleDayIndexes = Array.isArray(DAYS)
+          ? DAYS.map((day) => Number(day.realDayIdx))
+          : [];
+        const items = [];
+
+        visibleDayIndexes.forEach((dayIndex) => {
+          const dayItems = Array.isArray(teacherRPH[dayIndex]) ? teacherRPH[dayIndex] : [];
+          dayItems.forEach((rph) => {
+            if (!rph || rph.status !== 'SELESAI') return;
+            if (filterSubject.length > 0 && !filterSubject.includes(rph.subject)) return;
+            if (filterForm.length > 0 && !filterForm.some(f => rph.className && rph.className.includes(f))) return;
+
+            items.push({
+              id: rph.id,
+              dayIndex,
+              verified: !!rph.verified,
+            });
+          });
+        });
+
+        return items;
+      };
+
+      const buildTeacherVerificationPatch = (teacherId, patchItems) => {
+        const teacherRows = Array.isArray(rphData[teacherId]) ? rphData[teacherId] : [[], [], [], [], [], [], []];
+        const patchByDay = {};
+
+        patchItems.forEach((item) => {
+          if (!patchByDay[item.dayIndex]) {
+            patchByDay[item.dayIndex] = {};
+          }
+          patchByDay[item.dayIndex][item.id] = item.verified;
+        });
+
+        const nextTeacherRows = teacherRows.map((row, rowIndex) => {
+          if (!patchByDay[rowIndex]) return row;
+          return (Array.isArray(row) ? row : []).map((entry) => {
+            if (!entry || typeof patchByDay[rowIndex][entry.id] === 'undefined') return entry;
+            return { ...entry, verified: patchByDay[rowIndex][entry.id] };
+          });
+        });
+
+        return {
+          ...rphData,
+          [teacherId]: nextTeacherRows,
+        };
+      };
+
+      const handleToggleVerifyAllForTeacher = (teacher) => {
+        if (!IS_ADMIN || !teacher) return;
+
+        const items = getVisibleTeacherVerifiableItems(teacher.id);
+        if (items.length === 0) return;
+
+        const shouldVerifyAll = !items.every((item) => item.verified);
+        const changedItems = items.filter((item) => item.verified !== shouldVerifyAll);
+        if (changedItems.length === 0) return;
+
+        const optimisticState = buildTeacherVerificationPatch(
+          teacher.id,
+          changedItems.map((item) => ({
+            id: item.id,
+            dayIndex: item.dayIndex,
+            verified: shouldVerifyAll,
+          })),
+        );
+        setRphData(optimisticState);
+
+        Promise.allSettled(
+          changedItems.map((item) =>
+            callOwnerRelay('VERIFY_RPH', { rphId: item.id, shouldVerify: shouldVerifyAll }).then(() => item),
+          ),
+        ).then((results) => {
+          const failedItems = [];
+          results.forEach((result, index) => {
+            if (result.status !== 'fulfilled') {
+              failedItems.push(changedItems[index]);
+            }
+          });
+
+          if (failedItems.length === 0) return;
+
+          setRphData((prev) => {
+            const teacherRows = Array.isArray(prev[teacher.id]) ? prev[teacher.id] : [[], [], [], [], [], [], []];
+            const failedPatch = {};
+            failedItems.forEach((item) => {
+              if (!failedPatch[item.dayIndex]) {
+                failedPatch[item.dayIndex] = {};
+              }
+              failedPatch[item.dayIndex][item.id] = item.verified;
+            });
+
+            const revertedRows = teacherRows.map((row, rowIndex) => {
+              if (!failedPatch[rowIndex]) return row;
+              return (Array.isArray(row) ? row : []).map((entry) => {
+                if (!entry || typeof failedPatch[rowIndex][entry.id] === 'undefined') return entry;
+                return { ...entry, verified: failedPatch[rowIndex][entry.id] };
+              });
+            });
+
+            return {
+              ...prev,
+              [teacher.id]: revertedRows,
+            };
+          });
+
+          showPantauRelayError(
+            failedItems.length === changedItems.length
+              ? 'Semua pengesahan bagi guru ini gagal diproses.'
+              : `${failedItems.length} pengesahan gagal diproses untuk guru ini.`,
+          );
+        });
       };
 
       // Render logic and helpers...
@@ -1663,6 +1881,7 @@
                       ${isDone && IS_ADMIN ? html`
                         <div
                           onClick=${(e) => { e.stopPropagation(); toggleVerify(teacher.id, dayIndex, rph.id); }}
+                          title=${rph.verified ? "Buang Pengesahan" : "Sahkan RPH"}
                           className=${`w-4 h-4 rounded border cursor-pointer flex items-center justify-center transition-all ${rph.verified ? 'bg-blue-600 border-blue-600 shadow-sm' : 'bg-white/50 border-gray-400 hover:border-blue-500'}`}
                         >
                           ${rph.verified && html`<${IconCheck} size=${10} className="text-white" />`}
@@ -1704,6 +1923,23 @@
           }
         });
 
+        const completedItems = flatRPH.filter((item) => item && item.status === 'SELESAI');
+        const verifiedCount = completedItems.filter((item) => !!item.verified).length;
+        const unverifiedCount = Math.max(completedItems.length - verifiedCount, 0);
+        const verifierNameCounter = {};
+        completedItems.forEach((item) => {
+          if (!item || !item.verified) return;
+          var verifierName = String(item.nama_pengesah || item.emel_pengesah || '').trim();
+          if (!verifierName) return;
+          verifierNameCounter[verifierName] = (verifierNameCounter[verifierName] || 0) + 1;
+        });
+        const verifierName = Object.keys(verifierNameCounter).sort((a, b) => verifierNameCounter[b] - verifierNameCounter[a])[0] || '-';
+        const verificationSummary = {
+          verifiedCount: verifiedCount,
+          unverifiedCount: unverifiedCount,
+          verifierName: verifierName,
+        };
+
         // UNIFIED CACHE: Shared between 'download' and 'send'
         const cacheKey = `rph_doc_${teacher.id}_${currentWeekObj.value}`;
         const cached = getWithExpiry(cacheKey);
@@ -1713,6 +1949,7 @@
             status: 'loading',
             teacher: teacher,
             weekObj: currentWeekObj,
+            verificationSummary: verificationSummary,
             mode: mode
           });
 
@@ -1725,6 +1962,7 @@
                   name: cached.name,
                   teacher: teacher,
                   weekObj: currentWeekObj,
+                  verificationSummary: verificationSummary,
                   mode: mode
                 });
               } else {
@@ -1744,6 +1982,7 @@
           status: 'loading',
           teacher: teacher,
           weekObj: currentWeekObj,
+          verificationSummary: verificationSummary,
           mode: mode
         });
 
@@ -1758,6 +1997,7 @@
                 id: res.id, name: res.name,
                 teacher: teacher,
                 weekObj: currentWeekObj,
+                verificationSummary: verificationSummary,
                 mode: mode
               });
             } else {
@@ -1766,6 +2006,7 @@
                 message: res.message,
                 teacher: teacher,
                 weekObj: currentWeekObj,
+                verificationSummary: verificationSummary,
                 mode: mode
               });
             }
@@ -1776,6 +2017,7 @@
               message: err.message || "Ralat rangkaian.",
               teacher: teacher,
               weekObj: currentWeekObj,
+              verificationSummary: verificationSummary,
               mode: mode
             });
           })
@@ -1790,6 +2032,8 @@
         return filteredTeachers.map((teacher, tIdx) => {
           const teacherRPH = getTeacherWeekGrid(teacher.id);
           let done = 0, missing = 0, verified = 0;
+          const teacherVerifiableItems = getVisibleTeacherVerifiableItems(teacher.id);
+          const allVerifiedForTeacher = teacherVerifiableItems.length > 0 && teacherVerifiableItems.every((item) => item.verified);
 
           // Count completed RPH
           teacherRPH.forEach(list => {
@@ -1837,21 +2081,36 @@
                     </div>
                   </div>
                   ${done > 0 ?
-              html`<div className="flex gap-2 self-end mt-2 opacity-60 group-hover:opacity-100 transition-opacity">
-                      <button
-                        onClick=${(e) => { e.stopPropagation(); handleProcessRPH(teacher, null, false, 'send'); }}
-                        className="p-1 hover:bg-gray-100 rounded text-gray-500 hover:text-blue-600"
-                        title="Emel RPH"
-                      >
-                        <${IconMail} size=${14} />
-                      </button>
-                      <button
-                        onClick=${(e) => { e.stopPropagation(); handleProcessRPH(teacher); }}
-                        className="p-1 hover:bg-gray-100 rounded text-gray-500 hover:text-green-600"
-                        title="Muat Turun RPH"
-                      >
-                        <${IconDownload} size=${14} />
-                      </button>
+              html`<div className="flex items-center justify-between w-full self-end mt-2 opacity-60 group-hover:opacity-100 transition-opacity">
+                      <div className="flex items-center">
+                        ${IS_ADMIN ? html`
+                          <div className="inline-flex items-center px-2 py-1 rounded">
+                            <input
+                              type="checkbox"
+                              checked=${allVerifiedForTeacher}
+                              onChange=${(e) => { e.stopPropagation(); handleToggleVerifyAllForTeacher(teacher); }}
+                              className="h-3.5 w-3.5 rounded border-blue-600 text-blue-600 focus:ring-blue-500 cursor-pointer accent-blue-600"
+                            />
+                            <span className="ml-1 text-[10px] font-semibold text-blue-600 select-none pointer-events-none">Sah semua RPH</span>
+                          </div>
+                        ` : null}
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <button
+                          onClick=${(e) => { e.stopPropagation(); handleProcessRPH(teacher, null, false, 'send'); }}
+                          className="p-1 hover:bg-gray-100 rounded text-gray-500 hover:text-blue-600"
+                          title="Emel RPH"
+                        >
+                          <${IconMail} size=${14} />
+                        </button>
+                        <button
+                          onClick=${(e) => { e.stopPropagation(); handleProcessRPH(teacher); }}
+                          className="p-1 hover:bg-gray-100 rounded text-gray-500 hover:text-green-600"
+                          title="Muat Turun RPH"
+                        >
+                          <${IconDownload} size=${14} />
+                        </button>
+                      </div>
                     </div>`
               : null}
                 </div>
