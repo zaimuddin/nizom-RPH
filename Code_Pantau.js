@@ -185,6 +185,140 @@ function apiGetPemantauanData(weekValue, needWeeksData, clientWeeksCount) {
 /**
  * API: Pengesahan RPH
  */
+var PANTAU_FILTER_PREFS_KEY = 'RPH_PANTAU_FILTER_PREFS_V1';
+
+function getDefaultPantauFilterPreferences_() {
+  return {
+    rememberSubject: false,
+    rememberForm: false,
+    rememberTeacher: false,
+    filterSubject: [],
+    filterForm: [],
+    filterTeacherIds: [],
+  };
+}
+
+function normalizePantauStringArray_(value) {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+
+  var seen = {};
+  var result = [];
+
+  value.forEach(function (item) {
+    var str = String(item || '').trim();
+    if (!str || seen[str]) {
+      return;
+    }
+    seen[str] = true;
+    result.push(str);
+  });
+
+  return result;
+}
+
+function sanitizePantauFilterPreferences_(input) {
+  var source = input || {};
+  var legacyRemember = !!source.remember;
+
+  var rememberSubject = typeof source.rememberSubject === 'undefined' ? legacyRemember : !!source.rememberSubject;
+  var rememberForm = typeof source.rememberForm === 'undefined' ? legacyRemember : !!source.rememberForm;
+  var rememberTeacher = typeof source.rememberTeacher === 'undefined' ? legacyRemember : !!source.rememberTeacher;
+
+  return {
+    rememberSubject: rememberSubject,
+    rememberForm: rememberForm,
+    rememberTeacher: rememberTeacher,
+    filterSubject: normalizePantauStringArray_(source.filterSubject),
+    filterForm: normalizePantauStringArray_(source.filterForm),
+    filterTeacherIds: normalizePantauStringArray_(source.filterTeacherIds),
+  };
+}
+
+function apiGetPantauFilterPreferences() {
+  var userInfo = getUserInfoLightweight();
+  if (!canVerifyPantauUser_(userInfo)) {
+    return {
+      success: false,
+      data: null,
+      error: 'Akses Ditolak. Hanya Pengesah RPH, Pentadbir Sekolah, atau Pengurus nizom dibenarkan.',
+    };
+  }
+
+  try {
+    var props = PropertiesService.getUserProperties();
+    var raw = String(props.getProperty(PANTAU_FILTER_PREFS_KEY) || '').trim();
+    if (!raw) {
+      return {
+        success: true,
+        data: getDefaultPantauFilterPreferences_(),
+        error: null,
+      };
+    }
+
+    var parsed = JSON.parse(raw);
+    var safeData = sanitizePantauFilterPreferences_(parsed);
+    return {
+      success: true,
+      data: safeData,
+      error: null,
+    };
+  } catch (error) {
+    return {
+      success: false,
+      data: null,
+      error: 'Ralat mendapatkan tetapan tapisan Pantau: ' + error.message,
+    };
+  }
+}
+
+function apiSavePantauFilterPreferences(payloadJson) {
+  var userInfo = getUserInfoLightweight();
+  if (!canVerifyPantauUser_(userInfo)) {
+    return {
+      success: false,
+      data: null,
+      error: 'Akses Ditolak. Hanya Pengesah RPH, Pentadbir Sekolah, atau Pengurus nizom dibenarkan.',
+    };
+  }
+
+  try {
+    var payload = {};
+    if (typeof payloadJson === 'string' && payloadJson.trim()) {
+      payload = JSON.parse(payloadJson);
+    } else if (payloadJson && typeof payloadJson === 'object') {
+      payload = payloadJson;
+    }
+
+    var safeData = sanitizePantauFilterPreferences_(payload);
+    var props = PropertiesService.getUserProperties();
+    var hasAnyRememberEnabled = !!(safeData.rememberSubject || safeData.rememberForm || safeData.rememberTeacher);
+
+    if (!hasAnyRememberEnabled) {
+      props.deleteProperty(PANTAU_FILTER_PREFS_KEY);
+      return {
+        success: true,
+        data: getDefaultPantauFilterPreferences_(),
+        error: null,
+      };
+    }
+
+    props.setProperty(PANTAU_FILTER_PREFS_KEY, JSON.stringify(safeData));
+    return {
+      success: true,
+      data: safeData,
+      error: null,
+    };
+  } catch (error) {
+    return {
+      success: false,
+      data: null,
+      error: 'Ralat menyimpan tetapan tapisan Pantau: ' + error.message,
+    };
+  }
+}
+
 function canVerifyPantauUser_(userInfo) {
   return !!(userInfo && (userInfo.ia_pengesah_rph || userInfo.ia_pentadbir_sekolah || userInfo.ia_pengurus_nizom));
 }
