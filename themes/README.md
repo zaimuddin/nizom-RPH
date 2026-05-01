@@ -17,9 +17,12 @@ Folder ini mengandungi fail-fail CSS tema untuk sistem nizom RPH.
 
 ### 1. Tema Cerah (sedia ada)
 
-Dalam fail HTML, tambah tag `<link>` sebelum Tailwind CDN:
+Dalam fail HTML, tambah tag `<link>` **selepas** Tailwind CDN supaya override warna berjaya:
 
 ```html
+<!-- Tailwind CDN dahulu -->
+<script src="https://cdn.tailwindcss.com"></script>
+<!-- Kemudian tema nizom (selepas Tailwind) -->
 <link rel="stylesheet" href="themes/nizom-theme-light.css">
 ```
 
@@ -28,6 +31,7 @@ Dalam fail HTML, tambah tag `<link>` sebelum Tailwind CDN:
 Gantikan sahaja nama fail CSS tema. Contohnya untuk Obsidian:
 
 ```html
+<script src="https://cdn.tailwindcss.com"></script>
 <!-- Gantikan tema cerah dengan tema gelap pilihan -->
 <link rel="stylesheet" href="themes/nizom-theme-dark-obsidian.css">
 ```
@@ -120,7 +124,7 @@ Semua warna disimpan sebagai CSS custom properties dalam `:root`. Fail tema gela
 
 ## Nota Teknikal
 
-- Fail tema **tidak mengubah** stail Tailwind CSS untuk kelas-kelas yang tidak berkaitan warna
+- Fail tema mesti dimuatkan **selepas** Tailwind CDN supaya override kelas Tailwind berjaya
 - Kelas Tailwind seperti `bg-white`, `bg-gray-50`, `text-gray-900`, dan lain-lain dioverride dengan `!important` untuk memastikan tema berfungsi
-- Fail tema perlu dimuatkan **selepas** Tailwind CDN supaya override berjaya
+- Fail tema **tidak mengubah** stail Tailwind CSS untuk kelas-kelas yang tidak berkaitan warna
 - SweetAlert2, dropdown portal, dan komponen React utama turut disokong

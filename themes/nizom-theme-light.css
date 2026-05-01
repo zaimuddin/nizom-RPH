@@ -14,11 +14,10 @@
  *   - RPH_Rekod.html     (Rekod RPH)
  *   - RPH_Urusnizom.html (Pengurusan nizom)
  *
- * Cara penggunaan tema gelap:
- *   Gantikan fail ini dengan mana-mana satu daripada:
- *   - nizom-theme-dark-obsidian.css  (Gelap biru-hitam elegan)
- *   - nizom-theme-dark-charcoal.css  (Gelap neutral abu-abu)
- *   - nizom-theme-dark-midnight.css  (Gelap hangat zinc)
+ * Semua warna disimpan sebagai CSS custom properties dalam
+ * :root supaya mudah dioverride oleh fail tema gelap.
+ *
+ * Lihat themes/README.md untuk cara penggunaan tema gelap.
  * ============================================================
  */
 
