@@ -135,6 +135,23 @@
       animation: spin 2s linear infinite;
     }
 
+    .rph-image-crop-stage {
+      height: min(70vh, 640px);
+    }
+
+    .rph-image-crop-stage cropper-canvas {
+      width: 100% !important;
+      height: 100% !important;
+      max-width: none !important;
+      max-height: none !important;
+      display: block !important;
+    }
+
+    .rph-image-crop-stage cropper-image {
+      max-width: none !important;
+      max-height: none !important;
+    }
+
     /* Sticky Positioning */
     th.sticky-corner {
       z-index: 50;
@@ -214,6 +231,21 @@
       font-weight: 600;
     }
 
+    .day-footer-actions {
+      container-type: inline-size;
+      width: 100%;
+    }
+
+    .day-action-label {
+      display: none;
+    }
+
+    @container (min-width: 24rem) {
+      .day-action-label {
+        display: inline;
+      }
+    }
+
     @media (max-width: 768px) {
       .font-arabic {
         font-family: 'Noto Naskh Arabic', sans-serif;
@@ -244,102 +276,6 @@
       transition: opacity 0.2s;
     }
 
-    /* Static Shell Styles */
-    #static-shell {
-      min-height: 100vh;
-      background-color: #f8fafc;
-    }
-
-    #static-shell .header {
-      background-color: white;
-      border-bottom: 1px solid #e5e7eb;
-      box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1);
-      flex: none;
-      z-index: 50;
-    }
-
-    #static-shell .header-content {
-      max-width: 1400px;
-      margin: 0 auto;
-      padding: 0.75rem 1rem;
-    }
-
-    #static-shell .logo {
-      width: 3rem;
-      height: 2.25rem;
-      background: linear-gradient(to bottom right, #059669, #0d9488);
-      border-radius: 0.5rem;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
-      cursor: pointer;
-    }
-
-    #static-shell .logo-text {
-      color: white;
-      font-weight: 800;
-      font-size: 0.75rem;
-      letter-spacing: 0.05em;
-    }
-
-    #static-shell .brand-title {
-      font-size: 1.125rem;
-      font-weight: 800;
-      letter-spacing: -0.025em;
-      color: #1f2937;
-      line-height: 1;
-      margin: 0;
-    }
-
-    #static-shell .brand-title .highlight {
-      color: #059669;
-    }
-
-    #static-shell .brand-subtitle {
-      font-size: 0.625rem;
-      color: #6b7280;
-      font-weight: 500;
-      margin: 0;
-    }
-
-    #static-shell .user-badge {
-      background-color: #f3f4f6;
-      padding: 0.5rem 1rem;
-      border-radius: 0.5rem;
-      font-size: 0.875rem;
-      font-weight: 600;
-      color: #374151;
-    }
-
-    #static-shell .loading-content {
-      max-width: 1400px;
-      margin: 2rem auto;
-      padding: 0 1rem;
-    }
-
-    #static-shell .skeleton {
-      background-color: #e5e7eb;
-      border-radius: 0.5rem;
-      animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
-    }
-
-    @keyframes pulse {
-
-      0%,
-      100% {
-        opacity: 1;
-      }
-
-      50% {
-        opacity: 0.5;
-      }
-    }
-
-    #static-shell.hidden {
-      display: none;
-    }
-
     #root:empty {
       display: none;
     }
@@ -350,60 +286,10 @@
   <!-- Hidden div for safe server-to-client data injection -->
   <div id="app-config" data-app-url="<?= appUrl ?>" data-nama-sekolah="<?= namaSekolah ?>" style="display:none;"></div>
 
-  <!-- Static Shell - Instant Loading -->
-  <div id="static-shell">
-    <header class="header">
-      <div class="header-content">
-        <div style="display: flex; align-items: center; gap: 0.75rem;">
-          <div class="logo">
-            <span class="logo-text">nRPH</span>
-          </div>
-          <div>
-            <h1 class="brand-title">nizom <span class="highlight">Penulisan</span> RPH</h1>
-            <p id="school-name" class="brand-subtitle"></p>
-            <script>
-              document.getElementById('school-name').textContent = document.getElementById('app-config').getAttribute('data-nama-sekolah');
-            </script>
-          </div>
-        </div>
-      </div>
-    </header>
-    <main style="max-width: 1400px; margin: 2rem auto; padding: 0 1rem;">
-    </main>
-  </div>
-
-  <!-- React Root -->
   <div id="root"></div>
 
-  <script>
-    (function () {
-      function showReactApp() {
-        const staticShell = document.getElementById('static-shell');
-        const reactRoot = document.getElementById('root');
-        if (reactRoot && reactRoot.children.length > 0) {
-          staticShell.classList.add('hidden');
-          reactRoot.style.display = 'block';
-        }
-      }
-      const observer = new MutationObserver(function (mutations) {
-        mutations.forEach(function (mutation) {
-          if (mutation.addedNodes.length > 0) {
-            showReactApp();
-            observer.disconnect();
-          }
-        });
-      });
-      const rootElement = document.getElementById('root');
-      if (rootElement) {
-        observer.observe(rootElement, { childList: true });
-      }
-      setTimeout(function () {
-        if (rootElement && rootElement.children.length > 0) {
-          showReactApp();
-        }
-      }, 5000);
-    })();
-  </script>
+  <?!= include('SharedModuleMenu'); ?>
+  <?!= include('SharedWeeksCacheHelper'); ?>
 
   <script type="module">
     const { useState, useEffect, useRef, useLayoutEffect, useReducer, useMemo, useCallback, createContext, useContext } = React;
@@ -414,6 +300,55 @@
     const appConfig = document.getElementById('app-config');
     const APP_URL = appConfig.getAttribute('data-app-url');
     const NAMA_SEKOLAH = appConfig.getAttribute('data-nama-sekolah');
+
+    const CROPPER_JS_URL = 'https://unpkg.com/cropperjs@2.1.0/dist/cropper.min.js';
+    const IMAGE_ITEM_TOKEN_REGEX = /^\[\[IMG:([a-zA-Z0-9_-]{20,})\]\]$/;
+    let cropperAssetsPromise = null;
+
+    function loadCropperAssets() {
+      if (window.Cropper) {
+        return Promise.resolve();
+      }
+
+      if (cropperAssetsPromise) {
+        return cropperAssetsPromise;
+      }
+
+      cropperAssetsPromise = new Promise((resolve, reject) => {
+        const existingScript = document.querySelector('script[data-lib="cropper-js"]');
+        if (existingScript) {
+          if (window.Cropper || (window.Cropper && window.Cropper.default)) {
+            resolve();
+            return;
+          }
+          existingScript.addEventListener('load', () => {
+            if (window.Cropper || (window.Cropper && window.Cropper.default)) {
+              resolve();
+            } else {
+              reject(new Error('Cropper.js berjaya dimuat tetapi constructor tidak ditemui'));
+            }
+          });
+          existingScript.addEventListener('error', () => reject(new Error('Gagal memuatkan Cropper.js')));
+          return;
+        }
+
+        const script = document.createElement('script');
+        script.src = CROPPER_JS_URL;
+        script.defer = true;
+        script.setAttribute('data-lib', 'cropper-js');
+        script.onload = () => {
+          if (window.Cropper || (window.Cropper && window.Cropper.default)) {
+            resolve();
+          } else {
+            reject(new Error('Cropper.js berjaya dimuat tetapi constructor tidak ditemui'));
+          }
+        };
+        script.onerror = () => reject(new Error('Gagal memuatkan Cropper.js'));
+        document.body.appendChild(script);
+      });
+
+      return cropperAssetsPromise;
+    }
 
     // --- UTILITY: LOCALSTORAGE DENGAN EXPIRY ---
     // Tempoh sah: 21600 saat (6 jam)
@@ -466,6 +401,17 @@
 
     const isGlobalArabicLang = (lang) => {
       return (lang === 'Jawi' || lang === 'BA' || lang === 'Bahasa Arab');
+    };
+
+    const makeImageItemToken = (fileId) => `[[IMG:${String(fileId || '').trim()}]]`;
+    const extractImageFileIdFromToken = (value) => {
+      const match = String(value || '').trim().match(IMAGE_ITEM_TOKEN_REGEX);
+      return match ? match[1] : '';
+    };
+    const isImageItem = (item) => {
+      if (!item) return false;
+      if (item.type === 'image') return true;
+      return !!extractImageFileIdFromToken(item.value);
     };
 
     // --- PHASE 3: STATE MANAGEMENT OPTIMIZATION ---
@@ -597,6 +543,27 @@
         case 'SET_IS_SWITCHING_CONTEXT':
           return { ...state, isSwitchingContext: action.payload };
 
+        case 'SET_IMAGE_DATA_URL_MAP':
+          return { ...state, imageDataUrlMap: action.payload };
+
+        case 'MERGE_IMAGE_DATA_URL_MAP':
+          return { ...state, imageDataUrlMap: { ...state.imageDataUrlMap, ...action.payload } };
+
+        case 'SET_SHOW_IMAGE_MODAL':
+          return { ...state, showImageModal: action.payload };
+
+        case 'SET_IS_IMAGE_MODAL_LOADING':
+          return { ...state, isImageModalLoading: action.payload };
+
+        case 'SET_IS_IMAGE_UPLOADING':
+          return { ...state, isImageUploading: action.payload };
+
+        case 'SET_IMAGE_CROP_SOURCE':
+          return { ...state, imageCropSource: action.payload };
+
+        case 'SET_IMAGE_MODAL_TARGET':
+          return { ...state, imageModalTarget: action.payload };
+
         case 'RESET_TRANSLATION_STATE':
           return {
             ...state,
@@ -646,7 +613,13 @@
       mergeTargetIndex: null,
       isMerging: false,
       unsavedChanges: {},
-      isSwitchingContext: false
+      isSwitchingContext: false,
+      imageDataUrlMap: {},
+      showImageModal: false,
+      isImageModalLoading: false,
+      isImageUploading: false,
+      imageCropSource: '',
+      imageModalTarget: null
     };
 
     // --- 1. IKON SVG ---
@@ -669,6 +642,7 @@
     const IconClock = ({ size = 14, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" /></svg>`;
     const IconPen = ({ size = 14, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" /><path d="m15 5 4 4" /></svg>`;
     const IconUser = ({ size = 14, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>`;
+    const IconImage = ({ size = 16, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.5-3.5a2 2 0 0 0-2.8 0L6 20"/></svg>`;
     const IconMemoCircle = ({ size = 16, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /><line x1="16" x2="8" y1="13" y2="13" /><line x1="16" x2="8" y1="17" y2="17" /><polyline points="10 9 9 9 8 9" /></svg>`;
     const IconExchange = ({ size = 16, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><path d="M4 14v1a3 3 0 0 0 3 3h10" /><path d="m14 21 3-3-3-3" /><path d="M20 10V9a3 3 0 0 0-3-3H7" /><path d="m10 3-3 3 3 3" /></svg>`;
     const IconPuzzle = ({ size = 14, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}> <circle cx="18" cy="6" r="3" /> <circle cx="6" cy="12" r="3" /> <circle cx="18" cy="18" r="3" /> <path d="M8.8 11.2 15.2 6.8M8.8 12.8l6.4 4.4" /> </svg>`;
@@ -734,6 +708,73 @@
       { id: '1', subject: 'Memuatkan...', class: '...', edition: '...', colorSub: 'gray', colorCls: 'gray' },
     ];
 
+    const classBadgeColorSet = [
+      'red',
+      'orange',
+      'amber',
+      'yellow',
+      'lime',
+      'green',
+      'emerald',
+      'teal',
+      'cyan',
+      'sky',
+      'blue',
+      'indigo',
+      'violet',
+      'purple',
+      'fuchsia',
+      'pink',
+      'rose'
+    ];
+
+    const shuffleArray = (arr) => {
+      const cloned = arr.slice();
+      for (let i = cloned.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const temp = cloned[i];
+        cloned[i] = cloned[j];
+        cloned[j] = temp;
+      }
+      return cloned;
+    };
+
+    const buildRoundRobinColorMaps = (scheduleRows) => {
+      const shuffledColors = shuffleArray(classBadgeColorSet);
+      const subjectColorMap = {};
+      const classColorMap = {};
+
+      const uniqueSubjects = [];
+      const uniqueClasses = [];
+
+      (scheduleRows || []).forEach((row) => {
+        const subjectName = (row && row.subject ? String(row.subject) : '').trim();
+        const className = (row && row.className ? String(row.className) : '').trim();
+
+        if (subjectName && !uniqueSubjects.includes(subjectName)) {
+          uniqueSubjects.push(subjectName);
+        }
+        if (className && !uniqueClasses.includes(className)) {
+          uniqueClasses.push(className);
+        }
+      });
+
+      const combinedNames = uniqueSubjects
+        .map((name) => ({ type: 'subject', name }))
+        .concat(uniqueClasses.map((name) => ({ type: 'class', name })));
+
+      combinedNames.forEach((item, index) => {
+        const color = shuffledColors[index % shuffledColors.length];
+        if (item.type === 'subject') {
+          subjectColorMap[item.name] = color;
+        } else {
+          classColorMap[item.name] = color;
+        }
+      });
+
+      return { subjectColorMap, classColorMap };
+    };
+
     const daysDictionary = {
       'BM': ['AHAD', 'ISNIN', 'SELASA', 'RABU', 'KHAMIS', 'JUMAAT', 'SABTU'],
       'BI': ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'],
@@ -753,9 +794,163 @@
           return;
         }
         google.script.run
-          .withSuccessHandler(resolve)
+          .withSuccessHandler((result) => {
+            if (result && typeof result === 'object' && result.success === false) {
+              reject(new Error(result.message || 'Panggilan AI gagal.'));
+              return;
+            }
+            if (result && typeof result === 'object' && result.success === true && typeof result.text === 'string') {
+              reject(new Error('Respons AI bukan JSON yang sah.'));
+              return;
+            }
+            resolve(result);
+          })
           .withFailureHandler(reject)
           .apiCallGemini(prompt, functionType || null);
+      });
+    };
+
+    const escapeHtml = (value) => String(value || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+
+    const getTechnicalErrorDetails = (error) => {
+      if (!error) return 'Ralat tidak diketahui.';
+      if (typeof error === 'string') return error;
+      if (error.message) return String(error.message);
+      try {
+        return JSON.stringify(error, null, 2);
+      } catch (jsonErr) {
+        return String(error);
+      }
+    };
+
+    const copyTextToClipboard = async (text) => {
+      const value = String(text || '');
+
+      if (navigator && navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(value);
+        return;
+      }
+
+      const temp = document.createElement('textarea');
+      temp.value = value;
+      temp.setAttribute('readonly', '');
+      temp.style.position = 'fixed';
+      temp.style.opacity = '0';
+      temp.style.left = '-9999px';
+      document.body.appendChild(temp);
+      temp.focus();
+      temp.select();
+      var ok = false;
+      try {
+        ok = document.execCommand('copy');
+      } finally {
+        document.body.removeChild(temp);
+      }
+
+      if (!ok) {
+        throw new Error('Copy command tidak berjaya.');
+      }
+    };
+
+    const readTextFromClipboard = async () => {
+      if (!(navigator && navigator.clipboard && navigator.clipboard.readText)) {
+        throw new Error('Akses clipboard teks tidak tersedia pada pelayar ini.');
+      }
+
+      return navigator.clipboard.readText();
+    };
+
+    const SWAL_OVERLAY_Z_INDEX = 110000;
+    const fireOverlaySafeSwal = (options) => {
+      const originalDidOpen = options && options.didOpen;
+      return Swal.fire({
+        target: document.body,
+        ...options,
+        didOpen: (popup) => {
+          const container = Swal.getContainer();
+          if (container) {
+            container.style.zIndex = String(SWAL_OVERLAY_Z_INDEX);
+          }
+
+          const popupContainer = popup && popup.parentElement;
+          if (popupContainer) {
+            popupContainer.style.zIndex = String(SWAL_OVERLAY_Z_INDEX);
+          }
+
+          if (typeof originalDidOpen === 'function') {
+            originalDidOpen(popup);
+          }
+        },
+      });
+    };
+
+    const showTechnicalAiError = (title, summaryText, error, hintText = '', retryAction = null) => {
+      const technical = getTechnicalErrorDetails(error);
+      const hintHtml = hintText
+        ? `<p style="margin:8px 0 0;color:#6b7280;font-size:12px;">${escapeHtml(hintText)}</p>`
+        : '';
+      const copyPayload = `${title}\n${summaryText}\n\nButiran teknikal ralat:\n${technical}`;
+      const hasRetry = !!(retryAction && typeof retryAction.onRetry === 'function');
+
+      fireOverlaySafeSwal({
+        icon: 'error',
+        title,
+        html: `<div style="text-align:left;">\
+          <p style="margin:0 0 8px;">${escapeHtml(summaryText)}</p>\
+          ${hintHtml}\
+          <details style="margin-top:10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:8px;">\
+            <summary style="cursor:pointer;font-weight:700;color:#334155;">Butiran teknikal ralat</summary>\
+            <pre style="margin:8px 0 0;white-space:pre-wrap;word-break:break-word;font-size:12px;color:#0f172a;max-height:220px;overflow:auto;">${escapeHtml(technical)}</pre>\
+          </details>\
+        </div>`,
+        showCancelButton: true,
+        showDenyButton: hasRetry,
+        confirmButtonText: 'Salin Butiran Teknikal',
+        denyButtonText: 'Cuba Lagi',
+        cancelButtonText: 'Tutup',
+        confirmButtonColor: '#dc2626',
+        denyButtonColor: '#0f766e',
+        cancelButtonColor: '#64748b',
+        width: 720,
+      }).then(async (result) => {
+        if (result.isDenied && hasRetry) {
+          try {
+            await retryAction.onRetry();
+          } catch (retryErr) {
+            fireOverlaySafeSwal({
+              icon: 'error',
+              title: 'Cuba Lagi Gagal',
+              text: getTechnicalErrorDetails(retryErr),
+            });
+          }
+          return;
+        }
+
+        if (!result.isConfirmed) return;
+
+        try {
+          await copyTextToClipboard(copyPayload);
+          fireOverlaySafeSwal({
+            icon: 'success',
+            title: 'Disalin',
+            text: 'Butiran teknikal telah disalin ke clipboard.',
+            toast: true,
+            position: 'top-end',
+            showConfirmButton: false,
+            timer: 2500,
+          });
+        } catch (copyErr) {
+          fireOverlaySafeSwal({
+            icon: 'error',
+            title: 'Gagal Salin',
+            text: getTechnicalErrorDetails(copyErr),
+          });
+        }
       });
     };
 
@@ -796,17 +991,20 @@
     }
 
     // DIKEMASKINI: MultiSelectTransfer Menggunakan Font Global Mengikut Group Bahasa
-    function MultiSelectTransfer({ options, onTransfer, placeholder = "Pilih...", variant = "default", disabled = false }) {
+    function MultiSelectTransfer({ options, onTransfer, onAddImageItem = null, placeholder = "Pilih...", variant = "default", disabled = false }) {
       const [isOpen, setIsOpen] = useState(false);
       const [selectedTemp, setSelectedTemp] = useState([]);
+      const [collapsedGroups, setCollapsedGroups] = useState({});
       const containerRef = useRef(null);
       const [coords, setCoords] = useState({ top: 0, left: 0, width: 0 });
       const [maxHeightStr, setMaxHeightStr] = useState('240px');
       const updateCoords = () => { if (containerRef.current) { const rect = containerRef.current.getBoundingClientRect(); let targetWidth = rect.width; let targetLeft = rect.left; let targetTop = rect.bottom; if (variant === 'floating') { const cell = containerRef.current.closest('td'); if (cell) { const cellRect = cell.getBoundingClientRect(); targetWidth = cellRect.width; targetLeft = cellRect.left; targetTop = rect.bottom; } } else if (variant === 'sidebar') { const stickyHeader = containerRef.current.closest('th'); if (stickyHeader) { const headerRect = stickyHeader.getBoundingClientRect(); targetWidth = headerRect.width; targetLeft = headerRect.left; targetTop = rect.bottom; } } const availableHeight = window.innerHeight - (targetTop - window.scrollY) - 60; const calculatedMaxHeight = Math.max(availableHeight, 240); setMaxHeightStr(`${calculatedMaxHeight}px`); setCoords({ top: targetTop + window.scrollY, left: targetLeft + window.scrollX, width: targetWidth }); } };
       useEffect(() => { if (isOpen) { updateCoords(); window.addEventListener('scroll', updateCoords, true); window.addEventListener('resize', updateCoords); } return () => { window.removeEventListener('scroll', updateCoords, true); window.removeEventListener('resize', updateCoords); }; }, [isOpen]);
-      useEffect(() => { const handleClick = (e) => { if (containerRef.current && !containerRef.current.contains(e.target)) { const portal = document.getElementById('multiselect-portal-' + containerRef.current?.id); if (!portal || !portal.contains(e.target)) { handleClose(); } } }; document.addEventListener("mousedown", handleClick); return () => document.removeEventListener("mousedown", handleClick); }, [isOpen]);
-      const handleClose = () => { setIsOpen(false); if (selectedTemp.length > 0) { onTransfer(selectedTemp); setSelectedTemp([]); } };
-      const toggleOption = (option) => { if (selectedTemp.includes(option)) { setSelectedTemp(selectedTemp.filter(t => t !== option)); } else { setSelectedTemp([...selectedTemp, option]); } };
+      const handleDismiss = () => { setIsOpen(false); setSelectedTemp([]); };
+      const handleConfirm = () => { const pendingSelections = selectedTemp.slice(); setIsOpen(false); setSelectedTemp([]); if (pendingSelections.length > 0) { onTransfer(pendingSelections); } };
+      useEffect(() => { if (!isOpen) { return undefined; } const handleClick = (e) => { if (containerRef.current && !containerRef.current.contains(e.target)) { const portal = document.getElementById('multiselect-portal-' + containerRef.current?.id); if (!portal || !portal.contains(e.target)) { handleDismiss(); } } }; document.addEventListener("mousedown", handleClick); return () => document.removeEventListener("mousedown", handleClick); }, [isOpen, selectedTemp]);
+      const toggleOption = (option) => { setSelectedTemp((current) => current.includes(option) ? current.filter(t => t !== option) : [...current, option]); };
+      const toggleGroupCollapse = (groupTitle) => { setCollapsedGroups((current) => ({ ...current, [groupTitle]: !current[groupTitle] })); };
       const uniqueId = useRef(Math.random().toString(36).substr(2, 9));
 
       // Logik Rendering Item (Menggunakan getGlobalFontClass)
@@ -823,10 +1021,21 @@
             else if (groupTitle === 'Bahasa Cina') fontClass = getGlobalFontClass('BC');
             else if (groupTitle === 'Bahasa Tamil') fontClass = getGlobalFontClass('BT');
 
+            const isCollapsed = !!collapsedGroups[groupTitle];
+
             return html`
               <div key=${groupIdx}>
-                <div className="bg-gray-100 px-3 py-1.5 text-[10px] font-black text-gray-500 uppercase sticky top-0 border-b border-gray-200"> ${groupTitle} </div>
-                ${groupItems.map((option, idx) => renderSingleItem(option, `${groupIdx}-${idx}`, fontClass))}
+                <button
+                  type="button"
+                  onClick=${() => toggleGroupCollapse(groupTitle)}
+                  className="w-full bg-gray-100 px-3 py-1.5 text-[10px] font-black text-gray-500 uppercase sticky top-0 border-b border-gray-200 flex items-center justify-between gap-2 hover:bg-gray-200 transition-colors"
+                >
+                  <span>${groupTitle}</span>
+                  <span className=${`transition-transform ${isCollapsed ? '' : 'rotate-180'}`}>
+                    <${IconChevronDown} size=${12} className="text-gray-500" />
+                  </span>
+                </button>
+                ${!isCollapsed && groupItems.map((option, idx) => renderSingleItem(option, `${groupIdx}-${idx}`, fontClass))}
               </div>
             `;
           });
@@ -845,14 +1054,14 @@
         `;
       };
 
-      const dropdownMenu = isOpen ? createPortal(html`<div id=${`multiselect-portal-${containerRef.current?.id}`} className="absolute z-[9999] bg-white border-2 border-gray-300 rounded-lg shadow-xl overflow-y-auto custom-scrollbar" style=${{ top: coords.top + 2, left: coords.left, width: coords.width, maxHeight: maxHeightStr }} > <div className="sticky top-0 bg-gray-50 border-b border-gray-200 px-3 py-2 flex items-center justify-between z-10"> <span className="text-xs font-bold text-gray-500 uppercase">Pilih & Tambah</span> <div className="flex gap-1"> <button onClick=${() => onTransfer([""])} className="text-blue-600 hover:text-blue-800 bg-blue-50 p-1 rounded-full border border-blue-200" title="Tambah Kotak Kosong"><${IconTextbox} size=${16} /></button> <button onClick=${handleClose} className="text-green-600 hover:text-green-800 bg-green-50 p-1 rounded-full border border-green-200" title="Sahkan Pilihan"><${IconCheck} size=${16} /></button> </div> </div> ${renderItems()} </div>`, document.body) : null;
-      if (variant === 'floating') { return html`<div ref=${containerRef} id=${uniqueId.current} className="absolute top-0 right-0 z-10 floating-plus-btn"> <button onClick=${() => !disabled && setIsOpen(!isOpen)} disabled=${disabled} className=${`p-1.5 rounded shadow-sm transition-all ${disabled ? 'bg-gray-200 text-gray-400 cursor-not-allowed' : 'bg-green-100 text-green-700 hover:bg-green-200'}`} title=${disabled ? "Tidak aktif" : "Tambah poin..."} > <${IconPlus} size=${16} /> </button> ${dropdownMenu} </div>`; }
-      if (variant === 'sidebar') { return html`<div ref=${containerRef} id=${uniqueId.current}> <button onClick=${() => !disabled && setIsOpen(!isOpen)} disabled=${disabled} className=${`p-1.5 bg-green-100 text-green-700 rounded hover:bg-green-200 transition-colors ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`} title="Tambah Baris" > <${IconPlus} size=${14} /> </button> ${dropdownMenu} </div>`; }
-      return html`<div ref=${containerRef} id=${uniqueId.current} className="relative w-full mb-2"> <button onClick=${() => !disabled && setIsOpen(!isOpen)} disabled=${disabled} className=${`w-full px-3 py-2 border border-gray-300 hover:border-blue-400 rounded-lg bg-white text-left text-sm flex items-center justify-between gap-2 shadow-sm transition-all ${disabled ? 'bg-gray-100 cursor-not-allowed' : ''}`} > <span className="text-gray-500 italic truncate">${placeholder}</span> <${IconChevronDown} size=${16} className="text-gray-400" /> </button> ${dropdownMenu} </div>`;
+      const dropdownMenu = isOpen ? createPortal(html`<div id=${`multiselect-portal-${containerRef.current?.id}`} className="absolute z-[9999] bg-white border-2 border-gray-300 rounded-lg shadow-xl overflow-y-auto custom-scrollbar" style=${{ top: coords.top + 2, left: coords.left, width: coords.width, maxHeight: maxHeightStr }} > <div className="sticky top-0 bg-gray-50 border-b border-gray-200 px-3 py-2 flex items-center justify-between z-10"> <span className="text-xs font-bold text-gray-500 uppercase">Pilih & Tambah</span> <div className="flex gap-1"> ${variant === 'floating' && onAddImageItem && html`<button onClick=${(e) => { e.preventDefault(); e.stopPropagation(); onAddImageItem(); }} className="text-indigo-600 hover:text-indigo-800 bg-indigo-50 p-1 rounded-full border border-indigo-200" title="Tambah item imej"><${IconImage} size=${16} /></button>`} <button onClick=${(e) => { e.preventDefault(); e.stopPropagation(); onTransfer([""]); }} className="text-blue-600 hover:text-blue-800 bg-blue-50 p-1 rounded-full border border-blue-200" title="Tambah Kotak Kosong"><${IconTextbox} size=${16} /></button> <button onClick=${handleConfirm} className="text-green-600 hover:text-green-800 bg-green-50 p-1 rounded-full border border-green-200" title="Sahkan Pilihan"><${IconCheck} size=${16} /></button> </div> </div> ${renderItems()} </div>`, document.body) : null;
+      if (variant === 'floating') { return html`<div ref=${containerRef} id=${uniqueId.current} className="absolute top-0 right-0 z-10 floating-plus-btn"> <button onClick=${() => !disabled && (isOpen ? handleDismiss() : setIsOpen(true))} disabled=${disabled} className=${`p-1.5 rounded shadow-sm transition-all ${disabled ? 'bg-gray-200 text-gray-400 cursor-not-allowed' : 'bg-green-100 text-green-700 hover:bg-green-200'}`} title=${disabled ? "Tidak aktif" : "Tambah poin..."} > <${IconPlus} size=${16} /> </button> ${dropdownMenu} </div>`; }
+      if (variant === 'sidebar') { return html`<div ref=${containerRef} id=${uniqueId.current}> <button onClick=${() => !disabled && (isOpen ? handleDismiss() : setIsOpen(true))} disabled=${disabled} className=${`p-1.5 bg-green-100 text-green-700 rounded hover:bg-green-200 transition-colors ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`} title="Tambah Baris" > <${IconPlus} size=${14} /> </button> ${dropdownMenu} </div>`; }
+      return html`<div ref=${containerRef} id=${uniqueId.current} className="relative w-full mb-2"> <button onClick=${() => !disabled && (isOpen ? handleDismiss() : setIsOpen(true))} disabled=${disabled} className=${`w-full px-3 py-2 border border-gray-300 hover:border-blue-400 rounded-lg bg-white text-left text-sm flex items-center justify-between gap-2 shadow-sm transition-all ${disabled ? 'bg-gray-100 cursor-not-allowed' : ''}`} > <span className="text-gray-500 italic truncate">${placeholder}</span> <${IconChevronDown} size=${16} className="text-gray-400" /> </button> ${dropdownMenu} </div>`;
     }
 
     // DIKEMASKINI: InputItem Menggunakan requestAnimationFrame dalam useLayoutEffect untuk Resize Textarea yang Tepat
-    function InputItem({ item, colIndex, rowId, itemIndex, onChange, onCheck, isDeleteMode, onDragStart, onDragOver, onDrop, onDragEnter, onDragLeave, textDirection, fontClass, disabled, isDragTarget }) {
+    function InputItem({ item, colIndex, rowId, itemIndex, onChange, onCheck, isDeleteMode, onDragStart, onDragOver, onDrop, onDragEnter, onDragLeave, onTouchDragStart, onTouchDragMove, onTouchDragEnd, textDirection, fontClass, disabled, isDragTarget }) {
       const textareaRef = useRef(null);
 
       // Auto-resize logic dengan requestAnimationFrame untuk memastikan DOM sudah dirender sepenuhnya
@@ -871,27 +1080,61 @@
         const dragData = { colIndex, rowId, itemIndex, itemData: item, dragId };
         e.dataTransfer.setData('application/json', JSON.stringify(dragData));
         e.dataTransfer.effectAllowed = 'copyMove';
+
+        const dragPreviewEl = document.createElement('div');
+        dragPreviewEl.style.position = 'fixed';
+        dragPreviewEl.style.top = '-1000px';
+        dragPreviewEl.style.left = '-1000px';
+        dragPreviewEl.style.pointerEvents = 'none';
+        dragPreviewEl.style.zIndex = '99999';
+        dragPreviewEl.style.background = '#ffffff';
+        dragPreviewEl.style.border = '1px solid #dbeafe';
+        dragPreviewEl.style.borderRadius = '8px';
+        dragPreviewEl.style.padding = '6px 10px';
+        dragPreviewEl.style.boxShadow = '0 6px 18px rgba(15, 23, 42, 0.18)';
+        dragPreviewEl.style.fontSize = '12px';
+        dragPreviewEl.style.color = '#1f2937';
+        dragPreviewEl.style.maxWidth = '260px';
+        dragPreviewEl.style.whiteSpace = 'nowrap';
+        dragPreviewEl.style.overflow = 'hidden';
+        dragPreviewEl.style.textOverflow = 'ellipsis';
+        dragPreviewEl.textContent = (item.value || 'Item RPH').replace(/\s+/g, ' ').trim() || 'Item RPH';
+        document.body.appendChild(dragPreviewEl);
+        e.dataTransfer.setDragImage(dragPreviewEl, 16, 16);
+        setTimeout(() => {
+          if (dragPreviewEl && dragPreviewEl.parentNode) {
+            dragPreviewEl.parentNode.removeChild(dragPreviewEl);
+          }
+        }, 0);
+
         onDragStart(dragData);
       };
 
       // TOUCH HANDLERS
       const handleTouchStart = (e) => {
         if (disabled || isDeleteMode) return;
-        // e.preventDefault();
+        const touch = e.touches && e.touches[0];
         const dragId = Date.now();
         const dragData = { colIndex, rowId, itemIndex, itemData: item, dragId };
         onDragStart(dragData);
+        if (touch && onTouchDragStart) {
+          onTouchDragStart({ type: 'text', text: item.value || 'Item RPH' }, touch.clientX, touch.clientY);
+        }
       };
 
       const handleTouchMove = (e) => {
         if (disabled || isDeleteMode) return;
         const touch = e.touches[0];
+        if (touch && onTouchDragMove) {
+          onTouchDragMove(touch.clientX, touch.clientY);
+        }
         const target = document.elementFromPoint(touch.clientX, touch.clientY);
-        const itemWrapper = target?.closest('[data-col]');
+        const itemWrapper = target?.closest('[data-col], [data-drop-col]');
         if (itemWrapper) {
-          const tCol = parseInt(itemWrapper.getAttribute('data-col'));
-          const tRow = itemWrapper.getAttribute('data-row');
-          const tIdx = parseInt(itemWrapper.getAttribute('data-idx'));
+          const hasItemIndex = itemWrapper.hasAttribute('data-idx');
+          const tCol = parseInt(itemWrapper.getAttribute(hasItemIndex ? 'data-col' : 'data-drop-col'));
+          const tRow = itemWrapper.getAttribute(hasItemIndex ? 'data-row' : 'data-drop-row');
+          const tIdx = hasItemIndex ? parseInt(itemWrapper.getAttribute('data-idx')) : parseInt(itemWrapper.getAttribute('data-drop-count') || '0');
           onDragOver({ preventDefault: () => { } }, tCol, tRow, tIdx);
         }
       };
@@ -899,18 +1142,16 @@
       const handleTouchEnd = (e) => {
         if (disabled || isDeleteMode) return;
         const touch = e.changedTouches[0];
+        if (onTouchDragEnd) {
+          onTouchDragEnd();
+        }
         const target = document.elementFromPoint(touch.clientX, touch.clientY);
-        const itemWrapper = target?.closest('[data-col]');
+        const itemWrapper = target?.closest('[data-col], [data-drop-col]');
         if (itemWrapper) {
-          const tCol = parseInt(itemWrapper.getAttribute('data-col'));
-          const tRow = itemWrapper.getAttribute('data-row');
-          const tIdx = parseInt(itemWrapper.getAttribute('data-idx'));
-
-          // Need to retrieve original Drag ID from the parent component via context or re-pass it is tricky in TouchEnd without persistence.
-          // SIMPLIFICATION: We rely on the draggedItem state in parent which should have the ID.
-          // But we want to call onDrop with correct params.
-          // Constructing dummy srcData here is risky if we need ID.
-          // Let's pass a special flag to tell parent "use your current draggedItem"
+          const hasItemIndex = itemWrapper.hasAttribute('data-idx');
+          const tCol = parseInt(itemWrapper.getAttribute(hasItemIndex ? 'data-col' : 'data-drop-col'));
+          const tRow = itemWrapper.getAttribute(hasItemIndex ? 'data-row' : 'data-drop-row');
+          const tIdx = hasItemIndex ? parseInt(itemWrapper.getAttribute('data-idx')) : parseInt(itemWrapper.getAttribute('data-drop-count') || '0');
           onDrop({ isTouchDrop: true }, tCol, tRow, tIdx);
         }
       };
@@ -932,6 +1173,143 @@
             className=${`auto-textarea block w-full px-2 py-1.5 text-sm rounded-lg border outline-none transition-all leading-relaxed shadow-sm flex-1 ${fontClass} ${disabled ? 'bg-gray-100 text-gray-500 border-gray-200 cursor-not-allowed' : (item.checked ? 'bg-red-50 text-gray-800 border-red-500 focus:ring-2 focus:ring-red-100 focus:border-red-500 hover:bg-red-50' : 'bg-gray-50 text-gray-800 border-gray-200 focus:ring-2 focus:ring-blue-100 focus:border-blue-400 hover:bg-white')}`}
           />
           <div draggable=${!isDeleteMode && !disabled} onDragStart=${handleDragStart} onTouchStart=${handleTouchStart} onTouchMove=${handleTouchMove} onTouchEnd=${handleTouchEnd} className=${` w-8 self-stretch flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity pt-2 ${isDeleteMode || disabled ? 'cursor-default' : 'drag-handle cursor-grab active:cursor-grabbing hover:bg-gray-100 rounded-r'} `} style=${{ touchAction: 'none' }} title="Seret">
+            ${!isDeleteMode && !disabled && html`<${IconGrip} size=${18} className="text-gray-400" />`}
+          </div>
+        </div>
+      `;
+    }
+
+    function InputImej({ item, colIndex, rowId, itemIndex, isDeleteMode, onCheck, onDragStart, onDragOver, onDrop, onDragEnter, onDragLeave, onTouchDragStart, onTouchDragMove, onTouchDragEnd, disabled, isDragTarget, imageDataUrl, onOpenEditor }) {
+      const dragIdRef = useRef(null);
+
+      const handleDragStart = (e) => {
+        if (disabled || isDeleteMode) return;
+        dragIdRef.current = `drag-${Date.now()}-${Math.random()}`;
+        const dragData = {
+          colIndex,
+          rowId,
+          itemIndex,
+          itemData: item,
+          dragId: dragIdRef.current,
+        };
+        e.dataTransfer.effectAllowed = 'copyMove';
+        e.dataTransfer.setData('application/json', JSON.stringify(dragData));
+
+        const dragPreviewEl = document.createElement('div');
+        dragPreviewEl.style.position = 'fixed';
+        dragPreviewEl.style.top = '-1000px';
+        dragPreviewEl.style.left = '-1000px';
+        dragPreviewEl.style.pointerEvents = 'none';
+        dragPreviewEl.style.zIndex = '99999';
+        dragPreviewEl.style.background = '#ffffff';
+        dragPreviewEl.style.border = '1px solid #dbeafe';
+        dragPreviewEl.style.borderRadius = '10px';
+        dragPreviewEl.style.padding = '6px';
+        dragPreviewEl.style.boxShadow = '0 6px 18px rgba(15, 23, 42, 0.18)';
+        const img = document.createElement('img');
+        img.src = imageDataUrl || '';
+        img.alt = 'Imej RPH';
+        img.style.maxWidth = '88px';
+        img.style.maxHeight = '88px';
+        img.style.objectFit = 'contain';
+        img.style.display = 'block';
+        if (imageDataUrl) {
+          dragPreviewEl.appendChild(img);
+        } else {
+          const txt = document.createElement('div');
+          txt.textContent = 'Item Imej';
+          txt.style.fontSize = '12px';
+          txt.style.color = '#1f2937';
+          txt.style.padding = '4px 8px';
+          dragPreviewEl.appendChild(txt);
+        }
+        document.body.appendChild(dragPreviewEl);
+        e.dataTransfer.setDragImage(dragPreviewEl, 16, 16);
+        setTimeout(() => {
+          if (dragPreviewEl && dragPreviewEl.parentNode) {
+            dragPreviewEl.parentNode.removeChild(dragPreviewEl);
+          }
+        }, 0);
+
+        onDragStart(dragData);
+      };
+
+      const handleTouchStart = (e) => {
+        if (disabled || isDeleteMode) return;
+        const touch = e.touches && e.touches[0];
+        dragIdRef.current = `drag-${Date.now()}-${Math.random()}`;
+        const dragData = {
+          colIndex,
+          rowId,
+          itemIndex,
+          itemData: item,
+          dragId: dragIdRef.current,
+        };
+        onDragStart(dragData);
+        if (touch && onTouchDragStart) {
+          onTouchDragStart({ type: 'image', text: 'Item Imej', imageDataUrl: imageDataUrl || '' }, touch.clientX, touch.clientY);
+        }
+      };
+
+      const handleTouchMove = (e) => {
+        if (disabled || isDeleteMode) return;
+        const touch = e.touches[0];
+        if (touch && onTouchDragMove) {
+          onTouchDragMove(touch.clientX, touch.clientY);
+        }
+        const target = document.elementFromPoint(touch.clientX, touch.clientY);
+        const itemWrapper = target?.closest('[data-col], [data-drop-col]');
+        if (itemWrapper) {
+          const hasItemIndex = itemWrapper.hasAttribute('data-idx');
+          const tCol = parseInt(itemWrapper.getAttribute(hasItemIndex ? 'data-col' : 'data-drop-col'));
+          const tRow = itemWrapper.getAttribute(hasItemIndex ? 'data-row' : 'data-drop-row');
+          const tIdx = hasItemIndex ? parseInt(itemWrapper.getAttribute('data-idx')) : parseInt(itemWrapper.getAttribute('data-drop-count') || '0');
+          onDragOver({ preventDefault: () => { } }, tCol, tRow, tIdx);
+        }
+      };
+
+      const handleTouchEnd = (e) => {
+        if (disabled || isDeleteMode) return;
+        const touch = e.changedTouches[0];
+        if (onTouchDragEnd) {
+          onTouchDragEnd();
+        }
+        const target = document.elementFromPoint(touch.clientX, touch.clientY);
+        const itemWrapper = target?.closest('[data-col], [data-drop-col]');
+        if (itemWrapper) {
+          const hasItemIndex = itemWrapper.hasAttribute('data-idx');
+          const tCol = parseInt(itemWrapper.getAttribute(hasItemIndex ? 'data-col' : 'data-drop-col'));
+          const tRow = itemWrapper.getAttribute(hasItemIndex ? 'data-row' : 'data-drop-row');
+          const tIdx = hasItemIndex ? parseInt(itemWrapper.getAttribute('data-idx')) : parseInt(itemWrapper.getAttribute('data-drop-count') || '0');
+          onDrop({ isTouchDrop: true }, tCol, tRow, tIdx);
+        }
+      };
+
+      const handleOpenEditor = () => {
+        if (disabled) return;
+        onOpenEditor();
+      };
+
+      return html`
+        <div data-col=${colIndex} data-row=${rowId} data-idx=${itemIndex} className=${`flex items-start gap-2 mb-2 group transition-all duration-300 relative ${isDragTarget ? 'border-t-4 border-blue-500 pt-1' : ''}`} onDragOver=${(e) => { e.preventDefault(); onDragOver(e, colIndex, rowId, itemIndex); }} onDragEnter=${(e) => onDragEnter(e, colIndex, rowId, itemIndex)} onDragLeave=${onDragLeave} onDrop=${(e) => { e.preventDefault(); const data = e.dataTransfer.getData('application/json'); if (data) onDrop(JSON.parse(data), colIndex, rowId, itemIndex); }}>
+          ${isDeleteMode && html`
+            <div className="pt-2 animate-scaleIn">
+              <input type="checkbox" checked=${item.checked} onChange=${onCheck} className="w-4 h-4 text-red-600 rounded border-gray-300 focus:ring-red-500 cursor-pointer" />
+            </div>
+          `}
+          <div className="relative flex-1 rounded-lg border border-gray-200 bg-white p-2 hover:border-indigo-300 transition-colors min-h-[96px] flex items-center justify-center">
+            ${imageDataUrl ? html`
+              <img src=${imageDataUrl} alt="Imej RPH" className="max-h-[100px] w-auto rounded-md object-contain border border-slate-100 mx-auto" />
+            ` : html`
+              <div className="w-16 h-16 rounded-md border border-dashed border-slate-300 bg-slate-50 flex items-center justify-center text-slate-400 mx-auto">
+                <${IconImage} size=${28} />
+              </div>
+            `}
+            <button type="button" onClick=${handleOpenEditor} disabled=${disabled} className="absolute top-1 right-1 h-7 w-7 rounded-full bg-indigo-600 text-white border-2 border-white shadow opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity disabled:opacity-40 flex items-center justify-center p-0" title="Pilih atau ganti imej" aria-label="Pilih atau ganti imej">
+              <${IconImage} size=${14} />
+            </button>
+          </div>
+          <div draggable=${!isDeleteMode && !disabled} onDragStart=${handleDragStart} onTouchStart=${handleTouchStart} onTouchMove=${handleTouchMove} onTouchEnd=${handleTouchEnd} className=${`w-8 self-stretch flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity pt-2 ${isDeleteMode || disabled ? 'cursor-default' : 'drag-handle cursor-grab active:cursor-grabbing hover:bg-gray-100 rounded-r'}`} style=${{ touchAction: 'none' }} title="Seret">
             ${!isDeleteMode && !disabled && html`<${IconGrip} size=${18} className="text-gray-400" />`}
           </div>
         </div>
@@ -1036,52 +1414,59 @@
 
     // PREVIEW MODAL & PDF GENERATION
     async function loadPdfLibraries() {
-      // Check if PDFMake with RTL support is already loaded
-      if (window.pdfMake && window.pdfMake.vfs && window.pdfMake.fonts) return true;
+      if (window.pdfMake && window.pdfMake.vfs) return true;
+
+      const loadScript = (src, markerAttr) =>
+        new Promise((resolve, reject) => {
+          const existing = document.querySelector(`script[data-pdf-lib="${markerAttr}"]`);
+          if (existing) {
+            if (window.pdfMake && (markerAttr !== 'vfs' || window.pdfMake.vfs)) {
+              resolve();
+              return;
+            }
+            existing.addEventListener('load', resolve, { once: true });
+            existing.addEventListener('error', reject, { once: true });
+            return;
+          }
+
+          const script = document.createElement('script');
+          script.src = src;
+          script.defer = true;
+          script.setAttribute('data-pdf-lib', markerAttr);
+          script.onload = resolve;
+          script.onerror = reject;
+          document.head.appendChild(script);
+        });
 
       try {
-        // Load PDFMake with RTL support from unpkg (includes RTL built-in)
         if (!window.pdfMake) {
-          await new Promise((resolve, reject) => {
-            const script = document.createElement('script');
-            script.src = 'https://unpkg.com/pdfmake-rtl/build/pdfmake.min.js';
-            script.onload = resolve;
-            script.onerror = reject;
-            document.head.appendChild(script);
-          });
+          await loadScript('https://unpkg.com/pdfmake-rtl/build/pdfmake.min.js', 'core');
         }
 
-        // Load vfs_fonts (virtual file system for fonts) - RTL version
-        if (!window.pdfMake?.vfs) {
-          await new Promise((resolve, reject) => {
-            const script = document.createElement('script');
-            script.src = 'https://unpkg.com/pdfmake-rtl/build/vfs_fonts.js';
-            script.onload = resolve;
-            script.onerror = reject;
-            document.head.appendChild(script);
-          });
-
-          // Initialize vfs and fonts after loading
+        if (!window.pdfMake.vfs) {
+          await loadScript('https://unpkg.com/pdfmake-rtl/build/vfs_fonts.js', 'vfs');
           if (window.vfs) {
             window.pdfMake.vfs = window.vfs;
-
-            // Configure fonts - User specifically requested Nillima for RTL
-            window.pdfMake.fonts = {
-              Nillima: {
-                normal: 'Nillima.ttf',
-                bold: 'Nillima.ttf',
-                italics: 'Nillima.ttf',
-                bolditalics: 'Nillima.ttf',
-              },
-              Roboto: {
-                normal: 'Roboto-Regular.ttf',
-                bold: 'Roboto-Medium.ttf',
-                italics: 'Roboto-Italic.ttf',
-                bolditalics: 'Roboto-MediumItalic.ttf',
-              },
-            };
+          }
+          if (!window.pdfMake.vfs) {
+            return false;
           }
         }
+
+        window.pdfMake.fonts = {
+          Nillima: {
+            normal: 'Nillima.ttf',
+            bold: 'Nillima.ttf',
+            italics: 'Nillima.ttf',
+            bolditalics: 'Nillima.ttf',
+          },
+          Roboto: {
+            normal: 'Roboto-Regular.ttf',
+            bold: 'Roboto-Medium.ttf',
+            italics: 'Roboto-Italic.ttf',
+            bolditalics: 'Roboto-MediumItalic.ttf',
+          },
+        };
 
         return true;
       } catch (e) {
@@ -1094,12 +1479,62 @@
       if (!isOpen || !data || data.length === 0) return null;
       const entry = data[currentIdx];
 
+      const formatDisplayDate = (dateInput, includeYear = true) => {
+        if (!dateInput) return '';
+        try {
+          const months = ['Jan', 'Feb', 'Mac', 'Apr', 'Mei', 'Jun', 'Jul', 'Ogo', 'Sep', 'Okt', 'Nov', 'Dis'];
+          const raw = String(dateInput).trim();
+          let d = null;
+
+          const ymdMatch = raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+          if (ymdMatch) {
+            d = new Date(Number(ymdMatch[1]), Number(ymdMatch[2]) - 1, Number(ymdMatch[3]), 12, 0, 0, 0);
+          }
+
+          if (!d) {
+            const dmyMatch = raw.match(/^(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?$/);
+            if (dmyMatch) {
+              const year = dmyMatch[3] ? Number(dmyMatch[3]) : new Date().getFullYear();
+              d = new Date(year, Number(dmyMatch[2]) - 1, Number(dmyMatch[1]), 12, 0, 0, 0);
+            }
+          }
+
+          if (!d) {
+            const parsed = new Date(raw);
+            if (!isNaN(parsed.getTime())) {
+              d = new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate(), 12, 0, 0, 0);
+            }
+          }
+
+          if (!d || isNaN(d.getTime())) return dateInput;
+
+          let result = d.getDate() + ' ' + months[d.getMonth()];
+          if (includeYear) {
+            result += ' ' + d.getFullYear();
+          }
+          return result;
+        } catch (e) {
+          return dateInput;
+        }
+      };
+
       // Determine RTL direction and font based on language
       const isRTL = language === 'BA' || language === 'Jawi';
       const contentDir = isRTL ? 'rtl' : 'ltr';
       const contentFontClass = isRTL ? 'font-noto-arabic' : 'font-noto-sans';
-      const listClass = isRTL ? 'list-disc list-inside mr-4 space-y-1' : 'list-disc list-outside ml-4 space-y-1';
       const textAlign = isRTL ? 'text-right' : 'text-justify';
+
+      const renderPreviewItem = (item, idx) => {
+        if (!item) return null;
+
+        if (item.type === 'image') {
+          return item.dataUrl
+            ? html`<div key=${idx} className="my-2"><img src=${item.dataUrl} alt="Imej RPH" className="max-h-44 w-auto object-contain rounded border border-gray-200 mx-auto" /></div>`
+            : html`<div key=${idx} className="my-2 text-xs italic text-gray-400">[Imej tidak dapat dipaparkan]</div>`;
+        }
+
+        return html`<li key=${idx}>${item.text || ''}</li>`;
+      };
 
       return createPortal(
         html`<div className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fadeIn">
@@ -1131,7 +1566,7 @@
                 <table className="w-full border-collapse border border-gray-800 mb-6 text-sm font-serif">
                   <tbody>
                     <tr className="border-b border-gray-800"><td className="p-2 border-r border-gray-800 font-bold bg-gray-200 w-1/4">NAMA GURU</td><td className="p-2 font-noto-sans uppercase font-bold">${entry.teacherName}</td></tr>
-                    <tr className="border-b border-gray-800"><td className="p-2 border-r border-gray-800 font-bold bg-gray-200">TARIKH (HARI)</td><td className="p-2 font-noto-sans uppercase">${entry.fullDate} (${entry.day})</td></tr>
+                    <tr className="border-b border-gray-800"><td className="p-2 border-r border-gray-800 font-bold bg-gray-200">TARIKH (HARI)</td><td className="p-2 font-noto-sans">${formatDisplayDate(entry.fullDate)} (${entry.day})</td></tr>
                     <tr className="border-b border-gray-800"><td className="p-2 border-r border-gray-800 font-bold bg-gray-200">MATA PELAJARAN</td><td className="p-2 font-noto-sans uppercase font-bold">${entry.subject}</td></tr>
                     <tr className="border-b border-gray-800"><td className="p-2 border-r border-gray-800 font-bold bg-gray-200">KELAS</td><td className="p-2 font-noto-sans uppercase">${entry.kelas}</td></tr>
                     <tr className=""><td className="p-2 border-r border-gray-800 font-bold bg-gray-200">MASA</td><td className="p-2 font-noto-sans">${entry.time}</td></tr>
@@ -1151,10 +1586,13 @@
                         <tr key=${idx} className="border-b border-black">
                           <td className="p-3 border-r border-black font-bold align-top bg-gray-50 uppercase text-xs">${row.label}</td>
                           <td className=${`p-3 align-top ${contentFontClass} ${textAlign} leading-relaxed whitespace-pre-wrap`}>
-                            ${row.content && row.content.length > 0 ? html`
-                              <ul className=${listClass}>
-                                ${row.content.map((c, i) => html`<li key=${i}>${c}</li>`)}
+                            ${row.items && row.items.length > 0 ? html`
+                              <ul className=${isRTL ? 'list-disc list-inside mr-4 space-y-1' : 'list-disc list-outside ml-4 space-y-1'}>
+                                ${row.items.filter((item) => item.type !== 'image').map((item, i) => renderPreviewItem(item, i))}
                               </ul>
+                              <div className="space-y-2">
+                                ${row.items.filter((item) => item.type === 'image').map((item, i) => renderPreviewItem(item, `img-${i}`))}
+                              </div>
                             ` : html`<span className="text-gray-400 italic text-xs">- Tiada data -</span>`}
                           </td>
                         </tr>
@@ -1184,6 +1622,54 @@
       // Guna fungsi global
       const fontClass = getGlobalFontClass(language);
       const textDir = getGlobalTextDir(language);
+
+      const handlePasteFromClipboard = async () => {
+        try {
+          const clipboardText = String(await readTextFromClipboard() || '');
+          if (!clipboardText.trim()) {
+            fireOverlaySafeSwal({
+              icon: 'info',
+              title: 'Clipboard Kosong',
+              text: 'Clipboard tiada kandungan teks. Sila salin teks dahulu dari sumber lain.',
+            });
+            return;
+          }
+
+          const textarea = textareaRef.current;
+          const selectionStart = textarea && typeof textarea.selectionStart === 'number'
+            ? textarea.selectionStart
+            : text.length;
+          const selectionEnd = textarea && typeof textarea.selectionEnd === 'number'
+            ? textarea.selectionEnd
+            : text.length;
+          const nextValue = text.slice(0, selectionStart) + clipboardText + text.slice(selectionEnd);
+          const nextCursorPosition = selectionStart + clipboardText.length;
+
+          setText(nextValue);
+          requestAnimationFrame(() => {
+            if (textareaRef.current) {
+              textareaRef.current.focus();
+              textareaRef.current.setSelectionRange(nextCursorPosition, nextCursorPosition);
+            }
+          });
+        } catch (clipboardError) {
+          fireOverlaySafeSwal({
+            icon: 'info',
+            title: 'Clipboard Tidak Tersedia',
+            text: 'Clipboard tiada kandungan teks atau akses clipboard tidak dibenarkan. Sila salin teks dahulu dari sumber lain.',
+          });
+        }
+      };
+
+      const handleClearText = () => {
+        if (!text.trim()) return;
+        setText('');
+        requestAnimationFrame(() => {
+          if (textareaRef.current) {
+            textareaRef.current.focus();
+          }
+        });
+      };
 
       if (!isOpen) return null;
 
@@ -1227,27 +1713,45 @@
               </div>
             </div>
 
-            <div className="p-5 bg-white border-t border-gray-200 flex justify-end gap-3">
-              <button
-                onClick=${onClose}
-                disabled=${isProcessing}
-                className="px-6 py-2 bg-white border border-gray-300 hover:bg-gray-100 text-gray-700 font-semibold rounded-lg text-sm transition-colors shadow-sm disabled:opacity-50"
-              >
-                Batal
-              </button>
-              <button
-                onClick=${() => onProcess(text)}
-                disabled=${!text.trim() || isProcessing}
-                className="px-6 py-2 bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-700 hover:to-emerald-700 text-white font-semibold rounded-lg text-sm shadow-md flex items-center gap-2 disabled:opacity-50 transition-all transform active:scale-95"
-              >
-                ${isProcessing ? html`
-                  <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
-                  Memproses...
-                ` : html`
-                  <${IconPuzzle} size=${14} />
-                  Proses Gabung
-                `}
-              </button>
+            <div className="p-5 bg-white border-t border-gray-200 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <button
+                  onClick=${handlePasteFromClipboard}
+                  disabled=${isProcessing}
+                  className="px-6 py-2 bg-sky-50 border border-sky-200 hover:bg-sky-100 text-sky-700 font-semibold rounded-lg text-sm transition-colors shadow-sm disabled:opacity-50"
+                >
+                  Tampal
+                </button>
+                <button
+                  onClick=${handleClearText}
+                  disabled=${!text.trim() || isProcessing}
+                  className="px-6 py-2 bg-rose-50 border border-rose-200 hover:bg-rose-100 text-rose-700 font-semibold rounded-lg text-sm transition-colors shadow-sm disabled:opacity-50"
+                >
+                  Padam
+                </button>
+              </div>
+              <div className="flex items-center gap-3">
+                <button
+                  onClick=${onClose}
+                  disabled=${isProcessing}
+                  className="px-6 py-2 bg-white border border-gray-300 hover:bg-gray-100 text-gray-700 font-semibold rounded-lg text-sm transition-colors shadow-sm disabled:opacity-50"
+                >
+                  Batal
+                </button>
+                <button
+                  onClick=${() => onProcess(text)}
+                  disabled=${!text.trim() || isProcessing}
+                  className="px-6 py-2 bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-700 hover:to-emerald-700 text-white font-semibold rounded-lg text-sm shadow-md flex items-center gap-2 disabled:opacity-50 transition-all transform active:scale-95"
+                >
+                  ${isProcessing ? html`
+                    <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+                    Memproses...
+                  ` : html`
+                    <${IconPuzzle} size=${14} />
+                    Proses Gabung
+                  `}
+                </button>
+              </div>
             </div>
           </div>
         </div>`,
@@ -1262,6 +1766,7 @@
         ...initialRPHState,
         sidebarRows: defaultRowLabels.map((label, i) => ({ id: `row-${i}`, label, checked: false }))
       });
+      const [displayPhotoUrl, setDisplayPhotoUrl] = useState('');
 
       // Destructure state for easier access
       const {
@@ -1272,15 +1777,83 @@
         isSidebarEditMode, deleteModes, clipboardData, draggedItem, dragTarget,
         originalContentMap, isTranslatedMap, translatingIndex, generatingIndex,
         undoingIndex, isGeneratingAll, replacementDays, showMergeModal,
-        mergeTargetIndex, isMerging, unsavedChanges, isSwitchingContext
+        mergeTargetIndex, isMerging, unsavedChanges, isSwitchingContext,
+        imageDataUrlMap, showImageModal, isImageModalLoading, isImageUploading,
+        imageCropSource, imageModalTarget
       } = state;
 
+      const imageFileInputRef = useRef(null);
+      const imageCropRef = useRef(null);
+      const imageCropperWheelCleanupRef = useRef(null);
+      const unsavedChangesRef = useRef(unsavedChanges);
+      const isProcessingAnyRef = useRef(false);
+      const bypassBeforeUnloadRef = useRef(false);
+
+      const canDisplayPhoto = (url) => {
+        if (!url || typeof url !== 'string') {
+          return false;
+        }
+        return url.startsWith('https://') || url.startsWith('data:image/') || url.startsWith('blob:');
+      };
+
+      const blobToBase64 = (blob) =>
+        new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onloadend = () => {
+            const result = String(reader.result || '');
+            const base64Data = result.split(',')[1] || '';
+            resolve(base64Data);
+          };
+          reader.onerror = reject;
+          reader.readAsDataURL(blob);
+        });
+
+      const blobToDataUrl = (blob) =>
+        new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onloadend = () => resolve(String(reader.result || ''));
+          reader.onerror = reject;
+          reader.readAsDataURL(blob);
+        });
+
+      const scaleCanvasMaxSide = (canvas, maxSide) => {
+        const srcW = canvas.width;
+        const srcH = canvas.height;
+        const largest = Math.max(srcW, srcH);
+
+        if (largest <= maxSide) {
+          return canvas;
+        }
+
+        const scale = maxSide / largest;
+        const dstW = Math.max(1, Math.round(srcW * scale));
+        const dstH = Math.max(1, Math.round(srcH * scale));
+        const scaledCanvas = document.createElement('canvas');
+        scaledCanvas.width = dstW;
+        scaledCanvas.height = dstH;
+        const ctx = scaledCanvas.getContext('2d');
+        if (ctx) {
+          ctx.drawImage(canvas, 0, 0, dstW, dstH);
+        }
+        return scaledCanvas;
+      };
+
       // Derived state (computed values)
+      const hasPendingUnsavedChanges = useMemo(() => Object.keys(unsavedChanges).length > 0, [unsavedChanges]);
+
       const isProcessingAny = useMemo(() =>
         isSaving || isSwitchingContext || generatingIndex !== null ||
         translatingIndex !== null || isMerging || undoingIndex !== null || isGeneratingAll,
         [isSaving, isSwitchingContext, generatingIndex, translatingIndex, isMerging, undoingIndex, isGeneratingAll]
       );
+
+      useEffect(() => {
+        unsavedChangesRef.current = unsavedChanges;
+      }, [unsavedChanges]);
+
+      useEffect(() => {
+        isProcessingAnyRef.current = isProcessingAny;
+      }, [isProcessingAny]);
 
       // --- FETCH USER DATA & RPH CONTEXT (Kekal Sama) ---
       useEffect(() => {
@@ -1305,9 +1878,25 @@
               { id: 'jadual-2', name: 'Jadual Edisi 1', day: 'ISNIN', subject: 'Bahasa Melayu', className: '2 Al-Ghazali', time: '7, 8' }
             ];
 
+            const mockColorMaps = buildRoundRobinColorMaps(mockup_schedules);
+
             const opts = [
-              { id: 'cls-1', subject: 'Bahasa Arab', class: '1 Al-Farabi', edition: 'Jadual Edisi 1', colorSub: 'indigo', colorCls: 'purple' },
-              { id: 'cls-2', subject: 'Bahasa Melayu', class: '2 Al-Ghazali', edition: 'Jadual Edisi 1', colorSub: 'amber', colorCls: 'rose' }
+              {
+                id: 'cls-1',
+                subject: 'Bahasa Arab',
+                class: '1 Al-Farabi',
+                edition: 'Jadual Edisi 1',
+                colorSub: mockColorMaps.subjectColorMap['Bahasa Arab'] || 'indigo',
+                colorCls: mockColorMaps.classColorMap['1 Al-Farabi'] || 'purple'
+              },
+              {
+                id: 'cls-2',
+                subject: 'Bahasa Melayu',
+                class: '2 Al-Ghazali',
+                edition: 'Jadual Edisi 1',
+                colorSub: mockColorMaps.subjectColorMap['Bahasa Melayu'] || 'amber',
+                colorCls: mockColorMaps.classColorMap['2 Al-Ghazali'] || 'rose'
+              }
             ];
             dispatch({ type: 'SET_CLASS_OPTIONS', payload: opts });
             dispatch({ type: 'SET_SELECTED_CLASS_ID', payload: 'cls-1' });
@@ -1357,8 +1946,11 @@
 
               // Semak LocalStorage untuk Weeks Data
               let needWeeks = true;
-              const localWeeks = getWithExpiry('weeks_data');
-              if (localWeeks) {
+              const localWeeks = window.nRphWeeksCacheUtils.getWeeksCache({
+                getWithExpiry,
+                setWithExpiry,
+              });
+              if (Array.isArray(localWeeks) && localWeeks.length > 0) {
                 try {
                   dispatch({ type: 'SET_WEEKS', payload: localWeeks });
                   needWeeks = false;
@@ -1394,7 +1986,12 @@
                   Swal.fire('Ralat', 'Gagal memuatkan konteks RPH: ' + (err?.message || err), 'error');
                   dispatch({ type: 'SET_LOADING', payload: false });
                 })
-                .apiGetRPHContext(needConfig, needWeeks);
+                .apiGetRPHContext(
+                  needConfig,
+                  needWeeks,
+                  null,
+                  Array.isArray(localWeeks) ? localWeeks.length : 0
+                );
             } else {
               Swal.fire('Akses Ditolak', 'Emel anda tidak didaftarkan.', 'error');
             }
@@ -1405,6 +2002,454 @@
           })
           .apiGetUserInfo();
       }, []);
+
+      useEffect(() => {
+        const photoRef = userData && userData.url_foto ? String(userData.url_foto) : '';
+
+        if (!photoRef) {
+          setDisplayPhotoUrl('');
+          return;
+        }
+
+        if (canDisplayPhoto(photoRef)) {
+          setDisplayPhotoUrl(photoRef);
+          return;
+        }
+
+        if (!window.google || !window.google.script) {
+          setDisplayPhotoUrl('');
+          return;
+        }
+
+        google.script.run
+          .withSuccessHandler((res) => {
+            if (res && res.success && res.dataUrl) {
+              setDisplayPhotoUrl(res.dataUrl);
+            } else {
+              setDisplayPhotoUrl('');
+            }
+          })
+          .withFailureHandler(() => {
+            setDisplayPhotoUrl('');
+          })
+          .apiGetProfilePhotoDataUrl(photoRef);
+      }, [userData && userData.url_foto]);
+
+      useEffect(() => {
+        if (!window.google || !window.google.script) {
+          return;
+        }
+
+        const pendingFileIds = new Set();
+        dayColumns.forEach((col) => {
+          Object.values(col.items || {}).forEach((itemList) => {
+            (itemList || []).forEach((item) => {
+              if (isImageItem(item)) {
+                const fileId = item.image_file_id || extractImageFileIdFromToken(item.value);
+                if (fileId && !imageDataUrlMap[fileId]) {
+                  pendingFileIds.add(fileId);
+                }
+              }
+            });
+          });
+        });
+
+        if (pendingFileIds.size === 0) return;
+
+        pendingFileIds.forEach((fileId) => {
+          google.script.run
+            .withSuccessHandler((res) => {
+              if (res && res.success && canDisplayPhoto(res.dataUrl)) {
+                dispatch({ type: 'MERGE_IMAGE_DATA_URL_MAP', payload: { [fileId]: res.dataUrl } });
+              }
+            })
+            .withFailureHandler(() => { })
+            .apiGetRphImageDataUrl(fileId);
+        });
+      }, [dayColumns, imageDataUrlMap]);
+
+      useEffect(() => {
+        if (!showImageModal || !imageCropSource || !imageCropRef.current || !window.Cropper) {
+          return;
+        }
+
+        try {
+          if (window.__nRPHEntriCropperInstance && typeof window.__nRPHEntriCropperInstance.destroy === 'function') {
+            window.__nRPHEntriCropperInstance.destroy();
+            window.__nRPHEntriCropperInstance = null;
+          }
+
+          const CropperCtor = (window.Cropper && window.Cropper.default) || window.Cropper;
+          if (typeof CropperCtor !== 'function') {
+            throw new Error('Cropper constructor tidak tersedia');
+          }
+
+          window.__nRPHEntriCropperInstance = new CropperCtor(imageCropRef.current, {
+            viewMode: 1,
+            dragMode: 'move',
+            autoCropArea: 1,
+            responsive: true,
+            background: true,
+            zoomable: true,
+            zoomOnTouch: true,
+            zoomOnWheel: true,
+            template: '<cropper-canvas background scale-step="0.1"><cropper-image initial-center-size="contain" rotatable scalable translatable></cropper-image><cropper-shade hidden></cropper-shade><cropper-handle action="select" plain></cropper-handle><cropper-selection initial-coverage="0.8" movable resizable><cropper-grid role="grid" bordered covered></cropper-grid><cropper-crosshair centered></cropper-crosshair><cropper-handle action="move" theme-color="rgba(255, 255, 255, 0.35)"></cropper-handle><cropper-handle action="n-resize"></cropper-handle><cropper-handle action="e-resize"></cropper-handle><cropper-handle action="s-resize"></cropper-handle><cropper-handle action="w-resize"></cropper-handle><cropper-handle action="ne-resize"></cropper-handle><cropper-handle action="nw-resize"></cropper-handle><cropper-handle action="se-resize"></cropper-handle><cropper-handle action="sw-resize"></cropper-handle></cropper-selection></cropper-canvas>',
+            ready: () => {
+              try {
+                const stage = imageCropRef.current && imageCropRef.current.parentElement;
+                if (!stage) {
+                  return;
+                }
+
+                const cropperCanvas = stage.querySelector('cropper-canvas');
+                if (cropperCanvas) {
+                  cropperCanvas.style.width = '100%';
+                  cropperCanvas.style.height = '100%';
+                  cropperCanvas.style.maxWidth = 'none';
+                  cropperCanvas.style.maxHeight = 'none';
+                  cropperCanvas.style.display = 'block';
+                  cropperCanvas.scaleStep = 0.1;
+
+                  const cropperRoot = cropperCanvas.parentElement;
+                  if (cropperRoot) {
+                    cropperRoot.style.width = '100%';
+                    cropperRoot.style.height = '100%';
+                    cropperRoot.style.maxWidth = 'none';
+                    cropperRoot.style.maxHeight = 'none';
+                  }
+                }
+
+                const cropperImage = stage.querySelector('cropper-image');
+                if (cropperImage) {
+                  cropperImage.style.maxWidth = 'none';
+                  cropperImage.style.maxHeight = 'none';
+                }
+                if (cropperImage && typeof cropperImage.$ready === 'function') {
+                  cropperImage.$ready((nativeImg) => {
+                    try {
+                      const stageRect = stage.getBoundingClientRect();
+                      const stageW = stageRect.width;
+                      const stageH = stageRect.height;
+                      const naturalW = nativeImg && nativeImg.naturalWidth ? nativeImg.naturalWidth : 0;
+                      const naturalH = nativeImg && nativeImg.naturalHeight ? nativeImg.naturalHeight : 0;
+
+                      if (stageW <= 0 || stageH <= 0 || naturalW <= 0 || naturalH <= 0) {
+                        if (typeof cropperImage.$center === 'function') {
+                          cropperImage.$center('contain');
+                        }
+                        return;
+                      }
+
+                      const fitScale = Math.min(stageW / naturalW, stageH / naturalH);
+                      const translateX = (stageW - naturalW * fitScale) / 2;
+                      const translateY = (stageH - naturalH * fitScale) / 2;
+
+                      if (typeof cropperImage.$setTransform === 'function') {
+                        cropperImage.$setTransform(fitScale, 0, 0, fitScale, translateX, translateY);
+                      } else if (typeof cropperImage.$center === 'function') {
+                        cropperImage.$center('contain');
+                      }
+                    } catch (fitErr) {
+                      console.warn('Cropper fit warning:', fitErr);
+                    }
+                  });
+                }
+              } catch (readyError) {
+                console.warn('Cropper ready warning:', readyError);
+              }
+            },
+          });
+        } catch (cropperError) {
+          console.error('Cropper init error:', cropperError);
+          Swal.fire('Ralat', 'Editor crop gagal dimulakan. Sila pilih imej lain atau cuba semula.', 'error');
+        }
+
+        return () => {
+          if (imageCropperWheelCleanupRef.current) {
+            imageCropperWheelCleanupRef.current();
+            imageCropperWheelCleanupRef.current = null;
+          }
+          if (window.__nRPHEntriCropperInstance && typeof window.__nRPHEntriCropperInstance.destroy === 'function') {
+            window.__nRPHEntriCropperInstance.destroy();
+            window.__nRPHEntriCropperInstance = null;
+          }
+        };
+      }, [showImageModal, imageCropSource]);
+
+      const addImageItem = (colIndex, rowId) => {
+        const newColumns = [...dayColumns];
+        if (!newColumns[colIndex].items[rowId]) {
+          newColumns[colIndex].items[rowId] = [];
+        }
+
+        const newItem = {
+          id: `img-item-${Date.now()}-${Math.random()}`,
+          type: 'image',
+          value: '',
+          image_file_id: '',
+          checked: false,
+        };
+
+        newColumns[colIndex].items[rowId].push(newItem);
+        dispatch({ type: 'SET_DAY_COLUMNS', payload: newColumns });
+        dispatch({ type: 'UPDATE_UNSAVED_CHANGES', payload: { [colIndex]: true } });
+      };
+
+      const openImageEditor = async (colIndex, rowId, itemId) => {
+        const item = ((dayColumns[colIndex] && dayColumns[colIndex].items[rowId]) || []).find((it) => it.id === itemId);
+        if (!item) return;
+
+        dispatch({ type: 'SET_IMAGE_MODAL_TARGET', payload: { colIndex, rowId, itemId } });
+        dispatch({ type: 'SET_SHOW_IMAGE_MODAL', payload: true });
+        dispatch({ type: 'SET_IS_IMAGE_MODAL_LOADING', payload: true });
+        dispatch({ type: 'SET_IMAGE_CROP_SOURCE', payload: '' });
+
+        try {
+          await loadCropperAssets();
+          const fileId = item.image_file_id || extractImageFileIdFromToken(item.value);
+          if (fileId && imageDataUrlMap[fileId]) {
+            dispatch({ type: 'SET_IMAGE_CROP_SOURCE', payload: imageDataUrlMap[fileId] });
+          } else if (fileId && window.google && window.google.script) {
+            google.script.run
+              .withSuccessHandler((res) => {
+                if (res && res.success && res.dataUrl) {
+                  dispatch({ type: 'MERGE_IMAGE_DATA_URL_MAP', payload: { [fileId]: res.dataUrl } });
+                  dispatch({ type: 'SET_IMAGE_CROP_SOURCE', payload: res.dataUrl });
+                }
+              })
+              .withFailureHandler(() => { })
+              .apiGetRphImageDataUrl(fileId);
+          }
+        } catch (error) {
+          dispatch({ type: 'SET_SHOW_IMAGE_MODAL', payload: false });
+          Swal.fire('Ralat', 'Gagal memuatkan editor imej.', 'error');
+        } finally {
+          dispatch({ type: 'SET_IS_IMAGE_MODAL_LOADING', payload: false });
+        }
+      };
+
+      const closeImageModal = () => {
+        if (isImageUploading) return;
+        dispatch({ type: 'SET_SHOW_IMAGE_MODAL', payload: false });
+        dispatch({ type: 'SET_IMAGE_CROP_SOURCE', payload: '' });
+        dispatch({ type: 'SET_IMAGE_MODAL_TARGET', payload: null });
+        if (imageFileInputRef.current) {
+          imageFileInputRef.current.value = '';
+        }
+      };
+
+      const handleChooseImage = () => {
+        if (!isImageModalLoading && imageFileInputRef.current) {
+          imageFileInputRef.current.click();
+        }
+      };
+
+      const setCropSourceFromBlob = (blob) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          dispatch({ type: 'SET_IMAGE_CROP_SOURCE', payload: String(reader.result || '') });
+        };
+        reader.onerror = () => {
+          Swal.fire('Ralat', 'Imej clipboard tidak dapat diproses.', 'error');
+        };
+        reader.readAsDataURL(blob);
+      };
+
+      const handleImageFileChange = (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        if (!file.type || !file.type.startsWith('image/')) {
+          Swal.fire('Ralat', 'Sila pilih fail imej yang sah.', 'error');
+          return;
+        }
+        if (file.size > 12 * 1024 * 1024) {
+          Swal.fire('Ralat', 'Saiz imej maksimum ialah 12MB.', 'error');
+          return;
+        }
+        setCropSourceFromBlob(file);
+      };
+
+      const handlePasteFromClipboard = async () => {
+        const showModalAlert = (icon, title, text) => {
+          Swal.fire({
+            icon,
+            title,
+            text,
+            target: document.body,
+            didOpen: () => {
+              const popup = Swal.getPopup();
+              if (popup) {
+                popup.parentElement.style.zIndex = '1300';
+              }
+            },
+          });
+        };
+
+        try {
+          if (!navigator.clipboard || !navigator.clipboard.read) {
+            showModalAlert('info', 'Info', 'Clipboard API tidak disokong pada pelayar ini.');
+            return;
+          }
+          const clipboardItems = await navigator.clipboard.read();
+          for (let i = 0; i < clipboardItems.length; i++) {
+            const item = clipboardItems[i];
+            const imageType = item.types.find((t) => t.startsWith('image/'));
+            if (imageType) {
+              const blob = await item.getType(imageType);
+              setCropSourceFromBlob(blob);
+              return;
+            }
+          }
+          showModalAlert('info', 'Info', 'Tiada imej dalam clipboard.');
+        } catch (error) {
+          showModalAlert('error', 'Ralat', 'Tidak dapat membaca clipboard imej.');
+        }
+      };
+
+      const handleModalPasteEvent = (event) => {
+        if (!event.clipboardData || !event.clipboardData.items) return;
+        const items = event.clipboardData.items;
+        for (let i = 0; i < items.length; i++) {
+          const it = items[i];
+          if (it.type && it.type.startsWith('image/')) {
+            event.preventDefault();
+            const blob = it.getAsFile();
+            if (blob) setCropSourceFromBlob(blob);
+            return;
+          }
+        }
+      };
+
+      const handleUploadCroppedImage = async () => {
+        if (!window.__nRPHEntriCropperInstance || !imageModalTarget) {
+          Swal.fire('Ralat', 'Sila pilih imej terlebih dahulu.', 'error');
+          return;
+        }
+
+        const stage = imageCropRef.current && imageCropRef.current.parentElement;
+        const cropperSelection = stage && stage.querySelector('cropper-selection');
+        if (!cropperSelection || typeof cropperSelection.$toCanvas !== 'function') {
+          Swal.fire('Ralat', 'Fungsi crop tidak tersedia.', 'error');
+          return;
+        }
+
+        let canvas = null;
+        try {
+          canvas = await cropperSelection.$toCanvas();
+        } catch (error) {
+          canvas = null;
+        }
+
+        if (!canvas) {
+          Swal.fire('Ralat', 'Gagal memproses imej.', 'error');
+          return;
+        }
+
+        const scaledCanvas = scaleCanvasMaxSide(canvas, 1280);
+        dispatch({ type: 'SET_IS_IMAGE_UPLOADING', payload: true });
+
+        const blob = await new Promise((resolve) => {
+          scaledCanvas.toBlob((resultBlob) => resolve(resultBlob), 'image/png', 0.92);
+        });
+
+        if (!blob) {
+          dispatch({ type: 'SET_IS_IMAGE_UPLOADING', payload: false });
+          Swal.fire('Ralat', 'Gagal menjana imej PNG.', 'error');
+          return;
+        }
+
+        try {
+          const currentSubjectRaw = ((classOptions.find((c) => c.id === selectedClassId) || {}).subject || 'subjek');
+          const currentSubjectSafe = String(currentSubjectRaw)
+            .normalize('NFKD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, '_')
+            .replace(/^_+|_+$/g, '') || 'subjek';
+
+          const imageBase64 = await blobToBase64(blob);
+          const payload = {
+            imageBase64,
+            mimeType: 'image/png',
+            fileName: `rph_${currentSubjectSafe}_${Date.now()}.png`,
+          };
+
+          if (!window.google || !window.google.script) {
+            const mockFileId = `local-img-${Date.now()}-${Math.floor(Math.random() * 100000)}`;
+            const localDataUrl = await blobToDataUrl(blob);
+            dispatch({ type: 'MERGE_IMAGE_DATA_URL_MAP', payload: { [mockFileId]: localDataUrl } });
+
+            const { colIndex, rowId, itemId } = imageModalTarget;
+            const newColumns = [...dayColumns];
+            newColumns[colIndex].items[rowId] = (newColumns[colIndex].items[rowId] || []).map((item) =>
+              item.id === itemId
+                ? {
+                  ...item,
+                  type: 'image',
+                  image_file_id: mockFileId,
+                  value: makeImageItemToken(mockFileId),
+                  checked: false,
+                }
+                : item,
+            );
+
+            dispatch({ type: 'SET_DAY_COLUMNS', payload: newColumns });
+            dispatch({ type: 'UPDATE_UNSAVED_CHANGES', payload: { [colIndex]: true } });
+            dispatch({ type: 'SET_IS_IMAGE_UPLOADING', payload: false });
+            closeImageModal();
+            Swal.fire({ title: 'Berjaya', text: 'Imej item RPH dikemaskini (Mode Local).', icon: 'success', timer: 1200, showConfirmButton: false });
+            return;
+          }
+
+          google.script.run
+            .withSuccessHandler(async (res) => {
+              dispatch({ type: 'SET_IS_IMAGE_UPLOADING', payload: false });
+
+              if (!(res && res.success && res.data && res.data.fileId)) {
+                Swal.fire('Gagal', (res && res.message) || 'Gagal menyimpan imej item RPH.', 'error');
+                return;
+              }
+
+              const fileId = res.data.fileId;
+              const localDataUrl = await blobToDataUrl(blob);
+              dispatch({ type: 'MERGE_IMAGE_DATA_URL_MAP', payload: { [fileId]: localDataUrl } });
+
+              const { colIndex, rowId, itemId } = imageModalTarget;
+              const newColumns = [...dayColumns];
+              newColumns[colIndex].items[rowId] = (newColumns[colIndex].items[rowId] || []).map((item) =>
+                item.id === itemId
+                  ? {
+                    ...item,
+                    type: 'image',
+                    image_file_id: fileId,
+                    value: makeImageItemToken(fileId),
+                    checked: false,
+                  }
+                  : item,
+              );
+
+              dispatch({ type: 'SET_DAY_COLUMNS', payload: newColumns });
+              dispatch({ type: 'UPDATE_UNSAVED_CHANGES', payload: { [colIndex]: true } });
+
+              closeImageModal();
+              Swal.fire({
+                title: 'Berjaya',
+                text: 'Imej item RPH berjaya dikemaskini.',
+                icon: 'success',
+                timer: 1200,
+                showConfirmButton: false,
+              });
+            })
+            .withFailureHandler(() => {
+              dispatch({ type: 'SET_IS_IMAGE_UPLOADING', payload: false });
+              Swal.fire('Ralat', 'Gagal memuat naik imej item RPH.', 'error');
+            })
+            .apiUploadRphImage(JSON.stringify(payload));
+        } catch (error) {
+          dispatch({ type: 'SET_IS_IMAGE_UPLOADING', payload: false });
+          Swal.fire('Ralat', 'Gagal memproses imej item RPH.', 'error');
+        }
+      };
 
       // --- SAFETY NET: FORCE SELECTED WEEK IF EMPTY ---
       // Jika weeks wujud tapi tiada week dipilih (biasa jadi bila initData lambat sync state)
@@ -1434,7 +2479,6 @@
         }
       }, [weeks, selectedWeek]);
 
-
       const filterClassOptions = (weekVal, schedules, weekList) => {
         const currentWeek = weekList.find(w => w.value === weekVal);
         if (!currentWeek || !schedules || schedules.length === 0) return [];
@@ -1457,6 +2501,8 @@
           return (sStart <= wEnd) && (!sEnd || sEnd >= wStart);
         });
 
+        const colorMaps = buildRoundRobinColorMaps(filteredSchedules);
+
         // Generate unique options from filtered schedules
         const uniqueMap = {};
         filteredSchedules.forEach(s => {
@@ -1467,8 +2513,8 @@
               subject: s.subject,
               class: s.className,
               edition: s.name,
-              colorSub: 'indigo',
-              colorCls: 'purple'
+              colorSub: colorMaps.subjectColorMap[s.subject] || classBadgeColorSet[0],
+              colorCls: colorMaps.classColorMap[s.className] || classBadgeColorSet[1]
             };
           }
         });
@@ -1507,9 +2553,11 @@
               });
             } catch (e) { }
           }
+
+          finalWeeks = window.nRphWeeksCacheUtils.setWeeksCache(finalWeeks, { setWithExpiry });
+        } else {
+          finalWeeks = window.nRphWeeksCacheUtils.limitWeeksFromStartToCurrentPlus2(finalWeeks);
         }
-        // Sort weeks chronological just in case
-        finalWeeks.sort((a, b) => new Date(a.startDate) - new Date(b.startDate));
 
         // --- LOGIK PENENTUAN MINGGU TERKINI (Robuster) ---
         let targetWeek = finalWeeks.length > 0 ? finalWeeks[0] : null;
@@ -1592,11 +2640,7 @@
         dispatch({ type: 'SET_SELECTED_WEEK', payload: finalWeekValue });
         dispatch({ type: 'SET_RPH_DATA', payload: ctx.rphEntries });
         dispatch({ type: 'SET_REPLACEMENT_DAYS', payload: ctx.replacementDays || [] });
-
-        // Jika data minggu baru (dari server), simpan ke cache
-        if (ctx.weeks && ctx.weeks.length > 0) {
-          setWithExpiry('weeks_data', finalWeeks);
-        }
+        dispatch({ type: 'SET_MATA_PELAJARAN_DATA', payload: finalConfig });
 
         // --- PANGGIL loadRPHForView TERUS SELEPAS STATE DIKEMASKINI ---
         // Ini memastikan data RPH dimuatkan secara automatik pada kali pertama
@@ -1650,9 +2694,12 @@
             }
           } else if (trimmedLine.startsWith('- ') && currentHeader) {
             const itemValue = trimmedLine.substring(2).trim();
+            const imageFileId = extractImageFileIdFromToken(itemValue);
             const newItem = {
               id: `item-${Date.now()}-${Math.random()}`,
               value: itemValue,
+              type: imageFileId ? 'image' : 'text',
+              image_file_id: imageFileId || '',
               checked: false
             };
             contentMap[currentHeader].push(newItem);
@@ -1673,9 +2720,93 @@
         const uniqueHeaders = [...new Set(headers)];
         return { headers: uniqueHeaders, contentMap };
       };
-      const extractFormFromClassName = (className) => { const match = className.match(/\d+/); return match ? match[0] : className.trim(); };
-      const getSubjectConfigKey = (subject, className) => { const form = extractFormFromClassName(className); return `${subject}|${form}`; };
-      const mapLanguageLabelToCode = (label) => { const entry = Object.entries(langKeyMap).find(([key, val]) => val === label); return entry ? entry[0] : 'BM'; };
+      const extractFormFromClassName = (className) => {
+        const rawClass = String(className || '').trim();
+        if (!rawClass) return '';
+        const startDigitMatch = rawClass.match(/^([1-6])/);
+        return startDigitMatch ? startDigitMatch[1] : rawClass;
+      };
+      const normalizeLookupText = (value) => String(value || '').trim().replace(/\s+/g, ' ').toLowerCase();
+      const getSubjectConfigCandidates = (subject, className) => {
+        const cleanSubject = String(subject || '').trim();
+        const rawClass = String(className || '').trim();
+        const form = extractFormFromClassName(rawClass);
+        const candidates = [];
+        if (cleanSubject && form) candidates.push(`${cleanSubject}|${form}`);
+        if (cleanSubject && rawClass && rawClass !== form) candidates.push(`${cleanSubject}|${rawClass}`);
+        return [...new Set(candidates)];
+      };
+      const getSubjectConfigForClass = (configData, subject, className) => {
+        if (!configData || typeof configData !== 'object') return null;
+
+        const candidates = getSubjectConfigCandidates(subject, className);
+        for (let i = 0; i < candidates.length; i++) {
+          const cfg = configData[candidates[i]];
+          if (cfg) return cfg;
+        }
+
+        // Fallback 1: support legacy key separator "_" and normalized direct match
+        const cleanSubject = String(subject || '').trim();
+        const rawClass = String(className || '').trim();
+        const form = extractFormFromClassName(rawClass);
+        const legacyCandidates = [];
+        if (cleanSubject && form) legacyCandidates.push(`${cleanSubject}_${form}`);
+        if (cleanSubject && rawClass && rawClass !== form) legacyCandidates.push(`${cleanSubject}_${rawClass}`);
+        for (let i = 0; i < legacyCandidates.length; i++) {
+          const cfg = configData[legacyCandidates[i]];
+          if (cfg) return cfg;
+        }
+
+        // Fallback 2: scan map key with tolerant parsing
+        // Supports keys like:
+        // - "Subjek|1"
+        // - "Subjek|TOPAZ"
+        // - "Subjek|1,2,3,TOPAZ"
+        // - "Subjek_1" (legacy)
+        const subjectNorm = normalizeLookupText(cleanSubject);
+        const classNorm = normalizeLookupText(rawClass);
+        const formNorm = normalizeLookupText(form);
+        const keys = Object.keys(configData);
+        for (let i = 0; i < keys.length; i++) {
+          const key = keys[i];
+          const keyStr = String(key || '').trim();
+          if (!keyStr) continue;
+
+          let sep = '|';
+          if (keyStr.indexOf('|') === -1 && keyStr.indexOf('_') !== -1) sep = '_';
+
+          const idx = keyStr.indexOf(sep);
+          if (idx <= 0) continue;
+
+          const keySubject = keyStr.substring(0, idx).trim();
+          const keyLevelRaw = keyStr.substring(idx + 1).trim();
+          if (!keySubject || !keyLevelRaw) continue;
+          if (normalizeLookupText(keySubject) !== subjectNorm) continue;
+
+          const levelTokens = keyLevelRaw
+            .split(',')
+            .map(t => String(t || '').trim())
+            .filter(Boolean);
+          const normalizedTokens = levelTokens.map(normalizeLookupText);
+
+          if (normalizedTokens.includes(classNorm) || normalizedTokens.includes(formNorm)) {
+            return configData[key];
+          }
+        }
+
+        return null;
+      };
+      const mapLanguageLabelToCode = (label) => {
+        const normalized = String(label || '').trim();
+        if (!normalized) return '';
+        const upper = normalized.toUpperCase();
+        if (langKeyMap[upper]) return upper;
+        const normalizedLower = normalized.toLowerCase();
+        const entry = Object.entries(langKeyMap).find(([key, val]) => {
+          return String(val || '').trim().toLowerCase() === normalizedLower;
+        });
+        return entry ? entry[0] : '';
+      };
       const formatDateYMDLocal = (date) => {
         const d = new Date(date);
         const year = d.getFullYear();
@@ -1683,14 +2814,72 @@
         const day = String(d.getDate()).padStart(2, '0');
         return `${year}-${month}-${day}`;
       };
+      const formatDisplayDate = (dateInput, includeYear = true) => {
+        if (!dateInput) return '';
+        try {
+          const months = ['Jan', 'Feb', 'Mac', 'Apr', 'Mei', 'Jun', 'Jul', 'Ogo', 'Sep', 'Okt', 'Nov', 'Dis'];
+          const raw = String(dateInput).trim();
+          let d = null;
+
+          const ymdMatch = raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+          if (ymdMatch) {
+            d = new Date(Number(ymdMatch[1]), Number(ymdMatch[2]) - 1, Number(ymdMatch[3]), 12, 0, 0, 0);
+          }
+
+          if (!d) {
+            const dmyMatch = raw.match(/^(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?$/);
+            if (dmyMatch) {
+              const year = dmyMatch[3] ? Number(dmyMatch[3]) : new Date().getFullYear();
+              d = new Date(year, Number(dmyMatch[2]) - 1, Number(dmyMatch[1]), 12, 0, 0, 0);
+            }
+          }
+
+          if (!d && dateInput instanceof Date) {
+            d = new Date(dateInput.getFullYear(), dateInput.getMonth(), dateInput.getDate(), 12, 0, 0, 0);
+          }
+
+          if (!d) {
+            const parsed = new Date(raw);
+            if (!isNaN(parsed.getTime())) {
+              d = new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate(), 12, 0, 0, 0);
+            }
+          }
+
+          if (!d || isNaN(d.getTime())) return dateInput;
+
+          let result = d.getDate() + ' ' + months[d.getMonth()];
+          if (includeYear) {
+            result += ' ' + d.getFullYear();
+          }
+          return result;
+        } catch (e) {
+          return dateInput;
+        }
+      };
+      const parsePerkaraRphString = (perkaraValue) => {
+        const raw = String(perkaraValue || '').trim();
+        if (!raw) return [];
+
+        const seen = new Set();
+        const rows = [];
+        raw.split('|').forEach((label) => {
+          const clean = String(label || '').trim();
+          if (!clean || seen.has(clean)) return;
+          seen.add(clean);
+          rows.push(clean);
+        });
+        return rows;
+      };
 
       const loadRPHForView = (weekVal, classId, schedules, rphEntries, weekList, overrideClassOptions = null, replacementList = null, overrideMataPelajaranData = null) => {
         const currentWeek = weekList.find(w => w.value === weekVal);
         const availableOptions = overrideClassOptions || classOptions;
         const currentReplacementList = replacementList || replacementDays;
         const configData = (overrideMataPelajaranData && Object.keys(overrideMataPelajaranData).length > 0) ? overrideMataPelajaranData : mataPelajaranData;
+
         const currentClassOpt = availableOptions.length > 0 ? availableOptions.find(c => c.id === classId) || { subject: '', class: '', edition: '' } : { subject: '', class: '', edition: '' };
         if (!currentClassOpt.subject && classId && typeof classId === 'string' && classId.includes('|')) { const parts = classId.split('|'); currentClassOpt.subject = parts[0]; currentClassOpt.class = parts[1]; currentClassOpt.edition = parts[2]; }
+
         if (!currentWeek) return;
         const weekStart = new Date(currentWeek.startDate);
         const weekEnd = new Date(currentWeek.endDate);
@@ -1704,8 +2893,11 @@
           });
           curr.setDate(curr.getDate() + 1);
         }
+
         let foundSavedHeaders = new Set();
         let entriesBuffer = [];
+
+        // 1. Kumpul Data Entri (Existing) dan Headers
         dateMap.forEach(d => {
           const isReplacedDate = currentReplacementList.some(rd => rd.originalDate === d.dateStr);
           if (isReplacedDate) return;
@@ -1744,16 +2936,54 @@
             entriesBuffer.push({ dayInfo: d, sched: sched, exactEntry: exactEntry, isReplacementDay: isReplacementDay, replacementOriginalDate: replacementOriginalDate, scheduleDayName: scheduleDayName });
           }
         });
-        let activeSidebarRows = [...defaultRowLabels.map((l, i) => ({ id: `row-def-${i}`, label: l, checked: false }))];
+
+        // 2. Tentukan Config Mata Pelajaran (utk Bahasa & Sidebar)
+        const subjectConfig = getSubjectConfigForClass(configData, currentClassOpt.subject, currentClassOpt.class);
+
+        // 3. Tentukan Bahasa (Logik Diperbetulkan)
+        // Jika entri wujud, guna bahasa entri. Jika tidak, guna Config. Jika tiada, default BM.
         let newLanguage = 'BM';
-        const configKey = getSubjectConfigKey(currentClassOpt.subject, currentClassOpt.class);
-        const subjectConfig = configData[configKey];
-        if (subjectConfig) { newLanguage = mapLanguageLabelToCode(subjectConfig.bahasa); if (foundSavedHeaders.size === 0) { activeSidebarRows = subjectConfig.perkara.map((label, index) => ({ id: `row-cfg-${index}`, label: label, checked: false })); } }
-        if (foundSavedHeaders.size > 0) { const newRows = Array.from(foundSavedHeaders).map((label, index) => ({ id: `row-restored-${index}`, label: label, checked: false })); activeSidebarRows = newRows; const firstEntry = entriesBuffer.find(e => e.exactEntry)?.exactEntry; if (firstEntry && firstEntry.bahasa) { newLanguage = firstEntry.bahasa; } }
+        const firstExistingEntry = entriesBuffer.find(e => e.exactEntry && e.exactEntry.bahasa)?.exactEntry;
+        const languageFromExistingEntry = firstExistingEntry ? mapLanguageLabelToCode(firstExistingEntry.bahasa) : '';
+        const languageFromSubjectConfig = subjectConfig ? mapLanguageLabelToCode(subjectConfig.bahasa) : '';
+
+        if (languageFromExistingEntry) {
+          newLanguage = languageFromExistingEntry;
+        } else if (languageFromSubjectConfig) {
+          newLanguage = languageFromSubjectConfig;
+        }
+
+        // 4. Tentukan Sidebar (Keutamaan baru)
+        // 1) saved headers dari RPH sedia ada
+        // 2.1) perkara_rph dari JadualGuru
+        // 2.2) subjectConfig.perkara
+        // 3) defaultRowLabels
+        let activeSidebarRows = [...defaultRowLabels.map((l, i) => ({ id: `row-def-${i}`, label: l, checked: false }))];
+        const schedulePerkaraRows = [];
+        entriesBuffer.forEach((entry) => {
+          const schedPerkara = parsePerkaraRphString(entry && entry.sched ? entry.sched.perkara_rph : '');
+          schedPerkara.forEach((label) => {
+            if (!schedulePerkaraRows.includes(label)) {
+              schedulePerkaraRows.push(label);
+            }
+          });
+        });
+
+        if (foundSavedHeaders.size > 0) {
+          const newRows = Array.from(foundSavedHeaders).map((label, index) => ({ id: `row-restored-${index}`, label: label, checked: false }));
+          activeSidebarRows = newRows;
+        } else if (schedulePerkaraRows.length > 0) {
+          activeSidebarRows = schedulePerkaraRows.map((label, index) => ({ id: `row-jadual-${index}`, label: label, checked: false }));
+        } else if (subjectConfig && subjectConfig.perkara && Array.isArray(subjectConfig.perkara) && subjectConfig.perkara.length > 0) {
+          // Fallback kepada config MataPelajaran jika perkara_rph JadualGuru kosong
+          activeSidebarRows = subjectConfig.perkara.map((label, index) => ({ id: `row-cfg-${index}`, label: label, checked: false }));
+        }
+
         dispatch({ type: 'SET_SIDEBAR_ROWS', payload: activeSidebarRows });
         dispatch({ type: 'SET_LANGUAGE', payload: newLanguage });
         const selectedLangObj = languageOptions.find(l => l.value === newLanguage);
         if (selectedLangObj) { dispatch({ type: 'SET_TEXT_DIRECTION', payload: selectedLangObj.dir }); }
+
         const newColumns = [];
         entriesBuffer.forEach(info => {
           const { dayInfo, sched, exactEntry, isReplacementDay, replacementOriginalDate, scheduleDayName } = info;
@@ -1779,13 +3009,15 @@
             activeSidebarRows.forEach(row => {
               items[row.id] = [{
                 id: `item-init-${row.id}-${Date.now()}-${Math.random()}`,
+                type: 'text',
+                image_file_id: '',
                 value: '',
                 checked: false
               }];
             });
           }
 
-          const dateDisplay = `${dayInfo.dateObj.getDate()}/${dayInfo.dateObj.getMonth() + 1}`;
+          const dateDisplay = formatDisplayDate(dayInfo.dateObj, false);
           const bmDayIndex = daysDictionary['BM'].indexOf(dayInfo.dayName);
           const displayDayName = (bmDayIndex !== -1 && daysDictionary[newLanguage]) ? daysDictionary[newLanguage][bmDayIndex] : dayInfo.dayName;
 
@@ -1807,6 +3039,7 @@
         dispatch({ type: 'SET_DAY_COLUMNS', payload: newColumns });
         dispatch({ type: 'SET_UNSAVED_CHANGES', payload: {} });
       };
+
       const constructMarkdown = (colIndex) => {
         const col = dayColumns[colIndex];
         if (col.catatan) { return ""; }
@@ -1818,6 +3051,11 @@
           if (rowItems && rowItems.length > 0) {
             md += `## ${row.label}\n`;
             rowItems.forEach(item => {
+              if (item.type === 'image' && item.image_file_id) {
+                md += `- ${makeImageItemToken(item.image_file_id)}\n`;
+                return;
+              }
+
               if (item.value.trim()) {
                 const val = item.value.trim();
                 const lines = val.split('\n');
@@ -1852,7 +3090,7 @@
       };
       const showReplacementInfo = (colIndex) => { const col = dayColumns[colIndex]; if (col.replacementOriginalDate) { const dateObj = new Date(col.replacementOriginalDate); const formattedDate = `${dateObj.getDate()}/${dateObj.getMonth() + 1}/${dateObj.getFullYear()}`; Swal.fire({ icon: 'info', title: 'Hari Persekolahan Ganti', text: `Hari Persekolahan Ganti bagi tarikh ${formattedDate}`, confirmButtonText: 'OK', confirmButtonColor: '#2563eb' }); } };
       const handleOpenMergeModal = (colIndex) => { dispatch({ type: 'SET_MERGE_TARGET_INDEX', payload: colIndex }); dispatch({ type: 'SET_SHOW_MERGE_MODAL', payload: true }); };
-      const handleMergeProcess = async (text) => { if (!text || text.trim() === "" || mergeTargetIndex === null) return; dispatch({ type: 'SET_IS_MERGING', payload: true }); try { const selectedLangObj = languageOptions.find(l => l.value === language); const targetCategories = sidebarRows.filter(r => r.label !== "Refleksi").map(r => r.label); const prompt = ` Anda adalah pembantu penyusunan RPH (Rancangan Pengajaran Harian). Tugas anda adalah menganalisis teks input (RPH mentah) dan menyusunnya semula ke dalam kategori yang diberikan. Kategori Sasaran: ${JSON.stringify(targetCategories)} Arahan Penting: 1. Ekstrak maklumat dari teks input dan padankan dengan kategori sasaran. 2. Jika maklumat bagi sesuatu kategori tiada dalam teks input, sila JANA atau CADANGKAN kandungan yang relevan, pedagogikal, dan berkualiti tinggi berdasarkan konteks teks input tersebut. Jangan biarkan kategori kosong jika boleh dijana secara logik. 3. Gunakan bahasa: ${selectedLangObj.prompt}. 4. Output MESTI dalam format JSON yang sah: { "Nama Kategori": ["Item 1", "Item 2"] }. 5. Jangan masukkan 'Refleksi'. Teks Input: "${text}" `; const result = await callGeminiAPI(prompt, 'handleMergeProcess'); if (typeof result !== 'object') throw new Error("Invalid JSON from AI"); const newColumns = [...dayColumns]; const targetCol = newColumns[mergeTargetIndex]; sidebarRows.forEach(row => { const aiKey = Object.keys(result).find(k => k.toLowerCase() === row.label.toLowerCase()); if (aiKey && Array.isArray(result[aiKey])) { if (!targetCol.items[row.id]) targetCol.items[row.id] = []; const newItems = result[aiKey].map(val => ({ id: `item-merged-${Date.now()}-${Math.random()}`, value: val, checked: false })); targetCol.items[row.id] = [...targetCol.items[row.id], ...newItems]; } }); dispatch({ type: 'SET_DAY_COLUMNS', payload: newColumns }); dispatch({ type: 'UPDATE_UNSAVED_CHANGES', payload: { [mergeTargetIndex]: true } }); Swal.fire({ icon: 'success', title: 'Selesai!', text: 'Teks RPH berjaya digabungkan dan disusun.', timer: 2000, showConfirmButton: false }); dispatch({ type: 'SET_SHOW_MERGE_MODAL', payload: false }); } catch (error) { console.error("Merge Error:", error); Swal.fire('Ralat', 'Gagal memproses teks. Sila cuba lagi.', 'error'); } finally { dispatch({ type: 'SET_IS_MERGING', payload: false }); } };
+      const handleMergeProcess = async (text) => { if (!text || text.trim() === "" || mergeTargetIndex === null) return; dispatch({ type: 'SET_IS_MERGING', payload: true }); try { const selectedLangObj = languageOptions.find(l => l.value === language); const targetCategories = sidebarRows.filter(r => r.label !== "Refleksi").map(r => r.label); const prompt = ` Anda adalah pembantu penyusunan RPH (Rancangan Pengajaran Harian). Tugas anda adalah menganalisis teks input (RPH mentah) dan menyusunnya semula ke dalam kategori yang diberikan. Kategori Sasaran: ${JSON.stringify(targetCategories)} Arahan Penting: 1. Ekstrak maklumat dari teks input dan padankan dengan kategori sasaran. 2. Jika maklumat bagi sesuatu kategori tiada dalam teks input, sila JANA atau CADANGKAN kandungan yang relevan, pedagogikal, dan berkualiti tinggi berdasarkan konteks teks input tersebut. Jangan biarkan kategori kosong jika boleh dijana secara logik. 3. Gunakan bahasa: ${selectedLangObj.prompt}. 4. Output MESTI dalam format JSON yang sah: { "Nama Kategori": ["Item 1", "Item 2"] }. 5. Jangan masukkan 'Refleksi'. Teks Input: "${text}" `; const result = await callGeminiAPI(prompt, 'handleMergeProcess'); if (typeof result !== 'object') throw new Error("Invalid JSON from AI"); const newColumns = [...dayColumns]; const targetCol = newColumns[mergeTargetIndex]; sidebarRows.forEach(row => { const aiKey = Object.keys(result).find(k => k.toLowerCase() === row.label.toLowerCase()); if (aiKey && Array.isArray(result[aiKey])) { if (!targetCol.items[row.id]) targetCol.items[row.id] = []; const newItems = result[aiKey].map(val => ({ id: `item-merged-${Date.now()}-${Math.random()}`, type: 'text', image_file_id: '', value: val, checked: false })); targetCol.items[row.id] = [...targetCol.items[row.id], ...newItems]; } }); dispatch({ type: 'SET_DAY_COLUMNS', payload: newColumns }); dispatch({ type: 'UPDATE_UNSAVED_CHANGES', payload: { [mergeTargetIndex]: true } }); dispatch({ type: 'SET_SHOW_MERGE_MODAL', payload: false }); fireOverlaySafeSwal({ icon: 'success', title: 'Selesai!', text: 'Teks RPH berjaya digabungkan dan disusun.', timer: 2000, showConfirmButton: false }); } catch (error) { console.error("Merge Error:", error); showTechnicalAiError('Ralat Gabung AI', 'Gagal memproses teks gabungan RPH.', error, 'Semak API key, quota, model, dan format input teks.', { onRetry: () => handleMergeProcess(text) }); } finally { dispatch({ type: 'SET_IS_MERGING', payload: false }); } };
 
       // SHARED: Prompt Builder untuk Generate AI
       const buildGenerateAIPrompt = (categoriesWithContent, categoriesEmpty, selectedLangObj, currentClass) => {
@@ -1914,13 +3152,14 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
 
         sidebarRows.forEach(row => {
           const items = col.items[row.id];
-          const hasContent = items && items.length > 0 && items.some(item => item.value && item.value.trim() !== "");
+          const textItems = (items || []).filter(item => !(item.type === 'image' && item.image_file_id) && item.value && item.value.trim() !== "");
+          const hasContent = textItems.length > 0;
 
           if (hasContent) {
             categoriesWithContent.push({
               id: row.id,
               label: row.label,
-              items: items.filter(item => item.value && item.value.trim() !== "")
+              items: textItems
             });
           } else {
             categoriesEmpty.push({
@@ -1977,6 +3216,8 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
               }
               const newItems = result[aiKey].map(val => ({
                 id: `item-ai-${Date.now()}-${Math.random()}`,
+                type: 'text',
+                image_file_id: '',
                 value: val,
                 checked: false
               }));
@@ -2001,7 +3242,7 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
 
         } catch (error) {
           console.error("Generate AI Error:", error);
-          Swal.fire('Ralat', 'Gagal memproses permintaan AI. Sila cuba lagi.', 'error');
+          showTechnicalAiError('Ralat Jana AI', 'Gagal memproses permintaan AI untuk hari ini.', error, 'Rujuk butiran teknikal untuk punca sebenar.', { onRetry: () => handleGenerateAI(colIndex) });
         } finally {
           dispatch({ type: 'SET_GENERATING_INDEX', payload: null });
         }
@@ -2031,13 +3272,14 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
 
             sidebarRows.forEach(row => {
               const items = col.items[row.id];
-              const hasContent = items && items.length > 0 && items.some(item => item.value && item.value.trim() !== "");
+              const textItems = (items || []).filter(item => !(item.type === 'image' && item.image_file_id) && item.value && item.value.trim() !== "");
+              const hasContent = textItems.length > 0;
 
               if (hasContent) {
                 categoriesWithContent.push({
                   id: row.id,
                   label: row.label,
-                  items: items.filter(item => item.value && item.value.trim() !== "")
+                  items: textItems
                 });
               } else {
                 categoriesEmpty.push({
@@ -2077,6 +3319,8 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
                   }
                   const newItems = result[aiKey].map(val => ({
                     id: `item-ai-${Date.now()}-${Math.random()}`,
+                    type: 'text',
+                    image_file_id: '',
                     value: val,
                     checked: false
                   }));
@@ -2125,7 +3369,7 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
           }
         } catch (error) {
           console.error("Generate AI All Error:", error);
-          Swal.fire('Ralat', 'Ralat semasa memproses Jana AI semua hari.', 'error');
+          showTechnicalAiError('Ralat Jana AI Semua', 'Ralat semasa memproses janaan AI untuk semua hari.', error, 'Rujuk butiran teknikal untuk troubleshooting.', { onRetry: () => handleGenerateAIAll() });
         } finally {
           dispatch({ type: 'SET_IS_GENERATING_ALL', payload: false });
         }
@@ -2139,7 +3383,7 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
         sidebarRows.forEach(row => {
           const items = col.items[row.id];
           if (items && items.length > 0) {
-            if (items.some(item => item.value && item.value.trim() !== "")) {
+            if (items.some(item => (item.type === 'image' && !!item.image_file_id) || (item.value && item.value.trim() !== ""))) {
               has = true;
             }
           }
@@ -2251,7 +3495,8 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
       };
 
       // DIKEMASKINI: Handle Save All (Disable UI, Filter Empty)
-      const handleSaveAll = () => {
+      const handleSaveAll = useCallback((options = {}) => {
+        const silentNoChanges = !!options.silentNoChanges;
         const entriesToSave = [];
         // CHECKPOINT: Logic to determine what to save/delete
         Object.keys(unsavedChanges).forEach(idx => {
@@ -2286,9 +3531,11 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
         });
 
         if (entriesToSave.length === 0) {
-          Swal.fire({ icon: 'info', title: 'Info', text: 'Tiada perubahan untuk disimpan.', toast: true, position: 'top-end', showConfirmButton: false, timer: 3000 });
+          if (!silentNoChanges) {
+            Swal.fire({ icon: 'info', title: 'Info', text: 'Tiada perubahan untuk disimpan.', toast: true, position: 'top-end', showConfirmButton: false, timer: 3000 });
+          }
           dispatch({ type: 'SET_UNSAVED_CHANGES', payload: {} });
-          return;
+          return Promise.resolve({ success: true, skipped: true, reason: 'no-changes' });
         }
 
         dispatch({ type: 'SET_IS_SAVING', payload: true });
@@ -2309,41 +3556,150 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
           });
           dispatch({ type: 'SET_DAY_COLUMNS', payload: newCols });
           dispatch({ type: 'SET_UNSAVED_CHANGES', payload: {} });
+          return Promise.resolve({ success: true, data: { localMode: true } });
+        }
+
+        return new Promise((resolve) => {
+          google.script.run.withSuccessHandler((res) => {
+            dispatch({ type: 'SET_IS_SAVING', payload: false }); // Enable UI back
+            if (res.success) {
+              Swal.fire({ icon: 'success', title: 'Berjaya', text: res.message, toast: true, position: 'top-end', showConfirmButton: false, timer: 3000 });
+
+              // Update RPH IDs (Handle inserts and deletes)
+              const newCols = [...dayColumns];
+
+              // 1. Handle Saved Entries (Updates/Inserts)
+              if (res.savedEntries) {
+                res.savedEntries.forEach(saved => {
+                  const colIdx = newCols.findIndex(c => c.schedId === saved.id_jadual || c.fullDate === saved.tarikh);
+                  if (colIdx !== -1) newCols[colIdx].rphId = saved.rphId;
+                });
+              }
+
+              // 2. Handle Deleted Entries (Locally clear RPH ID)
+              entriesToSave.forEach(req => {
+                if (req.isDelete) {
+                  // Find col with this rphId
+                  const delIdx = newCols.findIndex(c => c.rphId === req.id);
+                  if (delIdx !== -1) newCols[delIdx].rphId = null;
+                }
+              });
+
+              dispatch({ type: 'SET_DAY_COLUMNS', payload: newCols });
+              dispatch({ type: 'SET_UNSAVED_CHANGES', payload: {} });
+              resolve({ success: true, data: res });
+            } else {
+              Swal.fire('Ralat', res.message, 'error');
+              resolve({ success: false, data: res });
+            }
+          })
+            .withFailureHandler((error) => {
+              dispatch({ type: 'SET_IS_SAVING', payload: false });
+              resolve({ success: false, error: error });
+            })
+            .apiSimpanRPH(JSON.stringify(entriesToSave));
+        });
+      }, [unsavedChanges, dayColumns, classOptions, selectedClassId, language]);
+
+      const navigateWithUnsavedChangesGuard = useCallback((href) => {
+        if (!href) return;
+
+        const performNavigation = () => {
+          bypassBeforeUnloadRef.current = true;
+          window.top.location.href = href;
+        };
+
+        if (!unsavedChangesRef.current || Object.keys(unsavedChangesRef.current).length === 0) {
+          performNavigation();
           return;
         }
 
-        google.script.run.withSuccessHandler((res) => {
-          dispatch({ type: 'SET_IS_SAVING', payload: false }); // Enable UI back
-          if (res.success) {
-            Swal.fire({ icon: 'success', title: 'Berjaya', text: res.message, toast: true, position: 'top-end', showConfirmButton: false, timer: 3000 });
-
-            // Update RPH IDs (Handle inserts and deletes)
-            const newCols = [...dayColumns];
-
-            // 1. Handle Saved Entries (Updates/Inserts)
-            if (res.savedEntries) {
-              res.savedEntries.forEach(saved => {
-                const colIdx = newCols.findIndex(c => c.schedId === saved.id_jadual || c.fullDate === saved.tarikh);
-                if (colIdx !== -1) newCols[colIdx].rphId = saved.rphId;
-              });
+        Swal.fire({
+          title: 'Perubahan Belum Disimpan',
+          text: 'Simpan perubahan?',
+          icon: 'warning',
+          showCancelButton: true,
+          confirmButtonText: 'Ya, Simpan',
+          cancelButtonText: 'Tidak'
+        }).then(async (result) => {
+          if (result.isConfirmed) {
+            const saveResult = await handleSaveAll({ silentNoChanges: true });
+            if (saveResult && saveResult.success !== false) {
+              performNavigation();
             }
+          } else if (result.dismiss === Swal.DismissReason.cancel) {
+            performNavigation();
+          }
+        }).catch(() => { });
+      }, [handleSaveAll]);
 
-            // 2. Handle Deleted Entries (Locally clear RPH ID)
-            entriesToSave.forEach(req => {
-              if (req.isDelete) {
-                // Find col with this rphId
-                const delIdx = newCols.findIndex(c => c.rphId === req.id);
-                if (delIdx !== -1) newCols[delIdx].rphId = null;
-              }
-            });
+      useEffect(() => {
+        const handleBeforeUnload = (event) => {
+          if (bypassBeforeUnloadRef.current) {
+            return undefined;
+          }
 
-            dispatch({ type: 'SET_DAY_COLUMNS', payload: newCols });
-            dispatch({ type: 'SET_UNSAVED_CHANGES', payload: {} });
-          } else { Swal.fire('Ralat', res.message, 'error'); }
-        })
-          .withFailureHandler(() => dispatch({ type: 'SET_IS_SAVING', payload: false }))
-          .apiSimpanRPH(JSON.stringify(entriesToSave));
-      };
+          if (!unsavedChangesRef.current || Object.keys(unsavedChangesRef.current).length === 0) {
+            return undefined;
+          }
+
+          event.preventDefault();
+          event.returnValue = '';
+          return '';
+        };
+
+        window.addEventListener('beforeunload', handleBeforeUnload);
+        return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+      }, []);
+
+      useEffect(() => {
+        const handleSaveShortcut = (event) => {
+          const key = String(event.key || '').toLowerCase();
+          if (!(event.ctrlKey || event.metaKey) || key !== 's') {
+            return;
+          }
+
+          event.preventDefault();
+          if (isProcessingAnyRef.current) {
+            return;
+          }
+
+          handleSaveAll();
+        };
+
+        document.addEventListener('keydown', handleSaveShortcut);
+        return () => document.removeEventListener('keydown', handleSaveShortcut);
+      }, [handleSaveAll]);
+
+      useEffect(() => {
+        const currentPageHref = `${APP_URL}?page=entri`;
+
+        const handleDocumentNavigation = (event) => {
+          if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+            return;
+          }
+
+          const anchor = event.target && typeof event.target.closest === 'function'
+            ? event.target.closest('a[href]')
+            : null;
+
+          if (!anchor || anchor.target === '_blank' || anchor.hasAttribute('download')) {
+            return;
+          }
+
+          const href = anchor.href || anchor.getAttribute('href');
+          const isAppNavigation = href === APP_URL || String(href || '').indexOf(`${APP_URL}?page=`) === 0;
+          if (!isAppNavigation || href === currentPageHref || !hasPendingUnsavedChanges) {
+            return;
+          }
+
+          event.preventDefault();
+          navigateWithUnsavedChangesGuard(href);
+        };
+
+        document.addEventListener('click', handleDocumentNavigation, true);
+        return () => document.removeEventListener('click', handleDocumentNavigation, true);
+      }, [hasPendingUnsavedChanges, navigateWithUnsavedChangesGuard]);
 
       const handleWeekChange = (newVal) => {
         dispatch({ type: 'SET_IS_SWITCHING_CONTEXT', payload: true }); // Lock UI
@@ -2362,7 +3718,7 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
               dispatch({ type: 'SET_SELECTED_WEEK', payload: newVal });
               setTimeout(() => {
                 try {
-                  loadRPHForView(newVal, selectedClassId, (window.google ? [] : []), rphData, weeks);
+                  loadRPHForView(newVal, selectedClassId, (window.google ? [] : []), rphData, weeks, null, replacementDays, mataPelajaranData);
                 } catch (error) {
                   console.error("loadRPHForView error:", error);
                 } finally {
@@ -2393,7 +3749,7 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
                   nextClassId = filteredOpts[0].id;
                   dispatch({ type: 'SET_SELECTED_CLASS_ID', payload: nextClassId });
                 }
-                loadRPHForView(newVal, nextClassId, [], rphData, weeks);
+                loadRPHForView(newVal, nextClassId, [], rphData, weeks, null, replacementDays, mataPelajaranData);
                 unlockUI(); // ✅ FIXED: Use centralized unlock
               }
             } else {
@@ -2425,7 +3781,7 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
                 nextClassId = filteredOpts[0].id;
                 dispatch({ type: 'SET_SELECTED_CLASS_ID', payload: nextClassId });
               }
-              loadRPHForView(newVal, nextClassId, [], rphData, weeks);
+              loadRPHForView(newVal, nextClassId, [], rphData, weeks, null, replacementDays, mataPelajaranData);
               setTimeout(() => unlockUI(), 200); // ✅ FIXED: Use centralized unlock
             }, 300);
           }
@@ -2482,7 +3838,7 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
             // Simulate delay
             setTimeout(() => {
               try {
-                loadRPHForView(selectedWeek, newVal, [], rphData, weeks);
+                loadRPHForView(selectedWeek, newVal, [], rphData, weeks, null, replacementDays, mataPelajaranData);
               } catch (error) {
                 console.error("loadRPHForView error:", error);
               } finally {
@@ -2493,6 +3849,69 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
         }
       };
       const handleLanguageChange = (targetLang) => { const currentLang = language; const selectedLangObj = languageOptions.find(l => l.value === targetLang); dispatch({ type: 'SET_TEXT_DIRECTION', payload: selectedLangObj.dir }); const currentDays = daysDictionary[currentLang]; const targetDays = daysDictionary[targetLang]; if (currentDays && targetDays) { const newColumns = dayColumns.map(col => { const dayIndex = currentDays.indexOf(col.day); if (dayIndex !== -1 && targetDays[dayIndex]) { return { ...col, day: targetDays[dayIndex] }; } return col; }); dispatch({ type: 'SET_DAY_COLUMNS', payload: newColumns }); } const currentLangKey = langKeyMap[currentLang]; const targetLangKey = langKeyMap[targetLang]; const currentSidebarList = groupedSidebarOptions[currentLangKey]; const targetSidebarList = groupedSidebarOptions[targetLangKey]; if (currentSidebarList && targetSidebarList) { const newRows = sidebarRows.map(row => { const rowIndex = currentSidebarList.indexOf(row.label); if (rowIndex !== -1 && targetSidebarList[rowIndex]) { return { ...row, label: targetSidebarList[rowIndex] }; } return row; }); dispatch({ type: 'SET_SIDEBAR_ROWS', payload: newRows }); } dispatch({ type: 'SET_LANGUAGE', payload: targetLang }); };
+      const savePerkaraRphForCurrentClass = (rowsSource) => {
+        const currentClass = classOptions.find(c => c.id === selectedClassId);
+        const perkaraList = (rowsSource || [])
+          .map((row) => String(row && row.label ? row.label : '').trim())
+          .filter((label) => !!label);
+
+        if (!(currentClass && currentClass.subject && currentClass.class && perkaraList.length > 0)) {
+          return;
+        }
+
+        if (window.google && window.google.script) {
+          google.script.run
+            .withSuccessHandler((res) => {
+              if (!res || res.success === false) {
+                Swal.fire({
+                  icon: 'warning',
+                  title: 'Perhatian',
+                  text: (res && res.message) ? res.message : 'Gagal menyimpan Perkara RPH yang khusus ke jadual.',
+                  toast: true,
+                  position: 'top-end',
+                  timer: 3000,
+                  showConfirmButton: false
+                });
+              } else {
+                Swal.fire({
+                  icon: 'success',
+                  title: 'Berjaya',
+                  text: 'Perkara RPH yang khusus bagi mata pelajaran dan kelas ini berjaya disimpan.',
+                  toast: true,
+                  position: 'top-end',
+                  timer: 2500,
+                  showConfirmButton: false
+                });
+              }
+            })
+            .withFailureHandler(() => {
+              Swal.fire({
+                icon: 'warning',
+                title: 'Perhatian',
+                text: 'Gagal menyimpan Perkara RPH yang khusus ke jadual.',
+                toast: true,
+                position: 'top-end',
+                timer: 3000,
+                showConfirmButton: false
+              });
+            })
+            .apiUpdateJadualPerkaraRph(JSON.stringify({
+              subject: currentClass.subject,
+              className: currentClass.class,
+              perkaraList: perkaraList,
+            }));
+        }
+      };
+      const handleToggleSidebarEditMode = () => {
+        const nextMode = !isSidebarEditMode;
+
+        // Bila keluar dari mod edit (true -> false), simpan perkara_rph ke JadualGuru.
+        if (isSidebarEditMode && !nextMode) {
+          savePerkaraRphForCurrentClass(sidebarRows);
+        }
+
+        dispatch({ type: 'SET_IS_SIDEBAR_EDIT_MODE', payload: nextMode });
+      };
       const handleTranslateDay = async (colIndex) => {
         const col = dayColumns[colIndex];
 
@@ -2500,7 +3919,7 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
         let hasRealContent = false;
         sidebarRows.forEach(row => {
           const items = col.items[row.id];
-          if (items && items.some(i => i.value && i.value.trim() !== "")) {
+          if (items && items.some(i => (i.type === 'image' && !!i.image_file_id) || (i.value && i.value.trim() !== ""))) {
             hasRealContent = true;
           }
         });
@@ -2523,7 +3942,10 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
         sidebarRows.forEach(row => {
           const items = col.items[row.id];
           if (items && items.length > 0) {
-            contentToTranslate[row.id] = items.map(i => i.value);
+            const textItems = items.filter(i => !(i.type === 'image' && i.image_file_id));
+            if (textItems.length > 0) {
+              contentToTranslate[row.id] = textItems.map(i => i.value);
+            }
           }
         });
 
@@ -2536,7 +3958,15 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
           const newColumns = [...dayColumns];
           Object.keys(result).forEach(rowId => {
             if (newColumns[colIndex].items[rowId]) {
-              newColumns[colIndex].items[rowId] = newColumns[colIndex].items[rowId].map((item, idx) => ({ ...item, value: result[rowId][idx] || item.value }));
+              let textIdx = 0;
+              newColumns[colIndex].items[rowId] = newColumns[colIndex].items[rowId].map((item) => {
+                if (item.type === 'image' && item.image_file_id) {
+                  return item;
+                }
+                const translatedValue = (result[rowId] && result[rowId][textIdx]) || item.value;
+                textIdx++;
+                return { ...item, value: translatedValue };
+              });
             }
           });
           dispatch({ type: 'SET_DAY_COLUMNS', payload: newColumns });
@@ -2546,7 +3976,7 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
           dispatch({ type: 'UPDATE_UNSAVED_CHANGES', payload: { [colIndex]: true } });
         } catch (error) {
           console.error(error);
-          Swal.fire('Ralat', 'Gagal menterjemah.', 'error');
+          showTechnicalAiError('Ralat Terjemah AI', 'Gagal menterjemah kandungan.', error, 'Semak respons AI sama ada JSON sah atau tidak.', { onRetry: () => handleTranslateDay(colIndex) });
         } finally {
           dispatch({ type: 'SET_TRANSLATING_INDEX', payload: null });
         }
@@ -2569,17 +3999,78 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
         }
       };
       const processedDragIds = useRef(new Set()).current; // Stable reference to track processed drag IDs
+      const touchDragPreviewRef = useRef(null);
+
+      const startTouchDragPreview = (payload, x, y) => {
+        try {
+          if (touchDragPreviewRef.current && touchDragPreviewRef.current.parentNode) {
+            touchDragPreviewRef.current.parentNode.removeChild(touchDragPreviewRef.current);
+          }
+
+          const preview = document.createElement('div');
+          preview.style.position = 'fixed';
+          preview.style.left = '0px';
+          preview.style.top = '0px';
+          preview.style.transform = `translate(${x + 12}px, ${y + 12}px)`;
+          preview.style.pointerEvents = 'none';
+          preview.style.zIndex = '100000';
+          preview.style.background = '#ffffff';
+          preview.style.border = '1px solid #dbeafe';
+          preview.style.borderRadius = '10px';
+          preview.style.padding = '6px 8px';
+          preview.style.boxShadow = '0 10px 24px rgba(15, 23, 42, 0.2)';
+          preview.style.maxWidth = '220px';
+          preview.style.opacity = '0.95';
+
+          if (payload && payload.type === 'image' && payload.imageDataUrl) {
+            const img = document.createElement('img');
+            img.src = payload.imageDataUrl;
+            img.alt = 'Imej RPH';
+            img.style.maxWidth = '84px';
+            img.style.maxHeight = '84px';
+            img.style.objectFit = 'contain';
+            img.style.display = 'block';
+            preview.appendChild(img);
+          } else {
+            const text = document.createElement('div');
+            text.textContent = String((payload && payload.text) || 'Item RPH').replace(/\s+/g, ' ').trim() || 'Item RPH';
+            text.style.fontSize = '12px';
+            text.style.color = '#1f2937';
+            text.style.whiteSpace = 'nowrap';
+            text.style.overflow = 'hidden';
+            text.style.textOverflow = 'ellipsis';
+            preview.appendChild(text);
+          }
+
+          document.body.appendChild(preview);
+          touchDragPreviewRef.current = preview;
+        } catch (previewError) {
+          touchDragPreviewRef.current = null;
+        }
+      };
+
+      const moveTouchDragPreview = (x, y) => {
+        if (touchDragPreviewRef.current) {
+          touchDragPreviewRef.current.style.transform = `translate(${x + 12}px, ${y + 12}px)`;
+        }
+      };
+
+      const endTouchDragPreview = () => {
+        if (touchDragPreviewRef.current && touchDragPreviewRef.current.parentNode) {
+          touchDragPreviewRef.current.parentNode.removeChild(touchDragPreviewRef.current);
+        }
+        touchDragPreviewRef.current = null;
+      };
 
       const handleDragStart = (data) => dispatch({ type: 'SET_DRAGGED_ITEM', payload: data });
       const handleDragOver = (e, colIndex, rowId, itemIndex) => dispatch({ type: 'SET_DRAG_TARGET', payload: { colIndex, rowId, itemIndex } });
       const handleDrop = (srcData, targetColIndex, targetRowId, targetItemIndex) => {
         dispatch({ type: 'SET_DRAG_TARGET', payload: null });
+        endTouchDragPreview();
 
-        // CHECK 1: Pastikan ada item yang sedang di-drag
-        if (!draggedItem) return;
-
-        // CHECK 2: Extract data dari draggedItem jika TouchDrop, atau guna srcData jika Native
-        const dataToUse = srcData.isTouchDrop ? draggedItem : srcData;
+        // CHECK 1: Extract data dari srcData (native) atau draggedItem (touch)
+        const dataToUse = srcData && !srcData.isTouchDrop ? srcData : draggedItem;
+        if (!dataToUse) return;
         const { colIndex: srcCol, rowId: srcRow, itemIndex: srcIndex, itemData, dragId } = dataToUse;
 
         // CHECK 3: Deduplication menggunakan Drag ID
@@ -2622,7 +4113,7 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
         let hasRealContent = false;
         sidebarRows.forEach(row => {
           const items = sourceCol.items[row.id];
-          if (items && items.some(i => i.value && i.value.trim() !== "")) {
+          if (items && items.some(i => (i.type === 'image' && !!i.image_file_id) || (i.value && i.value.trim() !== ""))) {
             hasRealContent = true;
           }
         });
@@ -2644,20 +4135,75 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
         const dataToCopy = { mata_pelajaran: currentSubject, kolum_hari: sourceCol.day, items_by_label: {} };
         sidebarRows.forEach(row => {
           const items = sourceCol.items[row.id] || [];
-          dataToCopy.items_by_label[row.label] = items.map(i => i.value);
+          dataToCopy.items_by_label[row.label] = items.map(i => {
+            if (i.type === 'image' && i.image_file_id) {
+              return makeImageItemToken(i.image_file_id);
+            }
+            return i.value;
+          });
         });
         dispatch({ type: 'SET_CLIPBOARD_DATA', payload: dataToCopy });
         Swal.fire({ title: 'Disalin!', text: `Data disalin.`, icon: 'success', timer: 1500, showConfirmButton: false, toast: true, position: 'top-end' });
       };
-      const handlePasteDay = (targetColIndex) => { if (!clipboardData) { Swal.fire({ icon: 'error', title: 'Tiada Data', text: 'Sila salin dahulu.' }); return; } const targetCol = dayColumns[targetColIndex]; const currentSubject = classOptions.find(opt => opt.id === selectedClassId)?.subject; if (clipboardData.mata_pelajaran !== currentSubject) { Swal.fire({ icon: 'error', title: 'Ralat Subjek', text: `Subjek tidak sepadan.` }); return; } const newColumns = [...dayColumns]; sidebarRows.forEach(row => { const textsToPaste = clipboardData.items_by_label[row.label]; if (textsToPaste && textsToPaste.length > 0) { if (!newColumns[targetColIndex].items[row.id]) newColumns[targetColIndex].items[row.id] = []; const newItems = textsToPaste.map(text => ({ id: `item-pasted-${Date.now()}-${Math.random()}`, value: text, checked: false })); newColumns[targetColIndex].items[row.id] = [...newColumns[targetColIndex].items[row.id], ...newItems]; } }); dispatch({ type: 'SET_DAY_COLUMNS', payload: newColumns }); dispatch({ type: 'UPDATE_UNSAVED_CHANGES', payload: { [targetColIndex]: true } }); };
-      const handleAddSidebarRows = (newLabels) => { const newRows = [...sidebarRows]; const newCols = [...dayColumns]; newLabels.forEach(label => { const newId = `row-${Date.now()}-${Math.random()}`; newRows.push({ id: newId, label: label, checked: false }); newCols.forEach(col => { col.items[newId] = []; }); }); dispatch({ type: 'SET_SIDEBAR_ROWS', payload: newRows }); dispatch({ type: 'SET_DAY_COLUMNS', payload: newCols }); };
+      const handlePasteDay = (targetColIndex) => { if (!clipboardData) { Swal.fire({ icon: 'error', title: 'Tiada Data', text: 'Sila salin dahulu.' }); return; } const targetCol = dayColumns[targetColIndex]; const currentSubject = classOptions.find(opt => opt.id === selectedClassId)?.subject; if (clipboardData.mata_pelajaran !== currentSubject) { Swal.fire({ icon: 'error', title: 'Ralat Mata Pelajaran', text: `Mata pelajaran tidak sepadan.` }); return; } const newColumns = [...dayColumns]; sidebarRows.forEach(row => { const textsToPaste = clipboardData.items_by_label[row.label]; if (textsToPaste && textsToPaste.length > 0) { if (!newColumns[targetColIndex].items[row.id]) newColumns[targetColIndex].items[row.id] = []; const newItems = textsToPaste.map(text => { const fileId = extractImageFileIdFromToken(text); return { id: `item-pasted-${Date.now()}-${Math.random()}`, value: fileId ? makeImageItemToken(fileId) : text, type: fileId ? 'image' : 'text', image_file_id: fileId || '', checked: false }; }); newColumns[targetColIndex].items[row.id] = [...newColumns[targetColIndex].items[row.id], ...newItems]; } }); dispatch({ type: 'SET_DAY_COLUMNS', payload: newColumns }); dispatch({ type: 'UPDATE_UNSAVED_CHANGES', payload: { [targetColIndex]: true } }); };
+      const handleAddSidebarRows = (newLabels) => {
+        const labels = (newLabels || []).map((label) => String(label || '').trim()).filter((label) => !!label);
+        if (labels.length === 0) {
+          const newRows = [...sidebarRows];
+          const newCols = [...dayColumns];
+          (newLabels || []).forEach(label => {
+            const newId = `row-${Date.now()}-${Math.random()}`;
+            newRows.push({ id: newId, label: label, checked: false });
+            newCols.forEach(col => { col.items[newId] = []; });
+          });
+          dispatch({ type: 'SET_SIDEBAR_ROWS', payload: newRows });
+          dispatch({ type: 'SET_DAY_COLUMNS', payload: newCols });
+          return;
+        }
+
+        const newRows = [...sidebarRows];
+        const newCols = [...dayColumns];
+        labels.forEach(label => {
+          const newId = `row-${Date.now()}-${Math.random()}`;
+          newRows.push({ id: newId, label: label, checked: false });
+          newCols.forEach(col => { col.items[newId] = []; });
+        });
+        dispatch({ type: 'SET_SIDEBAR_ROWS', payload: newRows });
+        dispatch({ type: 'SET_DAY_COLUMNS', payload: newCols });
+
+        // Trigger simpan apabila dropdown sidebar ditutup selepas pilihan ditambah.
+        savePerkaraRphForCurrentClass(newRows);
+      };
       const confirmDeleteRows = () => { if (sidebarRows.some(r => r.checked)) dispatch({ type: 'SET_SHOW_DELETE_MODAL', payload: true }); else Swal.fire({ icon: 'info', title: 'Info', text: 'Sila pilih baris terlebih dahulu.', toast: true, position: 'top-end', showConfirmButton: false, timer: 3000 }); };
       const deleteSidebarRows = () => { const checkedIds = sidebarRows.filter(r => r.checked).map(r => r.id); dispatch({ type: 'SET_SIDEBAR_ROWS', payload: sidebarRows.filter(r => !r.checked) }); dispatch({ type: 'SET_DAY_COLUMNS', payload: dayColumns.map(col => { const newItems = { ...col.items }; checkedIds.forEach(id => delete newItems[id]); return { ...col, items: newItems }; }) }); dispatch({ type: 'SET_SHOW_DELETE_MODAL', payload: false }); dispatch({ type: 'SET_IS_SIDEBAR_EDIT_MODE', payload: true }); };
       const moveSidebarRowsUp = () => { const newRows = [...sidebarRows]; for (let i = 1; i < newRows.length; i++) { if (newRows[i].checked && !newRows[i - 1].checked) [newRows[i], newRows[i - 1]] = [newRows[i - 1], newRows[i]]; } dispatch({ type: 'SET_SIDEBAR_ROWS', payload: newRows }); };
       const moveSidebarRowsDown = () => { const newRows = [...sidebarRows]; for (let i = newRows.length - 2; i >= 0; i--) { if (newRows[i].checked && !newRows[i + 1].checked) [newRows[i], newRows[i + 1]] = [newRows[i + 1], newRows[i]]; } dispatch({ type: 'SET_SIDEBAR_ROWS', payload: newRows }); };
       const toggleSidebarRowCheck = (id) => dispatch({ type: 'SET_SIDEBAR_ROWS', payload: sidebarRows.map(r => r.id === id ? { ...r, checked: !r.checked } : r) });
       const updateSidebarRowValue = (id, value) => dispatch({ type: 'SET_SIDEBAR_ROWS', payload: sidebarRows.map(r => r.id === id ? { ...r, label: value } : r) });
-      const addItemsFromDropdown = (colIndex, rowId, newTexts) => { const newColumns = [...dayColumns]; if (!newColumns[colIndex].items[rowId]) newColumns[colIndex].items[rowId] = []; newTexts.forEach(text => { newColumns[colIndex].items[rowId].push({ id: `item-${Date.now()}-${Math.random()}`, value: text, checked: false }); }); dispatch({ type: 'SET_DAY_COLUMNS', payload: newColumns }); dispatch({ type: 'UPDATE_UNSAVED_CHANGES', payload: { [colIndex]: true } }); };
+      const addItemsFromDropdown = (colIndex, rowId, newTexts) => {
+        const newColumns = [...dayColumns];
+        if (!newColumns[colIndex].items[rowId]) newColumns[colIndex].items[rowId] = [];
+
+        // Build set of existing text values (trimmed) for this row to avoid duplicates
+        const existingValues = newColumns[colIndex].items[rowId].map(i => String(i.value || '').trim());
+
+        const textsToInsert = (newTexts || []).map(t => String(t || ''));
+        const filtered = textsToInsert.filter(t => {
+          // Always allow empty string (represents an empty textarea)
+          if (t === '') return true;
+          // Allow insert if not already present
+          return !existingValues.includes(t.trim());
+        });
+
+        filtered.forEach(text => {
+          newColumns[colIndex].items[rowId].push({ id: `item-${Date.now()}-${Math.random()}`, type: 'text', image_file_id: '', value: text, checked: false });
+        });
+
+        if (filtered.length > 0) {
+          dispatch({ type: 'SET_DAY_COLUMNS', payload: newColumns });
+          dispatch({ type: 'UPDATE_UNSAVED_CHANGES', payload: { [colIndex]: true } });
+        }
+      };
       const toggleItemCheck = (colIndex, rowId, itemId) => { const newColumns = [...dayColumns]; newColumns[colIndex].items[rowId] = newColumns[colIndex].items[rowId].map(item => item.id === itemId ? { ...item, checked: !item.checked } : item); dispatch({ type: 'SET_DAY_COLUMNS', payload: newColumns }); };
       const updateItemValue = (colIndex, rowId, itemId, value) => { const newColumns = [...dayColumns]; newColumns[colIndex].items[rowId] = newColumns[colIndex].items[rowId].map(item => item.id === itemId ? { ...item, value } : item); dispatch({ type: 'SET_DAY_COLUMNS', payload: newColumns }); dispatch({ type: 'UPDATE_UNSAVED_CHANGES', payload: { [colIndex]: true } }); };
       const toggleDeleteMode = (colIndex) => {
@@ -2687,6 +4233,47 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
         dispatch({ type: 'SET_DELETE_MODES', payload: newModes });
       };
 
+      const convertDataUrlToPngDataUrl = (dataUrl) =>
+        new Promise((resolve) => {
+          const src = String(dataUrl || '').trim();
+          if (!src) {
+            resolve('');
+            return;
+          }
+
+          const image = new Image();
+          image.onload = () => {
+            try {
+              const canvas = document.createElement('canvas');
+              canvas.width = image.naturalWidth || image.width || 1;
+              canvas.height = image.naturalHeight || image.height || 1;
+              const ctx = canvas.getContext('2d');
+              if (!ctx) {
+                resolve(src);
+                return;
+              }
+              ctx.drawImage(image, 0, 0);
+              resolve(canvas.toDataURL('image/png'));
+            } catch (error) {
+              resolve(src);
+            }
+          };
+          image.onerror = () => resolve(src);
+          image.src = src;
+        });
+
+      const toPdfSupportedImageDataUrl = async (dataUrl) => {
+        const src = String(dataUrl || '').trim();
+        if (!src) return '';
+        if (/^data:image\/(png|jpeg|jpg);/i.test(src)) {
+          return src;
+        }
+        if (/^data:image\/webp;/i.test(src)) {
+          return await convertDataUrlToPngDataUrl(src);
+        }
+        return await convertDataUrlToPngDataUrl(src);
+      };
+
       // === PDF FUNCTIONS ===
       const prepareRphData = (colIndices) => {
         const currentClass = classOptions.find(c => c.id === selectedClassId);
@@ -2695,13 +4282,30 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
         colIndices.forEach(idx => {
           const col = dayColumns[idx];
           // Verify if content exists (similar to checkHasContent)
-          const hasItems = sidebarRows.some(row => (col.items[row.id] || []).some(i => i.value && i.value.trim() !== ""));
+          const hasItems = sidebarRows.some(row => (col.items[row.id] || []).some(i => (i.type === 'image' && i.image_file_id) || (i.value && i.value.trim() !== "")));
 
           if (hasItems && !col.catatan) {
-            const rowData = sidebarRows.map(row => ({
-              label: row.label,
-              content: (col.items[row.id] || []).filter(i => i.value && i.value.trim()).map(i => i.value.trim())
-            }));
+            const rowData = sidebarRows.map((row) => {
+              const rowItems = col.items[row.id] || [];
+              const normalizedItems = [];
+
+              rowItems.forEach((item) => {
+                if (item.type === 'image' && item.image_file_id) {
+                  normalizedItems.push({
+                    type: 'image',
+                    fileId: item.image_file_id,
+                    dataUrl: imageDataUrlMap[item.image_file_id] || '',
+                  });
+                } else if (item.value && item.value.trim()) {
+                  normalizedItems.push({ type: 'text', text: item.value.trim() });
+                }
+              });
+
+              return {
+                label: row.label,
+                items: normalizedItems,
+              };
+            });
 
             results.push({
               teacherName: userData.nama_guru,
@@ -2713,7 +4317,7 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
               time: col.times,
               rows: rowData,
               isReplacement: col.isReplacement,
-              replacementDate: col.replacementOriginalDate ? new Date(col.replacementOriginalDate).toLocaleDateString("ms-MY") : ""
+              replacementDate: col.replacementOriginalDate ? formatDisplayDate(col.replacementOriginalDate) : ""
             });
           }
         });
@@ -2769,7 +4373,7 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
         }
       };
 
-      const generatePDF = () => {
+      const generatePDF = async () => {
         if (!window.pdfMake) return;
 
         // Determine if we need RTL based on language
@@ -2780,14 +4384,15 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
           pageSize: 'A4',
           pageMargins: [40, 40, 40, 40],
           defaultStyle: {
-            font: isRTL ? 'Nillima' : 'Roboto',
+            font: 'Roboto',
             fontSize: 11
           },
           content: []
         };
 
         // Process each entry (each RPH)
-        previewData.forEach((entry, entryIndex) => {
+        for (let entryIndex = 0; entryIndex < previewData.length; entryIndex++) {
+          const entry = previewData[entryIndex];
           // Add page break between entries (except first)
           if (entryIndex > 0) {
             docDefinition.content.push({ text: '', pageBreak: 'before' });
@@ -2804,7 +4409,7 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
                 ],
                 [
                   { text: 'TARIKH (HARI)', style: 'headerLabel' },
-                  { text: `${entry.fullDate} (${entry.day})`.toUpperCase(), style: 'headerValue' }
+                  { text: `${formatDisplayDate(entry.fullDate)} (${entry.day})`, style: 'headerValue' }
                 ],
                 [
                   { text: 'MATA PELAJARAN', style: 'headerLabel' },
@@ -2841,28 +4446,52 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
           ];
 
           // Data rows
-          entry.rows.forEach(row => {
+          for (let rowIndex = 0; rowIndex < entry.rows.length; rowIndex++) {
+            const row = entry.rows[rowIndex];
             let contentText;
-            if (row.content && row.content.length > 0) {
-              if (isRTL) {
-                // Manual RTL list using a nested table (Text | Bullet)
-                // This forces the bullet to the far right visual position
-                contentText = {
-                  table: {
-                    widths: [8, '*'], // Text takes space, Bullet gets fixed width at end
-                    body: row.content.map(c => [
-                      { text: '•', alignment: 'center', border: [false, false, false, false], margin: [0, 0, 0, 0], font: 'Roboto', fontSize: 14 },
-                      { text: c, alignment: 'right', border: [false, false, false, false], margin: [0, 0, 0, 0] }
-                    ])
-                  },
-                  layout: 'noBorders',
-                  margin: [0, 0, 0, 0]
-                };
-              } else {
-                contentText = {
-                  ul: row.content
-                };
+            if (row.items && row.items.length > 0) {
+              const stack = [];
+
+              for (let itemIndex = 0; itemIndex < row.items.length; itemIndex++) {
+                const item = row.items[itemIndex];
+                if (!item) continue;
+
+                if (item.type === 'image') {
+                  if (item.dataUrl) {
+                    const pdfImageDataUrl = await toPdfSupportedImageDataUrl(item.dataUrl);
+                    stack.push({
+                      image: pdfImageDataUrl,
+                      fit: [220, 150],
+                      alignment: 'center',
+                      margin: [0, 4, 0, 4],
+                    });
+                  } else {
+                    stack.push({ text: '[Imej tidak dapat dipaparkan]', italics: true, color: '#9ca3af', margin: [0, 2, 0, 2] });
+                  }
+                  continue;
+                }
+
+                const textVal = String(item.text || '').trim();
+                if (!textVal) continue;
+
+                if (isRTL) {
+                  stack.push({
+                    table: {
+                      widths: [8, '*'],
+                      body: [[
+                        { text: '•', alignment: 'center', border: [false, false, false, false], margin: [0, 0, 0, 0], font: 'Roboto', fontSize: 14 },
+                        { text: textVal, alignment: 'right', border: [false, false, false, false], margin: [0, 0, 0, 0], font: 'Nillima', fontSize: 14 },
+                      ]],
+                    },
+                    layout: 'noBorders',
+                    margin: [0, 0, 0, 0],
+                  });
+                } else {
+                  stack.push({ ul: [textVal], margin: [0, 0, 0, 0] });
+                }
               }
+
+              contentText = stack.length > 0 ? { stack: stack } : { text: '-', color: '#999999', italics: true };
             } else {
               contentText = { text: '-', color: '#999999', italics: true };
             }
@@ -2871,14 +4500,13 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
               { text: row.label.toUpperCase(), style: 'contentTableLabel' },
               contentText
             ]);
-          });
+          }
 
           const contentTable = {
             table: {
               widths: [120, '*'],
               headerRows: 1,
               body: contentTableBody,
-              // Ensure proper RTL handling for complex content (like lists) in tables
               ...(isRTL ? { supportRTL: true } : {})
             },
             layout: {
@@ -2899,7 +4527,7 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
               margin: [0, 10, 0, 0]
             });
           }
-        });
+        }
 
         // Define styles
         docDefinition.styles = {
@@ -2921,7 +4549,7 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
           contentTableLabel: {
             bold: true,
             fillColor: '#F5F5F5',
-            ...(isRTL ? { fontSize: 14 } : { fontSize: 10 })
+            ...(isRTL ? { fontSize: 14, font: 'Nillima' } : { fontSize: 10 })
           },
           replacementNote: {
             color: '#0000FF',
@@ -2937,18 +4565,43 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
           : `RPH_MINGGU_INI_${Date.now()}.pdf`;
 
         // Create and download PDF (RTL support is built-in to pdfmake-rtl)
-        window.pdfMake.createPdf(docDefinition).download(fname);
+        try {
+          window.pdfMake.createPdf(docDefinition).download(fname);
 
-        Swal.fire({
-          icon: 'success',
-          title: 'Selesai',
-          text: 'PDF telah dimuat turun.',
-          timer: 2000,
-          showConfirmButton: false,
-          toast: true,
-          position: 'top-end'
-        });
+          Swal.fire({
+            icon: 'success',
+            title: 'Selesai',
+            text: 'PDF telah dimuat turun.',
+            timer: 2000,
+            showConfirmButton: false,
+            toast: true,
+            position: 'top-end'
+          });
+        } catch (pdfError) {
+          console.error('PDF download failed:', pdfError);
+          Swal.fire('Ralat', 'PDF tidak dapat dijana. Sila cuba semula.', 'error');
+        }
       };
+
+      const [showModuleMenu, setShowModuleMenu] = useState(false);
+      const moduleMenuWrapperRef = useRef(null);
+
+      useEffect(() => {
+        const handleClickOutside = (event) => {
+          if (!showModuleMenu) return;
+          if (moduleMenuWrapperRef.current && !moduleMenuWrapperRef.current.contains(event.target)) {
+            setShowModuleMenu(false);
+          }
+        };
+
+        document.addEventListener('mousedown', handleClickOutside);
+        document.addEventListener('touchstart', handleClickOutside);
+
+        return () => {
+          document.removeEventListener('mousedown', handleClickOutside);
+          document.removeEventListener('touchstart', handleClickOutside);
+        };
+      }, [showModuleMenu]);
 
       // 1. Check Access Denied ONLY after loading is finished
       if (!isLoading && (!userData || !userData.authorized)) {
@@ -2979,21 +4632,66 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
             language=${language}
           />
 
-          <header className="bg-white border-b border-gray-200 flex-none z-50 shadow-sm">
-            <div className="max-w-[1400px] mx-auto px-4 py-3 space-y-3">
-              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
-                <div className="flex items-center gap-3 font-inter-header">
-                  <div
-                    onClick=${() => window.top.location.href = APP_URL}
-                    className="w-12 h-9 bg-gradient-to-br from-emerald-600 to-teal-600 rounded-lg flex items-center justify-center shadow-md cursor-pointer">
-                    <span className="text-white font-black text-xs tracking-wider">nRPH</span>
-                  </div>
+          ${showImageModal && html`
+            <div className="fixed inset-0 z-[1200] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4" onClick=${closeImageModal}>
+              <div className="w-full max-w-4xl bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden" onClick=${(e) => e.stopPropagation()} onPaste=${handleModalPasteEvent}>
+                <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
                   <div>
-                    <h1 className="text-lg font-black tracking-tight text-gray-800 leading-none">nizom <span
-                      className="text-emerald-600">Penulisan</span> RPH</h1>
-                    <p className="text-[10px] text-gray-500 font-medium">${NAMA_SEKOLAH}</p>
+                    <h3 className="text-lg font-bold text-slate-800">Editor Imej RPH</h3>
+                    <p className="text-xs text-slate-500">Crop bebas, output WebP, sisi maksimum 1280px.</p>
+                  </div>
+                  <button type="button" onClick=${closeImageModal} disabled=${isImageUploading} className="h-8 w-8 rounded-full hover:bg-slate-100 text-slate-500 disabled:opacity-40">✕</button>
+                </div>
+
+                <div className="p-5 space-y-4">
+                  <input ref=${imageFileInputRef} type="file" accept="image/*" className="hidden" onChange=${handleImageFileChange} />
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button type="button" onClick=${handleChooseImage} disabled=${isImageModalLoading || isImageUploading} className="px-3 py-2 rounded-lg bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 disabled:opacity-50">Pilih Imej</button>
+                    <button type="button" onClick=${handlePasteFromClipboard} disabled=${isImageModalLoading || isImageUploading} className="px-3 py-2 rounded-lg bg-slate-100 text-slate-700 text-sm font-semibold hover:bg-slate-200 disabled:opacity-50">Tampal Clipboard</button>
+                    <span className="text-xs text-slate-500">Tip: Ctrl+V terus dalam tetingkap ini untuk tampal imej.</span>
+                  </div>
+
+                  <div className="rph-image-crop-stage rounded-xl border border-slate-200 bg-slate-50 min-h-[380px] w-full flex items-center justify-center overflow-hidden">
+                    ${isImageModalLoading ? html`
+                      <div className="text-sm text-slate-500 flex items-center gap-2"><span className="animate-spin-slow inline-block">⏳</span> Memuatkan editor imej...</div>
+                    ` : imageCropSource ? html`
+                      <img ref=${imageCropRef} src=${imageCropSource} alt="Sumber crop" className="w-full h-full object-contain" />
+                    ` : html`
+                      <div className="text-center text-slate-400 text-sm">
+                        <div className="mb-2 flex justify-center"><${IconImage} size=${28} /></div>
+                        Pilih atau tampal imej untuk mula edit.
+                      </div>
+                    `}
                   </div>
                 </div>
+
+                <div className="px-5 py-4 border-t border-slate-200 flex items-center justify-end gap-2 bg-slate-50">
+                  <button type="button" onClick=${closeImageModal} disabled=${isImageUploading} className="px-4 py-2 rounded-lg border border-slate-300 bg-white text-slate-700 text-sm font-semibold hover:bg-slate-100 disabled:opacity-50">Batal</button>
+                  <button type="button" onClick=${handleUploadCroppedImage} disabled=${isImageUploading || isImageModalLoading || !imageCropSource} className="px-4 py-2 rounded-lg bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700 disabled:opacity-50">
+                    ${isImageUploading ? html`<span className="animate-spin-slow inline-block">⏳</span>` : 'Simpan Imej'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          `}
+
+          <header className="bg-white border-b border-gray-200 flex-none z-[999] shadow-sm">
+            <div className="max-w-[1400px] mx-auto px-4 py-3 space-y-3">
+              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+                ${window.nRphModuleMenu.renderBrandMenu({
+        html,
+        APP_URL,
+        schoolName: NAMA_SEKOLAH,
+        currentPage: 'entri',
+        userData,
+        menuOpen: showModuleMenu,
+        setMenuOpen: setShowModuleMenu,
+        menuRef: moduleMenuWrapperRef,
+        wrapperClassName: 'flex items-center gap-3 font-inter-header',
+        titleClassName: 'text-lg font-black tracking-tight text-gray-800 leading-none',
+        subtitleClassName: 'text-[10px] text-gray-500 font-medium'
+      })}
 
                 <div className="flex flex-1 items-center justify-between gap-3 self-end sm:self-auto">
                   <div className="flex items-center gap-1 mx-auto bg-gray-100 p-1 rounded-lg">
@@ -3007,10 +4705,10 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
                       <p className="text-xs font-bold text-gray-900 leading-none">${userData?.nama_guru || '...'}</p>
                       <p className="text-[10px] text-gray-500 font-medium leading-none mt-0.5">${userData?.jawatan || '...'}</p>
                     </div>
-                    <div onClick=${() => window.top.location.href = APP_URL + '?page=profil'} title="Profil Guru"
+                    <div onClick=${() => navigateWithUnsavedChangesGuard(APP_URL + '?page=profil')} title="Profil Guru"
                       className="h-9 w-9 bg-white rounded-full flex items-center justify-center border border-gray-200 text-gray-600 overflow-hidden cursor-pointer">
-                      ${userData?.url_foto ? html`
-                        <img src=${userData.url_foto} alt="User" className="w-full h-full object-cover" />
+                      ${displayPhotoUrl ? html`
+                        <img src=${displayPhotoUrl} alt="User" className="w-full h-full object-cover" />
                       ` : html`
                         <${IconUser} size=${18} />
                       `}
@@ -3038,7 +4736,7 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
                     <th className="sticky-corner sticky top-0 left-0 bg-gray-50 border-r-2 border-b-2 border-gray-300 w-[40vw] max-w-[300px] p-0 shadow-[2px_2px_5px_-2px_rgba(0,0,0,0.1)] align-top">
                       <div className="p-3 flex flex-col justify-center gap-2 h-20 relative">
                         <div className="flex justify-between items-center w-full">
-                          <button onClick=${() => dispatch({ type: 'SET_IS_SIDEBAR_EDIT_MODE', payload: !isSidebarEditMode })} className=${`p-1.5 rounded transition-colors ${isSidebarEditMode ? 'bg-blue-100 text-blue-700' : 'bg-gray-200 text-gray-600 hover:bg-gray-300'} ${isProcessingAny ? 'opacity-50 cursor-not-allowed' : ''}`} disabled=${isProcessingAny} title="Mod Ubah Perkara">
+                          <button onClick=${handleToggleSidebarEditMode} className=${`p-1.5 rounded transition-colors ${isSidebarEditMode ? 'bg-blue-100 text-blue-700' : 'bg-gray-200 text-gray-600 hover:bg-gray-300'} ${isProcessingAny ? 'opacity-50 cursor-not-allowed' : ''}`} disabled=${isProcessingAny} title="Mod Ubah Perkara">
                             <${IconEdit} size=${14} />
                           </button>
                           <span className="text-xs font-black text-gray-600 uppercase tracking-widest text-center flex-1">PERKARA</span>
@@ -3122,10 +4820,36 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
                       ${dayColumns.map((col, colIndex) => html`
                         <td key=${colIndex} className=${`border-b-2 border-r-2 border-gray-300 p-2 align-top transition-colors duration-300 min-w-[300px] max-w-[400px] ${col.catatan ? 'bg-gray-100' : (unsavedChanges[colIndex] ? 'bg-yellow-50' : 'bg-white')}`}>
                           <div className=${`flex flex-col gap-2 h-full relative ${col.catatan ? 'opacity-60 pointer-events-none select-none grayscale' : ''}`}>
-                            <${MultiSelectTransfer} options=${dropdownOptions} onTransfer=${(texts) => addItemsFromDropdown(colIndex, row.id, texts)} placeholder="Tambah..." variant="floating" disabled=${!!col.catatan || isSaving || isSwitchingContext} />
-                            <div className="min-h-[20px] space-y-2 flex-1" onDragOver=${(e) => !col.catatan && e.preventDefault()} onDrop=${(e) => { if (col.catatan) return; e.preventDefault(); const data = e.dataTransfer.getData('application/json'); if (data) handleDrop(JSON.parse(data), colIndex, row.id, (col.items[row.id] || []).length); }}>
+                            <div className="flex items-center gap-2">
+                              <${MultiSelectTransfer} options=${dropdownOptions} onTransfer=${(texts) => addItemsFromDropdown(colIndex, row.id, texts)} onAddImageItem=${() => addImageItem(colIndex, row.id)} placeholder="Tambah..." variant="floating" disabled=${!!col.catatan || isSaving || isSwitchingContext} />
+                            </div>
+                            <div data-drop-col=${colIndex} data-drop-row=${row.id} data-drop-count=${(col.items[row.id] || []).length} className="min-h-[20px] space-y-2 flex-1" onDragOver=${(e) => !col.catatan && e.preventDefault()} onDrop=${(e) => { if (col.catatan) return; e.preventDefault(); const data = e.dataTransfer.getData('application/json'); if (data) handleDrop(JSON.parse(data), colIndex, row.id, (col.items[row.id] || []).length); }}>
                               ${(col.items[row.id] || []).map((item, index) => html`
-                                <${InputItem} key=${item.id} item=${item} colIndex=${colIndex} rowId=${row.id} itemIndex=${index} isDeleteMode=${deleteModes[colIndex]} onCheck=${() => toggleItemCheck(colIndex, row.id, item.id)} onChange=${(val) => updateItemValue(colIndex, row.id, item.id, val)} onDragStart=${handleDragStart} onDragOver=${handleDragOver} onDrop=${handleDrop} onDragEnter=${() => { }} onDragLeave=${() => { }} textDirection=${textDirection} fontClass=${globalFontClass} disabled=${!!col.catatan || isSaving || isSwitchingContext} isDragTarget=${dragTarget && dragTarget.colIndex === colIndex && dragTarget.rowId === row.id && dragTarget.itemIndex === index} />
+                                ${(item.type === 'image' || item.image_file_id || extractImageFileIdFromToken(item.value)) ? html`
+                                  <${InputImej}
+                                    key=${item.id}
+                                    item=${item}
+                                    colIndex=${colIndex}
+                                    rowId=${row.id}
+                                    itemIndex=${index}
+                                    isDeleteMode=${deleteModes[colIndex]}
+                                    onCheck=${() => toggleItemCheck(colIndex, row.id, item.id)}
+                                    onDragStart=${handleDragStart}
+                                    onDragOver=${handleDragOver}
+                                    onDrop=${handleDrop}
+                                    onDragEnter=${() => { }}
+                                    onDragLeave=${() => { }}
+                                    onTouchDragStart=${startTouchDragPreview}
+                                    onTouchDragMove=${moveTouchDragPreview}
+                                    onTouchDragEnd=${endTouchDragPreview}
+                                    disabled=${!!col.catatan || isSaving || isSwitchingContext}
+                                    isDragTarget=${dragTarget && dragTarget.colIndex === colIndex && dragTarget.rowId === row.id && dragTarget.itemIndex === index}
+                                    imageDataUrl=${imageDataUrlMap[item.image_file_id || extractImageFileIdFromToken(item.value) || ''] || ''}
+                                    onOpenEditor=${() => openImageEditor(colIndex, row.id, item.id)}
+                                  />
+                                ` : html`
+                                  <${InputItem} key=${item.id} item=${item} colIndex=${colIndex} rowId=${row.id} itemIndex=${index} isDeleteMode=${deleteModes[colIndex]} onCheck=${() => toggleItemCheck(colIndex, row.id, item.id)} onChange=${(val) => updateItemValue(colIndex, row.id, item.id, val)} onDragStart=${handleDragStart} onDragOver=${handleDragOver} onDrop=${handleDrop} onDragEnter=${() => { }} onDragLeave=${() => { }} onTouchDragStart=${startTouchDragPreview} onTouchDragMove=${moveTouchDragPreview} onTouchDragEnd=${endTouchDragPreview} textDirection=${textDirection} fontClass=${globalFontClass} disabled=${!!col.catatan || isSaving || isSwitchingContext} isDragTarget=${dragTarget && dragTarget.colIndex === colIndex && dragTarget.rowId === row.id && dragTarget.itemIndex === index} />
+                                `}
                               `)}
                             </div>
                           </div>
@@ -3150,24 +4874,27 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
 
                     ${dayColumns.map((col, colIndex) => html`
                       <td key=${colIndex} className=${`sticky-footer sticky bottom-0 border-t border-r border-gray-300 p-2 ${col.catatan ? 'bg-gray-200' : 'bg-gray-50'}`}>
-                        <div className=${`flex items-center justify-between gap-1 ${col.catatan || isSaving ? 'opacity-50 pointer-events-none' : ''}`}>
-                          <button onClick=${() => handleGenerateAI(colIndex)} className="h-8 w-8 flex items-center justify-center text-purple-600 hover:bg-purple-100 rounded" title="Jana guna AI" disabled=${isSaving || isSwitchingContext || generatingIndex !== null || translatingIndex !== null || isMerging || undoingIndex !== null}>
+                        <div className=${`day-footer-actions flex items-center justify-between gap-1 ${col.catatan || isSaving ? 'opacity-50 pointer-events-none' : ''}`}>
+                          <button onClick=${() => handleGenerateAI(colIndex)} className="h-8 px-2 min-w-0 flex items-center justify-center gap-1 text-purple-600 hover:bg-purple-100 rounded" title="Jana guna AI" disabled=${isSaving || isSwitchingContext || generatingIndex !== null || translatingIndex !== null || isMerging || undoingIndex !== null}>
                             ${generatingIndex === colIndex ? html`<span className="animate-spin-slow inline-block">⏳</span>` : html`<${IconSparkles} size=${14} />`}
+                            <span className="day-action-label text-[10px] font-semibold leading-none">Jana</span>
                           </button>
                           ${isTranslatedMap[colIndex] ? html`
-                            <button onClick=${() => handleUndoTranslation(colIndex)} className="h-8 w-8 flex items-center justify-center text-red-600 hover:bg-red-100 rounded" title="Kembalikan teks asal" disabled=${isSaving || isSwitchingContext || undoingIndex !== null}>
+                            <button onClick=${() => handleUndoTranslation(colIndex)} className="h-8 px-2 min-w-0 flex items-center justify-center gap-1 text-red-600 hover:bg-red-100 rounded" title="Kembalikan teks asal" disabled=${isSaving || isSwitchingContext || undoingIndex !== null}>
                               ${undoingIndex === colIndex ? html`<span className="animate-spin-slow inline-block">⏳</span>` : html`<${IconUndo} size=${14} />`}
+                              <span className="day-action-label text-[10px] font-semibold leading-none">Batal</span>
                             </button>
                           ` : html`
-                            <button onClick=${() => handleTranslateDay(colIndex)} className="h-8 w-8 flex items-center justify-center text-indigo-600 hover:bg-indigo-100 rounded" title="Terjemah guna AI" disabled=${isSaving || isSwitchingContext || translatingIndex !== null || generatingIndex !== null || isMerging || undoingIndex !== null}>
+                            <button onClick=${() => handleTranslateDay(colIndex)} className="h-8 px-2 min-w-0 flex items-center justify-center gap-1 text-indigo-600 hover:bg-indigo-100 rounded" title="Terjemah guna AI" disabled=${isSaving || isSwitchingContext || translatingIndex !== null || generatingIndex !== null || isMerging || undoingIndex !== null}>
                               ${translatingIndex === colIndex ? html`<span className="animate-spin-slow inline-block">⏳</span>` : html`<${IconGlobe} size=${14} />`}
+                              <span className="day-action-label text-[10px] font-semibold leading-none">Terjemah</span>
                             </button>
                           `}
-                          <button onClick=${() => handleOpenMergeModal(colIndex)} className="h-8 w-8 flex items-center justify-center text-teal-600 hover:bg-teal-100 rounded" title="Gabung masuk teks RPH" disabled=${isProcessingAny}><${IconPuzzle} size=${14} /></button>
+                          <button onClick=${() => handleOpenMergeModal(colIndex)} className="h-8 px-2 min-w-0 flex items-center justify-center gap-1 text-teal-600 hover:bg-teal-100 rounded" title="Gabung masuk teks RPH" disabled=${isProcessingAny}><${IconPuzzle} size=${14} /><span className="day-action-label text-[10px] font-semibold leading-none">Gabung</span></button>
 
-                          <button onClick=${() => handleCopyDay(colIndex)} className="h-8 w-8 flex items-center justify-center text-gray-500 hover:bg-gray-200 rounded" title="Salin semua kandungan RPH hari ini" disabled=${isProcessingAny}><${IconCopy} size=${14} /></button>
-                          <button onClick=${() => handlePasteDay(colIndex)} className="h-8 w-8 flex items-center justify-center text-orange-500 hover:bg-orange-100 rounded" title="Tampal kandungan RPH yang disalin" disabled=${isProcessingAny}><${IconPaste} size=${14} /></button>
-                          <button onClick=${() => toggleDeleteMode(colIndex)} className=${`h-8 w-8 flex items-center justify-center rounded transition-all ${deleteModes[colIndex] ? 'bg-red-500 text-white' : 'text-red-500 hover:bg-red-100'}`} title="Mod Pilih Padam Kandungan" disabled=${isProcessingAny}><${IconTrash} size=${14} /></button>
+                          <button onClick=${() => handleCopyDay(colIndex)} className="h-8 px-2 min-w-0 flex items-center justify-center gap-1 text-gray-500 hover:bg-gray-200 rounded" title="Salin semua kandungan RPH hari ini" disabled=${isProcessingAny}><${IconCopy} size=${14} /><span className="day-action-label text-[10px] font-semibold leading-none">Salin</span></button>
+                          <button onClick=${() => handlePasteDay(colIndex)} className="h-8 px-2 min-w-0 flex items-center justify-center gap-1 text-orange-500 hover:bg-orange-100 rounded" title="Tampal kandungan RPH yang disalin" disabled=${isProcessingAny}><${IconPaste} size=${14} /><span className="day-action-label text-[10px] font-semibold leading-none">Tampal</span></button>
+                          <button onClick=${() => toggleDeleteMode(colIndex)} className=${`h-8 px-2 min-w-0 flex items-center justify-center gap-1 rounded transition-all ${deleteModes[colIndex] ? 'bg-red-500 text-white' : 'text-red-500 hover:bg-red-100'}`} title="Mod Pilih Padam Kandungan" disabled=${isProcessingAny}><${IconTrash} size=${14} /><span className="day-action-label text-[10px] font-semibold leading-none">Padam</span></button>
                         </div>
                       </td>
                     `)}

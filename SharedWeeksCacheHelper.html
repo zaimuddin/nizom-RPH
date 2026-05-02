@@ -1,0 +1,155 @@
+<script>
+  (function () {
+    var WEEKS_CACHE_KEY = 'weeks_data';
+
+    function parseDateAtHour(dateValue, endOfDay) {
+      if (!dateValue) return null;
+
+      if (dateValue instanceof Date) {
+        var dateFromObject = new Date(dateValue.getTime());
+        dateFromObject.setHours(endOfDay ? 23 : 0, endOfDay ? 59 : 0, endOfDay ? 59 : 0, endOfDay ? 999 : 0);
+        return dateFromObject;
+      }
+
+      var raw = String(dateValue || '').trim();
+      if (!raw) return null;
+
+      var ymd = raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+      var parsedDate = null;
+      if (ymd) {
+        parsedDate = new Date(Number(ymd[1]), Number(ymd[2]) - 1, Number(ymd[3]), 12, 0, 0, 0);
+      } else {
+        var parsed = new Date(raw);
+        if (!isNaN(parsed.getTime())) {
+          parsedDate = new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate(), 12, 0, 0, 0);
+        }
+      }
+
+      if (!parsedDate || isNaN(parsedDate.getTime())) return null;
+      parsedDate.setHours(endOfDay ? 23 : 0, endOfDay ? 59 : 0, endOfDay ? 59 : 0, endOfDay ? 999 : 0);
+      return parsedDate;
+    }
+
+    function normalizeWeekSchema(week) {
+      var w = week || {};
+      var schoolDays = [];
+
+      if (Array.isArray(w.daysInWeek)) {
+        schoolDays = w.daysInWeek;
+      } else if (Array.isArray(w.days)) {
+        schoolDays = w.days;
+      }
+
+      return {
+        label: w.label || '',
+        value: w.value || '',
+        startDate: w.startDate || w.weekStart || '',
+        endDate: w.endDate || w.weekEnd || '',
+        weekStart: w.weekStart || w.startDate || '',
+        weekEnd: w.weekEnd || w.endDate || '',
+        days: schoolDays,
+        daysInWeek: schoolDays,
+      };
+    }
+
+    function normalizeWeeksSchema(weeksInput) {
+      if (!Array.isArray(weeksInput)) return [];
+      return weeksInput.map(function (week) {
+        return normalizeWeekSchema(week);
+      });
+    }
+
+    function limitWeeksFromStartToCurrentPlus2(weeksInput, referenceDate) {
+      if (!Array.isArray(weeksInput) || weeksInput.length === 0) return [];
+
+      var weeks = weeksInput
+        .filter(function (week) {
+          var w = week || {};
+          return !!(w.startDate || w.weekStart) && !!(w.endDate || w.weekEnd);
+        })
+        .slice()
+        .sort(function (a, b) {
+          var aStart = parseDateAtHour((a || {}).weekStart || (a || {}).startDate, false);
+          var bStart = parseDateAtHour((b || {}).weekStart || (b || {}).startDate, false);
+          if (!aStart && !bStart) return 0;
+          if (!aStart) return 1;
+          if (!bStart) return -1;
+          return aStart.getTime() - bStart.getTime();
+        });
+
+      if (weeks.length === 0) return [];
+
+      var now = referenceDate instanceof Date ? new Date(referenceDate.getTime()) : new Date();
+      var todayLocalNoon = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12, 0, 0, 0);
+
+      var currentWeekIndex = -1;
+      for (var i = 0; i < weeks.length; i++) {
+        var start = parseDateAtHour(weeks[i].weekStart || weeks[i].startDate, false);
+        var end = parseDateAtHour(weeks[i].weekEnd || weeks[i].endDate, true);
+        if (!start || !end) continue;
+        if (todayLocalNoon >= start && todayLocalNoon <= end) {
+          currentWeekIndex = i;
+          break;
+        }
+      }
+
+      if (currentWeekIndex === -1) {
+        for (var j = weeks.length - 1; j >= 0; j--) {
+          var fallbackStart = parseDateAtHour(weeks[j].weekStart || weeks[j].startDate, false);
+          if (fallbackStart && fallbackStart <= todayLocalNoon) {
+            currentWeekIndex = j;
+            break;
+          }
+        }
+      }
+
+      if (currentWeekIndex === -1) currentWeekIndex = 0;
+
+      var maxWeekIndex = Math.min(currentWeekIndex + 2, weeks.length - 1);
+      return weeks.slice(0, maxWeekIndex + 1);
+    }
+
+    function getWeeksCache(options) {
+      var opts = options || {};
+      var key = opts.key || WEEKS_CACHE_KEY;
+      var getFn = typeof opts.getWithExpiry === 'function' ? opts.getWithExpiry : null;
+      var setFn = typeof opts.setWithExpiry === 'function' ? opts.setWithExpiry : null;
+
+      if (!getFn) return null;
+
+      var cachedWeeks = normalizeWeeksSchema(getFn(key));
+      if (!Array.isArray(cachedWeeks) || cachedWeeks.length === 0) {
+        return null;
+      }
+
+      var limitedWeeks = limitWeeksFromStartToCurrentPlus2(cachedWeeks, opts.referenceDate);
+      if (!Array.isArray(limitedWeeks) || limitedWeeks.length === 0) {
+        return null;
+      }
+
+      if (setFn && limitedWeeks.length !== cachedWeeks.length) {
+        setFn(key, limitedWeeks);
+      }
+
+      return limitedWeeks;
+    }
+
+    function setWeeksCache(weeksInput, options) {
+      var opts = options || {};
+      var key = opts.key || WEEKS_CACHE_KEY;
+      var setFn = typeof opts.setWithExpiry === 'function' ? opts.setWithExpiry : null;
+
+      if (!setFn) return [];
+
+      var normalizedWeeks = normalizeWeeksSchema(limitWeeksFromStartToCurrentPlus2(weeksInput || [], opts.referenceDate));
+      setFn(key, normalizedWeeks);
+      return normalizedWeeks;
+    }
+
+    window.nRphWeeksCacheUtils = {
+      limitWeeksFromStartToCurrentPlus2: limitWeeksFromStartToCurrentPlus2,
+      getWeeksCache: getWeeksCache,
+      setWeeksCache: setWeeksCache,
+    };
+  })();
+</script>
