@@ -7,20 +7,15 @@
  * nada hangat yang selesa untuk mata.
  *
  * Cara penggunaan:
+ *   Muat selepas Tailwind CDN.
  *   Gantikan nizom-theme-light.css dengan fail ini.
- *   ATAU tambahkan class "theme-midnight" pada <html>.
  *
  * Palet warna utama:
- *   Latar: #18181b (zinc-900)  →  hitam hangat
- *   Panel: #27272a (zinc-800)  →  pewter gelap
- *   Teks:  #fafafa (zinc-50)   →  putih hangat
- *   Aksen: warna-warna lembut yang hangat
+ *   Latar: #18181b (zinc-900) — hitam hangat
+ *   Panel: #27272a (zinc-800) — pewter gelap
+ *   Teks:  #fafafa (zinc-50)  — putih hangat
  * ============================================================
  */
-
-/* ============================================================
-   Override semua CSS variables dari nizom-theme-light.css
-   ============================================================ */
 
 :root,
 .theme-midnight {
@@ -28,76 +23,87 @@
   /* ----------------------------------------------------------
      LATAR BELAKANG HALAMAN
      ---------------------------------------------------------- */
-  --color-page-bg:       #18181b;   /* zinc-900 */
+  --color-page-bg:       #18181b;
   --color-page-bg-alt:   #18181b;
-  --color-page-bg-2:     #09090b;   /* zinc-950 */
+  --color-page-bg-2:     #09090b;
 
 
   /* ----------------------------------------------------------
      PERMUKAAN / PANEL
      ---------------------------------------------------------- */
-  --color-surface:         #27272a;           /* zinc-800 */
-  --color-surface-glass:   rgba(39, 39, 42, 0.92);
-  --color-surface-frosted: rgba(24, 24, 27, 0.90);
-  --color-surface-alt:     #27272a;
-  --color-surface-hover:   #3f3f46;           /* zinc-700 */
-  --color-surface-info:    #1c2840;
-  --color-surface-print-light: #2d2d33;
-  --color-surface-print-mid:   #1c1c20;
-  --color-surface-print-dark:  #e4e4e7;
+  --color-surface:              #27272a;
+  --color-surface-glass:        rgba(39, 39, 42, 0.92);
+  --color-surface-glass-light:  rgba(39, 39, 42, 0.50);
+  --color-surface-frosted:      rgba(24, 24, 27, 0.90);
+  --color-surface-alt:          #27272a;
+  --color-surface-hover:        #3f3f46;
+  --color-surface-info-blue:    #1c2840;
+  --color-surface-print-light:  #2d2d33;
+  --color-surface-print-mid:    #1c1c20;
+  --color-surface-print-dark:   #e4e4e7;
 
 
   /* ----------------------------------------------------------
      SEMPADAN
      ---------------------------------------------------------- */
-  --color-border:        #3f3f46;   /* zinc-700 */
+  --color-border:        #3f3f46;
   --color-border-alt:    #3f3f46;
-  --color-border-light:  #27272a;   /* zinc-800 */
-  --color-border-glass:  rgba(63, 63, 70, 0.6);
-  --color-border-info:   #1d4ed8;   /* blue-700 */
-  --color-border-strong: #52525b;   /* zinc-600 */
-  --color-border-print:  #a1a1aa;   /* zinc-400 */
+  --color-border-light:  #27272a;
+  --color-border-glass:  rgba(63, 63, 70, 0.60);
+  --color-border-print:  #a1a1aa;
 
 
   /* ----------------------------------------------------------
      TEKS
      ---------------------------------------------------------- */
-  --color-text-primary:      #fafafa;   /* zinc-50 */
-  --color-text-heading:      #f4f4f5;   /* zinc-100 */
-  --color-text-heading-dark: #e4e4e7;   /* zinc-200 */
-  --color-text-body:         #d4d4d8;   /* zinc-300 */
-  --color-text-secondary:    #a1a1aa;   /* zinc-400 */
-  --color-text-muted:        #71717a;   /* zinc-500 */
+  --color-text-primary:      #fafafa;
+  --color-text-heading:      #f4f4f5;
+  --color-text-heading-dark: #e4e4e7;
+  --color-text-body:         #d4d4d8;
+  --color-text-secondary:    #a1a1aa;
+  --color-text-muted:        #71717a;
   --color-text-subtle:       #71717a;
-  --color-text-placeholder:  #52525b;   /* zinc-600 */
+  --color-text-placeholder:  #52525b;
   --color-text-print-light:  #fafafa;
-  --color-text-print-link:   #7dd3fc;   /* sky-300 */
-  --color-text-error:        #fca5a5;   /* red-300 */
+  --color-text-print-link:   #7dd3fc;
+  --color-text-error:        #fca5a5;
   --color-text-loading:      #71717a;
   --color-text-empty:        #52525b;
+  --color-text-info-blue:    #7dd3fc;
+  --color-text-hint:         #a1a1aa;
+  --color-text-error-detail: #e4e4e7;
+
+
+  /* ----------------------------------------------------------
+     OVERLAY WARNA GELAP
+     ---------------------------------------------------------- */
+  --color-overlay-dark:         #09090b;
+  --color-overlay-medium:       #52525b;
+  --color-overlay-dark-faint:   rgba(9, 9, 11, 0.40);
+  --color-overlay-dark-subtle:  rgba(9, 9, 11, 0.50);
 
 
   /* ----------------------------------------------------------
      SKELETON / LOADING
      ---------------------------------------------------------- */
-  --color-skeleton-bg:     #3f3f46;   /* zinc-700 */
-  --color-skeleton-info:   #1e3654;
+  --color-skeleton-bg:     #3f3f46;
   --color-spinner-track:   #1e3654;
-  --color-spinner-active:  #7dd3fc;   /* sky-300 */
+  --color-spinner-active:  #7dd3fc;
+  --color-error-detail-bg: #18181b;
 
 
   /* ----------------------------------------------------------
      SCROLLBAR
      ---------------------------------------------------------- */
-  --color-scrollbar-track:       #18181b;   /* zinc-900 */
-  --color-scrollbar-thumb:       #3f3f46;   /* zinc-700 */
-  --color-scrollbar-thumb-hover: #52525b;   /* zinc-600 */
+  --color-scrollbar-track:       #18181b;
+  --color-scrollbar-thumb:       #3f3f46;
+  --color-scrollbar-thumb-hover: #52525b;
 
 
   /* ----------------------------------------------------------
      CHECKBOX
      ---------------------------------------------------------- */
-  --color-checkbox-checked: #a78bfa;   /* violet-400 */
+  --color-checkbox-checked: #a78bfa;
 
 
   /* ----------------------------------------------------------
@@ -106,134 +112,116 @@
   --shadow-color:   rgba(0, 0, 0, 0.60);
   --shadow-subtle:  rgba(0, 0, 0, 0.45);
   --shadow-overlay: rgba(0, 0, 0, 0.30);
-  --shadow-spread:  rgba(0, 0, 0, 0.80);
+  --shadow-alt:     rgba(0, 0, 0, 0.70);
 
 
   /* ----------------------------------------------------------
-     AKSEN MENGIKUT HALAMAN
+     AKSEN UMUM
      ---------------------------------------------------------- */
-
-  /* Biru — menggunakan sky yang lebih hangat */
-  --color-accent-blue:        #7dd3fc;   /* sky-300 */
-  --color-accent-blue-light:  #bae6fd;   /* sky-200 */
-  --color-accent-indigo:      #a78bfa;   /* violet-400 */
-
-  /* Emerald/Teal */
-  --color-accent-emerald:     #6ee7b7;   /* emerald-300 */
-  --color-accent-teal:        #5eead4;   /* teal-300 */
-
-  /* Purple */
-  --color-accent-purple:      #c4b5fd;   /* violet-300 */
-
-  /* Orange/Red */
-  --color-accent-orange:      #fdba74;   /* orange-300 */
-  --color-accent-red:         #fca5a5;   /* red-300 */
+  --color-accent-blue:        #7dd3fc;
+  --color-accent-blue-light:  #bae6fd;
+  --color-accent-indigo:      #a78bfa;
+  --color-accent-red:         #fca5a5;
   --color-accent-red-bright:  #fca5a5;
-  --color-accent-rose:        #fda4af;   /* rose-300 */
-
-  /* Butang batal */
+  --color-accent-rose:        #fda4af;
+  --color-accent-slate:       #a1a1aa;
   --color-btn-cancel:         #a1a1aa;
   --color-btn-cancel-alt:     #94a3b8;
 
-  /* Rekod */
-  --color-theme-rekod-from:   #f0abfc;   /* fuchsia-300 */
-  --color-theme-rekod-mid:    #e879f9;   /* fuchsia-400 */
-  --color-theme-rekod-to:     #f5d0fe;   /* fuchsia-200 */
 
-  /* Kejayaan */
-  --color-success-bg:         #14532d;   /* green-900 */
-  --color-success-text:       #a7f3d0;   /* emerald-200 */
+  /* ----------------------------------------------------------
+     WARNA MODUL LOGO — SharedModuleMenu
+     ---------------------------------------------------------- */
+
+  /* Dashboard / Home */
+  --color-logo-index-from:   #ca8a04;
+  --color-logo-index-mid:    #7c2d12;
+  --color-logo-index-to:     #b45309;
+  --color-brand-highlight-index: #fcd34d;   /* amber-300 */
+
+  /* Jadual */
+  --color-logo-jadual-from:  #a855f7;
+  --color-logo-jadual-to:    #6366f1;
+  --color-accent-jadual:     #c4b5fd;   /* violet-300 */
+
+  /* Entri */
+  --color-logo-entri-from:   #84cc16;
+  --color-logo-entri-to:     #10b981;
+  --color-accent-entri:      #d9f99d;   /* lime-200 */
+
+  /* Rekod */
+  --color-logo-rekod-from:   #c026d3;
+  --color-logo-rekod-to:     #7e22ce;
+  --color-accent-rekod:      #f5d0fe;   /* fuchsia-200 */
+  --color-theme-rekod-from:  #f0abfc;
+  --color-theme-rekod-mid:   #e879f9;
+  --color-theme-rekod-to:    #f5d0fe;
+
+  /* Pantau */
+  --color-logo-pantau-from:  #f97316;
+  --color-logo-pantau-to:    #dc2626;
+  --color-accent-pantau:     #fed7aa;   /* orange-200 */
+
+  /* Profil */
+  --color-logo-profil-from:  #0ea5e9;
+  --color-logo-profil-to:    #3b82f6;
+  --color-accent-profil:     #bae6fd;   /* sky-200 */
+
+  /* Urusnizom */
+  --color-logo-urusnizom-from: #475569;
+  --color-logo-urusnizom-to:   #3b82f6;
+  --color-accent-urusnizom:    #bfdbfe;   /* blue-200 */
+
+  /* Home dalam menu */
+  --color-logo-home-from:   #ca8a04;
+  --color-logo-home-mid:    #7c2d12;
+  --color-logo-home-to:     #b45309;
+  --color-accent-home:      #fef3c7;   /* amber-100 */
 
 
   /* ----------------------------------------------------------
-     LOGO GRADIENTS
+     STATUS BADGES
      ---------------------------------------------------------- */
-  --color-logo-from-index:      #38bdf8;   /* sky-400 */
-  --color-logo-to-index:        #818cf8;   /* indigo-400 */
-
-  --color-logo-from-entri:      #34d399;   /* emerald-400 */
-  --color-logo-to-entri:        #2dd4bf;   /* teal-400 */
-
-  --color-logo-from-pantau:     #fb923c;   /* orange-400 */
-  --color-logo-to-pantau:       #f87171;   /* red-400 */
-
-  --color-logo-rekod-from:      #f0abfc;   /* fuchsia-300 */
-  --color-logo-rekod-mid:       #e879f9;   /* fuchsia-400 */
-  --color-logo-rekod-to:        #f5d0fe;   /* fuchsia-200 */
-
-  --color-logo-from-urusnizom:  #c4b5fd;   /* violet-300 */
-  --color-logo-to-urusnizom:    #a78bfa;   /* violet-400 */
-
-  --color-logo-from-jadual:     #c4b5fd;
-  --color-logo-to-jadual:       #a78bfa;
+  --color-status-info-bg:    #1c2840;
+  --color-status-info-text:  #7dd3fc;
+  --color-status-success-bg:   #14532d;
+  --color-status-success-text: #a7f3d0;
 
 }
 
 
 /* ============================================================
-   Override tambahan untuk elemen yang tidak menggunakan
-   CSS variables secara langsung dalam tema light
+   Override tambahan untuk elemen tanpa CSS variables
    ============================================================ */
 
 body {
   color: var(--color-text-body);
 }
 
-input,
-textarea,
-select {
+input, textarea, select {
   background-color: var(--color-surface) !important;
   color: var(--color-text-body) !important;
   border-color: var(--color-border) !important;
 }
 
-input:focus,
-textarea:focus,
-select:focus {
+input:focus, textarea:focus, select:focus {
   border-color: var(--color-accent-blue) !important;
 }
 
-input::placeholder,
-textarea::placeholder {
+input::placeholder, textarea::placeholder {
   color: var(--color-text-placeholder) !important;
 }
 
-h1, h2, h3, h4, h5, h6 {
-  color: var(--color-text-heading);
-}
+h1, h2, h3, h4, h5, h6 { color: var(--color-text-heading); }
+p { color: var(--color-text-body); }
 
-p {
-  color: var(--color-text-body);
-}
+table  { border-color: var(--color-border); }
+th     { background-color: var(--color-surface-alt); color: var(--color-text-body); border-color: var(--color-border); }
+td     { background-color: var(--color-surface); color: var(--color-text-body); border-color: var(--color-border); }
 
-table {
-  border-color: var(--color-border);
-}
-
-th {
-  background-color: var(--color-surface-alt);
-  color: var(--color-text-body);
-  border-color: var(--color-border);
-}
-
-td {
-  background-color: var(--color-surface);
-  color: var(--color-text-body);
-  border-color: var(--color-border);
-}
-
-.swal2-popup {
-  background: var(--color-surface) !important;
-  color: var(--color-text-body) !important;
-}
-
-.swal2-title {
-  color: var(--color-text-heading) !important;
-}
-
-.swal2-html-container {
-  color: var(--color-text-body) !important;
-}
+.swal2-popup      { background: var(--color-surface) !important; color: var(--color-text-body) !important; }
+.swal2-title      { color: var(--color-text-heading) !important; }
+.swal2-html-container { color: var(--color-text-body) !important; }
 
 #dropdown-portal,
 #multiselect-dropdown-portal > div {
@@ -247,16 +235,9 @@ td {
   background-color: var(--color-surface-hover) !important;
 }
 
-.sticky-col,
-.sticky-corner,
-.sticky-header {
+.sticky-col, .sticky-corner, .sticky-header {
   background-color: var(--color-surface) !important;
 }
 
-a {
-  color: var(--color-accent-blue);
-}
-
-a:hover {
-  color: var(--color-accent-blue-light);
-}
+a             { color: var(--color-accent-blue); }
+a:hover       { color: var(--color-accent-blue-light); }
