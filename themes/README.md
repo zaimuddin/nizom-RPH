@@ -71,11 +71,17 @@ Dalam HTML (gantikan `<link>` statik):
 | `index.html` | Static shell sendiri dengan CSS dalam `<style>` |
 | Semua halaman lain | **`SharedModuleMenu.html`** (komponen dikongsi via `<?!= include() ?>`) |
 
-### Warna Logo Modul (SharedModuleMenu)
+### Warna Logo Modul
+
+> **Nota:** `index.html` mempunyai static shell tersendiri menggunakan CSS inline.
+> Warna logo dalam static shell `index.html` (biru/indigo) **berbeza** dari pautan
+> "Aplikasi nizom RPH" dalam dropdown `SharedModuleMenu` (amber/oren — `from-yellow-500
+> via-orange-800 to-amber-600`). Ini adalah reka bentuk yang disengajakan.
 
 | Modul | Gradient Logo | Aksen Teks |
 |-------|---------------|------------|
-| Dashboard (index) | yellow-500 → orange-800 → amber-600 | orange-800 (`#9a3412`) |
+| Dashboard / index.html static shell | blue-600 → indigo-600 | blue-600 (`#2563eb`) |
+| Pautan Home dalam SharedModuleMenu dropdown | yellow-500 → orange-800 → amber-600 | amber-800 (`#92400e`) |
 | Jadual | purple-600 → indigo-600 | purple-600 (`#9333ea`) |
 | Penulisan RPH | lime-600 → emerald-700 | lime-700 (`#4d7c0f`) |
 | Rekod RPH | fuchsia-700 → purple-900 | fuchsia-700 (`#a21caf`) |

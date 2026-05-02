@@ -75,7 +75,7 @@
     #static-shell .logo {
       width: 3rem;
       height: 2.25rem;
-      background: linear-gradient(to bottom right, #eab308 0%, #9a3412 50%, #d97706 100%);
+      background: linear-gradient(to bottom right, #2563eb, #4f46e5);
       border-radius: 0.5rem;
       display: flex;
       align-items: center;
@@ -101,7 +101,7 @@
     }
 
     #static-shell .brand .highlight {
-      color: #9a3412;
+      color: #2563eb;
     }
 
     #static-shell .brand p {
@@ -234,6 +234,10 @@
     .animate-slideUp {
       animation: slideUp 0.5s ease-out forwards;
     }
+
+    .bg-theme-rekod {
+      background: linear-gradient(to bottom, #cb60b3 0%, #ad1283 50%, #de47ac 100%);
+    }
   </style>
 </head>
 
@@ -323,7 +327,7 @@
   </script>
 
   <script type="module">
-    const { useReducer, useEffect } = React;
+    const { useState, useEffect } = React;
     const html = htm.bind(React.createElement);
 
     // Get safe config data from data attributes
@@ -385,79 +389,10 @@
       `;
     }
 
-    function TrendWidget({ trend, delay }) {
-      const isUp = trend && trend.direction === 'up';
-      const isDown = trend && trend.direction === 'down';
-      const toneClass = isUp ? 'text-green-600' : (isDown ? 'text-red-600' : 'text-gray-600');
-      const deltaText = !trend ? '0%' : (trend.deltaPct > 0 ? '+' + trend.deltaPct : String(trend.deltaPct)) + '%';
-      return html`
-        <div className="bg-white p-4 rounded-xl border border-gray-100 shadow-sm animate-slideUp" style=${{ animationDelay: delay }}>
-          <p className="text-xs font-bold text-gray-400 uppercase tracking-wider">Momentum Mingguan</p>
-          <h4 className=${`text-xl font-black font-calibri mt-1 ${toneClass}`}>${deltaText}</h4>
-          <p className="text-xs text-gray-700 font-semibold mt-1">${(trend && trend.title) || 'Data belum cukup'}</p>
-          <p className="text-[10px] text-gray-500 mt-1">${(trend && trend.subtext) || 'Trend akan dipaparkan selepas data terkumpul.'}</p>
-        </div>
-      `;
-    }
-
-    function ActionHintWidget({ actionHint, delay }) {
-      const sev = actionHint && actionHint.severity ? actionHint.severity : 'low';
-      const chipClass = sev === 'high' ? 'bg-red-50 text-red-700 border-red-200' : (sev === 'medium' ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-green-50 text-green-700 border-green-200');
-      return html`
-        <div className="bg-white p-4 rounded-xl border border-gray-100 shadow-sm animate-slideUp" style=${{ animationDelay: delay }}>
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-xs font-bold text-gray-400 uppercase tracking-wider">Cadangan Tindakan</p>
-            <span className=${`text-[10px] font-bold border px-2 py-0.5 rounded-full ${chipClass}`}>${sev.toUpperCase()}</span>
-          </div>
-          <h4 className="text-sm font-black text-gray-800 mt-2">${(actionHint && actionHint.primaryAction) || 'Tiada tindakan segera.'}</h4>
-          <p className="text-[10px] text-gray-500 mt-1">${(actionHint && actionHint.secondaryAction) || 'Sistem akan kemas kini cadangan secara automatik.'}</p>
-        </div>
-      `;
-    }
-
-    function AchievementWidget({ achievement, delay }) {
-      const progress = achievement && typeof achievement.progressPct === 'number' ? achievement.progressPct : 0;
-      return html`
-        <div className="bg-white p-4 rounded-xl border border-gray-100 shadow-sm animate-slideUp" style=${{ animationDelay: delay }}>
-          <p className="text-xs font-bold text-gray-400 uppercase tracking-wider">Pencapaian Semasa</p>
-          <h4 className="text-xl font-black text-gray-800 font-calibri mt-1">${(achievement && achievement.badge) || 'Pemula'}</h4>
-          <p className="text-[10px] text-gray-600 mt-1">Skor ${(achievement && achievement.total) || 0}/100 · Streak ${(achievement && achievement.streak) || 0} minggu</p>
-          <div className="mt-2 h-2 w-full bg-gray-100 rounded-full overflow-hidden">
-            <div className="h-2 bg-blue-600" style=${{ width: progress + '%' }}></div>
-          </div>
-          <p className="text-[10px] text-gray-500 mt-1">Menuju ${(achievement && achievement.nextBadge) || 'lencana seterusnya'} (${progress}%)</p>
-        </div>
-      `;
-    }
-
     function Dashboard() {
 
-      const initialState = {
-        userData: null,
-        isLoading: true,
-        displayPhotoUrl: '',
-        dashboardStats: null,
-      };
-
-      function reducer(state, action) {
-        switch (action.type) {
-          case 'SET_USER_DATA': return { ...state, userData: action.payload };
-          case 'SET_LOADING': return { ...state, isLoading: action.payload };
-          case 'SET_DISPLAY_PHOTO': return { ...state, displayPhotoUrl: action.payload };
-          case 'SET_DASHBOARD_STATS': return { ...state, dashboardStats: action.payload };
-          default: return state;
-        }
-      }
-
-      const [state, dispatch] = useReducer(reducer, initialState);
-      const { userData, isLoading, displayPhotoUrl, dashboardStats } = state;
-
-      const canDisplayPhoto = (url) => {
-        if (!url || typeof url !== 'string') {
-          return false;
-        }
-        return url.startsWith('https://') || url.startsWith('data:image/') || url.startsWith('blob:');
-      };
+      const [userData, setUserData] = useState(null);
+      const [isLoading, setIsLoading] = useState(true);
 
       // --- FETCH USER DATA (FIX BLANK SCREEN) ---
       useEffect(() => {
@@ -465,17 +400,8 @@
         if (!window.google || !window.google.script) {
           console.log("Mode Pembangunan: Menggunakan data olok-olok.");
           setTimeout(() => {
-            const mockUser = { authorized: true, nama_guru: 'Ustaz Zaim', jawatan: 'The nizom RPH Dev', sapaan: 'Assalamualaikum', panggilan: 'Ustaz', nama_sekolah: 'SMK Padang Pak Amat, Pasir Puteh, Kelantan', ia_pengesah_rph: true, ia_pentadbir_sekolah: true, tarikh_mula_persekolahan: '2026-01-04' };
-            dispatch({ type: 'SET_USER_DATA', payload: mockUser });
-            dispatch({
-              type: 'SET_DASHBOARD_STATS', payload: {
-                personal: { rphCompleted: 3, rphExpected: 5, completionRate: 60, onTimeRate: 70, verified: 2, streak: 1, score: { total: 55, badge: 'Sederhana', badgeColor: 'blue', nextBadgeTarget: { label: 'Baik', targetScore: 75 } } },
-                trendSummary: { direction: 'up', deltaPct: 8, title: 'Momentum meningkat', subtext: 'Semasa 60% vs purata lalu 52%.' },
-                actionHint: { severity: 'medium', primaryAction: 'Lengkapkan 2 RPH lagi', secondaryAction: 'Sasaran semasa: capai minimum 80% pematuhan.' },
-                achievementCard: { badge: 'Sederhana', total: 55, streak: 1, nextBadge: 'Baik', nextTargetScore: 75, progressPct: 20 }
-              }
-            });
-            dispatch({ type: 'SET_LOADING', payload: false });
+            setUserData({ authorized: true, nama_guru: 'Ustaz Zaim', jawatan: 'The nizom RPH Dev', sapaan: 'Assalamualaikum', panggilan: 'Ustaz', nama_sekolah: 'SMK Padang Pak Amat, Pasir Puteh, Kelantan', ia_pengesah_rph: true, ia_pentadbir_sekolah: true, tarikh_mula_persekolahan: '2026-01-04' });
+            setIsLoading(false);
           }, 500);
           return;
         }
@@ -484,61 +410,19 @@
         google.script.run
           .withSuccessHandler((user) => {
             if (user && user.authorized) {
-              dispatch({ type: 'SET_USER_DATA', payload: user });
-              // Tiada endpoint backend `apiGetDashboardStats` dalam kod yang tersedia.
-              // Guna nilai lalai yang selamat supaya widget tidak kekal `null`.
-              dispatch({
-                type: 'SET_DASHBOARD_STATS', payload: {
-                  personal: { rphCompleted: 0, rphExpected: 0, completionRate: 0, onTimeRate: 0, verified: 0, streak: 0, score: { total: 0, badge: '-', badgeColor: 'gray', nextBadgeTarget: null } },
-                  trendSummary: { direction: 'flat', deltaPct: 0, title: 'Tiada data prestasi', subtext: 'Statistik papan pemuka belum tersedia.' },
-                  actionHint: { severity: 'low', primaryAction: 'Tiada tindakan diperlukan', secondaryAction: 'Statistik akan dipaparkan apabila endpoint backend disediakan.' },
-                  achievementCard: { badge: '-', total: 0, streak: 0, nextBadge: '-', nextTargetScore: 0, progressPct: 0 }
-                }
-              });
+              setUserData(user);
             } else {
               Swal.fire('Akses Ditolak', 'Emel anda tidak didaftarkan.', 'error');
             }
-            dispatch({ type: 'SET_LOADING', payload: false });
+            setIsLoading(false);
           })
           .withFailureHandler((err) => {
             console.error(err);
             Swal.fire('Ralat', 'Gagal menghubungi pelayan.', 'error');
-            dispatch({ type: 'SET_LOADING', payload: false });
+            setIsLoading(false);
           })
           .apiGetUserInfo();
       }, []);
-
-      useEffect(() => {
-        const photoRef = userData && userData.url_foto ? String(userData.url_foto) : '';
-
-        if (!photoRef) {
-          dispatch({ type: 'SET_DISPLAY_PHOTO', payload: '' });
-          return;
-        }
-
-        if (canDisplayPhoto(photoRef)) {
-          dispatch({ type: 'SET_DISPLAY_PHOTO', payload: photoRef });
-          return;
-        }
-
-        if (!window.google || !window.google.script) {
-          dispatch({ type: 'SET_DISPLAY_PHOTO', payload: '' });
-          return;
-        }
-
-        google.script.run
-          .withSuccessHandler((res) => {
-            if (res && res.success && res.dataUrl) {
-              dispatch({ type: 'SET_DISPLAY_PHOTO', payload: res.dataUrl });
-            } else {
-              dispatch({ type: 'SET_DISPLAY_PHOTO', payload: '' });
-            }
-          })
-          .withFailureHandler(() => {
-            dispatch({ type: 'SET_DISPLAY_PHOTO', payload: '' });
-          })
-          .apiGetProfilePhotoDataUrl(photoRef);
-      }, [userData && userData.url_foto]);
 
       const currentWeekNumber = React.useMemo(() => {
         if (userData && userData.minggu_terkini) return userData.minggu_terkini;
@@ -564,12 +448,12 @@
               <div className="flex items-center gap-3">
                 <div
                   onClick=${() => window.top.location.href = APP_URL}
-                  className="w-12 h-9 bg-gradient-to-br from-yellow-500 via-orange-800 to-amber-600 rounded-lg flex items-center justify-center shadow-md cursor-pointer">
+                  className="w-12 h-9 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-lg flex items-center justify-center shadow-md cursor-pointer">
                   <span className="text-white font-black text-xs tracking-wider">nRPH</span>
                 </div>
                 <div>
                   <h1 className="text-lg font-black tracking-tight text-gray-800 leading-none">nizom <span
-                    className="text-amber-800">RPH</span></h1>
+                    className="text-blue-600">RPH</span></h1>
                   <p className="text-[10px] text-gray-500 font-medium">${NAMA_SEKOLAH}</p>
                 </div>
               </div>
@@ -582,8 +466,8 @@
                   <p className="text-[10px] text-gray-500 font-medium leading-none mt-0.5">${userData?.jawatan || '...'}</p>
                 </div>
                 <div className="h-9 w-9 bg-white rounded-full flex items-center justify-center border border-gray-200 text-gray-600 overflow-hidden">
-                  ${displayPhotoUrl ? html`
-                    <img src=${displayPhotoUrl} alt="User" className="w-full h-full object-cover" />
+                  ${userData?.url_foto ? html`
+                    <img src=${userData.url_foto} alt="User" className="w-full h-full object-cover" />
                   ` : html`
                     <${IconUser} size=${18} />
                   `}
@@ -601,7 +485,7 @@
                 </h2>
                 <p className="text-gray-500 text-sm sm:text-base max-w-lg">
                   Selamat datang ke papan pemuka <span className="text-md font-black tracking-tight text-gray-800">nizom <span
-                    className="text-amber-800">RPH</span></span>.<br />Pilih modul di bawah untuk memulakan tugas hari ini.
+                    className="text-blue-600">RPH</span></span>.<br />Pilih modul di bawah untuk memulakan tugas hari ini.
                 </p>
               </div>
               <div className="hidden sm:block mt-4 sm:mt-0">
@@ -612,52 +496,23 @@
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-10">
-              <${ModuleCard} title="Tetapan Jadual Waktu" desc="Konfigurasi struktur jadual, masa, mata pelajaran dan kelas. Asas penjanaan RPH." icon=${IconCalendar} colorClass="bg-purple-600" btnColor="bg-gradient-to-br from-purple-600 to-indigo-600" href=${URL_JADUAL} delay="0.1s" />
-              <${ModuleCard} title="Penulisan RPH" desc="Tulis RPH dengan bantuan Gemini AI dan fitur gabung, terjemah, salin juga seret & lepas yang pantas." icon=${IconBook} colorClass="bg-lime-700" btnColor="bg-gradient-to-br from-lime-600 to-emerald-700" href=${URL_ENTRI} delay="0.2s" />
-              <${ModuleCard} title="Rekod RPH" desc="Pusat Arkib RPH peribadi. Lihat, hantar, muat turun, dan emel RPH yang telah disediakan." icon=${IconArchive} colorClass="bg-fuchsia-700" btnColor="bg-gradient-to-br from-fuchsia-700 to-purple-900" href=${URL_REKOD} delay="0.25s" />
+              <${ModuleCard} title="Tetapan Jadual Waktu" desc="Konfigurasi struktur jadual, masa, mata pelajaran dan kelas. Asas penjanaan RPH." icon=${IconCalendar} colorClass="bg-purple-600" btnColor="bg-gradient-to-r from-purple-600 to-indigo-600" href=${URL_JADUAL} delay="0.1s" />
+              <${ModuleCard} title="Penulisan RPH" desc="Tulis RPH dengan bantuan Gemini AI dan fitur gabung, terjemah, salin juga seret & lepas yang pantas." icon=${IconBook} colorClass="bg-emerald-500" btnColor="bg-gradient-to-r from-emerald-500 to-teal-500" href=${URL_ENTRI} delay="0.2s" />
+              <${ModuleCard} title="Rekod RPH" desc="Pusat Arkib RPH peribadi. Lihat, hantar, muat turun, dan emel RPH yang telah disediakan." icon=${IconArchive} colorClass="bg-fuchsia-700" btnColor="bg-gradient-to-r from-fuchsia-700 to-fuchsia-900" href=${URL_REKOD} delay="0.25s" />
 
               ${(userData?.ia_pengesah_rph || userData?.ia_pentadbir_sekolah) && html`
-                <${ModuleCard} title="Pemantauan RPH" desc="Semak status penghantaran, sahkan RPH guru dan lihat statistik mingguan." icon=${IconEye} colorClass="bg-orange-600" btnColor="bg-gradient-to-br from-orange-600 to-red-700" href=${URL_PANTAU} delay="0.3s" />
+                <${ModuleCard} title="Pemantauan RPH" desc="Semak status penghantaran, sahkan RPH guru dan lihat statistik mingguan." icon=${IconEye} colorClass="bg-orange-500" btnColor="bg-gradient-to-r from-orange-500 to-red-500" href=${URL_PANTAU} delay="0.3s" />
               `}
               ${userData?.ia_pengurus_nizom && html`
-                <${ModuleCard} title="Pengurusan aplikasi" desc="Uruskan pendaftaran guru, infrastruktur folder dan akses sistem, serta tetapan ciri Kecerdasan Buatan." icon=${IconBriefcase} colorClass="bg-blue-800" btnColor="bg-gradient-to-br from-slate-700 to-blue-700" href=${URL_URUSNIZOM} delay="0.4s" />
+                <${ModuleCard} title="Pengurusan nizom" desc="Uruskan pendaftaran guru, infrastruktur folder dan akses sistem, serta tetapan ciri Kecerdasan Buatan." icon=${IconBriefcase} colorClass="bg-slate-700" btnColor="bg-gradient-to-r from-slate-700 to-slate-900" href=${URL_URUSNIZOM} delay="0.4s" />
               `}
             </div>
 
-            <h3 className="text-sm font-bold text-gray-400 uppercase tracking-widest mb-4 animate-slideUp" style=${{ animationDelay: '0.4s' }}>Statistik Pantas</h3>
+            <h3 className="text-sm font-bold text-gray-400 uppercase tracking-widest mb-4 animate-slideUp" style=${{ animationDelay: '0.4s' }}>Statistik Pantas (Belum Selesai, Hanya Data Olok-olok)</h3>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-${(() => {
-          // Stat 1: RPH Selesai (personal)
-          const p = dashboardStats && dashboardStats.personal;
-          const stat1Val = p ? String(p.rphCompleted) + (p.rphExpected > 0 ? '/' + p.rphExpected : '') : '—';
-          const stat1Sub = p ? 'Pematuhan: ' + p.completionRate + '%' : 'Sedang memuatkan...';
-
-          // Stat 2: Skor & Lencana (personal)
-          const score = p && p.score ? p.score : null;
-          const stat2Val = score ? String(score.total) + '/100' : '—';
-          const stat2Sub = score ? '🏅 ' + score.badge + ' · Streak ' + (p.streak || 0) + ' minggu' : 'Sedang memuatkan...';
-
-          // Stat 3: Sekolah (peranan istimewa) atau Pengesahan (guru biasa)
-          const canSeeSchool = userData && (userData.ia_pengesah_rph || userData.ia_pentadbir_sekolah || userData.ia_pengurus_nizom);
-          const sch = dashboardStats && dashboardStats.school;
-          const stat3Val = canSeeSchool ? (sch ? String(sch.submittedCount) + '/' + sch.totalTeachers : '—') : (p ? String(p.verified) : '—');
-          const stat3Sub = canSeeSchool ? (sch ? Math.round(sch.submissionRate * 100) + '% Kadar Pematuhan Sekolah' : 'Sedang memuatkan...') : (p ? 'Disahkan minggu ini' : 'Sedang memuatkan...');
-          const stat3Label = canSeeSchool ? 'Guru Menghantar' : 'RPH Disahkan';
-
-          const trend = dashboardStats && dashboardStats.trendSummary;
-          const actionHint = dashboardStats && dashboardStats.actionHint;
-          const achievement = dashboardStats && dashboardStats.achievementCard;
-
-          return html`
-                  <${StatWidget} label="RPH Selesai" value=${stat1Val} subtext=${stat1Sub} delay="0.5s" />
-                  <${StatWidget} label="Skor Pematuhan" value=${stat2Val} subtext=${stat2Sub} delay="0.6s" />
-                  <${StatWidget} label=${stat3Label} value=${stat3Val} subtext=${stat3Sub} delay="0.7s" />
-
-              <${TrendWidget} trend=${trend} delay="0.8s" />
-              <${ActionHintWidget} actionHint=${actionHint} delay="0.9s" />
-              <${AchievementWidget} achievement=${achievement} delay="1.0s" />
-                `;
-        })()}
+              <${StatWidget} label="RPH Selesai" value="12" subtext="+2 dari minggu lepas" delay="0.5s" />
+              <${StatWidget} label="Guru Menghantar" value="45/48" subtext="93% Kadar Pematuhan" delay="0.6s" />
+              <${StatWidget} label="Disahkan" value="8" subtext="Menunggu pengesahan: 4" delay="0.7s" />
             </div>
           </main>
 

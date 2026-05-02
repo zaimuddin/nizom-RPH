@@ -133,11 +133,10 @@
      WARNA MODUL LOGO — SharedModuleMenu
      ---------------------------------------------------------- */
 
-  /* Dashboard / Home */
-  --color-logo-index-from:   #ca8a04;
-  --color-logo-index-mid:    #7c2d12;
-  --color-logo-index-to:     #b45309;
-  --color-brand-highlight-index: #fcd34d;   /* amber-300 */
+  /* Dashboard / Home — Blue/Indigo (lebih cerah) */
+  --color-logo-index-from:   #7dd3fc;   /* sky-300/blue */
+  --color-logo-index-to:     #c4b5fd;   /* violet-300   */
+  --color-brand-highlight-index: #bae6fd;   /* sky-200 */
 
   /* Jadual */
   --color-logo-jadual-from:  #a855f7;

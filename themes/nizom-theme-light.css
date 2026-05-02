@@ -236,14 +236,13 @@
             SharedModuleMenu untuk header/logo mereka)
      ---------------------------------------------------------- */
 
-  /* ── Dashboard / Home (index.html) — Amber/Orange ── */
-  /* Gradient 3 warna: yellow-500 → orange-800 → amber-600 */
-  --color-logo-index-from:   #eab308;   /* yellow-500  */
-  --color-logo-index-mid:    #9a3412;   /* orange-800  */
-  --color-logo-index-to:     #d97706;   /* amber-600   */
+  /* ── Dashboard / Home (index.html) — Blue/Indigo ── */
+  /* Gradient 2 warna: blue-600 → indigo-600 */
+  --color-logo-index-from:   #2563eb;   /* blue-600    */
+  --color-logo-index-to:     #4f46e5;   /* indigo-600  */
 
   /* Warna highlight jenama index.html */
-  --color-brand-highlight-index: #9a3412;   /* orange-800 */
+  --color-brand-highlight-index: #2563eb;   /* blue-600 */
 
   /* ── Modul Jadual — Purple/Indigo ── */
   --color-logo-jadual-from:  #9333ea;   /* purple-600  */
@@ -364,15 +363,14 @@ body.page-jadual { background-color: var(--color-page-bg-alt); }
   }
 }
 
-/* ── Logo index.html — gradient 3 warna kuning/oren/amber ── */
+/* ── Logo index.html — gradient 2 warna biru/indigo ── */
 #static-shell .logo {
   width: 3rem;
   height: 2.25rem;
   background: linear-gradient(
     to bottom right,
-    var(--color-logo-index-from)  0%,
-    var(--color-logo-index-mid)  50%,
-    var(--color-logo-index-to)  100%
+    var(--color-logo-index-from),
+    var(--color-logo-index-to)
   );
   border-radius: 0.5rem;
   display: flex;
@@ -846,14 +844,21 @@ body.page-jadual { background-color: var(--color-page-bg-alt); }
    CHECKBOX: #4f46e5 (indigo-600)
 
    LOGO GRADIENTS (SharedModuleMenu + index.html static shell):
-     index.html:  #eab308 → #9a3412 → #d97706  (yellow→orange-8→amber)
+     index.html (static shell):
+       #2563eb → #4f46e5  (blue-600 → indigo-600)
+       Note: logo dalam static shell index.html menggunakan biru/indigo.
+             Ini BERBEZA dari home link dalam SharedModuleMenu dropdown.
      jadual:      #9333ea → #4f46e5              (purple-600 → indigo-600)
      entri:       #65a30d → #047857              (lime-600 → emerald-700)
      rekod:       #a21caf → #581c87              (fuchsia-700 → purple-900)
      pantau:      #ea580c → #b91c1c              (orange-600 → red-700)
      profil:      #0284c7 → #2563eb              (sky-600 → blue-600)
      urusnizom:   #334155 → #1d4ed8              (slate-700 → blue-700)
-     home (menu): #eab308 via #9a3412 → #d97706  (same as index)
+     home (menu dropdown dalam SharedModuleMenu):
+       #eab308 via #9a3412 → #d97706  (yellow-500 → orange-800 → amber-600)
+       Note: SharedModuleMenu.html menggunakan `from-yellow-500 via-orange-800
+             to-amber-600` untuk pautan laman utama dalam dropdown. Ini SENGAJA
+             BERBEZA dari logo static shell dalam index.html sendiri.
 
    AKSEN TEKS (SharedModuleMenu):
      text-purple-600  #9333ea

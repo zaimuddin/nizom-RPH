@@ -133,11 +133,10 @@
      WARNA MODUL LOGO — SharedModuleMenu
      ---------------------------------------------------------- */
 
-  /* Dashboard / Home — Amber/Orange digelapkan */
-  --color-logo-index-from:   #ca8a04;   /* yellow-600 */
-  --color-logo-index-mid:    #7c2d12;   /* orange-900 */
-  --color-logo-index-to:     #b45309;   /* amber-700  */
-  --color-brand-highlight-index: #fb923c;   /* orange-400 — lebih cerah di latar gelap */
+  /* Dashboard / Home — Blue/Indigo (lebih cerah) */
+  --color-logo-index-from:   #60a5fa;   /* blue-400  */
+  --color-logo-index-to:     #818cf8;   /* indigo-400 */
+  --color-brand-highlight-index: #93c5fd;   /* blue-300 — lebih cerah di latar gelap */
 
   /* Jadual — Purple/Indigo (lebih cerah) */
   --color-logo-jadual-from:  #a855f7;   /* purple-500 */
