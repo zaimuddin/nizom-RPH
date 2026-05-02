@@ -485,15 +485,16 @@
           .withSuccessHandler((user) => {
             if (user && user.authorized) {
               dispatch({ type: 'SET_USER_DATA', payload: user });
-              // Muat statistik papan pemuka selepas user data berjaya
-              google.script.run
-                .withSuccessHandler((stats) => {
-                  if (stats && stats.success) {
-                    dispatch({ type: 'SET_DASHBOARD_STATS', payload: stats });
-                  }
-                })
-                .withFailureHandler(() => { })
-                .apiGetDashboardStats();
+              // Tiada endpoint backend `apiGetDashboardStats` dalam kod yang tersedia.
+              // Guna nilai lalai yang selamat supaya widget tidak kekal `null`.
+              dispatch({
+                type: 'SET_DASHBOARD_STATS', payload: {
+                  personal: { rphCompleted: 0, rphExpected: 0, completionRate: 0, onTimeRate: 0, verified: 0, streak: 0, score: { total: 0, badge: '-', badgeColor: 'gray', nextBadgeTarget: null } },
+                  trendSummary: { direction: 'flat', deltaPct: 0, title: 'Tiada data prestasi', subtext: 'Statistik papan pemuka belum tersedia.' },
+                  actionHint: { severity: 'low', primaryAction: 'Tiada tindakan diperlukan', secondaryAction: 'Statistik akan dipaparkan apabila endpoint backend disediakan.' },
+                  achievementCard: { badge: '-', total: 0, streak: 0, nextBadge: '-', nextTargetScore: 0, progressPct: 0 }
+                }
+              });
             } else {
               Swal.fire('Akses Ditolak', 'Emel anda tidak didaftarkan.', 'error');
             }
