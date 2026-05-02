@@ -3299,6 +3299,13 @@ function processAllQueues() {
     Logger.log('Error getting RPH queue status after combined processing: ' + e.message);
   }
 
+  // Analytics rollup — piggyback on this 5-min trigger (senyap, tidak blok queue)
+  try {
+    processAnalyticsRollup();
+  } catch (e) {
+    Logger.log('Analytics rollup warning: ' + e.message);
+  }
+
   return result;
 }
 

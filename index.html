@@ -323,7 +323,7 @@
   </script>
 
   <script type="module">
-    const { useState, useEffect } = React;
+    const { useReducer, useEffect } = React;
     const html = htm.bind(React.createElement);
 
     // Get safe config data from data attributes
@@ -385,11 +385,72 @@
       `;
     }
 
+    function TrendWidget({ trend, delay }) {
+      const isUp = trend && trend.direction === 'up';
+      const isDown = trend && trend.direction === 'down';
+      const toneClass = isUp ? 'text-green-600' : (isDown ? 'text-red-600' : 'text-gray-600');
+      const deltaText = !trend ? '0%' : (trend.deltaPct > 0 ? '+' + trend.deltaPct : String(trend.deltaPct)) + '%';
+      return html`
+        <div className="bg-white p-4 rounded-xl border border-gray-100 shadow-sm animate-slideUp" style=${{ animationDelay: delay }}>
+          <p className="text-xs font-bold text-gray-400 uppercase tracking-wider">Momentum Mingguan</p>
+          <h4 className=${`text-xl font-black font-calibri mt-1 ${toneClass}`}>${deltaText}</h4>
+          <p className="text-xs text-gray-700 font-semibold mt-1">${(trend && trend.title) || 'Data belum cukup'}</p>
+          <p className="text-[10px] text-gray-500 mt-1">${(trend && trend.subtext) || 'Trend akan dipaparkan selepas data terkumpul.'}</p>
+        </div>
+      `;
+    }
+
+    function ActionHintWidget({ actionHint, delay }) {
+      const sev = actionHint && actionHint.severity ? actionHint.severity : 'low';
+      const chipClass = sev === 'high' ? 'bg-red-50 text-red-700 border-red-200' : (sev === 'medium' ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-green-50 text-green-700 border-green-200');
+      return html`
+        <div className="bg-white p-4 rounded-xl border border-gray-100 shadow-sm animate-slideUp" style=${{ animationDelay: delay }}>
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs font-bold text-gray-400 uppercase tracking-wider">Cadangan Tindakan</p>
+            <span className=${`text-[10px] font-bold border px-2 py-0.5 rounded-full ${chipClass}`}>${sev.toUpperCase()}</span>
+          </div>
+          <h4 className="text-sm font-black text-gray-800 mt-2">${(actionHint && actionHint.primaryAction) || 'Tiada tindakan segera.'}</h4>
+          <p className="text-[10px] text-gray-500 mt-1">${(actionHint && actionHint.secondaryAction) || 'Sistem akan kemas kini cadangan secara automatik.'}</p>
+        </div>
+      `;
+    }
+
+    function AchievementWidget({ achievement, delay }) {
+      const progress = achievement && typeof achievement.progressPct === 'number' ? achievement.progressPct : 0;
+      return html`
+        <div className="bg-white p-4 rounded-xl border border-gray-100 shadow-sm animate-slideUp" style=${{ animationDelay: delay }}>
+          <p className="text-xs font-bold text-gray-400 uppercase tracking-wider">Pencapaian Semasa</p>
+          <h4 className="text-xl font-black text-gray-800 font-calibri mt-1">${(achievement && achievement.badge) || 'Pemula'}</h4>
+          <p className="text-[10px] text-gray-600 mt-1">Skor ${(achievement && achievement.total) || 0}/100 · Streak ${(achievement && achievement.streak) || 0} minggu</p>
+          <div className="mt-2 h-2 w-full bg-gray-100 rounded-full overflow-hidden">
+            <div className="h-2 bg-blue-600" style=${{ width: progress + '%' }}></div>
+          </div>
+          <p className="text-[10px] text-gray-500 mt-1">Menuju ${(achievement && achievement.nextBadge) || 'lencana seterusnya'} (${progress}%)</p>
+        </div>
+      `;
+    }
+
     function Dashboard() {
 
-      const [userData, setUserData] = useState(null);
-      const [isLoading, setIsLoading] = useState(true);
-      const [displayPhotoUrl, setDisplayPhotoUrl] = useState('');
+      const initialState = {
+        userData: null,
+        isLoading: true,
+        displayPhotoUrl: '',
+        dashboardStats: null,
+      };
+
+      function reducer(state, action) {
+        switch (action.type) {
+          case 'SET_USER_DATA': return { ...state, userData: action.payload };
+          case 'SET_LOADING': return { ...state, isLoading: action.payload };
+          case 'SET_DISPLAY_PHOTO': return { ...state, displayPhotoUrl: action.payload };
+          case 'SET_DASHBOARD_STATS': return { ...state, dashboardStats: action.payload };
+          default: return state;
+        }
+      }
+
+      const [state, dispatch] = useReducer(reducer, initialState);
+      const { userData, isLoading, displayPhotoUrl, dashboardStats } = state;
 
       const canDisplayPhoto = (url) => {
         if (!url || typeof url !== 'string') {
@@ -404,8 +465,17 @@
         if (!window.google || !window.google.script) {
           console.log("Mode Pembangunan: Menggunakan data olok-olok.");
           setTimeout(() => {
-            setUserData({ authorized: true, nama_guru: 'Ustaz Zaim', jawatan: 'The nizom RPH Dev', sapaan: 'Assalamualaikum', panggilan: 'Ustaz', nama_sekolah: 'SMK Padang Pak Amat, Pasir Puteh, Kelantan', ia_pengesah_rph: true, ia_pentadbir_sekolah: true, tarikh_mula_persekolahan: '2026-01-04' });
-            setIsLoading(false);
+            const mockUser = { authorized: true, nama_guru: 'Ustaz Zaim', jawatan: 'The nizom RPH Dev', sapaan: 'Assalamualaikum', panggilan: 'Ustaz', nama_sekolah: 'SMK Padang Pak Amat, Pasir Puteh, Kelantan', ia_pengesah_rph: true, ia_pentadbir_sekolah: true, tarikh_mula_persekolahan: '2026-01-04' };
+            dispatch({ type: 'SET_USER_DATA', payload: mockUser });
+            dispatch({
+              type: 'SET_DASHBOARD_STATS', payload: {
+                personal: { rphCompleted: 3, rphExpected: 5, completionRate: 60, onTimeRate: 70, verified: 2, streak: 1, score: { total: 55, badge: 'Sederhana', badgeColor: 'blue', nextBadgeTarget: { label: 'Baik', targetScore: 75 } } },
+                trendSummary: { direction: 'up', deltaPct: 8, title: 'Momentum meningkat', subtext: 'Semasa 60% vs purata lalu 52%.' },
+                actionHint: { severity: 'medium', primaryAction: 'Lengkapkan 2 RPH lagi', secondaryAction: 'Sasaran semasa: capai minimum 80% pematuhan.' },
+                achievementCard: { badge: 'Sederhana', total: 55, streak: 1, nextBadge: 'Baik', nextTargetScore: 75, progressPct: 20 }
+              }
+            });
+            dispatch({ type: 'SET_LOADING', payload: false });
           }, 500);
           return;
         }
@@ -414,16 +484,25 @@
         google.script.run
           .withSuccessHandler((user) => {
             if (user && user.authorized) {
-              setUserData(user);
+              dispatch({ type: 'SET_USER_DATA', payload: user });
+              // Muat statistik papan pemuka selepas user data berjaya
+              google.script.run
+                .withSuccessHandler((stats) => {
+                  if (stats && stats.success) {
+                    dispatch({ type: 'SET_DASHBOARD_STATS', payload: stats });
+                  }
+                })
+                .withFailureHandler(() => { })
+                .apiGetDashboardStats();
             } else {
               Swal.fire('Akses Ditolak', 'Emel anda tidak didaftarkan.', 'error');
             }
-            setIsLoading(false);
+            dispatch({ type: 'SET_LOADING', payload: false });
           })
           .withFailureHandler((err) => {
             console.error(err);
             Swal.fire('Ralat', 'Gagal menghubungi pelayan.', 'error');
-            setIsLoading(false);
+            dispatch({ type: 'SET_LOADING', payload: false });
           })
           .apiGetUserInfo();
       }, []);
@@ -432,30 +511,30 @@
         const photoRef = userData && userData.url_foto ? String(userData.url_foto) : '';
 
         if (!photoRef) {
-          setDisplayPhotoUrl('');
+          dispatch({ type: 'SET_DISPLAY_PHOTO', payload: '' });
           return;
         }
 
         if (canDisplayPhoto(photoRef)) {
-          setDisplayPhotoUrl(photoRef);
+          dispatch({ type: 'SET_DISPLAY_PHOTO', payload: photoRef });
           return;
         }
 
         if (!window.google || !window.google.script) {
-          setDisplayPhotoUrl('');
+          dispatch({ type: 'SET_DISPLAY_PHOTO', payload: '' });
           return;
         }
 
         google.script.run
           .withSuccessHandler((res) => {
             if (res && res.success && res.dataUrl) {
-              setDisplayPhotoUrl(res.dataUrl);
+              dispatch({ type: 'SET_DISPLAY_PHOTO', payload: res.dataUrl });
             } else {
-              setDisplayPhotoUrl('');
+              dispatch({ type: 'SET_DISPLAY_PHOTO', payload: '' });
             }
           })
           .withFailureHandler(() => {
-            setDisplayPhotoUrl('');
+            dispatch({ type: 'SET_DISPLAY_PHOTO', payload: '' });
           })
           .apiGetProfilePhotoDataUrl(photoRef);
       }, [userData && userData.url_foto]);
@@ -544,11 +623,40 @@
               `}
             </div>
 
-            <h3 className="text-sm font-bold text-gray-400 uppercase tracking-widest mb-4 animate-slideUp" style=${{ animationDelay: '0.4s' }}>Statistik Pantas (Belum Selesai, Hanya Data Olok-olok)</h3>
+            <h3 className="text-sm font-bold text-gray-400 uppercase tracking-widest mb-4 animate-slideUp" style=${{ animationDelay: '0.4s' }}>Statistik Pantas</h3>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <${StatWidget} label="RPH Selesai" value="12" subtext="+2 dari minggu lepas" delay="0.5s" />
-              <${StatWidget} label="Guru Menghantar" value="45/48" subtext="93% Kadar Pematuhan" delay="0.6s" />
-              <${StatWidget} label="Disahkan" value="8" subtext="Menunggu pengesahan: 4" delay="0.7s" />
+${(() => {
+          // Stat 1: RPH Selesai (personal)
+          const p = dashboardStats && dashboardStats.personal;
+          const stat1Val = p ? String(p.rphCompleted) + (p.rphExpected > 0 ? '/' + p.rphExpected : '') : '—';
+          const stat1Sub = p ? 'Pematuhan: ' + p.completionRate + '%' : 'Sedang memuatkan...';
+
+          // Stat 2: Skor & Lencana (personal)
+          const score = p && p.score ? p.score : null;
+          const stat2Val = score ? String(score.total) + '/100' : '—';
+          const stat2Sub = score ? '🏅 ' + score.badge + ' · Streak ' + (p.streak || 0) + ' minggu' : 'Sedang memuatkan...';
+
+          // Stat 3: Sekolah (peranan istimewa) atau Pengesahan (guru biasa)
+          const canSeeSchool = userData && (userData.ia_pengesah_rph || userData.ia_pentadbir_sekolah || userData.ia_pengurus_nizom);
+          const sch = dashboardStats && dashboardStats.school;
+          const stat3Val = canSeeSchool ? (sch ? String(sch.submittedCount) + '/' + sch.totalTeachers : '—') : (p ? String(p.verified) : '—');
+          const stat3Sub = canSeeSchool ? (sch ? Math.round(sch.submissionRate * 100) + '% Kadar Pematuhan Sekolah' : 'Sedang memuatkan...') : (p ? 'Disahkan minggu ini' : 'Sedang memuatkan...');
+          const stat3Label = canSeeSchool ? 'Guru Menghantar' : 'RPH Disahkan';
+
+          const trend = dashboardStats && dashboardStats.trendSummary;
+          const actionHint = dashboardStats && dashboardStats.actionHint;
+          const achievement = dashboardStats && dashboardStats.achievementCard;
+
+          return html`
+                  <${StatWidget} label="RPH Selesai" value=${stat1Val} subtext=${stat1Sub} delay="0.5s" />
+                  <${StatWidget} label="Skor Pematuhan" value=${stat2Val} subtext=${stat2Sub} delay="0.6s" />
+                  <${StatWidget} label=${stat3Label} value=${stat3Val} subtext=${stat3Sub} delay="0.7s" />
+
+              <${TrendWidget} trend=${trend} delay="0.8s" />
+              <${ActionHintWidget} actionHint=${actionHint} delay="0.9s" />
+              <${AchievementWidget} achievement=${achievement} delay="1.0s" />
+                `;
+        })()}
             </div>
           </main>
 

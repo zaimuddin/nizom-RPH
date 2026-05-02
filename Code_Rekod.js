@@ -9,6 +9,11 @@ function apiGetRekodRPHData() {
   try {
     var email = Session.getActiveUser().getEmail();
 
+    // Catat sesi buka halaman RPH_Rekod (senyap)
+    try {
+      trackAnalyticsEvent('rekod_s');
+    } catch (e) {}
+
     // 1. Dapatkan Senarai Minggu Dasar
     var allWeeks = processCalendarWeeks(false);
 
@@ -307,6 +312,11 @@ function apiSyncRPH(payloadJson) {
       return queueResult;
     }
 
+    // Catat sync berjaya (senyap)
+    try {
+      trackAnalyticsEvent('sync');
+    } catch (e) {}
+
     return {
       success: true,
       message:
@@ -460,6 +470,11 @@ function createRphDoc(teacherEmail, weekLabel, weekDateRange, teacherName, rphLi
     }
 
     doc.saveAndClose();
+
+    // Catat penjanaan dokumen berjaya (senyap)
+    try {
+      trackAnalyticsEvent('doc');
+    } catch (e) {}
 
     return {
       success: true,
@@ -908,6 +923,11 @@ function apiSendRphEmail(params) {
       noReply: true,
       attachments: [pdfBlob],
     });
+
+    // Catat penghantaran emel berjaya (senyap)
+    try {
+      trackAnalyticsEvent('email');
+    } catch (e) {}
 
     return { success: true, message: 'Emel berjaya dihantar ke ' + to };
   } catch (e) {

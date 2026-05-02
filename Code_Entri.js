@@ -16,6 +16,11 @@ function apiGetRPHContext(needSubjectConfig, needWeeksData, weekFilter, clientWe
   try {
     var email = Session.getActiveUser().getEmail();
 
+    // Catat sesi buka halaman RPH_Entri (senyap)
+    try {
+      trackAnalyticsEvent('entri_s');
+    } catch (e) {}
+
     // IMPORTANT: Private sheet access depends on cached teacher sheet id
     var teacherSheetId = null;
     var hasTeacherSheetId = false;
@@ -469,6 +474,14 @@ function apiSimpanRPH(payloadJson) {
 
     // PENTING: Flush perubahan sebelum release lock
     SpreadsheetApp.flush();
+
+    // Catat bilangan entri yang disimpan/dikemaskini (senyap)
+    try {
+      var savedActiveCount = savedResults.filter(function (r) {
+        return !r.isDelete;
+      }).length;
+      if (savedActiveCount > 0) trackAnalyticsEvent('rph_sv', savedActiveCount);
+    } catch (e) {}
 
     return {
       success: true,
@@ -927,6 +940,11 @@ function apiCallGemini(prompt, functionType) {
         message: 'Tiada kandungan respons sah dari model ' + modelName + '.',
       };
     }
+
+    // Catat panggilan AI berjaya (senyap)
+    try {
+      trackAnalyticsEvent('ai_call');
+    } catch (e) {}
 
     try {
       return parseGeminiJsonText(aiText);
