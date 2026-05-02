@@ -162,7 +162,7 @@
 <h3>Langkah 4: Penerbitan (Deploy)</h3>
 <ol>
     <li>
-        <p>Klik butang <strong>Deploy</strong> &gt; <strong>New deployment</strong>.</p>
+        <p>Klik butang <strong>Deploy</strong> &gt; <strong>New deployment</strong> untuk deployment UI utama.</p>
     </li>
     <li>
         <p>Pilih jenis <strong>Web app</strong>.</p>
@@ -184,6 +184,26 @@
     </li>
     <li>
         <p>Klik <strong>Deploy</strong> dan salin URL yang diberikan.</p>
+    </li>
+    <li>
+        <p>Ulang sekali lagi untuk deployment kedua khas owner relay:</p>
+        <ul>
+            <li>
+                <p><em>Description:</em> Owner Relay</p>
+            </li>
+            <li>
+                <p><em>Execute as:</em> <strong>Me (Owner)</strong></p>
+            </li>
+            <li>
+                <p><em>Who has access:</em> <strong>Anyone within domain</strong> atau tetapan domain sekolah yang setara.</p>
+            </li>
+        </ul>
+    </li>
+    <li>
+        <p>Di Apps Script editor, jalankan fungsi <strong>setupOwnerRelayDeployment('URL_OWNER_RELAY')</strong>.</p>
+    </li>
+    <li>
+        <p>Fungsi setup ini akan menyimpan URL owner relay ke <strong>ScriptProperties</strong> dan <strong>ScriptCache</strong>, kemudian terus menjalankan audit untuk membuang editor guru pada Sheet Utama supaya semua mutasi Pantau/Urusnizom hanya melalui owner relay.</p>
     </li>
 </ol>
 <h2>🔒 Struktur Keselamatan</h2>

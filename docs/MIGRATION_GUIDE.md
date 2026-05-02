@@ -21,6 +21,7 @@ Sistem sync jadual telah dinaik taraf dari **direct sync** kepada **queue-based 
 - [ ] Test in Development/Staging environment first
 - [ ] Inform users tentang maintenance window
 - [ ] Verify Owner account permissions
+- [ ] Run one-time cache key migration: `runCacheKeyMigrationOnce()`
 
 ## Migration Steps
 
@@ -122,6 +123,23 @@ Sistem sync jadual telah dinaik taraf dari **direct sync** kepada **queue-based 
    - Open Container Sheet (JadualGuru tab)
    - Check latest entry exists
    - Verify all fields correct
+
+### Step 4.1: Verify Cache-Key Migration Status
+
+1. **Check migration version flag** in Script Properties:
+   - `CACHE_KEY_MIGRATION_VERSION=2026-02-cache-keys-v2`
+
+2. **If not set, run migration manually**:
+
+   ```javascript
+   runCacheKeyMigrationOnce();
+   ```
+
+3. **For forced rerun (only if needed)**:
+
+   ```javascript
+   runCacheKeyMigrationOnce(true);
+   ```
 
 ### Step 5: Monitor First 24 Hours
 

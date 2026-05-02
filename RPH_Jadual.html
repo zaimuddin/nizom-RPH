@@ -84,59 +84,6 @@
       padding-bottom: env(safe-area-inset-bottom);
     }
 
-    /* Static Shell Styles */
-    #static-shell {
-      min-height: 100vh;
-      background-color: #f9fafb;
-    }
-
-    #static-shell .header {
-      background-color: white;
-      border-bottom: 1px solid #e5e7eb;
-      position: sticky;
-      top: 0;
-      z-index: 50;
-    }
-
-    #static-shell .header-content {
-      max-width: 1280px;
-      margin: 0 auto;
-      padding: 0 1rem;
-      height: 4rem;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 0.5rem;
-    }
-
-    @media (min-width: 640px) {
-      #static-shell .header-content {
-        justify-content: space-between;
-      }
-    }
-
-    #static-shell .skeleton {
-      background-color: #e5e7eb;
-      border-radius: 0.5rem;
-      animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
-    }
-
-    @keyframes pulse {
-
-      0%,
-      100% {
-        opacity: 1;
-      }
-
-      50% {
-        opacity: 0.5;
-      }
-    }
-
-    #static-shell.hidden {
-      display: none;
-    }
-
     #root:empty {
       display: none;
     }
@@ -166,6 +113,8 @@
       }
     }
   </style>
+
+  <?!= include('SharedModuleMenu'); ?>
 
   <script>
     // Wait for all dependencies to load before initializing React app
@@ -417,12 +366,46 @@
         );
       }
 
-      function MultiSelect({ value, onChange, options = [], placeholder = 'Pilih', isSingle = false, maxWidth, useTags = false, sortNumeric = false }) {
+      function MultiSelect({ value, onChange, options = [], placeholder = 'Pilih', isSingle = false, maxWidth, useTags = false, sortNumeric = false, useToggleGrid = false }) {
         const [isOpen, setIsOpen] = useState(false);
         const containerRef = useRef(null);
-        const [coords, setCoords] = useState({ top: 0, left: 0, width: 0 });
+        const [coords, setCoords] = useState({ top: 0, left: 0, width: 0, maxHeight: 240 });
         const internalValue = isSingle ? (value ? [value] : []) : (Array.isArray(value) ? value : []);
-        const updateCoords = () => { if (containerRef.current) { const rect = containerRef.current.getBoundingClientRect(); setCoords({ top: rect.bottom + window.scrollY, left: rect.left + window.scrollX, width: rect.width }); } };
+        const displayedOptions = React.useMemo(() => {
+          const sorted = [...options];
+          if (sortNumeric) {
+            sorted.sort((a, b) => parseInt(a, 10) - parseInt(b, 10));
+          }
+          return sorted;
+        }, [options, sortNumeric]);
+
+        const updateCoords = () => {
+          if (containerRef.current) {
+            const rect = containerRef.current.getBoundingClientRect();
+            const viewportPadding = 8;
+            const estimatedHeaderHeight = 40;
+            const estimatedOptionHeight = useToggleGrid ? 42 : 36;
+            const estimatedRows = useToggleGrid ? Math.ceil(displayedOptions.length / 4) : displayedOptions.length;
+            const estimatedHeight = Math.min(240, estimatedHeaderHeight + (estimatedRows * estimatedOptionHeight) + 12);
+            const spaceBelow = window.innerHeight - rect.bottom;
+            const spaceAbove = rect.top;
+            const openUpward = spaceBelow < estimatedHeight && spaceAbove > spaceBelow;
+            const maxHeightFromSpace = Math.max(
+              120,
+              Math.min(240, openUpward ? (spaceAbove - viewportPadding) : (spaceBelow - viewportPadding))
+            );
+            const top = openUpward
+              ? Math.max(window.scrollY + viewportPadding, (rect.top + window.scrollY) - maxHeightFromSpace - 4)
+              : rect.bottom + window.scrollY + 4;
+
+            setCoords({
+              top,
+              left: rect.left + window.scrollX,
+              width: rect.width,
+              maxHeight: maxHeightFromSpace
+            });
+          }
+        };
         useEffect(() => { if (isOpen) { updateCoords(); window.addEventListener('scroll', updateCoords, true); window.addEventListener('resize', updateCoords); } return () => { window.removeEventListener('scroll', updateCoords, true); window.removeEventListener('resize', updateCoords); }; }, [isOpen]);
         useEffect(() => { const handleClickOutside = (event) => { const dropdownEl = document.getElementById('multiselect-dropdown-portal'); if (containerRef.current && !containerRef.current.contains(event.target) && (!dropdownEl || !dropdownEl.contains(event.target))) setIsOpen(false); }; if (isOpen) document.addEventListener('mousedown', handleClickOutside); return () => document.removeEventListener('mousedown', handleClickOutside); }, [isOpen]);
 
@@ -430,11 +413,11 @@
         const renderDisplayContent = () => {
           if (!internalValue || internalValue.length === 0) return html`<span className="text-gray-400">${placeholder}</span>`;
           let valuesToShow = [...internalValue];
-          if (sortNumeric) valuesToShow.sort((a, b) => parseInt(a) - parseInt(b));
+          if (sortNumeric) valuesToShow.sort((a, b) => parseInt(a, 10) - parseInt(b, 10));
           if (useTags) return html`<div className="flex flex-wrap gap-1.5">${valuesToShow.map(val => html`<span key=${val} className="inline-block bg-blue-100 text-blue-800 text-[10px] px-2 py-0.5 rounded-full border border-blue-200 font-bold shadow-sm whitespace-nowrap">${val}</span>`)}</div>`;
           return html`<span className="text-gray-900 font-medium mr-2">${valuesToShow.join(', ')}</span>`;
         };
-        const dropdownContent = isOpen ? createPortal(html`<div id="multiselect-dropdown-portal" className="absolute z-[9999] bg-white border border-gray-200 rounded-lg shadow-xl max-h-60 overflow-y-auto animate-fadeIn custom-scrollbar" style=${{ top: `${coords.top + 4}px`, left: `${coords.left}px`, width: `${coords.width}px` }}><div className="sticky top-0 bg-gray-50 border-b border-gray-200 px-3 py-2 flex items-center justify-between z-10"><span className="text-xs font-bold text-gray-500 uppercase tracking-wider">${placeholder}</span><button onClick=${(e) => { e.stopPropagation(); setIsOpen(false); }} className="text-gray-400 hover:text-gray-700"><${IconX} size=${16} /></button></div><div className="p-1">${options.map((option) => { const isSelected = internalValue.includes(option); return html`<div key=${option} onClick=${() => toggleOption(option)} className=${`cursor-pointer px-3 py-2 text-sm rounded-md transition-all mb-0.5 flex items-center justify-between ${isSelected ? 'bg-blue-50 text-blue-700 font-medium' : 'text-gray-700 hover:bg-gray-100'}`}><span>${option}</span>${isSelected && html`<${IconCheck} size=${16} className="text-blue-600" />`}</div>`; })}</div></div>`, document.body) : null;
+        const dropdownContent = isOpen ? createPortal(html`<div id="multiselect-dropdown-portal" className="absolute z-[9999] bg-white border border-gray-200 rounded-lg shadow-xl overflow-y-auto animate-fadeIn custom-scrollbar" style=${{ top: `${coords.top}px`, left: `${coords.left}px`, width: `${coords.width}px`, maxHeight: `${coords.maxHeight}px` }}><div className="sticky top-0 bg-gray-50 border-b border-gray-200 px-3 py-2 flex items-center justify-between z-10"><span className="text-xs font-bold text-gray-500 uppercase tracking-wider">${placeholder}</span><button title="Padam pilihan" onClick=${(e) => { e.stopPropagation(); onChange(isSingle ? '' : []); setIsOpen(false); }} className="text-gray-400 hover:text-gray-700"><${IconX} size=${16} /></button></div>${useToggleGrid ? html`<div className="p-3"><div className="grid grid-cols-4 gap-2">${displayedOptions.map((option) => { const isSelected = internalValue.includes(option); return html`<button key=${option} type="button" onClick=${(e) => { e.stopPropagation(); toggleOption(option); }} className=${`rounded-md text-sm font-bold border transition-all ${isSelected ? 'bg-blue-600 border-blue-600 text-white' : 'bg-white border-gray-300 text-gray-700 hover:bg-blue-50 hover:border-blue-300'}`}>${option}</button>`; })}</div></div>` : html`<div className="p-1">${displayedOptions.map((option) => { const isSelected = internalValue.includes(option); return html`<div key=${option} onClick=${() => toggleOption(option)} className=${`cursor-pointer px-3 py-2 text-sm rounded-md transition-all mb-0.5 flex items-center justify-between ${isSelected ? 'bg-blue-50 text-blue-700 font-medium' : 'text-gray-700 hover:bg-gray-100'}`}><span>${option}</span>${isSelected && html`<${IconCheck} size=${16} className="text-blue-600" />`}</div>`; })}</div>`}</div>`, document.body) : null;
         return html`<div ref=${containerRef} className="relative w-full" style=${maxWidth ? { maxWidth: maxWidth } : {}}><div onClick=${() => setIsOpen(!isOpen)} className=${`flex items-center justify-between w-full px-3 py-2 border rounded-lg cursor-pointer text-sm min-h-[40px] transition-all duration-200 h-full ${isOpen ? 'border-blue-500 ring-2 ring-blue-100 bg-white' : 'border-gray-300 bg-white hover:border-gray-400'}`}><div className="flex-1 min-w-0">${renderDisplayContent()}</div><${IconChevronDown} size=${18} className=${`shrink-0 text-gray-400 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} /></div>${dropdownContent}</div>`;
       }
 
@@ -477,13 +460,14 @@
           }
           return false;
         };
-        const dayHeaderContent = html`<div className=${`px-4 py-3 flex items-center gap-3 transition-colors duration-300 border-b ${dayName ? getDayColor(dayName).replace('bg-', 'border-') : 'border-gray-200'}`}><div className="flex flex-col gap-0.5"><button onClick=${() => !isFirst && onMoveGroup(index, index - 1)} disabled=${isFirst} className=${`p-0.5 rounded transition ${isFirst ? 'text-black/20' : 'text-black/50 hover:bg-black/5 hover:text-black'}`}><${IconArrowUp} size=${16} /></button><button onClick=${() => !isLast && onMoveGroup(index, index + 1)} disabled=${isLast} className=${`p-0.5 rounded transition ${isLast ? 'text-black/20' : 'text-black/50 hover:bg-black/5 hover:text-black'}`}><${IconArrowDown} size=${16} /></button></div><div className="flex-1"><${MultiSelect} value=${dayName} onChange=${onUpdateDayName} options=${dayNames} placeholder="Pilih Hari" isSingle=${true} /></div>${canRemoveGroup && !isMobile && html`<button onClick=${handleRequestDelete} disabled=${isSaving || isLoading || isFetchingSchedules} className=${`shrink-0 bg-white/50 text-red-500 rounded-lg p-2 hover:bg-red-100 border border-transparent hover:border-red-200 transition-all active:scale-95 ${isSaving || isLoading || isFetchingSchedules ? 'opacity-70 cursor-not-allowed' : ''}`} title="Hapus Hari Ini"><${IconX} size=${18} /></button>`}</div>`;
-        return html`<${React.Fragment}><${ConfirmModal} isOpen=${showDeleteConfirm} title=${`Hapus Hari${' ' + dayName || ''}?`} message=${`Adakah anda pasti ingin menghapuskan keseluruhan jadual hari ${dayName || 'ini'}? Tindakan ini tidak boleh dikembalikan.`} onConfirm=${handleConfirmDelete} onCancel=${() => setShowDeleteConfirm(false)} /><div className=${`border shadow-sm rounded-xl mb-5 overflow-hidden transition-all hover:shadow-md ${getDayColor(dayName)}`}>${isMobile && canRemoveGroup ? html`<${SwipeableRow} onDelete=${handleRequestDelete} bgClass=${getBgClassOnly(dayName)}>${dayHeaderContent}</${SwipeableRow}>` : dayHeaderContent}<div className="p-4 space-y-4 bg-white/60 backdrop-blur-sm">${entries.map((entry, entryIndex) => { const isDuplicate = hasDuplicate(entryIndex); const entryContent = html`<div className=${`flex flex-col sm:flex-row gap-3 items-stretch relative pb-4 sm:pb-0 border-b sm:border-0 border-dashed border-gray-400/30 last:border-0 last:pb-0 ${isDuplicate ? 'bg-red-50 border-2 border-red-400 rounded-lg p-3 -mx-1' : ''}`}>${isMobile ? html`<div className="w-full flex flex-col gap-3"><div className="w-full"><${MultiSelect} value=${entry.subject} onChange=${(val) => onUpdateEntry(entryIndex, 'subject', val)} options=${subjectOptions} placeholder="Pilih Mata Pelajaran" isSingle=${true} /></div><div className="flex gap-2 w-full"><div className="w-[60%] min-w-0"><${MultiSelect} value=${entry.class ? entry.class.split(',').filter(Boolean) : []} onChange=${(val) => onUpdateEntry(entryIndex, 'class', val.join(','))} options=${classOptions} placeholder="Pilih Kelas" isSingle=${false} maxWidth="100%" useTags=${true} /></div><div className="w-[40%] min-w-0"><${MultiSelect} value=${entry.timeSlot} onChange=${(val) => onUpdateEntry(entryIndex, 'timeSlot', val)} options=${timeSlots} placeholder="Masa" isSingle=${false} maxWidth="100%" sortNumeric=${true} /></div></div></div>` : html`<${React.Fragment}><div className="w-full sm:flex-[2] min-w-0"><${MultiSelect} value=${entry.subject} onChange=${(val) => onUpdateEntry(entryIndex, 'subject', val)} options=${subjectOptions} placeholder="Pilih Mata Pelajaran" isSingle=${true} /></div><div className="w-full sm:flex-1 min-w-0"><${MultiSelect} value=${entry.class ? entry.class.split(',').filter(Boolean) : []} onChange=${(val) => onUpdateEntry(entryIndex, 'class', val.join(','))} options=${classOptions} placeholder="Pilih Kelas" isSingle=${false} maxWidth="200px" useTags=${true} /></div><div className="w-full sm:flex-1 min-w-0"><${MultiSelect} value=${entry.timeSlot} onChange=${(val) => onUpdateEntry(entryIndex, 'timeSlot', val)} options=${timeSlots} placeholder="Pilih Masa" isSingle=${false} maxWidth="200px" sortNumeric=${true} /></div></${React.Fragment}>`}${entries.length > 0 && !isMobile && html`<button onClick=${() => onRemoveEntry(entryIndex)} disabled=${isSaving || isLoading || isFetchingSchedules} className=${`shrink-0 text-gray-400 hover:text-red-500 p-2 rounded-full hover:bg-red-50 transition-colors mt-0.5 self-center ${isSaving || isLoading || isFetchingSchedules ? 'opacity-70 cursor-not-allowed' : ''}`} title="Padam Baris"><${IconTrash} size=${18} /></button>`}</div>`; return html`<div key=${entryIndex}>${isMobile ? html`<${SwipeableRow} onDelete=${() => onRemoveEntry(entryIndex)} bgClass="bg-white/0">${entryContent}</${SwipeableRow}>` : entryContent}</div>`; })}<div className="flex justify-start pt-1"><button onClick=${onAddEntry} disabled=${isSaving || isLoading || isFetchingSchedules} className=${`group w-1/2 sm:w-1/3 py-2.5 flex items-center justify-center gap-2 text-blue-600 bg-blue-50/50 hover:bg-blue-50 rounded-lg transition-all border border-blue-200 border-dashed hover:border-blue-400 hover:shadow-sm ${isSaving || isLoading || isFetchingSchedules ? 'opacity-70 cursor-not-allowed' : ''}`}><${IconPlus} size=${18} className="group-hover:scale-110 transition-transform" /><span className="text-sm font-semibold">Mata Pelajaran</span></button></div></div></div></${React.Fragment}>`;
+        const dayHeaderContent = html`<div className=${`px-4 py-3 flex items-center gap-3 transition-colors duration-300 border-b ${dayName ? getDayColor(dayName).replace('bg-', 'border-') : 'border-gray-200'}`}><div className="flex flex-col gap-0.5"><button onClick=${() => !isFirst && onMoveGroup(index, index - 1)} disabled=${isFirst} className=${`p-0.5 rounded transition ${isFirst ? 'text-black/20' : 'text-black/50 hover:bg-black/5 hover:text-black'}`} title="Naikkan hari"><${IconArrowUp} size=${16} /></button><button onClick=${() => !isLast && onMoveGroup(index, index + 1)} disabled=${isLast} className=${`p-0.5 rounded transition ${isLast ? 'text-black/20' : 'text-black/50 hover:bg-black/5 hover:text-black'}`} title="Turunkan hari"><${IconArrowDown} size=${16} /></button></div><div className="flex-1"><${MultiSelect} value=${dayName} onChange=${onUpdateDayName} options=${dayNames} placeholder="Pilih Hari" isSingle=${true} /></div>${canRemoveGroup && !isMobile && html`<button onClick=${handleRequestDelete} disabled=${isSaving || isLoading || isFetchingSchedules} className=${`shrink-0 bg-white/50 text-red-500 rounded-lg p-2 hover:bg-red-100 border border-transparent hover:border-red-200 transition-all active:scale-95 ${isSaving || isLoading || isFetchingSchedules ? 'opacity-70 cursor-not-allowed' : ''}`} title="Hapus Hari Ini"><${IconX} size=${18} /></button>`}</div>`;
+        return html`<${React.Fragment}><${ConfirmModal} isOpen=${showDeleteConfirm} title=${`Hapus Hari${' ' + dayName || ''}?`} message=${`Adakah anda pasti ingin menghapuskan keseluruhan jadual hari ${dayName || 'ini'}? Tindakan ini tidak boleh dikembalikan.`} onConfirm=${handleConfirmDelete} onCancel=${() => setShowDeleteConfirm(false)} /><div className=${`border shadow-sm rounded-xl mb-5 overflow-hidden transition-all hover:shadow-md ${getDayColor(dayName)}`}>${isMobile && canRemoveGroup ? html`<${SwipeableRow} onDelete=${handleRequestDelete} bgClass=${getBgClassOnly(dayName)}>${dayHeaderContent}</${SwipeableRow}>` : dayHeaderContent}<div className="p-4 space-y-4 bg-white/60 backdrop-blur-sm">${entries.map((entry, entryIndex) => { const isDuplicate = hasDuplicate(entryIndex); const entryContent = html`<div className=${`flex flex-col sm:flex-row gap-3 items-stretch relative pb-4 sm:pb-0 border-b sm:border-0 border-dashed border-gray-400/30 last:border-0 last:pb-0 ${isDuplicate ? 'bg-red-50 border-2 border-red-400 rounded-lg p-3 -mx-1' : ''}`}>${isMobile ? html`<div className="w-full flex flex-col gap-3"><div className="w-full"><${MultiSelect} value=${entry.subject} onChange=${(val) => onUpdateEntry(entryIndex, 'subject', val)} options=${subjectOptions} placeholder="Pilih Mata Pelajaran" isSingle=${true} /></div><div className="flex gap-2 w-full"><div className="w-[60%] min-w-0"><${MultiSelect} value=${entry.class ? entry.class.split(',').filter(Boolean) : []} onChange=${(val) => onUpdateEntry(entryIndex, 'class', val.join(','))} options=${classOptions} placeholder="Pilih Kelas" isSingle=${false} maxWidth="100%" useTags=${true} /></div><div className="w-[40%] min-w-0"><${MultiSelect} value=${entry.timeSlot} onChange=${(val) => onUpdateEntry(entryIndex, 'timeSlot', val)} options=${timeSlots} placeholder="Pilih Masa" isSingle=${false} maxWidth="100%" sortNumeric=${true} useToggleGrid=${true} /></div></div></div>` : html`<${React.Fragment}><div className="w-full sm:flex-[2] min-w-0"><${MultiSelect} value=${entry.subject} onChange=${(val) => onUpdateEntry(entryIndex, 'subject', val)} options=${subjectOptions} placeholder="Pilih Mata Pelajaran" isSingle=${true} /></div><div title="Kelas yang terlibat dalam mata pelajaran ini.\nKelas boleh digabungkan pada masa yang sama." className="w-full sm:flex-1 min-w-0"><${MultiSelect} value=${entry.class ? entry.class.split(',').filter(Boolean) : []} onChange=${(val) => onUpdateEntry(entryIndex, 'class', val.join(','))} options=${classOptions} placeholder="Pilih Kelas" isSingle=${false} maxWidth="200px" useTags=${true} /></div><div title="Masa pertama, kedua, ketiga dan seterusnya.\n(Bukan jumlah masa seminggu)" className="w-full sm:flex-1 min-w-0"><${MultiSelect} value=${entry.timeSlot} onChange=${(val) => onUpdateEntry(entryIndex, 'timeSlot', val)} options=${timeSlots} placeholder="Pilih Masa" isSingle=${false} maxWidth="200px" sortNumeric=${true} useToggleGrid=${true} /></div></${React.Fragment}>`}${entries.length > 0 && !isMobile && html`<button onClick=${() => onRemoveEntry(entryIndex)} disabled=${isSaving || isLoading || isFetchingSchedules} className=${`shrink-0 text-gray-400 hover:text-red-500 p-2 rounded-full hover:bg-red-50 transition-colors mt-0.5 self-center ${isSaving || isLoading || isFetchingSchedules ? 'opacity-70 cursor-not-allowed' : ''}`} title="Padam Baris"><${IconTrash} size=${18} /></button>`}</div>`; return html`<div key=${entryIndex}>${isMobile ? html`<${SwipeableRow} onDelete=${() => onRemoveEntry(entryIndex)} bgClass="bg-white/0">${entryContent}</${SwipeableRow}>` : entryContent}</div>`; })}<div className="flex justify-start pt-1"><button onClick=${onAddEntry} disabled=${isSaving || isLoading || isFetchingSchedules} className=${`group w-1/2 sm:w-1/3 py-2.5 flex items-center justify-center gap-2 text-blue-600 bg-blue-50/50 hover:bg-blue-50 rounded-lg transition-all border border-blue-200 border-dashed hover:border-blue-400 hover:shadow-sm ${isSaving || isLoading || isFetchingSchedules ? 'opacity-70 cursor-not-allowed' : ''}`}><${IconPlus} size=${18} className="group-hover:scale-110 transition-transform" /><span className="text-sm font-semibold">Mata Pelajaran</span></button></div></div></div></${React.Fragment}>`;
       }
 
       function App() {
         const [userData, setUserData] = useState(null);
         const [isLoading, setIsLoading] = useState(true);
+        const [displayPhotoUrl, setDisplayPhotoUrl] = useState('');
         const [loadingStage, setLoadingStage] = useState('initial'); // 'initial' | 'cached' | 'fetching' | 'complete'
         const [isLoadingContent, setIsLoadingContent] = useState(false);
         const [isSaving, setIsSaving] = useState(false);
@@ -518,6 +502,13 @@
         const [isExistingSchedule, setIsExistingSchedule] = useState(false);
         const [minStartDate, setMinStartDate] = useState('');
         const [canEditEndDate, setCanEditEndDate] = useState(true);
+
+        const canDisplayPhoto = (url) => {
+          if (!url || typeof url !== 'string') {
+            return false;
+          }
+          return url.startsWith('https://') || url.startsWith('data:image/') || url.startsWith('blob:');
+        };
 
         // Helper untuk mengira tarikh minimum bagi jadual baharu
         const calculateMinStartDateForNew = (summary, schoolStart) => {
@@ -701,6 +692,7 @@
                 });
                 // Update states after successful save
                 setIsExistingSchedule(true);
+                updateInitialSnapshot(dayGroups, scheduleName, startDate, endDate);
 
                 // PHASE 2.1: Batch API - Combine 2 calls into 1
                 const batchOps = [
@@ -748,6 +740,7 @@
                 confirmButtonColor: '#3b82f6'
               });
               setIsExistingSchedule(true);
+              updateInitialSnapshot(dayGroups, scheduleName, startDate, endDate);
               setIsSaving(false);
             }, 1000);
           }
@@ -787,10 +780,11 @@
         };
 
         const handleNewConfirmed = () => {
+          // Close ConfirmModal first to avoid overlap with any Swal modal
+          setShowNewConfirm(false);
+
           // User pilih "Simpan" - simpan dulu baru reset
           if (!scheduleName) {
-            // Close ConfirmModal first to avoid overlap
-            setShowNewConfirm(false);
             Swal.fire({
               icon: 'warning',
               title: 'Perhatian',
@@ -801,8 +795,6 @@
           }
 
           if (!startDate) {
-            // Close ConfirmModal first to avoid overlap
-            setShowNewConfirm(false);
             Swal.fire({
               icon: 'warning',
               title: 'Perhatian',
@@ -821,8 +813,6 @@
           );
 
           if (!hasValidEntry) {
-            // Close ConfirmModal first to avoid overlap
-            setShowNewConfirm(false);
             Swal.fire({
               icon: 'warning',
               title: 'Perhatian',
@@ -872,7 +862,6 @@
                   text: res.message,
                   confirmButtonColor: '#ef4444'
                 });
-                setShowNewConfirm(false);
               }
             }).withFailureHandler((err) => {
               setIsSaving(false);
@@ -882,7 +871,6 @@
                 text: err.message,
                 confirmButtonColor: '#ef4444'
               });
-              setShowNewConfirm(false);
             }).simpanJadual(JSON.stringify(payload));
           } else {
             setIsSaving(false);
@@ -1220,6 +1208,71 @@
           };
         }, []);
 
+        useEffect(() => {
+          const photoRef = userData && userData.url_foto ? String(userData.url_foto) : '';
+
+          if (!photoRef) {
+            setDisplayPhotoUrl('');
+            return;
+          }
+
+          if (canDisplayPhoto(photoRef)) {
+            setDisplayPhotoUrl(photoRef);
+            return;
+          }
+
+          if (!window.google || !window.google.script) {
+            setDisplayPhotoUrl('');
+            return;
+          }
+
+          google.script.run
+            .withSuccessHandler((res) => {
+              if (res && res.success && res.dataUrl) {
+                setDisplayPhotoUrl(res.dataUrl);
+              } else {
+                setDisplayPhotoUrl('');
+              }
+            })
+            .withFailureHandler(() => {
+              setDisplayPhotoUrl('');
+            })
+            .apiGetProfilePhotoDataUrl(photoRef);
+        }, [userData && userData.url_foto]);
+
+        // Get safe config data from data attributes
+        const appConfig = document.getElementById('app-config');
+        const APP_URL = appConfig ? appConfig.getAttribute('data-app-url') : '';
+        const NAMA_SEKOLAH = appConfig ? appConfig.getAttribute('data-nama-sekolah') : '';
+
+        const navigateToProfil = () => {
+          window.top.location.href = APP_URL + '?page=profil';
+        };
+
+        const [showModuleMenu, setShowModuleMenu] = useState(false);
+        const moduleMenuWrapperRef = useRef(null);
+
+        const closeModuleMenu = () => {
+          setShowModuleMenu(false);
+        };
+
+        useEffect(() => {
+          const handleClickOutside = (event) => {
+            if (!showModuleMenu) return;
+            if (moduleMenuWrapperRef.current && !moduleMenuWrapperRef.current.contains(event.target)) {
+              closeModuleMenu();
+            }
+          };
+
+          document.addEventListener('mousedown', handleClickOutside);
+          document.addEventListener('touchstart', handleClickOutside);
+
+          return () => {
+            document.removeEventListener('mousedown', handleClickOutside);
+            document.removeEventListener('touchstart', handleClickOutside);
+          };
+        }, [showModuleMenu]);
+
         // 1. Check Access Denied ONLY after loading is finished
         if (!isLoading && (!userData || !userData.authorized)) {
           return html`<div className="h-screen flex items-center justify-center text-red-500 font-bold text-center px-4">
@@ -1230,19 +1283,6 @@
           </div>
         </div>`;
         }
-
-        // Get safe config data from data attributes
-        const appConfig = document.getElementById('app-config');
-        const APP_URL = appConfig ? appConfig.getAttribute('data-app-url') : '';
-        const NAMA_SEKOLAH = appConfig ? appConfig.getAttribute('data-nama-sekolah') : '';
-
-        const navigateToHome = () => {
-          window.top.location.href = APP_URL;
-        };
-
-        const navigateToProfil = () => {
-          window.top.location.href = APP_URL + '?page=profil';
-        };
 
         // 2. Main UI Render (Render scaffold even if loading)
         return html`<${React.Fragment}>
@@ -1268,18 +1308,19 @@
 
           <header className="bg-white border-b border-gray-200 sticky top-0 z-50">
             <div className="max-w-5xl mx-auto px-4 h-16 flex items-center justify-center sm:justify-between gap-2">
-              <div className="flex items-center gap-3 font-inter-header">
-                <div
-                  onClick=${navigateToHome}
-                  className="w-12 h-9 bg-gradient-to-br from-purple-600 to-indigo-600 rounded-lg flex items-center justify-center shadow-md cursor-pointer">
-                  <span className="text-white font-black text-xs tracking-wider">nRPH</span>
-                </div>
-                <div>
-                  <h1 className="text-lg font-black tracking-tight text-gray-800 leading-none">nizom <span
-                    className="text-purple-600">Jadual</span> RPH</h1>
-                  <p className="text-[10px] text-gray-500 font-medium">${NAMA_SEKOLAH}</p>
-                </div>
-              </div>
+              ${window.nRphModuleMenu.renderBrandMenu({
+          html,
+          APP_URL,
+          schoolName: NAMA_SEKOLAH,
+          currentPage: 'jadual',
+          userData,
+          menuOpen: showModuleMenu,
+          setMenuOpen: setShowModuleMenu,
+          menuRef: moduleMenuWrapperRef,
+          wrapperClassName: 'flex items-center gap-3 font-inter-header',
+          titleClassName: 'text-lg font-black tracking-tight text-gray-800 leading-none',
+          subtitleClassName: 'text-[10px] text-gray-500 font-medium'
+        })}
 
               <div
                 className="flex items-center gap-2 pl-1 sm:pl-3 ml-0 sm:ml-1 border-l border-gray-300 sm:border-none bg-gray-100 p-1 rounded-lg font-inter-header hover:bg-gray-200 transition-colors">
@@ -1291,8 +1332,8 @@
                   onClick=${navigateToProfil}
                   title="Profil Guru"
                   className="h-9 w-9 bg-white rounded-full flex items-center justify-center border border-gray-200 text-gray-600 overflow-hidden cursor-pointer">
-                  ${userData?.url_foto ? html`
-                    <img src=${userData.url_foto} alt="User" className="w-full h-full object-cover" />
+                  ${displayPhotoUrl ? html`
+                    <img src=${displayPhotoUrl} alt="User" className="w-full h-full object-cover" />
                   ` : html`
                     <${IconUser} size=${18} />
                   `}

@@ -522,7 +522,7 @@ function apiGetJadualDropdownOptions() {
     // Use ROBUST CACHE instead of direct sheet access
     // 1. Dapatkan Senarai Mata Pelajaran (Unik) - FROM CACHE
     var subjects = [];
-    var mataPelajaranMap = robustCacheGet('matapelajaran_map');
+    var mataPelajaranMap = robustCacheGet(CACHE_KEY_SUBJECT_CONFIG);
     if (mataPelajaranMap) {
       var seenS = {};
       Object.keys(mataPelajaranMap).forEach(function (key) {

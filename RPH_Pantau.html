@@ -83,41 +83,6 @@
       z-index: 20;
     }
 
-    /* Static Shell */
-    #static-shell {
-      min-height: 100vh;
-      background-color: #f8fafc;
-    }
-
-    #static-shell .header {
-      background-color: white;
-      border-bottom: 1px solid #e5e7eb;
-      position: sticky;
-      top: 0;
-      z-index: 50;
-    }
-
-    #static-shell .header-content {
-      max-width: 1400px;
-      margin: 0 auto;
-      padding: 0 1rem;
-      height: 4rem;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 0.5rem;
-    }
-
-    @media (min-width: 640px) {
-      #static-shell .header-content {
-        justify-content: space-between;
-      }
-    }
-
-    #static-shell.hidden {
-      display: none;
-    }
-
     #root:empty {
       display: none;
     }
@@ -128,83 +93,9 @@
   <!-- Hidden div for safe server-to-client data injection -->
   <div id="app-config" data-app-url="<?= appUrl ?>" data-nama-sekolah="<?= namaSekolah ?>" style="display:none;"></div>
 
-  <div id="static-shell">
-    <header class="header">
-      <div class="header-content">
-        <div style="display: flex; align-items: center; gap: 0.75rem;">
-          <div
-            style="width: 3rem; height: 2.25rem; background: linear-gradient(to bottom right, #ea580c, #dc2626); border-radius: 0.5rem; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); cursor: pointer;"
-            onclick="window.top.location.href=document.getElementById('app-config').getAttribute('data-app-url')">
-            <span style="color: white; font-weight: 900; font-size: 0.75rem; letter-spacing: 0.05em;">nRPH</span>
-          </div>
-          <div>
-            <h1
-              style="font-size: 1.125rem; font-weight: 900; letter-spacing: -0.025em; color: #1f2937; line-height: 1; margin: 0;">
-              nizom <span style="color: #ea580c;">Pemantauan</span> RPH</h1>
-            <p id="school-name" style="font-size: 0.625rem; color: #6b7280; font-weight: 500; margin: 0;"></p>
-            <script>
-              document.getElementById('school-name').textContent = document.getElementById('app-config').getAttribute('data-nama-sekolah');
-            </script>
-          </div>
-        </div>
-        <div
-          style="display: flex; align-items: center; gap: 0.5rem; padding-left: 0.25rem; margin-left: 0; border-left: 1px solid #d1d5db; background-color: #f3f4f6; padding: 0.25rem; border-radius: 0.5rem;">
-          <div style="text-align: right; display: none;" class="sm-block">
-            <p style="font-size: 0.75rem; font-weight: 700; color: #111827; line-height: 1; margin: 0;">...</p>
-            <p style="font-size: 0.625rem; color: #6b7280; font-weight: 500; line-height: 1; margin-top: 0.125rem;">...
-            </p>
-          </div>
-          <div
-            style="height: 2.25rem; width: 2.25rem; background-color: white; border-radius: 9999px; display: flex; align-items: center; justify-content: center; border: 1px solid #e5e7eb; color: #4b5563; overflow: hidden;"
-            title="Profil Guru">
-            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none"
-              stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path>
-              <circle cx="12" cy="7" r="4"></circle>
-            </svg>
-          </div>
-        </div>
-      </div>
-      <style>
-        @media (min-width: 640px) {
-          .sm-block {
-            display: block !important;
-          }
-
-          #static-shell .header-content>div:last-child {
-            padding-left: 0.75rem;
-            margin-left: 0.25rem;
-            border-left: none;
-          }
-        }
-      </style>
-    </header>
-    <main style="max-width: 1400px; margin: 2rem auto; padding: 0 1rem;"></main>
-  </div>
   <div id="root"></div>
-  <script>
-    (function () {
-      function showReactApp() {
-        const s = document.getElementById('static-shell'),
-          r = document.getElementById('root');
-        if (r && r.children.length > 0) {
-          s.classList.add('hidden');
-          r.style.display = 'block';
-        }
-      }
-      const o = new MutationObserver(function (m) {
-        m.forEach(function (u) {
-          if (u.addedNodes.length > 0) {
-            showReactApp();
-            o.disconnect();
-          }
-        });
-      });
-      const e = document.getElementById('root');
-      if (e) o.observe(e, { childList: true });
-      setTimeout(function () { if (e && e.children.length > 0) showReactApp(); }, 5000);
-    })();
-  </script>
+  <?!= include('SharedModuleMenu'); ?>
+  <?!= include('SharedWeeksCacheHelper'); ?>
 
   <script type="module">
     const { useState, useEffect, useMemo, useRef } = React;
@@ -215,6 +106,41 @@
     const appConfig = document.getElementById('app-config');
     const APP_URL = appConfig.getAttribute('data-app-url');
     const NAMA_SEKOLAH = appConfig.getAttribute('data-nama-sekolah');
+
+    const callGasFunction = (functionName, ...args) => {
+      return new Promise((resolve, reject) => {
+        if (!window.google || !window.google.script) {
+          reject(new Error('Google Apps Script runtime tidak tersedia.'));
+          return;
+        }
+
+        const runner = google.script.run.withSuccessHandler(resolve).withFailureHandler(reject);
+        runner[functionName](...args);
+      });
+    };
+
+    const callOwnerRelay = async (operation, payload = {}) => {
+      if (!window.google || !window.google.script) {
+        return { success: true, data: { message: `Dev mode owner relay untuk ${operation}` }, error: null };
+      }
+
+      const relayResponse = await callGasFunction(
+        'apiRelayOwnerOperation',
+        JSON.stringify({ operation, payload }),
+      );
+
+      if (!relayResponse || relayResponse.success !== true) {
+        throw new Error((relayResponse && relayResponse.error) || 'Owner relay gagal memproses operasi.');
+      }
+
+      return relayResponse;
+    };
+
+    const showPantauRelayError = (message) => {
+      const safeMessage = message || 'Operasi gagal diproses.';
+      console.error('Owner relay error:', safeMessage);
+      window.alert(safeMessage);
+    };
 
     // --- 0. LOCAL STORAGE UTILITIES ---
     const TTL = 21600 * 1000; // 6 Jam (Sama dengan Cache GAS)
@@ -271,6 +197,50 @@
     const SUBJECTS = ["Bahasa Melayu", "Bahasa Arab", "Pendidikan Islam", "PJPK", "Sejarah", "Matematik", "Sains", "Geografi"];
     const FORMS = ["1", "2", "3", "4", "5"];
 
+    // Helper: Format tarikh untuk paparan
+    const formatDisplayDate = (dateInput, includeYear = true) => {
+      if (!dateInput) return '';
+      try {
+        const months = ['Jan', 'Feb', 'Mac', 'Apr', 'Mei', 'Jun', 'Jul', 'Ogo', 'Sep', 'Okt', 'Nov', 'Dis'];
+        const raw = String(dateInput).trim();
+        let d = null;
+
+        const ymdMatch = raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+        if (ymdMatch) {
+          d = new Date(Number(ymdMatch[1]), Number(ymdMatch[2]) - 1, Number(ymdMatch[3]), 12, 0, 0, 0);
+        }
+
+        if (!d) {
+          const dmyMatch = raw.match(/^(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?$/);
+          if (dmyMatch) {
+            const year = dmyMatch[3] ? Number(dmyMatch[3]) : new Date().getFullYear();
+            d = new Date(year, Number(dmyMatch[2]) - 1, Number(dmyMatch[1]), 12, 0, 0, 0);
+          }
+        }
+
+        if (!d && dateInput instanceof Date) {
+          d = new Date(dateInput.getFullYear(), dateInput.getMonth(), dateInput.getDate(), 12, 0, 0, 0);
+        }
+
+        if (!d) {
+          const parsed = new Date(raw);
+          if (!isNaN(parsed.getTime())) {
+            d = new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate(), 12, 0, 0, 0);
+          }
+        }
+
+        if (!d || isNaN(d.getTime())) return dateInput;
+
+        let result = d.getDate() + ' ' + months[d.getMonth()];
+        if (includeYear) {
+          result += ' ' + d.getFullYear();
+        }
+        return result;
+      } catch (e) {
+        return dateInput;
+      }
+    };
+
     const getSubjectColor = (subject) => {
       const colors = [
         "bg-amber-50 border-amber-200 text-amber-900",
@@ -285,24 +255,62 @@
       return colors[Math.abs(hash) % colors.length];
     };
 
+    // Helper: Generate fallback weeks jika data dari server gagal
+    // Menggunakan tahun semasa dan estimasi 52 minggu + had minggu terkini
     const generateWeeks = () => {
       const weeks = [];
-      let currentDate = new Date('2026-01-04');
+
+      // Cuba baca schoolInfo dari localStorage
+      let startDate = null;
+      let endDate = null;
+
+      try {
+        const cachedSchoolInfo = localStorage.getItem('schoolInfo_cache');
+        if (cachedSchoolInfo) {
+          const schoolInfo = JSON.parse(cachedSchoolInfo);
+          if (schoolInfo.tarikh_mula_persekolahan) {
+            startDate = new Date(schoolInfo.tarikh_mula_persekolahan);
+          }
+          if (schoolInfo.tarikh_akhir_persekolahan) {
+            endDate = new Date(schoolInfo.tarikh_akhir_persekolahan);
+          }
+        }
+      } catch (e) {
+        console.warn('Gagal membaca schoolInfo dari cache:', e);
+      }
+
+      // Fallback: gunakan tahun semasa, bermula dari Januari
+      if (!startDate) {
+        const currentYear = new Date().getFullYear();
+        startDate = new Date(currentYear, 0, 4); // 4 Jan tahun semasa (contoh fallback)
+      }
+
+      if (!endDate) {
+        const yearFromStart = startDate.getFullYear();
+        endDate = new Date(yearFromStart, 11, 31); // 31 Dis tahun yang sama
+      }
+
+      let currentDate = new Date(startDate);
       let weekNum = 1;
-      while (currentDate.getFullYear() === 2026) {
-        const endDate = new Date(currentDate);
-        endDate.setDate(endDate.getDate() + 6);
+
+      while (currentDate <= endDate) {
+        const weekEndDate = new Date(currentDate);
+        weekEndDate.setDate(currentDate.getDate() + 6);
+
         const formatDate = (d) => `${d.getDate()}/${d.getMonth() + 1}`;
         weeks.push({
-          label: `M${weekNum}: ${formatDate(currentDate)}-${formatDate(endDate)}`,
+          label: `M${weekNum}: ${formatDate(currentDate)}-${formatDate(weekEndDate)}`,
           value: `week-${weekNum}`,
-          startDate: currentDate.toISOString().split('T')[0], // Tambah startDate untuk kiraan tarikh
+          startDate: currentDate.toISOString().split('T')[0],
+          endDate: weekEndDate.toISOString().split('T')[0],
         });
-        currentDate = new Date(endDate);
+
+        currentDate = new Date(weekEndDate);
         currentDate.setDate(currentDate.getDate() + 1);
         weekNum++;
       }
-      return weeks;
+
+      return window.nRphWeeksCacheUtils.limitWeeksFromStartToCurrentPlus2(weeks);
     };
 
     const generateMockRPH = () => {
@@ -422,17 +430,24 @@
       `;
     }
 
-    function MultiSelect({ label, options, selected, onChange }) {
+    function MultiSelect({ label, options, selected, onChange, filterType, rememberChecked, onRememberChange, onMenuClose }) {
       const [isOpen, setIsOpen] = useState(false);
       const containerRef = useRef(null);
 
+      const closeMenu = () => {
+        setIsOpen(false);
+        if (typeof onMenuClose === 'function') {
+          onMenuClose(filterType);
+        }
+      };
+
       useEffect(() => {
         const handleClick = (e) => {
-          if (containerRef.current && !containerRef.current.contains(e.target)) setIsOpen(false);
+          if (containerRef.current && !containerRef.current.contains(e.target)) closeMenu();
         };
         document.addEventListener("mousedown", handleClick);
         return () => document.removeEventListener("mousedown", handleClick);
-      }, []);
+      }, [onMenuClose]);
 
       const toggle = (opt) => {
         if (selected.includes(opt)) onChange(selected.filter(s => s !== opt));
@@ -444,7 +459,7 @@
       return html`
         <div ref=${containerRef} className="relative w-full h-full">
           <button
-            onClick=${() => setIsOpen(!isOpen)}
+            onClick=${() => { if (isOpen) closeMenu(); else setIsOpen(true); }}
             className="w-full h-full flex justify-between items-center bg-white border border-gray-300 px-3 py-2 rounded-lg text-xs font-semibold text-gray-600 hover:border-blue-400 hover:shadow-sm transition-all"
             title=${selected.length > 0 ? displayLabel : label}
           >
@@ -454,7 +469,35 @@
             <${IconFilter} size=${12} className="text-gray-400 flex-shrink-0 ml-2" />
           </button>
           ${isOpen && html`
-            <div className="absolute top-full left-0 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-xl z-50 max-h-60 overflow-y-auto p-1 custom-scrollbar">
+            <div
+              className="absolute top-full left-0 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-xl z-50 overflow-y-auto p-1 custom-scrollbar"
+              style=${{ maxHeight: 'min(55vh, 20rem)' }}
+            >
+              <div className="flex items-center justify-between gap-3 px-1 pb-1 border-b border-gray-100 mb-1">
+                <div
+                  onClick=${() => { onChange([]); closeMenu(); }}
+                  className="px-2 py-1 hover:bg-red-50 text-red-600 cursor-pointer rounded text-xs font-bold"
+                >
+                  Papar Semua
+                </div>
+                <label
+                  onClick=${(e) => e.stopPropagation()}
+                  className="inline-flex items-center gap-1.5 px-2 py-1 rounded text-[11px] font-bold text-blue-700 bg-blue-50 border border-blue-100 select-none"
+                >
+                  <input
+                    type="checkbox"
+                    checked=${!!rememberChecked}
+                    onChange=${(e) => {
+                      e.stopPropagation();
+                      if (typeof onRememberChange === 'function') {
+                        onRememberChange(filterType, !!e.target.checked);
+                      }
+                    }}
+                    className="h-3.5 w-3.5 rounded border-blue-500 accent-blue-600 cursor-pointer"
+                  />
+                  <span>Ingat</span>
+                </label>
+              </div>
               ${options.map(opt => html`
                 <div key=${opt} onClick=${() => toggle(opt)} className="flex items-center gap-2 px-2 py-2 hover:bg-gray-50 cursor-pointer rounded text-xs select-none">
                   <div className=${`w-3 h-3 border rounded flex items-center justify-center ${selected.includes(opt) ? 'bg-blue-600 border-blue-600' : 'border-gray-300'}`}>
@@ -469,17 +512,24 @@
       `;
     }
 
-    function TeacherHeaderFilter({ options, selectedIds, onChange }) {
+    function TeacherHeaderFilter({ options, selectedIds, onChange, filterType, rememberChecked, onRememberChange, onMenuClose }) {
       const [isOpen, setIsOpen] = useState(false);
       const containerRef = useRef(null);
 
+      const closeMenu = () => {
+        setIsOpen(false);
+        if (typeof onMenuClose === 'function') {
+          onMenuClose(filterType);
+        }
+      };
+
       useEffect(() => {
         const handleClick = (e) => {
-          if (containerRef.current && !containerRef.current.contains(e.target)) setIsOpen(false);
+          if (containerRef.current && !containerRef.current.contains(e.target)) closeMenu();
         };
         document.addEventListener("mousedown", handleClick);
         return () => document.removeEventListener("mousedown", handleClick);
-      }, []);
+      }, [onMenuClose]);
 
       const toggleTeacher = (id) => {
         if (selectedIds.includes(id)) {
@@ -494,7 +544,7 @@
       return html`
         <div ref=${containerRef} className="relative inline-block w-full">
           <button
-            onClick=${() => setIsOpen(!isOpen)}
+            onClick=${() => { if (isOpen) closeMenu(); else setIsOpen(true); }}
             className="w-full flex items-center justify-between hover:bg-gray-200 p-1.5 rounded transition-colors group"
           >
             <div className="flex items-center gap-2 overflow-hidden">
@@ -507,12 +557,34 @@
           </button>
 
           ${isOpen && html`
-            <div className="absolute top-full left-0 mt-1 w-64 bg-white border border-gray-200 rounded-lg shadow-xl z-50 max-h-60 overflow-y-auto p-1 custom-scrollbar font-normal text-left">
-              <div
-                onClick=${() => { onChange([]); setIsOpen(false); }}
-                className="px-3 py-2 hover:bg-red-50 text-red-600 cursor-pointer rounded text-xs font-bold border-b border-gray-100 mb-1"
-              >
-                Reset Tapisan (Papar Semua)
+            <div
+              className="absolute top-full left-0 mt-1 w-64 bg-white border border-gray-200 rounded-lg shadow-xl z-50 overflow-y-auto p-1 custom-scrollbar font-normal text-left"
+              style=${{ maxHeight: 'min(65vh, 26rem)' }}
+            >
+              <div className="flex items-center justify-between gap-3 px-1 pb-1 border-b border-gray-100 mb-1">
+                <div
+                  onClick=${() => { onChange([]); closeMenu(); }}
+                  className="px-2 py-1 hover:bg-red-50 text-red-600 cursor-pointer rounded text-xs font-bold"
+                >
+                  Papar Semua
+                </div>
+                <label
+                  onClick=${(e) => e.stopPropagation()}
+                  className="inline-flex items-center gap-1.5 px-2 py-1 rounded text-[11px] font-bold text-blue-700 bg-blue-50 border border-blue-100 select-none"
+                >
+                  <input
+                    type="checkbox"
+                    checked=${!!rememberChecked}
+                    onChange=${(e) => {
+                      e.stopPropagation();
+                      if (typeof onRememberChange === 'function') {
+                        onRememberChange(filterType, !!e.target.checked);
+                      }
+                    }}
+                    className="h-3.5 w-3.5 rounded border-blue-500 accent-blue-600 cursor-pointer"
+                  />
+                  <span>Ingat</span>
+                </label>
               </div>
               ${options.map(t => {
         const isSelected = selectedIds.includes(t.id);
@@ -548,7 +620,7 @@
       const isRTL = direction === 'rtl';
 
       // Format Tarikh
-      const displayDate = rph.date ? new Date(rph.date).toLocaleDateString('ms-MY', { day: '2-digit', month: '2-digit', year: 'numeric' }) : (dateLabel ? `${dateLabel}/2026` : '-');
+      const displayDate = rph.date ? formatDisplayDate(rph.date) : (dateLabel ? formatDisplayDate(`2026-${String(dateLabel.split('/')[1]).padStart(2, '0')}-${String(dateLabel.split('/')[0]).padStart(2, '0')}`) : '-');
 
       // Handle Content Structure (Array vs Object vs Undefined)
       let contentList = [];
@@ -557,6 +629,50 @@
       } else if (typeof rph.content === 'object' && rph.content !== null) {
         contentList = Object.keys(rph.content).map(k => ({ key: k, content: rph.content[k] }));
       }
+
+      const [imageDataUrlMap, setImageDataUrlMap] = useState({});
+      const imageTokenRegex = /^\[\[IMG:([a-zA-Z0-9_-]{20,})\]\]$/;
+
+      const parseContentItems = (text) => {
+        if (!text) return [];
+        return String(text)
+          .split('\n')
+          .map((line) => String(line || '').trim())
+          .filter(Boolean)
+          .map((line) => {
+            const isBullet = line.startsWith('-');
+            const payload = isBullet ? line.replace(/^-/, '').trim() : line;
+            const match = payload.match(imageTokenRegex);
+            if (match && match[1]) return { type: 'image', fileId: match[1], isBullet: false };
+            return { type: 'text', text: payload, isBullet: isBullet };
+          });
+      };
+
+      useEffect(() => {
+        if (!window.google || !window.google.script) return;
+
+        const pending = new Set();
+        contentList.forEach((item) => {
+          parseContentItems(item && item.content).forEach((part) => {
+            if (part.type === 'image' && part.fileId && !imageDataUrlMap[part.fileId]) {
+              pending.add(part.fileId);
+            }
+          });
+        });
+
+        if (pending.size === 0) return;
+
+        pending.forEach((fileId) => {
+          google.script.run
+            .withSuccessHandler((res) => {
+              if (res && res.success && res.dataUrl) {
+                setImageDataUrlMap((prev) => ({ ...prev, [fileId]: res.dataUrl }));
+              }
+            })
+            .withFailureHandler(() => { })
+            .apiGetRphImageDataUrl(fileId);
+        });
+      }, [rph && rph.id]);
 
       // Extract 'Masa' if valid
       let masaVal = "";
@@ -570,48 +686,67 @@
 
       const excludedKeys = ['subject', 'className', 'date', 'teacher', 'Mata pelajaran', 'Kelas', 'Tarikh', 'Nama Guru', 'Masa'];
 
-      // Helper warna
-      const getKeyColor = (key) => {
-        const k = key.toLowerCase();
-        if (k.includes('topik') || k.includes('tajuk')) return 'text-blue-600 bg-blue-50 border-blue-100';
-        if (k.includes('objektif') || k.includes('standard')) return 'text-emerald-600 bg-emerald-50 border-emerald-100';
-        if (k.includes('aktiviti') || k.includes('strategi')) return 'text-purple-600 bg-purple-50 border-purple-100';
-        if (k.includes('refleksi') || k.includes('impak')) return 'text-orange-600 bg-orange-50 border-orange-100';
-        return 'text-gray-700 bg-gray-50 border-gray-200';
+      const colorClassesSet = [
+        'text-sky-800 bg-sky-100 border-sky-200',
+        'text-teal-800 bg-teal-100 border-teal-200',
+        'text-emerald-800 bg-emerald-100 border-emerald-200',
+        'text-lime-800 bg-lime-100 border-lime-200',
+        'text-amber-800 bg-amber-100 border-amber-200',
+        'text-orange-800 bg-orange-100 border-orange-200',
+        'text-rose-800 bg-rose-100 border-rose-200',
+        'text-fuchsia-800 bg-fuchsia-100 border-fuchsia-200',
+        'text-violet-800 bg-violet-100 border-violet-200',
+        'text-indigo-800 bg-indigo-100 border-indigo-200'
+      ];
+
+      let colorRoundRobinQueue = [];
+      let lastColorClassPicked = '';
+
+      const refillColorRoundRobinQueue = () => {
+        const shuffled = colorClassesSet
+          .map((colorClass) => ({ colorClass, sortKey: Math.random() }))
+          .sort((a, b) => a.sortKey - b.sortKey)
+          .map((entry) => entry.colorClass);
+
+        if (shuffled.length > 1 && lastColorClassPicked && shuffled[0] === lastColorClassPicked) {
+          const swapIdx = shuffled.findIndex((c) => c !== lastColorClassPicked);
+          if (swapIdx > 0) {
+            const temp = shuffled[0];
+            shuffled[0] = shuffled[swapIdx];
+            shuffled[swapIdx] = temp;
+          }
+        }
+
+        colorRoundRobinQueue = shuffled;
+      };
+
+      const getKeyColor = (_key) => {
+        if (colorRoundRobinQueue.length === 0) {
+          refillColorRoundRobinQueue();
+        }
+
+        const picked = colorRoundRobinQueue.shift() || colorClassesSet[0];
+        lastColorClassPicked = picked;
+        return picked;
       };
 
       // Helper render bullet
       const renderContent = (text) => {
-        if (!text) return "-";
-        const lines = text.split('\n');
-        const hasBullets = lines.some(l => l.trim().startsWith('-'));
+        const items = parseContentItems(text);
+        if (items.length === 0) return '-';
 
-        if (hasBullets) {
-          const bulletItems = [];
-          let currentItem = null;
+        return html`<div className="space-y-1.5">
+          ${items.map((item, idx) => {
+          if (item.type === 'image') {
+            const dataUrl = imageDataUrlMap[item.fileId] || '';
+            return dataUrl
+              ? html`<div key=${idx} className="my-2"><img src=${dataUrl} alt="Imej RPH" className="max-h-44 w-auto object-contain rounded border border-gray-200 mx-auto" /></div>`
+              : html`<div key=${idx} className="text-xs italic text-gray-400">[Imej sedang dimuatkan...]</div>`;
+          }
 
-          lines.forEach((line) => {
-            const trimmed = line.trim();
-            if (trimmed.startsWith('-')) {
-              if (currentItem) bulletItems.push(currentItem);
-              currentItem = trimmed.replace(/^-/, '').trim();
-            } else if (currentItem !== null) {
-              currentItem += '\n' + trimmed;
-            } else if (trimmed !== "") {
-              bulletItems.push(trimmed);
-            }
-          });
-          if (currentItem) bulletItems.push(currentItem);
-
-          return html`
-            <ul className=${`list-disc list-inside space-y-1 ${isRTL ? 'mr-1' : 'ml-1'}`}>
-              ${bulletItems.map((item, idx) => html`
-                <li key=${idx} className="leading-snug whitespace-pre-wrap">${item}</li>
-              `)}
-            </ul>
-          `;
-        }
-        return html`<div className="whitespace-pre-wrap">${text}</div>`;
+          return html`<div key=${idx} className="leading-snug whitespace-pre-wrap ${isRTL ? 'text-right' : ''}">${item.isBullet ? '• ' : ''}${item.text}</div>`;
+        })}
+        </div>`;
       };
 
       return html`
@@ -689,18 +824,38 @@
     }
 
     function ProcessingModal({ data, onClose, onRetry }) {
-      const { status, url, name, message, mode, teacher, weekObj } = data;
+      const { status, url, name, message, mode, teacher, weekObj, verificationSummary } = data;
       const isLoading = status === 'loading';
       const isSuccess = status === 'success';
       const isError = status === 'error';
 
       const [emailSettings, setEmailSettings] = useState({ emel_sekolah: '' });
       const [useSchoolEmail, setUseSchoolEmail] = useState(true);
+      const [useOwnerEmail, setUseOwnerEmail] = useState(true);
       const [useCustomEmail, setUseCustomEmail] = useState(false);
       const [customEmail, setCustomEmail] = useState('');
+      const [includeVerificationNotice, setIncludeVerificationNotice] = useState(true);
       const [emailBody, setEmailBody] = useState('');
       const [sendingEmail, setSendingEmail] = useState(false);
       const [emailResult, setEmailResult] = useState(null); // { success, message }
+
+      const ownerEmail = String((teacher && (teacher.email || teacher.emel_guru)) || '').trim();
+      const ownerTeacherName = String((teacher && (teacher.name || teacher.nama_guru)) || '').trim();
+
+      const composeEmailBody = (includeNotice) => {
+        const weekNum = weekObj?.value?.replace('week-', '') || '?';
+        const dateRange = weekObj?.label?.split(':')?.[1]?.trim() || '';
+        const teacherName = teacher?.name || teacher?.nama_guru || '...';
+        const baseBody = `Rancangan Pengajaran Harian\nMinggu ke-${weekNum}\nTempoh: ${dateRange}\nGuru: ${teacherName}`;
+
+        if (!includeNotice) return baseBody;
+
+        const verifiedCount = Number(verificationSummary?.verifiedCount || 0);
+        const unverifiedCount = Number(verificationSummary?.unverifiedCount || 0);
+        const verifierName = String(verificationSummary?.verifierName || '-').trim() || '-';
+
+        return `${baseBody}\n\n- Jumlah RPH yang telah disahkan: ${verifiedCount}\n- Jumlah RPH yang belum disahkan: ${unverifiedCount}\n- Nama pengesah RPH: ${verifierName}`;
+      };
 
       useEffect(() => {
         if (isSuccess && mode === 'send') {
@@ -711,13 +866,10 @@
               .apiGetEmailSettings();
           }
 
-          // Set default email body based on weekObj and teacher
-          const weekNum = weekObj?.value?.replace('week-', '') || '?';
-          const dateRange = weekObj?.label?.split(':')?.[1]?.trim() || '';
-          const teacherName = teacher?.name || teacher?.nama_guru || '...';
-          setEmailBody(`Rancangan Pengajaran Harian\nMinggu ke-${weekNum}\nTempoh: ${dateRange}\nGuru: ${teacherName}`);
+          // Set default email body based on week/teacher and optional verification notice.
+          setEmailBody(composeEmailBody(includeVerificationNotice));
         }
-      }, [isSuccess, mode]);
+      }, [isSuccess, mode, includeVerificationNotice, weekObj, teacher, verificationSummary]);
 
       const validateEmail = (email) => {
         return String(email)
@@ -727,16 +879,19 @@
 
       const handleSendEmail = () => {
         const targets = [];
-        if (useSchoolEmail && emailSettings.emel_sekolah) targets.push(emailSettings.emel_sekolah);
+        if (useSchoolEmail && emailSettings.emel_sekolah) targets.push(String(emailSettings.emel_sekolah).trim());
+        if (useOwnerEmail && ownerEmail) targets.push(ownerEmail);
         if (useCustomEmail) {
           if (!validateEmail(customEmail)) {
             Swal.fire('Ralat', 'Sila masukkan alamat emel yang sah.', 'warning');
             return;
           }
-          targets.push(customEmail);
+          targets.push(String(customEmail).trim());
         }
 
-        if (targets.length === 0) {
+        const uniqueTargets = Array.from(new Set(targets.filter(Boolean)));
+
+        if (uniqueTargets.length === 0) {
           Swal.fire('Ralat', 'Sila pilih sekurang-kurangnya satu alamat emel.', 'warning');
           return;
         }
@@ -755,7 +910,7 @@
           })
           .apiSendRphEmail({
             docId: data.id,
-            emails: targets,
+            emails: uniqueTargets,
             body: emailBody,
             fileName: name,
             teacherEmail: teacher?.email || teacher?.emel_guru
@@ -797,6 +952,19 @@
                         <span className="text-xs font-medium text-gray-700 group-hover:text-gray-900">${emailSettings.emel_sekolah || 'Memuatkan emel sekolah...'}</span>
                       </label>
 
+                      <label className="flex items-center gap-2 cursor-pointer group">
+                        <input
+                          type="checkbox"
+                          className="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500"
+                          checked=${useOwnerEmail}
+                          onChange=${(e) => setUseOwnerEmail(e.target.checked)}
+                        />
+                        <span
+                          className="text-xs font-medium text-gray-700 group-hover:text-gray-900"
+                          title=${ownerTeacherName || 'Nama guru tidak tersedia'}
+                        >${ownerEmail || 'Emel guru pemilik RPH tiada'}</span>
+                      </label>
+
                       <div className="flex flex-col gap-2">
                         <label className="flex items-center gap-2 cursor-pointer group">
                           <input
@@ -825,9 +993,19 @@
                         className="w-full text-xs p-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-f-indigo-500 outline-none bg-gray-50 min-h-[100px] resize-none"
                         value=${emailBody}
                         onChange=${(e) => setEmailBody(e.target.value)}
-                        rows=${4}
+                        rows=${6}
                       />
                     </div>
+
+                    <label className="flex items-center gap-2 cursor-pointer group">
+                      <input
+                        type="checkbox"
+                        className="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500"
+                        checked=${includeVerificationNotice}
+                        onChange=${(e) => setIncludeVerificationNotice(e.target.checked)}
+                      />
+                      <span className="text-xs font-medium text-gray-700 group-hover:text-gray-900">Makluman pengesahan RPH</span>
+                    </label>
 
                     <button
                       disabled=${sendingEmail || (emailResult && emailResult.success)}
@@ -919,12 +1097,18 @@
 
       const [userData, setUserData] = useState(null);
       const [isLoading, setIsLoading] = useState(true);
+      const [displayPhotoUrl, setDisplayPhotoUrl] = useState('');
       const [loadingStage, setLoadingStage] = useState('initial'); // 'initial' | 'cached' | 'fetching' | 'complete'
       const [viewMode, setViewMode] = useState('full');
       const [selectedWeek, setSelectedWeek] = useState('week-1');
       const [filterSubject, setFilterSubject] = useState([]);
       const [filterForm, setFilterForm] = useState([]);
       const [filterTeacherIds, setFilterTeacherIds] = useState([]);
+      const [rememberSubject, setRememberSubject] = useState(false);
+      const [rememberForm, setRememberForm] = useState(false);
+      const [rememberTeacher, setRememberTeacher] = useState(false);
+      const [rememberPrefsLoaded, setRememberPrefsLoaded] = useState(false);
+      const [pendingRememberPrefs, setPendingRememberPrefs] = useState(null);
 
       const [rphData, setRphData] = useState(generateMockRPH());
       // ModalData kini menyimpan lebih banyak konteks
@@ -937,6 +1121,8 @@
 
       // Ref for initial load control
       const isInitialLoad = useRef(true);
+      const hasAppliedRememberPrefs = useRef(false);
+      const isPersistingRememberPrefs = useRef(false);
 
       // State untuk Data Real
       const [teachers, setTeachers] = useState(TEACHERS);
@@ -945,6 +1131,23 @@
       const [weeks, setWeeks] = useState(generateWeeks());
       const [schedules, setSchedules] = useState([]);
       const [realCurrentWeek, setRealCurrentWeek] = useState(null);
+
+      const sortedTeachers = useMemo(() => {
+        const safeTeachers = Array.isArray(teachers) ? teachers.filter(Boolean) : [];
+        return [...safeTeachers].sort((a, b) => String((a && a.name) || '').localeCompare(String((b && b.name) || ''), 'ms', { sensitivity: 'base' }));
+      }, [teachers]);
+
+      const getTeacherWeekGrid = (teacherId) => {
+        const grid = rphData && rphData[teacherId];
+        return Array.isArray(grid) ? grid : [[], [], [], [], [], [], []];
+      };
+
+      const canDisplayPhoto = (url) => {
+        if (!url || typeof url !== 'string') {
+          return false;
+        }
+        return url.startsWith('https://') || url.startsWith('data:image/') || url.startsWith('blob:');
+      };
 
       // Set current day index on mount
       // Set current day index on mount
@@ -963,12 +1166,15 @@
         const day = String(today.getDate()).padStart(2, '0');
         const todayStr = `${year}-${month}-${day}`;
 
-        // Option A: Guna 'days' dari server (Dynamic Calendar)
-        if (weekObj && weekObj.days && weekObj.days.length > 0) {
-          let finalDays = weekObj.days.map((d, i) => {
+        // Option A: Guna school-day metadata dari server (daysInWeek / days)
+        const schoolDays = weekObj
+          ? (Array.isArray(weekObj.daysInWeek) ? weekObj.daysInWeek : (Array.isArray(weekObj.days) ? weekObj.days : []))
+          : [];
+
+        if (schoolDays.length > 0) {
+          let finalDays = schoolDays.map((d, i) => {
             // d.date is YYYY-MM-DD string from server logic
-            const parts = d.date.split('-');
-            const displayDate = `${parts[2]}/${parts[1]}`;
+            const displayDate = formatDisplayDate(d.date, false);
 
             return {
               name: d.name, // "AHAD", etc..
@@ -986,9 +1192,30 @@
 
         // Option B: Fallback (Logic Lama)
         const dayNames = ["AHAD", "ISNIN", "SELASA", "RABU", "KHAMIS"];
-        let start = new Date(2026, 0, 4);
+
+        // Fallback start date - cuba baca dari localStorage atau gunakan tahun semasa
+        let start = null;
         if (weekObj && weekObj.startDate) {
           start = new Date(weekObj.startDate);
+        } else {
+          // Cuba baca dari localStorage schoolInfo
+          try {
+            const cachedSchoolInfo = localStorage.getItem('schoolInfo_cache');
+            if (cachedSchoolInfo) {
+              const schoolInfo = JSON.parse(cachedSchoolInfo);
+              if (schoolInfo.tarikh_mula_persekolahan) {
+                start = new Date(schoolInfo.tarikh_mula_persekolahan);
+              }
+            }
+          } catch (e) {
+            console.warn('Gagal membaca schoolInfo dari cache:', e);
+          }
+
+          // Fallback mutlak: gunakan tahun semasa
+          if (!start) {
+            const currentYear = new Date().getFullYear();
+            start = new Date(currentYear, 0, 4); // 4 Jan tahun semasa
+          }
         }
 
         const dayOfW = start.getDay();
@@ -1001,7 +1228,7 @@
           const dd = String(d.getDate()).padStart(2, '0');
           const mm = String(d.getMonth() + 1).padStart(2, '0');
           const yyyy = d.getFullYear();
-          return { name, date: `${dd}/${mm}`, fullDate: `${yyyy}-${mm}-${dd}`, realDayIdx: i };
+          return { name, date: formatDisplayDate(d, false), fullDate: `${yyyy}-${mm}-${dd}`, realDayIdx: i };
         });
 
         if (viewMode === 'today') {
@@ -1017,11 +1244,14 @@
         setLoadingStage('initial');
 
         // 0. Semak LocalStorage untuk Weeks Data
-        const localWeeks = getWithExpiry('weeks_data');
+        const localWeeks = window.nRphWeeksCacheUtils.getWeeksCache({
+          getWithExpiry,
+          setWithExpiry,
+        });
         let needWeeks = true;
         let hasCachedData = false;
 
-        if (localWeeks) {
+        if (Array.isArray(localWeeks) && localWeeks.length > 0) {
           try {
             setWeeks(localWeeks);
             needWeeks = false;
@@ -1043,6 +1273,44 @@
           .withSuccessHandler((user) => {
             if (user && user.authorized) {
               setUserData(user);
+
+              // Load tetapan tapisan tersimpan (UserProperties) untuk pengguna Pantau.
+              callGasFunction('apiGetPantauFilterPreferences')
+                .then((res) => {
+                  if (!res || res.success !== true || !res.data) {
+                    setRememberPrefsLoaded(true);
+                    return;
+                  }
+
+                  const pref = res.data;
+                  setRememberSubject(!!pref.rememberSubject);
+                  setRememberForm(!!pref.rememberForm);
+                  setRememberTeacher(!!pref.rememberTeacher);
+                  setPendingRememberPrefs({
+                    filterSubject: Array.isArray(pref.filterSubject) ? pref.filterSubject : [],
+                    filterForm: Array.isArray(pref.filterForm) ? pref.filterForm : [],
+                    filterTeacherIds: Array.isArray(pref.filterTeacherIds) ? pref.filterTeacherIds.map((id) => String(id)) : [],
+                  });
+                  setRememberPrefsLoaded(true);
+                })
+                .catch(() => {
+                  setRememberPrefsLoaded(true);
+                });
+
+              // Simpan schoolInfo ke localStorage untuk kegunaan fallback minggu jika diperlukan
+              if (user.tarikh_mula_persekolahan || user.tarikh_akhir_persekolahan || user.nama_sekolah) {
+                try {
+                  const schoolInfoCache = {
+                    tarikh_mula_persekolahan: user.tarikh_mula_persekolahan,
+                    tarikh_akhir_persekolahan: user.tarikh_akhir_persekolahan,
+                    nama_sekolah: user.nama_sekolah
+                  };
+                  localStorage.setItem('schoolInfo_cache', JSON.stringify(schoolInfoCache));
+                } catch (e) {
+                  console.warn('Gagal menyimpan schoolInfo ke cache:', e);
+                }
+              }
+
               // 2. Selepas user sah, dapatkan data pemantauan awal
               fetchPemantauanData(selectedWeek, needWeeks);
             } else {
@@ -1066,6 +1334,162 @@
           .apiGetUserInfo();
       }, []);
 
+      const persistPantauFilterPreferences = (rememberState, subjectSelection, formSelection, teacherSelection) => {
+        if (!window.google || !window.google.script || !userData) {
+          return Promise.resolve({ success: true, data: null, error: null });
+        }
+
+        const rememberStateSafe = rememberState || {};
+
+        return callGasFunction(
+          'apiSavePantauFilterPreferences',
+          JSON.stringify({
+            rememberSubject: !!rememberStateSafe.rememberSubject,
+            rememberForm: !!rememberStateSafe.rememberForm,
+            rememberTeacher: !!rememberStateSafe.rememberTeacher,
+            filterSubject: Array.isArray(subjectSelection) ? subjectSelection : [],
+            filterForm: Array.isArray(formSelection) ? formSelection : [],
+            filterTeacherIds: Array.isArray(teacherSelection) ? teacherSelection.map((id) => String(id)) : [],
+          }),
+        );
+      };
+
+      const handleRememberToggle = (filterType, checked) => {
+        const nextChecked = !!checked;
+
+        let nextRememberState = {
+          rememberSubject,
+          rememberForm,
+          rememberTeacher,
+        };
+
+        if (filterType === 'subject') {
+          nextRememberState.rememberSubject = nextChecked;
+          setRememberSubject(nextChecked);
+        } else if (filterType === 'form') {
+          nextRememberState.rememberForm = nextChecked;
+          setRememberForm(nextChecked);
+        } else if (filterType === 'teacher') {
+          nextRememberState.rememberTeacher = nextChecked;
+          setRememberTeacher(nextChecked);
+        }
+
+        isPersistingRememberPrefs.current = true;
+        persistPantauFilterPreferences(nextRememberState, filterSubject, filterForm, filterTeacherIds)
+          .finally(() => {
+            isPersistingRememberPrefs.current = false;
+          });
+      };
+
+      const handleFilterMenuClose = (filterType) => {
+        if (!rememberPrefsLoaded) {
+          return;
+        }
+
+        const shouldPersistByType =
+          (filterType === 'subject' && rememberSubject) ||
+          (filterType === 'form' && rememberForm) ||
+          (filterType === 'teacher' && rememberTeacher);
+
+        if (!shouldPersistByType) {
+          return;
+        }
+
+        isPersistingRememberPrefs.current = true;
+        persistPantauFilterPreferences(
+          {
+            rememberSubject,
+            rememberForm,
+            rememberTeacher,
+          },
+          filterSubject,
+          filterForm,
+          filterTeacherIds,
+        )
+          .finally(() => {
+            isPersistingRememberPrefs.current = false;
+          });
+      };
+
+      useEffect(() => {
+        if (!rememberPrefsLoaded || isLoading || hasAppliedRememberPrefs.current) {
+          return;
+        }
+
+        if (!pendingRememberPrefs) {
+          hasAppliedRememberPrefs.current = true;
+          return;
+        }
+
+        if (rememberSubject) {
+          setFilterSubject(Array.isArray(pendingRememberPrefs.filterSubject) ? pendingRememberPrefs.filterSubject : []);
+        }
+        if (rememberForm) {
+          setFilterForm(Array.isArray(pendingRememberPrefs.filterForm) ? pendingRememberPrefs.filterForm : []);
+        }
+        if (rememberTeacher) {
+          setFilterTeacherIds(
+            Array.isArray(pendingRememberPrefs.filterTeacherIds)
+              ? pendingRememberPrefs.filterTeacherIds.map((id) => String(id))
+              : [],
+          );
+        }
+        hasAppliedRememberPrefs.current = true;
+      }, [rememberPrefsLoaded, rememberSubject, rememberForm, rememberTeacher, pendingRememberPrefs, isLoading]);
+
+      useEffect(() => {
+        if (!rememberPrefsLoaded || !userData || isPersistingRememberPrefs.current) {
+          return;
+        }
+
+        if (!rememberSubject && !rememberForm && !rememberTeacher) {
+          return;
+        }
+
+        persistPantauFilterPreferences(
+          {
+            rememberSubject,
+            rememberForm,
+            rememberTeacher,
+          },
+          filterSubject,
+          filterForm,
+          filterTeacherIds,
+        );
+      }, [rememberPrefsLoaded, rememberSubject, rememberForm, rememberTeacher, filterSubject, filterForm, filterTeacherIds, userData]);
+
+      useEffect(() => {
+        const photoRef = userData && userData.url_foto ? String(userData.url_foto) : '';
+
+        if (!photoRef) {
+          setDisplayPhotoUrl('');
+          return;
+        }
+
+        if (canDisplayPhoto(photoRef)) {
+          setDisplayPhotoUrl(photoRef);
+          return;
+        }
+
+        if (!window.google || !window.google.script) {
+          setDisplayPhotoUrl('');
+          return;
+        }
+
+        google.script.run
+          .withSuccessHandler((res) => {
+            if (res && res.success && res.dataUrl) {
+              setDisplayPhotoUrl(res.dataUrl);
+            } else {
+              setDisplayPhotoUrl('');
+            }
+          })
+          .withFailureHandler(() => {
+            setDisplayPhotoUrl('');
+          })
+          .apiGetProfilePhotoDataUrl(photoRef);
+      }, [userData && userData.url_foto]);
+
       // Fetch data bila minggu berubah (Hanya production)
       useEffect(() => {
         if (window.google && window.google.script && userData) {
@@ -1081,16 +1505,22 @@
           setLoadingStage('fetching');
         }
 
-        const localWeeks = getWithExpiry('weeks_data');
+        const localWeeks = window.nRphWeeksCacheUtils.getWeeksCache({
+          getWithExpiry,
+          setWithExpiry,
+        });
+        const effectiveClientWeeksCount = Array.isArray(localWeeks) && localWeeks.length > 0
+          ? localWeeks.length
+          : (Array.isArray(weeks) ? weeks.length : 0);
         const wasWeeksRequested = (needWeeksData === true || needWeeksData === undefined);
 
         google.script.run
           .withSuccessHandler((data) => {
-            setTeachers(data.teachers);
+            const incomingTeachers = Array.isArray(data.teachers) ? data.teachers : [];
 
             if (data.weeks && data.weeks.length > 0) {
-              setWeeks(data.weeks);
-              setWithExpiry('weeks_data', data.weeks);
+              const normalizedWeeks = window.nRphWeeksCacheUtils.setWeeksCache(data.weeks, { setWithExpiry });
+              setWeeks(normalizedWeeks);
 
               // Jika asalnya kita tak minta (ada dalam LS), tapi server tetap bagi,
               // bermakna cache server telah dipadam/regenerated.
@@ -1162,7 +1592,7 @@
             // Transform Data Flat ke Grid
             const gridData = {};
             // Init grid kosong (Support 0=Ahad ... 6=Sabtu)
-            data.teachers.forEach(t => {
+            incomingTeachers.forEach(t => {
               gridData[t.id] = [[], [], [], [], [], [], []];
             });
 
@@ -1182,7 +1612,9 @@
                 gridData[r.teacherEmail][dIdx].push(r);
               }
             });
+            // Set rphData dulu supaya render peralihan tidak baca undefined
             setRphData(gridData);
+            setTeachers(incomingTeachers);
             setIsLoading(false);
             setLoadingStage('complete');
           })
@@ -1191,7 +1623,7 @@
             setIsLoading(false);
             setLoadingStage('complete');
           })
-          .apiGetPemantauanData(weekVal, needWeeksData);
+          .apiGetPemantauanData(weekVal, needWeeksData, effectiveClientWeeksCount);
       };
 
       // Process Schedules into Lookup Map (By Teacher + Date Range)
@@ -1294,35 +1726,67 @@
 
         // Optimistic Update
         const newData = { ...rphData };
+        if (!Array.isArray(newData[teacherId])) {
+          newData[teacherId] = [[], [], [], [], [], [], []];
+        }
         const rphList = newData[teacherId][dayIndex];
+        if (!Array.isArray(rphList)) return;
         const rphIdx = rphList.findIndex(r => r.id === rphId);
 
         if (rphIdx !== -1 && !rphList[rphIdx].verified) {
+          const previousVerified = !!rphList[rphIdx].verified;
           rphList[rphIdx].verified = true;
           setRphData(newData);
 
-          // Call Server
-          if (window.google) {
-            google.script.run.apiVerifyRPH(rphId, true);
-          }
+          callOwnerRelay('VERIFY_RPH', { rphId, shouldVerify: true }).catch((error) => {
+            setRphData((prev) => {
+              const reverted = { ...prev };
+              const teacherRows = Array.isArray(reverted[teacherId]) ? [...reverted[teacherId]] : [[], [], [], [], [], [], []];
+              const revertedList = Array.isArray(teacherRows[dayIndex]) ? [...teacherRows[dayIndex]] : [];
+              const revertedIndex = revertedList.findIndex((r) => r.id === rphId);
+              if (revertedIndex !== -1) {
+                revertedList[revertedIndex] = { ...revertedList[revertedIndex], verified: previousVerified };
+                teacherRows[dayIndex] = revertedList;
+                reverted[teacherId] = teacherRows;
+              }
+              return reverted;
+            });
+            showPantauRelayError(error.message);
+          });
         }
       };
 
       const toggleVerify = (teacherId, dayIndex, rphId) => {
         if (!IS_ADMIN) return;
         const newData = { ...rphData };
+        if (!Array.isArray(newData[teacherId])) {
+          newData[teacherId] = [[], [], [], [], [], [], []];
+        }
         const rphList = newData[teacherId][dayIndex];
+        if (!Array.isArray(rphList)) return;
         const rphIdx = rphList.findIndex(r => r.id === rphId);
 
         if (rphIdx !== -1) {
           const newVal = !rphList[rphIdx].verified;
+          const previousVerified = !!rphList[rphIdx].verified;
           rphList[rphIdx].verified = newVal;
           setRphData(newData);
 
-          // Call Server
-          if (window.google) {
-            google.script.run.apiVerifyRPH(rphId, newVal);
-          }
+          callOwnerRelay('VERIFY_RPH', { rphId, shouldVerify: newVal }).catch((error) => {
+            setRphData((prev) => {
+              const reverted = { ...prev };
+              const teacherRows = Array.isArray(reverted[teacherId]) ? [...reverted[teacherId]] : [[], [], [], [], [], [], []];
+              const revertedList = Array.isArray(teacherRows[dayIndex]) ? [...teacherRows[dayIndex]] : [];
+              const revertedIndex = revertedList.findIndex((r) => r.id === rphId);
+              if (revertedIndex !== -1) {
+                revertedList[revertedIndex] = { ...revertedList[revertedIndex], verified: previousVerified };
+                teacherRows[dayIndex] = revertedList;
+                reverted[teacherId] = teacherRows;
+              }
+              return reverted;
+            });
+            showPantauRelayError(error.message);
+          });
         }
       };
 
@@ -1335,10 +1799,127 @@
 
       const handleRphClick = (rph, teacherName, teacherId, dayIndex) => {
         if (rph.status === "SELESAI") {
-          // Pass dateLabel dari DAYS based on dayIndex
-          const dateLabel = DAYS[dayIndex]?.date || "";
+          // Use realDayIdx lookup because DAYS may exclude non-school days.
+          const dayMeta = DAYS.find(d => Number(d.realDayIdx) === Number(dayIndex));
+          const dateLabel = dayMeta ? dayMeta.date : "";
           setModalData({ rph, teacherName, teacherId, dayIndex, dateLabel });
         }
+      };
+
+      const getVisibleTeacherVerifiableItems = (teacherId) => {
+        const teacherRPH = getTeacherWeekGrid(teacherId);
+        const visibleDayIndexes = Array.isArray(DAYS)
+          ? DAYS.map((day) => Number(day.realDayIdx))
+          : [];
+        const items = [];
+
+        visibleDayIndexes.forEach((dayIndex) => {
+          const dayItems = Array.isArray(teacherRPH[dayIndex]) ? teacherRPH[dayIndex] : [];
+          dayItems.forEach((rph) => {
+            if (!rph || rph.status !== 'SELESAI') return;
+            if (filterSubject.length > 0 && !filterSubject.includes(rph.subject)) return;
+            if (filterForm.length > 0 && !filterForm.some(f => rph.className && rph.className.includes(f))) return;
+
+            items.push({
+              id: rph.id,
+              dayIndex,
+              verified: !!rph.verified,
+            });
+          });
+        });
+
+        return items;
+      };
+
+      const buildTeacherVerificationPatch = (teacherId, patchItems) => {
+        const teacherRows = Array.isArray(rphData[teacherId]) ? rphData[teacherId] : [[], [], [], [], [], [], []];
+        const patchByDay = {};
+
+        patchItems.forEach((item) => {
+          if (!patchByDay[item.dayIndex]) {
+            patchByDay[item.dayIndex] = {};
+          }
+          patchByDay[item.dayIndex][item.id] = item.verified;
+        });
+
+        const nextTeacherRows = teacherRows.map((row, rowIndex) => {
+          if (!patchByDay[rowIndex]) return row;
+          return (Array.isArray(row) ? row : []).map((entry) => {
+            if (!entry || typeof patchByDay[rowIndex][entry.id] === 'undefined') return entry;
+            return { ...entry, verified: patchByDay[rowIndex][entry.id] };
+          });
+        });
+
+        return {
+          ...rphData,
+          [teacherId]: nextTeacherRows,
+        };
+      };
+
+      const handleToggleVerifyAllForTeacher = (teacher) => {
+        if (!IS_ADMIN || !teacher) return;
+
+        const items = getVisibleTeacherVerifiableItems(teacher.id);
+        if (items.length === 0) return;
+
+        const shouldVerifyAll = !items.every((item) => item.verified);
+        const changedItems = items.filter((item) => item.verified !== shouldVerifyAll);
+        if (changedItems.length === 0) return;
+
+        const optimisticState = buildTeacherVerificationPatch(
+          teacher.id,
+          changedItems.map((item) => ({
+            id: item.id,
+            dayIndex: item.dayIndex,
+            verified: shouldVerifyAll,
+          })),
+        );
+        setRphData(optimisticState);
+
+        Promise.allSettled(
+          changedItems.map((item) =>
+            callOwnerRelay('VERIFY_RPH', { rphId: item.id, shouldVerify: shouldVerifyAll }).then(() => item),
+          ),
+        ).then((results) => {
+          const failedItems = [];
+          results.forEach((result, index) => {
+            if (result.status !== 'fulfilled') {
+              failedItems.push(changedItems[index]);
+            }
+          });
+
+          if (failedItems.length === 0) return;
+
+          setRphData((prev) => {
+            const teacherRows = Array.isArray(prev[teacher.id]) ? prev[teacher.id] : [[], [], [], [], [], [], []];
+            const failedPatch = {};
+            failedItems.forEach((item) => {
+              if (!failedPatch[item.dayIndex]) {
+                failedPatch[item.dayIndex] = {};
+              }
+              failedPatch[item.dayIndex][item.id] = item.verified;
+            });
+
+            const revertedRows = teacherRows.map((row, rowIndex) => {
+              if (!failedPatch[rowIndex]) return row;
+              return (Array.isArray(row) ? row : []).map((entry) => {
+                if (!entry || typeof failedPatch[rowIndex][entry.id] === 'undefined') return entry;
+                return { ...entry, verified: failedPatch[rowIndex][entry.id] };
+              });
+            });
+
+            return {
+              ...prev,
+              [teacher.id]: revertedRows,
+            };
+          });
+
+          showPantauRelayError(
+            failedItems.length === changedItems.length
+              ? 'Semua pengesahan bagi guru ini gagal diproses.'
+              : `${failedItems.length} pengesahan gagal diproses untuk guru ini.`,
+          );
+        });
       };
 
       // Render logic and helpers...
@@ -1361,17 +1942,53 @@
         setViewMode('full');
       };
 
-      // Helper to get week's start date
+      // Helper to resolve a school-day date (returns null for non-school/holiday days)
       const getWeekDate = (week, dayIndex) => {
-        if (!week || !week.startDate) return null;
-        const [y, m, d] = week.startDate.split('-').map(Number);
-        const date = new Date(y, m - 1, d, 12, 0, 0); // Noon
+        if (!week) return null;
+
+        const parseDateToNoon = (dateValue) => {
+          if (!dateValue) return null;
+          if (dateValue instanceof Date) {
+            const dObj = new Date(dateValue.getTime());
+            dObj.setHours(12, 0, 0, 0);
+            return dObj;
+          }
+
+          const raw = String(dateValue).trim();
+          if (!raw) return null;
+
+          const ymd = raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+          if (ymd) {
+            return new Date(Number(ymd[1]), Number(ymd[2]) - 1, Number(ymd[3]), 12, 0, 0, 0);
+          }
+
+          const parsed = new Date(raw);
+          if (isNaN(parsed.getTime())) return null;
+          return new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate(), 12, 0, 0, 0);
+        };
+
+        const schoolDays = Array.isArray(week.daysInWeek)
+          ? week.daysInWeek
+          : (Array.isArray(week.days) ? week.days : []);
+
+        if (schoolDays.length > 0) {
+          const schoolDay = schoolDays.find(d => Number(d && d.dayIdx) === Number(dayIndex));
+          if (!schoolDay || !schoolDay.date) return null;
+          return parseDateToNoon(schoolDay.date);
+        }
+
+        // Fallback for legacy payloads with no day metadata.
+        const baseDate = parseDateToNoon(week.weekStart || week.startDate);
+        if (!baseDate) return null;
+
+        const date = new Date(baseDate);
         date.setDate(date.getDate() + dayIndex);
         return date;
       };
 
       const renderCell = (teacher, dayIndex) => {
-        const rphListRaw = rphData[teacher.id] ? rphData[teacher.id][dayIndex] : [];
+        const teacherRPH = getTeacherWeekGrid(teacher.id);
+        const rphListRaw = teacherRPH[dayIndex] || [];
         const weekObj = weeks.find(w => w.value === selectedWeek);
 
         // Filter Existing RPH
@@ -1470,6 +2087,7 @@
                       ${isDone && IS_ADMIN ? html`
                         <div
                           onClick=${(e) => { e.stopPropagation(); toggleVerify(teacher.id, dayIndex, rph.id); }}
+                          title=${rph.verified ? "Buang Pengesahan" : "Sahkan RPH"}
                           className=${`w-4 h-4 rounded border cursor-pointer flex items-center justify-center transition-all ${rph.verified ? 'bg-blue-600 border-blue-600 shadow-sm' : 'bg-white/50 border-gray-400 hover:border-blue-500'}`}
                         >
                           ${rph.verified && html`<${IconCheck} size=${10} className="text-white" />`}
@@ -1502,6 +2120,32 @@
           if (parts.length > 1) dateRange = parts[1].trim();
         }
 
+        const teacherRPH = getTeacherWeekGrid(teacher.id);
+        const flatRPH = [];
+        const dayOrder = [0, 1, 2, 3, 4, 5, 6];
+        dayOrder.forEach(dIdx => {
+          if (teacherRPH[dIdx]) {
+            flatRPH.push(...teacherRPH[dIdx]);
+          }
+        });
+
+        const completedItems = flatRPH.filter((item) => item && item.status === 'SELESAI');
+        const verifiedCount = completedItems.filter((item) => !!item.verified).length;
+        const unverifiedCount = Math.max(completedItems.length - verifiedCount, 0);
+        const verifierNameCounter = {};
+        completedItems.forEach((item) => {
+          if (!item || !item.verified) return;
+          var verifierName = String(item.nama_pengesah || item.emel_pengesah || '').trim();
+          if (!verifierName) return;
+          verifierNameCounter[verifierName] = (verifierNameCounter[verifierName] || 0) + 1;
+        });
+        const verifierName = Object.keys(verifierNameCounter).sort((a, b) => verifierNameCounter[b] - verifierNameCounter[a])[0] || '-';
+        const verificationSummary = {
+          verifiedCount: verifiedCount,
+          unverifiedCount: unverifiedCount,
+          verifierName: verifierName,
+        };
+
         // UNIFIED CACHE: Shared between 'download' and 'send'
         const cacheKey = `rph_doc_${teacher.id}_${currentWeekObj.value}`;
         const cached = getWithExpiry(cacheKey);
@@ -1511,6 +2155,7 @@
             status: 'loading',
             teacher: teacher,
             weekObj: currentWeekObj,
+            verificationSummary: verificationSummary,
             mode: mode
           });
 
@@ -1523,6 +2168,7 @@
                   name: cached.name,
                   teacher: teacher,
                   weekObj: currentWeekObj,
+                  verificationSummary: verificationSummary,
                   mode: mode
                 });
               } else {
@@ -1542,17 +2188,8 @@
           status: 'loading',
           teacher: teacher,
           weekObj: currentWeekObj,
+          verificationSummary: verificationSummary,
           mode: mode
-        });
-
-        const teacherRPH = rphData[teacher.id];
-        const flatRPH = [];
-        const dayOrder = [0, 1, 2, 3, 4, 5, 6];
-
-        dayOrder.forEach(dIdx => {
-          if (teacherRPH[dIdx]) {
-            flatRPH.push(...teacherRPH[dIdx]);
-          }
         });
 
         google.script.run
@@ -1566,6 +2203,7 @@
                 id: res.id, name: res.name,
                 teacher: teacher,
                 weekObj: currentWeekObj,
+                verificationSummary: verificationSummary,
                 mode: mode
               });
             } else {
@@ -1574,6 +2212,7 @@
                 message: res.message,
                 teacher: teacher,
                 weekObj: currentWeekObj,
+                verificationSummary: verificationSummary,
                 mode: mode
               });
             }
@@ -1584,6 +2223,7 @@
               message: err.message || "Ralat rangkaian.",
               teacher: teacher,
               weekObj: currentWeekObj,
+              verificationSummary: verificationSummary,
               mode: mode
             });
           })
@@ -1592,16 +2232,18 @@
 
       const renderRows = useMemo(() => {
         const filteredTeachers = filterTeacherIds.length > 0
-          ? teachers.filter(t => filterTeacherIds.includes(t.id))
-          : teachers;
+          ? sortedTeachers.filter(t => filterTeacherIds.includes(t.id))
+          : sortedTeachers;
 
         return filteredTeachers.map((teacher, tIdx) => {
-          const teacherRPH = rphData[teacher.id];
+          const teacherRPH = getTeacherWeekGrid(teacher.id);
           let done = 0, missing = 0, verified = 0;
+          const teacherVerifiableItems = getVisibleTeacherVerifiableItems(teacher.id);
+          const allVerifiedForTeacher = teacherVerifiableItems.length > 0 && teacherVerifiableItems.every((item) => item.verified);
 
           // Count completed RPH
           teacherRPH.forEach(list => {
-            list.forEach(r => {
+            (list || []).forEach(r => {
               if (r.status === "SELESAI") done++;
               if (r.verified) verified++;
             });
@@ -1645,21 +2287,36 @@
                     </div>
                   </div>
                   ${done > 0 ?
-              html`<div className="flex gap-2 self-end mt-2 opacity-60 group-hover:opacity-100 transition-opacity">
-                      <button
-                        onClick=${(e) => { e.stopPropagation(); handleProcessRPH(teacher, null, false, 'send'); }}
-                        className="p-1 hover:bg-gray-100 rounded text-gray-500 hover:text-blue-600"
-                        title="Emel RPH"
-                      >
-                        <${IconMail} size=${14} />
-                      </button>
-                      <button
-                        onClick=${(e) => { e.stopPropagation(); handleProcessRPH(teacher); }}
-                        className="p-1 hover:bg-gray-100 rounded text-gray-500 hover:text-green-600"
-                        title="Muat Turun RPH"
-                      >
-                        <${IconDownload} size=${14} />
-                      </button>
+              html`<div className="flex items-center justify-between w-full self-end mt-2 opacity-60 group-hover:opacity-100 transition-opacity">
+                      <div className="flex items-center">
+                        ${IS_ADMIN ? html`
+                          <div className="inline-flex items-center px-2 py-1 rounded">
+                            <input
+                              type="checkbox"
+                              checked=${allVerifiedForTeacher}
+                              onChange=${(e) => { e.stopPropagation(); handleToggleVerifyAllForTeacher(teacher); }}
+                              className="h-3.5 w-3.5 rounded border-blue-600 text-blue-600 focus:ring-blue-500 cursor-pointer accent-blue-600"
+                            />
+                            <span className="ml-1 text-[10px] font-semibold text-blue-600 select-none pointer-events-none">Sah semua RPH</span>
+                          </div>
+                        ` : null}
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <button
+                          onClick=${(e) => { e.stopPropagation(); handleProcessRPH(teacher, null, false, 'send'); }}
+                          className="p-1 hover:bg-gray-100 rounded text-gray-500 hover:text-blue-600"
+                          title="Emel RPH"
+                        >
+                          <${IconMail} size=${14} />
+                        </button>
+                        <button
+                          onClick=${(e) => { e.stopPropagation(); handleProcessRPH(teacher); }}
+                          className="p-1 hover:bg-gray-100 rounded text-gray-500 hover:text-green-600"
+                          title="Muat Turun RPH"
+                        >
+                          <${IconDownload} size=${14} />
+                        </button>
+                      </div>
                     </div>`
               : null}
                 </div>
@@ -1692,7 +2349,27 @@
             </tr>
           `;
         });
-      }, [rphData, viewMode, filterSubject, filterForm, filterTeacherIds]);
+      }, [rphData, viewMode, filterSubject, filterForm, filterTeacherIds, sortedTeachers]);
+
+      const [showModuleMenu, setShowModuleMenu] = useState(false);
+      const moduleMenuWrapperRef = useRef(null);
+
+      useEffect(() => {
+        const handleClickOutside = (event) => {
+          if (!showModuleMenu) return;
+          if (moduleMenuWrapperRef.current && !moduleMenuWrapperRef.current.contains(event.target)) {
+            setShowModuleMenu(false);
+          }
+        };
+
+        document.addEventListener('mousedown', handleClickOutside);
+        document.addEventListener('touchstart', handleClickOutside);
+
+        return () => {
+          document.removeEventListener('mousedown', handleClickOutside);
+          document.removeEventListener('touchstart', handleClickOutside);
+        };
+      }, [showModuleMenu]);
 
       // 1. Check Access Denied ONLY after loading is finished
       if (!isLoading && (!userData || !userData.authorized || !(userData.ia_pengesah_rph || userData.ia_pentadbir_sekolah))) {
@@ -1730,18 +2407,19 @@
             <div className="max-w-[1400px] mx-auto px-4 py-3 space-y-3">
 
               <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
-                <div className="flex items-center gap-3">
-                  <div
-                    onClick=${() => window.top.location.href = APP_URL}
-                    className="w-12 h-9 bg-gradient-to-br from-orange-600 to-red-600 rounded-lg flex items-center justify-center shadow-md cursor-pointer">
-                    <span className="text-white font-black text-xs tracking-wider">nRPH</span>
-                  </div>
-                  <div>
-                    <h1 className="text-lg font-black tracking-tight text-gray-800 leading-none">nizom <span
-                      className="text-orange-600">Pemantauan</span> RPH</h1>
-                    <p className="text-[10px] text-gray-500 font-medium">${NAMA_SEKOLAH}</p>
-                  </div>
-                </div>
+                ${window.nRphModuleMenu.renderBrandMenu({
+        html,
+        APP_URL,
+        schoolName: NAMA_SEKOLAH,
+        currentPage: 'pantau',
+        userData,
+        menuOpen: showModuleMenu,
+        setMenuOpen: setShowModuleMenu,
+        menuRef: moduleMenuWrapperRef,
+        wrapperClassName: 'flex items-center gap-3',
+        titleClassName: 'text-lg font-black tracking-tight text-gray-800 leading-none',
+        subtitleClassName: 'text-[10px] text-gray-500 font-medium'
+      })}
 
                 <div className="flex flex-1 items-center justify-between gap-3 self-end sm:self-auto">
 
@@ -1763,8 +2441,8 @@
                     <div
                       onClick=${() => window.top.location.href = APP_URL + '?page=profil'} title="Profil Guru"
                       className="h-9 w-9 bg-white rounded-full flex items-center justify-center border border-gray-200 text-gray-600 overflow-hidden cursor-pointer">
-                      ${userData?.url_foto ? html`
-                        <img src=${userData.url_foto} alt="User" className="w-full h-full object-cover" />
+                      ${displayPhotoUrl ? html`
+                        <img src=${displayPhotoUrl} alt="User" className="w-full h-full object-cover" />
                       ` : html`
                         <${IconUser} size=${18} />
                       `}
@@ -1778,10 +2456,28 @@
               <div className="flex flex-col lg:flex-row gap-3 items-center">
                 <div className="flex-1 grid grid-cols-5 gap-2 w-full lg:w-auto">
                   <div className="col-span-4">
-                    <${MultiSelect} label="Mata Pelajaran" options=${subjects} selected=${filterSubject} onChange=${setFilterSubject} />
+                    <${MultiSelect}
+                      label="Mata Pelajaran"
+                      options=${subjects}
+                      selected=${filterSubject}
+                      onChange=${setFilterSubject}
+                      filterType="subject"
+                      rememberChecked=${rememberSubject}
+                      onRememberChange=${handleRememberToggle}
+                      onMenuClose=${handleFilterMenuClose}
+                    />
                   </div>
                   <div className="col-span-1">
-                    <${MultiSelect} label="Tingkatan" options=${forms} selected=${filterForm} onChange=${setFilterForm} />
+                    <${MultiSelect}
+                      label="Tingkatan"
+                      options=${forms}
+                      selected=${filterForm}
+                      onChange=${setFilterForm}
+                      filterType="form"
+                      rememberChecked=${rememberForm}
+                      onRememberChange=${handleRememberToggle}
+                      onMenuClose=${handleFilterMenuClose}
+                    />
                   </div>
                 </div>
 
@@ -1806,7 +2502,15 @@
                 <thead>
                   <tr>
                     <th className="sticky-corner sticky top-0 left-0 z-40 bg-gray-100 border-r border-b border-gray-300 w-[40vw] sm:w-64 p-2 shadow-[2px_2px_5px_-2px_rgba(0,0,0,0.1)] align-top">
-                      <${TeacherHeaderFilter} options=${teachers} selectedIds=${filterTeacherIds} onChange=${setFilterTeacherIds} />
+                      <${TeacherHeaderFilter}
+                        options=${sortedTeachers}
+                        selectedIds=${filterTeacherIds}
+                        onChange=${setFilterTeacherIds}
+                        filterType="teacher"
+                        rememberChecked=${rememberTeacher}
+                        onRememberChange=${handleRememberToggle}
+                        onMenuClose=${handleFilterMenuClose}
+                      />
                     </th>
 
                     ${DAYS.map((day, idx) => {

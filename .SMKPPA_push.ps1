@@ -31,7 +31,8 @@ Get-ChildItem -Path $root -File -Force | Where-Object {
 
 Set-Location -Path $target
 try {
-  clasp --user smkppa push -ErrorAction Stop
+  & clasp --user smkppa push
+  if ($LASTEXITCODE -ne 0) { throw "clasp push failed with exit code $LASTEXITCODE" }
   Write-Output "Push completed successfully"
 } catch {
   Write-Error "clasp push failed: $_"
@@ -42,7 +43,8 @@ try {
 $deploymentId = 'AKfycbxg4XYF742ecYXmmULTMNsTXALxPnzdW0C98q41v6pGiNcBirEBAEjjry1Lq2ARwFunPg'
 Write-Output "Running clasp update-deployment $deploymentId"
 try {
-  clasp --user smkppa update-deployment $deploymentId -ErrorAction Stop
+  & clasp --user smkppa update-deployment $deploymentId
+  if ($LASTEXITCODE -ne 0) { throw "clasp update-deployment failed with exit code $LASTEXITCODE" }
   Write-Output "Deployment update completed successfully"
 } catch {
   Write-Error "clasp update-deployment failed: $_"

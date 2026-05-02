@@ -3,24 +3,24 @@
  * Menguruskan pemantauan dan pengesahan RPH.
  */
 
-function apiGetPemantauanData(weekValue, needWeeksData) {
+function apiGetPemantauanData(weekValue, needWeeksData, clientWeeksCount) {
   var email = Session.getActiveUser().getEmail();
-  var cache = CacheService.getScriptCache(); // ScriptCache
 
   // 1. Dapatkan Senarai Minggu & Tentukan Tarikh Mula/Tamat
   var weeks = [];
-  var cachedWeeks = cache.get('weeks_list'); // Consistent Key
-  var forceReturnWeeks = !cachedWeeks;
+  var cachedWeeks = processCalendarWeeks(false);
+  var clientHasWeeks = typeof clientWeeksCount === 'number' ? clientWeeksCount > 0 : true;
+  var forceReturnWeeks = !cachedWeeks || cachedWeeks.length === 0 || (needWeeksData === false && !clientHasWeeks);
 
   if (needWeeksData === true || needWeeksData === undefined || forceReturnWeeks) {
-    if (cachedWeeks) {
-      weeks = JSON.parse(cachedWeeks);
+    if (cachedWeeks && cachedWeeks.length > 0) {
+      weeks = cachedWeeks;
     } else {
       weeks = processCalendarWeeks();
     }
   } else {
-    if (cachedWeeks) {
-      weeks = JSON.parse(cachedWeeks);
+    if (cachedWeeks && cachedWeeks.length > 0) {
+      weeks = cachedWeeks;
     } else {
       weeks = processCalendarWeeks();
     }
@@ -74,6 +74,12 @@ function apiGetPemantauanData(weekValue, needWeeksData) {
       email: r[0],
     };
   });
+  var teacherNameByEmail = {};
+  teachers.forEach(function (t) {
+    if (t && t.email) {
+      teacherNameByEmail[String(t.email).toLowerCase()] = t.name || '';
+    }
+  });
 
   // 3. Dapatkan Semua RPH dalam Julat Tarikh
   // UNTUK PEMANTAUAN: KITA BACA DARI CONTAINER (Sheet Utama)
@@ -97,6 +103,9 @@ function apiGetPemantauanData(weekValue, needWeeksData) {
       // Force replace refleksi from column J if available
       if (r[9]) content.refleksi = r[9];
 
+      var verifierEmail = r[13] ? String(r[13]).trim() : '';
+      var verifierName = verifierEmail ? teacherNameByEmail[verifierEmail.toLowerCase()] || verifierEmail : '';
+
       rphEntries.push({
         id: r[0],
         teacherEmail: r[2], // Foreign Key ke Guru
@@ -106,6 +115,8 @@ function apiGetPemantauanData(weekValue, needWeeksData) {
         language: r[7], // K: Bahasa
         status: 'SELESAI', // Anggap selesai jika ada rekod
         verified: isVerified,
+        emel_pengesah: verifierEmail,
+        nama_pengesah: verifierName,
         content: content,
         catatan: r[10], // K: Catatan/Keterangan
       });
@@ -174,32 +185,194 @@ function apiGetPemantauanData(weekValue, needWeeksData) {
 /**
  * API: Pengesahan RPH
  */
-function apiVerifyRPH(rphId, shouldVerify) {
-  var email = Session.getActiveUser().getEmail(); // Pengesah
-  // Verify biasanya dibuat oleh admin/pengesah ke atas data Container
-  // Namun, jika kita nak verify data di sheet guru terus, kita kena traverse semua guru (mahal)
-  // ATAU kita verify di container, dan sync balik ke guru?
-  // Berdasarkan arahan: "Sheet JadualGuru dan sheet RPH akan dibuat merge/sync dengan Sheet utama/container"
-  // Jadi Pentadbir likely tengok Container. Verify update Container.
-  // Sync perlu handle update status balik ke sheet guru.
-  // BUAT MASA NI: Kita verify di Container. Sync akan setelkan propagation nanti.
+var PANTAU_FILTER_PREFS_KEY = 'RPH_PANTAU_FILTER_PREFS_V1';
+
+function getDefaultPantauFilterPreferences_() {
+  return {
+    rememberSubject: false,
+    rememberForm: false,
+    rememberTeacher: false,
+    filterSubject: [],
+    filterForm: [],
+    filterTeacherIds: [],
+  };
+}
+
+function normalizePantauStringArray_(value) {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+
+  var seen = {};
+  var result = [];
+
+  value.forEach(function (item) {
+    var str = String(item || '').trim();
+    if (!str || seen[str]) {
+      return;
+    }
+    seen[str] = true;
+    result.push(str);
+  });
+
+  return result;
+}
+
+function sanitizePantauFilterPreferences_(input) {
+  var source = input || {};
+  var legacyRemember = !!source.remember;
+
+  var rememberSubject = typeof source.rememberSubject === 'undefined' ? legacyRemember : !!source.rememberSubject;
+  var rememberForm = typeof source.rememberForm === 'undefined' ? legacyRemember : !!source.rememberForm;
+  var rememberTeacher = typeof source.rememberTeacher === 'undefined' ? legacyRemember : !!source.rememberTeacher;
+
+  return {
+    rememberSubject: rememberSubject,
+    rememberForm: rememberForm,
+    rememberTeacher: rememberTeacher,
+    filterSubject: normalizePantauStringArray_(source.filterSubject),
+    filterForm: normalizePantauStringArray_(source.filterForm),
+    filterTeacherIds: normalizePantauStringArray_(source.filterTeacherIds),
+  };
+}
+
+function apiGetPantauFilterPreferences() {
+  var userInfo = getUserInfoLightweight();
+  if (!canVerifyPantauUser_(userInfo)) {
+    return {
+      success: false,
+      data: null,
+      error: 'Akses Ditolak. Hanya Pengesah RPH, Pentadbir Sekolah, atau Pengurus nizom dibenarkan.',
+    };
+  }
+
+  try {
+    var props = PropertiesService.getUserProperties();
+    var raw = String(props.getProperty(PANTAU_FILTER_PREFS_KEY) || '').trim();
+    if (!raw) {
+      return {
+        success: true,
+        data: getDefaultPantauFilterPreferences_(),
+        error: null,
+      };
+    }
+
+    var parsed = JSON.parse(raw);
+    var safeData = sanitizePantauFilterPreferences_(parsed);
+    return {
+      success: true,
+      data: safeData,
+      error: null,
+    };
+  } catch (error) {
+    return {
+      success: false,
+      data: null,
+      error: 'Ralat mendapatkan tetapan tapisan Pantau: ' + error.message,
+    };
+  }
+}
+
+function apiSavePantauFilterPreferences(payloadJson) {
+  var userInfo = getUserInfoLightweight();
+  if (!canVerifyPantauUser_(userInfo)) {
+    return {
+      success: false,
+      data: null,
+      error: 'Akses Ditolak. Hanya Pengesah RPH, Pentadbir Sekolah, atau Pengurus nizom dibenarkan.',
+    };
+  }
+
+  try {
+    var payload = {};
+    if (typeof payloadJson === 'string' && payloadJson.trim()) {
+      payload = JSON.parse(payloadJson);
+    } else if (payloadJson && typeof payloadJson === 'object') {
+      payload = payloadJson;
+    }
+
+    var safeData = sanitizePantauFilterPreferences_(payload);
+    var props = PropertiesService.getUserProperties();
+    var hasAnyRememberEnabled = !!(safeData.rememberSubject || safeData.rememberForm || safeData.rememberTeacher);
+
+    if (!hasAnyRememberEnabled) {
+      props.deleteProperty(PANTAU_FILTER_PREFS_KEY);
+      return {
+        success: true,
+        data: getDefaultPantauFilterPreferences_(),
+        error: null,
+      };
+    }
+
+    props.setProperty(PANTAU_FILTER_PREFS_KEY, JSON.stringify(safeData));
+    return {
+      success: true,
+      data: safeData,
+      error: null,
+    };
+  } catch (error) {
+    return {
+      success: false,
+      data: null,
+      error: 'Ralat menyimpan tetapan tapisan Pantau: ' + error.message,
+    };
+  }
+}
+
+function canVerifyPantauUser_(userInfo) {
+  return !!(userInfo && (userInfo.ia_pengesah_rph || userInfo.ia_pentadbir_sekolah || userInfo.ia_pengurus_nizom));
+}
+
+function verifyRPHAsOwner_(actorEmail, rphId, shouldVerify) {
+  var cleanActorEmail = String(actorEmail || '').trim();
+  if (!cleanActorEmail) {
+    throw new Error('Emel pengesah tidak sah.');
+  }
+
   var sheet = getContainerSheetRPH();
   var data = sheet.getDataRange().getValues();
 
   for (var i = 1; i < data.length; i++) {
     if (data[i][0] == rphId) {
-      // Jumpa row
       var rowNum = i + 1;
       if (shouldVerify) {
-        // M:tarikh_pengesahan, N:emel_pengesah
         sheet.getRange(rowNum, 13).setValue(new Date());
-        sheet.getRange(rowNum, 14).setValue(email);
+        sheet.getRange(rowNum, 14).setValue(cleanActorEmail);
       } else {
         sheet.getRange(rowNum, 13).clearContent();
         sheet.getRange(rowNum, 14).clearContent();
       }
-      return { success: true };
+
+      return {
+        message: shouldVerify ? 'RPH berjaya disahkan.' : 'Pengesahan RPH berjaya dibatalkan.',
+        rphId: rphId,
+        verified: !!shouldVerify,
+        emel_pengesah: shouldVerify ? cleanActorEmail : '',
+      };
     }
   }
-  return { success: false, message: 'RPH tidak dijumpai' };
+
+  throw new Error('RPH tidak dijumpai.');
+}
+
+function apiVerifyRPH(rphId, shouldVerify) {
+  var userInfo = getUserInfoLightweight();
+  if (!canVerifyPantauUser_(userInfo)) {
+    return {
+      success: false,
+      data: null,
+      error: 'Akses Ditolak. Hanya Pengesah RPH, Pentadbir Sekolah, atau Pengurus nizom dibenarkan.',
+    };
+  }
+
+  try {
+    var actorEmail = String(userInfo.emel_guru || Session.getActiveUser().getEmail() || '').trim();
+    return {
+      success: true,
+      data: verifyRPHAsOwner_(actorEmail, rphId, shouldVerify),
+      error: null,
+    };
+  } catch (error) {
+    return { success: false, data: null, error: 'Ralat Pengesahan RPH: ' + error.message };
+  }
 }

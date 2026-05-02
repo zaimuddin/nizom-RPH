@@ -18,7 +18,7 @@ Private Sheet (JadualGuru)
    ↓
 Script Properties Queue (QUEUE_<timestamp>_<random>)
    ↓
-Time Trigger (processJadualQueue) - runs every 5 minutes as Owner
+Time Trigger (processAllQueues) - runs every 5 minutes as Owner
    ↓
 Container Sheet (JadualGuru)
    ↓
@@ -44,9 +44,9 @@ setupJadualSyncTrigger();
 
 **Apa yang berlaku:**
 
-- Time trigger akan dicipta untuk run `processJadualQueue` setiap 5 minit
+- Time trigger akan dicipta untuk run `processAllQueues` setiap 5 minit
 - Trigger akan run sebagai Owner (script owner)
-- Jika trigger sudah wujud, ia akan diganti dengan yang baru
+- Jika trigger lama wujud (`processJadualQueue`/`processRphQueue`), ia akan dimigrasi automatik
 
 ### 2. Setup Daily Cleanup Trigger (Optional)
 
@@ -75,7 +75,7 @@ Semak triggers telah dicipta dengan betul:
 1. Buka Apps Script Editor
 2. Klik ikon jam (⏰) di sidebar kiri - "Triggers"
 3. Pastikan ada 2 triggers:
-   - `processJadualQueue` - Time-driven, Every 5 minutes
+   - `processAllQueues` - Time-driven, Every 5 minutes
    - `cleanupStaleQueueEntries` - Time-driven, Day timer, 2am-3am
 
 ### 4. Uji Queue System
@@ -111,9 +111,9 @@ apiGetQueueStatus();
 2. Semak Executions log untuk ralat:
    - Klik ikon list (☰) di sidebar
    - Pilih "Executions"
-   - Cari entry `processJadualQueue`
+   - Cari entry `processAllQueues`
    - Baca error message jika ada
-3. Test manual: Jalankan `processJadualQueue()` secara manual
+3. Test manual: Jalankan `processAllQueues()` secara manual
 
 ### Script Properties penuh
 
@@ -137,7 +137,7 @@ apiGetQueueStatus();
 1. Check queue status - ada entry tertinggal?
 2. Check Container Sheet permissions - Owner boleh akses?
 3. Check Executions log untuk error
-4. Test manual: Call `processJadualQueue()` secara manual
+4. Test manual: Call `processAllQueues()` secara manual
 
 ## API Functions
 
@@ -149,7 +149,7 @@ apiGetQueueStatus();
 // Returns: { totalPending: 0, entries: [...] }
 
 // Process queue manually (testing)
-processJadualQueue();
+processAllQueues();
 
 // Cleanup stale entries manually
 cleanupStaleQueueEntries();
@@ -185,6 +185,8 @@ setupDailyCleanupTrigger();
 - `deleteQueueEntry()` - Delete processed entry
 - `cleanupStaleQueueEntries()` - Cleanup old entries
 - `processJadualQueue()` - Main processing function (Owner)
+- `processRphQueue()` - Main processing function RPH (Owner)
+- `processAllQueues()` - Combined processor (Jadual + RPH + Profil)
 - `syncJadualToContainerAsOwner()` - Sync as Owner
 - `setupJadualSyncTrigger()` - Setup time trigger
 - `setupDailyCleanupTrigger()` - Setup cleanup trigger

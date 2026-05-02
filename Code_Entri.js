@@ -9,18 +9,17 @@ var DEBUG_LOGS_ENABLED = false;
 /**
  * API UTAMA: Dapatkan Konteks RPH (Minggu, Jadual, Data RPH, Config MataPelajaran)
  * DIKEMASKINI: Menerima needSubjectConfig dan needWeeksData
+ * Fallback: Paksa return weeks jika client state minggu kosong walaupun needWeeksData=false
  * PHASE 2.2: Added weekFilter untuk reduce data transfer
  */
-function apiGetRPHContext(needSubjectConfig, needWeeksData, weekFilter) {
+function apiGetRPHContext(needSubjectConfig, needWeeksData, weekFilter, clientWeeksCount) {
   try {
     var email = Session.getActiveUser().getEmail();
-    var cache;
+
+    // Catat sesi buka halaman RPH_Entri (senyap)
     try {
-      cache = CacheService.getScriptCache();
-    } catch (cacheErr) {
-      cache = null;
-      Logger.log('WARNING apiGetRPHContext - Failed to access ScriptCache: ' + cacheErr.toString());
-    }
+      trackAnalyticsEvent('entri_s');
+    } catch (e) {}
 
     // IMPORTANT: Private sheet access depends on cached teacher sheet id
     var teacherSheetId = null;
@@ -39,40 +38,28 @@ function apiGetRPHContext(needSubjectConfig, needWeeksData, weekFilter) {
     // 1. Dapatkan Senarai Minggu
     var weeksData = [];
     var defaultWeekValue = '';
-    var cachedWeeks = cache ? cache.get('weeks_list') : null;
+    var cachedWeeks = processCalendarWeeks(false);
+    var clientHasWeeks = typeof clientWeeksCount === 'number' ? clientWeeksCount > 0 : true;
 
     // Jika cache kosong, kita WAJIB return weeksData walaupun frontend tak minta (kerana cache mungkin telah dipadam)
-    var forceReturnWeeks = !cachedWeeks;
+    var forceReturnWeeks = !cachedWeeks || cachedWeeks.length === 0 || (needWeeksData === false && !clientHasWeeks);
 
     if (needWeeksData === true || needWeeksData === undefined || forceReturnWeeks) {
-      if (cachedWeeks) {
-        weeksData = JSON.parse(cachedWeeks);
+      if (cachedWeeks && cachedWeeks.length > 0) {
+        weeksData = cachedWeeks;
       } else {
-        weeksData = processCalendarWeeks() || [];
-        if (weeksData.length > 0 && cache) {
-          // Cache in User Cache too
-          cache.put('weeks_list', JSON.stringify(weeksData), 21600);
-        } else if (weeksData.length === 0) {
+        weeksData = processCalendarWeeks(false) || [];
+        if (weeksData.length === 0) {
           Logger.log('WARNING apiGetRPHContext - processCalendarWeeks returned empty/null');
         }
       }
 
+      weeksData = limitWeeksFromStartToCurrentPlus2(weeksData);
+
       // Tentukan Minggu Semasa (Hanya jika kita return weeksData)
       if (weeksData && weeksData.length > 0) {
-        var today = new Date();
-        var currentWeek = weeksData[0]; // Default M1
-
-        for (var i = 0; i < weeksData.length; i++) {
-          var wStart = new Date(weeksData[i].startDate);
-          var wEnd = new Date(weeksData[i].endDate);
-          if (today >= wStart && today <= wEnd) {
-            currentWeek = weeksData[i];
-            break;
-          }
-          if (today > wEnd) {
-            currentWeek = weeksData[i];
-          }
-        }
+        var currentWeekIndex = resolveCurrentWeekIndex(weeksData);
+        var currentWeek = currentWeekIndex >= 0 ? weeksData[currentWeekIndex] : weeksData[0];
         defaultWeekValue = currentWeek ? currentWeek.value : '';
       }
     }
@@ -160,6 +147,7 @@ function apiGetRPHContext(needSubjectConfig, needWeeksData, weekFilter) {
           subject: r[6],
           className: r[7],
           time: r[8],
+          perkara_rph: r[9],
         };
       });
 
@@ -214,31 +202,11 @@ function apiGetRPHContext(needSubjectConfig, needWeeksData, weekFilter) {
     // 4. Konfigurasi Mata Pelajaran (Jika diminta)
     var mataPelajaranConfig = {};
     if (needSubjectConfig === true || needSubjectConfig === undefined) {
-      mataPelajaranConfig = getCachedMataPelajaranMap();
+      mataPelajaranConfig = getCachedMataPelajaranMap(false);
     }
 
-    // 5. Dapatkan Data Hari Ganti (WITH SAFE WRAPPER)
-    var replacementDays = [];
-    try {
-      var sheetKalendar = getSheetKalendar();
-      if (sheetKalendar) {
-        var kalendarData = sheetKalendar.getDataRange().getValues().slice(1);
-        kalendarData.forEach(function (row) {
-          var dateCutiGanti = row[2]; // C
-          var dateGanti = row[4]; // E
-
-          if (dateGanti instanceof Date && dateCutiGanti instanceof Date) {
-            replacementDays.push({
-              actualDate: formatDateYMD(dateGanti),
-              originalDate: formatDateYMD(dateCutiGanti),
-            });
-          }
-        });
-      }
-    } catch (e) {
-      Logger.log('Failed to get replacement days: ' + e.toString());
-      // Continue with empty array
-    }
+    // 5. Dapatkan Data Hari Ganti (cache/properties only for regular users)
+    var replacementDays = getCachedReplacementDays(false);
 
     // FINAL LOG: Show summary counts only
     if (DEBUG_LOGS_ENABLED) {
@@ -301,6 +269,89 @@ function apiGetRPHContext(needSubjectConfig, needWeeksData, weekFilter) {
       replacementDays: [],
       subjectConfig: {},
     };
+  }
+}
+
+/**
+ * API: Simpan konfigurasi perkara_rph ke sheet JadualGuru (private sheet guru)
+ * Trigger: apabila toggle isSidebarEditMode bertukar true -> false di RPH_Entri
+ * Payload: { subject, className, perkaraList }
+ */
+function apiUpdateJadualPerkaraRph(payloadJson) {
+  try {
+    var payload = JSON.parse(payloadJson || '{}');
+    var email = Session.getActiveUser().getEmail();
+
+    var subject = String(payload.subject || '').trim();
+    var className = String(payload.className || '').trim();
+    var perkaraList = Array.isArray(payload.perkaraList) ? payload.perkaraList : [];
+
+    if (!subject || !className) {
+      return { success: false, message: 'Subjek atau kelas tidak sah.' };
+    }
+
+    var cleaned = perkaraList
+      .map(function (item) {
+        return String(item || '').trim();
+      })
+      .filter(function (item) {
+        return item.length > 0;
+      });
+
+    var unique = [];
+    var seen = {};
+    cleaned.forEach(function (item) {
+      if (!seen[item]) {
+        seen[item] = true;
+        unique.push(item);
+      }
+    });
+
+    var perkaraJoined = unique.join('|');
+
+    var sheet = getTeacherSheetJadual(email);
+    if (!sheet) {
+      return {
+        success: false,
+        message: 'Sheet Jadual peribadi tidak dijumpai.',
+      };
+    }
+
+    var values = sheet.getDataRange().getValues();
+    if (!values || values.length <= 1) {
+      return { success: false, message: 'Tiada data jadual untuk dikemaskini.' };
+    }
+
+    var matchedRows = [];
+    for (var i = 1; i < values.length; i++) {
+      var row = values[i];
+      if (row[1] !== email) continue;
+      if (String(row[6] || '').trim() !== subject) continue;
+      if (String(row[7] || '').trim() !== className) continue;
+      matchedRows.push(i + 1);
+    }
+
+    if (matchedRows.length === 0) {
+      return {
+        success: false,
+        message: 'Tiada baris jadual sepadan untuk subjek+kelas ini.',
+      };
+    }
+
+    matchedRows.forEach(function (rowNum) {
+      sheet.getRange(rowNum, 10).setValue(perkaraJoined);
+    });
+
+    SpreadsheetApp.flush();
+
+    return {
+      success: true,
+      message: 'perkara_rph berjaya dikemaskini.',
+      updatedRows: matchedRows.length,
+      perkara: perkaraJoined,
+    };
+  } catch (error) {
+    return { success: false, message: 'Ralat kemaskini perkara_rph: ' + error.toString() };
   }
 }
 
@@ -424,6 +475,14 @@ function apiSimpanRPH(payloadJson) {
     // PENTING: Flush perubahan sebelum release lock
     SpreadsheetApp.flush();
 
+    // Catat bilangan entri yang disimpan/dikemaskini (senyap)
+    try {
+      var savedActiveCount = savedResults.filter(function (r) {
+        return !r.isDelete;
+      }).length;
+      if (savedActiveCount > 0) trackAnalyticsEvent('rph_sv', savedActiveCount);
+    } catch (e) {}
+
     return {
       success: true,
       message: 'Entri RPH berjaya disimpan/dikemaskini.',
@@ -439,9 +498,143 @@ function apiSimpanRPH(payloadJson) {
 }
 
 /**
+ * API: Upload imej item RPH ke folder persendirian guru
+ * Payload: { imageBase64, mimeType, fileName }
+ */
+function apiUploadRphImage(payloadJson) {
+  try {
+    var payload = JSON.parse(payloadJson || '{}');
+    var imageBase64 = payload.imageBase64 || '';
+    var mimeType = String(payload.mimeType || 'image/webp').toLowerCase();
+    var inputFileName = String(payload.fileName || '').trim();
+
+    if (!imageBase64) {
+      return { success: false, message: 'Data imej tidak ditemui.' };
+    }
+
+    var allowedMime = {
+      'image/png': true,
+      'image/jpeg': true,
+      'image/jpg': true,
+      'image/webp': true,
+    };
+
+    if (!allowedMime[mimeType]) {
+      return { success: false, message: 'Format imej tidak disokong.' };
+    }
+
+    var email = Session.getActiveUser().getEmail();
+    var userInfo = getUserInfoLightweight();
+
+    if (!userInfo || !userInfo.authorized) {
+      return { success: false, message: 'Akses ditolak.' };
+    }
+
+    var teacherFolderId = userInfo.id_gdrive_folder || '';
+    if (!teacherFolderId) {
+      return {
+        success: false,
+        message: 'Folder RPH guru tidak dijumpai dalam cache. Sila minta pentadbir jalankan refreshAllUserCaches().',
+      };
+    }
+
+    var imageBytes;
+    try {
+      imageBytes = Utilities.base64Decode(imageBase64);
+    } catch (decodeError) {
+      return { success: false, message: 'Data imej tidak sah.' };
+    }
+
+    if (!imageBytes || imageBytes.length === 0) {
+      return { success: false, message: 'Data imej kosong.' };
+    }
+
+    var maxBytes = 12 * 1024 * 1024;
+    if (imageBytes.length > maxBytes) {
+      return { success: false, message: 'Saiz imej terlalu besar. Maksimum 12MB.' };
+    }
+
+    var extensionMap = {
+      'image/png': 'png',
+      'image/jpeg': 'jpg',
+      'image/jpg': 'jpg',
+      'image/webp': 'webp',
+    };
+
+    var extension = extensionMap[mimeType] || 'webp';
+    var safeEmail = String(email || 'guru').replace(/[^a-zA-Z0-9._-]/g, '_');
+    var timestamp = Utilities.formatDate(
+      new Date(),
+      Session.getScriptTimeZone() || 'Asia/Kuala_Lumpur',
+      'yyyyMMdd_HHmmss',
+    );
+    var finalFileName = inputFileName || 'rph_img_' + safeEmail + '_' + timestamp + '.' + extension;
+
+    var blob = Utilities.newBlob(imageBytes, mimeType, finalFileName);
+
+    var folder;
+    try {
+      folder = DriveApp.getFolderById(teacherFolderId);
+    } catch (folderErr) {
+      Logger.log('apiUploadRphImage: Failed get folder for ' + email + ': ' + folderErr.toString());
+      return { success: false, message: 'Folder simpanan imej tidak boleh diakses.' };
+    }
+
+    var file = folder.createFile(blob);
+    file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+
+    return {
+      success: true,
+      message: 'Imej item RPH berjaya dimuat naik.',
+      data: {
+        fileId: file.getId(),
+      },
+    };
+  } catch (error) {
+    Logger.log('apiUploadRphImage error: ' + error.toString());
+    return { success: false, message: 'Ralat: ' + error.message };
+  }
+}
+
+/**
+ * API: Dapatkan data URL base64 bagi imej item RPH daripada file ID Drive.
+ */
+function apiGetRphImageDataUrl(fileId) {
+  try {
+    var id = String(fileId || '').trim();
+    if (!id || !/^[a-zA-Z0-9_-]{20,}$/.test(id)) {
+      return { success: false, message: 'ID imej tidak sah.' };
+    }
+
+    var file = DriveApp.getFileById(id);
+    var access = file.getSharingAccess && file.getSharingAccess();
+    if (access !== DriveApp.Access.ANYONE_WITH_LINK && access !== DriveApp.Access.ANYONE) {
+      return { success: false, message: 'Akses imej tidak dibenarkan.' };
+    }
+
+    var blob = file.getBlob();
+    var mimeType = blob.getContentType() || 'image/webp';
+    var b64 = Utilities.base64Encode(blob.getBytes());
+    return {
+      success: true,
+      dataUrl: 'data:' + mimeType + ';base64,' + b64,
+    };
+  } catch (error) {
+    Logger.log('apiGetRphImageDataUrl error: ' + error.toString());
+    return { success: false, message: 'Gagal memproses imej item RPH.' };
+  }
+}
+
+/**
  * Helper: Dapatkan API Key Gemini dari JSON array dengan pusingan
  * Menggunakan round-robin untuk mengimbangkan beban API quota
  */
+var GEMINI_KEY_INDEX_CACHE_KEY = 'GEMINI_CURRENT_KEY_INDEX';
+var GEMINI_KEY_INDEX_CACHE_TTL_SECONDS = 21600; // 6 jam
+var AI_PROMPT_PROP_GENERATE = 'AI_PROMPT_GENERATE';
+var AI_PROMPT_PROP_TRANSLATE = 'AI_PROMPT_TRANSLATE';
+var AI_PROMPT_PROP_MERGE = 'AI_PROMPT_MERGE';
+
 function getApiKey() {
   var props = PropertiesService.getScriptProperties();
   var keysJson = props.getProperty('GEMINI_API_KEYS');
@@ -456,17 +649,230 @@ function getApiKey() {
       throw new Error('GEMINI_API_KEYS bukan array yang sah atau kosong.');
     }
 
-    var index = parseInt(props.getProperty('CURRENT_KEY_INDEX') || '0', 10);
-    var apiKey = keys[index];
+    keys = keys
+      .map(function (key) {
+        return String(key || '').trim();
+      })
+      .filter(function (key) {
+        return key.length > 0;
+      });
 
-    // Update index untuk panggilan seterusnya (pusingan)
-    index = (index + 1) % keys.length;
-    props.setProperty('CURRENT_KEY_INDEX', index.toString());
+    if (keys.length === 0) {
+      throw new Error('GEMINI_API_KEYS tidak mempunyai API key yang sah.');
+    }
+
+    var selectedIndex = getRoundRobinApiKeyIndex(keys.length, props);
+
+    var apiKey = keys[selectedIndex];
 
     return apiKey;
   } catch (e) {
     throw new Error('Ralat parse GEMINI_API_KEYS: ' + e.message);
   }
+}
+
+function parseApiKeyIndex(value, keyCount) {
+  var idx = parseInt(String(value || ''), 10);
+  if (isNaN(idx) || idx < 0 || idx >= keyCount) return -1;
+  return idx;
+}
+
+function getRoundRobinApiKeyIndex(keyCount, props) {
+  if (!keyCount || keyCount <= 1) return 0;
+
+  var scriptCache = CacheService.getScriptCache();
+  var lock = LockService.getScriptLock();
+  var lockAcquired = false;
+
+  try {
+    lockAcquired = lock.tryLock(1500);
+
+    // 1) Cuba baca index dari ScriptCache (shared, cepat)
+    var cachedIndex = parseApiKeyIndex(scriptCache.get(GEMINI_KEY_INDEX_CACHE_KEY), keyCount);
+    var currentIndex = cachedIndex;
+
+    // 2) Fallback ke ScriptProperties jika cache miss
+    if (currentIndex === -1) {
+      currentIndex = parseApiKeyIndex(props.getProperty('CURRENT_KEY_INDEX'), keyCount);
+    }
+
+    // 3) Fallback deterministic jika kedua-duanya tiada
+    if (currentIndex === -1) {
+      currentIndex = getDeterministicApiKeyIndex(keyCount);
+    }
+
+    var selectedIndex = currentIndex;
+    var nextIndex = (currentIndex + 1) % keyCount;
+
+    // 4) Simpan ke ScriptCache (utama untuk round-robin pengguna biasa)
+    try {
+      scriptCache.put(GEMINI_KEY_INDEX_CACHE_KEY, String(nextIndex), GEMINI_KEY_INDEX_CACHE_TTL_SECONDS);
+    } catch (cacheErr) {
+      Logger.log('getRoundRobinApiKeyIndex: gagal update ScriptCache: ' + cacheErr);
+    }
+
+    // 5) Best-effort sync ke ScriptProperties (mungkin ditolak untuk pengguna biasa)
+    try {
+      props.setProperty('CURRENT_KEY_INDEX', String(nextIndex));
+    } catch (setErr) {
+      Logger.log('getRoundRobinApiKeyIndex: skip update ScriptProperties (permission-limited): ' + setErr);
+    }
+
+    return selectedIndex;
+  } catch (err) {
+    Logger.log('getRoundRobinApiKeyIndex: fallback deterministic sebab ralat: ' + err);
+    return getDeterministicApiKeyIndex(keyCount);
+  } finally {
+    if (lockAcquired) {
+      lock.releaseLock();
+    }
+  }
+}
+
+function getDeterministicApiKeyIndex(keyCount) {
+  if (!keyCount || keyCount <= 1) return 0;
+
+  var email = '';
+  try {
+    email = String(Session.getActiveUser().getEmail() || '')
+      .toLowerCase()
+      .trim();
+  } catch (emailErr) {
+    email = '';
+  }
+
+  var seed =
+    email || Utilities.formatDate(new Date(), Session.getScriptTimeZone() || 'Asia/Kuala_Lumpur', 'yyyy-MM-dd');
+  var hash = 0;
+  for (var i = 0; i < seed.length; i++) {
+    hash = (hash * 31 + seed.charCodeAt(i)) % 2147483647;
+  }
+
+  return Math.abs(hash) % keyCount;
+}
+
+function parseGeminiJsonText(rawText) {
+  var text = String(rawText || '').trim();
+  if (!text) {
+    throw new Error('Respons AI kosong.');
+  }
+
+  // Bersihkan code fence markdown jika ada
+  text = text.replace(/```json|```/gi, '').trim();
+
+  // Cuba parse terus dahulu
+  try {
+    return JSON.parse(text);
+  } catch (directParseError) {
+    // Cuba ekstrak blok JSON objek pertama
+    var firstBrace = text.indexOf('{');
+    var lastBrace = text.lastIndexOf('}');
+
+    if (firstBrace !== -1 && lastBrace > firstBrace) {
+      var objectCandidate = text.substring(firstBrace, lastBrace + 1);
+      try {
+        return JSON.parse(objectCandidate);
+      } catch (objectParseError) {
+        // teruskan ke throw akhir
+      }
+    }
+
+    // Cuba ekstrak blok JSON array pertama
+    var firstBracket = text.indexOf('[');
+    var lastBracket = text.lastIndexOf(']');
+    if (firstBracket !== -1 && lastBracket > firstBracket) {
+      var arrayCandidate = text.substring(firstBracket, lastBracket + 1);
+      return JSON.parse(arrayCandidate);
+    }
+
+    throw new Error('Respons AI bukan JSON sah.');
+  }
+}
+
+function callGeminiStreamGenerateContent(apiKey, modelName, promptText) {
+  var url =
+    'https://generativelanguage.googleapis.com/v1beta/models/' +
+    encodeURIComponent(modelName) +
+    ':streamGenerateContent?key=' +
+    encodeURIComponent(apiKey);
+
+  var options = {
+    method: 'post',
+    contentType: 'application/json',
+    payload: JSON.stringify({
+      contents: [
+        {
+          role: 'user',
+          parts: [{ text: String(promptText || '') }],
+        },
+      ],
+      generationConfig: {
+        responseMimeType: 'application/json',
+        thinkingConfig: {
+          thinkingLevel: 'HIGH',
+        },
+      },
+    }),
+    muteHttpExceptions: true,
+  };
+
+  var response = UrlFetchApp.fetch(url, options);
+  return {
+    code: response.getResponseCode(),
+    body: response.getContentText(),
+  };
+}
+
+function getGeminiCandidateText(chunk) {
+  if (
+    !chunk ||
+    !chunk.candidates ||
+    !chunk.candidates.length ||
+    !chunk.candidates[0].content ||
+    !chunk.candidates[0].content.parts
+  ) {
+    return '';
+  }
+
+  var parts = chunk.candidates[0].content.parts;
+  var texts = [];
+  for (var i = 0; i < parts.length; i++) {
+    if (parts[i] && typeof parts[i].text === 'string') {
+      texts.push(parts[i].text);
+    }
+  }
+  return texts.join('');
+}
+
+function extractGeminiTextFromResponseData(data) {
+  // streamGenerateContent lazimnya return array chunks
+  if (Array.isArray(data)) {
+    var combined = '';
+    for (var i = 0; i < data.length; i++) {
+      combined += getGeminiCandidateText(data[i]);
+    }
+    return combined;
+  }
+
+  // fallback: jika endpoint return object tunggal
+  return getGeminiCandidateText(data);
+}
+
+function getAdditionalAiPromptByFunction(functionType) {
+  if (!functionType) return '';
+
+  var props = PropertiesService.getScriptProperties();
+  if (functionType === 'handleGenerateAI' || functionType === 'handleGenerateAIAll') {
+    return String(props.getProperty(AI_PROMPT_PROP_GENERATE) || '');
+  }
+  if (functionType === 'handleTranslateDay') {
+    return String(props.getProperty(AI_PROMPT_PROP_TRANSLATE) || '');
+  }
+  if (functionType === 'handleMergeProcess') {
+    return String(props.getProperty(AI_PROMPT_PROP_MERGE) || '');
+  }
+
+  return '';
 }
 
 /**
@@ -478,81 +884,78 @@ function getApiKey() {
  */
 function apiCallGemini(prompt, functionType) {
   try {
+    var basePrompt = String(prompt || '').trim();
+    if (!basePrompt) {
+      return { success: false, message: 'Prompt AI tidak sah atau kosong.' };
+    }
+
     var apiKey = getApiKey();
 
     if (!apiKey) {
       throw new Error('API Key Gemini belum dikonfigurasi dalam Script Properties.');
     }
 
-    // Inject prompt tambahan jika ada (WITH SAFE WRAPPER)
+    // Inject prompt tambahan dari ScriptProperties sahaja (tanpa akses Sheet)
     var finalPrompt = prompt;
     if (functionType) {
       try {
-        var sheet = getSheetAIPrompt();
-        var additionalPrompt = '';
-
-        if (functionType === 'handleGenerateAI' || functionType === 'handleGenerateAIAll') {
-          additionalPrompt = sheet.getRange('B2').getValue() || '';
-        } else if (functionType === 'handleTranslateDay') {
-          additionalPrompt = sheet.getRange('B3').getValue() || '';
-        } else if (functionType === 'handleMergeProcess') {
-          additionalPrompt = sheet.getRange('B4').getValue() || '';
-        }
+        var additionalPrompt = getAdditionalAiPromptByFunction(functionType);
 
         // Tambahkan prompt injection jika ada
         if (additionalPrompt && additionalPrompt.trim() !== '') {
           finalPrompt = prompt + '\n\nIni maklumat tambahan untuk tugasan anda:\n' + additionalPrompt.trim();
         }
       } catch (e) {
-        Logger.log('Failed to get AI prompt customizations: ' + e.toString());
+        Logger.log('Failed to get AI prompt customizations from ScriptProperties: ' + e.toString());
         // Continue with original prompt
       }
     }
 
-    var url =
-      'https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=' + apiKey;
-
-    var options = {
-      method: 'post',
-      contentType: 'application/json',
-      payload: JSON.stringify({
-        contents: [{ parts: [{ text: finalPrompt }] }],
-        generationConfig: { responseMimeType: 'application/json' },
-      }),
-      muteHttpExceptions: true,
-    };
-
-    var response = UrlFetchApp.fetch(url, options);
-    var responseCode = response.getResponseCode();
-    var responseBody = response.getContentText();
+    var modelName = 'gemini-flash-latest';
+    var httpResult = callGeminiStreamGenerateContent(apiKey, modelName, finalPrompt);
+    var responseCode = httpResult.code;
+    var responseBody = httpResult.body;
 
     if (responseCode !== 200) {
-      throw new Error('Gemini Error (' + responseCode + '): ' + responseBody);
+      return {
+        success: false,
+        message: 'Gemini Error (' + responseCode + ') model ' + modelName + ': ' + responseBody,
+      };
     }
 
-    var data = JSON.parse(responseBody);
+    var data;
+    try {
+      data = JSON.parse(responseBody);
+    } catch (parseHttpErr) {
+      return {
+        success: false,
+        message: 'Gemini response JSON parse failed: ' + parseHttpErr,
+      };
+    }
 
-    if (
-      data.candidates &&
-      data.candidates.length > 0 &&
-      data.candidates[0].content &&
-      data.candidates[0].content.parts.length > 0
-    ) {
-      var jsonString = data.candidates[0].content.parts[0].text;
-      // Bersihkan markdown formatting jika ada
-      jsonString = jsonString.replace(/```json|```/g, '').trim();
+    var aiText = extractGeminiTextFromResponseData(data);
+    if (!aiText || !String(aiText).trim()) {
+      return {
+        success: false,
+        message: 'Tiada kandungan respons sah dari model ' + modelName + '.',
+      };
+    }
 
-      try {
-        return JSON.parse(jsonString);
-      } catch (e) {
-        // Jika bukan JSON, return teks biasa dalam format seragam
-        return { success: true, text: jsonString };
-      }
-    } else {
-      return { success: false, message: 'Tiada respons dari Gemini.' };
+    // Catat panggilan AI berjaya (senyap)
+    try {
+      trackAnalyticsEvent('ai_call');
+    } catch (e) {}
+
+    try {
+      return parseGeminiJsonText(aiText);
+    } catch (parseAiErr) {
+      return {
+        success: false,
+        message: 'Gemini respons tidak boleh diproses sebagai JSON: ' + parseAiErr,
+      };
     }
   } catch (e) {
-    console.error(e);
+    Logger.log('apiCallGemini error: ' + e.toString());
     return { success: false, message: 'Ralat Gemini: ' + e.message };
   }
 }
