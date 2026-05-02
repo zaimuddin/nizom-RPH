@@ -36,8 +36,20 @@ function apiSimpanProfil(payloadJson) {
     var payload = JSON.parse(payloadJson);
     var email = Session.getActiveUser().getEmail();
 
-    // Sanitize url_foto to prevent XSS and formula injection
-    var sanitizedUrlFoto = sanitizePhotoUrl(payload.url_foto || '');
+    // url_foto now stores file ID only (not URL)
+    // File ID format: 20+ alphanumeric/hyphen/underscore chars
+    // If it matches file ID pattern, keep as-is; otherwise sanitize as URL
+    var rawUrl = payload.url_foto || '';
+    var sanitizedUrlFoto = '';
+
+    if (rawUrl && /^[a-zA-Z0-9_-]{20,}$/.test(rawUrl)) {
+      // Looks like a file ID - keep as-is
+      sanitizedUrlFoto = rawUrl;
+    } else if (rawUrl) {
+      // Not a file ID - try to sanitize as URL
+      sanitizedUrlFoto = sanitizePhotoUrl(rawUrl) || '';
+    }
+    // If empty or neither file ID nor valid URL, leave empty
 
     // Sanitize and escape all sheet-bound fields to prevent formula injection
     var sanitizedPanggilan = escapeSheetValue(payload.panggilan || '');
@@ -162,6 +174,194 @@ function apiSimpanProfil(payloadJson) {
   } catch (e) {
     Logger.log('apiSimpanProfil error: ' + e.toString());
     return { success: false, message: 'Ralat: ' + e.message };
+  }
+}
+
+/**
+ * Upload cropped profile photo to teacher private folder and save URL to profile.
+ *
+ * @param {string} payloadJson JSON string: { imageBase64, mimeType, fileName }
+ * @returns {object} Result with saved URL
+ */
+function apiUploadProfilePhoto(payloadJson) {
+  try {
+    var payload = JSON.parse(payloadJson || '{}');
+    var imageBase64 = payload.imageBase64 || '';
+    var mimeType = String(payload.mimeType || 'image/webp').toLowerCase();
+    var inputFileName = String(payload.fileName || '').trim();
+
+    if (!imageBase64) {
+      return { success: false, message: 'Data imej tidak ditemui.' };
+    }
+
+    var allowedMime = {
+      'image/png': true,
+      'image/jpeg': true,
+      'image/jpg': true,
+      'image/webp': true,
+    };
+
+    if (!allowedMime[mimeType]) {
+      return { success: false, message: 'Format imej tidak disokong.' };
+    }
+
+    var email = Session.getActiveUser().getEmail();
+    var userInfo = getUserInfoLightweight();
+
+    if (!userInfo || !userInfo.authorized) {
+      return { success: false, message: 'Akses ditolak.' };
+    }
+
+    var teacherFolderId = userInfo.id_gdrive_folder || '';
+    if (!teacherFolderId) {
+      return {
+        success: false,
+        message: 'Folder RPH guru tidak dijumpai dalam cache. Sila minta pentadbir jalankan refreshAllUserCaches().',
+      };
+    }
+
+    var imageBytes;
+    try {
+      imageBytes = Utilities.base64Decode(imageBase64);
+    } catch (decodeError) {
+      return { success: false, message: 'Data imej tidak sah.' };
+    }
+
+    if (!imageBytes || imageBytes.length === 0) {
+      return { success: false, message: 'Data imej kosong.' };
+    }
+
+    var maxBytes = 8 * 1024 * 1024;
+    if (imageBytes.length > maxBytes) {
+      return { success: false, message: 'Saiz imej terlalu besar. Maksimum 8MB.' };
+    }
+
+    var extensionMap = {
+      'image/png': 'png',
+      'image/jpeg': 'jpg',
+      'image/jpg': 'jpg',
+      'image/webp': 'webp',
+    };
+
+    var extension = extensionMap[mimeType] || 'webp';
+    var safeEmail = String(email || 'guru').replace(/[^a-zA-Z0-9._-]/g, '_');
+    var timestamp = Utilities.formatDate(
+      new Date(),
+      Session.getScriptTimeZone() || 'Asia/Kuala_Lumpur',
+      'yyyyMMdd_HHmmss',
+    );
+    var finalFileName = inputFileName || 'foto_profil_' + safeEmail + '_' + timestamp + '.' + extension;
+
+    var blob = Utilities.newBlob(imageBytes, mimeType, finalFileName);
+
+    // Server-side enforcement: resize uploaded image to 100x100 and prefer WebP
+    // Frontend now exports WebP at 100×100 but we keep server-side resize+validation as a safety net.
+    try {
+      if (typeof ImagesService !== 'undefined' && ImagesService.newImage) {
+        var resized = ImagesService.newImage(blob).resize(100, 100).getBlob();
+        blob = resized.setName(finalFileName);
+      }
+    } catch (resizeError) {
+      Logger.log('apiUploadProfilePhoto: Image resize skipped: ' + resizeError.toString());
+    }
+
+    // Ensure final blob is WebP when possible. Best-effort fallback using getAs('image/webp').
+    try {
+      if (blob && blob.getContentType && blob.getContentType() !== 'image/webp') {
+        // Attempt a safe conversion via Blob.getAs — may or may not be supported for all runtimes
+        try {
+          var webpCandidate = blob.getAs && blob.getAs('image/webp');
+          if (webpCandidate && webpCandidate.getBytes && webpCandidate.getBytes().length > 0) {
+            webpCandidate.setName(finalFileName);
+            blob = webpCandidate;
+          } else {
+            // If conversion not available, keep original blob but log a warning
+            Logger.log(
+              'apiUploadProfilePhoto: webp conversion via getAs returned empty or unsupported; keeping original mimeType=' +
+                blob.getContentType(),
+            );
+          }
+        } catch (convErr) {
+          Logger.log('apiUploadProfilePhoto: WebP conversion fallback failed: ' + convErr.toString());
+        }
+      }
+    } catch (e) {
+      Logger.log('apiUploadProfilePhoto: WebP validation check failed: ' + e.toString());
+    }
+
+    var folder;
+    try {
+      folder = DriveApp.getFolderById(teacherFolderId);
+    } catch (folderErr) {
+      Logger.log('apiUploadProfilePhoto: Failed get folder for ' + email + ': ' + folderErr.toString());
+      return { success: false, message: 'Folder simpanan imej tidak boleh diakses.' };
+    }
+
+    var file = folder.createFile(blob);
+    file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+
+    // Store only the file ID in url_foto (lightweight, future-proof)
+    // Frontend will fetch base64 data URL on demand via ?imageId=<ID>&asBase64=1
+    var fileIdOnly = file.getId();
+    var saveRes = apiSimpanProfil(
+      JSON.stringify({
+        panggilan: userInfo.panggilan || '',
+        jawatan: userInfo.jawatan || '',
+        sapaan: userInfo.sapaan || '',
+        tema_ui: userInfo.tema_ui || 'cerah',
+        url_foto: fileIdOnly,
+      }),
+    );
+
+    if (!saveRes || !saveRes.success) {
+      return {
+        success: false,
+        message: (saveRes && saveRes.message) || 'Imej dimuat naik tetapi URL foto gagal disimpan.',
+      };
+    }
+
+    return {
+      success: true,
+      message: 'Foto profil berjaya dikemaskini.',
+      data: {
+        url_foto: fileIdOnly,
+        file_id: file.getId(),
+      },
+    };
+  } catch (error) {
+    Logger.log('apiUploadProfilePhoto error: ' + error.toString());
+    return { success: false, message: 'Ralat: ' + error.message };
+  }
+}
+
+/**
+ * Get profile photo as base64 data URL from stored Drive file ID
+ * @param {string} fileId - Drive file ID
+ * @returns {{success:boolean, dataUrl?:string, message?:string}}
+ */
+function apiGetProfilePhotoDataUrl(fileId) {
+  try {
+    var id = String(fileId || '').trim();
+    if (!id || !/^[a-zA-Z0-9_-]{20,}$/.test(id)) {
+      return { success: false, message: 'ID imej tidak sah.' };
+    }
+
+    var file = DriveApp.getFileById(id);
+    var access = file.getSharingAccess && file.getSharingAccess();
+    if (access !== DriveApp.Access.ANYONE_WITH_LINK && access !== DriveApp.Access.ANYONE) {
+      return { success: false, message: 'Akses imej tidak dibenarkan.' };
+    }
+
+    var blob = file.getBlob();
+    var mimeType = blob.getContentType() || 'image/webp';
+    var b64 = Utilities.base64Encode(blob.getBytes());
+    return {
+      success: true,
+      dataUrl: 'data:' + mimeType + ';base64,' + b64,
+    };
+  } catch (error) {
+    Logger.log('apiGetProfilePhotoDataUrl error: ' + error.toString());
+    return { success: false, message: 'Gagal memproses imej profil.' };
   }
 }
 
