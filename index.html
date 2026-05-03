@@ -234,10 +234,25 @@
     .animate-slideUp {
       animation: slideUp 0.5s ease-out forwards;
     }
+
+    .footer-telegram-link {
+      display: inline-flex;
+      align-items: center;
+      font-weight: 700;
+      color: #1d4ed8;
+      text-decoration: none;
+      border-bottom: 1px dashed rgba(29, 78, 216, 0.45);
+      transition: color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .footer-telegram-link:hover {
+      color: #1e40af;
+      border-bottom-color: rgba(30, 64, 175, 0.75);
+    }
   </style>
 </head>
 
-<body class="page-index">
+<body class="page-index nizom-theme-scope">
   <!-- Safe data injection via data attributes -->
   <div id="app-config" data-app-url="<?= appUrl ?>" data-nama-sekolah="<?!= namaSekolah ?>" style="display:none;">
   </div>
@@ -353,12 +368,21 @@
     const IconArchive = ({ size = 24, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><rect width="20" height="5" x="2" y="3" rx="1" /><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8" /><path d="M10 12h4" /></svg>`;
 
     function ModuleCard({ title, desc, icon: Icon, colorClass, btnColor, href, delay }) {
+      const iconToneMap = {
+        'bg-purple-600': { bg: 'rgba(147, 51, 234, 0.14)', fg: '#7e22ce' },
+        'bg-lime-700': { bg: 'rgba(77, 124, 15, 0.14)', fg: '#4d7c0f' },
+        'bg-fuchsia-700': { bg: 'rgba(162, 28, 175, 0.14)', fg: '#a21caf' },
+        'bg-orange-600': { bg: 'rgba(234, 88, 12, 0.14)', fg: '#c2410c' },
+        'bg-blue-800': { bg: 'rgba(30, 64, 175, 0.14)', fg: '#1e40af' },
+      };
+      const iconTone = iconToneMap[colorClass] || { bg: 'rgba(71, 85, 105, 0.14)', fg: '#334155' };
+
       return html`
         <div className=${`bg-white rounded-2xl shadow-sm hover:shadow-xl transition-all duration-300 border border-gray-100 overflow-hidden group animate-slideUp flex flex-col h-full`} style=${{ animationDelay: delay }}>
           <div className=${`h-2 w-full ${colorClass}`}></div>
           <div className="p-6 flex flex-col flex-1">
-            <div className=${`w-14 h-14 rounded-2xl ${colorClass.replace('bg-', 'bg-opacity-10 bg-')} flex items-center justify-center mb-4 group-hover:scale-110 transition-transform duration-300`}>
-              <${Icon} size=${28} className=${colorClass.replace('bg-', 'text-')} />
+            <div className="w-14 h-14 rounded-2xl flex items-center justify-center mb-4 group-hover:scale-110 transition-transform duration-300" style=${{ backgroundColor: iconTone.bg, color: iconTone.fg }}>
+              <${Icon} size=${28} className="text-current" />
             </div>
             <h3 className="text-xl font-bold text-gray-800 mb-2">${title}</h3>
             <p className="text-sm text-gray-500 leading-relaxed mb-6 flex-1">${desc}</p>
@@ -679,7 +703,7 @@ ${(() => {
           <footer className="bg-white border-t border-gray-200 py-2 mt-auto">
             <div className="max-w-5xl mx-auto px-4 flex flex-col sm:flex-row items-center gap-2 text-center sm:text-left leading-snug">
               <p className="m-0">
-                <span className="block text-xs text-gray-600 font-medium">© 2025-2026 SolusiBestariGuru (<a href="https://t.me/solusibestariguru" target="_blank" className="text-blue-600 hover:underline">t.me/solusibestariguru</a>)</span>
+                <span className="block text-xs text-gray-600 font-medium">© 2025-2026 SolusiBestariGuru (<a href="https://t.me/solusibestariguru" target="_blank" className="footer-telegram-link">t.me/solusibestariguru</a>)</span>
                 <span className="block text-xs text-gray-500 font-semibold mt-1">Aplikasi nizom RPH ini percuma untuk semua sekolah di Malaysia.</span>
                 <span className="block text-[10px] text-gray-400 mt-1">Dibangunkan oleh Ustaz Zaimuddin Hassan (Guru Bahasa Arab, SMK Padang Pak Amat, Pasir Puteh, Kelantan)</span>
               </p>

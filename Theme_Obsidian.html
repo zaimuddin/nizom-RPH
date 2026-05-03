@@ -350,6 +350,7 @@ body.nizom-theme-scope [class~="bg-indigo-300"], body.nizom-theme-scope [class~=
 [class~="bg-purple-700"] { background-color: var(--color-accent-indigo) !important; }
 body.nizom-theme-scope [class~="bg-fuchsia-600"], body.nizom-theme-scope [class~="bg-fuchsia-700"] { background-color:
 var(--color-accent-magenta) !important; }
+body.nizom-theme-scope [class~="bg-pink-500"] { background-color: var(--color-accent-rose) !important; }
 body.nizom-theme-scope [class~="bg-green-600"], body.nizom-theme-scope [class~="bg-green-700"], body.nizom-theme-scope
 [class~="bg-emerald-500"], body.nizom-theme-scope [class~="bg-emerald-600"], body.nizom-theme-scope
 [class~="bg-emerald-700"] { background-color: var(--color-accent-success) !important; }
@@ -420,6 +421,7 @@ body.nizom-theme-scope [class~="border-red-400"], body.nizom-theme-scope [class~
 body.nizom-theme-scope [class~="border-pink-100"], body.nizom-theme-scope [class~="border-rose-100"],
 body.nizom-theme-scope [class~="border-rose-200"] { border-color: var(--color-danger-soft-strong) !important; }
 body.nizom-theme-scope [class~="from-teal-600"] { --tw-gradient-from: var(--color-accent-blue-light) !important; }
+body.nizom-theme-scope [class~="from-teal-700"] { --tw-gradient-from: var(--color-accent-blue) !important; }
 body.nizom-theme-scope [class~="to-emerald-600"], body.nizom-theme-scope [class~="to-emerald-700"] { --tw-gradient-to:
 var(--color-accent-success) !important; }
 body.nizom-theme-scope [class~="hover:from-teal-700"]:hover { --tw-gradient-from: var(--color-accent-blue) !important; }
@@ -452,3 +454,477 @@ body.nizom-theme-scope [class~="focus:border-blue-400"]:focus, body.nizom-theme-
 body.nizom-theme-scope [class~="focus:border-purple-500"]:focus, body.nizom-theme-scope
 [class~="focus:border-emerald-500"]:focus, body.nizom-theme-scope [class~="focus:border-teal-500"]:focus { border-color:
 var(--color-accent-blue) !important; }
+body.page-entri .nizom-theme-root > [class~="h-screen"] { background: radial-gradient(circle at top left,
+var(--color-surface-glass-light) 0%, transparent 24%), linear-gradient(180deg, var(--color-page-bg-alt) 0%,
+var(--color-page-bg) 42%, var(--color-page-bg-2) 100%); }
+body.page-entri header[class~="flex-none"] { background: linear-gradient(180deg, var(--color-surface-glass) 0%,
+var(--color-surface-elevated) 100%) !important; border-bottom-color: var(--color-border-alt) !important; box-shadow: 0
+18px 40px -32px var(--shadow-alt), inset 0 -1px 0 var(--color-border-glass); backdrop-filter: blur(18px);
+-webkit-backdrop-filter: blur(18px); }
+body.page-entri header [class*="bg-gray-100"] { background: linear-gradient(180deg, var(--color-surface-muted) 0%,
+var(--color-surface-alt) 100%) !important; border: 1px solid var(--color-border) !important; box-shadow: inset 0 1px 0
+var(--color-border-glass), 0 10px 20px -22px var(--shadow-alt); }
+body.page-entri header [class*="bg-indigo-50/50"] { background: linear-gradient(135deg, var(--color-accent-soft) 0%,
+var(--color-success-soft) 100%) !important; border-color: var(--color-accent-soft-strong) !important; box-shadow: inset
+0 1px 0 var(--color-border-glass), 0 14px 32px -28px var(--shadow-alt); }
+body.page-entri header [class*="rounded-full"][class*="bg-white"] { box-shadow: 0 12px 24px -18px var(--shadow-alt),
+inset 0 1px 0 var(--color-border-glass); }
+body.page-entri main[class~="flex-1"] { background: radial-gradient(circle at top, var(--color-surface-glass-light) 0%,
+transparent 18%), linear-gradient(180deg, var(--color-surface) 0%, var(--color-page-bg-alt) 100%) !important; }
+body.page-entri .sticky-corner, body.page-entri .sticky-header, body.page-entri .sticky-col, body.page-entri
+.sticky-footer, body.page-entri .sticky-footer-corner { backdrop-filter: blur(14px); -webkit-backdrop-filter:
+blur(14px); box-shadow: inset 0 1px 0 var(--color-border-glass); }
+body.page-entri .sticky-corner, body.page-entri .sticky-header { background: linear-gradient(180deg,
+var(--color-surface-muted) 0%, var(--color-surface-elevated) 100%) !important; }
+body.page-entri .sticky-col, body.page-entri .sticky-footer, body.page-entri .sticky-footer-corner { background:
+linear-gradient(180deg, var(--color-surface-elevated) 0%, var(--color-surface) 100%) !important; }
+body.page-entri .sidebar-item-container, body.page-entri .day-header-container, body.page-entri .day-footer-actions {
+position: relative; }
+body.page-entri .sidebar-item-container::before, body.page-entri .day-header-container::before, body.page-entri
+.day-footer-actions::before { content: ""; position: absolute; inset: 0; border-radius: 0.9rem; background:
+linear-gradient(180deg, var(--color-surface-glass-light) 0%, transparent 100%); pointer-events: none; opacity: 0.6; }
+body.page-entri .auto-textarea { border-radius: 0.9rem; box-shadow: inset 0 1px 0 var(--color-border-glass), 0 10px 18px
+-18px var(--shadow-alt); }
+body.page-entri .floating-plus-btn > button, body.page-entri .day-footer-actions button, body.page-entri
+.day-header-container button { border: 1px solid transparent; box-shadow: 0 10px 22px -20px var(--shadow-alt); }
+body.page-entri .floating-plus-btn > button:hover, body.page-entri .day-footer-actions button:hover, body.page-entri
+.day-header-container button:hover { transform: translateY(-1px); }
+body.page-entri .rph-image-crop-stage { border: 1px solid var(--color-border-alt) !important; background:
+radial-gradient(circle at top, var(--color-surface-glass-light) 0%, transparent 28%), linear-gradient(180deg,
+var(--color-surface-muted) 0%, var(--color-surface) 100%) !important; box-shadow: inset 0 1px 0
+var(--color-border-glass); }
+body.page-entri [class*="max-w-[21cm]"][class*="text-black"] { background: #ffffff !important; color: #111827
+!important; box-shadow: 0 24px 60px -30px rgba(2, 6, 23, 0.62) !important; }
+body.page-entri [class*="max-w-[21cm]"][class*="text-black"] table, body.page-entri
+[class*="max-w-[21cm]"][class*="text-black"] td, body.page-entri [class*="max-w-[21cm]"][class*="text-black"] th,
+body.page-entri [class*="max-w-[21cm]"][class*="text-black"] tr { border-color: #111827 !important; }
+body.page-entri [class*="max-w-[21cm]"][class*="text-black"] [class~="bg-gray-200"] { background: #e5e7eb !important; }
+body.page-entri [class*="max-w-[21cm]"][class*="text-black"] [class~="bg-gray-50"] { background: #f8fafc !important; }
+body.page-entri [class*="max-w-[21cm]"][class*="text-black"] [class~="text-gray-400"] { color: #9ca3af !important; }
+
+/* ─────────────────────────────────────────────────────────────────
+§6.9 TEXT CLARITY FIXES — DARK THEMES
+Fixes: gray text range, portals, clamp text, action buttons,
+MergeModal gradient
+───────────────────────────────────────────────────────────────── */
+
+/* 6.9.1 Missing gray text range in generic bridge */
+body.nizom-theme-scope [class~="text-gray-500"],
+body.nizom-theme-scope [class~="text-gray-600"] { color: var(--color-text-subtle) !important; }
+body.nizom-theme-scope [class~="text-gray-700"] { color: var(--color-text-body) !important; --tw-text-opacity: 1; }
+body.nizom-theme-scope [class~="text-gray-800"],
+body.nizom-theme-scope [class~="text-gray-900"],
+body.nizom-theme-scope [class~="text-slate-800"],
+body.nizom-theme-scope [class~="text-slate-900"] { color: var(--color-text-heading) !important; --tw-text-opacity: 1; }
+
+/* 6.9.2 Portal menus — bg, border & scrollbar */
+body.nizom-theme-scope #dropdown-portal,
+body.nizom-theme-scope #lang-dropdown-portal,
+body.nizom-theme-scope #norph-dropdown-portal,
+body.nizom-theme-scope [id^="multiselect-portal-"] {
+background-color: var(--color-surface-elevated) !important;
+border-color: var(--color-border) !important;
+}
+body.nizom-theme-scope #dropdown-portal [class~="bg-gray-50"],
+body.nizom-theme-scope [id^="multiselect-portal-"] [class~="bg-gray-50"] {
+background-color: var(--color-surface-muted) !important;
+}
+body.nizom-theme-scope #dropdown-portal::-webkit-scrollbar-track,
+body.nizom-theme-scope #lang-dropdown-portal::-webkit-scrollbar-track,
+body.nizom-theme-scope [id^="multiselect-portal-"]::-webkit-scrollbar-track { background: var(--color-surface-muted); }
+body.nizom-theme-scope #dropdown-portal::-webkit-scrollbar-thumb,
+body.nizom-theme-scope #lang-dropdown-portal::-webkit-scrollbar-thumb,
+body.nizom-theme-scope [id^="multiselect-portal-"]::-webkit-scrollbar-thumb { background: var(--color-border-strong);
+border-radius: 4px; }
+
+/* 6.9.3 page-entri: hard-coded clamp text color overrides */
+body.page-entri .sidebar-text-clamp { color: var(--color-text-body) !important; }
+body.page-entri .day-header-text-clamp { color: var(--color-text-heading) !important; }
+
+/* 6.9.4 sticky-footer-corner buttons — restore dark saturated bg for white text */
+body.page-entri .sticky-footer-corner [class~="bg-purple-600"] { background-color: #7c3aed !important; }
+body.page-entri .sticky-footer-corner [class~="hover:bg-purple-700"]:hover { background-color: #6d28d9 !important; }
+body.page-entri .sticky-footer-corner [class~="bg-blue-600"] { background-color: #2563eb !important; }
+body.page-entri .sticky-footer-corner [class~="hover:bg-blue-700"]:hover { background-color: #1d4ed8 !important; }
+body.page-entri .sticky-footer-corner [class~="bg-green-600"] { background-color: #16a34a !important; }
+body.page-entri .sticky-footer-corner [class~="hover:bg-green-700"]:hover { background-color: #15803d !important; }
+
+/* 6.9.5 MergeModal (Gabung Masuk Teks RPH) — rich teal gradient for legible white text */
+body.page-entri [class~="from-teal-600"][class~="to-emerald-600"] {
+--tw-gradient-from: #0d9488 !important;
+--tw-gradient-to: #059669 !important;
+}
+body.page-entri [class~="hover:from-teal-700"]:hover { --tw-gradient-from: #0f766e !important; }
+body.page-entri [class~="hover:to-emerald-700"]:hover { --tw-gradient-to: #047857 !important; }
+
+/* ════════════════════════════════════════════════════════════
+§7 CONTRAST & FORM ELEMENT FIXES
+Covers: pastel badge text on dark bg, all portal hover states,
+native & custom checkbox, input/select/textarea states
+(hover, focus, disabled, active), day-color toggle grid,
+hover-text variants, disabled:bg overrides, focus:bg-white fix
+════════════════════════════════════════════════════════════ */
+
+/* 7.1 Text on pastel/soft backgrounds — ensure readable contrast */
+body.nizom-theme-scope [class~="bg-blue-50"] span,
+body.nizom-theme-scope [class~="bg-blue-100"] span,
+body.nizom-theme-scope [class~="bg-indigo-50"] span,
+body.nizom-theme-scope [class~="bg-indigo-100"] span,
+body.nizom-theme-scope [class~="bg-purple-50"] span,
+body.nizom-theme-scope [class~="bg-purple-100"] span,
+body.nizom-theme-scope [class~="bg-sky-50"] span,
+body.nizom-theme-scope [class~="bg-fuchsia-50"] span { color: var(--color-accent-blue) !important; }
+body.nizom-theme-scope [class~="bg-green-50"] span,
+body.nizom-theme-scope [class~="bg-green-100"] span,
+body.nizom-theme-scope [class~="bg-emerald-50"] span,
+body.nizom-theme-scope [class~="bg-emerald-100"] span,
+body.nizom-theme-scope [class~="bg-teal-50"] span,
+body.nizom-theme-scope [class~="bg-lime-50"] span { color: var(--color-accent-success) !important; }
+body.nizom-theme-scope [class~="bg-yellow-50"] span,
+body.nizom-theme-scope [class~="bg-amber-50"] span,
+body.nizom-theme-scope [class~="bg-amber-100"] span,
+body.nizom-theme-scope [class~="bg-orange-50"] span,
+body.nizom-theme-scope [class~="bg-orange-100"] span { color: var(--color-accent-warning) !important; }
+body.nizom-theme-scope [class~="bg-red-50"] span,
+body.nizom-theme-scope [class~="bg-red-100"] span,
+body.nizom-theme-scope [class~="bg-rose-50"] span,
+body.nizom-theme-scope [class~="bg-rose-100"] span,
+body.nizom-theme-scope [class~="bg-pink-50"] span { color: var(--color-accent-red) !important; }
+
+/* 7.2 Portal dropdown hover rows & selected state */
+body.nizom-theme-scope #dropdown-portal button:hover,
+body.nizom-theme-scope #lang-dropdown-portal button:hover,
+body.nizom-theme-scope #norph-dropdown-portal button:hover,
+body.nizom-theme-scope #multiselect-dropdown-portal button:hover,
+body.nizom-theme-scope [id^="multiselect-portal-"] button:hover,
+body.nizom-theme-scope [id^="multiselect-portal-"] div[class~="cursor-pointer"]:hover {
+background-color: var(--color-surface-hover) !important;
+color: var(--color-text-heading) !important;
+}
+body.nizom-theme-scope #multiselect-dropdown-portal div[class~="cursor-pointer"]:hover {
+background-color: var(--color-surface-hover) !important;
+color: var(--color-text-heading) !important;
+}
+/* Selected/active row in portal lists */
+body.nizom-theme-scope #dropdown-portal button[class~="bg-blue-50"],
+body.nizom-theme-scope #multiselect-dropdown-portal div[class~="bg-blue-50"],
+body.nizom-theme-scope [id^="multiselect-portal-"] div[class~="bg-blue-50"] {
+background-color: var(--color-accent-soft-strong) !important;
+color: var(--color-accent-blue) !important;
+}
+/* Toggle-grid selected item (blue-600 bg, white text — keep contrast on dark) */
+body.nizom-theme-scope #multiselect-dropdown-portal button[class~="bg-blue-600"],
+body.nizom-theme-scope [id^="multiselect-portal-"] button[class~="bg-blue-600"] {
+background-color: var(--color-accent-indigo) !important;
+color: #0f172a !important;
+}
+/* Unselected toggle-grid item hover */
+body.nizom-theme-scope #multiselect-dropdown-portal button[class~="bg-white"]:hover,
+body.nizom-theme-scope [id^="multiselect-portal-"] button[class~="bg-white"]:hover {
+background-color: var(--color-accent-soft) !important;
+border-color: var(--color-accent-blue) !important;
+}
+/* Jadual page portal - multiselect-dropdown-portal */
+body.nizom-theme-scope #multiselect-dropdown-portal {
+background-color: var(--color-surface-elevated) !important;
+border-color: var(--color-border) !important;
+}
+body.nizom-theme-scope #multiselect-dropdown-portal [class~="bg-gray-50"] {
+background-color: var(--color-surface-muted) !important;
+}
+body.nizom-theme-scope #multiselect-dropdown-portal::-webkit-scrollbar-track { background: var(--color-surface-muted); }
+body.nizom-theme-scope #multiselect-dropdown-portal::-webkit-scrollbar-thumb { background: var(--color-border-strong);
+border-radius: 4px; }
+/* Portal trigger button (trigger div for Jadual multiselect) */
+body.nizom-theme-scope [class~="border-blue-500"][class~="ring-blue-100"],
+body.nizom-theme-scope [class~="border-blue-500"][class~="ring-2"] {
+border-color: var(--color-accent-blue) !important;
+--tw-ring-color: var(--color-accent-soft-strong);
+}
+
+/* 7.3 Day-color pastel card headers in Jadual (AHAD/ISNIN/…) */
+body.nizom-theme-scope [class~="bg-red-50"][class~="border-red-100"],
+body.nizom-theme-scope [class~="bg-orange-50"][class~="border-orange-100"],
+body.nizom-theme-scope [class~="bg-green-50"][class~="border-green-100"],
+body.nizom-theme-scope [class~="bg-blue-50"][class~="border-blue-100"],
+body.nizom-theme-scope [class~="bg-purple-50"][class~="border-purple-100"],
+body.nizom-theme-scope [class~="bg-pink-50"][class~="border-pink-100"],
+body.nizom-theme-scope [class~="bg-rose-50"][class~="border-rose-100"] {
+border-color: var(--color-border) !important;
+}
+
+/* 7.4 Native form elements — input, select, textarea: hover, focus, disabled */
+body.nizom-theme-scope input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):
+hover:not(:disabled),
+body.nizom-theme-scope select:hover:not(:disabled),
+body.nizom-theme-scope textarea:hover:not(:disabled) {
+border-color: var(--color-border-strong) !important;
+background-color: var(--color-surface-elevated) !important;
+}
+body.nizom-theme-scope input:not([type="checkbox"]):not([type="radio"]):focus,
+body.nizom-theme-scope select:focus,
+body.nizom-theme-scope textarea:focus {
+background-color: var(--color-surface-elevated) !important;
+border-color: var(--color-accent-blue) !important;
+box-shadow: 0 0 0 3px var(--color-accent-soft-strong) !important;
+outline: none !important;
+}
+body.nizom-theme-scope input:disabled,
+body.nizom-theme-scope select:disabled,
+body.nizom-theme-scope textarea:disabled {
+background-color: var(--color-surface-muted) !important;
+color: var(--color-text-muted) !important;
+border-color: var(--color-border-light) !important;
+opacity: 0.6;
+cursor: not-allowed;
+}
+/* focus:bg-white override */
+body.nizom-theme-scope [class~="focus:bg-white"]:focus { background-color: var(--color-surface-elevated) !important; }
+
+/* 7.5 Tailwind utility overrides for form states */
+/* disabled:bg-indigo-300 */
+body.nizom-theme-scope [class~="disabled:bg-indigo-300"]:disabled { background-color: var(--color-surface-alt)
+!important; color: var(--color-text-muted) !important; }
+/* focus:ring-indigo-200 */
+body.nizom-theme-scope [class~="focus:ring-indigo-200"]:focus { box-shadow: 0 0 0 3px var(--color-accent-soft-strong)
+!important; }
+/* hover:bg-gray-50 inside forms and panels */
+body.nizom-theme-scope [class~="hover:bg-gray-50"]:hover { background-color: var(--color-surface-muted) !important; }
+body.nizom-theme-scope [class~="hover:bg-slate-50"]:hover { background-color: var(--color-surface-muted) !important; }
+body.nizom-theme-scope [class~="hover:bg-slate-100"]:hover { background-color: var(--color-surface-alt) !important; }
+body.nizom-theme-scope [class~="hover:bg-slate-200"]:hover { background-color: var(--color-surface-hover) !important; }
+/* hover:text-gray-700 — keep readable on dark */
+body.nizom-theme-scope [class~="hover:text-gray-700"]:hover { color: var(--color-text-body) !important; }
+body.nizom-theme-scope [class~="hover:text-slate-600"]:hover { color: var(--color-text-body) !important; }
+body.nizom-theme-scope [class~="hover:text-gray-700"][class~="group-hover:text-gray-900"]:hover { color:
+var(--color-text-heading) !important; }
+/* group-hover:text-gray-900 */
+body.nizom-theme-scope .group:hover [class~="group-hover:text-gray-900"] { color: var(--color-text-heading) !important;
+}
+
+/* 7.6 Native checkbox/radio: accent-color, focus ring, hover, checked */
+body.nizom-theme-scope input[type="checkbox"],
+body.nizom-theme-scope input[type="radio"] {
+accent-color: var(--color-checkbox-checked) !important;
+background-color: var(--color-surface) !important;
+border-color: var(--color-border-strong) !important;
+}
+body.nizom-theme-scope input[type="checkbox"]:hover:not(:disabled),
+body.nizom-theme-scope input[type="radio"]:hover:not(:disabled) {
+border-color: var(--color-accent-blue) !important;
+filter: brightness(1.12);
+}
+body.nizom-theme-scope input[type="checkbox"]:focus,
+body.nizom-theme-scope input[type="radio"]:focus {
+outline: none !important;
+box-shadow: 0 0 0 3px var(--color-accent-soft-strong) !important;
+}
+body.nizom-theme-scope input[type="checkbox"]:disabled,
+body.nizom-theme-scope input[type="radio"]:disabled {
+opacity: 0.45;
+cursor: not-allowed;
+}
+/* Tailwind accent-blue-600 override */
+body.nizom-theme-scope [class~="accent-blue-600"] { accent-color: var(--color-checkbox-checked) !important; }
+body.nizom-theme-scope input[class~="text-indigo-600"],
+body.nizom-theme-scope input[class~="text-blue-600"],
+body.nizom-theme-scope input[class~="text-red-600"] { accent-color: var(--color-checkbox-checked) !important; }
+
+/* 7.7 Custom checkbox-wrapper (RPH_Urusnizom) */
+body.nizom-theme-scope .checkbox-wrapper input:checked + div {
+background-color: var(--color-checkbox-checked) !important;
+border-color: var(--color-checkbox-checked) !important;
+}
+body.nizom-theme-scope .checkbox-wrapper input:checked + div svg { color: #0f172a !important; }
+body.nizom-theme-scope .checkbox-wrapper div {
+background-color: var(--color-surface) !important;
+border-color: var(--color-border-strong) !important;
+}
+body.nizom-theme-scope .checkbox-wrapper:hover div {
+border-color: var(--color-accent-blue) !important;
+}
+
+/* 7.8 Pantau filter dropdown row hover */
+body.nizom-theme-scope [class~="hover:bg-gray-50"][class~="cursor-pointer"] {
+background-color: var(--color-surface) !important;
+}
+body.nizom-theme-scope [class~="hover:bg-gray-50"][class~="cursor-pointer"]:hover {
+background-color: var(--color-surface-hover) !important;
+color: var(--color-text-heading) !important;
+}
+/* Filter popup bg-blue-50 + border-blue-100 ("Ingat" badge) */
+body.nizom-theme-scope [class~="text-blue-700"][class~="bg-blue-50"][class~="border-blue-100"] {
+background-color: var(--color-accent-soft) !important;
+color: var(--color-accent-blue) !important;
+border-color: var(--color-accent-soft-strong) !important;
+}
+/* Custom mini-checkbox div (w-3 h-3 border rounded) in Pantau */
+body.nizom-theme-scope div[class~="w-3"][class~="h-3"][class~="border"][class~="border-gray-300"] {
+background-color: var(--color-surface) !important;
+border-color: var(--color-border-strong) !important;
+}
+body.nizom-theme-scope div[class~="w-3"][class~="h-3"][class~="bg-blue-600"] {
+background-color: var(--color-checkbox-checked) !important;
+border-color: var(--color-checkbox-checked) !important;
+}
+
+/* 7.9 Textarea and input bg-gray-50 (email compose, MergeModal) */
+body.nizom-theme-scope textarea[class~="bg-gray-50"],
+body.nizom-theme-scope textarea[class~="bg-white"] {
+background-color: var(--color-surface) !important;
+color: var(--color-text-body) !important;
+border-color: var(--color-border) !important;
+}
+body.nizom-theme-scope textarea[class~="bg-gray-50"]:focus,
+body.nizom-theme-scope textarea[class~="bg-white"]:focus {
+background-color: var(--color-surface-elevated) !important;
+border-color: var(--color-accent-blue) !important;
+box-shadow: 0 0 0 3px var(--color-accent-soft-strong) !important;
+}
+
+/* 7.10 Info panel bg-blue-50 inside modals/forms */
+body.nizom-theme-scope [class~="bg-blue-50"][class~="border-blue-100"] {
+background-color: var(--color-accent-soft) !important;
+border-color: var(--color-accent-soft-strong) !important;
+}
+body.nizom-theme-scope [class~="bg-blue-50"][class~="border-blue-100"] [class~="text-gray-600"] {
+color: var(--color-text-body) !important;
+}
+
+/* 7.11 Date input native calendar icon — invert on dark */
+body.nizom-theme-scope input[type="date"],
+body.nizom-theme-scope input[type="time"] {
+color-scheme: dark;
+}
+
+/* 7.12 bg-slate-900 (loading overlay) */
+body.nizom-theme-scope [class~="bg-slate-900"],
+body.nizom-theme-scope [class~="bg-slate-900/50"] { background-color: var(--color-overlay-backdrop) !important; }
+
+/* ════════════════════════════════════════════════════════════
+§8 INDEX PAGE, SHARED MENU HOVER & COMPREHENSIVE SCROLLBAR FIXES
+════════════════════════════════════════════════════════════ */
+
+/* 8.1 body.page-index — Static Shell CSS overrides */
+body.page-index #static-shell {
+background-color: transparent !important;
+}
+body.page-index #static-shell .header {
+background-color: var(--color-surface-elevated) !important;
+border-bottom-color: var(--color-border) !important;
+}
+body.page-index #static-shell .brand h1 {
+color: var(--color-text-heading) !important;
+}
+body.page-index #static-shell .brand .highlight {
+color: var(--color-accent-warning) !important;
+}
+body.page-index #static-shell .brand p {
+color: var(--color-text-subtle) !important;
+}
+body.page-index #static-shell .user-info {
+background-color: var(--color-surface-muted) !important;
+border-color: var(--color-border) !important;
+}
+body.page-index #static-shell .user-info:hover {
+background-color: var(--color-surface-hover) !important;
+}
+body.page-index #static-shell .user-name {
+color: var(--color-text-heading) !important;
+}
+body.page-index #static-shell .user-role {
+color: var(--color-text-subtle) !important;
+}
+body.page-index #static-shell .user-avatar {
+background-color: var(--color-surface-alt) !important;
+border-color: var(--color-border) !important;
+color: var(--color-text-muted) !important;
+}
+body.page-index #static-shell .skeleton {
+background-color: var(--color-surface-hover) !important;
+animation: none;
+}
+
+/* 8.2 SharedModuleMenu — hover:bg-white & hover:border-gray-200 */
+body.nizom-theme-scope [class~="hover:bg-white"]:hover {
+background-color: var(--color-surface-elevated) !important;
+}
+body.nizom-theme-scope [class~="hover:border-gray-200"]:hover {
+border-color: var(--color-border) !important;
+}
+body.nizom-theme-scope [class~="border-gray-100"] {
+border-color: var(--color-border-light) !important;
+}
+
+/* 8.3 Comprehensive .custom-scrollbar + all portal scrollbars */
+
+/* Firefox */
+body.nizom-theme-scope .custom-scrollbar,
+body.nizom-theme-scope #dropdown-portal,
+body.nizom-theme-scope #class-badge-portal,
+body.nizom-theme-scope #lang-dropdown-portal,
+body.nizom-theme-scope #norph-dropdown-portal,
+body.nizom-theme-scope [id^="multiselect-portal-"],
+body.nizom-theme-scope #multiselect-dropdown-portal {
+scrollbar-width: thin !important;
+scrollbar-color: var(--color-scrollbar-thumb) var(--color-scrollbar-track) !important;
+}
+
+/* WebKit: scrollbar size */
+body.nizom-theme-scope .custom-scrollbar::-webkit-scrollbar,
+body.nizom-theme-scope #dropdown-portal::-webkit-scrollbar,
+body.nizom-theme-scope #class-badge-portal::-webkit-scrollbar,
+body.nizom-theme-scope #lang-dropdown-portal::-webkit-scrollbar,
+body.nizom-theme-scope #norph-dropdown-portal::-webkit-scrollbar,
+body.nizom-theme-scope [id^="multiselect-portal-"]::-webkit-scrollbar,
+body.nizom-theme-scope #multiselect-dropdown-portal::-webkit-scrollbar {
+width: 6px !important;
+height: 6px !important;
+}
+
+/* WebKit: track */
+body.nizom-theme-scope .custom-scrollbar::-webkit-scrollbar-track,
+body.nizom-theme-scope #dropdown-portal::-webkit-scrollbar-track,
+body.nizom-theme-scope #class-badge-portal::-webkit-scrollbar-track,
+body.nizom-theme-scope #lang-dropdown-portal::-webkit-scrollbar-track,
+body.nizom-theme-scope #norph-dropdown-portal::-webkit-scrollbar-track,
+body.nizom-theme-scope [id^="multiselect-portal-"]::-webkit-scrollbar-track,
+body.nizom-theme-scope #multiselect-dropdown-portal::-webkit-scrollbar-track {
+background: var(--color-scrollbar-track) !important;
+border-radius: 4px;
+}
+
+/* WebKit: thumb */
+body.nizom-theme-scope .custom-scrollbar::-webkit-scrollbar-thumb,
+body.nizom-theme-scope #dropdown-portal::-webkit-scrollbar-thumb,
+body.nizom-theme-scope #class-badge-portal::-webkit-scrollbar-thumb,
+body.nizom-theme-scope #lang-dropdown-portal::-webkit-scrollbar-thumb,
+body.nizom-theme-scope #norph-dropdown-portal::-webkit-scrollbar-thumb,
+body.nizom-theme-scope [id^="multiselect-portal-"]::-webkit-scrollbar-thumb,
+body.nizom-theme-scope #multiselect-dropdown-portal::-webkit-scrollbar-thumb {
+background: var(--color-scrollbar-thumb) !important;
+border-radius: 4px !important;
+border: 2px solid var(--color-scrollbar-track) !important;
+}
+
+/* WebKit: thumb hover */
+body.nizom-theme-scope .custom-scrollbar::-webkit-scrollbar-thumb:hover,
+body.nizom-theme-scope #dropdown-portal::-webkit-scrollbar-thumb:hover,
+body.nizom-theme-scope #class-badge-portal::-webkit-scrollbar-thumb:hover,
+body.nizom-theme-scope #lang-dropdown-portal::-webkit-scrollbar-thumb:hover,
+body.nizom-theme-scope #norph-dropdown-portal::-webkit-scrollbar-thumb:hover,
+body.nizom-theme-scope [id^="multiselect-portal-"]::-webkit-scrollbar-thumb:hover,
+body.nizom-theme-scope #multiselect-dropdown-portal::-webkit-scrollbar-thumb:hover {
+background: var(--color-scrollbar-thumb-hover) !important;
+}
+
+/* WebKit: corner */
+body.nizom-theme-scope .custom-scrollbar::-webkit-scrollbar-corner,
+body.nizom-theme-scope #dropdown-portal::-webkit-scrollbar-corner,
+body.nizom-theme-scope #class-badge-portal::-webkit-scrollbar-corner,
+body.nizom-theme-scope #lang-dropdown-portal::-webkit-scrollbar-corner,
+body.nizom-theme-scope #norph-dropdown-portal::-webkit-scrollbar-corner,
+body.nizom-theme-scope [id^="multiselect-portal-"]::-webkit-scrollbar-corner,
+body.nizom-theme-scope #multiselect-dropdown-portal::-webkit-scrollbar-corner {
+background: var(--color-scrollbar-track) !important;
+}
