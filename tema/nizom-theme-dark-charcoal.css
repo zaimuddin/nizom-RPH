@@ -1,0 +1,243 @@
+/*
+ * ============================================================
+ * nizom RPH — TEMA GELAP 2: CHARCOAL
+ * ============================================================
+ * Warna gelap neutral abu-arang yang bersih dan minimalis.
+ * Terinspirasi dari warna arang batu — hitam pekat dengan
+ * nada abu-abu neutral yang sedikit hangat.
+ *
+ * Cara penggunaan:
+ *   Muat selepas Tailwind CDN.
+ *   Gantikan nizom-theme-light.css dengan fail ini.
+ *
+ * Palet warna utama:
+ *   Latar: #111827 (gray-900) — abu-arang pekat
+ *   Panel: #1f2937 (gray-800) — abu-arang panel
+ *   Teks:  #f9fafb (gray-50)  — putih bersih
+ * ============================================================
+ */
+
+:root,
+.theme-charcoal {
+
+  /* ----------------------------------------------------------
+     LATAR BELAKANG HALAMAN
+     ---------------------------------------------------------- */
+  --color-page-bg:       #111827;
+  --color-page-bg-alt:   #111827;
+  --color-page-bg-2:     #0d1117;
+
+
+  /* ----------------------------------------------------------
+     PERMUKAAN / PANEL
+     ---------------------------------------------------------- */
+  --color-surface:              #1f2937;
+  --color-surface-glass:        rgba(31, 41, 55, 0.92);
+  --color-surface-glass-light:  rgba(31, 41, 55, 0.50);
+  --color-surface-frosted:      rgba(17, 24, 39, 0.88);
+  --color-surface-alt:          #1f2937;
+  --color-surface-hover:        #374151;
+  --color-surface-info-blue:    #1c2d4a;
+  --color-surface-print-light:  #2d3748;
+  --color-surface-print-mid:    #1a202c;
+  --color-surface-print-dark:   #e5e7eb;
+
+
+  /* ----------------------------------------------------------
+     SEMPADAN
+     ---------------------------------------------------------- */
+  --color-border:        #374151;
+  --color-border-alt:    #374151;
+  --color-border-light:  #1f2937;
+  --color-border-glass:  rgba(55, 65, 81, 0.60);
+  --color-border-print:  #9ca3af;
+
+
+  /* ----------------------------------------------------------
+     TEKS
+     ---------------------------------------------------------- */
+  --color-text-primary:      #f9fafb;
+  --color-text-heading:      #f3f4f6;
+  --color-text-heading-dark: #e5e7eb;
+  --color-text-body:         #d1d5db;
+  --color-text-secondary:    #9ca3af;
+  --color-text-muted:        #6b7280;
+  --color-text-subtle:       #6b7280;
+  --color-text-placeholder:  #4b5563;
+  --color-text-print-light:  #f9fafb;
+  --color-text-print-link:   #93c5fd;
+  --color-text-error:        #f87171;
+  --color-text-loading:      #6b7280;
+  --color-text-empty:        #4b5563;
+  --color-text-info-blue:    #60a5fa;
+  --color-text-hint:         #9ca3af;
+  --color-text-error-detail: #e5e7eb;
+
+
+  /* ----------------------------------------------------------
+     OVERLAY WARNA GELAP
+     ---------------------------------------------------------- */
+  --color-overlay-dark:         #0d1117;
+  --color-overlay-medium:       #4b5563;
+  --color-overlay-dark-faint:   rgba(13, 17, 23, 0.40);
+  --color-overlay-dark-subtle:  rgba(13, 17, 23, 0.50);
+
+
+  /* ----------------------------------------------------------
+     SKELETON / LOADING
+     ---------------------------------------------------------- */
+  --color-skeleton-bg:     #374151;
+  --color-spinner-track:   #1e3a6e;
+  --color-spinner-active:  #60a5fa;
+  --color-error-detail-bg: #111827;
+
+
+  /* ----------------------------------------------------------
+     SCROLLBAR
+     ---------------------------------------------------------- */
+  --color-scrollbar-track:       #111827;
+  --color-scrollbar-thumb:       #374151;
+  --color-scrollbar-thumb-hover: #4b5563;
+
+
+  /* ----------------------------------------------------------
+     CHECKBOX
+     ---------------------------------------------------------- */
+  --color-checkbox-checked: #a5b4fc;
+
+
+  /* ----------------------------------------------------------
+     BAYANG
+     ---------------------------------------------------------- */
+  --shadow-color:   rgba(0, 0, 0, 0.55);
+  --shadow-subtle:  rgba(0, 0, 0, 0.40);
+  --shadow-overlay: rgba(0, 0, 0, 0.25);
+  --shadow-alt:     rgba(0, 0, 0, 0.65);
+
+
+  /* ----------------------------------------------------------
+     AKSEN UMUM
+     ---------------------------------------------------------- */
+  --color-accent-blue:        #60a5fa;
+  --color-accent-blue-light:  #93c5fd;
+  --color-accent-indigo:      #a5b4fc;
+  --color-accent-red:         #fca5a5;
+  --color-accent-red-bright:  #fca5a5;
+  --color-accent-rose:        #fda4af;
+  --color-accent-slate:       #9ca3af;
+  --color-btn-cancel:         #9ca3af;
+  --color-btn-cancel-alt:     #94a3b8;
+
+
+  /* ----------------------------------------------------------
+     WARNA MODUL LOGO — SharedModuleMenu
+     ---------------------------------------------------------- */
+
+  /* Dashboard / Home */
+  --color-logo-index-from:   #ca8a04;
+  --color-logo-index-mid:    #7c2d12;
+  --color-logo-index-to:     #b45309;
+  --color-brand-highlight-index: #fdba74;   /* orange-300 */
+
+  /* Jadual */
+  --color-logo-jadual-from:  #a855f7;
+  --color-logo-jadual-to:    #6366f1;
+  --color-accent-jadual:     #d8b4fe;   /* purple-300 */
+
+  /* Entri */
+  --color-logo-entri-from:   #84cc16;
+  --color-logo-entri-to:     #10b981;
+  --color-accent-entri:      #bef264;   /* lime-300 */
+
+  /* Rekod */
+  --color-logo-rekod-from:   #c026d3;
+  --color-logo-rekod-to:     #7e22ce;
+  --color-accent-rekod:      #f0abfc;   /* fuchsia-300 */
+  --color-theme-rekod-from:  #e879f9;
+  --color-theme-rekod-mid:   #d946ef;
+  --color-theme-rekod-to:    #f0abfc;
+
+  /* Pantau */
+  --color-logo-pantau-from:  #f97316;
+  --color-logo-pantau-to:    #dc2626;
+  --color-accent-pantau:     #fdba74;   /* orange-300 */
+
+  /* Profil */
+  --color-logo-profil-from:  #0ea5e9;
+  --color-logo-profil-to:    #3b82f6;
+  --color-accent-profil:     #7dd3fc;   /* sky-300 */
+
+  /* Urusnizom */
+  --color-logo-urusnizom-from: #475569;
+  --color-logo-urusnizom-to:   #3b82f6;
+  --color-accent-urusnizom:    #93c5fd;   /* blue-300 */
+
+  /* Home dalam menu */
+  --color-logo-home-from:   #ca8a04;
+  --color-logo-home-mid:    #7c2d12;
+  --color-logo-home-to:     #b45309;
+  --color-accent-home:      #fcd34d;   /* amber-300 */
+
+
+  /* ----------------------------------------------------------
+     STATUS BADGES
+     ---------------------------------------------------------- */
+  --color-status-info-bg:    #1c2d4a;
+  --color-status-info-text:  #60a5fa;
+  --color-status-success-bg:   #14532d;
+  --color-status-success-text: #86efac;
+
+}
+
+
+/* ============================================================
+   Override tambahan untuk elemen tanpa CSS variables
+   ============================================================ */
+
+body {
+  color: var(--color-text-body);
+}
+
+input, textarea, select {
+  background-color: var(--color-surface) !important;
+  color: var(--color-text-body) !important;
+  border-color: var(--color-border) !important;
+}
+
+input:focus, textarea:focus, select:focus {
+  border-color: var(--color-accent-blue) !important;
+}
+
+input::placeholder, textarea::placeholder {
+  color: var(--color-text-placeholder) !important;
+}
+
+h1, h2, h3, h4, h5, h6 { color: var(--color-text-heading); }
+p { color: var(--color-text-body); }
+
+table  { border-color: var(--color-border); }
+th     { background-color: var(--color-surface-alt); color: var(--color-text-body); border-color: var(--color-border); }
+td     { background-color: var(--color-surface); color: var(--color-text-body); border-color: var(--color-border); }
+
+.swal2-popup      { background: var(--color-surface) !important; color: var(--color-text-body) !important; }
+.swal2-title      { color: var(--color-text-heading) !important; }
+.swal2-html-container { color: var(--color-text-body) !important; }
+
+#dropdown-portal,
+#multiselect-dropdown-portal > div {
+  background-color: var(--color-surface) !important;
+  border-color: var(--color-border) !important;
+  color: var(--color-text-body) !important;
+}
+
+#dropdown-portal button:hover,
+#multiselect-dropdown-portal button:hover {
+  background-color: var(--color-surface-hover) !important;
+}
+
+.sticky-col, .sticky-corner, .sticky-header {
+  background-color: var(--color-surface) !important;
+}
+
+a             { color: var(--color-accent-blue); }
+a:hover       { color: var(--color-accent-blue-light); }

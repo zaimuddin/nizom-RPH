@@ -282,11 +282,13 @@
   </style>
 </head>
 
-<body>
+<body class="page-rph page-entri nizom-theme-scope" data-nizom-page="entri">
   <!-- Hidden div for safe server-to-client data injection -->
   <div id="app-config" data-app-url="<?= appUrl ?>" data-nama-sekolah="<?= namaSekolah ?>" style="display:none;"></div>
 
-  <div id="root"></div>
+  <?!= include('SharedThemeRuntime'); ?>
+
+  <div id="root" class="nizom-theme-root"></div>
 
   <?!= include('SharedModuleMenu'); ?>
   <?!= include('SharedWeeksCacheHelper'); ?>

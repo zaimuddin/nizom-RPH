@@ -156,7 +156,7 @@ function doGet(e) {
 }
 
 function include(filename) {
-  return HtmlService.createHtmlOutputFromFile(filename).getContent();
+  return HtmlService.createTemplateFromFile(filename).evaluate().getContent();
 }
 
 // ==========================================
@@ -280,6 +280,20 @@ function sanitizePhotoRef(photoRef) {
   return sanitizePhotoUrl(value);
 }
 
+function normalizeTemaUIKey(value) {
+  var normalized = String(value || '').toLowerCase();
+  if (normalized === 'gelap' || normalized === 'dark') {
+    return 'obsidian';
+  }
+  if (normalized === 'light' || normalized === 'terang') {
+    return 'cerah';
+  }
+  if (normalized === 'cerah' || normalized === 'charcoal' || normalized === 'midnight' || normalized === 'obsidian') {
+    return normalized;
+  }
+  return 'cerah';
+}
+
 // ==========================================
 // 3. MAKLUMAT PENGGUNA
 // ==========================================
@@ -331,7 +345,7 @@ function loadUserInfoFromSheet(email) {
           ia_pentadbir_sekolah: String(row[7]).toLowerCase() === 'ya',
           ia_pengurus_nizom: String(row[8]).toLowerCase() === 'ya',
           ia_pelawat: String(row[9]).toLowerCase() === 'ya',
-          tema_ui: row[10],
+          tema_ui: normalizeTemaUIKey(row[10]),
           id_gsheet_rph: row[12],
           id_gdrive_folder: row[13],
           // NO heavy data here (schedulesSummary, school info, etc.)
@@ -386,6 +400,7 @@ function getUserInfoLightweight() {
 
   // If cache returns data, return it
   if (userInfo) {
+    userInfo.tema_ui = normalizeTemaUIKey(userInfo.tema_ui);
     return userInfo;
   }
 
@@ -491,7 +506,7 @@ function refreshAllUserCaches() {
           ia_pentadbir_sekolah: String(row[7]).toLowerCase() === 'ya',
           ia_pengurus_nizom: String(row[8]).toLowerCase() === 'ya',
           ia_pelawat: String(row[9]).toLowerCase() === 'ya',
-          tema_ui: row[10],
+          tema_ui: normalizeTemaUIKey(row[10]),
           id_gsheet_rph: row[12],
           id_gdrive_folder: row[13],
         };

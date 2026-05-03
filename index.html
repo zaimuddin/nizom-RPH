@@ -237,10 +237,12 @@
   </style>
 </head>
 
-<body>
+<body class="page-index">
   <!-- Safe data injection via data attributes -->
   <div id="app-config" data-app-url="<?= appUrl ?>" data-nama-sekolah="<?!= namaSekolah ?>" style="display:none;">
   </div>
+
+  <?!= include('SharedThemeRuntime'); ?>
 
   <!-- Static Shell - Instant Loading -->
   <div id="static-shell">
@@ -451,6 +453,20 @@
 
       const [state, dispatch] = useReducer(reducer, initialState);
       const { userData, isLoading, displayPhotoUrl, dashboardStats } = state;
+
+      useEffect(() => {
+        if (!window.nRphTheme) {
+          return;
+        }
+
+        const runtimeTheme = String(document.documentElement.getAttribute('data-nizom-theme') || '').trim();
+        const hasRuntimeTheme = runtimeTheme.length > 0;
+        const storedTheme = window.nRphTheme.getStoredTheme ? window.nRphTheme.getStoredTheme() : 'cerah';
+        const serverTheme = userData && userData.tema_ui ? userData.tema_ui : '';
+        const targetTheme = hasRuntimeTheme ? runtimeTheme : (storedTheme || serverTheme || 'cerah');
+
+        window.nRphTheme.initTheme(targetTheme);
+      }, [userData && userData.tema_ui]);
 
       const canDisplayPhoto = (url) => {
         if (!url || typeof url !== 'string') {

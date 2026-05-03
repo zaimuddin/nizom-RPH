@@ -21,8 +21,14 @@ function escapeSheetValue(value) {
  * Validate tema_ui against allowlist
  */
 function validateTemaUI(temaUi) {
-  var allowedThemes = ['cerah', 'gelap'];
-  return allowedThemes.indexOf(String(temaUi || '').toLowerCase()) !== -1 ? String(temaUi).toLowerCase() : 'cerah';
+  var allowedThemes = ['cerah', 'charcoal', 'midnight', 'obsidian'];
+  var normalized = String(temaUi || '').toLowerCase();
+
+  if (normalized === 'gelap' || normalized === 'dark') {
+    return 'obsidian';
+  }
+
+  return allowedThemes.indexOf(normalized) !== -1 ? normalized : 'cerah';
 }
 
 /**

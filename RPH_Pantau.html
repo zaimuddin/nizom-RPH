@@ -89,11 +89,13 @@
   </style>
 </head>
 
-<body>
+<body class="page-rph page-pantau nizom-theme-scope" data-nizom-page="pantau">
   <!-- Hidden div for safe server-to-client data injection -->
   <div id="app-config" data-app-url="<?= appUrl ?>" data-nama-sekolah="<?= namaSekolah ?>" style="display:none;"></div>
 
-  <div id="root"></div>
+  <?!= include('SharedThemeRuntime'); ?>
+
+  <div id="root" class="nizom-theme-root"></div>
   <?!= include('SharedModuleMenu'); ?>
   <?!= include('SharedWeeksCacheHelper'); ?>
 
@@ -488,11 +490,11 @@
                     type="checkbox"
                     checked=${!!rememberChecked}
                     onChange=${(e) => {
-                      e.stopPropagation();
-                      if (typeof onRememberChange === 'function') {
-                        onRememberChange(filterType, !!e.target.checked);
-                      }
-                    }}
+            e.stopPropagation();
+            if (typeof onRememberChange === 'function') {
+              onRememberChange(filterType, !!e.target.checked);
+            }
+          }}
                     className="h-3.5 w-3.5 rounded border-blue-500 accent-blue-600 cursor-pointer"
                   />
                   <span>Ingat</span>
@@ -576,19 +578,19 @@
                     type="checkbox"
                     checked=${!!rememberChecked}
                     onChange=${(e) => {
-                      e.stopPropagation();
-                      if (typeof onRememberChange === 'function') {
-                        onRememberChange(filterType, !!e.target.checked);
-                      }
-                    }}
+            e.stopPropagation();
+            if (typeof onRememberChange === 'function') {
+              onRememberChange(filterType, !!e.target.checked);
+            }
+          }}
                     className="h-3.5 w-3.5 rounded border-blue-500 accent-blue-600 cursor-pointer"
                   />
                   <span>Ingat</span>
                 </label>
               </div>
               ${options.map(t => {
-        const isSelected = selectedIds.includes(t.id);
-        return html`
+            const isSelected = selectedIds.includes(t.id);
+            return html`
                   <div
                     key=${t.id}
                     onClick=${() => toggleTeacher(t.id)}
@@ -600,7 +602,7 @@
                     ${t.name}
                   </div>
                 `;
-      })}
+          })}
             </div>
           `}
         </div>
