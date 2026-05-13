@@ -1,0 +1,169 @@
+<script type="text/plain" id="nizom-theme-css-cerah">
+<?!= include('Theme_Cerah') ?>
+</script>
+<script type="text/plain" id="nizom-theme-css-charcoal">
+<?!= include('Theme_Charcoal') ?>
+</script>
+<script type="text/plain" id="nizom-theme-css-midnight">
+<?!= include('Theme_Midnight') ?>
+</script>
+<script type="text/plain" id="nizom-theme-css-obsidian">
+<?!= include('Theme_Obsidian') ?>
+</script>
+
+<script>
+  (function (global) {
+    var STORAGE_KEY = 'nizom-tema-ui';
+    var STYLE_ID = 'nizom-theme-style';
+    var ALLOWED_THEMES = ['cerah', 'charcoal', 'midnight', 'obsidian'];
+    var serverPersistTimer = null;
+
+    function normalizeThemeName(themeName) {
+      var raw = String(themeName || '').trim().toLowerCase();
+      var legacyMap = {
+        gelap: 'obsidian',
+        dark: 'obsidian',
+        light: 'cerah',
+        terang: 'cerah',
+      };
+      var normalized = legacyMap[raw] || raw;
+      return ALLOWED_THEMES.indexOf(normalized) !== -1 ? normalized : 'cerah';
+    }
+
+    function getThemeCss(themeName) {
+      var normalized = normalizeThemeName(themeName);
+      var node = document.getElementById('nizom-theme-css-' + normalized);
+      if (!node || !node.textContent) {
+        return '';
+      }
+      return node.textContent;
+    }
+
+    function ensureThemeStyleElement() {
+      var styleNode = document.getElementById(STYLE_ID);
+      if (styleNode) {
+        if (styleNode.parentNode !== document.head) {
+          document.head.appendChild(styleNode);
+        }
+        return styleNode;
+      }
+
+      styleNode = document.createElement('style');
+      styleNode.id = STYLE_ID;
+      document.head.appendChild(styleNode);
+      return styleNode;
+    }
+
+    function markThemeOnDocument(themeName) {
+      var normalized = normalizeThemeName(themeName);
+      var root = document.documentElement;
+      var body = document.body;
+
+      root.setAttribute('data-nizom-theme', normalized);
+      if (body) {
+        body.classList.remove('theme-cerah', 'theme-charcoal', 'theme-midnight', 'theme-obsidian');
+        body.classList.add('theme-' + normalized);
+      }
+      return normalized;
+    }
+
+    function applyTheme(themeName, options) {
+      var normalized = normalizeThemeName(themeName);
+      var opts = options || {};
+      var cssText = getThemeCss(normalized) || getThemeCss('cerah');
+      var styleNode = ensureThemeStyleElement();
+
+      if (!cssText) {
+        return 'cerah';
+      }
+
+      styleNode.textContent = cssText;
+      // Keep theme style at the end of <head> so overrides win against deferred style injections.
+      if (styleNode.parentNode === document.head) {
+        document.head.appendChild(styleNode);
+      }
+      markThemeOnDocument(normalized);
+
+      if (opts.persistLocal !== false) {
+        try {
+          localStorage.setItem(STORAGE_KEY, normalized);
+        } catch (storageError) {
+          // Ignore localStorage errors in restrictive environments.
+        }
+      }
+
+      global.__nizomActiveTheme = normalized;
+      if (global.dispatchEvent && typeof global.CustomEvent === 'function') {
+        global.dispatchEvent(
+          new CustomEvent('nizom-theme-changed', {
+            detail: { theme: normalized },
+          }),
+        );
+      }
+      return normalized;
+    }
+
+    function getStoredTheme() {
+      try {
+        return normalizeThemeName(localStorage.getItem(STORAGE_KEY));
+      } catch (storageError) {
+        return 'cerah';
+      }
+    }
+
+    function persistThemeToServer(themeName, userData) {
+      if (!userData || !window.google || !window.google.script || !window.google.script.run) {
+        return;
+      }
+
+      if (serverPersistTimer) {
+        clearTimeout(serverPersistTimer);
+      }
+
+      serverPersistTimer = setTimeout(function () {
+        var payload = {
+          panggilan: userData.panggilan || '',
+          jawatan: userData.jawatan || '',
+          sapaan: userData.sapaan || '',
+          url_foto: userData.url_foto || '',
+          tema_ui: normalizeThemeName(themeName),
+        };
+
+        try {
+          window.google.script.run
+            .withFailureHandler(function () { })
+            .apiSimpanProfil(JSON.stringify(payload));
+        } catch (e) {
+          // No-op on persistence failure; local state remains applied.
+        }
+      }, 250);
+    }
+
+    function initTheme(preferredTheme) {
+      var normalized = normalizeThemeName(preferredTheme || getStoredTheme());
+      return applyTheme(normalized, { persistLocal: true });
+    }
+
+    initTheme();
+
+    // Re-apply once deferred scripts/styles settle (Tailwind CDN injects styles after initial parse).
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', function () {
+        initTheme(getStoredTheme());
+      });
+    } else {
+      setTimeout(function () {
+        initTheme(getStoredTheme());
+      }, 0);
+    }
+
+    global.nRphTheme = {
+      ALLOWED_THEMES: ALLOWED_THEMES.slice(),
+      normalizeThemeName: normalizeThemeName,
+      getStoredTheme: getStoredTheme,
+      applyTheme: applyTheme,
+      initTheme: initTheme,
+      persistThemeToServer: persistThemeToServer,
+    };
+  })(window);
+</script>

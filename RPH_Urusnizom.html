@@ -68,16 +68,18 @@
   </style>
 </head>
 
-<body>
+<body class="page-rph page-urusnizom nizom-theme-scope" data-nizom-page="urusnizom">
   <!-- Hidden div for safe server-to-client data injection -->
   <div id="app-config" data-app-url="<?= appUrl ?>" data-nama-sekolah="<?= namaSekolah ?>" style="display:none;"></div>
+
+  <?!= include('SharedThemeRuntime'); ?>
 
   <!-- Safe JSON injection -->
   <script id="user-data-json"
     type="application/json"><?!= typeof jsonUserData !== 'undefined' ? jsonUserData : '{}' ?></script>
 
   <!-- React Root - This will hold the full app -->
-  <div id="root" style="margin-top: 4rem;"></div>
+  <div id="root" class="nizom-theme-root" style="margin-top: 4rem;"></div>
 
   <?!= include('SharedModuleMenu'); ?>
 

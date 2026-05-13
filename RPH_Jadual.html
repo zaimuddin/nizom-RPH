@@ -90,12 +90,14 @@
   </style>
 </head>
 
-<body>
+<body class="page-rph page-jadual nizom-theme-scope" data-nizom-page="jadual">
   <!-- Safe data injection via data attributes -->
   <div id="app-config" data-app-url="<?!= appUrl ?>" data-nama-sekolah="<?= namaSekolah ?>" style="display:none;">
   </div>
 
-  <div id="root"></div>
+  <?!= include('SharedThemeRuntime'); ?>
+
+  <div id="root" class="nizom-theme-root"></div>
 
   <!-- Loading fallback (shown if React fails to load) -->
   <div id="fallback-loading"

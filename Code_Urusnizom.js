@@ -533,7 +533,7 @@ function registerTeacherAsOwner_(payload) {
     }
   }
 
-  var newRow = [newEmail, newName, 'Cikgu', 'Guru', 'Hai', '', '', '', '', '', 'Cerah', 'ya', '', '', ''];
+  var newRow = [newEmail, newName, 'Cikgu', 'Guru', 'Hai', '', '', '', '', '', 'cerah', 'ya', '', '', ''];
 
   sheet.appendRow(newRow);
   var newRowIndex = sheet.getLastRow();
