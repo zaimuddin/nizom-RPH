@@ -85,15 +85,15 @@
     }
 
     .bg-theme-rekod {
-      background: linear-gradient(to bottom, #cb60b3 0%, #ad1283 50%, #de47ac 100%);
+      background: linear-gradient(to bottom, var(--color-theme-rekod-from, #cb60b3) 0%, var(--color-theme-rekod-mid, #ad1283) 50%, var(--color-theme-rekod-to, #de47ac) 100%);
     }
 
     .text-theme-rekod {
-      color: #ad1283;
+      color: var(--color-theme-rekod-mid, #ad1283);
     }
 
     .border-theme-rekod {
-      border-color: #ad1283;
+      border-color: var(--color-theme-rekod-mid, #ad1283);
     }
 
     #root:empty {
