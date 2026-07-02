@@ -1461,13 +1461,19 @@
               setWithExpiry(cacheKey, { url: res.url, id: res.id, name: res.name }, 3600);
               setProcessingModalData({ status: 'success', url: res.url, id: res.id, name: res.name, teacher: teacher, weekObj: currentWeekObj, mode: mode });
             } else {
-              setProcessingModalData({ status: 'error', message: res.message, teacher: teacher, weekObj: currentWeekObj, mode: mode });
+              setProcessingModalData({ status: 'error', message: res.error || res.message, teacher: teacher, weekObj: currentWeekObj, mode: mode });
             }
           })
           .withFailureHandler((err) => {
             setProcessingModalData({ status: 'error', message: err.message || "Ralat rangkaian.", teacher: teacher, weekObj: currentWeekObj, mode: mode });
           })
-          .createRphDoc(teacher.emel_guru || teacher.email, weekLabel, dateRange, teacher.nama_guru || teacher.name, flatRPH);
+          .apiGenerateRphDoc(JSON.stringify({
+            teacherEmail: teacher.emel_guru || teacher.email,
+            weekLabel: weekLabel,
+            weekDateRange: dateRange,
+            teacherName: teacher.nama_guru || teacher.name,
+            rphList: flatRPH
+          }));
       };
 
       const renderRows = useMemo(() => {

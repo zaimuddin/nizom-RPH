@@ -1921,6 +1921,60 @@
               ? 'Semua pengesahan bagi guru ini gagal diproses.'
               : `${failedItems.length} pengesahan gagal diproses untuk guru ini.`,
           );
+        }).then(() => {
+          // ⭐ BACKGROUND GENERATION: Selepas verification selesai untuk guru ini, jika shouldVerifyAll = true,
+          // generate RphDoc untuk guru ini sahaja di background
+          if (!shouldVerifyAll) return; // Skip jika unverifying
+
+          const currentWeekObj = weeks.find(w => w.value === selectedWeek);
+          if (!currentWeekObj) return;
+
+          const weekLabel = currentWeekObj.value.replace('week-', 'M');
+          let dateRange = "Minggu Ini";
+          if (currentWeekObj.label) {
+            const parts = currentWeekObj.label.split(':');
+            if (parts.length > 1) dateRange = parts[1].trim();
+          }
+
+          // Prepare RPH data untuk guru ini sahaja
+          const teacherRPH = getTeacherWeekGrid(teacher.id);
+          const flatRPH = [];
+          const dayOrder = [0, 1, 2, 3, 4, 5, 6];
+          dayOrder.forEach(dIdx => {
+            if (teacherRPH[dIdx]) {
+              flatRPH.push(...teacherRPH[dIdx]);
+            }
+          });
+
+          // BACKGROUND GENERATION tanpa modal (hanya untuk guru ini)
+          console.log('BACKGROUND: Memulai pre-generation RphDoc untuk guru ' + teacher.name + ' minggu ' + weekLabel);
+
+          if (window.google && window.google.script) {
+            google.script.run
+              .withSuccessHandler((res) => {
+                if (res && res.success) {
+                  console.log('BACKGROUND: Pre-generation selesai untuk ' + teacher.name + ' - ' + res.message);
+                } else {
+                  console.warn('BACKGROUND: Pre-generation gagal - ' + (res ? res.message : 'Unknown error'));
+                }
+              })
+              .withFailureHandler((err) => {
+                console.error('BACKGROUND: Pre-generation error - ' + err.message);
+              })
+              .apiPreGenerateRphDocsForWeek(JSON.stringify({
+                weekLabel: weekLabel,
+                weekDateRange: dateRange,
+                teachers: [{
+                  email: teacher.email,
+                  nama_guru: teacher.name
+                }],
+                rphListByTeacher: {
+                  [teacher.email]: flatRPH
+                }
+              }));
+          } else {
+            console.log('BACKGROUND: Skipped (local development mode)');
+          }
         });
       };
 
@@ -2229,7 +2283,13 @@
               mode: mode
             });
           })
-          .createRphDoc(teacher.email, weekLabel, dateRange, teacher.name, flatRPH);
+          .apiGenerateRphDoc(JSON.stringify({
+            teacherEmail: teacher.email,
+            weekLabel: weekLabel,
+            weekDateRange: dateRange,
+            teacherName: teacher.name,
+            rphList: flatRPH
+          }));
       };
 
       const renderRows = useMemo(() => {

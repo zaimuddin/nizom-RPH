@@ -27,3 +27,6 @@ desktop.ini
 /.github/
 /tests/
 DSKP.md
+/graphify-out/
+.graphify_cached.json
+.graphify_uncached.txt

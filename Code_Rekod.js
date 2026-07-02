@@ -338,10 +338,48 @@ function apiSyncRPH(payloadJson) {
  */
 
 /**
+ * Semak sama ada pengguna semasa boleh mengakses folder guru lain.
+ * Kebenaran diberikan kepada:
+ * - Guru sendiri (emel sama)
+ * - ia_pengesah_rph (Pengesah RPH)
+ * - ia_pentadbir_sekolah (Pentadbir Sekolah)
+ * - ia_pengurus_nizom (Pengurus nizom)
+ *
+ * @param {string} targetTeacherEmail - Email guru sasaran
+ * @return {boolean} true jika mempunyai kebenaran, false jika tidak
+ */
+function canAccessTeacherFolder(targetTeacherEmail) {
+  var currentUserEmail = Session.getActiveUser().getEmail();
+
+  // Guru boleh mengakses folder sendiri
+  if (currentUserEmail.toLowerCase() === targetTeacherEmail.toLowerCase()) {
+    return true;
+  }
+
+  // Dapatkan maklumat pengguna semasa
+  var userInfo = getUserInfoLightweight();
+
+  // Semak kebenaran admin/pengesah
+  if (userInfo.ia_pengesah_rph || userInfo.ia_pentadbir_sekolah || userInfo.ia_pengurus_nizom) {
+    return true;
+  }
+
+  return false;
+}
+
+/**
  * Menjana Google Doc untuk RPH mingguan guru mengikut templat
  */
 function createRphDoc(teacherEmail, weekLabel, weekDateRange, teacherName, rphList) {
   try {
+    // ⭐ PEMERIKSAAN KEBENARAN: Pastikan pengguna mempunyai hak mengakses folder guru ini
+    if (!canAccessTeacherFolder(teacherEmail)) {
+      throw new Error(
+        'Anda tidak mempunyai kebenaran untuk mengakses folder guru ini. ' +
+          'Hanya Pengesah RPH, Pentadbir Sekolah, atau Pengurus nizom yang boleh menghasilkan dokumen untuk guru lain.',
+      );
+    }
+
     // 1. Dapatkan Folder RPH Guru
     var folderId = getTeacherFolderId(teacherEmail);
     var parentFolder;
@@ -484,6 +522,133 @@ function createRphDoc(teacherEmail, weekLabel, weekDateRange, teacherName, rphLi
     };
   } catch (e) {
     return { success: false, message: 'Ralat Create Doc: ' + e.message };
+  }
+}
+
+/**
+ * API: Hasilkan Dokumen RPH (dengan pemeriksaan kebenaran)
+ * Ini adalah wrapper API yang boleh dipanggil dari frontend
+ * dengan keselamatan dan pemeriksaan kebenaran penuh.
+ *
+ * @param {string} payloadJson - JSON string containing:
+ *   - teacherEmail: Email guru
+ *   - weekLabel: Label minggu (e.g., "M1")
+ *   - weekDateRange: Julat tarikh (e.g., "3-7 Jan")
+ *   - teacherName: Nama guru
+ *   - rphList: Senarai RPH
+ *
+ * @return {object} { success, data: {url, id, name}, error }
+ */
+function apiGenerateRphDoc(payloadJson) {
+  try {
+    var payload = JSON.parse(payloadJson);
+
+    // Validasi input
+    if (!payload.teacherEmail || !payload.weekLabel || !payload.rphList) {
+      return {
+        success: false,
+        error: 'Parameter tidak lengkap (teacherEmail, weekLabel, rphList diperlukan)',
+      };
+    }
+
+    // Panggil createRphDoc dengan pemeriksaan kebenaran
+    var result = createRphDoc(
+      payload.teacherEmail,
+      payload.weekLabel,
+      payload.weekDateRange || '',
+      payload.teacherName || '',
+      payload.rphList || [],
+    );
+
+    return result;
+  } catch (error) {
+    return {
+      success: false,
+      error: error.message || 'Ralat menghasilkan dokumen RPH',
+    };
+  }
+}
+
+/**
+ * API: Janakankan dokumen RPH di background untuk semua guru (gunakan untuk pre-generation)
+ * Ini dipanggil ketika pengesah klik "Sah semua RPH" untuk pre-generate dokumen
+ * supaya lebih pantas apabila user klik "Muat Turun" atau "Emel" kemudian.
+ *
+ * @param {string} weekLabel - Label minggu (e.g., "M1")
+ * @param {string} weekDateRange - Julat tarikh
+ * @param {Array} teachers - Array guru {email, nama_guru}
+ *
+ * @return {object} {success, count, message}
+ */
+function apiPreGenerateRphDocsForWeek(payloadJson) {
+  try {
+    var payload = JSON.parse(payloadJson);
+
+    if (!payload.weekLabel || !payload.weekDateRange || !Array.isArray(payload.teachers)) {
+      return {
+        success: false,
+        count: 0,
+        message: 'Parameter tidak lengkap',
+      };
+    }
+
+    var weekLabel = payload.weekLabel;
+    var weekDateRange = payload.weekDateRange;
+    var teachers = payload.teachers;
+    var successCount = 0;
+    var failureCount = 0;
+
+    // Loop setiap guru
+    teachers.forEach(function (teacher) {
+      if (!teacher || !teacher.email) {
+        return;
+      }
+
+      try {
+        // Semak kebenaran
+        if (!canAccessTeacherFolder(teacher.email)) {
+          Logger.log('SKIP: Tiada kebenaran untuk folder ' + teacher.email);
+          failureCount++;
+          return;
+        }
+
+        // Generate dokumen (ini akan check jika sudah wujud, jika wujud akan skip)
+        var rphList = payload.rphListByTeacher ? payload.rphListByTeacher[teacher.email] || [] : [];
+
+        var result = createRphDoc(
+          teacher.email,
+          weekLabel,
+          weekDateRange,
+          teacher.nama_guru || teacher.name || 'Guru',
+          rphList,
+        );
+
+        if (result.success) {
+          successCount++;
+          Logger.log('SUCCESS: Dokumen dijana untuk ' + teacher.email + ' (' + result.id + ')');
+        } else {
+          failureCount++;
+          Logger.log('FAIL: Dokumen gagal untuk ' + teacher.email + ': ' + result.message);
+        }
+      } catch (teacherError) {
+        failureCount++;
+        Logger.log('ERROR: Gagal untuk guru ' + teacher.email + ': ' + teacherError.toString());
+      }
+    });
+
+    return {
+      success: true,
+      count: successCount,
+      totalTeachers: teachers.length,
+      failureCount: failureCount,
+      message: 'Pre-generation selesai: ' + successCount + ' dokumen berjaya dijana dari ' + teachers.length + ' guru.',
+    };
+  } catch (error) {
+    return {
+      success: false,
+      count: 0,
+      message: 'Ralat dalam pre-generation: ' + error.message,
+    };
   }
 }
 

@@ -1,240 +1,200 @@
-<h1>nizom RPH - Sistem Pengurusan Rancangan Pengajaran Harian Digital</h1>
-<p><strong>nizom RPH</strong> adalah sebuah aplikasi web (Web App) berasaskan persekitaran <em>Google Apps Script</em>
-    (GAS) yang direka khusus untuk mendigitalkan proses penulisan, penyimpanan, dan pemantauan Rancangan Pengajaran
-    Harian (RPH) bagi guru-guru di sekolah Malaysia.</p>
-<p>Sistem ini menggabungkan kuasa <strong>Google Sheets</strong> sebagai pangkalan data belakang, <strong>React</strong>
-    untuk antaramuka pengguna yang dinamik, dan integrasi <strong>Gemini AI</strong> untuk membantu penulisan objektif
-    pembelajaran secara pintar.</p>
-<h2>🌟 Ciri-ciri Utama</h2>
-<p>Sistem ini dibahagikan kepada empat modul utama yang saling berhubung:</p>
-<h3>1. Papan Pemuka (Dashboard)</h3>
-<p>Halaman utama yang moden dan responsif, memaparkan ringkasan aktiviti guru.</p>
-<ul>
-    <li>
-        <p><strong>Navigasi Pantas:</strong> Akses terus ke modul Jadual, Entri RPH, dan Pemantauan.</p>
-    </li>
-    <li>
-        <p><strong>Statistik Semasa:</strong> Paparan widget untuk jumlah RPH selesai, status penghantaran guru, dan
-            statistik pengesahan pentadbir.</p>
-    </li>
-    <li>
-        <p><strong>Antaramuka:</strong> Dibina menggunakan Tailwind CSS untuk pengalaman visual yang kemas.</p>
-    </li>
-</ul>
-<h3>2. Pengurusan Jadual (<code>RPH_Jadual</code>)</h3>
-<p>Modul konfigurasi awal bagi guru menetapkan jadual waktu mingguan mereka.</p>
-<ul>
-    <li>
-        <p><strong>Grid Interaktif:</strong> Membolehkan guru menyusun subjek mengikut slot masa dan hari.</p>
-    </li>
-    <li>
-        <p><strong>Simpanan Awan:</strong> Data jadual disimpan secara kekal dan dipanggil semula apabila guru ingin
-            menulis RPH mingguan.</p>
-    </li>
-    <li>
-        <p><strong>Logik Validasi:</strong> Memastikan tiada pertindihan masa dalam penyusunan jadual.</p>
-    </li>
-</ul>
-<h3>3. Penulisan RPH Pintar (<code>RPH_Entri</code>)</h3>
-<p>Nadi utama aplikasi ini di mana guru menulis kandungan pengajaran.</p>
-<ul>
-    <li>
-        <p><strong>Integrasi AI (Gemini):</strong> Menggunakan <code>Google Gemini 2.5 Flash</code> untuk menjana
-            cadangan aktiviti atau objektif pembelajaran berdasarkan topik yang dimasukkan.</p>
-    </li>
-    <li>
-        <p><strong>Sistem Grid:</strong> Paparan harian yang intuitif.</p>
-    </li>
-    <li>
-        <p><strong>Fungsi Lanjutan:</strong></p>
-        <ul>
-            <li>
-                <p><em>Copy/Paste:</em> Menyalin perancangan dari hari lain dengan satu klik.</p>
-            </li>
-            <li>
-                <p><em>Merge Cells:</em> Menggabungkan slot masa untuk kelas yang panjang (double period).</p>
-            </li>
-            <li>
-                <p><em>Auto-Save:</em> Mekanisme penyimpanan data automatik ke Google Sheets.</p>
-            </li>
-        </ul>
-    </li>
-</ul>
-<h3>4. Pemantauan &amp; Analisis (<code>RPH_Pantau</code>)</h3>
-<p>Modul khusus untuk Pentadbir Sekolah (Guru Besar/Penolong Kanan).</p>
-<ul>
-    <li>
-        <p><strong>Semakan Status:</strong> Melihat senarai guru yang telah menghantar RPH.</p>
-    </li>
-    <li>
-        <p><strong>Ringkasan Mingguan:</strong> Analisis data penghantaran secara kolektif.</p>
-    </li>
-    <li>
-        <p><strong>Cetakan/Laporan:</strong> (Fungsi asas disediakan dalam struktur HTML untuk pengembangan lanjut).</p>
-    </li>
-</ul>
-<h2>🛠 Teknologi &amp; Seni Bina</h2>
-<p>Aplikasi ini menggunakan pendekatan <em>Serverless</em> sepenuhnya di atas infrastruktur Google.</p>
-<p>| <strong>Komponen</strong> | <strong>Teknologi</strong> | <strong>Keterangan</strong> |
-    | <strong>Backend</strong> | Google Apps Script (V8 Runtime) | Menguruskan routing (<code>doGet</code>), API
-    dalaman, dan logik pelayan. |
-    | <strong>Frontend</strong> | React &amp; ReactDOM (UMD, CDN) | Digunakan melalui CDN (UMD bundle) untuk membolehkan <em>State
-        Management</em> yang kompleks tanpa proses <em>build</em>. |
-    | <strong>Penggayaan</strong> | Tailwind CSS (CDN) | Rangka kerja CSS utiliti untuk reka bentuk UI yang pantas dan
-    responsif. |
-    | <strong>Pangkalan Data</strong> | Google Sheets | Menyimpan data guru, jadual, dan rekod RPH. |
-    | <strong>AI Engine</strong> | Google Gemini API | Model <code>gemini-2.5-flash</code> dipanggil melalui
-    <code>UrlFetchApp</code> untuk respons pantas. |
-    | <strong>Ikon</strong> | Lucide React / Inline SVG | Ikon vektor ringan untuk antaramuka. |</p>
-<h2>📋 Prasyarat Pemasangan</h2>
-<p>Sebelum menggunakan kod ini, pastikan anda mempunyai akses kepada:</p>
-<ol>
-    <li>
-        <p>Akaun Google (Workspace atau Peribadi).</p>
-    </li>
-    <li>
-        <p>Google Sheets (sebagai Pangkalan Data).</p>
-    </li>
-    <li>
-        <p>API Key daripada <a href="https://aistudio.google.com/" title="null" class="docs-creator">Google AI
-                Studio</a> untuk fungsi Gemini.</p>
-    </li>
-</ol>
-<h2>🚀 Panduan Pemasangan (Deployment)</h2>
-<p>Ikuti langkah-langkah ini untuk memasang sistem nizom RPH di persekitaran Google Apps Script anda:</p>
-<h3>Langkah 1: Persediaan Google Sheet</h3>
-<p>Sediakan satu Google Sheet baharu dengan tab-tab berikut (cadangan struktur):</p>
-<ul>
-    <li>
-        <p><code>SenaraiGuru</code>: Lajur untuk Nama, Emel (untuk pengesahan log masuk), dan Jawatan.</p>
-    </li>
-    <li>
-        <p><code>DataJadual</code>: Untuk menyimpan data JSON jadual waktu.</p>
-    </li>
-    <li>
-        <p><code>DataRPH</code>: Untuk menyimpan rekod harian RPH.</p>
-    </li>
-</ul>
-<h3>Langkah 2: Persediaan Skrip</h3>
-<ol>
-    <li>
-        <p>Buka Google Sheet tersebut, pergi ke <strong>Extensions &gt; Apps Script</strong>.</p>
-    </li>
-    <li>
-        <p>Salin kandungan fail berikut ke dalam editor GAS:</p>
-        <ul>
-            <li>
-                <p><code>Code.js</code> (Fail pelayan utama).</p>
-            </li>
-            <li>
-                <p>Buat fail HTML baharu untuk: <code>index.html</code>, <code>RPH_Jadual.html</code>,
-                    <code>RPH_Entri.html</code>, <code>RPH_Pantau.html</code>.</p>
-            </li>
-        </ul>
-    </li>
-    <li>
-        <p>Pastikan nama fail adalah tepat seperti dalam kod <code>Code.js</code> fungsi <code>doGet</code>.</p>
-    </li>
-</ol>
-<h3>Langkah 3: Konfigurasi API Key</h3>
-<p>Untuk membolehkan fungsi AI, anda perlu menetapkan <em>Script Properties</em>:</p>
-<ol>
-    <li>
-        <p>Di editor Apps Script, pergi ke <strong>Project Settings</strong> (ikon gear).</p>
-    </li>
-    <li>
-        <p>Skrol ke bawah ke bahagian <strong>Script Properties</strong>.</p>
-    </li>
-    <li>
-        <p>Klik <strong>Add script property</strong>.</p>
-        <ul>
-            <li>
-                <p><strong>Property:</strong> <code>GEMINI_API_KEY</code></p>
-            </li>
-            <li>
-<p><strong>Value:</strong> <code>&lt;API Key Gemini anda di sini&gt;</code></p>
-        </ul>
-    </li>
-    <li>
-        <p>Klik <strong>Save</strong>.</p>
-    </li>
-</ol>
-<h3>Langkah 4: Penerbitan (Deploy)</h3>
-<ol>
-    <li>
-        <p>Klik butang <strong>Deploy</strong> &gt; <strong>New deployment</strong> untuk deployment UI utama.</p>
-    </li>
-    <li>
-        <p>Pilih jenis <strong>Web app</strong>.</p>
-    </li>
-    <li>
-        <p>Tetapkan konfigurasi:</p>
-        <ul>
-            <li>
-                <p><em>Description:</em> Versi 1.0</p>
-            </li>
-            <li>
-                <p><em>Execute as:</em> <strong>User accessing the web app</strong> (Penting untuk merekod emel guru
-                    yang log masuk).</p>
-            </li>
-            <li>
-                <p><em>Who has access:</em> <strong>Anyone with Google Account</strong> (atau domain sekolah anda).</p>
-            </li>
-        </ul>
-    </li>
-    <li>
-        <p>Klik <strong>Deploy</strong> dan salin URL yang diberikan.</p>
-    </li>
-    <li>
-        <p>Ulang sekali lagi untuk deployment kedua khas owner relay:</p>
-        <ul>
-            <li>
-                <p><em>Description:</em> Owner Relay</p>
-            </li>
-            <li>
-                <p><em>Execute as:</em> <strong>Me (Owner)</strong></p>
-            </li>
-            <li>
-                <p><em>Who has access:</em> <strong>Anyone within domain</strong> atau tetapan domain sekolah yang setara.</p>
-            </li>
-        </ul>
-    </li>
-    <li>
-        <p>Di Apps Script editor, jalankan fungsi <strong>setupOwnerRelayDeployment('URL_OWNER_RELAY')</strong>.</p>
-    </li>
-    <li>
-        <p>Fungsi setup ini akan menyimpan URL owner relay ke <strong>ScriptProperties</strong> dan <strong>ScriptCache</strong>, kemudian terus menjalankan audit untuk membuang editor guru pada Sheet Utama supaya semua mutasi Pantau/Urusnizom hanya melalui owner relay.</p>
-    </li>
-</ol>
-<h2>🔒 Struktur Keselamatan</h2>
-<h3>Pengesahan Pengguna</h3>
-<p>Sistem menggunakan fungsi <code>Session.getActiveUser().getEmail()</code> dalam <code>Code.js</code>.</p>
-<ul>
-    <li>
-        <p>Sistem akan menyemak sama ada emel pengguna wujud dalam tab <code>SenaraiGuru</code>.</p>
-    </li>
-    <li>
-        <p>Jika tidak wujud, akses akan disekat dengan paparan "Akses Ditolak".</p>
-    </li>
-</ul>
-<h3>Perlindungan API Key</h3>
-<p>API Key Gemini tidak didedahkan di bahagian pelanggan (client-side). Semua panggilan ke Gemini dilakukan melalui
-    fungsi pelayan <code>apiCallGemini(prompt)</code> menggunakan <code>UrlFetchApp</code>, memastikan kunci rahsia anda
-    kekal selamat.</p>
-<h2>🤝 Menyumbang</h2>
-<p>Sistem ini dibangunkan dengan semangat sumber terbuka untuk pendidikan. Sebarang penambahbaikan, terutamanya dari
-    segi:</p>
-<ul>
-    <li>
-        <p>Pengoptimuman <code>prompt</code> untuk Gemini AI.</p>
-    </li>
-    <li>
-        <p>Penambahan templat pelaporan PDF.</p>
-    </li>
-    <li>
-        <p>Integrasi Takwim Sekolah.</p>
-    </li>
-</ul>
-<p>Amat dialu-alukan.</p>
-<p><strong>Penenafian:</strong> Sistem ini adalah alat bantu pengurusan. Ketepatan kandungan RPH adalah tanggungjawab
-    guru sepenuhnya.</p>
+# nizom RPH
+
+Sistem pengurusan Rancangan Pengajaran Harian (RPH) berasaskan Google Apps Script untuk sekolah di Malaysia.
+
+## Ringkasan
+
+nizom RPH ialah aplikasi web serverless yang berjalan sepenuhnya di Google Apps Script (GAS), menggunakan Google Sheets sebagai storan utama, React 19 + HTM di frontend, dan integrasi Gemini untuk bantuan penulisan RPH.
+
+Versi codebase semasa memfokuskan kepada:
+- seni bina modular backend (`Code*.js`),
+- model keselamatan Owner Relay untuk mutasi sensitif,
+- queue async untuk penyegerakan Container Sheet,
+- cache berlapis untuk prestasi,
+- analitik penggunaan dan gamifikasi dashboard.
+
+## Teknologi Utama
+
+- Runtime: Google Apps Script (V8)
+- Database: Google Sheets (Container + private sheet per guru)
+- Frontend: React 19 (UMD CDN) + HTM
+- Styling: Tailwind CSS (CDN)
+- AI: Gemini API melalui `UrlFetchApp` (`gemini-flash-latest`)
+- Dokumen: Google Docs + GmailApp
+- Async processing: ScriptProperties + Time Triggers
+
+## Seni Bina Semasa
+
+### 1) Dual-webapp deployment
+
+nizom RPH menggunakan dua deployment web app:
+
+1. UI Web App (`executeAs: USER_ACCESSING`)
+2. Owner Relay Web App (`executeAs: OWNER`)
+
+Pendekatan ini memastikan mutasi data sensitif dilakukan sebagai owner melalui relay, bukan terus oleh pengguna biasa.
+
+### 2) Multi-tenant data model
+
+- Container Spreadsheet (master): `SenaraiGuru`, `MaklumatSekolah`, `JadualGuru`, `RPH`, `MataPelajaran`, `KelasMurid`, `KalendarCuti`
+- Private Spreadsheet per guru: `JadualGuru` + `RPH`
+
+### 3) Queue sync model
+
+Aliran simpanan utama:
+
+1. Tulis terus ke private sheet guru (respons pantas)
+2. Kemas kini cache untuk UI segera
+3. Queue ke `ScriptProperties` (`QUEUE_JADUAL_*`, `QUEUE_RPH_*`, `QUEUE_PROFIL_*`)
+4. Trigger berkala memproses queue ke Container Sheet
+
+## Struktur Projek
+
+```
+nizom-RPH/
+├── Code.js
+├── Code_Admin.js
+├── Code_Analytics.js
+├── Code_Entri.js
+├── Code_Jadual.js
+├── Code_Pantau.js
+├── Code_Profil.js
+├── Code_Rekod.js
+├── Code_Urusnizom.js
+├── QueueSystemUtils.js
+├── GSFunc.js
+├── index.html
+├── RPH_Entri.html
+├── RPH_Jadual.html
+├── RPH_Pantau.html
+├── RPH_Profil.html
+├── RPH_Rekod.html
+├── RPH_Urusnizom.html
+├── SharedModuleMenu.html
+├── SharedThemeRuntime.html
+├── SharedWeeksCacheHelper.html
+├── Theme_Cerah.html
+├── Theme_Charcoal.html
+├── Theme_Midnight.html
+├── Theme_Obsidian.html
+├── tema/
+└── docs/
+```
+
+## Modul Backend (Ringkas)
+
+- `Code.js`: routing (`doGet`), auth, cache, batch API, queue core, calendar helpers, shared utilities
+- `Code_Admin.js`: deployment automasi, owner relay token flow, Apps Script API integration, admin menu
+- `Code_Analytics.js`: personal/school analytics, trend, score gamifikasi, rollup/purge trigger
+- `Code_Entri.js`: context RPH, simpan RPH, upload imej RPH, panggilan Gemini
+- `Code_Jadual.js`: simpan jadual, jadual aktif, dropdown options, helper jadual
+- `Code_Pantau.js`: data pemantauan, simpan preferences, verify/unverify RPH
+- `Code_Profil.js`: simpan profil, upload foto profil, validasi tema, queue profil
+- `Code_Rekod.js`: rekod RPH, sync minggu, jana Google Doc, hantar emel
+- `Code_Urusnizom.js`: school settings, teacher CRUD, infra guru, cuti, AI settings, permission audit
+- `QueueSystemUtils.js`: utiliti diagnostik/admin queue
+- `GSFunc.js`: custom function Sheets `TO_MARKDOWN`
+
+## Frontend & Tema
+
+- Semua halaman utama menggunakan React + HTM tanpa build step.
+- State management berasaskan `useReducer`.
+- Runtime tema dikendalikan dalam `SharedThemeRuntime.html`.
+- Tema yang disokong:
+  - `cerah`
+  - `charcoal`
+  - `midnight`
+  - `obsidian`
+
+## API Corak Utama
+
+### Batch request
+
+Gunakan `apiBatchRequest` untuk kurangkan round trip:
+
+```javascript
+google.script.run.apiBatchRequest(JSON.stringify([
+  { fn: 'apiGetUserInfo', args: [] },
+  { fn: 'apiGetLatestJadual', args: [] },
+  { fn: 'apiGetRPHContext', args: [true, true, '', 0] }
+]));
+```
+
+### AI call
+
+`apiCallGemini(prompt, functionType)` menggunakan:
+- model: `gemini-flash-latest`
+- thinking level: `HIGH`
+- API key pool: `GEMINI_API_KEYS` (round-robin/deterministik)
+
+## Persediaan & Deployment
+
+### Prasyarat
+
+- Akaun Google dengan akses Apps Script + Sheets + Drive + Docs + Gmail
+- Script linked kepada standard Google Cloud Project
+- Apps Script API enabled (untuk automasi deployment)
+
+### Fail konfigurasi penting
+
+- `appsscript.json`
+- `.clasp.json`
+
+### Langkah asas deploy
+
+1. Push kod (`clasp push`).
+2. Deploy UI web app (`USER_ACCESSING`).
+3. Jalankan automasi backend sebagai pengurus:
+   - `runInstallOrUpdateNizomRph()`
+4. Semak status relay:
+   - `runOwnerRelayStatusCheck()`
+5. Warm cache pengguna:
+   - `runRefreshAllUserCachesAsAdmin()`
+
+## Script Properties penting
+
+- `GEMINI_API_KEYS` (JSON array)
+- `AI_PROMPT_GENERATE`
+- `AI_PROMPT_TRANSLATE`
+- `AI_PROMPT_MERGE`
+- `OWNER_RELAY_WEBAPP_URL`
+- `ID_DOC_TEMPLATE_RPH`
+- metadata sekolah (`NAMA_SEKOLAH`, dll.)
+
+## Keselamatan
+
+- Auth utama: `Session.getActiveUser().getEmail()` + semakan `SenaraiGuru`
+- RBAC: `ia_pengurus_nizom`, `ia_pentadbir_sekolah`, `ia_pengesah_rph`, `ia_pelawat`
+- Sanitasi input:
+  - `sanitizePhotoUrl`, `sanitizePhotoRef`
+  - `escapeSheetValue`
+- Mutasi sensitif melalui Owner Relay
+- UI tema/profile disimpan melalui API profil dengan validasi allowlist
+
+## Analitik
+
+`Code_Analytics.js` menyediakan:
+- `apiGetDashboardStats`
+- `apiGetPersonalAnalytics`
+- `apiGetSchoolAnalytics`
+
+Event utama yang ditrack (counter-based):
+- `entri_s`, `rph_sv`, `ai_call`, `rekod_s`, `sync`, `doc`, `email`
+
+## Dokumen Rujukan Dalaman
+
+- `docs/QUICK_ONBOARDING.md` - panduan onboarding pantas 1 halaman untuk guru/pentadbir baharu
+- `AGENTS.md` - panduan agen AI untuk codebase ini
+- `GEMINI.md` - analisis teknikal semasa (Bahasa Melayu)
+- `StrukturGoogleSheetContainer.md` - struktur sheet terperinci
+- folder `docs/` - laporan implementasi, migrasi, diagnostik
+
+## Nota Operasi
+
+- Untuk code-only changes, queue/caching biasanya tidak terjejas.
+- Untuk perubahan struktur data/sheet, semak `ensureTeacherInfrastructure`, sync queue, dan laporan di `docs/`.
+- Selepas perubahan besar auth/cache, jalankan refresh cache pengguna.
+
+---
+
+Jika anda sedang onboard sebagai pembangun atau agen AI, mula dengan `AGENTS.md`.

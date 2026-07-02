@@ -39,10 +39,26 @@ Tambah intermediate loading states untuk data yang dimuat secara stages dengan c
 
 ### 1. Loading Stage State Management
 
-Setiap page yang di-implement mempunyai state management seperti berikut:
+Setiap page yang di-implement sekarang menggunakan `useReducer` untuk mengawal loading stage dan status cache secara konsisten:
 
 ```javascript
-const [loadingStage, setLoadingStage] = useState('initial');
+const initialState = {
+  loadingStage: 'initial',
+  isLoading: true,
+};
+
+function reducer(state, action) {
+  switch (action.type) {
+    case 'SET_LOADING_STAGE':
+      return { ...state, loadingStage: action.payload };
+    case 'SET_LOADING':
+      return { ...state, isLoading: action.payload };
+    default:
+      return state;
+  }
+}
+
+const [state, dispatch] = useReducer(reducer, initialState);
 // Possible values: 'initial' | 'cached' | 'fetching' | 'complete'
 ```
 

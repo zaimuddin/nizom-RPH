@@ -1,6 +1,7 @@
 {
   "scriptId": "1qSCSSgOblX9kEub0XgsvVmn3gJnFhq0WovGU3sV-sglWMRvxdQi8QGXL",
   "rootDir": "",
+  "projectId": "264339170586",
   "scriptExtensions": [
     ".js",
     ".gs"
@@ -11,6 +12,5 @@
   "jsonExtensions": [
     ".json"
   ],
-  "filePushOrder": [],
-  "skipSubdirectories": true
+  "filePushOrder": []
 }

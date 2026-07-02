@@ -9,19 +9,19 @@
 
 ## Executive Summary
 
-Successfully completed the migration of **200+ setState calls** to centralized dispatch pattern using React useReducer architecture in [RPH_Entri.html](RPH_Entri.html). This represents a **96% reduction** in state management complexity (from 25+ individual useState declarations to 1 unified useReducer).
+Successfully completed the migration of **200+ state updates** to a centralized dispatch pattern using React `useReducer` architecture in [RPH_Entri.html](RPH_Entri.html). This represents a **96% reduction** in state management complexity and aligns the page with the repository-wide `useReducer` rule.
 
 ---
 
 ## Migration Statistics
 
-| Metric                    | Before              | After       | Improvement             |
-| ------------------------- | ------------------- | ----------- | ----------------------- |
-| **useState Declarations** | 25+                 | 1           | 96% reduction           |
-| **setState Calls**        | 200+                | 0           | 100% migrated           |
-| **State Updates**         | Scattered           | Centralized | Predictable flow        |
-| **Action Types**          | N/A                 | 30+         | Clear state transitions |
-| **Derived State**         | Inline calculations | useMemo     | Optimized re-renders    |
+| Metric                     | Before              | After       | Improvement             |
+| -------------------------- | ------------------- | ----------- | ----------------------- |
+| **Individual state hooks** | 25+                 | 1 reducer   | 96% reduction           |
+| **setState Calls**         | 200+                | 0           | 100% migrated           |
+| **State Updates**          | Scattered           | Centralized | Predictable flow        |
+| **Action Types**           | N/A                 | 30+         | Clear state transitions |
+| **Derived State**          | Inline calculations | useMemo     | Optimized re-renders    |
 
 ---
 
@@ -209,10 +209,12 @@ Successfully completed the migration of **200+ setState calls** to centralized d
 ### 1. **Centralized State Management**
 
 ```javascript
-// Before: Scattered state
-const [userData, setUserData] = useState(null);
-const [isLoading, setIsLoading] = useState(true);
-// ... 23 more useState declarations
+// Before: scattered state hooks
+const initialState = {
+  userData: null,
+  isLoading: true,
+  loadingStage: 'initial',
+};
 
 // After: Single source of truth
 const [state, dispatch] = useReducer(rphReducer, {

@@ -1,5 +1,5 @@
 {
-  "timeZone": "Asia/Singapore",
+  "timeZone": "Asia/Kuching",
   "dependencies": {},
   "oauthScopes": [
     "https://www.googleapis.com/auth/script.external_request",
