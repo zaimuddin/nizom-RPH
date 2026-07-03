@@ -1740,21 +1740,31 @@
           rphList[rphIdx].verified = true;
           setRphData(newData);
 
-          callOwnerRelay('VERIFY_RPH', { rphId, shouldVerify: true }).catch((error) => {
-            setRphData((prev) => {
-              const reverted = { ...prev };
-              const teacherRows = Array.isArray(reverted[teacherId]) ? [...reverted[teacherId]] : [[], [], [], [], [], [], []];
-              const revertedList = Array.isArray(teacherRows[dayIndex]) ? [...teacherRows[dayIndex]] : [];
-              const revertedIndex = revertedList.findIndex((r) => r.id === rphId);
-              if (revertedIndex !== -1) {
-                revertedList[revertedIndex] = { ...revertedList[revertedIndex], verified: previousVerified };
-                teacherRows[dayIndex] = revertedList;
-                reverted[teacherId] = teacherRows;
-              }
-              return reverted;
+          console.log('[VERIFY_REQUEST] markAsVerified - RPH ID: ' + rphId + ', shouldVerify: true');
+
+          callOwnerRelay('VERIFY_RPH', { rphId, shouldVerify: true })
+            .then((response) => {
+              console.log('[VERIFY_SUCCESS] RPH ' + rphId + ' berjaya disahkan');
+              console.log('[VERIFY_DATA] Pengesah Email: ', response.data?.emel_pengesah);
+              console.log('[VERIFY_DATA] Tarikh Pengesahan: ', response.data?.tarikh_pengesahan);
+              console.log('[VERIFY_READBACK] Readback Success: ', response.data?.verificationReadbackSuccess);
+            })
+            .catch((error) => {
+              console.error('[VERIFY_ERROR] ' + error.message);
+              setRphData((prev) => {
+                const reverted = { ...prev };
+                const teacherRows = Array.isArray(reverted[teacherId]) ? [...reverted[teacherId]] : [[], [], [], [], [], [], []];
+                const revertedList = Array.isArray(teacherRows[dayIndex]) ? [...teacherRows[dayIndex]] : [];
+                const revertedIndex = revertedList.findIndex((r) => r.id === rphId);
+                if (revertedIndex !== -1) {
+                  revertedList[revertedIndex] = { ...revertedList[revertedIndex], verified: previousVerified };
+                  teacherRows[dayIndex] = revertedList;
+                  reverted[teacherId] = teacherRows;
+                }
+                return reverted;
+              });
+              showPantauRelayError('Gagal menyimpan pengesahan RPH: ' + error.message);
             });
-            showPantauRelayError(error.message);
-          });
         }
       };
 
@@ -1774,21 +1784,35 @@
           rphList[rphIdx].verified = newVal;
           setRphData(newData);
 
-          callOwnerRelay('VERIFY_RPH', { rphId, shouldVerify: newVal }).catch((error) => {
-            setRphData((prev) => {
-              const reverted = { ...prev };
-              const teacherRows = Array.isArray(reverted[teacherId]) ? [...reverted[teacherId]] : [[], [], [], [], [], [], []];
-              const revertedList = Array.isArray(teacherRows[dayIndex]) ? [...teacherRows[dayIndex]] : [];
-              const revertedIndex = revertedList.findIndex((r) => r.id === rphId);
-              if (revertedIndex !== -1) {
-                revertedList[revertedIndex] = { ...revertedList[revertedIndex], verified: previousVerified };
-                teacherRows[dayIndex] = revertedList;
-                reverted[teacherId] = teacherRows;
+          console.log('[VERIFY_REQUEST] toggleVerify - RPH ID: ' + rphId + ', shouldVerify: ' + newVal);
+
+          callOwnerRelay('VERIFY_RPH', { rphId, shouldVerify: newVal })
+            .then((response) => {
+              if (newVal) {
+                console.log('[VERIFY_SUCCESS] RPH ' + rphId + ' berjaya disahkan');
+                console.log('[VERIFY_DATA] Pengesah Email: ', response.data?.emel_pengesah);
+                console.log('[VERIFY_DATA] Tarikh Pengesahan: ', response.data?.tarikh_pengesahan);
+              } else {
+                console.log('[VERIFY_CANCELLED] RPH ' + rphId + ' pengesahan dibatalkan');
               }
-              return reverted;
+              console.log('[VERIFY_READBACK] Readback Success: ', response.data?.verificationReadbackSuccess);
+            })
+            .catch((error) => {
+              console.error('[VERIFY_ERROR] ' + error.message);
+              setRphData((prev) => {
+                const reverted = { ...prev };
+                const teacherRows = Array.isArray(reverted[teacherId]) ? [...reverted[teacherId]] : [[], [], [], [], [], [], []];
+                const revertedList = Array.isArray(teacherRows[dayIndex]) ? [...teacherRows[dayIndex]] : [];
+                const revertedIndex = revertedList.findIndex((r) => r.id === rphId);
+                if (revertedIndex !== -1) {
+                  revertedList[revertedIndex] = { ...revertedList[revertedIndex], verified: previousVerified };
+                  teacherRows[dayIndex] = revertedList;
+                  reverted[teacherId] = teacherRows;
+                }
+                return reverted;
+              });
+              showPantauRelayError('Gagal menyimpan pengesahan RPH: ' + error.message);
             });
-            showPantauRelayError(error.message);
-          });
         }
       };
 
@@ -1868,6 +1892,8 @@
         const changedItems = items.filter((item) => item.verified !== shouldVerifyAll);
         if (changedItems.length === 0) return;
 
+        console.log('[BATCH_VERIFY_START] Guru: ' + teacher.name + ', Jumlah perubahan: ' + changedItems.length + ', shouldVerifyAll: ' + shouldVerifyAll);
+
         const optimisticState = buildTeacherVerificationPatch(
           teacher.id,
           changedItems.map((item) => ({
@@ -1879,18 +1905,33 @@
         setRphData(optimisticState);
 
         Promise.allSettled(
-          changedItems.map((item) =>
-            callOwnerRelay('VERIFY_RPH', { rphId: item.id, shouldVerify: shouldVerifyAll }).then(() => item),
-          ),
+          changedItems.map((item) => {
+            console.log('[BATCH_VERIFY_ITEM] RPH ID: ' + item.id + ', shouldVerify: ' + shouldVerifyAll);
+            return callOwnerRelay('VERIFY_RPH', { rphId: item.id, shouldVerify: shouldVerifyAll })
+              .then((response) => {
+                console.log('[BATCH_VERIFY_ITEM_SUCCESS] RPH ' + item.id + ' - ' + response.data?.message);
+                return item;
+              });
+          }),
         ).then((results) => {
           const failedItems = [];
+          const successItems = [];
+
           results.forEach((result, index) => {
             if (result.status !== 'fulfilled') {
               failedItems.push(changedItems[index]);
+              console.error('[BATCH_VERIFY_ITEM_FAILED] RPH ' + changedItems[index].id + ' - ' + result.reason?.message);
+            } else {
+              successItems.push(result.value);
             }
           });
 
-          if (failedItems.length === 0) return;
+          console.log('[BATCH_VERIFY_SUMMARY] Success: ' + successItems.length + ', Failed: ' + failedItems.length);
+
+          if (failedItems.length === 0) {
+            console.log('[BATCH_VERIFY_COMPLETE] Semua pengesahan disimpan dengan berjaya untuk guru ' + teacher.name);
+            return;
+          }
 
           setRphData((prev) => {
             const teacherRows = Array.isArray(prev[teacher.id]) ? prev[teacher.id] : [[], [], [], [], [], [], []];

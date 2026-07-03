@@ -367,6 +367,42 @@ function canAccessTeacherFolder(targetTeacherEmail) {
   return false;
 }
 
+function removeTablesAndEmptyParagraphs(body) {
+  const totalChildren = body.getNumChildren();
+
+  // Iterate backwards to avoid index shifting when deleting elements
+  for (let idx = totalChildren - 1; idx >= 0; idx--) {
+    const element = body.getChild(idx);
+    const elementType = element.getType();
+
+    // 1. Remove all tables
+    if (elementType === DocumentApp.ElementType.TABLE) {
+      element.removeFromParent();
+      continue;
+    }
+
+    // 2. Process paragraphs
+    if (elementType === DocumentApp.ElementType.PARAGRAPH) {
+      const paragraph = element.asParagraph();
+
+      // Safety check: Never delete the very last paragraph in a document body
+      if (idx === body.getNumChildren() - 1) {
+        continue;
+      }
+
+      // Only delete if the text is empty AND it contains no media/shapes
+      if (paragraph.getText().trim() === '') {
+        const hasImages = paragraph.getNumChildren() > 0;
+
+        if (!hasImages) {
+          paragraph.removeFromParent();
+        }
+      }
+    }
+  }
+}
+
+
 /**
  * Menjana Google Doc untuk RPH mingguan guru mengikut templat
  */
@@ -475,6 +511,9 @@ function createRphDoc(teacherEmail, weekLabel, weekDateRange, teacherName, rphLi
     var style = {};
     style[DocumentApp.Attribute.FONT_FAMILY] = 'Calibri';
     style[DocumentApp.Attribute.FONT_SIZE] = 10;
+
+    // Padamkan semua jadual sedia ada dalam dokumen (tetap kekalkan perenggan teks)
+    removeTablesAndEmptyParagraphs(body);
 
     // Loop RPH Data
     if (!rphList || rphList.length === 0) {

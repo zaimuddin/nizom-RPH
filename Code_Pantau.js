@@ -335,24 +335,56 @@ function verifyRPHAsOwner_(actorEmail, rphId, shouldVerify) {
   for (var i = 1; i < data.length; i++) {
     if (data[i][0] == rphId) {
       var rowNum = i + 1;
-      if (shouldVerify) {
-        sheet.getRange(rowNum, 13).setValue(new Date());
-        sheet.getRange(rowNum, 14).setValue(cleanActorEmail);
-      } else {
-        sheet.getRange(rowNum, 13).clearContent();
-        sheet.getRange(rowNum, 14).clearContent();
-      }
 
-      return {
-        message: shouldVerify ? 'RPH berjaya disahkan.' : 'Pengesahan RPH berjaya dibatalkan.',
-        rphId: rphId,
-        verified: !!shouldVerify,
-        emel_pengesah: shouldVerify ? cleanActorEmail : '',
-      };
+      try {
+        if (shouldVerify) {
+          // ✅ SIMPAN TARIKH PENGESAHAN & EMEL PENGESAH
+          var verificationDateTime = new Date();
+
+          // Kolom M (13): tarikh_pengesahan
+          sheet.getRange(rowNum, 13).setValue(verificationDateTime);
+          Logger.log('✓ Tarikh pengesahan disimpan: ' + verificationDateTime.toString() + ' (Row ' + rowNum + ')');
+
+          // Kolom N (14): emel_pengesah
+          sheet.getRange(rowNum, 14).setValue(cleanActorEmail);
+          Logger.log('✓ Emel pengesah disimpan: ' + cleanActorEmail + ' (Row ' + rowNum + ')');
+        } else {
+          // ❌ PADAM TARIKH PENGESAHAN & EMEL PENGESAH
+
+          // Kolom M (13): tarikh_pengesahan
+          sheet.getRange(rowNum, 13).clearContent();
+          Logger.log('✗ Tarikh pengesahan dihapus (Row ' + rowNum + ')');
+
+          // Kolom N (14): emel_pengesah
+          sheet.getRange(rowNum, 14).clearContent();
+          Logger.log('✗ Emel pengesah dihapus (Row ' + rowNum + ')');
+        }
+
+        // ⭐ Invalidate cache untuk memastikan data terbaru diambil
+        try {
+          var cacheKey = 'pantau_data_week_*'; // Cache untuk pemantauan perlu di-refresh
+          CacheService.getScriptCache().remove(cacheKey);
+          Logger.log('✓ Cache invalidated untuk pantau_data');
+        } catch (cacheError) {
+          Logger.log('⚠ Cache invalidation warning: ' + cacheError.toString());
+        }
+
+        return {
+          message: shouldVerify ? 'RPH berjaya disahkan.' : 'Pengesahan RPH berjaya dibatalkan.',
+          rphId: rphId,
+          verified: !!shouldVerify,
+          emel_pengesah: shouldVerify ? cleanActorEmail : '',
+          tarikh_pengesahan: shouldVerify ? new Date().toISOString() : '',
+          saved: true,
+        };
+      } catch (saveError) {
+        Logger.log('❌ ERROR menyimpan pengesahan RPH: ' + saveError.toString());
+        throw new Error('Gagal menyimpan pengesahan RPH: ' + saveError.message);
+      }
     }
   }
 
-  throw new Error('RPH tidak dijumpai.');
+  throw new Error('RPH tidak dijumpai (ID: ' + rphId + ').');
 }
 
 function apiVerifyRPH(rphId, shouldVerify) {
@@ -367,12 +399,56 @@ function apiVerifyRPH(rphId, shouldVerify) {
 
   try {
     var actorEmail = String(userInfo.emel_guru || Session.getActiveUser().getEmail() || '').trim();
+    var verificationResult = verifyRPHAsOwner_(actorEmail, rphId, shouldVerify);
+
+    // ✅ VERIFIKASI PEMBACAAN BALIK DARI SHEET
+    var sheet = getContainerSheetRPH();
+    var data = sheet.getDataRange().getValues();
+    var verificationSucceeded = false;
+
+    for (var i = 1; i < data.length; i++) {
+      if (data[i][0] == rphId) {
+        var savedTarikh = data[i][12]; // Column M (index 12 = column 13)
+        var savedEmel = data[i][13]; // Column N (index 13 = column 14)
+
+        if (shouldVerify) {
+          // Pastikan data disimpan dengan benar untuk verification
+          verificationSucceeded = savedTarikh && savedEmel === actorEmail;
+        } else {
+          // Pastikan data dihapus dengan benar untuk unverification
+          verificationSucceeded = !savedTarikh && !savedEmel;
+        }
+
+        Logger.log(
+          '[VERIFY_READBACK] RPH ' +
+            rphId +
+            ' - shouldVerify: ' +
+            shouldVerify +
+            ', savedTarikh: ' +
+            savedTarikh +
+            ', savedEmel: ' +
+            savedEmel +
+            ', success: ' +
+            verificationSucceeded,
+        );
+        break;
+      }
+    }
+
     return {
       success: true,
-      data: verifyRPHAsOwner_(actorEmail, rphId, shouldVerify),
+      data: {
+        ...verificationResult,
+        verificationReadbackSuccess: verificationSucceeded,
+      },
       error: null,
     };
   } catch (error) {
-    return { success: false, data: null, error: 'Ralat Pengesahan RPH: ' + error.message };
+    Logger.log('❌ [VERIFY_ERROR] ' + error.toString());
+    return {
+      success: false,
+      data: null,
+      error: 'Ralat Pengesahan RPH: ' + error.message,
+    };
   }
 }
