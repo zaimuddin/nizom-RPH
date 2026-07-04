@@ -65,6 +65,28 @@ function apiGetRekodRPHData() {
       schedulesRaw = [];
     }
 
+    // 2.5 Build Teacher Name Mapping untuk Verifier Names
+    var teacherNameByEmail = {};
+    try {
+      var sheetGuru = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('SenaraiGuru');
+      if (sheetGuru) {
+        var rawGuru = sheetGuru.getDataRange().getValues().slice(1);
+        rawGuru.forEach(function (r) {
+          var email = String(r[0] || '')
+            .trim()
+            .toLowerCase();
+          var name = String(r[1] || '').trim();
+          if (email && name) {
+            teacherNameByEmail[email] = name;
+          }
+        });
+        Logger.log('DEBUG: Built teacherNameByEmail with ' + Object.keys(teacherNameByEmail).length + ' entries');
+      }
+    } catch (e) {
+      Logger.log('DEBUG: Gagal ambil teacher names (non-critical): ' + e.message);
+      teacherNameByEmail = {};
+    }
+
     // 3. Dapatkan Senarai Mata Pelajaran & Tingkatan DARI JADUAL GURU (not container)
     // This avoids container sheet permission issues for regular users
     var dynamicSubjects = [];
@@ -185,6 +207,10 @@ function apiGetRekodRPHData() {
         }
       }
 
+      // Extract verifier info from columns 13 & 14
+      var verifierEmail = r[13] ? String(r[13]).trim() : '';
+      var verifierName = verifierEmail ? teacherNameByEmail[verifierEmail.toLowerCase()] || verifierEmail : '';
+
       // Parse content - ensure it's serializable
       var content = [];
       try {
@@ -204,6 +230,8 @@ function apiGetRekodRPHData() {
         status: 'SELESAI',
         tarikh_hantar: String(sentDateIso || ''),
         verified: isVerified === true,
+        emel_pengesah: String(verifierEmail || ''),
+        nama_pengesah: String(verifierName || ''),
         refleksi: String(r[9] || ''),
         content: content,
         catatan: String(r[10] || ''),
@@ -401,7 +429,6 @@ function removeTablesAndEmptyParagraphs(body) {
     }
   }
 }
-
 
 /**
  * Menjana Google Doc untuk RPH mingguan guru mengikut templat

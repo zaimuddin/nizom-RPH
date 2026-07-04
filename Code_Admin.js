@@ -14,6 +14,10 @@ var OWNER_RELAY_DEBUG_PROP = 'OWNER_RELAY_DEBUG';
 var SCRIPT_API_BASE_URL = 'https://script.googleapis.com/v1/projects/';
 var UI_WEBAPP_DEPLOYMENT_ID_PROP = 'UI_WEBAPP_DEPLOYMENT_ID';
 var UI_WEBAPP_URL_PROP = 'UI_WEBAPP_URL';
+var DEFAULT_MANIFEST_FILE_NAME = 'appsscript';
+var OWNER_RELAY_MANIFEST_FILE_NAME = 'appsscript-ownerrelay';
+var OWNER_RELAY_EXPECTED_ACCESS = 'ANYONE_ANONYMOUS';
+var OWNER_RELAY_EXPECTED_EXECUTE_AS = 'USER_DEPLOYING';
 
 function runSetupOwnerRelayDeployment() {
   var result = setupOwnerRelayDeployment('PASTE_URL_OWNER_RELAY_DI_SINI');
@@ -23,7 +27,7 @@ function runSetupOwnerRelayDeployment() {
 function runSetupOwnerRelayDeploymentAuto() {
   var result = setupOwnerRelayDeploymentAuto(
     JSON.stringify({
-      access: 'DOMAIN',
+      access: OWNER_RELAY_EXPECTED_ACCESS,
       deploymentDescription: 'Owner Relay Deployment (Auto)',
       versionDescription: 'Auto version for owner relay deployment',
     }),
@@ -120,17 +124,40 @@ function ensurePengurusNizomAccess_() {
 
 function getOwnerRelayUrl() {
   var cache = CacheService.getScriptCache();
+
+  // LEVEL 1: Try cache (fastest)
   var cachedUrl = cache.get(OWNER_RELAY_URL_CACHE_KEY);
-  if (cachedUrl) {
+  if (cachedUrl && isValidOwnerRelayExecUrl_(cachedUrl)) {
     return cachedUrl;
   }
 
-  var url = String(PropertiesService.getScriptProperties().getProperty(OWNER_RELAY_URL_PROP) || '').trim();
-  if (url) {
-    cache.put(OWNER_RELAY_URL_CACHE_KEY, url, 21600);
+  // LEVEL 2: Try ScriptProperties (reliable)
+  var propsUrl = String(PropertiesService.getScriptProperties().getProperty(OWNER_RELAY_URL_PROP) || '').trim();
+  if (propsUrl && isValidOwnerRelayExecUrl_(propsUrl)) {
+    // Warm cache
+    cache.put(OWNER_RELAY_URL_CACHE_KEY, propsUrl, 21600);
+    return propsUrl;
   }
 
-  return url;
+  // LEVEL 3: Try sheet B15 (fallback recovery)
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var sheet = ss.getSheetByName('MaklumatSekolah');
+    if (sheet) {
+      var sheetUrl = String(sheet.getRange('B15').getValue() || '').trim();
+      if (sheetUrl && isValidOwnerRelayExecUrl_(sheetUrl)) {
+        // Restore to properties and cache
+        PropertiesService.getScriptProperties().setProperty(OWNER_RELAY_URL_PROP, sheetUrl);
+        cache.put(OWNER_RELAY_URL_CACHE_KEY, sheetUrl, 21600);
+        logOwnerRelayEvent_('INFO', 'Owner relay URL recovered dari sheet B15', { url: sheetUrl });
+        return sheetUrl;
+      }
+    }
+  } catch (sheetReadErr) {
+    // Abaikan error - sheet access mungkin gagal untuk web app users
+  }
+
+  return '';
 }
 
 function isValidOwnerRelayExecUrl_(url) {
@@ -189,6 +216,38 @@ function persistOwnerRelayDeploymentMeta_(deploymentId, deploymentDescription) {
   };
 }
 
+function persistOwnerRelayUrlToSheet_(url) {
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var sheet = ss.getSheetByName('MaklumatSekolah');
+    if (sheet) {
+      // Set label at A15
+      sheet.getRange('A15').setValue('Owner Relay URL');
+      sheet.getRange('A15').setFontWeight('bold');
+      sheet.getRange('A15').setBackground('#f1f5f9');
+
+      // Set URL at B15
+      sheet.getRange('B15').setValue(url);
+      sheet.getRange('B15').setBackground('#f1f5f9');
+
+      // Try to make it a hyperlink
+      try {
+        var cellB15 = sheet.getRange('B15');
+        cellB15.setRichTextValue(SpreadsheetApp.newRichTextValue().setText(url).setLinkUrl(url).build());
+      } catch (linkErr) {
+        // If rich text fails, just set plain value
+        sheet.getRange('B15').setValue(url);
+      }
+
+      logOwnerRelayEvent_('INFO', 'Owner relay URL tersimpan ke MaklumatSekolah B15', { url: url });
+      return true;
+    }
+  } catch (e) {
+    logOwnerRelayEvent_('ERROR', 'Gagal simpan URL owner relay ke sheet', { error: e.message, url: url });
+  }
+  return false;
+}
+
 function callAppsScriptApi_(method, endpointSuffix, payload) {
   var scriptId = String(ScriptApp.getScriptId() || '').trim();
   if (!scriptId) {
@@ -239,53 +298,137 @@ function createScriptVersion_(description) {
   });
 }
 
-function createOwnerRelayDeployment_(versionNumber, access, description) {
-  if (access !== 'DOMAIN') {
-    logOwnerRelayEvent_(
-      'INFO',
-      'Access override tidak disokong oleh deployments.create payload; guna konfigurasi deployment semasa.',
-      {
-        requestedAccess: access,
-      },
-    );
-  }
+function createDeployment_(versionNumber, manifestFileName, description) {
+  var cleanManifestFileName =
+    String(manifestFileName || DEFAULT_MANIFEST_FILE_NAME).trim() || DEFAULT_MANIFEST_FILE_NAME;
 
   return callAppsScriptApi_('post', '/deployments', {
     versionNumber: versionNumber,
-    manifestFileName: 'appsscript',
-    description: description || 'Owner Relay Deployment (Auto)',
+    manifestFileName: cleanManifestFileName,
+    description: description || 'Apps Script Deployment',
   });
 }
 
-function updateOwnerRelayDeployment_(deploymentId, versionNumber, description) {
+function updateDeployment_(deploymentId, versionNumber, manifestFileName, description) {
   var cleanDeploymentId = String(deploymentId || '').trim();
+  var cleanManifestFileName =
+    String(manifestFileName || DEFAULT_MANIFEST_FILE_NAME).trim() || DEFAULT_MANIFEST_FILE_NAME;
   if (!cleanDeploymentId) {
-    throw new Error('Deployment ID diperlukan untuk update deployment owner relay.');
+    throw new Error('Deployment ID diperlukan untuk update deployment Apps Script.');
   }
 
   return callAppsScriptApi_('put', '/deployments/' + encodeURIComponent(cleanDeploymentId), {
     deploymentConfig: {
       versionNumber: versionNumber,
-      manifestFileName: 'appsscript',
-      description: description || 'Owner Relay Deployment (Auto Updated)',
+      manifestFileName: cleanManifestFileName,
+      description: description || 'Apps Script Deployment (Updated)',
     },
   });
 }
 
+function createUiDeployment_(versionNumber, description) {
+  return createDeployment_(
+    versionNumber,
+    DEFAULT_MANIFEST_FILE_NAME,
+    description || 'nizom RPH UI Deployment (USER_ACCESSING)',
+  );
+}
+
+function updateUiDeployment_(deploymentId, versionNumber, description) {
+  return updateDeployment_(
+    deploymentId,
+    versionNumber,
+    DEFAULT_MANIFEST_FILE_NAME,
+    description || 'nizom RPH UI Deployment (Updated)',
+  );
+}
+
+function createOwnerRelayDeployment_(versionNumber, access, description) {
+  var requestedAccess = String(access || '').toUpperCase();
+  if (requestedAccess && requestedAccess !== OWNER_RELAY_EXPECTED_ACCESS) {
+    logOwnerRelayEvent_('WARNING', 'Owner relay access dipaksa kepada manifest khas', {
+      requestedAccess: requestedAccess,
+      effectiveAccess: OWNER_RELAY_EXPECTED_ACCESS,
+      manifestFileName: OWNER_RELAY_MANIFEST_FILE_NAME,
+    });
+  }
+
+  return createDeployment_(
+    versionNumber,
+    OWNER_RELAY_MANIFEST_FILE_NAME,
+    description || 'Owner Relay Deployment (Auto, ' + OWNER_RELAY_EXPECTED_ACCESS + ')',
+  );
+}
+
+function updateOwnerRelayDeployment_(deploymentId, versionNumber, description) {
+  return updateDeployment_(
+    deploymentId,
+    versionNumber,
+    OWNER_RELAY_MANIFEST_FILE_NAME,
+    description || 'Owner Relay Deployment (Auto Updated)',
+  );
+}
+
 function extractOwnerRelayUrlFromDeployment_(deploymentData) {
   var ownerRelayUrl = '';
-  if (deploymentData && deploymentData.entryPoints && deploymentData.entryPoints.length > 0) {
+  if (!deploymentData) return ownerRelayUrl;
+
+  // Try multiple paths where URL might be stored
+  if (deploymentData.entryPoints && deploymentData.entryPoints.length > 0) {
     var firstEntryPoint = deploymentData.entryPoints[0];
-    ownerRelayUrl = String(
-      (firstEntryPoint && firstEntryPoint.webApp && firstEntryPoint.webApp.url) ||
-        (firstEntryPoint &&
-          firstEntryPoint.entryPointConfig &&
-          firstEntryPoint.entryPointConfig.webApp &&
-          firstEntryPoint.entryPointConfig.webApp.url) ||
-        '',
-    ).trim();
+    if (firstEntryPoint) {
+      // Path 1: entryPoint.webApp.url (direct)
+      if (firstEntryPoint.webApp && firstEntryPoint.webApp.url) {
+        ownerRelayUrl = String(firstEntryPoint.webApp.url).trim();
+      }
+      // Path 2: entryPoint.entryPointConfig.webApp.url (nested)
+      else if (
+        firstEntryPoint.entryPointConfig &&
+        firstEntryPoint.entryPointConfig.webApp &&
+        firstEntryPoint.entryPointConfig.webApp.url
+      ) {
+        ownerRelayUrl = String(firstEntryPoint.entryPointConfig.webApp.url).trim();
+      }
+    }
   }
+
+  // Fallback: check if url is directly on deploymentData
+  if (!ownerRelayUrl && deploymentData.url) {
+    ownerRelayUrl = String(deploymentData.url).trim();
+  }
+
   return ownerRelayUrl;
+}
+
+function getDeploymentWebAppConfig_(deploymentId) {
+  var cleanDeploymentId = String(deploymentId || '').trim();
+  if (!cleanDeploymentId) {
+    return null;
+  }
+
+  try {
+    var deploymentData = callAppsScriptApi_('get', '/deployments/' + encodeURIComponent(cleanDeploymentId));
+    var entryPoints = deploymentData && deploymentData.entryPoints ? deploymentData.entryPoints : [];
+
+    for (var i = 0; i < entryPoints.length; i++) {
+      var entryPoint = entryPoints[i];
+      if (entryPoint && entryPoint.webApp) {
+        var webApp = entryPoint.webApp;
+        var config = webApp.entryPointConfig || {};
+        return {
+          url: String(webApp.url || '').trim() || null,
+          access: String(config.access || '').trim() || null,
+          executeAs: String(config.executeAs || '').trim() || null,
+        };
+      }
+    }
+
+    return null;
+  } catch (error) {
+    return {
+      error: String(error && error.message ? error.message : error),
+    };
+  }
 }
 
 function getSchoolInfoSheet_() {
@@ -352,7 +495,7 @@ function setupUiAccessDeployment(optionsJson) {
     if (sheetDeploymentId && !forceCreate) {
       try {
         deploymentAction = 'update';
-        deploymentData = updateOwnerRelayDeployment_(sheetDeploymentId, versionNumber, deploymentDescription);
+        deploymentData = updateUiDeployment_(sheetDeploymentId, versionNumber, deploymentDescription);
         deploymentId = String(deploymentData.deploymentId || sheetDeploymentId).trim();
       } catch (updateError) {
         updateWarning = String(updateError && updateError.message ? updateError.message : updateError);
@@ -365,7 +508,7 @@ function setupUiAccessDeployment(optionsJson) {
     }
 
     if (!deploymentData) {
-      deploymentData = createOwnerRelayDeployment_(versionNumber, 'DOMAIN', deploymentDescription);
+      deploymentData = createUiDeployment_(versionNumber, deploymentDescription);
       deploymentId = String(deploymentData.deploymentId || '').trim();
     }
 
@@ -460,7 +603,7 @@ function installOrUpdateNizomRph_(options) {
     }
 
     var ownerRelayResult = setupOwnerRelayDeploymentAuto({
-      access: 'DOMAIN',
+      access: OWNER_RELAY_EXPECTED_ACCESS,
       deploymentDescription: 'Owner Relay Deployment (Auto)',
       versionDescription: 'Install/Update owner relay deployment',
       forceCreate: !!normalizedOptions.forceCreateOwnerRelay,
@@ -632,14 +775,14 @@ function setupOwnerRelayDeploymentAuto(optionsJson) {
       options = optionsJson;
     }
 
-    var requestedAccess = String(options.access || 'DOMAIN').toUpperCase();
-    var allowedAccess = {
-      MYSELF: true,
-      DOMAIN: true,
-      ANYONE: true,
-      ANYONE_ANONYMOUS: true,
-    };
-    var access = allowedAccess[requestedAccess] ? requestedAccess : 'DOMAIN';
+    var requestedAccess = String(options.access || OWNER_RELAY_EXPECTED_ACCESS).toUpperCase();
+    var access = OWNER_RELAY_EXPECTED_ACCESS;
+    if (requestedAccess !== access) {
+      logOwnerRelayEvent_('WARNING', 'Owner relay access dipaksa kepada ANYONE_ANONYMOUS untuk panggilan token-based', {
+        requestedAccess: requestedAccess,
+        effectiveAccess: access,
+      });
+    }
 
     var versionDescription =
       String(options.versionDescription || '').trim() ||
@@ -695,6 +838,17 @@ function setupOwnerRelayDeploymentAuto(optionsJson) {
     ownerRelayUrl = persistOwnerRelayUrl_(ownerRelayUrl);
     persistOwnerRelayDeploymentMeta_(deploymentId, deploymentDescription);
 
+    // Persist owner relay URL to MaklumatSekolah B15 untuk visual reference & recovery
+    try {
+      persistOwnerRelayUrlToSheet_(ownerRelayUrl);
+      CacheService.getScriptCache().put(OWNER_RELAY_URL_CACHE_KEY, ownerRelayUrl, 21600);
+    } catch (sheetPersistError) {
+      logOwnerRelayEvent_('WARNING', 'Gagal simpan URL owner relay ke sheet B15', {
+        error: sheetPersistError.message,
+        url: ownerRelayUrl,
+      });
+    }
+
     var auditResult = null;
     try {
       if (typeof auditAndSyncPermissionsAsOwner_ === 'function') {
@@ -719,7 +873,9 @@ function setupOwnerRelayDeploymentAuto(optionsJson) {
       data: {
         scriptId: ScriptApp.getScriptId(),
         action: deploymentAction,
+        requestedAccess: requestedAccess,
         access: access,
+        manifestFileName: OWNER_RELAY_MANIFEST_FILE_NAME,
         versionNumber: versionNumber,
         deploymentId: deploymentId,
         url: ownerRelayUrl,
@@ -807,11 +963,18 @@ function validateOwnerRelayAccess_(userInfo, operation) {
   var isPengurus = !!userInfo.ia_pengurus_nizom;
 
   switch (operation) {
+    case 'GET_PEMANTAUAN_DATA':
     case 'VERIFY_RPH':
+    case 'GET_PEMANTAUAN_STATISTICS':
       if (!isPantauAdmin) {
         throw new Error('Akses Ditolak. Hanya Pengesah RPH, Pentadbir Sekolah, atau Pengurus nizom dibenarkan.');
       }
       break;
+    case 'GET_SCHOOL_SETTINGS':
+    case 'GET_TEACHER_LIST':
+    case 'GET_CUTI_LIST':
+    case 'GET_AI_SETTINGS':
+    case 'UPDATE_TEACHER':
     case 'SAVE_SCHOOL_INFO':
     case 'SAVE_CUTI':
     case 'SAVE_AI_SETTINGS':
@@ -934,6 +1097,7 @@ function apiGetOwnerRelayStatus() {
     var propertyUrl = String(props.getProperty(OWNER_RELAY_URL_PROP) || '').trim();
     var deploymentId = String(props.getProperty(OWNER_RELAY_DEPLOYMENT_ID_PROP) || '').trim();
     var deploymentDescription = String(props.getProperty(OWNER_RELAY_DEPLOYMENT_DESC_PROP) || '').trim();
+    var deploymentWebAppConfig = getDeploymentWebAppConfig_(deploymentId);
     var effectiveUrl = String(getOwnerRelayUrl() || '').trim();
     var debugEnabled = isOwnerRelayDebugEnabled_();
     var uiDeploymentStatus = getUiDeploymentStatus_();
@@ -967,6 +1131,28 @@ function apiGetOwnerRelayStatus() {
         'Deployment ID belum disimpan. Auto-update deployment mungkin fallback kepada create deployment baru.',
       );
     }
+    if (deploymentWebAppConfig && deploymentWebAppConfig.error) {
+      warnings.push('Config deployment owner relay tidak dapat disahkan: ' + deploymentWebAppConfig.error);
+    } else if (deploymentWebAppConfig) {
+      if (deploymentWebAppConfig.executeAs !== OWNER_RELAY_EXPECTED_EXECUTE_AS) {
+        warnings.push(
+          'Owner relay tidak berjalan sebagai owner. ExecuteAs semasa: ' +
+            (deploymentWebAppConfig.executeAs || 'UNKNOWN') +
+            '. Dijangka: ' +
+            OWNER_RELAY_EXPECTED_EXECUTE_AS +
+            '.',
+        );
+      }
+      if (deploymentWebAppConfig.access !== OWNER_RELAY_EXPECTED_ACCESS) {
+        warnings.push(
+          'Owner relay access semasa ialah ' +
+            (deploymentWebAppConfig.access || 'UNKNOWN') +
+            '. Untuk panggilan token-based server-to-server, dijangka: ' +
+            OWNER_RELAY_EXPECTED_ACCESS +
+            '.',
+        );
+      }
+    }
 
     return {
       success: true,
@@ -980,6 +1166,7 @@ function apiGetOwnerRelayStatus() {
         propertyHasUrl: !!propertyUrl,
         deploymentId: deploymentId || null,
         deploymentDescription: deploymentDescription || null,
+        deploymentWebAppConfig: deploymentWebAppConfig,
         uiDeployment: uiDeploymentStatus,
         debugEnabled: debugEnabled,
         scriptId: String(ScriptApp.getScriptId() || '').trim() || null,
@@ -1040,14 +1227,14 @@ function callOwnerRelayWebApp_(url, requestBody, operation) {
   var serializedBody = JSON.stringify(requestBody);
   var attempts = [
     {
+      name: 'without_auth_header',
+      headers: {},
+    },
+    {
       name: 'with_oauth_bearer',
       headers: {
         Authorization: 'Bearer ' + ScriptApp.getOAuthToken(),
       },
-    },
-    {
-      name: 'without_auth_header',
-      headers: {},
     },
   ];
 
@@ -1134,7 +1321,7 @@ function apiRelayOwnerOperation(payloadJson) {
           error:
             'Owner relay mengembalikan halaman log masuk (HTTP ' +
             statusCode +
-            '). Semak deployment owner relay: Execute as = Me (owner), Who has access = Anyone/Domain, dan gunakan URL /exec deployment OWNER yang aktif.',
+            '). Semak deployment owner relay: Execute as = Me (owner), Who has access = Anyone, deployment mesti guna manifest owner relay khas, dan gunakan URL /exec deployment OWNER yang aktif.',
         };
       }
 
@@ -1200,14 +1387,192 @@ function apiRelayOwnerOperation(payloadJson) {
   }
 }
 
+// ==========================================
+// HELPER FUNCTIONS FOR URUSNIZOM OPERATIONS
+// ==========================================
+
+function getSchoolSettingsAsOwner_() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sheet = ss.getSheetByName('MaklumatSekolah');
+
+  if (!sheet) {
+    return {
+      nama_sekolah: '',
+      emel_sekolah: '',
+      tahun_persekolahan: '',
+      hari_cuti_minggu: '',
+      tarikh_mula_persekolahan: '',
+      tarikh_akhir_persekolahan: '',
+      id_gsheet_rph: '',
+      id_gdrive_folder_rph: '',
+      id_gdrive_folder_salinan: '',
+      id_gcalendar_rph: '',
+      id_gchat_rph: '',
+      id_gdoc_templat_rph: '',
+    };
+  }
+
+  var data = sheet.getRange('B1:B12').getValues();
+
+  return {
+    nama_sekolah: data[0][0] || '',
+    emel_sekolah: data[1][0] || '',
+    tahun_persekolahan: data[2][0] || '',
+    hari_cuti_minggu: data[3][0] || '',
+    tarikh_mula_persekolahan: formatDateVal(data[4][0]) || '',
+    tarikh_akhir_persekolahan: formatDateVal(data[5][0]) || '',
+    id_gsheet_rph: data[6][0] || '',
+    id_gdrive_folder_rph: data[7][0] || '',
+    id_gdrive_folder_salinan: data[8][0] || '',
+    id_gcalendar_rph: data[9][0] || '',
+    id_gchat_rph: data[10][0] || '',
+    id_gdoc_templat_rph: data[11][0] || '',
+  };
+}
+
+function getTeacherListAsOwner_() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sheet = ss.getSheetByName('SenaraiGuru');
+  var data = sheet.getDataRange().getValues();
+  var teachers = [];
+
+  for (var i = 1; i < data.length; i++) {
+    var r = data[i];
+    teachers.push({
+      email: r[0],
+      name: r[1],
+      panggilan: r[2],
+      jawatan: r[3],
+      sapaan: r[4],
+      ia_pengesah_rph: String(r[6]).toLowerCase() === 'ya',
+      ia_pentadbir_sekolah: String(r[7]).toLowerCase() === 'ya',
+      ia_pengurus_nizom: String(r[8]).toLowerCase() === 'ya',
+      aktif: String(r[11]).toLowerCase() === 'ya',
+      gsheet_id: r[12],
+      folder_id: r[13],
+    });
+  }
+  return teachers;
+}
+
+function getCutiListAsOwner_() {
+  var sheet = getSheetKalendar();
+  if (!sheet) return [];
+
+  var data = sheet.getRange('C2:E' + sheet.getLastRow()).getValues();
+  var cutiSets = [];
+  var currentSet = null;
+
+  for (var i = 0; i < data.length; i++) {
+    var d = data[i][0];
+    var desc = data[i][1];
+    var rep = data[i][2];
+
+    if (d instanceof Date && desc) {
+      if (currentSet && currentSet.desc === desc && !currentSet.repDate) {
+        currentSet.endDate = formatDateYMD(d);
+      } else {
+        if (currentSet) cutiSets.push(currentSet);
+        currentSet = {
+          startDate: formatDateYMD(d),
+          endDate: formatDateYMD(d),
+          desc: desc,
+          repDate: rep instanceof Date ? formatDateYMD(rep) : '',
+        };
+      }
+    } else {
+      if (currentSet) {
+        cutiSets.push(currentSet);
+        currentSet = null;
+      }
+    }
+  }
+  if (currentSet) cutiSets.push(currentSet);
+
+  return cutiSets;
+}
+
+function getAISettingsAsOwner_() {
+  var props = PropertiesService.getScriptProperties();
+  var keysJson = props.getProperty('GEMINI_API_KEYS');
+  var keys = [];
+
+  if (keysJson) {
+    try {
+      keys = JSON.parse(keysJson);
+      if (!Array.isArray(keys)) keys = [];
+    } catch (e) {
+      keys = [];
+    }
+  }
+
+  var promptGenerate = props.getProperty('AI_PROMPT_GENERATE') || '';
+  var promptTranslate = props.getProperty('AI_PROMPT_TRANSLATE') || '';
+  var promptMerge = props.getProperty('AI_PROMPT_MERGE') || '';
+
+  if (!promptGenerate && !promptTranslate && !promptMerge) {
+    try {
+      var sheet = getSheetAIPrompt();
+      promptGenerate = sheet.getRange('B2').getValue() || '';
+      promptTranslate = sheet.getRange('B3').getValue() || '';
+      promptMerge = sheet.getRange('B4').getValue() || '';
+    } catch (sheetErr) {}
+  }
+
+  return {
+    apiKeys: keys,
+    count: keys.length,
+    promptGenerate: promptGenerate,
+    promptTranslate: promptTranslate,
+    promptMerge: promptMerge,
+  };
+}
+
+function updateTeacherAsOwner_(payload) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sheet = ss.getSheetByName('SenaraiGuru');
+  var data = sheet.getDataRange().getValues();
+
+  for (var i = 1; i < data.length; i++) {
+    if (data[i][0] == payload.email) {
+      var rowIdx = i + 1;
+      if (payload.name) sheet.getRange(rowIdx, 2).setValue(payload.name);
+      return { message: 'Maklumat dikemaskini.' };
+    }
+  }
+  throw new Error('Guru tidak dijumpai.');
+}
+
 function dispatchOwnerRelayOperation_(operation, payload, tokenPayload) {
   switch (operation) {
+    case 'GET_PEMANTAUAN_DATA':
+      return {
+        success: true,
+        data: buildPemantauanDataAsOwner_(payload.weekValue, payload.needWeeksData, payload.clientWeeksCount),
+        error: null,
+      };
+    case 'GET_PEMANTAUAN_STATISTICS':
+      return {
+        success: true,
+        data: buildPemantauanStatisticsAsOwner_(payload),
+        error: null,
+      };
     case 'VERIFY_RPH':
       return {
         success: true,
         data: verifyRPHAsOwner_(tokenPayload.user.emel_guru, payload.rphId, payload.shouldVerify),
         error: null,
       };
+    case 'GET_SCHOOL_SETTINGS':
+      return { success: true, data: getSchoolSettingsAsOwner_(), error: null };
+    case 'GET_TEACHER_LIST':
+      return { success: true, data: getTeacherListAsOwner_(), error: null };
+    case 'GET_CUTI_LIST':
+      return { success: true, data: getCutiListAsOwner_(), error: null };
+    case 'GET_AI_SETTINGS':
+      return { success: true, data: getAISettingsAsOwner_(), error: null };
+    case 'UPDATE_TEACHER':
+      return { success: true, data: updateTeacherAsOwner_(payload), error: null };
     case 'SAVE_SCHOOL_INFO':
       return { success: true, data: saveSchoolInfoAsOwner_(payload), error: null };
     case 'SAVE_CUTI':

@@ -1,32 +1,25 @@
 # Ignore all dot files and folders
-
 ._
 **/._
-
-# Ignore .history folder and contents
-
-.history
-.history/**
-
-# Ignore SMKPPA folder and contents
-
-.SMKPPA
-.SMKPPA/**
-
-# Ignore kilo workspace and related build files
-
-.kilo
+**/.git/**
+**/.git*
+node_modules/**
 .kilo/**
-
-# Ignore VS Code settings
-
-.vscode
+.kiro/**
+.SMKPPA/**
 .vscode/**
-
-# Ignore test artifacts for production deployment
-
-tests
-tests/**
-
-/graphify-out/
+.idea/**
+.claude/**
+.codersinflow/**
+.history/**
+.qodo/**
+.gemini/**
 .graphify_cached.json
+.graphify_uncached.txt
+.codegraph/**
+.mcp.json
+.cursor/**
+graphify-out/**
+dist/**
+tests/**
+.prettierignore

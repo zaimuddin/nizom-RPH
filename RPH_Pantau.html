@@ -83,6 +83,69 @@
       z-index: 20;
     }
 
+    .stats-panel {
+      background-color: var(--color-surface-elevated);
+      border: 1px solid var(--color-border-alt);
+    }
+
+    .stats-week-pill {
+      background: var(--color-stats-pill-bg);
+      color: var(--color-stats-pill-text);
+      border: 1px solid var(--color-stats-pill-border);
+    }
+
+    .stats-week-chip {
+      background: var(--color-surface);
+      border: 1px solid var(--color-border);
+      color: var(--color-text-body);
+    }
+
+    .stats-week-chip.active {
+      background: var(--color-accent-soft);
+      border-color: var(--color-accent-blue);
+      color: var(--color-accent-blue);
+    }
+
+    .stats-metric {
+      border-width: 1px;
+      border-style: solid;
+      border-radius: 0.45rem;
+      padding: 0.2rem 0.45rem;
+      font-size: 11px;
+      line-height: 1.1;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+
+    .stats-metric-completed {
+      background: var(--color-stats-completed-bg);
+      border-color: var(--color-stats-completed-border);
+      color: var(--color-stats-completed-text);
+    }
+
+    .stats-metric-pending {
+      background: var(--color-stats-pending-bg);
+      border-color: var(--color-stats-pending-border);
+      color: var(--color-stats-pending-text);
+    }
+
+    .stats-metric-verified {
+      background: var(--color-stats-verified-bg);
+      border-color: var(--color-stats-verified-border);
+      color: var(--color-stats-verified-text);
+    }
+
+    .stats-disabled {
+      background: var(--color-stats-disabled-bg) !important;
+      border-color: var(--color-stats-disabled-border) !important;
+      color: var(--color-stats-disabled-text) !important;
+      cursor: not-allowed !important;
+      opacity: 0.8;
+    }
+
     #root:empty {
       display: none;
     }
@@ -432,7 +495,7 @@
       `;
     }
 
-    function MultiSelect({ label, options, selected, onChange, filterType, rememberChecked, onRememberChange, onMenuClose }) {
+    function MultiSelect({ label, options, selected, onChange, filterType, rememberChecked, onRememberChange, onMenuClose, disabled = false }) {
       const [isOpen, setIsOpen] = useState(false);
       const containerRef = useRef(null);
 
@@ -461,16 +524,20 @@
       return html`
         <div ref=${containerRef} className="relative w-full h-full">
           <button
-            onClick=${() => { if (isOpen) closeMenu(); else setIsOpen(true); }}
-            className="w-full h-full flex justify-between items-center bg-white border border-gray-300 px-3 py-2 rounded-lg text-xs font-semibold text-gray-600 hover:border-blue-400 hover:shadow-sm transition-all"
+            onClick=${() => {
+          if (disabled) return;
+          if (isOpen) closeMenu(); else setIsOpen(true);
+        }}
+            className=${`w-full h-full flex justify-between items-center bg-white border border-gray-300 px-3 py-2 rounded-lg text-xs font-semibold text-gray-600 transition-all ${disabled ? 'stats-disabled' : 'hover:border-blue-400 hover:shadow-sm'}`}
             title=${selected.length > 0 ? displayLabel : label}
+            disabled=${disabled}
           >
             <span className="truncate block max-w-full text-left">
               ${displayLabel}
             </span>
-            <${IconFilter} size=${12} className="text-gray-400 flex-shrink-0 ml-2" />
+            <${IconFilter} size=${12} className=${`flex-shrink-0 ml-2 ${disabled ? 'text-gray-300' : 'text-gray-400'}`} />
           </button>
-          ${isOpen && html`
+          ${isOpen && !disabled && html`
             <div
               className="absolute top-full left-0 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-xl z-50 overflow-y-auto p-1 custom-scrollbar"
               style=${{ maxHeight: 'min(55vh, 20rem)' }}
@@ -508,6 +575,85 @@
                   <span className="text-gray-700">${opt}</span>
                 </div>
               `)}
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    function StatisticsWeekMultiSelect({ options, selected, onChange }) {
+      const [isOpen, setIsOpen] = useState(false);
+      const containerRef = useRef(null);
+
+      useEffect(() => {
+        const handleClick = (e) => {
+          if (containerRef.current && !containerRef.current.contains(e.target)) {
+            setIsOpen(false);
+          }
+        };
+        document.addEventListener('mousedown', handleClick);
+        return () => document.removeEventListener('mousedown', handleClick);
+      }, []);
+
+      const toggleWeek = (weekValue) => {
+        const weekKey = String(weekValue || '');
+        if (!weekKey) return;
+
+        if (selected.includes(weekKey)) {
+          onChange(selected.filter((item) => item !== weekKey));
+        } else {
+          onChange([...selected, weekKey]);
+        }
+      };
+
+      const selectedLabels = options
+        .filter((opt) => selected.includes(opt.value))
+        .map((opt) => String(opt.shortLabel || opt.label || opt.value));
+
+      const buttonLabel = selectedLabels.length > 0
+        ? `Minggu Dipilih (${selectedLabels.length})`
+        : 'Pilih Minggu Statistik';
+
+      return html`
+        <div ref=${containerRef} className="relative inline-block">
+          <button
+            onClick=${() => setIsOpen((prev) => !prev)}
+            className="flex items-center gap-2 bg-white border border-gray-300 hover:border-blue-400 px-3 py-1.5 rounded-lg transition-all"
+          >
+            <span className="text-xs font-bold text-gray-700">${buttonLabel}</span>
+            <${IconChevronDown} size=${14} className="text-gray-400" />
+          </button>
+
+          ${isOpen && html`
+            <div className="absolute top-full right-0 mt-1 w-[22rem] max-w-[90vw] bg-white border border-gray-200 rounded-lg shadow-xl z-50 p-2">
+              <div className="flex flex-wrap gap-1.5 pb-2 mb-2 border-b border-gray-100">
+                ${selectedLabels.length > 0 ? selectedLabels.map((label) => html`
+                  <span key=${label} className="stats-week-chip active px-2 py-1 rounded-full text-[10px] font-bold">${label}</span>
+                `) : html`
+                  <span className="text-[11px] text-gray-500">Tiada minggu dipilih</span>
+                `}
+              </div>
+
+              <div className="max-h-[18rem] overflow-y-auto custom-scrollbar pr-1">
+                ${options.map((opt) => {
+        const checked = selected.includes(opt.value);
+        return html`
+                    <button
+                      key=${opt.value}
+                      onClick=${() => toggleWeek(opt.value)}
+                      className=${`w-full flex items-start gap-2 px-2 py-2 rounded text-left transition-colors ${checked ? 'bg-blue-50' : 'hover:bg-gray-50'}`}
+                    >
+                      <span className=${`mt-0.5 w-4 h-4 rounded border flex items-center justify-center ${checked ? 'bg-blue-600 border-blue-600' : 'border-gray-300 bg-white'}`}>
+                        ${checked && html`<${IconCheck} size=${10} className="text-white" />`}
+                      </span>
+                      <span className="min-w-0">
+                        <span className=${`block text-xs font-bold ${checked ? 'text-blue-700' : 'text-gray-700'}`}>${opt.shortLabel || opt.value}</span>
+                        <span className="block text-[10px] text-gray-500">${opt.dateRange || opt.label || '-'}</span>
+                      </span>
+                    </button>
+                  `;
+      })}
+              </div>
             </div>
           `}
         </div>
@@ -812,11 +958,16 @@
               </div>
             </div>
 
-            <div className="p-3 bg-white border-t border-gray-200 text-right flex justify-end gap-2 shadow-[0_-2px_10px_rgba(0,0,0,0.03)] z-10">
-              <button onClick=${onVerify} className="px-5 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg text-sm font-bold transition-all flex items-center gap-2 shadow-sm active:scale-95">
-                <${IconCheck} size=${16} /> Disahkan
+            <div className="p-3 bg-white border-t border-gray-200 flex items-center justify-between gap-2 shadow-[0_-2px_10px_rgba(0,0,0,0.03)] z-10">
+              <button onClick=${onVerify} className="px-5 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg text-sm font-bold transition-all flex items-center gap-2 shadow-sm active:scale-95 flex-shrink-0">
+                <${IconCheck} size=${16} /> ${rph.verified ? 'Disahkan' : 'Sahkan RPH'}
               </button>
-              <button onClick=${onClose} className="px-5 py-2 bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 rounded-lg text-sm font-bold transition-all active:scale-95">
+              <div className="flex-1 text-left">
+                ${rph.verified && rph.nama_pengesah ? html`
+                  <span className="text-xs text-gray-600 italic">oleh ${String(rph.nama_pengesah || '').trim()}</span>
+                ` : null}
+              </div>
+              <button onClick=${onClose} className="px-5 py-2 bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 rounded-lg text-sm font-bold transition-all active:scale-95 flex-shrink-0">
                 Tutup
               </button>
             </div>
@@ -1109,8 +1260,13 @@
       const [rememberSubject, setRememberSubject] = useState(false);
       const [rememberForm, setRememberForm] = useState(false);
       const [rememberTeacher, setRememberTeacher] = useState(false);
+      const [rememberStatisticsWeeks, setRememberStatisticsWeeks] = useState(false);
+      const [selectedStatisticWeeks, setSelectedStatisticWeeks] = useState([]);
       const [rememberPrefsLoaded, setRememberPrefsLoaded] = useState(false);
       const [pendingRememberPrefs, setPendingRememberPrefs] = useState(null);
+      const [statisticsData, setStatisticsData] = useState({ selectedWeeks: [], teachers: [], statsByTeacher: {} });
+      const [statisticsLoading, setStatisticsLoading] = useState(false);
+      const [statisticsError, setStatisticsError] = useState('');
 
       const [rphData, setRphData] = useState(generateMockRPH());
       // ModalData kini menyimpan lebih banyak konteks
@@ -1125,6 +1281,8 @@
       const isInitialLoad = useRef(true);
       const hasAppliedRememberPrefs = useRef(false);
       const isPersistingRememberPrefs = useRef(false);
+      const hasInitializedStatisticsWeeks = useRef(false);
+      const isFetchingPemantauanRef = useRef(false);
 
       // State untuk Data Real
       const [teachers, setTeachers] = useState(TEACHERS);
@@ -1138,6 +1296,51 @@
         const safeTeachers = Array.isArray(teachers) ? teachers.filter(Boolean) : [];
         return [...safeTeachers].sort((a, b) => String((a && a.name) || '').localeCompare(String((b && b.name) || ''), 'ms', { sensitivity: 'base' }));
       }, [teachers]);
+
+      const isStatisticsMode = viewMode === 'statistics';
+
+      const getDefaultStatisticsWeekSelection = (weekList, currentWeekValue) => {
+        if (!Array.isArray(weekList) || weekList.length === 0) {
+          return [];
+        }
+
+        const index = weekList.findIndex((week) => String((week && week.value) || '') === String(currentWeekValue || ''));
+        const safeIndex = index >= 0 ? index : Math.max(0, weekList.length - 1);
+        const start = Math.max(0, safeIndex - 3);
+        return weekList.slice(start, safeIndex + 1).map((week) => String(week.value || ''));
+      };
+
+      const statisticWeekOptions = useMemo(() => {
+        return (weeks || []).map((week) => {
+          const value = String((week && week.value) || '');
+          const weekNum = (value.match(/(\d+)/) || [])[1] || value;
+          let dateRange = '';
+          if (week && week.label && String(week.label).includes(':')) {
+            dateRange = String(week.label).split(':').slice(1).join(':').trim();
+          }
+
+          if (!dateRange) {
+            const startLabel = week && week.startDate ? formatDisplayDate(week.startDate, false) : '';
+            const endLabel = week && week.endDate ? formatDisplayDate(week.endDate, false) : '';
+            dateRange = [startLabel, endLabel].filter(Boolean).join(' > ');
+          }
+
+          return {
+            value: value,
+            label: String((week && week.label) || value),
+            shortLabel: `Minggu ${weekNum}`,
+            dateRange: dateRange,
+          };
+        });
+      }, [weeks]);
+
+      const selectedStatisticWeekSet = useMemo(() => {
+        const out = {};
+        (selectedStatisticWeeks || []).forEach((weekValue) => {
+          out[String(weekValue)] = true;
+        });
+        return out;
+      }, [selectedStatisticWeeks]);
 
       const getTeacherWeekGrid = (teacherId) => {
         const grid = rphData && rphData[teacherId];
@@ -1288,10 +1491,12 @@
                   setRememberSubject(!!pref.rememberSubject);
                   setRememberForm(!!pref.rememberForm);
                   setRememberTeacher(!!pref.rememberTeacher);
+                  setRememberStatisticsWeeks(!!pref.rememberStatisticsWeeks);
                   setPendingRememberPrefs({
                     filterSubject: Array.isArray(pref.filterSubject) ? pref.filterSubject : [],
                     filterForm: Array.isArray(pref.filterForm) ? pref.filterForm : [],
                     filterTeacherIds: Array.isArray(pref.filterTeacherIds) ? pref.filterTeacherIds.map((id) => String(id)) : [],
+                    selectedStatisticWeeks: Array.isArray(pref.selectedStatisticWeeks) ? pref.selectedStatisticWeeks.map((id) => String(id)) : [],
                   });
                   setRememberPrefsLoaded(true);
                 })
@@ -1336,7 +1541,7 @@
           .apiGetUserInfo();
       }, []);
 
-      const persistPantauFilterPreferences = (rememberState, subjectSelection, formSelection, teacherSelection) => {
+      const persistPantauFilterPreferences = (rememberState, subjectSelection, formSelection, teacherSelection, statisticsWeekSelection) => {
         if (!window.google || !window.google.script || !userData) {
           return Promise.resolve({ success: true, data: null, error: null });
         }
@@ -1349,9 +1554,13 @@
             rememberSubject: !!rememberStateSafe.rememberSubject,
             rememberForm: !!rememberStateSafe.rememberForm,
             rememberTeacher: !!rememberStateSafe.rememberTeacher,
+            rememberStatisticsWeeks: !!rememberStateSafe.rememberStatisticsWeeks,
             filterSubject: Array.isArray(subjectSelection) ? subjectSelection : [],
             filterForm: Array.isArray(formSelection) ? formSelection : [],
             filterTeacherIds: Array.isArray(teacherSelection) ? teacherSelection.map((id) => String(id)) : [],
+            selectedStatisticWeeks: Array.isArray(statisticsWeekSelection)
+              ? statisticsWeekSelection.map((id) => String(id))
+              : [],
           }),
         );
       };
@@ -1363,6 +1572,7 @@
           rememberSubject,
           rememberForm,
           rememberTeacher,
+          rememberStatisticsWeeks,
         };
 
         if (filterType === 'subject') {
@@ -1377,7 +1587,7 @@
         }
 
         isPersistingRememberPrefs.current = true;
-        persistPantauFilterPreferences(nextRememberState, filterSubject, filterForm, filterTeacherIds)
+        persistPantauFilterPreferences(nextRememberState, filterSubject, filterForm, filterTeacherIds, selectedStatisticWeeks)
           .finally(() => {
             isPersistingRememberPrefs.current = false;
           });
@@ -1403,10 +1613,12 @@
             rememberSubject,
             rememberForm,
             rememberTeacher,
+            rememberStatisticsWeeks,
           },
           filterSubject,
           filterForm,
           filterTeacherIds,
+          selectedStatisticWeeks,
         )
           .finally(() => {
             isPersistingRememberPrefs.current = false;
@@ -1436,15 +1648,19 @@
               : [],
           );
         }
+        if (rememberStatisticsWeeks && Array.isArray(pendingRememberPrefs.selectedStatisticWeeks)) {
+          setSelectedStatisticWeeks(pendingRememberPrefs.selectedStatisticWeeks.map((id) => String(id)));
+          hasInitializedStatisticsWeeks.current = true;
+        }
         hasAppliedRememberPrefs.current = true;
-      }, [rememberPrefsLoaded, rememberSubject, rememberForm, rememberTeacher, pendingRememberPrefs, isLoading]);
+      }, [rememberPrefsLoaded, rememberSubject, rememberForm, rememberTeacher, rememberStatisticsWeeks, pendingRememberPrefs, isLoading]);
 
       useEffect(() => {
         if (!rememberPrefsLoaded || !userData || isPersistingRememberPrefs.current) {
           return;
         }
 
-        if (!rememberSubject && !rememberForm && !rememberTeacher) {
+        if (!rememberSubject && !rememberForm && !rememberTeacher && !rememberStatisticsWeeks) {
           return;
         }
 
@@ -1453,12 +1669,66 @@
             rememberSubject,
             rememberForm,
             rememberTeacher,
+            rememberStatisticsWeeks,
           },
           filterSubject,
           filterForm,
           filterTeacherIds,
+          selectedStatisticWeeks,
         );
-      }, [rememberPrefsLoaded, rememberSubject, rememberForm, rememberTeacher, filterSubject, filterForm, filterTeacherIds, userData]);
+      }, [rememberPrefsLoaded, rememberSubject, rememberForm, rememberTeacher, rememberStatisticsWeeks, filterSubject, filterForm, filterTeacherIds, selectedStatisticWeeks, userData]);
+
+      useEffect(() => {
+        if (!Array.isArray(weeks) || weeks.length === 0) {
+          return;
+        }
+
+        if (hasInitializedStatisticsWeeks.current) {
+          const validSet = {};
+          weeks.forEach((week) => {
+            validSet[String((week && week.value) || '')] = true;
+          });
+
+          const normalized = (selectedStatisticWeeks || []).filter((weekValue) => validSet[String(weekValue)]);
+          if (normalized.length !== (selectedStatisticWeeks || []).length) {
+            setSelectedStatisticWeeks(normalized);
+          }
+          return;
+        }
+
+        const defaultWeeks = getDefaultStatisticsWeekSelection(weeks, realCurrentWeek || selectedWeek);
+        setSelectedStatisticWeeks(defaultWeeks);
+        setRememberStatisticsWeeks(true);
+        hasInitializedStatisticsWeeks.current = true;
+      }, [weeks, realCurrentWeek, selectedWeek, selectedStatisticWeeks]);
+
+      useEffect(() => {
+        if (!isStatisticsMode || !userData || !window.google || !window.google.script) {
+          return;
+        }
+
+        setStatisticsLoading(true);
+        setStatisticsError('');
+
+        callGasFunction('apiGetPemantauanStatistics', JSON.stringify({ selectedWeeks: selectedStatisticWeeks }))
+          .then((res) => {
+            if (!res || res.success !== true || !res.data) {
+              throw new Error((res && res.error) || 'Gagal memuat statistik.');
+            }
+            setStatisticsData({
+              selectedWeeks: Array.isArray(res.data.selectedWeeks) ? res.data.selectedWeeks : [],
+              teachers: Array.isArray(res.data.teachers) ? res.data.teachers : [],
+              statsByTeacher: res.data.statsByTeacher || {},
+            });
+          })
+          .catch((error) => {
+            setStatisticsError(String((error && error.message) || 'Ralat statistik tidak diketahui.'));
+            setStatisticsData({ selectedWeeks: [], teachers: [], statsByTeacher: {} });
+          })
+          .finally(() => {
+            setStatisticsLoading(false);
+          });
+      }, [isStatisticsMode, userData, selectedStatisticWeeks]);
 
       useEffect(() => {
         const photoRef = userData && userData.url_foto ? String(userData.url_foto) : '';
@@ -1492,14 +1762,12 @@
           .apiGetProfilePhotoDataUrl(photoRef);
       }, [userData && userData.url_foto]);
 
-      // Fetch data bila minggu berubah (Hanya production)
-      useEffect(() => {
-        if (window.google && window.google.script && userData) {
-          fetchPemantauanData(selectedWeek);
+      const fetchPemantauanData = (weekVal, needWeeksData, forceRefresh = false) => {
+        if (isFetchingPemantauanRef.current && !forceRefresh) {
+          return;
         }
-      }, [selectedWeek, userData]);
 
-      const fetchPemantauanData = (weekVal, needWeeksData) => {
+        isFetchingPemantauanRef.current = true;
         setIsLoading(true);
 
         // Track fetching stage if not already complete
@@ -1517,7 +1785,23 @@
         const wasWeeksRequested = (needWeeksData === true || needWeeksData === undefined);
 
         google.script.run
-          .withSuccessHandler((data) => {
+          .withSuccessHandler((response) => {
+            // ✅ VALIDATION: Check if relay response is successful
+            if (!response || response.success !== true || !response.data) {
+              console.error('Relay response error:', response);
+              setIsLoading(false);
+              setLoadingStage('complete');
+              isFetchingPemantauanRef.current = false;
+
+              if (response && response.error) {
+                Swal.fire('Ralat Pemantauan', response.error, 'error');
+              } else {
+                Swal.fire('Ralat', 'Gagal memuat data pemantauan.', 'error');
+              }
+              return;
+            }
+
+            const data = response.data;
             const incomingTeachers = Array.isArray(data.teachers) ? data.teachers : [];
 
             if (data.weeks && data.weeks.length > 0) {
@@ -1586,7 +1870,8 @@
               // Solution: If we auto-switch, we must reload data for that new week.
               if (weekVal !== data.currentWeek) {
                 // Recursively fetch for the correct week
-                fetchPemantauanData(data.currentWeek);
+                isFetchingPemantauanRef.current = false;
+                fetchPemantauanData(data.currentWeek, needWeeksData, true);
                 return;
               }
             }
@@ -1619,11 +1904,16 @@
             setTeachers(incomingTeachers);
             setIsLoading(false);
             setLoadingStage('complete');
+            isFetchingPemantauanRef.current = false;
           })
           .withFailureHandler(e => {
-            console.error(e);
+            console.error('fetchPemantauanData failure:', e);
             setIsLoading(false);
             setLoadingStage('complete');
+            isFetchingPemantauanRef.current = false;
+
+            const errorMsg = e && e.message ? String(e.message) : 'Ralat rangkaian tidak diketahui.';
+            Swal.fire('Ralat Pemantauan', errorMsg, 'error');
           })
           .apiGetPemantauanData(weekVal, needWeeksData, effectiveClientWeeksCount);
       };
@@ -1713,14 +2003,24 @@
       }, [schedules]);
 
       const totalCompleted = useMemo(() => {
-        let count = 0;
-        Object.values(rphData).forEach(dayArr => {
-          dayArr.forEach(rphList => {
-            count += rphList.filter(r => r.status === "SELESAI").length;
+        if (isStatisticsMode && statisticsData && statisticsData.statsByTeacher) {
+          let totalCount = 0;
+          Object.values(statisticsData.statsByTeacher).forEach((teacherStat) => {
+            if (teacherStat && teacherStat.totals) {
+              totalCount += Number(teacherStat.totals.completed || 0);
+            }
           });
-        });
-        return count;
-      }, [rphData]);
+          return totalCount;
+        } else {
+          let count = 0;
+          Object.values(rphData).forEach(dayArr => {
+            dayArr.forEach(rphList => {
+              count += rphList.filter(r => r.status === "SELESAI").length;
+            });
+          });
+          return count;
+        }
+      }, [rphData, isStatisticsMode, statisticsData]);
 
       // Fungsi khusus untuk butang dalam modal (Force True)
       const markAsVerified = (teacherId, dayIndex, rphId) => {
@@ -2023,10 +2323,11 @@
 
       // New View Mode Handler
       const handleViewMode = (mode) => {
-        // Logic: Jika pilih mode pintas (Hari ini / Minggu ini),
-        // automatik lompat ke minggu semasa (realCurrentWeek).
-        if (realCurrentWeek) {
-          setSelectedWeek(realCurrentWeek);
+        if (mode !== 'statistics' && realCurrentWeek) {
+          if (selectedWeek !== realCurrentWeek) {
+            setSelectedWeek(realCurrentWeek);
+            fetchPemantauanData(realCurrentWeek, false, true);
+          }
         }
         setViewMode(mode);
       };
@@ -2037,6 +2338,12 @@
         // Semasa tukar minggu secara manual, reset ke view 'full'
         // supaya user nampak semua hari dalam minggu baru tersebut
         setViewMode('full');
+        fetchPemantauanData(val, false, true);
+      };
+
+      const handleStatisticWeeksChange = (nextWeeks) => {
+        setSelectedStatisticWeeks(Array.isArray(nextWeeks) ? nextWeeks.map((v) => String(v)) : []);
+        setRememberStatisticsWeeks(true);
       };
 
       // Helper to resolve a school-day date (returns null for non-school/holiday days)
@@ -2397,8 +2704,13 @@
                             <input
                               type="checkbox"
                               checked=${allVerifiedForTeacher}
-                              onChange=${(e) => { e.stopPropagation(); handleToggleVerifyAllForTeacher(teacher); }}
-                              className="h-3.5 w-3.5 rounded border-blue-600 text-blue-600 focus:ring-blue-500 cursor-pointer accent-blue-600"
+                              disabled=${isStatisticsMode}
+                              onChange=${(e) => {
+                    if (isStatisticsMode) return;
+                    e.stopPropagation();
+                    handleToggleVerifyAllForTeacher(teacher);
+                  }}
+                              className=${`h-3.5 w-3.5 rounded border-blue-600 text-blue-600 focus:ring-blue-500 accent-blue-600 ${isStatisticsMode ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'}`}
                             />
                             <span className="ml-1 text-[10px] font-semibold text-blue-600 select-none pointer-events-none">Sah semua RPH</span>
                           </div>
@@ -2406,16 +2718,26 @@
                       </div>
                       <div className="flex items-center gap-2">
                         <button
-                          onClick=${(e) => { e.stopPropagation(); handleProcessRPH(teacher, null, false, 'send'); }}
-                          className="p-1 hover:bg-gray-100 rounded text-gray-500 hover:text-blue-600"
+                          onClick=${(e) => {
+                  e.stopPropagation();
+                  if (isStatisticsMode) return;
+                  handleProcessRPH(teacher, null, false, 'send');
+                }}
+                          className=${`p-1 rounded ${isStatisticsMode ? 'stats-disabled' : 'hover:bg-gray-100 text-gray-500 hover:text-blue-600'}`}
                           title="Emel RPH"
+                          disabled=${isStatisticsMode}
                         >
                           <${IconMail} size=${14} />
                         </button>
                         <button
-                          onClick=${(e) => { e.stopPropagation(); handleProcessRPH(teacher); }}
-                          className="p-1 hover:bg-gray-100 rounded text-gray-500 hover:text-green-600"
+                          onClick=${(e) => {
+                  e.stopPropagation();
+                  if (isStatisticsMode) return;
+                  handleProcessRPH(teacher);
+                }}
+                          className=${`p-1 rounded ${isStatisticsMode ? 'stats-disabled' : 'hover:bg-gray-100 text-gray-500 hover:text-green-600'}`}
                           title="Muat Turun RPH"
+                          disabled=${isStatisticsMode}
                         >
                           <${IconDownload} size=${14} />
                         </button>
@@ -2452,7 +2774,81 @@
             </tr>
           `;
         });
-      }, [rphData, viewMode, filterSubject, filterForm, filterTeacherIds, sortedTeachers]);
+      }, [rphData, viewMode, filterSubject, filterForm, filterTeacherIds, sortedTeachers, isStatisticsMode]);
+
+      const renderStatisticsRows = useMemo(() => {
+        const selectedWeekMeta = (statisticsData && Array.isArray(statisticsData.selectedWeeks))
+          ? statisticsData.selectedWeeks.filter((weekMeta) => selectedStatisticWeekSet[String((weekMeta && weekMeta.value) || '')])
+          : [];
+
+        const filteredTeachers = filterTeacherIds.length > 0
+          ? sortedTeachers.filter((teacher) => filterTeacherIds.includes(teacher.id))
+          : sortedTeachers;
+
+        return filteredTeachers.map((teacher, tIdx) => {
+          const teacherStats = (statisticsData.statsByTeacher && statisticsData.statsByTeacher[teacher.id]) || null;
+          const perWeek = (teacherStats && teacherStats.perWeek) || {};
+          const totals = (teacherStats && teacherStats.totals) || { completed: 0, pending: 0, verified: 0 };
+
+          return html`
+            <tr key=${teacher.id} className="hover:bg-gray-50/30 transition-colors">
+              <td className="sticky-col sticky left-0 z-20 bg-white border-r border-b border-gray-200 p-2 align-top shadow-[2px_0_5px_-2px_rgba(0,0,0,0.05)] min-w-[18rem]">
+                <div className="flex flex-col gap-2 min-h-[5.2rem] justify-between">
+                  <div className="flex items-start gap-2">
+                    <span className="text-xs font-bold text-gray-300 mt-0.5">${tIdx + 1}</span>
+                    <div>
+                      <p className="text-sm font-bold text-gray-800 leading-tight">${teacher.name}</p>
+                      <p className="text-[10px] text-gray-500 font-medium">${teacher.role}</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 mt-2">
+                    ${(() => {
+              const totalTeacherRPH = (Number(totals.completed || 0) + Number(totals.pending || 0)) || 1;
+              const completePercent = Math.round((Number(totals.completed || 0) / totalTeacherRPH) * 100);
+              const verifiedPercent = Math.round((Number(totals.verified || 0) / totalTeacherRPH) * 100);
+              return html`
+                        <div className="flex-1 flex items-center justify-center">
+                          <div className="inline-block text-center rounded-lg stats-panel px-3 py-2 min-w-[80px]">
+                            <div className="text-[9px] font-bold text-gray-600 uppercase tracking-wide">RPH Selesai</div>
+                            <div className="text-lg font-black text-indigo-700 font-calibri leading-none mt-0.5">${completePercent}%</div>
+                          </div>
+                        </div>
+                        <div className="flex-1 flex items-center justify-center">
+                          <div className="inline-block text-center rounded-lg stats-panel px-3 py-2 min-w-[80px]">
+                            <div className="text-[9px] font-bold text-gray-600 uppercase tracking-wide">RPH Disahkan</div>
+                            <div className="text-lg font-black text-purple-700 font-calibri leading-none mt-0.5">${verifiedPercent}%</div>
+                          </div>
+                        </div>
+                      `;
+            })()}
+                  </div>
+                </div>
+              </td>
+
+              ${selectedWeekMeta.map((weekMeta) => {
+              const weekStats = perWeek[weekMeta.value] || { completed: 0, pending: 0, verified: 0 };
+              return html`
+                  <td key=${weekMeta.value} className="border-b border-r border-gray-200 p-2 align-top bg-white/60 min-w-[190px]">
+                    <div className="stats-panel rounded-lg p-2.5 space-y-1.5">
+                      <div className="stats-metric stats-metric-completed"><span>✓ Selesai</span><span>${Number(weekStats.completed || 0)}</span></div>
+                      <div className="stats-metric stats-metric-pending"><span>⏳ Belum</span><span>${Number(weekStats.pending || 0)}</span></div>
+                      <div className="stats-metric stats-metric-verified"><span>✔ Disahkan</span><span>${Number(weekStats.verified || 0)}</span></div>
+                    </div>
+                  </td>
+                `;
+            })}
+
+              <td className="sticky right-0 z-20 border-b border-gray-200 p-2 align-top bg-white min-w-[190px] shadow-[-2px_0_5px_-2px_rgba(0,0,0,0.06)]">
+                <div className="stats-panel rounded-lg p-2.5 space-y-1.5">
+                  <div className="stats-metric stats-metric-completed"><span>✓ Selesai</span><span>${Number(totals.completed || 0)}</span></div>
+                  <div className="stats-metric stats-metric-pending"><span>⏳ Belum</span><span>${Number(totals.pending || 0)}</span></div>
+                  <div className="stats-metric stats-metric-verified"><span>✔ Disahkan</span><span>${Number(totals.verified || 0)}</span></div>
+                </div>
+              </td>
+            </tr>
+          `;
+        });
+      }, [statisticsData, selectedStatisticWeekSet, filterTeacherIds, sortedTeachers]);
 
       const [showModuleMenu, setShowModuleMenu] = useState(false);
       const moduleMenuWrapperRef = useRef(null);
@@ -2533,6 +2929,8 @@
                     <button onClick=${() => handleViewMode('full')} className=${`px-4 py-1.5 rounded-md text-xs font-bold transition-all
         ${viewMode === 'full' && selectedWeek === realCurrentWeek ? 'bg-white text-indigo-700 shadow-sm' : 'text-gray-500 hover:text-gray-800'}`}>Minggu
                       ini</button>
+                    <button onClick=${() => handleViewMode('statistics')} className=${`px-4 py-1.5 rounded-md text-xs font-bold transition-all
+              ${isStatisticsMode ? 'bg-white text-indigo-700 shadow-sm' : 'text-gray-500 hover:text-gray-800'}`}>Statistik</button>
                   </div>
 
                   <div
@@ -2568,6 +2966,7 @@
                       rememberChecked=${rememberSubject}
                       onRememberChange=${handleRememberToggle}
                       onMenuClose=${handleFilterMenuClose}
+                      disabled=${isStatisticsMode}
                     />
                   </div>
                   <div className="col-span-1">
@@ -2580,6 +2979,7 @@
                       rememberChecked=${rememberForm}
                       onRememberChange=${handleRememberToggle}
                       onMenuClose=${handleFilterMenuClose}
+                      disabled=${isStatisticsMode}
                     />
                   </div>
                 </div>
@@ -2591,8 +2991,10 @@
                   </div>
 
                   <div className="flex items-center gap-2">
-                    <span className="text-[10px] font-bold text-gray-400 uppercase hidden sm:block">MINGGU</span>
-                    <${HeaderDropdown} value=${selectedWeek} options=${weeks} onChange=${handleWeekChange} alignRight=${true} />
+                    <span className="text-[10px] font-bold text-gray-400 uppercase hidden sm:block">${isStatisticsMode ? 'MINGGU STATISTIK' : 'MINGGU'}</span>
+                    ${isStatisticsMode
+          ? html`<${StatisticsWeekMultiSelect} options=${statisticWeekOptions} selected=${selectedStatisticWeeks} onChange=${handleStatisticWeeksChange} />`
+          : html`<${HeaderDropdown} value=${selectedWeek} options=${weeks} onChange=${handleWeekChange} alignRight=${true} />`}
                   </div>
                 </div>
               </div>
@@ -2601,6 +3003,12 @@
 
           <main className="flex-1 overflow-auto custom-scrollbar bg-white relative">
             <div className="min-w-max">
+              ${isStatisticsMode && statisticsError && html`
+                <div className="mx-4 mt-4 p-3 rounded-lg border border-red-200 bg-red-50 text-red-700 text-sm font-semibold">
+                  ${statisticsError}
+                </div>
+              `}
+
               <table className="w-full border-collapse">
                 <thead>
                   <tr>
@@ -2616,8 +3024,25 @@
                       />
                     </th>
 
-                    ${DAYS.map((day, idx) => {
-        return html`
+                    ${isStatisticsMode
+          ? (statisticsData.selectedWeeks || [])
+            .filter((weekMeta) => selectedStatisticWeekSet[String((weekMeta && weekMeta.value) || '')])
+            .map((weekMeta) => {
+              const weekNum = String(weekMeta.weekNumber || (String(weekMeta.value || '').match(/(\d+)/) || [])[1] || weekMeta.value || '');
+              const startLabel = weekMeta.startDate ? formatDisplayDate(weekMeta.startDate, false) : '';
+              const endLabel = weekMeta.endDate ? formatDisplayDate(weekMeta.endDate, false) : '';
+              const rangeLabel = [startLabel, endLabel].filter(Boolean).join(' > ');
+              return html`
+                        <th key=${weekMeta.value} className="sticky-header sticky top-0 z-30 bg-gray-50 border-r border-b border-gray-300 p-2 min-w-[190px]">
+                          <div className="flex flex-col items-center justify-center gap-1">
+                            <span className="text-xs font-black text-gray-800">Minggu ${weekNum}</span>
+                            <span className="stats-week-pill text-[10px] font-semibold px-2 py-1 rounded-full">${rangeLabel || '-'}</span>
+                          </div>
+                        </th>
+                      `;
+            })
+          : DAYS.map((day, idx) => {
+            return html`
                         <th key=${idx} className="sticky-header sticky top-0 z-30 bg-gray-50 border-r border-b border-gray-300 p-2 min-w-[220px]">
                           <div className="flex flex-col items-center justify-center">
                             <span className="text-xs font-black text-gray-800 uppercase">${day.name}</span>
@@ -2625,15 +3050,19 @@
                           </div>
                         </th>
                       `;
-      })}
+          })}
 
-                    <th className="sticky-header sticky top-0 z-30 bg-gray-50 border-b border-gray-300 p-2 w-40">
-                      <span className="text-xs font-black text-gray-600 uppercase tracking-widest text-center block">RINGKASAN MINGGUAN</span>
+                    <th className=${`sticky-header sticky top-0 z-30 bg-gray-50 border-b border-gray-300 p-2 ${isStatisticsMode ? 'sticky right-0 min-w-[190px]' : 'w-40'}`}>
+                      <span className="text-xs font-black text-gray-600 uppercase tracking-widest text-center block">${isStatisticsMode ? 'JUMLAH RPH' : 'RINGKASAN MINGGUAN'}</span>
                     </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
-                  ${renderRows}
+                  ${isStatisticsMode
+          ? (statisticsLoading
+            ? html`<tr><td colSpan=${Math.max(2, ((statisticsData.selectedWeeks || []).filter((weekMeta) => selectedStatisticWeekSet[String((weekMeta && weekMeta.value) || '')]).length + 2))} className="p-6 text-center text-sm text-gray-500 font-semibold">Memuat statistik mingguan...</td></tr>`
+            : renderStatisticsRows)
+          : renderRows}
                 </tbody>
               </table>
             </div>

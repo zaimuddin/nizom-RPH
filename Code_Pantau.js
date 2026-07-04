@@ -4,182 +4,16 @@
  */
 
 function apiGetPemantauanData(weekValue, needWeeksData, clientWeeksCount) {
-  var email = Session.getActiveUser().getEmail();
-
-  // 1. Dapatkan Senarai Minggu & Tentukan Tarikh Mula/Tamat
-  var weeks = [];
-  var cachedWeeks = processCalendarWeeks(false);
-  var clientHasWeeks = typeof clientWeeksCount === 'number' ? clientWeeksCount > 0 : true;
-  var forceReturnWeeks = !cachedWeeks || cachedWeeks.length === 0 || (needWeeksData === false && !clientHasWeeks);
-
-  if (needWeeksData === true || needWeeksData === undefined || forceReturnWeeks) {
-    if (cachedWeeks && cachedWeeks.length > 0) {
-      weeks = cachedWeeks;
-    } else {
-      weeks = processCalendarWeeks();
-    }
-  } else {
-    if (cachedWeeks && cachedWeeks.length > 0) {
-      weeks = cachedWeeks;
-    } else {
-      weeks = processCalendarWeeks();
-    }
-  }
-
-  // 1.1 Dapatkan Senarai Mata Pelajaran & Tingkatan secara dinamik
-  var sheetMP = getSheetMataPelajaran();
-  var dataMP = sheetMP.getDataRange().getValues().slice(1);
-  var dynamicSubjects = [];
-  var dynamicForms = [];
-  var seenS = {};
-  var seenF = {};
-
-  dataMP.forEach(function (row) {
-    var s = String(row[0]).trim();
-    var f = String(row[1]).trim();
-    if (s && !seenS[s]) {
-      seenS[s] = true;
-      dynamicSubjects.push(s);
-    }
-    if (f && !seenF[f]) {
-      seenF[f] = true;
-      dynamicForms.push(f);
-    }
-  });
-  dynamicSubjects.sort();
-  dynamicForms.sort();
-
-  var selectedWeek = weeks.find(function (w) {
-    return w.value === weekValue;
-  });
-
-  if (!selectedWeek && weeks.length > 0) selectedWeek = weeks[0];
-
-  var startDate = selectedWeek ? new Date(selectedWeek.startDate) : new Date();
-  var endDate = selectedWeek ? new Date(selectedWeek.endDate) : new Date();
-  // Set time boundaries
-  startDate.setHours(0, 0, 0, 0);
-  endDate.setHours(23, 59, 59, 999);
-
-  // 2. Dapatkan Senarai Guru (Dari SenaraiGuru)
-  var sheetGuru = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('SenaraiGuru');
-  var rawGuru = sheetGuru ? sheetGuru.getDataRange().getValues().slice(1) : [];
-
-  var teachers = rawGuru.map(function (r) {
-    // A:emel, B:nama, C:panggilan, D:jawatan
-    return {
-      id: r[0], // Gunakan Emel sebagai ID unik buat masa ini, atau mapping lain
-      name: r[1],
-      role: r[3],
-      email: r[0],
-    };
-  });
-  var teacherNameByEmail = {};
-  teachers.forEach(function (t) {
-    if (t && t.email) {
-      teacherNameByEmail[String(t.email).toLowerCase()] = t.name || '';
-    }
-  });
-
-  // 3. Dapatkan Semua RPH dalam Julat Tarikh
-  // UNTUK PEMANTAUAN: KITA BACA DARI CONTAINER (Sheet Utama)
-  // Sebab data guru disync ke sini (logic sync akan dibuat kemudian)
-  var sheetRPH = getContainerSheetRPH();
-  var rawRPH = sheetRPH.getDataRange().getValues().slice(1);
-  var rphEntries = [];
-
-  rawRPH.forEach(function (r) {
-    var rDate = r[3] instanceof Date ? r[3] : new Date(r[3]);
-    // Filter ikut tarikh minggu
-    if (rDate >= startDate && rDate <= endDate) {
-      var isVerified = r[12] ? true : false; // M:tarikh_pengesahan ada isi?
-
-      var content = {};
-      try {
-        content = parseRPHMarkdownSim(r[8]);
-      } catch (e) {
-        content = { topik: 'Ralat Parsing', objektif: '', aktiviti: '', refleksi: r[9] };
-      }
-      // Force replace refleksi from column J if available
-      if (r[9]) content.refleksi = r[9];
-
-      var verifierEmail = r[13] ? String(r[13]).trim() : '';
-      var verifierName = verifierEmail ? teacherNameByEmail[verifierEmail.toLowerCase()] || verifierEmail : '';
-
-      rphEntries.push({
-        id: r[0],
-        teacherEmail: r[2], // Foreign Key ke Guru
-        date: formatDateYMD(rDate),
-        subject: r[4],
-        className: r[5],
-        language: r[7], // K: Bahasa
-        status: 'SELESAI', // Anggap selesai jika ada rekod
-        verified: isVerified,
-        emel_pengesah: verifierEmail,
-        nama_pengesah: verifierName,
-        content: content,
-        catatan: r[10], // K: Catatan/Keterangan
-      });
-    }
-  });
-
-  // 4. Dapatkan Semua Jadual Guru dari Container (untuk detect missing RPH slots)
-  var sheetJadual = getContainerSheetJadual();
-  var rawSchedules = [];
-  try {
-    if (sheetJadual) {
-      var allSchedulesData = sheetJadual.getDataRange().getValues();
-      rawSchedules = allSchedulesData.slice(1); // Skip header
-
-      // Convert all values to primitive types for proper JSON serialization
-      rawSchedules = rawSchedules.map(function (row) {
-        return row.map(function (cell) {
-          if (cell instanceof Date) {
-            // Convert Date to ISO string
-            return cell.toISOString();
-          }
-          // Convert all other values to string to ensure serialization
-          return cell === null || cell === undefined ? '' : String(cell);
-        });
-      });
-    } else {
-    }
-  } catch (e) {}
-
-  // 5. Tentukan Minggu Semasa (Logic Server-Side yang lebih tepat)
-  var serverToday = new Date();
-  serverToday.setHours(0, 0, 0, 0);
-  var calculatedCurrentWeek = weeks.length > 0 ? weeks[0].value : '';
-
-  for (var w = 0; w < weeks.length; w++) {
-    var wStart = new Date(weeks[w].startDate);
-    var wEnd = new Date(weeks[w].endDate);
-    wEnd.setHours(23, 59, 59, 999); // Hujung hari
-
-    if (serverToday >= wStart && serverToday <= wEnd) {
-      calculatedCurrentWeek = weeks[w].value;
-      break;
-    }
-    if (serverToday > wEnd) {
-      calculatedCurrentWeek = weeks[w].value; // Terus ambil minggu terakhir yang lepas jika tiada match
-    }
-  }
-
-  return {
-    currentWeek: calculatedCurrentWeek, // Gunakan hasil kiraan server
-    weeks: needWeeksData === true || needWeeksData === undefined || forceReturnWeeks ? weeks : [],
-    teachers: teachers,
-    rphData: rphEntries,
-    schedules: JSON.parse(JSON.stringify(rawSchedules)),
-    subjects: dynamicSubjects,
-    forms: dynamicForms,
-    debug: {
-      schedulesCount: rawSchedules.length,
-      teachersCount: teachers.length,
-      rphEntriesCount: rphEntries.length,
-      weeksCount: weeks.length,
-    },
-  };
+  return apiRelayOwnerOperation(
+    JSON.stringify({
+      operation: 'GET_PEMANTAUAN_DATA',
+      payload: {
+        weekValue: weekValue,
+        needWeeksData: needWeeksData,
+        clientWeeksCount: clientWeeksCount,
+      },
+    }),
+  );
 }
 
 /**
@@ -192,9 +26,11 @@ function getDefaultPantauFilterPreferences_() {
     rememberSubject: false,
     rememberForm: false,
     rememberTeacher: false,
+    rememberStatisticsWeeks: false,
     filterSubject: [],
     filterForm: [],
     filterTeacherIds: [],
+    selectedStatisticWeeks: [],
   };
 }
 
@@ -225,14 +61,17 @@ function sanitizePantauFilterPreferences_(input) {
   var rememberSubject = typeof source.rememberSubject === 'undefined' ? legacyRemember : !!source.rememberSubject;
   var rememberForm = typeof source.rememberForm === 'undefined' ? legacyRemember : !!source.rememberForm;
   var rememberTeacher = typeof source.rememberTeacher === 'undefined' ? legacyRemember : !!source.rememberTeacher;
+  var rememberStatisticsWeeks = !!source.rememberStatisticsWeeks;
 
   return {
     rememberSubject: rememberSubject,
     rememberForm: rememberForm,
     rememberTeacher: rememberTeacher,
+    rememberStatisticsWeeks: rememberStatisticsWeeks,
     filterSubject: normalizePantauStringArray_(source.filterSubject),
     filterForm: normalizePantauStringArray_(source.filterForm),
     filterTeacherIds: normalizePantauStringArray_(source.filterTeacherIds),
+    selectedStatisticWeeks: normalizePantauStringArray_(source.selectedStatisticWeeks),
   };
 }
 
@@ -293,7 +132,12 @@ function apiSavePantauFilterPreferences(payloadJson) {
 
     var safeData = sanitizePantauFilterPreferences_(payload);
     var props = PropertiesService.getUserProperties();
-    var hasAnyRememberEnabled = !!(safeData.rememberSubject || safeData.rememberForm || safeData.rememberTeacher);
+    var hasAnyRememberEnabled = !!(
+      safeData.rememberSubject ||
+      safeData.rememberForm ||
+      safeData.rememberTeacher ||
+      safeData.rememberStatisticsWeeks
+    );
 
     if (!hasAnyRememberEnabled) {
       props.deleteProperty(PANTAU_FILTER_PREFS_KEY);
@@ -319,8 +163,467 @@ function apiSavePantauFilterPreferences(payloadJson) {
   }
 }
 
+function parsePantauDateToLocalNoon_(dateValue, endOfDay) {
+  if (!dateValue) {
+    return null;
+  }
+
+  var parsedDate = null;
+  if (dateValue instanceof Date) {
+    parsedDate = new Date(dateValue.getTime());
+  } else {
+    var raw = String(dateValue || '').trim();
+    if (!raw) {
+      return null;
+    }
+
+    var ymd = raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+    if (ymd) {
+      parsedDate = new Date(Number(ymd[1]), Number(ymd[2]) - 1, Number(ymd[3]), 12, 0, 0, 0);
+    } else {
+      var generic = new Date(raw);
+      if (!isNaN(generic.getTime())) {
+        parsedDate = new Date(generic.getFullYear(), generic.getMonth(), generic.getDate(), 12, 0, 0, 0);
+      }
+    }
+  }
+
+  if (!parsedDate || isNaN(parsedDate.getTime())) {
+    return null;
+  }
+
+  parsedDate.setHours(endOfDay ? 23 : 0, endOfDay ? 59 : 0, endOfDay ? 59 : 0, endOfDay ? 999 : 0);
+  return parsedDate;
+}
+
+function getWeekDatesByDayIdx_(weekObj) {
+  var result = {};
+  if (!weekObj) {
+    return result;
+  }
+
+  var schoolDays =
+    Array.isArray(weekObj.daysInWeek) ? weekObj.daysInWeek
+    : Array.isArray(weekObj.days) ? weekObj.days
+    : [];
+
+  if (schoolDays.length > 0) {
+    schoolDays.forEach(function (day) {
+      var idx = Number(day && day.dayIdx);
+      var parsed = parsePantauDateToLocalNoon_(day && day.date, false);
+      if (idx >= 0 && idx <= 6 && parsed) {
+        result[idx] = parsed;
+      }
+    });
+    return result;
+  }
+
+  var start = parsePantauDateToLocalNoon_(weekObj.weekStart || weekObj.startDate, false);
+  if (!start) {
+    return result;
+  }
+
+  for (var idx = 0; idx <= 6; idx++) {
+    var d = new Date(start.getTime());
+    d.setDate(start.getDate() + idx);
+    d.setHours(12, 0, 0, 0);
+    result[idx] = d;
+  }
+
+  return result;
+}
+
+function resolvePantauWeekNumber_(weekObj) {
+  if (!weekObj || !weekObj.value) {
+    return '';
+  }
+
+  var value = String(weekObj.value);
+  var match = value.match(/(\d+)/);
+  return match ? String(Number(match[1])) : value;
+}
+
+function apiGetPemantauanStatistics(payloadJson) {
+  return apiRelayOwnerOperation(
+    JSON.stringify({
+      operation: 'GET_PEMANTAUAN_STATISTICS',
+      payload: payloadJson,
+    }),
+  );
+}
+
 function canVerifyPantauUser_(userInfo) {
   return !!(userInfo && (userInfo.ia_pengesah_rph || userInfo.ia_pentadbir_sekolah || userInfo.ia_pengurus_nizom));
+}
+
+function buildPemantauanDataAsOwner_(weekValue, needWeeksData, clientWeeksCount) {
+  var weeks = [];
+  var cachedWeeks = processCalendarWeeks(false);
+  var clientHasWeeks = typeof clientWeeksCount === 'number' ? clientWeeksCount > 0 : true;
+  var forceReturnWeeks = !cachedWeeks || cachedWeeks.length === 0 || (needWeeksData === false && !clientHasWeeks);
+
+  if (needWeeksData === true || needWeeksData === undefined || forceReturnWeeks) {
+    if (cachedWeeks && cachedWeeks.length > 0) {
+      weeks = cachedWeeks;
+    } else {
+      weeks = processCalendarWeeks();
+    }
+  } else if (cachedWeeks && cachedWeeks.length > 0) {
+    weeks = cachedWeeks;
+  } else {
+    weeks = processCalendarWeeks();
+  }
+
+  var sheetMP = getSheetMataPelajaran();
+  var dataMP = sheetMP.getDataRange().getValues().slice(1);
+  var dynamicSubjects = [];
+  var dynamicForms = [];
+  var seenS = {};
+  var seenF = {};
+
+  dataMP.forEach(function (row) {
+    var s = String(row[0]).trim();
+    var f = String(row[1]).trim();
+    if (s && !seenS[s]) {
+      seenS[s] = true;
+      dynamicSubjects.push(s);
+    }
+    if (f && !seenF[f]) {
+      seenF[f] = true;
+      dynamicForms.push(f);
+    }
+  });
+  dynamicSubjects.sort();
+  dynamicForms.sort();
+
+  var selectedWeek = weeks.find(function (w) {
+    return w.value === weekValue;
+  });
+
+  if (!selectedWeek && weeks.length > 0) selectedWeek = weeks[0];
+
+  var startDate = selectedWeek ? new Date(selectedWeek.startDate) : new Date();
+  var endDate = selectedWeek ? new Date(selectedWeek.endDate) : new Date();
+  startDate.setHours(0, 0, 0, 0);
+  endDate.setHours(23, 59, 59, 999);
+
+  var sheetGuru = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('SenaraiGuru');
+  var rawGuru = sheetGuru ? sheetGuru.getDataRange().getValues().slice(1) : [];
+  var teachers = rawGuru.map(function (r) {
+    return {
+      id: r[0],
+      name: r[1],
+      role: r[3],
+      email: r[0],
+    };
+  });
+
+  var teacherNameByEmail = {};
+  teachers.forEach(function (t) {
+    if (t && t.email) {
+      teacherNameByEmail[String(t.email).toLowerCase()] = t.name || '';
+    }
+  });
+
+  var sheetRPH = getContainerSheetRPH();
+  var rawRPH = sheetRPH.getDataRange().getValues().slice(1);
+  var rphEntries = [];
+
+  rawRPH.forEach(function (r) {
+    var rDate = r[3] instanceof Date ? r[3] : new Date(r[3]);
+    if (rDate >= startDate && rDate <= endDate) {
+      var isVerified = r[12] ? true : false;
+      var content = {};
+
+      try {
+        content = parseRPHMarkdownSim(r[8]);
+      } catch (e) {
+        content = { topik: 'Ralat Parsing', objektif: '', aktiviti: '', refleksi: r[9] };
+      }
+
+      if (r[9]) content.refleksi = r[9];
+
+      var verifierEmail = r[13] ? String(r[13]).trim() : '';
+      var verifierName = verifierEmail ? teacherNameByEmail[verifierEmail.toLowerCase()] || verifierEmail : '';
+
+      rphEntries.push({
+        id: r[0],
+        teacherEmail: r[2],
+        date: formatDateYMD(rDate),
+        subject: r[4],
+        className: r[5],
+        language: r[7],
+        status: 'SELESAI',
+        verified: isVerified,
+        emel_pengesah: verifierEmail,
+        nama_pengesah: verifierName,
+        content: content,
+        catatan: r[10],
+      });
+    }
+  });
+
+  var sheetJadual = getContainerSheetJadual();
+  var rawSchedules = [];
+  try {
+    if (sheetJadual) {
+      var allSchedulesData = sheetJadual.getDataRange().getValues();
+      rawSchedules = allSchedulesData.slice(1);
+
+      rawSchedules = rawSchedules.map(function (row) {
+        return row.map(function (cell) {
+          if (cell instanceof Date) {
+            return cell.toISOString();
+          }
+          return cell === null || cell === undefined ? '' : String(cell);
+        });
+      });
+    }
+  } catch (e) {}
+
+  var serverToday = new Date();
+  serverToday.setHours(0, 0, 0, 0);
+  var calculatedCurrentWeek = weeks.length > 0 ? weeks[0].value : '';
+
+  for (var w = 0; w < weeks.length; w++) {
+    var wStart = new Date(weeks[w].startDate);
+    var wEnd = new Date(weeks[w].endDate);
+    wEnd.setHours(23, 59, 59, 999);
+
+    if (serverToday >= wStart && serverToday <= wEnd) {
+      calculatedCurrentWeek = weeks[w].value;
+      break;
+    }
+    if (serverToday > wEnd) {
+      calculatedCurrentWeek = weeks[w].value;
+    }
+  }
+
+  return {
+    currentWeek: calculatedCurrentWeek,
+    weeks: needWeeksData === true || needWeeksData === undefined || forceReturnWeeks ? weeks : [],
+    teachers: teachers,
+    rphData: rphEntries,
+    schedules: JSON.parse(JSON.stringify(rawSchedules)),
+    subjects: dynamicSubjects,
+    forms: dynamicForms,
+    debug: {
+      schedulesCount: rawSchedules.length,
+      teachersCount: teachers.length,
+      rphEntriesCount: rphEntries.length,
+      weeksCount: weeks.length,
+    },
+  };
+}
+
+function buildPemantauanStatisticsAsOwner_(payloadJson) {
+  var payload = {};
+  if (typeof payloadJson === 'string' && payloadJson.trim()) {
+    payload = JSON.parse(payloadJson);
+  } else if (payloadJson && typeof payloadJson === 'object') {
+    payload = payloadJson;
+  }
+
+  var selectedWeekValues = normalizePantauStringArray_(payload.selectedWeeks);
+  var allWeeks = processCalendarWeeks(false);
+  if (!Array.isArray(allWeeks) || allWeeks.length === 0) {
+    allWeeks = processCalendarWeeks();
+  }
+
+  var selectedWeeks = allWeeks.filter(function (w) {
+    return selectedWeekValues.indexOf(String((w && w.value) || '')) !== -1;
+  });
+
+  var sheetGuru = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('SenaraiGuru');
+  var rawGuru = sheetGuru ? sheetGuru.getDataRange().getValues().slice(1) : [];
+  var teachers = rawGuru
+    .map(function (r) {
+      return {
+        id: String(r[0] || ''),
+        name: String(r[1] || ''),
+        role: String(r[3] || ''),
+        email: String(r[0] || ''),
+      };
+    })
+    .filter(function (t) {
+      return !!t.id;
+    });
+
+  var statsByTeacher = {};
+  teachers.forEach(function (teacher) {
+    var perWeek = {
+      completed: 0,
+      pending: 0,
+      verified: 0,
+    };
+
+    selectedWeeks.forEach(function (weekObj) {
+      perWeek[weekObj.value] = {
+        completed: 0,
+        pending: 0,
+        verified: 0,
+      };
+    });
+
+    statsByTeacher[teacher.id] = {
+      perWeek: perWeek,
+      totals: {
+        completed: 0,
+        pending: 0,
+        verified: 0,
+      },
+    };
+  });
+
+  if (selectedWeeks.length === 0) {
+    return {
+      selectedWeeks: [],
+      teachers: teachers,
+      statsByTeacher: statsByTeacher,
+    };
+  }
+
+  var selectedWeekMeta = selectedWeeks.map(function (w) {
+    return {
+      label: String(w.label || ''),
+      value: String(w.value || ''),
+      startDate: String(w.startDate || w.weekStart || ''),
+      endDate: String(w.endDate || w.weekEnd || ''),
+      weekNumber: resolvePantauWeekNumber_(w),
+    };
+  });
+
+  var weekRanges = selectedWeeks
+    .map(function (weekObj) {
+      var start = parsePantauDateToLocalNoon_(weekObj.startDate || weekObj.weekStart, false);
+      var end = parsePantauDateToLocalNoon_(weekObj.endDate || weekObj.weekEnd, true);
+      return {
+        value: weekObj.value,
+        start: start,
+        end: end,
+        datesByDayIdx: getWeekDatesByDayIdx_(weekObj),
+      };
+    })
+    .filter(function (w) {
+      return !!w.start && !!w.end;
+    });
+
+  var minStart = null;
+  var maxEnd = null;
+  weekRanges.forEach(function (w) {
+    if (!minStart || w.start < minStart) {
+      minStart = w.start;
+    }
+    if (!maxEnd || w.end > maxEnd) {
+      maxEnd = w.end;
+    }
+  });
+
+  var completionLookup = {};
+  var sheetRPH = getContainerSheetRPH();
+  var rawRPH = sheetRPH ? sheetRPH.getDataRange().getValues().slice(1) : [];
+
+  rawRPH.forEach(function (row) {
+    var teacherId = String(row[2] || '');
+    if (!teacherId || !statsByTeacher[teacherId]) {
+      return;
+    }
+
+    var rDate = parsePantauDateToLocalNoon_(row[3], false);
+    if (!rDate || (minStart && rDate < minStart) || (maxEnd && rDate > maxEnd)) {
+      return;
+    }
+
+    var subject = String(row[4] || '').trim();
+    var className = String(row[5] || '').trim();
+    var verified = !!row[12] && !!String(row[13] || '').trim();
+    var dateYmd = formatDateYMD(rDate);
+
+    weekRanges.forEach(function (range) {
+      if (rDate < range.start || rDate > range.end) {
+        return;
+      }
+
+      if (!statsByTeacher[teacherId].perWeek[range.value]) {
+        return;
+      }
+
+      statsByTeacher[teacherId].perWeek[range.value].completed += 1;
+      statsByTeacher[teacherId].totals.completed += 1;
+
+      if (verified) {
+        statsByTeacher[teacherId].perWeek[range.value].verified += 1;
+        statsByTeacher[teacherId].totals.verified += 1;
+      }
+
+      var completionKey = [teacherId, range.value, dateYmd, subject, className].join('||');
+      completionLookup[completionKey] = true;
+    });
+  });
+
+  var dayMap = {
+    AHAD: 0,
+    ISNIN: 1,
+    SELASA: 2,
+    RABU: 3,
+    KHAMIS: 4,
+    JUMAAT: 5,
+    SABTU: 6,
+  };
+
+  var sheetJadual = getContainerSheetJadual();
+  var rawSchedules = sheetJadual ? sheetJadual.getDataRange().getValues().slice(1) : [];
+  rawSchedules.forEach(function (row) {
+    var teacherId = String(row[1] || '').trim();
+    if (!teacherId || !statsByTeacher[teacherId]) {
+      return;
+    }
+
+    var scheduleStart = parsePantauDateToLocalNoon_(row[3], false);
+    var scheduleEnd = parsePantauDateToLocalNoon_(row[4], true);
+    if (!scheduleStart || !scheduleEnd) {
+      return;
+    }
+
+    var dayKey = String(row[5] || '')
+      .trim()
+      .toUpperCase();
+    var dayIdx = dayMap[dayKey];
+    if (typeof dayIdx === 'undefined') {
+      return;
+    }
+
+    var subject = String(row[6] || '').trim();
+    var className = String(row[7] || '').trim();
+
+    weekRanges.forEach(function (range) {
+      if (!statsByTeacher[teacherId].perWeek[range.value]) {
+        return;
+      }
+
+      var dayDate = range.datesByDayIdx[dayIdx];
+      if (!dayDate) {
+        return;
+      }
+
+      if (dayDate < scheduleStart || dayDate > scheduleEnd) {
+        return;
+      }
+
+      var dateYmd = formatDateYMD(dayDate);
+      var completionKey = [teacherId, range.value, dateYmd, subject, className].join('||');
+      if (!completionLookup[completionKey]) {
+        statsByTeacher[teacherId].perWeek[range.value].pending += 1;
+        statsByTeacher[teacherId].totals.pending += 1;
+      }
+    });
+  });
+
+  return {
+    selectedWeeks: selectedWeekMeta,
+    teachers: teachers,
+    statsByTeacher: statsByTeacher,
+  };
 }
 
 function verifyRPHAsOwner_(actorEmail, rphId, shouldVerify) {
@@ -369,12 +672,17 @@ function verifyRPHAsOwner_(actorEmail, rphId, shouldVerify) {
           Logger.log('⚠ Cache invalidation warning: ' + cacheError.toString());
         }
 
+        var savedTarikh = sheet.getRange(rowNum, 13).getValue();
+        var savedEmel = String(sheet.getRange(rowNum, 14).getValue() || '').trim();
+        var verificationSucceeded = shouldVerify ? !!savedTarikh && savedEmel === cleanActorEmail : !savedTarikh && !savedEmel;
+
         return {
           message: shouldVerify ? 'RPH berjaya disahkan.' : 'Pengesahan RPH berjaya dibatalkan.',
           rphId: rphId,
           verified: !!shouldVerify,
           emel_pengesah: shouldVerify ? cleanActorEmail : '',
           tarikh_pengesahan: shouldVerify ? new Date().toISOString() : '',
+          verificationReadbackSuccess: verificationSucceeded,
           saved: true,
         };
       } catch (saveError) {
@@ -388,67 +696,13 @@ function verifyRPHAsOwner_(actorEmail, rphId, shouldVerify) {
 }
 
 function apiVerifyRPH(rphId, shouldVerify) {
-  var userInfo = getUserInfoLightweight();
-  if (!canVerifyPantauUser_(userInfo)) {
-    return {
-      success: false,
-      data: null,
-      error: 'Akses Ditolak. Hanya Pengesah RPH, Pentadbir Sekolah, atau Pengurus nizom dibenarkan.',
-    };
-  }
-
-  try {
-    var actorEmail = String(userInfo.emel_guru || Session.getActiveUser().getEmail() || '').trim();
-    var verificationResult = verifyRPHAsOwner_(actorEmail, rphId, shouldVerify);
-
-    // ✅ VERIFIKASI PEMBACAAN BALIK DARI SHEET
-    var sheet = getContainerSheetRPH();
-    var data = sheet.getDataRange().getValues();
-    var verificationSucceeded = false;
-
-    for (var i = 1; i < data.length; i++) {
-      if (data[i][0] == rphId) {
-        var savedTarikh = data[i][12]; // Column M (index 12 = column 13)
-        var savedEmel = data[i][13]; // Column N (index 13 = column 14)
-
-        if (shouldVerify) {
-          // Pastikan data disimpan dengan benar untuk verification
-          verificationSucceeded = savedTarikh && savedEmel === actorEmail;
-        } else {
-          // Pastikan data dihapus dengan benar untuk unverification
-          verificationSucceeded = !savedTarikh && !savedEmel;
-        }
-
-        Logger.log(
-          '[VERIFY_READBACK] RPH ' +
-            rphId +
-            ' - shouldVerify: ' +
-            shouldVerify +
-            ', savedTarikh: ' +
-            savedTarikh +
-            ', savedEmel: ' +
-            savedEmel +
-            ', success: ' +
-            verificationSucceeded,
-        );
-        break;
-      }
-    }
-
-    return {
-      success: true,
-      data: {
-        ...verificationResult,
-        verificationReadbackSuccess: verificationSucceeded,
+  return apiRelayOwnerOperation(
+    JSON.stringify({
+      operation: 'VERIFY_RPH',
+      payload: {
+        rphId: rphId,
+        shouldVerify: !!shouldVerify,
       },
-      error: null,
-    };
-  } catch (error) {
-    Logger.log('❌ [VERIFY_ERROR] ' + error.toString());
-    return {
-      success: false,
-      data: null,
-      error: 'Ralat Pengesahan RPH: ' + error.message,
-    };
-  }
+    }),
+  );
 }

@@ -5,6 +5,12 @@
 node_modules/
 dist/
 
+.gitignore
+
+# Ignore all dot files and folders
+._
+**/._
+
 # IDE and editor files
 .vscode/
 .idea/
@@ -19,6 +25,7 @@ Thumbs.db
 /.codersinflow/
 /.history/
 /.qodo/
+.codegraph/**
 .clasp.json
 .claspignore
 .SMKPPA_push.ps1
@@ -30,3 +37,33 @@ DSKP.md
 /graphify-out/
 .graphify_cached.json
 .graphify_uncached.txt
+.codegraph/.gitignore
+/.codegraph/
+/.codegraph/.gitignore
+/mcp.json
+._
+**/._
+**/.git/**
+**/.git*
+node_modules/**
+.kilo/**
+.kiro/**
+.SMKPPA/**
+.vscode/**
+.idea/**
+.claude/**
+.codersinflow/**
+.history/**
+.qodo/**
+.gemini/**
+.graphify_cached.json
+.graphify_uncached.txt
+.codegraph/**
+.mcp.json
+.cursor/**
+graphify-out/**
+dist/**
+tests/**
+.prettierignore
+/deploy-log-*.txt
+/appsscript.json.backup
