@@ -2,7 +2,7 @@
 
 ## Ringkasan
 
-Sistem nizom RPH memerlukan "Owner Relay" - satu deployment terpisah yang mempunyai kuasa untuk menulis ke Sheet Utama. Kerana batasan Apps Script API, deployment ini perlu dibuat **secara manual** di editor Apps Script.
+Sistem nizom RPH memerlukan "Owner Relay" - satu deployment terpisah yang mempunyai kuasa untuk menulis ke Sheet Utama. Deployment ini dibuat **secara manual** untuk kali pertama, kemudian redeploy rutin dibuat melalui `deploy-ustaz.ps1` / `clasp deploy`.
 
 ## Aliran Lengkap
 
@@ -17,7 +17,7 @@ Sistem nizom RPH memerlukan "Owner Relay" - satu deployment terpisah yang mempun
    - **Who has access**: Pilih **"Anyone, anonymous"**
    - **New version**: Guna default atau beri deskripsi
 6. Klik **"Deploy"**
-7. Salin **URL /exec** yang dipaparkan (contoh: `https://script.google.com/macros/d/PROJECT_ID/usercallable/exec`)
+7. Salin **URL /exec** yang dipaparkan (contoh: `https://script.google.com/macros/s/DEPLOYMENT_ID/exec`)
 
 **PENTING**: Ingat untuk memilih **"Anyone, anonymous"** - ini kritikal agar relay boleh dipanggil dari non-owner!
 
@@ -33,57 +33,60 @@ Sistem nizom RPH memerlukan "Owner Relay" - satu deployment terpisah yang mempun
 Contoh:
 
 ```
-https://script.google.com/macros/d/1a2b3c4d5e6f7g8h9i0j1k2l3m4n5o6p7/usercallable
+https://script.google.com/macros/s/AKfycbxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx/exec
 ```
 
 ---
 
-### Langkah 3: Setup Owner Relay melalui Menu Admin
+### Langkah 3: Daftar URL Owner Relay melalui Menu Admin atau Urusnizom
 
 Sekarang semua ini sudah sedia:
 
 1. **Refresh** spreadsheet `nizom RPH` anda (F5 atau manual refresh)
 2. Menu `nizom RPH Admin` akan muncul (di tab "Extensions")
-3. Buka menu **"Deployment"** → klik **"1. Setup Owner Relay (dari B15)"**
+3. Buka menu **"Deploy Manual"** → klik **"Daftar URL Owner Relay (B15)"**
    - Sistem akan baca URL dari B15
-   - Daftar dan validasi deployment
-   - Jalankan semak status secara otomatis
-   - Tunjuk hasilnya dalam modal
+   - Simpan ke `ScriptProperties` dan `ScriptCache`
+   - Sync semula ke `MaklumatSekolah!B15`
+4. Alternatif frontend: buka `RPH_Urusnizom` → tab **Diagnostik** → klik **"Sync URL Deploy"**
+   - Ini akan sync `B13:B15` ke runtime metadata tanpa perlu Apps Script editor
 
-**Jika berjaya**: Anda akan nampak detail deployment seperti `executeAs` dan `access` dalam modal.
+**Nota**: Status semasa tidak lagi bergantung pada Deployment API. Semakan bergantung pada metadata yang anda daftar manual dalam `MaklumatSekolah` dan `ScriptProperties`.
 
 ---
 
-### Langkah 4: Install / Update Sistem
+### Langkah 4: Jalankan penyenggaraan pasca deploy / redeploy
 
-Selepas owner relay sudah setup:
+Selepas owner relay dan UI web app sudah deploy/redeploy:
 
-1. Buka menu **"Deployment"** → klik **"2. Install / Update Sistem"**
-   - Sistem akan refer B15 untuk owner relay URL
-   - Setup UI deployment jika belum ada
-   - Siap untuk operasi
+1. Pastikan nilai berikut betul dalam `MaklumatSekolah`:
+   - `B13`: UI deployment ID
+   - `B14`: UI web app URL `/exec`
+   - `B15`: Owner Relay URL `/exec`
+2. Jalankan salah satu:
+   - Menu `nizom RPH Admin` → `Deploy Manual` → `Pasca Redeploy: Sync & Refresh`
+   - `RPH_Urusnizom` → `Diagnostik` → `Pasca Redeploy Penuh`
+3. Tindakan ini akan:
+   - Simpan `MASTER_SHEET_ID`
+   - Sync URL UI dan Owner Relay dari sheet ke runtime metadata
+   - Refresh cache sistem dan cache pengguna
+   - Audit permission owner relay yang berkaitan
 
 ---
 
 ## Susunan Menu Baru
 
-Menu `nizom RPH Admin` > `Deployment`:
+Menu `nizom RPH Admin` > `Deploy Manual`:
 
 ```
-┌─ 1. Setup Owner Relay (dari B15)     ← JALANKAN INI DAHULU
-│   └─ Baca URL dari B15
-│   └─ Daftar dan validasi
-│   └─ Tunjuk status modal
+┌─ Daftar URL UI Web App (B13:B14)
+│   └─ Sync metadata UI dari sheet
 │
-├─ 2. Install / Update Sistem          ← JALANKAN INI SELEPAS
-│   └─ Semak owner relay sudah ada
-│   └─ Setup UI deployment jika perlu
-│   └─ Lengkap
+├─ Daftar URL Owner Relay (B15)
+│   └─ Sync URL owner relay dari sheet
 │
-├─ 3. Setup UI Deployment              ← Manual, jarang digunakan
-│
-└─ ─────── (separator)
-   [Manual] Setup Owner Relay (Auto)   ← Untuk debug saja
+└─ Pasca Redeploy: Sync & Refresh
+   └─ Sync metadata deploy + refresh cache
 ```
 
 ---
@@ -95,7 +98,7 @@ Menu `nizom RPH Admin` > `Deployment`:
 - Pastikan anda sudah paste URL di cell B15 sheet MaklumatSekolah
 - Cell harus betul-betul B15 (lajur B, baris 15), bukan tempat lain
 
-### "Deployment config tidak valid (bukan USER_DEPLOYING)"
+### "Status owner relay masih warning selepas sync"
 
 - Kembali ke Apps Script Editor
 - Buka deployment owner relay (click "Manage deployments")
@@ -114,9 +117,10 @@ Menu `nizom RPH Admin` > `Deployment`:
 ## Nota Teknikal
 
 - URL owner relay disimpan dalam **ScriptProperties** (tetap) dan **ScriptCache** (sementara 6 jam)
+- `MASTER_SHEET_ID` dan `TEACHER_SHEETS_MAP` disegarkan semula ketika operasi pasca redeploy / refresh cache
 - Non-owner users (pengesah, pentadbir, pengurus) boleh panggil relay via token
 - Relay hanya boleh dipanggil oleh owner apps script sendiri (via internal token)
-- Jika perlu update URL, ulangi Langkah 2-3 (just paste URL baru di B15 dan setup semula)
+- Jika perlu update URL, ulangi Langkah 2-4 (paste URL baru di `B14/B15`, kemudian sync semula)
 
 ---
 
@@ -125,8 +129,8 @@ Menu `nizom RPH Admin` > `Deployment`:
 Jika anda perlu debug atau setup manual:
 
 1. **Check status owner relay**: `Diagnostics` > `Semak Status Owner Relay`
-2. **Manual setup (tanpa B15)**: `Deployment` > `[Manual] Setup Owner Relay (Auto)`
-3. **Refresh cache**: `Operations` > `Refresh Semua User Cache`
+2. **Refresh semua cache**: `Operations` > `Refresh Semua Cache Sistem`
+3. **Refresh cache pengguna**: `Operations` > `Refresh Semua User Cache`
 
 ---
 

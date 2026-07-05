@@ -96,6 +96,7 @@
   </div>
 
   <?!= include('SharedThemeRuntime'); ?>
+  <?!= include('SharedErrorHandler'); ?>
 
   <div id="root" class="nizom-theme-root"></div>
 
@@ -725,13 +726,15 @@
               }
               setIsSaving(false);
             }).withFailureHandler((err) => {
+              setIsSaving(false);
+              const errMsg = (err && err.message) ? String(err.message) : String(err) || 'Ralat rangkaian';
+              console.error('simpanJadual failed:', errMsg, err);
               Swal.fire({
                 icon: 'error',
-                title: 'Ralat Pelayan',
-                text: err.message,
+                title: 'Ralat Simpan Jadual',
+                text: errMsg,
                 confirmButtonColor: '#ef4444'
               });
-              setIsSaving(false);
             }).simpanJadual(JSON.stringify(payload));
           } else {
             setTimeout(() => {
@@ -890,13 +893,21 @@
           if (isFetchingSchedules) return;
           setIsFetchingSchedules(true);
           if (window.google && window.google.script) {
-            google.script.run.withSuccessHandler((names) => {
-              setAvailableSchedules(names);
+            google.script.run.withSuccessHandler((result) => {
+              setIsFetchingSchedules(false);
+              // Validate response
+              if (result && result.success === false) {
+                console.warn('apiGetSenaraiJadual: Backend error:', result.message);
+                Swal.fire('Ralat Senarai Jadual', result.message || 'Gagal mendapatkan senarai jadual.', 'error');
+                return;
+              }
+              setAvailableSchedules(result || []);
               setShowOpenModal(true);
-              setIsFetchingSchedules(false);
             }).withFailureHandler((err) => {
-              Swal.fire('Ralat', 'Gagal mendapatkan senarai jadual.', 'error');
               setIsFetchingSchedules(false);
+              const errMsg = (err && err.message) ? String(err.message) : String(err) || 'Ralat rangkaian';
+              console.error('apiGetSenaraiJadual failed:', errMsg, err);
+              Swal.fire('Ralat Senarai Jadual', errMsg, 'error');
             }).apiGetSenaraiJadual();
           } else {
             setAvailableSchedules(["Jadual A", "Jadual B"]);
@@ -975,15 +986,16 @@
 
               setIsLoadingContent(false);
             }).withFailureHandler((err) => {
-              console.error("Error loading schedule:", err);
+              setIsLoadingContent(false);
+              console.error("apiBatchRequest (load schedule) failed:", err);
               clearTimeout(loadTimeout);
+              const errMsg = (err && err.message) ? String(err.message) : String(err) || 'Ralat rangkaian';
               Swal.fire({
                 icon: 'error',
-                title: 'Ralat Pelayan',
-                html: `Gagal memuatkan jadual.<br><br><small>${err.message || 'Sila cuba lagi.'}</small>`,
+                title: 'Ralat Muatkan Jadual',
+                html: `Gagal memuatkan jadual.<br><br><small>${errMsg}</small>`,
                 confirmButtonColor: '#ef4444'
               });
-              setIsLoadingContent(false);
             }).apiBatchRequest(JSON.stringify(batchOps));
           }
         };

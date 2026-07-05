@@ -107,6 +107,7 @@
   <div id="app-config" data-app-url="<?= appUrl ?>" data-nama-sekolah="<?= namaSekolah ?>" style="display:none;"></div>
 
   <?!= include('SharedThemeRuntime'); ?>
+  <?!= include('SharedErrorHandler'); ?>
 
   <div id="root" class="nizom-theme-root"></div>
   <?!= include('SharedModuleMenu'); ?>
@@ -480,7 +481,11 @@
                 setImageDataUrlMap((prev) => ({ ...prev, [fileId]: res.dataUrl }));
               }
             })
-            .withFailureHandler(() => { })
+            .withFailureHandler((error) => {
+              const errMsg = (error && error.message) ? String(error.message) : String(error);
+              console.warn(`Gagal mendapatkan imej (${fileId}) dari Rekod:`, errMsg, error);
+              // Silent fail - don't show alert for background image load failures
+            })
             .apiGetRphImageDataUrl(fileId);
         });
       }, [rph && rph.id]);
@@ -618,17 +623,17 @@
             </div>
 
             <div className="p-3 bg-white border-t border-gray-200 flex items-center justify-between gap-2 shadow-[0_-0.125rem_.625rem_rgba(0,0,0,0.03)] z-10">
-              <div className="flex-1 text-left">
+              <div className="flex-1 text-center">
                 ${rph.verified ? html`<span className="inline-flex items-center gap-2 px-3 py-1.5 bg-green-50 text-green-700 border border-green-200 rounded-lg text-xs font-black">
                     <${IconCheck} size=${14} /> Disahkan
                   </span>` : html`<span className="inline-flex items-center gap-2 px-3 py-1.5 bg-gray-50 text-gray-500 border border-gray-200 rounded-lg text-xs font-black">
-                    <${IconX} size=${14} /> Belum Disahkan
+                    <${IconX} size=${14} /> Belum
                   </span>`}
               </div>
-              <div className="flex-1 text-left">
+              <div className="flex-[2] text-left">
                 ${rph.verified && rph.nama_pengesah ? html`
                   <span className="text-xs text-gray-600 italic">oleh ${String(rph.nama_pengesah || '').trim()}</span>
-                ` : null}
+                ` : html`<span className="text-xs text-gray-500 italic">Belum Disahkan</span>`}
               </div>
               <div className="flex-1 text-right">
                 <button onClick=${onClose} className="px-5 py-2 bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 rounded-lg text-sm font-bold transition-all active:scale-95">
@@ -685,16 +690,32 @@
       const handleSendEmail = () => {
         const targets = [];
         if (useSchoolEmail && emailSettings.emel_sekolah) targets.push(emailSettings.emel_sekolah);
-        if (useCustomEmail) {
+
+        // Abaikan emel custom jika kosong, hanya validate jika ada
+        if (useCustomEmail && customEmail.trim()) {
           if (!validateEmail(customEmail)) {
-            Swal.fire('Ralat', 'Sila masukkan alamat emel yang sah.', 'warning');
+            Swal.fire({
+              title: 'Ralat',
+              text: 'Sila masukkan alamat emel yang sah.',
+              icon: 'warning',
+              didOpen: (modal) => {
+                modal.style.zIndex = '10001';
+              }
+            });
             return;
           }
           targets.push(customEmail);
         }
 
         if (targets.length === 0) {
-          Swal.fire('Ralat', 'Sila pilih sekurang-kurangnya satu alamat emel.', 'warning');
+          Swal.fire({
+            title: 'Ralat',
+            text: 'Sila pilih sekurang-kurangnya satu alamat emel.',
+            icon: 'warning',
+            didOpen: (modal) => {
+              modal.style.zIndex = '10001';
+            }
+          });
           return;
         }
 
@@ -1211,15 +1232,26 @@
         setIsLoading(true);
         google.script.run
           .withSuccessHandler((data) => {
+            // Validate response structure
+            if (!data || (data.success === false)) {
+              const errMsg = data?.message || data?.error || 'Gagal memuatkan data.';
+              console.error('apiGetRekodRPHData: Backend error:', errMsg);
+              Swal.fire('Ralat Muatkan Data', errMsg, 'error');
+              setIsLoading(false);
+              return;
+            }
+
             // Check for error response
             if (data && data.error) {
               console.error('ERROR from backend:', data.error);
+              Swal.fire('Ralat Muatkan Data', data.error, 'error');
               setIsLoading(false);
               return;
             }
 
             if (!data) {
               console.error('ERROR: No data returned from apiGetRekodRPHData');
+              Swal.fire('Ralat Muatkan Data', 'Tiada data diterima dari pelayan.', 'error');
               setIsLoading(false);
               return;
             }
@@ -1252,10 +1284,11 @@
 
             setIsLoading(false);
           })
-          .withFailureHandler(e => {
-            console.error('FAILURE in apiGetRekodRPHData:', e);
-            Swal.fire('Ralat', 'Gagal memuatkan data rekod RPH: ' + (e.message || e), 'error');
+          .withFailureHandler((err) => {
             setIsLoading(false);
+            const errMsg = (err && err.message) ? String(err.message) : String(err) || 'Ralat rangkaian';
+            console.error('apiGetRekodRPHData failed:', errMsg, err);
+            Swal.fire('Ralat Muatkan Data', errMsg, 'error');
           })
           .apiGetRekodRPHData();
       };;
@@ -1414,7 +1447,7 @@
                         <div className="text-[.625rem] font-medium truncate opacity-75">${rph.className}</div>
                       </div>
                     </div>
-                    <div className="flex-shrink-0 self-start pt-0.5">
+                    <div className="flex-shrink-0 self-start">
                       ${rph.verified && html`<${IconCheck} size=${16} className="text-blue-600 drop-shadow-sm" />`}
                     </div>
                   </div>
@@ -1450,12 +1483,18 @@
             .withSuccessHandler((res) => {
               if (res && res.exists) {
                 setProcessingModalData({ status: 'success', url: cached.url, id: cached.id, name: cached.name, teacher: teacher, weekObj: currentWeekObj, mode: mode });
+              } else if (res && res.error) {
+                setProcessingModalData({ status: 'error', message: res.error, teacher: teacher, weekObj: currentWeekObj, mode: mode });
               } else {
                 localStorage.removeItem(cacheKey);
                 handleProcessRPH(teacher, currentWeekObj, true, mode);
               }
             })
-            .withFailureHandler(() => { handleProcessRPH(teacher, currentWeekObj, true, mode); })
+            .withFailureHandler((err) => {
+              const errMsg = (err && err.message) ? String(err.message) : String(err) || 'Ralat rangkaian';
+              console.error('apiCheckFileExists failed:', errMsg, err);
+              handleProcessRPH(teacher, currentWeekObj, true, mode);
+            })
             .apiCheckFileExists(cached.id || cached.url);
           return;
         }
@@ -1464,15 +1503,25 @@
 
         google.script.run
           .withSuccessHandler((res) => {
-            if (res.success) {
+            // Validate response
+            if (!res || (res.success === false)) {
+              const errMsg = res?.message || res?.error || 'Gagal menjana dokumen.';
+              console.warn('apiGenerateRphDoc: Backend error:', errMsg);
+              setProcessingModalData({ status: 'error', message: errMsg, teacher: teacher, weekObj: currentWeekObj, mode: mode });
+              return;
+            }
+
+            if (res && res.success) {
               setWithExpiry(cacheKey, { url: res.url, id: res.id, name: res.name }, 3600);
               setProcessingModalData({ status: 'success', url: res.url, id: res.id, name: res.name, teacher: teacher, weekObj: currentWeekObj, mode: mode });
-            } else {
+            } else if (res && res.error) {
               setProcessingModalData({ status: 'error', message: res.error || res.message, teacher: teacher, weekObj: currentWeekObj, mode: mode });
             }
           })
           .withFailureHandler((err) => {
-            setProcessingModalData({ status: 'error', message: err.message || "Ralat rangkaian.", teacher: teacher, weekObj: currentWeekObj, mode: mode });
+            const errMsg = (err && err.message) ? String(err.message) : String(err) || 'Ralat rangkaian';
+            console.error('apiGenerateRphDoc failed:', errMsg, err);
+            setProcessingModalData({ status: 'error', message: errMsg, teacher: teacher, weekObj: currentWeekObj, mode: mode });
           })
           .apiGenerateRphDoc(JSON.stringify({
             teacherEmail: teacher.emel_guru || teacher.email,

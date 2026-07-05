@@ -73,6 +73,7 @@
   <div id="app-config" data-app-url="<?= appUrl ?>" data-nama-sekolah="<?= namaSekolah ?>" style="display:none;"></div>
 
   <?!= include('SharedThemeRuntime'); ?>
+  <?!= include('SharedErrorHandler'); ?>
 
   <!-- Safe JSON injection -->
   <script id="user-data-json"
@@ -84,118 +85,139 @@
   <?!= include('SharedModuleMenu'); ?>
 
   <script type="module">
-    const { useState, useEffect, useMemo, useRef } = React;
-    const html = htm.bind(React.createElement);
+    if (!window.React || !window.ReactDOM || !window.htm) {
+      const missingDeps = [];
+      if (!window.React) missingDeps.push('React');
+      if (!window.ReactDOM) missingDeps.push('ReactDOM');
+      if (!window.htm) missingDeps.push('HTM');
 
-    // Read safe server values from data attributes and window global
-    const appConfig = document.getElementById('app-config');
-    const APP_URL = appConfig.getAttribute('data-app-url') || '#';
-    const NAMA_SEKOLAH = appConfig.getAttribute('data-nama-sekolah') || '';
+      console.error('✗ Kebergantungan frontend gagal dimuat:', missingDeps.join(', '));
 
-    // Read user data from window global (safer for JSON)
-    let USER_DATA = {};
-    let SWAL_READY = typeof Swal !== 'undefined';
+      const rootEl = document.getElementById('root');
+      if (rootEl) {
+        rootEl.innerHTML = `
+          <div style="max-width:640px;margin:6rem auto;padding:1rem;">
+            <div style="background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:1.25rem;box-shadow:0 2px 8px rgba(15,23,42,.05)">
+              <h2 style="margin:0 0 .5rem;font-size:1.1rem;color:#0f172a">Ralat Memuat Modul Urusnizom</h2>
+              <p style="margin:0 0 .5rem;color:#475569">Fail pustaka tidak lengkap: <strong>${missingDeps.join(', ')}</strong></p>
+              <p style="margin:0;color:#64748b;font-size:.9rem">Sila refresh halaman. Jika masih berlaku, semak capaian CDN dan deployment UI Web App.</p>
+            </div>
+          </div>
+        `;
+      }
+    } else {
+      const { useState, useEffect, useMemo, useRef } = React;
+      const html = htm.bind(React.createElement);
 
-    try {
-      const userDataScriptEl = document.getElementById('user-data-json');
-      USER_DATA = userDataScriptEl ? JSON.parse(userDataScriptEl.textContent || '{}') : {};
+      // Read safe server values from data attributes and window global
+      const appConfig = document.getElementById('app-config');
+      const APP_URL = appConfig.getAttribute('data-app-url') || '#';
+      const NAMA_SEKOLAH = appConfig.getAttribute('data-nama-sekolah') || '';
 
-      // Debug logging
-      console.log('✓ APP_URL:', APP_URL);
-      console.log('✓ USER_DATA loaded:', !!USER_DATA.authorized, {
-        authorized: USER_DATA.authorized,
-        email: USER_DATA.emel_guru,
-        isPengurus: USER_DATA.ia_pengurus_nizom
-      });
-      console.log('✓ Swal available:', SWAL_READY);
+      // Read user data from window global (safer for JSON)
+      let USER_DATA = {};
+      let SWAL_READY = typeof Swal !== 'undefined';
 
-    } catch (e) {
-      console.error('✗ Parse Error:', e.message, e);
-      USER_DATA = {};
-    }
-
-    // Toast Helper with fallback
-    let Toast = null;
-    if (SWAL_READY) {
       try {
-        Toast = Swal.mixin({
-          toast: true,
-          position: 'bottom-end',
-          showConfirmButton: false,
-          timer: 3000,
-          timerProgressBar: true,
-          didOpen: (toast) => {
-            toast.addEventListener('mouseenter', Swal.stopTimer)
-            toast.addEventListener('mouseleave', Swal.resumeTimer)
-          }
+        const userDataScriptEl = document.getElementById('user-data-json');
+        USER_DATA = userDataScriptEl ? JSON.parse(userDataScriptEl.textContent || '{}') : {};
+
+        // Debug logging
+        console.log('✓ APP_URL:', APP_URL);
+        console.log('✓ USER_DATA loaded:', !!USER_DATA.authorized, {
+          authorized: USER_DATA.authorized,
+          email: USER_DATA.emel_guru,
+          isPengurus: USER_DATA.ia_pengurus_nizom
         });
-        console.log('✓ Toast helper initialized');
+        console.log('✓ Swal available:', SWAL_READY);
+
       } catch (e) {
-        console.error('✗ Toast initialization failed:', e.message);
+        console.error('✗ Parse Error:', e.message, e);
+        USER_DATA = {};
+      }
+
+      // Toast Helper with fallback
+      let Toast = null;
+      if (SWAL_READY) {
+        try {
+          Toast = Swal.mixin({
+            toast: true,
+            position: 'bottom-end',
+            showConfirmButton: false,
+            timer: 3000,
+            timerProgressBar: true,
+            didOpen: (toast) => {
+              toast.addEventListener('mouseenter', Swal.stopTimer)
+              toast.addEventListener('mouseleave', Swal.resumeTimer)
+            }
+          });
+          console.log('✓ Toast helper initialized');
+        } catch (e) {
+          console.error('✗ Toast initialization failed:', e.message);
+          Toast = {
+            fire: (opts) => alert(opts.title || 'Notifikasi')
+          };
+        }
+      } else {
+        console.error('✗ Swal not available!');
         Toast = {
           fire: (opts) => alert(opts.title || 'Notifikasi')
         };
       }
-    } else {
-      console.error('✗ Swal not available!');
-      Toast = {
-        fire: (opts) => alert(opts.title || 'Notifikasi')
-      };
-    }
 
-    const callGasFunction = (functionName, ...args) => {
-      return new Promise((resolve, reject) => {
+      const callGasFunction = (functionName, ...args) => {
+        return new Promise((resolve, reject) => {
+          if (!window.google || !window.google.script) {
+            reject(new Error('Google Apps Script runtime tidak tersedia.'));
+            return;
+          }
+
+          const runner = google.script.run.withSuccessHandler(resolve).withFailureHandler(reject);
+          runner[functionName](...args);
+        });
+      };
+
+      const callOwnerRelay = async (operation, payload = {}) => {
         if (!window.google || !window.google.script) {
-          reject(new Error('Google Apps Script runtime tidak tersedia.'));
-          return;
+          return { success: true, data: { message: `Dev mode owner relay untuk ${operation}` }, error: null };
         }
 
-        const runner = google.script.run.withSuccessHandler(resolve).withFailureHandler(reject);
-        runner[functionName](...args);
-      });
-    };
+        const relayResponse = await callGasFunction(
+          'apiRelayOwnerOperation',
+          JSON.stringify({ operation, payload }),
+        );
 
-    const callOwnerRelay = async (operation, payload = {}) => {
-      if (!window.google || !window.google.script) {
-        return { success: true, data: { message: `Dev mode owner relay untuk ${operation}` }, error: null };
-      }
+        if (!relayResponse || relayResponse.success !== true) {
+          throw new Error((relayResponse && relayResponse.error) || 'Owner relay gagal memproses operasi.');
+        }
 
-      const relayResponse = await callGasFunction(
-        'apiRelayOwnerOperation',
-        JSON.stringify({ operation, payload }),
-      );
+        return relayResponse;
+      };
 
-      if (!relayResponse || relayResponse.success !== true) {
-        throw new Error((relayResponse && relayResponse.error) || 'Owner relay gagal memproses operasi.');
-      }
+      // --- ICONS ---
+      const Icons = {
+        ArrowLeft: () => html`<svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" /></svg>`,
+        Plus: () => html`<svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4" /></svg>`,
+        Trash: () => html`<svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>`,
+        Check: () => html`<svg className="w-3 h-3 text-white hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M5 13l4 4L19 7" /></svg>`,
+        Refresh: () => html`<svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>`,
+        CloudUpload: () => html`<svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" /></svg>`,
+        Cog: () => html`<svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>`,
+        Sparkles: () => html`<svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>`,
+        FolderCheck: () => html`<svg className="w-5 h-5 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>`,
+        FolderPlus: () => html`<svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 13h6m-3-3v6m-9 1V7a2 2 0 012-2h6l2 2h6a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z" /></svg>`,
+        School: () => html`<svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" /></svg>`,
+        Users: () => html`<svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" /></svg>`,
+        Save: () => html`<svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" /></svg>`,
+        Calendar: () => html`<svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>`,
+        OpenLink: () => html`<svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M14 3h7v7m0-7L10 14" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 5h6M5 5v14h14v-6" /></svg>`,
+        X: () => html`<svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" /></svg>`
+      };
 
-      return relayResponse;
-    };
+      // --- COMPONENTS ---
 
-    // --- ICONS ---
-    const Icons = {
-      ArrowLeft: () => html`<svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" /></svg>`,
-      Plus: () => html`<svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4" /></svg>`,
-      Trash: () => html`<svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>`,
-      Check: () => html`<svg className="w-3 h-3 text-white hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M5 13l4 4L19 7" /></svg>`,
-      Refresh: () => html`<svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>`,
-      CloudUpload: () => html`<svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" /></svg>`,
-      Cog: () => html`<svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>`,
-      Sparkles: () => html`<svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>`,
-      FolderCheck: () => html`<svg className="w-5 h-5 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>`,
-      FolderPlus: () => html`<svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 13h6m-3-3v6m-9 1V7a2 2 0 012-2h6l2 2h6a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z" /></svg>`,
-      School: () => html`<svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" /></svg>`,
-      Users: () => html`<svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" /></svg>`,
-      Save: () => html`<svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" /></svg>`,
-      Calendar: () => html`<svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>`,
-      OpenLink: () => html`<svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M14 3h7v7m0-7L10 14" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 5h6M5 5v14h14v-6" /></svg>`,
-      X: () => html`<svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" /></svg>`
-    };
-
-    // --- COMPONENTS ---
-
-    function Tabs({ activeTab, setActiveTab }) {
-      return html`
+      function Tabs({ activeTab, setActiveTab }) {
+        return html`
         <div className="flex border-b border-slate-200 mb-6 overflow-x-auto">
           <button
             onClick=${() => setActiveTab('teachers')}
@@ -229,15 +251,17 @@
           </button>
         </div>
       `;
-    }
+      }
 
-    function DiagnosticsPanel({
-      ownerRelayDebugEnabled,
-      ownerRelayLoading,
-      handleOwnerRelayDebugToggle,
-      handleOwnerRelayStatusCheck,
-    }) {
-      return html`
+      function DiagnosticsPanel({
+        ownerRelayDebugEnabled,
+        ownerRelayLoading,
+        maintenanceLoadingKey,
+        handleOwnerRelayDebugToggle,
+        handleOwnerRelayStatusCheck,
+        handleRuntimeMaintenance,
+      }) {
+        return html`
         <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-8 animate-fade-in max-w-4xl mx-auto">
           <div className="flex flex-col gap-2 mb-6">
             <h3 className="text-lg font-bold text-slate-800">Owner Relay</h3>
@@ -267,92 +291,123 @@
               ${ownerRelayLoading ? 'Menyemak...' : 'Semak Status Owner Relay'}
             </button>
           </div>
+
+          <div className="mt-8 border-t border-slate-200 pt-6">
+            <div className="flex flex-col gap-2 mb-4">
+              <h4 className="text-base font-bold text-slate-800">Sync Manual Pasca Redeploy</h4>
+              <p className="text-sm text-slate-500">
+                Gunakan selepas clasp deploy atau selepas anda mengubah URL deployment manual di MaklumatSekolah.
+                Pastikan MaklumatSekolah B13 hingga B15 telah diisi dengan URL/deployment ID yang betul.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <button
+                onClick=${() => handleRuntimeMaintenance('syncDeployment')}
+                disabled=${!!maintenanceLoadingKey}
+                className="px-4 py-3 rounded-xl text-sm font-semibold border border-slate-300 text-slate-700 bg-white hover:bg-slate-50 transition-colors disabled:opacity-60 disabled:cursor-not-allowed">
+                ${maintenanceLoadingKey === 'syncDeployment' ? 'Menyelaras...' : 'Sync URL Deploy'}
+              </button>
+              <button
+                onClick=${() => handleRuntimeMaintenance('refreshCaches')}
+                disabled=${!!maintenanceLoadingKey}
+                className="px-4 py-3 rounded-xl text-sm font-semibold border border-slate-300 text-slate-700 bg-white hover:bg-slate-50 transition-colors disabled:opacity-60 disabled:cursor-not-allowed">
+                ${maintenanceLoadingKey === 'refreshCaches' ? 'Menyegar...' : 'Refresh Semua Cache'}
+              </button>
+              <button
+                onClick=${() => handleRuntimeMaintenance('postRedeploy')}
+                disabled=${!!maintenanceLoadingKey}
+                className="px-4 py-3 rounded-xl text-sm font-semibold border border-indigo-300 text-indigo-700 bg-indigo-50 hover:bg-indigo-100 transition-colors disabled:opacity-60 disabled:cursor-not-allowed">
+                ${maintenanceLoadingKey === 'postRedeploy' ? 'Memproses...' : 'Pasca Redeploy Penuh'}
+              </button>
+            </div>
+          </div>
         </div>
       `;
-    }
+      }
 
-    function AIManager() {
-      const [apiKeys, setApiKeys] = useState('');
-      const [loading, setLoading] = useState(true);
-      const [saving, setSaving] = useState(false);
-      const [keyCount, setKeyCount] = useState(0);
-      const [promptGenerate, setPromptGenerate] = useState('');
-      const [promptTranslate, setPromptTranslate] = useState('');
-      const [promptMerge, setPromptMerge] = useState('');
+      function AIManager() {
+        const [apiKeys, setApiKeys] = useState('');
+        const [loading, setLoading] = useState(true);
+        const [saving, setSaving] = useState(false);
+        const [keyCount, setKeyCount] = useState(0);
+        const [promptGenerate, setPromptGenerate] = useState('');
+        const [promptTranslate, setPromptTranslate] = useState('');
+        const [promptMerge, setPromptMerge] = useState('');
 
-      useEffect(() => {
-        loadAISettings();
-      }, []);
+        useEffect(() => {
+          loadAISettings();
+        }, []);
 
-      const loadAISettings = () => {
-        setLoading(true);
-        if (!window.google || !window.google.script) {
-          setTimeout(() => {
-            setApiKeys('');
-            setKeyCount(0);
-            setPromptGenerate('');
-            setPromptTranslate('');
-            setPromptMerge('');
-            setLoading(false);
-          }, 500);
-          return;
-        }
-        google.script.run
-          .withSuccessHandler(response => {
-            // Extract data from API response format { success: true, data: {...}, error: null }
-            const aiData = (response && response.data) || {};
-            const keys = aiData.apiKeys || [];
-            setApiKeys(keys.join('\n'));
-            setKeyCount(keys.length);
-            setPromptGenerate(aiData.promptGenerate || '');
-            setPromptTranslate(aiData.promptTranslate || '');
-            setPromptMerge(aiData.promptMerge || '');
-            setLoading(false);
-          })
-          .withFailureHandler(err => {
-            Toast.fire({ icon: 'error', title: err.message });
-            setLoading(false);
-          })
-          .apiGetAISettings();
-      };
-
-      const handleSave = () => {
-        if (!apiKeys.trim()) {
-          Toast.fire({ icon: 'warning', title: 'Sila masukkan sekurang-kurangnya satu API Key.' });
-          return;
-        }
-
-        setSaving(true);
-        const payload = {
-          apiKeys: apiKeys.trim().split('\n').filter(k => k.trim().length > 0),
-          promptGenerate: promptGenerate.trim(),
-          promptTranslate: promptTranslate.trim(),
-          promptMerge: promptMerge.trim()
+        const loadAISettings = () => {
+          setLoading(true);
+          if (!window.google || !window.google.script) {
+            setTimeout(() => {
+              setApiKeys('');
+              setKeyCount(0);
+              setPromptGenerate('');
+              setPromptTranslate('');
+              setPromptMerge('');
+              setLoading(false);
+            }, 500);
+            return;
+          }
+          google.script.run
+            .withSuccessHandler(response => {
+              // Extract data from API response format { success: true, data: {...}, error: null }
+              const aiData = (response && response.data) || {};
+              const keys = aiData.apiKeys || [];
+              setApiKeys(keys.join('\n'));
+              setKeyCount(keys.length);
+              setPromptGenerate(aiData.promptGenerate || '');
+              setPromptTranslate(aiData.promptTranslate || '');
+              setPromptMerge(aiData.promptMerge || '');
+              setLoading(false);
+            })
+            .withFailureHandler(err => {
+              Toast.fire({ icon: 'error', title: err.message });
+              setLoading(false);
+            })
+            .apiGetAISettings();
         };
 
-        callOwnerRelay('SAVE_AI_SETTINGS', payload)
-          .then(res => {
-            setSaving(false);
-            if (res.success) {
-              // Update keyCount based on current input
-              const keys = apiKeys.trim().split('\n').filter(k => k.trim().length > 0);
-              setKeyCount(keys.length);
-              const message = (res.data && res.data.message) || 'API Key dan prompt disimpan.';
-              Toast.fire({ icon: 'success', title: message });
-              // No need to reload - state already correct
-            } else {
-              Toast.fire({ icon: 'error', title: res.error || 'Ralat menyimpan tetapan AI.' });
-            }
-          })
-          .catch(err => {
-            setSaving(false);
-            Toast.fire({ icon: 'error', title: err.message });
-          });
-      };
+        const handleSave = () => {
+          if (!apiKeys.trim()) {
+            Toast.fire({ icon: 'warning', title: 'Sila masukkan sekurang-kurangnya satu API Key.' });
+            return;
+          }
 
-      if (loading) return html`<div className="p-8 text-center text-slate-400 animate-pulse">Memuatkan tetapan AI...</div>`;
+          setSaving(true);
+          const payload = {
+            apiKeys: apiKeys.trim().split('\n').filter(k => k.trim().length > 0),
+            promptGenerate: promptGenerate.trim(),
+            promptTranslate: promptTranslate.trim(),
+            promptMerge: promptMerge.trim()
+          };
 
-      return html`
+          callOwnerRelay('SAVE_AI_SETTINGS', payload)
+            .then(res => {
+              setSaving(false);
+              if (res.success) {
+                // Update keyCount based on current input
+                const keys = apiKeys.trim().split('\n').filter(k => k.trim().length > 0);
+                setKeyCount(keys.length);
+                const message = (res.data && res.data.message) || 'API Key dan prompt disimpan.';
+                Toast.fire({ icon: 'success', title: message });
+                // No need to reload - state already correct
+              } else {
+                Toast.fire({ icon: 'error', title: res.error || 'Ralat menyimpan tetapan AI.' });
+              }
+            })
+            .catch(err => {
+              setSaving(false);
+              Toast.fire({ icon: 'error', title: err.message });
+            });
+        };
+
+        if (loading) return html`<div className="p-8 text-center text-slate-400 animate-pulse">Memuatkan tetapan AI...</div>`;
+
+        return html`
         <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-8 animate-fade-in max-w-4xl mx-auto">
           <div className="flex justify-between items-center mb-6 border-b pb-4">
             <div>
@@ -447,92 +502,92 @@
           </div>
         </div>
       `;
-    }
+      }
 
-    function HolidayManager() {
-      const [holidaySets, setHolidaySets] = useState([]);
-      const [loading, setLoading] = useState(true);
-      const [saving, setSaving] = useState(false);
+      function HolidayManager() {
+        const [holidaySets, setHolidaySets] = useState([]);
+        const [loading, setLoading] = useState(true);
+        const [saving, setSaving] = useState(false);
 
-      useEffect(() => {
-        loadHolidays();
-      }, []);
+        useEffect(() => {
+          loadHolidays();
+        }, []);
 
-      const loadHolidays = () => {
-        setLoading(true);
-        if (!window.google || !window.google.script) {
-          setTimeout(() => {
-            setHolidaySets([
-              { id: 1, startDate: "2025-02-01", endDate: "2025-02-02", desc: "Tahun Baru Cina", repDate: "" }
-            ]);
-            setLoading(false);
-          }, 500);
-          return;
-        }
-        google.script.run
-          .withSuccessHandler(response => {
-            // Extract data from API response format { success: true, data: [...], error: null }
-            const holidayData = (response && response.data) || [];
-            const mapped = holidayData.map((d, i) => ({ ...d, id: i + 1 }));
-            if (mapped.length === 0) {
-              mapped.push({ id: 1, startDate: "", endDate: "", desc: "", repDate: "" });
-            }
-            setHolidaySets(mapped);
-            setLoading(false);
-          })
-          .withFailureHandler(err => {
-            Toast.fire({ icon: 'error', title: err.message });
-            setLoading(false);
-          })
-          .apiGetCutiList();
-      };
+        const loadHolidays = () => {
+          setLoading(true);
+          if (!window.google || !window.google.script) {
+            setTimeout(() => {
+              setHolidaySets([
+                { id: 1, startDate: "2025-02-01", endDate: "2025-02-02", desc: "Tahun Baru Cina", repDate: "" }
+              ]);
+              setLoading(false);
+            }, 500);
+            return;
+          }
+          google.script.run
+            .withSuccessHandler(response => {
+              // Extract data from API response format { success: true, data: [...], error: null }
+              const holidayData = (response && response.data) || [];
+              const mapped = holidayData.map((d, i) => ({ ...d, id: i + 1 }));
+              if (mapped.length === 0) {
+                mapped.push({ id: 1, startDate: "", endDate: "", desc: "", repDate: "" });
+              }
+              setHolidaySets(mapped);
+              setLoading(false);
+            })
+            .withFailureHandler(err => {
+              Toast.fire({ icon: 'error', title: err.message });
+              setLoading(false);
+            })
+            .apiGetCutiList();
+        };
 
-      const addSet = () => {
-        setHolidaySets(prev => [
-          ...prev,
-          { id: Date.now(), startDate: "", endDate: "", desc: "", repDate: "" }
-        ]);
-      };
+        const addSet = () => {
+          setHolidaySets(prev => [
+            ...prev,
+            { id: Date.now(), startDate: "", endDate: "", desc: "", repDate: "" }
+          ]);
+        };
 
-      const removeSet = (id) => {
-        setHolidaySets(prev => prev.filter(s => s.id !== id));
-      };
+        const removeSet = (id) => {
+          setHolidaySets(prev => prev.filter(s => s.id !== id));
+        };
 
-      const handleChange = (id, field, value) => {
-        setHolidaySets(prev => prev.map(s => s.id === id ? { ...s, [field]: value } : s));
-      };
+        const handleChange = (id, field, value) => {
+          setHolidaySets(prev => prev.map(s => s.id === id ? { ...s, [field]: value } : s));
+        };
 
-      const handleSave = () => {
-        // Validation
-        const validSets = holidaySets.filter(s => s.startDate && s.desc);
-        if (validSets.length === 0 && holidaySets.length > 0) {
-          Toast.fire({ icon: 'warning', title: 'Sila isi Tarikh Mula dan Keterangan Cuti.' });
-          return;
-        }
+        const handleSave = () => {
+          // Validation
+          const validSets = holidaySets.filter(s => s.startDate && s.desc);
+          if (validSets.length === 0 && holidaySets.length > 0) {
+            Toast.fire({ icon: 'warning', title: 'Sila isi Tarikh Mula dan Keterangan Cuti.' });
+            return;
+          }
 
-        setSaving(true);
-        const payload = validSets.map(({ id, ...rest }) => rest);
+          setSaving(true);
+          const payload = validSets.map(({ id, ...rest }) => rest);
 
-        callOwnerRelay('SAVE_CUTI', payload)
-          .then(res => {
-            setSaving(false);
-            if (res.success) {
-              const message = (res.data && res.data.message) || 'Cuti disimpan.';
-              Toast.fire({ icon: 'success', title: message });
-              loadHolidays(); // Reload to confirm state
-            } else {
-              Toast.fire({ icon: 'error', title: res.error || 'Ralat menyimpan cuti.' });
-            }
-          })
-          .catch(err => {
-            setSaving(false);
-            Toast.fire({ icon: 'error', title: err.message });
-          });
-      };
+          callOwnerRelay('SAVE_CUTI', payload)
+            .then(res => {
+              setSaving(false);
+              if (res.success) {
+                const message = (res.data && res.data.message) || 'Cuti disimpan.';
+                Toast.fire({ icon: 'success', title: message });
+                loadHolidays(); // Reload to confirm state
+              } else {
+                Toast.fire({ icon: 'error', title: res.error || 'Ralat menyimpan cuti.' });
+              }
+            })
+            .catch(err => {
+              setSaving(false);
+              Toast.fire({ icon: 'error', title: err.message });
+            });
+        };
 
-      if (loading) return html`<div className="p-8 text-center text-slate-400 animate-pulse">Memuatkan kalendar cuti...</div>`;
+        if (loading) return html`<div className="p-8 text-center text-slate-400 animate-pulse">Memuatkan kalendar cuti...</div>`;
 
-      return html`
+        return html`
         <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-8 animate-fade-in max-w-5xl mx-auto">
           <div className="flex justify-between items-center mb-6 border-b pb-4">
             <div>
@@ -624,134 +679,134 @@
           </div>
         </div>
       `;
-    }
+      }
 
-    function SchoolSettings({ onNameChange }) {
-      const [settings, setSettings] = useState(null);
-      const [loading, setLoading] = useState(true);
-      const [saving, setSaving] = useState(false);
+      function SchoolSettings({ onNameChange }) {
+        const [settings, setSettings] = useState(null);
+        const [loading, setLoading] = useState(true);
+        const [saving, setSaving] = useState(false);
 
-      const weekendOptions = ["Jumaat", "Sabtu", "Ahad"];
+        const weekendOptions = ["Jumaat", "Sabtu", "Ahad"];
 
-      useEffect(() => {
-        loadSettings();
-      }, []);
+        useEffect(() => {
+          loadSettings();
+        }, []);
 
-      const loadSettings = () => {
-        setLoading(true);
-        if (!window.google || !window.google.script) {
-          setTimeout(() => {
-            setSettings({
-              nama_sekolah: "SMK Dev Mode",
-              emel_sekolah: "smkdev@moe.edu.my",
-              tahun_persekolahan: "2025",
-              hari_cuti_minggu: "Jumaat, Sabtu",
-              tarikh_mula_persekolahan: "2025-01-01",
-              tarikh_akhir_persekolahan: "2025-12-31",
-              id_gsheet_rph: "sheet_id_123",
-              id_gdrive_folder_rph: "folder_id_123",
-              id_gdrive_folder_salinan: "folder2_id",
-              id_gcalendar_rph: "cal_123",
-              id_gchat_rph: "chat_123",
-              id_gdoc_templat_rph: "doc_temp_123"
+        const loadSettings = () => {
+          setLoading(true);
+          if (!window.google || !window.google.script) {
+            setTimeout(() => {
+              setSettings({
+                nama_sekolah: "SMK Dev Mode",
+                emel_sekolah: "smkdev@moe.edu.my",
+                tahun_persekolahan: "2025",
+                hari_cuti_minggu: "Jumaat, Sabtu",
+                tarikh_mula_persekolahan: "2025-01-01",
+                tarikh_akhir_persekolahan: "2025-12-31",
+                id_gsheet_rph: "sheet_id_123",
+                id_gdrive_folder_rph: "folder_id_123",
+                id_gdrive_folder_salinan: "folder2_id",
+                id_gcalendar_rph: "cal_123",
+                id_gchat_rph: "chat_123",
+                id_gdoc_templat_rph: "doc_temp_123"
+              });
+              setLoading(false);
+            }, 500);
+            return;
+          }
+          google.script.run
+            .withSuccessHandler(response => {
+              // Extract data from API response format { success: true, data: {...}, error: null }
+              const schoolData = (response && response.data) || {};
+              setSettings(schoolData);
+              setLoading(false);
+              // Sync header if needed
+              if (schoolData.nama_sekolah && onNameChange) onNameChange(schoolData.nama_sekolah);
+            })
+            .withFailureHandler(err => {
+              Toast.fire({ icon: 'error', title: err.message });
+              setLoading(false);
+            })
+            .apiGetSchoolSettings();
+        };
+
+        const handleSave = (e) => {
+          e.preventDefault();
+          setSaving(true);
+          const formData = new FormData(e.target);
+          const payload = Object.fromEntries(formData.entries());
+
+          // Handle multiselect checkboxes manually
+          const weekends = [];
+          if (e.target.weekend_jumaat.checked) weekends.push("Jumaat");
+          if (e.target.weekend_sabtu.checked) weekends.push("Sabtu");
+          if (e.target.weekend_ahad.checked) weekends.push("Ahad");
+          payload.hari_cuti_minggu = weekends.join(", ");
+
+          callOwnerRelay('SAVE_SCHOOL_INFO', payload)
+            .then(res => {
+              setSaving(false);
+              if (res.success) {
+                const message = (res.data && res.data.message) || 'Tetapan disimpan.';
+
+                const updatedSettings = Object.assign({}, settings || {}, payload);
+                if (res.data && res.data.id_gdoc_templat_rph) {
+                  updatedSettings.id_gdoc_templat_rph = res.data.id_gdoc_templat_rph;
+                }
+                setSettings(updatedSettings);
+
+                Toast.fire({ icon: 'success', title: message });
+                // Update immediately without reload
+                if (payload.nama_sekolah && onNameChange) {
+                  onNameChange(payload.nama_sekolah);
+                }
+              } else {
+                Toast.fire({ icon: 'error', title: res.error || 'Ralat menyimpan tetapan.' });
+              }
+            })
+            .catch(err => {
+              setSaving(false);
+              Toast.fire({ icon: 'error', title: err.message });
             });
-            setLoading(false);
-          }, 500);
-          return;
-        }
-        google.script.run
-          .withSuccessHandler(response => {
-            // Extract data from API response format { success: true, data: {...}, error: null }
-            const schoolData = (response && response.data) || {};
-            setSettings(schoolData);
-            setLoading(false);
-            // Sync header if needed
-            if (schoolData.nama_sekolah && onNameChange) onNameChange(schoolData.nama_sekolah);
-          })
-          .withFailureHandler(err => {
-            Toast.fire({ icon: 'error', title: err.message });
-            setLoading(false);
-          })
-          .apiGetSchoolSettings();
-      };
+        };
 
-      const handleSave = (e) => {
-        e.preventDefault();
-        setSaving(true);
-        const formData = new FormData(e.target);
-        const payload = Object.fromEntries(formData.entries());
+        if (loading) return html`<div className="p-8 text-center text-slate-400 animate-pulse">Memuatkan maklumat sekolah...</div>`;
+        if (!settings) return null;
 
-        // Handle multiselect checkboxes manually
-        const weekends = [];
-        if (e.target.weekend_jumaat.checked) weekends.push("Jumaat");
-        if (e.target.weekend_sabtu.checked) weekends.push("Sabtu");
-        if (e.target.weekend_ahad.checked) weekends.push("Ahad");
-        payload.hari_cuti_minggu = weekends.join(", ");
+        const currentWeekends = (settings.hari_cuti_minggu || "").split(",").map(s => s.trim());
 
-        callOwnerRelay('SAVE_SCHOOL_INFO', payload)
-          .then(res => {
-            setSaving(false);
-            if (res.success) {
-              const message = (res.data && res.data.message) || 'Tetapan disimpan.';
+        const openById = (idValue, type) => {
+          const id = String(idValue || '').trim();
+          if (!id) {
+            Toast.fire({ icon: 'warning', title: 'ID kosong' });
+            return;
+          }
 
-              const updatedSettings = Object.assign({}, settings || {}, payload);
-              if (res.data && res.data.id_gdoc_templat_rph) {
-                updatedSettings.id_gdoc_templat_rph = res.data.id_gdoc_templat_rph;
-              }
-              setSettings(updatedSettings);
+          let url = '';
+          if (type === 'folder') {
+            url = `https://drive.google.com/drive/folders/${encodeURIComponent(id)}`;
+          } else if (type === 'sheet') {
+            url = `https://docs.google.com/spreadsheets/d/${encodeURIComponent(id)}/edit`;
+          } else if (type === 'doc') {
+            url = `https://docs.google.com/document/d/${encodeURIComponent(id)}/edit`;
+          } else if (type === 'calendar') {
+            url = `https://calendar.google.com/calendar/u/0/r?cid=${encodeURIComponent(id)}`;
+          } else if (type === 'chat') {
+            url = `https://chat.google.com/room/${encodeURIComponent(id)}`;
+          }
 
-              Toast.fire({ icon: 'success', title: message });
-              // Update immediately without reload
-              if (payload.nama_sekolah && onNameChange) {
-                onNameChange(payload.nama_sekolah);
-              }
-            } else {
-              Toast.fire({ icon: 'error', title: res.error || 'Ralat menyimpan tetapan.' });
-            }
-          })
-          .catch(err => {
-            setSaving(false);
-            Toast.fire({ icon: 'error', title: err.message });
-          });
-      };
+          if (url) {
+            window.open(url, '_blank', 'noopener,noreferrer');
+          }
+        };
 
-      if (loading) return html`<div className="p-8 text-center text-slate-400 animate-pulse">Memuatkan maklumat sekolah...</div>`;
-      if (!settings) return null;
+        const openByInputName = (event, inputName, type) => {
+          var form = event && event.currentTarget ? event.currentTarget.form : null;
+          var idValue = form && form.elements && form.elements[inputName] ? form.elements[inputName].value : '';
+          openById(idValue, type);
+        };
 
-      const currentWeekends = (settings.hari_cuti_minggu || "").split(",").map(s => s.trim());
-
-      const openById = (idValue, type) => {
-        const id = String(idValue || '').trim();
-        if (!id) {
-          Toast.fire({ icon: 'warning', title: 'ID kosong' });
-          return;
-        }
-
-        let url = '';
-        if (type === 'folder') {
-          url = `https://drive.google.com/drive/folders/${encodeURIComponent(id)}`;
-        } else if (type === 'sheet') {
-          url = `https://docs.google.com/spreadsheets/d/${encodeURIComponent(id)}/edit`;
-        } else if (type === 'doc') {
-          url = `https://docs.google.com/document/d/${encodeURIComponent(id)}/edit`;
-        } else if (type === 'calendar') {
-          url = `https://calendar.google.com/calendar/u/0/r?cid=${encodeURIComponent(id)}`;
-        } else if (type === 'chat') {
-          url = `https://chat.google.com/room/${encodeURIComponent(id)}`;
-        }
-
-        if (url) {
-          window.open(url, '_blank', 'noopener,noreferrer');
-        }
-      };
-
-      const openByInputName = (event, inputName, type) => {
-        var form = event && event.currentTarget ? event.currentTarget.form : null;
-        var idValue = form && form.elements && form.elements[inputName] ? form.elements[inputName].value : '';
-        openById(idValue, type);
-      };
-
-      return html`
+        return html`
         <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-8 animate-fade-in max-w-4xl mx-auto">
           <h3 className="text-lg font-bold text-slate-800 mb-6 border-b pb-2">Tetapan Maklumat Sekolah</h3>
           <form onSubmit=${handleSave} className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -879,54 +934,66 @@
           </form>
         </div>
       `;
-    }
+      }
 
-    function Header({ schoolName, userData }) {
-      const [showModuleMenu, setShowModuleMenu] = useState(false);
-      const moduleMenuWrapperRef = useRef(null);
+      function Header({ schoolName, userData }) {
+        const [showModuleMenu, setShowModuleMenu] = useState(false);
+        const moduleMenuWrapperRef = useRef(null);
 
-      useEffect(() => {
-        const handleClickOutside = (event) => {
-          if (!showModuleMenu) return;
-          if (moduleMenuWrapperRef.current && !moduleMenuWrapperRef.current.contains(event.target)) {
-            setShowModuleMenu(false);
-          }
-        };
+        useEffect(() => {
+          const handleClickOutside = (event) => {
+            if (!showModuleMenu) return;
+            if (moduleMenuWrapperRef.current && !moduleMenuWrapperRef.current.contains(event.target)) {
+              setShowModuleMenu(false);
+            }
+          };
 
-        document.addEventListener('mousedown', handleClickOutside);
-        document.addEventListener('touchstart', handleClickOutside);
+          document.addEventListener('mousedown', handleClickOutside);
+          document.addEventListener('touchstart', handleClickOutside);
 
-        return () => {
-          document.removeEventListener('mousedown', handleClickOutside);
-          document.removeEventListener('touchstart', handleClickOutside);
-        };
-      }, [showModuleMenu]);
+          return () => {
+            document.removeEventListener('mousedown', handleClickOutside);
+            document.removeEventListener('touchstart', handleClickOutside);
+          };
+        }, [showModuleMenu]);
 
-      return html`
+        return html`
         <div className="fixed top-0 left-0 right-0 z-40 bg-white/60 backdrop-blur-md shadow-sm border-b border-slate-200">
           <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
-            ${window.nRphModuleMenu.renderBrandMenu({
-        html,
-        APP_URL,
-        schoolName: schoolName || 'Memuatkan...',
-        currentPage: 'urusnizom',
-        userData,
-        menuOpen: showModuleMenu,
-        setMenuOpen: setShowModuleMenu,
-        menuRef: moduleMenuWrapperRef,
-        wrapperClassName: 'flex items-center gap-3',
-        titleClassName: 'text-lg font-black tracking-tight text-slate-800 leading-none',
-        subtitleClassName: 'text-[10px] text-slate-500 font-medium truncate max-w-[200px] sm:max-w-md'
-      })}
+            ${window.nRphModuleMenu && typeof window.nRphModuleMenu.renderBrandMenu === 'function'
+            ? window.nRphModuleMenu.renderBrandMenu({
+              html,
+              APP_URL,
+              schoolName: schoolName || 'Memuatkan...',
+              currentPage: 'urusnizom',
+              userData,
+              menuOpen: showModuleMenu,
+              setMenuOpen: setShowModuleMenu,
+              menuRef: moduleMenuWrapperRef,
+              wrapperClassName: 'flex items-center gap-3',
+              titleClassName: 'text-lg font-black tracking-tight text-slate-800 leading-none',
+              subtitleClassName: 'text-[10px] text-slate-500 font-medium truncate max-w-[200px] sm:max-w-md'
+            })
+            : html`
+                <div className="flex items-center gap-3">
+                  <a href=${APP_URL} className="w-12 h-9 bg-gradient-to-br from-slate-700 to-blue-700 rounded-lg flex items-center justify-center shadow-md">
+                    <span className="text-white font-black text-xs tracking-wider">nRPH</span>
+                  </a>
+                  <div>
+                    <h1 className="text-lg font-black tracking-tight text-slate-800 leading-none">nizom <span className="text-blue-800">Pengurusan Aplikasi</span></h1>
+                    <p className="text-[10px] text-slate-500 font-medium truncate max-w-[200px] sm:max-w-md">${schoolName || ''}</p>
+                  </div>
+                </div>
+              `}
 
 
           </div>
         </div>
       `;
-    }
+      }
 
-    function StatusCheckbox({ checked, onChange, colorInfo = "bg-indigo-600 border-indigo-600" }) {
-      return html`
+      function StatusCheckbox({ checked, onChange, colorInfo = "bg-indigo-600 border-indigo-600" }) {
+        return html`
         <label className="checkbox-wrapper inline-flex items-center cursor-pointer">
           <input type="checkbox" className="hidden" checked=${checked || false} onChange=${onChange} />
           <div className=${`w-5 h-5 rounded border border-slate-300 flex items-center justify-center transition-all ${checked ? colorInfo : 'bg-white'}`}>
@@ -934,276 +1001,276 @@
           </div>
         </label>
       `;
-    }
+      }
 
-    function TeacherManager() {
-      // State
-      const [teachers, setTeachers] = useState([]);
-      const [loading, setLoading] = useState(true);
-      const [isModalOpen, setIsModalOpen] = useState(false);
-      const [changes, setChanges] = useState({}); // { email: { field: val } }
-      const [processingBatch, setProcessingBatch] = useState(false);
-      const [infraLoadingMap, setInfraLoadingMap] = useState({}); // { email: bool }
-      const [isAuditing, setIsAuditing] = useState(false);
+      function TeacherManager() {
+        // State
+        const [teachers, setTeachers] = useState([]);
+        const [loading, setLoading] = useState(true);
+        const [isModalOpen, setIsModalOpen] = useState(false);
+        const [changes, setChanges] = useState({}); // { email: { field: val } }
+        const [processingBatch, setProcessingBatch] = useState(false);
+        const [infraLoadingMap, setInfraLoadingMap] = useState({}); // { email: bool }
+        const [isAuditing, setIsAuditing] = useState(false);
 
-      // Queue System for Infra
-      const [infraQueue, setInfraQueue] = useState([]); // Array of emails to process
-      const [isProcessingInfra, setIsProcessingInfra] = useState(false);
+        // Queue System for Infra
+        const [infraQueue, setInfraQueue] = useState([]); // Array of emails to process
+        const [isProcessingInfra, setIsProcessingInfra] = useState(false);
 
-      // Process Queue Effect - Update state after infra generation
-      useEffect(() => {
-        // Ifqueue empty, not processing, and map has entries -> all done
-        if (infraQueue.length === 0 && !isProcessingInfra && Object.keys(infraLoadingMap).length > 0) {
-          setInfraLoadingMap({});
-          Toast.fire({ icon: 'success', title: 'Semua infrastruktur telah dijana.' });
-          return;
-        }
-
-        // If items in queue and not processing, start next
-        if (infraQueue.length > 0 && !isProcessingInfra) {
-          const email = infraQueue[0];
-          setIsProcessingInfra(true);
-
-          const payload = { emails: [email] };
-
-          callOwnerRelay('GENERATE_INFRASTRUCTURE_BATCH', payload)
-            .then((res) => {
-              // Update teacher's infra fields in state (optimistic)
-              if (res.success) {
-                setTeachers(prev => prev.map(t =>
-                  t.email === email ? { ...t, gsheet_id: 'generated', folder_id: 'generated' } : t
-                ));
-              }
-              setInfraLoadingMap(prev => ({ ...prev, [email]: false }));
-              setInfraQueue(prev => prev.slice(1));
-              setIsProcessingInfra(false);
-            })
-            .catch(err => {
-              Toast.fire({ icon: 'error', title: `Gagal jana infra untuk ${email}: ${err.message}` });
-              setInfraLoadingMap(prev => ({ ...prev, [email]: false }));
-              setInfraQueue(prev => prev.slice(1));
-              setIsProcessingInfra(false);
-            });
-        }
-      }, [infraQueue, isProcessingInfra, infraLoadingMap]);
-
-      // Fetch Data
-      useEffect(() => {
-        loadData();
-      }, []);
-
-      const loadData = () => {
-        setLoading(true);
-        setChanges({});
-        // Use setTimeout for dev mode simulation or actual call
-        if (!window.google || !window.google.script) {
-          console.log("Dev Mode Fetch");
-          setTimeout(() => {
-            setTeachers([
-              { email: "g-test@moe-dl.edu.my", name: "AHMAD TESTER", jawatan: "Guru", aktif: true, ia_pengesah_rph: true, ia_pentadbir_sekolah: false, ia_pengurus_nizom: true, gsheet_id: "id", folder_id: "id" },
-              { email: "g-new@moe-dl.edu.my", name: "SITI BARU", jawatan: "Guru", aktif: true, ia_pengesah_rph: false, ia_pentadbir_sekolah: false, ia_pengurus_nizom: false, gsheet_id: "", folder_id: "" }
-            ]);
-            setLoading(false);
-          }, 800);
-          return;
-        }
-
-        google.script.run
-          .withSuccessHandler((data) => {
-            // Ensure data is an array
-            const teachersArray = Array.isArray(data) ? data : (data && data.data && Array.isArray(data.data) ? data.data : []);
-            setTeachers(teachersArray);
-            setLoading(false);
-          })
-          .withFailureHandler((err) => {
-            Toast.fire({ icon: 'error', title: err.message });
-            setLoading(false);
-          })
-          .apiGetTeacherList();
-      };
-
-      // Handlers
-      const handleStatusChange = (email, field, newVal) => {
-        setChanges(prev => ({
-          ...prev,
-          [email]: {
-            ...(prev[email] || {}),
-            [field]: newVal
+        // Process Queue Effect - Update state after infra generation
+        useEffect(() => {
+          // Ifqueue empty, not processing, and map has entries -> all done
+          if (infraQueue.length === 0 && !isProcessingInfra && Object.keys(infraLoadingMap).length > 0) {
+            setInfraLoadingMap({});
+            Toast.fire({ icon: 'success', title: 'Semua infrastruktur telah dijana.' });
+            return;
           }
-        }));
 
-        // Optimistic UI update
-        setTeachers(prev => prev.map(t => t.email === email ? { ...t, [field]: newVal } : t));
-      };
+          // If items in queue and not processing, start next
+          if (infraQueue.length > 0 && !isProcessingInfra) {
+            const email = infraQueue[0];
+            setIsProcessingInfra(true);
 
-      const hasPendingInfra = (t) => !t.gsheet_id || !t.folder_id;
+            const payload = { emails: [email] };
 
-      const handleBatchUpdateStatus = () => {
-        const updates = Object.keys(changes).map(email => ({
-          email,
-          changes: changes[email]
-        }));
-
-        if (updates.length === 0) {
-          Toast.fire({ icon: 'info', title: 'Tiada perubahan status untuk dikemaskini.' });
-          return;
-        }
-
-        setProcessingBatch(true);
-        callOwnerRelay('UPDATE_TEACHER_STATUS_BATCH', updates)
-          .then((res) => {
-            setProcessingBatch(false);
-            if (res.success) {
-              setChanges({}); // Clear changes
-              const message = (res.data && res.data.message) || 'Status berjaya dikemaskini.';
-              Toast.fire({ icon: 'success', title: message });
-            } else {
-              Toast.fire({ icon: 'error', title: res.error || 'Ralat mengemas kini status.' });
-            }
-          })
-          .catch(err => {
-            setProcessingBatch(false);
-            Toast.fire({ icon: 'error', title: err.message });
-          });
-      };
-
-      const handleGenerateInfra = (emails) => {
-        if (emails.length === 0) return;
-
-        // Add to loading map immediately for feedback
-        const newLoadingMap = { ...infraLoadingMap };
-        emails.forEach(e => newLoadingMap[e] = true);
-        setInfraLoadingMap(newLoadingMap);
-
-        // Add to queue
-        setInfraQueue(prev => [...prev, ...emails]);
-      };
-
-      const handleBatchGenerateInfra = () => {
-        // Ensure teachers is an array
-        const teachersArray = Array.isArray(teachers) ? teachers : [];
-        const pendingEmails = teachersArray.filter(hasPendingInfra).map(t => t.email);
-        if (pendingEmails.length === 0) {
-          Toast.fire({ icon: 'info', title: 'Semua guru sudah mempunyai infrastruktur.' });
-          return;
-        }
-
-        Swal.fire({
-          title: 'Jana Infrastruktur?',
-          text: `Jana infrastruktur untuk ${pendingEmails.length} guru?`,
-          icon: 'question',
-          showCancelButton: true,
-          confirmButtonText: 'Ya, Jana Sekarang',
-          cancelButtonText: 'Batal'
-        }).then((result) => {
-          if (result.isConfirmed) {
-            handleGenerateInfra(pendingEmails);
-          }
-        });
-      };
-
-      const handleDelete = (email) => {
-        Swal.fire({
-          title: 'Padam Guru?',
-          text: "Tindakan ini tidak dapat dikembalikan!",
-          icon: 'warning',
-          showCancelButton: true,
-          confirmButtonColor: '#e11d48',
-          cancelButtonColor: '#64748b',
-          confirmButtonText: 'Ya, Padam',
-          cancelButtonText: 'Batal'
-        }).then((result) => {
-          if (result.isConfirmed) {
-            // Optimistic update - remove from UI immediately
-            setTeachers(prev => prev.filter(t => t.email !== email));
-
-            callOwnerRelay('DELETE_TEACHER', { email })
-              .then(res => {
+            callOwnerRelay('GENERATE_INFRASTRUCTURE_BATCH', payload)
+              .then((res) => {
+                // Update teacher's infra fields in state (optimistic)
                 if (res.success) {
-                  Toast.fire({ icon: 'success', title: 'Guru berjaya dipadam' });
-                } else {
-                  // Revert on failure
-                  loadData();
-                  Toast.fire({ icon: 'error', title: res.error || 'Ralat memadam guru.' });
+                  setTeachers(prev => prev.map(t =>
+                    t.email === email ? { ...t, gsheet_id: 'generated', folder_id: 'generated' } : t
+                  ));
                 }
+                setInfraLoadingMap(prev => ({ ...prev, [email]: false }));
+                setInfraQueue(prev => prev.slice(1));
+                setIsProcessingInfra(false);
               })
               .catch(err => {
-                // Revert on error
-                loadData();
-                Toast.fire({ icon: 'error', title: err.message });
+                Toast.fire({ icon: 'error', title: `Gagal jana infra untuk ${email}: ${err.message}` });
+                setInfraLoadingMap(prev => ({ ...prev, [email]: false }));
+                setInfraQueue(prev => prev.slice(1));
+                setIsProcessingInfra(false);
               });
           }
-        });
-      };
+        }, [infraQueue, isProcessingInfra, infraLoadingMap]);
 
-      const registerTeacher = (e) => {
-        e.preventDefault();
-        const formData = new FormData(e.target);
-        const payload = {
-          name: formData.get("name"),
-          email: formData.get("email")
+        // Fetch Data
+        useEffect(() => {
+          loadData();
+        }, []);
+
+        const loadData = () => {
+          setLoading(true);
+          setChanges({});
+          // Use setTimeout for dev mode simulation or actual call
+          if (!window.google || !window.google.script) {
+            console.log("Dev Mode Fetch");
+            setTimeout(() => {
+              setTeachers([
+                { email: "g-test@moe-dl.edu.my", name: "AHMAD TESTER", jawatan: "Guru", aktif: true, ia_pengesah_rph: true, ia_pentadbir_sekolah: false, ia_pengurus_nizom: true, gsheet_id: "id", folder_id: "id" },
+                { email: "g-new@moe-dl.edu.my", name: "SITI BARU", jawatan: "Guru", aktif: true, ia_pengesah_rph: false, ia_pentadbir_sekolah: false, ia_pengurus_nizom: false, gsheet_id: "", folder_id: "" }
+              ]);
+              setLoading(false);
+            }, 800);
+            return;
+          }
+
+          google.script.run
+            .withSuccessHandler((data) => {
+              // Ensure data is an array
+              const teachersArray = Array.isArray(data) ? data : (data && data.data && Array.isArray(data.data) ? data.data : []);
+              setTeachers(teachersArray);
+              setLoading(false);
+            })
+            .withFailureHandler((err) => {
+              Toast.fire({ icon: 'error', title: err.message });
+              setLoading(false);
+            })
+            .apiGetTeacherList();
         };
 
-        // Close modal immediately
-        setIsModalOpen(false);
-
-        // Optimistic update - add to list immediately with pending infra
-        const newTeacher = {
-          email: payload.email,
-          name: payload.name,
-          panggilan: 'Cikgu',
-          jawatan: 'Guru',
-          sapaan: 'Hai',
-          ia_pengesah_rph: false,
-          ia_pentadbir_sekolah: false,
-          ia_pengurus_nizom: false,
-          aktif: true,
-          gsheet_id: '',
-          folder_id: ''
-        };
-
-        setTeachers(prev => [...prev, newTeacher]);
-        Toast.fire({ icon: 'success', title: 'Mendaftarkan guru...' });
-
-        callOwnerRelay('REGISTER_TEACHER', payload)
-          .then(res => {
-            if (res.success) {
-              // Refresh to get actual server data (with generated IDs)
-              loadData();
-              Toast.fire({ icon: 'success', title: 'Guru berjaya didaftarkan & infrastruktur dijana' });
-            } else {
-              // Revert on failure
-              setTeachers(prev => prev.filter(t => t.email !== payload.email));
-              Toast.fire({ icon: 'error', title: res.error || 'Ralat mendaftarkan guru.' });
+        // Handlers
+        const handleStatusChange = (email, field, newVal) => {
+          setChanges(prev => ({
+            ...prev,
+            [email]: {
+              ...(prev[email] || {}),
+              [field]: newVal
             }
-          })
-          .catch(err => {
-            // Revert on error
-            setTeachers(prev => prev.filter(t => t.email !== payload.email));
-            Toast.fire({ icon: 'error', title: err.message });
-          });
-      };
+          }));
 
-      // Handler for Audit Permissions
-      const handleAuditPermissions = () => {
-        Swal.fire({
-          title: 'Audit Kebenaran Akses?',
-          html: 'Tindakan ini akan:<br/>• Semak semua status guru<br/>• Tambah akses untuk guru layak<br/>• Buang akses untuk guru tidak layak<br/><br/>Teruskan?',
-          icon: 'question',
-          showCancelButton: true,
-          confirmButtonText: 'Ya, Audit',
-          cancelButtonText: 'Batal'
-        }).then((result) => {
-          if (result.isConfirmed) {
-            setIsAuditing(true);
-            callOwnerRelay('AUDIT_SYNC_PERMISSIONS', {})
-              .then(function (response) {
-                setIsAuditing(false);
-                if (response.success) {
-                  const auditData = response.data || {};
-                  Swal.fire({
-                    title: 'Audit Selesai',
-                    html: `
+          // Optimistic UI update
+          setTeachers(prev => prev.map(t => t.email === email ? { ...t, [field]: newVal } : t));
+        };
+
+        const hasPendingInfra = (t) => !t.gsheet_id || !t.folder_id;
+
+        const handleBatchUpdateStatus = () => {
+          const updates = Object.keys(changes).map(email => ({
+            email,
+            changes: changes[email]
+          }));
+
+          if (updates.length === 0) {
+            Toast.fire({ icon: 'info', title: 'Tiada perubahan status untuk dikemaskini.' });
+            return;
+          }
+
+          setProcessingBatch(true);
+          callOwnerRelay('UPDATE_TEACHER_STATUS_BATCH', updates)
+            .then((res) => {
+              setProcessingBatch(false);
+              if (res.success) {
+                setChanges({}); // Clear changes
+                const message = (res.data && res.data.message) || 'Status berjaya dikemaskini.';
+                Toast.fire({ icon: 'success', title: message });
+              } else {
+                Toast.fire({ icon: 'error', title: res.error || 'Ralat mengemas kini status.' });
+              }
+            })
+            .catch(err => {
+              setProcessingBatch(false);
+              Toast.fire({ icon: 'error', title: err.message });
+            });
+        };
+
+        const handleGenerateInfra = (emails) => {
+          if (emails.length === 0) return;
+
+          // Add to loading map immediately for feedback
+          const newLoadingMap = { ...infraLoadingMap };
+          emails.forEach(e => newLoadingMap[e] = true);
+          setInfraLoadingMap(newLoadingMap);
+
+          // Add to queue
+          setInfraQueue(prev => [...prev, ...emails]);
+        };
+
+        const handleBatchGenerateInfra = () => {
+          // Ensure teachers is an array
+          const teachersArray = Array.isArray(teachers) ? teachers : [];
+          const pendingEmails = teachersArray.filter(hasPendingInfra).map(t => t.email);
+          if (pendingEmails.length === 0) {
+            Toast.fire({ icon: 'info', title: 'Semua guru sudah mempunyai infrastruktur.' });
+            return;
+          }
+
+          Swal.fire({
+            title: 'Jana Infrastruktur?',
+            text: `Jana infrastruktur untuk ${pendingEmails.length} guru?`,
+            icon: 'question',
+            showCancelButton: true,
+            confirmButtonText: 'Ya, Jana Sekarang',
+            cancelButtonText: 'Batal'
+          }).then((result) => {
+            if (result.isConfirmed) {
+              handleGenerateInfra(pendingEmails);
+            }
+          });
+        };
+
+        const handleDelete = (email) => {
+          Swal.fire({
+            title: 'Padam Guru?',
+            text: "Tindakan ini tidak dapat dikembalikan!",
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#e11d48',
+            cancelButtonColor: '#64748b',
+            confirmButtonText: 'Ya, Padam',
+            cancelButtonText: 'Batal'
+          }).then((result) => {
+            if (result.isConfirmed) {
+              // Optimistic update - remove from UI immediately
+              setTeachers(prev => prev.filter(t => t.email !== email));
+
+              callOwnerRelay('DELETE_TEACHER', { email })
+                .then(res => {
+                  if (res.success) {
+                    Toast.fire({ icon: 'success', title: 'Guru berjaya dipadam' });
+                  } else {
+                    // Revert on failure
+                    loadData();
+                    Toast.fire({ icon: 'error', title: res.error || 'Ralat memadam guru.' });
+                  }
+                })
+                .catch(err => {
+                  // Revert on error
+                  loadData();
+                  Toast.fire({ icon: 'error', title: err.message });
+                });
+            }
+          });
+        };
+
+        const registerTeacher = (e) => {
+          e.preventDefault();
+          const formData = new FormData(e.target);
+          const payload = {
+            name: formData.get("name"),
+            email: formData.get("email")
+          };
+
+          // Close modal immediately
+          setIsModalOpen(false);
+
+          // Optimistic update - add to list immediately with pending infra
+          const newTeacher = {
+            email: payload.email,
+            name: payload.name,
+            panggilan: 'Cikgu',
+            jawatan: 'Guru',
+            sapaan: 'Hai',
+            ia_pengesah_rph: false,
+            ia_pentadbir_sekolah: false,
+            ia_pengurus_nizom: false,
+            aktif: true,
+            gsheet_id: '',
+            folder_id: ''
+          };
+
+          setTeachers(prev => [...prev, newTeacher]);
+          Toast.fire({ icon: 'success', title: 'Mendaftarkan guru...' });
+
+          callOwnerRelay('REGISTER_TEACHER', payload)
+            .then(res => {
+              if (res.success) {
+                // Refresh to get actual server data (with generated IDs)
+                loadData();
+                Toast.fire({ icon: 'success', title: 'Guru berjaya didaftarkan & infrastruktur dijana' });
+              } else {
+                // Revert on failure
+                setTeachers(prev => prev.filter(t => t.email !== payload.email));
+                Toast.fire({ icon: 'error', title: res.error || 'Ralat mendaftarkan guru.' });
+              }
+            })
+            .catch(err => {
+              // Revert on error
+              setTeachers(prev => prev.filter(t => t.email !== payload.email));
+              Toast.fire({ icon: 'error', title: err.message });
+            });
+        };
+
+        // Handler for Audit Permissions
+        const handleAuditPermissions = () => {
+          Swal.fire({
+            title: 'Audit Kebenaran Akses?',
+            html: 'Tindakan ini akan:<br/>• Semak semua status guru<br/>• Tambah akses untuk guru layak<br/>• Buang akses untuk guru tidak layak<br/><br/>Teruskan?',
+            icon: 'question',
+            showCancelButton: true,
+            confirmButtonText: 'Ya, Audit',
+            cancelButtonText: 'Batal'
+          }).then((result) => {
+            if (result.isConfirmed) {
+              setIsAuditing(true);
+              callOwnerRelay('AUDIT_SYNC_PERMISSIONS', {})
+                .then(function (response) {
+                  setIsAuditing(false);
+                  if (response.success) {
+                    const auditData = response.data || {};
+                    Swal.fire({
+                      title: 'Audit Selesai',
+                      html: `
                       <div class="text-left">
                         <p class="mb-2">${auditData.message || 'Audit selesai.'}</p>
                         <div class="bg-slate-50 p-3 rounded text-sm">
@@ -1215,37 +1282,37 @@
                         </div>
                       </div>
                     `,
-                    icon: 'success'
-                  });
-                } else {
-                  Toast.fire({ icon: 'error', title: response.error || 'Ralat semasa audit.' });
-                }
-              })
-              .catch(function (error) {
-                setIsAuditing(false);
-                Toast.fire({ icon: 'error', title: 'Ralat: ' + error.message });
-              });
-          }
+                      icon: 'success'
+                    });
+                  } else {
+                    Toast.fire({ icon: 'error', title: response.error || 'Ralat semasa audit.' });
+                  }
+                })
+                .catch(function (error) {
+                  setIsAuditing(false);
+                  Toast.fire({ icon: 'error', title: 'Ralat: ' + error.message });
+                });
+            }
+          });
+        };
+
+        const changedCount = Object.keys(changes).length;
+        const pendingInfraCount = (Array.isArray(teachers) ? teachers : []).filter(hasPendingInfra).length;
+
+        // Sort teachers A-Z by name
+        const sortedTeachers = [...(Array.isArray(teachers) ? teachers : [])].sort((a, b) => {
+          return (a.name || '').localeCompare(b.name || '', 'ms-MY');
         });
-      };
 
-      const changedCount = Object.keys(changes).length;
-      const pendingInfraCount = (Array.isArray(teachers) ? teachers : []).filter(hasPendingInfra).length;
+        // Render Specs
+        const statusColumns = [
+          { key: 'aktif', label: 'Aktif', color: 'bg-emerald-500 border-emerald-500' },
+          { key: 'ia_pengesah_rph', label: 'Pengesah', color: 'bg-indigo-500 border-indigo-500' },
+          { key: 'ia_pentadbir_sekolah', label: 'Pentadbir', color: 'bg-violet-500 border-violet-500' },
+          { key: 'ia_pengurus_nizom', label: 'Pengurus', color: 'bg-slate-700 border-slate-700' },
+        ];
 
-      // Sort teachers A-Z by name
-      const sortedTeachers = [...(Array.isArray(teachers) ? teachers : [])].sort((a, b) => {
-        return (a.name || '').localeCompare(b.name || '', 'ms-MY');
-      });
-
-      // Render Specs
-      const statusColumns = [
-        { key: 'aktif', label: 'Aktif', color: 'bg-emerald-500 border-emerald-500' },
-        { key: 'ia_pengesah_rph', label: 'Pengesah', color: 'bg-indigo-500 border-indigo-500' },
-        { key: 'ia_pentadbir_sekolah', label: 'Pentadbir', color: 'bg-violet-500 border-violet-500' },
-        { key: 'ia_pengurus_nizom', label: 'Pengurus', color: 'bg-slate-700 border-slate-700' },
-      ];
-
-      return html`
+        return html`
         <div className="animate-fade-in">
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
             <div>
@@ -1355,9 +1422,9 @@
                                 className="p-1.5 bg-blue-50 text-blue-600 rounded hover:bg-blue-100 transition-colors"
                                 title="Jana Folder & Sheet">
                                 ${infraLoadingMap[t.email] ?
-            html`<div className="animate-spin h-4 w-4 border-2 border-blue-600 border-t-transparent rounded-full"></div>`
-            : html`<${Icons.FolderPlus} />`
-          }
+              html`<div className="animate-spin h-4 w-4 border-2 border-blue-600 border-t-transparent rounded-full"></div>`
+              : html`<${Icons.FolderPlus} />`
+            }
                               </button>
                             </div>
                           `}
@@ -1411,9 +1478,9 @@
                 onClick=${handleBatchUpdateStatus}
                 disabled=${processingBatch}
                 className=${`px-4 py-1.5 rounded-full text-xs font-bold transition-all shadow-sm uppercase tracking-wide flex items-center gap-2 ${processingBatch
-            ? 'bg-slate-700 text-slate-400 cursor-not-allowed opacity-80'
-            : 'bg-indigo-500 hover:bg-indigo-400 text-white active:scale-95'
-          }`}>
+              ? 'bg-slate-700 text-slate-400 cursor-not-allowed opacity-80'
+              : 'bg-indigo-500 hover:bg-indigo-400 text-white active:scale-95'
+            }`}>
                 ${processingBatch ? html`
                   <${React.Fragment}>
                     <div className="animate-spin h-3 w-3 border-2 border-slate-400 border-t-transparent rounded-full"></div>
@@ -1427,26 +1494,26 @@
           `}
         </div>
       `;
-    }
-
-    // Error Boundary Component
-    class ErrorBoundary extends React.Component {
-      constructor(props) {
-        super(props);
-        this.state = { hasError: false, error: null };
       }
 
-      static getDerivedStateFromError(error) {
-        return { hasError: true, error };
-      }
+      // Error Boundary Component
+      class ErrorBoundary extends React.Component {
+        constructor(props) {
+          super(props);
+          this.state = { hasError: false, error: null };
+        }
 
-      componentDidCatch(error, errorInfo) {
-        console.error('✗ React Error:', error, errorInfo);
-      }
+        static getDerivedStateFromError(error) {
+          return { hasError: true, error };
+        }
 
-      render() {
-        if (this.state.hasError) {
-          return html`
+        componentDidCatch(error, errorInfo) {
+          console.error('✗ React Error:', error, errorInfo);
+        }
+
+        render() {
+          if (this.state.hasError) {
+            return html`
             <div className="h-screen flex items-center justify-center p-4 bg-slate-50">
               <div className="text-center">
                 <h1 className="text-2xl font-black text-slate-800 mb-2">Ralat Aplikasi</h1>
@@ -1459,52 +1526,53 @@
               </div>
             </div>
           `;
-        }
-        return this.props.children;
-      }
-    }
-
-    function App() {
-      const [activeTab, setActiveTab] = useState('teachers');
-      const [schoolName, setSchoolName] = useState(NAMA_SEKOLAH);
-      const [ownerRelayDebugEnabled, setOwnerRelayDebugEnabled] = useState(false);
-      const [ownerRelayLoading, setOwnerRelayLoading] = useState(false);
-
-      useEffect(() => {
-        let active = true;
-        callGasFunction('apiGetOwnerRelayStatus')
-          .then((response) => {
-            if (!active) return;
-            if (response && response.success && response.data) {
-              setOwnerRelayDebugEnabled(!!response.data.debugEnabled);
-            }
-          })
-          .catch(() => { });
-        return () => {
-          active = false;
-        };
-      }, []);
-
-      const handleOwnerRelayStatusCheck = async () => {
-        try {
-          setOwnerRelayLoading(true);
-          const response = await callGasFunction('apiGetOwnerRelayStatus');
-          if (!response || response.success !== true || !response.data) {
-            Toast.fire({ icon: 'error', title: (response && response.error) || 'Gagal mendapatkan status owner relay.' });
-            return;
           }
+          return this.props.children;
+        }
+      }
 
-          const status = response.data;
-          setOwnerRelayDebugEnabled(!!status.debugEnabled);
-          const warningText = (status.warnings || []).length > 0
-            ? (status.warnings || []).join('\n- ')
-            : 'Tiada amaran.';
+      function App() {
+        const [activeTab, setActiveTab] = useState('teachers');
+        const [schoolName, setSchoolName] = useState(NAMA_SEKOLAH);
+        const [ownerRelayDebugEnabled, setOwnerRelayDebugEnabled] = useState(false);
+        const [ownerRelayLoading, setOwnerRelayLoading] = useState(false);
+        const [maintenanceLoadingKey, setMaintenanceLoadingKey] = useState('');
 
-          if (SWAL_READY) {
-            Swal.fire({
-              icon: 'info',
-              title: 'Status Owner Relay',
-              html: `
+        useEffect(() => {
+          let active = true;
+          callGasFunction('apiGetOwnerRelayStatus')
+            .then((response) => {
+              if (!active) return;
+              if (response && response.success && response.data) {
+                setOwnerRelayDebugEnabled(!!response.data.debugEnabled);
+              }
+            })
+            .catch(() => { });
+          return () => {
+            active = false;
+          };
+        }, []);
+
+        const handleOwnerRelayStatusCheck = async () => {
+          try {
+            setOwnerRelayLoading(true);
+            const response = await callGasFunction('apiGetOwnerRelayStatus');
+            if (!response || response.success !== true || !response.data) {
+              Toast.fire({ icon: 'error', title: (response && response.error) || 'Gagal mendapatkan status owner relay.' });
+              return;
+            }
+
+            const status = response.data;
+            setOwnerRelayDebugEnabled(!!status.debugEnabled);
+            const warningText = (status.warnings || []).length > 0
+              ? (status.warnings || []).join('\n- ')
+              : 'Tiada amaran.';
+
+            if (SWAL_READY) {
+              Swal.fire({
+                icon: 'info',
+                title: 'Status Owner Relay',
+                html: `
                 <div style="text-align:left; font-size:13px; line-height:1.5;">
                   <p><strong>Configured:</strong> ${status.configured ? 'Ya' : 'Tidak'}</p>
                   <p><strong>URL Valid:</strong> ${status.urlValid ? 'Ya' : 'Tidak'}</p>
@@ -1516,47 +1584,89 @@
                   <p><strong>Warnings:</strong><br>- ${warningText}</p>
                 </div>
               `,
-              confirmButtonText: 'Tutup',
-              width: 720,
+                confirmButtonText: 'Tutup',
+                width: 720,
+              });
+            } else {
+              alert(JSON.stringify(status, null, 2));
+            }
+          } catch (err) {
+            Toast.fire({ icon: 'error', title: err.message || 'Ralat semasa semakan owner relay.' });
+          } finally {
+            setOwnerRelayLoading(false);
+          }
+        };
+
+        const handleOwnerRelayDebugToggle = async (event) => {
+          const nextValue = !!event.target.checked;
+          setOwnerRelayDebugEnabled(nextValue);
+          try {
+            setOwnerRelayLoading(true);
+            const response = await callGasFunction('apiSetOwnerRelayDebugMode', nextValue);
+            if (!response || response.success !== true) {
+              setOwnerRelayDebugEnabled(!nextValue);
+              Toast.fire({ icon: 'error', title: (response && response.error) || 'Gagal menetapkan debug mode.' });
+              return;
+            }
+
+            Toast.fire({
+              icon: 'success',
+              title: `Owner relay debug ${nextValue ? 'ON' : 'OFF'}`,
             });
-          } else {
-            alert(JSON.stringify(status, null, 2));
-          }
-        } catch (err) {
-          Toast.fire({ icon: 'error', title: err.message || 'Ralat semasa semakan owner relay.' });
-        } finally {
-          setOwnerRelayLoading(false);
-        }
-      };
-
-      const handleOwnerRelayDebugToggle = async (event) => {
-        const nextValue = !!event.target.checked;
-        setOwnerRelayDebugEnabled(nextValue);
-        try {
-          setOwnerRelayLoading(true);
-          const response = await callGasFunction('apiSetOwnerRelayDebugMode', nextValue);
-          if (!response || response.success !== true) {
+          } catch (err) {
             setOwnerRelayDebugEnabled(!nextValue);
-            Toast.fire({ icon: 'error', title: (response && response.error) || 'Gagal menetapkan debug mode.' });
-            return;
+            Toast.fire({ icon: 'error', title: err.message || 'Ralat semasa menetapkan debug mode.' });
+          } finally {
+            setOwnerRelayLoading(false);
           }
+        };
 
-          Toast.fire({
-            icon: 'success',
-            title: `Owner relay debug ${nextValue ? 'ON' : 'OFF'}`,
-          });
-        } catch (err) {
-          setOwnerRelayDebugEnabled(!nextValue);
-          Toast.fire({ icon: 'error', title: err.message || 'Ralat semasa menetapkan debug mode.' });
-        } finally {
-          setOwnerRelayLoading(false);
-        }
-      };
+        const handleRuntimeMaintenance = async (mode) => {
+          const payloadByMode = {
+            syncDeployment: {
+              syncUiDeployment: true,
+              syncOwnerRelay: true,
+              refreshCoreCaches: false,
+              refreshUserCaches: false,
+              auditPermissions: false,
+            },
+            refreshCaches: {
+              syncUiDeployment: false,
+              syncOwnerRelay: false,
+              refreshCoreCaches: true,
+              refreshUserCaches: true,
+              auditPermissions: false,
+            },
+            postRedeploy: {
+              syncUiDeployment: true,
+              syncOwnerRelay: true,
+              refreshCoreCaches: true,
+              refreshUserCaches: true,
+              auditPermissions: true,
+              auditPrivateSheetsSharing: true,
+            },
+          };
 
-      // Check authorization
-      if (!USER_DATA || !USER_DATA.authorized) {
-        console.warn('✗ USER_DATA not authorized:', USER_DATA);
-        return html`
+          try {
+            setMaintenanceLoadingKey(mode);
+            const response = await callOwnerRelay('RUN_RUNTIME_MAINTENANCE', payloadByMode[mode] || payloadByMode.postRedeploy);
+            const stepCount = Array.isArray(response?.data?.steps) ? response.data.steps.length : 0;
+            Toast.fire({
+              icon: 'success',
+              title: `${response?.data?.message || 'Penyenggaraan runtime selesai.'} (${stepCount} langkah)`,
+            });
+            await handleOwnerRelayStatusCheck();
+          } catch (err) {
+            Toast.fire({ icon: 'error', title: err.message || 'Ralat semasa penyenggaraan runtime.' });
+          } finally {
+            setMaintenanceLoadingKey('');
+          }
+        };
+
+        // Check authorization
+        if (!USER_DATA || !USER_DATA.authorized) {
+          console.warn('✗ USER_DATA not authorized:', USER_DATA);
+          return html`
           <div className="h-screen flex items-center justify-center p-4 bg-slate-50">
             <div className="text-center">
               <h1 className="text-2xl font-black text-slate-800 mb-2">Tiada Akses</h1>
@@ -1564,11 +1674,11 @@
             </div>
           </div>
         `;
-      }
+        }
 
-      if (!USER_DATA.ia_pengurus_nizom) {
-        console.warn('✗ User bukan Pengurus nizom:', USER_DATA.emel_guru);
-        return html`
+        if (!USER_DATA.ia_pengurus_nizom) {
+          console.warn('✗ User bukan Pengurus nizom:', USER_DATA.emel_guru);
+          return html`
           <div className="h-screen flex items-center justify-center p-4 bg-slate-50">
             <div className="text-center">
               <h1 className="text-2xl font-black text-slate-800 mb-2">Akses Ditolak</h1>
@@ -1576,11 +1686,11 @@
             </div>
           </div>
         `;
-      }
+        }
 
-      console.log('✓ App loaded for:', USER_DATA.emel_guru);
+        console.log('✓ App loaded for:', USER_DATA.emel_guru);
 
-      return html`
+        return html`
         <${React.Fragment}>
           <${Header} schoolName=${schoolName} userData=${USER_DATA} />
           <div className="pt-12 pb-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -1594,23 +1704,25 @@
               <${DiagnosticsPanel}
                 ownerRelayDebugEnabled=${ownerRelayDebugEnabled}
                 ownerRelayLoading=${ownerRelayLoading}
+                maintenanceLoadingKey=${maintenanceLoadingKey}
                 handleOwnerRelayDebugToggle=${handleOwnerRelayDebugToggle}
                 handleOwnerRelayStatusCheck=${handleOwnerRelayStatusCheck}
+                handleRuntimeMaintenance=${handleRuntimeMaintenance}
               />
             `}
           </div>
         </${React.Fragment}>
       `;
-    }
+      }
 
-    // Render with error boundary
-    try {
-      const root = ReactDOM.createRoot(document.getElementById('root'));
-      root.render(html`<${ErrorBoundary}><${App} /></${ErrorBoundary}>`);
-      console.log('✓ React app mounted successfully');
-    } catch (e) {
-      console.error('✗ React render failed:', e.message);
-      document.getElementById('root').innerHTML = `
+      // Render with error boundary
+      try {
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(html`<${ErrorBoundary}><${App} /></${ErrorBoundary}>`);
+        console.log('✓ React app mounted successfully');
+      } catch (e) {
+        console.error('✗ React render failed:', e.message);
+        document.getElementById('root').innerHTML = `
         <div style="padding: 2rem; text-align: center; color: #dc2626;">
           <h2>Ralat Memuatkan Aplikasi</h2>
           <p>${e.message}</p>
@@ -1619,6 +1731,7 @@
           </p>
         </div>
       `;
+      }
     }
   </script>
 </body>

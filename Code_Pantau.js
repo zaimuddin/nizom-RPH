@@ -626,7 +626,7 @@ function buildPemantauanStatisticsAsOwner_(payloadJson) {
   };
 }
 
-function verifyRPHAsOwner_(actorEmail, rphId, shouldVerify) {
+function verifyRPHAsOwner_(actorEmail, rphId, shouldVerify, skipBackgroundSync) {
   var cleanActorEmail = String(actorEmail || '').trim();
   if (!cleanActorEmail) {
     throw new Error('Emel pengesah tidak sah.');
@@ -640,10 +640,11 @@ function verifyRPHAsOwner_(actorEmail, rphId, shouldVerify) {
       var rowNum = i + 1;
 
       try {
+        var teacherEmail = String(data[i][2] || '').trim();
+        var verificationDateTime = new Date();
+
         if (shouldVerify) {
           // ✅ SIMPAN TARIKH PENGESAHAN & EMEL PENGESAH
-          var verificationDateTime = new Date();
-
           // Kolom M (13): tarikh_pengesahan
           sheet.getRange(rowNum, 13).setValue(verificationDateTime);
           Logger.log('✓ Tarikh pengesahan disimpan: ' + verificationDateTime.toString() + ' (Row ' + rowNum + ')');
@@ -663,18 +664,28 @@ function verifyRPHAsOwner_(actorEmail, rphId, shouldVerify) {
           Logger.log('✗ Emel pengesah dihapus (Row ' + rowNum + ')');
         }
 
-        // ⭐ Invalidate cache untuk memastikan data terbaru diambil
-        try {
-          var cacheKey = 'pantau_data_week_*'; // Cache untuk pemantauan perlu di-refresh
-          CacheService.getScriptCache().remove(cacheKey);
-          Logger.log('✓ Cache invalidated untuk pantau_data');
-        } catch (cacheError) {
-          Logger.log('⚠ Cache invalidation warning: ' + cacheError.toString());
+        var backgroundSync = null;
+        if (!skipBackgroundSync && teacherEmail) {
+          var syncPayload = [
+            {
+              id: rphId,
+              verified: !!shouldVerify,
+              emel_pengesah: shouldVerify ? cleanActorEmail : '',
+            },
+          ];
+
+          try {
+            backgroundSync = queueVerificationSyncAsOwner_(teacherEmail, syncPayload, 'verify_rph_single');
+          } catch (queueError) {
+            Logger.log('QUEUE_VERIFYSYNC fallback direct sync for ' + rphId + ': ' + queueError.toString());
+            backgroundSync = syncVerificationToPrivateSheetAsOwner_(teacherEmail, syncPayload);
+          }
         }
 
         var savedTarikh = sheet.getRange(rowNum, 13).getValue();
         var savedEmel = String(sheet.getRange(rowNum, 14).getValue() || '').trim();
-        var verificationSucceeded = shouldVerify ? !!savedTarikh && savedEmel === cleanActorEmail : !savedTarikh && !savedEmel;
+        var verificationSucceeded =
+          shouldVerify ? !!savedTarikh && savedEmel === cleanActorEmail : !savedTarikh && !savedEmel;
 
         return {
           message: shouldVerify ? 'RPH berjaya disahkan.' : 'Pengesahan RPH berjaya dibatalkan.',
@@ -683,6 +694,7 @@ function verifyRPHAsOwner_(actorEmail, rphId, shouldVerify) {
           emel_pengesah: shouldVerify ? cleanActorEmail : '',
           tarikh_pengesahan: shouldVerify ? new Date().toISOString() : '',
           verificationReadbackSuccess: verificationSucceeded,
+          backgroundSync: backgroundSync,
           saved: true,
         };
       } catch (saveError) {
@@ -702,6 +714,27 @@ function apiVerifyRPH(rphId, shouldVerify) {
       payload: {
         rphId: rphId,
         shouldVerify: !!shouldVerify,
+      },
+    }),
+  );
+}
+
+/**
+ * API: Sync Verification Status to Teacher's Private Sheet
+ * Dipanggil selepas "Sah semua RPH" untuk copy verification status dari master sheet ke private sheet guru
+ *
+ * @param {string} teacherEmail - Email guru untuk di-sync
+ * @param {array} rphList - Array of RPH objects dari master sheet dengan verification status
+ * @return {object} { success: boolean, message: string }
+ */
+function apiSyncVerificationToPrivateSheet(teacherEmail, rphList) {
+  return apiRelayOwnerOperation(
+    JSON.stringify({
+      operation: 'QUEUE_VERIFICATION_SYNC',
+      payload: {
+        teacherEmail: teacherEmail,
+        rphList: rphList,
+        source: 'pantau_batch',
       },
     }),
   );

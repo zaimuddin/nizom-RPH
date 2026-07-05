@@ -7,6 +7,7 @@ Sistem pengurusan Rancangan Pengajaran Harian (RPH) berasaskan Google Apps Scrip
 nizom RPH ialah aplikasi web serverless yang berjalan sepenuhnya di Google Apps Script (GAS), menggunakan Google Sheets sebagai storan utama, React 19 + HTM di frontend, dan integrasi Gemini untuk bantuan penulisan RPH.
 
 Versi codebase semasa memfokuskan kepada:
+
 - seni bina modular backend (`Code*.js`),
 - model keselamatan Owner Relay untuk mutasi sensitif,
 - queue async untuk penyegerakan Container Sheet,
@@ -113,16 +114,19 @@ nizom-RPH/
 Gunakan `apiBatchRequest` untuk kurangkan round trip:
 
 ```javascript
-google.script.run.apiBatchRequest(JSON.stringify([
-  { fn: 'apiGetUserInfo', args: [] },
-  { fn: 'apiGetLatestJadual', args: [] },
-  { fn: 'apiGetRPHContext', args: [true, true, '', 0] }
-]));
+google.script.run.apiBatchRequest(
+  JSON.stringify([
+    { fn: 'apiGetUserInfo', args: [] },
+    { fn: 'apiGetLatestJadual', args: [] },
+    { fn: 'apiGetRPHContext', args: [true, true, '', 0] },
+  ]),
+);
 ```
 
 ### AI call
 
 `apiCallGemini(prompt, functionType)` menggunakan:
+
 - model: `gemini-flash-latest`
 - thinking level: `HIGH`
 - API key pool: `GEMINI_API_KEYS` (round-robin/deterministik)
@@ -132,8 +136,8 @@ google.script.run.apiBatchRequest(JSON.stringify([
 ### Prasyarat
 
 - Akaun Google dengan akses Apps Script + Sheets + Drive + Docs + Gmail
-- Script linked kepada standard Google Cloud Project
-- Apps Script API enabled (untuk automasi deployment)
+- Deployment UI web app dan Owner Relay web app dibuat secara manual sekurang-kurangnya sekali
+- `deploy-ustaz.ps1` / `clasp deploy` digunakan untuk redeploy selepas deployment asas tersedia
 
 ### Fail konfigurasi penting
 
@@ -143,12 +147,21 @@ google.script.run.apiBatchRequest(JSON.stringify([
 ### Langkah asas deploy
 
 1. Push kod (`clasp push`).
-2. Deploy UI web app (`USER_ACCESSING`).
-3. Jalankan automasi backend sebagai pengurus:
-   - `runInstallOrUpdateNizomRph()`
-4. Semak status relay:
+2. Deploy atau redeploy UI web app (`USER_ACCESSING`) dan Owner Relay web app (`USER_DEPLOYING`, `ANYONE_ANONYMOUS`).
+3. Pastikan metadata manual diisi dalam sheet `MaklumatSekolah`:
+
+- `B13` = UI deployment ID
+- `B14` = UI web app URL `/exec`
+- `B15` = Owner Relay web app URL `/exec`
+
+4. Jalankan penyenggaraan pasca deploy sebagai pengurus:
+
+- menu Google Sheet `nizom RPH Admin` → `Deploy Manual` → `Pasca Redeploy: Sync & Refresh`
+- atau tab `Diagnostik` dalam `RPH_Urusnizom.html` → `Pasca Redeploy Penuh`
+
+5. Semak status relay:
    - `runOwnerRelayStatusCheck()`
-5. Warm cache pengguna:
+6. Jika perlu, refresh cache pengguna sahaja:
    - `runRefreshAllUserCachesAsAdmin()`
 
 ## Script Properties penting
@@ -157,7 +170,10 @@ google.script.run.apiBatchRequest(JSON.stringify([
 - `AI_PROMPT_GENERATE`
 - `AI_PROMPT_TRANSLATE`
 - `AI_PROMPT_MERGE`
+- `MASTER_SHEET_ID`
+- `TEACHER_SHEETS_MAP`
 - `OWNER_RELAY_WEBAPP_URL`
+- `UI_WEBAPP_URL`
 - `ID_DOC_TEMPLATE_RPH`
 - metadata sekolah (`NAMA_SEKOLAH`, dll.)
 
@@ -174,11 +190,13 @@ google.script.run.apiBatchRequest(JSON.stringify([
 ## Analitik
 
 `Code_Analytics.js` menyediakan:
+
 - `apiGetDashboardStats`
 - `apiGetPersonalAnalytics`
 - `apiGetSchoolAnalytics`
 
 Event utama yang ditrack (counter-based):
+
 - `entri_s`, `rph_sv`, `ai_call`, `rekod_s`, `sync`, `doc`, `email`
 
 ## Dokumen Rujukan Dalaman

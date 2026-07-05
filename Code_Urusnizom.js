@@ -922,6 +922,119 @@ function auditAndSyncPermissionsAsOwner_() {
   };
 }
 
+/**
+ * Audit perkongsian Sheet peribadi guru.
+ * Polisi:
+ * - Setiap sheet peribadi mesti berkongsi Editor kepada emel guru tersebut.
+ * - Editor lain akan dibuang (kecuali owner/akaun semasa).
+ *
+ * Admin/Pengurus only.
+ */
+function auditTeacherPrivateSheetSharingAsOwner_() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sheet = ss.getSheetByName('SenaraiGuru');
+  if (!sheet) {
+    throw new Error('Sheet SenaraiGuru tidak dijumpai.');
+  }
+
+  var data = sheet.getDataRange().getValues();
+  var ownerEmail = String(Session.getEffectiveUser().getEmail() || '')
+    .trim()
+    .toLowerCase();
+
+  var report = {
+    totalTeachers: 0,
+    processedSheets: 0,
+    skippedNoSheetId: 0,
+    addedTeacherEditor: 0,
+    removedOtherEditors: 0,
+    errors: [],
+  };
+
+  for (var i = 1; i < data.length; i++) {
+    var row = data[i];
+    var teacherEmail = String(row[0] || '')
+      .trim()
+      .toLowerCase();
+    var privateSheetId = String(row[12] || '').trim();
+
+    if (!teacherEmail) {
+      continue;
+    }
+
+    report.totalTeachers++;
+
+    if (!privateSheetId) {
+      report.skippedNoSheetId++;
+      continue;
+    }
+
+    try {
+      var teacherSs = SpreadsheetApp.openById(privateSheetId);
+      var editorEmails = teacherSs.getEditors().map(function (user) {
+        return String(user.getEmail() || '')
+          .trim()
+          .toLowerCase();
+      });
+
+      var hasTeacherEditor = editorEmails.indexOf(teacherEmail) !== -1;
+      if (!hasTeacherEditor) {
+        teacherSs.addEditor(teacherEmail);
+        report.addedTeacherEditor++;
+      }
+
+      for (var e = 0; e < editorEmails.length; e++) {
+        var editorEmail = editorEmails[e];
+        if (!editorEmail) {
+          continue;
+        }
+
+        if (editorEmail === teacherEmail) {
+          continue;
+        }
+
+        if (ownerEmail && editorEmail === ownerEmail) {
+          continue;
+        }
+
+        try {
+          teacherSs.removeEditor(editorEmail);
+          report.removedOtherEditors++;
+        } catch (removeErr) {
+          report.errors.push({
+            email: teacherEmail,
+            sheetId: privateSheetId,
+            action: 'removeEditor',
+            target: editorEmail,
+            error: removeErr.message,
+          });
+        }
+      }
+
+      report.processedSheets++;
+    } catch (openErr) {
+      report.errors.push({
+        email: teacherEmail,
+        sheetId: privateSheetId,
+        action: 'openSheet',
+        error: openErr.message,
+      });
+    }
+  }
+
+  return {
+    message:
+      'Audit share Sheet peribadi selesai. ' +
+      report.processedSheets +
+      ' sheet diproses, ' +
+      report.addedTeacherEditor +
+      ' editor guru ditambah, ' +
+      report.removedOtherEditors +
+      ' editor lain dibuang.',
+    report: report,
+  };
+}
+
 function apiAuditAndSyncPermissions() {
   return apiRelayOwnerOperation(
     JSON.stringify({

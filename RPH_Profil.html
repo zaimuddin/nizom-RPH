@@ -80,6 +80,7 @@
   <div id="app-config" data-app-url="<?= appUrl ?>" data-nama-sekolah="<?= namaSekolah ?>" style="display:none;"></div>
 
   <?!= include('SharedThemeRuntime'); ?>
+  <?!= include('SharedErrorHandler'); ?>
 
   <div id="root" class="nizom-theme-root"></div>
 
@@ -159,6 +160,75 @@
       return ['cerah', 'charcoal', 'midnight', 'obsidian'].includes(normalized) ? normalized : 'cerah';
     }
 
+    // ========================================
+    // ASYNC ERROR HANDLING HELPER (STANDARDIZED)
+    // ========================================
+    const createAsyncHandler = (options = {}) => {
+      const {
+        onSuccess = null,
+        onError = null,
+        setLoading = null,
+        setIsSaving = null,
+        showSuccessToast = false,
+        successMessage = 'Berjaya',
+        errorTitle = 'Ralat',
+        errorPrefix = '',
+        autoHideError = true,
+        autoHideDelay = 3000,
+      } = options;
+
+      return {
+        onSuccess: (result) => {
+          // Clear loading states first
+          if (setLoading) setLoading(false);
+          if (setIsSaving) setIsSaving(false);
+
+          // Check if result indicates failure
+          if (result && result.success === false) {
+            const errMsg = (result && result.message) || 'Operasi gagal tanpa penerangan.';
+            console.warn('Async operation failed:', errMsg);
+
+            if (onError) {
+              onError(errMsg);
+            } else {
+              Swal.fire(errorTitle, errMsg, 'error');
+            }
+            return;
+          }
+
+          // Success path
+          if (showSuccessToast) {
+            Swal.fire({
+              icon: 'success',
+              title: successMessage,
+              toast: true,
+              position: 'top-end',
+              showConfirmButton: false,
+              timer: autoHideDelay,
+            });
+          }
+
+          if (onSuccess) {
+            onSuccess(result);
+          }
+        },
+        onError: (error) => {
+          // Clear loading states first
+          if (setLoading) setLoading(false);
+          if (setIsSaving) setIsSaving(false);
+
+          const errMsg = (error && error.message) || String(error) || 'Ralat rangkaian tidak diketahui.';
+          console.error('Async failure:', errMsg, error);
+
+          if (onError) {
+            onError(errorPrefix ? errorPrefix + ' ' + errMsg : errMsg);
+          } else {
+            Swal.fire(errorTitle, errorPrefix ? errorPrefix + ' ' + errMsg : errMsg, 'error');
+          }
+        },
+      };
+    };
+
     function ProfilePage() {
       const [userData, setUserData] = useState(null);
       const [formData, setFormData] = useState({
@@ -175,6 +245,7 @@
       const [isPhotoUploading, setIsPhotoUploading] = useState(false);
       const [cropSource, setCropSource] = useState('');
       const [displayPhotoUrl, setDisplayPhotoUrl] = useState('');
+      const [moduleMenuReady, setModuleMenuReady] = useState(!!window.nRphModuleMenu);
 
       const fileInputRef = useRef(null);
       const cropImageRef = useRef(null);
@@ -183,6 +254,25 @@
 
       const appConfig = document.getElementById('app-config');
       let APP_URL = appConfig.getAttribute('data-app-url');
+
+      // Wait for SharedModuleMenu to initialize (polls every 100ms, max 5 seconds)
+      useEffect(() => {
+        let pollCount = 0;
+        const maxPolls = 50; // 5 seconds with 100ms intervals
+        const pollInterval = setInterval(() => {
+          if (window.nRphModuleMenu) {
+            setModuleMenuReady(true);
+            clearInterval(pollInterval);
+          } else if (pollCount++ >= maxPolls) {
+            // Timeout - proceed anyway with fallback rendering
+            console.warn('SharedModuleMenu initialization timeout - proceeding with fallback');
+            setModuleMenuReady(false);
+            clearInterval(pollInterval);
+          }
+        }, 100);
+
+        return () => clearInterval(pollInterval);
+      }, []);
 
       useEffect(() => {
         if (!window.google || !window.google.script) {
@@ -215,8 +305,17 @@
           return;
         }
 
-        google.script.run
-          .withSuccessHandler((user) => {
+        const handlers = createAsyncHandler({
+          setLoading: setIsLoading,
+          onSuccess: (user) => {
+            // Null safety check
+            if (!user) {
+              console.error('apiGetUserInfo returned null or undefined');
+              Swal.fire('Ralat', 'Gagal mendapatkan maklumat pengguna.', 'error');
+              setIsLoading(false);
+              return;
+            }
+
             if (user && user.authorized) {
               setUserData(user);
               setFormData({
@@ -226,12 +325,22 @@
                 url_foto: user.url_foto || '',
                 tema_ui: normalizeThemeUI(user.tema_ui)
               });
-              if (window.nRphTheme) {
+              if (window.nRphTheme && typeof window.nRphTheme.applyTheme === 'function') {
                 window.nRphTheme.applyTheme(normalizeThemeUI(user.tema_ui), { persistLocal: true });
               }
+              setIsLoading(false);
+            } else {
+              Swal.fire('Akses Ditolak', 'Emel anda tidak didaftarkan.', 'error');
+              setIsLoading(false);
             }
-            setIsLoading(false);
-          })
+          },
+          errorTitle: 'Gagal Memuatkan Profil',
+          errorPrefix: 'Ralat menghubungi pelayan:',
+        });
+
+        google.script.run
+          .withSuccessHandler(handlers.onSuccess)
+          .withFailureHandler(handlers.onError)
           .apiGetUserInfo();
       }, []);
 
@@ -262,6 +371,13 @@
         if (window.google && window.google.script) {
           google.script.run
             .withSuccessHandler((res) => {
+              // Validate response success flag
+              if (res && res.success === false) {
+                console.warn('Gagal mendapatkan data URL foto profil:', res.message);
+                setDisplayPhotoUrl('');
+                return;
+              }
+
               if (res && res.success && res.dataUrl) {
                 setDisplayPhotoUrl(res.dataUrl);
               } else {
@@ -269,7 +385,8 @@
               }
             })
             .withFailureHandler((error) => {
-              console.warn('Gagal mendapatkan data URL foto profil:', error);
+              const errMsg = (error && error.message) ? String(error.message) : String(error);
+              console.warn('Gagal mendapatkan data URL foto profil:', errMsg, error);
               setDisplayPhotoUrl('');
             })
             .apiGetProfilePhotoDataUrl(formData.url_foto);
@@ -570,6 +687,14 @@
               .withSuccessHandler((res) => {
                 setIsPhotoUploading(false);
 
+                // Validate response success flag
+                if (res && res.success === false) {
+                  const errMsg = res.message || 'Gagal menyimpan foto profil.';
+                  Swal.fire('Ralat Memuat Naik Foto', errMsg, 'error');
+                  console.warn('Upload profile photo failed:', errMsg);
+                  return;
+                }
+
                 if (res && res.success && res.data && res.data.url_foto) {
                   const urlFotoBaru = res.data.url_foto;
                   setFormData(prev => ({ ...prev, url_foto: urlFotoBaru }));
@@ -583,12 +708,14 @@
                     showConfirmButton: false
                   });
                 } else {
-                  Swal.fire('Gagal', (res && res.message) || 'Gagal menyimpan foto profil.', 'error');
+                  Swal.fire('Ralat Memuat Naik Foto', (res && res.message) || 'Respons tidak sah dari pelayan.', 'error');
                 }
               })
-              .withFailureHandler(() => {
+              .withFailureHandler((error) => {
                 setIsPhotoUploading(false);
-                Swal.fire('Ralat', 'Gagal memuat naik foto profil.', 'error');
+                const errMsg = (error && error.message) ? String(error.message) : String(error) || 'Ralat rangkaian tidak diketahui.';
+                Swal.fire('Ralat Memuat Naik Foto', errMsg, 'error');
+                console.error('Upload profile photo network error:', errMsg, error);
               })
               .apiUploadProfilePhoto(JSON.stringify(payload));
           } else {
@@ -619,10 +746,19 @@
           google.script.run
             .withSuccessHandler((res) => {
               setIsSaving(false);
-              if (res.success) {
+
+              // Validate response
+              if (res && res.success === false) {
+                const errMsg = res.message || 'Gagal menyimpan profil.';
+                Swal.fire('Ralat Menyimpan Profil', errMsg, 'error');
+                console.warn('Save profile failed:', errMsg);
+                return;
+              }
+
+              if (res && res.success) {
                 Swal.fire({
                   title: 'Berjaya',
-                  text: res.message,
+                  text: res.message || 'Profil berjaya disimpan.',
                   icon: 'success',
                   timer: 1500,
                   showConfirmButton: false
@@ -631,13 +767,13 @@
                 if (window.nRphTheme) {
                   window.nRphTheme.applyTheme(payloadToSave.tema_ui, { persistLocal: true });
                 }
-              } else {
-                Swal.fire('Gagal', res.message, 'error');
               }
             })
-            .withFailureHandler(() => {
+            .withFailureHandler((error) => {
               setIsSaving(false);
-              Swal.fire('Ralat', 'Gagal menyimpan data.', 'error');
+              const errMsg = (error && error.message) ? String(error.message) : String(error) || 'Ralat rangkaian tidak diketahui.';
+              Swal.fire('Ralat Menyimpan Profil', errMsg, 'error');
+              console.error('Save profile network error:', errMsg, error);
             })
             .apiSimpanProfil(JSON.stringify(payloadToSave));
         } else {
@@ -672,19 +808,22 @@
           `}
           <header className="bg-white border-b border-slate-200 sticky top-0 z-50">
             <div className="max-w-2xl mx-auto px-4 h-16 flex items-center justify-between">
-              ${window.nRphModuleMenu.renderBrandMenu({
-        html,
-        APP_URL,
-        schoolName: userData?.nama_sekolah,
-        currentPage: 'profil',
-        userData,
-        menuOpen: showModuleMenu,
-        setMenuOpen: setShowModuleMenu,
-        menuRef: moduleMenuWrapperRef,
-        wrapperClassName: 'flex items-center gap-3',
-        titleClassName: 'text-lg font-black tracking-tight text-gray-800 leading-none',
-        subtitleClassName: 'text-[10px] text-gray-500 font-medium'
-      })}
+              ${moduleMenuReady && window.nRphModuleMenu
+          ? window.nRphModuleMenu.renderBrandMenu({
+            html,
+            APP_URL,
+            schoolName: userData?.nama_sekolah,
+            currentPage: 'profil',
+            userData,
+            menuOpen: showModuleMenu,
+            setMenuOpen: setShowModuleMenu,
+            menuRef: moduleMenuWrapperRef,
+            wrapperClassName: 'flex items-center gap-3',
+            titleClassName: 'text-lg font-black tracking-tight text-gray-800 leading-none',
+            subtitleClassName: 'text-[10px] text-gray-500 font-medium'
+          })
+          : html`<div className="text-sm text-slate-500 font-semibold">Memuatkan menu modul...</div>`
+        }
             </div>
           </header>
 

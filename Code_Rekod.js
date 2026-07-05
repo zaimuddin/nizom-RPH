@@ -65,25 +65,20 @@ function apiGetRekodRPHData() {
       schedulesRaw = [];
     }
 
-    // 2.5 Build Teacher Name Mapping untuk Verifier Names
+    // 2.5 Build Teacher Name Mapping untuk Verifier Names (cache/properties only, no master sheet access)
     var teacherNameByEmail = {};
     try {
-      var sheetGuru = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('SenaraiGuru');
-      if (sheetGuru) {
-        var rawGuru = sheetGuru.getDataRange().getValues().slice(1);
-        rawGuru.forEach(function (r) {
-          var email = String(r[0] || '')
-            .trim()
-            .toLowerCase();
-          var name = String(r[1] || '').trim();
-          if (email && name) {
-            teacherNameByEmail[email] = name;
-          }
-        });
-        Logger.log('DEBUG: Built teacherNameByEmail with ' + Object.keys(teacherNameByEmail).length + ' entries');
+      var namesJson = PropertiesService.getScriptProperties().getProperty('TEACHER_NAMES_MAP');
+      if (namesJson) {
+        teacherNameByEmail = JSON.parse(namesJson) || {};
+        Logger.log(
+          'DEBUG: Loaded teacherNameByEmail from TEACHER_NAMES_MAP with ' +
+            Object.keys(teacherNameByEmail).length +
+            ' entries',
+        );
       }
     } catch (e) {
-      Logger.log('DEBUG: Gagal ambil teacher names (non-critical): ' + e.message);
+      Logger.log('DEBUG: Gagal baca TEACHER_NAMES_MAP (non-critical): ' + e.message);
       teacherNameByEmail = {};
     }
 
@@ -376,19 +371,45 @@ function apiSyncRPH(payloadJson) {
  * @param {string} targetTeacherEmail - Email guru sasaran
  * @return {boolean} true jika mempunyai kebenaran, false jika tidak
  */
-function canAccessTeacherFolder(targetTeacherEmail) {
-  var currentUserEmail = Session.getActiveUser().getEmail();
+function canAccessTeacherFolder(targetTeacherEmail, actorUserInfo) {
+  var targetEmail = String(targetTeacherEmail || '')
+    .trim()
+    .toLowerCase();
+  if (!targetEmail) {
+    return false;
+  }
+
+  var currentUserEmail = '';
+  var userInfo = actorUserInfo || null;
+
+  if (userInfo && typeof userInfo === 'object') {
+    currentUserEmail = String(userInfo.emel_guru || userInfo.email || '')
+      .trim()
+      .toLowerCase();
+  }
+
+  if (!currentUserEmail) {
+    try {
+      currentUserEmail = String(Session.getActiveUser().getEmail() || '')
+        .trim()
+        .toLowerCase();
+    } catch (sessionErr) {
+      currentUserEmail = '';
+    }
+  }
 
   // Guru boleh mengakses folder sendiri
-  if (currentUserEmail.toLowerCase() === targetTeacherEmail.toLowerCase()) {
+  if (currentUserEmail && currentUserEmail === targetEmail) {
     return true;
   }
 
-  // Dapatkan maklumat pengguna semasa
-  var userInfo = getUserInfoLightweight();
+  // Dapatkan maklumat pengguna semasa jika belum dibekalkan
+  if (!userInfo) {
+    userInfo = getUserInfoLightweight();
+  }
 
   // Semak kebenaran admin/pengesah
-  if (userInfo.ia_pengesah_rph || userInfo.ia_pentadbir_sekolah || userInfo.ia_pengurus_nizom) {
+  if (userInfo && (userInfo.ia_pengesah_rph || userInfo.ia_pentadbir_sekolah || userInfo.ia_pengurus_nizom)) {
     return true;
   }
 
@@ -433,10 +454,10 @@ function removeTablesAndEmptyParagraphs(body) {
 /**
  * Menjana Google Doc untuk RPH mingguan guru mengikut templat
  */
-function createRphDoc(teacherEmail, weekLabel, weekDateRange, teacherName, rphList) {
+function createRphDoc(teacherEmail, weekLabel, weekDateRange, teacherName, rphList, actorUserInfo) {
   try {
     // ⭐ PEMERIKSAAN KEBENARAN: Pastikan pengguna mempunyai hak mengakses folder guru ini
-    if (!canAccessTeacherFolder(teacherEmail)) {
+    if (!canAccessTeacherFolder(teacherEmail, actorUserInfo)) {
       throw new Error(
         'Anda tidak mempunyai kebenaran untuk mengakses folder guru ini. ' +
           'Hanya Pengesah RPH, Pentadbir Sekolah, atau Pengurus nizom yang boleh menghasilkan dokumen untuk guru lain.',
@@ -445,6 +466,9 @@ function createRphDoc(teacherEmail, weekLabel, weekDateRange, teacherName, rphLi
 
     // 1. Dapatkan Folder RPH Guru
     var folderId = getTeacherFolderId(teacherEmail);
+    if (!folderId && actorUserInfo) {
+      folderId = getTeacherFolderIdFromMasterAsOwner_(teacherEmail);
+    }
     var parentFolder;
 
     if (folderId) {
@@ -617,16 +641,36 @@ function apiGenerateRphDoc(payloadJson) {
       };
     }
 
-    // Panggil createRphDoc dengan pemeriksaan kebenaran
-    var result = createRphDoc(
-      payload.teacherEmail,
-      payload.weekLabel,
-      payload.weekDateRange || '',
-      payload.teacherName || '',
-      payload.rphList || [],
+    // Owner relay sahaja: pastikan janaan dokumen berjalan sebagai owner deployment.
+    var relayResponse = apiRelayOwnerOperation(
+      JSON.stringify({
+        operation: 'GENERATE_RPH_DOC',
+        payload: {
+          teacherEmail: payload.teacherEmail,
+          weekLabel: payload.weekLabel,
+          weekDateRange: payload.weekDateRange || '',
+          teacherName: payload.teacherName || '',
+          rphList: payload.rphList || [],
+        },
+      }),
     );
 
-    return result;
+    if (!relayResponse || relayResponse.success !== true) {
+      return {
+        success: false,
+        error: (relayResponse && relayResponse.error) || 'Owner relay gagal menghasilkan dokumen RPH.',
+      };
+    }
+
+    var ownerDocResult = relayResponse.data || {};
+    if (ownerDocResult.success === true) {
+      return ownerDocResult;
+    }
+
+    return {
+      success: false,
+      error: ownerDocResult.error || ownerDocResult.message || 'Owner relay gagal menghasilkan dokumen RPH.',
+    };
   } catch (error) {
     return {
       success: false,
@@ -658,56 +702,49 @@ function apiPreGenerateRphDocsForWeek(payloadJson) {
       };
     }
 
-    var weekLabel = payload.weekLabel;
-    var weekDateRange = payload.weekDateRange;
-    var teachers = payload.teachers;
-    var successCount = 0;
-    var failureCount = 0;
+    var relayResponse = apiRelayOwnerOperation(
+      JSON.stringify({
+        operation: 'PREGENERATE_RPH_DOCS_FOR_WEEK',
+        payload: {
+          weekLabel: payload.weekLabel,
+          weekDateRange: payload.weekDateRange,
+          teachers: payload.teachers,
+          rphListByTeacher: payload.rphListByTeacher || {},
+        },
+      }),
+    );
 
-    // Loop setiap guru
-    teachers.forEach(function (teacher) {
-      if (!teacher || !teacher.email) {
-        return;
-      }
+    if (!relayResponse || relayResponse.success !== true) {
+      return {
+        success: false,
+        count: 0,
+        message: (relayResponse && relayResponse.error) || 'Owner relay gagal pre-generate dokumen RPH.',
+      };
+    }
 
-      try {
-        // Semak kebenaran
-        if (!canAccessTeacherFolder(teacher.email)) {
-          Logger.log('SKIP: Tiada kebenaran untuk folder ' + teacher.email);
-          failureCount++;
-          return;
-        }
-
-        // Generate dokumen (ini akan check jika sudah wujud, jika wujud akan skip)
-        var rphList = payload.rphListByTeacher ? payload.rphListByTeacher[teacher.email] || [] : [];
-
-        var result = createRphDoc(
-          teacher.email,
-          weekLabel,
-          weekDateRange,
-          teacher.nama_guru || teacher.name || 'Guru',
-          rphList,
-        );
-
-        if (result.success) {
-          successCount++;
-          Logger.log('SUCCESS: Dokumen dijana untuk ' + teacher.email + ' (' + result.id + ')');
-        } else {
-          failureCount++;
-          Logger.log('FAIL: Dokumen gagal untuk ' + teacher.email + ': ' + result.message);
-        }
-      } catch (teacherError) {
-        failureCount++;
-        Logger.log('ERROR: Gagal untuk guru ' + teacher.email + ': ' + teacherError.toString());
-      }
-    });
+    var ownerBatchResult = relayResponse.data || {};
+    if (ownerBatchResult.success === false) {
+      return {
+        success: false,
+        count: Number(ownerBatchResult.count || 0),
+        totalTeachers: Number(ownerBatchResult.totalTeachers || payload.teachers.length || 0),
+        failureCount: Number(ownerBatchResult.failureCount || 0),
+        message: ownerBatchResult.message || 'Owner relay gagal pre-generate dokumen RPH.',
+      };
+    }
 
     return {
       success: true,
-      count: successCount,
-      totalTeachers: teachers.length,
-      failureCount: failureCount,
-      message: 'Pre-generation selesai: ' + successCount + ' dokumen berjaya dijana dari ' + teachers.length + ' guru.',
+      count: Number(ownerBatchResult.count || 0),
+      totalTeachers: Number(ownerBatchResult.totalTeachers || payload.teachers.length || 0),
+      failureCount: Number(ownerBatchResult.failureCount || 0),
+      message:
+        ownerBatchResult.message ||
+        'Pre-generation selesai: ' +
+          Number(ownerBatchResult.count || 0) +
+          ' dokumen berjaya dijana dari ' +
+          Number(ownerBatchResult.totalTeachers || payload.teachers.length || 0) +
+          ' guru.',
     };
   } catch (error) {
     return {
@@ -716,6 +753,64 @@ function apiPreGenerateRphDocsForWeek(payloadJson) {
       message: 'Ralat dalam pre-generation: ' + error.message,
     };
   }
+}
+
+function preGenerateRphDocsForWeekAsOwner_(payload, actorUserInfo) {
+  var safePayload = payload || {};
+  var weekLabel = String(safePayload.weekLabel || '').trim();
+  var weekDateRange = String(safePayload.weekDateRange || '').trim();
+  var teachers = Array.isArray(safePayload.teachers) ? safePayload.teachers : [];
+  var rphListByTeacher = safePayload.rphListByTeacher || {};
+
+  if (!weekLabel || !weekDateRange || !Array.isArray(teachers)) {
+    return {
+      success: false,
+      count: 0,
+      totalTeachers: teachers.length,
+      failureCount: teachers.length,
+      message: 'Parameter pre-generation tidak lengkap.',
+    };
+  }
+
+  var successCount = 0;
+  var failureCount = 0;
+
+  teachers.forEach(function (teacher) {
+    if (!teacher || !teacher.email) {
+      failureCount++;
+      return;
+    }
+
+    try {
+      var teacherEmail = String(teacher.email || '').trim();
+      var teacherName = String(teacher.nama_guru || teacher.name || 'Guru').trim();
+      var rphList = rphListByTeacher[teacherEmail] || [];
+      var result = createRphDoc(teacherEmail, weekLabel, weekDateRange, teacherName, rphList, actorUserInfo);
+
+      if (result && result.success) {
+        successCount++;
+      } else {
+        failureCount++;
+        Logger.log(
+          'PREGEN FAIL: ' +
+            teacherEmail +
+            ' - ' +
+            String((result && (result.error || result.message)) || 'Unknown error'),
+        );
+      }
+    } catch (teacherError) {
+      failureCount++;
+      Logger.log('PREGEN ERROR: ' + String((teacher && teacher.email) || '') + ' - ' + teacherError.toString());
+    }
+  });
+
+  return {
+    success: true,
+    count: successCount,
+    totalTeachers: teachers.length,
+    failureCount: failureCount,
+    message: 'Pre-generation selesai: ' + successCount + ' dokumen berjaya dijana dari ' + teachers.length + ' guru.',
+  };
 }
 
 function appendRphObject(body, contentObj, language) {
@@ -1079,29 +1174,76 @@ function appendRphTable(body, markdownText, language) {
  */
 function apiCheckFileExists(idOrUrl) {
   try {
-    if (!idOrUrl) return { exists: false };
-
-    var id = idOrUrl;
-    // Jika ia adalah URL, cuba ekstrak ID
-    if (idOrUrl.indexOf('/') !== -1 || idOrUrl.indexOf('id=') !== -1) {
-      var match = idOrUrl.match(/\/d\/(.*?)(\/|$)/);
-      if (match && match[1]) {
-        id = match[1];
-      } else {
-        var match2 = idOrUrl.match(/[?&]id=([-\w]+)/);
-        if (match2 && match2[1]) id = match2[1];
-      }
-    }
-
-    if (!id) return { exists: false };
-
-    var file = DriveApp.getFileById(id);
-    if (file.isTrashed()) {
+    if (!idOrUrl) {
       return { exists: false };
     }
-    return { exists: true };
+
+    var relayResponse = apiRelayOwnerOperation(
+      JSON.stringify({
+        operation: 'CHECK_FILE_EXISTS',
+        payload: {
+          idOrUrl: idOrUrl,
+        },
+      }),
+    );
+
+    if (!relayResponse || relayResponse.success !== true) {
+      return {
+        exists: false,
+        error: (relayResponse && relayResponse.error) || 'Owner relay gagal menyemak kewujudan fail.',
+      };
+    }
+
+    var ownerCheckResult = relayResponse.data || {};
+    return {
+      exists: !!ownerCheckResult.exists,
+      id: ownerCheckResult.id || '',
+      url: ownerCheckResult.url || '',
+      name: ownerCheckResult.name || '',
+    };
   } catch (e) {
+    return { exists: false, error: e.message || 'Ralat menyemak kewujudan fail.' };
+  }
+}
+
+function checkFileExistsAsOwner_(payload) {
+  var rawInput = String((payload && payload.idOrUrl) || '').trim();
+  if (!rawInput) {
     return { exists: false };
+  }
+
+  var id = rawInput;
+  if (rawInput.indexOf('/') !== -1 || rawInput.indexOf('id=') !== -1) {
+    var match = rawInput.match(/\/d\/(.*?)(\/|$)/);
+    if (match && match[1]) {
+      id = match[1];
+    } else {
+      var match2 = rawInput.match(/[?&]id=([-\w]+)/);
+      if (match2 && match2[1]) {
+        id = match2[1];
+      }
+    }
+  }
+
+  if (!id) {
+    return { exists: false };
+  }
+
+  try {
+    var file = DriveApp.getFileById(id);
+    if (file.isTrashed()) {
+      return { exists: false, id: id };
+    }
+
+    return {
+      exists: true,
+      id: id,
+      url: file.getUrl(),
+      name: file.getName(),
+    };
+  } catch (error) {
+    Logger.log('checkFileExistsAsOwner_ error: ' + error.toString());
+    return { exists: false, id: id };
   }
 }
 
@@ -1115,52 +1257,151 @@ function apiGetEmailSettings() {
   };
 }
 
-/**
- * API: Hantar RPH melalui emel
- */
-function apiSendRphEmail(params) {
+function normalizeEmailRecipients_(emails) {
+  if (!Array.isArray(emails)) {
+    return [];
+  }
+
+  var emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  var seen = {};
+  var recipients = [];
+
+  emails.forEach(function (item) {
+    var candidate = String(item || '')
+      .trim()
+      .toLowerCase();
+    if (!candidate || seen[candidate]) {
+      return;
+    }
+    if (!emailRegex.test(candidate)) {
+      return;
+    }
+    seen[candidate] = true;
+    recipients.push(candidate);
+  });
+
+  return recipients;
+}
+
+function isFileInTeacherFolder_(fileObj, teacherFolderId) {
+  var expectedFolderId = String(teacherFolderId || '').trim();
+  if (!fileObj || !expectedFolderId) {
+    return false;
+  }
+
+  var parents = fileObj.getParents();
+  while (parents.hasNext()) {
+    var parent = parents.next();
+    if (String(parent.getId()) === expectedFolderId) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function sendRphEmailAsOwner_(params, actorUserInfo) {
+  var payload = params || {};
+  var docId = String(payload.docId || '').trim();
+  var teacherEmail = String(payload.teacherEmail || '').trim();
+  var emailBody = String(payload.body || '').trim();
+  var requestedFileName = String(payload.fileName || '').trim();
+  var recipients = normalizeEmailRecipients_(payload.emails || []);
+
+  if (!docId || !teacherEmail || recipients.length === 0) {
+    return { success: false, message: 'Maklumat penghantaran tidak lengkap.' };
+  }
+
+  if (recipients.length > 10) {
+    return { success: false, message: 'Maksimum 10 penerima emel bagi setiap penghantaran.' };
+  }
+
+  if (!canAccessTeacherFolder(teacherEmail, actorUserInfo)) {
+    return {
+      success: false,
+      message:
+        'Anda tidak mempunyai kebenaran untuk menghantar dokumen bagi guru ini. ' +
+        'Hanya guru sendiri, Pengesah RPH, Pentadbir Sekolah, atau Pengurus nizom dibenarkan.',
+    };
+  }
+
+  var teacherFolderId = getTeacherFolderId(teacherEmail);
+  if (!teacherFolderId && actorUserInfo) {
+    teacherFolderId = getTeacherFolderIdFromMasterAsOwner_(teacherEmail);
+  }
+  if (!teacherFolderId) {
+    return { success: false, message: 'Folder RPH guru belum dikonfigurasi.' };
+  }
+
   try {
-    const { docId, emails, body, fileName, teacherEmail } = params;
-
-    if (!docId || !emails || emails.length === 0) {
-      throw new Error('Maklumat penghantaran tidak lengkap.');
-    }
-
-    // 1. Dapatkan Fail Doc dan convert ke PDF
     var docFile = DriveApp.getFileById(docId);
-    var pdfBlob = docFile.getAs('application/pdf').setName(fileName + '.pdf');
 
-    // 2. Simpan PDF dalam Folder Guru
-    var folderId = getTeacherFolderId(teacherEmail);
-    if (folderId) {
-      try {
-        var folder = DriveApp.getFolderById(folderId);
-        folder.createFile(pdfBlob);
-      } catch (e) {
-        console.warn('Gagal simpan PDF dalam folder guru: ' + e.message);
-      }
+    if (!isFileInTeacherFolder_(docFile, teacherFolderId)) {
+      return {
+        success: false,
+        message:
+          'Dokumen tidak berada dalam folder RPH guru sasaran. ' +
+          'Sila jana semula dokumen melalui sistem sebelum menghantar emel.',
+      };
     }
 
-    // 3. Hantar Emel
-    var to = emails.join(',');
-    var subject = fileName;
+    var safeFileName = requestedFileName || docFile.getName() || 'Dokumen_RPH';
+    var pdfBlob = docFile.getAs('application/pdf').setName(safeFileName + '.pdf');
 
-    // Gunakan htmlBody untuk kekalkan format barisan baru jika guna textarea
-    var htmlBody = body.replace(/\n/g, '<br>');
+    // Simpan salinan PDF dalam folder guru sebagai rekod penghantaran.
+    try {
+      var folder = DriveApp.getFolderById(teacherFolderId);
+      folder.createFile(pdfBlob.copyBlob());
+    } catch (saveErr) {
+      Logger.log('WARNING sendRphEmailAsOwner_: gagal simpan PDF ke folder guru - ' + saveErr.toString());
+    }
 
-    GmailApp.sendEmail(to, subject, body, {
+    var to = recipients.join(',');
+    var subject = safeFileName;
+    var plainBody = emailBody || 'Dokumen RPH dilampirkan.';
+    var htmlBody = plainBody.replace(/\n/g, '<br>');
+
+    GmailApp.sendEmail(to, subject, plainBody, {
       htmlBody: htmlBody,
       name: 'nizom RPH',
       noReply: true,
       attachments: [pdfBlob],
     });
 
-    // Catat penghantaran emel berjaya (senyap)
     try {
       trackAnalyticsEvent('email');
-    } catch (e) {}
+    } catch (analyticsErr) {}
 
     return { success: true, message: 'Emel berjaya dihantar ke ' + to };
+  } catch (e) {
+    return { success: false, message: 'Ralat Hantar Emel: ' + e.message };
+  }
+}
+
+/**
+ * API: Hantar RPH melalui emel
+ */
+function apiSendRphEmail(params) {
+  try {
+    var relayResponse = apiRelayOwnerOperation(
+      JSON.stringify({
+        operation: 'SEND_RPH_EMAIL',
+        payload: params || {},
+      }),
+    );
+
+    if (!relayResponse || relayResponse.success !== true) {
+      return {
+        success: false,
+        message: (relayResponse && relayResponse.error) || 'Owner relay gagal menghantar emel RPH.',
+      };
+    }
+
+    var ownerSendResult = relayResponse.data || {};
+    return {
+      success: ownerSendResult.success === true,
+      message:
+        ownerSendResult.message || (ownerSendResult.success ? 'Emel berjaya dihantar.' : 'Penghantaran emel gagal.'),
+    };
   } catch (e) {
     return { success: false, message: 'Ralat Hantar Emel: ' + e.message };
   }

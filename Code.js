@@ -476,6 +476,7 @@ function refreshAllUserCaches() {
     Logger.log('=== REFRESH ALL USER CACHES START ===');
 
     var ss = SpreadsheetApp.getActiveSpreadsheet();
+    PropertiesService.getScriptProperties().setProperty('MASTER_SHEET_ID', ss.getId());
     var sheet = ss.getSheetByName('SenaraiGuru');
 
     if (!sheet) {
@@ -485,6 +486,10 @@ function refreshAllUserCaches() {
     var data = sheet.getDataRange().getValues();
     var successCount = 0;
     var errorCount = 0;
+
+    // ENHANCEMENT: Build teacher sheet ID mapping for owner relay quick lookup
+    var teacherSheetsMap = {};
+    var teacherNamesMap = {};
 
     // Skip header row, start from row 1
     for (var i = 1; i < data.length; i++) {
@@ -512,11 +517,43 @@ function refreshAllUserCaches() {
         };
 
         var cacheKey = getUserInfoCacheKey(email);
-        robustCacheSet(cacheKey, userInfo, 21600); // 6 hours TTL (consistent with other caches)(consistent with other caches)
+        robustCacheSet(cacheKey, userInfo, 21600); // 6 hours TTL
+
+        // ENHANCEMENT: Also store sheet ID for owner relay access
+        if (row[12]) {
+          teacherSheetsMap[String(email).toLowerCase()] = String(row[12]).trim();
+        }
+
+        // ENHANCEMENT: Cache teacher name lookup for modules that must avoid master sheet access
+        if (row[1]) {
+          teacherNamesMap[String(email).toLowerCase()] = String(row[1]).trim();
+        }
+
         successCount++;
       } catch (error) {
         Logger.log('Error caching user ' + email + ': ' + error.toString());
         errorCount++;
+      }
+    }
+
+    // ENHANCEMENT: Persist teacher sheets map to Script Properties for owner relay
+    if (Object.keys(teacherSheetsMap).length > 0) {
+      try {
+        PropertiesService.getScriptProperties().setProperty('TEACHER_SHEETS_MAP', JSON.stringify(teacherSheetsMap));
+        Logger.log(
+          '✓ Teacher sheets map stored for owner relay: ' + Object.keys(teacherSheetsMap).length + ' teachers',
+        );
+      } catch (mapErr) {
+        Logger.log('⚠ Failed to store teacher sheets map: ' + mapErr.toString());
+      }
+    }
+
+    if (Object.keys(teacherNamesMap).length > 0) {
+      try {
+        PropertiesService.getScriptProperties().setProperty('TEACHER_NAMES_MAP', JSON.stringify(teacherNamesMap));
+        Logger.log('✓ Teacher names map stored: ' + Object.keys(teacherNamesMap).length + ' teachers');
+      } catch (namesErr) {
+        Logger.log('⚠ Failed to store teacher names map: ' + namesErr.toString());
       }
     }
 
@@ -1456,8 +1493,8 @@ function getTeacherSheetId(email) {
     return userInfo.id_gsheet_rph;
   }
 
-  // Cache miss - log warning and return null
-  // Admin must run dailyCacheRefresh() or refreshUserInfoCache(email)
+  // Cache miss - NO fallback here because this function is called from multiple contexts
+  // (web app, owner relay, etc.) where SpreadsheetApp.getActiveSpreadsheet() may not be safe
   Logger.log('WARNING: getTeacherSheetId cache miss for ' + email);
   Logger.log('Cache must be refreshed by admin via dailyCacheRefresh() trigger');
   return null;
@@ -1610,6 +1647,125 @@ function apiCheckTeacherSheet(payload) {
     return { success: true, message: 'OK', diagnostic: result };
   } catch (e) {
     return { success: false, message: 'apiCheckTeacherSheet ralat: ' + (e && e.message ? e.message : e) };
+  }
+}
+
+// ==========================================
+// DEBUGGING: Cache & Setup Verification
+// ==========================================
+
+/**
+ * DEBUG: Check if MASTER_SHEET_ID is set in Script Properties
+ * Also shows current spreadsheet ID for reference
+ */
+function debugCheckMasterSheetId() {
+  var masterSheetId = PropertiesService.getScriptProperties().getProperty('MASTER_SHEET_ID');
+  var currentSheetId = SpreadsheetApp.getActiveSpreadsheet().getId();
+
+  var result = {
+    masterSheetIdStored: masterSheetId || null,
+    currentSpreadsheetId: currentSheetId,
+    isSame: masterSheetId === currentSheetId,
+    timestamp: new Date().toISOString(),
+  };
+
+  Logger.log('MASTER_SHEET_ID DEBUG:');
+  Logger.log('  Stored: ' + (masterSheetId || 'NOT SET'));
+  Logger.log('  Current: ' + currentSheetId);
+  Logger.log('  Match: ' + (masterSheetId === currentSheetId ? 'YES ✓' : 'NO ✗'));
+
+  return result;
+}
+
+/**
+ * DEBUG: Check user cache for specific email
+ * Shows: cache key, cache contents, id_gsheet_rph value
+ */
+function debugCheckUserCache(email) {
+  if (!email) {
+    return { error: 'Email required' };
+  }
+
+  var cacheKey = getUserInfoCacheKey(email);
+  var cached = CacheService.getScriptCache().get(cacheKey);
+
+  var result = {
+    email: email,
+    cacheKey: cacheKey,
+    cacheExists: !!cached,
+    cachedValue: null,
+    id_gsheet_rph: null,
+    timestamp: new Date().toISOString(),
+  };
+
+  if (cached) {
+    try {
+      var obj = JSON.parse(cached);
+      result.cachedValue = obj;
+      result.id_gsheet_rph = obj.id_gsheet_rph || null;
+
+      Logger.log('USER CACHE DEBUG for ' + email + ':');
+      Logger.log('  Cache Key: ' + cacheKey);
+      Logger.log('  Cache Hit: YES ✓');
+      Logger.log('  id_gsheet_rph: ' + (obj.id_gsheet_rph || 'NOT SET'));
+    } catch (parseErr) {
+      result.cacheParseError = parseErr.message;
+      Logger.log('  Cache Parse Error: ' + parseErr.message);
+    }
+  } else {
+    Logger.log('USER CACHE DEBUG for ' + email + ':');
+    Logger.log('  Cache Key: ' + cacheKey);
+    Logger.log('  Cache Hit: NO ✗ (Cache miss)');
+  }
+
+  return result;
+}
+
+/**
+ * DEBUG: Check cache refresh process
+ * Simulates what refreshAllUserCaches() does
+ */
+function debugCheckCacheRefresh() {
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var sheet = ss.getSheetByName('SenaraiGuru');
+
+    if (!sheet) {
+      return { error: 'SenaraiGuru sheet not found' };
+    }
+
+    var data = sheet.getDataRange().getValues();
+    var result = {
+      totalRows: data.length,
+      headerRow: data[0],
+      teachers: [],
+      timestamp: new Date().toISOString(),
+    };
+
+    // Check first 5 teachers
+    var checkLimit = Math.min(5, data.length - 1);
+    for (var i = 1; i <= checkLimit; i++) {
+      var row = data[i];
+      var email = row[0];
+      var id_gsheet_rph = row[12];
+
+      result.teachers.push({
+        rowNumber: i + 1,
+        email: email || 'EMPTY',
+        id_gsheet_rph: id_gsheet_rph || 'EMPTY',
+      });
+    }
+
+    Logger.log('CACHE REFRESH DEBUG:');
+    Logger.log('  Total teachers: ' + (data.length - 1));
+    Logger.log('  Sample (first 5):');
+    result.teachers.forEach(function (t) {
+      Logger.log('    Row ' + t.rowNumber + ': ' + t.email + ' → ' + (t.id_gsheet_rph || 'NONE'));
+    });
+
+    return result;
+  } catch (error) {
+    return { error: error.message };
   }
 }
 
@@ -2650,6 +2806,7 @@ function queueJadualSync(email, scheduleName, startDate, endDate, dayGroups) {
 
 /**
  * Dapatkan semua queue entries yang pending
+ * FIXED: Only pick up QUEUE_JADUAL_ entries, not QUEUE_VERIFYSYNC_ or other queue types
  * @returns {Array} Array of {key: string, data: object}
  */
 function getQueueEntries() {
@@ -2658,7 +2815,8 @@ function getQueueEntries() {
   var queueEntries = [];
 
   for (var key in allProps) {
-    if (key.indexOf('QUEUE_') === 0 && key.indexOf('QUEUE_RPH_') !== 0) {
+    // FIXED: Only match QUEUE_JADUAL_ prefix to avoid picking up QUEUE_VERIFYSYNC_ entries
+    if (key.indexOf('QUEUE_JADUAL_') === 0) {
       try {
         var data = JSON.parse(allProps[key]);
         var entryType = data.type || 'jadual';
@@ -3283,12 +3441,13 @@ function syncRphToContainerAsOwner(email, weekValue, startDate, endDate, skipLoc
  * Dipanggil oleh Time Trigger setiap 5 minit
  */
 function processAllQueues() {
-  Logger.log('=== Starting Combined Queue Processing (Jadual + RPH + Profil) ===');
+  Logger.log('=== Starting Combined Queue Processing (Jadual + RPH + Profil + Verification Sync) ===');
 
   var result = {
     jadual: null,
     rph: null,
     profilProcessedCount: 0,
+    verificationSync: null,
   };
 
   // Process Jadual Queue (includes RPH bridge for legacy trigger compatibility)
@@ -3303,6 +3462,14 @@ function processAllQueues() {
     result.profilProcessedCount = processProfilQueue();
   } catch (e) {
     Logger.log('Error processing Profil queue: ' + e.message);
+  }
+
+  try {
+    if (typeof processVerificationSyncQueue_ === 'function') {
+      result.verificationSync = processVerificationSyncQueue_();
+    }
+  } catch (e) {
+    Logger.log('Error processing Verification Sync queue: ' + e.message);
   }
 
   Logger.log('=== Combined Queue Processing Complete ===');
