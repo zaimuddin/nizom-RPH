@@ -125,7 +125,7 @@ function Update-GasDeployment {
 # PROSES UTAMA
 # ========================================
 
-Log-Message "Memulai deployment NIZOM RPH..." "Info"
+Log-Message "Memulai deployment nizom RPH ke akaun USTAZ..." "Info"
 Log-Message "Log disimpan dalam: $logFile" "Info"
 
 # Semak direktori semasa
@@ -177,7 +177,7 @@ Log-Message "`nJumlah berjaya: $successCount | Jumlah gagal: $failureCount" "Inf
 Log-Message "Log penuh tersimpan dalam: $logFile" "Info"
 
 if ($failureCount -eq 0) {
-    Log-Message "`n🎉 SEMUA DEPLOYMENT BERJAYA!" "Success"
+    Log-Message "`n🎉 SEMUA DEPLOYMENT nizom RPH ke akaun USTAZ telah BERJAYA!" "Success"
     exit 0
 } else {
     Log-Message "`n❌ DEPLOYMENT GAGAL - Sila semak log di atas" "Error"

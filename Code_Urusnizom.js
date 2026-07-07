@@ -31,8 +31,8 @@ function apiGetSchoolSettings() {
  * ADMIN ONLY
  */
 function saveSchoolInfoAsOwner_(p) {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var sheet = ss.getSheetByName('MaklumatSekolah');
+  var ss = getMasterSpreadsheet_(); // Use helper with error handling
+  var sheet = getSheetByNameSafe_('MaklumatSekolah');
 
   var templateId = String(p.id_gdoc_templat_rph || '').trim();
 
@@ -43,12 +43,24 @@ function saveSchoolInfoAsOwner_(p) {
         templateId = '';
       }
     } catch (templateCheckErr) {
+      // Permission or not found - will create new one
       templateId = '';
     }
   }
 
   if (!templateId) {
-    templateId = wujudkanDocTemplatRPH();
+    try {
+      templateId = wujudkanDocTemplatRPH();
+    } catch (createTemplateErr) {
+      // If can't create, still save school info without template
+      var errMsg = createTemplateErr.message || createTemplateErr.toString();
+      if (errMsg.indexOf('permission') !== -1) {
+        // Log warning but continue - template creation not critical
+        Logger.log('Warning: Cannot create template document (permission denied)');
+      } else {
+        throw createTemplateErr;
+      }
+    }
   }
 
   p.id_gdoc_templat_rph = templateId;
@@ -294,8 +306,8 @@ function updateTeacherStatusBatchAsOwner_(updates) {
     aktif: 12,
   };
 
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var sheet = ss.getSheetByName('SenaraiGuru');
+  var ss = getMasterSpreadsheet_(); // Use helper with permission error handling
+  var sheet = getSheetByNameSafe_('SenaraiGuru');
   var data = sheet.getDataRange().getValues();
   var emailRowMap = {};
 
@@ -380,8 +392,8 @@ function generateInfrastructureBatchAsOwner_(payload) {
     throw new Error('Tiada senarai emel diberikan.');
   }
 
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var sheet = ss.getSheetByName('SenaraiGuru');
+  var ss = getMasterSpreadsheet_(); // Use helper with permission error handling
+  var sheet = getSheetByNameSafe_('SenaraiGuru');
   var data = sheet.getDataRange().getValues();
 
   var emailMap = {};
@@ -420,8 +432,8 @@ function registerTeacherAsOwner_(payload) {
 
   if (!newEmail || !newName) throw new Error('Emel dan Nama wajib diisi.');
 
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var sheet = ss.getSheetByName('SenaraiGuru');
+  var ss = getMasterSpreadsheet_(); // Use helper with error handling
+  var sheet = getSheetByNameSafe_('SenaraiGuru');
   var data = sheet.getDataRange().getValues();
 
   for (var i = 1; i < data.length; i++) {
@@ -458,8 +470,8 @@ function apiUpdateTeacher(payloadJson) {
 }
 
 function deleteTeacherAsOwner_(payload) {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var sheet = ss.getSheetByName('SenaraiGuru');
+  var ss = getMasterSpreadsheet_(); // Use helper with error handling
+  var sheet = getSheetByNameSafe_('SenaraiGuru');
   var data = sheet.getDataRange().getValues();
 
   for (var i = 1; i < data.length; i++) {
@@ -609,7 +621,7 @@ function ensureKalendarDates() {
 
   var start = new Date(info.start_date);
   var end = new Date(info.last_day);
-  var sheet = getSheetKalendar();
+  var sheet = getSheetByNameSafe_('KalendarCuti'); // Use helper with permission error handling
 
   var lastRow = sheet.getLastRow();
   var existingMap = {};
@@ -665,7 +677,7 @@ function saveCutiAsOwner_(sets) {
     // 1. Ensure Dates
     ensureKalendarDates();
 
-    var sheet = getSheetKalendar();
+    var sheet = getSheetByNameSafe_('KalendarCuti'); // Use helper with permission error handling
     var data = sheet.getRange('C2:E' + sheet.getLastRow()).getValues();
     var updates = data.map(function (r) {
       return ['', ''];
@@ -858,8 +870,8 @@ function apiSaveAISettings(payloadJson) {
  * ADMIN ONLY
  */
 function auditAndSyncPermissionsAsOwner_() {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var sheet = ss.getSheetByName('SenaraiGuru');
+  var ss = getMasterSpreadsheet_(); // Use helper with permission error handling
+  var sheet = getSheetByNameSafe_('SenaraiGuru');
   var data = sheet.getDataRange().getValues();
 
   // Get container sheets

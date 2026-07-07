@@ -15,6 +15,7 @@
   <script defer crossorigin src="https://unpkg.com/umd-react/dist/react.production.min.js"></script>
   <script defer crossorigin src="https://unpkg.com/umd-react/dist/react-dom.production.min.js"></script>
   <script defer src="https://unpkg.com/htm@3.1.1/dist/htm.umd.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
   <!-- Fonts with Display Swap -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1882,12 +1883,18 @@
               teachersLength: data?.teachers?.length || 0,
               hasRphData: !!data?.rphData,
               rphDataLength: data?.rphData?.length || 0,
-              debugFromBackend: data?.debug || 'N/A'
+              debugFromBackend: data?.debug || 'N/A',
+              subjectsFromBackend: data?.subjects?.length || 0,
+              formsFromBackend: data?.forms?.length || 0
             });
 
             setRealCurrentWeek(data.currentWeek);
-            if (data.subjects) setSubjects(data.subjects);
-            if (data.forms) setForms(data.forms);
+            if (data.subjects) {
+              setSubjects(data.subjects);
+            }
+            if (data.forms) {
+              setForms(data.forms);
+            }
             if (data.schedules) {
               console.log('DEBUG: Setting schedules to', data.schedules.length, 'rows');
               setSchedules(data.schedules);
@@ -2171,8 +2178,76 @@
         }
       };
 
+      // Fungsi untuk mengumpulkan mata pelajaran dan tingkatan dari JADUAL GURU (schedules) untuk minggu dipilih
+      const visibleSubjectsAndForms = useMemo(() => {
+        const subjectSet = new Set();
+        const formSet = new Set();
+        const filteredTeacherEmails = filterTeacherIds.length > 0
+          ? sortedTeachers.filter(t => filterTeacherIds.includes(t.id)).map(t => String(t.id || '').toLowerCase())
+          : sortedTeachers.map(t => String(t.id || '').toLowerCase());
+
+        // Iterate through schedules (jadual guru rows) dan kumpul subjects/forms
+        if (Array.isArray(schedules) && schedules.length > 0) {
+          schedules.forEach((row) => {
+            if (!Array.isArray(row) || row.length < 8) return;
+
+            const teacherEmail = String(row[1] || '').toLowerCase();
+            if (!filteredTeacherEmails.includes(teacherEmail)) return;
+
+            // Column 6 (index 6) = mata_pelajaran (subjects, comma-separated)
+            const subjectsStr = String(row[6] || '').trim();
+            if (subjectsStr) {
+              subjectsStr.split(',').forEach(s => {
+                const subject = s.trim();
+                if (subject) subjectSet.add(subject);
+              });
+            }
+
+            // Column 7 (index 7) = kelas (forms, comma-separated)
+            // Pattern 1: Extract number if class starts with digit (e.g., "1 Cempaka" → "1")
+            // Pattern 2: Use full class name if starts with letter (e.g., "Nilam", "Delima 3" → "Nilam", "Delima 3")
+            const classesStr = String(row[7] || '').trim();
+            if (classesStr) {
+              classesStr.split(',').forEach(cls => {
+                const classStr = cls.trim();
+                // Try to extract number from start
+                const numberMatch = classStr.match(/^(\d+)/);
+                if (numberMatch) {
+                  formSet.add(numberMatch[1]);
+                }
+                // If no number at start, use full class name if it starts with letter
+                else if (classStr && /^[A-Za-z]/.test(classStr)) {
+                  formSet.add(classStr);
+                }
+              });
+            }
+          });
+        }
+
+        const subjectsArray = Array.from(subjectSet).sort();
+        // Sort forms: numbered forms first (1-9), then named forms (A-Z)
+        const formsArray = Array.from(formSet).sort((a, b) => {
+          const aIsNum = /^\d+$/.test(a);
+          const bIsNum = /^\d+$/.test(b);
+          if (aIsNum && bIsNum) return Number(a) - Number(b); // Both numbers: sort numerically
+          if (aIsNum) return -1; // a is number, b is not: a comes first
+          if (bIsNum) return 1;  // b is number, a is not: b comes first
+          return a.localeCompare(b); // Both non-numbers: sort alphabetically
+        });
+
+        return { subjects: subjectsArray, forms: formsArray };
+      }, [schedules, filterTeacherIds, sortedTeachers]);
+
+      // Update subjects dan forms dari jadual guru minggu berkenaan
+      useEffect(() => {
+        if (visibleSubjectsAndForms) {
+          setSubjects(visibleSubjectsAndForms.subjects);
+          setForms(visibleSubjectsAndForms.forms);
+        }
+      }, [visibleSubjectsAndForms]);
+
       const handleRphClick = (rph, teacherName, teacherId, dayIndex) => {
-        if (rph.status === "SELESAI") {
+        if (rph.status === "SELESAI" || rph.status === "BELUM") {
           // Use realDayIdx lookup because DAYS may exclude non-school days.
           const dayMeta = DAYS.find(d => Number(d.realDayIdx) === Number(dayIndex));
           const dateLabel = dayMeta ? dayMeta.date : "";
@@ -2239,9 +2314,42 @@
         const shouldVerifyAll = !items.every((item) => item.verified);
         const changedItems = items.filter((item) => item.verified !== shouldVerifyAll);
         if (changedItems.length === 0) return;
+
+        // Jika user membuat UNCHECKED (shouldVerifyAll = false), tampilkan confirmation dialog
+        if (!shouldVerifyAll) {
+          Swal.fire({
+            title: 'Batalkan Pengesahan RPH',
+            html: 'Semua pengesahan RPH akan dibatalkan.<br/>Sahkan dengan butang OK.',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonText: 'OK',
+            cancelButtonText: 'Batal',
+            confirmButtonColor: '#ef4444',
+            cancelButtonColor: '#6b7280',
+            allowOutsideClick: false,
+            allowEscapeKey: false
+          }).then((result) => {
+            if (result.isConfirmed) {
+              // User confirmed - proceed with unverification
+              performBatchVerification(teacher, items, changedItems, shouldVerifyAll);
+            } else {
+              // User canceled - revert checkbox state
+              console.log('[BATCH_VERIFY_CANCELLED] User membatalkan operasi batalkan pengesahan untuk guru ' + teacher.name);
+            }
+          });
+          return;
+        }
+
+        // Jika user membuat CHECKED (shouldVerifyAll = true), langsung lakukan verification
+        performBatchVerification(teacher, items, changedItems, shouldVerifyAll);
+      };
+
+      // Helper function untuk melakukan batch verification
+      const performBatchVerification = (teacher, items, changedItems, shouldVerifyAll) => {
         let successfulVerificationItems = [];
 
         console.log('[BATCH_VERIFY_START] Guru: ' + teacher.name + ', Jumlah perubahan: ' + changedItems.length + ', shouldVerifyAll: ' + shouldVerifyAll);
+        console.log('[BATCH_VERIFY_ITEMS] Item perubahan: ' + changedItems.map(i => i.id).join(', '));
 
         const optimisticState = buildTeacherVerificationPatch(
           teacher.id,
@@ -2423,6 +2531,15 @@
       };
 
       // Helper to resolve a school-day date (returns null for non-school/holiday days)
+      // Helper function: Check if className matches form filter
+      const classNameMatchesFormFilter = (className, filterForms) => {
+        if (!className || filterForms.length === 0) return true;
+        return filterForms.some(f => {
+          // Exact match atau starts dengan filter + space
+          return className === f || className.startsWith(f + ' ');
+        });
+      };
+
       const getWeekDate = (week, dayIndex) => {
         if (!week) return null;
 
@@ -2474,7 +2591,7 @@
         // Filter Existing RPH
         const filteredExisting = rphListRaw.filter(rph => {
           if (filterSubject.length > 0 && !filterSubject.includes(rph.subject)) return false;
-          if (filterForm.length > 0 && !filterForm.some(f => rph.className && (rph.className.startsWith(f + " ") || rph.className === f))) return false;
+          if (filterForm.length > 0 && !classNameMatchesFormFilter(rph.className, filterForm)) return false;
           return true;
         });
 
@@ -2495,7 +2612,7 @@
               if (!covered) {
                 // Apply same filters as existing RPH
                 const passSub = filterSubject.length === 0 || filterSubject.includes(slot.subject);
-                const passForm = filterForm.length === 0 || filterForm.some(f => slot.className.startsWith(f));
+                const passForm = classNameMatchesFormFilter(slot.className, filterForm);
 
                 if (passSub && passForm) {
                   // Format date as YYYY-MM-DD

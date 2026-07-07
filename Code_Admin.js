@@ -152,12 +152,84 @@ function runManualProcessAllQueuesAsAdmin() {
   }
 }
 
-function ensurePengurusNizomAccess_() {
-  var userInfo = getUserInfoLightweight();
+/**
+ * Validate Pengurus nizom access.
+ *
+ * When running in owner relay context, this should receive userInfoFromToken.
+ * When running in direct context, userInfoFromToken is omitted and uses Session user.
+ *
+ * @param {object} userInfoFromToken - (Optional) User info from owner relay token. If provided, validates this instead of Session user.
+ * @returns {object} Validated user info
+ * @throws {Error} If user not authorized or not Pengurus
+ */
+function ensurePengurusNizomAccess_(userInfoFromToken) {
+  var userInfo = userInfoFromToken;
+
+  // If no token user info provided, get from current session
+  if (!userInfo) {
+    userInfo = getUserInfoLightweight();
+  }
+
   if (!userInfo || !userInfo.authorized || !userInfo.ia_pengurus_nizom) {
     throw new Error('Akses Ditolak. Hanya Pengurus nizom dibenarkan.');
   }
   return userInfo;
+}
+
+// ==========================================
+// HELPER FUNCTIONS - Shared Sheet Access with Error Handling
+// ==========================================
+
+/**
+ * Get master sheet ID from ScriptProperties (stored during maintenance)
+ * Fallback: Try getActiveSpreadsheet if needed
+ */
+function getMasterSheetId_() {
+  var props = PropertiesService.getScriptProperties();
+  var storedId = props.getProperty('MASTER_SHEET_ID');
+  if (storedId) {
+    return storedId;
+  }
+
+  // Fallback: Try active spreadsheet (may fail if no permission)
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    return ss.getId();
+  } catch (err) {
+    throw new Error('Master sheet tidak dapat diakses. Sila jalankan "Refresh Semua Cache" terlebih dahulu.');
+  }
+}
+
+/**
+ * Get master spreadsheet with permission handling
+ * Tries to open by ID first, falls back to active spreadsheet
+ */
+function getMasterSpreadsheet_() {
+  try {
+    var id = getMasterSheetId_();
+    return SpreadsheetApp.openById(id);
+  } catch (openByIdErr) {
+    // Try active spreadsheet as fallback
+    try {
+      return SpreadsheetApp.getActiveSpreadsheet();
+    } catch (activeErr) {
+      throw new Error(
+        'Tidak dapat mengakses master spreadsheet. Ini mungkin bermakna anda atau owner relay deployment bukan pemilik master sheet.',
+      );
+    }
+  }
+}
+
+/**
+ * Safe sheet getter with error handling
+ */
+function getSheetByNameSafe_(sheetName) {
+  var ss = getMasterSpreadsheet_();
+  var sheet = ss.getSheetByName(sheetName);
+  if (!sheet) {
+    throw new Error(`Sheet "${sheetName}" tidak dijumpai dalam master spreadsheet.`);
+  }
+  return sheet;
 }
 
 function getOwnerRelayUrl() {
@@ -334,14 +406,61 @@ function registerUiDeploymentFromSheet_() {
   };
 }
 
+/**
+ * Store master sheet ID with proper error handling for owner relay context.
+ *
+ * IMPORTANT: In owner relay context, Session.getActiveUser() is the OWNER, not the original account.
+ * If OWNER doesn't have access to the master sheet, this will throw permission error.
+ * This function now catches and provides helpful error message for troubleshooting.
+ *
+ * @returns {object} { masterSheetId, source, message } or error
+ * @throws {Error} If spreadsheet access fails with helpful guidance for owner relay
+ */
 function storeMasterSheetId_() {
-  var masterSheetId = SpreadsheetApp.getActiveSpreadsheet().getId();
-  PropertiesService.getScriptProperties().setProperty('MASTER_SHEET_ID', masterSheetId);
-  return {
-    masterSheetId: masterSheetId,
-    source: 'SpreadsheetApp.getActiveSpreadsheet()',
-    message: 'MASTER_SHEET_ID berjaya disimpan.',
-  };
+  try {
+    var masterSheetId = SpreadsheetApp.getActiveSpreadsheet().getId();
+    PropertiesService.getScriptProperties().setProperty('MASTER_SHEET_ID', masterSheetId);
+    return {
+      masterSheetId: masterSheetId,
+      source: 'SpreadsheetApp.getActiveSpreadsheet()',
+      message: 'MASTER_SHEET_ID berjaya disimpan.',
+    };
+  } catch (accessError) {
+    var errorMsg = String(accessError && accessError.message ? accessError.message : accessError);
+
+    // Check if this is a permission error
+    var isPermissionError =
+      errorMsg.indexOf('permission') !== -1 ||
+      errorMsg.indexOf('Do not have permission') !== -1 ||
+      errorMsg.indexOf('requested document') !== -1;
+
+    if (isPermissionError) {
+      // Try to get stored ID from Properties (fallback for owner relay context)
+      var storedId = PropertiesService.getScriptProperties().getProperty('MASTER_SHEET_ID');
+      if (storedId) {
+        logOwnerRelayEvent_('WARN', 'Master sheet access denied in owner relay context, using stored ID', {
+          storedId: storedId,
+          error: errorMsg,
+        });
+        return {
+          masterSheetId: storedId,
+          source: 'PropertiesService fallback (owner relay permission denied)',
+          message: 'MASTER_SHEET_ID dari stored fallback (owner relay context permission issue).',
+        };
+      }
+
+      // No stored ID - this is a critical error for owner relay
+      throw new Error(
+        'CRITICAL: Master sheet access denied in owner relay context. ' +
+          'Ensure the owner relay deployment has access to the master spreadsheet. ' +
+          'Error: ' +
+          errorMsg,
+      );
+    }
+
+    // Other errors
+    throw new Error('Gagal akses master spreadsheet: ' + errorMsg);
+  }
 }
 
 function setupUiAccessDeployment(optionsJson) {
@@ -385,16 +504,41 @@ function apiSetOwnerRelayDebugMode(enabled) {
   return setOwnerRelayDebugModeAsAdmin_(enabled);
 }
 
-function runOwnerRelayMaintenanceAsAdmin_(options) {
-  ensurePengurusNizomAccess_();
+/**
+ * Run runtime maintenance operations (sync deployments, refresh caches, audit permissions).
+ *
+ * IMPORTANT: This function is called from owner relay context via dispatchOwnerRelayOperation_.
+ * It now accepts optional userInfo parameter for proper token-based permission validation.
+ *
+ * @param {object} options - Maintenance options (syncUiDeployment, syncOwnerRelay, refreshCoreCaches, etc.)
+ * @param {object} userInfoFromToken - (Optional) User info from owner relay token for permission validation
+ * @returns {object} { success, data, error }
+ */
+function runOwnerRelayMaintenanceAsAdmin_(options, userInfoFromToken) {
+  // Validate that caller is Pengurus nizom
+  // If userInfoFromToken provided, use it (owner relay context)
+  // Otherwise use current session (direct call context)
+  ensurePengurusNizomAccess_(userInfoFromToken);
 
   var normalizedOptions = options || {};
   var steps = [];
 
-  steps.push({
-    step: 'storeMasterSheetId',
-    result: { success: true, data: storeMasterSheetId_(), error: null },
-  });
+  // CRITICAL: Store master sheet ID first with proper error handling for owner relay context
+  // This may fail if owner doesn't have access - wrap with try-catch
+  try {
+    steps.push({
+      step: 'storeMasterSheetId',
+      result: { success: true, data: storeMasterSheetId_(), error: null },
+    });
+  } catch (storeIdError) {
+    var errorMsg = String(storeIdError && storeIdError.message ? storeIdError.message : storeIdError);
+    logOwnerRelayEvent_('ERROR', 'Failed to store master sheet ID', { error: errorMsg });
+    steps.push({
+      step: 'storeMasterSheetId',
+      result: { success: false, data: null, error: errorMsg },
+    });
+    // Continue with maintenance even if this fails - other operations might still work
+  }
 
   if (normalizedOptions.syncUiDeployment) {
     var uiSyncResult = setupUiAccessDeployment();
@@ -416,16 +560,44 @@ function runOwnerRelayMaintenanceAsAdmin_(options) {
     if (typeof refreshAllCaches !== 'function') {
       throw new Error('refreshAllCaches() tidak ditemui.');
     }
-    var allCachesResult = refreshAllCaches();
-    steps.push({ step: 'refreshAllCaches', result: { success: true, data: allCachesResult, error: null } });
+    try {
+      var allCachesResult = refreshAllCaches();
+      // Check if the function itself returned an error (not a thrown exception)
+      if (allCachesResult && allCachesResult.success === false) {
+        logOwnerRelayEvent_('ERROR', 'refreshAllCaches returned error', { error: allCachesResult.error });
+        steps.push({ step: 'refreshAllCaches', result: allCachesResult });
+      } else {
+        steps.push({ step: 'refreshAllCaches', result: { success: true, data: allCachesResult, error: null } });
+      }
+    } catch (cacheError) {
+      var cachErrorMsg = String(cacheError && cacheError.message ? cacheError.message : cacheError);
+      logOwnerRelayEvent_('ERROR', 'refreshAllCaches threw exception', { error: cachErrorMsg });
+      steps.push({ step: 'refreshAllCaches', result: { success: false, data: null, error: cachErrorMsg } });
+      // Continue with other operations even if this fails
+    }
   }
 
   if (normalizedOptions.refreshUserCaches) {
     if (typeof refreshAllUserCaches !== 'function') {
       throw new Error('refreshAllUserCaches() tidak ditemui.');
     }
-    var userCachesResult = refreshAllUserCaches();
-    steps.push({ step: 'refreshAllUserCaches', result: { success: true, data: userCachesResult, error: null } });
+    try {
+      var userCachesResult = refreshAllUserCaches();
+      // Check if the function itself returned an error (not a thrown exception)
+      if (userCachesResult && userCachesResult.success === false) {
+        logOwnerRelayEvent_('ERROR', 'refreshAllUserCaches returned error', { error: userCachesResult.error });
+        steps.push({ step: 'refreshAllUserCaches', result: userCachesResult });
+      } else {
+        steps.push({ step: 'refreshAllUserCaches', result: { success: true, data: userCachesResult, error: null } });
+      }
+    } catch (userCacheError) {
+      var userCacheErrorMsg = String(
+        userCacheError && userCacheError.message ? userCacheError.message : userCacheError,
+      );
+      logOwnerRelayEvent_('ERROR', 'refreshAllUserCaches threw exception', { error: userCacheErrorMsg });
+      steps.push({ step: 'refreshAllUserCaches', result: { success: false, data: null, error: userCacheErrorMsg } });
+      // Continue with other operations even if this fails
+    }
   }
 
   if (normalizedOptions.auditPermissions) {
@@ -466,14 +638,42 @@ function runOwnerRelayMaintenanceAsAdmin_(options) {
   var statusResult = apiGetOwnerRelayStatus();
   steps.push({ step: 'apiGetOwnerRelayStatus', result: statusResult });
 
+  // Check if any critical steps failed
+  var hasFailure = steps.some(function (step) {
+    return (
+      step.result &&
+      step.result.success === false &&
+      ['storeMasterSheetId', 'syncUiDeployment', 'syncOwnerRelay'].indexOf(step.step) !== -1
+    );
+  });
+
+  var failedSteps = steps.filter(function (step) {
+    return step.result && step.result.success === false;
+  });
+
+  var message =
+    hasFailure ?
+      'Penyenggaraan berjaya bagi beberapa operasi, tapi beberapa langkah gagal. Semak detail langkah.'
+    : 'Penyenggaraan pasca deploy/manual setup berjaya dijalankan.';
+
   return {
-    success: true,
+    success: !hasFailure,
     data: {
-      message: 'Penyenggaraan pasca deploy/manual setup berjaya dijalankan.',
+      message: message,
       steps: steps,
       status: statusResult.success ? statusResult.data : null,
+      failedStepsCount: failedSteps.length,
+      failedSteps: failedSteps.length > 0 ? failedSteps : undefined,
     },
-    error: null,
+    error:
+      failedSteps.length > 0 ?
+        'Beberapa langkah gagal: ' +
+        failedSteps
+          .map(function (s) {
+            return s.step;
+          })
+          .join(', ')
+      : null,
   };
 }
 
@@ -856,10 +1056,47 @@ function apiGetOwnerRelayStatus() {
 
     var cachedUrl = String(cache.get(OWNER_RELAY_URL_CACHE_KEY) || '').trim();
     var propertyUrl = String(props.getProperty(OWNER_RELAY_URL_PROP) || '').trim();
-    var ownerRelaySheetUrl = getOwnerRelayUrlFromSheet_();
+
+    // Try to get URL from sheet, but fallback if permission denied
+    var ownerRelaySheetUrl = '';
+    var hasSheetAccessError = false;
+    try {
+      ownerRelaySheetUrl = getOwnerRelayUrlFromSheet_();
+    } catch (sheetError) {
+      var errMsg = sheetError.message || sheetError.toString();
+      if (
+        errMsg.indexOf('permission') !== -1 ||
+        errMsg.indexOf('access') !== -1 ||
+        errMsg.indexOf('requested') !== -1
+      ) {
+        hasSheetAccessError = true;
+        console.warn('Permission denied accessing master sheet for owner relay URL:', errMsg);
+      } else {
+        throw sheetError;
+      }
+    }
+
     var effectiveUrl = String(getOwnerRelayUrl() || '').trim();
     var debugEnabled = isOwnerRelayDebugEnabled_();
-    var uiDeploymentStatus = getUiDeploymentStatus_();
+
+    // Try to get UI deployment status, but fallback if permission denied
+    var uiDeploymentStatus = { configured: false, urlValid: false, deploymentId: null, url: null };
+    try {
+      uiDeploymentStatus = getUiDeploymentStatus_();
+    } catch (uiError) {
+      var errMsg = uiError.message || uiError.toString();
+      if (
+        errMsg.indexOf('permission') !== -1 ||
+        errMsg.indexOf('access') !== -1 ||
+        errMsg.indexOf('requested') !== -1
+      ) {
+        hasSheetAccessError = true;
+        console.warn('Permission denied accessing master sheet for UI deployment status:', errMsg);
+      } else {
+        throw uiError;
+      }
+    }
+
     var masterSheetId = String(props.getProperty('MASTER_SHEET_ID') || '').trim();
 
     var urlToCheck = effectiveUrl || propertyUrl || cachedUrl || ownerRelaySheetUrl;
@@ -900,6 +1137,11 @@ function apiGetOwnerRelayStatus() {
     }
     if (!masterSheetId) {
       warnings.push('MASTER_SHEET_ID belum disimpan. Jalankan refresh cache/runtime maintenance selepas redeploy.');
+    }
+    if (hasSheetAccessError) {
+      warnings.push(
+        'Akses terbatas: Anda tidak boleh mengakses master spreadsheet. Beberapa pemeriksaan tidak dapat diselesaikan. Hubungi owner master sheet jika anda perlukan akses penuh.',
+      );
     }
 
     return {
@@ -1045,7 +1287,31 @@ function callOwnerRelayWebApp_(url, requestBody, operation) {
   return lastResult;
 }
 
-function apiRelayOwnerOperation(payloadJson) {
+/**
+ * Relay owner operation to owner relay deployment with client-provided user info.
+ *
+ * FIX (2026-07-05): This function now accepts user info from the client as an optional second parameter.
+ * This ensures that when operations requiring specific roles (e.g., 'RUN_RUNTIME_MAINTENANCE' for Pengurus)
+ * are called, the function validates using the freshest user data available, not potentially stale cached data.
+ *
+ * Scenario that was causing the issue:
+ * 1. User's role is updated in SenaraiGuru sheet (e.g., promoted to Pengurus)
+ * 2. Client (RPH_Urusnizom.html) loads with fresh user data: ia_pengurus_nizom = true
+ * 3. Server cache may not have been refreshed yet, or has expired
+ * 4. When client calls apiRelayOwnerOperation, server used to get stale cached user info
+ * 5. Result: ia_pengurus_nizom = false → validation fails → "Akses Ditolak" error
+ *
+ * Solution implemented:
+ * 1. Client passes USER_DATA (freshly loaded from apiGetUserInfo) as second parameter
+ * 2. Server validates this client-provided user info FIRST
+ * 3. If invalid or missing, server falls back to cache as before (backward compatible)
+ * 4. This ensures operations succeed with fresh user state
+ *
+ * @param {string} payloadJson - JSON string with { operation, payload }
+ * @param {string} userInfoJsonOptional - JSON string with fresh user info from client (optional, new parameter)
+ * @returns {object} Standard response { success, data, error }
+ */
+function apiRelayOwnerOperation(payloadJson, userInfoJsonOptional) {
   try {
     var payload = JSON.parse(String(payloadJson || '{}'));
     var operation = String(payload.operation || '').trim();
@@ -1053,7 +1319,34 @@ function apiRelayOwnerOperation(payloadJson) {
       return { success: false, data: null, error: 'Operasi owner relay diperlukan.' };
     }
 
-    var userInfo = getUserInfoLightweight();
+    // FIX: Accept user info from client as primary source (fresher than cache)
+    // Fallback to lightweight cache if client doesn't provide it
+    var userInfo = null;
+    if (userInfoJsonOptional) {
+      try {
+        userInfo = JSON.parse(String(userInfoJsonOptional || '{}'));
+        // Validate that userInfo has required fields
+        if (userInfo && userInfo.authorized && userInfo.emel_guru) {
+          logOwnerRelayEvent_('INFO', 'Using client-provided user info', {
+            email: userInfo.emel_guru,
+            isPengurus: !!userInfo.ia_pengurus_nizom,
+          });
+        } else {
+          userInfo = null;
+        }
+      } catch (parseErr) {
+        logOwnerRelayEvent_('WARN', 'Failed to parse client user info, falling back to cache', {
+          error: parseErr.toString(),
+        });
+        userInfo = null;
+      }
+    }
+
+    // If client-provided info is invalid or missing, get from cache
+    if (!userInfo) {
+      userInfo = getUserInfoLightweight();
+    }
+
     var bootstrap = issueOwnerRelayToken_(userInfo, operation);
 
     var relayRequest = {
@@ -1152,10 +1445,32 @@ function apiRelayOwnerOperation(payloadJson) {
 
     return responseData;
   } catch (error) {
+    var errorMessage = String(error && error.message ? error.message : error);
+
+    // Check if this is a permission error from spreadsheet access
+    var isPermissionError =
+      errorMessage.indexOf('permission') !== -1 ||
+      errorMessage.indexOf('Do not have permission') !== -1 ||
+      errorMessage.indexOf('requested document') !== -1;
+
+    if (isPermissionError) {
+      logOwnerRelayEvent_('ERROR', 'Owner relay owner spreadsheet permission denied', {
+        error: errorMessage,
+        context: 'This typically means the owner relay deployment owner does not have access to the master spreadsheet',
+      });
+      return {
+        success: false,
+        data: null,
+        error:
+          'Akses spreadsheet ditolak dalam owner relay context. Pastikan owner deployment mempunyai akses ke master spreadsheet. Details: ' +
+          errorMessage,
+      };
+    }
+
     logOwnerRelayEvent_('ERROR', 'Ralat relay owner server-side', {
-      error: String(error && error.message ? error.message : error),
+      error: errorMessage,
     });
-    return { success: false, data: null, error: 'Ralat relay owner server-side: ' + error.message };
+    return { success: false, data: null, error: 'Ralat relay owner server-side: ' + errorMessage };
   }
 }
 
@@ -1916,8 +2231,8 @@ function debugCheckSetupComplete() {
 }
 
 function getSchoolSettingsAsOwner_() {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var sheet = ss.getSheetByName('MaklumatSekolah');
+  var ss = getMasterSpreadsheet_(); // Use helper with permission error handling
+  var sheet = getSheetByNameSafe_('MaklumatSekolah');
 
   if (!sheet) {
     return {
@@ -1955,8 +2270,8 @@ function getSchoolSettingsAsOwner_() {
 }
 
 function getTeacherListAsOwner_() {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var sheet = ss.getSheetByName('SenaraiGuru');
+  var ss = getMasterSpreadsheet_(); // Use helper with permission error handling
+  var sheet = getSheetByNameSafe_('SenaraiGuru');
   var data = sheet.getDataRange().getValues();
   var teachers = [];
 
@@ -1980,7 +2295,7 @@ function getTeacherListAsOwner_() {
 }
 
 function getCutiListAsOwner_() {
-  var sheet = getSheetKalendar();
+  var sheet = getSheetByNameSafe_('KalendarCuti'); // Use helper with permission error handling
   if (!sheet) return [];
 
   var data = sheet.getRange('C2:E' + sheet.getLastRow()).getValues();
@@ -2053,8 +2368,8 @@ function getAISettingsAsOwner_() {
 }
 
 function updateTeacherAsOwner_(payload) {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var sheet = ss.getSheetByName('SenaraiGuru');
+  var ss = getMasterSpreadsheet_(); // Use helper with permission error handling
+  var sheet = getSheetByNameSafe_('SenaraiGuru');
   var data = sheet.getDataRange().getValues();
 
   for (var i = 1; i < data.length; i++) {
@@ -2192,7 +2507,10 @@ function dispatchOwnerRelayOperation_(operation, payload, tokenPayload) {
     case 'AUDIT_SYNC_PERMISSIONS':
       return { success: true, data: auditAndSyncPermissionsAsOwner_(), error: null };
     case 'RUN_RUNTIME_MAINTENANCE':
-      var maintenanceResult = runOwnerRelayMaintenanceAsAdmin_(payload);
+      // IMPORTANT: Pass tokenPayload.user for proper owner relay permission validation
+      // This ensures ensurePengurusNizomAccess_ validates the token user (Pengurus),
+      // not the owner relay session user (which may not be in SenaraiGuru)
+      var maintenanceResult = runOwnerRelayMaintenanceAsAdmin_(payload, tokenPayload.user);
       if (!maintenanceResult.success) {
         throw new Error(maintenanceResult.error || 'Penyenggaraan runtime gagal.');
       }

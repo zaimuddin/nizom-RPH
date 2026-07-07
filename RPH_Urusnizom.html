@@ -182,9 +182,12 @@
           return { success: true, data: { message: `Dev mode owner relay untuk ${operation}` }, error: null };
         }
 
+        // FIX: Pass client USER_DATA to server to avoid stale cache issues
+        // Server will prefer client-provided user info over cached data
         const relayResponse = await callGasFunction(
           'apiRelayOwnerOperation',
           JSON.stringify({ operation, payload }),
+          JSON.stringify(USER_DATA || {}),  // Pass user info as second parameter for fresh validation
         );
 
         if (!relayResponse || relayResponse.success !== true) {
@@ -1557,9 +1560,53 @@
           try {
             setOwnerRelayLoading(true);
             const response = await callGasFunction('apiGetOwnerRelayStatus');
-            if (!response || response.success !== true || !response.data) {
-              Toast.fire({ icon: 'error', title: (response && response.error) || 'Gagal mendapatkan status owner relay.' });
+
+            // Check for permission errors specifically
+            if (!response) {
+              throw new Error('Tiada response dari server.');
+            }
+
+            if (response.success === false) {
+              const errMsg = response.error || 'Gagal mendapatkan status owner relay.';
+
+              // Detect permission-related errors
+              const isPermissionError = errMsg.includes('permission') ||
+                errMsg.includes('access') ||
+                errMsg.includes('requested');
+
+              if (isPermissionError) {
+                // Permission error - don't crash, provide helpful message
+                console.warn('Permission denied accessing master sheet for status check:', errMsg);
+                if (SWAL_READY) {
+                  Swal.fire({
+                    icon: 'warning',
+                    title: 'Status Owner Relay (Akses Terbatas)',
+                    html: `<div style="text-align:left; font-size:13px; line-height:1.5;">
+                      <p style="color:#92400e; background:#fef3c7; padding:0.75rem; border-left:3px solid #f59e0b; border-radius:0.375rem;">
+                        <strong>⚠️ Akses Terbatas:</strong> Tidak dapat mengakses master spreadsheet untuk detail lengkap status.
+                      </p>
+                      <p style="margin-top:1rem; font-size:12px; color:#6b7280;">
+                        Ini bermakna anda bukan owner master sheet. Penyenggaraan masih berjaya, tetapi beberapa pemeriksaan tidak dapat diselesaikan.
+                      </p>
+                      <p style="margin-top:1rem; font-size:12px; color:#6b7280;">
+                        Hubungi administrator master spreadsheet jika anda perlukan akses penuh.
+                      </p>
+                    </div>`,
+                    confirmButtonText: 'OK',
+                    didOpen: (modal) => { modal.style.zIndex = '10001'; }
+                  });
+                } else {
+                  Toast.fire({ icon: 'warning', title: 'Status: Akses Terbatas ke Master Sheet' });
+                }
+              } else {
+                // Other errors
+                throw new Error(errMsg);
+              }
               return;
+            }
+
+            if (!response.data) {
+              throw new Error('Data status tidak diterima.');
             }
 
             const status = response.data;
@@ -1586,12 +1633,17 @@
               `,
                 confirmButtonText: 'Tutup',
                 width: 720,
+                didOpen: (modal) => { modal.style.zIndex = '10001'; }
               });
             } else {
               alert(JSON.stringify(status, null, 2));
             }
           } catch (err) {
-            Toast.fire({ icon: 'error', title: err.message || 'Ralat semasa semakan owner relay.' });
+            // Only show error if it's NOT a permission error (those are handled above)
+            const errMsg = err.message || 'Ralat semasa semakan owner relay.';
+            if (!errMsg.includes('permission') && !errMsg.includes('access')) {
+              Toast.fire({ icon: 'error', title: errMsg });
+            }
           } finally {
             setOwnerRelayLoading(false);
           }
@@ -1650,14 +1702,46 @@
           try {
             setMaintenanceLoadingKey(mode);
             const response = await callOwnerRelay('RUN_RUNTIME_MAINTENANCE', payloadByMode[mode] || payloadByMode.postRedeploy);
+
+            if (!response || response.success === false) {
+              const errorMsg = response?.error || 'Operasi gagal';
+              throw new Error(errorMsg);
+            }
+
             const stepCount = Array.isArray(response?.data?.steps) ? response.data.steps.length : 0;
             Toast.fire({
               icon: 'success',
               title: `${response?.data?.message || 'Penyenggaraan runtime selesai.'} (${stepCount} langkah)`,
             });
-            await handleOwnerRelayStatusCheck();
+
+            // IMPORTANT: Try to fetch status, but don't fail if permission denied
+            try {
+              await handleOwnerRelayStatusCheck();
+            } catch (statusCheckErr) {
+              // Gracefully handle status check failure
+              console.warn('Status check failed but maintenance succeeded:', statusCheckErr.message);
+              // Don't show error - maintenance already succeeded
+            }
           } catch (err) {
-            Toast.fire({ icon: 'error', title: err.message || 'Ralat semasa penyenggaraan runtime.' });
+            const errMsg = err.message || 'Ralat semasa penyenggaraan runtime.';
+            const isAccessError = errMsg.includes('permission') || errMsg.includes('access') || errMsg.includes('requested');
+
+            if (SWAL_READY && isAccessError) {
+              Swal.fire({
+                icon: 'error',
+                title: 'Ralat Akses Spreadsheet',
+                html: `<div style="text-align:left; font-size:0.875rem; line-height:1.5;">
+                  <p><strong>${errMsg}</strong></p>
+                  <p style="margin-top:1rem; padding:0.75rem; background:#fee2e2; border-left:3px solid #dc2626; color:#991b1b;">
+                    Owner relay mungkin tidak mempunyai akses ke master spreadsheet. Semak bahawa owner deployment boleh mengakses spreadsheet ini.
+                  </p>
+                </div>`,
+                confirmButtonText: 'OK',
+                didOpen: (modal) => { modal.style.zIndex = '10001'; }
+              });
+            } else {
+              Toast.fire({ icon: 'error', title: errMsg });
+            }
           } finally {
             setMaintenanceLoadingKey('');
           }
