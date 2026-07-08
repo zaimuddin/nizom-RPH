@@ -971,6 +971,7 @@ function issueOwnerRelayToken_(userInfo, operation) {
     token: token,
     operation: operation,
     issuedAt: new Date().getTime(),
+    expiresAt: new Date().getTime() + OWNER_RELAY_TOKEN_TTL_SECONDS * 1000,
     user: {
       authorized: !!userInfo.authorized,
       emel_guru: email,
@@ -980,11 +981,27 @@ function issueOwnerRelayToken_(userInfo, operation) {
     },
   };
 
-  CacheService.getScriptCache().put(
-    OWNER_RELAY_TOKEN_PREFIX + token,
-    JSON.stringify(tokenPayload),
-    OWNER_RELAY_TOKEN_TTL_SECONDS,
-  );
+  var tokenKey = OWNER_RELAY_TOKEN_PREFIX + token;
+  var tokenJson = JSON.stringify(tokenPayload);
+
+  // FIX (2026-07-09): Store token in BOTH PropertiesService (project-wide, shared across deployments)
+  // and CacheService (for backward compatibility and faster access)
+  // PropertiesService is guaranteed consistent across both UI and Owner Relay deployments
+  try {
+    PropertiesService.getScriptProperties().setProperty(tokenKey, tokenJson);
+    logOwnerRelayEvent_('INFO', 'Owner relay token stored in Properties', {
+      tokenId: token.substring(0, 8),
+      operation: operation,
+      expiresInSeconds: OWNER_RELAY_TOKEN_TTL_SECONDS,
+    });
+  } catch (propsErr) {
+    logOwnerRelayEvent_('WARN', 'Failed to store token in Properties, using Cache only', {
+      error: propsErr.toString(),
+    });
+  }
+
+  // Also store in Cache for faster access
+  CacheService.getScriptCache().put(tokenKey, tokenJson, OWNER_RELAY_TOKEN_TTL_SECONDS);
 
   return {
     url: ownerRelayUrl,
@@ -1000,17 +1017,60 @@ function consumeOwnerRelayToken_(token, operation) {
     throw new Error('Token owner relay tidak sah.');
   }
 
-  var cache = CacheService.getScriptCache();
-  var cacheKey = OWNER_RELAY_TOKEN_PREFIX + cleanToken;
-  var rawPayload = cache.get(cacheKey);
+  var tokenKey = OWNER_RELAY_TOKEN_PREFIX + cleanToken;
+  var rawPayload = null;
+
+  // FIX (2026-07-09): Try PropertiesService FIRST (project-wide, shared across deployments)
+  // This ensures both UI deployment and Owner Relay deployment can access the same token
+  try {
+    rawPayload = String(PropertiesService.getScriptProperties().getProperty(tokenKey) || '');
+    if (rawPayload) {
+      logOwnerRelayEvent_('INFO', 'Owner relay token verified from Properties', {
+        tokenId: cleanToken.substring(0, 8),
+        operation: operation,
+      });
+    }
+  } catch (propsErr) {
+    logOwnerRelayEvent_('WARN', 'Properties lookup failed, trying Cache', {
+      error: propsErr.toString(),
+    });
+  }
+
+  // If not in Properties, fallback to Cache (backward compatibility)
+  if (!rawPayload) {
+    var cache = CacheService.getScriptCache();
+    rawPayload = cache.get(tokenKey);
+    if (rawPayload) {
+      logOwnerRelayEvent_('INFO', 'Owner relay token verified from Cache (fallback)', {
+        tokenId: cleanToken.substring(0, 8),
+        operation: operation,
+      });
+    }
+  }
 
   if (!rawPayload) {
     throw new Error('Token owner relay telah luput atau tidak dijumpai.');
   }
 
-  cache.remove(cacheKey);
+  // Parse and validate token
+  var tokenPayload = JSON.parse(String(rawPayload));
 
-  var tokenPayload = JSON.parse(rawPayload);
+  // Check if token has expired
+  if (tokenPayload.expiresAt && new Date().getTime() > tokenPayload.expiresAt) {
+    // Clean up expired token
+    try {
+      PropertiesService.getScriptProperties().deleteProperty(tokenKey);
+    } catch (e) {}
+    CacheService.getScriptCache().remove(tokenKey);
+    throw new Error('Token owner relay telah luput atau tidak dijumpai.');
+  }
+
+  // Remove token (one-time use)
+  try {
+    PropertiesService.getScriptProperties().deleteProperty(tokenKey);
+  } catch (e) {}
+  CacheService.getScriptCache().remove(tokenKey);
+
   if (tokenPayload.operation !== operation) {
     throw new Error('Token owner relay tidak sepadan dengan operasi.');
   }
@@ -1222,8 +1282,38 @@ function parseRelayResponseSafe_(response) {
   };
 }
 
+function buildOwnerRelayFetchUrls_(url) {
+  var cleanUrl = String(url || '').trim();
+  if (!cleanUrl) {
+    return [];
+  }
+
+  var urls = [];
+  var match = cleanUrl.match(/\/s\/([A-Za-z0-9_-]+)\/exec(?:\?.*)?$/);
+  if (match && match[1]) {
+    // Canonical URL is less likely to trigger domain login walls for non-owner users.
+    urls.push('https://script.google.com/macros/s/' + match[1] + '/exec');
+  }
+
+  urls.push(cleanUrl);
+
+  var dedup = {};
+  return urls.filter(function (candidate) {
+    if (!candidate || dedup[candidate]) {
+      return false;
+    }
+    dedup[candidate] = true;
+    return true;
+  });
+}
+
 function callOwnerRelayWebApp_(url, requestBody, operation) {
   var serializedBody = JSON.stringify(requestBody);
+  var fetchUrls = buildOwnerRelayFetchUrls_(url);
+  if (!fetchUrls.length) {
+    return null;
+  }
+
   var attempts = [
     {
       name: 'without_auth_header',
@@ -1238,49 +1328,54 @@ function callOwnerRelayWebApp_(url, requestBody, operation) {
   ];
 
   var lastResult = null;
-  for (var i = 0; i < attempts.length; i++) {
-    var attempt = attempts[i];
-    var response = UrlFetchApp.fetch(url, {
-      method: 'post',
-      contentType: 'application/json',
-      muteHttpExceptions: true,
-      followRedirects: true,
-      headers: attempt.headers,
-      payload: serializedBody,
-    });
+  for (var u = 0; u < fetchUrls.length; u++) {
+    var fetchUrl = fetchUrls[u];
+    for (var i = 0; i < attempts.length; i++) {
+      var attempt = attempts[i];
+      var response = UrlFetchApp.fetch(fetchUrl, {
+        method: 'post',
+        contentType: 'application/json',
+        muteHttpExceptions: true,
+        followRedirects: true,
+        headers: attempt.headers,
+        payload: serializedBody,
+      });
 
-    var parsed = parseRelayResponseSafe_(response);
-    lastResult = {
-      attemptName: attempt.name,
-      statusCode: parsed.statusCode,
-      text: parsed.text,
-      data: parsed.data,
-    };
+      var parsed = parseRelayResponseSafe_(response);
+      lastResult = {
+        attemptName: attempt.name,
+        statusCode: parsed.statusCode,
+        text: parsed.text,
+        data: parsed.data,
+        urlUsed: fetchUrl,
+      };
 
-    logOwnerRelayEvent_('INFO', 'Owner relay HTTP attempt', {
-      operation: operation,
-      attempt: attempt.name,
-      statusCode: parsed.statusCode,
-      bodyPreview: parsed.text.substring(0, 160),
-    });
+      logOwnerRelayEvent_('INFO', 'Owner relay HTTP attempt', {
+        operation: operation,
+        attempt: attempt.name,
+        urlUsed: fetchUrl,
+        statusCode: parsed.statusCode,
+        bodyPreview: parsed.text.substring(0, 160),
+      });
 
-    if (
-      parsed.statusCode >= 200 &&
-      parsed.statusCode < 300 &&
-      parsed.data &&
-      typeof parsed.data.success !== 'undefined'
-    ) {
-      // Jangan retry jika owner relay sudah memberi respons JSON.
-      // Retry semula dengan token sama boleh menyebabkan false error "token luput".
-      return lastResult;
-    }
+      if (
+        parsed.statusCode >= 200 &&
+        parsed.statusCode < 300 &&
+        parsed.data &&
+        typeof parsed.data.success !== 'undefined'
+      ) {
+        // Jangan retry jika owner relay sudah memberi respons JSON.
+        // Retry semula dengan token sama boleh menyebabkan false error "token luput".
+        return lastResult;
+      }
 
-    if (parsed.data && parsed.data.error && String(parsed.data.error).indexOf('Token owner relay') !== -1) {
-      return lastResult;
-    }
+      if (parsed.data && parsed.data.error && String(parsed.data.error).indexOf('Token owner relay') !== -1) {
+        return lastResult;
+      }
 
-    if (parsed.text && String(parsed.text).indexOf('Owner relay gagal: Token owner relay') !== -1) {
-      return lastResult;
+      if (parsed.text && String(parsed.text).indexOf('Owner relay gagal: Token owner relay') !== -1) {
+        return lastResult;
+      }
     }
   }
 

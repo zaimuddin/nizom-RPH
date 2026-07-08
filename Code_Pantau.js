@@ -3,7 +3,7 @@
  * Menguruskan pemantauan dan pengesahan RPH.
  */
 
-function apiGetPemantauanData(weekValue, needWeeksData, clientWeeksCount) {
+function apiGetPemantauanData(weekValue, needWeeksData, clientWeeksCount, userInfoJson) {
   return apiRelayOwnerOperation(
     JSON.stringify({
       operation: 'GET_PEMANTAUAN_DATA',
@@ -13,6 +13,7 @@ function apiGetPemantauanData(weekValue, needWeeksData, clientWeeksCount) {
         clientWeeksCount: clientWeeksCount,
       },
     }),
+    userInfoJson,
   );
 }
 
@@ -243,12 +244,13 @@ function resolvePantauWeekNumber_(weekObj) {
   return match ? String(Number(match[1])) : value;
 }
 
-function apiGetPemantauanStatistics(payloadJson) {
+function apiGetPemantauanStatistics(payloadJson, userInfoJson) {
   return apiRelayOwnerOperation(
     JSON.stringify({
       operation: 'GET_PEMANTAUAN_STATISTICS',
       payload: payloadJson,
     }),
+    userInfoJson,
   );
 }
 
@@ -707,7 +709,7 @@ function verifyRPHAsOwner_(actorEmail, rphId, shouldVerify, skipBackgroundSync) 
   throw new Error('RPH tidak dijumpai (ID: ' + rphId + ').');
 }
 
-function apiVerifyRPH(rphId, shouldVerify) {
+function apiVerifyRPH(rphId, shouldVerify, userInfoJson) {
   return apiRelayOwnerOperation(
     JSON.stringify({
       operation: 'VERIFY_RPH',
@@ -716,6 +718,7 @@ function apiVerifyRPH(rphId, shouldVerify) {
         shouldVerify: !!shouldVerify,
       },
     }),
+    userInfoJson,
   );
 }
 
@@ -727,7 +730,7 @@ function apiVerifyRPH(rphId, shouldVerify) {
  * @param {array} rphList - Array of RPH objects dari master sheet dengan verification status
  * @return {object} { success: boolean, message: string }
  */
-function apiSyncVerificationToPrivateSheet(teacherEmail, rphList) {
+function apiSyncVerificationToPrivateSheet(teacherEmail, rphList, userInfoJson) {
   return apiRelayOwnerOperation(
     JSON.stringify({
       operation: 'QUEUE_VERIFICATION_SYNC',
@@ -737,5 +740,6 @@ function apiSyncVerificationToPrivateSheet(teacherEmail, rphList) {
         source: 'pantau_batch',
       },
     }),
+    userInfoJson,
   );
 }

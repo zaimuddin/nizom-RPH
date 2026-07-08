@@ -185,22 +185,8 @@
       });
     };
 
-    const callOwnerRelay = async (operation, payload = {}) => {
-      if (!window.google || !window.google.script) {
-        return { success: true, data: { message: `Dev mode owner relay untuk ${operation}` }, error: null };
-      }
-
-      const relayResponse = await callGasFunction(
-        'apiRelayOwnerOperation',
-        JSON.stringify({ operation, payload }),
-      );
-
-      if (!relayResponse || relayResponse.success !== true) {
-        throw new Error((relayResponse && relayResponse.error) || 'Owner relay gagal memproses operasi.');
-      }
-
-      return relayResponse;
-    };
+    // NOTE: callOwnerRelay moved INSIDE App() component to have access to userData state
+    // See definition at line ~1370 inside App() function
 
     const showPantauRelayError = (message) => {
       const safeMessage = message || 'Operasi gagal diproses.';
@@ -1319,6 +1305,25 @@
         return userData?.ia_pengesah_rph || userData?.ia_pentadbir_sekolah;
       }, [userData]);
 
+      // *** MOVED INSIDE COMPONENT TO ACCESS userData STATE ***
+      const callOwnerRelay = async (operation, payload = {}) => {
+        if (!window.google || !window.google.script) {
+          return { success: true, data: { message: `Dev mode owner relay untuk ${operation}` }, error: null };
+        }
+
+        const relayResponse = await callGasFunction(
+          'apiRelayOwnerOperation',
+          JSON.stringify({ operation, payload }),
+          userData ? JSON.stringify(userData) : undefined,
+        );
+
+        if (!relayResponse || relayResponse.success !== true) {
+          throw new Error((relayResponse && relayResponse.error) || 'Owner relay gagal memproses operasi.');
+        }
+
+        return relayResponse;
+      };
+
       // Ref for initial load control
       const isInitialLoad = useRef(true);
       const hasAppliedRememberPrefs = useRef(false);
@@ -1561,7 +1566,9 @@
               }
 
               // 2. Selepas user sah, dapatkan data pemantauan awal
-              fetchPemantauanData(selectedWeek, needWeeks);
+              // IMPORTANT: Pass fresh 'user' data directly to avoid async state update race condition
+              setUserData(user);
+              fetchPemantauanData(selectedWeek, needWeeks, false, user);
             } else {
               setLoadingStage('complete');
               // Delay display of Access Denied
@@ -1752,7 +1759,7 @@
         setStatisticsLoading(true);
         setStatisticsError('');
 
-        callGasFunction('apiGetPemantauanStatistics', JSON.stringify({ selectedWeeks: selectedStatisticWeeks }))
+        callGasFunction('apiGetPemantauanStatistics', JSON.stringify({ selectedWeeks: selectedStatisticWeeks }), userData ? JSON.stringify(userData) : undefined)
           .then((res) => {
             if (!res || res.success !== true || !res.data) {
               throw new Error((res && res.error) || 'Gagal memuat statistik.');
@@ -1811,7 +1818,7 @@
           .apiGetProfilePhotoDataUrl(photoRef);
       }, [userData && userData.url_foto]);
 
-      const fetchPemantauanData = (weekVal, needWeeksData, forceRefresh = false) => {
+      const fetchPemantauanData = (weekVal, needWeeksData, forceRefresh = false, userDataOverride = null) => {
         if (isFetchingPemantauanRef.current && !forceRefresh) {
           return;
         }
@@ -1823,6 +1830,10 @@
         if (loadingStage !== 'complete') {
           setLoadingStage('fetching');
         }
+
+        // Use override if provided (for initial load with fresh user data)
+        // Otherwise use current state userData
+        const effectiveUserData = userDataOverride || userData;
 
         const localWeeks = window.nRphWeeksCacheUtils.getWeeksCache({
           getWithExpiry,
@@ -1970,7 +1981,7 @@
             const errorMsg = e && e.message ? String(e.message) : 'Ralat rangkaian tidak diketahui.';
             Swal.fire('Ralat Pemantauan', errorMsg, 'error');
           })
-          .apiGetPemantauanData(weekVal, needWeeksData, effectiveClientWeeksCount);
+          .apiGetPemantauanData(weekVal, needWeeksData, effectiveClientWeeksCount, effectiveUserData ? JSON.stringify(effectiveUserData) : undefined);
       };
 
       // Process Schedules into Lookup Map (By Teacher + Date Range)
@@ -2361,28 +2372,30 @@
         );
         setRphData(optimisticState);
 
-        Promise.allSettled(
-          changedItems.map((item) => {
-            console.log('[BATCH_VERIFY_ITEM] RPH ID: ' + item.id + ', shouldVerify: ' + shouldVerifyAll);
-            return callOwnerRelay('VERIFY_RPH', { rphId: item.id, shouldVerify: shouldVerifyAll, skipBackgroundSync: true })
-              .then((response) => {
-                console.log('[BATCH_VERIFY_ITEM_SUCCESS] RPH ' + item.id + ' - ' + response.data?.message);
-                return item;
-              });
-          }),
-        ).then((results) => {
-          const failedItems = [];
+        const processBatchVerificationSequential = async () => {
           const successItems = [];
+          const failedItems = [];
 
-          results.forEach((result, index) => {
-            if (result.status !== 'fulfilled') {
-              failedItems.push(changedItems[index]);
-              console.error('[BATCH_VERIFY_ITEM_FAILED] RPH ' + changedItems[index].id + ' - ' + result.reason?.message);
-            } else {
-              successItems.push(result.value);
+          for (const item of changedItems) {
+            console.log('[BATCH_VERIFY_ITEM] RPH ID: ' + item.id + ', shouldVerify: ' + shouldVerifyAll);
+            try {
+              const response = await callOwnerRelay('VERIFY_RPH', {
+                rphId: item.id,
+                shouldVerify: shouldVerifyAll,
+                skipBackgroundSync: true,
+              });
+              console.log('[BATCH_VERIFY_ITEM_SUCCESS] RPH ' + item.id + ' - ' + response.data?.message);
+              successItems.push(item);
+            } catch (error) {
+              failedItems.push(item);
+              console.error('[BATCH_VERIFY_ITEM_FAILED] RPH ' + item.id + ' - ' + error?.message);
             }
-          });
+          }
 
+          return { successItems, failedItems };
+        };
+
+        processBatchVerificationSequential().then(({ successItems, failedItems }) => {
           console.log('[BATCH_VERIFY_SUMMARY] Success: ' + successItems.length + ', Failed: ' + failedItems.length);
           successfulVerificationItems = successItems;
 
@@ -2449,7 +2462,7 @@
               .withFailureHandler((err) => {
                 console.error('SYNC: Sync error - ' + err.message);
               })
-              .apiSyncVerificationToPrivateSheet(teacher.email, syncPayload);
+              .apiSyncVerificationToPrivateSheet(teacher.email, syncPayload, userData ? JSON.stringify(userData) : undefined);
           }
 
           if (!shouldVerifyAll || !currentWeekObj) return;
