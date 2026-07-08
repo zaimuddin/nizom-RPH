@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Kod Pelayan untuk RPH_Profil.html
  * Menguruskan simpanan profil guru.
  */
@@ -417,7 +417,9 @@ function processProfilQueue() {
   // Try to acquire lock with 30 second timeout
   var lockAcquired = lock.tryLock(30000);
   if (!lockAcquired) {
-    Logger.log('processProfilQueue: Could not acquire lock - another process may be running');
+    if (DEBUG_LOGS_ENABLED) {
+      Logger.log('processProfilQueue: Could not acquire lock - another process may be running');
+    }
     return 0;
   }
 
@@ -474,7 +476,9 @@ function processProfilQueue() {
           sheet.getRange(rowIndex, 5).setValue(data.sapaan);
           sheet.getRange(rowIndex, 6).setValue(data.url_foto);
           sheet.getRange(rowIndex, 11).setValue(data.tema_ui);
-          Logger.log('Processed profile queue for ' + data.email);
+          if (DEBUG_LOGS_ENABLED) {
+            Logger.log('Processed profile queue for ' + data.email);
+          }
 
           // Mark as completed and remove
           props.deleteProperty(key);
@@ -508,7 +512,9 @@ function processProfilQueue() {
           props.setProperty(deadLetterKey, JSON.stringify(data));
           props.deleteProperty(key);
           failedCount++;
-          Logger.log('Profile queue entry moved to dead-letter after ' + retryCount + ' retries: ' + deadLetterKey);
+          if (DEBUG_LOGS_ENABLED) {
+            Logger.log('Profile queue entry moved to dead-letter after ' + retryCount + ' retries: ' + deadLetterKey);
+          }
         } else {
           // Retry: update retry count and keep in queue
           data.status = 'failed';
@@ -517,7 +523,11 @@ function processProfilQueue() {
           data.lastErrorAt = new Date().toISOString();
           props.setProperty(key, JSON.stringify(data));
           updatedIndex.push(key);
-          Logger.log('Profile queue entry will be retried (attempt ' + retryCount + ' of ' + MAX_RETRIES + '): ' + key);
+          if (DEBUG_LOGS_ENABLED) {
+            Logger.log(
+              'Profile queue entry will be retried (attempt ' + retryCount + ' of ' + MAX_RETRIES + '): ' + key,
+            );
+          }
         }
       }
     }
@@ -525,11 +535,13 @@ function processProfilQueue() {
     // Update queue index to reflect completed/failed entries
     props.setProperty('QUEUE_PROFIL_INDEX', JSON.stringify(updatedIndex));
 
-    if (processedCount > 0) {
-      Logger.log('Processed ' + processedCount + ' profile queue entries');
-    }
-    if (failedCount > 0) {
-      Logger.log('Moved ' + failedCount + ' profile queue entries to dead-letter queue after max retries');
+    if (DEBUG_LOGS_ENABLED) {
+      if (processedCount > 0) {
+        Logger.log('Processed ' + processedCount + ' profile queue entries');
+      }
+      if (failedCount > 0) {
+        Logger.log('Moved ' + failedCount + ' profile queue entries to dead-letter queue after max retries');
+      }
     }
     return processedCount;
   } finally {

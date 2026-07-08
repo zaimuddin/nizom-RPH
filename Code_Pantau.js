@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Kod Pelayan untuk RPH_Pantau.html
  * Menguruskan pemantauan dan pengesahan RPH.
  */
@@ -649,21 +649,22 @@ function verifyRPHAsOwner_(actorEmail, rphId, shouldVerify, skipBackgroundSync) 
           // ✅ SIMPAN TARIKH PENGESAHAN & EMEL PENGESAH
           // Kolom M (13): tarikh_pengesahan
           sheet.getRange(rowNum, 13).setValue(verificationDateTime);
-          Logger.log('✓ Tarikh pengesahan disimpan: ' + verificationDateTime.toString() + ' (Row ' + rowNum + ')');
-
-          // Kolom N (14): emel_pengesah
           sheet.getRange(rowNum, 14).setValue(cleanActorEmail);
-          Logger.log('✓ Emel pengesah disimpan: ' + cleanActorEmail + ' (Row ' + rowNum + ')');
+          if (DEBUG_LOGS_ENABLED) {
+            Logger.log('✓ Tarikh pengesahan disimpan: ' + verificationDateTime.toString() + ' (Row ' + rowNum + ')');
+            Logger.log('✓ Emel pengesah disimpan: ' + cleanActorEmail + ' (Row ' + rowNum + ')');
+          }
         } else {
           // ❌ PADAM TARIKH PENGESAHAN & EMEL PENGESAH
 
           // Kolom M (13): tarikh_pengesahan
           sheet.getRange(rowNum, 13).clearContent();
-          Logger.log('✗ Tarikh pengesahan dihapus (Row ' + rowNum + ')');
-
           // Kolom N (14): emel_pengesah
           sheet.getRange(rowNum, 14).clearContent();
-          Logger.log('✗ Emel pengesah dihapus (Row ' + rowNum + ')');
+          if (DEBUG_LOGS_ENABLED) {
+            Logger.log('✗ Tarikh pengesahan dihapus (Row ' + rowNum + ')');
+            Logger.log('✗ Emel pengesah dihapus (Row ' + rowNum + ')');
+          }
         }
 
         var backgroundSync = null;
@@ -738,6 +739,27 @@ function apiSyncVerificationToPrivateSheet(teacherEmail, rphList, userInfoJson) 
         teacherEmail: teacherEmail,
         rphList: rphList,
         source: 'pantau_batch',
+      },
+    }),
+    userInfoJson,
+  );
+}
+
+/**
+ * API: Batch verify RPH langsung dengan efficient batch operations
+ * Menggunakan kaedah yang sama seperti Queue processing untuk mengelakkan timeout/contention
+ * Dipanggil dari performBatchVerification() dengan semua perubahan dalam satu batch
+ *
+ * @param {array} batchItems - Array of {rphId, shouldVerify}
+ * @param {string} userInfoJson - User info for owner relay auth
+ * @return {object} { success, data: {batchResults, metrics}, error }
+ */
+function apiBatchVerifyRPH(batchItems, userInfoJson) {
+  return apiRelayOwnerOperation(
+    JSON.stringify({
+      operation: 'BATCH_VERIFY_RPH',
+      payload: {
+        batchItems: batchItems || [],
       },
     }),
     userInfoJson,

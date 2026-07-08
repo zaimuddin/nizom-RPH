@@ -1,10 +1,7 @@
-/**
+﻿/**
  * Kod Pelayan untuk RPH_Entri.html
  * Menguruskan entri RPH, konteks RPH, dan panggilan AI Gemini.
  */
-
-// Debug flag: Set to true only for troubleshooting (disable in production)
-var DEBUG_LOGS_ENABLED = false;
 
 /**
  * API UTAMA: Dapatkan Konteks RPH (Minggu, Jadual, Data RPH, Config MataPelajaran)
@@ -50,7 +47,9 @@ function apiGetRPHContext(needSubjectConfig, needWeeksData, weekFilter, clientWe
       } else {
         weeksData = processCalendarWeeks(false) || [];
         if (weeksData.length === 0) {
-          Logger.log('WARNING apiGetRPHContext - processCalendarWeeks returned empty/null');
+          if (DEBUG_LOGS_ENABLED) {
+            Logger.log('WARNING apiGetRPHContext - processCalendarWeeks returned empty/null');
+          }
         }
       }
 
@@ -102,8 +101,8 @@ function apiGetRPHContext(needSubjectConfig, needWeeksData, weekFilter, clientWe
     try {
       sheetJadual = getTeacherSheetJadual(email);
       if (!sheetJadual) {
-        Logger.log('WARNING: getTeacherSheetJadual returned null - cache expired or sheet ID missing');
         if (DEBUG_LOGS_ENABLED) {
+          Logger.log('WARNING: getTeacherSheetJadual returned null - cache expired or sheet ID missing');
           Logger.log('DEBUG - Attempting to diagnose sheet availability');
         }
       }
@@ -120,7 +119,9 @@ function apiGetRPHContext(needSubjectConfig, needWeeksData, weekFilter, clientWe
       Logger.log('DEBUG apiGetRPHContext - Jadual rows loaded: ' + rawJadual.length);
     }
     if (rawJadual.length === 0) {
-      Logger.log('WARNING: No schedule data found (rawJadual is empty)');
+      if (DEBUG_LOGS_ENABLED) {
+        Logger.log('WARNING: No schedule data found (rawJadual is empty)');
+      }
     }
     var teacherSchedule = rawJadual
       .filter(function (r) {
@@ -196,7 +197,9 @@ function apiGetRPHContext(needSubjectConfig, needWeeksData, weekFilter, clientWe
       });
 
     if (DEBUG_LOGS_ENABLED) {
-      Logger.log('DEBUG apiGetRPHContext - RPH filtered: ' + teacherRPH.length + ' entries');
+      if (DEBUG_LOGS_ENABLED) {
+        Logger.log('DEBUG apiGetRPHContext - RPH filtered: ' + teacherRPH.length + ' entries');
+      }
     }
 
     // 4. Konfigurasi Mata Pelajaran (Jika diminta)

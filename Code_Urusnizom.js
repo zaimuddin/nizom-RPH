@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Kod Pelayan untuk RPH_Urusnizom.html
  * Menguruskan tetapan sekolah, pengurusan guru, infrastruktur,
  * takwim/cuti, dan tetapan AI.

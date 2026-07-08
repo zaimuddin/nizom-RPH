@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Kod Pelayan (Server-side) untuk Sistem nizom RPH
  * Menguruskan routing halaman, pengesahan pengguna, dan pangkalan data RPH.
  *
@@ -12,6 +12,9 @@
  *   - Code_Urusnizom.js → RPH_Urusnizom.html
  *   - Code_Admin.js     → Owner relay & mutasi Sheet Utama
  */
+
+// Debug flag: Set to true only for troubleshooting (disable in production)
+var DEBUG_LOGS_ENABLED = false;
 
 // ==========================================
 // 1. ROUTING & TEMPLAT
@@ -184,14 +187,18 @@ function sanitizePhotoUrl(url) {
 
   // Only allow https:// URLs (use startsWith for clarity and performance)
   if (url.substring(0, 8) !== 'https://') {
-    Logger.log('Invalid URL scheme (non-HTTPS): ' + url);
+    if (DEBUG_LOGS_ENABLED) {
+      Logger.log('Invalid URL scheme (non-HTTPS): ' + url);
+    }
     return '';
   }
 
   // Extract hostname/port portion (everything between https:// and first slash or end)
   var hostnameMatch = url.match(/^https:\/\/([^\/]+)/);
   if (!hostnameMatch) {
-    Logger.log('Invalid URL: cannot extract hostname: ' + url);
+    if (DEBUG_LOGS_ENABLED) {
+      Logger.log('Invalid URL: cannot extract hostname: ' + url);
+    }
     return '';
   }
 
@@ -200,7 +207,9 @@ function sanitizePhotoUrl(url) {
   // Check for invalid hostname patterns (combined for performance)
   // Reject: consecutive dots, trailing dots, leading hyphens, hyphen before dot
   if (hostnamePart.match(/(\.\.|\.($|-))|^-/)) {
-    Logger.log('Invalid hostname format (dots/hyphens): ' + hostnamePart);
+    if (DEBUG_LOGS_ENABLED) {
+      Logger.log('Invalid hostname format (dots/hyphens): ' + hostnamePart);
+    }
     return '';
   }
 
@@ -216,12 +225,16 @@ function sanitizePhotoUrl(url) {
     // Validate port: must be numeric and in valid range (1-65535)
     if (portOnly) {
       if (!portOnly.match(/^\d+$/)) {
-        Logger.log('Invalid port (non-numeric or contains scheme): ' + portOnly);
+        if (DEBUG_LOGS_ENABLED) {
+          Logger.log('Invalid port (non-numeric or contains scheme): ' + portOnly);
+        }
         return '';
       }
       var portNum = parseInt(portOnly, 10);
       if (portNum < 1 || portNum > 65535) {
-        Logger.log('Invalid port number (out of range 1-65535): ' + portNum);
+        if (DEBUG_LOGS_ENABLED) {
+          Logger.log('Invalid port number (out of range 1-65535): ' + portNum);
+        }
         return '';
       }
     }
@@ -236,7 +249,9 @@ function sanitizePhotoUrl(url) {
     var segment = segments[i];
     // Each segment must start and end with alphanumeric (no leading/trailing hyphens)
     if (!segment.match(/^[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?$/)) {
-      Logger.log('Invalid hostname segment: ' + segment);
+      if (DEBUG_LOGS_ENABLED) {
+        Logger.log('Invalid hostname segment: ' + segment);
+      }
       return '';
     }
   }
@@ -246,7 +261,9 @@ function sanitizePhotoUrl(url) {
   // Block: quotes, angle brackets, backticks, parentheses, semicolons, braces, brackets
   // Block percent-encoded: %0-1 (control chars, CRLF), %2x, %3x (except %3D =), %7x ranges
   if (url.match(/['"`<>;\(\)\{\}\[\]]/) || url.match(/%[01][0-9A-F]|%2[0-9ACEFacef]|%3[BCbcEe]|%7[BCDbcd]/i)) {
-    Logger.log('Invalid URL contains HTML-sensitive or encoded special characters: ' + url);
+    if (DEBUG_LOGS_ENABLED) {
+      Logger.log('Invalid URL contains HTML-sensitive or encoded special characters: ' + url);
+    }
     return '';
   }
 
@@ -319,7 +336,9 @@ function loadUserInfoFromSheet(email) {
     var sheet = ss.getSheetByName('SenaraiGuru');
 
     if (!sheet) {
-      Logger.log('Sheet SenaraiGuru tidak dijumpai');
+      if (DEBUG_LOGS_ENABLED) {
+        Logger.log('Sheet SenaraiGuru tidak dijumpai');
+      }
       return {
         authorized: false,
         email: email,
@@ -453,10 +472,14 @@ function refreshUserInfoCache(email) {
     if (userInfo && userInfo.authorized) {
       var cacheKey = getUserInfoCacheKey(email);
       robustCacheSet(cacheKey, userInfo, 21600); // 6 hours TTL (consistent with other caches)(consistent with other caches)
-      Logger.log('✓ User info cache refreshed for: ' + email);
+      if (DEBUG_LOGS_ENABLED) {
+        Logger.log('✓ User info cache refreshed for: ' + email);
+      }
       return { success: true, message: 'Cache refreshed for ' + email };
     } else {
-      Logger.log('✗ User not found or not authorized: ' + email);
+      if (DEBUG_LOGS_ENABLED) {
+        Logger.log('✗ User not found or not authorized: ' + email);
+      }
       return { success: false, error: 'User not found: ' + email };
     }
   } catch (error) {
@@ -473,7 +496,9 @@ function refreshUserInfoCache(email) {
  */
 function refreshAllUserCaches() {
   try {
-    Logger.log('=== REFRESH ALL USER CACHES START ===');
+    if (DEBUG_LOGS_ENABLED) {
+      Logger.log('=== REFRESH ALL USER CACHES START ===');
+    }
 
     var ss = SpreadsheetApp.getActiveSpreadsheet();
     PropertiesService.getScriptProperties().setProperty('MASTER_SHEET_ID', ss.getId());
@@ -540,9 +565,11 @@ function refreshAllUserCaches() {
     if (Object.keys(teacherSheetsMap).length > 0) {
       try {
         PropertiesService.getScriptProperties().setProperty('TEACHER_SHEETS_MAP', JSON.stringify(teacherSheetsMap));
-        Logger.log(
-          '✓ Teacher sheets map stored for owner relay: ' + Object.keys(teacherSheetsMap).length + ' teachers',
-        );
+        if (DEBUG_LOGS_ENABLED) {
+          Logger.log(
+            '✓ Teacher sheets map stored for owner relay: ' + Object.keys(teacherSheetsMap).length + ' teachers',
+          );
+        }
       } catch (mapErr) {
         Logger.log('⚠ Failed to store teacher sheets map: ' + mapErr.toString());
       }
@@ -551,15 +578,23 @@ function refreshAllUserCaches() {
     if (Object.keys(teacherNamesMap).length > 0) {
       try {
         PropertiesService.getScriptProperties().setProperty('TEACHER_NAMES_MAP', JSON.stringify(teacherNamesMap));
-        Logger.log('✓ Teacher names map stored: ' + Object.keys(teacherNamesMap).length + ' teachers');
+        if (DEBUG_LOGS_ENABLED) {
+          Logger.log('✓ Teacher names map stored: ' + Object.keys(teacherNamesMap).length + ' teachers');
+        }
       } catch (namesErr) {
         Logger.log('⚠ Failed to store teacher names map: ' + namesErr.toString());
       }
     }
 
-    Logger.log('=== REFRESH ALL USER CACHES COMPLETE ===');
-    Logger.log('✓ Cached: ' + successCount + ' users');
-    Logger.log('✗ Errors: ' + errorCount + ' users');
+    if (DEBUG_LOGS_ENABLED) {
+      Logger.log('=== REFRESH ALL USER CACHES COMPLETE ===');
+    }
+    if (DEBUG_LOGS_ENABLED) {
+      Logger.log('✓ Cached: ' + successCount + ' users');
+    }
+    if (DEBUG_LOGS_ENABLED) {
+      Logger.log('✗ Errors: ' + errorCount + ' users');
+    }
 
     return {
       success: true,
@@ -737,7 +772,9 @@ function robustCacheGet(key, fallbackFn, cacheTTL) {
 
     // Level 3: Cache miss - regenerate from source
     if (typeof fallbackFn === 'function') {
-      Logger.log('Cache miss for ' + key + ' - regenerating from source');
+      if (DEBUG_LOGS_ENABLED) {
+        Logger.log('Cache miss for ' + key + ' - regenerating from source');
+      }
       var freshData = fallbackFn();
 
       // Store in both caches for redundancy
@@ -746,7 +783,9 @@ function robustCacheGet(key, fallbackFn, cacheTTL) {
       return freshData;
     }
 
-    Logger.log('ERROR: Cache miss for ' + key + ' and no fallback function provided');
+    if (DEBUG_LOGS_ENABLED) {
+      Logger.log('ERROR: Cache miss for ' + key + ' and no fallback function provided');
+    }
     return null;
   } catch (error) {
     Logger.log('CRITICAL: robustCacheGet failed for ' + key + ': ' + error);
@@ -814,7 +853,9 @@ function robustCacheSet(key, data, cacheTTL) {
       // Check size limit (ScriptProperties has 500KB total limit)
       if (jsonData.length > 100000) {
         // 100KB threshold per property
-        Logger.log('WARNING: Large cache data for ' + key + ' (' + jsonData.length + ' bytes)');
+        if (DEBUG_LOGS_ENABLED) {
+          Logger.log('WARNING: Large cache data for ' + key + ' (' + jsonData.length + ' bytes)');
+        }
       }
 
       props.setProperty('CACHE_' + key, jsonData);
@@ -838,7 +879,9 @@ function robustCacheInvalidate(key) {
     var props = PropertiesService.getScriptProperties();
     props.deleteProperty('CACHE_' + key);
 
-    Logger.log('Cache invalidated: ' + key);
+    if (DEBUG_LOGS_ENABLED) {
+      Logger.log('Cache invalidated: ' + key);
+    }
   } catch (error) {
     Logger.log('ERROR: Failed to invalidate cache ' + key + ': ' + error);
   }
@@ -884,7 +927,9 @@ function validateCacheHealth() {
 
       // Auto-recover if both caches are empty
       if (!check.scriptCache && !check.scriptProperties) {
-        Logger.log('Auto-recovering cache: ' + cacheConfig.key);
+        if (DEBUG_LOGS_ENABLED) {
+          Logger.log('Auto-recovering cache: ' + cacheConfig.key);
+        }
         var freshData = cacheConfig.fallback();
         robustCacheSet(cacheConfig.key, freshData);
         check.recovered = true;
@@ -910,7 +955,9 @@ function validateCacheHealth() {
  * Use when data changes (e.g., admin updates school info, subjects, calendar)
  */
 function refreshAllCaches() {
-  Logger.log('Force refreshing all critical caches...');
+  if (DEBUG_LOGS_ENABLED) {
+    Logger.log('Force refreshing all critical caches...');
+  }
 
   try {
     // 1. School Info
@@ -933,7 +980,9 @@ function refreshAllCaches() {
     var cacheVersion = new Date().getTime();
     PropertiesService.getScriptProperties().setProperty('CACHE_VERSION', cacheVersion.toString());
 
-    Logger.log('All caches refreshed successfully');
+    if (DEBUG_LOGS_ENABLED) {
+      Logger.log('All caches refreshed successfully');
+    }
 
     return {
       success: true,
@@ -964,13 +1013,17 @@ function refreshAllCaches() {
  * @returns {object} School information object
  */
 function loadSchoolInfoFromSheet() {
-  Logger.log('Loading school info from sheet (cache miss)');
+  if (DEBUG_LOGS_ENABLED) {
+    Logger.log('Loading school info from sheet (cache miss)');
+  }
 
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var sheet = ss.getSheetByName('MaklumatSekolah');
 
   if (!sheet) {
-    Logger.log('WARNING: MaklumatSekolah sheet not found');
+    if (DEBUG_LOGS_ENABLED) {
+      Logger.log('WARNING: MaklumatSekolah sheet not found');
+    }
     return {
       school_name: '',
       last_day: '',
@@ -1074,43 +1127,48 @@ function apiGetSchoolInfo() {
  * Call this from Apps Script Editor to populate all caches
  */
 function initializeRobustCaches() {
-  Logger.log('=== INITIALIZING ROBUST CACHES ===');
+  if (DEBUG_LOGS_ENABLED) {
+    Logger.log('=== INITIALIZING ROBUST CACHES ===');
+  }
 
   // 1. School Info
   var schoolInfo = loadSchoolInfoFromSheet();
   robustCacheSet(CACHE_KEY_SCHOOL_INFO, schoolInfo, 21600);
-  Logger.log('✓ School Info cached');
 
   // 2. Mata Pelajaran
   var mataPelajaran = loadMataPelajaranFromSheet();
   robustCacheSet(CACHE_KEY_SUBJECT_CONFIG, mataPelajaran, 21600);
-  Logger.log('✓ Mata Pelajaran cached');
 
   // 3. Calendar Weeks
   var weeks = generateCalendarWeeks();
   robustCacheSet(CACHE_KEY_CALENDAR_WEEKS, weeks, 21600);
-  Logger.log('✓ Calendar Weeks cached');
 
   // 3.1 Class List
   var classList = loadClassListFromSheet();
   robustCacheSet(CACHE_KEY_CLASS_LIST, classList, 21600);
-  Logger.log('✓ Class List cached');
 
   // 3.2 Replacement Days
   var replacementDays = loadReplacementDaysFromSheet();
   robustCacheSet(CACHE_KEY_REPLACEMENT_DAYS, replacementDays, 21600);
-  Logger.log('✓ Replacement Days cached');
 
-  // 4. All User Info
-  var userCacheResult = refreshAllUserCaches();
-  Logger.log('✓ User Caches: ' + userCacheResult.message);
+  if (DEBUG_LOGS_ENABLED) {
+    Logger.log('✓ School Info cached');
+    Logger.log('✓ Mata Pelajaran cached');
+    Logger.log('✓ Calendar Weeks cached');
+    Logger.log('✓ Class List cached');
+    Logger.log('✓ Replacement Days cached');
+  }
+  if (DEBUG_LOGS_ENABLED) {
+    Logger.log('✓ User Caches: ' + userCacheResult.message);
+  }
 
   // Verify health
   var health = validateCacheHealth();
-  Logger.log('Cache health after initialization:');
-  Logger.log(JSON.stringify(health, null, 2));
-
-  Logger.log('=== INITIALIZATION COMPLETE ===');
+  if (DEBUG_LOGS_ENABLED) {
+    Logger.log('Cache health after initialization:');
+    Logger.log(JSON.stringify(health, null, 2));
+    Logger.log('=== INITIALIZATION COMPLETE ===');
+  }
 
   return {
     success: true,
@@ -1125,42 +1183,60 @@ function initializeRobustCaches() {
  */
 function dailyCacheRefresh() {
   try {
-    Logger.log('=== DAILY CACHE REFRESH START ===');
+    if (DEBUG_LOGS_ENABLED) {
+      Logger.log('=== DAILY CACHE REFRESH START ===');
+    }
 
     // 1. Refresh School Info
     var schoolInfo = loadSchoolInfoFromSheet();
     robustCacheSet(CACHE_KEY_SCHOOL_INFO, schoolInfo, 21600);
-    Logger.log('✓ School Info refreshed');
+    if (DEBUG_LOGS_ENABLED) {
+      Logger.log('✓ School Info refreshed');
+    }
 
     // 2. Refresh Mata Pelajaran
     var mataPelajaran = loadMataPelajaranFromSheet();
     robustCacheSet(CACHE_KEY_SUBJECT_CONFIG, mataPelajaran, 21600);
-    Logger.log('✓ Mata Pelajaran refreshed');
+    if (DEBUG_LOGS_ENABLED) {
+      Logger.log('✓ Mata Pelajaran refreshed');
+    }
 
     // 3. Refresh Calendar Weeks
     var weeks = generateCalendarWeeks();
     robustCacheSet(CACHE_KEY_CALENDAR_WEEKS, weeks, 21600);
-    Logger.log('✓ Calendar Weeks refreshed');
+    if (DEBUG_LOGS_ENABLED) {
+      Logger.log('✓ Calendar Weeks refreshed');
+    }
 
     // 3.1 Refresh Class List
     var classList = loadClassListFromSheet();
     robustCacheSet(CACHE_KEY_CLASS_LIST, classList, 21600);
-    Logger.log('✓ Class List refreshed');
+    if (DEBUG_LOGS_ENABLED) {
+      Logger.log('✓ Class List refreshed');
+    }
 
     // 3.2 Refresh Replacement Days
     var replacementDays = loadReplacementDaysFromSheet();
     robustCacheSet(CACHE_KEY_REPLACEMENT_DAYS, replacementDays, 21600);
-    Logger.log('✓ Replacement Days refreshed');
+    if (DEBUG_LOGS_ENABLED) {
+      Logger.log('✓ Replacement Days refreshed');
+    }
 
     // 4. Refresh ALL User Caches
     var userCacheResult = refreshAllUserCaches();
-    Logger.log('✓ User Caches: ' + userCacheResult.message);
+    if (DEBUG_LOGS_ENABLED) {
+      Logger.log('✓ User Caches: ' + userCacheResult.message);
+    }
 
     // 5. Validate health after refresh
     var health = validateCacheHealth();
     if (health.status !== 'healthy') {
-      Logger.log('⚠️ WARNING: Cache health check detected issues after refresh');
-      Logger.log(JSON.stringify(health, null, 2));
+      if (DEBUG_LOGS_ENABLED) {
+        Logger.log('⚠️ WARNING: Cache health check detected issues after refresh');
+      }
+      if (DEBUG_LOGS_ENABLED) {
+        Logger.log(JSON.stringify(health, null, 2));
+      }
 
       // Optional: Send email to admin
       if (schoolInfo.emel_sekolah) {
@@ -1178,10 +1254,14 @@ function dailyCacheRefresh() {
         }
       }
     } else {
-      Logger.log('✅ Daily cache refresh completed successfully');
+      if (DEBUG_LOGS_ENABLED) {
+        Logger.log('✅ Daily cache refresh completed successfully');
+      }
     }
 
-    Logger.log('=== DAILY CACHE REFRESH COMPLETE ===');
+    if (DEBUG_LOGS_ENABLED) {
+      Logger.log('=== DAILY CACHE REFRESH COMPLETE ===');
+    }
     return {
       success: true,
       message: 'Daily cache refresh completed',
@@ -1199,7 +1279,9 @@ function dailyCacheRefresh() {
  * Run this from Apps Script Editor to test all cache types
  */
 function testRobustCacheSystem() {
-  Logger.log('=== Testing Robust Cache System ===\n');
+  if (DEBUG_LOGS_ENABLED) {
+    Logger.log('=== Testing Robust Cache System ===\n');
+  }
 
   var results = {
     timestamp: new Date().toISOString(),
@@ -1207,11 +1289,17 @@ function testRobustCacheSystem() {
   };
 
   // Test 1: Get School Info
-  Logger.log('Test 1: School Info');
+  if (DEBUG_LOGS_ENABLED) {
+    Logger.log('Test 1: School Info');
+  }
   try {
     var schoolInfo = getSchoolInfo();
-    Logger.log('School: ' + schoolInfo.nama_sekolah);
-    Logger.log('Year: ' + schoolInfo.tahun_persekolahan);
+    if (DEBUG_LOGS_ENABLED) {
+      Logger.log('School: ' + schoolInfo.nama_sekolah);
+    }
+    if (DEBUG_LOGS_ENABLED) {
+      Logger.log('Year: ' + schoolInfo.tahun_persekolahan);
+    }
     results.tests.push({
       name: 'School Info',
       status: 'PASS',
@@ -1223,11 +1311,15 @@ function testRobustCacheSystem() {
   }
 
   // Test 2: Get Mata Pelajaran
-  Logger.log('\nTest 2: Mata Pelajaran');
+  if (DEBUG_LOGS_ENABLED) {
+    Logger.log('\nTest 2: Mata Pelajaran');
+  }
   try {
     var mataPelajaran = getCachedMataPelajaranMap();
     var count = Object.keys(mataPelajaran).length;
-    Logger.log('Subjects loaded: ' + count);
+    if (DEBUG_LOGS_ENABLED) {
+      Logger.log('Subjects loaded: ' + count);
+    }
     results.tests.push({ name: 'Mata Pelajaran', status: 'PASS', data: { count: count } });
   } catch (e) {
     Logger.log('ERROR: ' + e);
@@ -1235,10 +1327,14 @@ function testRobustCacheSystem() {
   }
 
   // Test 3: Get Calendar Weeks
-  Logger.log('\nTest 3: Calendar Weeks');
+  if (DEBUG_LOGS_ENABLED) {
+    Logger.log('\nTest 3: Calendar Weeks');
+  }
   try {
     var weeks = processCalendarWeeks();
-    Logger.log('Weeks loaded: ' + weeks.length);
+    if (DEBUG_LOGS_ENABLED) {
+      Logger.log('Weeks loaded: ' + weeks.length);
+    }
     results.tests.push({ name: 'Calendar Weeks', status: 'PASS', data: { count: weeks.length } });
   } catch (e) {
     Logger.log('ERROR: ' + e);
@@ -1246,10 +1342,14 @@ function testRobustCacheSystem() {
   }
 
   // Test 4: Cache Status
-  Logger.log('\nTest 4: Cache Status');
+  if (DEBUG_LOGS_ENABLED) {
+    Logger.log('\nTest 4: Cache Status');
+  }
   try {
     var status = apiGetCacheStatus();
-    Logger.log(JSON.stringify(status, null, 2));
+    if (DEBUG_LOGS_ENABLED) {
+      Logger.log(JSON.stringify(status, null, 2));
+    }
     results.tests.push({ name: 'Cache Status', status: 'PASS', data: status });
   } catch (e) {
     Logger.log('ERROR: ' + e);
@@ -1257,11 +1357,17 @@ function testRobustCacheSystem() {
   }
 
   // Test 5: Health Check
-  Logger.log('\nTest 5: Health Check');
+  if (DEBUG_LOGS_ENABLED) {
+    Logger.log('\nTest 5: Health Check');
+  }
   try {
     var health = validateCacheHealth();
-    Logger.log('Status: ' + health.status);
-    Logger.log('Recoveries: ' + health.recoveries.length);
+    if (DEBUG_LOGS_ENABLED) {
+      Logger.log('Status: ' + health.status);
+    }
+    if (DEBUG_LOGS_ENABLED) {
+      Logger.log('Recoveries: ' + health.recoveries.length);
+    }
     results.tests.push({
       name: 'Health Check',
       status: 'PASS',
@@ -1272,8 +1378,12 @@ function testRobustCacheSystem() {
     results.tests.push({ name: 'Health Check', status: 'FAIL', error: e.toString() });
   }
 
-  Logger.log('\n✅ All tests completed!');
-  Logger.log('Summary: ' + JSON.stringify(results, null, 2));
+  if (DEBUG_LOGS_ENABLED) {
+    Logger.log('\n✅ All tests completed!');
+  }
+  if (DEBUG_LOGS_ENABLED) {
+    Logger.log('Summary: ' + JSON.stringify(results, null, 2));
+  }
 
   return results;
 }
@@ -1283,7 +1393,9 @@ function testRobustCacheSystem() {
  * Use when caches are corrupted or system behaving unexpectedly
  */
 function emergencyReset() {
-  Logger.log('⚠️ EMERGENCY CACHE RESET INITIATED');
+  if (DEBUG_LOGS_ENABLED) {
+    Logger.log('⚠️ EMERGENCY CACHE RESET INITIATED');
+  }
 
   try {
     // Step 1: Clear all caches
@@ -1291,22 +1403,34 @@ function emergencyReset() {
     robustCacheInvalidate(CACHE_KEY_SUBJECT_CONFIG);
     robustCacheInvalidate(CACHE_KEY_CALENDAR_WEEKS);
 
-    Logger.log('✅ All caches cleared');
+    if (DEBUG_LOGS_ENABLED) {
+      Logger.log('✅ All caches cleared');
+    }
 
     // Step 2: Rebuild from authoritative sources
     var result = refreshAllCaches();
-    Logger.log('✅ Caches rebuilt: ' + JSON.stringify(result));
+    if (DEBUG_LOGS_ENABLED) {
+      Logger.log('✅ Caches rebuilt: ' + JSON.stringify(result));
+    }
 
     // Step 3: Verify health
     var health = validateCacheHealth();
-    Logger.log('✅ Health check: ' + health.status);
+    if (DEBUG_LOGS_ENABLED) {
+      Logger.log('✅ Health check: ' + health.status);
+    }
 
     if (health.status === 'healthy') {
-      Logger.log('✅ EMERGENCY RESET SUCCESSFUL');
+      if (DEBUG_LOGS_ENABLED) {
+        Logger.log('✅ EMERGENCY RESET SUCCESSFUL');
+      }
       return { success: true, message: 'Emergency reset completed successfully', health: health };
     } else {
-      Logger.log('⚠️ WARNING: System still degraded - check logs');
-      Logger.log(JSON.stringify(health, null, 2));
+      if (DEBUG_LOGS_ENABLED) {
+        Logger.log('⚠️ WARNING: System still degraded - check logs');
+      }
+      if (DEBUG_LOGS_ENABLED) {
+        Logger.log(JSON.stringify(health, null, 2));
+      }
       return { success: false, message: 'System still degraded after reset', health: health };
     }
   } catch (error) {
@@ -1336,7 +1460,9 @@ function monitorCachePerformance() {
   endTime = new Date().getTime();
   duration = endTime - startTime;
   var avgWarm = (duration / iterations).toFixed(2);
-  Logger.log('School Info (warm): ' + avgWarm + 'ms per call');
+  if (DEBUG_LOGS_ENABLED) {
+    Logger.log('School Info (warm): ' + avgWarm + 'ms per call');
+  }
   results.tests.push({ name: 'School Info (warm)', avgMs: avgWarm });
 
   // Test 2: Clear cache and test cold
@@ -1345,13 +1471,17 @@ function monitorCachePerformance() {
   getSchoolInfo();
   endTime = new Date().getTime();
   var coldMs = endTime - startTime;
-  Logger.log('School Info (cold): ' + coldMs + 'ms');
+  if (DEBUG_LOGS_ENABLED) {
+    Logger.log('School Info (cold): ' + coldMs + 'ms');
+  }
   results.tests.push({ name: 'School Info (cold)', ms: coldMs });
 
   // Rebuild cache for next tests
   refreshAllCaches();
 
-  Logger.log('Performance monitoring complete: ' + JSON.stringify(results, null, 2));
+  if (DEBUG_LOGS_ENABLED) {
+    Logger.log('Performance monitoring complete: ' + JSON.stringify(results, null, 2));
+  }
   return results;
 }
 
@@ -1495,8 +1625,12 @@ function getTeacherSheetId(email) {
 
   // Cache miss - NO fallback here because this function is called from multiple contexts
   // (web app, owner relay, etc.) where SpreadsheetApp.getActiveSpreadsheet() may not be safe
-  Logger.log('WARNING: getTeacherSheetId cache miss for ' + email);
-  Logger.log('Cache must be refreshed by admin via dailyCacheRefresh() trigger');
+  if (DEBUG_LOGS_ENABLED) {
+    Logger.log('WARNING: getTeacherSheetId cache miss for ' + email);
+  }
+  if (DEBUG_LOGS_ENABLED) {
+    Logger.log('Cache must be refreshed by admin via dailyCacheRefresh() trigger');
+  }
   return null;
 }
 
@@ -1669,10 +1803,18 @@ function debugCheckMasterSheetId() {
     timestamp: new Date().toISOString(),
   };
 
-  Logger.log('MASTER_SHEET_ID DEBUG:');
-  Logger.log('  Stored: ' + (masterSheetId || 'NOT SET'));
-  Logger.log('  Current: ' + currentSheetId);
-  Logger.log('  Match: ' + (masterSheetId === currentSheetId ? 'YES ✓' : 'NO ✗'));
+  if (DEBUG_LOGS_ENABLED) {
+    Logger.log('MASTER_SHEET_ID DEBUG:');
+  }
+  if (DEBUG_LOGS_ENABLED) {
+    Logger.log('  Stored: ' + (masterSheetId || 'NOT SET'));
+  }
+  if (DEBUG_LOGS_ENABLED) {
+    Logger.log('  Current: ' + currentSheetId);
+  }
+  if (DEBUG_LOGS_ENABLED) {
+    Logger.log('  Match: ' + (masterSheetId === currentSheetId ? 'YES ✓' : 'NO ✗'));
+  }
 
   return result;
 }
@@ -1704,18 +1846,32 @@ function debugCheckUserCache(email) {
       result.cachedValue = obj;
       result.id_gsheet_rph = obj.id_gsheet_rph || null;
 
-      Logger.log('USER CACHE DEBUG for ' + email + ':');
-      Logger.log('  Cache Key: ' + cacheKey);
-      Logger.log('  Cache Hit: YES ✓');
-      Logger.log('  id_gsheet_rph: ' + (obj.id_gsheet_rph || 'NOT SET'));
+      if (DEBUG_LOGS_ENABLED) {
+        Logger.log('USER CACHE DEBUG for ' + email + ':');
+      }
+      if (DEBUG_LOGS_ENABLED) {
+        Logger.log('  Cache Key: ' + cacheKey);
+      }
+      if (DEBUG_LOGS_ENABLED) {
+        Logger.log('  Cache Hit: YES ✓');
+      }
+      if (DEBUG_LOGS_ENABLED) {
+        Logger.log('  id_gsheet_rph: ' + (obj.id_gsheet_rph || 'NOT SET'));
+      }
     } catch (parseErr) {
       result.cacheParseError = parseErr.message;
       Logger.log('  Cache Parse Error: ' + parseErr.message);
     }
   } else {
-    Logger.log('USER CACHE DEBUG for ' + email + ':');
-    Logger.log('  Cache Key: ' + cacheKey);
-    Logger.log('  Cache Hit: NO ✗ (Cache miss)');
+    if (DEBUG_LOGS_ENABLED) {
+      Logger.log('USER CACHE DEBUG for ' + email + ':');
+    }
+    if (DEBUG_LOGS_ENABLED) {
+      Logger.log('  Cache Key: ' + cacheKey);
+    }
+    if (DEBUG_LOGS_ENABLED) {
+      Logger.log('  Cache Hit: NO ✗ (Cache miss)');
+    }
   }
 
   return result;
@@ -1756,11 +1912,19 @@ function debugCheckCacheRefresh() {
       });
     }
 
-    Logger.log('CACHE REFRESH DEBUG:');
-    Logger.log('  Total teachers: ' + (data.length - 1));
-    Logger.log('  Sample (first 5):');
+    if (DEBUG_LOGS_ENABLED) {
+      Logger.log('CACHE REFRESH DEBUG:');
+    }
+    if (DEBUG_LOGS_ENABLED) {
+      Logger.log('  Total teachers: ' + (data.length - 1));
+    }
+    if (DEBUG_LOGS_ENABLED) {
+      Logger.log('  Sample (first 5):');
+    }
     result.teachers.forEach(function (t) {
-      Logger.log('    Row ' + t.rowNumber + ': ' + t.email + ' → ' + (t.id_gsheet_rph || 'NONE'));
+      if (DEBUG_LOGS_ENABLED) {
+        Logger.log('    Row ' + t.rowNumber + ': ' + t.email + ' → ' + (t.id_gsheet_rph || 'NONE'));
+      }
     });
 
     return result;
@@ -1777,7 +1941,9 @@ function getTeacherSheetJadual(email) {
   try {
     var ss = getTeacherSpreadsheet(email);
     if (!ss) {
-      Logger.log('getTeacherSheetJadual: No spreadsheet returned for ' + email);
+      if (DEBUG_LOGS_ENABLED) {
+        Logger.log('getTeacherSheetJadual: No spreadsheet returned for ' + email);
+      }
       return null;
     }
 
@@ -1786,7 +1952,9 @@ function getTeacherSheetJadual(email) {
       // Try fallback to 'Jadual' (old naming)
       sheet = ss.getSheetByName('Jadual');
       if (!sheet) {
-        Logger.log('getTeacherSheetJadual: Sheet not found for ' + email + ', attempting to create');
+        if (DEBUG_LOGS_ENABLED) {
+          Logger.log('getTeacherSheetJadual: Sheet not found for ' + email + ', attempting to create');
+        }
         try {
           sheet = ss.insertSheet('JadualGuru');
           sheet.appendRow([
@@ -1822,13 +1990,17 @@ function getTeacherSheetRPH(email) {
   try {
     var ss = getTeacherSpreadsheet(email);
     if (!ss) {
-      Logger.log('getTeacherSheetRPH: No spreadsheet returned for ' + email);
+      if (DEBUG_LOGS_ENABLED) {
+        Logger.log('getTeacherSheetRPH: No spreadsheet returned for ' + email);
+      }
       return null;
     }
 
     var sheet = ss.getSheetByName('RPH');
     if (!sheet) {
-      Logger.log('getTeacherSheetRPH: Sheet not found for ' + email + ', attempting to create');
+      if (DEBUG_LOGS_ENABLED) {
+        Logger.log('getTeacherSheetRPH: Sheet not found for ' + email + ', attempting to create');
+      }
       try {
         sheet = ss.insertSheet('RPH');
         sheet.appendRow([
@@ -2044,7 +2216,9 @@ function getSheetKelasMurid() {
  * @returns {object} Mata pelajaran configuration map
  */
 function loadMataPelajaranFromSheet() {
-  Logger.log('Loading mata pelajaran from sheet (cache miss)');
+  if (DEBUG_LOGS_ENABLED) {
+    Logger.log('Loading mata pelajaran from sheet (cache miss)');
+  }
 
   var sheet = getSheetMataPelajaran();
   var data = sheet.getDataRange().getValues().slice(1); // Skip header
@@ -2462,7 +2636,9 @@ function normalizeWeeksSchema(weeksInput) {
  * @returns {array} Array of week objects with dates and metadata
  */
 function generateCalendarWeeks() {
-  Logger.log('Generating calendar weeks from sheet (cache miss)');
+  if (DEBUG_LOGS_ENABLED) {
+    Logger.log('Generating calendar weeks from sheet (cache miss)');
+  }
 
   var sheet = getSheetKalendar();
   if (!sheet) return [];
@@ -2746,8 +2922,12 @@ function getTeacherFolderId(email) {
 
   // Cache miss - log warning and return null
   // Admin must run dailyCacheRefresh() or refreshUserInfoCache(email)
-  Logger.log('WARNING: getTeacherFolderId cache miss for ' + email);
-  Logger.log('Cache must be refreshed by admin via dailyCacheRefresh() trigger');
+  if (DEBUG_LOGS_ENABLED) {
+    Logger.log('WARNING: getTeacherFolderId cache miss for ' + email);
+  }
+  if (DEBUG_LOGS_ENABLED) {
+    Logger.log('Cache must be refreshed by admin via dailyCacheRefresh() trigger');
+  }
   return null;
 }
 
@@ -2788,7 +2968,9 @@ function queueJadualSync(email, scheduleName, startDate, endDate, dayGroups) {
     var props = PropertiesService.getScriptProperties();
     props.setProperty(queueKey, JSON.stringify(queueEntry));
 
-    Logger.log('Queue entry created: ' + queueKey + ' for ' + email);
+    if (DEBUG_LOGS_ENABLED) {
+      Logger.log('Queue entry created: ' + queueKey + ' for ' + email);
+    }
 
     return {
       success: true,
@@ -2847,7 +3029,9 @@ function getQueueEntries() {
 function deleteQueueEntry(key) {
   var props = PropertiesService.getScriptProperties();
   props.deleteProperty(key);
-  Logger.log('Deleted queue entry: ' + key);
+  if (DEBUG_LOGS_ENABLED) {
+    Logger.log('Deleted queue entry: ' + key);
+  }
 }
 
 /**
@@ -2871,7 +3055,9 @@ function cleanupStaleQueueEntries() {
         if (age > maxAge) {
           props.deleteProperty(key);
           cleanedCount++;
-          Logger.log('Cleaned stale queue entry: ' + key + ' (age: ' + Math.round(age / 3600000) + ' hours)');
+          if (DEBUG_LOGS_ENABLED) {
+            Logger.log('Cleaned stale queue entry: ' + key + ' (age: ' + Math.round(age / 3600000) + ' hours)');
+          }
         }
       } catch (e) {
         // Jika corrupt, padam sahaja
@@ -2882,7 +3068,9 @@ function cleanupStaleQueueEntries() {
     }
   }
 
-  Logger.log('Cleanup complete. Removed ' + cleanedCount + ' stale entries.');
+  if (DEBUG_LOGS_ENABLED) {
+    Logger.log('Cleanup complete. Removed ' + cleanedCount + ' stale entries.');
+  }
   return cleanedCount;
 }
 
@@ -2899,7 +3087,9 @@ function processJadualQueue(options) {
 
   // Try lock for 30 seconds
   if (!lock.tryLock(30000)) {
-    Logger.log('Could not obtain lock. Another process may be running.');
+    if (DEBUG_LOGS_ENABLED) {
+      Logger.log('Could not obtain lock. Another process may be running.');
+    }
     return;
   }
 
@@ -2911,10 +3101,14 @@ function processJadualQueue(options) {
   };
 
   try {
-    Logger.log('=== Starting Jadual Queue Processing ===');
+    if (DEBUG_LOGS_ENABLED) {
+      Logger.log('=== Starting Jadual Queue Processing ===');
+    }
 
     var queueEntries = getQueueEntries();
-    Logger.log('Found ' + queueEntries.length + ' pending queue entries');
+    if (DEBUG_LOGS_ENABLED) {
+      Logger.log('Found ' + queueEntries.length + ' pending queue entries');
+    }
     result.totalPending = queueEntries.length;
 
     var processedCount = 0;
@@ -2923,10 +3117,14 @@ function processJadualQueue(options) {
     // Process each queue entry
     queueEntries.forEach(function (entry) {
       try {
-        Logger.log('Processing queue entry: ' + entry.key + ' for ' + entry.data.email);
+        if (DEBUG_LOGS_ENABLED) {
+          Logger.log('Processing queue entry: ' + entry.key + ' for ' + entry.data.email);
+        }
 
         if (!entry.data.scheduleName) {
-          Logger.log('Skip queue entry (invalid jadual payload, scheduleName missing): ' + entry.key);
+          if (DEBUG_LOGS_ENABLED) {
+            Logger.log('Skip queue entry (invalid jadual payload, scheduleName missing): ' + entry.key);
+          }
           deleteQueueEntry(entry.key);
           return;
         }
@@ -2945,7 +3143,9 @@ function processJadualQueue(options) {
         deleteQueueEntry(entry.key);
         processedCount++;
 
-        Logger.log('Successfully processed: ' + entry.key);
+        if (DEBUG_LOGS_ENABLED) {
+          Logger.log('Successfully processed: ' + entry.key);
+        }
       } catch (e) {
         errorCount++;
         Logger.log('Error processing queue entry ' + entry.key + ': ' + e.message);
@@ -2956,8 +3156,12 @@ function processJadualQueue(options) {
       }
     });
 
-    Logger.log('=== Queue Processing Complete ===');
-    Logger.log('Processed: ' + processedCount + ', Errors: ' + errorCount);
+    if (DEBUG_LOGS_ENABLED) {
+      Logger.log('=== Queue Processing Complete ===');
+    }
+    if (DEBUG_LOGS_ENABLED) {
+      Logger.log('Processed: ' + processedCount + ', Errors: ' + errorCount);
+    }
 
     result.processedCount = processedCount;
     result.errorCount = errorCount;
@@ -2969,7 +3173,9 @@ function processJadualQueue(options) {
   // If only legacy processJadualQueue trigger exists, still process RPH queue.
   if (includeRphBridge) {
     try {
-      Logger.log('processJadualQueue bridge: invoking processRphQueue() to handle QUEUE_RPH entries');
+      if (DEBUG_LOGS_ENABLED) {
+        Logger.log('processJadualQueue bridge: invoking processRphQueue() to handle QUEUE_RPH entries');
+      }
       processRphQueue({ fromJadualBridge: true });
     } catch (bridgeError) {
       Logger.log('processJadualQueue bridge error (RPH): ' + bridgeError.message);
@@ -3050,7 +3256,9 @@ function syncJadualToContainerAsOwner(email, scheduleName, startDate, endDate, d
       containerSheet.getRange(2, 1, allContainerData.length, header.length).setValues(allContainerData);
     }
 
-    Logger.log('Synced ' + scheduleEntries.length + ' entries to container for ' + email + ' (' + scheduleName + ')');
+    if (DEBUG_LOGS_ENABLED) {
+      Logger.log('Synced ' + scheduleEntries.length + ' entries to container for ' + email + ' (' + scheduleName + ')');
+    }
   } finally {
     if (lock) {
       lock.releaseLock();
@@ -3074,7 +3282,9 @@ function setupDailyCleanupTrigger() {
   // Create new trigger - daily at 2 AM
   ScriptApp.newTrigger('cleanupStaleQueueEntries').timeBased().atHour(2).everyDays(1).create();
 
-  Logger.log('Daily cleanup trigger created for cleanupStaleQueueEntries (2 AM)');
+  if (DEBUG_LOGS_ENABLED) {
+    Logger.log('Daily cleanup trigger created for cleanupStaleQueueEntries (2 AM)');
+  }
 
   return {
     success: true,
@@ -3136,7 +3346,9 @@ function queueRphSync(email, weekValue, startDate, endDate) {
     var props = PropertiesService.getScriptProperties();
     props.setProperty(queueKey, JSON.stringify(queueEntry));
 
-    Logger.log('RPH Queue entry created: ' + queueKey + ' for ' + email + ' (Week: ' + weekValue + ')');
+    if (DEBUG_LOGS_ENABLED) {
+      Logger.log('RPH Queue entry created: ' + queueKey + ' for ' + email + ' (Week: ' + weekValue + ')');
+    }
 
     return {
       success: true,
@@ -3197,7 +3409,9 @@ function processRphQueue(options) {
 
   // Try lock for 30 seconds
   if (!lock.tryLock(30000)) {
-    Logger.log('Could not obtain lock for RPH queue. Another process may be running.');
+    if (DEBUG_LOGS_ENABLED) {
+      Logger.log('Could not obtain lock for RPH queue. Another process may be running.');
+    }
     return;
   }
 
@@ -3210,10 +3424,14 @@ function processRphQueue(options) {
   };
 
   try {
-    Logger.log('=== Starting RPH Queue Processing ===');
+    if (DEBUG_LOGS_ENABLED) {
+      Logger.log('=== Starting RPH Queue Processing ===');
+    }
 
     var queueEntries = getRphQueueEntries();
-    Logger.log('Found ' + queueEntries.length + ' pending RPH queue entries');
+    if (DEBUG_LOGS_ENABLED) {
+      Logger.log('Found ' + queueEntries.length + ' pending RPH queue entries');
+    }
     result.totalPending = queueEntries.length;
 
     var processedCount = 0;
@@ -3222,15 +3440,17 @@ function processRphQueue(options) {
     // Process each queue entry
     queueEntries.forEach(function (entry) {
       try {
-        Logger.log(
-          'Processing RPH queue entry: ' +
-            entry.key +
-            ' for ' +
-            entry.data.email +
-            ' (Week: ' +
-            entry.data.weekValue +
-            ')',
-        );
+        if (DEBUG_LOGS_ENABLED) {
+          Logger.log(
+            'Processing RPH queue entry: ' +
+              entry.key +
+              ' for ' +
+              entry.data.email +
+              ' (Week: ' +
+              entry.data.weekValue +
+              ')',
+          );
+        }
 
         // Panggil syncRphToContainerAsOwner dengan data dari queue
         syncRphToContainerAsOwner(
@@ -3245,7 +3465,9 @@ function processRphQueue(options) {
         deleteQueueEntry(entry.key);
         processedCount++;
 
-        Logger.log('Successfully processed RPH: ' + entry.key);
+        if (DEBUG_LOGS_ENABLED) {
+          Logger.log('Successfully processed RPH: ' + entry.key);
+        }
       } catch (e) {
         errorCount++;
         Logger.log('Error processing RPH queue entry ' + entry.key + ': ' + e.message);
@@ -3255,8 +3477,12 @@ function processRphQueue(options) {
       }
     });
 
-    Logger.log('=== RPH Queue Processing Complete ===');
-    Logger.log('Processed: ' + processedCount + ', Errors: ' + errorCount);
+    if (DEBUG_LOGS_ENABLED) {
+      Logger.log('=== RPH Queue Processing Complete ===');
+    }
+    if (DEBUG_LOGS_ENABLED) {
+      Logger.log('Processed: ' + processedCount + ', Errors: ' + errorCount);
+    }
 
     result.processedCount = processedCount;
     result.errorCount = errorCount;
@@ -3321,7 +3547,9 @@ function syncRphToContainerAsOwner(email, weekValue, startDate, endDate, skipLoc
     }
 
     if (targetPrivateRows.length === 0) {
-      Logger.log('No RPH entries to sync for ' + email + ' (Week: ' + weekValue + ')');
+      if (DEBUG_LOGS_ENABLED) {
+        Logger.log('No RPH entries to sync for ' + email + ' (Week: ' + weekValue + ')');
+      }
       return;
     }
 
@@ -3420,15 +3648,17 @@ function syncRphToContainerAsOwner(email, weekValue, startDate, endDate, skipLoc
 
     SpreadsheetApp.flush();
 
-    Logger.log(
-      'Synced ' +
-        targetPrivateRows.length +
-        ' RPH entries to container for ' +
-        email +
-        ' (Week: ' +
-        weekValue +
-        '), with reverse sync',
-    );
+    if (DEBUG_LOGS_ENABLED) {
+      Logger.log(
+        'Synced ' +
+          targetPrivateRows.length +
+          ' RPH entries to container for ' +
+          email +
+          ' (Week: ' +
+          weekValue +
+          '), with reverse sync',
+      );
+    }
   } finally {
     if (lock) {
       lock.releaseLock();
@@ -3441,7 +3671,9 @@ function syncRphToContainerAsOwner(email, weekValue, startDate, endDate, skipLoc
  * Dipanggil oleh Time Trigger setiap 5 minit
  */
 function processAllQueues() {
-  Logger.log('=== Starting Combined Queue Processing (Jadual + RPH + Profil + Verification Sync) ===');
+  if (DEBUG_LOGS_ENABLED) {
+    Logger.log('=== Starting Combined Queue Processing (Jadual + RPH + Profil + Verification Sync) ===');
+  }
 
   var result = {
     jadual: null,
@@ -3472,7 +3704,9 @@ function processAllQueues() {
     Logger.log('Error processing Verification Sync queue: ' + e.message);
   }
 
-  Logger.log('=== Combined Queue Processing Complete ===');
+  if (DEBUG_LOGS_ENABLED) {
+    Logger.log('=== Combined Queue Processing Complete ===');
+  }
 
   // Expose latest RPH status for debugging visibility
   try {
@@ -3508,7 +3742,9 @@ function setupCombinedQueueTrigger() {
   // Create new combined trigger - every 5 minutes
   ScriptApp.newTrigger('processAllQueues').timeBased().everyMinutes(5).create();
 
-  Logger.log('Combined time trigger created for processAllQueues (every 5 minutes)');
+  if (DEBUG_LOGS_ENABLED) {
+    Logger.log('Combined time trigger created for processAllQueues (every 5 minutes)');
+  }
 
   return {
     success: true,

@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Kod Pelayan untuk RPH_Jadual.html
  * Menguruskan jadual waktu guru: simpan, papar, edit, dan sync.
  */
@@ -297,7 +297,7 @@ function apiGetSenaraiJadual() {
     var sheet = getTeacherSheetJadual(email);
 
     if (!sheet) {
-      Logger.log('Teacher sheet not found for ' + email);
+      if (DEBUG_LOGS_ENABLED) { Logger.log('Teacher sheet not found for ' + email); }
       return [];
     }
 
@@ -329,7 +329,7 @@ function apiGetJadualByName(scheduleName) {
     var sheet = getTeacherSheetJadual(email);
 
     if (!sheet) {
-      Logger.log('Teacher sheet not found for ' + email);
+      if (DEBUG_LOGS_ENABLED) { Logger.log('Teacher sheet not found for ' + email); }
       return { found: false };
     }
 
@@ -510,7 +510,7 @@ function apiGetJadualDropdownOptions() {
             return String(s || '').indexOf('_') !== -1 || String(s || '').indexOf('|') !== -1;
           })
         ) {
-          Logger.log('apiGetJadualDropdownOptions: Detected stale subject labels in cache, rebuilding...');
+          if (DEBUG_LOGS_ENABLED) { Logger.log('apiGetJadualDropdownOptions: Detected stale subject labels in cache, rebuilding...'); }
         } else {
           return parsedCached;
         }

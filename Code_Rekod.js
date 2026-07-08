@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Kod Pelayan untuk RPH_Rekod.html
  * Menguruskan rekod RPH, sync, penjanaan dokumen, emel, dan semakan fail.
  */
@@ -71,11 +71,13 @@ function apiGetRekodRPHData() {
       var namesJson = PropertiesService.getScriptProperties().getProperty('TEACHER_NAMES_MAP');
       if (namesJson) {
         teacherNameByEmail = JSON.parse(namesJson) || {};
-        Logger.log(
-          'DEBUG: Loaded teacherNameByEmail from TEACHER_NAMES_MAP with ' +
-            Object.keys(teacherNameByEmail).length +
-            ' entries',
-        );
+        if (DEBUG_LOGS_ENABLED) {
+          Logger.log(
+            'DEBUG: Loaded teacherNameByEmail from TEACHER_NAMES_MAP with ' +
+              Object.keys(teacherNameByEmail).length +
+              ' entries',
+          );
+        }
       }
     } catch (e) {
       Logger.log('DEBUG: Gagal baca TEACHER_NAMES_MAP (non-critical): ' + e.message);
@@ -111,9 +113,11 @@ function apiGetRekodRPHData() {
       dynamicSubjects.sort();
       dynamicClasses.sort();
 
-      Logger.log(
-        'DEBUG: Extracted from schedule - Subjects: ' + dynamicSubjects.length + ', Forms: ' + dynamicClasses.length,
-      );
+      if (DEBUG_LOGS_ENABLED) {
+        Logger.log(
+          'DEBUG: Extracted from schedule - Subjects: ' + dynamicSubjects.length + ', Forms: ' + dynamicClasses.length,
+        );
+      }
     } catch (e) {
       Logger.log('ERROR Gagal mengekstrak senarai mata pelajaran dari jadual: ' + e.message);
       // Use empty arrays as fallback
@@ -791,12 +795,14 @@ function preGenerateRphDocsForWeekAsOwner_(payload, actorUserInfo) {
         successCount++;
       } else {
         failureCount++;
-        Logger.log(
-          'PREGEN FAIL: ' +
-            teacherEmail +
-            ' - ' +
-            String((result && (result.error || result.message)) || 'Unknown error'),
-        );
+        if (DEBUG_LOGS_ENABLED) {
+          Logger.log(
+            'PREGEN FAIL: ' +
+              teacherEmail +
+              ' - ' +
+              String((result && (result.error || result.message)) || 'Unknown error'),
+          );
+        }
       }
     } catch (teacherError) {
       failureCount++;

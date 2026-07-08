@@ -2357,11 +2357,10 @@
 
       // Helper function untuk melakukan batch verification
       const performBatchVerification = (teacher, items, changedItems, shouldVerifyAll) => {
-        let successfulVerificationItems = [];
-
         console.log('[BATCH_VERIFY_START] Guru: ' + teacher.name + ', Jumlah perubahan: ' + changedItems.length + ', shouldVerifyAll: ' + shouldVerifyAll);
         console.log('[BATCH_VERIFY_ITEMS] Item perubahan: ' + changedItems.map(i => i.id).join(', '));
 
+        // Optimistic update: update UI immediately
         const optimisticState = buildTeacherVerificationPatch(
           teacher.id,
           changedItems.map((item) => ({
@@ -2372,148 +2371,149 @@
         );
         setRphData(optimisticState);
 
-        const processBatchVerificationSequential = async () => {
-          const successItems = [];
-          const failedItems = [];
+        // BATCH API: Send ALL items dalam satu call, bukan satu per satu
+        // Ini menggunakan batch operations di backend (load sheet sekali, build lookup, execute all)
+        const batchItems = changedItems.map((item) => ({
+          rphId: item.id,
+          shouldVerify: shouldVerifyAll,
+        }));
 
-          for (const item of changedItems) {
-            console.log('[BATCH_VERIFY_ITEM] RPH ID: ' + item.id + ', shouldVerify: ' + shouldVerifyAll);
-            try {
-              const response = await callOwnerRelay('VERIFY_RPH', {
-                rphId: item.id,
-                shouldVerify: shouldVerifyAll,
-                skipBackgroundSync: true,
-              });
-              console.log('[BATCH_VERIFY_ITEM_SUCCESS] RPH ' + item.id + ' - ' + response.data?.message);
-              successItems.push(item);
-            } catch (error) {
-              failedItems.push(item);
-              console.error('[BATCH_VERIFY_ITEM_FAILED] RPH ' + item.id + ' - ' + error?.message);
-            }
-          }
+        console.log('[BATCH_VERIFY_API] Calling apiBatchVerifyRPH dengan ' + batchItems.length + ' items');
 
-          return { successItems, failedItems };
-        };
+        if (!window.google || !window.google.script) {
+          console.error('[BATCH_VERIFY_API] google.script.run tidak tersedia');
+          return;
+        }
 
-        processBatchVerificationSequential().then(({ successItems, failedItems }) => {
-          console.log('[BATCH_VERIFY_SUMMARY] Success: ' + successItems.length + ', Failed: ' + failedItems.length);
-          successfulVerificationItems = successItems;
+        google.script.run
+          .withSuccessHandler((response) => {
+            console.log('[BATCH_VERIFY_RESPONSE] Received response:', response);
 
-          if (failedItems.length === 0) {
-            console.log('[BATCH_VERIFY_COMPLETE] Semua pengesahan disimpan dengan berjaya untuk guru ' + teacher.name);
-            return;
-          }
+            if (!response || !response.success) {
+              console.error('[BATCH_VERIFY_ERROR] API gagal: ' + (response ? response.error : 'Unknown error'));
 
-          setRphData((prev) => {
-            const teacherRows = Array.isArray(prev[teacher.id]) ? prev[teacher.id] : [[], [], [], [], [], [], []];
-            const failedPatch = {};
-            failedItems.forEach((item) => {
-              if (!failedPatch[item.dayIndex]) {
-                failedPatch[item.dayIndex] = {};
-              }
-              failedPatch[item.dayIndex][item.id] = item.verified;
-            });
-
-            const revertedRows = teacherRows.map((row, rowIndex) => {
-              if (!failedPatch[rowIndex]) return row;
-              return (Array.isArray(row) ? row : []).map((entry) => {
-                if (!entry || typeof failedPatch[rowIndex][entry.id] === 'undefined') return entry;
-                return { ...entry, verified: failedPatch[rowIndex][entry.id] };
-              });
-            });
-
-            return {
-              ...prev,
-              [teacher.id]: revertedRows,
-            };
-          });
-
-          showPantauRelayError(
-            failedItems.length === changedItems.length
-              ? 'Semua pengesahan bagi guru ini gagal diproses.'
-              : `${failedItems.length} pengesahan gagal diproses untuk guru ini.`,
-          );
-        }).then(() => {
-          const currentWeekObj = weeks.find(w => w.value === selectedWeek);
-
-          const syncPayload = successfulVerificationItems.map((item) => ({
-            id: item.id,
-            verified: shouldVerifyAll,
-            emel_pengesah: shouldVerifyAll ? (userData?.emel_guru || '') : '',
-          }));
-
-          // STEP 1: QUEUE SYNC VERIFICATION KE PRIVATE SHEET
-          console.log('SYNC: Queue sync pengesahan ke private sheet untuk guru ' + teacher.name);
-          if (syncPayload.length > 0 && window.google && window.google.script) {
-            google.script.run
-              .withSuccessHandler((res) => {
-                if (res && res.success) {
-                  console.log('SYNC: Queue sync verification berjaya didaftarkan untuk ' + teacher.name);
-                  if (res.data) {
-                    console.log('SYNC: mode=' + (res.data.mode || 'unknown') + ', message=' + (res.data.message || ''));
-                    if (res.data.queue && res.data.queue.queueKey) {
-                      console.log('SYNC: queueKey=' + res.data.queue.queueKey + ' (fallback/retry active)');
-                    }
+              // Revert UI on complete failure
+              setRphData((prev) => {
+                const teacherRows = Array.isArray(prev[teacher.id]) ? prev[teacher.id] : [[], [], [], [], [], [], []];
+                const failedPatch = {};
+                changedItems.forEach((item) => {
+                  if (!failedPatch[item.dayIndex]) {
+                    failedPatch[item.dayIndex] = {};
                   }
-                } else {
-                  console.warn('SYNC: Gagal sync - ' + (res ? (res.error || res.message) : 'Unknown error'));
-                }
-              })
-              .withFailureHandler((err) => {
-                console.error('SYNC: Sync error - ' + err.message);
-              })
-              .apiSyncVerificationToPrivateSheet(teacher.email, syncPayload, userData ? JSON.stringify(userData) : undefined);
-          }
+                  failedPatch[item.dayIndex][item.id] = !shouldVerifyAll; // Revert to opposite
+                });
 
-          if (!shouldVerifyAll || !currentWeekObj) return;
+                const revertedRows = teacherRows.map((row, rowIndex) => {
+                  if (!failedPatch[rowIndex]) return row;
+                  return (Array.isArray(row) ? row : []).map((entry) => {
+                    if (!entry || typeof failedPatch[rowIndex][entry.id] === 'undefined') return entry;
+                    return { ...entry, verified: failedPatch[rowIndex][entry.id] };
+                  });
+                });
 
-          const weekLabel = currentWeekObj.value.replace('week-', 'M');
-          let dateRange = "Minggu Ini";
-          if (currentWeekObj.label) {
-            const parts = currentWeekObj.label.split(':');
-            if (parts.length > 1) dateRange = parts[1].trim();
-          }
+                return {
+                  ...prev,
+                  [teacher.id]: revertedRows,
+                };
+              });
 
-          // Prepare RPH data untuk guru ini sahaja bagi tujuan pre-generation dokumen
-          const teacherRPH = getTeacherWeekGrid(teacher.id);
-          const flatRPH = [];
-          const dayOrder = [0, 1, 2, 3, 4, 5, 6];
-          dayOrder.forEach(dIdx => {
-            if (teacherRPH[dIdx]) {
-              flatRPH.push(...teacherRPH[dIdx]);
+              showPantauRelayError('Batch verification gagal: ' + (response ? response.error : 'Unknown error'));
+              return;
             }
-          });
 
-          // STEP 2: BACKGROUND GENERATION tanpa modal (hanya untuk guru ini)
-          console.log('BACKGROUND: Memulai pre-generation RphDoc untuk guru ' + teacher.name + ' minggu ' + weekLabel);
+            // Process batch results
+            const batchResults = response.data?.batchResults || [];
+            const metrics = response.data?.metrics || {};
+            const successCount = batchResults.filter(r => r.success).length;
+            const failedCount = batchResults.filter(r => !r.success).length;
 
-          if (window.google && window.google.script) {
-            google.script.run
-              .withSuccessHandler((res) => {
-                if (res && res.success) {
-                  console.log('BACKGROUND: Pre-generation selesai untuk ' + teacher.name + ' - ' + res.message);
-                } else {
-                  console.warn('BACKGROUND: Pre-generation gagal - ' + (res ? res.message : 'Unknown error'));
+            console.log('[BATCH_VERIFY_RESULTS] Success: ' + successCount + ', Failed: ' + failedCount + ', Duration: ' + metrics.duration_ms + 'ms');
+
+            // Revert failed items
+            if (failedCount > 0) {
+              const failedIds = batchResults.filter(r => !r.success).map(r => r.rphId);
+              console.log('[BATCH_VERIFY_REVERT] Reverting failed IDs: ' + failedIds.join(', '));
+
+              setRphData((prev) => {
+                const teacherRows = Array.isArray(prev[teacher.id]) ? prev[teacher.id] : [[], [], [], [], [], [], []];
+                const failedPatch = {};
+                changedItems.forEach((item) => {
+                  if (failedIds.includes(item.id)) {
+                    if (!failedPatch[item.dayIndex]) {
+                      failedPatch[item.dayIndex] = {};
+                    }
+                    failedPatch[item.dayIndex][item.id] = !shouldVerifyAll; // Revert
+                  }
+                });
+
+                const revertedRows = teacherRows.map((row, rowIndex) => {
+                  if (!failedPatch[rowIndex]) return row;
+                  return (Array.isArray(row) ? row : []).map((entry) => {
+                    if (!entry || typeof failedPatch[rowIndex][entry.id] === 'undefined') return entry;
+                    return { ...entry, verified: failedPatch[rowIndex][entry.id] };
+                  });
+                });
+
+                return {
+                  ...prev,
+                  [teacher.id]: revertedRows,
+                };
+              });
+
+              showPantauRelayError(
+                failedCount === changedItems.length
+                  ? 'Semua pengesahan bagi guru ini gagal diproses.'
+                  : `${failedCount} pengesahan gagal diproses untuk guru ini.`,
+              );
+            }
+
+            // Show success message
+            if (successCount > 0) {
+              console.log('[BATCH_VERIFY_SUCCESS] ' + successCount + ' pengesahan disimpan dengan berjaya');
+              SweetAlert2.fire({
+                icon: 'success',
+                title: 'Berjaya',
+                html: successCount + ' pengesahan disimpan dengan berjaya untuk guru ' + teacher.name + '.<br>Masa pemprosesan: ' + metrics.duration_ms + 'ms',
+                timer: 2000,
+              });
+            }
+
+            // Log metrics
+            if (metrics) {
+              console.log('[BATCH_VERIFY_METRICS] Success rate: ' + metrics.success_rate + ', Teachers synced: ' + metrics.sync_teachers);
+            }
+          })
+          .withFailureHandler((error) => {
+            console.error('[BATCH_VERIFY_FAILURE] Relay error: ' + error.message);
+
+            // Revert UI on error
+            setRphData((prev) => {
+              const teacherRows = Array.isArray(prev[teacher.id]) ? prev[teacher.id] : [[], [], [], [], [], [], []];
+              const failedPatch = {};
+              changedItems.forEach((item) => {
+                if (!failedPatch[item.dayIndex]) {
+                  failedPatch[item.dayIndex] = {};
                 }
-              })
-              .withFailureHandler((err) => {
-                console.error('BACKGROUND: Pre-generation error - ' + err.message);
-              })
-              .apiPreGenerateRphDocsForWeek(JSON.stringify({
-                weekLabel: weekLabel,
-                weekDateRange: dateRange,
-                teachers: [{
-                  email: teacher.email,
-                  nama_guru: teacher.name
-                }],
-                rphListByTeacher: {
-                  [teacher.email]: flatRPH
-                }
-              }));
-          } else {
-            console.log('BACKGROUND: Skipped (local development mode)');
-          }
-        });
+                failedPatch[item.dayIndex][item.id] = !shouldVerifyAll;
+              });
+
+              const revertedRows = teacherRows.map((row, rowIndex) => {
+                if (!failedPatch[rowIndex]) return row;
+                return (Array.isArray(row) ? row : []).map((entry) => {
+                  if (!entry || typeof failedPatch[rowIndex][entry.id] === 'undefined') return entry;
+                  return { ...entry, verified: failedPatch[rowIndex][entry.id] };
+                });
+              });
+
+              return {
+                ...prev,
+                [teacher.id]: revertedRows,
+              };
+            });
+
+            showPantauRelayError('Batch verification gagal: ' + error.message);
+          })
+          .apiBatchVerifyRPH(batchItems, userData ? JSON.stringify(userData) : undefined);
       };
 
       // Render logic and helpers...
