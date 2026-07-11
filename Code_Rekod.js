@@ -5,6 +5,96 @@
 
 var RPH_IMAGE_TOKEN_REGEX = /^\[\[IMG:([a-zA-Z0-9_-]{20,})\]\]$/;
 
+/**
+ * BUILD EFFECTIVE SCHEDULE LOOKUP (FOR REKOD - Single Teacher)
+ * Transform raw schedules into structured format with explicit date ranges
+ * Output: { byTeacher: { "guru@email.com": [{ scheduleId, startDate, endDate, effectiveSlots: {0:[],1:[],2:[],...} }] }, byTeacherDate: {...} }
+ */
+function buildEffectiveScheduleLookupForRekod_(rawSchedules, teacherEmail) {
+  var result = {
+    byTeacher: {},
+    byTeacherDate: {},
+  };
+
+  if (!Array.isArray(rawSchedules) || rawSchedules.length === 0 || !teacherEmail) {
+    return result;
+  }
+
+  var email = String(teacherEmail).trim().toLowerCase();
+  var dayMap = {
+    AHAD: 0,
+    ISNIN: 1,
+    SELASA: 2,
+    RABU: 3,
+    KHAMIS: 4,
+    JUMAAT: 5,
+    SABTU: 6,
+  };
+
+  var groups = {};
+
+  rawSchedules.forEach(function (row) {
+    if (!Array.isArray(row) || row.length < 9) {
+      return;
+    }
+
+    var startRaw = row[3];
+    var endRaw = row[4];
+
+    var startDate = startRaw instanceof Date ? startRaw : new Date(startRaw);
+    var endDate = endRaw instanceof Date ? endRaw : new Date(endRaw);
+
+    if (isNaN(startDate.getTime()) || isNaN(endDate.getTime())) {
+      return;
+    }
+
+    // Set to noon for consistency
+    startDate.setHours(12, 0, 0, 0);
+    endDate.setHours(12, 0, 0, 0);
+
+    var startYmd = formatDateYMD(startDate);
+    var endYmd = formatDateYMD(endDate);
+    var key = email + '|' + startYmd + '|' + endYmd;
+
+    if (!groups[key]) {
+      groups[key] = {
+        email: email,
+        startDate: startYmd,
+        endDate: endYmd,
+        slots: { 0: [], 1: [], 2: [], 3: [], 4: [], 5: [], 6: [] },
+      };
+    }
+
+    var dayKey = String(row[5] || '')
+      .trim()
+      .toUpperCase();
+    var dayIdx = dayMap[dayKey];
+
+    if (typeof dayIdx !== 'undefined' && dayIdx >= 0 && dayIdx <= 6) {
+      groups[key].slots[dayIdx].push({
+        subject: String(row[6] || ''),
+        className: String(row[7] || ''),
+        time: String(row[8] || ''),
+      });
+    }
+  });
+
+  result.byTeacher[email] = [];
+  Object.keys(groups).forEach(function (key) {
+    var sched = groups[key];
+    result.byTeacher[email].push({
+      scheduleId: key,
+      startDate: sched.startDate,
+      endDate: sched.endDate,
+      effectiveSlots: sched.slots,
+    });
+
+    result.byTeacherDate[key] = sched.slots;
+  });
+
+  return result;
+}
+
 function apiGetRekodRPHData() {
   try {
     var email = Session.getActiveUser().getEmail();
@@ -254,6 +344,9 @@ function apiGetRekodRPHData() {
       });
 
       var result = JSON.parse(jsonStr);
+
+      // Add scheduleLookupData for optimized frontend slot rendering
+      result.scheduleLookupData = buildEffectiveScheduleLookupForRekod_(schedulesRaw, email);
 
       return result;
     } catch (serializeError) {

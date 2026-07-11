@@ -1337,6 +1337,7 @@
       const [forms, setForms] = useState([]);
       const [weeks, setWeeks] = useState(generateWeeks());
       const [schedules, setSchedules] = useState([]);
+      const [scheduleLookupData, setScheduleLookupData] = useState(null);
       const [realCurrentWeek, setRealCurrentWeek] = useState(null);
 
       const sortedTeachers = useMemo(() => {
@@ -1424,7 +1425,7 @@
           : [];
 
         if (schoolDays.length > 0) {
-          let finalDays = schoolDays.map((d, i) => {
+          let finalDays = schoolDays.map((d, indexInWeek) => {
             // d.date is YYYY-MM-DD string from server logic
             const displayDate = formatDisplayDate(d.date, false);
 
@@ -1432,7 +1433,8 @@
               name: d.name, // "AHAD", etc..
               date: displayDate,
               fullDate: d.date, // Store for filtering
-              realDayIdx: (d.dayIdx !== undefined) ? d.dayIdx : i // Use server dayIdx if avail
+              indexInWeek: indexInWeek,                           // INDEX dalam array
+              realDayIdx: (d.dayIdx !== undefined) ? d.dayIdx : indexInWeek // Keep untuk backward compat
             };
           });
 
@@ -1844,135 +1846,229 @@
           : (Array.isArray(weeks) ? weeks.length : 0);
         const wasWeeksRequested = (needWeeksData === true || needWeeksData === undefined);
 
+        // ⏱️ DEFENSIVE TIMEOUT: Prevent forever-stuck UI
+        // If response takes > 30 seconds, force unlock UI and show error
+        const timeoutId = setTimeout(() => {
+          if (isFetchingPemantauanRef.current) {
+            console.error('❌ TIMEOUT: fetchPemantauanData did not complete within 30s');
+            setIsLoading(false);
+            setLoadingStage('complete');
+            isFetchingPemantauanRef.current = false;
+
+            Swal.fire(
+              'Masa Tamat',
+              'Permintaan data pemantauan mengambil masa yang terlalu lama. Sila cuba lagi.',
+              'warning'
+            );
+          }
+        }, 30000);
+
         google.script.run
           .withSuccessHandler((response) => {
-            // ✅ VALIDATION: Check if relay response is successful
-            if (!response || response.success !== true || !response.data) {
-              console.error('Relay response error:', response);
+            // Clear timeout on success
+            clearTimeout(timeoutId);
+
+            try {
+              // ✅ STEP 1: VALIDATION - Check if relay response is successful
+              console.log('[STEP 1] Checking relay response validity...');
+              if (!response || response.success !== true || !response.data) {
+                console.error('[STEP 1] ❌ Relay response invalid:', response);
+                setIsLoading(false);
+                setLoadingStage('complete');
+                isFetchingPemantauanRef.current = false;
+
+                if (response && response.error) {
+                  Swal.fire('Ralat Pemantauan', response.error, 'error');
+                } else {
+                  Swal.fire('Ralat', 'Gagal memuat data pemantauan. Response tidak valid.', 'error');
+                }
+                return;
+              }
+              console.log('[STEP 1] ✓ Response valid');
+
+              const data = response.data;
+              const incomingTeachers = Array.isArray(data.teachers) ? data.teachers : [];
+
+              // ✅ STEP 2: VALIDATE DATA STRUCTURE
+              console.log('[STEP 2] Validating data structure...', {
+                hasTeachers: !!incomingTeachers,
+                teachersCount: incomingTeachers.length,
+                hasRphData: !!data.rphData,
+                rphDataCount: data.rphData ? data.rphData.length : 0
+              });
+
+              if (!Array.isArray(incomingTeachers)) {
+                throw new Error('data.teachers harus array, dapat: ' + typeof incomingTeachers);
+              }
+              if (!Array.isArray(data.rphData)) {
+                throw new Error('data.rphData harus array, dapat: ' + typeof data.rphData);
+              }
+              console.log('[STEP 2] ✓ Data structure valid');
+
+              // ✅ STEP 3: PROCESS WEEKS
+              console.log('[STEP 3] Processing weeks...');
+              if (data.weeks && data.weeks.length > 0) {
+                const normalizedWeeks = window.nRphWeeksCacheUtils.setWeeksCache(data.weeks, { setWithExpiry });
+                setWeeks(normalizedWeeks);
+                console.log('[STEP 3] ✓ Weeks cached:', normalizedWeeks.length);
+
+                if (!wasWeeksRequested && localWeeks && localWeeks.length > 0) {
+                  try {
+                    Swal.fire({
+                      title: 'Data Dikemaskini',
+                      text: 'Senarai minggu telah dikemaskini secara automatik.',
+                      icon: 'info',
+                      toast: true,
+                      position: 'top-end',
+                      timer: 3000,
+                      showConfirmButton: false
+                    });
+                  } catch (e) { }
+                }
+              } else {
+                console.log('[STEP 3] ⓘ No weeks to cache');
+              }
+
+              // ✅ STEP 4: DEBUG LOGGING
+              console.log('[STEP 4] Data structure summary:', {
+                hasData: !!data,
+                hasSchedules: !!data?.schedules,
+                schedulesLength: data?.schedules?.length || 0,
+                hasTeachers: !!data?.teachers,
+                teachersLength: data?.teachers?.length || 0,
+                hasRphData: !!data?.rphData,
+                rphDataLength: data?.rphData?.length || 0,
+                debugFromBackend: data?.debug || 'N/A',
+                subjectsCount: data?.subjects?.length || 0,
+                formsCount: data?.forms?.length || 0
+              });
+
+              // ✅ STEP 5: SET CORE STATES
+              console.log('[STEP 5] Setting core states...');
+              setRealCurrentWeek(data.currentWeek);
+              console.log('[STEP 5.1] ✓ setRealCurrentWeek');
+
+              if (data.subjects) {
+                setSubjects(data.subjects);
+                console.log('[STEP 5.2] ✓ setSubjects');
+              }
+              if (data.forms) {
+                setForms(data.forms);
+                console.log('[STEP 5.3] ✓ setForms');
+              }
+              if (data.schedules) {
+                console.log('[STEP 5.4] Setting schedules to', data.schedules.length, 'rows');
+                setSchedules(data.schedules);
+                console.log('[STEP 5.4] ✓ setSchedules');
+              } else {
+                console.warn('[STEP 5.4] ⚠️ data.schedules is missing or falsy');
+              }
+
+              if (data.scheduleLookupData) {
+                console.log('[STEP 5.5] Setting scheduleLookupData from backend');
+                setScheduleLookupData(data.scheduleLookupData);
+                console.log('[STEP 5.5] ✓ setScheduleLookupData');
+              }
+
+              // ✅ STEP 6: AUTO-SELECT CURRENT WEEK
+              console.log('[STEP 6] Auto-selecting current week...');
+              if (data.currentWeek && isInitialLoad.current) {
+                console.log('[STEP 6] Setting selectedWeek to:', data.currentWeek);
+                setSelectedWeek(data.currentWeek);
+                isInitialLoad.current = false;
+
+                if (weekVal !== data.currentWeek) {
+                  console.log('[STEP 6] Week mismatch - re-fetching for', data.currentWeek);
+                  isFetchingPemantauanRef.current = false;
+                  fetchPemantauanData(data.currentWeek, needWeeksData, true);
+                  return;
+                }
+              }
+              console.log('[STEP 6] ✓ Week selection complete');
+
+              // ✅ STEP 7: TRANSFORM DATA TO GRID
+              console.log('[STEP 7] Transforming RPH data to grid...');
+              const gridData = {};
+
+              // Init grid kosong (Support 0=Ahad ... 6=Sabtu)
+              incomingTeachers.forEach((t, idx) => {
+                if (!t.id) {
+                  console.warn('[STEP 7] ⚠️ Teacher without ID at index', idx, ':', t);
+                  return;
+                }
+                gridData[t.id] = [[], [], [], [], [], [], []];
+              });
+              console.log('[STEP 7.1] ✓ Grid initialized for', Object.keys(gridData).length, 'teachers');
+
+              // Map RPH data to grid
+              let rphProcessed = 0;
+              data.rphData.forEach(r => {
+                if (!r.date) return;
+                try {
+                  // Safe Parsing YYYY-MM-DD local
+                  const parts = r.date.split('-');
+                  if (parts.length !== 3) {
+                    console.warn('[STEP 7.2] Invalid date format:', r.date);
+                    return;
+                  }
+
+                  const localDate = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]));
+                  let dIdx = localDate.getDay();
+
+                  if (dIdx >= 0 && dIdx <= 6) {
+                    if (!gridData[r.teacherEmail]) {
+                      gridData[r.teacherEmail] = [[], [], [], [], [], [], []];
+                    }
+                    gridData[r.teacherEmail][dIdx].push(r);
+                    rphProcessed++;
+                  }
+                } catch (parseErr) {
+                  console.warn('[STEP 7.2] Error processing RPH row:', r, parseErr);
+                }
+              });
+              console.log('[STEP 7.2] ✓ RPH data mapped:', rphProcessed, 'entries');
+
+              // ✅ STEP 8: FINAL STATE UPDATES
+              console.log('[STEP 8] Finalizing state updates...');
+              setRphData(gridData);
+              console.log('[STEP 8.1] ✓ setRphData');
+
+              setTeachers(incomingTeachers);
+              console.log('[STEP 8.2] ✓ setTeachers -', incomingTeachers.length, 'teachers');
+
+              setIsLoading(false);
+              console.log('[STEP 8.3] ✓ setIsLoading(false)');
+
+              setLoadingStage('complete');
+              console.log('[STEP 8.4] ✓ setLoadingStage(complete)');
+
+              isFetchingPemantauanRef.current = false;
+              console.log('[STEP 8.5] ✓ Fetch flag cleared');
+
+              console.log('✅ SUCCESS - fetchPemantauanData completed successfully');
+
+            } catch (handlerErr) {
+              // Error recovery: Even if something fails mid-way, ensure UI is unlocked
+              clearTimeout(timeoutId);
+
+              console.error('❌ ERROR in success handler:', handlerErr);
+              console.error('Stack:', handlerErr.stack);
+
               setIsLoading(false);
               setLoadingStage('complete');
               isFetchingPemantauanRef.current = false;
 
-              if (response && response.error) {
-                Swal.fire('Ralat Pemantauan', response.error, 'error');
-              } else {
-                Swal.fire('Ralat', 'Gagal memuat data pemantauan.', 'error');
-              }
-              return;
+              Swal.fire(
+                'Ralat Pemprosesan Data',
+                'Terjadi ralat semasa memproses data pemantauan: ' + handlerErr.message,
+                'error'
+              );
             }
-
-            const data = response.data;
-            const incomingTeachers = Array.isArray(data.teachers) ? data.teachers : [];
-
-            if (data.weeks && data.weeks.length > 0) {
-              const normalizedWeeks = window.nRphWeeksCacheUtils.setWeeksCache(data.weeks, { setWithExpiry });
-              setWeeks(normalizedWeeks);
-
-              // Jika asalnya kita tak minta (ada dalam LS), tapi server tetap bagi,
-              // bermakna cache server telah dipadam/regenerated.
-              if (!wasWeeksRequested && localWeeks && localWeeks.length > 0) {
-                try {
-                  Swal.fire({
-                    title: 'Data Dikemaskini',
-                    text: 'Senarai minggu telah dikemaskini secara automatik.',
-                    icon: 'info',
-                    toast: true,
-                    position: 'top-end',
-                    timer: 3000,
-                    showConfirmButton: false
-                  });
-                } catch (e) { }
-              }
-            }
-
-            console.log('DEBUG fetchPemantauanData - data received:', {
-              hasData: !!data,
-              hasSchedules: !!data?.schedules,
-              schedulesLength: data?.schedules?.length || 0,
-              schedulesFirstRow: data?.schedules?.[0] || 'N/A',
-              hasTeachers: !!data?.teachers,
-              teachersLength: data?.teachers?.length || 0,
-              hasRphData: !!data?.rphData,
-              rphDataLength: data?.rphData?.length || 0,
-              debugFromBackend: data?.debug || 'N/A',
-              subjectsFromBackend: data?.subjects?.length || 0,
-              formsFromBackend: data?.forms?.length || 0
-            });
-
-            setRealCurrentWeek(data.currentWeek);
-            if (data.subjects) {
-              setSubjects(data.subjects);
-            }
-            if (data.forms) {
-              setForms(data.forms);
-            }
-            if (data.schedules) {
-              console.log('DEBUG: Setting schedules to', data.schedules.length, 'rows');
-              setSchedules(data.schedules);
-            } else {
-              console.warn('WARNING: data.schedules is missing or falsy');
-            }
-
-            // Auto-select current week if just loaded and we are not forcing manual selection
-            // Simple check: if selectedWeek is default (e.g. 'M01') but data says real is 'M20', switch.
-            // But wait, user might have selected something else?
-            // Logic: fetchPemantauanData is called on mount with M42/M01.
-            // If we want to auto-jump on first load:
-            // We can compare against 'weekVal'. Or strict first load flag.
-            // Let's rely on api returning currentWeek and force setting it if this call was initial/empty.
-            // Actually, fetchPemantauanData(selectedWeek) is called.
-
-            // Re-requirement: "Apabila halaman ini dibuka buat pertama kali, pastikan dropdown Minggu yang terpilih secara lalai ialah Minggu semasa."
-            // So we should update selectedWeek here IF it matches the 'calculatedCurrentWeek'.
-            // Or simpler: useEffect on line 577 calls with selectedWeek.
-            // We should change that useEffect to call with null/empty, or let this handler set it.
-
-            if (data.currentWeek && isInitialLoad.current) {
-              setSelectedWeek(data.currentWeek);
-              isInitialLoad.current = false;
-              // We need to re-fetch? Or just use the data?
-              // If 'weekVal' passed to this function was NOT currentWeek, the rphData returned
-              // might be for the WRONG week (since backend filters by weekVal's date).
-              // Solution: If we auto-switch, we must reload data for that new week.
-              if (weekVal !== data.currentWeek) {
-                // Recursively fetch for the correct week
-                isFetchingPemantauanRef.current = false;
-                fetchPemantauanData(data.currentWeek, needWeeksData, true);
-                return;
-              }
-            }
-
-            // Transform Data Flat ke Grid
-            const gridData = {};
-            // Init grid kosong (Support 0=Ahad ... 6=Sabtu)
-            incomingTeachers.forEach(t => {
-              gridData[t.id] = [[], [], [], [], [], [], []];
-            });
-
-            data.rphData.forEach(r => {
-              if (!r.date) return;
-              // Safe Parsing YYYY-MM-DD local
-              const parts = r.date.split('-');
-              // Note: Jan=0 in JS Date
-              const localDate = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]));
-              let dIdx = localDate.getDay();
-
-              if (dIdx >= 0 && dIdx <= 6) {
-                if (!gridData[r.teacherEmail]) {
-                  // Fallback if teacher map inconsistent
-                  gridData[r.teacherEmail] = [[], [], [], [], [], [], []];
-                }
-                gridData[r.teacherEmail][dIdx].push(r);
-              }
-            });
-            // Set rphData dulu supaya render peralihan tidak baca undefined
-            setRphData(gridData);
-            setTeachers(incomingTeachers);
-            setIsLoading(false);
-            setLoadingStage('complete');
-            isFetchingPemantauanRef.current = false;
           })
           .withFailureHandler(e => {
+            // Clear timeout on failure
+            clearTimeout(timeoutId);
+
             console.error('fetchPemantauanData failure:', e);
             setIsLoading(false);
             setLoadingStage('complete');
@@ -2068,6 +2164,30 @@
         return result;
       }, [schedules]);
 
+      // Helper: Get effective slots for a teacher on a specific date from optimized backend data
+      const getEffectiveSlotsForTeacherDate = (teacherId, dateObj, scheduleLookupData) => {
+        if (!scheduleLookupData || !dateObj) return [];
+
+        const teacherSchedules = scheduleLookupData.byTeacher && scheduleLookupData.byTeacher[String(teacherId).toLowerCase()];
+        if (!Array.isArray(teacherSchedules)) return [];
+
+        // Format date as YYYY-MM-DD
+        const dateYmd = dateObj.getFullYear() + '-' +
+          String(dateObj.getMonth() + 1).padStart(2, '0') + '-' +
+          String(dateObj.getDate()).padStart(2, '0');
+        const dayIdx = dateObj.getDay();  // 0-6, Sun-Sat
+
+        const slots = [];
+        teacherSchedules.forEach(sched => {
+          if (dateYmd >= sched.startDate && dateYmd <= sched.endDate) {
+            const daySlots = sched.effectiveSlots[dayIdx] || [];
+            slots.push(...daySlots);
+          }
+        });
+
+        return slots;
+      };
+
       const totalCompleted = useMemo(() => {
         if (isStatisticsMode && statisticsData && statisticsData.statsByTeacher) {
           let totalCount = 0;
@@ -2114,6 +2234,15 @@
               console.log('[VERIFY_DATA] Pengesah Email: ', response.data?.emel_pengesah);
               console.log('[VERIFY_DATA] Tarikh Pengesahan: ', response.data?.tarikh_pengesahan);
               console.log('[VERIFY_READBACK] Readback Success: ', response.data?.verificationReadbackSuccess);
+
+              // Check if all items are verified, and trigger background generation if yes
+              const weekObjForGeneration = weeks.find(w => w.value === selectedWeek);
+              if (weekObjForGeneration) {
+                setTimeout(() => {
+                  console.log('[INDIVIDUAL_VERIFY] Checking if all items verified for teacher ' + teacherId);
+                  checkAndTriggerBackgroundGeneration(teacherId, weekObjForGeneration);
+                }, 300);
+              }
             })
             .catch((error) => {
               console.error('[VERIFY_ERROR] ' + error.message);
@@ -2158,6 +2287,15 @@
                 console.log('[VERIFY_SUCCESS] RPH ' + rphId + ' berjaya disahkan');
                 console.log('[VERIFY_DATA] Pengesah Email: ', response.data?.emel_pengesah);
                 console.log('[VERIFY_DATA] Tarikh Pengesahan: ', response.data?.tarikh_pengesahan);
+
+                // Check if all items are verified, and trigger background generation if yes
+                const weekObjForGeneration = weeks.find(w => w.value === selectedWeek);
+                if (weekObjForGeneration) {
+                  setTimeout(() => {
+                    console.log('[TOGGLE_VERIFY] Checking if all items verified for teacher ' + teacherId);
+                    checkAndTriggerBackgroundGeneration(teacherId, weekObjForGeneration);
+                  }, 300);
+                }
               } else {
                 console.log('[VERIFY_CANCELLED] RPH ' + rphId + ' pengesahan dibatalkan');
               }
@@ -2469,13 +2607,70 @@
 
             // Show success message
             if (successCount > 0) {
-              console.log('[BATCH_VERIFY_SUCCESS] ' + successCount + ' pengesahan disimpan dengan berjaya');
-              SweetAlert2.fire({
-                icon: 'success',
-                title: 'Berjaya',
-                html: successCount + ' pengesahan disimpan dengan berjaya untuk guru ' + teacher.name + '.<br>Masa pemprosesan: ' + metrics.duration_ms + 'ms',
-                timer: 2000,
-              });
+              console.log('[BATCH_VERIFY_SUCCESS] ' + successCount + ' status pengesahan berjaya disimpan bagi ' + teacher.name + ' dalam tempoh ' + (metrics.duration_ms/1000) + 's');
+              try {
+                Swal.fire({
+                  icon: 'success',
+                  title: 'Berjaya', toast: true,
+                  html: successCount + ' status pengesahan RPH berjaya ditetapkan bagi ' + teacher.name + '.',
+                  timer: 3000, showConfirmButton: false, position: 'top-end'
+                });
+              } catch (alertError) {
+                console.warn('[BATCH_VERIFY_SUCCESS_ALERT] Failed to show alert:', alertError);
+              }
+
+              // BACKGROUND: Trigger document generation only if ALL items are now verified (shouldVerifyAll = true)
+              // For unverification (shouldVerifyAll = false), don't trigger generation
+              console.log('[BATCH_VERIFY_BGD_CHECK] shouldVerifyAll=' + shouldVerifyAll + ', selectedWeek=' + selectedWeek + ', weeks.length=' + (Array.isArray(weeks) ? weeks.length : 'undefined'));
+
+              if (shouldVerifyAll) {
+                console.log('[BATCH_VERIFY_BGD_CONDITION] Entering shouldVerifyAll=true block');
+                console.log('[BATCH_VERIFY_BGD_DEBUG] weeks array:', weeks);
+
+                const weekObjForGeneration = Array.isArray(weeks) ? weeks.find(w => w.value === selectedWeek) : null;
+                console.log('[BATCH_VERIFY_BGD_LOOKUP] weekObjForGeneration result:', weekObjForGeneration);
+
+                if (weekObjForGeneration) {
+                  console.log('[BATCH_VERIFY_BGD_FOUND] Found weekObj, scheduling background generation');
+                  setTimeout(() => {
+                    console.log('[BATCH_VERIFY] All items verified, triggering background doc generation after success');
+                    triggerBackgroundDocGeneration(teacher, weekObjForGeneration);
+                  }, 500);
+                } else {
+                  console.warn('[BATCH_VERIFY_BGD_NOTFOUND] Week object not found for selectedWeek=' + selectedWeek);
+                  console.warn('[BATCH_VERIFY_BGD_FALLBACK] Attempting fallback: will use first week or current week');
+
+                  // Fallback: gunakan week pertama atau week yang tersedia
+                  let fallbackWeek = null;
+                  if (Array.isArray(weeks) && weeks.length > 0) {
+                    // Cari week yang match dengan selectedWeek (case-insensitive)
+                    fallbackWeek = weeks.find(w => {
+                      const wValue = String((w && w.value) || '').toLowerCase();
+                      const selValue = String(selectedWeek || '').toLowerCase();
+                      return wValue === selValue || wValue.includes(selValue) || selValue.includes(wValue);
+                    });
+
+                    // Jika masih tidak ketemu, gunakan week pertama
+                    if (!fallbackWeek) {
+                      fallbackWeek = weeks[0];
+                      console.log('[BATCH_VERIFY_BGD_FALLBACK] Using first week:', fallbackWeek);
+                    } else {
+                      console.log('[BATCH_VERIFY_BGD_FALLBACK] Found matching week via fallback:', fallbackWeek);
+                    }
+                  }
+
+                  if (fallbackWeek) {
+                    console.log('[BATCH_VERIFY_BGD_FALLBACK_TRIGGER] Triggering generation with fallback week');
+                    setTimeout(() => {
+                      triggerBackgroundDocGeneration(teacher, fallbackWeek);
+                    }, 500);
+                  } else {
+                    console.error('[BATCH_VERIFY_BGD_FAILED] No weeks available for background generation');
+                  }
+                }
+              } else {
+                console.log('[BATCH_VERIFY] Items unverified, skipping background generation');
+              }
             }
 
             // Log metrics
@@ -2553,7 +2748,7 @@
         });
       };
 
-      const getWeekDate = (week, dayIndex) => {
+      const getWeekDate = (week, indexInWeek) => {
         if (!week) return null;
 
         const parseDateToNoon = (dateValue) => {
@@ -2582,9 +2777,14 @@
           : (Array.isArray(week.days) ? week.days : []);
 
         if (schoolDays.length > 0) {
-          const schoolDay = schoolDays.find(d => Number(d && d.dayIdx) === Number(dayIndex));
-          if (!schoolDay || !schoolDay.date) return null;
-          return parseDateToNoon(schoolDay.date);
+          // FIX: Use DIRECT INDEX instead of .find() on dayIdx
+          if (indexInWeek >= 0 && indexInWeek < schoolDays.length) {
+            const schoolDay = schoolDays[indexInWeek];
+            if (schoolDay && schoolDay.date) {
+              return parseDateToNoon(schoolDay.date);
+            }
+          }
+          return null;  // Don't fallback to offset calculation
         }
 
         // Fallback for legacy payloads with no day metadata.
@@ -2592,13 +2792,17 @@
         if (!baseDate) return null;
 
         const date = new Date(baseDate);
-        date.setDate(date.getDate() + dayIndex);
+        date.setDate(date.getDate() + indexInWeek);
         return date;
       };
 
-      const renderCell = (teacher, dayIndex) => {
+      const renderCell = (teacher, day) => {
+        // day object contains: { name, date, fullDate, indexInWeek, realDayIdx }
+        const indexInWeek = day.indexInWeek;    // For date lookup
+        const dayIndex = day.realDayIdx;         // For data lookups (0-6)
+
         const teacherRPH = getTeacherWeekGrid(teacher.id);
-        const rphListRaw = teacherRPH[dayIndex] || [];
+        const rphListRaw = teacherRPH[dayIndex] || [];  // Use dayIndex for correct data access
         const weekObj = weeks.find(w => w.value === selectedWeek);
 
         // Filter Existing RPH
@@ -2610,40 +2814,48 @@
 
         // Generate Missing Cards
         let missingCards = [];
-        const cellDate = getWeekDate(weekObj, dayIndex);
+        const cellDate = getWeekDate(weekObj, indexInWeek);  // Use indexInWeek for date lookup
 
-        if (cellDate && scheduleLookup.length > 0) {
-          // Find all schedules for this teacher that cover this date
-          const activeScheds = scheduleLookup.filter(s => s.teacherEmail === teacher.id && cellDate >= s.start && cellDate <= s.end);
-
-          activeScheds.forEach(activeSched => {
-            const slots = activeSched.slots[dayIndex] || [];
-            slots.forEach(slot => {
-              // Check if already covered by existing RPH
-              const covered = rphListRaw.some(r => r.subject === slot.subject && r.className === slot.className);
-
-              if (!covered) {
-                // Apply same filters as existing RPH
-                const passSub = filterSubject.length === 0 || filterSubject.includes(slot.subject);
-                const passForm = classNameMatchesFormFilter(slot.className, filterForm);
-
-                if (passSub && passForm) {
-                  // Format date as YYYY-MM-DD
-                  const dateStr = cellDate.getFullYear() + '-' +
-                    String(cellDate.getMonth() + 1).padStart(2, '0') + '-' +
-                    String(cellDate.getDate()).padStart(2, '0');
-
-                  missingCards.push({
-                    id: `missing-${slot.subject}-${slot.className}-${Math.random()}`,
-                    subject: slot.subject,
-                    className: slot.className,
-                    date: dateStr,
-                    status: 'MISSING',
-                    type: 'missing'
-                  });
-                }
-              }
+        if (cellDate) {
+          // NEW: Use optimized scheduleLookupData from backend if available
+          let effectiveSlots = [];
+          if (scheduleLookupData) {
+            effectiveSlots = getEffectiveSlotsForTeacherDate(teacher.id, cellDate, scheduleLookupData);
+          } else if (scheduleLookup.length > 0) {
+            // FALLBACK: Use old scheduleLookup logic if scheduleLookupData not available (backward compat)
+            const activeScheds = scheduleLookup.filter(s => s.teacherEmail === teacher.id && cellDate >= s.start && cellDate <= s.end);
+            activeScheds.forEach(activeSched => {
+              const slots = activeSched.slots[indexInWeek] || [];
+              effectiveSlots.push(...slots);
             });
+          }
+
+          // Process slots into missing cards
+          effectiveSlots.forEach(slot => {
+            // Check if already covered by existing RPH
+            const covered = rphListRaw.some(r => r.subject === slot.subject && r.className === slot.className);
+
+            if (!covered) {
+              // Apply same filters as existing RPH
+              const passSub = filterSubject.length === 0 || filterSubject.includes(slot.subject);
+              const passForm = classNameMatchesFormFilter(slot.className, filterForm);
+
+              if (passSub && passForm) {
+                // Format date as YYYY-MM-DD
+                const dateStr = cellDate.getFullYear() + '-' +
+                  String(cellDate.getMonth() + 1).padStart(2, '0') + '-' +
+                  String(cellDate.getDate()).padStart(2, '0');
+
+                missingCards.push({
+                  id: `missing-${slot.subject}-${slot.className}-${Math.random()}`,
+                  subject: slot.subject,
+                  className: slot.className,
+                  date: dateStr,
+                  status: 'MISSING',
+                  type: 'missing'
+                });
+              }
+            }
           });
         }
 
@@ -2714,12 +2926,199 @@
         `;
       };
 
+      // Helper: Check if ALL items for a teacher are verified, and trigger background generation if so
+      const checkAndTriggerBackgroundGeneration = (teacherId, weekObjToUse) => {
+        if (!teacherId || !weekObjToUse) return;
+
+        const items = getVisibleTeacherVerifiableItems(teacherId);
+        if (items.length === 0) {
+          console.log('[BG_DOC_CHECK] No verifiable items found for teacher ' + teacherId);
+          return;
+        }
+
+        const allVerified = items.every((item) => item.verified);
+        const verifiedCount = items.filter((item) => item.verified).length;
+
+        console.log('[BG_DOC_CHECK] Teacher ' + teacherId + ': ' + verifiedCount + '/' + items.length + ' items verified');
+
+        if (!allVerified) {
+          console.log('[BG_DOC_CHECK] Not all items verified, skipping background generation');
+          return;
+        }
+
+        console.log('[BG_DOC_CHECK] All items verified! Triggering background generation');
+        const teacherObj = sortedTeachers.find(t => t.id === teacherId);
+        if (teacherObj) {
+          triggerBackgroundDocGeneration(teacherObj, weekObjToUse);
+        }
+      };
+
+      // Background Document Generation - triggered after successful batch verification
+      const triggerBackgroundDocGeneration = (teacher, weekObjToUse) => {
+        if (!teacher || !weekObjToUse) return;
+
+        console.log('[BG_DOC_GEN] Starting background doc generation for teacher: ' + teacher.name);
+
+        const cacheKey = `rph_doc_${teacher.id}_${weekObjToUse.value}`;
+        const pendingKey = `rph_doc_pending_${teacher.id}_${weekObjToUse.value}`;
+        const cached = getWithExpiry(cacheKey);
+
+        // Mark as pending so modal knows to wait
+        localStorage.setItem(pendingKey, JSON.stringify({ startTime: new Date().getTime() }));
+
+        // Helper: perform generation if needed
+        const performGeneration = () => {
+          const weekLabel = weekObjToUse.value.replace('week-', 'M');
+          let dateRange = "Minggu Ini";
+          if (weekObjToUse.label) {
+            const parts = weekObjToUse.label.split(':');
+            if (parts.length > 1) dateRange = parts[1].trim();
+          }
+
+          const teacherRPH = getTeacherWeekGrid(teacher.id);
+          const flatRPH = [];
+          const dayOrder = [0, 1, 2, 3, 4, 5, 6];
+          dayOrder.forEach(dIdx => {
+            if (teacherRPH[dIdx]) {
+              flatRPH.push(...teacherRPH[dIdx]);
+            }
+          });
+
+          console.log('[BG_DOC_GEN] Generating document for ' + teacher.name + ' with ' + flatRPH.length + ' RPH items');
+
+          if (!window.google || !window.google.script) {
+            console.warn('[BG_DOC_GEN] google.script.run not available, skipping');
+            return;
+          }
+
+          google.script.run
+            .withSuccessHandler((res) => {
+              if (res && res.success) {
+                console.log('[BG_DOC_GEN] Document generated successfully, caching for ' + teacher.name);
+                setWithExpiry(cacheKey, { url: res.url, id: res.id, name: res.name });
+                console.log('[BG_DOC_GEN] Saved doc ID: ' + res.id + ' to cache');
+                // Clear pending marker
+                localStorage.removeItem(pendingKey);
+              } else {
+                console.warn('[BG_DOC_GEN] Generation failed: ' + (res?.error || 'Unknown error'));
+                // Clear pending marker on failure
+                localStorage.removeItem(pendingKey);
+              }
+            })
+            .withFailureHandler((err) => {
+              console.warn('[BG_DOC_GEN] Background generation error: ' + err.message);
+              // Clear pending marker on error
+              localStorage.removeItem(pendingKey);
+            })
+            .apiGenerateRphDoc(JSON.stringify({
+              teacherEmail: teacher.email,
+              weekLabel: weekLabel,
+              weekDateRange: dateRange,
+              teacherName: teacher.name,
+              rphList: flatRPH
+            }));
+        };
+
+        // If no cache, generate immediately
+        if (!cached) {
+          console.log('[BG_DOC_GEN] No cache found, generating immediately for ' + teacher.name);
+          performGeneration();
+          return;
+        }
+
+        // If cached, verify file exists
+        console.log('[BG_DOC_GEN] Found cache, verifying file exists for ' + teacher.name);
+        google.script.run
+          .withSuccessHandler((res) => {
+            if (res && res.exists) {
+              console.log('[BG_DOC_GEN] File verified, no action needed for ' + teacher.name);
+              // Clear pending marker since file exists and is valid
+              localStorage.removeItem(pendingKey);
+            } else {
+              console.log('[BG_DOC_GEN] File not found in Drive, regenerating for ' + teacher.name);
+              localStorage.removeItem(cacheKey);
+              performGeneration();
+            }
+          })
+          .withFailureHandler((err) => {
+            console.warn('[BG_DOC_GEN] File check error: ' + err.message + ', will regenerate');
+            performGeneration();
+          })
+          .apiCheckFileExists(cached.id || cached.url);
+      };
+
+      // Helper: Wait for background document generation to complete
+      const waitForBackgroundDocGeneration = (teacher, weekObj, maxWaitMs = 30000) => {
+        return new Promise((resolve) => {
+          const pendingKey = `rph_doc_pending_${teacher.id}_${weekObj.value}`;
+          const cacheKey = `rph_doc_${teacher.id}_${weekObj.value}`;
+          const startTime = new Date().getTime();
+
+          const checkPending = () => {
+            const isPending = localStorage.getItem(pendingKey);
+            const cached = getWithExpiry(cacheKey);
+
+            if (!isPending && cached && cached.id) {
+              console.log('[BG_DOC_WAIT] Generation completed, doc ID ready: ' + cached.id);
+              resolve({ ready: true, data: cached });
+              return;
+            }
+
+            const elapsed = new Date().getTime() - startTime;
+            if (elapsed > maxWaitMs) {
+              console.warn('[BG_DOC_WAIT] Timeout waiting for doc generation after ' + elapsed + 'ms');
+              resolve({ ready: false, timeout: true });
+              return;
+            }
+
+            // Still pending, retry after 200ms
+            setTimeout(checkPending, 200);
+          };
+
+          checkPending();
+        });
+      };
+
       // Handle Process Logic (Unified for Download & Send)
       const handleProcessRPH = (teacher, weekObj, forceRetry = false, mode = 'download') => {
         const currentWeekObj = weekObj || weeks.find(w => w.value === selectedWeek);
 
         if (!currentWeekObj) {
           Swal.fire('Ralat', 'Sila pilih minggu terlebih dahulu.', 'error');
+          return;
+        }
+
+        // Check if document is being generated in background
+        const pendingKey = `rph_doc_pending_${teacher.id}_${currentWeekObj.value}`;
+        const isPending = localStorage.getItem(pendingKey);
+
+        if (isPending && !forceRetry) {
+          console.log('[PROCESS_RPH] Document generation in progress, waiting...');
+          setProcessingModalData({
+            status: 'loading',
+            teacher: teacher,
+            weekObj: currentWeekObj,
+            message: 'Menunggu penjanaan dokumen di background...',
+            mode: mode
+          });
+
+          waitForBackgroundDocGeneration(teacher, currentWeekObj).then((result) => {
+            if (result.ready && result.data) {
+              console.log('[PROCESS_RPH] Background generation ready, using cached data');
+              setProcessingModalData({
+                status: 'success',
+                url: result.data.url,
+                id: result.data.id,
+                name: result.data.name,
+                teacher: teacher,
+                weekObj: currentWeekObj,
+                mode: mode
+              });
+            } else {
+              console.log('[PROCESS_RPH] Timeout or error waiting for generation, proceeding with manual generation');
+              handleProcessRPH(teacher, currentWeekObj, true, mode);
+            }
+          });
           return;
         }
 
@@ -2874,16 +3273,18 @@
 
           // Count missing cards for this teacher in selected week
           const weekObj = weeks.find(w => w.value === selectedWeek);
-          if (weekObj && scheduleLookup.length > 0) {
-            for (let dayIndex = 0; dayIndex < 7; dayIndex++) {
-              const cellDate = getWeekDate(weekObj, dayIndex);
-              if (!cellDate) continue;
+          if (weekObj && scheduleLookup.length > 0 && Array.isArray(DAYS)) {
+            DAYS.forEach((day) => {
+              const dayIndex = day.realDayIdx;           // Actual day index (0-6)
+              const indexInWeek = day.indexInWeek;       // Position in DAYS array
+              const cellDate = getWeekDate(weekObj, indexInWeek);  // Use indexInWeek for date
+              if (!cellDate) return;
 
-              const rphListRaw = teacherRPH[dayIndex] || [];
+              const rphListRaw = teacherRPH[dayIndex] || [];  // Use dayIndex for data access
               const activeScheds = scheduleLookup.filter(s => s.teacherEmail === teacher.id && cellDate >= s.start && cellDate <= s.end);
 
               activeScheds.forEach(activeSched => {
-                const slots = activeSched.slots[dayIndex] || [];
+                const slots = activeSched.slots[dayIndex] || [];  // Use dayIndex for slots
                 slots.forEach(slot => {
                   const covered = rphListRaw.some(r => r.subject === slot.subject && r.className === slot.className);
                   if (!covered) {
@@ -2895,7 +3296,7 @@
                   }
                 });
               });
-            }
+            });
           }
 
           return html`
@@ -2963,7 +3364,7 @@
               ${DAYS.map((day, dIdx) => {
                 return html`
                   <td key=${dIdx} className="border-b border-r border-gray-200 p-2 align-top bg-white/50 min-w-[220px]">
-                    ${renderCell(teacher, day.realDayIdx)}
+                    ${renderCell(teacher, day)}
                   </td>
                 `;
               })}

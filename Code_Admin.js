@@ -969,6 +969,8 @@ function validateOwnerRelayAccess_(userInfo, operation) {
     case 'GENERATE_INFRASTRUCTURE_BATCH':
     case 'AUDIT_SYNC_PERMISSIONS':
     case 'RUN_RUNTIME_MAINTENANCE':
+    case 'MANUAL_SYNC_JADUAL_FOR_TEACHER':
+    case 'MANUAL_SYNC_RPH_FOR_TEACHER':
       if (!isPengurus) {
         throw new Error('Akses Ditolak. Hanya Pengurus nizom dibenarkan.');
       }
@@ -2902,11 +2904,45 @@ function dispatchOwnerRelayOperation_(operation, payload, tokenPayload) {
         error: null,
       };
     case 'GET_PEMANTAUAN_DATA':
-      return {
-        success: true,
-        data: buildPemantauanDataAsOwner_(payload.weekValue, payload.needWeeksData, payload.clientWeeksCount),
-        error: null,
-      };
+      try {
+        var pemantauanData = buildPemantauanDataAsOwner_(
+          payload.weekValue,
+          payload.needWeeksData,
+          payload.clientWeeksCount,
+        );
+
+        // Validate response structure
+        if (!pemantauanData || typeof pemantauanData !== 'object') {
+          throw new Error('buildPemantauanDataAsOwner_ returned invalid data type: ' + typeof pemantauanData);
+        }
+
+        if (!Array.isArray(pemantauanData.teachers)) {
+          throw new Error('pemantauanData.teachers is not an array: ' + typeof pemantauanData.teachers);
+        }
+
+        if (DEBUG_LOGS_ENABLED) {
+          Logger.log(
+            '[GET_PEMANTAUAN_DATA] ✓ Data valid. Teachers: ' +
+              pemantauanData.teachers.length +
+              ', Schedules: ' +
+              (pemantauanData.schedules ? pemantauanData.schedules.length : 0) +
+              ', RPH: ' +
+              (pemantauanData.rphData ? pemantauanData.rphData.length : 0),
+          );
+        }
+
+        return {
+          success: true,
+          data: pemantauanData,
+          error: null,
+        };
+      } catch (buildErr) {
+        if (DEBUG_LOGS_ENABLED) {
+          Logger.log('[GET_PEMANTAUAN_DATA] ❌ ERROR: ' + buildErr.toString());
+          Logger.log('[GET_PEMANTAUAN_DATA] Stack: ' + buildErr.stack);
+        }
+        throw buildErr; // Re-throw untuk doPost try-catch
+      }
     case 'GET_PEMANTAUAN_STATISTICS':
       return {
         success: true,
@@ -2968,6 +3004,16 @@ function dispatchOwnerRelayOperation_(operation, payload, tokenPayload) {
       return { success: true, data: generateInfrastructureBatchAsOwner_(payload), error: null };
     case 'AUDIT_SYNC_PERMISSIONS':
       return { success: true, data: auditAndSyncPermissionsAsOwner_(), error: null };
+    case 'MANUAL_SYNC_JADUAL_FOR_TEACHER':
+      if (typeof syncTeacherJadualAsOwner_ !== 'function') {
+        throw new Error('Fungsi syncTeacherJadualAsOwner_ tidak ditemui dalam deployment owner relay.');
+      }
+      return { success: true, data: syncTeacherJadualAsOwner_(payload), error: null };
+    case 'MANUAL_SYNC_RPH_FOR_TEACHER':
+      if (typeof syncTeacherRphAsOwner_ !== 'function') {
+        throw new Error('Fungsi syncTeacherRphAsOwner_ tidak ditemui dalam deployment owner relay.');
+      }
+      return { success: true, data: syncTeacherRphAsOwner_(payload), error: null };
     case 'RUN_RUNTIME_MAINTENANCE':
       // IMPORTANT: Pass tokenPayload.user for proper owner relay permission validation
       // This ensures ensurePengurusNizomAccess_ validates the token user (Pengurus),

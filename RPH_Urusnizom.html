@@ -214,7 +214,9 @@
         Save: () => html`<svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" /></svg>`,
         Calendar: () => html`<svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>`,
         OpenLink: () => html`<svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M14 3h7v7m0-7L10 14" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 5h6M5 5v14h14v-6" /></svg>`,
-        X: () => html`<svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" /></svg>`
+        X: () => html`<svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" /></svg>`,
+        Sync: () => html`<svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" /></svg>`,
+        FileText: () => html`<svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>`
       };
 
       // --- COMPONENTS ---
@@ -260,9 +262,11 @@
         ownerRelayDebugEnabled,
         ownerRelayLoading,
         maintenanceLoadingKey,
+        batchSyncLoadingKey,
         handleOwnerRelayDebugToggle,
         handleOwnerRelayStatusCheck,
         handleRuntimeMaintenance,
+        handleBatchSyncAllTeachers,
       }) {
         return html`
         <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-8 animate-fade-in max-w-4xl mx-auto">
@@ -307,21 +311,63 @@
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <button
                 onClick=${() => handleRuntimeMaintenance('syncDeployment')}
-                disabled=${!!maintenanceLoadingKey}
+                disabled=${!!maintenanceLoadingKey || !!batchSyncLoadingKey}
                 className="px-4 py-3 rounded-xl text-sm font-semibold border border-slate-300 text-slate-700 bg-white hover:bg-slate-50 transition-colors disabled:opacity-60 disabled:cursor-not-allowed">
                 ${maintenanceLoadingKey === 'syncDeployment' ? 'Menyelaras...' : 'Sync URL Deploy'}
               </button>
               <button
                 onClick=${() => handleRuntimeMaintenance('refreshCaches')}
-                disabled=${!!maintenanceLoadingKey}
+                disabled=${!!maintenanceLoadingKey || !!batchSyncLoadingKey}
                 className="px-4 py-3 rounded-xl text-sm font-semibold border border-slate-300 text-slate-700 bg-white hover:bg-slate-50 transition-colors disabled:opacity-60 disabled:cursor-not-allowed">
                 ${maintenanceLoadingKey === 'refreshCaches' ? 'Menyegar...' : 'Refresh Semua Cache'}
               </button>
               <button
                 onClick=${() => handleRuntimeMaintenance('postRedeploy')}
-                disabled=${!!maintenanceLoadingKey}
+                disabled=${!!maintenanceLoadingKey || !!batchSyncLoadingKey}
                 className="px-4 py-3 rounded-xl text-sm font-semibold border border-indigo-300 text-indigo-700 bg-indigo-50 hover:bg-indigo-100 transition-colors disabled:opacity-60 disabled:cursor-not-allowed">
                 ${maintenanceLoadingKey === 'postRedeploy' ? 'Memproses...' : 'Pasca Redeploy Penuh'}
+              </button>
+            </div>
+          </div>
+
+          <div className="mt-8 border-t border-slate-200 pt-6">
+            <div className="flex flex-col gap-2 mb-4">
+              <h4 className="text-base font-bold text-slate-800">Sync Manual Semua Guru</h4>
+              <p className="text-sm text-slate-500">
+                Sinkronkan data Jadual atau RPH untuk SEMUA guru sekaligus dari private sheets mereka ke Master Sheet.
+                <br />
+                <strong>Kes Penggunaan:</strong> Selepas incident, selepas batch deployment, atau untuk reconciliation berkala.
+                <br />
+                <strong>Catatan:</strong> Jika anda hanya perlu sync seorang guru tertentu, gunakan butang Sync di dalam bahagian "Pengurusan Guru" di tab atas.
+                <br />
+                ⚠️ <strong>Hanya satu proses boleh berjalan pada satu-satu masa</strong> - tunggu hingga selesai sebelum memulai proses lain.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <button
+                onClick=${() => handleBatchSyncAllTeachers('jadual')}
+                disabled=${!!batchSyncLoadingKey || !!maintenanceLoadingKey}
+                className="px-4 py-3 rounded-xl text-sm font-semibold border border-blue-300 text-blue-700 bg-blue-50 hover:bg-blue-100 transition-colors disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2">
+                ${batchSyncLoadingKey === 'jadual' ? html`
+                  <div className="animate-spin h-4 w-4 border-2 border-blue-700 border-t-transparent rounded-full"></div>
+                  <span>Menyelaraskan Jadual...</span>
+                ` : html`
+                  <${Icons.Sync} />
+                  <span>Sync Jadual Semua Guru</span>
+                `}
+              </button>
+              <button
+                onClick=${() => handleBatchSyncAllTeachers('rph')}
+                disabled=${!!batchSyncLoadingKey || !!maintenanceLoadingKey}
+                className="px-4 py-3 rounded-xl text-sm font-semibold border border-purple-300 text-purple-700 bg-purple-50 hover:bg-purple-100 transition-colors disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2">
+                ${batchSyncLoadingKey === 'rph' ? html`
+                  <div className="animate-spin h-4 w-4 border-2 border-purple-700 border-t-transparent rounded-full"></div>
+                  <span>Menyelaraskan RPH...</span>
+                ` : html`
+                  <${Icons.Sync} />
+                  <span>Sync RPH Semua Guru</span>
+                `}
               </button>
             </div>
           </div>
@@ -1020,6 +1066,12 @@
         const [infraQueue, setInfraQueue] = useState([]); // Array of emails to process
         const [isProcessingInfra, setIsProcessingInfra] = useState(false);
 
+        // Queue System for Sync Operations (Sequential Processing)
+        const [syncQueue, setSyncQueue] = useState([]); // Array of { type: 'jadual'|'rph', email: string }
+        const [isSyncProcessing, setIsSyncProcessing] = useState(false);
+        const [syncProgressMap, setSyncProgressMap] = useState({}); // { 'jadual_email' | 'rph_email': true }
+        const [syncRunStats, setSyncRunStats] = useState({ queued: 0, success: 0, error: 0, active: false });
+
         // Process Queue Effect - Update state after infra generation
         useEffect(() => {
           // Ifqueue empty, not processing, and map has entries -> all done
@@ -1056,6 +1108,136 @@
               });
           }
         }, [infraQueue, isProcessingInfra, infraLoadingMap]);
+
+        // Process Sync Queue Effect - Sequential processing for Jadual & RPH sync
+        useEffect(() => {
+          // If queue empty, not processing, and has progress entries -> all done
+          if (syncQueue.length === 0 && !isSyncProcessing && Object.keys(syncProgressMap).length > 0) {
+            const summary = syncRunStats || { queued: 0, success: 0, error: 0, active: false };
+            setSyncProgressMap({});
+
+            if (summary.error > 0) {
+              Swal.fire({
+                icon: 'warning',
+                title: 'Sinkronisasi Selesai Dengan Ralat',
+                html: `<div style="text-align:left; font-size:14px;">
+                  <p>Jumlah operasi: <strong>${summary.queued}</strong></p>
+                  <p>Berjaya: <strong style="color:#166534;">${summary.success}</strong></p>
+                  <p>Gagal: <strong style="color:#b91c1c;">${summary.error}</strong></p>
+                  <p style="margin-top:10px; color:#475569;">Sila semak ralat di atas dan ulang operasi yang gagal.</p>
+                </div>`,
+                position: 'top',
+                confirmButtonText: 'Faham',
+              });
+            } else {
+              Swal.fire({
+                icon: 'success',
+                title: 'Selesai',
+                text: `Semua operasi sinkronisasi selesai (${summary.success}/${summary.queued} berjaya).`,
+                position: 'bottom-end',
+                timer: 3000,
+                timerProgressBar: true,
+                showConfirmButton: false
+              });
+            }
+
+            setSyncRunStats({ queued: 0, success: 0, error: 0, active: false });
+            return;
+          }
+
+          // If items in queue and not processing, start next
+          if (syncQueue.length > 0 && !isSyncProcessing) {
+            const operation = syncQueue[0]; // { type: 'jadual'|'rph', email: string }
+            const progressKey = `${operation.type}_${operation.email}`;
+            const typeLabel = operation.type === 'jadual' ? 'Jadual' : 'RPH';
+
+            setIsSyncProcessing(true);
+
+            if (!window.google || !window.google.script) {
+              Swal.fire({
+                icon: 'warning',
+                title: 'Dev Mode',
+                text: `Sync ${operation.type} tidak tersedia dalam dev mode`,
+                position: 'center'
+              });
+              setSyncQueue(prev => prev.slice(1));
+              setIsSyncProcessing(false);
+              return;
+            }
+
+            const apiMethod = operation.type === 'jadual'
+              ? 'apiManualSyncJadualForTeacher'
+              : 'apiManualSyncRphForTeacher';
+
+            google.script.run
+              .withSuccessHandler((response) => {
+                // ERRORS: Show as prominent Swal at top
+                if (response && !response.success) {
+                  const errorMsg = (response && response.error) || `Ralat memulai sync ${typeLabel}`;
+                  const errorDetails = (response && response.details) ? `\n\nTarikh: ${new Date().toLocaleString('ms-MY')}` : '';
+
+                  setSyncRunStats(prev => ({ ...prev, error: prev.error + 1 }));
+
+                  Swal.fire({
+                    icon: 'error',
+                    title: '❌ Sinkronisasi Gagal',
+                    html: `<div style="text-align:left; font-size:14px;">
+                      <p><strong>${typeLabel} untuk:</strong> ${operation.email}</p>
+                      <p><strong>Ralat:</strong></p>
+                      <pre style="background:#fee; padding:10px; border-radius:5px; overflow-x:auto; text-align:left; font-size:12px;">${errorMsg}</pre>
+                      <p style="color:#666; font-size:12px; margin-top:10px;">${errorDetails}</p>
+                    </div>`,
+                    position: 'top',
+                    confirmButtonText: 'Faham',
+                    allowOutsideClick: false,
+                    allowEscapeKey: false
+                  });
+                }
+                // SUCCESS: Show as Toast at bottom
+                else if (response && response.success) {
+                  const message = (response.message) || `${typeLabel} berjaya disinkronisasi`;
+                  setSyncRunStats(prev => ({ ...prev, success: prev.success + 1 }));
+                  Toast.fire({
+                    icon: 'success',
+                    title: message,
+                    timer: 2000
+                  });
+                }
+
+                // Move to next item in queue
+                setSyncProgressMap(prev => ({ ...prev, [progressKey]: false }));
+                setSyncQueue(prev => prev.slice(1));
+                setIsSyncProcessing(false);
+              })
+              .withFailureHandler((err) => {
+                // COMMUNICATION ERROR: Show as prominent Swal at top
+                const errorMsg = err && err.message ? err.message : 'Ralat komunikasi dengan server';
+
+                setSyncRunStats(prev => ({ ...prev, error: prev.error + 1 }));
+
+                Swal.fire({
+                  icon: 'error',
+                  title: '❌ Ralat Komunikasi',
+                  html: `<div style="text-align:left; font-size:14px;">
+                    <p><strong>${typeLabel} untuk:</strong> ${operation.email}</p>
+                    <p><strong>Ralat:</strong></p>
+                    <pre style="background:#fee; padding:10px; border-radius:5px; overflow-x:auto; text-align:left; font-size:12px;">${errorMsg}</pre>
+                    <p style="color:#666; font-size:12px; margin-top:10px;">Tarikh: ${new Date().toLocaleString('ms-MY')}</p>
+                  </div>`,
+                  position: 'top',
+                  confirmButtonText: 'Faham',
+                  allowOutsideClick: false,
+                  allowEscapeKey: false
+                });
+
+                // Move to next item in queue
+                setSyncProgressMap(prev => ({ ...prev, [progressKey]: false }));
+                setSyncQueue(prev => prev.slice(1));
+                setIsSyncProcessing(false);
+              })
+            [apiMethod](operation.email);
+          }
+        }, [syncQueue, isSyncProcessing, syncProgressMap, syncRunStats]);
 
         // Fetch Data
         useEffect(() => {
@@ -1204,6 +1386,32 @@
                 });
             }
           });
+        };
+
+        const handleSyncJadual = (email) => {
+          const progressKey = `jadual_${email}`;
+          setSyncRunStats(prev => ({
+            queued: prev.queued + 1,
+            success: prev.active ? prev.success : 0,
+            error: prev.active ? prev.error : 0,
+            active: true,
+          }));
+          setSyncProgressMap(prev => ({ ...prev, [progressKey]: true }));
+          setSyncQueue(prev => [...prev, { type: 'jadual', email }]);
+          Toast.fire({ icon: 'info', title: `Jadual untuk ${email} ditambah ke antrian...` });
+        };
+
+        const handleSyncRph = (email) => {
+          const progressKey = `rph_${email}`;
+          setSyncRunStats(prev => ({
+            queued: prev.queued + 1,
+            success: prev.active ? prev.success : 0,
+            error: prev.active ? prev.error : 0,
+            active: true,
+          }));
+          setSyncProgressMap(prev => ({ ...prev, [progressKey]: true }));
+          setSyncQueue(prev => [...prev, { type: 'rph', email }]);
+          Toast.fire({ icon: 'info', title: `RPH untuk ${email} ditambah ke antrian...` });
         };
 
         const registerTeacher = (e) => {
@@ -1434,9 +1642,31 @@
                         </td>
 
                         <td className="p-4 text-right">
-                          <button onClick=${() => handleDelete(t.email)} className="text-slate-300 hover:text-rose-500 transition-colors p-1">
-                            <${Icons.Trash} />
-                          </button>
+                          <div className="flex items-center gap-2 justify-end">
+                            <button
+                              onClick=${() => handleSyncJadual(t.email)}
+                              disabled=${hasPendingInfra(t) || syncProgressMap[`jadual_${t.email}`]}
+                              title=${syncProgressMap[`jadual_${t.email}`] ? 'Sedang memproses Jadual...' : 'Sync Jadual ke Master Sheet'}
+                              className="text-slate-400 hover:text-blue-600 disabled:opacity-40 disabled:cursor-not-allowed transition-colors p-1">
+                              ${syncProgressMap[`jadual_${t.email}`]
+            ? html`<div className="animate-spin h-4 w-4 border-2 border-blue-600 border-t-transparent rounded-full"></div>`
+            : html`<${Icons.FileText} />`
+          }
+                            </button>
+                            <button
+                              onClick=${() => handleSyncRph(t.email)}
+                              disabled=${hasPendingInfra(t) || syncProgressMap[`rph_${t.email}`]}
+                              title=${syncProgressMap[`rph_${t.email}`] ? 'Sedang memproses RPH...' : 'Sync RPH ke Master Sheet'}
+                              className="text-slate-400 hover:text-purple-600 disabled:opacity-40 disabled:cursor-not-allowed transition-colors p-1">
+                              ${syncProgressMap[`rph_${t.email}`]
+            ? html`<div className="animate-spin h-4 w-4 border-2 border-purple-600 border-t-transparent rounded-full"></div>`
+            : html`<${Icons.Sync} />`
+          }
+                            </button>
+                            <button onClick=${() => handleDelete(t.email)} className="text-slate-300 hover:text-rose-500 transition-colors p-1">
+                              <${Icons.Trash} />
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     `)}
@@ -1540,6 +1770,7 @@
         const [ownerRelayDebugEnabled, setOwnerRelayDebugEnabled] = useState(false);
         const [ownerRelayLoading, setOwnerRelayLoading] = useState(false);
         const [maintenanceLoadingKey, setMaintenanceLoadingKey] = useState('');
+        const [batchSyncLoadingKey, setBatchSyncLoadingKey] = useState(''); // 'jadual' | 'rph' | ''
 
         useEffect(() => {
           let active = true;
@@ -1673,6 +1904,64 @@
           }
         };
 
+        const handleBatchSyncAllTeachers = async (syncType) => {
+          // syncType: 'jadual' | 'rph'
+          try {
+            setBatchSyncLoadingKey(syncType);
+
+            const apiMethod = syncType === 'jadual'
+              ? 'adminManualSyncAllTeachersJadual'
+              : 'adminManualSyncAllTeachersRph';
+
+            const response = await callGasFunction(apiMethod);
+
+            if (!response || response.success !== true) {
+              const errMsg = (response && response.error) || `Ralat sync ${syncType} semua guru`;
+              throw new Error(errMsg);
+            }
+
+            // Paparkan hasil dengan Swal
+            const result = response.data || response;
+            const syncTypeLabel = syncType === 'jadual' ? 'Jadual' : 'RPH';
+            const hasErrors = (result.errors && result.errors.length > 0) || result.errorCount > 0;
+
+            if (hasErrors) {
+              const errorList = (result.errors || []).map(e => `<li>${e.email || e.name}: ${e.error}</li>`).join('');
+              const errorHtml = errorList ? `<ul style="text-align:left; margin-top:0.5rem;">${errorList}</ul>` : '';
+
+              Swal.fire({
+                icon: 'warning',
+                title: `Sync ${syncTypeLabel} Semua Guru - Selesai Dengan Ralat`,
+                html: `<div style="text-align:left; font-size:13px; line-height:1.6;">
+                  <p><strong>Jumlah guru diproses:</strong> ${result.successCount + result.errorCount}</p>
+                  <p><strong style="color:#166534;">Berjaya:</strong> ${result.successCount}</p>
+                  <p><strong style="color:#b91c1c;">Gagal:</strong> ${result.errorCount}</p>
+                  ${errorHtml ? `<p style="margin-top:1rem;"><strong>Ralat:</strong>${errorHtml}</p>` : ''}
+                </div>`,
+                confirmButtonText: 'Faham',
+                didOpen: (modal) => { modal.style.zIndex = '10001'; }
+              });
+            } else {
+              Swal.fire({
+                icon: 'success',
+                title: `Sync ${syncTypeLabel} Semua Guru - Berjaya`,
+                html: `<div style="text-align:left; font-size:13px;">
+                  <p><strong>Jumlah guru:</strong> ${result.successCount}</p>
+                  <p><strong>Status:</strong> Semua sync berjaya tanpa ralat.</p>
+                </div>`,
+                confirmButtonText: 'OK',
+                position: 'center',
+                didOpen: (modal) => { modal.style.zIndex = '10001'; }
+              });
+            }
+          } catch (err) {
+            const errMsg = err.message || 'Ralat semasa sync semua guru.';
+            Toast.fire({ icon: 'error', title: errMsg });
+          } finally {
+            setBatchSyncLoadingKey('');
+          }
+        };
+
         const handleRuntimeMaintenance = async (mode) => {
           const payloadByMode = {
             syncDeployment: {
@@ -1789,9 +2078,11 @@
                 ownerRelayDebugEnabled=${ownerRelayDebugEnabled}
                 ownerRelayLoading=${ownerRelayLoading}
                 maintenanceLoadingKey=${maintenanceLoadingKey}
+                batchSyncLoadingKey=${batchSyncLoadingKey}
                 handleOwnerRelayDebugToggle=${handleOwnerRelayDebugToggle}
                 handleOwnerRelayStatusCheck=${handleOwnerRelayStatusCheck}
                 handleRuntimeMaintenance=${handleRuntimeMaintenance}
+                handleBatchSyncAllTeachers=${handleBatchSyncAllTeachers}
               />
             `}
           </div>

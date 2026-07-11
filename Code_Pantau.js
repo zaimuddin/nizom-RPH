@@ -244,6 +244,100 @@ function resolvePantauWeekNumber_(weekObj) {
   return match ? String(Number(match[1])) : value;
 }
 
+/**
+ * BUILD EFFECTIVE SCHEDULE LOOKUP
+ * Transform raw schedules into structured format per teacher with explicit date ranges
+ * Output: { byTeacher: { "guru@email.com": [{ scheduleId, startDate, endDate, effectiveSlots: {0:[],1:[],2:[],...} }] }, byTeacherDate: {...} }
+ */
+function buildEffectiveScheduleLookup_(rawSchedules, weeks) {
+  var result = {
+    byTeacher: {},
+    byTeacherDate: {},
+  };
+
+  if (!Array.isArray(rawSchedules) || rawSchedules.length === 0) {
+    return result;
+  }
+
+  var dayMap = {
+    AHAD: 0,
+    ISNIN: 1,
+    SELASA: 2,
+    RABU: 3,
+    KHAMIS: 4,
+    JUMAAT: 5,
+    SABTU: 6,
+  };
+
+  var groups = {};
+
+  rawSchedules.forEach(function (row) {
+    if (!Array.isArray(row) || row.length < 9) {
+      return;
+    }
+
+    var email = String(row[1] || '')
+      .trim()
+      .toLowerCase();
+    var startRaw = row[3];
+    var endRaw = row[4];
+
+    if (!email) {
+      return;
+    }
+
+    var startDate = parsePantauDateToLocalNoon_(startRaw, false);
+    var endDate = parsePantauDateToLocalNoon_(endRaw, true);
+
+    if (!startDate || !endDate) {
+      return;
+    }
+
+    var startYmd = formatDateYMD(startDate);
+    var endYmd = formatDateYMD(endDate);
+    var key = email + '|' + startYmd + '|' + endYmd;
+
+    if (!groups[key]) {
+      groups[key] = {
+        email: email,
+        startDate: startYmd,
+        endDate: endYmd,
+        slots: { 0: [], 1: [], 2: [], 3: [], 4: [], 5: [], 6: [] },
+      };
+    }
+
+    var dayKey = String(row[5] || '')
+      .trim()
+      .toUpperCase();
+    var dayIdx = dayMap[dayKey];
+
+    if (typeof dayIdx !== 'undefined' && dayIdx >= 0 && dayIdx <= 6) {
+      groups[key].slots[dayIdx].push({
+        subject: String(row[6] || ''),
+        className: String(row[7] || ''),
+        time: String(row[8] || ''),
+      });
+    }
+  });
+
+  Object.keys(groups).forEach(function (key) {
+    var sched = groups[key];
+    if (!result.byTeacher[sched.email]) {
+      result.byTeacher[sched.email] = [];
+    }
+    result.byTeacher[sched.email].push({
+      scheduleId: key,
+      startDate: sched.startDate,
+      endDate: sched.endDate,
+      effectiveSlots: sched.slots,
+    });
+
+    result.byTeacherDate[key] = sched.slots;
+  });
+
+  return result;
+}
+
 function apiGetPemantauanStatistics(payloadJson, userInfoJson) {
   return apiRelayOwnerOperation(
     JSON.stringify({
@@ -311,14 +405,36 @@ function buildPemantauanDataAsOwner_(weekValue, needWeeksData, clientWeeksCount)
 
   var sheetGuru = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('SenaraiGuru');
   var rawGuru = sheetGuru ? sheetGuru.getDataRange().getValues().slice(1) : [];
-  var teachers = rawGuru.map(function (r) {
-    return {
-      id: r[0],
-      name: r[1],
-      role: r[3],
-      email: r[0],
-    };
-  });
+
+  if (DEBUG_LOGS_ENABLED) {
+    Logger.log('buildPemantauanDataAsOwner_: rawGuru rows: ' + rawGuru.length);
+  }
+
+  var teachers = rawGuru
+    .filter(function (r) {
+      // Filter out inactive teachers (aktif field at r[11])
+      // Field adalah checkbox: "ya" = aktif, kosong/tiada = tidak aktif
+      var isActive = String(r[11] || '').toLowerCase() === 'ya';
+      if (DEBUG_LOGS_ENABLED && !isActive) {
+        Logger.log('Filtering out inactive teacher: ' + r[0] + ' (aktif=' + r[11] + ')');
+      }
+      return isActive;
+    })
+    .map(function (r) {
+      return {
+        id: String(r[0] || ''),
+        name: String(r[1] || ''),
+        role: String(r[3] || ''),
+        email: String(r[0] || ''),
+      };
+    })
+    .filter(function (t) {
+      return !!t.id && !!t.email;
+    });
+
+  if (DEBUG_LOGS_ENABLED) {
+    Logger.log('buildPemantauanDataAsOwner_: filtered teachers count: ' + teachers.length);
+  }
 
   var teacherNameByEmail = {};
   teachers.forEach(function (t) {
@@ -407,6 +523,7 @@ function buildPemantauanDataAsOwner_(weekValue, needWeeksData, clientWeeksCount)
     teachers: teachers,
     rphData: rphEntries,
     schedules: JSON.parse(JSON.stringify(rawSchedules)),
+    scheduleLookupData: buildEffectiveScheduleLookup_(rawSchedules, weeks),
     subjects: dynamicSubjects,
     forms: dynamicForms,
     debug: {
@@ -438,7 +555,21 @@ function buildPemantauanStatisticsAsOwner_(payloadJson) {
 
   var sheetGuru = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('SenaraiGuru');
   var rawGuru = sheetGuru ? sheetGuru.getDataRange().getValues().slice(1) : [];
+
+  if (DEBUG_LOGS_ENABLED) {
+    Logger.log('buildPemantauanStatisticsAsOwner_: rawGuru rows: ' + rawGuru.length);
+  }
+
   var teachers = rawGuru
+    .filter(function (r) {
+      // Filter out inactive teachers (aktif field at r[11])
+      // Field adalah checkbox: "ya" = aktif, kosong/tiada = tidak aktif
+      var isActive = String(r[11] || '').toLowerCase() === 'ya';
+      if (DEBUG_LOGS_ENABLED && !isActive) {
+        Logger.log('Filtering out inactive teacher in stats: ' + r[0] + ' (aktif=' + r[11] + ')');
+      }
+      return isActive;
+    })
     .map(function (r) {
       return {
         id: String(r[0] || ''),
@@ -448,8 +579,12 @@ function buildPemantauanStatisticsAsOwner_(payloadJson) {
       };
     })
     .filter(function (t) {
-      return !!t.id;
+      return !!t.id && !!t.email;
     });
+
+  if (DEBUG_LOGS_ENABLED) {
+    Logger.log('buildPemantauanStatisticsAsOwner_: filtered teachers count: ' + teachers.length);
+  }
 
   var statsByTeacher = {};
   teachers.forEach(function (teacher) {

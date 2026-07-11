@@ -365,6 +365,7 @@ function loadUserInfoFromSheet(email) {
           ia_pengurus_nizom: String(row[8]).toLowerCase() === 'ya',
           ia_pelawat: String(row[9]).toLowerCase() === 'ya',
           tema_ui: normalizeTemaUIKey(row[10]),
+          aktif: String(row[11]).toLowerCase() === 'ya',
           id_gsheet_rph: row[12],
           id_gdrive_folder: row[13],
           // NO heavy data here (schedulesSummary, school info, etc.)
@@ -489,6 +490,59 @@ function refreshUserInfoCache(email) {
 }
 
 /**
+ * Get user info for specific email (untuk email notifications, etc)
+ * Menggunakan cache jika tersedia, fallback ke sheet
+ *
+ * @param {string} email - User email
+ * @returns {object} User information object { name: ..., email: ..., authorized: ... }
+ */
+function getUserInfoForEmail(email) {
+  if (!email) {
+    return {
+      name: 'Guru',
+      email: 'unknown',
+      authorized: false,
+    };
+  }
+
+  try {
+    // Try cache first
+    var cacheKey = getUserInfoCacheKey(email);
+    var cached = robustCacheGet(cacheKey, function () {
+      // Fallback: load from sheet
+      try {
+        return loadUserInfoFromSheet(email);
+      } catch (e) {
+        Logger.log('getUserInfoForEmail: Container access failed: ' + e.toString());
+        return null;
+      }
+    });
+
+    if (cached && cached.authorized) {
+      return {
+        name: cached.nama_guru || 'Guru',
+        email: email,
+        authorized: true,
+      };
+    }
+
+    // If not found, return default
+    return {
+      name: 'Guru',
+      email: email,
+      authorized: false,
+    };
+  } catch (e) {
+    Logger.log('Error getting user info for email ' + email + ': ' + e.message);
+    return {
+      name: 'Guru',
+      email: email,
+      authorized: false,
+    };
+  }
+}
+
+/**
  * Refresh user info cache for ALL users (Admin function)
  * Call this to populate caches for all teachers
  * Should be run after system deployment or major updates
@@ -537,6 +591,7 @@ function refreshAllUserCaches() {
           ia_pengurus_nizom: String(row[8]).toLowerCase() === 'ya',
           ia_pelawat: String(row[9]).toLowerCase() === 'ya',
           tema_ui: normalizeTemaUIKey(row[10]),
+          aktif: String(row[11]).toLowerCase() === 'ya',
           id_gsheet_rph: row[12],
           id_gdrive_folder: row[13],
         };
@@ -2950,7 +3005,7 @@ function queueJadualSync(email, scheduleName, startDate, endDate, dayGroups) {
   try {
     var timestamp = new Date().getTime();
     var randomId = Math.random().toString(36).substring(2, 9); // 7 char random
-    var queueKey = 'QUEUE_' + timestamp + '_' + randomId;
+    var queueKey = 'QUEUE_JADUAL_' + timestamp + '_' + randomId;
 
     var queueEntry = {
       type: 'jadual',
@@ -2961,6 +3016,10 @@ function queueJadualSync(email, scheduleName, startDate, endDate, dayGroups) {
       dayGroups: dayGroups,
       timestamp: timestamp,
       status: 'pending',
+      retryCount: 0,
+      maxRetries: 4,
+      lastError: null,
+      lastAttempt: null,
       createdAt: new Date().toISOString(),
     };
 
@@ -2969,7 +3028,7 @@ function queueJadualSync(email, scheduleName, startDate, endDate, dayGroups) {
     props.setProperty(queueKey, JSON.stringify(queueEntry));
 
     if (DEBUG_LOGS_ENABLED) {
-      Logger.log('Queue entry created: ' + queueKey + ' for ' + email);
+      Logger.log('Queue entry created: ' + queueKey + ' for ' + email + ' (scheduleName: ' + scheduleName + ')');
     }
 
     return {
@@ -3098,6 +3157,7 @@ function processJadualQueue(options) {
     totalPending: 0,
     processedCount: 0,
     errorCount: 0,
+    failedAfterRetries: [],
   };
 
   try {
@@ -3113,12 +3173,23 @@ function processJadualQueue(options) {
 
     var processedCount = 0;
     var errorCount = 0;
+    var props = PropertiesService.getScriptProperties();
 
     // Process each queue entry
     queueEntries.forEach(function (entry) {
       try {
         if (DEBUG_LOGS_ENABLED) {
-          Logger.log('Processing queue entry: ' + entry.key + ' for ' + entry.data.email);
+          Logger.log(
+            'Processing queue entry: ' +
+              entry.key +
+              ' for ' +
+              entry.data.email +
+              ' (Retry: ' +
+              entry.data.retryCount +
+              '/' +
+              entry.data.maxRetries +
+              ')',
+          );
         }
 
         if (!entry.data.scheduleName) {
@@ -3129,30 +3200,63 @@ function processJadualQueue(options) {
           return;
         }
 
-        // Panggil syncJadualToContainer dengan data dari queue
-        syncJadualToContainerAsOwner(
-          entry.data.email,
-          entry.data.scheduleName,
-          entry.data.startDate,
-          entry.data.endDate,
-          entry.data.dayGroups,
-          true,
-        );
+        try {
+          // Panggil syncJadualToContainer dengan data dari queue
+          syncJadualToContainerAsOwner(
+            entry.data.email,
+            entry.data.scheduleName,
+            entry.data.startDate,
+            entry.data.endDate,
+            entry.data.dayGroups,
+            true,
+          );
 
-        // Jika berjaya, padam queue entry
-        deleteQueueEntry(entry.key);
-        processedCount++;
+          // Jika berjaya, padam queue entry
+          deleteQueueEntry(entry.key);
+          processedCount++;
 
-        if (DEBUG_LOGS_ENABLED) {
-          Logger.log('Successfully processed: ' + entry.key);
+          if (DEBUG_LOGS_ENABLED) {
+            Logger.log('Successfully processed: ' + entry.key);
+          }
+        } catch (syncError) {
+          errorCount++;
+          var errorMsg = syncError.message || syncError.toString();
+          Logger.log('Error processing queue entry ' + entry.key + ': ' + errorMsg);
+
+          // RETRY LOGIC
+          if (entry.data.retryCount < entry.data.maxRetries) {
+            // Belum mencapai max retry, increment counter dan simpan semula
+            entry.data.retryCount++;
+            entry.data.lastError = errorMsg;
+            entry.data.lastAttempt = new Date().toISOString();
+            props.setProperty(entry.key, JSON.stringify(entry.data));
+
+            if (DEBUG_LOGS_ENABLED) {
+              Logger.log('Queue entry ' + entry.key + ' will retry. Current retry count: ' + entry.data.retryCount);
+            }
+          } else {
+            // Sudah mencapai max retry, kirim notifikasi dan padam
+            Logger.log('CRITICAL: Queue entry ' + entry.key + ' failed after ' + entry.data.maxRetries + ' retries');
+
+            // Kirim notifikasi email kepada guru
+            try {
+              sendEmailNotificationJadualSyncFailed(entry.data.email, entry.data.scheduleName, errorMsg);
+            } catch (emailError) {
+              Logger.log('Warning: Failed to send email notification: ' + emailError.message);
+            }
+
+            // Padam queue entry
+            deleteQueueEntry(entry.key);
+            result.failedAfterRetries.push({
+              email: entry.data.email,
+              scheduleName: entry.data.scheduleName,
+              error: errorMsg,
+            });
+          }
         }
       } catch (e) {
         errorCount++;
-        Logger.log('Error processing queue entry ' + entry.key + ': ' + e.message);
-
-        // Jika error, padam juga untuk elak infinite retry
-        // Alternatif: boleh implement retry counter jika mahu
-        deleteQueueEntry(entry.key);
+        Logger.log('Unexpected error in processJadualQueue: ' + e.message);
       }
     });
 
@@ -3311,6 +3415,189 @@ function apiGetQueueStatus() {
   };
 }
 
+/**
+ * Kirim notifikasi email kepada guru apabila jadual sync gagal selepas N retry
+ * @param {string} email - Email guru
+ * @param {string} scheduleName - Nama jadual yang gagal sync
+ * @param {string} errorMsg - Mesej error untuk debugging
+ */
+function sendEmailNotificationJadualSyncFailed(email, scheduleName, errorMsg) {
+  try {
+    // Dapatkan maklumat guru
+    var teacherInfo = getUserInfoForEmail(email);
+    var teacherName = teacherInfo.name || email;
+
+    var schoolInfo = getSchoolInfo();
+    var schoolName = schoolInfo.nama || 'Sistem nizom RPH';
+
+    var subject = '[NIZOM RPH] ⚠️ Jadual Gagal Disimpan - ' + scheduleName;
+
+    var body = `Assalamu'alaikum ${teacherName},
+
+Kami ingin memberitahu bahawa terdapat masalah teknikal dalam menyimpan jadual "${scheduleName}" ke sistem induk kami.
+
+**TINDAKAN YANG DIPERLUKAN:**
+Sila buka kembali halaman "Jadual Guru" dan:
+1. Pilih jadual "${scheduleName}" dari senarai jadual
+2. Tekan butang **SIMPAN** sekali lagi
+
+Sistem akan mencuba menyimpan jadual ini semula. Biasanya, masalah ini akan diselesaikan dalam beberapa minit.
+
+**MAKLUMAT TEKNIKAL (untuk pentadbir sistem):**
+- Guru: ${teacherName} (${email})
+- Jadual: ${scheduleName}
+- Ralat: ${errorMsg}
+- Masa: ${new Date().toISOString()}
+
+Jika masalah ini berterusan selepas 3 kali mencuba, sila hubungi pentadbir sekolah atau pengurus sistem.
+
+Terima kasih,
+Sistem ${schoolName}`;
+
+    GmailApp.sendEmail(email, subject, body, {
+      name: 'Sistem nizom RPH',
+      noReply: true,
+    });
+
+    if (DEBUG_LOGS_ENABLED) {
+      Logger.log('Email notification sent to ' + email + ' for jadual: ' + scheduleName);
+    }
+
+    return {
+      success: true,
+      message: 'Email notification sent to ' + email,
+    };
+  } catch (e) {
+    Logger.log('Error sending email notification: ' + e.message);
+    return {
+      success: false,
+      error: e.message,
+    };
+  }
+}
+
+/**
+ * Kirim notifikasi email kepada guru apabila RPH sync gagal selepas N retry
+ * @param {string} email - Email guru
+ * @param {string} weekValue - Minggu yang gagal sync
+ * @param {string} errorMsg - Mesej error untuk debugging
+ */
+function sendEmailNotificationRphSyncFailed(email, weekValue, errorMsg) {
+  try {
+    // Dapatkan maklumat guru
+    var teacherInfo = getUserInfoForEmail(email);
+    var teacherName = teacherInfo.name || email;
+
+    var schoolInfo = getSchoolInfo();
+    var schoolName = schoolInfo.nama || '';
+
+    var subject = '[nizom RPH] ⚠️ RPH Gagal Disimpan - Minggu ' + weekValue;
+
+    var body = `Assalamu'alaikum/Selamat sejahtera ${teacherName},
+
+Kami ingin memberitahu bahawa terdapat masalah teknikal dalam proses penghantaran RPH minggu "${weekValue}" ke pangkalan data induk kami.
+
+**TINDAKAN YANG DIPERLUKAN:**
+Sila buka kembali halaman "nizom Rekod RPH" dan:
+1. Tentukan baris minggu "${weekValue}" dari senarai minggu
+2. Tekan butang **HANTAR RPH MINGGU INI** sekali lagi
+
+Sistem akan mencuba menghantar RPH ini semula. Biasanya, masalah ini akan diselesaikan dalam beberapa minit.
+
+**MAKLUMAT TEKNIKAL (untuk pentadbir sistem):**
+- Guru: ${teacherName} (${email})
+- Minggu: ${weekValue}
+- Ralat: ${errorMsg}
+- Masa: ${new Date().toISOString()}
+
+Jika masalah ini berterusan selepas 3 kali mencuba, sila hubungi pentadbir sekolah atau pengurus sistem.
+
+Terima kasih,
+nizom RPH ${schoolName}`;
+
+    GmailApp.sendEmail(email, subject, body, {
+      name: 'nizom RPH',
+      noReply: true,
+    });
+
+    if (DEBUG_LOGS_ENABLED) {
+      Logger.log('Email notification sent to ' + email + ' for RPH week: ' + weekValue);
+    }
+
+    return {
+      success: true,
+      message: 'Email notification sent to ' + email,
+    };
+  } catch (e) {
+    Logger.log('Error sending RPH email notification: ' + e.message);
+    return {
+      success: false,
+      error: e.message,
+    };
+  }
+}
+
+/**
+ * Kirim notifikasi email kepada guru apabila jadual sync gagal selepas N retry
+ * @param {string} email - Email guru
+ * @param {string} scheduleName - Nama jadual yang gagal sync
+ * @param {string} errorMsg - Mesej error untuk debugging
+ */
+function sendEmailNotificationJadualSyncFailed(email, scheduleName, errorMsg) {
+  try {
+    // Dapatkan maklumat guru
+    var teacherInfo = getUserInfoForEmail(email);
+    var teacherName = teacherInfo.name || email;
+
+    var schoolInfo = getSchoolInfo();
+    var schoolName = schoolInfo.nama || '';
+
+    var subject = '[nizom RPH] ⚠️ Jadual Gagal Disimpan - ' + scheduleName;
+
+    var body = `Assalamu'alaikum/Selamat sejahtera ${teacherName},
+
+Kami ingin memberitahu bahawa terdapat masalah teknikal dalam menyimpan jadual "${scheduleName}" ke pangkalan data induk kami.
+
+**TINDAKAN YANG DIPERLUKAN:**
+Sila buka kembali halaman "Jadual Guru" dan:
+1. Buka dan pilih jadual "${scheduleName}" dari senarai jadual
+2. Tekan butang **SIMPAN** sekali lagi
+
+Sistem akan mencuba menyimpan jadual ini semula. Biasanya, masalah ini akan diselesaikan dalam beberapa minit.
+
+**MAKLUMAT TEKNIKAL (untuk pentadbir sistem):**
+- Guru: ${teacherName} (${email})
+- Jadual: ${scheduleName}
+- Ralat: ${errorMsg}
+- Masa: ${new Date().toISOString()}
+
+Jika masalah ini berterusan selepas 3 kali mencuba, sila hubungi pentadbir sekolah atau pengurus sistem.
+
+Terima kasih,
+nizom RPH ${schoolName}`;
+
+    GmailApp.sendEmail(email, subject, body, {
+      name: 'nizom RPH',
+      noReply: true,
+    });
+
+    if (DEBUG_LOGS_ENABLED) {
+      Logger.log('Email notification sent to ' + email + ' for jadual: ' + scheduleName);
+    }
+
+    return {
+      success: true,
+      message: 'Email notification sent to ' + email,
+    };
+  } catch (e) {
+    Logger.log('Error sending email notification: ' + e.message);
+    return {
+      success: false,
+      error: e.message,
+    };
+  }
+}
+
 // ==========================================
 // 16. QUEUE MANAGEMENT UNTUK RPH SYNC
 // ==========================================
@@ -3339,6 +3626,10 @@ function queueRphSync(email, weekValue, startDate, endDate) {
       endDate: endDate,
       timestamp: timestamp,
       status: 'pending',
+      retryCount: 0,
+      maxRetries: 4,
+      lastError: null,
+      lastAttempt: null,
       createdAt: new Date().toISOString(),
     };
 
@@ -3420,22 +3711,21 @@ function processRphQueue(options) {
     totalPending: 0,
     processedCount: 0,
     errorCount: 0,
+    failedAfterRetries: [],
     fromJadualBridge: options.fromJadualBridge === true,
   };
 
   try {
-    if (DEBUG_LOGS_ENABLED) {
-      Logger.log('=== Starting RPH Queue Processing ===');
-    }
-
     var queueEntries = getRphQueueEntries();
     if (DEBUG_LOGS_ENABLED) {
+      Logger.log('=== Starting RPH Queue Processing ===');
       Logger.log('Found ' + queueEntries.length + ' pending RPH queue entries');
     }
     result.totalPending = queueEntries.length;
 
     var processedCount = 0;
     var errorCount = 0;
+    var props = PropertiesService.getScriptProperties();
 
     // Process each queue entry
     queueEntries.forEach(function (entry) {
@@ -3448,39 +3738,77 @@ function processRphQueue(options) {
               entry.data.email +
               ' (Week: ' +
               entry.data.weekValue +
+              ', Retry: ' +
+              entry.data.retryCount +
+              '/' +
+              entry.data.maxRetries +
               ')',
           );
         }
 
-        // Panggil syncRphToContainerAsOwner dengan data dari queue
-        syncRphToContainerAsOwner(
-          entry.data.email,
-          entry.data.weekValue,
-          entry.data.startDate,
-          entry.data.endDate,
-          true,
-        );
+        try {
+          // Panggil syncRphToContainerAsOwner dengan data dari queue
+          syncRphToContainerAsOwner(
+            entry.data.email,
+            entry.data.weekValue,
+            entry.data.startDate,
+            entry.data.endDate,
+            true,
+          );
 
-        // Jika berjaya, padam queue entry
-        deleteQueueEntry(entry.key);
-        processedCount++;
+          // Jika berjaya, padam queue entry
+          deleteQueueEntry(entry.key);
+          processedCount++;
 
-        if (DEBUG_LOGS_ENABLED) {
-          Logger.log('Successfully processed RPH: ' + entry.key);
+          if (DEBUG_LOGS_ENABLED) {
+            Logger.log('Successfully processed RPH: ' + entry.key);
+          }
+        } catch (syncError) {
+          errorCount++;
+          var errorMsg = syncError.message || syncError.toString();
+          Logger.log('Error processing RPH queue entry ' + entry.key + ': ' + errorMsg);
+
+          // RETRY LOGIC
+          if (entry.data.retryCount < entry.data.maxRetries) {
+            // Belum mencapai max retry, increment counter dan simpan semula
+            entry.data.retryCount++;
+            entry.data.lastError = errorMsg;
+            entry.data.lastAttempt = new Date().toISOString();
+            props.setProperty(entry.key, JSON.stringify(entry.data));
+
+            if (DEBUG_LOGS_ENABLED) {
+              Logger.log('RPH queue entry ' + entry.key + ' will retry. Current retry count: ' + entry.data.retryCount);
+            }
+          } else {
+            // Sudah mencapai max retry, kirim notifikasi dan padam
+            Logger.log(
+              'CRITICAL: RPH queue entry ' + entry.key + ' failed after ' + entry.data.maxRetries + ' retries',
+            );
+
+            // Kirim notifikasi email kepada guru (untuk RPH juga)
+            try {
+              sendEmailNotificationRphSyncFailed(entry.data.email, entry.data.weekValue, errorMsg);
+            } catch (emailError) {
+              Logger.log('Warning: Failed to send RPH email notification: ' + emailError.message);
+            }
+
+            // Padam queue entry
+            deleteQueueEntry(entry.key);
+            result.failedAfterRetries.push({
+              email: entry.data.email,
+              weekValue: entry.data.weekValue,
+              error: errorMsg,
+            });
+          }
         }
       } catch (e) {
         errorCount++;
-        Logger.log('Error processing RPH queue entry ' + entry.key + ': ' + e.message);
-
-        // Padam entry untuk elak infinite retry
-        deleteQueueEntry(entry.key);
+        Logger.log('Unexpected error in processRphQueue: ' + e.message);
       }
     });
 
     if (DEBUG_LOGS_ENABLED) {
       Logger.log('=== RPH Queue Processing Complete ===');
-    }
-    if (DEBUG_LOGS_ENABLED) {
       Logger.log('Processed: ' + processedCount + ', Errors: ' + errorCount);
     }
 

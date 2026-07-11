@@ -990,6 +990,7 @@
       const [subjects, setSubjects] = useState([]);
       const [forms, setForms] = useState([]);
       const [weeks, setWeeks] = useState([]);
+      const [scheduleLookupData, setScheduleLookupData] = useState(null);
 
       const canDisplayPhoto = (url) => {
         if (!url || typeof url !== 'string') {
@@ -1279,6 +1280,11 @@
             setSchedules(data.schedules || []);
             setSubjects(data.subjects || []);
             setForms(data.forms || []);
+            // NEW: Set optimized scheduleLookupData from backend
+            if (data.scheduleLookupData) {
+              console.log('DEBUG: Setting scheduleLookupData from backend for Rekod');
+              setScheduleLookupData(data.scheduleLookupData);
+            }
 
             refreshPendingSyncWeeks();
 
@@ -1307,6 +1313,39 @@
         return count;
       }, [rphData]);
 
+      // Helper: Get effective slots for current teacher on a specific date from optimized backend data
+      const getEffectiveSlotsForTeacherDate = (dateObj, scheduleLookupDataParam) => {
+        if (!scheduleLookupDataParam || !dateObj) return [];
+
+        // For Rekod, we only have one teacher (self), stored in byTeacher[email]
+        const allTeachersSchedules = scheduleLookupDataParam.byTeacher || {};
+        let teacherSchedules = null;
+
+        // Try to find any teacher's schedule (should be current user)
+        for (const email in allTeachersSchedules) {
+          teacherSchedules = allTeachersSchedules[email];
+          break;  // Use the first (and typically only) teacher
+        }
+
+        if (!Array.isArray(teacherSchedules)) return [];
+
+        // Format date as YYYY-MM-DD
+        const dateYmd = dateObj.getFullYear() + '-' +
+          String(dateObj.getMonth() + 1).padStart(2, '0') + '-' +
+          String(dateObj.getDate()).padStart(2, '0');
+        const dayIdx = dateObj.getDay();  // 0-6, Sun-Sat
+
+        const slots = [];
+        teacherSchedules.forEach(sched => {
+          if (dateYmd >= sched.startDate && dateYmd <= sched.endDate) {
+            const daySlots = sched.effectiveSlots[dayIdx] || [];
+            slots.push(...daySlots);
+          }
+        });
+
+        return slots;
+      };
+
       const handleVerifyFromModal = () => {
         // Read only
         setModalData(null);
@@ -1322,7 +1361,7 @@
 
       // Helper for dates - Returns Local NOON to match scheduleLookup
       // Prioritize school-day metadata (days/daysInWeek) so non-school days return null.
-      const getWeekDate = (week, dayIndex) => {
+      const getWeekDate = (week, indexInWeek) => {
         if (!week) return null;
 
         const parseDateToNoon = (dateValue) => {
@@ -1351,9 +1390,14 @@
           : (Array.isArray(week.days) ? week.days : []);
 
         if (daysInWeek.length > 0) {
-          const schoolDay = daysInWeek.find(d => Number(d && d.dayIdx) === Number(dayIndex));
-          if (!schoolDay || !schoolDay.date) return null;
-          return parseDateToNoon(schoolDay.date);
+          // FIX: Use DIRECT INDEX instead of .find() on dayIdx
+          if (indexInWeek >= 0 && indexInWeek < daysInWeek.length) {
+            const schoolDay = daysInWeek[indexInWeek];
+            if (schoolDay && schoolDay.date) {
+              return parseDateToNoon(schoolDay.date);
+            }
+          }
+          return null;  // Don't fallback to offset calculation
         }
 
         // Fallback for legacy payload: map using weekStart (Sun-based) when available.
@@ -1361,11 +1405,13 @@
         if (!baseDate) return null;
 
         const date = new Date(baseDate);
-        date.setDate(date.getDate() + dayIndex);
+        date.setDate(date.getDate() + indexInWeek);
         return date;
       };
 
       const renderCell = (weekObj, dayIndex) => {
+        // dayIndex is 0-6 (Sun-Sat), used for data access
+        // For static DAYS in Rekod, indexInWeek === dayIndex (no non-school days)
         const rphListRaw = rphData[weekObj.value] ? rphData[weekObj.value][dayIndex] : [];
 
         // Filter Existing
@@ -1377,35 +1423,45 @@
 
         // Generate Missing
         let missingCards = [];
-        const cellDate = getWeekDate(weekObj, dayIndex);
+        const cellDate = getWeekDate(weekObj, dayIndex);  // For Rekod, indexInWeek === dayIndex
 
-        if (cellDate && scheduleLookup.length > 0) {
-          const activeSched = scheduleLookup.find(s => cellDate >= s.start && cellDate <= s.end);
-          if (activeSched) {
-            const slots = activeSched.slots[dayIndex] || [];
-            slots.forEach(slot => {
-              // Check coverage
-              const covered = rphListRaw.some(r => r.subject === slot.subject && r.className === slot.className);
-              if (!covered) {
-                const passSub = filterSubject.length === 0 || filterSubject.includes(slot.subject);
-                const passForm = filterForm.length === 0 || filterForm.some(f => slot.className.startsWith(f));
-                if (passSub && passForm) {
-                  // Format date as YYYY-MM-DD
-                  const dateStr = cellDate.getFullYear() + '-' +
-                    String(cellDate.getMonth() + 1).padStart(2, '0') + '-' +
-                    String(cellDate.getDate()).padStart(2, '0');
-                  missingCards.push({
-                    id: `missing-${slot.subject}-${slot.className}-${Math.random()}`,
-                    subject: slot.subject,
-                    className: slot.className,
-                    date: dateStr,
-                    status: 'MISSING',
-                    type: 'missing'
-                  });
-                }
-              }
-            });
+        if (cellDate) {
+          // NEW: Use optimized scheduleLookupData from backend if available
+          let effectiveSlots = [];
+          if (scheduleLookupData) {
+            effectiveSlots = getEffectiveSlotsForTeacherDate(cellDate, scheduleLookupData);
+          } else if (scheduleLookup.length > 0) {
+            // FALLBACK: Use old scheduleLookup logic if scheduleLookupData not available (backward compat)
+            const activeSched = scheduleLookup.find(s => cellDate >= s.start && cellDate <= s.end);
+            if (activeSched) {
+              const slots = activeSched.slots[dayIndex] || [];  // Use dayIndex for slots
+              effectiveSlots.push(...slots);
+            }
           }
+
+          // Process slots into missing cards
+          effectiveSlots.forEach(slot => {
+            // Check coverage
+            const covered = rphListRaw.some(r => r.subject === slot.subject && r.className === slot.className);
+            if (!covered) {
+              const passSub = filterSubject.length === 0 || filterSubject.includes(slot.subject);
+              const passForm = filterForm.length === 0 || filterForm.some(f => slot.className.startsWith(f));
+              if (passSub && passForm) {
+                // Format date as YYYY-MM-DD
+                const dateStr = cellDate.getFullYear() + '-' +
+                  String(cellDate.getMonth() + 1).padStart(2, '0') + '-' +
+                  String(cellDate.getDate()).padStart(2, '0');
+                missingCards.push({
+                  id: `missing-${slot.subject}-${slot.className}-${Math.random()}`,
+                  subject: slot.subject,
+                  className: slot.className,
+                  date: dateStr,
+                  status: 'MISSING',
+                  type: 'missing'
+                });
+              }
+            }
+          });
         }
 
         const allItems = [...filteredExisting, ...missingCards];
@@ -1433,6 +1489,7 @@
           const colorClass = getSubjectColor(rph.subject);
           const isDone = rph.status === "SELESAI";
           return html`<div key=${rph.id} onClick=${() => handleRphClick(rph, weekObj.value, dayIndex)}
+                  title="Klik untuk lihat maklumat lengkap"
                   className=${`rounded-lg p-2 border shadow-sm transition-all hover:shadow-md ${colorClass} group relative ${isDone ? 'cursor-pointer' : 'cursor-default'}`}>
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex-shrink-0 pt-0.5 self-start">
