@@ -2607,7 +2607,7 @@
 
             // Show success message
             if (successCount > 0) {
-              console.log('[BATCH_VERIFY_SUCCESS] ' + successCount + ' status pengesahan berjaya disimpan bagi ' + teacher.name + ' dalam tempoh ' + (metrics.duration_ms/1000) + 's');
+              console.log('[BATCH_VERIFY_SUCCESS] ' + successCount + ' status pengesahan berjaya disimpan bagi ' + teacher.name + ' dalam tempoh ' + (metrics.duration_ms / 1000) + 's');
               try {
                 Swal.fire({
                   icon: 'success',
@@ -2748,7 +2748,7 @@
         });
       };
 
-      const getWeekDate = (week, indexInWeek) => {
+      const getWeekDate = (week, dayIdx, indexInWeek = dayIdx) => {
         if (!week) return null;
 
         const parseDateToNoon = (dateValue) => {
@@ -2777,7 +2777,21 @@
           : (Array.isArray(week.days) ? week.days : []);
 
         if (schoolDays.length > 0) {
-          // FIX: Use DIRECT INDEX instead of .find() on dayIdx
+          const hasDayIdxMetadata = schoolDays.some(d => d && d.dayIdx !== undefined);
+
+          // PRIORITY 1 (strict): Match by dayIdx VALUE when metadata exists.
+          // This prevents holiday-induced column shifting (e.g. Sunday holiday).
+          if (hasDayIdxMetadata) {
+            const schoolDay = schoolDays.find(d => d && d.dayIdx === dayIdx);
+            if (schoolDay && schoolDay.date) {
+              return parseDateToNoon(schoolDay.date);
+            }
+
+            // If metadata exists but target dayIdx is absent, it is a non-school day.
+            return null;
+          }
+
+          // PRIORITY 2 (legacy): Match by POSITION when payload has no dayIdx metadata.
           if (indexInWeek >= 0 && indexInWeek < schoolDays.length) {
             const schoolDay = schoolDays[indexInWeek];
             if (schoolDay && schoolDay.date) {
@@ -2814,7 +2828,7 @@
 
         // Generate Missing Cards
         let missingCards = [];
-        const cellDate = getWeekDate(weekObj, indexInWeek);  // Use indexInWeek for date lookup
+        const cellDate = getWeekDate(weekObj, dayIndex, indexInWeek);  // Resolve by dayIdx to avoid holiday shifts
 
         if (cellDate) {
           // NEW: Use optimized scheduleLookupData from backend if available
@@ -2825,7 +2839,7 @@
             // FALLBACK: Use old scheduleLookup logic if scheduleLookupData not available (backward compat)
             const activeScheds = scheduleLookup.filter(s => s.teacherEmail === teacher.id && cellDate >= s.start && cellDate <= s.end);
             activeScheds.forEach(activeSched => {
-              const slots = activeSched.slots[indexInWeek] || [];
+              const slots = activeSched.slots[dayIndex] || [];  // FIX: Use dayIndex for correct slot access
               effectiveSlots.push(...slots);
             });
           }
@@ -2924,6 +2938,53 @@
         })}
           </div>
         `;
+      };
+
+      // Helper: Count missing cards consistently with renderCell logic
+      // This ensures count matches display by using same slot lookup strategy
+      const countMissingCardsForTeacherInWeek = (teacher, weekObj) => {
+        let missingCount = 0;
+        if (!weekObj || !Array.isArray(DAYS)) return missingCount;
+
+        const teacherRPH = getTeacherWeekGrid(teacher.id);
+
+        DAYS.forEach((day) => {
+          const dayIndex = day.realDayIdx;           // Actual day index (0-6)
+          const indexInWeek = day.indexInWeek;       // Position in DAYS array
+          const cellDate = getWeekDate(weekObj, dayIndex, indexInWeek);  // Resolve by dayIdx to avoid holiday shifts
+          if (!cellDate) return;
+
+          const rphListRaw = teacherRPH[dayIndex] || [];  // Use dayIndex for data access
+
+          // Get effective slots - SAME LOGIC AS renderCell
+          let effectiveSlots = [];
+          if (scheduleLookupData) {
+            // Use optimized backend data
+            effectiveSlots = getEffectiveSlotsForTeacherDate(teacher.id, cellDate, scheduleLookupData);
+          } else if (scheduleLookup.length > 0) {
+            // Fallback: Use old logic
+            const activeScheds = scheduleLookup.filter(s => s.teacherEmail === teacher.id && cellDate >= s.start && cellDate <= s.end);
+            activeScheds.forEach(activeSched => {
+              const slots = activeSched.slots[dayIndex] || [];  // Use dayIndex for slots
+              effectiveSlots.push(...slots);
+            });
+          }
+
+          // Count uncovered slots
+          effectiveSlots.forEach(slot => {
+            const covered = rphListRaw.some(r => r.subject === slot.subject && r.className === slot.className);
+            if (!covered) {
+              // Apply same filters as display
+              const passSub = filterSubject.length === 0 || filterSubject.includes(slot.subject);
+              const passForm = filterForm.length === 0 || filterForm.some(f => slot.className.startsWith(f));
+              if (passSub && passForm) {
+                missingCount++;
+              }
+            }
+          });
+        });
+
+        return missingCount;
       };
 
       // Helper: Check if ALL items for a teacher are verified, and trigger background generation if so
@@ -3271,32 +3332,10 @@
             });
           });
 
-          // Count missing cards for this teacher in selected week
+          // Count missing cards using consistent helper function
           const weekObj = weeks.find(w => w.value === selectedWeek);
-          if (weekObj && scheduleLookup.length > 0 && Array.isArray(DAYS)) {
-            DAYS.forEach((day) => {
-              const dayIndex = day.realDayIdx;           // Actual day index (0-6)
-              const indexInWeek = day.indexInWeek;       // Position in DAYS array
-              const cellDate = getWeekDate(weekObj, indexInWeek);  // Use indexInWeek for date
-              if (!cellDate) return;
-
-              const rphListRaw = teacherRPH[dayIndex] || [];  // Use dayIndex for data access
-              const activeScheds = scheduleLookup.filter(s => s.teacherEmail === teacher.id && cellDate >= s.start && cellDate <= s.end);
-
-              activeScheds.forEach(activeSched => {
-                const slots = activeSched.slots[dayIndex] || [];  // Use dayIndex for slots
-                slots.forEach(slot => {
-                  const covered = rphListRaw.some(r => r.subject === slot.subject && r.className === slot.className);
-                  if (!covered) {
-                    const passSub = filterSubject.length === 0 || filterSubject.includes(slot.subject);
-                    const passForm = filterForm.length === 0 || filterForm.some(f => slot.className.startsWith(f));
-                    if (passSub && passForm) {
-                      missing++;
-                    }
-                  }
-                });
-              });
-            });
+          if (weekObj) {
+            missing = countMissingCardsForTeacherInWeek(teacher, weekObj);
           }
 
           return html`

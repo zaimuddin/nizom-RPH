@@ -1361,7 +1361,7 @@
 
       // Helper for dates - Returns Local NOON to match scheduleLookup
       // Prioritize school-day metadata (days/daysInWeek) so non-school days return null.
-      const getWeekDate = (week, indexInWeek) => {
+      const getWeekDate = (week, dayIdx, indexInWeek = dayIdx) => {
         if (!week) return null;
 
         const parseDateToNoon = (dateValue) => {
@@ -1390,7 +1390,20 @@
           : (Array.isArray(week.days) ? week.days : []);
 
         if (daysInWeek.length > 0) {
-          // FIX: Use DIRECT INDEX instead of .find() on dayIdx
+          const hasDayIdxMetadata = daysInWeek.some(d => d && d.dayIdx !== undefined);
+
+          // PRIORITY 1 (strict): Match by dayIdx VALUE when metadata exists.
+          // If no match, that day is non-school/holiday for this week.
+          if (hasDayIdxMetadata) {
+            const schoolDay = daysInWeek.find(d => d && d.dayIdx === dayIdx);
+            if (schoolDay && schoolDay.date) {
+              return parseDateToNoon(schoolDay.date);
+            }
+
+            return null;
+          }
+
+          // PRIORITY 2 (legacy): Match by POSITION for payloads with no dayIdx metadata.
           if (indexInWeek >= 0 && indexInWeek < daysInWeek.length) {
             const schoolDay = daysInWeek[indexInWeek];
             if (schoolDay && schoolDay.date) {
@@ -1423,7 +1436,7 @@
 
         // Generate Missing
         let missingCards = [];
-        const cellDate = getWeekDate(weekObj, dayIndex);  // For Rekod, indexInWeek === dayIndex
+        const cellDate = getWeekDate(weekObj, dayIndex);  // Resolve by dayIdx; returns null for non-school days
 
         if (cellDate) {
           // NEW: Use optimized scheduleLookupData from backend if available
@@ -1599,24 +1612,37 @@
           let done = 0, verified = 0, missing = 0;
 
           DAYS.forEach(d => {
-            const dy = d.idx;
-            // Scheduled
-            const cellDate = getWeekDate(week, dy);
+            const dy = d.idx;  // dayIndex (0-6)
+            const indexInWeek = DAYS.indexOf(d);  // Position in DAYS array
+
+            // Scheduled - use scheduleLookupData if available (same logic as renderCell)
+            const cellDate = getWeekDate(week, dy, indexInWeek);
             if (cellDate) {
-              const activeSched = scheduleLookup.find(s => cellDate >= s.start && cellDate <= s.end);
-              if (activeSched) {
-                const slots = activeSched.slots[dy] || [];
-                slots.forEach(slot => {
-                  const rr = weekRPH[dy] || [];
-                  const covered = rr.some(r => r.subject === slot.subject && r.className === slot.className);
-                  if (!covered) {
-                    const passSub = filterSubject.length === 0 || filterSubject.includes(slot.subject);
-                    const passForm = filterForm.length === 0 || filterForm.some(f => slot.className.startsWith(f));
-                    if (passSub && passForm) missing++;
-                  }
-                });
+              let effectiveSlots = [];
+
+              if (scheduleLookupData) {
+                // Use optimized backend data
+                effectiveSlots = getEffectiveSlotsForTeacherDate(cellDate, scheduleLookupData);
+              } else if (scheduleLookup.length > 0) {
+                // Fallback: Use old logic with corrected dayIndex
+                const activeSched = scheduleLookup.find(s => cellDate >= s.start && cellDate <= s.end);
+                if (activeSched) {
+                  const slots = activeSched.slots[dy] || [];  // Use dy (dayIndex) for slots
+                  effectiveSlots.push(...slots);
+                }
               }
+
+              effectiveSlots.forEach(slot => {
+                const rr = weekRPH[dy] || [];
+                const covered = rr.some(r => r.subject === slot.subject && r.className === slot.className);
+                if (!covered) {
+                  const passSub = filterSubject.length === 0 || filterSubject.includes(slot.subject);
+                  const passForm = filterForm.length === 0 || filterForm.some(f => slot.className.startsWith(f));
+                  if (passSub && passForm) missing++;
+                }
+              });
             }
+
             // Existing
             const rr = weekRPH[dy] || [];
             rr.forEach(r => {
