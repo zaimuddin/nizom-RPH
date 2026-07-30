@@ -990,7 +990,7 @@ function apiCallGemini(prompt, functionType) {
       }
     }
 
-    var modelName = 'gemini-flash-latest';
+    var modelName = 'gemini-flash-lite-latest';
     var httpResult = callGeminiStreamGenerateContent(apiKey, modelName, finalPrompt);
     var responseCode = httpResult.code;
     var responseBody = httpResult.body;

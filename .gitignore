@@ -5,8 +5,6 @@
 node_modules/
 dist/
 
-.gitignore
-
 # Ignore all dot files and folders
 ._
 **/._
@@ -67,3 +65,5 @@ tests/**
 .prettierignore
 /deploy-log-*.txt
 /appsscript.json.backup
+.groupedtimelineinclude
+.gitignore
