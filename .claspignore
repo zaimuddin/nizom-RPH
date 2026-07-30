@@ -1,19 +1,25 @@
 # Ignore all dot files and folders
-
-.*
-**/.*
-
-# Ignore .history folder and contents
-
-.history
-.history/**
-
-# Ignore SMKPPA folder and contents
-
-.SMKPPA
+._
+**/._
+**/.git/**
+**/.git*
+node_modules/**
+.kilo/**
+.kiro/**
 .SMKPPA/**
-
-# Ignore test artifacts for production deployment
-
-tests
+.vscode/**
+.idea/**
+.claude/**
+.codersinflow/**
+.history/**
+.qodo/**
+.gemini/**
+.graphify_cached.json
+.graphify_uncached.txt
+.codegraph/**
+.mcp.json
+.cursor/**
+graphify-out/**
+dist/**
 tests/**
+.prettierignore

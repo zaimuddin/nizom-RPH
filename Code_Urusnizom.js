@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Kod Pelayan untuk RPH_Urusnizom.html
  * Menguruskan tetapan sekolah, pengurusan guru, infrastruktur,
  * takwim/cuti, dan tetapan AI.
@@ -18,60 +18,12 @@ function isPengurusNizomUser_(userInfo) {
  * ADMIN ONLY
  */
 function apiGetSchoolSettings() {
-  var userInfo = getUserInfoLightweight();
-  if (!userInfo.ia_pengurus_nizom) {
-    return {
-      success: false,
-      data: null,
-      error: 'Akses Ditolak. Hanya Pengurus nizom dibenarkan.',
-    };
-  }
-
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var sheet = ss.getSheetByName('MaklumatSekolah');
-
-  if (!sheet) {
-    return {
-      success: true,
-      data: {
-        nama_sekolah: '',
-        emel_sekolah: '',
-        tahun_persekolahan: '',
-        hari_cuti_minggu: '',
-        tarikh_mula_persekolahan: '',
-        tarikh_akhir_persekolahan: '',
-        id_gsheet_rph: '',
-        id_gdrive_folder_rph: '',
-        id_gdrive_folder_salinan: '',
-        id_gcalendar_rph: '',
-        id_gchat_rph: '',
-        id_gdoc_templat_rph: '',
-      },
-      error: null,
-    };
-  }
-
-  // Read B1 to B12 (12 rows, 1 column)
-  var data = sheet.getRange('B1:B12').getValues();
-
-  return {
-    success: true,
-    data: {
-      nama_sekolah: data[0][0] || '',
-      emel_sekolah: data[1][0] || '',
-      tahun_persekolahan: data[2][0] || '',
-      hari_cuti_minggu: data[3][0] || '',
-      tarikh_mula_persekolahan: formatDateVal(data[4][0]) || '',
-      tarikh_akhir_persekolahan: formatDateVal(data[5][0]) || '',
-      id_gsheet_rph: data[6][0] || '',
-      id_gdrive_folder_rph: data[7][0] || '',
-      id_gdrive_folder_salinan: data[8][0] || '',
-      id_gcalendar_rph: data[9][0] || '',
-      id_gchat_rph: data[10][0] || '',
-      id_gdoc_templat_rph: data[11][0] || '',
-    },
-    error: null,
-  };
+  return apiRelayOwnerOperation(
+    JSON.stringify({
+      operation: 'GET_SCHOOL_SETTINGS',
+      payload: {},
+    }),
+  );
 }
 
 /**
@@ -79,8 +31,8 @@ function apiGetSchoolSettings() {
  * ADMIN ONLY
  */
 function saveSchoolInfoAsOwner_(p) {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var sheet = ss.getSheetByName('MaklumatSekolah');
+  var ss = getMasterSpreadsheet_(); // Use helper with error handling
+  var sheet = getSheetByNameSafe_('MaklumatSekolah');
 
   var templateId = String(p.id_gdoc_templat_rph || '').trim();
 
@@ -91,12 +43,24 @@ function saveSchoolInfoAsOwner_(p) {
         templateId = '';
       }
     } catch (templateCheckErr) {
+      // Permission or not found - will create new one
       templateId = '';
     }
   }
 
   if (!templateId) {
-    templateId = wujudkanDocTemplatRPH();
+    try {
+      templateId = wujudkanDocTemplatRPH();
+    } catch (createTemplateErr) {
+      // If can't create, still save school info without template
+      var errMsg = createTemplateErr.message || createTemplateErr.toString();
+      if (errMsg.indexOf('permission') !== -1) {
+        // Log warning but continue - template creation not critical
+        Logger.log('Warning: Cannot create template document (permission denied)');
+      } else {
+        throw createTemplateErr;
+      }
+    }
   }
 
   p.id_gdoc_templat_rph = templateId;
@@ -141,25 +105,12 @@ function saveSchoolInfoAsOwner_(p) {
 }
 
 function apiSaveSchoolInfo(payloadJson) {
-  var userInfo = getUserInfoLightweight();
-  if (!isPengurusNizomUser_(userInfo)) {
-    return {
-      success: false,
-      data: null,
-      error: 'Akses Ditolak. Hanya Pengurus nizom dibenarkan.',
-    };
-  }
-
-  try {
-    var p = JSON.parse(payloadJson);
-    return {
-      success: true,
-      data: saveSchoolInfoAsOwner_(p),
-      error: null,
-    };
-  } catch (e) {
-    return { success: false, data: null, error: 'Ralat Simpan Sekolah: ' + e.message };
-  }
+  return apiRelayOwnerOperation(
+    JSON.stringify({
+      operation: 'SAVE_SCHOOL_INFO',
+      payload: typeof payloadJson === 'string' ? JSON.parse(payloadJson) : payloadJson,
+    }),
+  );
 }
 
 /**
@@ -339,38 +290,12 @@ function wujudkanDocTemplatRPH() {
 // ==========================================
 
 function apiGetTeacherList() {
-  var userInfo = getUserInfoLightweight();
-  if (!userInfo.ia_pengurus_nizom) {
-    return {
-      success: false,
-      data: null,
-      error: 'Akses Ditolak. Hanya Pengurus nizom dibenarkan.',
-    };
-  }
-
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var sheet = ss.getSheetByName('SenaraiGuru');
-  var data = sheet.getDataRange().getValues();
-  var teachers = [];
-
-  // Skip header, start from row 1 (index 1)
-  for (var i = 1; i < data.length; i++) {
-    var r = data[i];
-    teachers.push({
-      email: r[0],
-      name: r[1],
-      panggilan: r[2],
-      jawatan: r[3],
-      sapaan: r[4],
-      ia_pengesah_rph: String(r[6]).toLowerCase() === 'ya',
-      ia_pentadbir_sekolah: String(r[7]).toLowerCase() === 'ya',
-      ia_pengurus_nizom: String(r[8]).toLowerCase() === 'ya',
-      aktif: String(r[11]).toLowerCase() === 'ya', // Check boolean consistency
-      gsheet_id: r[12],
-      folder_id: r[13],
-    });
-  }
-  return { success: true, data: teachers, error: null };
+  return apiRelayOwnerOperation(
+    JSON.stringify({
+      operation: 'GET_TEACHER_LIST',
+      payload: {},
+    }),
+  );
 }
 
 function updateTeacherStatusBatchAsOwner_(updates) {
@@ -381,8 +306,8 @@ function updateTeacherStatusBatchAsOwner_(updates) {
     aktif: 12,
   };
 
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var sheet = ss.getSheetByName('SenaraiGuru');
+  var ss = getMasterSpreadsheet_(); // Use helper with permission error handling
+  var sheet = getSheetByNameSafe_('SenaraiGuru');
   var data = sheet.getDataRange().getValues();
   var emailRowMap = {};
 
@@ -452,20 +377,12 @@ function updateTeacherStatusBatchAsOwner_(updates) {
 }
 
 function apiUpdateTeacherStatusBatch(payloadJson) {
-  var userInfo = getUserInfoLightweight();
-  if (!isPengurusNizomUser_(userInfo)) {
-    return {
-      success: false,
-      data: null,
-      error: 'Akses Ditolak. Hanya Pengurus nizom dibenarkan.',
-    };
-  }
-
-  try {
-    return { success: true, data: updateTeacherStatusBatchAsOwner_(JSON.parse(payloadJson)), error: null };
-  } catch (e) {
-    return { success: false, data: null, error: 'Ralat Batch Update: ' + e.message };
-  }
+  return apiRelayOwnerOperation(
+    JSON.stringify({
+      operation: 'UPDATE_TEACHER_STATUS_BATCH',
+      payload: typeof payloadJson === 'string' ? JSON.parse(payloadJson) : payloadJson,
+    }),
+  );
 }
 
 function generateInfrastructureBatchAsOwner_(payload) {
@@ -475,8 +392,8 @@ function generateInfrastructureBatchAsOwner_(payload) {
     throw new Error('Tiada senarai emel diberikan.');
   }
 
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var sheet = ss.getSheetByName('SenaraiGuru');
+  var ss = getMasterSpreadsheet_(); // Use helper with permission error handling
+  var sheet = getSheetByNameSafe_('SenaraiGuru');
   var data = sheet.getDataRange().getValues();
 
   var emailMap = {};
@@ -501,20 +418,12 @@ function generateInfrastructureBatchAsOwner_(payload) {
 }
 
 function apiGenerateInfrastructureBatch(payloadJson) {
-  var userInfo = getUserInfoLightweight();
-  if (!isPengurusNizomUser_(userInfo)) {
-    return {
-      success: false,
-      data: null,
-      error: 'Akses Ditolak. Hanya Pengurus nizom dibenarkan.',
-    };
-  }
-
-  try {
-    return { success: true, data: generateInfrastructureBatchAsOwner_(JSON.parse(payloadJson)), error: null };
-  } catch (e) {
-    return { success: false, data: null, error: 'Ralat Infra Batch: ' + e.message };
-  }
+  return apiRelayOwnerOperation(
+    JSON.stringify({
+      operation: 'GENERATE_INFRASTRUCTURE_BATCH',
+      payload: typeof payloadJson === 'string' ? JSON.parse(payloadJson) : payloadJson,
+    }),
+  );
 }
 
 function registerTeacherAsOwner_(payload) {
@@ -523,8 +432,8 @@ function registerTeacherAsOwner_(payload) {
 
   if (!newEmail || !newName) throw new Error('Emel dan Nama wajib diisi.');
 
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var sheet = ss.getSheetByName('SenaraiGuru');
+  var ss = getMasterSpreadsheet_(); // Use helper with error handling
+  var sheet = getSheetByNameSafe_('SenaraiGuru');
   var data = sheet.getDataRange().getValues();
 
   for (var i = 1; i < data.length; i++) {
@@ -543,54 +452,26 @@ function registerTeacherAsOwner_(payload) {
 }
 
 function apiRegisterTeacher(payloadJson) {
-  var userInfo = getUserInfoLightweight();
-  if (!isPengurusNizomUser_(userInfo)) {
-    return {
-      success: false,
-      data: null,
-      error: 'Akses Ditolak. Hanya Pengurus nizom dibenarkan.',
-    };
-  }
-
-  try {
-    return { success: true, data: registerTeacherAsOwner_(JSON.parse(payloadJson)), error: null };
-  } catch (e) {
-    return { success: false, data: null, error: 'Ralat Pendaftaran: ' + e.message };
-  }
+  return apiRelayOwnerOperation(
+    JSON.stringify({
+      operation: 'REGISTER_TEACHER',
+      payload: typeof payloadJson === 'string' ? JSON.parse(payloadJson) : payloadJson,
+    }),
+  );
 }
 
 function apiUpdateTeacher(payloadJson) {
-  var userInfo = getUserInfoLightweight();
-  if (!userInfo.ia_pengurus_nizom) {
-    return {
-      success: false,
-      data: null,
-      error: 'Akses Ditolak. Hanya Pengurus nizom dibenarkan.',
-    };
-  }
-
-  try {
-    var payload = JSON.parse(payloadJson);
-    var ss = SpreadsheetApp.getActiveSpreadsheet();
-    var sheet = ss.getSheetByName('SenaraiGuru');
-    var data = sheet.getDataRange().getValues();
-
-    for (var i = 1; i < data.length; i++) {
-      if (data[i][0] == payload.email) {
-        var rowIdx = i + 1;
-        if (payload.name) sheet.getRange(rowIdx, 2).setValue(payload.name);
-        return { success: true, data: { message: 'Maklumat dikemaskini.' }, error: null };
-      }
-    }
-    throw new Error('Guru tidak dijumpai.');
-  } catch (e) {
-    return { success: false, data: null, error: 'Ralat Kemaskini: ' + e.message };
-  }
+  return apiRelayOwnerOperation(
+    JSON.stringify({
+      operation: 'UPDATE_TEACHER',
+      payload: typeof payloadJson === 'string' ? JSON.parse(payloadJson) : payloadJson,
+    }),
+  );
 }
 
 function deleteTeacherAsOwner_(payload) {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var sheet = ss.getSheetByName('SenaraiGuru');
+  var ss = getMasterSpreadsheet_(); // Use helper with error handling
+  var sheet = getSheetByNameSafe_('SenaraiGuru');
   var data = sheet.getDataRange().getValues();
 
   for (var i = 1; i < data.length; i++) {
@@ -603,20 +484,12 @@ function deleteTeacherAsOwner_(payload) {
 }
 
 function apiDeleteTeacher(payloadJson) {
-  var userInfo = getUserInfoLightweight();
-  if (!isPengurusNizomUser_(userInfo)) {
-    return {
-      success: false,
-      data: null,
-      error: 'Akses Ditolak. Hanya Pengurus nizom dibenarkan.',
-    };
-  }
-
-  try {
-    return { success: true, data: deleteTeacherAsOwner_(JSON.parse(payloadJson)), error: null };
-  } catch (e) {
-    return { success: false, data: null, error: 'Ralat Padam: ' + e.message };
-  }
+  return apiRelayOwnerOperation(
+    JSON.stringify({
+      operation: 'DELETE_TEACHER',
+      payload: typeof payloadJson === 'string' ? JSON.parse(payloadJson) : payloadJson,
+    }),
+  );
 }
 
 // ==========================================
@@ -748,7 +621,7 @@ function ensureKalendarDates() {
 
   var start = new Date(info.start_date);
   var end = new Date(info.last_day);
-  var sheet = getSheetKalendar();
+  var sheet = getSheetByNameSafe_('KalendarCuti'); // Use helper with permission error handling
 
   var lastRow = sheet.getLastRow();
   var existingMap = {};
@@ -788,50 +661,12 @@ function ensureKalendarDates() {
 }
 
 function apiGetCutiList() {
-  var userInfo = getUserInfoLightweight();
-  if (!userInfo.ia_pengurus_nizom) {
-    return {
-      success: false,
-      data: null,
-      error: 'Akses Ditolak. Hanya Pengurus nizom dibenarkan.',
-    };
-  }
-
-  var sheet = getSheetKalendar();
-  if (!sheet) return { success: true, data: [], error: null };
-
-  var data = sheet.getRange('C2:E' + sheet.getLastRow()).getValues();
-  var cutiSets = [];
-
-  var currentSet = null;
-
-  for (var i = 0; i < data.length; i++) {
-    var d = data[i][0];
-    var desc = data[i][1];
-    var rep = data[i][2];
-
-    if (d instanceof Date && desc) {
-      if (currentSet && currentSet.desc === desc && !currentSet.repDate) {
-        currentSet.endDate = formatDateYMD(d);
-      } else {
-        if (currentSet) cutiSets.push(currentSet);
-        currentSet = {
-          startDate: formatDateYMD(d),
-          endDate: formatDateYMD(d),
-          desc: desc,
-          repDate: rep instanceof Date ? formatDateYMD(rep) : '',
-        };
-      }
-    } else {
-      if (currentSet) {
-        cutiSets.push(currentSet);
-        currentSet = null;
-      }
-    }
-  }
-  if (currentSet) cutiSets.push(currentSet);
-
-  return { success: true, data: cutiSets, error: null };
+  return apiRelayOwnerOperation(
+    JSON.stringify({
+      operation: 'GET_CUTI_LIST',
+      payload: {},
+    }),
+  );
 }
 
 function saveCutiAsOwner_(sets) {
@@ -842,7 +677,7 @@ function saveCutiAsOwner_(sets) {
     // 1. Ensure Dates
     ensureKalendarDates();
 
-    var sheet = getSheetKalendar();
+    var sheet = getSheetByNameSafe_('KalendarCuti'); // Use helper with permission error handling
     var data = sheet.getRange('C2:E' + sheet.getLastRow()).getValues();
     var updates = data.map(function (r) {
       return ['', ''];
@@ -901,20 +736,12 @@ function saveCutiAsOwner_(sets) {
 }
 
 function apiSimpanCuti(payloadJson) {
-  var userInfo = getUserInfoLightweight();
-  if (!isPengurusNizomUser_(userInfo)) {
-    return {
-      success: false,
-      data: null,
-      error: 'Akses Ditolak. Hanya Pengurus nizom dibenarkan.',
-    };
-  }
-
-  try {
-    return { success: true, data: saveCutiAsOwner_(JSON.parse(payloadJson)), error: null };
-  } catch (e) {
-    return { success: false, data: null, error: 'Ralat Simpan Cuti: ' + e.message };
-  }
+  return apiRelayOwnerOperation(
+    JSON.stringify({
+      operation: 'SAVE_CUTI',
+      payload: typeof payloadJson === 'string' ? JSON.parse(payloadJson) : payloadJson,
+    }),
+  );
 }
 
 // ==========================================
@@ -963,60 +790,12 @@ function getSheetAIPrompt() {
  * ADMIN ONLY
  */
 function apiGetAISettings() {
-  var userInfo = getUserInfoLightweight();
-  if (!userInfo.ia_pengurus_nizom) {
-    return {
-      success: false,
-      data: null,
-      error: 'Akses Ditolak. Hanya Pengurus nizom dibenarkan.',
-    };
-  }
-
-  try {
-    var props = PropertiesService.getScriptProperties();
-    var keysJson = props.getProperty('GEMINI_API_KEYS');
-    var keys = [];
-
-    if (keysJson) {
-      try {
-        keys = JSON.parse(keysJson);
-        if (!Array.isArray(keys)) keys = [];
-      } catch (e) {
-        keys = [];
-      }
-    }
-
-    // Dapatkan prompts dari ScriptProperties (utama, selamat untuk runtime AI)
-    var promptGenerate = props.getProperty(AI_PROMPT_PROP_GENERATE) || '';
-    var promptTranslate = props.getProperty(AI_PROMPT_PROP_TRANSLATE) || '';
-    var promptMerge = props.getProperty(AI_PROMPT_PROP_MERGE) || '';
-
-    // Legacy fallback: baca dari AIPrompt sheet jika properties masih kosong
-    if (!promptGenerate && !promptTranslate && !promptMerge) {
-      try {
-        var sheet = getSheetAIPrompt();
-        promptGenerate = sheet.getRange('B2').getValue() || '';
-        promptTranslate = sheet.getRange('B3').getValue() || '';
-        promptMerge = sheet.getRange('B4').getValue() || '';
-      } catch (sheetErr) {
-        // Abaikan fallback error; kekalkan nilai kosong
-      }
-    }
-
-    return {
-      success: true,
-      data: {
-        apiKeys: keys,
-        count: keys.length,
-        promptGenerate: promptGenerate,
-        promptTranslate: promptTranslate,
-        promptMerge: promptMerge,
-      },
-      error: null,
-    };
-  } catch (e) {
-    return { success: false, data: null, error: e.toString() };
-  }
+  return apiRelayOwnerOperation(
+    JSON.stringify({
+      operation: 'GET_AI_SETTINGS',
+      payload: {},
+    }),
+  );
 }
 
 /**
@@ -1069,20 +848,12 @@ function saveAISettingsAsOwner_(payload) {
 }
 
 function apiSaveAISettings(payloadJson) {
-  var userInfo = getUserInfoLightweight();
-  if (!isPengurusNizomUser_(userInfo)) {
-    return {
-      success: false,
-      data: null,
-      error: 'Akses Ditolak. Hanya Pengurus nizom dibenarkan.',
-    };
-  }
-
-  try {
-    return { success: true, data: saveAISettingsAsOwner_(JSON.parse(payloadJson)), error: null };
-  } catch (e) {
-    return { success: false, data: null, error: 'Ralat Simpan AI Settings: ' + e.message };
-  }
+  return apiRelayOwnerOperation(
+    JSON.stringify({
+      operation: 'SAVE_AI_SETTINGS',
+      payload: typeof payloadJson === 'string' ? JSON.parse(payloadJson) : payloadJson,
+    }),
+  );
 }
 
 // ==========================================
@@ -1099,8 +870,8 @@ function apiSaveAISettings(payloadJson) {
  * ADMIN ONLY
  */
 function auditAndSyncPermissionsAsOwner_() {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var sheet = ss.getSheetByName('SenaraiGuru');
+  var ss = getMasterSpreadsheet_(); // Use helper with permission error handling
+  var sheet = getSheetByNameSafe_('SenaraiGuru');
   var data = sheet.getDataRange().getValues();
 
   // Get container sheets
@@ -1163,23 +934,124 @@ function auditAndSyncPermissionsAsOwner_() {
   };
 }
 
-function apiAuditAndSyncPermissions() {
-  var userInfo = getUserInfoLightweight();
-  if (!isPengurusNizomUser_(userInfo)) {
-    return {
-      success: false,
-      data: null,
-      error: 'Akses Ditolak. Hanya Pengurus nizom dibenarkan.',
-    };
+/**
+ * Audit perkongsian Sheet peribadi guru.
+ * Polisi:
+ * - Setiap sheet peribadi mesti berkongsi Editor kepada emel guru tersebut.
+ * - Editor lain akan dibuang (kecuali owner/akaun semasa).
+ *
+ * Admin/Pengurus only.
+ */
+function auditTeacherPrivateSheetSharingAsOwner_() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sheet = ss.getSheetByName('SenaraiGuru');
+  if (!sheet) {
+    throw new Error('Sheet SenaraiGuru tidak dijumpai.');
   }
 
-  try {
-    return { success: true, data: auditAndSyncPermissionsAsOwner_(), error: null };
-  } catch (e) {
-    return {
-      success: false,
-      data: null,
-      error: 'Ralat semasa audit: ' + e.message,
-    };
+  var data = sheet.getDataRange().getValues();
+  var ownerEmail = String(Session.getEffectiveUser().getEmail() || '')
+    .trim()
+    .toLowerCase();
+
+  var report = {
+    totalTeachers: 0,
+    processedSheets: 0,
+    skippedNoSheetId: 0,
+    addedTeacherEditor: 0,
+    removedOtherEditors: 0,
+    errors: [],
+  };
+
+  for (var i = 1; i < data.length; i++) {
+    var row = data[i];
+    var teacherEmail = String(row[0] || '')
+      .trim()
+      .toLowerCase();
+    var privateSheetId = String(row[12] || '').trim();
+
+    if (!teacherEmail) {
+      continue;
+    }
+
+    report.totalTeachers++;
+
+    if (!privateSheetId) {
+      report.skippedNoSheetId++;
+      continue;
+    }
+
+    try {
+      var teacherSs = SpreadsheetApp.openById(privateSheetId);
+      var editorEmails = teacherSs.getEditors().map(function (user) {
+        return String(user.getEmail() || '')
+          .trim()
+          .toLowerCase();
+      });
+
+      var hasTeacherEditor = editorEmails.indexOf(teacherEmail) !== -1;
+      if (!hasTeacherEditor) {
+        teacherSs.addEditor(teacherEmail);
+        report.addedTeacherEditor++;
+      }
+
+      for (var e = 0; e < editorEmails.length; e++) {
+        var editorEmail = editorEmails[e];
+        if (!editorEmail) {
+          continue;
+        }
+
+        if (editorEmail === teacherEmail) {
+          continue;
+        }
+
+        if (ownerEmail && editorEmail === ownerEmail) {
+          continue;
+        }
+
+        try {
+          teacherSs.removeEditor(editorEmail);
+          report.removedOtherEditors++;
+        } catch (removeErr) {
+          report.errors.push({
+            email: teacherEmail,
+            sheetId: privateSheetId,
+            action: 'removeEditor',
+            target: editorEmail,
+            error: removeErr.message,
+          });
+        }
+      }
+
+      report.processedSheets++;
+    } catch (openErr) {
+      report.errors.push({
+        email: teacherEmail,
+        sheetId: privateSheetId,
+        action: 'openSheet',
+        error: openErr.message,
+      });
+    }
   }
+
+  return {
+    message:
+      'Audit share Sheet peribadi selesai. ' +
+      report.processedSheets +
+      ' sheet diproses, ' +
+      report.addedTeacherEditor +
+      ' editor guru ditambah, ' +
+      report.removedOtherEditors +
+      ' editor lain dibuang.',
+    report: report,
+  };
+}
+
+function apiAuditAndSyncPermissions() {
+  return apiRelayOwnerOperation(
+    JSON.stringify({
+      operation: 'AUDIT_SYNC_PERMISSIONS',
+      payload: {},
+    }),
+  );
 }

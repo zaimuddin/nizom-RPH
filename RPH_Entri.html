@@ -71,10 +71,10 @@
       font-family: 'Inter', sans-serif;
     }
 
-    /* Scrollbar Halus */
+    /* Scrollbar Standard */
     .custom-scrollbar::-webkit-scrollbar {
-      height: 10px;
-      width: 10px;
+      height: 14px;
+      width: 14px;
     }
 
     .custom-scrollbar::-webkit-scrollbar-track {
@@ -83,8 +83,8 @@
 
     .custom-scrollbar::-webkit-scrollbar-thumb {
       background: #cbd5e1;
-      border-radius: 5px;
-      border: 2px solid #f1f5f9;
+      border-radius: 7px;
+      border: 1px solid #f1f5f9;
     }
 
     .custom-scrollbar::-webkit-scrollbar-thumb:hover {
@@ -374,6 +374,7 @@
   <div id="app-config" data-app-url="<?= appUrl ?>" data-nama-sekolah="<?= namaSekolah ?>" style="display:none;"></div>
 
   <?!= include('SharedThemeRuntime'); ?>
+  <?!= include('SharedErrorHandler'); ?>
 
   <div id="root" class="nizom-theme-root"></div>
 
@@ -2152,7 +2153,11 @@
                 dispatch({ type: 'MERGE_IMAGE_DATA_URL_MAP', payload: { [fileId]: res.dataUrl } });
               }
             })
-            .withFailureHandler(() => { })
+            .withFailureHandler((error) => {
+              const errMsg = (error && error.message) ? String(error.message) : String(error);
+              console.warn(`Gagal mendapatkan imej (${fileId}):`, errMsg, error);
+              // Silent fail - don't show alert for background image load failures
+            })
             .apiGetRphImageDataUrl(fileId);
         });
       }, [dayColumns, imageDataUrlMap]);
@@ -2301,12 +2306,23 @@
           } else if (fileId && window.google && window.google.script) {
             google.script.run
               .withSuccessHandler((res) => {
+                // Validate response
+                if (res && res.success === false) {
+                  console.warn('Gagal mendapatkan imej:', res.message);
+                  dispatch({ type: 'SET_IS_IMAGE_MODAL_LOADING', payload: false });
+                  return;
+                }
+
                 if (res && res.success && res.dataUrl) {
                   dispatch({ type: 'MERGE_IMAGE_DATA_URL_MAP', payload: { [fileId]: res.dataUrl } });
                   dispatch({ type: 'SET_IMAGE_CROP_SOURCE', payload: res.dataUrl });
                 }
               })
-              .withFailureHandler(() => { })
+              .withFailureHandler((error) => {
+                const errMsg = (error && error.message) ? String(error.message) : String(error);
+                console.error('Gagal mendapatkan imej dari pelayan:', errMsg, error);
+                dispatch({ type: 'SET_IS_IMAGE_MODAL_LOADING', payload: false });
+              })
               .apiGetRphImageDataUrl(fileId);
           }
         } catch (error) {
@@ -2529,9 +2545,11 @@
                 showConfirmButton: false,
               });
             })
-            .withFailureHandler(() => {
+            .withFailureHandler((error) => {
               dispatch({ type: 'SET_IS_IMAGE_UPLOADING', payload: false });
-              Swal.fire('Ralat', 'Gagal memuat naik imej item RPH.', 'error');
+              const errMsg = (error && error.message) ? String(error.message) : String(error) || 'Ralat rangkaian';
+              console.error('apiUploadRphImage failed:', errMsg, error);
+              Swal.fire('Ralat Muat Naik Imej', errMsg, 'error');
             })
             .apiUploadRphImage(JSON.stringify(payload));
         } catch (error) {
@@ -3502,15 +3520,30 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
                 return;
               }
               google.script.run.withSuccessHandler((res) => {
+                // Clear loading first
                 dispatch({ type: 'SET_IS_SAVING', payload: false });
-                if (res.success) {
+
+                // Validate response
+                if (res && res.success === false) {
+                  const errMsg = res.message || res.error || 'Gagal mempadam data.';
+                  console.warn('apiSimpanRPH (delete):', errMsg);
+                  Swal.fire('Ralat Padam RPH', errMsg, 'error');
+                  return;
+                }
+
+                if (res && res.success) {
                   Swal.fire({ icon: 'success', title: 'Berjaya', text: 'Data dipadam.', toast: true, position: 'top-end', showConfirmButton: false, timer: 3000 });
                   const newCols = [...dayColumns];
-                  newCols[colIndex].rphId = null; // Clear ID locally
+                  newCols[colIndex].rphId = null;
                   dispatch({ type: 'SET_DAY_COLUMNS', payload: newCols });
                   dispatch({ type: 'CLEAR_UNSAVED_CHANGE', payload: colIndex });
-                } else { Swal.fire('Ralat', res.message, 'error'); }
-              }).withFailureHandler(() => dispatch({ type: 'SET_IS_SAVING', payload: false })).apiSimpanRPH(JSON.stringify([payloadEntry]));
+                }
+              }).withFailureHandler((error) => {
+                dispatch({ type: 'SET_IS_SAVING', payload: false });
+                const errMsg = (error && error.message) ? String(error.message) : String(error) || 'Ralat rangkaian';
+                console.error('apiSimpanRPH (delete) failed:', errMsg, error);
+                Swal.fire('Ralat Padam RPH', errMsg, 'error');
+              }).apiSimpanRPH(JSON.stringify([payloadEntry]));
             };
 
             if (options.skipConfirmation) {

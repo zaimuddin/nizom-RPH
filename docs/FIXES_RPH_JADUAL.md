@@ -177,15 +177,15 @@ Total scriptlets eliminated: **33 scriptlets** across **6 HTML files**
 
 ```javascript
 // ❌ BEFORE (EXTREMELY DANGEROUS):
-const [schoolName, setSchoolName] = useState(<?!= JSON.stringify(namaSekolah) ?>);
+const schoolName = <?!= JSON.stringify(namaSekolah) ?>;
 // If namaSekolah contains quotes/backslashes → INSTANT CRASH
 
 // ✅ AFTER (SAFE):
-const [schoolName, setSchoolName] = useState(NAMA_SEKOLAH);
+const schoolName = NAMA_SEKOLAH;
 // JavaScript variable initialized from safe data attribute
 ```
 
-**Why Critical**: React `useState` hook initialization scriptlet breaks entire component tree if JSON.stringify output contains special characters.
+**Why Critical**: Scriptlet output must never be injected directly into a component initializer if the value can contain special characters.
 
 **Pattern Applied to All Files**:
 

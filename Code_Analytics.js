@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Code_Analytics.js
  * Enjin Statistik, Analitik, dan Gamifikasi untuk nizom RPH
  *
@@ -752,7 +752,9 @@ function computeSchoolSummary_() {
   try {
     var sheetId = PropertiesService.getScriptProperties().getProperty('ID_SHEET_RPH');
     if (!sheetId) {
-      Logger.log('computeSchoolSummary_: ID_SHEET_RPH tiada dalam ScriptProperties');
+      if (DEBUG_LOGS_ENABLED) {
+        Logger.log('computeSchoolSummary_: ID_SHEET_RPH tiada dalam ScriptProperties');
+      }
       return summary;
     }
 
@@ -761,7 +763,9 @@ function computeSchoolSummary_() {
     var sheetGuru = ss.getSheetByName('SenaraiGuru');
 
     if (!sheetRPH || !sheetGuru) {
-      Logger.log('computeSchoolSummary_: Sheet RPH atau SenaraiGuru tidak dijumpai');
+      if (DEBUG_LOGS_ENABLED) {
+        Logger.log('computeSchoolSummary_: Sheet RPH atau SenaraiGuru tidak dijumpai');
+      }
       return summary;
     }
 
@@ -877,7 +881,9 @@ function processAnalyticsRollup() {
     var cacheKey = ANALYTICS_SCHOOL_PREFIX + getCurrentWeekKey_();
     var summary = computeSchoolSummary_();
     PropertiesService.getScriptProperties().setProperty(cacheKey, JSON.stringify(summary));
-    Logger.log('Analytics rollup: ' + JSON.stringify(summary.currentWeekStats));
+    if (DEBUG_LOGS_ENABLED) {
+      Logger.log('Analytics rollup: ' + JSON.stringify(summary.currentWeekStats));
+    }
   } catch (e) {
     Logger.log('processAnalyticsRollup error: ' + e.message);
   }
@@ -913,7 +919,9 @@ function purgeOldAnalytics() {
       toDelete.forEach(function (k) {
         userProps.deleteProperty(k);
       });
-      Logger.log('purgeOldAnalytics: Padam ' + toDelete.length + ' kunci UserProperties lama');
+      if (DEBUG_LOGS_ENABLED) {
+        Logger.log('purgeOldAnalytics: Padam ' + toDelete.length + ' kunci UserProperties lama');
+      }
     }
 
     // Purge ScriptProperties (ringkasan sekolah: simpan max ~14 minggu = 98 hari)
@@ -933,7 +941,9 @@ function purgeOldAnalytics() {
       scriptToDelete.forEach(function (k) {
         scriptProps.deleteProperty(k);
       });
-      Logger.log('purgeOldAnalytics: Padam ' + scriptToDelete.length + ' kunci ScriptProperties lama');
+      if (DEBUG_LOGS_ENABLED) {
+        Logger.log('purgeOldAnalytics: Padam ' + scriptToDelete.length + ' kunci ScriptProperties lama');
+      }
     }
   } catch (e) {
     Logger.log('purgeOldAnalytics error: ' + e.message);
@@ -983,9 +993,13 @@ function setupAnalyticsTriggers() {
 
   if (!hasPurge) {
     ScriptApp.newTrigger('purgeOldAnalytics').timeBased().everyDays(1).atHour(2).nearMinute(30).create();
-    Logger.log('Analytics purge trigger dicipta (harian pukul 2:30 pagi)');
-  } else {
-    Logger.log('Analytics purge trigger sudah wujud.');
+  }
+  if (DEBUG_LOGS_ENABLED) {
+    if (!hasPurge) {
+      Logger.log('Analytics purge trigger dicipta (harian pukul 2:30 pagi)');
+    } else {
+      Logger.log('Analytics purge trigger sudah wujud.');
+    }
   }
 
   return {

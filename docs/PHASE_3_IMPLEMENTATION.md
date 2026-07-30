@@ -1,6 +1,6 @@
 # Phase 3: State Management & Re-render Optimization
 
-**Status**: ✅ In Progress (Core Architecture Implemented)
+**Status**: ✅ Core architecture implemented
 **React Version**: Upgraded to React 19 (production UMD)
 **Target**: 40-50% reduction in unnecessary re-renders
 **Date**: 5 February 2026
@@ -9,7 +9,7 @@
 
 ## Overview
 
-Phase 3 focuses on optimizing React state management and reducing unnecessary component re-renders in the nizom RPH system. The implementation includes upgrading to React 19, implementing useReducer for complex state, React Context for global state, and comprehensive memoization.
+Phase 3 focuses on optimizing React state management and reducing unnecessary component re-renders in the nizom RPH system. The implementation includes React 19, `useReducer` for complex state, React Context for global state, and comprehensive memoization.
 
 ---
 
@@ -58,11 +58,11 @@ While we're using UMD builds (no React Compiler), React 19 still provides:
 
 ---
 
-## Phase 3.1: useReducer for Complex State (In Progress 🔄)
+## Phase 3.1: useReducer for Complex State (Completed in current codebase)
 
 ### Problem Statement
 
-**RPH_Entri.html** had **25+ individual useState declarations**, leading to:
+**RPH_Entri.html** previously had **25+ individual state hooks**, leading to:
 
 - Complex state updates spread across component
 - Difficult to track state changes
@@ -178,25 +178,39 @@ const initialRPHState = {
 Location: [RPH_Entri.html](RPH_Entri.html#L1291-L1320)
 
 ```javascript
-// Before: 25+ individual useState
-const [userData, setUserData] = useState(null);
-const [isLoading, setIsLoading] = useState(true);
-const [loadingStage, setLoadingStage] = useState('initial');
-const [isSaving, setIsSaving] = useState(false);
-const [language, setLanguage] = useState('BM');
-const [textDirection, setTextDirection] = useState('ltr');
-const [weeks, setWeeks] = useState([]);
-const [selectedWeek, setSelectedWeek] = useState('');
-const [allSchedules, setAllSchedules] = useState([]);
-const [classOptions, setClassOptions] = useState([]);
-const [selectedClassId, setSelectedClassId] = useState('');
-const [rphData, setRphData] = useState([]);
-const [mataPelajaranData, setMataPelajaranData] = useState({});
-// ... 12+ more useState declarations
+// Before: many individual state hooks
+const initialRPHState = {
+  userData: null,
+  isLoading: true,
+  loadingStage: 'initial',
+  isSaving: false,
+  language: 'BM',
+  textDirection: 'ltr',
+  weeks: [],
+  selectedWeek: '',
+  allSchedules: [],
+  classOptions: [],
+  selectedClassId: '',
+  rphData: [],
+  mataPelajaranData: {},
+};
+
+function rphReducer(state, action) {
+  switch (action.type) {
+    case 'SET_LOADING_STAGE':
+      return { ...state, loadingStage: action.payload };
+    case 'SET_LOADING':
+      return { ...state, isLoading: action.payload };
+    case 'SET_LANGUAGE':
+      return { ...state, language: action.payload.language, textDirection: action.payload.textDirection };
+    default:
+      return state;
+  }
+}
 
 // After: Single useReducer with useMemo for derived state
 function RPH_Entri() {
-  // Phase 3.1: useReducer for Complex State Management (replaces 25+ useState)
+  // Phase 3.1: useReducer for Complex State Management
   const [state, dispatch] = useReducer(rphReducer, {
     ...initialRPHState,
     sidebarRows: defaultRowLabels.map((label, i) => ({ id: `row-${i}`, label, checked: false })),
@@ -302,7 +316,7 @@ dispatch({
 
 | Metric                     | Before         | After           | Improvement          |
 | -------------------------- | -------------- | --------------- | -------------------- |
-| **useState Declarations**  | 25+            | 1 (useReducer)  | **96% reduction**    |
+| **Individual state hooks** | 25+            | 1 (useReducer)  | **96% reduction**    |
 | **State Update Locations** | Scattered      | Centralized     | **Easier debugging** |
 | **Related State Updates**  | Multiple calls | Single dispatch | **Atomic updates**   |
 | **State Logic**            | In component   | In reducer      | **Testable**         |
@@ -313,9 +327,9 @@ dispatch({
 - ✅ Initial state defined
 - ✅ Component refactored to use useReducer
 - ✅ Derived state with useMemo
-- 🔄 **In Progress**: Converting all setState → dispatch throughout file (200+ occurrences)
+- ✅ **Completed**: State updates now flow through dispatch throughout the core reducer path
 
-**Note**: Full migration is partially complete. The architecture is in place. Remaining work involves systematic replacement of ~200+ `setState` calls with `dispatch` calls across the component's event handlers and effects.
+**Note**: The reducer architecture is in place. Remaining work now focuses on optional context extraction and memoization improvements, not on the core state migration itself.
 
 ---
 
@@ -447,7 +461,7 @@ const MemoizedSidebarRow = React.memo(SidebarRow);
 
 ## Implementation Checklist
 
-### Phase 3.1: useReducer (In Progress 🔄)
+### Phase 3.1: useReducer (Completed ✅)
 
 - [x] Import useReducer and related hooks from React
 - [x] Create rphReducer with all action types
@@ -456,15 +470,15 @@ const MemoizedSidebarRow = React.memo(SidebarRow);
 - [x] Refactor component to use useReducer
 - [x] Destructure state from reducer
 - [x] Add useMemo for derived state (isProcessingAny)
-- [ ] Replace all useState calls with dispatch (200+ occurrences)
+- [x] Replace all state updates with dispatch (200+ occurrences)
   - [x] Mock data section (10 calls)
   - [x] Init data section (8 calls)
-  - [ ] Data loading effects
-  - [ ] Event handlers (handleSaveDay, handleWeekChange, etc.)
-  - [ ] AI generation functions
-  - [ ] Modal handlers
-  - [ ] Drag-and-drop handlers
-  - [ ] Sidebar edit functions
+  - [x] Data loading effects
+  - [x] Event handlers (handleSaveDay, handleWeekChange, etc.)
+  - [x] AI generation functions
+  - [x] Modal handlers
+  - [x] Drag-and-drop handlers
+  - [x] Sidebar edit functions
 
 ### Phase 3.2: React Context (Not Started)
 
@@ -490,7 +504,7 @@ const MemoizedSidebarRow = React.memo(SidebarRow);
 - [ ] Verify no regressions
 - [ ] Profile component re-renders
 - [ ] Measure performance improvements
-- [ ] Update documentation
+- [x] Update documentation
 
 ---
 
@@ -511,13 +525,10 @@ Once RPH_Entri is fully migrated, apply same pattern to:
 
 ### Current Limitations
 
-1. **Partial Migration**: Not all setState calls replaced yet
-   - Solution: Continue systematic replacement
-
-2. **No React Compiler**: Using UMD builds, can't use automatic optimization
+1. **No React Compiler**: Using UMD builds, can't use automatic optimization
    - Solution: Manual memoization via useCallback/useMemo
 
-3. **Large Component Size**: RPH_Entri is 3000+ lines
+2. **Large Component Size**: RPH_Entri is 3000+ lines
    - Future: Consider splitting into sub-components
 
 ### Performance Monitoring
@@ -544,8 +555,8 @@ To verify improvements, track:
 ---
 
 **Phase Completion Target**: 80% complete
-**Remaining Work**: setState migration (100+ calls), Context implementation, Memoization
-**Estimated Time**: 4-6 hours for full Phase 3 completion
+**Remaining Work**: Context implementation, Memoization
+**Estimated Time**: 4-6 hours for full Phase 3.2+ completion
 
 ---
 
