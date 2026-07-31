@@ -19,9 +19,13 @@ Architecture highlights:
 - Runtime: Google Apps Script (V8)
 - Frontend: React 19 UMD + HTM + Tailwind CSS
 - Database: Google Sheets (Container + per-teacher files)
-- AI: Gemini API via `UrlFetchApp` (`gemini-flash-latest`)
+- AI: Gemini API via `UrlFetchApp` (`gemini-flash-lite-latest`)
 - Output: Google Docs + Gmail
 - Async infra: ScriptProperties + Trigger queues
+- Deployment profiles:
+  - Main UI: DOMAIN + USER_ACCESSING (`appsscript.json`)
+  - Owner relay: ANYONE_ANONYMOUS + USER_DEPLOYING (`appsscript-ownerrelay.json`)
+  - UI alternate: DOMAIN + USER_ACCESSING (`appsscript-uideployment.json`)
 
 ## 3. Repository Map (Current)
 
@@ -51,6 +55,7 @@ Frontend files:
 - `SharedModuleMenu.html`
 - `SharedThemeRuntime.html`
 - `SharedWeeksCacheHelper.html`
+- `SharedErrorHandler.html`
 - `Theme_Cerah.html`, `Theme_Charcoal.html`, `Theme_Midnight.html`, `Theme_Obsidian.html`
 
 ## 4. Backend Domain Responsibilities
@@ -59,10 +64,12 @@ Frontend files:
 
 - `doGet(e)` route handling + template bootstrap.
 - light/full user info APIs.
-- batch API dispatcher (`apiBatchRequest`).
+- batch API dispatcher (`apiBatchRequest`) — see [docs/api-batching-example.md](docs/api-batching-example.md) for worked examples (50–60% latency reduction).
 - robust cache layer (`robustCache*`).
 - calendar/week processing.
 - queue core + processing for jadual/RPH.
+- queue processors: `processJadualQueue`, `processRphQueue`, `processAllQueues`.
+- lock-based concurrency with ScriptLock + trigger lifecycle helpers.
 
 ### `Code_Admin.js`
 
@@ -92,18 +99,21 @@ Frontend files:
 
 - monitoring data APIs and filter preference APIs.
 - RPH verification flow (verify/unverify).
+- owner-relay-backed privileged operations via `apiRelayOwnerOperation()`.
 
 ### `Code_Profil.js`
 
 - profile save logic with sanitization.
 - profile photo upload (Drive file ID storage).
 - profile queue processing and theme validation.
+- relay path for privileged Drive/file operations.
 
 ### `Code_Rekod.js`
 
 - historical RPH retrieval.
 - queue-based sync trigger APIs.
 - Google Doc generation and email send flow.
+- relay path for privileged sync/pre-generate flows.
 
 ### `Code_Urusnizom.js`
 
@@ -112,13 +122,17 @@ Frontend files:
 - infra generation,
 - holiday/calendar admin,
 - AI settings and permission audits.
+- owner-relay-centric execution for sensitive admin operations.
 
 ## 5. Frontend Rules
 
-- Prefer `useReducer` pattern for page-level state.
+- Runtime pattern is React 19 UMD + HTM template literals (`htm.bind(React.createElement)`), not Babel JSX transpilation.
+- Prefer `useReducer` for business/domain state and workflow data.
+- `useState` is allowed only for temporary UI concerns (modal visibility, menu coordinates, transient toggles).
 - Keep local-dev guards for `google.script.run`.
 - Use shared modules instead of duplicating navigation/theme/week logic.
 - Keep role-based page/module visibility aligned with server checks.
+- Keep template/event style consistent with existing HTM pages.
 
 Theme model:
 
@@ -157,6 +171,12 @@ Cache strategy:
 2. ScriptProperties,
 3. Sheet fallback.
 
+Canonical helpers in `Code.js`:
+
+- `robustCacheGet`
+- `robustCacheSet`
+- `robustCacheGetCacheOnly`
+
 After significant identity/role changes, refresh user caches.
 
 ## 8. AI Integration Rules
@@ -174,7 +194,8 @@ Config keys:
 
 Implementation details:
 
-- model currently set to `gemini-flash-latest`,
+- model currently set to `gemini-flash-lite-latest`,
+- endpoint path uses `:streamGenerateContent`,
 - thinking level configured as `HIGH`,
 - AI failures must return graceful error objects and must not break non-AI workflows.
 
@@ -183,6 +204,7 @@ Implementation details:
 - Never expose API keys to client-side HTML.
 - Sanitize all URL-like input (`sanitizePhotoUrl`, `sanitizePhotoRef`).
 - Escape sheet-bound user text (`escapeSheetValue`).
+- In templates, keep user data escaped with `<?= ... ?>` and avoid unescaped rendering for user-controlled values.
 - Keep sensitive write paths behind owner relay when applicable.
 - Preserve domain-restricted deployment assumptions from `appsscript.json`.
 
@@ -229,6 +251,12 @@ When introducing new features:
 3. Owner relay bootstrap/dispatch must remain reliable for privileged operations.
 4. Calendar/week calculations affect Jadual, Entri, Pantau, and Rekod workflows.
 
+## 13. Known Technical Constraints
+
+1. Frontend still mixes reducer state and UI-only state hooks in some large pages; avoid regressions and do not move domain state into ad-hoc UI hooks.
+2. Owner relay deployment accessibility is intentionally broader than UI deployment; all sensitive actions still require server-side authorization checks.
+3. External CDN runtime (React/HTM/Tailwind/SweetAlert2) is a runtime dependency; avoid changes that assume bundler/module tooling.
+
 ---
 
-Last updated: 2026-05-29
+Last updated: 2026-07-31
