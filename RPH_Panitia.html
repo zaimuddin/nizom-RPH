@@ -1,0 +1,2320 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <base target="_top">
+  <meta name="viewport"
+    content="width=device-width, initial-scale=1, minimum-scale=0.5, maximum-scale=2, user-scalable=yes">
+  <title>nizom Panitia RPH</title>
+
+  <link rel="preload" href="https://unpkg.com/umd-react/dist/react.production.min.js" as="script" crossorigin>
+  <link rel="preload" href="https://unpkg.com/umd-react/dist/react-dom.production.min.js" as="script" crossorigin>
+
+  <script defer src="https://cdn.tailwindcss.com"></script>
+  <script defer crossorigin src="https://unpkg.com/umd-react/dist/react.production.min.js"></script>
+  <script defer crossorigin src="https://unpkg.com/umd-react/dist/react-dom.production.min.js"></script>
+  <script defer src="https://unpkg.com/htm@3.1.1/dist/htm.umd.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+    rel="stylesheet">
+
+  <style>
+    body {
+      background-color: #f8fafc;
+      font-family: 'Inter', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .font-inter-header {
+      font-family: 'Inter', sans-serif;
+    }
+
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 10px;
+      height: 10px;
+    }
+
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 999px;
+    }
+
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+
+    .drag-over-ring {
+      box-shadow: 0 0 0 2px rgba(14, 116, 144, 0.35) inset;
+    }
+
+    /* RTL language support for Jawi and Arabic */
+    .page-panitia input[dir="rtl"],
+    .page-panitia textarea[dir="rtl"] {
+      font-family: 'Calibri', 'Arabic Typesetting', serif;
+      text-align: right;
+      direction: rtl;
+    }
+
+    .page-panitia input[dir="rtl"]::placeholder,
+    .page-panitia textarea[dir="rtl"]::placeholder {
+      text-align: right;
+    }
+
+    .pill-shadow {
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08), 0 2px 8px rgba(15, 23, 42, 0.06);
+    }
+
+    :root[data-nizom-theme='charcoal'] .page-panitia,
+    :root[data-nizom-theme='midnight'] .page-panitia,
+    :root[data-nizom-theme='obsidian'] .page-panitia,
+    :root[data-nizom-theme='gelap'] .page-panitia,
+    :root[data-nizom-theme='dark'] .page-panitia {
+      background-color: #020617;
+      color: #e5e7eb;
+    }
+
+    :root[data-nizom-theme='charcoal'] .page-panitia .bg-white,
+    :root[data-nizom-theme='midnight'] .page-panitia .bg-white,
+    :root[data-nizom-theme='obsidian'] .page-panitia .bg-white,
+    :root[data-nizom-theme='gelap'] .page-panitia .bg-white,
+    :root[data-nizom-theme='dark'] .page-panitia .bg-white {
+      background-color: #0f172a !important;
+      color: #e5e7eb !important;
+    }
+
+    :root[data-nizom-theme='charcoal'] .page-panitia .bg-slate-50,
+    :root[data-nizom-theme='midnight'] .page-panitia .bg-slate-50,
+    :root[data-nizom-theme='obsidian'] .page-panitia .bg-slate-50,
+    :root[data-nizom-theme='gelap'] .page-panitia .bg-slate-50,
+    :root[data-nizom-theme='dark'] .page-panitia .bg-slate-50 {
+      background-color: #111827 !important;
+    }
+
+    :root[data-nizom-theme='charcoal'] .page-panitia .bg-slate-100,
+    :root[data-nizom-theme='midnight'] .page-panitia .bg-slate-100,
+    :root[data-nizom-theme='obsidian'] .page-panitia .bg-slate-100,
+    :root[data-nizom-theme='gelap'] .page-panitia .bg-slate-100,
+    :root[data-nizom-theme='dark'] .page-panitia .bg-slate-100 {
+      background-color: #1f2937 !important;
+    }
+
+    :root[data-nizom-theme='charcoal'] .page-panitia .border-slate-100,
+    :root[data-nizom-theme='charcoal'] .page-panitia .border-slate-200,
+    :root[data-nizom-theme='charcoal'] .page-panitia .border-slate-300,
+    :root[data-nizom-theme='midnight'] .page-panitia .border-slate-100,
+    :root[data-nizom-theme='midnight'] .page-panitia .border-slate-200,
+    :root[data-nizom-theme='midnight'] .page-panitia .border-slate-300,
+    :root[data-nizom-theme='obsidian'] .page-panitia .border-slate-100,
+    :root[data-nizom-theme='obsidian'] .page-panitia .border-slate-200,
+    :root[data-nizom-theme='obsidian'] .page-panitia .border-slate-300,
+    :root[data-nizom-theme='gelap'] .page-panitia .border-slate-100,
+
+    /* Dark theme button text color fix - ensure contrast */
+    :root[data-nizom-theme='charcoal'] .page-panitia button.text-white,
+    :root[data-nizom-theme='midnight'] .page-panitia button.text-white,
+    :root[data-nizom-theme='obsidian'] .page-panitia button.text-white,
+    :root[data-nizom-theme='gelap'] .page-panitia button.text-white,
+    :root[data-nizom-theme='dark'] .page-panitia button.text-white {
+      color: #f0f9ff !important;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .border-slate-200,
+    :root[data-nizom-theme='gelap'] .page-panitia .border-slate-300,
+    :root[data-nizom-theme='dark'] .page-panitia .border-slate-100,
+    :root[data-nizom-theme='dark'] .page-panitia .border-slate-200,
+    :root[data-nizom-theme='dark'] .page-panitia .border-slate-300 {
+      border-color: #334155 !important;
+    }
+
+    :root[data-nizom-theme='charcoal'] .page-panitia .text-slate-900,
+    :root[data-nizom-theme='midnight'] .page-panitia .text-slate-900,
+    :root[data-nizom-theme='obsidian'] .page-panitia .text-slate-900,
+    :root[data-nizom-theme='gelap'] .page-panitia .text-slate-900,
+    :root[data-nizom-theme='dark'] .page-panitia .text-slate-900 {
+      color: #f8fafc !important;
+    }
+
+    :root[data-nizom-theme='charcoal'] .page-panitia .text-slate-800,
+    :root[data-nizom-theme='charcoal'] .page-panitia .text-slate-700,
+    :root[data-nizom-theme='midnight'] .page-panitia .text-slate-800,
+    :root[data-nizom-theme='midnight'] .page-panitia .text-slate-700,
+    :root[data-nizom-theme='obsidian'] .page-panitia .text-slate-800,
+    :root[data-nizom-theme='obsidian'] .page-panitia .text-slate-700,
+    :root[data-nizom-theme='gelap'] .page-panitia .text-slate-800,
+    :root[data-nizom-theme='gelap'] .page-panitia .text-slate-700,
+    :root[data-nizom-theme='dark'] .page-panitia .text-slate-800,
+    :root[data-nizom-theme='dark'] .page-panitia .text-slate-700 {
+      color: #e2e8f0 !important;
+    }
+
+    :root[data-nizom-theme='charcoal'] .page-panitia .text-slate-600,
+    :root[data-nizom-theme='charcoal'] .page-panitia .text-slate-500,
+    :root[data-nizom-theme='midnight'] .page-panitia .text-slate-600,
+    :root[data-nizom-theme='midnight'] .page-panitia .text-slate-500,
+    :root[data-nizom-theme='obsidian'] .page-panitia .text-slate-600,
+    :root[data-nizom-theme='obsidian'] .page-panitia .text-slate-500,
+    :root[data-nizom-theme='gelap'] .page-panitia .text-slate-600,
+    :root[data-nizom-theme='gelap'] .page-panitia .text-slate-500,
+    :root[data-nizom-theme='dark'] .page-panitia .text-slate-600,
+    :root[data-nizom-theme='dark'] .page-panitia .text-slate-500 {
+      color: #cbd5e1 !important;
+    }
+
+    :root[data-nizom-theme='charcoal'] .page-panitia input,
+    :root[data-nizom-theme='charcoal'] .page-panitia textarea,
+    :root[data-nizom-theme='charcoal'] .page-panitia select,
+    :root[data-nizom-theme='midnight'] .page-panitia input,
+    :root[data-nizom-theme='midnight'] .page-panitia textarea,
+    :root[data-nizom-theme='midnight'] .page-panitia select,
+    :root[data-nizom-theme='obsidian'] .page-panitia input,
+    :root[data-nizom-theme='obsidian'] .page-panitia textarea,
+    :root[data-nizom-theme='obsidian'] .page-panitia select,
+    :root[data-nizom-theme='gelap'] .page-panitia input,
+    :root[data-nizom-theme='gelap'] .page-panitia textarea,
+    :root[data-nizom-theme='gelap'] .page-panitia select,
+    :root[data-nizom-theme='dark'] .page-panitia input,
+    :root[data-nizom-theme='dark'] .page-panitia textarea,
+    :root[data-nizom-theme='dark'] .page-panitia select {
+      color: #f8fafc !important;
+      background-color: #0b1220 !important;
+      border-color: #475569 !important;
+    }
+
+    :root[data-nizom-theme='charcoal'] .page-panitia input::placeholder,
+    :root[data-nizom-theme='charcoal'] .page-panitia textarea::placeholder,
+    :root[data-nizom-theme='midnight'] .page-panitia input::placeholder,
+    :root[data-nizom-theme='midnight'] .page-panitia textarea::placeholder,
+    :root[data-nizom-theme='obsidian'] .page-panitia input::placeholder,
+    :root[data-nizom-theme='obsidian'] .page-panitia textarea::placeholder,
+    :root[data-nizom-theme='gelap'] .page-panitia input::placeholder,
+    :root[data-nizom-theme='gelap'] .page-panitia textarea::placeholder,
+    :root[data-nizom-theme='dark'] .page-panitia input::placeholder,
+    :root[data-nizom-theme='dark'] .page-panitia textarea::placeholder {
+      color: #94a3b8 !important;
+    }
+
+    :root[data-nizom-theme='charcoal'] .page-panitia .custom-scrollbar::-webkit-scrollbar-thumb,
+    :root[data-nizom-theme='midnight'] .page-panitia .custom-scrollbar::-webkit-scrollbar-thumb,
+    :root[data-nizom-theme='obsidian'] .page-panitia .custom-scrollbar::-webkit-scrollbar-thumb,
+    :root[data-nizom-theme='gelap'] .page-panitia .custom-scrollbar::-webkit-scrollbar-thumb,
+    :root[data-nizom-theme='dark'] .page-panitia .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #475569;
+    }
+
+    :root[data-nizom-theme='charcoal'] .page-panitia .custom-scrollbar::-webkit-scrollbar-track,
+    :root[data-nizom-theme='midnight'] .page-panitia .custom-scrollbar::-webkit-scrollbar-track,
+    :root[data-nizom-theme='obsidian'] .page-panitia .custom-scrollbar::-webkit-scrollbar-track,
+    :root[data-nizom-theme='gelap'] .page-panitia .custom-scrollbar::-webkit-scrollbar-track,
+    :root[data-nizom-theme='dark'] .page-panitia .custom-scrollbar::-webkit-scrollbar-track {
+      background: #0b1220;
+    }
+
+    :root[data-nizom-theme='charcoal'] .page-panitia .bg-white\/95,
+    :root[data-nizom-theme='midnight'] .page-panitia .bg-white\/95,
+    :root[data-nizom-theme='obsidian'] .page-panitia .bg-white\/95,
+    :root[data-nizom-theme='gelap'] .page-panitia .bg-white\/95,
+    :root[data-nizom-theme='dark'] .page-panitia .bg-white\/95,
+    :root[data-nizom-theme='charcoal'] .page-panitia .bg-gray-50,
+    :root[data-nizom-theme='charcoal'] .page-panitia .bg-gray-100,
+    :root[data-nizom-theme='charcoal'] .page-panitia .bg-gray-200,
+    :root[data-nizom-theme='midnight'] .page-panitia .bg-gray-50,
+    :root[data-nizom-theme='midnight'] .page-panitia .bg-gray-100,
+    :root[data-nizom-theme='midnight'] .page-panitia .bg-gray-200,
+    :root[data-nizom-theme='obsidian'] .page-panitia .bg-gray-50,
+    :root[data-nizom-theme='obsidian'] .page-panitia .bg-gray-100,
+    :root[data-nizom-theme='obsidian'] .page-panitia .bg-gray-200,
+    :root[data-nizom-theme='gelap'] .page-panitia .bg-gray-50,
+    :root[data-nizom-theme='gelap'] .page-panitia .bg-gray-100,
+    :root[data-nizom-theme='gelap'] .page-panitia .bg-gray-200,
+    :root[data-nizom-theme='dark'] .page-panitia .bg-gray-50,
+    :root[data-nizom-theme='dark'] .page-panitia .bg-gray-100,
+    :root[data-nizom-theme='dark'] .page-panitia .bg-gray-200 {
+      background-color: #111827 !important;
+    }
+
+    :root[data-nizom-theme='charcoal'] .page-panitia .bg-teal-50,
+    :root[data-nizom-theme='charcoal'] .page-panitia .bg-teal-100,
+    :root[data-nizom-theme='charcoal'] .page-panitia .bg-emerald-100,
+    :root[data-nizom-theme='charcoal'] .page-panitia .bg-red-50,
+    :root[data-nizom-theme='charcoal'] .page-panitia .bg-amber-50,
+    :root[data-nizom-theme='midnight'] .page-panitia .bg-teal-50,
+    :root[data-nizom-theme='midnight'] .page-panitia .bg-teal-100,
+    :root[data-nizom-theme='midnight'] .page-panitia .bg-emerald-100,
+    :root[data-nizom-theme='midnight'] .page-panitia .bg-red-50,
+    :root[data-nizom-theme='midnight'] .page-panitia .bg-amber-50,
+    :root[data-nizom-theme='obsidian'] .page-panitia .bg-teal-50,
+    :root[data-nizom-theme='obsidian'] .page-panitia .bg-teal-100,
+    :root[data-nizom-theme='obsidian'] .page-panitia .bg-emerald-100,
+    :root[data-nizom-theme='obsidian'] .page-panitia .bg-red-50,
+    :root[data-nizom-theme='obsidian'] .page-panitia .bg-amber-50,
+    :root[data-nizom-theme='gelap'] .page-panitia .bg-teal-50,
+    :root[data-nizom-theme='gelap'] .page-panitia .bg-teal-100,
+    :root[data-nizom-theme='gelap'] .page-panitia .bg-emerald-100,
+    :root[data-nizom-theme='gelap'] .page-panitia .bg-red-50,
+    :root[data-nizom-theme='gelap'] .page-panitia .bg-amber-50,
+    :root[data-nizom-theme='dark'] .page-panitia .bg-teal-50,
+    :root[data-nizom-theme='dark'] .page-panitia .bg-teal-100,
+    :root[data-nizom-theme='dark'] .page-panitia .bg-emerald-100,
+    :root[data-nizom-theme='dark'] .page-panitia .bg-red-50,
+    :root[data-nizom-theme='dark'] .page-panitia .bg-amber-50 {
+      background-color: #1f2937 !important;
+    }
+
+    :root[data-nizom-theme='charcoal'] .page-panitia .border-gray-200,
+    :root[data-nizom-theme='charcoal'] .page-panitia .border-gray-300,
+    :root[data-nizom-theme='charcoal'] .page-panitia .border-teal-200,
+    :root[data-nizom-theme='charcoal'] .page-panitia .border-red-200,
+    :root[data-nizom-theme='charcoal'] .page-panitia .border-red-300,
+    :root[data-nizom-theme='charcoal'] .page-panitia .border-white\/50,
+    :root[data-nizom-theme='midnight'] .page-panitia .border-gray-200,
+    :root[data-nizom-theme='midnight'] .page-panitia .border-gray-300,
+    :root[data-nizom-theme='midnight'] .page-panitia .border-teal-200,
+    :root[data-nizom-theme='midnight'] .page-panitia .border-red-200,
+    :root[data-nizom-theme='midnight'] .page-panitia .border-red-300,
+    :root[data-nizom-theme='midnight'] .page-panitia .border-white\/50,
+    :root[data-nizom-theme='obsidian'] .page-panitia .border-gray-200,
+    :root[data-nizom-theme='obsidian'] .page-panitia .border-gray-300,
+    :root[data-nizom-theme='obsidian'] .page-panitia .border-teal-200,
+    :root[data-nizom-theme='obsidian'] .page-panitia .border-red-200,
+    :root[data-nizom-theme='obsidian'] .page-panitia .border-red-300,
+    :root[data-nizom-theme='obsidian'] .page-panitia .border-white\/50,
+    :root[data-nizom-theme='gelap'] .page-panitia .border-gray-200,
+    :root[data-nizom-theme='gelap'] .page-panitia .border-gray-300,
+    :root[data-nizom-theme='gelap'] .page-panitia .border-teal-200,
+    :root[data-nizom-theme='gelap'] .page-panitia .border-red-200,
+    :root[data-nizom-theme='gelap'] .page-panitia .border-red-300,
+    :root[data-nizom-theme='gelap'] .page-panitia .border-white\/50,
+    :root[data-nizom-theme='dark'] .page-panitia .border-gray-200,
+    :root[data-nizom-theme='dark'] .page-panitia .border-gray-300,
+    :root[data-nizom-theme='dark'] .page-panitia .border-teal-200,
+    :root[data-nizom-theme='dark'] .page-panitia .border-red-200,
+    :root[data-nizom-theme='dark'] .page-panitia .border-red-300,
+    :root[data-nizom-theme='dark'] .page-panitia .border-white\/50 {
+      border-color: #475569 !important;
+    }
+
+    :root[data-nizom-theme='charcoal'] .page-panitia .text-gray-900,
+    :root[data-nizom-theme='charcoal'] .page-panitia .text-gray-800,
+    :root[data-nizom-theme='charcoal'] .page-panitia .text-gray-700,
+    :root[data-nizom-theme='midnight'] .page-panitia .text-gray-900,
+    :root[data-nizom-theme='midnight'] .page-panitia .text-gray-800,
+    :root[data-nizom-theme='midnight'] .page-panitia .text-gray-700,
+    :root[data-nizom-theme='obsidian'] .page-panitia .text-gray-900,
+    :root[data-nizom-theme='obsidian'] .page-panitia .text-gray-800,
+    :root[data-nizom-theme='obsidian'] .page-panitia .text-gray-700,
+    :root[data-nizom-theme='gelap'] .page-panitia .text-gray-900,
+    :root[data-nizom-theme='gelap'] .page-panitia .text-gray-800,
+    :root[data-nizom-theme='gelap'] .page-panitia .text-gray-700,
+    :root[data-nizom-theme='dark'] .page-panitia .text-gray-900,
+    :root[data-nizom-theme='dark'] .page-panitia .text-gray-800,
+    :root[data-nizom-theme='dark'] .page-panitia .text-gray-700 {
+      color: #f1f5f9 !important;
+    }
+
+    :root[data-nizom-theme='charcoal'] .page-panitia .text-gray-600,
+    :root[data-nizom-theme='charcoal'] .page-panitia .text-gray-500,
+    :root[data-nizom-theme='midnight'] .page-panitia .text-gray-600,
+    :root[data-nizom-theme='midnight'] .page-panitia .text-gray-500,
+    :root[data-nizom-theme='obsidian'] .page-panitia .text-gray-600,
+    :root[data-nizom-theme='obsidian'] .page-panitia .text-gray-500,
+    :root[data-nizom-theme='gelap'] .page-panitia .text-gray-600,
+    :root[data-nizom-theme='gelap'] .page-panitia .text-gray-500,
+    :root[data-nizom-theme='dark'] .page-panitia .text-gray-600,
+    :root[data-nizom-theme='dark'] .page-panitia .text-gray-500,
+    :root[data-nizom-theme='charcoal'] .page-panitia .text-teal-700,
+    :root[data-nizom-theme='charcoal'] .page-panitia .text-teal-800,
+    :root[data-nizom-theme='charcoal'] .page-panitia .text-emerald-800,
+    :root[data-nizom-theme='charcoal'] .page-panitia .text-red-700,
+    :root[data-nizom-theme='charcoal'] .page-panitia .text-amber-800,
+    :root[data-nizom-theme='charcoal'] .page-panitia .text-amber-900,
+    :root[data-nizom-theme='midnight'] .page-panitia .text-teal-700,
+    :root[data-nizom-theme='midnight'] .page-panitia .text-teal-800,
+    :root[data-nizom-theme='midnight'] .page-panitia .text-emerald-800,
+    :root[data-nizom-theme='midnight'] .page-panitia .text-red-700,
+    :root[data-nizom-theme='midnight'] .page-panitia .text-amber-800,
+    :root[data-nizom-theme='midnight'] .page-panitia .text-amber-900,
+    :root[data-nizom-theme='obsidian'] .page-panitia .text-teal-700,
+    :root[data-nizom-theme='obsidian'] .page-panitia .text-teal-800,
+    :root[data-nizom-theme='obsidian'] .page-panitia .text-emerald-800,
+    :root[data-nizom-theme='obsidian'] .page-panitia .text-red-700,
+    :root[data-nizom-theme='obsidian'] .page-panitia .text-amber-800,
+    :root[data-nizom-theme='obsidian'] .page-panitia .text-amber-900,
+    :root[data-nizom-theme='gelap'] .page-panitia .text-teal-700,
+    :root[data-nizom-theme='gelap'] .page-panitia .text-teal-800,
+    :root[data-nizom-theme='gelap'] .page-panitia .text-emerald-800,
+    :root[data-nizom-theme='gelap'] .page-panitia .text-red-700,
+    :root[data-nizom-theme='gelap'] .page-panitia .text-amber-800,
+    :root[data-nizom-theme='gelap'] .page-panitia .text-amber-900,
+    :root[data-nizom-theme='dark'] .page-panitia .text-teal-700,
+    :root[data-nizom-theme='dark'] .page-panitia .text-teal-800,
+    :root[data-nizom-theme='dark'] .page-panitia .text-emerald-800,
+    :root[data-nizom-theme='dark'] .page-panitia .text-red-700,
+    :root[data-nizom-theme='dark'] .page-panitia .text-amber-800,
+    :root[data-nizom-theme='dark'] .page-panitia .text-amber-900 {
+      color: #e2e8f0 !important;
+    }
+
+    :root[data-nizom-theme='charcoal'] .page-panitia input[type='file']::file-selector-button,
+    :root[data-nizom-theme='midnight'] .page-panitia input[type='file']::file-selector-button,
+    :root[data-nizom-theme='obsidian'] .page-panitia input[type='file']::file-selector-button,
+    :root[data-nizom-theme='gelap'] .page-panitia input[type='file']::file-selector-button,
+    :root[data-nizom-theme='dark'] .page-panitia input[type='file']::file-selector-button {
+      background: #1f2937 !important;
+      color: #e2e8f0 !important;
+      border: 1px solid #475569 !important;
+    }
+  </style>
+</head>
+
+<body class="page-rph page-panitia nizom-theme-scope" data-nizom-page="panitia">
+  <div id="app-config" data-app-url="<?!= appUrl ?>" data-nama-sekolah="<?= namaSekolah ?>" style="display:none;"></div>
+
+  <?!= include('SharedThemeRuntime'); ?>
+  <?!= include('SharedErrorHandler'); ?>
+
+  <div id="root" class="nizom-theme-root"></div>
+
+  <?!= include('SharedModuleMenu'); ?>
+
+  <script type="module">
+    const {
+      useReducer,
+      useEffect,
+      useMemo,
+      useRef,
+      useState,
+    } = React;
+
+    const html = htm.bind(React.createElement);
+
+    const appConfig = document.getElementById('app-config');
+    const APP_URL = appConfig ? appConfig.getAttribute('data-app-url') : '#';
+    const NAMA_SEKOLAH = appConfig ? appConfig.getAttribute('data-nama-sekolah') : '';
+    const URL_PROFIL = `${APP_URL}?page=profil`;
+
+    const languageOptions = [
+      { label: 'BM', value: 'BM', prompt: 'Bahasa Melayu (Malaysia)', dir: 'ltr' },
+      { label: 'Jawi', value: 'Jawi', prompt: 'Bahasa Melayu dalam Tulisan Jawi', dir: 'rtl' },
+      { label: 'BA', value: 'BA', prompt: 'Bahasa Arab (Fusha/Modern Standard Arabic)', dir: 'rtl' },
+      { label: 'BI', value: 'BI', prompt: 'Bahasa Inggeris (English)', dir: 'ltr' },
+      { label: 'BC', value: 'BC', prompt: 'Bahasa Cina (Mandarin)', dir: 'ltr' },
+      { label: 'BT', value: 'BT', prompt: 'Bahasa Tamil', dir: 'ltr' }
+    ];
+
+    const perkaraGeminiModelOptions = [
+      { value: 'gemini-flash-lite-latest', label: 'gemini-flash-lite-latest' },
+      { value: 'gemini-flash-latest', label: 'gemini-flash-latest' },
+      { value: 'gemini-pro-latest', label: 'gemini-pro-latest' },
+    ];
+
+    const MAX_SOURCE_UPLOAD_BYTES = 10 * 1024 * 1024;
+
+    const langKeyMap = {
+      BM: 'Bahasa Melayu',
+      Jawi: 'Jawi',
+      BA: 'Bahasa Arab',
+      BI: 'Bahasa Inggeris',
+      BC: 'Bahasa Cina',
+      BT: 'Bahasa Tamil',
+    };
+
+    const nameToCode = {
+      'bahasa melayu': 'BM',
+      jawi: 'Jawi',
+      'bahasa arab': 'BA',
+      'bahasa inggeris': 'BI',
+      'bahasa cina': 'BC',
+      'bahasa tamil': 'BT',
+    };
+
+    const groupedSidebarOptions = {
+      'Bahasa Melayu': [
+        'Tema', 'Bidang', 'Tajuk', 'Topik', 'Kemahiran', 'Standard Kandungan', 'Standard Pembelajaran', 'Catatan Standard Pembelajaran', 'Standard Prestasi', 'Objektif', 'Kemahiran Berfikir Aras Tinggi', 'Pembelajaran Abad Ke-21', 'Strategi Pengajaran dan Pembelajaran', 'Elemen Merentas Kurikulum', 'Aktiviti', 'Refleksi', 'Intervensi', 'Bahan Bantu Mengajar', 'Pentaksiran Bilik Darjah', 'Muka Surat Buku Teks'
+      ],
+      Jawi: [
+        'تيما', 'بيدڠ', 'تاجوق', 'توڤيک', 'كماهيرن', 'ستندرد کاندوڠن', 'ستندرد ڤمبلاجرن', 'چاتتن ستندرد ڤمبلاجرن', 'ستندرد ڤريستاسي', 'اوبجيکتيف', 'كماهيرن برفيکير ارس تيڠݢي', 'ڤمبلاجرن ابد ک-٢١', 'ستراتيݢي ڤڠاجرن دان ڤمبلاجرن', 'ايليمن مرنتسکوريکولوم', 'اکتيۏيتي', 'ريفليکسي', 'اينترۏينسي', 'باهن بنتو مڠاجر', 'ڤنتکسيرن بيليق درجه', 'موک سورت بوكو تيک س'
+      ],
+      'Bahasa Arab': [
+        'المَوضوع', 'المَجال', 'العُنْوان', 'المِحْور', 'المَهارة', 'مِعيار المُحتَوى', 'مِعيار التعلّم', 'مُلاحَظات مِعيار التعلّم', 'مِعيار الأداء', 'الأهداف', 'مهارات التفكير العُليا', 'التعلّم لِلقَرن الحادي والعِشرين', 'استراتيجيّات التدريس والتعلّم', 'العناصِر عِبْر المناهج', 'الأنشطة', 'التأمّل', 'التدخل', 'مَوادّ المُساعدة التعليميّة', 'ّالتقييم في الصفّ', 'رقم صَفْحَة الكِتاب المَدرسيّ'
+      ],
+      'Bahasa Inggeris': [
+        'Theme', 'Domain', 'Title', 'Topic', 'Skill', 'Content Standard', 'Learning Standard', 'Learning Standard Notes', 'Performance Standard', 'Objectives', 'Higher Order Thinking Skills', '21st Century Learning', 'Teaching and Learning Strategies', 'Cross-Curricular Elements', 'Activities', 'Reflection', 'Intervention', 'Teaching Aids', 'Classroom Assessment', 'Textbook Page Number'
+      ],
+      'Bahasa Cina': [
+        '主题', '领域', '题目', '课题', '技能', '内容标准', '学习标准', '学习标准备注', '表现标准', '目标', '高层次思维技能', '21世纪学习', '教学与学习策略', '跨课程元素', '活动', '反思', '干预', '教学辅助材料', '课堂评估', '课本页码'
+      ],
+      'Bahasa Tamil': [
+        'கருத்து', 'துறை', 'தலைப்பு', 'பாடப்பகுப்பு', 'திறன்', 'உள்ளடக்கத் தரநிலை', 'கற்றல் தரநிலை', 'கற்றல் தரநிலைக் குறிப்புகள்', 'செயல்திறன் தரநிலை', 'நோக்கங்கள்', 'உயர் நிலை சிந்தனை திறன்கள்', '21ஆம் நூற்றாண்டு கற்றல்', 'கற்பித்தல் மற்றும் கற்றல் முறைகள்', 'பாடத்தடை தாண்டிய கூறுகள்', 'செயற்பாடுகள்', 'பரிசீலனை', 'இடையூறு நடவடிக்கை', 'கற்பித்தல் உதவி பொருட்கள்', 'வகுப்பு மதிப்பீடு', 'பாடநூல் பக்க எண்'
+      ],
+    };
+
+    const iconColors = ['from-teal-500 to-cyan-600', 'from-indigo-500 to-blue-600', 'from-emerald-500 to-green-600', 'from-fuchsia-500 to-purple-600', 'from-orange-500 to-amber-600', 'from-pink-500 to-rose-600'];
+
+    const initialState = {
+      userData: null,
+      displayPhotoUrl: '',
+      isLoading: true,
+      subjects: [],
+      editingSubjectName: '',
+      editingSubjectDraft: '',
+      selectedSubject: '',
+      forms: [],
+      isLoadingSubject: false,
+      dragOver: null,
+      savingByForm: {},
+      collapsedLang: {
+        BM: false,
+        Jawi: true,
+        BA: true,
+        BI: true,
+        BC: true,
+        BT: true,
+      },
+      perkaraJsonMetaByForm: {},
+      perkaraSourceMetaByForm: {},
+      perkaraDraftByForm: {},
+      perkaraProcessStatusByForm: {},
+      perkaraLoadingByForm: {},
+      showPerkaraModal: false,
+      activePerkaraFormKey: '',
+      error: '',
+    };
+
+    function normalizeItems(items) {
+      const seen = new Set();
+      return (items || [])
+        .map((item) => String(item || '').trim())
+        .filter(Boolean)
+        .filter((item) => {
+          const key = item.toLowerCase();
+          if (seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        });
+    }
+
+    function buildDefaultForms() {
+      return ['1', '2', '3', '4', '5'].map((num) => ({
+        formKey: num,
+        formLabel: `Tingkatan ${num}`,
+        languageCode: 'BM',
+        items: [],
+      }));
+    }
+
+    function upsertForm(forms, target) {
+      const exists = forms.some((f) => f.formKey === target.formKey);
+      const next = exists
+        ? forms.map((f) => (f.formKey === target.formKey ? target : f))
+        : [...forms, target];
+
+      return next.sort((a, b) => {
+        const aNum = /^\d+$/.test(a.formKey) ? parseInt(a.formKey, 10) : null;
+        const bNum = /^\d+$/.test(b.formKey) ? parseInt(b.formKey, 10) : null;
+        if (aNum !== null && bNum !== null) return aNum - bNum;
+        if (aNum !== null) return -1;
+        if (bNum !== null) return 1;
+        return String(a.formKey).localeCompare(String(b.formKey));
+      });
+    }
+
+    function reducer(state, action) {
+      switch (action.type) {
+        case 'SET_LOADING':
+          return { ...state, isLoading: action.payload };
+        case 'SET_USER':
+          return { ...state, userData: action.payload };
+        case 'SET_DISPLAY_PHOTO':
+          return { ...state, displayPhotoUrl: action.payload };
+        case 'SET_SUBJECTS':
+          return { ...state, subjects: action.payload || [] };
+        case 'SET_EDITING_SUBJECT':
+          return { ...state, editingSubjectName: action.payload || '' };
+        case 'SET_EDITING_DRAFT':
+          return { ...state, editingSubjectDraft: action.payload || '' };
+        case 'SET_SELECTED_SUBJECT':
+          return { ...state, selectedSubject: action.payload || '', forms: [] };
+        case 'SET_FORMS':
+          return { ...state, forms: action.payload || [] };
+        case 'SET_LOADING_SUBJECT':
+          return { ...state, isLoadingSubject: action.payload };
+        case 'SET_DRAG_OVER':
+          return { ...state, dragOver: action.payload };
+        case 'SET_SAVING_FORM':
+          return {
+            ...state,
+            savingByForm: {
+              ...state.savingByForm,
+              [action.formKey]: action.payload,
+            },
+          };
+        case 'SET_ERROR':
+          return { ...state, error: action.payload || '' };
+        case 'SET_PERKARA_JSON_META':
+          return {
+            ...state,
+            perkaraJsonMetaByForm: {
+              ...state.perkaraJsonMetaByForm,
+              [action.formKey]: action.payload || null,
+            },
+          };
+        case 'SET_PERKARA_SOURCE_META':
+          return {
+            ...state,
+            perkaraSourceMetaByForm: {
+              ...state.perkaraSourceMetaByForm,
+              [action.formKey]: action.payload || null,
+            },
+          };
+        case 'SET_PERKARA_DRAFT':
+          return {
+            ...state,
+            perkaraDraftByForm: {
+              ...state.perkaraDraftByForm,
+              [action.formKey]: action.payload || null,
+            },
+          };
+        case 'SET_PERKARA_PROCESS_STATUS':
+          return {
+            ...state,
+            perkaraProcessStatusByForm: {
+              ...state.perkaraProcessStatusByForm,
+              [action.formKey]: action.payload || '',
+            },
+          };
+        case 'SET_PERKARA_LOADING':
+          return {
+            ...state,
+            perkaraLoadingByForm: {
+              ...state.perkaraLoadingByForm,
+              [action.formKey]: !!action.payload,
+            },
+          };
+        case 'OPEN_PERKARA_MODAL':
+          return {
+            ...state,
+            showPerkaraModal: true,
+            activePerkaraFormKey: action.formKey || '',
+          };
+        case 'CLOSE_PERKARA_MODAL':
+          return {
+            ...state,
+            showPerkaraModal: false,
+            activePerkaraFormKey: '',
+          };
+        case 'TOGGLE_LANG':
+          return {
+            ...state,
+            collapsedLang: {
+              ...state.collapsedLang,
+              [action.languageCode]: !state.collapsedLang[action.languageCode],
+            },
+          };
+        case 'ADD_FORM': {
+          return {
+            ...state,
+            forms: upsertForm(state.forms, action.payload),
+          };
+        }
+        case 'UPDATE_FORM_LANGUAGE': {
+          return {
+            ...state,
+            forms: state.forms.map((form) =>
+              form.formKey === action.formKey ? { ...form, languageCode: action.languageCode } : form
+            ),
+          };
+        }
+        case 'ADD_FORM_ITEM': {
+          return {
+            ...state,
+            forms: state.forms.map((form) => {
+              if (form.formKey !== action.formKey) return form;
+              const merged = normalizeItems([...(form.items || []), action.item]);
+              return { ...form, items: merged };
+            }),
+          };
+        }
+        case 'REMOVE_FORM_ITEM': {
+          return {
+            ...state,
+            forms: state.forms.map((form) => {
+              if (form.formKey !== action.formKey) return form;
+              const nextItems = (form.items || []).filter((_, idx) => idx !== action.index);
+              return { ...form, items: nextItems };
+            }),
+          };
+        }
+        case 'SET_FORM_ITEMS': {
+          return {
+            ...state,
+            forms: state.forms.map((form) =>
+              form.formKey === action.formKey ? { ...form, items: action.items } : form
+            ),
+          };
+        }
+        default:
+          return state;
+      }
+    }
+
+    function IconUser({ size = 18 }) {
+      return html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>`;
+    }
+
+    function IconPlus({ size = 14 }) {
+      return html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14" /><path d="M12 5v14" /></svg>`;
+    }
+
+    function IconSave({ size = 14 }) {
+      return html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" /><path d="M17 21v-8H7v8" /><path d="M7 3v5h8V3" /></svg>`;
+    }
+
+    function IconPencil({ size = 14 }) {
+      return html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" /><path d="m15 5 4 4" /></svg>`;
+    }
+
+    function IconTrash({ size = 14 }) {
+      return html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18" /><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" /><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" /><line x1="10" x2="10" y1="11" y2="17" /><line x1="14" x2="14" y1="11" y2="17" /></svg>`;
+    }
+
+    function IconArrowBack({ size = 14 }) {
+      return html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m12 19-7-7 7-7" /><path d="M19 12H5" /></svg>`;
+    }
+
+    function fireToast(icon, title) {
+      Swal.fire({
+        toast: true,
+        position: 'top-end',
+        timer: 2200,
+        showConfirmButton: false,
+        icon,
+        title,
+        zIndex: 110000,
+      });
+    }
+
+    function runGAS(methodName, args, onSuccess, onFailure) {
+      if (!window.google || !window.google.script || !window.google.script.run) {
+        onFailure(new Error('google.script.run tidak tersedia (mode local dev).'));
+        return;
+      }
+
+      const chain = window.google.script.run
+        .withSuccessHandler(onSuccess)
+        .withFailureHandler(onFailure);
+
+      chain[methodName].apply(chain, args || []);
+    }
+
+    function unwrapPanitiaRelayResult(res) {
+      const root = res && typeof res === 'object' ? res : {};
+      if (
+        root &&
+        typeof root.success === 'boolean' &&
+        root.data &&
+        typeof root.data === 'object' &&
+        typeof root.data.success === 'boolean'
+      ) {
+        return root.data;
+      }
+      return root;
+    }
+
+    function mapSubjectDetails(details) {
+      const forms = Array.isArray(details && details.forms) ? details.forms : [];
+      if (forms.length === 0) return buildDefaultForms();
+
+      return forms.map((f) => ({
+        formKey: String(f.formKey || f.formLabel || '').trim() || '1',
+        formLabel: String(f.formLabel || '').trim() || (/^\d+$/.test(String(f.formKey || '')) ? `Tingkatan ${String(f.formKey)}` : String(f.formKey || 'Tingkatan')),
+        languageCode: f.languageCode || nameToCode[String(f.languageName || '').toLowerCase()] || 'BM',
+        items: normalizeItems(f.items || []),
+      }));
+    }
+
+    function sanitizeFileNamePart(value) {
+      return String(value || '')
+        .trim()
+        .replace(/[\\/:*?"<>|]/g, '_')
+        .replace(/\s+/g, '_')
+        .replace(/_+/g, '_')
+        .replace(/^_+|_+$/g, '');
+    }
+
+    function getFormDisplayName(formKey) {
+      const clean = String(formKey || '').trim();
+      if (/^\d+$/.test(clean)) {
+        return `Tingkatan ${clean}`;
+      }
+      return clean || 'Tingkatan';
+    }
+
+    function buildPerkaraJsonFileName(subject, formKey) {
+      const safeSubject = sanitizeFileNamePart(subject) || 'Mata_Pelajaran';
+      const safeForm = sanitizeFileNamePart(getFormDisplayName(formKey)) || 'Tingkatan_1';
+      return `${safeSubject}@${safeForm}.json`;
+    }
+
+    function buildDefaultPerkaraBundle(subject, formKey) {
+      return {
+        maklumat_dokumen: {
+          mata_pelajaran: String(subject || '').trim(),
+          tahap_tingkatan_tahun: getFormDisplayName(formKey),
+          jenis_kurikulum: 'KSSM',
+          bahasa_dokumen: 'Bahasa Melayu',
+        },
+        organisasi_kandungan: [],
+        metadata_ekstrak: {
+          tarikh_ekstrak: new Date().toISOString().slice(0, 10),
+          jumlah_bidang: 0,
+          jumlah_tajuk_keseluruhan: 0,
+          jumlah_standard_kandungan: 0,
+          jumlah_standard_pembelajaran: 0,
+          perkara_rph_keseluruhan: [],
+          catatan: '',
+        },
+        indeks_flat: [],
+      };
+    }
+
+    function deepClone(value) {
+      return JSON.parse(JSON.stringify(value));
+    }
+
+    function getNodeByPath(root, path) {
+      return (path || []).reduce((current, segment) => {
+        if (current === null || typeof current === 'undefined') return undefined;
+        return current[segment];
+      }, root);
+    }
+
+    function updateNodeAtPath(root, path, updater) {
+      if (!Array.isArray(path) || path.length === 0) {
+        return updater(root);
+      }
+
+      const nextRoot = Array.isArray(root) ? root.slice() : { ...(root || {}) };
+      let cursorNext = nextRoot;
+      let cursorOld = root;
+
+      for (let i = 0; i < path.length - 1; i++) {
+        const key = path[i];
+        const oldValue = cursorOld && typeof cursorOld === 'object' ? cursorOld[key] : undefined;
+        const cloned = Array.isArray(oldValue) ? oldValue.slice() : { ...(oldValue || {}) };
+        cursorNext[key] = cloned;
+        cursorNext = cloned;
+        cursorOld = oldValue;
+      }
+
+      const leaf = path[path.length - 1];
+      cursorNext[leaf] = updater(cursorNext[leaf]);
+      return nextRoot;
+    }
+
+    function removeNodeAtPath(root, path) {
+      if (!Array.isArray(path) || path.length === 0) return root;
+
+      const parentPath = path.slice(0, -1);
+      const leaf = path[path.length - 1];
+      return updateNodeAtPath(root, parentPath, (parent) => {
+        if (Array.isArray(parent)) {
+          const index = Number(leaf);
+          if (Number.isNaN(index)) return parent;
+          return parent.filter((_, idx) => idx !== index);
+        }
+
+        const nextParent = { ...(parent || {}) };
+        delete nextParent[leaf];
+        return nextParent;
+      });
+    }
+
+    function prettyValue(value) {
+      if (typeof value === 'string') return value;
+      if (typeof value === 'number' || typeof value === 'boolean') return String(value);
+      if (value === null || typeof value === 'undefined') return '';
+      return JSON.stringify(value);
+    }
+
+    function JsonNodeEditor({
+      nodeKey,
+      value,
+      path,
+      level = 0,
+      onReplace,
+      onRemove,
+      onAddObjectField,
+      onAddArrayItem,
+      languageMeta,
+    }) {
+      const [collapsed, setCollapsed] = useState(level > 1);
+      const nodeType = Array.isArray(value) ? 'array' : (value && typeof value === 'object' ? 'object' : 'primitive');
+      const indentClass = level > 0 ? 'ml-4 border-l border-slate-200 pl-3' : '';
+
+      if (nodeType === 'primitive') {
+        return html`
+          <div className=${`rounded-lg border border-slate-200 bg-white p-2 ${indentClass}`}>
+            <div className="flex items-center justify-between gap-2 mb-1">
+              <span className="text-[11px] font-bold text-slate-600">${nodeKey}</span>
+              ${onRemove ? html`<button onClick=${onRemove} className="px-2 py-0.5 rounded bg-red-50 text-red-700 text-[10px] font-semibold">Padam</button>` : null}
+            </div>
+            <textarea
+              value=${prettyValue(value)}
+              onInput=${(e) => onReplace(String(e.target.value || ''))}
+              rows="2"
+              dir=${languageMeta && languageMeta.dir}
+              className=${`w-full px-2 py-1 rounded border border-slate-300 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-teal-500 ${languageMeta && languageMeta.dir === 'rtl' ? 'text-right' : ''}`}
+            ></textarea>
+          </div>
+        `;
+      }
+
+      if (nodeType === 'array') {
+        return html`
+          <div className=${`rounded-lg border border-slate-200 bg-slate-50 p-2 ${indentClass}`}>
+            <div className="flex items-center justify-between gap-2">
+              <button onClick=${() => setCollapsed(!collapsed)} className="text-left text-[11px] font-bold text-slate-700">
+                ${collapsed ? '▸' : '▾'} ${nodeKey} [${value.length}]
+              </button>
+              <div className="flex items-center gap-1">
+                <button onClick=${() => onAddArrayItem(path)} className="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-semibold">Tambah Item</button>
+                ${onRemove ? html`<button onClick=${onRemove} className="px-2 py-0.5 rounded bg-red-50 text-red-700 text-[10px] font-semibold">Padam</button>` : null}
+              </div>
+            </div>
+            ${collapsed ? null : html`
+              <div className="mt-2 space-y-2">
+                ${value.map((item, idx) => html`
+                  <${JsonNodeEditor}
+                    key=${(path || []).join('.') + '.arr.' + idx}
+                    nodeKey=${`[${idx}]`}
+                    value=${item}
+                    path=${(path || []).concat([idx])}
+                    level=${level + 1}
+                    onReplace=${(nextValue) => onReplace(updateNodeAtPath(value, [idx], () => nextValue))}
+                    onRemove=${() => onReplace(value.filter((_, i) => i !== idx))}
+                    onAddObjectField=${onAddObjectField}
+                    onAddArrayItem=${onAddArrayItem}
+                    languageMeta=${languageMeta}
+                  />
+                `)}
+              </div>
+            `}
+          </div>
+        `;
+      }
+
+      const objectKeys = Object.keys(value || {});
+      return html`
+        <div className=${`rounded-lg border border-slate-200 bg-slate-50 p-2 ${indentClass}`}>
+          <div className="flex items-center justify-between gap-2">
+            <button onClick=${() => setCollapsed(!collapsed)} className="text-left text-[11px] font-bold text-slate-700">
+              ${collapsed ? '▸' : '▾'} ${nodeKey}
+            </button>
+            <div className="flex items-center gap-1">
+              <button onClick=${() => onAddObjectField(path)} className="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-semibold">Tambah Field</button>
+              ${onRemove ? html`<button onClick=${onRemove} className="px-2 py-0.5 rounded bg-red-50 text-red-700 text-[10px] font-semibold">Padam</button>` : null}
+            </div>
+          </div>
+          ${collapsed ? null : html`
+            <div className="mt-2 space-y-2">
+              ${objectKeys.map((keyName) => html`
+                <${JsonNodeEditor}
+                  key=${(path || []).join('.') + '.obj.' + keyName}
+                  nodeKey=${keyName}
+                  value=${value[keyName]}
+                  path=${(path || []).concat([keyName])}
+                  level=${level + 1}
+                  onReplace=${(nextChild) => onReplace({ ...value, [keyName]: nextChild })}
+                  onRemove=${() => {
+          const nextObj = { ...value };
+          delete nextObj[keyName];
+          onReplace(nextObj);
+        }}
+                  onAddObjectField=${onAddObjectField}
+                  onAddArrayItem=${onAddArrayItem}
+                  languageMeta=${languageMeta}
+                />
+              `)}
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    function PagePanitia() {
+      const [state, dispatch] = useReducer(reducer, initialState);
+      const [showModuleMenu, setShowModuleMenu] = useState(false);
+      const [newSubjectInput, setNewSubjectInput] = useState('');
+      const [customByForm, setCustomByForm] = useState({});
+      const [selectedUploadFile, setSelectedUploadFile] = useState(null);
+      const [perkaraUseTextExtraction, setPerkaraUseTextExtraction] = useState(false);
+      const [perkaraGeminiModel, setPerkaraGeminiModel] = useState('gemini-flash-lite-latest');
+      const moduleMenuWrapperRef = useRef(null);
+
+      const {
+        userData,
+        displayPhotoUrl,
+        isLoading,
+        subjects,
+        editingSubjectName,
+        editingSubjectDraft,
+        selectedSubject,
+        forms,
+        isLoadingSubject,
+        dragOver,
+        savingByForm,
+        collapsedLang,
+        perkaraJsonMetaByForm,
+        perkaraSourceMetaByForm,
+        perkaraDraftByForm,
+        perkaraProcessStatusByForm,
+        perkaraLoadingByForm,
+        showPerkaraModal,
+        activePerkaraFormKey,
+        error,
+      } = state;
+
+      const canManageSubject = !!(userData && (userData.ia_pentadbir_sekolah || userData.ia_pengurus_nizom));
+      const activePerkaraForm = activePerkaraFormKey ? forms.find((f) => f.formKey === activePerkaraFormKey) : null;
+      const activePerkaraDraft = activePerkaraFormKey ? perkaraDraftByForm[activePerkaraFormKey] : null;
+      const activePerkaraStatus = activePerkaraFormKey ? (perkaraProcessStatusByForm[activePerkaraFormKey] || '') : '';
+      const activePerkaraLoading = activePerkaraFormKey ? !!perkaraLoadingByForm[activePerkaraFormKey] : false;
+      const activePerkaraJsonMeta = activePerkaraFormKey ? (perkaraJsonMetaByForm[activePerkaraFormKey] || null) : null;
+      const activePerkaraSourceMeta = activePerkaraFormKey ? (perkaraSourceMetaByForm[activePerkaraFormKey] || null) : null;
+      const activeInputLanguageCode =
+        (activePerkaraForm && activePerkaraForm.languageCode) ||
+        ((forms && forms[0] && forms[0].languageCode) || 'BM');
+      const activeInputLanguageMeta =
+        languageOptions.find((opt) => opt.value === activeInputLanguageCode) || languageOptions[0];
+      const isActiveInputRTL = !!(activeInputLanguageMeta && activeInputLanguageMeta.dir === 'rtl');
+
+      const libraryByCode = useMemo(() => {
+        return {
+          BM: groupedSidebarOptions['Bahasa Melayu'] || [],
+          Jawi: groupedSidebarOptions.Jawi || [],
+          BA: groupedSidebarOptions['Bahasa Arab'] || [],
+          BI: groupedSidebarOptions['Bahasa Inggeris'] || [],
+          BC: groupedSidebarOptions['Bahasa Cina'] || [],
+          BT: groupedSidebarOptions['Bahasa Tamil'] || [],
+        };
+      }, []);
+
+      const canDisplayPhoto = (url) => {
+        if (!url || typeof url !== 'string') return false;
+        return url.startsWith('https://') || url.startsWith('data:image/') || url.startsWith('blob:');
+      };
+
+      const loadSubjects = () => {
+        runGAS(
+          'apiPanitiaGetSubjects',
+          [],
+          (res) => {
+            if (!res || !res.success) {
+              dispatch({ type: 'SET_ERROR', payload: (res && res.error) || 'Gagal memuatkan mata pelajaran.' });
+              return;
+            }
+            const list = Array.isArray(res.data && res.data.subjects) ? res.data.subjects : [];
+            dispatch({ type: 'SET_SUBJECTS', payload: list });
+          },
+          (err) => {
+            dispatch({ type: 'SET_ERROR', payload: err && err.message ? err.message : String(err) });
+          }
+        );
+      };
+
+      const loadSubjectDetails = (subjectName) => {
+        if (!subjectName) return;
+
+        dispatch({ type: 'SET_LOADING_SUBJECT', payload: true });
+
+        runGAS(
+          'apiPanitiaGetSubjectDetails',
+          [JSON.stringify({ subject: subjectName })],
+          (res) => {
+            dispatch({ type: 'SET_LOADING_SUBJECT', payload: false });
+            if (!res || !res.success) {
+              Swal.fire('Ralat', (res && res.error) || 'Gagal memuatkan butiran subjek.', 'error');
+              return;
+            }
+
+            const mapped = mapSubjectDetails(res.data || {});
+            dispatch({ type: 'SET_FORMS', payload: mapped });
+          },
+          (err) => {
+            dispatch({ type: 'SET_LOADING_SUBJECT', payload: false });
+            Swal.fire('Ralat', err && err.message ? err.message : String(err), 'error');
+          }
+        );
+      };
+
+      useEffect(() => {
+        if (!window.nRphTheme) return;
+        const runtimeTheme = String(document.documentElement.getAttribute('data-nizom-theme') || '').trim();
+        const storedTheme = window.nRphTheme.getStoredTheme ? window.nRphTheme.getStoredTheme() : 'cerah';
+        const serverTheme = userData && userData.tema_ui ? userData.tema_ui : '';
+        const targetTheme = runtimeTheme || storedTheme || serverTheme || 'cerah';
+        window.nRphTheme.initTheme(targetTheme);
+      }, [userData && userData.tema_ui]);
+
+      useEffect(() => {
+        const handleClickOutside = (e) => {
+          if (!showModuleMenu) return;
+          if (!moduleMenuWrapperRef.current) return;
+          if (!moduleMenuWrapperRef.current.contains(e.target)) {
+            setShowModuleMenu(false);
+          }
+        };
+
+        document.addEventListener('mousedown', handleClickOutside);
+        document.addEventListener('touchstart', handleClickOutside);
+
+        return () => {
+          document.removeEventListener('mousedown', handleClickOutside);
+          document.removeEventListener('touchstart', handleClickOutside);
+        };
+      }, [showModuleMenu]);
+
+      useEffect(() => {
+        if (!window.google || !window.google.script || !window.google.script.run) {
+          const mockUser = {
+            authorized: true,
+            aktif: true,
+            nama_guru: 'Pengguna Demo',
+            jawatan: 'Guru',
+            tema_ui: 'cerah',
+          };
+          dispatch({ type: 'SET_USER', payload: mockUser });
+          dispatch({ type: 'SET_SUBJECTS', payload: ['Bahasa Melayu', 'Bahasa Arab'] });
+          dispatch({ type: 'SET_LOADING', payload: false });
+          return;
+        }
+
+        runGAS(
+          'apiGetUserInfo',
+          [],
+          (user) => {
+            if (!user || !user.authorized) {
+              Swal.fire('Akses Ditolak', 'Akaun anda tidak didaftarkan.', 'error');
+              dispatch({ type: 'SET_LOADING', payload: false });
+              return;
+            }
+
+            if (!user.aktif) {
+              Swal.fire('Akses Ditolak', 'Hanya pengguna aktif dibenarkan.', 'error');
+              dispatch({ type: 'SET_LOADING', payload: false });
+              return;
+            }
+
+            dispatch({ type: 'SET_USER', payload: user });
+            dispatch({ type: 'SET_LOADING', payload: false });
+            loadSubjects();
+          },
+          (err) => {
+            dispatch({ type: 'SET_LOADING', payload: false });
+            dispatch({ type: 'SET_ERROR', payload: err && err.message ? err.message : String(err) });
+          }
+        );
+      }, []);
+
+      useEffect(() => {
+        const photoRef = userData && userData.url_foto ? String(userData.url_foto) : '';
+
+        if (!photoRef) {
+          dispatch({ type: 'SET_DISPLAY_PHOTO', payload: '' });
+          return;
+        }
+
+        if (canDisplayPhoto(photoRef)) {
+          dispatch({ type: 'SET_DISPLAY_PHOTO', payload: photoRef });
+          return;
+        }
+
+        runGAS(
+          'apiGetProfilePhotoDataUrl',
+          [photoRef],
+          (res) => {
+            if (res && res.success && res.dataUrl) {
+              dispatch({ type: 'SET_DISPLAY_PHOTO', payload: res.dataUrl });
+            } else {
+              dispatch({ type: 'SET_DISPLAY_PHOTO', payload: '' });
+            }
+          },
+          () => dispatch({ type: 'SET_DISPLAY_PHOTO', payload: '' }),
+        );
+      }, [userData && userData.url_foto]);
+
+      const handleSelectSubject = (subjectName) => {
+        dispatch({ type: 'SET_SELECTED_SUBJECT', payload: subjectName });
+        loadSubjectDetails(subjectName);
+      };
+
+      const handleCreateSubject = () => {
+        const clean = String(newSubjectInput || '').trim();
+        if (!clean) {
+          Swal.fire('Makluman', 'Sila masukkan nama mata pelajaran.', 'info');
+          return;
+        }
+
+        runGAS(
+          'apiPanitiaCreateSubject',
+          [JSON.stringify({ subject: clean })],
+          (res) => {
+            if (!res || !res.success) {
+              Swal.fire('Ralat', (res && res.error) || 'Gagal menambah mata pelajaran.', 'error');
+              return;
+            }
+
+            setNewSubjectInput('');
+            const next = Array.from(new Set([...(subjects || []), clean])).sort((a, b) => a.localeCompare(b));
+            dispatch({ type: 'SET_SUBJECTS', payload: next });
+            handleSelectSubject(clean);
+            fireToast('success', 'Mata pelajaran berjaya ditambah');
+          },
+          (err) => Swal.fire('Ralat', err && err.message ? err.message : String(err), 'error')
+        );
+      };
+
+      const beginInlineRename = (subjectName) => {
+        dispatch({ type: 'SET_EDITING_SUBJECT', payload: subjectName });
+        dispatch({ type: 'SET_EDITING_DRAFT', payload: subjectName });
+      };
+
+      const cancelInlineRename = () => {
+        dispatch({ type: 'SET_EDITING_SUBJECT', payload: '' });
+        dispatch({ type: 'SET_EDITING_DRAFT', payload: '' });
+      };
+
+      const submitInlineRename = () => {
+        if (!canManageSubject) {
+          Swal.fire('Akses Ditolak', 'Hanya pentadbir/pengurus dibenarkan ubah nama subjek.', 'error');
+          return;
+        }
+
+        const oldSubject = String(editingSubjectName || '').trim();
+        const newSubject = String(editingSubjectDraft || '').trim();
+
+        if (!oldSubject) {
+          cancelInlineRename();
+          return;
+        }
+
+        if (!newSubject) {
+          Swal.fire('Makluman', 'Nama mata pelajaran baharu diperlukan.', 'info');
+          return;
+        }
+
+        if (oldSubject.toLowerCase() === newSubject.toLowerCase()) {
+          cancelInlineRename();
+          return;
+        }
+
+        runGAS(
+          'apiPanitiaRenameSubject',
+          [JSON.stringify({ oldSubject, newSubject })],
+          (res) => {
+            if (!res || !res.success) {
+              Swal.fire('Ralat', (res && res.error) || 'Gagal menukar nama mata pelajaran.', 'error');
+              return;
+            }
+
+            const next = (subjects || [])
+              .map((subjectName) =>
+                String(subjectName).toLowerCase() === oldSubject.toLowerCase() ? newSubject : subjectName
+              )
+              .sort((a, b) => String(a).localeCompare(String(b)));
+
+            dispatch({ type: 'SET_SUBJECTS', payload: next });
+
+            if (selectedSubject && String(selectedSubject).toLowerCase() === oldSubject.toLowerCase()) {
+              dispatch({ type: 'SET_SELECTED_SUBJECT', payload: newSubject });
+            }
+
+            cancelInlineRename();
+            fireToast('success', 'Nama mata pelajaran dikemaskini');
+          },
+          (err) => Swal.fire('Ralat', err && err.message ? err.message : String(err), 'error')
+        );
+      };
+
+      const handleDeleteSubject = async (subjectName) => {
+        if (!canManageSubject) {
+          Swal.fire('Akses Ditolak', 'Hanya pentadbir/pengurus dibenarkan padam subjek.', 'error');
+          return;
+        }
+
+        const cleanSubject = String(subjectName || '').trim();
+        if (!cleanSubject) return;
+
+        const confirmDelete = await Swal.fire({
+          title: 'Padam Subjek Penuh?',
+          text: `Semua tingkatan dan perkara RPH bagi subjek "${cleanSubject}" akan dipadam sepenuhnya.`,
+          icon: 'warning',
+          showCancelButton: true,
+          confirmButtonText: 'Ya, padam subjek',
+          cancelButtonText: 'Batal',
+          confirmButtonColor: '#dc2626',
+          zIndex: 110000,
+        });
+
+        if (!confirmDelete.isConfirmed) return;
+
+        runGAS(
+          'apiPanitiaDeleteSubject',
+          [JSON.stringify({ subject: cleanSubject })],
+          (res) => {
+            if (!res || !res.success) {
+              Swal.fire('Ralat', (res && res.error) || 'Gagal memadam subjek.', 'error');
+              return;
+            }
+
+            const next = (subjects || []).filter(
+              (subject) => String(subject).toLowerCase() !== cleanSubject.toLowerCase()
+            );
+            dispatch({ type: 'SET_SUBJECTS', payload: next });
+
+            if (selectedSubject && String(selectedSubject).toLowerCase() === cleanSubject.toLowerCase()) {
+              dispatch({ type: 'SET_SELECTED_SUBJECT', payload: '' });
+            }
+
+            if (editingSubjectName && String(editingSubjectName).toLowerCase() === cleanSubject.toLowerCase()) {
+              cancelInlineRename();
+            }
+
+            fireToast('success', 'Subjek penuh berjaya dipadam');
+          },
+          (err) => Swal.fire('Ralat', err && err.message ? err.message : String(err), 'error')
+        );
+      };
+
+      const handleAddForm = async () => {
+        const result = await Swal.fire({
+          title: 'Tambah Ruangan Tingkatan/Tahun',
+          input: 'text',
+          inputPlaceholder: 'Contoh: 6 atau TOPAZ',
+          showCancelButton: true,
+          confirmButtonText: 'Tambah',
+          cancelButtonText: 'Batal',
+          zIndex: 110000,
+          inputValidator: (value) => {
+            if (!String(value || '').trim()) {
+              return 'Nilai diperlukan';
+            }
+            return null;
+          }
+        });
+
+        if (!result.isConfirmed) return;
+
+        const formKey = String(result.value || '').trim();
+        if (forms.some((f) => f.formKey === formKey)) {
+          Swal.fire('Makluman', 'Ruangan ini telah wujud.', 'info');
+          return;
+        }
+
+        const formLabel = /^\d+$/.test(formKey) ? `Tingkatan ${formKey}` : formKey;
+
+        dispatch({
+          type: 'ADD_FORM',
+          payload: {
+            formKey,
+            formLabel,
+            languageCode: 'BM',
+            items: [],
+          },
+        });
+      };
+
+      const setCustomFormInput = (formKey, value) => {
+        setCustomByForm((prev) => ({ ...prev, [formKey]: value }));
+      };
+
+      const addCustomItem = (formKey) => {
+        const value = String(customByForm[formKey] || '').trim();
+        if (!value) return;
+
+        dispatch({ type: 'ADD_FORM_ITEM', formKey, item: value });
+        setCustomFormInput(formKey, '');
+      };
+
+      const fileToBase64 = (file) => new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const raw = String(reader.result || '');
+          const base64Data = raw.split(',')[1] || '';
+          resolve(base64Data);
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+
+      const setPerkaraDraftForForm = (formKey, draftBundle) => {
+        dispatch({ type: 'SET_PERKARA_DRAFT', formKey, payload: deepClone(draftBundle) });
+      };
+
+      const loadPerkaraJsonForForm = (formKey) => {
+        if (!selectedSubject || !formKey) return;
+        dispatch({ type: 'SET_PERKARA_LOADING', formKey, payload: true });
+
+        runGAS(
+          'apiPanitiaLoadPerkaraJson',
+          [JSON.stringify({ subject: selectedSubject, formKey })],
+          (res) => {
+            dispatch({ type: 'SET_PERKARA_LOADING', formKey, payload: false });
+            const domainRes = unwrapPanitiaRelayResult(res);
+            const payload = domainRes && domainRes.data ? domainRes.data : domainRes;
+
+            if (!domainRes || !domainRes.success) {
+              dispatch({ type: 'SET_PERKARA_PROCESS_STATUS', formKey, payload: (domainRes && domainRes.error) || 'Gagal memuatkan JSON.' });
+              return;
+            }
+
+            if (payload && payload.found && payload.bundle) {
+              setPerkaraDraftForForm(formKey, payload.bundle);
+              dispatch({ type: 'SET_PERKARA_JSON_META', formKey, payload: payload.file || null });
+              const sourceMeta =
+                payload.bundle && payload.bundle.metadata_ekstrak && payload.bundle.metadata_ekstrak.sumber_fail ?
+                  {
+                    fileId: payload.bundle.metadata_ekstrak.sumber_fail.file_id || '',
+                    fileName: payload.bundle.metadata_ekstrak.sumber_fail.nama_fail || '',
+                    mimeType: payload.bundle.metadata_ekstrak.sumber_fail.mime_type || '',
+                  }
+                  : null;
+              dispatch({ type: 'SET_PERKARA_SOURCE_META', formKey, payload: sourceMeta });
+              dispatch({ type: 'SET_PERKARA_PROCESS_STATUS', formKey, payload: 'JSON berjaya dimuatkan.' });
+            } else {
+              setPerkaraDraftForForm(formKey, buildDefaultPerkaraBundle(selectedSubject, formKey));
+              dispatch({ type: 'SET_PERKARA_JSON_META', formKey, payload: null });
+              dispatch({ type: 'SET_PERKARA_SOURCE_META', formKey, payload: null });
+              dispatch({ type: 'SET_PERKARA_PROCESS_STATUS', formKey, payload: 'Fail JSON belum wujud. Anda boleh bina baharu.' });
+            }
+          },
+          (err) => {
+            dispatch({ type: 'SET_PERKARA_LOADING', formKey, payload: false });
+            dispatch({ type: 'SET_PERKARA_PROCESS_STATUS', formKey, payload: err && err.message ? err.message : String(err) });
+          },
+        );
+      };
+
+      const handleOpenPerkaraModal = (formKey) => {
+        if (!formKey) return;
+        dispatch({ type: 'OPEN_PERKARA_MODAL', formKey });
+        setSelectedUploadFile(null);
+        setPerkaraUseTextExtraction(false);
+        setPerkaraGeminiModel('gemini-flash-lite-latest');
+        if (!perkaraDraftByForm[formKey]) {
+          setPerkaraDraftForForm(formKey, buildDefaultPerkaraBundle(selectedSubject, formKey));
+        }
+        loadPerkaraJsonForForm(formKey);
+      };
+
+      const handleClosePerkaraModal = () => {
+        dispatch({ type: 'CLOSE_PERKARA_MODAL' });
+        setSelectedUploadFile(null);
+        setPerkaraUseTextExtraction(false);
+        setPerkaraGeminiModel('gemini-flash-lite-latest');
+      };
+
+      const updateDraftAtPath = (formKey, path, nextValue) => {
+        const draft = perkaraDraftByForm[formKey] || buildDefaultPerkaraBundle(selectedSubject, formKey);
+        const nextDraft = updateNodeAtPath(draft, path, () => nextValue);
+        setPerkaraDraftForForm(formKey, nextDraft);
+      };
+
+      const removeDraftAtPath = (formKey, path) => {
+        const draft = perkaraDraftByForm[formKey] || buildDefaultPerkaraBundle(selectedSubject, formKey);
+        const nextDraft = removeNodeAtPath(draft, path);
+        setPerkaraDraftForForm(formKey, nextDraft);
+      };
+
+      const handleAddObjectField = async (formKey, path) => {
+        const result = await Swal.fire({
+          title: 'Tambah Nama Field',
+          input: 'text',
+          inputPlaceholder: 'Contoh: tajuk_baharu',
+          showCancelButton: true,
+          confirmButtonText: 'Tambah',
+          cancelButtonText: 'Batal',
+          zIndex: 110000,
+        });
+
+        if (!result.isConfirmed) return;
+        const fieldName = String(result.value || '').trim();
+        if (!fieldName) return;
+
+        const draft = perkaraDraftByForm[formKey] || buildDefaultPerkaraBundle(selectedSubject, formKey);
+        const targetNode = getNodeByPath(draft, path) || {};
+        if (Array.isArray(targetNode)) {
+          return;
+        }
+
+        if (Object.prototype.hasOwnProperty.call(targetNode, fieldName)) {
+          Swal.fire('Makluman', 'Field telah wujud.', 'info');
+          return;
+        }
+
+        updateDraftAtPath(formKey, path, { ...targetNode, [fieldName]: '' });
+      };
+
+      const handleAddArrayItem = async (formKey, path) => {
+        const result = await Swal.fire({
+          title: 'Tambah Item Baharu',
+          input: 'select',
+          inputOptions: {
+            text: 'Teks',
+            object: 'Objek',
+            array: 'Array',
+          },
+          inputValue: 'text',
+          showCancelButton: true,
+          confirmButtonText: 'Tambah',
+          cancelButtonText: 'Batal',
+          zIndex: 110000,
+        });
+        if (!result.isConfirmed) return;
+
+        const selectedType = String(result.value || 'text');
+        const draft = perkaraDraftByForm[formKey] || buildDefaultPerkaraBundle(selectedSubject, formKey);
+        const targetNode = getNodeByPath(draft, path);
+        if (!Array.isArray(targetNode)) return;
+
+        let newValue = '';
+        if (selectedType === 'object') newValue = {};
+        if (selectedType === 'array') newValue = [];
+
+        updateDraftAtPath(formKey, path, [...targetNode, newValue]);
+      };
+
+      const handleAddRootItem = (formKey) => {
+        const draft = perkaraDraftByForm[formKey] || buildDefaultPerkaraBundle(selectedSubject, formKey);
+        const list = Array.isArray(draft.organisasi_kandungan) ? draft.organisasi_kandungan : [];
+        const nextList = list.concat([
+          {
+            id: `bidang_${String(list.length + 1).padStart(3, '0')}`,
+            bidang: '',
+            deskripsi_bidang: '',
+            tajuk: [],
+          },
+        ]);
+        updateDraftAtPath(formKey, ['organisasi_kandungan'], nextList);
+      };
+
+      const handleUploadPerkaraSource = async (formKey) => {
+        if (!selectedUploadFile) {
+          Swal.fire('Makluman', 'Pilih fail terlebih dahulu.', 'info');
+          return;
+        }
+
+        if (selectedUploadFile.size > MAX_SOURCE_UPLOAD_BYTES) {
+          Swal.fire(
+            'Makluman',
+            'Saiz fail terlalu besar. Had semasa 10MB supaya pemprosesan kekal stabil. Fail DSKP 1MB hingga 8MB disokong.',
+            'info'
+          );
+          return;
+        }
+
+        dispatch({ type: 'SET_PERKARA_LOADING', formKey, payload: true });
+        dispatch({ type: 'SET_PERKARA_PROCESS_STATUS', formKey, payload: 'Sedang memuat naik fail sumber...' });
+
+        try {
+          const base64Data = await fileToBase64(selectedUploadFile);
+
+          runGAS(
+            'apiPanitiaUploadPerkaraSourceFile',
+            [
+              JSON.stringify({
+                fileName: selectedUploadFile.name,
+                mimeType: selectedUploadFile.type || 'application/octet-stream',
+                base64Data,
+              }),
+            ],
+            (res) => {
+              dispatch({ type: 'SET_PERKARA_LOADING', formKey, payload: false });
+              const domainRes = unwrapPanitiaRelayResult(res);
+              if (!domainRes || !domainRes.success) {
+                dispatch({ type: 'SET_PERKARA_PROCESS_STATUS', formKey, payload: (domainRes && domainRes.error) || 'Muat naik gagal.' });
+                return;
+              }
+              const payload = domainRes.data || {};
+              dispatch({ type: 'SET_PERKARA_SOURCE_META', formKey, payload: payload.file || null });
+              dispatch({ type: 'SET_PERKARA_PROCESS_STATUS', formKey, payload: 'Berjaya memuat naik fail sumber.' });
+              setSelectedUploadFile(null);
+            },
+            (err) => {
+              dispatch({ type: 'SET_PERKARA_LOADING', formKey, payload: false });
+              dispatch({ type: 'SET_PERKARA_PROCESS_STATUS', formKey, payload: err && err.message ? err.message : String(err) });
+            },
+          );
+        } catch (readErr) {
+          dispatch({ type: 'SET_PERKARA_LOADING', formKey, payload: false });
+          dispatch({ type: 'SET_PERKARA_PROCESS_STATUS', formKey, payload: readErr && readErr.message ? readErr.message : String(readErr) });
+        }
+      };
+
+      const handleDeletePerkaraSource = (formKey) => {
+        const meta = perkaraSourceMetaByForm[formKey];
+        if (!meta || !meta.fileId) return;
+
+        dispatch({ type: 'SET_PERKARA_LOADING', formKey, payload: true });
+        runGAS(
+          'apiPanitiaDeletePerkaraSourceFile',
+          [JSON.stringify({ fileId: meta.fileId })],
+          (res) => {
+            dispatch({ type: 'SET_PERKARA_LOADING', formKey, payload: false });
+            const domainRes = unwrapPanitiaRelayResult(res);
+            if (!domainRes || !domainRes.success) {
+              dispatch({ type: 'SET_PERKARA_PROCESS_STATUS', formKey, payload: (domainRes && domainRes.error) || 'Gagal padam fail sumber.' });
+              return;
+            }
+            dispatch({ type: 'SET_PERKARA_SOURCE_META', formKey, payload: null });
+            dispatch({ type: 'SET_PERKARA_PROCESS_STATUS', formKey, payload: 'Fail sumber berjaya dipadam.' });
+          },
+          (err) => {
+            dispatch({ type: 'SET_PERKARA_LOADING', formKey, payload: false });
+            dispatch({ type: 'SET_PERKARA_PROCESS_STATUS', formKey, payload: err && err.message ? err.message : String(err) });
+          },
+        );
+      };
+
+      const handleProcessPerkaraSource = (formKey) => {
+        const sourceMeta = perkaraSourceMetaByForm[formKey];
+        if (!sourceMeta || !sourceMeta.fileId) {
+          Swal.fire('Makluman', 'Muat naik fail sumber dahulu sebelum proses.', 'info');
+          return;
+        }
+
+        const targetForm = forms.find((f) => f.formKey === formKey);
+        const perkaraItems = normalizeItems((targetForm && targetForm.items) || []);
+
+        dispatch({ type: 'SET_PERKARA_LOADING', formKey, payload: true });
+        dispatch({ type: 'SET_PERKARA_PROCESS_STATUS', formKey, payload: 'Sedang memproses fail dengan AI...' });
+
+        runGAS(
+          'apiPanitiaProcessPerkaraSourceFile',
+          [
+            JSON.stringify({
+              subject: selectedSubject,
+              formKey,
+              fileId: sourceMeta.fileId,
+              perkaraItems,
+              useTextExtraction: !!perkaraUseTextExtraction,
+              modelName: perkaraGeminiModel,
+            }),
+          ],
+          (res) => {
+            dispatch({ type: 'SET_PERKARA_LOADING', formKey, payload: false });
+            const domainRes = unwrapPanitiaRelayResult(res);
+            if (!domainRes || !domainRes.success) {
+              dispatch({ type: 'SET_PERKARA_PROCESS_STATUS', formKey, payload: (domainRes && domainRes.error) || 'Gagal memproses fail.' });
+              return;
+            }
+            const payload = domainRes.data || {};
+            if (payload.bundle) {
+              setPerkaraDraftForForm(formKey, payload.bundle);
+              const sourceMeta =
+                payload.bundle && payload.bundle.metadata_ekstrak && payload.bundle.metadata_ekstrak.sumber_fail ?
+                  {
+                    fileId: payload.bundle.metadata_ekstrak.sumber_fail.file_id || '',
+                    fileName: payload.bundle.metadata_ekstrak.sumber_fail.nama_fail || '',
+                    mimeType: payload.bundle.metadata_ekstrak.sumber_fail.mime_type || '',
+                  }
+                  : null;
+              dispatch({ type: 'SET_PERKARA_SOURCE_META', formKey, payload: sourceMeta });
+            }
+            const processingMeta = payload.processing || {};
+            const modeLabel = processingMeta.mode === 'text_extraction' ? 'text extraction' : 'dokumen asal';
+            const modelLabel = processingMeta.modelName || perkaraGeminiModel;
+            dispatch({ type: 'SET_PERKARA_PROCESS_STATUS', formKey, payload: `Berjaya memproses fail (${modeLabel}) menggunakan ${modelLabel}.` });
+
+            // Auto-save JSON after successful AI processing
+            setTimeout(() => {
+              handleSavePerkaraJson(formKey);
+            }, 500);
+          },
+          (err) => {
+            dispatch({ type: 'SET_PERKARA_LOADING', formKey, payload: false });
+            dispatch({ type: 'SET_PERKARA_PROCESS_STATUS', formKey, payload: err && err.message ? err.message : String(err) });
+          },
+        );
+      };
+
+      const handleSavePerkaraJson = (formKey) => {
+        const draft = perkaraDraftByForm[formKey] || buildDefaultPerkaraBundle(selectedSubject, formKey);
+        dispatch({ type: 'SET_PERKARA_LOADING', formKey, payload: true });
+
+        runGAS(
+          'apiPanitiaSavePerkaraJson',
+          [
+            JSON.stringify({
+              subject: selectedSubject,
+              formKey,
+              bundle: draft,
+              sourceInfo: perkaraSourceMetaByForm[formKey] || null,
+            }),
+          ],
+          (res) => {
+            dispatch({ type: 'SET_PERKARA_LOADING', formKey, payload: false });
+            const domainRes = unwrapPanitiaRelayResult(res);
+            if (!domainRes || !domainRes.success) {
+              dispatch({ type: 'SET_PERKARA_PROCESS_STATUS', formKey, payload: (domainRes && domainRes.error) || 'Gagal simpan JSON.' });
+              return;
+            }
+            const payload = domainRes.data || {};
+            dispatch({ type: 'SET_PERKARA_JSON_META', formKey, payload: payload.file || null });
+            if (payload.bundle) {
+              setPerkaraDraftForForm(formKey, payload.bundle);
+              const sourceMeta =
+                payload.bundle && payload.bundle.metadata_ekstrak && payload.bundle.metadata_ekstrak.sumber_fail ?
+                  {
+                    fileId: payload.bundle.metadata_ekstrak.sumber_fail.file_id || '',
+                    fileName: payload.bundle.metadata_ekstrak.sumber_fail.nama_fail || '',
+                    mimeType: payload.bundle.metadata_ekstrak.sumber_fail.mime_type || '',
+                  }
+                  : null;
+              dispatch({ type: 'SET_PERKARA_SOURCE_META', formKey, payload: sourceMeta || perkaraSourceMetaByForm[formKey] || null });
+            }
+            dispatch({ type: 'SET_PERKARA_PROCESS_STATUS', formKey, payload: 'JSON berjaya disimpan.' });
+            fireToast('success', 'JSON berjaya disimpan');
+          },
+          (err) => {
+            dispatch({ type: 'SET_PERKARA_LOADING', formKey, payload: false });
+            dispatch({ type: 'SET_PERKARA_PROCESS_STATUS', formKey, payload: err && err.message ? err.message : String(err) });
+          },
+        );
+      };
+
+      const handleDeletePerkaraJson = async (formKey) => {
+        const confirmDelete = await Swal.fire({
+          title: 'Padam JSON Perkara RPH?',
+          text: 'Tindakan ini akan memadam fail JSON untuk subjek dan tingkatan ini.',
+          icon: 'warning',
+          showCancelButton: true,
+          confirmButtonText: 'Ya, padam',
+          cancelButtonText: 'Batal',
+          confirmButtonColor: '#dc2626',
+          zIndex: 110000,
+        });
+        if (!confirmDelete.isConfirmed) return;
+
+        dispatch({ type: 'SET_PERKARA_LOADING', formKey, payload: true });
+        runGAS(
+          'apiPanitiaDeletePerkaraJson',
+          [JSON.stringify({ subject: selectedSubject, formKey })],
+          (res) => {
+            dispatch({ type: 'SET_PERKARA_LOADING', formKey, payload: false });
+            const domainRes = unwrapPanitiaRelayResult(res);
+            if (!domainRes || !domainRes.success) {
+              dispatch({ type: 'SET_PERKARA_PROCESS_STATUS', formKey, payload: (domainRes && domainRes.error) || 'Gagal padam JSON.' });
+              return;
+            }
+            dispatch({ type: 'SET_PERKARA_JSON_META', formKey, payload: null });
+            dispatch({ type: 'SET_PERKARA_SOURCE_META', formKey, payload: null });
+            setPerkaraDraftForForm(formKey, buildDefaultPerkaraBundle(selectedSubject, formKey));
+            dispatch({ type: 'SET_PERKARA_PROCESS_STATUS', formKey, payload: 'JSON berjaya dipadam.' });
+            fireToast('success', 'JSON berjaya dipadam');
+          },
+          (err) => {
+            dispatch({ type: 'SET_PERKARA_LOADING', formKey, payload: false });
+            dispatch({ type: 'SET_PERKARA_PROCESS_STATUS', formKey, payload: err && err.message ? err.message : String(err) });
+          },
+        );
+      };
+
+      const saveForm = async (form) => {
+        if (!form || !form.formKey) return;
+
+        const itemCount = Array.isArray(form.items) ? form.items.length : 0;
+        if (itemCount === 0) {
+          const confirmDelete = await Swal.fire({
+            title: 'Ruangan Tingkatan Kosong',
+            text: 'Simpanan ruangan kosong akan memadam rekod sedia ada bagi subjek + tingkatan ini. Teruskan?',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonText: 'Ya, padam rekod',
+            cancelButtonText: 'Batal',
+            confirmButtonColor: '#dc2626',
+            zIndex: 110000,
+          });
+
+          if (!confirmDelete.isConfirmed) {
+            return;
+          }
+        }
+
+        dispatch({ type: 'SET_SAVING_FORM', formKey: form.formKey, payload: true });
+
+        runGAS(
+          'apiPanitiaSaveFormConfig',
+          [
+            JSON.stringify({
+              subject: selectedSubject,
+              formKey: form.formKey,
+              languageCode: form.languageCode,
+              items: form.items || [],
+            }),
+          ],
+          (res) => {
+            dispatch({ type: 'SET_SAVING_FORM', formKey: form.formKey, payload: false });
+            if (!res || !res.success) {
+              Swal.fire('Ralat', (res && res.error) || 'Gagal simpan ruangan.', 'error');
+              return;
+            }
+            fireToast('success', res.data && res.data.deleted ? 'Rekod tingkatan dipadam (kosong)' : 'Simpanan berjaya');
+          },
+          (err) => {
+            dispatch({ type: 'SET_SAVING_FORM', formKey: form.formKey, payload: false });
+            Swal.fire('Ralat', err && err.message ? err.message : String(err), 'error');
+          }
+        );
+      };
+
+      const parseDragData = (event) => {
+        try {
+          return JSON.parse(event.dataTransfer.getData('application/json'));
+        } catch (e) {
+          return null;
+        }
+      };
+
+      const onDropToForm = (event, formKey, insertAtIndex) => {
+        event.preventDefault();
+        const data = parseDragData(event);
+        dispatch({ type: 'SET_DRAG_OVER', payload: null });
+        if (!data) return;
+
+        const targetForm = forms.find((f) => f.formKey === formKey);
+        if (!targetForm) return;
+
+        const index = Number.isInteger(insertAtIndex) ? insertAtIndex : targetForm.items.length;
+
+        const insertUnique = (items, itemValue, idx) => {
+          const clean = String(itemValue || '').trim();
+          if (!clean) return items;
+
+          if (items.some((it) => String(it).toLowerCase() === clean.toLowerCase())) {
+            return items;
+          }
+
+          const next = items.slice();
+          const bounded = Math.max(0, Math.min(idx, next.length));
+          next.splice(bounded, 0, clean);
+          return next;
+        };
+
+        if (data.source === 'library') {
+          const nextItems = insertUnique(targetForm.items || [], data.item, index);
+          dispatch({ type: 'SET_FORM_ITEMS', formKey, items: nextItems });
+          return;
+        }
+
+        if (data.source !== 'form') return;
+
+        const fromFormKey = data.formKey;
+        const fromIndex = Number(data.index);
+        const itemValue = String(data.item || '').trim();
+        if (!itemValue || !fromFormKey || Number.isNaN(fromIndex)) return;
+
+        if (fromFormKey === formKey) {
+          const currentItems = (targetForm.items || []).slice();
+          if (fromIndex < 0 || fromIndex >= currentItems.length) return;
+
+          const [moved] = currentItems.splice(fromIndex, 1);
+          let adjustedIndex = index;
+          if (fromIndex < index) adjustedIndex -= 1;
+          adjustedIndex = Math.max(0, Math.min(adjustedIndex, currentItems.length));
+          currentItems.splice(adjustedIndex, 0, moved);
+          dispatch({ type: 'SET_FORM_ITEMS', formKey, items: currentItems });
+          return;
+        }
+
+        const sourceForm = forms.find((f) => f.formKey === fromFormKey);
+        if (!sourceForm) return;
+
+        const sourceItems = (sourceForm.items || []).slice();
+        if (fromIndex < 0 || fromIndex >= sourceItems.length) return;
+        sourceItems.splice(fromIndex, 1);
+
+        const targetItems = insertUnique(targetForm.items || [], itemValue, index);
+
+        dispatch({ type: 'SET_FORM_ITEMS', formKey: fromFormKey, items: sourceItems });
+        dispatch({ type: 'SET_FORM_ITEMS', formKey, items: targetItems });
+      };
+
+      const onDropToLibrary = (event) => {
+        event.preventDefault();
+        dispatch({ type: 'SET_DRAG_OVER', payload: null });
+
+        const data = parseDragData(event);
+        if (!data || data.source !== 'form') return;
+
+        dispatch({
+          type: 'REMOVE_FORM_ITEM',
+          formKey: data.formKey,
+          index: Number(data.index),
+        });
+      };
+
+      if (isLoading) {
+        return html`
+          <div className="min-h-screen flex items-center justify-center">
+            <div className="w-12 h-12 border-4 border-teal-100 border-t-teal-600 rounded-full animate-spin"></div>
+          </div>
+        `;
+      }
+
+      if (!userData || !userData.authorized || !userData.aktif) {
+        return html`<div className="h-screen flex items-center justify-center text-red-500 font-bold">Akses ditolak.</div>`;
+      }
+
+      return html`
+        <div className="min-h-screen flex flex-col">
+          <header className="bg-white border-b border-gray-200 sticky top-0 z-50">
+            <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
+              ${window.nRphModuleMenu.renderBrandMenu({
+        html,
+        APP_URL,
+        schoolName: NAMA_SEKOLAH,
+        currentPage: 'panitia',
+        userData,
+        menuOpen: showModuleMenu,
+        setMenuOpen: setShowModuleMenu,
+        menuRef: moduleMenuWrapperRef,
+        wrapperClassName: 'flex items-center gap-3 font-inter-header',
+        titleClassName: 'text-lg font-black tracking-tight text-gray-800 leading-none',
+        subtitleClassName: 'text-[10px] text-gray-500 font-medium'
+      })}
+
+              <div className="flex items-center gap-2 bg-gray-100 p-1 rounded-lg hover:bg-gray-200 transition-colors">
+                <div className="text-right hidden sm:block">
+                  <p className="text-xs font-bold text-gray-900 leading-none">${userData?.nama_guru || 'Pengguna'}</p>
+                  <p className="text-[10px] text-gray-500 font-medium leading-none mt-0.5">${userData?.jawatan || ''}</p>
+                </div>
+                <div onClick=${() => (window.top.location.href = URL_PROFIL)} title="Profil Guru"
+                  className="h-9 w-9 bg-white rounded-full flex items-center justify-center border border-gray-200 text-gray-600 overflow-hidden cursor-pointer">
+                  ${displayPhotoUrl
+          ? html`<img src=${displayPhotoUrl} alt="User" className="w-full h-full object-cover" />`
+          : html`<${IconUser} />`}
+                </div>
+              </div>
+            </div>
+          </header>
+
+          <main className="flex-1 max-w-7xl mx-auto w-full px-4 py-5">
+            ${error ? html`<div className="mb-4 p-3 rounded-lg border border-red-200 bg-red-50 text-red-700 text-sm">${error}</div>` : null}
+
+            ${!selectedSubject ? html`
+              <section className="space-y-5">
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <h2 className="text-2xl font-black text-slate-900">Panitia Mata Pelajaran</h2>
+                    <p className="text-sm text-slate-500">Pilih mata pelajaran untuk mengurus Tingkatan/Tahun, bahasa RPH dan senarai perkara RPH.</p>
+                  </div>
+                </div>
+
+                <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
+                  <div className="flex flex-col sm:flex-row gap-2">
+                    <input
+                      type="text"
+                      value=${newSubjectInput}
+                      onInput=${(e) => setNewSubjectInput(e.target.value)}
+                      placeholder="Tambah mata pelajaran baharu..."
+                      dir=${activeInputLanguageMeta.dir}
+                      className=${`flex-1 px-3 py-2 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-teal-500 ${isActiveInputRTL ? 'text-right' : ''}`}
+                    />
+                    <button
+                      onClick=${handleCreateSubject}
+                      className="px-4 py-2 rounded-xl bg-gradient-to-br from-teal-600 to-cyan-700 text-white font-bold text-sm inline-flex items-center gap-2">
+                      <${IconPlus} /> Tambah Mata Pelajaran
+                    </button>
+                  </div>
+                </div>
+
+                <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
+                  ${subjects.length === 0 ? html`
+                    <div className="text-sm text-slate-500">Tiada mata pelajaran lagi. Tambah mata pelajaran baharu untuk mula mengurus.</div>
+                  ` : html`
+                    <div className="flex flex-wrap gap-3">
+                      ${subjects.map((subjectName, idx) => {
+            const isEditing = editingSubjectName === subjectName;
+            return html`
+                          <div key=${subjectName}
+                            className=${`px-2 py-1 rounded-full text-white text-sm bg-gradient-to-br ${iconColors[idx % iconColors.length]} shadow pill-shadow flex items-center gap-2`}>
+                            ${isEditing
+                ? html`
+                                  <input
+                                    type="text"
+                                    value=${editingSubjectDraft}
+                                    onInput=${(e) => dispatch({ type: 'SET_EDITING_DRAFT', payload: e.target.value })}
+                                    onKeyDown=${(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      submitInlineRename();
+                    }
+                    if (e.key === 'Escape') {
+                      e.preventDefault();
+                      cancelInlineRename();
+                    }
+                  }}
+                                    dir=${activeInputLanguageMeta.dir}
+                                    className=${`px-2 py-1 rounded-md text-slate-900 text-xs font-semibold min-w-[180px] border border-white/50 bg-white/95 focus:outline-none ${isActiveInputRTL ? 'text-right' : ''}`}
+                                  />
+                                  <button onClick=${submitInlineRename} className="px-2 py-1 rounded-md bg-white/20 hover:bg-white/30 text-[11px] font-bold">Simpan</button>
+                                  <button onClick=${cancelInlineRename} className="px-2 py-1 rounded-md bg-white/10 hover:bg-white/20 text-[11px] font-semibold">Batal</button>
+                                `
+                : html`
+                                  <button onClick=${() => handleSelectSubject(subjectName)}
+                                    className="px-2 py-1 font-bold hover:brightness-110 transition-all">
+                                    ${subjectName}
+                                  </button>
+                                  ${canManageSubject ? html`
+                                    <button onClick=${() => beginInlineRename(subjectName)}
+                                      title="Ubah nama subjek"
+                                      className="p-1 rounded-md bg-white/15 hover:bg-white/25">
+                                      <${IconPencil} size=${12} />
+                                    </button>
+                                    <button onClick=${() => handleDeleteSubject(subjectName)}
+                                      title="Padam subjek penuh"
+                                      className="p-1 rounded-md bg-red-500/30 hover:bg-red-500/45 text-red-50">
+                                      <${IconTrash} size=${12} />
+                                    </button>
+                                  ` : null}
+                                `}
+                          </div>
+                        `;
+          })}
+                    </div>
+                  `}
+                </div>
+              </section>
+            ` : html`
+              <section className="space-y-4">
+                <div className="flex items-center justify-between gap-3 bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+                  <div>
+                    <button onClick=${() => dispatch({ type: 'SET_SELECTED_SUBJECT', payload: '' })}
+                      className="mb-2 inline-flex items-center gap-1 text-xs font-bold text-teal-700 hover:text-teal-800">
+                      <${IconArrowBack} /> Kembali ke senarai mata pelajaran
+                    </button>
+                    <h2 className="text-3xl font-black text-slate-900 leading-tight">${selectedSubject}</h2>
+                    <p className="text-sm text-slate-500">Tetapkan Perkara RPH mengikut Tingkatan/Tahun.</p>
+                  </div>
+                  <button onClick=${handleAddForm}
+                    className="px-3 py-2 rounded-xl border border-teal-200 bg-teal-50 text-teal-700 text-sm font-bold inline-flex items-center gap-2 hover:bg-teal-100">
+                    <${IconPlus} /> Tambah Ruangan Tingkatan
+                  </button>
+                </div>
+
+                ${isLoadingSubject ? html`
+                  <div className="h-48 rounded-2xl border border-slate-200 bg-white flex items-center justify-center">
+                    <div className="w-10 h-10 border-4 border-teal-100 border-t-teal-600 rounded-full animate-spin"></div>
+                  </div>
+                ` : html`
+                  <div className="grid grid-cols-1 xl:grid-cols-[1.3fr_0.9fr] gap-4">
+                    <div className="bg-white border border-slate-200 rounded-2xl shadow-sm p-3 h-[calc(100vh-230px)] overflow-auto custom-scrollbar">
+                      <div className="space-y-3">
+                        ${forms.map((form) => {
+            const languageMeta = languageOptions.find((opt) => opt.value === form.languageCode) || languageOptions[0];
+            const dropRootKey = `form:${form.formKey}`;
+            return html`
+                            <article key=${form.formKey}
+                              className=${`rounded-xl border border-slate-200 ${dragOver === dropRootKey ? 'drag-over-ring border-teal-400' : ''}`}>
+                              <div className="p-3 border-b border-slate-100 bg-slate-50 rounded-t-xl">
+                                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                                  <h3 className="text-base font-black text-slate-800">${form.formLabel}</h3>
+                                  <div className="flex items-center gap-2">
+                                    <select
+                                      value=${form.languageCode}
+                                      onChange=${(e) => dispatch({ type: 'UPDATE_FORM_LANGUAGE', formKey: form.formKey, languageCode: e.target.value })}
+                                      className="px-2 py-1 rounded-lg border border-slate-300 text-xs font-semibold bg-white">
+                                      ${languageOptions.map((opt) => html`<option key=${opt.value} value=${opt.value}>${opt.label} · ${opt.prompt}</option>`)}
+                                    </select>
+                                    <button
+                                      onClick=${() => saveForm(form)}
+                                      disabled=${!!savingByForm[form.formKey]}
+                                      className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold disabled:opacity-60 inline-flex items-center gap-1">
+                                      <${IconSave} /> ${savingByForm[form.formKey] ? 'Menyimpan...' : 'Simpan'}
+                                    </button>
+                                  </div>
+                                </div>
+                              </div>
+
+                              <div
+                                onDragOver=${(e) => {
+                e.preventDefault();
+                dispatch({ type: 'SET_DRAG_OVER', payload: dropRootKey });
+              }}
+                                onDragLeave=${() => dispatch({ type: 'SET_DRAG_OVER', payload: null })}
+                                onDrop=${(e) => onDropToForm(e, form.formKey)}
+                                className="p-3 space-y-2 min-h-[96px]">
+                                ${(form.items || []).map((item, idx) => {
+                const dropItemKey = `form:${form.formKey}:${idx}`;
+                return html`
+                                    <div key=${form.formKey + ':' + idx}
+                                      onDragOver=${(e) => {
+                    e.preventDefault();
+                    dispatch({ type: 'SET_DRAG_OVER', payload: dropItemKey });
+                  }}
+                                      onDrop=${(e) => onDropToForm(e, form.formKey, idx)}
+                                      className=${`${dragOver === dropItemKey ? 'drag-over-ring rounded-lg' : ''}`}>
+                                      <div
+                                        draggable=${true}
+                                        onDragStart=${(e) => {
+                    e.dataTransfer.effectAllowed = 'move';
+                    e.dataTransfer.setData('application/json', JSON.stringify({
+                      source: 'form',
+                      formKey: form.formKey,
+                      index: idx,
+                      item,
+                    }));
+                  }}
+                                        className="group px-3 py-2 rounded-lg bg-teal-50 border border-teal-200 text-teal-800 text-sm font-semibold flex items-center justify-between cursor-grab active:cursor-grabbing pill-shadow">
+                                        <span className=${languageMeta.dir === 'rtl' ? 'text-right w-full' : ''} dir=${languageMeta.dir}>${item}</span>
+                                      </div>
+                                    </div>
+                                  `;
+              })}
+
+                                <div className="pt-1 flex flex-col sm:flex-row gap-2">
+                                  <input
+                                    type="text"
+                                    value=${customByForm[form.formKey] || ''}
+                                    onInput=${(e) => setCustomFormInput(form.formKey, e.target.value)}
+                                    onKeyDown=${(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  addCustomItem(form.formKey);
+                }
+              }}
+                                    placeholder="Tambah perkara RPH unik..."
+                                    dir=${languageMeta.dir}
+                                    className=${`flex-1 px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 ${languageMeta.dir === 'rtl' ? 'text-right' : ''}`}
+                                  />
+                                  <button
+                                    onClick=${() => addCustomItem(form.formKey)}
+                                    className="px-3 py-2 rounded-lg bg-slate-800 text-white text-xs font-bold inline-flex items-center gap-1">
+                                    <${IconPlus} /> Tambah
+                                  </button>
+                                </div>
+
+                                <p className="text-[11px] text-slate-500">Tip: Seret pill ke panel Perkara RPH di kanan untuk buang dari ruangan ini.</p>
+                                <div className="mt-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
+                                  <div className="text-[11px] text-slate-600">
+                                    <span className="font-semibold">Fail JSON:</span>
+                                    <span className="ml-1 font-mono">${(perkaraJsonMetaByForm[form.formKey] && perkaraJsonMetaByForm[form.formKey].fileName) || buildPerkaraJsonFileName(selectedSubject, form.formKey)}</span>
+                                  </div>
+                                  <button
+                                    onClick=${() => handleOpenPerkaraModal(form.formKey)}
+                                    className="px-3 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-bold">
+                                    Kemaskini
+                                  </button>
+                                </div>
+                              </div>
+                            </article>
+                          `;
+          })}
+                      </div>
+                    </div>
+
+                    <aside
+                      onDragOver=${(e) => {
+              e.preventDefault();
+              dispatch({ type: 'SET_DRAG_OVER', payload: 'library-root' });
+            }}
+                      onDragLeave=${() => dispatch({ type: 'SET_DRAG_OVER', payload: null })}
+                      onDrop=${onDropToLibrary}
+                      className=${`bg-white border border-slate-200 rounded-2xl shadow-sm h-[calc(100vh-230px)] flex flex-col ${dragOver === 'library-root' ? 'drag-over-ring border-teal-400' : ''}`}>
+                      <div className="px-4 py-3 border-b border-slate-100">
+                        <h3 className="text-base font-black text-slate-900">Perkara RPH</h3>
+                        <p className="text-xs text-slate-500">Seret pill dari sini ke ruangan Tingkatan. Seret balik dari kiri ke panel ini untuk padam dari Tingkatan.</p>
+                      </div>
+                      <div className="flex-1 overflow-auto custom-scrollbar p-3 space-y-2">
+                        ${languageOptions.map((lang) => {
+              const code = lang.value;
+              const langName = langKeyMap[code];
+              const collapsed = !!collapsedLang[code];
+              const items = libraryByCode[code] || [];
+
+              return html`
+                            <section key=${code} className="rounded-xl border border-slate-200 overflow-hidden">
+                              <button
+                                onClick=${() => dispatch({ type: 'TOGGLE_LANG', languageCode: code })}
+                                className="w-full px-3 py-2 bg-slate-50 flex items-center justify-between">
+                                <span className="text-xs font-bold text-slate-700">${lang.label} · ${langName}</span>
+                                <span className="text-xs text-slate-500">${collapsed ? 'Buka' : 'Tutup'}</span>
+                              </button>
+                              ${collapsed ? null : html`
+                                <div className="p-2 space-y-1.5">
+                                  ${items.map((item, idx) => html`
+                                    <div key=${code + ':' + idx}
+                                      draggable=${true}
+                                      onDragStart=${(e) => {
+                  e.dataTransfer.effectAllowed = 'copy';
+                  e.dataTransfer.setData('application/json', JSON.stringify({
+                    source: 'library',
+                    languageCode: code,
+                    item,
+                  }));
+                }}
+                                      className="px-3 py-1.5 rounded-full border border-slate-300 bg-white text-slate-700 text-xs font-semibold cursor-copy hover:bg-slate-50 pill-shadow">
+                                      <span dir=${lang.dir}>${item}</span>
+                                    </div>
+                                  `)}
+                                </div>
+                              `}
+                            </section>
+                          `;
+            })}
+                      </div>
+                    </aside>
+                  </div>
+                `}
+              </section>
+            `}
+
+            ${showPerkaraModal && activePerkaraForm ? html`
+              <div className="fixed inset-0 z-[80] bg-slate-900/55 backdrop-blur-[1px] flex items-center justify-center p-3 sm:p-6">
+                <div className="w-full max-w-6xl max-h-[92vh] bg-white rounded-2xl border border-slate-200 shadow-2xl flex flex-col overflow-hidden">
+                  <div className="px-4 sm:px-6 py-4 border-b border-slate-200 bg-slate-50">
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <h3 className="text-lg sm:text-xl font-black text-slate-900">Editor JSON Perkara RPH</h3>
+                        <p className="text-xs sm:text-sm text-slate-600 mt-1">
+                          <span className="font-semibold">${selectedSubject}</span>
+                          <span className="mx-1">·</span>
+                          <span>${activePerkaraForm.formKey}</span>
+                        </p>
+                      </div>
+                      <button onClick=${handleClosePerkaraModal} className="px-3 py-1.5 rounded-lg border border-slate-300 text-slate-700 text-xs font-bold hover:bg-slate-100">Tutup</button>
+                    </div>
+
+                    <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
+                      <div className="rounded-lg border border-slate-200 bg-white px-3 py-2">
+                        <div className="text-slate-500 font-semibold">Fail JSON</div>
+                        <div className="font-mono text-slate-700 break-all mt-0.5">${(activePerkaraJsonMeta && activePerkaraJsonMeta.fileName) || buildPerkaraJsonFileName(selectedSubject, activePerkaraForm.formKey)}</div>
+                      </div>
+                      <div className="rounded-lg border border-slate-200 bg-white px-3 py-2">
+                        <div className="text-slate-500 font-semibold">Fail Sumber</div>
+                        <div className="font-mono text-slate-700 break-all mt-0.5">${(activePerkaraSourceMeta && activePerkaraSourceMeta.fileName) || '-'}</div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="px-4 sm:px-6 py-3 border-b border-slate-200 bg-white">
+                    <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_240px] gap-2.5 items-start">
+                      <div className="space-y-2">
+                        <div className="flex flex-col md:flex-row md:items-center gap-2">
+                          <input
+                            type="file"
+                            accept=".pdf,.docx,.xlsx,.txt"
+                            onChange=${(e) => setSelectedUploadFile((e.target.files && e.target.files[0]) || null)}
+                            className="block w-full text-[11px] text-slate-700 file:mr-2 file:px-2.5 file:py-1 file:rounded-md file:border-0 file:bg-slate-100 file:text-slate-700 file:font-semibold"
+                          />
+                          <div className="flex flex-wrap gap-1.5">
+                            <button
+                              onClick=${() => handleUploadPerkaraSource(activePerkaraForm.formKey)}
+                              disabled=${activePerkaraLoading}
+                              className="px-2.5 py-1.5 rounded-md bg-slate-800 text-white text-[11px] font-bold disabled:opacity-60">
+                              Muat Naik Sumber
+                            </button>
+                            <button
+                              onClick=${() => handleDeletePerkaraSource(activePerkaraForm.formKey)}
+                              disabled=${activePerkaraLoading || !(activePerkaraSourceMeta && activePerkaraSourceMeta.fileId)}
+                              className="px-2.5 py-1.5 rounded-md border border-red-300 text-red-700 text-[11px] font-bold disabled:opacity-60">
+                              Padam Sumber
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="flex flex-wrap gap-1.5">
+                          <button
+                            onClick=${() => handleProcessPerkaraSource(activePerkaraForm.formKey)}
+                            disabled=${activePerkaraLoading || !(activePerkaraSourceMeta && activePerkaraSourceMeta.fileId)}
+                            className="px-2.5 py-1.5 rounded-md bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold disabled:opacity-60">
+                            Proses AI
+                          </button>
+                          <button
+                            onClick=${() => handleAddRootItem(activePerkaraForm.formKey)}
+                            disabled=${activePerkaraLoading}
+                            className="px-2.5 py-1.5 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold disabled:opacity-60">
+                            Tambah Bidang
+                          </button>
+                          <button
+                            onClick=${() => handleSavePerkaraJson(activePerkaraForm.formKey)}
+                            disabled=${activePerkaraLoading}
+                            className="px-2.5 py-1.5 rounded-md bg-teal-600 hover:bg-teal-700 text-white text-[11px] font-bold disabled:opacity-60">
+                            Simpan JSON
+                          </button>
+                          <button
+                            onClick=${() => handleDeletePerkaraJson(activePerkaraForm.formKey)}
+                            disabled=${activePerkaraLoading}
+                            className="px-2.5 py-1.5 rounded-md border border-red-300 text-red-700 text-[11px] font-bold disabled:opacity-60">
+                            Padam JSON
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-col gap-2">
+                        <label className="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-md border border-slate-300 bg-white text-[11px] font-semibold text-slate-700">
+                          <input
+                            type="checkbox"
+                            checked=${perkaraUseTextExtraction}
+                            onChange=${(e) => setPerkaraUseTextExtraction(!!e.target.checked)}
+                            className="h-3.5 w-3.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                          />
+                          Lakukan pengekstrakan teks
+                        </label>
+
+                        <select
+                          value=${perkaraGeminiModel}
+                          onChange=${(e) => setPerkaraGeminiModel(String(e.target.value || 'gemini-flash-lite-latest'))}
+                          className="w-full px-2.5 py-1.5 rounded-md border border-slate-300 bg-white text-[11px] font-semibold text-slate-700"
+                        >
+                          ${perkaraGeminiModelOptions.map((opt) => html`<option key=${opt.value} value=${opt.value}>${opt.label}</option>`)}
+                        </select>
+                      </div>
+                    </div>
+
+                    ${activePerkaraStatus ? html`<p className="mt-2 text-xs text-slate-600">Status: ${activePerkaraStatus}</p>` : null}
+                    ${selectedUploadFile ? html`<p className="mt-1 text-[11px] text-slate-500">Fail dipilih: ${selectedUploadFile.name}</p>` : null}
+                  </div>
+
+                  <div className="flex-1 overflow-auto p-4 sm:p-6 bg-slate-50">
+                    ${activePerkaraLoading ? html`
+                      <div className="flex items-center gap-2 text-sm text-slate-600">
+                        <div className="w-4 h-4 border-2 border-slate-300 border-t-slate-700 rounded-full animate-spin"></div>
+                        <span>Memproses...</span>
+                      </div>
+                    ` : null}
+
+                    ${activePerkaraDraft ? html`
+                      <div className="space-y-3">
+                        <${JsonNodeEditor}
+                          nodeKey="root"
+                          value=${activePerkaraDraft}
+                          path=${[]}
+                          level=${0}
+                          onReplace=${(nextDraft) => setPerkaraDraftForForm(activePerkaraForm.formKey, nextDraft)}
+                          onRemove=${null}
+                          onAddObjectField=${(path) => handleAddObjectField(activePerkaraForm.formKey, path)}
+                          onAddArrayItem=${(path) => handleAddArrayItem(activePerkaraForm.formKey, path)}
+                          languageMeta=${languageOptions.find((opt) => opt.value === (activePerkaraForm && activePerkaraForm.languageCode)) || languageOptions[0]}
+                        />
+                      </div>
+                    ` : html`<p className="text-sm text-slate-600">Tiada draf JSON. Klik Muat Naik/Proses AI atau bina struktur baharu.</p>`}
+                  </div>
+                </div>
+              </div>
+            ` : null}
+          </main>
+        </div>
+      `;
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(html`<${PagePanitia} />`);
+  </script>
+</body>
+
+</html>

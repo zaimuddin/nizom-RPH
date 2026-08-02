@@ -952,8 +952,25 @@ function validateOwnerRelayAccess_(userInfo, operation) {
     case 'GET_PROFILE_PHOTO_DATA_URL_SELF_SERVICE':
     case 'UPLOAD_RPH_IMAGE_SELF_SERVICE':
     case 'GET_RPH_IMAGE_DATA_URL_SELF_SERVICE':
+    case 'PANITIA_GET_SUBJECTS':
+    case 'PANITIA_GET_SUBJECT_DETAILS':
+    case 'PANITIA_CREATE_SUBJECT':
+    case 'PANITIA_SAVE_FORM_CONFIG':
+    case 'PANITIA_LIST_PERKARA_FILES':
+    case 'PANITIA_LOAD_PERKARA_JSON':
+    case 'PANITIA_SAVE_PERKARA_JSON':
+    case 'PANITIA_DELETE_PERKARA_JSON':
+    case 'PANITIA_UPLOAD_SOURCE_FILE':
+    case 'PANITIA_DELETE_SOURCE_FILE':
+    case 'PANITIA_PROCESS_SOURCE_FILE':
       // Semua pengguna sah boleh menjana dokumen sendiri.
       // Kebenaran guru-lain akan disemak semula di fungsi domain (dokumen/emel) melalui actor context.
+      break;
+    case 'PANITIA_RENAME_SUBJECT':
+    case 'PANITIA_DELETE_SUBJECT':
+      if (!(userInfo.ia_pentadbir_sekolah || userInfo.ia_pengurus_nizom)) {
+        throw new Error('Akses Ditolak. Hanya Pentadbir Sekolah atau Pengurus nizom dibenarkan.');
+      }
       break;
     case 'GET_SCHOOL_SETTINGS':
     case 'GET_TEACHER_LIST':
@@ -3023,6 +3040,32 @@ function dispatchOwnerRelayOperation_(operation, payload, tokenPayload) {
         throw new Error(maintenanceResult.error || 'Penyenggaraan runtime gagal.');
       }
       return { success: true, data: maintenanceResult.data, error: null };
+    case 'PANITIA_GET_SUBJECTS':
+      return { success: true, data: panitiaGetSubjectsAsOwner_(tokenPayload.user), error: null };
+    case 'PANITIA_GET_SUBJECT_DETAILS':
+      return { success: true, data: panitiaGetSubjectDetailsAsOwner_(payload, tokenPayload.user), error: null };
+    case 'PANITIA_CREATE_SUBJECT':
+      return { success: true, data: panitiaCreateSubjectAsOwner_(payload, tokenPayload.user), error: null };
+    case 'PANITIA_RENAME_SUBJECT':
+      return { success: true, data: panitiaRenameSubjectAsOwner_(payload, tokenPayload.user), error: null };
+    case 'PANITIA_DELETE_SUBJECT':
+      return { success: true, data: panitiaDeleteSubjectAsOwner_(payload, tokenPayload.user), error: null };
+    case 'PANITIA_SAVE_FORM_CONFIG':
+      return { success: true, data: panitiaSaveFormConfigAsOwner_(payload, tokenPayload.user), error: null };
+    case 'PANITIA_LIST_PERKARA_FILES':
+      return { success: true, data: panitiaListPerkaraFilesAsOwner_(tokenPayload.user), error: null };
+    case 'PANITIA_LOAD_PERKARA_JSON':
+      return { success: true, data: panitiaLoadPerkaraBundleAsOwner_(payload, tokenPayload.user), error: null };
+    case 'PANITIA_SAVE_PERKARA_JSON':
+      return { success: true, data: panitiaSavePerkaraBundleAsOwner_(payload, tokenPayload.user), error: null };
+    case 'PANITIA_DELETE_PERKARA_JSON':
+      return { success: true, data: panitiaDeletePerkaraJsonAsOwner_(payload, tokenPayload.user), error: null };
+    case 'PANITIA_UPLOAD_SOURCE_FILE':
+      return { success: true, data: panitiaUploadSourceFileAsOwner_(payload, tokenPayload.user), error: null };
+    case 'PANITIA_DELETE_SOURCE_FILE':
+      return { success: true, data: panitiaDeletePerkaraSourceFileAsOwner_(payload, tokenPayload.user), error: null };
+    case 'PANITIA_PROCESS_SOURCE_FILE':
+      return { success: true, data: panitiaProcessPerkaraSourceFileAsOwner_(payload, tokenPayload.user), error: null };
     default:
       throw new Error('Operasi owner relay tidak dikenali: ' + operation);
   }

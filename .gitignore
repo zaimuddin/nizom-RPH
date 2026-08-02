@@ -37,10 +37,7 @@ DSKP.md
 .graphify_uncached.txt
 .codegraph/.gitignore
 /.codegraph/
-/.codegraph/.gitignore
 /mcp.json
-._
-**/._
 **/.git/**
 **/.git*
 node_modules/**
@@ -54,9 +51,6 @@ node_modules/**
 .history/**
 .qodo/**
 .gemini/**
-.graphify_cached.json
-.graphify_uncached.txt
-.codegraph/**
 .mcp.json
 .cursor/**
 graphify-out/**
@@ -67,3 +61,6 @@ tests/**
 /appsscript.json.backup
 .groupedtimelineinclude
 .gitignore
+/.revisions/
+/PerkaraRPH/
+/DSKP.prompt.md

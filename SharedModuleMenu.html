@@ -29,6 +29,14 @@
         hrefBuilder: (APP_URL) => `${APP_URL}?page=entri`,
         canAccess: () => true
       },
+      panitia: {
+        key: 'panitia',
+        label: 'Panitia',
+        accentClass: 'text-teal-700',
+        logoClass: 'bg-gradient-to-br from-teal-600 to-cyan-700',
+        hrefBuilder: (APP_URL) => `${APP_URL}?page=panitia`,
+        canAccess: (userData) => !!(userData && userData.authorized && userData.aktif)
+      },
       rekod: {
         key: 'rekod',
         label: 'Rekod',

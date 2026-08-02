@@ -352,6 +352,7 @@
     // Parameter routing ?page=... mesti sepadan dengan switch-case dalam doGet() dalam Code.js
     const URL_JADUAL = `${APP_URL}?page=jadual`; // Ditukar dari RPH_Jadual ke 'jadual'
     const URL_ENTRI = `${APP_URL}?page=entri`;
+    const URL_PANITIA = `${APP_URL}?page=panitia`;
     const URL_REKOD = `${APP_URL}?page=rekod`;
     const URL_PANTAU = `${APP_URL}?page=pantau`;
     const URL_PROFIL = `${APP_URL}?page=profil`;
@@ -366,12 +367,14 @@
     const IconEye = ({ size = 24, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" /><circle cx="12" cy="12" r="3" /></svg>`;
     const IconBriefcase = ({ size = 24, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><rect width="20" height="14" x="2" y="7" rx="2" ry="2" /><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" /></svg>`;
     const IconArchive = ({ size = 24, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><rect width="20" height="5" x="2" y="3" rx="1" /><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8" /><path d="M10 12h4" /></svg>`;
+    const IconLayers = ({ size = 24, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><path d="m12 2 9 5-9 5-9-5 9-5z" /><path d="m3 12 9 5 9-5" /><path d="m3 17 9 5 9-5" /></svg>`;
 
     function ModuleCard({ title, desc, icon: Icon, colorClass, btnColor, href, delay }) {
       const iconToneMap = {
         'bg-purple-600': { bg: 'rgba(147, 51, 234, 0.14)', fg: '#7e22ce' },
         'bg-lime-700': { bg: 'rgba(77, 124, 15, 0.14)', fg: '#4d7c0f' },
         'bg-fuchsia-700': { bg: 'rgba(162, 28, 175, 0.14)', fg: '#a21caf' },
+        'bg-teal-700': { bg: 'rgba(15, 118, 110, 0.14)', fg: '#0f766e' },
         'bg-orange-600': { bg: 'rgba(234, 88, 12, 0.14)', fg: '#c2410c' },
         'bg-blue-800': { bg: 'rgba(30, 64, 175, 0.14)', fg: '#1e40af' },
       };
@@ -505,7 +508,7 @@
         if (!window.google || !window.google.script) {
           console.log("Mode Pembangunan: Menggunakan data olok-olok.");
           setTimeout(() => {
-            const mockUser = { authorized: true, nama_guru: 'Ustaz Zaim', jawatan: 'The nizom RPH Dev', sapaan: 'Assalamualaikum', panggilan: 'Ustaz', nama_sekolah: 'SMK Padang Pak Amat, Pasir Puteh, Kelantan', ia_pengesah_rph: true, ia_pentadbir_sekolah: true, tarikh_mula_persekolahan: '2026-01-04' };
+            const mockUser = { authorized: true, aktif: true, nama_guru: 'Ustaz Zaim', jawatan: 'The nizom RPH Dev', sapaan: 'Assalamualaikum', panggilan: 'Ustaz', nama_sekolah: 'SMK Padang Pak Amat, Pasir Puteh, Kelantan', ia_pengesah_rph: true, ia_pentadbir_sekolah: true, tarikh_mula_persekolahan: '2026-01-04' };
             dispatch({ type: 'SET_USER_DATA', payload: mockUser });
             dispatch({
               type: 'SET_DASHBOARD_STATS', payload: {
@@ -653,13 +656,16 @@
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-10">
               <${ModuleCard} title="Tetapan Jadual Waktu" desc="Konfigurasi struktur jadual, masa, mata pelajaran dan kelas. Asas penjanaan RPH." icon=${IconCalendar} colorClass="bg-purple-600" btnColor="bg-gradient-to-br from-purple-600 to-indigo-600" href=${URL_JADUAL} delay="0.1s" />
               <${ModuleCard} title="Penulisan RPH" desc="Tulis RPH dengan bantuan Gemini AI dan fitur gabung, terjemah, salin juga seret & lepas yang pantas." icon=${IconBook} colorClass="bg-lime-700" btnColor="bg-gradient-to-br from-lime-600 to-emerald-700" href=${URL_ENTRI} delay="0.2s" />
-              <${ModuleCard} title="Rekod RPH" desc="Pusat Arkib RPH peribadi. Lihat, hantar, muat turun, dan emel RPH yang telah disediakan." icon=${IconArchive} colorClass="bg-fuchsia-700" btnColor="bg-gradient-to-br from-fuchsia-700 to-purple-900" href=${URL_REKOD} delay="0.25s" />
+              ${userData?.aktif && html`
+                <${ModuleCard} title="Panitia Mata Pelajaran" desc="Urus mata pelajaran, tingkatan/tahun, bahasa RPH dan Perkara RPH secara berpusat." icon=${IconLayers} colorClass="bg-teal-700" btnColor="bg-gradient-to-br from-teal-600 to-cyan-700" href=${URL_PANITIA} delay="0.25s" />
+              `}
+              <${ModuleCard} title="Rekod RPH" desc="Pusat Arkib RPH peribadi. Lihat, hantar, muat turun, dan emel RPH yang telah disediakan." icon=${IconArchive} colorClass="bg-fuchsia-700" btnColor="bg-gradient-to-br from-fuchsia-700 to-purple-900" href=${URL_REKOD} delay="0.3s" />
 
               ${(userData?.ia_pengesah_rph || userData?.ia_pentadbir_sekolah) && html`
-                <${ModuleCard} title="Pemantauan RPH" desc="Semak status penghantaran, sahkan RPH guru dan lihat statistik mingguan." icon=${IconEye} colorClass="bg-orange-600" btnColor="bg-gradient-to-br from-orange-600 to-red-700" href=${URL_PANTAU} delay="0.3s" />
+                <${ModuleCard} title="Pemantauan RPH" desc="Semak status penghantaran, sahkan RPH guru dan lihat statistik mingguan." icon=${IconEye} colorClass="bg-orange-600" btnColor="bg-gradient-to-br from-orange-600 to-red-700" href=${URL_PANTAU} delay="0.35s" />
               `}
               ${userData?.ia_pengurus_nizom && html`
-                <${ModuleCard} title="Pengurusan aplikasi" desc="Uruskan pendaftaran guru, infrastruktur folder dan akses sistem, serta tetapan ciri Kecerdasan Buatan." icon=${IconBriefcase} colorClass="bg-blue-800" btnColor="bg-gradient-to-br from-slate-700 to-blue-700" href=${URL_URUSNIZOM} delay="0.4s" />
+                <${ModuleCard} title="Pengurusan aplikasi" desc="Uruskan pendaftaran guru, infrastruktur folder dan akses sistem, serta tetapan ciri Kecerdasan Buatan." icon=${IconBriefcase} colorClass="bg-blue-800" btnColor="bg-gradient-to-br from-slate-700 to-blue-700" href=${URL_URUSNIZOM} delay="0.45s" />
               `}
             </div>
 

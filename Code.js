@@ -92,6 +92,13 @@ function doGet(e) {
     case 'entri':
       template = HtmlService.createTemplateFromFile('RPH_Entri');
       break;
+    case 'panitia':
+      if (userInfo.aktif) {
+        template = HtmlService.createTemplateFromFile('RPH_Panitia');
+      } else {
+        return HtmlService.createHtmlOutput('<h1>Akses Ditolak</h1><p>Hanya pengguna aktif dibenarkan.</p>');
+      }
+      break;
     case 'pantau':
       if (userInfo.ia_pengesah_rph || userInfo.ia_pentadbir_sekolah) {
         template = HtmlService.createTemplateFromFile('RPH_Pantau');
@@ -135,6 +142,7 @@ function doGet(e) {
     ia_pentadbir_sekolah: userInfo.ia_pentadbir_sekolah,
     ia_pengurus_nizom: userInfo.ia_pengurus_nizom,
     ia_pelawat: userInfo.ia_pelawat,
+    aktif: !!userInfo.aktif,
     tema_ui: userInfo.tema_ui,
     // Heavy data (schedulesSummary, school info) will be loaded async via apiGetUserInfo()
   });
@@ -374,13 +382,14 @@ function loadUserInfoFromSheet(email) {
       }
     }
 
-    return userFound ? userFound : { authorized: false, email: email };
+    return userFound ? userFound : { authorized: false, email: email, aktif: false };
   } catch (error) {
     // Permission error atau sheet access error
     Logger.log('Error loading user info from sheet for ' + email + ': ' + error.toString());
     return {
       authorized: false,
       email: email,
+      aktif: false,
       error: 'Tiada akses ke sheet SenaraiGuru. Cache perlu di-refresh oleh admin.',
     };
   }
@@ -421,6 +430,10 @@ function getUserInfoLightweight() {
   // If cache returns data, return it
   if (userInfo) {
     userInfo.tema_ui = normalizeTemaUIKey(userInfo.tema_ui);
+    // Ensure aktif field is always present for downstream checks
+    if (typeof userInfo.aktif === 'undefined') {
+      userInfo.aktif = false;
+    }
     return userInfo;
   }
 
@@ -428,6 +441,7 @@ function getUserInfoLightweight() {
   return {
     authorized: false,
     email: email,
+    aktif: false,
     error: 'Maklumat pengguna tidak dijumpai. Sila hubungi admin untuk jalankan refreshAllUserCaches().',
   };
 }
