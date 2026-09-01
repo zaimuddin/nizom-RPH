@@ -14,7 +14,7 @@
  */
 
 // Debug flag: Set to true only for troubleshooting (disable in production)
-var DEBUG_LOGS_ENABLED = true;
+var DEBUG_LOGS_ENABLED = false;
 
 // ==========================================
 // 1. ROUTING & TEMPLAT

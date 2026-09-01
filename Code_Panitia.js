@@ -52,6 +52,33 @@ var PANITIA_SOURCE_MIME_GROUP = {
   },
 };
 
+var PANITIA_JSON_KEYS = {
+  DOC: 'Maklumat Dokumen',
+  OPTIONS: 'Butiran Perkara RPH',
+  META: 'Metadata Ekstrak',
+};
+
+var PANITIA_DOC_KEYS = {
+  SUBJECT: 'Mata Pelajaran',
+  FORM: 'Tahap Tingkatan Tahun',
+  CURRICULUM: 'Jenis Kurikulum',
+  LANGUAGE: 'Bahasa Dokumen',
+};
+
+var PANITIA_META_KEYS = {
+  DATE: 'Tarikh Ekstrak',
+  TOTAL_FIELDS: 'Jumlah Perkara RPH',
+  TOTAL_ITEMS: 'Jumlah Item Keseluruhan',
+  NOTES: 'Catatan',
+  SOURCE_FILE: 'Sumber Fail',
+};
+
+var PANITIA_SOURCE_KEYS = {
+  FILE_ID: 'File ID',
+  FILE_NAME: 'Nama Fail',
+  MIME_TYPE: 'MIME Type',
+};
+
 function panitiaFail_(message) {
   return { success: false, data: null, error: message };
 }
@@ -330,13 +357,13 @@ function panitiaExtractGeminiJsonFromHttpBody_(responseBody, modelName) {
     };
   }
 
-  var aiText = '';
+  let aiText = '';
   if (typeof extractGeminiTextFromResponseData === 'function') {
     aiText = extractGeminiTextFromResponseData(data);
   } else {
     // fallback if helper is unavailable in runtime order
     if (Array.isArray(data)) {
-      for (var i = 0; i < data.length; i++) {
+      for (let i = 0; i < data.length; i++) {
         var chunk = data[i];
         if (
           chunk &&
@@ -597,98 +624,120 @@ function panitiaFindFileByNameInFolder_(folder, fileName) {
   return null;
 }
 
-function panitiaBuildPerkaraFlatIndex_(bundle) {
-  // Build flat index from pilihan_perkara_rph only (no legacy support)
-  if (!bundle || typeof bundle !== 'object') {
-    return [];
-  }
-
-  if (!bundle.pilihan_perkara_rph || typeof bundle.pilihan_perkara_rph !== 'object') {
-    return [];
-  }
-
-  var flatIndex = [];
-  var perkara = bundle.pilihan_perkara_rph;
-
-  Object.keys(perkara).forEach(function (perkaraLabel) {
-    if (!Array.isArray(perkara[perkaraLabel])) return;
-
-    perkara[perkaraLabel].forEach(function (item, itemIndex) {
-      var cleanItem = panitiaNormalizeText_(item);
-      if (!cleanItem) return;
-
-      flatIndex.push({
-        level: perkaraLabel,
-        id: perkaraLabel + '_' + String(itemIndex),
-        label: cleanItem,
-        path: ['pilihan_perkara_rph', perkaraLabel, String(itemIndex)],
-      });
-    });
-  });
-
-  return flatIndex;
-}
-
 function panitiaNormalizePerkaraBundle_(bundle, subject, formKey, sourceInfo) {
   var input = bundle && typeof bundle === 'object' ? bundle : {};
-  var cleanSubject = panitiaNormalizeText_(
-    subject || (input.maklumat_dokumen && input.maklumat_dokumen.mata_pelajaran),
-  );
-  var cleanForm = panitiaNormalizeText_(
-    formKey || (input.maklumat_dokumen && input.maklumat_dokumen.tahap_tingkatan_tahun),
-  );
-  var safeDocInfo = input.maklumat_dokumen && typeof input.maklumat_dokumen === 'object' ? input.maklumat_dokumen : {};
+  var docInput =
+    input[PANITIA_JSON_KEYS.DOC] && typeof input[PANITIA_JSON_KEYS.DOC] === 'object' ?
+      input[PANITIA_JSON_KEYS.DOC]
+    : {};
+  var optionsInput =
+    input[PANITIA_JSON_KEYS.OPTIONS] && typeof input[PANITIA_JSON_KEYS.OPTIONS] === 'object' ?
+      input[PANITIA_JSON_KEYS.OPTIONS]
+    : {};
+  var metaInput =
+    input[PANITIA_JSON_KEYS.META] && typeof input[PANITIA_JSON_KEYS.META] === 'object' ?
+      input[PANITIA_JSON_KEYS.META]
+    : {};
+  var cleanSubject = panitiaNormalizeText_(subject || docInput[PANITIA_DOC_KEYS.SUBJECT]);
+  var cleanForm = panitiaNormalizeText_(formKey || docInput[PANITIA_DOC_KEYS.FORM]);
 
-  // Simplified structure - no legacy support
   var normalized = {
-    maklumat_dokumen: {
-      mata_pelajaran: cleanSubject,
-      tahap_tingkatan_tahun: cleanForm,
-      jenis_kurikulum: panitiaNormalizeText_(safeDocInfo.jenis_kurikulum || 'KSSM'),
-      bahasa_dokumen: panitiaNormalizeText_(safeDocInfo.bahasa_dokumen || PANITIA_LANGUAGE_CODE_TO_NAME.BM),
+    [PANITIA_JSON_KEYS.DOC]: {
+      [PANITIA_DOC_KEYS.SUBJECT]: cleanSubject,
+      [PANITIA_DOC_KEYS.FORM]: cleanForm,
+      [PANITIA_DOC_KEYS.CURRICULUM]: panitiaNormalizeText_(docInput[PANITIA_DOC_KEYS.CURRICULUM] || 'KSSM'),
+      [PANITIA_DOC_KEYS.LANGUAGE]: panitiaNormalizeText_(
+        docInput[PANITIA_DOC_KEYS.LANGUAGE] || PANITIA_LANGUAGE_CODE_TO_NAME.BM,
+      ),
     },
-    pilihan_perkara_rph: {},
-    metadata_ekstrak:
-      input.metadata_ekstrak && typeof input.metadata_ekstrak === 'object' ? input.metadata_ekstrak : {},
+    [PANITIA_JSON_KEYS.OPTIONS]: {},
+    [PANITIA_JSON_KEYS.META]: metaInput,
   };
 
-  // Process pilihan_perkara_rph
-  if (input.pilihan_perkara_rph && typeof input.pilihan_perkara_rph === 'object') {
-    Object.keys(input.pilihan_perkara_rph).forEach(function (perkaraLabel) {
-      var items = input.pilihan_perkara_rph[perkaraLabel];
-      if (Array.isArray(items)) {
-        normalized.pilihan_perkara_rph[perkaraLabel] = panitiaNormalizeItems_(items);
-      }
-    });
-  }
+  Object.keys(optionsInput).forEach(function (perkaraLabel) {
+    var items = optionsInput[perkaraLabel];
+    if (Array.isArray(items)) {
+      normalized[PANITIA_JSON_KEYS.OPTIONS][perkaraLabel] = panitiaNormalizeItems_(items);
+    }
+  });
 
-  normalized.metadata_ekstrak.tarikh_ekstrak =
-    normalized.metadata_ekstrak.tarikh_ekstrak ||
+  normalized[PANITIA_JSON_KEYS.META][PANITIA_META_KEYS.DATE] =
+    normalized[PANITIA_JSON_KEYS.META][PANITIA_META_KEYS.DATE] ||
     Utilities.formatDate(new Date(), Session.getScriptTimeZone() || 'Asia/Kuala_Lumpur', 'yyyy-MM-dd');
 
-  // Build flat index
-  var flatIndex = panitiaBuildPerkaraFlatIndex_(normalized);
-  normalized.indeks_flat = flatIndex;
-
-  // Calculate metadata counts
-  if (Object.keys(normalized.pilihan_perkara_rph).length > 0) {
-    normalized.metadata_ekstrak.jumlah_perkara_rph = Object.keys(normalized.pilihan_perkara_rph).length;
+  if (Object.keys(normalized[PANITIA_JSON_KEYS.OPTIONS]).length > 0) {
+    normalized[PANITIA_JSON_KEYS.META][PANITIA_META_KEYS.TOTAL_FIELDS] = Object.keys(
+      normalized[PANITIA_JSON_KEYS.OPTIONS],
+    ).length;
     var totalItems = 0;
-    Object.keys(normalized.pilihan_perkara_rph).forEach(function (key) {
-      totalItems += (normalized.pilihan_perkara_rph[key] || []).length;
+    Object.keys(normalized[PANITIA_JSON_KEYS.OPTIONS]).forEach(function (key) {
+      totalItems += (normalized[PANITIA_JSON_KEYS.OPTIONS][key] || []).length;
     });
-    normalized.metadata_ekstrak.jumlah_item_keseluruhan = totalItems;
+    normalized[PANITIA_JSON_KEYS.META][PANITIA_META_KEYS.TOTAL_ITEMS] = totalItems;
+  }
+
+  if (!panitiaNormalizeText_(normalized[PANITIA_JSON_KEYS.META][PANITIA_META_KEYS.NOTES])) {
+    normalized[PANITIA_JSON_KEYS.META][PANITIA_META_KEYS.NOTES] = '';
   }
 
   if (sourceInfo && typeof sourceInfo === 'object') {
-    normalized.metadata_ekstrak.sumber_fail = {
-      file_id: sourceInfo.fileId || '',
-      nama_fail: sourceInfo.fileName || '',
-      mime_type: sourceInfo.mimeType || '',
+    normalized[PANITIA_JSON_KEYS.META][PANITIA_META_KEYS.SOURCE_FILE] = {
+      [PANITIA_SOURCE_KEYS.FILE_ID]: sourceInfo.fileId || '',
+      [PANITIA_SOURCE_KEYS.FILE_NAME]: sourceInfo.fileName || '',
+      [PANITIA_SOURCE_KEYS.MIME_TYPE]: sourceInfo.mimeType || '',
     };
   }
 
   return normalized;
+}
+
+function panitiaMergeUniqueItems_(existingItems, incomingItems) {
+  var merged = panitiaNormalizeItems_(existingItems);
+  var seen = {};
+
+  merged.forEach(function (item) {
+    seen[String(item).toLowerCase()] = true;
+  });
+
+  panitiaNormalizeItems_(incomingItems).forEach(function (item) {
+    var key = String(item).toLowerCase();
+    if (seen[key]) return;
+    seen[key] = true;
+    merged.push(item);
+  });
+
+  return merged;
+}
+
+function panitiaMergePerkaraBundles_(existingBundle, incomingBundle, subject, formKey, sourceInfo) {
+  var existingNormalized = panitiaNormalizePerkaraBundle_(existingBundle, subject, formKey);
+  var incomingNormalized = panitiaNormalizePerkaraBundle_(incomingBundle, subject, formKey, sourceInfo);
+  var existingOptions = existingNormalized[PANITIA_JSON_KEYS.OPTIONS] || {};
+  var incomingOptions = incomingNormalized[PANITIA_JSON_KEYS.OPTIONS] || {};
+  var mergedOptions = {};
+
+  Object.keys(existingOptions).forEach(function (key) {
+    mergedOptions[key] = panitiaNormalizeItems_(existingOptions[key]);
+  });
+
+  Object.keys(incomingOptions).forEach(function (key) {
+    if (!Object.prototype.hasOwnProperty.call(mergedOptions, key)) {
+      mergedOptions[key] = panitiaNormalizeItems_(incomingOptions[key]);
+      return;
+    }
+    mergedOptions[key] = panitiaMergeUniqueItems_(mergedOptions[key], incomingOptions[key]);
+  });
+
+  return panitiaNormalizePerkaraBundle_(
+    {
+      [PANITIA_JSON_KEYS.DOC]: incomingNormalized[PANITIA_JSON_KEYS.DOC],
+      [PANITIA_JSON_KEYS.OPTIONS]: mergedOptions,
+      [PANITIA_JSON_KEYS.META]: incomingNormalized[PANITIA_JSON_KEYS.META],
+    },
+    subject,
+    formKey,
+    sourceInfo,
+  );
 }
 
 function panitiaReadPerkaraBundleFromFile_(file) {
@@ -698,11 +747,11 @@ function panitiaReadPerkaraBundleFromFile_(file) {
 
   var jsonText = file.getBlob().getDataAsString();
   var parsed = panitiaParsePerkaraJsonText_(jsonText);
-  return panitiaNormalizePerkaraBundle_(
-    parsed,
-    parsed.maklumat_dokumen && parsed.maklumat_dokumen.mata_pelajaran,
-    parsed.maklumat_dokumen && parsed.maklumat_dokumen.tahap_tingkatan_tahun,
-  );
+  var parsedDoc =
+    parsed && parsed[PANITIA_JSON_KEYS.DOC] && typeof parsed[PANITIA_JSON_KEYS.DOC] === 'object' ?
+      parsed[PANITIA_JSON_KEYS.DOC]
+    : {};
+  return panitiaNormalizePerkaraBundle_(parsed, parsedDoc[PANITIA_DOC_KEYS.SUBJECT], parsedDoc[PANITIA_DOC_KEYS.FORM]);
 }
 
 function panitiaCollectPerkaraFileInfo_(file) {
@@ -805,6 +854,14 @@ function panitiaSavePerkaraBundleAsOwner_(payload, actorUser) {
   }
 
   var normalizedBundle = panitiaNormalizePerkaraBundle_(rawBundle, subject, formKey, payload && payload.sourceInfo);
+  if (!normalizedBundle[PANITIA_JSON_KEYS.META] || typeof normalizedBundle[PANITIA_JSON_KEYS.META] !== 'object') {
+    normalizedBundle[PANITIA_JSON_KEYS.META] = {};
+  }
+  normalizedBundle[PANITIA_JSON_KEYS.META][PANITIA_META_KEYS.DATE] = Utilities.formatDate(
+    new Date(),
+    Session.getScriptTimeZone() || 'Asia/Kuala_Lumpur',
+    'yyyy-MM-dd',
+  );
   var folder = panitiaGetPerkaraJsonFolderAsOwner_();
   var fileName = panitiaBuildPerkaraFileName_(subject, formKey);
   panitiaDeleteFilesByNameInFolder_(folder, fileName);
@@ -849,10 +906,14 @@ function panitiaUploadSourceFileAsOwner_(payload, actorUser) {
     'application/vnd.oasis.opendocument.spreadsheet': true,
     'text/plain': true,
     'application/txt': true,
+    'text/html': true,
+    'text/markdown': true,
+    'text/x-markdown': true,
+    'application/x-markdown': true,
   };
 
   if (!allowedMime[mimeType] && mimeType !== 'application/octet-stream') {
-    throw new Error('Format fail tidak disokong. Gunakan PDF, DOCX, TXT, atau XLSX.');
+    throw new Error('Format fail tidak disokong. Gunakan PDF, DOCX, HTML, MD, atau TXT.');
   }
 
   var bytes;
@@ -1005,11 +1066,12 @@ function panitiaBuildExtractionPrompt_(subject, formKey, sourceFileName, perkara
     '[PERANAN DAN OBJEKTIF]',
     'Anda adalah seorang Pakar Analisis Data Dokumen Kurikulum Malaysia dan Jurutera Struktur Data JSON.',
     'Tugas utama anda adalah membaca, menganalisis, dan mengekstrak maklumat terperinci daripada fail yang dimuat naik.',
+    'Maklumat yang diekstrak ialah item-item pilihan dropdown yang digunakan dalam penulisan Rancangan Pengajaran Harian (RPH) bagi guru di Malaysia.',
     'Output akhir mesti HANYA satu JSON sah, lengkap, konsisten, dan terus boleh digunakan oleh client-side Javascript.',
     '',
     '[KONTEKS TUGAS DAN FAIL INPUT]',
     'Mata pelajaran: ' + subject,
-    'Tingkatan/Tahun: ' + formKey,
+    'Tingkatan: ' + formKey,
     'Fail sumber: ' + sourceFileName,
     'Mod input: ' + inputModeText,
     '',
@@ -1018,17 +1080,17 @@ function panitiaBuildExtractionPrompt_(subject, formKey, sourceFileName, perkara
     injectedItems.join('\n'),
     '',
     '[STRUKTUR OUTPUT - KRITIKAL]',
-    'Output JSON MESTI mengandungi field "pilihan_perkara_rph" yang menyediakan senarai pilihan dropdown untuk SETIAP Perkara RPH yang disuntik di atas.',
-    'Gunakan NAMA PERSIS dari senarai Perkara RPH di atas sebagai key dalam "pilihan_perkara_rph".',
-    'KEKALKAN bahasa asal dokumen untuk nama key dan values - jangan terjemah.',
+    'Output JSON MESTI mengandungi field "Butiran Perkara RPH" yang menyediakan senarai pilihan dropdown untuk SETIAP Perkara RPH yang disuntik di atas.',
+    'Gunakan NAMA PERSIS dari senarai Perkara RPH di atas sebagai key dalam "Butiran Perkara RPH".',
+    'SETIAP values MESTI menggunakan bahasa yang sama seperti bahasa pada key. Jika key dalam Bahasa Melayu, semua values mesti dalam Bahasa Melayu.',
     '',
-    'Contoh struktur "pilihan_perkara_rph":',
+    'Contoh struktur "Butiran Perkara RPH":',
     '{',
     '  "Bidang": ["Bidang Membaca", "Bidang Menulis", "Bidang Mendengar"],',
-    '  "Tajuk": ["Tajuk 1.1", "Tajuk 1.2", "Tajuk 2.1"],',
-    '  "Standard Kandungan": ["1.1.1 Teks Standard Kandungan pertama", "1.1.2 Teks SK kedua"],',
-    '  "Standard Pembelajaran": ["1.1.1.1 Teks Standard Pembelajaran pertama", "1.1.1.2 Teks SP kedua", "1.1.1.3 Teks SP ketiga"],',
-    '  "Standard Prestasi": ["Tahap 1: Deskripsi...", "Tahap 2: Deskripsi..."],',
+    '  "Tajuk": ["1.0 Tajuk", "2.0 Tajuk", "3.0 Tajuk"],',
+    '  "Standard Kandungan": ["SK 1.1 Teks Standard Kandungan pertama", "SK 1.2 Teks SK kedua"],',
+    '  "Standard Pembelajaran": ["SP 1.1.1 Teks Standard Pembelajaran pertama", "SP 1.1.2 Teks SP kedua", "SP 1.1.3 Teks SP ketiga"],',
+    '  "Standard Prestasi": ["(SK 1.1) TP 1: Deskripsi...", "(SK 1.1) TP 2: Deskripsi..."],',
     '  "Aktiviti": ["Aktiviti 1: Perbincangan kumpulan", "Aktiviti 2: Lakonan"],',
     '  "Strategi Pengajaran dan Pembelajaran": ["Strategi 1", "Strategi 2"]',
     '}',
@@ -1038,41 +1100,50 @@ function panitiaBuildExtractionPrompt_(subject, formKey, sourceFileName, perkara
     'Setiap Standard Kandungan boleh mempunyai 2-10 Standard Pembelajaran yang menghuraikan SK tersebut.',
     'Contoh: Jika ada 30 Standard Kandungan, minimum perlu 60-100+ Standard Pembelajaran.',
     'EKSTRAK SEMUA SP yang berkaitan dengan setiap SK - jangan skip atau potong!',
-    'Format SP: "[Kod SP] [Teks penuh huraian SP]" (contoh: "1.1.1.1 Murid boleh...")',
+    'Format SP: "SP [Kod SP] [Teks penuh huraian SP]" (contoh: "SP 1.1.1 Murid boleh...")',
     '',
-    'Jika mana-mana Perkara RPH tidak dijumpai dalam dokumen, cipta sekurang-kurangnya 5-10 item tambahan yang munasabah',
-    'berdasarkan mata pelajaran, tingkatan, dan konteks kandungan.',
+    '[PERATURAN EKSTRAKSI STANDARD PRESTASI - SANGAT PENTING]',
+    'STANDARD PRESTASI mempunyai Tahap Penguasaan (TP) 1-6 yang berbeza untuk setiap SK.',
+    'Setiap Tahap Penguasaan mesti mempunyai deskripsi lengkap yang jelas dan spesifik.',
+    'EKSTRAK SEMUA STANDARD PRESTASI (Tahap Penguasaan) yang berkaitan dengan setiap SK - jangan skip atau potong!',
+    'Format STANDARD PRESTASI: "(SK [Kod SK]) TP [N]: [Deskripsi lengkap]" (contoh: "(SK 1.1) TP 1: Menyatakan...")',
+    '',
+    'Jika mana-mana Perkara RPH tidak dijumpai dalam dokumen, cipta sekurang-kurangnya 10-25 item tambahan yang munasabah sebagai values untuk Perkara RPH tersebut.',
+    'Pastikan semua item tambahan adalah berdasarkan mata pelajaran, tingkatan/tahun, dan konteks kandungan.',
+    'Semua item tambahan mesti relevan, logik, dan sesuai untuk RPH guru di Malaysia.',
+    'Jika Perkara RPH memerlukan item berupa senarai kod/nombor DAN tidak dijumpai dalam dokumen, JANGAN cipta item tambahan dengan kod/nombor rekaan, contohnya Nombor Muka Surat. Biarkan kosong jika tiada data sebenar.',
+    'Semua values item tambahan mesti menggunakan bahasa/tulisan (atau diterjemah) mengikut bahasa/tulisan key yang sama.',
     '',
     '[PERATURAN KRITIKAL]',
     '1. Output mestilah JSON sahaja tanpa mukadimah/penutup/markdown fence.',
     '2. JSON mesti valid sepenuhnya (tiada trailing comma, quote mesti betul).',
-    '3. KEKALKAN bahasa asal dokumen untuk semua text values - jangan terjemah.',
-    '4. Jangan guna null; jika tiada data, guna string kosong atau array kosong.',
-    '5. Field "pilihan_perkara_rph" adalah WAJIB dan mesti ada untuk semua Perkara RPH yang disuntik.',
-    '6. Elakkan data terpotong - imbas seluruh dokumen dengan teliti.',
-    '7. Untuk Standard Kandungan: ekstrak teks penuh (bukan hanya kod seperti 1.1.1).',
-    '8. Untuk Standard Pembelajaran: ekstrak SEMUA SP yang ada - SP biasanya 2-3x lebih banyak dari SK.',
-    '9. Untuk Standard Prestasi: ekstrak deskripsi lengkap untuk setiap tahap.',
-    '10. Jangan kumpulkan pelbagai item berbeza dalam satu string - setiap item mesti dalam array element berasingan.',
+    '3. Jangan guna null; jika tiada data, guna string kosong atau array kosong.',
+    '4. Field "Butiran Perkara RPH" adalah WAJIB dan mesti ada untuk semua Perkara RPH yang disuntik.',
+    '5. Elakkan data terpotong - imbas seluruh dokumen dengan teliti.',
+    '6. Untuk Standard Kandungan (SK): ekstrak teks penuh (bukan hanya kod seperti 1.1).',
+    '7. Untuk Standard Pembelajaran (SP): ekstrak SEMUA SP yang ada - SP biasanya 2-3x lebih banyak dari SK. Jika SP mengandungi huraian terperinci dalam beberapa poin, gabungkan semua poin dalam satu huraian lengkap SP. Jangan ubah ayat huraian. Jangan skip atau potong.',
+    '8. Untuk Standard Prestasi: ekstrak deskripsi lengkap untuk setiap tahap BAGI SEMUA Standard Kandungan. Jika deskripsi lebih dari satu poin, gabungkan semua poin dalam satu deskripsi lengkap untuk setiap tahap. Jangan skip atau potong.',
+    '9. Jangan kumpulkan pelbagai item berbeza dalam satu string - setiap item mesti dalam array element berasingan.',
+    '10. Semua item tambahan tidak perlu ada terjemahan dalam bahasa lain dalam kurungan. Cukuplah ia ditulis dengan sesuatu bahasa sahaja bagi sesuatu RPH. Contohnya dalam item RPH Bahasa Arab, tidak perlu "حل المشكلات (Problem Solving)", cukup tulis "حل المشكلات".',
     '',
     '[SKEMA SASARAN - SIMPLIFIED]',
     '{',
-    '  "maklumat_dokumen": {',
-    '    "mata_pelajaran": "' + subject + '",',
-    '    "tahap_tingkatan_tahun": "' + formKey + '",',
-    '    "jenis_kurikulum": "DSKP/KSSR/KSSM",',
-    '    "bahasa_dokumen": "Bahasa Melayu/Bahasa Arab/English"',
+    '  "Maklumat Dokumen": {',
+    '    "Mata Pelajaran": "' + subject + '",',
+    '    "Tahap Tingkatan Tahun": "' + formKey + '",',
+    '    "Jenis Kurikulum": "DSKP/KSSR/KSSM",',
+    '    "Bahasa Dokumen": "Bahasa Melayu/Bahasa Arab/English"',
     '  },',
-    '  "pilihan_perkara_rph": {',
+    '  "Butiran Perkara RPH": {',
     '    "' + perkaraItemsForPrompt.split('|')[0] + '": ["Item 1", "Item 2", "Item 3", ...],',
     '    "' + (perkaraItemsForPrompt.split('|')[1] || 'Perkara Kedua') + '": ["Item 1", "Item 2", ...],',
     '    ... (semua Perkara RPH yang disuntik mesti ada)',
     '  },',
-    '  "metadata_ekstrak": {',
-    '    "tarikh_ekstrak": "YYYY-MM-DD",',
-    '    "jumlah_perkara_rph": 9,',
-    '    "jumlah_item_keseluruhan": 150,',
-    '    "catatan": ""',
+    '  "Metadata Ekstrak": {',
+    '    "Tarikh Ekstrak": "YYYY-MM-DD", // tarikh sebenar ekstrak',
+    '    "Jumlah Perkara RPH": 9,',
+    '    "Jumlah Item Keseluruhan": 150,',
+    '    "Catatan": ""',
     '  }',
     '}',
   ].join('\n');
@@ -1091,7 +1162,7 @@ function panitiaExtractAiJsonResult_(result) {
   if (candidate && candidate.bundle && typeof candidate.bundle === 'object') {
     candidate = candidate.bundle;
   }
-  if (candidate && candidate.data && typeof candidate.data === 'object' && !candidate.maklumat_dokumen) {
+  if (candidate && candidate.data && typeof candidate.data === 'object' && !candidate[PANITIA_JSON_KEYS.DOC]) {
     candidate = candidate.data;
   }
 
@@ -1150,11 +1221,35 @@ function panitiaProcessPerkaraSourceFileAsOwner_(payload, actorUser) {
     mimeType: file.getMimeType(),
   });
 
+  var existingFile = panitiaFindFileByNameInFolder_(
+    panitiaGetPerkaraJsonFolderAsOwner_(),
+    panitiaBuildPerkaraFileName_(subject, formKey),
+  );
+  if (existingFile) {
+    try {
+      var existingBundle = panitiaReadPerkaraBundleFromFile_(existingFile);
+      normalizedBundle = panitiaMergePerkaraBundles_(existingBundle, normalizedBundle, subject, formKey, {
+        fileId: fileId,
+        fileName: file.getName(),
+        mimeType: file.getMimeType(),
+      });
+    } catch (mergeError) {}
+  }
+
+  // Ensure extraction date reflects actual AI processing date, not AI-generated date text.
+  if (!normalizedBundle[PANITIA_JSON_KEYS.META] || typeof normalizedBundle[PANITIA_JSON_KEYS.META] !== 'object') {
+    normalizedBundle[PANITIA_JSON_KEYS.META] = {};
+  }
+  normalizedBundle[PANITIA_JSON_KEYS.META][PANITIA_META_KEYS.DATE] = Utilities.formatDate(
+    new Date(),
+    Session.getScriptTimeZone() || 'Asia/Kuala_Lumpur',
+    'yyyy-MM-dd',
+  );
+
   return {
     success: true,
     data: {
       bundle: normalizedBundle,
-      flatIndex: normalizedBundle.indeks_flat || [],
       processing: {
         mode: useTextExtraction ? 'text_extraction' : 'native_document',
         modelName: modelName,

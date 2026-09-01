@@ -11,7 +11,7 @@
  */
 function apiGetRPHContext(needSubjectConfig, needWeeksData, weekFilter, clientWeeksCount) {
   try {
-    var email = Session.getActiveUser().getEmail();
+    const email = Session.getActiveUser().getEmail();
 
     // Catat sesi buka halaman RPH_Entri (senyap)
     try {
@@ -19,8 +19,8 @@ function apiGetRPHContext(needSubjectConfig, needWeeksData, weekFilter, clientWe
     } catch (e) {}
 
     // IMPORTANT: Private sheet access depends on cached teacher sheet id
-    var teacherSheetId = null;
-    var hasTeacherSheetId = false;
+    let teacherSheetId = null;
+    let hasTeacherSheetId = false;
     try {
       teacherSheetId = getTeacherSheetId(email);
       hasTeacherSheetId = !!teacherSheetId;
@@ -29,14 +29,14 @@ function apiGetRPHContext(needSubjectConfig, needWeeksData, weekFilter, clientWe
       hasTeacherSheetId = false;
     }
     if (DEBUG_LOGS_ENABLED) {
-      Logger.log('DEBUG apiGetRPHContext - Sheet ID cached: ' + hasTeacherSheetId);
+      Logger.log(`DEBUG apiGetRPHContext - Sheet ID cached: ${hasTeacherSheetId}`);
     }
 
     // 1. Dapatkan Senarai Minggu
-    var weeksData = [];
-    var defaultWeekValue = '';
-    var cachedWeeks = processCalendarWeeks(false);
-    var clientHasWeeks = typeof clientWeeksCount === 'number' ? clientWeeksCount > 0 : true;
+    let weeksData = [];
+    let defaultWeekValue = '';
+    const cachedWeeks = processCalendarWeeks(false);
+    const clientHasWeeks = typeof clientWeeksCount === 'number' ? clientWeeksCount > 0 : true;
 
     // Jika cache kosong, kita WAJIB return weeksData walaupun frontend tak minta (kerana cache mungkin telah dipadam)
     var forceReturnWeeks = !cachedWeeks || cachedWeeks.length === 0 || (needWeeksData === false && !clientHasWeeks);
