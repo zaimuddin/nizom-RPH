@@ -99,6 +99,39 @@
     #root:empty {
       display: none;
     }
+
+    /* DatePickerField: native input overlaid on top of styled display */
+    .nizom-date-native {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      cursor: pointer;
+      border: none;
+      padding: 0;
+      margin: 0;
+      box-sizing: border-box;
+      z-index: 2;
+      -webkit-appearance: none;
+      -moz-appearance: none;
+      appearance: none;
+    }
+    .nizom-date-native::-webkit-calendar-picker-indicator {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      cursor: pointer;
+      opacity: 0;
+    }
+    .nizom-date-native[readonly] {
+      pointer-events: none;
+    }
   </style>
 </head>
 
@@ -120,8 +153,8 @@
 
     // Read safe server values from data attributes
     const appConfig = document.getElementById('app-config');
-    const APP_URL = appConfig.getAttribute('data-app-url');
-    const NAMA_SEKOLAH = appConfig.getAttribute('data-nama-sekolah');
+    const APP_URL = appConfig ? (appConfig.getAttribute('data-app-url') || '') : '';
+    const NAMA_SEKOLAH = appConfig ? (appConfig.getAttribute('data-nama-sekolah') || '') : '';
 
     // --- 0. LOCAL STORAGE UTILITIES ---
     const TTL = 21600 * 1000; // 6 Jam (Sama dengan Cache GAS)
@@ -164,7 +197,34 @@
     const IconFileText = ({ size = 16, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z" /><polyline points="14 2 14 8 20 8" /><line x1="16" x2="8" y1="13" y2="13" /><line x1="16" x2="8" y1="17" y2="17" /><line x1="10" x2="8" y1="9" y2="9" /></svg>`;
     const IconPaperJet = ({ size = 12, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><path d="m22 2-7 20-4-9-9-4Z" /><path d="M22 2 11 13" /></svg>`;
     const IconCalendar = ({ size = 14, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>`;
+    const IconAlertTriangle = ({ size = 16, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3.05h16.94a2 2 0 0 0 1.71-3.05L13.71 3.86a2 2 0 0 0-3.42 0Z" /><line x1="12" y1="9" x2="12" y2="13" /><line x1="12" y1="17" x2="12.01" y2="17" /></svg>`;
+    const IconTrash = ({ size = 18, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><path d="M3 6h18" /><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" /><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" /><line x1="10" x2="10" y1="11" y2="17" /><line x1="14" x2="14" y1="11" y2="17" /></svg>`;
 
+    const EMOJI_POOL =
+        '🍇🍈🍉🍊🍋🍌🍍🥭🍎🍏🍐🍑🍒🍓🫐🥝🍅🫒🥥🥑🍆🥔🥕🌽🌶️🫑🥒🥬🥦🧄🧅🥜🫘🌰🍞🥐🥖🫓🥨🥯🥞🧇🧀🪷🏵️🌹🥀🌺🌻🌼🌷🌱🪴🌲🌳🌴🌵🌾🌿☘️🍀🍁🍂🍃🪹🪺🍄';
+
+      const getRandomEmoji = (() => {
+        // Cache emoji list for performance and track used emojis
+        let emojiList = [...EMOJI_POOL.match(/(?:[\uD800-\uDBFF][\uDC00-\uDFFF]|\p{Extended_Pictographic})/gu)];
+
+        const resetEmojiList = () => {
+          emojiList = [...EMOJI_POOL.match(/(?:[\uD800-\uDBFF][\uDC00-\uDFFF]|\p{Extended_Pictographic})/gu)];
+        };
+
+        return () => {
+          // Reset the list if empty
+          if (emojiList.length === 0) {
+            resetEmojiList();
+          }
+
+          // Get random index and remove emoji from available list
+          const randomIndex = Math.floor(Math.random() * emojiList.length);
+          const selectedEmoji = emojiList[randomIndex];
+          emojiList.splice(randomIndex, 1);
+
+          return selectedEmoji;
+        };
+      })();
 
     // --- 2. DATA UTILITI ---
 
@@ -885,6 +945,425 @@
         </div>`;
     }
 
+    // Pendekatan "overlay": native <input type="date"> telus diletakkan
+    // DI ATAS paparan terformat. Pengguna klik terus pada input native,
+    // jadi browser buka kalendar secara semulajadi tanpa showPicker().
+    function DatePickerField({
+      value, onChange, min, max,
+      readOnly = false, required = false,
+      placeholder = 'Pilih tarikh...',
+      size = 'sm',
+      onClickOuter,
+      formatFn,
+    }) {
+      const pad = size === 'xs' ? 'px-2.5 py-1.5' : 'px-3 py-2';
+      const txt = size === 'xs' ? 'text-xs font-semibold' : 'text-sm font-bold';
+      const displayCls = readOnly
+        ? `w-full ${pad} rounded-lg border border-gray-200 bg-gray-100 text-gray-500 ${txt} flex items-center justify-between select-none`
+        : `w-full ${pad} rounded-lg border border-gray-300 bg-white text-gray-800 ${txt} flex items-center justify-between shadow-sm select-none hover:border-amber-400 focus-within:border-amber-500`;
+
+      const iconStroke = readOnly ? '#9ca3af' : '#64748b';
+      const minH = size === 'xs' ? '32px' : '38px';
+
+      const handleNativeChange = (e) => {
+        if (onClickOuter) onClickOuter(e);
+        if (onChange) onChange(e);
+      };
+
+      const displayText = value ? (typeof formatFn === 'function' ? formatFn(value) : formatDisplayDate(value)) : placeholder;
+
+      return html`
+        <div style=${{ position: 'relative' }}>
+          <!-- Lapisan paparan (di bawah) -->
+          <div
+            className=${displayCls}
+            style=${{ minHeight: minH, pointerEvents: 'none', position: 'relative', zIndex: 1 }}
+          >
+            <span className=${value ? 'truncate' : 'text-gray-400 font-normal text-xs italic'}>
+              ${displayText}
+            </span>
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke=${iconStroke} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="flex-shrink-0 ml-1.5">
+              <rect width="18" height="18" x="3" y="4" rx="2" ry="2"/>
+              <line x1="16" x2="16" y1="2" y2="6"/>
+              <line x1="8" x2="8" y1="2" y2="6"/>
+              <line x1="3" x2="21" y1="10" y2="10"/>
+            </svg>
+          </div>
+          <!-- Lapisan native input (di atas, telus) -->
+          <input
+            type="date"
+            value=${value || ''}
+            onChange=${handleNativeChange}
+            min=${min || ''}
+            max=${max || ''}
+            readOnly=${readOnly}
+            required=${required}
+            className="nizom-date-native"
+          />
+        </div>
+      `;
+    }
+
+    function OrphanedEntriesModal({ orphanedEntries, selectedEntry, allSchedules, isLoading, isProcessing, processingText, error, processedCount, onSelectEntry, onAssign, onDelete, onClose }) {
+      const [selectedScheduleId, setSelectedScheduleId] = useState(null);
+      const [customDate, setCustomDate] = useState('');
+      const [loadingProgress, setLoadingProgress] = useState(0);
+      const [viewingRph, setViewingRph] = useState(null);
+
+      useEffect(() => {
+        setSelectedScheduleId(null);
+        setCustomDate('');
+      }, [selectedEntry?.entryId]);
+
+      useEffect(() => {
+        if (!isLoading) {
+          setLoadingProgress(0);
+          return;
+        }
+
+        let progress = 8;
+        setLoadingProgress(progress);
+
+        // Simulate visible loading progress while waiting API response.
+        const timer = setInterval(() => {
+          progress = Math.min(progress + Math.floor(Math.random() * 10) + 3, 92);
+          setLoadingProgress(progress);
+        }, 220);
+
+        return () => clearInterval(timer);
+      }, [isLoading]);
+
+      const isDateOutsideRange = (entryDate, schedule) => {
+        if (!schedule || !schedule.jadualBermula || !schedule.jadualBerakhir || !entryDate) return false;
+        return entryDate < schedule.jadualBermula || entryDate > schedule.jadualBerakhir;
+      };
+
+      // Filter schedules to show only those matching orphaned entry's mataPelajaran + kelas
+      const getFilteredSchedules = () => {
+        if (!selectedEntry) return [];
+        return allSchedules.filter(s =>
+          s.mataPelajaran === selectedEntry.mataPelajaran &&
+          s.kelas === selectedEntry.kelas
+        );
+      };
+
+      // Format schedule display in dropdown
+      const formatScheduleOption = (schedule) => {
+        return `${schedule.nama} | ${schedule.mataPelajaran} | ${schedule.hari} | Masa ${schedule.masa || '-'}`;
+      };
+
+      // Get day of week name in Malay
+      const getDayName = (dateYMD) => {
+        if (!dateYMD) return '';
+        try {
+          const parts = String(dateYMD).trim().split('-').map(Number);
+          if (parts.length < 3 || isNaN(parts[0])) return '';
+          const date = new Date(parts[0], parts[1] - 1, parts[2]);
+          const days = ['Ahad', 'Isnin', 'Selasa', 'Rabu', 'Khamis', 'Jumaat', 'Sabtu'];
+          return days[date.getDay()] || '';
+        } catch (_) { return ''; }
+      };
+      const formatDisplayDate = (dateStr) => {
+        if (!dateStr) return '';
+        try {
+          const parts = String(dateStr).trim().split('-');
+          if (parts.length < 3) return dateStr;
+          const [y, m, d] = parts;
+          const months = ['Jan', 'Feb', 'Mac', 'Apr', 'Mei', 'Jun', 'Jul', 'Ogo', 'Sep', 'Okt', 'Nov', 'Dis'];
+          const mIdx = parseInt(m, 10) - 1;
+          if (mIdx < 0 || mIdx > 11) return dateStr;
+          return `${parseInt(d, 10)} ${months[mIdx]} ${y}`;
+        } catch (_) { return dateStr; }
+      };
+
+      const selectedSchedule = allSchedules.find(s => s.id === selectedScheduleId) || null;
+      const filteredSchedules = getFilteredSchedules();
+      const isScheduleMismatched = !!(selectedEntry && selectedSchedule && isDateOutsideRange(selectedEntry.tarikh, selectedSchedule));
+      const effectiveDate = (isScheduleMismatched && customDate) ? customDate : (selectedEntry?.tarikh || '');
+      const isSelectedScheduleInvalid = !!(selectedSchedule && isDateOutsideRange(effectiveDate, selectedSchedule));
+
+      return html`
+          <div className="fixed inset-0 bg-black/50 z-[999] flex items-center justify-center p-4 overflow-auto">
+            <div className="bg-white rounded-xl shadow-2xl w-full max-w-3xl max-h-[88vh] overflow-hidden flex flex-col relative">
+              ${isProcessing && html`
+                <div className="absolute inset-0 bg-white/85 backdrop-blur-[1.5px] z-50 flex flex-col items-center justify-center animate-fadeIn">
+                  <div className="animate-spin rounded-full h-11 w-11 border-4 border-amber-200 border-t-amber-600 mb-3"></div>
+                  <p className="text-sm font-bold text-gray-800">${processingText || 'Sedang memproses entri...'}</p>
+                  <p className="text-xs text-gray-500 mt-1">Sila tunggu sebentar...</p>
+                </div>
+              `}
+            <!-- Header -->
+              <div className="bg-gradient-to-r from-amber-500 to-amber-600 px-6 py-4 flex justify-between items-center">
+                <div>
+                  <h2 className="text-xl font-black text-white">Entri RPH Yatim</h2>
+                  <p className="text-amber-50 text-sm mt-1">${orphanedEntries.length} entri ditemui yang tidak memiliki rujukan jadual yang sah</p>
+                </div>
+                <button onClick=${onClose} className="text-white hover:bg-white/20 p-2 rounded-lg transition-colors">
+                  <${IconX} size=${24} />
+                </button>
+              </div>
+
+            <!-- Body -->
+              ${isLoading ? html`
+              <div className="flex-1 flex items-center justify-center py-12">
+                <div className="text-center w-full max-w-sm px-6">
+                  <div className="animate-spin rounded-full h-12 w-12 border-4 border-amber-200 border-t-amber-600 mx-auto mb-3"></div>
+                  <p className="text-gray-700 font-semibold">Memuatkan entri yatim...</p>
+                  <p className="text-xs text-gray-500 mt-1">Progress ${loadingProgress}%</p>
+                  <div className="mt-3 h-2 bg-amber-100 rounded-full overflow-hidden border border-amber-200">
+                    <div
+                      className="h-full bg-gradient-to-r from-amber-500 to-amber-600 transition-all duration-200"
+                      style=${{ width: `${loadingProgress}%` }}
+                    ></div>
+                  </div>
+                </div>
+              </div>
+            ` : error ? html`
+              <div className="flex-1 flex items-center justify-center py-12">
+                <div className="text-center">
+                  <${IconAlertTriangle} size=${24} className="text-red-500 mx-auto mb-3" />
+                  <p className="text-gray-700 font-medium mb-2">Ralat</p>
+                  <p className="text-red-600 text-sm">${error}</p>
+                </div>
+              </div>
+            ` : orphanedEntries.length === 0 ? html`
+              <div className="flex-1 flex items-center justify-center py-12">
+                <div className="text-center">
+                  <${IconCheck} size=${24} className="text-green-500 mx-auto mb-3" />
+                  <p className="text-gray-700 font-bold">Tiada Entri Yatim</p>
+                  <p className="text-gray-500 text-sm mt-1">Semua entri RPH anda sudah memiliki rujukan jadual yang sah</p>
+                </div>
+              </div>
+            ` : html`
+              <div className="flex-1 overflow-hidden flex">
+                <!-- Left: List of Orphaned Entries -->
+                <div className="w-5/12 sm:w-2/5 border-r border-gray-200 overflow-y-auto custom-scrollbar bg-gray-50/50">
+                  ${orphanedEntries.map((entry) => html`
+                    <div
+                      key=${entry.entryId}
+                      onClick=${() => {
+          onSelectEntry(entry);
+          setSelectedScheduleId(null);
+          setCustomDate('');
+        }}
+                      className=${'p-3 border-b border-gray-100 cursor-pointer hover:bg-amber-50 transition-colors ' + (selectedEntry?.entryId === entry.entryId ? 'bg-amber-100 border-l-4 border-l-amber-600' : '')}
+                    >
+                      <div className="flex items-start gap-2">
+                        <${IconAlertTriangle} size=${16} className="text-amber-600 flex-shrink-0 mt-0.5" />
+                        <div className="flex-1 min-w-0">
+                          <p className="font-bold text-gray-900 text-sm truncate">${entry.mataPelajaran}</p>
+                          <p className="text-xs text-gray-600 mt-0.5">${formatDisplayDate(entry.tarikh)}</p>
+                          <p className="text-xs text-gray-500 truncate">${entry.kelas}</p>
+                        </div>
+                      </div>
+                    </div>
+                  `)}
+                </div>
+
+                <!-- Right: Selected Entry Details & Actions -->
+                ${selectedEntry ? html`
+                  <div className="flex-1 flex flex-col overflow-hidden bg-white">
+                    <!-- Entry Details -->
+                    <div className="flex-1 overflow-y-auto custom-scrollbar p-4">
+                      <!-- Entry Info -->
+                      <div className="mb-4">
+                        <div className="flex items-center justify-between gap-2 mb-2.5">
+                          <p className="text-[.75rem] font-black text-gray-400 uppercase tracking-wider">MAKLUMAT ENTRI</p>
+                          <button
+                            type="button"
+                            onClick=${() => {
+              const rphObj = {
+                id: selectedEntry.entryId || selectedEntry.id,
+                subject: selectedEntry.mataPelajaran || selectedEntry.subject,
+                className: selectedEntry.kelas || selectedEntry.className,
+                date: selectedEntry.tarikh || selectedEntry.date,
+                language: selectedEntry.bahasa || selectedEntry.language || '',
+                content: selectedEntry.content || [],
+                refleksi: selectedEntry.refleksi || '',
+                catatan: selectedEntry.catatan || '',
+                verified: !!selectedEntry.verified,
+                nama_pengesah: selectedEntry.nama_pengesah || ''
+              };
+              setViewingRph(rphObj);
+            }}
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 hover:text-indigo-800 border border-indigo-200 rounded-lg transition-all active:scale-95 shadow-xs cursor-pointer"
+                            title="Lihat butiran kandungan penuh RPH"
+                          >
+                            <${IconFileText} size=${13} className="text-indigo-600" /> Lihat Kandungan RPH
+                          </button>
+                        </div>
+                        <div className="space-y-2">
+                          <div>
+                            <p className="text-xs text-gray-600 font-medium">Mata Pelajaran</p>
+                            <p className="text-sm font-bold text-gray-900">${selectedEntry.mataPelajaran}</p>
+                          </div>
+                          <div>
+                            <p className="text-xs text-gray-600 font-medium">Tarikh</p>
+                            ${isScheduleMismatched ? html`
+                              <div className="mt-1 space-y-1">
+                                <${DatePickerField}
+                                  value=${effectiveDate}
+                                  onChange=${(e) => setCustomDate(e.target.value)}
+                                  min=${selectedSchedule.jadualBermula}
+                                  max=${selectedSchedule.jadualBerakhir}
+                                  placeholder="Pilih tarikh..."
+                                  formatFn=${(val) => val ? `${formatDisplayDate(val)} (${getDayName(val)})` : 'Pilih tarikh...'}
+                                />
+                                <p className="text-[11px] text-amber-700 font-medium">
+                                  Pilih tarikh antara ${formatDisplayDate(selectedSchedule.jadualBermula)} hingga ${formatDisplayDate(selectedSchedule.jadualBerakhir)}
+                                </p>
+                              </div>
+                            ` : html`
+                              <p className="text-sm font-bold text-gray-900">${formatDisplayDate(selectedEntry.tarikh)} (${getDayName(selectedEntry.tarikh)})</p>
+                            `}
+                          </div>
+                          <div>
+                            <p className="text-xs text-gray-600 font-medium">Kelas</p>
+                            <p className="text-sm font-bold text-gray-900">${selectedEntry.kelas}</p>
+                          </div>
+                          <div>
+                            <p className="text-xs text-gray-600 font-medium">Masa</p>
+                            <p className="text-sm font-bold text-gray-900">${selectedEntry.masa || '-'}</p>
+                          </div>
+                        </div>
+                      </div>
+
+                      <!-- Schedule Assignment -->
+                      <div className="mb-4">
+                        <p className="text-[.75rem] font-black text-gray-400 uppercase tracking-wider mb-2">TETAPKAN JADUAL BAHARU</p>
+                        ${filteredSchedules.length === 0 ? html`
+                          <div className="p-3 bg-orange-50 border border-orange-200 rounded-lg">
+                            <p className="text-xs text-orange-700"><span className="font-bold">⚠️ Tiada Jadual</span> Tiada jadual yang sepadan dengan mata pelajaran dan kelas entri ini.</p>
+                          </div>
+                        ` : html`
+                          <select
+                            value=${selectedScheduleId || ''}
+                            onChange=${(e) => {
+                              const newId = e.target.value;
+                              setSelectedScheduleId(newId);
+                              const nextSched = allSchedules.find(s => s.id === newId);
+                              if (!nextSched || !isDateOutsideRange(selectedEntry.tarikh, nextSched)) {
+                                setCustomDate('');
+                              }
+                            }}
+                            className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm font-medium bg-white cursor-pointer hover:border-amber-400 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                          >
+                            <option value="">Pilih Jadual...</option>
+                            ${filteredSchedules.map((schedule) => {
+              const dateWarning = isDateOutsideRange(selectedEntry.tarikh, schedule);
+              return html`
+                              <option key=${schedule.id} value=${schedule.id}>
+                                ${formatScheduleOption(schedule)}${dateWarning ? ' ⚠️ Tarikh di luar julat' : ''}
+                              </option>
+                            `;
+            })}
+                          </select>
+
+                          ${selectedScheduleId && allSchedules.find(s => s.id === selectedScheduleId) ? html`
+                            <div className="mt-2 p-3 rounded-lg bg-blue-50 border border-blue-200">
+                              ${(() => {
+                  const sched = allSchedules.find(s => s.id === selectedScheduleId);
+                  const dateOutside = isDateOutsideRange(effectiveDate, sched);
+                  return html`
+                                <p className="text-xs text-gray-700 mb-2"><span className="font-bold">Jadual:</span> ${sched.nama}</p>
+                                <p className="text-xs text-gray-700 mb-2"><span className="font-bold">Julat Jadual:</span> ${formatDisplayDate(sched.jadualBermula)} hingga ${formatDisplayDate(sched.jadualBerakhir)}</p>
+                                <p className="text-xs text-gray-700 mb-2"><span className="font-bold">Hari:</span> ${sched.hari || '-'}</p>
+                                <p className="text-xs text-gray-700 mb-2"><span className="font-bold">Mata Pelajaran:</span> ${sched.mataPelajaran || '-'}</p>
+                                <p className="text-xs text-gray-700 mb-2"><span className="font-bold">Kelas:</span> ${sched.kelas || '-'}</p>
+                                <p className="text-xs text-gray-700 mb-2"><span className="font-bold">Masa:</span> ${sched.masa || '-'}</p>
+                                ${dateOutside ? html`
+                                  <div className="mt-2 p-2 bg-amber-100 border border-amber-300 rounded flex items-start gap-1.5">
+                                    <${IconAlertTriangle} size=${14} className="text-amber-700 flex-shrink-0 mt-0.5" />
+                                    <p className="text-xs text-amber-900"><span className="font-bold">Amaran:</span> Tarikh entri (${formatDisplayDate(effectiveDate)}) berada di luar julat jadual. Sila ubah tarikh entri di bahagian Maklumat Entri di atas.</p>
+                                  </div>
+                                ` : isScheduleMismatched ? html`
+                                  <div className="mt-2 p-2 bg-emerald-50 border border-emerald-300 rounded flex items-start gap-1.5">
+                                    <${IconCheck} size=${14} className="text-emerald-700 flex-shrink-0 mt-0.5" />
+                                    <p className="text-xs text-emerald-900"><span className="font-bold">Tarikh Sepadan:</span> Tarikh baharu (${formatDisplayDate(effectiveDate)}) kini sepadan dengan julat jadual ini.</p>
+                                  </div>
+                                ` : ''}
+                              `;
+                })()}
+                            </div>
+                          ` : ''}
+                        `}
+                      </div>
+                    </div>
+
+                    <!-- Footer: Action Buttons -->
+                    <div className="border-t border-gray-200 bg-gray-50 p-4 flex gap-2 justify-end">
+                      <button
+                        disabled=${isProcessing}
+                        onClick=${() => onDelete(selectedEntry.entryId)}
+                        className="px-3.5 py-2 bg-red-100 hover:bg-red-200 disabled:opacity-50 disabled:cursor-not-allowed text-red-700 font-bold rounded-lg text-sm transition-colors flex items-center gap-1.5 cursor-pointer shadow-xs"
+                      >
+                        ${isProcessing && processingText && processingText.includes('Padam') ? html`
+                          <div className="w-3.5 h-3.5 border-2 border-red-700/30 border-t-red-700 rounded-full animate-spin"></div>
+                        ` : html`<${IconTrash} size=${14} />`}
+                        Padam
+                      </button>
+                      <button
+                        onClick=${() => {
+              if (isProcessing) return;
+              if (filteredSchedules.length === 0) {
+                Swal.fire('Amaran', 'Tiada jadual yang sepadan dengan mata pelajaran dan kelas entri ini.', 'warning');
+                return;
+              }
+              if (!selectedScheduleId) {
+                Swal.fire('Amaran', 'Sila pilih jadual terlebih dahulu', 'warning');
+                return;
+              }
+              if (isSelectedScheduleInvalid) {
+                Swal.fire('Amaran', 'Tarikh entri berada di luar julat jadual yang dipilih. Sila ubah tarikh entri atau pilih jadual lain.', 'warning');
+                return;
+              }
+              onAssign(selectedEntry.entryId, selectedScheduleId, effectiveDate);
+            }}
+                        disabled=${isProcessing || filteredSchedules.length === 0 || !selectedScheduleId || isSelectedScheduleInvalid}
+                        className="px-4 py-2 bg-green-600 hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold rounded-lg text-sm transition-colors flex items-center gap-1.5 cursor-pointer shadow-xs"
+                      >
+                        ${isProcessing && (!processingText || !processingText.includes('Padam')) ? html`
+                          <div className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+                        ` : ''}
+                        ${filteredSchedules.length === 0 ? 'Tiada Jadual Sesuai' : isSelectedScheduleInvalid ? 'Tarikh Di Luar Julat' : isProcessing && (!processingText || !processingText.includes('Padam')) ? (processingText || 'Sedang Proses...') : 'Tetapkan Jadual'}
+                      </button>
+                    </div>
+                  </div>
+                ` : html`
+                  <div className="flex-1 flex items-center justify-center">
+                    <p className="text-gray-500 text-center">Sila pilih entri untuk melihat butiran</p>
+                  </div>
+                `}
+              </div>
+            `}
+
+            <!-- Footer: Summary -->
+              ${!isLoading && !error && html`
+              <div className="border-t border-gray-200 bg-gray-50 px-6 py-3 flex justify-between items-center">
+                <div className="flex items-center gap-4">
+                  <p className="text-sm text-gray-600"><span className="font-bold">${processedCount}</span> entri telah diproses.</p>
+                  <p className="text-sm text-gray-600"><span className="font-bold">${orphanedEntries.length}</span> entri masih berbaki.</p>
+                </div>
+                <button
+                  onClick=${onClose}
+                  className="px-4 py-2 bg-gray-200 hover:bg-gray-300 text-gray-700 font-bold rounded-lg text-sm transition-colors"
+                >
+                  Tutup
+                </button>
+              </div>
+            `}
+            </div>
+
+            ${viewingRph && html`<${RPHModal}
+              rph=${viewingRph}
+              weekText="Entri RPH Yatim"
+              dateLabel=${viewingRph.date ? `${viewingRph.date.split('-')[2]}/${viewingRph.date.split('-')[1]}` : ''}
+              onClose=${() => setViewingRph(null)}
+            />`}
+          </div>
+        `;
+    }
+
     function App() {
 
       const [userData, setUserData] = useState(null);
@@ -904,6 +1383,19 @@
       const [syncingWeeks, setSyncingWeeks] = useState({});
       const [syncRequestedWeeks, setSyncRequestedWeeks] = useState({});
       const [pendingSyncWeeks, setPendingSyncWeeks] = useState({});
+
+      // --- ORPHANED ENTRIES STATE ---
+      const [isOrphanedModalOpen, setIsOrphanedModalOpen] = useState(false);
+      const [orphanedEntries, setOrphanedEntries] = useState([]);
+      const [allSchedules, setAllSchedules] = useState([]);
+      const [selectedOrphanedEntry, setSelectedOrphanedEntry] = useState(null);
+      const [orphanedLoading, setOrphanedLoading] = useState(false);
+      const [orphanedError, setOrphanedError] = useState(null);
+      const [processedCount, setProcessedCount] = useState(0);
+      const [orphanedCount, setOrphanedCount] = useState(0);
+      const [orphanedActionLoading, setOrphanedActionLoading] = useState(false);
+      const [orphanedActionText, setOrphanedActionText] = useState('');
+      const [isBadgeLoading, setIsBadgeLoading] = useState(false);
 
       const refreshPendingSyncWeeks = () => {
         if (!window.google || !window.google.script) {
@@ -986,11 +1478,350 @@
           }));
       };
 
+      // --- ORPHANED ENTRIES HANDLERS ---
+      const syncOrphanedBadgeFromServer = () => {
+        if (!window.google || !window.google.script) {
+          setOrphanedCount(0);
+          return;
+        }
+
+        google.script.run
+          .withSuccessHandler((res) => {
+            const nextCount = Number((res && res.count) || (res && res.data ? res.data.length : 0) || 0);
+            setOrphanedCount(nextCount);
+            if (res && res.success && Array.isArray(res.data)) {
+              setOrphanedEntries(res.data);
+              if (res.data.length > 0 && !selectedOrphanedEntry) {
+                setSelectedOrphanedEntry(res.data[0]);
+              }
+            }
+          })
+          .withFailureHandler(() => {
+            setOrphanedCount(0);
+          })
+          .apiGetOrphanedRphEntries();
+      };
+
+      useEffect(() => {
+        syncOrphanedBadgeFromServer();
+      }, []);
+
+      const openOrphanedEntriesModal = () => {
+        setOrphanedLoading(true);
+        setOrphanedError(null);
+        setProcessedCount(0);
+        setSelectedOrphanedEntry(null);
+        setIsOrphanedModalOpen(true);
+
+        if (!window.google || !window.google.script) {
+          setOrphanedLoading(false);
+          return;
+        }
+
+        google.script.run
+          .withSuccessHandler((res) => {
+            setOrphanedLoading(false);
+            if (res && res.success) {
+              const nextEntries = res.data || [];
+              const nextCount = Number(res.count || nextEntries.length || 0);
+              setOrphanedEntries(nextEntries);
+              setOrphanedCount(nextCount);
+              if (nextEntries.length > 0) {
+                setSelectedOrphanedEntry(nextEntries[0]);
+              }
+
+              // Load schedules
+              google.script.run
+                .withSuccessHandler((schedRes) => {
+                  if (schedRes && schedRes.success) {
+                    setAllSchedules(schedRes.data || []);
+                  }
+                })
+                .withFailureHandler(() => {
+                  setAllSchedules([]);
+                })
+                .apiGetTeacherSchedulesForAssignment();
+            } else {
+              setOrphanedCount(0);
+              setOrphanedError(res && res.error ? res.error : 'Ralat tidak diketahui');
+            }
+          })
+          .withFailureHandler((err) => {
+            setOrphanedLoading(false);
+            setOrphanedCount(0);
+            setOrphanedError(err && err.message ? err.message : 'Ralat memanggil API');
+          })
+          .apiGetOrphanedRphEntries();
+      };
+
+      const handleAssignOrphanedEntry = (entryId, newIdJadual, newTarikh) => {
+        if (!entryId || !newIdJadual) {
+          Swal.fire('Ralat', 'Sila pilih jadual yang sah', 'error');
+          return;
+        }
+
+        const selectedEntry = orphanedEntries.find(e => e.entryId === entryId);
+        if (!selectedEntry) {
+          Swal.fire('Ralat', 'Entri yang dipilih tidak dijumpai', 'error');
+          return;
+        }
+
+        const targetTarikh = newTarikh || selectedEntry.tarikh;
+
+        if (!window.google || !window.google.script) return;
+
+        // Immediate floating spinner while validating
+        setOrphanedActionLoading(true);
+        setOrphanedActionText('Menyemak jadual...');
+
+        google.script.run
+          .withSuccessHandler((validationRes) => {
+            setOrphanedActionLoading(false);
+
+            if (!(validationRes && validationRes.success)) {
+              Swal.fire('Ralat', validationRes && validationRes.error ? validationRes.error : 'Gagal semakan jadual', 'error');
+              return;
+            }
+
+            const validation = validationRes.data || {};
+            if (validation.hasDateConflict) {
+              Swal.fire({
+                title: 'Tarikh Di Luar Julat Jadual',
+                text: 'Tarikh entri berada di luar julat jadual yang dipilih. Sila pilih jadual lain atau tukar tarikh entri.',
+                icon: 'warning',
+                showCancelButton: false,
+                confirmButtonText: 'Ok'
+              });
+              return;
+            }
+
+            if (validation.hasDuplicate && validation.duplicates && validation.duplicates.length > 0) {
+              const duplicateOptions = validation.duplicates.reduce((obj, dup) => {
+                obj[dup.entryId] = `${dup.tarikh} | ${dup.mataPelajaran} | ${dup.kelas} | ${dup.masa}`;
+                return obj;
+              }, {});
+
+              Swal.fire({
+                title: 'Entri Duplikasi Ditemui',
+                html: `
+        <div style="text-align:left; font-size:14px;">
+                    <p class="mb-3">Entri ini mempunyai kesamaan pada jadual, tarikh, mata pelajaran, kelas dan masa yang sama. Sila pilih cara penyelesaian.</p>
+                    <div class="mb-3">
+                      <label class="block text-left text-xs font-bold text-gray-700 mb-1">Tindakan</label>
+                      <select id="duplicate-action" class="w-full border border-gray-300 rounded p-2 text-sm">
+                        <option value="keep_orphaned">Gunakan entri yatim ini (padam entri sedia ada)</option>
+                        <option value="keep_existing">Gunakan entri sedia ada (padam entri yatim)</option>
+                        <option value="cancel">Batalkan</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label class="block text-left text-xs font-bold text-gray-700 mb-1">Entri sedia ada yang serupa</label>
+                      <select id="duplicate-target" class="w-full border border-gray-300 rounded p-2 text-sm">
+                        ${Object.entries(duplicateOptions).map(([id, label]) => `<option value="${id}">${label}</option>`).join('')}
+                      </select>
+                    </div>
+                  </div>
+        `,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonText: 'Teruskan',
+                cancelButtonText: 'Batal',
+                preConfirm: () => {
+                  const action = document.getElementById('duplicate-action') ? document.getElementById('duplicate-action').value : 'cancel';
+                  const targetEntryId = document.getElementById('duplicate-target') ? document.getElementById('duplicate-target').value : '';
+                  return { action, targetEntryId };
+                }
+              }).then((result) => {
+                if (!result.isConfirmed || !result.value) return;
+                const action = result.value.action;
+                const targetEntryId = result.value.targetEntryId;
+
+                if (action === 'cancel') {
+                  return;
+                }
+
+                if (!targetEntryId) {
+                  Swal.fire('Amaran', 'Sila pilih entri sedia ada untuk diselesaikan', 'warning');
+                  return;
+                }
+
+                // Immediate floating spinner when resolving duplicate
+                setOrphanedActionLoading(true);
+                setOrphanedActionText('Menyelesaikan duplikasi entri...');
+
+                google.script.run
+                  .withSuccessHandler((resolveRes) => {
+                    setOrphanedActionLoading(false);
+                    if (resolveRes && resolveRes.success) {
+                      const updatedOrphaned = orphanedEntries.filter(e => e.entryId !== entryId);
+                      setOrphanedEntries(updatedOrphaned);
+                      setOrphanedCount(updatedOrphaned.length);
+                      setProcessedCount(prev => prev + 1);
+                      setSelectedOrphanedEntry(updatedOrphaned[0] || null);
+                      syncOrphanedBadgeFromServer();
+
+                      Swal.fire({
+                        icon: 'success',
+                        title: 'Berjaya',
+                        text: 'Masalah duplikasi berjaya diselesaikan',
+                        toast: true,
+                        position: 'top-end',
+                        showConfirmButton: false,
+                        timer: 3000
+                      });
+                    } else {
+                      Swal.fire('Ralat', resolveRes && resolveRes.error ? resolveRes.error : 'Gagal menyelesaikan duplikasi', 'error');
+                    }
+                  })
+                  .withFailureHandler((err) => {
+                    setOrphanedActionLoading(false);
+                    Swal.fire('Ralat', err && err.message ? err.message : 'Ralat memanggil API', 'error');
+                  })
+                  .apiResolveDuplicateEntry(JSON.stringify({
+                    entryId: entryId,
+                    targetEntryId: targetEntryId,
+                    action: action,
+                    newIdJadual: newIdJadual,
+                    newTarikh: targetTarikh
+                  }));
+              });
+              return;
+            }
+
+            const dateChangedNotice = targetTarikh !== selectedEntry.tarikh
+              ? ` dengan tarikh baharu ${formatDisplayDate(targetTarikh)}`
+              : '';
+
+            Swal.fire({
+              title: 'Tetapkan Jadual?',
+              text: `Entri RPH ini akan ditetapkan jadual baharu${dateChangedNotice}.`,
+              icon: 'question',
+              showCancelButton: true,
+              confirmButtonText: 'Ya, Tetapkan',
+              cancelButtonText: 'Batal'
+            }).then((result) => {
+              if (!result.isConfirmed) return;
+
+              // Immediate floating spinner when assign is confirmed
+              setOrphanedActionLoading(true);
+              setOrphanedActionText('Menetapkan jadual baharu...');
+
+              google.script.run
+                .withSuccessHandler((res) => {
+                  setOrphanedActionLoading(false);
+                  if (res && res.success) {
+                    const updatedOrphaned = orphanedEntries.filter(e => e.entryId !== entryId);
+                    setOrphanedEntries(updatedOrphaned);
+                    setOrphanedCount(updatedOrphaned.length);
+                    setProcessedCount(prev => prev + 1);
+                    syncOrphanedBadgeFromServer();
+
+                    if (updatedOrphaned.length > 0) {
+                      setSelectedOrphanedEntry(updatedOrphaned[0]);
+                    } else {
+                      setSelectedOrphanedEntry(null);
+                    }
+
+                    Swal.fire({
+                      icon: 'success',
+                      title: 'Berjaya',
+                      text: 'Entri RPH berjaya ditetapkan jadual baharu',
+                      toast: true,
+                      position: 'top-end',
+                      showConfirmButton: false,
+                      timer: 3000
+                    });
+                  } else {
+                    Swal.fire('Ralat', res && res.error ? res.error : 'Gagal menetapkan jadual', 'error');
+                  }
+                })
+                .withFailureHandler((err) => {
+                  setOrphanedActionLoading(false);
+                  Swal.fire('Ralat', err && err.message ? err.message : 'Ralat memanggil API', 'error');
+                })
+                .apiAssignOrphanedEntry(JSON.stringify({
+                  entryId: entryId,
+                  newIdJadual: newIdJadual,
+                  newTarikh: targetTarikh
+                }));
+            });
+          })
+          .withFailureHandler((err) => {
+            setOrphanedActionLoading(false);
+            Swal.fire('Ralat', err && err.message ? err.message : 'Ralat memanggil API', 'error');
+          })
+          .apiValidateRphEntryAssignment(JSON.stringify({
+            entryId: entryId,
+            newIdJadual: newIdJadual,
+            newTarikh: targetTarikh
+          }));
+      };
+
+      const handleDeleteOrphanedEntry = (entryId) => {
+        Swal.fire({
+          title: 'Padam Entri?',
+          text: 'Entri RPH ini akan dipadamkan. Tindakan ini tidak boleh dibatalkan.',
+          icon: 'warning',
+          showCancelButton: true,
+          confirmButtonText: 'Ya, Padam',
+          confirmButtonColor: '#dc2626',
+          cancelButtonText: 'Batal'
+        }).then((result) => {
+          if (!result.isConfirmed) return;
+
+          if (!window.google || !window.google.script) return;
+
+          // Immediate floating spinner when Padam is confirmed
+          setOrphanedActionLoading(true);
+          setOrphanedActionText('Memadamkan entri RPH...');
+
+          google.script.run
+            .withSuccessHandler((res) => {
+              setOrphanedActionLoading(false);
+              if (res && res.success) {
+                // Remove deleted entry from list
+                const updatedOrphaned = orphanedEntries.filter(e => e.entryId !== entryId);
+                setOrphanedEntries(updatedOrphaned);
+                setOrphanedCount(updatedOrphaned.length);
+                setProcessedCount(prev => prev + 1);
+
+                // Select next entry
+                if (updatedOrphaned.length > 0) {
+                  setSelectedOrphanedEntry(updatedOrphaned[0]);
+                } else {
+                  setSelectedOrphanedEntry(null);
+                }
+
+                Swal.fire({
+                  icon: 'success',
+                  title: 'Berjaya',
+                  text: 'Entri RPH berjaya dipadamkan',
+                  toast: true,
+                  position: 'top-end',
+                  showConfirmButton: false,
+                  timer: 3000
+                });
+              } else {
+                Swal.fire('Ralat', res && res.message ? res.message : 'Gagal memadamkan entri', 'error');
+              }
+            })
+            .withFailureHandler((err) => {
+              setOrphanedActionLoading(false);
+              Swal.fire('Ralat', err && err.message ? err.message : 'Ralat memanggil API', 'error');
+            })
+            .apiDeleteOrphanedEntry(JSON.stringify({
+              entryId: entryId,
+              confirmed: true
+            }));
+        });
+      };
+
       // State Data Real
       const [subjects, setSubjects] = useState([]);
       const [forms, setForms] = useState([]);
       const [weeks, setWeeks] = useState([]);
       const [scheduleLookupData, setScheduleLookupData] = useState(null);
+      const [holidayDescriptions, setHolidayDescriptions] = useState({});
 
       const canDisplayPhoto = (url) => {
         if (!url || typeof url !== 'string') {
@@ -1154,11 +1985,16 @@
 
       // --- FETCH USER DATA & REAL DATA ---
       useEffect(() => {
-        const localWeeks = window.nRphWeeksCacheUtils.getWeeksCache({
+        const localWeeks = window.nRphWeeksCacheUtils ? window.nRphWeeksCacheUtils.getWeeksCache({
           getWithExpiry,
           setWithExpiry,
-        });
+        }) : null;
         if (localWeeks) setWeeks(localWeeks);
+
+        if (!window.google || !window.google.script) {
+          setIsLoading(false);
+          return;
+        }
 
         google.script.run
           .withSuccessHandler((user) => {
@@ -1265,7 +2101,7 @@
             }
 
             // 1. Set weeks
-            const normalizedWeeks = window.nRphWeeksCacheUtils.setWeeksCache(data.weeks, { setWithExpiry });
+            const normalizedWeeks = window.nRphWeeksCacheUtils ? window.nRphWeeksCacheUtils.setWeeksCache(data.weeks, { setWithExpiry }) : data.weeks;
             setWeeks(normalizedWeeks);
 
             // 2. Set rphData - ensure it's an object
@@ -1280,6 +2116,7 @@
             setSchedules(data.schedules || []);
             setSubjects(data.subjects || []);
             setForms(data.forms || []);
+            setHolidayDescriptions(data.holidayDescriptions && typeof data.holidayDescriptions === 'object' ? data.holidayDescriptions : {});
             // NEW: Set optimized scheduleLookupData from backend
             if (data.scheduleLookupData) {
               console.log('DEBUG: Setting scheduleLookupData from backend for Rekod');
@@ -1297,7 +2134,7 @@
             Swal.fire('Ralat Muatkan Data', errMsg, 'error');
           })
           .apiGetRekodRPHData();
-      };;
+      };
 
       const totalCompleted = useMemo(() => {
         let count = 0;
@@ -1422,10 +2259,28 @@
         return date;
       };
 
+      const getCellCalendarDateString = (week, dayIdx) => {
+        if (!week || typeof dayIdx !== 'number') return '';
+
+        const baseRaw = week.weekStart || week.startDate;
+        if (!baseRaw) return '';
+
+        const baseDate = new Date(baseRaw);
+        if (isNaN(baseDate.getTime())) return '';
+
+        baseDate.setHours(12, 0, 0, 0);
+        baseDate.setDate(baseDate.getDate() + dayIdx);
+        return baseDate.getFullYear() + '-' +
+          String(baseDate.getMonth() + 1).padStart(2, '0') + '-' +
+          String(baseDate.getDate()).padStart(2, '0');
+      };
+
       const renderCell = (weekObj, dayIndex) => {
         // dayIndex is 0-6 (Sun-Sat), used for data access
         // For static DAYS in Rekod, indexInWeek === dayIndex (no non-school days)
         const rphListRaw = rphData[weekObj.value] ? rphData[weekObj.value][dayIndex] : [];
+        const cellDateYmd = getCellCalendarDateString(weekObj, dayIndex);
+        const holidayDescription = cellDateYmd ? String(holidayDescriptions[cellDateYmd] || '').trim() : '';
 
         // Filter Existing
         const filteredExisting = rphListRaw.filter(rph => {
@@ -1478,52 +2333,62 @@
         }
 
         const allItems = [...filteredExisting, ...missingCards];
-        if (allItems.length === 0) return html`<div className="h-full min-h-[3.75rem] bg-gray-50/30 rounded border border-dashed border-gray-200 flex items-center justify-center"><span className="text-[.625rem] text-gray-300">-</span></div>`;
+        if (allItems.length === 0) {
+          if (holidayDescription) {
+            return html`<div className="h-full min-h-[3.75rem] bg-amber-50/70 rounded border border-dashed border-amber-200 flex items-center justify-center p-2 text-center">
+              <div className="space-y-1">
+                <div className="text-[.5rem] font-black uppercase tracking-[0.12em] text-amber-700/80">Keterangan Cuti</div>
+                <div className="text-[.625rem] font-bold leading-tight text-amber-900">${holidayDescription}</div>
+              </div>
+            </div>`;
+          }
+          return html`<div className="h-full min-h-[3.75rem] bg-gray-50/30 rounded border border-dashed border-gray-200 flex items-center justify-center"><span className="text-[.625rem] text-gray-300">-</span></div>`;
+        }
 
         return html`<div className="flex flex-col gap-2">
-            ${allItems.map((rph) => {
+          ${allItems.map((rph) => {
           if (rph.status === 'MISSING') {
             return html`<div key=${rph.id} className="rounded-lg p-2 border border-dashed border-gray-300 bg-gray-100/40 hover:bg-gray-100/60 transition-all opacity-75 hover:opacity-100">
-                    <div className="flex items-center justify-between gap-2">
-                      <${IconConstruction} className="text-gray-400" size=${14} />
-                      <div className="flex-1 min-w-0">
-                        <div className="text-[.6875rem] font-bold text-gray-500 truncate">${rph.subject}</div>
-                        <div className="mt-1 flex items-center justify-between gap-1">
-                          <span className="text-[.5625rem] font-bold text-gray-400 bg-white/40 px-1 rounded border border-gray-300/50">
-                            ${rph.date ? formatDisplayDate(rph.date, false) : ''}
-                          </span>
-                          <div className="text-[.5625rem] font-medium truncate text-gray-400">${rph.className}</div>
-                        </div>
-                      </div>
+                <div className="flex items-center justify-between gap-2">
+                  <${IconConstruction} className="text-gray-400" size=${14} />
+                  <div className="flex-1 min-w-0">
+                    <div className="text-[.6875rem] font-bold text-gray-500 truncate">${rph.subject}</div>
+                    <div className="mt-1 flex items-center justify-between gap-1">
+                      <span className="text-[.5625rem] font-bold text-gray-400 bg-white/40 px-1 rounded border border-gray-300/50">
+                        ${rph.date ? formatDisplayDate(rph.date, false) : ''}
+                      </span>
+                      <div className="text-[.5625rem] font-medium truncate text-gray-400">${rph.className}</div>
                     </div>
-                  </div>`;
+                  </div>
+                </div>
+              </div>`;
           }
           // Normal Card
           const colorClass = getSubjectColor(rph.subject);
           const isDone = rph.status === "SELESAI";
           return html`<div key=${rph.id} onClick=${() => handleRphClick(rph, weekObj.value, dayIndex)}
-                  title="Klik untuk lihat maklumat lengkap"
-                  className=${`rounded-lg p-2 border shadow-sm transition-all hover:shadow-md ${colorClass} group relative ${isDone ? 'cursor-pointer' : 'cursor-default'}`}>
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex-shrink-0 pt-0.5 self-start">
-                      ${isDone ? html`<${IconStar} className="text-yellow-500 drop-shadow-sm" size=${14} />` : html`<${IconConstruction} className="text-gray-400 opacity-60" size=${14} />`}
-                    </div>
-                    <div className="flex-1 text-left min-w-0">
-                      <div className="text-[.6875rem] font-black leading-tight opacity-90 break-words">${rph.subject}</div>
-                      <div className="mt-1 flex items-center justify-between gap-1">
-                        <span className="text-[.5625rem] font-bold opacity-60 bg-white/40 px-1 rounded border border-white/20">
-                          ${rph.date ? formatDisplayDate(rph.date, false) : ''}
-                        </span>
-                        <div className="text-[.625rem] font-medium truncate opacity-75">${rph.className}</div>
-                      </div>
-                    </div>
-                    <div className="flex-shrink-0 self-start">
-                      ${rph.verified && html`<${IconCheck} size=${16} className="text-blue-600 drop-shadow-sm" />`}
-                    </div>
+              title="Klik untuk lihat maklumat lengkap"
+              className=${`rounded-lg p-2 border shadow-sm transition-all hover:shadow-md ${colorClass} group relative ${isDone ? 'cursor-pointer' : 'cursor-default'}`}>
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex-shrink-0 pt-0.5 self-start">
+                  ${isDone ? html`<${IconStar} className="text-yellow-500 drop-shadow-sm" size=${14} />` : html`<${IconConstruction} className="text-gray-400 opacity-60" size=${14} />`}
+                </div>
+                <div className="flex-1 text-left min-w-0">
+                  <div className="text-[.6875rem] font-black leading-tight opacity-90 break-words">${rph.subject}</div>
+                  <div className="mt-1 flex items-center justify-between gap-1">
+                    <span className="text-[.5625rem] font-bold opacity-60 bg-white/40 px-1 rounded border border-white/20">
+                      ${rph.date ? formatDisplayDate(rph.date, false) : ''}
+                    </span>
+                    <div className="text-[.625rem] font-medium truncate opacity-75">${rph.className}</div>
                   </div>
-                </div>`;
+                </div>
+                <div className="flex-shrink-0 self-start">
+                  ${rph.verified && html`<${IconCheck} size=${16} className="text-blue-600 drop-shadow-sm" />`}
+                </div>
+              </div>
+            </div>`;
         })}
-          </div>`;
+        </div>`;
       };
 
       // Handle Process Logic (Unified for Download & Send)
@@ -1544,7 +2409,7 @@
           [0, 1, 2, 3, 4, 5, 6].forEach(dIdx => { if (teacherRPHData[dIdx]) flatRPH.push(...teacherRPHData[dIdx]); });
         }
 
-        const cacheKey = `rph_doc_${teacher.id}_${currentWeekObj.value}`;
+        const cacheKey = `rph_doc_${teacher.id || 'me'}_${currentWeekObj.value}`;
         const cached = getWithExpiry(cacheKey);
 
         if (!forceRetry && cached && cached.url) {
@@ -1660,19 +2525,19 @@
           const hasSyncIndicator = !!latestSyncDate || !!syncRequestedWeeks[week.value] || !!pendingSyncWeeks[week.value];
 
           return html`<tr key=${week.value} className=${`transition-colors ${isCurrent ? 'bg-pink-50/30' : 'hover:bg-gray-50/50'}`}>
-              <td className="sticky-col sticky left-0 z-20 bg-white border-r border-b border-gray-200 p-0 align-top shadow-[.125rem_0_.3125rem_-0.125rem_rgba(0,0,0,0.05)]">
-                <div className="flex flex-col justify-between h-full p-3 relative min-h-[80px]">
-                  <div className="flex items-start gap-1">
-                    <span className="text-xs font-bold text-gray-300 min-w-[17.6px] mt-0.5">${wIdx + 1}</span>
-                    <div className="pr-2">
-                      <div className="flex justify-items-center gap-4 mb-1">
-                        <p className="text-sm font-black text-gray-800 leading-tight">${week.value.replace('week-', 'Minggu ')}</p>
-                        ${isCurrent && html`<span className="px-1.5 py-0.5 bg-fuchsia-700 text-[.5rem] text-white font-black rounded tracking-tighter">Minggu Terkini</span>`}
-                      </div>
-                      <p className="text-[.625rem] text-gray-400 font-bold leading-none uppercase">${week.label.split(':')[1]?.trim() || week.label}</p>
-                    </div>
-                  </div>
-                  ${done > 0 && html`<div className="flex flex-col gap-1 mt-3">
+        <td className="sticky-col sticky left-0 z-20 bg-white border-r border-b border-gray-200 p-0 align-top shadow-[.125rem_0_.3125rem_-0.125rem_rgba(0,0,0,0.05)]">
+          <div className="flex flex-col justify-between h-full p-3 relative min-h-[80px]">
+            <div className="flex items-start gap-1">
+              <span className="min-w-[17.6px] mt-0.5">${getRandomEmoji()}</span>
+              <div className="pr-2">
+                <div className="flex justify-items-center gap-4 mb-1">
+                  <p className="text-sm font-black text-gray-800 leading-tight">${week.value.replace('week-', 'Minggu ')}</p>
+                  ${isCurrent && html`<span className="px-1.5 py-0.5 bg-fuchsia-700 text-[.5rem] text-white font-black rounded tracking-tighter">Minggu Terkini</span>`}
+                </div>
+                <p className="text-[.625rem] text-gray-400 font-bold leading-none uppercase">${week.label.split(':')[1]?.trim() || week.label}</p>
+              </div>
+            </div>
+            ${done > 0 && html`<div className="flex flex-col gap-1 mt-3">
                       <button
                         title=${syncingWeeks[week.value] ? 'Proses penyelarasan sedang berjalan...' : 'Hantar RPH Minggu Ini'}
                         onClick=${(e) => { e.stopPropagation(); handleSyncRPH(week); }}
@@ -1719,35 +2584,36 @@
                       </div>
                     </div>`}
 
-                </div>
-              </td>
+          </div>
+        </td>
 
               ${DAYS.map((day, dIdx) => {
                   return html`<td key=${dIdx} className="border-b border-r border-gray-200 p-2 align-top bg-white/50 min-w-[13.75rem]">
                     ${renderCell(week, day.idx)}
                   </td>`;
-                })}
+                })
+            }
 
 
-              <td className="border-b border-gray-200 p-2 align-middle bg-gray-50/30">
-                <div className="flex flex-col gap-1.5 text-xs px-2">
-                  <div className="flex items-center justify-between text-yellow-700 bg-yellow-50 px-2 py-1 rounded border border-yellow-100">
-                    <div className="flex items-center gap-1.5 font-bold"><${IconStar} size=${10} /> Selesai</div>
-                    <span className="font-black">${done}</span>
-                  </div>
-                  <div className="flex items-center justify-between text-gray-500 bg-gray-100 px-2 py-1 rounded border border-gray-200">
-                    <div className="flex items-center gap-1.5 font-medium"><${IconConstruction} size=${10} /> Belum</div>
-                    <span className="font-bold">${missing}</span>
-                  </div>
-                  <div className="flex items-center justify-between text-purple-700 bg-purple-50 px-2 py-1 rounded border border-purple-100 mt-1">
-                    <div className="flex items-center gap-1.5 font-black"><${IconCheck} size=${10} /> Disahkan</div>
-                    <span className="font-black">${verified}</span>
-                  </div>
-                </div>
-              </td>
+      <td className="border-b border-gray-200 p-2 align-middle bg-gray-50/30">
+        <div className="flex flex-col gap-1.5 text-xs px-2">
+          <div className="flex items-center justify-between text-yellow-700 bg-yellow-50 px-2 py-1 rounded border border-yellow-100">
+            <div className="flex items-center gap-1.5 font-bold"><${IconStar} size=${10} /> Selesai</div>
+            <span className="font-black">${done}</span>
+          </div>
+          <div className="flex items-center justify-between text-gray-500 bg-gray-100 px-2 py-1 rounded border border-gray-200">
+            <div className="flex items-center gap-1.5 font-medium"><${IconConstruction} size=${10} /> Belum</div>
+            <span className="font-bold">${missing}</span>
+          </div>
+          <div className="flex items-center justify-between text-purple-700 bg-purple-50 px-2 py-1 rounded border border-purple-100 mt-1">
+            <div className="flex items-center gap-1.5 font-black"><${IconCheck} size=${10} /> Disahkan</div>
+            <span className="font-black">${verified}</span>
+          </div>
+        </div>
+      </td>
             </tr>`;
         });
-      }, [rphData, weeks, realCurrentWeek, filterSubject, filterForm, syncingWeeks, syncRequestedWeeks, pendingSyncWeeks, latestTarikhHantarByWeek, scheduleLookup]);
+      }, [rphData, weeks, realCurrentWeek, filterSubject, filterForm, syncingWeeks, syncRequestedWeeks, pendingSyncWeeks, latestTarikhHantarByWeek, scheduleLookup, scheduleLookupData, holidayDescriptions]);
 
 
       const [showModuleMenu, setShowModuleMenu] = useState(false);
@@ -1777,7 +2643,7 @@
 
       // 2. Main UI Render (Render scaffold even if loading)
       return html`<div className=${`h-screen flex flex-col bg-gray-50 text-gray-900 overflow-hidden relative ${isLoading ? 'cursor-wait' : ''}`}>
-          ${isLoading && html`<div className="absolute inset-x-0 top-[3.75rem] bottom-0 bg-white/60 z-50 flex flex-col items-center justify-center backdrop-blur-[.0625rem]">
+        ${isLoading && html`<div className="absolute inset-x-0 top-[3.75rem] bottom-0 bg-white/60 z-50 flex flex-col items-center justify-center backdrop-blur-[.0625rem]">
               <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-fuchsia-600 mb-2"></div>
               <span className="text-xs font-semibold text-fuchsia-700 animate-pulse">Memuatkan Data...</span>
             </div>`}
@@ -1795,11 +2661,11 @@
               onRetry=${() => handleProcessRPH(processingModalData.teacher, processingModalData.weekObj, true, processingModalData.mode)}
             />`}
 
-          <header className=${`bg-white border-b border-gray-200 flex-none z-50 shadow-sm transition-opacity duration-300 ${isLoading ? 'opacity-70 pointer-events-none' : ''}`}>
-            <div className="max-w-[87.5rem] mx-auto px-4 py-3 space-y-3">
+      <header className=${`bg-white border-b border-gray-200 flex-none z-50 shadow-sm transition-opacity duration-300 ${isLoading ? 'opacity-70 pointer-events-none' : ''}`}>
+        <div className="max-w-[87.5rem] mx-auto px-4 py-3 space-y-3">
 
-              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
-                ${window.nRphModuleMenu.renderBrandMenu({
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+            ${window.nRphModuleMenu && typeof window.nRphModuleMenu.renderBrandMenu === 'function' ? window.nRphModuleMenu.renderBrandMenu({
         html,
         APP_URL,
         schoolName: NAMA_SEKOLAH,
@@ -1811,65 +2677,101 @@
         wrapperClassName: 'flex items-center gap-3',
         titleClassName: 'text-lg font-black tracking-tight text-gray-800 leading-none',
         subtitleClassName: 'text-[10px] text-gray-500 font-medium'
-      })}
+      }) : html`<div className="flex items-center gap-2 font-black text-gray-800 text-lg">${NAMA_SEKOLAH || 'nizom RPH'}</div>`}
 
-                <div className="flex flex-1 items-center justify-end gap-3 self-end sm:self-auto">
+            <div className="flex flex-1 items-center justify-end gap-3 self-end sm:self-auto">
 
-                  <div
-                    className="flex items-center gap-2 pl-1 sm:pl-3 ml-0 sm:ml-1 border-l border-gray-300 sm:border-none bg-gray-100 p-1 rounded-lg hover:bg-gray-200 transition-colors">
-                    <div className="text-right hidden sm:block">
-                      <p className="text-xs font-bold text-gray-900 leading-none">${userData?.nama_guru || '...'}</p>
-                      <p className="text-[.625rem] text-gray-500 font-medium leading-none mt-0.5">${userData?.jawatan || '...'}</p>
-                    </div>
-                    <div
-                      onClick=${() => window.top.location.href = APP_URL + '?page=profil'} title="Profil Guru"
-                      className="h-9 w-9 bg-white rounded-full flex items-center justify-center border border-gray-200 text-gray-600 overflow-hidden cursor-pointer">
-                      ${displayPhotoUrl ?
+              <div
+                className="flex items-center gap-2 pl-1 sm:pl-3 ml-0 sm:ml-1 border-l border-gray-300 sm:border-none bg-gray-100 p-1 rounded-lg hover:bg-gray-200 transition-colors">
+                <div className="text-right hidden sm:block">
+                  <p className="text-xs font-bold text-gray-900 leading-none">${userData?.nama_guru || '...'}</p>
+                  <p className="text-[.625rem] text-gray-500 font-medium leading-none mt-0.5">${userData?.jawatan || '...'}</p>
+                </div>
+                <div
+                  onClick=${() => { try { window.top.location.href = APP_URL + '?page=profil'; } catch (e) { window.location.href = APP_URL + '?page=profil'; } }} title="Profil Guru"
+                  className="h-9 w-9 bg-white rounded-full flex items-center justify-center border border-gray-200 text-gray-600 overflow-hidden cursor-pointer">
+                  ${displayPhotoUrl ?
           html`<img src=${displayPhotoUrl} alt="User" className="w-full h-full object-cover" />`
           :
           html`<${IconUser} size=${18} />`}
-                    </div>
-                  </div>
-
-                </div>
-
-
-              </div>
-
-              <div className="flex flex-col lg:flex-row gap-3 items-center">
-                <div className="flex-1 grid grid-cols-5 gap-2 w-full lg:w-auto">
-                  <div className="col-span-4">
-                    <${MultiSelect} label="Mata Pelajaran" options=${subjects} selected=${filterSubject} onChange=${setFilterSubject} />
-                  </div>
-                  <div className="col-span-1">
-                    <${MultiSelect} label="Kelas" options=${forms} selected=${filterForm} onChange=${setFilterForm} />
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-3 w-full lg:w-auto justify-between lg:justify-end pr-1">
-                  <div className="flex flex-col items-center bg-pink-50 px-4 py-1 rounded-lg border border-pink-100">
-                    <span className="text-[.5625rem] font-bold text-fuchsia-700 uppercase tracking-wider opacity-70">RPH Selesai</span>
-                    <span className="text-xl font-black text-indigo-700 font-calibri leading-none">${totalCompleted}</span>
-                  </div>
                 </div>
               </div>
 
             </div>
-          </header>
-
-          <main className="flex-1 overflow-auto custom-scrollbar bg-white relative">
-            <div className="min-w-max">
-              <table className="w-full border-collapse">
-                <thead>
-                  <tr>
-                    <th className="sticky-corner sticky top-0 left-0 z-40 bg-gray-100 border-r border-b border-gray-300 w-[30vw] sm:w-56 p-2 shadow-[.125rem_.125rem_.3125rem_-0.125rem_rgba(0,0,0,0.1)] align-top">
-                      <div className="flex items-center justify-between px-2 py-1">
-                        <span className="text-[.625rem] font-black text-gray-400 uppercase tracking-widest">MINGGU</span>
-                      </div>
-                    </th>
 
 
-                    ${DAYS.map((day, idx) => {
+          </div>
+
+          <div className="flex flex-col lg:flex-row gap-3 items-center">
+            <div className="flex-1 grid grid-cols-5 gap-2 w-full lg:w-auto">
+              <div className="col-span-4">
+                <${MultiSelect} label="Mata Pelajaran" options=${subjects} selected=${filterSubject} onChange=${setFilterSubject} />
+              </div>
+              <div className="col-span-1">
+                <${MultiSelect} label="Kelas" options=${forms} selected=${filterForm} onChange=${setFilterForm} />
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3 w-full lg:w-auto justify-between lg:justify-end pr-1">
+              <div className="flex flex-col items-center bg-pink-50 px-4 py-1 rounded-lg border border-pink-100">
+                <span className="text-[.5625rem] font-bold text-fuchsia-700 uppercase tracking-wider opacity-70">RPH Selesai</span>
+                <span className="text-xl font-black text-indigo-700 font-calibri leading-none">${totalCompleted}</span>
+              </div>
+
+              <button
+                onClick=${openOrphanedEntriesModal}
+                disabled=${(orphanedCount === 0 && !orphanedLoading) || isBadgeLoading}
+                className="flex flex-col items-center bg-amber-100 hover:bg-amber-200 disabled:opacity-50 disabled:cursor-default px-3 py-1 rounded-lg border border-amber-200 transition-colors min-w-[4.25rem]"
+                title="Kelola entri RPH yang yatim (tanpa rujukan jadual)"
+              >
+                <span className="text-[.5625rem] font-bold text-amber-700 uppercase tracking-wider opacity-70">RPH Yatim</span>
+                ${isBadgeLoading ? html`
+                  <div className="h-5 flex items-center justify-center my-0.5">
+                    <div className="w-3.5 h-3.5 border-2 border-amber-700/30 border-t-amber-800 rounded-full animate-spin"></div>
+                  </div>
+                ` : html`
+                  <span className="text-xl font-black text-amber-900 font-calibri leading-none">${orphanedCount}</span>
+                `}
+              </button>
+            </div>
+          </div>
+
+        </div>
+      </header>
+
+          ${isOrphanedModalOpen && html`<${OrphanedEntriesModal}
+              orphanedEntries=${orphanedEntries}
+              selectedEntry=${selectedOrphanedEntry}
+              allSchedules=${allSchedules}
+              isLoading=${orphanedLoading}
+              isProcessing=${orphanedActionLoading}
+              processingText=${orphanedActionText}
+              error=${orphanedError}
+              processedCount=${processedCount}
+              onSelectEntry=${setSelectedOrphanedEntry}
+              onAssign=${handleAssignOrphanedEntry}
+              onDelete=${handleDeleteOrphanedEntry}
+              onClose=${() => {
+            if (orphanedActionLoading) return;
+            setIsOrphanedModalOpen(false);
+            setSelectedOrphanedEntry(null);
+            setAllSchedules([]);
+          }}
+            />`}
+
+      <main className="flex-1 overflow-auto custom-scrollbar bg-white relative">
+        <div className="min-w-max">
+          <table className="w-full border-collapse">
+            <thead>
+              <tr>
+                <th className="sticky-corner sticky top-0 left-0 z-40 bg-gray-100 border-r border-b border-gray-300 w-[30vw] sm:w-56 p-2 shadow-[.125rem_.125rem_.3125rem_-0.125rem_rgba(0,0,0,0.1)] align-top">
+                  <div className="flex items-center justify-between px-2 py-1">
+                    <span className="text-[.625rem] font-black text-gray-400 uppercase tracking-widest">MINGGU</span>
+                  </div>
+                </th>
+
+
+                ${DAYS.map((day, idx) => {
             return html`<th key=${idx} className="sticky-header sticky top-0 z-30 bg-gray-50 border-r border-b border-gray-300 p-2 min-w-[13.75rem]">
                           <div className="flex flex-col items-center justify-center">
                             <span className="text-xs font-black text-gray-800 uppercase tracking-widest">${day.name}</span>
@@ -1877,20 +2779,19 @@
                         </th>`;
           })}
 
+                <th className="sticky-header sticky top-0 z-30 bg-gray-50 border-b border-gray-300 p-2 w-40">
+                  <span className="text-xs font-black text-gray-600 uppercase tracking-widest text-center block">RINGKASAN MINGGUAN</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-100">
+              ${renderRows}
+            </tbody>
+          </table>
+        </div>
+      </main>
 
-                    <th className="sticky-header sticky top-0 z-30 bg-gray-50 border-b border-gray-300 p-2 w-40">
-                      <span className="text-xs font-black text-gray-600 uppercase tracking-widest text-center block">RINGKASAN MINGGUAN</span>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-100">
-                  ${renderRows}
-                </tbody>
-              </table>
-            </div>
-          </main>
-
-        </div>`;
+      </div>`;
     }
 
     const root = ReactDOM.createRoot(document.getElementById('root'));

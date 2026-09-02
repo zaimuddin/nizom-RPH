@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Kod Pelayan untuk RPH_Jadual.html
  * Menguruskan jadual waktu guru: simpan, papar, edit, dan sync.
  */
@@ -287,6 +287,220 @@ function apiGetLatestJadual() {
     return apiGetJadualByName(selectedScheduleName);
   } else {
     return { found: false };
+  }
+}
+
+// API: Dapatkan senarai semua jadual guru dengan ringkasan lengkap
+// (Nama jadual, tarikh mula, tarikh tamat, ringkasan subjek & kelas, bilangan waktu, senarai hari)
+function apiGetSenaraiJadualSummary() {
+  try {
+    var email = Session.getActiveUser().getEmail();
+    var sheet = getTeacherSheetJadual(email);
+
+    if (!sheet) {
+      if (DEBUG_LOGS_ENABLED) { Logger.log('Teacher sheet not found for ' + email); }
+      return { success: true, schedules: [] };
+    }
+
+    var data = sheet.getDataRange().getValues().slice(1);
+    var schedulesMap = {};
+    var schedulesOrder = [];
+
+    data.forEach(function (row) {
+      if (row[1] === email) {
+        var scheduleName = String(row[2] || '').trim();
+        if (!scheduleName) return;
+
+        var startDate = row[3] instanceof Date ? formatDateYMD(row[3]) : String(row[3] || '');
+        var endDate = row[4] instanceof Date ? formatDateYMD(row[4]) : String(row[4] || '');
+        var day = String(row[5] || '').trim();
+        var subject = String(row[6] || '').trim();
+        var kelas = String(row[7] || '').trim();
+
+        if (!schedulesMap[scheduleName]) {
+          schedulesMap[scheduleName] = {
+            scheduleName: scheduleName,
+            startDate: startDate,
+            endDate: endDate,
+            subjectsMap: {},
+            daysMap: {},
+            totalEntries: 0,
+          };
+          schedulesOrder.push(scheduleName);
+        }
+
+        var sch = schedulesMap[scheduleName];
+        if (startDate && (!sch.startDate || compareDates(startDate, sch.startDate) < 0)) {
+          sch.startDate = startDate;
+        }
+        if (endDate && (!sch.endDate || compareDates(endDate, sch.endDate) > 0)) {
+          sch.endDate = endDate;
+        }
+
+        if (day) sch.daysMap[day] = true;
+        if (subject) {
+          if (!sch.subjectsMap[subject]) {
+            sch.subjectsMap[subject] = {};
+          }
+          if (kelas) {
+            var kList = kelas.split(',').map(function (k) { return k.trim(); }).filter(Boolean);
+            kList.forEach(function (k) { sch.subjectsMap[subject][k] = true; });
+          }
+        }
+        var masa = String(row[8] || '').trim();
+        var slotCount = 0;
+        if (masa) {
+          var masaList = masa.split(',').map(function (m) { return m.trim(); }).filter(Boolean);
+          slotCount = masaList.length;
+        } else if (subject) {
+          slotCount = 1;
+        }
+        sch.totalEntries += slotCount;
+      }
+    });
+
+    var resultList = [];
+    for (var i = 0; i < schedulesOrder.length; i++) {
+      var sName = schedulesOrder[i];
+      var sObj = schedulesMap[sName];
+
+      // Format subject and classes: "Matematik (2 Setia), Matematik Tambahan (5 Amanah)"
+      var subjectParts = [];
+      for (var sub in sObj.subjectsMap) {
+        var classArr = Object.keys(sObj.subjectsMap[sub]);
+        if (classArr.length > 0) {
+          subjectParts.push(sub + ' (' + classArr.join(', ') + ')');
+        } else {
+          subjectParts.push(sub);
+        }
+      }
+
+      var formattedSubjects = subjectParts.length > 0 ? subjectParts.join(', ') : 'Tiada mata pelajaran';
+      var daysList = Object.keys(sObj.daysMap);
+
+      resultList.push({
+        scheduleName: sObj.scheduleName,
+        startDate: sObj.startDate,
+        endDate: sObj.endDate,
+        subjectClassesFormatted: formattedSubjects,
+        totalEntries: sObj.totalEntries,
+        dayCount: daysList.length,
+        days: daysList,
+      });
+    }
+
+    // Sort chronologically by startDate
+    resultList.sort(function (a, b) {
+      return compareDates(a.startDate, b.startDate);
+    });
+
+    return {
+      success: true,
+      schedules: resultList,
+    };
+  } catch (e) {
+    Logger.log('apiGetSenaraiJadualSummary failed for ' + Session.getActiveUser().getEmail() + ': ' + e.toString());
+    return {
+      success: false,
+      schedules: [],
+      error: e.toString(),
+    };
+  }
+}
+
+/**
+ * API: Kemaskini metadata senarai jadual (Nama, Tarikh Bermula, Tarikh Berakhir) secara batch
+ * @param {string} payloadJson - JSON string mengandungi array updates
+ */
+function apiBatchUpdateJadualMetadata(payloadJson) {
+  try {
+    var updates = typeof payloadJson === 'string' ? JSON.parse(payloadJson) : payloadJson;
+    if (!Array.isArray(updates) || updates.length === 0) {
+      return { success: false, message: 'Tiada jadual untuk dikemaskini.' };
+    }
+
+    var email = Session.getActiveUser().getEmail();
+    var sheet = getTeacherSheetJadual(email);
+    if (!sheet) {
+      return { success: false, message: 'Sheet jadual peribadi tidak dijumpai.' };
+    }
+
+    // Validasi setiap update
+    for (var u = 0; u < updates.length; u++) {
+      var item = updates[u];
+      if (!item.originalScheduleName) {
+        return { success: false, message: 'Nama asal jadual diperlukan.' };
+      }
+      if (!item.scheduleName || !String(item.scheduleName).trim()) {
+        return { success: false, message: 'Nama jadual tidak boleh dibiarkan kosong.' };
+      }
+      if (!item.startDate) {
+        return { success: false, message: 'Tarikh Bermula wajib diisi bagi jadual "' + item.scheduleName + '".' };
+      }
+      if (item.endDate && compareDates(item.endDate, item.startDate) < 0) {
+        return { success: false, message: 'Tarikh Berakhir mestilah selepas Tarikh Bermula bagi jadual "' + item.scheduleName + '".' };
+      }
+    }
+
+    // Semak duplikasi nama jadual baru
+    var targetNames = {};
+    for (var n = 0; n < updates.length; n++) {
+      var tName = updates[n].scheduleName.trim();
+      if (targetNames[tName]) {
+        return { success: false, message: 'Terdapat duplikasi nama jadual: "' + tName + '".' };
+      }
+      targetNames[tName] = true;
+    }
+
+    var range = sheet.getDataRange();
+    var values = range.getValues();
+    var updatedCount = 0;
+
+    // Map of updates by originalScheduleName
+    var updateMap = {};
+    updates.forEach(function (up) {
+      updateMap[up.originalScheduleName] = {
+        scheduleName: up.scheduleName.trim(),
+        startDate: up.startDate,
+        endDate: up.endDate || '',
+      };
+    });
+
+    for (var r = 1; r < values.length; r++) {
+      var row = values[r];
+      if (row[1] === email) {
+        var rowScheduleName = row[2];
+        if (updateMap[rowScheduleName]) {
+          var target = updateMap[rowScheduleName];
+          row[2] = target.scheduleName;
+          row[3] = target.startDate;
+          row[4] = target.endDate;
+          updatedCount++;
+        }
+      }
+    }
+
+    if (updatedCount > 0) {
+      range.setValues(values);
+    }
+
+    // Queue sync ke container untuk setiap jadual yang dikemas kini
+    updates.forEach(function (up) {
+      var target = updateMap[up.originalScheduleName];
+      queueJadualSync(email, target.scheduleName, target.startDate, target.endDate, []);
+    });
+
+    return {
+      success: true,
+      message: 'Berjaya mengemaskini ' + updates.length + ' jadual (' + updatedCount + ' rekod waktu).',
+      updatedCount: updatedCount,
+    };
+  } catch (e) {
+    Logger.log('apiBatchUpdateJadualMetadata failed: ' + e.toString());
+    return {
+      success: false,
+      message: 'Ralat mengemaskini jadual: ' + e.message,
+    };
   }
 }
 

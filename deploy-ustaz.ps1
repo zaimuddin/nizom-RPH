@@ -11,12 +11,16 @@ $logFile = "deploy-log-$(Get-Date -Format 'yyyyMMdd-HHmmss').txt"
 $backupFile = "appsscript.json.backup"
 $deploymentResults = @()
 
+# Set UTF-8 encoding untuk output yang sempurna
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+$PSDefaultParameterValues['Out-File:Encoding'] = 'utf8'
+
 # ========================================
 # FUNGSI PEMBANTU
 # ========================================
 
 # Log ke konsol dan file
-function Log-Message {
+function Write-LogMessage {
     param (
         [string]$Message,
         [ValidateSet("Info", "Success", "Warning", "Error")]
@@ -47,11 +51,11 @@ function Update-GasDeployment {
         [bool]$IsUiDeployment = $false
     )
 
-    Log-Message "========== FASA: $PhaseName ==========" "Info"
+    Write-LogMessage "========== FASA: $PhaseName ==========" "Info"
 
     # 1. Semak sama ada fail manifest sumber wujud
     if (-not (Test-Path $SourceManifest)) {
-        Log-Message "Fail $SourceManifest tidak ditemui!" "Error"
+        Write-LogMessage "Fail $SourceManifest tidak ditemui!" "Error"
         return @{
             Phase = $PhaseName
             Success = $false
@@ -62,29 +66,29 @@ function Update-GasDeployment {
     # 2. Backup fail asal appsscript.json
     if ((Test-Path "appsscript.json") -and (-not (Test-Path $backupFile))) {
         Copy-Item -Path "appsscript.json" -Destination $backupFile -Force
-        Log-Message "Backup asal disimpan: $backupFile" "Info"
+        Write-LogMessage "Backup asal disimpan: $backupFile" "Info"
     }
 
     # 3. Salin fail sumber ke appsscript.json
-    Log-Message "Menyalin $SourceManifest ke appsscript.json..." "Info"
+    Write-LogMessage "Menyalin $SourceManifest ke appsscript.json..." "Info"
     Copy-Item -Path $SourceManifest -Destination "appsscript.json" -Force
-    Log-Message "Fail manifest berjaya disalin" "Success"
+    Write-LogMessage "Fail manifest berjaya disalin" "Success"
 
     # 4. Lakukan clasp push dengan --force flag (mengelakkan prompt)
-    Log-Message "Menjalankan 'clasp push' (dengan --force untuk mengelakkan prompt)..." "Info"
+    Write-LogMessage "Menjalankan 'clasp push' (dengan --force untuk mengelakkan prompt)..." "Info"
 
     $pushArgs = @("--user", "ustaz", "push", "--force")
     if ($IsUiDeployment) {
         # UI deployment boleh memerlukan prompt tambahan
-        Log-Message "✓ Ini adalah UI Deployment - jika prompt muncul, beri respons Y atau Force" "Warning"
+        Write-LogMessage "✓ Ini adalah UI Deployment - jika prompt muncul, beri respons Y atau Force" "Warning"
     }
 
     & clasp @pushArgs 2>&1 | ForEach-Object {
-        Log-Message "  $($_)" "Info"
+        Write-LogMessage "  $($_)" "Info"
     }
 
     if ($LASTEXITCODE -ne 0) {
-        Log-Message "Ralat semasa 'clasp push': Exit Code $LASTEXITCODE" "Error"
+        Write-LogMessage "Ralat semasa 'clasp push': Exit Code $LASTEXITCODE" "Error"
         return @{
             Phase = $PhaseName
             Success = $false
@@ -92,19 +96,19 @@ function Update-GasDeployment {
         }
     }
 
-    Log-Message "Push berjaya" "Success"
+    Write-LogMessage "Push berjaya" "Success"
 
     # 5. Lakukan kemas kini deployment
-    Log-Message "Mengemaskini deployment ID: $DeploymentId..." "Info"
+    Write-LogMessage "Mengemaskini deployment ID: $DeploymentId..." "Info"
     $deploymentType = if ($IsUiDeployment) { "UI Redeployment" } else { "Owner Relay Redeployment" }
     $deployDescription = "$deploymentType pada $timestamp"
 
     & clasp --user ustaz deploy --deploymentId $DeploymentId --description $deployDescription 2>&1 | ForEach-Object {
-        Log-Message "  $($_)" "Info"
+        Write-LogMessage "  $($_)" "Info"
     }
 
     if ($LASTEXITCODE -ne 0) {
-        Log-Message "Ralat semasa 'clasp deploy': Exit Code $LASTEXITCODE" "Error"
+        Write-LogMessage "Ralat semasa 'clasp deploy': Exit Code $LASTEXITCODE" "Error"
         return @{
             Phase = $PhaseName
             Success = $false
@@ -112,7 +116,7 @@ function Update-GasDeployment {
         }
     }
 
-    Log-Message "Fasa $PhaseName berjaya diselesaikan!" "Success"
+    Write-LogMessage "Fasa $PhaseName berjaya diselesaikan!" "Success"
     return @{
         Phase = $PhaseName
         Success = $true
@@ -125,15 +129,15 @@ function Update-GasDeployment {
 # PROSES UTAMA
 # ========================================
 
-Log-Message "Memulai deployment nizom RPH ke akaun USTAZ..." "Info"
-Log-Message "Log disimpan dalam: $logFile" "Info"
+Write-LogMessage "Memulai deployment nizom RPH ke akaun USTAZ..." "Info"
+Write-LogMessage "Log disimpan dalam: $logFile" "Info"
 
 # Semak direktori semasa
 $currentDir = Get-Location
-Log-Message "Direktori semasa: $currentDir" "Info"
+Write-LogMessage "Direktori semasa: $currentDir" "Info"
 
 # Fasa 1 & 2: Owner Relay Deployment (ANYONE_ANONYMOUS)
-Log-Message "`n>>> Memulai Fasa 1 dan 2: Owner Relay Deployment" "Info"
+Write-LogMessage "`n>>> Memulai Fasa 1 dan 2: Owner Relay Deployment" "Info"
 $result1 = Update-GasDeployment `
     -SourceManifest "appsscript-ownerrelay.json" `
     -DeploymentId $ownerRelayId `
@@ -144,7 +148,7 @@ $deploymentResults += $result1
 
 if ($result1.Success) {
     # Fasa 3 & 4: UI Deployment (DOMAIN)
-    Log-Message "`n>>> Memulai Fasa 3 dan 4: UI Deployment" "Info"
+    Write-LogMessage "`n>>> Memulai Fasa 3 dan 4: UI Deployment" "Info"
     $result2 = Update-GasDeployment `
         -SourceManifest "appsscript-uideployment.json" `
         -DeploymentId $uiDeploymentId `
@@ -153,33 +157,33 @@ if ($result1.Success) {
 
     $deploymentResults += $result2
 } else {
-    Log-Message "UI Deployment dibatalkan kerana Owner Relay Deployment gagal" "Warning"
+    Write-LogMessage "UI Deployment dibatalkan kerana Owner Relay Deployment gagal" "Warning"
 }
 
 # ========================================
 # RINGKASAN PENYELESAIAN
 # ========================================
 
-Log-Message "`n========== RINGKASAN PENYELESAIAN ==========" "Info"
+Write-LogMessage "`n========== RINGKASAN PENYELESAIAN ==========" "Info"
 
 $successCount = ($deploymentResults | Where-Object { $_.Success -eq $true }).Count
 $failureCount = ($deploymentResults | Where-Object { $_.Success -ne $true }).Count
 
 foreach ($result in $deploymentResults) {
     if ($result.Success) {
-        Log-Message "✓ $($result.Phase) - BERJAYA" "Success"
+        Write-LogMessage "✓ $($result.Phase) - BERJAYA" "Success"
     } else {
-        Log-Message "✗ $($result.Phase) - GAGAL: $($result.Error)" "Error"
+        Write-LogMessage "✗ $($result.Phase) - GAGAL: $($result.Error)" "Error"
     }
 }
 
-Log-Message "`nJumlah berjaya: $successCount | Jumlah gagal: $failureCount" "Info"
-Log-Message "Log penuh tersimpan dalam: $logFile" "Info"
+Write-LogMessage "`nJumlah berjaya: $successCount | Jumlah gagal: $failureCount" "Info"
+Write-LogMessage "Log penuh tersimpan dalam: $logFile" "Info"
 
 if ($failureCount -eq 0) {
-    Log-Message "`n🎉 SEMUA DEPLOYMENT nizom RPH ke akaun USTAZ telah BERJAYA!" "Success"
+    Write-LogMessage "`n🎉 SEMUA DEPLOYMENT nizom RPH ke akaun USTAZ telah BERJAYA!" "Success"
     exit 0
 } else {
-    Log-Message "`n❌ DEPLOYMENT GAGAL - Sila semak log di atas" "Error"
+    Write-LogMessage "`n❌ DEPLOYMENT GAGAL - Sila semak log di atas" "Error"
     exit 1
 }

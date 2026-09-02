@@ -1391,7 +1391,7 @@
     }
 
     // DIKEMASKINI: InputItem Menggunakan requestAnimationFrame dalam useLayoutEffect untuk Resize Textarea yang Tepat
-    function InputItem({ item, colIndex, rowId, itemIndex, onChange, onCheck, isDeleteMode, onDragStart, onDragOver, onDrop, onDragEnter, onDragLeave, onTouchDragStart, onTouchDragMove, onTouchDragEnd, textDirection, fontClass, disabled, isDragTarget }) {
+    function InputItem({ item, colIndex, rowId, itemIndex, onChange, onCheck, isDeleteMode, onDragStart, onDragOver, onDrop, onDragEnd, onDragEnter, onDragLeave, onTouchDragStart, onTouchDragMove, onTouchDragEnd, textDirection, fontClass, disabled, isDragIndicatorAbove, isDragIndicatorBelow }) {
       const textareaRef = useRef(null);
 
       // Auto-resize logic dengan requestAnimationFrame untuk memastikan DOM sudah dirender sepenuhnya
@@ -1405,8 +1405,8 @@
       }, [item.value, fontClass]);
 
       const handleDragStart = (e) => {
-        if (disabled) return;
-        const dragId = Date.now();
+        if (disabled || isDeleteMode) return;
+        const dragId = `drag-${Date.now()}-${Math.random()}`;
         const dragData = { colIndex, rowId, itemIndex, itemData: item, dragId };
         e.dataTransfer.setData('application/json', JSON.stringify(dragData));
         e.dataTransfer.effectAllowed = 'copyMove';
@@ -1444,7 +1444,7 @@
       const handleTouchStart = (e) => {
         if (disabled || isDeleteMode) return;
         const touch = e.touches && e.touches[0];
-        const dragId = Date.now();
+        const dragId = `drag-${Date.now()}-${Math.random()}`;
         const dragData = { colIndex, rowId, itemIndex, itemData: item, dragId };
         onDragStart(dragData);
         if (touch && onTouchDragStart) {
@@ -1464,8 +1464,18 @@
           const hasItemIndex = itemWrapper.hasAttribute('data-idx');
           const tCol = parseInt(itemWrapper.getAttribute(hasItemIndex ? 'data-col' : 'data-drop-col'));
           const tRow = itemWrapper.getAttribute(hasItemIndex ? 'data-row' : 'data-drop-row');
-          const tIdx = hasItemIndex ? parseInt(itemWrapper.getAttribute('data-idx')) : parseInt(itemWrapper.getAttribute('data-drop-count') || '0');
-          onDragOver({ preventDefault: () => { } }, tCol, tRow, tIdx);
+          if (hasItemIndex) {
+            const tIdx = parseInt(itemWrapper.getAttribute('data-idx'));
+            const rect = itemWrapper.getBoundingClientRect();
+            const midY = rect.top + rect.height / 2;
+            const position = touch.clientY > midY ? 'after' : 'before';
+            onDragOver({ preventDefault: () => { } }, tCol, tRow, tIdx, position);
+          } else {
+            const itemCount = parseInt(itemWrapper.getAttribute('data-drop-count') || '0');
+            if (itemCount > 0) {
+              onDragOver({ preventDefault: () => { } }, tCol, tRow, itemCount - 1, 'after');
+            }
+          }
         }
       };
 
@@ -1481,13 +1491,24 @@
           const hasItemIndex = itemWrapper.hasAttribute('data-idx');
           const tCol = parseInt(itemWrapper.getAttribute(hasItemIndex ? 'data-col' : 'data-drop-col'));
           const tRow = itemWrapper.getAttribute(hasItemIndex ? 'data-row' : 'data-drop-row');
-          const tIdx = hasItemIndex ? parseInt(itemWrapper.getAttribute('data-idx')) : parseInt(itemWrapper.getAttribute('data-drop-count') || '0');
-          onDrop({ isTouchDrop: true }, tCol, tRow, tIdx);
+          if (hasItemIndex) {
+            const tIdx = parseInt(itemWrapper.getAttribute('data-idx'));
+            const rect = itemWrapper.getBoundingClientRect();
+            const midY = rect.top + rect.height / 2;
+            const dropIdx = touch.clientY > midY ? tIdx + 1 : tIdx;
+            onDrop({ isTouchDrop: true }, tCol, tRow, dropIdx);
+          } else {
+            const tIdx = parseInt(itemWrapper.getAttribute('data-drop-count') || '0');
+            onDrop({ isTouchDrop: true }, tCol, tRow, tIdx);
+          }
+        } else {
+          if (onDragEnd) onDragEnd();
         }
       };
 
       return html`
-        <div data-col=${colIndex} data-row=${rowId} data-idx=${itemIndex} className=${`flex items-start gap-1 mb-2 group transition-all duration-300 relative ${isDragTarget ? 'border-t-4 border-blue-500 pt-1' : ''}`} onDragOver=${(e) => { e.preventDefault(); onDragOver(e, colIndex, rowId, itemIndex); }} onDragEnter=${(e) => onDragEnter(e, colIndex, rowId, itemIndex)} onDragLeave=${onDragLeave} onDrop=${(e) => { e.preventDefault(); const data = e.dataTransfer.getData('application/json'); if (data) onDrop(JSON.parse(data), colIndex, rowId, itemIndex); }}>
+        <div data-col=${colIndex} data-row=${rowId} data-idx=${itemIndex} className="flex items-start gap-1 mb-2 group transition-all duration-300 relative" onDragOver=${(e) => { e.preventDefault(); const rect = e.currentTarget.getBoundingClientRect(); const midY = rect.top + rect.height / 2; const position = e.clientY > midY ? 'after' : 'before'; onDragOver(e, colIndex, rowId, itemIndex, position); }} onDragEnter=${(e) => onDragEnter(e, colIndex, rowId, itemIndex)} onDragLeave=${onDragLeave} onDrop=${(e) => { e.preventDefault(); const data = e.dataTransfer.getData('application/json'); if (data) { const rect = e.currentTarget.getBoundingClientRect(); const midY = rect.top + rect.height / 2; const dropIdx = e.clientY > midY ? itemIndex + 1 : itemIndex; onDrop(JSON.parse(data), colIndex, rowId, dropIdx); } }}>
+          ${isDragIndicatorAbove && html`<div className="absolute left-0 right-0 top-0 h-[3px] rounded-full z-10 pointer-events-none" style=${{ transform: 'translateY(-50%)', background: 'linear-gradient(90deg, #3b82f6, #60a5fa, #3b82f6)', boxShadow: '0 0 8px rgba(59,130,246,0.45)' }} />`}
           ${isDeleteMode && html`
             <div className="pt-2.5">
               <input type="checkbox" checked=${item.checked} onChange=${onCheck} className="w-4 h-4 text-red-600 rounded border-gray-300 focus:ring-red-500 cursor-pointer" />
@@ -1502,14 +1523,15 @@
             disabled=${disabled}
             className=${`auto-textarea block w-full px-2 py-1.5 text-sm rounded-lg border outline-none transition-all leading-relaxed shadow-sm flex-1 ${fontClass} ${disabled ? 'bg-gray-100 text-gray-500 border-gray-200 cursor-not-allowed' : (item.checked ? 'bg-red-50 text-gray-800 border-red-500 focus:ring-2 focus:ring-red-100 focus:border-red-500 hover:bg-red-50' : 'bg-gray-50 text-gray-800 border-gray-200 focus:ring-2 focus:ring-blue-100 focus:border-blue-400 hover:bg-white')}`}
           />
-          <div draggable=${!isDeleteMode && !disabled} onDragStart=${handleDragStart} onTouchStart=${handleTouchStart} onTouchMove=${handleTouchMove} onTouchEnd=${handleTouchEnd} className=${` w-8 self-stretch flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity ${isDeleteMode || disabled ? 'cursor-default' : 'drag-handle cursor-grab active:cursor-grabbing hover:bg-gray-100 rounded-r'} `} style=${{ touchAction: 'none' }} title="Seret">
+          <div draggable=${!isDeleteMode && !disabled} onDragStart=${handleDragStart} onDragEnd=${() => onDragEnd && onDragEnd()} onTouchStart=${handleTouchStart} onTouchMove=${handleTouchMove} onTouchEnd=${handleTouchEnd} className=${` w-8 self-stretch flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity ${isDeleteMode || disabled ? 'cursor-default' : 'drag-handle cursor-grab active:cursor-grabbing hover:bg-gray-100 rounded-r'} `} style=${{ touchAction: 'none' }} title="Seret">
             ${!isDeleteMode && !disabled && html`<${IconGrip} size=${18} className="text-gray-400" />`}
           </div>
+          ${isDragIndicatorBelow && html`<div className="absolute left-0 right-0 bottom-0 h-[3px] rounded-full z-10 pointer-events-none" style=${{ transform: 'translateY(50%)', background: 'linear-gradient(90deg, #3b82f6, #60a5fa, #3b82f6)', boxShadow: '0 0 8px rgba(59,130,246,0.45)' }} />`}
         </div>
       `;
     }
 
-    function InputImej({ item, colIndex, rowId, itemIndex, isDeleteMode, onCheck, onDragStart, onDragOver, onDrop, onDragEnter, onDragLeave, onTouchDragStart, onTouchDragMove, onTouchDragEnd, disabled, isDragTarget, imageDataUrl, onOpenEditor }) {
+    function InputImej({ item, colIndex, rowId, itemIndex, isDeleteMode, onCheck, onDragStart, onDragOver, onDrop, onDragEnd, onDragEnter, onDragLeave, onTouchDragStart, onTouchDragMove, onTouchDragEnd, disabled, isDragIndicatorAbove, isDragIndicatorBelow, imageDataUrl, onOpenEditor }) {
       const dragIdRef = useRef(null);
 
       const handleDragStart = (e) => {
@@ -1593,8 +1615,18 @@
           const hasItemIndex = itemWrapper.hasAttribute('data-idx');
           const tCol = parseInt(itemWrapper.getAttribute(hasItemIndex ? 'data-col' : 'data-drop-col'));
           const tRow = itemWrapper.getAttribute(hasItemIndex ? 'data-row' : 'data-drop-row');
-          const tIdx = hasItemIndex ? parseInt(itemWrapper.getAttribute('data-idx')) : parseInt(itemWrapper.getAttribute('data-drop-count') || '0');
-          onDragOver({ preventDefault: () => { } }, tCol, tRow, tIdx);
+          if (hasItemIndex) {
+            const tIdx = parseInt(itemWrapper.getAttribute('data-idx'));
+            const rect = itemWrapper.getBoundingClientRect();
+            const midY = rect.top + rect.height / 2;
+            const position = touch.clientY > midY ? 'after' : 'before';
+            onDragOver({ preventDefault: () => { } }, tCol, tRow, tIdx, position);
+          } else {
+            const itemCount = parseInt(itemWrapper.getAttribute('data-drop-count') || '0');
+            if (itemCount > 0) {
+              onDragOver({ preventDefault: () => { } }, tCol, tRow, itemCount - 1, 'after');
+            }
+          }
         }
       };
 
@@ -1610,8 +1642,18 @@
           const hasItemIndex = itemWrapper.hasAttribute('data-idx');
           const tCol = parseInt(itemWrapper.getAttribute(hasItemIndex ? 'data-col' : 'data-drop-col'));
           const tRow = itemWrapper.getAttribute(hasItemIndex ? 'data-row' : 'data-drop-row');
-          const tIdx = hasItemIndex ? parseInt(itemWrapper.getAttribute('data-idx')) : parseInt(itemWrapper.getAttribute('data-drop-count') || '0');
-          onDrop({ isTouchDrop: true }, tCol, tRow, tIdx);
+          if (hasItemIndex) {
+            const tIdx = parseInt(itemWrapper.getAttribute('data-idx'));
+            const rect = itemWrapper.getBoundingClientRect();
+            const midY = rect.top + rect.height / 2;
+            const dropIdx = touch.clientY > midY ? tIdx + 1 : tIdx;
+            onDrop({ isTouchDrop: true }, tCol, tRow, dropIdx);
+          } else {
+            const tIdx = parseInt(itemWrapper.getAttribute('data-drop-count') || '0');
+            onDrop({ isTouchDrop: true }, tCol, tRow, tIdx);
+          }
+        } else {
+          if (onDragEnd) onDragEnd();
         }
       };
 
@@ -1621,7 +1663,8 @@
       };
 
       return html`
-        <div data-col=${colIndex} data-row=${rowId} data-idx=${itemIndex} className=${`flex items-start gap-2 mb-2 group transition-all duration-300 relative ${isDragTarget ? 'border-t-4 border-blue-500 pt-1' : ''}`} onDragOver=${(e) => { e.preventDefault(); onDragOver(e, colIndex, rowId, itemIndex); }} onDragEnter=${(e) => onDragEnter(e, colIndex, rowId, itemIndex)} onDragLeave=${onDragLeave} onDrop=${(e) => { e.preventDefault(); const data = e.dataTransfer.getData('application/json'); if (data) onDrop(JSON.parse(data), colIndex, rowId, itemIndex); }}>
+        <div data-col=${colIndex} data-row=${rowId} data-idx=${itemIndex} className="flex items-start gap-2 mb-2 group transition-all duration-300 relative" onDragOver=${(e) => { e.preventDefault(); const rect = e.currentTarget.getBoundingClientRect(); const midY = rect.top + rect.height / 2; const position = e.clientY > midY ? 'after' : 'before'; onDragOver(e, colIndex, rowId, itemIndex, position); }} onDragEnter=${(e) => onDragEnter(e, colIndex, rowId, itemIndex)} onDragLeave=${onDragLeave} onDrop=${(e) => { e.preventDefault(); const data = e.dataTransfer.getData('application/json'); if (data) { const rect = e.currentTarget.getBoundingClientRect(); const midY = rect.top + rect.height / 2; const dropIdx = e.clientY > midY ? itemIndex + 1 : itemIndex; onDrop(JSON.parse(data), colIndex, rowId, dropIdx); } }}>
+          ${isDragIndicatorAbove && html`<div className="absolute left-0 right-0 top-0 h-[3px] rounded-full z-10 pointer-events-none" style=${{ transform: 'translateY(-50%)', background: 'linear-gradient(90deg, #3b82f6, #60a5fa, #3b82f6)', boxShadow: '0 0 8px rgba(59,130,246,0.45)' }} />`}
           ${isDeleteMode && html`
             <div className="pt-2 animate-scaleIn">
               <input type="checkbox" checked=${item.checked} onChange=${onCheck} className="w-4 h-4 text-red-600 rounded border-gray-300 focus:ring-red-500 cursor-pointer" />
@@ -1639,9 +1682,10 @@
               <${IconImage} size=${14} />
             </button>
           </div>
-          <div draggable=${!isDeleteMode && !disabled} onDragStart=${handleDragStart} onTouchStart=${handleTouchStart} onTouchMove=${handleTouchMove} onTouchEnd=${handleTouchEnd} className=${`w-8 self-stretch flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity ${isDeleteMode || disabled ? 'cursor-default' : 'drag-handle cursor-grab active:cursor-grabbing hover:bg-gray-100 rounded-r'}`} style=${{ touchAction: 'none' }} title="Seret">
+          <div draggable=${!isDeleteMode && !disabled} onDragStart=${handleDragStart} onDragEnd=${() => onDragEnd && onDragEnd()} onTouchStart=${handleTouchStart} onTouchMove=${handleTouchMove} onTouchEnd=${handleTouchEnd} className=${`w-8 self-stretch flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity ${isDeleteMode || disabled ? 'cursor-default' : 'drag-handle cursor-grab active:cursor-grabbing hover:bg-gray-100 rounded-r'}`} style=${{ touchAction: 'none' }} title="Seret">
             ${!isDeleteMode && !disabled && html`<${IconGrip} size=${18} className="text-gray-400" />`}
           </div>
+          ${isDragIndicatorBelow && html`<div className="absolute left-0 right-0 bottom-0 h-[3px] rounded-full z-10 pointer-events-none" style=${{ transform: 'translateY(50%)', background: 'linear-gradient(90deg, #3b82f6, #60a5fa, #3b82f6)', boxShadow: '0 0 8px rgba(59,130,246,0.45)' }} />`}
         </div>
       `;
     }
@@ -2005,7 +2049,7 @@
 
       return createPortal(
         html`<div className="fixed inset-0 z-[99999] flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm animate-fadeIn" onClick=${!isProcessing ? onClose : undefined}></div>
+          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm animate-fadeIn" onClick=${!isProcessing ? undefined : undefined}></div>
           <div className="relative bg-white rounded-xl shadow-2xl w-full max-w-xl overflow-hidden animate-scaleIn flex flex-col max-h-[90vh]">
 
             <div className="bg-gradient-to-r from-teal-600 to-emerald-600 px-6 py-4 flex justify-between items-center shadow-md">
@@ -4611,7 +4655,8 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
       };
 
       const handleDragStart = (data) => dispatch({ type: 'SET_DRAGGED_ITEM', payload: data });
-      const handleDragOver = (e, colIndex, rowId, itemIndex) => dispatch({ type: 'SET_DRAG_TARGET', payload: { colIndex, rowId, itemIndex } });
+      const handleDragOver = (e, colIndex, rowId, itemIndex, position) => dispatch({ type: 'SET_DRAG_TARGET', payload: { colIndex, rowId, itemIndex, position: position || 'before' } });
+      const handleDragEnd = () => { dispatch({ type: 'SET_DRAG_TARGET', payload: null }); dispatch({ type: 'SET_DRAGGED_ITEM', payload: null }); };
       const handleDrop = (srcData, targetColIndex, targetRowId, targetItemIndex) => {
         dispatch({ type: 'SET_DRAG_TARGET', payload: null });
         endTouchDragPreview();
@@ -4639,7 +4684,8 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
           const newColumns = [...dayColumns];
           const list = [...newColumns[srcCol].items[srcRow]];
           const [movedItem] = list.splice(srcIndex, 1);
-          list.splice(targetItemIndex, 0, movedItem);
+          const adjustedTarget = srcIndex < targetItemIndex ? targetItemIndex - 1 : targetItemIndex;
+          list.splice(adjustedTarget, 0, movedItem);
           newColumns[srcCol].items[srcRow] = list;
           dispatch({ type: 'SET_DAY_COLUMNS', payload: newColumns });
           dispatch({ type: 'UPDATE_UNSAVED_CHANGES', payload: { [srcCol]: true } });
@@ -5371,8 +5417,12 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
                             <div className="flex items-center gap-2">
                               <${MultiSelectTransfer} options=${dropdownOptionsByRowId[row.id] || buildDefaultDropdownFallback()} onTransfer=${(texts) => addItemsFromDropdown(colIndex, row.id, texts)} onAddImageItem=${() => addImageItem(colIndex, row.id)} placeholder="Tambah..." variant="floating" disabled=${!!col.catatan || isSaving || isSwitchingContext} languageMeta=${languageOptions.find((opt) => opt.value === language) || languageOptions[0]} />
                             </div>
-                            <div data-drop-col=${colIndex} data-drop-row=${row.id} data-drop-count=${(col.items[row.id] || []).length} className="min-h-[20px] space-y-2 flex-1" onDragOver=${(e) => !col.catatan && e.preventDefault()} onDrop=${(e) => { if (col.catatan) return; e.preventDefault(); const data = e.dataTransfer.getData('application/json'); if (data) handleDrop(JSON.parse(data), colIndex, row.id, (col.items[row.id] || []).length); }}>
-                              ${(col.items[row.id] || []).map((item, index) => html`
+                            <div data-drop-col=${colIndex} data-drop-row=${row.id} data-drop-count=${(col.items[row.id] || []).length} className="min-h-[20px] space-y-2 flex-1" onDragOver=${(e) => { if (col.catatan) return; e.preventDefault(); if (!e.target.closest('[data-idx]')) { const cnt = (col.items[row.id] || []).length; if (cnt > 0) handleDragOver(e, colIndex, row.id, cnt - 1, 'after'); } }} onDrop=${(e) => { if (col.catatan) return; e.preventDefault(); const data = e.dataTransfer.getData('application/json'); if (data) handleDrop(JSON.parse(data), colIndex, row.id, (col.items[row.id] || []).length); }}>
+                              ${(col.items[row.id] || []).map((item, index) => {
+                                const _items = col.items[row.id] || [];
+                                const _isAbove = dragTarget && dragTarget.colIndex === colIndex && dragTarget.rowId === row.id && ((dragTarget.itemIndex === index && dragTarget.position === 'before') || (dragTarget.itemIndex === index - 1 && dragTarget.position === 'after' && index > 0));
+                                const _isBelow = dragTarget && dragTarget.colIndex === colIndex && dragTarget.rowId === row.id && dragTarget.itemIndex === index && dragTarget.position === 'after' && index === _items.length - 1;
+                                return html`
                                 ${(item.type === 'image' || item.image_file_id || extractImageFileIdFromToken(item.value)) ? html`
                                   <${InputImej}
                                     key=${item.id}
@@ -5385,20 +5435,22 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
                                     onDragStart=${handleDragStart}
                                     onDragOver=${handleDragOver}
                                     onDrop=${handleDrop}
+                                    onDragEnd=${handleDragEnd}
                                     onDragEnter=${() => { }}
                                     onDragLeave=${() => { }}
                                     onTouchDragStart=${startTouchDragPreview}
                                     onTouchDragMove=${moveTouchDragPreview}
                                     onTouchDragEnd=${endTouchDragPreview}
                                     disabled=${!!col.catatan || isSaving || isSwitchingContext}
-                                    isDragTarget=${dragTarget && dragTarget.colIndex === colIndex && dragTarget.rowId === row.id && dragTarget.itemIndex === index}
+                                    isDragIndicatorAbove=${_isAbove}
+                                    isDragIndicatorBelow=${_isBelow}
                                     imageDataUrl=${imageDataUrlMap[item.image_file_id || extractImageFileIdFromToken(item.value) || ''] || ''}
                                     onOpenEditor=${() => openImageEditor(colIndex, row.id, item.id)}
                                   />
                                 ` : html`
-                                  <${InputItem} key=${item.id} item=${item} colIndex=${colIndex} rowId=${row.id} itemIndex=${index} isDeleteMode=${deleteModes[colIndex]} onCheck=${() => toggleItemCheck(colIndex, row.id, item.id)} onChange=${(val) => updateItemValue(colIndex, row.id, item.id, val)} onDragStart=${handleDragStart} onDragOver=${handleDragOver} onDrop=${handleDrop} onDragEnter=${() => { }} onDragLeave=${() => { }} onTouchDragStart=${startTouchDragPreview} onTouchDragMove=${moveTouchDragPreview} onTouchDragEnd=${endTouchDragPreview} textDirection=${textDirection} fontClass=${globalFontClass} disabled=${!!col.catatan || isSaving || isSwitchingContext} isDragTarget=${dragTarget && dragTarget.colIndex === colIndex && dragTarget.rowId === row.id && dragTarget.itemIndex === index} />
+                                  <${InputItem} key=${item.id} item=${item} colIndex=${colIndex} rowId=${row.id} itemIndex=${index} isDeleteMode=${deleteModes[colIndex]} onCheck=${() => toggleItemCheck(colIndex, row.id, item.id)} onChange=${(val) => updateItemValue(colIndex, row.id, item.id, val)} onDragStart=${handleDragStart} onDragOver=${handleDragOver} onDrop=${handleDrop} onDragEnd=${handleDragEnd} onDragEnter=${() => { }} onDragLeave=${() => { }} onTouchDragStart=${startTouchDragPreview} onTouchDragMove=${moveTouchDragPreview} onTouchDragEnd=${endTouchDragPreview} textDirection=${textDirection} fontClass=${globalFontClass} disabled=${!!col.catatan || isSaving || isSwitchingContext} isDragIndicatorAbove=${_isAbove} isDragIndicatorBelow=${_isBelow} />
                                 `}
-                              `)}
+                              `})}
                             </div>
                           </div>
                         </td>
