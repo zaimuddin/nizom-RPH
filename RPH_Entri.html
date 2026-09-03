@@ -1173,6 +1173,139 @@
       });
     };
 
+    let activeLoadingTimeoutId = null;
+
+    /**
+     * Pattern 1: Immediate / Non-Interactive Loading Dialog
+     * Strictly locks dismissals (allowOutsideClick: false, allowEscapeKey: false).
+     * Provides automatic timeout protection to prevent infinite hanging.
+     */
+    const showImmediateLoading = ({
+      title = 'Memproses...',
+      html = 'Sila tunggu sebentar...',
+      timeoutMs = 30000,
+      onTimeout = null
+    } = {}) => {
+      if (activeLoadingTimeoutId) {
+        clearTimeout(activeLoadingTimeoutId);
+        activeLoadingTimeoutId = null;
+      }
+
+      fireOverlaySafeSwal({
+        title,
+        html: `<div class="text-sm text-gray-600 mt-2">${html}</div>`,
+        allowOutsideClick: false,
+        allowEscapeKey: false,
+        showConfirmButton: false,
+        didOpen: () => {
+          Swal.showLoading();
+        }
+      });
+
+      if (timeoutMs && timeoutMs > 0) {
+        activeLoadingTimeoutId = setTimeout(() => {
+          if (Swal.isVisible() && Swal.isLoading()) {
+            console.warn(`[Loading Timeout] Operasi tamat masa selepas ${timeoutMs}ms.`);
+            Swal.close();
+            if (typeof onTimeout === 'function') {
+              onTimeout();
+            } else {
+              fireOverlaySafeSwal({
+                icon: 'warning',
+                title: 'Tamat Masa',
+                text: 'Operasi mengambil masa yang terlalu lama. Sila muat semula halaman atau semak sambungan rangkaian.',
+                confirmButtonColor: '#2563eb'
+              });
+            }
+          }
+        }, timeoutMs);
+      }
+    };
+
+    /**
+     * Updates an active SweetAlert2 loading dialog dynamically.
+     * Ideal for multi-stage loading.
+     */
+    const updateLoadingStage = (title, html) => {
+      if (Swal.isVisible()) {
+        Swal.update({
+          title: title,
+          html: html ? `<div class="text-sm text-gray-600 mt-2">${html}</div>` : undefined
+        });
+        if (!Swal.isLoading()) {
+          Swal.showLoading();
+        }
+      }
+    };
+
+    /**
+     * Closes the active loading dialog safely and clears safety timeouts.
+     */
+    const closeLoadingDialog = () => {
+      if (activeLoadingTimeoutId) {
+        clearTimeout(activeLoadingTimeoutId);
+        activeLoadingTimeoutId = null;
+      }
+      if (Swal.isVisible()) {
+        Swal.close();
+      }
+    };
+
+    /**
+     * Pattern 2: Confirmation Loader (showLoaderOnConfirm + preConfirm)
+     * Strictly locks dismissals during async mutation.
+     * Uses Swal.showValidationMessage() for recoverable errors.
+     */
+    const showConfirmationLoader = ({
+      title = 'Pengesahan',
+      text = 'Adakah anda pasti?',
+      html = null,
+      icon = 'warning',
+      confirmButtonText = 'Ya, Teruskan',
+      showDenyButton = false,
+      denyButtonText = 'Abaikan',
+      showCancelButton = true,
+      cancelButtonText = 'Batal',
+      confirmButtonColor = '#2563eb',
+      denyButtonColor = '#d97706',
+      cancelButtonColor = '#64748b',
+      preConfirmAsync = null,
+      width = null
+    } = {}) => {
+      return fireOverlaySafeSwal({
+        title,
+        text: html ? undefined : text,
+        html: html || undefined,
+        icon,
+        showCancelButton,
+        showDenyButton,
+        confirmButtonText,
+        denyButtonText,
+        cancelButtonText,
+        confirmButtonColor,
+        denyButtonColor,
+        cancelButtonColor,
+        allowOutsideClick: () => !Swal.isLoading(),
+        allowEscapeKey: () => !Swal.isLoading(),
+        showLoaderOnConfirm: true,
+        width: width || undefined,
+        preConfirm: async () => {
+          if (typeof preConfirmAsync !== 'function') return true;
+          try {
+            const result = await preConfirmAsync();
+            if (result === false) {
+              return false;
+            }
+            return result;
+          } catch (err) {
+            const errMsg = (err && (err.message || err.error)) ? String(err.message || err.error) : String(err) || 'Ralat tidak diketahui';
+            Swal.showValidationMessage(errMsg);
+            return false;
+          }
+        }
+      });
+    };
+
     const showTechnicalAiError = (title, summaryText, error, hintText = '', retryAction = null) => {
       const technical = getTechnicalErrorDetails(error);
       const hintHtml = hintText
@@ -3014,8 +3147,22 @@
           return;
         }
 
-        // DIKEMASKINI: Init Data dengan LocalStorage Check untuk Weeks & Config
+        // DIKEMASKINI: Init Data dengan LocalStorage Check untuk Weeks & Config serta SweetAlert2 Loading
         dispatch({ type: 'SET_LOADING_STAGE', payload: 'initial' });
+        showImmediateLoading({
+          title: 'Memulakan nizom Penulisan RPH...',
+          html: 'Mengesahkan akaun dan sesi pengguna...',
+          timeoutMs: 35000,
+          onTimeout: () => {
+            dispatch({ type: 'SET_LOADING', payload: false });
+            fireOverlaySafeSwal({
+              icon: 'warning',
+              title: 'Tamat Masa Pemuatan',
+              text: 'Sistem mengambil masa yang terlalu lama untuk dimuatkan. Sila muat semula halaman.',
+              confirmButtonColor: '#2563eb'
+            });
+          }
+        });
 
         google.script.run
           .withSuccessHandler((user) => {
@@ -3049,32 +3196,35 @@
                 } catch (e) { console.error("Ralat LS Weeks", e); }
               }
 
-              // If we have cached data, show it immediately (Stage 2: cached)
-              if (hasCachedData) {
-                dispatch({ type: 'SET_LOADING_STAGE', payload: 'cached' });
-                // Update isLoading to show partial UI with cached data
-                dispatch({ type: 'SET_LOADING', payload: false });
-              }
-
-              // Move to fetching stage before API call
-              dispatch({ type: 'SET_LOADING_STAGE', payload: 'fetching' });
+              // Tetapkan peringkat loading tanpa menutup overlay pramatang
+              dispatch({ type: 'SET_LOADING_STAGE', payload: hasCachedData ? 'cached' : 'fetching' });
+              updateLoadingStage(
+                'Memuatkan Konteks RPH...',
+                'Mengambil data jadual waktu dan rekod RPH terkini...'
+              );
 
               // Hantar parameter ke server: apiGetRPHContext(needSubjectConfig, needWeeksData)
               google.script.run
                 .withSuccessHandler((ctx) => {
                   if (ctx && ctx.success === false) {
                     console.error('ERROR apiGetRPHContext (server returned error):', ctx);
-                    Swal.fire('Ralat', ctx.error || 'Gagal memuatkan konteks RPH.', 'error');
+                    closeLoadingDialog();
+                    fireOverlaySafeSwal({ icon: 'error', title: 'Ralat', text: ctx.error || 'Gagal memuatkan konteks RPH.' });
                     dispatch({ type: 'SET_LOADING', payload: false });
                     return;
                   }
 
+                  updateLoadingStage(
+                    'Menyediakan Editor RPH...',
+                    'Menyusun paparan jadual dan lajur hari...'
+                  );
                   initData(ctx, localWeeks, localConfig, needWeeks, needConfig);
                   dispatch({ type: 'SET_LOADING_STAGE', payload: 'complete' });
                 })
                 .withFailureHandler((err) => {
                   console.error('FAILURE apiGetRPHContext:', err);
-                  Swal.fire('Ralat', 'Gagal memuatkan konteks RPH: ' + (err?.message || err), 'error');
+                  closeLoadingDialog();
+                  fireOverlaySafeSwal({ icon: 'error', title: 'Ralat', text: 'Gagal memuatkan konteks RPH: ' + (err?.message || err) });
                   dispatch({ type: 'SET_LOADING', payload: false });
                 })
                 .apiGetRPHContext(
@@ -3084,11 +3234,14 @@
                   Array.isArray(localWeeks) ? localWeeks.length : 0
                 );
             } else {
-              Swal.fire('Akses Ditolak', 'Emel anda tidak didaftarkan.', 'error');
+              closeLoadingDialog();
+              fireOverlaySafeSwal({ icon: 'error', title: 'Akses Ditolak', text: 'Emel anda tidak didaftarkan.' });
+              dispatch({ type: 'SET_LOADING', payload: false });
             }
           })
           .withFailureHandler((err) => {
-            Swal.fire('Ralat', 'Gagal menghubungi pelayan.', 'error');
+            closeLoadingDialog();
+            fireOverlaySafeSwal({ icon: 'error', title: 'Ralat', text: 'Gagal menghubungi pelayan.' });
             dispatch({ type: 'SET_LOADING', payload: false });
           })
           .apiGetUserInfo();
@@ -3812,11 +3965,13 @@
             // Delay hiding loading overlay until after render completes
             setTimeout(() => {
               dispatch({ type: 'SET_LOADING', payload: false });
+              closeLoadingDialog();
             }, 400);
           }, 100);
         } else {
           // No data to load, hide loading immediately
           dispatch({ type: 'SET_LOADING', payload: false });
+          closeLoadingDialog();
         }
       };
 
@@ -4690,6 +4845,16 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
       // BARU: Handle Generate AI untuk SEMUA kolum
       const handleGenerateAIAll = async () => {
         dispatch({ type: 'SET_IS_GENERATING_ALL', payload: true });
+        showImmediateLoading({
+          title: 'Menjana RPH AI (Semua Hari)...',
+          html: 'Menganalisis jadual dan menyediakan konteks pengajaran...',
+          timeoutMs: 120000,
+          onTimeout: () => {
+            dispatch({ type: 'SET_IS_GENERATING_ALL', payload: false });
+            dispatch({ type: 'SET_GENERATING_INDEX', payload: null });
+          }
+        });
+
         let totalItemsAdded = 0;
         let successCount = 0;
         let skipCount = 0;
@@ -4744,6 +4909,11 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
               continue;
             }
 
+            updateLoadingStage(
+              'Menjana RPH AI (Semua Hari)...',
+              `Memproses hari ${colIndex + 1} daripada ${workingColumns.length}: <strong>${col.day || ''}</strong>...`
+            );
+
             // Bina prompt menggunakan shared function
             const selectedLangObj = languageOptions.find(l => l.value === language);
             const currentClass = classOptions.find(c => c.id === selectedClassId);
@@ -4797,6 +4967,8 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
             }
           }
 
+          closeLoadingDialog();
+
           // Toast untuk hasil keseluruhan
           if (successCount > 0) {
             Swal.fire({
@@ -4824,9 +4996,11 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
             });
           }
         } catch (error) {
+          closeLoadingDialog();
           console.error("Generate AI All Error:", error);
           showTechnicalAiError('Ralat Jana AI Semua', 'Ralat semasa memproses janaan AI untuk semua hari.', error, 'Rujuk butiran teknikal untuk troubleshooting.', { onRetry: () => handleGenerateAIAll() });
         } finally {
+          closeLoadingDialog();
           dispatch({ type: 'SET_IS_GENERATING_ALL', payload: false });
         }
       };
@@ -4898,16 +5072,46 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
             if (options.skipConfirmation) {
               confirmDelete();
             } else {
-              Swal.fire({
+              showConfirmationLoader({
                 title: 'Kosongkan Hari?',
-                text: "Anda telah memadam semua entri. Adakah anda ingin memadam data ini dari pangkalan data?",
+                text: 'Anda telah memadam semua entri. Adakah anda ingin memadam data ini dari pangkalan data?',
                 icon: 'warning',
-                showCancelButton: true,
                 confirmButtonText: 'Ya, Padam',
-                cancelButtonText: 'Batal'
+                confirmButtonColor: '#dc2626',
+                cancelButtonText: 'Batal',
+                preConfirmAsync: async () => {
+                  return new Promise((resolve, reject) => {
+                    const payloadEntry = { id: col.rphId, isDelete: true };
+                    if (!window.google || !window.google.script) {
+                      const newCols = [...dayColumns];
+                      newCols[colIndex].rphId = null;
+                      dispatch({ type: 'SET_DAY_COLUMNS', payload: newCols });
+                      dispatch({ type: 'CLEAR_UNSAVED_CHANGE', payload: colIndex });
+                      resolve(true);
+                      return;
+                    }
+                    google.script.run
+                      .withSuccessHandler((res) => {
+                        if (res && res.success === false) {
+                          reject(new Error(res.message || res.error || 'Gagal memadam data.'));
+                          return;
+                        }
+                        const newCols = [...dayColumns];
+                        newCols[colIndex].rphId = null;
+                        dispatch({ type: 'SET_DAY_COLUMNS', payload: newCols });
+                        dispatch({ type: 'CLEAR_UNSAVED_CHANGE', payload: colIndex });
+                        resolve(true);
+                      })
+                      .withFailureHandler((err) => {
+                        const errMsg = (err && err.message) ? String(err.message) : 'Ralat rangkaian.';
+                        reject(new Error(errMsg));
+                      })
+                      .apiSimpanRPH(JSON.stringify([payloadEntry]));
+                  });
+                }
               }).then((res) => {
-                if (res.isConfirmed) {
-                  confirmDelete();
+                if (res && res.isConfirmed) {
+                  Swal.fire({ icon: 'success', title: 'Berjaya', text: 'Data dipadam.', toast: true, position: 'top-end', showConfirmButton: false, timer: 3000 });
                 }
               });
             }
@@ -5018,9 +5222,25 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
 
         dispatch({ type: 'SET_IS_SAVING', payload: true });
 
+        if (!options.suppressToast) {
+          showImmediateLoading({
+            title: 'Menyimpan RPH...',
+            html: 'Menghantar dan mengemas kini entri RPH ke pangkalan data...',
+            timeoutMs: 35000,
+            onTimeout: () => {
+              dispatch({ type: 'SET_IS_SAVING', payload: false });
+            }
+          });
+        }
+
         if (!window.google || !window.google.script) {
-          setTimeout(() => dispatch({ type: 'SET_IS_SAVING', payload: false }), 500);
-          Swal.fire({ icon: 'success', title: 'Berjaya', text: 'Semua disimpan (Mode Local).', toast: true, position: 'top-end', showConfirmButton: false, timer: 3000 });
+          setTimeout(() => {
+            dispatch({ type: 'SET_IS_SAVING', payload: false });
+            if (!options.suppressToast) {
+              closeLoadingDialog();
+              Swal.fire({ icon: 'success', title: 'Berjaya', text: 'Semua disimpan (Mode Local).', toast: true, position: 'top-end', showConfirmButton: false, timer: 3000 });
+            }
+          }, 500);
           // Simulate updates for local mode
           const newCols = [...dayColumns];
           entriesToSave.forEach(entry => {
@@ -5040,8 +5260,13 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
         return new Promise((resolve) => {
           google.script.run.withSuccessHandler((res) => {
             dispatch({ type: 'SET_IS_SAVING', payload: false }); // Enable UI back
+            if (!options.suppressToast) {
+              closeLoadingDialog();
+            }
             if (res && res.success) {
-              Swal.fire({ icon: 'success', title: 'Berjaya', text: res.message || 'Semua entri RPH berjaya disimpan.', toast: true, position: 'top-end', showConfirmButton: false, timer: 3000 });
+              if (!options.suppressToast) {
+                Swal.fire({ icon: 'success', title: 'Berjaya', text: res.message || 'Semua entri RPH berjaya disimpan.', toast: true, position: 'top-end', showConfirmButton: false, timer: 3000 });
+              }
 
               // Update RPH IDs (Handle inserts and deletes)
               const newCols = [...dayColumns];
@@ -5072,14 +5297,17 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
               resolve({ success: true, data: res });
             } else {
               const errMsg = (res && res.message) ? res.message : 'Gagal menyimpan entri RPH.';
-              Swal.fire('Ralat', errMsg, 'error');
+              fireOverlaySafeSwal({ icon: 'error', title: 'Ralat Simpan RPH', text: errMsg });
               resolve({ success: false, data: res });
             }
           })
             .withFailureHandler((error) => {
               dispatch({ type: 'SET_IS_SAVING', payload: false });
+              if (!options.suppressToast) {
+                closeLoadingDialog();
+              }
               const errMsg = (error && error.message) ? String(error.message) : String(error) || 'Ralat rangkaian.';
-              Swal.fire('Ralat Simpan RPH', errMsg, 'error');
+              fireOverlaySafeSwal({ icon: 'error', title: 'Ralat Simpan RPH', text: errMsg });
               resolve({ success: false, error: error });
             })
             .apiSimpanRPH(JSON.stringify(entriesToSave));
@@ -5099,20 +5327,27 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
           return;
         }
 
-        Swal.fire({
+        showConfirmationLoader({
           title: 'Perubahan Belum Disimpan',
-          text: 'Simpan perubahan?',
+          text: 'Terdapat perubahan yang belum disimpan. Adakah anda ingin menyimpannya sebelum meninggalkan halaman?',
           icon: 'warning',
+          confirmButtonText: 'Ya, Simpan & Teruskan',
+          showDenyButton: true,
+          denyButtonText: 'Abaikan Perubahan',
           showCancelButton: true,
-          confirmButtonText: 'Ya, Simpan',
-          cancelButtonText: 'Tidak'
-        }).then(async (result) => {
-          if (result.isConfirmed) {
-            const saveResult = await handleSaveAll({ silentNoChanges: true });
-            if (saveResult && saveResult.success !== false) {
-              performNavigation();
+          cancelButtonText: 'Batal',
+          preConfirmAsync: async () => {
+            const saveResult = await handleSaveAll({ silentNoChanges: true, suppressToast: true });
+            if (!saveResult || saveResult.success === false) {
+              const msg = (saveResult && (saveResult.message || saveResult.error)) || 'Gagal menyimpan perubahan.';
+              throw new Error(msg);
             }
-          } else if (result.dismiss === Swal.DismissReason.cancel) {
+            return true;
+          }
+        }).then((result) => {
+          if (result.isConfirmed) {
+            performNavigation();
+          } else if (result.isDenied) {
             performNavigation();
           }
         }).catch(() => { });
@@ -5187,150 +5422,210 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
       }, [hasPendingUnsavedChanges, navigateWithUnsavedChangesGuard]);
 
       const handleWeekChange = (newVal) => {
-        dispatch({ type: 'SET_IS_SWITCHING_CONTEXT', payload: true }); // Lock UI
-        dispatch({ type: 'SET_ORIGINAL_CONTENT_MAP', payload: {} });
-        dispatch({ type: 'SET_IS_TRANSLATED_MAP', payload: [false, false, false, false, false] });
+        const executeWeekSwitch = (targetWeek) => {
+          dispatch({ type: 'SET_IS_SWITCHING_CONTEXT', payload: true });
+          dispatch({ type: 'SET_ORIGINAL_CONTENT_MAP', payload: {} });
+          dispatch({ type: 'SET_IS_TRANSLATED_MAP', payload: [false, false, false, false, false] });
 
-        const unlockUI = () => {
-          // Centralized unlock to prevent UI stuck
-          dispatch({ type: 'SET_IS_SWITCHING_CONTEXT', payload: false });
-        };
+          showImmediateLoading({
+            title: 'Menukar Minggu...',
+            html: 'Mengambil jadual waktu dan rekod RPH bagi minggu baharu...',
+            timeoutMs: 30000,
+            onTimeout: () => {
+              dispatch({ type: 'SET_IS_SWITCHING_CONTEXT', payload: false });
+            }
+          });
 
-        if (Object.keys(unsavedChanges).length > 0) {
-          Swal.fire({ title: 'Perubahan Belum Disimpan', text: "Simpan perubahan?", icon: 'warning', showCancelButton: true, confirmButtonText: 'Ya, Simpan', cancelButtonText: 'Tidak' }).then(async (result) => {
-            if (result.isConfirmed) {
-              await handleSaveAll({ silentNoChanges: true });
-              dispatch({ type: 'SET_SELECTED_WEEK', payload: newVal });
-              setTimeout(() => {
+          dispatch({ type: 'SET_SELECTED_WEEK', payload: targetWeek });
+
+          if (window.google) {
+            google.script.run
+              .withSuccessHandler((ctx) => {
                 try {
-                  loadRPHForView(newVal, selectedClassId, (window.google ? [] : []), rphData, weeks, null, replacementDays, mataPelajaranData);
-                } catch (error) {
-                  console.error("loadRPHForView error:", error);
-                } finally {
-                  unlockUI(); // ✅ FIXED: Ensure unlock even if error
-                }
-              }, 500);
-            } else if (result.dismiss === Swal.DismissReason.cancel) {
-              dispatch({ type: 'SET_SELECTED_WEEK', payload: newVal });
-              dispatch({ type: 'SET_UNSAVED_CHANGES', payload: {} });
-              if (window.google) {
-                google.script.run.withSuccessHandler((ctx) => {
+                  updateLoadingStage('Menyusun Paparan...', 'Menyelaraskan lajur hari dan jadual waktu...');
                   dispatch({ type: 'SET_RPH_DATA', payload: ctx.rphEntries });
-                  const filteredOpts = filterClassOptions(newVal, ctx.schedules, ctx.weeks);
+                  const filteredOpts = filterClassOptions(targetWeek, ctx.schedules, ctx.weeks);
                   dispatch({ type: 'SET_CLASS_OPTIONS', payload: filteredOpts });
+
                   let nextClassId = selectedClassId;
                   if (filteredOpts.length > 0 && !filteredOpts.some(o => o.id === selectedClassId)) {
                     nextClassId = filteredOpts[0].id;
                     dispatch({ type: 'SET_SELECTED_CLASS_ID', payload: nextClassId });
                   }
-                  loadRPHForView(newVal, nextClassId, ctx.schedules, ctx.rphEntries, ctx.weeks, filteredOpts.length > 0 ? filteredOpts : null, ctx.replacementDays, ctx.subjectConfig);
-                  unlockUI(); // ✅ FIXED: Use centralized unlock
-                }).withFailureHandler(() => unlockUI()).apiGetRPHContext(false);
-              } else {
-                const filteredOpts = filterClassOptions(newVal, (allSchedules.length > 0 ? allSchedules : []), weeks);
+
+                  loadRPHForView(
+                    targetWeek,
+                    nextClassId,
+                    ctx.schedules,
+                    ctx.rphEntries,
+                    ctx.weeks,
+                    filteredOpts.length > 0 ? filteredOpts : null,
+                    ctx.replacementDays,
+                    ctx.subjectConfig
+                  );
+                } catch (procErr) {
+                  console.error('Error processing week switch data:', procErr);
+                } finally {
+                  setTimeout(() => {
+                    closeLoadingDialog();
+                    dispatch({ type: 'SET_IS_SWITCHING_CONTEXT', payload: false });
+                  }, 250);
+                }
+              })
+              .withFailureHandler((err) => {
+                closeLoadingDialog();
+                dispatch({ type: 'SET_IS_SWITCHING_CONTEXT', payload: false });
+                const errMsg = (err && err.message) ? String(err.message) : String(err) || 'Gagal memuatkan data minggu baharu.';
+                fireOverlaySafeSwal({ icon: 'error', title: 'Ralat Menukar Minggu', text: errMsg });
+              })
+              .apiGetRPHContext(false);
+          } else {
+            setTimeout(() => {
+              try {
+                const filteredOpts = filterClassOptions(targetWeek, (allSchedules.length > 0 ? allSchedules : []), weeks);
                 dispatch({ type: 'SET_CLASS_OPTIONS', payload: filteredOpts });
                 let nextClassId = selectedClassId;
                 if (filteredOpts.length > 0 && !filteredOpts.some(o => o.id === selectedClassId)) {
                   nextClassId = filteredOpts[0].id;
                   dispatch({ type: 'SET_SELECTED_CLASS_ID', payload: nextClassId });
                 }
-                loadRPHForView(newVal, nextClassId, [], rphData, weeks, null, replacementDays, mataPelajaranData);
-                unlockUI(); // ✅ FIXED: Use centralized unlock
+                loadRPHForView(targetWeek, nextClassId, [], rphData, weeks, null, replacementDays, mataPelajaranData);
+              } catch (devErr) {
+                console.error("loadRPHForView error:", devErr);
+              } finally {
+                closeLoadingDialog();
+                dispatch({ type: 'SET_IS_SWITCHING_CONTEXT', payload: false });
               }
-            } else {
-              unlockUI(); // ✅ FIXED: Unlock UI if dismissed by other means
-            }
-          }).catch(() => unlockUI()); // ✅ FIXED: Handle SweetAlert dismiss/error
-        } else {
-          dispatch({ type: 'SET_SELECTED_WEEK', payload: newVal });
-          if (window.google) {
-            google.script.run.withSuccessHandler((ctx) => {
-              dispatch({ type: 'SET_RPH_DATA', payload: ctx.rphEntries });
-              const filteredOpts = filterClassOptions(newVal, ctx.schedules, ctx.weeks);
-              dispatch({ type: 'SET_CLASS_OPTIONS', payload: filteredOpts });
-              let nextClassId = selectedClassId;
-              if (filteredOpts.length > 0 && !filteredOpts.some(o => o.id === selectedClassId)) {
-                nextClassId = filteredOpts[0].id;
-                dispatch({ type: 'SET_SELECTED_CLASS_ID', payload: nextClassId });
-              }
-              loadRPHForView(newVal, nextClassId, ctx.schedules, ctx.rphEntries, ctx.weeks, filteredOpts.length > 0 ? filteredOpts : null, ctx.replacementDays, ctx.subjectConfig);
-              setTimeout(() => unlockUI(), 200); // ✅ FIXED: Use centralized unlock
-            }).withFailureHandler(() => unlockUI()).apiGetRPHContext(false);
-          } else {
-            // Simulate delay for consistent UX
-            setTimeout(() => {
-              const filteredOpts = filterClassOptions(newVal, (allSchedules.length > 0 ? allSchedules : []), weeks);
-              dispatch({ type: 'SET_CLASS_OPTIONS', payload: filteredOpts });
-              let nextClassId = selectedClassId;
-              if (filteredOpts.length > 0 && !filteredOpts.some(o => o.id === selectedClassId)) {
-                nextClassId = filteredOpts[0].id;
-                dispatch({ type: 'SET_SELECTED_CLASS_ID', payload: nextClassId });
-              }
-              loadRPHForView(newVal, nextClassId, [], rphData, weeks, null, replacementDays, mataPelajaranData);
-              setTimeout(() => unlockUI(), 200); // ✅ FIXED: Use centralized unlock
             }, 300);
           }
-        }
-      };
-      const handleClassChange = (newVal) => {
-        dispatch({ type: 'SET_IS_SWITCHING_CONTEXT', payload: true }); // Lock UI
-        dispatch({ type: 'SET_ORIGINAL_CONTENT_MAP', payload: {} });
-        dispatch({ type: 'SET_IS_TRANSLATED_MAP', payload: [false, false, false, false, false] });
-
-        const unlockUI = () => {
-          // Centralized unlock to prevent UI stuck
-          dispatch({ type: 'SET_IS_SWITCHING_CONTEXT', payload: false });
         };
 
         if (Object.keys(unsavedChanges).length > 0) {
-          Swal.fire({ title: 'Perubahan Belum Disimpan', text: "Simpan perubahan?", icon: 'warning', showCancelButton: true, confirmButtonText: 'Ya, Simpan', cancelButtonText: 'Tidak' }).then(async (result) => {
-            if (result.isConfirmed) {
-              await handleSaveAll({ silentNoChanges: true });
-              dispatch({ type: 'SET_SELECTED_CLASS_ID', payload: newVal });
-              if (window.google) {
-                google.script.run.withSuccessHandler((ctx) => {
-                  dispatch({ type: 'SET_RPH_DATA', payload: ctx.rphEntries });
-                  loadRPHForView(selectedWeek, newVal, ctx.schedules, ctx.rphEntries, ctx.weeks, null, ctx.replacementDays, ctx.subjectConfig);
-                  unlockUI(); // ✅ FIXED: Use centralized unlock
-                }).withFailureHandler(() => unlockUI()).apiGetRPHContext(false);
-              } else {
-                // Local fallback logic if needed, or just unlock
-                unlockUI(); // ✅ FIXED: Use centralized unlock
+          showConfirmationLoader({
+            title: 'Perubahan Belum Disimpan',
+            text: 'Terdapat perubahan yang belum disimpan. Adakah anda ingin menyimpannya sebelum bertukar minggu?',
+            icon: 'warning',
+            confirmButtonText: 'Ya, Simpan',
+            showDenyButton: true,
+            denyButtonText: 'Abaikan Perubahan',
+            showCancelButton: true,
+            cancelButtonText: 'Batal',
+            preConfirmAsync: async () => {
+              const res = await handleSaveAll({ silentNoChanges: true, suppressToast: true });
+              if (!res || res.success === false) {
+                const msg = (res && (res.message || res.error)) || 'Gagal menyimpan perubahan.';
+                throw new Error(msg);
               }
-            } else if (result.dismiss === Swal.DismissReason.cancel) {
-              dispatch({ type: 'SET_SELECTED_CLASS_ID', payload: newVal });
-              dispatch({ type: 'SET_UNSAVED_CHANGES', payload: {} });
-              if (window.google) {
-                google.script.run.withSuccessHandler((ctx) => {
-                  loadRPHForView(selectedWeek, newVal, ctx.schedules, ctx.rphEntries, ctx.weeks, null, ctx.replacementDays, ctx.subjectConfig);
-                  unlockUI(); // ✅ FIXED: Use centralized unlock
-                }).withFailureHandler(() => unlockUI()).apiGetRPHContext(false);
-              } else {
-                unlockUI(); // ✅ FIXED: Use centralized unlock
-              }
-            } else {
-              unlockUI(); // ✅ FIXED: Unlock UI if dismissed by other means
+              return true;
             }
-          }).catch(() => unlockUI()); // ✅ FIXED: Handle SweetAlert dismiss/error
+          }).then((result) => {
+            if (result.isConfirmed) {
+              executeWeekSwitch(newVal);
+            } else if (result.isDenied) {
+              dispatch({ type: 'SET_UNSAVED_CHANGES', payload: {} });
+              executeWeekSwitch(newVal);
+            }
+          }).catch((err) => {
+            console.error('handleWeekChange confirmation error:', err);
+          });
         } else {
-          dispatch({ type: 'SET_SELECTED_CLASS_ID', payload: newVal });
+          executeWeekSwitch(newVal);
+        }
+      };
+
+      const handleClassChange = (newVal) => {
+        const executeClassSwitch = (targetClassId) => {
+          dispatch({ type: 'SET_IS_SWITCHING_CONTEXT', payload: true });
+          dispatch({ type: 'SET_ORIGINAL_CONTENT_MAP', payload: {} });
+          dispatch({ type: 'SET_IS_TRANSLATED_MAP', payload: [false, false, false, false, false] });
+
+          showImmediateLoading({
+            title: 'Menukar Kelas...',
+            html: 'Menyediakan jadual dan kandungan RPH kelas baharu...',
+            timeoutMs: 30000,
+            onTimeout: () => {
+              dispatch({ type: 'SET_IS_SWITCHING_CONTEXT', payload: false });
+            }
+          });
+
+          dispatch({ type: 'SET_SELECTED_CLASS_ID', payload: targetClassId });
+
           if (window.google) {
-            google.script.run.withSuccessHandler((ctx) => {
-              loadRPHForView(selectedWeek, newVal, ctx.schedules, ctx.rphEntries, ctx.weeks, null, ctx.replacementDays, ctx.subjectConfig);
-              unlockUI(); // ✅ FIXED: Use centralized unlock
-            }).withFailureHandler(() => unlockUI()).apiGetRPHContext(false);
+            google.script.run
+              .withSuccessHandler((ctx) => {
+                try {
+                  updateLoadingStage('Menyusun Paparan...', 'Memuatkan entri RPH kelas...');
+                  dispatch({ type: 'SET_RPH_DATA', payload: ctx.rphEntries });
+                  loadRPHForView(
+                    selectedWeek,
+                    targetClassId,
+                    ctx.schedules,
+                    ctx.rphEntries,
+                    ctx.weeks,
+                    null,
+                    ctx.replacementDays,
+                    ctx.subjectConfig
+                  );
+                } catch (procErr) {
+                  console.error('Error processing class switch data:', procErr);
+                } finally {
+                  setTimeout(() => {
+                    closeLoadingDialog();
+                    dispatch({ type: 'SET_IS_SWITCHING_CONTEXT', payload: false });
+                  }, 200);
+                }
+              })
+              .withFailureHandler((err) => {
+                closeLoadingDialog();
+                dispatch({ type: 'SET_IS_SWITCHING_CONTEXT', payload: false });
+                const errMsg = (err && err.message) ? String(err.message) : String(err) || 'Gagal memuatkan data kelas.';
+                fireOverlaySafeSwal({ icon: 'error', title: 'Ralat Menukar Kelas', text: errMsg });
+              })
+              .apiGetRPHContext(false);
           } else {
-            // Simulate delay
             setTimeout(() => {
               try {
-                loadRPHForView(selectedWeek, newVal, [], rphData, weeks, null, replacementDays, mataPelajaranData);
+                loadRPHForView(selectedWeek, targetClassId, [], rphData, weeks, null, replacementDays, mataPelajaranData);
               } catch (error) {
                 console.error("loadRPHForView error:", error);
               } finally {
-                unlockUI(); // ✅ FIXED: Use centralized unlock
+                closeLoadingDialog();
+                dispatch({ type: 'SET_IS_SWITCHING_CONTEXT', payload: false });
               }
             }, 300);
           }
+        };
+
+        if (Object.keys(unsavedChanges).length > 0) {
+          showConfirmationLoader({
+            title: 'Perubahan Belum Disimpan',
+            text: 'Terdapat perubahan yang belum disimpan. Adakah anda ingin menyimpannya sebelum bertukar kelas?',
+            icon: 'warning',
+            confirmButtonText: 'Ya, Simpan',
+            showDenyButton: true,
+            denyButtonText: 'Abaikan Perubahan',
+            showCancelButton: true,
+            cancelButtonText: 'Batal',
+            preConfirmAsync: async () => {
+              const res = await handleSaveAll({ silentNoChanges: true, suppressToast: true });
+              if (!res || res.success === false) {
+                const msg = (res && (res.message || res.error)) || 'Gagal menyimpan perubahan.';
+                throw new Error(msg);
+              }
+              return true;
+            }
+          }).then((result) => {
+            if (result.isConfirmed) {
+              executeClassSwitch(newVal);
+            } else if (result.isDenied) {
+              dispatch({ type: 'SET_UNSAVED_CHANGES', payload: {} });
+              executeClassSwitch(newVal);
+            }
+          }).catch((err) => {
+            console.error('handleClassChange confirmation error:', err);
+          });
+        } else {
+          executeClassSwitch(newVal);
         }
       };
       const handleLanguageChange = (targetLang) => { const currentLang = language; const selectedLangObj = languageOptions.find(l => l.value === targetLang); dispatch({ type: 'SET_TEXT_DIRECTION', payload: selectedLangObj.dir }); const currentDays = daysDictionary[currentLang]; const targetDays = daysDictionary[targetLang]; if (currentDays && targetDays) { const newColumns = dayColumns.map(col => { const dayIndex = currentDays.indexOf(col.day); if (dayIndex !== -1 && targetDays[dayIndex]) { return { ...col, day: targetDays[dayIndex] }; } return col; }); dispatch({ type: 'SET_DAY_COLUMNS', payload: newColumns }); } const currentLangKey = langKeyMap[currentLang]; const targetLangKey = langKeyMap[targetLang]; const currentSidebarList = groupedSidebarOptions[currentLangKey]; const targetSidebarList = groupedSidebarOptions[targetLangKey]; if (currentSidebarList && targetSidebarList) { const newRows = sidebarRows.map(row => { const rowIndex = currentSidebarList.indexOf(row.label); if (rowIndex !== -1 && targetSidebarList[rowIndex]) { return { ...row, label: targetSidebarList[rowIndex] }; } return row; }); dispatch({ type: 'SET_SIDEBAR_ROWS', payload: newRows }); } dispatch({ type: 'SET_LANGUAGE', payload: targetLang }); };
@@ -6262,7 +6557,11 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
 
                     ${dayColumns.length === 0 ? html`
                       <th className="sticky-header sticky top-0 bg-gray-50 border-b-2 border-gray-300 p-10 min-w-[300px] text-gray-400 italic">
-                        ${classOptions.length === 0 ? "Tiada jadual waktu." : "Pilih minggu dan kelas."}
+                        ${isLoading || isSwitchingContext ? html`
+                          <div className="flex items-center justify-center gap-2 text-indigo-600 font-medium not-italic">
+                            <span className="animate-spin inline-block">⏳</span> Memuatkan jadual waktu...
+                          </div>
+                        ` : (classOptions.length === 0 ? "Tiada jadual waktu." : "Pilih minggu dan kelas.")}
                       </th>
                     ` : dayColumns.map((col, colIndex) => html`
                         <th key=${colIndex} className=${`sticky-header sticky top-0 border-r-2 border-b-2 border-gray-300 p-0 min-w-[300px] max-w-[400px] transition-colors duration-300 ${col.catatan ? 'bg-gray-200' : 'bg-gray-50'}`}>
