@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Kod Pelayan (Server-side) untuk Sistem nizom RPH
  * Menguruskan routing halaman, pengesahan pengguna, dan pangkalan data RPH.
  *
@@ -154,6 +154,15 @@ function doGet(e) {
 
   template.appUrl = ScriptApp.getService().getUrl();
   template.namaSekolah = PropertiesService.getScriptProperties().getProperty('NAMA_SEKOLAH') || '';
+
+  // Deep linking route params pass-through
+  template.routeParams = JSON.stringify({
+    week: (e && e.parameter && e.parameter.week) ? String(e.parameter.week).trim() : '',
+    classId: (e && e.parameter && e.parameter.classId) ? String(e.parameter.classId).trim() : '',
+    subject: (e && e.parameter && e.parameter.subject) ? String(e.parameter.subject).trim() : '',
+    className: (e && e.parameter && (e.parameter.className || e.parameter.class)) ? String(e.parameter.className || e.parameter.class).trim() : '',
+    schedule: (e && e.parameter && e.parameter.schedule) ? String(e.parameter.schedule).trim() : '',
+  });
 
   return template
     .evaluate()

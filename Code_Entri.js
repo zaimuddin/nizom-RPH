@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Kod Pelayan untuk RPH_Entri.html
  * Menguruskan entri RPH, konteks RPH, dan panggilan AI Gemini.
  */
@@ -455,6 +455,7 @@ function apiSimpanRPH(payloadJson) {
       savedResults.push({
         tempId: entry.id,
         rphId: rphId,
+        id_jadual: entry.id_jadual || '',
         tarikh: entry.tarikh,
       });
     });
@@ -903,27 +904,47 @@ function callGeminiStreamGenerateContent(apiKey, modelName, promptText) {
 }
 
 function getGeminiCandidateText(chunk) {
-  if (
-    !chunk ||
-    !chunk.candidates ||
-    !chunk.candidates.length ||
-    !chunk.candidates[0].content ||
-    !chunk.candidates[0].content.parts
-  ) {
-    return '';
+  if (!chunk) return '';
+
+  // 1. Semak candidates standard
+  if (chunk.candidates && chunk.candidates.length) {
+    var texts = [];
+    for (var c = 0; c < chunk.candidates.length; c++) {
+      var cand = chunk.candidates[c];
+      if (cand && cand.content && cand.content.parts) {
+        var parts = cand.content.parts;
+        for (var i = 0; i < parts.length; i++) {
+          if (parts[i] && typeof parts[i].text === 'string') {
+            texts.push(parts[i].text);
+          }
+        }
+      } else if (cand && typeof cand.text === 'string') {
+        texts.push(cand.text);
+      }
+    }
+    if (texts.length) return texts.join('');
   }
 
-  var parts = chunk.candidates[0].content.parts;
-  var texts = [];
-  for (var i = 0; i < parts.length; i++) {
-    if (parts[i] && typeof parts[i].text === 'string') {
-      texts.push(parts[i].text);
-    }
+  // 2. Semak jika teks berada terus di peringkat objek/part
+  if (typeof chunk.text === 'string') {
+    return chunk.text;
   }
-  return texts.join('');
+  if (chunk.content && chunk.content.parts) {
+    var pTexts = [];
+    for (var p = 0; p < chunk.content.parts.length; p++) {
+      if (chunk.content.parts[p] && typeof chunk.content.parts[p].text === 'string') {
+        pTexts.push(chunk.content.parts[p].text);
+      }
+    }
+    if (pTexts.length) return pTexts.join('');
+  }
+
+  return '';
 }
 
 function extractGeminiTextFromResponseData(data) {
+  if (!data) return '';
+
   // streamGenerateContent lazimnya return array chunks
   if (Array.isArray(data)) {
     var combined = '';
@@ -947,7 +968,7 @@ function getAdditionalAiPromptByFunction(functionType) {
   if (functionType === 'handleTranslateDay') {
     return String(props.getProperty(AI_PROMPT_PROP_TRANSLATE) || '');
   }
-  if (functionType === 'handleMergeProcess') {
+  if (functionType === 'handleMergeProcess' || functionType === 'handleVoiceGenerateRPH') {
     return String(props.getProperty(AI_PROMPT_PROP_MERGE) || '');
   }
 
@@ -959,7 +980,7 @@ function getAdditionalAiPromptByFunction(functionType) {
  * Menggunakan UrlFetchApp untuk keselamatan API Key
  *
  * @param {string} prompt - Prompt asal dari client
- * @param {string} functionType - Jenis function yang memanggil: 'handleGenerateAI', 'handleTranslateDay', 'handleMergeProcess'
+ * @param {string} functionType - Jenis function yang memanggil: 'handleGenerateAI', 'handleTranslateDay', 'handleMergeProcess', 'handleVoiceGenerateRPH'
  */
 function apiCallGemini(prompt, functionType) {
   try {
@@ -1038,3 +1059,151 @@ function apiCallGemini(prompt, functionType) {
     return { success: false, message: 'Ralat Gemini: ' + e.message };
   }
 }
+
+/**
+ * API: Transcribe rakaman audio suara menggunakan model gemini-3.5-transcribe
+ * Menggunakan inline Base64 dan konfigurasi audioTranscriptionConfig (mode: SMART).
+ *
+ * @param {string} audioBase64 - Kandungan audio dalam format Base64
+ * @param {string} mimeType - Format audio (e.g. 'audio/webm', 'audio/mp4')
+ * @returns {object} { success: true, text: string } atau { success: false, message: string }
+ */
+function apiCallGeminiTranscribe(audioBase64, mimeType) {
+  try {
+    var rawBase64 = String(audioBase64 || '').trim();
+    if (!rawBase64) {
+      return { success: false, message: 'Data audio Base64 tidak sah atau kosong.' };
+    }
+
+    // Buang data url prefix jika masih ada (cth: data:audio/webm;base64,)
+    if (rawBase64.indexOf(',') !== -1) {
+      rawBase64 = rawBase64.split(',')[1];
+    }
+
+    // Normalisasikan MIME type (buang parameter seperti ;codecs=opus untuk keserasian ketat API Gemini)
+    var rawMime = String(mimeType || 'audio/webm').trim().toLowerCase();
+    var effectiveMimeType = rawMime.split(';')[0].trim();
+    if (!effectiveMimeType) {
+      effectiveMimeType = 'audio/webm';
+    }
+
+    var apiKey = getApiKey();
+    if (!apiKey) {
+      throw new Error('API Key Gemini belum dikonfigurasi dalam Script Properties.');
+    }
+
+    // Arahan transkripsi verbatim mengikut dokumentasi rasmi Gemini Audio (https://ai.google.dev/gemini-api/docs/audio#transcript)
+    var transcriptionPrompt =
+      'Sila berikan transkripsi perkataan demi perkataan (verbatim) yang lengkap dan tepat bagi rakaman audio ini dalam bahasa pertuturan asal (cth: Bahasa Melayu, English, dll). ' +
+      'Keluarkan HANYA teks pertuturan tersebut sahaja tanpa sebarang pengenalan, tanda masa (timestamps), atau ulasan.';
+
+    // Senarai susunan model transkripsi untuk daya tahan optimum (High Resiliency Fallback)
+    // 1. gemini-3.5-transcribe (model transkripsi khusus baharu)
+    // 2. gemini-2.5-flash (model multimodal stabil dengan sokongan audio inline yang terbukti berkesan)
+    // 3. gemini-1.5-flash
+    // 4. gemini-flash-latest
+    var modelsToTry = [
+      { name: 'gemini-3.5-transcribe', useConfig: true },
+      { name: 'gemini-2.5-flash', useConfig: false },
+      { name: 'gemini-1.5-flash', useConfig: false },
+      { name: 'gemini-flash-latest', useConfig: false },
+    ];
+
+    var lastErrorMessage = '';
+
+    for (var m = 0; m < modelsToTry.length; m++) {
+      var candidateModel = modelsToTry[m];
+      try {
+        // Guna :generateContent untuk pemulangan JSON tunggal yang standard dalam Apps Script
+        var url =
+          'https://generativelanguage.googleapis.com/v1beta/models/' +
+          encodeURIComponent(candidateModel.name) +
+          ':generateContent?key=' +
+          encodeURIComponent(apiKey);
+
+        var payload = {
+          contents: [
+            {
+              role: 'user',
+              parts: [
+                {
+                  text: transcriptionPrompt,
+                },
+                {
+                  inlineData: {
+                    mimeType: effectiveMimeType,
+                    data: rawBase64,
+                  },
+                },
+              ],
+            },
+          ],
+        };
+
+        if (candidateModel.useConfig) {
+          payload.generationConfig = {
+            audioTranscriptionConfig: {
+              mode: 'SMART',
+            },
+          };
+        }
+
+        var options = {
+          method: 'post',
+          contentType: 'application/json',
+          payload: JSON.stringify(payload),
+          muteHttpExceptions: true,
+        };
+
+        var response = UrlFetchApp.fetch(url, options);
+        var responseCode = response.getResponseCode();
+        var responseBody = response.getContentText();
+
+        if (responseCode !== 200) {
+          lastErrorMessage = 'Gemini Error (' + responseCode + ') model ' + candidateModel.name + ': ' + responseBody;
+          Logger.log('apiCallGeminiTranscribe [' + candidateModel.name + '] HTTP ' + responseCode + ': ' + responseBody);
+          continue; // Cuba model seterusnya
+        }
+
+        var data;
+        try {
+          data = JSON.parse(responseBody);
+        } catch (parseErr) {
+          lastErrorMessage = 'JSON parse failed for ' + candidateModel.name + ': ' + parseErr;
+          Logger.log('apiCallGeminiTranscribe [' + candidateModel.name + '] parse error: ' + parseErr);
+          continue;
+        }
+
+        var transcribedText = extractGeminiTextFromResponseData(data);
+        if (transcribedText && String(transcribedText).trim()) {
+          // Berjaya peroleh transkripsi teks!
+          try {
+            trackAnalyticsEvent('ai_call');
+          } catch (e) {}
+
+          Logger.log('apiCallGeminiTranscribe berjaya menggunakan model: ' + candidateModel.name);
+          return {
+            success: true,
+            text: transcribedText.trim(),
+            modelUsed: candidateModel.name,
+          };
+        } else {
+          lastErrorMessage = 'Model ' + candidateModel.name + ' mengembalikan output kosong.';
+          Logger.log('apiCallGeminiTranscribe [' + candidateModel.name + '] respons tiada teks. Response body: ' + responseBody);
+        }
+      } catch (errLoop) {
+        lastErrorMessage = 'Ralat model ' + candidateModel.name + ': ' + errLoop.message;
+        Logger.log('apiCallGeminiTranscribe [' + candidateModel.name + '] exception: ' + errLoop.toString());
+      }
+    }
+
+    return {
+      success: false,
+      message: 'Gagal memperoleh transkripsi audio: ' + (lastErrorMessage || 'Tiada teks dapat diekstrak.'),
+    };
+  } catch (e) {
+    Logger.log('apiCallGeminiTranscribe fatal error: ' + e.toString());
+    return { success: false, message: 'Ralat Gemini Transcribe: ' + e.message };
+  }
+}
+

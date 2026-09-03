@@ -199,6 +199,7 @@
     const IconCalendar = ({ size = 14, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>`;
     const IconAlertTriangle = ({ size = 16, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3.05h16.94a2 2 0 0 0 1.71-3.05L13.71 3.86a2 2 0 0 0-3.42 0Z" /><line x1="12" y1="9" x2="12" y2="13" /><line x1="12" y1="17" x2="12.01" y2="17" /></svg>`;
     const IconTrash = ({ size = 18, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><path d="M3 6h18" /><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" /><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" /><line x1="10" x2="10" y1="11" y2="17" /><line x1="14" x2="14" y1="11" y2="17" /></svg>`;
+    const IconEdit = ({ size = 14, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" /><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" /></svg>`;
 
     const EMOJI_POOL =
         '🍇🍈🍉🍊🍋🍌🍍🥭🍎🍏🍐🍑🍒🍓🫐🥝🍅🫒🥥🥑🍆🥔🥕🌽🌶️🫑🥒🥬🥦🧄🧅🥜🫘🌰🍞🥐🥖🫓🥨🥯🥞🧇🧀🪷🏵️🌹🥀🌺🌻🌼🌷🌱🪴🌲🌳🌴🌵🌾🌿☘️🍀🍁🍂🍃🪹🪺🍄';
@@ -297,6 +298,19 @@
       let hash = 0;
       for (let i = 0; i < subject.length; i++) hash = subject.charCodeAt(i) + ((hash << 5) - hash);
       return colors[Math.abs(hash) % colors.length];
+    };
+
+    const buildEntriUrl = (weekVal, subject, className, scheduleName = '') => {
+      const params = new URLSearchParams();
+      params.set('page', 'entri');
+      if (weekVal) params.set('week', weekVal);
+      if (subject && className && scheduleName) {
+        params.set('classId', `${subject}|${className}|${scheduleName}`);
+      }
+      if (subject) params.set('subject', subject);
+      if (className) params.set('className', className);
+      if (scheduleName) params.set('schedule', scheduleName);
+      return `${APP_URL}?${params.toString()}`;
     };
 
     // --- 3. KOMPONEN KECIL ---
@@ -472,7 +486,7 @@
         </div>`;
     }
 
-    function RPHModal({ rph, weekText, dateLabel, onClose, onVerify }) {
+    function RPHModal({ rph, weekValue, weekText, dateLabel, onClose, onVerify }) {
       if (!rph) return null;
 
       // Helper: Text Direction
@@ -632,7 +646,7 @@
       return html`<div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fadeIn" dir="ltr">
           <div className="bg-white rounded-xl shadow-2xl w-full max-w-lg overflow-hidden flex flex-col max-h-[90vh]">
             <div className="bg-gradient-to-r from-green-700 to-indigo-600 p-4 border-b border-gray-100 flex justify-between items-start shadow-sm z-10">
-              <div className="flex flex-col gap-1 pr-4 w-full">
+              <div className="flex flex-col gap-1 w-full">
                 <div className="flex items-center gap-1.5 text-xs font-medium text-gray-400 mb-1">
                   <${IconCalendar} size=${14} className="text-gray-400" />
                   ${weekText}
@@ -642,16 +656,31 @@
                   <h3 className="text-white font-bold text-xl font-calibri leading-snug">
                     ${rph.subject}
                   </h3>
-                  <div className="flex items-center gap-2 mt-1.5">
-                    <span className="px-2 py-0.5 rounded text-[.625rem] font-bold bg-gray-100 text-gray-600 border border-gray-200 uppercase tracking-wide">
-                      ${rph.className}
-                    </span>
-                    <span className="px-2 py-0.5 rounded text-[.625rem] font-bold bg-blue-50 text-blue-600 border border-blue-100">
-                      ${displayDate}
-                    </span>
-                    ${masaVal && html`<span className="px-2 py-0.5 rounded text-[.625rem] font-bold bg-purple-50 text-purple-600 border border-purple-100">
-                        ${masaVal}
-                      </span>`}
+                  <div className="flex items-center justify-between gap-2 mt-2 flex-wrap">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <span className="px-2 py-0.5 rounded text-[.625rem] font-bold bg-gray-100 text-gray-600 border border-gray-200 uppercase tracking-wide">
+                        ${rph.className}
+                      </span>
+                      <span className="px-2 py-0.5 rounded text-[.625rem] font-bold bg-blue-50 text-blue-600 border border-blue-100">
+                        ${displayDate}
+                      </span>
+                      ${masaVal && html`<span className="px-2 py-0.5 rounded text-[.625rem] font-bold bg-purple-50 text-purple-600 border border-purple-100">
+                          ${masaVal}
+                        </span>`}
+                    </div>
+                    <button
+                      type="button"
+                      onClick=${(e) => {
+                        e.stopPropagation();
+                        const targetUrl = buildEntriUrl(weekValue || (rph && rph.week) || '', rph.subject, rph.className);
+                        window.open(targetUrl, '_blank');
+                      }}
+                      title="Buka dan sunting RPH ini di halaman nizom Penulisan (Tetingkap Baharu)"
+                      className="flex items-center gap-1.5 px-2.5 py-1 bg-amber-400 hover:bg-amber-300 text-amber-950 font-bold text-xs rounded-lg shadow-sm hover:shadow transition-all active:scale-95 cursor-pointer ml-auto border border-amber-500/40"
+                    >
+                      <${IconEdit} size=${13} className="text-amber-950" />
+                      <span>Edit Semula</span>
+                    </button>
                   </div>
                 </div>
               </div>
@@ -2192,7 +2221,7 @@
         if (rph.status === "SELESAI") {
           const dateLabel = DAYS.find(d => d.idx === dayIndex)?.name || "";
           const weekText = weekValue.replace('week-', 'Minggu ');
-          setModalData({ rph, weekText, dayIndex, dateLabel });
+          setModalData({ rph, weekValue, weekText, dayIndex, dateLabel });
         }
       };
 
@@ -2348,9 +2377,9 @@
         return html`<div className="flex flex-col gap-2">
           ${allItems.map((rph) => {
           if (rph.status === 'MISSING') {
-            return html`<div key=${rph.id} className="rounded-lg p-2 border border-dashed border-gray-300 bg-gray-100/40 hover:bg-gray-100/60 transition-all opacity-75 hover:opacity-100">
+            return html`<div key=${rph.id} className="rounded-lg p-2 border border-dashed border-gray-300 bg-gray-100/40 hover:bg-gray-100/60 transition-all opacity-75 hover:opacity-100 cursor-default">
                 <div className="flex items-center justify-between gap-2">
-                  <${IconConstruction} className="text-gray-400" size=${14} />
+                  <${IconConstruction} className="text-gray-400 flex-shrink-0 pt-0.5 self-start" size=${14} />
                   <div className="flex-1 min-w-0">
                     <div className="text-[.6875rem] font-bold text-gray-500 truncate">${rph.subject}</div>
                     <div className="mt-1 flex items-center justify-between gap-1">
@@ -2360,14 +2389,28 @@
                       <div className="text-[.5625rem] font-medium truncate text-gray-400">${rph.className}</div>
                     </div>
                   </div>
+                  <div className="flex-shrink-0 self-start">
+                    <button
+                      type="button"
+                      onClick=${(e) => {
+                        e.stopPropagation();
+                        const targetUrl = buildEntriUrl(weekObj.value, rph.subject, rph.className);
+                        window.open(targetUrl, '_blank');
+                      }}
+                      title="Tulis RPH di halaman nizom Penulisan (Tetingkap Baharu)"
+                      className="p-1 rounded-md bg-amber-500 hover:bg-amber-400 text-white shadow-sm hover:shadow transition-all active:scale-95 cursor-pointer flex items-center justify-center border border-amber-600/30"
+                    >
+                      <${IconEdit} size=${13} className="text-white" />
+                    </button>
+                  </div>
                 </div>
               </div>`;
           }
           // Normal Card
           const colorClass = getSubjectColor(rph.subject);
           const isDone = rph.status === "SELESAI";
-          return html`<div key=${rph.id} onClick=${() => handleRphClick(rph, weekObj.value, dayIndex)}
-              title="Klik untuk lihat maklumat lengkap"
+          return html`<div key=${rph.id} onClick=${() => isDone && handleRphClick(rph, weekObj.value, dayIndex)}
+              title=${isDone ? "Klik untuk lihat maklumat lengkap" : ""}
               className=${`rounded-lg p-2 border shadow-sm transition-all hover:shadow-md ${colorClass} group relative ${isDone ? 'cursor-pointer' : 'cursor-default'}`}>
               <div className="flex items-center justify-between gap-2">
                 <div className="flex-shrink-0 pt-0.5 self-start">
@@ -2383,7 +2426,22 @@
                   </div>
                 </div>
                 <div className="flex-shrink-0 self-start">
-                  ${rph.verified && html`<${IconCheck} size=${16} className="text-blue-600 drop-shadow-sm" />`}
+                  ${isDone ? (
+                    rph.verified && html`<${IconCheck} size=${16} className="text-blue-600 drop-shadow-sm" />`
+                  ) : html`
+                    <button
+                      type="button"
+                      onClick=${(e) => {
+                        e.stopPropagation();
+                        const targetUrl = buildEntriUrl(weekObj.value, rph.subject, rph.className);
+                        window.open(targetUrl, '_blank');
+                      }}
+                      title="Tulis / Sunting RPH di halaman nizom Penulisan (Tetingkap Baharu)"
+                      className="p-1 rounded-md bg-amber-500 hover:bg-amber-400 text-white shadow-sm hover:shadow transition-all active:scale-95 cursor-pointer flex items-center justify-center border border-amber-600/30"
+                    >
+                      <${IconEdit} size=${13} className="text-white" />
+                    </button>
+                  `}
                 </div>
               </div>
             </div>`;
@@ -2649,6 +2707,7 @@
             </div>`}
           ${modalData && html`<${RPHModal}
               rph=${modalData.rph}
+              weekValue=${modalData.weekValue}
               weekText=${modalData.weekText}
               dateLabel=${modalData.dateLabel}
               onClose=${() => setModalData(null)}
