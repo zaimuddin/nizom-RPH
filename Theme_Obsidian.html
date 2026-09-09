@@ -226,7 +226,7 @@ STATUS BADGES
 
 /* --- Warna kad subjek RPH (tema gelap) --- */
 --color-card-amber-bg: rgba(245, 158, 11, 0.11);
---color-card-amber-border: rgba(245, 158, 11, 0.24);
+--color-card-amber-border: rgba(245, 158, 11, 0.38);
 --color-card-amber-accent: rgba(245, 158, 11, 0.65);
 --color-card-amber-text: #fcd34d;
 --color-card-amber-hover-bg: rgba(245, 158, 11, 0.20);
@@ -234,7 +234,7 @@ STATUS BADGES
 --color-card-amber-glow: rgba(245, 158, 11, 0.22);
 
 --color-card-emerald-bg: rgba(16, 185, 129, 0.11);
---color-card-emerald-border: rgba(16, 185, 129, 0.24);
+--color-card-emerald-border: rgba(16, 185, 129, 0.38);
 --color-card-emerald-accent: rgba(16, 185, 129, 0.65);
 --color-card-emerald-text: #6ee7b7;
 --color-card-emerald-hover-bg: rgba(16, 185, 129, 0.20);
@@ -242,7 +242,7 @@ STATUS BADGES
 --color-card-emerald-glow: rgba(16, 185, 129, 0.22);
 
 --color-card-lime-bg: rgba(132, 204, 22, 0.10);
---color-card-lime-border: rgba(132, 204, 22, 0.22);
+--color-card-lime-border: rgba(132, 204, 22, 0.38);
 --color-card-lime-accent: rgba(132, 204, 22, 0.60);
 --color-card-lime-text: #bef264;
 --color-card-lime-hover-bg: rgba(132, 204, 22, 0.18);
@@ -250,7 +250,7 @@ STATUS BADGES
 --color-card-lime-glow: rgba(132, 204, 22, 0.20);
 
 --color-card-sky-bg: rgba(14, 165, 233, 0.11);
---color-card-sky-border: rgba(14, 165, 233, 0.24);
+--color-card-sky-border: rgba(14, 165, 233, 0.38);
 --color-card-sky-accent: rgba(14, 165, 233, 0.65);
 --color-card-sky-text: #7dd3fc;
 --color-card-sky-hover-bg: rgba(14, 165, 233, 0.20);
@@ -258,7 +258,7 @@ STATUS BADGES
 --color-card-sky-glow: rgba(14, 165, 233, 0.22);
 
 --color-card-rose-bg: rgba(244, 63, 94, 0.11);
---color-card-rose-border: rgba(244, 63, 94, 0.24);
+--color-card-rose-border: rgba(244, 63, 94, 0.38);
 --color-card-rose-accent: rgba(244, 63, 94, 0.65);
 --color-card-rose-text: #fda4af;
 --color-card-rose-hover-bg: rgba(244, 63, 94, 0.20);
@@ -266,7 +266,7 @@ STATUS BADGES
 --color-card-rose-glow: rgba(244, 63, 94, 0.22);
 
 --color-card-violet-bg: rgba(139, 92, 246, 0.11);
---color-card-violet-border: rgba(139, 92, 246, 0.24);
+--color-card-violet-border: rgba(139, 92, 246, 0.38);
 --color-card-violet-accent: rgba(139, 92, 246, 0.65);
 --color-card-violet-text: #c4b5fd;
 --color-card-violet-hover-bg: rgba(139, 92, 246, 0.20);
@@ -1141,112 +1141,112 @@ color: var(--color-text-subtle) !important;
 
 /* 9.5 Kad RPH (getSubjectColor) — warna premium tinted gelap dengan aksen warna */
 /* Amber */
-body.page-rekod.nizom-theme-scope [class~="bg-amber-50"][class~="border-amber-200"],
-body.page-pantau.nizom-theme-scope [class~="bg-amber-50"][class~="border-amber-200"] {
-background-color: var(--color-card-amber-bg) !important;
-border-color: var(--color-card-amber-border) !important;
-border-left-color: var(--color-card-amber-accent) !important;
-border-left-width: 3px !important;
+body.page-rekod.nizom-theme-scope [class~="bg-amber-50"],
+body.page-pantau.nizom-theme-scope [class~="bg-amber-50"] {
+  background-color: var(--color-card-amber-bg) !important;
+  border-color: var(--color-card-amber-border) !important;
+  border-left-color: var(--color-card-amber-accent) !important;
+  border-left-width: 3px !important;
 }
 body.page-rekod.nizom-theme-scope [class~="text-amber-900"],
 body.page-pantau.nizom-theme-scope [class~="text-amber-900"] { color: var(--color-card-amber-text) !important; }
-body.page-rekod.nizom-theme-scope [class~="bg-amber-50"][class~="border-amber-200"][class~="group"]:hover,
-body.page-pantau.nizom-theme-scope [class~="bg-amber-50"][class~="border-amber-200"][class~="group"]:hover {
-background-color: var(--color-card-amber-hover-bg) !important;
-border-color: var(--color-card-amber-hover-border) !important;
-border-left-color: var(--color-card-amber-accent) !important;
-border-left-width: 3px !important;
-box-shadow: 0 4px 14px var(--color-card-amber-glow), 0 1px 3px rgba(0,0,0,0.3) !important;
+body.page-rekod.nizom-theme-scope [class~="bg-amber-50"][class~="group"]:hover,
+body.page-pantau.nizom-theme-scope [class~="bg-amber-50"][class~="group"]:hover {
+  background-color: var(--color-card-amber-hover-bg) !important;
+  border-color: var(--color-card-amber-hover-border) !important;
+  border-left-color: var(--color-card-amber-accent) !important;
+  border-left-width: 3px !important;
+  box-shadow: 0 4px 14px var(--color-card-amber-glow), 0 1px 3px rgba(0,0,0,0.3) !important;
 }
 /* Emerald */
-body.page-rekod.nizom-theme-scope [class~="bg-emerald-50"][class~="border-emerald-200"],
-body.page-pantau.nizom-theme-scope [class~="bg-emerald-50"][class~="border-emerald-200"] {
-background-color: var(--color-card-emerald-bg) !important;
-border-color: var(--color-card-emerald-border) !important;
-border-left-color: var(--color-card-emerald-accent) !important;
-border-left-width: 3px !important;
+body.page-rekod.nizom-theme-scope [class~="bg-emerald-50"],
+body.page-pantau.nizom-theme-scope [class~="bg-emerald-50"] {
+  background-color: var(--color-card-emerald-bg) !important;
+  border-color: var(--color-card-emerald-border) !important;
+  border-left-color: var(--color-card-emerald-accent) !important;
+  border-left-width: 3px !important;
 }
 body.page-rekod.nizom-theme-scope [class~="text-emerald-900"],
 body.page-pantau.nizom-theme-scope [class~="text-emerald-900"] { color: var(--color-card-emerald-text) !important; }
-body.page-rekod.nizom-theme-scope [class~="bg-emerald-50"][class~="border-emerald-200"][class~="group"]:hover,
-body.page-pantau.nizom-theme-scope [class~="bg-emerald-50"][class~="border-emerald-200"][class~="group"]:hover {
-background-color: var(--color-card-emerald-hover-bg) !important;
-border-color: var(--color-card-emerald-hover-border) !important;
-border-left-color: var(--color-card-emerald-accent) !important;
-border-left-width: 3px !important;
-box-shadow: 0 4px 14px var(--color-card-emerald-glow), 0 1px 3px rgba(0,0,0,0.3) !important;
+body.page-rekod.nizom-theme-scope [class~="bg-emerald-50"][class~="group"]:hover,
+body.page-pantau.nizom-theme-scope [class~="bg-emerald-50"][class~="group"]:hover {
+  background-color: var(--color-card-emerald-hover-bg) !important;
+  border-color: var(--color-card-emerald-hover-border) !important;
+  border-left-color: var(--color-card-emerald-accent) !important;
+  border-left-width: 3px !important;
+  box-shadow: 0 4px 14px var(--color-card-emerald-glow), 0 1px 3px rgba(0,0,0,0.3) !important;
 }
 /* Lime */
-body.page-rekod.nizom-theme-scope [class~="bg-lime-50"][class~="border-lime-200"],
-body.page-pantau.nizom-theme-scope [class~="bg-lime-50"][class~="border-lime-200"] {
-background-color: var(--color-card-lime-bg) !important;
-border-color: var(--color-card-lime-border) !important;
-border-left-color: var(--color-card-lime-accent) !important;
-border-left-width: 3px !important;
+body.page-rekod.nizom-theme-scope [class~="bg-lime-50"],
+body.page-pantau.nizom-theme-scope [class~="bg-lime-50"] {
+  background-color: var(--color-card-lime-bg) !important;
+  border-color: var(--color-card-lime-border) !important;
+  border-left-color: var(--color-card-lime-accent) !important;
+  border-left-width: 3px !important;
 }
 body.page-rekod.nizom-theme-scope [class~="text-lime-900"],
 body.page-pantau.nizom-theme-scope [class~="text-lime-900"] { color: var(--color-card-lime-text) !important; }
-body.page-rekod.nizom-theme-scope [class~="bg-lime-50"][class~="border-lime-200"][class~="group"]:hover,
-body.page-pantau.nizom-theme-scope [class~="bg-lime-50"][class~="border-lime-200"][class~="group"]:hover {
-background-color: var(--color-card-lime-hover-bg) !important;
-border-color: var(--color-card-lime-hover-border) !important;
-border-left-color: var(--color-card-lime-accent) !important;
-border-left-width: 3px !important;
-box-shadow: 0 4px 14px var(--color-card-lime-glow), 0 1px 3px rgba(0,0,0,0.3) !important;
+body.page-rekod.nizom-theme-scope [class~="bg-lime-50"][class~="group"]:hover,
+body.page-pantau.nizom-theme-scope [class~="bg-lime-50"][class~="group"]:hover {
+  background-color: var(--color-card-lime-hover-bg) !important;
+  border-color: var(--color-card-lime-hover-border) !important;
+  border-left-color: var(--color-card-lime-accent) !important;
+  border-left-width: 3px !important;
+  box-shadow: 0 4px 14px var(--color-card-lime-glow), 0 1px 3px rgba(0,0,0,0.3) !important;
 }
 /* Sky */
-body.page-rekod.nizom-theme-scope [class~="bg-sky-50"][class~="border-sky-200"],
-body.page-pantau.nizom-theme-scope [class~="bg-sky-50"][class~="border-sky-200"] {
-background-color: var(--color-card-sky-bg) !important;
-border-color: var(--color-card-sky-border) !important;
-border-left-color: var(--color-card-sky-accent) !important;
-border-left-width: 3px !important;
+body.page-rekod.nizom-theme-scope [class~="bg-sky-50"],
+body.page-pantau.nizom-theme-scope [class~="bg-sky-50"] {
+  background-color: var(--color-card-sky-bg) !important;
+  border-color: var(--color-card-sky-border) !important;
+  border-left-color: var(--color-card-sky-accent) !important;
+  border-left-width: 3px !important;
 }
 body.page-rekod.nizom-theme-scope [class~="text-sky-900"],
 body.page-pantau.nizom-theme-scope [class~="text-sky-900"] { color: var(--color-card-sky-text) !important; }
-body.page-rekod.nizom-theme-scope [class~="bg-sky-50"][class~="border-sky-200"][class~="group"]:hover,
-body.page-pantau.nizom-theme-scope [class~="bg-sky-50"][class~="border-sky-200"][class~="group"]:hover {
-background-color: var(--color-card-sky-hover-bg) !important;
-border-color: var(--color-card-sky-hover-border) !important;
-border-left-color: var(--color-card-sky-accent) !important;
-border-left-width: 3px !important;
-box-shadow: 0 4px 14px var(--color-card-sky-glow), 0 1px 3px rgba(0,0,0,0.3) !important;
+body.page-rekod.nizom-theme-scope [class~="bg-sky-50"][class~="group"]:hover,
+body.page-pantau.nizom-theme-scope [class~="bg-sky-50"][class~="group"]:hover {
+  background-color: var(--color-card-sky-hover-bg) !important;
+  border-color: var(--color-card-sky-hover-border) !important;
+  border-left-color: var(--color-card-sky-accent) !important;
+  border-left-width: 3px !important;
+  box-shadow: 0 4px 14px var(--color-card-sky-glow), 0 1px 3px rgba(0,0,0,0.3) !important;
 }
 /* Rose */
-body.page-rekod.nizom-theme-scope [class~="bg-rose-50"][class~="border-rose-200"],
-body.page-pantau.nizom-theme-scope [class~="bg-rose-50"][class~="border-rose-200"] {
-background-color: var(--color-card-rose-bg) !important;
-border-color: var(--color-card-rose-border) !important;
-border-left-color: var(--color-card-rose-accent) !important;
-border-left-width: 3px !important;
+body.page-rekod.nizom-theme-scope [class~="bg-rose-50"],
+body.page-pantau.nizom-theme-scope [class~="bg-rose-50"] {
+  background-color: var(--color-card-rose-bg) !important;
+  border-color: var(--color-card-rose-border) !important;
+  border-left-color: var(--color-card-rose-accent) !important;
+  border-left-width: 3px !important;
 }
 body.page-rekod.nizom-theme-scope [class~="text-rose-900"],
 body.page-pantau.nizom-theme-scope [class~="text-rose-900"] { color: var(--color-card-rose-text) !important; }
-body.page-rekod.nizom-theme-scope [class~="bg-rose-50"][class~="border-rose-200"][class~="group"]:hover,
-body.page-pantau.nizom-theme-scope [class~="bg-rose-50"][class~="border-rose-200"][class~="group"]:hover {
-background-color: var(--color-card-rose-hover-bg) !important;
-border-color: var(--color-card-rose-hover-border) !important;
-border-left-color: var(--color-card-rose-accent) !important;
-border-left-width: 3px !important;
-box-shadow: 0 4px 14px var(--color-card-rose-glow), 0 1px 3px rgba(0,0,0,0.3) !important;
+body.page-rekod.nizom-theme-scope [class~="bg-rose-50"][class~="group"]:hover,
+body.page-pantau.nizom-theme-scope [class~="bg-rose-50"][class~="group"]:hover {
+  background-color: var(--color-card-rose-hover-bg) !important;
+  border-color: var(--color-card-rose-hover-border) !important;
+  border-left-color: var(--color-card-rose-accent) !important;
+  border-left-width: 3px !important;
+  box-shadow: 0 4px 14px var(--color-card-rose-glow), 0 1px 3px rgba(0,0,0,0.3) !important;
 }
 /* Violet */
-body.page-rekod.nizom-theme-scope [class~="bg-violet-50"][class~="border-violet-200"],
-body.page-pantau.nizom-theme-scope [class~="bg-violet-50"][class~="border-violet-200"] {
-background-color: var(--color-card-violet-bg) !important;
-border-color: var(--color-card-violet-border) !important;
-border-left-color: var(--color-card-violet-accent) !important;
-border-left-width: 3px !important;
+body.page-rekod.nizom-theme-scope [class~="bg-violet-50"],
+body.page-pantau.nizom-theme-scope [class~="bg-violet-50"] {
+  background-color: var(--color-card-violet-bg) !important;
+  border-color: var(--color-card-violet-border) !important;
+  border-left-color: var(--color-card-violet-accent) !important;
+  border-left-width: 3px !important;
 }
 body.page-rekod.nizom-theme-scope [class~="text-violet-900"],
 body.page-pantau.nizom-theme-scope [class~="text-violet-900"] { color: var(--color-card-violet-text) !important; }
-body.page-rekod.nizom-theme-scope [class~="bg-violet-50"][class~="border-violet-200"][class~="group"]:hover,
-body.page-pantau.nizom-theme-scope [class~="bg-violet-50"][class~="border-violet-200"][class~="group"]:hover {
-background-color: var(--color-card-violet-hover-bg) !important;
-border-color: var(--color-card-violet-hover-border) !important;
-border-left-color: var(--color-card-violet-accent) !important;
-border-left-width: 3px !important;
-box-shadow: 0 4px 14px var(--color-card-violet-glow), 0 1px 3px rgba(0,0,0,0.3) !important;
+body.page-rekod.nizom-theme-scope [class~="bg-violet-50"][class~="group"]:hover,
+body.page-pantau.nizom-theme-scope [class~="bg-violet-50"][class~="group"]:hover {
+  background-color: var(--color-card-violet-hover-bg) !important;
+  border-color: var(--color-card-violet-hover-border) !important;
+  border-left-color: var(--color-card-violet-accent) !important;
+  border-left-width: 3px !important;
+  box-shadow: 0 4px 14px var(--color-card-violet-glow), 0 1px 3px rgba(0,0,0,0.3) !important;
 }
 /* Sub-elemen tarikh dalam kad */
 body.page-rekod.nizom-theme-scope [class~="bg-white/40"],

@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Kod Pelayan untuk RPH_Urusnizom.html
  * Menguruskan tetapan sekolah, pengurusan guru, infrastruktur,
  * takwim/cuti, dan tetapan AI.
@@ -17,12 +17,13 @@ function isPengurusNizomUser_(userInfo) {
  * DIKEMASKINI: Baca B1 hingga B12 (bukan B11)
  * ADMIN ONLY
  */
-function apiGetSchoolSettings() {
+function apiGetSchoolSettings(userInfoJsonOptional) {
   return apiRelayOwnerOperation(
     JSON.stringify({
       operation: 'GET_SCHOOL_SETTINGS',
       payload: {},
     }),
+    userInfoJsonOptional
   );
 }
 
@@ -289,12 +290,13 @@ function wujudkanDocTemplatRPH() {
 // PENGURUSAN GURU
 // ==========================================
 
-function apiGetTeacherList() {
+function apiGetTeacherList(userInfoJsonOptional) {
   return apiRelayOwnerOperation(
     JSON.stringify({
       operation: 'GET_TEACHER_LIST',
       payload: {},
     }),
+    userInfoJsonOptional
   );
 }
 
@@ -660,12 +662,13 @@ function ensureKalendarDates() {
   }
 }
 
-function apiGetCutiList() {
+function apiGetCutiList(userInfoJsonOptional) {
   return apiRelayOwnerOperation(
     JSON.stringify({
       operation: 'GET_CUTI_LIST',
       payload: {},
     }),
+    userInfoJsonOptional
   );
 }
 
@@ -715,6 +718,13 @@ function saveCutiAsOwner_(sets) {
 
     // 4. Process Weeks & Cache
     processCalendarWeeks();
+    if (typeof robustCacheSet === 'function') {
+      try {
+        robustCacheSet('cuti_list', sets, 21600);
+      } catch (cacheErr) {
+        Logger.log('saveCutiAsOwner_: Gagal set cuti_list ke cache: ' + cacheErr);
+      }
+    }
 
     // 5. Setup Daily Cache Refresh Trigger if needed
     var triggers = ScriptApp.getProjectTriggers();
@@ -789,12 +799,13 @@ function getSheetAIPrompt() {
  * API: Dapatkan tetapan AI (GEMINI_API_KEYS)
  * ADMIN ONLY
  */
-function apiGetAISettings() {
+function apiGetAISettings(userInfoJsonOptional) {
   return apiRelayOwnerOperation(
     JSON.stringify({
       operation: 'GET_AI_SETTINGS',
       payload: {},
     }),
+    userInfoJsonOptional
   );
 }
 

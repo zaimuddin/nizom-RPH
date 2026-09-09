@@ -223,10 +223,214 @@
           if (onError) {
             onError(errorPrefix ? errorPrefix + ' ' + errMsg : errMsg);
           } else {
-            Swal.fire(errorTitle, errorPrefix ? errorPrefix + ' ' + errMsg : errMsg, 'error');
+            fireOverlaySafeSwal({
+              title: errorTitle,
+              text: errorPrefix ? errorPrefix + ' ' + errMsg : errMsg,
+              icon: 'error'
+            });
           }
         },
       };
+    };
+
+    // --- SWEETALERT2 LOADING & OVERLAY UTILITIES ---
+    const SWAL_OVERLAY_Z_INDEX = 110000;
+    let activeSwalLoadingTimeout = null;
+
+    const formatSwalTitle = (title) => {
+      if (typeof title !== 'string') return title;
+      const trimmed = title.trim();
+      if (/^Memulakan\s*<br\s*\/?>/i.test(trimmed) && !trimmed.startsWith('<span')) {
+        return trimmed.replace(/^Memulakan\s*<br\s*\/?>\s*/i, '<span style="font-size: 0.75em; font-weight: 500; opacity: 0.85; display: block; line-height: 1.25;">Memulakan</span><span style="font-size: 1.05em; font-weight: 700; display: block; margin-top: 4px;">') + '</span>';
+      }
+      return title;
+    };
+
+    const ensureSwalTitleSupport = () => {
+      if (typeof Swal !== 'undefined' && !Swal._titleHtmlPatched) {
+        const originalFire = Swal.fire.bind(Swal);
+        const originalUpdate = Swal.update.bind(Swal);
+        Swal.fire = function(...args) {
+          if (args.length === 1 && typeof args[0] === 'object' && args[0] !== null) {
+            const opts = { ...args[0] };
+            const rawTitle = opts.titleHtml !== undefined ? opts.titleHtml : opts.title;
+            if (rawTitle !== undefined) {
+              opts.title = formatSwalTitle(rawTitle);
+            }
+            return originalFire(opts);
+          }
+          if (args.length > 0 && typeof args[0] === 'string') {
+            args[0] = formatSwalTitle(args[0]);
+          }
+          return originalFire(...args);
+        };
+        Swal.update = function(params) {
+          if (typeof params === 'object' && params !== null) {
+            const opts = { ...params };
+            const rawTitle = opts.titleHtml !== undefined ? opts.titleHtml : opts.title;
+            if (rawTitle !== undefined) {
+              opts.title = formatSwalTitle(rawTitle);
+            }
+            return originalUpdate(opts);
+          }
+          return originalUpdate(params);
+        };
+        Swal._titleHtmlPatched = true;
+      }
+    };
+    ensureSwalTitleSupport();
+
+    const fireOverlaySafeSwal = (options = {}) => {
+      ensureSwalTitleSupport();
+      const { didOpen: userDidOpen, didClose: userDidClose, titleHtml, ...restOptions } = options;
+      const rawTitle = titleHtml !== undefined ? titleHtml : restOptions.title;
+      const finalTitle = formatSwalTitle(rawTitle);
+      return Swal.fire({
+        ...restOptions,
+        title: finalTitle,
+        didOpen: (popup) => {
+          try {
+            const container = Swal.getContainer();
+            if (container) {
+              container.style.zIndex = String(SWAL_OVERLAY_Z_INDEX);
+            }
+            if (popup) {
+              popup.style.zIndex = String(SWAL_OVERLAY_Z_INDEX + 1);
+            }
+          } catch (e) {
+            console.warn('Gagal menetapkan z-index SweetAlert2:', e);
+          }
+          if (typeof userDidOpen === 'function') {
+            userDidOpen(popup);
+          }
+        },
+        didClose: (popup) => {
+          if (activeSwalLoadingTimeout) {
+            clearTimeout(activeSwalLoadingTimeout);
+            activeSwalLoadingTimeout = null;
+          }
+          if (typeof userDidClose === 'function') {
+            userDidClose(popup);
+          }
+        }
+      });
+    };
+
+    const showImmediateLoading = ({
+      title = 'Memuatkan...',
+      titleHtml,
+      html = 'Sila tunggu sebentar...',
+      timeoutMs = 35000,
+      onTimeout = null
+    } = {}) => {
+      if (activeSwalLoadingTimeout) {
+        clearTimeout(activeSwalLoadingTimeout);
+        activeSwalLoadingTimeout = null;
+      }
+
+      const chosenTitle = titleHtml !== undefined ? titleHtml : title;
+      fireOverlaySafeSwal({
+        title: chosenTitle,
+        html: html,
+        allowOutsideClick: false,
+        allowEscapeKey: false,
+        showConfirmButton: false,
+        didOpen: (popup) => {
+          Swal.showLoading();
+          if (timeoutMs > 0) {
+            activeSwalLoadingTimeout = setTimeout(() => {
+              activeSwalLoadingTimeout = null;
+              if (Swal.isVisible()) {
+                Swal.close();
+                fireOverlaySafeSwal({
+                  icon: 'warning',
+                  title: 'Masa Pemuatan Tamat',
+                  text: 'Operasi mengambil masa terlalu lama. Sila semak sambungan internet anda atau muat semula halaman.'
+                });
+              }
+              if (typeof onTimeout === 'function') {
+                try { onTimeout(); } catch (err) { console.error('onTimeout error:', err); }
+              }
+            }, timeoutMs);
+          }
+        }
+      });
+    };
+
+    const updateLoadingStage = (title, html) => {
+      ensureSwalTitleSupport();
+      if (Swal.isVisible()) {
+        const titleVal = typeof title === 'object' && title !== null ? (title.titleHtml || title.title) : title;
+        Swal.update({
+          title: formatSwalTitle(titleVal),
+          html: html
+        });
+      }
+    };
+
+    const closeLoadingDialog = () => {
+      if (activeSwalLoadingTimeout) {
+        clearTimeout(activeSwalLoadingTimeout);
+        activeSwalLoadingTimeout = null;
+      }
+      if (Swal.isVisible()) {
+        Swal.close();
+      }
+    };
+
+    const showConfirmationLoader = ({
+      title = 'Adakah anda pasti?',
+      text = '',
+      html = '',
+      icon = 'warning',
+      confirmButtonText = 'Ya, Teruskan',
+      confirmButtonColor = '#3b82f6',
+      cancelButtonText = 'Batal',
+      cancelButtonColor = '#6b7280',
+      preConfirmAsync = async () => true,
+      successMessage = '',
+      onSuccess = null
+    } = {}) => {
+      return fireOverlaySafeSwal({
+        title: title,
+        text: text,
+        html: html,
+        icon: icon,
+        showCancelButton: true,
+        confirmButtonColor: confirmButtonColor,
+        cancelButtonColor: cancelButtonColor,
+        confirmButtonText: confirmButtonText,
+        cancelButtonText: cancelButtonText,
+        showLoaderOnConfirm: true,
+        allowOutsideClick: () => !Swal.isLoading(),
+        allowEscapeKey: () => !Swal.isLoading(),
+        preConfirm: async () => {
+          try {
+            const res = await preConfirmAsync();
+            return res;
+          } catch (err) {
+            const msg = (err && err.message) ? err.message : String(err || 'Operasi gagal.');
+            Swal.showValidationMessage(msg);
+            return false;
+          }
+        }
+      }).then((result) => {
+        if (result.isConfirmed) {
+          if (successMessage) {
+            fireOverlaySafeSwal({
+              title: 'Berjaya',
+              text: successMessage,
+              icon: 'success',
+              timer: 2000,
+              showConfirmButton: false
+            });
+          }
+          if (typeof onSuccess === 'function') {
+            onSuccess(result.value);
+          }
+        }
+        return result;
+      });
     };
 
     function ProfilePage() {
@@ -275,6 +479,15 @@
       }, []);
 
       useEffect(() => {
+        showImmediateLoading({
+          title: '<span style="font-size: 0.75em; font-weight: 500; opacity: 0.85; display: block; line-height: 1.25;">Memulakan</span><span style="font-size: 1.05em; font-weight: 700; display: block; margin-top: 4px;">nizom Profil Guru...</span>',
+          html: 'Mengesahkan akaun pengguna...',
+          timeoutMs: 30000,
+          onTimeout: () => {
+            setIsLoading(false);
+          }
+        });
+
         if (!window.google || !window.google.script) {
           setTimeout(() => {
             const mock = {
@@ -300,23 +513,32 @@
             if (window.nRphTheme) {
               window.nRphTheme.applyTheme(normalizeThemeUI(mock.tema_ui), { persistLocal: true });
             }
+            closeLoadingDialog();
             setIsLoading(false);
           }, 500);
           return;
         }
 
-        const handlers = createAsyncHandler({
-          setLoading: setIsLoading,
-          onSuccess: (user) => {
+        google.script.run
+          .withSuccessHandler((user) => {
             // Null safety check
             if (!user) {
               console.error('apiGetUserInfo returned null or undefined');
-              Swal.fire('Ralat', 'Gagal mendapatkan maklumat pengguna.', 'error');
+              closeLoadingDialog();
               setIsLoading(false);
+              fireOverlaySafeSwal({
+                title: 'Ralat',
+                text: 'Gagal mendapatkan maklumat pengguna.',
+                icon: 'error'
+              });
               return;
             }
 
             if (user && user.authorized) {
+              updateLoadingStage(
+                'Memuatkan Maklumat Profil...',
+                'Mengambil data profil dan tetapan tema...'
+              );
               setUserData(user);
               setFormData({
                 panggilan: user.panggilan || '',
@@ -328,19 +550,28 @@
               if (window.nRphTheme && typeof window.nRphTheme.applyTheme === 'function') {
                 window.nRphTheme.applyTheme(normalizeThemeUI(user.tema_ui), { persistLocal: true });
               }
+              closeLoadingDialog();
               setIsLoading(false);
             } else {
-              Swal.fire('Akses Ditolak', 'Emel anda tidak didaftarkan.', 'error');
+              closeLoadingDialog();
               setIsLoading(false);
+              fireOverlaySafeSwal({
+                title: 'Akses Ditolak',
+                text: 'Emel anda tidak didaftarkan.',
+                icon: 'error'
+              });
             }
-          },
-          errorTitle: 'Gagal Memuatkan Profil',
-          errorPrefix: 'Ralat menghubungi pelayan:',
-        });
-
-        google.script.run
-          .withSuccessHandler(handlers.onSuccess)
-          .withFailureHandler(handlers.onError)
+          })
+          .withFailureHandler((error) => {
+            closeLoadingDialog();
+            setIsLoading(false);
+            const errMsg = (error && error.message) || String(error) || 'Ralat rangkaian tidak diketahui.';
+            fireOverlaySafeSwal({
+              title: 'Gagal Memuatkan Profil',
+              text: 'Ralat menghubungi pelayan: ' + errMsg,
+              icon: 'error'
+            });
+          })
           .apiGetUserInfo();
       }, []);
 
@@ -655,7 +886,11 @@
         }
 
         if (!canvas) {
-          Swal.fire('Ralat', 'Gagal memproses imej.', 'error');
+          fireOverlaySafeSwal({
+            title: 'Ralat',
+            text: 'Gagal memproses imej.',
+            icon: 'error'
+          });
           return;
         }
 
@@ -670,9 +905,22 @@
 
         if (!blob) {
           setIsPhotoUploading(false);
-          Swal.fire('Ralat', 'Gagal menjana imej crop.', 'error');
+          fireOverlaySafeSwal({
+            title: 'Ralat',
+            text: 'Gagal menjana imej crop.',
+            icon: 'error'
+          });
           return;
         }
+
+        showImmediateLoading({
+          title: 'Memuat Naik Foto...',
+          html: 'Memproses dan menyimpan foto profil baharu...',
+          timeoutMs: 40000,
+          onTimeout: () => {
+            setIsPhotoUploading(false);
+          }
+        });
 
         try {
           if (window.google && window.google.script) {
@@ -685,12 +933,17 @@
 
             google.script.run
               .withSuccessHandler((res) => {
+                closeLoadingDialog();
                 setIsPhotoUploading(false);
 
                 // Validate response success flag
                 if (res && res.success === false) {
                   const errMsg = res.message || 'Gagal menyimpan foto profil.';
-                  Swal.fire('Ralat Memuat Naik Foto', errMsg, 'error');
+                  fireOverlaySafeSwal({
+                    title: 'Ralat Memuat Naik Foto',
+                    text: errMsg,
+                    icon: 'error'
+                  });
                   console.warn('Upload profile photo failed:', errMsg);
                   return;
                 }
@@ -700,21 +953,30 @@
                   setFormData(prev => ({ ...prev, url_foto: urlFotoBaru }));
                   setUserData(prev => ({ ...prev, url_foto: urlFotoBaru }));
                   handleClosePhotoModal();
-                  Swal.fire({
+                  fireOverlaySafeSwal({
                     title: 'Berjaya',
                     text: 'Foto profil berjaya dikemaskini.',
                     icon: 'success',
-                    timer: 1400,
+                    timer: 1500,
                     showConfirmButton: false
                   });
                 } else {
-                  Swal.fire('Ralat Memuat Naik Foto', (res && res.message) || 'Respons tidak sah dari pelayan.', 'error');
+                  fireOverlaySafeSwal({
+                    title: 'Ralat Memuat Naik Foto',
+                    text: (res && res.message) || 'Respons tidak sah dari pelayan.',
+                    icon: 'error'
+                  });
                 }
               })
               .withFailureHandler((error) => {
+                closeLoadingDialog();
                 setIsPhotoUploading(false);
                 const errMsg = (error && error.message) ? String(error.message) : String(error) || 'Ralat rangkaian tidak diketahui.';
-                Swal.fire('Ralat Memuat Naik Foto', errMsg, 'error');
+                fireOverlaySafeSwal({
+                  title: 'Ralat Memuat Naik Foto',
+                  text: errMsg,
+                  icon: 'error'
+                });
                 console.error('Upload profile photo network error:', errMsg, error);
               })
               .apiUploadProfilePhoto(JSON.stringify(payload));
@@ -724,7 +986,8 @@
             setUserData(prev => ({ ...prev, url_foto: localPreviewUrl }));
             setIsPhotoUploading(false);
             handleClosePhotoModal();
-            Swal.fire({
+            closeLoadingDialog();
+            fireOverlaySafeSwal({
               title: 'Simulasi',
               text: 'Foto profil dikemaskini (Local Mode).',
               icon: 'info',
@@ -733,8 +996,13 @@
             });
           }
         } catch (error) {
+          closeLoadingDialog();
           setIsPhotoUploading(false);
-          Swal.fire('Ralat', 'Gagal memproses foto profil.', 'error');
+          fireOverlaySafeSwal({
+            title: 'Ralat',
+            text: 'Gagal memproses foto profil.',
+            icon: 'error'
+          });
         }
       };
 
@@ -742,21 +1010,35 @@
         const payloadToSave = { ...formData, tema_ui: normalizeThemeUI(formData.tema_ui) };
         setIsSaving(true);
 
+        showImmediateLoading({
+          title: 'Menyimpan Profil...',
+          html: 'Mengemas kini maklumat profil dan tetapan tema...',
+          timeoutMs: 30000,
+          onTimeout: () => {
+            setIsSaving(false);
+          }
+        });
+
         if (window.google && window.google.script) {
           google.script.run
             .withSuccessHandler((res) => {
+              closeLoadingDialog();
               setIsSaving(false);
 
               // Validate response
               if (res && res.success === false) {
                 const errMsg = res.message || 'Gagal menyimpan profil.';
-                Swal.fire('Ralat Menyimpan Profil', errMsg, 'error');
+                fireOverlaySafeSwal({
+                  title: 'Ralat Menyimpan Profil',
+                  text: errMsg,
+                  icon: 'error'
+                });
                 console.warn('Save profile failed:', errMsg);
                 return;
               }
 
               if (res && res.success) {
-                Swal.fire({
+                fireOverlaySafeSwal({
                   title: 'Berjaya',
                   text: res.message || 'Profil berjaya disimpan.',
                   icon: 'success',
@@ -770,16 +1052,22 @@
               }
             })
             .withFailureHandler((error) => {
+              closeLoadingDialog();
               setIsSaving(false);
               const errMsg = (error && error.message) ? String(error.message) : String(error) || 'Ralat rangkaian tidak diketahui.';
-              Swal.fire('Ralat Menyimpan Profil', errMsg, 'error');
+              fireOverlaySafeSwal({
+                title: 'Ralat Menyimpan Profil',
+                text: errMsg,
+                icon: 'error'
+              });
               console.error('Save profile network error:', errMsg, error);
             })
             .apiSimpanProfil(JSON.stringify(payloadToSave));
         } else {
           setTimeout(() => {
+            closeLoadingDialog();
             setIsSaving(false);
-            Swal.fire({
+            fireOverlaySafeSwal({
               title: 'Simulasi',
               text: 'Profil disimpan (Local Mode)',
               icon: 'info',

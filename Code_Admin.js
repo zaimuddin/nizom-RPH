@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Kod Pelayan untuk relay owner Web App.
  * Menguruskan token sementara, URL deployment owner,
  * dan dispatcher mutasi ke Sheet Utama menggunakan akaun owner.
@@ -489,9 +489,9 @@ function storeMasterSheetId_() {
   }
 }
 
-function setupUiAccessDeployment(optionsJson) {
+function setupUiAccessDeployment(optionsJson, userInfoFromToken) {
   try {
-    ensurePengurusNizomAccess_();
+    ensurePengurusNizomAccess_(userInfoFromToken);
     return {
       success: true,
       data: registerUiDeploymentFromSheet_(),
@@ -509,8 +509,8 @@ function setupUiAccessDeployment(optionsJson) {
   }
 }
 
-function apiSetupUiAccessDeployment(optionsJson) {
-  return setupUiAccessDeployment(optionsJson);
+function apiSetupUiAccessDeployment(optionsJson, userInfoFromToken) {
+  return setupUiAccessDeployment(optionsJson, userInfoFromToken);
 }
 
 function setOwnerRelayDebugModeAsAdmin_(enabled) {
@@ -567,7 +567,7 @@ function runOwnerRelayMaintenanceAsAdmin_(options, userInfoFromToken) {
   }
 
   if (normalizedOptions.syncUiDeployment) {
-    var uiSyncResult = setupUiAccessDeployment();
+    var uiSyncResult = setupUiAccessDeployment(null, userInfoFromToken);
     steps.push({ step: 'syncUiDeployment', result: uiSyncResult });
     if (!uiSyncResult.success) {
       throw new Error(uiSyncResult.error || 'Gagal sync metadata UI Web App.');
@@ -575,7 +575,7 @@ function runOwnerRelayMaintenanceAsAdmin_(options, userInfoFromToken) {
   }
 
   if (normalizedOptions.syncOwnerRelay) {
-    var ownerRelaySyncResult = setupOwnerRelayDeploymentAuto();
+    var ownerRelaySyncResult = setupOwnerRelayDeploymentAuto(null, userInfoFromToken);
     steps.push({ step: 'syncOwnerRelay', result: ownerRelaySyncResult });
     if (!ownerRelaySyncResult.success) {
       throw new Error(ownerRelaySyncResult.error || 'Gagal sync owner relay URL.');
@@ -661,7 +661,7 @@ function runOwnerRelayMaintenanceAsAdmin_(options, userInfoFromToken) {
     steps.push({ step: 'manualProcessAllQueues', result: { success: true, data: processQueuesResult, error: null } });
   }
 
-  var statusResult = apiGetOwnerRelayStatus();
+  var statusResult = apiGetOwnerRelayStatus(userInfoFromToken);
   steps.push({ step: 'apiGetOwnerRelayStatus', result: statusResult });
 
   // Check if any critical steps failed
@@ -843,9 +843,9 @@ function onOpen() {
     .addToUi();
 }
 
-function setupOwnerRelayDeploymentAuto(optionsJson) {
+function setupOwnerRelayDeploymentAuto(optionsJson, userInfoFromToken) {
   try {
-    ensurePengurusNizomAccess_();
+    ensurePengurusNizomAccess_(userInfoFromToken);
     var ownerRelayUrl = getOwnerRelayUrlFromSheet_();
     if (!ownerRelayUrl) {
       throw new Error('URL owner relay tidak ditemui di MaklumatSekolah!B15.');
@@ -963,6 +963,7 @@ function validateOwnerRelayAccess_(userInfo, operation) {
     case 'PANITIA_UPLOAD_SOURCE_FILE':
     case 'PANITIA_DELETE_SOURCE_FILE':
     case 'PANITIA_PROCESS_SOURCE_FILE':
+    case 'PANITIA_CHECK_SUBJECT_FILES_STATUS':
       // Semua pengguna sah boleh menjana dokumen sendiri.
       // Kebenaran guru-lain akan disemak semula di fungsi domain (dokumen/emel) melalui actor context.
       break;
@@ -1094,6 +1095,23 @@ function consumeOwnerRelayToken_(token, operation) {
     }
   }
 
+  // If still not found, wait 250ms and retry once (handles cross-container replication latency)
+  if (!rawPayload) {
+    Utilities.sleep(250);
+    try {
+      rawPayload = String(PropertiesService.getScriptProperties().getProperty(tokenKey) || '');
+    } catch (retryPropsErr) {}
+    if (!rawPayload) {
+      rawPayload = CacheService.getScriptCache().get(tokenKey);
+    }
+    if (rawPayload) {
+      logOwnerRelayEvent_('INFO', 'Owner relay token verified on retry lookup', {
+        tokenId: cleanToken.substring(0, 8),
+        operation: operation,
+      });
+    }
+  }
+
   if (!rawPayload) {
     throw new Error('Token owner relay telah luput atau tidak dijumpai.');
   }
@@ -1111,14 +1129,37 @@ function consumeOwnerRelayToken_(token, operation) {
     throw new Error('Token owner relay telah luput atau tidak dijumpai.');
   }
 
-  // Remove token (one-time use)
+  if (tokenPayload.operation !== operation) {
+    throw new Error('Token owner relay tidak sepadan dengan operasi.');
+  }
+
+  // Check if token was already consumed within grace window (same operation retry from callOwnerRelayWebApp_)
+  if (tokenPayload.consumed) {
+    var elapsedSinceConsume = new Date().getTime() - (tokenPayload.consumedAt || 0);
+    if (elapsedSinceConsume < 30000) {
+      logOwnerRelayEvent_('WARN', 'Owner relay token retry detected within grace window', {
+        tokenId: cleanToken.substring(0, 8),
+        operation: operation,
+        elapsedMs: elapsedSinceConsume,
+      });
+      validateOwnerRelayAccess_(tokenPayload.user, operation);
+      return tokenPayload;
+    } else {
+      throw new Error('Token owner relay telah digunakan dan telah luput.');
+    }
+  }
+
+  // Remove from persistent storage (one-time use), but keep in Cache for 30s grace window
   try {
     PropertiesService.getScriptProperties().deleteProperty(tokenKey);
   } catch (e) {}
-  CacheService.getScriptCache().remove(tokenKey);
-
-  if (tokenPayload.operation !== operation) {
-    throw new Error('Token owner relay tidak sepadan dengan operasi.');
+  try {
+    var consumedCopy = JSON.parse(JSON.stringify(tokenPayload));
+    consumedCopy.consumed = true;
+    consumedCopy.consumedAt = new Date().getTime();
+    CacheService.getScriptCache().put(tokenKey, JSON.stringify(consumedCopy), 30);
+  } catch (cacheErr) {
+    CacheService.getScriptCache().remove(tokenKey);
   }
 
   validateOwnerRelayAccess_(tokenPayload.user, operation);
@@ -1153,9 +1194,9 @@ function setOwnerRelayDebugMode(enabled) {
   };
 }
 
-function apiGetOwnerRelayStatus() {
+function apiGetOwnerRelayStatus(userInfoFromToken) {
   try {
-    ensurePengurusNizomAccess_();
+    ensurePengurusNizomAccess_(userInfoFromToken);
 
     var props = PropertiesService.getScriptProperties();
     var cache = CacheService.getScriptCache();
@@ -1575,16 +1616,30 @@ function apiRelayOwnerOperation(payloadJson, userInfoJsonOptional) {
     }
 
     if (responseData.success !== true) {
+      var errStr = String(responseData.error || '');
+      var isTokenError = errStr.indexOf('Token owner relay') !== -1 || errStr.indexOf('Token telah luput') !== -1;
+      if (isTokenError && !payload._isTokenRetry) {
+        logOwnerRelayEvent_('WARN', 'Auto-retrying relay operation with fresh token', { operation: operation });
+        payload._isTokenRetry = true;
+        return apiRelayOwnerOperation(JSON.stringify(payload), userInfoJsonOptional);
+      }
+
       logOwnerRelayEvent_('ERROR', 'Owner relay operasi gagal diproses', {
         operation: operation,
         statusCode: statusCode,
         attempt: relayResult.attemptName,
         relayError: responseData.error || null,
       });
+
+      var friendlyError = responseData.error || 'Owner relay gagal memproses operasi.';
+      if (isTokenError) {
+        friendlyError = 'Sesi pengesahan owner relay telah luput atau tidak sepadan. Sila semak URL Owner Relay di MaklumatSekolah!B15 dan cuba semula.';
+      }
+
       return {
         success: false,
         data: null,
-        error: responseData.error || 'Owner relay gagal memproses operasi.',
+        error: friendlyError,
       };
     }
 
@@ -3066,21 +3121,81 @@ function dispatchOwnerRelayOperation_(operation, payload, tokenPayload) {
       return { success: true, data: panitiaDeletePerkaraSourceFileAsOwner_(payload, tokenPayload.user), error: null };
     case 'PANITIA_PROCESS_SOURCE_FILE':
       return { success: true, data: panitiaProcessPerkaraSourceFileAsOwner_(payload, tokenPayload.user), error: null };
+    case 'PANITIA_CHECK_SUBJECT_FILES_STATUS':
+      return { success: true, data: panitiaCheckSubjectFilesStatusAsOwner_(payload, tokenPayload.user), error: null };
     default:
       throw new Error('Operasi owner relay tidak dikenali: ' + operation);
+  }
+}
+
+/**
+ * Pengendali simpan audio sementara ke CacheService dari Web App Perakam Suara luaran
+ */
+function handleSaveRecordedAudioWebhook_(body) {
+  try {
+    var sessionId = String(body.sessionId || '').trim();
+    var audioBase64 = String(body.audioBase64 || '').trim();
+    var mimeType = String(body.mimeType || 'audio/webm').trim();
+
+    if (!sessionId) {
+      return { success: false, error: 'Session ID tidak sah atau kosong.' };
+    }
+    if (!audioBase64) {
+      return { success: false, error: 'Data audio base64 kosong.' };
+    }
+
+    var cache = CacheService.getScriptCache();
+    var chunkSize = 80000; // ~78KB, selamat di bawah had 100KB per item CacheService
+    var totalChunks = Math.ceil(audioBase64.length / chunkSize);
+    var entries = {};
+
+    for (var i = 0; i < totalChunks; i++) {
+      var chunk = audioBase64.substr(i * chunkSize, chunkSize);
+      entries['rec_chunk_' + sessionId + '_' + i] = chunk;
+    }
+
+    entries['rec_meta_' + sessionId] = JSON.stringify({
+      totalChunks: totalChunks,
+      mimeType: mimeType,
+      timestamp: new Date().getTime()
+    });
+
+    // Simpan semua blok ke cache dengan TTL 600 saat (10 minit)
+    cache.putAll(entries, 600);
+
+    return {
+      success: true,
+      message: 'Audio berjaya disimpan sementara di cache pelayan.',
+      totalChunks: totalChunks
+    };
+  } catch (err) {
+    return {
+      success: false,
+      error: 'Ralat menyimpan audio di cache pelayan: ' + err.message
+    };
   }
 }
 
 function doPost(e) {
   try {
     var body = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    var action = String(body.action || '').trim();
+
+    // 1. Semak jika ini adalah panggilan webhook simpan audio perakam suara
+    if (action === 'save_recorded_audio') {
+      var saveResult = handleSaveRecordedAudioWebhook_(body);
+      return ContentService.createTextOutput(JSON.stringify(saveResult)).setMimeType(ContentService.MimeType.JSON);
+    }
+
+    // 2. Jika bukan webhook perakam, proses sebagai operasi owner relay standard
     var operation = String(body.operation || '').trim();
     var tokenPayload = consumeOwnerRelayToken_(body.token, operation);
     var result = dispatchOwnerRelayOperation_(operation, body.payload || {}, tokenPayload);
     return ContentService.createTextOutput(JSON.stringify(result)).setMimeType(ContentService.MimeType.JSON);
   } catch (error) {
     return ContentService.createTextOutput(
-      JSON.stringify({ success: false, data: null, error: 'Owner relay gagal: ' + error.message }),
+      JSON.stringify({ success: false, data: null, error: 'Permintaan doPost gagal: ' + error.message }),
     ).setMimeType(ContentService.MimeType.JSON);
   }
 }
+

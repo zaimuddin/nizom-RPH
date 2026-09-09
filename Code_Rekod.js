@@ -39,49 +39,36 @@ function buildHolidayDescriptionMapForWeeks_(weeks) {
 
   var cutiSets = [];
   try {
-    if (typeof getCutiListAsOwner_ === 'function') {
-      cutiSets = getCutiListAsOwner_();
+    // LEVEL 1: Cuba dapatkan daripada robust cache (paling pantas & selamat untuk guru)
+    if (typeof robustCacheGetCacheOnly === 'function') {
+      cutiSets = robustCacheGetCacheOnly('cuti_list');
     }
-  } catch (ownerErr) {
-    try {
-      var kalendarSheet = getSheetByNameSafe_('KalendarCuti');
-      if (kalendarSheet) {
-        var data = kalendarSheet.getRange('C2:E' + kalendarSheet.getLastRow()).getValues();
-        var currentSet = null;
+    if ((!Array.isArray(cutiSets) || cutiSets.length === 0) && typeof robustCacheGet === 'function') {
+      cutiSets = robustCacheGet('cuti_list', null);
+    }
 
-        for (var i = 0; i < data.length; i++) {
-          var dateCell = data[i][0];
-          var descCell = String(data[i][1] || '').trim();
-          var repCell = data[i][2];
-
-          if (dateCell instanceof Date && descCell) {
-            if (currentSet && currentSet.desc === descCell && !currentSet.repDate) {
-              currentSet.endDate = formatDateYMD(dateCell);
-            } else {
-              if (currentSet) {
-                cutiSets.push(currentSet);
-              }
-              currentSet = {
-                startDate: formatDateYMD(dateCell),
-                endDate: formatDateYMD(dateCell),
-                desc: descCell,
-                repDate: repCell instanceof Date ? formatDateYMD(repCell) : '',
-              };
-            }
-          } else if (currentSet) {
-            cutiSets.push(currentSet);
-            currentSet = null;
+    // LEVEL 2: Jika cache miss, ambil melalui Owner Relay API (GET_CUTI_LIST)
+    if ((!Array.isArray(cutiSets) || cutiSets.length === 0) && typeof apiRelayOwnerOperation === 'function') {
+      try {
+        var relayRes = apiRelayOwnerOperation(
+          JSON.stringify({
+            operation: 'GET_CUTI_LIST',
+            payload: {},
+          }),
+        );
+        if (relayRes && relayRes.success && Array.isArray(relayRes.data)) {
+          cutiSets = relayRes.data;
+          if (typeof robustCacheSet === 'function') {
+            robustCacheSet('cuti_list', cutiSets, 21600);
           }
         }
-
-        if (currentSet) {
-          cutiSets.push(currentSet);
-        }
+      } catch (relayErr) {
+        Logger.log('buildHolidayDescriptionMapForWeeks_: Owner relay cuti error: ' + relayErr);
       }
-    } catch (sheetErr) {
-      Logger.log('WARNING buildHolidayDescriptionMapForWeeks_: gagal membaca KalendarCuti - ' + sheetErr);
-      cutiSets = [];
     }
+  } catch (err) {
+    Logger.log('buildHolidayDescriptionMapForWeeks_: Ralat memproses senarai cuti - ' + err.toString());
+    cutiSets = [];
   }
 
   if (!Array.isArray(cutiSets) || cutiSets.length === 0) {
@@ -184,6 +171,8 @@ function buildEffectiveScheduleLookupForRekod_(rawSchedules, teacherEmail) {
 
     if (typeof dayIdx !== 'undefined' && dayIdx >= 0 && dayIdx <= 6) {
       groups[key].slots[dayIdx].push({
+        id: String(row[0] || '').trim(),
+        scheduleName: String(row[2] || '').trim(),
         subject: String(row[6] || ''),
         className: String(row[7] || ''),
         time: String(row[8] || ''),
@@ -253,18 +242,31 @@ function apiGetRekodRPHData() {
       currentWeekIdx !== -1 ? Math.min(currentWeekIdx + 2, allWeeks.length - 1) : allWeeks.length - 1;
     var filteredWeeks = allWeeks.slice(0, displayLimitIdx + 1); // 0 to current+2
 
-    // 2. Dapatkan Senarai Jadual Lengkap (Raw Data) - LOAD FIRST for deriving subjects/forms
-    var schedulesRaw = [];
+    // 2. Semak kewujudan sheet peribadi guru daripada cache
+    var teacherSheetId = null;
     try {
-      var sheetJ = getTeacherSheetJadual(email);
-      if (sheetJ) {
-        // Columns: [id, email, name, start, end, day, subject, class, time, ...]
-        schedulesRaw = sheetJ.getDataRange().getValues().slice(1);
+      teacherSheetId = getTeacherSheetId(email);
+    } catch (idErr) {
+      teacherSheetId = null;
+    }
+
+    var schedulesRaw = [];
+    if (teacherSheetId) {
+      try {
+        var sheetJ = getTeacherSheetJadual(email);
+        if (sheetJ) {
+          // Columns: [id, email, name, start, end, day, subject, class, time, ...]
+          schedulesRaw = sheetJ.getDataRange().getValues().slice(1);
+        }
+      } catch (e) {
+        Logger.log('ERROR Gagal ambil data Jadual peribadi: ' + e.message);
+        Logger.log('ERROR Stack: ' + e.stack);
+        schedulesRaw = [];
       }
-    } catch (e) {
-      Logger.log('ERROR Gagal ambil data Jadual peribadi: ' + e.message);
-      Logger.log('ERROR Stack: ' + e.stack);
-      schedulesRaw = [];
+    } else {
+      if (DEBUG_LOGS_ENABLED) {
+        Logger.log('apiGetRekodRPHData: teacherSheetId tidak dijumpai dalam cache untuk ' + email);
+      }
     }
 
     // 2.5 Build Teacher Name Mapping untuk Verifier Names (cache/properties only, no master sheet access)
@@ -286,8 +288,7 @@ function apiGetRekodRPHData() {
       teacherNameByEmail = {};
     }
 
-    // 3. Dapatkan Senarai Mata Pelajaran & Tingkatan DARI JADUAL GURU (not container)
-    // This avoids container sheet permission issues for regular users
+    // 3. Dapatkan Senarai Mata Pelajaran & Tingkatan DARI JADUAL GURU (dengan fallback ke Robust Cache)
     var dynamicSubjects = [];
     var dynamicClasses = [];
 
@@ -312,16 +313,51 @@ function apiGetRekodRPHData() {
         }
       });
 
+      // Fallback ke Robust Cache jika tiada jadual guru lagi
+      if (dynamicSubjects.length === 0 && typeof robustCacheGet === 'function') {
+        var mataPelajaranMap = robustCacheGet(CACHE_KEY_SUBJECT_CONFIG);
+        if (mataPelajaranMap) {
+          Object.keys(mataPelajaranMap).forEach(function (key) {
+            var subjectName = '';
+            if (key && key.indexOf('|') !== -1) {
+              subjectName = String(key).split('|')[0];
+            } else if (key && key.indexOf('_') !== -1) {
+              subjectName = String(key).split('_')[0];
+            } else {
+              subjectName = String(key);
+            }
+            var s = String(subjectName || '').trim();
+            if (s && !seenS[s]) {
+              seenS[s] = true;
+              dynamicSubjects.push(s);
+            }
+          });
+        }
+      }
+
+      if (dynamicClasses.length === 0 && typeof robustCacheGet === 'function') {
+        var classList = robustCacheGet(CACHE_KEY_CLASS_LIST);
+        if (Array.isArray(classList)) {
+          classList.forEach(function (c) {
+            var cName = String(c || '').trim();
+            if (cName && !seenF[cName]) {
+              seenF[cName] = true;
+              dynamicClasses.push(cName);
+            }
+          });
+        }
+      }
+
       dynamicSubjects.sort();
       dynamicClasses.sort();
 
       if (DEBUG_LOGS_ENABLED) {
         Logger.log(
-          'DEBUG: Extracted from schedule - Subjects: ' + dynamicSubjects.length + ', Forms: ' + dynamicClasses.length,
+          'DEBUG: Extracted from schedule/cache - Subjects: ' + dynamicSubjects.length + ', Forms: ' + dynamicClasses.length,
         );
       }
     } catch (e) {
-      Logger.log('ERROR Gagal mengekstrak senarai mata pelajaran dari jadual: ' + e.message);
+      Logger.log('ERROR Gagal mengekstrak senarai mata pelajaran: ' + e.message);
       // Use empty arrays as fallback
       dynamicSubjects = [];
       dynamicClasses = [];
@@ -329,16 +365,18 @@ function apiGetRekodRPHData() {
 
     // 4. Dapatkan Data RPH Peribadi (Dari Private Sheet)
     var teacherRPHRaw = [];
-    try {
-      var sheetRPH = getTeacherSheetRPH(email);
-      if (sheetRPH) {
-        var allRPHData = sheetRPH.getDataRange().getValues();
-        teacherRPHRaw = allRPHData.slice(1);
+    if (teacherSheetId) {
+      try {
+        var sheetRPH = getTeacherSheetRPH(email);
+        if (sheetRPH) {
+          var allRPHData = sheetRPH.getDataRange().getValues();
+          teacherRPHRaw = allRPHData.slice(1);
+        }
+      } catch (e) {
+        Logger.log('ERROR Gagal ambil data RPH peribadi: ' + e.message);
+        Logger.log('ERROR Stack: ' + e.stack);
+        teacherRPHRaw = [];
       }
-    } catch (e) {
-      Logger.log('ERROR Gagal ambil data RPH peribadi: ' + e.message);
-      Logger.log('ERROR Stack: ' + e.stack);
-      teacherRPHRaw = [];
     }
 
     // 4. Transform Data RPH ke dalam Grid Mingguan
@@ -424,6 +462,7 @@ function apiGetRekodRPHData() {
       // Ensure all values are primitive types (strings, numbers, booleans)
       var rphEntry = {
         id: String(r[0] || ''),
+        id_jadual: String(r[1] || '').trim(),
         date: String(dateStr || ''),
         subject: String(r[4] || ''),
         className: String(r[5] || ''),
@@ -449,6 +488,7 @@ function apiGetRekodRPHData() {
     // Google Apps Script's automatic serialization can fail with complex nested structures
     try {
       var jsonStr = JSON.stringify({
+        success: true,
         weeks: filteredWeeks,
         currentWeek: allWeeks[currentWeekIdx] ? allWeeks[currentWeekIdx].value : '',
         rphData: rphByWeek,
@@ -456,6 +496,7 @@ function apiGetRekodRPHData() {
         subjects: dynamicSubjects,
         forms: dynamicClasses,
         holidayDescriptions: holidayDescriptions,
+        hasTeacherSheet: !!teacherSheetId,
       });
 
       var result = JSON.parse(jsonStr);
@@ -468,6 +509,7 @@ function apiGetRekodRPHData() {
       console.error('ERROR: Failed to serialize result: ' + serializeError.toString());
       // Fallback: Return minimal data
       return {
+        success: false,
         weeks: filteredWeeks,
         currentWeek: allWeeks[currentWeekIdx] ? allWeeks[currentWeekIdx].value : '',
         rphData: {}, // Return empty rphData if serialization fails
@@ -475,13 +517,14 @@ function apiGetRekodRPHData() {
         subjects: dynamicSubjects,
         forms: dynamicClasses,
         holidayDescriptions: holidayDescriptions,
-        error: 'Serialization failed: ' + serializeError.toString(),
+        error: 'Ralat serialisasi: ' + serializeError.toString(),
       };
     }
   } catch (error) {
     console.error('ERROR in apiGetRekodRPHData: ' + error.toString());
     console.error('ERROR Stack: ' + error.stack);
     return {
+      success: false,
       weeks: [],
       currentWeek: '',
       rphData: {},
@@ -764,6 +807,13 @@ function apiGetTeacherSchedulesForAssignment() {
       };
     }
 
+    if (!sheetJadual) {
+      return {
+        success: true,
+        data: [],
+      };
+    }
+
     var jadualData = sheetJadual.getDataRange().getValues();
     var schedules = [];
 
@@ -994,6 +1044,68 @@ function apiDeleteOrphanedEntry(payloadJson) {
     return {
       success: true,
       message: 'Entri RPH berjaya dipadam',
+    };
+  } catch (error) {
+    return {
+      success: false,
+      message: error.toString(),
+    };
+  }
+}
+
+/**
+ * Padam entri RPH daripada private sheet guru dan jadualkan pemadaman dalam Master/Container sheet secara queue.
+ *
+ * @param {string} payloadJson - JSON with { entryId, weekValue, confirmed: true }
+ * @returns {object} { success, message, queueResult }
+ */
+function apiDeleteRphEntry(payloadJson) {
+  try {
+    var payload = JSON.parse(payloadJson);
+    var entryId = String(payload.entryId || '').trim();
+    var confirmed = payload.confirmed === true;
+    var weekValue = String(payload.weekValue || '').trim();
+
+    if (!entryId || !confirmed) {
+      return {
+        success: false,
+        message: 'Pengesahan dan ID RPH diperlukan.',
+      };
+    }
+
+    var email = Session.getActiveUser().getEmail();
+
+    // 1. Padam dari sheet peribadi guru
+    var sheetRPH;
+    try {
+      sheetRPH = getTeacherSheetRPH(email);
+    } catch (e) {
+      return {
+        success: false,
+        message: 'Gagal mengakses sheet peribadi: ' + e.toString(),
+      };
+    }
+
+    var rphData = sheetRPH.getDataRange().getValues();
+    var rowToDelete = -1;
+    for (var i = 1; i < rphData.length; i++) {
+      if (String(rphData[i][0]).trim() === entryId) {
+        rowToDelete = i + 1; // Google Sheets is 1-indexed
+        break;
+      }
+    }
+
+    if (rowToDelete !== -1) {
+      sheetRPH.deleteRow(rowToDelete);
+    }
+
+    // 2. Queue pemadaman ke Master/Container sheet
+    var queueResult = queueRphDelete(email, entryId, weekValue);
+
+    return {
+      success: true,
+      message: 'Entri RPH berjaya dipadam dari rekod peribadi dan dijadualkan untuk dipadam dari sistem induk.',
+      queueResult: queueResult,
     };
   } catch (error) {
     return {

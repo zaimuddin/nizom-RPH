@@ -32,18 +32,34 @@
       font-family: 'Inter', sans-serif;
     }
 
+    /* Scrollbar Standard */
+    * {
+      scrollbar-width: auto;
+      scrollbar-color: #94a3b8 #f1f5f9;
+    }
+
     .custom-scrollbar::-webkit-scrollbar {
-      width: 10px;
-      height: 10px;
+      width: 14px;
+      height: 14px;
     }
 
     .custom-scrollbar::-webkit-scrollbar-thumb {
-      background: #cbd5e1;
-      border-radius: 999px;
+      background: #94a3b8;
+      border-radius: 7px;
+      border: 2px solid #f1f5f9;
+    }
+
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: #64748b;
+    }
+
+    .custom-scrollbar::-webkit-scrollbar-thumb:active {
+      background: #475569;
     }
 
     .custom-scrollbar::-webkit-scrollbar-track {
       background: #f1f5f9;
+      border-radius: 7px;
     }
 
     .drag-over-ring {
@@ -204,6 +220,15 @@
     :root[data-nizom-theme='gelap'] .page-panitia .custom-scrollbar::-webkit-scrollbar-thumb,
     :root[data-nizom-theme='dark'] .page-panitia .custom-scrollbar::-webkit-scrollbar-thumb {
       background: #475569;
+      border: 2px solid #0b1220;
+    }
+
+    :root[data-nizom-theme='charcoal'] .page-panitia .custom-scrollbar::-webkit-scrollbar-thumb:hover,
+    :root[data-nizom-theme='midnight'] .page-panitia .custom-scrollbar::-webkit-scrollbar-thumb:hover,
+    :root[data-nizom-theme='obsidian'] .page-panitia .custom-scrollbar::-webkit-scrollbar-thumb:hover,
+    :root[data-nizom-theme='gelap'] .page-panitia .custom-scrollbar::-webkit-scrollbar-thumb:hover,
+    :root[data-nizom-theme='dark'] .page-panitia .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: #64748b;
     }
 
     :root[data-nizom-theme='charcoal'] .page-panitia .custom-scrollbar::-webkit-scrollbar-track,
@@ -212,6 +237,7 @@
     :root[data-nizom-theme='gelap'] .page-panitia .custom-scrollbar::-webkit-scrollbar-track,
     :root[data-nizom-theme='dark'] .page-panitia .custom-scrollbar::-webkit-scrollbar-track {
       background: #0b1220;
+      border-radius: 7px;
     }
 
     :root[data-nizom-theme='charcoal'] .page-panitia .bg-white\/95,
@@ -390,6 +416,7 @@
       useState,
       useCallback,
     } = React;
+    const { createPortal } = ReactDOM || window.ReactDOM || {};
 
     const html = htm.bind(React.createElement);
 
@@ -397,6 +424,206 @@
     const APP_URL = appConfig ? appConfig.getAttribute('data-app-url') : '#';
     const NAMA_SEKOLAH = appConfig ? appConfig.getAttribute('data-nama-sekolah') : '';
     const URL_PROFIL = `${APP_URL}?page=profil`;
+
+    // --- SWEETALERT2 LOADING & OVERLAY UTILITIES ---
+    const SWAL_OVERLAY_Z_INDEX = 110000;
+    let activeSwalLoadingTimeout = null;
+
+    const formatSwalTitle = (title) => {
+      if (typeof title !== 'string') return title;
+      const trimmed = title.trim();
+      if (/^Memulakan\s*<br\s*\/?>/i.test(trimmed) && !trimmed.startsWith('<span')) {
+        return trimmed.replace(/^Memulakan\s*<br\s*\/?>\s*/i, '<span style="font-size: 0.75em; font-weight: 500; opacity: 0.85; display: block; line-height: 1.25;">Memulakan</span><span style="font-size: 1.05em; font-weight: 700; display: block; margin-top: 4px;">') + '</span>';
+      }
+      return title;
+    };
+
+    const ensureSwalTitleSupport = () => {
+      if (typeof Swal !== 'undefined' && !Swal._titleHtmlPatched) {
+        const originalFire = Swal.fire.bind(Swal);
+        const originalUpdate = Swal.update.bind(Swal);
+        Swal.fire = function(...args) {
+          if (args.length === 1 && typeof args[0] === 'object' && args[0] !== null) {
+            const opts = { ...args[0] };
+            const rawTitle = opts.titleHtml !== undefined ? opts.titleHtml : opts.title;
+            if (rawTitle !== undefined) {
+              opts.title = formatSwalTitle(rawTitle);
+            }
+            return originalFire(opts);
+          }
+          if (args.length > 0 && typeof args[0] === 'string') {
+            args[0] = formatSwalTitle(args[0]);
+          }
+          return originalFire(...args);
+        };
+        Swal.update = function(params) {
+          if (typeof params === 'object' && params !== null) {
+            const opts = { ...params };
+            const rawTitle = opts.titleHtml !== undefined ? opts.titleHtml : opts.title;
+            if (rawTitle !== undefined) {
+              opts.title = formatSwalTitle(rawTitle);
+            }
+            return originalUpdate(opts);
+          }
+          return originalUpdate(params);
+        };
+        Swal._titleHtmlPatched = true;
+      }
+    };
+    ensureSwalTitleSupport();
+
+    const fireOverlaySafeSwal = (options = {}) => {
+      ensureSwalTitleSupport();
+      const { didOpen: userDidOpen, didClose: userDidClose, titleHtml, ...restOptions } = options;
+      const rawTitle = titleHtml !== undefined ? titleHtml : restOptions.title;
+      const finalTitle = formatSwalTitle(rawTitle);
+      return Swal.fire({
+        ...restOptions,
+        title: finalTitle,
+        didOpen: (popup) => {
+          try {
+            const container = Swal.getContainer();
+            if (container) {
+              container.style.zIndex = String(SWAL_OVERLAY_Z_INDEX);
+            }
+            if (popup) {
+              popup.style.zIndex = String(SWAL_OVERLAY_Z_INDEX + 1);
+            }
+          } catch (e) {
+            console.warn('Gagal menetapkan z-index SweetAlert2:', e);
+          }
+          if (typeof userDidOpen === 'function') {
+            userDidOpen(popup);
+          }
+        },
+        didClose: (popup) => {
+          if (activeSwalLoadingTimeout) {
+            clearTimeout(activeSwalLoadingTimeout);
+            activeSwalLoadingTimeout = null;
+          }
+          if (typeof userDidClose === 'function') {
+            userDidClose(popup);
+          }
+        }
+      });
+    };
+
+    const showImmediateLoading = ({
+      title = 'Memuatkan...',
+      titleHtml,
+      html = 'Sila tunggu sebentar...',
+      timeoutMs = 35000,
+      onTimeout = null
+    } = {}) => {
+      if (activeSwalLoadingTimeout) {
+        clearTimeout(activeSwalLoadingTimeout);
+        activeSwalLoadingTimeout = null;
+      }
+
+      const chosenTitle = titleHtml !== undefined ? titleHtml : title;
+      fireOverlaySafeSwal({
+        title: chosenTitle,
+        html: html,
+        allowOutsideClick: false,
+        allowEscapeKey: false,
+        showConfirmButton: false,
+        didOpen: (popup) => {
+          Swal.showLoading();
+          if (timeoutMs > 0) {
+            activeSwalLoadingTimeout = setTimeout(() => {
+              activeSwalLoadingTimeout = null;
+              if (Swal.isVisible()) {
+                Swal.close();
+                fireOverlaySafeSwal({
+                  icon: 'warning',
+                  title: 'Masa Pemuatan Tamat',
+                  text: 'Operasi mengambil masa terlalu lama. Sila semak sambungan internet anda atau muat semula halaman.'
+                });
+              }
+              if (typeof onTimeout === 'function') {
+                try { onTimeout(); } catch (err) { console.error('onTimeout error:', err); }
+              }
+            }, timeoutMs);
+          }
+        }
+      });
+    };
+
+    const updateLoadingStage = (title, html) => {
+      ensureSwalTitleSupport();
+      if (Swal.isVisible()) {
+        const titleVal = typeof title === 'object' && title !== null ? (title.titleHtml || title.title) : title;
+        Swal.update({
+          title: formatSwalTitle(titleVal),
+          html: html
+        });
+      }
+    };
+
+    const closeLoadingDialog = () => {
+      if (activeSwalLoadingTimeout) {
+        clearTimeout(activeSwalLoadingTimeout);
+        activeSwalLoadingTimeout = null;
+      }
+      if (Swal.isVisible()) {
+        Swal.close();
+      }
+    };
+
+    const showConfirmationLoader = ({
+      title = 'Adakah anda pasti?',
+      text = '',
+      html = '',
+      icon = 'warning',
+      confirmButtonText = 'Ya, Teruskan',
+      confirmButtonColor = '#3b82f6',
+      cancelButtonText = 'Batal',
+      cancelButtonColor = '#6b7280',
+      preConfirmAsync = async () => true,
+      successMessage = '',
+      onSuccess = null
+    } = {}) => {
+      return fireOverlaySafeSwal({
+        title: title,
+        text: text,
+        html: html,
+        icon: icon,
+        showCancelButton: true,
+        confirmButtonColor: confirmButtonColor,
+        cancelButtonColor: cancelButtonColor,
+        confirmButtonText: confirmButtonText,
+        cancelButtonText: cancelButtonText,
+        showLoaderOnConfirm: true,
+        allowOutsideClick: () => !Swal.isLoading(),
+        allowEscapeKey: () => !Swal.isLoading(),
+        preConfirm: async () => {
+          try {
+            const res = await preConfirmAsync();
+            return res;
+          } catch (err) {
+            const msg = (err && err.message) ? err.message : String(err || 'Operasi gagal.');
+            Swal.showValidationMessage(msg);
+            return false;
+          }
+        }
+      }).then((result) => {
+        if (result.isConfirmed) {
+          if (successMessage) {
+            fireOverlaySafeSwal({
+              title: 'Berjaya',
+              text: successMessage,
+              icon: 'success',
+              timer: 2000,
+              showConfirmButton: false
+            });
+          }
+          if (typeof onSuccess === 'function') {
+            onSuccess(result.value);
+          }
+        }
+        return result;
+      });
+    };
 
     const languageOptions = [
       { label: 'BM', value: 'BM', prompt: 'Bahasa Melayu (Malaysia)', dir: 'ltr' },
@@ -582,7 +809,25 @@
         case 'SET_EDITING_DRAFT':
           return { ...state, editingSubjectDraft: action.payload || '' };
         case 'SET_SELECTED_SUBJECT':
-          return { ...state, selectedSubject: action.payload || '', forms: [] };
+          return {
+            ...state,
+            selectedSubject: action.payload || '',
+            forms: [],
+            perkaraJsonMetaByForm: {},
+            perkaraSourceMetaByForm: {},
+            perkaraDraftByForm: {},
+            perkaraProcessStatusByForm: {},
+            perkaraLoadingByForm: {},
+            perkaraLoadingTypeByForm: {},
+            savingByForm: {},
+            showPerkaraModal: false,
+            activePerkaraFormKey: '',
+          };
+        case 'SET_ALL_PERKARA_JSON_META':
+          return {
+            ...state,
+            perkaraJsonMetaByForm: action.payload || {},
+          };
         case 'SET_FORMS':
           return { ...state, forms: action.payload || [] };
         case 'SET_LOADING_SUBJECT':
@@ -726,8 +971,8 @@
       return html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" /><path d="M17 21v-8H7v8" /><path d="M7 3v5h8V3" /></svg>`;
     }
 
-    function IconPencil({ size = 14 }) {
-      return html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" /><path d="m15 5 4 4" /></svg>`;
+    function IconPencil({ size = 14, className = '', style = null }) {
+      return html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className} style=${style}><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" /><path d="m15 5 4 4" /></svg>`;
     }
 
     function IconTrash({ size = 14 }) {
@@ -754,15 +999,89 @@
       return html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 14v1a3 3 0 0 0 3 3h10" /><path d="m14 21 3-3-3-3" /><path d="M20 10V9a3 3 0 0 0-3-3H7" /><path d="m10 3-3 3 3 3" /></svg>`;
     }
 
+    function IconSplit({ size = 14 }) {
+      return html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M16 3h5v5"/><path d="M8 3H3v5"/><path d="M12 22v-8.3a4 4 0 0 0-1.172-2.872L3 3"/><path d="m15 9 6-6"/></svg>`;
+    }
+
+    function IconMergeList({ size = 14, className = '', style = null }) {
+      return html`
+        <svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className} style=${style}>
+          <path d="M9 6h12" />
+          <path d="M9 12h12" />
+          <path d="M9 18h12" />
+          <path d="M4 6v12" />
+          <path d="m2 12 2 2 2-2" />
+        </svg>
+      `;
+    }
+
+    function IconGripVertical({ size = 14, className = '', style = null }) {
+      return html`
+        <svg width=${size} height=${size} viewBox="0 0 24 24" fill="currentColor" className=${className} style=${style}>
+          <circle cx="9" cy="5" r="1.5" />
+          <circle cx="9" cy="12" r="1.5" />
+          <circle cx="9" cy="19" r="1.5" />
+          <circle cx="15" cy="5" r="1.5" />
+          <circle cx="15" cy="12" r="1.5" />
+          <circle cx="15" cy="19" r="1.5" />
+        </svg>
+      `;
+    }
+
+    function flattenObjectToFlatArray(obj) {
+      if (!obj || typeof obj !== 'object') {
+        return (obj !== null && obj !== undefined && String(obj).trim() !== '') ? [String(obj)] : [];
+      }
+      if (Array.isArray(obj)) {
+        let list = [];
+        obj.forEach((item) => {
+          if (typeof item === 'object' && item !== null) {
+            list = list.concat(flattenObjectToFlatArray(item));
+          } else if (item !== undefined && item !== null && String(item).trim() !== '') {
+            list.push(typeof item === 'string' ? item : String(item));
+          }
+        });
+        return list;
+      }
+
+      let keys = [];
+      if (Array.isArray(obj._order) && obj._order.length > 0) {
+        const set = new Set(obj._order);
+        keys = obj._order.filter((k) => k !== '_order' && k in obj).concat(
+          Object.keys(obj).filter((k) => k !== '_order' && !set.has(k))
+        );
+      } else {
+        keys = Object.keys(obj).filter((k) => k !== '_order');
+      }
+
+      let result = [];
+      keys.forEach((k) => {
+        const val = obj[k];
+        if (Array.isArray(val)) {
+          val.forEach((item) => {
+            if (typeof item === 'object' && item !== null) {
+              result = result.concat(flattenObjectToFlatArray(item));
+            } else if (item !== undefined && item !== null && String(item).trim() !== '') {
+              result.push(typeof item === 'string' ? item : String(item));
+            }
+          });
+        } else if (val && typeof val === 'object') {
+          result = result.concat(flattenObjectToFlatArray(val));
+        } else if (val !== undefined && val !== null && String(val).trim() !== '') {
+          result.push(typeof val === 'string' ? val : String(val));
+        }
+      });
+      return result;
+    }
+
     function fireToast(icon, title) {
-      Swal.fire({
+      fireOverlaySafeSwal({
         toast: true,
         position: 'top-end',
         timer: 2200,
         showConfirmButton: false,
         icon,
         title,
-        zIndex: 110000,
       });
     }
 
@@ -780,17 +1099,18 @@
     }
 
     function unwrapPanitiaRelayResult(res) {
-      const root = res && typeof res === 'object' ? res : {};
-      if (
-        root &&
-        typeof root.success === 'boolean' &&
-        root.data &&
-        typeof root.data === 'object' &&
-        typeof root.data.success === 'boolean'
+      let current = res && typeof res === 'object' ? res : {};
+      while (
+        current &&
+        typeof current === 'object' &&
+        typeof current.success === 'boolean' &&
+        current.data &&
+        typeof current.data === 'object' &&
+        typeof current.data.success === 'boolean'
       ) {
-        return root.data;
+        current = current.data;
       }
-      return root;
+      return current;
     }
 
     function mapSubjectDetails(details) {
@@ -971,10 +1291,13 @@
     }
 
     function reorderObjectByKeys(sourceObj, nextKeys) {
-      return nextKeys.reduce((acc, keyName) => {
+      const cleanKeys = (nextKeys || []).filter((k) => k !== '_order');
+      const res = cleanKeys.reduce((acc, keyName) => {
         acc[keyName] = sourceObj[keyName];
         return acc;
       }, {});
+      res._order = cleanKeys;
+      return res;
     }
 
     function IconChevronUp({ size = 12 }) {
@@ -989,15 +1312,23 @@
       return html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" /></svg>`;
     }
 
-    function LanguageDropdown({ value, onChange, options }) {
+    function LanguageDropdown({ value, onChange, options, onOpenChange }) {
       const [isOpen, setIsOpen] = useState(false);
       const selectedOption = options.find(opt => opt.value === value) || options[0];
       const dropdownRef = useRef(null);
 
+      const toggleOpen = (next) => {
+        const val = typeof next === 'boolean' ? next : !isOpen;
+        setIsOpen(val);
+        if (typeof onOpenChange === 'function') {
+          onOpenChange(val);
+        }
+      };
+
       useEffect(() => {
         function handleClickOutside(event) {
           if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
-            setIsOpen(false);
+            toggleOpen(false);
           }
         }
 
@@ -1008,29 +1339,34 @@
       }, [isOpen]);
 
       return html`
-        <div ref=${dropdownRef} className="relative z-10">
+        <div ref=${dropdownRef} className=${`relative ${isOpen ? 'z-50' : 'z-10'}`}>
           <button
-            onClick=${() => setIsOpen(!isOpen)}
-            className="px-2 py-1 rounded-lg border border-slate-300 text-xs font-semibold bg-white hover:bg-slate-50 text-left flex items-center justify-between gap-2 min-w-[100px] w-full sm:w-auto"
+            type="button"
+            onClick=${() => toggleOpen(!isOpen)}
+            className="px-2.5 py-1 rounded-lg border border-slate-300 text-xs font-semibold bg-white hover:bg-slate-50 text-left flex items-center justify-between gap-2 min-w-[110px] w-full sm:w-auto shadow-xs transition-colors"
           >
-            <span className="truncate">${selectedOption.label}</span>
-            <span className="flex-shrink-0"><${isOpen ? IconChevronUp : IconChevronDown} size=${12} /></span>
+            <span className="truncate font-bold text-slate-800">${selectedOption.label}</span>
+            <span className="flex-shrink-0 text-slate-500"><${isOpen ? IconChevronUp : IconChevronDown} size=${12} /></span>
           </button>
 
           ${isOpen ? html`
-            <div className="absolute top-full left-0 mt-1 z-50 w-full sm:min-w-[220px] max-w-[280px] bg-white border border-slate-300 rounded-lg shadow-lg">
-              <div className="max-h-[240px] overflow-y-auto">
+            <div className="absolute top-full left-0 mt-1.5 z-50 w-full sm:min-w-[240px] max-w-[290px] bg-white border border-slate-300 rounded-xl shadow-2xl ring-1 ring-black/10 overflow-hidden">
+              <div className="max-h-[260px] overflow-y-auto custom-scrollbar divide-y divide-slate-100">
                 ${options.map(opt => html`
                   <button
                     key=${opt.value}
+                    type="button"
                     onClick=${() => {
-          onChange(opt.value);
-          setIsOpen(false);
-        }}
-                    className="w-full text-left px-3 py-2 text-xs font-semibold hover:bg-slate-100 border-b border-slate-100 last:border-b-0 flex flex-col gap-0.5"
+                      onChange(opt.value);
+                      toggleOpen(false);
+                    }}
+                    className=${`w-full text-left px-3 py-2 text-xs font-semibold hover:bg-teal-50 transition-colors flex flex-col gap-0.5 ${opt.value === value ? 'bg-teal-50/70 border-l-2 border-teal-600 font-bold text-teal-900' : 'text-slate-800'}`}
                   >
-                    <div className="font-bold">${opt.label}</div>
-                    <div className="text-slate-600 text-[10px]">${opt.prompt}</div>
+                    <div className="flex items-center justify-between">
+                      <span className="font-bold">${opt.label}</span>
+                      ${opt.value === value ? html`<span className="text-[10px] text-teal-600 font-bold">✓ Dipilih</span>` : null}
+                    </div>
+                    <div className="text-slate-500 text-[10px] font-normal leading-tight">${opt.prompt}</div>
                   </button>
                 `)}
               </div>
@@ -1081,6 +1417,529 @@
       `;
     }
 
+    function SeparationModal({
+      isOpen,
+      nodeKey,
+      items = [],
+      languageMeta,
+      onClose,
+      onConfirm,
+    }) {
+      const [charCount, setCharCount] = useState(5);
+      const [activeTab, setActiveTab] = useState('prefix'); // 'prefix' | 'regex'
+      const [regexPattern, setRegexPattern] = useState('^([A-Za-z]+\\s*\\d+(\\.\\d+)?)');
+      const [regexError, setRegexError] = useState('');
+      const [sequentialMode, setSequentialMode] = useState(true);
+      const [collapsedGroups, setCollapsedGroups] = useState({});
+      const [searchQuery, setSearchQuery] = useState('');
+
+      const safeItems = useMemo(() => (Array.isArray(items) ? items : []), [items]);
+
+      const compiledRegex = useMemo(() => {
+        if (activeTab !== 'regex') {
+          setRegexError('');
+          return null;
+        }
+        if (!regexPattern.trim()) {
+          setRegexError('Sila masukkan pola Regex.');
+          return null;
+        }
+        try {
+          const r = new RegExp(regexPattern.trim());
+          setRegexError('');
+          return r;
+        } catch (e) {
+          setRegexError(e.message || 'Pola Regex tidak sah');
+          return null;
+        }
+      }, [activeTab, regexPattern]);
+
+      const { groups, hasDuplicates, resultObject } = useMemo(() => {
+        if (safeItems.length === 0) return { groups: [], hasDuplicates: false, resultObject: {} };
+
+        const count = Math.max(1, parseInt(charCount, 10) || 5);
+        const rawGroups = [];
+
+        const extractPrefix = (item) => {
+          const str = typeof item === 'string' ? item.trim() : (item !== null && item !== undefined ? String(item).trim() : '');
+          if (!str) return '(Kosong)';
+
+          if (activeTab === 'regex') {
+            if (!compiledRegex) {
+              return '(Pola Regex Tidak Sah)';
+            }
+            const match = str.match(compiledRegex);
+            if (match) {
+              const matchedText = (match[1] !== undefined && match[1] !== null ? match[1] : match[0]) || '';
+              // Padamkan titik di hujung jika ada
+              const cleaned = matchedText.trim().replace(/\.+$/, '').trim();
+              return cleaned || matchedText.trim() || '(Padanan Kosong)';
+            }
+            return '(Tiada Padanan)';
+          } else {
+            // 'prefix' mode
+            const sliced = str.slice(0, count).trim();
+            // Padamkan titik di hujung jika ada
+            const cleaned = sliced.replace(/\.+$/, '').trim();
+            return cleaned || sliced || '(Kosong)';
+          }
+        };
+
+        if (sequentialMode) {
+          let current = null;
+          safeItems.forEach((item) => {
+            const rawPrefix = extractPrefix(item);
+            if (current && current.rawPrefix === rawPrefix) {
+              current.items.push(item);
+            } else {
+              current = { rawPrefix, items: [item] };
+              rawGroups.push(current);
+            }
+          });
+        } else {
+          const map = new Map();
+          safeItems.forEach((item) => {
+            const rawPrefix = extractPrefix(item);
+            if (!map.has(rawPrefix)) {
+              const g = { rawPrefix, items: [] };
+              map.set(rawPrefix, g);
+              rawGroups.push(g);
+            }
+            map.get(rawPrefix).items.push(item);
+          });
+        }
+
+        const titleCounts = {};
+        let duplicateFound = false;
+        const computedGroups = rawGroups.map((g) => {
+          // Pastikan tiada titik di hujung tajuk
+          const base = g.rawPrefix.replace(/\.+$/, '').trim() || g.rawPrefix;
+          titleCounts[base] = (titleCounts[base] || 0) + 1;
+          let title = base;
+          if (titleCounts[base] > 1) {
+            duplicateFound = true;
+            title = `${base} (${titleCounts[base]})`;
+          }
+          return {
+            title,
+            rawPrefix: base,
+            items: g.items,
+          };
+        });
+
+        const resObj = {};
+        computedGroups.forEach((g) => {
+          resObj[g.title] = g.items;
+        });
+        resObj._order = computedGroups.map((g) => g.title);
+
+        return { groups: computedGroups, hasDuplicates: duplicateFound, resultObject: resObj };
+      }, [safeItems, charCount, sequentialMode, activeTab, compiledRegex]);
+
+      if (!isOpen) return null;
+
+      const toggleGroup = (title) => {
+        setCollapsedGroups((prev) => ({ ...prev, [title]: !prev[title] }));
+      };
+
+      const expandAll = () => setCollapsedGroups({});
+      const collapseAll = () => {
+        const next = {};
+        groups.forEach((g) => { next[g.title] = true; });
+        setCollapsedGroups(next);
+      };
+
+      const handleConfirm = () => {
+        if (groups.length === 0) return;
+        onConfirm(resultObject);
+      };
+
+      const filteredGroups = groups.filter((g) => {
+        if (!searchQuery.trim()) return true;
+        const q = searchQuery.toLowerCase();
+        if (g.title.toLowerCase().includes(q)) return true;
+        return g.items.some((it) => String(it).toLowerCase().includes(q));
+      });
+
+      const modalContent = html`
+        <div className="fixed inset-0 z-[110] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
+          <div className="w-full max-w-3xl max-h-[90vh] bg-white rounded-2xl border border-slate-200 shadow-2xl flex flex-col overflow-hidden">
+
+            <!-- Modal Header -->
+            <div className="px-5 py-4 border-b border-slate-200 bg-slate-50/80 flex items-start justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-700 flex items-center justify-center flex-shrink-0 shadow-xs">
+                  <${IconSplit} size=${18} />
+                </div>
+                <div>
+                  <h3 className="text-base sm:text-lg font-black text-slate-900 leading-tight">Buat Kelompok Item Perkara RPH</h3>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Menyatukan item dalam <span className="font-bold text-slate-700 font-mono">${nodeKey}</span> (${safeItems.length} item) ke dalam kelompok tertentu.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick=${onClose}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 transition-colors"
+                title="Tutup"
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+              </button>
+            </div>
+
+            <!-- Modal Body -->
+            <div className="p-4 sm:p-5 overflow-y-auto custom-scrollbar flex-1 space-y-4">
+
+              <!-- Tabbed Control Card -->
+              <div className="p-4 rounded-xl border border-indigo-100 bg-indigo-50/40 space-y-3">
+
+                <!-- Navigation Tabs -->
+                <div className="flex border-b border-indigo-200/80 gap-1 pb-1">
+                  <button
+                    type="button"
+                    onClick=${() => setActiveTab('prefix')}
+                    className=${`px-3 py-1.5 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 ${activeTab === 'prefix' ? 'bg-indigo-600 text-white shadow-xs' : 'bg-white/80 text-slate-600 hover:bg-white hover:text-indigo-700 border border-slate-200'}`}
+                  >
+                    <span>Cara Teks Awalan</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick=${() => setActiveTab('regex')}
+                    className=${`px-3 py-1.5 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 ${activeTab === 'regex' ? 'bg-indigo-600 text-white shadow-xs' : 'bg-white/80 text-slate-600 hover:bg-white hover:text-indigo-700 border border-slate-200'}`}
+                  >
+                    <span>Cara Lanjutan</span>
+                    <span className=${`text-[9px] px-1.5 py-0.2 rounded-full font-mono font-bold ${activeTab === 'regex' ? 'bg-white/20 text-white' : 'bg-indigo-100 text-indigo-800'}`}>Regex</span>
+                  </button>
+                </div>
+
+                <!-- Tab 1: Cara Teks Awalan -->
+                ${activeTab === 'prefix' ? html`
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+                    <div>
+                      <label className="text-xs font-bold text-slate-800 uppercase tracking-wider block">
+                        Jumlah Huruf Permulaan (Awalan)
+                      </label>
+                      <p className="text-[11px] text-slate-500 mt-0.5">
+                        Bermula dari huruf pertama hingga indeks pilihan untuk dijadikan nama/tajuk kelompok (titik akhir dibuang automatik).
+                      </p>
+                    </div>
+
+                    <!-- Stepper Control -->
+                    <div className="flex items-center gap-2 self-start sm:self-auto">
+                      <div className="inline-flex items-center rounded-lg border border-indigo-300 bg-white shadow-xs p-0.5">
+                        <button
+                          type="button"
+                          onClick=${() => setCharCount((c) => Math.max(1, (parseInt(c, 10) || 5) - 1))}
+                          disabled=${charCount <= 1}
+                          className="w-8 h-8 rounded-md flex items-center justify-center text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 disabled:opacity-40 disabled:hover:bg-transparent font-bold text-sm transition-colors"
+                          title="Kurangkan satu huruf"
+                        >
+                          -
+                        </button>
+                        <input
+                          type="number"
+                          min="1"
+                          max="100"
+                          value=${charCount}
+                          onChange=${(e) => setCharCount(Math.max(1, parseInt(e.target.value, 10) || 1))}
+                          className="w-12 h-8 text-center text-sm font-bold text-indigo-900 border-x border-indigo-200 focus:outline-none focus:bg-indigo-50/50"
+                        />
+                        <button
+                          type="button"
+                          onClick=${() => setCharCount((c) => (parseInt(c, 10) || 5) + 1)}
+                          className="w-8 h-8 rounded-md flex items-center justify-center text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 font-bold text-sm transition-colors"
+                          title="Tambah satu huruf"
+                        >
+                          +
+                        </button>
+                      </div>
+
+                      <!-- Quick buttons -->
+                      <div className="hidden sm:flex items-center gap-1 text-xs">
+                        ${[3, 4, 5, 6].map((num) => html`
+                          <button
+                            key=${num}
+                            type="button"
+                            onClick=${() => setCharCount(num)}
+                            className=${`px-2 py-1 rounded border text-[11px] font-semibold transition-colors ${charCount === num ? 'bg-indigo-600 border-indigo-600 text-white' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'}`}
+                          >
+                            ${num}
+                          </button>
+                        `)}
+                      </div>
+                    </div>
+                  </div>
+                ` : html`
+                  <!-- Tab 2: Cara Lanjutan (Regex) -->
+                  <div className="space-y-2.5 pt-1">
+                    <div>
+                      <label className="text-xs font-bold text-slate-800 uppercase tracking-wider block">
+                        Padanan Pola Ekspresi Regular (Regex)
+                      </label>
+                      <p className="text-[11px] text-slate-500 mt-0.5">
+                        Tulis pola Regex untuk mengekstrak nama kelompok. Kumpulan tangkapan pertama <code className="text-indigo-700 font-mono font-bold">(...)</code> atau padanan penuh dijadikan tajuk.
+                      </p>
+                    </div>
+
+                    <!-- Regex Pattern Input -->
+                    <div className="flex items-center gap-2">
+                      <div className="relative flex-1">
+                        <span className="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-xs font-mono font-bold text-slate-400">/</span>
+                        <input
+                          type="text"
+                          value=${regexPattern}
+                          onInput=${(e) => setRegexPattern(e.target.value)}
+                          placeholder="Contoh: ^([A-Za-z]+\\s*\\d+(\\.\\d+)?)"
+                          className="w-full pl-6 pr-6 py-1.5 text-xs font-mono font-semibold rounded-lg border border-indigo-200 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-slate-800"
+                        />
+                        <span className="absolute inset-y-0 right-0 pr-2.5 flex items-center pointer-events-none text-xs font-mono font-bold text-slate-400">/</span>
+                      </div>
+                      ${regexPattern ? html`
+                        <button
+                          type="button"
+                          onClick=${() => setRegexPattern('')}
+                          className="px-2 py-1.5 text-[11px] font-semibold text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded border border-slate-200 transition-colors"
+                          title="Kosongkan"
+                        >
+                          Kosongkan
+                        </button>
+                      ` : null}
+                    </div>
+
+                    ${regexError ? html`
+                      <div className="text-[11px] text-red-600 font-medium flex items-center gap-1">
+                        <span>⚠️</span>
+                        <span>Pola Regex tidak sah: ${regexError}</span>
+                      </div>
+                    ` : null}
+
+                    <!-- 3 Contoh Regex dalam penerangan ringkas saiz kecil -->
+                    <div className="pt-2 border-t border-indigo-100/70 space-y-1.5">
+                      <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
+                        3 Contoh Regex (Klik untuk terus guna):
+                      </span>
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        ${[
+                          {
+                            name: '1. Kod Standard / Unit',
+                            pattern: '^([A-Za-z]+\\\\s*\\\\d+(\\\\.\\\\d+)?)',
+                            example: 'cth: SK 1, SP 1.1, Unit 2',
+                            desc: 'Padankan huruf kod diikuti nombor standard atau unit.',
+                          },
+                          {
+                            name: '2. Nombor Sahaja',
+                            pattern: '^(\\\\d+(\\\\.\\\\d+)?)',
+                            example: 'cth: 1.1, 2.3, 4',
+                            desc: 'Padankan nombor permulaan dan pecahan perpuluhan.',
+                          },
+                          {
+                            name: '3. Sebelum Pemisah',
+                            pattern: '^([^–\\\\-:]+)',
+                            example: 'cth: Tajuk – Keterangan',
+                            desc: 'Ambil teks permulaan sebelum tanda sempang atau titik bertindih.',
+                          },
+                        ].map((ex) => html`
+                          <button
+                            key=${ex.name}
+                            type="button"
+                            onClick=${() => setRegexPattern(ex.pattern)}
+                            className=${`text-left p-2 rounded-lg border transition-all ${regexPattern === ex.pattern ? 'bg-indigo-50/90 border-indigo-500 shadow-2xs ring-1 ring-indigo-400' : 'bg-white border-slate-200 hover:border-indigo-200 hover:bg-slate-50'}`}
+                          >
+                            <div className="flex items-center justify-between gap-1 mb-0.5">
+                              <span className="text-[11px] font-bold text-slate-800 truncate">${ex.name}</span>
+                              <span className="text-[9px] font-mono px-1 py-0.2 rounded bg-indigo-50 text-indigo-700 font-bold flex-shrink-0">Guna</span>
+                            </div>
+                            <code className="block font-mono text-[10px] text-indigo-900 bg-slate-50 px-1 py-0.5 rounded border border-slate-100 my-1 truncate" title=${ex.pattern}>
+                              ${ex.pattern}
+                            </code>
+                            <p className="text-[10px] text-slate-600 leading-snug">${ex.desc}</p>
+                            <p className="text-[9px] text-slate-400 italic mt-0.5">${ex.example}</p>
+                          </button>
+                        `)}
+                      </div>
+                    </div>
+                  </div>
+                `}
+
+                <!-- Info summary badge & Mode toggle -->
+                <div className="pt-2 border-t border-indigo-100/80 flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <div className="flex items-center gap-2">
+                    <span className="px-2.5 py-1 rounded-full bg-indigo-100 text-indigo-800 font-bold text-[11px]">
+                      ${groups.length} Kelompok Terhasil
+                    </span>
+                    <span className="text-slate-500 text-[11px]">
+                      daripada ${safeItems.length} jumlah item
+                    </span>
+                  </div>
+
+                  <label className="flex items-center gap-2 cursor-pointer select-none text-[11px] font-medium text-slate-700">
+                    <input
+                      type="checkbox"
+                      checked=${sequentialMode}
+                      onChange=${(e) => setSequentialMode(e.target.checked)}
+                      className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                    />
+                    <span>Kekalkan susunan kelompok berurutan</span>
+                  </label>
+                </div>
+              </div>
+
+              <!-- Duplicate Header Warning & Tip 💡 -->
+              ${hasDuplicates ? html`
+                <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-start gap-2.5 shadow-xs">
+                  <span className="text-base leading-none mt-0.5">💡</span>
+                  <div className="space-y-1">
+                    <div className="font-bold text-amber-950">
+                      Terdapat nama/tajuk kelompok yang sama!
+                    </div>
+                    <p className="text-amber-800 leading-relaxed">
+                      Nama/tajuk kelompok yang berulang telah ditambah akhiran <code className="bg-amber-100 px-1 py-0.5 rounded font-mono font-bold">(n)</code> secara automatik (contoh: "${groups.find((g) => g.title.includes('('))?.title + ' (2)' || 'Tajuk (2)'}").
+                      Nama/tajuk kelompok ini boleh diubah semula kemudian dengan butang <strong>Tukar Nama Perkara</strong> (<${IconPencil} size=${11} className="inline mx-0.5" style=${{ display: 'inline', verticalAlign: 'middle' }} />).
+                    </p>
+                  </div>
+                </div>
+              ` : html`
+                <div className="px-3 py-2 rounded-lg bg-slate-50 border border-slate-200 text-slate-600 text-xs flex items-center gap-2">
+                  <span>💡</span>
+                  <span>
+                    Semua nama/tajuk kelompok yang dijana ini boleh diubah suai semula dengan menggunakan butang <strong>Tukar Nama Perkara</strong> (<${IconPencil} size=${11} className="inline mx-0.5" style=${{ display: 'inline', verticalAlign: 'middle' }} />).
+                  </span>
+                </div>
+              `}
+
+              <!-- Preview Header with Search & Accordion Controls -->
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1">
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-bold text-slate-700 uppercase tracking-wider">
+                    Pratonton Kelompok:
+                  </span>
+                  <div className="flex items-center gap-1 text-[11px]">
+                    <button
+                      type="button"
+                      onClick=${expandAll}
+                      className="text-indigo-600 hover:underline font-medium px-1"
+                    >
+                      Buka Semua
+                    </button>
+                    <span className="text-slate-300">·</span>
+                    <button
+                      type="button"
+                      onClick=${collapseAll}
+                      className="text-indigo-600 hover:underline font-medium px-1"
+                    >
+                      Tutup Semua
+                    </button>
+                  </div>
+                </div>
+
+                <div className="w-full sm:w-56">
+                  <input
+                    type="text"
+                    value=${searchQuery}
+                    onInput=${(e) => setSearchQuery(e.target.value)}
+                    placeholder="Cari item / tajuk..."
+                    className="w-full px-2.5 py-1 text-xs rounded-lg border border-slate-300 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                  />
+                </div>
+              </div>
+
+              <!-- Interactive Live Preview List -->
+              <div className="space-y-2.5 max-h-[380px] overflow-y-auto custom-scrollbar pr-1">
+                ${filteredGroups.length === 0 ? html`
+                  <div className="py-8 text-center text-xs text-slate-400 border border-dashed border-slate-200 rounded-xl">
+                    Tiada kelompok yang sepadan dengan carian.
+                  </div>
+                ` : filteredGroups.map((group, gIdx) => {
+                  const isCollapsed = !!collapsedGroups[group.title];
+                  const isDup = group.title !== group.rawPrefix;
+
+                  return html`
+                    <div
+                      key=${group.title + '-' + gIdx}
+                      className="rounded-xl border border-slate-200 bg-slate-50/70 overflow-hidden shadow-2xs hover:border-indigo-200 transition-colors"
+                    >
+                      <!-- Group Header Button -->
+                      <button
+                        type="button"
+                        onClick=${() => toggleGroup(group.title)}
+                        className="w-full px-3.5 py-2.5 bg-white border-b border-slate-100 flex items-center justify-between gap-3 text-left hover:bg-slate-50 transition-colors"
+                      >
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="text-xs text-slate-400 font-mono">${gIdx + 1}.</span>
+                          <span className="font-bold text-sm text-slate-800 font-mono truncate" dir=${languageMeta && languageMeta.dir}>
+                            ${group.title}
+                          </span>
+                          ${isDup ? html`
+                            <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-amber-100 text-amber-800 font-semibold flex-shrink-0">
+                              suffix (n)
+                            </span>
+                          ` : null}
+                        </div>
+
+                        <div className="flex items-center gap-2 flex-shrink-0">
+                          <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-bold">
+                            ${group.items.length} item
+                          </span>
+                          <span className="text-slate-400 text-xs font-mono">
+                            ${isCollapsed ? '▶' : '▼'}
+                          </span>
+                        </div>
+                      </button>
+
+                      <!-- Group Items -->
+                      ${!isCollapsed && html`
+                        <div className="p-2 sm:p-3 bg-slate-50/60 space-y-1.5">
+                          ${group.items.map((itemText, iIdx) => html`
+                            <div
+                              key=${iIdx}
+                              dir=${languageMeta && languageMeta.dir}
+                              className="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200/80 text-xs text-slate-700 flex items-start gap-2 shadow-2xs"
+                            >
+                              <span className="text-[10px] font-bold text-slate-400 font-mono mt-0.5 flex-shrink-0">
+                                #${iIdx + 1}
+                              </span>
+                              <span className="flex-1 break-words leading-relaxed" style=${{ fontFamily: languageMeta && languageMeta.dir === 'rtl' ? 'Calibri' : '' }}>
+                                ${String(itemText || '')}
+                              </span>
+                            </div>
+                          `)}
+                        </div>
+                      `}
+                    </div>
+                  `;
+                })}
+              </div>
+
+            </div>
+
+            <!-- Modal Footer -->
+            <div className="px-5 py-3.5 border-t border-slate-200 bg-slate-50 flex items-center justify-end gap-2.5">
+              <button
+                type="button"
+                onClick=${onClose}
+                className="px-4 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 text-xs font-bold hover:bg-slate-100 transition-colors"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                onClick=${handleConfirm}
+                disabled=${groups.length === 0}
+                className="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold shadow-xs transition-all hover:shadow disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+              >
+                <${IconSplit} size=${14} />
+                <span>Mula Kelompok</span>
+              </button>
+            </div>
+
+          </div>
+        </div>
+      `;
+
+      return createPortal ? createPortal(modalContent, document.body) : modalContent;
+    }
+
     function JsonNodeEditor({
       nodeKey,
       value,
@@ -1098,13 +1957,69 @@
       isObjectField = false,
       onRenameKey,
       existingObjectKeys = [],
+      isHighlighted = false,
+      onMergeParentObject = null,
     }) {
       const isRootNode = level === 0;
       const initialCollapsed = isRootNode ? nodeKey !== PANITIA_JSON_KEYS.OPTIONS : level > 1;
       const [collapsed, setCollapsed] = useState(initialCollapsed);
+      const [showSeparationModal, setShowSeparationModal] = useState(false);
+      const [highlightedArrIdx, setHighlightedArrIdx] = useState(null);
+      const [highlightedObjKey, setHighlightedObjKey] = useState(null);
       const nodeType = Array.isArray(value) ? 'array' : (value && typeof value === 'object' ? 'object' : 'primitive');
       const indentClass = level > 0 ? 'ml-4 border-l border-slate-200 pl-3' : '';
       const primitiveText = nodeType === 'primitive' ? prettyValue(value) : '';
+
+      const objectKeys = useMemo(() => {
+        if (!value || typeof value !== 'object' || Array.isArray(value)) return [];
+        if (Array.isArray(value._order) && value._order.length > 0) {
+          const set = new Set(value._order);
+          const rest = Object.keys(value).filter((k) => k !== '_order' && !set.has(k));
+          return value._order.filter((k) => k !== '_order' && k in value).concat(rest);
+        }
+        return Object.keys(value).filter((k) => k !== '_order');
+      }, [value]);
+
+      const highlightClass = isHighlighted
+        ? 'ring-2 ring-teal-500 border-teal-400 bg-teal-50/90 shadow-md transition-all duration-300'
+        : 'hover:border-slate-300 hover:shadow-xs transition-all duration-200';
+
+      const handleMoveArrayItem = useCallback((fromIdx, toIdx) => {
+        onReplace(moveItemInArray(value, fromIdx, toIdx));
+        setHighlightedArrIdx(toIdx);
+        setTimeout(() => setHighlightedArrIdx(null), 1200);
+      }, [value, onReplace]);
+
+      const handleMoveObjectKey = useCallback((fromIndex, toIndex) => {
+        const nextKeys = objectKeys.slice();
+        const currentKey = nextKeys[fromIndex];
+        const targetKey = nextKeys[toIndex];
+        nextKeys[fromIndex] = targetKey;
+        nextKeys[toIndex] = currentKey;
+        const reordered = reorderObjectByKeys(value, nextKeys);
+        onReplace(reordered);
+        setHighlightedObjKey(currentKey);
+        setTimeout(() => setHighlightedObjKey(null), 1200);
+      }, [value, onReplace, objectKeys]);
+
+      const handleMergeCurrentObject = useCallback(async () => {
+        const confirmResult = await Swal.fire({
+          title: 'Gabung Sebagai Satu Senarai?',
+          text: `Semua kelompok dan tajuk dalam "${nodeKey}" akan dipadamkan dan kandungannya akan digabungkan semula menjadi satu senarai (array) sahaja.`,
+          icon: 'question',
+          showCancelButton: true,
+          confirmButtonText: 'Ya, gabungkan',
+          cancelButtonText: 'Batal',
+          confirmButtonColor: '#0d9488',
+          zIndex: 110000,
+        });
+
+        if (confirmResult.isConfirmed) {
+          const flatList = flattenObjectToFlatArray(value);
+          onReplace(flatList);
+          fireToast('success', 'Kelompok berjaya digabung sebagai satu senarai.');
+        }
+      }, [nodeKey, value, onReplace]);
 
       const handleRequestRemove = useCallback(async () => {
         if (!onRemove) return;
@@ -1165,10 +2080,19 @@
 
       if (nodeType === 'primitive') {
         return html`
-          <div className=${`rounded-lg border border-slate-200 bg-white p-2 ${indentClass}`}>
+          <div className=${`rounded-lg border border-slate-200 bg-white p-2 hover:bg-slate-50/90 ${indentClass} ${highlightClass}`}>
             <div className="flex items-center justify-between gap-2 mb-1">
               <span className="text-[11px] font-bold text-slate-600">${nodeKey}</span>
               <div className="flex items-center gap-1">
+                ${isObjectField && onMergeParentObject ? html`
+                  <button
+                    type="button"
+                    onClick=${onMergeParentObject}
+                    title="Gabung Sebagai Satu Senarai"
+                    className="p-1 rounded border border-teal-200 bg-teal-50 text-teal-700 hover:bg-teal-100 hover:border-teal-300 transition-colors">
+                    <${IconMergeList} size=${11} />
+                  </button>
+                ` : null}
                 ${isObjectField && onRenameKey ? html`
                   <button
                     onClick=${handleRequestRenameKey}
@@ -1198,12 +2122,20 @@
 
       if (nodeType === 'array') {
         return html`
-          <div className=${`rounded-lg border border-slate-200 bg-slate-50 p-2 ${indentClass}`}>
+          <div className=${`rounded-lg border border-slate-200 bg-slate-50 p-2 hover:bg-slate-100/60 ${indentClass} ${highlightClass}`}>
             <div className="flex items-center justify-between gap-2">
               <button onClick=${() => setCollapsed(!collapsed)} className="text-left text-[14px] font-bold text-slate-700" style=${{ fontFamily: languageMeta.dir === 'rtl' ? 'Calibri' : '' }}>
                 <span className="inline-block text-slate-600 font-semibold">${collapsed ? '▶' : '▼'}</span> ${nodeKey} [${value.length}]
               </button>
               <div className="flex items-center gap-1">
+                ${value.length > 0 ? html`
+                  <button
+                    onClick=${() => setShowSeparationModal(true)}
+                    title="Buat Kelompok"
+                    className="p-1 rounded border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 hover:border-indigo-300 transition-colors">
+                    <${IconSplit} size=${11} />
+                  </button>
+                ` : null}
                 ${isObjectField && onRenameKey ? html`
                   <button
                     onClick=${handleRequestRenameKey}
@@ -1238,8 +2170,8 @@
             nextArray.splice(idx + 1, 0, duplicated);
             onReplace(nextArray);
           }}
-                    onMoveUp=${idx > 0 ? () => onReplace(moveItemInArray(value, idx, idx - 1)) : null}
-                    onMoveDown=${idx < value.length - 1 ? () => onReplace(moveItemInArray(value, idx, idx + 1)) : null}
+                    onMoveUp=${idx > 0 ? () => handleMoveArrayItem(idx, idx - 1) : null}
+                    onMoveDown=${idx < value.length - 1 ? () => handleMoveArrayItem(idx, idx + 1) : null}
                     onAddObjectField=${onAddObjectField}
                     onAddArrayItem=${onAddArrayItem}
                     languageMeta=${languageMeta}
@@ -1247,22 +2179,46 @@
                     isObjectField=${false}
                     onRenameKey=${null}
                     existingObjectKeys=${[]}
+                    isHighlighted=${highlightedArrIdx === idx}
+                    onMergeParentObject=${null}
                   />
                 `)}
               </div>
+            `}
+            ${showSeparationModal && html`
+              <${SeparationModal}
+                isOpen=${showSeparationModal}
+                nodeKey=${nodeKey}
+                items=${value}
+                languageMeta=${languageMeta}
+                onClose=${() => setShowSeparationModal(false)}
+                onConfirm=${(separatedObject) => {
+                  onReplace(separatedObject);
+                  setShowSeparationModal(false);
+                  fireToast('success', 'Proses kelompok item berjaya dilakukan.');
+                }}
+              />
             `}
           </div>
         `;
       }
 
-      const objectKeys = Object.keys(value || {});
       return html`
-        <div className=${`rounded-lg border border-slate-200 bg-slate-50 p-2 ${indentClass}`}>
+        <div className=${`rounded-lg border border-slate-200 bg-slate-50 p-2 hover:bg-slate-100/60 ${indentClass} ${highlightClass}`}>
           <div className="flex items-center justify-between gap-2">
             <button onClick=${() => setCollapsed(!collapsed)} className="text-left text-[14px] font-bold text-slate-700" style=${{ fontFamily: languageMeta.dir === 'rtl' ? 'Calibri' : '' }}>
               <span className="inline-block text-slate-600 font-semibold">${collapsed ? '▶' : '▼'}</span> ${nodeKey}
             </button>
             <div className="flex items-center gap-1">
+              ${level > 0 && objectKeys.length > 0 && onReplace ? html`
+                <button
+                  type="button"
+                  onClick=${handleMergeCurrentObject}
+                  title="Gabung Sebagai Satu Senarai"
+                  className="p-1 rounded border border-teal-200 bg-teal-50 text-teal-700 hover:bg-teal-100 hover:border-teal-300 transition-colors">
+                  <${IconMergeList} size=${11} />
+                </button>
+              ` : null}
               ${isObjectField && onRenameKey ? html`
                 <button
                   onClick=${handleRequestRenameKey}
@@ -1293,43 +2249,42 @@
                   onRemove=${() => {
           const nextObj = { ...value };
           delete nextObj[keyName];
+          if (Array.isArray(value._order)) {
+            nextObj._order = value._order.filter((k) => k !== keyName && k !== '_order');
+          }
           onReplace(nextObj);
         }}
                   onDuplicate=${() => {
-          const currentKeys = Object.keys(value || {});
+          const currentKeys = objectKeys.slice();
           const nextKey = buildDuplicatedObjectKey(keyName, currentKeys);
           const nextObj = {};
+          const nextOrder = [];
           currentKeys.forEach((existingKey) => {
             nextObj[existingKey] = value[existingKey];
+            nextOrder.push(existingKey);
             if (existingKey === keyName) {
               nextObj[nextKey] = deepClone(value[keyName]);
+              nextOrder.push(nextKey);
             }
           });
+          nextObj._order = nextOrder;
           onReplace(nextObj);
         }}
-                  onMoveUp=${keyIndex > 0 ? () => {
-          const nextKeys = objectKeys.slice();
-          const prevKey = nextKeys[keyIndex - 1];
-          nextKeys[keyIndex - 1] = keyName;
-          nextKeys[keyIndex] = prevKey;
-          onReplace(reorderObjectByKeys(value, nextKeys));
-        } : null}
-                  onMoveDown=${keyIndex < objectKeys.length - 1 ? () => {
-          const nextKeys = objectKeys.slice();
-          const nextKey = nextKeys[keyIndex + 1];
-          nextKeys[keyIndex + 1] = keyName;
-          nextKeys[keyIndex] = nextKey;
-          onReplace(reorderObjectByKeys(value, nextKeys));
-        } : null}
+                  onMoveUp=${keyIndex > 0 ? () => handleMoveObjectKey(keyIndex, keyIndex - 1) : null}
+                  onMoveDown=${keyIndex < objectKeys.length - 1 ? () => handleMoveObjectKey(keyIndex, keyIndex + 1) : null}
                   onRenameKey=${(oldKey, newKey) => {
           const nextObj = {};
+          const nextOrder = [];
           objectKeys.forEach((k) => {
             if (k === oldKey) {
               nextObj[newKey] = value[k];
+              nextOrder.push(newKey);
             } else {
               nextObj[k] = value[k];
+              nextOrder.push(k);
             }
           });
+          nextObj._order = nextOrder;
           onReplace(nextObj);
         }}
                   onAddObjectField=${onAddObjectField}
@@ -1338,6 +2293,8 @@
                   inOptionsScope=${inOptionsScope}
                   isObjectField=${true}
                   existingObjectKeys=${objectKeys}
+                  isHighlighted=${highlightedObjKey === keyName}
+                  onMergeParentObject=${level > 0 ? handleMergeCurrentObject : null}
                 />
               `)}
             </div>
@@ -1352,6 +2309,8 @@
       const [newSubjectInput, setNewSubjectInput] = useState('');
       const [customByForm, setCustomByForm] = useState({});
       const [selectedUploadFile, setSelectedUploadFile] = useState(null);
+      const [openLanguageFormKey, setOpenLanguageFormKey] = useState(null);
+      const [draggingItemKey, setDraggingItemKey] = useState(null);
       const [perkaraUseTextExtraction, setPerkaraUseTextExtraction] = useState(false);
       const [perkaraGeminiModel, setPerkaraGeminiModel] = useState('gemini-flash-latest');
       const [showMergePerkaraModal, setShowMergePerkaraModal] = useState(false);
@@ -1484,24 +2443,47 @@
         return url.startsWith('https://') || url.startsWith('data:image/') || url.startsWith('blob:');
       };
 
-      const loadSubjects = () => {
+      const loadSubjects = (onDone) => {
         runGAS(
           'apiPanitiaGetSubjects',
           [],
           (res) => {
-            if (!res || !res.success) {
-              dispatch({ type: 'SET_ERROR', payload: (res && res.error) || 'Gagal memuatkan mata pelajaran.' });
+            const domainRes = unwrapPanitiaRelayResult(res);
+            if (!domainRes || !domainRes.success) {
+              dispatch({ type: 'SET_ERROR', payload: (domainRes && domainRes.error) || 'Gagal memuatkan mata pelajaran.' });
               dispatch({ type: 'SET_SUBJECTS_LOADED', payload: true });
+              if (typeof onDone === 'function') onDone();
               return;
             }
-            const list = Array.isArray(res.data && res.data.subjects) ? res.data.subjects : [];
+            const payload = domainRes.data || domainRes || {};
+            const list = Array.isArray(payload && payload.subjects) ? payload.subjects : [];
             dispatch({ type: 'SET_SUBJECTS', payload: list });
             dispatch({ type: 'SET_SUBJECTS_LOADED', payload: true });
+            if (typeof onDone === 'function') onDone();
           },
           (err) => {
             dispatch({ type: 'SET_ERROR', payload: err && err.message ? err.message : String(err) });
             dispatch({ type: 'SET_SUBJECTS_LOADED', payload: true });
+            if (typeof onDone === 'function') onDone();
           }
+        );
+      };
+
+      const checkSubjectFilesStatusBackground = (subjectName, formsList) => {
+        if (!subjectName) return;
+        const targetForms = Array.isArray(formsList) && formsList.length ? formsList.map(f => f.formKey) : ['1', '2', '3', '4', '5'];
+
+        runGAS(
+          'apiPanitiaCheckSubjectFilesStatus',
+          [JSON.stringify({ subject: subjectName, forms: targetForms })],
+          (res) => {
+            const domainRes = unwrapPanitiaRelayResult(res);
+            const payload = domainRes && domainRes.data ? domainRes.data : domainRes;
+            if (payload && payload.jsonMetaByFormKey) {
+              dispatch({ type: 'SET_ALL_PERKARA_JSON_META', payload: payload.jsonMetaByFormKey });
+            }
+          },
+          () => {}
         );
       };
 
@@ -1509,23 +2491,49 @@
         if (!subjectName) return;
 
         dispatch({ type: 'SET_LOADING_SUBJECT', payload: true });
+        showImmediateLoading({
+          title: 'Memuatkan Butiran Subjek...',
+          html: `Mengambil konfigurasi dan DSKP bagi "<strong>${subjectName}</strong>"...`,
+          timeoutMs: 30000,
+          onTimeout: () => {
+            dispatch({ type: 'SET_LOADING_SUBJECT', payload: false });
+          }
+        });
 
         runGAS(
           'apiPanitiaGetSubjectDetails',
           [JSON.stringify({ subject: subjectName })],
           (res) => {
+            closeLoadingDialog();
             dispatch({ type: 'SET_LOADING_SUBJECT', payload: false });
-            if (!res || !res.success) {
-              Swal.fire('Ralat', (res && res.error) || 'Gagal memuatkan butiran subjek.', 'error');
+            const domainRes = unwrapPanitiaRelayResult(res);
+            if (!domainRes || !domainRes.success) {
+              fireOverlaySafeSwal({
+                title: 'Ralat',
+                text: (domainRes && domainRes.error) || 'Gagal memuatkan butiran subjek.',
+                icon: 'error'
+              });
               return;
             }
 
-            const mapped = mapSubjectDetails(res.data || {});
+            const data = domainRes.data || domainRes || {};
+            const mapped = mapSubjectDetails(data);
             dispatch({ type: 'SET_FORMS', payload: mapped });
+            if (data.jsonMetaByFormKey) {
+              dispatch({ type: 'SET_ALL_PERKARA_JSON_META', payload: data.jsonMetaByFormKey });
+            }
+
+            // Semakan di background untuk Pengesanan Status Kewujudan Fail Semasa bagi setiap Tingkatan/Tahun
+            checkSubjectFilesStatusBackground(subjectName, mapped);
           },
           (err) => {
+            closeLoadingDialog();
             dispatch({ type: 'SET_LOADING_SUBJECT', payload: false });
-            Swal.fire('Ralat', err && err.message ? err.message : String(err), 'error');
+            fireOverlaySafeSwal({
+              title: 'Ralat',
+              text: err && err.message ? err.message : String(err),
+              icon: 'error'
+            });
           }
         );
       };
@@ -1558,6 +2566,15 @@
       }, [showModuleMenu]);
 
       useEffect(() => {
+        showImmediateLoading({
+          title: '<span style="font-size: 0.75em; font-weight: 500; opacity: 0.85; display: block; line-height: 1.25;">Memulakan</span><span style="font-size: 1.05em; font-weight: 700; display: block; margin-top: 4px;">nizom Panitia RPH...</span>',
+          html: 'Mengesahkan peranan dan akaun pengguna...',
+          timeoutMs: 35000,
+          onTimeout: () => {
+            dispatch({ type: 'SET_LOADING', payload: false });
+          }
+        });
+
         if (!window.google || !window.google.script || !window.google.script.run) {
           const mockUser = {
             authorized: true,
@@ -1569,6 +2586,7 @@
           dispatch({ type: 'SET_USER', payload: mockUser });
           dispatch({ type: 'SET_SUBJECTS', payload: ['Bahasa Melayu', 'Bahasa Arab'] });
           dispatch({ type: 'SET_SUBJECTS_LOADED', payload: true });
+          closeLoadingDialog();
           dispatch({ type: 'SET_LOADING', payload: false });
           return;
         }
@@ -1578,22 +2596,39 @@
           [],
           (user) => {
             if (!user || !user.authorized) {
-              Swal.fire('Akses Ditolak', 'Akaun anda tidak didaftarkan.', 'error');
+              closeLoadingDialog();
+              fireOverlaySafeSwal({
+                title: 'Akses Ditolak',
+                text: 'Akaun anda tidak didaftarkan.',
+                icon: 'error'
+              });
               dispatch({ type: 'SET_LOADING', payload: false });
               return;
             }
 
             if (!user.aktif) {
-              Swal.fire('Akses Ditolak', 'Hanya pengguna aktif dibenarkan.', 'error');
+              closeLoadingDialog();
+              fireOverlaySafeSwal({
+                title: 'Akses Ditolak',
+                text: 'Hanya pengguna aktif dibenarkan.',
+                icon: 'error'
+              });
               dispatch({ type: 'SET_LOADING', payload: false });
               return;
             }
 
             dispatch({ type: 'SET_USER', payload: user });
-            dispatch({ type: 'SET_LOADING', payload: false });
-            loadSubjects();
+            updateLoadingStage(
+              'Memuatkan Data Panitia...',
+              'Mengambil senarai mata pelajaran dan DSKP...'
+            );
+            loadSubjects(() => {
+              closeLoadingDialog();
+              dispatch({ type: 'SET_LOADING', payload: false });
+            });
           },
           (err) => {
+            closeLoadingDialog();
             dispatch({ type: 'SET_LOADING', payload: false });
             dispatch({ type: 'SET_ERROR', payload: err && err.message ? err.message : String(err) });
           }
@@ -1628,6 +2663,8 @@
       }, [userData && userData.url_foto]);
 
       const handleSelectSubject = (subjectName) => {
+        setCustomByForm({});
+        setSelectedUploadFile(null);
         dispatch({ type: 'SET_SELECTED_SUBJECT', payload: subjectName });
         loadSubjectDetails(subjectName);
       };
@@ -1635,16 +2672,31 @@
       const handleCreateSubject = () => {
         const clean = String(newSubjectInput || '').trim();
         if (!clean) {
-          Swal.fire('Makluman', 'Sila masukkan nama mata pelajaran.', 'info');
+          fireOverlaySafeSwal({
+            title: 'Makluman',
+            text: 'Sila masukkan nama mata pelajaran.',
+            icon: 'info'
+          });
           return;
         }
+
+        showImmediateLoading({
+          title: 'Menambah Mata Pelajaran...',
+          html: `Mendaftarkan mata pelajaran "<strong>${clean}</strong>"...`,
+          timeoutMs: 30000
+        });
 
         runGAS(
           'apiPanitiaCreateSubject',
           [JSON.stringify({ subject: clean })],
           (res) => {
+            closeLoadingDialog();
             if (!res || !res.success) {
-              Swal.fire('Ralat', (res && res.error) || 'Gagal menambah mata pelajaran.', 'error');
+              fireOverlaySafeSwal({
+                title: 'Ralat',
+                text: (res && res.error) || 'Gagal menambah mata pelajaran.',
+                icon: 'error'
+              });
               return;
             }
 
@@ -1654,7 +2706,14 @@
             handleSelectSubject(clean);
             fireToast('success', 'Mata pelajaran berjaya ditambah');
           },
-          (err) => Swal.fire('Ralat', err && err.message ? err.message : String(err), 'error')
+          (err) => {
+            closeLoadingDialog();
+            fireOverlaySafeSwal({
+              title: 'Ralat',
+              text: err && err.message ? err.message : String(err),
+              icon: 'error'
+            });
+          }
         );
       };
 
@@ -1670,7 +2729,11 @@
 
       const submitInlineRename = () => {
         if (!canManageSubject) {
-          Swal.fire('Akses Ditolak', 'Hanya pentadbir/pengurus dibenarkan ubah nama subjek.', 'error');
+          fireOverlaySafeSwal({
+            title: 'Akses Ditolak',
+            text: 'Hanya pentadbir/pengurus dibenarkan ubah nama subjek.',
+            icon: 'error'
+          });
           return;
         }
 
@@ -1683,7 +2746,11 @@
         }
 
         if (!newSubject) {
-          Swal.fire('Makluman', 'Nama mata pelajaran baharu diperlukan.', 'info');
+          fireOverlaySafeSwal({
+            title: 'Makluman',
+            text: 'Nama mata pelajaran baharu diperlukan.',
+            icon: 'info'
+          });
           return;
         }
 
@@ -1692,12 +2759,23 @@
           return;
         }
 
+        showImmediateLoading({
+          title: 'Menukar Nama Subjek...',
+          html: `Mengemas kini "${oldSubject}" kepada "<strong>${newSubject}</strong>"...`,
+          timeoutMs: 30000
+        });
+
         runGAS(
           'apiPanitiaRenameSubject',
           [JSON.stringify({ oldSubject, newSubject })],
           (res) => {
+            closeLoadingDialog();
             if (!res || !res.success) {
-              Swal.fire('Ralat', (res && res.error) || 'Gagal menukar nama mata pelajaran.', 'error');
+              fireOverlaySafeSwal({
+                title: 'Ralat',
+                text: (res && res.error) || 'Gagal menukar nama mata pelajaran.',
+                icon: 'error'
+              });
               return;
             }
 
@@ -1716,41 +2794,56 @@
             cancelInlineRename();
             fireToast('success', 'Nama mata pelajaran dikemaskini');
           },
-          (err) => Swal.fire('Ralat', err && err.message ? err.message : String(err), 'error')
+          (err) => {
+            closeLoadingDialog();
+            fireOverlaySafeSwal({
+              title: 'Ralat',
+              text: err && err.message ? err.message : String(err),
+              icon: 'error'
+            });
+          }
         );
       };
 
-      const handleDeleteSubject = async (subjectName) => {
+      const handleDeleteSubject = (subjectName) => {
         if (!canManageSubject) {
-          Swal.fire('Akses Ditolak', 'Hanya pentadbir/pengurus dibenarkan padam subjek.', 'error');
+          fireOverlaySafeSwal({
+            title: 'Akses Ditolak',
+            text: 'Hanya pentadbir/pengurus dibenarkan padam subjek.',
+            icon: 'error'
+          });
           return;
         }
 
         const cleanSubject = String(subjectName || '').trim();
         if (!cleanSubject) return;
 
-        const confirmDelete = await Swal.fire({
+        showConfirmationLoader({
           title: 'Padam Subjek Penuh?',
           text: `Semua tingkatan dan perkara RPH bagi subjek "${cleanSubject}" akan dipadam sepenuhnya.`,
           icon: 'warning',
-          showCancelButton: true,
-          confirmButtonText: 'Ya, padam subjek',
-          cancelButtonText: 'Batal',
+          confirmButtonText: 'Ya, Padam Subjek',
           confirmButtonColor: '#dc2626',
-          zIndex: 110000,
-        });
-
-        if (!confirmDelete.isConfirmed) return;
-
-        runGAS(
-          'apiPanitiaDeleteSubject',
-          [JSON.stringify({ subject: cleanSubject })],
-          (res) => {
-            if (!res || !res.success) {
-              Swal.fire('Ralat', (res && res.error) || 'Gagal memadam subjek.', 'error');
-              return;
-            }
-
+          cancelButtonText: 'Batal',
+          preConfirmAsync: async () => {
+            return new Promise((resolve, reject) => {
+              runGAS(
+                'apiPanitiaDeleteSubject',
+                [JSON.stringify({ subject: cleanSubject })],
+                (res) => {
+                  if (!res || !res.success) {
+                    reject(new Error((res && res.error) || 'Gagal memadam subjek.'));
+                  } else {
+                    resolve(res);
+                  }
+                },
+                (err) => {
+                  reject(err && err.message ? err.message : String(err));
+                }
+              );
+            });
+          },
+          onSuccess: () => {
             const next = (subjects || []).filter(
               (subject) => String(subject).toLowerCase() !== cleanSubject.toLowerCase()
             );
@@ -1765,9 +2858,8 @@
             }
 
             fireToast('success', 'Subjek penuh berjaya dipadam');
-          },
-          (err) => Swal.fire('Ralat', err && err.message ? err.message : String(err), 'error')
-        );
+          }
+        });
       };
 
       const handleAddForm = async () => {
@@ -2044,31 +3136,38 @@
 
         const nextOptions = { ...currentOptions };
         mergePerkaraSelectedKeys.forEach((keyName) => {
-          const incomingValues = Array.isArray(importedOptions[keyName]) ? importedOptions[keyName] : [];
-          const existingValues = Array.isArray(currentOptions[keyName]) ? currentOptions[keyName] : [];
-          const mergedValues = [];
-          const seenValues = new Set();
+          const incoming = importedOptions[keyName];
+          const existing = currentOptions[keyName];
 
-          existingValues.forEach((value) => {
-            const normalized = String(value || '').trim();
-            if (!normalized) return;
-            const normalizedKey = normalized.toLowerCase();
-            if (!seenValues.has(normalizedKey)) {
+          if (Array.isArray(incoming) && Array.isArray(existing)) {
+            const mergedValues = [];
+            const seenValues = new Set();
+
+            existing.forEach((value) => {
+              const normalized = String(value || '').trim();
+              if (!normalized) return;
+              const normalizedKey = normalized.toLowerCase();
+              if (!seenValues.has(normalizedKey)) {
+                seenValues.add(normalizedKey);
+                mergedValues.push(value);
+              }
+            });
+
+            incoming.forEach((value) => {
+              const normalized = String(value || '').trim();
+              if (!normalized) return;
+              const normalizedKey = normalized.toLowerCase();
+              if (seenValues.has(normalizedKey)) return;
               seenValues.add(normalizedKey);
               mergedValues.push(value);
-            }
-          });
+            });
 
-          incomingValues.forEach((value) => {
-            const normalized = String(value || '').trim();
-            if (!normalized) return;
-            const normalizedKey = normalized.toLowerCase();
-            if (seenValues.has(normalizedKey)) return;
-            seenValues.add(normalizedKey);
-            mergedValues.push(value);
-          });
-
-          nextOptions[keyName] = mergedValues;
+            nextOptions[keyName] = mergedValues;
+          } else if (incoming && typeof incoming === 'object' && !Array.isArray(incoming)) {
+            nextOptions[keyName] = deepClone(incoming);
+          } else if (incoming !== undefined) {
+            nextOptions[keyName] = deepClone(incoming);
+          }
         });
 
         currentDraft[PANITIA_JSON_KEYS.OPTIONS] = nextOptions;
@@ -2107,14 +3206,33 @@
 
             if (payload && payload.found && payload.bundle) {
               setPerkaraDraftForForm(formKey, payload.bundle);
-              dispatch({ type: 'SET_PERKARA_JSON_META', formKey, payload: payload.file || null });
+              const fileMeta = payload.file || {};
+              fileMeta.exists = true;
+              fileMeta.subject = selectedSubject;
+              fileMeta.formKey = formKey;
+              dispatch({ type: 'SET_PERKARA_JSON_META', formKey, payload: fileMeta });
               const sourceMeta = parsePerkaraSourceMeta(payload.bundle);
+              if (sourceMeta) {
+                sourceMeta.subject = selectedSubject;
+                sourceMeta.formKey = formKey;
+              }
               dispatch({ type: 'SET_PERKARA_SOURCE_META', formKey, payload: sourceMeta });
               setPerkaraStatus(formKey, 'JSON berjaya dimuatkan.');
             } else {
-              setPerkaraDraftForForm(formKey, buildDefaultPerkaraBundle(selectedSubject, formKey, getCurrentFormItems(formKey), perkaraSourceMetaByForm[formKey] || null));
-              dispatch({ type: 'SET_PERKARA_JSON_META', formKey, payload: null });
-              dispatch({ type: 'SET_PERKARA_SOURCE_META', formKey, payload: perkaraSourceMetaByForm[formKey] || null });
+              setPerkaraDraftForForm(formKey, buildDefaultPerkaraBundle(selectedSubject, formKey, getCurrentFormItems(formKey), null));
+              dispatch({
+                type: 'SET_PERKARA_JSON_META',
+                formKey,
+                payload: {
+                  exists: false,
+                  fileName: buildPerkaraJsonFileName(selectedSubject, formKey),
+                  subject: selectedSubject,
+                  formKey: formKey,
+                  fileId: null,
+                  updatedAt: '',
+                },
+              });
+              dispatch({ type: 'SET_PERKARA_SOURCE_META', formKey, payload: null });
               setPerkaraStatus(formKey, 'Fail JSON Butiran Perkara RPH belum wujud. Anda boleh bina baharu.');
             }
           },
@@ -2131,8 +3249,13 @@
         setSelectedUploadFile(null);
         setPerkaraUseTextExtraction(false);
         setPerkaraGeminiModel('gemini-flash-latest');
-        if (!perkaraDraftByForm[formKey]) {
-          setPerkaraDraftForForm(formKey, buildDefaultPerkaraBundle(selectedSubject, formKey, getCurrentFormItems(formKey), perkaraSourceMetaByForm[formKey] || null));
+
+        const currentDraft = perkaraDraftByForm[formKey];
+        const draftSubject = currentDraft && currentDraft[PANITIA_JSON_KEYS.DOC] && currentDraft[PANITIA_JSON_KEYS.DOC][PANITIA_DOC_KEYS.SUBJECT];
+        const isDraftValid = currentDraft && draftSubject && String(draftSubject).toLowerCase() === String(selectedSubject).toLowerCase();
+
+        if (!isDraftValid) {
+          setPerkaraDraftForForm(formKey, buildDefaultPerkaraBundle(selectedSubject, formKey, getCurrentFormItems(formKey), null));
         }
         loadPerkaraJsonForForm(formKey);
       };
@@ -2182,7 +3305,11 @@
           return;
         }
 
-        updateDraftAtPath(formKey, path, { ...targetNode, [fieldName]: '' });
+        const nextNode = { ...targetNode, [fieldName]: '' };
+        if (Array.isArray(targetNode._order)) {
+          nextNode._order = targetNode._order.filter((k) => k !== '_order').concat([fieldName]);
+        }
+        updateDraftAtPath(formKey, path, nextNode);
       };
 
       const handleAddArrayItem = async (formKey, path) => {
@@ -2405,12 +3532,27 @@
               return;
             }
             const payload = domainRes.data || {};
-            dispatch({ type: 'SET_PERKARA_JSON_META', formKey, payload: payload.file || null });
+            const savedFileMeta = payload.file || {};
+            savedFileMeta.exists = true;
+            savedFileMeta.subject = selectedSubject;
+            savedFileMeta.formKey = formKey;
+            dispatch({ type: 'SET_PERKARA_JSON_META', formKey, payload: savedFileMeta });
             if (payload.bundle) {
               setPerkaraDraftForForm(formKey, payload.bundle);
               const sourceMeta = parsePerkaraSourceMeta(payload.bundle);
+              if (sourceMeta) {
+                sourceMeta.subject = selectedSubject;
+                sourceMeta.formKey = formKey;
+              }
               dispatch({ type: 'SET_PERKARA_SOURCE_META', formKey, payload: sourceMeta || perkaraSourceMetaByForm[formKey] || null });
             }
+            const cleanSubj = String(selectedSubject || '').trim().toLowerCase().replace(/\s+/g, '_');
+            const cleanForm = String(formKey || '').trim().toLowerCase().replace(/\s+/g, '_');
+            try {
+              localStorage.removeItem(`nRPH_perkara_json_${cleanSubj}_${cleanForm}`);
+              localStorage.removeItem(`nRPH_perkara_json_v2_${cleanSubj}_${cleanForm}`);
+              localStorage.removeItem(`nRPH_perkara_json_v3_${cleanSubj}_${cleanForm}`);
+            } catch (cacheErr) {}
             setPerkaraStatus(formKey, 'JSON berjaya disimpan.');
             fireToast('success', 'JSON berjaya disimpan');
           },
@@ -2447,7 +3589,25 @@
               return;
             }
             const preservedSourceMeta = perkaraSourceMetaByForm[formKey] || null;
-            dispatch({ type: 'SET_PERKARA_JSON_META', formKey, payload: null });
+            const cleanSubj = String(selectedSubject || '').trim().toLowerCase().replace(/\s+/g, '_');
+            const cleanForm = String(formKey || '').trim().toLowerCase().replace(/\s+/g, '_');
+            try {
+              localStorage.removeItem(`nRPH_perkara_json_${cleanSubj}_${cleanForm}`);
+              localStorage.removeItem(`nRPH_perkara_json_v2_${cleanSubj}_${cleanForm}`);
+              localStorage.removeItem(`nRPH_perkara_json_v3_${cleanSubj}_${cleanForm}`);
+            } catch (cacheErr) {}
+            dispatch({
+              type: 'SET_PERKARA_JSON_META',
+              formKey,
+              payload: {
+                exists: false,
+                fileName: buildPerkaraJsonFileName(selectedSubject, formKey),
+                subject: selectedSubject,
+                formKey: formKey,
+                fileId: null,
+                updatedAt: '',
+              },
+            });
             setPerkaraDraftForForm(formKey, buildDefaultPerkaraBundle(selectedSubject, formKey, getCurrentFormItems(formKey), preservedSourceMeta));
             setPerkaraStatus(formKey, 'JSON berjaya dipadam. Fail sumber dikekalkan.');
             fireToast('success', 'JSON berjaya dipadam');
@@ -2517,30 +3677,149 @@
 
       const resolveItemDropTarget = (event, formKey, index) => {
         const rect = event.currentTarget.getBoundingClientRect();
-        const insertAtIndex = event.clientY < rect.top + (rect.height / 2) ? index : index + 1;
+        const isTop = event.clientY < rect.top + (rect.height / 2);
+        const insertAtIndex = isTop ? index : index + 1;
         return {
+          isTop,
           insertAtIndex,
-          dragOverKey: `form:${formKey}:${insertAtIndex === index ? index : index}:` + (insertAtIndex === index ? 'top' : 'bottom'),
+          dragOverKey: `form:${formKey}:${index}:${isTop ? 'top' : 'bottom'}`,
         };
+      };
+
+      const resolveFormListDropTarget = (event, formKey) => {
+        const container = event.currentTarget ? (event.currentTarget.closest('[data-form-list-container]') || event.currentTarget) : null;
+        if (!container) return { insertAtIndex: null, dragOverKey: `form:${formKey}:root` };
+
+        const itemElements = container.querySelectorAll('[data-form-item-index]');
+        if (!itemElements || itemElements.length === 0) {
+          return {
+            insertAtIndex: 0,
+            dragOverKey: `form:${formKey}:empty`,
+            isTop: true,
+            chosenIdx: 0,
+          };
+        }
+
+        let targetIndex = itemElements.length;
+        let isTop = false;
+        let chosenIdx = itemElements.length - 1;
+
+        for (let i = 0; i < itemElements.length; i++) {
+          const el = itemElements[i];
+          const rect = el.getBoundingClientRect();
+          const midY = rect.top + (rect.height / 2);
+
+          if (event.clientY < midY) {
+            targetIndex = i;
+            isTop = true;
+            chosenIdx = i;
+            break;
+          } else if (i === itemElements.length - 1) {
+            targetIndex = itemElements.length;
+            isTop = false;
+            chosenIdx = i;
+          }
+        }
+
+        const dragOverKey = isTop
+          ? `form:${formKey}:${chosenIdx}:top`
+          : `form:${formKey}:${chosenIdx}:bottom`;
+
+        return {
+          insertAtIndex: targetIndex,
+          dragOverKey,
+          isTop,
+          chosenIdx,
+        };
+      };
+
+      const handleConfirmRemoveItem = (formKey, index, itemText) => {
+        Swal.fire({
+          title: 'Hapus Item Perkara?',
+          html: `Adakah anda pasti mahu memadam perkara RPH:<br/><strong class="text-teal-700 font-semibold block mt-2 p-2 bg-slate-100 rounded-lg text-xs">"${itemText}"</strong>?`,
+          icon: 'warning',
+          showCancelButton: true,
+          confirmButtonColor: '#ef4444',
+          cancelButtonColor: '#64748b',
+          confirmButtonText: 'Ya, Padam',
+          cancelButtonText: 'Batal',
+          reverseButtons: true,
+          focusCancel: true,
+          customClass: {
+            popup: 'rounded-2xl shadow-2xl',
+            confirmButton: 'px-4 py-2 rounded-xl text-xs font-bold shadow-xs',
+            cancelButton: 'px-4 py-2 rounded-xl text-xs font-bold shadow-xs',
+          }
+        }).then((result) => {
+          if (result.isConfirmed) {
+            dispatch({ type: 'REMOVE_FORM_ITEM', formKey, index });
+            fireToast('success', 'Item perkara RPH berjaya dipadam');
+          }
+        });
       };
 
       const onDropToForm = (event, formKey, insertAtIndex) => {
         event.preventDefault();
         event.stopPropagation();
         const data = parseDragData(event);
+        const currentDragOver = dragOver;
         dispatch({ type: 'SET_DRAG_OVER', payload: null });
+        setDraggingItemKey(null);
         if (!data) return;
 
         const targetForm = forms.find((f) => f.formKey === formKey);
         if (!targetForm) return;
 
-        const index = Number.isInteger(insertAtIndex) ? insertAtIndex : targetForm.items.length;
+        const currentItems = targetForm.items || [];
+
+        // Tentukan indeks sisipan dengan tepat (3 tahap ketepatan):
+        let index = insertAtIndex;
+
+        // Tahap 2: Guna posisi indikator aktif dari dragOver state
+        if (!Number.isInteger(index) && currentDragOver && typeof currentDragOver === 'string' && currentDragOver.startsWith(`form:${formKey}:`)) {
+          const parts = currentDragOver.split(':');
+          if (parts.length >= 4) {
+            const idxNum = parseInt(parts[2], 10);
+            const pos = parts[3];
+            if (!Number.isNaN(idxNum)) {
+              index = pos === 'bottom' ? idxNum + 1 : idxNum;
+            }
+          } else if (parts[2] === 'empty') {
+            index = 0;
+          }
+        }
+
+        // Tahap 3: Kira item terdekat berdasarkan kedudukan kursor clientY
+        if (!Number.isInteger(index)) {
+          const container = event.currentTarget ? (event.currentTarget.closest('[data-form-list-container]') || event.currentTarget) : null;
+          if (container && container.querySelectorAll) {
+            const itemElements = container.querySelectorAll('[data-form-item-index]');
+            if (itemElements && itemElements.length > 0) {
+              let nearest = itemElements.length;
+              for (let i = 0; i < itemElements.length; i++) {
+                const rect = itemElements[i].getBoundingClientRect();
+                if (event.clientY < rect.top + (rect.height / 2)) {
+                  nearest = i;
+                  break;
+                }
+              }
+              index = nearest;
+            } else {
+              index = 0;
+            }
+          } else {
+            index = currentItems.length;
+          }
+        }
+
+        index = Math.max(0, Math.min(index, currentItems.length));
 
         const insertUnique = (items, itemValue, idx) => {
           const clean = String(itemValue || '').trim();
           if (!clean) return items;
 
           if (items.some((it) => String(it).toLowerCase() === clean.toLowerCase())) {
+            fireToast('info', 'Perkara ini sudah wujud dalam senarai tingkatan.');
             return items;
           }
 
@@ -2553,6 +3832,7 @@
         if (data.source === 'library') {
           const nextItems = insertUnique(targetForm.items || [], data.item, index);
           dispatch({ type: 'SET_FORM_ITEMS', formKey, items: nextItems });
+          fireToast('success', `Item diletakkan pada kedudukan #${index + 1}`);
           return;
         }
 
@@ -2564,15 +3844,15 @@
         if (!itemValue || !fromFormKey || Number.isNaN(fromIndex)) return;
 
         if (fromFormKey === formKey) {
-          const currentItems = (targetForm.items || []).slice();
-          if (fromIndex < 0 || fromIndex >= currentItems.length) return;
+          const currentList = (targetForm.items || []).slice();
+          if (fromIndex < 0 || fromIndex >= currentList.length) return;
 
-          const [moved] = currentItems.splice(fromIndex, 1);
+          const [moved] = currentList.splice(fromIndex, 1);
           let adjustedIndex = index;
           if (fromIndex < index) adjustedIndex -= 1;
-          adjustedIndex = Math.max(0, Math.min(adjustedIndex, currentItems.length));
-          currentItems.splice(adjustedIndex, 0, moved);
-          dispatch({ type: 'SET_FORM_ITEMS', formKey, items: currentItems });
+          adjustedIndex = Math.max(0, Math.min(adjustedIndex, currentList.length));
+          currentList.splice(adjustedIndex, 0, moved);
+          dispatch({ type: 'SET_FORM_ITEMS', formKey, items: currentList });
           return;
         }
 
@@ -2593,6 +3873,7 @@
         event.preventDefault();
         event.stopPropagation();
         dispatch({ type: 'SET_DRAG_OVER', payload: null });
+        setDraggingItemKey(null);
 
         const data = parseDragData(event);
         if (!data || data.source !== 'form') return;
@@ -2602,6 +3883,7 @@
           formKey: data.formKey,
           index: Number(data.index),
         });
+        fireToast('info', 'Item dipadam dari ruangan Tingkatan/Tahun');
       };
 
       if (isLoading) {
@@ -2741,7 +4023,11 @@
               <section className="space-y-4">
                 <div className="flex items-center justify-between gap-3 bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
                   <div>
-                    <button onClick=${() => dispatch({ type: 'SET_SELECTED_SUBJECT', payload: '' })}
+                    <button onClick=${() => {
+                      setCustomByForm({});
+                      setSelectedUploadFile(null);
+                      dispatch({ type: 'SET_SELECTED_SUBJECT', payload: '' });
+                    }}
                       className="mb-2 inline-flex items-center gap-1 text-xs font-bold text-teal-700 hover:text-teal-800">
                       <${IconArrowBack} /> Kembali ke senarai mata pelajaran
                     </button>
@@ -2766,9 +4052,16 @@
                         ${forms.map((form) => {
             const languageMeta = languageOptions.find((opt) => opt.value === form.languageCode) || languageOptions[0];
             const dropRootKey = `form:${form.formKey}`;
+            const meta = perkaraJsonMetaByForm[form.formKey];
+            const isSameSubject = !!(meta && meta.subject && meta.subject.toLowerCase() === selectedSubject.toLowerCase());
+            const fileExists = !!(meta && meta.exists !== false && (meta.fileId || (isSameSubject && meta.fileName && meta.exists === true)));
+            const displayFileName = (isSameSubject && meta.fileName) || buildPerkaraJsonFileName(selectedSubject, form.formKey);
+            const formattedDate = meta && meta.updatedAt ? new Date(meta.updatedAt).toLocaleDateString('ms-MY', { day: '2-digit', month: 'short', year: 'numeric' }) : '';
+            const isLanguageDropdownOpen = openLanguageFormKey === form.formKey;
+
             return html`
                             <article key=${form.formKey}
-                              className=${`rounded-xl border border-slate-200 ${dragOver === dropRootKey ? 'drag-over-ring border-teal-400' : ''}`}>
+                              className=${`rounded-xl border border-slate-200 transition-all ${isLanguageDropdownOpen ? 'relative z-40 shadow-lg ring-1 ring-slate-300' : 'relative z-0'} ${dragOver === dropRootKey ? 'drag-over-ring border-teal-400' : ''}`}>
                               <div className="p-3 border-b border-slate-100 bg-slate-50 rounded-t-xl">
                                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                                   <h3 className="text-base font-black text-slate-800">${form.formLabel}</h3>
@@ -2778,6 +4071,7 @@
                                         value=${form.languageCode}
                                         onChange=${(newLangCode) => dispatch({ type: 'UPDATE_FORM_LANGUAGE', formKey: form.formKey, languageCode: newLangCode })}
                                         options=${languageOptions}
+                                        onOpenChange=${(isOpen) => setOpenLanguageFormKey(isOpen ? form.formKey : null)}
                                       />
                                     </div>
                                     <button
@@ -2793,69 +4087,100 @@
                               </div>
 
                               <div
+                                data-form-list-container=${form.formKey}
                                 onDragOver=${(e) => {
                 e.preventDefault();
-                if (e.target !== e.currentTarget) return;
-                dispatch({ type: 'SET_DRAG_OVER', payload: dropRootKey });
+                e.dataTransfer.dropEffect = 'copy';
+                const target = resolveFormListDropTarget(e, form.formKey);
+                if (dragOver !== target.dragOverKey) {
+                  dispatch({ type: 'SET_DRAG_OVER', payload: target.dragOverKey });
+                }
               }}
                                 onDragLeave=${(e) => {
                 if (e.currentTarget.contains(e.relatedTarget)) return;
                 dispatch({ type: 'SET_DRAG_OVER', payload: null });
               }}
-                                onDrop=${(e) => onDropToForm(e, form.formKey)}
-                                className="p-3 space-y-0.5 min-h-[96px]">
-                                ${(form.items || []).map((item, idx) => {
+                                onDrop=${(e) => {
+                const target = resolveFormListDropTarget(e, form.formKey);
+                onDropToForm(e, form.formKey, target.insertAtIndex);
+              }}
+                                className="p-3 space-y-1.5 min-h-[96px] relative">
+                                ${(form.items || []).length === 0 ? html`
+                                  <div
+                                    onDragOver=${(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    e.dataTransfer.dropEffect = 'copy';
+                    if (dragOver !== `form:${form.formKey}:empty`) {
+                      dispatch({ type: 'SET_DRAG_OVER', payload: `form:${form.formKey}:empty` });
+                    }
+                  }}
+                                    onDrop=${(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    onDropToForm(e, form.formKey, 0);
+                  }}
+                                    className=${`border-2 border-dashed rounded-xl p-4 text-center text-xs font-medium transition-all ${
+                    dragOver === `form:${form.formKey}:empty`
+                      ? 'border-teal-500 bg-teal-50 text-teal-700 scale-[1.01] shadow-inner'
+                      : 'border-slate-200 text-slate-400 bg-slate-50/50'
+                  }`}>
+                                    Tiada perkara RPH. Seret serpihan perkara dari panel kanan ke sini.
+                                  </div>
+                                ` : (form.items || []).map((item, idx) => {
                 const dropTopKey = `form:${form.formKey}:${idx}:top`;
                 const dropBottomKey = `form:${form.formKey}:${idx}:bottom`;
                 const isTopDropTarget = dragOver === dropTopKey;
                 const isBottomDropTarget = dragOver === dropBottomKey;
+                const itemUniqueKey = `form:${form.formKey}:${idx}`;
+                const isDraggingThis = draggingItemKey === itemUniqueKey;
+
                 return html`
-                                    <div key=${form.formKey + ':' + idx}
-                                      className="group relative">
-                                      ${isTopDropTarget ? html`
-                                        <div className="absolute -top-1.5 left-0 right-0 h-0.5 bg-gradient-to-r from-transparent via-teal-500 to-transparent rounded-full shadow-lg z-10"></div>
-                                      ` : null}
-                                      <div
-                                        onDragOver=${(e) => {
+                                    <div
+                                      key=${itemUniqueKey}
+                                      data-form-item-index=${idx}
+                                      className="group relative"
+                                      onDragOver=${(e) => {
                     e.preventDefault();
                     e.stopPropagation();
-                    e.dataTransfer.dropEffect = 'move';
-                    dispatch({ type: 'SET_DRAG_OVER', payload: dropTopKey });
+                    e.dataTransfer.dropEffect = 'copy';
+                    const target = resolveItemDropTarget(e, form.formKey, idx);
+                    if (dragOver !== target.dragOverKey) {
+                      dispatch({ type: 'SET_DRAG_OVER', payload: target.dragOverKey });
+                    }
                   }}
-                                        onDragLeave=${(e) => {
-                    if (e.currentTarget.contains(e.relatedTarget)) return;
-                    dispatch({ type: 'SET_DRAG_OVER', payload: null });
+                                      onDrop=${(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    const target = resolveItemDropTarget(e, form.formKey, idx);
+                    onDropToForm(e, form.formKey, target.insertAtIndex);
+                    setDraggingItemKey(null);
                   }}
-                                        onDrop=${(e) => onDropToForm(e, form.formKey, idx)}
-                                        className="h-1 -mt-0.5 mb-0.5 rounded">
-                                      </div>
+                                    >
+                                      ${isTopDropTarget ? html`
+                                        <div className="absolute -top-1.5 left-0 right-0 h-1.5 bg-gradient-to-r from-teal-400 via-teal-500 to-teal-400 rounded-full shadow-lg z-30 pointer-events-none flex items-center justify-between animate-pulse">
+                                          <div className="w-2.5 h-2.5 rounded-full bg-teal-600 -ml-1 ring-2 ring-white shadow-xs"></div>
+                                          <div className="w-2.5 h-2.5 rounded-full bg-teal-600 -mr-1 ring-2 ring-white shadow-xs"></div>
+                                        </div>
+                                      ` : null}
                                       <div
                                         draggable=${true}
                                         onDragStart=${(e) => {
-                    e.dataTransfer.effectAllowed = 'move';
-                    e.dataTransfer.dropEffect = 'move';
+                    e.dataTransfer.effectAllowed = 'copyMove';
                     e.dataTransfer.setData('application/json', JSON.stringify({
                       source: 'form',
                       formKey: form.formKey,
                       index: idx,
                       item,
                     }));
+                    e.dataTransfer.setData('text/plain', item);
+                    setDraggingItemKey(itemUniqueKey);
                   }}
-                                        onDragEnd=${() => dispatch({ type: 'SET_DRAG_OVER', payload: null })}
-                                        onDragOver=${(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    e.dataTransfer.dropEffect = 'move';
-                    const target = resolveItemDropTarget(e, form.formKey, idx);
-                    dispatch({ type: 'SET_DRAG_OVER', payload: target.dragOverKey });
+                                        onDragEnd=${() => {
+                    setDraggingItemKey(null);
+                    dispatch({ type: 'SET_DRAG_OVER', payload: null });
                   }}
-                                        onDrop=${(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    const target = resolveItemDropTarget(e, form.formKey, idx);
-                    onDropToForm(e, form.formKey, target.insertAtIndex);
-                  }}
-                                        className=${`px-3 py-1.5 rounded-lg border text-sm font-semibold flex items-center justify-between gap-2 cursor-grab active:cursor-grabbing pill-shadow transform-gpu transition-all duration-200 ease-out ${isTopDropTarget || isBottomDropTarget ? 'ring-2 ring-teal-500 ring-opacity-100 bg-teal-100 border-teal-500 shadow-lg scale-105' : 'bg-teal-50 border-teal-200 text-teal-800 hover:shadow-md'}`}>
+                                        className=${`px-3 py-1.5 rounded-lg border text-sm font-semibold flex items-center justify-between gap-2 cursor-grab active:cursor-grabbing pill-shadow transition-all duration-150 ${isDraggingThis ? 'opacity-40 border-dashed border-teal-400 bg-teal-50/50 scale-[0.98]' : isTopDropTarget || isBottomDropTarget ? 'bg-teal-100/90 border-teal-400 shadow-md text-teal-900' : 'bg-teal-50 border-teal-200 text-teal-800 hover:shadow-md hover:border-teal-300'}`}>
                                         <span className=${languageMeta.dir === 'rtl' ? 'text-right w-full' : ''} dir=${languageMeta.dir} style=${{ fontFamily: languageMeta.dir === 'rtl' ? 'Calibri' : '' }}>${item}</span>
                                         <button
                                           type="button"
@@ -2863,28 +4188,17 @@
                                           onClick=${(e) => {
                     e.preventDefault();
                     e.stopPropagation();
-                    dispatch({ type: 'REMOVE_FORM_ITEM', formKey: form.formKey, index: idx });
+                    handleConfirmRemoveItem(form.formKey, idx, item);
                   }}
                                           className="opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto transition-opacity p-1 rounded-md bg-red-50 text-red-700 hover:bg-red-100 flex-shrink-0">
-                                          <${IconTrash} size=${11} />
+                                          <${IconTrash} size=${12} />
                                         </button>
                                       </div>
-                                      <div
-                                        onDragOver=${(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    e.dataTransfer.dropEffect = 'move';
-                    dispatch({ type: 'SET_DRAG_OVER', payload: dropBottomKey });
-                  }}
-                                        onDragLeave=${(e) => {
-                    if (e.currentTarget.contains(e.relatedTarget)) return;
-                    dispatch({ type: 'SET_DRAG_OVER', payload: null });
-                  }}
-                                        onDrop=${(e) => onDropToForm(e, form.formKey, idx + 1)}
-                                        className="h-1 mt-0.5 rounded">
-                                      </div>
                                       ${isBottomDropTarget ? html`
-                                        <div className="absolute -bottom-1.5 left-0 right-0 h-0.5 bg-gradient-to-r from-transparent via-teal-500 to-transparent rounded-full shadow-lg z-10"></div>
+                                        <div className="absolute -bottom-1.5 left-0 right-0 h-1.5 bg-gradient-to-r from-teal-400 via-teal-500 to-teal-400 rounded-full shadow-lg z-30 pointer-events-none flex items-center justify-between animate-pulse">
+                                          <div className="w-2.5 h-2.5 rounded-full bg-teal-600 -ml-1 ring-2 ring-white shadow-xs"></div>
+                                          <div className="w-2.5 h-2.5 rounded-full bg-teal-600 -mr-1 ring-2 ring-white shadow-xs"></div>
+                                        </div>
                                       ` : null}
                                     </div>
                                   `;
@@ -2913,15 +4227,31 @@
                                 </div>
 
                                 <p className="text-[11px] text-slate-500">Tip: Seret serpihan teks perkara ke panel Perkara RPH di kanan untuk buang dari ruangan ini.</p>
-                                <div className="mt-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
-                                  <div className="text-[11px] text-slate-600">
-                                    <span className="font-semibold">Fail JSON Butiran Perkara RPH:</span>
-                                    <span className="ml-1 font-mono">${(perkaraJsonMetaByForm[form.formKey] && perkaraJsonMetaByForm[form.formKey].fileName) || buildPerkaraJsonFileName(selectedSubject, form.formKey)}</span>
+                                <div className="mt-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50/80 px-3 py-2.5 transition-colors">
+                                  <div className="min-w-0 flex-1">
+                                    <div className="flex items-center gap-2 flex-wrap">
+                                      <span className="text-[11px] font-bold text-slate-700">Fail JSON Butiran RPH:</span>
+                                      ${fileExists ? html`
+                                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
+                                          Tersedia di Drive${formattedDate ? ` (${formattedDate})` : ''}
+                                        </span>
+                                      ` : html`
+                                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-200 text-slate-700 border border-slate-300">
+                                          <span className="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+                                          Belum Dicipta
+                                        </span>
+                                      `}
+                                    </div>
+                                    <div className="font-mono text-xs text-slate-600 truncate mt-0.5" title=${displayFileName}>
+                                      ${displayFileName}
+                                    </div>
                                   </div>
                                   <button
                                     onClick=${() => handleOpenPerkaraModal(form.formKey)}
-                                    className="px-3 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-bold">
-                                    Kemaskini
+                                    className=${`flex-shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold transition-all shadow-xs inline-flex items-center gap-1.5 ${fileExists ? 'bg-cyan-600 hover:bg-cyan-700 text-white' : 'bg-teal-600 hover:bg-teal-700 text-white'}`}>
+                                    <${IconPencil} size=${12} />
+                                    <span>${fileExists ? 'Kemaskini' : 'Bina Butiran'}</span>
                                   </button>
                                 </div>
                               </div>
@@ -2960,21 +4290,48 @@
                               </button>
                               ${collapsed ? null : html`
                                 <div className="p-2 space-y-1.5">
-                                  ${items.map((item, idx) => html`
-                                    <div key=${code + ':' + idx}
-                                      draggable=${true}
-                                      onDragStart=${(e) => {
-                  e.dataTransfer.effectAllowed = 'copy';
-                  e.dataTransfer.setData('application/json', JSON.stringify({
-                    source: 'library',
-                    languageCode: code,
-                    item,
-                  }));
-                }}
-                                      className="px-3 py-1.5 rounded-full border border-slate-300 bg-white text-slate-700 text-xs font-semibold cursor-grab active:cursor-grabbing hover:bg-slate-50 pill-shadow">
-                                      <span dir=${lang.dir} style=${{ fontFamily: lang.dir === 'rtl' ? 'Calibri' : '' }}>${item}</span>
-                                    </div>
-                                  `)}
+                                  ${items.map((item, idx) => {
+                                    const libKey = `lib:${code}:${idx}`;
+                                    const isDraggingLib = draggingItemKey === libKey;
+                                    return html`
+                                      <div key=${libKey}
+                                        draggable=${true}
+                                        title="Klik dan seret ke ruangan Tingkatan/Tahun di sebelah kiri"
+                                        onClick=${() => fireToast('info', 'Seret item ini ke ruangan Tingkatan/Tahun di sebelah kiri.')}
+                                        onDragStart=${(e) => {
+                                          e.dataTransfer.effectAllowed = 'copyMove';
+                                          e.dataTransfer.setData('application/json', JSON.stringify({
+                                            source: 'library',
+                                            languageCode: code,
+                                            item,
+                                          }));
+                                          e.dataTransfer.setData('text/plain', item);
+                                          setDraggingItemKey(libKey);
+                                        }}
+                                        onDragEnd=${() => {
+                                          setDraggingItemKey(null);
+                                          dispatch({ type: 'SET_DRAG_OVER', payload: null });
+                                        }}
+                                        className=${`group relative px-3 py-2 rounded-xl border text-xs font-semibold cursor-grab active:cursor-grabbing select-none transition-all duration-200 flex items-center justify-between gap-2 ${
+                                          isDraggingLib
+                                            ? 'opacity-40 border-2 border-dashed border-teal-500 bg-teal-50 scale-[0.98] shadow-inner'
+                                            : 'border-slate-200 bg-white text-slate-700 shadow-2xs hover:border-teal-400 hover:bg-gradient-to-l hover:from-white hover:to-teal-50/70 hover:shadow-md hover:-translate-x-1.5 hover:ring-1 hover:ring-teal-200'
+                                        }`}>
+                                        <div className="flex items-center gap-2 min-w-0 flex-1">
+                                          <div className="text-slate-300 group-hover:text-teal-600 transition-colors flex-shrink-0" title="Pegang untuk seret">
+                                            <${IconGripVertical} size=${13} />
+                                          </div>
+                                          <span className="truncate leading-relaxed flex-1" dir=${lang.dir} style=${{ fontFamily: lang.dir === 'rtl' ? 'Calibri' : '' }}>
+                                            ${item}
+                                          </span>
+                                        </div>
+                                        <div className="opacity-0 group-hover:opacity-100 transition-all duration-200 transform translate-x-1 group-hover:translate-x-0 flex items-center gap-1 text-[10px] font-bold text-teal-700 bg-teal-100/90 px-1.5 py-0.5 rounded-md flex-shrink-0 shadow-2xs">
+                                          <${IconArrowBack} size=${11} />
+                                          <span className="hidden sm:inline">Seret</span>
+                                        </div>
+                                      </div>
+                                    `;
+                                  })}
                                 </div>
                               `}
                             </section>
@@ -3007,15 +4364,22 @@
                     <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
                       <div className="rounded-lg border border-slate-200 bg-white px-3 py-2">
                         <div className="flex items-start justify-between gap-2">
-                          <div className="flex-1">
-                            <div className="text-slate-500 font-semibold">Fail JSON Butiran Perkara RPH</div>
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className="text-slate-500 font-semibold">Fail JSON Butiran Perkara RPH</span>
+                              ${activePerkaraJsonMeta && activePerkaraJsonMeta.exists !== false && activePerkaraJsonMeta.fileId ? html`
+                                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800">Tersedia</span>
+                              ` : html`
+                                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-600">Belum Dicipta</span>
+                              `}
+                            </div>
                             <div className="font-mono text-slate-700 break-all mt-0.5">${(activePerkaraJsonMeta && activePerkaraJsonMeta.fileName) || buildPerkaraJsonFileName(selectedSubject, activePerkaraForm.formKey)}</div>
                           </div>
                           <button
                             onClick=${() => handleDeletePerkaraJson(activePerkaraForm.formKey)}
-                            disabled=${activePerkaraLoading}
-                            title="Padam JSON"
-                            className="flex-shrink-0 p-1 text-red-600 hover:text-red-700 disabled:opacity-60">
+                            disabled=${activePerkaraLoading || !(activePerkaraJsonMeta && activePerkaraJsonMeta.exists !== false && activePerkaraJsonMeta.fileId)}
+                            title=${(activePerkaraJsonMeta && activePerkaraJsonMeta.fileId) ? "Padam JSON" : "Fail belum wujud di Drive"}
+                            className="flex-shrink-0 p-1 text-red-600 hover:text-red-700 disabled:opacity-40 disabled:cursor-not-allowed">
                             <${IconTrash} size=${14} />
                           </button>
                         </div>

@@ -715,7 +715,7 @@ var AI_PROMPT_PROP_GENERATE = 'AI_PROMPT_GENERATE';
 var AI_PROMPT_PROP_TRANSLATE = 'AI_PROMPT_TRANSLATE';
 var AI_PROMPT_PROP_MERGE = 'AI_PROMPT_MERGE';
 
-function getApiKey() {
+function getApiKey(keyIndexOffset) {
   var props = PropertiesService.getScriptProperties();
   var keysJson = props.getProperty('GEMINI_API_KEYS');
 
@@ -741,7 +741,7 @@ function getApiKey() {
       throw new Error('GEMINI_API_KEYS tidak mempunyai API key yang sah.');
     }
 
-    var selectedIndex = getRoundRobinApiKeyIndex(keys.length, props);
+    var selectedIndex = getRoundRobinApiKeyIndex(keys.length, props, keyIndexOffset);
 
     var apiKey = keys[selectedIndex];
 
@@ -757,8 +757,9 @@ function parseApiKeyIndex(value, keyCount) {
   return idx;
 }
 
-function getRoundRobinApiKeyIndex(keyCount, props) {
+function getRoundRobinApiKeyIndex(keyCount, props, keyIndexOffset) {
   if (!keyCount || keyCount <= 1) return 0;
+  var offset = (typeof keyIndexOffset === 'number' && !isNaN(keyIndexOffset)) ? Math.floor(keyIndexOffset) : 0;
 
   var scriptCache = CacheService.getScriptCache();
   var lock = LockService.getScriptLock();
@@ -781,8 +782,9 @@ function getRoundRobinApiKeyIndex(keyCount, props) {
       currentIndex = getDeterministicApiKeyIndex(keyCount);
     }
 
-    var selectedIndex = currentIndex;
-    var nextIndex = (currentIndex + 1) % keyCount;
+    var baseIndex = (currentIndex + offset) % keyCount;
+    var selectedIndex = baseIndex < 0 ? baseIndex + keyCount : baseIndex;
+    var nextIndex = (selectedIndex + 1) % keyCount;
 
     // 4) Simpan ke ScriptCache (utama untuk round-robin pengguna biasa)
     try {
@@ -801,7 +803,9 @@ function getRoundRobinApiKeyIndex(keyCount, props) {
     return selectedIndex;
   } catch (err) {
     Logger.log('getRoundRobinApiKeyIndex: fallback deterministic sebab ralat: ' + err);
-    return getDeterministicApiKeyIndex(keyCount);
+    var det = getDeterministicApiKeyIndex(keyCount);
+    var fallbackIdx = (det + offset) % keyCount;
+    return fallbackIdx < 0 ? fallbackIdx + keyCount : fallbackIdx;
   } finally {
     if (lockAcquired) {
       lock.releaseLock();
@@ -982,14 +986,14 @@ function getAdditionalAiPromptByFunction(functionType) {
  * @param {string} prompt - Prompt asal dari client
  * @param {string} functionType - Jenis function yang memanggil: 'handleGenerateAI', 'handleTranslateDay', 'handleMergeProcess', 'handleVoiceGenerateRPH'
  */
-function apiCallGemini(prompt, functionType) {
+function apiCallGemini(prompt, functionType, keyIndexOffset) {
   try {
     var basePrompt = String(prompt || '').trim();
     if (!basePrompt) {
       return { success: false, message: 'Prompt AI tidak sah atau kosong.' };
     }
 
-    var apiKey = getApiKey();
+    var apiKey = getApiKey(keyIndexOffset);
 
     if (!apiKey) {
       throw new Error('API Key Gemini belum dikonfigurasi dalam Script Properties.');
@@ -1068,7 +1072,7 @@ function apiCallGemini(prompt, functionType) {
  * @param {string} mimeType - Format audio (e.g. 'audio/webm', 'audio/mp4')
  * @returns {object} { success: true, text: string } atau { success: false, message: string }
  */
-function apiCallGeminiTranscribe(audioBase64, mimeType) {
+function apiCallGeminiTranscribe(audioBase64, mimeType, keyIndexOffset) {
   try {
     var rawBase64 = String(audioBase64 || '').trim();
     if (!rawBase64) {
@@ -1087,7 +1091,7 @@ function apiCallGeminiTranscribe(audioBase64, mimeType) {
       effectiveMimeType = 'audio/webm';
     }
 
-    var apiKey = getApiKey();
+    var apiKey = getApiKey(keyIndexOffset);
     if (!apiKey) {
       throw new Error('API Key Gemini belum dikonfigurasi dalam Script Properties.');
     }
@@ -1100,12 +1104,10 @@ function apiCallGeminiTranscribe(audioBase64, mimeType) {
     // Senarai susunan model transkripsi untuk daya tahan optimum (High Resiliency Fallback)
     // 1. gemini-3.5-transcribe (model transkripsi khusus baharu)
     // 2. gemini-2.5-flash (model multimodal stabil dengan sokongan audio inline yang terbukti berkesan)
-    // 3. gemini-1.5-flash
-    // 4. gemini-flash-latest
+    // 3. gemini-flash-latest
     var modelsToTry = [
       { name: 'gemini-3.5-transcribe', useConfig: true },
       { name: 'gemini-2.5-flash', useConfig: false },
-      { name: 'gemini-1.5-flash', useConfig: false },
       { name: 'gemini-flash-latest', useConfig: false },
     ];
 
@@ -1206,4 +1208,112 @@ function apiCallGeminiTranscribe(audioBase64, mimeType) {
     return { success: false, message: 'Ralat Gemini Transcribe: ' + e.message };
   }
 }
+
+// ==========================================
+// 6. PERAKAM SUARA STANDALONE / WEBHOOK APIS
+// ==========================================
+
+/**
+ * Mendapatkan URL Web App perakam suara daripada ScriptProperties
+ * @returns {object} { success: boolean, url: string, error?: string }
+ */
+function apiGetUrlPerakamSuara() {
+  try {
+    var url = PropertiesService.getScriptProperties().getProperty('UrlPerakamSuara') || '';
+    return { success: true, url: url.trim() };
+  } catch (err) {
+    Logger.log('apiGetUrlPerakamSuara error: ' + err.toString());
+    return { success: false, url: '', error: err.message };
+  }
+}
+
+/**
+ * Menyimpan URL Web App perakam suara ke dalam ScriptProperties
+ * @param {string} url - URL Web App perakam suara (.../exec)
+ * @returns {object} { success: boolean, url: string, error?: string }
+ */
+function apiSetUrlPerakamSuara(url) {
+  try {
+    var userInfo = getUserInfoLightweight();
+    if (!userInfo || !userInfo.authorized) {
+      return { success: false, error: 'Akses ditolak. Pengguna tidak sah.' };
+    }
+
+    var cleanUrl = String(url || '').trim();
+    if (!cleanUrl) {
+      return { success: false, error: 'URL tidak boleh kosong.' };
+    }
+    if (!/^https:\/\/[a-zA-Z0-9\-\._~:\/\?#\[\]@!$&'\(\)\*\+,;=%]+$/i.test(cleanUrl)) {
+      return {
+        success: false,
+        error: 'Format URL tidak sah. Pastikan ia URL HTTPS yang sah (cth: GitHub Pages https://...github.io/... atau Google Apps Script https://script.google.com/.../exec)',
+      };
+    }
+
+    PropertiesService.getScriptProperties().setProperty('UrlPerakamSuara', cleanUrl);
+    return { success: true, url: cleanUrl };
+  } catch (err) {
+    Logger.log('apiSetUrlPerakamSuara error: ' + err.toString());
+    return { success: false, error: err.message };
+  }
+}
+
+/**
+ * Menyemak sama ada audio rakaman bagi sessionId telah dihantar ke cache pelayan
+ * @param {string} sessionId - ID sesi rakaman unik
+ * @returns {object} { success: boolean, ready: boolean, audioBase64?: string, mimeType?: string, error?: string }
+ */
+function apiCheckRecordedAudio(sessionId) {
+  try {
+    var cleanId = String(sessionId || '').trim();
+    if (!cleanId) {
+      return { success: false, ready: false, error: 'Session ID diperlukan.' };
+    }
+
+    var cache = CacheService.getScriptCache();
+    var metaRaw = cache.get('rec_meta_' + cleanId);
+    if (!metaRaw) {
+      return { success: true, ready: false };
+    }
+
+    var meta = JSON.parse(metaRaw);
+    var totalChunks = meta.totalChunks || 1;
+    var mimeType = meta.mimeType || 'audio/webm';
+
+    var keys = [];
+    for (var i = 0; i < totalChunks; i++) {
+      keys.push('rec_chunk_' + cleanId + '_' + i);
+    }
+
+    var chunksMap = cache.getAll(keys);
+    var fullAudio = '';
+    for (var j = 0; j < totalChunks; j++) {
+      var chunk = chunksMap['rec_chunk_' + cleanId + '_' + j];
+      if (chunk === undefined || chunk === null) {
+        // Blok belum siap ditulis sepenuhnya oleh webhook
+        return { success: true, ready: false };
+      }
+      fullAudio += chunk;
+    }
+
+    // Bersihkan cache selepas berjaya diambil supaya tidak membazirkan storan
+    keys.push('rec_meta_' + cleanId);
+    try {
+      cache.removeAll(keys);
+    } catch (removeErr) {
+      Logger.log('apiCheckRecordedAudio remove cache error: ' + removeErr.toString());
+    }
+
+    return {
+      success: true,
+      ready: true,
+      audioBase64: fullAudio,
+      mimeType: mimeType,
+    };
+  } catch (err) {
+    Logger.log('apiCheckRecordedAudio error: ' + err.toString());
+    return { success: false, ready: false, error: err.message };
+  }
+}
+
 

@@ -291,15 +291,27 @@ function apiGetLatestJadual() {
 }
 
 // API: Dapatkan senarai semua jadual guru dengan ringkasan lengkap
-// (Nama jadual, tarikh mula, tarikh tamat, ringkasan subjek & kelas, bilangan waktu, senarai hari)
+// (Nama jadual, tarikh mula, tarikh tamat, ringkasan subjek & kelas, bilangan waktu, senarai hari, statistik RPH wujud/siap)
 function apiGetSenaraiJadualSummary() {
   try {
     var email = Session.getActiveUser().getEmail();
-    var sheet = getTeacherSheetJadual(email);
+    var ss = null;
+    try {
+      ss = getTeacherSpreadsheet(email);
+    } catch (ssErr) {
+      if (DEBUG_LOGS_ENABLED) { Logger.log('Teacher spreadsheet not found for ' + email + ': ' + ssErr.toString()); }
+      return { success: true, schedules: [], allRphDates: [] };
+    }
 
+    if (!ss) {
+      if (DEBUG_LOGS_ENABLED) { Logger.log('Teacher spreadsheet is null for ' + email); }
+      return { success: true, schedules: [], allRphDates: [] };
+    }
+
+    var sheet = ss.getSheetByName('JadualGuru') || ss.getSheetByName('Jadual');
     if (!sheet) {
-      if (DEBUG_LOGS_ENABLED) { Logger.log('Teacher sheet not found for ' + email); }
-      return { success: true, schedules: [] };
+      if (DEBUG_LOGS_ENABLED) { Logger.log('Teacher JadualGuru sheet not found for ' + email); }
+      return { success: true, schedules: [], allRphDates: [] };
     }
 
     var data = sheet.getDataRange().getValues().slice(1);
@@ -394,15 +406,90 @@ function apiGetSenaraiJadualSummary() {
       return compareDates(a.startDate, b.startDate);
     });
 
+    // Ambil data RPH peribadi guru (Sheet 'RPH') untuk mengira jumlah RPH dan hari persekolahan unik
+    var rphEntries = [];
+    var allRphDates = [];
+    try {
+      var sheetRPH = ss.getSheetByName('RPH');
+      if (sheetRPH) {
+        var rphData = sheetRPH.getDataRange().getValues().slice(1);
+        var userEmailLower = email.toLowerCase();
+        for (var r = 0; r < rphData.length; r++) {
+          var rphRow = rphData[r];
+          if (!rphRow || rphRow.length < 4) continue;
+          var rEmail = String(rphRow[2] || '').trim().toLowerCase();
+          if (rEmail && rEmail !== userEmailLower) continue;
+
+          // Semak jika entri RPH wujud/siap: ada id (col 0) atau ada isi kandungan RPH (col 8)
+          var rId = String(rphRow[0] || '').trim();
+          var rContent = String(rphRow[8] || '').trim();
+          if (!rId && !rContent) continue;
+
+          var rawDate = rphRow[3];
+          var dStr = '';
+          if (rawDate instanceof Date) {
+            dStr = formatDateYMD(rawDate);
+          } else if (rawDate) {
+            var sVal = String(rawDate).trim();
+            if (/^\d{4}-\d{2}-\d{2}/.test(sVal)) {
+              dStr = sVal.substring(0, 10);
+            } else {
+              var parsedDate = new Date(rawDate);
+              if (!isNaN(parsedDate.getTime())) {
+                dStr = formatDateYMD(parsedDate);
+              }
+            }
+          }
+
+          if (dStr && dStr.length === 10) {
+            rphEntries.push({ id: rId, date: dStr });
+            allRphDates.push(dStr);
+          }
+        }
+      }
+    } catch (rphErr) {
+      Logger.log('Gagal memproses statistik RPH dalam apiGetSenaraiJadualSummary: ' + rphErr.toString());
+    }
+
+    // Kira statistik RPH bagi setiap jadual mengikut julat tarikh
+    for (var sIdx = 0; sIdx < resultList.length; sIdx++) {
+      var cur = resultList[sIdx];
+      var next = (sIdx + 1 < resultList.length) ? resultList[sIdx + 1] : null;
+
+      var matchCount = 0;
+      var uniqueDays = {};
+
+      if (cur.startDate) {
+        for (var rIdx = 0; rIdx < rphEntries.length; rIdx++) {
+          var rDate = rphEntries[rIdx].date;
+          if (rDate < cur.startDate) continue;
+
+          if (cur.endDate) {
+            if (rDate > cur.endDate) continue;
+          } else if (next && next.startDate) {
+            if (rDate >= next.startDate) continue;
+          }
+
+          matchCount++;
+          uniqueDays[rDate] = true;
+        }
+      }
+
+      cur.totalRph = matchCount;
+      cur.totalRphDays = Object.keys(uniqueDays).length;
+    }
+
     return {
       success: true,
       schedules: resultList,
+      allRphDates: allRphDates,
     };
   } catch (e) {
     Logger.log('apiGetSenaraiJadualSummary failed for ' + Session.getActiveUser().getEmail() + ': ' + e.toString());
     return {
       success: false,
       schedules: [],
+      allRphDates: [],
       error: e.toString(),
     };
   }
@@ -786,3 +873,141 @@ function apiGetJadualDropdownOptions() {
     };
   }
 }
+
+/**
+ * API: Padam keseluruhan slot jadual waktu daripada sheet peribadi guru dan queue sync ke Master
+ * Pilihan: Sekiranya deleteAssociatedRph === true, turut memadamkan entri RPH yang merujuk slot id_jadual berkaitan
+ * @param {string|object} payloadJson - { scheduleName: string, deleteAssociatedRph?: boolean }
+ * @returns {object} { success: boolean, message: string, deletedSlotsCount: number, deletedRphCount: number }
+ */
+function apiDeleteSchedule(payloadJson) {
+  try {
+    var payload = typeof payloadJson === 'string' ? JSON.parse(payloadJson) : payloadJson;
+    var scheduleName = String((payload && payload.scheduleName) || '').trim();
+    var deleteAssociatedRph = Boolean(payload && payload.deleteAssociatedRph);
+
+    if (!scheduleName) {
+      return { success: false, message: 'Nama jadual diperlukan untuk dipadam.' };
+    }
+
+    var email = Session.getActiveUser().getEmail();
+    var sheetJadual = null;
+    try {
+      sheetJadual = getTeacherSheetJadual(email);
+    } catch (sheetError) {
+      Logger.log('Gagal mengakses sheet jadual peribadi untuk ' + email + ': ' + sheetError.toString());
+      return { success: false, message: 'Gagal mengakses sheet jadual peribadi guru.' };
+    }
+
+    if (!sheetJadual) {
+      return { success: false, message: 'Sheet jadual peribadi tidak dijumpai.' };
+    }
+
+    var values = sheetJadual.getDataRange().getValues();
+    var rowsToDelete = [];
+    var slotIdsToDelete = [];
+
+    for (var i = 1; i < values.length; i++) {
+      var row = values[i];
+      if (row[1] === email && String(row[2] || '').trim() === scheduleName) {
+        rowsToDelete.push(i + 1); // 1-indexed for sheet row
+        var slotId = String(row[0] || '').trim();
+        if (slotId) {
+          slotIdsToDelete.push(slotId);
+        }
+      }
+    }
+
+    if (rowsToDelete.length === 0) {
+      return {
+        success: false,
+        message: 'Jadual "' + scheduleName + '" tidak dijumpai dalam rekod guru atau telah pun dipadam.',
+      };
+    }
+
+    // Padam baris-baris jadual dari bawah ke atas
+    rowsToDelete
+      .sort(function (a, b) {
+        return b - a;
+      })
+      .forEach(function (rNum) {
+        sheetJadual.deleteRow(rNum);
+      });
+
+    // Queue jadual ke container untuk disegerakkan (akan memadamkan semua slot jadual tersebut dari container)
+    queueJadualSync(email, scheduleName, '', '', []);
+
+    var deletedRphCount = 0;
+
+    // Jika pengguna memilih untuk memadamkan RPH berkaitan
+    if (deleteAssociatedRph && slotIdsToDelete.length > 0) {
+      try {
+        var sheetRPH = getTeacherSheetRPH(email);
+        if (sheetRPH) {
+          var rphValues = sheetRPH.getDataRange().getValues();
+          var rphRowsToDelete = [];
+          var slotIdsMap = {};
+          slotIdsToDelete.forEach(function (sid) {
+            slotIdsMap[sid] = true;
+          });
+
+          var userEmailLower = email.toLowerCase();
+          for (var j = 1; j < rphValues.length; j++) {
+            var rphRow = rphValues[j];
+            var rEmail = String(rphRow[2] || '').trim().toLowerCase();
+            if (rEmail && rEmail !== userEmailLower) continue;
+
+            var rphJadualId = String(rphRow[1] || '').trim();
+            if (rphJadualId && slotIdsMap[rphJadualId]) {
+              var rphId = String(rphRow[0] || '').trim();
+              var weekValue = String(rphRow[11] || '').trim();
+              rphRowsToDelete.push(j + 1);
+
+              if (rphId) {
+                // Queue pemadaman RPH ke Master/Container sheet
+                queueRphDelete(email, rphId, weekValue);
+              }
+            }
+          }
+
+          if (rphRowsToDelete.length > 0) {
+            deletedRphCount = rphRowsToDelete.length;
+            rphRowsToDelete
+              .sort(function (a, b) {
+                return b - a;
+              })
+              .forEach(function (rNum) {
+                sheetRPH.deleteRow(rNum);
+              });
+          }
+        }
+      } catch (rphErr) {
+        Logger.log('Ralat semasa memadamkan entri RPH berkaitan untuk ' + scheduleName + ': ' + rphErr.toString());
+      }
+    }
+
+    var msg = 'Jadual "' + scheduleName + '" berjaya dipadam (' + rowsToDelete.length + ' slot waktu)';
+    if (deleteAssociatedRph) {
+      msg +=
+        deletedRphCount > 0 ?
+          ' bersama ' + deletedRphCount + ' entri RPH berkaitan.'
+        : ' (tiada entri RPH berkaitan dijumpai).';
+    } else {
+      msg += '.';
+    }
+
+    return {
+      success: true,
+      message: msg,
+      deletedSlotsCount: rowsToDelete.length,
+      deletedRphCount: deletedRphCount,
+    };
+  } catch (e) {
+    Logger.log('apiDeleteSchedule failed: ' + e.toString());
+    return {
+      success: false,
+      message: 'Ralat semasa memadamkan jadual: ' + e.message,
+    };
+  }
+}
+

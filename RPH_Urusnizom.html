@@ -197,6 +197,144 @@
         return relayResponse;
       };
 
+      // ==========================================
+      // SWEETALERT2 LOADING & CONFIRMATION HELPERS
+      // ==========================================
+
+      // 1. Immediate / Non-Interactive Loading Dialog (Swal.showLoading)
+      const showBusyLoading = (title, htmlText = 'Sila tunggu sebentar...') => {
+        if (!SWAL_READY) return;
+        Swal.fire({
+          title: title,
+          html: `<div style="padding: 8px 0; font-size: 13px; color: #475569;">${htmlText}</div>`,
+          allowOutsideClick: false,
+          allowEscapeKey: false,
+          showConfirmButton: false,
+          didOpen: () => {
+            Swal.showLoading();
+            const modal = Swal.getPopup();
+            if (modal) modal.style.zIndex = '10001';
+          }
+        });
+      };
+
+      const closeLoadingDialog = () => {
+        if (SWAL_READY && Swal.isVisible() && Swal.isLoading()) {
+          Swal.close();
+        }
+      };
+
+      // 2. Comprehensive & Actionable Error Dialog
+      const showErrorAlert = (title, errorMsg, guidanceHtml = '') => {
+        if (!SWAL_READY) {
+          alert(`${title}: ${errorMsg}`);
+          return;
+        }
+
+        const isAccessError = /permission|access|ditolak|kebenaran|tidak dibenarkan/i.test(errorMsg);
+        const isTokenError = /token|luput|tidak dijumpai/i.test(errorMsg);
+
+        let guidance = guidanceHtml;
+        if (!guidance) {
+          if (isAccessError) {
+            guidance = 'Akses ditolak oleh pelayan. Sila pastikan akaun anda berdaftar sebagai Pengurus nizom dan deployment owner relay mempunyai hak capaian ke Master Spreadsheet.';
+          } else if (isTokenError) {
+            guidance = 'Sesi pengesahan relay telah luput atau terganggu. Sila semak konfigurasi Owner Relay di tab Diagnostik dan cuba semula.';
+          }
+        }
+
+        Swal.fire({
+          icon: 'error',
+          title: title || 'Ralat Operasi',
+          html: `
+            <div style="text-align: left; font-size: 13px; line-height: 1.6;">
+              <p style="color: #991b1b; font-weight: 600; margin-bottom: 8px;">${errorMsg || 'Ralat tidak diketahui.'}</p>
+              ${guidance ? `
+                <div style="margin-top: 10px; padding: 10px 12px; background: #fef2f2; border-left: 3px solid #ef4444; border-radius: 4px; color: #7f1d1d;">
+                  <strong>💡 Cadangan Tindakan:</strong><br />${guidance}
+                </div>
+              ` : ''}
+            </div>
+          `,
+          confirmButtonText: 'Tutup',
+          confirmButtonColor: '#4f46e5',
+          didOpen: (modal) => { if (modal) modal.style.zIndex = '10001'; }
+        });
+      };
+
+      // 3. Confirmation Loader Pattern (showLoaderOnConfirm + preConfirm)
+      const confirmAndExecute = async ({
+        title,
+        text,
+        html,
+        icon = 'question',
+        confirmButtonText = 'Ya, Teruskan',
+        confirmButtonColor = '#4f46e5',
+        cancelButtonText = 'Batal',
+        actionFn,
+        successTitle = 'Berjaya',
+        successText,
+        successHtml,
+        onSuccess,
+      }) => {
+        if (!SWAL_READY) {
+          if (confirm(text || title)) {
+            try {
+              const res = await actionFn();
+              if (onSuccess) onSuccess(res);
+              if (successText) alert(successText);
+            } catch (err) {
+              alert(err.message || 'Ralat');
+            }
+          }
+          return;
+        }
+
+        const result = await Swal.fire({
+          title,
+          text,
+          html,
+          icon,
+          showCancelButton: true,
+          confirmButtonText,
+          cancelButtonText,
+          confirmButtonColor,
+          cancelButtonColor: '#94a3b8',
+          reverseButtons: true,
+          showLoaderOnConfirm: true,
+          allowOutsideClick: () => !Swal.isLoading(),
+          allowEscapeKey: () => !Swal.isLoading(),
+          didOpen: (modal) => { if (modal) modal.style.zIndex = '10001'; },
+          preConfirm: async () => {
+            try {
+              Swal.showLoading();
+              const response = await actionFn();
+              return response;
+            } catch (err) {
+              const errMsg = err && err.message ? err.message : String(err || 'Operasi gagal');
+              Swal.showValidationMessage(errMsg);
+              return false;
+            }
+          }
+        });
+
+        if (result.isConfirmed && result.value) {
+          const res = result.value;
+          if (onSuccess) onSuccess(res);
+          if (successTitle || successText || successHtml) {
+            Swal.fire({
+              icon: 'success',
+              title: successTitle,
+              text: successText,
+              html: typeof successHtml === 'function' ? successHtml(res) : successHtml,
+              confirmButtonText: 'OK',
+              confirmButtonColor: '#4f46e5',
+              didOpen: (modal) => { if (modal) modal.style.zIndex = '10001'; }
+            });
+          }
+        }
+      };
+
       // --- ICONS ---
       const Icons = {
         ArrowLeft: () => html`<svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" /></svg>`,
@@ -388,8 +526,12 @@
           loadAISettings();
         }, []);
 
-        const loadAISettings = () => {
+        const loadAISettings = (isRefresh = false) => {
           setLoading(true);
+          if (isRefresh) {
+            showBusyLoading('Menyegar Tetapan AI', 'Mengambil konfigurasi Gemini API terkini...');
+          }
+
           if (!window.google || !window.google.script) {
             setTimeout(() => {
               setApiKeys('');
@@ -398,12 +540,19 @@
               setPromptTranslate('');
               setPromptMerge('');
               setLoading(false);
+              closeLoadingDialog();
             }, 500);
             return;
           }
+
           google.script.run
             .withSuccessHandler(response => {
-              // Extract data from API response format { success: true, data: {...}, error: null }
+              closeLoadingDialog();
+              if (response && response.success === false) {
+                showErrorAlert('Gagal Memuatkan Tetapan AI', response.error || 'Ralat memuatkan tetapan AI.');
+                setLoading(false);
+                return;
+              }
               const aiData = (response && response.data) || {};
               const keys = aiData.apiKeys || [];
               setApiKeys(keys.join('\n'));
@@ -412,12 +561,16 @@
               setPromptTranslate(aiData.promptTranslate || '');
               setPromptMerge(aiData.promptMerge || '');
               setLoading(false);
+              if (isRefresh) {
+                Toast.fire({ icon: 'success', title: 'Tetapan AI dikemaskini.' });
+              }
             })
             .withFailureHandler(err => {
-              Toast.fire({ icon: 'error', title: err.message });
+              closeLoadingDialog();
+              showErrorAlert('Ralat Rangkaian', err.message || 'Gagal berhubung dengan pelayan untuk tetapan AI.');
               setLoading(false);
             })
-            .apiGetAISettings();
+            .apiGetAISettings(JSON.stringify(USER_DATA || {}));
         };
 
         const handleSave = () => {
@@ -426,32 +579,37 @@
             return;
           }
 
-          setSaving(true);
+          const keys = apiKeys.trim().split('\n').filter(k => k.trim().length > 0);
           const payload = {
-            apiKeys: apiKeys.trim().split('\n').filter(k => k.trim().length > 0),
+            apiKeys: keys,
             promptGenerate: promptGenerate.trim(),
             promptTranslate: promptTranslate.trim(),
             promptMerge: promptMerge.trim()
           };
 
-          callOwnerRelay('SAVE_AI_SETTINGS', payload)
-            .then(res => {
-              setSaving(false);
-              if (res.success) {
-                // Update keyCount based on current input
-                const keys = apiKeys.trim().split('\n').filter(k => k.trim().length > 0);
-                setKeyCount(keys.length);
-                const message = (res.data && res.data.message) || 'API Key dan prompt disimpan.';
-                Toast.fire({ icon: 'success', title: message });
-                // No need to reload - state already correct
-              } else {
-                Toast.fire({ icon: 'error', title: res.error || 'Ralat menyimpan tetapan AI.' });
+          confirmAndExecute({
+            title: 'Simpan Tetapan AI?',
+            text: `Adakah anda pasti untuk menyimpan ${keys.length} API Key dan konfigurasi prompt tambahan?`,
+            icon: 'question',
+            confirmButtonText: 'Ya, Simpan',
+            actionFn: async () => {
+              setSaving(true);
+              try {
+                const res = await callOwnerRelay('SAVE_AI_SETTINGS', payload);
+                if (!res || !res.success) {
+                  throw new Error((res && res.error) || 'Ralat menyimpan tetapan AI.');
+                }
+                return res;
+              } finally {
+                setSaving(false);
               }
-            })
-            .catch(err => {
-              setSaving(false);
-              Toast.fire({ icon: 'error', title: err.message });
-            });
+            },
+            successTitle: 'Tetapan AI Disimpan',
+            successText: `${keys.length} API Key dan konfigurasi prompt berjaya disimpan.`,
+            onSuccess: () => {
+              setKeyCount(keys.length);
+            }
+          });
         };
 
         if (loading) return html`<div className="p-8 text-center text-slate-400 animate-pulse">Memuatkan tetapan AI...</div>`;
@@ -463,22 +621,33 @@
               <h3 className="text-lg font-bold text-slate-800">Tetapan API Gemini</h3>
               <p className="text-xs text-slate-500 mt-1">Masukkan satu atau lebih GEMINI_API_KEY pada setiap baris. Sistem akan menggunakan kunci secara bergilir untuk mengimbangkan penggunaan kuota.</p>
             </div>
-            <button
-              onClick=${handleSave}
-              disabled=${saving}
-              className=${`px-5 py-2 rounded-lg text-white font-medium shadow-md transition-all flex items-center gap-2 ${saving ? 'bg-indigo-400 cursor-not-allowed' : 'bg-indigo-600 hover:bg-indigo-700 active:scale-95'}`}>
-              ${saving ? html`
-                <${React.Fragment}>
-                  <div className="animate-spin h-4 w-4 border-2 border-white border-t-transparent rounded-full"></div>
-                  <span>Menyimpan...</span>
-                </${React.Fragment}>
-              ` : html`
-                <${React.Fragment}>
-                  <${Icons.Save} />
-                  <span>Simpan Tetapan</span>
-                </${React.Fragment}>
-              `}
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick=${() => loadAISettings(true)}
+                disabled=${loading || saving}
+                className="px-3 py-2 bg-white border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-50 flex items-center gap-1.5 text-sm font-medium transition-colors shadow-sm disabled:opacity-50"
+                title="Segar semula dari server">
+                <${Icons.Refresh} />
+                <span>Segar Semula</span>
+              </button>
+              <button
+                onClick=${handleSave}
+                disabled=${saving}
+                className=${`px-5 py-2 rounded-lg text-white font-medium shadow-md transition-all flex items-center gap-2 ${saving ? 'bg-indigo-400 cursor-not-allowed' : 'bg-indigo-600 hover:bg-indigo-700 active:scale-95'}`}>
+                ${saving ? html`
+                  <${React.Fragment}>
+                    <div className="animate-spin h-4 w-4 border-2 border-white border-t-transparent rounded-full"></div>
+                    <span>Menyimpan...</span>
+                  </${React.Fragment}>
+                ` : html`
+                  <${React.Fragment}>
+                    <${Icons.Save} />
+                    <span>Simpan Tetapan</span>
+                  </${React.Fragment}>
+                `}
+              </button>
+            </div>
           </div>
 
           <div className="space-y-6">
@@ -562,20 +731,31 @@
           loadHolidays();
         }, []);
 
-        const loadHolidays = () => {
+        const loadHolidays = (isRefresh = false) => {
           setLoading(true);
+          if (isRefresh) {
+            showBusyLoading('Menyegar Kalendar Cuti', 'Mengambil senarai cuti terkini daripada Google Sheets...');
+          }
+
           if (!window.google || !window.google.script) {
             setTimeout(() => {
               setHolidaySets([
                 { id: 1, startDate: "2025-02-01", endDate: "2025-02-02", desc: "Tahun Baru Cina", repDate: "" }
               ]);
               setLoading(false);
+              closeLoadingDialog();
             }, 500);
             return;
           }
+
           google.script.run
             .withSuccessHandler(response => {
-              // Extract data from API response format { success: true, data: [...], error: null }
+              closeLoadingDialog();
+              if (response && response.success === false) {
+                showErrorAlert('Gagal Memuatkan Kalendar Cuti', response.error || 'Ralat memuatkan cuti persekolahan.');
+                setLoading(false);
+                return;
+              }
               const holidayData = (response && response.data) || [];
               const mapped = holidayData.map((d, i) => ({ ...d, id: i + 1 }));
               if (mapped.length === 0) {
@@ -583,12 +763,16 @@
               }
               setHolidaySets(mapped);
               setLoading(false);
+              if (isRefresh) {
+                Toast.fire({ icon: 'success', title: 'Kalendar cuti dikemaskini.' });
+              }
             })
             .withFailureHandler(err => {
-              Toast.fire({ icon: 'error', title: err.message });
+              closeLoadingDialog();
+              showErrorAlert('Ralat Rangkaian', err.message || 'Gagal memuatkan takwim cuti dari pelayan.');
               setLoading(false);
             })
-            .apiGetCutiList();
+            .apiGetCutiList(JSON.stringify(USER_DATA || {}));
         };
 
         const addSet = () => {
@@ -614,24 +798,31 @@
             return;
           }
 
-          setSaving(true);
           const payload = validSets.map(({ id, ...rest }) => rest);
 
-          callOwnerRelay('SAVE_CUTI', payload)
-            .then(res => {
-              setSaving(false);
-              if (res.success) {
-                const message = (res.data && res.data.message) || 'Cuti disimpan.';
-                Toast.fire({ icon: 'success', title: message });
-                loadHolidays(); // Reload to confirm state
-              } else {
-                Toast.fire({ icon: 'error', title: res.error || 'Ralat menyimpan cuti.' });
+          confirmAndExecute({
+            title: 'Simpan Kalendar Cuti?',
+            text: `Adakah anda pasti untuk menyimpan ${validSets.length} rekod cuti dan mengemaskini takwim persekolahan?`,
+            icon: 'question',
+            confirmButtonText: 'Ya, Simpan & Kemaskini',
+            actionFn: async () => {
+              setSaving(true);
+              try {
+                const res = await callOwnerRelay('SAVE_CUTI', payload);
+                if (!res || !res.success) {
+                  throw new Error((res && res.error) || 'Ralat menyimpan cuti.');
+                }
+                return res;
+              } finally {
+                setSaving(false);
               }
-            })
-            .catch(err => {
-              setSaving(false);
-              Toast.fire({ icon: 'error', title: err.message });
-            });
+            },
+            successTitle: 'Cuti Disimpan',
+            successText: 'Takwim cuti persekolahan berjaya disimpan dan dikemaskini.',
+            onSuccess: () => {
+              loadHolidays();
+            }
+          });
         };
 
         if (loading) return html`<div className="p-8 text-center text-slate-400 animate-pulse">Memuatkan kalendar cuti...</div>`;
@@ -643,22 +834,33 @@
               <h3 className="text-lg font-bold text-slate-800">Kalendar Cuti Persekolahan</h3>
               <p className="text-xs text-slate-500 mt-1">Tetapkan cuti dan tarikh ganti. Sistem akan menjana minggu persekolahan secara automatik.</p>
             </div>
-            <button
-              onClick=${handleSave}
-              disabled=${saving}
-              className=${`px-5 py-2 rounded-lg text-white font-medium shadow-md transition-all flex items-center gap-2 ${saving ? 'bg-indigo-400 cursor-not-allowed' : 'bg-indigo-600 hover:bg-indigo-700 active:scale-95'}`}>
-              ${saving ? html`
-                <${React.Fragment}>
-                  <div className="animate-spin h-4 w-4 border-2 border-white border-t-transparent rounded-full"></div>
-                  <span>Menyimpan...</span>
-                </${React.Fragment}>
-              ` : html`
-                <${React.Fragment}>
-                  <${Icons.Save} />
-                  <span>Simpan & Kemaskini</span>
-                </${React.Fragment}>
-              `}
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick=${() => loadHolidays(true)}
+                disabled=${loading || saving}
+                className="px-3 py-2 bg-white border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-50 flex items-center gap-1.5 text-sm font-medium transition-colors shadow-sm disabled:opacity-50"
+                title="Segar semula dari server">
+                <${Icons.Refresh} />
+                <span>Segar Semula</span>
+              </button>
+              <button
+                onClick=${handleSave}
+                disabled=${saving}
+                className=${`px-5 py-2 rounded-lg text-white font-medium shadow-md transition-all flex items-center gap-2 ${saving ? 'bg-indigo-400 cursor-not-allowed' : 'bg-indigo-600 hover:bg-indigo-700 active:scale-95'}`}>
+                ${saving ? html`
+                  <${React.Fragment}>
+                    <div className="animate-spin h-4 w-4 border-2 border-white border-t-transparent rounded-full"></div>
+                    <span>Menyimpan...</span>
+                  </${React.Fragment}>
+                ` : html`
+                  <${React.Fragment}>
+                    <${Icons.Save} />
+                    <span>Simpan & Kemaskini</span>
+                  </${React.Fragment}>
+                `}
+              </button>
+            </div>
           </div>
 
           <div className="space-y-4">
@@ -741,8 +943,12 @@
           loadSettings();
         }, []);
 
-        const loadSettings = () => {
+        const loadSettings = (isRefresh = false) => {
           setLoading(true);
+          if (isRefresh) {
+            showBusyLoading('Menyegar Maklumat Sekolah', 'Mengambil data sekolah terkini daripada Google Sheets...');
+          }
+
           if (!window.google || !window.google.script) {
             setTimeout(() => {
               setSettings({
@@ -760,63 +966,77 @@
                 id_gdoc_templat_rph: "doc_temp_123"
               });
               setLoading(false);
+              closeLoadingDialog();
             }, 500);
             return;
           }
+
           google.script.run
             .withSuccessHandler(response => {
-              // Extract data from API response format { success: true, data: {...}, error: null }
+              closeLoadingDialog();
+              if (response && response.success === false) {
+                showErrorAlert('Gagal Memuatkan Maklumat Sekolah', response.error || 'Ralat memuatkan maklumat sekolah.');
+                setLoading(false);
+                return;
+              }
               const schoolData = (response && response.data) || {};
               setSettings(schoolData);
               setLoading(false);
-              // Sync header if needed
               if (schoolData.nama_sekolah && onNameChange) onNameChange(schoolData.nama_sekolah);
+              if (isRefresh) {
+                Toast.fire({ icon: 'success', title: 'Maklumat sekolah dikemaskini.' });
+              }
             })
             .withFailureHandler(err => {
-              Toast.fire({ icon: 'error', title: err.message });
+              closeLoadingDialog();
+              showErrorAlert('Ralat Rangkaian', err.message || 'Gagal memuatkan maklumat sekolah dari pelayan.');
               setLoading(false);
             })
-            .apiGetSchoolSettings();
+            .apiGetSchoolSettings(JSON.stringify(USER_DATA || {}));
         };
 
         const handleSave = (e) => {
           e.preventDefault();
-          setSaving(true);
           const formData = new FormData(e.target);
           const payload = Object.fromEntries(formData.entries());
 
           // Handle multiselect checkboxes manually
           const weekends = [];
-          if (e.target.weekend_jumaat.checked) weekends.push("Jumaat");
-          if (e.target.weekend_sabtu.checked) weekends.push("Sabtu");
-          if (e.target.weekend_ahad.checked) weekends.push("Ahad");
+          if (e.target.weekend_jumaat && e.target.weekend_jumaat.checked) weekends.push("Jumaat");
+          if (e.target.weekend_sabtu && e.target.weekend_sabtu.checked) weekends.push("Sabtu");
+          if (e.target.weekend_ahad && e.target.weekend_ahad.checked) weekends.push("Ahad");
           payload.hari_cuti_minggu = weekends.join(", ");
 
-          callOwnerRelay('SAVE_SCHOOL_INFO', payload)
-            .then(res => {
-              setSaving(false);
-              if (res.success) {
-                const message = (res.data && res.data.message) || 'Tetapan disimpan.';
-
-                const updatedSettings = Object.assign({}, settings || {}, payload);
-                if (res.data && res.data.id_gdoc_templat_rph) {
-                  updatedSettings.id_gdoc_templat_rph = res.data.id_gdoc_templat_rph;
+          confirmAndExecute({
+            title: 'Simpan Maklumat Sekolah?',
+            text: 'Adakah anda pasti untuk menyimpan maklumat sekolah dan tetapan ID sistem ini?',
+            icon: 'question',
+            confirmButtonText: 'Ya, Simpan',
+            actionFn: async () => {
+              setSaving(true);
+              try {
+                const res = await callOwnerRelay('SAVE_SCHOOL_INFO', payload);
+                if (!res || !res.success) {
+                  throw new Error((res && res.error) || 'Ralat menyimpan maklumat sekolah.');
                 }
-                setSettings(updatedSettings);
-
-                Toast.fire({ icon: 'success', title: message });
-                // Update immediately without reload
-                if (payload.nama_sekolah && onNameChange) {
-                  onNameChange(payload.nama_sekolah);
-                }
-              } else {
-                Toast.fire({ icon: 'error', title: res.error || 'Ralat menyimpan tetapan.' });
+                return res;
+              } finally {
+                setSaving(false);
               }
-            })
-            .catch(err => {
-              setSaving(false);
-              Toast.fire({ icon: 'error', title: err.message });
-            });
+            },
+            successTitle: 'Maklumat Disimpan',
+            successText: 'Maklumat sekolah dan konfigurasi sistem telah berjaya dikemaskini.',
+            onSuccess: (res) => {
+              const updatedSettings = Object.assign({}, settings || {}, payload);
+              if (res.data && res.data.id_gdoc_templat_rph) {
+                updatedSettings.id_gdoc_templat_rph = res.data.id_gdoc_templat_rph;
+              }
+              setSettings(updatedSettings);
+              if (payload.nama_sekolah && onNameChange) {
+                onNameChange(payload.nama_sekolah);
+              }
+            }
+          });
         };
 
         if (loading) return html`<div className="p-8 text-center text-slate-400 animate-pulse">Memuatkan maklumat sekolah...</div>`;
@@ -857,7 +1077,21 @@
 
         return html`
         <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-8 animate-fade-in max-w-4xl mx-auto">
-          <h3 className="text-lg font-bold text-slate-800 mb-6 border-b pb-2">Tetapan Maklumat Sekolah</h3>
+          <div className="flex justify-between items-center mb-6 border-b pb-4">
+            <div>
+              <h3 className="text-lg font-bold text-slate-800">Tetapan Maklumat Sekolah</h3>
+              <p className="text-xs text-slate-500 mt-1">Konfigurasi nama sekolah, takwim asas, dan integrasi ID Google Workspace.</p>
+            </div>
+            <button
+              type="button"
+              onClick=${() => loadSettings(true)}
+              disabled=${loading || saving}
+              className="px-3 py-2 bg-white border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-50 flex items-center gap-1.5 text-sm font-medium transition-colors shadow-sm disabled:opacity-50"
+              title="Segar semula maklumat sekolah dari server">
+              <${Icons.Refresh} />
+              <span>Segar Semula</span>
+            </button>
+          </div>
           <form onSubmit=${handleSave} className="grid grid-cols-1 md:grid-cols-2 gap-6">
 
             <div className="space-y-4">
@@ -1244,34 +1478,49 @@
           loadData();
         }, []);
 
-        const loadData = () => {
+        const loadData = (isRefresh = false) => {
           setLoading(true);
           setChanges({});
-          // Use setTimeout for dev mode simulation or actual call
+
+          if (isRefresh) {
+            showBusyLoading('Menyegar Senarai Guru', 'Mengambil data guru terkini daripada Google Sheets...');
+          }
+
           if (!window.google || !window.google.script) {
-            console.log("Dev Mode Fetch");
             setTimeout(() => {
               setTeachers([
                 { email: "g-test@moe-dl.edu.my", name: "AHMAD TESTER", jawatan: "Guru", aktif: true, ia_pengesah_rph: true, ia_pentadbir_sekolah: false, ia_pengurus_nizom: true, gsheet_id: "id", folder_id: "id" },
                 { email: "g-new@moe-dl.edu.my", name: "SITI BARU", jawatan: "Guru", aktif: true, ia_pengesah_rph: false, ia_pentadbir_sekolah: false, ia_pengurus_nizom: false, gsheet_id: "", folder_id: "" }
               ]);
               setLoading(false);
+              closeLoadingDialog();
             }, 800);
             return;
           }
 
           google.script.run
-            .withSuccessHandler((data) => {
-              // Ensure data is an array
-              const teachersArray = Array.isArray(data) ? data : (data && data.data && Array.isArray(data.data) ? data.data : []);
+            .withSuccessHandler((response) => {
+              closeLoadingDialog();
+              if (response && response.success === false) {
+                showErrorAlert('Gagal Memuatkan Senarai Guru', response.error || 'Ralat memuatkan senarai guru.');
+                setLoading(false);
+                return;
+              }
+              const teachersArray = Array.isArray(response)
+                ? response
+                : (response && response.data && Array.isArray(response.data) ? response.data : []);
               setTeachers(teachersArray);
               setLoading(false);
+              if (isRefresh) {
+                Toast.fire({ icon: 'success', title: `Senarai ${teachersArray.length} guru dikemaskini.` });
+              }
             })
             .withFailureHandler((err) => {
-              Toast.fire({ icon: 'error', title: err.message });
+              closeLoadingDialog();
+              showErrorAlert('Ralat Rangkaian', err.message || 'Gagal memuatkan senarai guru dari pelayan.');
               setLoading(false);
             })
-            .apiGetTeacherList();
+            .apiGetTeacherList(JSON.stringify(USER_DATA || {}));
         };
 
         // Handlers
@@ -1301,22 +1550,29 @@
             return;
           }
 
-          setProcessingBatch(true);
-          callOwnerRelay('UPDATE_TEACHER_STATUS_BATCH', updates)
-            .then((res) => {
-              setProcessingBatch(false);
-              if (res.success) {
-                setChanges({}); // Clear changes
-                const message = (res.data && res.data.message) || 'Status berjaya dikemaskini.';
-                Toast.fire({ icon: 'success', title: message });
-              } else {
-                Toast.fire({ icon: 'error', title: res.error || 'Ralat mengemas kini status.' });
+          confirmAndExecute({
+            title: 'Kemaskini Status Guru?',
+            text: `Adakah anda pasti untuk menyimpan ${updates.length} perubahan peranan/status guru ke sheet SenaraiGuru?`,
+            icon: 'question',
+            confirmButtonText: 'Ya, Kemaskini',
+            actionFn: async () => {
+              setProcessingBatch(true);
+              try {
+                const res = await callOwnerRelay('UPDATE_TEACHER_STATUS_BATCH', updates);
+                if (!res || !res.success) {
+                  throw new Error((res && res.error) || 'Ralat mengemas kini status guru.');
+                }
+                return res;
+              } finally {
+                setProcessingBatch(false);
               }
-            })
-            .catch(err => {
-              setProcessingBatch(false);
-              Toast.fire({ icon: 'error', title: err.message });
-            });
+            },
+            successTitle: 'Status Dikemaskini',
+            successText: 'Semua perubahan status guru telah berjaya disimpan.',
+            onSuccess: () => {
+              setChanges({});
+            }
+          });
         };
 
         const handleGenerateInfra = (emails) => {
@@ -1332,7 +1588,6 @@
         };
 
         const handleBatchGenerateInfra = () => {
-          // Ensure teachers is an array
           const teachersArray = Array.isArray(teachers) ? teachers : [];
           const pendingEmails = teachersArray.filter(hasPendingInfra).map(t => t.email);
           if (pendingEmails.length === 0) {
@@ -1340,50 +1595,36 @@
             return;
           }
 
-          Swal.fire({
-            title: 'Jana Infrastruktur?',
-            text: `Jana infrastruktur untuk ${pendingEmails.length} guru?`,
+          confirmAndExecute({
+            title: 'Jana Infrastruktur Guru?',
+            text: `Jana folder dan spreadsheet peribadi untuk ${pendingEmails.length} guru yang belum lengkap?`,
             icon: 'question',
-            showCancelButton: true,
             confirmButtonText: 'Ya, Jana Sekarang',
-            cancelButtonText: 'Batal'
-          }).then((result) => {
-            if (result.isConfirmed) {
+            actionFn: async () => {
               handleGenerateInfra(pendingEmails);
+              return true;
             }
           });
         };
 
         const handleDelete = (email) => {
-          Swal.fire({
+          confirmAndExecute({
             title: 'Padam Guru?',
-            text: "Tindakan ini tidak dapat dikembalikan!",
+            text: `Adakah anda pasti mahu memadam guru ${email}? Tindakan ini tidak dapat dikembalikan!`,
             icon: 'warning',
-            showCancelButton: true,
             confirmButtonColor: '#e11d48',
-            cancelButtonColor: '#64748b',
             confirmButtonText: 'Ya, Padam',
-            cancelButtonText: 'Batal'
-          }).then((result) => {
-            if (result.isConfirmed) {
-              // Optimistic update - remove from UI immediately
+            actionFn: async () => {
+              const res = await callOwnerRelay('DELETE_TEACHER', { email });
+              if (!res || !res.success) {
+                throw new Error((res && res.error) || 'Ralat memadam guru.');
+              }
+              return res;
+            },
+            successTitle: 'Guru Dipadam',
+            successText: `Guru ${email} telah berjaya dipadam daripada senarai.`,
+            onSuccess: () => {
               setTeachers(prev => prev.filter(t => t.email !== email));
-
-              callOwnerRelay('DELETE_TEACHER', { email })
-                .then(res => {
-                  if (res.success) {
-                    Toast.fire({ icon: 'success', title: 'Guru berjaya dipadam' });
-                  } else {
-                    // Revert on failure
-                    loadData();
-                    Toast.fire({ icon: 'error', title: res.error || 'Ralat memadam guru.' });
-                  }
-                })
-                .catch(err => {
-                  // Revert on error
-                  loadData();
-                  Toast.fire({ icon: 'error', title: err.message });
-                });
             }
           });
         };
@@ -1546,6 +1787,16 @@
                   <span>${isAuditing ? 'Mengaudit...' : 'Audit Kebenaran'}</span>
                 </button>
               `}
+              <button
+                type="button"
+                onClick=${() => loadData(true)}
+                disabled=${loading}
+                className="px-3.5 py-2 bg-white border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-50 flex items-center gap-1.5 text-sm font-medium transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                title="Segar semula senarai guru dari pelayan"
+              >
+                <${Icons.Refresh} />
+                <span>Segar Semula</span>
+              </button>
               <button onClick=${() => setIsModalOpen(true)} className="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg shadow-sm text-sm font-medium transition-all active:scale-95">
                 <${Icons.Plus} />
                 <span>Daftar Guru Baharu</span>
@@ -1766,11 +2017,17 @@
 
       function App() {
         const [activeTab, setActiveTab] = useState('teachers');
+        const [mountedTabs, setMountedTabs] = useState({ teachers: true });
         const [schoolName, setSchoolName] = useState(NAMA_SEKOLAH);
         const [ownerRelayDebugEnabled, setOwnerRelayDebugEnabled] = useState(false);
         const [ownerRelayLoading, setOwnerRelayLoading] = useState(false);
         const [maintenanceLoadingKey, setMaintenanceLoadingKey] = useState('');
         const [batchSyncLoadingKey, setBatchSyncLoadingKey] = useState(''); // 'jadual' | 'rph' | ''
+
+        const handleTabChange = (nextTab) => {
+          setMountedTabs(prev => ({ ...prev, [nextTab]: true }));
+          setActiveTab(nextTab);
+        };
 
         useEffect(() => {
           let active = true;
@@ -1904,136 +2161,164 @@
           }
         };
 
-        const handleBatchSyncAllTeachers = async (syncType) => {
-          // syncType: 'jadual' | 'rph'
-          try {
-            setBatchSyncLoadingKey(syncType);
+        const handleBatchSyncAllTeachers = (syncType) => {
+          const syncTypeLabel = syncType === 'jadual' ? 'Jadual' : 'RPH';
+          const apiMethod = syncType === 'jadual'
+            ? 'adminManualSyncAllTeachersJadual'
+            : 'adminManualSyncAllTeachersRph';
 
-            const apiMethod = syncType === 'jadual'
-              ? 'adminManualSyncAllTeachersJadual'
-              : 'adminManualSyncAllTeachersRph';
+          confirmAndExecute({
+            title: `Sync ${syncTypeLabel} Semua Guru?`,
+            text: `Adakah anda pasti untuk menyegerakkan data ${syncTypeLabel} bagi SEMUA guru dari private sheet ke Master Sheet? Proses ini mungkin mengambil sedikit masa bergantung kepada bilangan guru.`,
+            icon: 'question',
+            confirmButtonText: `Ya, Sync ${syncTypeLabel}`,
+            actionFn: async () => {
+              setBatchSyncLoadingKey(syncType);
+              try {
+                const response = await callGasFunction(apiMethod);
 
-            const response = await callGasFunction(apiMethod);
+                if (!response || response.success !== true) {
+                  const errMsg = (response && response.error) || `Ralat sync ${syncType} semua guru`;
+                  throw new Error(errMsg);
+                }
 
-            if (!response || response.success !== true) {
-              const errMsg = (response && response.error) || `Ralat sync ${syncType} semua guru`;
-              throw new Error(errMsg);
+                // Paparkan hasil dengan Swal
+                const result = response.data || response;
+                const hasErrors = (result.errors && result.errors.length > 0) || result.errorCount > 0;
+
+                if (hasErrors) {
+                  const errorList = (result.errors || []).map(e => `<li>${e.email || e.name}: ${e.error}</li>`).join('');
+                  const errorHtml = errorList ? `<ul style="text-align:left; margin-top:0.5rem; font-size:12px; color:#b91c1c;">${errorList}</ul>` : '';
+
+                  Swal.fire({
+                    icon: 'warning',
+                    title: `Sync ${syncTypeLabel} Selesai Dengan Ralat`,
+                    html: `<div style="text-align:left; font-size:13px; line-height:1.6;">
+                      <p><strong>Jumlah guru diproses:</strong> ${result.successCount + result.errorCount}</p>
+                      <p><strong style="color:#166534;">Berjaya:</strong> ${result.successCount}</p>
+                      <p><strong style="color:#b91c1c;">Gagal:</strong> ${result.errorCount}</p>
+                      ${errorHtml ? `<p style="margin-top:1rem;"><strong>Perincian Ralat:</strong>${errorHtml}</p>` : ''}
+                    </div>`,
+                    confirmButtonText: 'Faham',
+                    didOpen: (modal) => { modal.style.zIndex = '10001'; }
+                  });
+                } else {
+                  Swal.fire({
+                    icon: 'success',
+                    title: `Sync ${syncTypeLabel} Semua Guru Selesai`,
+                    html: `<div style="text-align:left; font-size:13px;">
+                      <p><strong>Jumlah guru:</strong> ${result.successCount}</p>
+                      <p><strong>Status:</strong> Semua sinkronisasi data berjaya tanpa sebarang ralat.</p>
+                    </div>`,
+                    confirmButtonText: 'OK',
+                    position: 'center',
+                    didOpen: (modal) => { modal.style.zIndex = '10001'; }
+                  });
+                }
+              } catch (err) {
+                showErrorAlert(`Ralat Sync ${syncTypeLabel}`, err.message || 'Gagal menyegerakkan data semua guru.');
+                throw err;
+              } finally {
+                setBatchSyncLoadingKey('');
+              }
             }
-
-            // Paparkan hasil dengan Swal
-            const result = response.data || response;
-            const syncTypeLabel = syncType === 'jadual' ? 'Jadual' : 'RPH';
-            const hasErrors = (result.errors && result.errors.length > 0) || result.errorCount > 0;
-
-            if (hasErrors) {
-              const errorList = (result.errors || []).map(e => `<li>${e.email || e.name}: ${e.error}</li>`).join('');
-              const errorHtml = errorList ? `<ul style="text-align:left; margin-top:0.5rem;">${errorList}</ul>` : '';
-
-              Swal.fire({
-                icon: 'warning',
-                title: `Sync ${syncTypeLabel} Semua Guru - Selesai Dengan Ralat`,
-                html: `<div style="text-align:left; font-size:13px; line-height:1.6;">
-                  <p><strong>Jumlah guru diproses:</strong> ${result.successCount + result.errorCount}</p>
-                  <p><strong style="color:#166534;">Berjaya:</strong> ${result.successCount}</p>
-                  <p><strong style="color:#b91c1c;">Gagal:</strong> ${result.errorCount}</p>
-                  ${errorHtml ? `<p style="margin-top:1rem;"><strong>Ralat:</strong>${errorHtml}</p>` : ''}
-                </div>`,
-                confirmButtonText: 'Faham',
-                didOpen: (modal) => { modal.style.zIndex = '10001'; }
-              });
-            } else {
-              Swal.fire({
-                icon: 'success',
-                title: `Sync ${syncTypeLabel} Semua Guru - Berjaya`,
-                html: `<div style="text-align:left; font-size:13px;">
-                  <p><strong>Jumlah guru:</strong> ${result.successCount}</p>
-                  <p><strong>Status:</strong> Semua sync berjaya tanpa ralat.</p>
-                </div>`,
-                confirmButtonText: 'OK',
-                position: 'center',
-                didOpen: (modal) => { modal.style.zIndex = '10001'; }
-              });
-            }
-          } catch (err) {
-            const errMsg = err.message || 'Ralat semasa sync semua guru.';
-            Toast.fire({ icon: 'error', title: errMsg });
-          } finally {
-            setBatchSyncLoadingKey('');
-          }
+          });
         };
 
-        const handleRuntimeMaintenance = async (mode) => {
-          const payloadByMode = {
+        const handleRuntimeMaintenance = (mode) => {
+          const modeMeta = {
             syncDeployment: {
-              syncUiDeployment: true,
-              syncOwnerRelay: true,
-              refreshCoreCaches: false,
-              refreshUserCaches: false,
-              auditPermissions: false,
+              title: 'Sync URL Deployment?',
+              text: 'Selaraskan URL deployment UI Web App dan Owner Relay ke MaklumatSekolah dan konfigurasi sistem.',
+              btn: 'Ya, Selaraskan',
+              payload: {
+                syncUiDeployment: true,
+                syncOwnerRelay: true,
+                refreshCoreCaches: false,
+                refreshUserCaches: false,
+                auditPermissions: false,
+              }
             },
             refreshCaches: {
-              syncUiDeployment: false,
-              syncOwnerRelay: false,
-              refreshCoreCaches: true,
-              refreshUserCaches: true,
-              auditPermissions: false,
+              title: 'Refresh Semua Cache?',
+              text: 'Segar semula semua cache sistem termasuk tetapan sekolah, takwim, mata pelajaran, dan profil pengguna.',
+              btn: 'Ya, Segar Semula',
+              payload: {
+                syncUiDeployment: false,
+                syncOwnerRelay: false,
+                refreshCoreCaches: true,
+                refreshUserCaches: true,
+                auditPermissions: false,
+              }
             },
             postRedeploy: {
-              syncUiDeployment: true,
-              syncOwnerRelay: true,
-              refreshCoreCaches: true,
-              refreshUserCaches: true,
-              auditPermissions: true,
-              auditPrivateSheetsSharing: true,
-            },
+              title: 'Jalankan Pasca Redeploy Penuh?',
+              text: 'Operasi komprehensif: Selaraskan URL deployment, segarkan semua cache sistem/pengguna, dan audit kebenaran perkongsian Drive.',
+              btn: 'Ya, Jalankan Penuh',
+              payload: {
+                syncUiDeployment: true,
+                syncOwnerRelay: true,
+                refreshCoreCaches: true,
+                refreshUserCaches: true,
+                auditPermissions: true,
+                auditPrivateSheetsSharing: true,
+              }
+            }
           };
 
-          try {
-            setMaintenanceLoadingKey(mode);
-            const response = await callOwnerRelay('RUN_RUNTIME_MAINTENANCE', payloadByMode[mode] || payloadByMode.postRedeploy);
+          const config = modeMeta[mode] || modeMeta.postRedeploy;
 
-            if (!response || response.success === false) {
-              const errorMsg = response?.error || 'Operasi gagal';
-              throw new Error(errorMsg);
+          confirmAndExecute({
+            title: config.title,
+            text: config.text,
+            icon: 'question',
+            confirmButtonText: config.btn,
+            actionFn: async () => {
+              setMaintenanceLoadingKey(mode);
+              try {
+                const response = await callOwnerRelay('RUN_RUNTIME_MAINTENANCE', config.payload);
+
+                if (!response || response.success === false) {
+                  const errorMsg = response?.error || 'Operasi gagal';
+                  throw new Error(errorMsg);
+                }
+
+                const steps = (response.data && Array.isArray(response.data.steps)) ? response.data.steps : [];
+                const stepItemsHtml = steps.map(s => {
+                  const isOk = s.result && s.result.success;
+                  const icon = isOk ? '✅' : '⚠️';
+                  const label = s.step || 'Langkah';
+                  const note = (!isOk && s.result && s.result.error) ? `<span style="display:block;color:#dc2626;font-size:11px;">${s.result.error}</span>` : '';
+                  return `<li style="margin-bottom:6px;"><strong>${icon} ${label}:</strong> ${isOk ? 'Berjaya' : 'Gagal'}${note}</li>`;
+                }).join('');
+
+                Swal.fire({
+                  icon: 'success',
+                  title: 'Penyenggaraan Selesai',
+                  html: `<div style="text-align:left; font-size:13px; line-height:1.5;">
+                    <p style="margin-bottom:10px; color:#15803d; font-weight:600;">${response.data?.message || 'Penyenggaraan runtime selesai.'}</p>
+                    ${steps.length > 0 ? `<ul style="list-style:none; padding-left:0; margin-top:8px;">${stepItemsHtml}</ul>` : ''}
+                  </div>`,
+                  confirmButtonText: 'Tutup',
+                  width: 560,
+                  didOpen: (modal) => { modal.style.zIndex = '10001'; }
+                });
+
+                // Auto-refresh status if possible
+                try {
+                  await handleOwnerRelayStatusCheck();
+                } catch (statusCheckErr) {
+                  console.warn('Status check notice:', statusCheckErr.message);
+                }
+              } catch (err) {
+                const errMsg = err.message || 'Ralat semasa penyenggaraan runtime.';
+                showErrorAlert('Penyenggaraan Gagal', errMsg);
+                throw err;
+              } finally {
+                setMaintenanceLoadingKey('');
+              }
             }
-
-            const stepCount = Array.isArray(response?.data?.steps) ? response.data.steps.length : 0;
-            Toast.fire({
-              icon: 'success',
-              title: `${response?.data?.message || 'Penyenggaraan runtime selesai.'} (${stepCount} langkah)`,
-            });
-
-            // IMPORTANT: Try to fetch status, but don't fail if permission denied
-            try {
-              await handleOwnerRelayStatusCheck();
-            } catch (statusCheckErr) {
-              // Gracefully handle status check failure
-              console.warn('Status check failed but maintenance succeeded:', statusCheckErr.message);
-              // Don't show error - maintenance already succeeded
-            }
-          } catch (err) {
-            const errMsg = err.message || 'Ralat semasa penyenggaraan runtime.';
-            const isAccessError = errMsg.includes('permission') || errMsg.includes('access') || errMsg.includes('requested');
-
-            if (SWAL_READY && isAccessError) {
-              Swal.fire({
-                icon: 'error',
-                title: 'Ralat Akses Spreadsheet',
-                html: `<div style="text-align:left; font-size:0.875rem; line-height:1.5;">
-                  <p><strong>${errMsg}</strong></p>
-                  <p style="margin-top:1rem; padding:0.75rem; background:#fee2e2; border-left:3px solid #dc2626; color:#991b1b;">
-                    Owner relay mungkin tidak mempunyai akses ke master spreadsheet. Semak bahawa owner deployment boleh mengakses spreadsheet ini.
-                  </p>
-                </div>`,
-                confirmButtonText: 'OK',
-                didOpen: (modal) => { modal.style.zIndex = '10001'; }
-              });
-            } else {
-              Toast.fire({ icon: 'error', title: errMsg });
-            }
-          } finally {
-            setMaintenanceLoadingKey('');
-          }
+          });
         };
 
         // Check authorization
@@ -2067,24 +2352,34 @@
         <${React.Fragment}>
           <${Header} schoolName=${schoolName} userData=${USER_DATA} />
           <div className="pt-12 pb-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <${Tabs} activeTab=${activeTab} setActiveTab=${setActiveTab} />
+            <${Tabs} activeTab=${activeTab} setActiveTab=${handleTabChange} />
 
-            ${activeTab === 'teachers' && html`<${TeacherManager} />`}
-            ${activeTab === 'school' && html`<${SchoolSettings} onNameChange=${setSchoolName} />`}
-            ${activeTab === 'holidays' && html`<${HolidayManager} />`}
-            ${activeTab === 'ai' && html`<${AIManager} />`}
-            ${activeTab === 'diagnostics' && html`
-              <${DiagnosticsPanel}
-                ownerRelayDebugEnabled=${ownerRelayDebugEnabled}
-                ownerRelayLoading=${ownerRelayLoading}
-                maintenanceLoadingKey=${maintenanceLoadingKey}
-                batchSyncLoadingKey=${batchSyncLoadingKey}
-                handleOwnerRelayDebugToggle=${handleOwnerRelayDebugToggle}
-                handleOwnerRelayStatusCheck=${handleOwnerRelayStatusCheck}
-                handleRuntimeMaintenance=${handleRuntimeMaintenance}
-                handleBatchSyncAllTeachers=${handleBatchSyncAllTeachers}
-              />
-            `}
+            <div className=${activeTab === 'teachers' ? 'block' : 'hidden'}>
+              ${mountedTabs.teachers && html`<${TeacherManager} />`}
+            </div>
+            <div className=${activeTab === 'school' ? 'block' : 'hidden'}>
+              ${mountedTabs.school && html`<${SchoolSettings} onNameChange=${setSchoolName} />`}
+            </div>
+            <div className=${activeTab === 'holidays' ? 'block' : 'hidden'}>
+              ${mountedTabs.holidays && html`<${HolidayManager} />`}
+            </div>
+            <div className=${activeTab === 'ai' ? 'block' : 'hidden'}>
+              ${mountedTabs.ai && html`<${AIManager} />`}
+            </div>
+            <div className=${activeTab === 'diagnostics' ? 'block' : 'hidden'}>
+              ${mountedTabs.diagnostics && html`
+                <${DiagnosticsPanel}
+                  ownerRelayDebugEnabled=${ownerRelayDebugEnabled}
+                  ownerRelayLoading=${ownerRelayLoading}
+                  maintenanceLoadingKey=${maintenanceLoadingKey}
+                  batchSyncLoadingKey=${batchSyncLoadingKey}
+                  handleOwnerRelayDebugToggle=${handleOwnerRelayDebugToggle}
+                  handleOwnerRelayStatusCheck=${handleOwnerRelayStatusCheck}
+                  handleRuntimeMaintenance=${handleRuntimeMaintenance}
+                  handleBatchSyncAllTeachers=${handleBatchSyncAllTeachers}
+                />
+              `}
+            </div>
           </div>
         </${React.Fragment}>
       `;

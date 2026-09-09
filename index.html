@@ -348,6 +348,151 @@
     let APP_URL_FROM_SERVER = appConfig ? appConfig.getAttribute('data-app-url') : '#';
     const NAMA_SEKOLAH = appConfig ? appConfig.getAttribute('data-nama-sekolah') : '';
 
+    // --- SWEETALERT2 LOADING & OVERLAY UTILITIES ---
+    const SWAL_OVERLAY_Z_INDEX = 110000;
+    let activeSwalLoadingTimeout = null;
+
+    const formatSwalTitle = (title) => {
+      if (typeof title !== 'string') return title;
+      const trimmed = title.trim();
+      if (/^Memulakan\s*<br\s*\/?>/i.test(trimmed) && !trimmed.startsWith('<span')) {
+        return trimmed.replace(/^Memulakan\s*<br\s*\/?>\s*/i, '<span style="font-size: 0.75em; font-weight: 500; opacity: 0.85; display: block; line-height: 1.25;">Memulakan</span><span style="font-size: 1.05em; font-weight: 700; display: block; margin-top: 4px;">') + '</span>';
+      }
+      return title;
+    };
+
+    const ensureSwalTitleSupport = () => {
+      if (typeof Swal !== 'undefined' && !Swal._titleHtmlPatched) {
+        const originalFire = Swal.fire.bind(Swal);
+        const originalUpdate = Swal.update.bind(Swal);
+        Swal.fire = function(...args) {
+          if (args.length === 1 && typeof args[0] === 'object' && args[0] !== null) {
+            const opts = { ...args[0] };
+            const rawTitle = opts.titleHtml !== undefined ? opts.titleHtml : opts.title;
+            if (rawTitle !== undefined) {
+              opts.title = formatSwalTitle(rawTitle);
+            }
+            return originalFire(opts);
+          }
+          if (args.length > 0 && typeof args[0] === 'string') {
+            args[0] = formatSwalTitle(args[0]);
+          }
+          return originalFire(...args);
+        };
+        Swal.update = function(params) {
+          if (typeof params === 'object' && params !== null) {
+            const opts = { ...params };
+            const rawTitle = opts.titleHtml !== undefined ? opts.titleHtml : opts.title;
+            if (rawTitle !== undefined) {
+              opts.title = formatSwalTitle(rawTitle);
+            }
+            return originalUpdate(opts);
+          }
+          return originalUpdate(params);
+        };
+        Swal._titleHtmlPatched = true;
+      }
+    };
+    ensureSwalTitleSupport();
+
+    const fireOverlaySafeSwal = (options = {}) => {
+      ensureSwalTitleSupport();
+      const { didOpen: userDidOpen, didClose: userDidClose, titleHtml, ...restOptions } = options;
+      const rawTitle = titleHtml !== undefined ? titleHtml : restOptions.title;
+      const finalTitle = formatSwalTitle(rawTitle);
+      return Swal.fire({
+        ...restOptions,
+        title: finalTitle,
+        didOpen: (popup) => {
+          try {
+            const container = Swal.getContainer();
+            if (container) {
+              container.style.zIndex = String(SWAL_OVERLAY_Z_INDEX);
+            }
+            if (popup) {
+              popup.style.zIndex = String(SWAL_OVERLAY_Z_INDEX + 1);
+            }
+          } catch (e) {
+            console.warn('Gagal menetapkan z-index SweetAlert2:', e);
+          }
+          if (typeof userDidOpen === 'function') {
+            userDidOpen(popup);
+          }
+        },
+        didClose: (popup) => {
+          if (activeSwalLoadingTimeout) {
+            clearTimeout(activeSwalLoadingTimeout);
+            activeSwalLoadingTimeout = null;
+          }
+          if (typeof userDidClose === 'function') {
+            userDidClose(popup);
+          }
+        }
+      });
+    };
+
+    const showImmediateLoading = ({
+      title = 'Memuatkan...',
+      titleHtml,
+      html = 'Sila tunggu sebentar...',
+      timeoutMs = 35000,
+      onTimeout = null
+    } = {}) => {
+      if (activeSwalLoadingTimeout) {
+        clearTimeout(activeSwalLoadingTimeout);
+        activeSwalLoadingTimeout = null;
+      }
+
+      const chosenTitle = titleHtml !== undefined ? titleHtml : title;
+      fireOverlaySafeSwal({
+        title: chosenTitle,
+        html: html,
+        allowOutsideClick: false,
+        allowEscapeKey: false,
+        showConfirmButton: false,
+        didOpen: (popup) => {
+          Swal.showLoading();
+          if (timeoutMs > 0) {
+            activeSwalLoadingTimeout = setTimeout(() => {
+              activeSwalLoadingTimeout = null;
+              if (Swal.isVisible()) {
+                Swal.close();
+                fireOverlaySafeSwal({
+                  icon: 'warning',
+                  title: 'Masa Pemuatan Tamat',
+                  text: 'Operasi mengambil masa terlalu lama. Sila semak sambungan internet anda atau muat semula halaman.'
+                });
+              }
+              if (typeof onTimeout === 'function') {
+                try { onTimeout(); } catch (err) { console.error('onTimeout error:', err); }
+              }
+            }, timeoutMs);
+          }
+        }
+      });
+    };
+
+    const updateLoadingStage = (title, html) => {
+      ensureSwalTitleSupport();
+      if (Swal.isVisible()) {
+        const titleVal = typeof title === 'object' && title !== null ? (title.titleHtml || title.title) : title;
+        Swal.update({
+          title: formatSwalTitle(titleVal),
+          html: html
+        });
+      }
+    };
+
+    const closeLoadingDialog = () => {
+      if (activeSwalLoadingTimeout) {
+        clearTimeout(activeSwalLoadingTimeout);
+        activeSwalLoadingTimeout = null;
+      }
+      if (Swal.isVisible()) {
+        Swal.close();
+      }
+    };
+
     const APP_URL = APP_URL_FROM_SERVER;
     // Parameter routing ?page=... mesti sepadan dengan switch-case dalam doGet() dalam Code.js
     const URL_JADUAL = `${APP_URL}?page=jadual`; // Ditukar dari RPH_Jadual ke 'jadual'
@@ -504,6 +649,15 @@
 
       // --- FETCH USER DATA (FIX BLANK SCREEN) ---
       useEffect(() => {
+        showImmediateLoading({
+          title: '<span style="font-size: 0.75em; font-weight: 500; opacity: 0.85; display: block; line-height: 1.25;">Memulakan</span><span style="font-size: 1.05em; font-weight: 700; display: block; margin-top: 4px;">nizom RPH...</span>',
+          html: 'Mengesahkan akaun dan sesi pengguna...',
+          timeoutMs: 35000,
+          onTimeout: () => {
+            dispatch({ type: 'SET_LOADING', payload: false });
+          }
+        });
+
         // Simulasi panggilan server jika dalam development local
         if (!window.google || !window.google.script) {
           console.log("Mode Pembangunan: Menggunakan data olok-olok.");
@@ -518,6 +672,7 @@
                 achievementCard: { badge: 'Sederhana', total: 55, streak: 1, nextBadge: 'Baik', nextTargetScore: 75, progressPct: 20 }
               }
             });
+            closeLoadingDialog();
             dispatch({ type: 'SET_LOADING', payload: false });
           }, 500);
           return;
@@ -528,23 +683,44 @@
           .withSuccessHandler((user) => {
             if (user && user.authorized) {
               dispatch({ type: 'SET_USER_DATA', payload: user });
+
+              updateLoadingStage(
+                'Memuatkan Papan Pemuka...',
+                'Mengambil statistik dan metrik pematuhan RPH...'
+              );
+
               // Muat statistik papan pemuka selepas user data berjaya
               google.script.run
                 .withSuccessHandler((stats) => {
                   if (stats && stats.success) {
                     dispatch({ type: 'SET_DASHBOARD_STATS', payload: stats });
                   }
+                  closeLoadingDialog();
+                  dispatch({ type: 'SET_LOADING', payload: false });
                 })
-                .withFailureHandler(() => { })
+                .withFailureHandler(() => {
+                  closeLoadingDialog();
+                  dispatch({ type: 'SET_LOADING', payload: false });
+                })
                 .apiGetDashboardStats();
             } else {
-              Swal.fire('Akses Ditolak', 'Emel anda tidak didaftarkan.', 'error');
+              closeLoadingDialog();
+              fireOverlaySafeSwal({
+                title: 'Akses Ditolak',
+                text: 'Emel anda tidak didaftarkan.',
+                icon: 'error'
+              });
+              dispatch({ type: 'SET_LOADING', payload: false });
             }
-            dispatch({ type: 'SET_LOADING', payload: false });
           })
           .withFailureHandler((err) => {
             console.error(err);
-            Swal.fire('Ralat', 'Gagal menghubungi pelayan.', 'error');
+            closeLoadingDialog();
+            fireOverlaySafeSwal({
+              title: 'Ralat',
+              text: 'Gagal menghubungi pelayan.',
+              icon: 'error'
+            });
             dispatch({ type: 'SET_LOADING', payload: false });
           })
           .apiGetUserInfo();

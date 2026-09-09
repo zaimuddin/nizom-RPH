@@ -25,6 +25,7 @@ var CACHE_KEY_SUBJECT_CONFIG = 'subject_config';
 var CACHE_KEY_REPLACEMENT_DAYS = 'replacement_days';
 var CACHE_KEY_CALENDAR_WEEKS = 'calendar_weeks';
 var CACHE_KEY_CLASS_LIST = 'class_list';
+var CACHE_KEY_CUTI_LIST = 'cuti_list';
 var CACHE_KEY_MIGRATION_VERSION = '2026-02-cache-keys-v2';
 var CACHE_KEY_MIGRATION_FLAG = 'CACHE_KEY_MIGRATION_VERSION';
 
@@ -1196,9 +1197,17 @@ function apiGetSchoolInfo() {
   return getSchoolInfo();
 }
 
-// ==========================================
-// 6B. HELPER FUNCTIONS UNTUK CACHE SETUP
-// ==========================================
+// Helper untuk memuatkan senarai cuti daripada Container sheet semasa refresh cache admin
+function loadCutiListFromSheet() {
+  try {
+    if (typeof getCutiListAsOwner_ === 'function') {
+      return getCutiListAsOwner_();
+    }
+  } catch (e) {
+    Logger.log('loadCutiListFromSheet failed: ' + e.toString());
+  }
+  return [];
+}
 
 /**
  * Initialize all robust caches (Run ONCE after deployment)
@@ -1229,12 +1238,21 @@ function initializeRobustCaches() {
   var replacementDays = loadReplacementDaysFromSheet();
   robustCacheSet(CACHE_KEY_REPLACEMENT_DAYS, replacementDays, 21600);
 
+  // 3.3 Cuti List (KalendarCuti)
+  try {
+    var cutiList = loadCutiListFromSheet();
+    robustCacheSet(CACHE_KEY_CUTI_LIST, cutiList, 21600);
+  } catch (cutiErr) {
+    Logger.log('WARNING: Gagal cache Cuti List: ' + cutiErr.toString());
+  }
+
   if (DEBUG_LOGS_ENABLED) {
     Logger.log('✓ School Info cached');
     Logger.log('✓ Mata Pelajaran cached');
     Logger.log('✓ Calendar Weeks cached');
     Logger.log('✓ Class List cached');
     Logger.log('✓ Replacement Days cached');
+    Logger.log('✓ Cuti List cached');
   }
   if (DEBUG_LOGS_ENABLED) {
     Logger.log('✓ User Caches: ' + userCacheResult.message);
@@ -1298,6 +1316,17 @@ function dailyCacheRefresh() {
     robustCacheSet(CACHE_KEY_REPLACEMENT_DAYS, replacementDays, 21600);
     if (DEBUG_LOGS_ENABLED) {
       Logger.log('✓ Replacement Days refreshed');
+    }
+
+    // 3.3 Refresh Cuti List (KalendarCuti)
+    try {
+      var cutiList = loadCutiListFromSheet();
+      robustCacheSet(CACHE_KEY_CUTI_LIST, cutiList, 21600);
+      if (DEBUG_LOGS_ENABLED) {
+        Logger.log('✓ Cuti List refreshed');
+      }
+    } catch (cutiErr) {
+      Logger.log('WARNING: Gagal refresh Cuti List: ' + cutiErr.toString());
     }
 
     // 4. Refresh ALL User Caches
@@ -1698,7 +1727,15 @@ function getTeacherSheetId(email) {
   var userInfo = robustCacheGet(cacheKey, null); // No fallback - cache only
 
   if (userInfo && userInfo.id_gsheet_rph) {
-    return userInfo.id_gsheet_rph;
+    var rawId = String(userInfo.id_gsheet_rph).trim();
+    var masterId = String(PropertiesService.getScriptProperties().getProperty('MASTER_SHEET_ID') || '').trim();
+    if (masterId && rawId === masterId) {
+      if (DEBUG_LOGS_ENABLED) {
+        Logger.log('WARNING: id_gsheet_rph for ' + email + ' is identical to MASTER_SHEET_ID. Ignoring invalid private sheet ID.');
+      }
+      return null;
+    }
+    return rawId;
   }
 
   // Cache miss - NO fallback here because this function is called from multiple contexts
@@ -1720,6 +1757,11 @@ function getTeacherSpreadsheet(email) {
   id = String(id).trim();
   if (!id) throw new Error('ID Google Sheet RPH kosong selepas trim.');
 
+  var masterId = String(PropertiesService.getScriptProperties().getProperty('MASTER_SHEET_ID') || '').trim();
+  if (masterId && id === masterId) {
+    throw new Error('ID Google Sheet peribadi sama dengan ID Master Sheet. Akses disekat untuk melindungi container.');
+  }
+
   // Basic pattern check to catch common corruption (e.g. numbers, scientific notation)
   if (!/^[A-Za-z0-9_-]{20,}$/.test(id)) {
     throw new Error('ID Google Sheet nampak tidak sah: ' + id);
@@ -1727,7 +1769,7 @@ function getTeacherSpreadsheet(email) {
 
   var diagnostic = { id: id, checkedAt: new Date().toISOString() };
 
-  // Attempt to inspect Drive file metadata to distinguish permission vs not-found
+  // Attempt to inspect Drive file metadata (non-fatal: jika DriveApp perlukan scope khas, jangan gagalkan openById)
   try {
     var file = DriveApp.getFileById(id);
     diagnostic.name = file.getName();
@@ -1743,7 +1785,10 @@ function getTeacherSpreadsheet(email) {
       diagnostic.editorsError = String(e2 && e2.message ? e2.message : e2);
     }
   } catch (driveErr) {
-    throw new Error('Gagal mengakses fail di Drive untuk ID ini: ' + id + ' — ' + (driveErr.message || driveErr));
+    diagnostic.driveErr = String(driveErr && driveErr.message ? driveErr.message : driveErr);
+    if (DEBUG_LOGS_ENABLED) {
+      Logger.log('getTeacherSpreadsheet: DriveApp inspection skipped/failed: ' + diagnostic.driveErr);
+    }
   }
 
   // Retry openById a few times with small backoff: covers transient quota/race issues
@@ -3679,6 +3724,57 @@ function queueRphSync(email, weekValue, startDate, endDate) {
 }
 
 /**
+ * Tambah rekod pemadaman RPH ke dalam queue untuk diproses ke Container Sheet
+ * Format key: QUEUE_RPH_<timestamp>_<random>
+ *
+ * @param {string} email - Email guru
+ * @param {string} entryId - ID entri RPH untuk dipadam
+ * @param {string} weekValue - Week identifier
+ * @returns {object} Result dengan queueKey
+ */
+function queueRphDelete(email, entryId, weekValue) {
+  try {
+    var timestamp = new Date().getTime();
+    var randomId = Math.random().toString(36).substring(2, 9);
+    var queueKey = 'QUEUE_RPH_' + timestamp + '_' + randomId;
+
+    var queueEntry = {
+      type: 'rph',
+      action: 'delete',
+      email: email,
+      entryId: entryId,
+      weekValue: weekValue || '',
+      timestamp: timestamp,
+      status: 'pending',
+      retryCount: 0,
+      maxRetries: 4,
+      lastError: null,
+      lastAttempt: null,
+      createdAt: new Date().toISOString(),
+    };
+
+    var props = PropertiesService.getScriptProperties();
+    props.setProperty(queueKey, JSON.stringify(queueEntry));
+
+    if (DEBUG_LOGS_ENABLED) {
+      Logger.log('RPH Delete Queue entry created: ' + queueKey + ' for ' + email + ' (Entry: ' + entryId + ')');
+    }
+
+    return {
+      success: true,
+      queueKey: queueKey,
+      message: 'Pemadaman RPH telah dijadualkan untuk sync ke sistem induk.',
+    };
+  } catch (e) {
+    Logger.log('Error queueing RPH delete: ' + e.message);
+    return {
+      success: false,
+      message: 'Ralat menjadualkan pemadaman: ' + e.message,
+    };
+  }
+}
+
+/**
  * Dapatkan semua RPH queue entries yang pending
  * @returns {Array} Array of {key: string, data: object}
  */
@@ -3770,21 +3866,25 @@ function processRphQueue(options) {
         }
 
         try {
-          // Panggil syncRphToContainerAsOwner dengan data dari queue
-          syncRphToContainerAsOwner(
-            entry.data.email,
-            entry.data.weekValue,
-            entry.data.startDate,
-            entry.data.endDate,
-            true,
-          );
+          if (entry.data.action === 'delete') {
+            deleteRphFromContainerAsOwner(entry.data.entryId, entry.data.email, true);
+          } else {
+            // Panggil syncRphToContainerAsOwner dengan data dari queue
+            syncRphToContainerAsOwner(
+              entry.data.email,
+              entry.data.weekValue,
+              entry.data.startDate,
+              entry.data.endDate,
+              true,
+            );
+          }
 
           // Jika berjaya, padam queue entry
           deleteQueueEntry(entry.key);
           processedCount++;
 
           if (DEBUG_LOGS_ENABLED) {
-            Logger.log('Successfully processed RPH: ' + entry.key);
+            Logger.log('Successfully processed RPH ' + (entry.data.action === 'delete' ? 'deletion: ' : 'sync: ') + entry.key);
           }
         } catch (syncError) {
           errorCount++;
@@ -3808,11 +3908,13 @@ function processRphQueue(options) {
               'CRITICAL: RPH queue entry ' + entry.key + ' failed after ' + entry.data.maxRetries + ' retries',
             );
 
-            // Kirim notifikasi email kepada guru (untuk RPH juga)
-            try {
-              sendEmailNotificationRphSyncFailed(entry.data.email, entry.data.weekValue, errorMsg);
-            } catch (emailError) {
-              Logger.log('Warning: Failed to send RPH email notification: ' + emailError.message);
+            // Kirim notifikasi email kepada guru (untuk RPH juga jika bukan pemadaman)
+            if (entry.data.action !== 'delete') {
+              try {
+                sendEmailNotificationRphSyncFailed(entry.data.email, entry.data.weekValue, errorMsg);
+              } catch (emailError) {
+                Logger.log('Warning: Failed to send RPH email notification: ' + emailError.message);
+              }
             }
 
             // Padam queue entry
@@ -3842,6 +3944,54 @@ function processRphQueue(options) {
   }
 
   return result;
+}
+
+/**
+ * Padam entri RPH dari Container Sheet sebagai Owner
+ *
+ * @param {string} entryId - ID entri RPH
+ * @param {string} email - Email guru pemunya
+ * @param {boolean} skipLock - Flag untuk langkau lock jika sudah di-lock oleh caller
+ */
+function deleteRphFromContainerAsOwner(entryId, email, skipLock) {
+  var lock = null;
+  var needLock = skipLock !== true;
+
+  if (needLock) {
+    lock = LockService.getScriptLock();
+    if (!lock.tryLock(30000)) {
+      throw new Error('Tidak dapat mengunci container sheet RPH untuk pemadaman.');
+    }
+  }
+
+  try {
+    var sheetContainer = getContainerSheetRPH();
+    if (!sheetContainer) {
+      throw new Error('Sheet RPH container tidak dijumpai');
+    }
+
+    var dataContainer = sheetContainer.getDataRange().getValues();
+    var cleanEntryId = String(entryId || '').trim();
+    var cleanEmail = String(email || '').trim().toLowerCase();
+
+    for (var j = 1; j < dataContainer.length; j++) {
+      var cId = String(dataContainer[j][0] || '').trim();
+      var cEmail = String(dataContainer[j][2] || '').trim().toLowerCase();
+      if (cId === cleanEntryId) {
+        if (!cleanEmail || cEmail === cleanEmail) {
+          sheetContainer.deleteRow(j + 1);
+          if (DEBUG_LOGS_ENABLED) {
+            Logger.log('Deleted RPH from container: ' + cleanEntryId + ' at row ' + (j + 1));
+          }
+          break;
+        }
+      }
+    }
+  } finally {
+    if (lock) {
+      lock.releaseLock();
+    }
+  }
 }
 
 /**

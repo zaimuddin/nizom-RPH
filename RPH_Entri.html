@@ -248,6 +248,18 @@
     }
 
     @media (max-width: 768px) {
+      .day-action-label {
+        display: none !important;
+      }
+    }
+
+    .day-footer-actions button:disabled:not(.cursor-wait) {
+      opacity: 0.4;
+      cursor: not-allowed;
+      transform: none !important;
+    }
+
+    @media (max-width: 768px) {
       .font-arabic {
         font-family: 'Noto Naskh Arabic', sans-serif;
         font-size: clamp(1.2rem, 1.2rem, 2rem);
@@ -804,7 +816,7 @@
     const IconMemoCircle = ({ size = 16, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /><line x1="16" x2="8" y1="13" y2="13" /><line x1="16" x2="8" y1="17" y2="17" /><polyline points="10 9 9 9 8 9" /></svg>`;
     const IconExchange = ({ size = 16, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><path d="M4 14v1a3 3 0 0 0 3 3h10" /><path d="m14 21 3-3-3-3" /><path d="M20 10V9a3 3 0 0 0-3-3H7" /><path d="m10 3-3 3 3 3" /></svg>`;
     const IconPuzzle = ({ size = 14, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}> <circle cx="18" cy="6" r="3" /> <circle cx="6" cy="12" r="3" /> <circle cx="18" cy="18" r="3" /> <path d="M8.8 11.2 15.2 6.8M8.8 12.8l6.4 4.4" /> </svg>`;
-    const IconSpeakingHead = ({ size = 16, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><path d="M2 12c1.8-3.2 4.8-3.2 7-1.5 1 .8 1.8 1.5 2 1.5s-1 .7-2 1.5c-2.2 1.7-5.2 1.7-7-1.5z" /><path d="M4 12c1.8-1.2 3.8-1.2 5.5 0-1.7 1.2-3.7 1.2-5.5 0z" fill="currentColor" opacity="0.35" /><path d="M14 9.5a3.5 3.5 0 0 1 0 5" /><path d="M17.5 7a7 7 0 0 1 0 10" /><path d="M21 4.5a11 11 0 0 1 0 15" /></svg>`;
+    const IconBersuara = ({ size = 16, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><circle cx="9" cy="5" r="2" /><path d="M6 20v-6a3 3 0 0 1 6 0v6" /><path d="M15 9.5a3.5 3.5 0 0 1 0 5" /><path d="M18.5 7a7 7 0 0 1 0 10" /></svg>`;
     const IconPause = ({ size = 18, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="currentColor" stroke="none" className=${className}><rect x="6" y="4" width="4" height="16" rx="1" /><rect x="14" y="4" width="4" height="16" rx="1" /></svg>`;
     const IconRecord = ({ size = 18, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="currentColor" stroke="none" className=${className}><circle cx="12" cy="12" r="9" /></svg>`;
     const IconStop = ({ size = 18, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="currentColor" stroke="none" className=${className}><rect x="5" y="5" width="14" height="14" rx="2" /></svg>`;
@@ -856,7 +868,7 @@
       'Pilihan Perkara RPH',
     ];
 
-    const PERKARA_JSON_CACHE_PREFIX = 'nRPH_perkara_json_';
+    const PERKARA_JSON_CACHE_PREFIX = 'nRPH_perkara_json_v3_';
 
     const getPerkaraJsonCacheKey = (subject, formKey) => {
       const cleanSubject = String(subject || '').trim().toLowerCase().replace(/\s+/g, '_');
@@ -941,20 +953,34 @@
       }
 
       // Direct exact match first
-      if (Array.isArray(pilihanPerkara[cleanRowLabel]) && pilihanPerkara[cleanRowLabel].length > 0) {
-        console.log(`[Perkara Dropdown] Exact match found for "${cleanRowLabel}": ${pilihanPerkara[cleanRowLabel].length} items`);
-        return { [cleanRowLabel]: pilihanPerkara[cleanRowLabel] };
+      let matchedVal = pilihanPerkara[cleanRowLabel];
+      let matchedKey = cleanRowLabel;
+
+      if (matchedVal === undefined) {
+        // Try normalized match (case-insensitive, diacritic-insensitive)
+        const normalizedRowLabel = normalizePerkaraLookupLabel(cleanRowLabel);
+        matchedKey = Object.keys(pilihanPerkara).find(key =>
+          normalizePerkaraLookupLabel(key) === normalizedRowLabel
+        );
+        if (matchedKey) {
+          matchedVal = pilihanPerkara[matchedKey];
+        }
       }
 
-      // Try normalized match (case-insensitive, diacritic-insensitive)
-      const normalizedRowLabel = normalizePerkaraLookupLabel(cleanRowLabel);
-      const matchingKey = Object.keys(pilihanPerkara).find(key =>
-        normalizePerkaraLookupLabel(key) === normalizedRowLabel
-      );
-
-      if (matchingKey && Array.isArray(pilihanPerkara[matchingKey]) && pilihanPerkara[matchingKey].length > 0) {
-        console.log(`[Perkara Dropdown] Normalized match found for "${cleanRowLabel}" → "${matchingKey}": ${pilihanPerkara[matchingKey].length} items`);
-        return { [matchingKey]: pilihanPerkara[matchingKey] };
+      if (matchedVal !== undefined && matchedVal !== null) {
+        if (Array.isArray(matchedVal)) {
+          if (matchedVal.length > 0) {
+            console.log(`[Perkara Dropdown] Match found for "${cleanRowLabel}" (array): ${matchedVal.length} items`);
+            return matchedVal;
+          }
+        } else if (typeof matchedVal === 'object') {
+          const groupKeys = (Array.isArray(matchedVal._order) ? matchedVal._order : Object.keys(matchedVal))
+            .filter(k => k !== '_order' && k in matchedVal);
+          if (groupKeys.length > 0) {
+            console.log(`[Perkara Dropdown] Match found for "${cleanRowLabel}" (grouped object): ${groupKeys.length} groups`);
+            return matchedVal;
+          }
+        }
       }
 
       // No match found - return default fallback
@@ -1068,31 +1094,8 @@
       'Jawi': ['احد', 'اثنين', 'ثلاث', 'رابو', 'خميس', 'جمعة', 'سبتو']
     };
 
-    // --- 3. FUNGSI UTILITI GEMINI (SERVER-SIDE CALL) ---
-    const callGeminiAPI = (prompt, functionType) => {
-      // Panggil Server Function apiCallGemini dengan function type
-      return new Promise((resolve, reject) => {
-        if (!window.google || !window.google.script) {
-          console.warn("Server side Gemini not available in dev mode.");
-          reject("Dev mode");
-          return;
-        }
-        google.script.run
-          .withSuccessHandler((result) => {
-            if (result && typeof result === 'object' && result.success === false) {
-              reject(new Error(result.message || 'Panggilan AI gagal.'));
-              return;
-            }
-            if (result && typeof result === 'object' && result.success === true && typeof result.text === 'string') {
-              reject(new Error('Respons AI bukan JSON yang sah.'));
-              return;
-            }
-            resolve(result);
-          })
-          .withFailureHandler(reject)
-          .apiCallGemini(prompt, functionType || null);
-      });
-    };
+    // --- 3. FUNGSI UTILITI UMUM & KESELAMATAN ---
+    // (Fungsi API Gemini dengan pusingan auto-retry 503 ditakrifkan bersama utiliti SweetAlert di bawah)
 
     const escapeHtml = (value) => String(value || '')
       .replace(/&/g, '&amp;')
@@ -1150,11 +1153,60 @@
     };
 
     const SWAL_OVERLAY_Z_INDEX = 110000;
-    const fireOverlaySafeSwal = (options) => {
+
+    const formatSwalTitle = (title) => {
+      if (typeof title !== 'string') return title;
+      const trimmed = title.trim();
+      if (/^Memulakan\s*<br\s*\/?>/i.test(trimmed) && !trimmed.startsWith('<span')) {
+        return trimmed.replace(/^Memulakan\s*<br\s*\/?>\s*/i, '<span style="font-size: 0.75em; font-weight: 500; opacity: 0.85; display: block; line-height: 1.25;">Memulakan</span><span style="font-size: 1.05em; font-weight: 700; display: block; margin-top: 4px;">') + '</span>';
+      }
+      return title;
+    };
+
+    const ensureSwalTitleSupport = () => {
+      if (typeof Swal !== 'undefined' && !Swal._titleHtmlPatched) {
+        const originalFire = Swal.fire.bind(Swal);
+        const originalUpdate = Swal.update.bind(Swal);
+        Swal.fire = function(...args) {
+          if (args.length === 1 && typeof args[0] === 'object' && args[0] !== null) {
+            const opts = { ...args[0] };
+            const rawTitle = opts.titleHtml !== undefined ? opts.titleHtml : opts.title;
+            if (rawTitle !== undefined) {
+              opts.title = formatSwalTitle(rawTitle);
+            }
+            return originalFire(opts);
+          }
+          if (args.length > 0 && typeof args[0] === 'string') {
+            args[0] = formatSwalTitle(args[0]);
+          }
+          return originalFire(...args);
+        };
+        Swal.update = function(params) {
+          if (typeof params === 'object' && params !== null) {
+            const opts = { ...params };
+            const rawTitle = opts.titleHtml !== undefined ? opts.titleHtml : opts.title;
+            if (rawTitle !== undefined) {
+              opts.title = formatSwalTitle(rawTitle);
+            }
+            return originalUpdate(opts);
+          }
+          return originalUpdate(params);
+        };
+        Swal._titleHtmlPatched = true;
+      }
+    };
+    ensureSwalTitleSupport();
+
+    const fireOverlaySafeSwal = (options = {}) => {
+      ensureSwalTitleSupport();
       const originalDidOpen = options && options.didOpen;
+      const originalDidClose = options && options.didClose;
+      const rawTitle = options.titleHtml !== undefined ? options.titleHtml : options.title;
+      const finalTitle = formatSwalTitle(rawTitle);
       return Swal.fire({
         target: document.body,
         ...options,
+        title: finalTitle,
         didOpen: (popup) => {
           const container = Swal.getContainer();
           if (container) {
@@ -1170,6 +1222,15 @@
             originalDidOpen(popup);
           }
         },
+        didClose: (popup) => {
+          if (activeLoadingTimeoutId) {
+            clearTimeout(activeLoadingTimeoutId);
+            activeLoadingTimeoutId = null;
+          }
+          if (typeof originalDidClose === 'function') {
+            originalDidClose(popup);
+          }
+        }
       });
     };
 
@@ -1182,6 +1243,7 @@
      */
     const showImmediateLoading = ({
       title = 'Memproses...',
+      titleHtml,
       html = 'Sila tunggu sebentar...',
       timeoutMs = 30000,
       onTimeout = null
@@ -1191,8 +1253,9 @@
         activeLoadingTimeoutId = null;
       }
 
+      const chosenTitle = titleHtml !== undefined ? titleHtml : title;
       fireOverlaySafeSwal({
-        title,
+        title: chosenTitle,
         html: `<div class="text-sm text-gray-600 mt-2">${html}</div>`,
         allowOutsideClick: false,
         allowEscapeKey: false,
@@ -1371,6 +1434,215 @@
       });
     };
 
+    // --- 3.1 PENGENDALIAN RALAT KESIBUKAN GEMINI AI (503 / UNAVAILABLE) & PUSINGAN KUNCI API ---
+    let globalGeminiKeyRotationOffset = 0;
+
+    const isGeminiUnavailableError = (error) => {
+      if (!error) return false;
+      const str = typeof error === 'string'
+        ? error
+        : (error.message || error.details || (typeof error === 'object' ? JSON.stringify(error) : String(error)));
+      return /503/.test(str) || /UNAVAILABLE/i.test(str) || /high demand/i.test(str) || /Spikes in demand/i.test(str);
+    };
+
+    const showGeminiBusyCountdown = ({ attemptNumber, maxAttempts = 2, countdownSeconds = 4 }) => {
+      return new Promise((resolve) => {
+        let timeLeft = countdownSeconds;
+        let timerInterval = null;
+        let resolved = false;
+
+        const cleanup = () => {
+          if (timerInterval) {
+            clearInterval(timerInterval);
+            timerInterval = null;
+          }
+        };
+
+        const doResolve = (val) => {
+          if (!resolved) {
+            resolved = true;
+            cleanup();
+            resolve(val);
+          }
+        };
+
+        ensureSwalTitleSupport();
+        fireOverlaySafeSwal({
+          icon: 'warning',
+          title: 'Kesibukan Gemini AI',
+          html: `
+            <div style="text-align:center; padding:4px 0;">
+              <p style="font-size:14px; color:#374151; margin-bottom:12px; line-height:1.5;">
+                Pelayan Gemini AI sedang mengalami kesibukan tinggi (Ralat 503 / Kesibukan Sementara).
+              </p>
+              <div style="background:#fef3c7; border:1px solid #fde68a; border-radius:12px; padding:14px; margin-bottom:14px;">
+                <p style="font-size:13px; color:#92400e; margin:0; font-weight:700;">
+                  Pusingan Kunci API Seterusnya (Cubaan Semula ${attemptNumber}/${maxAttempts})
+                </p>
+                <div id="gemini-busy-timer" style="font-size:40px; font-weight:900; color:#d97706; margin:6px 0 2px; font-family:monospace;">
+                  ${timeLeft}
+                </div>
+                <p style="font-size:12px; color:#b45309; margin:0;">
+                  Cubaan semula secara automatik dalam <span id="gemini-busy-sec">${timeLeft}</span> saat...
+                </p>
+              </div>
+              <p style="font-size:12px; color:#6b7280; margin:0;">
+                Anda boleh membatalkan cubaan ini jika ingin mencuba secara manual atau menyemak butiran teknikal ralat.
+              </p>
+            </div>
+          `,
+          showCancelButton: true,
+          cancelButtonText: 'Batal Cubaan',
+          cancelButtonColor: '#64748b',
+          showConfirmButton: true,
+          confirmButtonText: 'Cuba Sekarang',
+          confirmButtonColor: '#2563eb',
+          allowOutsideClick: false,
+          allowEscapeKey: false,
+          didOpen: () => {
+            timerInterval = setInterval(() => {
+              timeLeft -= 1;
+              const timerEl = document.getElementById('gemini-busy-timer');
+              const secEl = document.getElementById('gemini-busy-sec');
+              if (timerEl) timerEl.textContent = String(timeLeft);
+              if (secEl) secEl.textContent = String(timeLeft);
+
+              if (timeLeft <= 0) {
+                cleanup();
+                doResolve({ shouldRetry: true });
+                Swal.close();
+              }
+            }, 1000);
+          },
+          willClose: () => {
+            cleanup();
+          }
+        }).then((result) => {
+          cleanup();
+          if (result.isConfirmed) {
+            doResolve({ shouldRetry: true });
+          } else {
+            doResolve({ shouldRetry: false, cancelled: true });
+          }
+        });
+      });
+    };
+
+    const callGeminiAPIRaw = (prompt, functionType, keyOffset = 0) => {
+      return new Promise((resolve, reject) => {
+        if (!window.google || !window.google.script) {
+          console.warn("Server side Gemini not available in dev mode.");
+          reject("Dev mode");
+          return;
+        }
+        google.script.run
+          .withSuccessHandler((result) => {
+            if (result && typeof result === 'object' && result.success === false) {
+              reject(new Error(result.message || 'Panggilan AI gagal.'));
+              return;
+            }
+            if (result && typeof result === 'object' && result.success === true && typeof result.text === 'string') {
+              reject(new Error('Respons AI bukan JSON yang sah.'));
+              return;
+            }
+            resolve(result);
+          })
+          .withFailureHandler(reject)
+          .apiCallGemini(prompt, functionType || null, keyOffset);
+      });
+    };
+
+    const callGeminiTranscribeAPIRaw = (base64Audio, audioMimeType, keyOffset = 0) => {
+      return new Promise((resolve, reject) => {
+        if (!window.google || !window.google.script) {
+          console.warn('Mode Pembangunan: Transkripsi simulasi.');
+          setTimeout(() => {
+            resolve({
+              success: true,
+              text: 'Tajuk pengajaran hari ini ialah pengenalan konsep asas. Standard kandungan 1.1 dan standard pembelajaran 1.1.1. Murid menjalankan aktiviti membaca dan perbincangan secara berkumpulan.'
+            });
+          }, 1200);
+          return;
+        }
+
+        google.script.run
+          .withSuccessHandler((res) => {
+            if (res && res.success === false) {
+              reject(new Error(res.message || 'Gagal mentranskripsi audio.'));
+            } else {
+              resolve(res);
+            }
+          })
+          .withFailureHandler(reject)
+          .apiCallGeminiTranscribe(base64Audio, audioMimeType, keyOffset);
+      });
+    };
+
+    const callWithGemini503Retry = async (apiFn, loadingMessage = 'Sedang memproses AI...') => {
+      const maxAutoRetries = 2;
+      let autoRetriesDone = 0;
+
+      while (true) {
+        try {
+          const result = await apiFn(globalGeminiKeyRotationOffset);
+          return result;
+        } catch (error) {
+          const is503 = isGeminiUnavailableError(error);
+
+          if (is503 && autoRetriesDone < maxAutoRetries) {
+            autoRetriesDone += 1;
+            // Pusingkan kunci API ke indeks seterusnya dalam pusingan keys
+            globalGeminiKeyRotationOffset += 1;
+
+            const countdownResult = await showGeminiBusyCountdown({
+              attemptNumber: autoRetriesDone,
+              maxAttempts: maxAutoRetries,
+              countdownSeconds: 4
+            });
+
+            if (!countdownResult.shouldRetry) {
+              // Pengguna klik 'Batal Cubaan'
+              throw error;
+            }
+
+            // Tunjukkan dialog loading semasa pusingan cubaan semula
+            fireOverlaySafeSwal({
+              title: 'Mencuba Semula...',
+              html: `<div class="text-sm text-gray-600 mt-2">${loadingMessage}<br/><span class="text-xs text-amber-600 font-semibold">(Cubaan ${autoRetriesDone}/${maxAutoRetries} menggunakan kunci API seterusnya)</span></div>`,
+              allowOutsideClick: false,
+              didOpen: () => {
+                Swal.showLoading();
+              }
+            });
+
+            continue;
+          }
+
+          // Jika ralat 503 tetapi kuota auto-retry sudah habis (2 kali tambahan):
+          // Pastikan pusingan kunci API bersedia ke kunci seterusnya jika pengguna tekan 'Cuba Lagi' manual
+          if (is503) {
+            globalGeminiKeyRotationOffset += 1;
+          }
+
+          throw error;
+        }
+      }
+    };
+
+    const callGeminiAPI = (prompt, functionType) => {
+      return callWithGemini503Retry(
+        (offset) => callGeminiAPIRaw(prompt, functionType, offset),
+        'Menghubungi Gemini AI...'
+      );
+    };
+
+    const callGeminiTranscribeAPI = (base64Audio, audioMimeType) => {
+      return callWithGemini503Retry(
+        (offset) => callGeminiTranscribeAPIRaw(base64Audio, audioMimeType, offset),
+        'Mentranskripsi rakaman audio dengan model Gemini...'
+      );
+    };
+
     // --- 4. KOMPONEN UI ---
     function HeaderDropdown({ value, options, onChange, alignRight = false, customTriggerClass = "", menuWidth = 150, disabled }) {
       const [isOpen, setIsOpen] = useState(false);
@@ -1480,6 +1752,7 @@
       useEffect(() => { if (!isOpen) { return undefined; } const handleClick = (e) => { if (containerRef.current && !containerRef.current.contains(e.target)) { const portal = document.getElementById('multiselect-portal-' + containerRef.current?.id); if (!portal || !portal.contains(e.target)) { handleDismiss(); } } }; document.addEventListener("mousedown", handleClick); return () => document.removeEventListener("mousedown", handleClick); }, [isOpen, selectedTemp]);
       const toggleOption = (option) => { setSelectedTemp((current) => current.includes(option) ? current.filter(t => t !== option) : [...current, option]); };
       const toggleGroupCollapse = (groupTitle) => { setCollapsedGroups((current) => ({ ...current, [groupTitle]: !current[groupTitle] })); };
+      useEffect(() => { setCollapsedGroups({}); }, [options]);
       const uniqueId = useRef(Math.random().toString(36).substr(2, 9));
 
       // Logik Rendering Item (Menggunakan getGlobalFontClass)
@@ -1491,51 +1764,82 @@
           defaultFontClass = getGlobalFontClass(languageMeta.value);
         }
 
+        const getGroupFontClass = (groupTitle) => {
+          if (groupTitle === 'Jawi' || groupTitle === 'Bahasa Melayu') {
+            return getGlobalFontClass('Jawi');
+          } else if (groupTitle === 'Bahasa Arab') {
+            return getGlobalFontClass('BA');
+          } else if (groupTitle === 'Bahasa Cina') {
+            return getGlobalFontClass('BC');
+          } else if (groupTitle === 'Bahasa Tamil') {
+            return getGlobalFontClass('BT');
+          } else if (groupTitle === 'Bahasa Inggeris') {
+            return getGlobalFontClass('BM');
+          }
+          return defaultFontClass;
+        };
+
+        let entries = [];
+
         if (Array.isArray(options)) {
-          // Default options (font berdasarkan languageMeta)
-          return options.map((option, index) => renderSingleItem(option, index, defaultFontClass));
-        } else {
-          // Grouped options - Tentukan font berdasarkan nama group atau gunakan languageMeta
-          return Object.entries(options).map(([groupTitle, groupItems], groupIdx) => {
-            // Coba match groupTitle dengan nama bahasa
-            let fontClass = 'font-noto-sans';
-
-            // Periksa jika groupTitle adalah nama bahasa (untuk sidebar)
-            if (groupTitle === 'Jawi' || groupTitle === 'Bahasa Melayu') {
-              fontClass = getGlobalFontClass('Jawi');
-            } else if (groupTitle === 'Bahasa Arab') {
-              fontClass = getGlobalFontClass('BA');
-            } else if (groupTitle === 'Bahasa Cina') {
-              fontClass = getGlobalFontClass('BC');
-            } else if (groupTitle === 'Bahasa Tamil') {
-              fontClass = getGlobalFontClass('BT');
-            } else if (groupTitle === 'Bahasa Inggeris') {
-              fontClass = getGlobalFontClass('BM');
-            } else {
-              // Fallback: gunakan languageMeta.value (untuk perkara dropdown)
-              fontClass = defaultFontClass;
-            }
-
-            const isCollapsed = !!collapsedGroups[groupTitle];
-
-            return html`
-              <div dir=${menuDir} key=${groupIdx}>
-                <button
-                  type="button"
-                  onClick=${() => toggleGroupCollapse(groupTitle)}
-                  style=${menuFontStyle}
-                  className=${`w-full bg-gray-100 px-3 py-1.5 text-[10px] font-black text-gray-500 uppercase sticky top-0 border-b border-gray-200 flex items-center justify-between gap-2 hover:bg-gray-200 transition-colors ${menuTextAlignClass}`}
-                >
-                  <span>${groupTitle}</span>
-                  <span className=${`transition-transform ${isCollapsed ? '' : 'rotate-180'}`}>
-                    <${IconChevronDown} size=${12} className="text-gray-500" />
-                  </span>
-                </button>
-                ${!isCollapsed && groupItems.map((option, idx) => renderSingleItem(option, `${groupIdx}-${idx}`, fontClass))}
-              </div>
-            `;
-          });
+          // Semak jika options ialah array of [groupTitle, items] pairs atau array of objects
+          if (options.length > 0 && Array.isArray(options[0]) && options[0].length === 2 && typeof options[0][0] === 'string') {
+            entries = options;
+          } else if (options.length > 0 && typeof options[0] === 'object' && options[0] !== null && ('groupTitle' in options[0] || 'title' in options[0])) {
+            entries = options.map((g) => [g.groupTitle || g.title, g.items || []]);
+          } else {
+            // Default options biasa (font berdasarkan languageMeta)
+            return options.map((option, index) => renderSingleItem(option, index, defaultFontClass));
+          }
+        } else if (options && typeof options === 'object') {
+          // Kekalkan susunan asal dari fail JSON menggunakan _order jika wujud
+          if (Array.isArray(options._order) && options._order.length > 0) {
+            const set = new Set(options._order);
+            const rest = Object.keys(options).filter((k) => k !== '_order' && !set.has(k));
+            const orderedKeys = options._order.filter((k) => k !== '_order' && k in options).concat(rest);
+            entries = orderedKeys.map((k) => [k, options[k]]);
+          } else {
+            const keys = Object.keys(options).filter((k) => k !== '_order');
+            entries = keys.map((k) => [k, options[k]]);
+          }
         }
+
+        if (entries.length === 0) {
+          return null;
+        }
+
+        // Jika hanya ada fallback defaultDropdownOptions, paparkan terus senarai item tanpa header groupTitle
+        if (entries.length === 1 && entries[0][0] === DEFAULT_DROPDOWN_SYMBOL) {
+          const [groupTitle, groupItems] = entries[0];
+          const fontClass = getGroupFontClass(groupTitle);
+          const items = Array.isArray(groupItems) ? groupItems : [];
+          return items.map((option, idx) => renderSingleItem(option, idx, fontClass));
+        }
+
+        // GroupTitle dipaparkan mengikut susunan asal fail JSON dan warna classBadgeColorSet, dan secara default semua kumpulan dibuka (expand)
+        return entries.map(([groupTitle, groupItems], groupIdx) => {
+          const fontClass = getGroupFontClass(groupTitle);
+          const isCollapsed = !!collapsedGroups[groupTitle];
+          const items = Array.isArray(groupItems) ? groupItems : (groupItems ? [String(groupItems)] : []);
+          const colorName = classBadgeColorSet[groupIdx % classBadgeColorSet.length] || 'teal';
+
+          return html`
+            <div dir=${menuDir} key=${groupTitle || groupIdx}>
+              <button
+                type="button"
+                onClick=${() => toggleGroupCollapse(groupTitle)}
+                style=${menuFontStyle}
+                className=${`w-full cls-badge-${colorName} px-3 py-1.5 text-[10px] font-black uppercase sticky top-0 border-b border-gray-200/80 flex items-center justify-between gap-2 hover:opacity-90 transition-opacity ${menuTextAlignClass}`}
+              >
+                <span className="truncate">${groupTitle}</span>
+                <span className=${`transition-transform ${isCollapsed ? '' : 'rotate-180'}`}>
+                  <${IconChevronDown} size=${12} className="opacity-70" />
+                </span>
+              </button>
+              ${!isCollapsed && items.map((option, idx) => renderSingleItem(option, `${groupIdx}-${idx}`, fontClass))}
+            </div>
+          `;
+        });
       };
 
       const renderSingleItem = (option, key, fontClass) => {
@@ -2401,6 +2705,7 @@
       const timerRef = useRef(null);
       const audioPlayerRef = useRef(null);
       const supportedMimeTypeRef = useRef('audio/webm');
+      const pollIntervalRef = useRef(null);
 
       const fontClass = getGlobalFontClass(language);
       const textDir = getGlobalTextDir(language);
@@ -2421,7 +2726,15 @@
         return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
       };
 
+      const cleanupExternalPolling = () => {
+        if (pollIntervalRef.current) {
+          clearInterval(pollIntervalRef.current);
+          pollIntervalRef.current = null;
+        }
+      };
+
       const cleanupMedia = () => {
+        cleanupExternalPolling();
         if (timerRef.current) {
           clearInterval(timerRef.current);
           timerRef.current = null;
@@ -2448,13 +2761,262 @@
       useEffect(() => {
         if (!isOpen) {
           cleanupMedia();
+          cleanupExternalPolling();
           setRecordState('idle');
           setTimeLeft(180);
           setAudioBlob(null);
           setAudioUrl(null);
         }
-        return () => cleanupMedia();
+        return () => {
+          cleanupMedia();
+          cleanupExternalPolling();
+        };
       }, [isOpen]);
+
+      // --- PERAKAM SUARA LUARAN (WEBHOOK FALLBACK) ---
+      const promptConfigureRecorderUrl = (currentVal = '', onSavedCallback = null) => {
+        fireOverlaySafeSwal({
+          title: 'Konfigurasi Perakam Suara Luaran',
+          html: `
+            <div class="text-left text-xs text-gray-700 space-y-2">
+              <div class="p-2.5 bg-amber-50 border border-amber-200 rounded-lg text-amber-900 leading-relaxed">
+                <strong>Pemberitahuan Keselamatan Pelayar:</strong><br>
+                Akses mikrofon terus dalam dokumen ini disekat oleh dasar keselamatan pelayar (<em>Permissions-Policy</em>).
+              </div>
+              <p class="mt-1 text-gray-600 leading-relaxed">
+                Sila masukkan <strong>URL Perakam Suara</strong>. Anda boleh menggunakan sama ada:
+              </p>
+              <ul class="list-disc list-inside space-y-1 text-[11px] text-gray-600 ml-1">
+                <li><strong>GitHub Pages Deployment:</strong> <code class="bg-gray-100 px-1 py-0.5 rounded text-teal-800">https://&lt;username&gt;.github.io/perakam/</code> (Pantas & bebas sekatan iframe)</li>
+                <li><strong>Google Apps Script Web App:</strong> <code class="bg-gray-100 px-1 py-0.5 rounded text-teal-800">https://script.google.com/macros/s/.../exec</code> (Akaun bebas sekatan)</li>
+              </ul>
+              <div class="mt-3">
+                <label class="block font-bold text-gray-700 mb-1">URL Perakam Suara (HTTPS):</label>
+                <input id="swal-input-recorder-url" value="${escapeHtml(currentVal)}" class="swal2-input !w-full !m-0 !text-xs !py-2 !px-3 font-mono" placeholder="https://username.github.io/perakam/ atau https://script.google.com/.../exec" />
+              </div>
+              <p class="text-[10px] text-gray-400 italic">URL ini disimpan ke ScriptProperties sistem untuk kegunaan seterusnya.</p>
+            </div>
+          `,
+          showCancelButton: true,
+          confirmButtonText: 'Simpan URL',
+          cancelButtonText: 'Batal',
+          confirmButtonColor: '#0f766e',
+          cancelButtonColor: '#64748b',
+          preConfirm: () => {
+            const inputEl = document.getElementById('swal-input-recorder-url');
+            const val = inputEl ? inputEl.value.trim() : '';
+            if (!val) {
+              Swal.showValidationMessage('Sila masukkan URL yang sah.');
+              return false;
+            }
+            if (!/^https:\/\/[^\s]+$/i.test(val)) {
+              Swal.showValidationMessage('URL mestilah bermula dengan https:// (contoh: GitHub Pages atau Google Apps Script)');
+              return false;
+            }
+            return val;
+          }
+        }).then((result) => {
+          if (result && result.isConfirmed && result.value) {
+            const newUrl = result.value;
+            fireOverlaySafeSwal({
+              title: 'Menyimpan URL...',
+              allowOutsideClick: false,
+              didOpen: () => Swal.showLoading()
+            });
+
+            if (!window.google || !window.google.script) {
+              Swal.close();
+              if (typeof onSavedCallback === 'function') onSavedCallback(newUrl);
+              return;
+            }
+
+            google.script.run
+              .withSuccessHandler((saveRes) => {
+                if (saveRes && saveRes.success) {
+                  fireOverlaySafeSwal({
+                    icon: 'success',
+                    title: 'URL Disimpan!',
+                    text: 'URL perakam luaran telah berjaya disimpan.',
+                    timer: 1500,
+                    showConfirmButton: false
+                  });
+                  if (typeof onSavedCallback === 'function') {
+                    setTimeout(() => onSavedCallback(newUrl), 1500);
+                  }
+                } else {
+                  fireOverlaySafeSwal({
+                    icon: 'error',
+                    title: 'Gagal Menyimpan URL',
+                    text: saveRes ? saveRes.error : 'Ralat pelayan.'
+                  });
+                }
+              })
+              .withFailureHandler((err) => {
+                fireOverlaySafeSwal({
+                  icon: 'error',
+                  title: 'Ralat Rangkaian',
+                  text: err ? err.message : 'Gagal berhubung dengan pelayan.'
+                });
+              })
+              .apiSetUrlPerakamSuara(newUrl);
+          }
+        });
+      };
+
+      const openExternalRecorderSession = (recorderUrl) => {
+        if (!recorderUrl) return;
+
+        const sessionId = 'rec_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+        const base = recorderUrl.split('?')[0];
+        const params = new URLSearchParams({
+          sessionId: sessionId,
+          callbackUrl: APP_URL || '',
+          namaGuru: userData?.nama_guru || '',
+          panggilan: userData?.panggilan || 'Cikgu',
+          sapaan: userData?.sapaan || 'Salam',
+          mataPelajaran: currentClass?.subject || '',
+          kelas: currentClass?.class || '',
+          language: language || 'BM'
+        });
+        const separator = base.includes('?') ? '&' : '?';
+        const targetUrl = `${base}${separator}${params.toString()}`;
+
+        const popup = window.open(targetUrl, 'NizomVoiceRecorder', 'width=950,height=820,menubar=no,toolbar=no,location=no,status=no');
+        if (!popup || popup.closed || typeof popup.closed === 'undefined') {
+          fireOverlaySafeSwal({
+            icon: 'warning',
+            title: 'Popup Dihalang',
+            html: `Pelayar anda telah menghalang tetingkap popup perakam suara.<br><br><a href="${targetUrl}" target="_blank" class="px-4 py-2 bg-teal-600 text-white rounded font-bold text-xs inline-block">Klik Di Sini Untuk Buka Perakam</a>`,
+            confirmButtonColor: '#0f766e'
+          });
+        }
+
+        cleanupExternalPolling();
+        let isStopped = false;
+
+        fireOverlaySafeSwal({
+          title: 'Perakam Suara Luaran Aktif',
+          html: `
+            <div class="text-left text-xs text-gray-700 space-y-3">
+              <p class="leading-relaxed">
+                Tetingkap perakam suara luaran telah dibuka. Sila lengkapkan rakaman di tetingkap tersebut.
+              </p>
+              <div class="p-3 bg-teal-50 border border-teal-200 rounded-xl flex items-center gap-3">
+                <span class="w-3.5 h-3.5 rounded-full bg-teal-600 animate-ping flex-shrink-0"></span>
+                <span class="text-teal-900 font-semibold text-[11px]">Sedang menunggu penghantaran audio daripada tetingkap perakam...</span>
+              </div>
+              <div class="text-[11px] text-gray-500 italic">
+                Setelah anda selesai merakam di tetingkap luaran dan menekan butang <strong>"Hantar Audio ke nizom RPH"</strong>, sistem ini akan mengesan audio secara automatik dan meneruskan proses janaan.
+              </div>
+            </div>
+          `,
+          showCancelButton: true,
+          showDenyButton: true,
+          confirmButtonText: 'Buka Semula Tetingkap',
+          denyButtonText: '⚙️ Tetapan URL',
+          cancelButtonText: 'Batal',
+          confirmButtonColor: '#0f766e',
+          denyButtonColor: '#475569',
+          cancelButtonColor: '#94a3b8',
+          allowOutsideClick: false,
+          didOpen: () => {
+            pollIntervalRef.current = setInterval(() => {
+              if (isStopped) return;
+              if (!window.google || !window.google.script) return;
+
+              google.script.run
+                .withSuccessHandler((res) => {
+                  if (res && res.success && res.ready && res.audioBase64) {
+                    isStopped = true;
+                    cleanupExternalPolling();
+                    Swal.close();
+
+                    try {
+                      const byteChars = atob(res.audioBase64);
+                      const byteNumbers = new Array(byteChars.length);
+                      for (let i = 0; i < byteChars.length; i++) {
+                        byteNumbers[i] = byteChars.charCodeAt(i);
+                      }
+                      const byteArray = new Uint8Array(byteNumbers);
+                      const mimeType = res.mimeType || 'audio/webm';
+                      const audioBlobReceived = new Blob([byteArray], { type: mimeType });
+
+                      setAudioBlob(audioBlobReceived);
+                      const bUrl = URL.createObjectURL(audioBlobReceived);
+                      setAudioUrl(bUrl);
+                      cleanupMedia();
+                      onClose();
+
+                      // Terus panggil onProcess untuk mentranskripsi dan menjana RPH
+                      onProcess(audioBlobReceived);
+                    } catch (blobErr) {
+                      console.error('Blob conversion error:', blobErr);
+                      fireOverlaySafeSwal({
+                        icon: 'error',
+                        title: 'Ralat Pemprosesan Audio',
+                        text: 'Gagal memproses data audio: ' + blobErr.message
+                      });
+                    }
+                  }
+                })
+                .withFailureHandler((pollErr) => {
+                  console.warn('Poll check recorded audio error:', pollErr);
+                })
+                .apiCheckRecordedAudio(sessionId);
+            }, 3000);
+          }
+        }).then((swalResult) => {
+          isStopped = true;
+          cleanupExternalPolling();
+          if (swalResult.isConfirmed) {
+            openExternalRecorderSession(recorderUrl);
+          } else if (swalResult.isDenied) {
+            promptConfigureRecorderUrl(recorderUrl, (updatedUrl) => {
+              openExternalRecorderSession(updatedUrl);
+            });
+          }
+        });
+      };
+
+      const handleLaunchExternalRecorder = () => {
+        if (isProcessing) return;
+        cleanupMedia();
+
+        if (!window.google || !window.google.script) {
+          console.warn('Dev mode: External recorder');
+          promptConfigureRecorderUrl('https://script.google.com/macros/s/DEMO/exec', (url) => {
+            openExternalRecorderSession(url);
+          });
+          return;
+        }
+
+        fireOverlaySafeSwal({
+          title: 'Menyemak Konfigurasi Perakam...',
+          allowOutsideClick: false,
+          didOpen: () => Swal.showLoading()
+        });
+
+        google.script.run
+          .withSuccessHandler((res) => {
+            Swal.close();
+            const url = res && res.url ? String(res.url).trim() : '';
+            if (url) {
+              openExternalRecorderSession(url);
+            } else {
+              promptConfigureRecorderUrl('', (savedUrl) => {
+                openExternalRecorderSession(savedUrl);
+              });
+            }
+          })
+          .withFailureHandler((err) => {
+            Swal.close();
+            console.error('apiGetUrlPerakamSuara error:', err);
+            promptConfigureRecorderUrl('', (savedUrl) => {
+              openExternalRecorderSession(savedUrl);
+            });
+          })
+          .apiGetUrlPerakamSuara();
+      };
 
       const handleStartOrResume = async () => {
         if (isProcessing) return;
@@ -2462,11 +3024,8 @@
         if (recordState === 'idle') {
           try {
             if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-              fireOverlaySafeSwal({
-                icon: 'error',
-                title: 'Pelayar Tidak Menyokong',
-                text: 'Pelayar anda tidak menyokong rakaman audio mikrofon.'
-              });
+              // Jika pelayar tidak menyokong getUserMedia, cuba lancarkan perakam luaran
+              handleLaunchExternalRecorder();
               return;
             }
 
@@ -2524,6 +3083,18 @@
             }, 1000);
           } catch (err) {
             console.error('Mikrofon error:', err);
+            const errStr = String(err && (err.message || err.name) ? (err.name + ' ' + err.message) : err).toLowerCase();
+            const isPermissionsPolicyError = err.name === 'NotAllowedError' ||
+                                            errStr.includes('permissions policy') ||
+                                            errStr.includes('permission denied') ||
+                                            errStr.includes('not allowed');
+
+            if (isPermissionsPolicyError) {
+              // Beralih secara automatik ke perakam suara luaran bebas sekatan iframe
+              handleLaunchExternalRecorder();
+              return;
+            }
+
             fireOverlaySafeSwal({
               icon: 'error',
               title: 'Akses Mikrofon Ditolak',
@@ -2539,6 +3110,7 @@
             }
           }
           setRecordState('recording');
+
 
           if (timerRef.current) clearInterval(timerRef.current);
           timerRef.current = setInterval(() => {
@@ -2664,7 +3236,7 @@
             <div className="bg-gradient-to-r from-teal-700 via-teal-600 to-emerald-600 px-3.5 py-2.5 sm:px-6 sm:py-3.5 flex justify-between items-center shadow-md flex-shrink-0">
               <div className="flex items-center gap-2 sm:gap-3">
                 <div className="w-7 h-7 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl bg-white/20 flex items-center justify-center text-white shadow-inner flex-shrink-0">
-                  <${IconSpeakingHead} size=${18} className="sm:w-[22px] sm:h-[22px]" />
+                  <${IconBersuara} size=${18} className="sm:w-[22px] sm:h-[22px]" />
                 </div>
                 <div>
                   <h3 className="text-sm sm:text-lg font-extrabold text-white leading-tight">Rakaman Suara untuk Janaan RPH</h3>
@@ -2680,13 +3252,13 @@
             <div className="flex-1 min-h-0 overflow-hidden flex flex-row bg-gray-50">
 
               <!-- Bahagian Kiri (60% Desktop dan Mobile): Panduan Konteks & Soalan RPH -->
-              <div className="w-3/5 h-full p-2.5 sm:p-6 flex flex-col border-r border-gray-200 overflow-y-auto custom-scrollbar bg-white" dir=${textDir}>
+              <div className="w-3/5 h-full p-2.5 sm:p-6 flex flex-col border-r border-gray-200 overflow-y-auto custom-scrollbar bg-white">
 
                 <div className="mb-2.5 sm:mb-4 bg-teal-50 border border-teal-200/80 rounded-xl p-2.5 sm:p-4 shadow-xs">
                   <h4 className=${`text-xs sm:text-sm font-bold text-teal-950 ${fontClass}`}>
                     ${greetingText}
                   </h4>
-                  <p className=${`text-[11px] sm:text-xs text-slate-800 font-semibold mt-1 sm:mt-1.5 leading-snug sm:leading-relaxed ${fontClass}`}>
+                  <p className=${`text-[11px] sm:text-xs text-slate-800 font-semibold mt-1 sm:mt-1.5 leading-snug sm:leading-relaxed ${fontClass}`} dir=${textDir}>
                     ${introText}
                   </p>
                 </div>
@@ -2696,7 +3268,7 @@
                     <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-slate-600">Soalan Panduan Konteks</span>
                     <span className="text-[9px] sm:text-[10px] px-1.5 py-0.5 bg-slate-200 font-bold text-slate-700 rounded-full">${language}</span>
                   </div>
-                  <ul className=${`space-y-1.5 sm:space-y-2.5 text-[10px] sm:text-xs text-slate-700 leading-snug sm:leading-relaxed ${fontClass}`}>
+                  <ul className=${`space-y-1.5 sm:space-y-2.5 text-[10px] sm:text-xs text-slate-700 leading-snug sm:leading-relaxed ${fontClass}`} dir=${textDir}>
                     ${guideData.questions.map((q, qIdx) => html`
                       <li key=${qIdx} className="flex items-start gap-1.5 sm:gap-2.5 p-1.5 sm:p-2 bg-white rounded-lg border border-slate-200/60 shadow-xs hover:border-teal-300 transition-colors">
                         <span className="flex-shrink-0 w-4 h-4 sm:w-5 sm:h-5 rounded-full bg-teal-600 text-white flex items-center justify-center text-[9px] sm:text-[10px] font-bold mt-0.5 shadow-xs">
@@ -2710,6 +3282,29 @@
 
                 <div className="mt-2 sm:mt-3 text-[10px] sm:text-[11px] text-gray-500 italic leading-tight">
                   💡 Tip: Anda boleh menjawab soalan-soalan ini mengikut gaya bahasa pertuturan anda sendiri. AI akan menyelaraskan maklumat dengan rujukan kurikulum dan menjana RPH dalam bahasa pilihan.
+                </div>
+
+                <div className="mt-2.5 pt-2 border-t border-slate-200 flex flex-wrap items-center justify-between gap-1.5 bg-slate-50 p-2 rounded-xl">
+                  <button
+                    type="button"
+                    onClick=${handleLaunchExternalRecorder}
+                    disabled=${isProcessing}
+                    className="text-[10px] sm:text-[11px] font-bold text-teal-700 hover:text-teal-900 underline flex items-center gap-1.5 transition-colors disabled:opacity-50"
+                    title="Buka perakam di tetingkap berasingan jika pelayar menyekat akses mikrofon (Permissions-Policy)"
+                  >
+                    <span>🌐</span>
+                    <span>Buka Perakam Luaran (Bebas Sekatan Iframe)</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick=${() => promptConfigureRecorderUrl()}
+                    disabled=${isProcessing}
+                    className="text-[10px] text-slate-400 hover:text-slate-600 transition-colors flex items-center gap-1 disabled:opacity-50"
+                    title="Konfigurasi URL Web App Perakam Suara"
+                  >
+                    <span>⚙️</span>
+                    <span>Tetapan URL</span>
+                  </button>
                 </div>
               </div>
 
@@ -2935,8 +3530,9 @@
 
       const isProcessingAny = useMemo(() =>
         isSaving || isSwitchingContext || generatingIndex !== null ||
-        translatingIndex !== null || isMerging || undoingIndex !== null || isGeneratingAll || isVoiceProcessing,
-        [isSaving, isSwitchingContext, generatingIndex, translatingIndex, isMerging, undoingIndex, isGeneratingAll, isVoiceProcessing]
+        translatingIndex !== null || isMerging || undoingIndex !== null || isGeneratingAll || isVoiceProcessing ||
+        isImageUploading || isImageModalLoading,
+        [isSaving, isSwitchingContext, generatingIndex, translatingIndex, isMerging, undoingIndex, isGeneratingAll, isVoiceProcessing, isImageUploading, isImageModalLoading]
       );
 
       const currentClassOption = useMemo(() => {
@@ -3150,7 +3746,7 @@
         // DIKEMASKINI: Init Data dengan LocalStorage Check untuk Weeks & Config serta SweetAlert2 Loading
         dispatch({ type: 'SET_LOADING_STAGE', payload: 'initial' });
         showImmediateLoading({
-          title: 'Memulakan nizom Penulisan RPH...',
+          title: '<span style="font-size: 0.75em; font-weight: 500; opacity: 0.85; display: block; line-height: 1.25;">Memulakan</span><span style="font-size: 1.05em; font-weight: 700; display: block; margin-top: 4px;">nizom Penulisan RPH...</span>',
           html: 'Mengesahkan akaun dan sesi pengguna...',
           timeoutMs: 35000,
           onTimeout: () => {
@@ -4515,7 +5111,7 @@
           const rawMimeType = audioBlob.type || 'audio/webm';
           const audioMimeType = rawMimeType.split(';')[0].trim() || 'audio/webm';
 
-          // 2. Langkah 1: Panggil apiCallGeminiTranscribe (Key 1 dalam Round-Robin)
+          // 2. Langkah 1: Panggil apiCallGeminiTranscribe dengan pusingan auto-retry 503
           fireOverlaySafeSwal({
             title: 'Mentranskripsi Suara...',
             html: '<div class="text-sm text-gray-600 mt-2">Sedang menukar rakaman audio kepada teks dengan Gemini Transcribe...</div>',
@@ -4525,29 +5121,7 @@
             }
           });
 
-          const transcribeResult = await new Promise((resolve, reject) => {
-            if (!window.google || !window.google.script) {
-              console.warn('Mode Pembangunan: Transkripsi simulasi.');
-              setTimeout(() => {
-                resolve({
-                  success: true,
-                  text: 'Tajuk pengajaran hari ini ialah pengenalan konsep asas. Standard kandungan 1.1 dan standard pembelajaran 1.1.1. Murid menjalankan aktiviti membaca dan perbincangan secara berkumpulan.'
-                });
-              }, 1200);
-              return;
-            }
-
-            google.script.run
-              .withSuccessHandler((res) => {
-                if (res && res.success === false) {
-                  reject(new Error(res.message || 'Gagal mentranskripsi audio.'));
-                } else {
-                  resolve(res);
-                }
-              })
-              .withFailureHandler(reject)
-              .apiCallGeminiTranscribe(base64Audio, audioMimeType);
-          });
+          const transcribeResult = await callGeminiTranscribeAPI(base64Audio, audioMimeType);
 
           const transcribedText = String(transcribeResult.text || '').trim();
           if (!transcribedText) {
@@ -4603,8 +5177,8 @@ ${JSON.stringify(targetCategories)}
 
 ARAHAN PENTING:
 1. UTAMAKAN konteks, maklumat tajuk/topik, dan hasrat pengajaran guru yang dinyatakan dalam transkripsi rakaman suara (guru mungkin merakam dalam dialek/bahasanya sendiri).
-2. RUJUK rujukan rasmi kurikulum di atas untuk memadankan standard kandungan, standard pembelajaran, standard prestasi, dan strategi aktiviti yang tepat dan sah bagi mata pelajaran ${subjectName} dan kelas ${classNameVal}.
-3. Ekstrak dan padankan maklumat ke dalam Kategori Sasaran. Jika sesuatu kategori tidak disebut secara khusus dalam suara guru, JANA atau CADANGKAN kandungan pedagogikal yang padat, relevan, dan berkualiti tinggi selaras dengan kurikulum dan topik yang disebut guru. Jangan biarkan kategori kosong jika boleh dijana secara logik.
+2. RUJUK rujukan rasmi kurikulum di atas untuk memadankan standard kandungan, standard pembelajaran, dan standard prestasi yang tepat dan sah bagi mata pelajaran ${subjectName} dan kelas ${classNameVal}.
+3. Ekstrak dan padankan maklumat ke dalam Kategori Sasaran. Jika sesuatu kategori tidak disebut secara khusus dalam suara guru, JANA atau CADANGKAN kandungan pedagogikal yang relevan, dan berkualiti tinggi selaras dengan kurikulum dan topik yang disebut guru. Jangan biarkan kategori kosong jika boleh dijana secara logik.
 4. Tulis keseluruhan hasil RPH dalam bahasa: ${selectedLangObj.prompt}.
 5. Output MESTI dalam format JSON yang sah: { "Nama Kategori": ["Item 1", "Item 2"] }.
 6. Jangan masukkan kategori 'Refleksi'.`;
@@ -4708,7 +5282,7 @@ ${emptyCategories.join(', ')}
 
 **Tugas Anda:**
 1. Analisis kandungan yang telah ditulis oleh guru di atas sebagai asas utama topik dan hasrat pengajaran.
-2. RUJUK rujukan rasmi kurikulum di atas untuk memadankan standard kandungan, standard pembelajaran, standard prestasi, dan strategi aktiviti yang tepat dan sah bagi mata pelajaran ${subjectName} dan kelas ${classNameVal}.
+2. RUJUK rujukan rasmi kurikulum di atas untuk memadankan standard kandungan, standard pembelajaran, dan standard prestasi yang tepat, relevan dan sah bagi mata pelajaran ${subjectName} dan kelas ${classNameVal}.
 3. Untuk setiap kategori kosong, JANA atau CADANGKAN kandungan yang:
    - Relevan dengan topik pelajaran dan tingkat kebolehan murid
    - Pedagogikal, berkualiti tinggi, dan praktikal dilaksanakan di bilik darjah
@@ -5316,6 +5890,16 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
 
       const navigateWithUnsavedChangesGuard = useCallback((href) => {
         if (!href) return;
+
+        if (isProcessingAnyRef.current) {
+          fireOverlaySafeSwal({
+            icon: 'info',
+            title: 'Sistem Sedang Memproses',
+            text: 'Sila tunggu sehingga operasi semasa selesai sebelum menukar halaman.',
+            confirmButtonColor: '#2563eb'
+          });
+          return;
+        }
 
         const performNavigation = () => {
           bypassBeforeUnloadRef.current = true;
@@ -5938,9 +6522,50 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
           });
         });
         dispatch({ type: 'SET_CLIPBOARD_DATA', payload: dataToCopy });
+        try {
+          localStorage.setItem('nizom_clipboard_day', JSON.stringify(dataToCopy));
+        } catch (e) {}
         Swal.fire({ title: 'Disalin!', text: `Data disalin.`, icon: 'success', timer: 1500, showConfirmButton: false, toast: true, position: 'top-end' });
       };
-      const handlePasteDay = (targetColIndex) => { if (!clipboardData) { Swal.fire({ icon: 'error', title: 'Tiada Data', text: 'Sila salin dahulu.' }); return; } const targetCol = dayColumns[targetColIndex]; const currentSubject = classOptions.find(opt => opt.id === selectedClassId)?.subject; if (clipboardData.mata_pelajaran !== currentSubject) { Swal.fire({ icon: 'error', title: 'Ralat Mata Pelajaran', text: `Mata pelajaran tidak sepadan.` }); return; } const newColumns = [...dayColumns]; sidebarRows.forEach(row => { const textsToPaste = clipboardData.items_by_label[row.label]; if (textsToPaste && textsToPaste.length > 0) { if (!newColumns[targetColIndex].items[row.id]) newColumns[targetColIndex].items[row.id] = []; const newItems = textsToPaste.map(text => { const fileId = extractImageFileIdFromToken(text); return { id: `item-pasted-${Date.now()}-${Math.random()}`, value: fileId ? makeImageItemToken(fileId) : text, type: fileId ? 'image' : 'text', image_file_id: fileId || '', checked: false }; }); newColumns[targetColIndex].items[row.id] = [...newColumns[targetColIndex].items[row.id], ...newItems]; } }); dispatch({ type: 'SET_DAY_COLUMNS', payload: newColumns }); dispatch({ type: 'UPDATE_UNSAVED_CHANGES', payload: { [targetColIndex]: true } }); };
+      const handlePasteDay = (targetColIndex) => {
+        let activeClipboard = clipboardData;
+        if (!activeClipboard) {
+          try {
+            const stored = localStorage.getItem('nizom_clipboard_day');
+            if (stored) activeClipboard = JSON.parse(stored);
+          } catch (e) {}
+        }
+        if (!activeClipboard) {
+          Swal.fire({ icon: 'error', title: 'Tiada Data', text: 'Sila salin dahulu.' });
+          return;
+        }
+        const targetCol = dayColumns[targetColIndex];
+        const currentSubject = classOptions.find(opt => opt.id === selectedClassId)?.subject;
+        if (activeClipboard.mata_pelajaran !== currentSubject) {
+          Swal.fire({ icon: 'error', title: 'Ralat Mata Pelajaran', text: `Mata pelajaran tidak sepadan.` });
+          return;
+        }
+        const newColumns = [...dayColumns];
+        sidebarRows.forEach(row => {
+          const textsToPaste = activeClipboard.items_by_label && activeClipboard.items_by_label[row.label];
+          if (textsToPaste && textsToPaste.length > 0) {
+            if (!newColumns[targetColIndex].items[row.id]) newColumns[targetColIndex].items[row.id] = [];
+            const newItems = textsToPaste.map(text => {
+              const fileId = extractImageFileIdFromToken(text);
+              return {
+                id: `item-pasted-${Date.now()}-${Math.random()}`,
+                value: fileId ? makeImageItemToken(fileId) : text,
+                type: fileId ? 'image' : 'text',
+                image_file_id: fileId || '',
+                checked: false
+              };
+            });
+            newColumns[targetColIndex].items[row.id] = [...newColumns[targetColIndex].items[row.id], ...newItems];
+          }
+        });
+        dispatch({ type: 'SET_DAY_COLUMNS', payload: newColumns });
+        dispatch({ type: 'UPDATE_UNSAVED_CHANGES', payload: { [targetColIndex]: true } });
+      };
       const handleAddSidebarRows = (newLabels) => {
         const labels = (newLabels || []).map((label) => String(label || '').trim()).filter((label) => !!label);
         if (labels.length === 0) {
@@ -6563,11 +7188,13 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
                           </div>
                         ` : (classOptions.length === 0 ? "Tiada jadual waktu." : "Pilih minggu dan kelas.")}
                       </th>
-                    ` : dayColumns.map((col, colIndex) => html`
+                    ` : dayColumns.map((col, colIndex) => {
+                        const isColDisabled = Boolean(col.catatan || isProcessingAny);
+                        return html`
                         <th key=${colIndex} className=${`sticky-header sticky top-0 border-r-2 border-b-2 border-gray-300 p-0 min-w-[300px] max-w-[400px] transition-colors duration-300 ${col.catatan ? 'bg-gray-200' : 'bg-gray-50'}`}>
                           <div className="flex flex-col gap-1 p-2 h-20 justify-center day-header-container">
                             <div className="flex justify-between items-center px-1">
-                              <button onClick=${() => handleSaveDay(colIndex)} className=${`p-1.5 rounded transition ${col.catatan || isSaving || isSwitchingContext ? 'text-gray-400 cursor-not-allowed' : 'text-blue-600 hover:bg-blue-50'}`} disabled=${!!col.catatan || isSaving || isSwitchingContext} title=${col.catatan ? "Dilumpuhkan (Ada Catatan)" : "Simpan Hari Ini"}>
+                              <button onClick=${() => handleSaveDay(colIndex)} className=${`p-1.5 rounded transition ${isColDisabled ? 'text-gray-400 opacity-40 cursor-not-allowed' : 'text-blue-600 hover:bg-blue-50'} disabled:opacity-40 disabled:cursor-not-allowed`} disabled=${isColDisabled} title=${col.catatan ? "Dilumpuhkan (Ada Catatan)" : (isProcessingAny ? "Sistem sedang memproses..." : "Simpan Hari Ini")}>
                                 ${isSaving ? html`<span className="animate-spin-slow inline-block">⏳</span>` : html`<${IconSave} size=${16} />`}
                               </button>
                               <span dir=${getGlobalTextDir(language)} className=${`day-header-text-clamp ${isGlobalArabicLang(language) ? 'font-arabic' : globalFontClass}`} > ${col.day} </span>
@@ -6575,19 +7202,16 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
                               <${NoRPHDropdown} onSelect=${(val) => handleCatatanSelect(colIndex, val)} disabled=${isProcessingAny} />
                             </div>
                             <div className="flex items-center justify-between gap-2 px-1 w-full text-[12px]">
-                              <button onClick=${() => handleDownloadSingle(colIndex)} className=${`p-1.5 rounded transition text-green-600 ${col.catatan || isSaving || isSwitchingContext ? 'opacity-30 cursor-not-allowed' : 'hover:bg-green-100'}`} title=${col.catatan ? "Dilumpuhkan (Ada Catatan)" : "Muat Turun PDF"} disabled=${!!col.catatan || isSaving || isSwitchingContext}><${IconDownload} size=${16} /></button>
+                              <button onClick=${() => handleDownloadSingle(colIndex)} className=${`p-1.5 rounded transition text-green-600 ${isColDisabled ? 'opacity-40 cursor-not-allowed' : 'hover:bg-green-100'} disabled:opacity-40 disabled:cursor-not-allowed`} title=${col.catatan ? "Dilumpuhkan (Ada Catatan)" : (isProcessingAny ? "Sistem sedang memproses..." : "Muat Turun PDF")} disabled=${isColDisabled}><${IconDownload} size=${16} /></button>
                               <span className="badge-tarikh font-black text-white bg-pink-500 px-2 py-0.5 rounded shadow-sm flex items-center gap-1" title="Tarikh"><${IconCalendar} size=${12} /> ${col.date}</span>
                               <span className="badge-masa font-black text-white bg-indigo-500 px-2 py-0.5 rounded shadow-sm flex items-center gap-1" title="Masa"><${IconClock} size=${12} /> ${col.times || '-'}</span>
 
                               <div className="flex items-center gap-1">
                                 ${col.isReplacement ? html`
-                                  <button onClick=${() => showReplacementInfo(colIndex)} className="p-1.5 rounded transition text-blue-600 hover:bg-blue-50 animate-fadeIn" title="Hari Ganti Persekolahan">
+                                  <button onClick=${() => showReplacementInfo(colIndex)} className=${`p-1.5 rounded transition text-blue-600 ${isColDisabled ? 'opacity-40 cursor-not-allowed' : 'hover:bg-blue-50'} disabled:opacity-40 disabled:cursor-not-allowed animate-fadeIn`} disabled=${isColDisabled} title="Hari Ganti Persekolahan">
                                     <${IconExchange} size=${16} />
                                   </button>
                                 ` : null}
-                                <button onClick=${() => handleOpenVoiceModal(colIndex)} className=${`p-1.5 rounded transition text-teal-600 ${col.catatan || isProcessingAny ? 'opacity-30 cursor-not-allowed' : 'hover:bg-teal-100'}`} title="Rakaman Suara untuk Janaan RPH" disabled=${!!col.catatan || isProcessingAny}>
-                                  <${IconSpeakingHead} size=${16} />
-                                </button>
                               </div>
                             </div>
                             ${col.catatan && html`
@@ -6597,7 +7221,8 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
                             `}
                           </div>
                         </th>
-                      `)}
+                      `;
+                      })}
                   </tr>
                 </thead>
 
@@ -6629,11 +7254,13 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
                         </div>
                       </td>
 
-                      ${dayColumns.map((col, colIndex) => html`
+                      ${dayColumns.map((col, colIndex) => {
+                        const isColDisabled = Boolean(col.catatan || isProcessingAny);
+                        return html`
                         <td key=${colIndex} className=${`border-b-2 border-r-2 border-gray-300 p-2 align-top transition-colors duration-300 min-w-[300px] max-w-[400px] ${col.catatan ? 'bg-gray-100' : (unsavedChanges[colIndex] ? 'bg-yellow-50' : 'bg-white')}`}>
                           <div className=${`flex flex-col gap-2 h-full relative ${col.catatan ? 'opacity-60 pointer-events-none select-none grayscale' : ''}`}>
                             <div className="flex items-center gap-2">
-                              <${MultiSelectTransfer} options=${dropdownOptionsByRowId[row.id] || buildDefaultDropdownFallback()} onTransfer=${(texts) => addItemsFromDropdown(colIndex, row.id, texts)} onAddImageItem=${() => addImageItem(colIndex, row.id)} placeholder="Tambah..." variant="floating" disabled=${!!col.catatan || isSaving || isSwitchingContext} languageMeta=${languageOptions.find((opt) => opt.value === language) || languageOptions[0]} />
+                              <${MultiSelectTransfer} options=${dropdownOptionsByRowId[row.id] || buildDefaultDropdownFallback()} onTransfer=${(texts) => addItemsFromDropdown(colIndex, row.id, texts)} onAddImageItem=${() => addImageItem(colIndex, row.id)} placeholder="Tambah..." variant="floating" disabled=${isColDisabled} languageMeta=${languageOptions.find((opt) => opt.value === language) || languageOptions[0]} />
                             </div>
                             <div data-drop-col=${colIndex} data-drop-row=${row.id} data-drop-count=${(col.items[row.id] || []).length} className="min-h-[20px] space-y-2 flex-1" onDragOver=${(e) => { if (col.catatan) return; e.preventDefault(); if (!e.target.closest('[data-idx]')) { const cnt = (col.items[row.id] || []).length; if (cnt > 0) handleDragOver(e, colIndex, row.id, cnt - 1, 'after'); } }} onDrop=${(e) => { if (col.catatan) return; e.preventDefault(); const data = e.dataTransfer.getData('application/json'); if (data) handleDrop(JSON.parse(data), colIndex, row.id, (col.items[row.id] || []).length); }}>
                               ${(col.items[row.id] || []).map((item, index) => {
@@ -6659,20 +7286,21 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
                                     onTouchDragStart=${startTouchDragPreview}
                                     onTouchDragMove=${moveTouchDragPreview}
                                     onTouchDragEnd=${endTouchDragPreview}
-                                    disabled=${!!col.catatan || isSaving || isSwitchingContext}
+                                    disabled=${isColDisabled}
                                     isDragIndicatorAbove=${_isAbove}
                                     isDragIndicatorBelow=${_isBelow}
                                     imageDataUrl=${imageDataUrlMap[item.image_file_id || extractImageFileIdFromToken(item.value) || ''] || ''}
                                     onOpenEditor=${() => openImageEditor(colIndex, row.id, item.id)}
                                   />
                                 ` : html`
-                                  <${InputItem} key=${item.id} item=${item} colIndex=${colIndex} rowId=${row.id} itemIndex=${index} isDeleteMode=${deleteModes[colIndex]} onCheck=${() => toggleItemCheck(colIndex, row.id, item.id)} onChange=${(val) => updateItemValue(colIndex, row.id, item.id, val)} onDragStart=${handleDragStart} onDragOver=${handleDragOver} onDrop=${handleDrop} onDragEnd=${handleDragEnd} onDragEnter=${() => { }} onDragLeave=${() => { }} onTouchDragStart=${startTouchDragPreview} onTouchDragMove=${moveTouchDragPreview} onTouchDragEnd=${endTouchDragPreview} textDirection=${textDirection} fontClass=${globalFontClass} disabled=${!!col.catatan || isSaving || isSwitchingContext} isDragIndicatorAbove=${_isAbove} isDragIndicatorBelow=${_isBelow} />
+                                  <${InputItem} key=${item.id} item=${item} colIndex=${colIndex} rowId=${row.id} itemIndex=${index} isDeleteMode=${deleteModes[colIndex]} onCheck=${() => toggleItemCheck(colIndex, row.id, item.id)} onChange=${(val) => updateItemValue(colIndex, row.id, item.id, val)} onDragStart=${handleDragStart} onDragOver=${handleDragOver} onDrop=${handleDrop} onDragEnd=${handleDragEnd} onDragEnter=${() => { }} onDragLeave=${() => { }} onTouchDragStart=${startTouchDragPreview} onTouchDragMove=${moveTouchDragPreview} onTouchDragEnd=${endTouchDragPreview} textDirection=${textDirection} fontClass=${globalFontClass} disabled=${isColDisabled} isDragIndicatorAbove=${_isAbove} isDragIndicatorBelow=${_isBelow} />
                                 `}
                               `})}
                             </div>
                           </div>
                         </td>
-                      `)}
+                      `;
+                      })}
                     </tr>
                   `)}
                 </tbody>
@@ -6690,32 +7318,56 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
                       </div>
                     </td>
 
-                    ${dayColumns.map((col, colIndex) => html`
+                    ${dayColumns.map((col, colIndex) => {
+                      const isColDisabled = Boolean(col.catatan || isProcessingAny);
+                      const isGeneratingThis = generatingIndex === colIndex;
+                      const isUndoingThis = undoingIndex === colIndex;
+                      const isTranslatingThis = translatingIndex === colIndex;
+                      const isMergingThis = Boolean(isMerging && mergeTargetIndex === colIndex);
+                      const isVoiceThis = Boolean(isVoiceProcessing && voiceTargetIndex === colIndex);
+
+                      return html`
                       <td key=${colIndex} className=${`sticky-footer sticky bottom-0 border-t-2 border-b-2 border-r-2 border-gray-300 p-2 ${col.catatan ? 'bg-gray-200' : 'bg-gray-50'}`}>
-                        <div className=${`day-footer-actions flex items-center justify-between gap-1 ${col.catatan || isSaving ? 'opacity-50 pointer-events-none' : ''}`}>
-                          <button onClick=${() => handleGenerateAI(colIndex)} className="h-8 px-2 min-w-0 flex items-center justify-center gap-1 text-purple-600 hover:bg-purple-100 rounded" title="Jana guna AI" disabled=${isSaving || isSwitchingContext || generatingIndex !== null || translatingIndex !== null || isMerging || undoingIndex !== null}>
-                            ${generatingIndex === colIndex ? html`<span className="animate-spin-slow inline-block">⏳</span>` : html`<${IconSparkles} size=${14} />`}
-                            <span className="day-action-label text-[10px] font-semibold leading-none">Jana</span>
+                        <div className=${`day-footer-actions flex items-center justify-between gap-1 ${col.catatan || isProcessingAny ? 'opacity-60 pointer-events-none' : ''}`}>
+                          <button onClick=${() => handleGenerateAI(colIndex)} className=${`h-8 px-1.5 sm:px-2 min-w-0 flex items-center justify-center gap-1 text-purple-600 hover:bg-purple-100 rounded transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${isGeneratingThis ? 'cursor-wait opacity-90' : ''}`} title="Jana guna AI" disabled=${isColDisabled}>
+                            ${isGeneratingThis ? html`<span className="animate-spin-slow inline-block">⏳</span>` : html`<${IconSparkles} size=${14} />`}
+                            <span className="day-action-label hidden md:inline text-[10px] font-semibold leading-none">Jana</span>
                           </button>
                           ${isTranslatedMap[colIndex] ? html`
-                            <button onClick=${() => handleUndoTranslation(colIndex)} className="h-8 px-2 min-w-0 flex items-center justify-center gap-1 text-red-600 hover:bg-red-100 rounded" title="Kembalikan teks asal" disabled=${isSaving || isSwitchingContext || undoingIndex !== null}>
-                              ${undoingIndex === colIndex ? html`<span className="animate-spin-slow inline-block">⏳</span>` : html`<${IconUndo} size=${14} />`}
-                              <span className="day-action-label text-[10px] font-semibold leading-none">Batal</span>
+                            <button onClick=${() => handleUndoTranslation(colIndex)} className=${`h-8 px-1.5 sm:px-2 min-w-0 flex items-center justify-center gap-1 text-red-600 hover:bg-red-100 rounded transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${isUndoingThis ? 'cursor-wait opacity-90' : ''}`} title="Kembalikan teks asal" disabled=${isColDisabled}>
+                              ${isUndoingThis ? html`<span className="animate-spin-slow inline-block">⏳</span>` : html`<${IconUndo} size=${14} />`}
+                              <span className="day-action-label hidden md:inline text-[10px] font-semibold leading-none">Batal</span>
                             </button>
                           ` : html`
-                            <button onClick=${() => handleTranslateDay(colIndex)} className="h-8 px-2 min-w-0 flex items-center justify-center gap-1 text-indigo-700 hover:bg-indigo-200 hover:text-indigo-900 rounded" title="Terjemah guna AI" disabled=${isSaving || isSwitchingContext || translatingIndex !== null || generatingIndex !== null || isMerging || undoingIndex !== null}>
-                              ${translatingIndex === colIndex ? html`<span className="animate-spin-slow inline-block">⏳</span>` : html`<${IconGlobe} size=${14} />`}
-                              <span className="day-action-label text-[10px] font-semibold leading-none">Terjemah</span>
+                            <button onClick=${() => handleTranslateDay(colIndex)} className=${`h-8 px-1.5 sm:px-2 min-w-0 flex items-center justify-center gap-1 text-indigo-700 hover:bg-indigo-200 hover:text-indigo-900 rounded transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${isTranslatingThis ? 'cursor-wait opacity-90' : ''}`} title="Terjemah guna AI" disabled=${isColDisabled}>
+                              ${isTranslatingThis ? html`<span className="animate-spin-slow inline-block">⏳</span>` : html`<${IconGlobe} size=${14} />`}
+                              <span className="day-action-label hidden md:inline text-[10px] font-semibold leading-none">Terjemah</span>
                             </button>
                           `}
-                          <button onClick=${() => handleOpenMergeModal(colIndex)} className="h-8 px-2 min-w-0 flex items-center justify-center gap-1 text-teal-600 hover:bg-teal-100 rounded" title="Gabung masuk teks RPH" disabled=${isProcessingAny}><${IconPuzzle} size=${14} /><span className="day-action-label text-[10px] font-semibold leading-none">Gabung</span></button>
-
-                          <button onClick=${() => handleCopyDay(colIndex)} className="h-8 px-2 min-w-0 flex items-center justify-center gap-1 text-gray-700 hover:bg-gray-200 hover:text-gray-900 rounded" title="Salin semua kandungan RPH hari ini" disabled=${isProcessingAny}><${IconCopy} size=${14} /><span className="day-action-label text-[10px] font-semibold leading-none">Salin</span></button>
-                          <button onClick=${() => handlePasteDay(colIndex)} className="h-8 px-2 min-w-0 flex items-center justify-center gap-1 text-orange-500 hover:bg-orange-100 rounded" title="Tampal kandungan RPH yang disalin" disabled=${isProcessingAny}><${IconPaste} size=${14} /><span className="day-action-label text-[10px] font-semibold leading-none">Tampal</span></button>
-                          <button onClick=${() => toggleDeleteMode(colIndex)} className=${`h-8 px-2 min-w-0 flex items-center justify-center gap-1 rounded transition-all ${deleteModes[colIndex] ? 'bg-red-500 text-white' : 'text-red-600 hover:bg-red-200 hover:text-red-900'}`} title="Mod Pilih Padam Kandungan" disabled=${isProcessingAny}><${IconTrash} size=${14} /><span className="day-action-label text-[10px] font-semibold leading-none">Padam</span></button>
+                          <button onClick=${() => handleOpenMergeModal(colIndex)} className=${`h-8 px-1.5 sm:px-2 min-w-0 flex items-center justify-center gap-1 text-teal-600 hover:bg-teal-100 rounded transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${isMergingThis ? 'cursor-wait opacity-90' : ''}`} title="Gabung masuk teks RPH" disabled=${isColDisabled}>
+                            ${isMergingThis ? html`<span className="animate-spin-slow inline-block">⏳</span>` : html`<${IconPuzzle} size=${14} />`}
+                            <span className="day-action-label hidden md:inline text-[10px] font-semibold leading-none">Gabung</span>
+                          </button>
+                          <button onClick=${() => handleOpenVoiceModal(colIndex)} className=${`h-8 px-1.5 sm:px-2 min-w-0 flex items-center justify-center gap-1 text-blue-600 hover:bg-blue-100 rounded transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${isVoiceThis ? 'cursor-wait opacity-90' : ''}`} title="Rakam Suara untuk Janaan RPH" disabled=${isColDisabled}>
+                            ${isVoiceThis ? html`<span className="animate-spin-slow inline-block">⏳</span>` : html`<${IconBersuara} size=${14} />`}
+                            <span className="day-action-label hidden md:inline text-[10px] font-semibold leading-none">Rakam</span>
+                          </button>
+                          <button onClick=${() => handleCopyDay(colIndex)} className="h-8 px-1.5 sm:px-2 min-w-0 flex items-center justify-center gap-1 text-gray-700 hover:bg-gray-200 hover:text-gray-900 rounded transition-colors disabled:opacity-40 disabled:cursor-not-allowed" title="Salin semua kandungan RPH hari ini" disabled=${isColDisabled}>
+                            <${IconCopy} size=${14} />
+                            <span className="day-action-label hidden md:inline text-[10px] font-semibold leading-none">Salin</span>
+                          </button>
+                          <button onClick=${() => handlePasteDay(colIndex)} className="h-8 px-1.5 sm:px-2 min-w-0 flex items-center justify-center gap-1 text-orange-500 hover:bg-orange-100 rounded transition-colors disabled:opacity-40 disabled:cursor-not-allowed" title="Tampal kandungan RPH yang disalin" disabled=${isColDisabled}>
+                            <${IconPaste} size=${14} />
+                            <span className="day-action-label hidden md:inline text-[10px] font-semibold leading-none">Tampal</span>
+                          </button>
+                          <button onClick=${() => toggleDeleteMode(colIndex)} className=${`h-8 px-1.5 sm:px-2 min-w-0 flex items-center justify-center gap-1 rounded transition-all disabled:opacity-40 disabled:cursor-not-allowed ${deleteModes[colIndex] ? 'bg-red-500 text-white' : 'text-red-600 hover:bg-red-200 hover:text-red-900'}`} title="Mod Pilih Padam Kandungan" disabled=${isColDisabled}>
+                            <${IconTrash} size=${14} />
+                            <span className="day-action-label hidden md:inline text-[10px] font-semibold leading-none">Padam</span>
+                          </button>
                         </div>
                       </td>
-                    `)}
+                    `;
+                    })}
                   </tr>
                 </tfoot>
               </table>

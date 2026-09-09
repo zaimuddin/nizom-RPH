@@ -34,24 +34,34 @@
       font-family: 'Calibri', 'Segoe UI', sans-serif;
     }
 
-    /* Scrollbar Halus */
+    /* Scrollbar Standard & Jelas */
+    .custom-scrollbar {
+      scrollbar-width: auto;
+      scrollbar-color: #94a3b8 #f1f5f9;
+    }
+
     .custom-scrollbar::-webkit-scrollbar {
-      height: 10px;
-      width: 10px;
+      height: 15px;
+      width: 15px;
     }
 
     .custom-scrollbar::-webkit-scrollbar-track {
-      background: #f1f5f9;
+      background: #e2e8f0;
+      border-radius: 4px;
     }
 
     .custom-scrollbar::-webkit-scrollbar-thumb {
-      background: #cbd5e1;
-      border-radius: 5px;
-      border: 2px solid #f1f5f9;
+      background: #94a3b8;
+      border-radius: 6px;
+      border: 2px solid #e2e8f0;
     }
 
     .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-      background: #94a3b8;
+      background: #64748b;
+    }
+
+    .custom-scrollbar::-webkit-scrollbar-thumb:active {
+      background: #475569;
     }
 
     /* Animasi */
@@ -188,10 +198,210 @@
     // NOTE: callOwnerRelay moved INSIDE App() component to have access to userData state
     // See definition at line ~1370 inside App() function
 
+    // --- 0.1 SWEETALERT2 LOADING & OVERLAY UTILITIES ---
+    const SWAL_OVERLAY_Z_INDEX = 110000;
+    let activeSwalLoadingTimeout = null;
+
+    const formatSwalTitle = (title) => {
+      if (typeof title !== 'string') return title;
+      const trimmed = title.trim();
+      if (/^Memulakan\s*<br\s*\/?>/i.test(trimmed) && !trimmed.startsWith('<span')) {
+        return trimmed.replace(/^Memulakan\s*<br\s*\/?>\s*/i, '<span style="font-size: 0.75em; font-weight: 500; opacity: 0.85; display: block; line-height: 1.25;">Memulakan</span><span style="font-size: 1.05em; font-weight: 700; display: block; margin-top: 4px;">') + '</span>';
+      }
+      return title;
+    };
+
+    const ensureSwalTitleSupport = () => {
+      if (typeof Swal !== 'undefined' && !Swal._titleHtmlPatched) {
+        const originalFire = Swal.fire.bind(Swal);
+        const originalUpdate = Swal.update.bind(Swal);
+        Swal.fire = function(...args) {
+          if (args.length === 1 && typeof args[0] === 'object' && args[0] !== null) {
+            const opts = { ...args[0] };
+            const rawTitle = opts.titleHtml !== undefined ? opts.titleHtml : opts.title;
+            if (rawTitle !== undefined) {
+              opts.title = formatSwalTitle(rawTitle);
+            }
+            return originalFire(opts);
+          }
+          if (args.length > 0 && typeof args[0] === 'string') {
+            args[0] = formatSwalTitle(args[0]);
+          }
+          return originalFire(...args);
+        };
+        Swal.update = function(params) {
+          if (typeof params === 'object' && params !== null) {
+            const opts = { ...params };
+            const rawTitle = opts.titleHtml !== undefined ? opts.titleHtml : opts.title;
+            if (rawTitle !== undefined) {
+              opts.title = formatSwalTitle(rawTitle);
+            }
+            return originalUpdate(opts);
+          }
+          return originalUpdate(params);
+        };
+        Swal._titleHtmlPatched = true;
+      }
+    };
+    ensureSwalTitleSupport();
+
+    const fireOverlaySafeSwal = (options = {}) => {
+      ensureSwalTitleSupport();
+      const { didOpen: userDidOpen, didClose: userDidClose, titleHtml, ...restOptions } = options;
+      const rawTitle = titleHtml !== undefined ? titleHtml : restOptions.title;
+      const finalTitle = formatSwalTitle(rawTitle);
+      return Swal.fire({
+        ...restOptions,
+        title: finalTitle,
+        didOpen: (popup) => {
+          try {
+            const container = Swal.getContainer();
+            if (container) {
+              container.style.zIndex = String(SWAL_OVERLAY_Z_INDEX);
+            }
+            if (popup) {
+              popup.style.zIndex = String(SWAL_OVERLAY_Z_INDEX + 1);
+            }
+          } catch (e) {
+            console.warn('Gagal menetapkan z-index SweetAlert2:', e);
+          }
+          if (typeof userDidOpen === 'function') {
+            userDidOpen(popup);
+          }
+        },
+        didClose: (popup) => {
+          if (activeSwalLoadingTimeout) {
+            clearTimeout(activeSwalLoadingTimeout);
+            activeSwalLoadingTimeout = null;
+          }
+          if (typeof userDidClose === 'function') {
+            userDidClose(popup);
+          }
+        }
+      });
+    };
+
+    const showImmediateLoading = ({
+      title = 'Memuatkan...',
+      titleHtml,
+      html = 'Sila tunggu sebentar...',
+      timeoutMs = 35000,
+      onTimeout = null
+    } = {}) => {
+      if (activeSwalLoadingTimeout) {
+        clearTimeout(activeSwalLoadingTimeout);
+        activeSwalLoadingTimeout = null;
+      }
+
+      const chosenTitle = titleHtml !== undefined ? titleHtml : title;
+      fireOverlaySafeSwal({
+        title: chosenTitle,
+        html: html,
+        allowOutsideClick: false,
+        allowEscapeKey: false,
+        showConfirmButton: false,
+        didOpen: (popup) => {
+          Swal.showLoading();
+          if (timeoutMs > 0) {
+            activeSwalLoadingTimeout = setTimeout(() => {
+              activeSwalLoadingTimeout = null;
+              if (Swal.isVisible()) {
+                Swal.close();
+                fireOverlaySafeSwal({
+                  icon: 'warning',
+                  title: 'Masa Pemuatan Tamat',
+                  text: 'Operasi mengambil masa terlalu lama. Sila semak sambungan internet anda atau muat semula halaman.'
+                });
+              }
+              if (typeof onTimeout === 'function') {
+                try { onTimeout(); } catch (err) { console.error('onTimeout error:', err); }
+              }
+            }, timeoutMs);
+          }
+        }
+      });
+    };
+
+    const updateLoadingStage = (title, html) => {
+      ensureSwalTitleSupport();
+      if (Swal.isVisible()) {
+        const titleVal = typeof title === 'object' && title !== null ? (title.titleHtml || title.title) : title;
+        Swal.update({
+          title: formatSwalTitle(titleVal),
+          html: html
+        });
+      }
+    };
+
+    const closeLoadingDialog = () => {
+      if (activeSwalLoadingTimeout) {
+        clearTimeout(activeSwalLoadingTimeout);
+        activeSwalLoadingTimeout = null;
+      }
+      if (Swal.isVisible()) {
+        Swal.close();
+      }
+    };
+
+    const showConfirmationLoader = ({
+      title = 'Pengesahan',
+      text = '',
+      html = '',
+      icon = 'question',
+      confirmButtonText = 'Ya, Teruskan',
+      showDenyButton = false,
+      denyButtonText = 'Tidak',
+      showCancelButton = true,
+      cancelButtonText = 'Batal',
+      confirmButtonColor = '#4f46e5',
+      denyButtonColor = '#64748b',
+      cancelButtonColor = '#94a3b8',
+      preConfirmAsync = null,
+      width = null
+    } = {}) => {
+      const swalConfig = {
+        title: title,
+        icon: icon,
+        showCancelButton: showCancelButton,
+        cancelButtonText: cancelButtonText,
+        cancelButtonColor: cancelButtonColor,
+        showDenyButton: showDenyButton,
+        denyButtonText: denyButtonText,
+        denyButtonColor: denyButtonColor,
+        confirmButtonText: confirmButtonText,
+        confirmButtonColor: confirmButtonColor,
+        showLoaderOnConfirm: true,
+        allowOutsideClick: () => !Swal.isLoading(),
+        allowEscapeKey: () => !Swal.isLoading(),
+        preConfirm: async (arg) => {
+          if (typeof preConfirmAsync === 'function') {
+            try {
+              return await preConfirmAsync(arg);
+            } catch (err) {
+              const msg = (err && err.message) ? err.message : String(err) || 'Ralat operasi';
+              Swal.showValidationMessage(msg);
+              return false;
+            }
+          }
+          return true;
+        }
+      };
+
+      if (width) swalConfig.width = width;
+      if (html) swalConfig.html = html;
+      else if (text) swalConfig.text = text;
+
+      return fireOverlaySafeSwal(swalConfig);
+    };
+
     const showPantauRelayError = (message) => {
       const safeMessage = message || 'Operasi gagal diproses.';
       console.error('Owner relay error:', safeMessage);
-      window.alert(safeMessage);
+      fireOverlaySafeSwal({
+        icon: 'error',
+        title: 'Ralat Operasi',
+        text: safeMessage
+      });
     };
 
     // --- 0. LOCAL STORAGE UTILITIES ---
@@ -893,13 +1103,13 @@
           <div className="bg-white rounded-xl shadow-2xl w-full max-w-lg overflow-hidden flex flex-col max-h-[90vh]">
             <div className="bg-gradient-to-r from-green-700 to-indigo-600 p-4 border-b border-gray-100 flex justify-between items-start shadow-sm z-10">
               <div className="flex flex-col gap-1 pr-4 w-full">
-                <div className="flex items-center gap-1.5 text-xs font-medium text-gray-400 mb-1">
-                  <${IconUser} size=${14} className="text-gray-400" />
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald-100 mb-0.5">
+                  <${IconUser} size=${14} className="text-emerald-200 flex-shrink-0" />
                   ${teacherName}
                 </div>
 
                 <div className="flex flex-col">
-                  <h3 className="text-white font-bold text-xl font-calibri leading-snug">
+                  <h3 className="text-white font-bold text-xl font-calibri leading-snug break-words">
                     ${rph.subject}
                   </h3>
                   <div className="flex items-center gap-2 mt-1.5">
@@ -1029,13 +1239,10 @@
         // Abaikan emel custom jika kosong, hanya validate jika ada
         if (useCustomEmail && customEmail.trim()) {
           if (!validateEmail(customEmail)) {
-            Swal.fire({
+            fireOverlaySafeSwal({
               title: 'Ralat',
               text: 'Sila masukkan alamat emel yang sah.',
-              icon: 'warning',
-              didOpen: (modal) => {
-                modal.style.zIndex = '10001';
-              }
+              icon: 'warning'
             });
             return;
           }
@@ -1045,48 +1252,60 @@
         const uniqueTargets = Array.from(new Set(targets.filter(Boolean)));
 
         if (uniqueTargets.length === 0) {
-          Swal.fire({
+          fireOverlaySafeSwal({
             title: 'Ralat',
             text: 'Sila pilih sekurang-kurangnya satu alamat emel.',
-            icon: 'warning',
-            didOpen: (modal) => {
-              modal.style.zIndex = '10001';
-            }
+            icon: 'warning'
           });
           return;
         }
+
+        showImmediateLoading({
+          title: 'Menghantar Emel RPH...',
+          html: 'Menghubungi pelayan emel dan menghantar dokumen pemantauan...',
+          timeoutMs: 45000,
+          onTimeout: () => {
+            setSendingEmail(false);
+          }
+        });
 
         setSendingEmail(true);
         setEmailResult(null);
 
         google.script.run
           .withSuccessHandler(res => {
+            closeLoadingDialog();
             setSendingEmail(false);
             const result = res || { success: false, message: 'Respons penghantaran emel tidak sah.' };
             setEmailResult(result);
 
             if (!result.success) {
-              Swal.fire({
+              fireOverlaySafeSwal({
                 title: 'Ralat',
                 text: result.message || 'Penghantaran emel gagal.',
-                icon: 'error',
-                didOpen: (modal) => {
-                  modal.style.zIndex = '10001';
-                }
+                icon: 'error'
+              });
+            } else {
+              fireOverlaySafeSwal({
+                title: 'Berjaya',
+                text: 'Emel RPH berjaya dihantar.',
+                icon: 'success',
+                toast: true,
+                position: 'top-end',
+                timer: 3000,
+                showConfirmButton: false
               });
             }
           })
           .withFailureHandler(err => {
+            closeLoadingDialog();
             setSendingEmail(false);
             const errMsg = (err && err.message) || 'Ralat rangkaian semasa menghantar emel.';
             setEmailResult({ success: false, message: errMsg });
-            Swal.fire({
+            fireOverlaySafeSwal({
               title: 'Ralat',
               text: errMsg,
-              icon: 'error',
-              didOpen: (modal) => {
-                modal.style.zIndex = '10001';
-              }
+              icon: 'error'
             });
           })
           .apiSendRphEmail({
@@ -1494,8 +1713,16 @@
 
       // --- FETCH USER DATA & REAL DATA ---
       useEffect(() => {
-        // DIKEMASKINI: Progressive Loading with Cache-First Strategy
-        setLoadingStage('initial');
+        // Multi-stage Initial Loading Dialog
+        showImmediateLoading({
+          title: '<span style="font-size: 0.75em; font-weight: 500; opacity: 0.85; display: block; line-height: 1.25;">Memulakan</span><span style="font-size: 1.05em; font-weight: 700; display: block; margin-top: 4px;">nizom Pemantauan RPH...</span>',
+          html: 'Mengesahkan akaun dan sesi pengguna...',
+          timeoutMs: 35000,
+          onTimeout: () => {
+            setIsLoading(false);
+            setLoadingStage('complete');
+          }
+        });
 
         // 0. Semak LocalStorage untuk Weeks Data
         const localWeeks = window.nRphWeeksCacheUtils.getWeeksCache({
@@ -1517,16 +1744,20 @@
         if (hasCachedData) {
           setLoadingStage('cached');
           // Don't turn off isLoading yet, wait for full data
+        } else {
+          setLoadingStage('initial');
         }
-
-        // Move to fetching stage
-        setLoadingStage('fetching');
 
         // 1. Dapatkan User Info
         google.script.run
           .withSuccessHandler((user) => {
             if (user && user.authorized) {
               setUserData(user);
+
+              updateLoadingStage(
+                'Memuatkan Data Pemantauan...',
+                'Mengambil jadual waktu, status RPH guru dan rekod semakan...'
+              );
 
               // Load tetapan tapisan tersimpan (UserProperties) untuk pengguna Pantau.
               callGasFunction('apiGetPantauFilterPreferences')
@@ -1572,22 +1803,26 @@
               setUserData(user);
               fetchPemantauanData(selectedWeek, needWeeks, false, user);
             } else {
+              closeLoadingDialog();
               setLoadingStage('complete');
-              // Delay display of Access Denied
-              setTimeout(() => {
-                Swal.fire('Akses Ditolak', 'Emel anda tidak didaftarkan.', 'error');
-                setIsLoading(false);
-              }, 2000);
+              setIsLoading(false);
+              fireOverlaySafeSwal({
+                title: 'Akses Ditolak',
+                text: 'Emel anda tidak didaftarkan sebagai Pengesah RPH atau Pentadbir Sekolah.',
+                icon: 'error'
+              });
             }
           })
           .withFailureHandler((err) => {
             console.error(err);
+            closeLoadingDialog();
             setLoadingStage('complete');
-            // Delay display of Error
-            setTimeout(() => {
-              Swal.fire('Ralat', 'Gagal menghubungi pelayan.', 'error');
-              setIsLoading(false);
-            }, 2000);
+            setIsLoading(false);
+            fireOverlaySafeSwal({
+              title: 'Ralat',
+              text: 'Gagal menghubungi pelayan nizom RPH.',
+              icon: 'error'
+            });
           })
           .apiGetUserInfo();
       }, []);
@@ -1851,15 +2086,16 @@
         const timeoutId = setTimeout(() => {
           if (isFetchingPemantauanRef.current) {
             console.error('❌ TIMEOUT: fetchPemantauanData did not complete within 30s');
+            closeLoadingDialog();
             setIsLoading(false);
             setLoadingStage('complete');
             isFetchingPemantauanRef.current = false;
 
-            Swal.fire(
-              'Masa Tamat',
-              'Permintaan data pemantauan mengambil masa yang terlalu lama. Sila cuba lagi.',
-              'warning'
-            );
+            fireOverlaySafeSwal({
+              title: 'Masa Tamat',
+              text: 'Permintaan data pemantauan mengambil masa yang terlalu lama. Sila cuba lagi.',
+              icon: 'warning'
+            });
           }
         }, 30000);
 
@@ -1873,14 +2109,15 @@
               console.log('[STEP 1] Checking relay response validity...');
               if (!response || response.success !== true || !response.data) {
                 console.error('[STEP 1] ❌ Relay response invalid:', response);
+                closeLoadingDialog();
                 setIsLoading(false);
                 setLoadingStage('complete');
                 isFetchingPemantauanRef.current = false;
 
                 if (response && response.error) {
-                  Swal.fire('Ralat Pemantauan', response.error, 'error');
+                  fireOverlaySafeSwal({ icon: 'error', title: 'Ralat Pemantauan', text: response.error });
                 } else {
-                  Swal.fire('Ralat', 'Gagal memuat data pemantauan. Response tidak valid.', 'error');
+                  fireOverlaySafeSwal({ icon: 'error', title: 'Ralat', text: 'Gagal memuat data pemantauan. Response tidak valid.' });
                 }
                 return;
               }
@@ -1914,7 +2151,7 @@
 
                 if (!wasWeeksRequested && localWeeks && localWeeks.length > 0) {
                   try {
-                    Swal.fire({
+                    fireOverlaySafeSwal({
                       title: 'Data Dikemaskini',
                       text: 'Senarai minggu telah dikemaskini secara automatik.',
                       icon: 'info',
@@ -2030,20 +2267,25 @@
 
               // ✅ STEP 8: FINAL STATE UPDATES
               console.log('[STEP 8] Finalizing state updates...');
+              updateLoadingStage('Menyediakan Paparan Pemantauan...', 'Menyusun jadual guru dan status semakan RPH...');
+
               setRphData(gridData);
               console.log('[STEP 8.1] ✓ setRphData');
 
               setTeachers(incomingTeachers);
               console.log('[STEP 8.2] ✓ setTeachers -', incomingTeachers.length, 'teachers');
 
-              setIsLoading(false);
-              console.log('[STEP 8.3] ✓ setIsLoading(false)');
-
               setLoadingStage('complete');
               console.log('[STEP 8.4] ✓ setLoadingStage(complete)');
 
               isFetchingPemantauanRef.current = false;
               console.log('[STEP 8.5] ✓ Fetch flag cleared');
+
+              setTimeout(() => {
+                closeLoadingDialog();
+                setIsLoading(false);
+                console.log('[STEP 8.3] ✓ setIsLoading(false) & closeLoadingDialog');
+              }, 250);
 
               console.log('✅ SUCCESS - fetchPemantauanData completed successfully');
 
@@ -2054,15 +2296,16 @@
               console.error('❌ ERROR in success handler:', handlerErr);
               console.error('Stack:', handlerErr.stack);
 
+              closeLoadingDialog();
               setIsLoading(false);
               setLoadingStage('complete');
               isFetchingPemantauanRef.current = false;
 
-              Swal.fire(
-                'Ralat Pemprosesan Data',
-                'Terjadi ralat semasa memproses data pemantauan: ' + handlerErr.message,
-                'error'
-              );
+              fireOverlaySafeSwal({
+                icon: 'error',
+                title: 'Ralat Pemprosesan Data',
+                text: 'Terjadi ralat semasa memproses data pemantauan: ' + handlerErr.message
+              });
             }
           })
           .withFailureHandler(e => {
@@ -2070,12 +2313,13 @@
             clearTimeout(timeoutId);
 
             console.error('fetchPemantauanData failure:', e);
+            closeLoadingDialog();
             setIsLoading(false);
             setLoadingStage('complete');
             isFetchingPemantauanRef.current = false;
 
             const errorMsg = e && e.message ? String(e.message) : 'Ralat rangkaian tidak diketahui.';
-            Swal.fire('Ralat Pemantauan', errorMsg, 'error');
+            fireOverlaySafeSwal({ icon: 'error', title: 'Ralat Pemantauan', text: errorMsg });
           })
           .apiGetPemantauanData(weekVal, needWeeksData, effectiveClientWeeksCount, effectiveUserData ? JSON.stringify(effectiveUserData) : undefined);
       };
@@ -2466,17 +2710,14 @@
 
         // Jika user membuat UNCHECKED (shouldVerifyAll = false), tampilkan confirmation dialog
         if (!shouldVerifyAll) {
-          Swal.fire({
-            title: 'Batalkan Pengesahan RPH',
-            html: 'Semua pengesahan RPH akan dibatalkan.<br/>Sahkan dengan butang OK.',
+          showConfirmationLoader({
+            title: 'Batalkan Pengesahan RPH?',
+            html: `Semua status pengesahan RPH bagi <strong>${teacher.name}</strong> untuk minggu ini akan dibatalkan.<br/><span class="text-xs text-gray-500">Tindakan ini akan mengemas kini rekod dalam pangkalan data.</span>`,
             icon: 'warning',
-            showCancelButton: true,
-            confirmButtonText: 'OK',
-            cancelButtonText: 'Batal',
+            confirmButtonText: 'Ya, Batalkan',
             confirmButtonColor: '#ef4444',
-            cancelButtonColor: '#6b7280',
-            allowOutsideClick: false,
-            allowEscapeKey: false
+            cancelButtonText: 'Batal',
+            cancelButtonColor: '#6b7280'
           }).then((result) => {
             if (result.isConfirmed) {
               // User confirmed - proceed with unverification
@@ -2523,8 +2764,15 @@
           return;
         }
 
+        showImmediateLoading({
+          title: shouldVerifyAll ? 'Mengesahkan RPH...' : 'Membatalkan Pengesahan...',
+          html: `Mengemas kini status pengesahan ${changedItems.length} entri RPH bagi <strong>${teacher.name}</strong>...`,
+          timeoutMs: 35000
+        });
+
         google.script.run
           .withSuccessHandler((response) => {
+            closeLoadingDialog();
             console.log('[BATCH_VERIFY_RESPONSE] Received response:', response);
 
             if (!response || !response.success) {
@@ -2609,7 +2857,7 @@
             if (successCount > 0) {
               console.log('[BATCH_VERIFY_SUCCESS] ' + successCount + ' status pengesahan berjaya disimpan bagi ' + teacher.name + ' dalam tempoh ' + (metrics.duration_ms / 1000) + 's');
               try {
-                Swal.fire({
+                fireOverlaySafeSwal({
                   icon: 'success',
                   title: 'Berjaya', toast: true,
                   html: successCount + ' status pengesahan RPH berjaya ditetapkan bagi ' + teacher.name + '.',
@@ -2679,6 +2927,7 @@
             }
           })
           .withFailureHandler((error) => {
+            closeLoadingDialog();
             console.error('[BATCH_VERIFY_FAILURE] Relay error: ' + error.message);
 
             // Revert UI on error
@@ -2718,6 +2967,11 @@
         if (mode !== 'statistics' && realCurrentWeek) {
           if (selectedWeek !== realCurrentWeek) {
             setSelectedWeek(realCurrentWeek);
+            showImmediateLoading({
+              title: 'Menukar Paparan...',
+              html: 'Mengambil data pemantauan minggu semasa...',
+              timeoutMs: 30000
+            });
             fetchPemantauanData(realCurrentWeek, false, true);
           }
         }
@@ -2726,6 +2980,15 @@
 
       // New Week Change Handler
       const handleWeekChange = (val) => {
+        const targetWeekObj = Array.isArray(weeks) ? weeks.find(w => w.value === val) : null;
+        const weekLabel = targetWeekObj ? (targetWeekObj.label || targetWeekObj.value) : val;
+
+        showImmediateLoading({
+          title: 'Menukar Minggu Pemantauan...',
+          html: `Mengambil rekod dan status RPH bagi <strong>${weekLabel}</strong>...`,
+          timeoutMs: 35000
+        });
+
         setSelectedWeek(val);
         // Semasa tukar minggu secara manual, reset ke view 'full'
         // supaya user nampak semua hari dalam minggu baru tersebut
@@ -2884,9 +3147,9 @@
             return html`
                   <div key=${rph.id} className="rounded-lg p-2 border border-dashed border-gray-300 bg-gray-100/40 hover:bg-gray-100/60 transition-all opacity-75 hover:opacity-100">
                     <div className="flex items-center justify-between gap-2">
-                      <${IconConstruction} className="text-gray-400" size=${14} />
-                      <button className="flex-1 text-left min-w-0">
-                        <div className="text-[11px] font-black leading-tight opacity-90 break-words">${rph.subject}</div>
+                      <${IconConstruction} className="text-gray-400 flex-shrink-0" size=${14} />
+                      <button className="flex-1 text-left min-w-0" title=${rph.subject}>
+                        <div className="text-[11px] font-black leading-tight opacity-90 truncate">${rph.subject}</div>
                         <div className="text-[10px] font-medium truncate opacity-75 mt-0.5">${rph.className}</div>
                       </button>
                     </div>
@@ -2915,7 +3178,7 @@
                       onClick=${() => handleRphClick(rph, teacher.name, teacher.id, dayIndex)}
                       className=${`flex-1 text-left min-w-0 ${isDone ? 'cursor-pointer' : 'cursor-default'}`}
                     >
-                      <div className="text-[11px] font-black leading-tight opacity-90 break-words">${rph.subject}</div>
+                      <div className="text-[11px] font-black leading-tight opacity-90 break-words whitespace-normal">${rph.subject}</div>
                       <div className="text-[10px] font-medium truncate opacity-75 mt-0.5">${rph.className}</div>
                     </button>
 
@@ -2924,7 +3187,7 @@
                         <div
                           onClick=${(e) => { e.stopPropagation(); toggleVerify(teacher.id, dayIndex, rph.id); }}
                           title=${rph.verified ? "Buang Pengesahan" : "Sahkan RPH"}
-                          className=${`w-4 h-4 rounded border cursor-pointer flex items-center justify-center transition-all ${rph.verified ? 'bg-blue-600 border-blue-600 shadow-sm' : 'bg-white/50 border-gray-400 hover:border-blue-500'}`}
+                          className=${`w-4 h-4 rounded border cursor-pointer flex items-center justify-center transition-all ${rph.verified ? 'bg-blue-600 border-blue-600 shadow-sm' : 'bg-white/90 border-slate-500 hover:border-blue-500 shadow-xs'}`}
                         >
                           ${rph.verified && html`<${IconCheck} size=${10} className="text-white" />`}
                         </div>
@@ -3145,7 +3408,7 @@
         const currentWeekObj = weekObj || weeks.find(w => w.value === selectedWeek);
 
         if (!currentWeekObj) {
-          Swal.fire('Ralat', 'Sila pilih minggu terlebih dahulu.', 'error');
+          fireOverlaySafeSwal({ icon: 'error', title: 'Ralat', text: 'Sila pilih minggu terlebih dahulu.' });
           return;
         }
 
@@ -3314,9 +3577,31 @@
       };
 
       const renderRows = useMemo(() => {
+        if (isLoading) {
+          return html`
+            <tr>
+              <td colSpan="7" className="p-12 text-center text-indigo-600 font-medium">
+                <div className="flex items-center justify-center gap-2">
+                  <span className="animate-spin inline-block">⏳</span> Memuatkan data pemantauan...
+                </div>
+              </td>
+            </tr>
+          `;
+        }
+
         const filteredTeachers = filterTeacherIds.length > 0
           ? sortedTeachers.filter(t => filterTeacherIds.includes(t.id))
           : sortedTeachers;
+
+        if (!filteredTeachers || filteredTeachers.length === 0) {
+          return html`
+            <tr>
+              <td colSpan="7" className="p-8 text-center text-gray-500 font-medium">
+                Tiada rekod guru untuk dipaparkan.
+              </td>
+            </tr>
+          `;
+        }
 
         return filteredTeachers.map((teacher, tIdx) => {
           const teacherRPH = getTeacherWeekGrid(teacher.id);
@@ -3349,60 +3634,46 @@
                       <p className="text-[10px] text-gray-400 font-medium">${teacher.role}</p>
                     </div>
                   </div>
-                  ${done > 0 ?
-              html`<div className="flex items-center justify-between w-full self-end mt-2 opacity-60 group-hover:opacity-100 transition-opacity">
-                      <div className="flex items-center">
-                        ${IS_ADMIN ? html`
-                          <div className="inline-flex items-center px-2 py-1 rounded">
-                            <input
-                              type="checkbox"
-                              checked=${allVerifiedForTeacher}
-                              disabled=${isStatisticsMode}
-                              onChange=${(e) => {
-                    if (isStatisticsMode) return;
-                    e.stopPropagation();
-                    handleToggleVerifyAllForTeacher(teacher);
-                  }}
-                              className=${`h-3.5 w-3.5 rounded border-blue-600 text-blue-600 focus:ring-blue-500 accent-blue-600 ${isStatisticsMode ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'}`}
-                            />
-                            <span className="ml-1 text-[10px] font-semibold text-blue-600 select-none pointer-events-none">Sah semua RPH</span>
-                          </div>
-                        ` : null}
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <button
-                          onClick=${(e) => {
-                  e.stopPropagation();
-                  if (isStatisticsMode) return;
-                  handleProcessRPH(teacher, null, false, 'send');
-                }}
-                          className=${`p-2 rounded ${isStatisticsMode ? 'stats-disabled' : 'hover:bg-gray-100 text-gray-500 hover:text-blue-600'}`}
-                          title="Emel RPH"
-                          disabled=${isStatisticsMode}
-                        >
-                          <${IconMail} size=${18} />
-                        </button>
-                        <button
-                          onClick=${(e) => {
-                  e.stopPropagation();
-                  if (isStatisticsMode) return;
-                  handleProcessRPH(teacher);
-                }}
-                          className=${`p-2 rounded ${isStatisticsMode ? 'stats-disabled' : 'hover:bg-gray-100 text-gray-500 hover:text-green-600'}`}
-                          title="Muat Turun RPH"
-                          disabled=${isStatisticsMode}
-                        >
-                          <${IconDownload} size=${18} />
-                        </button>
-                      </div>
-                    </div>`
-              : null}
+                  
+                  <!-- Aksi Baris Guru: Pengesahan Berkelompok (Semak/Batal Semua) & Cetak/Simpan/Hantar Dokumen RPH -->
+                  <div className="pt-2 border-t border-gray-100 flex items-center justify-between gap-1 mt-auto">
+                    <!-- Checkbox Sahkan Semua RPH Guru -->
+                    ${IS_ADMIN && teacherVerifiableItems.length > 0 && html`
+                      <label className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-gray-600 hover:text-indigo-600 cursor-pointer select-none" title=${allVerifiedForTeacher ? "Batalkan pengesahan semua RPH guru ini untuk minggu ini" : "Sahkan semua RPH guru ini untuk minggu ini"}>
+                        <input
+                          type="checkbox"
+                          checked=${allVerifiedForTeacher}
+                          onChange=${() => handleToggleVerifyAllForTeacher(teacher)}
+                          className="w-3.5 h-3.5 text-indigo-600 border-gray-400 rounded focus:ring-indigo-500 cursor-pointer"
+                        />
+                        <span>${allVerifiedForTeacher ? 'Batal Semua' : 'Sahkan Semua'}</span>
+                      </label>
+                    `}
+
+                    <!-- Butang Aksi Dokumen RPH Mingguan Guru: Cetak, Simpan PDF & Hantar Emel -->
+                    <div className="flex items-center gap-0.5 ml-auto">
+                      <button
+                        onClick=${() => handleProcessRPH(teacher, weekObj, false, 'pdf')}
+                        title="Simpan PDF / Buka Dokumen"
+                        className="p-1 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded transition-colors"
+                      >
+                        <${IconFileText} size=${14} />
+                      </button>
+                      <button
+                        onClick=${() => handleProcessRPH(teacher, weekObj, false, 'send')}
+                        title="Hantar Emel RPH Minggu Ini"
+                        className="p-1 text-gray-400 hover:text-emerald-600 hover:bg-emerald-50 rounded transition-colors"
+                      >
+                        <${IconMail} size=${14} />
+                      </button>
+                    </div>
+                  </div>
                 </div>
               </td>
 
               ${DAYS.map((day, dIdx) => {
                 return html`
-                  <td key=${dIdx} className="border-b border-r border-gray-200 p-2 align-top bg-white/50 min-w-[220px]">
+                  <td key=${dIdx} className="border-b border-r border-gray-200 p-2 align-top bg-white/50 min-w-[13.75rem] w-[13.75rem] max-w-[16rem]">
                     ${renderCell(teacher, day)}
                   </td>
                 `;
@@ -3427,7 +3698,7 @@
             </tr>
           `;
         });
-      }, [rphData, viewMode, filterSubject, filterForm, filterTeacherIds, sortedTeachers, isStatisticsMode]);
+      }, [rphData, viewMode, filterSubject, filterForm, filterTeacherIds, sortedTeachers, isStatisticsMode, isLoading, selectedWeek, weeks]);
 
       const renderStatisticsRows = useMemo(() => {
         const selectedWeekMeta = (statisticsData && Array.isArray(statisticsData.selectedWeeks))
@@ -3696,7 +3967,7 @@
             })
           : DAYS.map((day, idx) => {
             return html`
-                        <th key=${idx} className="sticky-header sticky top-0 z-30 bg-gray-50 border-r border-b border-gray-300 p-2 min-w-[220px]">
+                        <th key=${idx} className="sticky-header sticky top-0 z-30 bg-gray-50 border-r border-b border-gray-300 p-2 min-w-[13.75rem] w-[13.75rem] max-w-[16rem]">
                           <div className="flex flex-col items-center justify-center">
                             <span className="text-xs font-black text-gray-800 uppercase">${day.name}</span>
                             <span className="text-[10px] font-semibold text-gray-500 bg-white px-2 rounded-full border border-gray-200 mt-1">${day.date}</span>

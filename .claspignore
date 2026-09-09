@@ -24,3 +24,4 @@ dist/**
 tests/**
 .prettierignore
 .revisions/**
+perakam/**

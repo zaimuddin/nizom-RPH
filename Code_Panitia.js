@@ -563,6 +563,68 @@ function panitiaParsePerkaraJsonText_(text) {
   return parsed;
 }
 
+function panitiaExtractOptionsKeyOrder_(jsonText) {
+  var result = {};
+  if (!jsonText || typeof jsonText !== 'string') return result;
+
+  var optIdx = jsonText.search(/"(?:options|Butiran Perkara RPH)"\s*:\s*\{/);
+  if (optIdx === -1) return result;
+
+  var depth = 0;
+  var inString = false;
+  var escape = false;
+  var currentString = '';
+  var currentPerkara = null;
+
+  var startPos = jsonText.indexOf('{', optIdx);
+  for (var i = startPos; i < jsonText.length; i++) {
+    var ch = jsonText[i];
+    if (escape) {
+      currentString += ch;
+      escape = false;
+      continue;
+    }
+    if (ch === '\\') {
+      escape = true;
+      continue;
+    }
+    if (ch === '"') {
+      if (inString) {
+        inString = false;
+        var nextNonWs = i + 1;
+        while (nextNonWs < jsonText.length && /\s/.test(jsonText[nextNonWs])) nextNonWs++;
+        if (jsonText[nextNonWs] === ':') {
+          if (depth === 1) {
+            currentPerkara = currentString;
+          } else if (depth === 2 && currentPerkara) {
+            if (!result[currentPerkara]) result[currentPerkara] = [];
+            result[currentPerkara].push(currentString);
+          }
+        }
+        currentString = '';
+      } else {
+        inString = true;
+        currentString = '';
+      }
+      continue;
+    }
+    if (inString) {
+      currentString += ch;
+      continue;
+    }
+
+    if (ch === '{') {
+      depth++;
+    } else if (ch === '}') {
+      depth--;
+      if (depth === 0) break;
+      if (depth === 1) currentPerkara = null;
+    }
+  }
+
+  return result;
+}
+
 function panitiaGetPerkaraJsonFolderAsOwner_() {
   var props = PropertiesService.getScriptProperties();
   var cachedFolderId = panitiaNormalizeText_(props.getProperty('ID_FOLDER_PERKARA_RPH'));
@@ -624,7 +686,71 @@ function panitiaFindFileByNameInFolder_(folder, fileName) {
   return null;
 }
 
-function panitiaNormalizePerkaraBundle_(bundle, subject, formKey, sourceInfo) {
+function panitiaFindSubjectFormFile_(folder, subject, formKey, preferredFileName) {
+  if (!folder) return null;
+
+  var candidates = [];
+  if (preferredFileName) {
+    candidates.push(preferredFileName);
+  }
+
+  var standardName = panitiaBuildPerkaraFileName_(subject, formKey);
+  if (candidates.indexOf(standardName) === -1) {
+    candidates.push(standardName);
+  }
+
+  var cleanSubject = panitiaSanitizeFileNamePart_(subject);
+  var cleanForm = panitiaSanitizeFileNamePart_(formKey);
+  if (cleanSubject && cleanForm) {
+    var rawName = cleanSubject + '@' + cleanForm + PANITIA_PERKARA_FILE_EXT;
+    if (candidates.indexOf(rawName) === -1) candidates.push(rawName);
+
+    if (/^\d+$/.test(cleanForm)) {
+      var tingkatanName = cleanSubject + '@Tingkatan_' + cleanForm + PANITIA_PERKARA_FILE_EXT;
+      if (candidates.indexOf(tingkatanName) === -1) candidates.push(tingkatanName);
+
+      var tahunName = cleanSubject + '@Tahun_' + cleanForm + PANITIA_PERKARA_FILE_EXT;
+      if (candidates.indexOf(tahunName) === -1) candidates.push(tahunName);
+    }
+  }
+
+  // 1. Semak nama calon secara langsung (pantas)
+  for (var i = 0; i < candidates.length; i++) {
+    var file = panitiaFindFileByNameInFolder_(folder, candidates[i]);
+    if (file) return file;
+  }
+
+  // 2. Semakan sandaran: imbas fail folder yang memadankan subjek dan formKey
+  try {
+    var files = folder.getFiles();
+    var normSubj = cleanSubject.toLowerCase().replace(/_/g, '');
+    var normForm = cleanForm.toLowerCase().replace(/_/g, '');
+    var formDigits = (cleanForm.match(/\d+/) || [''])[0];
+
+    while (files.hasNext()) {
+      var f = files.next();
+      if (f.isTrashed()) continue;
+      var fName = String(f.getName() || '').trim();
+      if (!/\.json$/i.test(fName)) continue;
+
+      var atIdx = fName.indexOf('@');
+      if (atIdx === -1) continue;
+
+      var fileSubjPart = fName.slice(0, atIdx).toLowerCase().replace(/_/g, '');
+      if (fileSubjPart !== normSubj) continue;
+
+      var fileFormPart = fName.slice(atIdx + 1).replace(/\.json$/i, '').toLowerCase().replace(/_/g, '');
+      if (fileFormPart === normForm) return f;
+      if (formDigits && (fileFormPart === 'tingkatan' + formDigits || fileFormPart === 'tahun' + formDigits || fileFormPart === formDigits)) {
+        return f;
+      }
+    }
+  } catch (scanErr) {}
+
+  return null;
+}
+
+function panitiaNormalizePerkaraBundle_(bundle, subject, formKey, sourceInfo, rawJsonText) {
   var input = bundle && typeof bundle === 'object' ? bundle : {};
   var docInput =
     input[PANITIA_JSON_KEYS.DOC] && typeof input[PANITIA_JSON_KEYS.DOC] === 'object' ?
@@ -640,6 +766,8 @@ function panitiaNormalizePerkaraBundle_(bundle, subject, formKey, sourceInfo) {
     : {};
   var cleanSubject = panitiaNormalizeText_(subject || docInput[PANITIA_DOC_KEYS.SUBJECT]);
   var cleanForm = panitiaNormalizeText_(formKey || docInput[PANITIA_DOC_KEYS.FORM]);
+
+  var rawKeyOrders = rawJsonText ? panitiaExtractOptionsKeyOrder_(rawJsonText) : {};
 
   var normalized = {
     [PANITIA_JSON_KEYS.DOC]: {
@@ -658,6 +786,42 @@ function panitiaNormalizePerkaraBundle_(bundle, subject, formKey, sourceInfo) {
     var items = optionsInput[perkaraLabel];
     if (Array.isArray(items)) {
       normalized[PANITIA_JSON_KEYS.OPTIONS][perkaraLabel] = panitiaNormalizeItems_(items);
+    } else if (items && typeof items === 'object') {
+      var grouped = {};
+      var orderList = [];
+
+      if (rawKeyOrders && rawKeyOrders[perkaraLabel] && Array.isArray(rawKeyOrders[perkaraLabel]) && rawKeyOrders[perkaraLabel].length > 0) {
+        orderList = rawKeyOrders[perkaraLabel].slice();
+      } else if (Array.isArray(items._order) && items._order.length > 0) {
+        orderList = items._order.filter(function (k) { return k !== '_order'; });
+      } else {
+        orderList = Object.keys(items).filter(function (k) { return k !== '_order'; });
+      }
+
+      var set = {};
+      orderList.forEach(function (k) { set[k] = true; });
+      Object.keys(items).forEach(function (k) {
+        if (k !== '_order' && !set[k]) {
+          orderList.push(k);
+          set[k] = true;
+        }
+      });
+
+      orderList.forEach(function (groupKey) {
+        var groupItems = items[groupKey];
+        if (Array.isArray(groupItems)) {
+          grouped[groupKey] = panitiaNormalizeItems_(groupItems);
+        } else if (groupItems && typeof groupItems === 'object') {
+          grouped[groupKey] = groupItems;
+        } else if (groupItems !== null && groupItems !== undefined) {
+          var cleanText = panitiaNormalizeText_(groupItems);
+          grouped[groupKey] = cleanText ? [cleanText] : [];
+        } else {
+          grouped[groupKey] = [];
+        }
+      });
+      grouped._order = orderList;
+      normalized[PANITIA_JSON_KEYS.OPTIONS][perkaraLabel] = grouped;
     }
   });
 
@@ -671,7 +835,16 @@ function panitiaNormalizePerkaraBundle_(bundle, subject, formKey, sourceInfo) {
     ).length;
     var totalItems = 0;
     Object.keys(normalized[PANITIA_JSON_KEYS.OPTIONS]).forEach(function (key) {
-      totalItems += (normalized[PANITIA_JSON_KEYS.OPTIONS][key] || []).length;
+      var val = normalized[PANITIA_JSON_KEYS.OPTIONS][key];
+      if (Array.isArray(val)) {
+        totalItems += val.length;
+      } else if (val && typeof val === 'object') {
+        Object.keys(val).forEach(function (subKey) {
+          if (Array.isArray(val[subKey])) {
+            totalItems += val[subKey].length;
+          }
+        });
+      }
     });
     normalized[PANITIA_JSON_KEYS.META][PANITIA_META_KEYS.TOTAL_ITEMS] = totalItems;
   }
@@ -717,15 +890,39 @@ function panitiaMergePerkaraBundles_(existingBundle, incomingBundle, subject, fo
   var mergedOptions = {};
 
   Object.keys(existingOptions).forEach(function (key) {
-    mergedOptions[key] = panitiaNormalizeItems_(existingOptions[key]);
+    var val = existingOptions[key];
+    if (Array.isArray(val)) {
+      mergedOptions[key] = panitiaNormalizeItems_(val);
+    } else if (val && typeof val === 'object') {
+      mergedOptions[key] = val;
+    }
   });
 
   Object.keys(incomingOptions).forEach(function (key) {
+    var val = incomingOptions[key];
     if (!Object.prototype.hasOwnProperty.call(mergedOptions, key)) {
-      mergedOptions[key] = panitiaNormalizeItems_(incomingOptions[key]);
+      if (Array.isArray(val)) {
+        mergedOptions[key] = panitiaNormalizeItems_(val);
+      } else if (val && typeof val === 'object') {
+        mergedOptions[key] = val;
+      }
       return;
     }
-    mergedOptions[key] = panitiaMergeUniqueItems_(mergedOptions[key], incomingOptions[key]);
+    if (Array.isArray(mergedOptions[key]) && Array.isArray(val)) {
+      mergedOptions[key] = panitiaMergeUniqueItems_(mergedOptions[key], val);
+    } else if (typeof mergedOptions[key] === 'object' && typeof val === 'object') {
+      var mergedGroup = Object.assign({}, mergedOptions[key]);
+      Object.keys(val).forEach(function (subKey) {
+        if (Array.isArray(mergedGroup[subKey]) && Array.isArray(val[subKey])) {
+          mergedGroup[subKey] = panitiaMergeUniqueItems_(mergedGroup[subKey], val[subKey]);
+        } else {
+          mergedGroup[subKey] = val[subKey];
+        }
+      });
+      mergedOptions[key] = mergedGroup;
+    } else {
+      mergedOptions[key] = val;
+    }
   });
 
   return panitiaNormalizePerkaraBundle_(
@@ -751,7 +948,7 @@ function panitiaReadPerkaraBundleFromFile_(file) {
     parsed && parsed[PANITIA_JSON_KEYS.DOC] && typeof parsed[PANITIA_JSON_KEYS.DOC] === 'object' ?
       parsed[PANITIA_JSON_KEYS.DOC]
     : {};
-  return panitiaNormalizePerkaraBundle_(parsed, parsedDoc[PANITIA_DOC_KEYS.SUBJECT], parsedDoc[PANITIA_DOC_KEYS.FORM]);
+  return panitiaNormalizePerkaraBundle_(parsed, parsedDoc[PANITIA_DOC_KEYS.SUBJECT], parsedDoc[PANITIA_DOC_KEYS.FORM], null, jsonText);
 }
 
 function panitiaCollectPerkaraFileInfo_(file) {
@@ -777,8 +974,8 @@ function panitiaLoadPerkaraBundleAsOwner_(payload, actorUser) {
   var formKey = panitiaNormalizeText_(payload && payload.formKey);
   var fileName = panitiaNormalizeText_(payload && payload.fileName);
   var folder = panitiaGetPerkaraJsonFolderAsOwner_();
-  var targetName = fileName || panitiaBuildPerkaraFileName_(subject, formKey);
-  var file = panitiaFindFileByNameInFolder_(folder, targetName);
+  var file = panitiaFindSubjectFormFile_(folder, subject, formKey, fileName);
+  var targetName = file ? file.getName() : (fileName || panitiaBuildPerkaraFileName_(subject, formKey));
 
   if (!file) {
     return {
@@ -1378,6 +1575,15 @@ function apiPanitiaProcessPerkaraSourceFile(payloadJson) {
   }
 }
 
+function apiPanitiaCheckSubjectFilesStatus(payloadJson) {
+  try {
+    var payload = panitiaParsePayloadJson_(payloadJson);
+    return panitiaRelayOwnerOperation_('PANITIA_CHECK_SUBJECT_FILES_STATUS', payload);
+  } catch (error) {
+    return panitiaFail_(error.toString());
+  }
+}
+
 // ==========================================
 // OWNER CONTEXT HANDLERS (dipanggil dispatcher)
 // ==========================================
@@ -1586,9 +1792,82 @@ function panitiaGetSubjectDetailsAsOwner_(payload, actorUser) {
     })
     .sort(panitiaSortForms_);
 
+  var jsonMetaByFormKey = {};
+  try {
+    var folder = panitiaGetPerkaraJsonFolderAsOwner_();
+    forms.forEach(function (formObj) {
+      var expectedFileName = panitiaBuildPerkaraFileName_(subject, formObj.formKey);
+      var file = panitiaFindSubjectFormFile_(folder, subject, formObj.formKey, expectedFileName);
+      var actualFileName = file ? file.getName() : expectedFileName;
+      if (file) {
+        var info = panitiaCollectPerkaraFileInfo_(file);
+        info.exists = true;
+        info.subject = subject;
+        info.formKey = formObj.formKey;
+        info.fileName = actualFileName;
+        jsonMetaByFormKey[formObj.formKey] = info;
+      } else {
+        jsonMetaByFormKey[formObj.formKey] = {
+          exists: false,
+          fileName: expectedFileName,
+          subject: subject,
+          formKey: formObj.formKey,
+          fileId: null,
+          updatedAt: '',
+        };
+      }
+    });
+  } catch (scanErr) {}
+
   return {
     subject: subject,
     forms: forms,
+    jsonMetaByFormKey: jsonMetaByFormKey,
+  };
+}
+
+function panitiaCheckSubjectFilesStatusAsOwner_(payload, actorUser) {
+  panitiaValidateActiveActorAsOwner_(actorUser);
+
+  var subject = panitiaNormalizeText_(payload && payload.subject);
+  if (!subject) {
+    throw new Error('Nama mata pelajaran diperlukan.');
+  }
+
+  var formKeys = Array.isArray(payload && payload.forms) ? payload.forms : ['1', '2', '3', '4', '5'];
+  var jsonMetaByFormKey = {};
+
+  try {
+    var folder = panitiaGetPerkaraJsonFolderAsOwner_();
+    formKeys.forEach(function (formKeyRaw) {
+      var formKey = panitiaNormalizeText_(formKeyRaw);
+      if (!formKey) return;
+      var expectedFileName = panitiaBuildPerkaraFileName_(subject, formKey);
+      var file = panitiaFindSubjectFormFile_(folder, subject, formKey, expectedFileName);
+      var actualFileName = file ? file.getName() : expectedFileName;
+      if (file) {
+        var info = panitiaCollectPerkaraFileInfo_(file);
+        info.exists = true;
+        info.subject = subject;
+        info.formKey = formKey;
+        info.fileName = actualFileName;
+        jsonMetaByFormKey[formKey] = info;
+      } else {
+        jsonMetaByFormKey[formKey] = {
+          exists: false,
+          fileName: expectedFileName,
+          subject: subject,
+          formKey: formKey,
+          fileId: null,
+          updatedAt: '',
+        };
+      }
+    });
+  } catch (scanErr) {}
+
+  return {
+    subject: subject,
+    jsonMetaByFormKey: jsonMetaByFormKey,
   };
 }
 
@@ -1672,12 +1951,39 @@ function panitiaRenameSubjectAsOwner_(payload, actorUser) {
     sheet.getRange(rowIndex, 1).setValue(newSubject);
   });
 
+  var renamedFilesCount = 0;
+  try {
+    var folder = panitiaGetPerkaraJsonFolderAsOwner_();
+    var files = folder.getFiles();
+    var oldPrefix = panitiaSanitizeFileNamePart_(oldSubject) + '@';
+    var newPrefix = panitiaSanitizeFileNamePart_(newSubject) + '@';
+
+    while (files.hasNext()) {
+      var file = files.next();
+      var fileName = String(file.getName() || '').trim();
+      if (!file.isTrashed() && fileName.indexOf(oldPrefix) === 0 && /\.json$/i.test(fileName)) {
+        var newFileName = newPrefix + fileName.slice(oldPrefix.length);
+        try {
+          var bundle = panitiaReadPerkaraBundleFromFile_(file);
+          if (bundle && bundle[PANITIA_JSON_KEYS.DOC]) {
+            bundle[PANITIA_JSON_KEYS.DOC][PANITIA_DOC_KEYS.SUBJECT] = newSubject;
+            file.setContent(JSON.stringify(bundle, null, 2));
+          }
+        } catch (updateContentErr) {}
+
+        file.setName(newFileName);
+        renamedFilesCount++;
+      }
+    }
+  } catch (fileRenameErr) {}
+
   panitiaRebuildSubjectConfigCacheAsOwner_();
 
   return {
     oldSubject: oldSubject,
     newSubject: newSubject,
     updatedCount: sourceRows.length,
+    renamedFilesCount: renamedFilesCount,
     message: 'Nama mata pelajaran berjaya dikemaskini.',
   };
 }
@@ -1711,11 +2017,27 @@ function panitiaDeleteSubjectAsOwner_(payload, actorUser) {
     sheet.deleteRow(rowsToDelete[d]);
   }
 
+  var deletedFilesCount = 0;
+  try {
+    var folder = panitiaGetPerkaraJsonFolderAsOwner_();
+    var files = folder.getFiles();
+    var subjectPrefix = panitiaSanitizeFileNamePart_(subject) + '@';
+    while (files.hasNext()) {
+      var file = files.next();
+      var fileName = String(file.getName() || '').trim();
+      if (!file.isTrashed() && fileName.indexOf(subjectPrefix) === 0 && /\.json$/i.test(fileName)) {
+        file.setTrashed(true);
+        deletedFilesCount++;
+      }
+    }
+  } catch (trashFilesErr) {}
+
   panitiaRebuildSubjectConfigCacheAsOwner_();
 
   return {
     subject: subject,
     deletedRows: rowsToDelete.length,
+    deletedFilesCount: deletedFilesCount,
     message: 'Subjek penuh berjaya dipadam.',
   };
 }

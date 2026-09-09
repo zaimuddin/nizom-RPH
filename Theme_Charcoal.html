@@ -224,51 +224,51 @@ STATUS BADGES
 
 /* --- Warna kad subjek RPH (tema gelap) --- */
 --color-card-amber-bg: rgba(245, 158, 11, 0.10);
---color-card-amber-border: rgba(245, 158, 11, 0.22);
+--color-card-amber-border: rgba(245, 158, 11, 0.35);
 --color-card-amber-accent: rgba(245, 158, 11, 0.58);
 --color-card-amber-text: #fcd34d;
 --color-card-amber-hover-bg: rgba(245, 158, 11, 0.18);
---color-card-amber-hover-border:rgba(245, 158, 11, 0.42);
+--color-card-amber-hover-border:rgba(245, 158, 11, 0.45);
 --color-card-amber-glow: rgba(245, 158, 11, 0.18);
 
 --color-card-emerald-bg: rgba(16, 185, 129, 0.10);
---color-card-emerald-border: rgba(16, 185, 129, 0.22);
+--color-card-emerald-border: rgba(16, 185, 129, 0.35);
 --color-card-emerald-accent: rgba(16, 185, 129, 0.58);
 --color-card-emerald-text: #6ee7b7;
 --color-card-emerald-hover-bg: rgba(16, 185, 129, 0.18);
---color-card-emerald-hover-border:rgba(16, 185, 129, 0.42);
+--color-card-emerald-hover-border:rgba(16, 185, 129, 0.45);
 --color-card-emerald-glow: rgba(16, 185, 129, 0.18);
 
 --color-card-lime-bg: rgba(132, 204, 22, 0.09);
---color-card-lime-border: rgba(132, 204, 22, 0.20);
+--color-card-lime-border: rgba(132, 204, 22, 0.35);
 --color-card-lime-accent: rgba(132, 204, 22, 0.54);
 --color-card-lime-text: #bef264;
 --color-card-lime-hover-bg: rgba(132, 204, 22, 0.16);
---color-card-lime-hover-border:rgba(132, 204, 22, 0.38);
+--color-card-lime-hover-border:rgba(132, 204, 22, 0.42);
 --color-card-lime-glow: rgba(132, 204, 22, 0.16);
 
 --color-card-sky-bg: rgba(14, 165, 233, 0.10);
---color-card-sky-border: rgba(14, 165, 233, 0.22);
+--color-card-sky-border: rgba(14, 165, 233, 0.35);
 --color-card-sky-accent: rgba(14, 165, 233, 0.58);
 --color-card-sky-text: #7dd3fc;
 --color-card-sky-hover-bg: rgba(14, 165, 233, 0.18);
---color-card-sky-hover-border:rgba(14, 165, 233, 0.42);
+--color-card-sky-hover-border:rgba(14, 165, 233, 0.45);
 --color-card-sky-glow: rgba(14, 165, 233, 0.18);
 
 --color-card-rose-bg: rgba(244, 63, 94, 0.10);
---color-card-rose-border: rgba(244, 63, 94, 0.22);
+--color-card-rose-border: rgba(244, 63, 94, 0.35);
 --color-card-rose-accent: rgba(244, 63, 94, 0.58);
 --color-card-rose-text: #fda4af;
 --color-card-rose-hover-bg: rgba(244, 63, 94, 0.18);
---color-card-rose-hover-border:rgba(244, 63, 94, 0.42);
+--color-card-rose-hover-border:rgba(244, 63, 94, 0.45);
 --color-card-rose-glow: rgba(244, 63, 94, 0.18);
 
 --color-card-violet-bg: rgba(139, 92, 246, 0.10);
---color-card-violet-border: rgba(139, 92, 246, 0.22);
+--color-card-violet-border: rgba(139, 92, 246, 0.35);
 --color-card-violet-accent: rgba(139, 92, 246, 0.58);
 --color-card-violet-text: #c4b5fd;
 --color-card-violet-hover-bg: rgba(139, 92, 246, 0.18);
---color-card-violet-hover-border:rgba(139, 92, 246, 0.42);
+--color-card-violet-hover-border:rgba(139, 92, 246, 0.45);
 --color-card-violet-glow: rgba(139, 92, 246, 0.18);
 
 }
@@ -1233,8 +1233,8 @@ The static shell has hard-coded light colors in index.html <style>
 
   /* 9.5 Kad RPH (getSubjectColor) — warna premium tinted gelap dengan aksen warna */
   /* Amber */
-  body.page-rekod.nizom-theme-scope [class~="bg-amber-50"][class~="border-amber-200"],
-  body.page-pantau.nizom-theme-scope [class~="bg-amber-50"][class~="border-amber-200"] {
+  body.page-rekod.nizom-theme-scope [class~="bg-amber-50"],
+  body.page-pantau.nizom-theme-scope [class~="bg-amber-50"] {
     background-color: var(--color-card-amber-bg) !important;
     border-color: var(--color-card-amber-border) !important;
     border-left-color: var(--color-card-amber-accent) !important;
@@ -1246,8 +1246,8 @@ The static shell has hard-coded light colors in index.html <style>
     color: var(--color-card-amber-text) !important;
   }
 
-  body.page-rekod.nizom-theme-scope [class~="bg-amber-50"][class~="border-amber-200"][class~="group"]:hover,
-  body.page-pantau.nizom-theme-scope [class~="bg-amber-50"][class~="border-amber-200"][class~="group"]:hover {
+  body.page-rekod.nizom-theme-scope [class~="bg-amber-50"][class~="group"]:hover,
+  body.page-pantau.nizom-theme-scope [class~="bg-amber-50"][class~="group"]:hover {
     background-color: var(--color-card-amber-hover-bg) !important;
     border-color: var(--color-card-amber-hover-border) !important;
     border-left-color: var(--color-card-amber-accent) !important;
@@ -1256,8 +1256,8 @@ The static shell has hard-coded light colors in index.html <style>
   }
 
   /* Emerald */
-  body.page-rekod.nizom-theme-scope [class~="bg-emerald-50"][class~="border-emerald-200"],
-  body.page-pantau.nizom-theme-scope [class~="bg-emerald-50"][class~="border-emerald-200"] {
+  body.page-rekod.nizom-theme-scope [class~="bg-emerald-50"],
+  body.page-pantau.nizom-theme-scope [class~="bg-emerald-50"] {
     background-color: var(--color-card-emerald-bg) !important;
     border-color: var(--color-card-emerald-border) !important;
     border-left-color: var(--color-card-emerald-accent) !important;
@@ -1269,8 +1269,8 @@ The static shell has hard-coded light colors in index.html <style>
     color: var(--color-card-emerald-text) !important;
   }
 
-  body.page-rekod.nizom-theme-scope [class~="bg-emerald-50"][class~="border-emerald-200"][class~="group"]:hover,
-  body.page-pantau.nizom-theme-scope [class~="bg-emerald-50"][class~="border-emerald-200"][class~="group"]:hover {
+  body.page-rekod.nizom-theme-scope [class~="bg-emerald-50"][class~="group"]:hover,
+  body.page-pantau.nizom-theme-scope [class~="bg-emerald-50"][class~="group"]:hover {
     background-color: var(--color-card-emerald-hover-bg) !important;
     border-color: var(--color-card-emerald-hover-border) !important;
     border-left-color: var(--color-card-emerald-accent) !important;
@@ -1279,8 +1279,8 @@ The static shell has hard-coded light colors in index.html <style>
   }
 
   /* Lime */
-  body.page-rekod.nizom-theme-scope [class~="bg-lime-50"][class~="border-lime-200"],
-  body.page-pantau.nizom-theme-scope [class~="bg-lime-50"][class~="border-lime-200"] {
+  body.page-rekod.nizom-theme-scope [class~="bg-lime-50"],
+  body.page-pantau.nizom-theme-scope [class~="bg-lime-50"] {
     background-color: var(--color-card-lime-bg) !important;
     border-color: var(--color-card-lime-border) !important;
     border-left-color: var(--color-card-lime-accent) !important;
@@ -1292,8 +1292,8 @@ The static shell has hard-coded light colors in index.html <style>
     color: var(--color-card-lime-text) !important;
   }
 
-  body.page-rekod.nizom-theme-scope [class~="bg-lime-50"][class~="border-lime-200"][class~="group"]:hover,
-  body.page-pantau.nizom-theme-scope [class~="bg-lime-50"][class~="border-lime-200"][class~="group"]:hover {
+  body.page-rekod.nizom-theme-scope [class~="bg-lime-50"][class~="group"]:hover,
+  body.page-pantau.nizom-theme-scope [class~="bg-lime-50"][class~="group"]:hover {
     background-color: var(--color-card-lime-hover-bg) !important;
     border-color: var(--color-card-lime-hover-border) !important;
     border-left-color: var(--color-card-lime-accent) !important;
@@ -1302,8 +1302,8 @@ The static shell has hard-coded light colors in index.html <style>
   }
 
   /* Sky */
-  body.page-rekod.nizom-theme-scope [class~="bg-sky-50"][class~="border-sky-200"],
-  body.page-pantau.nizom-theme-scope [class~="bg-sky-50"][class~="border-sky-200"] {
+  body.page-rekod.nizom-theme-scope [class~="bg-sky-50"],
+  body.page-pantau.nizom-theme-scope [class~="bg-sky-50"] {
     background-color: var(--color-card-sky-bg) !important;
     border-color: var(--color-card-sky-border) !important;
     border-left-color: var(--color-card-sky-accent) !important;
@@ -1315,8 +1315,8 @@ The static shell has hard-coded light colors in index.html <style>
     color: var(--color-card-sky-text) !important;
   }
 
-  body.page-rekod.nizom-theme-scope [class~="bg-sky-50"][class~="border-sky-200"][class~="group"]:hover,
-  body.page-pantau.nizom-theme-scope [class~="bg-sky-50"][class~="border-sky-200"][class~="group"]:hover {
+  body.page-rekod.nizom-theme-scope [class~="bg-sky-50"][class~="group"]:hover,
+  body.page-pantau.nizom-theme-scope [class~="bg-sky-50"][class~="group"]:hover {
     background-color: var(--color-card-sky-hover-bg) !important;
     border-color: var(--color-card-sky-hover-border) !important;
     border-left-color: var(--color-card-sky-accent) !important;
@@ -1325,8 +1325,8 @@ The static shell has hard-coded light colors in index.html <style>
   }
 
   /* Rose */
-  body.page-rekod.nizom-theme-scope [class~="bg-rose-50"][class~="border-rose-200"],
-  body.page-pantau.nizom-theme-scope [class~="bg-rose-50"][class~="border-rose-200"] {
+  body.page-rekod.nizom-theme-scope [class~="bg-rose-50"],
+  body.page-pantau.nizom-theme-scope [class~="bg-rose-50"] {
     background-color: var(--color-card-rose-bg) !important;
     border-color: var(--color-card-rose-border) !important;
     border-left-color: var(--color-card-rose-accent) !important;
@@ -1338,8 +1338,8 @@ The static shell has hard-coded light colors in index.html <style>
     color: var(--color-card-rose-text) !important;
   }
 
-  body.page-rekod.nizom-theme-scope [class~="bg-rose-50"][class~="border-rose-200"][class~="group"]:hover,
-  body.page-pantau.nizom-theme-scope [class~="bg-rose-50"][class~="border-rose-200"][class~="group"]:hover {
+  body.page-rekod.nizom-theme-scope [class~="bg-rose-50"][class~="group"]:hover,
+  body.page-pantau.nizom-theme-scope [class~="bg-rose-50"][class~="group"]:hover {
     background-color: var(--color-card-rose-hover-bg) !important;
     border-color: var(--color-card-rose-hover-border) !important;
     border-left-color: var(--color-card-rose-accent) !important;
@@ -1348,8 +1348,8 @@ The static shell has hard-coded light colors in index.html <style>
   }
 
   /* Violet */
-  body.page-rekod.nizom-theme-scope [class~="bg-violet-50"][class~="border-violet-200"],
-  body.page-pantau.nizom-theme-scope [class~="bg-violet-50"][class~="border-violet-200"] {
+  body.page-rekod.nizom-theme-scope [class~="bg-violet-50"],
+  body.page-pantau.nizom-theme-scope [class~="bg-violet-50"] {
     background-color: var(--color-card-violet-bg) !important;
     border-color: var(--color-card-violet-border) !important;
     border-left-color: var(--color-card-violet-accent) !important;
@@ -1361,8 +1361,8 @@ The static shell has hard-coded light colors in index.html <style>
     color: var(--color-card-violet-text) !important;
   }
 
-  body.page-rekod.nizom-theme-scope [class~="bg-violet-50"][class~="border-violet-200"][class~="group"]:hover,
-  body.page-pantau.nizom-theme-scope [class~="bg-violet-50"][class~="border-violet-200"][class~="group"]:hover {
+  body.page-rekod.nizom-theme-scope [class~="bg-violet-50"][class~="group"]:hover,
+  body.page-pantau.nizom-theme-scope [class~="bg-violet-50"][class~="group"]:hover {
     background-color: var(--color-card-violet-hover-bg) !important;
     border-color: var(--color-card-violet-hover-border) !important;
     border-left-color: var(--color-card-violet-accent) !important;
