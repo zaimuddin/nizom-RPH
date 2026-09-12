@@ -1,0 +1,627 @@
+<!--
+  SharedSwal.html
+  Sistem Penyatuan Gaya & Utiliti SweetAlert2 untuk nizom RPH
+  Menyokong tema Cerah, Charcoal, Midnight, dan Obsidian
+-->
+<style>
+  /* =========================================================================
+     1. ASAS & KONTAINER SWEETALERT2 (Z-INDEX & OVERLAY)
+     ========================================================================= */
+  .swal2-container {
+    z-index: 110000 !important;
+  }
+  .swal2-popup {
+    font-family: inherit !important;
+  }
+
+  /* =========================================================================
+     2. PERLINDUNGAN MUTLAK PAPARAN BUTANG & CONTAINER (DISMISSAL SAFETY)
+     Memastikan butang tersembunyi / semasa loading TIDAK PERNAH dipaksa muncul
+     ========================================================================= */
+  .swal2-styled[style*="display: none"],
+  .swal2-styled[style*="display:none"],
+  .swal2-styled.swal2-hide,
+  .swal2-actions[style*="display: none"],
+  .swal2-actions[style*="display:none"],
+  .swal2-loader[style*="display: none"],
+  .swal2-loader[style*="display:none"] {
+    display: none !important;
+  }
+
+  /* Butang asas (tanpa !important pada display agar display:none inline dihormati) */
+  .swal2-styled {
+    font-weight: 700 !important;
+    font-size: 0.875rem !important;
+    padding: 0.625rem 1.35rem !important;
+    border-radius: 0.625rem !important;
+    letter-spacing: 0.015em !important;
+    min-height: 42px !important;
+    display: inline-flex;
+    align-items: center !important;
+    justify-content: center !important;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
+    cursor: pointer !important;
+  }
+
+  .swal2-styled:hover {
+    transform: translateY(-2px) !important;
+  }
+
+  .swal2-styled:active {
+    transform: translateY(0) scale(0.96) !important;
+  }
+
+  .swal2-actions {
+    gap: 10px !important;
+    margin-top: 1.5rem !important;
+  }
+
+  /* =========================================================================
+     3. PENGGAYAAN BUTANG DALAM TEMA GELAP (CHARCOAL, MIDNIGHT, OBSIDIAN)
+     ========================================================================= */
+  /* 3.1 Butang Confirm Default (Teal Moden Bertenaga) */
+  body.theme-charcoal .swal2-confirm,
+  body.theme-midnight .swal2-confirm,
+  body.theme-obsidian .swal2-confirm,
+  [data-nizom-theme="charcoal"] .swal2-confirm,
+  [data-nizom-theme="midnight"] .swal2-confirm,
+  [data-nizom-theme="obsidian"] .swal2-confirm {
+    background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%) !important;
+    color: #ffffff !important;
+    border: 1px solid rgba(45, 212, 191, 0.5) !important;
+    box-shadow: 0 2px 8px rgba(13, 148, 136, 0.35) !important;
+  }
+
+  body.theme-charcoal .swal2-confirm:hover,
+  body.theme-midnight .swal2-confirm:hover,
+  body.theme-obsidian .swal2-confirm:hover,
+  [data-nizom-theme="charcoal"] .swal2-confirm:hover,
+  [data-nizom-theme="midnight"] .swal2-confirm:hover,
+  [data-nizom-theme="obsidian"] .swal2-confirm:hover {
+    background: linear-gradient(135deg, #14b8a6 0%, #0d9488 100%) !important;
+    border-color: rgba(94, 234, 212, 0.85) !important;
+    box-shadow: 0 4px 14px rgba(13, 148, 136, 0.55), 0 0 12px rgba(45, 212, 191, 0.4) !important;
+  }
+
+  /* 3.2 Butang Confirm Merah / Danger / Padam / Batal */
+  body.theme-charcoal .swal2-confirm[style*="225, 29, 72"],
+  body.theme-charcoal .swal2-confirm[style*="e11d48"],
+  body.theme-charcoal .swal2-confirm[style*="239, 68, 68"],
+  body.theme-charcoal .swal2-confirm[style*="ef4444"],
+  body.theme-charcoal .swal2-confirm[style*="220, 38, 38"],
+  body.theme-charcoal .swal2-confirm[style*="dc2626"],
+  body.theme-midnight .swal2-confirm[style*="225, 29, 72"],
+  body.theme-midnight .swal2-confirm[style*="e11d48"],
+  body.theme-midnight .swal2-confirm[style*="239, 68, 68"],
+  body.theme-midnight .swal2-confirm[style*="ef4444"],
+  body.theme-midnight .swal2-confirm[style*="220, 38, 38"],
+  body.theme-midnight .swal2-confirm[style*="dc2626"],
+  body.theme-obsidian .swal2-confirm[style*="225, 29, 72"],
+  body.theme-obsidian .swal2-confirm[style*="e11d48"],
+  body.theme-obsidian .swal2-confirm[style*="239, 68, 68"],
+  body.theme-obsidian .swal2-confirm[style*="ef4444"],
+  body.theme-obsidian .swal2-confirm[style*="220, 38, 38"],
+  body.theme-obsidian .swal2-confirm[style*="dc2626"],
+  [data-nizom-theme="charcoal"] .swal2-confirm[style*="225, 29, 72"],
+  [data-nizom-theme="charcoal"] .swal2-confirm[style*="e11d48"],
+  [data-nizom-theme="midnight"] .swal2-confirm[style*="225, 29, 72"],
+  [data-nizom-theme="midnight"] .swal2-confirm[style*="e11d48"],
+  [data-nizom-theme="obsidian"] .swal2-confirm[style*="225, 29, 72"],
+  [data-nizom-theme="obsidian"] .swal2-confirm[style*="e11d48"] {
+    background: linear-gradient(135deg, #e11d48 0%, #be123c 100%) !important;
+    border: 1px solid rgba(253, 164, 175, 0.45) !important;
+    box-shadow: 0 2px 8px rgba(225, 29, 72, 0.4) !important;
+    color: #ffffff !important;
+  }
+
+  /* 3.3 Butang Confirm Biru / Tindakan / Maklumat / Faham */
+  body.theme-charcoal .swal2-confirm[style*="37, 99, 235"],
+  body.theme-charcoal .swal2-confirm[style*="2563eb"],
+  body.theme-charcoal .swal2-confirm[style*="48, 133, 214"],
+  body.theme-charcoal .swal2-confirm[style*="3085d6"],
+  body.theme-charcoal .swal2-confirm[style*="59, 130, 246"],
+  body.theme-midnight .swal2-confirm[style*="37, 99, 235"],
+  body.theme-midnight .swal2-confirm[style*="2563eb"],
+  body.theme-midnight .swal2-confirm[style*="48, 133, 214"],
+  body.theme-midnight .swal2-confirm[style*="3085d6"],
+  body.theme-midnight .swal2-confirm[style*="59, 130, 246"],
+  body.theme-obsidian .swal2-confirm[style*="37, 99, 235"],
+  body.theme-obsidian .swal2-confirm[style*="2563eb"],
+  body.theme-obsidian .swal2-confirm[style*="48, 133, 214"],
+  body.theme-obsidian .swal2-confirm[style*="3085d6"],
+  body.theme-obsidian .swal2-confirm[style*="59, 130, 246"],
+  [data-nizom-theme="charcoal"] .swal2-confirm[style*="37, 99, 235"],
+  [data-nizom-theme="charcoal"] .swal2-confirm[style*="2563eb"],
+  [data-nizom-theme="midnight"] .swal2-confirm[style*="37, 99, 235"],
+  [data-nizom-theme="midnight"] .swal2-confirm[style*="2563eb"],
+  [data-nizom-theme="obsidian"] .swal2-confirm[style*="37, 99, 235"],
+  [data-nizom-theme="obsidian"] .swal2-confirm[style*="2563eb"] {
+    background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%) !important;
+    border: 1px solid rgba(147, 197, 253, 0.45) !important;
+    box-shadow: 0 2px 8px rgba(37, 99, 235, 0.35) !important;
+    color: #ffffff !important;
+  }
+
+  /* 3.4 Butang Cancel (Slate Gelap Berkontras Tinggi dengan Sempadan Jelas) */
+  body.theme-charcoal .swal2-cancel,
+  body.theme-midnight .swal2-cancel,
+  body.theme-obsidian .swal2-cancel,
+  [data-nizom-theme="charcoal"] .swal2-cancel,
+  [data-nizom-theme="midnight"] .swal2-cancel,
+  [data-nizom-theme="obsidian"] .swal2-cancel {
+    background: #334155 !important;
+    color: #f8fafc !important;
+    border: 1px solid #475569 !important;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25) !important;
+  }
+
+  body.theme-charcoal .swal2-cancel:hover,
+  body.theme-midnight .swal2-cancel:hover,
+  body.theme-obsidian .swal2-cancel:hover,
+  [data-nizom-theme="charcoal"] .swal2-cancel:hover,
+  [data-nizom-theme="midnight"] .swal2-cancel:hover,
+  [data-nizom-theme="obsidian"] .swal2-cancel:hover {
+    background: #475569 !important;
+    color: #ffffff !important;
+    border-color: #64748b !important;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35) !important;
+  }
+
+  /* 3.5 Butang Deny (Slate Sederhana Berkontras Tinggi) */
+  body.theme-charcoal .swal2-deny,
+  body.theme-midnight .swal2-deny,
+  body.theme-obsidian .swal2-deny,
+  [data-nizom-theme="charcoal"] .swal2-deny,
+  [data-nizom-theme="midnight"] .swal2-deny,
+  [data-nizom-theme="obsidian"] .swal2-deny {
+    background: #475569 !important;
+    color: #f8fafc !important;
+    border: 1px solid #64748b !important;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25) !important;
+  }
+
+  body.theme-charcoal .swal2-deny:hover,
+  body.theme-midnight .swal2-deny:hover,
+  body.theme-obsidian .swal2-deny:hover,
+  [data-nizom-theme="charcoal"] .swal2-deny:hover,
+  [data-nizom-theme="midnight"] .swal2-deny:hover,
+  [data-nizom-theme="obsidian"] .swal2-deny:hover {
+    background: #64748b !important;
+    color: #ffffff !important;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35) !important;
+  }
+
+  /* 3.6 Butang Tutup ('X') */
+  body.theme-charcoal .swal2-close,
+  body.theme-midnight .swal2-close,
+  body.theme-obsidian .swal2-close,
+  [data-nizom-theme="charcoal"] .swal2-close,
+  [data-nizom-theme="midnight"] .swal2-close,
+  [data-nizom-theme="obsidian"] .swal2-close {
+    color: #94a3b8 !important;
+    border-radius: 50% !important;
+    transition: all 0.15s ease !important;
+  }
+
+  body.theme-charcoal .swal2-close:hover,
+  body.theme-midnight .swal2-close:hover,
+  body.theme-obsidian .swal2-close:hover,
+  [data-nizom-theme="charcoal"] .swal2-close:hover,
+  [data-nizom-theme="midnight"] .swal2-close:hover,
+  [data-nizom-theme="obsidian"] .swal2-close:hover {
+    color: #ffffff !important;
+    background: rgba(255, 255, 255, 0.1) !important;
+  }
+
+  /* =========================================================================
+     4. PENGGAYAAN POPUP & KANDUNGAN SWEETALERT DALAM TEMA GELAP
+     ========================================================================= */
+  /* 4.1 Latar Belakang Popup */
+  body.theme-charcoal .swal2-popup,
+  [data-nizom-theme="charcoal"] .swal2-popup {
+    background-color: #1e293b !important;
+    border: 1px solid #334155 !important;
+    box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.75) !important;
+    color: #f8fafc !important;
+  }
+
+  body.theme-midnight .swal2-popup,
+  [data-nizom-theme="midnight"] .swal2-popup {
+    background-color: #0f172a !important;
+    border: 1px solid #1e3a5f !important;
+    box-shadow: 0 25px 60px -15px rgba(2, 6, 23, 0.85) !important;
+    color: #f8fafc !important;
+  }
+
+  body.theme-obsidian .swal2-popup,
+  [data-nizom-theme="obsidian"] .swal2-popup {
+    background-color: #101014 !important;
+    border: 1px solid #27272a !important;
+    box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.95) !important;
+    color: #f8fafc !important;
+  }
+
+  /* 4.2 Tajuk Popup */
+  body.theme-charcoal .swal2-title,
+  body.theme-midnight .swal2-title,
+  body.theme-obsidian .swal2-title,
+  [data-nizom-theme="charcoal"] .swal2-title,
+  [data-nizom-theme="midnight"] .swal2-title,
+  [data-nizom-theme="obsidian"] .swal2-title {
+    color: #f8fafc !important;
+    font-weight: 800 !important;
+  }
+
+  /* 4.3 Teks Kandungan HTML */
+  body.theme-charcoal .swal2-html-container,
+  body.theme-midnight .swal2-html-container,
+  body.theme-obsidian .swal2-html-container,
+  [data-nizom-theme="charcoal"] .swal2-html-container,
+  [data-nizom-theme="midnight"] .swal2-html-container,
+  [data-nizom-theme="obsidian"] .swal2-html-container {
+    color: #cbd5e1 !important;
+    line-height: 1.6 !important;
+  }
+
+  body.theme-charcoal .swal2-html-container strong,
+  body.theme-charcoal .swal2-html-container b,
+  body.theme-midnight .swal2-html-container strong,
+  body.theme-midnight .swal2-html-container b,
+  body.theme-obsidian .swal2-html-container strong,
+  body.theme-obsidian .swal2-html-container b,
+  [data-nizom-theme="charcoal"] .swal2-html-container strong,
+  [data-nizom-theme="midnight"] .swal2-html-container strong,
+  [data-nizom-theme="obsidian"] .swal2-html-container strong {
+    color: #ffffff !important;
+  }
+
+  /* 4.4 Pencegahan Kebocoran Warna Gelap Tailwind dalam Swal */
+  body.theme-charcoal .swal2-html-container [class*="text-gray-"],
+  body.theme-charcoal .swal2-html-container [class*="text-slate-"],
+  body.theme-midnight .swal2-html-container [class*="text-gray-"],
+  body.theme-midnight .swal2-html-container [class*="text-slate-"],
+  body.theme-obsidian .swal2-html-container [class*="text-gray-"],
+  body.theme-obsidian .swal2-html-container [class*="text-slate-"],
+  [data-nizom-theme="charcoal"] .swal2-html-container [class*="text-gray-"],
+  [data-nizom-theme="midnight"] .swal2-html-container [class*="text-gray-"],
+  [data-nizom-theme="obsidian"] .swal2-html-container [class*="text-gray-"] {
+    color: #cbd5e1 !important;
+  }
+
+  body.theme-charcoal .swal2-html-container p[style*="color: #666"],
+  body.theme-midnight .swal2-html-container p[style*="color: #666"],
+  body.theme-obsidian .swal2-html-container p[style*="color: #666"],
+  [data-nizom-theme="charcoal"] .swal2-html-container p[style*="color: #666"],
+  [data-nizom-theme="midnight"] .swal2-html-container p[style*="color: #666"],
+  [data-nizom-theme="obsidian"] .swal2-html-container p[style*="color: #666"] {
+    color: #94a3b8 !important;
+  }
+
+  body.theme-charcoal .swal2-html-container [class*="text-teal-9"],
+  body.theme-charcoal .swal2-html-container [class*="text-teal-8"],
+  body.theme-midnight .swal2-html-container [class*="text-teal-9"],
+  body.theme-midnight .swal2-html-container [class*="text-teal-8"],
+  body.theme-obsidian .swal2-html-container [class*="text-teal-9"],
+  body.theme-obsidian .swal2-html-container [class*="text-teal-8"] {
+    color: #5eead4 !important;
+  }
+
+  body.theme-charcoal .swal2-html-container [class*="text-amber-9"],
+  body.theme-charcoal .swal2-html-container [class*="text-amber-8"],
+  body.theme-midnight .swal2-html-container [class*="text-amber-9"],
+  body.theme-midnight .swal2-html-container [class*="text-amber-8"],
+  body.theme-obsidian .swal2-html-container [class*="text-amber-9"],
+  body.theme-obsidian .swal2-html-container [class*="text-amber-8"] {
+    color: #fcd34d !important;
+  }
+
+  body.theme-charcoal .swal2-html-container [class*="bg-amber-50"],
+  body.theme-midnight .swal2-html-container [class*="bg-amber-50"],
+  body.theme-obsidian .swal2-html-container [class*="bg-amber-50"] {
+    background-color: rgba(245, 158, 11, 0.15) !important;
+    border-color: rgba(245, 158, 11, 0.35) !important;
+  }
+
+  body.theme-charcoal .swal2-html-container [class*="bg-teal-50"],
+  body.theme-midnight .swal2-html-container [class*="bg-teal-50"],
+  body.theme-obsidian .swal2-html-container [class*="bg-teal-50"] {
+    background-color: rgba(13, 148, 136, 0.15) !important;
+    border-color: rgba(20, 184, 166, 0.35) !important;
+  }
+
+  body.theme-charcoal .swal2-html-container code,
+  body.theme-midnight .swal2-html-container code,
+  body.theme-obsidian .swal2-html-container code {
+    background-color: #0f172a !important;
+    color: #5eead4 !important;
+    border: 1px solid #334155 !important;
+  }
+
+  /* 4.5 Input & Form Elements dalam Swal */
+  body.theme-charcoal .swal2-input,
+  body.theme-charcoal .swal2-textarea,
+  body.theme-charcoal .swal2-select,
+  body.theme-midnight .swal2-input,
+  body.theme-midnight .swal2-textarea,
+  body.theme-midnight .swal2-select,
+  body.theme-obsidian .swal2-input,
+  body.theme-obsidian .swal2-textarea,
+  body.theme-obsidian .swal2-select,
+  [data-nizom-theme="charcoal"] .swal2-input,
+  [data-nizom-theme="midnight"] .swal2-input,
+  [data-nizom-theme="obsidian"] .swal2-input {
+    background-color: #0f172a !important;
+    color: #f8fafc !important;
+    border: 1px solid #475569 !important;
+    border-radius: 0.5rem !important;
+    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.4) !important;
+  }
+
+  body.theme-charcoal .swal2-input:focus,
+  body.theme-charcoal .swal2-textarea:focus,
+  body.theme-midnight .swal2-input:focus,
+  body.theme-midnight .swal2-textarea:focus,
+  body.theme-obsidian .swal2-input:focus,
+  body.theme-obsidian .swal2-textarea:focus {
+    border-color: #38bdf8 !important;
+    box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.25) !important;
+  }
+
+  /* 4.6 Timer Progress Bar */
+  body.theme-charcoal .swal2-timer-progress-bar,
+  body.theme-midnight .swal2-timer-progress-bar,
+  body.theme-obsidian .swal2-timer-progress-bar,
+  [data-nizom-theme="charcoal"] .swal2-timer-progress-bar,
+  [data-nizom-theme="midnight"] .swal2-timer-progress-bar,
+  [data-nizom-theme="obsidian"] .swal2-timer-progress-bar {
+    background: #38bdf8 !important;
+  }
+</style>
+
+<script>
+  /**
+   * =========================================================================
+   * SWEETALERT2 CENTRALIZED RUNTIME UTILITIES (SharedSwal)
+   * Menyediakan fungsi pembantu seragam untuk semua modul RPH_*.html
+   * =========================================================================
+   */
+  (function(window) {
+    'use strict';
+
+    // 1. Pemalar Z-Index Penindihan (Overlay)
+    const SWAL_OVERLAY_Z_INDEX = 110000;
+    let activeSwalLoadingTimeout = null;
+
+    // 2. Pemformat Tajuk HTML untuk Keserasian SweetAlert2
+    const formatSwalTitle = function(rawTitle) {
+      if (rawTitle === undefined || rawTitle === null) return '';
+      const str = String(rawTitle);
+      if (/<[a-z][\s\S]*>/i.test(str)) {
+        return `<span class="swal2-title-html inline-block">${str}</span>`;
+      }
+      return str;
+    };
+
+    // 3. Menjamin Sokongan Kemas Kini Tajuk HTML pada Swal
+    const ensureSwalTitleSupport = function() {
+      if (typeof window.Swal !== 'undefined' && window.Swal && !window.Swal._titleHtmlPatched) {
+        const originalUpdate = window.Swal.update.bind(window.Swal);
+        window.Swal.update = function(params) {
+          if (params && typeof params === 'object') {
+            const opts = { ...params };
+            const rawTitle = opts.titleHtml !== undefined ? opts.titleHtml : opts.title;
+            if (rawTitle !== undefined) {
+              opts.title = formatSwalTitle(rawTitle);
+            }
+            return originalUpdate(opts);
+          }
+          return originalUpdate(params);
+        };
+        window.Swal._titleHtmlPatched = true;
+      }
+    };
+
+    // 4. Pembantu Panggilan Swal Selamat-Overlay
+    const fireOverlaySafeSwal = function(options = {}) {
+      ensureSwalTitleSupport();
+      if (typeof window.Swal === 'undefined' || !window.Swal) {
+        console.warn('[SharedSwal] SweetAlert2 belum dimuatkan.');
+        return Promise.resolve({ isDismissed: true });
+      }
+
+      const { didOpen: userDidOpen, didClose: userDidClose, titleHtml, ...restOptions } = options;
+      const rawTitle = titleHtml !== undefined ? titleHtml : restOptions.title;
+      const finalTitle = formatSwalTitle(rawTitle);
+
+      return window.Swal.fire({
+        target: document.body,
+        ...restOptions,
+        title: finalTitle,
+        didOpen: function(popup) {
+          try {
+            const container = window.Swal.getContainer();
+            if (container) {
+              container.style.zIndex = String(SWAL_OVERLAY_Z_INDEX);
+            }
+            if (popup) {
+              popup.style.zIndex = String(SWAL_OVERLAY_Z_INDEX + 1);
+            }
+          } catch (e) {
+            console.warn('[SharedSwal] Gagal menetapkan z-index SweetAlert2:', e);
+          }
+          if (typeof userDidOpen === 'function') {
+            userDidOpen(popup);
+          }
+        },
+        didClose: function(popup) {
+          if (activeSwalLoadingTimeout) {
+            clearTimeout(activeSwalLoadingTimeout);
+            activeSwalLoadingTimeout = null;
+          }
+          if (typeof userDidClose === 'function') {
+            userDidClose(popup);
+          }
+        }
+      });
+    };
+
+    // 5. Pemuat Segera / Dialog Loading Tanpa Butang (showImmediateLoading)
+    const showImmediateLoading = function({
+      title = 'Memproses...',
+      titleHtml,
+      html = 'Sila tunggu sebentar...',
+      timeoutMs = 35000,
+      onTimeout = null
+    } = {}) {
+      if (activeSwalLoadingTimeout) {
+        clearTimeout(activeSwalLoadingTimeout);
+        activeSwalLoadingTimeout = null;
+      }
+
+      const chosenTitle = titleHtml !== undefined ? titleHtml : title;
+      fireOverlaySafeSwal({
+        title: chosenTitle,
+        html: `<div class="text-sm mt-2 leading-relaxed">${html}</div>`,
+        allowOutsideClick: false,
+        allowEscapeKey: false,
+        showConfirmButton: false,
+        showDenyButton: false,
+        showCancelButton: false,
+        didOpen: function(popup) {
+          if (window.Swal && typeof window.Swal.showLoading === 'function') {
+            window.Swal.showLoading();
+          }
+          if (timeoutMs && timeoutMs > 0) {
+            activeSwalLoadingTimeout = setTimeout(function() {
+              activeSwalLoadingTimeout = null;
+              if (window.Swal && window.Swal.isVisible()) {
+                window.Swal.close();
+                if (typeof onTimeout === 'function') {
+                  try { onTimeout(); } catch (err) { console.error('[SharedSwal] onTimeout error:', err); }
+                } else {
+                  fireOverlaySafeSwal({
+                    icon: 'warning',
+                    title: 'Masa Pemuatan Tamat',
+                    text: 'Operasi mengambil masa terlalu lama. Sila semak sambungan rangkaian atau muat semula halaman.',
+                    confirmButtonColor: '#2563eb'
+                  });
+                }
+              }
+            }, timeoutMs);
+          }
+        }
+      });
+    };
+
+    // 6. Kemas Kini Peringkat Loading Secara Dinamik (updateLoadingStage)
+    const updateLoadingStage = function(title, html) {
+      ensureSwalTitleSupport();
+      if (typeof window.Swal !== 'undefined' && window.Swal && window.Swal.isVisible()) {
+        const titleVal = typeof title === 'object' && title !== null ? (title.titleHtml || title.title) : title;
+        window.Swal.update({
+          title: formatSwalTitle(titleVal),
+          html: html ? `<div class="text-sm mt-2 leading-relaxed">${html}</div>` : undefined
+        });
+        if (!window.Swal.isLoading() && typeof window.Swal.showLoading === 'function') {
+          window.Swal.showLoading();
+        }
+      }
+    };
+
+    // 7. Tutup Dialog Loading dengan Selamat (closeLoadingDialog)
+    const closeLoadingDialog = function() {
+      if (activeSwalLoadingTimeout) {
+        clearTimeout(activeSwalLoadingTimeout);
+        activeSwalLoadingTimeout = null;
+      }
+      if (typeof window.Swal !== 'undefined' && window.Swal && window.Swal.isVisible()) {
+        window.Swal.close();
+      }
+    };
+
+    const showConfirmationLoader = function({
+      title = 'Pengesahan',
+      titleHtml,
+      text = '',
+      html = '',
+      icon = 'warning',
+      confirmButtonText = 'Ya, Teruskan',
+      showDenyButton = false,
+      denyButtonText = 'Tidak',
+      showCancelButton = true,
+      cancelButtonText = 'Batal',
+      confirmButtonColor = '#0f766e',
+      denyButtonColor = '#475569',
+      cancelButtonColor = '#334155',
+      preConfirmAsync = null,
+      preConfirm = null,
+      width = null
+    } = {}) {
+      const activePreConfirm = preConfirmAsync || preConfirm;
+      const config = {
+        title: title,
+        titleHtml: titleHtml,
+        text: text,
+        html: html,
+        icon: icon,
+        showCancelButton: showCancelButton,
+        cancelButtonText: cancelButtonText,
+        cancelButtonColor: cancelButtonColor,
+        showDenyButton: showDenyButton,
+        denyButtonText: denyButtonText,
+        denyButtonColor: denyButtonColor,
+        confirmButtonText: confirmButtonText,
+        confirmButtonColor: confirmButtonColor,
+        showLoaderOnConfirm: true,
+        allowOutsideClick: function() {
+          return window.Swal && !window.Swal.isLoading();
+        },
+        allowEscapeKey: function() {
+          return window.Swal && !window.Swal.isLoading();
+        },
+        preConfirm: activePreConfirm ? async function(arg) {
+          try {
+            return await activePreConfirm(arg);
+          } catch (err) {
+            if (window.Swal && typeof window.Swal.showValidationMessage === 'function') {
+              window.Swal.showValidationMessage(err?.message || 'Ralat memproses operasi.');
+            }
+            return false;
+          }
+        } : undefined
+      };
+      if (width) config.width = width;
+      return fireOverlaySafeSwal(config);
+    };
+
+    // Eksport Utiliti ke window (Skop Global untuk Keserasian Terus)
+    window.SWAL_OVERLAY_Z_INDEX = SWAL_OVERLAY_Z_INDEX;
+    window.formatSwalTitle = formatSwalTitle;
+    window.ensureSwalTitleSupport = ensureSwalTitleSupport;
+    window.fireOverlaySafeSwal = fireOverlaySafeSwal;
+    window.showImmediateLoading = showImmediateLoading;
+    window.updateLoadingStage = updateLoadingStage;
+    window.closeLoadingDialog = closeLoadingDialog;
+    window.showConfirmationLoader = showConfirmationLoader;
+
+    // Namespace Berstruktur
+    window.SharedSwal = {
+      SWAL_OVERLAY_Z_INDEX,
+      formatSwalTitle,
+      ensureSwalTitleSupport,
+      fireOverlaySafeSwal,
+      showImmediateLoading,
+      updateLoadingStage,
+      closeLoadingDialog,
+      showConfirmationLoader
+    };
+
+    // Inisialisasi awal
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', ensureSwalTitleSupport);
+    } else {
+      ensureSwalTitleSupport();
+    }
+
+  })(window);
+</script>

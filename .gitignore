@@ -1,13 +1,10 @@
+.gitignore
 # Temporary clasp push directory
 .SMKPPA/
 
 # Build artifacts and dependencies
 node_modules/
 dist/
-
-# Ignore all dot files and folders
-._
-**/._
 
 # IDE and editor files
 .vscode/
@@ -22,8 +19,6 @@ Thumbs.db
 /.claude/
 /.codersinflow/
 /.history/
-/.qodo/
-.codegraph/**
 .clasp.json
 .claspignore
 .SMKPPA_push.ps1
@@ -31,38 +26,35 @@ desktop.ini
 /.gemini/
 /.github/
 /tests/
+.qodo
 DSKP.md
-/graphify-out/
-.graphify_cached.json
-.graphify_uncached.txt
-.codegraph/.gitignore
-/.codegraph/
-/mcp.json
+.codegraph
+/.codegraph/**
+**/mcp.json
+.excalidraw-copilot
+.prompt-radar
 **/.git/**
 **/.git*
-node_modules/**
-.kilo/**
-.kiro/**
+.kiro
+/.kiro/**
+.kilo
+/.kilo/**
 .SMKPPA/**
 .vscode/**
-.idea/**
 .claude/**
 .codersinflow/**
 .history/**
-.qodo/**
 .gemini/**
 .mcp.json
-.cursor/**
-graphify-out/**
-dist/**
-tests/**
 .prettierignore
 /deploy-log-*.txt
 /appsscript.json.backup
 .groupedtimelineinclude
-.gitignore
 /.revisions/
-/PerkaraRPH/
 /DSKP.prompt.md
 /perakam/nizom_Perakam_RPH.gscript
+/.skillbridge/
 
+# Ignore all dot files and folders
+._
+**/._

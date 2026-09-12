@@ -402,10 +402,12 @@
 
   <?!= include('SharedThemeRuntime'); ?>
   <?!= include('SharedErrorHandler'); ?>
+  <?!= include('SharedSwal'); ?>
 
   <div id="root" class="nizom-theme-root"></div>
 
   <?!= include('SharedModuleMenu'); ?>
+  <?!= include('SharedLanguageRegistry'); ?>
 
   <script type="module">
     const {
@@ -425,214 +427,20 @@
     const NAMA_SEKOLAH = appConfig ? appConfig.getAttribute('data-nama-sekolah') : '';
     const URL_PROFIL = `${APP_URL}?page=profil`;
 
-    // --- SWEETALERT2 LOADING & OVERLAY UTILITIES ---
-    const SWAL_OVERLAY_Z_INDEX = 110000;
-    let activeSwalLoadingTimeout = null;
+    // --- SWEETALERT2 LOADING & OVERLAY UTILITIES (Dimuatkan daripada SharedSwal.html) ---
 
-    const formatSwalTitle = (title) => {
-      if (typeof title !== 'string') return title;
-      const trimmed = title.trim();
-      if (/^Memulakan\s*<br\s*\/?>/i.test(trimmed) && !trimmed.startsWith('<span')) {
-        return trimmed.replace(/^Memulakan\s*<br\s*\/?>\s*/i, '<span style="font-size: 0.75em; font-weight: 500; opacity: 0.85; display: block; line-height: 1.25;">Memulakan</span><span style="font-size: 1.05em; font-weight: 700; display: block; margin-top: 4px;">') + '</span>';
-      }
-      return title;
-    };
 
-    const ensureSwalTitleSupport = () => {
-      if (typeof Swal !== 'undefined' && !Swal._titleHtmlPatched) {
-        const originalFire = Swal.fire.bind(Swal);
-        const originalUpdate = Swal.update.bind(Swal);
-        Swal.fire = function(...args) {
-          if (args.length === 1 && typeof args[0] === 'object' && args[0] !== null) {
-            const opts = { ...args[0] };
-            const rawTitle = opts.titleHtml !== undefined ? opts.titleHtml : opts.title;
-            if (rawTitle !== undefined) {
-              opts.title = formatSwalTitle(rawTitle);
-            }
-            return originalFire(opts);
-          }
-          if (args.length > 0 && typeof args[0] === 'string') {
-            args[0] = formatSwalTitle(args[0]);
-          }
-          return originalFire(...args);
-        };
-        Swal.update = function(params) {
-          if (typeof params === 'object' && params !== null) {
-            const opts = { ...params };
-            const rawTitle = opts.titleHtml !== undefined ? opts.titleHtml : opts.title;
-            if (rawTitle !== undefined) {
-              opts.title = formatSwalTitle(rawTitle);
-            }
-            return originalUpdate(opts);
-          }
-          return originalUpdate(params);
-        };
-        Swal._titleHtmlPatched = true;
-      }
-    };
-    ensureSwalTitleSupport();
+    const languageOptions = (window.nRphLanguageUtils && typeof window.nRphLanguageUtils.getLanguageOptions === 'function')
+      ? window.nRphLanguageUtils.getLanguageOptions()
+      : [
+        { label: 'BM', value: 'BM', prompt: 'Bahasa Melayu (Malaysia)', dir: 'ltr' },
+        { label: 'Jawi', value: 'Jawi', prompt: 'Bahasa Melayu dalam Tulisan Jawi', dir: 'rtl' },
+        { label: 'BA', value: 'BA', prompt: 'Bahasa Arab (Fusha/Modern Standard Arabic)', dir: 'rtl' },
+        { label: 'BI', value: 'BI', prompt: 'Bahasa Inggeris (English)', dir: 'ltr' },
+        { label: 'BC', value: 'BC', prompt: 'Bahasa Cina (Mandarin)', dir: 'ltr' },
+        { label: 'BT', value: 'BT', prompt: 'Bahasa Tamil', dir: 'ltr' }
+      ];
 
-    const fireOverlaySafeSwal = (options = {}) => {
-      ensureSwalTitleSupport();
-      const { didOpen: userDidOpen, didClose: userDidClose, titleHtml, ...restOptions } = options;
-      const rawTitle = titleHtml !== undefined ? titleHtml : restOptions.title;
-      const finalTitle = formatSwalTitle(rawTitle);
-      return Swal.fire({
-        ...restOptions,
-        title: finalTitle,
-        didOpen: (popup) => {
-          try {
-            const container = Swal.getContainer();
-            if (container) {
-              container.style.zIndex = String(SWAL_OVERLAY_Z_INDEX);
-            }
-            if (popup) {
-              popup.style.zIndex = String(SWAL_OVERLAY_Z_INDEX + 1);
-            }
-          } catch (e) {
-            console.warn('Gagal menetapkan z-index SweetAlert2:', e);
-          }
-          if (typeof userDidOpen === 'function') {
-            userDidOpen(popup);
-          }
-        },
-        didClose: (popup) => {
-          if (activeSwalLoadingTimeout) {
-            clearTimeout(activeSwalLoadingTimeout);
-            activeSwalLoadingTimeout = null;
-          }
-          if (typeof userDidClose === 'function') {
-            userDidClose(popup);
-          }
-        }
-      });
-    };
-
-    const showImmediateLoading = ({
-      title = 'Memuatkan...',
-      titleHtml,
-      html = 'Sila tunggu sebentar...',
-      timeoutMs = 35000,
-      onTimeout = null
-    } = {}) => {
-      if (activeSwalLoadingTimeout) {
-        clearTimeout(activeSwalLoadingTimeout);
-        activeSwalLoadingTimeout = null;
-      }
-
-      const chosenTitle = titleHtml !== undefined ? titleHtml : title;
-      fireOverlaySafeSwal({
-        title: chosenTitle,
-        html: html,
-        allowOutsideClick: false,
-        allowEscapeKey: false,
-        showConfirmButton: false,
-        didOpen: (popup) => {
-          Swal.showLoading();
-          if (timeoutMs > 0) {
-            activeSwalLoadingTimeout = setTimeout(() => {
-              activeSwalLoadingTimeout = null;
-              if (Swal.isVisible()) {
-                Swal.close();
-                fireOverlaySafeSwal({
-                  icon: 'warning',
-                  title: 'Masa Pemuatan Tamat',
-                  text: 'Operasi mengambil masa terlalu lama. Sila semak sambungan internet anda atau muat semula halaman.'
-                });
-              }
-              if (typeof onTimeout === 'function') {
-                try { onTimeout(); } catch (err) { console.error('onTimeout error:', err); }
-              }
-            }, timeoutMs);
-          }
-        }
-      });
-    };
-
-    const updateLoadingStage = (title, html) => {
-      ensureSwalTitleSupport();
-      if (Swal.isVisible()) {
-        const titleVal = typeof title === 'object' && title !== null ? (title.titleHtml || title.title) : title;
-        Swal.update({
-          title: formatSwalTitle(titleVal),
-          html: html
-        });
-      }
-    };
-
-    const closeLoadingDialog = () => {
-      if (activeSwalLoadingTimeout) {
-        clearTimeout(activeSwalLoadingTimeout);
-        activeSwalLoadingTimeout = null;
-      }
-      if (Swal.isVisible()) {
-        Swal.close();
-      }
-    };
-
-    const showConfirmationLoader = ({
-      title = 'Adakah anda pasti?',
-      text = '',
-      html = '',
-      icon = 'warning',
-      confirmButtonText = 'Ya, Teruskan',
-      confirmButtonColor = '#3b82f6',
-      cancelButtonText = 'Batal',
-      cancelButtonColor = '#6b7280',
-      preConfirmAsync = async () => true,
-      successMessage = '',
-      onSuccess = null
-    } = {}) => {
-      return fireOverlaySafeSwal({
-        title: title,
-        text: text,
-        html: html,
-        icon: icon,
-        showCancelButton: true,
-        confirmButtonColor: confirmButtonColor,
-        cancelButtonColor: cancelButtonColor,
-        confirmButtonText: confirmButtonText,
-        cancelButtonText: cancelButtonText,
-        showLoaderOnConfirm: true,
-        allowOutsideClick: () => !Swal.isLoading(),
-        allowEscapeKey: () => !Swal.isLoading(),
-        preConfirm: async () => {
-          try {
-            const res = await preConfirmAsync();
-            return res;
-          } catch (err) {
-            const msg = (err && err.message) ? err.message : String(err || 'Operasi gagal.');
-            Swal.showValidationMessage(msg);
-            return false;
-          }
-        }
-      }).then((result) => {
-        if (result.isConfirmed) {
-          if (successMessage) {
-            fireOverlaySafeSwal({
-              title: 'Berjaya',
-              text: successMessage,
-              icon: 'success',
-              timer: 2000,
-              showConfirmButton: false
-            });
-          }
-          if (typeof onSuccess === 'function') {
-            onSuccess(result.value);
-          }
-        }
-        return result;
-      });
-    };
-
-    const languageOptions = [
-      { label: 'BM', value: 'BM', prompt: 'Bahasa Melayu (Malaysia)', dir: 'ltr' },
-      { label: 'Jawi', value: 'Jawi', prompt: 'Bahasa Melayu dalam Tulisan Jawi', dir: 'rtl' },
-      { label: 'BA', value: 'BA', prompt: 'Bahasa Arab (Fusha/Modern Standard Arabic)', dir: 'rtl' },
-      { label: 'BI', value: 'BI', prompt: 'Bahasa Inggeris (English)', dir: 'ltr' },
-      { label: 'BC', value: 'BC', prompt: 'Bahasa Cina (Mandarin)', dir: 'ltr' },
-      { label: 'BT', value: 'BT', prompt: 'Bahasa Tamil', dir: 'ltr' }
-    ];
 
     const perkaraGeminiModelOptions = [
       { value: 'gemini-flash-lite-latest', label: 'gemini-flash-lite-latest' },
@@ -681,14 +489,16 @@
       'Refleksi',
     ];
 
-    const langKeyMap = {
-      BM: 'Bahasa Melayu',
-      Jawi: 'Jawi',
-      BA: 'Bahasa Arab',
-      BI: 'Bahasa Inggeris',
-      BC: 'Bahasa Cina',
-      BT: 'Bahasa Tamil',
-    };
+    const langKeyMap = (window.nRphLanguageUtils && typeof window.nRphLanguageUtils.getLangKeyMap === 'function')
+      ? window.nRphLanguageUtils.getLangKeyMap()
+      : {
+        BM: 'Bahasa Melayu',
+        Jawi: 'Jawi',
+        BA: 'Bahasa Arab',
+        BI: 'Bahasa Inggeris',
+        BC: 'Bahasa Cina',
+        BT: 'Bahasa Tamil',
+      };
 
     const nameToCode = {
       'bahasa melayu': 'BM',
@@ -699,26 +509,14 @@
       'bahasa tamil': 'BT',
     };
 
-    const groupedSidebarOptions = {
-      'Bahasa Melayu': [
-        'Tema', 'Bidang', 'Tajuk', 'Topik', 'Kemahiran', 'Standard Kandungan', 'Standard Pembelajaran', 'Catatan Standard Pembelajaran', 'Standard Prestasi', 'Objektif', 'Kemahiran Berfikir Aras Tinggi', 'Pembelajaran Abad Ke-21', 'Strategi Pengajaran dan Pembelajaran', 'Elemen Merentas Kurikulum', 'Aktiviti', 'Refleksi', 'Intervensi', 'Bahan Bantu Mengajar', 'Pentaksiran Bilik Darjah', 'Muka Surat Buku Teks'
-      ],
-      Jawi: [
-        'تيما', 'بيدڠ', 'تاجوق', 'توڤيک', 'كماهيرن', 'ستندرد کاندوڠن', 'ستندرد ڤمبلاجرن', 'چاتتن ستندرد ڤمبلاجرن', 'ستندرد ڤريستاسي', 'اوبجيکتيف', 'كماهيرن برفيکير ارس تيڠݢي', 'ڤمبلاجرن ابد ک-٢١', 'ستراتيݢي ڤڠاجرن دان ڤمبلاجرن', 'ايليمن مرنتسکوريکولوم', 'اکتيۏيتي', 'ريفليکسي', 'اينترۏينسي', 'باهن بنتو مڠاجر', 'ڤنتکسيرن بيليق درجه', 'موک سورت بوكو تيک س'
-      ],
-      'Bahasa Arab': [
-        'الوحدة', 'المَوضوع', 'المَجال', 'العُنْوان', 'المِحْور', 'المهارات اللغوية', 'الوحدات اللغوية', 'مِعيار المُحتَوى', 'مِعيار التعلّم', 'مُلاحَظات مِعيار التعلّم', 'مِعيار التقويم', 'مِعيار الانجازات', 'مِعيار الأداء', 'الأهداف', 'مهارات التفكير العُليا', 'التعلّم لِلقَرن الحادي والعِشرين', 'استراتيجيّات التدريس والتعلّم', 'العناصِر عِبْر المناهج', 'الأنشطة', 'المُلاحَظَة الذَاتِيّة', 'التأمّل', 'التدخل', 'مَوادّ المُساعدة التعليميّة', 'التقييم في الصفّ', 'رقم صَفْحَة الكِتاب المَدرسيّ'
-      ],
-      'Bahasa Inggeris': [
-        'Theme', 'Domain', 'Title', 'Topic', 'Skill', 'Content Standard', 'Learning Standard', 'Learning Standard Notes', 'Performance Standard', 'Objectives', 'Higher Order Thinking Skills', '21st Century Learning', 'Teaching and Learning Strategies', 'Cross-Curricular Elements', 'Activities', 'Reflection', 'Intervention', 'Teaching Aids', 'Classroom Assessment', 'Textbook Page Number'
-      ],
-      'Bahasa Cina': [
-        '主题', '领域', '题目', '课题', '技能', '内容标准', '学习标准', '学习标准备注', '表现标准', '目标', '高层次思维技能', '21世纪学习', '教学与学习策略', '跨课程元素', '活动', '反思', '干预', '教学辅助材料', '课堂评估', '课本页码'
-      ],
-      'Bahasa Tamil': [
-        'கருத்து', 'துறை', 'தலைப்பு', 'பாடப்பகுப்பு', 'திறன்', 'உள்ளடக்கத் தரநிலை', 'கற்றல் தரநிலை', 'கற்றல் தரநிலைக் குறிப்புகள்', 'செயல்திறன் தரநிலை', 'நோக்கங்கள்', 'உயர் நிலை சிந்தனை திறன்கள்', '21ஆம் நூற்றாண்டு கற்றல்', 'கற்பித்தல் மற்றும் கற்றல் முறைகள்', 'பாடத்தடை தாண்டிய கூறுகள்', 'செயற்பாடுகள்', 'பரிசீலனை', 'இடையூறு நடவடிக்கை', 'கற்பித்தல் உதவி பொருட்கள்', 'வகுப்பு மதிப்பீடு', 'பாடநூல் பக்க எண்'
-      ],
-    };
+    const groupedSidebarOptions = (window.nRphLanguageUtils && typeof window.nRphLanguageUtils.getGroupedSidebarOptions === 'function')
+      ? window.nRphLanguageUtils.getGroupedSidebarOptions()
+      : {
+        'Bahasa Melayu': [
+          'Tema', 'Bidang', 'Tajuk', 'Topik', 'Kemahiran', 'Standard Kandungan', 'Standard Pembelajaran', 'Catatan Standard Pembelajaran', 'Standard Prestasi', 'Objektif', 'Kemahiran Berfikir Aras Tinggi', 'Pembelajaran Abad Ke-21', 'Strategi Pengajaran dan Pembelajaran', 'Elemen Merentas Kurikulum', 'Aktiviti', 'Refleksi', 'Intervensi', 'Bahan Bantu Mengajar', 'Pentaksiran Bilik Darjah', 'Muka Surat Buku Teks'
+        ]
+      };
+
 
     const iconColors = ['from-teal-500 to-cyan-600', 'from-indigo-500 to-blue-600', 'from-emerald-500 to-green-600', 'from-fuchsia-500 to-purple-600', 'from-orange-500 to-amber-600', 'from-pink-500 to-rose-600'];
 
@@ -2364,6 +2162,13 @@
       const perkaraStatusTimeoutRef = useRef(null);
 
       const libraryByCode = useMemo(() => {
+        if (window.nRphLanguageUtils && window.nRphLanguageUtils.LANGUAGE_REGISTRY) {
+          const map = {};
+          Object.keys(window.nRphLanguageUtils.LANGUAGE_REGISTRY).forEach((code) => {
+            map[code] = window.nRphLanguageUtils.LANGUAGE_REGISTRY[code].sidebarPerkara || [];
+          });
+          return map;
+        }
         return {
           BM: groupedSidebarOptions['Bahasa Melayu'] || [],
           Jawi: groupedSidebarOptions.Jawi || [],
@@ -2373,6 +2178,7 @@
           BT: groupedSidebarOptions['Bahasa Tamil'] || [],
         };
       }, []);
+
 
       const getCurrentFormItems = useCallback((formKey) => {
         const targetForm = (forms || []).find((form) => form.formKey === formKey);

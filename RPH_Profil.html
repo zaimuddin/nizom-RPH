@@ -81,6 +81,7 @@
 
   <?!= include('SharedThemeRuntime'); ?>
   <?!= include('SharedErrorHandler'); ?>
+  <?!= include('SharedSwal'); ?>
 
   <div id="root" class="nizom-theme-root"></div>
 
@@ -233,205 +234,15 @@
       };
     };
 
-    // --- SWEETALERT2 LOADING & OVERLAY UTILITIES ---
-    const SWAL_OVERLAY_Z_INDEX = 110000;
-    let activeSwalLoadingTimeout = null;
-
-    const formatSwalTitle = (title) => {
-      if (typeof title !== 'string') return title;
-      const trimmed = title.trim();
-      if (/^Memulakan\s*<br\s*\/?>/i.test(trimmed) && !trimmed.startsWith('<span')) {
-        return trimmed.replace(/^Memulakan\s*<br\s*\/?>\s*/i, '<span style="font-size: 0.75em; font-weight: 500; opacity: 0.85; display: block; line-height: 1.25;">Memulakan</span><span style="font-size: 1.05em; font-weight: 700; display: block; margin-top: 4px;">') + '</span>';
-      }
-      return title;
-    };
-
-    const ensureSwalTitleSupport = () => {
-      if (typeof Swal !== 'undefined' && !Swal._titleHtmlPatched) {
-        const originalFire = Swal.fire.bind(Swal);
-        const originalUpdate = Swal.update.bind(Swal);
-        Swal.fire = function(...args) {
-          if (args.length === 1 && typeof args[0] === 'object' && args[0] !== null) {
-            const opts = { ...args[0] };
-            const rawTitle = opts.titleHtml !== undefined ? opts.titleHtml : opts.title;
-            if (rawTitle !== undefined) {
-              opts.title = formatSwalTitle(rawTitle);
-            }
-            return originalFire(opts);
-          }
-          if (args.length > 0 && typeof args[0] === 'string') {
-            args[0] = formatSwalTitle(args[0]);
-          }
-          return originalFire(...args);
-        };
-        Swal.update = function(params) {
-          if (typeof params === 'object' && params !== null) {
-            const opts = { ...params };
-            const rawTitle = opts.titleHtml !== undefined ? opts.titleHtml : opts.title;
-            if (rawTitle !== undefined) {
-              opts.title = formatSwalTitle(rawTitle);
-            }
-            return originalUpdate(opts);
-          }
-          return originalUpdate(params);
-        };
-        Swal._titleHtmlPatched = true;
-      }
-    };
-    ensureSwalTitleSupport();
-
-    const fireOverlaySafeSwal = (options = {}) => {
-      ensureSwalTitleSupport();
-      const { didOpen: userDidOpen, didClose: userDidClose, titleHtml, ...restOptions } = options;
-      const rawTitle = titleHtml !== undefined ? titleHtml : restOptions.title;
-      const finalTitle = formatSwalTitle(rawTitle);
-      return Swal.fire({
-        ...restOptions,
-        title: finalTitle,
-        didOpen: (popup) => {
-          try {
-            const container = Swal.getContainer();
-            if (container) {
-              container.style.zIndex = String(SWAL_OVERLAY_Z_INDEX);
-            }
-            if (popup) {
-              popup.style.zIndex = String(SWAL_OVERLAY_Z_INDEX + 1);
-            }
-          } catch (e) {
-            console.warn('Gagal menetapkan z-index SweetAlert2:', e);
-          }
-          if (typeof userDidOpen === 'function') {
-            userDidOpen(popup);
-          }
-        },
-        didClose: (popup) => {
-          if (activeSwalLoadingTimeout) {
-            clearTimeout(activeSwalLoadingTimeout);
-            activeSwalLoadingTimeout = null;
-          }
-          if (typeof userDidClose === 'function') {
-            userDidClose(popup);
-          }
-        }
-      });
-    };
-
-    const showImmediateLoading = ({
-      title = 'Memuatkan...',
-      titleHtml,
-      html = 'Sila tunggu sebentar...',
-      timeoutMs = 35000,
-      onTimeout = null
-    } = {}) => {
-      if (activeSwalLoadingTimeout) {
-        clearTimeout(activeSwalLoadingTimeout);
-        activeSwalLoadingTimeout = null;
-      }
-
-      const chosenTitle = titleHtml !== undefined ? titleHtml : title;
-      fireOverlaySafeSwal({
-        title: chosenTitle,
-        html: html,
-        allowOutsideClick: false,
-        allowEscapeKey: false,
-        showConfirmButton: false,
-        didOpen: (popup) => {
-          Swal.showLoading();
-          if (timeoutMs > 0) {
-            activeSwalLoadingTimeout = setTimeout(() => {
-              activeSwalLoadingTimeout = null;
-              if (Swal.isVisible()) {
-                Swal.close();
-                fireOverlaySafeSwal({
-                  icon: 'warning',
-                  title: 'Masa Pemuatan Tamat',
-                  text: 'Operasi mengambil masa terlalu lama. Sila semak sambungan internet anda atau muat semula halaman.'
-                });
-              }
-              if (typeof onTimeout === 'function') {
-                try { onTimeout(); } catch (err) { console.error('onTimeout error:', err); }
-              }
-            }, timeoutMs);
-          }
-        }
-      });
-    };
-
-    const updateLoadingStage = (title, html) => {
-      ensureSwalTitleSupport();
-      if (Swal.isVisible()) {
-        const titleVal = typeof title === 'object' && title !== null ? (title.titleHtml || title.title) : title;
-        Swal.update({
-          title: formatSwalTitle(titleVal),
-          html: html
-        });
-      }
-    };
-
-    const closeLoadingDialog = () => {
-      if (activeSwalLoadingTimeout) {
-        clearTimeout(activeSwalLoadingTimeout);
-        activeSwalLoadingTimeout = null;
-      }
-      if (Swal.isVisible()) {
-        Swal.close();
-      }
-    };
-
-    const showConfirmationLoader = ({
-      title = 'Adakah anda pasti?',
-      text = '',
-      html = '',
-      icon = 'warning',
-      confirmButtonText = 'Ya, Teruskan',
-      confirmButtonColor = '#3b82f6',
-      cancelButtonText = 'Batal',
-      cancelButtonColor = '#6b7280',
-      preConfirmAsync = async () => true,
-      successMessage = '',
-      onSuccess = null
-    } = {}) => {
-      return fireOverlaySafeSwal({
-        title: title,
-        text: text,
-        html: html,
-        icon: icon,
-        showCancelButton: true,
-        confirmButtonColor: confirmButtonColor,
-        cancelButtonColor: cancelButtonColor,
-        confirmButtonText: confirmButtonText,
-        cancelButtonText: cancelButtonText,
-        showLoaderOnConfirm: true,
-        allowOutsideClick: () => !Swal.isLoading(),
-        allowEscapeKey: () => !Swal.isLoading(),
-        preConfirm: async () => {
-          try {
-            const res = await preConfirmAsync();
-            return res;
-          } catch (err) {
-            const msg = (err && err.message) ? err.message : String(err || 'Operasi gagal.');
-            Swal.showValidationMessage(msg);
-            return false;
-          }
-        }
-      }).then((result) => {
-        if (result.isConfirmed) {
-          if (successMessage) {
-            fireOverlaySafeSwal({
-              title: 'Berjaya',
-              text: successMessage,
-              icon: 'success',
-              timer: 2000,
-              showConfirmButton: false
-            });
-          }
-          if (typeof onSuccess === 'function') {
-            onSuccess(result.value);
-          }
-        }
-        return result;
-      });
-    };
+    // --- SWEETALERT2 LOADING & OVERLAY UTILITIES (Delegated to SharedSwal) ---
+    const SWAL_OVERLAY_Z_INDEX = window.SWAL_OVERLAY_Z_INDEX || 110000;
+    const formatSwalTitle = window.formatSwalTitle || ((t) => t);
+    const ensureSwalTitleSupport = window.ensureSwalTitleSupport || (() => {});
+    const fireOverlaySafeSwal = window.fireOverlaySafeSwal || ((opts) => Swal.fire(opts));
+    const showImmediateLoading = window.showImmediateLoading || (() => {});
+    const updateLoadingStage = window.updateLoadingStage || (() => {});
+    const closeLoadingDialog = window.closeLoadingDialog || (() => {});
+    const showConfirmationLoader = window.showConfirmationLoader || (() => {});
 
     function ProfilePage() {
       const [userData, setUserData] = useState(null);

@@ -74,6 +74,7 @@
 
   <?!= include('SharedThemeRuntime'); ?>
   <?!= include('SharedErrorHandler'); ?>
+  <?!= include('SharedSwal'); ?>
 
   <!-- Safe JSON injection -->
   <script id="user-data-json"
@@ -203,6 +204,10 @@
 
       // 1. Immediate / Non-Interactive Loading Dialog (Swal.showLoading)
       const showBusyLoading = (title, htmlText = 'Sila tunggu sebentar...') => {
+        if (window.showImmediateLoading) {
+          window.showImmediateLoading({ title, html: htmlText });
+          return;
+        }
         if (!SWAL_READY) return;
         Swal.fire({
           title: title,
@@ -219,6 +224,10 @@
       };
 
       const closeLoadingDialog = () => {
+        if (window.closeLoadingDialog) {
+          window.closeLoadingDialog();
+          return;
+        }
         if (SWAL_READY && Swal.isVisible() && Swal.isLoading()) {
           Swal.close();
         }

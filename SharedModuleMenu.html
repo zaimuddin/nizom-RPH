@@ -8,7 +8,9 @@
         'html[data-nizom-theme="cerah"] .nizom-theme-switcher button[data-theme-key="cerah"],' +
         'html[data-nizom-theme="charcoal"] .nizom-theme-switcher button[data-theme-key="charcoal"],' +
         'html[data-nizom-theme="midnight"] .nizom-theme-switcher button[data-theme-key="midnight"],' +
-        'html[data-nizom-theme="obsidian"] .nizom-theme-switcher button[data-theme-key="obsidian"] { box-shadow: 0 0 0 2px rgba(129, 140, 248, .65), 0 0 0 4px #fff; border-color: #a5b4fc !important; transform: translateY(-1px); filter: saturate(1.08); }';
+        'html[data-nizom-theme="obsidian"] .nizom-theme-switcher button[data-theme-key="obsidian"] { box-shadow: 0 0 0 2px rgba(129, 140, 248, .65), 0 0 0 4px #fff; border-color: #a5b4fc !important; transform: translateY(-1px); filter: saturate(1.08); }' +
+        'html[data-nizom-theme="charcoal"] .module-menu-school-name, html[data-nizom-theme="midnight"] .module-menu-school-name, html[data-nizom-theme="obsidian"] .module-menu-school-name, ' +
+        'body.theme-charcoal .module-menu-school-name, body.theme-midnight .module-menu-school-name, body.theme-obsidian .module-menu-school-name { color: #94a3b8 !important; }';
       document.head.appendChild(themeSwitcherStyle);
     }
 
@@ -128,7 +130,7 @@
         menuRef,
         wrapperClassName = 'flex items-center gap-3 font-inter-header',
         titleClassName = 'text-lg font-black tracking-tight text-gray-800 leading-none',
-        subtitleClassName = 'text-[10px] text-gray-500 font-medium'
+        subtitleClassName = 'text-[10px] text-gray-500 font-medium module-menu-school-name'
       } = options;
 
       const current = getCurrentModule(currentPage, APP_URL);
@@ -255,7 +257,7 @@
 
               <h1 className=${titleClassName}>nizom <span className=${current.accentClass}>${current.label}</span>${current.key.includes('urusnizom') || current.key.includes('profil') ? '' : ' RPH'}</h1>
 
-            <p className=${subtitleClassName}>${schoolName || ''}</p>
+            <p className=${`${subtitleClassName} module-menu-school-name`}>${schoolName || ''}</p>
           </div>
         </div>
       `;
