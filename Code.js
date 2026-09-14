@@ -167,6 +167,8 @@ function doGet(e) {
   var rawClassId = (e && e.parameter && e.parameter.classId) ? decodeRouteParam_(e.parameter.classId) : '';
   var rawDate = (e && e.parameter && e.parameter.date) ? decodeRouteParam_(e.parameter.date) : '';
 
+  var rawFormKey = (e && e.parameter && (e.parameter.formKey || e.parameter.tingkatan || e.parameter.form)) ? decodeRouteParam_(e.parameter.formKey || e.parameter.tingkatan || e.parameter.form) : '';
+
   if (!rawClassId && rawSubject && rawClassName && rawSchedule) {
     rawClassId = rawSubject + '|' + rawClassName + '|' + rawSchedule;
   }
@@ -178,6 +180,8 @@ function doGet(e) {
     className: rawClassName,
     schedule: rawSchedule,
     date: rawDate,
+    formKey: rawFormKey,
+    tingkatan: rawFormKey,
   });
 
   return template

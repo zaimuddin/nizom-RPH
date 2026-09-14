@@ -398,7 +398,7 @@
 </head>
 
 <body class="page-rph page-panitia nizom-theme-scope" data-nizom-page="panitia">
-  <div id="app-config" data-app-url="<?!= appUrl ?>" data-nama-sekolah="<?= namaSekolah ?>" style="display:none;"></div>
+  <div id="app-config" data-app-url="<?!= appUrl ?>" data-nama-sekolah="<?= namaSekolah ?>" data-route-params="<?= encodeURIComponent(typeof routeParams !== 'undefined' ? routeParams : '{}') ?>" style="display:none;"></div>
 
   <?!= include('SharedThemeRuntime'); ?>
   <?!= include('SharedErrorHandler'); ?>
@@ -426,6 +426,42 @@
     const APP_URL = appConfig ? appConfig.getAttribute('data-app-url') : '#';
     const NAMA_SEKOLAH = appConfig ? appConfig.getAttribute('data-nama-sekolah') : '';
     const URL_PROFIL = `${APP_URL}?page=profil`;
+
+    // Deep linking route params
+    const ROUTE_PARAMS = (() => {
+      const cleanParam = (val) => {
+        if (!val) return '';
+        let s = String(val).trim();
+        try {
+          s = decodeURIComponent(s.replace(/\+/g, ' '));
+        } catch (e) {}
+        return s.trim();
+      };
+      try {
+        const raw = appConfig ? appConfig.getAttribute('data-route-params') : '';
+        if (raw) {
+          const parsed = JSON.parse(decodeURIComponent(raw));
+          if (parsed && typeof parsed === 'object') {
+            const formKey = cleanParam(parsed.formKey || parsed.tingkatan || parsed.form);
+            return {
+              subject: cleanParam(parsed.subject),
+              formKey: formKey,
+              tingkatan: formKey,
+            };
+          }
+        }
+      } catch (e) {}
+      try {
+        const sp = new URLSearchParams(window.location.search);
+        const formKey = cleanParam(sp.get('formKey') || sp.get('tingkatan') || sp.get('form'));
+        return {
+          subject: cleanParam(sp.get('subject')),
+          formKey: formKey,
+          tingkatan: formKey,
+        };
+      } catch (e) {}
+      return { subject: '', formKey: '', tingkatan: '' };
+    })();
 
     // --- SWEETALERT2 LOADING & OVERLAY UTILITIES (Dimuatkan daripada SharedSwal.html) ---
 
@@ -2258,19 +2294,19 @@
             if (!domainRes || !domainRes.success) {
               dispatch({ type: 'SET_ERROR', payload: (domainRes && domainRes.error) || 'Gagal memuatkan mata pelajaran.' });
               dispatch({ type: 'SET_SUBJECTS_LOADED', payload: true });
-              if (typeof onDone === 'function') onDone();
+              if (typeof onDone === 'function') onDone([]);
               return;
             }
             const payload = domainRes.data || domainRes || {};
             const list = Array.isArray(payload && payload.subjects) ? payload.subjects : [];
             dispatch({ type: 'SET_SUBJECTS', payload: list });
             dispatch({ type: 'SET_SUBJECTS_LOADED', payload: true });
-            if (typeof onDone === 'function') onDone();
+            if (typeof onDone === 'function') onDone(list);
           },
           (err) => {
             dispatch({ type: 'SET_ERROR', payload: err && err.message ? err.message : String(err) });
             dispatch({ type: 'SET_SUBJECTS_LOADED', payload: true });
-            if (typeof onDone === 'function') onDone();
+            if (typeof onDone === 'function') onDone([]);
           }
         );
       };
@@ -2293,8 +2329,11 @@
         );
       };
 
-      const loadSubjectDetails = (subjectName) => {
-        if (!subjectName) return;
+      const loadSubjectDetails = (subjectName, onDone = null) => {
+        if (!subjectName) {
+          if (typeof onDone === 'function') onDone([]);
+          return;
+        }
 
         dispatch({ type: 'SET_LOADING_SUBJECT', payload: true });
         showImmediateLoading({
@@ -2303,6 +2342,7 @@
           timeoutMs: 30000,
           onTimeout: () => {
             dispatch({ type: 'SET_LOADING_SUBJECT', payload: false });
+            if (typeof onDone === 'function') onDone([]);
           }
         });
 
@@ -2319,6 +2359,7 @@
                 text: (domainRes && domainRes.error) || 'Gagal memuatkan butiran subjek.',
                 icon: 'error'
               });
+              if (typeof onDone === 'function') onDone([]);
               return;
             }
 
@@ -2331,6 +2372,7 @@
 
             // Semakan di background untuk Pengesanan Status Kewujudan Fail Semasa bagi setiap Tingkatan/Tahun
             checkSubjectFilesStatusBackground(subjectName, mapped);
+            if (typeof onDone === 'function') onDone(mapped);
           },
           (err) => {
             closeLoadingDialog();
@@ -2340,6 +2382,7 @@
               text: err && err.message ? err.message : String(err),
               icon: 'error'
             });
+            if (typeof onDone === 'function') onDone([]);
           }
         );
       };
@@ -2389,11 +2432,44 @@
             jawatan: 'Guru',
             tema_ui: 'cerah',
           };
+          const mockSubjects = ['Bahasa Melayu', 'Bahasa Arab'];
           dispatch({ type: 'SET_USER', payload: mockUser });
-          dispatch({ type: 'SET_SUBJECTS', payload: ['Bahasa Melayu', 'Bahasa Arab'] });
+          dispatch({ type: 'SET_SUBJECTS', payload: mockSubjects });
           dispatch({ type: 'SET_SUBJECTS_LOADED', payload: true });
           closeLoadingDialog();
           dispatch({ type: 'SET_LOADING', payload: false });
+
+          const targetSubject = String(ROUTE_PARAMS.subject || '').trim();
+          const targetFormKey = String(ROUTE_PARAMS.formKey || ROUTE_PARAMS.tingkatan || '').trim();
+
+          if (targetSubject) {
+            const matchedSubject = mockSubjects.find(
+              (s) => String(s || '').trim().toLowerCase() === targetSubject.toLowerCase()
+            ) || targetSubject;
+
+            dispatch({ type: 'SET_SELECTED_SUBJECT', payload: matchedSubject });
+
+            loadSubjectDetails(matchedSubject, (mappedForms) => {
+              if (targetFormKey && Array.isArray(mappedForms) && mappedForms.length > 0) {
+                const cleanFormTarget = targetFormKey.toLowerCase();
+                const cleanNumeric = cleanFormTarget.replace(/^(tingkatan|form|tahun)\s*/i, '').trim();
+
+                const matchedForm = mappedForms.find((f) => {
+                  const k = String(f.formKey || '').trim().toLowerCase();
+                  const lbl = String(f.formLabel || '').trim().toLowerCase();
+                  return (
+                    k === cleanFormTarget ||
+                    lbl === cleanFormTarget ||
+                    (cleanNumeric && (k === cleanNumeric || lbl.includes(cleanNumeric)))
+                  );
+                }) || mappedForms[0];
+
+                if (matchedForm) {
+                  handleOpenPerkaraModal(matchedForm.formKey, matchedSubject);
+                }
+              }
+            });
+          }
           return;
         }
 
@@ -2428,9 +2504,41 @@
               'Memuatkan Data Panitia...',
               'Mengambil senarai mata pelajaran dan DSKP...'
             );
-            loadSubjects(() => {
+            loadSubjects((subjectList) => {
               closeLoadingDialog();
               dispatch({ type: 'SET_LOADING', payload: false });
+
+              const targetSubject = String(ROUTE_PARAMS.subject || '').trim();
+              const targetFormKey = String(ROUTE_PARAMS.formKey || ROUTE_PARAMS.tingkatan || '').trim();
+
+              if (targetSubject && Array.isArray(subjectList) && subjectList.length > 0) {
+                const matchedSubject = subjectList.find(
+                  (s) => String(s || '').trim().toLowerCase() === targetSubject.toLowerCase()
+                ) || targetSubject;
+
+                dispatch({ type: 'SET_SELECTED_SUBJECT', payload: matchedSubject });
+
+                loadSubjectDetails(matchedSubject, (mappedForms) => {
+                  if (targetFormKey && Array.isArray(mappedForms) && mappedForms.length > 0) {
+                    const cleanFormTarget = targetFormKey.toLowerCase();
+                    const cleanNumeric = cleanFormTarget.replace(/^(tingkatan|form|tahun)\s*/i, '').trim();
+
+                    const matchedForm = mappedForms.find((f) => {
+                      const k = String(f.formKey || '').trim().toLowerCase();
+                      const lbl = String(f.formLabel || '').trim().toLowerCase();
+                      return (
+                        k === cleanFormTarget ||
+                        lbl === cleanFormTarget ||
+                        (cleanNumeric && (k === cleanNumeric || lbl.includes(cleanNumeric)))
+                      );
+                    }) || mappedForms[0];
+
+                    if (matchedForm) {
+                      handleOpenPerkaraModal(matchedForm.formKey, matchedSubject);
+                    }
+                  }
+                });
+              }
             });
           },
           (err) => {
@@ -2992,14 +3100,15 @@
         dispatch({ type: 'SET_PERKARA_DRAFT', formKey, payload: deepClone(draftBundle) });
       };
 
-      const loadPerkaraJsonForForm = (formKey) => {
-        if (!selectedSubject || !formKey) return;
+      const loadPerkaraJsonForForm = (formKey, subjectOverride = null) => {
+        const targetSubject = subjectOverride || selectedSubject;
+        if (!targetSubject || !formKey) return;
         setPerkaraLoadingState(formKey, true, 'load-json');
         setPerkaraStatus(formKey, 'Memuatkan JSON Butiran Perkara RPH...');
 
         runGAS(
           'apiPanitiaLoadPerkaraJson',
-          [JSON.stringify({ subject: selectedSubject, formKey })],
+          [JSON.stringify({ subject: targetSubject, formKey })],
           (res) => {
             setPerkaraLoadingState(formKey, false);
             const domainRes = unwrapPanitiaRelayResult(res);
@@ -3014,25 +3123,25 @@
               setPerkaraDraftForForm(formKey, payload.bundle);
               const fileMeta = payload.file || {};
               fileMeta.exists = true;
-              fileMeta.subject = selectedSubject;
+              fileMeta.subject = targetSubject;
               fileMeta.formKey = formKey;
               dispatch({ type: 'SET_PERKARA_JSON_META', formKey, payload: fileMeta });
               const sourceMeta = parsePerkaraSourceMeta(payload.bundle);
               if (sourceMeta) {
-                sourceMeta.subject = selectedSubject;
+                sourceMeta.subject = targetSubject;
                 sourceMeta.formKey = formKey;
               }
               dispatch({ type: 'SET_PERKARA_SOURCE_META', formKey, payload: sourceMeta });
               setPerkaraStatus(formKey, 'JSON berjaya dimuatkan.');
             } else {
-              setPerkaraDraftForForm(formKey, buildDefaultPerkaraBundle(selectedSubject, formKey, getCurrentFormItems(formKey), null));
+              setPerkaraDraftForForm(formKey, buildDefaultPerkaraBundle(targetSubject, formKey, getCurrentFormItems(formKey), null));
               dispatch({
                 type: 'SET_PERKARA_JSON_META',
                 formKey,
                 payload: {
                   exists: false,
-                  fileName: buildPerkaraJsonFileName(selectedSubject, formKey),
-                  subject: selectedSubject,
+                  fileName: buildPerkaraJsonFileName(targetSubject, formKey),
+                  subject: targetSubject,
                   formKey: formKey,
                   fileId: null,
                   updatedAt: '',
@@ -3049,8 +3158,9 @@
         );
       };
 
-      const handleOpenPerkaraModal = (formKey) => {
+      const handleOpenPerkaraModal = (formKey, subjectOverride = null) => {
         if (!formKey) return;
+        const targetSubject = subjectOverride || selectedSubject;
         dispatch({ type: 'OPEN_PERKARA_MODAL', formKey });
         setSelectedUploadFile(null);
         setPerkaraUseTextExtraction(false);
@@ -3058,12 +3168,12 @@
 
         const currentDraft = perkaraDraftByForm[formKey];
         const draftSubject = currentDraft && currentDraft[PANITIA_JSON_KEYS.DOC] && currentDraft[PANITIA_JSON_KEYS.DOC][PANITIA_DOC_KEYS.SUBJECT];
-        const isDraftValid = currentDraft && draftSubject && String(draftSubject).toLowerCase() === String(selectedSubject).toLowerCase();
+        const isDraftValid = currentDraft && draftSubject && String(draftSubject).toLowerCase() === String(targetSubject).toLowerCase();
 
         if (!isDraftValid) {
-          setPerkaraDraftForForm(formKey, buildDefaultPerkaraBundle(selectedSubject, formKey, getCurrentFormItems(formKey), null));
+          setPerkaraDraftForForm(formKey, buildDefaultPerkaraBundle(targetSubject, formKey, getCurrentFormItems(formKey), null));
         }
-        loadPerkaraJsonForForm(formKey);
+        loadPerkaraJsonForForm(formKey, targetSubject);
       };
 
       const handleClosePerkaraModal = () => {

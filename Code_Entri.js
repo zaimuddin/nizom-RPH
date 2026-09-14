@@ -385,6 +385,13 @@ function apiGetRPHContext(needSubjectConfig, needWeeksData, weekFilter, clientWe
       );
     }
 
+    var perkaraManifest = {};
+    try {
+      if (typeof panitiaGetPerkaraManifest_ === 'function') {
+        perkaraManifest = panitiaGetPerkaraManifest_() || {};
+      }
+    } catch (manErr) {}
+
     var result = {
       success: true,
       weeks: weeksData, // Akan kosong jika client dah ada (needWeeksData=false)
@@ -395,6 +402,7 @@ function apiGetRPHContext(needSubjectConfig, needWeeksData, weekFilter, clientWe
       subjectConfig: mataPelajaranConfig, // Akan kosong jika client dah ada (needSubjectConfig=false)
       weekVersion: weekVersion,
       weekValue: effectiveWeekVal,
+      perkaraManifest: perkaraManifest,
     };
 
     // IMPORTANT: JSON-safe conversion to prevent client-side serialization failures
@@ -739,16 +747,24 @@ function apiGetWeeklyRPH(weekValue, clientVersion) {
       return { success: false, error: 'Tiada parameter minggu dibekalkan.' };
     }
 
+    var perkaraManifest = {};
+    try {
+      if (typeof panitiaGetPerkaraManifest_ === 'function') {
+        perkaraManifest = panitiaGetPerkaraManifest_() || {};
+      }
+    } catch (manErr) {}
+
     var cached = getCachedWeeklyRPH(email, weekValue);
     if (cached.found) {
       if (clientVersion && String(clientVersion) === String(cached.version)) {
-        return { success: true, notModified: true, version: cached.version };
+        return { success: true, notModified: true, version: cached.version, perkaraManifest: perkaraManifest };
       }
       return {
         success: true,
         notModified: false,
         version: cached.version,
         rphEntries: cached.rphEntries,
+        perkaraManifest: perkaraManifest,
       };
     }
 
@@ -805,6 +821,7 @@ function apiGetWeeklyRPH(weekValue, clientVersion) {
       notModified: false,
       version: newVer,
       rphEntries: weekRphEntries,
+      perkaraManifest: perkaraManifest,
     };
   } catch (err) {
     Logger.log('ERROR: apiGetWeeklyRPH failed: ' + err.toString());

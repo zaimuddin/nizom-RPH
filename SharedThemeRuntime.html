@@ -77,7 +77,16 @@
         return 'cerah';
       }
 
-      styleNode.textContent = cssText;
+      var hoverOverrides = '\n/* Hover Overrides — Pastikan kelas hover/group-hover bertukar warna putih tanpa disekat oleh utility !important tema */\n' +
+        'body.nizom-theme-scope [class*="hover:text-white"]:hover, ' +
+        'body.nizom-theme-scope [class*="hover:text-white"]:hover *, ' +
+        'body.nizom-theme-scope [class*="group-hover:text-white"]:hover, ' +
+        'body.nizom-theme-scope .group:hover [class*="group-hover:text-white"], ' +
+        'body.nizom-theme-scope .group:hover [class*="group-hover:text-white"] *, ' +
+        'body.nizom-theme-scope .btn-panitia-update:hover, ' +
+        'body.nizom-theme-scope button.btn-panitia-update:hover { color: #ffffff !important; }\n';
+
+      styleNode.textContent = cssText + hoverOverrides;
       // Keep theme style at the end of <head> so overrides win against deferred style injections.
       if (styleNode.parentNode === document.head) {
         document.head.appendChild(styleNode);

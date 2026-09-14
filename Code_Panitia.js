@@ -662,6 +662,66 @@ function panitiaGetPerkaraJsonFolderAsOwner_() {
   return folder;
 }
 
+var PANITIA_PERKARA_MANIFEST_KEY = 'PANITIA_PERKARA_MANIFEST';
+
+function panitiaNormalizeManifestKey_(subject, formKey) {
+  var s = String(subject || '').trim().toLowerCase().replace(/\s+/g, '_');
+  var f = String(formKey || '').trim().toLowerCase().replace(/\s+/g, '_');
+  return s + '|' + f;
+}
+
+function panitiaGetPerkaraManifest_() {
+  try {
+    var cached = CacheService.getScriptCache().get(PANITIA_PERKARA_MANIFEST_KEY);
+    if (cached) {
+      return JSON.parse(cached);
+    }
+  } catch (e) {}
+
+  try {
+    var props = PropertiesService.getScriptProperties();
+    var raw = props.getProperty(PANITIA_PERKARA_MANIFEST_KEY);
+    if (raw) {
+      try {
+        CacheService.getScriptCache().put(PANITIA_PERKARA_MANIFEST_KEY, raw, 21600);
+      } catch (cErr) {}
+      return JSON.parse(raw);
+    }
+  } catch (pErr) {}
+
+  return {};
+}
+
+function panitiaSetPerkaraManifestCache_(manifest) {
+  if (!manifest || typeof manifest !== 'object') return;
+  var jsonStr = JSON.stringify(manifest);
+  try {
+    PropertiesService.getScriptProperties().setProperty(PANITIA_PERKARA_MANIFEST_KEY, jsonStr);
+  } catch (pErr) {}
+  try {
+    CacheService.getScriptCache().put(PANITIA_PERKARA_MANIFEST_KEY, jsonStr, 21600);
+  } catch (cErr) {}
+}
+
+function panitiaUpdatePerkaraManifestAsOwner_(subject, formKey, updatedAt, isDeleted) {
+  try {
+    var manifest = panitiaGetPerkaraManifest_() || {};
+    var key = panitiaNormalizeManifestKey_(subject, formKey);
+
+    if (isDeleted) {
+      delete manifest[key];
+    } else {
+      manifest[key] = updatedAt || new Date().toISOString();
+    }
+
+    panitiaSetPerkaraManifestCache_(manifest);
+    return manifest;
+  } catch (err) {
+    Logger.log('panitiaUpdatePerkaraManifestAsOwner_ error: ' + err);
+    return {};
+  }
+}
+
 function panitiaDeleteFilesByNameInFolder_(folder, fileName) {
   var files = folder.getFilesByName(fileName);
   var deletedCount = 0;
@@ -1021,6 +1081,17 @@ function panitiaListPerkaraFilesAsOwner_(actorUser) {
     return String(a.fileName).localeCompare(String(b.fileName));
   });
 
+  // Segarkan manifest dalam ScriptProperties dan CacheService
+  try {
+    var manifest = {};
+    items.forEach(function (info) {
+      if (info.subject && info.formKey) {
+        manifest[panitiaNormalizeManifestKey_(info.subject, info.formKey)] = info.updatedAt;
+      }
+    });
+    panitiaSetPerkaraManifestCache_(manifest);
+  } catch (mErr) {}
+
   return {
     success: true,
     data: {
@@ -1065,11 +1136,15 @@ function panitiaSavePerkaraBundleAsOwner_(payload, actorUser) {
 
   var blob = Utilities.newBlob(JSON.stringify(normalizedBundle, null, 2), 'application/json', fileName);
   var file = folder.createFile(blob);
+  var fileInfo = panitiaCollectPerkaraFileInfo_(file);
+
+  // Kemas kini tarikh fail terkini dalam manifest
+  panitiaUpdatePerkaraManifestAsOwner_(subject, formKey, fileInfo.updatedAt, false);
 
   return {
     success: true,
     data: {
-      file: panitiaCollectPerkaraFileInfo_(file),
+      file: fileInfo,
       bundle: normalizedBundle,
     },
     error: null,
@@ -1142,6 +1217,9 @@ function panitiaDeletePerkaraJsonAsOwner_(payload, actorUser) {
   var fileName = panitiaNormalizeText_(payload && payload.fileName) || panitiaBuildPerkaraFileName_(subject, formKey);
   var folder = panitiaGetPerkaraJsonFolderAsOwner_();
   var deleted = panitiaDeleteFilesByNameInFolder_(folder, fileName);
+
+  // Padam entri daripada manifest
+  panitiaUpdatePerkaraManifestAsOwner_(subject, formKey, null, true);
 
   return {
     success: true,
@@ -1579,6 +1657,18 @@ function apiPanitiaCheckSubjectFilesStatus(payloadJson) {
   try {
     var payload = panitiaParsePayloadJson_(payloadJson);
     return panitiaRelayOwnerOperation_('PANITIA_CHECK_SUBJECT_FILES_STATUS', payload);
+  } catch (error) {
+    return panitiaFail_(error.toString());
+  }
+}
+
+function apiPanitiaGetPerkaraManifest() {
+  try {
+    return {
+      success: true,
+      data: panitiaGetPerkaraManifest_(),
+      error: null,
+    };
   } catch (error) {
     return panitiaFail_(error.toString());
   }

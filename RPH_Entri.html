@@ -2037,6 +2037,17 @@
     [data-nizom-theme="obsidian"] .module-menu-school-name {
       color: #94a3b8 !important;
     }
+
+    /* Hover Overrides — Pastikan sebarang butang atau elemen dengan hover:text-white / btn-panitia-update bertukar putih semasa hover */
+    body.nizom-theme-scope [class*="hover:text-white"]:hover,
+    body.nizom-theme-scope [class*="hover:text-white"]:hover *,
+    body.nizom-theme-scope [class*="group-hover:text-white"]:hover,
+    body.nizom-theme-scope .group:hover [class*="group-hover:text-white"],
+    body.nizom-theme-scope .group:hover [class*="group-hover:text-white"] *,
+    body.nizom-theme-scope .btn-panitia-update:hover,
+    body.nizom-theme-scope button.btn-panitia-update:hover {
+      color: #ffffff !important;
+    }
   </style>
 </head>
 
@@ -2307,6 +2318,9 @@
         case 'SET_PERKARA_JSON_ERRORS':
           return { ...state, perkaraJsonErrors: action.payload || {} };
 
+        case 'SET_PERKARA_MANIFEST':
+          return { ...state, perkaraManifest: { ...state.perkaraManifest, ...(action.payload || {}) } };
+
         case 'SET_SIDEBAR_ROWS':
           return { ...state, sidebarRows: action.payload };
 
@@ -2492,6 +2506,7 @@
       perkaraJsonBundleMap: {},
       perkaraJsonLoadingKey: '',
       perkaraJsonErrors: {},
+      perkaraManifest: {},
       columnMaxWidth: (() => {
         try {
           return localStorage.getItem('nRPH_col_width') || 'Maksimum';
@@ -2546,6 +2561,7 @@
     const IconColumnWidth = ({ size = 16, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><path d="M9 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h4" /><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" /><path d="m8 12 8 0" /><path d="m13 9 3 3-3 3" /><path d="m11 15-3-3 3-3" /></svg>`;
     const IconFontSize = ({ size = 16, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><path d="M4 19V7a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v12" /><path d="M4 13h8" /><path d="M16 19v-7a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v7" /><path d="M16 15h6" /></svg>`;
     const IconChevronsUpDown = ({ size = 14, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><path d="m7 15 5 5 5-5" /><path d="m7 9 5-5 5 5" /></svg>`;
+    const IconPanitia = ({ size = 15, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" /><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" /><path d="m16 12 2 2 4-4" /></svg>`;
 
     // --- 2. DATA STATIK ---
     const columnWidthOptions = [
@@ -2617,6 +2633,32 @@
       const cleanSubject = String(subject || '').trim().toLowerCase().replace(/\s+/g, '_');
       const cleanForm = String(formKey || '').trim().toLowerCase().replace(/\s+/g, '_');
       return `${PERKARA_JSON_CACHE_PREFIX}${cleanSubject}_${cleanForm}`;
+    };
+
+    const getPerkaraManifestKey = (subject, formKey) => {
+      const cleanSubject = String(subject || '').trim().toLowerCase().replace(/\s+/g, '_');
+      const cleanForm = String(formKey || '').trim().toLowerCase().replace(/\s+/g, '_');
+      return `${cleanSubject}|${cleanForm}`;
+    };
+
+    const isPerkaraCacheFresh = (cached, subject, formKey, manifest) => {
+      if (!cached || !isValidPerkaraBundle(cached.bundle)) return false;
+      if (!manifest || typeof manifest !== 'object' || Object.keys(manifest).length === 0) {
+        // Jika manifest belum dimuatkan, percayai cache tempatan selagi belum luput
+        return true;
+      }
+      const manifestKey = getPerkaraManifestKey(subject, formKey);
+      const serverUpdatedAt = manifest[manifestKey];
+      if (!serverUpdatedAt) {
+        // Fail tidak wujud dalam manifest server; jika ada dalam cache ia mungkin fail lama/dipadam
+        return false;
+      }
+      const localUpdatedAt = cached.file && cached.file.updatedAt;
+      if (localUpdatedAt && serverUpdatedAt && String(localUpdatedAt).trim() !== String(serverUpdatedAt).trim()) {
+        console.log(`[Perkara Cache] Cache basi dikesan bagi ${manifestKey}: lokal=${localUpdatedAt}, server=${serverUpdatedAt}`);
+        return false;
+      }
+      return true;
     };
 
     const normalizePerkaraLookupLabel = (value) =>
@@ -3388,8 +3430,8 @@
       `;
     }
 
-    // DIKEMASKINI: MultiSelectTransfer Menggunakan Font Global Mengikut Group Bahasa, Menyokong itemFontSize & Memadankan Teks Sedia Ada
-    function MultiSelectTransfer({ options, existingItems = [], onTransfer, onAddImageItem = null, placeholder = "Pilih...", variant = "default", disabled = false, languageMeta = null, itemFontSize = null }) {
+    // DIKEMASKINI: MultiSelectTransfer Menggunakan Font Global Mengikut Group Bahasa, Menyokong itemFontSize, Memadankan Teks Sedia Ada & Butang KEMASKINI ke Panitia
+    function MultiSelectTransfer({ options, existingItems = [], onTransfer, onAddImageItem = null, placeholder = "Pilih...", variant = "default", disabled = false, languageMeta = null, itemFontSize = null, subject = '', formKey = '' }) {
       const [isOpen, setIsOpen] = useState(false);
       const [selectedTemp, setSelectedTemp] = useState([]);
       const initialMatchedSetRef = useRef(new Set());
@@ -3402,16 +3444,50 @@
       const menuTextAlignClass = isMenuRTL ? 'text-right' : 'text-left';
       const menuFontStyle = isMenuRTL ? { fontFamily: 'Calibri, "Segoe UI", sans-serif' } : undefined;
 
+      const handleOpenPanitia = (e) => {
+        if (e) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+        const targetSubject = String(subject || '').trim();
+        const targetFormKey = String(formKey || '').trim();
+
+        if (!targetSubject || !targetFormKey) {
+          if (window.Swal) {
+            window.Swal.fire({
+              title: 'Makluman',
+              text: 'Sila pastikan kelas dan mata pelajaran telah dipilih untuk mengemaskini butiran panitia.',
+              icon: 'info',
+              confirmButtonColor: '#0d9488',
+              confirmButtonText: 'Faham',
+              zIndex: 110000,
+            });
+          }
+          return;
+        }
+
+        const panitiaUrl = `${APP_URL}?page=panitia&subject=${encodeURIComponent(targetSubject)}&tingkatan=${encodeURIComponent(targetFormKey)}&formKey=${encodeURIComponent(targetFormKey)}`;
+        window.open(panitiaUrl, '_blank');
+      };
+
       const isPerkaraLoadingMenu = Boolean(
         options &&
         ((typeof options === 'object' && !Array.isArray(options) && options[PERKARA_LOADING_SYMBOL]) ||
          (Array.isArray(options) && options.length > 0 && options[0] === perkaraLoadingDropdownOptions[0]))
       );
 
+      const isDefaultDropdownMenu = Boolean(
+        options &&
+        ((typeof options === 'object' && !Array.isArray(options) && options[DEFAULT_DROPDOWN_SYMBOL]) ||
+         (Array.isArray(options) && options.length === defaultDropdownOptions.length && options[0] === defaultDropdownOptions[0]))
+      );
+
+      const isConfirmDisabled = isPerkaraLoadingMenu || isDefaultDropdownMenu;
+
       const extractAllOptions = (opts) => {
         if (!opts) return [];
-        if (typeof opts === 'object' && !Array.isArray(opts) && opts[PERKARA_LOADING_SYMBOL]) return [];
-        if (Array.isArray(opts) && opts.length > 0 && opts[0] === perkaraLoadingDropdownOptions[0]) return [];
+        if (typeof opts === 'object' && !Array.isArray(opts) && (opts[PERKARA_LOADING_SYMBOL] || opts[DEFAULT_DROPDOWN_SYMBOL])) return [];
+        if (Array.isArray(opts) && opts.length > 0 && (opts[0] === perkaraLoadingDropdownOptions[0] || opts[0] === defaultDropdownOptions[0])) return [];
         if (Array.isArray(opts)) {
           if (opts.length > 0 && Array.isArray(opts[0]) && opts[0].length === 2 && typeof opts[0][0] === 'string') {
             return opts.flatMap(([_, items]) => Array.isArray(items) ? items : (items ? [items] : []));
@@ -3721,7 +3797,7 @@
         `;
       };
 
-      const dropdownMenu = isOpen ? createPortal(html`<div id=${`multiselect-portal-${containerRef.current?.id}`} className=${`absolute z-[9999] bg-white border-2 border-gray-300 rounded-lg shadow-xl overflow-y-auto custom-scrollbar ${menuTextAlignClass}`} style=${{ top: coords.top, left: coords.left, width: coords.width, maxHeight: maxHeightStr, ...(menuFontStyle || {}) }} > <div className="sticky top-0 bg-gray-50/95 backdrop-blur-xs border-b border-gray-200 px-3 py-2 flex items-center justify-between z-10"> <span className=${`text-xs font-bold text-gray-500 uppercase tracking-wider ${menuTextAlignClass}`}>Pilih & Tambah</span> <div className="flex items-center gap-1.5"> ${variant === 'floating' && onAddImageItem && html`<button type="button" onClick=${(e) => { e.preventDefault(); e.stopPropagation(); onAddImageItem(); }} className="w-7 h-7 flex items-center justify-center rounded-md border border-indigo-200 bg-indigo-50 text-indigo-600 hover:bg-indigo-600 hover:text-white hover:border-indigo-600 hover:shadow-md hover:scale-105 active:scale-95 transition-all duration-200 cursor-pointer group" title="Tambah item imej"><${IconImage} size=${15} className="group-hover:scale-110 transition-transform duration-200" /></button>`} <button type="button" onClick=${(e) => { e.preventDefault(); e.stopPropagation(); onTransfer([""]); }} className="w-14 h-7 flex items-center justify-center rounded-md border border-blue-200 bg-blue-50 text-blue-600 hover:bg-blue-600 hover:text-white hover:border-blue-600 hover:shadow-md hover:scale-105 active:scale-95 transition-all duration-200 cursor-pointer group" title="Tambah Kotak Kosong"><${IconTextbox} size=${15} className="group-hover:scale-110 transition-transform duration-200" /></button> <button type="button" onClick=${isPerkaraLoadingMenu ? undefined : handleConfirm} disabled=${isPerkaraLoadingMenu} className=${`w-7 h-7 flex items-center justify-center rounded-full border transition-all duration-200 ${isPerkaraLoadingMenu ? 'border-gray-200 bg-gray-100 text-gray-400 cursor-not-allowed' : 'border-emerald-500 bg-emerald-50 text-emerald-600 hover:bg-emerald-700 hover:text-white hover:border-emerald-600 hover:shadow-md hover:scale-105 active:scale-95 cursor-pointer group'}`} title=${isPerkaraLoadingMenu ? 'Sedang memuatkan butiran...' : 'Sahkan Pilihan'}><${IconCheck} size=${15} className=${`stroke-[2.5] ${isPerkaraLoadingMenu ? '' : 'group-hover:scale-110 transition-transform duration-200'}`} /></button> </div> </div> ${renderItems()} </div>`, document.body) : null;
+      const dropdownMenu = isOpen ? createPortal(html`<div id=${`multiselect-portal-${containerRef.current?.id}`} className=${`absolute z-[9999] bg-white border-2 border-gray-300 rounded-lg shadow-xl overflow-y-auto custom-scrollbar ${menuTextAlignClass}`} style=${{ top: coords.top, left: coords.left, width: coords.width, maxHeight: maxHeightStr, ...(menuFontStyle || {}) }} > <div className="sticky top-0 bg-gray-50/95 backdrop-blur-xs border-b border-gray-200 px-3 py-2 flex items-center justify-between gap-1.5 z-10"> <span className=${`text-xs font-bold text-gray-500 uppercase tracking-wider shrink-0 ${menuTextAlignClass}`}>Pilih & Tambah</span> ${variant === 'sidebar' ? html`<button type="button" onClick=${handleOpenPanitia} className="btn-panitia-update w-7 h-7 flex items-center justify-center rounded-md border border-teal-300 bg-teal-50 text-teal-700 hover:bg-gradient-to-tr hover:from-teal-600 hover:via-cyan-600 hover:to-emerald-500 hover:text-white hover:border-transparent hover:shadow-md hover:shadow-teal-500/25 hover:scale-110 active:scale-95 transition-all duration-200 cursor-pointer shrink-0 group" title="Buka Editor Butiran Perkara RPH (nizom Panitia RPH) dalam tetingkap baharu"><${IconPanitia} size=${15} className="group-hover:scale-110 transition-transform duration-200" /></button>` : html`<button type="button" onClick=${handleOpenPanitia} className="btn-panitia-update px-2.5 py-1 rounded-md text-[10px] font-black uppercase tracking-wider text-teal-800 bg-teal-50 border border-teal-300 hover:bg-gradient-to-r hover:from-teal-600 hover:via-cyan-600 hover:to-emerald-500 hover:text-white hover:border-transparent hover:shadow-md hover:shadow-teal-500/25 hover:scale-105 active:scale-95 transition-all duration-200 cursor-pointer shrink-0" title="Buka Editor Butiran Perkara RPH (nizom Panitia RPH) dalam tetingkap baharu">KEMASKINI</button>`} <div className="flex items-center gap-1.5 shrink-0"> ${variant === 'floating' && onAddImageItem && html`<button type="button" onClick=${(e) => { e.preventDefault(); e.stopPropagation(); onAddImageItem(); }} className="w-7 h-7 flex items-center justify-center rounded-md border border-indigo-200 bg-indigo-50 text-indigo-600 hover:bg-indigo-600 hover:text-white hover:border-indigo-600 hover:shadow-md hover:scale-105 active:scale-95 transition-all duration-200 cursor-pointer group" title="Tambah Item Imej"><${IconImage} size=${15} className="group-hover:scale-110 transition-transform duration-200" /></button>`} <button type="button" onClick=${(e) => { e.preventDefault(); e.stopPropagation(); onTransfer([""]); }} className="w-14 h-7 flex items-center justify-center rounded-md border border-blue-200 bg-blue-50 text-blue-600 hover:bg-blue-600 hover:text-white hover:border-blue-600 hover:shadow-md hover:scale-105 active:scale-95 transition-all duration-200 cursor-pointer group" title="Tambah Kotak Kosong"><${IconTextbox} size=${15} className="group-hover:scale-110 transition-transform duration-200" /></button> <button type="button" onClick=${isConfirmDisabled ? undefined : handleConfirm} disabled=${isConfirmDisabled} className=${`w-7 h-7 flex items-center justify-center rounded-full border transition-all duration-200 ${isConfirmDisabled ? 'border-gray-200 bg-gray-100 text-gray-400 cursor-not-allowed' : 'border-emerald-500 bg-emerald-50 text-emerald-600 hover:bg-emerald-700 hover:text-white hover:border-emerald-600 hover:shadow-md hover:scale-105 active:scale-95 cursor-pointer group'}`} title=${isPerkaraLoadingMenu ? 'Sedang memuatkan butiran...' : (isDefaultDropdownMenu ? 'Tiada butiran perkara untuk dipilih' : 'Sahkan Pilihan')}><${IconCheck} size=${15} className=${`stroke-[2.5] ${isConfirmDisabled ? '' : 'group-hover:scale-110 transition-transform duration-200'}`} /></button> </div> </div> ${renderItems()} </div>`, document.body) : null;
       if (variant === 'floating') { return html`<div ref=${containerRef} id=${uniqueId.current} className="absolute top-0 right-0 z-10 floating-plus-btn"> <button onClick=${() => !disabled && (isOpen ? handleDismiss() : handleOpen())} disabled=${disabled} className=${`p-1.5 rounded shadow-sm transition-all ${disabled ? 'bg-gray-200 text-gray-400 cursor-not-allowed' : 'bg-green-100 text-green-700 hover:bg-green-200'}`} title=${disabled ? "Tidak aktif" : "Tambah butiran"} > <${IconPlus} size=${16} /> </button> ${dropdownMenu} </div>`; }
       if (variant === 'sidebar') { return html`<div ref=${containerRef} id=${uniqueId.current}> <button onClick=${() => !disabled && (isOpen ? handleDismiss() : handleOpen())} disabled=${disabled} className=${`p-1.5 bg-green-100 text-green-700 rounded hover:bg-green-200 transition-colors border border-green-300 ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`} title="Tambah Baris" > <${IconPlus} size=${14} /> </button> ${dropdownMenu} </div>`; }
       return html`<div ref=${containerRef} id=${uniqueId.current} className="relative w-full mb-2"> <button onClick=${() => !disabled && (isOpen ? handleDismiss() : handleOpen())} disabled=${disabled} className=${`w-full px-3 py-2 border border-gray-300 hover:border-blue-400 rounded-lg bg-white text-left text-sm flex items-center justify-between gap-2 shadow-sm transition-all ${disabled ? 'bg-gray-100 cursor-not-allowed' : ''}`} > <span className="text-gray-500 italic truncate">${placeholder}</span> <${IconChevronDown} size=${16} className="text-gray-400" /> </button> ${dropdownMenu} </div>`;
@@ -5383,7 +5459,7 @@
         mergeTargetIndex, isMerging, showVoiceModal, voiceTargetIndex, isVoiceProcessing,
         unsavedChanges, isSwitchingContext,
         imageDataUrlMap, showImageModal, isImageModalLoading, isImageUploading,
-        imageCropSource, imageModalTarget, perkaraJsonBundleMap, perkaraJsonLoadingKey, perkaraJsonErrors,
+        imageCropSource, imageModalTarget, perkaraJsonBundleMap, perkaraJsonLoadingKey, perkaraJsonErrors, perkaraManifest,
         columnMaxWidth, textareaFontSize
       } = state;
 
@@ -5585,13 +5661,16 @@
 
           const cacheKey = getPerkaraJsonCacheKey(subject, formKey);
           const cached = getWithExpiry(cacheKey);
-          if (cached && isValidPerkaraBundle(cached.bundle)) {
+          if (cached && isPerkaraCacheFresh(cached, subject, formKey, perkaraManifest)) {
             const cachedOptions = resolvePerkaraOptionsMap(cached.bundle);
-            console.log('[Perkara JSON] Loaded from cache:', cacheKey);
+            console.log('[Perkara JSON] Loaded from cache (fresh):', cacheKey);
             console.log('[Perkara JSON] Bundle keys:', Object.keys(cachedOptions || {}));
             dispatch({ type: 'MERGE_PERKARA_JSON_BUNDLE_MAP', payload: { [currentPerkaraJsonKey]: cached.bundle } });
             clearPerkaraJsonError(currentPerkaraJsonKey);
             return;
+          } else if (cached) {
+            console.log('[Perkara JSON] Cache basi disingkirkan:', cacheKey);
+            try { localStorage.removeItem(cacheKey); } catch (e) {}
           }
 
           console.log('[Perkara JSON] Cache miss, fetching from server:', subject, formKey);
@@ -5650,7 +5729,102 @@
         return () => {
           cancelled = true;
         };
-      }, [currentClassOption && currentClassOption.subject, currentClassOption && currentClassOption.class, currentPerkaraJsonKey]);
+      }, [currentClassOption && currentClassOption.subject, currentClassOption && currentClassOption.class, currentPerkaraJsonKey, perkaraManifest]);
+
+      // --- ENJIN PEMUATAN LATAR BELAKANG (BACKGROUND PRE-FETCHING) ---
+      const prefetchPerkaraBundlesForWeek = (classOpts, activeKey = null, manifest = null, bundleMap = null) => {
+        if (!Array.isArray(classOpts) || classOpts.length === 0) return;
+
+        const effectiveManifest = manifest || perkaraManifest || {};
+        const effectiveBundleMap = bundleMap || perkaraJsonBundleMap || {};
+
+        // 1. Dapatkan pasangan unik (subject, formKey) bagi semua kelas minggu semasa
+        const pairsMap = new Map();
+        classOpts.forEach(opt => {
+          const subject = String(opt.subject || '').trim();
+          const className = String(opt.class || '').trim();
+          const formKey = extractFormFromClassName(className) || className;
+          if (subject && formKey && subject !== 'Tiada') {
+            const key = `${subject}|${formKey}`;
+            if (!pairsMap.has(key)) {
+              pairsMap.set(key, { subject, formKey, key });
+            }
+          }
+        });
+
+        const allPairs = Array.from(pairsMap.values());
+        if (allPairs.length === 0) return;
+
+        const bundlesToHydrate = {};
+        const pairsToFetch = [];
+
+        // 2. Semak cache tempatan (localStorage) terlebih dahulu
+        allPairs.forEach(pair => {
+          if (effectiveBundleMap[pair.key] && isValidPerkaraBundle(effectiveBundleMap[pair.key])) {
+            return;
+          }
+
+          const cacheKey = getPerkaraJsonCacheKey(pair.subject, pair.formKey);
+          const cached = getWithExpiry(cacheKey);
+
+          if (cached && isPerkaraCacheFresh(cached, pair.subject, pair.formKey, effectiveManifest)) {
+            bundlesToHydrate[pair.key] = cached.bundle;
+            console.log('[Perkara Prefetch] Hidrat dari cache lokal:', pair.key);
+          } else {
+            if (cached) {
+              console.log('[Perkara Prefetch] Menyingkirkan cache basi bagi:', pair.key);
+              try { localStorage.removeItem(cacheKey); } catch (e) {}
+            }
+            if (pair.key !== activeKey) {
+              pairsToFetch.push(pair);
+            }
+          }
+        });
+
+        // Hidratkan serta-merta bundle yang sah dari cache tempatan ke memori (0ms)
+        if (Object.keys(bundlesToHydrate).length > 0) {
+          dispatch({ type: 'MERGE_PERKARA_JSON_BUNDLE_MAP', payload: bundlesToHydrate });
+        }
+
+        // 3. Pemuatan senyap di latar belakang secara tertunda (staggered) bagi fail yang belum ada
+        if (pairsToFetch.length > 0) {
+          console.log('[Perkara Prefetch] Memulakan pemuatan latar belakang untuk:', pairsToFetch.map(p => p.key));
+
+          let qIdx = 0;
+          const fetchNext = async () => {
+            if (qIdx >= pairsToFetch.length) return;
+            const target = pairsToFetch[qIdx++];
+
+            try {
+              const res = await runGASPromise('apiPanitiaLoadPerkaraJson', [JSON.stringify({ subject: target.subject, formKey: target.formKey })]);
+              let resultData = res;
+              if (res && res.data && res.data.data) resultData = res.data.data;
+              else if (res && res.data) resultData = res.data;
+
+              if (resultData && resultData.found && isValidPerkaraBundle(resultData.bundle)) {
+                const cacheKey = getPerkaraJsonCacheKey(target.subject, target.formKey);
+                setWithExpiry(cacheKey, { bundle: resultData.bundle, file: resultData.file || null });
+                dispatch({ type: 'MERGE_PERKARA_JSON_BUNDLE_MAP', payload: { [target.key]: resultData.bundle } });
+                console.log('[Perkara Prefetch] ✓ Berjaya dimuatkan di latar belakang:', target.key);
+              }
+            } catch (err) {
+              console.warn('[Perkara Prefetch] Ralat memuatkan di latar belakang bagi:', target.key, err);
+            }
+
+            // Jeda 400ms antara panggilan server seterusnya supaya tidak membebankan rangkaian
+            setTimeout(fetchNext, 400);
+          };
+
+          setTimeout(fetchNext, 600);
+        }
+      };
+
+      // Cetuskan pemuatan latar belakang apabila classOptions atau selectedWeek berubah
+      useEffect(() => {
+        if (Array.isArray(classOptions) && classOptions.length > 0 && !isLoading && !isSwitchingContext) {
+          prefetchPerkaraBundlesForWeek(classOptions, currentPerkaraJsonKey, perkaraManifest, perkaraJsonBundleMap);
+        }
+      }, [classOptions, selectedWeek]);
 
       // --- FETCH USER DATA & RPH CONTEXT (Kekal Sama) ---
       useEffect(() => {
@@ -6633,6 +6807,9 @@
         if (ctx.weekVersion) {
           currentWeekVersionRef.current = ctx.weekVersion;
         }
+        if (ctx.perkaraManifest && typeof ctx.perkaraManifest === 'object') {
+          dispatch({ type: 'SET_PERKARA_MANIFEST', payload: ctx.perkaraManifest });
+        }
         dispatch({ type: 'SET_REPLACEMENT_DAYS', payload: ctx.replacementDays || [] });
         dispatch({ type: 'SET_MATA_PELAJARAN_DATA', payload: finalConfig });
 
@@ -6656,6 +6833,11 @@
             setTimeout(() => {
               dispatch({ type: 'SET_LOADING', payload: false });
               closeLoadingDialog();
+
+              // Pemuatan Latar Belakang (Background Pre-fetch) untuk semua kelas/subjek minggu ini
+              setTimeout(() => {
+                prefetchPerkaraBundlesForWeek(clsOpts, finalClassId, ctx.perkaraManifest || perkaraManifest, perkaraJsonBundleMap);
+              }, 400);
 
               // Jika ada ROUTE_PARAMS.date, fokus/skrol ke lajur berkenaan
               if (ROUTE_PARAMS && ROUTE_PARAMS.date) {
@@ -8674,6 +8856,9 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
                   if (ctx.weekVersion) {
                     currentWeekVersionRef.current = ctx.weekVersion;
                   }
+                  if (ctx.perkaraManifest && typeof ctx.perkaraManifest === 'object') {
+                    dispatch({ type: 'SET_PERKARA_MANIFEST', payload: ctx.perkaraManifest });
+                  }
 
                   // 1. Tentukan senarai minggu yang sah (Fallback ke state.weeks atau localStorage jika server pulangkan kosong)
                   const effectiveWeeks = (ctx.weeks && Array.isArray(ctx.weeks) && ctx.weeks.length > 0)
@@ -8746,6 +8931,11 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
                   setTimeout(() => {
                     closeLoadingDialog();
                     dispatch({ type: 'SET_IS_SWITCHING_CONTEXT', payload: false });
+
+                    // Background Pre-fetch untuk kelas-kelas dalam minggu baharu
+                    if (filteredOpts && filteredOpts.length > 0) {
+                      prefetchPerkaraBundlesForWeek(filteredOpts, nextClassId, ctx.perkaraManifest || perkaraManifest, perkaraJsonBundleMap);
+                    }
                   }, 250);
                 }
               })
@@ -9958,7 +10148,15 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
                             <${IconEdit} size=${14} />
                           </button>
                           <span className="sidebar-perkara-title text-xs font-black uppercase tracking-widest text-center flex-1">PERKARA</span>
-                          <${MultiSelectTransfer} options=${groupedSidebarOptions} existingItems=${sidebarRows || []} onTransfer=${handleAddSidebarRows} variant="sidebar" disabled=${isProcessingAny} />
+                          <${MultiSelectTransfer}
+                            options=${groupedSidebarOptions}
+                            existingItems=${sidebarRows || []}
+                            onTransfer=${handleAddSidebarRows}
+                            variant="sidebar"
+                            disabled=${isProcessingAny}
+                            subject=${currentClassOption ? currentClassOption.subject : ''}
+                            formKey=${currentClassOption ? (extractFormFromClassName(currentClassOption.class) || currentClassOption.class) : ''}
+                          />
                         </div>
                         <div className=${`flex gap-2 justify-center transition-all duration-300 ${isSidebarEditMode ? 'opacity-100 max-h-8' : 'opacity-0 max-h-0 overflow-hidden pointer-events-none'}`}>
                           <button onClick=${moveSidebarRowsUp} className="btn-sidebar-move px-2 py-0.5 text-gray-600 hover:text-blue-600 text-[10px] font-bold uppercase hover:bg-gray-200 rounded border border-gray-300 shadow-xs" disabled=${isProcessingAny}>NAIK</button>
@@ -10051,9 +10249,19 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
                         return html`
                         <td key=${colIndex} data-col-date=${col.fullDate || ''} className=${`border-b-2 border-r-2 border-gray-300 p-2 align-top transition-colors duration-300 min-w-[300px] ${col.catatan ? 'bg-gray-100' : (unsavedChanges[colIndex] ? 'bg-yellow-50' : 'bg-white')}`} style=${columnMaxWidth !== 'Maksimum' ? { width: COLUMN_WIDTH_MAP[columnMaxWidth], maxWidth: COLUMN_WIDTH_MAP[columnMaxWidth] } : {}}>
                           <div className=${`flex flex-col gap-2 h-full relative ${col.catatan ? 'opacity-60 pointer-events-none select-none grayscale' : ''}`}>
-                            <div className="flex items-center gap-2">
-                              <${MultiSelectTransfer} options=${dropdownOptionsByRowId[row.id] || (isPerkaraJsonLoading ? buildPerkaraLoadingFallback() : buildDefaultDropdownFallback())} existingItems=${col.items[row.id] || []} onTransfer=${(texts) => addItemsFromDropdown(colIndex, row.id, texts)} onAddImageItem=${() => addImageItem(colIndex, row.id)} placeholder="Tambah..." variant="floating" disabled=${isColDisabled} languageMeta=${languageOptions.find((opt) => opt.value === language) || languageOptions[0]} itemFontSize=${TEXTAREA_FONT_SIZE_MAP[textareaFontSize] || '14px'} />
-                            </div>
+                              <${MultiSelectTransfer}
+                                options=${dropdownOptionsByRowId[row.id] || (isPerkaraJsonLoading ? buildPerkaraLoadingFallback() : buildDefaultDropdownFallback())}
+                                existingItems=${col.items[row.id] || []}
+                                onTransfer=${(texts) => addItemsFromDropdown(colIndex, row.id, texts)}
+                                onAddImageItem=${() => addImageItem(colIndex, row.id)}
+                                placeholder="Tambah..."
+                                variant="floating"
+                                disabled=${isColDisabled}
+                                languageMeta=${languageOptions.find((opt) => opt.value === language) || languageOptions[0]}
+                                itemFontSize=${TEXTAREA_FONT_SIZE_MAP[textareaFontSize] || '14px'}
+                                subject=${currentClassOption ? currentClassOption.subject : ''}
+                                formKey=${currentClassOption ? (extractFormFromClassName(currentClassOption.class) || currentClassOption.class) : ''}
+                              />
                             <div data-drop-col=${colIndex} data-drop-row=${row.id} data-drop-count=${(col.items[row.id] || []).length} className="min-h-[20px] space-y-2 flex-1" onDragOver=${(e) => { if (col.catatan) return; e.preventDefault(); if (!e.target.closest('[data-idx]')) { const cnt = (col.items[row.id] || []).length; if (cnt > 0) handleDragOver(e, colIndex, row.id, cnt - 1, 'after'); } }} onDrop=${(e) => { if (col.catatan) return; e.preventDefault(); const data = e.dataTransfer.getData('application/json'); if (data) handleDrop(JSON.parse(data), colIndex, row.id, (col.items[row.id] || []).length); }}>
                               ${(col.items[row.id] || []).map((item, index) => {
                                 const _items = col.items[row.id] || [];
