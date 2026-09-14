@@ -1088,9 +1088,14 @@ function apiDeleteRphEntry(payloadJson) {
 
     var rphData = sheetRPH.getDataRange().getValues();
     var rowToDelete = -1;
+    var deletedDate = null;
+    var deletedSchedId = '';
+
     for (var i = 1; i < rphData.length; i++) {
       if (String(rphData[i][0]).trim() === entryId) {
         rowToDelete = i + 1; // Google Sheets is 1-indexed
+        deletedSchedId = String(rphData[i][1] || '').trim();
+        deletedDate = rphData[i][3];
         break;
       }
     }
@@ -1102,10 +1107,91 @@ function apiDeleteRphEntry(payloadJson) {
     // 2. Queue pemadaman ke Master/Container sheet
     var queueResult = queueRphDelete(email, entryId, weekValue);
 
+    // 3. Kemaskini UserCache dan invalidasikan cache mingguan supaya data lapuk tidak dibekalkan semula
+    var allWeeks = (typeof processCalendarWeeks === 'function') ? processCalendarWeeks(false) || [] : [];
+    var affectedWeeks = [];
+    if (weekValue) {
+      affectedWeeks.push(weekValue);
+    }
+
+    if (deletedDate && allWeeks.length > 0) {
+      var dObj = deletedDate instanceof Date ? deletedDate : new Date(deletedDate);
+      if (!isNaN(dObj.getTime())) {
+        dObj.setHours(12, 0, 0, 0);
+        var matchedWk = allWeeks.find(function (w) {
+          var wStart = new Date(w.startDate);
+          wStart.setHours(0, 0, 0, 0);
+          var wEnd = new Date(w.endDate);
+          wEnd.setHours(23, 59, 59, 999);
+          return dObj >= wStart && dObj <= wEnd;
+        });
+        if (matchedWk && affectedWeeks.indexOf(matchedWk.value) === -1) {
+          affectedWeeks.push(matchedWk.value);
+        }
+      }
+    }
+
+    var updatedWeekVersion = String(Date.now());
+    var currentWeekIdx = (typeof resolveCurrentWeekIndex === 'function') ? resolveCurrentWeekIndex(allWeeks) : -1;
+    var currentWeekVal = currentWeekIdx >= 0 && allWeeks[currentWeekIdx] ? allWeeks[currentWeekIdx].value : '';
+
+    try {
+      var freshSheetData = sheetRPH.getDataRange().getValues().slice(1);
+      affectedWeeks.forEach(function (wVal) {
+        if (typeof invalidateCachedWeeklyRPH === 'function') {
+          invalidateCachedWeeklyRPH(email, wVal);
+        }
+
+        var weekObj = allWeeks.find(function (w) { return w.value === wVal; });
+        if (!weekObj) return;
+        var wStart = new Date(weekObj.startDate);
+        wStart.setHours(0, 0, 0, 0);
+        var wEnd = new Date(weekObj.endDate);
+        wEnd.setHours(23, 59, 59, 999);
+
+        var weekRows = freshSheetData
+          .filter(function (r) {
+            if (r[2] !== email) return false;
+            var rDate = r[3] instanceof Date ? r[3] : new Date(r[3]);
+            return rDate >= wStart && rDate <= wEnd;
+          })
+          .map(function (r) {
+            return {
+              id: r[0],
+              id_jadual: r[1],
+              tarikh: r[3] instanceof Date ? formatDateYMD(r[3]) : r[3],
+              mata_pelajaran: r[4],
+              kelas: r[5],
+              masa: r[6],
+              bahasa: r[7],
+              rph: r[8],
+              refleksi: r[9],
+              catatan: r[10],
+              tarikh_hantar: r[11] instanceof Date ? formatDateYMD(r[11]) : r[11],
+              pbd: r[14],
+            };
+          });
+
+        if (typeof setCachedWeeklyRPH === 'function') {
+          setCachedWeeklyRPH(email, wVal, weekRows, updatedWeekVersion, currentWeekVal);
+        }
+      });
+    } catch (cacheErr) {
+      Logger.log('WARNING: Failed to update UserCache in apiDeleteRphEntry: ' + cacheErr.toString());
+      affectedWeeks.forEach(function (wVal) {
+        if (typeof invalidateCachedWeeklyRPH === 'function') {
+          invalidateCachedWeeklyRPH(email, wVal);
+        }
+      });
+    }
+
     return {
       success: true,
       message: 'Entri RPH berjaya dipadam dari rekod peribadi dan dijadualkan untuk dipadam dari sistem induk.',
       queueResult: queueResult,
+      weekVersion: updatedWeekVersion,
+      deletedEntryId: entryId,
+      affectedWeeks: affectedWeeks,
     };
   } catch (error) {
     return {

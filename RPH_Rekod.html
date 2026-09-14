@@ -335,7 +335,7 @@
       return colors[Math.abs(hash) % colors.length];
     };
 
-    const buildEntriUrl = (weekVal, subject, className, scheduleName = '') => {
+    const buildEntriUrl = (weekVal, subject, className, scheduleName = '', dateStr = '') => {
       const params = new URLSearchParams();
       params.set('page', 'entri');
       if (weekVal) params.set('week', weekVal);
@@ -345,7 +345,47 @@
       if (subject) params.set('subject', subject);
       if (className) params.set('className', className);
       if (scheduleName) params.set('schedule', scheduleName);
+      if (dateStr) params.set('date', dateStr);
       return `${APP_URL}?${params.toString()}`;
+    };
+
+    // Helper untuk parse RPH Markdown kepada format JSON berstruktur pada client
+    // Format output: Array of { key: string, content: string }
+    const parseRPHMarkdownClient = (md) => {
+      if (!md) return [];
+      const result = [];
+      const lines = String(md).split('\n');
+      let currentKey = 'Catatan';
+      let currentContent = [];
+      let firstHeaderFound = false;
+
+      lines.forEach((line) => {
+        const trimmed = line.trim();
+        if (!trimmed) return;
+
+        if (trimmed.startsWith('##')) {
+          if (firstHeaderFound || currentContent.length > 0) {
+            result.push({
+              key: currentKey,
+              content: currentContent.join('\n')
+            });
+          }
+          currentKey = trimmed.replace(/#/g, '').trim();
+          currentContent = [];
+          firstHeaderFound = true;
+        } else {
+          currentContent.push(trimmed);
+        }
+      });
+
+      if (currentContent.length > 0 || firstHeaderFound) {
+        result.push({
+          key: currentKey,
+          content: currentContent.join('\n')
+        });
+      }
+
+      return result;
     };
 
     // --- 3. KOMPONEN KECIL ---
@@ -521,7 +561,7 @@
         </div>`;
     }
 
-    function RPHModal({ rph, weekValue, weekText, dateLabel, dayIndex, onClose, onVerify, onDeleteSuccess }) {
+    function RPHModal({ rph, weekValue, weekText, dateLabel, dayIndex, onClose, onVerify, onDeleteSuccess, jadualSlotMap, userData }) {
       if (!rph) return null;
 
       // Helper: Text Direction
@@ -679,6 +719,51 @@
         });
       };
 
+      // HELPER: Siar kemas kini slot RPH ke tetingkap/tab pelayar lain (cth: RPH_Entri.html)
+      const broadcastSlotUpdate = (slotPayload) => {
+        try {
+          if (!slotPayload) return;
+          const userEmail = (userData && (userData.email || userData.emel_guru)) || (rph && (rph.guru_email || rph.emel_guru || rph.email)) || '';
+          const message = {
+            ...slotPayload,
+            userEmail: userEmail,
+            _timestamp: Date.now()
+          };
+
+          // 1. Guna localStorage event (berkesan merentas semua tetingkap/tab asal yang sama)
+          try {
+            localStorage.setItem('nRph_slot_update', JSON.stringify(message));
+          } catch (storageErr) {
+            console.warn('broadcastSlotUpdate localStorage error:', storageErr);
+          }
+
+          // 2. Guna BroadcastChannel jika disokong oleh pelayar
+          if (typeof BroadcastChannel !== 'undefined') {
+            try {
+              const channel = new BroadcastChannel('nRph_channel');
+              channel.postMessage(message);
+              channel.close();
+            } catch (bcErr) {
+              console.warn('broadcastSlotUpdate BroadcastChannel error:', bcErr);
+            }
+          }
+
+          // 3. Kemaskini penanda week_sync untuk multi-tab sync
+          const targetWeek = slotPayload.weekValue || (rph && (rph.week || rph.minggu)) || '';
+          if (userEmail && targetWeek) {
+            try {
+              localStorage.setItem('nRph_week_sync_' + userEmail, JSON.stringify({
+                week: targetWeek,
+                version: slotPayload.weekVersion || String(Date.now()),
+                timestamp: Date.now()
+              }));
+            } catch (e) {}
+          }
+        } catch (err) {
+          console.warn('Gagal menyiarkan kemas kini slot RPH:', err);
+        }
+      };
+
       // Padam RPH (Padam private sheet + queue padam container sheet)
       const handleDeleteEntry = (e) => {
         if (e && e.stopPropagation) e.stopPropagation();
@@ -719,6 +804,22 @@
           }
         }).then((result) => {
           if (result && result.isConfirmed) {
+            const apiRes = (result && result.value) || {};
+            const finalWeekVer = apiRes.weekVersion || String(Date.now());
+            // Siarkan pemadaman slot RPH ke tab/tetingkap lain (cth: RPH_Entri.html)
+            const targetWeekVal = weekValue || (rph && (rph.week || rph.minggu)) || '';
+            broadcastSlotUpdate({
+              type: 'RPH_SLOT_DELETED',
+              entryId: rph.id,
+              id_jadual: rph.id_jadual || '',
+              date: rph.date || rph.tarikh || '',
+              weekValue: targetWeekVal,
+              weekVersion: finalWeekVer,
+              subject: rph.subject || '',
+              className: rph.className || '',
+              isDelete: true
+            });
+
             if (typeof onDeleteSuccess === 'function') {
               onDeleteSuccess(rph, weekValue, dayIndex);
             }
@@ -851,9 +952,21 @@
                       <button
                         type="button"
                         onClick=${(e) => {
-                          e.stopPropagation();
-                          const targetUrl = buildEntriUrl(weekValue || (rph && rph.week) || '', rph.subject, rph.className);
-                          window.open(targetUrl, '_blank');
+                          if (e && e.stopPropagation) e.stopPropagation();
+                          try {
+                            const schedMap = (typeof jadualSlotMap !== 'undefined' && jadualSlotMap) ? jadualSlotMap : {};
+                            const schedName = (rph && rph.scheduleName) || (rph && rph.id_jadual && schedMap[rph.id_jadual]) || '';
+                            const rawWeek = weekValue || (rph && (rph.week || rph.minggu)) || '';
+                            const targetUrl = buildEntriUrl(rawWeek, rph ? rph.subject : '', rph ? rph.className : '', schedName, (rph && rph.date) || '');
+                            if (targetUrl) {
+                              const win = window.open(targetUrl, '_blank');
+                              if (!win || win.closed || typeof win.closed === 'undefined') {
+                                window.location.href = targetUrl;
+                              }
+                            }
+                          } catch (clickErr) {
+                            console.error('Ralat membuka URL entri:', clickErr);
+                          }
                         }}
                         title="Buka dan sunting RPH ini di halaman nizom Penulisan (Tetingkap Baharu)"
                         className="h-5 w-6 rounded bg-amber-400 hover:bg-amber-300 text-amber-950 shadow-sm hover:shadow transition-all active:scale-95 cursor-pointer flex items-center justify-center border border-amber-500/40"
@@ -1219,7 +1332,7 @@
       `;
     }
 
-    function OrphanedEntriesModal({ orphanedEntries, selectedEntry, allSchedules, isLoading, isProcessing, processingText, error, processedCount, onSelectEntry, onExecuteBatch, onClose }) {
+    function OrphanedEntriesModal({ orphanedEntries, selectedEntry, allSchedules, isLoading, isProcessing, processingText, error, processedCount, onSelectEntry, onExecuteBatch, onClose, userData }) {
       const [selectedScheduleId, setSelectedScheduleId] = useState(null);
       const [customDate, setCustomDate] = useState('');
       const [loadingProgress, setLoadingProgress] = useState(0);
@@ -1255,6 +1368,39 @@
 
         return () => clearInterval(timer);
       }, [isLoading]);
+
+      // Pengesanan kemas kini segera jika slot disunting/disimpan semasa tetingkap OrphanedEntriesModal / viewingRph dibuka
+      useEffect(() => {
+        const handleLocalSync = (e) => {
+          const detail = e && e.detail;
+          if (!detail) return;
+
+          // Kemas kini viewingRph jika modal kandungannya sedang dibuka
+          setViewingRph((prev) => {
+            if (!prev) return null;
+            const matches = (detail.entryId && (prev.id === detail.entryId || prev.entryId === detail.entryId)) ||
+              (detail.id_jadual && prev.id_jadual === detail.id_jadual && (detail.date && prev.date === detail.date));
+            if (!matches) return prev;
+
+            if (detail.isDelete) {
+              return null; // Tutup paparan RPHModal jika entri dipadam
+            }
+
+            return {
+              ...prev,
+              content: detail.content || prev.content,
+              catatan: detail.catatan !== undefined ? detail.catatan : prev.catatan,
+              masa: detail.masa || prev.masa,
+              subject: detail.subject || prev.subject,
+              className: detail.className || prev.className,
+              language: detail.language || prev.language
+            };
+          });
+        };
+
+        window.addEventListener('nRph_local_slot_synced', handleLocalSync);
+        return () => window.removeEventListener('nRph_local_slot_synced', handleLocalSync);
+      }, []);
 
       const isDateOutsideRange = (entryDate, schedule) => {
         if (!schedule || !schedule.jadualBermula || !schedule.jadualBerakhir || !entryDate) return false;
@@ -1711,6 +1857,8 @@
               rph=${viewingRph}
               weekText="Entri RPH Yatim"
               dateLabel=${viewingRph.date ? `${viewingRph.date.split('-')[2]}/${viewingRph.date.split('-')[1]}` : ''}
+              jadualSlotMap=${(typeof jadualSlotMap !== 'undefined' && jadualSlotMap) ? jadualSlotMap : {}}
+              userData=${userData}
               onClose=${() => setViewingRph(null)}
             />`}
           </div>
@@ -2722,6 +2870,212 @@
           .apiGetRekodRPHData();
       };
 
+      // --- PENGESANAN KEMASKINI SLOT RPH MERENTAS TETINGKAP (CROSS-WINDOW SYNC) ---
+      useEffect(() => {
+        const handleIncomingSlotUpdate = (data) => {
+          if (!data || !data.type) return;
+
+          // Semak kesesuaian pengguna jika email disertakan
+          const currentEmail = (userData && (userData.email || userData.emel_guru || ''))?.toLowerCase();
+          if (data.userEmail && currentEmail && data.userEmail.toLowerCase() !== currentEmail) {
+            return;
+          }
+
+          const targetWeek = data.weekValue; // cth: 'week-1'
+          const targetDate = data.date;      // cth: '2026-03-15'
+          const entryId = data.entryId;
+          const schedId = data.id_jadual;
+          const isDelete = !!data.isDelete;
+
+          // Kira index hari (0-6) daripada date jika ada
+          let derivedDayIdx = -1;
+          if (targetDate) {
+            const dateParts = String(targetDate).split('-').map(Number);
+            if (dateParts.length === 3 && !isNaN(dateParts[0])) {
+              const d = new Date(dateParts[0], dateParts[1] - 1, dateParts[2], 12, 0, 0);
+              derivedDayIdx = d.getDay();
+            }
+          }
+
+          // 1. KEMASKINI rphData PADA PAPARAN KAD RPH_Rekod
+          setRphData((prev) => {
+            const next = { ...prev };
+            if (!targetWeek || !next[targetWeek] || !Array.isArray(next[targetWeek])) {
+              return prev;
+            }
+
+            const weekArr = [...next[targetWeek]];
+            const dayIndicesToCheck = derivedDayIdx >= 0 ? [derivedDayIdx] : [0, 1, 2, 3, 4, 5, 6];
+
+            if (isDelete) {
+              // Padam entri daripada array hari berkenaan
+              dayIndicesToCheck.forEach((dIdx) => {
+                if (Array.isArray(weekArr[dIdx])) {
+                  weekArr[dIdx] = weekArr[dIdx].filter((r) => {
+                    if (entryId && r.id === entryId) return false;
+                    if (schedId && targetDate && r.id_jadual === schedId && r.date === targetDate) return false;
+                    return true;
+                  });
+                }
+              });
+            } else {
+              // Simpan atau kemas kini slot RPH
+              const parsedContent = parseRPHMarkdownClient(data.markdown || '');
+              const newEntry = {
+                id: entryId || `slot-${schedId || ''}-${targetDate || ''}`,
+                id_jadual: schedId || '',
+                date: targetDate || '',
+                subject: data.subject || '',
+                className: data.className || '',
+                language: data.language || '',
+                status: 'SELESAI',
+                tarikh_hantar: '',
+                verified: false,
+                emel_pengesah: '',
+                nama_pengesah: '',
+                refleksi: '',
+                content: parsedContent,
+                catatan: data.catatan || '',
+                scheduleName: data.scheduleName || ''
+              };
+
+              if (derivedDayIdx >= 0) {
+                const dayEntries = Array.isArray(weekArr[derivedDayIdx]) ? [...weekArr[derivedDayIdx]] : [];
+                const existIdx = dayEntries.findIndex((r) => {
+                  if (entryId && r.id === entryId) return true;
+                  if (schedId && targetDate && r.id_jadual === schedId && r.date === targetDate) return true;
+                  if (data.subject && data.className && r.subject === data.subject && r.className === data.className && r.date === targetDate) return true;
+                  return false;
+                });
+
+                if (existIdx !== -1) {
+                  dayEntries[existIdx] = { ...dayEntries[existIdx], ...newEntry };
+                } else {
+                  dayEntries.push(newEntry);
+                }
+                weekArr[derivedDayIdx] = dayEntries;
+              }
+            }
+
+            next[targetWeek] = weekArr;
+            return next;
+          });
+
+          // 2. KEMASKINI modalData JIKA RPHModal SEDANG TERBUKA UNTUK ENTRI INI
+          setModalData((prev) => {
+            if (!prev || !prev.rph) return null;
+            const currentRph = prev.rph;
+            const matches = (entryId && currentRph.id === entryId) ||
+              (schedId && currentRph.id_jadual === schedId && targetDate && currentRph.date === targetDate) ||
+              (data.subject && data.className && currentRph.subject === data.subject && currentRph.className === data.className && currentRph.date === targetDate);
+
+            if (!matches) return prev;
+
+            if (isDelete) {
+              return null; // Tutup RPHModal jika dipadamkan
+            }
+
+            const parsedContent = parseRPHMarkdownClient(data.markdown || '');
+            return {
+              ...prev,
+              rph: {
+                ...currentRph,
+                id: entryId || currentRph.id,
+                content: parsedContent,
+                catatan: data.catatan !== undefined ? data.catatan : currentRph.catatan,
+                masa: data.masa || currentRph.masa,
+                subject: data.subject || currentRph.subject,
+                className: data.className || currentRph.className,
+                language: data.language || currentRph.language,
+                scheduleName: data.scheduleName || currentRph.scheduleName
+              }
+            };
+          });
+
+          // 3. SIAR KEPADA MODAL ENTRI YATIM (viewingRph) JIKA SEDANG DIBUKA
+          try {
+            const syncDetail = {
+              entryId,
+              id_jadual: schedId,
+              date: targetDate,
+              isDelete,
+              content: parseRPHMarkdownClient(data.markdown || ''),
+              catatan: data.catatan || '',
+              masa: data.masa || '',
+              subject: data.subject || '',
+              className: data.className || '',
+              language: data.language || ''
+            };
+            window.dispatchEvent(new CustomEvent('nRph_local_slot_synced', { detail: syncDetail }));
+          } catch (evErr) {
+            console.warn('Ralat dispatch nRph_local_slot_synced:', evErr);
+          }
+
+          // 4. PAPARKAN NOTIFIKASI TOAST SEGERA
+          try {
+            const subTitle = data.subject ? ` (${data.subject} - ${data.className || ''})` : '';
+            if (isDelete) {
+              Swal.fire({
+                icon: 'info',
+                title: 'Entri Dipadam',
+                text: `Slot RPH${subTitle} telah dipadam dan dikemas kini.`,
+                toast: true,
+                position: 'top-end',
+                showConfirmButton: false,
+                timer: 3000
+              });
+            } else {
+              Swal.fire({
+                icon: 'success',
+                title: 'RPH Dikemas Kini',
+                text: `Slot RPH${subTitle} berjaya diselaraskan serta-merta.`,
+                toast: true,
+                position: 'top-end',
+                showConfirmButton: false,
+                timer: 3000
+              });
+            }
+          } catch (_) {}
+        };
+
+        // A. Dengar acara 'storage' pelayar (pencetus segera dari tetingkap/tab lain)
+        const onStorageEvent = (e) => {
+          if (e.key === 'nRph_slot_update' && e.newValue) {
+            try {
+              const data = JSON.parse(e.newValue);
+              handleIncomingSlotUpdate(data);
+            } catch (err) {
+              console.warn('Ralat parse nRph_slot_update:', err);
+            }
+          }
+        };
+        window.addEventListener('storage', onStorageEvent);
+
+        // B. Dengar acara BroadcastChannel jika disokong
+        let channel = null;
+        if (typeof BroadcastChannel !== 'undefined') {
+          try {
+            channel = new BroadcastChannel('nRph_channel');
+            channel.onmessage = (event) => {
+              if (event && event.data) {
+                handleIncomingSlotUpdate(event.data);
+              }
+            };
+          } catch (bcErr) {
+            console.warn('Ralat BroadcastChannel listener:', bcErr);
+          }
+        }
+
+        return () => {
+          window.removeEventListener('storage', onStorageEvent);
+          if (channel) {
+            try {
+              channel.close();
+            } catch (_) {}
+          }
+        };
+      }, [userData]);
+
       const totalCompleted = useMemo(() => {
         let count = 0;
         if (rphData) {
@@ -2976,7 +3330,8 @@
                       type="button"
                       onClick=${(e) => {
                         e.stopPropagation();
-                        const targetUrl = buildEntriUrl(weekObj.value, rph.subject, rph.className);
+                        const schedName = rph.scheduleName || (rph.id ? jadualSlotMap[rph.id] : '') || '';
+                        const targetUrl = buildEntriUrl(weekObj.value, rph.subject, rph.className, schedName, rph.date || '');
                         window.open(targetUrl, '_blank');
                       }}
                       title="Tulis RPH di halaman nizom Penulisan (Tetingkap Baharu)"
@@ -3015,7 +3370,8 @@
                       type="button"
                       onClick=${(e) => {
                         e.stopPropagation();
-                        const targetUrl = buildEntriUrl(weekObj.value, rph.subject, rph.className);
+                        const schedName = rph.scheduleName || (rph.id_jadual ? jadualSlotMap[rph.id_jadual] : '') || '';
+                        const targetUrl = buildEntriUrl(weekObj.value, rph.subject, rph.className, schedName, rph.date || '');
                         window.open(targetUrl, '_blank');
                       }}
                       title="Tulis / Sunting RPH di halaman nizom Penulisan (Tetingkap Baharu)"
@@ -3305,6 +3661,8 @@
               weekText=${modalData.weekText}
               dateLabel=${modalData.dateLabel}
               dayIndex=${modalData.dayIndex}
+              jadualSlotMap=${jadualSlotMap}
+              userData=${userData}
               onClose=${() => setModalData(null)}
               onVerify=${handleVerifyFromModal}
               onDeleteSuccess=${handleDeleteRphSuccess}
@@ -3408,6 +3766,7 @@
               processingText=${orphanedActionText}
               error=${orphanedError}
               processedCount=${processedCount}
+              userData=${userData}
               onSelectEntry=${setSelectedOrphanedEntry}
               onExecuteBatch=${handleExecuteBatchOrphaned}
               onClose=${() => {

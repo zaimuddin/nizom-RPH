@@ -156,13 +156,28 @@ function doGet(e) {
   template.appUrl = ScriptApp.getService().getUrl();
   template.namaSekolah = PropertiesService.getScriptProperties().getProperty('NAMA_SEKOLAH') || '';
 
-  // Deep linking route params pass-through
+  // Deep linking route params pass-through (robust sanitization & normalization)
+  var rawWeek = (e && e.parameter && e.parameter.week) ? String(e.parameter.week).trim() : '';
+  if (rawWeek && !rawWeek.startsWith('week-') && !isNaN(rawWeek)) {
+    rawWeek = 'week-' + rawWeek;
+  }
+  var rawSubject = (e && e.parameter && e.parameter.subject) ? decodeRouteParam_(e.parameter.subject) : '';
+  var rawClassName = (e && e.parameter && (e.parameter.className || e.parameter.class)) ? decodeRouteParam_(e.parameter.className || e.parameter.class) : '';
+  var rawSchedule = (e && e.parameter && e.parameter.schedule) ? decodeRouteParam_(e.parameter.schedule) : '';
+  var rawClassId = (e && e.parameter && e.parameter.classId) ? decodeRouteParam_(e.parameter.classId) : '';
+  var rawDate = (e && e.parameter && e.parameter.date) ? decodeRouteParam_(e.parameter.date) : '';
+
+  if (!rawClassId && rawSubject && rawClassName && rawSchedule) {
+    rawClassId = rawSubject + '|' + rawClassName + '|' + rawSchedule;
+  }
+
   template.routeParams = JSON.stringify({
-    week: (e && e.parameter && e.parameter.week) ? String(e.parameter.week).trim() : '',
-    classId: (e && e.parameter && e.parameter.classId) ? String(e.parameter.classId).trim() : '',
-    subject: (e && e.parameter && e.parameter.subject) ? String(e.parameter.subject).trim() : '',
-    className: (e && e.parameter && (e.parameter.className || e.parameter.class)) ? String(e.parameter.className || e.parameter.class).trim() : '',
-    schedule: (e && e.parameter && e.parameter.schedule) ? String(e.parameter.schedule).trim() : '',
+    week: rawWeek,
+    classId: rawClassId,
+    subject: rawSubject,
+    className: rawClassName,
+    schedule: rawSchedule,
+    date: rawDate,
   });
 
   return template
@@ -178,6 +193,19 @@ function doGet(e) {
 
 function include(filename) {
   return HtmlService.createTemplateFromFile(filename).evaluate().getContent();
+}
+
+/**
+ * Nyahkod parameter route daripada URLSearchParams/GET request secara selamat
+ * Menangani penukaran tanda '+' kepada ruang kosong serta decodeURIComponent
+ */
+function decodeRouteParam_(val) {
+  if (!val) return '';
+  var s = String(val).trim();
+  try {
+    s = decodeURIComponent(s.replace(/\+/g, ' '));
+  } catch (err) {}
+  return s.trim();
 }
 
 // ==========================================

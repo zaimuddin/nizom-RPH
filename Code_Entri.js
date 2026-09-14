@@ -165,12 +165,30 @@ function apiGetRPHContext(needSubjectConfig, needWeeksData, weekFilter, clientWe
     // Jika cache kosong, kita WAJIB return weeksData walaupun frontend tak minta (kerana cache mungkin telah dipadam)
     var forceReturnWeeks = !cachedWeeks || cachedWeeks.length === 0 || (needWeeksData === false && !clientHasWeeks);
 
+    // Tentukan minggu sasaran (weekFilter atau defaultWeekValue)
+    if (weekFilter && !String(weekFilter).startsWith('week-') && !isNaN(weekFilter)) {
+      weekFilter = 'week-' + String(weekFilter).trim();
+    }
+    var effectiveWeekVal = (weekFilter && String(weekFilter).trim()) ? String(weekFilter).trim() : defaultWeekValue;
+
     if (needWeeksData === true || needWeeksData === undefined || forceReturnWeeks) {
       weeksData = limitWeeksFromStartToCurrentPlus2(allAvailableWeeks);
+      // Pastikan minggu sasaran tidak dipotong jika ia wujud dalam allAvailableWeeks
+      if (effectiveWeekVal && !weeksData.some(function (w) { return w.value === effectiveWeekVal; })) {
+        var targetWeekObj = allAvailableWeeks.find(function (w) { return w.value === effectiveWeekVal; });
+        if (targetWeekObj) {
+          weeksData.push(targetWeekObj);
+          weeksData.sort(function (a, b) {
+            var aStart = parseDateSafe_(a.startDate || a.weekStart);
+            var bStart = parseDateSafe_(b.startDate || b.weekStart);
+            if (!aStart && !bStart) return 0;
+            if (!aStart) return 1;
+            if (!bStart) return -1;
+            return aStart.getTime() - bStart.getTime();
+          });
+        }
+      }
     }
-
-    // Tentukan minggu sasaran (weekFilter atau defaultWeekValue)
-    var effectiveWeekVal = weekFilter || defaultWeekValue;
 
     // PHASE 2.2: Calculate date range for filtering
     var filterStartDate = null;
