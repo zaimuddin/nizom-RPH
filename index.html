@@ -249,6 +249,168 @@
       color: #1e40af;
       border-bottom-color: rgba(30, 64, 175, 0.75);
     }
+
+    /* ── Kesan Khas Lencana nRPH (Sama seperti SharedModuleMenu) ── */
+    .nrph-logo-badge {
+      position: relative;
+      overflow: hidden;
+      transition: transform .28s cubic-bezier(.34, 1.56, .64, 1), box-shadow .28s ease, filter .28s ease;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, .12), 0 2px 4px -2px rgba(0, 0, 0, .08);
+      will-change: transform, box-shadow;
+    }
+
+    .nrph-logo-badge::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      box-shadow: inset 0 1px 1px 0 rgba(255, 255, 255, .4), inset 0 -1px 1px 0 rgba(0, 0, 0, .2);
+      pointer-events: none;
+      z-index: 1;
+      transition: box-shadow .28s ease;
+    }
+
+    .nrph-logo-badge::after {
+      content: "";
+      position: absolute;
+      top: -60%;
+      left: -90%;
+      width: 60%;
+      height: 220%;
+      background: linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, .45) 50%, rgba(255, 255, 255, 0) 100%);
+      transform: rotate(25deg);
+      opacity: 0;
+      transition: transform .65s cubic-bezier(.2, .8, .2, 1), opacity .25s ease;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .nrph-logo-badge:hover,
+    .group:hover .nrph-logo-badge {
+      transform: translateY(-2px) scale(1.06);
+      box-shadow: 0 10px 22px -4px rgba(0, 0, 0, .28), 0 4px 8px -2px rgba(0, 0, 0, .14);
+      filter: brightness(1.08) saturate(1.06);
+    }
+
+    .nrph-logo-badge:hover::before,
+    .group:hover .nrph-logo-badge::before {
+      box-shadow: inset 0 1px 1.5px 0 rgba(255, 255, 255, .6), inset 0 -1px 1.5px 0 rgba(0, 0, 0, .25);
+    }
+
+    .nrph-logo-badge:hover::after,
+    .group:hover .nrph-logo-badge::after {
+      opacity: 1;
+      transform: rotate(25deg) translate(320%, -20%);
+    }
+
+    .nrph-logo-badge:active,
+    .group:active .nrph-logo-badge {
+      transform: translateY(0) scale(.96);
+      box-shadow: 0 2px 4px rgba(0, 0, 0, .18);
+      transition-duration: .1s;
+    }
+
+    .nrph-logo-badge span,
+    .nrph-logo-badge .logo-text {
+      position: relative;
+      z-index: 3;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, .35);
+      transition: letter-spacing .28s cubic-bezier(.34, 1.56, .64, 1), transform .28s ease;
+      display: inline-block;
+    }
+
+    .nrph-logo-badge:hover span,
+    .group:hover .nrph-logo-badge span,
+    .nrph-logo-badge:hover .logo-text,
+    .group:hover .nrph-logo-badge .logo-text {
+      letter-spacing: .12em;
+      transform: scale(1.03);
+    }
+
+    /* ── Kesan Khas Butang Buka Modul (Canggih & Moden) ── */
+    .btn-buka-modul {
+      position: relative;
+      overflow: hidden;
+      transition: transform .28s cubic-bezier(.34, 1.56, .64, 1), box-shadow .28s ease, filter .28s ease;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, .12), 0 2px 4px -2px rgba(0, 0, 0, .08);
+      will-change: transform, box-shadow;
+      isolation: isolate;
+    }
+
+    .btn-buka-modul::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      box-shadow: inset 0 1px 1px 0 rgba(255, 255, 255, .4), inset 0 -1px 1px 0 rgba(0, 0, 0, .2);
+      pointer-events: none;
+      z-index: 1;
+      transition: box-shadow .28s ease;
+    }
+
+    .btn-buka-modul::after {
+      content: "";
+      position: absolute;
+      top: -60%;
+      left: -90%;
+      width: 45%;
+      height: 220%;
+      background: linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, .45) 50%, rgba(255, 255, 255, 0) 100%);
+      transform: rotate(25deg);
+      opacity: 0;
+      transition: transform .65s cubic-bezier(.2, .8, .2, 1), opacity .25s ease;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .btn-buka-modul:hover {
+      transform: translateY(-2px) scale(1.02);
+      box-shadow: 0 10px 22px -4px rgba(0, 0, 0, .28), 0 4px 8px -2px rgba(0, 0, 0, .14);
+      filter: brightness(1.08) saturate(1.06);
+    }
+
+    .group:hover .btn-buka-modul {
+      box-shadow: 0 8px 18px -4px rgba(0, 0, 0, .22), 0 3px 6px -2px rgba(0, 0, 0, .1);
+    }
+
+    .btn-buka-modul:hover::before,
+    .group:hover .btn-buka-modul::before {
+      box-shadow: inset 0 1px 1.5px 0 rgba(255, 255, 255, .6), inset 0 -1px 1.5px 0 rgba(0, 0, 0, .25);
+    }
+
+    .btn-buka-modul:hover::after,
+    .group:hover .btn-buka-modul::after {
+      opacity: 1;
+      transform: rotate(25deg) translate(360%, -20%);
+    }
+
+    .btn-buka-modul:active {
+      transform: translateY(0) scale(.98);
+      box-shadow: 0 2px 4px rgba(0, 0, 0, .18);
+      transition-duration: .1s;
+    }
+
+    .btn-buka-modul span {
+      position: relative;
+      z-index: 3;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, .3);
+      transition: letter-spacing .28s cubic-bezier(.34, 1.56, .64, 1);
+    }
+
+    .btn-buka-modul:hover span {
+      letter-spacing: .03em;
+    }
+
+    .btn-buka-modul svg {
+      position: relative;
+      z-index: 3;
+      transition: transform .28s cubic-bezier(.34, 1.56, .64, 1);
+    }
+
+    .btn-buka-modul:hover svg,
+    .group:hover .btn-buka-modul svg {
+      transform: translateX(4px);
+    }
   </style>
 </head>
 
@@ -265,7 +427,7 @@
     <header class="header">
       <div class="header-content">
         <div class="logo-section">
-          <div class="logo">
+          <div class="logo nrph-logo-badge">
             <span class="logo-text">nRPH</span>
           </div>
           <div class="brand">
@@ -400,7 +562,7 @@
             <h3 className="text-xl font-bold text-gray-800 mb-2">${title}</h3>
             <p className="text-sm text-gray-500 leading-relaxed mb-6 flex-1">${desc}</p>
 
-            <a href=${href} className=${`flex items-center justify-center gap-2 w-full py-3 rounded-xl font-bold text-sm text-white ${btnColor} hover:brightness-110 active:scale-95 transition-all shadow-md group-hover:shadow-lg`}>
+            <a href=${href} className=${`btn-buka-modul flex items-center justify-center gap-2 w-full py-3 rounded-xl font-bold text-sm text-white ${btnColor} cursor-pointer select-none`}>
               <span>Buka Modul</span>
               <${IconArrowRight} size=${16} />
             </a>
@@ -647,7 +809,7 @@
               <div className="flex items-center gap-3">
                 <div
                   onClick=${() => window.top.location.href = APP_URL}
-                  className="w-12 h-9 bg-gradient-to-br from-yellow-500 via-orange-800 to-amber-600 rounded-lg flex items-center justify-center shadow-md cursor-pointer">
+                  className="w-12 h-9 bg-gradient-to-br from-yellow-500 via-orange-800 to-amber-600 nrph-logo-badge rounded-lg flex items-center justify-center cursor-pointer select-none">
                   <span className="text-white font-black text-xs tracking-wider">nRPH</span>
                 </div>
                 <div>
