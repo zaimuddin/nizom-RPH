@@ -934,6 +934,9 @@ function validateOwnerRelayAccess_(userInfo, operation) {
 
   switch (operation) {
     case 'GET_PEMANTAUAN_DATA':
+    case 'GET_PEMANTAUAN_CARDS':
+    case 'GET_PEMANTAUAN_FULL_CONTENT':
+    case 'GET_PEMANTAUAN_RPH_DETAIL':
     case 'VERIFY_RPH':
     case 'BATCH_VERIFY_RPH':
     case 'GET_PEMANTAUAN_STATISTICS':
@@ -2110,6 +2113,39 @@ function batchVerifyRPHAsOwner_(actorEmail, batchItems) {
       );
     }
 
+    // Kemaskini status ScriptCache bagi semua minggu yang terkesan
+    try {
+      var allWeeksList = (typeof processCalendarWeeks === 'function') ? processCalendarWeeks(false) || [] : [];
+      var affectedWeekVals = {};
+      masterUpdates.forEach(function (upd) {
+        var rowObj = masterRPHMap[upd.rphId];
+        if (rowObj && rowObj.data) {
+          var rDate = rowObj.data[3];
+          var dObj = rDate instanceof Date ? rDate : new Date(rDate);
+          if (!isNaN(dObj.getTime())) {
+            dObj.setHours(12, 0, 0, 0);
+            var mWeek = allWeeksList.find(function (w) {
+              var ws = new Date(w.startDate); ws.setHours(0, 0, 0, 0);
+              var we = new Date(w.endDate); we.setHours(23, 59, 59, 999);
+              return dObj >= ws && dObj <= we;
+            });
+            if (mWeek) affectedWeekVals[mWeek.value] = true;
+          }
+        }
+      });
+
+      Object.keys(affectedWeekVals).forEach(function (wVal) {
+        if (typeof pantauCacheTouchWeekVersion_ === 'function') {
+          pantauCacheTouchWeekVersion_(wVal);
+        }
+        var sCache = CacheService.getScriptCache();
+        sCache.remove('PANTAU_CRD_' + wVal + '_META');
+        sCache.remove('PANTAU_STS_' + wVal);
+      });
+    } catch (bCacheErr) {
+      Logger.log('WARNING: Batch verify cache update error: ' + bCacheErr.toString());
+    }
+
     return {
       success: failedCount === 0,
       totalProcessed: batchItems.length,
@@ -3015,6 +3051,58 @@ function dispatchOwnerRelayOperation_(operation, payload, tokenPayload) {
         }
         throw buildErr; // Re-throw untuk doPost try-catch
       }
+    case 'GET_PEMANTAUAN_CARDS':
+      var cardsRes = buildPemantauanCardsAsOwner_(
+        payload.weekValue,
+        payload.clientVersion,
+        payload.needWeeksData,
+        payload.clientWeeksCount,
+      );
+      if (cardsRes && typeof cardsRes === 'object') {
+        if (cardsRes.notModified) {
+          return {
+            success: true,
+            notModified: true,
+            version: cardsRes.version || null,
+            error: null,
+          };
+        }
+        return {
+          success: true,
+          notModified: false,
+          version: cardsRes.version || null,
+          data: cardsRes.data ? cardsRes.data : cardsRes,
+          error: null,
+        };
+      }
+      return {
+        success: true,
+        data: cardsRes,
+        error: null,
+      };
+    case 'GET_PEMANTAUAN_FULL_CONTENT':
+      var fullRes = buildPemantauanFullContentAsOwner_(
+        payload.weekValue,
+        payload.batchIdx,
+      );
+      if (fullRes && typeof fullRes === 'object' && fullRes.data) {
+        return {
+          success: true,
+          data: fullRes.data,
+          error: null,
+        };
+      }
+      return {
+        success: true,
+        data: fullRes,
+        error: null,
+      };
+    case 'GET_PEMANTAUAN_RPH_DETAIL':
+      return {
+        success: true,
+        data: getPemantauanRphDetailAsOwner_(payload.rphId),
+        error: null,
+      };
     case 'GET_PEMANTAUAN_STATISTICS':
       return {
         success: true,

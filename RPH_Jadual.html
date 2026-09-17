@@ -1612,7 +1612,14 @@
             google.script.run
               .withSuccessHandler((res) => {
                 if (res && res.success) {
-                  finalizeDeletionSuccess(res.message);
+                  finalizeDeletionSuccess(res.message || 'Jadual berjaya dipadam.');
+                  // Background flush ke sheet
+                  try {
+                    google.script.run
+                      .withSuccessHandler(() => {})
+                      .withFailureHandler((e) => console.warn('Flush delete error:', e))
+                      .apiFlushPendingJadualToSheet();
+                  } catch (flErr) { }
                 } else {
                   setIsDeleting(false);
                   setDeleteProgressText('');
@@ -1635,7 +1642,7 @@
                   confirmButtonColor: '#ef4444',
                 });
               })
-              .apiDeleteSchedule(JSON.stringify(payload));
+              .apiDeleteScheduleFast(JSON.stringify(payload));
           } else {
             // Mod simulasi tempatan
             setTimeout(() => {
@@ -2764,8 +2771,8 @@
           if (window.google && window.google.script) {
             showImmediateLoading({
               title: 'Menyimpan Jadual Waktu...',
-              html: `Menyimpan perubahan bagi jadual "<strong>${scheduleName}</strong>"...`,
-              timeoutMs: 40000,
+              html: `Menyimpan perubahan bagi jadual <br/> "<strong>${scheduleName}</strong>"...`,
+              timeoutMs: 15000,
               onTimeout: () => {
                 setIsSaving(false);
               }
@@ -2778,14 +2785,31 @@
                 fireOverlaySafeSwal({
                   icon: 'success',
                   title: 'Berjaya Simpan',
-                  text: res.message,
-                  confirmButtonColor: '#3b82f6'
+                  text: res.message || 'Jadual berjaya disimpan.',
+                  confirmButtonColor: '#3b82f6',
+                  timer: 2000,
+                  showConfirmButton: false
                 });
+
                 // Update states after successful save
                 setIsExistingSchedule(true);
                 updateInitialSnapshot(dayGroups, scheduleName, startDate, endDate);
 
-                // PHASE 2.1: Batch API - Combine 2 calls into 1
+                // BACKGROUND FLUSH KE GOOGLE SHEET (Non-blocking)
+                try {
+                  google.script.run
+                    .withSuccessHandler((flushRes) => {
+                      if (DEBUG_MODE) console.log('Jadual background flush success:', flushRes);
+                    })
+                    .withFailureHandler((flushErr) => {
+                      console.warn('Jadual background flush retry pending:', flushErr);
+                    })
+                    .apiFlushPendingJadualToSheet();
+                } catch (flErr) {
+                  console.warn('Jadual flush call error:', flErr);
+                }
+
+                // Batch API to update user info & editability
                 const batchOps = [
                   { fn: 'apiGetUserInfo' },
                   { fn: 'apiCanEditEndDate', args: [scheduleName] }
@@ -2793,13 +2817,10 @@
 
                 google.script.run.withSuccessHandler((batchRes) => {
                   if (batchRes.success && batchRes.results) {
-                    // Update schedule summary cache
                     const userInfo = batchRes.results.apiGetUserInfo;
                     if (userInfo && userInfo.schedulesSummary) {
                       localStorage.setItem('nRPH_schedules_summary', JSON.stringify(userInfo.schedulesSummary));
                     }
-
-                    // Update end date editability
                     const canEdit = batchRes.results.apiCanEditEndDate;
                     setCanEditEndDate(canEdit);
                   }
@@ -2816,14 +2837,14 @@
               closeLoadingDialog();
               setIsSaving(false);
               const errMsg = (err && err.message) ? String(err.message) : String(err) || 'Ralat rangkaian';
-              console.error('simpanJadual failed:', errMsg, err);
+              console.error('apiSimpanJadualFast failed:', errMsg, err);
               fireOverlaySafeSwal({
                 icon: 'error',
                 title: 'Ralat Simpan Jadual',
                 text: errMsg,
                 confirmButtonColor: '#ef4444'
               });
-            }).simpanJadual(JSON.stringify(payload));
+            }).apiSimpanJadualFast(JSON.stringify(payload));
           } else {
             showImmediateLoading({
               title: 'Menyimpan Jadual...',
@@ -2952,25 +2973,34 @@
                   if (user && user.schedulesSummary) {
                     localStorage.setItem('nRPH_schedules_summary', JSON.stringify(user.schedulesSummary));
                   }
+                  try {
+                    google.script.run
+                      .withSuccessHandler(() => {})
+                      .withFailureHandler((e) => console.warn('Flush error:', e))
+                      .apiFlushPendingJadualToSheet();
+                  } catch (flErr) { }
+                  resetToNewSchedule();
+                }).withFailureHandler((e) => {
+                  console.warn('apiGetUserInfo error:', e);
                   resetToNewSchedule();
                 }).apiGetUserInfo();
               } else {
+                  Swal.fire({
+                    icon: 'error',
+                    title: 'Ralat Simpan',
+                    text: res.message,
+                    confirmButtonColor: '#ef4444'
+                  });
+                }
+              }).withFailureHandler((err) => {
+                setIsSaving(false);
                 Swal.fire({
                   icon: 'error',
-                  title: 'Ralat Simpan',
-                  text: res.message,
+                  title: 'Ralat Pelayan',
+                  text: err.message,
                   confirmButtonColor: '#ef4444'
                 });
-              }
-            }).withFailureHandler((err) => {
-              setIsSaving(false);
-              Swal.fire({
-                icon: 'error',
-                title: 'Ralat Pelayan',
-                text: err.message,
-                confirmButtonColor: '#ef4444'
-              });
-            }).simpanJadual(JSON.stringify(payload));
+              }).apiSimpanJadualFast(JSON.stringify(payload));
           } else {
             setIsSaving(false);
             resetToNewSchedule();

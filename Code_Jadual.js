@@ -7,6 +7,464 @@
 // LOGIK PENGURUSAN JADUAL WAKTU (JadualGuru)
 // ==========================================
 
+// --- PENGURUSAN USERCACHE JADUAL GURU ---
+var JADUAL_MANIFEST_KEY = 'JADUAL_MANIFEST';
+var JADUAL_PENDING_QUEUE_KEY = 'JADUAL_PENDING_QUEUE';
+
+function getJadualCacheKey_(scheduleName) {
+  var s = String(scheduleName || '').trim();
+  try {
+    return 'JAD_N_' + Utilities.base64EncodeWebSafe(Utilities.newBlob(s).getBytes()).replace(/=+$/, '');
+  } catch (e) {
+    return 'JAD_N_' + encodeURIComponent(s).replace(/[^a-zA-Z0-9_-]/g, '_');
+  }
+}
+
+function userJadualCacheGetManifest_(email) {
+  try {
+    var cache = CacheService.getUserCache();
+    var json = cache.get(JADUAL_MANIFEST_KEY);
+    if (json) {
+      return JSON.parse(json);
+    }
+  } catch (e) {
+    Logger.log('WARNING: userJadualCacheGetManifest_ error: ' + e.toString());
+  }
+  return null;
+}
+
+function userJadualCacheSetManifest_(email, manifest) {
+  try {
+    var cache = CacheService.getUserCache();
+    var json = JSON.stringify(manifest || {});
+    cache.put(JADUAL_MANIFEST_KEY, json, 21600); // 6 jam
+  } catch (e) {
+    Logger.log('WARNING: userJadualCacheSetManifest_ error: ' + e.toString());
+  }
+}
+
+function userJadualCacheGetSchedule_(email, scheduleName) {
+  try {
+    var cache = CacheService.getUserCache();
+    var key = getJadualCacheKey_(scheduleName);
+    var json = cache.get(key);
+    if (json) {
+      return JSON.parse(json);
+    }
+  } catch (e) {
+    Logger.log('WARNING: userJadualCacheGetSchedule_ error: ' + e.toString());
+  }
+  return null;
+}
+
+function userJadualCacheSetSchedule_(email, scheduleName, scheduleData) {
+  try {
+    var cache = CacheService.getUserCache();
+    var key = getJadualCacheKey_(scheduleName);
+    var json = JSON.stringify(scheduleData || {});
+    if (json.length >= 95000) {
+      Logger.log('WARNING: Jadual data exceeds 95KB for ' + scheduleName + '. Skipping cache.');
+      return;
+    }
+    cache.put(key, json, 21600); // 6 jam
+  } catch (e) {
+    Logger.log('WARNING: userJadualCacheSetSchedule_ error: ' + e.toString());
+  }
+}
+
+function userJadualCacheRemoveSchedule_(email, scheduleName) {
+  try {
+    var cache = CacheService.getUserCache();
+    var key = getJadualCacheKey_(scheduleName);
+    cache.remove(key);
+  } catch (e) {
+    Logger.log('WARNING: userJadualCacheRemoveSchedule_ error: ' + e.toString());
+  }
+}
+
+function userJadualCacheWarmFromSheet_(email) {
+  try {
+    var sheet = getTeacherSheetJadual(email);
+    if (!sheet) return { schedules: {}, manifest: null, rawRows: [] };
+
+    var data = sheet.getDataRange().getValues().slice(1);
+    var userEmail = (email || Session.getActiveUser().getEmail()).toLowerCase();
+    var teacherRows = data.filter(function (r) {
+      return String(r[1] || '').trim().toLowerCase() === userEmail;
+    });
+
+    var schedulesMap = {};
+    var scheduleNames = [];
+
+    teacherRows.forEach(function (r) {
+      var sName = String(r[2] || '').trim();
+      if (!sName) return;
+
+      var sDate = r[3] instanceof Date ? formatDateYMD(r[3]) : String(r[3] || '');
+      var eDate = r[4] instanceof Date ? formatDateYMD(r[4]) : String(r[4] || '');
+
+      if (!schedulesMap[sName]) {
+        schedulesMap[sName] = {
+          scheduleName: sName,
+          startDate: sDate,
+          endDate: eDate,
+          updatedAt: Date.now(),
+          slots: [],
+        };
+        scheduleNames.push(sName);
+      }
+
+      var sch = schedulesMap[sName];
+      if (sDate && (!sch.startDate || compareDates(sDate, sch.startDate) < 0)) {
+        sch.startDate = sDate;
+      }
+      if (eDate && (!sch.endDate || compareDates(eDate, sch.endDate) > 0)) {
+        sch.endDate = eDate;
+      }
+
+      sch.slots.push({
+        id: String(r[0] || ''),
+        scheduleName: sName,
+        startDate: sDate,
+        endDate: eDate,
+        day: String(r[5] || '').trim(),
+        subject: String(r[6] || '').trim(),
+        class: String(r[7] || '').trim(),
+        time: String(r[8] || '').trim(),
+        perkara_rph: String(r[9] || ''),
+      });
+    });
+
+    var now = Date.now();
+    var manifestSchedules = {};
+
+    scheduleNames.forEach(function (sName) {
+      var schObj = schedulesMap[sName];
+      userJadualCacheSetSchedule_(email, sName, schObj);
+      manifestSchedules[sName] = {
+        startDate: schObj.startDate,
+        endDate: schObj.endDate,
+        slotCount: schObj.slots.length,
+        updatedAt: schObj.updatedAt,
+      };
+    });
+
+    var manifest = {
+      lastSyncTimestamp: now,
+      sheetLastModified: now,
+      scheduleNames: scheduleNames,
+      schedules: manifestSchedules,
+    };
+    userJadualCacheSetManifest_(email, manifest);
+
+    return {
+      schedules: schedulesMap,
+      manifest: manifest,
+      rawRows: teacherRows,
+    };
+  } catch (e) {
+    Logger.log('WARNING: userJadualCacheWarmFromSheet_ error: ' + e.toString());
+    return { schedules: {}, manifest: null, rawRows: [] };
+  }
+}
+
+function userJadualCacheGetAllSchedules_(email, forceReload) {
+  try {
+    var emailClean = email || Session.getActiveUser().getEmail();
+    if (!forceReload) {
+      var manifest = userJadualCacheGetManifest_(emailClean);
+      if (manifest && Array.isArray(manifest.scheduleNames) && manifest.scheduleNames.length > 0) {
+        var keys = manifest.scheduleNames.map(function (sName) {
+          return getJadualCacheKey_(sName);
+        });
+        var cachedMap = CacheService.getUserCache().getAll(keys);
+        var allFound = true;
+        var resultSchedules = {};
+
+        for (var i = 0; i < manifest.scheduleNames.length; i++) {
+          var sName = manifest.scheduleNames[i];
+          var k = keys[i];
+          if (cachedMap && cachedMap[k]) {
+            try {
+              resultSchedules[sName] = JSON.parse(cachedMap[k]);
+            } catch (pErr) {
+              allFound = false;
+              break;
+            }
+          } else {
+            allFound = false;
+            break;
+          }
+        }
+
+        if (allFound) {
+          return { found: true, schedules: resultSchedules, manifest: manifest };
+        }
+      }
+    }
+
+    // Fallback jika belum dicache
+    var warmed = userJadualCacheWarmFromSheet_(emailClean);
+    return {
+      found: Object.keys(warmed.schedules).length > 0,
+      schedules: warmed.schedules,
+      manifest: warmed.manifest,
+    };
+  } catch (e) {
+    Logger.log('WARNING: userJadualCacheGetAllSchedules_ error: ' + e.toString());
+    return { found: false, schedules: {}, manifest: null };
+  }
+}
+
+/**
+ * API SIMPAN PANTAS JADUAL (UserCache First ~150ms)
+ * Menyimpan jadual terus ke UserCache dan menjadualkan flush ke Sheet di latar belakang.
+ */
+function apiSimpanJadualFast(payloadJson) {
+  try {
+    var payload = typeof payloadJson === 'string' ? JSON.parse(payloadJson) : payloadJson;
+    var email = Session.getActiveUser().getEmail();
+    var scheduleName = String(payload.scheduleName || '').trim();
+    if (!scheduleName) throw new Error('Nama Jadual diperlukan.');
+
+    var startDate = payload.startDate || '';
+    if (!startDate) throw new Error('Tarikh Bermula wajib ditetapkan.');
+
+    var endDate = payload.endDate || '';
+    if (!endDate && typeof getSchoolInfo === 'function') {
+      endDate = getSchoolInfo().last_day;
+    }
+
+    var dayGroups = payload.dayGroups || [];
+    var now = Date.now();
+
+    // 1. Bina flat slots dan pastikan ID slot wujud
+    var flatSlots = [];
+    dayGroups.forEach(function (group) {
+      var dayName = group.dayName;
+      if (!dayName) return;
+      group.entries.forEach(function (entry) {
+        if (!entry.subject || !entry.class || !entry.timeSlot || entry.timeSlot.length === 0) return;
+        var kelasStr = Array.isArray(entry.class) ? entry.class.join(',') : entry.class;
+        var masaStr = Array.isArray(entry.timeSlot) ? entry.timeSlot.join(',') : entry.timeSlot;
+        var sId = entry.jadualId || Utilities.getUuid();
+        entry.jadualId = sId;
+        flatSlots.push({
+          id: sId,
+          scheduleName: scheduleName,
+          startDate: startDate,
+          endDate: endDate,
+          day: dayName,
+          subject: entry.subject,
+          class: kelasStr,
+          time: masaStr,
+          perkara_rph: entry.perkara_rph || '',
+        });
+      });
+    });
+
+    var scheduleData = {
+      scheduleName: scheduleName,
+      startDate: startDate,
+      endDate: endDate,
+      updatedAt: now,
+      dayGroups: dayGroups,
+      slots: flatSlots,
+    };
+
+    // 2. Simpan ke UserCache serta-merta
+    userJadualCacheSetSchedule_(email, scheduleName, scheduleData);
+
+    // 3. Kemaskini Manifest Jadual
+    var manifest = userJadualCacheGetManifest_(email) || {
+      lastSyncTimestamp: now,
+      sheetLastModified: 0,
+      scheduleNames: [],
+      schedules: {},
+    };
+
+    if (manifest.scheduleNames.indexOf(scheduleName) === -1) {
+      manifest.scheduleNames.push(scheduleName);
+    }
+    manifest.schedules[scheduleName] = {
+      startDate: startDate,
+      endDate: endDate,
+      slotCount: flatSlots.length,
+      updatedAt: now,
+    };
+
+    // Auto-adjust end date bagi jadual terdahulu dalam cache jika perlu
+    manifest.scheduleNames.forEach(function (otherName) {
+      if (otherName === scheduleName) return;
+      var otherSch = manifest.schedules[otherName];
+      if (otherSch && otherSch.startDate && compareDates(otherSch.startDate, startDate) < 0) {
+        if (!otherSch.endDate || compareDates(otherSch.endDate, startDate) >= 0) {
+          otherSch.endDate = addDaysToDate(startDate, -1);
+          otherSch.updatedAt = now;
+          var otherData = userJadualCacheGetSchedule_(email, otherName);
+          if (otherData) {
+            otherData.endDate = otherSch.endDate;
+            otherData.updatedAt = now;
+            userJadualCacheSetSchedule_(email, otherName, otherData);
+          }
+        }
+      }
+    });
+
+    manifest.lastSyncTimestamp = now;
+    userJadualCacheSetManifest_(email, manifest);
+
+    // 4. Masukkan ke dalam antrian simpanan latar belakang (JADUAL_PENDING_QUEUE)
+    var cache = CacheService.getUserCache();
+    var queueJson = cache.get(JADUAL_PENDING_QUEUE_KEY);
+    var queue = queueJson ? JSON.parse(queueJson) : [];
+    queue = queue.filter(function (q) {
+      return !(q.scheduleName === scheduleName && q.action === 'save');
+    });
+    queue.push({
+      action: 'save',
+      scheduleName: scheduleName,
+      startDate: startDate,
+      endDate: endDate,
+      dayGroups: dayGroups,
+      flatSlots: flatSlots,
+      timestamp: now,
+    });
+    cache.put(JADUAL_PENDING_QUEUE_KEY, JSON.stringify(queue), 21600);
+
+    return {
+      success: true,
+      cached: true,
+      message: 'Jadual berjaya disimpan (Cache)',
+      scheduleName: scheduleName,
+      slotsCount: flatSlots.length,
+    };
+  } catch (e) {
+    Logger.log('ERROR: apiSimpanJadualFast: ' + e.toString());
+    return { success: false, message: 'Ralat Simpan Jadual (Cache): ' + e.message };
+  }
+}
+
+/**
+ * API FLUSH LATAR BELAKANG: Jadual ke Google Sheet Peribadi Guru
+ */
+function apiFlushPendingJadualToSheet() {
+  var lock = LockService.getUserLock();
+  var locked = false;
+  try {
+    if (!lock.tryLock(20000)) {
+      return { success: false, message: 'Sistem sedang sibuk menyegerakkan jadual. Akan cuba lagi sebentar lagi.' };
+    }
+    locked = true;
+
+    var cache = CacheService.getUserCache();
+    var queueJson = cache.get(JADUAL_PENDING_QUEUE_KEY);
+    if (!queueJson) return { success: true, flushed: 0, message: 'Tiada jadual tertunggak.' };
+
+    var queue = JSON.parse(queueJson);
+    if (!Array.isArray(queue) || queue.length === 0) {
+      return { success: true, flushed: 0, message: 'Tiada jadual tertunggak.' };
+    }
+
+    var email = Session.getActiveUser().getEmail();
+    var sheet = getTeacherSheetJadual(email);
+    if (!sheet) {
+      return { success: false, message: 'Gagal mengakses sheet JadualGuru peribadi.' };
+    }
+
+    var flushedCount = 0;
+    while (queue.length > 0) {
+      var item = queue.shift();
+      if (item.action === 'save') {
+        var savePayloadStr = JSON.stringify({
+          scheduleName: item.scheduleName,
+          startDate: item.startDate,
+          endDate: item.endDate,
+          dayGroups: item.dayGroups,
+        });
+        simpanJadual(savePayloadStr);
+        flushedCount++;
+      } else if (item.action === 'delete') {
+        var delPayload = {
+          scheduleName: item.scheduleName,
+          deleteAssociatedRph: item.deleteAssociatedRph,
+        };
+        apiDeleteSchedule(delPayload);
+        flushedCount++;
+      }
+    }
+
+    cache.remove(JADUAL_PENDING_QUEUE_KEY);
+    SpreadsheetApp.flush();
+
+    // Pastikan cache segar
+    userJadualCacheWarmFromSheet_(email);
+
+    return {
+      success: true,
+      flushed: flushedCount,
+      message: 'Semua perubahan jadual berjaya disegerakkan ke Google Sheet.',
+    };
+  } catch (e) {
+    Logger.log('ERROR in apiFlushPendingJadualToSheet: ' + e.toString());
+    return { success: false, message: 'Ralat semasa menyegerakkan jadual ke Sheet: ' + e.message };
+  } finally {
+    if (locked) lock.releaseLock();
+  }
+}
+
+/**
+ * API PADAM PANTAS JADUAL (UserCache First ~150ms)
+ */
+function apiDeleteScheduleFast(payloadJson) {
+  try {
+    var payload = typeof payloadJson === 'string' ? JSON.parse(payloadJson) : payloadJson;
+    var scheduleName = String((payload && payload.scheduleName) || '').trim();
+    var deleteAssociatedRph = Boolean(payload && payload.deleteAssociatedRph);
+    if (!scheduleName) return { success: false, message: 'Nama jadual diperlukan.' };
+
+    var email = Session.getActiveUser().getEmail();
+
+    // 1. Buang dari UserCache
+    userJadualCacheRemoveSchedule_(email, scheduleName);
+
+    // 2. Kemaskini Manifest
+    var manifest = userJadualCacheGetManifest_(email);
+    if (manifest) {
+      manifest.scheduleNames = (manifest.scheduleNames || []).filter(function (n) { return n !== scheduleName; });
+      if (manifest.schedules && manifest.schedules[scheduleName]) {
+        delete manifest.schedules[scheduleName];
+      }
+      manifest.lastSyncTimestamp = Date.now();
+      userJadualCacheSetManifest_(email, manifest);
+    }
+
+    // 3. Masukkan ke antrian pending delete
+    var cache = CacheService.getUserCache();
+    var queueJson = cache.get(JADUAL_PENDING_QUEUE_KEY);
+    var queue = queueJson ? JSON.parse(queueJson) : [];
+    queue = queue.filter(function (q) {
+      return !(q.scheduleName === scheduleName);
+    });
+    queue.push({
+      action: 'delete',
+      scheduleName: scheduleName,
+      deleteAssociatedRph: deleteAssociatedRph,
+      timestamp: Date.now(),
+    });
+    cache.put(JADUAL_PENDING_QUEUE_KEY, JSON.stringify(queue), 21600);
+
+    return {
+      success: true,
+      cached: true,
+      message: 'Jadual "' + scheduleName + '" berjaya dipadam dari cache.',
+    };
+  } catch (e) {
+    Logger.log('ERROR: apiDeleteScheduleFast: ' + e.toString());
+    return { success: false, message: 'Ralat: ' + e.message };
+  }
+}
+
 // Digunakan oleh RPH_Jadual.html (DIKEMASKINI: Ke Private Sheet)
 function simpanJadual(jsonString) {
   try {
@@ -237,18 +695,54 @@ function simpanJadual(jsonString) {
 // Ini membolehkan Container Sheet tidak perlu dishare kepada semua guru.
 // Sync sekarang menggunakan queue system untuk keselamatan yang lebih baik.
 
-// Digunakan oleh RPH_Jadual.html (DIKEMASKINI: Ke Private Sheet)
+// Digunakan oleh RPH_Jadual.html (DIKEMASKINI: UserCache First)
 function apiGetLatestJadual() {
   var email = Session.getActiveUser().getEmail();
 
-  // Handle case where teacher sheet might not exist yet (e.g. first run logic quirk)
-  // Usually ensureTeacherInfrastructure handles this, but allow fail safe
+  // 1. Semak UserCache dahulu (0ms Sheet I/O)
+  try {
+    var cacheResult = userJadualCacheGetAllSchedules_(email);
+    if (cacheResult && cacheResult.found && cacheResult.manifest && Array.isArray(cacheResult.manifest.scheduleNames) && cacheResult.manifest.scheduleNames.length > 0) {
+      var manifest = cacheResult.manifest;
+      var today = new Date();
+      var selectedScheduleName = null;
+      var minDiff = Infinity;
+
+      manifest.scheduleNames.forEach(function (name) {
+        var schInfo = manifest.schedules[name];
+        if (schInfo && schInfo.startDate) {
+          var sDate = new Date(schInfo.startDate);
+          if (!isNaN(sDate.getTime())) {
+            var diff = Math.abs(today - sDate);
+            if (diff < minDiff) {
+              minDiff = diff;
+              selectedScheduleName = name;
+            }
+          }
+        }
+      });
+
+      if (!selectedScheduleName && manifest.scheduleNames.length > 0) {
+        selectedScheduleName = manifest.scheduleNames[0];
+      }
+
+      if (selectedScheduleName) {
+        return apiGetJadualByName(selectedScheduleName);
+      }
+    }
+  } catch (cErr) {
+    if (DEBUG_LOGS_ENABLED) { Logger.log('apiGetLatestJadual cache error: ' + cErr.toString()); }
+  }
+
+  // 2. Fallback jika cache belum tersedia
   var sheet;
   try {
     sheet = getTeacherSheetJadual(email);
   } catch (e) {
     return { found: false };
   }
+
+  if (!sheet) return { found: false };
 
   var data = sheet.getDataRange().getValues().slice(1);
   var teacherData = data.filter(function (row) {
@@ -623,12 +1117,27 @@ function apiGetSenaraiJadual() {
   }
 }
 
-// Digunakan oleh RPH_Jadual.html (DIKEMASKINI: Ke Private Sheet)
+// Digunakan oleh RPH_Jadual.html (DIKEMASKINI: UserCache First)
 function apiGetJadualByName(scheduleName) {
   try {
     var email = Session.getActiveUser().getEmail();
-    var sheet = getTeacherSheetJadual(email);
+    var sName = String(scheduleName || '').trim();
+    if (!sName) return { found: false };
 
+    // 1. Cuba dapatkan daripada UserCache (0ms Sheet I/O)
+    var cachedSch = userJadualCacheGetSchedule_(email, sName);
+    if (cachedSch && Array.isArray(cachedSch.slots) && cachedSch.slots.length > 0) {
+      return {
+        found: true,
+        scheduleName: cachedSch.scheduleName,
+        startDate: cachedSch.startDate,
+        endDate: cachedSch.endDate,
+        data: cachedSch.slots,
+      };
+    }
+
+    // 2. Fallback: Baca daripada private sheet dan panaskan cache
+    var sheet = getTeacherSheetJadual(email);
     if (!sheet) {
       if (DEBUG_LOGS_ENABLED) { Logger.log('Teacher sheet not found for ' + email); }
       return { found: false };
@@ -636,7 +1145,7 @@ function apiGetJadualByName(scheduleName) {
 
     var data = sheet.getDataRange().getValues().slice(1);
     var rows = data.filter(function (row) {
-      return row[1] === email && row[2] === scheduleName;
+      return row[1] === email && row[2] === sName;
     });
 
     if (rows.length === 0) return { found: false };
@@ -656,13 +1165,23 @@ function apiGetJadualByName(scheduleName) {
       };
     });
 
-    return {
+    var result = {
       found: true,
       scheduleName: rows[0][2],
       startDate: rows[0][3] instanceof Date ? formatDateYMD(rows[0][3]) : rows[0][3],
       endDate: rows[0][4] instanceof Date ? formatDateYMD(rows[0][4]) : rows[0][4],
       data: cleanRows,
     };
+
+    userJadualCacheSetSchedule_(email, sName, {
+      scheduleName: result.scheduleName,
+      startDate: result.startDate,
+      endDate: result.endDate,
+      updatedAt: Date.now(),
+      slots: cleanRows,
+    });
+
+    return result;
   } catch (e) {
     Logger.log('apiGetJadualByName failed for scheduleName=' + scheduleName + ': ' + e.toString());
     return { found: false };
@@ -936,6 +1455,22 @@ function apiDeleteSchedule(payloadJson) {
 
     // Queue jadual ke container untuk disegerakkan (akan memadamkan semua slot jadual tersebut dari container)
     queueJadualSync(email, scheduleName, '', '', []);
+
+    // Bersihkan daripada UserCache
+    try {
+      userJadualCacheRemoveSchedule_(email, scheduleName);
+      var manifest = userJadualCacheGetManifest_(email);
+      if (manifest) {
+        manifest.scheduleNames = (manifest.scheduleNames || []).filter(function (n) { return n !== scheduleName; });
+        if (manifest.schedules && manifest.schedules[scheduleName]) {
+          delete manifest.schedules[scheduleName];
+        }
+        manifest.lastSyncTimestamp = Date.now();
+        userJadualCacheSetManifest_(email, manifest);
+      }
+    } catch (cacheCleanErr) {
+      Logger.log('WARNING: Gagal membersihkan UserCache dalam apiDeleteSchedule: ' + cacheCleanErr.toString());
+    }
 
     var deletedRphCount = 0;
 

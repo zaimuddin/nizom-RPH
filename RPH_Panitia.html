@@ -3485,7 +3485,7 @@
         dispatch({ type: 'SET_LOADING_SUBJECT', payload: true });
         showImmediateLoading({
           title: 'Memuatkan Butiran Subjek...',
-          html: `Mengambil konfigurasi dan DSKP bagi "<strong>${subjectName}</strong>"...`,
+          html: `Mengambil konfigurasi dan DSKP bagi <br/> "<strong>${subjectName}</strong>"...`,
           timeoutMs: 30000,
           onTimeout: () => {
             dispatch({ type: 'SET_LOADING_SUBJECT', payload: false });
@@ -3822,7 +3822,7 @@
 
         showImmediateLoading({
           title: 'Menukar Nama Subjek...',
-          html: `Mengemas kini "${oldSubject}" kepada "<strong>${newSubject}</strong>"...`,
+          html: `Mengemas kini "${oldSubject}" <br/>kepada "<strong>${newSubject}</strong>"...`,
           timeoutMs: 30000
         });
 

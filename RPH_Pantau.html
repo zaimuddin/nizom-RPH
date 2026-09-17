@@ -176,7 +176,7 @@
   <?!= include('SharedWeeksCacheHelper'); ?>
 
   <script type="module">
-    const { useState, useEffect, useMemo, useRef } = React;
+    const { useState, useEffect, useMemo, useRef, useCallback } = React;
     const { createPortal } = ReactDOM;
     const html = htm.bind(React.createElement);
 
@@ -363,17 +363,40 @@
 
       let currentDate = new Date(startDate);
       let weekNum = 1;
+      const dayNamesArr = ["AHAD", "ISNIN", "SELASA", "RABU", "KHAMIS", "JUMAAT", "SABTU"];
 
       while (currentDate <= endDate) {
         const weekEndDate = new Date(currentDate);
         weekEndDate.setDate(currentDate.getDate() + 6);
 
         const formatDate = (d) => `${d.getDate()}/${d.getMonth() + 1}`;
+        const daysInWeek = [];
+        for (let di = 0; di < 7; di++) {
+          const dObj = new Date(currentDate);
+          dObj.setDate(currentDate.getDate() + di);
+          const y = dObj.getFullYear();
+          const m = String(dObj.getMonth() + 1).padStart(2, '0');
+          const d = String(dObj.getDate()).padStart(2, '0');
+          const dIdx = dObj.getDay();
+          daysInWeek.push({
+            date: `${y}-${m}-${d}`,
+            name: dayNamesArr[dIdx],
+            dayIdx: dIdx
+          });
+        }
+
+        const startYmd = currentDate.toISOString().split('T')[0];
+        const endYmd = weekEndDate.toISOString().split('T')[0];
+
         weeks.push({
           label: `M${weekNum}: ${formatDate(currentDate)}-${formatDate(weekEndDate)}`,
           value: `week-${weekNum}`,
-          startDate: currentDate.toISOString().split('T')[0],
-          endDate: weekEndDate.toISOString().split('T')[0],
+          startDate: startYmd,
+          endDate: endYmd,
+          weekStart: startYmd,
+          weekEnd: endYmd,
+          days: daysInWeek,
+          daysInWeek: daysInWeek
         });
 
         currentDate = new Date(weekEndDate);
@@ -776,12 +799,45 @@
       // Format Tarikh
       const displayDate = rph.date ? formatDisplayDate(rph.date) : (dateLabel ? formatDisplayDate(`2026-${String(dateLabel.split('/')[1]).padStart(2, '0')}-${String(dateLabel.split('/')[0]).padStart(2, '0')}`) : '-');
 
+      // Semak sama ada kandungan penuh sudah tersedia dalam objek rph
+      const hasInitialContent = rph.content && (Array.isArray(rph.content) ? rph.content.length > 0 : Object.keys(rph.content).length > 0);
+      const hasCatatan = rph.catatan && String(rph.catatan).trim().length > 0;
+      const isAlreadyResolved = !!(rph.isContentLoaded || hasInitialContent || hasCatatan);
+
+      const [detailLoading, setDetailLoading] = useState(!isAlreadyResolved && rph.status === 'SELESAI');
+      const [liveContent, setLiveContent] = useState(rph.content || []);
+
+      useEffect(() => {
+        if (rph.isContentLoaded || hasCatatan) {
+          setLiveContent(rph.content || []);
+          setDetailLoading(false);
+          return;
+        }
+
+        const hasContent = rph.content && (Array.isArray(rph.content) ? rph.content.length > 0 : Object.keys(rph.content).length > 0);
+        if (!hasContent && !hasCatatan && rph.id && rph.status === 'SELESAI' && window.google && window.google.script) {
+          setDetailLoading(true);
+          google.script.run
+            .withSuccessHandler((res) => {
+              setDetailLoading(false);
+              if (res && res.success && res.content) {
+                setLiveContent(res.content);
+              }
+            })
+            .withFailureHandler(() => setDetailLoading(false))
+            .apiGetPemantauanRphDetail(rph.id);
+        } else {
+          setLiveContent(rph.content || []);
+          setDetailLoading(false);
+        }
+      }, [rph && rph.id, rph && rph.isContentLoaded]);
+
       // Handle Content Structure (Array vs Object vs Undefined)
       let contentList = [];
-      if (Array.isArray(rph.content)) {
-        contentList = rph.content;
-      } else if (typeof rph.content === 'object' && rph.content !== null) {
-        contentList = Object.keys(rph.content).map(k => ({ key: k, content: rph.content[k] }));
+      if (Array.isArray(liveContent)) {
+        contentList = liveContent;
+      } else if (typeof liveContent === 'object' && liveContent !== null) {
+        contentList = Object.keys(liveContent).map(k => ({ key: k, content: liveContent[k] }));
       }
 
       const [imageDataUrlMap, setImageDataUrlMap] = useState({});
@@ -942,30 +998,47 @@
             </div>
 
             <div className="overflow-y-auto flex-1 custom-scrollbar bg-gray-50/50 p-4" dir=${direction}>
-              <div className="space-y-3">
-                ${contentList.map((item, idx) => {
-        // Skip excluded keys
-        if (excludedKeys.includes(item.key)) return null;
-
-        const colorClass = getKeyColor(item.key);
-
-        return html`
-                    <div key=${idx} className=${`p-3 rounded-lg border shadow-sm bg-white`}>
-                      <span className=${`${isRTL ? 'font-calibri text-[12px]' : 'text-[10px] uppercase tracking-wider'} font-bold mb-1.5 inline-block px-2 py-0.5 rounded ${colorClass}`}>
-                        ${item.key}
-                      </span>
-                      <div className=${`${isRTL ? 'font-calibri text-[12px]' : 'text-sm'} text-gray-700 leading-relaxed`}>
-                        ${renderContent(item.content)}
-                      </div>
-                    </div>
-                  `;
-      })}
-                ${contentList.length === 0 && html`
-                  <div className="text-center py-8 text-gray-500 text-sm italic border border-gray-200 rounded-lg bg-white" dir="ltr">
-                    ${rph.catatan || 'Tiada perincian RPH.'}
+              ${detailLoading ? html`
+                <div className="space-y-3 p-1 animate-pulse" dir="ltr">
+                  <div className="p-3 rounded-lg border bg-white space-y-2">
+                    <div className="h-4 bg-gray-200 rounded w-28"></div>
+                    <div className="h-10 bg-gray-100 rounded w-full"></div>
                   </div>
-                `}
-              </div>
+                  <div className="p-3 rounded-lg border bg-white space-y-2">
+                    <div className="h-4 bg-gray-200 rounded w-32"></div>
+                    <div className="h-14 bg-gray-100 rounded w-full"></div>
+                  </div>
+                  <div className="p-3 rounded-lg border bg-white space-y-2">
+                    <div className="h-4 bg-gray-200 rounded w-24"></div>
+                    <div className="h-8 bg-gray-100 rounded w-full"></div>
+                  </div>
+                </div>
+              ` : html`
+                <div className="space-y-3">
+                  ${contentList.map((item, idx) => {
+                    // Skip excluded keys
+                    if (excludedKeys.includes(item.key)) return null;
+
+                    const colorClass = getKeyColor(item.key);
+
+                    return html`
+                      <div key=${idx} className=${`p-3 rounded-lg border shadow-sm bg-white`}>
+                        <span className=${`${isRTL ? 'font-calibri text-[12px]' : 'text-[10px] uppercase tracking-wider'} font-bold mb-1.5 inline-block px-2 py-0.5 rounded ${colorClass}`}>
+                          ${item.key}
+                        </span>
+                        <div className=${`${isRTL ? 'font-calibri text-[12px]' : 'text-sm'} text-gray-700 leading-relaxed`}>
+                          ${renderContent(item.content)}
+                        </div>
+                      </div>
+                    `;
+                  })}
+                  ${contentList.length === 0 && html`
+                    <div className="text-center py-8 text-gray-500 text-sm italic border border-gray-200 rounded-lg bg-white" dir="ltr">
+                      ${rph.catatan || 'Tiada perincian RPH.'}
+                    </div>
+                  `}
+                </div>
+              `}
             </div>
 
             <div className="p-3 bg-white border-t border-gray-200 flex items-center justify-between gap-2 shadow-[0_-2px_10px_rgba(0,0,0,0.03)] z-10">
@@ -1322,7 +1395,9 @@
       const [pendingRememberPrefs, setPendingRememberPrefs] = useState(null);
       const [statisticsData, setStatisticsData] = useState({ selectedWeeks: [], teachers: [], statsByTeacher: {} });
       const [statisticsLoading, setStatisticsLoading] = useState(false);
+      const [statisticsUpdating, setStatisticsUpdating] = useState(false);
       const [statisticsError, setStatisticsError] = useState('');
+      const statsWeekCacheRef = useRef({});
 
       const [rphData, setRphData] = useState(generateMockRPH());
       // ModalData kini menyimpan lebih banyak konteks
@@ -1358,6 +1433,38 @@
       const isPersistingRememberPrefs = useRef(false);
       const hasInitializedStatisticsWeeks = useRef(false);
       const isFetchingPemantauanRef = useRef(false);
+
+      // Peta memori klien untuk simpanan kandungan penuh PdPc (0ms Modal) dan penjejakan versi cache
+      const rphFullContentRef = useRef({});
+      const weekVersionMapRef = useRef({});
+      const weekCardsCacheRef = useRef({});
+
+      // Callback prefetch kandungan penuh di latar belakang secara senyap
+      const prefetchFullContentForWeek = useCallback((targetWeek, batchIdx = 0) => {
+        if (!targetWeek || !window.google || !window.google.script || !window.google.script.run) return;
+        google.script.run
+          .withSuccessHandler((fullRes) => {
+            const resData = (fullRes && fullRes.data && fullRes.data.entries)
+              ? fullRes.data
+              : (fullRes && fullRes.data && fullRes.data.data && fullRes.data.data.entries)
+                ? fullRes.data.data
+                : null;
+            if (resData && resData.entries) {
+              Object.assign(rphFullContentRef.current, resData.entries);
+              if (resData.batchIdx + 1 < resData.totalBatches) {
+                prefetchFullContentForWeek(targetWeek, resData.batchIdx + 1);
+              }
+            }
+          })
+          .withFailureHandler((err) => {
+            console.warn('Background prefetch failed for batch', batchIdx, err);
+          })
+          .apiGetPemantauanFullContent(
+            targetWeek,
+            batchIdx,
+            userData ? JSON.stringify(userData) : undefined
+          );
+      }, [userData]);
 
       // State untuk Data Real
       const [teachers, setTeachers] = useState(TEACHERS);
@@ -1472,32 +1579,36 @@
           return finalDays;
         }
 
-        // Option B: Fallback (Logic Lama)
+        // Option B: Fallback (Menggunakan nombor minggu sebenar)
         const dayNames = ["AHAD", "ISNIN", "SELASA", "RABU", "KHAMIS"];
 
-        // Fallback start date - cuba baca dari localStorage atau gunakan tahun semasa
         let start = null;
         if (weekObj && weekObj.startDate) {
           start = new Date(weekObj.startDate);
         } else {
-          // Cuba baca dari localStorage schoolInfo
+          let weekNum = 1;
+          const matchW = String(selectedWeek || '').match(/(\d+)/);
+          if (matchW) weekNum = parseInt(matchW[1], 10);
+
+          let schoolStart = null;
           try {
             const cachedSchoolInfo = localStorage.getItem('schoolInfo_cache');
             if (cachedSchoolInfo) {
               const schoolInfo = JSON.parse(cachedSchoolInfo);
               if (schoolInfo.tarikh_mula_persekolahan) {
-                start = new Date(schoolInfo.tarikh_mula_persekolahan);
+                schoolStart = new Date(schoolInfo.tarikh_mula_persekolahan);
               }
             }
           } catch (e) {
             console.warn('Gagal membaca schoolInfo dari cache:', e);
           }
 
-          // Fallback mutlak: gunakan tahun semasa
-          if (!start) {
+          if (!schoolStart) {
             const currentYear = new Date().getFullYear();
-            start = new Date(currentYear, 0, 4); // 4 Jan tahun semasa
+            schoolStart = new Date(currentYear, 0, 4); // 4 Jan tahun semasa
           }
+
+          start = new Date(schoolStart.getTime() + (weekNum - 1) * 7 * 86400000);
         }
 
         const dayOfW = start.getDay();
@@ -1797,12 +1908,107 @@
         hasInitializedStatisticsWeeks.current = true;
       }, [weeks, realCurrentWeek, selectedWeek, selectedStatisticWeeks]);
 
+      // Helper: Menggabungkan statistik dari cache klien (0ms Instant In-Memory)
+      const aggregateStatisticsFromCache = (weekValues, allTeachersList) => {
+        const effectiveTeachers = (Array.isArray(allTeachersList) && allTeachersList.length > 0) ? allTeachersList : teachers;
+        const selectedWeekMeta = [];
+
+        weekValues.forEach(wVal => {
+          const wObj = Array.isArray(weeks) ? weeks.find(w => w.value === wVal) : null;
+          const cachedWeek = statsWeekCacheRef.current[wVal];
+          const meta = (cachedWeek && cachedWeek._meta) || wObj || {
+            value: wVal,
+            label: wVal,
+            startDate: '',
+            endDate: '',
+            weekNumber: (String(wVal).match(/\d+/) || [])[1] || ''
+          };
+          selectedWeekMeta.push({
+            value: meta.value || wVal,
+            label: meta.label || wVal,
+            startDate: meta.startDate || '',
+            endDate: meta.endDate || '',
+            weekNumber: meta.weekNumber || (String(wVal).match(/\d+/) || [])[1] || ''
+          });
+        });
+
+        const statsByTeacher = {};
+        effectiveTeachers.forEach(teacher => {
+          const perWeek = {};
+          let totalCompleted = 0;
+          let totalPending = 0;
+          let totalVerified = 0;
+
+          weekValues.forEach(wVal => {
+            const wData = (statsWeekCacheRef.current[wVal] && statsWeekCacheRef.current[wVal][teacher.id]) || { completed: 0, pending: 0, verified: 0 };
+            perWeek[wVal] = {
+              completed: wData.completed || 0,
+              pending: wData.pending || 0,
+              verified: wData.verified || 0
+            };
+            totalCompleted += perWeek[wVal].completed;
+            totalPending += perWeek[wVal].pending;
+            totalVerified += perWeek[wVal].verified;
+          });
+
+          statsByTeacher[teacher.id] = {
+            perWeek,
+            totals: {
+              completed: totalCompleted,
+              pending: totalPending,
+              verified: totalVerified
+            }
+          };
+        });
+
+        return {
+          selectedWeeks: selectedWeekMeta,
+          teachers: effectiveTeachers,
+          statsByTeacher
+        };
+      };
+
       useEffect(() => {
         if (!isStatisticsMode || !userData || !window.google || !window.google.script) {
           return;
         }
 
-        setStatisticsLoading(true);
+        if (selectedStatisticWeeks.length === 0) {
+          setStatisticsData({ selectedWeeks: [], teachers: teachers || [], statsByTeacher: {} });
+          setStatisticsLoading(false);
+          setStatisticsUpdating(false);
+          return;
+        }
+
+        // Semak minggu mana yang sudah ada dalam cache klien
+        const missingWeeks = selectedStatisticWeeks.filter(wVal => !statsWeekCacheRef.current[wVal]);
+
+        // JIKA SEMUA MINGGU SUDAH ADA DALAM CACHE:
+        // Update serta-merta tanpa sebarang lag atau panggilan rangkaian (0ms Pure JS)
+        if (missingWeeks.length === 0) {
+          const combined = aggregateStatisticsFromCache(
+            selectedStatisticWeeks,
+            statisticsData.teachers.length > 0 ? statisticsData.teachers : teachers
+          );
+          setStatisticsData(combined);
+          setStatisticsLoading(false);
+          setStatisticsUpdating(false);
+          return;
+        }
+
+        // JIKA ADA MINGGU YANG HILANG DARI CACHE:
+        // Kekalkan jadual sedia ada jika sudah ada data, elakkan paparan kosong berkelip
+        const hasExistingData = Object.keys(statisticsData.statsByTeacher || {}).length > 0;
+        if (hasExistingData) {
+          const partial = aggregateStatisticsFromCache(
+            selectedStatisticWeeks,
+            statisticsData.teachers.length > 0 ? statisticsData.teachers : teachers
+          );
+          setStatisticsData(partial);
+          setStatisticsUpdating(true);
+        } else {
+          setStatisticsLoading(true);
+        }
         setStatisticsError('');
 
         callGasFunction('apiGetPemantauanStatistics', JSON.stringify({ selectedWeeks: selectedStatisticWeeks }), userData ? JSON.stringify(userData) : undefined)
@@ -1810,18 +2016,44 @@
             if (!res || res.success !== true || !res.data) {
               throw new Error((res && res.error) || 'Gagal memuat statistik.');
             }
-            setStatisticsData({
-              selectedWeeks: Array.isArray(res.data.selectedWeeks) ? res.data.selectedWeeks : [],
-              teachers: Array.isArray(res.data.teachers) ? res.data.teachers : [],
-              statsByTeacher: res.data.statsByTeacher || {},
-            });
+
+            const incomingTeachers = Array.isArray(res.data.teachers) && res.data.teachers.length > 0
+              ? res.data.teachers
+              : (statisticsData.teachers.length > 0 ? statisticsData.teachers : teachers);
+
+            // Simpan setiap minggu ke dalam statsWeekCacheRef
+            if (res.data.weeklyStats) {
+              Object.keys(res.data.weeklyStats).forEach(wVal => {
+                statsWeekCacheRef.current[wVal] = res.data.weeklyStats[wVal];
+                const wMeta = (res.data.selectedWeeks || []).find(w => w.value === wVal);
+                if (wMeta) {
+                  statsWeekCacheRef.current[wVal]._meta = wMeta;
+                }
+              });
+            } else if (res.data.selectedWeeks && res.data.statsByTeacher) {
+              res.data.selectedWeeks.forEach(wMeta => {
+                const wVal = wMeta.value;
+                if (!statsWeekCacheRef.current[wVal]) {
+                  statsWeekCacheRef.current[wVal] = { _meta: wMeta };
+                  incomingTeachers.forEach(t => {
+                    const tStats = res.data.statsByTeacher[t.id];
+                    const perW = (tStats && tStats.perWeek && tStats.perWeek[wVal]) || { completed: 0, pending: 0, verified: 0 };
+                    statsWeekCacheRef.current[wVal][t.id] = perW;
+                  });
+                }
+              });
+            }
+
+            // Agregat secara in-memory untuk semua selectedStatisticWeeks
+            const finalData = aggregateStatisticsFromCache(selectedStatisticWeeks, incomingTeachers);
+            setStatisticsData(finalData);
           })
           .catch((error) => {
             setStatisticsError(String((error && error.message) || 'Ralat statistik tidak diketahui.'));
-            setStatisticsData({ selectedWeeks: [], teachers: [], statsByTeacher: {} });
           })
           .finally(() => {
             setStatisticsLoading(false);
+            setStatisticsUpdating(false);
           });
       }, [isStatisticsMode, userData, selectedStatisticWeeks]);
 
@@ -1864,17 +2096,18 @@
           .apiGetProfilePhotoDataUrl(photoRef);
       }, [userData && userData.url_foto]);
 
-      const fetchPemantauanData = (weekVal, needWeeksData, forceRefresh = false, userDataOverride = null) => {
+      const fetchPemantauanData = (weekVal, needWeeksData, forceRefresh = false, userDataOverride = null, isBackgroundRevalidate = false) => {
         if (isFetchingPemantauanRef.current && !forceRefresh) {
           return;
         }
 
         isFetchingPemantauanRef.current = true;
-        setIsLoading(true);
-
-        // Track fetching stage if not already complete
-        if (loadingStage !== 'complete') {
-          setLoadingStage('fetching');
+        if (!isBackgroundRevalidate) {
+          setIsLoading(true);
+          // Track fetching stage if not already complete
+          if (loadingStage !== 'complete') {
+            setLoadingStage('fetching');
+          }
         }
 
         // Use override if provided (for initial load with fresh user data)
@@ -1891,22 +2124,23 @@
         const wasWeeksRequested = (needWeeksData === true || needWeeksData === undefined);
 
         // ⏱️ DEFENSIVE TIMEOUT: Prevent forever-stuck UI
-        // If response takes > 30 seconds, force unlock UI and show error
+        // If response takes > 45 seconds, force unlock UI and show error
         const timeoutId = setTimeout(() => {
           if (isFetchingPemantauanRef.current) {
-            console.error('❌ TIMEOUT: fetchPemantauanData did not complete within 30s');
-            closeLoadingDialog();
-            setIsLoading(false);
-            setLoadingStage('complete');
+            console.error('❌ TIMEOUT: fetchPemantauanData did not complete within 45s');
+            if (!isBackgroundRevalidate) {
+              closeLoadingDialog();
+              setIsLoading(false);
+              setLoadingStage('complete');
+              fireOverlaySafeSwal({
+                title: 'Masa Tamat',
+                text: 'Permintaan data pemantauan mengambil masa yang terlalu lama. Sila cuba lagi.',
+                icon: 'warning'
+              });
+            }
             isFetchingPemantauanRef.current = false;
-
-            fireOverlaySafeSwal({
-              title: 'Masa Tamat',
-              text: 'Permintaan data pemantauan mengambil masa yang terlalu lama. Sila cuba lagi.',
-              icon: 'warning'
-            });
           }
-        }, 30000);
+        }, 45000);
 
         google.script.run
           .withSuccessHandler((response) => {
@@ -1916,23 +2150,45 @@
             try {
               // ✅ STEP 1: VALIDATION - Check if relay response is successful
               console.log('[STEP 1] Checking relay response validity...');
-              if (!response || response.success !== true || !response.data) {
+              if (!response || response.success !== true || (!response.data && !response.notModified)) {
                 console.error('[STEP 1] ❌ Relay response invalid:', response);
-                closeLoadingDialog();
-                setIsLoading(false);
-                setLoadingStage('complete');
-                isFetchingPemantauanRef.current = false;
-
-                if (response && response.error) {
-                  fireOverlaySafeSwal({ icon: 'error', title: 'Ralat Pemantauan', text: response.error });
-                } else {
-                  fireOverlaySafeSwal({ icon: 'error', title: 'Ralat', text: 'Gagal memuat data pemantauan. Response tidak valid.' });
+                if (!isBackgroundRevalidate) {
+                  closeLoadingDialog();
+                  setIsLoading(false);
+                  setLoadingStage('complete');
+                  if (response && response.error) {
+                    fireOverlaySafeSwal({ icon: 'error', title: 'Ralat Pemantauan', text: response.error });
+                  } else {
+                    fireOverlaySafeSwal({ icon: 'error', title: 'Ralat', text: 'Gagal memuat data pemantauan. Response tidak valid.' });
+                  }
                 }
+                isFetchingPemantauanRef.current = false;
                 return;
               }
+
+              // Jika pelayan membalas notModified (data cache klien masih segar)
+              const isNotModified = !!(response.notModified || (response.data && response.data.notModified));
+              if (isNotModified) {
+                console.log('[STEP 1] ✓ Server returned notModified (data cache segar)');
+                if (!isBackgroundRevalidate) {
+                  closeLoadingDialog();
+                  setIsLoading(false);
+                  setLoadingStage('complete');
+                }
+                isFetchingPemantauanRef.current = false;
+                prefetchFullContentForWeek(weekVal, 0);
+                return;
+              }
+
               console.log('[STEP 1] ✓ Response valid');
 
-              const data = response.data;
+              // Sokong struktur data terus mahupun bersarang (response.data atau response.data.data)
+              const data = (response.data && Array.isArray(response.data.rphData))
+                ? response.data
+                : (response.data && response.data.data && Array.isArray(response.data.data.rphData))
+                  ? response.data.data
+                  : (response.data || {});
+
               const incomingTeachers = Array.isArray(data.teachers) ? data.teachers : [];
 
               // ✅ STEP 2: VALIDATE DATA STRUCTURE
@@ -2090,11 +2346,29 @@
               isFetchingPemantauanRef.current = false;
               console.log('[STEP 8.5] ✓ Fetch flag cleared');
 
-              setTimeout(() => {
-                closeLoadingDialog();
-                setIsLoading(false);
-                console.log('[STEP 8.3] ✓ setIsLoading(false) & closeLoadingDialog');
-              }, 250);
+              const newVersion = response.version || (response.data && response.data.version);
+              if (newVersion) {
+                weekVersionMapRef.current[weekVal] = newVersion;
+              }
+
+              // Simpan ke memori klien untuk pertukaran segera (0ms) pada masa hadapan
+              weekCardsCacheRef.current[weekVal] = {
+                gridData: gridData,
+                rawTeachers: incomingTeachers,
+                version: newVersion,
+                timestamp: Date.now()
+              };
+
+              if (!isBackgroundRevalidate) {
+                setTimeout(() => {
+                  closeLoadingDialog();
+                  setIsLoading(false);
+                  console.log('[STEP 8.3] ✓ setIsLoading(false) & closeLoadingDialog');
+                }, 250);
+              }
+
+              // Mulakan background prefetch secara senyap untuk kandungan teks penuh PdPc
+              prefetchFullContentForWeek(weekVal, 0);
 
               console.log('✅ SUCCESS - fetchPemantauanData completed successfully');
 
@@ -2105,16 +2379,17 @@
               console.error('❌ ERROR in success handler:', handlerErr);
               console.error('Stack:', handlerErr.stack);
 
-              closeLoadingDialog();
-              setIsLoading(false);
-              setLoadingStage('complete');
+              if (!isBackgroundRevalidate) {
+                closeLoadingDialog();
+                setIsLoading(false);
+                setLoadingStage('complete');
+                fireOverlaySafeSwal({
+                  icon: 'error',
+                  title: 'Ralat Pemprosesan Data',
+                  text: 'Terjadi ralat semasa memproses data pemantauan: ' + handlerErr.message
+                });
+              }
               isFetchingPemantauanRef.current = false;
-
-              fireOverlaySafeSwal({
-                icon: 'error',
-                title: 'Ralat Pemprosesan Data',
-                text: 'Terjadi ralat semasa memproses data pemantauan: ' + handlerErr.message
-              });
             }
           })
           .withFailureHandler(e => {
@@ -2122,15 +2397,22 @@
             clearTimeout(timeoutId);
 
             console.error('fetchPemantauanData failure:', e);
-            closeLoadingDialog();
-            setIsLoading(false);
-            setLoadingStage('complete');
+            if (!isBackgroundRevalidate) {
+              closeLoadingDialog();
+              setIsLoading(false);
+              setLoadingStage('complete');
+              const errorMsg = e && e.message ? String(e.message) : 'Ralat rangkaian tidak diketahui.';
+              fireOverlaySafeSwal({ icon: 'error', title: 'Ralat Pemantauan', text: errorMsg });
+            }
             isFetchingPemantauanRef.current = false;
-
-            const errorMsg = e && e.message ? String(e.message) : 'Ralat rangkaian tidak diketahui.';
-            fireOverlaySafeSwal({ icon: 'error', title: 'Ralat Pemantauan', text: errorMsg });
           })
-          .apiGetPemantauanData(weekVal, needWeeksData, effectiveClientWeeksCount, effectiveUserData ? JSON.stringify(effectiveUserData) : undefined);
+          .apiGetPemantauanCards(
+            weekVal,
+            weekVersionMapRef.current[weekVal] || null,
+            needWeeksData,
+            effectiveClientWeeksCount,
+            effectiveUserData ? JSON.stringify(effectiveUserData) : undefined
+          );
       };
 
       // Process Schedules into Lookup Map (By Teacher + Date Range)
@@ -2341,6 +2623,9 @@
                 console.log('[VERIFY_DATA] Pengesah Email: ', response.data?.emel_pengesah);
                 console.log('[VERIFY_DATA] Tarikh Pengesahan: ', response.data?.tarikh_pengesahan);
 
+                weekVersionMapRef.current[selectedWeek] = null;
+                weekCardsCacheRef.current[selectedWeek] = null;
+
                 // Check if all items are verified, and trigger background generation if yes
                 const weekObjForGeneration = weeks.find(w => w.value === selectedWeek);
                 if (weekObjForGeneration) {
@@ -2351,6 +2636,8 @@
                 }
               } else {
                 console.log('[VERIFY_CANCELLED] RPH ' + rphId + ' pengesahan dibatalkan');
+                weekVersionMapRef.current[selectedWeek] = null;
+                weekCardsCacheRef.current[selectedWeek] = null;
               }
               console.log('[VERIFY_READBACK] Readback Success: ', response.data?.verificationReadbackSuccess);
             })
@@ -2453,7 +2740,21 @@
           // Use realDayIdx lookup because DAYS may exclude non-school days.
           const dayMeta = DAYS.find(d => Number(d.realDayIdx) === Number(dayIndex));
           const dateLabel = dayMeta ? dayMeta.date : "";
-          setModalData({ rph, teacherName, teacherId, dayIndex, dateLabel });
+
+          // Gabungkan kandungan penuh jika sudah diprefetch dalam memori klien
+          const cachedFull = rphFullContentRef.current && rphFullContentRef.current[rph.id];
+          let mergedRph = { ...rph };
+          if (cachedFull) {
+            mergedRph = {
+              ...rph,
+              content: cachedFull.content || rph.content || [],
+              refleksi: cachedFull.refleksi || rph.refleksi || '',
+              catatan: cachedFull.catatan || rph.catatan || '',
+              isContentLoaded: true
+            };
+          }
+
+          setModalData({ rph: mergedRph, teacherName, teacherId, dayIndex, dateLabel });
         }
       };
 
@@ -2575,7 +2876,7 @@
 
         showImmediateLoading({
           title: shouldVerifyAll ? 'Mengesahkan RPH...' : 'Membatalkan Pengesahan...',
-          html: `Mengemas kini status pengesahan ${changedItems.length} entri RPH bagi <strong>${teacher.name}</strong>...`,
+          html: `Mengemas kini status pengesahan ${changedItems.length} entri RPH bagi <br/> <strong>${teacher.name}</strong>...`,
           timeoutMs: 35000
         });
 
@@ -2621,6 +2922,9 @@
             const metrics = response.data?.metrics || {};
             const successCount = batchResults.filter(r => r.success).length;
             const failedCount = batchResults.filter(r => !r.success).length;
+
+            weekVersionMapRef.current[selectedWeek] = null;
+            weekCardsCacheRef.current[selectedWeek] = null;
 
             console.log('[BATCH_VERIFY_RESULTS] Success: ' + successCount + ', Failed: ' + failedCount + ', Duration: ' + metrics.duration_ms + 'ms');
 
@@ -2789,19 +3093,38 @@
 
       // New Week Change Handler
       const handleWeekChange = (val) => {
+        if (!val || val === selectedWeek) return;
+
         const targetWeekObj = Array.isArray(weeks) ? weeks.find(w => w.value === val) : null;
         const weekLabel = targetWeekObj ? (targetWeekObj.label || targetWeekObj.value) : val;
-
-        showImmediateLoading({
-          title: 'Menukar Minggu Pemantauan...',
-          html: `Mengambil rekod dan status RPH bagi <strong>${weekLabel}</strong>...`,
-          timeoutMs: 35000
-        });
 
         setSelectedWeek(val);
         // Semasa tukar minggu secara manual, reset ke view 'full'
         // supaya user nampak semua hari dalam minggu baru tersebut
         setViewMode('full');
+
+        // Semak sama ada data minggu ini sudah ada dalam memori klien (Instant 0ms Transition)
+        const cachedWeek = weekCardsCacheRef.current[val];
+        if (cachedWeek && cachedWeek.gridData) {
+          console.log('[FAST_SWITCH] Menukar minggu secara serta-merta dari memori klien:', val);
+          setRphData(cachedWeek.gridData);
+          if (cachedWeek.rawTeachers && cachedWeek.rawTeachers.length > 0) {
+            setTeachers(cachedWeek.rawTeachers);
+          }
+          // Prefetch kandungan PdPc latar belakang jika belum ada
+          prefetchFullContentForWeek(val, 0);
+
+          // Lakukan pengesahan versi (revalidate) di latar belakang secara senyap
+          fetchPemantauanData(val, false, true, null, true /* isBackgroundRevalidate */);
+          return;
+        }
+
+        showImmediateLoading({
+          title: 'Menukar Minggu Pemantauan...',
+          html: `Mengambil rekod dan status RPH bagi<br/> <strong>${weekLabel}</strong>...`,
+          timeoutMs: 45000
+        });
+
         fetchPemantauanData(val, false, true);
       };
 
@@ -3725,6 +4048,12 @@
 
                   <div className="flex items-center gap-2">
                     <span className="text-[10px] font-bold text-gray-400 uppercase hidden sm:block">${isStatisticsMode ? 'MINGGU STATISTIK' : 'MINGGU'}</span>
+                    ${isStatisticsMode && statisticsUpdating ? html`
+                      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 animate-pulse">
+                        <span className="w-1.5 h-1.5 rounded-full bg-indigo-600"></span>
+                        Mengemaskini...
+                      </span>
+                    ` : null}
                     ${isStatisticsMode
           ? html`<${StatisticsWeekMultiSelect} options=${statisticWeekOptions} selected=${selectedStatisticWeeks} onChange=${handleStatisticWeeksChange} />`
           : html`<${HeaderDropdown} value=${selectedWeek} options=${weeks} onChange=${handleWeekChange} alignRight=${true} />`}
@@ -3792,8 +4121,8 @@
                 </thead>
                 <tbody className="divide-y divide-gray-100">
                   ${isStatisticsMode
-          ? (statisticsLoading
-            ? html`<tr><td colSpan=${Math.max(2, ((statisticsData.selectedWeeks || []).filter((weekMeta) => selectedStatisticWeekSet[String((weekMeta && weekMeta.value) || '')]).length + 2))} className="p-6 text-center text-sm text-gray-500 font-semibold">Memuat statistik mingguan...</td></tr>`
+          ? (statisticsLoading && renderStatisticsRows.length === 0
+            ? html`<tr><td colSpan=${Math.max(2, ((statisticsData.selectedWeeks || []).filter((weekMeta) => selectedStatisticWeekSet[String((weekMeta && weekMeta.value) || '')]).length + 2))} className="p-8 text-center text-sm text-gray-500 font-semibold"><div className="flex items-center justify-center gap-2.5"><div className="w-4 h-4 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin"></div><span>Memuat statistik mingguan...</span></div></td></tr>`
             : renderStatisticsRows)
           : renderRows}
                 </tbody>

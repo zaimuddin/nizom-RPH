@@ -6100,6 +6100,18 @@
                   );
                   initData(ctx, localWeeks, localConfig, needWeeks, needConfig);
                   dispatch({ type: 'SET_LOADING_STAGE', payload: 'complete' });
+
+                  // Semak dan siram sebarang queue RPH tertangguh di latar belakang secara senyap
+                  if (window.google && window.google.script && window.google.script.run) {
+                    google.script.run
+                      .withSuccessHandler((flushRes) => {
+                        if (flushRes && flushRes.flushedCount > 0) {
+                          console.log('Background startup RPH queue flush complete:', flushRes);
+                        }
+                      })
+                      .withFailureHandler(() => {})
+                      .apiFlushPendingRphToSheet();
+                  }
                 })
                 .withFailureHandler((err) => {
                   console.error('FAILURE apiGetRPHContext:', err);
@@ -8120,13 +8132,25 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
                     weekValue: selectedWeek,
                     isDelete: true
                   });
+
+                  // Cetus flush simpanan kekal ke Google Sheet di latar belakang (tanpa menyekat UI)
+                  if (window.google && window.google.script && window.google.script.run) {
+                    google.script.run
+                      .withSuccessHandler((flushRes) => {
+                        console.log('Background RPH flush complete (delete):', flushRes);
+                      })
+                      .withFailureHandler((err) => {
+                        console.warn('Background RPH flush pending retry:', err);
+                      })
+                      .apiFlushPendingRphToSheet();
+                  }
                 }
               }).withFailureHandler((error) => {
                 dispatch({ type: 'SET_IS_SAVING', payload: false });
                 const errMsg = (error && error.message) ? String(error.message) : String(error) || 'Ralat rangkaian';
-                console.error('apiSimpanRPH (delete) failed:', errMsg, error);
+                console.error('apiSimpanRPHFast (delete) failed:', errMsg, error);
                 Swal.fire('Ralat Padam RPH', errMsg, 'error');
-              }).apiSimpanRPH(JSON.stringify([payloadEntry]));
+              }).apiSimpanRPHFast(JSON.stringify([payloadEntry]));
             };
 
             if (options.skipConfirmation) {
@@ -8178,13 +8202,25 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
                           weekValue: selectedWeek,
                           isDelete: true
                         });
+
+                        // Cetus flush simpanan kekal ke Google Sheet di latar belakang
+                        if (window.google && window.google.script && window.google.script.run) {
+                          google.script.run
+                            .withSuccessHandler((flushRes) => {
+                              console.log('Background RPH flush complete (preConfirm delete):', flushRes);
+                            })
+                            .withFailureHandler((err) => {
+                              console.warn('Background RPH flush pending retry:', err);
+                            })
+                            .apiFlushPendingRphToSheet();
+                        }
                         resolve(true);
                       })
                       .withFailureHandler((err) => {
                         const errMsg = (err && err.message) ? String(err.message) : 'Ralat rangkaian.';
                         reject(new Error(errMsg));
                       })
-                      .apiSimpanRPH(JSON.stringify([payloadEntry]));
+                      .apiSimpanRPHFast(JSON.stringify([payloadEntry]));
                   });
                 }
               }).then((res) => {
@@ -8305,10 +8341,22 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
               catatan: col.catatan || '',
               isDelete: false
             });
+
+            // Cetus flush simpanan kekal ke Google Sheet di latar belakang (tanpa menyekat UI)
+            if (window.google && window.google.script && window.google.script.run) {
+              google.script.run
+                .withSuccessHandler((flushRes) => {
+                  console.log('Background RPH flush complete (single save):', flushRes);
+                })
+                .withFailureHandler((err) => {
+                  console.warn('Background RPH flush pending retry:', err);
+                })
+                .apiFlushPendingRphToSheet();
+            }
           } else { Swal.fire('Ralat', res.message, 'error'); }
         })
           .withFailureHandler(() => dispatch({ type: 'SET_IS_SAVING', payload: false }))
-          .apiSimpanRPH(JSON.stringify([payloadEntry]));
+          .apiSimpanRPHFast(JSON.stringify([payloadEntry]));
       };
 
       // DIKEMASKINI: Handle Save All (Disable UI, Filter Empty, Complete Data Processing)
@@ -8515,6 +8563,18 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
                 }
               });
 
+              // Cetus flush simpanan kekal ke Google Sheet di latar belakang (tanpa menyekat UI)
+              if (window.google && window.google.script && window.google.script.run) {
+                google.script.run
+                  .withSuccessHandler((flushRes) => {
+                    console.log('Background RPH flush complete (save all):', flushRes);
+                  })
+                  .withFailureHandler((err) => {
+                    console.warn('Background RPH flush pending retry:', err);
+                  })
+                  .apiFlushPendingRphToSheet();
+              }
+
               resolve({ success: true, data: res });
             } else {
               const errMsg = (res && res.message) ? res.message : 'Gagal menyimpan entri RPH.';
@@ -8531,7 +8591,7 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
               fireOverlaySafeSwal({ icon: 'error', title: 'Ralat Simpan RPH', text: errMsg });
               resolve({ success: false, error: error });
             })
-            .apiSimpanRPH(JSON.stringify(entriesToSave));
+            .apiSimpanRPHFast(JSON.stringify(entriesToSave));
         });
       }, [unsavedChanges, dayColumns, classOptions, currentClassOption, selectedClassId, language, checkHasContent, constructMarkdown, rphData, userData, selectedWeek]);
 
