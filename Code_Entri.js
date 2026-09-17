@@ -206,158 +206,161 @@ function apiGetRPHContext(needSubjectConfig, needWeeksData, weekFilter, clientWe
       }
     }
 
-    // If teacher sheet id is missing, return early with diagnostics.
-    // This avoids throwing inside getTeacherSheetJadual/getTeacherSheetRPH and makes Cloud Execution show "Completed".
-    if (!teacherSheetId) {
-      return {
-        success: false,
-        error: 'ID sheet peribadi guru tiada dalam cache.',
-        diagnostic: {
-          hasTeacherSheetId: false,
-        },
-        weeks: weeksData,
-        defaultWeekValue: defaultWeekValue,
-        schedules: [],
-        rphEntries: [],
-        replacementDays: [],
-        subjectConfig: {},
-      };
-    }
-
-    // 2. Dapatkan Jadual Guru (Sentiasa perlu yang terkini - DARI PRIVATE SHEET)
-    // Fallback: Jika sheet peribadi belum wujud, return array kosong (atau handle error)
-    var sheetJadual;
-    try {
-      sheetJadual = getTeacherSheetJadual(email);
-      if (!sheetJadual) {
-        if (DEBUG_LOGS_ENABLED) {
-          Logger.log('WARNING: getTeacherSheetJadual returned null - cache expired or sheet ID missing');
-          Logger.log('DEBUG - Attempting to diagnose sheet availability');
-        }
-      }
-    } catch (e) {
-      Logger.log('ERROR: getTeacherSheetJadual failed: ' + e.toString());
-      if (DEBUG_LOGS_ENABLED) {
-        Logger.log('DEBUG - Error Stack: ' + e.stack);
-      }
-      sheetJadual = null;
-    }
-
-    var rawJadual = sheetJadual ? sheetJadual.getDataRange().getValues().slice(1) : [];
-    if (DEBUG_LOGS_ENABLED) {
-      Logger.log('DEBUG apiGetRPHContext - Jadual rows loaded: ' + rawJadual.length);
-    }
-    if (rawJadual.length === 0) {
-      if (DEBUG_LOGS_ENABLED) {
-        Logger.log('WARNING: No schedule data found (rawJadual is empty)');
-      }
-    }
-    var teacherSchedule = rawJadual
-      .filter(function (r) {
-        if (r[1] !== email) return false;
-
-        // PHASE 2.2: Tapis mengikut julat tarikh minggu jika dibekalkan
-        if (filterStartDate && filterEndDate) {
-          var schedStart = parseDateSafe_(r[3]);
-          var schedEnd = parseDateSafe_(r[4]);
-
-          if (schedStart && schedEnd) {
-            return schedStart <= filterEndDate && schedEnd >= filterStartDate;
-          } else if (schedStart) {
-            return schedStart <= filterEndDate;
-          } else if (schedEnd) {
-            return schedEnd >= filterStartDate;
-          }
-          return true;
-        }
-
-        return true;
-      })
-      .map(function (r) {
-        var sDateObj = parseDateSafe_(r[3]);
-        var eDateObj = parseDateSafe_(r[4]);
-        return {
-          id: r[0], // id jadual
-          name: r[2] ? String(r[2]).trim() : '',
-          startDate: sDateObj ? formatDateYMD(sDateObj) : (r[3] ? String(r[3]).trim() : ''),
-          endDate: eDateObj ? formatDateYMD(eDateObj) : (r[4] ? String(r[4]).trim() : ''),
-          day: r[5] ? String(r[5]).trim() : '',
-          subject: r[6] ? String(r[6]).trim() : '',
-          className: r[7] ? String(r[7]).trim() : '',
-          time: r[8] ? String(r[8]).trim() : '',
-          perkara_rph: r[9] || '',
-        };
-      });
-
-    if (DEBUG_LOGS_ENABLED) {
-      Logger.log('DEBUG apiGetRPHContext - Jadual filtered: ' + teacherSchedule.length + ' entries');
-    }
-
-    // 3. Dapatkan Data RPH (UserCache first jika ada effectiveWeekVal, fallback ke private sheet)
+    // 2. Dapatkan Jadual Guru & Rekod RPH (Utamakan Private Sheet jika ada; fallback ke Owner Relay)
+    var teacherSchedule = [];
     var teacherRPH = [];
     var weekVersion = '0';
     var usedCache = false;
+    var usedRelay = false;
 
-    if (effectiveWeekVal) {
-      var cachedWeekly = getCachedWeeklyRPH(email, effectiveWeekVal);
-      if (cachedWeekly && cachedWeekly.found) {
-        teacherRPH = cachedWeekly.rphEntries;
-        weekVersion = cachedWeekly.version || '0';
-        usedCache = true;
+    // 2.1 Cuba baca daripada Google Sheet peribadi jika ID sah wujud
+    var sheetJadual = null;
+    if (teacherSheetId) {
+      try {
+        sheetJadual = getTeacherSheetJadual(email);
+      } catch (jErr) {
         if (DEBUG_LOGS_ENABLED) {
-          Logger.log('DEBUG apiGetRPHContext - Loaded from UserCache for ' + effectiveWeekVal + ': ' + teacherRPH.length + ' entries');
+          Logger.log('getTeacherSheetJadual exception for ' + email + ': ' + jErr.toString());
         }
+        sheetJadual = null;
       }
     }
 
-    if (!usedCache) {
-      var sheetRPH;
+    if (sheetJadual) {
+      var rawJadual = [];
       try {
-        sheetRPH = getTeacherSheetRPH(email);
-      } catch (e) {
-        sheetRPH = null;
+        rawJadual = sheetJadual.getDataRange().getValues().slice(1);
+      } catch (readJadErr) {
+        rawJadual = [];
       }
-      var rawRPH = sheetRPH ? sheetRPH.getDataRange().getValues().slice(1) : [];
-      if (DEBUG_LOGS_ENABLED) {
-        Logger.log('DEBUG apiGetRPHContext - RPH rows loaded from sheet: ' + rawRPH.length);
-      }
-      teacherRPH = rawRPH
-        .filter(function (r) {
-          if (r[2] !== email) return false;
 
-          // Filter mengikut tarikh minggu jika ada
+      teacherSchedule = rawJadual
+        .filter(function (r) {
+          if (r[1] !== email) return false;
+
+          // PHASE 2.2: Tapis mengikut julat tarikh minggu jika dibekalkan
           if (filterStartDate && filterEndDate) {
-            var rphDate = r[3] instanceof Date ? r[3] : new Date(r[3]);
-            return rphDate >= filterStartDate && rphDate <= filterEndDate;
+            var schedStart = parseDateSafe_(r[3]);
+            var schedEnd = parseDateSafe_(r[4]);
+
+            if (schedStart && schedEnd) {
+              return schedStart <= filterEndDate && schedEnd >= filterStartDate;
+            } else if (schedStart) {
+              return schedStart <= filterEndDate;
+            } else if (schedEnd) {
+              return schedEnd >= filterStartDate;
+            }
+            return true;
           }
 
           return true;
         })
         .map(function (r) {
+          var sDateObj = parseDateSafe_(r[3]);
+          var eDateObj = parseDateSafe_(r[4]);
           return {
-            id: r[0],
-            id_jadual: r[1],
-            tarikh: r[3] instanceof Date ? formatDateYMD(r[3]) : r[3],
-            mata_pelajaran: r[4],
-            kelas: r[5],
-            masa: r[6],
-            bahasa: r[7],
-            rph: r[8], // Markdown content
-            refleksi: r[9],
-            catatan: r[10],
-            tarikh_hantar: r[11] instanceof Date ? formatDateYMD(r[11]) : r[11],
-            pbd: r[14],
+            id: r[0], // id jadual
+            name: r[2] ? String(r[2]).trim() : '',
+            startDate: sDateObj ? formatDateYMD(sDateObj) : (r[3] ? String(r[3]).trim() : ''),
+            endDate: eDateObj ? formatDateYMD(eDateObj) : (r[4] ? String(r[4]).trim() : ''),
+            day: r[5] ? String(r[5]).trim() : '',
+            subject: r[6] ? String(r[6]).trim() : '',
+            className: r[7] ? String(r[7]).trim() : '',
+            time: r[8] ? String(r[8]).trim() : '',
+            perkara_rph: r[9] || '',
           };
         });
 
+      // Dapatkan Data RPH (UserCache first jika ada effectiveWeekVal, fallback ke private sheet)
       if (effectiveWeekVal) {
-        weekVersion = String(Date.now());
-        setCachedWeeklyRPH(email, effectiveWeekVal, teacherRPH, weekVersion, defaultWeekValue);
+        var cachedWeekly = getCachedWeeklyRPH(email, effectiveWeekVal);
+        if (cachedWeekly && cachedWeekly.found) {
+          teacherRPH = cachedWeekly.rphEntries;
+          weekVersion = cachedWeekly.version || '0';
+          usedCache = true;
+        }
       }
-    }
 
-    if (DEBUG_LOGS_ENABLED) {
-      Logger.log('DEBUG apiGetRPHContext - RPH final count: ' + teacherRPH.length + ' entries (usedCache=' + usedCache + ')');
+      if (!usedCache) {
+        var sheetRPH = null;
+        try {
+          sheetRPH = getTeacherSheetRPH(email);
+        } catch (e) {
+          sheetRPH = null;
+        }
+        var rawRPH = [];
+        try {
+          rawRPH = sheetRPH ? sheetRPH.getDataRange().getValues().slice(1) : [];
+        } catch (readRphErr) {
+          rawRPH = [];
+        }
+
+        teacherRPH = rawRPH
+          .filter(function (r) {
+            if (r[2] !== email) return false;
+
+            if (filterStartDate && filterEndDate) {
+              var rphDate = r[3] instanceof Date ? r[3] : new Date(r[3]);
+              return rphDate >= filterStartDate && rphDate <= filterEndDate;
+            }
+
+            return true;
+          })
+          .map(function (r) {
+            return {
+              id: r[0],
+              id_jadual: r[1],
+              tarikh: r[3] instanceof Date ? formatDateYMD(r[3]) : r[3],
+              mata_pelajaran: r[4],
+              kelas: r[5],
+              masa: r[6],
+              bahasa: r[7],
+              rph: r[8], // Markdown content
+              refleksi: r[9],
+              catatan: r[10],
+              tarikh_hantar: r[11] instanceof Date ? formatDateYMD(r[11]) : r[11],
+              pbd: r[14],
+            };
+          });
+
+        if (effectiveWeekVal) {
+          weekVersion = String(Date.now());
+          setCachedWeeklyRPH(email, effectiveWeekVal, teacherRPH, weekVersion, defaultWeekValue);
+        }
+      }
+    } else {
+      // 2.2 SANDARAN OWNER RELAY:
+      // Jika private sheet tiada/gagal dibuka (cth. permission issue atau tiada sheet peribadi),
+      // gunakan Owner Relay untuk membaca jadual dan RPH dari Container Sheet JadualGuru & RPH secara sah.
+      if (DEBUG_LOGS_ENABLED) {
+        Logger.log('apiGetRPHContext: Private sheet unavailable for ' + email + '. Calling Owner Relay GET_TEACHER_RPH_CONTEXT.');
+      }
+      try {
+        if (typeof apiRelayOwnerOperation === 'function') {
+          var relayResult = apiRelayOwnerOperation(
+            JSON.stringify({
+              operation: 'GET_TEACHER_RPH_CONTEXT',
+              payload: {
+                teacherEmail: email,
+                weekValue: effectiveWeekVal,
+                startDate: filterStartDate ? formatDateYMD(filterStartDate) : null,
+                endDate: filterEndDate ? formatDateYMD(filterEndDate) : null,
+              },
+            })
+          );
+          if (relayResult && relayResult.success && relayResult.data) {
+            teacherSchedule = Array.isArray(relayResult.data.schedules) ? relayResult.data.schedules : [];
+            teacherRPH = Array.isArray(relayResult.data.rphEntries) ? relayResult.data.rphEntries : [];
+            usedRelay = true;
+            if (effectiveWeekVal) {
+              weekVersion = String(Date.now());
+              setCachedWeeklyRPH(email, effectiveWeekVal, teacherRPH, weekVersion, defaultWeekValue);
+            }
+          }
+        }
+      } catch (relayErr) {
+        Logger.log('apiGetRPHContext: Owner Relay fallback error: ' + relayErr.toString());
+      }
     }
 
     // 4. Konfigurasi Mata Pelajaran (Jika diminta)

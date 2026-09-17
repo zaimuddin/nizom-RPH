@@ -689,6 +689,33 @@ function panitiaGetPerkaraManifest_() {
     }
   } catch (pErr) {}
 
+  // Jika manifest belum wujud dalam cache/PropertiesService:
+  // JANGAN buka DriveApp/SpreadsheetApp secara terus kerana regular user (USER_ACCESSING) tiada kebenaran.
+  // Gunakan Owner Relay jika tersedia, atau kembalikan {} secara selamat.
+  try {
+    if (typeof panitiaRelayOwnerOperation_ === 'function') {
+      var relayRes = panitiaRelayOwnerOperation_('PANITIA_LIST_PERKARA_FILES', {});
+      if (relayRes && relayRes.success && Array.isArray(relayRes.data)) {
+        var manifest = {};
+        relayRes.data.forEach(function (info) {
+          if (info && info.subject && info.formKey) {
+            manifest[panitiaNormalizeManifestKey_(info.subject, info.formKey)] = info.updatedAt;
+            var digits = (String(info.formKey).match(/\d+/) || [''])[0];
+            if (digits) {
+              manifest[panitiaNormalizeManifestKey_(info.subject, digits)] = info.updatedAt;
+            }
+          }
+        });
+        panitiaSetPerkaraManifestCache_(manifest);
+        return manifest;
+      }
+    }
+  } catch (scanErr) {
+    if (DEBUG_LOGS_ENABLED) {
+      Logger.log('panitiaGetPerkaraManifest_ relay error: ' + scanErr.toString());
+    }
+  }
+
   return {};
 }
 
@@ -707,11 +734,16 @@ function panitiaUpdatePerkaraManifestAsOwner_(subject, formKey, updatedAt, isDel
   try {
     var manifest = panitiaGetPerkaraManifest_() || {};
     var key = panitiaNormalizeManifestKey_(subject, formKey);
+    var digits = (String(formKey || '').match(/\d+/) || [''])[0];
+    var digitKey = digits ? panitiaNormalizeManifestKey_(subject, digits) : null;
 
     if (isDeleted) {
       delete manifest[key];
+      if (digitKey) delete manifest[digitKey];
     } else {
-      manifest[key] = updatedAt || new Date().toISOString();
+      var ts = updatedAt || new Date().toISOString();
+      manifest[key] = ts;
+      if (digitKey) manifest[digitKey] = ts;
     }
 
     panitiaSetPerkaraManifestCache_(manifest);
@@ -1030,36 +1062,104 @@ function panitiaCollectPerkaraFileInfo_(file) {
 function panitiaLoadPerkaraBundleAsOwner_(payload, actorUser) {
   panitiaValidateActiveActorAsOwner_(actorUser);
 
+  var folder = panitiaGetPerkaraJsonFolderAsOwner_();
+
+  // Sokongan mod batch jika payload mengandungi targets [...]
+  if (payload && Array.isArray(payload.targets) && payload.targets.length > 0) {
+    var resultMap = {};
+    var manifest = panitiaGetPerkaraManifest_() || {};
+    var manifestUpdated = false;
+
+    payload.targets.forEach(function (tgt) {
+      var s = panitiaNormalizeText_(tgt && tgt.subject);
+      var f = panitiaNormalizeText_(tgt && tgt.formKey);
+      var k = String(tgt && (tgt.key || (s + '|' + f))).trim();
+      var fName = panitiaNormalizeText_(tgt && tgt.fileName);
+
+      if (!s || !f) {
+        resultMap[k] = { found: false, subject: s, formKey: f, bundle: null };
+        return;
+      }
+
+      var file = panitiaFindSubjectFormFile_(folder, s, f, fName);
+      if (!file) {
+        resultMap[k] = { found: false, subject: s, formKey: f, bundle: null };
+        return;
+      }
+
+      try {
+        var bundle = panitiaReadPerkaraBundleFromFile_(file);
+        var fileInfo = panitiaCollectPerkaraFileInfo_(file);
+        resultMap[k] = {
+          found: true,
+          file: fileInfo,
+          bundle: bundle,
+        };
+
+        // Selaraskan ke manifest
+        if (fileInfo && fileInfo.updatedAt) {
+          var mk1 = panitiaNormalizeManifestKey_(s, f);
+          var mk2 = panitiaNormalizeManifestKey_(fileInfo.subject, fileInfo.formKey);
+          manifest[mk1] = fileInfo.updatedAt;
+          manifest[mk2] = fileInfo.updatedAt;
+          var digits = (String(f).match(/\d+/) || [''])[0];
+          if (digits) manifest[panitiaNormalizeManifestKey_(s, digits)] = fileInfo.updatedAt;
+          manifestUpdated = true;
+        }
+      } catch (readErr) {
+        Logger.log('panitiaLoadPerkaraBundleAsOwner_ batch read error for ' + k + ': ' + readErr);
+        resultMap[k] = { found: false, error: String(readErr), bundle: null };
+      }
+    });
+
+    if (manifestUpdated) {
+      panitiaSetPerkaraManifestCache_(manifest);
+    }
+
+    return {
+      isBatch: true,
+      results: resultMap,
+    };
+  }
+
+  // Mod tunggal
   var subject = panitiaNormalizeText_(payload && payload.subject);
   var formKey = panitiaNormalizeText_(payload && payload.formKey);
   var fileName = panitiaNormalizeText_(payload && payload.fileName);
-  var folder = panitiaGetPerkaraJsonFolderAsOwner_();
   var file = panitiaFindSubjectFormFile_(folder, subject, formKey, fileName);
   var targetName = file ? file.getName() : (fileName || panitiaBuildPerkaraFileName_(subject, formKey));
 
   if (!file) {
     return {
-      success: true,
-      data: {
-        found: false,
-        fileName: targetName,
-        subject: subject,
-        formKey: formKey,
-        bundle: null,
-      },
-      error: null,
+      found: false,
+      fileName: targetName,
+      subject: subject,
+      formKey: formKey,
+      bundle: null,
     };
   }
 
   var bundle = panitiaReadPerkaraBundleFromFile_(file);
+  var fileInfo = panitiaCollectPerkaraFileInfo_(file);
+
+  // Selaraskan ke manifest secara automatik
+  if (fileInfo && fileInfo.updatedAt) {
+    try {
+      var curManifest = panitiaGetPerkaraManifest_() || {};
+      var mk1 = panitiaNormalizeManifestKey_(subject, formKey);
+      var mk2 = panitiaNormalizeManifestKey_(fileInfo.subject, fileInfo.formKey);
+      curManifest[mk1] = fileInfo.updatedAt;
+      curManifest[mk2] = fileInfo.updatedAt;
+      var d = (String(formKey).match(/\d+/) || [''])[0];
+      if (d) curManifest[panitiaNormalizeManifestKey_(subject, d)] = fileInfo.updatedAt;
+      panitiaSetPerkaraManifestCache_(curManifest);
+    } catch (mErr) {}
+  }
+
   return {
-    success: true,
-    data: {
-      found: true,
-      file: panitiaCollectPerkaraFileInfo_(file),
-      bundle: bundle,
-    },
-    error: null,
+    found: true,
+    file: fileInfo,
+    bundle: bundle,
   };
 }
 
@@ -1087,6 +1187,10 @@ function panitiaListPerkaraFilesAsOwner_(actorUser) {
     items.forEach(function (info) {
       if (info.subject && info.formKey) {
         manifest[panitiaNormalizeManifestKey_(info.subject, info.formKey)] = info.updatedAt;
+        var digits = (String(info.formKey).match(/\d+/) || [''])[0];
+        if (digits) {
+          manifest[panitiaNormalizeManifestKey_(info.subject, digits)] = info.updatedAt;
+        }
       }
     });
     panitiaSetPerkaraManifestCache_(manifest);

@@ -34,12 +34,8 @@ colors:
   accent-pantau: '#EA580C'
   accent-profil: '#0284C7'
   accent-urusnizom: '#1E3A8A'
-  theme-charcoal-bg: '#111827'
-  theme-charcoal-surface: '#1F2937'
-  theme-midnight-bg: '#18181B'
-  theme-midnight-surface: '#27272A'
-  theme-obsidian-bg: '#0F172A'
-  theme-obsidian-surface: '#1E293B'
+  theme-gelap-bg: '#0F172A'
+  theme-gelap-surface: '#1E293B'
 typography:
   display-lg:
     fontFamily: Inter
@@ -383,9 +379,7 @@ Objektif utama:
 Tema yang dibenarkan sahaja:
 
 - cerah
-- charcoal
-- midnight
-- obsidian
+- gelap
 
 AI mesti:
 

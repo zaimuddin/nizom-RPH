@@ -1,28 +1,24 @@
 <script type="text/plain" id="nizom-theme-css-cerah">
-<?!= include('Theme_Cerah') ?>
+<?!= include('Tema_Cerah') ?>
 </script>
-<script type="text/plain" id="nizom-theme-css-charcoal">
-<?!= include('Theme_Charcoal') ?>
-</script>
-<script type="text/plain" id="nizom-theme-css-midnight">
-<?!= include('Theme_Midnight') ?>
-</script>
-<script type="text/plain" id="nizom-theme-css-obsidian">
-<?!= include('Theme_Obsidian') ?>
+<script type="text/plain" id="nizom-theme-css-gelap">
+<?!= include('Tema_Gelap') ?>
 </script>
 
 <script>
   (function (global) {
     var STORAGE_KEY = 'nizom-tema-ui';
     var STYLE_ID = 'nizom-theme-style';
-    var ALLOWED_THEMES = ['cerah', 'charcoal', 'midnight', 'obsidian'];
+    var ALLOWED_THEMES = ['cerah', 'gelap'];
     var serverPersistTimer = null;
 
     function normalizeThemeName(themeName) {
       var raw = String(themeName || '').trim().toLowerCase();
       var legacyMap = {
-        gelap: 'obsidian',
-        dark: 'obsidian',
+        obsidian: 'gelap',
+        charcoal: 'gelap',
+        midnight: 'gelap',
+        dark: 'gelap',
         light: 'cerah',
         terang: 'cerah',
       };
@@ -61,7 +57,7 @@
 
       root.setAttribute('data-nizom-theme', normalized);
       if (body) {
-        body.classList.remove('theme-cerah', 'theme-charcoal', 'theme-midnight', 'theme-obsidian');
+        body.classList.remove('theme-cerah', 'theme-gelap');
         body.classList.add('theme-' + normalized);
       }
       return normalized;
@@ -120,6 +116,17 @@
       }
     }
 
+    /** Toggle pantas antara cerah ↔ gelap */
+    function toggleTheme(userData) {
+      var current = normalizeThemeName(global.__nizomActiveTheme || getStoredTheme());
+      var next = current === 'cerah' ? 'gelap' : 'cerah';
+      applyTheme(next, { persistLocal: true });
+      if (userData) {
+        persistThemeToServer(next, userData);
+      }
+      return next;
+    }
+
     function persistThemeToServer(themeName, userData) {
       if (!userData || !window.google || !window.google.script || !window.google.script.run) {
         return;
@@ -172,6 +179,7 @@
       getStoredTheme: getStoredTheme,
       applyTheme: applyTheme,
       initTheme: initTheme,
+      toggleTheme: toggleTheme,
       persistThemeToServer: persistThemeToServer,
     };
   })(window);

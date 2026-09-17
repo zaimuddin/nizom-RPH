@@ -54,7 +54,20 @@ DSKP.md
 /DSKP.prompt.md
 /perakam/nizom_Perakam_RPH.gscript
 /.skillbridge/
+/tema/**
 
 # Ignore all dot files and folders
 ._
 **/._
+/.agent-mem/
+/.brainsync/
+/.cursor/
+/.docs/
+/.windsurf/
+/post_planning_analysis/
+.clinerules
+.cursorrules
+.windsurfrules
+/CLAUDE.md
+/GEMINI.md
+/AGENTS.md

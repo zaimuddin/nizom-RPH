@@ -3123,9 +3123,161 @@ function dispatchOwnerRelayOperation_(operation, payload, tokenPayload) {
       return { success: true, data: panitiaProcessPerkaraSourceFileAsOwner_(payload, tokenPayload.user), error: null };
     case 'PANITIA_CHECK_SUBJECT_FILES_STATUS':
       return { success: true, data: panitiaCheckSubjectFilesStatusAsOwner_(payload, tokenPayload.user), error: null };
+    case 'GET_TEACHER_RPH_CONTEXT':
+      return { success: true, data: getTeacherRphContextAsOwner_(payload, tokenPayload.user), error: null };
     default:
       throw new Error('Operasi owner relay tidak dikenali: ' + operation);
   }
+}
+
+/**
+ * Dapatkan jadual dan rekod RPH guru melalui hak Owner.
+ * Berfungsi sebagai sandaran selamat jika guru tiada private sheet atau mengalami sekatan kebenaran.
+ * @param {object} payload - { teacherEmail, weekValue, startDate, endDate }
+ * @param {object} actorUser - Maklumat pengguna yang disahkan
+ * @returns {object} { schedules: [...], rphEntries: [...] }
+ */
+function getTeacherRphContextAsOwner_(payload, actorUser) {
+  var targetEmail = String((payload && payload.teacherEmail) || (actorUser && actorUser.emel_guru) || '').trim().toLowerCase();
+  if (!targetEmail) {
+    throw new Error('Emel guru tidak dibekalkan untuk getTeacherRphContextAsOwner_.');
+  }
+
+  // Sahkan kebenaran aktor (hanya benarkan akses untuk diri sendiri, pengesah, pentadbir, atau pengurus)
+  if (actorUser) {
+    var actorEmail = String(actorUser.emel_guru || '').trim().toLowerCase();
+    var isSelf = actorEmail === targetEmail;
+    var isPrivileged = !!(actorUser.ia_pentadbir_sekolah || actorUser.ia_pengurus_nizom || actorUser.ia_pengesah_rph);
+    if (!isSelf && !isPrivileged) {
+      throw new Error('Akses ditolak. Anda tidak dibenarkan membaca konteks guru lain.');
+    }
+  }
+
+  var filterStartDate = null;
+  var filterEndDate = null;
+  if (payload && payload.startDate) {
+    filterStartDate = new Date(payload.startDate);
+    if (!isNaN(filterStartDate.getTime())) filterStartDate.setHours(0, 0, 0, 0);
+    else filterStartDate = null;
+  }
+  if (payload && payload.endDate) {
+    filterEndDate = new Date(payload.endDate);
+    if (!isNaN(filterEndDate.getTime())) filterEndDate.setHours(23, 59, 59, 999);
+    else filterEndDate = null;
+  }
+
+  // 1. Dapatkan Jadual Guru (Utamakan private sheet; jika tiada/gagal, fallback ke container JadualGuru)
+  var rawJadual = [];
+  try {
+    var teacherSheet = getTeacherSheetJadual(targetEmail);
+    if (teacherSheet) {
+      rawJadual = teacherSheet.getDataRange().getValues().slice(1);
+    }
+  } catch (jErr) {
+    rawJadual = [];
+  }
+
+  if (!rawJadual || rawJadual.length === 0) {
+    try {
+      var containerJadual = getContainerSheetJadual();
+      if (containerJadual) {
+        rawJadual = containerJadual.getDataRange().getValues().slice(1);
+      }
+    } catch (cJadErr) {
+      if (DEBUG_LOGS_ENABLED) {
+        Logger.log('getTeacherRphContextAsOwner_ container JadualGuru read error: ' + cJadErr);
+      }
+    }
+  }
+
+  var schedules = (rawJadual || [])
+    .filter(function (r) {
+      if (String(r[1] || '').trim().toLowerCase() !== targetEmail) return false;
+      if (filterStartDate && filterEndDate) {
+        var sStart = r[3] instanceof Date ? r[3] : new Date(r[3]);
+        var sEnd = r[4] instanceof Date ? r[4] : new Date(r[4]);
+        if (!isNaN(sStart.getTime()) && !isNaN(sEnd.getTime())) {
+          return sStart <= filterEndDate && sEnd >= filterStartDate;
+        } else if (!isNaN(sStart.getTime())) {
+          return sStart <= filterEndDate;
+        } else if (!isNaN(sEnd.getTime())) {
+          return sEnd >= filterStartDate;
+        }
+      }
+      return true;
+    })
+    .map(function (r) {
+      var sDateObj = r[3] instanceof Date ? r[3] : new Date(r[3]);
+      var eDateObj = r[4] instanceof Date ? r[4] : new Date(r[4]);
+      return {
+        id: r[0],
+        name: r[2] ? String(r[2]).trim() : '',
+        startDate: !isNaN(sDateObj.getTime()) ? formatDateYMD(sDateObj) : String(r[3] || '').trim(),
+        endDate: !isNaN(eDateObj.getTime()) ? formatDateYMD(eDateObj) : String(r[4] || '').trim(),
+        day: r[5] ? String(r[5]).trim() : '',
+        subject: r[6] ? String(r[6]).trim() : '',
+        className: r[7] ? String(r[7]).trim() : '',
+        time: r[8] ? String(r[8]).trim() : '',
+        perkara_rph: r[9] || '',
+      };
+    });
+
+  // 2. Dapatkan Rekod RPH (Utamakan private sheet; jika tiada/gagal, fallback ke container RPH)
+  var rawRPH = [];
+  try {
+    var teacherRphSheet = getTeacherSheetRPH(targetEmail);
+    if (teacherRphSheet) {
+      rawRPH = teacherRphSheet.getDataRange().getValues().slice(1);
+    }
+  } catch (rErr) {
+    rawRPH = [];
+  }
+
+  if (!rawRPH || rawRPH.length === 0) {
+    try {
+      var containerRph = getContainerSheetRPH();
+      if (containerRph) {
+        rawRPH = containerRph.getDataRange().getValues().slice(1);
+      }
+    } catch (cRphErr) {
+      if (DEBUG_LOGS_ENABLED) {
+        Logger.log('getTeacherRphContextAsOwner_ container RPH read error: ' + cRphErr);
+      }
+    }
+  }
+
+  var rphEntries = (rawRPH || [])
+    .filter(function (r) {
+      if (String(r[2] || '').trim().toLowerCase() !== targetEmail) return false;
+      if (filterStartDate && filterEndDate) {
+        var rDate = r[3] instanceof Date ? r[3] : new Date(r[3]);
+        if (!isNaN(rDate.getTime())) {
+          return rDate >= filterStartDate && rDate <= filterEndDate;
+        }
+      }
+      return true;
+    })
+    .map(function (r) {
+      return {
+        id: r[0],
+        id_jadual: r[1],
+        tarikh: r[3] instanceof Date ? formatDateYMD(r[3]) : r[3],
+        mata_pelajaran: r[4],
+        kelas: r[5],
+        masa: r[6],
+        bahasa: r[7],
+        rph: r[8],
+        refleksi: r[9],
+        catatan: r[10],
+        tarikh_hantar: r[11] instanceof Date ? formatDateYMD(r[11]) : r[11],
+        pbd: r[14],
+      };
+    });
+
+  return {
+    schedules: schedules,
+    rphEntries: rphEntries,
+  };
 }
 
 /**

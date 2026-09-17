@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Kod Pelayan untuk RPH_Profil.html
  * Menguruskan simpanan profil guru.
  */
@@ -21,15 +21,17 @@ function escapeSheetValue(value) {
  * Validate tema_ui against allowlist
  */
 function validateTemaUI(temaUi) {
-  var allowedThemes = ['cerah', 'charcoal', 'midnight', 'obsidian'];
+  var allowedThemes = ['cerah', 'gelap'];
   var normalized = String(temaUi || '').toLowerCase();
 
-  if (normalized === 'gelap' || normalized === 'dark') {
-    return 'obsidian';
+  // Legacy tema names → gelap
+  if (['obsidian', 'charcoal', 'midnight', 'dark'].indexOf(normalized) !== -1) {
+    return 'gelap';
   }
 
   return allowedThemes.indexOf(normalized) !== -1 ? normalized : 'cerah';
 }
+
 
 function getSelfServiceActorContext_(actorUserInfo) {
   var actor = actorUserInfo || {};

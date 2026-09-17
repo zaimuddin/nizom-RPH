@@ -74,10 +74,8 @@ nizom-RPH/
 ├── SharedModuleMenu.html
 ├── SharedThemeRuntime.html
 ├── SharedWeeksCacheHelper.html
-├── Theme_Cerah.html
-├── Theme_Charcoal.html
-├── Theme_Midnight.html
-├── Theme_Obsidian.html
+├── Tema_Cerah.html
+├── Tema_Gelap.html
 ├── tema/
 └── docs/
 ```
@@ -103,9 +101,7 @@ nizom-RPH/
 - Runtime tema dikendalikan dalam `SharedThemeRuntime.html`.
 - Tema yang disokong:
   - `cerah`
-  - `charcoal`
-  - `midnight`
-  - `obsidian`
+  - `gelap`
 
 ## API Corak Utama
 

@@ -92,6 +92,7 @@ function saveSchoolInfoAsOwner_(p) {
     TARIKH_MULA_PERSEKOLAHAN: p.tarikh_mula_persekolahan || '',
     TARIKH_AKHIR_PERSEKOLAHAN: p.tarikh_akhir_persekolahan || '',
     ID_SHEET_RPH: p.id_gsheet_rph || '',
+    MASTER_SHEET_ID: p.id_gsheet_rph || props.getProperty('MASTER_SHEET_ID') || '',
     ID_FOLDER_RPH: p.id_gdrive_folder_rph || '',
     ID_FOLDER_SALINAN: p.id_gdrive_folder_salinan || '',
     ID_CALENDAR: p.id_gcalendar_rph || '',

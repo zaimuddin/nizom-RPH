@@ -27,9 +27,7 @@ colors:
   accent-pantau: '#EA580C'
   accent-profil: '#0284C7'
   accent-urusnizom: '#1E3A8A'
-  theme-charcoal-bg: '#111827'
-  theme-midnight-bg: '#18181B'
-  theme-obsidian-bg: '#0F172A'
+  theme-gelap-bg: '#0F172A'
   status-info-bg: '#EFF6FF'
   status-success-bg: '#F0FDF4'
 typography:
@@ -179,7 +177,7 @@ nizom RPH ialah aplikasi web serverless (Google Apps Script) untuk pengurusan Ra
 - Konsistensi antara modul: Jadual, Penulisan, Rekod, Pemantauan, Profil, dan Pengurusan.
 - Responsif dan pantas: static shell, skeleton loading, serta progressive loading stages.
 - Sokongan pelbagai bahasa: Melayu, Arab/Jawi, Cina, Tamil dengan font family berasingan.
-- Penyesuaian tema: cerah, charcoal, midnight, obsidian melalui runtime theme injection.
+- Penyesuaian tema: cerah, gelap melalui runtime theme injection.
 
 Skop halaman yang diliputi:
 
@@ -192,10 +190,8 @@ Skop halaman yang diliputi:
 - RPH_Urusnizom.html
 - SharedModuleMenu.html
 - SharedThemeRuntime.html
-- Theme_Cerah.html
-- Theme_Charcoal.html
-- Theme_Midnight.html
-- Theme_Obsidian.html
+- Tema_Cerah.html
+- Tema_Gelap.html
 
 ## Colors
 
@@ -226,19 +222,17 @@ Setiap modul mempunyai identiti warna tersendiri melalui gradient logo dan accen
 
 ### Theme System
 
-Empat tema production:
+Dua tema production:
 
 - cerah: default light
-- charcoal: dark neutral
-- midnight: dark warm zinc
-- obsidian: dark blue-black
+- gelap: dark blue-black
 
 Peraturan runtime:
 
 - Tema dipilih daripada localStorage key nizom-tema-ui.
-- Legacy value gelap dan dark dinormalkan ke obsidian.
+- Legacy value (obsidian, charcoal, midnight, dark) dinormalkan ke gelap.
 - CSS tema diinjeksi ke style node #nizom-theme-style.
-- Marker DOM: html[data-nizom-theme] dan body.theme-\*.
+- Marker DOM: html[data-nizom-theme] dan body.theme-*.
 - Persist ke server dibuat secara debounce (250ms) melalui apiSimpanProfil.
 
 ## Typography

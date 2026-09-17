@@ -349,13 +349,13 @@ function sanitizePhotoRef(photoRef) {
 
 function normalizeTemaUIKey(value) {
   var normalized = String(value || '').toLowerCase();
-  if (normalized === 'gelap' || normalized === 'dark') {
-    return 'obsidian';
+  if (normalized === 'obsidian' || normalized === 'charcoal' || normalized === 'midnight' || normalized === 'dark') {
+    return 'gelap';
   }
   if (normalized === 'light' || normalized === 'terang') {
     return 'cerah';
   }
-  if (normalized === 'cerah' || normalized === 'charcoal' || normalized === 'midnight' || normalized === 'obsidian') {
+  if (normalized === 'cerah' || normalized === 'gelap') {
     return normalized;
   }
   return 'cerah';
@@ -1747,6 +1747,39 @@ function getContainerSheetRPH() {
  * Get teacher's Google Sheet ID from cache (NO container sheet access)
  * Uses robust cache system to avoid permission issues for regular users
  * @param {string} email - Teacher email
+/**
+ * Kumpul semua kemungkinan ID Master Sheet Container untuk mengelakkan
+ * regular user tersilap cuba membuka Master Sheet secara terus.
+ * @returns {string[]}
+ */
+function getMasterSheetIds_() {
+  var ids = [];
+  try {
+    var props = PropertiesService.getScriptProperties();
+    var pMasterId = String(props.getProperty('MASTER_SHEET_ID') || '').trim();
+    if (pMasterId && ids.indexOf(pMasterId) === -1) ids.push(pMasterId);
+
+    var pSheetId = String(props.getProperty('ID_SHEET_RPH') || '').trim();
+    if (pSheetId && ids.indexOf(pSheetId) === -1) ids.push(pSheetId);
+  } catch (e) {}
+
+  try {
+    var sInfo = getSchoolInfo(false);
+    if (sInfo && sInfo.id_gsheet_rph) {
+      var sInfoId = String(sInfo.id_gsheet_rph).trim();
+      if (sInfoId && ids.indexOf(sInfoId) === -1) ids.push(sInfoId);
+    }
+  } catch (sErr) {}
+
+  return ids;
+}
+
+/**
+ * Get teacher's Google Sheet ID from cache
+ * Web app context CANNOT access SenaraiGuru sheet directly
+ * Cache is populated by dailyCacheRefresh() trigger
+ *
+ * @param {string} email - Teacher's email
  * @returns {string|null} Google Sheet ID or null
  */
 function getTeacherSheetId(email) {
@@ -1760,10 +1793,10 @@ function getTeacherSheetId(email) {
 
   if (userInfo && userInfo.id_gsheet_rph) {
     var rawId = String(userInfo.id_gsheet_rph).trim();
-    var masterId = String(PropertiesService.getScriptProperties().getProperty('MASTER_SHEET_ID') || '').trim();
-    if (masterId && rawId === masterId) {
+    var masterIds = getMasterSheetIds_();
+    if (masterIds.indexOf(rawId) !== -1) {
       if (DEBUG_LOGS_ENABLED) {
-        Logger.log('WARNING: id_gsheet_rph for ' + email + ' is identical to MASTER_SHEET_ID. Ignoring invalid private sheet ID.');
+        Logger.log('WARNING: id_gsheet_rph for ' + email + ' is identical to Master Sheet ID (' + rawId + '). Ignoring invalid private sheet ID.');
       }
       return null;
     }
@@ -1789,8 +1822,8 @@ function getTeacherSpreadsheet(email) {
   id = String(id).trim();
   if (!id) throw new Error('ID Google Sheet RPH kosong selepas trim.');
 
-  var masterId = String(PropertiesService.getScriptProperties().getProperty('MASTER_SHEET_ID') || '').trim();
-  if (masterId && id === masterId) {
+  var masterIds = getMasterSheetIds_();
+  if (masterIds.indexOf(id) !== -1) {
     throw new Error('ID Google Sheet peribadi sama dengan ID Master Sheet. Akses disekat untuk melindungi container.');
   }
 

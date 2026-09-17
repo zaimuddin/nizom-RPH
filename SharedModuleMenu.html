@@ -4,13 +4,19 @@
       var themeSwitcherStyle = document.createElement('style');
       themeSwitcherStyle.id = 'nizom-theme-switcher-style';
       themeSwitcherStyle.textContent =
-        '.nizom-theme-switcher button[data-theme-key] { transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease, filter .18s ease; }' +
-        'html[data-nizom-theme="cerah"] .nizom-theme-switcher button[data-theme-key="cerah"],' +
-        'html[data-nizom-theme="charcoal"] .nizom-theme-switcher button[data-theme-key="charcoal"],' +
-        'html[data-nizom-theme="midnight"] .nizom-theme-switcher button[data-theme-key="midnight"],' +
-        'html[data-nizom-theme="obsidian"] .nizom-theme-switcher button[data-theme-key="obsidian"] { box-shadow: 0 0 0 2px rgba(129, 140, 248, .65), 0 0 0 4px #fff; border-color: #a5b4fc !important; transform: translateY(-1px); filter: saturate(1.08); }' +
-        'html[data-nizom-theme="charcoal"] .module-menu-school-name, html[data-nizom-theme="midnight"] .module-menu-school-name, html[data-nizom-theme="obsidian"] .module-menu-school-name, ' +
-        'body.theme-charcoal .module-menu-school-name, body.theme-midnight .module-menu-school-name, body.theme-obsidian .module-menu-school-name { color: #94a3b8 !important; }';
+        /* Toggle container */
+        '.nizom-theme-toggle { display:inline-flex; align-items:center; gap:.25rem; padding:3px; border-radius:9999px; background:var(--color-surface-alt,#f3f4f6); border:1px solid var(--color-border,#e5e7eb); position:relative; cursor:pointer; transition:background .22s ease,border-color .22s ease; }' +
+        '.nizom-theme-toggle:hover { border-color:var(--color-border-strong,#cbd5e1); }' +
+        /* Toggle buttons */
+        '.nizom-theme-toggle button { position:relative; z-index:1; display:flex; align-items:center; justify-content:center; width:28px; height:28px; border-radius:9999px; border:none; background:transparent; color:var(--color-text-muted,#6b7280); cursor:pointer; transition:color .22s ease,transform .18s ease; padding:0; }' +
+        '.nizom-theme-toggle button:hover { color:var(--color-text-heading,#1f2937); transform:scale(1.08); }' +
+        '.nizom-theme-toggle button.active { color:#ffffff; }' +
+        /* Sliding indicator */
+        '.nizom-theme-toggle .toggle-indicator { position:absolute; top:3px; left:3px; width:28px; height:28px; border-radius:9999px; background:linear-gradient(135deg,#6366f1,#818cf8); box-shadow:0 2px 8px rgba(99,102,241,.45); transition:transform .28s cubic-bezier(.34,1.56,.64,1),background .28s ease; pointer-events:none; }' +
+        'html[data-nizom-theme="gelap"] .nizom-theme-toggle .toggle-indicator { transform:translateX(calc(28px + .25rem)); background:linear-gradient(135deg,#334155,#475569); box-shadow:0 2px 8px rgba(51,65,85,.55); }' +
+        /* Dark theme school name */
+        'html[data-nizom-theme="gelap"] .module-menu-school-name, ' +
+        'body.theme-gelap .module-menu-school-name { color: #94a3b8 !important; }';
       document.head.appendChild(themeSwitcherStyle);
     }
 
@@ -18,6 +24,15 @@
       var badgeStyle = document.createElement('style');
       badgeStyle.id = 'nizom-module-badge-style';
       badgeStyle.textContent =
+        /* Module menu item accent borders */
+        '.nizom-module-item { position: relative; transition: all .22s ease; }' +
+        '.nizom-module-item-jadual:hover { border-left-color: #9333ea; }' +
+        '.nizom-module-item-entri:hover { border-left-color: #65a30d; }' +
+        '.nizom-module-item-panitia:hover { border-left-color: #0d9488; }' +
+        '.nizom-module-item-rekod:hover { border-left-color: #c2185b; }' +
+        '.nizom-module-item-pantau:hover { border-left-color: #ea580c; }' +
+        '.nizom-module-item-profil:hover { border-left-color: #0ea5e9; }' +
+        '.nizom-module-item-urusnizom:hover { border-left-color: #1e3a8a; }' +
         '.nrph-logo-badge {' +
         '  position: relative;' +
         '  overflow: hidden;' +
@@ -175,16 +190,11 @@
       if (themeKey === 'cerah') {
         return html`<svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2"></path><path d="M12 20v2"></path><path d="m4.93 4.93 1.41 1.41"></path><path d="m17.66 17.66 1.41 1.41"></path><path d="M2 12h2"></path><path d="M20 12h2"></path><path d="m6.34 17.66-1.41 1.41"></path><path d="m19.07 4.93-1.41 1.41"></path></svg>`;
       }
-      if (themeKey === 'charcoal') {
-        return html`<svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9"></path><path d="M12 3a9 9 0 0 1 0 18"></path><path d="M15.5 7.5 8.5 16.5"></path></svg>`;
-      }
-      if (themeKey === 'midnight') {
-        return html`<svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 14.5A7.5 7.5 0 1 1 9.5 4 6.5 6.5 0 0 0 20 14.5Z"></path><path d="m16.5 5.5.7 1.3 1.3.7-1.3.7-.7 1.3-.7-1.3-1.3-.7 1.3-.7z"></path></svg>`;
-      }
-      return html`<svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3 4 7v5c0 5 3.4 8.3 8 9 4.6-.7 8-4 8-9V7z"></path><path d="m9.5 12 1.5 1.5 3.5-3.5"></path></svg>`;
+      // gelap (crescent moon icon)
+      return html`<svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>`;
     }
 
-    function renderBrandMenu(options) {
+    function renderBrandMenuTemplate(options) {
       const {
         html,
         APP_URL,
@@ -201,13 +211,6 @@
 
       const current = getCurrentModule(currentPage, APP_URL);
       const visibleModules = getVisibleModules(APP_URL, currentPage, userData);
-      const themeOptions = [
-        { key: 'cerah', title: 'Tema Cerah', chipClass: 'bg-amber-100 text-amber-700 border-amber-200' },
-        { key: 'charcoal', title: 'Tema Charcoal', chipClass: 'bg-slate-700 text-slate-100 border-slate-500' },
-        { key: 'midnight', title: 'Tema Midnight', chipClass: 'bg-zinc-700 text-zinc-100 border-zinc-500' },
-        { key: 'obsidian', title: 'Tema Obsidian', chipClass: 'bg-blue-900 text-blue-100 border-blue-700' }
-      ];
-
       const themeApi = global.nRphTheme;
       const hasThemeApi = !!(themeApi && themeApi.normalizeThemeName && themeApi.applyTheme);
       const preferredTheme = hasThemeApi
@@ -234,22 +237,32 @@
         setMenuOpen((prev) => !prev);
       };
 
-      const onThemeSelect = (event, themeName) => {
+      const onThemeToggle = (event) => {
         if (isModifiedClick(event)) {
           return;
         }
         event.preventDefault();
         event.stopPropagation();
 
-        if (!hasThemeApi) {
+        if (!hasThemeApi || !themeApi.toggleTheme) {
           return;
         }
 
-        const appliedTheme = themeApi.applyTheme(themeName, { persistLocal: true });
+        const appliedTheme = themeApi.toggleTheme(userData || {});
         global.__nizomActiveTheme = appliedTheme;
-        if (themeApi.persistThemeToServer) {
-          themeApi.persistThemeToServer(appliedTheme, userData || {});
-        }
+
+        // Update label immediately in DOM
+        setTimeout(() => {
+          const themeLabel = document.querySelector('[data-theme-label]');
+          if (themeLabel) {
+            themeLabel.textContent = appliedTheme === 'cerah' ? 'Cerah' : 'Gelap';
+          }
+        }, 0);
+
+        // Emit custom event for theme update listeners
+        window.dispatchEvent(new CustomEvent('nizom-theme-changed', {
+          detail: { theme: appliedTheme }
+        }));
       };
 
       return html`
@@ -274,7 +287,7 @@
 
               <div className="p-2 space-y-1.5">
                 ${visibleModules.map((item) => html`
-                  <a key=${item.key} href=${item.href} className="group flex items-center gap-3 p-2 rounded-lg hover:bg-gray-50 transition-colors">
+                  <a key=${item.key} href=${item.href} className=${`nizom-module-item nizom-module-item-${item.key} group flex items-center gap-3 p-2 rounded-lg hover:bg-gray-100 border border-transparent hover:border-l-4 transition-all hover:pl-1`}>
                     <div className=${`w-12 h-9 ${item.logoClass} nrph-logo-badge rounded-lg flex items-center justify-center select-none`}>
                       <span className="text-white font-black text-xs tracking-wider">nRPH</span>
                     </div>
@@ -296,24 +309,17 @@
                 </a>
 
                 <div className="mt-2 px-2 py-2 rounded-lg bg-white border border-gray-200 flex items-center gap-2.5">
-                  <span className="text-[10px] font-black uppercase tracking-wide text-gray-500 whitespace-nowrap">Pilih Tema</span>
-                  <div className="nizom-theme-switcher flex items-center gap-1.5 min-w-0">
-                    ${themeOptions.map((theme) => {
-        return html`
-                        <button
-                          key=${theme.key}
-                          data-theme-key=${theme.key}
-                          type="button"
-                          title=${theme.title}
-                          aria-label=${theme.title}
-                          onClick=${(event) => onThemeSelect(event, theme.key)}
-                          className=${`w-8 h-8 rounded-md border flex items-center justify-center ${theme.chipClass} hover:scale-[1.04]`}
-                        >
-                          ${renderThemeIcon(html, theme.key)}
-                        </button>
-                      `;
-      })}
+                  <span className="text-[10px] font-black uppercase tracking-wide text-gray-500 whitespace-nowrap">Tema</span>
+                  <div className="nizom-theme-toggle" onClick=${onThemeToggle} role="switch" aria-checked=${activeTheme === 'gelap'} aria-label="Tukar tema cerah/gelap">
+                    <span className="toggle-indicator"></span>
+                    <button type="button" data-theme-key="cerah" className=${activeTheme === 'cerah' ? 'active' : ''} aria-label="Tema Cerah" tabIndex="-1">
+                      ${renderThemeIcon(html, 'cerah')}
+                    </button>
+                    <button type="button" data-theme-key="gelap" className=${activeTheme === 'gelap' ? 'active' : ''} aria-label="Tema Gelap" tabIndex="-1">
+                      ${renderThemeIcon(html, 'gelap')}
+                    </button>
                   </div>
+                  <span className="text-[10px] font-semibold text-gray-400" data-theme-label>${activeTheme === 'cerah' ? 'Cerah' : 'Gelap'}</span>
                 </div>
               </div>
             </div>
@@ -327,6 +333,10 @@
           </div>
         </div>
       `;
+    }
+
+    function renderBrandMenu(options) {
+      return renderBrandMenuTemplate(options);
     }
 
     global.nRphModuleMenu = {

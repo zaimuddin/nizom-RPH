@@ -32,7 +32,7 @@ nizom RPH ialah sistem pengurusan Rancangan Pengajaran Harian berasaskan Google 
    - panggilan,
    - jawatan,
    - sapaan,
-   - tema UI (`cerah`, `charcoal`, `midnight`, `obsidian`).
+   - tema UI (`cerah`, `gelap`).
 3. Buka Jadual dan sahkan jadual aktif.
 4. Buka Entri RPH, pilih minggu + kelas, isi sekurang-kurangnya 1 entri.
 5. Simpan dan semak di Rekod untuk pastikan data direkodkan.

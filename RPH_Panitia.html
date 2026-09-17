@@ -84,315 +84,908 @@
       box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08), 0 2px 8px rgba(15, 23, 42, 0.06);
     }
 
-    :root[data-nizom-theme='charcoal'] .page-panitia,
-    :root[data-nizom-theme='midnight'] .page-panitia,
-    :root[data-nizom-theme='obsidian'] .page-panitia,
-    :root[data-nizom-theme='gelap'] .page-panitia,
-    :root[data-nizom-theme='dark'] .page-panitia {
+    /* ============================================================
+       TEMA GELAP — PENGGAYAAN ASAS HALAMAN PANITIA
+       ============================================================ */
+    :root[data-nizom-theme='gelap'] .page-panitia {
       background-color: #020617;
       color: #e5e7eb;
     }
 
-    :root[data-nizom-theme='charcoal'] .page-panitia .bg-white,
-    :root[data-nizom-theme='midnight'] .page-panitia .bg-white,
-    :root[data-nizom-theme='obsidian'] .page-panitia .bg-white,
-    :root[data-nizom-theme='gelap'] .page-panitia .bg-white,
-    :root[data-nizom-theme='dark'] .page-panitia .bg-white {
+    :root[data-nizom-theme='gelap'] .page-panitia .bg-white {
       background-color: #0f172a !important;
       color: #e5e7eb !important;
     }
 
-    :root[data-nizom-theme='charcoal'] .page-panitia .bg-slate-50,
-    :root[data-nizom-theme='midnight'] .page-panitia .bg-slate-50,
-    :root[data-nizom-theme='obsidian'] .page-panitia .bg-slate-50,
-    :root[data-nizom-theme='gelap'] .page-panitia .bg-slate-50,
-    :root[data-nizom-theme='dark'] .page-panitia .bg-slate-50 {
+    :root[data-nizom-theme='gelap'] .page-panitia .bg-slate-50 {
       background-color: #111827 !important;
     }
 
-    :root[data-nizom-theme='charcoal'] .page-panitia .bg-slate-100,
-    :root[data-nizom-theme='midnight'] .page-panitia .bg-slate-100,
-    :root[data-nizom-theme='obsidian'] .page-panitia .bg-slate-100,
-    :root[data-nizom-theme='gelap'] .page-panitia .bg-slate-100,
-    :root[data-nizom-theme='dark'] .page-panitia .bg-slate-100 {
+    :root[data-nizom-theme='gelap'] .page-panitia .bg-slate-100 {
       background-color: #1f2937 !important;
     }
 
-    :root[data-nizom-theme='charcoal'] .page-panitia .border-slate-100,
-    :root[data-nizom-theme='charcoal'] .page-panitia .border-slate-200,
-    :root[data-nizom-theme='charcoal'] .page-panitia .border-slate-300,
-    :root[data-nizom-theme='midnight'] .page-panitia .border-slate-100,
-    :root[data-nizom-theme='midnight'] .page-panitia .border-slate-200,
-    :root[data-nizom-theme='midnight'] .page-panitia .border-slate-300,
-    :root[data-nizom-theme='obsidian'] .page-panitia .border-slate-100,
-    :root[data-nizom-theme='obsidian'] .page-panitia .border-slate-200,
-    :root[data-nizom-theme='obsidian'] .page-panitia .border-slate-300,
-    :root[data-nizom-theme='gelap'] .page-panitia .border-slate-100,
-
-    /* Dark theme button text color fix - ensure contrast */
-    :root[data-nizom-theme='charcoal'] .page-panitia button.text-white,
-    :root[data-nizom-theme='midnight'] .page-panitia button.text-white,
-    :root[data-nizom-theme='obsidian'] .page-panitia button.text-white,
-    :root[data-nizom-theme='gelap'] .page-panitia button.text-white,
-    :root[data-nizom-theme='dark'] .page-panitia button.text-white {
+    /* Kemasan butang tema gelap untuk memastikan kontras teks putih */
+    :root[data-nizom-theme='gelap'] .page-panitia button.text-white {
       color: #f0f9ff !important;
       text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
     }
 
+    :root[data-nizom-theme='gelap'] .page-panitia .border-slate-100,
     :root[data-nizom-theme='gelap'] .page-panitia .border-slate-200,
-    :root[data-nizom-theme='gelap'] .page-panitia .border-slate-300,
-    :root[data-nizom-theme='dark'] .page-panitia .border-slate-100,
-    :root[data-nizom-theme='dark'] .page-panitia .border-slate-200,
-    :root[data-nizom-theme='dark'] .page-panitia .border-slate-300 {
+    :root[data-nizom-theme='gelap'] .page-panitia .border-slate-300 {
       border-color: #334155 !important;
     }
 
-    :root[data-nizom-theme='charcoal'] .page-panitia .text-slate-900,
-    :root[data-nizom-theme='midnight'] .page-panitia .text-slate-900,
-    :root[data-nizom-theme='obsidian'] .page-panitia .text-slate-900,
-    :root[data-nizom-theme='gelap'] .page-panitia .text-slate-900,
-    :root[data-nizom-theme='dark'] .page-panitia .text-slate-900 {
+    :root[data-nizom-theme='gelap'] .page-panitia .text-slate-900 {
       color: #f8fafc !important;
     }
 
-    :root[data-nizom-theme='charcoal'] .page-panitia .text-slate-800,
-    :root[data-nizom-theme='charcoal'] .page-panitia .text-slate-700,
-    :root[data-nizom-theme='midnight'] .page-panitia .text-slate-800,
-    :root[data-nizom-theme='midnight'] .page-panitia .text-slate-700,
-    :root[data-nizom-theme='obsidian'] .page-panitia .text-slate-800,
-    :root[data-nizom-theme='obsidian'] .page-panitia .text-slate-700,
     :root[data-nizom-theme='gelap'] .page-panitia .text-slate-800,
-    :root[data-nizom-theme='gelap'] .page-panitia .text-slate-700,
-    :root[data-nizom-theme='dark'] .page-panitia .text-slate-800,
-    :root[data-nizom-theme='dark'] .page-panitia .text-slate-700 {
+    :root[data-nizom-theme='gelap'] .page-panitia .text-slate-700 {
       color: #e2e8f0 !important;
     }
 
-    :root[data-nizom-theme='charcoal'] .page-panitia .text-slate-600,
-    :root[data-nizom-theme='charcoal'] .page-panitia .text-slate-500,
-    :root[data-nizom-theme='midnight'] .page-panitia .text-slate-600,
-    :root[data-nizom-theme='midnight'] .page-panitia .text-slate-500,
-    :root[data-nizom-theme='obsidian'] .page-panitia .text-slate-600,
-    :root[data-nizom-theme='obsidian'] .page-panitia .text-slate-500,
     :root[data-nizom-theme='gelap'] .page-panitia .text-slate-600,
-    :root[data-nizom-theme='gelap'] .page-panitia .text-slate-500,
-    :root[data-nizom-theme='dark'] .page-panitia .text-slate-600,
-    :root[data-nizom-theme='dark'] .page-panitia .text-slate-500 {
+    :root[data-nizom-theme='gelap'] .page-panitia .text-slate-500 {
       color: #cbd5e1 !important;
     }
 
-    :root[data-nizom-theme='charcoal'] .page-panitia input,
-    :root[data-nizom-theme='charcoal'] .page-panitia textarea,
-    :root[data-nizom-theme='charcoal'] .page-panitia select,
-    :root[data-nizom-theme='midnight'] .page-panitia input,
-    :root[data-nizom-theme='midnight'] .page-panitia textarea,
-    :root[data-nizom-theme='midnight'] .page-panitia select,
-    :root[data-nizom-theme='obsidian'] .page-panitia input,
-    :root[data-nizom-theme='obsidian'] .page-panitia textarea,
-    :root[data-nizom-theme='obsidian'] .page-panitia select,
     :root[data-nizom-theme='gelap'] .page-panitia input,
     :root[data-nizom-theme='gelap'] .page-panitia textarea,
-    :root[data-nizom-theme='gelap'] .page-panitia select,
-    :root[data-nizom-theme='dark'] .page-panitia input,
-    :root[data-nizom-theme='dark'] .page-panitia textarea,
-    :root[data-nizom-theme='dark'] .page-panitia select {
+    :root[data-nizom-theme='gelap'] .page-panitia select {
       color: #f8fafc !important;
       background-color: #0b1220 !important;
       border-color: #475569 !important;
     }
 
-    :root[data-nizom-theme='charcoal'] .page-panitia input::placeholder,
-    :root[data-nizom-theme='charcoal'] .page-panitia textarea::placeholder,
-    :root[data-nizom-theme='midnight'] .page-panitia input::placeholder,
-    :root[data-nizom-theme='midnight'] .page-panitia textarea::placeholder,
-    :root[data-nizom-theme='obsidian'] .page-panitia input::placeholder,
-    :root[data-nizom-theme='obsidian'] .page-panitia textarea::placeholder,
     :root[data-nizom-theme='gelap'] .page-panitia input::placeholder,
-    :root[data-nizom-theme='gelap'] .page-panitia textarea::placeholder,
-    :root[data-nizom-theme='dark'] .page-panitia input::placeholder,
-    :root[data-nizom-theme='dark'] .page-panitia textarea::placeholder {
+    :root[data-nizom-theme='gelap'] .page-panitia textarea::placeholder {
       color: #94a3b8 !important;
     }
 
-    :root[data-nizom-theme='charcoal'] .page-panitia .custom-scrollbar::-webkit-scrollbar-thumb,
-    :root[data-nizom-theme='midnight'] .page-panitia .custom-scrollbar::-webkit-scrollbar-thumb,
-    :root[data-nizom-theme='obsidian'] .page-panitia .custom-scrollbar::-webkit-scrollbar-thumb,
-    :root[data-nizom-theme='gelap'] .page-panitia .custom-scrollbar::-webkit-scrollbar-thumb,
-    :root[data-nizom-theme='dark'] .page-panitia .custom-scrollbar::-webkit-scrollbar-thumb {
+    :root[data-nizom-theme='gelap'] .page-panitia .custom-scrollbar::-webkit-scrollbar-thumb {
       background: #475569;
       border: 2px solid #0b1220;
     }
 
-    :root[data-nizom-theme='charcoal'] .page-panitia .custom-scrollbar::-webkit-scrollbar-thumb:hover,
-    :root[data-nizom-theme='midnight'] .page-panitia .custom-scrollbar::-webkit-scrollbar-thumb:hover,
-    :root[data-nizom-theme='obsidian'] .page-panitia .custom-scrollbar::-webkit-scrollbar-thumb:hover,
-    :root[data-nizom-theme='gelap'] .page-panitia .custom-scrollbar::-webkit-scrollbar-thumb:hover,
-    :root[data-nizom-theme='dark'] .page-panitia .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+    :root[data-nizom-theme='gelap'] .page-panitia .custom-scrollbar::-webkit-scrollbar-thumb:hover {
       background: #64748b;
     }
 
-    :root[data-nizom-theme='charcoal'] .page-panitia .custom-scrollbar::-webkit-scrollbar-track,
-    :root[data-nizom-theme='midnight'] .page-panitia .custom-scrollbar::-webkit-scrollbar-track,
-    :root[data-nizom-theme='obsidian'] .page-panitia .custom-scrollbar::-webkit-scrollbar-track,
-    :root[data-nizom-theme='gelap'] .page-panitia .custom-scrollbar::-webkit-scrollbar-track,
-    :root[data-nizom-theme='dark'] .page-panitia .custom-scrollbar::-webkit-scrollbar-track {
+    :root[data-nizom-theme='gelap'] .page-panitia .custom-scrollbar::-webkit-scrollbar-track {
       background: #0b1220;
       border-radius: 7px;
     }
 
-    :root[data-nizom-theme='charcoal'] .page-panitia .bg-white\/95,
-    :root[data-nizom-theme='midnight'] .page-panitia .bg-white\/95,
-    :root[data-nizom-theme='obsidian'] .page-panitia .bg-white\/95,
     :root[data-nizom-theme='gelap'] .page-panitia .bg-white\/95,
-    :root[data-nizom-theme='dark'] .page-panitia .bg-white\/95,
-    :root[data-nizom-theme='charcoal'] .page-panitia .bg-gray-50,
-    :root[data-nizom-theme='charcoal'] .page-panitia .bg-gray-100,
-    :root[data-nizom-theme='charcoal'] .page-panitia .bg-gray-200,
-    :root[data-nizom-theme='midnight'] .page-panitia .bg-gray-50,
-    :root[data-nizom-theme='midnight'] .page-panitia .bg-gray-100,
-    :root[data-nizom-theme='midnight'] .page-panitia .bg-gray-200,
-    :root[data-nizom-theme='obsidian'] .page-panitia .bg-gray-50,
-    :root[data-nizom-theme='obsidian'] .page-panitia .bg-gray-100,
-    :root[data-nizom-theme='obsidian'] .page-panitia .bg-gray-200,
     :root[data-nizom-theme='gelap'] .page-panitia .bg-gray-50,
     :root[data-nizom-theme='gelap'] .page-panitia .bg-gray-100,
-    :root[data-nizom-theme='gelap'] .page-panitia .bg-gray-200,
-    :root[data-nizom-theme='dark'] .page-panitia .bg-gray-50,
-    :root[data-nizom-theme='dark'] .page-panitia .bg-gray-100,
-    :root[data-nizom-theme='dark'] .page-panitia .bg-gray-200 {
+    :root[data-nizom-theme='gelap'] .page-panitia .bg-gray-200 {
       background-color: #111827 !important;
     }
 
-    :root[data-nizom-theme='charcoal'] .page-panitia .bg-teal-50,
-    :root[data-nizom-theme='charcoal'] .page-panitia .bg-teal-100,
-    :root[data-nizom-theme='charcoal'] .page-panitia .bg-emerald-100,
-    :root[data-nizom-theme='charcoal'] .page-panitia .bg-red-50,
-    :root[data-nizom-theme='charcoal'] .page-panitia .bg-amber-50,
-    :root[data-nizom-theme='midnight'] .page-panitia .bg-teal-50,
-    :root[data-nizom-theme='midnight'] .page-panitia .bg-teal-100,
-    :root[data-nizom-theme='midnight'] .page-panitia .bg-emerald-100,
-    :root[data-nizom-theme='midnight'] .page-panitia .bg-red-50,
-    :root[data-nizom-theme='midnight'] .page-panitia .bg-amber-50,
-    :root[data-nizom-theme='obsidian'] .page-panitia .bg-teal-50,
-    :root[data-nizom-theme='obsidian'] .page-panitia .bg-teal-100,
-    :root[data-nizom-theme='obsidian'] .page-panitia .bg-emerald-100,
-    :root[data-nizom-theme='obsidian'] .page-panitia .bg-red-50,
-    :root[data-nizom-theme='obsidian'] .page-panitia .bg-amber-50,
     :root[data-nizom-theme='gelap'] .page-panitia .bg-teal-50,
     :root[data-nizom-theme='gelap'] .page-panitia .bg-teal-100,
     :root[data-nizom-theme='gelap'] .page-panitia .bg-emerald-100,
     :root[data-nizom-theme='gelap'] .page-panitia .bg-red-50,
-    :root[data-nizom-theme='gelap'] .page-panitia .bg-amber-50,
-    :root[data-nizom-theme='dark'] .page-panitia .bg-teal-50,
-    :root[data-nizom-theme='dark'] .page-panitia .bg-teal-100,
-    :root[data-nizom-theme='dark'] .page-panitia .bg-emerald-100,
-    :root[data-nizom-theme='dark'] .page-panitia .bg-red-50,
-    :root[data-nizom-theme='dark'] .page-panitia .bg-amber-50 {
+    :root[data-nizom-theme='gelap'] .page-panitia .bg-amber-50 {
       background-color: #1f2937 !important;
     }
 
-    :root[data-nizom-theme='charcoal'] .page-panitia .border-gray-200,
-    :root[data-nizom-theme='charcoal'] .page-panitia .border-gray-300,
-    :root[data-nizom-theme='charcoal'] .page-panitia .border-teal-200,
-    :root[data-nizom-theme='charcoal'] .page-panitia .border-red-200,
-    :root[data-nizom-theme='charcoal'] .page-panitia .border-red-300,
-    :root[data-nizom-theme='charcoal'] .page-panitia .border-white\/50,
-    :root[data-nizom-theme='midnight'] .page-panitia .border-gray-200,
-    :root[data-nizom-theme='midnight'] .page-panitia .border-gray-300,
-    :root[data-nizom-theme='midnight'] .page-panitia .border-teal-200,
-    :root[data-nizom-theme='midnight'] .page-panitia .border-red-200,
-    :root[data-nizom-theme='midnight'] .page-panitia .border-red-300,
-    :root[data-nizom-theme='midnight'] .page-panitia .border-white\/50,
-    :root[data-nizom-theme='obsidian'] .page-panitia .border-gray-200,
-    :root[data-nizom-theme='obsidian'] .page-panitia .border-gray-300,
-    :root[data-nizom-theme='obsidian'] .page-panitia .border-teal-200,
-    :root[data-nizom-theme='obsidian'] .page-panitia .border-red-200,
-    :root[data-nizom-theme='obsidian'] .page-panitia .border-red-300,
-    :root[data-nizom-theme='obsidian'] .page-panitia .border-white\/50,
     :root[data-nizom-theme='gelap'] .page-panitia .border-gray-200,
     :root[data-nizom-theme='gelap'] .page-panitia .border-gray-300,
     :root[data-nizom-theme='gelap'] .page-panitia .border-teal-200,
     :root[data-nizom-theme='gelap'] .page-panitia .border-red-200,
     :root[data-nizom-theme='gelap'] .page-panitia .border-red-300,
-    :root[data-nizom-theme='gelap'] .page-panitia .border-white\/50,
-    :root[data-nizom-theme='dark'] .page-panitia .border-gray-200,
-    :root[data-nizom-theme='dark'] .page-panitia .border-gray-300,
-    :root[data-nizom-theme='dark'] .page-panitia .border-teal-200,
-    :root[data-nizom-theme='dark'] .page-panitia .border-red-200,
-    :root[data-nizom-theme='dark'] .page-panitia .border-red-300,
-    :root[data-nizom-theme='dark'] .page-panitia .border-white\/50 {
+    :root[data-nizom-theme='gelap'] .page-panitia .border-white\/50 {
       border-color: #475569 !important;
     }
 
-    :root[data-nizom-theme='charcoal'] .page-panitia .text-gray-900,
-    :root[data-nizom-theme='charcoal'] .page-panitia .text-gray-800,
-    :root[data-nizom-theme='charcoal'] .page-panitia .text-gray-700,
-    :root[data-nizom-theme='midnight'] .page-panitia .text-gray-900,
-    :root[data-nizom-theme='midnight'] .page-panitia .text-gray-800,
-    :root[data-nizom-theme='midnight'] .page-panitia .text-gray-700,
-    :root[data-nizom-theme='obsidian'] .page-panitia .text-gray-900,
-    :root[data-nizom-theme='obsidian'] .page-panitia .text-gray-800,
-    :root[data-nizom-theme='obsidian'] .page-panitia .text-gray-700,
     :root[data-nizom-theme='gelap'] .page-panitia .text-gray-900,
     :root[data-nizom-theme='gelap'] .page-panitia .text-gray-800,
-    :root[data-nizom-theme='gelap'] .page-panitia .text-gray-700,
-    :root[data-nizom-theme='dark'] .page-panitia .text-gray-900,
-    :root[data-nizom-theme='dark'] .page-panitia .text-gray-800,
-    :root[data-nizom-theme='dark'] .page-panitia .text-gray-700 {
+    :root[data-nizom-theme='gelap'] .page-panitia .text-gray-700 {
       color: #f1f5f9 !important;
     }
 
-    :root[data-nizom-theme='charcoal'] .page-panitia .text-gray-600,
-    :root[data-nizom-theme='charcoal'] .page-panitia .text-gray-500,
-    :root[data-nizom-theme='midnight'] .page-panitia .text-gray-600,
-    :root[data-nizom-theme='midnight'] .page-panitia .text-gray-500,
-    :root[data-nizom-theme='obsidian'] .page-panitia .text-gray-600,
-    :root[data-nizom-theme='obsidian'] .page-panitia .text-gray-500,
     :root[data-nizom-theme='gelap'] .page-panitia .text-gray-600,
     :root[data-nizom-theme='gelap'] .page-panitia .text-gray-500,
-    :root[data-nizom-theme='dark'] .page-panitia .text-gray-600,
-    :root[data-nizom-theme='dark'] .page-panitia .text-gray-500,
-    :root[data-nizom-theme='charcoal'] .page-panitia .text-teal-700,
-    :root[data-nizom-theme='charcoal'] .page-panitia .text-teal-800,
-    :root[data-nizom-theme='charcoal'] .page-panitia .text-emerald-800,
-    :root[data-nizom-theme='charcoal'] .page-panitia .text-red-700,
-    :root[data-nizom-theme='charcoal'] .page-panitia .text-amber-800,
-    :root[data-nizom-theme='charcoal'] .page-panitia .text-amber-900,
-    :root[data-nizom-theme='midnight'] .page-panitia .text-teal-700,
-    :root[data-nizom-theme='midnight'] .page-panitia .text-teal-800,
-    :root[data-nizom-theme='midnight'] .page-panitia .text-emerald-800,
-    :root[data-nizom-theme='midnight'] .page-panitia .text-red-700,
-    :root[data-nizom-theme='midnight'] .page-panitia .text-amber-800,
-    :root[data-nizom-theme='midnight'] .page-panitia .text-amber-900,
-    :root[data-nizom-theme='obsidian'] .page-panitia .text-teal-700,
-    :root[data-nizom-theme='obsidian'] .page-panitia .text-teal-800,
-    :root[data-nizom-theme='obsidian'] .page-panitia .text-emerald-800,
-    :root[data-nizom-theme='obsidian'] .page-panitia .text-red-700,
-    :root[data-nizom-theme='obsidian'] .page-panitia .text-amber-800,
-    :root[data-nizom-theme='obsidian'] .page-panitia .text-amber-900,
     :root[data-nizom-theme='gelap'] .page-panitia .text-teal-700,
     :root[data-nizom-theme='gelap'] .page-panitia .text-teal-800,
     :root[data-nizom-theme='gelap'] .page-panitia .text-emerald-800,
     :root[data-nizom-theme='gelap'] .page-panitia .text-red-700,
     :root[data-nizom-theme='gelap'] .page-panitia .text-amber-800,
-    :root[data-nizom-theme='gelap'] .page-panitia .text-amber-900,
-    :root[data-nizom-theme='dark'] .page-panitia .text-teal-700,
-    :root[data-nizom-theme='dark'] .page-panitia .text-teal-800,
-    :root[data-nizom-theme='dark'] .page-panitia .text-emerald-800,
-    :root[data-nizom-theme='dark'] .page-panitia .text-red-700,
-    :root[data-nizom-theme='dark'] .page-panitia .text-amber-800,
-    :root[data-nizom-theme='dark'] .page-panitia .text-amber-900 {
+    :root[data-nizom-theme='gelap'] .page-panitia .text-amber-900 {
       color: #e2e8f0 !important;
     }
 
-    :root[data-nizom-theme='charcoal'] .page-panitia input[type='file']::file-selector-button,
-    :root[data-nizom-theme='midnight'] .page-panitia input[type='file']::file-selector-button,
-    :root[data-nizom-theme='obsidian'] .page-panitia input[type='file']::file-selector-button,
-    :root[data-nizom-theme='gelap'] .page-panitia input[type='file']::file-selector-button,
-    :root[data-nizom-theme='dark'] .page-panitia input[type='file']::file-selector-button {
+    :root[data-nizom-theme='gelap'] .page-panitia input[type='file']::file-selector-button {
       background: #1f2937 !important;
       color: #e2e8f0 !important;
       border: 1px solid #475569 !important;
+    }
+
+    /* ============================================================
+       KONTRAST TEMA GELAP PROFESIONAL — FORMS & BUTIRAN MODAL
+       ============================================================ */
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-form-card {
+      background-color: #0c1424 !important;
+      border: 1px solid #293950 !important;
+      box-shadow: 0 4px 14px -2px rgba(0, 0, 0, 0.45) !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-form-card:hover {
+      border-color: #3b506e !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-form-header {
+      background: linear-gradient(180deg, #162236 0%, #101929 100%) !important;
+      border-bottom: 1px solid #26364d !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-form-title {
+      color: #f8fafc !important;
+      letter-spacing: -0.01em;
+    }
+
+    /* LanguageDropdown dark contrast inside form card */
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-form-header button.bg-white {
+      background: #152033 !important;
+      border-color: #334460 !important;
+      color: #f1f5f9 !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-form-header button.bg-white:hover {
+      background: #1c2b44 !important;
+      border-color: #475f85 !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-form-dropzone {
+      background-color: #0a101d !important;
+    }
+
+    /* Empty state in dropzone */
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-dropzone-empty {
+      border: 2px dashed #29384e !important;
+      background-color: rgba(15, 23, 42, 0.6) !important;
+      color: #94a3b8 !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-dropzone-empty-active {
+      border-color: #14b8a6 !important;
+      background-color: rgba(13, 148, 136, 0.18) !important;
+      color: #5eead4 !important;
+      box-shadow: inset 0 0 16px rgba(20, 184, 166, 0.15) !important;
+    }
+
+    /* Item Pills */
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-item-pill {
+      background: rgba(15, 118, 110, 0.18) !important;
+      border: 1px solid rgba(45, 212, 191, 0.35) !important;
+      color: #e0f2fe !important;
+      box-shadow: 0 2px 6px -1px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(20, 184, 166, 0.12) !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-item-pill:hover {
+      background: rgba(15, 118, 110, 0.28) !important;
+      border-color: rgba(45, 212, 191, 0.55) !important;
+      color: #ffffff !important;
+      box-shadow: 0 4px 10px -2px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(20, 184, 166, 0.25) !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-item-pill-target {
+      background: rgba(20, 184, 166, 0.35) !important;
+      border-color: #2dd4bf !important;
+      color: #f0fdfa !important;
+      box-shadow: 0 0 12px rgba(45, 212, 191, 0.3) !important;
+    }
+
+    /* Item Trash Button */
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-item-trash-btn {
+      background: rgba(239, 68, 68, 0.18) !important;
+      border: 1px solid rgba(248, 113, 113, 0.35) !important;
+      color: #fca5a5 !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-item-trash-btn:hover {
+      background: rgba(239, 68, 68, 0.35) !important;
+      border-color: #f87171 !important;
+      color: #ffffff !important;
+    }
+
+    /* Custom Item Input */
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-custom-input {
+      background-color: #0e1726 !important;
+      border: 1px solid #334460 !important;
+      color: #f8fafc !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-custom-input:focus {
+      border-color: #2dd4bf !important;
+      box-shadow: 0 0 0 2px rgba(45, 212, 191, 0.25) !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-custom-input::placeholder {
+      color: #64748b !important;
+    }
+
+    /* Add Button (Tambah) */
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-custom-add-btn {
+      background: linear-gradient(180deg, #1e293b 0%, #151f30 100%) !important;
+      border: 1px solid #475569 !important;
+      color: #f8fafc !important;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3) !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-custom-add-btn:hover {
+      background: #334155 !important;
+      border-color: #64748b !important;
+      color: #ffffff !important;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4) !important;
+    }
+
+    /* Tip text */
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-tip-text {
+      color: #94a3b8 !important;
+    }
+
+    /* JSON Box in Form Card */
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-json-box {
+      background: linear-gradient(180deg, #121c2d 0%, #0d1523 100%) !important;
+      border: 1px solid #28374d !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-json-box-label {
+      color: #cbd5e1 !important;
+    }
+
+    /* Badges */
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-badge-available {
+      background: rgba(16, 185, 129, 0.16) !important;
+      border: 1px solid rgba(52, 211, 153, 0.4) !important;
+      color: #6ee7b7 !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-badge-dot-available {
+      background-color: #34d399 !important;
+      box-shadow: 0 0 6px rgba(52, 211, 153, 0.6) !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-badge-missing {
+      background: rgba(51, 65, 85, 0.45) !important;
+      border: 1px solid #475569 !important;
+      color: #cbd5e1 !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-badge-dot-missing {
+      background-color: #94a3b8 !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-json-filename {
+      color: #7dd3fc !important;
+      font-weight: 500;
+    }
+
+    /* Modal Styling */
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-modal-backdrop {
+      background-color: rgba(2, 6, 23, 0.82) !important;
+      backdrop-filter: blur(4px) !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-modal-container {
+      background-color: #0c1424 !important;
+      border: 1px solid #334460 !important;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(51, 65, 85, 0.6) !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-modal-header {
+      background: linear-gradient(180deg, #141f32 0%, #0f1827 100%) !important;
+      border-bottom: 1px solid #24354c !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-modal-title {
+      color: #f8fafc !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-modal-subtitle {
+      color: #94a3b8 !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-modal-subject {
+      color: #5eead4 !important;
+      font-weight: 700;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-btn-close {
+      background: #172338 !important;
+      border: 1px solid #384d6b !important;
+      color: #f1f5f9 !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-btn-close:hover {
+      background: #253857 !important;
+      border-color: #52709c !important;
+      color: #ffffff !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-meta-card {
+      background: #131d2e !important;
+      border: 1px solid #293a52 !important;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3) !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-meta-card:hover {
+      border-color: #3b5275 !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-meta-card-label {
+      color: #94a3b8 !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-meta-card-filename {
+      color: #7dd3fc !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-meta-trash-btn {
+      color: #f87171 !important;
+      border-radius: 0.375rem;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-meta-trash-btn:hover {
+      color: #fca5a5 !important;
+      background-color: rgba(239, 68, 68, 0.18) !important;
+    }
+
+    /* Modal Toolbar */
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-modal-toolbar {
+      background-color: #0e1626 !important;
+      border-bottom: 1px solid #24354c !important;
+    }
+
+    /* Upload source button in modal toolbar */
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-btn-upload-source {
+      background: linear-gradient(180deg, #1e293b 0%, #151f30 100%) !important;
+      border: 1px solid #475569 !important;
+      color: #f8fafc !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-btn-upload-source:hover {
+      background: #334155 !important;
+      border-color: #64748b !important;
+      color: #ffffff !important;
+    }
+
+    /* Copy Prompt Button */
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-btn-copy-prompt {
+      background: rgba(6, 182, 212, 0.16) !important;
+      border: 1px solid rgba(34, 211, 238, 0.35) !important;
+      color: #67e8f9 !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-btn-copy-prompt:hover {
+      background: rgba(6, 182, 212, 0.28) !important;
+      border-color: #22d3ee !important;
+      color: #ffffff !important;
+    }
+
+    /* Status chips in modal toolbar */
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-status-chip.panitia-status-success {
+      background: rgba(6, 78, 59, 0.4) !important;
+      border: 1px solid rgba(52, 211, 153, 0.45) !important;
+      color: #6ee7b7 !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-status-chip.panitia-status-error {
+      background: rgba(127, 29, 29, 0.4) !important;
+      border: 1px solid rgba(248, 113, 113, 0.45) !important;
+      color: #fca5a5 !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-status-chip.panitia-status-default {
+      background: rgba(30, 41, 59, 0.6) !important;
+      border: 1px solid #475569 !important;
+      color: #e2e8f0 !important;
+    }
+
+    /* Checkbox & select in modal toolbar */
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-checkbox-label {
+      background-color: #141f33 !important;
+      border: 1px solid #2f4362 !important;
+      color: #e2e8f0 !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-checkbox-label:hover {
+      border-color: #475f85 !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-select-label {
+      color: #cbd5e1 !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-select-input {
+      background-color: #141f33 !important;
+      border: 1px solid #2f4362 !important;
+      color: #f8fafc !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-select-input:focus {
+      border-color: #6366f1 !important;
+      box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.3) !important;
+    }
+
+    /* Merge Modal Dark Contrast */
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-merge-backdrop {
+      background-color: rgba(2, 6, 23, 0.85) !important;
+      backdrop-filter: blur(4px) !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-merge-card {
+      background-color: #0c1424 !important;
+      border: 1px solid #334460 !important;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.85) !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-merge-header {
+      background: linear-gradient(180deg, #141f32 0%, #0f1827 100%) !important;
+      border-bottom: 1px solid #24354c !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-merge-title {
+      color: #f8fafc !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-merge-subtitle {
+      color: #94a3b8 !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-merge-filename {
+      color: #7dd3fc !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-merge-candidate {
+      background-color: #141f33 !important;
+      border: 1px solid #2b3e5c !important;
+      color: #e2e8f0 !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-merge-candidate:hover {
+      background-color: #1a2842 !important;
+      border-color: #3f5982 !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-merge-key {
+      color: #f1f5f9 !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-merge-footer {
+      background-color: #0f1827 !important;
+      border-top: 1px solid #24354c !important;
+    }
+
+    /* Modal Content Area (JSON node tree) */
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-modal-content-area {
+      background-color: #080d18 !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-modal-loading-overlay {
+      background-color: rgba(8, 13, 24, 0.85) !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-modal-loading-card {
+      background-color: #141f33 !important;
+      border: 1px solid #2f4362 !important;
+      color: #e2e8f0 !important;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5) !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-empty-draft-text {
+      color: #94a3b8 !important;
+    }
+
+    /* JsonNodeEditor dark contrast inside modal content area */
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-modal-content-area .bg-white {
+      background-color: #10192a !important;
+      border-color: #293a52 !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-modal-content-area .bg-slate-50 {
+      background-color: #0e1626 !important;
+      border-color: #26364d !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-modal-content-area textarea {
+      background-color: #090e18 !important;
+      border-color: #2f415c !important;
+      color: #f8fafc !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-modal-content-area textarea:focus {
+      border-color: #14b8a6 !important;
+      box-shadow: 0 0 0 2px rgba(20, 184, 166, 0.25) !important;
+    }
+
+    /* ============================================================
+       TEMA GELAP — KELOMPOK ITEM PERKARA RPH MODAL (SEPARATION MODAL)
+       ============================================================ */
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-kelompok-backdrop {
+      background-color: rgba(2, 6, 23, 0.85) !important;
+      backdrop-filter: blur(4px) !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-kelompok-dialog {
+      background-color: #0c1424 !important;
+      border: 1px solid #2b3e5c !important;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(51, 65, 85, 0.5) !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-kelompok-header {
+      background: linear-gradient(180deg, #141f32 0%, #0f1827 100%) !important;
+      border-bottom: 1px solid #24354c !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-kelompok-icon-box {
+      background: #1e1b4b !important;
+      border: 1px solid #4338ca !important;
+      color: #a5b4fc !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-kelompok-title {
+      color: #f8fafc !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-kelompok-desc {
+      color: #94a3b8 !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-kelompok-nodekey {
+      color: #c7d2fe !important;
+      background: #1e1b4b !important;
+      border: 1px solid #3730a3 !important;
+      padding: 0.1rem 0.35rem;
+      border-radius: 0.375rem;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-kelompok-btn-close {
+      color: #cbd5e1 !important;
+      background: #172338 !important;
+      border: 1px solid #384d6b !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-kelompok-btn-close:hover {
+      background: #253857 !important;
+      border-color: #52709c !important;
+      color: #ffffff !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-kelompok-body {
+      background-color: #080d18 !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-kelompok-tabcard {
+      background: linear-gradient(180deg, #101a2b 0%, #0c1424 100%) !important;
+      border: 1px solid #273952 !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-kelompok-tabs-nav {
+      border-bottom: 1px solid #23344d !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-kelompok-tab-btn.panitia-kelompok-tab-active {
+      background: #4f46e5 !important;
+      color: #ffffff !important;
+      border-color: #6366f1 !important;
+      box-shadow: 0 0 12px rgba(99, 102, 241, 0.4) !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-kelompok-tab-btn.panitia-kelompok-tab-inactive {
+      background: #141f33 !important;
+      border: 1px solid #2f4362 !important;
+      color: #cbd5e1 !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-kelompok-tab-btn.panitia-kelompok-tab-inactive:hover {
+      background: #1f2d47 !important;
+      border-color: #435c82 !important;
+      color: #ffffff !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-kelompok-regex-badge {
+      background: #1e1b4b !important;
+      color: #c7d2fe !important;
+      border: 1px solid #3730a3 !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-kelompok-label {
+      color: #f1f5f9 !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-kelompok-subtext {
+      color: #94a3b8 !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-kelompok-stepper {
+      background: #131e31 !important;
+      border: 1px solid #334763 !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-kelompok-stepper-btn {
+      color: #f1f5f9 !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-kelompok-stepper-btn:hover:not(:disabled) {
+      background: #1f2d47 !important;
+      color: #818cf8 !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-kelompok-stepper-input {
+      background: #0c1424 !important;
+      border-color: #334763 !important;
+      color: #a5b4fc !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-kelompok-quick-btn.panitia-kelompok-quick-active {
+      background: #4f46e5 !important;
+      border-color: #6366f1 !important;
+      color: #ffffff !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-kelompok-quick-btn.panitia-kelompok-quick-inactive {
+      background: #141f33 !important;
+      border: 1px solid #2f4362 !important;
+      color: #cbd5e1 !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-kelompok-quick-btn.panitia-kelompok-quick-inactive:hover {
+      background: #1f2d47 !important;
+      color: #ffffff !important;
+      border-color: #435c82 !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-kelompok-regex-input {
+      background-color: #0b1220 !important;
+      border: 1px solid #334763 !important;
+      color: #7dd3fc !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-kelompok-regex-input:focus {
+      border-color: #6366f1 !important;
+      box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.3) !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-kelompok-btn-clear {
+      background: #1a2638 !important;
+      border: 1px solid #3b4f6b !important;
+      color: #f1f5f9 !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-kelompok-btn-clear:hover {
+      background: #253854 !important;
+      border-color: #4f6687 !important;
+      color: #ffffff !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-kelompok-example-card {
+      background: #111a2c !important;
+      border: 1px solid #26364d !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-kelompok-example-card:hover {
+      border-color: #3b506e !important;
+      background: #152238 !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-kelompok-example-card.panitia-kelompok-example-active {
+      background: #19223a !important;
+      border-color: #6366f1 !important;
+      box-shadow: 0 0 0 1px #6366f1, 0 2px 8px rgba(99, 102, 241, 0.35) !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-kelompok-example-card span {
+      color: #f1f5f9 !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-kelompok-example-card p {
+      color: #94a3b8 !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-kelompok-code-badge {
+      background: #080d17 !important;
+      border: 1px solid #212f45 !important;
+      color: #38bdf8 !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-kelompok-summary-badge {
+      background: #1e1b4b !important;
+      border: 1px solid #3730a3 !important;
+      color: #c7d2fe !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-kelompok-item-count {
+      color: #94a3b8 !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-kelompok-checkbox-label {
+      color: #e2e8f0 !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-kelompok-alert-warning {
+      background: rgba(120, 53, 15, 0.28) !important;
+      border: 1px solid #b45309 !important;
+      color: #fde68a !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-kelompok-alert-warning .font-bold {
+      color: #fef3c7 !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-kelompok-alert-tip {
+      background: #10192a !important;
+      border: 1px solid #26364d !important;
+      color: #cbd5e1 !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-kelompok-preview-title {
+      color: #f1f5f9 !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-kelompok-btn-accordion {
+      color: #818cf8 !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-kelompok-btn-accordion:hover {
+      color: #a5b4fc !important;
+      text-decoration: underline !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-kelompok-search-input {
+      background-color: #0b1220 !important;
+      border: 1px solid #2d3f59 !important;
+      color: #f8fafc !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-kelompok-search-input:focus {
+      border-color: #6366f1 !important;
+      box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.25) !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-kelompok-group-card {
+      background: #0c1424 !important;
+      border: 1px solid #27384f !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-kelompok-group-card:hover {
+      border-color: #3b506e !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-kelompok-group-header {
+      background: #141f32 !important;
+      border-bottom: 1px solid #22334a !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-kelompok-group-header:hover {
+      background: #1a2840 !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-kelompok-group-header span {
+      color: #f8fafc !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-kelompok-group-header .text-slate-400 {
+      color: #64748b !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-kelompok-group-header .bg-slate-100 {
+      background: #1e2c44 !important;
+      color: #94a3b8 !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-kelompok-group-body {
+      background-color: #090f1b !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-kelompok-item-row {
+      background-color: #121c2d !important;
+      border: 1px solid #24354c !important;
+      color: #e2e8f0 !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-kelompok-footer {
+      background-color: #0f1827 !important;
+      border-top: 1px solid #24354c !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-kelompok-btn-cancel {
+      background: #1a2638 !important;
+      border: 1px solid #3b4f6b !important;
+      color: #f1f5f9 !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-kelompok-btn-cancel:hover {
+      background: #253854 !important;
+      border-color: #4f6687 !important;
+      color: #ffffff !important;
+    }
+
+    /* ============================================================
+       TEMA GELAP — BUTANG DAN LABEL KONTRAST TINGGI (TIDAK PUCAT)
+       ============================================================ */
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-btn-add-form {
+      background: rgba(13, 148, 136, 0.22) !important;
+      border: 1px solid #14b8a6 !important;
+      color: #5eead4 !important;
+      box-shadow: 0 1px 4px rgba(20, 184, 166, 0.2) !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-btn-add-form:hover {
+      background: rgba(13, 148, 136, 0.35) !important;
+      border-color: #2dd4bf !important;
+      color: #ffffff !important;
+      box-shadow: 0 2px 8px rgba(20, 184, 166, 0.35) !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-btn-back {
+      color: #2dd4bf !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-btn-back:hover {
+      color: #5eead4 !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-btn-cancel,
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-btn-close {
+      background: #1a2638 !important;
+      border: 1px solid #3b4f6b !important;
+      color: #f1f5f9 !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-btn-cancel:hover,
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-btn-close:hover {
+      background: #253854 !important;
+      border-color: #4f6687 !important;
+      color: #ffffff !important;
+    }
+
+    /* Panel Kanan (Perkara RPH Aside) Dark Contrast */
+    :root[data-nizom-theme='gelap'] .page-panitia aside.panitia-aside-library {
+      background-color: #0b1322 !important;
+      border-color: #27384f !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia aside.panitia-aside-library .border-b {
+      border-color: #22334a !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia aside.panitia-aside-library h3 {
+      color: #f8fafc !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia aside.panitia-aside-library p {
+      color: #94a3b8 !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia aside.panitia-aside-library section {
+      border-color: #27384f !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia aside.panitia-aside-library section > button {
+      background-color: #121c2d !important;
+      color: #e2e8f0 !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia aside.panitia-aside-library section > button span {
+      color: #e2e8f0 !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia aside.panitia-aside-library .cursor-grab {
+      background-color: #0f1827 !important;
+      border-color: #25364d !important;
+      color: #e2e8f0 !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia aside.panitia-aside-library .cursor-grab:hover {
+      border-color: #14b8a6 !important;
+      background: linear-gradient(270deg, rgba(20, 184, 166, 0.15) 0%, #131d2e 100%) !important;
+      color: #ffffff !important;
     }
   </style>
 </head>
@@ -1396,26 +1989,26 @@
       });
 
       const modalContent = html`
-        <div className="fixed inset-0 z-[110] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
-          <div className="w-full max-w-3xl max-h-[90vh] bg-white rounded-2xl border border-slate-200 shadow-2xl flex flex-col overflow-hidden">
+        <div className="panitia-kelompok-backdrop fixed inset-0 z-[110] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
+          <div className="panitia-kelompok-dialog w-full max-w-3xl max-h-[90vh] bg-white rounded-2xl border border-slate-200 shadow-2xl flex flex-col overflow-hidden">
 
             <!-- Modal Header -->
-            <div className="px-5 py-4 border-b border-slate-200 bg-slate-50/80 flex items-start justify-between gap-4">
+            <div className="panitia-kelompok-header px-5 py-4 border-b border-slate-200 bg-slate-50/80 flex items-start justify-between gap-4">
               <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-700 flex items-center justify-center flex-shrink-0 shadow-xs">
+                <div className="panitia-kelompok-icon-box w-9 h-9 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-700 flex items-center justify-center flex-shrink-0 shadow-xs">
                   <${IconSplit} size=${18} />
                 </div>
                 <div>
-                  <h3 className="text-base sm:text-lg font-black text-slate-900 leading-tight">Buat Kelompok Item Perkara RPH</h3>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    Menyatukan item dalam <span className="font-bold text-slate-700 font-mono">${nodeKey}</span> (${safeItems.length} item) ke dalam kelompok tertentu.
+                  <h3 className="panitia-kelompok-title text-base sm:text-lg font-black text-slate-900 leading-tight">Buat Kelompok Item Perkara RPH</h3>
+                  <p className="panitia-kelompok-desc text-xs text-slate-500 mt-0.5">
+                    Menyatukan item dalam <span className="panitia-kelompok-nodekey font-bold text-slate-700 font-mono">${nodeKey}</span> (${safeItems.length} item) ke dalam kelompok tertentu.
                   </p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick=${onClose}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 transition-colors"
+                className="panitia-kelompok-btn-close p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 transition-colors"
                 title="Tutup"
               >
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
@@ -1423,27 +2016,27 @@
             </div>
 
             <!-- Modal Body -->
-            <div className="p-4 sm:p-5 overflow-y-auto custom-scrollbar flex-1 space-y-4">
+            <div className="panitia-kelompok-body p-4 sm:p-5 overflow-y-auto custom-scrollbar flex-1 space-y-4">
 
               <!-- Tabbed Control Card -->
-              <div className="p-4 rounded-xl border border-indigo-100 bg-indigo-50/40 space-y-3">
+              <div className="panitia-kelompok-tabcard p-4 rounded-xl border border-indigo-100 bg-indigo-50/40 space-y-3">
 
                 <!-- Navigation Tabs -->
-                <div className="flex border-b border-indigo-200/80 gap-1 pb-1">
+                <div className="panitia-kelompok-tabs-nav flex border-b border-indigo-200/80 gap-1 pb-1">
                   <button
                     type="button"
                     onClick=${() => setActiveTab('prefix')}
-                    className=${`px-3 py-1.5 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 ${activeTab === 'prefix' ? 'bg-indigo-600 text-white shadow-xs' : 'bg-white/80 text-slate-600 hover:bg-white hover:text-indigo-700 border border-slate-200'}`}
+                    className=${`panitia-kelompok-tab-btn px-3 py-1.5 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 ${activeTab === 'prefix' ? 'panitia-kelompok-tab-active bg-indigo-600 text-white shadow-xs' : 'panitia-kelompok-tab-inactive bg-white/80 text-slate-600 hover:bg-white hover:text-indigo-700 border border-slate-200'}`}
                   >
                     <span>Cara Teks Awalan</span>
                   </button>
                   <button
                     type="button"
                     onClick=${() => setActiveTab('regex')}
-                    className=${`px-3 py-1.5 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 ${activeTab === 'regex' ? 'bg-indigo-600 text-white shadow-xs' : 'bg-white/80 text-slate-600 hover:bg-white hover:text-indigo-700 border border-slate-200'}`}
+                    className=${`panitia-kelompok-tab-btn px-3 py-1.5 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 ${activeTab === 'regex' ? 'panitia-kelompok-tab-active bg-indigo-600 text-white shadow-xs' : 'panitia-kelompok-tab-inactive bg-white/80 text-slate-600 hover:bg-white hover:text-indigo-700 border border-slate-200'}`}
                   >
                     <span>Cara Lanjutan</span>
-                    <span className=${`text-[9px] px-1.5 py-0.2 rounded-full font-mono font-bold ${activeTab === 'regex' ? 'bg-white/20 text-white' : 'bg-indigo-100 text-indigo-800'}`}>Regex</span>
+                    <span className=${`panitia-kelompok-regex-badge text-[9px] px-1.5 py-0.2 rounded-full font-mono font-bold ${activeTab === 'regex' ? 'bg-white/20 text-white' : 'bg-indigo-100 text-indigo-800'}`}>Regex</span>
                   </button>
                 </div>
 
@@ -1451,22 +2044,22 @@
                 ${activeTab === 'prefix' ? html`
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
                     <div>
-                      <label className="text-xs font-bold text-slate-800 uppercase tracking-wider block">
+                      <label className="panitia-kelompok-label text-xs font-bold text-slate-800 uppercase tracking-wider block">
                         Jumlah Huruf Permulaan (Awalan)
                       </label>
-                      <p className="text-[11px] text-slate-500 mt-0.5">
+                      <p className="panitia-kelompok-subtext text-[11px] text-slate-500 mt-0.5">
                         Bermula dari huruf pertama hingga indeks pilihan untuk dijadikan nama/tajuk kelompok (titik akhir dibuang automatik).
                       </p>
                     </div>
 
                     <!-- Stepper Control -->
                     <div className="flex items-center gap-2 self-start sm:self-auto">
-                      <div className="inline-flex items-center rounded-lg border border-indigo-300 bg-white shadow-xs p-0.5">
+                      <div className="panitia-kelompok-stepper inline-flex items-center rounded-lg border border-indigo-300 bg-white shadow-xs p-0.5">
                         <button
                           type="button"
                           onClick=${() => setCharCount((c) => Math.max(1, (parseInt(c, 10) || 5) - 1))}
                           disabled=${charCount <= 1}
-                          className="w-8 h-8 rounded-md flex items-center justify-center text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 disabled:opacity-40 disabled:hover:bg-transparent font-bold text-sm transition-colors"
+                          className="panitia-kelompok-stepper-btn w-8 h-8 rounded-md flex items-center justify-center text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 disabled:opacity-40 disabled:hover:bg-transparent font-bold text-sm transition-colors"
                           title="Kurangkan satu huruf"
                         >
                           -
@@ -1477,12 +2070,12 @@
                           max="100"
                           value=${charCount}
                           onChange=${(e) => setCharCount(Math.max(1, parseInt(e.target.value, 10) || 1))}
-                          className="w-12 h-8 text-center text-sm font-bold text-indigo-900 border-x border-indigo-200 focus:outline-none focus:bg-indigo-50/50"
+                          className="panitia-kelompok-stepper-input w-12 h-8 text-center text-sm font-bold text-indigo-900 border-x border-indigo-200 focus:outline-none focus:bg-indigo-50/50"
                         />
                         <button
                           type="button"
                           onClick=${() => setCharCount((c) => (parseInt(c, 10) || 5) + 1)}
-                          className="w-8 h-8 rounded-md flex items-center justify-center text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 font-bold text-sm transition-colors"
+                          className="panitia-kelompok-stepper-btn w-8 h-8 rounded-md flex items-center justify-center text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 font-bold text-sm transition-colors"
                           title="Tambah satu huruf"
                         >
                           +
@@ -1496,7 +2089,7 @@
                             key=${num}
                             type="button"
                             onClick=${() => setCharCount(num)}
-                            className=${`px-2 py-1 rounded border text-[11px] font-semibold transition-colors ${charCount === num ? 'bg-indigo-600 border-indigo-600 text-white' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'}`}
+                            className=${`panitia-kelompok-quick-btn px-2 py-1 rounded border text-[11px] font-semibold transition-colors ${charCount === num ? 'panitia-kelompok-quick-active bg-indigo-600 border-indigo-600 text-white' : 'panitia-kelompok-quick-inactive bg-white border-slate-200 text-slate-600 hover:bg-slate-50'}`}
                           >
                             ${num}
                           </button>
@@ -1508,10 +2101,10 @@
                   <!-- Tab 2: Cara Lanjutan (Regex) -->
                   <div className="space-y-2.5 pt-1">
                     <div>
-                      <label className="text-xs font-bold text-slate-800 uppercase tracking-wider block">
+                      <label className="panitia-kelompok-label text-xs font-bold text-slate-800 uppercase tracking-wider block">
                         Padanan Pola Ekspresi Regular (Regex)
                       </label>
-                      <p className="text-[11px] text-slate-500 mt-0.5">
+                      <p className="panitia-kelompok-subtext text-[11px] text-slate-500 mt-0.5">
                         Tulis pola Regex untuk mengekstrak nama kelompok. Kumpulan tangkapan pertama <code className="text-indigo-700 font-mono font-bold">(...)</code> atau padanan penuh dijadikan tajuk.
                       </p>
                     </div>
@@ -1525,7 +2118,7 @@
                           value=${regexPattern}
                           onInput=${(e) => setRegexPattern(e.target.value)}
                           placeholder="Contoh: ^([A-Za-z]+\\s*\\d+(\\.\\d+)?)"
-                          className="w-full pl-6 pr-6 py-1.5 text-xs font-mono font-semibold rounded-lg border border-indigo-200 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-slate-800"
+                          className="panitia-kelompok-regex-input w-full pl-6 pr-6 py-1.5 text-xs font-mono font-semibold rounded-lg border border-indigo-200 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-slate-800"
                         />
                         <span className="absolute inset-y-0 right-0 pr-2.5 flex items-center pointer-events-none text-xs font-mono font-bold text-slate-400">/</span>
                       </div>
@@ -1533,7 +2126,7 @@
                         <button
                           type="button"
                           onClick=${() => setRegexPattern('')}
-                          className="px-2 py-1.5 text-[11px] font-semibold text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded border border-slate-200 transition-colors"
+                          className="panitia-kelompok-btn-clear px-2 py-1.5 text-[11px] font-semibold text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded border border-slate-200 transition-colors"
                           title="Kosongkan"
                         >
                           Kosongkan
@@ -1550,7 +2143,7 @@
 
                     <!-- 3 Contoh Regex dalam penerangan ringkas saiz kecil -->
                     <div className="pt-2 border-t border-indigo-100/70 space-y-1.5">
-                      <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
+                      <span className="panitia-kelompok-label text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
                         3 Contoh Regex (Klik untuk terus guna):
                       </span>
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -1578,13 +2171,13 @@
                             key=${ex.name}
                             type="button"
                             onClick=${() => setRegexPattern(ex.pattern)}
-                            className=${`text-left p-2 rounded-lg border transition-all ${regexPattern === ex.pattern ? 'bg-indigo-50/90 border-indigo-500 shadow-2xs ring-1 ring-indigo-400' : 'bg-white border-slate-200 hover:border-indigo-200 hover:bg-slate-50'}`}
+                            className=${`panitia-kelompok-example-card text-left p-2 rounded-lg border transition-all ${regexPattern === ex.pattern ? 'panitia-kelompok-example-active bg-indigo-50/90 border-indigo-500 shadow-2xs ring-1 ring-indigo-400' : 'panitia-kelompok-example-inactive bg-white border-slate-200 hover:border-indigo-200 hover:bg-slate-50'}`}
                           >
                             <div className="flex items-center justify-between gap-1 mb-0.5">
                               <span className="text-[11px] font-bold text-slate-800 truncate">${ex.name}</span>
                               <span className="text-[9px] font-mono px-1 py-0.2 rounded bg-indigo-50 text-indigo-700 font-bold flex-shrink-0">Guna</span>
                             </div>
-                            <code className="block font-mono text-[10px] text-indigo-900 bg-slate-50 px-1 py-0.5 rounded border border-slate-100 my-1 truncate" title=${ex.pattern}>
+                            <code className="panitia-kelompok-code-badge block font-mono text-[10px] text-indigo-900 bg-slate-50 px-1 py-0.5 rounded border border-slate-100 my-1 truncate" title=${ex.pattern}>
                               ${ex.pattern}
                             </code>
                             <p className="text-[10px] text-slate-600 leading-snug">${ex.desc}</p>
@@ -1599,15 +2192,15 @@
                 <!-- Info summary badge & Mode toggle -->
                 <div className="pt-2 border-t border-indigo-100/80 flex flex-wrap items-center justify-between gap-2 text-xs">
                   <div className="flex items-center gap-2">
-                    <span className="px-2.5 py-1 rounded-full bg-indigo-100 text-indigo-800 font-bold text-[11px]">
+                    <span className="panitia-kelompok-summary-badge px-2.5 py-1 rounded-full bg-indigo-100 text-indigo-800 font-bold text-[11px]">
                       ${groups.length} Kelompok Terhasil
                     </span>
-                    <span className="text-slate-500 text-[11px]">
+                    <span className="panitia-kelompok-item-count text-slate-500 text-[11px]">
                       daripada ${safeItems.length} jumlah item
                     </span>
                   </div>
 
-                  <label className="flex items-center gap-2 cursor-pointer select-none text-[11px] font-medium text-slate-700">
+                  <label className="panitia-kelompok-checkbox-label flex items-center gap-2 cursor-pointer select-none text-[11px] font-medium text-slate-700">
                     <input
                       type="checkbox"
                       checked=${sequentialMode}
@@ -1621,7 +2214,7 @@
 
               <!-- Duplicate Header Warning & Tip 💡 -->
               ${hasDuplicates ? html`
-                <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-start gap-2.5 shadow-xs">
+                <div className="panitia-kelompok-alert-warning p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-start gap-2.5 shadow-xs">
                   <span className="text-base leading-none mt-0.5">💡</span>
                   <div className="space-y-1">
                     <div className="font-bold text-amber-950">
@@ -1634,7 +2227,7 @@
                   </div>
                 </div>
               ` : html`
-                <div className="px-3 py-2 rounded-lg bg-slate-50 border border-slate-200 text-slate-600 text-xs flex items-center gap-2">
+                <div className="panitia-kelompok-alert-tip px-3 py-2 rounded-lg bg-slate-50 border border-slate-200 text-slate-600 text-xs flex items-center gap-2">
                   <span>💡</span>
                   <span>
                     Semua nama/tajuk kelompok yang dijana ini boleh diubah suai semula dengan menggunakan butang <strong>Tukar Nama Perkara</strong> (<${IconPencil} size=${11} className="inline mx-0.5" style=${{ display: 'inline', verticalAlign: 'middle' }} />).
@@ -1645,14 +2238,14 @@
               <!-- Preview Header with Search & Accordion Controls -->
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1">
                 <div className="flex items-center gap-2">
-                  <span className="text-xs font-bold text-slate-700 uppercase tracking-wider">
+                  <span className="panitia-kelompok-preview-title text-xs font-bold text-slate-700 uppercase tracking-wider">
                     Pratonton Kelompok:
                   </span>
                   <div className="flex items-center gap-1 text-[11px]">
                     <button
                       type="button"
                       onClick=${expandAll}
-                      className="text-indigo-600 hover:underline font-medium px-1"
+                      className="panitia-kelompok-btn-accordion text-indigo-600 hover:underline font-medium px-1"
                     >
                       Buka Semua
                     </button>
@@ -1660,7 +2253,7 @@
                     <button
                       type="button"
                       onClick=${collapseAll}
-                      className="text-indigo-600 hover:underline font-medium px-1"
+                      className="panitia-kelompok-btn-accordion text-indigo-600 hover:underline font-medium px-1"
                     >
                       Tutup Semua
                     </button>
@@ -1673,7 +2266,7 @@
                     value=${searchQuery}
                     onInput=${(e) => setSearchQuery(e.target.value)}
                     placeholder="Cari item / tajuk..."
-                    className="w-full px-2.5 py-1 text-xs rounded-lg border border-slate-300 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                    className="panitia-kelompok-search-input w-full px-2.5 py-1 text-xs rounded-lg border border-slate-300 focus:outline-none focus:ring-1 focus:ring-indigo-500"
                   />
                 </div>
               </div>
@@ -1691,13 +2284,13 @@
                   return html`
                     <div
                       key=${group.title + '-' + gIdx}
-                      className="rounded-xl border border-slate-200 bg-slate-50/70 overflow-hidden shadow-2xs hover:border-indigo-200 transition-colors"
+                      className="panitia-kelompok-group-card rounded-xl border border-slate-200 bg-slate-50/70 overflow-hidden shadow-2xs hover:border-indigo-200 transition-colors"
                     >
                       <!-- Group Header Button -->
                       <button
                         type="button"
                         onClick=${() => toggleGroup(group.title)}
-                        className="w-full px-3.5 py-2.5 bg-white border-b border-slate-100 flex items-center justify-between gap-3 text-left hover:bg-slate-50 transition-colors"
+                        className="panitia-kelompok-group-header w-full px-3.5 py-2.5 bg-white border-b border-slate-100 flex items-center justify-between gap-3 text-left hover:bg-slate-50 transition-colors"
                       >
                         <div className="flex items-center gap-2 min-w-0">
                           <span className="text-xs text-slate-400 font-mono">${gIdx + 1}.</span>
@@ -1723,12 +2316,12 @@
 
                       <!-- Group Items -->
                       ${!isCollapsed && html`
-                        <div className="p-2 sm:p-3 bg-slate-50/60 space-y-1.5">
+                        <div className="panitia-kelompok-group-body p-2 sm:p-3 bg-slate-50/60 space-y-1.5">
                           ${group.items.map((itemText, iIdx) => html`
                             <div
                               key=${iIdx}
                               dir=${languageMeta && languageMeta.dir}
-                              className="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200/80 text-xs text-slate-700 flex items-start gap-2 shadow-2xs"
+                              className="panitia-kelompok-item-row px-2.5 py-1.5 rounded-lg bg-white border border-slate-200/80 text-xs text-slate-700 flex items-start gap-2 shadow-2xs"
                             >
                               <span className="text-[10px] font-bold text-slate-400 font-mono mt-0.5 flex-shrink-0">
                                 #${iIdx + 1}
@@ -1748,11 +2341,11 @@
             </div>
 
             <!-- Modal Footer -->
-            <div className="px-5 py-3.5 border-t border-slate-200 bg-slate-50 flex items-center justify-end gap-2.5">
+            <div className="panitia-kelompok-footer px-5 py-3.5 border-t border-slate-200 bg-slate-50 flex items-center justify-end gap-2.5">
               <button
                 type="button"
                 onClick=${onClose}
-                className="px-4 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 text-xs font-bold hover:bg-slate-100 transition-colors"
+                className="panitia-kelompok-btn-cancel px-4 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 text-xs font-bold hover:bg-slate-100 transition-colors"
               >
                 Batal
               </button>
@@ -1760,7 +2353,7 @@
                 type="button"
                 onClick=${handleConfirm}
                 disabled=${groups.length === 0}
-                className="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold shadow-xs transition-all hover:shadow disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                className="panitia-kelompok-btn-confirm px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold shadow-xs transition-all hover:shadow disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
               >
                 <${IconSplit} size=${14} />
                 <span>Mula Kelompok</span>
@@ -2133,6 +2726,560 @@
               `)}
             </div>
           `}
+        </div>
+      `;
+    }
+
+    function TingkatanTahunCard({
+      form,
+      selectedSubject,
+      savingByForm,
+      perkaraJsonMetaByForm,
+      openLanguageFormKey,
+      dragOver,
+      draggingItemKey,
+      customByForm,
+      languageOptions,
+      dispatch,
+      setOpenLanguageFormKey,
+      saveForm,
+      resolveFormListDropTarget,
+      resolveItemDropTarget,
+      onDropToForm,
+      setDraggingItemKey,
+      handleConfirmRemoveItem,
+      setCustomFormInput,
+      addCustomItem,
+      handleOpenPerkaraModal,
+    }) {
+      const languageMeta = languageOptions.find((opt) => opt.value === form.languageCode) || languageOptions[0];
+      const dropRootKey = `form:${form.formKey}`;
+      const meta = perkaraJsonMetaByForm[form.formKey];
+      const isSameSubject = !!(meta && meta.subject && meta.subject.toLowerCase() === selectedSubject.toLowerCase());
+      const fileExists = !!(meta && meta.exists !== false && (meta.fileId || (isSameSubject && meta.fileName && meta.exists === true)));
+      const displayFileName = (isSameSubject && meta.fileName) || buildPerkaraJsonFileName(selectedSubject, form.formKey);
+      const formattedDate = meta && meta.updatedAt ? new Date(meta.updatedAt).toLocaleDateString('ms-MY', { day: '2-digit', month: 'short', year: 'numeric' }) : '';
+      const isLanguageDropdownOpen = openLanguageFormKey === form.formKey;
+
+      return html`
+        <article
+          className=${`panitia-form-card rounded-xl border border-slate-200 transition-all ${isLanguageDropdownOpen ? 'relative z-40 shadow-lg ring-1 ring-slate-300' : 'relative z-0'} ${dragOver === dropRootKey ? 'drag-over-ring border-teal-400' : ''}`}>
+          <div className="panitia-form-header p-3 border-b border-slate-100 bg-slate-50 rounded-t-xl">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+              <h3 className="panitia-form-title text-base font-black text-slate-800">${form.formLabel}</h3>
+              <div className="flex flex-row items-center gap-2">
+                <div className="min-w-0 flex-1 sm:flex-none">
+                  <${LanguageDropdown}
+                    value=${form.languageCode}
+                    onChange=${(newLangCode) => dispatch({ type: 'UPDATE_FORM_LANGUAGE', formKey: form.formKey, languageCode: newLangCode })}
+                    options=${languageOptions}
+                    onOpenChange=${(isOpen) => setOpenLanguageFormKey(isOpen ? form.formKey : null)}
+                  />
+                </div>
+                <button
+                  onClick=${() => saveForm(form)}
+                  disabled=${!!savingByForm[form.formKey]}
+                  title="Simpan"
+                  className="panitia-form-save-btn flex-shrink-0 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold disabled:opacity-60 inline-flex items-center gap-1 whitespace-nowrap shadow-xs transition-colors">
+                  <${IconSave} size=${14} />
+                  <span className="hidden sm:inline">${savingByForm[form.formKey] ? 'Menyimpan...' : 'Simpan'}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div
+            data-form-list-container=${form.formKey}
+            onDragOver=${(e) => {
+              e.preventDefault();
+              e.dataTransfer.dropEffect = 'copy';
+              const target = resolveFormListDropTarget(e, form.formKey);
+              if (dragOver !== target.dragOverKey) {
+                dispatch({ type: 'SET_DRAG_OVER', payload: target.dragOverKey });
+              }
+            }}
+            onDragLeave=${(e) => {
+              if (e.currentTarget.contains(e.relatedTarget)) return;
+              dispatch({ type: 'SET_DRAG_OVER', payload: null });
+            }}
+            onDrop=${(e) => {
+              const target = resolveFormListDropTarget(e, form.formKey);
+              onDropToForm(e, form.formKey, target.insertAtIndex);
+            }}
+            className="panitia-form-dropzone p-3 space-y-1.5 min-h-[96px] relative">
+            ${(form.items || []).length === 0 ? html`
+              <div
+                onDragOver=${(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  e.dataTransfer.dropEffect = 'copy';
+                  if (dragOver !== `form:${form.formKey}:empty`) {
+                    dispatch({ type: 'SET_DRAG_OVER', payload: `form:${form.formKey}:empty` });
+                  }
+                }}
+                onDrop=${(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  onDropToForm(e, form.formKey, 0);
+                }}
+                className=${`panitia-dropzone-empty border-2 border-dashed rounded-xl p-4 text-center text-xs font-medium transition-all ${
+                  dragOver === `form:${form.formKey}:empty`
+                    ? 'panitia-dropzone-empty-active border-teal-500 bg-teal-50 text-teal-700 scale-[1.01] shadow-inner'
+                    : 'border-slate-200 text-slate-400 bg-slate-50/50'
+                }`}>
+                Tiada perkara RPH. Seret serpihan perkara dari panel kanan ke sini.
+              </div>
+            ` : (form.items || []).map((item, idx) => {
+              const dropTopKey = `form:${form.formKey}:${idx}:top`;
+              const dropBottomKey = `form:${form.formKey}:${idx}:bottom`;
+              const isTopDropTarget = dragOver === dropTopKey;
+              const isBottomDropTarget = dragOver === dropBottomKey;
+              const itemUniqueKey = `form:${form.formKey}:${idx}`;
+              const isDraggingThis = draggingItemKey === itemUniqueKey;
+
+              return html`
+                <div
+                  key=${itemUniqueKey}
+                  data-form-item-index=${idx}
+                  className="group relative"
+                  onDragOver=${(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    e.dataTransfer.dropEffect = 'copy';
+                    const target = resolveItemDropTarget(e, form.formKey, idx);
+                    if (dragOver !== target.dragOverKey) {
+                      dispatch({ type: 'SET_DRAG_OVER', payload: target.dragOverKey });
+                    }
+                  }}
+                  onDrop=${(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    const target = resolveItemDropTarget(e, form.formKey, idx);
+                    onDropToForm(e, form.formKey, target.insertAtIndex);
+                    setDraggingItemKey(null);
+                  }}
+                >
+                  ${isTopDropTarget ? html`
+                    <div className="absolute -top-1.5 left-0 right-0 h-1.5 bg-gradient-to-r from-teal-400 via-teal-500 to-teal-400 rounded-full shadow-lg z-30 pointer-events-none flex items-center justify-between animate-pulse">
+                      <div className="w-2.5 h-2.5 rounded-full bg-teal-600 -ml-1 ring-2 ring-white shadow-xs"></div>
+                      <div className="w-2.5 h-2.5 rounded-full bg-teal-600 -mr-1 ring-2 ring-white shadow-xs"></div>
+                    </div>
+                  ` : null}
+                  <div
+                    draggable=${true}
+                    onDragStart=${(e) => {
+                      e.dataTransfer.effectAllowed = 'copyMove';
+                      e.dataTransfer.setData('application/json', JSON.stringify({
+                        source: 'form',
+                        formKey: form.formKey,
+                        index: idx,
+                        item,
+                      }));
+                      e.dataTransfer.setData('text/plain', item);
+                      setDraggingItemKey(itemUniqueKey);
+                    }}
+                    onDragEnd=${() => {
+                      setDraggingItemKey(null);
+                      dispatch({ type: 'SET_DRAG_OVER', payload: null });
+                    }}
+                    className=${`panitia-item-pill px-3 py-1.5 rounded-lg border text-sm font-semibold flex items-center justify-between gap-2 cursor-grab active:cursor-grabbing pill-shadow transition-all duration-150 ${
+                      isDraggingThis
+                        ? 'opacity-40 border-dashed border-teal-400 bg-teal-50/50 scale-[0.98]'
+                        : isTopDropTarget || isBottomDropTarget
+                        ? 'panitia-item-pill-target bg-teal-100/90 border-teal-400 shadow-md text-teal-900'
+                        : 'bg-teal-50 border-teal-200 text-teal-800 hover:shadow-md hover:border-teal-300'
+                    }`}>
+                    <span className=${languageMeta.dir === 'rtl' ? 'text-right w-full' : ''} dir=${languageMeta.dir} style=${{ fontFamily: languageMeta.dir === 'rtl' ? 'Calibri' : '' }}>${item}</span>
+                    <button
+                      type="button"
+                      title="Hapus item"
+                      onClick=${(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        handleConfirmRemoveItem(form.formKey, idx, item);
+                      }}
+                      className="panitia-item-trash-btn opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto transition-opacity p-1 rounded-md bg-red-50 text-red-700 hover:bg-red-100 flex-shrink-0">
+                      <${IconTrash} size=${12} />
+                    </button>
+                  </div>
+                  ${isBottomDropTarget ? html`
+                    <div className="absolute -bottom-1.5 left-0 right-0 h-1.5 bg-gradient-to-r from-teal-400 via-teal-500 to-teal-400 rounded-full shadow-lg z-30 pointer-events-none flex items-center justify-between animate-pulse">
+                      <div className="w-2.5 h-2.5 rounded-full bg-teal-600 -ml-1 ring-2 ring-white shadow-xs"></div>
+                      <div className="w-2.5 h-2.5 rounded-full bg-teal-600 -mr-1 ring-2 ring-white shadow-xs"></div>
+                    </div>
+                  ` : null}
+                </div>
+              `;
+            })}
+
+            <div className="pt-1 flex flex-row gap-2">
+              <input
+                type="text"
+                value=${customByForm[form.formKey] || ''}
+                onInput=${(e) => setCustomFormInput(form.formKey, e.target.value)}
+                onKeyDown=${(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    addCustomItem(form.formKey);
+                  }
+                }}
+                placeholder="Tambah perkara RPH unik..."
+                dir=${languageMeta.dir}
+                className=${`panitia-custom-input flex-1 min-w-0 px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 ${languageMeta.dir === 'rtl' ? 'text-right' : ''}`}
+              />
+              <button
+                onClick=${() => addCustomItem(form.formKey)}
+                className="panitia-custom-add-btn flex-shrink-0 px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold inline-flex items-center gap-1 whitespace-nowrap">
+                <${IconPlus} size=${13} /> Tambah
+              </button>
+            </div>
+
+            <p className="panitia-tip-text text-[11px] text-slate-500">Tip: Seret serpihan teks perkara ke panel Perkara RPH di kanan untuk buang dari ruangan ini.</p>
+            <div className="panitia-json-box mt-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50/80 px-3 py-2.5 transition-colors">
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="panitia-json-box-label text-[11px] font-bold text-slate-700">Fail JSON Butiran RPH:</span>
+                  ${fileExists ? html`
+                    <span className="panitia-badge-available inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                      <span className="panitia-badge-dot-available w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
+                      Tersedia di Drive${formattedDate ? ` (${formattedDate})` : ''}
+                    </span>
+                  ` : html`
+                    <span className="panitia-badge-missing inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-200 text-slate-700 border border-slate-300">
+                      <span className="panitia-badge-dot-missing w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+                      Belum Dicipta
+                    </span>
+                  `}
+                </div>
+                <div className="panitia-json-filename font-mono text-xs text-slate-600 truncate mt-0.5" title=${displayFileName}>
+                  ${displayFileName}
+                </div>
+              </div>
+              <button
+                onClick=${() => handleOpenPerkaraModal(form.formKey)}
+                className=${`panitia-json-edit-btn flex-shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold transition-all shadow-xs inline-flex items-center gap-1.5 ${fileExists ? 'bg-cyan-600 hover:bg-cyan-700 text-white' : 'bg-teal-600 hover:bg-teal-700 text-white'}`}>
+                <${IconPencil} size=${12} />
+                <span>${fileExists ? 'Kemaskini' : 'Bina Butiran'}</span>
+              </button>
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
+    function MergePerkaraModal({
+      isOpen,
+      sourceFileName,
+      candidates = [],
+      selectedKeys = [],
+      onToggleKey,
+      onClose,
+      onConfirm,
+    }) {
+      if (!isOpen) return null;
+
+      return html`
+        <div className="panitia-merge-backdrop fixed inset-0 z-[95] bg-slate-900/60 backdrop-blur-[1px] flex items-center justify-center p-3 sm:p-6">
+          <div className="panitia-merge-card w-full max-w-2xl bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden">
+            <div className="panitia-merge-header px-4 py-3 border-b border-slate-200 bg-slate-50">
+              <h3 className="panitia-merge-title text-base font-black text-slate-900">Gabung Butiran Perkara RPH</h3>
+              <p className="panitia-merge-subtitle text-xs text-slate-600 mt-1">
+                Import dari <span className="panitia-merge-filename font-semibold">${sourceFileName || '-'}</span> dan pilih key yang hendak digabungkan.
+              </p>
+            </div>
+            <div className="panitia-merge-body p-4 sm:p-5 max-h-[70vh] overflow-auto custom-scrollbar">
+              <div className="space-y-2">
+                ${candidates.map((keyName) => html`
+                  <label key=${keyName} className="panitia-merge-candidate flex items-start gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked=${selectedKeys.includes(keyName)}
+                      onChange=${() => onToggleKey(keyName)}
+                      className="mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                    />
+                    <span className="panitia-merge-key font-semibold text-slate-800">${keyName}</span>
+                  </label>
+                `)}
+              </div>
+            </div>
+            <div className="panitia-merge-footer px-4 py-3 border-t border-slate-200 bg-white flex flex-wrap justify-end gap-2">
+              <button
+                type="button"
+                onClick=${onClose}
+                className="panitia-btn-close px-3 py-1.5 rounded-md border border-slate-300 text-slate-700 text-[11px] font-bold hover:bg-slate-100"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                onClick=${onConfirm}
+                disabled=${!selectedKeys.length}
+                className="panitia-btn-merge-confirm px-3 py-1.5 rounded-md bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold disabled:opacity-60"
+              >
+                Gabung Perkara RPH
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function PerkaraDetailsModal({
+      isOpen,
+      activePerkaraForm,
+      selectedSubject,
+      activePerkaraLoading,
+      activePerkaraStatus,
+      activePerkaraStatusTone,
+      activePerkaraBusyLabel,
+      showPerkaraStatusLabel,
+      activePerkaraDraft,
+      activePerkaraJsonMeta,
+      activePerkaraSourceMeta,
+      isPerkaraAiProcessing,
+      perkaraUseTextExtraction,
+      setPerkaraUseTextExtraction,
+      perkaraGeminiModel,
+      setPerkaraGeminiModel,
+      perkaraGeminiModelOptions,
+      languageOptions,
+      perkaraSourceInputRef,
+      mergeJsonInputRef,
+      onClose,
+      onDeleteJson,
+      onDeleteSource,
+      onSelectSourceFile,
+      onUploadSource,
+      onProcessSource,
+      onSaveJson,
+      onCopyPrompt,
+      onAddObjectField,
+      onAddArrayItem,
+      setPerkaraDraftForForm,
+      showMergePerkaraModal,
+      mergePerkaraSourceFileName,
+      mergePerkaraCandidates,
+      mergePerkaraSelectedKeys,
+      toggleMergePerkaraKeySelection,
+      onCloseMergeModal,
+      onConfirmMergeModal,
+      onSelectMergeJsonFile,
+    }) {
+      if (!isOpen || !activePerkaraForm) return null;
+
+      return html`
+        <div className="panitia-modal-backdrop fixed inset-0 z-[80] bg-slate-900/55 backdrop-blur-[1px] flex items-center justify-center p-3 sm:p-6">
+          <div className="panitia-modal-container w-full max-w-6xl max-h-[92vh] bg-white rounded-2xl border border-slate-200 shadow-2xl flex flex-col overflow-hidden">
+            <div className="panitia-modal-header px-4 sm:px-6 py-4 border-b border-slate-200 bg-slate-50">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <h3 className="panitia-modal-title text-lg sm:text-xl font-black text-slate-900">Editor Butiran Perkara RPH</h3>
+                  <p className="panitia-modal-subtitle text-xs sm:text-sm text-slate-600 mt-1">
+                    <span className="panitia-modal-subject font-semibold">${selectedSubject}</span>
+                    <span className="mx-1">·</span>
+                    <span>Tingkatan ${activePerkaraForm.formKey}</span>
+                  </p>
+                </div>
+                <button onClick=${onClose} disabled=${isPerkaraAiProcessing} className="panitia-btn-close px-3 py-1.5 rounded-lg border border-slate-300 text-slate-700 text-xs font-bold hover:bg-slate-100 disabled:opacity-50 disabled:cursor-not-allowed">Tutup</button>
+              </div>
+
+              <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
+                <div className="panitia-meta-card rounded-lg border border-slate-200 bg-white px-3 py-2">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="panitia-meta-card-label text-slate-500 font-semibold">Fail JSON Butiran Perkara RPH</span>
+                        ${activePerkaraJsonMeta && activePerkaraJsonMeta.exists !== false && activePerkaraJsonMeta.fileId ? html`
+                          <span className="panitia-badge-available inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800">Tersedia</span>
+                        ` : html`
+                          <span className="panitia-badge-missing inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-600">Belum Dicipta</span>
+                        `}
+                      </div>
+                      <div className="panitia-meta-card-filename font-mono text-slate-700 break-all mt-0.5">${(activePerkaraJsonMeta && activePerkaraJsonMeta.fileName) || buildPerkaraJsonFileName(selectedSubject, activePerkaraForm.formKey)}</div>
+                    </div>
+                    <button
+                      onClick=${onDeleteJson}
+                      disabled=${activePerkaraLoading || !(activePerkaraJsonMeta && activePerkaraJsonMeta.exists !== false && activePerkaraJsonMeta.fileId)}
+                      title=${(activePerkaraJsonMeta && activePerkaraJsonMeta.fileId) ? "Padam JSON" : "Fail belum wujud di Drive"}
+                      className="panitia-meta-trash-btn flex-shrink-0 p-1 text-red-600 hover:text-red-700 disabled:opacity-40 disabled:cursor-not-allowed">
+                      <${IconTrash} size=${14} />
+                    </button>
+                  </div>
+                </div>
+                <div className="panitia-meta-card rounded-lg border border-slate-200 bg-white px-3 py-2">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex-1">
+                      <div className="panitia-meta-card-label text-slate-500 font-semibold">Fail/Dokumen Sumber</div>
+                      <div className="panitia-meta-card-filename font-mono text-slate-700 break-all mt-0.5">${(activePerkaraSourceMeta && activePerkaraSourceMeta.fileName) || '-'}</div>
+                    </div>
+                    <button
+                      onClick=${onDeleteSource}
+                      disabled=${activePerkaraLoading || !(activePerkaraSourceMeta && activePerkaraSourceMeta.fileId)}
+                      title="Padam Sumber"
+                      className="panitia-meta-trash-btn flex-shrink-0 p-1 text-red-600 hover:text-red-700 disabled:opacity-60">
+                      <${IconTrash} size=${14} />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="panitia-modal-toolbar px-4 sm:px-6 py-3 border-b border-slate-200 bg-white">
+              <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)] gap-2.5 items-start">
+                <div className="space-y-2 min-w-0">
+                  <input
+                    ref=${perkaraSourceInputRef}
+                    type="file"
+                    accept=".pdf,.docx,.html,.md,.txt"
+                    disabled=${activePerkaraLoading}
+                    onChange=${onSelectSourceFile}
+                    className="hidden"
+                    title="Pilih fail sumber (PDF, DOCX, HTML, MD, atau TXT)"
+                  />
+
+                  <div className="flex flex-wrap gap-1.5">
+                    <button
+                      onClick=${onUploadSource}
+                      disabled=${activePerkaraLoading}
+                      title="Muat Naik Sumber"
+                      className="panitia-btn-upload-source flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-slate-800 text-white text-[11px] font-bold disabled:opacity-60 hover:bg-slate-900">
+                      <${IconUpload} size=${13} />
+                      <span className="hidden sm:inline">Muat Naik Sumber</span>
+                    </button>
+                    <button
+                      onClick=${onProcessSource}
+                      disabled=${activePerkaraLoading || !(activePerkaraSourceMeta && activePerkaraSourceMeta.fileId)}
+                      title="Proses AI"
+                      className="panitia-btn-ai flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold disabled:opacity-60">
+                      <${IconSparkles} size=${13} />
+                      <span className="hidden sm:inline">Proses AI</span>
+                    </button>
+                    <button
+                      onClick=${onSaveJson}
+                      disabled=${activePerkaraLoading}
+                      title="Simpan Butiran"
+                      className="panitia-btn-save-details flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-teal-600 hover:bg-teal-700 text-white text-[11px] font-bold disabled:opacity-60">
+                      <${IconSave} size=${13} />
+                      <span className="hidden sm:inline">Simpan Butiran</span>
+                    </button>
+                    <button
+                      onClick=${onCopyPrompt}
+                      disabled=${activePerkaraLoading || !(activePerkaraSourceMeta && activePerkaraSourceMeta.fileId)}
+                      title="Salin Gesaan AI"
+                      className="panitia-btn-copy-prompt flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-cyan-300 bg-cyan-50 text-[11px] font-bold text-cyan-700 hover:bg-cyan-100 disabled:opacity-60 disabled:cursor-not-allowed">
+                      <${IconCopy} size=${13} />
+                      <span className="hidden sm:inline">Salin Gesaan AI</span>
+                    </button>
+                    <button
+                      onClick=${() => mergeJsonInputRef.current && mergeJsonInputRef.current.click()}
+                      disabled=${activePerkaraLoading}
+                      title="Gabung Butiran"
+                      className="panitia-btn-merge-details flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-bold disabled:opacity-60">
+                      <${IconMerge} size=${13} />
+                      <span className="hidden sm:inline">Gabung Butiran</span>
+                    </button>
+                  </div>
+                  <div className="mt-2 min-h-[28px]">
+                    ${showPerkaraStatusLabel ? html`
+                      <div className=${`panitia-status-chip inline-flex max-w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-[11px] font-semibold ${activePerkaraStatusTone === 'success' ? 'panitia-status-success bg-emerald-50 text-emerald-700 border border-emerald-200' : activePerkaraStatusTone === 'error' ? 'panitia-status-error bg-red-50 text-red-700 border border-red-200' : 'panitia-status-default bg-slate-100 text-slate-700 border border-slate-200'}`}>
+                        ${activePerkaraLoading ? html`<${LoadingSpinner} sizeClass="w-3.5 h-3.5" borderClass=${activePerkaraStatusTone === 'error' ? 'border-red-200 border-t-red-700' : activePerkaraStatusTone === 'success' ? 'border-emerald-200 border-t-emerald-700' : 'border-slate-300 border-t-slate-700'} />` : null}
+                        <span className="break-all">${activePerkaraLoading ? activePerkaraBusyLabel : activePerkaraStatus}</span>
+                      </div>
+                    ` : null}
+                  </div>
+                </div>
+
+                <div className="flex min-w-0 flex-col gap-2">
+                  <label className="panitia-checkbox-label inline-flex items-center gap-2 px-2.5 py-1.5 rounded-md border border-slate-300 bg-white text-[11px] font-semibold text-slate-700">
+                    <input
+                      type="checkbox"
+                      checked=${perkaraUseTextExtraction}
+                      disabled=${activePerkaraLoading}
+                      onChange=${(e) => setPerkaraUseTextExtraction(!!e.target.checked)}
+                      className="h-3.5 w-3.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                    />
+                    Lakukan pengekstrakan teks dokumen
+                  </label>
+
+                  <div className="flex items-center gap-2">
+                    <label className="panitia-select-label hidden sm:block text-[11px] font-semibold text-slate-700 whitespace-nowrap">AI Pilihan:</label>
+                    <select
+                      value=${perkaraGeminiModel}
+                      disabled=${activePerkaraLoading}
+                      onChange=${(e) => setPerkaraGeminiModel(String(e.target.value || 'gemini-flash-latest'))}
+                      className="panitia-select-input w-full sm:flex-1 px-2.5 py-1.5 rounded-md border border-slate-300 bg-white text-[11px] font-semibold text-slate-700 disabled:opacity-60"
+                      title="Pilih model AI"
+                    >
+                      ${perkaraGeminiModelOptions.map((opt) => html`<option key=${opt.value} value=${opt.value}>${opt.label}</option>`)}
+                    </select>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <${MergePerkaraModal}
+              isOpen=${showMergePerkaraModal}
+              sourceFileName=${mergePerkaraSourceFileName}
+              candidates=${mergePerkaraCandidates}
+              selectedKeys=${mergePerkaraSelectedKeys}
+              onToggleKey=${toggleMergePerkaraKeySelection}
+              onClose=${onCloseMergeModal}
+              onConfirm=${onConfirmMergeModal}
+            />
+
+            <input
+              ref=${mergeJsonInputRef}
+              type="file"
+              accept=".json,application/json"
+              className="hidden"
+              onChange=${onSelectMergeJsonFile}
+            />
+
+            <div className="panitia-modal-content-area relative flex-1 overflow-auto p-4 sm:p-6 bg-slate-50">
+              ${activePerkaraLoading ? html`
+                <div className="panitia-modal-loading-overlay absolute inset-0 z-10 flex items-center justify-center bg-slate-50/80 backdrop-blur-[1px]">
+                  <div className="panitia-modal-loading-card inline-flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 shadow-sm">
+                    <${LoadingSpinner} sizeClass="w-5 h-5" />
+                    <span>${activePerkaraBusyLabel}</span>
+                  </div>
+                </div>
+              ` : null}
+
+              ${activePerkaraDraft ? html`
+                <div className=${`space-y-3 ${activePerkaraLoading ? 'pointer-events-none select-none' : ''}`}>
+                  ${[
+                    PANITIA_JSON_KEYS.DOC,
+                    PANITIA_JSON_KEYS.META,
+                    PANITIA_JSON_KEYS.OPTIONS,
+                  ].map((sectionKey) => html`
+                    <${JsonNodeEditor}
+                      key=${'section.' + sectionKey}
+                      nodeKey=${sectionKey}
+                      value=${activePerkaraDraft[sectionKey] || {}}
+                      path=${[sectionKey]}
+                      level=${0}
+                      onReplace=${(nextSection) =>
+                        setPerkaraDraftForForm(
+                          activePerkaraForm.formKey,
+                          updateNodeAtPath(activePerkaraDraft, [sectionKey], () => nextSection),
+                        )}
+                      onRemove=${null}
+                      onDuplicate=${null}
+                      onMoveUp=${null}
+                      onMoveDown=${null}
+                      onRenameKey=${null}
+                      onAddObjectField=${(path) => onAddObjectField(activePerkaraForm.formKey, path)}
+                      onAddArrayItem=${(path) => onAddArrayItem(activePerkaraForm.formKey, path)}
+                      languageMeta=${languageOptions.find((opt) => opt.value === (activePerkaraForm && activePerkaraForm.languageCode)) || languageOptions[0]}
+                      inOptionsScope=${sectionKey === PANITIA_JSON_KEYS.OPTIONS}
+                      isObjectField=${false}
+                      existingObjectKeys=${[]}
+                    />
+                  `)}
+                </div>
+              ` : html`<p className="panitia-empty-draft-text text-sm text-slate-600">Tiada draf JSON. Klik Muat Naik/Proses AI atau bina struktur baharu.</p>`}
+            </div>
+          </div>
         </div>
       `;
     }
@@ -3944,14 +5091,14 @@
                       setSelectedUploadFile(null);
                       dispatch({ type: 'SET_SELECTED_SUBJECT', payload: '' });
                     }}
-                      className="mb-2 inline-flex items-center gap-1 text-xs font-bold text-teal-700 hover:text-teal-800">
+                      className="panitia-btn-back mb-2 inline-flex items-center gap-1 text-xs font-bold text-teal-700 hover:text-teal-800 transition-colors">
                       <${IconArrowBack} /> Kembali ke senarai mata pelajaran
                     </button>
                     <h2 className="text-3xl font-black text-slate-900 leading-tight">${selectedSubject}</h2>
                     <p className="text-sm text-slate-500">Tetapkan Perkara RPH mengikut Tingkatan/Tahun.</p>
                   </div>
                   <button onClick=${handleAddForm}
-                    className="px-3 py-2 rounded-xl border border-teal-200 bg-teal-50 text-teal-700 text-sm font-bold inline-flex items-center gap-2 hover:bg-teal-100">
+                    className="panitia-btn-add-form px-3 py-2 rounded-xl border border-teal-200 bg-teal-50 text-teal-700 text-sm font-bold inline-flex items-center gap-2 hover:bg-teal-100 transition-all shadow-xs">
                     <${IconPlus} /> Tambah Ruangan Tingkatan
                   </button>
                 </div>
@@ -3965,215 +5112,31 @@
                     <div className="grid grid-cols-[1.3fr_0.9fr] gap-3 min-w-[780px]">
                     <div className="min-w-0 bg-white border border-slate-200 rounded-2xl shadow-sm p-3 h-[calc(100vh-230px)] overflow-auto custom-scrollbar">
                       <div className="space-y-3">
-                        ${forms.map((form) => {
-            const languageMeta = languageOptions.find((opt) => opt.value === form.languageCode) || languageOptions[0];
-            const dropRootKey = `form:${form.formKey}`;
-            const meta = perkaraJsonMetaByForm[form.formKey];
-            const isSameSubject = !!(meta && meta.subject && meta.subject.toLowerCase() === selectedSubject.toLowerCase());
-            const fileExists = !!(meta && meta.exists !== false && (meta.fileId || (isSameSubject && meta.fileName && meta.exists === true)));
-            const displayFileName = (isSameSubject && meta.fileName) || buildPerkaraJsonFileName(selectedSubject, form.formKey);
-            const formattedDate = meta && meta.updatedAt ? new Date(meta.updatedAt).toLocaleDateString('ms-MY', { day: '2-digit', month: 'short', year: 'numeric' }) : '';
-            const isLanguageDropdownOpen = openLanguageFormKey === form.formKey;
-
-            return html`
-                            <article key=${form.formKey}
-                              className=${`rounded-xl border border-slate-200 transition-all ${isLanguageDropdownOpen ? 'relative z-40 shadow-lg ring-1 ring-slate-300' : 'relative z-0'} ${dragOver === dropRootKey ? 'drag-over-ring border-teal-400' : ''}`}>
-                              <div className="p-3 border-b border-slate-100 bg-slate-50 rounded-t-xl">
-                                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-                                  <h3 className="text-base font-black text-slate-800">${form.formLabel}</h3>
-                                  <div className="flex flex-row items-center gap-2">
-                                    <div className="min-w-0 flex-1 sm:flex-none">
-                                      <${LanguageDropdown}
-                                        value=${form.languageCode}
-                                        onChange=${(newLangCode) => dispatch({ type: 'UPDATE_FORM_LANGUAGE', formKey: form.formKey, languageCode: newLangCode })}
-                                        options=${languageOptions}
-                                        onOpenChange=${(isOpen) => setOpenLanguageFormKey(isOpen ? form.formKey : null)}
-                                      />
-                                    </div>
-                                    <button
-                                      onClick=${() => saveForm(form)}
-                                      disabled=${!!savingByForm[form.formKey]}
-                                      title="Simpan"
-                                      className="flex-shrink-0 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold disabled:opacity-60 inline-flex items-center gap-1 whitespace-nowrap">
-                                      <${IconSave} size=${14} />
-                                      <span className="hidden sm:inline">${savingByForm[form.formKey] ? 'Menyimpan...' : 'Simpan'}</span>
-                                    </button>
-                                  </div>
-                                </div>
-                              </div>
-
-                              <div
-                                data-form-list-container=${form.formKey}
-                                onDragOver=${(e) => {
-                e.preventDefault();
-                e.dataTransfer.dropEffect = 'copy';
-                const target = resolveFormListDropTarget(e, form.formKey);
-                if (dragOver !== target.dragOverKey) {
-                  dispatch({ type: 'SET_DRAG_OVER', payload: target.dragOverKey });
-                }
-              }}
-                                onDragLeave=${(e) => {
-                if (e.currentTarget.contains(e.relatedTarget)) return;
-                dispatch({ type: 'SET_DRAG_OVER', payload: null });
-              }}
-                                onDrop=${(e) => {
-                const target = resolveFormListDropTarget(e, form.formKey);
-                onDropToForm(e, form.formKey, target.insertAtIndex);
-              }}
-                                className="p-3 space-y-1.5 min-h-[96px] relative">
-                                ${(form.items || []).length === 0 ? html`
-                                  <div
-                                    onDragOver=${(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    e.dataTransfer.dropEffect = 'copy';
-                    if (dragOver !== `form:${form.formKey}:empty`) {
-                      dispatch({ type: 'SET_DRAG_OVER', payload: `form:${form.formKey}:empty` });
-                    }
-                  }}
-                                    onDrop=${(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    onDropToForm(e, form.formKey, 0);
-                  }}
-                                    className=${`border-2 border-dashed rounded-xl p-4 text-center text-xs font-medium transition-all ${
-                    dragOver === `form:${form.formKey}:empty`
-                      ? 'border-teal-500 bg-teal-50 text-teal-700 scale-[1.01] shadow-inner'
-                      : 'border-slate-200 text-slate-400 bg-slate-50/50'
-                  }`}>
-                                    Tiada perkara RPH. Seret serpihan perkara dari panel kanan ke sini.
-                                  </div>
-                                ` : (form.items || []).map((item, idx) => {
-                const dropTopKey = `form:${form.formKey}:${idx}:top`;
-                const dropBottomKey = `form:${form.formKey}:${idx}:bottom`;
-                const isTopDropTarget = dragOver === dropTopKey;
-                const isBottomDropTarget = dragOver === dropBottomKey;
-                const itemUniqueKey = `form:${form.formKey}:${idx}`;
-                const isDraggingThis = draggingItemKey === itemUniqueKey;
-
-                return html`
-                                    <div
-                                      key=${itemUniqueKey}
-                                      data-form-item-index=${idx}
-                                      className="group relative"
-                                      onDragOver=${(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    e.dataTransfer.dropEffect = 'copy';
-                    const target = resolveItemDropTarget(e, form.formKey, idx);
-                    if (dragOver !== target.dragOverKey) {
-                      dispatch({ type: 'SET_DRAG_OVER', payload: target.dragOverKey });
-                    }
-                  }}
-                                      onDrop=${(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    const target = resolveItemDropTarget(e, form.formKey, idx);
-                    onDropToForm(e, form.formKey, target.insertAtIndex);
-                    setDraggingItemKey(null);
-                  }}
-                                    >
-                                      ${isTopDropTarget ? html`
-                                        <div className="absolute -top-1.5 left-0 right-0 h-1.5 bg-gradient-to-r from-teal-400 via-teal-500 to-teal-400 rounded-full shadow-lg z-30 pointer-events-none flex items-center justify-between animate-pulse">
-                                          <div className="w-2.5 h-2.5 rounded-full bg-teal-600 -ml-1 ring-2 ring-white shadow-xs"></div>
-                                          <div className="w-2.5 h-2.5 rounded-full bg-teal-600 -mr-1 ring-2 ring-white shadow-xs"></div>
-                                        </div>
-                                      ` : null}
-                                      <div
-                                        draggable=${true}
-                                        onDragStart=${(e) => {
-                    e.dataTransfer.effectAllowed = 'copyMove';
-                    e.dataTransfer.setData('application/json', JSON.stringify({
-                      source: 'form',
-                      formKey: form.formKey,
-                      index: idx,
-                      item,
-                    }));
-                    e.dataTransfer.setData('text/plain', item);
-                    setDraggingItemKey(itemUniqueKey);
-                  }}
-                                        onDragEnd=${() => {
-                    setDraggingItemKey(null);
-                    dispatch({ type: 'SET_DRAG_OVER', payload: null });
-                  }}
-                                        className=${`px-3 py-1.5 rounded-lg border text-sm font-semibold flex items-center justify-between gap-2 cursor-grab active:cursor-grabbing pill-shadow transition-all duration-150 ${isDraggingThis ? 'opacity-40 border-dashed border-teal-400 bg-teal-50/50 scale-[0.98]' : isTopDropTarget || isBottomDropTarget ? 'bg-teal-100/90 border-teal-400 shadow-md text-teal-900' : 'bg-teal-50 border-teal-200 text-teal-800 hover:shadow-md hover:border-teal-300'}`}>
-                                        <span className=${languageMeta.dir === 'rtl' ? 'text-right w-full' : ''} dir=${languageMeta.dir} style=${{ fontFamily: languageMeta.dir === 'rtl' ? 'Calibri' : '' }}>${item}</span>
-                                        <button
-                                          type="button"
-                                          title="Hapus item"
-                                          onClick=${(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    handleConfirmRemoveItem(form.formKey, idx, item);
-                  }}
-                                          className="opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto transition-opacity p-1 rounded-md bg-red-50 text-red-700 hover:bg-red-100 flex-shrink-0">
-                                          <${IconTrash} size=${12} />
-                                        </button>
-                                      </div>
-                                      ${isBottomDropTarget ? html`
-                                        <div className="absolute -bottom-1.5 left-0 right-0 h-1.5 bg-gradient-to-r from-teal-400 via-teal-500 to-teal-400 rounded-full shadow-lg z-30 pointer-events-none flex items-center justify-between animate-pulse">
-                                          <div className="w-2.5 h-2.5 rounded-full bg-teal-600 -ml-1 ring-2 ring-white shadow-xs"></div>
-                                          <div className="w-2.5 h-2.5 rounded-full bg-teal-600 -mr-1 ring-2 ring-white shadow-xs"></div>
-                                        </div>
-                                      ` : null}
-                                    </div>
-                                  `;
-              })}
-
-                                <div className="pt-1 flex flex-row gap-2">
-                                  <input
-                                    type="text"
-                                    value=${customByForm[form.formKey] || ''}
-                                    onInput=${(e) => setCustomFormInput(form.formKey, e.target.value)}
-                                    onKeyDown=${(e) => {
-                if (e.key === 'Enter') {
-                  e.preventDefault();
-                  addCustomItem(form.formKey);
-                }
-              }}
-                                    placeholder="Tambah perkara RPH unik..."
-                                    dir=${languageMeta.dir}
-                                    className=${`flex-1 min-w-0 px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 ${languageMeta.dir === 'rtl' ? 'text-right' : ''}`}
-                                  />
-                                  <button
-                                    onClick=${() => addCustomItem(form.formKey)}
-                                    className="flex-shrink-0 px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold inline-flex items-center gap-1 whitespace-nowrap">
-                                    <${IconPlus} size=${13} /> Tambah
-                                  </button>
-                                </div>
-
-                                <p className="text-[11px] text-slate-500">Tip: Seret serpihan teks perkara ke panel Perkara RPH di kanan untuk buang dari ruangan ini.</p>
-                                <div className="mt-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50/80 px-3 py-2.5 transition-colors">
-                                  <div className="min-w-0 flex-1">
-                                    <div className="flex items-center gap-2 flex-wrap">
-                                      <span className="text-[11px] font-bold text-slate-700">Fail JSON Butiran RPH:</span>
-                                      ${fileExists ? html`
-                                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
-                                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
-                                          Tersedia di Drive${formattedDate ? ` (${formattedDate})` : ''}
-                                        </span>
-                                      ` : html`
-                                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-200 text-slate-700 border border-slate-300">
-                                          <span className="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
-                                          Belum Dicipta
-                                        </span>
-                                      `}
-                                    </div>
-                                    <div className="font-mono text-xs text-slate-600 truncate mt-0.5" title=${displayFileName}>
-                                      ${displayFileName}
-                                    </div>
-                                  </div>
-                                  <button
-                                    onClick=${() => handleOpenPerkaraModal(form.formKey)}
-                                    className=${`flex-shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold transition-all shadow-xs inline-flex items-center gap-1.5 ${fileExists ? 'bg-cyan-600 hover:bg-cyan-700 text-white' : 'bg-teal-600 hover:bg-teal-700 text-white'}`}>
-                                    <${IconPencil} size=${12} />
-                                    <span>${fileExists ? 'Kemaskini' : 'Bina Butiran'}</span>
-                                  </button>
-                                </div>
-                              </div>
-                            </article>
-                          `;
-          })}
+                        ${forms.map((form) => html`
+                          <${TingkatanTahunCard}
+                            key=${form.formKey}
+                            form=${form}
+                            selectedSubject=${selectedSubject}
+                            savingByForm=${savingByForm}
+                            perkaraJsonMetaByForm=${perkaraJsonMetaByForm}
+                            openLanguageFormKey=${openLanguageFormKey}
+                            dragOver=${dragOver}
+                            draggingItemKey=${draggingItemKey}
+                            customByForm=${customByForm}
+                            languageOptions=${languageOptions}
+                            dispatch=${dispatch}
+                            setOpenLanguageFormKey=${setOpenLanguageFormKey}
+                            saveForm=${saveForm}
+                            resolveFormListDropTarget=${resolveFormListDropTarget}
+                            resolveItemDropTarget=${resolveItemDropTarget}
+                            onDropToForm=${onDropToForm}
+                            setDraggingItemKey=${setDraggingItemKey}
+                            handleConfirmRemoveItem=${handleConfirmRemoveItem}
+                            setCustomFormInput=${setCustomFormInput}
+                            addCustomItem=${addCustomItem}
+                            handleOpenPerkaraModal=${handleOpenPerkaraModal}
+                          />
+                        `)}
                       </div>
                     </div>
 
@@ -4184,7 +5147,7 @@
             }}
                       onDragLeave=${() => dispatch({ type: 'SET_DRAG_OVER', payload: null })}
                       onDrop=${onDropToLibrary}
-                      className=${`min-w-0 bg-white border border-slate-200 rounded-2xl shadow-sm h-[calc(100vh-230px)] flex flex-col ${dragOver === 'library-root' ? 'drag-over-ring border-teal-400' : ''}`}>
+                      className=${`panitia-aside-library min-w-0 bg-white border border-slate-200 rounded-2xl shadow-sm h-[calc(100vh-230px)] flex flex-col ${dragOver === 'library-root' ? 'drag-over-ring border-teal-400' : ''}`}>
                       <div className="px-4 py-3 border-b border-slate-100">
                         <h3 className="text-base font-black text-slate-900">Perkara RPH</h3>
                         <p className="text-xs text-slate-500">Seret serpihan teks perkara dari sini ke ruangan Tingkatan/Tahun. Seret balik dari kiri ke panel ini untuk padam dari Tingkatan/Tahun.</p>
@@ -4261,261 +5224,53 @@
               </section>
             `}
 
-            ${showPerkaraModal && activePerkaraForm ? html`
-              <div className="fixed inset-0 z-[80] bg-slate-900/55 backdrop-blur-[1px] flex items-center justify-center p-3 sm:p-6">
-                <div className="w-full max-w-6xl max-h-[92vh] bg-white rounded-2xl border border-slate-200 shadow-2xl flex flex-col overflow-hidden">
-                  <div className="px-4 sm:px-6 py-4 border-b border-slate-200 bg-slate-50">
-                    <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <h3 className="text-lg sm:text-xl font-black text-slate-900">Editor Butiran Perkara RPH</h3>
-                        <p className="text-xs sm:text-sm text-slate-600 mt-1">
-                          <span className="font-semibold">${selectedSubject}</span>
-                          <span className="mx-1">·</span>
-                          <span>Tingkatan ${activePerkaraForm.formKey}</span>
-                        </p>
-                      </div>
-                      <button onClick=${handleClosePerkaraModal} disabled=${isPerkaraAiProcessing} className="px-3 py-1.5 rounded-lg border border-slate-300 text-slate-700 text-xs font-bold hover:bg-slate-100 disabled:opacity-50 disabled:cursor-not-allowed">Tutup</button>
-                    </div>
-
-                    <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
-                      <div className="rounded-lg border border-slate-200 bg-white px-3 py-2">
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="flex-1 min-w-0">
-                            <div className="flex items-center gap-2 flex-wrap">
-                              <span className="text-slate-500 font-semibold">Fail JSON Butiran Perkara RPH</span>
-                              ${activePerkaraJsonMeta && activePerkaraJsonMeta.exists !== false && activePerkaraJsonMeta.fileId ? html`
-                                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800">Tersedia</span>
-                              ` : html`
-                                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-600">Belum Dicipta</span>
-                              `}
-                            </div>
-                            <div className="font-mono text-slate-700 break-all mt-0.5">${(activePerkaraJsonMeta && activePerkaraJsonMeta.fileName) || buildPerkaraJsonFileName(selectedSubject, activePerkaraForm.formKey)}</div>
-                          </div>
-                          <button
-                            onClick=${() => handleDeletePerkaraJson(activePerkaraForm.formKey)}
-                            disabled=${activePerkaraLoading || !(activePerkaraJsonMeta && activePerkaraJsonMeta.exists !== false && activePerkaraJsonMeta.fileId)}
-                            title=${(activePerkaraJsonMeta && activePerkaraJsonMeta.fileId) ? "Padam JSON" : "Fail belum wujud di Drive"}
-                            className="flex-shrink-0 p-1 text-red-600 hover:text-red-700 disabled:opacity-40 disabled:cursor-not-allowed">
-                            <${IconTrash} size=${14} />
-                          </button>
-                        </div>
-                      </div>
-                      <div className="rounded-lg border border-slate-200 bg-white px-3 py-2">
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="flex-1">
-                            <div className="text-slate-500 font-semibold">Fail/Dokumen Sumber</div>
-                            <div className="font-mono text-slate-700 break-all mt-0.5">${(activePerkaraSourceMeta && activePerkaraSourceMeta.fileName) || '-'}</div>
-                          </div>
-                          <button
-                            onClick=${() => handleDeletePerkaraSource(activePerkaraForm.formKey)}
-                            disabled=${activePerkaraLoading || !(activePerkaraSourceMeta && activePerkaraSourceMeta.fileId)}
-                            title="Padam Sumber"
-                            className="flex-shrink-0 p-1 text-red-600 hover:text-red-700 disabled:opacity-60">
-                            <${IconTrash} size=${14} />
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="px-4 sm:px-6 py-3 border-b border-slate-200 bg-white">
-                    <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)] gap-2.5 items-start">
-                      <div className="space-y-2 min-w-0">
-                        <input
-                          ref=${perkaraSourceInputRef}
-                          type="file"
-                          accept=".pdf,.docx,.html,.md,.txt"
-                          disabled=${activePerkaraLoading}
-                          onChange=${(e) => handleSelectPerkaraSourceFile(activePerkaraForm.formKey, e)}
-                          className="hidden"
-                          title="Pilih fail sumber (PDF, DOCX, HTML, MD, atau TXT)"
-                        />
-
-                        <div className="flex flex-wrap gap-1.5">
-                          <button
-                              onClick=${() => handleUploadPerkaraSource(activePerkaraForm.formKey)}
-                              disabled=${activePerkaraLoading}
-                              title="Muat Naik Sumber"
-                              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-slate-800 text-white text-[11px] font-bold disabled:opacity-60 hover:bg-slate-900">
-                              <${IconUpload} size=${13} />
-                              <span className="hidden sm:inline">Muat Naik Sumber</span>
-                          </button>
-                          <button
-                            onClick=${() => handleProcessPerkaraSource(activePerkaraForm.formKey)}
-                            disabled=${activePerkaraLoading || !(activePerkaraSourceMeta && activePerkaraSourceMeta.fileId)}
-                            title="Proses AI"
-                            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold disabled:opacity-60">
-                            <${IconSparkles} size=${13} />
-                            <span className="hidden sm:inline">Proses AI</span>
-                          </button>
-                          <button
-                            onClick=${() => handleSavePerkaraJson(activePerkaraForm.formKey)}
-                            disabled=${activePerkaraLoading}
-                            title="Simpan Butiran"
-                            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-teal-600 hover:bg-teal-700 text-white text-[11px] font-bold disabled:opacity-60">
-                            <${IconSave} size=${13} />
-                            <span className="hidden sm:inline">Simpan Butiran</span>
-                          </button>
-                          <button
-                            onClick=${handleCopyPerkaraPrompt}
-                            disabled=${activePerkaraLoading || !(activePerkaraSourceMeta && activePerkaraSourceMeta.fileId)}
-                            title="Salin Gesaan AI"
-                            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-cyan-300 bg-cyan-50 text-[11px] font-bold text-cyan-700 hover:bg-cyan-100 disabled:opacity-60 disabled:cursor-not-allowed">
-                            <${IconCopy} size=${13} />
-                            <span className="hidden sm:inline">Salin Gesaan AI</span>
-                          </button>
-                          <button
-                            onClick=${() => mergeJsonInputRef.current && mergeJsonInputRef.current.click()}
-                            disabled=${activePerkaraLoading}
-                            title="Gabung Butiran"
-                            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-bold disabled:opacity-60">
-                            <${IconMerge} size=${13} />
-                            <span className="hidden sm:inline">Gabung Butiran</span>
-                          </button>
-                        </div>
-                        <div className="mt-2 min-h-[28px]">
-                      ${showPerkaraStatusLabel ? html`
-                        <div className=${`inline-flex max-w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-[11px] font-semibold ${activePerkaraStatusTone === 'success' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : activePerkaraStatusTone === 'error' ? 'bg-red-50 text-red-700 border border-red-200' : 'bg-slate-100 text-slate-700 border border-slate-200'}`}>
-                          ${activePerkaraLoading ? html`<${LoadingSpinner} sizeClass="w-3.5 h-3.5" borderClass=${activePerkaraStatusTone === 'error' ? 'border-red-200 border-t-red-700' : activePerkaraStatusTone === 'success' ? 'border-emerald-200 border-t-emerald-700' : 'border-slate-300 border-t-slate-700'} />` : null}
-                          <span className="break-all">${activePerkaraLoading ? activePerkaraBusyLabel : activePerkaraStatus}</span>
-                        </div>
-                      ` : null}
-                        </div>
-                      </div>
-
-                      <div className="flex min-w-0 flex-col gap-2">
-                        <label className="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-md border border-slate-300 bg-white text-[11px] font-semibold text-slate-700">
-                          <input
-                            type="checkbox"
-                            checked=${perkaraUseTextExtraction}
-                            disabled=${activePerkaraLoading}
-                            onChange=${(e) => setPerkaraUseTextExtraction(!!e.target.checked)}
-                            className="h-3.5 w-3.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
-                          />
-                          Lakukan pengekstrakan teks dokumen
-                        </label>
-
-                        <div className="flex items-center gap-2">
-                          <label className="hidden sm:block text-[11px] font-semibold text-slate-700 whitespace-nowrap">AI Pilihan:</label>
-                          <select
-                            value=${perkaraGeminiModel}
-                            disabled=${activePerkaraLoading}
-                            onChange=${(e) => setPerkaraGeminiModel(String(e.target.value || 'gemini-flash-latest'))}
-                            className="w-full sm:flex-1 px-2.5 py-1.5 rounded-md border border-slate-300 bg-white text-[11px] font-semibold text-slate-700 disabled:opacity-60"
-                            title="Pilih model AI"
-                          >
-                            ${perkaraGeminiModelOptions.map((opt) => html`<option key=${opt.value} value=${opt.value}>${opt.label}</option>`)}
-                          </select>
-                        </div>
-                      </div>
-                    </div>
-
-                  </div>
-
-                  ${showMergePerkaraModal ? html`
-                    <div className="fixed inset-0 z-[95] bg-slate-900/60 backdrop-blur-[1px] flex items-center justify-center p-3 sm:p-6">
-                      <div className="w-full max-w-2xl bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden">
-                        <div className="px-4 py-3 border-b border-slate-200 bg-slate-50">
-                          <h3 className="text-base font-black text-slate-900">Gabung Butiran Perkara RPH</h3>
-                          <p className="text-xs text-slate-600 mt-1">
-                            Import dari <span className="font-semibold">${mergePerkaraSourceFileName || '-'}</span> dan pilih key yang hendak digabungkan.
-                          </p>
-                        </div>
-                        <div className="p-4 sm:p-5 max-h-[70vh] overflow-auto">
-                          <div className="space-y-2">
-                            ${mergePerkaraCandidates.map((keyName) => html`
-                              <label key=${keyName} className="flex items-start gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700">
-                                <input
-                                  type="checkbox"
-                                  checked=${mergePerkaraSelectedKeys.includes(keyName)}
-                                  onChange=${() => toggleMergePerkaraKeySelection(keyName)}
-                                  className="mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
-                                />
-                                <span className="font-semibold text-slate-800">${keyName}</span>
-                              </label>
-                            `)}
-                          </div>
-                        </div>
-                        <div className="px-4 py-3 border-t border-slate-200 bg-white flex flex-wrap justify-end gap-2">
-                          <button
-                            onClick=${() => {
-              setShowMergePerkaraModal(false);
-              setMergePerkaraSelectedKeys([]);
-              setMergePerkaraCandidates([]);
-              setMergePerkaraSourceBundle(null);
-              setMergePerkaraSourceFileName('');
-            }}
-                            className="px-3 py-1.5 rounded-md border border-slate-300 text-slate-700 text-[11px] font-bold hover:bg-slate-100"
-                          >
-                            Batal
-                          </button>
-                          <button
-                            onClick=${handleConfirmMergePerkaraJson}
-                            disabled=${!mergePerkaraSelectedKeys.length}
-                            className="px-3 py-1.5 rounded-md bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold disabled:opacity-60"
-                          >
-                            Gabung Perkara RPH
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  ` : null}
-
-                  <input
-                    ref=${mergeJsonInputRef}
-                    type="file"
-                    accept=".json,application/json"
-                    className="hidden"
-                    onChange=${handleSelectMergeJsonFile}
-                  />
-
-                  <div className="relative flex-1 overflow-auto p-4 sm:p-6 bg-slate-50">
-                    ${activePerkaraLoading ? html`
-                      <div className="absolute inset-0 z-10 flex items-center justify-center bg-slate-50/80 backdrop-blur-[1px]">
-                        <div className="inline-flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 shadow-sm">
-                          <${LoadingSpinner} sizeClass="w-5 h-5" />
-                          <span>${activePerkaraBusyLabel}</span>
-                        </div>
-                      </div>
-                    ` : null}
-
-                    ${activePerkaraDraft ? html`
-                      <div className=${`space-y-3 ${activePerkaraLoading ? 'pointer-events-none select-none' : ''}`}>
-                        ${[
-              PANITIA_JSON_KEYS.DOC,
-              PANITIA_JSON_KEYS.META,
-              PANITIA_JSON_KEYS.OPTIONS,
-            ].map((sectionKey) => html`
-                          <${JsonNodeEditor}
-                            key=${'section.' + sectionKey}
-                            nodeKey=${sectionKey}
-                            value=${activePerkaraDraft[sectionKey] || {}}
-                            path=${[sectionKey]}
-                            level=${0}
-                            onReplace=${(nextSection) =>
-                setPerkaraDraftForForm(
-                  activePerkaraForm.formKey,
-                  updateNodeAtPath(activePerkaraDraft, [sectionKey], () => nextSection),
-                )}
-                            onRemove=${null}
-                            onDuplicate=${null}
-                            onMoveUp=${null}
-                            onMoveDown=${null}
-                            onRenameKey=${null}
-                            onAddObjectField=${(path) => handleAddObjectField(activePerkaraForm.formKey, path)}
-                            onAddArrayItem=${(path) => handleAddArrayItem(activePerkaraForm.formKey, path)}
-                            languageMeta=${languageOptions.find((opt) => opt.value === (activePerkaraForm && activePerkaraForm.languageCode)) || languageOptions[0]}
-                            inOptionsScope=${sectionKey === PANITIA_JSON_KEYS.OPTIONS}
-                            isObjectField=${false}
-                            existingObjectKeys=${[]}
-                          />
-                        `)}
-                      </div>
-                    ` : html`<p className="text-sm text-slate-600">Tiada draf JSON. Klik Muat Naik/Proses AI atau bina struktur baharu.</p>`}
-                  </div>
-                </div>
-              </div>
-            ` : null}
+            <${PerkaraDetailsModal}
+              isOpen=${showPerkaraModal && !!activePerkaraForm}
+              activePerkaraForm=${activePerkaraForm}
+              selectedSubject=${selectedSubject}
+              activePerkaraLoading=${activePerkaraLoading}
+              activePerkaraStatus=${activePerkaraStatus}
+              activePerkaraStatusTone=${activePerkaraStatusTone}
+              activePerkaraBusyLabel=${activePerkaraBusyLabel}
+              showPerkaraStatusLabel=${showPerkaraStatusLabel}
+              activePerkaraDraft=${activePerkaraDraft}
+              activePerkaraJsonMeta=${activePerkaraJsonMeta}
+              activePerkaraSourceMeta=${activePerkaraSourceMeta}
+              isPerkaraAiProcessing=${isPerkaraAiProcessing}
+              perkaraUseTextExtraction=${perkaraUseTextExtraction}
+              setPerkaraUseTextExtraction=${setPerkaraUseTextExtraction}
+              perkaraGeminiModel=${perkaraGeminiModel}
+              setPerkaraGeminiModel=${setPerkaraGeminiModel}
+              perkaraGeminiModelOptions=${perkaraGeminiModelOptions}
+              languageOptions=${languageOptions}
+              perkaraSourceInputRef=${perkaraSourceInputRef}
+              mergeJsonInputRef=${mergeJsonInputRef}
+              onClose=${handleClosePerkaraModal}
+              onDeleteJson=${() => handleDeletePerkaraJson(activePerkaraForm.formKey)}
+              onDeleteSource=${() => handleDeletePerkaraSource(activePerkaraForm.formKey)}
+              onSelectSourceFile=${(e) => handleSelectPerkaraSourceFile(activePerkaraForm.formKey, e)}
+              onUploadSource=${() => handleUploadPerkaraSource(activePerkaraForm.formKey)}
+              onProcessSource=${() => handleProcessPerkaraSource(activePerkaraForm.formKey)}
+              onSaveJson=${() => handleSavePerkaraJson(activePerkaraForm.formKey)}
+              onCopyPrompt=${handleCopyPerkaraPrompt}
+              onAddObjectField=${handleAddObjectField}
+              onAddArrayItem=${handleAddArrayItem}
+              setPerkaraDraftForForm=${setPerkaraDraftForForm}
+              showMergePerkaraModal=${showMergePerkaraModal}
+              mergePerkaraSourceFileName=${mergePerkaraSourceFileName}
+              mergePerkaraCandidates=${mergePerkaraCandidates}
+              mergePerkaraSelectedKeys=${mergePerkaraSelectedKeys}
+              toggleMergePerkaraKeySelection=${toggleMergePerkaraKeySelection}
+              onCloseMergeModal=${() => {
+                setShowMergePerkaraModal(false);
+                setMergePerkaraSelectedKeys([]);
+                setMergePerkaraCandidates([]);
+                setMergePerkaraSourceBundle(null);
+                setMergePerkaraSourceFileName('');
+              }}
+              onConfirmMergeModal=${handleConfirmMergePerkaraJson}
+              onSelectMergeJsonFile=${handleSelectMergeJsonFile}
+            />
           </main>
         </div>
       `;
