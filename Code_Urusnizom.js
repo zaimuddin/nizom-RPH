@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Kod Pelayan untuk RPH_Urusnizom.html
  * Menguruskan tetapan sekolah, pengurusan guru, infrastruktur,
  * takwim/cuti, dan tetapan AI.
@@ -9,32 +9,57 @@ function isPengurusNizomUser_(userInfo) {
 }
 
 // ==========================================
-// TETAPAN SEKOLAH
+// TETAPAN SISTEM (TetapanAsas)
 // ==========================================
 
-/**
- * Mendapatkan tetapan sekolah dari Sheet MaklumatSekolah
- * DIKEMASKINI: Baca B1 hingga B12 (bukan B11)
- * ADMIN ONLY
- */
-function apiGetSchoolSettings() {
+function apiGetSchoolSettings(userInfoJsonOptional) {
   return apiRelayOwnerOperation(
     JSON.stringify({
-      operation: 'GET_SCHOOL_SETTINGS',
+      operation: 'GET_SYSTEM_SETTINGS',
       payload: {},
     }),
+    userInfoJsonOptional,
   );
 }
 
-/**
- * Menyimpan maklumat sekolah ke Sheet dan ScriptProperties
- * ADMIN ONLY
- */
-function saveSchoolInfoAsOwner_(p) {
-  var ss = getMasterSpreadsheet_(); // Use helper with error handling
-  var sheet = getSheetByNameSafe_('MaklumatSekolah');
+function getSystemParentFolder_() {
+  var sysSs = getSystemSpreadsheet_();
+  try {
+    var parents = DriveApp.getFileById(sysSs.getId()).getParents();
+    if (parents.hasNext()) return parents.next();
+  } catch (e) {}
+  return DriveApp.getRootFolder();
+}
 
-  var templateId = String(p.id_gdoc_templat_rph || '').trim();
+function ensureSystemSubfolder_(folderId, folderName) {
+  var cleanId = String(folderId || '').trim();
+  if (cleanId) {
+    try {
+      var existing = DriveApp.getFolderById(cleanId);
+      if (existing && (!existing.isTrashed || !existing.isTrashed())) {
+        return cleanId;
+      }
+    } catch (e) {}
+  }
+  var parent = getSystemParentFolder_();
+  var iter = parent.getFoldersByName(folderName);
+  while (iter.hasNext()) {
+    var f = iter.next();
+    if (!f.isTrashed || !f.isTrashed()) {
+      return f.getId();
+    }
+  }
+  var created = parent.createFolder(folderName);
+  return created.getId();
+}
+
+function saveSchoolInfoAsOwner_(p) {
+  var payload = typeof p === 'string' ? JSON.parse(p || '{}') : (p || {});
+  var sheet = getTetapanAsasSheet_();
+  var currentKv = readKeyValueSheet_(sheet).map;
+
+  var templateId = String(payload.id_gdoc_templat_rph !== undefined ? payload.id_gdoc_templat_rph : (currentKv.id_gdoc_templat_rph || '')).trim();
+  var currentLogoId = String(payload.id_logo_sekolah !== undefined ? payload.id_logo_sekolah : (currentKv.id_logo_sekolah || '')).trim();
 
   if (templateId) {
     try {
@@ -43,72 +68,80 @@ function saveSchoolInfoAsOwner_(p) {
         templateId = '';
       }
     } catch (templateCheckErr) {
-      // Permission or not found - will create new one
       templateId = '';
     }
   }
 
   if (!templateId) {
     try {
-      templateId = wujudkanDocTemplatRPH();
+      templateId = wujudkanDocTemplatRPH(currentLogoId);
     } catch (createTemplateErr) {
-      // If can't create, still save school info without template
       var errMsg = createTemplateErr.message || createTemplateErr.toString();
-      if (errMsg.indexOf('permission') !== -1) {
-        // Log warning but continue - template creation not critical
-        Logger.log('Warning: Cannot create template document (permission denied)');
-      } else {
+      if (errMsg.indexOf('permission') === -1) {
         throw createTemplateErr;
       }
     }
   }
 
-  p.id_gdoc_templat_rph = templateId;
+  var perkaraFolderId = String(
+    payload.id_folder_perkara_rph !== undefined ? payload.id_folder_perkara_rph : (currentKv.id_folder_perkara_rph || ''),
+  ).trim();
+  if (!perkaraFolderId) {
+    perkaraFolderId = ensureSystemSubfolder_('', 'PerkaraRPH');
+  }
 
-  var values = [
-    [p.nama_sekolah],
-    [p.emel_sekolah],
-    [p.tahun_persekolahan],
-    [p.hari_cuti_minggu],
-    [p.tarikh_mula_persekolahan],
-    [p.tarikh_akhir_persekolahan],
-    [p.id_gsheet_rph],
-    [p.id_gdrive_folder_rph],
-    [p.id_gdrive_folder_salinan],
-    [p.id_gcalendar_rph],
-    [p.id_gchat_rph],
-    [p.id_gdoc_templat_rph],
-  ];
+  var fotoFolderId = String(
+    payload.id_folder_foto_guru !== undefined ? payload.id_folder_foto_guru : (currentKv.id_folder_foto_guru || ''),
+  ).trim();
+  if (!fotoFolderId) {
+    fotoFolderId = ensureSystemSubfolder_('', 'FotoGuru');
+  }
 
-  sheet.getRange('B1:B12').setValues(values);
+  var updates = {
+    nama_sekolah: String(payload.nama_sekolah || '').trim(),
+    emel_sekolah: String(payload.emel_sekolah || '').trim(),
+    id_logo_sekolah: currentLogoId,
+    id_gdoc_templat_rph: templateId,
+    id_folder_perkara_rph: perkaraFolderId,
+    id_folder_foto_guru: fotoFolderId,
+  };
+  writeKeyValueSheet_(sheet, updates);
 
-  var props = PropertiesService.getScriptProperties();
-  props.setProperties({
-    NAMA_SEKOLAH: p.nama_sekolah || '',
-    EMEL_SEKOLAH: p.emel_sekolah || '',
-    TAHUN_PERSEKOLAHAN: String(p.tahun_persekolahan || ''),
-    HARI_CUTI_MINGGU: p.hari_cuti_minggu || '',
-    TARIKH_MULA_PERSEKOLAHAN: p.tarikh_mula_persekolahan || '',
-    TARIKH_AKHIR_PERSEKOLAHAN: p.tarikh_akhir_persekolahan || '',
-    ID_SHEET_RPH: p.id_gsheet_rph || '',
-    ID_FOLDER_RPH: p.id_gdrive_folder_rph || '',
-    ID_FOLDER_SALINAN: p.id_gdrive_folder_salinan || '',
-    ID_CALENDAR: p.id_gcalendar_rph || '',
-    ID_CHAT: p.id_gchat_rph || '',
-    ID_DOC_TEMPLATE_RPH: p.id_gdoc_templat_rph || '',
-  });
+  var freshSys = loadSystemInfoFromSheet_();
+  robustCacheSet(CACHE_KEY_SYSTEM_INFO, freshSys, CACHE_TTL_SECONDS);
 
   return {
-    message: 'Maklumat sekolah berjaya disimpan.',
-    id_gdoc_templat_rph: p.id_gdoc_templat_rph || '',
+    message: 'Maklumat asas sistem berjaya disimpan.',
+    id_gdoc_templat_rph: templateId,
+    id_folder_perkara_rph: perkaraFolderId,
+    id_folder_foto_guru: fotoFolderId,
+    systemInfo: freshSys,
   };
 }
 
 function apiSaveSchoolInfo(payloadJson) {
   return apiRelayOwnerOperation(
     JSON.stringify({
-      operation: 'SAVE_SCHOOL_INFO',
+      operation: 'SAVE_SYSTEM_INFO',
       payload: typeof payloadJson === 'string' ? JSON.parse(payloadJson) : payloadJson,
+    }),
+  );
+}
+
+function apiUploadSchoolLogo(payloadJson) {
+  return apiRelayOwnerOperation(
+    JSON.stringify({
+      operation: 'UPLOAD_SCHOOL_LOGO',
+      payload: typeof payloadJson === 'string' ? JSON.parse(payloadJson) : payloadJson,
+    }),
+  );
+}
+
+function apiGetSchoolLogoDataUrl(fileIdOptional) {
+  return apiRelayOwnerOperation(
+    JSON.stringify({
+      operation: 'GET_SCHOOL_LOGO_DATA_URL',
+      payload: { fileId: fileIdOptional || '' },
     }),
   );
 }
@@ -117,7 +150,7 @@ function apiSaveSchoolInfo(payloadJson) {
  * Mewujudkan fail Google Doc templat jika belum ada
  * ADMIN/PENGURUS ONLY - dipanggil dari apiSaveSchoolInfo
  */
-function wujudkanDocTemplatRPH() {
+function wujudkanDocTemplatRPH(logoIdParam) {
   var newDocName = 'Templat Gabungan RPH';
   var props = PropertiesService.getScriptProperties();
 
@@ -144,34 +177,99 @@ function wujudkanDocTemplatRPH() {
 
   var persistTemplateId = function (templateId) {
     props.setProperty('ID_DOC_TEMPLATE_RPH', templateId);
-
     try {
-      var ss = SpreadsheetApp.getActiveSpreadsheet();
-      var schoolSheet = ss.getSheetByName('MaklumatSekolah');
-      if (schoolSheet) {
-        schoolSheet.getRange(12, 2).setValue(templateId);
+      var sheet = getTetapanAsasSheet_();
+      if (sheet) {
+        writeKeyValueSheet_(sheet, { id_gdoc_templat_rph: templateId });
       }
+      robustCacheInvalidate(CACHE_KEY_SYSTEM_INFO);
     } catch (e) {}
   };
+
+  var getLogoId = function () {
+    if (logoIdParam && String(logoIdParam).trim()) {
+      return String(logoIdParam).trim();
+    }
+    var id = String(props.getProperty('ID_LOGO_SEKOLAH') || '').trim();
+    if (!id) {
+      try {
+        var sysInfo = loadSystemInfoFromSheet_();
+        id = String(sysInfo.id_logo_sekolah || '').trim();
+      } catch (e) {}
+    }
+    return id;
+  };
+
+  var ensureLogoInDoc = function (docId, logoId) {
+    if (!docId || !logoId) return;
+    try {
+      var logoFile = DriveApp.getFileById(logoId);
+      var logoBlob = logoFile.getBlob();
+      var doc = DocumentApp.openById(docId);
+      var body = doc.getBody();
+      var firstChild = body.getNumChildren() > 0 ? body.getChild(0) : null;
+      var hasLogo = false;
+
+      var logoParagraph = null;
+      if (firstChild && firstChild.getType() === DocumentApp.ElementType.PARAGRAPH) {
+        var p = firstChild.asParagraph();
+        for (var i = p.getNumChildren() - 1; i >= 0; i--) {
+          if (p.getChild(i).getType() === DocumentApp.ElementType.INLINE_IMAGE) {
+            p.removeChild(p.getChild(i));
+            logoParagraph = p;
+          }
+        }
+      }
+
+      if (!logoParagraph) {
+        logoParagraph = body.insertParagraph(0, '');
+      }
+
+      var inlineImg = logoParagraph.appendInlineImage(logoBlob);
+      var origW = inlineImg.getWidth();
+      var origH = inlineImg.getHeight();
+      if (origH > 0) {
+        var targetH = 65;
+        var scale = targetH / origH;
+        var newW = Math.round(origW * scale);
+        if (newW > 180) {
+          scale = 180 / origW;
+          newW = 180;
+          targetH = Math.round(origH * scale);
+        }
+        inlineImg.setWidth(newW);
+        inlineImg.setHeight(targetH);
+      }
+      logoParagraph.setAlignment(DocumentApp.HorizontalAlignment.CENTER);
+      logoParagraph.setSpacingBefore(0);
+      logoParagraph.setSpacingAfter(6);
+      doc.saveAndClose();
+    } catch (err) {
+      Logger.log('ensureLogoInDoc error: ' + err.toString());
+    }
+  };
+
+  var currentLogoId = getLogoId();
 
   // 1) Guna template sedia ada jika sah
   var existingTemplateId = validateTemplateId(props.getProperty('ID_DOC_TEMPLATE_RPH'));
   if (existingTemplateId) {
+    ensureLogoInDoc(existingTemplateId, currentLogoId);
     applyTemplateSharing(existingTemplateId);
     persistTemplateId(existingTemplateId);
     return existingTemplateId;
   }
 
-  // 2) Jika ada fail template dalam folder utama, guna semula
-  var folderId = String(props.getProperty('ID_FOLDER_RPH') || '').trim();
-  if (folderId) {
+  // 2) Jika ada fail template dalam folder induk Sheet Sistem, guna semula
+  var parentFolder = getSystemParentFolder_();
+  if (parentFolder) {
     try {
-      var folder = DriveApp.getFolderById(folderId);
-      var files = folder.getFilesByName(newDocName);
+      var files = parentFolder.getFilesByName(newDocName);
       while (files.hasNext()) {
         var candidate = files.next();
         if (!candidate.isTrashed() && candidate.getMimeType() === MimeType.GOOGLE_DOCS) {
           var reusedTemplateId = candidate.getId();
+          ensureLogoInDoc(reusedTemplateId, currentLogoId);
           applyTemplateSharing(reusedTemplateId);
           persistTemplateId(reusedTemplateId);
           return reusedTemplateId;
@@ -232,6 +330,38 @@ function wujudkanDocTemplatRPH() {
   newBody.setPageWidth(595.275);
   newBody.setPageHeight(841.89);
 
+  // Masukkan logo sekolah pada baris pertama sebelum 'Rancangan Pengajaran Harian' jika wujud
+  var logoInserted = false;
+  if (currentLogoId) {
+    try {
+      var logoFile = DriveApp.getFileById(currentLogoId);
+      var logoBlob = logoFile.getBlob();
+      var logoParagraph = newBody.getChild(0).asParagraph();
+      var inlineImg = logoParagraph.appendInlineImage(logoBlob);
+      var origW = inlineImg.getWidth();
+      var origH = inlineImg.getHeight();
+      if (origH > 0) {
+        var targetH = 65;
+        var scale = targetH / origH;
+        var newW = Math.round(origW * scale);
+        if (newW > 180) {
+          scale = 180 / origW;
+          newW = 180;
+          targetH = Math.round(origH * scale);
+        }
+        inlineImg.setWidth(newW);
+        inlineImg.setHeight(targetH);
+      }
+      logoParagraph.setAlignment(DocumentApp.HorizontalAlignment.CENTER);
+      logoParagraph.setSpacingBefore(0);
+      logoParagraph.setSpacingAfter(6);
+      logoInserted = true;
+    } catch (logoErr) {
+      Logger.log('Gagal memasukkan logo sekolah dalam templat baharu: ' + logoErr.toString());
+      logoInserted = false;
+    }
+  }
+
   // Nota: appendPageNumber tidak tersedia pada sesetengah runtime DocumentApp.
   // Fallback tanpa nombor halaman untuk elak Ralat Simpan Sekolah.
   try {
@@ -245,7 +375,7 @@ function wujudkanDocTemplatRPH() {
 
   LINES_DATA.forEach(function (lineData, index) {
     var newParagraph;
-    if (index === 0) {
+    if (index === 0 && !logoInserted) {
       newParagraph = newBody.getChild(0).asParagraph();
       newParagraph.setText(lineData.text);
     } else {
@@ -270,12 +400,10 @@ function wujudkanDocTemplatRPH() {
 
   var templateId = newDoc.getId();
 
-  if (folderId) {
+  if (parentFolder) {
     try {
-      var folder = DriveApp.getFolderById(folderId);
       var file = DriveApp.getFileById(templateId);
-      folder.addFile(file);
-      DriveApp.getRootFolder().removeFile(file);
+      file.moveTo(parentFolder);
     } catch (e) {}
   }
 
@@ -286,92 +414,1135 @@ function wujudkanDocTemplatRPH() {
 }
 
 // ==========================================
-// PENGURUSAN GURU
+// PENGURUSAN SESI / TAHUN PERSEKOLAHAN
 // ==========================================
 
-function apiGetTeacherList() {
+function apiGetSesiList() {
+  return apiRelayOwnerOperation(JSON.stringify({ operation: 'GET_SESI_LIST', payload: {} }));
+}
+
+function apiCreateSession(payloadJson) {
   return apiRelayOwnerOperation(
     JSON.stringify({
-      operation: 'GET_TEACHER_LIST',
-      payload: {},
+      operation: 'CREATE_SESI',
+      payload: typeof payloadJson === 'string' ? JSON.parse(payloadJson) : payloadJson,
     }),
   );
 }
 
-function updateTeacherStatusBatchAsOwner_(updates) {
+function apiUpdateSession(payloadJson) {
+  return apiRelayOwnerOperation(
+    JSON.stringify({
+      operation: 'UPDATE_SESI',
+      payload: typeof payloadJson === 'string' ? JSON.parse(payloadJson) : payloadJson,
+    }),
+  );
+}
+
+function apiRenameSession(payloadJson) {
+  return apiRelayOwnerOperation(
+    JSON.stringify({
+      operation: 'RENAME_SESI',
+      payload: typeof payloadJson === 'string' ? JSON.parse(payloadJson) : payloadJson,
+    }),
+  );
+}
+
+function apiDeleteSession(payloadJson) {
+  return apiRelayOwnerOperation(
+    JSON.stringify({
+      operation: 'DELETE_SESI',
+      payload: typeof payloadJson === 'string' ? JSON.parse(payloadJson) : payloadJson,
+    }),
+  );
+}
+
+function apiSetSesiSemasa(payloadJson) {
+  return apiRelayOwnerOperation(
+    JSON.stringify({
+      operation: 'SET_SESI_SEMASA',
+      payload: typeof payloadJson === 'string' ? JSON.parse(payloadJson) : payloadJson,
+    }),
+  );
+}
+
+function apiScanSenaraiGSGuru(sesi) {
+  return apiRelayOwnerOperation(
+    JSON.stringify({
+      operation: 'SCAN_SENARAI_GS_GURU',
+      payload: { sesi: sesi },
+    }),
+  );
+}
+
+function apiScanAndRepairPetaSesi(options) {
+  return apiRelayOwnerOperation(
+    JSON.stringify({
+      operation: 'SCAN_REPAIR_PETA_SESI',
+      payload: options || {},
+    }),
+  );
+}
+
+function isFolderCompletelyEmpty_(folderId) {
+  if (!folderId) return true;
+  try {
+    var folder = DriveApp.getFolderById(folderId);
+    if (folder.isTrashed && folder.isTrashed()) return true;
+    if (folder.getFiles().hasNext()) return false;
+    if (folder.getFolders().hasNext()) return false;
+    return true;
+  } catch (e) {
+    return true;
+  }
+}
+
+function checkSessionEmptyForModify_(sesi, folderId, knownTeacherCount) {
+  if (Number(knownTeacherCount) > 0) {
+    return {
+      empty: false,
+      reason: 'Terdapat ' + Number(knownTeacherCount) + ' guru berdaftar dalam SenaraiGSGuru.',
+    };
+  }
+  var cleanFolderId = String(folderId || '').trim();
+  if (cleanFolderId && !isFolderCompletelyEmpty_(cleanFolderId)) {
+    return {
+      empty: false,
+      reason: 'Folder sesi (' + cleanFolderId + ') tidak kosong (mengandungi folder atau fail guru).',
+    };
+  }
+  try {
+    var ss = getSessionSpreadsheet_(sesi);
+    var tabsToCheck = ['SenaraiGSGuru', 'RPH', 'JadualGuru'];
+    for (var i = 0; i < tabsToCheck.length; i++) {
+      var sh = ss.getSheetByName(tabsToCheck[i]);
+      if (sh && sh.getLastRow() > 1) {
+        return {
+          empty: false,
+          reason: 'Tab "' + tabsToCheck[i] + '" dalam RPH-' + sesi + ' sudah mempunyai ' + (sh.getLastRow() - 1) + ' rekod.',
+        };
+      }
+    }
+  } catch (e) {}
+  return { empty: true, reason: '' };
+}
+
+function getSesiListAsOwner_() {
+  var sysInfo = getSystemInfo(true);
+  var reg = sysInfo.peta_sesi || {};
+  var sesiList = sysInfo.senarai_sesi || [];
+  var items = [];
+
+  sesiList.forEach(function (sesiKey) {
+    var entry = reg[sesiKey] || {};
+    var sInfo = {};
+    try {
+      sInfo = getSessionInfo(sesiKey, true) || {};
+    } catch (e) {
+      sInfo = {
+        tahun_persekolahan: sesiKey,
+        status_sesi: 'aktif',
+        hari_cuti_minggu: '',
+        tarikh_mula_persekolahan: '',
+        tarikh_akhir_persekolahan: '',
+        id_gsheet_sesi_rph: entry.s || '',
+        id_gdrive_folder_sesi_rph: entry.f || '',
+        id_gdrive_folder_sesi_salinan: '',
+        id_gcalendar_rph: '',
+      };
+    }
+
+    var gsMap = getSessionGsGuruMap_(sesiKey, true) || {};
+    var teacherCount = Object.keys(gsMap).length;
+    var folderId = sInfo.id_gdrive_folder_sesi_rph || entry.f || '';
+    var emptyCheck = checkSessionEmptyForModify_(sesiKey, folderId, teacherCount);
+
+    items.push({
+      sesi: sesiKey,
+      isDefault: sesiKey === sysInfo.sesi_semasa,
+      tahun_persekolahan: sInfo.tahun_persekolahan || sesiKey,
+      status_sesi: sInfo.status_sesi || 'aktif',
+      hari_cuti_minggu: sInfo.hari_cuti_minggu || '',
+      tarikh_mula_persekolahan: sInfo.tarikh_mula_persekolahan || '',
+      tarikh_akhir_persekolahan: sInfo.tarikh_akhir_persekolahan || '',
+      id_gsheet_sesi_rph: sInfo.id_gsheet_sesi_rph || entry.s || '',
+      id_gdrive_folder_sesi_rph: folderId,
+      id_gdrive_folder_sesi_salinan: sInfo.id_gdrive_folder_sesi_salinan || '',
+      id_gcalendar_rph: sInfo.id_gcalendar_rph || '',
+      teacherInfraCount: teacherCount,
+      canRenameOrDelete: emptyCheck.empty,
+      blockReason: emptyCheck.reason,
+    });
+  });
+
+  return {
+    sesiSemasa: sysInfo.sesi_semasa || '',
+    senaraiSesi: sesiList,
+    sessions: items,
+  };
+}
+
+function validateSessionNameFormat_(name) {
+  var clean = String(name || '').trim();
+  if (!/^[A-Za-z0-9_-]{2,20}$/.test(clean)) {
+    throw new Error('Nama sesi mestilah 2 hingga 20 aksara (huruf, nombor, "-" atau "_" sahaja, tanpa ruang/simbol "|").');
+  }
+  return clean;
+}
+
+function parseYmdToDate_(ymdStr) {
+  var parts = String(ymdStr || '').trim().split('-');
+  if (parts.length !== 3) return null;
+  var d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]), 12, 0, 0, 0);
+  return isNaN(d.getTime()) ? null : d;
+}
+
+function createSessionAsOwner_(payload) {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(30000)) throw new Error('Sistem sibuk. Sila cuba sebentar lagi.');
+
+  var createdFolder = null;
+  var createdSheetFile = null;
+
+  try {
+    var p = typeof payload === 'string' ? JSON.parse(payload || '{}') : (payload || {});
+    var sesi = validateSessionNameFormat_(p.tahun_persekolahan || p.sesi);
+    var hariCuti = String(p.hari_cuti_minggu || '').trim();
+    var mulaStr = String(p.tarikh_mula_persekolahan || '').trim();
+    var akhirStr = String(p.tarikh_akhir_persekolahan || '').trim();
+
+    if (!hariCuti || !mulaStr || !akhirStr) {
+      throw new Error('Sila lengkapkan hari cuti minggu, tarikh mula, dan tarikh akhir persekolahan.');
+    }
+    var mulaDate = parseYmdToDate_(mulaStr);
+    var akhirDate = parseYmdToDate_(akhirStr);
+    if (!mulaDate || !akhirDate || mulaDate > akhirDate) {
+      throw new Error('Tarikh mula persekolahan mestilah sebelum atau sama dengan tarikh akhir.');
+    }
+
+    var sysInfo = loadSystemInfoFromSheet_();
+    var existingLower = (sysInfo.senarai_sesi || []).map(function (s) {
+      return String(s).toLowerCase();
+    });
+    if (existingLower.indexOf(sesi.toLowerCase()) !== -1) {
+      throw new Error('Sesi "' + sesi + '" sudah wujud dalam senarai_sesi.');
+    }
+
+    var parentFolder = getSystemParentFolder_();
+    var targetName = 'RPH-' + sesi;
+
+    // Pastikan tiada fail/folder bernama RPH-<sesi> yang belum terbuang di folder induk
+    var existingFolders = parentFolder.getFoldersByName(targetName);
+    while (existingFolders.hasNext()) {
+      if (!existingFolders.next().isTrashed()) {
+        throw new Error('Folder Drive "' + targetName + '" sudah wujud di folder induk.');
+      }
+    }
+    var existingFiles = parentFolder.getFilesByName(targetName);
+    while (existingFiles.hasNext()) {
+      if (!existingFiles.next().isTrashed()) {
+        throw new Error('Fail Sheet "' + targetName + '" sudah wujud di folder induk.');
+      }
+    }
+
+    // 1. Cipta Folder Sesi
+    createdFolder = parentFolder.createFolder(targetName);
+    var folderId = createdFolder.getId();
+
+    // 2. Cipta Sheet Sesi dan pindah ke folder induk
+    var ss = SpreadsheetApp.create(targetName);
+    var sheetId = ss.getId();
+    createdSheetFile = DriveApp.getFileById(sheetId);
+    createdSheetFile.moveTo(parentFolder);
+
+    // 3. Cipta 8 tab struktur rasmi
+    var shTetapan = ss.insertSheet('TetapanSesi');
+    shTetapan.getRange(1, 1, 9, 2).setValues([
+      ['tahun_persekolahan', sesi],
+      ['status_sesi', 'aktif'],
+      ['hari_cuti_minggu', hariCuti],
+      ['tarikh_mula_persekolahan', mulaDate],
+      ['tarikh_akhir_persekolahan', akhirDate],
+      ['id_gsheet_sesi_rph', sheetId],
+      ['id_gdrive_folder_sesi_rph', folderId],
+      ['id_gdrive_folder_sesi_salinan', String(p.id_gdrive_folder_sesi_salinan || '').trim()],
+      ['id_gcalendar_rph', String(p.id_gcalendar_rph || '').trim()],
+    ]);
+
+    var shGsGuru = ss.insertSheet('SenaraiGSGuru');
+    shGsGuru.appendRow(['emel_guru', 'id_gsheet_rph', 'id_gdrive_folder_rph', 'id_gcalendar_rph']);
+
+    var shKalendar = ss.insertSheet('KalendarCuti');
+    shKalendar.appendRow(['tarikh_persekolahan', 'pemisah', 'tarikh', 'keterangan_cuti', 'tarikh_ganti_persekolahan']);
+
+    var shJadual = ss.insertSheet('JadualGuru');
+    shJadual.appendRow([
+      'id',
+      'emel_guru',
+      'nama_jadual',
+      'jadual_bermula',
+      'jadual_berakhir',
+      'hari',
+      'mata_pelajaran',
+      'kelas',
+      'masa',
+      'perkara_rph',
+    ]);
+
+    var shRph = ss.insertSheet('RPH');
+    shRph.appendRow([
+      'id',
+      'id_jadual',
+      'emel_guru',
+      'tarikh',
+      'mata_pelajaran',
+      'kelas',
+      'masa',
+      'bahasa',
+      'rph',
+      'refleksi',
+      'catatan',
+      'tarikh_hantar',
+      'tarikh_pengesahan',
+      'emel_pengesah',
+      'pbd',
+    ]);
+
+    var shRpt = ss.insertSheet('RPT');
+    shRpt.appendRow(['id', 'id_mata_pelajaran', 'minggu', 'rpt', 'tarikh_suntingan', 'emel_penyunting']);
+
+    var shKelas = ss.insertSheet('KelasMurid');
+    shKelas.appendRow(['id', 'nama_kelas', 'nama_guru_kelas', 'murid_murid']);
+
+    var shMurid = ss.insertSheet('Murid');
+    shMurid.appendRow(['tarikh_data', 'tingkatan_tahun', 'nama_murid', 'kelas', 'mykad', 'jantina']);
+
+    var defSheet = ss.getSheetByName('Sheet1');
+    if (defSheet) ss.deleteSheet(defSheet);
+    SpreadsheetApp.flush();
+
+    // 4. Kemas kini TetapanAsas (senarai_sesi, peta_sesi, sesi_semasa)
+    var newList = (sysInfo.senarai_sesi || []).concat([sesi]);
+    var reg = sysInfo.peta_sesi || {};
+    reg[sesi] = { s: sheetId, f: folderId };
+    var nextDefault = sysInfo.sesi_semasa || sesi;
+    if (p.setAsDefault === true || !sysInfo.sesi_semasa) {
+      nextDefault = sesi;
+    }
+
+    var sheetAsas = getTetapanAsasSheet_();
+    writeKeyValueSheet_(sheetAsas, {
+      senarai_sesi: newList.join('|'),
+      sesi_semasa: nextDefault,
+      peta_sesi: JSON.stringify(reg),
+    });
+
+    // 5. Segarkan cache sistem, sesi & KalendarCuti
+    if (typeof invalidateSesiMetaMapClientCache_ === 'function') invalidateSesiMetaMapClientCache_();
+    var freshSys = loadSystemInfoFromSheet_();
+    robustCacheSet(CACHE_KEY_SYSTEM_INFO, freshSys, CACHE_TTL_SECONDS);
+    saveSesiRegistryMap_(reg);
+    var sesiInfo = loadSessionInfoFromSheet_(sesi);
+    robustCacheSet(CACHE_KEY_SESI_INFO_PREFIX + sesi, sesiInfo, CACHE_TTL_SECONDS);
+    saveSessionGsGuruMap_(sesi, {});
+
+    ensureKalendarDates(sesi);
+    var weeks = generateCalendarWeeks(true, sesi);
+    sessionCacheSet_(CACHE_KEY_CALENDAR_WEEKS, sesi, weeks, CACHE_TTL_SECONDS);
+    sessionCacheSet_(CACHE_KEY_REPLACEMENT_DAYS, sesi, [], CACHE_TTL_SECONDS);
+    sessionCacheSet_(CACHE_KEY_CUTI_LIST, sesi, [], CACHE_TTL_SECONDS);
+    sessionCacheSet_(CACHE_KEY_CLASS_LIST, sesi, [], CACHE_TTL_SECONDS);
+
+    return {
+      message: 'Sesi "' + sesi + '" (RPH-' + sesi + ') berjaya diwujudkan.',
+      sesi: sesi,
+      id_gsheet_sesi_rph: sheetId,
+      id_gdrive_folder_sesi_rph: folderId,
+      sesiListData: getSesiListAsOwner_(),
+    };
+  } catch (err) {
+    // Rollback Drive artifacts if created before error
+    try {
+      if (createdSheetFile) createdSheetFile.setTrashed(true);
+    } catch (e1) {}
+    try {
+      if (createdFolder) createdFolder.setTrashed(true);
+    } catch (e2) {}
+    throw err;
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function updateSessionAsOwner_(payload) {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(30000)) throw new Error('Sistem sibuk.');
+  try {
+    var p = typeof payload === 'string' ? JSON.parse(payload || '{}') : (payload || {});
+    var sesi = resolveValidSesi_(p.sesi || p.tahun_persekolahan);
+    var hariCuti = String(p.hari_cuti_minggu || '').trim();
+    var mulaStr = String(p.tarikh_mula_persekolahan || '').trim();
+    var akhirStr = String(p.tarikh_akhir_persekolahan || '').trim();
+    var statusSesi = String(p.status_sesi || 'aktif').trim().toLowerCase() === 'arkib' ? 'arkib' : 'aktif';
+
+    if (!hariCuti || !mulaStr || !akhirStr) {
+      throw new Error('Hari cuti minggu, tarikh mula, dan tarikh akhir wajib diisi.');
+    }
+    var mulaDate = parseYmdToDate_(mulaStr);
+    var akhirDate = parseYmdToDate_(akhirStr);
+    if (!mulaDate || !akhirDate || mulaDate > akhirDate) {
+      throw new Error('Tarikh mula mestilah sebelum atau sama dengan tarikh akhir.');
+    }
+
+    var ss = getSessionSpreadsheet_(sesi);
+    var sheetTetapan = ss.getSheetByName('TetapanSesi');
+    if (!sheetTetapan) throw new Error('TetapanSesi tidak ditemui.');
+
+    writeKeyValueSheet_(sheetTetapan, {
+      status_sesi: statusSesi,
+      hari_cuti_minggu: hariCuti,
+      tarikh_mula_persekolahan: mulaDate,
+      tarikh_akhir_persekolahan: akhirDate,
+      id_gdrive_folder_sesi_salinan: String(p.id_gdrive_folder_sesi_salinan || '').trim(),
+      id_gcalendar_rph: String(p.id_gcalendar_rph || '').trim(),
+    });
+
+    if (typeof invalidateSesiMetaMapClientCache_ === 'function') invalidateSesiMetaMapClientCache_();
+    var freshSesiInfo = loadSessionInfoFromSheet_(sesi);
+    robustCacheSet(CACHE_KEY_SESI_INFO_PREFIX + sesi, freshSesiInfo, CACHE_TTL_SECONDS);
+
+    ensureKalendarDates(sesi);
+    var weeks = generateCalendarWeeks(true, sesi);
+    sessionCacheSet_(CACHE_KEY_CALENDAR_WEEKS, sesi, weeks, CACHE_TTL_SECONDS);
+    sessionCacheSet_(CACHE_KEY_REPLACEMENT_DAYS, sesi, loadReplacementDaysFromSheet(sesi), CACHE_TTL_SECONDS);
+
+    return {
+      message: 'Tetapan sesi "' + sesi + '" berjaya dikemaskini.',
+      sesiInfo: freshSesiInfo,
+      sesiListData: getSesiListAsOwner_(),
+    };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function setSesiSemasaAsOwner_(payload) {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(30000)) throw new Error('Sistem sibuk.');
+  try {
+    var p = typeof payload === 'string' ? JSON.parse(payload || '{}') : (payload || {});
+    var targetSesi = String(p.sesi || '').trim();
+    var sysInfo = loadSystemInfoFromSheet_();
+    if (!targetSesi || (sysInfo.senarai_sesi || []).indexOf(targetSesi) === -1) {
+      throw new Error('Sesi "' + targetSesi + '" tiada dalam senarai_sesi.');
+    }
+    var oldDefault = sysInfo.sesi_semasa;
+
+    var sheetAsas = getTetapanAsasSheet_();
+    writeKeyValueSheet_(sheetAsas, { sesi_semasa: targetSesi });
+
+    // Bersihkan L2 ScriptProperties berat bagi sesi lama untuk jimat kuota 500KB
+    if (oldDefault && oldDefault !== targetSesi) {
+      var props = PropertiesService.getScriptProperties();
+      [CACHE_KEY_CALENDAR_WEEKS, CACHE_KEY_REPLACEMENT_DAYS, CACHE_KEY_CLASS_LIST, CACHE_KEY_CUTI_LIST].forEach(
+        function (baseKey) {
+          try {
+            props.deleteProperty('CACHE_' + getSessionCacheKey_(baseKey, oldDefault));
+          } catch (e) {}
+        },
+      );
+    }
+
+    if (typeof invalidateSesiMetaMapClientCache_ === 'function') invalidateSesiMetaMapClientCache_();
+    var freshSys = loadSystemInfoFromSheet_();
+    robustCacheSet(CACHE_KEY_SYSTEM_INFO, freshSys, CACHE_TTL_SECONDS);
+    refreshAllCaches(targetSesi);
+
+    return {
+      message: 'Sesi semasa rasmi ditetapkan kepada "' + targetSesi + '".',
+      sesiSemasa: targetSesi,
+      sesiListData: getSesiListAsOwner_(),
+    };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function purgeSessionCachesAndProps_(sesi) {
+  sessionCacheInvalidate_(CACHE_KEY_CALENDAR_WEEKS, sesi);
+  sessionCacheInvalidate_(CACHE_KEY_REPLACEMENT_DAYS, sesi);
+  sessionCacheInvalidate_(CACHE_KEY_CLASS_LIST, sesi);
+  sessionCacheInvalidate_(CACHE_KEY_CUTI_LIST, sesi);
+  robustCacheInvalidate(CACHE_KEY_SESI_INFO_PREFIX + sesi);
+  clearSessionGsGuruMap_(sesi);
+  try {
+    CacheService.getScriptCache().remove(getSessionCacheKey_('jadual_dropdown_options', sesi));
+  } catch (e) {}
+}
+
+function renameSessionAsOwner_(payload) {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(30000)) throw new Error('Sistem sibuk.');
+  try {
+    var p = typeof payload === 'string' ? JSON.parse(payload || '{}') : (payload || {});
+    var oldSesi = String(p.oldSesi || '').trim();
+    var newSesi = validateSessionNameFormat_(p.newSesi);
+    if (!oldSesi) throw new Error('Nama sesi asal tidak sah.');
+    if (oldSesi === newSesi) throw new Error('Nama sesi baharu sama dengan nama asal.');
+
+    var sysInfo = loadSystemInfoFromSheet_();
+    var list = sysInfo.senarai_sesi || [];
+    if (list.indexOf(oldSesi) === -1) throw new Error('Sesi "' + oldSesi + '" tidak dijumpai.');
+    var duplicate = list.some(function (item) {
+      return item.toLowerCase() === newSesi.toLowerCase() && item !== oldSesi;
+    });
+    if (duplicate) throw new Error('Nama sesi "' + newSesi + '" sudah digunakan.');
+
+    var reg = sysInfo.peta_sesi || {};
+    var entry = reg[oldSesi] || {};
+    var check = checkSessionEmptyForModify_(oldSesi, entry.f);
+    if (!check.empty) {
+      throw new Error('Tidak boleh ubah nama sesi "' + oldSesi + '": ' + check.reason);
+    }
+
+    var newTitle = 'RPH-' + newSesi;
+    if (entry.f) {
+      DriveApp.getFolderById(entry.f).setName(newTitle);
+    }
+    if (entry.s) {
+      var ss = SpreadsheetApp.openById(entry.s);
+      ss.rename(newTitle);
+      var shTetapan = ss.getSheetByName('TetapanSesi');
+      if (shTetapan) writeKeyValueSheet_(shTetapan, { tahun_persekolahan: newSesi });
+    }
+
+    var updatedList = list.map(function (s) {
+      return s === oldSesi ? newSesi : s;
+    });
+    delete reg[oldSesi];
+    reg[newSesi] = entry;
+    var updatedDefault = sysInfo.sesi_semasa === oldSesi ? newSesi : sysInfo.sesi_semasa;
+
+    writeKeyValueSheet_(getTetapanAsasSheet_(), {
+      senarai_sesi: updatedList.join('|'),
+      sesi_semasa: updatedDefault,
+      peta_sesi: JSON.stringify(reg),
+    });
+
+    purgeSessionCachesAndProps_(oldSesi);
+    if (typeof invalidateSesiMetaMapClientCache_ === 'function') invalidateSesiMetaMapClientCache_();
+    var freshSys = loadSystemInfoFromSheet_();
+    robustCacheSet(CACHE_KEY_SYSTEM_INFO, freshSys, CACHE_TTL_SECONDS);
+    saveSesiRegistryMap_(reg);
+    refreshAllCaches(newSesi);
+
+    return {
+      message: 'Sesi "' + oldSesi + '" berjaya ditukar nama kepada "' + newSesi + '".',
+      newSesi: newSesi,
+      sesiListData: getSesiListAsOwner_(),
+    };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function deleteSessionAsOwner_(payload) {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(30000)) throw new Error('Sistem sibuk.');
+  try {
+    var p = typeof payload === 'string' ? JSON.parse(payload || '{}') : (payload || {});
+    var sesi = String(p.sesi || '').trim();
+    var sysInfo = loadSystemInfoFromSheet_();
+    var list = sysInfo.senarai_sesi || [];
+    if (list.indexOf(sesi) === -1) throw new Error('Sesi "' + sesi + '" tidak dijumpai.');
+    if (list.length <= 1) {
+      throw new Error('Tidak boleh memadam satu-satunya sesi yang tinggal dalam sistem.');
+    }
+
+    var reg = sysInfo.peta_sesi || {};
+    var entry = reg[sesi] || {};
+    var check = checkSessionEmptyForModify_(sesi, entry.f);
+    if (!check.empty) {
+      throw new Error('Tidak boleh memadam sesi "' + sesi + '": ' + check.reason);
+    }
+
+    if (entry.s) {
+      try {
+        DriveApp.getFileById(entry.s).setTrashed(true);
+      } catch (e1) {}
+    }
+    if (entry.f) {
+      try {
+        DriveApp.getFolderById(entry.f).setTrashed(true);
+      } catch (e2) {}
+    }
+
+    var updatedList = list.filter(function (s) {
+      return s !== sesi;
+    });
+    delete reg[sesi];
+    var updatedDefault = sysInfo.sesi_semasa === sesi ? updatedList[updatedList.length - 1] : sysInfo.sesi_semasa;
+
+    writeKeyValueSheet_(getTetapanAsasSheet_(), {
+      senarai_sesi: updatedList.join('|'),
+      sesi_semasa: updatedDefault,
+      peta_sesi: JSON.stringify(reg),
+    });
+
+    purgeSessionCachesAndProps_(sesi);
+    if (typeof invalidateSesiMetaMapClientCache_ === 'function') invalidateSesiMetaMapClientCache_();
+    var freshSys = loadSystemInfoFromSheet_();
+    robustCacheSet(CACHE_KEY_SYSTEM_INFO, freshSys, CACHE_TTL_SECONDS);
+    saveSesiRegistryMap_(reg);
+    refreshAllCaches(updatedDefault);
+
+    return {
+      message: 'Sesi "' + sesi + '" dipadam (dipindahkan ke Trash).',
+      sesiListData: getSesiListAsOwner_(),
+    };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/**
+ * Imbas folder sesi (id_gdrive_folder_sesi_rph) untuk mengesan folder & Sheet Persendirian guru,
+ * kemas kini Tabsheet 'SenaraiGSGuru', dan simpan peta ke Properties/Cache.
+ */
+function scanAndSyncSenaraiGSGuruAsOwner_(sesi) {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(30000)) throw new Error('Sistem sibuk.');
+  try {
+    var targetSesi = resolveValidSesi_(sesi || getDefaultSesi_());
+    var ssSesi = getSessionSpreadsheet_(targetSesi);
+    var sesiInfo = loadSessionInfoFromSheet_(targetSesi);
+    var sessionFolderId = String(sesiInfo.id_gdrive_folder_sesi_rph || '').trim();
+    if (!sessionFolderId) {
+      throw new Error('ID folder sesi (id_gdrive_folder_sesi_rph) tidak ditemui untuk RPH-' + targetSesi);
+    }
+
+    var sessionFolder = DriveApp.getFolderById(sessionFolderId);
+    var ssSys = getSystemSpreadsheet_();
+    var shGuru = ssSys.getSheetByName('SenaraiGuru');
+    var knownEmails = {};
+    if (shGuru && shGuru.getLastRow() > 1) {
+      shGuru
+        .getRange(2, 1, shGuru.getLastRow() - 1, 1)
+        .getValues()
+        .forEach(function (r) {
+          var em = String(r[0] || '').trim().toLowerCase();
+          if (em) knownEmails[em] = true;
+        });
+    }
+
+    var shGsGuru = ssSesi.getSheetByName('SenaraiGSGuru');
+    if (!shGsGuru) {
+      shGsGuru = ssSesi.insertSheet('SenaraiGSGuru');
+      shGsGuru.appendRow(['emel_guru', 'id_gsheet_rph', 'id_gdrive_folder_rph', 'id_gcalendar_rph']);
+    }
+
+    // Kekalkan nilai sedia ada terutamanya id_gcalendar_rph (Lajur D)
+    var existingMap = {};
+    if (shGsGuru.getLastRow() > 1) {
+      shGsGuru
+        .getRange(2, 1, shGsGuru.getLastRow() - 1, 4)
+        .getValues()
+        .forEach(function (r) {
+          var em = String(r[0] || '').trim().toLowerCase();
+          if (em) {
+            existingMap[em] = {
+              s: String(r[1] || '').trim(),
+              f: String(r[2] || '').trim(),
+              c: String(r[3] || '').trim(),
+            };
+          }
+        });
+    }
+
+    var warnings = [];
+    var newMap = {};
+    var matchedCount = 0;
+    var missingSheetCount = 0;
+    var totalFolders = 0;
+
+    var subfolders = sessionFolder.getFolders();
+    while (subfolders.hasNext()) {
+      var sub = subfolders.next();
+      if (sub.isTrashed && sub.isTrashed()) continue;
+      totalFolders++;
+
+      var folderNameLower = String(sub.getName() || '').trim().toLowerCase();
+      if (!folderNameLower || folderNameLower.indexOf('@') === -1) {
+        warnings.push('Folder diabaikan (nama bukan emel): "' + sub.getName() + '"');
+        continue;
+      }
+      if (!knownEmails[folderNameLower]) {
+        warnings.push('Folder "' + folderNameLower + '" tiada dalam SenaraiGuru sistem.');
+      }
+      if (newMap[folderNameLower]) {
+        warnings.push('Folder pendua dikesan untuk "' + folderNameLower + '" — menggunakan folder pertama.');
+        continue;
+      }
+
+      var fId = sub.getId();
+      var prev = existingMap[folderNameLower] || {};
+      var sheetCandidates = [];
+      var filesIter = sub.getFilesByType(MimeType.GOOGLE_SHEETS);
+      while (filesIter.hasNext()) {
+        var f = filesIter.next();
+        if (!f.isTrashed || !f.isTrashed()) {
+          sheetCandidates.push({ id: f.getId(), name: String(f.getName() || '') });
+        }
+      }
+
+      var detectedSheetId = '';
+      // (a) ID sedia ada jika masih wujud dalam folder
+      if (prev.s) {
+        for (var i = 0; i < sheetCandidates.length; i++) {
+          if (sheetCandidates[i].id === prev.s) {
+            detectedSheetId = prev.s;
+            break;
+          }
+        }
+      }
+      // (b) Nama fail bermula dengan emel guru (konvensyen '<emel>,<nama>')
+      if (!detectedSheetId) {
+        for (var j = 0; j < sheetCandidates.length; j++) {
+          if (sheetCandidates[j].name.toLowerCase().indexOf(folderNameLower) === 0) {
+            detectedSheetId = sheetCandidates[j].id;
+            break;
+          }
+        }
+      }
+      // (c) Satu-satunya fail Google Sheet dalam folder
+      if (!detectedSheetId && sheetCandidates.length === 1) {
+        detectedSheetId = sheetCandidates[0].id;
+      }
+      // (d) Jika masih kabur (>1 fail), semak tab JadualGuru & RPH
+      if (!detectedSheetId && sheetCandidates.length > 1) {
+        for (var k = 0; k < sheetCandidates.length; k++) {
+          try {
+            var candidateSs = SpreadsheetApp.openById(sheetCandidates[k].id);
+            if (candidateSs.getSheetByName('JadualGuru') && candidateSs.getSheetByName('RPH')) {
+              detectedSheetId = sheetCandidates[k].id;
+              break;
+            }
+          } catch (openErr) {}
+        }
+      }
+
+      if (detectedSheetId) {
+        matchedCount++;
+      } else {
+        missingSheetCount++;
+        warnings.push('Tiada Sheet RPH peribadi ditemui dalam folder "' + folderNameLower + '".');
+      }
+
+      newMap[folderNameLower] = {
+        s: detectedSheetId,
+        f: fId,
+        c: prev.c || '',
+      };
+    }
+
+    // Kekalkan baris yang hanya ada kalendar atau rekod manual jika folder tiada? Hanya tulis yang ditemui dari imbasan
+    var sortedEmails = Object.keys(newMap).sort();
+    var rowsToWrite = sortedEmails.map(function (em) {
+      return [em, newMap[em].s, newMap[em].f, newMap[em].c];
+    });
+
+    var existingLastRow = shGsGuru.getLastRow();
+    if (rowsToWrite.length > 0) {
+      shGsGuru.getRange(2, 1, rowsToWrite.length, 4).setValues(rowsToWrite);
+    }
+    var targetLastRow = 1 + rowsToWrite.length;
+    if (existingLastRow > targetLastRow) {
+      shGsGuru.deleteRows(targetLastRow + 1, existingLastRow - targetLastRow);
+    }
+    SpreadsheetApp.flush();
+
+    saveSessionGsGuruMap_(targetSesi, newMap);
+
+    return {
+      sesi: targetSesi,
+      totalFoldersScanned: totalFolders,
+      totalTeachersRecorded: sortedEmails.length,
+      matchedWithSheet: matchedCount,
+      missingSheetCount: missingSheetCount,
+      warnings: warnings,
+      message:
+        'Imbasan SenaraiGSGuru (' +
+        targetSesi +
+        ') selesai: ' +
+        sortedEmails.length +
+        ' guru direkodkan (' +
+        matchedCount +
+        ' dengan Sheet RPH).',
+    };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/**
+ * Imbas folder induk Google Drive bagi Sheet Sistem ('nizom RPH') untuk mengesan semua
+ * Sheet Sesi ('RPH-<sesi>'), folder Sesi ('RPH-<sesi>/'), serta folder/fail teras
+ * ('Templat Gabungan RPH', 'PerkaraRPH', 'FotoGuru', 'logo_sekolah*'), lalu memulihkan
+ * 'peta_sesi', 'senarai_sesi', dan 'sesi_semasa' dalam TetapanAsas + ScriptProperties/Cache.
+ */
+function scanAndRepairPetaSesiAsOwner_(options) {
+  var opts = options && typeof options === 'object' ? options : {};
+  var lock = LockService.getScriptLock();
+  var gotLock = false;
+  try {
+    gotLock = lock.tryLock(5000);
+  } catch (lockErr) {}
+
+  try {
+    var ssSys = getSystemSpreadsheet_();
+    var sheetTetapan = ssSys.getSheetByName('TetapanAsas');
+    if (!sheetTetapan) {
+      throw new Error('Tabsheet TetapanAsas tidak dijumpai dalam Sheet Sistem.');
+    }
+
+    var parents = DriveApp.getFileById(ssSys.getId()).getParents();
+    if (!parents.hasNext()) {
+      throw new Error('Sheet Sistem "' + ssSys.getName() + '" tidak mempunyai folder induk Google Drive.');
+    }
+    var parentFolder = parents.next();
+    var kv = readKeyValueSheet_(sheetTetapan).map;
+
+    var isValidFile = function (id, requiredMime) {
+      var cleanId = String(id || '').trim();
+      if (!cleanId) return false;
+      try {
+        var f = DriveApp.getFileById(cleanId);
+        if (f.isTrashed && f.isTrashed()) return false;
+        if (requiredMime && f.getMimeType() !== requiredMime) return false;
+        return true;
+      } catch (e) {
+        return false;
+      }
+    };
+
+    var isValidFolder = function (id) {
+      var cleanId = String(id || '').trim();
+      if (!cleanId) return false;
+      try {
+        var fld = DriveApp.getFolderById(cleanId);
+        if (fld.isTrashed && fld.isTrashed()) return false;
+        return true;
+      } catch (e) {
+        return false;
+      }
+    };
+
+    // 1. Imbas semua fail dalam folder induk Sheet Sistem
+    var scannedSheets = {};
+    var scannedSheetsLower = {};
+    var scannedTemplateId = '';
+    var scannedTemplateExact = false;
+    var scannedLogoId = '';
+    var scannedLogoExact = false;
+
+    var filesIter = parentFolder.getFiles();
+    while (filesIter.hasNext()) {
+      var file = filesIter.next();
+      if (file.isTrashed && file.isTrashed()) continue;
+      var fName = String(file.getName() || '').trim();
+      var fNameLower = fName.toLowerCase();
+      var mime = '';
+      try {
+        mime = file.getMimeType();
+      } catch (mErr) {}
+
+      if (mime === MimeType.GOOGLE_SHEETS) {
+        var mSheet = fName.match(/^RPH-(.+)$/i);
+        if (mSheet) {
+          var sKey = String(mSheet[1] || '').trim();
+          if (sKey) {
+            if (!scannedSheets[sKey]) scannedSheets[sKey] = file.getId();
+            if (!scannedSheetsLower[sKey.toLowerCase()]) {
+              scannedSheetsLower[sKey.toLowerCase()] = { key: sKey, id: file.getId() };
+            }
+          }
+        }
+      } else if (mime === MimeType.GOOGLE_DOCS) {
+        if (fNameLower === 'templat gabungan rph') {
+          scannedTemplateId = file.getId();
+          scannedTemplateExact = true;
+        } else if (!scannedTemplateExact && fNameLower.indexOf('templat') !== -1 && fNameLower.indexOf('rph') !== -1) {
+          scannedTemplateId = file.getId();
+        }
+      } else if (mime.indexOf('image/') === 0 || /\.(png|jpe?g|webp|svg)$/i.test(fNameLower)) {
+        if (fNameLower.indexOf('logo_sekolah') === 0) {
+          scannedLogoId = file.getId();
+          scannedLogoExact = true;
+        } else if (!scannedLogoExact && fNameLower.indexOf('logo') !== -1) {
+          scannedLogoId = file.getId();
+        }
+      }
+    }
+
+    // 2. Imbas semua subfolder dalam folder induk Sheet Sistem
+    var scannedFolders = {};
+    var scannedFoldersLower = {};
+    var scannedPerkaraFolderId = '';
+    var scannedFotoFolderId = '';
+
+    var foldersIter = parentFolder.getFolders();
+    while (foldersIter.hasNext()) {
+      var sub = foldersIter.next();
+      if (sub.isTrashed && sub.isTrashed()) continue;
+      var dName = String(sub.getName() || '').trim();
+      var dNameLower = dName.toLowerCase();
+
+      var mFld = dName.match(/^RPH-(.+)$/i);
+      if (mFld) {
+        var fSesi = String(mFld[1] || '').trim();
+        if (fSesi) {
+          if (!scannedFolders[fSesi]) scannedFolders[fSesi] = sub.getId();
+          if (!scannedFoldersLower[fSesi.toLowerCase()]) {
+            scannedFoldersLower[fSesi.toLowerCase()] = { key: fSesi, id: sub.getId() };
+          }
+        }
+      } else if (dNameLower === 'perkararph') {
+        scannedPerkaraFolderId = sub.getId();
+      } else if (dNameLower === 'fotoguru') {
+        scannedFotoFolderId = sub.getId();
+      }
+    }
+
+    // 3. Gabungkan peta_sesi & senarai_sesi sedia ada dengan hasil imbasan
+    var existingReg = {};
+    if (kv.peta_sesi) {
+      try {
+        var parsed = typeof kv.peta_sesi === 'string' ? JSON.parse(kv.peta_sesi) : kv.peta_sesi;
+        if (parsed && typeof parsed === 'object') existingReg = parsed;
+      } catch (parseErr) {}
+    }
+
+    var orderedKeys = [];
+    var seenLower = {};
+    var pushUniqueKey = function (k) {
+      var clean = String(k || '').trim();
+      if (!clean) return;
+      var low = clean.toLowerCase();
+      if (seenLower[low]) return;
+      seenLower[low] = clean;
+      orderedKeys.push(clean);
+    };
+
+    parseSenaraiSesi_(kv.senarai_sesi).forEach(pushUniqueKey);
+    Object.keys(existingReg).forEach(pushUniqueKey);
+
+    var discoveredNewKeys = [];
+    Object.keys(scannedSheets).forEach(function (k) {
+      if (!seenLower[k.toLowerCase()]) discoveredNewKeys.push(k);
+    });
+    Object.keys(scannedFolders).forEach(function (k) {
+      if (!seenLower[k.toLowerCase()] && discoveredNewKeys.indexOf(k) === -1) discoveredNewKeys.push(k);
+    });
+    discoveredNewKeys.sort();
+    discoveredNewKeys.forEach(pushUniqueKey);
+
+    var repairedReg = {};
+    var repairedSessions = [];
+    var missingSheets = [];
+    var missingFolders = [];
+
+    orderedKeys.forEach(function (sKey) {
+      var existingEntry = existingReg[sKey] || {};
+      var curS = String(existingEntry.s || '').trim();
+      var curF = String(existingEntry.f || '').trim();
+      var lowKey = sKey.toLowerCase();
+
+      var validS = isValidFile(curS, MimeType.GOOGLE_SHEETS) ? curS : '';
+      if (!validS) {
+        validS = scannedSheets[sKey] || (scannedSheetsLower[lowKey] ? scannedSheetsLower[lowKey].id : '');
+      }
+
+      var validF = isValidFolder(curF) ? curF : '';
+      if (!validF) {
+        validF = scannedFolders[sKey] || (scannedFoldersLower[lowKey] ? scannedFoldersLower[lowKey].id : '');
+      }
+
+      if (validS || validF) {
+        repairedReg[sKey] = { s: validS, f: validF };
+        if (validS !== curS || validF !== curF) {
+          repairedSessions.push(sKey);
+        }
+      }
+      if (!validS) missingSheets.push(sKey);
+      if (!validF) missingFolders.push(sKey);
+    });
+
+    // Pastikan senarai_sesi mengandungi semua sesi yang mempunyai aset atau telah didaftarkan
+    var repairedSesiList = orderedKeys.filter(function (k) {
+      return !!repairedReg[k] || parseSenaraiSesi_(kv.senarai_sesi).indexOf(k) !== -1;
+    });
+
+    var currentSemasa = String(kv.sesi_semasa || '').trim();
+    var validSemasa = currentSemasa && repairedReg[currentSemasa] && repairedReg[currentSemasa].s ? currentSemasa : '';
+    if (!validSemasa) {
+      for (var rIdx = repairedSesiList.length - 1; rIdx >= 0; rIdx--) {
+        var cand = repairedSesiList[rIdx];
+        if (repairedReg[cand] && repairedReg[cand].s) {
+          validSemasa = cand;
+          break;
+        }
+      }
+      if (!validSemasa && repairedSesiList.length > 0) {
+        validSemasa = repairedSesiList[repairedSesiList.length - 1];
+      }
+    }
+
+    var updates = {
+      senarai_sesi: repairedSesiList.join('|'),
+      sesi_semasa: validSemasa,
+      peta_sesi: JSON.stringify(repairedReg),
+    };
+
+    var repairedGlobalKeys = [];
+    if (!isValidFile(kv.id_gdoc_templat_rph, MimeType.GOOGLE_DOCS) && scannedTemplateId) {
+      updates.id_gdoc_templat_rph = scannedTemplateId;
+      repairedGlobalKeys.push('id_gdoc_templat_rph');
+    }
+    if (!isValidFolder(kv.id_folder_perkara_rph) && scannedPerkaraFolderId) {
+      updates.id_folder_perkara_rph = scannedPerkaraFolderId;
+      repairedGlobalKeys.push('id_folder_perkara_rph');
+    }
+    if (!isValidFolder(kv.id_folder_foto_guru) && scannedFotoFolderId) {
+      updates.id_folder_foto_guru = scannedFotoFolderId;
+      repairedGlobalKeys.push('id_folder_foto_guru');
+    }
+    if (!isValidFile(kv.id_logo_sekolah, null) && scannedLogoId) {
+      updates.id_logo_sekolah = scannedLogoId;
+      repairedGlobalKeys.push('id_logo_sekolah');
+    }
+
+    writeKeyValueSheet_(sheetTetapan, updates);
+
+    // 4. Selaraskan TetapanSesi bagi setiap Sheet Sesi yang dijumpai (jika belum lengkap)
+    if (!opts.skipTetapanSesiSync) {
+      Object.keys(repairedReg).forEach(function (sKey) {
+        var entry = repairedReg[sKey];
+        if (!entry || !entry.s) return;
+        try {
+          var ssSesi = SpreadsheetApp.openById(entry.s);
+          var shTetapanSesi = ssSesi.getSheetByName('TetapanSesi');
+          if (!shTetapanSesi) return;
+          var sKv = readKeyValueSheet_(shTetapanSesi).map;
+          var sUpdates = {};
+          if (!String(sKv.tahun_persekolahan || '').trim()) {
+            sUpdates.tahun_persekolahan = sKey;
+          }
+          if (String(sKv.id_gsheet_sesi_rph || '').trim() !== entry.s) {
+            sUpdates.id_gsheet_sesi_rph = entry.s;
+          }
+          if (entry.f && String(sKv.id_gdrive_folder_sesi_rph || '').trim() !== entry.f) {
+            sUpdates.id_gdrive_folder_sesi_rph = entry.f;
+          }
+          if (Object.keys(sUpdates).length > 0) {
+            writeKeyValueSheet_(shTetapanSesi, sUpdates);
+          }
+        } catch (syncSesiErr) {
+          Logger.log('WARNING: Gagal selaras TetapanSesi RPH-' + sKey + ': ' + syncSesiErr.toString());
+        }
+      });
+    }
+
+    // 5. Kemas kini Properties & ScriptCache sistem
+    if (typeof invalidateSesiMetaMapClientCache_ === 'function') invalidateSesiMetaMapClientCache_();
+    saveSesiRegistryMap_(repairedReg);
+    var freshSys = loadSystemInfoFromSheet_();
+    robustCacheSet(CACHE_KEY_SYSTEM_INFO, freshSys, CACHE_TTL_SECONDS);
+
+    return {
+      parentFolderName: parentFolder.getName(),
+      parentFolderId: parentFolder.getId(),
+      peta_sesi: repairedReg,
+      senarai_sesi: repairedSesiList,
+      sesi_semasa: validSemasa,
+      repairedSessions: repairedSessions,
+      missingSheets: missingSheets,
+      missingFolders: missingFolders,
+      repairedGlobalKeys: repairedGlobalKeys,
+      message:
+        'Imbasan & pemulihan struktur sistem selesai (' +
+        Object.keys(repairedReg).length +
+        ' sesi dipetakan: ' +
+        (repairedSesiList.join(', ') || '-') +
+        ').',
+    };
+  } finally {
+    if (gotLock) {
+      try {
+        lock.releaseLock();
+      } catch (e) {}
+    }
+  }
+}
+
+// ==========================================
+// PENGURUSAN GURU
+// ==========================================
+
+function apiGetTeacherList(userInfoJsonOptional, sesi) {
+  return apiRelayOwnerOperation(
+    JSON.stringify({
+      operation: 'GET_TEACHER_LIST',
+      payload: { sesi: sesi || '' },
+    }),
+    userInfoJsonOptional,
+  );
+}
+
+function updateTeacherStatusBatchAsOwner_(payload) {
+  var updates = Array.isArray(payload) ? payload : (payload && Array.isArray(payload.updates) ? payload.updates : []);
   var colMap = {
     ia_pengesah_rph: 7,
     ia_pentadbir_sekolah: 8,
     ia_pengurus_nizom: 9,
+    ia_pelawat: 10,
     aktif: 12,
   };
 
-  var ss = getMasterSpreadsheet_(); // Use helper with permission error handling
   var sheet = getSheetByNameSafe_('SenaraiGuru');
   var data = sheet.getDataRange().getValues();
   var emailRowMap = {};
 
-  // Map email to row index (1-based because data includes header at 0, but sheet rows start at 1)
-  // data[i] corresponds to row i+1
   for (var i = 1; i < data.length; i++) {
-    emailRowMap[data[i][0]] = i + 1;
+    var rowEmail = String(data[i][0] || '').trim().toLowerCase();
+    if (rowEmail) emailRowMap[rowEmail] = i + 1;
   }
 
   var updateCount = 0;
-  var pengurusToAdd = {};
-  var pengurusToRemove = {};
+  var touchedEmails = {};
 
   updates.forEach(function (u) {
-    // Validate: item must have email and changes object
     if (!u || !u.email || !u.changes || typeof u.changes !== 'object') {
-      return; // Skip invalid items
+      return;
     }
-
-    var rowIndex = emailRowMap[u.email];
+    var cleanEmail = String(u.email || '').trim().toLowerCase();
+    var rowIndex = emailRowMap[cleanEmail];
     if (rowIndex) {
-      // Apply changes
       for (var key in u.changes) {
         if (colMap[key]) {
-          var val = u.changes[key] ? 'ya' : ''; // Convert boolean to "ya"/empty
+          var val = u.changes[key] ? 'ya' : '';
           sheet.getRange(rowIndex, colMap[key]).setValue(val);
           updateCount++;
-
-          if (key === 'ia_pengurus_nizom') {
-            if (u.changes[key]) {
-              pengurusToAdd[u.email] = true;
-              delete pengurusToRemove[u.email];
-            } else {
-              pengurusToRemove[u.email] = true;
-              delete pengurusToAdd[u.email];
-            }
-          }
+          touchedEmails[cleanEmail] = true;
         }
       }
     }
   });
 
-  var addList = Object.keys(pengurusToAdd);
-  var removeList = Object.keys(pengurusToRemove);
-
-  if (addList.length > 0 || removeList.length > 0) {
-    var mainFolder = ensureMainRphFolder();
-
-    addList.forEach(function (email) {
-      try {
-        mainFolder.addEditor(email);
-      } catch (e) {
-        // Ignore invalid email or permission errors to keep batch running
-      }
-    });
-
-    removeList.forEach(function (email) {
-      try {
-        mainFolder.removeEditor(email);
-      } catch (e) {
-        // Ignore if editor not found or permission errors
-      }
-    });
-  }
+  Object.keys(touchedEmails).forEach(function (em) {
+    try {
+      refreshUserInfoCache(em);
+    } catch (e) {}
+  });
 
   return { message: updateCount + ' status berjaya dikemaskini.' };
 }
@@ -386,35 +1557,44 @@ function apiUpdateTeacherStatusBatch(payloadJson) {
 }
 
 function generateInfrastructureBatchAsOwner_(payload) {
-  var emails = payload.emails; // Array of emails
+  var emails = payload && payload.emails;
+  var targetSesi = resolveValidSesi_((payload && payload.sesi) || getDefaultSesi_());
 
   if (!emails || !Array.isArray(emails) || emails.length === 0) {
     throw new Error('Tiada senarai emel diberikan.');
   }
 
-  var ss = getMasterSpreadsheet_(); // Use helper with permission error handling
   var sheet = getSheetByNameSafe_('SenaraiGuru');
   var data = sheet.getDataRange().getValues();
 
   var emailMap = {};
-  // Store data needed for generation: index, name, rowData
   data.forEach(function (r, i) {
-    if (i > 0) emailMap[r[0]] = { index: i + 1, name: r[1], row: r };
+    if (i > 0) {
+      var em = String(r[0] || '').trim().toLowerCase();
+      if (em) emailMap[em] = { index: i + 1, name: r[1], row: r };
+    }
   });
 
   var successCount = 0;
+  var results = [];
 
   emails.forEach(function (email) {
-    var teacherInfo = emailMap[email];
+    var cleanEmail = String(email || '').trim().toLowerCase();
+    var teacherInfo = emailMap[cleanEmail];
     if (teacherInfo) {
-      var result = ensureTeacherInfrastructure(email, teacherInfo.name, teacherInfo.index, teacherInfo.row);
+      var result = ensureTeacherInfrastructure(cleanEmail, teacherInfo.name, targetSesi);
       if (result.folderId && result.sheetId) {
         successCount++;
+        results.push({ email: cleanEmail, folderId: result.folderId, sheetId: result.sheetId });
       }
     }
   });
 
-  return { message: successCount + ' infrastruktur berjaya dijana/disahkan.' };
+  return {
+    sesi: targetSesi,
+    message: successCount + ' infrastruktur (' + targetSesi + ') berjaya dijana/disahkan.',
+    results: results,
+  };
 }
 
 function apiGenerateInfrastructureBatch(payloadJson) {
@@ -427,28 +1607,42 @@ function apiGenerateInfrastructureBatch(payloadJson) {
 }
 
 function registerTeacherAsOwner_(payload) {
-  var newEmail = payload.email.trim();
-  var newName = payload.name.trim();
+  var newEmail = String((payload && payload.email) || '').trim().toLowerCase();
+  var newName = String((payload && payload.name) || '').trim();
 
   if (!newEmail || !newName) throw new Error('Emel dan Nama wajib diisi.');
 
-  var ss = getMasterSpreadsheet_(); // Use helper with error handling
   var sheet = getSheetByNameSafe_('SenaraiGuru');
   var data = sheet.getDataRange().getValues();
 
   for (var i = 1; i < data.length; i++) {
-    if (data[i][0] == newEmail) {
+    if (String(data[i][0] || '').trim().toLowerCase() === newEmail) {
       throw new Error('Emel guru sudah wujud dalam sistem.');
     }
   }
 
-  var newRow = [newEmail, newName, 'Cikgu', 'Guru', 'Hai', '', '', '', '', '', 'cerah', 'ya', '', '', ''];
-
+  // 12 lajur rasmi (A-L)
+  var newRow = [newEmail, newName, 'Cikgu', 'Guru', 'Hai', '', '', '', '', '', 'cerah', 'ya'];
   sheet.appendRow(newRow);
-  var newRowIndex = sheet.getLastRow();
-  ensureTeacherInfrastructure(newEmail, newName, newRowIndex, newRow);
+  try {
+    refreshUserInfoCache(newEmail);
+  } catch (cErr) {}
 
-  return { message: 'Guru berjaya didaftarkan.' };
+  var infraResult = null;
+  var targetSesi = String((payload && payload.sesi) || '').trim();
+  var reg = getSesiRegistryMap_(false);
+  if (!targetSesi) {
+    targetSesi = getDefaultSesi_();
+  }
+  if (targetSesi && reg[targetSesi]) {
+    infraResult = ensureTeacherInfrastructure(newEmail, newName, targetSesi);
+  }
+
+  return {
+    message: 'Guru berjaya didaftarkan.',
+    sesi: targetSesi,
+    infra: infraResult,
+  };
 }
 
 function apiRegisterTeacher(payloadJson) {
@@ -470,14 +1664,37 @@ function apiUpdateTeacher(payloadJson) {
 }
 
 function deleteTeacherAsOwner_(payload) {
-  var ss = getMasterSpreadsheet_(); // Use helper with error handling
+  var targetEmail = String((payload && payload.email) || '').trim().toLowerCase();
+  var force = !!(payload && payload.force);
+  if (!targetEmail) throw new Error('Emel guru diperlukan.');
+
+  var reg = getSesiRegistryMap_(false);
+  var sessionsWithInfra = [];
+  Object.keys(reg).forEach(function (sKey) {
+    var gsMap = getSessionGsGuruMap_(sKey, false) || {};
+    if (gsMap[targetEmail] && (gsMap[targetEmail].s || gsMap[targetEmail].f)) {
+      sessionsWithInfra.push(sKey);
+    }
+  });
+
+  if (sessionsWithInfra.length > 0 && !force) {
+    throw new Error(
+      'Guru ini mempunyai rekod infrastruktur dalam sesi (' +
+        sessionsWithInfra.join(', ') +
+        '). Disyorkan nyahaktifkan medan "aktif" sahaja bagi mengekalkan rekod sejarah. Sahkan pemadaman paksa jika masih mahu membuang dari SenaraiGuru.',
+    );
+  }
+
   var sheet = getSheetByNameSafe_('SenaraiGuru');
   var data = sheet.getDataRange().getValues();
 
   for (var i = 1; i < data.length; i++) {
-    if (data[i][0] == payload.email) {
+    if (String(data[i][0] || '').trim().toLowerCase() === targetEmail) {
       sheet.deleteRow(i + 1);
-      return { message: 'Guru dipadam dari senarai.' };
+      try {
+        robustCacheInvalidate(getUserInfoCacheKey(targetEmail));
+      } catch (e) {}
+      return { message: 'Guru dipadam dari senarai sistem.' };
     }
   }
   throw new Error('Guru tidak dijumpai.');
@@ -493,77 +1710,87 @@ function apiDeleteTeacher(payloadJson) {
 }
 
 // ==========================================
-// INFRASTRUKTUR GURU
+// INFRASTRUKTUR GURU (MENGIKUT SESI)
 // ==========================================
 
-/**
- * 5. Pengurusan Infrastruktur Guru (Folder & Sheet Individu)
- * DIKEMASKINI: Memberi akses EDITOR kepada guru.
- */
-function ensureTeacherInfrastructure(email, name, rowIndex, rowData) {
+function ensureTeacherInfrastructure(email, name, sesi) {
   try {
-    var ss = SpreadsheetApp.getActiveSpreadsheet();
-    var sheetSenarai = ss.getSheetByName('SenaraiGuru');
-    var mainFolder = ensureMainRphFolder();
+    var cleanEmail = String(email || '').trim().toLowerCase();
+    var targetSesi = resolveValidSesi_(sesi || getDefaultSesi_());
+    var mainFolder = ensureMainRphFolder(targetSesi);
+    var ssSesi = getSessionSpreadsheet_(targetSesi);
 
-    // 2. Semak Folder & Sheet Guru
-    var teacherFolderId = rowData[13]; // Kolum N (Index 13)
-    var teacherSheetId = rowData[12]; // Kolum M (Index 12)
+    var shGsGuru = ssSesi.getSheetByName('SenaraiGSGuru');
+    if (!shGsGuru) {
+      shGsGuru = ssSesi.insertSheet('SenaraiGSGuru');
+      shGsGuru.appendRow(['emel_guru', 'id_gsheet_rph', 'id_gdrive_folder_rph', 'id_gcalendar_rph']);
+    }
 
-    // A. Setup Folder Guru
-    var teacherFolder;
+    var gsMap = getSessionGsGuruMap_(targetSesi, true) || {};
+    var existingEntry = gsMap[cleanEmail] || {};
+    var teacherFolderId = existingEntry.f || '';
+    var teacherSheetId = existingEntry.s || '';
+    var calendarId = existingEntry.c || '';
+
+    // A. Semak / Cipta Folder Guru
+    var teacherFolder = null;
     if (teacherFolderId) {
       try {
         teacherFolder = DriveApp.getFolderById(teacherFolderId);
+        if (teacherFolder.isTrashed && teacherFolder.isTrashed()) teacherFolder = null;
       } catch (e) {
         teacherFolder = null;
       }
     }
-
     if (!teacherFolder) {
-      var teacherFolderName = email;
-      teacherFolder = mainFolder.createFolder(teacherFolderName);
-      teacherFolder.setDescription(name);
-
-      // Share EDITOR Access
-      try {
-        teacherFolder.addEditor(email);
-      } catch (e) {
-        // Ignore if email is invalid or same as owner
+      var existingSub = mainFolder.getFoldersByName(cleanEmail);
+      while (existingSub.hasNext()) {
+        var cand = existingSub.next();
+        if (!cand.isTrashed || !cand.isTrashed()) {
+          teacherFolder = cand;
+          break;
+        }
       }
-
-      teacherFolderId = teacherFolder.getId();
-      sheetSenarai.getRange(rowIndex, 14).setValue(teacherFolderId); // Col N
     }
+    if (!teacherFolder) {
+      teacherFolder = mainFolder.createFolder(cleanEmail);
+      teacherFolder.setDescription(String(name || cleanEmail));
+    }
+    try {
+      teacherFolder.addEditor(cleanEmail);
+    } catch (e) {}
+    teacherFolderId = teacherFolder.getId();
 
-    // B. Setup Sheet Guru
-    var teacherSheet;
+    // B. Semak / Cipta Sheet Peribadi Guru
+    var teacherSheetFile = null;
     if (teacherSheetId) {
       try {
-        teacherSheet = DriveApp.getFileById(teacherSheetId); // Check data
+        teacherSheetFile = DriveApp.getFileById(teacherSheetId);
+        if (teacherSheetFile.isTrashed && teacherSheetFile.isTrashed()) teacherSheetFile = null;
       } catch (e) {
-        teacherSheet = null;
+        teacherSheetFile = null;
       }
     }
-
-    if (!teacherSheet) {
-      var sheetName = email + ',' + name;
+    if (!teacherSheetFile) {
+      var existingSheets = teacherFolder.getFilesByType(MimeType.GOOGLE_SHEETS);
+      while (existingSheets.hasNext()) {
+        var candSheet = existingSheets.next();
+        if ((!candSheet.isTrashed || !candSheet.isTrashed()) && candSheet.getName().toLowerCase().indexOf(cleanEmail) === 0) {
+          teacherSheetFile = candSheet;
+          break;
+        }
+      }
+    }
+    if (!teacherSheetFile) {
+      var sheetName = cleanEmail + ',' + (name || cleanEmail);
       var newSs = SpreadsheetApp.create(sheetName);
-      var newFile = DriveApp.getFileById(newSs.getId());
+      teacherSheetFile = DriveApp.getFileById(newSs.getId());
+      teacherSheetFile.moveTo(teacherFolder);
 
-      // Move to teacher folder
-      teacherFolder.addFile(newFile);
-      // Remove from root (optional, good practice to avoid clutter)
-      DriveApp.getRootFolder().removeFile(newFile);
-
-      // Share EDITOR Access
       try {
-        newFile.addEditor(email);
+        teacherSheetFile.addEditor(cleanEmail);
       } catch (e) {}
 
-      teacherSheetId = newSs.getId();
-      sheetSenarai.getRange(rowIndex, 13).setValue(teacherSheetId); // Col M
-      // Initialize Sheets
       var jSheet = newSs.insertSheet('JadualGuru');
       jSheet.appendRow([
         'id',
@@ -577,7 +1804,6 @@ function ensureTeacherInfrastructure(email, name, rowIndex, rowData) {
         'masa',
         'perkara_rph',
       ]);
-      // Delete default Sheet1
       var defaultSheet = newSs.getSheetByName('Sheet1');
       if (defaultSheet) newSs.deleteSheet(defaultSheet);
 
@@ -600,33 +1826,57 @@ function ensureTeacherInfrastructure(email, name, rowIndex, rowData) {
         'pbd',
       ]);
     }
+    teacherSheetId = teacherSheetFile.getId();
+
+    // C. Upsert ke Tabsheet SenaraiGSGuru & Cache
+    var gsValues = shGsGuru.getDataRange().getValues();
+    var targetRow = -1;
+    for (var i = 1; i < gsValues.length; i++) {
+      if (String(gsValues[i][0] || '').trim().toLowerCase() === cleanEmail) {
+        targetRow = i + 1;
+        if (!calendarId) calendarId = String(gsValues[i][3] || '').trim();
+        break;
+      }
+    }
+    if (targetRow !== -1) {
+      shGsGuru.getRange(targetRow, 1, 1, 4).setValues([[cleanEmail, teacherSheetId, teacherFolderId, calendarId]]);
+    } else {
+      shGsGuru.appendRow([cleanEmail, teacherSheetId, teacherFolderId, calendarId]);
+    }
+
+    gsMap[cleanEmail] = { s: teacherSheetId, f: teacherFolderId, c: calendarId };
+    saveSessionGsGuruMap_(targetSesi, gsMap);
 
     return {
       folderId: teacherFolderId,
       sheetId: teacherSheetId,
+      sesi: targetSesi,
     };
   } catch (e) {
     console.error('Error in ensureTeacherInfrastructure: ' + e.message);
-    return { folderId: '', sheetId: '' }; // Fail gracefully
+    return { folderId: '', sheetId: '' };
   }
 }
 
 // ==========================================
-// TAKWIM & CUTI
+// TAKWIM & CUTI (MENGIKUT SESI)
 // ==========================================
 
-function ensureKalendarDates() {
-  var info = getSchoolInfo();
-  if (!info.start_date || !info.last_day) return;
+function ensureKalendarDates(sesi) {
+  var targetSesi = resolveValidSesi_(sesi || getDefaultSesi_());
+  var info = getSessionInfo(targetSesi, true);
+  if (!info || !info.tarikh_mula_persekolahan || !info.tarikh_akhir_persekolahan) return;
 
-  var start = new Date(info.start_date);
-  var end = new Date(info.last_day);
-  var sheet = getSheetByNameSafe_('KalendarCuti'); // Use helper with permission error handling
+  var start = parseYmdToDate_(info.tarikh_mula_persekolahan);
+  var end = parseYmdToDate_(info.tarikh_akhir_persekolahan);
+  if (!start || !end) return;
+
+  var sheet = getSheetByNameSafe_('KalendarCuti', targetSesi);
 
   var lastRow = sheet.getLastRow();
   var existingMap = {};
   if (lastRow > 1) {
-    var data = sheet.getRange('C2:E' + lastRow).getValues();
+    var data = sheet.getRange(2, 3, lastRow - 1, 3).getValues();
     data.forEach(function (r) {
       if (r[0] instanceof Date) {
         existingMap[formatDateYMD(r[0])] = { desc: r[1], replace: r[2] };
@@ -644,55 +1894,62 @@ function ensureKalendarDates() {
     var label = curr.getFullYear() + '-' + (curr.getMonth() + 1);
 
     newRows.push([
-      label, // A
-      dayName, // B
-      new Date(curr), // C
-      existing.desc, // D
-      existing.replace, // E
+      label,
+      dayName,
+      new Date(curr),
+      existing.desc,
+      existing.replace,
     ]);
 
     curr.setDate(curr.getDate() + 1);
   }
 
   if (newRows.length > 0) {
-    if (lastRow > 1) sheet.getRange('A2:E' + lastRow).clearContent();
+    if (lastRow > 1) sheet.getRange(2, 1, lastRow - 1, 5).clearContent();
     sheet.getRange(2, 1, newRows.length, 5).setValues(newRows);
+    if (lastRow > 1 + newRows.length) {
+      sheet.deleteRows(2 + newRows.length, lastRow - (1 + newRows.length));
+    }
   }
 }
 
-function apiGetCutiList() {
+function apiGetCutiList(userInfoJsonOptional, sesi) {
   return apiRelayOwnerOperation(
     JSON.stringify({
       operation: 'GET_CUTI_LIST',
-      payload: {},
+      payload: { sesi: sesi || '' },
     }),
+    userInfoJsonOptional,
   );
 }
 
-function saveCutiAsOwner_(sets) {
+function saveCutiAsOwner_(payload, sesiParam) {
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(30000)) throw new Error('Sistem sibuk.');
 
   try {
-    // 1. Ensure Dates
-    ensureKalendarDates();
+    var sets = Array.isArray(payload) ? payload : (payload && Array.isArray(payload.sets) ? payload.sets : []);
+    var targetSesi = resolveValidSesi_(sesiParam || (payload && payload.sesi) || getDefaultSesi_());
 
-    var sheet = getSheetByNameSafe_('KalendarCuti'); // Use helper with permission error handling
-    var data = sheet.getRange('C2:E' + sheet.getLastRow()).getValues();
-    var updates = data.map(function (r) {
+    ensureKalendarDates(targetSesi);
+
+    var sheet = getSheetByNameSafe_('KalendarCuti', targetSesi);
+    if (sheet.getLastRow() <= 1) {
+      return { message: 'Tiada julat tarikh persekolahan untuk sesi ' + targetSesi + '.' };
+    }
+    var data = sheet.getRange(2, 3, sheet.getLastRow() - 1, 3).getValues();
+    var updates = data.map(function () {
       return ['', ''];
-    }); // Init D, E updates as empty
+    });
 
-    // Map Date -> Index
     var dateMap = {};
     data.forEach(function (r, i) {
       if (r[0] instanceof Date) dateMap[formatDateYMD(r[0])] = i;
     });
 
-    // 2. Apply Sets
     sets.forEach(function (s) {
-      var start = new Date(s.startDate);
-      var end = s.endDate ? new Date(s.endDate) : new Date(s.startDate);
+      var start = parseYmdToDate_(s.startDate) || new Date(s.startDate);
+      var end = s.endDate ? (parseYmdToDate_(s.endDate) || new Date(s.endDate)) : start;
 
       var curr = new Date(start);
       while (curr <= end) {
@@ -708,15 +1965,15 @@ function saveCutiAsOwner_(sets) {
       }
     });
 
-    // 3. Write updates to D:E
     if (updates.length > 0) {
       sheet.getRange(2, 4, updates.length, 2).setValues(updates);
     }
 
-    // 4. Process Weeks & Cache
-    processCalendarWeeks();
+    var weeks = generateCalendarWeeks(true, targetSesi);
+    sessionCacheSet_(CACHE_KEY_CALENDAR_WEEKS, targetSesi, weeks, CACHE_TTL_SECONDS);
+    sessionCacheSet_(CACHE_KEY_REPLACEMENT_DAYS, targetSesi, loadReplacementDaysFromSheet(targetSesi), CACHE_TTL_SECONDS);
+    sessionCacheSet_(CACHE_KEY_CUTI_LIST, targetSesi, sets, CACHE_TTL_SECONDS);
 
-    // 5. Setup Daily Cache Refresh Trigger if needed
     var triggers = ScriptApp.getProjectTriggers();
     var found = false;
     for (var i = 0; i < triggers.length; i++) {
@@ -729,80 +1986,65 @@ function saveCutiAsOwner_(sets) {
       ScriptApp.newTrigger('dailyCacheRefresh').timeBased().everyDays(1).atHour(6).create();
     }
 
-    return { message: 'Cuti disimpan & Takwim dikemaskini.' };
+    return { sesi: targetSesi, message: 'Cuti (' + targetSesi + ') disimpan & Takwim dikemaskini.' };
   } finally {
     lock.releaseLock();
   }
 }
 
-function apiSimpanCuti(payloadJson) {
+function apiSimpanCuti(payloadJson, sesi) {
+  var parsed = typeof payloadJson === 'string' ? JSON.parse(payloadJson) : payloadJson;
+  var reqPayload = Array.isArray(parsed) ? { sets: parsed, sesi: sesi || '' } : parsed;
+  if (sesi && !reqPayload.sesi) reqPayload.sesi = sesi;
   return apiRelayOwnerOperation(
     JSON.stringify({
       operation: 'SAVE_CUTI',
-      payload: typeof payloadJson === 'string' ? JSON.parse(payloadJson) : payloadJson,
+      payload: reqPayload,
     }),
   );
 }
 
 // ==========================================
-// TETAPAN AI (GEMINI)
+// TETAPAN AI (GEMINI & AIPrompt)
 // ==========================================
 
 var AI_PROMPT_PROP_GENERATE = 'AI_PROMPT_GENERATE';
 var AI_PROMPT_PROP_TRANSLATE = 'AI_PROMPT_TRANSLATE';
 var AI_PROMPT_PROP_MERGE = 'AI_PROMPT_MERGE';
+var AI_PROMPT_PROP_PANITIA_PERKARA = 'AI_PROMPT_PANITIA_PERKARA';
 
-/**
- * Helper: Dapatkan atau cipta sheet AIPrompt
- */
 function getSheetAIPrompt() {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var ss = getSystemSpreadsheet_();
   var sheet = ss.getSheetByName('AIPrompt');
 
   if (!sheet) {
-    // Cipta sheet baru jika belum wujud
     sheet = ss.insertSheet('AIPrompt');
-
-    // Setup header dan struktur
-    sheet.getRange('A1').setValue('Function');
-    sheet.getRange('B1').setValue('Prompt Tambahan');
-
-    // Setup rows untuk setiap function
+    sheet.getRange('A1').setValue('Fungsi');
+    sheet.getRange('B1').setValue('Maklumat Tambahan untuk AI');
     sheet.getRange('A2').setValue('handleGenerateAI');
     sheet.getRange('A3').setValue('handleTranslateDay');
     sheet.getRange('A4').setValue('handleMergeProcess');
-
-    // Freeze header row
+    sheet.getRange('A5').setValue('PANITIA_PROCESS_PERKARA_JSON');
     sheet.setFrozenRows(1);
-
-    // Format cells
-    sheet.setColumnWidth(1, 200);
+    sheet.setColumnWidth(1, 240);
     sheet.setColumnWidth(2, 600);
     sheet.getRange('A1:B1').setFontWeight('bold').setBackground('#4f46e5').setFontColor('#ffffff');
-    sheet.getRange('A2:A4').setFontWeight('bold').setBackground('#f1f5f9');
+    sheet.getRange('A2:A5').setFontWeight('bold').setBackground('#f1f5f9');
   }
 
   return sheet;
 }
 
-/**
- * API: Dapatkan tetapan AI (GEMINI_API_KEYS)
- * ADMIN ONLY
- */
-function apiGetAISettings() {
+function apiGetAISettings(userInfoJsonOptional) {
   return apiRelayOwnerOperation(
     JSON.stringify({
       operation: 'GET_AI_SETTINGS',
       payload: {},
     }),
+    userInfoJsonOptional,
   );
 }
 
-/**
- * API: Simpan tetapan AI (GEMINI_API_KEYS dan AI Prompts)
- * Menerima array of API keys atau newline-separated string
- * ADMIN ONLY
- */
 function saveAISettingsAsOwner_(payload) {
   var keysInput = payload.apiKeys;
   var keys = [];
@@ -830,18 +2072,28 @@ function saveAISettingsAsOwner_(payload) {
     throw new Error('Sila masukkan sekurang-kurangnya satu API Key.');
   }
 
+  var pGen = String(payload.promptGenerate || '');
+  var pTrans = String(payload.promptTranslate || '');
+  var pMerge = String(payload.promptMerge || '');
+  var pPanitia = String(payload.promptPanitia || '');
+
   var props = PropertiesService.getScriptProperties();
   props.setProperty('GEMINI_API_KEYS', JSON.stringify(keys));
   props.setProperty('CURRENT_KEY_INDEX', '0');
-  props.setProperty(AI_PROMPT_PROP_GENERATE, String(payload.promptGenerate || ''));
-  props.setProperty(AI_PROMPT_PROP_TRANSLATE, String(payload.promptTranslate || ''));
-  props.setProperty(AI_PROMPT_PROP_MERGE, String(payload.promptMerge || ''));
+  props.setProperty(AI_PROMPT_PROP_GENERATE, pGen);
+  props.setProperty(AI_PROMPT_PROP_TRANSLATE, pTrans);
+  props.setProperty(AI_PROMPT_PROP_MERGE, pMerge);
+  props.setProperty(AI_PROMPT_PROP_PANITIA_PERKARA, pPanitia);
 
   try {
     var sheet = getSheetAIPrompt();
-    sheet.getRange('B2').setValue(payload.promptGenerate || '');
-    sheet.getRange('B3').setValue(payload.promptTranslate || '');
-    sheet.getRange('B4').setValue(payload.promptMerge || '');
+    writeKeyValueSheet_(sheet, {
+      Fungsi: 'Maklumat Tambahan untuk AI',
+      handleGenerateAI: pGen,
+      handleTranslateDay: pTrans,
+      handleMergeProcess: pMerge,
+      PANITIA_PROCESS_PERKARA_JSON: pPanitia,
+    });
   } catch (sheetWriteErr) {}
 
   return { message: keys.length + ' API Key Gemini dan prompt tambahan berjaya disimpan.' };
@@ -860,121 +2112,112 @@ function apiSaveAISettings(payloadJson) {
 // AUDIT & SYNC PERMISSIONS
 // ==========================================
 
-/**
- * Audit guru permissions dan sync dengan Container Sheet
- * - Baca semua guru dari SenaraiGuru
- * - Identify guru yang patut ada akses (ia_pengesah_rph/ia_pentadbir_sekolah/ia_pengurus_nizom = ya)
- * - addEditor untuk guru yang layak
- * - removeEditor untuk guru yang tidak layak
- * - Return audit report
- * ADMIN ONLY
- */
-function auditAndSyncPermissionsAsOwner_() {
-  var ss = getMasterSpreadsheet_(); // Use helper with permission error handling
+function auditAndSyncPermissionsAsOwner_(sesi) {
+  var targetSesi = resolveValidSesi_(sesi || getDefaultSesi_());
   var sheet = getSheetByNameSafe_('SenaraiGuru');
   var data = sheet.getDataRange().getValues();
 
-  // Get container sheets
-  var containerSheetJadual = getContainerSheetJadual();
-  var containerSheetRPH = getContainerSheetRPH();
+  var containerSheetJadual = getContainerSheetJadual(targetSesi);
+  var containerSheetRPH = getContainerSheetRPH(targetSesi);
 
   if (!containerSheetJadual || !containerSheetRPH) {
     return {
       success: false,
       data: null,
-      error: 'Container sheets tidak dijumpai. Sila pastikan sistem telah dikonfigurasi dengan betul.',
+      error: 'Sheet sesi tidak dijumpai untuk sesi ' + targetSesi + '.',
     };
   }
 
-  var ssJadual = containerSheetJadual.getParent();
-  var ssRPH = containerSheetRPH.getParent();
-
-  var shouldHaveAccess = [];
-  var shouldNotHaveAccess = [];
-  var allEmails = [];
-
-  // Semua mutasi Sheet Utama kini mesti melalui owner relay.
-  // Maka tiada lagi guru biasa/pengesah/pentadbir/pengurus yang perlu menjadi editor spreadsheet utama.
-  for (var i = 1; i < data.length; i++) {
-    var r = data[i];
-    var email = r[0];
-
-    if (!email) continue;
-    allEmails.push(email);
-    shouldNotHaveAccess.push(email);
-  }
-
-  var addedCount = 0;
-  var removedCount = 0;
-  var errors = [];
-
-  shouldNotHaveAccess.forEach(function (email) {
-    try {
-      ssJadual.removeEditor(email);
-      ssRPH.removeEditor(email);
-      removedCount++;
-    } catch (e) {
-      // Ignore errors for removeEditor (user might not be editor already)
-    }
-  });
-
-  return {
-    message:
-      'Audit selesai. Tiada guru diberi editor pada Sheet Utama; ' +
-      removedCount +
-      ' editor telah dinyahakses atau disahkan.',
-    report: {
-      totalTeachers: allEmails.length,
-      shouldHaveAccess: shouldHaveAccess.length,
-      shouldNotHaveAccess: shouldNotHaveAccess.length,
-      addedCount: addedCount,
-      removedCount: removedCount,
-      errors: errors,
-    },
-  };
-}
-
-/**
- * Audit perkongsian Sheet peribadi guru.
- * Polisi:
- * - Setiap sheet peribadi mesti berkongsi Editor kepada emel guru tersebut.
- * - Editor lain akan dibuang (kecuali owner/akaun semasa).
- *
- * Admin/Pengurus only.
- */
-function auditTeacherPrivateSheetSharingAsOwner_() {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var sheet = ss.getSheetByName('SenaraiGuru');
-  if (!sheet) {
-    throw new Error('Sheet SenaraiGuru tidak dijumpai.');
-  }
-
-  var data = sheet.getDataRange().getValues();
+  var ssSesi = containerSheetJadual.getParent();
+  var ssSys = getSystemSpreadsheet_();
   var ownerEmail = String(Session.getEffectiveUser().getEmail() || '')
     .trim()
     .toLowerCase();
 
+  var buildEditorSet = function (ssObj) {
+    var set = {};
+    try {
+      ssObj.getEditors().forEach(function (u) {
+        var em = String(u.getEmail() || '').trim().toLowerCase();
+        if (em) set[em] = true;
+      });
+    } catch (e) {}
+    return set;
+  };
+
+  var sesiEditors = buildEditorSet(ssSesi);
+  var sysEditors = buildEditorSet(ssSys);
+
+  var removedCount = 0;
+  var allEmails = [];
+
+  for (var i = 1; i < data.length; i++) {
+    var email = String(data[i][0] || '').trim().toLowerCase();
+    if (!email) continue;
+    allEmails.push(email);
+    if (ownerEmail && email === ownerEmail) continue;
+
+    if (sesiEditors[email]) {
+      try {
+        ssSesi.removeEditor(email);
+        removedCount++;
+      } catch (e) {}
+    }
+    if (sysEditors[email]) {
+      try {
+        ssSys.removeEditor(email);
+      } catch (e2) {}
+    }
+  }
+
+  return {
+    message:
+      'Audit selesai (' +
+      targetSesi +
+      '). Tiada guru diberi editor pada Sheet Sistem/Sesi; ' +
+      removedCount +
+      ' editor telah dinyahakses atau disahkan.',
+    report: {
+      sesi: targetSesi,
+      totalTeachers: allEmails.length,
+      removedCount: removedCount,
+      errors: [],
+    },
+  };
+}
+
+function auditTeacherPrivateSheetSharingAsOwner_(sesi, options) {
+  var opts = options && typeof options === 'object' ? options : {};
+  var targetSesi = resolveValidSesi_(sesi || getDefaultSesi_());
+  var gsMap = getSessionGsGuruMap_(targetSesi, true) || {};
+  var emails = Object.keys(gsMap);
+  var ownerEmail = String(Session.getEffectiveUser().getEmail() || '')
+    .trim()
+    .toLowerCase();
+  var maxDurationMs = Number(opts.maxDurationMs) > 0 ? Number(opts.maxDurationMs) : 240000;
+  var startMs = Date.now();
+
   var report = {
-    totalTeachers: 0,
+    sesi: targetSesi,
+    totalTeachers: emails.length,
     processedSheets: 0,
     skippedNoSheetId: 0,
     addedTeacherEditor: 0,
     removedOtherEditors: 0,
+    partial: false,
+    remainingCount: 0,
     errors: [],
   };
 
-  for (var i = 1; i < data.length; i++) {
-    var row = data[i];
-    var teacherEmail = String(row[0] || '')
-      .trim()
-      .toLowerCase();
-    var privateSheetId = String(row[12] || '').trim();
-
-    if (!teacherEmail) {
-      continue;
+  for (var i = 0; i < emails.length; i++) {
+    if (Date.now() - startMs >= maxDurationMs) {
+      report.partial = true;
+      report.remainingCount = emails.length - i;
+      break;
     }
 
-    report.totalTeachers++;
+    var teacherEmail = emails[i];
+    var privateSheetId = String((gsMap[teacherEmail] && gsMap[teacherEmail].s) || '').trim();
 
     if (!privateSheetId) {
       report.skippedNoSheetId++;
@@ -982,35 +2225,23 @@ function auditTeacherPrivateSheetSharingAsOwner_() {
     }
 
     try {
-      var teacherSs = SpreadsheetApp.openById(privateSheetId);
-      var editorEmails = teacherSs.getEditors().map(function (user) {
-        return String(user.getEmail() || '')
-          .trim()
-          .toLowerCase();
+      var teacherFile = DriveApp.getFileById(privateSheetId);
+      var editorEmails = teacherFile.getEditors().map(function (user) {
+        return String(user.getEmail() || '').trim().toLowerCase();
       });
 
-      var hasTeacherEditor = editorEmails.indexOf(teacherEmail) !== -1;
-      if (!hasTeacherEditor) {
-        teacherSs.addEditor(teacherEmail);
+      if (editorEmails.indexOf(teacherEmail) === -1) {
+        teacherFile.addEditor(teacherEmail);
         report.addedTeacherEditor++;
       }
 
       for (var e = 0; e < editorEmails.length; e++) {
         var editorEmail = editorEmails[e];
-        if (!editorEmail) {
+        if (!editorEmail || editorEmail === teacherEmail || (ownerEmail && editorEmail === ownerEmail)) {
           continue;
         }
-
-        if (editorEmail === teacherEmail) {
-          continue;
-        }
-
-        if (ownerEmail && editorEmail === ownerEmail) {
-          continue;
-        }
-
         try {
-          teacherSs.removeEditor(editorEmail);
+          teacherFile.removeEditor(editorEmail);
           report.removedOtherEditors++;
         } catch (removeErr) {
           report.errors.push({
@@ -1028,7 +2259,7 @@ function auditTeacherPrivateSheetSharingAsOwner_() {
       report.errors.push({
         email: teacherEmail,
         sheetId: privateSheetId,
-        action: 'openSheet',
+        action: 'getFileById',
         error: openErr.message,
       });
     }
@@ -1036,7 +2267,10 @@ function auditTeacherPrivateSheetSharingAsOwner_() {
 
   return {
     message:
-      'Audit share Sheet peribadi selesai. ' +
+      'Audit share Sheet peribadi (' +
+      targetSesi +
+      ') ' +
+      (report.partial ? 'berhenti awal mengikut had masa (' + report.remainingCount + ' guru berbaki). ' : 'selesai. ') +
       report.processedSheets +
       ' sheet diproses, ' +
       report.addedTeacherEditor +
@@ -1047,11 +2281,20 @@ function auditTeacherPrivateSheetSharingAsOwner_() {
   };
 }
 
-function apiAuditAndSyncPermissions() {
+function apiAuditAndSyncPermissions(sesi) {
   return apiRelayOwnerOperation(
     JSON.stringify({
       operation: 'AUDIT_SYNC_PERMISSIONS',
-      payload: {},
+      payload: { sesi: sesi || '' },
+    }),
+  );
+}
+
+function apiAuditTeacherPrivateSheetSharing(sesi) {
+  return apiRelayOwnerOperation(
+    JSON.stringify({
+      operation: 'AUDIT_PRIVATE_SHEETS_SHARING',
+      payload: { sesi: sesi || '' },
     }),
   );
 }

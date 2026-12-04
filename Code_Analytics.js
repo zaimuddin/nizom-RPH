@@ -80,20 +80,22 @@ function trackAnalyticsEvent(eventType, count) {
  * API: Statistik dan skor gamifikasi peribadi pengguna semasa.
  * Digunakan oleh index.html dan RPH_Rekod.html.
  */
-function apiGetPersonalAnalytics() {
+function apiGetPersonalAnalytics(sesi) {
   try {
     var email = Session.getActiveUser().getEmail();
+    var targetSesi = getActiveSesiForUser_(sesi);
     var userInfo = getUserInfoLightweight();
     if (!userInfo || !userInfo.authorized) {
       return { success: false, error: 'Akses ditolak.' };
     }
 
-    var weeklyStats = computeWeeklyRPHStats_(email);
+    var weeklyStats = computeWeeklyRPHStats_(email, targetSesi);
     var usageStats = getUserUsageStats_(7);
     var gameScore = computeGamificationScore_(weeklyStats, usageStats);
 
     return {
       success: true,
+      sesi: targetSesi,
       weeklyStats: weeklyStats,
       usageStats: usageStats,
       score: gameScore,
@@ -108,21 +110,23 @@ function apiGetPersonalAnalytics() {
  * API: Statistik ringkas untuk Papan Pemuka (index.html).
  * Mengembalikan data peribadi + data sekolah bagi peranan istimewa.
  */
-function apiGetDashboardStats() {
+function apiGetDashboardStats(sesi) {
   try {
     var email = Session.getActiveUser().getEmail();
+    var targetSesi = getActiveSesiForUser_(sesi);
     var userInfo = getUserInfoLightweight();
     if (!userInfo || !userInfo.authorized) {
       return { success: false, error: 'Akses ditolak.' };
     }
 
-    var weeklyStats = computeWeeklyRPHStats_(email);
+    var weeklyStats = computeWeeklyRPHStats_(email, targetSesi);
     var usageStats = getUserUsageStats_(7);
     var gameScore = computeGamificationScore_(weeklyStats, usageStats);
     var current = weeklyStats.currentWeek || {};
 
     var result = {
       success: true,
+      sesi: targetSesi,
       personal: {
         rphCompleted: current.submitted || 0,
         rphExpected: current.expected || 0,
@@ -138,11 +142,11 @@ function apiGetDashboardStats() {
     result.actionHint = buildWeeklyActionHint_(result.personal, usageStats);
     result.achievementCard = buildAchievementCard_(gameScore, result.personal);
 
-    // Data sekolah hanya untuk peranan pentadbir/pengesah/pengurus
-    var canSeeSchool = !!(userInfo.ia_pengesah_rph || userInfo.ia_pentadbir_sekolah || userInfo.ia_pengurus_nizom);
+    // Data sekolah untuk pengesah/pentadbir/pengurus/pelawat
+    var canSeeSchool = !!(userInfo.ia_pengesah_rph || userInfo.ia_pentadbir_sekolah || userInfo.ia_pengurus_nizom || userInfo.ia_pelawat);
 
     if (canSeeSchool) {
-      var cacheKey = ANALYTICS_SCHOOL_PREFIX + getCurrentWeekKey_();
+      var cacheKey = ANALYTICS_SCHOOL_PREFIX + targetSesi + '_' + getCurrentWeekKey_();
       var cached = PropertiesService.getScriptProperties().getProperty(cacheKey);
       if (cached) {
         try {
@@ -165,40 +169,53 @@ function apiGetDashboardStats() {
 
 /**
  * API: Statistik sekolah dan leaderboard terhad.
- * Hanya boleh diakses oleh ia_pengesah_rph, ia_pentadbir_sekolah, ia_pengurus_nizom.
+ * Hanya boleh diakses oleh ia_pengesah_rph, ia_pentadbir_sekolah, ia_pengurus_nizom, ia_pelawat.
  */
-function apiGetSchoolAnalytics() {
+function apiGetSchoolAnalytics(sesi) {
   try {
     var userInfo = getUserInfoLightweight();
     if (!userInfo || !userInfo.authorized) {
       return { success: false, error: 'Akses ditolak.' };
     }
 
-    var canSeeSchool = !!(userInfo.ia_pengesah_rph || userInfo.ia_pentadbir_sekolah || userInfo.ia_pengurus_nizom);
+    var canSeeSchool = !!(userInfo.ia_pengesah_rph || userInfo.ia_pentadbir_sekolah || userInfo.ia_pengurus_nizom || userInfo.ia_pelawat);
 
     if (!canSeeSchool) {
       return {
         success: false,
-        error: 'Akses terhad. Hanya Pengesah RPH, Pentadbir Sekolah, atau Pengurus Nizom dibenarkan.',
+        error: 'Akses terhad. Hanya Pengesah RPH, Pentadbir Sekolah, Pengurus nizom, atau Pelawat dibenarkan.',
       };
     }
 
-    var cacheKey = ANALYTICS_SCHOOL_PREFIX + getCurrentWeekKey_();
+    var targetSesi = getActiveSesiForUser_(sesi);
+    var cacheKey = ANALYTICS_SCHOOL_PREFIX + targetSesi + '_' + getCurrentWeekKey_();
     var cached = PropertiesService.getScriptProperties().getProperty(cacheKey);
     if (cached) {
       try {
-        return { success: true, data: JSON.parse(cached), source: 'cache' };
+        return { success: true, sesi: targetSesi, data: JSON.parse(cached), source: 'cache' };
       } catch (e) {}
     }
 
-    var summary = computeSchoolSummary_();
+    if (typeof apiRelayOwnerOperation === 'function') {
+      var relayResponse = apiRelayOwnerOperation(
+        JSON.stringify({
+          operation: 'GET_SCHOOL_ANALYTICS',
+          payload: { sesi: targetSesi },
+        }),
+      );
+      if (relayResponse && relayResponse.success && relayResponse.data) {
+        return { success: true, sesi: targetSesi, data: relayResponse.data, source: 'relay' };
+      }
+    }
+
+    var summary = computeSchoolSummary_(targetSesi);
     try {
       PropertiesService.getScriptProperties().setProperty(cacheKey, JSON.stringify(summary));
     } catch (e) {
       Logger.log('apiGetSchoolAnalytics: gagal cache — ' + e.message);
     }
 
-    return { success: true, data: summary, source: 'fresh' };
+    return { success: true, sesi: targetSesi, data: summary, source: 'fresh' };
   } catch (e) {
     Logger.log('apiGetSchoolAnalytics error: ' + e.message);
     return { success: false, error: e.message };
@@ -210,13 +227,12 @@ function apiGetSchoolAnalytics() {
 // ==========================================
 
 /**
- * Kira statistik mingguan RPH guru dari sheet peribadi.
- * Ini sumber autoriti untuk kadar pematuhan.
- * @param {string} email
- * @returns {object}
+ * Kira statistik mingguan RPH guru dari sheet peribadi mengikut sesi.
  */
-function computeWeeklyRPHStats_(email) {
+function computeWeeklyRPHStats_(email, sesi) {
+  var targetSesi = getActiveSesiForUser_(sesi);
   var stats = {
+    sesi: targetSesi,
     currentWeek: {
       weekValue: '',
       weekLabel: '',
@@ -233,30 +249,36 @@ function computeWeeklyRPHStats_(email) {
   };
 
   try {
-    var weeks = processCalendarWeeks(false);
+    var weeks = processCalendarWeeks(false, true, targetSesi);
     if (!weeks || weeks.length === 0) return stats;
 
-    var today = new Date();
-    today.setHours(12, 0, 0, 0);
-
+    var sessionMeta = typeof getSessionWeekTimingMeta_ === 'function' ? getSessionWeekTimingMeta_(targetSesi, weeks) : { isCurrent: true };
+    var defaultWeekObj = typeof resolveDefaultWeekForSession_ === 'function' ? resolveDefaultWeekForSession_(weeks, sessionMeta) : null;
     var currentIdx = -1;
-    for (var i = 0; i < weeks.length; i++) {
-      var ws = new Date(weeks[i].startDate || weeks[i].weekStart);
-      ws.setHours(0, 0, 0, 0);
-      var we = new Date(weeks[i].endDate || weeks[i].weekEnd);
-      we.setHours(23, 59, 59, 999);
-      if (today >= ws && today <= we) {
-        currentIdx = i;
-        break;
+    if (defaultWeekObj) {
+      currentIdx = weeks.findIndex(function (w) { return w.value === defaultWeekObj.value; });
+    }
+    if (currentIdx === -1) {
+      var today = new Date();
+      today.setHours(12, 0, 0, 0);
+      for (var i = 0; i < weeks.length; i++) {
+        var ws = new Date(weeks[i].startDate || weeks[i].weekStart);
+        ws.setHours(0, 0, 0, 0);
+        var we = new Date(weeks[i].endDate || weeks[i].weekEnd);
+        we.setHours(23, 59, 59, 999);
+        if (today >= ws && today <= we) {
+          currentIdx = i;
+          break;
+        }
       }
     }
 
     if (currentIdx === -1) return stats;
 
-    // Load private sheets
+    // Load private sheets bagi sesi
     var sheetRPH;
     try {
-      sheetRPH = getTeacherSheetRPH(email);
+      sheetRPH = getTeacherSheetRPH(email, targetSesi);
     } catch (e) {
       sheetRPH = null;
     }
@@ -265,7 +287,7 @@ function computeWeeklyRPHStats_(email) {
 
     var sheetJadual;
     try {
-      sheetJadual = getTeacherSheetJadual(email);
+      sheetJadual = getTeacherSheetJadual(email, targetSesi);
     } catch (e) {
       sheetJadual = null;
     }
@@ -735,8 +757,10 @@ function getCurrentBadgeFloor_(score) {
  * MESTI dijalankan sebagai Owner (Time Trigger).
  * @returns {object}
  */
-function computeSchoolSummary_() {
+function computeSchoolSummary_(sesi) {
+  var targetSesi = resolveValidSesi_(sesi || getDefaultSesi_());
   var summary = {
+    sesi: targetSesi,
     computedAt: new Date().toISOString(),
     weekKey: getCurrentWeekKey_(),
     currentWeekStats: {
@@ -750,21 +774,14 @@ function computeSchoolSummary_() {
   };
 
   try {
-    var sheetId = PropertiesService.getScriptProperties().getProperty('ID_SHEET_RPH');
-    if (!sheetId) {
-      if (DEBUG_LOGS_ENABLED) {
-        Logger.log('computeSchoolSummary_: ID_SHEET_RPH tiada dalam ScriptProperties');
-      }
-      return summary;
-    }
-
-    var ss = SpreadsheetApp.openById(sheetId);
-    var sheetRPH = ss.getSheetByName('RPH');
-    var sheetGuru = ss.getSheetByName('SenaraiGuru');
+    var ssSystem = getSystemSpreadsheet_();
+    var sheetGuru = ssSystem ? ssSystem.getSheetByName('SenaraiGuru') : null;
+    var ssSession = getSessionSpreadsheet_(targetSesi);
+    var sheetRPH = ssSession ? ssSession.getSheetByName('RPH') : null;
 
     if (!sheetRPH || !sheetGuru) {
       if (DEBUG_LOGS_ENABLED) {
-        Logger.log('computeSchoolSummary_: Sheet RPH atau SenaraiGuru tidak dijumpai');
+        Logger.log('computeSchoolSummary_: Sheet RPH (' + targetSesi + ') atau SenaraiGuru tidak dijumpai');
       }
       return summary;
     }
@@ -772,23 +789,11 @@ function computeSchoolSummary_() {
     var guruData = sheetGuru.getDataRange().getValues().slice(1);
     var rphData = sheetRPH.getDataRange().getValues().slice(1);
 
-    // Sempadan minggu semasa
-    var weeks = processCalendarWeeks(false);
-    var today = new Date();
-    today.setHours(12, 0, 0, 0);
-    var currentWeek = null;
-
-    for (var i = 0; i < weeks.length; i++) {
-      var ws = new Date(weeks[i].startDate || weeks[i].weekStart);
-      ws.setHours(0, 0, 0, 0);
-      var we = new Date(weeks[i].endDate || weeks[i].weekEnd);
-      we.setHours(23, 59, 59, 999);
-      if (today >= ws && today <= we) {
-        currentWeek = weeks[i];
-        break;
-      }
-    }
-
+    // Sempadan minggu lalai sesi
+    var weeks = processCalendarWeeks(false, true, targetSesi);
+    if (!weeks || weeks.length === 0) return summary;
+    var sessionMeta = typeof getSessionWeekTimingMeta_ === 'function' ? getSessionWeekTimingMeta_(targetSesi, weeks) : null;
+    var currentWeek = typeof resolveDefaultWeekForSession_ === 'function' ? resolveDefaultWeekForSession_(weeks, sessionMeta) : null;
     if (!currentWeek) return summary;
 
     var wStart = new Date(currentWeek.startDate || currentWeek.weekStart);
@@ -796,13 +801,13 @@ function computeSchoolSummary_() {
     var wEnd = new Date(currentWeek.endDate || currentWeek.weekEnd);
     wEnd.setHours(23, 59, 59, 999);
 
-    // Guru aktif (kolum L / index 11: aktif='ya' atau kosong bermakna aktif)
+    // Guru aktif (kolum L / index 11: aktif='ya')
     var activeTeachers = guruData.filter(function (r) {
       return (
         r[0] &&
-        String(r[11] || 'ya')
+        String(r[11] || '')
           .trim()
-          .toLowerCase() !== 'tidak'
+          .toLowerCase() === 'ya'
       );
     });
     summary.currentWeekStats.totalTeachers = activeTeachers.length;
@@ -861,6 +866,11 @@ function computeSchoolSummary_() {
       return b.rphCount - a.rphCount;
     });
     summary.topTeachers = topList.slice(0, 10); // cap 10 untuk paparan
+
+    try {
+      var cacheKey = ANALYTICS_SCHOOL_PREFIX + targetSesi + '_' + getCurrentWeekKey_();
+      PropertiesService.getScriptProperties().setProperty(cacheKey, JSON.stringify(summary));
+    } catch (cacheErr) {}
   } catch (e) {
     Logger.log('computeSchoolSummary_ error: ' + e.message);
   }
@@ -873,16 +883,15 @@ function computeSchoolSummary_() {
 // ==========================================
 
 /**
- * Kira dan simpan ringkasan sekolah ke ScriptProperties.
+ * Kira dan simpan ringkasan sekolah ke ScriptProperties bagi sesi_semasa.
  * Dipanggil oleh Time Trigger setiap 5 minit (bersama processAllQueues).
  */
 function processAnalyticsRollup() {
   try {
-    var cacheKey = ANALYTICS_SCHOOL_PREFIX + getCurrentWeekKey_();
-    var summary = computeSchoolSummary_();
-    PropertiesService.getScriptProperties().setProperty(cacheKey, JSON.stringify(summary));
+    var targetSesi = getDefaultSesi_();
+    var summary = computeSchoolSummary_(targetSesi);
     if (DEBUG_LOGS_ENABLED) {
-      Logger.log('Analytics rollup: ' + JSON.stringify(summary.currentWeekStats));
+      Logger.log('Analytics rollup (' + targetSesi + '): ' + JSON.stringify(summary.currentWeekStats));
     }
   } catch (e) {
     Logger.log('processAnalyticsRollup error: ' + e.message);

@@ -1,237 +1,145 @@
-# Analisis Codebase nizom RPH (Terkini)
+# Panduan Teknikal & Operasi Codebase — nizom RPH (Multi-Sesi / Multi-Tahun)
 
-Dokumen ini merumuskan keadaan semasa codebase `nizom-RPH` untuk rujukan teknikal pantas.
-
-## 1. Gambaran Sistem
-
-nizom RPH ialah sistem pengurusan RPH digital berasaskan Google Apps Script yang menggabungkan:
-
-- UI modular berasaskan React 19 + HTM,
-- backend GAS modular (`Code*.js`),
-- storan multi-tenant menggunakan Google Sheets,
-- pipeline dokumen/e-mel,
-- AI assist menggunakan Gemini,
-- owner relay untuk operasi sensitif,
-- queue async + cache berlapis untuk prestasi.
-
-## 2. Stack Teknologi
-
-| Komponen   | Teknologi                          | Nota                                                 |
-| ---------- | ---------------------------------- | ---------------------------------------------------- |
-| Runtime    | Google Apps Script V8              | Semua logik backend                                  |
-| DB         | Google Sheets                      | Container + private sheet per guru                   |
-| Frontend   | React 19 (UMD CDN) + HTM           | Tiada build step                                     |
-| Styling    | Tailwind CSS CDN + theme runtime   | 4 tema (`cerah`, `charcoal`, `midnight`, `obsidian`) |
-| AI         | Gemini API (`gemini-flash-latest`) | via `UrlFetchApp`, thinking level HIGH               |
-| Async      | ScriptProperties + Trigger         | queue sync ke Container                              |
-| Docs/Email | Google Docs + Gmail                | eksport/penghantaran RPH                             |
-
-## 3. Topologi Backend
-
-### 3.1 Core (`Code.js`)
-
-Fungsi utama:
-
-- routing `doGet(e)` untuk halaman modul,
-- image serving (`?imageId=<fileId>` -> base64 JSON),
-- auth & user context (`getUserInfoLightweight`, `getUserInfo`),
-- batch execution (`apiBatchRequest`),
-- robust caching (`robustCacheGet`, `robustCacheSet`, `robustCacheInvalidate`),
-- weeks/calendar processing (`generateCalendarWeeks`, `processCalendarWeeks`),
-- queue core (`queueJadualSync`, `processJadualQueue`, `queueRphSync`, `processRphQueue`, `processAllQueues`),
-- queue recovery/status API (`apiRecoverQueueSyncSystem`, `apiGetQueueStatus`, `apiGetRphQueueStatus`, `apiGetAllQueueStatus`).
-
-### 3.2 Owner Relay & Deployment (`Code_Admin.js`)
-
-Fungsi penting:
-
-- auto setup deployment UI + owner relay,
-- tokenized relay flow (`apiGetOwnerRelayBootstrap`, `apiRelayOwnerOperation`),
-- operasi Apps Script API (`script.projects`, `script.deployments` scopes),
-- admin menu pada Spreadsheet UI (`onOpen`) untuk operasi backend,
-- debug/diagnostic mode relay.
-
-### 3.3 Analitik (`Code_Analytics.js`)
-
-Model analitik:
-
-- counter-based per-user/per-day (bukan event log mentah),
-- personal analytics + dashboard summary,
-- school analytics (role-gated),
-- gamifikasi (score, badge hints),
-- retention + purge/rollup trigger.
-
-### 3.4 Modul domain
-
-- `Code_Entri.js`: context RPH, simpan RPH, upload imej RPH, Gemini integration
-- `Code_Jadual.js`: simpan/ambil jadual, operasi julat tarikh jadual
-- `Code_Pantau.js`: pemantauan, filter preferences, verify/unverify
-- `Code_Profil.js`: profil pengguna, foto profil, validasi tema, queue profil
-- `Code_Rekod.js`: rekod RPH, sync minggu, generate doc, send email
-- `Code_Urusnizom.js`: school settings, teacher management, AI settings, permission audits, infra guru
-
-### 3.5 Utiliti
-
-- `QueueSystemUtils.js`: utiliti manual/diagnostik queue untuk admin
-- `GSFunc.js`: custom sheet function `TO_MARKDOWN`
-
-## 4. Frontend Architecture
-
-Halaman utama:
-
-- `index.html`
-- `RPH_Entri.html`
-- `RPH_Jadual.html`
-- `RPH_Pantau.html`
-- `RPH_Profil.html`
-- `RPH_Rekod.html`
-- `RPH_Urusnizom.html`
-
-Shared module:
-
-- `SharedModuleMenu.html`: menu modul berasaskan role
-- `SharedWeeksCacheHelper.html`: cache minggu + had current+2
-- `SharedThemeRuntime.html`: inject CSS tema + persist tema local/server
-
-Konvensyen state:
-
-- keutamaan `useReducer`
-- progressive loading/skeleton
-- local guard untuk `google.script.run` semasa local dev
-
-## 5. Data Model Google Sheets
-
-### Container Spreadsheet
-
-Sheet utama:
-
-- `SenaraiGuru`
-- `MaklumatSekolah`
-- `JadualGuru`
-- `RPH`
-- `MataPelajaran`
-- `KelasMurid`
-- `KalendarCuti`
-- `AIPrompt` (fallback prompt customization)
-
-### Private Spreadsheet per guru
-
-Setiap guru mempunyai:
-
-- `JadualGuru`
-- `RPH`
-
-## 6. Queue & Cache Model
-
-### Queue
-
-Key pattern:
-
-- `QUEUE_JADUAL_*`
-- `QUEUE_RPH_*`
-- `QUEUE_PROFIL_*`
-
-Operasi:
-
-1. write private sheet,
-2. push queue,
-3. trigger process,
-4. sync ke container,
-5. retry/dead-letter jika perlu.
-
-### Cache
-
-3 lapisan:
-
-1. ScriptCache,
-2. ScriptProperties (`CACHE_*`),
-3. Sheet fallback (ikut kebenaran akses).
-
-Cache key lazim:
-
-- `school_info`, `subject_config`, `calendar_weeks`, `class_list`, `replacement_days`
-- user light cache berasaskan e-mel
-
-## 7. Integrasi AI
-
-Panggilan AI backend:
-
-- `apiCallGemini(prompt, functionType)`
-
-Konfigurasi:
-
-- `GEMINI_API_KEYS` (array)
-- prompt tambahan per fungsi:
-  - `AI_PROMPT_GENERATE`
-  - `AI_PROMPT_TRANSLATE`
-  - `AI_PROMPT_MERGE`
-
-Ciri semasa:
-
-- pemilihan API key round-robin + deterministic fallback,
-- parsing respons stream ke JSON,
-- logging analitik `ai_call`.
-
-## 8. Model Keselamatan
-
-### Access control
-
-RBAC melalui `SenaraiGuru`:
-
-- `ia_pengurus_nizom`
-- `ia_pentadbir_sekolah`
-- `ia_pengesah_rph`
-- `ia_pelawat`
-
-Pengesahan:
-
-- `Session.getActiveUser().getEmail()`
-
-### Hardening utama
-
-- sanitasi URL/foto (`sanitizePhotoUrl`, `sanitizePhotoRef`)
-- escape input ke sheet (`escapeSheetValue`)
-- owner relay untuk mutasi sensitif
-- image file ID flow (bukan URL mentah)
-
-## 9. appsscript.json (Semasa)
-
-Tetapan utama semasa:
-
-- `runtimeVersion`: `V8`
-- `timeZone`: `Asia/Singapore`
-- `webapp.executeAs`: `USER_ACCESSING`
-- `webapp.access`: `DOMAIN`
-
-Scopes termasuk:
-
-- Sheets, Drive, Docs, Gmail,
-- external request,
-- script projects + deployments,
-- script triggers.
-
-## 10. Pemerhatian Semasa
-
-Kekuatan:
-
-- modularisasi backend matang,
-- deployment & relay automation wujud,
-- queue dan cache kukuh,
-- analitik terintegrasi dengan dashboard,
-- tema moden dan persistence konsisten.
-
-Risiko operasi yang perlu dipantau:
-
-- drift antara Container dan private sheet jika trigger terganggu,
-- kos/quota API AI jika traffic meningkat,
-- kesan perubahan schema sheet terhadap fungsi import/sync.
-
-Cadangan kesinambungan:
-
-- tambah regression test untuk API kritikal,
-- tambah runbook insiden queue/relay,
-- tambah snapshot health endpoint untuk observability.
+Dokumen ini ialah rujukan teknikal rasmi dan panduan operasi untuk pembangun serta agen AI (`GEMINI.md`, `AGENTS.md`, `CLAUDE.md`) yang bekerja pada repositori **nizom RPH**.
 
 ---
 
-Tarikh kemas kini: 2026-05-29
+## 1. Gambaran Sistem & Stack Teknologi
+
+- **Platform**: Google Apps Script (Runtime **V8**), deployment jenis Web App berganda (**UI Web App** + **Owner Relay Web App**).
+- **Pangkalan Data & Storan**: Google Sheets (seni bina dua peringkat: **Sheet Sistem** + **Sheet Sesi** + **Sheet Persendirian Guru**) & Google Drive.
+- **Frontend**: **React 19 (UMD CDN)** + **HTM** (`htm.bind(React.createElement)`), Tailwind CSS (CDN), SweetAlert2, Cropper.js 2.x. **Tiada langkah build, tiada JSX, tiada Babel**.
+- **AI & Dokumen**: Gemini API via `UrlFetchApp` (`gemini-flash-latest`, thinking level `HIGH`), Google Docs (`Templat Gabungan RPH`), `GmailApp`.
+- **Async & Cache**: `ScriptProperties`, `CacheService` (`ScriptCache` & `UserCache`), Time Triggers, serta `localStorage` di klien.
+
+---
+
+## 2. Seni Bina Dua Peringkat Multi-Sesi / Multi-Tahun
+
+Semua fail sistem dan data sesi disusun dalam satu folder induk Google Drive (`nizom RPH/`). Rujuk [StrukturGoogleSheetMultiSesi.md](StrukturGoogleSheetMultiSesi.md) untuk jadual penuh setiap sel, lajur, dan jenis data.
+
+### 2.1 Tiga Lapisan Storan
+
+1. **Sheet Sistem (`nizom RPH`)** — Global merentas semua sesi (**4 tabsheet**):
+   - `TetapanAsas` (Lajur A–B, Key-Value 12 baris): `nama_sekolah`, `emel_sekolah`, `id_logo_sekolah`, `senarai_sesi` (`2026|2027`), `sesi_semasa`, `peta_sesi` (JSON `{"2026":{"s":"...","f":"..."}}`), `id_gdoc_templat_rph`, `id_folder_perkara_rph`, `id_folder_foto_guru`, `deployment_id` (`B10`), `webapp_url` (`B11`), `owner_relay_url` (`B12`).
+   - `SenaraiGuru` (Lajur A–L): `emel_guru`, `nama_guru`, `panggilan`, `jawatan`, `sapaan`, `id_foto` (ID fail foto Drive dalam `FotoGuru/`), `ia_pengesah_rph`, `ia_pentadbir_sekolah`, `ia_pengurus_nizom`, `ia_pelawat`, `tema_ui`, `aktif`.
+   - `MataPelajaran` (Lajur A–E): `id`, `mata_pelajaran`, `tingkatan_tahun`, `bahasa_rph`, `perkara_rph`.
+   - `AIPrompt` (Lajur A–B): `handleGenerateAI`, `handleTranslateDay`, `handleMergeProcess`, `PANITIA_PROCESS_PERKARA_JSON`.
+2. **Sheet Sesi (`RPH-<sesi>`) & Folder Sesi (`RPH-<sesi>/`)** — Terasing per sesi (**8 tabsheet**):
+   - `TetapanSesi` (9 baris A–B): `tahun_persekolahan`, `status_sesi` (`aktif` | `arkib`), `hari_cuti_minggu`, `tarikh_mula_persekolahan`, `tarikh_akhir_persekolahan`, `id_gsheet_sesi_rph`, `id_gdrive_folder_sesi_rph`, `id_gdrive_folder_sesi_salinan`, `id_gcalendar_rph`.
+   - `SenaraiGSGuru` (Lajur A–D): `emel_guru`, `id_gsheet_rph`, `id_gdrive_folder_rph`, `id_gcalendar_rph`.
+   - `KalendarCuti` (Lajur A–E), `JadualGuru` (Lajur A–J), `RPH` (Lajur A–O), `RPT` (Lajur A–F), `KelasMurid` (Lajur A–D), `Murid` (Lajur A–F).
+3. **Sheet Persendirian Guru** (`RPH-<sesi>/<emel_guru>/<emel_guru>, <nama_guru>`):
+   - Mengandungi tabsheet `JadualGuru` dan `RPH` bagi guru tersebut untuk sesi berkenaan (sumber bacaan/penulisan pantas dan muatan `UserCache`).
+
+### 2.2 Resolusi Sesi, Pertukaran Sesi & Mod Arkib
+
+- **Resolusi Sesi Aktif (`resolveActiveSesi_`)**:
+  1. Argumen eksplisit `sesi` pada API / parameter URL `?sesi=`.
+  2. Nilai dalam `UserCache` di bawah kunci `ACTIVE_SESI`.
+  3. Fallback apabila cache tamat tempoh atau nilai tidak sah: `sesi_semasa` daripada `TetapanAsas`.
+- **Pertukaran Sesi (`apiSwitchSession`)**:
+  - Halaman peribadi (`entri`, `jadual`, `rekod`) **wajib menyekat** pertukaran dengan kod `NO_PERSONAL_SHEET` sekiranya guru belum berdaftar dalam `SenaraiGSGuru` sesi sasaran.
+  - Halaman umum/pentadbiran (`index`, `pantau`, `panitia`, `profil`, `urusnizom`) dibenarkan bertukar sesi secara bebas.
+- **Penguatkuasaan Mod Arkib (`status_sesi === 'arkib'`)**:
+  - Semua operasi mutasi pelayan (tulis/ubah/padam/jana/sahkan RPH, jadual, RPT, cuti) wajib memanggil `assertSessionWritable_` sebelum membuat perubahan.
+  - Antaramuka memaparkan `SessionReadOnlyBanner` dan melumpuhkan semua kawalan suntingan (`disabled`), sambil mengekalkan bacaan, eksport PDF/GDoc, salin hari RPH ke sesi aktif (`apiCloneRphImagesForSession`), dan salin RPT ke sesi aktif (`apiPanitiaCopyRPTFromSession`).
+- **Tetingkap Minggu (`SharedWeeksCacheHelper.html`)**:
+  - Sesi lepas (`hari ini > tarikh_akhir_persekolahan`): semua minggu sesi, lalai minggu terakhir.
+  - Sesi semasa: `M1 .. semasa+2`, lalai minggu semasa.
+  - Sesi akan datang (`hari ini < tarikh_mula_persekolahan`): `M1 .. M3`, lalai `M1`.
+  - RPT Panitia: sentiasa semua minggu (`allWeeksUncut = true`).
+
+---
+
+## 3. Keselamatan, RBAC & Owner Relay
+
+- **Dual Web App**:
+  - **UI Web App** (`executeAs: USER_ACCESSING`) — Autentikasi identiti melalui `Session.getActiveUser().getEmail()` + semakan `SenaraiGuru` (`aktif`).
+  - **Owner Relay Web App** (`executeAs: USER_DEPLOYING`, `ANYONE_ANONYMOUS`) — Melaksanakan operasi pemilik menggunakan aliran token (`Code_Admin.js`) untuk mutasi `Sheet Sistem`, penciptaan/kemas kini `Sheet Sesi` & folder Drive, serta `auditAndSyncPermissionsAsOwner_(sesi)`.
+- **Metadata Deployment**: Disimpan di `TetapanAsas` — Baris 10 `deployment_id` (`B10`), Baris 11 `webapp_url` (`B11`), Baris 12 `owner_relay_url` (`B12`).
+- **Peranan RBAC**:
+  - `ia_pengurus_nizom`: Akses penuh `RPH_Urusnizom.html` (5 tab: `sessions`, `teachers`, `school`, `ai`, `diagnostics`).
+  - `ia_pentadbir_sekolah`: Pentadbiran sekolah & pemantauan RPH.
+  - `ia_pengesah_rph`: Pemantauan & pengesahan RPH (jika sesi `aktif`).
+  - `ia_pelawat`: Akses **baca-sahaja** kepada `RPH_Pantau.html` sahaja. Mesti sentiasa dikecualikan dalam `canVerifyPantauUser_` (`Code_Pantau.js`) dan `CAN_VERIFY` (`RPH_Pantau.html`), serta tidak menerima notifikasi pengesahan.
+- **Sekatan `getActiveSpreadsheet()`**: Dilarang sama sekali bergantung pada `SpreadsheetApp.getActiveSpreadsheet()` untuk sebarang data sesi (`Sheet Sesi` wajib dibuka melalui `peta_sesi` / `SESI_REGISTRY_MAP`). `getActiveSpreadsheet()` hanya dibenarkan sebagai fallback mendapatkan `MASTER_SHEET_ID` (`Sheet Sistem`) di `Code.js` / `Code_Admin.js` dan dalam fungsi diagnostik `debugCheck*`.
+- **Keselamatan Tambahan**: `API_BATCH_ALLOWLIST` dalam `Code.js` mengehadkan panggilan `apiBatchRequest` kepada API bacaan yang dibenarkan sahaja; guna `sanitizePhotoUrl`, `sanitizePhotoRef`, dan `escapeSheetValue` untuk input pengguna.
+
+---
+
+## 4. Peta Fail Repositori
+
+### Backend GAS (`*.js`)
+- [Code.js](Code.js) — Routing `doGet`, pengesahan pengguna, resolusi sesi (`resolveActiveSesi_`, `apiSwitchSession`), `API_BATCH_ALLOWLIST`, cache sistem/sesi, queue & pembantu kalendar/jadual.
+- [Code_Admin.js](Code_Admin.js) — Aliran Owner Relay, operasi pemilik bagi sesi/guru/panitia/cuti/AI, `auditAndSyncPermissionsAsOwner_`, menu `nizom RPH Admin`, diagnostik setup.
+- [Code_Analytics.js](Code_Analytics.js) — Statistik dashboard, analitik peribadi/sekolah mengikut sesi, gamifikasi, rollup trigger.
+- [Code_Entri.js](Code_Entri.js) — `apiGetRPHContext`, simpan RPH ke private sheet & queue sesi, muat naik & klon imej RPH silang sesi (`apiCloneRphImagesForSession`), panggilan Gemini AI.
+- [Code_Jadual.js](Code_Jadual.js) — CRUD jadual waktu per sesi, pilihan dropdown & semakan pertindihan tarikh.
+- [Code_ManualSync.js](Code_ManualSync.js) — API penyegerakan manual jadual & RPH guru oleh pengurus mengikut `sesi`.
+- [Code_Panitia.js](Code_Panitia.js) — Katalog `MataPelajaran`, JSON `PerkaraRPH`, CRUD `RPT` per sesi (`apiPanitiaGetRPT`, `apiPanitiaSaveRPT`), serta salin RPT silang sesi (`apiPanitiaCopyRPTFromSession`).
+- [Code_Pantau.js](Code_Pantau.js) — Data pemantauan & pengesahan RPH per sesi, cache ringkasan kad `PANTAU_CRD_V3_`, sekatan `ia_pelawat` via `canVerifyPantauUser_`.
+- [Code_Profil.js](Code_Profil.js) — Simpan profil & tema, muat naik foto ke folder `FotoGuru` (`id_foto`), `apiSegarkanCachePeribadi`.
+- [Code_Rekod.js](Code_Rekod.js) — Data rekod mingguan per sesi, sync minggu, janaan GDoc (`id_gdoc_templat_rph`) & PDF, penghantaran emel.
+- [Code_Urusnizom.js](Code_Urusnizom.js) — `TetapanAsas`, pengurusan sesi (`apiCreateSession`, `apiUpdateSession`, `apiRenameSession`, `apiDeleteSession`, `apiSetSesiSemasa`), pengimbas `apiScanSenaraiGSGuru`, `KalendarCuti` sesi, guru & infrastruktur sesi, `AIPrompt`, audit perkongsian.
+- [QueueSystemUtils.js](QueueSystemUtils.js) — Diagnostik dan pemulihan queue async.
+- [Code_Test.js](Code_Test.js) — Fungsi diagnostik struktur `SenaraiGuru`.
+- [GSFunc.js](GSFunc.js) — Custom function Sheets (`TO_MARKDOWN`).
+
+### Frontend (`*.html`) & Dokumentasi
+- **Halaman Modul**: [index.html](index.html), [RPH_Entri.html](RPH_Entri.html), [RPH_Jadual.html](RPH_Jadual.html), [RPH_Panitia.html](RPH_Panitia.html), [RPH_Pantau.html](RPH_Pantau.html), [RPH_Profil.html](RPH_Profil.html), [RPH_Rekod.html](RPH_Rekod.html), [RPH_Urusnizom.html](RPH_Urusnizom.html).
+- **Modul Kongsi**:
+  - [SharedSessionSwitcher.html](SharedSessionSwitcher.html) — Komponen `SessionSwitcher`, `SessionReadOnlyBanner`, dan utiliti URL `?sesi=`.
+  - [SharedModuleMenu.html](SharedModuleMenu.html) — `renderBrandMenu` dengan penyebaran `activeSesi` & kebenaran menu (`canViewPantau`).
+  - [SharedWeeksCacheHelper.html](SharedWeeksCacheHelper.html) — Tetingkap minggu & cache `localStorage` terasing per sesi (`nRPH_minggu_persekolahan_<sesi>`).
+  - [SharedThemeRuntime.html](SharedThemeRuntime.html), [Tema_Cerah.html](Tema_Cerah.html), [Tema_Gelap.html](Tema_Gelap.html) — Tema UI & sokongan `id_foto`.
+  - [SharedCellEditor.html](SharedCellEditor.html) — `MultiSelectTransfer`, `InputItem`, `InputImej`, `ImageCropModal` (`activeSesi`, `disabled`).
+  - [SharedLanguageRegistry.html](SharedLanguageRegistry.html), [SharedErrorHandler.html](SharedErrorHandler.html), [SharedSwal.html](SharedSwal.html).
+- **Dokumentasi & Konfigurasi**: [README.md](README.md), [StrukturGoogleSheetMultiSesi.md](StrukturGoogleSheetMultiSesi.md), [docs/QUICK_ONBOARDING.md](docs/QUICK_ONBOARDING.md), [appsscript.json](appsscript.json), [.clasp.json](.clasp.json), [deploy-ustaz.ps1](deploy-ustaz.ps1).
+
+---
+
+## 5. Konvensyen Pembangunan Wajib
+
+### 5.1 Backend Google Apps Script (`.js`)
+1. Semua fail `.js` berkongsi ruang nama global GAS yang sama: **dilarang mempunyai nama fungsi top-level pendua** merentas fail `.js`.
+2. Fungsi pembantu dalaman mesti berakhir dengan garis bawah (cth: `resolveActiveSesi_`, `assertSessionWritable_`).
+3. Setiap fungsi API yang beroperasi ke atas data tahunan mesti menerima argumen `sesi` dan menyelesaikannya dengan `resolveActiveSesi_(sesi)`.
+4. Setiap mutasi data sesi mesti memanggil `assertSessionWritable_(sesi)` untuk menyekat sesi berstatus `arkib`.
+5. Kunci `ScriptProperties` dan `CacheService` teras mesti dikekalkan konsisten:
+   - `MASTER_SHEET_ID`, `SESI_REGISTRY_MAP`, `GS_GURU_MAP_<sesi>` (berchunk `GS_GURU_PROP_CHUNK_SIZE`), `MINGGU_TERKINI_MAP`.
+   - `GEMINI_API_KEYS`, `AI_PROMPT_GENERATE`, `AI_PROMPT_TRANSLATE`, `AI_PROMPT_MERGE`, `AI_PROMPT_PANITIA_PERKARA`.
+   - `OWNER_RELAY_WEBAPP_URL`, `UI_WEBAPP_URL`, `ID_DOC_TEMPLATE_RPH`.
+   - `UserCache`: `ACTIVE_SESI`; `ScriptCache`: `system_info`, `sesi_info_<sesi>`, `PANTAU_CRD_V3_<sesi>_*`.
+
+### 5.2 Frontend React + HTM (`.html`)
+1. **Tiada JSX** — Gunakan `html\`...\`` daripada `htm.bind(React.createElement)` sahaja.
+2. **Pengurusan State**: Gunakan `useReducer` untuk state domain/sesi; `useState` hanya dibenarkan untuk keadaan UI sementara (modal, dropdown, togol kecil).
+3. **Prasyarat Pembangunan Setempat**: Kekalkan guard `typeof google !== 'undefined' && google.script && google.script.run` supaya halaman tidak ralat jika dibuka secara setempat di luar GAS.
+4. **Konteks Sesi Konsisten**:
+   - Sertakan `activeSesi` dalam semua panggilan RPC, `apiBatchRequest`, `renderBrandMenu`, dan `nRphWeeksCacheUtils`.
+   - Gunakan `SessionSwitcher` di sebelah kiri `.user-profile-pill` (kecuali `RPH_Urusnizom.html` yang menggunakan `selectedAdminSesi` pentadbiran).
+   - Gunakan `id_foto` bagi rujukan foto profil guru dan asingkan semua kunci `localStorage` mengikut sesi (`_<sesi>`).
+   - Hormati `isArchived` dengan `SessionReadOnlyBanner` dan atribut `disabled` pada semua kawalan mutasi.
+
+---
+
+## 6. Pengesahan Statik & Aliran Deployment
+
+### 6.1 Semakan Statik Setempat (Windows PowerShell 5.1)
+> **Nota Shell**: Gunakan `;` (bukan `&&` atau `||`) dalam Windows PowerShell 5.1, dan gunakan heredoc `@' ... '@ | node -` untuk menjalankan skrip pengesahan Node.
+
+Jalankan semakan berikut selepas sebarang suntingan kod:
+
+1. **Sintaks semua `.js` & duplikasi fungsi top-level** (`new vm.Script` + regex `^function\s+([A-Za-z0-9_]+)\s*\(`): sasaran `JS_ERRORS=0`, `DUPLICATES=0`.
+2. **Sintaks semua blok `<script>` inline `.html`** (kecuali `src=` dan `type="application/json"`, selepas menggantikan tag `<?!= ... ?>` dan `<?= ... ?>`): sasaran `HTML_SCRIPT_ERRORS=0`.
+3. **Audit anti-regresi**:
+   - Tiada rujukan kepada tabsheet maklumat sekolah lama, lajur foto lama, peta sheet tunggal lama, atau kunci cache tidak berasaskan namespace sesi dalam fail `.js` / `.html`.
+   - Tiada tarikh persekolahan `'2026-` terkod keras (kecuali penanda versi `CACHE_KEY_MIGRATION_VERSION` dalam `Code.js`).
+   - Pastikan tiada `getActiveSpreadsheet(` baharu ditambah untuk logik sesi.
+
+### 6.2 Aliran Deployment GAS
+1. `clasp push` (atau jalankan `deploy-ustaz.ps1`).
+2. Pastikan deployment UI (`USER_ACCESSING`) dan Owner Relay (`USER_DEPLOYING`, `ANYONE_ANONYMOUS`) dikemas kini dan nilai `B10` (`deployment_id`), `B11` (`webapp_url`), `B12` (`owner_relay_url`) dalam `TetapanAsas` adalah tepat.
+3. Jalankan `Pasca Redeploy: Sync & Refresh` (menu Sheet Sistem `nizom RPH Admin`) atau `Pasca Redeploy Penuh` (tab `Diagnostik` dalam `RPH_Urusnizom.html`).
+4. Semak kesihatan relay (`runOwnerRelayStatusCheck()`), imbas `SenaraiGSGuru` (`apiScanSenaraiGSGuru`) bagi sesi aktif, dan segarkan cache pengguna (`runRefreshAllUserCachesAsAdmin()`).

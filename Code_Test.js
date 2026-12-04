@@ -19,7 +19,7 @@ function diagnose_CheckSenaraiGuruStructure() {
   Logger.log('=== DIAGNOSTIC 1: Check SenaraiGuru Structure ===');
   
   try {
-    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var ss = getSystemSpreadsheet_();
     var sheet = ss.getSheetByName('SenaraiGuru');
     
     if (!sheet) {
@@ -30,9 +30,10 @@ function diagnose_CheckSenaraiGuruStructure() {
     var data = sheet.getDataRange().getValues();
     var headers = data[0];
     
-    Logger.log('✓ Sheet SenaraiGuru ditemui');
+    Logger.log('✓ Sheet SenaraiGuru ditemui (12 lajur A-L)');
     Logger.log('  - Total rows: ' + data.length);
     Logger.log('  - Total columns: ' + headers.length);
+    Logger.log('  - Header Lajur F (id_foto): ' + (headers[5] || '') + ' | Lajur J (ia_pelawat): ' + (headers[9] || ''));
     Logger.log('');
     
     // Check column L (index 11)
@@ -108,7 +109,7 @@ function diagnose_CheckCacheAktifField() {
   Logger.log('=== DIAGNOSTIC 2: Check Cache Aktif Field ===');
   
   try {
-    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var ss = getSystemSpreadsheet_();
     var sheet = ss.getSheetByName('SenaraiGuru');
     var data = sheet.getDataRange().getValues();
     
@@ -150,35 +151,20 @@ function diagnose_CheckCacheAktifField() {
  * DIAGNOSTIC 3: Simulasi Filtering dalam Pantau
  * Shows what teachers will be displayed in RPH_Pantau after filtering
  */
-function diagnose_SimulatePantauFiltering() {
+function diagnose_SimulatePantauFiltering(sesi) {
   Logger.log('');
   Logger.log('=== DIAGNOSTIC 3: Simulate Pantau Filtering ===');
   
   try {
-    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var targetSesi = resolveValidSesi_(sesi || getDefaultSesi_());
+    var filteredTeachers = getPantauTeachers_(targetSesi);
+    Logger.log('Sesi sasaran: ' + targetSesi);
+    var ss = getSystemSpreadsheet_();
     var sheet = ss.getSheetByName('SenaraiGuru');
-    var rawGuru = sheet.getDataRange().getValues().slice(1);
+    var rawGuru = sheet ? sheet.getDataRange().getValues().slice(1) : [];
     
     Logger.log('Raw guru data rows: ' + rawGuru.length);
     Logger.log('');
-    
-    // Apply same filter as Code_Pantau.js
-    var filteredTeachers = rawGuru
-      .filter(function (r) {
-        var isActive = String(r[11] || '').toLowerCase() === 'ya';
-        return isActive;
-      })
-      .map(function (r) {
-        return {
-          id: String(r[0] || ''),
-          name: String(r[1] || ''),
-          role: String(r[3] || ''),
-          email: String(r[0] || ''),
-        };
-      })
-      .filter(function (t) {
-        return !!t.id && !!t.email;
-      });
     
     Logger.log('✓ Selepas filtering: ' + filteredTeachers.length + ' guru akan dipaparkan');
     Logger.log('');

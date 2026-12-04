@@ -203,7 +203,7 @@ function getSchoolInfo() {
 - id_gdrive_folder_rph
 - id_gdrive_folder_salinan
 - id_gcalendar_rph
-- id_gchat_rph
+- id_logo_sekolah
 - id_gdoc_templat_rph
 
 **Usage**: Called by `getSchoolInfo()` via `robustCacheGet()`

@@ -90,7 +90,7 @@ function getDetailedQueueStatus() {
   var now = new Date().getTime();
 
   for (var key in allProps) {
-    if (key.indexOf('QUEUE_') === 0) {
+    if (key.indexOf('QUEUE_JADUAL_') === 0) {
       stats.totalEntries++;
 
       try {
@@ -117,10 +117,12 @@ function getDetailedQueueStatus() {
         // Add entry details
         stats.entries.push({
           key: key,
+          sesi: data.sesi || '',
           email: data.email,
           scheduleName: data.scheduleName,
           status: data.status,
-          age: Math.round((now - data.timestamp) / 1000 / 60) + ' mins',
+          timestamp: Number(data.timestamp || 0),
+          age: Math.round((now - (data.timestamp || now)) / 1000 / 60) + ' mins',
           createdAt: data.createdAt,
         });
       } catch (e) {
@@ -131,7 +133,7 @@ function getDetailedQueueStatus() {
 
   // Sort entries by timestamp (oldest first)
   stats.entries.sort(function (a, b) {
-    return a.age - b.age;
+    return (a.timestamp || 0) - (b.timestamp || 0);
   });
 
   if (DEBUG_LOGS_ENABLED) {
@@ -163,7 +165,8 @@ function checkProcessorHealth() {
   var processorTrigger = null;
 
   triggers.forEach(function (trigger) {
-    if (trigger.getHandlerFunction() === 'processJadualQueue') {
+    var fn = trigger.getHandlerFunction();
+    if (fn === 'processAllQueues' || fn === 'processJadualQueue') {
       processorTrigger = trigger;
     }
   });
@@ -301,8 +304,9 @@ function testQueueSystemComplete() {
 
   var testEmail = Session.getActiveUser().getEmail();
   var testScheduleName = 'TEST_QUEUE_' + new Date().getTime();
-  var testStartDate = '2026-01-01';
-  var testEndDate = '2026-12-31';
+  var testYear = new Date().getFullYear();
+  var testStartDate = testYear + '-01-01';
+  var testEndDate = testYear + '-12-31';
   var testDayGroups = [
     {
       dayName: 'ISNIN',
@@ -424,18 +428,19 @@ function testQueueSystemComplete() {
  * Validate Container Sheet sync status
  * Compares private sheets with container
  */
-function validateContainerSync() {
+function validateContainerSync(sesi) {
+  var targetSesi = resolveValidSesi_(sesi || getDefaultSesi_());
   if (DEBUG_LOGS_ENABLED) {
-    Logger.log('=== Validating Container Sync ===');
+    Logger.log('=== Validating Sheet Sesi Jadual Sync (' + targetSesi + ') ===');
   }
 
-  var containerSheet = getContainerSheetJadual();
+  var containerSheet = getContainerSheetJadual(targetSesi);
   var containerData = containerSheet.getDataRange().getValues().slice(1);
 
   // Group by email
   var containerByEmail = {};
   containerData.forEach(function (row) {
-    var email = row[1];
+    var email = String(row[1] || '').trim().toLowerCase();
     if (!containerByEmail[email]) {
       containerByEmail[email] = [];
     }
@@ -443,30 +448,37 @@ function validateContainerSync() {
   });
 
   if (DEBUG_LOGS_ENABLED) {
-    Logger.log('Container has data for ' + Object.keys(containerByEmail).length + ' teachers');
+    Logger.log('Sheet Sesi ' + targetSesi + ' has Jadual data for ' + Object.keys(containerByEmail).length + ' teachers');
   }
 
-  // Compare with private sheets
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var guruSheet = ss.getSheetByName('SenaraiGuru');
-  var guruData = guruSheet.getDataRange().getValues().slice(1);
+  // Compare with private sheets listed in SenaraiGSGuru / SenaraiGuru
+  var gsMap = typeof getSessionGsGuruMap_ === 'function' ? (getSessionGsGuruMap_(targetSesi) || {}) : {};
+  var guruEmails = Object.keys(gsMap).filter(function (em) { return !!(gsMap[em] && gsMap[em].id_gsheet_rph); });
+  if (guruEmails.length === 0) {
+    var guruSheet = getSystemSpreadsheet_().getSheetByName('SenaraiGuru');
+    var guruData = guruSheet ? guruSheet.getDataRange().getValues().slice(1) : [];
+    guruData.forEach(function (row) {
+      var em = String(row[0] || '').trim().toLowerCase();
+      if (em) guruEmails.push(em);
+    });
+  }
 
   var report = {
+    sesi: targetSesi,
     totalTeachers: 0,
     synced: 0,
     mismatched: 0,
     details: [],
   };
 
-  guruData.forEach(function (row) {
-    var email = row[0];
+  guruEmails.forEach(function (email) {
     if (!email) return;
 
     report.totalTeachers++;
 
     try {
-      var privateSheet = getTeacherSheetJadual(email);
-      var privateData = privateSheet.getDataRange().getValues().slice(1);
+      var privateSheet = getTeacherSheetJadual(email, targetSesi);
+      var privateData = privateSheet ? privateSheet.getDataRange().getValues().slice(1) : [];
 
       var containerCount = containerByEmail[email] ? containerByEmail[email].length : 0;
       var privateCount = privateData.length;
@@ -560,10 +572,12 @@ function getDetailedRphQueueStatus() {
 
         stats.entries.push({
           key: key,
+          sesi: data.sesi || '',
           email: data.email,
           weekValue: data.weekValue,
           status: data.status,
-          age: Math.round((now - data.timestamp) / 1000 / 60) + ' mins',
+          timestamp: Number(data.timestamp || 0),
+          age: Math.round((now - (data.timestamp || now)) / 1000 / 60) + ' mins',
           createdAt: data.createdAt,
         });
       } catch (e) {
@@ -573,7 +587,7 @@ function getDetailedRphQueueStatus() {
   }
 
   stats.entries.sort(function (a, b) {
-    return a.age - b.age;
+    return (a.timestamp || 0) - (b.timestamp || 0);
   });
 
   if (DEBUG_LOGS_ENABLED) {
@@ -695,8 +709,9 @@ function testRphQueueSystemComplete() {
 
   var testEmail = Session.getActiveUser().getEmail();
   var testWeekValue = 'week-test-' + new Date().getTime();
-  var testStartDate = '2026-02-10';
-  var testEndDate = '2026-02-14';
+  var testYear = new Date().getFullYear();
+  var testStartDate = testYear + '-02-10';
+  var testEndDate = testYear + '-02-14';
 
   // Step 1: Queue RPH sync
   if (DEBUG_LOGS_ENABLED) {
@@ -772,18 +787,19 @@ function testRphQueueSystemComplete() {
 /**
  * Validate RPH Container sync status
  */
-function validateRphContainerSync() {
+function validateRphContainerSync(sesi) {
+  var targetSesi = resolveValidSesi_(sesi || getDefaultSesi_());
   if (DEBUG_LOGS_ENABLED) {
-    Logger.log('=== Validating RPH Container Sync ===');
+    Logger.log('=== Validating RPH Sheet Sesi Sync (' + targetSesi + ') ===');
   }
 
-  var containerSheet = getContainerSheetRPH();
+  var containerSheet = getContainerSheetRPH(targetSesi);
   var containerData = containerSheet.getDataRange().getValues().slice(1);
 
   // Group by email
   var containerByEmail = {};
   containerData.forEach(function (row) {
-    var email = row[2]; // Col C: emel_guru
+    var email = String(row[2] || '').trim().toLowerCase(); // Col C: emel_guru
     if (!containerByEmail[email]) {
       containerByEmail[email] = [];
     }
@@ -791,29 +807,36 @@ function validateRphContainerSync() {
   });
 
   if (DEBUG_LOGS_ENABLED) {
-    Logger.log('Container has RPH data for ' + Object.keys(containerByEmail).length + ' teachers');
+    Logger.log('Sheet Sesi ' + targetSesi + ' has RPH data for ' + Object.keys(containerByEmail).length + ' teachers');
   }
 
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var guruSheet = ss.getSheetByName('SenaraiGuru');
-  var guruData = guruSheet.getDataRange().getValues().slice(1);
+  var gsMap = typeof getSessionGsGuruMap_ === 'function' ? (getSessionGsGuruMap_(targetSesi) || {}) : {};
+  var guruEmails = Object.keys(gsMap).filter(function (em) { return !!(gsMap[em] && gsMap[em].id_gsheet_rph); });
+  if (guruEmails.length === 0) {
+    var guruSheet = getSystemSpreadsheet_().getSheetByName('SenaraiGuru');
+    var guruData = guruSheet ? guruSheet.getDataRange().getValues().slice(1) : [];
+    guruData.forEach(function (row) {
+      var em = String(row[0] || '').trim().toLowerCase();
+      if (em) guruEmails.push(em);
+    });
+  }
 
   var report = {
+    sesi: targetSesi,
     totalTeachers: 0,
     synced: 0,
     mismatched: 0,
     details: [],
   };
 
-  guruData.forEach(function (row) {
-    var email = row[0];
+  guruEmails.forEach(function (email) {
     if (!email) return;
 
     report.totalTeachers++;
 
     try {
-      var privateSheet = getTeacherSheetRPH(email);
-      var privateData = privateSheet.getDataRange().getValues().slice(1);
+      var privateSheet = getTeacherSheetRPH(email, targetSesi);
+      var privateData = privateSheet ? privateSheet.getDataRange().getValues().slice(1) : [];
 
       var containerCount = containerByEmail[email] ? containerByEmail[email].length : 0;
       var privateCount = privateData.length;

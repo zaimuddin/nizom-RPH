@@ -35,12 +35,8 @@ accent-rekod: "#C026D3"
 accent-pantau: "#F97316"
 accent-profil: "#0EA5E9"
 accent-urusnizom: "#3B82F6"
-theme-charcoal-bg: "#111827"
-theme-charcoal-surface: "#1F2937"
-theme-midnight-bg: "#18181B"
-theme-midnight-surface: "#27272A"
-theme-obsidian-bg: "#0F172A"
-theme-obsidian-surface: "#1E293B"
+theme-gelap-bg: "#0F172A"
+theme-gelap-surface: "#1E293B"
 typography:
 display-lg:
 fontFamily: Inter
@@ -374,7 +370,7 @@ Objektif utama:
 
 - Deterministik: output AI mematuhi token dark-only.
 - Konsisten: varian komponen seragam merentas semua modul.
-- Selari produksi: padan dengan sistem tema charcoal, midnight, obsidian.
+- Selari produksi: padan dengan sistem tema gelap (slate-900 / Tema_Gelap.html).
 
 ## Colors
 
@@ -382,9 +378,7 @@ Objektif utama:
 
 Tema dibenarkan sahaja:
 
-- charcoal
-- midnight
-- obsidian
+- gelap
 
 Tema dilarang:
 

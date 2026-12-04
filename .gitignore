@@ -1,13 +1,10 @@
+.gitignore
 # Temporary clasp push directory
 .SMKPPA/
 
 # Build artifacts and dependencies
 node_modules/
 dist/
-
-# Ignore all dot files and folders
-._
-**/._
 
 # IDE and editor files
 .vscode/
@@ -22,8 +19,6 @@ Thumbs.db
 /.claude/
 /.codersinflow/
 /.history/
-/.qodo/
-.codegraph/**
 .clasp.json
 .claspignore
 .SMKPPA_push.ps1
@@ -31,39 +26,62 @@ desktop.ini
 /.gemini/
 /.github/
 /tests/
+.qodo
 DSKP.md
-/graphify-out/
-.graphify_cached.json
-.graphify_uncached.txt
-.codegraph/.gitignore
-/.codegraph/
-/.codegraph/.gitignore
-/mcp.json
-._
-**/._
+.codegraph
+/.codegraph/**
+**/mcp.json
+.excalidraw-copilot
+.prompt-radar
 **/.git/**
 **/.git*
-node_modules/**
-.kilo/**
-.kiro/**
+.kiro
+/.kiro/**
+.kilo
+/.kilo/**
 .SMKPPA/**
 .vscode/**
-.idea/**
 .claude/**
 .codersinflow/**
 .history/**
-.qodo/**
 .gemini/**
-.graphify_cached.json
-.graphify_uncached.txt
-.codegraph/**
 .mcp.json
-.cursor/**
-graphify-out/**
-dist/**
-tests/**
 .prettierignore
 /deploy-log-*.txt
 /appsscript.json.backup
 .groupedtimelineinclude
-.gitignore
+/.revisions/
+/DSKP.prompt.md
+/perakam/nizom_Perakam_RPH.gscript
+/.skillbridge/
+/tema/**
+
+# Ignore all dot files and folders
+._
+**/._
+/.agent-mem/
+/.brainsync/
+/.cursor/
+/.docs/
+/.windsurf/
+/post_planning_analysis/
+.clinerules
+.cursorrules
+.windsurfrules
+/CLAUDE.md
+/GEMINI.md
+/AGENTS.md
+/.vs
+/.ai-review-tmp-1789653004064/commit-message.json
+/AGENTS.md
+/.claspignore
+/GEMINI.md
+
+# ReCode local database
+.recode
+
+# AutoQAI workspace
+.autoqai/*
+!.autoqai/*.md
+!.autoqai/testcases/
+docs

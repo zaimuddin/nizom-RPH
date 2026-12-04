@@ -243,7 +243,7 @@ const values = [
   [forms.id_gdrive_folder_rph], // B8
   [forms.id_gdrive_folder_salinan], // B9
   [forms.id_gcalendar_rph], // B10
-  [forms.id_gchat_rph], // B11
+  [forms.id_logo_sekolah], // B11
   [forms.id_gdoc_templat_rph], // B12 ← Missing row!
 ];
 ```

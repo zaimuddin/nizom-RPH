@@ -249,22 +249,256 @@
       color: #1e40af;
       border-bottom-color: rgba(30, 64, 175, 0.75);
     }
+
+    /* ── Kesan Khas Lencana nRPH (Sama seperti SharedModuleMenu) ── */
+    .nrph-logo-badge {
+      position: relative;
+      overflow: hidden;
+      transition: transform .28s cubic-bezier(.34, 1.56, .64, 1), box-shadow .28s ease, filter .28s ease;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, .12), 0 2px 4px -2px rgba(0, 0, 0, .08);
+      will-change: transform, box-shadow;
+    }
+
+    .nrph-logo-badge::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      box-shadow: inset 0 1px 1px 0 rgba(255, 255, 255, .4), inset 0 -1px 1px 0 rgba(0, 0, 0, .2);
+      pointer-events: none;
+      z-index: 1;
+      transition: box-shadow .28s ease;
+    }
+
+    .nrph-logo-badge::after {
+      content: "";
+      position: absolute;
+      top: -60%;
+      left: -90%;
+      width: 60%;
+      height: 220%;
+      background: linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, .45) 50%, rgba(255, 255, 255, 0) 100%);
+      transform: rotate(25deg);
+      opacity: 0;
+      transition: transform .65s cubic-bezier(.2, .8, .2, 1), opacity .25s ease;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .nrph-logo-badge:hover,
+    .group:hover .nrph-logo-badge {
+      transform: translateY(-2px) scale(1.06);
+      box-shadow: 0 10px 22px -4px rgba(0, 0, 0, .28), 0 4px 8px -2px rgba(0, 0, 0, .14);
+      filter: brightness(1.08) saturate(1.06);
+    }
+
+    .nrph-logo-badge:hover::before,
+    .group:hover .nrph-logo-badge::before {
+      box-shadow: inset 0 1px 1.5px 0 rgba(255, 255, 255, .6), inset 0 -1px 1.5px 0 rgba(0, 0, 0, .25);
+    }
+
+    .nrph-logo-badge:hover::after,
+    .group:hover .nrph-logo-badge::after {
+      opacity: 1;
+      transform: rotate(25deg) translate(320%, -20%);
+    }
+
+    .nrph-logo-badge:active,
+    .group:active .nrph-logo-badge {
+      transform: translateY(0) scale(.96);
+      box-shadow: 0 2px 4px rgba(0, 0, 0, .18);
+      transition-duration: .1s;
+    }
+
+    .nrph-logo-badge span,
+    .nrph-logo-badge .logo-text {
+      position: relative;
+      z-index: 3;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, .35);
+      transition: letter-spacing .28s cubic-bezier(.34, 1.56, .64, 1), transform .28s ease;
+      display: inline-block;
+    }
+
+    .nrph-logo-badge:hover span,
+    .group:hover .nrph-logo-badge span,
+    .nrph-logo-badge:hover .logo-text,
+    .group:hover .nrph-logo-badge .logo-text {
+      letter-spacing: .12em;
+      transform: scale(1.03);
+    }
+
+    /* ── Kesan Khas Butang Buka Modul (Canggih & Moden) ── */
+    .btn-buka-modul {
+      position: relative;
+      overflow: hidden;
+      transition: transform .28s cubic-bezier(.34, 1.56, .64, 1), box-shadow .28s ease, filter .28s ease;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, .12), 0 2px 4px -2px rgba(0, 0, 0, .08);
+      will-change: transform, box-shadow;
+      isolation: isolate;
+    }
+
+    .btn-buka-modul::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      box-shadow: inset 0 1px 1px 0 rgba(255, 255, 255, .4), inset 0 -1px 1px 0 rgba(0, 0, 0, .2);
+      pointer-events: none;
+      z-index: 1;
+      transition: box-shadow .28s ease;
+    }
+
+    .btn-buka-modul::after {
+      content: "";
+      position: absolute;
+      top: -60%;
+      left: -90%;
+      width: 45%;
+      height: 220%;
+      background: linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, .45) 50%, rgba(255, 255, 255, 0) 100%);
+      transform: rotate(25deg);
+      opacity: 0;
+      transition: transform .65s cubic-bezier(.2, .8, .2, 1), opacity .25s ease;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .btn-buka-modul:hover {
+      transform: translateY(-2px) scale(1.02);
+      box-shadow: 0 10px 22px -4px rgba(0, 0, 0, .28), 0 4px 8px -2px rgba(0, 0, 0, .14);
+      filter: brightness(1.08) saturate(1.06);
+    }
+
+    .group:hover .btn-buka-modul {
+      box-shadow: 0 8px 18px -4px rgba(0, 0, 0, .22), 0 3px 6px -2px rgba(0, 0, 0, .1);
+    }
+
+    .btn-buka-modul:hover::before,
+    .group:hover .btn-buka-modul::before {
+      box-shadow: inset 0 1px 1.5px 0 rgba(255, 255, 255, .6), inset 0 -1px 1.5px 0 rgba(0, 0, 0, .25);
+    }
+
+    .btn-buka-modul:hover::after,
+    .group:hover .btn-buka-modul::after {
+      opacity: 1;
+      transform: rotate(25deg) translate(360%, -20%);
+    }
+
+    .btn-buka-modul:active {
+      transform: translateY(0) scale(.98);
+      box-shadow: 0 2px 4px rgba(0, 0, 0, .18);
+      transition-duration: .1s;
+    }
+
+    .btn-buka-modul span {
+      position: relative;
+      z-index: 3;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, .3);
+      transition: letter-spacing .28s cubic-bezier(.34, 1.56, .64, 1);
+    }
+
+    .btn-buka-modul:hover span {
+      letter-spacing: .03em;
+    }
+
+    .btn-buka-modul svg {
+      position: relative;
+      z-index: 3;
+      transition: transform .28s cubic-bezier(.34, 1.56, .64, 1);
+    }
+
+    .btn-buka-modul:hover svg,
+    .group:hover .btn-buka-modul svg {
+      transform: translateX(4px);
+    }
+
+    /* Profil Guru Pill (Tema Cerah & Tema Gelap Seragam) */
+    .user-profile-pill {
+      background-color: #f1f5f9;
+      border: 1px solid #e2e8f0;
+      color: #1e293b;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .user-profile-pill .profile-user-name {
+      color: #0f172a;
+      transition: color 0.2s ease;
+    }
+    .user-profile-pill .profile-user-role {
+      color: #64748b;
+      transition: color 0.2s ease;
+    }
+    .profile-avatar-box {
+      background-color: #ffffff;
+      border: 1.5px solid #cbd5e1;
+      color: #475569;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      cursor: pointer;
+    }
+    .profile-avatar-box:hover {
+      border-color: #6366f1 !important;
+      color: #4f46e5 !important;
+      background-color: #f5f3ff !important;
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.18), 0 2px 8px -2px rgba(99, 102, 241, 0.25) !important;
+      transform: scale(1.06);
+    }
+    .profile-avatar-box:active {
+      transform: scale(0.97);
+    }
+
+    body.theme-gelap .user-profile-pill,
+    [data-nizom-theme="gelap"] .user-profile-pill {
+      background-color: var(--color-surface-muted, #131d30) !important;
+      border-color: var(--color-border, #334155) !important;
+      color: var(--color-text-body, #cbd5e1) !important;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25) !important;
+    }
+    body.theme-gelap .user-profile-pill .profile-user-name,
+    [data-nizom-theme="gelap"] .user-profile-pill .profile-user-name {
+      color: var(--color-text-primary, #f8fafc) !important;
+    }
+    body.theme-gelap .user-profile-pill .profile-user-role,
+    [data-nizom-theme="gelap"] .user-profile-pill .profile-user-role {
+      color: var(--color-text-secondary, #94a3b8) !important;
+    }
+    body.theme-gelap .profile-avatar-box,
+    [data-nizom-theme="gelap"] .profile-avatar-box {
+      background-color: #0f172a !important;
+      border: 1.5px solid #475569 !important;
+      color: #94a3b8 !important;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35) !important;
+    }
+    body.theme-gelap .profile-avatar-box:hover,
+    [data-nizom-theme="gelap"] .profile-avatar-box:hover {
+      border-color: #818cf8 !important;
+      color: #a5b4fc !important;
+      background-color: #1e1b4b !important;
+      box-shadow: 0 0 0 3px rgba(129, 140, 248, 0.25), 0 2px 10px -2px rgba(0, 0, 0, 0.5) !important;
+      transform: scale(1.06);
+    }
+    body.theme-gelap .profile-avatar-box:active,
+    [data-nizom-theme="gelap"] .profile-avatar-box:active {
+      transform: scale(0.97);
+    }
   </style>
 </head>
 
 <body class="page-index nizom-theme-scope">
   <!-- Safe data injection via data attributes -->
-  <div id="app-config" data-app-url="<?= appUrl ?>" data-nama-sekolah="<?!= namaSekolah ?>" style="display:none;">
+  <div id="app-config" data-app-url="<?= appUrl ?>" data-nama-sekolah="<?!= namaSekolah ?>" data-active-sesi="<?= activeSesi ?>" data-sesi-semasa="<?= sesiSemasa ?>" style="display:none;">
   </div>
 
   <?!= include('SharedThemeRuntime'); ?>
+  <?!= include('SharedSessionSwitcher'); ?>
+  <?!= include('SharedSwal'); ?>
 
   <!-- Static Shell - Instant Loading -->
   <div id="static-shell">
     <header class="header">
       <div class="header-content">
         <div class="logo-section">
-          <div class="logo">
+          <div class="logo nrph-logo-badge">
             <span class="logo-text">nRPH</span>
           </div>
           <div class="brand">
@@ -284,8 +518,8 @@
             </p>
           </div>
           <div class="user-avatar">
-            <? if (urlFoto) { ?>
-            <img src="<?= urlFoto ?>" alt="User">
+            <? if (idFoto && (idFoto.indexOf('https://') === 0 || idFoto.indexOf('data:image/') === 0)) { ?>
+            <img src="<?= idFoto ?>" alt="User">
             <? } else { ?>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
@@ -348,14 +582,35 @@
     let APP_URL_FROM_SERVER = appConfig ? appConfig.getAttribute('data-app-url') : '#';
     const NAMA_SEKOLAH = appConfig ? appConfig.getAttribute('data-nama-sekolah') : '';
 
+    // --- SWEETALERT2 LOADING & OVERLAY UTILITIES (Delegated to SharedSwal) ---
+    const SWAL_OVERLAY_Z_INDEX = window.SWAL_OVERLAY_Z_INDEX || 110000;
+    const formatSwalTitle = window.formatSwalTitle || ((t) => t);
+    const ensureSwalTitleSupport = window.ensureSwalTitleSupport || (() => {});
+    const fireOverlaySafeSwal = window.fireOverlaySafeSwal || ((opts) => Swal.fire(opts));
+    const showImmediateLoading = window.showImmediateLoading || (() => {});
+    const updateLoadingStage = window.updateLoadingStage || (() => {});
+    const closeLoadingDialog = window.closeLoadingDialog || (() => {});
+
     const APP_URL = APP_URL_FROM_SERVER;
-    // Parameter routing ?page=... mesti sepadan dengan switch-case dalam doGet() dalam Code.js
-    const URL_JADUAL = `${APP_URL}?page=jadual`; // Ditukar dari RPH_Jadual ke 'jadual'
-    const URL_ENTRI = `${APP_URL}?page=entri`;
-    const URL_REKOD = `${APP_URL}?page=rekod`;
-    const URL_PANTAU = `${APP_URL}?page=pantau`;
-    const URL_PROFIL = `${APP_URL}?page=profil`;
-    const URL_URUSNIZOM = `${APP_URL}?page=urusnizom`;
+    const INITIAL_ACTIVE_SESI = appConfig ? (appConfig.getAttribute('data-active-sesi') || '') : '';
+    const INITIAL_SESI_SEMASA = appConfig ? (appConfig.getAttribute('data-sesi-semasa') || '') : '';
+    let SERVER_ROUTE_SESI = INITIAL_ACTIVE_SESI;
+    try {
+      const rp = <?!= routeParams ?>;
+      if (rp && rp.sesi) SERVER_ROUTE_SESI = String(rp.sesi);
+    } catch (e) {}
+    const SESSION_UTILS = window.nRphSessionSwitcher || {};
+    const SessionSwitcher = SESSION_UTILS.SessionSwitcher || (() => null);
+    const SessionReadOnlyBanner = SESSION_UTILS.SessionReadOnlyBanner || (() => null);
+
+    function buildModuleHref(baseUrl, sesiVal) {
+      if (SESSION_UTILS.buildSesiUrl) {
+        return SESSION_UTILS.buildSesiUrl(baseUrl, {}, sesiVal);
+      }
+      const cleanSesi = String(sesiVal || '').trim();
+      if (!cleanSesi) return baseUrl;
+      return `${baseUrl}${baseUrl.indexOf('?') !== -1 ? '&' : '?'}sesi=${encodeURIComponent(cleanSesi)}`;
+    }
 
     // IKON SVG
     const IconCalendar = ({ size = 24, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><rect width="18" height="18" x="3" y="4" rx="2" ry="2" /><line x1="16" x2="16" y1="2" y2="6" /><line x1="8" x2="8" y1="2" y2="6" /><line x1="3" x2="21" y1="10" y2="10" /></svg>`;
@@ -366,12 +621,14 @@
     const IconEye = ({ size = 24, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" /><circle cx="12" cy="12" r="3" /></svg>`;
     const IconBriefcase = ({ size = 24, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><rect width="20" height="14" x="2" y="7" rx="2" ry="2" /><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" /></svg>`;
     const IconArchive = ({ size = 24, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><rect width="20" height="5" x="2" y="3" rx="1" /><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8" /><path d="M10 12h4" /></svg>`;
+    const IconLayers = ({ size = 24, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><path d="m12 2 9 5-9 5-9-5 9-5z" /><path d="m3 12 9 5 9-5" /><path d="m3 17 9 5 9-5" /></svg>`;
 
     function ModuleCard({ title, desc, icon: Icon, colorClass, btnColor, href, delay }) {
       const iconToneMap = {
         'bg-purple-600': { bg: 'rgba(147, 51, 234, 0.14)', fg: '#7e22ce' },
         'bg-lime-700': { bg: 'rgba(77, 124, 15, 0.14)', fg: '#4d7c0f' },
         'bg-fuchsia-700': { bg: 'rgba(162, 28, 175, 0.14)', fg: '#a21caf' },
+        'bg-teal-700': { bg: 'rgba(15, 118, 110, 0.14)', fg: '#0f766e' },
         'bg-orange-600': { bg: 'rgba(234, 88, 12, 0.14)', fg: '#c2410c' },
         'bg-blue-800': { bg: 'rgba(30, 64, 175, 0.14)', fg: '#1e40af' },
       };
@@ -387,7 +644,7 @@
             <h3 className="text-xl font-bold text-gray-800 mb-2">${title}</h3>
             <p className="text-sm text-gray-500 leading-relaxed mb-6 flex-1">${desc}</p>
 
-            <a href=${href} className=${`flex items-center justify-center gap-2 w-full py-3 rounded-xl font-bold text-sm text-white ${btnColor} hover:brightness-110 active:scale-95 transition-all shadow-md group-hover:shadow-lg`}>
+            <a href=${href} className=${`btn-buka-modul flex items-center justify-center gap-2 w-full py-3 rounded-xl font-bold text-sm text-white ${btnColor} cursor-pointer select-none`}>
               <span>Buka Modul</span>
               <${IconArrowRight} size=${16} />
             </a>
@@ -461,14 +718,58 @@
       const initialState = {
         userData: null,
         isLoading: true,
+        sesiSwitching: false,
         displayPhotoUrl: '',
         dashboardStats: null,
+        activeSesi: SERVER_ROUTE_SESI || INITIAL_ACTIVE_SESI || '',
+        sesiSemasa: INITIAL_SESI_SEMASA || '',
+        senaraiSesi: [],
+        sesiMetaMap: {},
+        tetapanSesi: {},
+        mingguTerkini: '',
       };
 
       function reducer(state, action) {
         switch (action.type) {
-          case 'SET_USER_DATA': return { ...state, userData: action.payload };
+          case 'SET_USER_DATA': {
+            const u = action.payload || {};
+            const nextSesi = state.activeSesi || u.active_sesi || u.sesi_semasa || '';
+            if (nextSesi) window.__nRphActiveSesi = nextSesi;
+            return {
+              ...state,
+              userData: u,
+              activeSesi: nextSesi,
+              sesiSemasa: u.sesi_semasa || state.sesiSemasa || nextSesi,
+              senaraiSesi: Array.isArray(u.senarai_sesi) ? u.senarai_sesi : state.senaraiSesi,
+              sesiMetaMap: u.sesi_meta_map || state.sesiMetaMap,
+              tetapanSesi: u.tetapan_sesi || state.tetapanSesi,
+              mingguTerkini: u.minggu_terkini || state.mingguTerkini,
+            };
+          }
           case 'SET_LOADING': return { ...state, isLoading: action.payload };
+          case 'SET_SESI_SWITCHING': return { ...state, sesiSwitching: action.payload };
+          case 'SET_SESSION_SWITCHED': {
+            const d = action.payload || {};
+            const nextSesi = d.sesi || state.activeSesi;
+            if (nextSesi) window.__nRphActiveSesi = nextSesi;
+            return {
+              ...state,
+              activeSesi: nextSesi,
+              sesiSemasa: d.sesiSemasa || state.sesiSemasa,
+              sesiMetaMap: d.sesiMetaMap || state.sesiMetaMap,
+              tetapanSesi: d.tetapanSesi || state.tetapanSesi,
+              mingguTerkini: d.mingguTerkini || '',
+              userData: state.userData ? {
+                ...state.userData,
+                active_sesi: nextSesi,
+                sesi_semasa: d.sesiSemasa || state.userData.sesi_semasa,
+                sesi_meta_map: d.sesiMetaMap || state.userData.sesi_meta_map,
+                tetapan_sesi: d.tetapanSesi || state.userData.tetapan_sesi,
+                has_teacher_sheet: d.hasTeacherSheet !== undefined ? d.hasTeacherSheet : state.userData.has_teacher_sheet,
+                minggu_terkini: d.mingguTerkini || state.userData.minggu_terkini,
+              } : state.userData,
+            };
+          }
           case 'SET_DISPLAY_PHOTO': return { ...state, displayPhotoUrl: action.payload };
           case 'SET_DASHBOARD_STATS': return { ...state, dashboardStats: action.payload };
           default: return state;
@@ -476,7 +777,10 @@
       }
 
       const [state, dispatch] = useReducer(reducer, initialState);
-      const { userData, isLoading, displayPhotoUrl, dashboardStats } = state;
+      const { userData, isLoading, sesiSwitching, displayPhotoUrl, dashboardStats, activeSesi, sesiSemasa, senaraiSesi, sesiMetaMap, tetapanSesi, mingguTerkini } = state;
+      const isArchived = SESSION_UTILS.isSessionArchived
+        ? SESSION_UTILS.isSessionArchived(userData, activeSesi, tetapanSesi)
+        : String((sesiMetaMap[activeSesi] && sesiMetaMap[activeSesi].status_sesi) || (tetapanSesi && tetapanSesi.status_sesi) || 'aktif').toLowerCase() === 'arkib';
 
       useEffect(() => {
         if (!window.nRphTheme) {
@@ -501,11 +805,46 @@
 
       // --- FETCH USER DATA (FIX BLANK SCREEN) ---
       useEffect(() => {
+        showImmediateLoading({
+          title: '<span style="font-size: 0.75em; font-weight: 500; opacity: 0.85; display: block; line-height: 1.25;">Memulakan</span><span style="font-size: 1.05em; font-weight: 700; display: block; margin-top: 4px;">nizom RPH...</span>',
+          html: 'Mengesahkan akaun dan sesi pengguna...',
+          timeoutMs: 35000,
+          onTimeout: () => {
+            dispatch({ type: 'SET_LOADING', payload: false });
+          }
+        });
+
         // Simulasi panggilan server jika dalam development local
         if (!window.google || !window.google.script) {
           console.log("Mode Pembangunan: Menggunakan data olok-olok.");
           setTimeout(() => {
-            const mockUser = { authorized: true, nama_guru: 'Ustaz Zaim', jawatan: 'The nizom RPH Dev', sapaan: 'Assalamualaikum', panggilan: 'Ustaz', nama_sekolah: 'SMK Padang Pak Amat, Pasir Puteh, Kelantan', ia_pengesah_rph: true, ia_pentadbir_sekolah: true, tarikh_mula_persekolahan: '2026-01-04' };
+            const yr = String(new Date().getFullYear());
+            const nextYr = String(new Date().getFullYear() + 1);
+            const mockUser = {
+              authorized: true,
+              aktif: true,
+              nama_guru: 'Ustaz Zaim',
+              jawatan: 'The nizom RPH Dev',
+              sapaan: 'Assalamualaikum',
+              panggilan: 'Ustaz',
+              id_foto: '',
+              nama_sekolah: 'SMK Padang Pak Amat, Pasir Puteh, Kelantan',
+              ia_pengesah_rph: true,
+              ia_pentadbir_sekolah: true,
+              ia_pengurus_nizom: true,
+              ia_pelawat: false,
+              canViewPantau: true,
+              canVerifyPantau: true,
+              active_sesi: yr,
+              sesi_semasa: yr,
+              senarai_sesi: [yr, nextYr],
+              sesi_meta_map: {
+                [yr]: { status_sesi: 'aktif', tarikh_mula_persekolahan: yr + '-01-04', tarikh_akhir_persekolahan: yr + '-12-03' },
+                [nextYr]: { status_sesi: 'aktif', tarikh_mula_persekolahan: nextYr + '-01-03', tarikh_akhir_persekolahan: nextYr + '-12-02' },
+              },
+              tetapan_sesi: { status_sesi: 'aktif', tarikh_mula_persekolahan: yr + '-01-04', tarikh_akhir_persekolahan: yr + '-12-03' },
+              has_teacher_sheet: true,
+            };
             dispatch({ type: 'SET_USER_DATA', payload: mockUser });
             dispatch({
               type: 'SET_DASHBOARD_STATS', payload: {
@@ -515,40 +854,124 @@
                 achievementCard: { badge: 'Sederhana', total: 55, streak: 1, nextBadge: 'Baik', nextTargetScore: 75, progressPct: 20 }
               }
             });
+            closeLoadingDialog();
             dispatch({ type: 'SET_LOADING', payload: false });
           }, 500);
           return;
         }
 
         // Panggilan Server GAS sebenar
+        const initialReqSesi = SERVER_ROUTE_SESI || INITIAL_ACTIVE_SESI || '';
         google.script.run
           .withSuccessHandler((user) => {
             if (user && user.authorized) {
               dispatch({ type: 'SET_USER_DATA', payload: user });
+              const resolvedSesi = initialReqSesi || user.active_sesi || user.sesi_semasa || '';
+
+              updateLoadingStage(
+                'Memuatkan Papan Pemuka...',
+                'Mengambil statistik dan metrik pematuhan RPH...'
+              );
+
               // Muat statistik papan pemuka selepas user data berjaya
               google.script.run
                 .withSuccessHandler((stats) => {
                   if (stats && stats.success) {
                     dispatch({ type: 'SET_DASHBOARD_STATS', payload: stats });
                   }
+                  closeLoadingDialog();
+                  dispatch({ type: 'SET_LOADING', payload: false });
                 })
-                .withFailureHandler(() => { })
-                .apiGetDashboardStats();
+                .withFailureHandler(() => {
+                  closeLoadingDialog();
+                  dispatch({ type: 'SET_LOADING', payload: false });
+                })
+                .apiGetDashboardStats(resolvedSesi);
             } else {
-              Swal.fire('Akses Ditolak', 'Emel anda tidak didaftarkan.', 'error');
+              closeLoadingDialog();
+              fireOverlaySafeSwal({
+                title: 'Akses Ditolak',
+                text: 'Emel anda tidak didaftarkan.',
+                icon: 'error'
+              });
+              dispatch({ type: 'SET_LOADING', payload: false });
             }
-            dispatch({ type: 'SET_LOADING', payload: false });
           })
           .withFailureHandler((err) => {
             console.error(err);
-            Swal.fire('Ralat', 'Gagal menghubungi pelayan.', 'error');
+            closeLoadingDialog();
+            fireOverlaySafeSwal({
+              title: 'Ralat',
+              text: 'Gagal menghubungi pelayan.',
+              icon: 'error'
+            });
             dispatch({ type: 'SET_LOADING', payload: false });
           })
-          .apiGetUserInfo();
+          .apiGetUserInfo(initialReqSesi);
       }, []);
 
+      const handleSwitchSession = (targetSesi) => {
+        if (!targetSesi || targetSesi === activeSesi || sesiSwitching) return;
+        dispatch({ type: 'SET_SESI_SWITCHING', payload: true });
+
+        if (!window.google || !window.google.script) {
+          setTimeout(() => {
+            const meta = sesiMetaMap[targetSesi] || { status_sesi: 'aktif' };
+            dispatch({
+              type: 'SET_SESSION_SWITCHED',
+              payload: { sesi: targetSesi, sesiSemasa, sesiMetaMap, tetapanSesi: meta, hasTeacherSheet: true, mingguTerkini: '1' },
+            });
+            if (SESSION_UTILS.updateUrlSesi) SESSION_UTILS.updateUrlSesi('index', targetSesi);
+            dispatch({ type: 'SET_SESI_SWITCHING', payload: false });
+          }, 250);
+          return;
+        }
+
+        google.script.run
+          .withSuccessHandler((res) => {
+            if (!res || !res.success) {
+              dispatch({ type: 'SET_SESI_SWITCHING', payload: false });
+              fireOverlaySafeSwal({
+                title: 'Pertukaran Sesi Gagal',
+                text: (res && res.message) || 'Tidak dapat menukar sesi.',
+                icon: 'warning',
+              });
+              return;
+            }
+            dispatch({ type: 'SET_SESSION_SWITCHED', payload: res });
+            if (SESSION_UTILS.syncSessionTimingGlobals) {
+              SESSION_UTILS.syncSessionTimingGlobals(res.sesi, res.timingMeta);
+            }
+            if (SESSION_UTILS.updateUrlSesi) {
+              SESSION_UTILS.updateUrlSesi('index', res.sesi);
+            }
+            google.script.run
+              .withSuccessHandler((stats) => {
+                if (stats && stats.success) {
+                  dispatch({ type: 'SET_DASHBOARD_STATS', payload: stats });
+                } else {
+                  dispatch({ type: 'SET_DASHBOARD_STATS', payload: null });
+                }
+                dispatch({ type: 'SET_SESI_SWITCHING', payload: false });
+              })
+              .withFailureHandler(() => {
+                dispatch({ type: 'SET_SESI_SWITCHING', payload: false });
+              })
+              .apiGetDashboardStats(res.sesi);
+          })
+          .withFailureHandler((err) => {
+            dispatch({ type: 'SET_SESI_SWITCHING', payload: false });
+            fireOverlaySafeSwal({
+              title: 'Ralat Sesi',
+              text: (err && err.message) || 'Gagal menukar sesi.',
+              icon: 'error',
+            });
+          })
+          .apiSwitchSession(targetSesi, 'index');
+      };
+
       useEffect(() => {
-        const photoRef = userData && userData.url_foto ? String(userData.url_foto) : '';
+        const photoRef = userData && userData.id_foto ? String(userData.id_foto) : '';
 
         if (!photoRef) {
           dispatch({ type: 'SET_DISPLAY_PHOTO', payload: '' });
@@ -577,12 +1000,22 @@
             dispatch({ type: 'SET_DISPLAY_PHOTO', payload: '' });
           })
           .apiGetProfilePhotoDataUrl(photoRef);
-      }, [userData && userData.url_foto]);
+      }, [userData && userData.id_foto]);
 
       const currentWeekNumber = React.useMemo(() => {
+        if (mingguTerkini) return mingguTerkini;
         if (userData && userData.minggu_terkini) return userData.minggu_terkini;
         return 1;
-      }, [userData]);
+      }, [mingguTerkini, userData]);
+
+      const urlJadual = buildModuleHref(`${APP_URL}?page=jadual`, activeSesi);
+      const urlEntri = buildModuleHref(`${APP_URL}?page=entri`, activeSesi);
+      const urlPanitia = buildModuleHref(`${APP_URL}?page=panitia`, activeSesi);
+      const urlRekod = buildModuleHref(`${APP_URL}?page=rekod`, activeSesi);
+      const urlPantau = buildModuleHref(`${APP_URL}?page=pantau`, activeSesi);
+      const urlProfil = buildModuleHref(`${APP_URL}?page=profil`, activeSesi);
+      const urlUrusnizom = buildModuleHref(`${APP_URL}?page=urusnizom`, activeSesi);
+      const urlHome = buildModuleHref(APP_URL, activeSesi);
 
       // 1. Check Access Denied ONLY after loading is finished
       if (!isLoading && (!userData || !userData.authorized)) {
@@ -599,11 +1032,11 @@
             </div>
           `}
           <header className="bg-white border-b border-gray-200 sticky top-0 z-50">
-            <div className="max-w-5xl mx-auto px-4 h-16 flex items-center justify-center sm:justify-between gap-2">
+            <div className="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between gap-2">
               <div className="flex items-center gap-3">
                 <div
-                  onClick=${() => window.top.location.href = APP_URL}
-                  className="w-12 h-9 bg-gradient-to-br from-yellow-500 via-orange-800 to-amber-600 rounded-lg flex items-center justify-center shadow-md cursor-pointer">
+                  onClick=${() => window.top.location.href = urlHome}
+                  className="w-12 h-9 bg-gradient-to-br from-yellow-500 via-orange-800 to-amber-600 nrph-logo-badge rounded-lg flex items-center justify-center cursor-pointer select-none">
                   <span className="text-white font-black text-xs tracking-wider">nRPH</span>
                 </div>
                 <div>
@@ -613,23 +1046,42 @@
                 </div>
               </div>
 
-              <div
-                onClick=${() => window.top.location.href = URL_PROFIL}
-                className="flex items-center gap-2 pl-1 sm:pl-3 ml-0 sm:ml-1 border-l border-gray-300 sm:border-none bg-gray-100 p-1 rounded-lg cursor-pointer hover:bg-gray-200 transition-colors">
-                <div className="text-right hidden sm:block">
-                  <p className="text-xs font-bold text-gray-900 leading-none">${userData?.nama_guru || '...'}</p>
-                  <p className="text-[10px] text-gray-500 font-medium leading-none mt-0.5">${userData?.jawatan || '...'}</p>
-                </div>
-                <div className="h-9 w-9 bg-white rounded-full flex items-center justify-center border border-gray-200 text-gray-600 overflow-hidden">
-                  ${displayPhotoUrl ? html`
-                    <img src=${displayPhotoUrl} alt="User" className="w-full h-full object-cover" />
-                  ` : html`
-                    <${IconUser} size=${18} />
-                  `}
+              <div className="flex items-center gap-2 shrink-0">
+                <${SessionSwitcher}
+                  activeSesi=${activeSesi}
+                  sesiSemasa=${sesiSemasa}
+                  senaraiSesi=${senaraiSesi}
+                  sesiMetaMap=${sesiMetaMap}
+                  loading=${sesiSwitching}
+                  onSelectSession=${handleSwitchSession}
+                />
+
+                <div
+                  className="user-profile-pill flex items-center gap-2.5 pl-2 sm:pl-3 p-1 rounded-xl select-none">
+                  <div className="text-right hidden sm:block">
+                    <p className="profile-user-name text-xs font-bold leading-none">${userData?.nama_guru || '...'}</p>
+                    <p className="profile-user-role text-[10px] font-medium leading-none mt-0.5">${userData?.jawatan || 'Guru Mata Pelajaran'}</p>
+                  </div>
+                  <div
+                    title="Buka Profil Guru"
+                    onClick=${() => window.top.location.href = urlProfil}
+                    className="profile-avatar-box h-9 w-9 rounded-full flex items-center justify-center overflow-hidden flex-shrink-0 cursor-pointer">
+                    ${displayPhotoUrl ? html`
+                      <img src=${displayPhotoUrl} alt="User" className="w-full h-full object-cover" />
+                    ` : html`
+                      <${IconUser} size=${18} />
+                    `}
+                  </div>
                 </div>
               </div>
 
             </div>
+            <${SessionReadOnlyBanner}
+              activeSesi=${activeSesi}
+              isArchived=${isArchived}
+              sesiSemasa=${sesiSemasa}
+              onSwitchToCurrent=${handleSwitchSession}
+            />
           </header>
 
           <main className="flex-1 max-w-5xl mx-auto px-4 py-8 w-full">
@@ -645,21 +1097,24 @@
               </div>
               <div className="hidden sm:block mt-4 sm:mt-0">
                 <span className="bg-blue-50 text-blue-700 px-3 py-1 rounded-full text-xs font-bold border border-blue-100">
-                  Minggu Persekolahan: ${currentWeekNumber}
+                  Sesi ${activeSesi || sesiSemasa || '-'} · Minggu Persekolahan: ${currentWeekNumber}
                 </span>
               </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-10">
-              <${ModuleCard} title="Tetapan Jadual Waktu" desc="Konfigurasi struktur jadual, masa, mata pelajaran dan kelas. Asas penjanaan RPH." icon=${IconCalendar} colorClass="bg-purple-600" btnColor="bg-gradient-to-br from-purple-600 to-indigo-600" href=${URL_JADUAL} delay="0.1s" />
-              <${ModuleCard} title="Penulisan RPH" desc="Tulis RPH dengan bantuan Gemini AI dan fitur gabung, terjemah, salin juga seret & lepas yang pantas." icon=${IconBook} colorClass="bg-lime-700" btnColor="bg-gradient-to-br from-lime-600 to-emerald-700" href=${URL_ENTRI} delay="0.2s" />
-              <${ModuleCard} title="Rekod RPH" desc="Pusat Arkib RPH peribadi. Lihat, hantar, muat turun, dan emel RPH yang telah disediakan." icon=${IconArchive} colorClass="bg-fuchsia-700" btnColor="bg-gradient-to-br from-fuchsia-700 to-purple-900" href=${URL_REKOD} delay="0.25s" />
+              <${ModuleCard} title="Tetapan Jadual Waktu" desc="Konfigurasi struktur jadual, masa, mata pelajaran dan kelas. Asas penjanaan RPH." icon=${IconCalendar} colorClass="bg-purple-600" btnColor="bg-gradient-to-br from-purple-600 to-indigo-600" href=${urlJadual} delay="0.1s" />
+              <${ModuleCard} title="Penulisan RPH" desc="Tulis RPH dengan bantuan Gemini AI dan fitur gabung, terjemah, salin juga seret & lepas yang pantas." icon=${IconBook} colorClass="bg-lime-700" btnColor="bg-gradient-to-br from-lime-600 to-emerald-700" href=${urlEntri} delay="0.2s" />
+              ${userData?.aktif && html`
+                <${ModuleCard} title="Panitia Mata Pelajaran" desc="Urus mata pelajaran, tingkatan/tahun, bahasa RPH dan Perkara RPH secara berpusat." icon=${IconLayers} colorClass="bg-teal-700" btnColor="bg-gradient-to-br from-teal-600 to-cyan-700" href=${urlPanitia} delay="0.25s" />
+              `}
+              <${ModuleCard} title="Rekod RPH" desc="Pusat Arkib RPH peribadi. Lihat, hantar, muat turun, dan emel RPH yang telah disediakan." icon=${IconArchive} colorClass="bg-fuchsia-700" btnColor="bg-gradient-to-br from-fuchsia-700 to-purple-900" href=${urlRekod} delay="0.3s" />
 
-              ${(userData?.ia_pengesah_rph || userData?.ia_pentadbir_sekolah) && html`
-                <${ModuleCard} title="Pemantauan RPH" desc="Semak status penghantaran, sahkan RPH guru dan lihat statistik mingguan." icon=${IconEye} colorClass="bg-orange-600" btnColor="bg-gradient-to-br from-orange-600 to-red-700" href=${URL_PANTAU} delay="0.3s" />
+              ${(userData?.canViewPantau || userData?.ia_pengesah_rph || userData?.ia_pentadbir_sekolah || userData?.ia_pengurus_nizom || userData?.ia_pelawat) && html`
+                <${ModuleCard} title="Pemantauan RPH" desc="Semak status penghantaran, sahkan RPH guru dan lihat statistik mingguan." icon=${IconEye} colorClass="bg-orange-600" btnColor="bg-gradient-to-br from-orange-600 to-red-700" href=${urlPantau} delay="0.35s" />
               `}
               ${userData?.ia_pengurus_nizom && html`
-                <${ModuleCard} title="Pengurusan aplikasi" desc="Uruskan pendaftaran guru, infrastruktur folder dan akses sistem, serta tetapan ciri Kecerdasan Buatan." icon=${IconBriefcase} colorClass="bg-blue-800" btnColor="bg-gradient-to-br from-slate-700 to-blue-700" href=${URL_URUSNIZOM} delay="0.4s" />
+                <${ModuleCard} title="Pengurusan aplikasi" desc="Uruskan pendaftaran guru, infrastruktur folder dan akses sistem, serta tetapan ciri Kecerdasan Buatan." icon=${IconBriefcase} colorClass="bg-blue-800" btnColor="bg-gradient-to-br from-slate-700 to-blue-700" href=${urlUrusnizom} delay="0.45s" />
               `}
             </div>
 
@@ -676,8 +1131,8 @@ ${(() => {
           const stat2Val = score ? String(score.total) + '/100' : '—';
           const stat2Sub = score ? '🏅 ' + score.badge + ' · Streak ' + (p.streak || 0) + ' minggu' : 'Sedang memuatkan...';
 
-          // Stat 3: Sekolah (peranan istimewa) atau Pengesahan (guru biasa)
-          const canSeeSchool = userData && (userData.ia_pengesah_rph || userData.ia_pentadbir_sekolah || userData.ia_pengurus_nizom);
+          // Stat 3: Sekolah (peranan istimewa/pelawat) atau Pengesahan (guru biasa)
+          const canSeeSchool = userData && (userData.canViewPantau || userData.ia_pengesah_rph || userData.ia_pentadbir_sekolah || userData.ia_pengurus_nizom || userData.ia_pelawat);
           const sch = dashboardStats && dashboardStats.school;
           const stat3Val = canSeeSchool ? (sch ? String(sch.submittedCount) + '/' + sch.totalTeachers : '—') : (p ? String(p.verified) : '—');
           const stat3Sub = canSeeSchool ? (sch ? Math.round(sch.submissionRate * 100) + '% Kadar Pematuhan Sekolah' : 'Sedang memuatkan...') : (p ? 'Disahkan minggu ini' : 'Sedang memuatkan...');

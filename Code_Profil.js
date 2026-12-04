@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Kod Pelayan untuk RPH_Profil.html
  * Menguruskan simpanan profil guru.
  */
@@ -21,14 +21,54 @@ function escapeSheetValue(value) {
  * Validate tema_ui against allowlist
  */
 function validateTemaUI(temaUi) {
-  var allowedThemes = ['cerah', 'charcoal', 'midnight', 'obsidian'];
-  var normalized = String(temaUi || '').toLowerCase();
+  var normalized = String(temaUi || '').toLowerCase().trim();
+  return normalized === 'gelap' ? 'gelap' : 'cerah';
+}
 
-  if (normalized === 'gelap' || normalized === 'dark') {
-    return 'obsidian';
+
+function getFotoGuruFolderAsOwner_() {
+  var props = PropertiesService.getScriptProperties();
+  var sysInfo = typeof getSystemInfo === 'function' ? getSystemInfo(false) : {};
+  var folderId = String((sysInfo && sysInfo.id_folder_foto_guru) || props.getProperty('ID_FOLDER_FOTO_GURU') || '').trim();
+
+  if (folderId) {
+    try {
+      var existing = DriveApp.getFolderById(folderId);
+      if (existing && (!existing.isTrashed || !existing.isTrashed())) {
+        return existing;
+      }
+    } catch (e) {
+      folderId = '';
+    }
   }
 
-  return allowedThemes.indexOf(normalized) !== -1 ? normalized : 'cerah';
+  var parent = typeof getSystemParentFolder_ === 'function' ? getSystemParentFolder_() : DriveApp.getRootFolder();
+  var iter = parent.getFoldersByName('FotoGuru');
+  var folder = null;
+  while (iter.hasNext()) {
+    var cand = iter.next();
+    if (!cand.isTrashed || !cand.isTrashed()) {
+      folder = cand;
+      break;
+    }
+  }
+  if (!folder) {
+    folder = parent.createFolder('FotoGuru');
+  }
+  folderId = folder.getId();
+
+  try {
+    props.setProperty('ID_FOLDER_FOTO_GURU', folderId);
+    var sheet = typeof getTetapanAsasSheet_ === 'function' ? getTetapanAsasSheet_() : null;
+    if (sheet && typeof writeKeyValueSheet_ === 'function') {
+      writeKeyValueSheet_(sheet, { id_folder_foto_guru: folderId });
+    }
+    if (typeof loadSystemInfoFromSheet_ === 'function') {
+      robustCacheSet(CACHE_KEY_SYSTEM_INFO, loadSystemInfoFromSheet_(), CACHE_TTL_SECONDS);
+    }
+  } catch (persistErr) {}
+
+  return folder;
 }
 
 function getSelfServiceActorContext_(actorUserInfo) {
@@ -46,7 +86,7 @@ function getSelfServiceActorContext_(actorUserInfo) {
 
   if (!userInfo) {
     try {
-      var ss = SpreadsheetApp.getActiveSpreadsheet();
+      var ss = getSystemSpreadsheet_();
       var sheet = ss && ss.getSheetByName('SenaraiGuru');
       var data = sheet ? sheet.getDataRange().getValues() : [];
       for (var i = 1; i < data.length; i++) {
@@ -59,9 +99,8 @@ function getSelfServiceActorContext_(actorUserInfo) {
             panggilan: String(data[i][2] || ''),
             jawatan: String(data[i][3] || ''),
             sapaan: String(data[i][4] || ''),
-            url_foto: String(data[i][5] || ''),
-            tema_ui: String(data[i][10] || 'cerah'),
-            id_gdrive_folder: String(data[i][13] || ''),
+            id_foto: sanitizePhotoRef(data[i][5]),
+            tema_ui: normalizeTemaUIKey(data[i][10]),
             authorized: true,
           };
           break;
@@ -70,22 +109,9 @@ function getSelfServiceActorContext_(actorUserInfo) {
     } catch (lookupErr) {}
   }
 
-  var folderId = '';
-  if (userInfo && userInfo.id_gdrive_folder) {
-    folderId = String(userInfo.id_gdrive_folder || '').trim();
-  }
-  if (!folderId) {
-    try {
-      folderId = String(getTeacherFolderIdFromMasterAsOwner_(email) || '').trim();
-    } catch (folderErr) {
-      folderId = '';
-    }
-  }
-
   return {
     email: email,
     userInfo: userInfo || {},
-    folderId: folderId,
   };
 }
 
@@ -115,31 +141,10 @@ function saveProfilAsOwner_(payloadInput, actorUserInfo) {
   var actorCtx = getSelfServiceActorContext_(actorUserInfo);
   var email = actorCtx.email;
 
-  var rawUrl = payload.url_foto || '';
-  var sanitizedUrlFoto = '';
-  if (rawUrl && /^[a-zA-Z0-9_-]{20,}$/.test(rawUrl)) {
-    sanitizedUrlFoto = rawUrl;
-  } else if (rawUrl) {
-    sanitizedUrlFoto = sanitizePhotoUrl(rawUrl) || '';
-  }
-
-  var sanitizedPanggilan = escapeSheetValue(payload.panggilan || '');
-  var sanitizedJawatan = escapeSheetValue(payload.jawatan || '');
-  var sanitizedSapaan = escapeSheetValue(payload.sapaan || '');
-  var validatedTemaUI = validateTemaUI(payload.tema_ui);
-
   var cacheKey = getUserInfoCacheKey(email);
   var cachedUser = robustCacheGetCacheOnly(cacheKey) || robustCacheGet(cacheKey, null) || {};
-  cachedUser.panggilan = sanitizedPanggilan;
-  cachedUser.jawatan = sanitizedJawatan;
-  cachedUser.sapaan = sanitizedSapaan;
-  cachedUser.url_foto = sanitizedUrlFoto;
-  cachedUser.tema_ui = validatedTemaUI;
-  cachedUser.id_gdrive_folder = cachedUser.id_gdrive_folder || actorCtx.folderId || '';
-  cachedUser.emel_guru = cachedUser.emel_guru || email;
-  robustCacheSet(cacheKey, cachedUser, 600);
 
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var ss = getSystemSpreadsheet_();
   var sheet = ss.getSheetByName('SenaraiGuru');
   if (!sheet) {
     return { success: false, message: 'Sheet SenaraiGuru tidak ditemui.' };
@@ -161,11 +166,35 @@ function saveProfilAsOwner_(payloadInput, actorUserInfo) {
     return { success: false, message: 'Profil pengguna tidak dijumpai dalam SenaraiGuru.' };
   }
 
-  sheet.getRange(rowIndex, 3).setValue(sanitizedPanggilan);
-  sheet.getRange(rowIndex, 4).setValue(sanitizedJawatan);
-  sheet.getRange(rowIndex, 5).setValue(sanitizedSapaan);
-  sheet.getRange(rowIndex, 6).setValue(sanitizedUrlFoto);
-  sheet.getRange(rowIndex, 11).setValue(validatedTemaUI);
+  if (payload.panggilan !== undefined) {
+    var sanitizedPanggilan = escapeSheetValue(payload.panggilan || '');
+    sheet.getRange(rowIndex, 3).setValue(sanitizedPanggilan);
+    cachedUser.panggilan = sanitizedPanggilan;
+  }
+  if (payload.jawatan !== undefined) {
+    var sanitizedJawatan = escapeSheetValue(payload.jawatan || '');
+    sheet.getRange(rowIndex, 4).setValue(sanitizedJawatan);
+    cachedUser.jawatan = sanitizedJawatan;
+  }
+  if (payload.sapaan !== undefined) {
+    var sanitizedSapaan = escapeSheetValue(payload.sapaan || '');
+    sheet.getRange(rowIndex, 5).setValue(sanitizedSapaan);
+    cachedUser.sapaan = sanitizedSapaan;
+  }
+  if (payload.id_foto !== undefined) {
+    var sanitizedIdFoto = sanitizePhotoRef(payload.id_foto || '');
+    sheet.getRange(rowIndex, 6).setValue(sanitizedIdFoto);
+    cachedUser.id_foto = sanitizedIdFoto;
+  }
+  if (payload.tema_ui !== undefined) {
+    var validatedTemaUI = validateTemaUI(payload.tema_ui);
+    sheet.getRange(rowIndex, 11).setValue(validatedTemaUI);
+    cachedUser.tema_ui = validatedTemaUI;
+  }
+
+  cachedUser.emel_guru = cachedUser.emel_guru || email;
+  cachedUser.authorized = true;
+  robustCacheSet(cacheKey, cachedUser, CACHE_TTL_SECONDS);
 
   return { success: true, message: 'Profil berjaya dikemaskini.' };
 }
@@ -196,12 +225,6 @@ function uploadProfilePhotoAsOwner_(payloadInput, actorUserInfo) {
   }
 
   var actorCtx = getSelfServiceActorContext_(actorUserInfo);
-  if (!actorCtx.folderId) {
-    return {
-      success: false,
-      message: 'Folder RPH guru tidak dijumpai. Sila hubungi pentadbir untuk semakan infrastruktur.',
-    };
-  }
 
   var imageBytes;
   try {
@@ -247,26 +270,19 @@ function uploadProfilePhotoAsOwner_(payloadInput, actorUserInfo) {
 
   var folder;
   try {
-    folder = DriveApp.getFolderById(actorCtx.folderId);
+    folder = getFotoGuruFolderAsOwner_();
   } catch (folderErr) {
-    Logger.log('uploadProfilePhotoAsOwner_: Failed get folder for ' + actorCtx.email + ': ' + folderErr.toString());
-    return { success: false, message: 'Folder simpanan imej tidak boleh diakses.' };
+    Logger.log('uploadProfilePhotoAsOwner_: Failed get FotoGuru folder: ' + folderErr.toString());
+    return { success: false, message: 'Folder FotoGuru tidak boleh diakses.' };
   }
 
+  var oldFotoId = String((actorCtx.userInfo && actorCtx.userInfo.id_foto) || '').trim();
   var file = folder.createFile(blob);
   file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
   var fileIdOnly = file.getId();
 
-  var saveRes = saveProfilAsOwner_(
-    {
-      panggilan: actorCtx.userInfo.panggilan || '',
-      jawatan: actorCtx.userInfo.jawatan || '',
-      sapaan: actorCtx.userInfo.sapaan || '',
-      tema_ui: actorCtx.userInfo.tema_ui || 'cerah',
-      url_foto: fileIdOnly,
-    },
-    actorUserInfo,
-  );
+  // Kemas kini HANYA id_foto tanpa menimpa medan profil lain
+  var saveRes = saveProfilAsOwner_({ id_foto: fileIdOnly }, actorUserInfo);
 
   if (!saveRes || !saveRes.success) {
     return {
@@ -275,11 +291,21 @@ function uploadProfilePhotoAsOwner_(payloadInput, actorUserInfo) {
     };
   }
 
+  // Buang foto lama dalam folder FotoGuru ke Trash untuk jimat storan
+  if (oldFotoId && oldFotoId !== fileIdOnly && /^[a-zA-Z0-9_-]{20,}$/.test(oldFotoId)) {
+    try {
+      var oldFile = DriveApp.getFileById(oldFotoId);
+      if (isFileInFolderById_(oldFile, folder.getId())) {
+        oldFile.setTrashed(true);
+      }
+    } catch (trashErr) {}
+  }
+
   return {
     success: true,
     message: 'Foto profil berjaya dikemaskini.',
     data: {
-      url_foto: fileIdOnly,
+      id_foto: fileIdOnly,
       file_id: fileIdOnly,
     },
   };
@@ -295,16 +321,35 @@ function getProfilePhotoDataUrlAsOwner_(fileId, actorUserInfo) {
 
   try {
     var file = DriveApp.getFileById(id);
-    if (actorCtx.folderId && !isFileInFolderById_(file, actorCtx.folderId)) {
+    var fotoFolder = getFotoGuruFolderAsOwner_();
+    var inFotoFolder = fotoFolder ? isFileInFolderById_(file, fotoFolder.getId()) : false;
+    if (!inFotoFolder) {
       return { success: false, message: 'Akses imej tidak dibenarkan untuk pengguna ini.' };
     }
 
+    var cacheKey = 'PHOTO_B64_' + id;
+    try {
+      var cachedUrl = CacheService.getScriptCache().get(cacheKey);
+      if (cachedUrl) {
+        return { success: true, dataUrl: cachedUrl };
+      }
+    } catch (cacheReadErr) {}
+
+    if (!file) {
+      file = DriveApp.getFileById(id);
+    }
     var blob = file.getBlob();
     var mimeType = blob.getContentType() || 'image/webp';
     var b64 = Utilities.base64Encode(blob.getBytes());
+    var dataUrl = 'data:' + mimeType + ';base64,' + b64;
+    if (dataUrl.length < 90000) {
+      try {
+        CacheService.getScriptCache().put(cacheKey, dataUrl, 21600);
+      } catch (cacheWriteErr) {}
+    }
     return {
       success: true,
-      dataUrl: 'data:' + mimeType + ';base64,' + b64,
+      dataUrl: dataUrl,
     };
   } catch (error) {
     Logger.log('getProfilePhotoDataUrlAsOwner_ error: ' + error.toString());
@@ -403,6 +448,171 @@ function apiGetProfilePhotoDataUrl(fileId) {
 }
 
 /**
+ * Segarkan semula UserCache bagi data Jadual dan RPH terus daripada Google Sheet peribadi guru.
+ * Berguna apabila guru mengubah atau memadam entri secara manual dalam Google Sheet.
+ *
+ * @returns {{success:boolean, message:string, data?:object}}
+ */
+function apiSegarkanCachePeribadi(sesi) {
+  var lock = LockService.getUserLock();
+  var locked = false;
+  try {
+    var email = String(Session.getActiveUser().getEmail() || '').trim().toLowerCase();
+    if (!email) {
+      return {
+        success: false,
+        message: 'Identiti pengguna tidak sah. Sila log masuk semula.',
+      };
+    }
+
+    var targetSesi = typeof getActiveSesiForUser_ === 'function' ? getActiveSesiForUser_(sesi) : String(sesi || '').trim();
+
+    var teacherSheetId = null;
+    try {
+      if (typeof getTeacherSheetId === 'function') {
+        teacherSheetId = getTeacherSheetId(email, targetSesi);
+      }
+    } catch (sheetIdErr) {
+      teacherSheetId = null;
+    }
+
+    if (!teacherSheetId) {
+      return {
+        success: false,
+        sesi: targetSesi,
+        message: 'Google Sheet RPH peribadi belum diwujudkan untuk akaun anda bagi sesi ' + targetSesi + '.',
+      };
+    }
+
+    locked = lock.tryLock(15000);
+    if (!locked) {
+      return {
+        success: false,
+        message: 'Sistem sedang memproses operasi lain untuk akaun anda. Sila cuba sebentar lagi.',
+      };
+    }
+
+    var userCache = CacheService.getUserCache();
+    var keysToRemoveMap = {};
+
+    // 1. Kumpul dan padam kunci lama Jadual dalam UserCache bagi sesi ini
+    var jadualManifestKey = typeof getJadualManifestKey_ === 'function' ? getJadualManifestKey_(targetSesi) : ('JADUAL_MANIFEST_' + targetSesi);
+    keysToRemoveMap[jadualManifestKey] = true;
+    try {
+      if (typeof userJadualCacheGetManifest_ === 'function' && typeof getJadualCacheKey_ === 'function') {
+        var oldJadualManifest = userJadualCacheGetManifest_(email, targetSesi);
+        if (oldJadualManifest && Array.isArray(oldJadualManifest.scheduleNames)) {
+          oldJadualManifest.scheduleNames.forEach(function (sName) {
+            if (sName) {
+              keysToRemoveMap[getJadualCacheKey_(sName, targetSesi)] = true;
+            }
+          });
+        }
+      }
+    } catch (jManifestErr) {}
+
+    // 2. Kumpul dan padam kunci lama RPH dalam UserCache bagi sesi ini
+    var rphManifestKey = typeof getRphManifestKey_ === 'function' ? getRphManifestKey_(targetSesi) : ('RPH_MANIFEST_' + targetSesi);
+    keysToRemoveMap[rphManifestKey] = true;
+    try {
+      if (typeof getUserRphWeekCacheKey_ === 'function' && typeof getUserRphWeekVerKey_ === 'function') {
+        if (typeof userRphCacheGetManifest_ === 'function') {
+          var oldRphManifest = userRphCacheGetManifest_(email, targetSesi);
+          if (oldRphManifest && oldRphManifest.weeks) {
+            Object.keys(oldRphManifest.weeks).forEach(function (wVal) {
+              keysToRemoveMap[getUserRphWeekCacheKey_(wVal, targetSesi)] = true;
+              keysToRemoveMap[getUserRphWeekVerKey_(wVal, targetSesi)] = true;
+            });
+          }
+        }
+        if (typeof processCalendarWeeks === 'function') {
+          var allWeeks = processCalendarWeeks(false, true, targetSesi) || [];
+          allWeeks.forEach(function (w) {
+            if (w && w.value) {
+              keysToRemoveMap[getUserRphWeekCacheKey_(w.value, targetSesi)] = true;
+              keysToRemoveMap[getUserRphWeekVerKey_(w.value, targetSesi)] = true;
+            }
+          });
+        }
+      }
+    } catch (rManifestErr) {}
+
+    var keysToRemove = Object.keys(keysToRemoveMap);
+    for (var idx = 0; idx < keysToRemove.length; idx += 100) {
+      userCache.removeAll(keysToRemove.slice(idx, idx + 100));
+    }
+
+    // 3. Hangatkan semula UserCache Jadual daripada tab JadualGuru sesi ini
+    var jadualRes = null;
+    if (typeof userJadualCacheWarmFromSheet_ === 'function') {
+      jadualRes = userJadualCacheWarmFromSheet_(email, targetSesi);
+    }
+
+    // 4. Hangatkan semula UserCache RPH daripada tab RPH sesi ini
+    var rphRes = null;
+    if (typeof userRphCacheWarmAllWeeksFromSheet_ === 'function') {
+      rphRes = userRphCacheWarmAllWeeksFromSheet_(email, targetSesi);
+    }
+
+    var jadualOk = !!(jadualRes && jadualRes.manifest);
+    var rphOk = !!(rphRes && rphRes.manifest);
+
+    if (!jadualOk && !rphOk) {
+      return {
+        success: false,
+        sesi: targetSesi,
+        message: 'Gagal membaca data Jadual dan RPH daripada Google Sheet peribadi bagi sesi ' + targetSesi + '.',
+      };
+    }
+
+    var jadualCount = jadualRes && jadualRes.schedules ? Object.keys(jadualRes.schedules).length : 0;
+    var slotCount = jadualRes && Array.isArray(jadualRes.rawRows) ? jadualRes.rawRows.length : 0;
+    var rphCount = 0;
+    if (rphRes && rphRes.weeksData) {
+      Object.keys(rphRes.weeksData).forEach(function (wVal) {
+        var entries = rphRes.weeksData[wVal];
+        if (Array.isArray(entries)) {
+          rphCount += entries.length;
+        }
+      });
+    }
+
+    var statusParts = [];
+    if (jadualOk) {
+      statusParts.push('Jadual (' + jadualCount + ' jadual, ' + slotCount + ' slot)');
+    }
+    if (rphOk) {
+      statusParts.push('RPH (' + rphCount + ' entri)');
+    }
+
+    return {
+      success: true,
+      sesi: targetSesi,
+      message: 'Cache sesi ' + targetSesi + ' (' + statusParts.join(' dan ') + ') berjaya disegarkan daripada Google Sheet peribadi.',
+      data: {
+        sesi: targetSesi,
+        jadualOk: jadualOk,
+        rphOk: rphOk,
+        jadualCount: jadualCount,
+        slotCount: slotCount,
+        rphCount: rphCount,
+        refreshedAt: new Date().toISOString(),
+      },
+    };
+  } catch (error) {
+    Logger.log('apiSegarkanCachePeribadi error: ' + error.toString());
+    return {
+      success: false,
+      message: 'Gagal menyegarkan cache: ' + (error.message || error.toString()),
+    };
+  } finally {
+    if (locked) {
+      lock.releaseLock();
+    }
+  }
+}
+
+/**
  * Process queued profile updates (called by owner trigger)
  * Should be called from processAllQueues() or separately triggered
  * Uses LockService to prevent race conditions during concurrent executions
@@ -441,10 +651,38 @@ function processProfilQueue() {
     var failedCount = 0;
     var updatedIndex = [];
 
+    if (queueIndex.length === 0) {
+      return 0;
+    }
+
+    var ss = getSystemSpreadsheet_();
+    var sheet = ss.getSheetByName('SenaraiGuru');
+    if (!sheet) {
+      return 0;
+    }
+
+    var sheetData = sheet.getDataRange().getValues();
+    var rowMap = {};
+    for (var rIdx = 1; rIdx < sheetData.length; rIdx++) {
+      var rowEmail = String(sheetData[rIdx][0] || '').trim().toLowerCase();
+      if (rowEmail) rowMap[rowEmail] = rIdx + 1;
+    }
+
+    var startMs = Date.now();
+    var maxDurationMs = 240000;
+
     for (var i = 0; i < queueIndex.length; i++) {
       var key = queueIndex[i];
+      if (Date.now() - startMs >= maxDurationMs) {
+        for (var rem = i; rem < queueIndex.length; rem++) {
+          updatedIndex.push(queueIndex[rem]);
+        }
+        Logger.log('processProfilQueue berhenti awal mengikut bajet masa (' + (queueIndex.length - i) + ' berbaki).');
+        break;
+      }
+
       try {
-        var queueEntryStr = props.getProperty(key);
+        var queueEntryStr = typeof safeGetScriptProperty_ === 'function' ? safeGetScriptProperty_(key) : props.getProperty(key);
         if (!queueEntryStr) {
           // Key already deleted, skip
           continue;
@@ -453,28 +691,11 @@ function processProfilQueue() {
         var data = JSON.parse(queueEntryStr);
         if (data.status !== 'pending' && data.status !== 'failed') continue;
 
-        var ss = SpreadsheetApp.getActiveSpreadsheet();
-        var sheet = ss.getSheetByName('SenaraiGuru');
-        if (!sheet) {
-          updatedIndex.push(key);
-          continue;
-        }
-
-        var sheetData = sheet.getDataRange().getValues();
-        var rowIndex = -1;
-
-        for (var j = 1; j < sheetData.length; j++) {
-          if (sheetData[j][0] == data.email) {
-            rowIndex = j + 1;
-            break;
-          }
-        }
+        var emailLower = String(data.email || '').trim().toLowerCase();
+        var rowIndex = rowMap[emailLower] || -1;
 
         if (rowIndex !== -1) {
-          sheet.getRange(rowIndex, 3).setValue(data.panggilan);
-          sheet.getRange(rowIndex, 4).setValue(data.jawatan);
-          sheet.getRange(rowIndex, 5).setValue(data.sapaan);
-          sheet.getRange(rowIndex, 6).setValue(data.url_foto);
+          sheet.getRange(rowIndex, 3, 1, 4).setValues([[data.panggilan, data.jawatan, data.sapaan, data.id_foto || '']]);
           sheet.getRange(rowIndex, 11).setValue(data.tema_ui);
           if (DEBUG_LOGS_ENABLED) {
             Logger.log('Processed profile queue for ' + data.email);

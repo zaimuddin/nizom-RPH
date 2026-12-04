@@ -1,0 +1,469 @@
+<style id="nizom-session-switcher-style">
+  .user-profile-pill {
+    height: 46px;
+    min-height: 46px;
+    border-radius: 0.75rem;
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    background: rgba(255, 255, 255, 0.92);
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+    transition: background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+  }
+
+  html[data-nizom-theme="gelap"] .user-profile-pill,
+  body.theme-gelap .user-profile-pill {
+    background: var(--color-surface, #1e293b) !important;
+    border-color: var(--color-border, #334155) !important;
+    color: var(--color-text-primary, #f8fafc) !important;
+  }
+
+  .nizom-session-switcher {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    z-index: 998;
+  }
+
+  .nizom-session-switcher-btn {
+    height: 46px;
+    min-height: 46px;
+    border-radius: 0.75rem;
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.45rem;
+    padding: 0 0.9rem;
+    background: rgba(255, 255, 255, 0.94);
+    border: 1px solid #cbd5e1;
+    color: #0f172a;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+    cursor: pointer;
+    user-select: none;
+    transition: border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease, transform 0.12s ease;
+  }
+
+  .nizom-session-switcher-btn:hover:not(:disabled) {
+    border-color: #94a3b8;
+    background: #ffffff;
+    box-shadow: 0 4px 10px -2px rgba(15, 23, 42, 0.12);
+  }
+
+  .nizom-session-switcher-btn:active:not(:disabled) {
+    transform: scale(0.985);
+  }
+
+  .nizom-session-switcher-btn:disabled {
+    opacity: 0.65;
+    cursor: wait;
+  }
+
+  .nizom-session-switcher-btn.is-non-current {
+    border-color: #f59e0b;
+    background: rgba(255, 251, 235, 0.96);
+    color: #92400e;
+  }
+
+  .nizom-session-switcher-btn.is-non-current:hover:not(:disabled) {
+    border-color: #d97706;
+    background: #fef3c7;
+  }
+
+  .nizom-session-switcher-text {
+    font-size: 1.05rem;
+    line-height: 1;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+  }
+
+  .nizom-session-switcher-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 9999px;
+    background: #f59e0b;
+    flex-shrink: 0;
+    box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.22);
+  }
+
+  .nizom-session-switcher-popover {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 0.5rem);
+    min-width: 190px;
+    max-width: 260px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 0.9rem;
+    box-shadow: 0 18px 36px -8px rgba(15, 23, 42, 0.2), 0 6px 12px -4px rgba(15, 23, 42, 0.08);
+    padding: 0.4rem;
+    z-index: 1200;
+  }
+
+  .nizom-session-switcher-option {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.55rem 0.7rem;
+    border-radius: 0.6rem;
+    border: none;
+    background: transparent;
+    color: #1e293b;
+    cursor: pointer;
+    text-align: left;
+    transition: background-color 0.14s ease, color 0.14s ease;
+  }
+
+  .nizom-session-switcher-option:hover:not(.is-selected) {
+    background: #f1f5f9;
+  }
+
+  .nizom-session-switcher-option.is-selected {
+    background: #eef2ff;
+    color: #3730a3;
+  }
+
+  .nizom-session-switcher-badge {
+    font-size: 0.65rem;
+    font-weight: 700;
+    line-height: 1;
+    padding: 0.22rem 0.45rem;
+    border-radius: 9999px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    white-space: nowrap;
+  }
+
+  .nizom-session-switcher-badge-semasa {
+    background: #dcfce7;
+    color: #166534;
+  }
+
+  .nizom-session-switcher-badge-arkib {
+    background: #fef3c7;
+    color: #92400e;
+  }
+
+  .nizom-session-readonly-banner {
+    background: linear-gradient(90deg, rgba(254, 243, 199, 0.95), rgba(255, 251, 235, 0.95));
+    border-bottom: 1px solid #fcd34d;
+    color: #78350f;
+  }
+
+  html[data-nizom-theme="gelap"] .nizom-session-switcher-btn,
+  body.theme-gelap .nizom-session-switcher-btn {
+    background: var(--color-surface, #1e293b) !important;
+    border-color: var(--color-border-strong, #475569) !important;
+    color: var(--color-text-primary, #f8fafc) !important;
+  }
+
+  html[data-nizom-theme="gelap"] .nizom-session-switcher-btn:hover:not(:disabled),
+  body.theme-gelap .nizom-session-switcher-btn:hover:not(:disabled) {
+    background: var(--color-surface-elevated, #243246) !important;
+    border-color: #64748b !important;
+  }
+
+  html[data-nizom-theme="gelap"] .nizom-session-switcher-btn.is-non-current,
+  body.theme-gelap .nizom-session-switcher-btn.is-non-current {
+    background: rgba(120, 53, 15, 0.45) !important;
+    border-color: rgba(251, 191, 36, 0.72) !important;
+    color: #fde68a !important;
+  }
+
+  html[data-nizom-theme="gelap"] .nizom-session-switcher-popover,
+  body.theme-gelap .nizom-session-switcher-popover {
+    background: var(--color-surface, #1e293b) !important;
+    border-color: var(--color-border-strong, #475569) !important;
+    color: var(--color-text-primary, #f8fafc) !important;
+  }
+
+  html[data-nizom-theme="gelap"] .nizom-session-switcher-option,
+  body.theme-gelap .nizom-session-switcher-option {
+    color: var(--color-text-primary, #f8fafc) !important;
+  }
+
+  html[data-nizom-theme="gelap"] .nizom-session-switcher-option:hover:not(.is-selected),
+  body.theme-gelap .nizom-session-switcher-option:hover:not(.is-selected) {
+    background: var(--color-surface-hover, #334155) !important;
+  }
+
+  html[data-nizom-theme="gelap"] .nizom-session-switcher-option.is-selected,
+  body.theme-gelap .nizom-session-switcher-option.is-selected {
+    background: rgba(99, 102, 241, 0.25) !important;
+    color: #c7d2fe !important;
+  }
+
+  html[data-nizom-theme="gelap"] .nizom-session-switcher-badge-semasa,
+  body.theme-gelap .nizom-session-switcher-badge-semasa {
+    background: rgba(16, 185, 129, 0.22) !important;
+    color: #6ee7b7 !important;
+  }
+
+  html[data-nizom-theme="gelap"] .nizom-session-switcher-badge-arkib,
+  body.theme-gelap .nizom-session-switcher-badge-arkib {
+    background: rgba(245, 158, 11, 0.22) !important;
+    color: #fcd34d !important;
+  }
+
+  html[data-nizom-theme="gelap"] .nizom-session-readonly-banner,
+  body.theme-gelap .nizom-session-readonly-banner {
+    background: rgba(120, 53, 15, 0.35) !important;
+    border-bottom-color: rgba(245, 158, 11, 0.45) !important;
+    color: #fde68a !important;
+  }
+</style>
+
+<script>
+  (function (global) {
+    function normalizeSesiText(val) {
+      return String(val || '').trim();
+    }
+
+    function getInitialSesi(userData, routeParams) {
+      var rp = routeParams || {};
+      var ud = userData || {};
+      var chosen = normalizeSesiText(rp.sesi || ud.active_sesi || ud.sesi_semasa);
+      if (!chosen && Array.isArray(ud.senarai_sesi) && ud.senarai_sesi.length > 0) {
+        chosen = normalizeSesiText(ud.senarai_sesi[0]);
+      }
+      if (chosen) {
+        global.__nRphActiveSesi = chosen;
+      }
+      return chosen;
+    }
+
+    function getSessionMeta(userData, sesi) {
+      var target = normalizeSesiText(sesi || getInitialSesi(userData));
+      var map = (userData && userData.sesi_meta_map) || {};
+      if (target && map[target]) return map[target];
+      return (userData && userData.tetapan_sesi) || {};
+    }
+
+    function isSessionArchived(userData, sesi, tetapanSesi) {
+      var explicitStatus = tetapanSesi && tetapanSesi.status_sesi;
+      var meta = getSessionMeta(userData, sesi);
+      var status = String(explicitStatus || (meta && meta.status_sesi) || 'aktif').trim().toLowerCase();
+      return status === 'arkib';
+    }
+
+    function buildSesiUrl(baseUrl, paramsObj, sesi) {
+      var cleanBase = String(baseUrl || '#').trim();
+      var chosenSesi = normalizeSesiText(sesi || global.__nRphActiveSesi);
+      var params = Object.assign({}, paramsObj || {});
+      if (chosenSesi) {
+        params.sesi = chosenSesi;
+      }
+      var sep = cleanBase.indexOf('?') !== -1 ? '&' : '?';
+      var pairs = [];
+      Object.keys(params).forEach(function (k) {
+        var v = params[k];
+        if (v !== undefined && v !== null && String(v) !== '') {
+          pairs.push(encodeURIComponent(k) + '=' + encodeURIComponent(String(v)));
+        }
+      });
+      return pairs.length > 0 ? cleanBase + sep + pairs.join('&') : cleanBase;
+    }
+
+    function updateUrlSesi(pageKey, sesi, extraParams) {
+      var cleanSesi = normalizeSesiText(sesi);
+      if (cleanSesi) {
+        global.__nRphActiveSesi = cleanSesi;
+      }
+      try {
+        if (global.google && global.google.script && global.google.script.history && typeof global.google.script.history.replace === 'function') {
+          var stateParams = Object.assign({}, extraParams || {});
+          if (pageKey && pageKey !== 'index') {
+            stateParams.page = pageKey;
+          }
+          if (cleanSesi) {
+            stateParams.sesi = cleanSesi;
+          }
+          global.google.script.history.replace(null, stateParams, '');
+        }
+      } catch (e) {}
+    }
+
+    function syncSessionTimingGlobals(sesi, timingMeta) {
+      if (sesi) global.__nRphActiveSesi = normalizeSesiText(sesi);
+      if (timingMeta && timingMeta.phase) {
+        global.__nRphSessionPhase = timingMeta.phase;
+      }
+    }
+
+    function SessionSwitcher(props) {
+      var React = global.React;
+      var htm = global.htm;
+      if (!React || !htm) return null;
+      var html = htm.bind(React.createElement);
+      var useState = React.useState;
+      var useEffect = React.useEffect;
+      var useRef = React.useRef;
+
+      var activeSesi = normalizeSesiText(props.activeSesi);
+      var sesiSemasa = normalizeSesiText(props.sesiSemasa);
+      var senaraiSesi = Array.isArray(props.senaraiSesi) ? props.senaraiSesi.filter(Boolean) : [];
+      var sesiMetaMap = props.sesiMetaMap || {};
+      var disabled = Boolean(props.disabled);
+      var loading = Boolean(props.loading);
+      var onSelectSession = typeof props.onSelectSession === 'function' ? props.onSelectSession : null;
+
+      var openState = useState(false);
+      var isOpen = openState[0];
+      var setIsOpen = openState[1];
+      var rootRef = useRef(null);
+
+      useEffect(function () {
+        if (!isOpen) return;
+        function handleDocClick(e) {
+          if (rootRef.current && !rootRef.current.contains(e.target)) {
+            setIsOpen(false);
+          }
+        }
+        function handleKeyDown(e) {
+          if (e.key === 'Escape') {
+            setIsOpen(false);
+          }
+        }
+        document.addEventListener('mousedown', handleDocClick);
+        document.addEventListener('touchstart', handleDocClick);
+        document.addEventListener('keydown', handleKeyDown);
+        return function () {
+          document.removeEventListener('mousedown', handleDocClick);
+          document.removeEventListener('touchstart', handleDocClick);
+          document.removeEventListener('keydown', handleKeyDown);
+        };
+      }, [isOpen]);
+
+      if (senaraiSesi.length === 0 && !activeSesi) return null;
+      var options = senaraiSesi.length > 0 ? senaraiSesi : [activeSesi];
+      var displaySesi = activeSesi || sesiSemasa || options[0] || '';
+      var isNonCurrent = Boolean(sesiSemasa && displaySesi && displaySesi !== sesiSemasa);
+      var activeMeta = sesiMetaMap[displaySesi] || {};
+      var activeArchived = String(activeMeta.status_sesi || '').toLowerCase() === 'arkib';
+
+      var btnClass = 'nizom-session-switcher-btn' + (isNonCurrent ? ' is-non-current' : '');
+      var titleText = isNonCurrent
+        ? 'Sesi aktif paparan: ' + displaySesi + ' (Sesi semasa: ' + sesiSemasa + ')'
+        : 'Sesi persekolahan semasa: ' + displaySesi;
+
+      return html`
+        <div ref=${rootRef} className="nizom-session-switcher font-inter-header">
+          <button
+            type="button"
+            className=${btnClass}
+            disabled=${disabled || loading}
+            onClick=${function () { setIsOpen(function (prev) { return !prev; }); }}
+            aria-haspopup="listbox"
+            aria-expanded=${isOpen}
+            title=${titleText}
+          >
+            ${isNonCurrent && html`<span className="nizom-session-switcher-dot" aria-hidden="true"></span>`}
+            <span className="nizom-session-switcher-text">${displaySesi}</span>
+            ${activeArchived && html`
+              <svg className="w-3.5 h-3.5 opacity-80 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-label="Arkib">
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+              </svg>
+            `}
+            ${loading ? html`
+              <svg className="w-4 h-4 animate-spin shrink-0 opacity-75" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4">
+                <circle cx="12" cy="12" r="9" className="opacity-25"></circle>
+                <path d="M21 12a9 9 0 0 0-9-9" className="opacity-90"></path>
+              </svg>
+            ` : html`
+              <svg className=${'w-4 h-4 shrink-0 opacity-65 transition-transform duration-150 ' + (isOpen ? 'rotate-180' : '')} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <polyline points="6 9 12 15 18 9"></polyline>
+              </svg>
+            `}
+          </button>
+
+          ${isOpen && html`
+            <div className="nizom-session-switcher-popover" role="listbox" aria-label="Pilih Sesi Persekolahan">
+              ${options.map(function (sesiItem) {
+                var itemKey = normalizeSesiText(sesiItem);
+                var isSelected = itemKey === displaySesi;
+                var isCurrent = Boolean(sesiSemasa && itemKey === sesiSemasa);
+                var itemMeta = sesiMetaMap[itemKey] || {};
+                var isArkib = String(itemMeta.status_sesi || '').toLowerCase() === 'arkib';
+
+                return html`
+                  <button
+                    key=${itemKey}
+                    type="button"
+                    role="option"
+                    aria-selected=${isSelected}
+                    className=${'nizom-session-switcher-option' + (isSelected ? ' is-selected' : '')}
+                    onClick=${function () {
+                      setIsOpen(false);
+                      if (itemKey && itemKey !== displaySesi && onSelectSession) {
+                        onSelectSession(itemKey);
+                      }
+                    }}
+                  >
+                    <span className="text-base font-extrabold tracking-tight">${itemKey}</span>
+                    <span className="flex items-center gap-1">
+                      ${isCurrent && html`<span className="nizom-session-switcher-badge nizom-session-switcher-badge-semasa">Semasa</span>`}
+                      ${isArkib && html`<span className="nizom-session-switcher-badge nizom-session-switcher-badge-arkib">Arkib</span>`}
+                      ${isSelected && html`
+                        <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
+                          <polyline points="20 6 9 17 4 12"></polyline>
+                        </svg>
+                      `}
+                    </span>
+                  </button>
+                `;
+              })}
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    function SessionReadOnlyBanner(props) {
+      var React = global.React;
+      var htm = global.htm;
+      if (!React || !htm || !props || !props.isArchived) return null;
+      var html = htm.bind(React.createElement);
+      var activeSesi = normalizeSesiText(props.activeSesi);
+      var sesiSemasa = normalizeSesiText(props.sesiSemasa);
+      var onSwitchToCurrent = typeof props.onSwitchToCurrent === 'function' ? props.onSwitchToCurrent : null;
+      var customMessage = props.message || ('Sesi ' + activeSesi + ' berstatus Arkib (Baca Sahaja). Penyuntingan dan penghantaran dikunci; paparan dan eksport GDoc/PDF masih dibenarkan.');
+
+      return html`
+        <div className="nizom-session-readonly-banner px-4 py-2 text-xs sm:text-sm font-medium flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+            </svg>
+            <span>${customMessage}</span>
+          </div>
+          ${sesiSemasa && sesiSemasa !== activeSesi && onSwitchToCurrent && html`
+            <button
+              type="button"
+              onClick=${function () { onSwitchToCurrent(sesiSemasa); }}
+              className="px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition-colors shrink-0 cursor-pointer"
+            >
+              Kembali ke Sesi ${sesiSemasa}
+            </button>
+          `}
+        </div>
+      `;
+    }
+
+    global.nRphSessionSwitcher = {
+      getInitialSesi: getInitialSesi,
+      getSessionMeta: getSessionMeta,
+      isSessionArchived: isSessionArchived,
+      buildSesiUrl: buildSesiUrl,
+      updateUrlSesi: updateUrlSesi,
+      syncSessionTimingGlobals: syncSessionTimingGlobals,
+      SessionSwitcher: SessionSwitcher,
+      SessionReadOnlyBanner: SessionReadOnlyBanner,
+    };
+  })(window);
+</script>

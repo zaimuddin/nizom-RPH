@@ -17,7 +17,7 @@
  * @param {string} teacherEmail - Email guru untuk di-sync
  * @returns {object} Result object
  */
-function apiManualSyncJadualForTeacher(teacherEmail) {
+function apiManualSyncJadualForTeacher(teacherEmail, sesi) {
   try {
     // Verify admin access
     var userInfo = getUserInfoLightweight();
@@ -35,9 +35,11 @@ function apiManualSyncJadualForTeacher(teacherEmail) {
       };
     }
 
+    var targetSesi = getActiveSesiForUser_(sesi);
     // Call owner relay to perform sync
     var relayResult = callOwnerRelayDispatcher('syncTeacherJadualAsOwner_', {
       teacherEmail: teacherEmail,
+      sesi: targetSesi,
     });
 
     return relayResult;
@@ -55,9 +57,10 @@ function apiManualSyncJadualForTeacher(teacherEmail) {
  * Dipanggil dari RPH_Urusnizom.html ketika admin klik tombol "Sync RPH"
  *
  * @param {string} teacherEmail - Email guru untuk di-sync
+ * @param {string} [sesi] - Kod sesi persekolahan
  * @returns {object} Result object
  */
-function apiManualSyncRphForTeacher(teacherEmail) {
+function apiManualSyncRphForTeacher(teacherEmail, sesi) {
   try {
     // Verify admin access
     var userInfo = getUserInfoLightweight();
@@ -75,9 +78,11 @@ function apiManualSyncRphForTeacher(teacherEmail) {
       };
     }
 
+    var targetSesi = getActiveSesiForUser_(sesi);
     // Call owner relay to perform sync
     var relayResult = callOwnerRelayDispatcher('syncTeacherRphAsOwner_', {
       teacherEmail: teacherEmail,
+      sesi: targetSesi,
     });
 
     return relayResult;
@@ -112,71 +117,17 @@ function callOwnerRelayDispatcher(functionName, params) {
       };
     }
 
-    // Preferred path: reuse centralized owner relay bootstrap + token flow
     if (typeof apiRelayOwnerOperation === 'function') {
-      var userInfo = null;
-      try {
-        userInfo = getUserInfoLightweight();
-      } catch (userInfoError) {}
-
       var relayResponse = apiRelayOwnerOperation(
         JSON.stringify({ operation: operation, payload: params || {} }),
-        JSON.stringify(userInfo || {}),
       );
-
       return normalizeOwnerRelayResult_(relayResponse);
     }
 
-    // Fallback path: direct relay call (legacy)
-    var relayUrl = PropertiesService.getScriptProperties().getProperty('OWNER_RELAY_WEBAPP_URL');
-    if (!relayUrl) {
-      Logger.log('WARNING: OWNER_RELAY_WEBAPP_URL tidak ditemui dalam Script Properties');
-      return {
-        success: false,
-        error: 'Owner relay tidak dikonfigurasi. Hubungi admin untuk setup.',
-      };
-    }
-
-    // Generate temporary token for this request
-    var token = generateOwnerRelayToken();
-
-    // Build request payload
-    var payload = {
-      token: token,
-      operation: operation,
-      payload: params || {},
-      timestamp: new Date().toISOString(),
+    return {
+      success: false,
+      error: 'Fungsi apiRelayOwnerOperation tidak dijumpai.',
     };
-
-    // Call owner relay via UrlFetchApp
-    var options = {
-      method: 'post',
-      contentType: 'application/json',
-      payload: JSON.stringify(payload),
-      muteHttpExceptions: true,
-    };
-
-    var response = UrlFetchApp.fetch(relayUrl, options);
-    var responseCode = response.getResponseCode();
-
-    if (responseCode === 200) {
-      try {
-        var result = JSON.parse(response.getContentText());
-        return normalizeOwnerRelayResult_(result);
-      } catch (parseError) {
-        return {
-          success: false,
-          error: 'Response dari owner relay tidak sah (parse error)',
-          details: response.getContentText(),
-        };
-      }
-    } else {
-      return {
-        success: false,
-        error: 'Owner relay returned ' + responseCode,
-        details: response.getContentText(),
-      };
-    }
   } catch (e) {
     Logger.log('Error calling owner relay dispatcher: ' + e.message);
     return {
@@ -206,8 +157,6 @@ function normalizeOwnerRelayResult_(relayResponse) {
     };
   }
 
-  // dispatchOwnerRelayOperation_ usually wraps domain result in { success:true, data:{...}, error:null }
-  // For manual sync APIs, return domain result directly when available.
   var data = relayResponse.data;
   if (data && typeof data.success === 'boolean') {
     return data;
@@ -220,86 +169,17 @@ function normalizeOwnerRelayResult_(relayResponse) {
   };
 }
 
-/**
- * Generate temporary token untuk owner relay request
- * Token valid untuk 5 minit sahaja (OWNER_RELAY_TOKEN_TTL_SECONDS)
- * Token harus disimpan dengan prefix 'owner_relay_token_' untuk konsistensi dengan consumeOwnerRelayToken_
- *
- * @returns {string} Token string (without prefix, prefix ditambah di storage)
- */
-function generateOwnerRelayToken() {
-  // Generate unique token ID (tanpa prefix)
-  var uniqueId = Math.random().toString(36).substring(2, 9) + '_' + new Date().getTime();
-  var tokenKey = 'owner_relay_token_' + uniqueId; // ADD PREFIX untuk match consumeOwnerRelayToken_
-  var props = PropertiesService.getScriptProperties();
-
-  // Store token dengan TTL (5 minutes = 300 seconds)
-  // IMPORTANT: expiresAt harus milliseconds (Date.getTime()) untuk consistency dengan consumeOwnerRelayToken_
-  var tokenData = {
-    createdAt: new Date().getTime(),
-    expiresAt: new Date().getTime() + 5 * 60 * 1000, // milliseconds
-    requestedBy: Session.getActiveUser().getEmail(),
-    operation: 'manual_sync',
-  };
-
-  props.setProperty(tokenKey, JSON.stringify(tokenData));
-
-  if (DEBUG_LOGS_ENABLED) {
-    Logger.log('Generated temporary token: ' + uniqueId + ' (stored as ' + tokenKey + ')');
-  }
-
-  return uniqueId; // Return tanpa prefix (prefix ditambah saat disimpan)
-}
-
-/**
- * Verify temporary token (for manual sync operations)
- * NOTE: Owner relay uses consumeOwnerRelayToken_() in Code_Admin.js
- * This function is kept for backward compatibility/direct verification
- *
- * @param {string} tokenId - Token to verify (without prefix)
- * @returns {object} Token data atau null jika invalid/expired
- */
-function verifyOwnerRelayToken(tokenId) {
-  try {
-    var props = PropertiesService.getScriptProperties();
-    var tokenKey = 'owner_relay_token_' + tokenId; // ADD prefix untuk match storage
-    var tokenStr = props.getProperty(tokenKey);
-
-    if (!tokenStr) {
-      return null; // Token not found
-    }
-
-    var tokenData = JSON.parse(tokenStr);
-    var expiryTime = tokenData.expiresAt; // Already milliseconds
-    var nowTime = new Date().getTime();
-
-    if (nowTime > expiryTime) {
-      // Token expired, delete it
-      props.deleteProperty(tokenKey);
-      return null;
-    }
-
-    return tokenData;
-  } catch (e) {
-    Logger.log('Error verifying token: ' + e.message);
-    return null;
-  }
-}
-
 // ==========================================
 // 3. OWNER RELAY IMPLEMENTATION FUNCTIONS
 // ==========================================
 
 /**
  * Owner relay function: Sync all jadual for specific teacher
- * Ini akan dijalankan di owner relay context (sebagai script owner)
- *
- * @param {object} params - { teacherEmail: string }
- * @returns {object} Result object
  */
 function syncTeacherJadualAsOwner_(params) {
   try {
-    var teacherEmail = params && params.teacherEmail;
+    var teacherEmail = String((params && params.teacherEmail) || '').trim();
+    var targetSesi = resolveValidSesi_((params && params.sesi) || getDefaultSesi_());
 
     if (!teacherEmail) {
       return {
@@ -308,12 +188,12 @@ function syncTeacherJadualAsOwner_(params) {
       };
     }
 
-    // Get all jadual untuk guru ini
-    var teacherSheet = getTeacherSheetJadual(teacherEmail);
+    var teacherEmailLower = teacherEmail.toLowerCase();
+    var teacherSheet = getTeacherSheetJadual(teacherEmail, targetSesi);
     if (!teacherSheet) {
       return {
         success: false,
-        error: 'Sheet Jadual guru tidak dijumpai: ' + teacherEmail,
+        error: 'Sheet Jadual guru tidak dijumpai bagi sesi ' + targetSesi + ': ' + teacherEmail,
       };
     }
 
@@ -324,9 +204,9 @@ function syncTeacherJadualAsOwner_(params) {
     // Group jadual by name and filter by email
     for (var i = 0; i < sheetData.length; i++) {
       var row = sheetData[i];
-      var rowEmail = String(row[1] || '').trim();
+      var rowEmail = String(row[1] || '').trim().toLowerCase();
 
-      if (rowEmail === teacherEmail) {
+      if (!rowEmail || rowEmail === teacherEmailLower) {
         var jadualName = String(row[2] || '').trim();
         if (jadualName && !jadualsByName[jadualName]) {
           jadualsByName[jadualName] = [];
@@ -341,39 +221,56 @@ function syncTeacherJadualAsOwner_(params) {
     if (totalRows === 0) {
       return {
         success: true,
-        message: 'Tiada jadual untuk disinkronisasi bagi ' + teacherEmail,
+        sesi: targetSesi,
+        message: 'Tiada jadual untuk disinkronisasi bagi ' + teacherEmail + ' (' + targetSesi + ')',
         syncedCount: 0,
       };
     }
 
-    // Sync each jadual to container
     var syncedCount = 0;
     var errorList = [];
 
-    for (var jadualName in jadualsByName) {
+    for (var jName in jadualsByName) {
       try {
-        var entries = jadualsByName[jadualName];
+        var entries = jadualsByName[jName];
         if (entries.length === 0) continue;
 
         var firstEntry = entries[0];
         var startDate = firstEntry[3]; // Column D
         var endDate = firstEntry[4]; // Column E
-        var dayGroups = entries; // All rows for this jadual
 
-        // Call syncJadualToContainerAsOwner dengan skip lock flag untuk owner context
+        // Bina dayGroups berstruktur supaya serasi dengan syncJadualToContainerAsOwner
+        var byDay = {};
+        entries.forEach(function (er) {
+          var dayName = String(er[5] || '').trim();
+          if (!dayName) return;
+          if (!byDay[dayName]) byDay[dayName] = [];
+          byDay[dayName].push({
+            id: er[0],
+            jadualId: er[0],
+            subject: er[6],
+            class: er[7],
+            time: er[8],
+            perkara_rph: er[9] || '',
+          });
+        });
+        var dayGroups = Object.keys(byDay).map(function (dKey) {
+          return { dayName: dKey, entries: byDay[dKey] };
+        });
+
         if (typeof syncJadualToContainerAsOwner === 'function') {
-          syncJadualToContainerAsOwner(teacherEmail, jadualName, startDate, endDate, dayGroups, true);
+          syncJadualToContainerAsOwner(teacherEmail, jName, startDate, endDate, dayGroups, true, targetSesi);
           syncedCount++;
         } else {
           errorList.push({
-            jadualName: jadualName,
+            jadualName: jName,
             error: 'Function syncJadualToContainerAsOwner tidak dijumpai',
           });
         }
       } catch (e) {
-        Logger.log('Error syncing jadual ' + jadualName + ': ' + e.message);
+        Logger.log('Error syncing jadual ' + jName + ': ' + e.message);
         errorList.push({
-          jadualName: jadualName,
+          jadualName: jName,
           error: e.message,
         });
       }
@@ -382,12 +279,14 @@ function syncTeacherJadualAsOwner_(params) {
     if (errorList.length === 0) {
       return {
         success: true,
-        message: 'Berjaya sync ' + syncedCount + ' jadual untuk ' + teacherEmail,
+        sesi: targetSesi,
+        message: 'Berjaya sync ' + syncedCount + ' jadual untuk ' + teacherEmail + ' (' + targetSesi + ')',
         syncedCount: syncedCount,
       };
     } else {
       return {
         success: false,
+        sesi: targetSesi,
         message: 'Beberapa jadual gagal sync',
         syncedCount: syncedCount,
         errors: errorList,
@@ -404,14 +303,11 @@ function syncTeacherJadualAsOwner_(params) {
 
 /**
  * Owner relay function: Sync all RPH for specific teacher
- * Ini akan dijalankan di owner relay context (sebagai script owner)
- *
- * @param {object} params - { teacherEmail: string }
- * @returns {object} Result object
  */
 function syncTeacherRphAsOwner_(params) {
   try {
-    var teacherEmail = params && params.teacherEmail;
+    var teacherEmail = String((params && params.teacherEmail) || '').trim();
+    var targetSesi = resolveValidSesi_((params && params.sesi) || getDefaultSesi_());
 
     if (!teacherEmail) {
       return {
@@ -420,29 +316,42 @@ function syncTeacherRphAsOwner_(params) {
       };
     }
 
-    // Get all RPH untuk guru ini
-    var teacherSheet = getTeacherSheetRPH(teacherEmail);
+    var teacherEmailLower = teacherEmail.toLowerCase();
+    var teacherSheet = getTeacherSheetRPH(teacherEmail, targetSesi);
     if (!teacherSheet) {
       return {
         success: false,
-        error: 'Sheet RPH guru tidak dijumpai: ' + teacherEmail,
+        error: 'Sheet RPH guru tidak dijumpai bagi sesi ' + targetSesi + ': ' + teacherEmail,
       };
     }
 
     var sheetData = teacherSheet.getDataRange().getValues().slice(1); // Skip header
-    var rphsByWeek = {}; // Group by weekValue (fallback: by date)
+    var allWeeks = typeof processCalendarWeeks === 'function' ? (processCalendarWeeks(false, true, targetSesi) || []) : [];
+    var findWeekByDate = function (dVal) {
+      if (!dVal || allWeeks.length === 0) return '';
+      var d = dVal instanceof Date ? new Date(dVal.getTime()) : new Date(dVal);
+      if (isNaN(d.getTime())) return '';
+      d.setHours(12, 0, 0, 0);
+      for (var wi = 0; wi < allWeeks.length; wi++) {
+        var ws = new Date(allWeeks[wi].startDate); ws.setHours(0, 0, 0, 0);
+        var we = new Date(allWeeks[wi].endDate); we.setHours(23, 59, 59, 999);
+        if (d >= ws && d <= we) return String(allWeeks[wi].value || '');
+      }
+      return '';
+    };
+
+    var rphsByWeek = {};
     var totalRows = 0;
 
-    // Group RPH by weekValue from column C. If missing, fallback to date string.
+    // Lajur RPH: [id (0), id_jadual (1), emel_guru (2), tarikh (3), ...]
     for (var i = 0; i < sheetData.length; i++) {
       var row = sheetData[i];
-      var rowEmail = String(row[1] || '').trim();
-      var rphDate = row[3]; // Column D: Tarikh
-      var weekValueRaw = String(row[2] || '').trim(); // Column C: week value
+      var rowEmail = String(row[2] || '').trim().toLowerCase(); // Column C: emel_guru
+      var rphDate = row[3]; // Column D: tarikh
 
-      if (rowEmail === teacherEmail && rphDate) {
+      if ((!rowEmail || rowEmail === teacherEmailLower) && rphDate) {
         var dateStr = rphDate instanceof Date ? formatDateYMD(rphDate) : String(rphDate).trim();
-        var weekKey = weekValueRaw || dateStr;
+        var weekKey = findWeekByDate(rphDate) || dateStr;
         if (weekKey && !rphsByWeek[weekKey]) {
           rphsByWeek[weekKey] = [];
         }
@@ -456,12 +365,12 @@ function syncTeacherRphAsOwner_(params) {
     if (totalRows === 0) {
       return {
         success: true,
-        message: 'Tiada RPH untuk disinkronisasi bagi ' + teacherEmail,
+        sesi: targetSesi,
+        message: 'Tiada RPH untuk disinkronisasi bagi ' + teacherEmail + ' (' + targetSesi + ')',
         syncedWeeks: 0,
       };
     }
 
-    // Sync each week's RPH to container
     var syncedWeeks = 0;
     var errorList = [];
 
@@ -470,7 +379,6 @@ function syncTeacherRphAsOwner_(params) {
         var entries = rphsByWeek[weekValue];
         if (entries.length === 0) continue;
 
-        // Compute true date range [minDate, maxDate] for this week group
         var minDate = null;
         var maxDate = null;
 
@@ -491,9 +399,8 @@ function syncTeacherRphAsOwner_(params) {
           continue;
         }
 
-        // Call syncRphToContainerAsOwner dengan skip lock flag untuk owner context
         if (typeof syncRphToContainerAsOwner === 'function') {
-          syncRphToContainerAsOwner(teacherEmail, weekValue, minDate, maxDate, true);
+          syncRphToContainerAsOwner(teacherEmail, weekValue, minDate, maxDate, true, targetSesi);
           syncedWeeks++;
         } else {
           errorList.push({
@@ -513,12 +420,14 @@ function syncTeacherRphAsOwner_(params) {
     if (errorList.length === 0) {
       return {
         success: true,
-        message: 'Berjaya sync ' + syncedWeeks + ' minggu RPH untuk ' + teacherEmail,
+        sesi: targetSesi,
+        message: 'Berjaya sync ' + syncedWeeks + ' minggu RPH untuk ' + teacherEmail + ' (' + targetSesi + ')',
         syncedWeeks: syncedWeeks,
       };
     } else {
       return {
         success: false,
+        sesi: targetSesi,
         message: 'Beberapa minggu RPH gagal sync',
         syncedWeeks: syncedWeeks,
         errors: errorList,
@@ -538,57 +447,69 @@ function syncTeacherRphAsOwner_(params) {
 // ==========================================
 
 /**
- * Admin function: Manual sync semua guru jadual
- * Berguna untuk maintenance atau recovery selepas incidents
- *
- * @returns {object} Result object dengan statistik
+ * Admin function: Manual sync semua guru jadual bagi sesi sasaran
  */
-function adminManualSyncAllTeachersJadual() {
+function adminManualSyncAllTeachersJadual(sesi) {
   try {
-    // Verify admin access
-    var userInfo = getUserInfoLightweight();
-    if (!userInfo.ia_pengurus_nizom) {
-      return {
-        success: false,
-        error: 'Akses Ditolak. Hanya Pengurus nizom dibenarkan.',
-      };
+    var targetSesi = resolveValidSesi_(sesi || getDefaultSesi_());
+    var gsMap = typeof getSessionGsGuruMap_ === 'function' ? (getSessionGsGuruMap_(targetSesi) || {}) : {};
+    var emails = Object.keys(gsMap).filter(function (em) {
+      return !!(gsMap[em] && (gsMap[em].s || gsMap[em].id_gsheet_rph));
+    });
+
+    if (emails.length === 0) {
+      var senaraiGuruSheet = getSystemSpreadsheet_().getSheetByName('SenaraiGuru');
+      if (senaraiGuruSheet) {
+        senaraiGuruSheet.getDataRange().getValues().slice(1).forEach(function (row) {
+          var em = String(row[0] || '').trim().toLowerCase();
+          if (em && String(row[11] || '').trim().toLowerCase() === 'ya') emails.push(em);
+        });
+      }
     }
 
-    // Get semua guru
-    var ss = SpreadsheetApp.getActiveSpreadsheet();
-    var senaraiGuruSheet = ss.getSheetByName('SenaraiGuru');
-
-    if (!senaraiGuruSheet) {
-      return {
-        success: false,
-        error: 'Sheet SenaraiGuru tidak dijumpai',
-      };
-    }
-
-    var guruData = senaraiGuruSheet.getDataRange().getValues().slice(1); // Skip header
     var successCount = 0;
     var errorCount = 0;
     var errors = [];
+    var partial = false;
+    var remainingCount = 0;
+    var startMs = Date.now();
+    var maxDurationMs = 40000;
 
-    guruData.forEach(function (row) {
-      var email = row[0];
-      if (email) {
-        try {
-          syncTeacherJadualAsOwner_({ teacherEmail: email });
-          successCount++;
-        } catch (e) {
-          errorCount++;
-          errors.push({
-            email: email,
-            error: e.message,
-          });
-        }
+    for (var i = 0; i < emails.length; i++) {
+      if (Date.now() - startMs >= maxDurationMs) {
+        partial = true;
+        remainingCount = emails.length - i;
+        break;
       }
-    });
+      var email = emails[i];
+      try {
+        var r = syncTeacherJadualAsOwner_({ teacherEmail: email, sesi: targetSesi });
+        if (r && r.success) {
+          successCount++;
+        } else {
+          errorCount++;
+          errors.push({ email: email, error: (r && (r.error || r.message)) || 'Gagal' });
+        }
+      } catch (e) {
+        errorCount++;
+        errors.push({ email: email, error: e.message });
+      }
+    }
 
     return {
       success: true,
-      message: 'Manual sync selesai. Berjaya: ' + successCount + ', Gagal: ' + errorCount,
+      sesi: targetSesi,
+      partial: partial,
+      remainingCount: remainingCount,
+      message:
+        'Manual sync Jadual (' +
+        targetSesi +
+        ') ' +
+        (partial ? 'berhenti awal mengikut had masa (' + remainingCount + ' guru berbaki). ' : 'selesai. ') +
+        'Berjaya: ' +
+        successCount +
+        ', Gagal: ' +
+        errorCount,
       successCount: successCount,
       errorCount: errorCount,
       errors: errors,
@@ -603,57 +524,69 @@ function adminManualSyncAllTeachersJadual() {
 }
 
 /**
- * Admin function: Manual sync semua guru RPH
- * Berguna untuk maintenance atau recovery selepas incidents
- *
- * @returns {object} Result object dengan statistik
+ * Admin function: Manual sync semua guru RPH bagi sesi sasaran
  */
-function adminManualSyncAllTeachersRph() {
+function adminManualSyncAllTeachersRph(sesi) {
   try {
-    // Verify admin access
-    var userInfo = getUserInfoLightweight();
-    if (!userInfo.ia_pengurus_nizom) {
-      return {
-        success: false,
-        error: 'Akses Ditolak. Hanya Pengurus nizom dibenarkan.',
-      };
+    var targetSesi = resolveValidSesi_(sesi || getDefaultSesi_());
+    var gsMap = typeof getSessionGsGuruMap_ === 'function' ? (getSessionGsGuruMap_(targetSesi) || {}) : {};
+    var emails = Object.keys(gsMap).filter(function (em) {
+      return !!(gsMap[em] && (gsMap[em].s || gsMap[em].id_gsheet_rph));
+    });
+
+    if (emails.length === 0) {
+      var senaraiGuruSheet = getSystemSpreadsheet_().getSheetByName('SenaraiGuru');
+      if (senaraiGuruSheet) {
+        senaraiGuruSheet.getDataRange().getValues().slice(1).forEach(function (row) {
+          var em = String(row[0] || '').trim().toLowerCase();
+          if (em && String(row[11] || '').trim().toLowerCase() === 'ya') emails.push(em);
+        });
+      }
     }
 
-    // Get semua guru
-    var ss = SpreadsheetApp.getActiveSpreadsheet();
-    var senaraiGuruSheet = ss.getSheetByName('SenaraiGuru');
-
-    if (!senaraiGuruSheet) {
-      return {
-        success: false,
-        error: 'Sheet SenaraiGuru tidak dijumpai',
-      };
-    }
-
-    var guruData = senaraiGuruSheet.getDataRange().getValues().slice(1); // Skip header
     var successCount = 0;
     var errorCount = 0;
     var errors = [];
+    var partial = false;
+    var remainingCount = 0;
+    var startMs = Date.now();
+    var maxDurationMs = 40000;
 
-    guruData.forEach(function (row) {
-      var email = row[0];
-      if (email) {
-        try {
-          syncTeacherRphAsOwner_({ teacherEmail: email });
-          successCount++;
-        } catch (e) {
-          errorCount++;
-          errors.push({
-            email: email,
-            error: e.message,
-          });
-        }
+    for (var i = 0; i < emails.length; i++) {
+      if (Date.now() - startMs >= maxDurationMs) {
+        partial = true;
+        remainingCount = emails.length - i;
+        break;
       }
-    });
+      var email = emails[i];
+      try {
+        var r = syncTeacherRphAsOwner_({ teacherEmail: email, sesi: targetSesi });
+        if (r && r.success) {
+          successCount++;
+        } else {
+          errorCount++;
+          errors.push({ email: email, error: (r && (r.error || r.message)) || 'Gagal' });
+        }
+      } catch (e) {
+        errorCount++;
+        errors.push({ email: email, error: e.message });
+      }
+    }
 
     return {
       success: true,
-      message: 'Manual sync RPH selesai. Berjaya: ' + successCount + ', Gagal: ' + errorCount,
+      sesi: targetSesi,
+      partial: partial,
+      remainingCount: remainingCount,
+      message:
+        'Manual sync RPH (' +
+        targetSesi +
+        ') ' +
+        (partial ? 'berhenti awal mengikut had masa (' + remainingCount + ' guru berbaki). ' : 'selesai. ') +
+        'Berjaya: ' +
+        successCount +
+        ', Gagal: ' +
+        errorCount,
       successCount: successCount,
       errorCount: errorCount,
       errors: errors,

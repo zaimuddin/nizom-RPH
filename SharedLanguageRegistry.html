@@ -1,0 +1,244 @@
+<script>
+  /**
+   * SharedLanguageRegistry.html - nizom RPH
+   * 
+   * Single Source of Truth bagi konfigurasi bahasa, fon, arah teks (LTR/RTL),
+   * takwim hari, perkara DSKP sidebar, dan pemetaan kod bahasa dalam sistem nizom RPH.
+   * 
+   * Untuk menambah bahasa baharu pada masa hadapan (cth: Iban, Kadazandusun, Jepun, dsb.),
+   * hanya tambah SATU entri baharu dalam LANGUAGE_REGISTRY di bawah.
+   */
+  (function (global) {
+    'use strict';
+
+    var LANGUAGE_REGISTRY = {
+      BM: {
+        code: 'BM',
+        label: 'BM',
+        name: 'Bahasa Melayu',
+        prompt: 'Bahasa Melayu (Malaysia)',
+        dir: 'ltr',
+        fontClass: 'font-noto-sans',
+        days: ['AHAD', 'ISNIN', 'SELASA', 'RABU', 'KHAMIS', 'JUMAAT', 'SABTU'],
+        sidebarPerkara: [
+          'Tema', 'Bidang', 'Tajuk', 'Topik', 'Kemahiran', 'Standard Kandungan',
+          'Standard Pembelajaran', 'Catatan Standard Pembelajaran', 'Standard Prestasi',
+          'Objektif', 'Kemahiran Berfikir Aras Tinggi', 'Pembelajaran Abad Ke-21',
+          'Strategi Pengajaran dan Pembelajaran', 'Elemen Merentas Kurikulum',
+          'Aktiviti', 'Refleksi', 'Intervensi', 'Bahan Bantu Mengajar',
+          'Pentaksiran Bilik Darjah', 'Muka Surat Buku Teks'
+        ]
+      },
+      Jawi: {
+        code: 'Jawi',
+        label: 'Jawi',
+        name: 'Jawi',
+        prompt: 'Bahasa Melayu dalam Tulisan Jawi',
+        dir: 'rtl',
+        fontClass: 'font-arabic',
+        days: ['احد', 'اثنين', 'ثلاث', 'رابو', 'خميس', 'جمعة', 'سبتو'],
+        sidebarPerkara: [
+          'تيما', 'بيدڠ', 'تاجوق', 'توڤيک', 'كماهيرن', 'ستندرد کاندوڠن',
+          'ستندرد ڤمبلاجرن', 'چاتتن ستندرد ڤمبلاجرن', 'ستندرد ڤريستاسي',
+          'اوبجيکتيف', 'كماهيرن برفيکير ارس تيڠݢي', 'ڤمبلاجرن ابد ک-٢١',
+          'ستراتيݢي ڤڠاجرن دان ڤمبلاجرن', 'ايليمن مرنتسکوريکولوم',
+          'اکتيۏيتي', 'ريفليکسي', 'اينترۏينسي', 'باهن بنتو مڠاجر',
+          'ڤنتکسيرن بيليق درجه', 'موک سورت بوكو تيک س'
+        ]
+      },
+      BA: {
+        code: 'BA',
+        label: 'BA',
+        name: 'Bahasa Arab',
+        prompt: 'Bahasa Arab (Fusha/Modern Standard Arabic)',
+        dir: 'rtl',
+        fontClass: 'font-arabic',
+        days: ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'],
+        sidebarPerkara: [
+          'الوحدة', 'المَوضوع', 'المَجال', 'العُنْوان', 'المِحْور', 'المهارات اللغوية',
+          'الوحدات اللغوية', 'مِعيار المُحتَوى', 'مِعيار التعلّم', 'مُلاحَظات مِعيار التعلّم',
+          'مِعيار التقويم', 'مِعيار الانجازات', 'مِعيار الأداء', 'الأهداف',
+          'مهارات التفكير العُليا', 'التعلّم لِلقَرن الحادي والعِشرين',
+          'استراتيجيّات التدريس والتعلّم', 'العناصِر عِبْر المناهج',
+          'الأنشطة', 'المُلاحَظَة الذَاتِيّة', 'التأمّل', 'التدخل',
+          'مَوادّ المُساعدة التعليميّة', 'التقييم في الصفّ', 'رقم صَفْحَة الكِتاب المَدرسيّ'
+        ]
+      },
+      BI: {
+        code: 'BI',
+        label: 'BI',
+        name: 'Bahasa Inggeris',
+        prompt: 'Bahasa Inggeris (English)',
+        dir: 'ltr',
+        fontClass: 'font-noto-sans',
+        days: ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'],
+        sidebarPerkara: [
+          'Theme', 'Domain', 'Title', 'Topic', 'Skill', 'Content Standard',
+          'Learning Standard', 'Learning Standard Notes', 'Performance Standard',
+          'Objectives', 'Higher Order Thinking Skills', '21st Century Learning',
+          'Teaching and Learning Strategies', 'Cross-Curricular Elements',
+          'Activities', 'Reflection', 'Intervention', 'Teaching Aids',
+          'Classroom Assessment', 'Textbook Page Number'
+        ]
+      },
+      BC: {
+        code: 'BC',
+        label: 'BC',
+        name: 'Bahasa Cina',
+        prompt: 'Bahasa Cina (Mandarin)',
+        dir: 'ltr',
+        fontClass: 'font-noto-sc',
+        days: ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'],
+        sidebarPerkara: [
+          '主题', '领域', '题目', '课题', '技能', '内容标准',
+          '学习标准', '学习标准备注', '表现标准', '目标',
+          '高层次思维技能', '21世纪学习', '教学与学习策略',
+          '跨课程元素', '活动', '反思', '干预', '教学辅助材料',
+          '课堂评估', '课本页码'
+        ]
+      },
+      BT: {
+        code: 'BT',
+        label: 'BT',
+        name: 'Bahasa Tamil',
+        prompt: 'Bahasa Tamil',
+        dir: 'ltr',
+        fontClass: 'font-noto-tamil',
+        days: ['ஞாயிறு', 'திங்கள்', 'செவ்வாய்', 'புதன்', 'வியாழன்', 'வெள்ளி', 'சனி'],
+        sidebarPerkara: [
+          'கருத்து', 'துறை', 'தலைப்பு', 'பாடப்பகுப்பு', 'திறன்', 'உள்ளடக்கத் தரநிலை',
+          'கற்றல் தரநிலை', 'கற்றல் தரநிலைக் குறிப்புகள்', 'செயல்திறன் தரநிலை',
+          'நோக்கங்கள்', 'உயர் நிலை சிந்தனை திறன்கள்', '21ஆம் நூற்றாண்டு கற்றல்',
+          'கற்பித்தல் மற்றும் கற்றல் முறைகள்', 'பாடத்தடை தாண்டிய கூறுகள்',
+          'செயற்பாடுகள்', 'பரிசீலனை', 'இடையூறு நடவடிக்கை',
+          'கற்பித்தல் உதவி பொருட்கள்', 'வகுப்பு மதிப்பீடு', 'பாடநூல் பக்க எண்'
+        ]
+      }
+    };
+
+    /**
+     * Dapatkan konfigurasi penuh bagi kod atau nama bahasa
+     * @param {string} identifier - Kod (BM, BA, dsb.) atau Nama (Bahasa Melayu, Bahasa Arab, dsb.)
+     * @returns {Object} Konfigurasi bahasa (default: BM)
+     */
+    function getLanguageConfig(identifier) {
+      if (!identifier) return LANGUAGE_REGISTRY.BM;
+      if (LANGUAGE_REGISTRY[identifier]) return LANGUAGE_REGISTRY[identifier];
+
+      var raw = String(identifier).trim();
+      var upper = raw.toUpperCase();
+      if (LANGUAGE_REGISTRY[upper]) return LANGUAGE_REGISTRY[upper];
+
+      var lower = raw.toLowerCase();
+      var keys = Object.keys(LANGUAGE_REGISTRY);
+      for (var i = 0; i < keys.length; i++) {
+        var item = LANGUAGE_REGISTRY[keys[i]];
+        if (
+          item.code.toLowerCase() === lower ||
+          item.name.toLowerCase() === lower ||
+          item.label.toLowerCase() === lower ||
+          item.prompt.toLowerCase() === lower
+        ) {
+          return item;
+        }
+      }
+      return LANGUAGE_REGISTRY.BM;
+    }
+
+    /**
+     * Senarai pilihan bahasa untuk dropdown UI
+     */
+    function getLanguageOptions() {
+      return Object.keys(LANGUAGE_REGISTRY).map(function (k) {
+        var item = LANGUAGE_REGISTRY[k];
+        return {
+          label: item.label,
+          value: item.code,
+          name: item.name,
+          title: item.name + ' - ' + item.prompt,
+          prompt: item.prompt,
+          dir: item.dir,
+          fontClass: item.fontClass
+        };
+      });
+    }
+
+    /**
+     * Pemetaan kod ke nama bahasa (cth: 'BM' -> 'Bahasa Melayu')
+     */
+    function getLangKeyMap() {
+      var map = {};
+      Object.keys(LANGUAGE_REGISTRY).forEach(function (k) {
+        map[k] = LANGUAGE_REGISTRY[k].name;
+      });
+      return map;
+    }
+
+    /**
+     * Kamus nama hari mengikut kod bahasa (Ahad - Sabtu)
+     */
+    function getDaysDictionary() {
+      var dict = {};
+      Object.keys(LANGUAGE_REGISTRY).forEach(function (k) {
+        dict[k] = LANGUAGE_REGISTRY[k].days;
+      });
+      return dict;
+    }
+
+    /**
+     * Pilihan perkara DSKP sidebar dikumpulkan mengikut nama bahasa
+     */
+    function getGroupedSidebarOptions() {
+      var grouped = {};
+      Object.keys(LANGUAGE_REGISTRY).forEach(function (k) {
+        grouped[LANGUAGE_REGISTRY[k].name] = LANGUAGE_REGISTRY[k].sidebarPerkara;
+      });
+      return grouped;
+    }
+
+    /**
+     * Dapatkan kelas fon CSS bagi kod atau nama bahasa
+     */
+    function getGlobalFontClass(lang) {
+      return getLanguageConfig(lang).fontClass;
+    }
+
+    /**
+     * Dapatkan arah teks (ltr / rtl) bagi kod atau nama bahasa
+     */
+    function getGlobalTextDir(lang) {
+      return getLanguageConfig(lang).dir;
+    }
+
+    /**
+     * Semak sama ada bahasa menggunakan skrip Arab (RTL)
+     */
+    function isGlobalArabicLang(lang) {
+      return getLanguageConfig(lang).fontClass === 'font-arabic';
+    }
+
+    /**
+     * Tukar nama atau label bahasa kepada kod (cth: 'Bahasa Melayu' -> 'BM')
+     */
+    function mapLanguageLabelToCode(label) {
+      return getLanguageConfig(label).code;
+    }
+
+    // Eksport utiliti secara global ke window untuk kegunaan merentas modul
+    var nRphLanguageUtils = {
+      LANGUAGE_REGISTRY: LANGUAGE_REGISTRY,
+      getLanguageConfig: getLanguageConfig,
+      getLanguageOptions: getLanguageOptions,
+      getLangKeyMap: getLangKeyMap,
+      getDaysDictionary: getDaysDictionary,
+      getGroupedSidebarOptions: getGroupedSidebarOptions,
+      getGlobalFontClass: getGlobalFontClass,
+      getGlobalTextDir: getGlobalTextDir,
+      isGlobalArabicLang: isGlobalArabicLang,
+      mapLanguageLabelToCode: mapLanguageLabelToCode
+    };
+
+    global.nRphLanguageUtils = nRphLanguageUtils;
+    global.LANGUAGE_REGISTRY = LANGUAGE_REGISTRY;
+  })(typeof window !== 'undefined' ? window : this);
+</script>

@@ -23,3 +23,9 @@ graphify-out/**
 dist/**
 tests/**
 .prettierignore
+.revisions/**
+perakam/**
+.docs/**
+.docs/scratch/*.js
+mcp.json
+.mcp.json

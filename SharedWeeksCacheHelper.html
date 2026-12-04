@@ -1,6 +1,11 @@
 <script>
   (function () {
-    var WEEKS_CACHE_KEY = 'weeks_data';
+    var WEEKS_CACHE_KEY_BASE = 'nRPH_minggu_persekolahan';
+
+    function getWeeksCacheKey(sesi) {
+      var cleanSesi = String(sesi || window.__nRphActiveSesi || '').trim();
+      return cleanSesi ? (WEEKS_CACHE_KEY_BASE + '_' + cleanSesi) : WEEKS_CACHE_KEY_BASE;
+    }
 
     function parseDateAtHour(dateValue, endOfDay) {
       if (!dateValue) return null;
@@ -59,8 +64,20 @@
       });
     }
 
-    function limitWeeksFromStartToCurrentPlus2(weeksInput, referenceDate) {
+    function limitWeeksFromStartToCurrentPlus2(weeksInput, optionsOrRefDate) {
       if (!Array.isArray(weeksInput) || weeksInput.length === 0) return [];
+
+      var opts = {};
+      var referenceDate = null;
+      if (optionsOrRefDate instanceof Date) {
+        referenceDate = optionsOrRefDate;
+      } else if (optionsOrRefDate && typeof optionsOrRefDate === 'object') {
+        opts = optionsOrRefDate;
+        referenceDate = opts.referenceDate instanceof Date ? opts.referenceDate : null;
+      }
+
+      var phase = String(opts.phase || window.__nRphSessionPhase || '').trim().toLowerCase();
+      var allWeeksUncut = opts.allWeeksUncut === true;
 
       var weeks = weeksInput
         .filter(function (week) {
@@ -79,17 +96,37 @@
 
       if (weeks.length === 0) return [];
 
+      // Sesi lepas atau Panitia RPT (allWeeksUncut): pulangkan semua minggu tanpa potongan
+      if (allWeeksUncut || phase === 'past') {
+        return weeks;
+      }
+
+      // Sesi akan datang: hadkan kepada M1..M3 sahaja
+      if (phase === 'future') {
+        return weeks.slice(0, 3);
+      }
+
       var now = referenceDate instanceof Date ? new Date(referenceDate.getTime()) : new Date();
       var todayLocalNoon = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12, 0, 0, 0);
 
       var currentWeekIndex = -1;
-      for (var i = 0; i < weeks.length; i++) {
-        var start = parseDateAtHour(weeks[i].weekStart || weeks[i].startDate, false);
-        var end = parseDateAtHour(weeks[i].weekEnd || weeks[i].endDate, true);
-        if (!start || !end) continue;
-        if (todayLocalNoon >= start && todayLocalNoon <= end) {
-          currentWeekIndex = i;
-          break;
+      if (opts.currentWeekValue) {
+        for (var c = 0; c < weeks.length; c++) {
+          if (weeks[c].value === opts.currentWeekValue) {
+            currentWeekIndex = c;
+            break;
+          }
+        }
+      }
+      if (currentWeekIndex === -1) {
+        for (var i = 0; i < weeks.length; i++) {
+          var start = parseDateAtHour(weeks[i].weekStart || weeks[i].startDate, false);
+          var end = parseDateAtHour(weeks[i].weekEnd || weeks[i].endDate, true);
+          if (!start || !end) continue;
+          if (todayLocalNoon >= start && todayLocalNoon <= end) {
+            currentWeekIndex = i;
+            break;
+          }
         }
       }
 
@@ -111,7 +148,7 @@
 
     function getWeeksCache(options) {
       var opts = options || {};
-      var key = opts.key || WEEKS_CACHE_KEY;
+      var key = opts.key || getWeeksCacheKey(opts.sesi);
       var getFn = typeof opts.getWithExpiry === 'function' ? opts.getWithExpiry : null;
       var setFn = typeof opts.setWithExpiry === 'function' ? opts.setWithExpiry : null;
 
@@ -122,7 +159,12 @@
         return null;
       }
 
-      var limitedWeeks = limitWeeksFromStartToCurrentPlus2(cachedWeeks, opts.referenceDate);
+      var limitedWeeks = limitWeeksFromStartToCurrentPlus2(cachedWeeks, {
+        referenceDate: opts.referenceDate,
+        phase: opts.phase,
+        allWeeksUncut: opts.allWeeksUncut,
+        currentWeekValue: opts.currentWeekValue,
+      });
       if (!Array.isArray(limitedWeeks) || limitedWeeks.length === 0) {
         return null;
       }
@@ -136,20 +178,35 @@
 
     function setWeeksCache(weeksInput, options) {
       var opts = options || {};
-      var key = opts.key || WEEKS_CACHE_KEY;
+      var key = opts.key || getWeeksCacheKey(opts.sesi);
       var setFn = typeof opts.setWithExpiry === 'function' ? opts.setWithExpiry : null;
 
       if (!setFn) return [];
 
-      var normalizedWeeks = normalizeWeeksSchema(limitWeeksFromStartToCurrentPlus2(weeksInput || [], opts.referenceDate));
+      var normalizedWeeks = normalizeWeeksSchema(
+        limitWeeksFromStartToCurrentPlus2(weeksInput || [], {
+          referenceDate: opts.referenceDate,
+          phase: opts.phase,
+          allWeeksUncut: opts.allWeeksUncut,
+          currentWeekValue: opts.currentWeekValue,
+        }),
+      );
       setFn(key, normalizedWeeks);
       return normalizedWeeks;
     }
 
+    function clearWeeksCache(sesi) {
+      try {
+        localStorage.removeItem(getWeeksCacheKey(sesi));
+      } catch (e) {}
+    }
+
     window.nRphWeeksCacheUtils = {
+      getWeeksCacheKey: getWeeksCacheKey,
       limitWeeksFromStartToCurrentPlus2: limitWeeksFromStartToCurrentPlus2,
       getWeeksCache: getWeeksCache,
       setWeeksCache: setWeeksCache,
+      clearWeeksCache: clearWeeksCache,
     };
   })();
 </script>

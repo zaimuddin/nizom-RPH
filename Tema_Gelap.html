@@ -1,14 +1,12 @@
 /*
 * ============================================================
-* nizom RPH — TEMA GELAP 1: OBSIDIAN
+* nizom RPH — TEMA GELAP (Dark Theme)
+* Version: 3.0.0 (Multi-Sesi / Multi-Tahun)
 * ============================================================
 * Warna gelap biru-hitam yang elegan dan profesional.
-* Terinspirasi dari warna batu obsidian — biru pekat tapi
-* masih berkilau dengan aksen-aksen warna terang.
-*
-* Cara penggunaan:
-* Muat selepas Tailwind CDN.
-* Gantikan nizom-theme-light.css dengan fail ini.
+* Merangkumi semua halaman termasuk index, Entri, Jadual, Panitia,
+* Pantau (termasuk Mod Pelawat), Profil, Rekod, Urusnizom 5-tab,
+* SharedSessionSwitcher, SharedModuleMenu, dan SharedCellEditor.
 *
 * Palet warna utama:
 * Latar: #0f172a (slate-900) — biru-hitam pekat
@@ -18,7 +16,7 @@
 */
 
 :root,
-.theme-obsidian {
+.theme-gelap {
 
 /* ----------------------------------------------------------
 LATAR BELAKANG HALAMAN
@@ -50,7 +48,7 @@ SEMPADAN
 ---------------------------------------------------------- */
 --color-border: #334155;
 --color-border-alt: #2d3f55;
---color-border-light: #1e293b;
+--color-border-light: #2d3f55;
 --color-border-strong: #475569;
 --color-border-glass: rgba(51, 65, 85, 0.60);
 --color-border-print: #94a3b8;
@@ -64,14 +62,14 @@ TEKS
 --color-text-heading-dark: #e2e8f0;
 --color-text-body: #cbd5e1;
 --color-text-secondary: #94a3b8;
---color-text-muted: #64748b;
---color-text-subtle: #475569;
---color-text-placeholder: #475569;
+--color-text-muted: #94a3b8;
+--color-text-subtle: #64748b;
+--color-text-placeholder: #64748b;
 --color-text-print-light: #f8fafc;
 --color-text-print-link: #93c5fd;
 --color-text-error: #f87171;
---color-text-loading: #64748b;
---color-text-empty: #475569;
+--color-text-loading: #94a3b8;
+--color-text-empty: #64748b;
 --color-text-info-blue: #93c5fd;
 --color-text-hint: #94a3b8;
 --color-text-error-detail: #e2e8f0;
@@ -226,7 +224,7 @@ STATUS BADGES
 
 /* --- Warna kad subjek RPH (tema gelap) --- */
 --color-card-amber-bg: rgba(245, 158, 11, 0.11);
---color-card-amber-border: rgba(245, 158, 11, 0.24);
+--color-card-amber-border: rgba(245, 158, 11, 0.38);
 --color-card-amber-accent: rgba(245, 158, 11, 0.65);
 --color-card-amber-text: #fcd34d;
 --color-card-amber-hover-bg: rgba(245, 158, 11, 0.20);
@@ -234,7 +232,7 @@ STATUS BADGES
 --color-card-amber-glow: rgba(245, 158, 11, 0.22);
 
 --color-card-emerald-bg: rgba(16, 185, 129, 0.11);
---color-card-emerald-border: rgba(16, 185, 129, 0.24);
+--color-card-emerald-border: rgba(16, 185, 129, 0.38);
 --color-card-emerald-accent: rgba(16, 185, 129, 0.65);
 --color-card-emerald-text: #6ee7b7;
 --color-card-emerald-hover-bg: rgba(16, 185, 129, 0.20);
@@ -242,7 +240,7 @@ STATUS BADGES
 --color-card-emerald-glow: rgba(16, 185, 129, 0.22);
 
 --color-card-lime-bg: rgba(132, 204, 22, 0.10);
---color-card-lime-border: rgba(132, 204, 22, 0.22);
+--color-card-lime-border: rgba(132, 204, 22, 0.38);
 --color-card-lime-accent: rgba(132, 204, 22, 0.60);
 --color-card-lime-text: #bef264;
 --color-card-lime-hover-bg: rgba(132, 204, 22, 0.18);
@@ -250,7 +248,7 @@ STATUS BADGES
 --color-card-lime-glow: rgba(132, 204, 22, 0.20);
 
 --color-card-sky-bg: rgba(14, 165, 233, 0.11);
---color-card-sky-border: rgba(14, 165, 233, 0.24);
+--color-card-sky-border: rgba(14, 165, 233, 0.38);
 --color-card-sky-accent: rgba(14, 165, 233, 0.65);
 --color-card-sky-text: #7dd3fc;
 --color-card-sky-hover-bg: rgba(14, 165, 233, 0.20);
@@ -258,7 +256,7 @@ STATUS BADGES
 --color-card-sky-glow: rgba(14, 165, 233, 0.22);
 
 --color-card-rose-bg: rgba(244, 63, 94, 0.11);
---color-card-rose-border: rgba(244, 63, 94, 0.24);
+--color-card-rose-border: rgba(244, 63, 94, 0.38);
 --color-card-rose-accent: rgba(244, 63, 94, 0.65);
 --color-card-rose-text: #fda4af;
 --color-card-rose-hover-bg: rgba(244, 63, 94, 0.20);
@@ -266,12 +264,46 @@ STATUS BADGES
 --color-card-rose-glow: rgba(244, 63, 94, 0.22);
 
 --color-card-violet-bg: rgba(139, 92, 246, 0.11);
---color-card-violet-border: rgba(139, 92, 246, 0.24);
+--color-card-violet-border: rgba(139, 92, 246, 0.38);
 --color-card-violet-accent: rgba(139, 92, 246, 0.65);
 --color-card-violet-text: #c4b5fd;
 --color-card-violet-hover-bg: rgba(139, 92, 246, 0.20);
 --color-card-violet-hover-border:rgba(139, 92, 246, 0.46);
 --color-card-violet-glow: rgba(139, 92, 246, 0.22);
+
+/* ----------------------------------------------------------
+WARNA MULTI-SESI, MOD ARKIB & MOD PELAWAT (TEMA GELAP)
+---------------------------------------------------------- */
+--color-session-btn-bg: #1e293b;
+--color-session-btn-border: #475569;
+--color-session-btn-text: #f8fafc;
+--color-session-btn-hover-bg: #243246;
+--color-session-btn-hover-border: #64748b;
+--color-session-noncurrent-bg: rgba(120, 53, 15, 0.45);
+--color-session-noncurrent-border: rgba(251, 191, 36, 0.72);
+--color-session-noncurrent-text: #fde68a;
+--color-session-noncurrent-hover-bg: rgba(146, 64, 14, 0.62);
+--color-session-dot: #fbbf24;
+--color-session-popover-bg: #1e293b;
+--color-session-popover-border: #475569;
+--color-session-option-text: #f8fafc;
+--color-session-option-hover: #334155;
+--color-session-selected-bg: rgba(99, 102, 241, 0.28);
+--color-session-selected-text: #c7d2fe;
+--color-session-badge-semasa-bg: rgba(16, 185, 129, 0.22);
+--color-session-badge-semasa-text: #6ee7b7;
+--color-session-badge-arkib-bg: rgba(245, 158, 11, 0.22);
+--color-session-badge-arkib-text: #fcd34d;
+--color-archive-banner-bg: linear-gradient(90deg, rgba(120, 53, 15, 0.42), rgba(69, 26, 3, 0.52));
+--color-archive-banner-border: rgba(245, 158, 11, 0.48);
+--color-archive-banner-text: #fde68a;
+--color-archive-btn-bg: #d97706;
+--color-archive-btn-hover: #f59e0b;
+--color-pelawat-bg: rgba(14, 165, 233, 0.16);
+--color-pelawat-border: rgba(56, 189, 248, 0.40);
+--color-pelawat-text: #7dd3fc;
+--color-disabled-surface: #111827;
+--color-disabled-text: #94a3b8;
 
 }
 
@@ -317,6 +349,7 @@ color: var(--color-text-body) !important;
 }
 
 #dropdown-portal button:hover,
+#class-badge-portal button:hover,
 #multiselect-dropdown-portal button:hover {
 background-color: var(--color-surface-hover) !important;
 }
@@ -574,14 +607,14 @@ body.page-entri .rph-image-crop-stage { border: 1px solid var(--color-border-alt
 radial-gradient(circle at top, var(--color-surface-glass-light) 0%, transparent 28%), linear-gradient(180deg,
 var(--color-surface-muted) 0%, var(--color-surface) 100%) !important; box-shadow: inset 0 1px 0
 var(--color-border-glass); }
-body.page-entri [class*="max-w-[21cm]"][class*="text-black"] { background: #ffffff !important; color: #111827
+body.page-entri [class*="max-w-[21cm]"][class*="text-black"]:not(.preview-sheet-dark) { background: #ffffff !important; color: #111827
 !important; box-shadow: 0 24px 60px -30px rgba(2, 6, 23, 0.62) !important; }
-body.page-entri [class*="max-w-[21cm]"][class*="text-black"] table, body.page-entri
-[class*="max-w-[21cm]"][class*="text-black"] td, body.page-entri [class*="max-w-[21cm]"][class*="text-black"] th,
-body.page-entri [class*="max-w-[21cm]"][class*="text-black"] tr { border-color: #111827 !important; }
-body.page-entri [class*="max-w-[21cm]"][class*="text-black"] [class~="bg-gray-200"] { background: #e5e7eb !important; }
-body.page-entri [class*="max-w-[21cm]"][class*="text-black"] [class~="bg-gray-50"] { background: #f8fafc !important; }
-body.page-entri [class*="max-w-[21cm]"][class*="text-black"] [class~="text-gray-400"] { color: #9ca3af !important; }
+body.page-entri [class*="max-w-[21cm]"][class*="text-black"]:not(.preview-sheet-dark) table, body.page-entri
+[class*="max-w-[21cm]"][class*="text-black"]:not(.preview-sheet-dark) td, body.page-entri [class*="max-w-[21cm]"][class*="text-black"]:not(.preview-sheet-dark) th,
+body.page-entri [class*="max-w-[21cm]"][class*="text-black"]:not(.preview-sheet-dark) tr { border-color: #111827 !important; }
+body.page-entri [class*="max-w-[21cm]"][class*="text-black"]:not(.preview-sheet-dark) [class~="bg-gray-200"] { background: #e5e7eb !important; }
+body.page-entri [class*="max-w-[21cm]"][class*="text-black"]:not(.preview-sheet-dark) [class~="bg-gray-50"] { background: #f8fafc !important; }
+body.page-entri [class*="max-w-[21cm]"][class*="text-black"]:not(.preview-sheet-dark) [class~="text-gray-400"] { color: #9ca3af !important; }
 
 /* ─────────────────────────────────────────────────────────────────
 §6.9 TEXT CLARITY FIXES — DARK THEMES
@@ -718,6 +751,19 @@ body.nizom-theme-scope [id^="multiselect-portal-"] button:hover,
 body.nizom-theme-scope [id^="multiselect-portal-"] div[class~="cursor-pointer"]:hover {
 background-color: var(--color-accent-soft-strong) !important;
 color: var(--color-text-heading) !important;
+}
+body.nizom-theme-scope #class-badge-portal button.class-badge-portal-item:hover,
+body.nizom-theme-scope #class-badge-portal button:hover {
+background-color: rgba(99, 102, 241, 0.30) !important;
+border-left-color: #818cf8 !important;
+color: #ffffff !important;
+}
+body.nizom-theme-scope #class-badge-portal button.class-badge-portal-item.is-selected,
+body.nizom-theme-scope #class-badge-portal button.is-selected,
+body.nizom-theme-scope #class-badge-portal button[class*="bg-indigo-50"] {
+background-color: rgba(99, 102, 241, 0.42) !important;
+border-left-color: #6366f1 !important;
+color: #ffffff !important;
 }
 body.nizom-theme-scope #multiselect-dropdown-portal div[class~="cursor-pointer"]:hover {
 background-color: var(--color-surface-hover) !important;
@@ -984,7 +1030,7 @@ body.nizom-theme-scope #lang-dropdown-portal,
 body.nizom-theme-scope #norph-dropdown-portal,
 body.nizom-theme-scope [id^="multiselect-portal-"],
 body.nizom-theme-scope #multiselect-dropdown-portal {
-scrollbar-width: thin !important;
+scrollbar-width: auto !important;
 scrollbar-color: var(--color-scrollbar-thumb) var(--color-scrollbar-track) !important;
 }
 
@@ -996,8 +1042,8 @@ body.nizom-theme-scope #lang-dropdown-portal::-webkit-scrollbar,
 body.nizom-theme-scope #norph-dropdown-portal::-webkit-scrollbar,
 body.nizom-theme-scope [id^="multiselect-portal-"]::-webkit-scrollbar,
 body.nizom-theme-scope #multiselect-dropdown-portal::-webkit-scrollbar {
-width: 6px !important;
-height: 6px !important;
+width: 15px !important;
+height: 15px !important;
 }
 
 /* WebKit: track */
@@ -1009,7 +1055,7 @@ body.nizom-theme-scope #norph-dropdown-portal::-webkit-scrollbar-track,
 body.nizom-theme-scope [id^="multiselect-portal-"]::-webkit-scrollbar-track,
 body.nizom-theme-scope #multiselect-dropdown-portal::-webkit-scrollbar-track {
 background: var(--color-scrollbar-track) !important;
-border-radius: 4px;
+border-radius: 7px;
 }
 
 /* WebKit: thumb */
@@ -1021,7 +1067,7 @@ body.nizom-theme-scope #norph-dropdown-portal::-webkit-scrollbar-thumb,
 body.nizom-theme-scope [id^="multiselect-portal-"]::-webkit-scrollbar-thumb,
 body.nizom-theme-scope #multiselect-dropdown-portal::-webkit-scrollbar-thumb {
 background: var(--color-scrollbar-thumb) !important;
-border-radius: 4px !important;
+border-radius: 7px !important;
 border: 2px solid var(--color-scrollbar-track) !important;
 }
 
@@ -1141,112 +1187,112 @@ color: var(--color-text-subtle) !important;
 
 /* 9.5 Kad RPH (getSubjectColor) — warna premium tinted gelap dengan aksen warna */
 /* Amber */
-body.page-rekod.nizom-theme-scope [class~="bg-amber-50"][class~="border-amber-200"],
-body.page-pantau.nizom-theme-scope [class~="bg-amber-50"][class~="border-amber-200"] {
-background-color: var(--color-card-amber-bg) !important;
-border-color: var(--color-card-amber-border) !important;
-border-left-color: var(--color-card-amber-accent) !important;
-border-left-width: 3px !important;
+body.page-rekod.nizom-theme-scope [class~="bg-amber-50"],
+body.page-pantau.nizom-theme-scope [class~="bg-amber-50"] {
+  background-color: var(--color-card-amber-bg) !important;
+  border-color: var(--color-card-amber-border) !important;
+  border-left-color: var(--color-card-amber-accent) !important;
+  border-left-width: 3px !important;
 }
 body.page-rekod.nizom-theme-scope [class~="text-amber-900"],
 body.page-pantau.nizom-theme-scope [class~="text-amber-900"] { color: var(--color-card-amber-text) !important; }
-body.page-rekod.nizom-theme-scope [class~="bg-amber-50"][class~="border-amber-200"][class~="group"]:hover,
-body.page-pantau.nizom-theme-scope [class~="bg-amber-50"][class~="border-amber-200"][class~="group"]:hover {
-background-color: var(--color-card-amber-hover-bg) !important;
-border-color: var(--color-card-amber-hover-border) !important;
-border-left-color: var(--color-card-amber-accent) !important;
-border-left-width: 3px !important;
-box-shadow: 0 4px 14px var(--color-card-amber-glow), 0 1px 3px rgba(0,0,0,0.3) !important;
+body.page-rekod.nizom-theme-scope [class~="bg-amber-50"][class~="group"]:hover,
+body.page-pantau.nizom-theme-scope [class~="bg-amber-50"][class~="group"]:hover {
+  background-color: var(--color-card-amber-hover-bg) !important;
+  border-color: var(--color-card-amber-hover-border) !important;
+  border-left-color: var(--color-card-amber-accent) !important;
+  border-left-width: 3px !important;
+  box-shadow: 0 4px 14px var(--color-card-amber-glow), 0 1px 3px rgba(0,0,0,0.3) !important;
 }
 /* Emerald */
-body.page-rekod.nizom-theme-scope [class~="bg-emerald-50"][class~="border-emerald-200"],
-body.page-pantau.nizom-theme-scope [class~="bg-emerald-50"][class~="border-emerald-200"] {
-background-color: var(--color-card-emerald-bg) !important;
-border-color: var(--color-card-emerald-border) !important;
-border-left-color: var(--color-card-emerald-accent) !important;
-border-left-width: 3px !important;
+body.page-rekod.nizom-theme-scope [class~="bg-emerald-50"],
+body.page-pantau.nizom-theme-scope [class~="bg-emerald-50"] {
+  background-color: var(--color-card-emerald-bg) !important;
+  border-color: var(--color-card-emerald-border) !important;
+  border-left-color: var(--color-card-emerald-accent) !important;
+  border-left-width: 3px !important;
 }
 body.page-rekod.nizom-theme-scope [class~="text-emerald-900"],
 body.page-pantau.nizom-theme-scope [class~="text-emerald-900"] { color: var(--color-card-emerald-text) !important; }
-body.page-rekod.nizom-theme-scope [class~="bg-emerald-50"][class~="border-emerald-200"][class~="group"]:hover,
-body.page-pantau.nizom-theme-scope [class~="bg-emerald-50"][class~="border-emerald-200"][class~="group"]:hover {
-background-color: var(--color-card-emerald-hover-bg) !important;
-border-color: var(--color-card-emerald-hover-border) !important;
-border-left-color: var(--color-card-emerald-accent) !important;
-border-left-width: 3px !important;
-box-shadow: 0 4px 14px var(--color-card-emerald-glow), 0 1px 3px rgba(0,0,0,0.3) !important;
+body.page-rekod.nizom-theme-scope [class~="bg-emerald-50"][class~="group"]:hover,
+body.page-pantau.nizom-theme-scope [class~="bg-emerald-50"][class~="group"]:hover {
+  background-color: var(--color-card-emerald-hover-bg) !important;
+  border-color: var(--color-card-emerald-hover-border) !important;
+  border-left-color: var(--color-card-emerald-accent) !important;
+  border-left-width: 3px !important;
+  box-shadow: 0 4px 14px var(--color-card-emerald-glow), 0 1px 3px rgba(0,0,0,0.3) !important;
 }
 /* Lime */
-body.page-rekod.nizom-theme-scope [class~="bg-lime-50"][class~="border-lime-200"],
-body.page-pantau.nizom-theme-scope [class~="bg-lime-50"][class~="border-lime-200"] {
-background-color: var(--color-card-lime-bg) !important;
-border-color: var(--color-card-lime-border) !important;
-border-left-color: var(--color-card-lime-accent) !important;
-border-left-width: 3px !important;
+body.page-rekod.nizom-theme-scope [class~="bg-lime-50"],
+body.page-pantau.nizom-theme-scope [class~="bg-lime-50"] {
+  background-color: var(--color-card-lime-bg) !important;
+  border-color: var(--color-card-lime-border) !important;
+  border-left-color: var(--color-card-lime-accent) !important;
+  border-left-width: 3px !important;
 }
 body.page-rekod.nizom-theme-scope [class~="text-lime-900"],
 body.page-pantau.nizom-theme-scope [class~="text-lime-900"] { color: var(--color-card-lime-text) !important; }
-body.page-rekod.nizom-theme-scope [class~="bg-lime-50"][class~="border-lime-200"][class~="group"]:hover,
-body.page-pantau.nizom-theme-scope [class~="bg-lime-50"][class~="border-lime-200"][class~="group"]:hover {
-background-color: var(--color-card-lime-hover-bg) !important;
-border-color: var(--color-card-lime-hover-border) !important;
-border-left-color: var(--color-card-lime-accent) !important;
-border-left-width: 3px !important;
-box-shadow: 0 4px 14px var(--color-card-lime-glow), 0 1px 3px rgba(0,0,0,0.3) !important;
+body.page-rekod.nizom-theme-scope [class~="bg-lime-50"][class~="group"]:hover,
+body.page-pantau.nizom-theme-scope [class~="bg-lime-50"][class~="group"]:hover {
+  background-color: var(--color-card-lime-hover-bg) !important;
+  border-color: var(--color-card-lime-hover-border) !important;
+  border-left-color: var(--color-card-lime-accent) !important;
+  border-left-width: 3px !important;
+  box-shadow: 0 4px 14px var(--color-card-lime-glow), 0 1px 3px rgba(0,0,0,0.3) !important;
 }
 /* Sky */
-body.page-rekod.nizom-theme-scope [class~="bg-sky-50"][class~="border-sky-200"],
-body.page-pantau.nizom-theme-scope [class~="bg-sky-50"][class~="border-sky-200"] {
-background-color: var(--color-card-sky-bg) !important;
-border-color: var(--color-card-sky-border) !important;
-border-left-color: var(--color-card-sky-accent) !important;
-border-left-width: 3px !important;
+body.page-rekod.nizom-theme-scope [class~="bg-sky-50"],
+body.page-pantau.nizom-theme-scope [class~="bg-sky-50"] {
+  background-color: var(--color-card-sky-bg) !important;
+  border-color: var(--color-card-sky-border) !important;
+  border-left-color: var(--color-card-sky-accent) !important;
+  border-left-width: 3px !important;
 }
 body.page-rekod.nizom-theme-scope [class~="text-sky-900"],
 body.page-pantau.nizom-theme-scope [class~="text-sky-900"] { color: var(--color-card-sky-text) !important; }
-body.page-rekod.nizom-theme-scope [class~="bg-sky-50"][class~="border-sky-200"][class~="group"]:hover,
-body.page-pantau.nizom-theme-scope [class~="bg-sky-50"][class~="border-sky-200"][class~="group"]:hover {
-background-color: var(--color-card-sky-hover-bg) !important;
-border-color: var(--color-card-sky-hover-border) !important;
-border-left-color: var(--color-card-sky-accent) !important;
-border-left-width: 3px !important;
-box-shadow: 0 4px 14px var(--color-card-sky-glow), 0 1px 3px rgba(0,0,0,0.3) !important;
+body.page-rekod.nizom-theme-scope [class~="bg-sky-50"][class~="group"]:hover,
+body.page-pantau.nizom-theme-scope [class~="bg-sky-50"][class~="group"]:hover {
+  background-color: var(--color-card-sky-hover-bg) !important;
+  border-color: var(--color-card-sky-hover-border) !important;
+  border-left-color: var(--color-card-sky-accent) !important;
+  border-left-width: 3px !important;
+  box-shadow: 0 4px 14px var(--color-card-sky-glow), 0 1px 3px rgba(0,0,0,0.3) !important;
 }
 /* Rose */
-body.page-rekod.nizom-theme-scope [class~="bg-rose-50"][class~="border-rose-200"],
-body.page-pantau.nizom-theme-scope [class~="bg-rose-50"][class~="border-rose-200"] {
-background-color: var(--color-card-rose-bg) !important;
-border-color: var(--color-card-rose-border) !important;
-border-left-color: var(--color-card-rose-accent) !important;
-border-left-width: 3px !important;
+body.page-rekod.nizom-theme-scope [class~="bg-rose-50"],
+body.page-pantau.nizom-theme-scope [class~="bg-rose-50"] {
+  background-color: var(--color-card-rose-bg) !important;
+  border-color: var(--color-card-rose-border) !important;
+  border-left-color: var(--color-card-rose-accent) !important;
+  border-left-width: 3px !important;
 }
 body.page-rekod.nizom-theme-scope [class~="text-rose-900"],
 body.page-pantau.nizom-theme-scope [class~="text-rose-900"] { color: var(--color-card-rose-text) !important; }
-body.page-rekod.nizom-theme-scope [class~="bg-rose-50"][class~="border-rose-200"][class~="group"]:hover,
-body.page-pantau.nizom-theme-scope [class~="bg-rose-50"][class~="border-rose-200"][class~="group"]:hover {
-background-color: var(--color-card-rose-hover-bg) !important;
-border-color: var(--color-card-rose-hover-border) !important;
-border-left-color: var(--color-card-rose-accent) !important;
-border-left-width: 3px !important;
-box-shadow: 0 4px 14px var(--color-card-rose-glow), 0 1px 3px rgba(0,0,0,0.3) !important;
+body.page-rekod.nizom-theme-scope [class~="bg-rose-50"][class~="group"]:hover,
+body.page-pantau.nizom-theme-scope [class~="bg-rose-50"][class~="group"]:hover {
+  background-color: var(--color-card-rose-hover-bg) !important;
+  border-color: var(--color-card-rose-hover-border) !important;
+  border-left-color: var(--color-card-rose-accent) !important;
+  border-left-width: 3px !important;
+  box-shadow: 0 4px 14px var(--color-card-rose-glow), 0 1px 3px rgba(0,0,0,0.3) !important;
 }
 /* Violet */
-body.page-rekod.nizom-theme-scope [class~="bg-violet-50"][class~="border-violet-200"],
-body.page-pantau.nizom-theme-scope [class~="bg-violet-50"][class~="border-violet-200"] {
-background-color: var(--color-card-violet-bg) !important;
-border-color: var(--color-card-violet-border) !important;
-border-left-color: var(--color-card-violet-accent) !important;
-border-left-width: 3px !important;
+body.page-rekod.nizom-theme-scope [class~="bg-violet-50"],
+body.page-pantau.nizom-theme-scope [class~="bg-violet-50"] {
+  background-color: var(--color-card-violet-bg) !important;
+  border-color: var(--color-card-violet-border) !important;
+  border-left-color: var(--color-card-violet-accent) !important;
+  border-left-width: 3px !important;
 }
 body.page-rekod.nizom-theme-scope [class~="text-violet-900"],
 body.page-pantau.nizom-theme-scope [class~="text-violet-900"] { color: var(--color-card-violet-text) !important; }
-body.page-rekod.nizom-theme-scope [class~="bg-violet-50"][class~="border-violet-200"][class~="group"]:hover,
-body.page-pantau.nizom-theme-scope [class~="bg-violet-50"][class~="border-violet-200"][class~="group"]:hover {
-background-color: var(--color-card-violet-hover-bg) !important;
-border-color: var(--color-card-violet-hover-border) !important;
-border-left-color: var(--color-card-violet-accent) !important;
-border-left-width: 3px !important;
-box-shadow: 0 4px 14px var(--color-card-violet-glow), 0 1px 3px rgba(0,0,0,0.3) !important;
+body.page-rekod.nizom-theme-scope [class~="bg-violet-50"][class~="group"]:hover,
+body.page-pantau.nizom-theme-scope [class~="bg-violet-50"][class~="group"]:hover {
+  background-color: var(--color-card-violet-hover-bg) !important;
+  border-color: var(--color-card-violet-hover-border) !important;
+  border-left-color: var(--color-card-violet-accent) !important;
+  border-left-width: 3px !important;
+  box-shadow: 0 4px 14px var(--color-card-violet-glow), 0 1px 3px rgba(0,0,0,0.3) !important;
 }
 /* Sub-elemen tarikh dalam kad */
 body.page-rekod.nizom-theme-scope [class~="bg-white/40"],
@@ -1774,4 +1820,452 @@ color: var(--color-text-secondary) !important;
 body.page-rekod.nizom-theme-scope [class~="bg-gray-50\/50"] img[class~="border-gray-200"],
 body.page-pantau.nizom-theme-scope [class~="bg-gray-50\/50"] img[class~="border-gray-200"] {
 border-color: var(--color-border) !important;
+}
+
+/* ============================================================
+ * SWEETALERT2 HIGH-CONTRAST DARK STYLING (Gelap)
+ * ============================================================ */
+.swal2-popup {
+  background-color: #111116 !important;
+  color: #f8fafc !important;
+  border: 1px solid #27272a !important;
+  box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.95) !important;
+  border-radius: 1rem !important;
+}
+
+.swal2-popup.swal2-toast {
+  background-color: #18181c !important;
+  border: 1px solid #2e2e34 !important;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6) !important;
+  color: #f8fafc !important;
+  border-radius: 0.75rem !important;
+}
+
+.swal2-toast .swal2-title {
+  color: #ffffff !important;
+  font-weight: 700 !important;
+  font-size: 0.95rem !important;
+}
+
+.swal2-toast .swal2-html-container {
+  color: #cbd5e1 !important;
+}
+
+.swal2-title {
+  color: #ffffff !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.01em !important;
+}
+
+.swal2-html-container {
+  color: #cbd5e1 !important;
+  line-height: 1.6 !important;
+}
+
+.swal2-html-container strong,
+.swal2-html-container b {
+  color: #ffffff !important;
+}
+
+.swal2-html-container [class*="text-gray-"],
+.swal2-html-container [class*="text-slate-"] {
+  color: #cbd5e1 !important;
+}
+
+.swal2-html-container p[style*="color: #666"],
+.swal2-html-container p[style*="color: #64748b"] {
+  color: #94a3b8 !important;
+}
+
+.swal2-html-container [class*="text-teal-9"],
+.swal2-html-container [class*="text-teal-8"] {
+  color: #5eead4 !important;
+}
+
+.swal2-html-container [class*="text-amber-9"],
+.swal2-html-container [class*="text-amber-8"] {
+  color: #fcd34d !important;
+}
+
+.swal2-html-container [class*="bg-amber-50"] {
+  background-color: rgba(245, 158, 11, 0.15) !important;
+  border-color: rgba(245, 158, 11, 0.35) !important;
+}
+
+.swal2-html-container [class*="bg-teal-50"] {
+  background-color: rgba(13, 148, 136, 0.15) !important;
+  border-color: rgba(20, 184, 166, 0.35) !important;
+}
+
+.swal2-html-container code {
+  background-color: #09090b !important;
+  color: #5eead4 !important;
+  border: 1px solid #27272a !important;
+}
+
+.swal2-input,
+.swal2-textarea,
+.swal2-select {
+  background-color: #09090b !important;
+  color: #f8fafc !important;
+  border: 1px solid #27272a !important;
+  border-radius: 0.5rem !important;
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.5) !important;
+}
+
+.swal2-input:focus,
+.swal2-textarea:focus {
+  border-color: #38bdf8 !important;
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.25) !important;
+}
+
+.swal2-actions {
+  gap: 12px !important;
+  margin-top: 1.5rem !important;
+}
+
+.swal2-styled[style*="display: none"],
+.swal2-styled[style*="display:none"],
+.swal2-styled.swal2-hide,
+.swal2-actions[style*="display: none"],
+.swal2-actions[style*="display:none"],
+.swal2-loader[style*="display: none"],
+.swal2-loader[style*="display:none"] {
+  display: none !important;
+}
+
+.swal2-styled {
+  font-weight: 700 !important;
+  font-size: 0.875rem !important;
+  padding: 0.625rem 1.4rem !important;
+  border-radius: 0.625rem !important;
+  letter-spacing: 0.02em !important;
+  min-height: 42px !important;
+  display: inline-flex;
+  align-items: center !important;
+  justify-content: center !important;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+
+.swal2-styled:hover {
+  transform: translateY(-1px) !important;
+}
+
+.swal2-styled:active {
+  transform: translateY(0) scale(0.97) !important;
+}
+
+/* Confirm Button — Default Teal */
+.swal2-confirm {
+  background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(45, 212, 191, 0.45) !important;
+  box-shadow: 0 2px 8px rgba(13, 148, 136, 0.35) !important;
+}
+
+.swal2-confirm:hover {
+  background: linear-gradient(135deg, #14b8a6 0%, #0d9488 100%) !important;
+  border-color: rgba(94, 234, 212, 0.8) !important;
+  box-shadow: 0 4px 14px rgba(13, 148, 136, 0.55), 0 0 12px rgba(45, 212, 191, 0.4) !important;
+}
+
+/* Confirm Button (Red / Danger) */
+.swal2-confirm[style*="225, 29, 72"],
+.swal2-confirm[style*="e11d48"],
+.swal2-confirm[style*="239, 68, 68"],
+.swal2-confirm[style*="ef4444"],
+.swal2-confirm[style*="220, 38, 38"],
+.swal2-confirm[style*="dc2626"] {
+  background: linear-gradient(135deg, #e11d48 0%, #be123c 100%) !important;
+  border: 1px solid rgba(253, 164, 175, 0.45) !important;
+  box-shadow: 0 2px 8px rgba(225, 29, 72, 0.4) !important;
+  color: #ffffff !important;
+}
+
+/* Confirm Button (Blue / Action) */
+.swal2-confirm[style*="37, 99, 235"],
+.swal2-confirm[style*="2563eb"],
+.swal2-confirm[style*="48, 133, 214"],
+.swal2-confirm[style*="3085d6"] {
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%) !important;
+  border: 1px solid rgba(147, 197, 253, 0.45) !important;
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.35) !important;
+  color: #ffffff !important;
+}
+
+/* Cancel Button — High Contrast Dark Slate Surface */
+.swal2-cancel {
+  background: #27272a !important;
+  color: #f8fafc !important;
+  border: 1px solid #3f3f46 !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3) !important;
+}
+
+.swal2-cancel:hover {
+  background: #3f3f46 !important;
+  color: #ffffff !important;
+  border-color: #52525b !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4) !important;
+}
+
+/* Deny Button */
+.swal2-deny {
+  background: #27272a !important;
+  color: #f8fafc !important;
+  border: 1px solid #3f3f46 !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3) !important;
+}
+
+.swal2-deny:hover {
+  background: #3f3f46 !important;
+  color: #ffffff !important;
+}
+
+/* Close Button ('X') */
+.swal2-close {
+  color: #a1a1aa !important;
+  border-radius: 50% !important;
+  transition: all 0.15s ease !important;
+}
+
+.swal2-close:hover {
+  color: #ffffff !important;
+  background: rgba(255, 255, 255, 0.1) !important;
+}
+
+/* Timer Progress Bar */
+.swal2-timer-progress-bar {
+  background: #38bdf8 !important;
+}
+
+/* ============================================================
+ * §10 SENI BINA MULTI-SESI, MOD ARKIB, PELAWAT, URUSNIZOM & PANITIA (v3.0)
+ * ============================================================ */
+
+/* 10.1 Pil Profil & Penukar Sesi (SharedSessionSwitcher.html) */
+html[data-nizom-theme="gelap"] .user-profile-pill,
+body.theme-gelap .user-profile-pill {
+  height: 46px;
+  min-height: 46px;
+  background: var(--color-session-btn-bg) !important;
+  border-color: var(--color-border) !important;
+  color: var(--color-text-primary) !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35) !important;
+}
+html[data-nizom-theme="gelap"] .user-profile-pill .profile-user-name,
+body.theme-gelap .user-profile-pill .profile-user-name {
+  color: var(--color-text-primary) !important;
+}
+html[data-nizom-theme="gelap"] .user-profile-pill .profile-user-role,
+body.theme-gelap .user-profile-pill .profile-user-role {
+  color: var(--color-text-secondary) !important;
+}
+html[data-nizom-theme="gelap"] .user-profile-pill .profile-avatar-box,
+body.theme-gelap .user-profile-pill .profile-avatar-box {
+  background-color: var(--color-surface-muted) !important;
+  border-color: var(--color-border-strong) !important;
+}
+
+html[data-nizom-theme="gelap"] .nizom-session-switcher-btn,
+body.theme-gelap .nizom-session-switcher-btn {
+  background: var(--color-session-btn-bg) !important;
+  border-color: var(--color-session-btn-border) !important;
+  color: var(--color-session-btn-text) !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35) !important;
+}
+html[data-nizom-theme="gelap"] .nizom-session-switcher-btn:hover:not(:disabled),
+body.theme-gelap .nizom-session-switcher-btn:hover:not(:disabled) {
+  background: var(--color-session-btn-hover-bg) !important;
+  border-color: var(--color-session-btn-hover-border) !important;
+}
+html[data-nizom-theme="gelap"] .nizom-session-switcher-btn:focus-visible,
+body.theme-gelap .nizom-session-switcher-btn:focus-visible {
+  outline: 2px solid var(--color-accent-indigo) !important;
+  outline-offset: 2px;
+}
+html[data-nizom-theme="gelap"] .nizom-session-switcher-btn.is-non-current,
+body.theme-gelap .nizom-session-switcher-btn.is-non-current {
+  background: var(--color-session-noncurrent-bg) !important;
+  border-color: var(--color-session-noncurrent-border) !important;
+  color: var(--color-session-noncurrent-text) !important;
+}
+html[data-nizom-theme="gelap"] .nizom-session-switcher-btn.is-non-current:hover:not(:disabled),
+body.theme-gelap .nizom-session-switcher-btn.is-non-current:hover:not(:disabled) {
+  background: var(--color-session-noncurrent-hover-bg) !important;
+  border-color: #fbbf24 !important;
+}
+html[data-nizom-theme="gelap"] .nizom-session-switcher-dot,
+body.theme-gelap .nizom-session-switcher-dot {
+  background: var(--color-session-dot) !important;
+  box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.25) !important;
+}
+html[data-nizom-theme="gelap"] .nizom-session-switcher-popover,
+body.theme-gelap .nizom-session-switcher-popover {
+  background: var(--color-session-popover-bg) !important;
+  border-color: var(--color-session-popover-border) !important;
+  box-shadow: 0 20px 44px -8px rgba(0, 0, 0, 0.72), 0 8px 16px -4px rgba(0, 0, 0, 0.48) !important;
+}
+html[data-nizom-theme="gelap"] .nizom-session-switcher-option,
+body.theme-gelap .nizom-session-switcher-option {
+  color: var(--color-session-option-text) !important;
+}
+html[data-nizom-theme="gelap"] .nizom-session-switcher-option:hover:not(.is-selected),
+body.theme-gelap .nizom-session-switcher-option:hover:not(.is-selected) {
+  background: var(--color-session-option-hover) !important;
+}
+html[data-nizom-theme="gelap"] .nizom-session-switcher-option.is-selected,
+body.theme-gelap .nizom-session-switcher-option.is-selected {
+  background: var(--color-session-selected-bg) !important;
+  color: var(--color-session-selected-text) !important;
+}
+html[data-nizom-theme="gelap"] .nizom-session-switcher-badge-semasa,
+body.theme-gelap .nizom-session-switcher-badge-semasa {
+  background: var(--color-session-badge-semasa-bg) !important;
+  color: var(--color-session-badge-semasa-text) !important;
+}
+html[data-nizom-theme="gelap"] .nizom-session-switcher-badge-arkib,
+body.theme-gelap .nizom-session-switcher-badge-arkib {
+  background: var(--color-session-badge-arkib-bg) !important;
+  color: var(--color-session-badge-arkib-text) !important;
+}
+
+/* 10.2 Sepanduk Mod Arkib & Keadaan Baca-Sahaja (:disabled) */
+html[data-nizom-theme="gelap"] .nizom-session-readonly-banner,
+body.theme-gelap .nizom-session-readonly-banner {
+  background: var(--color-archive-banner-bg) !important;
+  border-bottom-color: var(--color-archive-banner-border) !important;
+  color: var(--color-archive-banner-text) !important;
+}
+html[data-nizom-theme="gelap"] .nizom-session-readonly-banner button,
+body.theme-gelap .nizom-session-readonly-banner button {
+  background-color: var(--color-archive-btn-bg) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(253, 230, 138, 0.35) !important;
+}
+html[data-nizom-theme="gelap"] .nizom-session-readonly-banner button:hover,
+body.theme-gelap .nizom-session-readonly-banner button:hover {
+  background-color: var(--color-archive-btn-hover) !important;
+  color: #0f172a !important;
+}
+
+body.theme-gelap.page-entri .auto-textarea:disabled,
+body.theme-gelap.page-jadual input:disabled,
+body.theme-gelap.page-jadual select:disabled,
+body.theme-gelap.page-jadual textarea:disabled,
+body.theme-gelap.page-panitia input:disabled,
+body.theme-gelap.page-panitia select:disabled,
+body.theme-gelap.page-panitia textarea:disabled,
+body.theme-gelap.page-profil input:disabled,
+body.theme-gelap.page-profil select:disabled {
+  background-color: var(--color-disabled-surface) !important;
+  color: var(--color-disabled-text) !important;
+  border-color: var(--color-border-alt) !important;
+  opacity: 0.78;
+}
+
+/* 10.3 Mod Pelawat (RPH_Pantau) */
+body.page-pantau.nizom-theme-scope [class~="bg-sky-50"][class~="text-sky-700"][class~="border-sky-200"] {
+  background-color: var(--color-pelawat-bg) !important;
+  color: var(--color-pelawat-text) !important;
+  border-color: var(--color-pelawat-border) !important;
+}
+
+/* 10.4 RPH_Urusnizom — Tab Sesi/Tahun, Cuti, Guru & Diagnostik */
+body.page-urusnizom.nizom-theme-scope [class~="border-indigo-600"][class~="text-indigo-600"] {
+  border-color: var(--color-accent-indigo) !important;
+  color: var(--color-accent-indigo) !important;
+}
+body.page-urusnizom.nizom-theme-scope [class~="bg-indigo-50/70"][class~="border-indigo-200"] {
+  background-color: rgba(99, 102, 241, 0.14) !important;
+  border-color: rgba(129, 140, 248, 0.36) !important;
+}
+body.page-urusnizom.nizom-theme-scope [class~="text-indigo-800"],
+body.page-urusnizom.nizom-theme-scope [class~="text-indigo-700"] {
+  color: #c7d2fe !important;
+}
+body.page-urusnizom.nizom-theme-scope [class~="border-indigo-500"][class~="bg-indigo-50/30"] {
+  border-color: var(--color-accent-indigo) !important;
+  background-color: rgba(99, 102, 241, 0.14) !important;
+}
+body.page-urusnizom.nizom-theme-scope [class~="bg-indigo-600"] {
+  background-color: #4f46e5 !important;
+  color: #ffffff !important;
+}
+body.page-urusnizom.nizom-theme-scope [class~="bg-emerald-50"] {
+  background-color: rgba(16, 185, 129, 0.14) !important;
+  border-color: rgba(52, 211, 153, 0.38) !important;
+}
+body.page-urusnizom.nizom-theme-scope [class~="bg-emerald-50/30"] {
+  background-color: rgba(16, 185, 129, 0.10) !important;
+  border-color: rgba(52, 211, 153, 0.34) !important;
+}
+body.page-urusnizom.nizom-theme-scope [class~="text-emerald-800"],
+body.page-urusnizom.nizom-theme-scope [class~="text-emerald-700"] {
+  color: #6ee7b7 !important;
+}
+body.page-urusnizom.nizom-theme-scope [class~="bg-teal-50"] {
+  background-color: rgba(20, 184, 166, 0.15) !important;
+  border-color: rgba(45, 212, 191, 0.40) !important;
+}
+body.page-urusnizom.nizom-theme-scope [class~="text-teal-800"] {
+  color: #5eead4 !important;
+}
+body.page-urusnizom.nizom-theme-scope [class~="bg-purple-50"] {
+  background-color: rgba(168, 85, 247, 0.15) !important;
+  border-color: rgba(192, 132, 252, 0.38) !important;
+}
+body.page-urusnizom.nizom-theme-scope [class~="text-purple-800"],
+body.page-urusnizom.nizom-theme-scope [class~="text-purple-700"] {
+  color: #d8b4fe !important;
+}
+body.page-urusnizom.nizom-theme-scope [class~="bg-amber-50"] {
+  background-color: rgba(245, 158, 11, 0.15) !important;
+  border-color: rgba(251, 191, 36, 0.38) !important;
+}
+body.page-urusnizom.nizom-theme-scope [class~="text-amber-800"] {
+  color: #fcd34d !important;
+}
+body.page-urusnizom.nizom-theme-scope [class~="bg-blue-50"] {
+  background-color: rgba(59, 130, 246, 0.15) !important;
+  border-color: rgba(96, 165, 250, 0.38) !important;
+}
+body.page-urusnizom.nizom-theme-scope [class~="text-blue-700"] {
+  color: #93c5fd !important;
+}
+body.page-urusnizom.nizom-theme-scope [class~="bg-indigo-50"] {
+  background-color: rgba(99, 102, 241, 0.16) !important;
+  border-color: rgba(129, 140, 248, 0.38) !important;
+}
+body.page-urusnizom.nizom-theme-scope code[class~="bg-slate-100"] {
+  background-color: var(--color-surface-muted) !important;
+  color: #7dd3fc !important;
+  border: 1px solid var(--color-border-strong) !important;
+}
+
+/* 10.5 RPH_Panitia — Modal Salin RPT dari Sesi Lepas & Kawalan Multi-Sesi */
+body.page-panitia.nizom-theme-scope [class~="bg-slate-900/60"] {
+  background-color: var(--color-overlay-backdrop) !important;
+}
+body.page-panitia.nizom-theme-scope [class~="rounded-2xl"][class~="shadow-2xl"][class~="bg-white"] {
+  background-color: var(--color-surface-elevated) !important;
+  border-color: var(--color-border-strong) !important;
+  color: var(--color-text-body) !important;
+}
+body.page-panitia.nizom-theme-scope [class~="text-indigo-700"] {
+  color: #a5b4fc !important;
+}
+body.page-panitia.nizom-theme-scope [class~="text-rose-700"] {
+  color: #fda4af !important;
+}
+body.page-panitia.nizom-theme-scope label[class~="border-slate-200"]:hover {
+  background-color: var(--color-surface-hover) !important;
+  border-color: var(--color-border-strong) !important;
+}
+body.page-panitia.nizom-theme-scope button[class~="bg-amber-600"] {
+  background-color: var(--color-archive-btn-bg) !important;
+  color: #ffffff !important;
+}
+body.page-panitia.nizom-theme-scope button[class~="bg-amber-600"]:hover:not(:disabled) {
+  background-color: var(--color-archive-btn-hover) !important;
+  color: #0f172a !important;
 }
