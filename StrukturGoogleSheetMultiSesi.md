@@ -1,0 +1,149 @@
+# Struktur Google Sheet & Google Drive — Seni Bina Multi-Sesi (`nizom RPH`)
+
+Dokumen ini merupakan rujukan rasmi struktur **Google Drive**, **Sheet Sistem (`nizom RPH`)**, **Sheet Sesi (`RPH-<sesi>`)**, **Sheet Persendirian Guru**, serta polisi akses, cache, dan mod arkib bagi sistem **nizom RPH** berbilang sesi/tahun persekolahan.
+
+---
+
+## 1. Hierarki Folder Google Drive (`nizom RPH`)
+
+Semua aset sistem dan data sesi ditempatkan di dalam folder induk sistem (folder yang sama dengan Sheet Sistem):
+
+```text
+nizom RPH/                                  (Folder induk sistem)
+├── nizom RPH                               (Google Sheet Sistem / Container-bound GAS)
+├── Templat Gabungan RPH                    (Google Doc templat janaan RPH: id_gdoc_templat_rph)
+├── logo_sekolah_<timestamp>.png            (Imej logo rasmi sekolah: id_logo_sekolah)
+├── PerkaraRPH/                             (Folder JSON & sumber DSKP Perkara RPH: id_folder_perkara_rph)
+├── FotoGuru/                               (Folder foto profil guru: id_folder_foto_guru)
+├── RPH-2026                                (Google Sheet Sesi: id_gsheet_sesi_rph)
+├── RPH-2026/                               (Folder Sesi: id_gdrive_folder_sesi_rph)
+│   └── <emel_guru>/                        (Folder peribadi guru dalam sesi: id_gdrive_folder_rph)
+│       ├── <emel_guru>, <nama_guru>        (Google Sheet Persendirian Guru: id_gsheet_rph)
+│       └── ...                             (Fail PDF/imej janaan & lampiran RPH guru bagi sesi)
+├── RPH-2027                                (Google Sheet Sesi berikutnya)
+└── RPH-2027/                               (Folder Sesi berikutnya)
+```
+
+---
+
+## 2. Google Sheet Sistem (`nizom RPH`)
+
+Sheet Sistem menyimpan konfigurasi global merentas semua sesi/tahun persekolahan dan mengandungi **4 tabsheet** berikut:
+
+### 2.1 `TetapanAsas` (Lajur A–B, Key-Value)
+
+| Baris | Lajur A (Kunci) | Lajur B (Contoh / Penerangan Nilai) |
+| :---: | :--- | :--- |
+| 1 | `nama_sekolah` | SMK Padang Pak Amat, Pasir Puteh, Kelantan |
+| 2 | `emel_sekolah` | sekolah-3249-pgb@moe-dl.edu.my |
+| 3 | `id_logo_sekolah` | ID fail imej PNG logo rasmi sekolah dalam Google Drive |
+| 4 | `senarai_sesi` | Senarai sesi dipisahkan paip, cth: `2026\|2027` |
+| 5 | `sesi_semasa` | Nama sesi aktif lalai/semasa, cth: `2026` |
+| 6 | `peta_sesi` | JSON pemetaan ID Sheet & Folder bagi setiap sesi: `{"2026":{"s":"<id_gsheet_sesi_rph>","f":"<id_gdrive_folder_sesi_rph>"}}` |
+| 7 | `id_gdoc_templat_rph` | ID Google Doc `Templat Gabungan RPH` untuk kegunaan semua sesi |
+| 8 | `id_folder_perkara_rph` | ID folder `PerkaraRPH` untuk kegunaan semua sesi |
+| 9 | `id_folder_foto_guru` | ID folder `FotoGuru` simpanan imej profil guru merentas sesi |
+| 10 | `deployment_id` | ID Deployment Web App GAS semasa |
+| 11 | `webapp_url` | URL Web App UI GAS rasmi |
+| 12 | `owner_relay_url` | URL Web App Owner Relay GAS |
+
+### 2.2 `SenaraiGuru` (Baris 1 Pengepala, Lajur A–L)
+
+`emel_guru` | `nama_guru` | `panggilan` | `jawatan` | `sapaan` | `id_foto` | `ia_pengesah_rph` | `ia_pentadbir_sekolah` | `ia_pengurus_nizom` | `ia_pelawat` | `tema_ui` | `aktif`
+
+- **`id_foto`** (Lajur F): ID fail imej profil guru di Drive (`FotoGuru`) atau rujukan sah yang menggantikan `url_foto`.
+- **`ia_pelawat`** (Lajur J): Nilai `ya` menandakan pengguna mempunyai akses **baca-sahaja** kepada modul Pemantauan (`RPH_Pantau`) tanpa keupayaan mengesah, menulis, memadam, atau menerima notifikasi pengesahan.
+- Tiada lagi lajur ID folder/sheet/kalendar peribadi dalam `SenaraiGuru`; kesemua peta GS persendirian dipindahkan ke tabsheet `SenaraiGSGuru` dalam Sheet Sesi masing-masing.
+
+### 2.3 `MataPelajaran` (Baris 1 Pengepala, Lajur A–E)
+
+`id` | `mata_pelajaran` | `tingkatan_tahun` | `bahasa_rph` | `perkara_rph`
+
+### 2.4 `AIPrompt` (Baris 1 Pengepala, Lajur A–B)
+
+| Baris | Lajur A (`Fungsi`) | Lajur B (`Maklumat Tambahan untuk AI`) |
+| :---: | :--- | :--- |
+| 1 | `Fungsi` | `Maklumat Tambahan untuk AI` |
+| 2 | `handleGenerateAI` | Tambahan arahan AI bagi penjanaan RPH harian |
+| 3 | `handleTranslateDay` | Tambahan arahan AI bagi terjemahan kolum RPH |
+| 4 | `handleMergeProcess` | Tambahan arahan AI bagi penggabungan & penyusunan teks RPH |
+| 5 | `PANITIA_PROCESS_PERKARA_JSON` | Tambahan arahan AI bagi pengekstrakan/penjanaan JSON Perkara RPH dalam Panitia |
+
+---
+
+## 3. Google Sheet Sesi (`RPH-<sesi>`, cth: `RPH-2026`)
+
+Setiap sesi persekolahan mempunyai satu fail Google Sheet (`RPH-<sesi>`) dan satu folder Drive (`RPH-<sesi>`) di dalam folder induk sistem. Fail Sheet Sesi mengandungi **8 tabsheet**:
+
+### 3.1 `TetapanSesi` (Lajur A–B, Key-Value)
+
+| Baris | Lajur A (Kunci) | Lajur B (Penerangan Nilai) |
+| :---: | :--- | :--- |
+| 1 | `tahun_persekolahan` | Nama pendek / tahun sesi (satu nilai daripada `senarai_sesi`), cth: `2026` |
+| 2 | `status_sesi` | `aktif` (boleh ditulis/sunting) atau `arkib` (baca sahaja merentas UI & API) |
+| 3 | `hari_cuti_minggu` | Hari cuti hujung minggu dipisahkan koma, cth: `Jumaat, Sabtu` |
+| 4 | `tarikh_mula_persekolahan` | Tarikh mula sesi persekolahan (`Date` Google Sheet) |
+| 5 | `tarikh_akhir_persekolahan` | Tarikh akhir sesi persekolahan (`Date` Google Sheet) |
+| 6 | `id_gsheet_sesi_rph` | ID Google Sheet Sesi (`RPH-<sesi>`) ini |
+| 7 | `id_gdrive_folder_sesi_rph` | ID folder Drive sesi ini (`RPH-<sesi>`) |
+| 8 | `id_gdrive_folder_sesi_salinan` | ID folder salinan/arkib tambahan bagi sesi (pilihan) |
+| 9 | `id_gcalendar_rph` | ID Google Calendar sesi (untuk fitur akan datang) |
+
+### 3.2 `SenaraiGSGuru` (Baris 1 Pengepala, Lajur A–D)
+
+`emel_guru` | `id_gsheet_rph` | `id_gdrive_folder_rph` | `id_gcalendar_rph`
+
+- Memetakan setiap emel guru kepada Google Sheet Persendirian (`id_gsheet_rph`) dan folder peribadinya (`id_gdrive_folder_rph`) khusus bagi sesi berkenaan.
+- Boleh dikemaskini secara automatik melalui fungsi **Imbas SenaraiGSGuru** dalam `RPH_Urusnizom` (`Code_Urusnizom.js`) dan dicache ke ScriptProperties/CacheService sebagai `GS_GURU_MAP_<sesi>`.
+
+### 3.3 `KalendarCuti` (Baris 1 Pengepala, Lajur A–E)
+
+`tarikh_persekolahan` | `pemisah` | `tarikh` | `keterangan_cuti` | `tarikh_ganti_persekolahan`
+
+### 3.4 `JadualGuru` (Baris 1 Pengepala, Lajur A–J)
+
+`id` | `emel_guru` | `nama_jadual` | `jadual_bermula` | `jadual_berakhir` | `hari` | `mata_pelajaran` | `kelas` | `masa` | `perkara_rph`
+
+### 3.5 `RPH` (Baris 1 Pengepala, Lajur A–O)
+
+`id` | `id_jadual` | `emel_guru` | `tarikh` | `mata_pelajaran` | `kelas` | `masa` | `bahasa` | `rph` | `refleksi` | `catatan` | `tarikh_hantar` | `tarikh_pengesahan` | `emel_pengesah` | `pbd`
+
+### 3.6 `RPT` (Baris 1 Pengepala, Lajur A–F)
+
+`id` | `id_mata_pelajaran` | `minggu` | `rpt` | `tarikh_suntingan` | `emel_penyunting`
+
+### 3.7 `KelasMurid` (Baris 1 Pengepala, Lajur A–D)
+
+`id` | `nama_kelas` | `nama_guru_kelas` | `murid_murid`
+
+### 3.8 `Murid` (Baris 1 Pengepala, Lajur A–F)
+
+`tarikh_data` | `tingkatan_tahun` | `nama_murid` | `kelas` | `mykad` | `jantina`
+
+---
+
+## 4. Google Sheet Persendirian Guru (Dalam Folder `RPH-<sesi>/<emel_guru>/`)
+
+Setiap guru mempunyai fail Google Sheet persendirian tersendiri bagi setiap sesi yang disertainya (menyimpan salinan data individu dan menjadi sumber muatan pantas ke `UserCache` apabila bertukar sesi):
+- **`JadualGuru`**: Rekod jadual waktu persendirian guru bagi sesi berkenaan.
+- **`RPH`**: Rekod RPH persendirian guru bagi sesi berkenaan.
+
+---
+
+## 5. Polisi Multi-Sesi, Cache & Keselamatan
+
+1. **Penentuan Sesi Aktif (`resolveActiveSesi_`)**:
+   - Keutamaan 1: Parameter sesi (`?sesi=`) atau argumen eksplisit `sesi` pada panggilan API.
+   - Keutamaan 2: Nilai sesi pengguna aktif yang disimpan dalam `UserCache` (`ACTIVE_SESI_<email>`).
+   - Keutamaan 3 (Fallback apabila cache luput / sesi tidak sah): Nilai `sesi_semasa` dalam `TetapanAsas` (sebagai lalai, sesi terkini).
+2. **Penukaran Sesi (`apiSwitchSession`)**:
+   - Bagi halaman peribadi (`entri`, `jadual`, `rekod`), pertukaran disekat dengan kod `NO_PERSONAL_SHEET` sekiranya guru belum mempunyai Sheet Persendirian dalam `SenaraiGSGuru` sesi sasaran, serta notis makluman dipaparkan dan sesi sedia ada dikekalkan.
+   - Bagi halaman umum/pentadbiran (`index`, `pantau`, `panitia`, `profil`, `urusnizom`), pertukaran sesi dibenarkan bebas tanpa memerlukan Sheet Persendirian guru.
+3. **Mod Arkib (`status_sesi === 'arkib'`)**:
+   - Menyekat semua operasi tulis/ubah/padam/jana/sahkan pada peringkat pelayan (`assertSessionWritable_`) serta melumpuhkan kawalan suntingan di antaramuka (`SessionReadOnlyBanner`).
+   - Operasi baca, paparan analisis, eksport GDoc/PDF, serta fungsi salin RPH (dengan sokongan pengklonan imej merentas sesi via `apiCloneRphImagesForSession`) dan salin RPT ke sesi aktif (`apiPanitiaCopyRPTFromSession`) kekal berfungsi.
+4. **Tetingkap Minggu Persekolahan**:
+   - **Sesi Lepas** (`hari ini > tarikh_akhir_persekolahan`): Memaparkan semua minggu dalam sesi, lalai pada minggu terakhir.
+   - **Sesi Semasa**: Memaparkan minggu `M1 .. semasa+2`, lalai pada minggu semasa.
+   - **Sesi Akan Datang** (`hari ini < tarikh_mula_persekolahan`): Memaparkan `M1 .. M3`, lalai pada `M1`.
+   - **RPT Panitia**: Sentiasa memaparkan semua minggu sesi (`allWeeksUncut=true`).

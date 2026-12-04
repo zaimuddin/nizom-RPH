@@ -112,12 +112,82 @@
     }
 
     /* Pastikan border kad RPH halus dan jelas kelihatan */
-    body.page-rekod [class~="bg-emerald-50"] { border-color: #6ee7b7; }
-    body.page-rekod [class~="bg-sky-50"] { border-color: #7dd3fc; }
-    body.page-rekod [class~="bg-amber-50"] { border-color: #fcd34d; }
-    body.page-rekod [class~="bg-lime-50"] { border-color: #bef264; }
-    body.page-rekod [class~="bg-rose-50"] { border-color: #fda4af; }
-    body.page-rekod [class~="bg-violet-50"] { border-color: #c4b5fd; }
+    body.page-rekod [class~="bg-emerald-50"] {
+      border-color: #6ee7b7;
+    }
+
+    body.page-rekod [class~="bg-sky-50"] {
+      border-color: #7dd3fc;
+    }
+
+    body.page-rekod [class~="bg-amber-50"] {
+      border-color: #fcd34d;
+    }
+
+    body.page-rekod [class~="bg-lime-50"] {
+      border-color: #bef264;
+    }
+
+    body.page-rekod [class~="bg-rose-50"] {
+      border-color: #fda4af;
+    }
+
+    body.page-rekod [class~="bg-violet-50"] {
+      border-color: #c4b5fd;
+    }
+
+    /* Kad RPH Accent Border untuk Tema Cerah (Tema Gelap dikawal oleh Tema_Gelap.html) */
+    body.page-rekod:not(.theme-gelap) [class~="bg-emerald-50"][class*="rounded-lg"] {
+      border-color: #a7f3d0;
+      border-left-color: #059669 !important;
+      border-left-width: 3.5px !important;
+    }
+
+    body.page-rekod:not(.theme-gelap) [class~="bg-sky-50"][class*="rounded-lg"] {
+      border-color: #bae6fd;
+      border-left-color: #0284c7 !important;
+      border-left-width: 3.5px !important;
+    }
+
+    body.page-rekod:not(.theme-gelap) [class~="bg-amber-50"][class*="rounded-lg"] {
+      border-color: #fde68a;
+      border-left-color: #d97706 !important;
+      border-left-width: 3.5px !important;
+    }
+
+    body.page-rekod:not(.theme-gelap) [class~="bg-lime-50"][class*="rounded-lg"] {
+      border-color: #d9f99d;
+      border-left-color: #65a30d !important;
+      border-left-width: 3.5px !important;
+    }
+
+    body.page-rekod:not(.theme-gelap) [class~="bg-rose-50"][class*="rounded-lg"] {
+      border-color: #fecdd3;
+      border-left-color: #e11d48 !important;
+      border-left-width: 3.5px !important;
+    }
+
+    body.page-rekod:not(.theme-gelap) [class~="bg-violet-50"][class*="rounded-lg"] {
+      border-color: #ddd6fe;
+      border-left-color: #7c3aed !important;
+      border-left-width: 3.5px !important;
+    }
+
+    /* Pill Tarikh Kad RPH (Tema Cerah & Tema Gelap) */
+    .rph-card-date-pill {
+      background-color: rgba(255, 255, 255, 0.9);
+      border-color: rgba(148, 163, 184, 0.65);
+      color: #1e293b;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+    }
+
+    body.theme-gelap .rph-card-date-pill,
+    [data-nizom-theme="gelap"] .rph-card-date-pill {
+      background-color: rgba(255, 255, 255, 0.08) !important;
+      border-color: rgba(255, 255, 255, 0.15) !important;
+      color: #cbd5e1 !important;
+      box-shadow: none !important;
+    }
 
     #root:empty {
       display: none;
@@ -141,6 +211,7 @@
       -moz-appearance: none;
       appearance: none;
     }
+
     .nizom-date-native::-webkit-calendar-picker-indicator {
       position: absolute;
       top: 0;
@@ -152,17 +223,307 @@
       cursor: pointer;
       opacity: 0;
     }
+
     .nizom-date-native[readonly] {
       pointer-events: none;
+    }
+
+    /* Profil Guru Pill (Tema Cerah & Tema Gelap Seragam) */
+    .user-profile-pill {
+      background-color: #f1f5f9;
+      border: 1px solid #e2e8f0;
+      color: #1e293b;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .user-profile-pill .profile-user-name {
+      color: #0f172a;
+      transition: color 0.2s ease;
+    }
+
+    .user-profile-pill .profile-user-role {
+      color: #64748b;
+      transition: color 0.2s ease;
+    }
+
+    .profile-avatar-box {
+      background-color: #ffffff;
+      border: 1.5px solid #cbd5e1;
+      color: #475569;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      cursor: pointer;
+    }
+
+    .profile-avatar-box:hover {
+      border-color: #6366f1 !important;
+      color: #4f46e5 !important;
+      background-color: #f5f3ff !important;
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.18), 0 2px 8px -2px rgba(99, 102, 241, 0.25) !important;
+      transform: scale(1.06);
+    }
+
+    .profile-avatar-box:active {
+      transform: scale(0.97);
+    }
+
+    body.theme-gelap .user-profile-pill,
+    [data-nizom-theme="gelap"] .user-profile-pill {
+      background-color: var(--color-surface-muted, #131d30) !important;
+      border-color: var(--color-border, #334155) !important;
+      color: var(--color-text-body, #cbd5e1) !important;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25) !important;
+    }
+
+    body.theme-gelap .user-profile-pill .profile-user-name,
+    [data-nizom-theme="gelap"] .user-profile-pill .profile-user-name {
+      color: var(--color-text-primary, #f8fafc) !important;
+    }
+
+    body.theme-gelap .user-profile-pill .profile-user-role,
+    [data-nizom-theme="gelap"] .user-profile-pill .profile-user-role {
+      color: var(--color-text-secondary, #94a3b8) !important;
+    }
+
+    body.theme-gelap .profile-avatar-box,
+    [data-nizom-theme="gelap"] .profile-avatar-box {
+      background-color: #0f172a !important;
+      border: 1.5px solid #475569 !important;
+      color: #94a3b8 !important;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35) !important;
+    }
+
+    body.theme-gelap .profile-avatar-box:hover,
+    [data-nizom-theme="gelap"] .profile-avatar-box:hover {
+      border-color: #818cf8 !important;
+      color: #a5b4fc !important;
+      background-color: #1e1b4b !important;
+      box-shadow: 0 0 0 3px rgba(129, 140, 248, 0.25), 0 2px 10px -2px rgba(0, 0, 0, 0.5) !important;
+      transform: scale(1.06);
+    }
+
+    body.theme-gelap .profile-avatar-box:active,
+    [data-nizom-theme="gelap"] .profile-avatar-box:active {
+      transform: scale(0.97);
+    }
+
+    /* Kad Keterangan Cuti & Sel Kosong (Tema Cerah & Gelap) */
+    .holiday-card-box {
+      background-color: rgba(254, 243, 199, 0.75);
+      border: 1px dashed #fcd34d;
+      transition: all 0.2s ease-in-out;
+    }
+
+    .holiday-card-badge-label {
+      color: #b45309;
+    }
+
+    .holiday-card-date-pill {
+      background-color: rgba(255, 255, 255, 0.75);
+      color: #92400e;
+      border: 1px solid rgba(245, 158, 11, 0.35);
+    }
+
+    .holiday-card-desc {
+      color: #78350f;
+    }
+
+    .empty-cell-box {
+      background-color: rgba(248, 250, 252, 0.5);
+      border: 1px dashed #e2e8f0;
+      color: #cbd5e1;
+    }
+
+    body.theme-gelap .holiday-card-box,
+    [data-nizom-theme="gelap"] .holiday-card-box {
+      background-color: rgba(120, 53, 15, 0.22) !important;
+      border: 1px dashed rgba(245, 158, 11, 0.45) !important;
+      box-shadow: inset 0 0 16px rgba(245, 158, 11, 0.05) !important;
+    }
+
+    body.theme-gelap .holiday-card-badge-label,
+    [data-nizom-theme="gelap"] .holiday-card-badge-label {
+      color: #fbbf24 !important;
+    }
+
+    body.theme-gelap .holiday-card-date-pill,
+    [data-nizom-theme="gelap"] .holiday-card-date-pill {
+      background-color: rgba(245, 158, 11, 0.22) !important;
+      color: #fde68a !important;
+      border: 1px solid rgba(245, 158, 11, 0.45) !important;
+    }
+
+    body.theme-gelap .holiday-card-desc,
+    [data-nizom-theme="gelap"] .holiday-card-desc {
+      color: #fef3c7 !important;
+    }
+
+    body.theme-gelap .empty-cell-box,
+    [data-nizom-theme="gelap"] .empty-cell-box {
+      background-color: rgba(30, 41, 59, 0.3) !important;
+      border: 1px dashed #334155 !important;
+      color: #475569 !important;
+    }
+
+    /* ProcessingModal Dual-Theme Styling */
+    .processing-modal-dialog {
+      background-color: #ffffff;
+      border: 1px solid #cbd5e1;
+      color: #0f172a;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+    }
+
+    .processing-modal-dialog .pm-heading {
+      color: #0f172a;
+    }
+
+    .processing-modal-dialog .pm-subtext {
+      color: #475569;
+    }
+
+    .processing-modal-dialog .pm-card-section {
+      background-color: #f8fafc;
+      border: 1px solid #cbd5e1;
+    }
+
+    .processing-modal-dialog .pm-field-label {
+      color: #1e293b;
+    }
+
+    .processing-modal-dialog .pm-input,
+    .processing-modal-dialog .pm-textarea {
+      background-color: #ffffff;
+      border: 1px solid #cbd5e1;
+      color: #0f172a;
+    }
+
+    .processing-modal-dialog .pm-input:focus,
+    .processing-modal-dialog .pm-textarea:focus {
+      border-color: #c026d3;
+      box-shadow: 0 0 0 3px rgba(192, 38, 211, 0.15);
+    }
+
+    .processing-modal-dialog .pm-secondary-btn {
+      background-color: #ffffff;
+      border: 1px solid #cbd5e1;
+      color: #1e293b;
+    }
+
+    .processing-modal-dialog .pm-secondary-btn:hover:not(:disabled) {
+      background-color: #f1f5f9;
+      border-color: #94a3b8;
+      color: #0f172a;
+    }
+
+    .processing-modal-dialog .pm-file-pill {
+      background-color: #f8fafc;
+      border: 1px solid #cbd5e1;
+      color: #1e293b;
+    }
+
+    body.theme-gelap .processing-modal-dialog,
+    [data-nizom-theme="gelap"] .processing-modal-dialog {
+      background-color: #1e293b !important;
+      border-color: #334155 !important;
+      color: #f8fafc !important;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.65) !important;
+    }
+
+    body.theme-gelap .processing-modal-dialog .pm-heading,
+    [data-nizom-theme="gelap"] .processing-modal-dialog .pm-heading {
+      color: #f8fafc !important;
+    }
+
+    body.theme-gelap .processing-modal-dialog .pm-subtext,
+    [data-nizom-theme="gelap"] .processing-modal-dialog .pm-subtext {
+      color: #94a3b8 !important;
+    }
+
+    body.theme-gelap .processing-modal-dialog .pm-card-section,
+    [data-nizom-theme="gelap"] .processing-modal-dialog .pm-card-section {
+      background-color: #0f172a !important;
+      border-color: #334155 !important;
+    }
+
+    body.theme-gelap .processing-modal-dialog .pm-field-label,
+    [data-nizom-theme="gelap"] .processing-modal-dialog .pm-field-label {
+      color: #cbd5e1 !important;
+    }
+
+    body.theme-gelap .processing-modal-dialog .pm-input,
+    body.theme-gelap .processing-modal-dialog .pm-textarea,
+    [data-nizom-theme="gelap"] .processing-modal-dialog .pm-input,
+    [data-nizom-theme="gelap"] .processing-modal-dialog .pm-textarea {
+      background-color: #1e293b !important;
+      border-color: #475569 !important;
+      color: #f8fafc !important;
+    }
+
+    body.theme-gelap .processing-modal-dialog .pm-input:focus,
+    body.theme-gelap .processing-modal-dialog .pm-textarea:focus,
+    [data-nizom-theme="gelap"] .processing-modal-dialog .pm-input:focus,
+    [data-nizom-theme="gelap"] .processing-modal-dialog .pm-textarea:focus {
+      border-color: #e879f9 !important;
+      box-shadow: 0 0 0 3px rgba(232, 121, 249, 0.25) !important;
+    }
+
+    body.theme-gelap .processing-modal-dialog .pm-secondary-btn,
+    [data-nizom-theme="gelap"] .processing-modal-dialog .pm-secondary-btn {
+      background-color: #0f172a !important;
+      border-color: #334155 !important;
+      color: #cbd5e1 !important;
+    }
+
+    body.theme-gelap .processing-modal-dialog .pm-secondary-btn:hover:not(:disabled),
+    [data-nizom-theme="gelap"] .processing-modal-dialog .pm-secondary-btn:hover:not(:disabled) {
+      background-color: #1e293b !important;
+      border-color: #64748b !important;
+      color: #ffffff !important;
+    }
+
+    body.theme-gelap .processing-modal-dialog .pm-file-pill,
+    [data-nizom-theme="gelap"] .processing-modal-dialog .pm-file-pill {
+      background-color: #0f172a !important;
+      border-color: #334155 !important;
+      color: #94a3b8 !important;
+    }
+
+    body.theme-gelap .processing-modal-dialog .pm-close-btn:hover,
+    [data-nizom-theme="gelap"] .processing-modal-dialog .pm-close-btn:hover {
+      color: #f1f5f9 !important;
+      background-color: #334155 !important;
+    }
+
+    body.theme-gelap .processing-modal-dialog .pm-alert-rose,
+    [data-nizom-theme="gelap"] .processing-modal-dialog .pm-alert-rose {
+      background-color: rgba(76, 5, 25, 0.45) !important;
+      border-color: #9f1239 !important;
+      color: #fda4af !important;
+    }
+
+    body.theme-gelap .processing-modal-dialog .pm-alert-amber,
+    [data-nizom-theme="gelap"] .processing-modal-dialog .pm-alert-amber {
+      background-color: rgba(69, 26, 3, 0.4) !important;
+      border-color: #92400e !important;
+      color: #fde68a !important;
+    }
+
+    body.theme-gelap .processing-modal-dialog .pm-alert-emerald,
+    [data-nizom-theme="gelap"] .processing-modal-dialog .pm-alert-emerald {
+      background-color: rgba(6, 78, 59, 0.4) !important;
+      border-color: #065f46 !important;
+      color: #a7f3d0 !important;
     }
   </style>
 </head>
 
 <body class="page-rph page-rekod nizom-theme-scope" data-nizom-page="rekod">
   <!-- Hidden div for safe server-to-client data injection -->
-  <div id="app-config" data-app-url="<?= appUrl ?>" data-nama-sekolah="<?= namaSekolah ?>" style="display:none;"></div>
+  <div id="app-config" data-app-url="<?= appUrl ?>" data-nama-sekolah="<?= namaSekolah ?>" data-active-sesi="<?= activeSesi ?>" data-sesi-semasa="<?= sesiSemasa ?>" style="display:none;"></div>
 
   <?!= include('SharedThemeRuntime'); ?>
+  <?!= include('SharedSessionSwitcher'); ?>
   <?!= include('SharedErrorHandler'); ?>
   <?!= include('SharedSwal'); ?>
 
@@ -171,14 +532,25 @@
   <?!= include('SharedWeeksCacheHelper'); ?>
 
   <script type="module">
-    const { useState, useEffect, useMemo, useRef } = React;
+    const { useState, useReducer, useEffect, useMemo, useRef } = React;
     const html = htm.bind(React.createElement);
     const { createPortal } = ReactDOM;
+    const SESSION_UTILS = window.nRphSessionSwitcher || {};
+    const SessionSwitcher = SESSION_UTILS.SessionSwitcher || (() => null);
+    const SessionReadOnlyBanner = SESSION_UTILS.SessionReadOnlyBanner || (() => null);
 
     // Read safe server values from data attributes
     const appConfig = document.getElementById('app-config');
     const APP_URL = appConfig ? (appConfig.getAttribute('data-app-url') || '') : '';
     const NAMA_SEKOLAH = appConfig ? (appConfig.getAttribute('data-nama-sekolah') || '') : '';
+    const INITIAL_ACTIVE_SESI = appConfig ? (appConfig.getAttribute('data-active-sesi') || '') : '';
+    const INITIAL_SESI_SEMASA = appConfig ? (appConfig.getAttribute('data-sesi-semasa') || '') : '';
+    let ROUTE_PARAMS_DATA = {};
+    try {
+      ROUTE_PARAMS_DATA = <?!= routeParams ?> || {};
+    } catch (e) {}
+    const ROUTE_SESI = String((ROUTE_PARAMS_DATA && ROUTE_PARAMS_DATA.sesi) || INITIAL_ACTIVE_SESI || '').trim();
+    if (ROUTE_SESI) window.__nRphActiveSesi = ROUTE_SESI;
 
     // --- 0. LOCAL STORAGE UTILITIES ---
     const TTL = 21600 * 1000; // 6 Jam (Sama dengan Cache GAS)
@@ -211,12 +583,12 @@
     // --- 0.1 SWEETALERT2 LOADING & OVERLAY UTILITIES (Delegated to SharedSwal) ---
     const SWAL_OVERLAY_Z_INDEX = window.SWAL_OVERLAY_Z_INDEX || 110000;
     const formatSwalTitle = window.formatSwalTitle || ((t) => t);
-    const ensureSwalTitleSupport = window.ensureSwalTitleSupport || (() => {});
+    const ensureSwalTitleSupport = window.ensureSwalTitleSupport || (() => { });
     const fireOverlaySafeSwal = window.fireOverlaySafeSwal || ((opts) => Swal.fire(opts));
-    const showImmediateLoading = window.showImmediateLoading || (() => {});
-    const updateLoadingStage = window.updateLoadingStage || (() => {});
-    const closeLoadingDialog = window.closeLoadingDialog || (() => {});
-    const showConfirmationLoader = window.showConfirmationLoader || (() => {});
+    const showImmediateLoading = window.showImmediateLoading || (() => { });
+    const updateLoadingStage = window.updateLoadingStage || (() => { });
+    const closeLoadingDialog = window.closeLoadingDialog || (() => { });
+    const showConfirmationLoader = window.showConfirmationLoader || (() => { });
 
     // --- 1. IKON SVG ---
     const IconChevronDown = ({ size = 16, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><path d="m6 9 6 6 6-6" /></svg>`;
@@ -237,30 +609,30 @@
     const IconEdit = ({ size = 14, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" /><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" /></svg>`;
 
     const EMOJI_POOL =
-        '🍇🍈🍉🍊🍋🍌🍍🥭🍎🍏🍐🍑🍒🍓🫐🥝🍅🫒🥥🥑🍆🥔🥕🌽🌶️🫑🥒🥬🥦🧄🧅🥜🫘🌰🍞🥐🥖🫓🥨🥯🥞🧇🧀🪷🏵️🌹🥀🌺🌻🌼🌷🌱🪴🌲🌳🌴🌵🌾🌿☘️🍀🍁🍂🍃🪹🪺🍄';
+      '🍇🍈🍉🍊🍋🍌🍍🥭🍎🍏🍐🍑🍒🍓🫐🥝🍅🫒🥥🥑🍆🥔🥕🌽🌶️🫑🥒🥬🥦🧄🧅🥜🫘🌰🍞🥐🥖🫓🥨🥯🥞🧇🧀🪷🏵️🌹🥀🌺🌻🌼🌷🌱🪴🌲🌳🌴🌵🌾🌿☘️🍀🍁🍂🍃🪹🪺🍄';
 
-      const getRandomEmoji = (() => {
-        // Cache emoji list for performance and track used emojis
-        let emojiList = [...EMOJI_POOL.match(/(?:[\uD800-\uDBFF][\uDC00-\uDFFF]|\p{Extended_Pictographic})/gu)];
+    const getRandomEmoji = (() => {
+      // Cache emoji list for performance and track used emojis
+      let emojiList = [...EMOJI_POOL.match(/(?:[\uD800-\uDBFF][\uDC00-\uDFFF]|\p{Extended_Pictographic})/gu)];
 
-        const resetEmojiList = () => {
-          emojiList = [...EMOJI_POOL.match(/(?:[\uD800-\uDBFF][\uDC00-\uDFFF]|\p{Extended_Pictographic})/gu)];
-        };
+      const resetEmojiList = () => {
+        emojiList = [...EMOJI_POOL.match(/(?:[\uD800-\uDBFF][\uDC00-\uDFFF]|\p{Extended_Pictographic})/gu)];
+      };
 
-        return () => {
-          // Reset the list if empty
-          if (emojiList.length === 0) {
-            resetEmojiList();
-          }
+      return () => {
+        // Reset the list if empty
+        if (emojiList.length === 0) {
+          resetEmojiList();
+        }
 
-          // Get random index and remove emoji from available list
-          const randomIndex = Math.floor(Math.random() * emojiList.length);
-          const selectedEmoji = emojiList[randomIndex];
-          emojiList.splice(randomIndex, 1);
+        // Get random index and remove emoji from available list
+        const randomIndex = Math.floor(Math.random() * emojiList.length);
+        const selectedEmoji = emojiList[randomIndex];
+        emojiList.splice(randomIndex, 1);
 
-          return selectedEmoji;
-        };
-      })();
+        return selectedEmoji;
+      };
+    })();
 
     // --- 2. DATA UTILITI ---
 
@@ -335,9 +707,11 @@
       return colors[Math.abs(hash) % colors.length];
     };
 
-    const buildEntriUrl = (weekVal, subject, className, scheduleName = '', dateStr = '') => {
+    const buildEntriUrl = (weekVal, subject, className, scheduleName = '', dateStr = '', sesiVal = '') => {
       const params = new URLSearchParams();
       params.set('page', 'entri');
+      const targetSesi = String(sesiVal || window.__nRphActiveSesi || '').trim();
+      if (targetSesi) params.set('sesi', targetSesi);
       if (weekVal) params.set('week', weekVal);
       if (subject && className && scheduleName) {
         params.set('classId', `${subject}|${className}|${scheduleName}`);
@@ -561,7 +935,7 @@
         </div>`;
     }
 
-    function RPHModal({ rph, weekValue, weekText, dateLabel, dayIndex, onClose, onVerify, onDeleteSuccess, jadualSlotMap, userData }) {
+    function RPHModal({ rph, weekValue, weekText, dateLabel, dayIndex, onClose, onVerify, onDeleteSuccess, jadualSlotMap, userData, activeSesi = '', isArchived = false }) {
       if (!rph) return null;
 
       // Helper: Text Direction
@@ -574,7 +948,8 @@
       const isRTL = direction === 'rtl';
 
       // Format Tarikh
-      const displayDate = rph.date ? formatDisplayDate(rph.date) : (dateLabel ? formatDisplayDate(`2026-${String(dateLabel.split('/')[1]).padStart(2, '0')}-${String(dateLabel.split('/')[0]).padStart(2, '0')}`) : '-');
+      const sessionYear = String((activeSesi && (String(activeSesi).match(/\d{4}/) || [])[0]) || new Date().getFullYear());
+      const displayDate = rph.date ? formatDisplayDate(rph.date) : (dateLabel ? formatDisplayDate(`${sessionYear}-${String(dateLabel.split('/')[1]).padStart(2, '0')}-${String(dateLabel.split('/')[0]).padStart(2, '0')}`) : '-');
 
       // Handle Content Structure (Array vs Object vs Undefined)
       let contentList = [];
@@ -635,7 +1010,7 @@
               console.warn(`Gagal mendapatkan imej (${fileId}) dari Rekod:`, errMsg, error);
               // Silent fail - don't show alert for background image load failures
             })
-            .apiGetRphImageDataUrl(fileId);
+            .apiGetRphImageDataUrl(fileId, activeSesi || window.__nRphActiveSesi || '');
         });
       }, [rph && rph.id]);
 
@@ -670,6 +1045,7 @@
         const dataToCopy = {
           mata_pelajaran: currentSubject,
           kolum_hari: currentDay,
+          sourceSesi: String(activeSesi || window.__nRphActiveSesi || '').trim(),
           items_by_label: {}
         };
 
@@ -686,7 +1062,7 @@
         });
 
         try {
-          localStorage.setItem('nizom_clipboard_day', JSON.stringify(dataToCopy));
+          localStorage.setItem('nRPH_clipboard_hari', JSON.stringify(dataToCopy));
         } catch (err) {
           console.warn('Gagal menyimpan ke localStorage:', err);
         }
@@ -732,7 +1108,7 @@
 
           // 1. Guna localStorage event (berkesan merentas semua tetingkap/tab asal yang sama)
           try {
-            localStorage.setItem('nRph_slot_update', JSON.stringify(message));
+            localStorage.setItem('nRPH_kemaskini_slot', JSON.stringify(message));
           } catch (storageErr) {
             console.warn('broadcastSlotUpdate localStorage error:', storageErr);
           }
@@ -752,12 +1128,12 @@
           const targetWeek = slotPayload.weekValue || (rph && (rph.week || rph.minggu)) || '';
           if (userEmail && targetWeek) {
             try {
-              localStorage.setItem('nRph_week_sync_' + userEmail, JSON.stringify({
+              localStorage.setItem('nRPH_segerak_minggu_' + userEmail, JSON.stringify({
                 week: targetWeek,
                 version: slotPayload.weekVersion || String(Date.now()),
                 timestamp: Date.now()
               }));
-            } catch (e) {}
+            } catch (e) { }
           }
         } catch (err) {
           console.warn('Gagal menyiarkan kemas kini slot RPH:', err);
@@ -767,6 +1143,14 @@
       // Padam RPH (Padam private sheet + queue padam container sheet)
       const handleDeleteEntry = (e) => {
         if (e && e.stopPropagation) e.stopPropagation();
+        if (isArchived) {
+          fireOverlaySafeSwal({
+            icon: 'info',
+            title: 'Sesi Arkib',
+            text: `Sesi ${activeSesi} berstatus Arkib (Baca Sahaja). Pemadaman entri tidak dibenarkan.`
+          });
+          return;
+        }
 
         showConfirmationLoader({
           title: 'Padam Entri RPH?',
@@ -798,8 +1182,9 @@
                 .apiDeleteRphEntry(JSON.stringify({
                   entryId: rph.id,
                   weekValue: weekValue || (rph && rph.week) || '',
-                  confirmed: true
-                }));
+                  confirmed: true,
+                  sesi: activeSesi || window.__nRphActiveSesi || ''
+                }), activeSesi || window.__nRphActiveSesi || '');
             });
           }
         }).then((result) => {
@@ -933,14 +1318,16 @@
                         </span>`}
                     </div>
                     <div className="flex items-center gap-1 flex-shrink-0 ml-auto">
-                      <button
-                        type="button"
-                        onClick=${handleDeleteEntry}
-                        title="Padam entri RPH ini"
-                        className="h-5 w-6 rounded bg-rose-500/90 hover:bg-rose-500 text-white shadow-sm hover:shadow transition-all active:scale-95 cursor-pointer flex items-center justify-center border border-rose-400/40"
-                      >
-                        <${IconTrash} size=${11} className="text-white" />
-                      </button>
+                      ${!isArchived && html`
+                        <button
+                          type="button"
+                          onClick=${handleDeleteEntry}
+                          title="Padam entri RPH ini"
+                          className="h-5 w-6 rounded bg-rose-500/90 hover:bg-rose-500 text-white shadow-sm hover:shadow transition-all active:scale-95 cursor-pointer flex items-center justify-center border border-rose-400/40"
+                        >
+                          <${IconTrash} size=${11} className="text-white" />
+                        </button>
+                      `}
                       <button
                         type="button"
                         onClick=${handleCopyEntry}
@@ -952,22 +1339,22 @@
                       <button
                         type="button"
                         onClick=${(e) => {
-                          if (e && e.stopPropagation) e.stopPropagation();
-                          try {
-                            const schedMap = (typeof jadualSlotMap !== 'undefined' && jadualSlotMap) ? jadualSlotMap : {};
-                            const schedName = (rph && rph.scheduleName) || (rph && rph.id_jadual && schedMap[rph.id_jadual]) || '';
-                            const rawWeek = weekValue || (rph && (rph.week || rph.minggu)) || '';
-                            const targetUrl = buildEntriUrl(rawWeek, rph ? rph.subject : '', rph ? rph.className : '', schedName, (rph && rph.date) || '');
-                            if (targetUrl) {
-                              const win = window.open(targetUrl, '_blank');
-                              if (!win || win.closed || typeof win.closed === 'undefined') {
-                                window.location.href = targetUrl;
-                              }
-                            }
-                          } catch (clickErr) {
-                            console.error('Ralat membuka URL entri:', clickErr);
-                          }
-                        }}
+          if (e && e.stopPropagation) e.stopPropagation();
+          try {
+            const schedMap = (typeof jadualSlotMap !== 'undefined' && jadualSlotMap) ? jadualSlotMap : {};
+            const schedName = (rph && rph.scheduleName) || (rph && rph.id_jadual && schedMap[rph.id_jadual]) || '';
+            const rawWeek = weekValue || (rph && (rph.week || rph.minggu)) || '';
+            const targetUrl = buildEntriUrl(rawWeek, rph ? rph.subject : '', rph ? rph.className : '', schedName, (rph && rph.date) || '', activeSesi);
+            if (targetUrl) {
+              const win = window.open(targetUrl, '_blank');
+              if (!win || win.closed || typeof win.closed === 'undefined') {
+                window.location.href = targetUrl;
+              }
+            }
+          } catch (clickErr) {
+            console.error('Ralat membuka URL entri:', clickErr);
+          }
+        }}
                         title="Buka dan sunting RPH ini di halaman nizom Penulisan (Tetingkap Baharu)"
                         className="h-5 w-6 rounded bg-amber-400 hover:bg-amber-300 text-amber-950 shadow-sm hover:shadow transition-all active:scale-95 cursor-pointer flex items-center justify-center border border-amber-500/40"
                       >
@@ -985,11 +1372,11 @@
             <div className="overflow-y-auto flex-1 custom-scrollbar bg-gray-50/50 p-4" dir=${direction}>
               <div className="space-y-3">
                 ${contentList.map((item, idx) => {
-        if (excludedKeys.includes(item.key)) return null;
+          if (excludedKeys.includes(item.key)) return null;
 
-        const colorClass = getKeyColor(item.key);
+          const colorClass = getKeyColor(item.key);
 
-        return html`<div key=${idx} className=${`p-3 rounded-lg border shadow-sm bg-white`}>
+          return html`<div key=${idx} className=${`p-3 rounded-lg border shadow-sm bg-white`}>
                       <span className=${`${isRTL ? 'font-calibri text-[.75rem]' : 'text-[.625rem] uppercase tracking-wider'} font-bold mb-1.5 inline-block px-2 py-0.5 rounded ${colorClass}`}>
                         ${item.key}
                       </span>
@@ -997,7 +1384,7 @@
                         ${renderContent(item.content)}
                       </div>
                     </div>`;
-      })}
+        })}
                 ${contentList.length === 0 && html`<div className="text-center py-8 text-gray-500 text-sm italic border border-gray-200 rounded-lg bg-white" dir="ltr">
                     ${rph.catatan || 'Tiada perincian RPH.'}
                   </div>`}
@@ -1047,8 +1434,8 @@
       const [emailResult, setEmailResult] = useState(null); // { success, message }
 
       useEffect(() => {
-        if (isSuccess && mode === 'send') {
-          // Load email settings and set default body
+        if (mode === 'send') {
+          // Load email settings immediately
           if (window.google) {
             google.script.run
               .withSuccessHandler(res => setEmailSettings(res))
@@ -1061,7 +1448,7 @@
           const teacherName = teacher?.nama_guru || teacher?.name || '...';
           setEmailBody(`Rancangan Pengajaran Harian\nMinggu ke-${weekNum}\nTempoh: ${dateRange}\nGuru: ${teacherName}`);
         }
-      }, [isSuccess, mode]);
+      }, [mode, weekObj?.value, teacher?.nama_guru, teacher?.name]);
 
       const validateEmail = (email) => {
         return String(email)
@@ -1124,150 +1511,193 @@
             emails: targets,
             body: emailBody,
             fileName: name,
-            teacherEmail: teacher?.emel_guru || teacher?.email
-          });
+            teacherEmail: teacher?.emel_guru || teacher?.email,
+            sesi: data.sesi || window.__nRphActiveSesi || ''
+          }, data.sesi || window.__nRphActiveSesi || '');
       };
 
-      return html`<div className="fixed inset-0 z-[10000] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fadeIn">
-          <div className="bg-white rounded-xl shadow-2xl w-full max-w-md overflow-hidden flex flex-col items-center text-center p-6 transition-all">
+      return html`<div className="fixed inset-0 z-[10000] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fadeIn">
+          <div className="processing-modal-dialog rounded-2xl w-full max-w-md overflow-hidden flex flex-col p-5 sm:p-6 transition-all relative">
+            
+            <!-- Close Button (Always accessible) -->
+            <button
+              type="button"
+              onClick=${onClose}
+              className="pm-close-btn absolute top-4 right-4 p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-all cursor-pointer"
+              title="Tutup (proses boleh diteruskan di latar belakang)"
+            >
+              <${IconX} size=${18} />
+            </button>
 
-            ${isLoading && html`<${React.Fragment}>
-                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-fuchsia-600 border-t-transparent mb-4"></div>
-                <h3 className="text-lg font-bold text-gray-800">Sedang Menjana Dokumen...</h3>
-                <p className="text-sm text-gray-500 mt-2">Sila tunggu sebentar, proses ini mungkin memakan masa.</p>
-              </${React.Fragment}>`}
+            ${isError ? html`<${React.Fragment}>
+                <div className="flex flex-col items-center text-center">
+                  <div className="w-12 h-12 bg-rose-100 border border-rose-200 rounded-full flex items-center justify-center mb-4">
+                    <${IconX} size=${24} className="text-rose-600" />
+                  </div>
+                  <h3 className="text-lg font-bold pm-heading">${isTemplateSetupError ? 'Template RPH Belum Disediakan' : 'Ralat'}</h3>
 
-            ${isSuccess && html`<${React.Fragment}>
-                <div className="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center mb-4">
-                  <${IconCheck} size=${24} className="text-green-600" />
+                  ${isTemplateSetupError ? html`<div className="pm-alert-amber w-full mt-3 mb-4 text-left rounded-xl border border-amber-200 bg-amber-50 p-3.5">
+                      <p className="text-xs font-black text-amber-800 uppercase tracking-wide">Tindakan Diperlukan</p>
+                      <p className="text-sm text-amber-900 mt-1 leading-relaxed">
+                        Sila hubungi <span className="font-black">Pengurus nizom</span> untuk mewujudkan / mengemaskini
+                        Google Doc template di menu <span className="font-black">Urusnizom → Maklumat Sekolah → Simpan Tetapan</span>.
+                      </p>
+                    </div>` : html`<p className="text-sm text-rose-500 mt-2 mb-6">${safeMessage}</p>`}
+
+                  ${isTemplateSetupError && html`<p className="text-xs text-rose-500 mb-6 font-semibold">${safeMessage}</p>`}
+                  <div className="flex gap-2 w-full">
+                    <button onClick=${onClose} className="flex-1 py-2.5 pm-secondary-btn rounded-xl font-bold text-sm transition-all active:scale-95">
+                      Tutup
+                    </button>
+                    <button onClick=${onRetry} className="flex-1 py-2.5 bg-gradient-to-r from-fuchsia-600 to-indigo-600 hover:brightness-110 text-white rounded-xl font-bold text-sm shadow-md transition-all active:scale-95">
+                      ${isTemplateSetupError ? 'Cuba Lagi (selepas siap)' : 'Cuba Lagi'}
+                    </button>
+                  </div>
                 </div>
-                <h3 className="text-lg font-bold text-gray-800 mb-1">Dokumen Siap!</h3>
-                <p className="text-xs text-gray-500 mb-6 break-all px-4">${name}</p>
+              </${React.Fragment}>` : html`<${React.Fragment}>
+                
+                <!-- Header / Progress Banner -->
+                ${isLoading ? html`<div className="flex flex-col items-center text-center mb-4 pr-6">
+                    <div className="w-11 h-11 rounded-full bg-fuchsia-50 border border-fuchsia-200 flex items-center justify-center mb-2.5 shadow-xs">
+                      <div className="w-5 h-5 border-2 border-fuchsia-600/30 border-t-fuchsia-600 rounded-full animate-spin"></div>
+                    </div>
+                    <h3 className="text-base font-black pm-heading">Sedang Menjana Dokumen...</h3>
+                    <p className="text-[.6875rem] pm-subtext mt-1 max-w-xs leading-normal">Dokumen sedang disediakan di latar belakang. Anda boleh melengkapkan butiran di bawah terlebih dahulu.</p>
+                    <div className="w-full h-1.5 bg-fuchsia-100 rounded-full overflow-hidden mt-3">
+                      <div className="h-full bg-gradient-to-r from-fuchsia-500 via-indigo-500 to-fuchsia-500 w-full animate-pulse"></div>
+                    </div>
+                  </div>` : html`<div className="flex flex-col items-center text-center mb-4 pr-6">
+                    <div className="w-11 h-11 rounded-full bg-emerald-100 border border-emerald-400/80 flex items-center justify-center mb-2.5 shadow-xs">
+                      <${IconCheck} size=${22} className="text-emerald-700" />
+                    </div>
+                    <h3 className="text-base font-black pm-heading">Dokumen Siap!</h3>
+                    <div className="pm-file-pill w-full flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold truncate mt-2">
+                      <${IconFileText} size=${14} className="text-fuchsia-600 flex-shrink-0" />
+                      <span className="truncate">${name || 'Dokumen RPH'}</span>
+                    </div>
+                  </div>`}
 
-                ${mode === 'send' ? html`<div className="w-full text-left space-y-4">
-                    <p className="text-xs font-bold text-fuchsia-700 uppercase tracking-wider mb-2">Penghantaran Emel</p>
+                <!-- Mode Specific Interface -->
+                ${mode === 'send' ? html`<div className="w-full text-left space-y-3.5">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[.6875rem] font-black uppercase tracking-wider text-fuchsia-600">Penghantaran Emel (PDF)</span>
+                      ${isLoading ?
+              html`<span className="pm-alert-amber text-[.5625rem] font-bold text-amber-600 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200 animate-pulse">Menunggu Dokumen...</span>` :
+              html`<span className="pm-alert-emerald text-[.5625rem] font-bold text-emerald-800 bg-emerald-100/90 px-2.5 py-0.5 rounded-full border border-emerald-300">Sedia Dihantar</span>`}
+                    </div>
 
-                    <div className="p-3 bg-gray-50 rounded-lg border border-gray-200 space-y-3">
-                      <label className="flex items-center gap-2 cursor-pointer group">
+                    <div className="pm-card-section p-3 rounded-xl space-y-2.5">
+                      <label className="flex items-center gap-2.5 cursor-pointer select-none group">
                         <input
                           type="checkbox"
-                          className="w-4 h-4 rounded text-fuchsia-600 focus:ring-fuchsia-500"
+                          className="w-4 h-4 rounded text-fuchsia-600 focus:ring-fuchsia-500 accent-fuchsia-600 cursor-pointer"
                           checked=${useSchoolEmail}
                           onChange=${(e) => setUseSchoolEmail(e.target.checked)}
                         />
-                        <span className="text-xs font-medium text-gray-700 group-hover:text-gray-900">${emailSettings.emel_sekolah || 'Memuatkan emel sekolah...'}</span>
+                        <div className="flex flex-col min-w-0">
+                          <span className="text-xs font-bold pm-field-label">Emel Rasmi Sekolah</span>
+                          <span className="text-[.6875rem] pm-subtext truncate">${emailSettings.emel_sekolah || 'Memuatkan emel sekolah...'}</span>
+                        </div>
                       </label>
 
-                      <div className="flex flex-col gap-2">
-                        <label className="flex items-center gap-2 cursor-pointer group">
+                      <div className="flex flex-col gap-2 pt-2 border-t border-slate-200">
+                        <label className="flex items-center gap-2.5 cursor-pointer select-none group">
                           <input
                             type="checkbox"
-                            className="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500"
+                            className="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 accent-indigo-600 cursor-pointer"
                             checked=${useCustomEmail}
                             onChange=${(e) => setUseCustomEmail(e.target.checked)}
                           />
-                          <span className="text-xs font-medium text-gray-700 group-hover:text-gray-900">Emel Lain:</span>
+                          <span className="text-xs font-bold pm-field-label">Emel Lain / Salinan:</span>
                         </label>
                         ${useCustomEmail && html`<input
                             type="email"
                             placeholder="nama@contoh.com"
-                            className="text-xs p-2.5 border border-gray-300 rounded-lg w-full focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all"
+                            className="pm-input text-xs p-2.5 rounded-lg w-full outline-none transition-all"
                             value=${customEmail}
                             onChange=${(e) => setCustomEmail(e.target.value)}
                           />`}
                       </div>
                     </div>
 
-                    <div className="space-y-1">
-                      <span className="text-[.625rem] font-bold text-gray-400 uppercase">Mesej Emel:</span>
+                    <div className="space-y-1 text-left">
+                      <span className="text-[.625rem] font-bold pm-subtext uppercase">Mesej Emel:</span>
                       <textarea
-                        className="w-full text-xs p-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-fuchsia-500 focus:border-fuchsia-500 outline-none bg-gray-50 min-h-[6.25rem] resize-none"
+                        className="pm-textarea w-full text-xs p-3 rounded-xl outline-none min-h-[5.5rem] resize-none transition-all"
                         value=${emailBody}
                         onChange=${(e) => setEmailBody(e.target.value)}
-                        rows=${4}
+                        rows=${3}
+                        placeholder="Tulis mesej emel di sini..."
                       />
                     </div>
 
                     <button
-                      disabled=${sendingEmail || (emailResult && emailResult.success)}
+                      disabled=${isLoading || sendingEmail || (emailResult && emailResult.success)}
                       onClick=${handleSendEmail}
-                      className=${`w-full py-2.5 rounded-lg font-bold text-white shadow-md transition-all flex items-center justify-center gap-2
-                                    ${sendingEmail ? 'opacity-70 cursor-not-allowed bg-fuchsia-700' : (emailResult && emailResult.success) ? 'bg-green-600 cursor-default' : 'bg-fuchsia-700 hover:brightness-110 active:scale-[0.98]'}`}
+                      className=${`w-full py-2.5 rounded-xl font-bold text-white shadow-md transition-all flex items-center justify-center gap-2 text-xs
+                        ${isLoading ? 'opacity-70 cursor-not-allowed bg-slate-400' :
+              sendingEmail ? 'opacity-80 cursor-not-allowed bg-fuchsia-700' :
+                (emailResult && emailResult.success) ? 'bg-emerald-600 cursor-default' :
+                  'bg-gradient-to-r from-fuchsia-600 to-indigo-600 hover:brightness-110 active:scale-[0.98]'}`}
                     >
-                      ${sendingEmail ?
-              html`<${React.Fragment}><div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div> Menghantar...</${React.Fragment}>`
-              : (emailResult && emailResult.success) ?
-                html`<${React.Fragment}><${IconCheck} size=${18} /> Berjaya Dihantar</${React.Fragment}>`
-                :
-                html`<${React.Fragment}><${IconMail} size=${18} /> Hantar Emel (PDF)</${React.Fragment}>`}
+                      ${isLoading ?
+              html`<${React.Fragment}><div className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div> Menyediakan Dokumen...</${React.Fragment}>` :
+              sendingEmail ?
+                html`<${React.Fragment}><div className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div> Menghantar Emel...</${React.Fragment}>` :
+                (emailResult && emailResult.success) ?
+                  html`<${React.Fragment}><${IconCheck} size=${16} /> Berjaya Dihantar</${React.Fragment}>` :
+                  html`<${React.Fragment}><${IconMail} size=${16} /> Hantar Emel (PDF)</${React.Fragment}>`}
                     </button>
 
-                    ${emailResult && html`<p className=${`text-[.625rem] font-bold text-center mt-2 ${emailResult.success ? 'text-green-600' : 'text-red-500'}`}>
+                    ${emailResult && html`<div className=${`w-full p-2.5 rounded-lg text-xs font-semibold text-center border ${emailResult.success ? 'pm-alert-emerald bg-emerald-100/90 text-emerald-900 border-emerald-300' : 'pm-alert-rose bg-rose-50 text-rose-800 border-rose-200'}`}>
                         ${emailResult.message}
-                      </p>`}
+                      </div>`}
                   </div>` : html`<div className="flex flex-col gap-3 w-full">
                     <button
+                      disabled=${isLoading}
                       onClick=${() => window.open(url, '_blank')}
-                      className="w-full flex items-center justify-center gap-2 py-2.5 bg-fuchsia-700 hover:brightness-110 text-white rounded-lg font-bold shadow-sm transition-all active:scale-95"
+                      className=${`w-full flex items-center justify-center gap-2 py-2.5 rounded-xl font-bold text-xs shadow-sm transition-all text-white
+                        ${isLoading ? 'bg-slate-400 cursor-not-allowed opacity-75' : 'bg-gradient-to-r from-fuchsia-600 to-indigo-600 hover:brightness-110 active:scale-[0.98]'}`}
                     >
-                      <${IconFileText} size=${18} /> Buka Google Doc
+                      ${isLoading ?
+              html`<${React.Fragment}><div className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div> Menyediakan Google Doc...</${React.Fragment}>` :
+              html`<${React.Fragment}><${IconFileText} size=${16} /> Buka Google Doc</${React.Fragment}>`}
                     </button>
 
                     <div className="grid grid-cols-2 gap-3">
                       <button
+                        disabled=${isLoading}
                         onClick=${() => {
               const docId = data.id || url.match(/[-\w]{25,}/)?.[0];
               const exportUrl = `https://docs.google.com/document/d/${docId}/export?format=docx`;
               window.open(exportUrl, '_blank');
             }}
-                        className="flex items-center justify-center gap-2 py-2.5 bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 rounded-lg font-bold transition-all active:scale-95 text-xs"
+                        className=${`pm-secondary-btn flex items-center justify-center gap-2 py-2.5 rounded-xl font-bold transition-all text-xs
+                          ${isLoading ? 'opacity-50 cursor-not-allowed' : 'active:scale-95'}`}
                       >
-                        <${IconDownload} size=${16} /> Microsoft Word
+                        <${IconDownload} size=${16} className="text-blue-600" /> Microsoft Word
                       </button>
                       <button
+                        disabled=${isLoading}
                         onClick=${() => {
               const docId = data.id || url.match(/[-\w]{25,}/)?.[0];
               const exportUrl = `https://docs.google.com/document/d/${docId}/export?format=pdf`;
               window.open(exportUrl, '_blank');
             }}
-                        className="flex items-center justify-center gap-2 py-2.5 bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 rounded-lg font-bold transition-all active:scale-95 text-xs"
+                        className=${`pm-secondary-btn flex items-center justify-center gap-2 py-2.5 rounded-xl font-bold transition-all text-xs
+                          ${isLoading ? 'opacity-50 cursor-not-allowed' : 'active:scale-95'}`}
                       >
-                        <${IconDownload} size=${16} /> Dokumen PDF
+                        <${IconDownload} size=${16} className="text-rose-600" /> Dokumen PDF
                       </button>
                     </div>
                   </div>`}
 
                 <button
                   onClick=${onClose}
-                  className="mt-6 w-full py-2 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-lg text-xs font-bold transition-all"
+                  className="mt-5 w-full py-2.5 pm-secondary-btn rounded-xl text-xs font-bold transition-all hover:opacity-90 active:scale-98"
                 >
                   Tutup
                 </button>
-              </${React.Fragment}>`}
-
-            ${isError && html`<${React.Fragment}>
-                <div className="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center mb-4">
-                  <${IconX} size=${24} className="text-red-600" />
-                </div>
-                <h3 className="text-lg font-bold text-gray-800">${isTemplateSetupError ? 'Template RPH Belum Disediakan' : 'Ralat'}</h3>
-
-                ${isTemplateSetupError ? html`<div className="w-full mt-3 mb-4 text-left rounded-lg border border-amber-200 bg-amber-50 p-3">
-                    <p className="text-xs font-black text-amber-800 uppercase tracking-wide">Tindakan Diperlukan</p>
-                    <p className="text-sm text-amber-900 mt-1 leading-relaxed">
-                      Sila hubungi <span className="font-black">Pengurus nizom</span> untuk mewujudkan / mengemaskini
-                      Google Doc template di menu <span className="font-black">Urusnizom → Maklumat Sekolah → Simpan Tetapan</span>.
-                    </p>
-                  </div>` : html`<p className="text-sm text-red-500 mt-2 mb-6">${safeMessage}</p>`}
-
-                ${isTemplateSetupError && html`<p className="text-xs text-red-500 mb-6 font-semibold">${safeMessage}</p>`}
-                <div className="flex gap-2 w-full">
-                  <button onClick=${onClose} className="flex-1 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg font-bold text-sm transition-all active:scale-95">
-                    Tutup
-                  </button>
-                  <button onClick=${onRetry} className="flex-1 py-2 bg-fuchsia-700 hover:brightness-110 text-white rounded-lg font-bold text-sm transition-all active:scale-95">
-                    ${isTemplateSetupError ? 'Cuba Lagi (selepas Pengurus siap)' : 'Cuba Lagi'}
-                  </button>
-                </div>
               </${React.Fragment}>`}
           </div>
         </div>`;
@@ -1548,13 +1978,13 @@
                 <!-- Left: List of Orphaned Entries -->
                 <div className="w-5/12 sm:w-2/5 border-r border-gray-200 overflow-y-auto custom-scrollbar bg-gray-50/50">
                   ${orphanedEntries.map((entry) => {
-                    const staged = stagedActions[entry.entryId];
-                    return html`
+        const staged = stagedActions[entry.entryId];
+        return html`
                     <div
                       key=${entry.entryId}
                       onClick=${() => {
-                        onSelectEntry(entry);
-                      }}
+            onSelectEntry(entry);
+          }}
                       className=${'p-3 border-b border-gray-100 cursor-pointer hover:bg-amber-50 transition-colors ' + (selectedEntry?.entryId === entry.entryId ? 'bg-amber-100 border-l-4 border-l-amber-600' : '')}
                     >
                       <div className="flex items-start gap-2">
@@ -1577,7 +2007,7 @@
                       </div>
                     </div>
                   `;
-                  })}
+      })}
                 </div>
 
                 <!-- Right: Selected Entry Details & Actions -->
@@ -1587,11 +2017,10 @@
                     <div className="flex-1 overflow-y-auto custom-scrollbar p-4">
                       <!-- Staged Action Banner (if already staged) -->
                       ${currentStaged ? html`
-                        <div className=${`mb-3 p-2.5 rounded-lg border flex items-center justify-between gap-2 animate-fadeIn ${
-                          currentStaged.type === 'assign'
-                            ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
-                            : 'bg-rose-50 border-rose-200 text-rose-900'
-                        }`}>
+                        <div className=${`mb-3 p-2.5 rounded-lg border flex items-center justify-between gap-2 animate-fadeIn ${currentStaged.type === 'assign'
+                ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                : 'bg-rose-50 border-rose-200 text-rose-900'
+              }`}>
                           <div className="flex items-center gap-2 min-w-0">
                             ${currentStaged.type === 'assign' ? html`
                               <${IconCheck} size=${15} className="text-emerald-600 flex-shrink-0" />
@@ -1609,9 +2038,8 @@
                             type="button"
                             onClick=${() => handleUnstage(selectedEntry.entryId)}
                             disabled=${isProcessing}
-                            className=${`text-[11px] font-bold underline cursor-pointer flex-shrink-0 hover:opacity-80 ${
-                              currentStaged.type === 'assign' ? 'text-emerald-700' : 'text-rose-700'
-                            }`}
+                            className=${`text-[11px] font-bold underline cursor-pointer flex-shrink-0 hover:opacity-80 ${currentStaged.type === 'assign' ? 'text-emerald-700' : 'text-rose-700'
+              }`}
                             title="Batalkan pilihan untuk entri ini"
                           >
                             Batal Pilihan
@@ -1693,24 +2121,24 @@
                           <select
                             value=${selectedScheduleId || ''}
                             onChange=${(e) => {
-                              const newId = e.target.value;
-                              setSelectedScheduleId(newId);
-                              const nextSched = allSchedules.find(s => s.id === newId);
-                              if (!nextSched || !isDateOutsideRange(selectedEntry.tarikh, nextSched)) {
-                                setCustomDate('');
-                              }
-                            }}
+                const newId = e.target.value;
+                setSelectedScheduleId(newId);
+                const nextSched = allSchedules.find(s => s.id === newId);
+                if (!nextSched || !isDateOutsideRange(selectedEntry.tarikh, nextSched)) {
+                  setCustomDate('');
+                }
+              }}
                             className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm font-medium bg-white cursor-pointer hover:border-amber-400 focus:outline-none focus:ring-2 focus:ring-amber-500"
                           >
                             <option value="">Pilih Jadual...</option>
                             ${filteredSchedules.map((schedule) => {
-              const dateWarning = isDateOutsideRange(selectedEntry.tarikh, schedule);
-              return html`
+                const dateWarning = isDateOutsideRange(selectedEntry.tarikh, schedule);
+                return html`
                               <option key=${schedule.id} value=${schedule.id}>
                                 ${formatScheduleOption(schedule)}${dateWarning ? ' ⚠️ Tarikh di luar julat' : ''}
                               </option>
                             `;
-            })}
+              })}
                           </select>
 
                           ${selectedScheduleId && allSchedules.find(s => s.id === selectedScheduleId) ? html`
@@ -1749,22 +2177,21 @@
                       <button
                         disabled=${isProcessing}
                         onClick=${() => {
-                          setStagedActions(prev => ({
-                            ...prev,
-                            [selectedEntry.entryId]: {
-                              type: 'delete',
-                              entryId: selectedEntry.entryId,
-                              mataPelajaran: selectedEntry.mataPelajaran,
-                              kelas: selectedEntry.kelas,
-                              tarikh: selectedEntry.tarikh
-                            }
-                          }));
-                        }}
-                        className=${`px-3.5 py-2 font-bold rounded-lg text-sm transition-colors flex items-center gap-1.5 cursor-pointer shadow-xs disabled:opacity-50 disabled:cursor-not-allowed ${
-                          currentStaged?.type === 'delete'
-                            ? 'bg-red-600 text-white hover:bg-red-700'
-                            : 'bg-red-100 hover:bg-red-200 text-red-700'
-                        }`}
+              setStagedActions(prev => ({
+                ...prev,
+                [selectedEntry.entryId]: {
+                  type: 'delete',
+                  entryId: selectedEntry.entryId,
+                  mataPelajaran: selectedEntry.mataPelajaran,
+                  kelas: selectedEntry.kelas,
+                  tarikh: selectedEntry.tarikh
+                }
+              }));
+            }}
+                        className=${`px-3.5 py-2 font-bold rounded-lg text-sm transition-colors flex items-center gap-1.5 cursor-pointer shadow-xs disabled:opacity-50 disabled:cursor-not-allowed ${currentStaged?.type === 'delete'
+              ? 'bg-red-600 text-white hover:bg-red-700'
+              : 'bg-red-100 hover:bg-red-200 text-red-700'
+            }`}
                         title="Tandakan entri ini untuk dipadamkan semasa kemaskini kelompok"
                       >
                         <${IconTrash} size=${14} />
@@ -1772,41 +2199,40 @@
                       </button>
                       <button
                         onClick=${() => {
-                          if (isProcessing) return;
-                          if (filteredSchedules.length === 0) {
-                            fireOverlaySafeSwal({ icon: 'warning', title: 'Amaran', text: 'Tiada jadual yang sepadan dengan mata pelajaran dan kelas entri ini.' });
-                            return;
-                          }
-                          if (!selectedScheduleId) {
-                            fireOverlaySafeSwal({ icon: 'warning', title: 'Amaran', text: 'Sila pilih jadual terlebih dahulu.' });
-                            return;
-                          }
-                          if (isSelectedScheduleInvalid) {
-                            fireOverlaySafeSwal({ icon: 'warning', title: 'Amaran', text: 'Tarikh entri berada di luar julat jadual yang dipilih. Sila ubah tarikh entri atau pilih jadual lain.' });
-                            return;
-                          }
-                          const sch = allSchedules.find(s => s.id === selectedScheduleId);
-                          setStagedActions(prev => ({
-                            ...prev,
-                            [selectedEntry.entryId]: {
-                              type: 'assign',
-                              entryId: selectedEntry.entryId,
-                              scheduleId: selectedScheduleId,
-                              scheduleName: sch ? sch.nama : '',
-                              effectiveDate: effectiveDate,
-                              originalDate: selectedEntry.tarikh,
-                              mataPelajaran: selectedEntry.mataPelajaran,
-                              kelas: selectedEntry.kelas,
-                              masa: selectedEntry.masa
-                            }
-                          }));
-                        }}
+              if (isProcessing) return;
+              if (filteredSchedules.length === 0) {
+                fireOverlaySafeSwal({ icon: 'warning', title: 'Amaran', text: 'Tiada jadual yang sepadan dengan mata pelajaran dan kelas entri ini.' });
+                return;
+              }
+              if (!selectedScheduleId) {
+                fireOverlaySafeSwal({ icon: 'warning', title: 'Amaran', text: 'Sila pilih jadual terlebih dahulu.' });
+                return;
+              }
+              if (isSelectedScheduleInvalid) {
+                fireOverlaySafeSwal({ icon: 'warning', title: 'Amaran', text: 'Tarikh entri berada di luar julat jadual yang dipilih. Sila ubah tarikh entri atau pilih jadual lain.' });
+                return;
+              }
+              const sch = allSchedules.find(s => s.id === selectedScheduleId);
+              setStagedActions(prev => ({
+                ...prev,
+                [selectedEntry.entryId]: {
+                  type: 'assign',
+                  entryId: selectedEntry.entryId,
+                  scheduleId: selectedScheduleId,
+                  scheduleName: sch ? sch.nama : '',
+                  effectiveDate: effectiveDate,
+                  originalDate: selectedEntry.tarikh,
+                  mataPelajaran: selectedEntry.mataPelajaran,
+                  kelas: selectedEntry.kelas,
+                  masa: selectedEntry.masa
+                }
+              }));
+            }}
                         disabled=${isProcessing || filteredSchedules.length === 0 || !selectedScheduleId || isSelectedScheduleInvalid}
-                        className=${`px-4 py-2 font-bold rounded-lg text-sm transition-colors flex items-center gap-1.5 cursor-pointer shadow-xs disabled:opacity-50 disabled:cursor-not-allowed ${
-                          currentStaged?.type === 'assign'
-                            ? 'bg-emerald-700 text-white hover:bg-emerald-800'
-                            : 'bg-green-600 hover:bg-green-700 text-white'
-                        }`}
+                        className=${`px-4 py-2 font-bold rounded-lg text-sm transition-colors flex items-center gap-1.5 cursor-pointer shadow-xs disabled:opacity-50 disabled:cursor-not-allowed ${currentStaged?.type === 'assign'
+              ? 'bg-emerald-700 text-white hover:bg-emerald-800'
+              : 'bg-green-600 hover:bg-green-700 text-white'
+            }`}
                         title="Simpan penetapan jadual ke senarai kemaskini kelompok"
                       >
                         ${filteredSchedules.length === 0 ? 'Tiada Jadual Sesuai' : isSelectedScheduleInvalid ? 'Tarikh Di Luar Julat' : currentStaged?.type === 'assign' ? 'Kemaskini Pilihan Jadual' : 'Tetapkan Jadual'}
@@ -1865,11 +2291,63 @@
         `;
     }
 
+    function rekodSessionReducer(state, action) {
+      switch (action.type) {
+        case 'SYNC_USER_DATA': {
+          const u = action.payload || {};
+          const nextSesi = state.activeSesi || u.active_sesi || u.sesi_semasa || '';
+          if (nextSesi) window.__nRphActiveSesi = nextSesi;
+          return {
+            ...state,
+            activeSesi: nextSesi,
+            sesiSemasa: u.sesi_semasa || state.sesiSemasa || nextSesi,
+            senaraiSesi: Array.isArray(u.senarai_sesi) ? u.senarai_sesi : state.senaraiSesi,
+            sesiMetaMap: u.sesi_meta_map || state.sesiMetaMap,
+            tetapanSesi: u.tetapan_sesi || state.tetapanSesi,
+          };
+        }
+        case 'SET_SESI_SWITCHING':
+          return { ...state, sesiSwitching: action.payload };
+        case 'SESSION_SWITCHED': {
+          const d = action.payload || {};
+          const nextSesi = d.sesi || state.activeSesi;
+          if (nextSesi) window.__nRphActiveSesi = nextSesi;
+          if (d.timingMeta && d.timingMeta.phase) window.__nRphSessionPhase = d.timingMeta.phase;
+          return {
+            ...state,
+            activeSesi: nextSesi,
+            sesiSemasa: d.sesiSemasa || state.sesiSemasa,
+            sesiMetaMap: d.sesiMetaMap || state.sesiMetaMap,
+            tetapanSesi: d.tetapanSesi || state.tetapanSesi,
+            timingMeta: d.timingMeta || state.timingMeta,
+            sesiSwitching: false,
+          };
+        }
+        default:
+          return state;
+      }
+    }
+
     function App() {
+      const [sessionState, sessionDispatch] = useReducer(rekodSessionReducer, {
+        activeSesi: ROUTE_SESI || INITIAL_ACTIVE_SESI || '',
+        sesiSemasa: INITIAL_SESI_SEMASA || '',
+        senaraiSesi: [],
+        sesiMetaMap: {},
+        tetapanSesi: {},
+        timingMeta: {},
+        sesiSwitching: false,
+      });
+      const { activeSesi, sesiSemasa, senaraiSesi, sesiMetaMap, tetapanSesi, timingMeta, sesiSwitching } = sessionState;
+      const activeSesiRef = useRef(activeSesi);
+      activeSesiRef.current = activeSesi;
 
       const [userData, setUserData] = useState(null);
       const [isLoading, setIsLoading] = useState(true);
       const [displayPhotoUrl, setDisplayPhotoUrl] = useState('');
+      const isArchived = SESSION_UTILS.isSessionArchived
+        ? SESSION_UTILS.isSessionArchived(userData, activeSesi, tetapanSesi)
+        : String((sesiMetaMap[activeSesi] && sesiMetaMap[activeSesi].status_sesi) || (tetapanSesi && tetapanSesi.status_sesi) || 'aktif').toLowerCase() === 'arkib';
       const [filterSubject, setFilterSubject] = useState([]);
       const [filterForm, setFilterForm] = useState([]);
       const [filterSchedule, setFilterSchedule] = useState([]);
@@ -1885,6 +2363,25 @@
       const [syncingWeeks, setSyncingWeeks] = useState({});
       const [syncRequestedWeeks, setSyncRequestedWeeks] = useState({});
       const [pendingSyncWeeks, setPendingSyncWeeks] = useState({});
+      const readSyncTimestampsForSesi = (targetSesi) => {
+        try {
+          const cleanSesi = String(targetSesi || '').trim();
+          const prefix = cleanSesi ? `nRPH_sync_ts_${cleanSesi}_` : 'nRPH_sync_ts_';
+          const initialTs = {};
+          for (let i = 0; i < localStorage.length; i++) {
+            const k = localStorage.key(i);
+            if (k && k.startsWith(prefix)) {
+              const wVal = k.slice(prefix.length);
+              const val = localStorage.getItem(k);
+              if (wVal && val) initialTs[wVal] = val;
+            }
+          }
+          return initialTs;
+        } catch (e) {
+          return {};
+        }
+      };
+      const [syncTimestamps, setSyncTimestamps] = useState(() => readSyncTimestampsForSesi(ROUTE_SESI || INITIAL_ACTIVE_SESI));
 
       // --- ORPHANED ENTRIES STATE ---
       const [isOrphanedModalOpen, setIsOrphanedModalOpen] = useState(false);
@@ -1899,7 +2396,8 @@
       const [orphanedActionText, setOrphanedActionText] = useState('');
       const [isBadgeLoading, setIsBadgeLoading] = useState(false);
 
-      const refreshPendingSyncWeeks = () => {
+      const refreshPendingSyncWeeks = (sesiOverride) => {
+        const targetSesi = String(sesiOverride || activeSesiRef.current || activeSesi || '').trim();
         if (!window.google || !window.google.script) {
           setPendingSyncWeeks({});
           return;
@@ -1909,6 +2407,15 @@
           .withSuccessHandler((res) => {
             if (res && res.success && res.pendingWeeks && typeof res.pendingWeeks === 'object') {
               setPendingSyncWeeks(res.pendingWeeks);
+              if (res.pendingTimestamps && typeof res.pendingTimestamps === 'object') {
+                setSyncTimestamps(prev => ({ ...prev, ...res.pendingTimestamps }));
+                try {
+                  const tsPrefix = targetSesi ? `nRPH_sync_ts_${targetSesi}_` : 'nRPH_sync_ts_';
+                  Object.keys(res.pendingTimestamps).forEach(wVal => {
+                    localStorage.setItem(tsPrefix + wVal, res.pendingTimestamps[wVal]);
+                  });
+                } catch (e) { }
+              }
             } else {
               setPendingSyncWeeks({});
             }
@@ -1916,79 +2423,117 @@
           .withFailureHandler(() => {
             setPendingSyncWeeks({});
           })
-          .apiGetMyPendingRphSyncWeeks();
+          .apiGetMyPendingRphSyncWeeks(targetSesi);
       };
 
       const handleSyncRPH = (week) => {
+        if (isArchived) {
+          fireOverlaySafeSwal({
+            icon: 'info',
+            title: 'Sesi Arkib',
+            text: `Sesi ${activeSesi} berstatus Arkib (Baca Sahaja).`
+          });
+          return;
+        }
         if (!week || syncingWeeks[week.value]) return;
 
+        const targetSesi = activeSesiRef.current || activeSesi;
         const weekNum = String(week.value || '').replace('week-', 'Minggu ');
-        const dateRange = week.label?.split(':')?.[1]?.trim() || week.label || '';
         const tMula = week.startDate;
         const tTamat = week.endDate || week.weekEnd || week.startDate;
 
-        showConfirmationLoader({
-          title: `Hantar RPH ${weekNum}?`,
-          html: `<div class="text-left text-sm text-gray-600 space-y-2">
-            <p>RPH yang telah lengkap bagi tempoh <strong>${dateRange}</strong> akan dihantar ke pangkalan data sekolah untuk semakan pentadbir.</p>
-            <p class="text-xs text-indigo-800 bg-indigo-50 p-2.5 rounded-lg border border-indigo-200">
-              ℹ️ Penyelarasan RPH akan dimasukkan ke dalam barisan giliran (queue) untuk diproses secara automatik.
-            </p>
-          </div>`,
-          icon: 'question',
-          confirmButtonText: 'Ya, Hantar RPH',
-          showCancelButton: true,
-          cancelButtonText: 'Batal',
-          confirmButtonColor: '#4f46e5',
-          preConfirmAsync: () => {
-            if (!window.google || !window.google.script) {
-              return Promise.resolve({ success: true, message: 'Berjaya (Mode Local)' });
-            }
+        // Set state to syncing immediately
+        setSyncingWeeks(prev => ({ ...prev, [week.value]: true }));
 
-            return new Promise((resolve, reject) => {
-              google.script.run
-                .withSuccessHandler((res) => {
-                  if (res && res.success) {
-                    resolve(res);
-                  } else {
-                    const errMsg = (res && res.message) ? res.message : 'Gagal memproses permintaan sync RPH.';
-                    reject(new Error(errMsg));
-                  }
-                })
-                .withFailureHandler((err) => {
-                  const errMsg = (err && err.message) ? String(err.message) : String(err) || 'Ralat rangkaian.';
-                  reject(new Error(errMsg));
-                })
-                .apiSyncRPH(JSON.stringify({
-                  minggu: week.value,
-                  tarikhMula: tMula,
-                  tarikhTamat: tTamat
-                }));
-            });
-          }
-        }).then((result) => {
-          if (result.isConfirmed) {
+        // Simpan waktu penyelarasan sekarang serta merta
+        const nowIso = new Date().toISOString();
+        setSyncTimestamps(prev => ({ ...prev, [week.value]: nowIso }));
+        try {
+          const tsPrefix = targetSesi ? `nRPH_sync_ts_${targetSesi}_` : 'nRPH_sync_ts_';
+          localStorage.setItem(tsPrefix + week.value, nowIso);
+        } catch (e) { }
+
+        // Fire informative initial toast
+        fireOverlaySafeSwal({
+          icon: 'info',
+          title: `Menghantar RPH ${weekNum}...`,
+          text: 'Penyelarasan RPH sedang diproses.',
+          toast: true,
+          position: 'top-end',
+          showConfirmButton: false,
+          timer: 2500
+        });
+
+        if (!window.google || !window.google.script) {
+          setTimeout(() => {
+            setSyncingWeeks(prev => ({ ...prev, [week.value]: false }));
             setSyncRequestedWeeks(prev => ({ ...prev, [week.value]: true }));
-            refreshPendingSyncWeeks();
-
-            const successMsg = result.value?.message || 'Permintaan sync RPH berjaya dihantar ke giliran pemprosesan.';
             fireOverlaySafeSwal({
               icon: 'success',
               title: 'Berjaya Dihantar',
-              text: successMsg,
+              text: `Penyelarasan RPH ${weekNum} berjaya dihantar (Mod Local).`,
               toast: true,
               position: 'top-end',
               showConfirmButton: false,
               timer: 4000
             });
-          }
-        }).catch((err) => {
-          console.error('handleSyncRPH error:', err);
-        });
+          }, 800);
+          return;
+        }
+
+        google.script.run
+          .withSuccessHandler((res) => {
+            setSyncingWeeks(prev => ({ ...prev, [week.value]: false }));
+            if (res && res.success) {
+              setSyncRequestedWeeks(prev => ({ ...prev, [week.value]: true }));
+              refreshPendingSyncWeeks(targetSesi);
+              const successMsg = res.message || `Permintaan sync RPH ${weekNum} berjaya dihantar ke giliran semakan.`;
+              fireOverlaySafeSwal({
+                icon: 'success',
+                title: 'Berjaya Dihantar',
+                text: successMsg,
+                toast: true,
+                position: 'top-end',
+                showConfirmButton: false,
+                timer: 4000
+              });
+            } else {
+              const errMsg = (res && res.message) ? res.message : 'Gagal memproses permintaan sync RPH.';
+              fireOverlaySafeSwal({
+                icon: 'error',
+                title: 'Gagal Menghantar',
+                text: errMsg,
+                toast: true,
+                position: 'top-end',
+                showConfirmButton: false,
+                timer: 4000
+              });
+            }
+          })
+          .withFailureHandler((err) => {
+            setSyncingWeeks(prev => ({ ...prev, [week.value]: false }));
+            const errMsg = (err && err.message) ? String(err.message) : String(err) || 'Ralat rangkaian.';
+            fireOverlaySafeSwal({
+              icon: 'error',
+              title: 'Gagal Menghantar',
+              text: errMsg,
+              toast: true,
+              position: 'top-end',
+              showConfirmButton: false,
+              timer: 4000
+            });
+          })
+          .apiSyncRPH(JSON.stringify({
+            minggu: week.value,
+            tarikhMula: tMula,
+            tarikhTamat: tTamat,
+            sesi: targetSesi
+          }), targetSesi);
       };
 
       // --- ORPHANED ENTRIES HANDLERS ---
-      const syncOrphanedBadgeFromServer = () => {
+      const syncOrphanedBadgeFromServer = (sesiOverride) => {
+        const targetSesi = String(sesiOverride || activeSesiRef.current || activeSesi || '').trim();
         if (!window.google || !window.google.script) {
           setOrphanedCount(0);
           return;
@@ -2008,14 +2553,23 @@
           .withFailureHandler(() => {
             setOrphanedCount(0);
           })
-          .apiGetOrphanedRphEntries();
+          .apiGetOrphanedRphEntries(targetSesi);
       };
 
       useEffect(() => {
-        syncOrphanedBadgeFromServer();
+        syncOrphanedBadgeFromServer(activeSesi);
       }, []);
 
       const openOrphanedEntriesModal = () => {
+        if (isArchived) {
+          fireOverlaySafeSwal({
+            icon: 'info',
+            title: 'Sesi Arkib',
+            text: `Sesi ${activeSesi} berstatus Arkib (Baca Sahaja).`
+          });
+          return;
+        }
+        const targetSesi = activeSesiRef.current || activeSesi;
         setOrphanedLoading(true);
         setOrphanedError(null);
         setProcessedCount(0);
@@ -2049,7 +2603,7 @@
                 .withFailureHandler(() => {
                   setAllSchedules([]);
                 })
-                .apiGetTeacherSchedulesForAssignment();
+                .apiGetTeacherSchedulesForAssignment(targetSesi);
             } else {
               setOrphanedCount(0);
               setOrphanedError(res && res.error ? res.error : 'Ralat tidak diketahui');
@@ -2060,7 +2614,7 @@
             setOrphanedCount(0);
             setOrphanedError(err && err.message ? err.message : 'Ralat memanggil API');
           })
-          .apiGetOrphanedRphEntries();
+          .apiGetOrphanedRphEntries(targetSesi);
       };
 
       const handleExecuteBatchOrphaned = async (stagedActions, setStagedActions) => {
@@ -2112,8 +2666,9 @@
                   .withFailureHandler(err => reject(err))
                   .apiDeleteOrphanedEntry(JSON.stringify({
                     entryId: item.entryId,
-                    confirmed: true
-                  }));
+                    confirmed: true,
+                    sesi: activeSesiRef.current || activeSesi
+                  }), activeSesiRef.current || activeSesi);
               });
 
               if (res && res.success) {
@@ -2159,8 +2714,9 @@
                   .apiValidateRphEntryAssignment(JSON.stringify({
                     entryId: item.entryId,
                     newIdJadual: item.scheduleId,
-                    newTarikh: item.effectiveDate
-                  }));
+                    newTarikh: item.effectiveDate,
+                    sesi: activeSesiRef.current || activeSesi
+                  }), activeSesiRef.current || activeSesi);
               });
 
               if (!(valRes && valRes.success)) {
@@ -2274,8 +2830,9 @@
                           targetEntryId: targetEntryId,
                           action: action,
                           newIdJadual: item.scheduleId,
-                          newTarikh: item.effectiveDate
-                        }));
+                          newTarikh: item.effectiveDate,
+                          sesi: activeSesiRef.current || activeSesi
+                        }), activeSesiRef.current || activeSesi);
                     });
                   }
                 });
@@ -2311,8 +2868,9 @@
                   .apiAssignOrphanedEntry(JSON.stringify({
                     entryId: item.entryId,
                     newIdJadual: item.scheduleId,
-                    newTarikh: item.effectiveDate
-                  }));
+                    newTarikh: item.effectiveDate,
+                    sesi: activeSesiRef.current || activeSesi
+                  }), activeSesiRef.current || activeSesi);
               });
 
               if (assignRes && assignRes.success) {
@@ -2450,6 +3008,72 @@
       const [weeks, setWeeks] = useState([]);
       const [scheduleLookupData, setScheduleLookupData] = useState(null);
       const [holidayDescriptions, setHolidayDescriptions] = useState({});
+      const [replacementDays, setReplacementDays] = useState(() => {
+        try {
+          const raw = localStorage.getItem('nRPH_hari_ganti');
+          return raw ? JSON.parse(raw) : [];
+        } catch (e) {
+          return [];
+        }
+      });
+
+      // Helper untuk menyelesaikan maklumat hari persekolahan ganti
+      const resolveReplacementDayInfo = (dateObj, replacementDaysList = [], weekObj = null) => {
+        if (!dateObj) return null;
+        const dateYmd = dateObj instanceof Date
+          ? (dateObj.getFullYear() + '-' + String(dateObj.getMonth() + 1).padStart(2, '0') + '-' + String(dateObj.getDate()).padStart(2, '0'))
+          : String(dateObj).slice(0, 10);
+
+        const dayNames = ['AHAD', 'ISNIN', 'SELASA', 'RABU', 'KHAMIS', 'JUMAAT', 'SABTU'];
+
+        // 1. Semak weekObj.daysInWeek terlebih dahulu jika ada
+        if (weekObj) {
+          const days = Array.isArray(weekObj.daysInWeek) ? weekObj.daysInWeek : (Array.isArray(weekObj.days) ? weekObj.days : []);
+          const matchDay = days.find(d => d && (d.date === dateYmd || String(d.date).slice(0, 10) === dateYmd));
+          if (matchDay && (matchDay.isReplacement || matchDay.originalDate || matchDay.replacementForDayIdx !== undefined)) {
+            let origDayIdx = matchDay.replacementForDayIdx;
+            if (origDayIdx === undefined && matchDay.originalDate) {
+              const parts = String(matchDay.originalDate).split('-');
+              if (parts.length === 3) {
+                const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]), 12, 0, 0);
+                origDayIdx = d.getDay();
+              }
+            }
+            return {
+              isReplacement: true,
+              actualDate: dateYmd,
+              originalDate: matchDay.originalDate || '',
+              targetDayIdx: (typeof origDayIdx === 'number' && !isNaN(origDayIdx)) ? origDayIdx : (dateObj instanceof Date ? dateObj.getDay() : 0),
+              originalDayName: (typeof origDayIdx === 'number' && dayNames[origDayIdx]) ? dayNames[origDayIdx] : ''
+            };
+          }
+        }
+
+        // 2. Semak senarai replacementDays
+        const repList = Array.isArray(replacementDaysList) && replacementDaysList.length > 0 ? replacementDaysList : replacementDays;
+        if (Array.isArray(repList) && repList.length > 0) {
+          const match = repList.find(r => r && (r.actualDate === dateYmd || String(r.actualDate).slice(0, 10) === dateYmd));
+          if (match) {
+            let origDayIdx = match.originalDayIdx;
+            if (origDayIdx === undefined && match.originalDate) {
+              const parts = String(match.originalDate).split('-');
+              if (parts.length === 3) {
+                const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]), 12, 0, 0);
+                origDayIdx = d.getDay();
+              }
+            }
+            return {
+              isReplacement: true,
+              actualDate: dateYmd,
+              originalDate: match.originalDate || '',
+              targetDayIdx: (typeof origDayIdx === 'number' && !isNaN(origDayIdx)) ? origDayIdx : (dateObj instanceof Date ? dateObj.getDay() : 0),
+              originalDayName: (typeof origDayIdx === 'number' && dayNames[origDayIdx]) ? dayNames[origDayIdx] : ''
+            };
+          }
+        }
+
+        return null;
+      };
 
       const canDisplayPhoto = (url) => {
         if (!url || typeof url !== 'string') {
@@ -2632,6 +3256,27 @@
       const latestTarikhHantarByWeek = useMemo(() => {
         const latestByWeek = {};
 
+        const parseDateSafe = (val) => {
+          if (!val) return null;
+          if (val instanceof Date && !isNaN(val.getTime())) return val;
+          const str = String(val).trim();
+          if (!str) return null;
+          const d = new Date(str);
+          if (!isNaN(d.getTime())) return d;
+          const m = str.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})(?:\s+(\d{1,2}):(\d{1,2})(?::(\d{1,2}))?)?/);
+          if (m) {
+            const day = parseInt(m[1], 10);
+            const month = parseInt(m[2], 10) - 1;
+            const year = parseInt(m[3], 10);
+            const hour = m[4] ? parseInt(m[4], 10) : 0;
+            const min = m[5] ? parseInt(m[5], 10) : 0;
+            const sec = m[6] ? parseInt(m[6], 10) : 0;
+            const parsed = new Date(year, month, day, hour, min, sec);
+            if (!isNaN(parsed.getTime())) return parsed;
+          }
+          return null;
+        };
+
         Object.keys(rphData || {}).forEach((weekValue) => {
           const weekRows = rphData[weekValue];
           if (!Array.isArray(weekRows)) return;
@@ -2641,7 +3286,8 @@
             if (!Array.isArray(dayRows)) return;
             dayRows.forEach((rph) => {
               if (!rph || rph.status !== 'SELESAI' || !rph.tarikh_hantar) return;
-              const sentDate = new Date(rph.tarikh_hantar);
+              const sentDate = parseDateSafe(rph.tarikh_hantar);
+              if (!sentDate) return;
               const sentMs = sentDate.getTime();
               if (isNaN(sentMs)) return;
               if (latestMs === null || sentMs > latestMs) {
@@ -2658,20 +3304,75 @@
         return latestByWeek;
       }, [rphData]);
 
-      // Static Days
-      const DAYS = [
-        { name: "AHAD", idx: 0 },
-        { name: "ISNIN", idx: 1 },
-        { name: "SELASA", idx: 2 },
-        { name: "RABU", idx: 3 },
-        { name: "KHAMIS", idx: 4 }
-      ];
+      // Dynamic Days - memaparkan kolum hari persekolahan biasa dan hari persekolahan ganti secara dinamik
+      const DAYS = useMemo(() => {
+        const dayNameMap = {
+          0: "AHAD",
+          1: "ISNIN",
+          2: "SELASA",
+          3: "RABU",
+          4: "KHAMIS",
+          5: "JUMAAT",
+          6: "SABTU"
+        };
+
+        const presentIndices = new Set();
+
+        if (Array.isArray(weeks) && weeks.length > 0) {
+          weeks.forEach(w => {
+            const days = Array.isArray(w.daysInWeek) ? w.daysInWeek : (Array.isArray(w.days) ? w.days : []);
+            days.forEach(d => {
+              if (d && typeof d.dayIdx === 'number') {
+                presentIndices.add(d.dayIdx);
+              } else if (d && d.name) {
+                const upper = String(d.name).toUpperCase();
+                for (const [idx, name] of Object.entries(dayNameMap)) {
+                  if (name === upper) presentIndices.add(Number(idx));
+                }
+              }
+            });
+          });
+        }
+
+        // Semak juga jika terdapat hari ganti dalam replacementDays
+        if (Array.isArray(replacementDays)) {
+          replacementDays.forEach(r => {
+            if (r && typeof r.actualDayIdx === 'number') {
+              presentIndices.add(r.actualDayIdx);
+            }
+          });
+        }
+
+        // Jika tiada maklumat minggu lagi, lalai kepada AHAD-KHAMIS (0-4)
+        if (presentIndices.size === 0) {
+          [0, 1, 2, 3, 4].forEach(i => presentIndices.add(i));
+        } else {
+          // Jika AHAD wujud, hari persekolahan biasa merangkumi sekurang-kurangnya AHAD-KHAMIS
+          if (presentIndices.has(0)) {
+            [0, 1, 2, 3, 4].forEach(i => presentIndices.add(i));
+          } else {
+            // Negeri cuti Sabtu-Ahad: hari persekolahan biasa ISNIN-JUMAAT
+            [1, 2, 3, 4, 5].forEach(i => presentIndices.add(i));
+          }
+        }
+
+        // Susunan hari: bermula AHAD jika 0 wujud, selainnya bermula ISNIN
+        const order = presentIndices.has(0)
+          ? [0, 1, 2, 3, 4, 5, 6]
+          : [1, 2, 3, 4, 5, 6, 0];
+
+        return order
+          .filter(idx => presentIndices.has(idx))
+          .map(idx => ({ name: dayNameMap[idx], idx }));
+      }, [weeks, replacementDays]);
 
       // --- FETCH USER DATA & REAL DATA ---
       useEffect(() => {
+        const initialReqSesi = ROUTE_SESI || INITIAL_ACTIVE_SESI || '';
         const localWeeks = window.nRphWeeksCacheUtils ? window.nRphWeeksCacheUtils.getWeeksCache({
           getWithExpiry,
           setWithExpiry,
+          sesi: initialReqSesi,
         }) : null;
         if (localWeeks) setWeeks(localWeeks);
 
@@ -2685,6 +3386,22 @@
         });
 
         if (!window.google || !window.google.script) {
+          const yr = String(new Date().getFullYear());
+          const nextYr = String(new Date().getFullYear() + 1);
+          const mockUser = {
+            authorized: true,
+            nama_guru: 'Ustaz Zaim',
+            jawatan: 'Guru Bahasa Arab',
+            emel_guru: 'ustazzaim@moe-dl.edu.my',
+            id_foto: '',
+            active_sesi: yr,
+            sesi_semasa: yr,
+            senarai_sesi: [yr, nextYr],
+            sesi_meta_map: { [yr]: { status_sesi: 'aktif' }, [nextYr]: { status_sesi: 'aktif' } },
+            tetapan_sesi: { status_sesi: 'aktif' },
+          };
+          setUserData(mockUser);
+          sessionDispatch({ type: 'SYNC_USER_DATA', payload: mockUser });
           setTimeout(() => {
             closeLoadingDialog();
             setIsLoading(false);
@@ -2696,6 +3413,8 @@
           .withSuccessHandler((user) => {
             if (user && user.authorized) {
               setUserData(user);
+              sessionDispatch({ type: 'SYNC_USER_DATA', payload: user });
+              const resolvedSesi = initialReqSesi || user.active_sesi || user.sesi_semasa || '';
 
               // Simpan schoolInfo ke localStorage untuk kegunaan fallback minggu jika diperlukan
               if (user.tarikh_mula_persekolahan || user.tarikh_akhir_persekolahan || user.nama_sekolah) {
@@ -2705,14 +3424,14 @@
                     tarikh_akhir_persekolahan: user.tarikh_akhir_persekolahan,
                     nama_sekolah: user.nama_sekolah
                   };
-                  localStorage.setItem('schoolInfo_cache', JSON.stringify(schoolInfoCache));
+                  localStorage.setItem('nRPH_info_sekolah', JSON.stringify(schoolInfoCache));
                 } catch (e) {
-                  console.warn('Gagal menyimpan schoolInfo ke cache:', e);
+                  console.warn('Gagal menyimpan maklumat sekolah ke cache:', e);
                 }
               }
 
               updateLoadingStage('Memuatkan Rekod RPH...', 'Mengambil rekod mingguan, status penghantaran dan jadual waktu...');
-              fetchRekodRPHData();
+              fetchRekodRPHData(false, resolvedSesi);
             } else {
               closeLoadingDialog();
               setIsLoading(false);
@@ -2734,11 +3453,11 @@
               text: errMsg
             });
           })
-          .apiGetUserInfo();
+          .apiGetUserInfo(initialReqSesi);
       }, []);
 
       useEffect(() => {
-        const photoRef = userData && userData.url_foto ? String(userData.url_foto) : '';
+        const photoRef = userData && userData.id_foto ? String(userData.id_foto) : '';
 
         if (!photoRef) {
           setDisplayPhotoUrl('');
@@ -2767,9 +3486,68 @@
             setDisplayPhotoUrl('');
           })
           .apiGetProfilePhotoDataUrl(photoRef);
-      }, [userData && userData.url_foto]);
+      }, [userData && userData.id_foto]);
 
-      const fetchRekodRPHData = (silent = false) => {
+      const handleSwitchSession = (targetSesi) => {
+        if (!targetSesi || targetSesi === activeSesi || sesiSwitching) return;
+        sessionDispatch({ type: 'SET_SESI_SWITCHING', payload: true });
+
+        if (!window.google || !window.google.script) {
+          setTimeout(() => {
+            sessionDispatch({
+              type: 'SESSION_SWITCHED',
+              payload: { sesi: targetSesi, sesiSemasa, sesiMetaMap, tetapanSesi: sesiMetaMap[targetSesi] || { status_sesi: 'aktif' } },
+            });
+            setSyncTimestamps(readSyncTimestampsForSesi(targetSesi));
+            if (SESSION_UTILS.updateUrlSesi) SESSION_UTILS.updateUrlSesi('rekod', targetSesi);
+          }, 250);
+          return;
+        }
+
+        google.script.run
+          .withSuccessHandler((res) => {
+            if (!res || !res.success) {
+              sessionDispatch({ type: 'SET_SESI_SWITCHING', payload: false });
+              fireOverlaySafeSwal({
+                icon: 'warning',
+                title: res && res.code === 'NO_PERSONAL_SHEET' ? 'Tiada Sheet RPH Peribadi' : 'Pertukaran Sesi Dibatalkan',
+                text: (res && res.message) || `Tidak dapat menukar ke sesi ${targetSesi}.`,
+              });
+              return;
+            }
+            sessionDispatch({ type: 'SESSION_SWITCHED', payload: res });
+            if (SESSION_UTILS.syncSessionTimingGlobals) {
+              SESSION_UTILS.syncSessionTimingGlobals(res.sesi, res.timingMeta);
+            }
+            if (SESSION_UTILS.updateUrlSesi) {
+              SESSION_UTILS.updateUrlSesi('rekod', res.sesi);
+            }
+            setModalData(null);
+            setProcessingModalData(null);
+            setIsOrphanedModalOpen(false);
+            setFilterSubject([]);
+            setFilterForm([]);
+            setFilterSchedule([]);
+            setSyncingWeeks({});
+            setSyncRequestedWeeks({});
+            setPendingSyncWeeks({});
+            setSyncTimestamps(readSyncTimestampsForSesi(res.sesi));
+            fetchRekodRPHData(false, res.sesi);
+            syncOrphanedBadgeFromServer(res.sesi);
+          })
+          .withFailureHandler((err) => {
+            sessionDispatch({ type: 'SET_SESI_SWITCHING', payload: false });
+            fireOverlaySafeSwal({
+              icon: 'error',
+              title: 'Ralat Pertukaran Sesi',
+              text: (err && err.message) || 'Gagal menukar sesi.',
+            });
+          })
+          .apiSwitchSession(targetSesi, 'rekod');
+      };
+
+      const fetchRekodRPHData = (silent = false, sesiOverride = '') => {
+        const targetSesi = String(sesiOverride || activeSesiRef.current || activeSesi || '').trim();
         if (!silent) {
           setIsLoading(true);
         }
@@ -2828,7 +3606,11 @@
             }
 
             // 1. Set weeks
-            const normalizedWeeks = window.nRphWeeksCacheUtils ? window.nRphWeeksCacheUtils.setWeeksCache(data.weeks, { setWithExpiry }) : data.weeks;
+            const normalizedWeeks = window.nRphWeeksCacheUtils ? window.nRphWeeksCacheUtils.setWeeksCache(data.weeks, {
+              setWithExpiry,
+              sesi: targetSesi,
+              phase: (data.timingMeta && data.timingMeta.phase) || (timingMeta && timingMeta.phase) || '',
+            }) : data.weeks;
             setWeeks(normalizedWeeks);
 
             // 2. Set rphData - ensure it's an object
@@ -2848,8 +3630,14 @@
             if (data.scheduleLookupData) {
               setScheduleLookupData(data.scheduleLookupData);
             }
+            if (data.replacementDays && Array.isArray(data.replacementDays)) {
+              setReplacementDays(data.replacementDays);
+              try {
+                localStorage.setItem(targetSesi ? `nRPH_hari_ganti_${targetSesi}` : 'nRPH_hari_ganti', JSON.stringify(data.replacementDays));
+              } catch (e) { }
+            }
 
-            refreshPendingSyncWeeks();
+            refreshPendingSyncWeeks(targetSesi);
 
             if (!silent) {
               setTimeout(() => {
@@ -2867,13 +3655,16 @@
               fireOverlaySafeSwal({ icon: 'error', title: 'Ralat Muatkan Data', text: errMsg });
             }
           })
-          .apiGetRekodRPHData();
+          .apiGetRekodRPHData(targetSesi);
       };
 
       // --- PENGESANAN KEMASKINI SLOT RPH MERENTAS TETINGKAP (CROSS-WINDOW SYNC) ---
       useEffect(() => {
         const handleIncomingSlotUpdate = (data) => {
           if (!data || !data.type) return;
+          if (data.sesi && activeSesiRef.current && String(data.sesi) !== String(activeSesiRef.current)) {
+            return;
+          }
 
           // Semak kesesuaian pengguna jika email disertakan
           const currentEmail = (userData && (userData.email || userData.emel_guru || ''))?.toLowerCase();
@@ -2882,7 +3673,7 @@
           }
 
           const targetWeek = data.weekValue; // cth: 'week-1'
-          const targetDate = data.date;      // cth: '2026-03-15'
+          const targetDate = data.date;      // cth: YYYY-MM-DD
           const entryId = data.entryId;
           const schedId = data.id_jadual;
           const isDelete = !!data.isDelete;
@@ -3035,17 +3826,17 @@
                 timer: 3000
               });
             }
-          } catch (_) {}
+          } catch (_) { }
         };
 
         // A. Dengar acara 'storage' pelayar (pencetus segera dari tetingkap/tab lain)
         const onStorageEvent = (e) => {
-          if (e.key === 'nRph_slot_update' && e.newValue) {
+          if (e.key === 'nRPH_kemaskini_slot' && e.newValue) {
             try {
               const data = JSON.parse(e.newValue);
               handleIncomingSlotUpdate(data);
             } catch (err) {
-              console.warn('Ralat parse nRph_slot_update:', err);
+              console.warn('Ralat parse nRPH_kemaskini_slot:', err);
             }
           }
         };
@@ -3071,7 +3862,7 @@
           if (channel) {
             try {
               channel.close();
-            } catch (_) {}
+            } catch (_) { }
           }
         };
       }, [userData]);
@@ -3091,7 +3882,7 @@
       }, [rphData]);
 
       // Helper: Get effective slots for current teacher on a specific date from optimized backend data
-      const getEffectiveSlotsForTeacherDate = (dateObj, scheduleLookupDataParam) => {
+      const getEffectiveSlotsForTeacherDate = (dateObj, scheduleLookupDataParam, weekObj = null) => {
         if (!scheduleLookupDataParam || !dateObj) return [];
 
         // For Rekod, we only have one teacher (self), stored in byTeacher[email]
@@ -3110,7 +3901,9 @@
         const dateYmd = dateObj.getFullYear() + '-' +
           String(dateObj.getMonth() + 1).padStart(2, '0') + '-' +
           String(dateObj.getDate()).padStart(2, '0');
-        const dayIdx = dateObj.getDay();  // 0-6, Sun-Sat
+
+        const repInfo = resolveReplacementDayInfo(dateObj, replacementDays, weekObj);
+        const dayIdx = repInfo ? repInfo.targetDayIdx : dateObj.getDay();  // 0-6, Sun-Sat (Gunakan jadual hari diganti jika hari ganti)
 
         const slots = [];
         teacherSchedules.forEach(sched => {
@@ -3255,17 +4048,19 @@
         // Generate Missing
         let missingCards = [];
         const cellDate = getWeekDate(weekObj, dayIndex);  // Resolve by dayIdx; returns null for non-school days
+        const repInfo = resolveReplacementDayInfo(cellDate, replacementDays, weekObj);
+        const targetDayIdx = repInfo ? repInfo.targetDayIdx : dayIndex;
 
         if (cellDate) {
           // NEW: Use optimized scheduleLookupData from backend if available
           let effectiveSlots = [];
           if (scheduleLookupData) {
-            effectiveSlots = getEffectiveSlotsForTeacherDate(cellDate, scheduleLookupData);
+            effectiveSlots = getEffectiveSlotsForTeacherDate(cellDate, scheduleLookupData, weekObj);
           } else if (scheduleLookup.length > 0) {
             // FALLBACK: Use old scheduleLookup logic if scheduleLookupData not available (backward compat)
             const activeSched = scheduleLookup.find(s => cellDate >= s.start && cellDate <= s.end);
             if (activeSched) {
-              const slots = activeSched.slots[dayIndex] || [];  // Use dayIndex for slots
+              const slots = activeSched.slots[targetDayIdx] || [];  // Use targetDayIdx for slots
               effectiveSlots.push(...slots);
             }
           }
@@ -3291,6 +4086,8 @@
                   status: 'MISSING',
                   type: 'missing',
                   scheduleName: slot.scheduleName || (slot.id ? jadualSlotMap[slot.id] : '') || '',
+                  isReplacement: !!repInfo,
+                  replacementDayName: repInfo ? repInfo.originalDayName : ''
                 });
               }
             }
@@ -3300,14 +4097,18 @@
         const allItems = [...filteredExisting, ...missingCards];
         if (allItems.length === 0) {
           if (holidayDescription) {
-            return html`<div className="w-full max-w-full min-h-[3.75rem] bg-amber-50/70 rounded border border-dashed border-amber-200 flex items-center justify-center p-2 text-center overflow-hidden">
-              <div className="space-y-1 w-full min-w-0">
-                <div className="text-[.5rem] font-black uppercase tracking-[0.12em] text-amber-700/80">Keterangan Cuti</div>
-                <div className="text-[.625rem] font-bold leading-snug text-amber-900 break-words whitespace-normal">${holidayDescription}</div>
+            const formattedHolidayDate = cellDateYmd ? formatDisplayDate(cellDateYmd, false) : '';
+            return html`<div className="holiday-card-box w-full max-w-full min-h-[3.75rem] rounded-lg border flex items-center justify-center p-2 text-center overflow-hidden">
+              <div className="space-y-1.5 w-full min-w-0">
+                <div className="flex items-center justify-center gap-1.5 flex-wrap">
+                  <span className="holiday-card-badge-label text-[.5rem] font-black uppercase tracking-[0.12em]">Keterangan Cuti</span>
+                  ${formattedHolidayDate && html`<span className="holiday-card-date-pill text-[.5625rem] font-bold px-1 rounded shadow-xs">${formattedHolidayDate}</span>`}
+                </div>
+                <div className="holiday-card-desc text-[.625rem] font-bold leading-snug break-words whitespace-normal">${holidayDescription}</div>
               </div>
             </div>`;
           }
-          return html`<div className="h-full min-h-[3.75rem] bg-gray-50/30 rounded border border-dashed border-gray-200 flex items-center justify-center"><span className="text-[.625rem] text-gray-300">-</span></div>`;
+          return html`<div className="empty-cell-box h-full min-h-[3.75rem] rounded border flex items-center justify-center"><span className="text-[.625rem] opacity-75">-</span></div>`;
         }
 
         return html`<div className="flex flex-col gap-2">
@@ -3318,10 +4119,15 @@
                   <${IconConstruction} className="text-gray-400 flex-shrink-0 pt-0.5 self-start" size=${14} />
                   <div className="flex-1 min-w-0">
                     <div className="text-[.6875rem] font-bold text-gray-500 truncate">${rph.subject}</div>
-                    <div className="mt-1 flex items-center justify-between gap-1">
-                      <span className="text-[.5625rem] font-bold text-gray-400 bg-white/40 px-1 rounded border border-gray-300/50">
+                    <div className="mt-1 flex items-center justify-between gap-1 flex-wrap">
+                      <span className="rph-card-date-pill text-[.5625rem] font-bold px-1.5 py-0.5 rounded border leading-none inline-flex items-center">
                         ${rph.date ? formatDisplayDate(rph.date, false) : ''}
                       </span>
+                      ${repInfo && html`
+                        <span className="text-[.5625rem] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-300 leading-none inline-flex items-center">
+                          Hari Ganti (Jadual ${repInfo.originalDayName})
+                        </span>
+                      `}
                       <div className="text-[.5625rem] font-medium truncate text-gray-400">${rph.className}</div>
                     </div>
                   </div>
@@ -3329,11 +4135,11 @@
                     <button
                       type="button"
                       onClick=${(e) => {
-                        e.stopPropagation();
-                        const schedName = rph.scheduleName || (rph.id ? jadualSlotMap[rph.id] : '') || '';
-                        const targetUrl = buildEntriUrl(weekObj.value, rph.subject, rph.className, schedName, rph.date || '');
-                        window.open(targetUrl, '_blank');
-                      }}
+                e.stopPropagation();
+                const schedName = rph.scheduleName || (rph.id ? jadualSlotMap[rph.id] : '') || '';
+                const targetUrl = buildEntriUrl(weekObj.value, rph.subject, rph.className, schedName, rph.date || '', activeSesi);
+                window.open(targetUrl, '_blank');
+              }}
                       title="Tulis RPH di halaman nizom Penulisan (Tetingkap Baharu)"
                       className="p-1 rounded-md bg-amber-500 hover:bg-amber-400 text-white shadow-sm hover:shadow transition-all active:scale-95 cursor-pointer flex items-center justify-center border border-amber-600/30"
                     >
@@ -3355,25 +4161,30 @@
                 </div>
                 <div className="flex-1 text-left min-w-0">
                   <div className="text-[.6875rem] font-black leading-tight opacity-90 break-words">${rph.subject}</div>
-                  <div className="mt-1 flex items-center justify-between gap-1">
-                    <span className="text-[.5625rem] font-bold opacity-60 bg-white/40 px-1 rounded border border-white/20">
+                  <div className="mt-1 flex items-center justify-between gap-1 flex-wrap">
+                    <span className="rph-card-date-pill text-[.5625rem] font-bold px-1.5 py-0.5 rounded border leading-none inline-flex items-center">
                       ${rph.date ? formatDisplayDate(rph.date, false) : ''}
                     </span>
+                    ${repInfo && html`
+                      <span className="text-[.5625rem] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-300 leading-none inline-flex items-center">
+                        Hari Ganti (Jadual ${repInfo.originalDayName})
+                      </span>
+                    `}
                     <div className="text-[.625rem] font-medium truncate opacity-75">${rph.className}</div>
                   </div>
                 </div>
                 <div className="flex-shrink-0 self-start">
                   ${isDone ? (
-                    rph.verified && html`<${IconCheck} size=${16} className="text-blue-600 drop-shadow-sm" />`
-                  ) : html`
+              rph.verified && html`<${IconCheck} size=${16} className="text-blue-600 drop-shadow-sm" />`
+            ) : html`
                     <button
                       type="button"
                       onClick=${(e) => {
-                        e.stopPropagation();
-                        const schedName = rph.scheduleName || (rph.id_jadual ? jadualSlotMap[rph.id_jadual] : '') || '';
-                        const targetUrl = buildEntriUrl(weekObj.value, rph.subject, rph.className, schedName, rph.date || '');
-                        window.open(targetUrl, '_blank');
-                      }}
+                e.stopPropagation();
+                const schedName = rph.scheduleName || (rph.id_jadual ? jadualSlotMap[rph.id_jadual] : '') || '';
+                const targetUrl = buildEntriUrl(weekObj.value, rph.subject, rph.className, schedName, rph.date || '');
+                window.open(targetUrl, '_blank');
+              }}
                       title="Tulis / Sunting RPH di halaman nizom Penulisan (Tetingkap Baharu)"
                       className="p-1 rounded-md bg-amber-500 hover:bg-amber-400 text-white shadow-sm hover:shadow transition-all active:scale-95 cursor-pointer flex items-center justify-center border border-amber-600/30"
                     >
@@ -3393,6 +4204,7 @@
         if (!currentWeekObj) return;
 
         const weekLabel = currentWeekObj.value.replace('week-', 'M');
+        const weekNum = currentWeekObj.value.replace('week-', 'Minggu ');
         let dateRange = "Minggu Ini";
         if (currentWeekObj.label) {
           const parts = currentWeekObj.label.split(':');
@@ -3405,17 +4217,51 @@
           [0, 1, 2, 3, 4, 5, 6].forEach(dIdx => { if (teacherRPHData[dIdx]) flatRPH.push(...teacherRPHData[dIdx]); });
         }
 
-        const cacheKey = `rph_doc_${teacher.id || 'me'}_${currentWeekObj.value}`;
+        const targetSesi = activeSesiRef.current || activeSesi || '';
+        const expectedDocName = `${targetSesi ? targetSesi + '_' : ''}RPH ${weekNum} - ${teacher.nama_guru || teacher.name || 'Guru'}`;
+        const cacheKey = `nRPH_GDocs_${targetSesi || 'default'}_${teacher.id || 'me'}_${currentWeekObj.value}`;
         const cached = getWithExpiry(cacheKey);
 
         if (!forceRetry && cached && cached.url) {
-          setProcessingModalData({ status: 'loading', teacher: teacher, weekObj: currentWeekObj, mode: mode });
+          setProcessingModalData({
+            status: 'loading',
+            teacher: teacher,
+            weekObj: currentWeekObj,
+            mode: mode,
+            sesi: targetSesi,
+            url: cached.url,
+            id: cached.id,
+            name: cached.name || expectedDocName
+          });
+
+          if (!window.google || !window.google.script) {
+            setTimeout(() => {
+              setProcessingModalData(prev => prev ? {
+                ...prev,
+                status: 'success',
+                url: cached.url,
+                id: cached.id,
+                name: cached.name || expectedDocName
+              } : null);
+            }, 400);
+            return;
+          }
+
           google.script.run
             .withSuccessHandler((res) => {
               if (res && res.exists) {
-                setProcessingModalData({ status: 'success', url: cached.url, id: cached.id, name: cached.name, teacher: teacher, weekObj: currentWeekObj, mode: mode });
+                setProcessingModalData(prev => {
+                  if (!prev) return null;
+                  return {
+                    ...prev,
+                    status: 'success',
+                    url: cached.url,
+                    id: cached.id,
+                    name: cached.name || expectedDocName
+                  };
+                });
               } else if (res && res.error) {
-                setProcessingModalData({ status: 'error', message: res.error, teacher: teacher, weekObj: currentWeekObj, mode: mode });
+                setProcessingModalData(prev => prev ? { ...prev, status: 'error', message: res.error } : null);
               } else {
                 localStorage.removeItem(cacheKey);
                 handleProcessRPH(teacher, currentWeekObj, true, mode);
@@ -3430,7 +4276,37 @@
           return;
         }
 
-        setProcessingModalData({ status: 'loading', teacher: teacher, weekObj: currentWeekObj, mode: mode });
+        setProcessingModalData({
+          status: 'loading',
+          teacher: teacher,
+          weekObj: currentWeekObj,
+          mode: mode,
+          sesi: targetSesi,
+          name: expectedDocName
+        });
+
+        if (!window.google || !window.google.script) {
+          setTimeout(() => {
+            const mockRes = { success: true, url: 'https://docs.google.com/document/d/mock-doc-id', id: 'mock-doc-id', name: expectedDocName };
+            setWithExpiry(cacheKey, mockRes, 3600);
+            setProcessingModalData(prev => {
+              if (!prev) {
+                fireOverlaySafeSwal({
+                  icon: 'success',
+                  title: 'Dokumen Siap Dijana',
+                  text: `Dokumen ${expectedDocName} telah siap di latar belakang.`,
+                  toast: true,
+                  position: 'top-end',
+                  showConfirmButton: false,
+                  timer: 4500
+                });
+                return null;
+              }
+              return { ...prev, status: 'success', url: mockRes.url, id: mockRes.id, name: mockRes.name };
+            });
+          }, 1200);
+          return;
+        }
 
         google.script.run
           .withSuccessHandler((res) => {
@@ -3438,34 +4314,56 @@
             if (!res || (res.success === false)) {
               const errMsg = res?.message || res?.error || 'Gagal menjana dokumen.';
               console.warn('apiGenerateRphDoc: Backend error:', errMsg);
-              setProcessingModalData({ status: 'error', message: errMsg, teacher: teacher, weekObj: currentWeekObj, mode: mode });
+              setProcessingModalData(prev => prev ? { ...prev, status: 'error', message: errMsg } : null);
               return;
             }
 
             if (res && res.success) {
-              setWithExpiry(cacheKey, { url: res.url, id: res.id, name: res.name }, 3600);
-              setProcessingModalData({ status: 'success', url: res.url, id: res.id, name: res.name, teacher: teacher, weekObj: currentWeekObj, mode: mode });
+              const finalDoc = { url: res.url, id: res.id, name: res.name || expectedDocName };
+              setWithExpiry(cacheKey, finalDoc, 3600);
+              setProcessingModalData(prev => {
+                if (!prev) {
+                  fireOverlaySafeSwal({
+                    icon: 'success',
+                    title: 'Dokumen Siap Dijana',
+                    text: `Dokumen ${finalDoc.name} telah siap dijana di latar belakang.`,
+                    toast: true,
+                    position: 'top-end',
+                    showConfirmButton: false,
+                    timer: 5000
+                  });
+                  return null;
+                }
+                return {
+                  ...prev,
+                  status: 'success',
+                  url: finalDoc.url,
+                  id: finalDoc.id,
+                  name: finalDoc.name
+                };
+              });
             } else if (res && res.error) {
-              setProcessingModalData({ status: 'error', message: res.error || res.message, teacher: teacher, weekObj: currentWeekObj, mode: mode });
+              setProcessingModalData(prev => prev ? { ...prev, status: 'error', message: res.error || res.message } : null);
             }
           })
           .withFailureHandler((err) => {
             const errMsg = (err && err.message) ? String(err.message) : String(err) || 'Ralat rangkaian';
             console.error('apiGenerateRphDoc failed:', errMsg, err);
-            setProcessingModalData({ status: 'error', message: errMsg, teacher: teacher, weekObj: currentWeekObj, mode: mode });
+            setProcessingModalData(prev => prev ? { ...prev, status: 'error', message: errMsg } : null);
           })
           .apiGenerateRphDoc(JSON.stringify({
             teacherEmail: teacher.emel_guru || teacher.email,
             weekLabel: weekLabel,
             weekDateRange: dateRange,
             teacherName: teacher.nama_guru || teacher.name,
-            rphList: flatRPH
-          }));
+            rphList: flatRPH,
+            sesi: targetSesi
+          }), targetSesi);
       };
 
       const renderRows = useMemo(() => {
         if (isLoading) {
-          return html`<tr><td colSpan="7" className="p-12 text-center text-indigo-600 font-medium">
+          return html`<tr><td colSpan=${DAYS.length + 2} className="p-12 text-center text-indigo-600 font-medium">
             <div className="flex items-center justify-center gap-2">
               <span className="animate-spin inline-block">⏳</span> Memuatkan rekod RPH...
             </div>
@@ -3473,7 +4371,7 @@
         }
 
         if (!weeks || weeks.length === 0) {
-          return html`<tr><td colSpan="7" className="p-4 text-center text-gray-500">Tiada data minggu untuk dipaparkan.</td></tr>`;
+          return html`<tr><td colSpan=${DAYS.length + 2} className="p-4 text-center text-gray-500">Tiada data minggu untuk dipaparkan.</td></tr>`;
         }
 
         return weeks.map((week, wIdx) => {
@@ -3488,15 +4386,17 @@
             const cellDate = getWeekDate(week, dy, indexInWeek);
             if (cellDate) {
               let effectiveSlots = [];
+              const repInfo = resolveReplacementDayInfo(cellDate, replacementDays, week);
+              const targetDayIdx = repInfo ? repInfo.targetDayIdx : dy;
 
               if (scheduleLookupData) {
                 // Use optimized backend data
-                effectiveSlots = getEffectiveSlotsForTeacherDate(cellDate, scheduleLookupData);
+                effectiveSlots = getEffectiveSlotsForTeacherDate(cellDate, scheduleLookupData, week);
               } else if (scheduleLookup.length > 0) {
                 // Fallback: Use old logic with corrected dayIndex
                 const activeSched = scheduleLookup.find(s => cellDate >= s.start && cellDate <= s.end);
                 if (activeSched) {
-                  const slots = activeSched.slots[dy] || [];  // Use dy (dayIndex) for slots
+                  const slots = activeSched.slots[targetDayIdx] || [];  // Use targetDayIdx for slots
                   effectiveSlots.push(...slots);
                 }
               }
@@ -3527,7 +4427,8 @@
           });
 
           const isCurrent = week.value === realCurrentWeek;
-          const latestSyncDate = latestTarikhHantarByWeek[week.value] || null;
+          const rawSyncDate = latestTarikhHantarByWeek[week.value] || (syncTimestamps[week.value] ? (new Date(syncTimestamps[week.value])) : null) || null;
+          const latestSyncDate = (rawSyncDate && !isNaN(rawSyncDate.getTime())) ? rawSyncDate : null;
           const hasSyncIndicator = !!latestSyncDate || !!syncRequestedWeeks[week.value] || !!pendingSyncWeeks[week.value];
 
           return html`<tr key=${week.value} className=${`transition-colors ${isCurrent ? 'bg-pink-50/30' : 'hover:bg-gray-50/50'}`}>
@@ -3544,18 +4445,18 @@
               </div>
             </div>
             ${done > 0 && html`<div className="flex flex-col gap-1 mt-3">
-                      <button
-                        title=${syncingWeeks[week.value] ? 'Proses penyelarasan sedang berjalan...' : 'Hantar RPH Minggu Ini'}
+                      ${!isArchived && html`<button
+                        title=${syncingWeeks[week.value] ? 'Proses penghantaran sedang berjalan...' : 'Hantar RPH Minggu Ini'}
                         onClick=${(e) => { e.stopPropagation(); handleSyncRPH(week); }}
                         disabled=${syncingWeeks[week.value]}
-                        className=${`w-full py-1.5 border rounded text-[.5625rem] font-black text-white transition-all flex items-center justify-center gap-1 shadow-sm ${syncingWeeks[week.value] ? 'bg-gray-400 border-gray-400 cursor-not-allowed' : hasSyncIndicator ? 'bg-green-600 border-green-600 hover:brightness-110' : 'bg-fuchsia-600 border-fuchsia-600 hover:brightness-110'}`}
+                        className=${`w-full py-1.5 border rounded text-[.5625rem] font-black text-white transition-all flex items-center justify-center gap-1 shadow-sm ${syncingWeeks[week.value] ? 'bg-amber-600 border-amber-600 cursor-not-allowed opacity-90' : hasSyncIndicator ? 'bg-green-600 border-green-600 hover:brightness-110' : 'bg-fuchsia-600 border-fuchsia-600 hover:brightness-110'}`}
                       >
                         ${syncingWeeks[week.value] ?
-                html`<${React.Fragment}><div className="w-3 h-3 border-2 border-white/30 border-t-white rounded-full animate-spin"></div> <span className="sm:hidden">Proses...</span><span className="hidden sm:inline">Proses berjalan...</span></${React.Fragment}>`
+                html`<${React.Fragment}><div className="w-3 h-3 border-2 border-white/30 border-t-white rounded-full animate-spin"></div> <span className="sm:hidden">Menghantar...</span><span className="hidden sm:inline">Menghantar RPH...</span></${React.Fragment}>`
                 :
                 html`<${React.Fragment}><${IconPaperJet} size=${11} className="text-white drop-shadow-sm" /><span className="sm:hidden"> Hantar</span><span className="hidden sm:inline"> Hantar RPH Minggu Ini</span></${React.Fragment}>`}
-                      </button>
-                      ${latestSyncDate && html`<div className="text-[.5rem] text-gray-400 text-center mt-1 font-bold animate-fadeIn">
+                      </button>`}
+                      ${latestSyncDate && html`<div className="text-[.5rem] text-gray-500 text-center mt-1 font-bold animate-fadeIn">
                           Penyelarasan: ${(() => {
                   const d = latestSyncDate;
                   const hours = d.getHours();
@@ -3574,13 +4475,13 @@
                           </div>
                         </div>
                         <div className="col-span-1 flex flex-col gap-1 h-full">
-                          <button
+                          ${!isArchived && html`<button
                             title="Hantar RPH Minggu Ini melalui emel"
                             onClick=${(e) => { e.stopPropagation(); handleProcessRPH({ id: 'me', emel_guru: userData?.emel_guru, nama_guru: userData?.nama_guru }, week, false, 'send'); }}
                             className="flex-1 bg-white border border-gray-200 rounded text-gray-600 hover:text-blue-600 hover:border-blue-200 transition-all flex items-center justify-center shadow-xs cursor-pointer py-1"
                           >
                             <${IconMail} size=${13} />
-                          </button>
+                          </button>`}
                           <button
                             title="Muat Turun RPH Minggu Ini"
                             onClick=${(e) => { e.stopPropagation(); handleProcessRPH({ id: 'me', emel_guru: userData?.emel_guru, nama_guru: userData?.nama_guru }, week); }}
@@ -3621,7 +4522,7 @@
       </td>
             </tr>`;
         });
-      }, [isLoading, rphData, weeks, realCurrentWeek, filterSubject, filterForm, filterSchedule, syncingWeeks, syncRequestedWeeks, pendingSyncWeeks, latestTarikhHantarByWeek, scheduleLookup, scheduleLookupData, holidayDescriptions, jadualSlotMap]);
+      }, [isLoading, isArchived, activeSesi, rphData, weeks, realCurrentWeek, filterSubject, filterForm, filterSchedule, syncingWeeks, syncRequestedWeeks, pendingSyncWeeks, syncTimestamps, latestTarikhHantarByWeek, scheduleLookup, scheduleLookupData, holidayDescriptions, jadualSlotMap, DAYS, replacementDays]);
 
 
       const [showModuleMenu, setShowModuleMenu] = useState(false);
@@ -3663,6 +4564,8 @@
               dayIndex=${modalData.dayIndex}
               jadualSlotMap=${jadualSlotMap}
               userData=${userData}
+              activeSesi=${activeSesi}
+              isArchived=${isArchived}
               onClose=${() => setModalData(null)}
               onVerify=${handleVerifyFromModal}
               onDeleteSuccess=${handleDeleteRphSuccess}
@@ -3684,6 +4587,7 @@
         schoolName: NAMA_SEKOLAH,
         currentPage: 'rekod',
         userData,
+        activeSesi,
         menuOpen: showModuleMenu,
         setMenuOpen: setShowModuleMenu,
         menuRef: moduleMenuWrapperRef,
@@ -3692,17 +4596,29 @@
         subtitleClassName: 'text-[10px] text-gray-500 font-medium'
       }) : html`<div className="flex items-center gap-2 font-black text-gray-800 text-lg">${NAMA_SEKOLAH || 'nizom RPH'}</div>`}
 
-            <div className="flex flex-1 items-center justify-end gap-3 self-end sm:self-auto">
+            <div className="flex flex-1 items-center justify-end gap-2 self-end sm:self-auto">
+              <${SessionSwitcher}
+                activeSesi=${activeSesi}
+                sesiSemasa=${sesiSemasa}
+                senaraiSesi=${senaraiSesi}
+                sesiMetaMap=${sesiMetaMap}
+                loading=${sesiSwitching}
+                onSelectSession=${handleSwitchSession}
+              />
 
               <div
-                className="flex items-center gap-2 pl-1 sm:pl-3 ml-0 sm:ml-1 border-l border-gray-300 sm:border-none bg-gray-100 p-1 rounded-lg hover:bg-gray-200 transition-colors">
+                className="user-profile-pill flex items-center gap-2.5 pl-2 sm:pl-3 p-1 rounded-xl select-none">
                 <div className="text-right hidden sm:block">
-                  <p className="text-xs font-bold text-gray-900 leading-none">${userData?.nama_guru || '...'}</p>
-                  <p className="text-[.625rem] text-gray-500 font-medium leading-none mt-0.5">${userData?.jawatan || '...'}</p>
+                  <p className="profile-user-name text-xs font-bold leading-none">${userData?.nama_guru || '...'}</p>
+                  <p className="profile-user-role text-[10px] font-medium leading-none mt-0.5">${userData?.jawatan || 'Guru Mata Pelajaran'}</p>
                 </div>
                 <div
-                  onClick=${() => { try { window.top.location.href = APP_URL + '?page=profil'; } catch (e) { window.location.href = APP_URL + '?page=profil'; } }} title="Profil Guru"
-                  className="h-9 w-9 bg-white rounded-full flex items-center justify-center border border-gray-200 text-gray-600 overflow-hidden cursor-pointer">
+                  title="Buka Profil Guru"
+                  onClick=${() => {
+                    const profilUrl = SESSION_UTILS.buildSesiUrl ? SESSION_UTILS.buildSesiUrl(`${APP_URL}?page=profil`, {}, activeSesi) : `${APP_URL}?page=profil${activeSesi ? '&sesi=' + encodeURIComponent(activeSesi) : ''}`;
+                    try { window.top.location.href = profilUrl; } catch (e) { window.location.href = profilUrl; }
+                  }}
+                  className="profile-avatar-box h-9 w-9 rounded-full flex items-center justify-center overflow-hidden flex-shrink-0 cursor-pointer">
                   ${displayPhotoUrl ?
           html`<img src=${displayPhotoUrl} alt="User" className="w-full h-full object-cover" />`
           :
@@ -3734,7 +4650,7 @@
                 <span className="text-xl font-black text-indigo-700 font-calibri leading-none">${totalCompleted}</span>
               </div>
 
-              ${orphanedCount > 0 && html`
+              ${orphanedCount > 0 && !isArchived && html`
                 <button
                   onClick=${openOrphanedEntriesModal}
                   disabled=${isBadgeLoading}
@@ -3755,6 +4671,12 @@
           </div>
 
         </div>
+        <${SessionReadOnlyBanner}
+          activeSesi=${activeSesi}
+          isArchived=${isArchived}
+          sesiSemasa=${sesiSemasa}
+          onSwitchToCurrent=${handleSwitchSession}
+        />
       </header>
 
           ${isOrphanedModalOpen && html`<${OrphanedEntriesModal}
@@ -3790,11 +4712,21 @@
 
 
                 ${DAYS.map((day, idx) => {
+            const repFound = (Array.isArray(replacementDays) && replacementDays.some(r => r && r.actualDayIdx === day.idx)) ||
+              (Array.isArray(weeks) && weeks.some(w => {
+                const days = Array.isArray(w.daysInWeek) ? w.daysInWeek : (Array.isArray(w.days) ? w.days : []);
+                return days.some(d => d && d.dayIdx === day.idx && (d.isReplacement || d.originalDate));
+              }));
             return html`<th key=${idx} className="sticky-header sticky top-0 z-30 bg-gray-50 border-r border-b border-gray-300 p-2 min-w-[13.75rem] w-[13.75rem] max-w-[16rem]">
-                          <div className="flex flex-col items-center justify-center">
-                            <span className="text-xs font-black text-gray-800 uppercase tracking-widest">${day.name}</span>
-                          </div>
-                        </th>`;
+                                <div className="flex flex-col items-center justify-center">
+                                  <span className="text-xs font-black text-gray-800 uppercase tracking-widest">${day.name}</span>
+                                  ${repFound && html`
+                                    <span className="mt-1 px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-100 text-amber-800 border border-amber-300 leading-tight">
+                                      Hari Ganti
+                                    </span>
+                                  `}
+                                </div>
+                              </th>`;
           })}
 
                 <th className="sticky-header sticky top-0 z-30 bg-gray-50 border-b border-gray-300 p-2 w-40">

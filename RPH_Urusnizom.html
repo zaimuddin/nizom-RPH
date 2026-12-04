@@ -65,12 +65,40 @@
     .checkbox-wrapper input:checked+div svg {
       display: block;
     }
+
+    /* Cropper.js Stage for School Logo */
+    .school-logo-crop-stage {
+      height: min(60vh, 460px);
+    }
+
+    .school-logo-crop-stage cropper-canvas {
+      width: 100% !important;
+      height: 100% !important;
+      max-width: none !important;
+      max-height: none !important;
+      display: block !important;
+    }
+
+    .school-logo-crop-stage cropper-image {
+      max-width: none !important;
+      max-height: none !important;
+    }
   </style>
 </head>
 
 <body class="page-rph page-urusnizom nizom-theme-scope" data-nizom-page="urusnizom">
   <!-- Hidden div for safe server-to-client data injection -->
-  <div id="app-config" data-app-url="<?= appUrl ?>" data-nama-sekolah="<?= namaSekolah ?>" style="display:none;"></div>
+  <div
+    id="app-config"
+    data-app-url="<?= appUrl ?>"
+    data-nama-sekolah="<?= namaSekolah ?>"
+    data-active-sesi="<?= typeof activeSesi !== 'undefined' ? activeSesi : '' ?>"
+    data-sesi-semasa="<?= typeof sesiSemasa !== 'undefined' ? sesiSemasa : '' ?>"
+    data-senarai-sesi="<?= encodeURIComponent(typeof senaraiSesiJson !== 'undefined' ? senaraiSesiJson : '[]') ?>"
+    data-sesi-meta-map="<?= encodeURIComponent(typeof sesiMetaMapJson !== 'undefined' ? sesiMetaMapJson : '{}') ?>"
+    data-id-foto="<?= typeof idFoto !== 'undefined' ? idFoto : '' ?>"
+    style="display:none;"
+  ></div>
 
   <?!= include('SharedThemeRuntime'); ?>
   <?!= include('SharedErrorHandler'); ?>
@@ -107,13 +135,34 @@
         `;
       }
     } else {
-      const { useState, useEffect, useMemo, useRef } = React;
+      const { useState, useEffect, useMemo, useRef, useReducer, useCallback } = React;
       const html = htm.bind(React.createElement);
 
       // Read safe server values from data attributes and window global
       const appConfig = document.getElementById('app-config');
       const APP_URL = appConfig.getAttribute('data-app-url') || '#';
       const NAMA_SEKOLAH = appConfig.getAttribute('data-nama-sekolah') || '';
+
+      const parseJsonAttr = (el, attrName, fallback) => {
+        try {
+          const raw = el ? el.getAttribute(attrName) : '';
+          if (!raw) return fallback;
+          return JSON.parse(decodeURIComponent(raw));
+        } catch (e) {
+          return fallback;
+        }
+      };
+
+      const INITIAL_SESI_CFG = (() => {
+        const activeSesi = (appConfig && appConfig.getAttribute('data-active-sesi')) || '';
+        const sesiSemasa = (appConfig && appConfig.getAttribute('data-sesi-semasa')) || '';
+        const senaraiSesi = parseJsonAttr(appConfig, 'data-senarai-sesi', []);
+        return {
+          selectedAdminSesi: activeSesi || sesiSemasa || (Array.isArray(senaraiSesi) && senaraiSesi[0]) || '',
+          sesiSemasa: sesiSemasa || '',
+          senaraiSesi: Array.isArray(senaraiSesi) ? senaraiSesi : [],
+        };
+      })();
 
       // Read user data from window global (safer for JSON)
       let USER_DATA = {};
@@ -372,6 +421,12 @@
         return html`
         <div className="flex border-b border-slate-200 mb-6 overflow-x-auto">
           <button
+            onClick=${() => setActiveTab('sessions')}
+            className=${`px-6 py-3 text-sm font-medium flex items-center gap-2 transition-colors border-b-2 whitespace-nowrap ${activeTab === 'sessions' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-slate-500 hover:text-slate-700'}`}>
+            <${Icons.Calendar} />
+            Pengurusan Sesi/Tahun
+          </button>
+          <button
             onClick=${() => setActiveTab('teachers')}
             className=${`px-6 py-3 text-sm font-medium flex items-center gap-2 transition-colors border-b-2 whitespace-nowrap ${activeTab === 'teachers' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-slate-500 hover:text-slate-700'}`}>
             <${Icons.Users} />
@@ -381,13 +436,7 @@
             onClick=${() => setActiveTab('school')}
             className=${`px-6 py-3 text-sm font-medium flex items-center gap-2 transition-colors border-b-2 whitespace-nowrap ${activeTab === 'school' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-slate-500 hover:text-slate-700'}`}>
             <${Icons.School} />
-            Maklumat Sekolah
-          </button>
-          <button
-            onClick=${() => setActiveTab('holidays')}
-            className=${`px-6 py-3 text-sm font-medium flex items-center gap-2 transition-colors border-b-2 whitespace-nowrap ${activeTab === 'holidays' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-slate-500 hover:text-slate-700'}`}>
-            <${Icons.Calendar} />
-            Cuti Persekolahan
+            Tetapan Sistem
           </button>
           <button
             onClick=${() => setActiveTab('ai')}
@@ -405,7 +454,29 @@
       `;
       }
 
+      function SessionSelectorBar({ selectedAdminSesi, sessions = [], onSelectAdminSesi, label = 'Sesi Diurus:' }) {
+        return html`
+          <div className="flex flex-wrap items-center gap-2 bg-indigo-50/70 border border-indigo-200 rounded-xl px-3.5 py-2">
+            <span className="text-xs font-bold text-indigo-800 uppercase tracking-wide">${label}</span>
+            <select
+              value=${selectedAdminSesi || ''}
+              onChange=${(e) => onSelectAdminSesi && onSelectAdminSesi(e.target.value)}
+              className="px-3 py-1.5 rounded-lg border border-indigo-300 bg-white text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            >
+              ${(sessions && sessions.length > 0 ? sessions : [{ sesi: selectedAdminSesi || '-' }]).map((s) => html`
+                <option key=${s.sesi} value=${s.sesi}>
+                  RPH-${s.sesi}${s.isDefault ? ' (Semasa)' : ''}${s.status_sesi === 'arkib' ? ' [Arkib]' : ''}
+                </option>
+              `)}
+            </select>
+          </div>
+        `;
+      }
+
       function DiagnosticsPanel({
+        selectedAdminSesi,
+        sessions = [],
+        onSelectAdminSesi,
         ownerRelayDebugEnabled,
         ownerRelayLoading,
         maintenanceLoadingKey,
@@ -414,14 +485,24 @@
         handleOwnerRelayStatusCheck,
         handleRuntimeMaintenance,
         handleBatchSyncAllTeachers,
+        onScanGsGuru,
+        onAuditPermissions,
+        onAuditPrivateSheets,
       }) {
         return html`
         <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-8 animate-fade-in max-w-4xl mx-auto">
-          <div className="flex flex-col gap-2 mb-6">
-            <h3 className="text-lg font-bold text-slate-800">Owner Relay</h3>
-            <p className="text-sm text-slate-500">
-              Kawalan ini khusus untuk semakan status owner relay dan troubleshooting backend yang terkawal.
-            </p>
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
+            <div>
+              <h3 className="text-lg font-bold text-slate-800">Owner Relay & Diagnostik</h3>
+              <p className="text-sm text-slate-500">
+                Kawalan semakan status owner relay, audit kebenaran Drive, dan troubleshooting backend mengikut sesi.
+              </p>
+            </div>
+            <${SessionSelectorBar}
+              selectedAdminSesi=${selectedAdminSesi}
+              sessions=${sessions}
+              onSelectAdminSesi=${onSelectAdminSesi}
+            />
           </div>
 
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -448,14 +529,53 @@
 
           <div className="mt-8 border-t border-slate-200 pt-6">
             <div className="flex flex-col gap-2 mb-4">
-              <h4 className="text-base font-bold text-slate-800">Sync Manual Pasca Redeploy</h4>
+              <h4 className="text-base font-bold text-slate-800">Audit & Penyelarasan Sesi (RPH-${selectedAdminSesi || '-'})</h4>
               <p className="text-sm text-slate-500">
-                Gunakan selepas clasp deploy atau selepas anda mengubah URL deployment manual di MaklumatSekolah.
-                Pastikan MaklumatSekolah B13 hingga B15 telah diisi dengan URL/deployment ID yang betul.
+                Imbas folder sesi untuk mengemaskini <code className="bg-slate-100 px-1 rounded">SenaraiGSGuru</code>, serta audit kebenaran Sheet Sistem/Sesi dan Sheet Persendirian guru.
               </p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <button
+                type="button"
+                onClick=${() => onScanGsGuru && onScanGsGuru(selectedAdminSesi)}
+                disabled=${!selectedAdminSesi}
+                className="px-4 py-3 rounded-xl text-sm font-semibold border border-emerald-300 text-emerald-800 bg-emerald-50 hover:bg-emerald-100 transition-colors disabled:opacity-50">
+                Imbas SenaraiGSGuru (${selectedAdminSesi || '-'})
+              </button>
+              <button
+                type="button"
+                onClick=${() => onAuditPermissions && onAuditPermissions(selectedAdminSesi)}
+                disabled=${!selectedAdminSesi}
+                className="px-4 py-3 rounded-xl text-sm font-semibold border border-purple-300 text-purple-800 bg-purple-50 hover:bg-purple-100 transition-colors disabled:opacity-50">
+                Audit Kebenaran Sistem/Sesi
+              </button>
+              <button
+                type="button"
+                onClick=${() => onAuditPrivateSheets && onAuditPrivateSheets(selectedAdminSesi)}
+                disabled=${!selectedAdminSesi}
+                className="px-4 py-3 rounded-xl text-sm font-semibold border border-amber-300 text-amber-800 bg-amber-50 hover:bg-amber-100 transition-colors disabled:opacity-50">
+                Audit Share Sheet Peribadi
+              </button>
+            </div>
+          </div>
+
+          <div className="mt-8 border-t border-slate-200 pt-6">
+            <div className="flex flex-col gap-2 mb-4">
+              <h4 className="text-base font-bold text-slate-800">Sync Manual Pasca Redeploy</h4>
+              <p className="text-sm text-slate-500">
+                Gunakan selepas clasp deploy atau selepas anda mengubah URL deployment manual dalam tabsheet <code className="bg-slate-100 px-1 rounded">TetapanAsas</code>.
+                Pastikan baris <code className="bg-slate-100 px-1 rounded">deployment_id</code>, <code className="bg-slate-100 px-1 rounded">webapp_url</code> dan <code className="bg-slate-100 px-1 rounded">owner_relay_url</code> telah diisi dengan betul.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <button
+                onClick=${() => handleRuntimeMaintenance('repairPetaSesi')}
+                disabled=${!!maintenanceLoadingKey || !!batchSyncLoadingKey}
+                className="px-4 py-3 rounded-xl text-sm font-semibold border border-teal-300 text-teal-800 bg-teal-50 hover:bg-teal-100 transition-colors disabled:opacity-60 disabled:cursor-not-allowed">
+                ${maintenanceLoadingKey === 'repairPetaSesi' ? 'Mengimbas...' : 'Imbas & Pulih peta_sesi'}
+              </button>
               <button
                 onClick=${() => handleRuntimeMaintenance('syncDeployment')}
                 disabled=${!!maintenanceLoadingKey || !!batchSyncLoadingKey}
@@ -479,41 +599,41 @@
 
           <div className="mt-8 border-t border-slate-200 pt-6">
             <div className="flex flex-col gap-2 mb-4">
-              <h4 className="text-base font-bold text-slate-800">Sync Manual Semua Guru</h4>
+              <h4 className="text-base font-bold text-slate-800">Sync Manual Semua Guru (Sesi RPH-${selectedAdminSesi || '-'})</h4>
               <p className="text-sm text-slate-500">
-                Sinkronkan data Jadual atau RPH untuk SEMUA guru sekaligus dari private sheets mereka ke Master Sheet.
+                Sinkronkan data Jadual atau RPH untuk SEMUA guru sekaligus dari Sheet Persendirian sesi <strong>RPH-${selectedAdminSesi || '-'}</strong> ke Sheet Sesi <code className="bg-slate-100 px-1 rounded">RPH-${selectedAdminSesi || '-'}</code>.
                 <br />
                 <strong>Kes Penggunaan:</strong> Selepas incident, selepas batch deployment, atau untuk reconciliation berkala.
                 <br />
-                <strong>Catatan:</strong> Jika anda hanya perlu sync seorang guru tertentu, gunakan butang Sync di dalam bahagian "Pengurusan Guru" di tab atas.
+                <strong>Catatan:</strong> Jika anda hanya perlu sync seorang guru tertentu, gunakan butang Sync di dalam bahagian "Pengurusan Guru".
                 <br />
-                ⚠️ <strong>Hanya satu proses boleh berjalan pada satu-satu masa</strong> - tunggu hingga selesai sebelum memulai proses lain.
+                ⚠️ <strong>Hanya satu proses boleh berjalan pada satu-satu masa</strong> - tunggu hingga selesai sebelum memulakan proses lain.
               </p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <button
-                onClick=${() => handleBatchSyncAllTeachers('jadual')}
-                disabled=${!!batchSyncLoadingKey || !!maintenanceLoadingKey}
+                onClick=${() => handleBatchSyncAllTeachers('jadual', selectedAdminSesi)}
+                disabled=${!!batchSyncLoadingKey || !!maintenanceLoadingKey || !selectedAdminSesi}
                 className="px-4 py-3 rounded-xl text-sm font-semibold border border-blue-300 text-blue-700 bg-blue-50 hover:bg-blue-100 transition-colors disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2">
                 ${batchSyncLoadingKey === 'jadual' ? html`
                   <div className="animate-spin h-4 w-4 border-2 border-blue-700 border-t-transparent rounded-full"></div>
                   <span>Menyelaraskan Jadual...</span>
                 ` : html`
                   <${Icons.Sync} />
-                  <span>Sync Jadual Semua Guru</span>
+                  <span>Sync Jadual Semua Guru (${selectedAdminSesi || '-'})</span>
                 `}
               </button>
               <button
-                onClick=${() => handleBatchSyncAllTeachers('rph')}
-                disabled=${!!batchSyncLoadingKey || !!maintenanceLoadingKey}
+                onClick=${() => handleBatchSyncAllTeachers('rph', selectedAdminSesi)}
+                disabled=${!!batchSyncLoadingKey || !!maintenanceLoadingKey || !selectedAdminSesi}
                 className="px-4 py-3 rounded-xl text-sm font-semibold border border-purple-300 text-purple-700 bg-purple-50 hover:bg-purple-100 transition-colors disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2">
                 ${batchSyncLoadingKey === 'rph' ? html`
                   <div className="animate-spin h-4 w-4 border-2 border-purple-700 border-t-transparent rounded-full"></div>
                   <span>Menyelaraskan RPH...</span>
                 ` : html`
                   <${Icons.Sync} />
-                  <span>Sync RPH Semua Guru</span>
+                  <span>Sync RPH Semua Guru (${selectedAdminSesi || '-'})</span>
                 `}
               </button>
             </div>
@@ -530,6 +650,7 @@
         const [promptGenerate, setPromptGenerate] = useState('');
         const [promptTranslate, setPromptTranslate] = useState('');
         const [promptMerge, setPromptMerge] = useState('');
+        const [promptPanitia, setPromptPanitia] = useState('');
 
         useEffect(() => {
           loadAISettings();
@@ -548,6 +669,7 @@
               setPromptGenerate('');
               setPromptTranslate('');
               setPromptMerge('');
+              setPromptPanitia('');
               setLoading(false);
               closeLoadingDialog();
             }, 500);
@@ -569,6 +691,7 @@
               setPromptGenerate(aiData.promptGenerate || '');
               setPromptTranslate(aiData.promptTranslate || '');
               setPromptMerge(aiData.promptMerge || '');
+              setPromptPanitia(aiData.promptPanitia || '');
               setLoading(false);
               if (isRefresh) {
                 Toast.fire({ icon: 'success', title: 'Tetapan AI dikemaskini.' });
@@ -593,7 +716,8 @@
             apiKeys: keys,
             promptGenerate: promptGenerate.trim(),
             promptTranslate: promptTranslate.trim(),
-            promptMerge: promptMerge.trim()
+            promptMerge: promptMerge.trim(),
+            promptPanitia: promptPanitia.trim()
           };
 
           confirmAndExecute({
@@ -726,34 +850,47 @@
                 Makluman tambahan ini akan ditambah kepada prompt AI semasa menggabung dan menyusun teks RPH (handleMergeProcess). Biarkan kosong jika tidak memerlukan arahan khusus.
               </p>
             </div>
+
+            <div>
+              <label className="block text-sm font-bold text-slate-700 mb-2">
+                Prompt Tambahan: Penjanaan Perkara RPH Panitia (<code className="text-xs bg-slate-100 px-1 rounded">PANITIA_PROCESS_PERKARA_JSON</code>)
+              </label>
+              <textarea
+                value=${promptPanitia}
+                onChange=${(e) => setPromptPanitia(e.target.value)}
+                placeholder="Contoh: Utamakan standard kandungan & pembelajaran KSSM terkini mengikut bidang..."
+                className="w-full h-32 px-4 py-3 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-amber-500 focus:border-amber-500 shadow-sm resize-vertical"
+              />
+              <p className="text-xs text-slate-500 mt-2">
+                Makluman tambahan ini akan ditambah kepada prompt AI semasa memproses fail DSKP/sumber kepada JSON Perkara RPH dalam modul Panitia.
+              </p>
+            </div>
           </div>
         </div>
       `;
       }
 
-      function HolidayManager() {
+      function HolidayManager({ selectedAdminSesi, sessions = [], onSelectAdminSesi }) {
         const [holidaySets, setHolidaySets] = useState([]);
         const [loading, setLoading] = useState(true);
         const [saving, setSaving] = useState(false);
 
-        useEffect(() => {
-          loadHolidays();
-        }, []);
-
-        const loadHolidays = (isRefresh = false) => {
+        const loadHolidays = useCallback((isRefresh = false, targetSesi = selectedAdminSesi) => {
+          const cleanSesi = String(targetSesi || '').trim();
           setLoading(true);
           if (isRefresh) {
-            showBusyLoading('Menyegar Kalendar Cuti', 'Mengambil senarai cuti terkini daripada Google Sheets...');
+            showBusyLoading('Menyegar Kalendar Cuti', `Mengambil senarai cuti sesi ${cleanSesi || '-'} daripada Google Sheets...`);
           }
 
           if (!window.google || !window.google.script) {
             setTimeout(() => {
+              const mockYr = String(cleanSesi || new Date().getFullYear());
               setHolidaySets([
-                { id: 1, startDate: "2025-02-01", endDate: "2025-02-02", desc: "Tahun Baru Cina", repDate: "" }
+                { id: 1, startDate: `${mockYr}-02-01`, endDate: `${mockYr}-02-02`, desc: 'Tahun Baru Cina', repDate: '' }
               ]);
               setLoading(false);
               closeLoadingDialog();
-            }, 500);
+            }, 400);
             return;
           }
 
@@ -768,12 +905,12 @@
               const holidayData = (response && response.data) || [];
               const mapped = holidayData.map((d, i) => ({ ...d, id: i + 1 }));
               if (mapped.length === 0) {
-                mapped.push({ id: 1, startDate: "", endDate: "", desc: "", repDate: "" });
+                mapped.push({ id: 1, startDate: '', endDate: '', desc: '', repDate: '' });
               }
               setHolidaySets(mapped);
               setLoading(false);
               if (isRefresh) {
-                Toast.fire({ icon: 'success', title: 'Kalendar cuti dikemaskini.' });
+                Toast.fire({ icon: 'success', title: `Kalendar cuti (${cleanSesi}) dikemaskini.` });
               }
             })
             .withFailureHandler(err => {
@@ -781,8 +918,12 @@
               showErrorAlert('Ralat Rangkaian', err.message || 'Gagal memuatkan takwim cuti dari pelayan.');
               setLoading(false);
             })
-            .apiGetCutiList(JSON.stringify(USER_DATA || {}));
-        };
+            .apiGetCutiList(JSON.stringify(USER_DATA || {}), cleanSesi);
+        }, [selectedAdminSesi]);
+
+        useEffect(() => {
+          loadHolidays(false, selectedAdminSesi);
+        }, [selectedAdminSesi, loadHolidays]);
 
         const addSet = () => {
           setHolidaySets(prev => [
@@ -800,24 +941,23 @@
         };
 
         const handleSave = () => {
-          // Validation
           const validSets = holidaySets.filter(s => s.startDate && s.desc);
           if (validSets.length === 0 && holidaySets.length > 0) {
             Toast.fire({ icon: 'warning', title: 'Sila isi Tarikh Mula dan Keterangan Cuti.' });
             return;
           }
 
-          const payload = validSets.map(({ id, ...rest }) => rest);
+          const setsPayload = validSets.map(({ id, ...rest }) => rest);
 
           confirmAndExecute({
-            title: 'Simpan Kalendar Cuti?',
-            text: `Adakah anda pasti untuk menyimpan ${validSets.length} rekod cuti dan mengemaskini takwim persekolahan?`,
+            title: `Simpan Kalendar Cuti (${selectedAdminSesi || '-'})?`,
+            text: `Adakah anda pasti untuk menyimpan ${validSets.length} rekod cuti bagi sesi RPH-${selectedAdminSesi} dan mengemaskini takwim persekolahan?`,
             icon: 'question',
             confirmButtonText: 'Ya, Simpan & Kemaskini',
             actionFn: async () => {
               setSaving(true);
               try {
-                const res = await callOwnerRelay('SAVE_CUTI', payload);
+                const res = await callOwnerRelay('SAVE_CUTI', { sets: setsPayload, sesi: selectedAdminSesi });
                 if (!res || !res.success) {
                   throw new Error((res && res.error) || 'Ralat menyimpan cuti.');
                 }
@@ -827,26 +967,32 @@
               }
             },
             successTitle: 'Cuti Disimpan',
-            successText: 'Takwim cuti persekolahan berjaya disimpan dan dikemaskini.',
+            successText: `Takwim cuti persekolahan sesi ${selectedAdminSesi} berjaya disimpan dan dikemaskini.`,
             onSuccess: () => {
-              loadHolidays();
+              loadHolidays(false, selectedAdminSesi);
             }
           });
         };
 
-        if (loading) return html`<div className="p-8 text-center text-slate-400 animate-pulse">Memuatkan kalendar cuti...</div>`;
+        if (loading) return html`<div className="p-8 text-center text-slate-400 animate-pulse">Memuatkan kalendar cuti sesi ${selectedAdminSesi}...</div>`;
 
         return html`
-        <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-8 animate-fade-in max-w-5xl mx-auto">
-          <div className="flex justify-between items-center mb-6 border-b pb-4">
+        <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6 sm:p-8 animate-fade-in">
+          <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 mb-6 border-b pb-4">
             <div>
-              <h3 className="text-lg font-bold text-slate-800">Kalendar Cuti Persekolahan</h3>
-              <p className="text-xs text-slate-500 mt-1">Tetapkan cuti dan tarikh ganti. Sistem akan menjana minggu persekolahan secara automatik.</p>
+              <h3 className="text-lg font-bold text-slate-800">Kalendar Cuti Persekolahan — <span className="text-indigo-600">RPH-${selectedAdminSesi || '-'}</span></h3>
+              <p className="text-xs text-slate-500 mt-1">Tetapkan cuti dan tarikh ganti dalam tabsheet <code className="bg-slate-100 px-1 rounded">KalendarCuti</code> bagi sesi dipilih. Minggu persekolahan dijana automatik.</p>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <${SessionSelectorBar}
+                selectedAdminSesi=${selectedAdminSesi}
+                sessions=${sessions}
+                onSelectAdminSesi=${onSelectAdminSesi}
+                label="Cuti Sesi:"
+              />
               <button
                 type="button"
-                onClick=${() => loadHolidays(true)}
+                onClick=${() => loadHolidays(true, selectedAdminSesi)}
                 disabled=${loading || saving}
                 className="px-3 py-2 bg-white border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-50 flex items-center gap-1.5 text-sm font-medium transition-colors shadow-sm disabled:opacity-50"
                 title="Segar semula dari server">
@@ -855,7 +1001,7 @@
               </button>
               <button
                 onClick=${handleSave}
-                disabled=${saving}
+                disabled=${saving || !selectedAdminSesi}
                 className=${`px-5 py-2 rounded-lg text-white font-medium shadow-md transition-all flex items-center gap-2 ${saving ? 'bg-indigo-400 cursor-not-allowed' : 'bg-indigo-600 hover:bg-indigo-700 active:scale-95'}`}>
                 ${saving ? html`
                   <${React.Fragment}>
@@ -941,10 +1087,507 @@
       `;
       }
 
+      function SessionManager({
+        sessions = [],
+        sessionsLoading = false,
+        selectedAdminSesi = '',
+        onSelectAdminSesi,
+        onRefreshSessions,
+        onScanGsGuru,
+      }) {
+        const [showCreateModal, setShowCreateModal] = useState(false);
+        const [editingSession, setEditingSession] = useState(null);
+        const [submitting, setSubmitting] = useState(false);
+
+        const defaultYearNum = new Date().getFullYear();
+        const [createForm, setCreateForm] = useState({
+          tahun_persekolahan: String(defaultYearNum + 1),
+          weekends: ['Jumaat', 'Sabtu'],
+          tarikh_mula_persekolahan: `${defaultYearNum + 1}-01-11`,
+          tarikh_akhir_persekolahan: `${defaultYearNum + 1}-12-03`,
+          setAsDefault: false,
+        });
+
+        const [editForm, setEditForm] = useState({
+          sesi: '',
+          status_sesi: 'aktif',
+          weekends: ['Jumaat', 'Sabtu'],
+          tarikh_mula_persekolahan: '',
+          tarikh_akhir_persekolahan: '',
+          id_gdrive_folder_sesi_salinan: '',
+          id_gcalendar_rph: '',
+        });
+
+        const openEditModal = (sess) => {
+          const wkList = String(sess.hari_cuti_minggu || '').split(',').map(x => x.trim()).filter(Boolean);
+          setEditForm({
+            sesi: sess.sesi,
+            status_sesi: sess.status_sesi === 'arkib' ? 'arkib' : 'aktif',
+            weekends: wkList.length > 0 ? wkList : ['Jumaat', 'Sabtu'],
+            tarikh_mula_persekolahan: sess.tarikh_mula_persekolahan || '',
+            tarikh_akhir_persekolahan: sess.tarikh_akhir_persekolahan || '',
+            id_gdrive_folder_sesi_salinan: sess.id_gdrive_folder_sesi_salinan || '',
+            id_gcalendar_rph: sess.id_gcalendar_rph || '',
+          });
+          setEditingSession(sess);
+        };
+
+        const toggleWeekendIn = (setter, day) => {
+          setter(prev => {
+            const exists = prev.weekends.includes(day);
+            const next = exists ? prev.weekends.filter(d => d !== day) : [...prev.weekends, day];
+            return { ...prev, weekends: next };
+          });
+        };
+
+        const handleCreateSubmit = async (e) => {
+          e.preventDefault();
+          if (createForm.weekends.length === 0) {
+            Toast.fire({ icon: 'warning', title: 'Sila pilih sekurang-kurangnya satu hari cuti minggu.' });
+            return;
+          }
+          const payload = {
+            tahun_persekolahan: String(createForm.tahun_persekolahan || '').trim(),
+            hari_cuti_minggu: createForm.weekends.join(', '),
+            tarikh_mula_persekolahan: createForm.tarikh_mula_persekolahan,
+            tarikh_akhir_persekolahan: createForm.tarikh_akhir_persekolahan,
+            setAsDefault: Boolean(createForm.setAsDefault),
+          };
+          setSubmitting(true);
+          showBusyLoading('Mewujudkan Sesi Baharu...', `Membina Sheet Sesi RPH-${payload.tahun_persekolahan} dan Folder Drive...`);
+          try {
+            const res = await callOwnerRelay('CREATE_SESI', payload);
+            closeLoadingDialog();
+            setShowCreateModal(false);
+            Toast.fire({ icon: 'success', title: (res && res.data && res.data.message) || `Sesi ${payload.tahun_persekolahan} diwujudkan.` });
+            if (onRefreshSessions) await onRefreshSessions(payload.tahun_persekolahan);
+          } catch (err) {
+            closeLoadingDialog();
+            showErrorAlert('Gagal Mewujudkan Sesi', err.message || 'Ralat mewujudkan sesi baharu.');
+          } finally {
+            setSubmitting(false);
+          }
+        };
+
+        const handleUpdateSubmit = async (e) => {
+          e.preventDefault();
+          if (editForm.weekends.length === 0) {
+            Toast.fire({ icon: 'warning', title: 'Sila pilih sekurang-kurangnya satu hari cuti minggu.' });
+            return;
+          }
+          const payload = {
+            sesi: editForm.sesi,
+            status_sesi: editForm.status_sesi,
+            hari_cuti_minggu: editForm.weekends.join(', '),
+            tarikh_mula_persekolahan: editForm.tarikh_mula_persekolahan,
+            tarikh_akhir_persekolahan: editForm.tarikh_akhir_persekolahan,
+            id_gdrive_folder_sesi_salinan: editForm.id_gdrive_folder_sesi_salinan,
+            id_gcalendar_rph: editForm.id_gcalendar_rph,
+          };
+          setSubmitting(true);
+          showBusyLoading('Mengemaskini Tetapan Sesi...', `Menyimpan perubahan RPH-${editForm.sesi}...`);
+          try {
+            const res = await callOwnerRelay('UPDATE_SESI', payload);
+            closeLoadingDialog();
+            setEditingSession(null);
+            Toast.fire({ icon: 'success', title: (res && res.data && res.data.message) || `Sesi ${editForm.sesi} dikemaskini.` });
+            if (onRefreshSessions) await onRefreshSessions(editForm.sesi);
+          } catch (err) {
+            closeLoadingDialog();
+            showErrorAlert('Gagal Kemaskini Sesi', err.message || 'Ralat mengemaskini sesi.');
+          } finally {
+            setSubmitting(false);
+          }
+        };
+
+        const handleSetDefaultSession = (sesi) => {
+          confirmAndExecute({
+            title: `Tetapkan ${sesi} sebagai Sesi Semasa?`,
+            text: `Semua pengguna yang membuka aplikasi tanpa parameter sesi akan memulakan sistem pada sesi ${sesi}.`,
+            icon: 'question',
+            confirmButtonText: 'Ya, Tetapkan',
+            actionFn: async () => callOwnerRelay('SET_SESI_SEMASA', { sesi }),
+            successTitle: 'Sesi Semasa Dikemaskini',
+            successText: `Sesi rasmi semasa kini ialah ${sesi}.`,
+            onSuccess: () => {
+              if (onRefreshSessions) onRefreshSessions(sesi);
+            },
+          });
+        };
+
+        const handleRenameSession = async (sess) => {
+          if (!sess.canRenameOrDelete) {
+            Toast.fire({ icon: 'warning', title: sess.blockReason || 'Folder sesi tidak kosong.' });
+            return;
+          }
+          if (!SWAL_READY) return;
+          const result = await Swal.fire({
+            title: `Tukar Nama Sesi (${sess.sesi})`,
+            input: 'text',
+            inputLabel: 'Masukkan nama pendek sesi baharu (cth: 2027)',
+            inputValue: sess.sesi,
+            showCancelButton: true,
+            confirmButtonText: 'Tukar Nama',
+            cancelButtonText: 'Batal',
+            preConfirm: async (newSesi) => {
+              const clean = String(newSesi || '').trim();
+              if (!clean) {
+                Swal.showValidationMessage('Nama sesi baharu diperlukan.');
+                return false;
+              }
+              try {
+                return await callOwnerRelay('RENAME_SESI', { oldSesi: sess.sesi, newSesi: clean });
+              } catch (err) {
+                Swal.showValidationMessage(err.message || 'Gagal menukar nama sesi.');
+                return false;
+              }
+            },
+          });
+          if (result.isConfirmed && result.value) {
+            const newName = (result.value.data && result.value.data.newSesi) || '';
+            Toast.fire({ icon: 'success', title: `Sesi ditukar kepada ${newName || 'nama baharu'}.` });
+            if (onRefreshSessions) onRefreshSessions(newName);
+          }
+        };
+
+        const handleDeleteSession = (sess) => {
+          if (!sess.canRenameOrDelete) {
+            Toast.fire({ icon: 'warning', title: sess.blockReason || 'Sesi tidak kosong.' });
+            return;
+          }
+          confirmAndExecute({
+            title: `Padam Sesi RPH-${sess.sesi}?`,
+            text: `Fail Sheet Sesi dan Folder Drive "RPH-${sess.sesi}" akan dipindahkan ke Trash.`,
+            icon: 'warning',
+            confirmButtonColor: '#e11d48',
+            confirmButtonText: 'Ya, Padam Sesi',
+            actionFn: async () => callOwnerRelay('DELETE_SESI', { sesi: sess.sesi }),
+            successTitle: 'Sesi Dipadam',
+            successText: `Sesi RPH-${sess.sesi} telah dipadam.`,
+            onSuccess: () => {
+              if (onRefreshSessions) onRefreshSessions();
+            },
+          });
+        };
+
+        return html`
+          <div className="space-y-8 animate-fade-in max-w-6xl mx-auto">
+            <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6 sm:p-8">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6 border-b pb-4">
+                <div>
+                  <h2 className="text-xl font-bold text-slate-800">Pengurusan Sesi / Tahun Persekolahan</h2>
+                  <p className="text-xs text-slate-500 mt-1">
+                    Urus Sheet Sesi (<code className="bg-slate-100 px-1 rounded">RPH-&lt;sesi&gt;</code>), folder Drive sesi, status arkib, dan peta <code className="bg-slate-100 px-1 rounded">SenaraiGSGuru</code>.
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick=${() => onRefreshSessions && onRefreshSessions(selectedAdminSesi, true)}
+                    disabled=${sessionsLoading}
+                    className="px-3.5 py-2 bg-white border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-50 flex items-center gap-1.5 text-sm font-medium transition-colors shadow-sm disabled:opacity-50">
+                    <${Icons.Refresh} />
+                    <span>Segar Semula</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick=${() => onScanGsGuru && onScanGsGuru(selectedAdminSesi)}
+                    disabled=${!selectedAdminSesi || sessionsLoading}
+                    className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg flex items-center gap-1.5 text-sm font-medium transition-colors shadow-sm disabled:opacity-50"
+                    title="Imbas folder Drive sesi & kemaskini tabsheet SenaraiGSGuru">
+                    <${Icons.FolderCheck} />
+                    <span>Imbas SenaraiGSGuru (${selectedAdminSesi || '-'})</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick=${() => setShowCreateModal(true)}
+                    className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg flex items-center gap-1.5 text-sm font-medium transition-colors shadow-sm active:scale-95">
+                    <${Icons.Plus} />
+                    <span>Tambah Sesi Baharu</span>
+                  </button>
+                </div>
+              </div>
+
+              ${sessionsLoading && sessions.length === 0 ? html`
+                <div className="p-8 text-center text-slate-400 animate-pulse">Memuatkan senarai sesi persekolahan...</div>
+              ` : html`
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  ${sessions.map(s => {
+                    const isSelected = s.sesi === selectedAdminSesi;
+                    const isArkib = s.status_sesi === 'arkib';
+                    return html`
+                      <div
+                        key=${s.sesi}
+                        onClick=${() => onSelectAdminSesi && onSelectAdminSesi(s.sesi)}
+                        className=${`p-5 rounded-xl border-2 transition-all cursor-pointer ${isSelected ? 'border-indigo-500 bg-indigo-50/30 shadow-md' : 'border-slate-200 bg-white hover:border-slate-300'}`}>
+                        <div className="flex items-start justify-between gap-2 mb-3">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="text-lg font-black text-slate-900">RPH-${s.sesi}</span>
+                            ${s.isDefault && html`
+                              <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-indigo-600 text-white">Sesi Semasa</span>
+                            `}
+                            <span className=${`px-2 py-0.5 rounded-full text-[11px] font-bold border ${isArkib ? 'bg-amber-50 text-amber-800 border-amber-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200'}`}>
+                              ${isArkib ? 'Arkib (Baca Sahaja)' : 'Aktif'}
+                            </span>
+                            ${isSelected && html`
+                              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-800 text-white">Diurus</span>
+                            `}
+                          </div>
+                          <span className="text-xs font-semibold text-slate-500 bg-slate-100 px-2 py-1 rounded-md">
+                            ${s.teacherInfraCount || 0} Guru GS
+                          </span>
+                        </div>
+
+                        <div className="text-xs text-slate-600 space-y-1 mb-4">
+                          <div><strong>Tempoh:</strong> ${s.tarikh_mula_persekolahan || '-'} → ${s.tarikh_akhir_persekolahan || '-'}</div>
+                          <div><strong>Cuti Minggu:</strong> ${s.hari_cuti_minggu || '-'}</div>
+                          <div className="flex items-center gap-3 pt-1">
+                            ${s.id_gsheet_sesi_rph && html`
+                              <a
+                                href=${`https://docs.google.com/spreadsheets/d/${encodeURIComponent(s.id_gsheet_sesi_rph)}/edit`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                onClick=${(e) => e.stopPropagation()}
+                                className="inline-flex items-center gap-1 text-indigo-600 hover:underline font-medium">
+                                <${Icons.OpenLink} /> Sheet RPH-${s.sesi}
+                              </a>
+                            `}
+                            ${s.id_gdrive_folder_sesi_rph && html`
+                              <a
+                                href=${`https://drive.google.com/drive/folders/${encodeURIComponent(s.id_gdrive_folder_sesi_rph)}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                onClick=${(e) => e.stopPropagation()}
+                                className="inline-flex items-center gap-1 text-emerald-700 hover:underline font-medium">
+                                <${Icons.OpenLink} /> Folder RPH-${s.sesi}
+                              </a>
+                            `}
+                          </div>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-slate-200/80" onClick=${(e) => e.stopPropagation()}>
+                          <button
+                            type="button"
+                            onClick=${() => openEditModal(s)}
+                            className="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700">
+                            Sunting Tetapan
+                          </button>
+                          ${!s.isDefault && html`
+                            <button
+                              type="button"
+                              onClick=${() => handleSetDefaultSession(s.sesi)}
+                              className="px-2.5 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-xs font-semibold text-indigo-700">
+                              Jadikan Sesi Semasa
+                            </button>
+                          `}
+                          <button
+                            type="button"
+                            disabled=${!s.canRenameOrDelete}
+                            onClick=${() => handleRenameSession(s)}
+                            title=${s.canRenameOrDelete ? 'Tukar nama pendek sesi ini' : (s.blockReason || 'Folder sesi mengandungi fail RPH guru')}
+                            className="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 disabled:opacity-40 disabled:cursor-not-allowed">
+                            Tukar Nama
+                          </button>
+                          <button
+                            type="button"
+                            disabled=${!s.canRenameOrDelete}
+                            onClick=${() => handleDeleteSession(s)}
+                            title=${s.canRenameOrDelete ? 'Padam sesi kosong ini' : (s.blockReason || 'Folder sesi mengandungi fail RPH guru')}
+                            className="px-2.5 py-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-xs font-semibold text-rose-700 disabled:opacity-40 disabled:cursor-not-allowed">
+                            Padam
+                          </button>
+                        </div>
+                      </div>
+                    `;
+                  })}
+                </div>
+              `}
+            </div>
+
+            <${HolidayManager}
+              selectedAdminSesi=${selectedAdminSesi}
+              sessions=${sessions}
+              onSelectAdminSesi=${onSelectAdminSesi}
+            />
+
+            ${showCreateModal && html`
+              <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4 animate-fade-in">
+                <div className="bg-white rounded-2xl shadow-xl w-full max-w-lg overflow-hidden" onClick=${e => e.stopPropagation()}>
+                  <div className="p-5 border-b border-slate-100 bg-slate-50 flex justify-between items-center">
+                    <h3 className="font-bold text-base text-slate-800">Wujudkan Sesi / Tahun Persekolahan Baharu</h3>
+                    <button type="button" onClick=${() => setShowCreateModal(false)} className="text-slate-400 hover:text-slate-600"><${Icons.X} /></button>
+                  </div>
+                  <form onSubmit=${handleCreateSubmit} className="p-6 space-y-4 text-sm">
+                    <label className="block">
+                      <span className="font-semibold text-slate-700">Nama / Tahun Sesi (cth: ${defaultYearNum + 1})</span>
+                      <input
+                        type="text"
+                        required
+                        value=${createForm.tahun_persekolahan}
+                        onInput=${e => setCreateForm(prev => ({ ...prev, tahun_persekolahan: e.target.value }))}
+                        className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 font-bold"
+                        placeholder="2027"
+                      />
+                      <span className="text-[11px] text-slate-400">Sistem akan membina fail Sheet "RPH-{nama}" dan folder Drive yang sepadan.</span>
+                    </label>
+                    <div>
+                      <span className="font-semibold text-slate-700 block mb-1.5">Cuti Hujung Minggu</span>
+                      <div className="flex gap-4">
+                        ${['Jumaat', 'Sabtu', 'Ahad'].map(dy => html`
+                          <label key=${dy} className="inline-flex items-center gap-1.5 cursor-pointer">
+                            <input type="checkbox" checked=${createForm.weekends.includes(dy)} onChange=${() => toggleWeekendIn(setCreateForm, dy)} className="rounded border-slate-300 text-indigo-600" />
+                            <span>${dy}</span>
+                          </label>
+                        `)}
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-2 gap-4">
+                      <label className="block">
+                        <span className="font-semibold text-slate-700">Tarikh Mula</span>
+                        <input type="date" required value=${createForm.tarikh_mula_persekolahan} onChange=${e => setCreateForm(prev => ({ ...prev, tarikh_mula_persekolahan: e.target.value }))} className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2" />
+                      </label>
+                      <label className="block">
+                        <span className="font-semibold text-slate-700">Tarikh Akhir</span>
+                        <input type="date" required value=${createForm.tarikh_akhir_persekolahan} onChange=${e => setCreateForm(prev => ({ ...prev, tarikh_akhir_persekolahan: e.target.value }))} className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2" />
+                      </label>
+                    </div>
+                    <label className="inline-flex items-center gap-2 cursor-pointer pt-1">
+                      <input type="checkbox" checked=${createForm.setAsDefault} onChange=${e => setCreateForm(prev => ({ ...prev, setAsDefault: e.target.checked }))} className="rounded border-slate-300 text-indigo-600" />
+                      <span className="text-xs font-medium text-slate-700">Tetapkan terus sebagai Sesi Semasa rasmi</span>
+                    </label>
+                    <div className="pt-3 flex justify-end gap-2 border-t border-slate-100">
+                      <button type="button" onClick=${() => setShowCreateModal(false)} className="px-4 py-2 rounded-lg text-slate-600 hover:bg-slate-100 font-medium">Batal</button>
+                      <button type="submit" disabled=${submitting} className="px-5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold disabled:opacity-50">
+                        ${submitting ? 'Memproses...' : 'Wujudkan Sesi'}
+                      </button>
+                    </div>
+                  </form>
+                </div>
+              </div>
+            `}
+
+            ${editingSession && html`
+              <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4 animate-fade-in">
+                <div className="bg-white rounded-2xl shadow-xl w-full max-w-lg overflow-hidden" onClick=${e => e.stopPropagation()}>
+                  <div className="p-5 border-b border-slate-100 bg-slate-50 flex justify-between items-center">
+                    <h3 className="font-bold text-base text-slate-800">Sunting Tetapan Sesi RPH-${editingSession.sesi}</h3>
+                    <button type="button" onClick=${() => setEditingSession(null)} className="text-slate-400 hover:text-slate-600"><${Icons.X} /></button>
+                  </div>
+                  <form onSubmit=${handleUpdateSubmit} className="p-6 space-y-4 text-sm">
+                    <label className="block">
+                      <span className="font-semibold text-slate-700">Status Sesi</span>
+                      <select
+                        value=${editForm.status_sesi}
+                        onChange=${e => setEditForm(prev => ({ ...prev, status_sesi: e.target.value }))}
+                        className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 font-semibold">
+                        <option value="aktif">Aktif (Boleh Ditulis & Disunting)</option>
+                        <option value="arkib">Arkib (Baca Sahaja / Kunci Pengubahsuaian)</option>
+                      </select>
+                    </label>
+                    <div>
+                      <span className="font-semibold text-slate-700 block mb-1.5">Cuti Hujung Minggu</span>
+                      <div className="flex gap-4">
+                        ${['Jumaat', 'Sabtu', 'Ahad'].map(dy => html`
+                          <label key=${dy} className="inline-flex items-center gap-1.5 cursor-pointer">
+                            <input type="checkbox" checked=${editForm.weekends.includes(dy)} onChange=${() => toggleWeekendIn(setEditForm, dy)} className="rounded border-slate-300 text-indigo-600" />
+                            <span>${dy}</span>
+                          </label>
+                        `)}
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-2 gap-4">
+                      <label className="block">
+                        <span className="font-semibold text-slate-700">Tarikh Mula</span>
+                        <input type="date" required value=${editForm.tarikh_mula_persekolahan} onChange=${e => setEditForm(prev => ({ ...prev, tarikh_mula_persekolahan: e.target.value }))} className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2" />
+                      </label>
+                      <label className="block">
+                        <span className="font-semibold text-slate-700">Tarikh Akhir</span>
+                        <input type="date" required value=${editForm.tarikh_akhir_persekolahan} onChange=${e => setEditForm(prev => ({ ...prev, tarikh_akhir_persekolahan: e.target.value }))} className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2" />
+                      </label>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <label className="block">
+                        <span className="text-xs font-semibold text-slate-600">ID Folder Salinan (Pilihan)</span>
+                        <input type="text" value=${editForm.id_gdrive_folder_sesi_salinan} onInput=${e => setEditForm(prev => ({ ...prev, id_gdrive_folder_sesi_salinan: e.target.value }))} className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-xs" />
+                      </label>
+                      <label className="block">
+                        <span className="text-xs font-semibold text-slate-600">ID Google Calendar (Pilihan)</span>
+                        <input type="text" value=${editForm.id_gcalendar_rph} onInput=${e => setEditForm(prev => ({ ...prev, id_gcalendar_rph: e.target.value }))} className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-xs" />
+                      </label>
+                    </div>
+                    <div className="pt-3 flex justify-end gap-2 border-t border-slate-100">
+                      <button type="button" onClick=${() => setEditingSession(null)} className="px-4 py-2 rounded-lg text-slate-600 hover:bg-slate-100 font-medium">Batal</button>
+                      <button type="submit" disabled=${submitting} className="px-5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold disabled:opacity-50">
+                        ${submitting ? 'Menyimpan...' : 'Simpan Tetapan Sesi'}
+                      </button>
+                    </div>
+                  </form>
+                </div>
+              </div>
+            `}
+          </div>
+        `;
+      }
+
+      // --- CROPPER ASSETS LOADER ---
+      const CROPPER_JS_URL = 'https://unpkg.com/cropperjs@2.1.0/dist/cropper.min.js';
+      let cropperAssetsPromise = null;
+
+      function loadCropperAssets() {
+        if (window.Cropper) {
+          return Promise.resolve();
+        }
+        if (cropperAssetsPromise) {
+          return cropperAssetsPromise;
+        }
+        cropperAssetsPromise = new Promise((resolve, reject) => {
+          const existingScript = document.querySelector('script[data-lib="cropper-js"]');
+          if (existingScript) {
+            if (window.Cropper || (window.Cropper && window.Cropper.default)) {
+              resolve();
+              return;
+            }
+            existingScript.addEventListener('load', () => {
+              if (window.Cropper || (window.Cropper && window.Cropper.default)) {
+                resolve();
+              } else {
+                reject(new Error('Cropper.js constructor tidak ditemui'));
+              }
+            });
+            existingScript.addEventListener('error', () => reject(new Error('Gagal memuatkan Cropper.js')));
+            return;
+          }
+
+          const script = document.createElement('script');
+          script.src = CROPPER_JS_URL;
+          script.defer = true;
+          script.setAttribute('data-lib', 'cropper-js');
+          script.onload = () => {
+            if (window.Cropper || (window.Cropper && window.Cropper.default)) {
+              resolve();
+            } else {
+              reject(new Error('Cropper.js constructor tidak ditemui'));
+            }
+          };
+          script.onerror = () => reject(new Error('Gagal memuatkan Cropper.js'));
+          document.body.appendChild(script);
+        });
+        return cropperAssetsPromise;
+      }
+
       function SchoolSettings({ onNameChange }) {
         const [settings, setSettings] = useState(null);
         const [loading, setLoading] = useState(true);
         const [saving, setSaving] = useState(false);
+        const [logoPreviewUrl, setLogoPreviewUrl] = useState('');
+        const [uploadingLogo, setUploadingLogo] = useState(false);
+        const [showCropModal, setShowCropModal] = useState(false);
+        const [cropSource, setCropSource] = useState('');
+
+        const cropFileInputRef = React.useRef(null);
+        const cropImgRef = React.useRef(null);
+        const cropperInstanceRef = React.useRef(null);
+        const logoInputRef = React.useRef(null);
 
         const weekendOptions = ["Jumaat", "Sabtu", "Ahad"];
 
@@ -952,31 +1595,44 @@
           loadSettings();
         }, []);
 
+        const cleanupOldLogoStorage = (currentLogoId) => {
+          try {
+            for (let i = localStorage.length - 1; i >= 0; i--) {
+              const k = localStorage.key(i);
+              if (k && (k.startsWith('nRPH_logo_sekolah_') || k.startsWith('nRPH_school_logo_'))) {
+                if (!currentLogoId || k !== ('nRPH_logo_sekolah_' + currentLogoId)) {
+                  localStorage.removeItem(k);
+                }
+              }
+            }
+          } catch (e) {}
+        };
+
         const loadSettings = (isRefresh = false) => {
           setLoading(true);
           if (isRefresh) {
-            showBusyLoading('Menyegar Maklumat Sekolah', 'Mengambil data sekolah terkini daripada Google Sheets...');
+            showBusyLoading('Menyegar Tetapan Sistem', 'Mengambil data TetapanAsas terkini daripada Sheet Sistem...');
           }
 
           if (!window.google || !window.google.script) {
+            const mockYr = String(new Date().getFullYear());
             setTimeout(() => {
               setSettings({
                 nama_sekolah: "SMK Dev Mode",
                 emel_sekolah: "smkdev@moe.edu.my",
-                tahun_persekolahan: "2025",
-                hari_cuti_minggu: "Jumaat, Sabtu",
-                tarikh_mula_persekolahan: "2025-01-01",
-                tarikh_akhir_persekolahan: "2025-12-31",
-                id_gsheet_rph: "sheet_id_123",
-                id_gdrive_folder_rph: "folder_id_123",
-                id_gdrive_folder_salinan: "folder2_id",
-                id_gcalendar_rph: "cal_123",
-                id_gchat_rph: "chat_123",
-                id_gdoc_templat_rph: "doc_temp_123"
+                id_logo_sekolah: "",
+                senarai_sesi_str: `${mockYr}|${Number(mockYr) + 1}`,
+                sesi_semasa: mockYr,
+                id_gdoc_templat_rph: "doc_temp_123",
+                id_folder_perkara_rph: "folder_perkara_123",
+                id_folder_foto_guru: "folder_foto_123",
+                deployment_id: "AKfycbDev",
+                webapp_url: "https://script.google.com/macros/s/AKfycbDev/exec",
+                owner_relay_url: "https://script.google.com/macros/s/AKfycbRelay/exec",
               });
               setLoading(false);
               closeLoadingDialog();
-            }, 500);
+            }, 400);
             return;
           }
 
@@ -991,6 +1647,35 @@
               const schoolData = (response && response.data) || {};
               setSettings(schoolData);
               setLoading(false);
+
+              if (schoolData.logo_data_url) {
+                setLogoPreviewUrl(schoolData.logo_data_url);
+                if (schoolData.id_logo_sekolah) {
+                  cleanupOldLogoStorage(schoolData.id_logo_sekolah);
+                  try {
+                    localStorage.setItem('nRPH_logo_sekolah_' + schoolData.id_logo_sekolah, schoolData.logo_data_url);
+                  } catch (e) {}
+                }
+              } else if (schoolData.id_logo_sekolah) {
+                cleanupOldLogoStorage(schoolData.id_logo_sekolah);
+                const cached = localStorage.getItem('nRPH_logo_sekolah_' + schoolData.id_logo_sekolah);
+                if (cached) {
+                  setLogoPreviewUrl(cached);
+                } else {
+                  callOwnerRelay('GET_SCHOOL_LOGO_DATA_URL', { fileId: schoolData.id_logo_sekolah })
+                    .then(logoRes => {
+                      if (logoRes && logoRes.success && logoRes.data && logoRes.data.dataUrl) {
+                        setLogoPreviewUrl(logoRes.data.dataUrl);
+                        try {
+                          cleanupOldLogoStorage(schoolData.id_logo_sekolah);
+                          localStorage.setItem('nRPH_logo_sekolah_' + schoolData.id_logo_sekolah, logoRes.data.dataUrl);
+                        } catch (e) {}
+                      }
+                    })
+                    .catch(e => console.warn('Gagal memuatkan logo sekolah:', e));
+                }
+              }
+
               if (schoolData.nama_sekolah && onNameChange) onNameChange(schoolData.nama_sekolah);
               if (isRefresh) {
                 Toast.fire({ icon: 'success', title: 'Maklumat sekolah dikemaskini.' });
@@ -1004,41 +1689,240 @@
             .apiGetSchoolSettings(JSON.stringify(USER_DATA || {}));
         };
 
+        // --- CROPPER CONTROLS ---
+        const handleOpenLogoPicker = () => {
+          if (cropFileInputRef.current) {
+            cropFileInputRef.current.value = '';
+            cropFileInputRef.current.click();
+          }
+        };
+
+        const handleLogoFileChange = async (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          if (!file.type || !file.type.startsWith('image/')) {
+            Toast.fire({ icon: 'error', title: 'Sila pilih fail imej yang sah (JPG/PNG/WebP).' });
+            return;
+          }
+          if (file.size > 10 * 1024 * 1024) {
+            Toast.fire({ icon: 'error', title: 'Saiz imej maksimum ialah 10MB.' });
+            return;
+          }
+
+          try {
+            await loadCropperAssets();
+            const reader = new FileReader();
+            reader.onload = () => {
+              setCropSource(String(reader.result || ''));
+              setShowCropModal(true);
+            };
+            reader.readAsDataURL(file);
+          } catch (err) {
+            Toast.fire({ icon: 'error', title: 'Gagal memuatkan modul pemproses imej.' });
+          }
+        };
+
+        useEffect(() => {
+          if (!showCropModal || !cropSource || !cropImgRef.current || !window.Cropper) return;
+
+          try {
+            if (cropperInstanceRef.current && typeof cropperInstanceRef.current.destroy === 'function') {
+              cropperInstanceRef.current.destroy();
+              cropperInstanceRef.current = null;
+            }
+
+            const CropperCtor = (window.Cropper && window.Cropper.default) || window.Cropper;
+            cropperInstanceRef.current = new CropperCtor(cropImgRef.current, {
+              viewMode: 1,
+              dragMode: 'move',
+              autoCropArea: 0.9,
+              responsive: true,
+              background: true,
+              zoomable: true,
+              zoomOnTouch: true,
+              zoomOnWheel: true,
+              template: '<cropper-canvas background scale-step="0.1"><cropper-image initial-center-size="contain" rotatable scalable translatable></cropper-image><cropper-shade hidden></cropper-shade><cropper-handle action="select" plain></cropper-handle><cropper-selection initial-coverage="0.8" movable resizable><cropper-grid role="grid" bordered covered></cropper-grid><cropper-crosshair centered></cropper-crosshair><cropper-handle action="move" theme-color="rgba(255, 255, 255, 0.35)"></cropper-handle><cropper-handle action="n-resize"></cropper-handle><cropper-handle action="e-resize"></cropper-handle><cropper-handle action="s-resize"></cropper-handle><cropper-handle action="w-resize"></cropper-handle><cropper-handle action="ne-resize"></cropper-handle><cropper-handle action="nw-resize"></cropper-handle><cropper-handle action="se-resize"></cropper-handle><cropper-handle action="sw-resize"></cropper-handle></cropper-selection></cropper-canvas>',
+            });
+          } catch (err) {
+            console.error('Cropper init error:', err);
+          }
+
+          return () => {
+            if (cropperInstanceRef.current && typeof cropperInstanceRef.current.destroy === 'function') {
+              cropperInstanceRef.current.destroy();
+              cropperInstanceRef.current = null;
+            }
+          };
+        }, [showCropModal, cropSource]);
+
+        const closeCropModal = () => {
+          if (uploadingLogo) return;
+          setShowCropModal(false);
+          setCropSource('');
+        };
+
+        const handleSaveCroppedLogo = async () => {
+          const stage = cropImgRef.current && cropImgRef.current.parentElement;
+          const cropperSelection = stage && stage.querySelector('cropper-selection');
+          if (!cropperSelection || typeof cropperSelection.$toCanvas !== 'function') {
+            Toast.fire({ icon: 'error', title: 'Fungsi crop tidak tersedia.' });
+            return;
+          }
+
+          let canvas = null;
+          try {
+            canvas = await cropperSelection.$toCanvas();
+          } catch (err) {
+            canvas = null;
+          }
+
+          if (!canvas) {
+            Toast.fire({ icon: 'error', title: 'Gagal memproses imej.' });
+            return;
+          }
+
+          const maxSide = 1024;
+          let finalCanvas = canvas;
+          if (canvas.width > maxSide || canvas.height > maxSide) {
+            const scale = Math.min(maxSide / canvas.width, maxSide / canvas.height);
+            const scaled = document.createElement('canvas');
+            scaled.width = Math.round(canvas.width * scale);
+            scaled.height = Math.round(canvas.height * scale);
+            const ctx = scaled.getContext('2d');
+            ctx.drawImage(canvas, 0, 0, scaled.width, scaled.height);
+            finalCanvas = scaled;
+          }
+
+          const blob = await new Promise(resolve => {
+            finalCanvas.toBlob(res => resolve(res), 'image/png');
+          });
+
+          if (!blob) {
+            Toast.fire({ icon: 'error', title: 'Gagal menjana imej PNG.' });
+            return;
+          }
+
+          const reader = new FileReader();
+          reader.onloadend = async () => {
+            const fullDataUrl = String(reader.result || '');
+            const base64Data = fullDataUrl.includes(',') ? fullDataUrl.split(',')[1] : fullDataUrl;
+
+            setShowCropModal(false);
+            setLogoPreviewUrl(fullDataUrl);
+            setUploadingLogo(true);
+
+            if (!window.google || !window.google.script) {
+              setTimeout(() => {
+                setUploadingLogo(false);
+                const mockId = 'mock_logo_' + Date.now();
+                setSettings(prev => ({ ...prev, id_logo_sekolah: mockId }));
+                if (logoInputRef.current) logoInputRef.current.value = mockId;
+                const inputLogo = document.querySelector('input[name="id_logo_sekolah"]');
+                if (inputLogo) inputLogo.value = mockId;
+                cleanupOldLogoStorage(mockId);
+                try {
+                  localStorage.setItem('nRPH_logo_sekolah_' + mockId, fullDataUrl);
+                } catch (e) {}
+                Toast.fire({ icon: 'success', title: 'Logo sekolah dikemaskini (Dev Mode).' });
+              }, 600);
+              return;
+            }
+
+            try {
+              const res = await callOwnerRelay('UPLOAD_SCHOOL_LOGO', {
+                imageBase64: base64Data,
+                mimeType: 'image/png'
+              });
+              setUploadingLogo(false);
+              if (res && res.success) {
+                const resData = res.data || res;
+                const newFileId = (resData && resData.fileId) || res.fileId || '';
+                const newTemplateId = (resData && resData.id_gdoc_templat_rph) || '';
+
+                // Kemaskini state React
+                setSettings(prev => {
+                  const updated = { ...prev, id_logo_sekolah: newFileId };
+                  if (newTemplateId) updated.id_gdoc_templat_rph = newTemplateId;
+                  return updated;
+                });
+
+                // Kemaskini elemen DOM input serta-merta tanpa menunggu re-render
+                if (logoInputRef.current) {
+                  logoInputRef.current.value = newFileId;
+                }
+                const inputLogo = document.querySelector('input[name="id_logo_sekolah"]');
+                if (inputLogo) {
+                  inputLogo.value = newFileId;
+                }
+                if (newTemplateId) {
+                  const inputDoc = document.querySelector('input[name="id_gdoc_templat_rph"]');
+                  if (inputDoc) inputDoc.value = newTemplateId;
+                }
+
+                cleanupOldLogoStorage(newFileId);
+                try {
+                  localStorage.setItem('nRPH_logo_sekolah_' + newFileId, fullDataUrl);
+                } catch (e) {}
+                Toast.fire({ icon: 'success', title: 'Logo sekolah berjaya dikemaskini dan disimpan ke sistem.' });
+              } else {
+                Toast.fire({ icon: 'error', title: (res && res.error) || 'Gagal menyimpan logo.' });
+              }
+            } catch (err) {
+              setUploadingLogo(false);
+              Toast.fire({ icon: 'error', title: err.message || 'Ralat muat naik logo.' });
+            }
+          };
+          reader.readAsDataURL(blob);
+        };
+
         const handleSave = (e) => {
           e.preventDefault();
           const formData = new FormData(e.target);
           const payload = Object.fromEntries(formData.entries());
 
-          // Handle multiselect checkboxes manually
-          const weekends = [];
-          if (e.target.weekend_jumaat && e.target.weekend_jumaat.checked) weekends.push("Jumaat");
-          if (e.target.weekend_sabtu && e.target.weekend_sabtu.checked) weekends.push("Sabtu");
-          if (e.target.weekend_ahad && e.target.weekend_ahad.checked) weekends.push("Ahad");
-          payload.hari_cuti_minggu = weekends.join(", ");
+          // Pastikan id_logo_sekolah dan id_gdoc_templat_rph sentiasa mengikut nilai terkini
+          if (settings.id_logo_sekolah) {
+            payload.id_logo_sekolah = payload.id_logo_sekolah || settings.id_logo_sekolah;
+          }
+          if (settings.id_gdoc_templat_rph) {
+            payload.id_gdoc_templat_rph = payload.id_gdoc_templat_rph || settings.id_gdoc_templat_rph;
+          }
+          if (settings.id_folder_perkara_rph) {
+            payload.id_folder_perkara_rph = payload.id_folder_perkara_rph || settings.id_folder_perkara_rph;
+          }
+          if (settings.id_folder_foto_guru) {
+            payload.id_folder_foto_guru = payload.id_folder_foto_guru || settings.id_folder_foto_guru;
+          }
 
           confirmAndExecute({
-            title: 'Simpan Maklumat Sekolah?',
-            text: 'Adakah anda pasti untuk menyimpan maklumat sekolah dan tetapan ID sistem ini?',
+            title: 'Simpan Tetapan Asas Sistem?',
+            text: 'Adakah anda pasti untuk menyimpan maklumat sekolah dan konfigurasi Sheet Sistem (TetapanAsas)?',
             icon: 'question',
             confirmButtonText: 'Ya, Simpan',
             actionFn: async () => {
               setSaving(true);
               try {
-                const res = await callOwnerRelay('SAVE_SCHOOL_INFO', payload);
+                const res = await callOwnerRelay('SAVE_SYSTEM_INFO', payload);
                 if (!res || !res.success) {
-                  throw new Error((res && res.error) || 'Ralat menyimpan maklumat sekolah.');
+                  throw new Error((res && res.error) || 'Ralat menyimpan tetapan asas sistem.');
                 }
                 return res;
               } finally {
                 setSaving(false);
               }
             },
-            successTitle: 'Maklumat Disimpan',
-            successText: 'Maklumat sekolah dan konfigurasi sistem telah berjaya dikemaskini.',
+            successTitle: 'Tetapan Sistem Disimpan',
+            successText: 'Maklumat asas sekolah dan ID sumber global dalam TetapanAsas berjaya dikemaskini.',
             onSuccess: (res) => {
               const updatedSettings = Object.assign({}, settings || {}, payload);
               if (res.data && res.data.id_gdoc_templat_rph) {
                 updatedSettings.id_gdoc_templat_rph = res.data.id_gdoc_templat_rph;
+              }
+              if (res.data && res.data.id_folder_perkara_rph) {
+                updatedSettings.id_folder_perkara_rph = res.data.id_folder_perkara_rph;
+              }
+              if (res.data && res.data.id_folder_foto_guru) {
+                updatedSettings.id_folder_foto_guru = res.data.id_folder_foto_guru;
               }
               setSettings(updatedSettings);
               if (payload.nama_sekolah && onNameChange) {
@@ -1048,10 +1932,8 @@
           });
         };
 
-        if (loading) return html`<div className="p-8 text-center text-slate-400 animate-pulse">Memuatkan maklumat sekolah...</div>`;
+        if (loading) return html`<div className="p-8 text-center text-slate-400 animate-pulse">Memuatkan tetapan asas sistem...</div>`;
         if (!settings) return null;
-
-        const currentWeekends = (settings.hari_cuti_minggu || "").split(",").map(s => s.trim());
 
         const openById = (idValue, type) => {
           const id = String(idValue || '').trim();
@@ -1069,6 +1951,8 @@
             url = `https://docs.google.com/document/d/${encodeURIComponent(id)}/edit`;
           } else if (type === 'calendar') {
             url = `https://calendar.google.com/calendar/u/0/r?cid=${encodeURIComponent(id)}`;
+          } else if (type === 'image' || type === 'file') {
+            url = `https://drive.google.com/file/d/${encodeURIComponent(id)}/view`;
           } else if (type === 'chat') {
             url = `https://chat.google.com/room/${encodeURIComponent(id)}`;
           }
@@ -1088,15 +1972,15 @@
         <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-8 animate-fade-in max-w-4xl mx-auto">
           <div className="flex justify-between items-center mb-6 border-b pb-4">
             <div>
-              <h3 className="text-lg font-bold text-slate-800">Tetapan Maklumat Sekolah</h3>
-              <p className="text-xs text-slate-500 mt-1">Konfigurasi nama sekolah, takwim asas, dan integrasi ID Google Workspace.</p>
+              <h3 className="text-lg font-bold text-slate-800">Tetapan Asas Sistem (<code className="text-sm bg-slate-100 px-1.5 py-0.5 rounded">TetapanAsas</code>)</h3>
+              <p className="text-xs text-slate-500 mt-1">Konfigurasi global sekolah, templat GDoc, folder sumber bersama, dan maklumat deployment. (Tetapan tahunan & cuti kini diurus di tab Pengurusan Sesi/Tahun.)</p>
             </div>
             <button
               type="button"
               onClick=${() => loadSettings(true)}
               disabled=${loading || saving}
               className="px-3 py-2 bg-white border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-50 flex items-center gap-1.5 text-sm font-medium transition-colors shadow-sm disabled:opacity-50"
-              title="Segar semula maklumat sekolah dari server">
+              title="Segar semula tetapan asas dari server">
               <${Icons.Refresh} />
               <span>Segar Semula</span>
             </button>
@@ -1112,80 +1996,105 @@
                 <span className="text-sm font-medium text-slate-700">Emel Rasmi Sekolah</span>
                 <input name="emel_sekolah" defaultValue=${settings.emel_sekolah} type="email" className="mt-1 block w-full rounded-md border-slate-300 shadow-sm px-3 py-2 border focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm" />
               </label>
-              <label className="block">
-                <span className="text-sm font-medium text-slate-700">Tahun Persekolahan</span>
-                <input name="tahun_persekolahan" type="number" defaultValue=${settings.tahun_persekolahan} className="mt-1 block w-full rounded-md border-slate-300 shadow-sm px-3 py-2 border focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm" />
-              </label>
+              <div className="grid grid-cols-2 gap-3 pt-1">
+                <div className="p-3 rounded-lg bg-slate-50 border border-slate-200">
+                  <span className="text-[11px] font-semibold text-slate-500 uppercase block">Sesi Semasa</span>
+                  <span className="text-sm font-bold text-indigo-700">${settings.sesi_semasa || '-'}</span>
+                </div>
+                <div className="p-3 rounded-lg bg-slate-50 border border-slate-200">
+                  <span className="text-[11px] font-semibold text-slate-500 uppercase block">Senarai Sesi</span>
+                  <span className="text-xs font-mono font-semibold text-slate-700 break-all">${settings.senarai_sesi_str || '-'}</span>
+                </div>
+              </div>
             </div>
 
             <div className="space-y-4">
+              <!-- Bahagian Muat Naik & Pratonton Logo Sekolah -->
               <div>
-                <span className="text-sm font-medium text-slate-700 block mb-2">Cuti Hujung Minggu</span>
-                <div className="flex gap-4">
-                  ${weekendOptions.map(dy => html`
-                    <label key=${dy} className="inline-flex items-center">
-                      <input type="checkbox" name=${`weekend_${dy.toLowerCase()}`} defaultChecked=${currentWeekends.includes(dy)} className="rounded border-slate-300 text-indigo-600 shadow-sm focus:border-indigo-300 focus:ring focus:ring-indigo-200 focus:ring-opacity-50" />
-                      <span className="ml-2 text-sm text-slate-600">${dy}</span>
-                    </label>
-                  `)}
+                <span className="text-sm font-medium text-slate-700 block mb-1.5">Logo Sekolah</span>
+                <input
+                  type="file"
+                  ref=${cropFileInputRef}
+                  onChange=${handleLogoFileChange}
+                  accept="image/png,image/jpeg,image/jpg"
+                  className="hidden"
+                />
+                <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 transition-all">
+                  <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+                    <!-- Box Pratonton: Widescreen friendly untuk logo tunggal atau gabungan dual-logo -->
+                    <div className="w-full sm:w-52 h-24 rounded-lg border border-slate-200 bg-white flex items-center justify-center overflow-hidden flex-shrink-0 shadow-sm relative group p-2">
+                      ${logoPreviewUrl ? html`
+                        <img
+                          src=${logoPreviewUrl}
+                          alt="Logo Sekolah"
+                          className="w-full h-full object-contain transition-transform group-hover:scale-105"
+                        />
+                      ` : html`
+                        <div className="flex flex-col items-center justify-center text-slate-400 gap-1">
+                          <${Icons.CloudUpload} />
+                          <span className="text-[11px] font-medium">Tiada Logo Ditetapkan</span>
+                        </div>
+                      `}
+                      ${uploadingLogo && html`
+                        <div className="absolute inset-0 bg-white/85 backdrop-blur-[1px] flex items-center justify-center">
+                          <div className="flex items-center gap-2 text-indigo-600 text-xs font-semibold">
+                            <div className="animate-spin h-4 w-4 border-2 border-indigo-600 border-t-transparent rounded-full"></div>
+                            <span>Memuat naik...</span>
+                          </div>
+                        </div>
+                      `}
+                    </div>
+
+                    <!-- Maklumat & Butang Tindakan -->
+                    <div className="flex-1 min-w-0 flex flex-col justify-between py-0.5 space-y-2">
+                      <div>
+                        <h4 className="text-xs font-semibold text-slate-700 mb-1">Imej Logo Rasmi Sekolah</h4>
+                        <p className="text-[11px] text-slate-500 leading-relaxed">
+                          Format <span className="font-semibold text-slate-700">PNG</span> atau <span className="font-semibold text-slate-700">JPG</span> disokong. Sesuai untuk logo tunggal mahupun gabungan 2 logo mendatar (lebar melebihi tinggi). Disyorkan PNG berlatar belakang telus.
+                        </p>
+                      </div>
+
+                      <div className="flex items-center gap-2 pt-1">
+                        <button
+                          type="button"
+                          onClick=${handleOpenLogoPicker}
+                          disabled=${uploadingLogo || saving}
+                          className="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-sm transition-all disabled:opacity-50">
+                          <${Icons.CloudUpload} />
+                          <span>${logoPreviewUrl ? 'Tukar Logo' : 'Muat Naik Logo'}</span>
+                        </button>
+                        ${logoPreviewUrl && html`
+                          <span className="text-[10px] text-emerald-600 font-medium bg-emerald-50 px-2 py-1 rounded-md border border-emerald-100 flex items-center gap-1">
+                            <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M5 13l4 4L19 7" /></svg>
+                            Aktif
+                          </span>
+                        `}
+                      </div>
+                    </div>
+                  </div>
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-4">
-                <label className="block">
-                  <span className="text-sm font-medium text-slate-700">Mula Persekolahan</span>
-                  <input name="tarikh_mula_persekolahan" type="date" defaultValue=${settings.tarikh_mula_persekolahan} className="mt-1 block w-full rounded-md border-slate-300 shadow-sm px-3 py-2 border focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm" />
-                </label>
-                <label className="block">
-                  <span className="text-sm font-medium text-slate-700">Akhir Persekolahan</span>
-                  <input name="tarikh_akhir_persekolahan" type="date" defaultValue=${settings.tarikh_akhir_persekolahan} className="mt-1 block w-full rounded-md border-slate-300 shadow-sm px-3 py-2 border focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm" />
-                </label>
+
+              <div className="p-3 rounded-lg bg-indigo-50/60 border border-indigo-100 text-xs text-indigo-800">
+                Semua tetapan kalendar tahunan, cuti minggu, dan folder sesi kini diuruskan di tab <strong>Pengurusan Sesi/Tahun</strong>.
               </div>
             </div>
 
             <div className="md:col-span-2 pt-6 border-t border-slate-100">
-              <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-4">Konfigurasi ID Sistem (Advanced)</h4>
+              <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-4">Konfigurasi Sumber Bersama & Deployment (<code className="text-[11px] font-mono">TetapanAsas</code>)</h4>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <label className="block">
-                  <span className="text-xs font-medium text-slate-500">ID Folder Utama (RPH)</span>
+                  <span className="text-xs font-medium text-slate-500">ID Logo Sekolah</span>
                   <div className="mt-1 flex items-center gap-2">
-                    <input name="id_gdrive_folder_rph" defaultValue=${settings.id_gdrive_folder_rph} className="block w-full rounded-md bg-slate-50 border-slate-300 shadow-sm px-3 py-2 border text-slate-600 font-mono text-xs focus:bg-white transition-colors" />
-                    <button type="button" onClick=${(e) => openByInputName(e, 'id_gdrive_folder_rph', 'folder')} title="Buka Folder Utama" className="h-9 w-9 rounded-md border border-slate-300 text-slate-500 hover:text-indigo-600 hover:border-indigo-300 hover:bg-indigo-50 transition-colors flex items-center justify-center">
-                      <${Icons.OpenLink} />
-                    </button>
-                  </div>
-                </label>
-                <label className="block">
-                  <span className="text-xs font-medium text-slate-500">ID Google Sheet RPH (Master)</span>
-                  <div className="mt-1 flex items-center gap-2">
-                    <input name="id_gsheet_rph" defaultValue=${settings.id_gsheet_rph} className="block w-full rounded-md bg-slate-50 border-slate-300 shadow-sm px-3 py-2 border text-slate-600 font-mono text-xs focus:bg-white transition-colors" />
-                    <button type="button" onClick=${(e) => openByInputName(e, 'id_gsheet_rph', 'sheet')} title="Buka Google Sheet" className="h-9 w-9 rounded-md border border-slate-300 text-slate-500 hover:text-indigo-600 hover:border-indigo-300 hover:bg-indigo-50 transition-colors flex items-center justify-center">
-                      <${Icons.OpenLink} />
-                    </button>
-                  </div>
-                </label>
-                <label className="block">
-                  <span className="text-xs font-medium text-slate-500">ID Folder Salinan/Backup</span>
-                  <div className="mt-1 flex items-center gap-2">
-                    <input name="id_gdrive_folder_salinan" defaultValue=${settings.id_gdrive_folder_salinan} className="block w-full rounded-md bg-slate-50 border-slate-300 shadow-sm px-3 py-2 border text-slate-600 font-mono text-xs focus:bg-white transition-colors" />
-                    <button type="button" onClick=${(e) => openByInputName(e, 'id_gdrive_folder_salinan', 'folder')} title="Buka Folder Salinan" className="h-9 w-9 rounded-md border border-slate-300 text-slate-500 hover:text-indigo-600 hover:border-indigo-300 hover:bg-indigo-50 transition-colors flex items-center justify-center">
-                      <${Icons.OpenLink} />
-                    </button>
-                  </div>
-                </label>
-                <label className="block">
-                  <span className="text-xs font-medium text-slate-500">ID Kalendar RPH</span>
-                  <div className="mt-1 flex items-center gap-2">
-                    <input name="id_gcalendar_rph" defaultValue=${settings.id_gcalendar_rph} className="block w-full rounded-md bg-slate-50 border-slate-300 shadow-sm px-3 py-2 border text-slate-600 font-mono text-xs focus:bg-white transition-colors" />
-                    <button type="button" onClick=${(e) => openByInputName(e, 'id_gcalendar_rph', 'calendar')} title="Buka Google Calendar" className="h-9 w-9 rounded-md border border-slate-300 text-slate-500 hover:text-indigo-600 hover:border-indigo-300 hover:bg-indigo-50 transition-colors flex items-center justify-center">
-                      <${Icons.OpenLink} />
-                    </button>
-                  </div>
-                </label>
-                <label className="block">
-                  <span className="text-xs font-medium text-slate-500">ID Chat Space RPH</span>
-                  <div className="mt-1 flex items-center gap-2">
-                    <input name="id_gchat_rph" defaultValue=${settings.id_gchat_rph} className="block w-full rounded-md bg-slate-50 border-slate-300 shadow-sm px-3 py-2 border text-slate-600 font-mono text-xs focus:bg-white transition-colors" />
-                    <button type="button" onClick=${(e) => openByInputName(e, 'id_gchat_rph', 'chat')} title="Buka Google Chat Space" className="h-9 w-9 rounded-md border border-slate-300 text-slate-500 hover:text-indigo-600 hover:border-indigo-300 hover:bg-indigo-50 transition-colors flex items-center justify-center">
+                    <input
+                      ref=${logoInputRef}
+                      name="id_logo_sekolah"
+                      value=${settings.id_logo_sekolah || ''}
+                      onInput=${(e) => setSettings(prev => ({ ...prev, id_logo_sekolah: e.target.value }))}
+                      onChange=${(e) => setSettings(prev => ({ ...prev, id_logo_sekolah: e.target.value }))}
+                      className="block w-full rounded-md bg-slate-50 border-slate-300 shadow-sm px-3 py-2 border text-slate-600 font-mono text-xs focus:bg-white transition-colors"
+                    />
+                    <button type="button" onClick=${(e) => openByInputName(e, 'id_logo_sekolah', 'image')} title="Buka Fail Logo Sekolah" className="h-9 w-9 rounded-md border border-slate-300 text-slate-500 hover:text-indigo-600 hover:border-indigo-300 hover:bg-indigo-50 transition-colors flex items-center justify-center">
                       <${Icons.OpenLink} />
                     </button>
                   </div>
@@ -1193,15 +2102,66 @@
                 <label className="block">
                   <span className="text-xs font-medium text-slate-500">ID Google Doc Templat RPH</span>
                   <div className="mt-1 flex items-center gap-2">
-                    <input key=${`doc-template-${settings.id_gdoc_templat_rph || 'none'}`} name="id_gdoc_templat_rph" defaultValue=${settings.id_gdoc_templat_rph} className="block w-full rounded-md bg-slate-50 border-slate-300 shadow-sm px-3 py-2 border text-slate-600 font-mono text-xs focus:bg-white transition-colors" />
+                    <input
+                      name="id_gdoc_templat_rph"
+                      value=${settings.id_gdoc_templat_rph || ''}
+                      onInput=${(e) => setSettings(prev => ({ ...prev, id_gdoc_templat_rph: e.target.value }))}
+                      onChange=${(e) => setSettings(prev => ({ ...prev, id_gdoc_templat_rph: e.target.value }))}
+                      className="block w-full rounded-md bg-slate-50 border-slate-300 shadow-sm px-3 py-2 border text-slate-600 font-mono text-xs focus:bg-white transition-colors"
+                    />
                     <button type="button" onClick=${(e) => openByInputName(e, 'id_gdoc_templat_rph', 'doc')} title="Buka Google Doc Templat" className="h-9 w-9 rounded-md border border-slate-300 text-slate-500 hover:text-indigo-600 hover:border-indigo-300 hover:bg-indigo-50 transition-colors flex items-center justify-center">
                       <${Icons.OpenLink} />
                     </button>
                   </div>
                 </label>
+                <label className="block">
+                  <span className="text-xs font-medium text-slate-500">ID Folder Perkara RPH (<code className="text-[10px]">PerkaraRPH</code>)</span>
+                  <div className="mt-1 flex items-center gap-2">
+                    <input
+                      name="id_folder_perkara_rph"
+                      value=${settings.id_folder_perkara_rph || ''}
+                      onInput=${(e) => setSettings(prev => ({ ...prev, id_folder_perkara_rph: e.target.value }))}
+                      onChange=${(e) => setSettings(prev => ({ ...prev, id_folder_perkara_rph: e.target.value }))}
+                      className="block w-full rounded-md bg-slate-50 border-slate-300 shadow-sm px-3 py-2 border text-slate-600 font-mono text-xs focus:bg-white transition-colors"
+                    />
+                    <button type="button" onClick=${(e) => openByInputName(e, 'id_folder_perkara_rph', 'folder')} title="Buka Folder PerkaraRPH" className="h-9 w-9 rounded-md border border-slate-300 text-slate-500 hover:text-indigo-600 hover:border-indigo-300 hover:bg-indigo-50 transition-colors flex items-center justify-center">
+                      <${Icons.OpenLink} />
+                    </button>
+                  </div>
+                </label>
+                <label className="block">
+                  <span className="text-xs font-medium text-slate-500">ID Folder Foto Guru (<code className="text-[10px]">FotoGuru</code>)</span>
+                  <div className="mt-1 flex items-center gap-2">
+                    <input
+                      name="id_folder_foto_guru"
+                      value=${settings.id_folder_foto_guru || ''}
+                      onInput=${(e) => setSettings(prev => ({ ...prev, id_folder_foto_guru: e.target.value }))}
+                      onChange=${(e) => setSettings(prev => ({ ...prev, id_folder_foto_guru: e.target.value }))}
+                      className="block w-full rounded-md bg-slate-50 border-slate-300 shadow-sm px-3 py-2 border text-slate-600 font-mono text-xs focus:bg-white transition-colors"
+                    />
+                    <button type="button" onClick=${(e) => openByInputName(e, 'id_folder_foto_guru', 'folder')} title="Buka Folder FotoGuru" className="h-9 w-9 rounded-md border border-slate-300 text-slate-500 hover:text-indigo-600 hover:border-indigo-300 hover:bg-indigo-50 transition-colors flex items-center justify-center">
+                      <${Icons.OpenLink} />
+                    </button>
+                  </div>
+                </label>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mt-4 p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs">
+                <div>
+                  <span className="text-[10px] font-bold text-slate-400 uppercase block">deployment_id</span>
+                  <span className="font-mono text-slate-700 break-all">${settings.deployment_id || '-'}</span>
+                </div>
+                <div>
+                  <span className="text-[10px] font-bold text-slate-400 uppercase block">webapp_url</span>
+                  <span className="font-mono text-slate-700 break-all">${settings.webapp_url || '-'}</span>
+                </div>
+                <div>
+                  <span className="text-[10px] font-bold text-slate-400 uppercase block">owner_relay_url</span>
+                  <span className="font-mono text-slate-700 break-all">${settings.owner_relay_url || '-'}</span>
+                </div>
               </div>
               <p className="text-[10px] text-amber-600 mt-2 bg-amber-50 inline-block px-2 py-1 rounded border border-amber-100">
-                ⚠ AMARAN: ID ini diset secara automatik oleh sistem. Mengubahnya boleh menyebabkan ralat. Hanya ubah jika anda mahir.
+                ⚠ AMARAN: ID ini diset oleh sistem/Pentadbir. Mengubahnya secara salah boleh menjejaskan capaian fail dan imej merentas sesi.
               </p>
             </div>
 
@@ -1224,11 +2184,56 @@
               </button>
             </div>
           </form>
+
+          <!-- Modal Pemotongan Logo Sekolah (Cropper) -->
+          ${showCropModal && html`
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-fade-in">
+              <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full overflow-hidden flex flex-col border border-slate-200">
+                <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+                  <h4 className="font-bold text-slate-800 text-sm flex items-center gap-2">
+                    <${Icons.CloudUpload} />
+                    <span>Potong / Selaraskan Logo Sekolah</span>
+                  </h4>
+                  <button
+                    type="button"
+                    onClick=${closeCropModal}
+                    className="text-slate-400 hover:text-slate-600 p-1 rounded-lg transition-colors">
+                    <${Icons.X} />
+                  </button>
+                </div>
+
+                <div className="p-4 flex-1 flex flex-col items-center">
+                  <div className="school-logo-crop-stage w-full h-80 bg-slate-900 rounded-xl overflow-hidden relative border border-slate-700">
+                    <img ref=${cropImgRef} src=${cropSource} alt="Crop Target" style=${{ display: 'none' }} />
+                  </div>
+                  <p className="text-[11px] text-slate-500 mt-2 text-center">
+                    Gerakkan atau ubah saiz kotak pilihan untuk memotong logo (sesuai untuk logo tunggal atau gabungan logo mendatar).
+                  </p>
+                </div>
+
+                <div className="px-5 py-3 border-t border-slate-100 bg-slate-50/50 flex justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick=${closeCropModal}
+                    className="px-4 py-2 text-xs font-semibold text-slate-600 hover:text-slate-800 rounded-lg hover:bg-slate-200/50 transition-colors">
+                    Batal
+                  </button>
+                  <button
+                    type="button"
+                    onClick=${handleSaveCroppedLogo}
+                    className="px-4 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg shadow-sm transition-all flex items-center gap-1.5 active:scale-95">
+                    <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M5 13l4 4L19 7" /></svg>
+                    <span>Tetapkan Logo</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          `}
         </div>
       `;
       }
 
-      function Header({ schoolName, userData }) {
+      function Header({ schoolName, userData, selectedAdminSesi }) {
         const [showModuleMenu, setShowModuleMenu] = useState(false);
         const moduleMenuWrapperRef = useRef(null);
 
@@ -1258,6 +2263,7 @@
               APP_URL,
               schoolName: schoolName || 'Memuatkan...',
               currentPage: 'urusnizom',
+              activeSesi: selectedAdminSesi,
               userData,
               menuOpen: showModuleMenu,
               setMenuOpen: setShowModuleMenu,
@@ -1295,7 +2301,14 @@
       `;
       }
 
-      function TeacherManager() {
+      function TeacherManager({
+        selectedAdminSesi = '',
+        sessions = [],
+        onSelectAdminSesi,
+        onInfraChanged,
+        onScanGsGuru,
+        onAuditPermissions,
+      }) {
         // State
         const [teachers, setTeachers] = useState([]);
         const [loading, setLoading] = useState(true);
@@ -1317,26 +2330,27 @@
 
         // Process Queue Effect - Update state after infra generation
         useEffect(() => {
-          // Ifqueue empty, not processing, and map has entries -> all done
           if (infraQueue.length === 0 && !isProcessingInfra && Object.keys(infraLoadingMap).length > 0) {
             setInfraLoadingMap({});
-            Toast.fire({ icon: 'success', title: 'Semua infrastruktur telah dijana.' });
+            Toast.fire({ icon: 'success', title: `Semua infrastruktur (${selectedAdminSesi || '-'}) telah dijana.` });
+            if (onInfraChanged) onInfraChanged();
             return;
           }
 
-          // If items in queue and not processing, start next
           if (infraQueue.length > 0 && !isProcessingInfra) {
             const email = infraQueue[0];
             setIsProcessingInfra(true);
 
-            const payload = { emails: [email] };
+            const payload = { emails: [email], sesi: selectedAdminSesi };
 
             callOwnerRelay('GENERATE_INFRASTRUCTURE_BATCH', payload)
               .then((res) => {
-                // Update teacher's infra fields in state (optimistic)
                 if (res.success) {
+                  const resRow = (res.data && Array.isArray(res.data.results) && res.data.results[0]) || {};
                   setTeachers(prev => prev.map(t =>
-                    t.email === email ? { ...t, gsheet_id: 'generated', folder_id: 'generated' } : t
+                    t.email === email
+                      ? { ...t, gsheet_id: resRow.sheetId || 'generated', folder_id: resRow.folderId || 'generated' }
+                      : t
                   ));
                 }
                 setInfraLoadingMap(prev => ({ ...prev, [email]: false }));
@@ -1350,7 +2364,7 @@
                 setIsProcessingInfra(false);
               });
           }
-        }, [infraQueue, isProcessingInfra, infraLoadingMap]);
+        }, [infraQueue, isProcessingInfra, infraLoadingMap, selectedAdminSesi, onInfraChanged]);
 
         // Process Sync Queue Effect - Sequential processing for Jadual & RPH sync
         useEffect(() => {
@@ -1478,32 +2492,29 @@
                 setSyncQueue(prev => prev.slice(1));
                 setIsSyncProcessing(false);
               })
-            [apiMethod](operation.email);
+            [apiMethod](operation.email, selectedAdminSesi);
           }
-        }, [syncQueue, isSyncProcessing, syncProgressMap, syncRunStats]);
+        }, [syncQueue, isSyncProcessing, syncProgressMap, syncRunStats, selectedAdminSesi]);
 
-        // Fetch Data
-        useEffect(() => {
-          loadData();
-        }, []);
-
-        const loadData = (isRefresh = false) => {
+        // Fetch Data whenever selectedAdminSesi changes
+        const loadData = useCallback((isRefresh = false, targetSesi = selectedAdminSesi) => {
+          const cleanSesi = String(targetSesi || '').trim();
           setLoading(true);
           setChanges({});
 
           if (isRefresh) {
-            showBusyLoading('Menyegar Senarai Guru', 'Mengambil data guru terkini daripada Google Sheets...');
+            showBusyLoading('Menyegar Senarai Guru', `Mengambil data guru dan status RPH-${cleanSesi || '-'} daripada Google Sheets...`);
           }
 
           if (!window.google || !window.google.script) {
             setTimeout(() => {
               setTeachers([
-                { email: "g-test@moe-dl.edu.my", name: "AHMAD TESTER", jawatan: "Guru", aktif: true, ia_pengesah_rph: true, ia_pentadbir_sekolah: false, ia_pengurus_nizom: true, gsheet_id: "id", folder_id: "id" },
-                { email: "g-new@moe-dl.edu.my", name: "SITI BARU", jawatan: "Guru", aktif: true, ia_pengesah_rph: false, ia_pentadbir_sekolah: false, ia_pengurus_nizom: false, gsheet_id: "", folder_id: "" }
+                { email: "g-test@moe-dl.edu.my", name: "AHMAD TESTER", jawatan: "Guru", aktif: true, ia_pengesah_rph: true, ia_pentadbir_sekolah: false, ia_pengurus_nizom: true, ia_pelawat: false, gsheet_id: "id", folder_id: "id" },
+                { email: "g-new@moe-dl.edu.my", name: "SITI BARU", jawatan: "Guru", aktif: true, ia_pengesah_rph: false, ia_pentadbir_sekolah: false, ia_pengurus_nizom: false, ia_pelawat: false, gsheet_id: "", folder_id: "" }
               ]);
               setLoading(false);
               closeLoadingDialog();
-            }, 800);
+            }, 500);
             return;
           }
 
@@ -1521,7 +2532,7 @@
               setTeachers(teachersArray);
               setLoading(false);
               if (isRefresh) {
-                Toast.fire({ icon: 'success', title: `Senarai ${teachersArray.length} guru dikemaskini.` });
+                Toast.fire({ icon: 'success', title: `Senarai ${teachersArray.length} guru (${cleanSesi || '-'}) dikemaskini.` });
               }
             })
             .withFailureHandler((err) => {
@@ -1529,8 +2540,12 @@
               showErrorAlert('Ralat Rangkaian', err.message || 'Gagal memuatkan senarai guru dari pelayan.');
               setLoading(false);
             })
-            .apiGetTeacherList(JSON.stringify(USER_DATA || {}));
-        };
+            .apiGetTeacherList(JSON.stringify(USER_DATA || {}), cleanSesi);
+        }, [selectedAdminSesi]);
+
+        useEffect(() => {
+          loadData(false, selectedAdminSesi);
+        }, [selectedAdminSesi, loadData]);
 
         // Handlers
         const handleStatusChange = (email, field, newVal) => {
@@ -1616,26 +2631,66 @@
           });
         };
 
-        const handleDelete = (email) => {
-          confirmAndExecute({
-            title: 'Padam Guru?',
-            text: `Adakah anda pasti mahu memadam guru ${email}? Tindakan ini tidak dapat dikembalikan!`,
-            icon: 'warning',
-            confirmButtonColor: '#e11d48',
-            confirmButtonText: 'Ya, Padam',
-            actionFn: async () => {
-              const res = await callOwnerRelay('DELETE_TEACHER', { email });
-              if (!res || !res.success) {
-                throw new Error((res && res.error) || 'Ralat memadam guru.');
-              }
-              return res;
-            },
-            successTitle: 'Guru Dipadam',
-            successText: `Guru ${email} telah berjaya dipadam daripada senarai.`,
-            onSuccess: () => {
+        const handleDelete = async (email) => {
+          if (!SWAL_READY) {
+            try {
+              await callOwnerRelay('DELETE_TEACHER', { email, force: false });
               setTeachers(prev => prev.filter(t => t.email !== email));
+            } catch (e) {
+              alert(e.message || 'Ralat memadam guru.');
             }
+            return;
+          }
+
+          const firstPrompt = await Swal.fire({
+            title: 'Padam Guru?',
+            text: `Adakah anda pasti mahu memadam guru ${email} daripada SenaraiGuru? (Jika guru sudah mempunyai rekod sesi, disyorkan nyahaktifkan "Aktif" sahaja.)`,
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#e11d48',
+            confirmButtonText: 'Teruskan Semakan',
+            cancelButtonText: 'Batal',
           });
+          if (!firstPrompt.isConfirmed) return;
+
+          showBusyLoading('Menyemak & Memadam Guru...', `Menyemak rekod sesi untuk ${email}...`);
+          try {
+            const res = await callOwnerRelay('DELETE_TEACHER', { email, force: false });
+            closeLoadingDialog();
+            setTeachers(prev => prev.filter(t => t.email !== email));
+            Toast.fire({ icon: 'success', title: (res && res.data && res.data.message) || `Guru ${email} dipadam.` });
+          } catch (err) {
+            closeLoadingDialog();
+            const errMsg = String((err && err.message) || 'Ralat memadam guru.');
+            if (/rekod infrastruktur|aktif|paksa|force/i.test(errMsg)) {
+              const forcePrompt = await Swal.fire({
+                icon: 'warning',
+                title: 'Guru Mempunyai Rekod Sesi',
+                html: `<div class="text-left text-sm space-y-2"><p class="text-amber-800 bg-amber-50 p-3 rounded border border-amber-200">${errMsg}</p><p class="text-slate-600">Anda masih boleh memilih <strong>Padam Paksa</strong> untuk membuang baris daripada <code>SenaraiGuru</code> (fail Drive/Sheet sesi kekal tidak terpadam).</p></div>`,
+                showCancelButton: true,
+                confirmButtonColor: '#dc2626',
+                confirmButtonText: 'Padam Paksa Dari SenaraiGuru',
+                cancelButtonText: 'Batal (Kekalkan Guru)',
+              });
+              if (forcePrompt.isConfirmed) {
+                confirmAndExecute({
+                  title: 'Sahkan Padam Paksa?',
+                  text: `Buang ${email} dari SenaraiGuru secara paksa?`,
+                  icon: 'warning',
+                  confirmButtonColor: '#dc2626',
+                  confirmButtonText: 'Ya, Padam Paksa',
+                  actionFn: async () => callOwnerRelay('DELETE_TEACHER', { email, force: true }),
+                  successTitle: 'Guru Dipadam',
+                  successText: `Guru ${email} telah dibuang daripada SenaraiGuru.`,
+                  onSuccess: () => {
+                    setTeachers(prev => prev.filter(t => t.email !== email));
+                  },
+                });
+              }
+            } else {
+              showErrorAlert('Gagal Memadam Guru', errMsg);
+            }
+          }
         };
 
         const handleSyncJadual = (email) => {
@@ -1669,7 +2724,8 @@
           const formData = new FormData(e.target);
           const payload = {
             name: formData.get("name"),
-            email: formData.get("email")
+            email: formData.get("email"),
+            sesi: selectedAdminSesi,
           };
 
           // Close modal immediately
@@ -1685,20 +2741,21 @@
             ia_pengesah_rph: false,
             ia_pentadbir_sekolah: false,
             ia_pengurus_nizom: false,
+            ia_pelawat: false,
             aktif: true,
             gsheet_id: '',
             folder_id: ''
           };
 
           setTeachers(prev => [...prev, newTeacher]);
-          Toast.fire({ icon: 'success', title: 'Mendaftarkan guru...' });
+          Toast.fire({ icon: 'success', title: `Mendaftarkan guru (${selectedAdminSesi || '-'})...` });
 
           callOwnerRelay('REGISTER_TEACHER', payload)
             .then(res => {
               if (res.success) {
-                // Refresh to get actual server data (with generated IDs)
-                loadData();
-                Toast.fire({ icon: 'success', title: 'Guru berjaya didaftarkan & infrastruktur dijana' });
+                loadData(false, selectedAdminSesi);
+                if (onInfraChanged) onInfraChanged();
+                Toast.fire({ icon: 'success', title: `Guru berjaya didaftarkan & infrastruktur (${selectedAdminSesi || '-'}) dijana` });
               } else {
                 // Revert on failure
                 setTeachers(prev => prev.filter(t => t.email !== payload.email));
@@ -1712,49 +2769,16 @@
             });
         };
 
-        // Handler for Audit Permissions
-        const handleAuditPermissions = () => {
-          Swal.fire({
-            title: 'Audit Kebenaran Akses?',
-            html: 'Tindakan ini akan:<br/>• Semak semua status guru<br/>• Tambah akses untuk guru layak<br/>• Buang akses untuk guru tidak layak<br/><br/>Teruskan?',
-            icon: 'question',
-            showCancelButton: true,
-            confirmButtonText: 'Ya, Audit',
-            cancelButtonText: 'Batal'
-          }).then((result) => {
-            if (result.isConfirmed) {
-              setIsAuditing(true);
-              callOwnerRelay('AUDIT_SYNC_PERMISSIONS', {})
-                .then(function (response) {
-                  setIsAuditing(false);
-                  if (response.success) {
-                    const auditData = response.data || {};
-                    Swal.fire({
-                      title: 'Audit Selesai',
-                      html: `
-                      <div class="text-left">
-                        <p class="mb-2">${auditData.message || 'Audit selesai.'}</p>
-                        <div class="bg-slate-50 p-3 rounded text-sm">
-                          <p>• Jumlah guru: ${auditData.report.totalTeachers}</p>
-                          <p>• Layak akses: ${auditData.report.shouldHaveAccess}</p>
-                          <p>• Editor ditambah: ${auditData.report.addedCount}</p>
-                          <p>• Editor dikemas kini: ${auditData.report.removedCount}</p>
-                          ${auditData.report.errors.length > 0 ? '<p class="text-red-600 mt-2">• Ralat: ' + auditData.report.errors.length + '</p>' : ''}
-                        </div>
-                      </div>
-                    `,
-                      icon: 'success'
-                    });
-                  } else {
-                    Toast.fire({ icon: 'error', title: response.error || 'Ralat semasa audit.' });
-                  }
-                })
-                .catch(function (error) {
-                  setIsAuditing(false);
-                  Toast.fire({ icon: 'error', title: 'Ralat: ' + error.message });
-                });
+        // Handler for Audit Permissions (delegated via shared App helper or direct fallback)
+        const handleAuditPermissions = async () => {
+          if (onAuditPermissions) {
+            setIsAuditing(true);
+            try {
+              await onAuditPermissions(selectedAdminSesi);
+            } finally {
+              setIsAuditing(false);
             }
-          });
+          }
         };
 
         const changedCount = Object.keys(changes).length;
@@ -1771,21 +2795,37 @@
           { key: 'ia_pengesah_rph', label: 'Pengesah', color: 'bg-indigo-500 border-indigo-500' },
           { key: 'ia_pentadbir_sekolah', label: 'Pentadbir', color: 'bg-violet-500 border-violet-500' },
           { key: 'ia_pengurus_nizom', label: 'Pengurus', color: 'bg-slate-700 border-slate-700' },
+          { key: 'ia_pelawat', label: 'Pelawat', color: 'bg-sky-500 border-sky-500' },
         ];
 
         return html`
         <div className="animate-fade-in">
-          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
+          <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 mb-6">
             <div>
               <h2 className="text-2xl font-bold text-slate-800">Senarai Guru</h2>
-              <p className="text-slate-500 text-sm mt-1">Uruskan akses dan peranan guru dalam sistem.</p>
+              <p className="text-slate-500 text-sm mt-1">Urus peranan global (<code className="bg-slate-100 px-1 rounded">SenaraiGuru</code>) serta infrastruktur & sinkronisasi sesi <strong className="text-indigo-700">RPH-${selectedAdminSesi || '-'}</strong>.</p>
             </div>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <${SessionSelectorBar}
+                selectedAdminSesi=${selectedAdminSesi}
+                sessions=${sessions}
+                onSelectAdminSesi=${onSelectAdminSesi}
+                label="Infrastruktur Sesi:"
+              />
+              <button
+                type="button"
+                onClick=${() => onScanGsGuru && onScanGsGuru(selectedAdminSesi).then(() => loadData(false, selectedAdminSesi))}
+                disabled=${loading || !selectedAdminSesi}
+                className="px-3.5 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 disabled:opacity-50 flex items-center gap-1.5 text-sm font-medium transition-colors shadow-sm"
+                title="Imbas folder Drive sesi & selaraskan SenaraiGSGuru">
+                <${Icons.FolderCheck} />
+                <span>Imbas SenaraiGSGuru</span>
+              </button>
               ${USER_DATA.ia_pengurus_nizom && html`
                 <button
                   onClick=${handleAuditPermissions}
-                  disabled=${isAuditing || loading}
-                  className="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 text-sm font-medium transition-colors shadow-sm"
+                  disabled=${isAuditing || loading || !selectedAdminSesi}
+                  className="px-3.5 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 text-sm font-medium transition-colors shadow-sm"
                 >
                   ${isAuditing ? html`
                     <svg className="animate-spin h-4 w-4" fill="none" viewBox="0 0 24 24">
@@ -1798,7 +2838,7 @@
               `}
               <button
                 type="button"
-                onClick=${() => loadData(true)}
+                onClick=${() => loadData(true, selectedAdminSesi)}
                 disabled=${loading}
                 className="px-3.5 py-2 bg-white border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-50 flex items-center gap-1.5 text-sm font-medium transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
                 title="Segar semula senarai guru dari pelayan"
@@ -2024,38 +3064,299 @@
         }
       }
 
+      const initialUrusnizomState = {
+        activeTab: 'sessions',
+        mountedTabs: { sessions: true },
+        schoolName: NAMA_SEKOLAH,
+        selectedAdminSesi: INITIAL_SESI_CFG.selectedAdminSesi || '',
+        sesiSemasa: INITIAL_SESI_CFG.sesiSemasa || '',
+        senaraiSesi: INITIAL_SESI_CFG.senaraiSesi || [],
+        sessions: [],
+        sessionsLoading: true,
+        ownerRelayDebugEnabled: false,
+        ownerRelayLoading: false,
+        maintenanceLoadingKey: '',
+        batchSyncLoadingKey: '',
+      };
+
+      function urusnizomReducer(state, action) {
+        switch (action.type) {
+          case 'SET_TAB':
+            return {
+              ...state,
+              activeTab: action.payload,
+              mountedTabs: { ...state.mountedTabs, [action.payload]: true },
+            };
+          case 'SET_SCHOOL_NAME':
+            return { ...state, schoolName: action.payload || '' };
+          case 'SET_SELECTED_ADMIN_SESI':
+            return { ...state, selectedAdminSesi: action.payload || '' };
+          case 'SET_SESSIONS_LOADING':
+            return { ...state, sessionsLoading: Boolean(action.payload) };
+          case 'SET_SESSIONS_DATA': {
+            const d = action.payload || {};
+            const list = Array.isArray(d.sessions) ? d.sessions : [];
+            const preferSesi = String(d.preferSesi || '').trim();
+            const currentSesi = String(state.selectedAdminSesi || '').trim();
+            const validNames = list.map(s => s.sesi);
+            let nextSelected = currentSesi;
+            if (preferSesi && validNames.includes(preferSesi)) {
+              nextSelected = preferSesi;
+            } else if (!nextSelected || !validNames.includes(nextSelected)) {
+              nextSelected = d.sesiSemasa && validNames.includes(d.sesiSemasa) ? d.sesiSemasa : (validNames[0] || '');
+            }
+            return {
+              ...state,
+              sessions: list,
+              sesiSemasa: d.sesiSemasa !== undefined ? d.sesiSemasa : state.sesiSemasa,
+              senaraiSesi: Array.isArray(d.senaraiSesi) ? d.senaraiSesi : state.senaraiSesi,
+              selectedAdminSesi: nextSelected,
+              sessionsLoading: false,
+            };
+          }
+          case 'SET_OWNER_RELAY_DEBUG':
+            return { ...state, ownerRelayDebugEnabled: Boolean(action.payload) };
+          case 'SET_OWNER_RELAY_LOADING':
+            return { ...state, ownerRelayLoading: Boolean(action.payload) };
+          case 'SET_MAINTENANCE_LOADING':
+            return { ...state, maintenanceLoadingKey: action.payload || '' };
+          case 'SET_BATCH_SYNC_LOADING':
+            return { ...state, batchSyncLoadingKey: action.payload || '' };
+          default:
+            return state;
+        }
+      }
+
       function App() {
-        const [activeTab, setActiveTab] = useState('teachers');
-        const [mountedTabs, setMountedTabs] = useState({ teachers: true });
-        const [schoolName, setSchoolName] = useState(NAMA_SEKOLAH);
-        const [ownerRelayDebugEnabled, setOwnerRelayDebugEnabled] = useState(false);
-        const [ownerRelayLoading, setOwnerRelayLoading] = useState(false);
-        const [maintenanceLoadingKey, setMaintenanceLoadingKey] = useState('');
-        const [batchSyncLoadingKey, setBatchSyncLoadingKey] = useState(''); // 'jadual' | 'rph' | ''
+        const [state, dispatch] = useReducer(urusnizomReducer, initialUrusnizomState);
+        const {
+          activeTab,
+          mountedTabs,
+          schoolName,
+          selectedAdminSesi,
+          sesiSemasa,
+          senaraiSesi,
+          sessions,
+          sessionsLoading,
+          ownerRelayDebugEnabled,
+          ownerRelayLoading,
+          maintenanceLoadingKey,
+          batchSyncLoadingKey,
+        } = state;
 
         const handleTabChange = (nextTab) => {
-          setMountedTabs(prev => ({ ...prev, [nextTab]: true }));
-          setActiveTab(nextTab);
+          dispatch({ type: 'SET_TAB', payload: nextTab });
         };
 
+        const setSchoolName = useCallback((name) => {
+          dispatch({ type: 'SET_SCHOOL_NAME', payload: name });
+        }, []);
+
+        const setSelectedAdminSesi = useCallback((sesi) => {
+          dispatch({ type: 'SET_SELECTED_ADMIN_SESI', payload: sesi });
+        }, []);
+
+        const refreshSessions = useCallback(async (preferSesi = '', showToast = false) => {
+          dispatch({ type: 'SET_SESSIONS_LOADING', payload: true });
+          if (!window.google || !window.google.script) {
+            const yr = String(new Date().getFullYear());
+            const yrNext = String(new Date().getFullYear() + 1);
+            dispatch({
+              type: 'SET_SESSIONS_DATA',
+              payload: {
+                preferSesi,
+                sesiSemasa: yr,
+                senaraiSesi: [yr, yrNext],
+                sessions: [
+                  {
+                    sesi: yr,
+                    isDefault: true,
+                    tahun_persekolahan: yr,
+                    status_sesi: 'aktif',
+                    hari_cuti_minggu: 'Jumaat, Sabtu',
+                    tarikh_mula_persekolahan: `${yr}-01-11`,
+                    tarikh_akhir_persekolahan: `${yr}-12-03`,
+                    id_gsheet_sesi_rph: 'mock_sheet_1',
+                    id_gdrive_folder_sesi_rph: 'mock_folder_1',
+                    teacherInfraCount: 2,
+                    canRenameOrDelete: false,
+                    blockReason: 'Mengandungi data guru',
+                  },
+                  {
+                    sesi: yrNext,
+                    isDefault: false,
+                    tahun_persekolahan: yrNext,
+                    status_sesi: 'aktif',
+                    hari_cuti_minggu: 'Jumaat, Sabtu',
+                    tarikh_mula_persekolahan: `${yrNext}-01-10`,
+                    tarikh_akhir_persekolahan: `${yrNext}-12-02`,
+                    id_gsheet_sesi_rph: 'mock_sheet_2',
+                    id_gdrive_folder_sesi_rph: 'mock_folder_2',
+                    teacherInfraCount: 0,
+                    canRenameOrDelete: true,
+                    blockReason: '',
+                  },
+                ],
+              },
+            });
+            return;
+          }
+
+          try {
+            const res = await callOwnerRelay('GET_SESI_LIST', {});
+            const d = (res && res.data) || {};
+            dispatch({
+              type: 'SET_SESSIONS_DATA',
+              payload: {
+                preferSesi,
+                sesiSemasa: d.sesiSemasa,
+                senaraiSesi: d.senaraiSesi,
+                sessions: d.sessions || [],
+              },
+            });
+            if (showToast) {
+              Toast.fire({ icon: 'success', title: 'Senarai sesi dikemaskini.' });
+            }
+          } catch (err) {
+            dispatch({ type: 'SET_SESSIONS_LOADING', payload: false });
+            showErrorAlert('Gagal Memuatkan Senarai Sesi', err.message || 'Ralat memuatkan senarai sesi.');
+          }
+        }, []);
+
         useEffect(() => {
+          refreshSessions();
           let active = true;
           callGasFunction('apiGetOwnerRelayStatus')
             .then((response) => {
               if (!active) return;
               if (response && response.success && response.data) {
-                setOwnerRelayDebugEnabled(!!response.data.debugEnabled);
+                dispatch({ type: 'SET_OWNER_RELAY_DEBUG', payload: !!response.data.debugEnabled });
               }
             })
             .catch(() => { });
           return () => {
             active = false;
           };
-        }, []);
+        }, [refreshSessions]);
+
+        const handleScanGsGuru = async (targetSesi = selectedAdminSesi) => {
+          const cleanSesi = String(targetSesi || '').trim();
+          if (!cleanSesi) return;
+          showBusyLoading(`Mengimbas Folder Sesi RPH-${cleanSesi}...`, 'Menyemak folder guru dan mengemaskini tabsheet SenaraiGSGuru...');
+          try {
+            const res = await callOwnerRelay('SCAN_SENARAI_GS_GURU', { sesi: cleanSesi });
+            closeLoadingDialog();
+            const d = (res && res.data) || {};
+            const warns = Array.isArray(d.warnings) ? d.warnings : [];
+            if (SWAL_READY) {
+              await Swal.fire({
+                icon: warns.length > 0 ? 'warning' : 'success',
+                title: `Imbasan SenaraiGSGuru (${cleanSesi}) Selesai`,
+                html: `<div class="text-left text-sm space-y-1.5">
+                  <p>${d.message || 'Imbasan selesai.'}</p>
+                  <div class="bg-slate-50 p-3 rounded border border-slate-200 text-xs space-y-1 mt-2">
+                    <p>• Folder diimbas: <strong>${d.totalFoldersScanned ?? 0}</strong></p>
+                    <p>• Rekod direkodkan: <strong>${d.totalTeachersRecorded ?? 0}</strong></p>
+                    <p>• Ada Sheet RPH: <strong class="text-emerald-700">${d.matchedWithSheet ?? 0}</strong></p>
+                    <p>• Tiada Sheet RPH: <strong class="text-amber-700">${d.missingSheetCount ?? 0}</strong></p>
+                  </div>
+                  ${warns.length > 0 ? `<div class="mt-2 max-h-32 overflow-y-auto text-xs text-amber-800 bg-amber-50 p-2 rounded">${warns.map(w => `• ${w}`).join('<br/>')}</div>` : ''}
+                </div>`,
+                confirmButtonText: 'OK',
+              });
+            }
+            await refreshSessions(cleanSesi);
+          } catch (err) {
+            closeLoadingDialog();
+            showErrorAlert('Gagal Imbas SenaraiGSGuru', err.message || 'Ralat mengimbas folder sesi.');
+          }
+        };
+
+        const handleAuditPermissionsSession = async (targetSesi = selectedAdminSesi) => {
+          const cleanSesi = String(targetSesi || '').trim();
+          if (!cleanSesi) return;
+          const result = SWAL_READY ? await Swal.fire({
+            title: `Audit Kebenaran Akses (${cleanSesi})?`,
+            html: `Tindakan ini akan menyahakses mana-mana editor guru pada Sheet Sistem & Sheet Sesi <strong>RPH-${cleanSesi}</strong> (akses dikawal melalui Owner Relay). Teruskan?`,
+            icon: 'question',
+            showCancelButton: true,
+            confirmButtonText: 'Ya, Audit',
+            cancelButtonText: 'Batal',
+          }) : { isConfirmed: true };
+          if (!result.isConfirmed) return;
+
+          showBusyLoading('Mengaudit Kebenaran Akses...', `Menyemak kebenaran Sheet Sistem & RPH-${cleanSesi}...`);
+          try {
+            const response = await callOwnerRelay('AUDIT_SYNC_PERMISSIONS', { sesi: cleanSesi });
+            closeLoadingDialog();
+            const auditData = (response && response.data) || {};
+            const rpt = auditData.report || {};
+            if (SWAL_READY) {
+              Swal.fire({
+                title: 'Audit Selesai',
+                html: `<div class="text-left text-sm">
+                  <p class="mb-2">${auditData.message || 'Audit selesai.'}</p>
+                  <div class="bg-slate-50 p-3 rounded text-xs space-y-1">
+                    <p>• Sesi: <strong>${rpt.sesi || cleanSesi}</strong></p>
+                    <p>• Jumlah guru disemak: <strong>${rpt.totalTeachers ?? 0}</strong></p>
+                    <p>• Editor dinyahakses/disahkan: <strong>${rpt.removedCount ?? 0}</strong></p>
+                    ${(rpt.errors && rpt.errors.length > 0) ? `<p class="text-red-600">• Ralat: ${rpt.errors.length}</p>` : ''}
+                  </div>
+                </div>`,
+                icon: 'success',
+              });
+            }
+          } catch (error) {
+            closeLoadingDialog();
+            Toast.fire({ icon: 'error', title: 'Ralat: ' + (error.message || 'Gagal audit.') });
+          }
+        };
+
+        const handleAuditPrivateSheetsSession = async (targetSesi = selectedAdminSesi) => {
+          const cleanSesi = String(targetSesi || '').trim();
+          if (!cleanSesi) return;
+          const result = SWAL_READY ? await Swal.fire({
+            title: `Audit Share Sheet Peribadi (${cleanSesi})?`,
+            html: `Pastikan setiap guru menjadi Editor pada Sheet Persendirian masing-masing dalam sesi <strong>RPH-${cleanSesi}</strong> dan membuang editor lain yang tidak berkaitan?`,
+            icon: 'question',
+            showCancelButton: true,
+            confirmButtonText: 'Ya, Audit Share',
+            cancelButtonText: 'Batal',
+          }) : { isConfirmed: true };
+          if (!result.isConfirmed) return;
+
+          showBusyLoading('Mengaudit Perkongsian Sheet Peribadi...', `Menyemak Sheet Persendirian guru bagi sesi ${cleanSesi}...`);
+          try {
+            const response = await callOwnerRelay('AUDIT_PRIVATE_SHEETS_SHARING', { sesi: cleanSesi });
+            closeLoadingDialog();
+            const auditData = (response && response.data) || {};
+            const rpt = auditData.report || {};
+            if (SWAL_READY) {
+              Swal.fire({
+                title: `Audit Share (${cleanSesi}) Selesai`,
+                html: `<div class="text-left text-sm">
+                  <p class="mb-2">${auditData.message || 'Audit selesai.'}</p>
+                  <div class="bg-slate-50 p-3 rounded text-xs space-y-1">
+                    <p>• Jumlah guru dalam peta: <strong>${rpt.totalTeachers ?? 0}</strong></p>
+                    <p>• Sheet diproses: <strong>${rpt.processedSheets ?? 0}</strong></p>
+                    <p>• Tiada ID Sheet: <strong>${rpt.skippedNoSheetId ?? 0}</strong></p>
+                    <p>• Editor guru ditambah: <strong>${rpt.addedTeacherEditor ?? 0}</strong></p>
+                    <p>• Editor lain dibuang: <strong>${rpt.removedOtherEditors ?? 0}</strong></p>
+                    ${(rpt.errors && rpt.errors.length > 0) ? `<p class="text-red-600">• Ralat: ${rpt.errors.length}</p>` : ''}
+                  </div>
+                </div>`,
+                icon: (rpt.errors && rpt.errors.length > 0) ? 'warning' : 'success',
+              });
+            }
+          } catch (error) {
+            closeLoadingDialog();
+            Toast.fire({ icon: 'error', title: 'Ralat: ' + (error.message || 'Gagal audit share.') });
+          }
+        };
 
         const handleOwnerRelayStatusCheck = async () => {
           try {
-            setOwnerRelayLoading(true);
+            dispatch({ type: 'SET_OWNER_RELAY_LOADING', payload: true });
             const response = await callGasFunction('apiGetOwnerRelayStatus');
 
             // Check for permission errors specifically
@@ -2080,20 +3381,20 @@
                     title: 'Status Owner Relay (Akses Terbatas)',
                     html: `<div style="text-align:left; font-size:13px; line-height:1.5;">
                       <p style="color:#92400e; background:#fef3c7; padding:0.75rem; border-left:3px solid #f59e0b; border-radius:0.375rem;">
-                        <strong>⚠️ Akses Terbatas:</strong> Tidak dapat mengakses master spreadsheet untuk detail lengkap status.
+                        <strong>⚠️ Akses Terbatas:</strong> Tidak dapat mengakses Sheet Sistem untuk detail lengkap status.
                       </p>
                       <p style="margin-top:1rem; font-size:12px; color:#6b7280;">
-                        Ini bermakna anda bukan owner master sheet. Penyenggaraan masih berjaya, tetapi beberapa pemeriksaan tidak dapat diselesaikan.
+                        Ini bermakna anda bukan owner Sheet Sistem. Penyenggaraan masih berjaya, tetapi beberapa pemeriksaan tidak dapat diselesaikan.
                       </p>
                       <p style="margin-top:1rem; font-size:12px; color:#6b7280;">
-                        Hubungi administrator master spreadsheet jika anda perlukan akses penuh.
+                        Hubungi administrator Sheet Sistem jika anda perlukan akses penuh.
                       </p>
                     </div>`,
                     confirmButtonText: 'OK',
                     didOpen: (modal) => { modal.style.zIndex = '10001'; }
                   });
                 } else {
-                  Toast.fire({ icon: 'warning', title: 'Status: Akses Terbatas ke Master Sheet' });
+                  Toast.fire({ icon: 'warning', title: 'Status: Akses Terbatas ke Sheet Sistem' });
                 }
               } else {
                 // Other errors
@@ -2107,7 +3408,7 @@
             }
 
             const status = response.data;
-            setOwnerRelayDebugEnabled(!!status.debugEnabled);
+            dispatch({ type: 'SET_OWNER_RELAY_DEBUG', payload: !!status.debugEnabled });
             const warningText = (status.warnings || []).length > 0
               ? (status.warnings || []).join('\n- ')
               : 'Tiada amaran.';
@@ -2142,18 +3443,18 @@
               Toast.fire({ icon: 'error', title: errMsg });
             }
           } finally {
-            setOwnerRelayLoading(false);
+            dispatch({ type: 'SET_OWNER_RELAY_LOADING', payload: false });
           }
         };
 
         const handleOwnerRelayDebugToggle = async (event) => {
           const nextValue = !!event.target.checked;
-          setOwnerRelayDebugEnabled(nextValue);
+          dispatch({ type: 'SET_OWNER_RELAY_DEBUG', payload: nextValue });
           try {
-            setOwnerRelayLoading(true);
+            dispatch({ type: 'SET_OWNER_RELAY_LOADING', payload: true });
             const response = await callGasFunction('apiSetOwnerRelayDebugMode', nextValue);
             if (!response || response.success !== true) {
-              setOwnerRelayDebugEnabled(!nextValue);
+              dispatch({ type: 'SET_OWNER_RELAY_DEBUG', payload: !nextValue });
               Toast.fire({ icon: 'error', title: (response && response.error) || 'Gagal menetapkan debug mode.' });
               return;
             }
@@ -2163,28 +3464,29 @@
               title: `Owner relay debug ${nextValue ? 'ON' : 'OFF'}`,
             });
           } catch (err) {
-            setOwnerRelayDebugEnabled(!nextValue);
+            dispatch({ type: 'SET_OWNER_RELAY_DEBUG', payload: !nextValue });
             Toast.fire({ icon: 'error', title: err.message || 'Ralat semasa menetapkan debug mode.' });
           } finally {
-            setOwnerRelayLoading(false);
+            dispatch({ type: 'SET_OWNER_RELAY_LOADING', payload: false });
           }
         };
 
-        const handleBatchSyncAllTeachers = (syncType) => {
+        const handleBatchSyncAllTeachers = (syncType, targetSesi = selectedAdminSesi) => {
+          const cleanSesi = String(targetSesi || '').trim();
           const syncTypeLabel = syncType === 'jadual' ? 'Jadual' : 'RPH';
           const apiMethod = syncType === 'jadual'
             ? 'adminManualSyncAllTeachersJadual'
             : 'adminManualSyncAllTeachersRph';
 
           confirmAndExecute({
-            title: `Sync ${syncTypeLabel} Semua Guru?`,
-            text: `Adakah anda pasti untuk menyegerakkan data ${syncTypeLabel} bagi SEMUA guru dari private sheet ke Master Sheet? Proses ini mungkin mengambil sedikit masa bergantung kepada bilangan guru.`,
+            title: `Sync ${syncTypeLabel} Semua Guru (${cleanSesi || '-'})?`,
+            text: `Adakah anda pasti untuk menyegerakkan data ${syncTypeLabel} bagi SEMUA guru dari Sheet Persendirian ke Sheet Sesi RPH-${cleanSesi || '-'}? Proses ini mungkin mengambil sedikit masa bergantung kepada bilangan guru.`,
             icon: 'question',
             confirmButtonText: `Ya, Sync ${syncTypeLabel}`,
             actionFn: async () => {
-              setBatchSyncLoadingKey(syncType);
+              dispatch({ type: 'SET_BATCH_SYNC_LOADING', payload: syncType });
               try {
-                const response = await callGasFunction(apiMethod);
+                const response = await callGasFunction(apiMethod, cleanSesi);
 
                 if (!response || response.success !== true) {
                   const errMsg = (response && response.error) || `Ralat sync ${syncType} semua guru`;
@@ -2228,19 +3530,35 @@
                 showErrorAlert(`Ralat Sync ${syncTypeLabel}`, err.message || 'Gagal menyegerakkan data semua guru.');
                 throw err;
               } finally {
-                setBatchSyncLoadingKey('');
+                dispatch({ type: 'SET_BATCH_SYNC_LOADING', payload: '' });
               }
             }
           });
         };
 
         const handleRuntimeMaintenance = (mode) => {
+          const cleanSesi = String(selectedAdminSesi || sesiSemasa || '').trim();
           const modeMeta = {
+            repairPetaSesi: {
+              title: 'Imbas & Pulih Struktur Sesi (peta_sesi)?',
+              text: 'Mengimbas folder induk Google Drive bagi Sheet Sistem (nizom RPH) untuk mengesan semua fail RPH-<sesi>, folder sesi, Templat Gabungan RPH, PerkaraRPH, FotoGuru, dan memulihkan peta_sesi dalam TetapanAsas.',
+              btn: 'Ya, Imbas & Pulih',
+              payload: {
+                sesi: cleanSesi,
+                repairSystemStructure: true,
+                syncUiDeployment: false,
+                syncOwnerRelay: false,
+                refreshCoreCaches: false,
+                refreshUserCaches: false,
+                auditPermissions: false,
+              }
+            },
             syncDeployment: {
               title: 'Sync URL Deployment?',
-              text: 'Selaraskan URL deployment UI Web App dan Owner Relay ke MaklumatSekolah dan konfigurasi sistem.',
+              text: 'Selaraskan URL deployment UI Web App dan Owner Relay ke tabsheet TetapanAsas dan konfigurasi sistem.',
               btn: 'Ya, Selaraskan',
               payload: {
+                sesi: cleanSesi,
                 syncUiDeployment: true,
                 syncOwnerRelay: true,
                 refreshCoreCaches: false,
@@ -2250,9 +3568,11 @@
             },
             refreshCaches: {
               title: 'Refresh Semua Cache?',
-              text: 'Segar semula semua cache sistem termasuk tetapan sekolah, takwim, mata pelajaran, dan profil pengguna.',
+              text: `Segar semula semua cache sistem termasuk tetapan asas, takwim sesi (${cleanSesi || '-'}), mata pelajaran, dan profil pengguna.`,
               btn: 'Ya, Segar Semula',
               payload: {
+                sesi: cleanSesi,
+                repairSystemStructure: true,
                 syncUiDeployment: false,
                 syncOwnerRelay: false,
                 refreshCoreCaches: true,
@@ -2262,9 +3582,11 @@
             },
             postRedeploy: {
               title: 'Jalankan Pasca Redeploy Penuh?',
-              text: 'Operasi komprehensif: Selaraskan URL deployment, segarkan semua cache sistem/pengguna, dan audit kebenaran perkongsian Drive.',
+              text: `Operasi komprehensif: Imbas & pulih peta_sesi, selaraskan URL deployment, segarkan cache sistem/sesi (${cleanSesi || '-'}), dan audit kebenaran perkongsian Drive.`,
               btn: 'Ya, Jalankan Penuh',
               payload: {
+                sesi: cleanSesi,
+                repairSystemStructure: true,
                 syncUiDeployment: true,
                 syncOwnerRelay: true,
                 refreshCoreCaches: true,
@@ -2283,7 +3605,7 @@
             icon: 'question',
             confirmButtonText: config.btn,
             actionFn: async () => {
-              setMaintenanceLoadingKey(mode);
+              dispatch({ type: 'SET_MAINTENANCE_LOADING', payload: mode });
               try {
                 const response = await callOwnerRelay('RUN_RUNTIME_MAINTENANCE', config.payload);
 
@@ -2313,9 +3635,12 @@
                   didOpen: (modal) => { modal.style.zIndex = '10001'; }
                 });
 
-                // Auto-refresh status if possible
+                // Auto-refresh status & sessions if possible
                 try {
                   await handleOwnerRelayStatusCheck();
+                  if (mode === 'repairPetaSesi' || mode === 'postRedeploy' || mode === 'refreshCaches') {
+                    await refreshSessions('', false);
+                  }
                 } catch (statusCheckErr) {
                   console.warn('Status check notice:', statusCheckErr.message);
                 }
@@ -2324,7 +3649,7 @@
                 showErrorAlert('Penyenggaraan Gagal', errMsg);
                 throw err;
               } finally {
-                setMaintenanceLoadingKey('');
+                dispatch({ type: 'SET_MAINTENANCE_LOADING', payload: '' });
               }
             }
           });
@@ -2359,18 +3684,36 @@
 
         return html`
         <${React.Fragment}>
-          <${Header} schoolName=${schoolName} userData=${USER_DATA} />
+          <${Header} schoolName=${schoolName} userData=${USER_DATA} selectedAdminSesi=${selectedAdminSesi} />
           <div className="pt-12 pb-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <${Tabs} activeTab=${activeTab} setActiveTab=${handleTabChange} />
 
+            <div className=${activeTab === 'sessions' ? 'block' : 'hidden'}>
+              ${mountedTabs.sessions && html`
+                <${SessionManager}
+                  sessions=${sessions}
+                  sessionsLoading=${sessionsLoading}
+                  selectedAdminSesi=${selectedAdminSesi}
+                  onSelectAdminSesi=${setSelectedAdminSesi}
+                  onRefreshSessions=${refreshSessions}
+                  onScanGsGuru=${handleScanGsGuru}
+                />
+              `}
+            </div>
             <div className=${activeTab === 'teachers' ? 'block' : 'hidden'}>
-              ${mountedTabs.teachers && html`<${TeacherManager} />`}
+              ${mountedTabs.teachers && html`
+                <${TeacherManager}
+                  selectedAdminSesi=${selectedAdminSesi}
+                  sessions=${sessions}
+                  onSelectAdminSesi=${setSelectedAdminSesi}
+                  onInfraChanged=${() => refreshSessions(selectedAdminSesi)}
+                  onScanGsGuru=${handleScanGsGuru}
+                  onAuditPermissions=${handleAuditPermissionsSession}
+                />
+              `}
             </div>
             <div className=${activeTab === 'school' ? 'block' : 'hidden'}>
               ${mountedTabs.school && html`<${SchoolSettings} onNameChange=${setSchoolName} />`}
-            </div>
-            <div className=${activeTab === 'holidays' ? 'block' : 'hidden'}>
-              ${mountedTabs.holidays && html`<${HolidayManager} />`}
             </div>
             <div className=${activeTab === 'ai' ? 'block' : 'hidden'}>
               ${mountedTabs.ai && html`<${AIManager} />`}
@@ -2378,6 +3721,9 @@
             <div className=${activeTab === 'diagnostics' ? 'block' : 'hidden'}>
               ${mountedTabs.diagnostics && html`
                 <${DiagnosticsPanel}
+                  selectedAdminSesi=${selectedAdminSesi}
+                  sessions=${sessions}
+                  onSelectAdminSesi=${setSelectedAdminSesi}
                   ownerRelayDebugEnabled=${ownerRelayDebugEnabled}
                   ownerRelayLoading=${ownerRelayLoading}
                   maintenanceLoadingKey=${maintenanceLoadingKey}
@@ -2386,6 +3732,9 @@
                   handleOwnerRelayStatusCheck=${handleOwnerRelayStatusCheck}
                   handleRuntimeMaintenance=${handleRuntimeMaintenance}
                   handleBatchSyncAllTeachers=${handleBatchSyncAllTeachers}
+                  onScanGsGuru=${handleScanGsGuru}
+                  onAuditPermissions=${handleAuditPermissionsSession}
+                  onAuditPrivateSheets=${handleAuditPrivateSheetsSession}
                 />
               `}
             </div>

@@ -12,7 +12,7 @@
         '.nizom-theme-toggle button:hover { color:var(--color-text-heading,#1f2937); transform:scale(1.08); }' +
         '.nizom-theme-toggle button.active { color:#ffffff; }' +
         /* Sliding indicator */
-        '.nizom-theme-toggle .toggle-indicator { position:absolute; top:3px; left:3px; width:28px; height:28px; border-radius:9999px; background:linear-gradient(135deg,#6366f1,#818cf8); box-shadow:0 2px 8px rgba(99,102,241,.45); transition:transform .28s cubic-bezier(.34,1.56,.64,1),background .28s ease; pointer-events:none; }' +
+        '.nizom-theme-toggle .toggle-indicator { position:absolute; top:3px; left:3px; width:28px; height:28px; border-radius:9999px; background:linear-gradient(135deg,#f97316,#fb923c); box-shadow:0 2px 8px rgba(249,115,22,.45); transition:transform .28s cubic-bezier(.34,1.56,.64,1),background .28s ease; pointer-events:none; }' +
         'html[data-nizom-theme="gelap"] .nizom-theme-toggle .toggle-indicator { transform:translateX(calc(28px + .25rem)); background:linear-gradient(135deg,#334155,#475569); box-shadow:0 2px 8px rgba(51,65,85,.55); }' +
         /* Dark theme school name */
         'html[data-nizom-theme="gelap"] .module-menu-school-name, ' +
@@ -26,13 +26,13 @@
       badgeStyle.textContent =
         /* Module menu item accent borders */
         '.nizom-module-item { position: relative; transition: all .22s ease; }' +
-        '.nizom-module-item-jadual:hover { border-left-color: #9333ea; }' +
-        '.nizom-module-item-entri:hover { border-left-color: #65a30d; }' +
-        '.nizom-module-item-panitia:hover { border-left-color: #0d9488; }' +
-        '.nizom-module-item-rekod:hover { border-left-color: #c2185b; }' +
-        '.nizom-module-item-pantau:hover { border-left-color: #ea580c; }' +
-        '.nizom-module-item-profil:hover { border-left-color: #0ea5e9; }' +
-        '.nizom-module-item-urusnizom:hover { border-left-color: #1e3a8a; }' +
+        '.nizom-module-item-jadual:hover { border-right-color: #9333ea; }' +
+        '.nizom-module-item-entri:hover { border-right-color: #65a30d; }' +
+        '.nizom-module-item-panitia:hover { border-right-color: #0d9488; }' +
+        '.nizom-module-item-rekod:hover { border-right-color: #c2185b; }' +
+        '.nizom-module-item-pantau:hover { border-right-color: #ea580c; }' +
+        '.nizom-module-item-profil:hover { border-right-color: #0ea5e9; }' +
+        '.nizom-module-item-urusnizom:hover { border-right-color: #1e3a8a; }' +
         '.nrph-logo-badge {' +
         '  position: relative;' +
         '  overflow: hidden;' +
@@ -95,13 +95,20 @@
       document.head.appendChild(badgeStyle);
     }
 
+    function withSesiParam(url, activeSesi) {
+      const cleanSesi = String(activeSesi || '').trim();
+      if (!cleanSesi) return url;
+      const sep = String(url || '').indexOf('?') !== -1 ? '&' : '?';
+      return `${url}${sep}sesi=${encodeURIComponent(cleanSesi)}`;
+    }
+
     const MODULES = {
       jadual: {
         key: 'jadual',
         label: 'Jadual',
         accentClass: 'text-purple-600',
         logoClass: 'bg-gradient-to-br from-purple-600 to-indigo-600',
-        hrefBuilder: (APP_URL) => `${APP_URL}?page=jadual`,
+        hrefBuilder: (APP_URL, activeSesi) => withSesiParam(`${APP_URL}?page=jadual`, activeSesi),
         canAccess: () => true
       },
       entri: {
@@ -109,7 +116,7 @@
         label: 'Penulisan',
         accentClass: 'text-lime-700',
         logoClass: 'bg-gradient-to-br from-lime-600 to-emerald-700',
-        hrefBuilder: (APP_URL) => `${APP_URL}?page=entri`,
+        hrefBuilder: (APP_URL, activeSesi) => withSesiParam(`${APP_URL}?page=entri`, activeSesi),
         canAccess: () => true
       },
       panitia: {
@@ -117,7 +124,7 @@
         label: 'Panitia',
         accentClass: 'text-teal-700',
         logoClass: 'bg-gradient-to-br from-teal-600 to-cyan-700',
-        hrefBuilder: (APP_URL) => `${APP_URL}?page=panitia`,
+        hrefBuilder: (APP_URL, activeSesi) => withSesiParam(`${APP_URL}?page=panitia`, activeSesi),
         canAccess: (userData) => !!(userData && userData.authorized && userData.aktif)
       },
       rekod: {
@@ -125,7 +132,7 @@
         label: 'Rekod',
         accentClass: 'text-fuchsia-700',
         logoClass: 'bg-gradient-to-br from-fuchsia-700 to-purple-900',
-        hrefBuilder: (APP_URL) => `${APP_URL}?page=rekod`,
+        hrefBuilder: (APP_URL, activeSesi) => withSesiParam(`${APP_URL}?page=rekod`, activeSesi),
         canAccess: () => true
       },
       pantau: {
@@ -133,15 +140,15 @@
         label: 'Pemantauan',
         accentClass: 'text-orange-600',
         logoClass: 'bg-gradient-to-br from-orange-600 to-red-700',
-        hrefBuilder: (APP_URL) => `${APP_URL}?page=pantau`,
-        canAccess: (userData) => !!(userData && (userData.ia_pengesah_rph || userData.ia_pentadbir_sekolah))
+        hrefBuilder: (APP_URL, activeSesi) => withSesiParam(`${APP_URL}?page=pantau`, activeSesi),
+        canAccess: (userData) => !!(userData && (userData.canViewPantau || userData.ia_pengesah_rph || userData.ia_pentadbir_sekolah || userData.ia_pengurus_nizom || userData.ia_pelawat))
       },
       profil: {
         key: 'profil',
         label: 'Profil Guru',
         accentClass: 'text-sky-600',
         logoClass: 'bg-gradient-to-br from-sky-600 to-blue-600',
-        hrefBuilder: (APP_URL) => `${APP_URL}?page=profil`,
+        hrefBuilder: (APP_URL, activeSesi) => withSesiParam(`${APP_URL}?page=profil`, activeSesi),
         canAccess: () => true
       },
       urusnizom: {
@@ -149,23 +156,24 @@
         label: 'Pengurusan Aplikasi',
         accentClass: 'text-blue-800',
         logoClass: 'bg-gradient-to-br from-slate-700 to-blue-700',
-        hrefBuilder: (APP_URL) => `${APP_URL}?page=urusnizom`,
+        hrefBuilder: (APP_URL, activeSesi) => withSesiParam(`${APP_URL}?page=urusnizom`, activeSesi),
         canAccess: (userData) => !!(userData && userData.ia_pengurus_nizom)
       }
     };
 
-    function getCurrentModule(currentPage, APP_URL) {
+    function getCurrentModule(currentPage, APP_URL, activeSesi) {
       const moduleMeta = MODULES[currentPage] || MODULES.jadual;
       return {
         key: moduleMeta.key,
         label: moduleMeta.label,
         accentClass: moduleMeta.accentClass,
         logoClass: moduleMeta.logoClass,
-        href: moduleMeta.hrefBuilder(APP_URL)
+        href: moduleMeta.hrefBuilder(APP_URL, activeSesi)
       };
     }
 
-    function getVisibleModules(APP_URL, currentPage, userData) {
+    function getVisibleModules(APP_URL, currentPage, userData, activeSesi) {
+      const resolvedSesi = String(activeSesi || (userData && userData.active_sesi) || global.__nRphActiveSesi || '').trim();
       return Object.keys(MODULES)
         .map((key) => {
           const moduleMeta = MODULES[key];
@@ -174,7 +182,7 @@
             label: moduleMeta.label,
             accentClass: moduleMeta.accentClass,
             logoClass: moduleMeta.logoClass,
-            href: moduleMeta.hrefBuilder(APP_URL),
+            href: moduleMeta.hrefBuilder(APP_URL, resolvedSesi),
             canAccess: moduleMeta.canAccess(userData || {})
           };
         })
@@ -201,6 +209,7 @@
         schoolName,
         currentPage,
         userData,
+        activeSesi,
         menuOpen,
         setMenuOpen,
         menuRef,
@@ -209,8 +218,10 @@
         subtitleClassName = 'text-[10px] text-gray-500 font-medium module-menu-school-name'
       } = options;
 
-      const current = getCurrentModule(currentPage, APP_URL);
-      const visibleModules = getVisibleModules(APP_URL, currentPage, userData);
+      const resolvedSesi = String(activeSesi || (userData && userData.active_sesi) || global.__nRphActiveSesi || '').trim();
+      const current = getCurrentModule(currentPage, APP_URL, resolvedSesi);
+      const visibleModules = getVisibleModules(APP_URL, currentPage, userData, resolvedSesi);
+      const homeHref = withSesiParam(APP_URL, resolvedSesi);
       const themeApi = global.nRphTheme;
       const hasThemeApi = !!(themeApi && themeApi.normalizeThemeName && themeApi.applyTheme);
       const preferredTheme = hasThemeApi
@@ -287,7 +298,7 @@
 
               <div className="p-2 space-y-1.5">
                 ${visibleModules.map((item) => html`
-                  <a key=${item.key} href=${item.href} className=${`nizom-module-item nizom-module-item-${item.key} group flex items-center gap-3 p-2 rounded-lg hover:bg-gray-100 border border-transparent hover:border-l-4 transition-all hover:pl-1`}>
+                  <a key=${item.key} href=${item.href} className=${`nizom-module-item nizom-module-item-${item.key} group flex items-center gap-3 p-2 rounded-lg hover:bg-gray-100 border border-transparent hover:border-r-4 transition-all hover:pr-1`}>
                     <div className=${`w-12 h-9 ${item.logoClass} nrph-logo-badge rounded-lg flex items-center justify-center select-none`}>
                       <span className="text-white font-black text-xs tracking-wider">nRPH</span>
                     </div>
@@ -299,7 +310,7 @@
               </div>
 
               <div className="border-t border-gray-100 p-2 bg-gray-50">
-                <a href=${APP_URL} className="group flex items-center gap-3 p-2 rounded-lg hover:bg-white transition-colors border border-transparent hover:border-gray-200">
+                <a href=${homeHref} className="group flex items-center gap-3 p-2 rounded-lg hover:bg-white transition-colors border border-transparent hover:border-gray-200">
                   <div className="w-12 h-9 bg-gradient-to-br from-yellow-500 via-orange-800 to-amber-600 nrph-logo-badge rounded-lg flex items-center justify-center select-none">
                     <span className="text-white font-black text-xs tracking-wider">nRPH</span>
                   </div>

@@ -84,6 +84,56 @@
       box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08), 0 2px 8px rgba(15, 23, 42, 0.06);
     }
 
+    /* ── MultiSelectTransfer & Cell Editor Buttons (Light & Dark Theme) ── */
+    .multiselect-btn-floating {
+      background-color: #dcfce7 !important;
+      color: #15803d !important;
+      border: 1px solid #86efac !important;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05) !important;
+    }
+    .multiselect-btn-floating:hover {
+      background-color: #bbf7d0 !important;
+      color: #166534 !important;
+    }
+    .multiselect-btn-sidebar {
+      background-color: #dcfce7 !important;
+      color: #15803d !important;
+      border: 1px solid #86efac !important;
+    }
+    .multiselect-btn-sidebar:hover {
+      background-color: #bbf7d0 !important;
+      color: #166534 !important;
+    }
+    td:has(.drag-handle:hover) .floating-plus-btn {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+    }
+    :root[data-nizom-theme='gelap'] .multiselect-btn-floating,
+    body.theme-gelap .multiselect-btn-floating {
+      background-color: #064e3b !important;
+      border: 1px solid #059669 !important;
+      color: #6ee7b7 !important;
+    }
+    :root[data-nizom-theme='gelap'] .multiselect-btn-floating:hover,
+    body.theme-gelap .multiselect-btn-floating:hover {
+      background-color: #047857 !important;
+      border-color: #34d399 !important;
+      color: #ffffff !important;
+    }
+    :root[data-nizom-theme='gelap'] .multiselect-btn-sidebar,
+    body.theme-gelap .multiselect-btn-sidebar {
+      background-color: #064e3b !important;
+      border: 1px solid #059669 !important;
+      color: #6ee7b7 !important;
+    }
+    :root[data-nizom-theme='gelap'] .multiselect-btn-sidebar:hover,
+    body.theme-gelap .multiselect-btn-sidebar:hover {
+      background-color: #047857 !important;
+      border-color: #34d399 !important;
+      color: #ffffff !important;
+    }
+
     /* ============================================================
        TEMA GELAP — PENGGAYAAN ASAS HALAMAN PANITIA
        ============================================================ */
@@ -987,11 +1037,379 @@
       background: linear-gradient(270deg, rgba(20, 184, 166, 0.15) 0%, #131d2e 100%) !important;
       color: #ffffff !important;
     }
+
+    /* Profil Guru Pill (Tema Cerah & Tema Gelap Seragam) */
+    .user-profile-pill {
+      background-color: #f1f5f9;
+      border: 1px solid #e2e8f0;
+      color: #1e293b;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .user-profile-pill .profile-user-name {
+      color: #0f172a;
+      transition: color 0.2s ease;
+    }
+    .user-profile-pill .profile-user-role {
+      color: #64748b;
+      transition: color 0.2s ease;
+    }
+    .profile-avatar-box {
+      background-color: #ffffff;
+      border: 1.5px solid #cbd5e1;
+      color: #475569;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      cursor: pointer;
+    }
+    .profile-avatar-box:hover {
+      border-color: #6366f1 !important;
+      color: #4f46e5 !important;
+      background-color: #f5f3ff !important;
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.18), 0 2px 8px -2px rgba(99, 102, 241, 0.25) !important;
+      transform: scale(1.06);
+    }
+    .profile-avatar-box:active {
+      transform: scale(0.97);
+    }
+
+    body.theme-gelap .user-profile-pill,
+    [data-nizom-theme="gelap"] .user-profile-pill {
+      background-color: var(--color-surface-muted, #131d30) !important;
+      border-color: var(--color-border, #334155) !important;
+      color: var(--color-text-body, #cbd5e1) !important;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25) !important;
+    }
+    body.theme-gelap .user-profile-pill .profile-user-name,
+    [data-nizom-theme="gelap"] .user-profile-pill .profile-user-name {
+      color: var(--color-text-primary, #f8fafc) !important;
+    }
+    body.theme-gelap .user-profile-pill .profile-user-role,
+    [data-nizom-theme="gelap"] .user-profile-pill .profile-user-role {
+      color: var(--color-text-secondary, #94a3b8) !important;
+    }
+    body.theme-gelap .profile-avatar-box,
+    [data-nizom-theme="gelap"] .profile-avatar-box {
+      background-color: #0f172a !important;
+      border: 1.5px solid #475569 !important;
+      color: #94a3b8 !important;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35) !important;
+    }
+    body.theme-gelap .profile-avatar-box:hover,
+    [data-nizom-theme="gelap"] .profile-avatar-box:hover {
+      border-color: #818cf8 !important;
+      color: #a5b4fc !important;
+      background-color: #1e1b4b !important;
+      box-shadow: 0 0 0 3px rgba(129, 140, 248, 0.25), 0 2px 10px -2px rgba(0, 0, 0, 0.5) !important;
+      transform: scale(1.06);
+    }
+    body.theme-gelap .profile-avatar-box:active,
+    [data-nizom-theme="gelap"] .profile-avatar-box:active {
+      transform: scale(0.97);
+    }
+
+    /* ============================================================
+       MultiSelectTransfer & Class Badges Palette (Cerah & Gelap)
+       ============================================================ */
+    .cls-badge-red { background-color: #fee2e2; color: #991b1b; }
+    .cls-badge-orange { background-color: #ffedd5; color: #9a3412; }
+    .cls-badge-amber { background-color: #fef3c7; color: #78350f; }
+    .cls-badge-yellow { background-color: #fef9c3; color: #713f12; }
+    .cls-badge-lime { background-color: #ecfccb; color: #3f6212; }
+    .cls-badge-green { background-color: #dcfce7; color: #14532d; }
+    .cls-badge-emerald { background-color: #d1fae5; color: #064e3b; }
+    .cls-badge-teal { background-color: #ccfbf1; color: #134e4a; }
+    .cls-badge-cyan { background-color: #cffafe; color: #164e63; }
+    .cls-badge-sky { background-color: #e0f2fe; color: #0c4a6e; }
+    .cls-badge-blue { background-color: #dbeafe; color: #1e3a8a; }
+    .cls-badge-indigo { background-color: #e0e7ff; color: #312e81; }
+    .cls-badge-violet { background-color: #ede9fe; color: #4c1d95; }
+    .cls-badge-purple { background-color: #f3e8ff; color: #581c87; }
+    .cls-badge-fuchsia { background-color: #fdf4ff; color: #701a75; }
+    .cls-badge-pink { background-color: #fce7f3; color: #831843; }
+    .cls-badge-rose { background-color: #ffe4e6; color: #881337; }
+
+    /* MultiSelectTransfer Portal (Cerah & Gelap) */
+    .multiselect-portal {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      box-shadow: 0 16px 36px -8px rgba(0, 0, 0, 0.16), 0 4px 12px -2px rgba(0, 0, 0, 0.08);
+      color: #0f172a;
+    }
+    .multiselect-portal .multiselect-header {
+      background-color: #f8fafc;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    .multiselect-portal .multiselect-item {
+      border-bottom: 1px solid #f1f5f9;
+      color: #1e293b;
+    }
+    .multiselect-portal .multiselect-item:hover {
+      background-color: #f8fafc;
+    }
+    .multiselect-portal .multiselect-item.is-selected {
+      background-color: #eff6ff;
+      color: #1d4ed8;
+    }
+
+    body.theme-gelap .multiselect-portal,
+    [data-nizom-theme='gelap'] .multiselect-portal {
+      background-color: #1e293b !important;
+      border-color: #475569 !important;
+      box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.95) !important;
+      color: #f1f5f9 !important;
+    }
+    body.theme-gelap .multiselect-header,
+    [data-nizom-theme='gelap'] .multiselect-header {
+      background-color: #0f172a !important;
+      border-bottom-color: #334155 !important;
+    }
+    body.theme-gelap .multiselect-header-title,
+    [data-nizom-theme='gelap'] .multiselect-header-title {
+      color: #94a3b8 !important;
+    }
+    body.theme-gelap .multiselect-item,
+    [data-nizom-theme='gelap'] .multiselect-item {
+      border-bottom-color: rgba(51, 65, 85, 0.5) !important;
+      color: #cbd5e1 !important;
+    }
+    body.theme-gelap .multiselect-item:hover,
+    [data-nizom-theme='gelap'] .multiselect-item:hover {
+      background-color: #334155 !important;
+      color: #ffffff !important;
+    }
+    body.theme-gelap .multiselect-item.is-selected,
+    [data-nizom-theme='gelap'] .multiselect-item.is-selected {
+      background-color: rgba(37, 99, 235, 0.25) !important;
+      color: #93c5fd !important;
+    }
+    body.theme-gelap .multiselect-checkbox,
+    [data-nizom-theme='gelap'] .multiselect-checkbox {
+      background-color: #0f172a !important;
+      border-color: #64748b !important;
+    }
+    body.theme-gelap .multiselect-checkbox.is-selected,
+    [data-nizom-theme='gelap'] .multiselect-checkbox.is-selected {
+      background-color: #2563eb !important;
+      border-color: #3b82f6 !important;
+    }
+
+    /* ── Penambahbaikan Kontras Tema Cerah (RPT & Analisis RPH) ── */
+    .rpt-table-container {
+      background-color: #ffffff;
+      border: 1px solid #cbd5e1;
+    }
+    .rpt-table-header th {
+      background-color: #f8fafc !important;
+      color: #0f172a !important;
+      border-bottom: 2px solid #0d9488 !important;
+      border-right: 1px solid #cbd5e1 !important;
+    }
+    .rpt-table-cell {
+      border-color: #cbd5e1 !important;
+    }
+    .rpt-table-cell textarea {
+      background-color: #ffffff !important;
+      color: #0f172a !important;
+      border: 1px solid #cbd5e1 !important;
+    }
+    .rpt-table-cell textarea:focus {
+      border-color: #0d9488 !important;
+      box-shadow: 0 0 0 2px rgba(13, 148, 136, 0.15) !important;
+    }
+    .rpt-col-minggu {
+      background-color: #f8fafc !important;
+      border-right: 1px solid #cbd5e1 !important;
+      color: #0f172a !important;
+    }
+    .rpt-col-minggu .week-name {
+      color: #0f172a !important;
+      font-weight: 800 !important;
+    }
+    .rpt-col-minggu .week-dates {
+      color: #334155 !important;
+      font-weight: 600 !important;
+    }
+    .rpt-col-minggu .week-meta-editor {
+      color: #1e293b !important;
+      font-weight: 700 !important;
+    }
+    .rpt-col-minggu .week-meta-date {
+      color: #475569 !important;
+      font-weight: 500 !important;
+    }
+
+    /* Dark theme overrides for RPT table */
+    [data-nizom-theme='gelap'] .rpt-table-container {
+      background-color: #1e293b;
+      border-color: #334155;
+    }
+    [data-nizom-theme='gelap'] .rpt-table-header th {
+      background-color: #0f172a !important;
+      color: #f8fafc !important;
+      border-bottom: 2px solid #14b8a6 !important;
+      border-right: 1px solid #334155 !important;
+    }
+    [data-nizom-theme='gelap'] .rpt-table-cell {
+      border-color: #334155 !important;
+    }
+    [data-nizom-theme='gelap'] .rpt-table-cell textarea {
+      background-color: #0f172a !important;
+      color: #f1f5f9 !important;
+      border: 1px solid #334155 !important;
+    }
+    [data-nizom-theme='gelap'] .rpt-table-cell textarea:focus {
+      border-color: #14b8a6 !important;
+    }
+    [data-nizom-theme='gelap'] .rpt-col-minggu {
+      background-color: #0f172a !important;
+      border-right: 1px solid #334155 !important;
+      color: #f8fafc !important;
+    }
+    [data-nizom-theme='gelap'] .rpt-col-minggu .week-name {
+      color: #f8fafc !important;
+    }
+    [data-nizom-theme='gelap'] .rpt-col-minggu .week-dates {
+      color: #94a3b8 !important;
+    }
+    [data-nizom-theme='gelap'] .rpt-col-minggu .week-meta-editor {
+      color: #cbd5e1 !important;
+    }
+    [data-nizom-theme='gelap'] .rpt-col-minggu .week-meta-date {
+      color: #64748b !important;
+    }
+
+    /* Scoped Dark theme overrides for Navigation Segment, Analisis & RPT Controls */
+    [data-nizom-theme='gelap'] .panitia-nav-segment {
+      background-color: rgba(30, 41, 59, 0.9) !important;
+      border-color: rgba(51, 65, 85, 0.8) !important;
+    }
+    [data-nizom-theme='gelap'] .panitia-nav-btn {
+      color: #cbd5e1 !important;
+    }
+    [data-nizom-theme='gelap'] .panitia-nav-btn:hover {
+      background-color: rgba(51, 65, 85, 0.7) !important;
+    }
+    [data-nizom-theme='gelap'] .panitia-nav-btn.is-active {
+      background-color: #334155 !important;
+    }
+    [data-nizom-theme='gelap'] .panitia-analisis-card {
+      background-color: #1e293b !important;
+      border-color: #334155 !important;
+    }
+    [data-nizom-theme='gelap'] .panitia-analisis-card h2 {
+      color: #f8fafc !important;
+    }
+    [data-nizom-theme='gelap'] .panitia-analisis-card p {
+      color: #cbd5e1 !important;
+    }
+    [data-nizom-theme='gelap'] .panitia-analisis-metric {
+      background-color: rgba(15, 23, 42, 0.5) !important;
+      border-color: rgba(51, 65, 85, 0.6) !important;
+    }
+    [data-nizom-theme='gelap'] .panitia-analisis-metric .metric-num {
+      color: #94a3b8 !important;
+    }
+    [data-nizom-theme='gelap'] .panitia-analisis-metric .metric-title {
+      color: #f8fafc !important;
+    }
+    [data-nizom-theme='gelap'] .panitia-analisis-metric .metric-desc {
+      color: #cbd5e1 !important;
+    }
+    [data-nizom-theme='gelap'] .rpt-control-panel {
+      background-color: #1e293b !important;
+      border-color: #334155 !important;
+    }
+    [data-nizom-theme='gelap'] .rpt-control-panel label {
+      color: #e2e8f0 !important;
+    }
+    [data-nizom-theme='gelap'] .rpt-control-panel select {
+      background-color: #334155 !important;
+      border-color: #475569 !important;
+      color: #f8fafc !important;
+    }
+    [data-nizom-theme='gelap'] .rpt-column-box {
+      background-color: #1e293b !important;
+      border-color: #475569 !important;
+    }
+    [data-nizom-theme='gelap'] .rpt-column-box span {
+      color: #f8fafc !important;
+    }
+    [data-nizom-theme='gelap'] .rpt-column-box-btn {
+      border-color: #475569 !important;
+      background-color: rgba(51, 65, 85, 0.6) !important;
+      color: #e2e8f0 !important;
+    }
+    [data-nizom-theme='gelap'] .rpt-column-box-btn:hover {
+      background-color: #475569 !important;
+    }
+    [data-nizom-theme='gelap'] .rpt-btn-kiri-kanan {
+      background-color: #334155 !important;
+      color: #e2e8f0 !important;
+    }
+    [data-nizom-theme='gelap'] .rpt-btn-kiri-kanan:hover {
+      background-color: #475569 !important;
+    }
+    [data-nizom-theme='gelap'] .rpt-btn-trash {
+      background-color: rgba(127, 29, 29, 0.5) !important;
+      color: #fca5a5 !important;
+    }
+    [data-nizom-theme='gelap'] .rpt-btn-trash:hover {
+      background-color: rgba(153, 27, 27, 0.7) !important;
+    }
+    [data-nizom-theme='gelap'] .rpt-main-card {
+      background-color: #1e293b !important;
+      border-color: #334155 !important;
+    }
+    [data-nizom-theme='gelap'] .rpt-table-head {
+      background-color: #0f172a !important;
+      border-color: #334155 !important;
+    }
+    [data-nizom-theme='gelap'] .rpt-th-cell {
+      border-color: #334155 !important;
+      background-color: #0f172a !important;
+      color: #f8fafc !important;
+    }
+    [data-nizom-theme='gelap'] .rpt-th-cell-selected {
+      background-color: rgba(23, 37, 84, 0.8) !important;
+      color: #dbeafe !important;
+    }
+    [data-nizom-theme='gelap'] .rpt-td-minggu {
+      border-color: #334155 !important;
+      background-color: rgba(15, 23, 42, 0.8) !important;
+      color: #f8fafc !important;
+    }
+    [data-nizom-theme='gelap'] .rpt-td-cell {
+      border-color: #334155 !important;
+      background-color: #1e293b !important;
+    }
+    [data-nizom-theme='gelap'] .rpt-row:hover {
+      background-color: rgba(51, 65, 85, 0.2) !important;
+    }
+    [data-nizom-theme='gelap'] .rpt-btn-delete-row {
+      background-color: rgba(127, 29, 29, 0.4) !important;
+      color: #fca5a5 !important;
+      border-color: #991b1b !important;
+    }
+    [data-nizom-theme='gelap'] .rpt-divide-tbody {
+      border-color: #334155 !important;
+    }
   </style>
 </head>
 
 <body class="page-rph page-panitia nizom-theme-scope" data-nizom-page="panitia">
-  <div id="app-config" data-app-url="<?!= appUrl ?>" data-nama-sekolah="<?= namaSekolah ?>" data-route-params="<?= encodeURIComponent(typeof routeParams !== 'undefined' ? routeParams : '{}') ?>" style="display:none;"></div>
+  <div
+    id="app-config"
+    data-app-url="<?!= appUrl ?>"
+    data-nama-sekolah="<?= namaSekolah ?>"
+    data-active-sesi="<?= typeof activeSesi !== 'undefined' ? activeSesi : '' ?>"
+    data-sesi-semasa="<?= typeof sesiSemasa !== 'undefined' ? sesiSemasa : '' ?>"
+    data-senarai-sesi="<?= encodeURIComponent(typeof senaraiSesiJson !== 'undefined' ? senaraiSesiJson : '[]') ?>"
+    data-sesi-meta-map="<?= encodeURIComponent(typeof sesiMetaMapJson !== 'undefined' ? sesiMetaMapJson : '{}') ?>"
+    data-id-foto="<?= typeof idFoto !== 'undefined' ? idFoto : '' ?>"
+    data-route-params="<?= encodeURIComponent(typeof routeParams !== 'undefined' ? routeParams : '{}') ?>"
+    style="display:none;"
+  ></div>
 
   <?!= include('SharedThemeRuntime'); ?>
   <?!= include('SharedErrorHandler'); ?>
@@ -1000,7 +1418,9 @@
   <div id="root" class="nizom-theme-root"></div>
 
   <?!= include('SharedModuleMenu'); ?>
+  <?!= include('SharedSessionSwitcher'); ?>
   <?!= include('SharedLanguageRegistry'); ?>
+  <?!= include('SharedCellEditor'); ?>
 
   <script type="module">
     const {
@@ -1015,10 +1435,18 @@
 
     const html = htm.bind(React.createElement);
 
+    // Inisialisasi serta-merta modul SharedCellEditor dengan instans React, htm dan createPortal
+    if (typeof window.initSharedCellEditor === 'function') {
+      window.initSharedCellEditor(React, htm, createPortal);
+    }
+
     const appConfig = document.getElementById('app-config');
     const APP_URL = appConfig ? appConfig.getAttribute('data-app-url') : '#';
     const NAMA_SEKOLAH = appConfig ? appConfig.getAttribute('data-nama-sekolah') : '';
     const URL_PROFIL = `${APP_URL}?page=profil`;
+    const SESSION_UTILS = window.nRphSessionSwitcher || {};
+    const SessionSwitcher = SESSION_UTILS.SessionSwitcher || (() => null);
+    const SessionReadOnlyBanner = SESSION_UTILS.SessionReadOnlyBanner || (() => null);
 
     // Deep linking route params
     const ROUTE_PARAMS = (() => {
@@ -1149,7 +1577,19 @@
 
     const iconColors = ['from-teal-500 to-cyan-600', 'from-indigo-500 to-blue-600', 'from-emerald-500 to-green-600', 'from-fuchsia-500 to-purple-600', 'from-orange-500 to-amber-600', 'from-pink-500 to-rose-600'];
 
+    const INITIAL_SESSION_CONFIG = (() => {
+      if (SESSION_UTILS && typeof SESSION_UTILS.readConfigFromElement === 'function') {
+        return SESSION_UTILS.readConfigFromElement(appConfig, null);
+      }
+      return { activeSesi: '', sesiSemasa: '', senaraiSesi: [], sesiMetaMap: {} };
+    })();
+
     const initialState = {
+      activeSesi: INITIAL_SESSION_CONFIG.activeSesi || '',
+      sesiSemasa: INITIAL_SESSION_CONFIG.sesiSemasa || '',
+      senaraiSesi: INITIAL_SESSION_CONFIG.senaraiSesi || [],
+      sesiMetaMap: INITIAL_SESSION_CONFIG.sesiMetaMap || {},
+      sesiSwitching: false,
       userData: null,
       displayPhotoUrl: '',
       isLoading: true,
@@ -1196,6 +1636,7 @@
 
     function buildDefaultForms() {
       return ['1', '2', '3', '4', '5'].map((num) => ({
+        id: '',
         formKey: num,
         formLabel: `Tingkatan ${num}`,
         languageCode: 'BM',
@@ -1223,6 +1664,18 @@
       switch (action.type) {
         case 'SET_LOADING':
           return { ...state, isLoading: action.payload };
+        case 'SET_SESSION_META': {
+          const p = action.payload || {};
+          return {
+            ...state,
+            activeSesi: p.activeSesi !== undefined ? p.activeSesi : state.activeSesi,
+            sesiSemasa: p.sesiSemasa !== undefined ? p.sesiSemasa : state.sesiSemasa,
+            senaraiSesi: Array.isArray(p.senaraiSesi) ? p.senaraiSesi : state.senaraiSesi,
+            sesiMetaMap: p.sesiMetaMap && typeof p.sesiMetaMap === 'object' ? p.sesiMetaMap : state.sesiMetaMap,
+          };
+        }
+        case 'SET_IS_SESI_SWITCHING':
+          return { ...state, sesiSwitching: Boolean(action.payload) };
         case 'SET_USER':
           return { ...state, userData: action.payload };
         case 'SET_DISPLAY_PHOTO':
@@ -1381,6 +1834,14 @@
             ),
           };
         }
+        case 'SET_FORM_ID': {
+          return {
+            ...state,
+            forms: state.forms.map((form) =>
+              form.formKey === action.formKey ? { ...form, id: action.payload } : form
+            ),
+          };
+        }
         default:
           return state;
       }
@@ -1453,6 +1914,46 @@
           <circle cx="15" cy="19" r="1.5" />
         </svg>
       `;
+    }
+
+    function IconDownload({ size = 14, className = '', style = null }) {
+      return html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className} style=${style}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" /></svg>`;
+    }
+
+    function IconBookOpen({ size = 14, className = '', style = null }) {
+      return html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className} style=${style}><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>`;
+    }
+
+    function IconSliders({ size = 14, className = '', style = null }) {
+      return html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className} style=${style}><line x1="4" x2="4" y1="21" y2="14"/><line x1="4" x2="4" y1="10" y2="3"/><line x1="12" x2="12" y1="21" y2="12"/><line x1="12" x2="12" y1="8" y2="3"/><line x1="20" x2="20" y1="21" y2="16"/><line x1="20" x2="20" y1="12" y2="3"/><line x1="1" x2="7" y1="14" y2="14"/><line x1="9" x2="15" y1="8" y2="8"/><line x1="17" x2="23" y1="16" y2="16"/></svg>`;
+    }
+
+    function IconChartBar({ size = 14, className = '', style = null }) {
+      return html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className} style=${style}><line x1="12" x2="12" y1="20" y2="10"/><line x1="18" x2="18" y1="20" y2="4"/><line x1="6" x2="6" y1="20" y2="16"/></svg>`;
+    }
+
+    function IconPrinter({ size = 14, className = '', style = null }) {
+      return html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className} style=${style}><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect width="12" height="8" x="6" y="14"/></svg>`;
+    }
+
+    function IconCheck({ size = 14, className = '', style = null }) {
+      return html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className=${className} style=${style}><polyline points="20 6 9 17 4 12"/></svg>`;
+    }
+
+    function IconX({ size = 14, className = '', style = null }) {
+      return html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className} style=${style}><line x1="18" x2="6" y1="6" y2="18"/><line x1="6" x2="18" y1="6" y2="18"/></svg>`;
+    }
+
+    function IconSearch({ size = 14, className = '', style = null }) {
+      return html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className} style=${style}><circle cx="11" cy="11" r="8"/><line x1="21" x2="16.65" y1="21" y2="16.65"/></svg>`;
+    }
+
+    function IconChevronLeft({ size = 14, className = '', style = null }) {
+      return html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className} style=${style}><path d="m15 18-6-6 6-6"/></svg>`;
+    }
+
+    function IconChevronRight({ size = 14, className = '', style = null }) {
+      return html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className} style=${style}><path d="m9 18 6-6-6-6"/></svg>`;
     }
 
     function flattenObjectToFlatArray(obj) {
@@ -1545,6 +2046,7 @@
       if (forms.length === 0) return buildDefaultForms();
 
       return forms.map((f) => ({
+        id: String(f.id || '').trim(),
         formKey: String(f.formKey || f.formLabel || '').trim() || '1',
         formLabel: String(f.formLabel || '').trim() || (/^\d+$/.test(String(f.formKey || '')) ? `Tingkatan ${String(f.formKey)}` : String(f.formKey || 'Tingkatan')),
         languageCode: f.languageCode || nameToCode[String(f.languageName || '').toLowerCase()] || 'BM',
@@ -3284,8 +3786,2285 @@
       `;
     }
 
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function formatRptDateDayMonthLocal(dateVal) {
+      if (!dateVal) return '';
+      try {
+        if (dateVal instanceof Date) {
+          const months = ['Jan', 'Feb', 'Mac', 'Apr', 'Mei', 'Jun', 'Jul', 'Ogo', 'Sep', 'Okt', 'Nov', 'Dis'];
+          return `${dateVal.getDate()} ${months[dateVal.getMonth()]} ${dateVal.getFullYear()}`;
+        }
+        const raw = String(dateVal).trim();
+        const parts = raw.split('-');
+        if (parts.length === 3) {
+          const y = parseInt(parts[0], 10);
+          const m = parseInt(parts[1], 10) - 1;
+          const d = parseInt(parts[2], 10);
+          const months = ['Jan', 'Feb', 'Mac', 'Apr', 'Mei', 'Jun', 'Jul', 'Ogo', 'Sep', 'Okt', 'Nov', 'Dis'];
+          return `${d} ${months[m]} ${y}`;
+        }
+        return raw;
+      } catch (e) {
+        return String(dateVal);
+      }
+    }
+
+    function parseRphMarkdown(md) {
+      if (!md) return {};
+      const result = {};
+      const lines = String(md).split('\n');
+      let currentKey = '';
+      let currentLines = [];
+
+      lines.forEach((line) => {
+        const trimmed = line.trim();
+        if (trimmed.startsWith('##')) {
+          if (currentKey) {
+            result[currentKey] = currentLines.join('\n').trim();
+          }
+          currentKey = trimmed.replace(/^##+\s*/, '').trim();
+          currentLines = [];
+        } else if (currentKey) {
+          currentLines.push(line);
+        }
+      });
+
+      if (currentKey) {
+        result[currentKey] = currentLines.join('\n').trim();
+      }
+      return result;
+    }
+
+    function serializeRphMarkdown(colMap, columns) {
+      if (!colMap) return '';
+      const sections = [];
+      columns.forEach((col) => {
+        const content = (colMap[col] || '').trim();
+        if (content) {
+          sections.push(`## ${col}\n${content}`);
+        }
+      });
+      return sections.join('\n\n');
+    }
+
+    const RPT_COLUMN_WIDTH_MAP = {
+      Kecil: '280px',
+      Sederhana: '380px',
+      Besar: '480px',
+      Maksimum: 'none',
+    };
+
+    const RPT_FONT_SIZE_MAP = {
+      Kecil: '12.5px',
+      Sederhana: '14px',
+      Besar: '16px',
+      Maksimum: '18px',
+    };
+
+    function PanitiaNavigationSegment({
+      activeTab,
+      onSelectTab,
+      selectedSubject,
+    }) {
+      if (activeTab === 'pilih_mp') {
+        return null;
+      }
+
+      const isSubjectSelected = !!selectedSubject;
+
+      const handleTabClick = (tabKey) => {
+        if (tabKey === 'pilih_mp') {
+          onSelectTab('pilih_mp');
+          return;
+        }
+        if (!isSubjectSelected) {
+          if (window.Swal) {
+            window.Swal.fire({
+              title: 'Pilih Mata Pelajaran',
+              text: 'Sila pilih mata pelajaran terlebih dahulu dari senarai.',
+              icon: 'info',
+              confirmButtonColor: '#0d9488',
+              confirmButtonText: 'Faham',
+              zIndex: 110000,
+            });
+          }
+          return;
+        }
+        onSelectTab(tabKey);
+      };
+
+      return html`
+        <nav aria-label="Navigasi Panitia" className="panitia-nav-segment flex items-center gap-1 mx-auto bg-slate-100/90 p-1 rounded-xl border border-slate-200/80 shadow-inner select-none font-inter-header">
+          <!-- 1. Pilih MP -->
+          <button
+            type="button"
+            onClick=${() => handleTabClick('pilih_mp')}
+            title="Kembali ke halaman pilihan mata pelajaran"
+            className=${`panitia-nav-btn group flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+              activeTab === 'pilih_mp' || !isSubjectSelected
+                ? 'is-active bg-white text-teal-700 shadow-sm border border-teal-200/80'
+                : 'text-slate-600 hover:text-teal-700 hover:bg-white/70 border border-transparent'
+            }`}
+          >
+            <${IconArrowBack} size=${14} className=${activeTab === 'pilih_mp' || !isSubjectSelected ? 'text-teal-600' : 'text-slate-400 group-hover:text-teal-600'} />
+            <span>Pilih MP</span>
+          </button>
+
+          <!-- 2. Perkara RPH -->
+          <button
+            type="button"
+            onClick=${() => handleTabClick('perkara_rph')}
+            title="Pengurusan Perkara RPH bagi mata pelajaran ini"
+            disabled=${!isSubjectSelected}
+            className=${`panitia-nav-btn group flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+              !isSubjectSelected
+                ? 'opacity-40 cursor-not-allowed text-slate-400 border border-transparent'
+                : activeTab === 'perkara_rph'
+                  ? 'is-active bg-white text-indigo-700 shadow-sm border border-indigo-200/80'
+                  : 'text-slate-600 hover:text-indigo-700 hover:bg-white/70 border border-transparent'
+            }`}
+          >
+            <${IconSliders} size=${14} className=${activeTab === 'perkara_rph' && isSubjectSelected ? 'text-indigo-600' : 'text-slate-400 group-hover:text-indigo-600'} />
+            <span>Perkara RPH</span>
+          </button>
+
+          <!-- 3. RPT -->
+          <button
+            type="button"
+            onClick=${() => handleTabClick('rpt')}
+            title="Rancangan Pengajaran Tahunan"
+            disabled=${!isSubjectSelected}
+            className=${`panitia-nav-btn group flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+              !isSubjectSelected
+                ? 'opacity-40 cursor-not-allowed text-slate-400 border border-transparent'
+                : activeTab === 'rpt'
+                  ? 'is-active bg-white text-emerald-700 shadow-sm border border-emerald-200/80'
+                  : 'text-slate-600 hover:text-emerald-700 hover:bg-white/70 border border-transparent'
+            }`}
+          >
+            <${IconBookOpen} size=${14} className=${activeTab === 'rpt' && isSubjectSelected ? 'text-emerald-600' : 'text-slate-400 group-hover:text-emerald-600'} />
+            <span>RPT</span>
+          </button>
+
+          <!-- 4. Analisis RPH -->
+          <button
+            type="button"
+            onClick=${() => handleTabClick('analisis_rph')}
+            title="Papan Pemantauan & Analisis RPH"
+            disabled=${!isSubjectSelected}
+            className=${`panitia-nav-btn group flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+              !isSubjectSelected
+                ? 'opacity-40 cursor-not-allowed text-slate-400 border border-transparent'
+                : activeTab === 'analisis_rph'
+                  ? 'is-active bg-white text-purple-700 shadow-sm border border-purple-200/80'
+                  : 'text-slate-600 hover:text-purple-700 hover:bg-white/70 border border-transparent'
+            }`}
+          >
+            <${IconChartBar} size=${14} className=${activeTab === 'analisis_rph' && isSubjectSelected ? 'text-purple-600' : 'text-slate-400 group-hover:text-purple-600'} />
+            <span>Analisis RPH</span>
+          </button>
+        </nav>
+      `;
+    }
+
+    function PanitiaAnalisisPlaceholder({ selectedSubject }) {
+      return html`
+        <section className="space-y-6 animate-fade-in max-w-4xl mx-auto py-6">
+          <div className="panitia-analisis-card bg-white rounded-3xl border-2 border-slate-200 p-8 shadow-sm text-center relative overflow-hidden">
+            <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-purple-500 via-indigo-500 to-teal-400"></div>
+            <div className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-purple-50 text-purple-700 flex items-center justify-center shadow-inner">
+              <${IconChartBar} size=${32} />
+            </div>
+            <div className="inline-block px-3 py-1 rounded-full text-xs font-black bg-purple-100 text-purple-800 mb-3 uppercase tracking-wider">
+              Akan Datang
+            </div>
+            <h2 className="text-2xl font-black text-slate-900 mb-2">
+              Analisis RPH — ${selectedSubject || 'Mata Pelajaran'}
+            </h2>
+            <p className="text-sm font-medium text-slate-700 max-w-xl mx-auto leading-relaxed mb-8">
+              Modul Analisis RPH ini ditangguhkan untuk fasa seterusnya. Ia akan menyediakan papan pemuka metrik pematuhan, liputan Standard Kandungan (SK) & Standard Pembelajaran (SP), serta visualisasi aktiviti pembelajaran bermakna.
+            </p>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-left max-w-2xl mx-auto">
+              <div className="panitia-analisis-metric p-4 rounded-2xl bg-slate-50 border border-slate-200 shadow-xs">
+                <div className="metric-num text-xs font-bold text-slate-600 uppercase mb-1">Metrik 1</div>
+                <div className="metric-title text-sm font-black text-slate-900">Kadar Kepatuhan RPH</div>
+                <div className="metric-desc text-xs text-slate-700 mt-1 font-medium">Peratus penghantaran tepat pada masa mengikut minggu.</div>
+              </div>
+              <div className="panitia-analisis-metric p-4 rounded-2xl bg-slate-50 border border-slate-200 shadow-xs">
+                <div className="metric-num text-xs font-bold text-slate-600 uppercase mb-1">Metrik 2</div>
+                <div className="metric-title text-sm font-black text-slate-900">Liputan Kurikulum DSKP</div>
+                <div className="metric-desc text-xs text-slate-700 mt-1 font-medium">Penjejakan pengajaran tajuk & kemahiran tahunan.</div>
+              </div>
+              <div className="panitia-analisis-metric p-4 rounded-2xl bg-slate-50 border border-slate-200 shadow-xs">
+                <div className="metric-num text-xs font-bold text-slate-600 uppercase mb-1">Metrik 3</div>
+                <div className="metric-title text-sm font-black text-slate-900">Kepelbagaian Pedagogi</div>
+                <div className="metric-desc text-xs text-slate-700 mt-1 font-medium">Statistik strategi PAK-21, KBAT, dan elemen EMK.</div>
+              </div>
+            </div>
+          </div>
+        </section>
+      `;
+    }
+
+    // ============================================================
+    // HELPER & UTILITIES: PERKARA JSON CACHING & MULTISELECT TRANSFER
+    // ============================================================
+    const PERKARA_OPTIONS_CANDIDATE_KEYS = [
+      'butiran_perkara_rph',
+      'Butiran Perkara RPH',
+      'pilihan_perkara_rph',
+      'Pilihan Perkara RPH',
+    ];
+    const PERKARA_JSON_CACHE_PREFIX = 'nRPH_perkara_json_v3_';
+    const RPT_TABLE_CACHE_PREFIX = 'nRPH_rpt_table_v1_';
+    const TTL_CACHE_MS = 21600 * 1000; // 6 jam
+
+    const setWithExpiry = (key, value, ttl = TTL_CACHE_MS) => {
+      try {
+        const item = {
+          value: value,
+          expiry: Date.now() + ttl,
+        };
+        localStorage.setItem(key, JSON.stringify(item));
+      } catch (err) {
+        console.warn('setWithExpiry error:', err);
+      }
+    };
+
+    const getWithExpiry = (key) => {
+      try {
+        const itemStr = localStorage.getItem(key);
+        if (!itemStr) return null;
+        const item = JSON.parse(itemStr);
+        if (!item || typeof item !== 'object') {
+          localStorage.removeItem(key);
+          return null;
+        }
+        const expiry = Number(item.expiry || 0);
+        if (!expiry || Date.now() > expiry) {
+          localStorage.removeItem(key);
+          return null;
+        }
+        return item.value;
+      } catch (err) {
+        return null;
+      }
+    };
+
+    const getPerkaraJsonCacheKey = (subject, formKey) => {
+      const cleanSubject = String(subject || '').trim().toLowerCase().replace(/\s+/g, '_');
+      const cleanForm = String(formKey || '').trim().toLowerCase().replace(/\s+/g, '_');
+      return `${PERKARA_JSON_CACHE_PREFIX}${cleanSubject}_${cleanForm}`;
+    };
+
+    const getRptTableCacheKey = (subject, formKey, sesi = '') => {
+      const cleanSesi = String(sesi || 'default').trim().toLowerCase().replace(/[^a-z0-9_-]+/g, '_');
+      const cleanSubject = String(subject || '').trim().toLowerCase().replace(/\s+/g, '_');
+      const cleanForm = String(formKey || '').trim().toLowerCase().replace(/\s+/g, '_');
+      return `${RPT_TABLE_CACHE_PREFIX}${cleanSesi}_${cleanSubject}_${cleanForm}`;
+    };
+
+    const isValidPerkaraBundle = (bundle) => {
+      return !!(bundle && typeof bundle === 'object' && !Array.isArray(bundle));
+    };
+
+    const normalizePerkaraLookupLabel = (value) =>
+      String(value || '')
+        .normalize('NFKD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[\u064B-\u065F\u0670\u06D6-\u06ED]/g, '')
+        .replace(/\u0640/g, '')
+        .replace(/[^a-zA-Z0-9\u0600-\u06FF\u4E00-\u9FFF\u0B80-\u0BFF\s]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .toLowerCase();
+
+    const normalizePerkaraOptionKey = (value) =>
+      String(value || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+
+    // ============================================================
+    // KOMPONEN & PEMBANTU CELL EDITOR DARIPADA SharedCellEditor.html
+    // Menggunakan komponen perkongsian secara langsung tanpa fungsi fallback (DRY)
+    // ============================================================
+    const getSharedCellEditor = () => {
+      if (window.nRphCellEditor && window.nRphCellEditor._initialized) {
+        return window.nRphCellEditor;
+      }
+      if (typeof window.initSharedCellEditor === 'function') {
+        const mod = window.initSharedCellEditor(React, htm, createPortal);
+        if (mod && mod._initialized) return mod;
+      }
+      return window.nRphCellEditor || {};
+    };
+
+    // Pastikan modul telah sedia diinisialisasi
+    getSharedCellEditor();
+
+    // Komponen UI Editor Sel terus daripada SharedCellEditor
+    const MultiSelectTransfer = (props) => {
+      const Comp = getSharedCellEditor().MultiSelectTransfer;
+      return Comp ? React.createElement(Comp, props) : null;
+    };
+
+    const InputItem = (props) => {
+      const Comp = getSharedCellEditor().InputItem;
+      return Comp ? React.createElement(Comp, props) : null;
+    };
+
+    const InputImej = (props) => {
+      const Comp = getSharedCellEditor().InputImej;
+      return Comp ? React.createElement(Comp, props) : null;
+    };
+
+    const ImageCropModal = (props) => {
+      const Comp = getSharedCellEditor().ImageCropModal;
+      return Comp ? React.createElement(Comp, props) : null;
+    };
+
+    const loadCropperAssets = (...args) => {
+      const fn = getSharedCellEditor().loadCropperAssets;
+      return typeof fn === 'function' ? fn(...args) : Promise.resolve();
+    };
+
+    const parseCellMarkdownToItems = (...args) => {
+      const fn = getSharedCellEditor().parseCellMarkdownToItems;
+      return typeof fn === 'function' ? fn(...args) : [];
+    };
+
+    const serializeCellItemsToMarkdown = (...args) => {
+      const fn = getSharedCellEditor().serializeCellItemsToMarkdown;
+      return typeof fn === 'function' ? fn(...args) : '';
+    };
+
+    const resolvePerkaraOptionsMap = (bundle) => {
+      const fn = getSharedCellEditor().resolvePerkaraOptionsMap;
+      return typeof fn === 'function' ? fn(bundle) : null;
+    };
+
+    const buildPerkaraDropdownOptions = (bundle, rowLabel, isLoading = false) => {
+      const fn = getSharedCellEditor().buildPerkaraDropdownOptions;
+      return typeof fn === 'function' ? fn(bundle, rowLabel, isLoading) : (isLoading ? ['Sedang memuatkan butiran perkara...'] : []);
+    };
+
+
+
+    const getGlobalFontClass = (lang) => {
+      if (window.nRphLanguageUtils && typeof window.nRphLanguageUtils.getGlobalFontClass === 'function') {
+        return window.nRphLanguageUtils.getGlobalFontClass(lang);
+      }
+      return 'font-noto-sans';
+    };
+
+    const IconTextbox = ({ size = 16, className = '' }) =>
+      html`<svg
+        width=${size * 3}
+        height=${size}
+        viewBox="0 0 72 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className=${className}
+      >
+        <rect x="9" y="3" width="54" height="18" rx="2" ry="2" />
+        <line x1="21" y1="8" x2="51" y2="8" />
+        <line x1="21" y1="12" x2="51" y2="12" />
+        <line x1="21" y1="16" x2="51" y2="16" />
+      </svg>`;
+
+    const IconPanitia = ({ size = 15, className = '' }) =>
+      html`<svg
+        width=${size}
+        height=${size}
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className=${className}
+      >
+        <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
+        <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
+      </svg>`;
+
+
+    function PanitiaRPTView({
+      selectedSubject,
+      forms = [],
+      perkaraDraftByForm = {},
+      NAMA_SEKOLAH = '',
+      userData = null,
+      runGAS,
+      activeInputLanguageMeta = null,
+      activeSesi = '',
+      sesiSemasa = '',
+      senaraiSesi = [],
+      isArchived = false,
+    }) {
+      const [selectedFormKey, setSelectedFormKey] = useState(() => {
+        return (forms && forms[0] && forms[0].formKey) || '1';
+      });
+      const [showCopyRptModal, setShowCopyRptModal] = useState(false);
+      const [copySourceSesi, setCopySourceSesi] = useState('');
+      const [copyScope, setCopyScope] = useState('current');
+      const [copyMode, setCopyMode] = useState('skip');
+      const [isCopyingRpt, setIsCopyingRpt] = useState(false);
+
+      const otherSessions = useMemo(
+        () => (Array.isArray(senaraiSesi) ? senaraiSesi.filter((s) => String(s || '').trim() && String(s) !== String(activeSesi)) : []),
+        [senaraiSesi, activeSesi]
+      );
+
+      useEffect(() => {
+        if (otherSessions.length > 0 && (!copySourceSesi || !otherSessions.includes(copySourceSesi))) {
+          setCopySourceSesi(otherSessions[otherSessions.length - 1]);
+        } else if (otherSessions.length === 0) {
+          setCopySourceSesi('');
+        }
+      }, [otherSessions, copySourceSesi]);
+
+      const currentForm = useMemo(() => {
+        return (
+          forms.find((f) => f.formKey === selectedFormKey) || {
+            id: '',
+            formKey: selectedFormKey,
+            formLabel: getFormDisplayName(selectedFormKey),
+            languageCode: 'BM',
+            items: [],
+          }
+        );
+      }, [forms, selectedFormKey]);
+
+      const [columns, setColumns] = useState([
+        'Standard Kandungan',
+        'Standard Pembelajaran',
+        'Aktiviti',
+      ]);
+
+      const columnsRef = useRef(columns);
+      useEffect(() => {
+        columnsRef.current = columns;
+      }, [columns]);
+
+      // State Mod Padam Textarea Baris Minggu (UI/UX Konsisten seperti RPH_Entri)
+      const [deleteModesByWeek, setDeleteModesByWeek] = useState({});
+
+      const toggleDeleteModeForWeek = (weekNum) => {
+        if (isArchived) return;
+        setDeleteModesByWeek((prev) => {
+          const isActive = Boolean(prev[weekNum]);
+          if (isActive) {
+            // Pengguna keluar daripada Mod Padam: Padamkan semua item yang bertanda (checked === true) bagi minggu berkenaan
+            setRptItemsByWeek((prevItems) => {
+              const weekObj = prevItems[weekNum] || {};
+              const nextWeekObj = {};
+              Object.keys(weekObj).forEach((cName) => {
+                const list = weekObj[cName] || [];
+                nextWeekObj[cName] = list.filter((it) => !it.checked);
+              });
+              return {
+                ...prevItems,
+                [weekNum]: nextWeekObj,
+              };
+            });
+            return {
+              ...prev,
+              [weekNum]: false,
+            };
+          } else {
+            return {
+              ...prev,
+              [weekNum]: true,
+            };
+          }
+        });
+      };
+
+      const toggleItemCheck = (weekNum, colName, itemId) => {
+        setRptItemsByWeek((prev) => {
+          const weekObj = prev[weekNum] || {};
+          const list = weekObj[colName] || [];
+          const nextList = list.map((it) =>
+            it.id === itemId ? { ...it, checked: !it.checked } : it
+          );
+          return {
+            ...prev,
+            [weekNum]: {
+              ...weekObj,
+              [colName]: nextList,
+            },
+          };
+        });
+      };
+
+      const [isEditColumnsMode, setIsEditColumnsMode] = useState(false);
+      const [selectedColumnsForEdit, setSelectedColumnsForEdit] = useState([]);
+      const [columnWidth, setColumnWidth] = useState('Sederhana');
+      const [fontSize, setFontSize] = useState('Besar');
+
+      const [weeksList, setWeeksList] = useState([]);
+      const [rptDataByWeek, setRptDataByWeek] = useState({});
+      const [rptItemsByWeek, setRptItemsByWeek] = useState({});
+      const [weekMetadata, setWeekMetadata] = useState({});
+      const [isLoadingRpt, setIsLoadingRpt] = useState(true);
+      const [isSavingRpt, setIsSavingRpt] = useState(false);
+
+      // State sokongan Imej & Seret (Sama seperti RPH_Entri)
+      const [imageDataUrlMap, setImageDataUrlMap] = useState({});
+      const [imageModalState, setImageModalState] = useState({ isOpen: false, item: null, weekNum: null, col: null });
+      const [dragTarget, setDragTarget] = useState(null);
+      const [draggedItem, setDraggedItem] = useState(null);
+
+      const availableForms = useMemo(() => {
+        if (forms && forms.length > 0) return forms;
+        return buildDefaultForms();
+      }, [forms]);
+
+      // --- PERKARA JSON BUNDLE MAP & CACHING (SAMA SEPERTI RPH_ENTRI) ---
+      const [perkaraJsonBundleMap, setPerkaraJsonBundleMap] = useState({});
+      const [perkaraJsonLoadingKey, setPerkaraJsonLoadingKey] = useState('');
+
+      const currentPerkaraJsonKey = useMemo(() => {
+        if (!selectedSubject || !selectedFormKey) return '';
+        const cleanSubject = String(selectedSubject).trim();
+        const cleanForm = String(selectedFormKey).trim();
+        return `${cleanSubject}|${cleanForm}`;
+      }, [selectedSubject, selectedFormKey]);
+
+      const activePerkaraBundle = useMemo(() => {
+        if (!currentPerkaraJsonKey) return null;
+        if (
+          perkaraJsonBundleMap[currentPerkaraJsonKey] &&
+          isValidPerkaraBundle(perkaraJsonBundleMap[currentPerkaraJsonKey])
+        ) {
+          return perkaraJsonBundleMap[currentPerkaraJsonKey];
+        }
+        // Semak segera dalam localStorage (0ms) sebelum memuat turun
+        const cleanSubject = String(selectedSubject || '').trim();
+        const cleanForm = String(selectedFormKey || '').trim();
+        if (cleanSubject && cleanForm) {
+          const cacheKey = getPerkaraJsonCacheKey(cleanSubject, cleanForm);
+          const cached = getWithExpiry(cacheKey);
+          if (cached && isValidPerkaraBundle(cached.bundle)) {
+            return cached.bundle;
+          }
+        }
+        // Fallback: semak jika draft perkara bagi tingkatan ini ada dalam memori
+        if (perkaraDraftByForm && perkaraDraftByForm[selectedFormKey]) {
+          const draft = perkaraDraftByForm[selectedFormKey];
+          if (draft && draft[PANITIA_JSON_KEYS.OPTIONS]) {
+            return {
+              [PANITIA_JSON_KEYS.OPTIONS]: draft[PANITIA_JSON_KEYS.OPTIONS],
+              'Maklumat Dokumen': draft['Maklumat Dokumen'] || {},
+            };
+          }
+        }
+        return null;
+      }, [currentPerkaraJsonKey, perkaraJsonBundleMap, selectedSubject, selectedFormKey, perkaraDraftByForm]);
+
+      const isPerkaraJsonLoading = useMemo(() => {
+        if (!currentPerkaraJsonKey) return false;
+        if (perkaraJsonLoadingKey === currentPerkaraJsonKey) return true;
+        if (activePerkaraBundle && isValidPerkaraBundle(activePerkaraBundle)) return false;
+        return Boolean(perkaraJsonLoadingKey && perkaraJsonLoadingKey === currentPerkaraJsonKey);
+      }, [currentPerkaraJsonKey, perkaraJsonLoadingKey, activePerkaraBundle]);
+
+      // Muat turun bundle JSON Perkara dari backend jika tiada dalam cache
+      const loadPerkaraBundle = useCallback(() => {
+        if (!selectedSubject || !selectedFormKey || !currentPerkaraJsonKey) return;
+        const cleanSubject = String(selectedSubject).trim();
+        const cleanForm = String(selectedFormKey).trim();
+        const cacheKey = getPerkaraJsonCacheKey(cleanSubject, cleanForm);
+
+        const cached = getWithExpiry(cacheKey);
+        if (cached && isValidPerkaraBundle(cached.bundle)) {
+          setPerkaraJsonBundleMap((prev) => ({
+            ...prev,
+            [currentPerkaraJsonKey]: cached.bundle,
+          }));
+          return;
+        }
+
+        setPerkaraJsonLoadingKey(currentPerkaraJsonKey);
+        runGAS(
+          'apiPanitiaLoadPerkaraJson',
+          [JSON.stringify({ subject: cleanSubject, formKey: cleanForm })],
+          (res) => {
+            setPerkaraJsonLoadingKey('');
+            let resultData = res;
+            if (res && res.data && res.data.data) resultData = res.data.data;
+            else if (res && res.data) resultData = res.data;
+
+            if (resultData && resultData.found && isValidPerkaraBundle(resultData.bundle)) {
+              setPerkaraJsonBundleMap((prev) => ({
+                ...prev,
+                [currentPerkaraJsonKey]: resultData.bundle,
+              }));
+              setWithExpiry(cacheKey, { bundle: resultData.bundle, file: resultData.file || null });
+            }
+          },
+          (err) => {
+            setPerkaraJsonLoadingKey('');
+            console.warn('[Panitia RPT] Ralat memuatkan fail JSON Perkara:', err);
+          }
+        );
+      }, [selectedSubject, selectedFormKey, currentPerkaraJsonKey, runGAS]);
+
+      useEffect(() => {
+        loadPerkaraBundle();
+      }, [loadPerkaraBundle]);
+
+      // Latar belakang: pra-muat (prefetch) bundle JSON bagi tingkatan-tingkatan lain
+      useEffect(() => {
+        if (!selectedSubject || !availableForms || availableForms.length === 0) return;
+        availableForms.forEach((f) => {
+          const fKey = f.formKey;
+          if (fKey === selectedFormKey) return;
+          const pairKey = `${selectedSubject}|${fKey}`;
+          const cKey = getPerkaraJsonCacheKey(selectedSubject, fKey);
+          const cached = getWithExpiry(cKey);
+          if (cached && isValidPerkaraBundle(cached.bundle)) {
+            setPerkaraJsonBundleMap((prev) => ({
+              ...prev,
+              [pairKey]: cached.bundle,
+            }));
+          } else {
+            runGAS(
+              'apiPanitiaLoadPerkaraJson',
+              [JSON.stringify({ subject: selectedSubject, formKey: fKey })],
+              (res) => {
+                let resultData = res;
+                if (res && res.data && res.data.data) resultData = res.data.data;
+                else if (res && res.data) resultData = res.data;
+                if (resultData && resultData.found && isValidPerkaraBundle(resultData.bundle)) {
+                  setWithExpiry(cKey, { bundle: resultData.bundle, file: resultData.file || null });
+                  setPerkaraJsonBundleMap((prev) => ({
+                    ...prev,
+                    [pairKey]: resultData.bundle,
+                  }));
+                }
+              },
+              () => {}
+            );
+          }
+        });
+      }, [selectedSubject, availableForms, selectedFormKey, runGAS]);
+
+      // Senarai kategori Perkara RPH yang tersedia untuk dijadikan kolum jadual RPT (dikelompokkan sama seperti sidebar RPH_Entri)
+      const availablePerkaraColumnOptions = useMemo(() => {
+        const grouped = {};
+
+        // 1. Kategori terus daripada fail JSON Butiran Perkara RPH bagi mata pelajaran ini (jika wujud)
+        if (activePerkaraBundle) {
+          const optsMap = resolvePerkaraOptionsMap(activePerkaraBundle);
+          if (optsMap && typeof optsMap === 'object') {
+            const jsonKeys = Object.keys(optsMap).filter((k) => k !== '_order' && !k.startsWith('__'));
+            if (jsonKeys.length > 0) {
+              grouped['Butiran Perkara RPH (JSON)'] = jsonKeys;
+            }
+          }
+        }
+
+        // 2. Kumpulan bahasa kurikulum daripada SharedLanguageRegistry (menyerupai sidebar RPH_Entri)
+        if (window.nRphLanguageUtils && typeof window.nRphLanguageUtils.getGroupedSidebarOptions === 'function') {
+          const langGrouped = window.nRphLanguageUtils.getGroupedSidebarOptions();
+          if (langGrouped && typeof langGrouped === 'object') {
+            Object.keys(langGrouped).forEach((langName) => {
+              if (Array.isArray(langGrouped[langName]) && langGrouped[langName].length > 0) {
+                grouped[langName] = langGrouped[langName];
+              }
+            });
+          }
+        } else {
+          grouped['Bahasa Melayu'] = [
+            'Tema', 'Bidang', 'Tajuk', 'Topik', 'Kemahiran',
+            'Standard Kandungan', 'Standard Pembelajaran', 'Catatan Standard Pembelajaran',
+            'Standard Prestasi', 'Objektif', 'Kemahiran Berfikir Aras Tinggi',
+            'Pembelajaran Abad Ke-21', 'Strategi Pengajaran dan Pembelajaran',
+            'Elemen Merentas Kurikulum', 'Aktiviti', 'Refleksi', 'Intervensi',
+            'Bahan Bantu Mengajar', 'Pentaksiran Bilik Darjah', 'Muka Surat Buku Teks'
+          ];
+        }
+
+        return grouped;
+      }, [activePerkaraBundle]);
+
+      // --- MEMUATKAN DATA JADUAL RPT DENGAN CACHE TEMPATAN (0ms LOAD) ---
+      const applyRptDataPayload = useCallback((data) => {
+        if (!data) return;
+        if (data.weeks && Array.isArray(data.weeks) && data.weeks.length > 0) {
+          setWeeksList(data.weeks);
+        } else {
+          const fallbackWeeks = [];
+          for (let w = 1; w <= 43; w++) {
+            fallbackWeeks.push({
+              label: `Minggu ${w}`,
+              value: `week-${w}`,
+              weekNumber: w,
+              startDate: '',
+              endDate: '',
+            });
+          }
+          setWeeksList(fallbackWeeks);
+        }
+
+        const parsedData = {};
+        const parsedItems = {};
+        const metaData = {};
+        const curCols = columnsRef.current || [];
+        const foundColNames = new Set(curCols);
+
+        if (data.rptByWeek && typeof data.rptByWeek === 'object') {
+          Object.keys(data.rptByWeek).forEach((wKey) => {
+            const row = data.rptByWeek[wKey];
+            const wNum = parseInt(wKey, 10);
+            if (isNaN(wNum)) return;
+
+            metaData[wNum] = {
+              tarikh_suntingan: row.tarikh_suntingan || '',
+              emel_penyunting: row.emel_penyunting || '',
+              nama_penyunting: row.nama_penyunting || row.emel_penyunting || '',
+            };
+
+            const parsedMd = parseRphMarkdown(row.rpt || '');
+            parsedData[wNum] = parsedMd;
+            parsedItems[wNum] = {};
+
+            Object.keys(parsedMd).forEach((c) => {
+              foundColNames.add(c);
+              const rawVal = parsedMd[c] || '';
+              if (typeof parseCellMarkdownToItems === 'function') {
+                parsedItems[wNum][c] = parseCellMarkdownToItems(rawVal);
+              } else {
+                parsedItems[wNum][c] = rawVal ? rawVal.split('\n').filter(Boolean).map((v, i) => ({ id: `it_${i}_${Date.now()}`, type: 'text', value: v.replace(/^[-•*]\s*/, '') })) : [];
+              }
+            });
+          });
+        }
+
+        setRptDataByWeek(parsedData);
+        setRptItemsByWeek(parsedItems);
+        setWeekMetadata(metaData);
+
+        const nextCols = Array.from(foundColNames);
+        if (nextCols.length > curCols.length) {
+          setColumns(nextCols);
+        }
+      }, []);
+
+      const loadRptData = useCallback((forceRefresh = false) => {
+        if (!selectedSubject) return;
+
+        const cacheKey = getRptTableCacheKey(selectedSubject, selectedFormKey, activeSesi);
+        const cached = getWithExpiry(cacheKey);
+
+        // Jika cache wujud dan bukan forceRefresh, pamerkan SERTA-MERTA (0ms)
+        if (cached && cached.data && !forceRefresh) {
+          applyRptDataPayload(cached.data);
+          setIsLoadingRpt(false);
+          return;
+        }
+
+        setIsLoadingRpt(true);
+        runGAS(
+          'apiPanitiaGetRPT',
+          [
+            JSON.stringify({
+              subject: selectedSubject,
+              formKey: selectedFormKey,
+              id_mata_pelajaran: currentForm ? currentForm.id : '',
+              sesi: activeSesi,
+            }),
+            activeSesi,
+          ],
+          (res) => {
+            setIsLoadingRpt(false);
+            const domainRes = unwrapPanitiaRelayResult(res);
+            if (domainRes && domainRes.success && domainRes.data) {
+              const data = domainRes.data;
+              applyRptDataPayload(data);
+              // Simpan dalam cache localStorage
+              setWithExpiry(cacheKey, { data });
+            } else {
+              console.warn('Gagal memuatkan RPT:', (domainRes && domainRes.error) || 'Tiada data.');
+            }
+          },
+          (err) => {
+            setIsLoadingRpt(false);
+            console.error('Ralat API GetRPT:', err);
+          }
+        );
+      }, [selectedSubject, selectedFormKey, currentForm, activeSesi, applyRptDataPayload, runGAS]);
+
+      useEffect(() => {
+        loadRptData();
+      }, [loadRptData]);
+
+      // --- PENGURUSAN ITEM KOTAK & IMEJ SEL RPT ---
+      const updateCellItemValue = (weekNum, colName, itemId, newValue) => {
+        if (isArchived) return;
+        setRptItemsByWeek((prev) => {
+          const weekItems = prev[weekNum] || {};
+          const currentColItems = weekItems[colName] || [];
+          const exists = currentColItems.some((item) => item.id === itemId);
+          let updatedColItems;
+          if (exists) {
+            updatedColItems = currentColItems.map((item) =>
+              item.id === itemId ? { ...item, value: newValue } : item
+            );
+          } else {
+            updatedColItems = [
+              ...currentColItems,
+              {
+                id: itemId,
+                type: 'text',
+                value: newValue,
+              },
+            ];
+          }
+          return {
+            ...prev,
+            [weekNum]: {
+              ...weekItems,
+              [colName]: updatedColItems,
+            },
+          };
+        });
+      };
+
+      const addItemsToCell = (weekNum, colName, newTexts) => {
+        if (!Array.isArray(newTexts) || newTexts.length === 0) return;
+        setRptItemsByWeek((prev) => {
+          const weekItems = prev[weekNum] || {};
+          let currentColItems = [...(weekItems[colName] || [])];
+          if (currentColItems.length === 1 && !currentColItems[0].value?.trim() && currentColItems[0].type !== 'image') {
+            currentColItems = [];
+          }
+          newTexts.forEach((text, i) => {
+            currentColItems.push({
+              id: `item_${Date.now()}_${Math.random().toString(36).substr(2, 6)}_${i}`,
+              type: 'text',
+              value: String(text || '').trim(),
+            });
+          });
+          return {
+            ...prev,
+            [weekNum]: {
+              ...weekItems,
+              [colName]: currentColItems,
+            },
+          };
+        });
+      };
+
+      const addEmptyItemToCell = (weekNum, colName) => {
+        setRptItemsByWeek((prev) => {
+          const weekItems = prev[weekNum] || {};
+          const currentColItems = [...(weekItems[colName] || [])];
+          currentColItems.push({
+            id: `item_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`,
+            type: 'text',
+            value: '',
+          });
+          return {
+            ...prev,
+            [weekNum]: {
+              ...weekItems,
+              [colName]: currentColItems,
+            },
+          };
+        });
+      };
+
+      const addImageItemToCell = (weekNum, colName) => {
+        if (isArchived) return;
+        const fileInput = document.createElement('input');
+        fileInput.type = 'file';
+        fileInput.accept = 'image/' + '*';
+        fileInput.onchange = (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = (event) => {
+            const dataUrl = event.target.result;
+            const newItemId = `img_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`;
+            const tempFileId = `rpt_img_${newItemId}`;
+
+            setImageDataUrlMap((prev) => ({
+              ...prev,
+              [tempFileId]: dataUrl,
+            }));
+
+            const newItem = {
+              id: newItemId,
+              type: 'image',
+              image_file_id: tempFileId,
+              value: `![image](${tempFileId})`,
+            };
+
+            setRptItemsByWeek((prev) => {
+              const weekItems = prev[weekNum] || {};
+              const currentColItems = [...(weekItems[colName] || [])];
+              currentColItems.push(newItem);
+              return {
+                ...prev,
+                [weekNum]: {
+                  ...weekItems,
+                  [colName]: currentColItems,
+                },
+              };
+            });
+
+            // Buka modal pemotongan imej jika Cropper sedia
+            setImageModalState({
+              isOpen: true,
+              item: newItem,
+              weekNum,
+              col: colName,
+            });
+          };
+          reader.readAsDataURL(file);
+        };
+        fileInput.click();
+      };
+
+      const deleteCellItem = (weekNum, colName, itemId) => {
+        setRptItemsByWeek((prev) => {
+          const weekItems = prev[weekNum] || {};
+          const currentColItems = weekItems[colName] || [];
+          return {
+            ...prev,
+            [weekNum]: {
+              ...weekItems,
+              [colName]: currentColItems.filter((it) => it.id !== itemId),
+            },
+          };
+        });
+      };
+
+      // Drag & Drop Handlers
+      const handleItemDragStart = (e, item, colName, weekNum, itemIndex) => {
+        setDraggedItem({ item, colName, weekNum, itemIndex });
+        if (e.dataTransfer) {
+          e.dataTransfer.effectAllowed = 'move';
+          e.dataTransfer.setData('text/plain', JSON.stringify({ item, colName, weekNum, itemIndex }));
+        }
+      };
+
+      const handleItemDragOver = (e, targetWeekNum, targetColName, targetIndex, position) => {
+        e.preventDefault();
+        setDragTarget({ weekNum: targetWeekNum, colName: targetColName, itemIndex: targetIndex, position });
+      };
+
+      const handleItemDrop = (e, targetWeekNum, targetColName, targetIndex) => {
+        e.preventDefault();
+        if (!draggedItem) return;
+        const { item: srcItem, colName: srcCol, weekNum: srcWeek, itemIndex: srcIndex } = draggedItem;
+
+        setRptItemsByWeek((prev) => {
+          const next = { ...prev };
+          const srcWeekObj = { ...(next[srcWeek] || {}) };
+          const srcList = [...(srcWeekObj[srcCol] || [])];
+
+          // Buang dari sumber
+          srcList.splice(srcIndex, 1);
+          srcWeekObj[srcCol] = srcList;
+          next[srcWeek] = srcWeekObj;
+
+          // Masukkan ke destinasi
+          const destWeekObj = srcWeek === targetWeekNum ? srcWeekObj : { ...(next[targetWeekNum] || {}) };
+          const destList = [...(destWeekObj[targetColName] || [])];
+          const insertIdx = targetIndex >= 0 ? targetIndex : destList.length;
+          destList.splice(insertIdx, 0, srcItem);
+          destWeekObj[targetColName] = destList;
+          next[targetWeekNum] = destWeekObj;
+
+          return next;
+        });
+
+        setDraggedItem(null);
+        setDragTarget(null);
+      };
+
+      const handleItemDragEnd = () => {
+        setDraggedItem(null);
+        setDragTarget(null);
+      };
+
+      // Simpan perubahan ke Sheet RPT & kemas kini cache localStorage serta merta
+      const handleSaveRPT = () => {
+        if (isArchived) {
+          if (window.Swal) {
+            window.Swal.fire({ icon: 'info', title: 'Sesi Arkib', text: 'Sesi ini adalah arkib (baca sahaja).' });
+          }
+          return;
+        }
+        setIsSavingRpt(true);
+        const recordsToSave = [];
+
+        weeksList.forEach((wObj, idx) => {
+          const wNum = idx + 1;
+          const colItemsMap = rptItemsByWeek[wNum] || {};
+          const colMap = {};
+
+          columns.forEach((col) => {
+            const items = (colItemsMap[col] || []).filter((it) => it.type === 'image' || (it.value && it.value.trim()));
+            if (typeof serializeCellItemsToMarkdown === 'function') {
+              colMap[col] = serializeCellItemsToMarkdown(items);
+            } else {
+              colMap[col] = items.map((it) => (it.type === 'image' ? it.value : `- ${it.value}`)).join('\n');
+            }
+          });
+
+          const md = serializeRphMarkdown(colMap, columns);
+          if (md || weekMetadata[wNum]) {
+            recordsToSave.push({
+              minggu: wNum,
+              rpt: md,
+            });
+          }
+        });
+
+        runGAS(
+          'apiPanitiaSaveRPT',
+          [
+            JSON.stringify({
+              subject: selectedSubject,
+              formKey: selectedFormKey,
+              id_mata_pelajaran: currentForm ? currentForm.id : '',
+              sesi: activeSesi,
+              records: recordsToSave,
+            }),
+            activeSesi,
+          ],
+          (res) => {
+            setIsSavingRpt(false);
+            const domainRes = unwrapPanitiaRelayResult(res);
+            if (domainRes && domainRes.success) {
+              const updatedWeeks = (domainRes.data && domainRes.data.updatedWeeks) || {};
+              const nextWeekMeta = {
+                ...weekMetadata,
+                ...updatedWeeks,
+              };
+              setWeekMetadata(nextWeekMeta);
+
+              // Kemas kini cache localStorage untuk pertukaran segera 0ms
+              const cacheKey = getRptTableCacheKey(selectedSubject, selectedFormKey, activeSesi);
+              const updatedRptByWeek = {};
+              weeksList.forEach((wObj, idx) => {
+                const wNum = idx + 1;
+                const colItemsMap = rptItemsByWeek[wNum] || {};
+                const colMap = {};
+                columns.forEach((col) => {
+                  const items = colItemsMap[col] || [];
+                  colMap[col] = typeof serializeCellItemsToMarkdown === 'function'
+                    ? serializeCellItemsToMarkdown(items)
+                    : items.map((it) => (it.type === 'image' ? it.value : `- ${it.value}`)).join('\n');
+                });
+                const md = serializeRphMarkdown(colMap, columns);
+                const meta = nextWeekMeta[wNum] || {};
+                updatedRptByWeek[wNum] = {
+                  rpt: md,
+                  tarikh_suntingan: meta.tarikh_suntingan || '',
+                  emel_penyunting: meta.emel_penyunting || '',
+                  nama_penyunting: meta.nama_penyunting || '',
+                };
+              });
+              setWithExpiry(cacheKey, { data: { weeks: weeksList, rptByWeek: updatedRptByWeek } });
+
+              if (window.Swal) {
+                window.Swal.fire({
+                  icon: 'success',
+                  title: 'Berjaya Disimpan',
+                  text: 'Rancangan Pengajaran Tahunan (RPT) berjaya disimpan ke pangkalan data.',
+                  timer: 2200,
+                  showConfirmButton: false,
+                });
+              }
+            } else {
+              if (window.Swal) {
+                window.Swal.fire({
+                  icon: 'error',
+                  title: 'Ralat Menyimpan',
+                  text: (domainRes && domainRes.error) || 'Gagal menyimpan RPT.',
+                });
+              }
+            }
+          },
+          (err) => {
+            setIsSavingRpt(false);
+            if (window.Swal) {
+              window.Swal.fire({
+                icon: 'error',
+                title: 'Ralat',
+                text: err && err.message ? err.message : String(err),
+              });
+            }
+          }
+        );
+      };
+
+      const handleExecuteCopyRptFromSession = () => {
+        if (isArchived || !copySourceSesi || !activeSesi || copySourceSesi === activeSesi) return;
+        setIsCopyingRpt(true);
+
+        const payload = {
+          sourceSesi: copySourceSesi,
+          targetSesi: activeSesi,
+          mode: copyMode,
+        };
+        if (copyScope === 'current') {
+          payload.id_mata_pelajaran = currentForm ? currentForm.id : '';
+          payload.subject = selectedSubject;
+          payload.formKey = selectedFormKey;
+        }
+
+        if (!window.google || !window.google.script || !window.google.script.run) {
+          setTimeout(() => {
+            setIsCopyingRpt(false);
+            setShowCopyRptModal(false);
+            if (window.Swal) {
+              window.Swal.fire({
+                icon: 'success',
+                title: 'Simulasi Salin RPT',
+                text: `RPT disalin dari sesi ${copySourceSesi} ke ${activeSesi} (Mode Local).`,
+                timer: 2000,
+                showConfirmButton: false,
+              });
+            }
+          }, 300);
+          return;
+        }
+
+        runGAS(
+          'apiPanitiaCopyRPTFromSession',
+          [JSON.stringify(payload)],
+          (res) => {
+            setIsCopyingRpt(false);
+            const domainRes = unwrapPanitiaRelayResult(res);
+            if (domainRes && domainRes.success) {
+              const cleanTargetSesiPrefix = `${RPT_TABLE_CACHE_PREFIX}${String(activeSesi || 'default').trim().toLowerCase().replace(/[^a-z0-9_-]+/g, '_')}_`;
+              try {
+                if (copyScope === 'all') {
+                  for (let i = localStorage.length - 1; i >= 0; i--) {
+                    const k = localStorage.key(i);
+                    if (k && k.startsWith(cleanTargetSesiPrefix)) localStorage.removeItem(k);
+                  }
+                } else {
+                  localStorage.removeItem(getRptTableCacheKey(selectedSubject, selectedFormKey, activeSesi));
+                }
+              } catch (_) {}
+
+              setShowCopyRptModal(false);
+              loadRptData(true);
+              if (window.Swal) {
+                window.Swal.fire({
+                  icon: 'success',
+                  title: 'Salinan RPT Selesai',
+                  text: domainRes.message || (domainRes.data && domainRes.data.message) || 'RPT berjaya disalin.',
+                  timer: 2600,
+                  showConfirmButton: false,
+                });
+              }
+            } else if (window.Swal) {
+              window.Swal.fire({
+                icon: 'error',
+                title: 'Gagal Salin RPT',
+                text: (domainRes && (domainRes.error || domainRes.message)) || 'Gagal menyalin RPT dari sesi lain.',
+              });
+            }
+          },
+          (err) => {
+            setIsCopyingRpt(false);
+            if (window.Swal) {
+              window.Swal.fire({
+                icon: 'error',
+                title: 'Ralat Salin RPT',
+                text: (err && err.message) || String(err),
+              });
+            }
+          }
+        );
+      };
+
+      // Eksport / Muat Turun PDF (A4 Lanskap)
+      const handleExportPdf = () => {
+        const printWindow = window.open('', '_blank');
+        if (!printWindow) {
+          if (window.Swal) {
+            window.Swal.fire({
+              icon: 'warning',
+              title: 'Tetingkap Disekat',
+              text: 'Sila benarkan pop-up (pop-up blocker) pada pelayar anda untuk membuka paparan PDF RPT.',
+            });
+          }
+          return;
+        }
+
+        const schoolTitle = String(NAMA_SEKOLAH || 'SEKOLAH MENENGAH').toUpperCase();
+        const formDisplayName = getFormDisplayName(selectedFormKey);
+        const nowFormatted = new Date().toLocaleDateString('ms-MY', {
+          day: '2-digit',
+          month: 'long',
+          year: 'numeric',
+        });
+
+        let exportWeeks = Array.isArray(weeksList) && weeksList.length > 0 ? [...weeksList] : [];
+        if (exportWeeks.length === 0) {
+          for (let w = 1; w <= 43; w++) {
+            exportWeeks.push({
+              label: `Minggu ${w}`,
+              value: `week-${w}`,
+              weekNumber: w,
+              startDate: '',
+              endDate: '',
+            });
+          }
+        }
+
+        const rowsHtml = exportWeeks
+          .map((weekObj, idx) => {
+            const weekNum = weekObj.weekNumber || (idx + 1);
+            let dateRange = '';
+            if (weekObj.startDate && weekObj.endDate) {
+              dateRange = `${formatRptDateDayMonthLocal(weekObj.startDate)} – ${formatRptDateDayMonthLocal(weekObj.endDate)}`;
+            } else if (weekObj.weekStart && weekObj.weekEnd) {
+              dateRange = `${formatRptDateDayMonthLocal(weekObj.weekStart)} – ${formatRptDateDayMonthLocal(weekObj.weekEnd)}`;
+            } else if (weekObj.label && weekObj.label.includes(':')) {
+              dateRange = weekObj.label.split(':')[1].trim().replace('>', '–');
+            }
+
+            const colItemsMap = rptItemsByWeek[weekNum] || {};
+            const colMap = rptDataByWeek[weekNum] || {};
+            const meta = weekMetadata[weekNum];
+
+            const colsHtml = columns
+              .map((col) => {
+                let val = '';
+                const items = colItemsMap[col];
+                if (Array.isArray(items) && items.length > 0) {
+                  val = typeof serializeCellItemsToMarkdown === 'function'
+                    ? serializeCellItemsToMarkdown(items)
+                    : items.map(it => (it.type === 'image' ? it.value : `- ${it.value}`)).join('\n');
+                } else {
+                  val = (colMap[col] || '').trim();
+                }
+                let formattedVal = '';
+                if (val) {
+                  const lines = val.split('\n');
+                  formattedVal = lines
+                    .map((line) => {
+                      const trimmedLine = line.trim();
+                      if (
+                        trimmedLine.startsWith('-') ||
+                        trimmedLine.startsWith('•') ||
+                        trimmedLine.startsWith('*')
+                      ) {
+                        return `<div class="bullet-item">• ${escapeHtml(trimmedLine.replace(/^[-•*]\s*/, ''))}</div>`;
+                      }
+                      return `<div class="text-line">${escapeHtml(trimmedLine)}</div>`;
+                    })
+                    .join('');
+                } else {
+                  formattedVal = '<span class="empty-cell">—</span>';
+                }
+                return `<td><div class="cell-content">${formattedVal}</div></td>`;
+              })
+              .join('');
+
+            return `
+              <tr>
+                <td class="col-minggu">
+                  <div class="week-pill">M${weekNum}</div>
+                  <div class="week-name">Minggu ${weekNum}</div>
+                  ${dateRange ? `<div class="week-dates">${escapeHtml(dateRange)}</div>` : ''}
+                  ${
+                    meta && (meta.tarikh_suntingan || meta.nama_penyunting)
+                      ? `
+                    <div class="week-meta">
+                      ${meta.nama_penyunting ? `<div>Oleh: ${escapeHtml(meta.nama_penyunting)}</div>` : ''}
+                      ${meta.tarikh_suntingan ? `<div>Tarikh: ${escapeHtml(meta.tarikh_suntingan)}</div>` : ''}
+                    </div>
+                  `
+                      : ''
+                  }
+                </td>
+                ${colsHtml}
+              </tr>
+            `;
+          })
+          .join('');
+
+        const tableHeadersHtml = columns.map((col) => `<th>${escapeHtml(col)}</th>`).join('');
+
+        const htmlDoc = `
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="utf-8">
+  <title>RPT_${escapeHtml(selectedSubject)}_${escapeHtml(formDisplayName)}</title>
+  <style>
+    @page {
+      size: A4 landscape;
+      margin: 10mm 10mm 14mm 10mm;
+      @bottom-left {
+        content: "nizom RPH • Rancangan Pengajaran Tahunan";
+        font-size: 8pt;
+        color: #64748b;
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      }
+      @bottom-right {
+        content: "Muka Surat " counter(page);
+        font-size: 8pt;
+        font-weight: 700;
+        color: #1e293b;
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      }
+    }
+    * {
+      box-sizing: border-box;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      color: #0f172a;
+      background: #ffffff;
+      margin: 0;
+      padding: 0;
+      font-size: 10px;
+      line-height: 1.4;
+    }
+    .no-print-bar {
+      background: #0f766e;
+      color: white;
+      padding: 10px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(15, 118, 110, 0.25);
+    }
+    .no-print-bar .title-text {
+      font-size: 12.5px;
+      font-weight: 800;
+    }
+    .no-print-bar .sub-text {
+      font-size: 10px;
+      opacity: 0.92;
+      margin-top: 2px;
+    }
+    .btn-print {
+      background: #ffffff;
+      color: #0f766e;
+      border: none;
+      padding: 7px 16px;
+      border-radius: 6px;
+      font-weight: 800;
+      cursor: pointer;
+      font-size: 11.5px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.15);
+      transition: all 0.15s ease;
+    }
+    .btn-print:hover {
+      background: #f0fdfa;
+      transform: translateY(-1px);
+    }
+    .report-header {
+      border-bottom: 2.5px solid #0f766e;
+      padding-bottom: 8px;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+    }
+    .school-name {
+      font-size: 15px;
+      font-weight: 900;
+      color: #0f766e;
+      margin: 0 0 2px 0;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+    }
+    .doc-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: #0f172a;
+      margin: 0 0 3px 0;
+      letter-spacing: 0.01em;
+    }
+    .subject-form-badge {
+      font-size: 10px;
+      color: #334155;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 2px;
+    }
+    .subject-form-badge .sep {
+      color: #cbd5e1;
+    }
+    .meta-box {
+      text-align: right;
+      font-size: 9px;
+      color: #475569;
+      line-height: 1.45;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      page-break-inside: auto;
+    }
+    thead {
+      display: table-header-group;
+    }
+    tfoot {
+      display: table-footer-group;
+    }
+    tr {
+      page-break-inside: avoid;
+      page-break-after: auto;
+    }
+    th {
+      background-color: #0f766e !important;
+      color: #ffffff !important;
+      font-weight: 800;
+      font-size: 10.5px;
+      padding: 7px 9px;
+      border: 1px solid #0d9488 !important;
+      text-align: left;
+      letter-spacing: 0.02em;
+    }
+    td {
+      padding: 6px 8px;
+      border: 1px solid #cbd5e1;
+      vertical-align: top;
+      font-size: 9.5px;
+    }
+    .col-minggu {
+      width: 140px;
+      min-width: 140px;
+      max-width: 145px;
+      background-color: #f8fafc !important;
+      border-color: #94a3b8;
+    }
+    .week-pill {
+      display: inline-block;
+      font-size: 8.5px;
+      font-weight: 800;
+      background: #ccfbf1 !important;
+      color: #0f766e !important;
+      padding: 1px 6px;
+      border-radius: 9999px;
+      margin-bottom: 2px;
+    }
+    .week-name {
+      font-size: 11px;
+      font-weight: 800;
+      color: #0f172a;
+    }
+    .week-dates {
+      font-size: 8.5px;
+      color: #64748b;
+      margin-top: 1px;
+      font-weight: 600;
+    }
+    .week-meta {
+      font-size: 7.5px;
+      color: #94a3b8;
+      margin-top: 5px;
+      border-top: 1px dashed #e2e8f0;
+      padding-top: 3px;
+      line-height: 1.3;
+    }
+    .bullet-item {
+      margin-bottom: 2.5px;
+      line-height: 1.35;
+      padding-left: 2px;
+    }
+    .text-line {
+      margin-bottom: 2.5px;
+      line-height: 1.35;
+    }
+    .empty-cell {
+      color: #cbd5e1;
+      font-weight: 600;
+    }
+    .print-tfoot-cell {
+      border: none !important;
+      padding: 8px 0 0 0 !important;
+      background: transparent !important;
+    }
+    .print-tfoot-inner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 8pt;
+      color: #64748b;
+      border-top: 1px solid #cbd5e1;
+      padding-top: 4px;
+    }
+    @media print {
+      .no-print-bar {
+        display: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="no-print-bar">
+    <div>
+      <div class="title-text">Pratonton Dokumen PDF — Rancangan Pengajaran Tahunan (Format A4 Lanskap)</div>
+      <div class="sub-text">Pilih <strong>"Simpan sebagai PDF" / "Save as PDF"</strong> pada tetapan pencetak pelayar anda untuk memuat turun salinan fail PDF.</div>
+    </div>
+    <button class="btn-print" onclick="window.print()">
+      🖨️ Simpan sebagai PDF
+    </button>
+  </div>
+
+  <div class="report-header">
+    <div class="header-left">
+      <div class="school-name">${escapeHtml(schoolTitle)}</div>
+      <div class="doc-title">RANCANGAN PENGAJARAN TAHUNAN (RPT)</div>
+      <div class="subject-form-badge">
+        <span>MATA PELAJARAN: <strong>${escapeHtml(selectedSubject)}</strong></span>
+        <span class="sep">•</span>
+        <span>TINGKATAN / TAHUN: <strong>${escapeHtml(formDisplayName)}</strong></span>
+      </div>
+    </div>
+    <div class="meta-box">
+      <div><strong>Tahun Persekolahan:</strong> ${escapeHtml(String(new Date().getFullYear()))}</div>
+      <div><strong>Tarikh Dijana:</strong> ${escapeHtml(nowFormatted)}</div>
+      <div><strong>Sistem:</strong> nizom RPH</div>
+    </div>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th style="width: 140px;">MINGGU</th>
+        ${tableHeadersHtml}
+      </tr>
+    </thead>
+    <tfoot>
+      <tr>
+        <td colspan="${columns.length + 1}" class="print-tfoot-cell">
+          <div class="print-tfoot-inner">
+            <span>nizom RPH — Rancangan Pengajaran Tahunan (${escapeHtml(selectedSubject)} • ${escapeHtml(formDisplayName)})</span>
+            <span>Format A4 Lanskap • Dicetak pada ${escapeHtml(nowFormatted)}</span>
+          </div>
+        </td>
+      </tr>
+    </tfoot>
+    <tbody>
+      ${rowsHtml}
+    </tbody>
+  </table>
+
+  ${'<' + 'script>'}
+    window.onload = function() {
+      setTimeout(function() {
+        window.print();
+      }, 500);
+    };
+  ${'<' + '/script>'}
+</body>
+</html>
+        `;
+
+        printWindow.document.open();
+        printWindow.document.write(htmlDoc);
+        printWindow.document.close();
+      };
+
+      // Togol mod pemilihan lajur untuk ubah susunan
+      const toggleSelectColumnForEdit = (colName) => {
+        setSelectedColumnsForEdit((prev) =>
+          prev.includes(colName) ? prev.filter((c) => c !== colName) : [...prev, colName]
+        );
+      };
+
+      const handleMoveColumnLeft = () => {
+        if (selectedColumnsForEdit.length === 0) {
+          if (window.Swal) window.Swal.fire('Makluman', 'Sila tandakan kolum yang hendak digerakkan.', 'info');
+          return;
+        }
+        const targetCol = selectedColumnsForEdit[0];
+        const idx = columns.indexOf(targetCol);
+        if (idx <= 0) return;
+
+        const next = [...columns];
+        const temp = next[idx - 1];
+        next[idx - 1] = next[idx];
+        next[idx] = temp;
+        setColumns(next);
+      };
+
+      const handleMoveColumnRight = () => {
+        if (selectedColumnsForEdit.length === 0) {
+          if (window.Swal) window.Swal.fire('Makluman', 'Sila tandakan kolum yang hendak digerakkan.', 'info');
+          return;
+        }
+        const targetCol = selectedColumnsForEdit[0];
+        const idx = columns.indexOf(targetCol);
+        if (idx < 0 || idx >= columns.length - 1) return;
+
+        const next = [...columns];
+        const temp = next[idx + 1];
+        next[idx + 1] = next[idx];
+        next[idx] = temp;
+        setColumns(next);
+      };
+
+      const handleDeleteSelectedColumns = async () => {
+        if (selectedColumnsForEdit.length === 0) {
+          if (window.Swal) window.Swal.fire('Makluman', 'Sila tandakan kolum yang hendak dipadam.', 'info');
+          return;
+        }
+        const confirmDelete = await Swal.fire({
+          title: 'Padam Kolum Perkara?',
+          text: `Adakah anda pasti ingin memadam kolum "${selectedColumnsForEdit.join(', ')}"? Kandungan kolum ini dalam paparan RPT akan disembunyikan.`,
+          icon: 'warning',
+          showCancelButton: true,
+          confirmButtonColor: '#ef4444',
+          confirmButtonText: 'Ya, Padam',
+          cancelButtonText: 'Batal',
+        });
+        if (!confirmDelete.isConfirmed) return;
+
+        setColumns((prev) => prev.filter((c) => !selectedColumnsForEdit.includes(c)));
+        setSelectedColumnsForEdit([]);
+      };
+
+      const isRTL = activeInputLanguageMeta && activeInputLanguageMeta.dir === 'rtl';
+
+      return html`
+        <section className="space-y-4 animate-fade-in font-inter-header">
+          <!-- Banner Tajuk Mata Pelajaran RPT (Di Atas Toolbar) -->
+          <div className="bg-gradient-to-r from-teal-800 via-teal-700 to-cyan-800 text-white rounded-2xl p-5 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border border-teal-600/30">
+            <div>
+              <div className="flex items-center gap-2 text-teal-200 text-xs font-bold uppercase tracking-wider">
+                <span>RANCANGAN PENGAJARAN TAHUNAN (RPT)</span>
+              </div>
+              <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white mt-0.5">
+                ${selectedSubject}
+              </h1>
+              <p className="text-xs text-teal-100/80 mt-1 font-medium">
+                Penyelarasan kurikulum tahunan dan pengurusan perkara RPH bagi ${currentForm.formLabel || getFormDisplayName(selectedFormKey)}.
+              </p>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              ${activeSesi ? html`
+                <div className="bg-white/15 backdrop-blur-md px-3 py-2 rounded-xl border border-white/25 text-xs font-black text-white shadow-xs">
+                  Sesi ${activeSesi}${isArchived ? ' (Arkib)' : ''}
+                </div>
+              ` : null}
+              <div className="bg-white/10 backdrop-blur-md px-3.5 py-2 rounded-xl border border-white/20 text-xs font-bold text-white shadow-xs">
+                ${currentForm.formLabel || getFormDisplayName(selectedFormKey)}
+              </div>
+            </div>
+          </div>
+
+          <!-- Toolbar Atas (Kontras Tinggi Tema Cerah & Gelap) -->
+          <div className="rpt-control-panel bg-white border-2 border-slate-200 rounded-2xl p-4 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+            <!-- Pilihan Tingkatan / Maklumat Subjek -->
+            <div className="flex flex-wrap items-center gap-3">
+              <div>
+                <label className="block text-[11px] font-black uppercase tracking-wider text-slate-800 mb-1">
+                  Pilihan Tingkatan / Tahun
+                </label>
+                <div className="relative">
+                  <select
+                    value=${selectedFormKey}
+                    onChange=${(e) => setSelectedFormKey(e.target.value)}
+                    style=${{ color: '#0f172a' }}
+                    className="px-3.5 py-2 pr-8 rounded-xl border-2 border-slate-300 bg-white text-slate-950 font-extrabold text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 cursor-pointer shadow-xs hover:border-slate-400"
+                  >
+                    ${availableForms.map((f) => html`
+                      <option key=${f.formKey} value=${f.formKey}>
+                        ${f.formLabel || getFormDisplayName(f.formKey)}
+                      </option>
+                    `)}
+                  </select>
+                </div>
+              </div>
+
+              <!-- Butang Hijau (Eksport PDF), Salin Sesi Lepas & Butang Biru (Simpan) -->
+              <div className="flex flex-wrap items-center gap-2 pt-4 md:pt-0">
+                <button
+                  type="button"
+                  onClick=${handleExportPdf}
+                  title="Eksport & Muat Turun RPT Lengkap dalam Format PDF A4 Lanskap"
+                  className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-700 hover:from-emerald-700 hover:to-teal-800 text-white font-bold text-xs inline-flex items-center gap-2 shadow-sm hover:shadow transition-all cursor-pointer"
+                >
+                  <${IconDownload} size=${15} />
+                  <span>Muat Turun PDF</span>
+                </button>
+
+                ${!isArchived && otherSessions.length > 0 ? html`
+                  <button
+                    type="button"
+                    onClick=${() => setShowCopyRptModal(true)}
+                    disabled=${isCopyingRpt || isSavingRpt}
+                    title="Salin rekod RPT daripada sesi persekolahan lain ke sesi ini"
+                    className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-white font-bold text-xs inline-flex items-center gap-2 shadow-sm hover:shadow disabled:opacity-50 disabled:cursor-not-allowed transition-all cursor-pointer"
+                  >
+                    <${IconCopy} size=${15} />
+                    <span>Salin RPT dari Sesi Lepas</span>
+                  </button>
+                ` : null}
+
+                <button
+                  type="button"
+                  onClick=${handleSaveRPT}
+                  disabled=${isSavingRpt || isArchived}
+                  title=${isArchived ? 'Sesi arkib (baca sahaja)' : 'Simpan Rancangan Pengajaran Tahunan ke Google Sheet'}
+                  className="px-4 py-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-700 hover:from-blue-700 hover:to-indigo-800 text-white font-bold text-xs inline-flex items-center gap-2 shadow-sm hover:shadow disabled:opacity-50 disabled:cursor-not-allowed transition-all cursor-pointer"
+                >
+                  ${isSavingRpt
+                    ? html`<span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>`
+                    : html`<${IconSave} size=${15} />`}
+                  <span>${isSavingRpt ? 'Menyimpan...' : 'Simpan RPT'}</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Kawalan PERKARA & Saiz Paparan -->
+            <div className="flex flex-wrap items-center gap-3">
+              <!-- Kotak PERKARA dengan MultiSelectTransfer (Menyerupai Butang Tambah Baris Sidebar RPH_Entri & Mockup) -->
+              <div className="rpt-column-box bg-white border-2 border-slate-300 rounded-xl px-3 py-1.5 flex flex-col items-center gap-1 shadow-2xs min-w-[210px]">
+                <div className="flex items-center justify-between w-full gap-3">
+                  <button
+                    type="button"
+                    disabled=${isArchived}
+                    onClick=${() => {
+                      if (isArchived) return;
+                      setIsEditColumnsMode(!isEditColumnsMode);
+                      if (isEditColumnsMode) setSelectedColumnsForEdit([]);
+                    }}
+                    title=${isArchived ? 'Sesi arkib (baca sahaja)' : (isEditColumnsMode ? 'Tutup Mod Ubah Susunan Kolum' : 'Aktifkan Mod Ubah / Susun Kolum Perkara')}
+                    className=${`p-1 rounded-lg border transition-all ${isArchived ? 'opacity-40 cursor-not-allowed border-slate-200 bg-slate-50 text-slate-400' : 'cursor-pointer ' + (
+                      isEditColumnsMode
+                        ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
+                        : 'rpt-column-box-btn border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+                    )}`}
+                  >
+                    <${IconPencil} size=${14} />
+                  </button>
+                  <span className="text-xs font-black tracking-widest text-slate-800 uppercase select-none text-center flex-1">
+                    PERKARA
+                  </span>
+                  <!-- Butang MultiSelectTransfer untuk Tambah Kolum Perkara RPH -->
+                  <${MultiSelectTransfer}
+                    variant="sidebar"
+                    disabled=${isArchived}
+                    options=${availablePerkaraColumnOptions}
+                    existingItems=${columns}
+                    onTransfer=${(newCols) => {
+                      if (newCols && newCols.length > 0) {
+                        setColumns((prev) => {
+                          const next = [...prev];
+                          newCols.forEach((c) => {
+                            const trimmed = String(c || '').trim();
+                            if (trimmed && !next.includes(trimmed)) {
+                              next.push(trimmed);
+                            }
+                          });
+                          return next;
+                        });
+                      }
+                    }}
+                    placeholder="Pilih Kolum..."
+                    subject=${selectedSubject}
+                    formKey=${selectedFormKey}
+                    languageMeta=${activeInputLanguageMeta}
+                  />
+                </div>
+
+                ${isEditColumnsMode ? html`
+                  <div className="flex items-center gap-1 pt-1 border-t border-slate-300 w-full justify-center">
+                    <button
+                      type="button"
+                      onClick=${handleMoveColumnLeft}
+                      title="Gerakkan kolum yang ditanda ke KIRI"
+                      className="rpt-btn-kiri-kanan px-2 py-0.5 text-[10px] font-bold rounded bg-slate-200 hover:bg-slate-300 text-slate-800 cursor-pointer"
+                    >
+                      KIRI
+                    </button>
+                    <button
+                      type="button"
+                      onClick=${handleDeleteSelectedColumns}
+                      title="Padam kolum yang ditanda"
+                      className="rpt-btn-trash p-1 text-[10px] rounded bg-red-100 hover:bg-red-200 text-red-600 cursor-pointer"
+                    >
+                      <${IconTrash} size=${12} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick=${handleMoveColumnRight}
+                      title="Gerakkan kolum yang ditanda ke KANAN"
+                      className="rpt-btn-kiri-kanan px-2 py-0.5 text-[10px] font-bold rounded bg-slate-200 hover:bg-slate-300 text-slate-800 cursor-pointer"
+                    >
+                      KANAN
+                    </button>
+                  </div>
+                ` : null}
+              </div>
+
+              <!-- Pilihan Lebar Kolum -->
+              <div>
+                <label className="block text-[11px] font-black uppercase tracking-wider text-slate-800 mb-1">
+                  Lebar Kolum
+                </label>
+                <select
+                  value=${columnWidth}
+                  onChange=${(e) => setColumnWidth(e.target.value)}
+                  style=${{ color: '#0f172a' }}
+                  className="px-3 py-1.5 rounded-xl border-2 border-slate-300 bg-white text-slate-950 font-bold text-xs focus:outline-none focus:ring-2 focus:ring-teal-500 cursor-pointer shadow-xs hover:border-slate-400"
+                >
+                  <option value="Kecil">⛶ Kecil</option>
+                  <option value="Sederhana">⛶ Sederhana</option>
+                  <option value="Besar">⛶ Besar</option>
+                  <option value="Maksimum">⛶ Maksimum</option>
+                </select>
+              </div>
+
+              <!-- Pilihan Saiz Fon -->
+              <div>
+                <label className="block text-[11px] font-black uppercase tracking-wider text-slate-800 mb-1">
+                  Saiz Fon
+                </label>
+                <select
+                  value=${fontSize}
+                  onChange=${(e) => setFontSize(e.target.value)}
+                  style=${{ color: '#0f172a' }}
+                  className="px-3 py-1.5 rounded-xl border-2 border-slate-300 bg-white text-slate-950 font-bold text-xs focus:outline-none focus:ring-2 focus:ring-teal-500 cursor-pointer shadow-xs hover:border-slate-400"
+                >
+                  <option value="Kecil">Aa Kecil</option>
+                  <option value="Sederhana">Aa Sederhana</option>
+                  <option value="Besar">Aa Besar</option>
+                  <option value="Maksimum">Aa Maksimum</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- Jadual Utama RPT (Kontras Tinggi Tema Cerah & Gelap, Lebar & Penggayaan Selaras RPH_Entri) -->
+          <div className="rpt-main-card bg-white border-2 border-slate-300 rounded-2xl shadow-sm overflow-hidden">
+            ${isLoadingRpt ? html`
+              <div className="py-24 text-center space-y-3">
+                <div className="w-10 h-10 border-4 border-teal-200 border-t-teal-600 rounded-full animate-spin mx-auto"></div>
+                <div className="text-sm font-bold text-slate-700">
+                  Memuatkan Rancangan Pengajaran Tahunan...
+                </div>
+              </div>
+            ` : html`
+              <div className="overflow-x-auto max-h-[calc(100vh-250px)] custom-scrollbar">
+                <div className=${`min-w-max ${columnWidth !== 'Maksimum' ? 'w-full flex justify-center' : ''}`}>
+                  <table
+                    className=${`rph-entry-table border-separate border-l-2 border-spacing-0 ${columnWidth === 'Maksimum' ? 'w-full' : 'mx-auto'}`}
+                    style=${{
+                      '--day-textarea-size': RPT_FONT_SIZE_MAP[fontSize] || '16px',
+                      '--day-col-max-width': RPT_COLUMN_WIDTH_MAP[columnWidth] || 'none',
+                    }}
+                  >
+                    <thead className="rpt-table-head sticky top-0 z-20 bg-slate-100 backdrop-blur-xs border-b-2 border-slate-300 shadow-xs">
+                      <tr>
+                        <th className="rpt-th-cell p-3 w-44 min-w-[176px] max-w-[180px] border-r-2 border-b-2 border-slate-300 font-black text-xs uppercase tracking-wider text-slate-900 bg-slate-200 sticky left-0 z-30">
+                          MINGGU
+                        </th>
+                        ${columns.map((col) => {
+                          const isColSelected = selectedColumnsForEdit.includes(col);
+                          return html`
+                            <th
+                              key=${col}
+                              style=${columnWidth !== 'Maksimum' ? { width: RPT_COLUMN_WIDTH_MAP[columnWidth], minWidth: RPT_COLUMN_WIDTH_MAP[columnWidth] } : { minWidth: '280px' }}
+                              className=${`rpt-th-cell p-3 border-r-2 border-b-2 border-slate-300 bg-slate-100 transition-all ${
+                                isEditColumnsMode && isColSelected
+                                  ? 'rpt-th-cell-selected bg-blue-100 text-blue-950'
+                                  : 'text-slate-900'
+                              }`}
+                            >
+                              <div className="flex items-center gap-2">
+                                ${isEditColumnsMode ? html`
+                                  <input
+                                    type="checkbox"
+                                    checked=${isColSelected}
+                                    onChange=${() => toggleSelectColumnForEdit(col)}
+                                    className="rounded text-blue-600 focus:ring-blue-500 h-4 w-4 cursor-pointer shrink-0"
+                                  />
+                                ` : null}
+                                <span className="font-black text-sm tracking-tight truncate">${col}</span>
+                              </div>
+                            </th>
+                          `;
+                        })}
+                      </tr>
+                    </thead>
+                    <tbody className="rpt-divide-tbody divide-y divide-slate-300">
+                      ${weeksList.map((weekObj, idx) => {
+                        const weekNum = idx + 1;
+                        const dateRange =
+                          weekObj.startDate && weekObj.endDate
+                            ? `${formatRptDateDayMonthLocal(weekObj.startDate)} > ${formatRptDateDayMonthLocal(weekObj.endDate)}`
+                            : weekObj.weekStart && weekObj.weekEnd
+                              ? `${formatRptDateDayMonthLocal(weekObj.weekStart)} > ${formatRptDateDayMonthLocal(weekObj.weekEnd)}`
+                              : '';
+                        const weekItemsMap = rptItemsByWeek[weekNum] || {};
+                        const meta = weekMetadata[weekNum];
+
+                        return html`
+                          <tr key=${weekNum} className="rpt-row hover:bg-slate-50 transition-colors">
+                            <!-- Kolum 1: Minggu & Maklumat Suntingan (Kontras Tinggi) -->
+                            <td className="rpt-td-minggu p-3 w-44 min-w-[176px] max-w-[180px] border-r-2 border-b-2 border-slate-300 align-top bg-slate-100/90 sticky left-0 z-10 shadow-xs">
+                              <div className="flex items-center gap-1.5 mb-1">
+                                <span className="w-2.5 h-2.5 rounded-full bg-emerald-600 shrink-0"></span>
+                                <span className="font-black text-sm text-slate-950">
+                                  Minggu ${weekNum}
+                                </span>
+                              </div>
+                              ${dateRange ? html`
+                                <div className="text-[11px] font-bold text-slate-700 mb-2 leading-tight">
+                                  ${dateRange}
+                                </div>
+                              ` : null}
+
+                              ${meta && (meta.tarikh_suntingan || meta.nama_penyunting) ? html`
+                                <div className="pt-2 border-t border-slate-300 text-[10px] space-y-0.5 text-slate-600">
+                                  <div className="font-bold uppercase tracking-wider text-[9px] text-slate-500">Suntingan:</div>
+                                  <div className="font-bold text-slate-800 truncate" title=${meta.nama_penyunting}>
+                                    ${meta.nama_penyunting || meta.emel_penyunting}
+                                  </div>
+                                  <div className="text-slate-500 font-medium">${meta.tarikh_suntingan}</div>
+                                </div>
+                              ` : html`
+                                <div className="pt-1.5 border-t border-dashed border-slate-300 text-[10px] text-slate-400 italic">
+                                  Belum disunting
+                                </div>
+                              `}
+
+                              <!-- Butang Tukar ke Mod Padam Baris Minggu Ini (Sama Seperti RPH_Entri) -->
+                              <div className="pt-2 mt-2 border-t border-slate-300">
+                                <button
+                                  type="button"
+                                  disabled=${isArchived}
+                                  onClick=${() => toggleDeleteModeForWeek(weekNum)}
+                                  className=${`w-full py-1.5 px-2 rounded-lg text-[10px] font-bold flex items-center justify-center gap-1.5 transition-all border disabled:opacity-40 disabled:cursor-not-allowed ${
+                                    isArchived
+                                      ? 'bg-slate-100 text-slate-400 border-slate-200'
+                                      : deleteModesByWeek[weekNum]
+                                        ? 'cursor-pointer bg-red-600 text-white border-red-600 shadow-xs hover:bg-red-700'
+                                        : 'cursor-pointer rpt-btn-delete-row bg-red-50 text-red-700 border-red-200 hover:bg-red-100 hover:border-red-300'
+                                  }`}
+                                  title=${isArchived ? 'Sesi arkib (baca sahaja)' : (deleteModesByWeek[weekNum] ? 'Keluar dari Mod Padam & padamkan item yang ditanda' : 'Aktifkan Mod Padam textarea untuk minggu ini')}
+                                >
+                                  <${IconTrash} size=${12} />
+                                  <span>${deleteModesByWeek[weekNum] ? 'Selesai Padam' : 'Mod Padam'}</span>
+                                </button>
+                              </div>
+                            </td>
+
+                            <!-- Kolum-kolum Perkara RPH (Dengan MultiSelectTransfer, InputItem & InputImej SAMA SEPERTI RPH_ENTRI) -->
+                            ${columns.map((col) => {
+                              const cellItems = weekItemsMap[col] || [];
+                              const isColSelected = selectedColumnsForEdit.includes(col);
+
+                              // Sediakan sekurang-kurangnya satu item kotak teks secara automatik jika sel kosong
+                              // supaya textarea sentiasa terpapar dan sedia ditulis tanpa butang putus-putus (sama seperti Mockup & RPH_Entri)
+                              const displayItems = (cellItems && cellItems.length > 0)
+                                ? cellItems
+                                : [{ id: `init_${weekNum}_${col}`, type: 'text', value: '' }];
+
+                              return html`
+                                <td
+                                  key=${col}
+                                  style=${columnWidth !== 'Maksimum' ? { width: RPT_COLUMN_WIDTH_MAP[columnWidth], minWidth: RPT_COLUMN_WIDTH_MAP[columnWidth] } : { minWidth: '280px' }}
+                                  className=${`rpt-td-cell p-2.5 border-r-2 border-b-2 border-slate-300 align-top transition-colors bg-white ${
+                                    isEditColumnsMode && isColSelected ? 'bg-blue-50/70' : ''
+                                  }`}
+                                >
+                                  <div className="flex flex-col gap-2 h-full relative">
+                                    <!-- MultiSelectTransfer Floating Button (+) Berfungsi Penuh -->
+                                    <${MultiSelectTransfer}
+                                      variant="floating"
+                                      disabled=${isArchived}
+                                      options=${buildPerkaraDropdownOptions(activePerkaraBundle, col, isPerkaraJsonLoading)}
+                                      existingItems=${cellItems}
+                                      onTransfer=${(texts) => addItemsToCell(weekNum, col, texts)}
+                                      onAddEmptyItem=${() => addEmptyItemToCell(weekNum, col)}
+                                      onAddImageItem=${() => addImageItemToCell(weekNum, col)}
+                                      placeholder="Tambah..."
+                                      languageMeta=${activeInputLanguageMeta}
+                                      subject=${selectedSubject}
+                                      formKey=${selectedFormKey}
+                                    />
+
+                                    <!-- Senarai Kotak Textarea & Imej Berasingan (Menyokong Seret & Gugur) -->
+                                    <div
+                                      className="min-h-[28px] space-y-2 flex-1"
+                                      onDragOver=${(e) => {
+                                        if (isArchived) return;
+                                        e.preventDefault();
+                                        if (!e.target.closest('[data-idx]')) {
+                                          if (displayItems.length > 0) {
+                                            handleItemDragOver(e, weekNum, col, displayItems.length - 1, 'after');
+                                          }
+                                        }
+                                      }}
+                                      onDrop=${(e) => {
+                                        if (isArchived) return;
+                                        e.preventDefault();
+                                        handleItemDrop(e, weekNum, col, displayItems.length);
+                                      }}
+                                    >
+                                      ${displayItems.map((item, itemIdx) => {
+                                        const _isAbove =
+                                          dragTarget &&
+                                          dragTarget.weekNum === weekNum &&
+                                          dragTarget.colName === col &&
+                                          ((dragTarget.itemIndex === itemIdx && dragTarget.position === 'before') ||
+                                            (dragTarget.itemIndex === itemIdx - 1 && dragTarget.position === 'after' && itemIdx > 0));
+                                        const _isBelow =
+                                          dragTarget &&
+                                          dragTarget.weekNum === weekNum &&
+                                          dragTarget.colName === col &&
+                                          dragTarget.itemIndex === itemIdx &&
+                                          dragTarget.position === 'after' &&
+                                          itemIdx === displayItems.length - 1;
+
+                                        if (item.type === 'image' || item.image_file_id) {
+                                          return html`
+                                            <${InputImej}
+                                              key=${item.id || itemIdx}
+                                              item=${item}
+                                              colKey=${col}
+                                              colIndex=${col}
+                                              rowKey=${weekNum}
+                                              rowId=${weekNum}
+                                              itemIndex=${itemIdx}
+                                              isDeleteMode=${Boolean(deleteModesByWeek[weekNum])}
+                                              disabled=${isArchived}
+                                              onDelete=${() => deleteCellItem(weekNum, col, item.id)}
+                                              onCheck=${() => toggleItemCheck(weekNum, col, item.id)}
+                                              onDragStart=${(e, it, c, r, idx) => handleItemDragStart(e, it, col, weekNum, itemIdx)}
+                                              onDragOver=${(e, c, r, idx, pos) => handleItemDragOver(e, weekNum, col, itemIdx, pos)}
+                                              onDrop=${(e, it, c, r, idx) => handleItemDrop(e, weekNum, col, itemIdx)}
+                                              onDragEnd=${handleItemDragEnd}
+                                              isDragIndicatorAbove=${_isAbove}
+                                              isDragIndicatorBelow=${_isBelow}
+                                              imageDataUrl=${imageDataUrlMap[item.image_file_id] || ''}
+                                              onOpenEditor=${() => {
+                                                setImageModalState({
+                                                  isOpen: true,
+                                                  item: item,
+                                                  weekNum: weekNum,
+                                                  col: col,
+                                                });
+                                              }}
+                                            />
+                                          `;
+                                        }
+
+                                        return html`
+                                          <${InputItem}
+                                            key=${item.id || itemIdx}
+                                            item=${item}
+                                            colKey=${col}
+                                            colIndex=${col}
+                                            rowKey=${weekNum}
+                                            rowId=${weekNum}
+                                            itemIndex=${itemIdx}
+                                            isDeleteMode=${Boolean(deleteModesByWeek[weekNum])}
+                                            disabled=${isArchived}
+                                            onDelete=${() => deleteCellItem(weekNum, col, item.id)}
+                                            onCheck=${() => toggleItemCheck(weekNum, col, item.id)}
+                                            onChange=${(val) => updateCellItemValue(weekNum, col, item.id, val)}
+                                            onDragStart=${(e, it, c, r, idx) => handleItemDragStart(e, it, col, weekNum, itemIdx)}
+                                            onDragOver=${(e, c, r, idx, pos) => handleItemDragOver(e, weekNum, col, itemIdx, pos)}
+                                            onDrop=${(e, it, c, r, idx) => handleItemDrop(e, weekNum, col, itemIdx)}
+                                            onDragEnd=${handleItemDragEnd}
+                                            fontSize=${RPT_FONT_SIZE_MAP[fontSize] || '14px'}
+                                            textDirection=${isRTL ? 'rtl' : 'ltr'}
+                                            fontClass=${isRTL ? 'font-arabic' : getGlobalFontClass((activeInputLanguageMeta && activeInputLanguageMeta.value) || 'BM')}
+                                            isDragIndicatorAbove=${_isAbove}
+                                            isDragIndicatorBelow=${_isBelow}
+                                          />
+                                        `;
+                                      })}
+                                    </div>
+                                  </div>
+                                </td>
+                              `;
+                            })}
+                          </tr>
+                        `;
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            `}
+          </div>
+
+          <!-- Modal Sunting / Pangkas Imej (Cropper.js 2.x) -->
+          ${imageModalState && imageModalState.isOpen && html`
+            <${ImageCropModal}
+              isOpen=${imageModalState.isOpen}
+              activeSesi=${activeSesi}
+              disabled=${isArchived}
+              imageDataUrl=${imageDataUrlMap[(imageModalState.item && imageModalState.item.image_file_id) || ''] || ''}
+              onClose=${() => setImageModalState({ isOpen: false, item: null, weekNum: null, col: null })}
+              onSave=${(croppedDataUrl) => {
+                if (imageModalState.item && imageModalState.item.image_file_id) {
+                  setImageDataUrlMap((prev) => ({
+                    ...prev,
+                    [imageModalState.item.image_file_id]: croppedDataUrl,
+                  }));
+                }
+                setImageModalState({ isOpen: false, item: null, weekNum: null, col: null });
+              }}
+            />
+          `}
+
+          ${showCopyRptModal && html`
+            <div className="fixed inset-0 z-[1050] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+              <div className="bg-white border border-slate-200 rounded-2xl shadow-2xl max-w-md w-full p-5 space-y-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <h3 className="text-base font-black text-slate-900">Salin RPT dari Sesi Lepas</h3>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      Salin rekod RPT ke sesi aktif <strong className="text-indigo-700">${activeSesi}</strong>.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled=${isCopyingRpt}
+                    onClick=${() => setShowCopyRptModal(false)}
+                    className="px-2 py-1 text-xs font-bold rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600"
+                  >
+                    Tutup
+                  </button>
+                </div>
+
+                <div className="space-y-3 text-xs">
+                  <label className="block">
+                    <span className="font-bold text-slate-700 block mb-1">Pilih Sesi Sumber</span>
+                    <select
+                      value=${copySourceSesi}
+                      disabled=${isCopyingRpt}
+                      onChange=${(e) => setCopySourceSesi(e.target.value)}
+                      className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-900 font-bold"
+                    >
+                      ${otherSessions.map((s) => html`<option key=${s} value=${s}>Sesi ${s}</option>`)}
+                    </select>
+                  </label>
+
+                  <div>
+                    <span className="font-bold text-slate-700 block mb-1">Skop Salinan</span>
+                    <div className="space-y-1.5">
+                      <label className="flex items-center gap-2 p-2 rounded-lg border border-slate-200 cursor-pointer hover:bg-slate-50">
+                        <input
+                          type="radio"
+                          name="copyScope"
+                          value="current"
+                          checked=${copyScope === 'current'}
+                          disabled=${isCopyingRpt}
+                          onChange=${() => setCopyScope('current')}
+                        />
+                        <span className="font-semibold text-slate-800">
+                          ${selectedSubject} — ${currentForm.formLabel || getFormDisplayName(selectedFormKey)} sahaja
+                        </span>
+                      </label>
+                      <label className="flex items-center gap-2 p-2 rounded-lg border border-slate-200 cursor-pointer hover:bg-slate-50">
+                        <input
+                          type="radio"
+                          name="copyScope"
+                          value="all"
+                          checked=${copyScope === 'all'}
+                          disabled=${isCopyingRpt}
+                          onChange=${() => setCopyScope('all')}
+                        />
+                        <span className="font-semibold text-slate-800">
+                          Semua mata pelajaran & tingkatan dalam sesi ${copySourceSesi}
+                        </span>
+                      </label>
+                    </div>
+                  </div>
+
+                  <div>
+                    <span className="font-bold text-slate-700 block mb-1">Mod Pertindihan Minggu</span>
+                    <div className="space-y-1.5">
+                      <label className="flex items-center gap-2 p-2 rounded-lg border border-slate-200 cursor-pointer hover:bg-slate-50">
+                        <input
+                          type="radio"
+                          name="copyMode"
+                          value="skip"
+                          checked=${copyMode === 'skip'}
+                          disabled=${isCopyingRpt}
+                          onChange=${() => setCopyMode('skip')}
+                        />
+                        <span className="font-semibold text-slate-800">
+                          Kekalkan minggu sedia ada (isi minggu kosong sahaja)
+                        </span>
+                      </label>
+                      <label className="flex items-center gap-2 p-2 rounded-lg border border-slate-200 cursor-pointer hover:bg-slate-50">
+                        <input
+                          type="radio"
+                          name="copyMode"
+                          value="overwrite"
+                          checked=${copyMode === 'overwrite'}
+                          disabled=${isCopyingRpt}
+                          onChange=${() => setCopyMode('overwrite')}
+                        />
+                        <span className="font-semibold text-rose-700">
+                          Tulis ganti minggu yang sudah wujud dalam sesi ${activeSesi}
+                        </span>
+                      </label>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                  <button
+                    type="button"
+                    disabled=${isCopyingRpt}
+                    onClick=${() => setShowCopyRptModal(false)}
+                    className="px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-700 hover:bg-slate-50"
+                  >
+                    Batal
+                  </button>
+                  <button
+                    type="button"
+                    disabled=${isCopyingRpt || !copySourceSesi}
+                    onClick=${handleExecuteCopyRptFromSession}
+                    className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold inline-flex items-center gap-2 disabled:opacity-50"
+                  >
+                    ${isCopyingRpt ? 'Menyalin...' : 'Salin RPT Sekarang'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          `}
+        </section>
+      `;
+    }
+
     function PagePanitia() {
       const [state, dispatch] = useReducer(reducer, initialState);
+      const [activeTab, setActiveTab] = useState('pilih_mp');
       const [showModuleMenu, setShowModuleMenu] = useState(false);
       const [newSubjectInput, setNewSubjectInput] = useState('');
       const [customByForm, setCustomByForm] = useState({});
@@ -3304,6 +6083,11 @@
       const perkaraSourceInputRef = useRef(null);
 
       const {
+        activeSesi,
+        sesiSemasa,
+        senaraiSesi,
+        sesiMetaMap,
+        sesiSwitching,
         userData,
         displayPhotoUrl,
         isLoading,
@@ -3328,6 +6112,10 @@
         error,
       } = state;
 
+      const isArchived = useMemo(
+        () => (SESSION_UTILS.isSessionArchived ? SESSION_UTILS.isSessionArchived(activeSesi, sesiMetaMap) : false),
+        [activeSesi, sesiMetaMap]
+      );
       const canManageSubject = !!(userData && (userData.ia_pentadbir_sekolah || userData.ia_pengurus_nizom));
       const activePerkaraForm = activePerkaraFormKey ? forms.find((f) => f.formKey === activePerkaraFormKey) : null;
       const activePerkaraDraft = activePerkaraFormKey ? perkaraDraftByForm[activePerkaraFormKey] : null;
@@ -3572,12 +6360,24 @@
         });
 
         if (!window.google || !window.google.script || !window.google.script.run) {
+          const mockYear = String(new Date().getFullYear());
+          const nextMockYear = String(new Date().getFullYear() + 1);
+          dispatch({
+            type: 'SET_SESSION_META',
+            payload: {
+              activeSesi: mockYear,
+              sesiSemasa: mockYear,
+              senaraiSesi: [mockYear, nextMockYear],
+              sesiMetaMap: { [mockYear]: { status_sesi: 'aktif' }, [nextMockYear]: { status_sesi: 'aktif' } },
+            },
+          });
           const mockUser = {
             authorized: true,
             aktif: true,
             nama_guru: 'Pengguna Demo',
             jawatan: 'Guru',
             tema_ui: 'cerah',
+            id_foto: '',
           };
           const mockSubjects = ['Bahasa Melayu', 'Bahasa Arab'];
           dispatch({ type: 'SET_USER', payload: mockUser });
@@ -3622,7 +6422,7 @@
 
         runGAS(
           'apiGetUserInfo',
-          [],
+          [INITIAL_SESSION_CONFIG.activeSesi || ''],
           (user) => {
             if (!user || !user.authorized) {
               closeLoadingDialog();
@@ -3647,6 +6447,15 @@
             }
 
             dispatch({ type: 'SET_USER', payload: user });
+            dispatch({
+              type: 'SET_SESSION_META',
+              payload: {
+                activeSesi: user.activeSesi || INITIAL_SESSION_CONFIG.activeSesi || '',
+                sesiSemasa: user.sesiSemasa,
+                senaraiSesi: user.senaraiSesi,
+                sesiMetaMap: user.sesiMetaMap,
+              },
+            });
             updateLoadingStage(
               'Memuatkan Data Panitia...',
               'Mengambil senarai mata pelajaran dan DSKP...'
@@ -3697,7 +6506,7 @@
       }, []);
 
       useEffect(() => {
-        const photoRef = userData && userData.url_foto ? String(userData.url_foto) : '';
+        const photoRef = userData && userData.id_foto ? String(userData.id_foto) : '';
 
         if (!photoRef) {
           dispatch({ type: 'SET_DISPLAY_PHOTO', payload: '' });
@@ -3721,13 +6530,89 @@
           },
           () => dispatch({ type: 'SET_DISPLAY_PHOTO', payload: '' }),
         );
-      }, [userData && userData.url_foto]);
+      }, [userData && userData.id_foto]);
+
+      const handleSwitchSession = (targetSesi) => {
+        const nextSesi = String(targetSesi || '').trim();
+        if (!nextSesi || nextSesi === String(activeSesi || '').trim() || sesiSwitching) return;
+
+        if (!window.google || !window.google.script || !window.google.script.run) {
+          dispatch({ type: 'SET_SESSION_META', payload: { activeSesi: nextSesi } });
+          return;
+        }
+
+        dispatch({ type: 'SET_IS_SESI_SWITCHING', payload: true });
+        runGAS(
+          'apiSwitchSession',
+          [nextSesi, 'panitia'],
+          (res) => {
+            dispatch({ type: 'SET_IS_SESI_SWITCHING', payload: false });
+            if (!res || res.success === false) {
+              if (window.Swal) {
+                window.Swal.fire({
+                  icon: 'error',
+                  title: 'Pertukaran Sesi Gagal',
+                  text: (res && (res.message || res.error)) || 'Gagal menukar sesi.',
+                });
+              }
+              return;
+            }
+            const resolvedSesi = String(res.sesi || nextSesi).trim();
+            dispatch({
+              type: 'SET_SESSION_META',
+              payload: {
+                activeSesi: resolvedSesi,
+                sesiSemasa: res.sesiSemasa !== undefined ? res.sesiSemasa : sesiSemasa,
+                sesiMetaMap: res.sesiMetaMap || sesiMetaMap,
+              },
+            });
+            if (SESSION_UTILS.replaceBrowserSesiParam) {
+              SESSION_UTILS.replaceBrowserSesiParam(resolvedSesi);
+            }
+          },
+          (err) => {
+            dispatch({ type: 'SET_IS_SESI_SWITCHING', payload: false });
+            if (window.Swal) {
+              window.Swal.fire({
+                icon: 'error',
+                title: 'Ralat Menukar Sesi',
+                text: (err && err.message) || String(err),
+              });
+            }
+          }
+        );
+      };
 
       const handleSelectSubject = (subjectName) => {
         setCustomByForm({});
         setSelectedUploadFile(null);
         dispatch({ type: 'SET_SELECTED_SUBJECT', payload: subjectName });
+        setActiveTab('perkara_rph');
         loadSubjectDetails(subjectName);
+      };
+
+      const handleSelectTab = (tabKey) => {
+        if (tabKey === 'pilih_mp') {
+          setCustomByForm({});
+          setSelectedUploadFile(null);
+          dispatch({ type: 'SET_SELECTED_SUBJECT', payload: '' });
+          setActiveTab('pilih_mp');
+          return;
+        }
+        if (!selectedSubject) {
+          if (window.Swal) {
+            window.Swal.fire({
+              title: 'Pilih Mata Pelajaran',
+              text: 'Sila pilih mata pelajaran terlebih dahulu dari senarai.',
+              icon: 'info',
+              confirmButtonColor: '#0d9488',
+              confirmButtonText: 'Faham',
+              zIndex: 110000,
+            });
+          }
+          return;
+        }
+        setActiveTab(tabKey);
       };
 
       const handleCreateSubject = () => {
@@ -4709,6 +7594,7 @@
           'apiPanitiaSaveFormConfig',
           [
             JSON.stringify({
+              id: form.id || '',
               subject: selectedSubject,
               formKey: form.formKey,
               languageCode: form.languageCode,
@@ -4720,6 +7606,9 @@
             if (!res || !res.success) {
               Swal.fire('Ralat', (res && res.error) || 'Gagal simpan ruangan.', 'error');
               return;
+            }
+            if (res.data && res.data.id) {
+              dispatch({ type: 'SET_FORM_ID', formKey: form.formKey, payload: res.data.id });
             }
             fireToast('success', res.data && res.data.deleted ? 'Rekod tingkatan dipadam (kosong)' : 'Simpanan berjaya');
           },
@@ -4970,6 +7859,7 @@
         APP_URL,
         schoolName: NAMA_SEKOLAH,
         currentPage: 'panitia',
+        activeSesi,
         userData,
         menuOpen: showModuleMenu,
         setMenuOpen: setShowModuleMenu,
@@ -4979,25 +7869,50 @@
         subtitleClassName: 'text-[10px] text-gray-500 font-medium'
       })}
 
-              <div className="flex items-center gap-2 bg-gray-100 p-1 rounded-lg hover:bg-gray-200 transition-colors">
-                <div className="text-right hidden sm:block">
-                  <p className="text-xs font-bold text-gray-900 leading-none">${userData?.nama_guru || 'Pengguna'}</p>
-                  <p className="text-[10px] text-gray-500 font-medium leading-none mt-0.5">${userData?.jawatan || ''}</p>
-                </div>
-                <div onClick=${() => (window.top.location.href = URL_PROFIL)} title="Profil Guru"
-                  className="h-9 w-9 bg-white rounded-full flex items-center justify-center border border-gray-200 text-gray-600 overflow-hidden cursor-pointer">
-                  ${displayPhotoUrl
-          ? html`<img src=${displayPhotoUrl} alt="User" className="w-full h-full object-cover" />`
-          : html`<${IconUser} />`}
+              ${activeTab !== 'pilih_mp' ? html`
+                <${PanitiaNavigationSegment}
+                  activeTab=${activeTab}
+                  onSelectTab=${handleSelectTab}
+                  selectedSubject=${selectedSubject}
+                />
+              ` : null}
+
+              <div className="flex items-center gap-2 shrink-0">
+                <${SessionSwitcher}
+                  activeSesi=${activeSesi}
+                  sesiSemasa=${sesiSemasa}
+                  senaraiSesi=${senaraiSesi}
+                  sesiMetaMap=${sesiMetaMap}
+                  loading=${sesiSwitching}
+                  onSelectSession=${handleSwitchSession}
+                />
+
+                <div className="user-profile-pill flex items-center gap-2.5 pl-2 sm:pl-3 p-1 rounded-xl select-none font-inter-header">
+                  <div className="text-right hidden sm:block">
+                    <p className="profile-user-name text-xs font-bold leading-none">${userData?.nama_guru || 'Pengguna'}</p>
+                    <p className="profile-user-role text-[10px] font-medium leading-none mt-0.5">${userData?.jawatan || 'Guru Mata Pelajaran'}</p>
+                  </div>
+                  <div
+                    title="Buka Profil Guru"
+                    onClick=${() => {
+                      const profilUrl = SESSION_UTILS.buildSesiUrl ? SESSION_UTILS.buildSesiUrl(URL_PROFIL, {}, activeSesi) : `${URL_PROFIL}${activeSesi ? '&sesi=' + encodeURIComponent(activeSesi) : ''}`;
+                      window.top.location.href = profilUrl;
+                    }}
+                    className="profile-avatar-box h-9 w-9 rounded-full flex items-center justify-center overflow-hidden flex-shrink-0 cursor-pointer">
+                    ${displayPhotoUrl
+            ? React.createElement("img", { src: displayPhotoUrl, alt: "User", className: "w-full h-full object-cover" })
+            : html`<${IconUser} size=${18} />`}
+                  </div>
                 </div>
               </div>
             </div>
+            <${SessionReadOnlyBanner} activeSesi=${activeSesi} isArchived=${isArchived} sesiSemasa=${sesiSemasa} onSwitchToCurrent=${handleSwitchSession} />
           </header>
 
           <main className="flex-1 max-w-7xl mx-auto w-full px-4 py-5">
             ${error ? html`<div className="mb-4 p-3 rounded-lg border border-red-200 bg-red-50 text-red-700 text-sm">${error}</div>` : null}
 
-            ${!selectedSubject ? html`
+            ${(!selectedSubject || activeTab === 'pilih_mp') ? html`
               <section className="space-y-5">
                 <div className="flex items-center justify-between gap-3">
                   <div>
@@ -5083,145 +7998,169 @@
                 </div>
               </section>
             ` : html`
-              <section className="space-y-4">
-                <div className="flex items-center justify-between gap-3 bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
-                  <div>
-                    <button onClick=${() => {
-                      setCustomByForm({});
-                      setSelectedUploadFile(null);
-                      dispatch({ type: 'SET_SELECTED_SUBJECT', payload: '' });
-                    }}
-                      className="panitia-btn-back mb-2 inline-flex items-center gap-1 text-xs font-bold text-teal-700 hover:text-teal-800 transition-colors">
-                      <${IconArrowBack} /> Kembali ke senarai mata pelajaran
-                    </button>
-                    <h2 className="text-3xl font-black text-slate-900 leading-tight">${selectedSubject}</h2>
-                    <p className="text-sm text-slate-500">Tetapkan Perkara RPH mengikut Tingkatan/Tahun.</p>
-                  </div>
-                  <button onClick=${handleAddForm}
-                    className="panitia-btn-add-form px-3 py-2 rounded-xl border border-teal-200 bg-teal-50 text-teal-700 text-sm font-bold inline-flex items-center gap-2 hover:bg-teal-100 transition-all shadow-xs">
-                    <${IconPlus} /> Tambah Ruangan Tingkatan
-                  </button>
+              <div>
+                <!-- Tab Perkara RPH -->
+                <div style=${{ display: activeTab === 'perkara_rph' ? 'block' : 'none' }}>
+                  <section className="space-y-4">
+                    <div className="flex items-center justify-between gap-3 bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+                      <div>
+                        <div className="flex items-center gap-2 text-teal-200 text-xs font-bold uppercase tracking-wider">
+                <span>PENETAPAN PERKARA DALAM RPH</span>
+              </div>
+                        <h2 className="text-3xl font-black text-slate-900 leading-tight">${selectedSubject}</h2>
+                        <p className="text-sm text-slate-500">Tetapkan Perkara RPH mengikut Tingkatan/Tahun.</p>
+                      </div>
+                      <button onClick=${handleAddForm}
+                        className="panitia-btn-add-form px-3 py-2 rounded-xl border border-teal-200 bg-teal-50 text-teal-700 text-sm font-bold inline-flex items-center gap-2 hover:bg-teal-100 transition-all shadow-xs">
+                        <${IconPlus} /> Tambah Ruangan Tingkatan
+                      </button>
+                    </div>
+
+                    ${isLoadingSubject ? html`
+                      <div className="h-48 rounded-2xl border border-slate-200 bg-white flex items-center justify-center">
+                        <div className="w-10 h-10 border-4 border-teal-100 border-t-teal-600 rounded-full animate-spin"></div>
+                      </div>
+                    ` : html`
+                      <div className="overflow-x-auto">
+                        <div className="grid grid-cols-[1.3fr_0.9fr] gap-3 min-w-[780px]">
+                        <div className="min-w-0 bg-white border border-slate-200 rounded-2xl shadow-sm p-3 h-[calc(100vh-230px)] overflow-auto custom-scrollbar">
+                          <div className="space-y-3">
+                            ${forms.map((form) => html`
+                              <${TingkatanTahunCard}
+                                key=${form.formKey}
+                                form=${form}
+                                selectedSubject=${selectedSubject}
+                                savingByForm=${savingByForm}
+                                perkaraJsonMetaByForm=${perkaraJsonMetaByForm}
+                                openLanguageFormKey=${openLanguageFormKey}
+                                dragOver=${dragOver}
+                                draggingItemKey=${draggingItemKey}
+                                customByForm=${customByForm}
+                                languageOptions=${languageOptions}
+                                dispatch=${dispatch}
+                                setOpenLanguageFormKey=${setOpenLanguageFormKey}
+                                saveForm=${saveForm}
+                                resolveFormListDropTarget=${resolveFormListDropTarget}
+                                resolveItemDropTarget=${resolveItemDropTarget}
+                                onDropToForm=${onDropToForm}
+                                setDraggingItemKey=${setDraggingItemKey}
+                                handleConfirmRemoveItem=${handleConfirmRemoveItem}
+                                setCustomFormInput=${setCustomFormInput}
+                                addCustomItem=${addCustomItem}
+                                handleOpenPerkaraModal=${handleOpenPerkaraModal}
+                              />
+                            `)}
+                          </div>
+                        </div>
+
+                        <aside
+                          onDragOver=${(e) => {
+                  e.preventDefault();
+                  dispatch({ type: 'SET_DRAG_OVER', payload: 'library-root' });
+                }}
+                          onDragLeave=${() => dispatch({ type: 'SET_DRAG_OVER', payload: null })}
+                          onDrop=${onDropToLibrary}
+                          className=${`panitia-aside-library min-w-0 bg-white border border-slate-200 rounded-2xl shadow-sm h-[calc(100vh-230px)] flex flex-col ${dragOver === 'library-root' ? 'drag-over-ring border-teal-400' : ''}`}>
+                          <div className="px-4 py-3 border-b border-slate-100">
+                            <h3 className="text-base font-black text-slate-900">Perkara RPH</h3>
+                            <p className="text-xs text-slate-500">Seret serpihan teks perkara dari sini ke ruangan Tingkatan/Tahun. Seret balik dari kiri ke panel ini untuk padam dari Tingkatan/Tahun.</p>
+                          </div>
+                          <div className="flex-1 overflow-auto custom-scrollbar p-3 space-y-2">
+                            ${languageOptions.map((lang) => {
+                  const code = lang.value;
+                  const langName = langKeyMap[code];
+                  const collapsed = !!collapsedLang[code];
+                  const items = libraryByCode[code] || [];
+
+                  return html`
+                                <section key=${code} className="rounded-xl border border-slate-200 overflow-hidden">
+                                  <button
+                                    onClick=${() => dispatch({ type: 'TOGGLE_LANG', languageCode: code })}
+                                    className="w-full px-3 py-2 bg-slate-50 flex items-center justify-between">
+                                    <span className="text-xs font-bold text-slate-700">${lang.label} · ${langName}</span>
+                                    <span className="text-xs text-slate-500">${collapsed ? '⊳' : '⊲'}</span>
+                                  </button>
+                                  ${collapsed ? null : html`
+                                    <div className="p-2 space-y-1.5">
+                                      ${items.map((item, idx) => {
+                                        const libKey = `lib:${code}:${idx}`;
+                                        const isDraggingLib = draggingItemKey === libKey;
+                                        return html`
+                                          <div key=${libKey}
+                                            draggable=${true}
+                                            title="Klik dan seret ke ruangan Tingkatan/Tahun di sebelah kiri"
+                                            onClick=${() => fireToast('info', 'Seret item ini ke ruangan Tingkatan/Tahun di sebelah kiri.')}
+                                            onDragStart=${(e) => {
+                                              e.dataTransfer.effectAllowed = 'copyMove';
+                                              e.dataTransfer.setData('application/json', JSON.stringify({
+                                                source: 'library',
+                                                languageCode: code,
+                                                item,
+                                              }));
+                                              e.dataTransfer.setData('text/plain', item);
+                                              setDraggingItemKey(libKey);
+                                            }}
+                                            onDragEnd=${() => {
+                                              setDraggingItemKey(null);
+                                              dispatch({ type: 'SET_DRAG_OVER', payload: null });
+                                            }}
+                                            className=${`group relative px-3 py-2 rounded-xl border text-xs font-semibold cursor-grab active:cursor-grabbing select-none transition-all duration-200 flex items-center justify-between gap-2 ${
+                                              isDraggingLib
+                                                ? 'opacity-40 border-2 border-dashed border-teal-500 bg-teal-50 scale-[0.98] shadow-inner'
+                                                : 'border-slate-200 bg-white text-slate-700 shadow-2xs hover:border-teal-400 hover:bg-gradient-to-l hover:from-white hover:to-teal-50/70 hover:shadow-md hover:-translate-x-1.5 hover:ring-1 hover:ring-teal-200'
+                                            }`}>
+                                            <div className="flex items-center gap-2 min-w-0 flex-1">
+                                              <div className="text-slate-300 group-hover:text-teal-600 transition-colors flex-shrink-0" title="Pegang untuk seret">
+                                                <${IconGripVertical} size=${13} />
+                                              </div>
+                                              <span className="truncate leading-relaxed flex-1" dir=${lang.dir} style=${{ fontFamily: lang.dir === 'rtl' ? 'Calibri' : '' }}>
+                                                ${item}
+                                              </span>
+                                            </div>
+                                            <div className="opacity-0 group-hover:opacity-100 transition-all duration-200 transform translate-x-1 group-hover:translate-x-0 flex items-center gap-1 text-[10px] font-bold text-teal-700 bg-teal-100/90 px-1.5 py-0.5 rounded-md flex-shrink-0 shadow-2xs">
+                                              <${IconArrowBack} size=${11} />
+                                              <span className="hidden sm:inline">Seret</span>
+                                            </div>
+                                          </div>
+                                        `;
+                                      })}
+                                    </div>
+                                  `}
+                                </section>
+                              `;
+                })}
+                          </div>
+                        </aside>
+                        </div>
+                      </div>
+                    `}
+                  </section>
                 </div>
 
-                ${isLoadingSubject ? html`
-                  <div className="h-48 rounded-2xl border border-slate-200 bg-white flex items-center justify-center">
-                    <div className="w-10 h-10 border-4 border-teal-100 border-t-teal-600 rounded-full animate-spin"></div>
-                  </div>
-                ` : html`
-                  <div className="overflow-x-auto">
-                    <div className="grid grid-cols-[1.3fr_0.9fr] gap-3 min-w-[780px]">
-                    <div className="min-w-0 bg-white border border-slate-200 rounded-2xl shadow-sm p-3 h-[calc(100vh-230px)] overflow-auto custom-scrollbar">
-                      <div className="space-y-3">
-                        ${forms.map((form) => html`
-                          <${TingkatanTahunCard}
-                            key=${form.formKey}
-                            form=${form}
-                            selectedSubject=${selectedSubject}
-                            savingByForm=${savingByForm}
-                            perkaraJsonMetaByForm=${perkaraJsonMetaByForm}
-                            openLanguageFormKey=${openLanguageFormKey}
-                            dragOver=${dragOver}
-                            draggingItemKey=${draggingItemKey}
-                            customByForm=${customByForm}
-                            languageOptions=${languageOptions}
-                            dispatch=${dispatch}
-                            setOpenLanguageFormKey=${setOpenLanguageFormKey}
-                            saveForm=${saveForm}
-                            resolveFormListDropTarget=${resolveFormListDropTarget}
-                            resolveItemDropTarget=${resolveItemDropTarget}
-                            onDropToForm=${onDropToForm}
-                            setDraggingItemKey=${setDraggingItemKey}
-                            handleConfirmRemoveItem=${handleConfirmRemoveItem}
-                            setCustomFormInput=${setCustomFormInput}
-                            addCustomItem=${addCustomItem}
-                            handleOpenPerkaraModal=${handleOpenPerkaraModal}
-                          />
-                        `)}
-                      </div>
-                    </div>
+                <!-- Tab RPT (Kekal dimount supaya tidak berlaku penjanaan semula semasa bertukar antara tab) -->
+                <div style=${{ display: activeTab === 'rpt' ? 'block' : 'none' }}>
+                  <${PanitiaRPTView}
+                    selectedSubject=${selectedSubject}
+                    forms=${forms}
+                    perkaraDraftByForm=${perkaraDraftByForm}
+                    NAMA_SEKOLAH=${NAMA_SEKOLAH}
+                    userData=${userData}
+                    runGAS=${runGAS}
+                    activeInputLanguageMeta=${activeInputLanguageMeta}
+                    activeSesi=${activeSesi}
+                    sesiSemasa=${sesiSemasa}
+                    senaraiSesi=${senaraiSesi}
+                    isArchived=${isArchived}
+                  />
+                </div>
 
-                    <aside
-                      onDragOver=${(e) => {
-              e.preventDefault();
-              dispatch({ type: 'SET_DRAG_OVER', payload: 'library-root' });
-            }}
-                      onDragLeave=${() => dispatch({ type: 'SET_DRAG_OVER', payload: null })}
-                      onDrop=${onDropToLibrary}
-                      className=${`panitia-aside-library min-w-0 bg-white border border-slate-200 rounded-2xl shadow-sm h-[calc(100vh-230px)] flex flex-col ${dragOver === 'library-root' ? 'drag-over-ring border-teal-400' : ''}`}>
-                      <div className="px-4 py-3 border-b border-slate-100">
-                        <h3 className="text-base font-black text-slate-900">Perkara RPH</h3>
-                        <p className="text-xs text-slate-500">Seret serpihan teks perkara dari sini ke ruangan Tingkatan/Tahun. Seret balik dari kiri ke panel ini untuk padam dari Tingkatan/Tahun.</p>
-                      </div>
-                      <div className="flex-1 overflow-auto custom-scrollbar p-3 space-y-2">
-                        ${languageOptions.map((lang) => {
-              const code = lang.value;
-              const langName = langKeyMap[code];
-              const collapsed = !!collapsedLang[code];
-              const items = libraryByCode[code] || [];
-
-              return html`
-                            <section key=${code} className="rounded-xl border border-slate-200 overflow-hidden">
-                              <button
-                                onClick=${() => dispatch({ type: 'TOGGLE_LANG', languageCode: code })}
-                                className="w-full px-3 py-2 bg-slate-50 flex items-center justify-between">
-                                <span className="text-xs font-bold text-slate-700">${lang.label} · ${langName}</span>
-                                <span className="text-xs text-slate-500">${collapsed ? '⊳' : '⊲'}</span>
-                              </button>
-                              ${collapsed ? null : html`
-                                <div className="p-2 space-y-1.5">
-                                  ${items.map((item, idx) => {
-                                    const libKey = `lib:${code}:${idx}`;
-                                    const isDraggingLib = draggingItemKey === libKey;
-                                    return html`
-                                      <div key=${libKey}
-                                        draggable=${true}
-                                        title="Klik dan seret ke ruangan Tingkatan/Tahun di sebelah kiri"
-                                        onClick=${() => fireToast('info', 'Seret item ini ke ruangan Tingkatan/Tahun di sebelah kiri.')}
-                                        onDragStart=${(e) => {
-                                          e.dataTransfer.effectAllowed = 'copyMove';
-                                          e.dataTransfer.setData('application/json', JSON.stringify({
-                                            source: 'library',
-                                            languageCode: code,
-                                            item,
-                                          }));
-                                          e.dataTransfer.setData('text/plain', item);
-                                          setDraggingItemKey(libKey);
-                                        }}
-                                        onDragEnd=${() => {
-                                          setDraggingItemKey(null);
-                                          dispatch({ type: 'SET_DRAG_OVER', payload: null });
-                                        }}
-                                        className=${`group relative px-3 py-2 rounded-xl border text-xs font-semibold cursor-grab active:cursor-grabbing select-none transition-all duration-200 flex items-center justify-between gap-2 ${
-                                          isDraggingLib
-                                            ? 'opacity-40 border-2 border-dashed border-teal-500 bg-teal-50 scale-[0.98] shadow-inner'
-                                            : 'border-slate-200 bg-white text-slate-700 shadow-2xs hover:border-teal-400 hover:bg-gradient-to-l hover:from-white hover:to-teal-50/70 hover:shadow-md hover:-translate-x-1.5 hover:ring-1 hover:ring-teal-200'
-                                        }`}>
-                                        <div className="flex items-center gap-2 min-w-0 flex-1">
-                                          <div className="text-slate-300 group-hover:text-teal-600 transition-colors flex-shrink-0" title="Pegang untuk seret">
-                                            <${IconGripVertical} size=${13} />
-                                          </div>
-                                          <span className="truncate leading-relaxed flex-1" dir=${lang.dir} style=${{ fontFamily: lang.dir === 'rtl' ? 'Calibri' : '' }}>
-                                            ${item}
-                                          </span>
-                                        </div>
-                                        <div className="opacity-0 group-hover:opacity-100 transition-all duration-200 transform translate-x-1 group-hover:translate-x-0 flex items-center gap-1 text-[10px] font-bold text-teal-700 bg-teal-100/90 px-1.5 py-0.5 rounded-md flex-shrink-0 shadow-2xs">
-                                          <${IconArrowBack} size=${11} />
-                                          <span className="hidden sm:inline">Seret</span>
-                                        </div>
-                                      </div>
-                                    `;
-                                  })}
-                                </div>
-                              `}
-                            </section>
-                          `;
-            })}
-                      </div>
-                    </aside>
-                    </div>
-                  </div>
-                `}
-              </section>
+                <!-- Tab Analisis RPH -->
+                <div style=${{ display: activeTab === 'analisis_rph' ? 'block' : 'none' }}>
+                  <${PanitiaAnalisisPlaceholder}
+                    selectedSubject=${selectedSubject}
+                  />
+                </div>
+              </div>
             `}
 
             <${PerkaraDetailsModal}

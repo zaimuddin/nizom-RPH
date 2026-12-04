@@ -7,23 +7,14 @@
 
 <script>
   (function (global) {
-    var STORAGE_KEY = 'nizom-tema-ui';
+    var STORAGE_KEY = 'nRPH-tema-ui';
     var STYLE_ID = 'nizom-theme-style';
     var ALLOWED_THEMES = ['cerah', 'gelap'];
     var serverPersistTimer = null;
 
     function normalizeThemeName(themeName) {
       var raw = String(themeName || '').trim().toLowerCase();
-      var legacyMap = {
-        obsidian: 'gelap',
-        charcoal: 'gelap',
-        midnight: 'gelap',
-        dark: 'gelap',
-        light: 'cerah',
-        terang: 'cerah',
-      };
-      var normalized = legacyMap[raw] || raw;
-      return ALLOWED_THEMES.indexOf(normalized) !== -1 ? normalized : 'cerah';
+      return raw === 'gelap' ? 'gelap' : 'cerah';
     }
 
     function getThemeCss(themeName) {
@@ -141,7 +132,7 @@
           panggilan: userData.panggilan || '',
           jawatan: userData.jawatan || '',
           sapaan: userData.sapaan || '',
-          url_foto: userData.url_foto || '',
+          id_foto: userData.id_foto || '',
           tema_ui: normalizeThemeName(themeName),
         };
 

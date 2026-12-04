@@ -1,16 +1,18 @@
 /* * ============================================================ * nizom RPH —
-TEMA CERAH (Light Theme) * Version: 2.0.0 (dikemaskini untuk main branch dengan
-SharedModuleMenu) * ============================================================
-* Fail CSS komprehensif yang mengandungi semua warna yang * digunakan merentas
-semua halaman HTML dalam sistem nizom RPH. * * Halaman yang diliputi: * -
-index.html (Dashboard — dengan static shell tersendiri) * - RPH_Entri.html
-(Penulisan RPH) * - RPH_Jadual.html (Tetapan Jadual) * - RPH_Pantau.html
-(Pemantauan RPH) * - RPH_Profil.html (Profil Guru) * - RPH_Rekod.html (Rekod
-RPH) * - RPH_Urusnizom.html (Pengurusan nizom) * - SharedModuleMenu.html
-(Komponen menu modul dikongsi) * - SharedWeeksCacheHelper.html (Utiliti minggu —
-tiada CSS) * * Semua warna disimpan sebagai CSS custom properties dalam * :root
-supaya mudah dioverride oleh fail tema gelap. * * Lihat tema/README.md untuk
-cara penggunaan tema gelap. *
+TEMA CERAH (Light Theme) * Version: 3.0.0 (Multi-Sesi / Multi-Tahun) *
+============================================================ * Fail CSS
+komprehensif yang mengandungi semua warna dan gaya yang * digunakan merentas
+semua halaman HTML dalam sistem nizom RPH: * - index.html (Dashboard — dengan
+static shell tersendiri) * - RPH_Entri.html (Penulisan RPH) * - RPH_Jadual.html
+(Tetapan Jadual) * - RPH_Panitia.html (Panitia, PerkaraRPH & RPT Multi-Sesi) * -
+RPH_Pantau.html (Pemantauan & Mod Pelawat) * - RPH_Profil.html (Profil Guru) *
+- RPH_Rekod.html (Rekod RPH) * - RPH_Urusnizom.html (Pengurusan Sesi/Tahun &
+Sistem) * - SharedModuleMenu.html (Komponen menu modul dikongsi) * -
+SharedSessionSwitcher.html (Penukar Sesi & Sepanduk Arkib) * -
+SharedCellEditor.html (Editor sel RPH/RPT & ImageCropModal) * -
+SharedWeeksCacheHelper.html (Utiliti minggu — tiada CSS) * * Semua warna
+disimpan sebagai CSS custom properties dalam :root * supaya mudah dioverride
+oleh fail tema gelap (Tema_Gelap.html). *
 ============================================================ */ /*
 ============================================================ SEKSYEN 1: CSS
 CUSTOM PROPERTIES (PEMBOLEH UBAH WARNA)
@@ -82,8 +84,8 @@ loading spinner */ --color-spinner-active: #2563eb; /** Latar belakang pre/code
 error detail */ --color-error-detail-bg: #f9fafb; /*
 ---------------------------------------------------------- 1.7 SKROL (Scrollbar
 Colors) ---------------------------------------------------------- */
---color-scrollbar-track: #f1f5f9; --color-scrollbar-thumb: #cbd5e1;
---color-scrollbar-thumb-hover: #94a3b8; /*
+--color-scrollbar-track: #f1f5f9; --color-scrollbar-thumb: #94a3b8;
+--color-scrollbar-thumb-hover: #64748b; /*
 ---------------------------------------------------------- 1.8 CHECKBOX
 ---------------------------------------------------------- */ /** Warna latar
 belakang & sempadan checkbox yang ditanda */ --color-checkbox-checked: #4f46e5;
@@ -154,8 +156,33 @@ SweetAlert */ --color-btn-cancel: #6b7280; /* gray-500 */
 --color-stats-pending-text: #4b5563; --color-stats-pending-border: #d1d5db;
 --color-stats-verified-bg: #eef2ff; --color-stats-verified-text: #5b21b6;
 --color-stats-verified-border: #ddd6fe; --color-stats-disabled-bg: #f3f4f6;
---color-stats-disabled-text: #9ca3af; --color-stats-disabled-border: #e5e7eb; /*
-slate-500 */ } /* ============================================================
+--color-stats-disabled-text: #9ca3af; --color-stats-disabled-border: #e5e7eb;
+/* ---------------------------------------------------------- 1.13 WARNA
+MULTI-SESI, MOD ARKIB & MOD PELAWAT
+---------------------------------------------------------- */
+--color-session-btn-bg: rgba(255, 255, 255, 0.94);
+--color-session-btn-border: #cbd5e1; --color-session-btn-text: #0f172a;
+--color-session-btn-hover-bg: #ffffff;
+--color-session-btn-hover-border: #94a3b8;
+--color-session-noncurrent-bg: rgba(255, 251, 235, 0.96);
+--color-session-noncurrent-border: #f59e0b;
+--color-session-noncurrent-text: #92400e;
+--color-session-noncurrent-hover-bg: #fef3c7;
+--color-session-dot: #f59e0b; --color-session-popover-bg: #ffffff;
+--color-session-popover-border: #e2e8f0;
+--color-session-option-text: #1e293b;
+--color-session-option-hover: #f1f5f9;
+--color-session-selected-bg: #eef2ff; --color-session-selected-text: #3730a3;
+--color-session-badge-semasa-bg: #dcfce7;
+--color-session-badge-semasa-text: #166534;
+--color-session-badge-arkib-bg: #fef3c7;
+--color-session-badge-arkib-text: #92400e;
+--color-archive-banner-bg: linear-gradient(90deg, rgba(254, 243, 199, 0.96), rgba(255, 251, 235, 0.96));
+--color-archive-banner-border: #fcd34d; --color-archive-banner-text: #78350f;
+--color-archive-btn-bg: #d97706; --color-archive-btn-hover: #b45309;
+--color-pelawat-bg: #f0f9ff; --color-pelawat-border: #bae6fd;
+--color-pelawat-text: #0369a1;
+--color-disabled-surface: #f1f5f9; --color-disabled-text: #64748b; } /* ============================================================
 SEKSYEN 2: GAYA ASAS (Base Styles)
 ============================================================ */ body {
 background-color: var(--color-page-bg); -webkit-tap-highlight-color:
@@ -235,13 +262,17 @@ RPH_Rekod ── */ .bg-theme-rekod { background: linear-gradient( to bottom,
 var(--color-theme-rekod-from) 0%, var(--color-theme-rekod-mid) 50%,
 var(--color-theme-rekod-to) 100% ); } .text-theme-rekod { color:
 var(--color-theme-rekod-mid); } .border-theme-rekod { border-color:
-var(--color-theme-rekod-mid); } /* ── 5.3 Scrollbar — RPH_Entri, Pantau, Rekod
-── */ .custom-scrollbar::-webkit-scrollbar { height: 10px; width: 10px; }
-.custom-scrollbar::-webkit-scrollbar-track { background:
-var(--color-scrollbar-track); } .custom-scrollbar::-webkit-scrollbar-thumb {
-background: var(--color-scrollbar-thumb); border-radius: 5px; border: 2px solid
-var(--color-scrollbar-track); } .custom-scrollbar::-webkit-scrollbar-thumb:hover
-{ background: var(--color-scrollbar-thumb-hover); } /* ── 5.4 Teks Clamp Sidebar
+var(--color-theme-rekod-mid); } /* ── 5.3 Scrollbar — RPH_Entri, Pantau, Rekod ── */
+.custom-scrollbar {
+  scrollbar-width: auto;
+  scrollbar-color: var(--color-scrollbar-thumb) var(--color-scrollbar-track);
+}
+.custom-scrollbar::-webkit-scrollbar { height: 15px; width: 15px; }
+.custom-scrollbar::-webkit-scrollbar-track { background: var(--color-scrollbar-track); border-radius: 7px; }
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: var(--color-scrollbar-thumb); border-radius: 7px; border: 2px solid var(--color-scrollbar-track);
+}
+.custom-scrollbar::-webkit-scrollbar-thumb:hover { background: var(--color-scrollbar-thumb-hover); } /* ── 5.4 Teks Clamp Sidebar
 — RPH_Entri ── */ .sidebar-text-clamp { color: var(--color-text-body); } @media
 (max-width: 768px) { .sidebar-text-clamp.font-arabic { color:
 var(--color-text-body); } } /* ── 5.5 Teks Clamp Tajuk Hari — RPH_Entri ── */
@@ -672,8 +703,157 @@ body.page-pantau.nizom-theme-scope [class~="bg-lime-50"] { border-color: #bef264
 body.page-pantau.nizom-theme-scope [class~="bg-rose-50"] { border-color: #fda4af
 !important; } body.page-rekod.nizom-theme-scope [class~="bg-violet-50"],
 body.page-pantau.nizom-theme-scope [class~="bg-violet-50"] { border-color:
-#c4b5fd !important; } /*
-============================================================ SEKSYEN 7: WARNA
+#c4b5fd !important; }
+
+/* ============================================================
+SEKSYEN 6.9: SENI BINA MULTI-SESI, MOD ARKIB, PELAWAT & PANITIA (v3.0)
+============================================================ */
+
+/* ── 6.9.1 Pil Profil & Penukar Sesi (SharedSessionSwitcher.html) ── */
+.nizom-theme-scope .user-profile-pill {
+  height: 46px;
+  min-height: 46px;
+  border-radius: 0.75rem;
+  background: var(--color-session-btn-bg);
+  border: 1px solid var(--color-border-alt);
+  color: var(--color-text-primary);
+  box-shadow: 0 1px 2px var(--shadow-subtle);
+}
+.nizom-theme-scope .user-profile-pill .profile-user-name {
+  color: var(--color-text-primary);
+}
+.nizom-theme-scope .user-profile-pill .profile-user-role {
+  color: var(--color-text-subtle);
+}
+.nizom-theme-scope .user-profile-pill .profile-avatar-box {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border-alt);
+}
+
+.nizom-theme-scope .nizom-session-switcher-btn {
+  height: 46px;
+  min-height: 46px;
+  background: var(--color-session-btn-bg);
+  border-color: var(--color-session-btn-border);
+  color: var(--color-session-btn-text);
+  box-shadow: 0 1px 2px var(--shadow-subtle);
+}
+.nizom-theme-scope .nizom-session-switcher-btn:hover:not(:disabled) {
+  background: var(--color-session-btn-hover-bg);
+  border-color: var(--color-session-btn-hover-border);
+  box-shadow: 0 6px 14px -4px var(--shadow-color);
+}
+.nizom-theme-scope .nizom-session-switcher-btn:focus-visible {
+  outline: 2px solid var(--color-accent-indigo);
+  outline-offset: 2px;
+}
+.nizom-theme-scope .nizom-session-switcher-btn.is-non-current {
+  background: var(--color-session-noncurrent-bg);
+  border-color: var(--color-session-noncurrent-border);
+  color: var(--color-session-noncurrent-text);
+}
+.nizom-theme-scope .nizom-session-switcher-btn.is-non-current:hover:not(:disabled) {
+  background: var(--color-session-noncurrent-hover-bg);
+  border-color: var(--color-archive-btn-bg);
+}
+.nizom-theme-scope .nizom-session-switcher-dot {
+  background: var(--color-session-dot);
+}
+.nizom-theme-scope .nizom-session-switcher-popover {
+  background: var(--color-session-popover-bg);
+  border-color: var(--color-session-popover-border);
+  box-shadow: 0 18px 36px -8px var(--shadow-alt), 0 6px 12px -4px var(--shadow-subtle);
+}
+.nizom-theme-scope .nizom-session-switcher-option {
+  color: var(--color-session-option-text);
+}
+.nizom-theme-scope .nizom-session-switcher-option:hover:not(.is-selected) {
+  background: var(--color-session-option-hover);
+}
+.nizom-theme-scope .nizom-session-switcher-option.is-selected {
+  background: var(--color-session-selected-bg);
+  color: var(--color-session-selected-text);
+}
+.nizom-theme-scope .nizom-session-switcher-badge-semasa {
+  background: var(--color-session-badge-semasa-bg);
+  color: var(--color-session-badge-semasa-text);
+}
+.nizom-theme-scope .nizom-session-switcher-badge-arkib {
+  background: var(--color-session-badge-arkib-bg);
+  color: var(--color-session-badge-arkib-text);
+}
+
+/* ── 6.9.2 Sepanduk Mod Arkib & Kawalan Baca-Sahaja ── */
+.nizom-theme-scope .nizom-session-readonly-banner {
+  background: var(--color-archive-banner-bg);
+  border-bottom: 1px solid var(--color-archive-banner-border);
+  color: var(--color-archive-banner-text);
+}
+.nizom-theme-scope .nizom-session-readonly-banner button {
+  background-color: var(--color-archive-btn-bg);
+  color: #ffffff;
+  border: 1px solid transparent;
+}
+.nizom-theme-scope .nizom-session-readonly-banner button:hover {
+  background-color: var(--color-archive-btn-hover);
+}
+
+body.page-entri .auto-textarea:disabled,
+body.page-jadual input:disabled,
+body.page-jadual select:disabled,
+body.page-jadual textarea:disabled,
+body.page-panitia input:disabled,
+body.page-panitia select:disabled,
+body.page-panitia textarea:disabled {
+  background-color: var(--color-disabled-surface) !important;
+  color: var(--color-disabled-text) !important;
+  border-color: var(--color-border-alt) !important;
+  cursor: not-allowed;
+}
+
+/* ── 6.9.3 Mod Pelawat (RPH_Pantau) ── */
+body.page-pantau.nizom-theme-scope [class~="bg-sky-50"][class~="text-sky-700"][class~="border-sky-200"] {
+  background-color: var(--color-pelawat-bg) !important;
+  color: var(--color-pelawat-text) !important;
+  border-color: var(--color-pelawat-border) !important;
+}
+
+/* ── 6.9.4 RPH_Urusnizom — Pengurusan Sesi, Cuti, Guru & Diagnostik ── */
+body.page-urusnizom.nizom-theme-scope [class~="bg-indigo-50/70"][class~="border-indigo-200"] {
+  background-color: rgba(238, 242, 255, 0.85) !important;
+  border-color: #c7d2fe !important;
+}
+body.page-urusnizom.nizom-theme-scope [class~="border-indigo-500"][class~="bg-indigo-50/30"] {
+  border-color: #6366f1 !important;
+  background-color: rgba(238, 242, 255, 0.45) !important;
+}
+body.page-urusnizom.nizom-theme-scope [class~="bg-emerald-50/30"][class~="border-emerald-300"] {
+  background-color: rgba(236, 253, 245, 0.55) !important;
+  border-color: #6ee7b7 !important;
+}
+body.page-urusnizom.nizom-theme-scope code[class~="bg-slate-100"] {
+  background-color: var(--color-surface-muted) !important;
+  color: var(--color-text-heading-dark) !important;
+  border: 1px solid var(--color-border-alt);
+}
+
+/* ── 6.9.5 RPH_Panitia — Modal Salin RPT & Kawalan Multi-Sesi ── */
+body.page-panitia.nizom-theme-scope [class~="bg-slate-900/60"] {
+  background-color: var(--color-overlay-backdrop) !important;
+}
+body.page-panitia.nizom-theme-scope [class~="rounded-2xl"][class~="shadow-2xl"][class~="bg-white"] {
+  background-color: var(--color-surface-elevated) !important;
+  border-color: var(--color-border-alt) !important;
+}
+body.page-panitia.nizom-theme-scope [class~="bg-amber-600"] {
+  background-color: var(--color-archive-btn-bg) !important;
+  color: #ffffff !important;
+}
+body.page-panitia.nizom-theme-scope [class~="bg-amber-600"]:hover:not(:disabled) {
+  background-color: var(--color-archive-btn-hover) !important;
+}
+
+/* ============================================================ SEKSYEN 7: WARNA
 PENUH — RUJUKAN CEPAT
 ============================================================ Senarai lengkap
 semua warna hex yang digunakan dalam semua fail HTML. Untuk rujukan sahaja.

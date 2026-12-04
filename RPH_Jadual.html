@@ -106,6 +106,7 @@
       -moz-appearance: none;
       appearance: none;
     }
+
     .nizom-date-native::-webkit-calendar-picker-indicator {
       position: absolute;
       top: 0;
@@ -117,6 +118,7 @@
       cursor: pointer;
       opacity: 0;
     }
+
     .nizom-date-native[readonly] {
       pointer-events: none;
     }
@@ -143,10 +145,12 @@
       background-color: rgba(244, 63, 94, 0.08) !important;
       border-color: rgba(244, 63, 94, 0.45) !important;
     }
+
     body.theme-gelap .day-header-AHAD {
       background-color: rgba(244, 63, 94, 0.16) !important;
       border-color: rgba(244, 63, 94, 0.35) !important;
     }
+
     body.theme-gelap .day-dropdown-AHAD {
       background-color: rgba(244, 63, 94, 0.22) !important;
       border-color: rgba(244, 63, 94, 0.55) !important;
@@ -158,10 +162,12 @@
       background-color: rgba(245, 158, 11, 0.08) !important;
       border-color: rgba(245, 158, 11, 0.45) !important;
     }
+
     body.theme-gelap .day-header-ISNIN {
       background-color: rgba(245, 158, 11, 0.16) !important;
       border-color: rgba(245, 158, 11, 0.35) !important;
     }
+
     body.theme-gelap .day-dropdown-ISNIN {
       background-color: rgba(245, 158, 11, 0.22) !important;
       border-color: rgba(245, 158, 11, 0.55) !important;
@@ -173,10 +179,12 @@
       background-color: rgba(16, 185, 129, 0.08) !important;
       border-color: rgba(16, 185, 129, 0.45) !important;
     }
+
     body.theme-gelap .day-header-SELASA {
       background-color: rgba(16, 185, 129, 0.16) !important;
       border-color: rgba(16, 185, 129, 0.35) !important;
     }
+
     body.theme-gelap .day-dropdown-SELASA {
       background-color: rgba(16, 185, 129, 0.22) !important;
       border-color: rgba(16, 185, 129, 0.55) !important;
@@ -188,10 +196,12 @@
       background-color: rgba(14, 165, 233, 0.08) !important;
       border-color: rgba(14, 165, 233, 0.45) !important;
     }
+
     body.theme-gelap .day-header-RABU {
       background-color: rgba(14, 165, 233, 0.16) !important;
       border-color: rgba(14, 165, 233, 0.35) !important;
     }
+
     body.theme-gelap .day-dropdown-RABU {
       background-color: rgba(14, 165, 233, 0.22) !important;
       border-color: rgba(14, 165, 233, 0.55) !important;
@@ -203,10 +213,12 @@
       background-color: rgba(168, 85, 247, 0.08) !important;
       border-color: rgba(168, 85, 247, 0.45) !important;
     }
+
     body.theme-gelap .day-header-KHAMIS {
       background-color: rgba(168, 85, 247, 0.16) !important;
       border-color: rgba(168, 85, 247, 0.35) !important;
     }
+
     body.theme-gelap .day-dropdown-KHAMIS {
       background-color: rgba(168, 85, 247, 0.22) !important;
       border-color: rgba(168, 85, 247, 0.55) !important;
@@ -218,10 +230,12 @@
       background-color: rgba(20, 184, 166, 0.08) !important;
       border-color: rgba(20, 184, 166, 0.45) !important;
     }
+
     body.theme-gelap .day-header-JUMAAT {
       background-color: rgba(20, 184, 166, 0.16) !important;
       border-color: rgba(20, 184, 166, 0.35) !important;
     }
+
     body.theme-gelap .day-dropdown-JUMAAT {
       background-color: rgba(20, 184, 166, 0.22) !important;
       border-color: rgba(20, 184, 166, 0.55) !important;
@@ -233,10 +247,12 @@
       background-color: rgba(99, 102, 241, 0.08) !important;
       border-color: rgba(99, 102, 241, 0.45) !important;
     }
+
     body.theme-gelap .day-header-SABTU {
       background-color: rgba(99, 102, 241, 0.16) !important;
       border-color: rgba(99, 102, 241, 0.35) !important;
     }
+
     body.theme-gelap .day-dropdown-SABTU {
       background-color: rgba(99, 102, 241, 0.22) !important;
       border-color: rgba(99, 102, 241, 0.55) !important;
@@ -251,13 +267,37 @@
       border: 1px solid rgba(147, 197, 253, 0.85);
       box-shadow: 0 1px 3px rgba(37, 99, 235, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.8);
     }
+
     .jumlah-masa-val {
       color: #1d4ed8;
       text-shadow: 0 1px 2px rgba(37, 99, 235, 0.15);
     }
+
     .jumlah-masa-label {
       color: #1e40af;
       letter-spacing: 0.08em;
+    }
+
+    /* Header Utiliti (Duplikasi) Styling */
+    .btn-duplikasi-header {
+      background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+      border: 1px solid #cbd5e1;
+      color: #334155;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+    }
+
+    .btn-duplikasi-header:hover:not(:disabled) {
+      background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+      border-color: #94a3b8;
+      color: #1e293b;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+    }
+
+    .btn-duplikasi-header:disabled {
+      background: #f1f5f9 !important;
+      border-color: #e2e8f0 !important;
+      color: #94a3b8 !important;
+      box-shadow: none !important;
     }
 
     /* Dark themes overrides for Jumlah Masa */
@@ -266,12 +306,44 @@
       border-color: rgba(96, 165, 250, 0.45) !important;
       box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.1) !important;
     }
+
     body.theme-gelap .jumlah-masa-val {
       color: #60a5fa !important;
       text-shadow: 0 0 14px rgba(96, 165, 250, 0.45);
     }
+
     body.theme-gelap .jumlah-masa-label {
       color: #93c5fd !important;
+    }
+
+    /* Dark themes overrides for Header Utiliti (Duplikasi) */
+    body.theme-gelap .btn-duplikasi-header,
+    :root[data-nizom-theme='gelap'] .btn-duplikasi-header {
+      background: linear-gradient(135deg, rgba(30, 41, 59, 0.85) 0%, rgba(15, 23, 42, 0.85) 100%) !important;
+      border-color: #475569 !important;
+      color: #cbd5e1 !important;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3) !important;
+    }
+
+    body.theme-gelap .btn-duplikasi-header:hover:not(:disabled),
+    :root[data-nizom-theme='gelap'] .btn-duplikasi-header:hover:not(:disabled) {
+      background: linear-gradient(135deg, rgba(51, 65, 85, 0.9) 0%, rgba(30, 41, 59, 0.9) 100%) !important;
+      border-color: #64748b !important;
+      color: #f8fafc !important;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4) !important;
+    }
+
+    body.theme-gelap .btn-duplikasi-header:disabled,
+    :root[data-nizom-theme='gelap'] .btn-duplikasi-header:disabled {
+      background: rgba(15, 23, 42, 0.5) !important;
+      border-color: rgba(51, 65, 85, 0.5) !important;
+      color: #475569 !important;
+      box-shadow: none !important;
+    }
+
+    body.theme-gelap .utiliti-label,
+    :root[data-nizom-theme='gelap'] .utiliti-label {
+      color: #94a3b8 !important;
     }
 
     /* Bottom Floating Action Bar in Dark Themes */
@@ -289,15 +361,19 @@
       transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
       cursor: pointer;
     }
+
     .btn-action-bottom:hover:not(:disabled) {
       transform: translateY(-2px);
     }
+
     .btn-action-bottom:active:not(:disabled) {
       transform: translateY(0) scale(0.95);
     }
+
     .btn-action-bottom svg {
       transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
     }
+
     .btn-action-bottom:hover:not(:disabled) svg {
       transform: scale(1.12);
     }
@@ -309,9 +385,11 @@
       color: #065f46;
       box-shadow: 0 1px 3px rgba(16, 185, 129, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.6);
     }
+
     .btn-baharu-jadual svg {
       color: #059669;
     }
+
     .btn-baharu-jadual:hover:not(:disabled) {
       background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%);
       border-color: #10b981;
@@ -326,9 +404,11 @@
       color: #a7f3d0 !important;
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3) !important;
     }
+
     body.theme-gelap .btn-baharu-jadual svg {
       color: #34d399 !important;
     }
+
     body.theme-gelap .btn-baharu-jadual:hover:not(:disabled) {
       background: linear-gradient(135deg, rgba(16, 185, 129, 0.3) 0%, rgba(5, 150, 105, 0.22) 100%) !important;
       border-color: rgba(52, 211, 153, 0.85) !important;
@@ -343,9 +423,11 @@
       color: #92400e;
       box-shadow: 0 1px 3px rgba(245, 158, 11, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.6);
     }
+
     .btn-senarai-jadual svg {
       color: #d97706;
     }
+
     .btn-senarai-jadual:hover:not(:disabled) {
       background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
       border-color: #f59e0b;
@@ -360,9 +442,11 @@
       color: #fde68a !important;
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3) !important;
     }
+
     body.theme-gelap .btn-senarai-jadual svg {
       color: #fbbf24 !important;
     }
+
     body.theme-gelap .btn-senarai-jadual:hover:not(:disabled) {
       background: linear-gradient(135deg, rgba(245, 158, 11, 0.3) 0%, rgba(180, 83, 9, 0.22) 100%) !important;
       border-color: rgba(251, 191, 36, 0.85) !important;
@@ -377,9 +461,11 @@
       color: #1e40af;
       box-shadow: 0 1px 3px rgba(37, 99, 235, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.6);
     }
+
     .btn-simpan-jadual svg {
       color: #2563eb;
     }
+
     .btn-simpan-jadual:hover:not(:disabled) {
       background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%);
       border-color: #3b82f6;
@@ -394,9 +480,11 @@
       color: #bfdbfe !important;
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3) !important;
     }
+
     body.theme-gelap .btn-simpan-jadual svg {
       color: #60a5fa !important;
     }
+
     body.theme-gelap .btn-simpan-jadual:hover:not(:disabled) {
       background: linear-gradient(135deg, rgba(59, 130, 246, 0.32) 0%, rgba(30, 58, 138, 0.24) 100%) !important;
       border-color: rgba(96, 165, 250, 0.85) !important;
@@ -428,19 +516,23 @@
       background-color: rgba(15, 23, 42, 0.94) !important;
       backdrop-filter: blur(6px) !important;
     }
+
     body.theme-gelap .senarai-jadual-loading-overlay h4,
     :root[data-nizom-theme='gelap'] .senarai-jadual-loading-overlay h4 {
       color: #f8fafc !important;
     }
+
     body.theme-gelap .senarai-jadual-loading-overlay p,
     :root[data-nizom-theme='gelap'] .senarai-jadual-loading-overlay p {
       color: #94a3b8 !important;
     }
+
     body.theme-gelap .senarai-jadual-spin-delete,
     :root[data-nizom-theme='gelap'] .senarai-jadual-spin-delete {
       border-color: rgba(239, 68, 68, 0.25) !important;
       border-top-color: #ef4444 !important;
     }
+
     body.theme-gelap .senarai-jadual-spin-update,
     :root[data-nizom-theme='gelap'] .senarai-jadual-spin-update {
       border-color: rgba(16, 185, 129, 0.25) !important;
@@ -452,19 +544,23 @@
     :root[data-nizom-theme='gelap'] .senarai-jadual-scroll-content {
       background-color: rgba(15, 23, 42, 0.6) !important;
     }
+
     body.theme-gelap .senarai-jadual-scroll-content::-webkit-scrollbar,
     :root[data-nizom-theme='gelap'] .senarai-jadual-scroll-content::-webkit-scrollbar {
       width: 6px;
     }
+
     body.theme-gelap .senarai-jadual-scroll-content::-webkit-scrollbar-track,
     :root[data-nizom-theme='gelap'] .senarai-jadual-scroll-content::-webkit-scrollbar-track {
       background: rgba(15, 23, 42, 0.8) !important;
     }
+
     body.theme-gelap .senarai-jadual-scroll-content::-webkit-scrollbar-thumb,
     :root[data-nizom-theme='gelap'] .senarai-jadual-scroll-content::-webkit-scrollbar-thumb {
       background: #334155 !important;
       border-radius: 9999px !important;
     }
+
     body.theme-gelap .senarai-jadual-scroll-content::-webkit-scrollbar-thumb:hover,
     :root[data-nizom-theme='gelap'] .senarai-jadual-scroll-content::-webkit-scrollbar-thumb:hover {
       background: #475569 !important;
@@ -476,10 +572,12 @@
       border-color: rgba(59, 130, 246, 0.25) !important;
       border-top-color: #60a5fa !important;
     }
+
     body.theme-gelap .senarai-jadual-loading-box p.title,
     :root[data-nizom-theme='gelap'] .senarai-jadual-loading-box p.title {
       color: #e2e8f0 !important;
     }
+
     body.theme-gelap .senarai-jadual-loading-box p.subtitle,
     :root[data-nizom-theme='gelap'] .senarai-jadual-loading-box p.subtitle {
       color: #94a3b8 !important;
@@ -491,15 +589,18 @@
       background-color: rgba(30, 41, 59, 0.65) !important;
       border-color: #334155 !important;
     }
+
     body.theme-gelap .senarai-jadual-empty-icon,
     :root[data-nizom-theme='gelap'] .senarai-jadual-empty-icon {
       background-color: rgba(51, 65, 85, 0.6) !important;
       color: #94a3b8 !important;
     }
+
     body.theme-gelap .senarai-jadual-empty-title,
     :root[data-nizom-theme='gelap'] .senarai-jadual-empty-title {
       color: #f1f5f9 !important;
     }
+
     body.theme-gelap .senarai-jadual-empty-desc,
     :root[data-nizom-theme='gelap'] .senarai-jadual-empty-desc {
       color: #94a3b8 !important;
@@ -512,6 +613,7 @@
       border-color: rgba(51, 65, 85, 0.85) !important;
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25) !important;
     }
+
     body.theme-gelap .senarai-jadual-card:hover,
     :root[data-nizom-theme='gelap'] .senarai-jadual-card:hover {
       border-color: rgba(96, 165, 250, 0.65) !important;
@@ -532,6 +634,7 @@
     :root[data-nizom-theme='gelap'] .senarai-jadual-card.has-overlap:not(.is-selected) {
       border-color: rgba(245, 158, 11, 0.6) !important;
     }
+
     body.theme-gelap .senarai-jadual-card.has-overlap:not(.is-selected):hover,
     :root[data-nizom-theme='gelap'] .senarai-jadual-card.has-overlap:not(.is-selected):hover {
       border-color: rgba(245, 158, 11, 0.9) !important;
@@ -543,6 +646,7 @@
       border-color: #475569 !important;
       background-color: rgba(51, 65, 85, 0.5) !important;
     }
+
     body.theme-gelap .senarai-jadual-check-circle.selected,
     :root[data-nizom-theme='gelap'] .senarai-jadual-check-circle.selected {
       border-color: #3b82f6 !important;
@@ -556,16 +660,19 @@
     :root[data-nizom-theme='gelap'] .senarai-jadual-title {
       color: #f8fafc !important;
     }
+
     body.theme-gelap .senarai-jadual-title-label,
     :root[data-nizom-theme='gelap'] .senarai-jadual-title-label {
       color: #94a3b8 !important;
     }
+
     body.theme-gelap .senarai-jadual-title-input,
     :root[data-nizom-theme='gelap'] .senarai-jadual-title-input {
       background-color: rgba(15, 23, 42, 0.85) !important;
       border-color: #475569 !important;
       color: #f8fafc !important;
     }
+
     body.theme-gelap .senarai-jadual-title-input:focus,
     :root[data-nizom-theme='gelap'] .senarai-jadual-title-input:focus {
       border-color: #60a5fa !important;
@@ -579,12 +686,14 @@
       color: #d8b4fe !important;
       border-color: rgba(168, 85, 247, 0.5) !important;
     }
+
     body.theme-gelap .senarai-jadual-badge-changed,
     :root[data-nizom-theme='gelap'] .senarai-jadual-badge-changed {
       background-color: rgba(120, 53, 15, 0.35) !important;
       color: #fde68a !important;
       border-color: rgba(245, 158, 11, 0.5) !important;
     }
+
     body.theme-gelap .senarai-jadual-badge-overlap,
     :root[data-nizom-theme='gelap'] .senarai-jadual-badge-overlap {
       background-color: rgba(120, 53, 15, 0.45) !important;
@@ -597,10 +706,12 @@
     :root[data-nizom-theme='gelap'] .senarai-jadual-date-section {
       border-top-color: rgba(51, 65, 85, 0.7) !important;
     }
+
     body.theme-gelap .senarai-jadual-date-label,
     :root[data-nizom-theme='gelap'] .senarai-jadual-date-label {
       color: #94a3b8 !important;
     }
+
     body.theme-gelap .senarai-jadual-overlap-alert,
     :root[data-nizom-theme='gelap'] .senarai-jadual-overlap-alert {
       background-color: rgba(120, 53, 15, 0.35) !important;
@@ -613,10 +724,12 @@
     :root[data-nizom-theme='gelap'] .senarai-jadual-date-display {
       color: #94a3b8 !important;
     }
+
     body.theme-gelap .senarai-jadual-date-display .date-val,
     :root[data-nizom-theme='gelap'] .senarai-jadual-date-display .date-val {
       color: #e2e8f0 !important;
     }
+
     body.theme-gelap .senarai-jadual-date-display .date-sep,
     :root[data-nizom-theme='gelap'] .senarai-jadual-date-display .date-sep {
       color: #64748b !important;
@@ -629,6 +742,7 @@
       border-color: rgba(51, 65, 85, 0.75) !important;
       color: #cbd5e1 !important;
     }
+
     body.theme-gelap .senarai-jadual-subject-box p,
     :root[data-nizom-theme='gelap'] .senarai-jadual-subject-box p {
       color: #cbd5e1 !important;
@@ -641,6 +755,7 @@
       color: #cbd5e1 !important;
       border: 1px solid rgba(71, 85, 105, 0.5) !important;
     }
+
     body.theme-gelap .senarai-jadual-rph-badge,
     :root[data-nizom-theme='gelap'] .senarai-jadual-rph-badge {
       background-color: rgba(6, 78, 59, 0.45) !important;
@@ -648,18 +763,21 @@
       border: 1px solid rgba(16, 185, 129, 0.5) !important;
       box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.2) !important;
     }
+
     body.theme-gelap .senarai-jadual-btn-delete,
     :root[data-nizom-theme='gelap'] .senarai-jadual-btn-delete {
       background-color: rgba(153, 27, 27, 0.25) !important;
       color: #fca5a5 !important;
       border: 1px solid rgba(239, 68, 68, 0.5) !important;
     }
+
     body.theme-gelap .senarai-jadual-btn-delete:hover:not(:disabled),
     :root[data-nizom-theme='gelap'] .senarai-jadual-btn-delete:hover:not(:disabled) {
       background-color: rgba(153, 27, 27, 0.45) !important;
       color: #fecaca !important;
       border-color: rgba(239, 68, 68, 0.8) !important;
     }
+
     body.theme-gelap .senarai-jadual-selected-label,
     :root[data-nizom-theme='gelap'] .senarai-jadual-selected-label {
       color: #60a5fa !important;
@@ -682,6 +800,7 @@
       color: #ffffff !important;
       box-shadow: 0 3px 12px rgba(37, 99, 235, 0.5) !important;
     }
+
     body.theme-gelap .senarai-jadual-footer button.senarai-jadual-btn-open.is-enabled:hover:not(:disabled),
     body.nizom-theme-scope.theme-gelap .senarai-jadual-footer button.senarai-jadual-btn-open.is-enabled:hover:not(:disabled),
     :root[data-nizom-theme='gelap'] .senarai-jadual-footer button.senarai-jadual-btn-open.is-enabled:hover:not(:disabled) {
@@ -691,6 +810,7 @@
       box-shadow: 0 5px 18px rgba(59, 130, 246, 0.65) !important;
       transform: translateY(-1px);
     }
+
     body.theme-gelap .senarai-jadual-footer button.senarai-jadual-btn-open.is-enabled svg,
     :root[data-nizom-theme='gelap'] .senarai-jadual-footer button.senarai-jadual-btn-open.is-enabled svg {
       color: #ffffff !important;
@@ -706,6 +826,7 @@
       color: #ffffff !important;
       box-shadow: 0 3px 12px rgba(5, 150, 105, 0.5) !important;
     }
+
     body.theme-gelap .senarai-jadual-footer button.senarai-jadual-btn-update.is-enabled:hover:not(:disabled),
     body.nizom-theme-scope.theme-gelap .senarai-jadual-footer button.senarai-jadual-btn-update.is-enabled:hover:not(:disabled),
     :root[data-nizom-theme='gelap'] .senarai-jadual-footer button.senarai-jadual-btn-update.is-enabled:hover:not(:disabled) {
@@ -715,6 +836,7 @@
       box-shadow: 0 5px 18px rgba(16, 185, 129, 0.65) !important;
       transform: translateY(-1px);
     }
+
     body.theme-gelap .senarai-jadual-footer button.senarai-jadual-btn-update.is-enabled svg,
     :root[data-nizom-theme='gelap'] .senarai-jadual-footer button.senarai-jadual-btn-update.is-enabled svg {
       color: #ffffff !important;
@@ -732,6 +854,7 @@
       cursor: not-allowed !important;
       opacity: 0.65 !important;
     }
+
     body.theme-gelap .senarai-jadual-footer button.senarai-jadual-btn-disabled svg,
     :root[data-nizom-theme='gelap'] .senarai-jadual-footer button.senarai-jadual-btn-disabled svg {
       color: #64748b !important;
@@ -747,6 +870,7 @@
       color: #f8fafc !important;
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35) !important;
     }
+
     body.theme-gelap .senarai-jadual-footer button.senarai-jadual-btn-close:hover:not(:disabled),
     body.nizom-theme-scope.theme-gelap .senarai-jadual-footer button.senarai-jadual-btn-close:hover:not(:disabled),
     :root[data-nizom-theme='gelap'] .senarai-jadual-footer button.senarai-jadual-btn-close:hover:not(:disabled) {
@@ -756,6 +880,7 @@
       box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45) !important;
       transform: translateY(-1px);
     }
+
     body.theme-gelap .senarai-jadual-footer button.senarai-jadual-btn-close svg,
     :root[data-nizom-theme='gelap'] .senarai-jadual-footer button.senarai-jadual-btn-close svg {
       color: #f8fafc !important;
@@ -769,16 +894,19 @@
       border-color: #475569 !important;
       color: #f8fafc !important;
     }
+
     body.theme-gelap .date-picker-display-readonly,
     :root[data-nizom-theme='gelap'] .date-picker-display-readonly {
       background-color: rgba(30, 41, 59, 0.6) !important;
       border-color: #334155 !important;
       color: #94a3b8 !important;
     }
+
     body.theme-gelap .date-picker-icon,
     :root[data-nizom-theme='gelap'] .date-picker-icon {
       stroke: #94a3b8 !important;
     }
+
     body.theme-gelap .date-picker-placeholder,
     :root[data-nizom-theme='gelap'] .date-picker-placeholder {
       color: #64748b !important;
@@ -789,28 +917,111 @@
     :root[data-nizom-theme='gelap'] .swal-delete-rph-border {
       border-top-color: #334155 !important;
     }
+
     body.theme-gelap .swal-delete-rph-box,
     :root[data-nizom-theme='gelap'] .swal-delete-rph-box {
       background-color: rgba(127, 29, 29, 0.25) !important;
       border-color: rgba(239, 68, 68, 0.45) !important;
     }
+
     body.theme-gelap .swal-delete-rph-box:hover,
     :root[data-nizom-theme='gelap'] .swal-delete-rph-box:hover {
       background-color: rgba(127, 29, 29, 0.35) !important;
     }
+
     body.theme-gelap .swal-delete-rph-text,
     :root[data-nizom-theme='gelap'] .swal-delete-rph-text {
       color: #fca5a5 !important;
+    }
+
+    /* Profil Guru Pill (Tema Cerah & Tema Gelap Seragam) */
+    .user-profile-pill {
+      background-color: #f1f5f9;
+      border: 1px solid #e2e8f0;
+      color: #1e293b;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .user-profile-pill .profile-user-name {
+      color: #0f172a;
+      transition: color 0.2s ease;
+    }
+
+    .user-profile-pill .profile-user-role {
+      color: #64748b;
+      transition: color 0.2s ease;
+    }
+
+    .profile-avatar-box {
+      background-color: #ffffff;
+      border: 1.5px solid #cbd5e1;
+      color: #475569;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      cursor: pointer;
+    }
+
+    .profile-avatar-box:hover {
+      border-color: #6366f1 !important;
+      color: #4f46e5 !important;
+      background-color: #f5f3ff !important;
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.18), 0 2px 8px -2px rgba(99, 102, 241, 0.25) !important;
+      transform: scale(1.06);
+    }
+
+    .profile-avatar-box:active {
+      transform: scale(0.97);
+    }
+
+    body.theme-gelap .user-profile-pill,
+    :root[data-nizom-theme='gelap'] .user-profile-pill {
+      background-color: var(--color-surface-muted, #131d30) !important;
+      border-color: var(--color-border, #334155) !important;
+      color: var(--color-text-body, #cbd5e1) !important;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25) !important;
+    }
+
+    body.theme-gelap .user-profile-pill .profile-user-name,
+    :root[data-nizom-theme='gelap'] .user-profile-pill .profile-user-name {
+      color: var(--color-text-primary, #f8fafc) !important;
+    }
+
+    body.theme-gelap .user-profile-pill .profile-user-role,
+    :root[data-nizom-theme='gelap'] .user-profile-pill .profile-user-role {
+      color: var(--color-text-secondary, #94a3b8) !important;
+    }
+
+    body.theme-gelap .profile-avatar-box,
+    :root[data-nizom-theme='gelap'] .profile-avatar-box {
+      background-color: #0f172a !important;
+      border: 1.5px solid #475569 !important;
+      color: #94a3b8 !important;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35) !important;
+    }
+
+    body.theme-gelap .profile-avatar-box:hover,
+    :root[data-nizom-theme='gelap'] .profile-avatar-box:hover {
+      border-color: #818cf8 !important;
+      color: #a5b4fc !important;
+      background-color: #1e1b4b !important;
+      box-shadow: 0 0 0 3px rgba(129, 140, 248, 0.25), 0 2px 10px -2px rgba(0, 0, 0, 0.5) !important;
+      transform: scale(1.06);
+    }
+
+    body.theme-gelap .profile-avatar-box:active,
+    :root[data-nizom-theme='gelap'] .profile-avatar-box:active {
+      transform: scale(0.97);
     }
   </style>
 </head>
 
 <body class="page-rph page-jadual nizom-theme-scope" data-nizom-page="jadual">
-  <!-- Safe data injection via data attributes -->
-  <div id="app-config" data-app-url="<?!= appUrl ?>" data-nama-sekolah="<?= namaSekolah ?>" style="display:none;">
+  <div id="app-config" data-app-url="<?!= appUrl ?>" data-nama-sekolah="<?= namaSekolah ?>" data-active-sesi="<?= activeSesi ?>" data-sesi-semasa="<?= sesiSemasa ?>" style="display:none;">
   </div>
 
   <?!= include('SharedThemeRuntime'); ?>
+  <?!= include('SharedSessionSwitcher'); ?>
   <?!= include('SharedErrorHandler'); ?>
   <?!= include('SharedSwal'); ?>
 
@@ -864,7 +1075,7 @@
           // Initialize React app
           initializeApp();
           return;
-          }
+        }
 
         // Update status based on what's missing
         const missing = [];
@@ -912,8 +1123,22 @@
     function initializeApp() {
       // Now we can safely use React, ReactDOM, and htm
       const html = htm.bind(React.createElement);
-      const { useState, useEffect, useRef, useMemo } = React;
+      const { useState, useReducer, useEffect, useRef, useMemo } = React;
       const { createPortal } = ReactDOM;
+      const SESSION_UTILS = window.nRphSessionSwitcher || {};
+      const SessionSwitcher = SESSION_UTILS.SessionSwitcher || (() => null);
+      const SessionReadOnlyBanner = SESSION_UTILS.SessionReadOnlyBanner || (() => null);
+
+      function jadualStorageKey(baseKey, sesiVal) {
+        const cleanSesi = String(sesiVal || window.__nRphActiveSesi || '').trim();
+        return cleanSesi ? `${baseKey}_${cleanSesi}` : baseKey;
+      }
+
+      let INITIAL_ROUTE_SESI = '';
+      try {
+        const rp = <?!= routeParams ?>;
+        if (rp && rp.sesi) INITIAL_ROUTE_SESI = String(rp.sesi).trim();
+      } catch (e) {}
 
       // --- SWEETALERT2 LOADING & OVERLAY UTILITIES (Dimuatkan daripada SharedSwal.html) ---
 
@@ -932,6 +1157,7 @@
       const IconCheck = ({ size = 16, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className=${className}><polyline points="20 6 9 17 4 12" /></svg>`;
       const IconUser = ({ size = 24, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>`;
       const IconLock = ({ size = 14 }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg>`;
+      const IconCopy = ({ size = 18, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><rect width="14" height="14" x="8" y="8" rx="2" ry="2" /><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></svg>`;
 
       const LoadingScreen = () => html`
       <div className="fixed inset-0 bg-white z-[9999] flex flex-col items-center justify-center animate-fadeIn">
@@ -1019,7 +1245,7 @@
           const parts = String(dateStr).trim().split('-');
           if (parts.length < 3) return dateStr;
           const [y, m, d] = parts;
-          const months = ['Jan','Feb','Mac','Apr','Mei','Jun','Jul','Ogo','Sep','Okt','Nov','Dis'];
+          const months = ['Jan', 'Feb', 'Mac', 'Apr', 'Mei', 'Jun', 'Jul', 'Ogo', 'Sep', 'Okt', 'Nov', 'Dis'];
           const mIdx = parseInt(m, 10) - 1;
           if (mIdx < 0 || mIdx > 11) return dateStr;
           return `${parseInt(d, 10)} ${months[mIdx]} ${y}`;
@@ -1104,6 +1330,8 @@
         currentActiveScheduleName,
         onScheduleMetadataUpdated,
         onScheduleDeleted,
+        activeSesi = '',
+        isArchived = false,
       }) {
         if (!isOpen) return null;
 
@@ -1155,7 +1383,7 @@
 
           let hasCached = false;
           try {
-            const cachedFull = localStorage.getItem('nRPH_schedules_full_summary');
+            const cachedFull = localStorage.getItem(jadualStorageKey('nRPH_jadualGuru_ringkasan_lengkap', activeSesi));
             if (cachedFull) {
               const parsed = JSON.parse(cachedFull);
               if (Array.isArray(parsed) && parsed.length > 0) {
@@ -1197,8 +1425,8 @@
                     setAllRphDates(res.allRphDates);
                   }
                   try {
-                    localStorage.setItem('nRPH_schedules_full_summary', JSON.stringify(res.schedules));
-                    localStorage.setItem('nRPH_schedules_summary', JSON.stringify(res.schedules.map(s => ({
+                    localStorage.setItem(jadualStorageKey('nRPH_jadualGuru_ringkasan_lengkap', activeSesi), JSON.stringify(res.schedules));
+                    localStorage.setItem(jadualStorageKey('nRPH_jadualGuru_ringkasan', activeSesi), JSON.stringify(res.schedules.map(s => ({
                       scheduleName: s.scheduleName,
                       startDate: s.startDate,
                       endDate: s.endDate,
@@ -1234,16 +1462,17 @@
                 setIsLoading(false);
                 console.error('apiGetSenaraiJadualSummary failed:', err);
               })
-              .apiGetSenaraiJadualSummary();
+              .apiGetSenaraiJadualSummary(activeSesi);
           } else {
             // Simulasi mod pembangunan tempatan
             setTimeout(() => {
               if (!hasCached) {
+                const mockYr = String((activeSesi && (String(activeSesi).match(/\d{4}/) || [])[0]) || new Date().getFullYear());
                 const mockData = [
                   {
-                    scheduleName: "Jadual Edisi 1 (2026)",
-                    startDate: "2026-03-01",
-                    endDate: "2026-06-30",
+                    scheduleName: `Jadual Edisi 1 (${mockYr})`,
+                    startDate: `${mockYr}-03-01`,
+                    endDate: `${mockYr}-06-30`,
                     subjectClassesFormatted: "Matematik (2 Setia), Matematik Tambahan (5 Amanah)",
                     totalEntries: 18,
                     dayCount: 5,
@@ -1252,9 +1481,9 @@
                     totalRphDays: 15,
                   },
                   {
-                    scheduleName: "Jadual Edisi 2 (2026)",
-                    startDate: "2026-07-01",
-                    endDate: "2026-12-31",
+                    scheduleName: `Jadual Edisi 2 (${mockYr})`,
+                    startDate: `${mockYr}-07-01`,
+                    endDate: `${mockYr}-12-31`,
                     subjectClassesFormatted: "Matematik (2 Setia), Matematik Tambahan (5 Amanah)",
                     totalEntries: 20,
                     dayCount: 5,
@@ -1264,7 +1493,7 @@
                   },
                 ];
                 setSchedules(mockData);
-                setSelectedName("Jadual Edisi 1 (2026)");
+                setSelectedName(`Jadual Edisi 1 (${mockYr})`);
                 const initMap = {};
                 mockData.forEach(s => {
                   initMap[s.scheduleName] = {
@@ -1279,7 +1508,7 @@
               setIsLoading(false);
             }, 300);
           }
-        }, [isOpen, currentActiveScheduleName]);
+        }, [isOpen, currentActiveScheduleName, activeSesi]);
 
         const handleSelectCard = (sName) => {
           setSelectedName(sName);
@@ -1325,6 +1554,10 @@
         const hasAnyChanges = changedList.length > 0;
 
         const handleBatchUpdate = () => {
+          if (isArchived) {
+            fireOverlaySafeSwal({ icon: 'info', title: 'Sesi Arkib', text: `Sesi ${activeSesi} berstatus Arkib (Baca Sahaja).` });
+            return;
+          }
           if (!hasAnyChanges) {
             fireOverlaySafeSwal({
               icon: 'info',
@@ -1399,8 +1632,8 @@
 
                   setSchedules(updatedSchedules);
                   try {
-                    localStorage.setItem('nRPH_schedules_full_summary', JSON.stringify(updatedSchedules));
-                    localStorage.setItem('nRPH_schedules_summary', JSON.stringify(updatedSchedules.map(s => ({
+                    localStorage.setItem(jadualStorageKey('nRPH_jadualGuru_ringkasan_lengkap', activeSesi), JSON.stringify(updatedSchedules));
+                    localStorage.setItem(jadualStorageKey('nRPH_jadualGuru_ringkasan', activeSesi), JSON.stringify(updatedSchedules.map(s => ({
                       scheduleName: s.scheduleName,
                       startDate: s.startDate,
                       endDate: s.endDate,
@@ -1442,7 +1675,7 @@
                 const errMsg = (err && err.message) ? String(err.message) : String(err) || 'Ralat pelayan';
                 fireOverlaySafeSwal({ icon: 'error', title: 'Ralat Kemaskini', text: errMsg });
               })
-              .apiBatchUpdateJadualMetadata(JSON.stringify(payload));
+              .apiBatchUpdateJadualMetadata(JSON.stringify(payload), activeSesi);
           } else {
             setTimeout(() => {
               setIsUpdating(false);
@@ -1468,6 +1701,10 @@
         };
 
         const handleDeleteSchedule = async (sch, rphCount) => {
+          if (isArchived) {
+            fireOverlaySafeSwal({ icon: 'info', title: 'Sesi Arkib', text: `Sesi ${activeSesi} berstatus Arkib (Baca Sahaja).` });
+            return;
+          }
           if (!sch || !sch.scheduleName) return;
           const targetScheduleName = sch.scheduleName;
           const currentRphCount = typeof rphCount === 'number' ? rphCount : (sch.totalRph || 0);
@@ -1566,8 +1803,8 @@
 
             // Kemaskini cache localStorage
             try {
-              localStorage.setItem('nRPH_schedules_full_summary', JSON.stringify(updatedSchedules));
-              localStorage.setItem('nRPH_schedules_summary', JSON.stringify(updatedSchedules.map(s => ({
+              localStorage.setItem(jadualStorageKey('nRPH_jadualGuru_ringkasan_lengkap', activeSesi), JSON.stringify(updatedSchedules));
+              localStorage.setItem(jadualStorageKey('nRPH_jadualGuru_ringkasan', activeSesi), JSON.stringify(updatedSchedules.map(s => ({
                 scheduleName: s.scheduleName,
                 startDate: s.startDate,
                 endDate: s.endDate,
@@ -1599,7 +1836,7 @@
                     }
                   }
                 })
-                .apiGetSenaraiJadualSummary();
+                .apiGetSenaraiJadualSummary(activeSesi);
             }
 
             // Maklumkan komponen App
@@ -1616,9 +1853,9 @@
                   // Background flush ke sheet
                   try {
                     google.script.run
-                      .withSuccessHandler(() => {})
+                      .withSuccessHandler(() => { })
                       .withFailureHandler((e) => console.warn('Flush delete error:', e))
-                      .apiFlushPendingJadualToSheet();
+                      .apiFlushPendingJadualToSheet(activeSesi);
                   } catch (flErr) { }
                 } else {
                   setIsDeleting(false);
@@ -1642,7 +1879,7 @@
                   confirmButtonColor: '#ef4444',
                 });
               })
-              .apiDeleteScheduleFast(JSON.stringify(payload));
+              .apiDeleteScheduleFast(JSON.stringify(payload), activeSesi);
           } else {
             // Mod simulasi tempatan
             setTimeout(() => {
@@ -1724,83 +1961,81 @@
                   `}
 
                   ${schedules.map((sch) => {
-                    const isSelected = selectedName === sch.scheduleName;
-                    const edit = editedMap[sch.scheduleName] || {
-                      scheduleName: sch.scheduleName,
-                      startDate: sch.startDate || '',
-                      endDate: sch.endDate || '',
-                      isChanged: false,
-                    };
-                    const isCurrentlyActive = currentActiveScheduleName === sch.scheduleName;
-                    const hasOverlap = overlappingScheduleNames.has(sch.scheduleName);
+            const isSelected = selectedName === sch.scheduleName;
+            const edit = editedMap[sch.scheduleName] || {
+              scheduleName: sch.scheduleName,
+              startDate: sch.startDate || '',
+              endDate: sch.endDate || '',
+              isChanged: false,
+            };
+            const isCurrentlyActive = currentActiveScheduleName === sch.scheduleName;
+            const hasOverlap = overlappingScheduleNames.has(sch.scheduleName);
 
-                    // Kiraan statistik RPH wujud/siap dalam sheet peribadi guru (Sheet 'RPH') bagi julat jadual ini
-                    let rphCount = typeof sch.totalRph === 'number' ? sch.totalRph : 0;
-                    let rphDayCount = typeof sch.totalRphDays === 'number' ? sch.totalRphDays : 0;
+            // Kiraan statistik RPH wujud/siap dalam sheet peribadi guru (Sheet 'RPH') bagi julat jadual ini
+            let rphCount = typeof sch.totalRph === 'number' ? sch.totalRph : 0;
+            let rphDayCount = typeof sch.totalRphDays === 'number' ? sch.totalRphDays : 0;
 
-                    if (allRphDates && allRphDates.length > 0) {
-                      const sDate = edit.startDate ? String(edit.startDate).trim() : '';
-                      let eDate = edit.endDate ? String(edit.endDate).trim() : '';
+            if (allRphDates && allRphDates.length > 0) {
+              const sDate = edit.startDate ? String(edit.startDate).trim() : '';
+              let eDate = edit.endDate ? String(edit.endDate).trim() : '';
 
-                      // Jika tiada eDate khusus, hadkan sehingga tarikh mula jadual berikutnya
-                      if (!eDate) {
-                        let nextStart = null;
-                        for (let k = 0; k < schedules.length; k++) {
-                          const otherSch = schedules[k];
-                          if (otherSch.scheduleName === sch.scheduleName) continue;
-                          const otherEdit = editedMap[otherSch.scheduleName] || otherSch;
-                          const oStart = otherEdit.startDate ? String(otherEdit.startDate).trim() : '';
-                          if (oStart && oStart > sDate) {
-                            if (!nextStart || oStart < nextStart) {
-                              nextStart = oStart;
-                            }
-                          }
-                        }
-                        if (nextStart) {
-                          eDate = nextStart;
-                        }
-                      }
-
-                      if (sDate) {
-                        const matched = allRphDates.filter(d => {
-                          if (d < sDate) return false;
-                          if (edit.endDate) {
-                            if (d > edit.endDate) return false;
-                          } else if (eDate) {
-                            if (d >= eDate) return false;
-                          }
-                          return true;
-                        });
-                        const uniqueDays = new Set(matched);
-                        rphCount = matched.length;
-                        rphDayCount = uniqueDays.size;
-                      } else {
-                        rphCount = 0;
-                        rphDayCount = 0;
-                      }
+              // Jika tiada eDate khusus, hadkan sehingga tarikh mula jadual berikutnya
+              if (!eDate) {
+                let nextStart = null;
+                for (let k = 0; k < schedules.length; k++) {
+                  const otherSch = schedules[k];
+                  if (otherSch.scheduleName === sch.scheduleName) continue;
+                  const otherEdit = editedMap[otherSch.scheduleName] || otherSch;
+                  const oStart = otherEdit.startDate ? String(otherEdit.startDate).trim() : '';
+                  if (oStart && oStart > sDate) {
+                    if (!nextStart || oStart < nextStart) {
+                      nextStart = oStart;
                     }
+                  }
+                }
+                if (nextStart) {
+                  eDate = nextStart;
+                }
+              }
 
-                    return html`
+              if (sDate) {
+                const matched = allRphDates.filter(d => {
+                  if (d < sDate) return false;
+                  if (edit.endDate) {
+                    if (d > edit.endDate) return false;
+                  } else if (eDate) {
+                    if (d >= eDate) return false;
+                  }
+                  return true;
+                });
+                const uniqueDays = new Set(matched);
+                rphCount = matched.length;
+                rphDayCount = uniqueDays.size;
+              } else {
+                rphCount = 0;
+                rphDayCount = 0;
+              }
+            }
+
+            return html`
                       <div
                         key=${sch.scheduleName}
                         onClick=${() => handleSelectCard(sch.scheduleName)}
-                        className=${`senarai-jadual-card rounded-xl border transition-all duration-200 overflow-hidden ${
-                          isSelected
-                            ? 'is-selected border-blue-500 bg-white ring-2 ring-blue-500/20 shadow-md'
-                            : hasOverlap
-                            ? 'has-overlap border-amber-300 bg-white hover:border-amber-400 hover:shadow-sm cursor-pointer'
-                            : 'border-gray-200 bg-white hover:border-blue-300 hover:shadow-sm cursor-pointer'
-                        }`}
+                        className=${`senarai-jadual-card rounded-xl border transition-all duration-200 overflow-hidden ${isSelected
+                ? 'is-selected border-blue-500 bg-white ring-2 ring-blue-500/20 shadow-md'
+                : hasOverlap
+                  ? 'has-overlap border-amber-300 bg-white hover:border-amber-400 hover:shadow-sm cursor-pointer'
+                  : 'border-gray-200 bg-white hover:border-blue-300 hover:shadow-sm cursor-pointer'
+              }`}
                       >
                         <div className="p-3.5 sm:p-4">
                           <div className="flex items-start justify-between gap-2 mb-2">
                             <div className="flex items-center gap-2.5 flex-1 min-w-0">
                               <div
-                                className=${`senarai-jadual-check-circle w-5 h-5 rounded-full flex items-center justify-center shrink-0 border transition-colors ${
-                                  isSelected
-                                    ? 'selected border-blue-600 bg-blue-600 text-white'
-                                    : 'unselected border-gray-300 bg-gray-50'
-                                }`}
+                                className=${`senarai-jadual-check-circle w-5 h-5 rounded-full flex items-center justify-center shrink-0 border transition-colors ${isSelected
+                ? 'selected border-blue-600 bg-blue-600 text-white'
+                : 'unselected border-gray-300 bg-gray-50'
+              }`}
                               >
                                 ${isSelected && html`<${IconCheck} size=${12} />`}
                               </div>
@@ -1921,13 +2156,13 @@
                                 <span>📝</span>
                                 <span>${rphCount === 0 ? 'Tiada RPH' : `${rphCount} RPH dalam ${rphDayCount} hari persekolahan`}</span>
                               </span>
-                              ${isSelected && html`
+                              ${isSelected && !isArchived && html`
                                 <button
                                   type="button"
                                   onClick=${(e) => {
-                                    e.stopPropagation();
-                                    handleDeleteSchedule(sch, rphCount);
-                                  }}
+                  e.stopPropagation();
+                  handleDeleteSchedule(sch, rphCount);
+                }}
                                   disabled=${isUpdating || isDeleting}
                                   className="senarai-jadual-btn-delete bg-red-50 hover:bg-red-100 text-red-600 hover:text-red-700 border border-red-200 font-bold px-2 py-0.5 rounded-md shadow-xs inline-flex items-center gap-1 transition-all active:scale-95 text-[11px] disabled:opacity-50 disabled:cursor-not-allowed"
                                   title="Padam keseluruhan entri/slot jadual ini"
@@ -1946,7 +2181,7 @@
                         </div>
                       </div>
                     `;
-                  })}
+          })}
                 </div>
 
                 <!-- Footer Modal (3 Butang: Buka, Kemaskini, Tutup) -->
@@ -1955,11 +2190,10 @@
                   <button
                     onClick=${handleOpenSelected}
                     disabled=${!selectedName || isUpdating || isDeleting}
-                    className=${`senarai-jadual-btn-open w-full sm:flex-1 py-2.5 px-4 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-sm transition-all ${
-                      selectedName && !isUpdating && !isDeleting
-                        ? 'is-enabled bg-blue-600 hover:bg-blue-700 text-white shadow-blue-200 active:scale-95'
-                        : 'is-disabled senarai-jadual-btn-disabled bg-gray-100 text-gray-400 cursor-not-allowed'
-                    }`}
+                    className=${`senarai-jadual-btn-open w-full sm:flex-1 py-2.5 px-4 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-sm transition-all ${selectedName && !isUpdating && !isDeleting
+              ? 'is-enabled bg-blue-600 hover:bg-blue-700 text-white shadow-blue-200 active:scale-95'
+              : 'is-disabled senarai-jadual-btn-disabled bg-gray-100 text-gray-400 cursor-not-allowed'
+            }`}
                     title="Buka paparan penuh jadual yang dipilih"
                   >
                     <${IconFolderOpen} size=${18} />
@@ -1969,13 +2203,12 @@
                   <!-- Butang Tengah: Kemaskini -->
                   <button
                     onClick=${handleBatchUpdate}
-                    disabled=${!hasAnyChanges || isUpdating || isDeleting}
-                    className=${`senarai-jadual-btn-update w-full sm:flex-1 py-2.5 px-4 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-sm transition-all ${
-                      hasAnyChanges && !isUpdating && !isDeleting
-                        ? 'is-enabled bg-emerald-600 hover:bg-emerald-700 text-white shadow-emerald-200 active:scale-95'
-                        : 'is-disabled senarai-jadual-btn-disabled bg-gray-100 text-gray-400 cursor-not-allowed'
-                    }`}
-                    title="Simpan semua perubahan nama dan tarikh ke pangkalan data"
+                    disabled=${isArchived || !hasAnyChanges || isUpdating || isDeleting}
+                    className=${`senarai-jadual-btn-update w-full sm:flex-1 py-2.5 px-4 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-sm transition-all ${!isArchived && hasAnyChanges && !isUpdating && !isDeleting
+              ? 'is-enabled bg-emerald-600 hover:bg-emerald-700 text-white shadow-emerald-200 active:scale-95'
+              : 'is-disabled senarai-jadual-btn-disabled bg-gray-100 text-gray-400 cursor-not-allowed'
+            }`}
+                    title=${isArchived ? 'Sesi Arkib — Baca Sahaja' : 'Simpan semua perubahan nama dan tarikh ke pangkalan data'}
                   >
                     ${isUpdating ? html`
                       <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
@@ -2055,10 +2288,10 @@
             <div
               className="absolute inset-y-0 right-0 flex items-center justify-center z-0 transition-opacity duration-150 pr-1.5"
               style=${{
-                width: `${DELETE_BUTTON_WIDTH}px`,
-                opacity: offset > 0 ? 1 : 0,
-                visibility: offset > 0 ? 'visible' : 'hidden',
-              }}
+            width: `${DELETE_BUTTON_WIDTH}px`,
+            opacity: offset > 0 ? 1 : 0,
+            visibility: offset > 0 ? 'visible' : 'hidden',
+          }}
             >
               <button
                 type="button"
@@ -2079,9 +2312,9 @@
               onMouseUp=${handleEnd}
               onMouseLeave=${handleEnd}
               style=${{
-                transform: `translateX(-${offset}px)`,
-                transition: isDragging ? 'none' : 'transform 0.25s cubic-bezier(0.16, 1, 0.3, 1)',
-              }}
+            transform: `translateX(-${offset}px)`,
+            transition: isDragging ? 'none' : 'transform 0.25s cubic-bezier(0.16, 1, 0.3, 1)',
+          }}
               className=${`relative z-10 ${bgClass}`}
             >
               ${children}
@@ -2324,9 +2557,8 @@
                 type="button"
                 onClick=${() => !isFirst && onMoveGroup(index, index - 1)}
                 disabled=${isFirst}
-                className=${`p-1.5 rounded-lg transition-all ${
-                  isFirst ? 'text-black/20 cursor-not-allowed' : 'text-gray-600 hover:bg-black/10 active:scale-95'
-                }`}
+                className=${`p-1.5 rounded-lg transition-all ${isFirst ? 'text-black/20 cursor-not-allowed' : 'text-gray-600 hover:bg-black/10 active:scale-95'
+          }`}
                 title="Naikkan hari"
               >
                 <${IconArrowUp} size=${16} />
@@ -2335,9 +2567,8 @@
                 type="button"
                 onClick=${() => !isLast && onMoveGroup(index, index + 1)}
                 disabled=${isLast}
-                className=${`p-1.5 rounded-lg transition-all ${
-                  isLast ? 'text-black/20 cursor-not-allowed' : 'text-gray-600 hover:bg-black/10 active:scale-95'
-                }`}
+                className=${`p-1.5 rounded-lg transition-all ${isLast ? 'text-black/20 cursor-not-allowed' : 'text-gray-600 hover:bg-black/10 active:scale-95'
+          }`}
                 title="Turunkan hari"
               >
                 <${IconArrowDown} size=${16} />
@@ -2362,20 +2593,19 @@
             <!-- Kanan: Butang Hapus Hari atau Pengimbang Simetri -->
             <div className="flex items-center justify-end shrink-0 w-8">
               ${canRemoveGroup && !isMobile
-                ? html`
+            ? html`
                     <button
                       type="button"
                       onClick=${handleRequestDelete}
                       disabled=${isSaving || isLoading || isFetchingSchedules}
-                      className=${`bg-white/60 text-red-500 rounded-lg p-1.5 hover:bg-red-100 hover:text-red-600 border border-transparent hover:border-red-200 transition-all active:scale-95 ${
-                        isSaving || isLoading || isFetchingSchedules ? 'opacity-50 cursor-not-allowed' : ''
-                      }`}
+                      className=${`bg-white/60 text-red-500 rounded-lg p-1.5 hover:bg-red-100 hover:text-red-600 border border-transparent hover:border-red-200 transition-all active:scale-95 ${isSaving || isLoading || isFetchingSchedules ? 'opacity-50 cursor-not-allowed' : ''
+              }`}
                       title="Hapus Hari Ini"
                     >
                       <${IconX} size=${17} />
                     </button>
                   `
-                : html`<span className="w-4"></span>`}
+            : html`<span className="w-4"></span>`}
             </div>
           </div>
         `;
@@ -2391,16 +2621,15 @@
             />
             <div className=${`border shadow-sm rounded-xl mb-5 overflow-hidden transition-all hover:shadow-md ${getDayColor(dayName)}`}>
               ${isMobile && canRemoveGroup
-                ? html`<${SwipeableRow} onDelete=${handleRequestDelete} bgClass=${getBgClassOnly(dayName)}>${dayHeaderContent}</${SwipeableRow}>`
-                : dayHeaderContent}
+            ? html`<${SwipeableRow} onDelete=${handleRequestDelete} bgClass=${getBgClassOnly(dayName)}>${dayHeaderContent}</${SwipeableRow}>`
+            : dayHeaderContent}
               <div className="p-4 space-y-4 day-card-body backdrop-blur-sm">
                 ${entries.map((entry, entryIndex) => {
-                  const isDuplicate = hasDuplicate(entryIndex);
-                  const entryContent = html`
+              const isDuplicate = hasDuplicate(entryIndex);
+              const entryContent = html`
                     <div
-                      className=${`flex flex-col sm:flex-row gap-3 items-stretch relative pb-4 sm:pb-0 border-b sm:border-0 border-dashed border-gray-400/30 last:border-0 last:pb-0 ${
-                        isDuplicate ? 'border-2 border-dashed border-red-500 rounded-xl p-3 -mx-1 relative' : ''
-                      }`}
+                      className=${`flex flex-col sm:flex-row gap-3 items-stretch relative pb-4 sm:pb-0 border-b sm:border-0 border-dashed border-gray-400/30 last:border-0 last:pb-0 ${isDuplicate ? 'border-2 border-dashed border-red-500 rounded-xl p-3 -mx-1 relative' : ''
+                }`}
                     >
                       ${isDuplicate && html`
                         <div className="col-span-full w-full flex items-center gap-1.5 text-[11px] font-bold text-red-600 bg-red-50/90 border border-red-200 px-2.5 py-0.5 rounded-full shadow-xs w-fit mb-1 animate-pulse">
@@ -2409,7 +2638,7 @@
                         </div>
                       `}
                       ${isMobile
-                        ? html`
+                  ? html`
                             <div className="w-full flex flex-col gap-3">
                               <div className="w-full">
                                 <${MultiSelect}
@@ -2447,7 +2676,7 @@
                               </div>
                             </div>
                           `
-                        : html`
+                  : html`
                             <${React.Fragment}>
                               <div className="w-full sm:flex-[2] min-w-0">
                                 <${MultiSelect}
@@ -2494,9 +2723,8 @@
                           type="button"
                           onClick=${() => handleRequestDeleteEntry(entryIndex)}
                           disabled=${isSaving || isLoading || isFetchingSchedules}
-                          className=${`shrink-0 text-gray-400 hover:text-red-500 p-2 rounded-full hover:bg-red-50 transition-colors mt-0.5 self-center ${
-                            isSaving || isLoading || isFetchingSchedules ? 'opacity-70 cursor-not-allowed' : ''
-                          }`}
+                          className=${`shrink-0 text-gray-400 hover:text-red-500 p-2 rounded-full hover:bg-red-50 transition-colors mt-0.5 self-center ${isSaving || isLoading || isFetchingSchedules ? 'opacity-70 cursor-not-allowed' : ''
+                  }`}
                           title="Padam Baris"
                         >
                           <${IconTrash} size=${18} />
@@ -2504,22 +2732,21 @@
                       `}
                     </div>
                   `;
-                  return html`
+              return html`
                     <div key=${entryIndex}>
                       ${isMobile
-                        ? html`<${SwipeableRow} onDelete=${() => handleRequestDeleteEntry(entryIndex)} bgClass="bg-white/0">${entryContent}</${SwipeableRow}>`
-                        : entryContent}
+                  ? html`<${SwipeableRow} onDelete=${() => handleRequestDeleteEntry(entryIndex)} bgClass="bg-white/0">${entryContent}</${SwipeableRow}>`
+                  : entryContent}
                     </div>
                   `;
-                })}
+            })}
                 <div className="flex justify-start pt-1">
                   <button
                     type="button"
                     onClick=${onAddEntry}
                     disabled=${isSaving || isLoading || isFetchingSchedules}
-                    className=${`group w-1/2 sm:w-1/3 py-2.5 flex items-center justify-center gap-2 text-blue-600 bg-blue-50/50 hover:bg-blue-50 rounded-lg transition-all border border-blue-200 border-dashed hover:border-blue-400 hover:shadow-sm ${
-                      isSaving || isLoading || isFetchingSchedules ? 'opacity-70 cursor-not-allowed' : ''
-                    }`}
+                    className=${`group w-1/2 sm:w-1/3 py-2.5 flex items-center justify-center gap-2 text-blue-600 bg-blue-50/50 hover:bg-blue-50 rounded-lg transition-all border border-blue-200 border-dashed hover:border-blue-400 hover:shadow-sm ${isSaving || isLoading || isFetchingSchedules ? 'opacity-70 cursor-not-allowed' : ''
+          }`}
                   >
                     <${IconPlus} size=${18} className="group-hover:scale-110 transition-transform" />
                     <span className="text-sm font-semibold">Mata Pelajaran</span>
@@ -2531,7 +2758,57 @@
         `;
       }
 
+      function jadualSessionReducer(state, action) {
+        switch (action.type) {
+          case 'SYNC_USER_DATA': {
+            const u = action.payload || {};
+            const nextSesi = state.activeSesi || u.active_sesi || u.sesi_semasa || '';
+            if (nextSesi) window.__nRphActiveSesi = nextSesi;
+            return {
+              ...state,
+              activeSesi: nextSesi,
+              sesiSemasa: u.sesi_semasa || state.sesiSemasa || nextSesi,
+              senaraiSesi: Array.isArray(u.senarai_sesi) ? u.senarai_sesi : state.senaraiSesi,
+              sesiMetaMap: u.sesi_meta_map || state.sesiMetaMap,
+              tetapanSesi: u.tetapan_sesi || state.tetapanSesi,
+            };
+          }
+          case 'SET_SESI_SWITCHING':
+            return { ...state, sesiSwitching: action.payload };
+          case 'SESSION_SWITCHED': {
+            const d = action.payload || {};
+            const nextSesi = d.sesi || state.activeSesi;
+            if (nextSesi) window.__nRphActiveSesi = nextSesi;
+            return {
+              ...state,
+              activeSesi: nextSesi,
+              sesiSemasa: d.sesiSemasa || state.sesiSemasa,
+              sesiMetaMap: d.sesiMetaMap || state.sesiMetaMap,
+              tetapanSesi: d.tetapanSesi || state.tetapanSesi,
+              sesiSwitching: false,
+            };
+          }
+          default:
+            return state;
+        }
+      }
+
       function App() {
+        const appConfigEl = document.getElementById('app-config');
+        const initialAttrSesi = INITIAL_ROUTE_SESI || (appConfigEl ? (appConfigEl.getAttribute('data-active-sesi') || '') : '');
+        const initialAttrSemasa = appConfigEl ? (appConfigEl.getAttribute('data-sesi-semasa') || '') : '';
+        const [sessionState, sessionDispatch] = useReducer(jadualSessionReducer, {
+          activeSesi: initialAttrSesi,
+          sesiSemasa: initialAttrSemasa,
+          senaraiSesi: [],
+          sesiMetaMap: {},
+          tetapanSesi: {},
+          sesiSwitching: false,
+        });
+        const { activeSesi, sesiSemasa, senaraiSesi, sesiMetaMap, tetapanSesi, sesiSwitching } = sessionState;
+        const activeSesiRef = useRef(activeSesi);
+        activeSesiRef.current = activeSesi;
+
         const [userData, setUserData] = useState(null);
         const [isLoading, setIsLoading] = useState(true);
         const [displayPhotoUrl, setDisplayPhotoUrl] = useState('');
@@ -2539,11 +2816,46 @@
         const [isLoadingContent, setIsLoadingContent] = useState(false);
         const [isSaving, setIsSaving] = useState(false);
         const [showNewConfirm, setShowNewConfirm] = useState(false);
+        const isArchived = SESSION_UTILS.isSessionArchived
+          ? SESSION_UTILS.isSessionArchived(userData, activeSesi, tetapanSesi)
+          : String((sesiMetaMap[activeSesi] && sesiMetaMap[activeSesi].status_sesi) || (tetapanSesi && tetapanSesi.status_sesi) || 'aktif').toLowerCase() === 'arkib';
 
         // Deep copy default untuk elak reference issue
         const [dayGroups, setDayGroups] = useState(JSON.parse(JSON.stringify(DEFAULT_DAY_GROUPS)));
+        const isValidClassOption = (str) => {
+          if (!str) return false;
+          const s = String(str).trim();
+          if (s.length === 0 || s.length > 60) return false;
+          // 1. Tolak format UUID
+          if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s)) return false;
+          // 2. Tolak rentetan tarikh JS cth "Mon May 04 2026 ... GMT+0800 (Malaysia Time)"
+          if (/GMT[+-]\d{4}/i.test(s)) return false;
+          if (/\b(Malaysia Time|Western Indonesia Time|UTC)\b/i.test(s)) return false;
+          if (/^(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)\b/i.test(s)) return false;
+          // 3. Tolak tarikh standard ISO atau format tarikh
+          if (/^\d{4}-\d{2}-\d{2}/.test(s)) return false;
+          if (/^\d{1,2}\/\d{1,2}\/\d{2,4}$/.test(s)) return false;
+          // 4. Semak jika boleh diparse sebagai tarikh penuh
+          if (s.length > 15 && !isNaN(Date.parse(s))) return false;
+          return true;
+        };
+
         const [optSubjects, setOptSubjects] = useState([]);
-        const [optClasses, setOptClasses] = useState([]);
+        const [optClasses, setOptClasses] = useState(() => {
+          try {
+            const cached = JSON.parse(localStorage.getItem(jadualStorageKey('nRPH_jadual_senarai_kelas', initialAttrSesi)) || '[]');
+            const cleaned = Array.isArray(cached) ? cached.filter(isValidClassOption) : [];
+            // Singkirkan data tarikh lama serta-merta daripada localStorage pengguna
+            if (Array.isArray(cached) && cached.length !== cleaned.length) {
+              try {
+                localStorage.setItem(jadualStorageKey('nRPH_jadual_senarai_kelas', initialAttrSesi), JSON.stringify(cleaned));
+              } catch (e) {}
+            }
+            return cleaned;
+          } catch (e) {
+            return [];
+          }
+        });
 
         // Schedule metadata states
         const [scheduleName, setScheduleName] = useState('');
@@ -2642,8 +2954,57 @@
         const removeEntry = (id, index) => setDayGroups(dayGroups.map((group) => { if (group.id === id) { const updatedEntries = group.entries.filter((_, i) => i !== index); return { ...group, entries: updatedEntries }; } return group; }));
         const moveDayGroup = (fromIndex, toIndex) => { if (toIndex < 0 || toIndex >= dayGroups.length) return; const newGroups = [...dayGroups]; const [movedItem] = newGroups.splice(fromIndex, 1); newGroups.splice(toIndex, 0, movedItem); setDayGroups(newGroups); };
 
+        // FUNGSI DUPLIKASI JADUAL
+        const handleDuplicateSchedule = () => {
+          if (!isExistingSchedule) return;
+
+          const duplicatedGroups = dayGroups.map((group, gIdx) => ({
+            id: String(Date.now() + gIdx),
+            dayName: group.dayName,
+            entries: (group.entries || []).map(entry => ({
+              jadualId: undefined, // Kosongkan ID untuk slot baru
+              subject: entry.subject || '',
+              class: entry.class || '',
+              timeSlot: Array.isArray(entry.timeSlot) ? [...entry.timeSlot] : []
+            }))
+          }));
+
+          const originalName = (scheduleName || '').trim();
+          const newScheduleName = 'Duplikasi ' + originalName;
+
+          setDayGroups(duplicatedGroups);
+          setScheduleName(newScheduleName);
+          setStartDate('');
+          setEndDate('');
+          setIsExistingSchedule(false);
+          setCanEditEndDate(true);
+
+          // Kira tarikh minimum bagi jadual baharu
+          const summary = JSON.parse(localStorage.getItem(jadualStorageKey('nRPH_jadualGuru_ringkasan', activeSesi)) || '[]');
+          const minDate = calculateMinStartDateForNew(summary, (tetapanSesi && tetapanSesi.tarikh_mula_persekolahan) || userData?.tarikh_mula_persekolahan || '');
+          setMinStartDate(minDate);
+
+          Swal.fire({
+            toast: true,
+            position: 'top-end',
+            icon: 'info',
+            title: 'Jadual Diduplikasi',
+            text: 'Sila tetapkan tarikh bermula sebelum menyimpan.',
+            showConfirmButton: false,
+            timer: 2500
+          });
+        };
+
         // FUNGSI SIMPAN JADUAL KE GOOGLE SHEET
         const handleSave = () => {
+          if (isArchived) {
+            fireOverlaySafeSwal({
+              icon: 'info',
+              title: 'Sesi Arkib',
+              text: `Sesi ${activeSesi} berstatus Arkib (Baca Sahaja). Perubahan tidak boleh disimpan.`
+            });
+            return;
+          }
           if (!scheduleName) {
             Swal.fire({
               icon: 'warning',
@@ -2655,7 +3016,7 @@
           }
 
           // Check for duplicate schedule name (only if creating new or changing name)
-          const summary = JSON.parse(localStorage.getItem('nRPH_schedules_summary') || '[]');
+          const summary = JSON.parse(localStorage.getItem(jadualStorageKey('nRPH_jadualGuru_ringkasan', activeSesi)) || '[]');
           const scheduleExists = summary.some(s => s.scheduleName === scheduleName);
 
           // Allow save if it's the same schedule being edited
@@ -2796,6 +3157,7 @@
                 updateInitialSnapshot(dayGroups, scheduleName, startDate, endDate);
 
                 // BACKGROUND FLUSH KE GOOGLE SHEET (Non-blocking)
+                const curSesi = activeSesiRef.current || activeSesi;
                 try {
                   google.script.run
                     .withSuccessHandler((flushRes) => {
@@ -2804,22 +3166,22 @@
                     .withFailureHandler((flushErr) => {
                       console.warn('Jadual background flush retry pending:', flushErr);
                     })
-                    .apiFlushPendingJadualToSheet();
+                    .apiFlushPendingJadualToSheet(curSesi);
                 } catch (flErr) {
                   console.warn('Jadual flush call error:', flErr);
                 }
 
                 // Batch API to update user info & editability
                 const batchOps = [
-                  { fn: 'apiGetUserInfo' },
-                  { fn: 'apiCanEditEndDate', args: [scheduleName] }
+                  { fn: 'apiGetUserInfo', args: [curSesi] },
+                  { fn: 'apiCanEditEndDate', args: [scheduleName, curSesi] }
                 ];
 
                 google.script.run.withSuccessHandler((batchRes) => {
                   if (batchRes.success && batchRes.results) {
                     const userInfo = batchRes.results.apiGetUserInfo;
                     if (userInfo && userInfo.schedulesSummary) {
-                      localStorage.setItem('nRPH_schedules_summary', JSON.stringify(userInfo.schedulesSummary));
+                      localStorage.setItem(jadualStorageKey('nRPH_jadualGuru_ringkasan', curSesi), JSON.stringify(userInfo.schedulesSummary));
                     }
                     const canEdit = batchRes.results.apiCanEditEndDate;
                     setCanEditEndDate(canEdit);
@@ -2844,7 +3206,7 @@
                 text: errMsg,
                 confirmButtonColor: '#ef4444'
               });
-            }).apiSimpanJadualFast(JSON.stringify(payload));
+            }).apiSimpanJadualFast(JSON.stringify(payload), activeSesiRef.current || activeSesi);
           } else {
             showImmediateLoading({
               title: 'Menyimpan Jadual...',
@@ -2882,14 +3244,19 @@
           updateInitialSnapshot(newGroups, "", "", "");
 
           // Calculate minimum start date for new schedule from LocalStorage
-          const summary = JSON.parse(localStorage.getItem('nRPH_schedules_summary') || '[]');
-          const minDate = calculateMinStartDateForNew(summary, userData?.tarikh_mula_persekolahan || '');
+          const curSesi = activeSesiRef.current || activeSesi;
+          const summary = JSON.parse(localStorage.getItem(jadualStorageKey('nRPH_jadualGuru_ringkasan', curSesi)) || '[]');
+          const minDate = calculateMinStartDateForNew(summary, (tetapanSesi && tetapanSesi.tarikh_mula_persekolahan) || userData?.tarikh_mula_persekolahan || '');
           setMinStartDate(minDate);
 
           setShowNewConfirm(false);
         };
 
         const handleNewClick = () => {
+          if (isArchived) {
+            fireOverlaySafeSwal({ icon: 'info', title: 'Sesi Arkib', text: `Sesi ${activeSesi} berstatus Arkib (Baca Sahaja).` });
+            return;
+          }
           if (isDirty) {
             // Ada perubahan - tanya user
             setShowNewConfirm(true);
@@ -2968,39 +3335,40 @@
                   confirmButtonColor: '#3b82f6'
                 });
 
+                const curSesi = activeSesiRef.current || activeSesi;
                 // PHASE 2.1: Direct single call instead of nested
                 google.script.run.withSuccessHandler((user) => {
                   if (user && user.schedulesSummary) {
-                    localStorage.setItem('nRPH_schedules_summary', JSON.stringify(user.schedulesSummary));
+                    localStorage.setItem(jadualStorageKey('nRPH_jadualGuru_ringkasan', curSesi), JSON.stringify(user.schedulesSummary));
                   }
                   try {
                     google.script.run
-                      .withSuccessHandler(() => {})
+                      .withSuccessHandler(() => { })
                       .withFailureHandler((e) => console.warn('Flush error:', e))
-                      .apiFlushPendingJadualToSheet();
+                      .apiFlushPendingJadualToSheet(curSesi);
                   } catch (flErr) { }
                   resetToNewSchedule();
                 }).withFailureHandler((e) => {
                   console.warn('apiGetUserInfo error:', e);
                   resetToNewSchedule();
-                }).apiGetUserInfo();
+                }).apiGetUserInfo(curSesi);
               } else {
-                  Swal.fire({
-                    icon: 'error',
-                    title: 'Ralat Simpan',
-                    text: res.message,
-                    confirmButtonColor: '#ef4444'
-                  });
-                }
-              }).withFailureHandler((err) => {
-                setIsSaving(false);
                 Swal.fire({
                   icon: 'error',
-                  title: 'Ralat Pelayan',
-                  text: err.message,
+                  title: 'Ralat Simpan',
+                  text: res.message,
                   confirmButtonColor: '#ef4444'
                 });
-              }).apiSimpanJadualFast(JSON.stringify(payload));
+              }
+            }).withFailureHandler((err) => {
+              setIsSaving(false);
+              Swal.fire({
+                icon: 'error',
+                title: 'Ralat Pelayan',
+                text: err.message,
+                confirmButtonColor: '#ef4444'
+              });
+            }).apiSimpanJadualFast(JSON.stringify(payload), activeSesiRef.current || activeSesi);
           } else {
             setIsSaving(false);
             resetToNewSchedule();
@@ -3057,10 +3425,11 @@
               setIsLoadingContent(false);
             }, 10000);
 
+            const curSesi = activeSesiRef.current || activeSesi;
             // PHASE 2.1: Batch API - Load schedule and check editability in one call
             const batchOps = [
-              { fn: 'apiGetJadualByName', args: [name] },
-              { fn: 'apiCanEditEndDate', args: [name] }
+              { fn: 'apiGetJadualByName', args: [name, curSesi] },
+              { fn: 'apiCanEditEndDate', args: [name, curSesi] }
             ];
 
             google.script.run.withSuccessHandler((batchRes) => {
@@ -3076,7 +3445,7 @@
                     setIsExistingSchedule(true);
 
                     // Dynamic date editability based on schedule count
-                    const summary = JSON.parse(localStorage.getItem('nRPH_schedules_summary') || '[]');
+                    const summary = JSON.parse(localStorage.getItem(jadualStorageKey('nRPH_jadualGuru_ringkasan', curSesi)) || '[]');
                     if (summary.length === 1) {
                       // Only one schedule - both dates always editable
                       setCanEditEndDate(true);
@@ -3200,6 +3569,32 @@
               setDayGroups(newDayGroups);
               updateInitialSnapshot(newDayGroups, result.scheduleName || "", result.startDate || "", result.endDate || "");
             }
+
+            // Ekstrak nama kelas daripada data jadual guru sebagai sandaran pintar
+            try {
+              const extracted = [];
+              rawData.forEach(r => {
+                if (r && r.class) {
+                  String(r.class).split(',').forEach(c => {
+                    const clean = c.trim();
+                    if (isValidClassOption(clean) && !extracted.includes(clean)) {
+                      extracted.push(clean);
+                    }
+                  });
+                }
+              });
+              if (extracted.length > 0) {
+                setOptClasses(prev => {
+                  const sanitizedPrev = (prev || []).filter(isValidClassOption);
+                  const merged = Array.from(new Set([...sanitizedPrev, ...extracted]));
+                  merged.sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }));
+                  try {
+                    localStorage.setItem(jadualStorageKey('nRPH_jadual_senarai_kelas', activeSesiRef.current || activeSesi), JSON.stringify(merged));
+                  } catch (e) {}
+                  return merged;
+                });
+              }
+            } catch (extErr) {}
           } catch (error) {
             console.error('Error in loadScheduleData:', error);
             Swal.fire({
@@ -3211,6 +3606,154 @@
             // Reset to safe defaults
             const emptyGroups = JSON.parse(JSON.stringify(DEFAULT_DAY_GROUPS));
             setDayGroups(emptyGroups);
+          }
+        };
+
+        // Muat data jadual & pilihan dropdown bagi sesi tertentu
+        const loadSessionScheduleData = (targetSesi, schoolStartOverride) => {
+          const cleanSesi = String(targetSesi || activeSesiRef.current || '').trim();
+          if (!window.google || !window.google.script) {
+            setIsLoadingContent(false);
+            setIsLoading(false);
+            return;
+          }
+
+          setIsLoadingContent(true);
+          const batchOps = [
+            { fn: 'apiGetJadualDropdownOptions', args: [cleanSesi] },
+            { fn: 'apiGetLatestJadual', args: [cleanSesi] }
+          ];
+
+          google.script.run.withSuccessHandler((batchRes) => {
+            if (batchRes && batchRes.success && batchRes.results) {
+              const opts = batchRes.results.apiGetJadualDropdownOptions;
+              if (opts) {
+                setOptSubjects(opts.subjects || []);
+                const validClasses = Array.isArray(opts.classes)
+                  ? opts.classes.filter(isValidClassOption)
+                  : [];
+
+                if (validClasses.length > 0) {
+                  setOptClasses(validClasses);
+                  try {
+                    localStorage.setItem(jadualStorageKey('nRPH_jadual_senarai_kelas', cleanSesi), JSON.stringify(validClasses));
+                  } catch (e) {}
+                }
+              }
+
+              const result = batchRes.results.apiGetLatestJadual;
+              if (result && result.found) {
+                loadScheduleData(result);
+                setIsExistingSchedule(true);
+                google.script.run.withSuccessHandler((canEdit) => {
+                  setCanEditEndDate(canEdit);
+                  setIsLoadingContent(false);
+                }).withFailureHandler(() => {
+                  setIsLoadingContent(false);
+                }).apiCanEditEndDate(result.scheduleName, cleanSesi);
+              } else {
+                const emptyGroups = JSON.parse(JSON.stringify(DEFAULT_DAY_GROUPS));
+                setDayGroups(emptyGroups);
+                setScheduleName('');
+                setStartDate('');
+                setEndDate('');
+                setIsExistingSchedule(false);
+                setCanEditEndDate(true);
+                updateInitialSnapshot(emptyGroups, '', '', '');
+                const summary = JSON.parse(localStorage.getItem(jadualStorageKey('nRPH_jadualGuru_ringkasan', cleanSesi)) || '[]');
+                const minDate = calculateMinStartDateForNew(summary, schoolStartOverride || (tetapanSesi && tetapanSesi.tarikh_mula_persekolahan) || '');
+                setMinStartDate(minDate);
+                setIsLoadingContent(false);
+              }
+            } else {
+              setIsLoadingContent(false);
+            }
+          }).withFailureHandler((err) => {
+            console.error('loadSessionScheduleData error:', err);
+            setIsLoadingContent(false);
+          }).apiBatchRequest(JSON.stringify(batchOps));
+        };
+
+        const handleSwitchSession = async (targetSesi) => {
+          if (!targetSesi || targetSesi === activeSesi || sesiSwitching) return;
+          if (isSaving || isLoadingContent) {
+            fireOverlaySafeSwal({ icon: 'info', title: 'Sila Tunggu', text: 'Operasi jadual sedang berjalan.' });
+            return;
+          }
+          if (isDirty) {
+            const confirmSwitch = await fireOverlaySafeSwal({
+              icon: 'warning',
+              title: 'Perubahan Belum Disimpan',
+              text: `Anda mempunyai perubahan jadual belum disimpan bagi sesi ${activeSesi}. Tukar ke sesi ${targetSesi} dan abaikan perubahan tersebut?`,
+              showCancelButton: true,
+              confirmButtonText: 'Ya, Tukar Sesi',
+              cancelButtonText: 'Batal',
+              confirmButtonColor: '#d97706',
+            });
+            if (!confirmSwitch || !confirmSwitch.isConfirmed) return;
+          }
+
+          sessionDispatch({ type: 'SET_SESI_SWITCHING', payload: true });
+
+          if (!window.google || !window.google.script) {
+            setTimeout(() => {
+              const emptyGroups = JSON.parse(JSON.stringify(DEFAULT_DAY_GROUPS));
+              setDayGroups(emptyGroups);
+              setScheduleName('');
+              setStartDate('');
+              setEndDate('');
+              setIsExistingSchedule(false);
+              updateInitialSnapshot(emptyGroups, '', '', '');
+              sessionDispatch({
+                type: 'SESSION_SWITCHED',
+                payload: { sesi: targetSesi, sesiSemasa, sesiMetaMap, tetapanSesi: sesiMetaMap[targetSesi] || { status_sesi: 'aktif' } },
+              });
+              if (SESSION_UTILS.updateUrlSesi) SESSION_UTILS.updateUrlSesi('jadual', targetSesi);
+            }, 250);
+            return;
+          }
+
+          const performSwitch = () => {
+            google.script.run
+              .withSuccessHandler((res) => {
+                if (!res || !res.success) {
+                  sessionDispatch({ type: 'SET_SESI_SWITCHING', payload: false });
+                  fireOverlaySafeSwal({
+                    icon: 'warning',
+                    title: res && res.code === 'NO_PERSONAL_SHEET' ? 'Tiada Sheet RPH Peribadi' : 'Pertukaran Sesi Dibatalkan',
+                    text: (res && res.message) || `Tidak dapat menukar ke sesi ${targetSesi}.`,
+                  });
+                  return;
+                }
+                sessionDispatch({ type: 'SESSION_SWITCHED', payload: res });
+                if (SESSION_UTILS.syncSessionTimingGlobals) {
+                  SESSION_UTILS.syncSessionTimingGlobals(res.sesi, res.timingMeta);
+                }
+                if (SESSION_UTILS.updateUrlSesi) {
+                  SESSION_UTILS.updateUrlSesi('jadual', res.sesi);
+                }
+                setShowSenaraiModal(false);
+                loadSessionScheduleData(res.sesi, (res.tetapanSesi && res.tetapanSesi.tarikh_mula_persekolahan) || '');
+              })
+              .withFailureHandler((err) => {
+                sessionDispatch({ type: 'SET_SESI_SWITCHING', payload: false });
+                fireOverlaySafeSwal({
+                  icon: 'error',
+                  title: 'Ralat Pertukaran Sesi',
+                  text: (err && err.message) || 'Gagal menukar sesi.',
+                });
+              })
+              .apiSwitchSession(targetSesi, 'jadual');
+          };
+
+          // Flush pending jadual queue bagi sesi semasa terlebih dahulu sebelum tukar
+          try {
+            google.script.run
+              .withSuccessHandler(() => performSwitch())
+              .withFailureHandler(() => performSwitch())
+              .apiFlushPendingJadualToSheet(activeSesi);
+          } catch (e) {
+            performSwitch();
           }
         };
 
@@ -3234,7 +3777,27 @@
               if (!window.google || !window.google.script) {
                 console.log("Mode Pembangunan: Menggunakan data olok-olok.");
                 await new Promise(resolve => setTimeout(resolve, 300));
-                setUserData({ authorized: true, nama_guru: 'Ustaz Zaim', jawatan: 'The Developer', nama_sekolah: 'SMK Padang Pak Amat, Pasir Puteh, Kelantan' });
+                const yr = String(new Date().getFullYear());
+                const nextYr = String(new Date().getFullYear() + 1);
+                const mockUser = {
+                  authorized: true,
+                  nama_guru: 'Ustaz Zaim',
+                  jawatan: 'The Developer',
+                  nama_sekolah: 'SMK Padang Pak Amat, Pasir Puteh, Kelantan',
+                  id_foto: '',
+                  active_sesi: yr,
+                  sesi_semasa: yr,
+                  senarai_sesi: [yr, nextYr],
+                  sesi_meta_map: {
+                    [yr]: { status_sesi: 'aktif', tarikh_mula_persekolahan: yr + '-01-04', tarikh_akhir_persekolahan: yr + '-12-03' },
+                    [nextYr]: { status_sesi: 'aktif', tarikh_mula_persekolahan: nextYr + '-01-03', tarikh_akhir_persekolahan: nextYr + '-12-02' },
+                  },
+                  tetapan_sesi: { status_sesi: 'aktif', tarikh_mula_persekolahan: yr + '-01-04', tarikh_akhir_persekolahan: yr + '-12-03' },
+                  tarikh_mula_persekolahan: yr + '-01-04',
+                  tarikh_akhir_persekolahan: yr + '-12-03',
+                };
+                setUserData(mockUser);
+                sessionDispatch({ type: 'SYNC_USER_DATA', payload: mockUser });
                 closeLoadingDialog();
                 setLoadingStage('complete');
                 setIsLoadingContent(false);
@@ -3242,8 +3805,9 @@
                 return;
               }
 
+              const initialReqSesi = INITIAL_ROUTE_SESI || initialAttrSesi || '';
               // Check for cached schedule summary
-              const cachedSummary = localStorage.getItem('nRPH_schedules_summary');
+              const cachedSummary = localStorage.getItem(jadualStorageKey('nRPH_jadualGuru_ringkasan', initialReqSesi));
               if (cachedSummary) {
                 setLoadingStage('cached');
               }
@@ -3255,9 +3819,11 @@
                 .withSuccessHandler((user) => {
                   if (user && user.authorized) {
                     setUserData(user);
+                    sessionDispatch({ type: 'SYNC_USER_DATA', payload: user });
+                    const resolvedSesi = initialReqSesi || user.active_sesi || user.sesi_semasa || '';
                     // Simpan ringkasan jadual ke LocalStorage
                     if (user.schedulesSummary) {
-                      localStorage.setItem('nRPH_schedules_summary', JSON.stringify(user.schedulesSummary));
+                      localStorage.setItem(jadualStorageKey('nRPH_jadualGuru_ringkasan', resolvedSesi), JSON.stringify(user.schedulesSummary));
                     }
 
                     updateLoadingStage(
@@ -3274,10 +3840,10 @@
                       setIsLoading(false);
                     }, 12000);
 
-                    // PHASE 2.1: Batch API - Combine 3 sequential calls into 1
+                    // PHASE 2.1: Batch API - Combine sequential calls into 1
                     const batchOps = [
-                      { fn: 'apiGetJadualDropdownOptions' },
-                      { fn: 'apiGetLatestJadual' }
+                      { fn: 'apiGetJadualDropdownOptions', args: [resolvedSesi] },
+                      { fn: 'apiGetLatestJadual', args: [resolvedSesi] }
                     ];
 
                     google.script.run.withSuccessHandler((batchRes) => {
@@ -3286,7 +3852,26 @@
                         const opts = batchRes.results.apiGetJadualDropdownOptions;
                         if (opts) {
                           setOptSubjects(opts.subjects || []);
-                          setOptClasses(opts.classes || []);
+                          const validClasses = Array.isArray(opts.classes)
+                            ? opts.classes.filter(isValidClassOption)
+                            : [];
+
+                          if (validClasses.length > 0) {
+                            setOptClasses(validClasses);
+                            try {
+                              localStorage.setItem(jadualStorageKey('nRPH_jadual_senarai_kelas', resolvedSesi), JSON.stringify(validClasses));
+                            } catch (e) {}
+                          } else {
+                            // Jika respons pelayan tiada kelas, dapatkan daripada localStorage yang ditapis
+                            try {
+                              const cached = JSON.parse(localStorage.getItem(jadualStorageKey('nRPH_jadual_senarai_kelas', resolvedSesi)) || '[]');
+                              const filteredCached = Array.isArray(cached) ? cached.filter(isValidClassOption) : [];
+                              if (filteredCached.length > 0) {
+                                setOptClasses(filteredCached);
+                                localStorage.setItem(jadualStorageKey('nRPH_jadual_senarai_kelas', resolvedSesi), JSON.stringify(filteredCached));
+                              }
+                            } catch (e) {}
+                          }
                         }
 
                         // Process latest jadual
@@ -3313,11 +3898,11 @@
                             setLoadingStage('complete');
                             setIsLoadingContent(false);
                             setIsLoading(false);
-                          }).apiCanEditEndDate(result.scheduleName);
+                          }).apiCanEditEndDate(result.scheduleName, resolvedSesi);
                         } else {
                           // No existing schedule, calculate min start date
-                          const summary = JSON.parse(localStorage.getItem('nRPH_schedules_summary') || '[]');
-                          const minDate = calculateMinStartDateForNew(summary, user.tarikh_mula_persekolahan);
+                          const summary = JSON.parse(localStorage.getItem(jadualStorageKey('nRPH_jadualGuru_ringkasan', resolvedSesi)) || '[]');
+                          const minDate = calculateMinStartDateForNew(summary, (user.tetapan_sesi && user.tetapan_sesi.tarikh_mula_persekolahan) || user.tarikh_mula_persekolahan);
                           setMinStartDate(minDate);
                           clearTimeout(loadingTimeout);
                           closeLoadingDialog();
@@ -3365,7 +3950,7 @@
                   setIsLoadingContent(false);
                   setIsLoading(false);
                 })
-                .apiGetUserInfo();
+                .apiGetUserInfo(initialReqSesi);
             } catch (error) {
               console.error("Unexpected error during initialization:", error);
               clearTimeout(loadingTimeout);
@@ -3384,7 +3969,7 @@
         }, []);
 
         useEffect(() => {
-          const photoRef = userData && userData.url_foto ? String(userData.url_foto) : '';
+          const photoRef = userData && userData.id_foto ? String(userData.id_foto) : '';
 
           if (!photoRef) {
             setDisplayPhotoUrl('');
@@ -3413,7 +3998,7 @@
               setDisplayPhotoUrl('');
             })
             .apiGetProfilePhotoDataUrl(photoRef);
-        }, [userData && userData.url_foto]);
+        }, [userData && userData.id_foto]);
 
         // Get safe config data from data attributes
         const appConfig = document.getElementById('app-config');
@@ -3421,7 +4006,10 @@
         const NAMA_SEKOLAH = appConfig ? appConfig.getAttribute('data-nama-sekolah') : '';
 
         const navigateToProfil = () => {
-          window.top.location.href = APP_URL + '?page=profil';
+          const targetUrl = SESSION_UTILS.buildSesiUrl
+            ? SESSION_UTILS.buildSesiUrl(`${APP_URL}?page=profil`, {}, activeSesi)
+            : `${APP_URL}?page=profil${activeSesi ? '&sesi=' + encodeURIComponent(activeSesi) : ''}`;
+          window.top.location.href = targetUrl;
         };
 
         const [showModuleMenu, setShowModuleMenu] = useState(false);
@@ -3483,64 +4071,106 @@
             isOpen=${showSenaraiModal}
             onClose=${() => setShowSenaraiModal(false)}
             onSelectAndOpen=${handleSelectSchedule}
-            schoolStart=${userData?.tarikh_mula_persekolahan}
-            schoolEnd=${userData?.tarikh_akhir_persekolahan}
+            schoolStart=${(tetapanSesi && tetapanSesi.tarikh_mula_persekolahan) || userData?.tarikh_mula_persekolahan}
+            schoolEnd=${(tetapanSesi && tetapanSesi.tarikh_akhir_persekolahan) || userData?.tarikh_akhir_persekolahan}
             currentActiveScheduleName=${scheduleName}
             onScheduleMetadataUpdated=${handleScheduleMetadataUpdated}
             onScheduleDeleted=${handleScheduleDeleted}
+            activeSesi=${activeSesi}
+            isArchived=${isArchived}
           />
 
           <header className="bg-white border-b border-gray-200 sticky top-0 z-50">
-            <div className="max-w-5xl mx-auto px-4 h-16 flex items-center justify-center sm:justify-between gap-2">
+            <div className="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between gap-2">
               ${window.nRphModuleMenu.renderBrandMenu({
           html,
           APP_URL,
           schoolName: NAMA_SEKOLAH,
           currentPage: 'jadual',
           userData,
+          activeSesi,
           menuOpen: showModuleMenu,
           setMenuOpen: setShowModuleMenu,
           menuRef: moduleMenuWrapperRef,
           wrapperClassName: 'flex items-center gap-3 font-inter-header',
           titleClassName: 'text-lg font-black tracking-tight text-gray-800 leading-none',
           subtitleClassName: 'text-[10px] text-gray-500 font-medium'
-              })}
+        })}
 
-              <div
-                className="flex items-center gap-2 pl-1 sm:pl-3 ml-0 sm:ml-1 border-l border-gray-300 sm:border-none bg-gray-100 p-1 rounded-lg font-inter-header hover:bg-gray-200 transition-colors">
-                <div className="text-right hidden sm:block">
-                  <p className="text-xs font-bold text-gray-900 leading-none">${userData?.nama_guru || 'Pengguna'}</p>
-                  <p className="text-[10px] text-gray-500 font-medium leading-none mt-0.5">${userData?.jawatan || ''}</p>
-                </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <${SessionSwitcher}
+                  activeSesi=${activeSesi}
+                  sesiSemasa=${sesiSemasa}
+                  senaraiSesi=${senaraiSesi}
+                  sesiMetaMap=${sesiMetaMap}
+                  disabled=${isSaving || isLoadingContent}
+                  loading=${sesiSwitching}
+                  onSelectSession=${handleSwitchSession}
+                />
+
                 <div
-                  onClick=${navigateToProfil}
-                  title="Profil Guru"
-                  className="h-9 w-9 bg-white rounded-full flex items-center justify-center border border-gray-200 text-gray-600 overflow-hidden cursor-pointer">
-                  ${displayPhotoUrl ? html`
-                    <img src=${displayPhotoUrl} alt="User" className="w-full h-full object-cover" />
-                  ` : html`
-                    <${IconUser} size=${18} />
-                  `}
+                  className="user-profile-pill flex items-center gap-2.5 pl-2 sm:pl-3 p-1 rounded-xl select-none font-inter-header">
+                  <div className="text-right hidden sm:block">
+                    <p className="profile-user-name text-xs font-bold leading-none">${userData?.nama_guru || 'Pengguna'}</p>
+                    <p className="profile-user-role text-[10px] font-medium leading-none mt-0.5">${userData?.jawatan || 'Guru Mata Pelajaran'}</p>
+                  </div>
+                  <div
+                    title="Buka Profil Guru"
+                    onClick=${navigateToProfil}
+                    className="profile-avatar-box h-9 w-9 rounded-full flex items-center justify-center overflow-hidden flex-shrink-0 cursor-pointer">
+                    ${displayPhotoUrl ? html`
+                      <img src=${displayPhotoUrl} alt="User" className="w-full h-full object-cover" />
+                    ` : html`
+                      <${IconUser} size=${18} />
+                    `}
+                  </div>
                 </div>
               </div>
             </div>
+            <${SessionReadOnlyBanner}
+              activeSesi=${activeSesi}
+              isArchived=${isArchived}
+              sesiSemasa=${sesiSemasa}
+              onSwitchToCurrent=${handleSwitchSession}
+            />
             <div className="border-t border-gray-100 bg-gray-50/50">
               <div className="px-4 py-3 max-w-5xl mx-auto">
-                <div className="grid grid-cols-5 gap-3 items-end">
-                  <!-- Bahagian Kiri (4/5): Nama Jadual -->
+                <div className="grid grid-cols-6 gap-3 items-end">
+                  <!-- Bahagian Kiri (1/6): Butang Duplikasi -->
+                  <div className="col-span-1 flex flex-col gap-1">
+                    <label className="text-[10px] font-extrabold uppercase tracking-wider text-center truncate utiliti-label" title="UTILITI">UTILITI</label>
+                    <button
+                      type="button"
+                      onClick=${handleDuplicateSchedule}
+                      disabled=${!isExistingSchedule || isSaving || isArchived}
+                      title=${isArchived ? 'Sesi Arkib — Baca Sahaja' : (isExistingSchedule ? "Duplikasi Jadual Ini" : "Hanya untuk jadual yang telah disimpan")}
+                      className=${`w-full h-11 px-1 sm:px-2 rounded-xl border text-xs font-bold flex items-center justify-center gap-1 sm:gap-1.5 transition-all shadow-sm btn-duplikasi-header ${isExistingSchedule && !isSaving && !isArchived
+            ? 'cursor-pointer active:scale-95'
+            : 'cursor-not-allowed opacity-50'
+          }`}
+                    >
+                      <${IconCopy} size=${16} className="shrink-0" />
+                      <span className="hidden sm:inline truncate text-[10px] sm:text-xs">Duplikasi</span>
+                    </button>
+                  </div>
+                  <!-- Bahagian Tengah (4/6): Nama Jadual -->
                   <div className="col-span-4 flex flex-col gap-1">
                     <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider ml-1">Nama Jadual</label>
                     <input
                       type="text"
                       value=${scheduleName}
+                      disabled=${isArchived}
                       onChange=${(e) => setScheduleName(e.target.value)}
-                      placeholder="Contoh: Jadual Edisi 1 (2026)"
-                      className="w-full h-11 px-3.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 focus:outline-none transition-shadow shadow-sm text-base font-bold text-gray-800 placeholder:font-normal placeholder:text-gray-400"
+                      placeholder=${`Contoh: Jadual Edisi 1 (${activeSesi || new Date().getFullYear()})`}
+                      className="w-full h-11 px-3.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 focus:outline-none transition-shadow shadow-sm text-base font-bold text-gray-800 placeholder:font-normal placeholder:text-gray-400 disabled:opacity-70"
                     />
                   </div>
-                  <!-- Bahagian Kanan (1/5): Jumlah Masa -->
+                  <!-- Bahagian Kanan (1/6): Jumlah Masa -->
                   <div className="col-span-1 flex flex-col gap-1">
-                    <label className="text-[10px] font-extrabold uppercase tracking-wider text-center truncate jumlah-masa-label" title="Jumlah Masa">Jumlah Masa</label>
+                    <label className="text-[10px] font-extrabold uppercase tracking-wider text-center truncate jumlah-masa-label" title="Jumlah Masa">
+                      <span className="hidden sm:inline">Jumlah Masa</span>
+                      <span className="inline sm:hidden">Jumlah</span>
+                    </label>
                     <div
                       className="w-full h-11 border rounded-xl flex items-center justify-center px-1 transition-all jumlah-masa-box"
                       title="Jumlah Waktu / Masa Mengajar Seminggu">
@@ -3567,23 +4197,23 @@
                           Bermula <span className="text-red-600">*</span>
                         </label>
                         ${(() => {
-              const summary = JSON.parse(localStorage.getItem('nRPH_schedules_summary') || '[]');
-              const canEditStart = summary.length <= 1 || !isExistingSchedule;
+              const summary = JSON.parse(localStorage.getItem(jadualStorageKey('nRPH_jadualGuru_ringkasan', activeSesi)) || '[]');
+              const canEditStart = !isArchived && (summary.length <= 1 || !isExistingSchedule);
               return !canEditStart && html`<${IconLock} size=${12} />`;
-                        })()}
+            })()}
                       </div>
                       <${DatePickerField}
                         value=${startDate}
                         onChange=${(e) => setStartDate(e.target.value)}
                         min=${(() => {
-              const summary = JSON.parse(localStorage.getItem('nRPH_schedules_summary') || '[]');
-              return (summary.length <= 1 || !isExistingSchedule) ? (userData?.tarikh_mula_persekolahan || '') : minStartDate;
-                        })()}
-                        max=${userData?.tarikh_akhir_persekolahan || ''}
+              const summary = JSON.parse(localStorage.getItem(jadualStorageKey('nRPH_jadualGuru_ringkasan', activeSesi)) || '[]');
+              return (summary.length <= 1 || !isExistingSchedule) ? ((tetapanSesi && tetapanSesi.tarikh_mula_persekolahan) || userData?.tarikh_mula_persekolahan || '') : minStartDate;
+            })()}
+                        max=${(tetapanSesi && tetapanSesi.tarikh_akhir_persekolahan) || userData?.tarikh_akhir_persekolahan || ''}
                         readOnly=${(() => {
-              const summary = JSON.parse(localStorage.getItem('nRPH_schedules_summary') || '[]');
-              return !(summary.length <= 1 || !isExistingSchedule);
-                        })()}
+              const summary = JSON.parse(localStorage.getItem(jadualStorageKey('nRPH_jadualGuru_ringkasan', activeSesi)) || '[]');
+              return isArchived || !(summary.length <= 1 || !isExistingSchedule);
+            })()}
                         required=${true}
                         size="sm"
                       />
@@ -3594,37 +4224,36 @@
                           Berakhir
                         </label>
                         ${(() => {
-              const summary = JSON.parse(localStorage.getItem('nRPH_schedules_summary') || '[]');
-              const canEditEnd = summary.length <= 1 || canEditEndDate;
+              const summary = JSON.parse(localStorage.getItem(jadualStorageKey('nRPH_jadualGuru_ringkasan', activeSesi)) || '[]');
+              const canEditEnd = !isArchived && (summary.length <= 1 || canEditEndDate);
               return !canEditEnd && html`<${IconLock} size=${12} />`;
-                        })()}
+            })()}
                       </div>
                       <${DatePickerField}
                         value=${endDate}
                         onChange=${(e) => setEndDate(e.target.value)}
-                        min=${startDate || userData?.tarikh_mula_persekolahan || ''}
-                        max=${userData?.tarikh_akhir_persekolahan || ''}
+                        min=${startDate || (tetapanSesi && tetapanSesi.tarikh_mula_persekolahan) || userData?.tarikh_mula_persekolahan || ''}
+                        max=${(tetapanSesi && tetapanSesi.tarikh_akhir_persekolahan) || userData?.tarikh_akhir_persekolahan || ''}
                         readOnly=${(() => {
-              const summary = JSON.parse(localStorage.getItem('nRPH_schedules_summary') || '[]');
-              return !(summary.length <= 1 || canEditEndDate);
-                        })()}
+              const summary = JSON.parse(localStorage.getItem(jadualStorageKey('nRPH_jadualGuru_ringkasan', activeSesi)) || '[]');
+              return isArchived || !(summary.length <= 1 || canEditEndDate);
+            })()}
                         size="sm"
                       />
                     </div>
                   </div>
-                  ${dayGroups.map((group, index) => html`<${TimetableDay} key=${group.id} id=${group.id} index=${index} dayName=${group.dayName} entries=${group.entries} canRemoveGroup=${dayGroups.length > 1} isFirst=${index === 0} isLast=${index === dayGroups.length - 1} onUpdateDayName=${(name) => updateDayName(group.id, name)} onRemoveGroup=${() => removeDayGroup(group.id)} onAddEntry=${() => addEntry(group.id)} onUpdateEntry=${(entryIndex, field, value) => updateEntry(group.id, entryIndex, field, value)} onRemoveEntry=${(entryIndex) => removeEntry(group.id, entryIndex)} onMoveGroup=${moveDayGroup} subjectOptions=${optSubjects} classOptions=${optClasses} isSaving=${isSaving} isLoading=${false} />`)}
-                  <button onClick=${addDayGroup} disabled=${isSaving} className=${`w-full py-4 mt-6 border-2 border-dashed border-gray-300 rounded-xl text-gray-500 hover:border-blue-400 hover:text-blue-600 hover:bg-blue-50 transition-all flex flex-row items-center justify-center gap-2 group ${isSaving ? 'opacity-50 cursor-not-allowed' : ''}`}><div className="bg-gray-100 group-hover:bg-blue-100 p-2 rounded-full transition-colors"><${IconPlus} size=${24} /></div><span className="font-bold text-sm">Hari Baharu</span></button>
+                  ${dayGroups.map((group, index) => html`<${TimetableDay} key=${group.id} id=${group.id} index=${index} dayName=${group.dayName} entries=${group.entries} canRemoveGroup=${dayGroups.length > 1} isFirst=${index === 0} isLast=${index === dayGroups.length - 1} onUpdateDayName=${(name) => updateDayName(group.id, name)} onRemoveGroup=${() => removeDayGroup(group.id)} onAddEntry=${() => addEntry(group.id)} onUpdateEntry=${(entryIndex, field, value) => updateEntry(group.id, entryIndex, field, value)} onRemoveEntry=${(entryIndex) => removeEntry(group.id, entryIndex)} onMoveGroup=${moveDayGroup} subjectOptions=${optSubjects} classOptions=${optClasses} isSaving=${isSaving || isArchived} isLoading=${false} />`)}
+                  <button onClick=${addDayGroup} disabled=${isSaving || isArchived} className=${`w-full py-4 mt-6 border-2 border-dashed border-gray-300 rounded-xl text-gray-500 hover:border-blue-400 hover:text-blue-600 hover:bg-blue-50 transition-all flex flex-row items-center justify-center gap-2 group ${isSaving || isArchived ? 'opacity-50 cursor-not-allowed' : ''}`}><div className="bg-gray-100 group-hover:bg-blue-100 p-2 rounded-full transition-colors"><${IconPlus} size=${24} /></div><span className="font-bold text-sm">Hari Baharu</span></button>
                 </div>
                 <div className="fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur border-t border-gray-200 p-2 shadow-[0_-8px_30px_rgba(0,0,0,0.12)] z-30 pb-safe bottom-floating-bar">
                   <div className="max-w-2xl mx-auto grid grid-cols-3 gap-2">
                     <button
                       type="button"
                       onClick=${handleNewClick}
-                      disabled=${isSaving}
-                      title="Cipta Jadual Waktu Baharu"
-                      className=${`flex flex-row items-center justify-center gap-1.5 py-2 px-1 rounded-lg border text-[10px] font-bold uppercase tracking-wide active:scale-95 transition-all btn-action-bottom btn-baharu-jadual ${
-                        isSaving ? 'opacity-50 cursor-not-allowed' : ''
-                      }`}
+                      disabled=${isSaving || isArchived}
+                      title=${isArchived ? 'Sesi Arkib — Baca Sahaja' : 'Cipta Jadual Waktu Baharu'}
+                      className=${`flex flex-row items-center justify-center gap-1.5 py-2 px-1 rounded-lg border text-[10px] font-bold uppercase tracking-wide active:scale-95 transition-all btn-action-bottom btn-baharu-jadual ${isSaving || isArchived ? 'opacity-50 cursor-not-allowed' : ''
+            }`}
                     >
                       <${IconFilePlus} size=${18} className="shrink-0" />
                       <span className="truncate">Baharu</span>
@@ -3634,9 +4263,8 @@
                       onClick=${handleOpenClick}
                       disabled=${isSaving}
                       title="Buka Senarai Semua Jadual Waktu"
-                      className=${`flex flex-row items-center justify-center gap-1.5 py-2 px-1 rounded-lg border text-[10px] font-bold uppercase tracking-wide active:scale-95 transition-all btn-action-bottom btn-senarai-jadual ${
-                        isSaving ? 'opacity-50 cursor-not-allowed' : ''
-                      }`}
+                      className=${`flex flex-row items-center justify-center gap-1.5 py-2 px-1 rounded-lg border text-[10px] font-bold uppercase tracking-wide active:scale-95 transition-all btn-action-bottom btn-senarai-jadual ${isSaving ? 'opacity-50 cursor-not-allowed' : ''
+            }`}
                     >
                       <${IconFolderOpen} size=${18} className="shrink-0" />
                       <span className="truncate"><span className="inline sm:hidden">Senarai</span><span className="hidden sm:inline">Senarai Jadual</span></span>
@@ -3644,11 +4272,10 @@
                     <button
                       type="button"
                       onClick=${handleSave}
-                      disabled=${isSaving}
-                      title="Simpan Perubahan Jadual Waktu"
-                      className=${`flex flex-row items-center justify-center gap-1.5 py-2 px-1 rounded-lg border text-[10px] font-bold uppercase tracking-wide active:scale-95 transition-all btn-action-bottom btn-simpan-jadual ${
-                        isSaving ? 'opacity-70 cursor-not-allowed' : ''
-                      }`}
+                      disabled=${isSaving || isArchived}
+                      title=${isArchived ? 'Sesi Arkib — Baca Sahaja' : 'Simpan Perubahan Jadual Waktu'}
+                      className=${`flex flex-row items-center justify-center gap-1.5 py-2 px-1 rounded-lg border text-[10px] font-bold uppercase tracking-wide active:scale-95 transition-all btn-action-bottom btn-simpan-jadual ${isSaving || isArchived ? 'opacity-70 cursor-not-allowed' : ''
+            }`}
                     >
                       <${IconSave} size=${18} className="shrink-0" />
                       <span className="truncate">${isSaving ? '...' : 'Simpan'}</span>

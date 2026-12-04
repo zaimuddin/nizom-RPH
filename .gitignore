@@ -71,3 +71,17 @@ DSKP.md
 /CLAUDE.md
 /GEMINI.md
 /AGENTS.md
+/.vs
+/.ai-review-tmp-1789653004064/commit-message.json
+/AGENTS.md
+/.claspignore
+/GEMINI.md
+
+# ReCode local database
+.recode
+
+# AutoQAI workspace
+.autoqai/*
+!.autoqai/*.md
+!.autoqai/testcases/
+docs

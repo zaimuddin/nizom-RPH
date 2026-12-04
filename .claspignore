@@ -25,3 +25,7 @@ tests/**
 .prettierignore
 .revisions/**
 perakam/**
+.docs/**
+.docs/scratch/*.js
+mcp.json
+.mcp.json
