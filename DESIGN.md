@@ -229,7 +229,7 @@ Dua tema production:
 
 Peraturan runtime:
 
-- Tema dipilih daripada localStorage key nizom-tema-ui.
+- Tema dipilih daripada localStorage key `nRPH-tema-ui` (dan fallback legacy `nizom-tema-ui` jika wujud).
 - Legacy value (obsidian, charcoal, midnight, dark) dinormalkan ke gelap.
 - CSS tema diinjeksi ke style node #nizom-theme-style.
 - Marker DOM: html[data-nizom-theme] dan body.theme-*.

@@ -320,15 +320,11 @@ function getProfilePhotoDataUrlAsOwner_(fileId, actorUserInfo) {
   var actorCtx = getSelfServiceActorContext_(actorUserInfo);
 
   try {
-    var file = null;
-    var isOwnFoto = id === String((actorCtx.userInfo && actorCtx.userInfo.id_foto) || '').trim();
-    if (!isOwnFoto) {
-      file = DriveApp.getFileById(id);
-      var fotoFolder = getFotoGuruFolderAsOwner_();
-      var inFotoFolder = fotoFolder ? isFileInFolderById_(file, fotoFolder.getId()) : false;
-      if (!inFotoFolder) {
-        return { success: false, message: 'Akses imej tidak dibenarkan untuk pengguna ini.' };
-      }
+    var file = DriveApp.getFileById(id);
+    var fotoFolder = getFotoGuruFolderAsOwner_();
+    var inFotoFolder = fotoFolder ? isFileInFolderById_(file, fotoFolder.getId()) : false;
+    if (!inFotoFolder) {
+      return { success: false, message: 'Akses imej tidak dibenarkan untuk pengguna ini.' };
     }
 
     var cacheKey = 'PHOTO_B64_' + id;
