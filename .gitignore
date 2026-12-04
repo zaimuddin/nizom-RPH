@@ -1,87 +1,85 @@
 .gitignore
+
 # Temporary clasp push directory
 .SMKPPA/
 
 # Build artifacts and dependencies
-node_modules/
 dist/
+node_modules/
 
 # IDE and editor files
-.vscode/
-.idea/
-*.swp
 *.swo
+*.swp
 *~
+.idea/
+.vscode/
 
 # OS files
+**/.git*
+**/.git/**
+**/mcp.json
 .DS_Store
-Thumbs.db
-/.claude/
-/.codersinflow/
-/.history/
+.SMKPPA/**
+.SMKPPA_push.ps1
 .clasp.json
 .claspignore
-.SMKPPA_push.ps1
-desktop.ini
-/.gemini/
-/.github/
-/tests/
-.qodo
-DSKP.md
-.codegraph
-/.codegraph/**
-**/mcp.json
-.excalidraw-copilot
-.prompt-radar
-**/.git/**
-**/.git*
-.kiro
-/.kiro/**
-.kilo
-/.kilo/**
-.SMKPPA/**
-.vscode/**
 .claude/**
+.codegraph
 .codersinflow/**
-.history/**
+.excalidraw-copilot
 .gemini/**
+.groupedtimelineinclude
+.history/**
+.kilo
+.kiro
 .mcp.json
 .prettierignore
-/deploy-log-*.txt
-/appsscript.json.backup
-.groupedtimelineinclude
+.prompt-radar
+.qodo
+.vscode/**
+/.claude/
+/.codegraph/**
+/.codersinflow/
+/.gemini/
+/.github/
+/.history/
+/.kilo/**
+/.kiro/**
 /.revisions/
-/DSKP.prompt.md
-/perakam/nizom_Perakam_RPH.gscript
 /.skillbridge/
+/DSKP.prompt.md
+/appsscript.json.backup
+/deploy-log-*.txt
+/perakam/nizom_Perakam_RPH.gscript
 /tema/**
+/tests/
+DSKP.md
+Thumbs.db
+desktop.ini
 
 # Ignore all dot files and folders
-._
 **/._
-/.agent-mem/
-/.brainsync/
-/.cursor/
-/.docs/
-/.windsurf/
-/post_planning_analysis/
+._
 .clinerules
 .cursorrules
 .windsurfrules
+/.agent-mem/
+/.ai-review-tmp-1789653004064/commit-message.json
+/.brainsync/
+/.claspignore
+/.cursor/
+/.docs/
+/.vs
+/.windsurf/
+/AGENTS.md
 /CLAUDE.md
 /GEMINI.md
-/AGENTS.md
-/.vs
-/.ai-review-tmp-1789653004064/commit-message.json
-/AGENTS.md
-/.claspignore
-/GEMINI.md
+/post_planning_analysis/
 
 # ReCode local database
 .recode
 
 # AutoQAI workspace
-.autoqai/*
 !.autoqai/*.md
 !.autoqai/testcases/
-docs
+.autoqai/*
