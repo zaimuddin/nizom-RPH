@@ -1034,6 +1034,8 @@ function validateOwnerRelayAccess_(userInfo, operation) {
     case 'GET_PROFILE_PHOTO_DATA_URL_SELF_SERVICE':
     case 'UPLOAD_RPH_IMAGE_SELF_SERVICE':
     case 'GET_RPH_IMAGE_DATA_URL_SELF_SERVICE':
+    case 'UPLOAD_RPH_DOC_SELF_SERVICE':
+    case 'DELETE_RPH_DOC_SELF_SERVICE':
     case 'CLONE_RPH_IMAGES_TO_SESSION':
     case 'GET_SCHOOL_LOGO_DATA_URL':
     case 'GET_CUTI_LIST':
@@ -2971,6 +2973,20 @@ function dispatchOwnerRelayOperation_(operation, payload, tokenPayload) {
         data: getRphImageDataUrlAsOwner_(p.fileId, tokenPayload.user, sesi),
         error: null,
       };
+    case 'UPLOAD_RPH_DOC_SELF_SERVICE':
+      assertSessionWritable_(sesi);
+      return {
+        success: true,
+        data: uploadRphDocFileAsOwner_(p, tokenPayload.user, sesi),
+        error: null,
+      };
+    case 'DELETE_RPH_DOC_SELF_SERVICE':
+      assertSessionWritable_(sesi);
+      return {
+        success: true,
+        data: deleteRphDocFileAsOwner_(p.fileId, tokenPayload.user, sesi),
+        error: null,
+      };
     case 'CLONE_RPH_IMAGES_TO_SESSION':
       assertSessionWritable_(p.targetSesi || sesi);
       return {
@@ -3287,7 +3303,7 @@ function getTeacherRphContextAsOwner_(payload, actorUser) {
         masa: r[6],
         bahasa: r[7],
         rph: r[8],
-        refleksi: r[9],
+        penangguhan: r[9],
         catatan: r[10],
         tarikh_hantar: r[11] instanceof Date ? formatDateYMD(r[11]) : r[11],
         pbd: r[14],

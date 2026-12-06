@@ -315,12 +315,19 @@ function computeWeeklyRPHStats_(email, sesi) {
         return !isNaN(d.getTime()) && d >= wStart && d <= wEnd && !!r[0];
       });
 
-      // Definisi siap: ada kandungan (col I / index 8) + ada tarikh_hantar (col L / index 11)
+      // Definisi siap: ada kandungan (r[8]) ATAU penangguhan (r[9]) ATAU catatan (r[10]) + tarikh_hantar (r[11])
+      var hasRphOrNote = function (r) {
+        return !!(
+          (r[8] && String(r[8]).trim()) ||
+          (r[9] && String(r[9]).trim()) ||
+          (r[10] && String(r[10]).trim())
+        );
+      };
       var completed = weekRPH.filter(function (r) {
-        return r[8] && String(r[8]).trim();
+        return hasRphOrNote(r);
       }).length;
       var submitted = weekRPH.filter(function (r) {
-        return r[8] && String(r[8]).trim() && r[11] && String(r[11]).trim();
+        return hasRphOrNote(r) && r[11] && String(r[11]).trim();
       }).length;
       var verified = weekRPH.filter(function (r) {
         return r[12] && String(r[12]).trim();
@@ -812,11 +819,16 @@ function computeSchoolSummary_(sesi) {
     });
     summary.currentWeekStats.totalTeachers = activeTeachers.length;
 
-    // RPH yang dikira: ada kandungan + ada tarikh_hantar (definisi siap yang dipersetujui)
+    // RPH yang dikira: ada kandungan / penangguhan / catatan + ada tarikh_hantar
     var weekRPH = rphData.filter(function (r) {
       var d = r[3] instanceof Date ? r[3] : new Date(r[3]);
+      var hasContentOrNote = !!(
+        (r[8] && String(r[8]).trim()) ||
+        (r[9] && String(r[9]).trim()) ||
+        (r[10] && String(r[10]).trim())
+      );
       return (
-        !isNaN(d.getTime()) && d >= wStart && d <= wEnd && r[8] && String(r[8]).trim() && r[11] && String(r[11]).trim()
+        !isNaN(d.getTime()) && d >= wStart && d <= wEnd && hasContentOrNote && r[11] && String(r[11]).trim()
       );
     });
 

@@ -1468,6 +1468,7 @@
               subject: cleanParam(parsed.subject),
               formKey: formKey,
               tingkatan: formKey,
+              sesi: cleanParam(parsed.sesi),
             };
           }
         }
@@ -1479,9 +1480,10 @@
           subject: cleanParam(sp.get('subject')),
           formKey: formKey,
           tingkatan: formKey,
+          sesi: cleanParam(sp.get('sesi')),
         };
       } catch (e) {}
-      return { subject: '', formKey: '', tingkatan: '' };
+      return { subject: '', formKey: '', tingkatan: '', sesi: '' };
     })();
 
     // --- SWEETALERT2 LOADING & OVERLAY UTILITIES (Dimuatkan daripada SharedSwal.html) ---
@@ -1579,7 +1581,7 @@
 
     const INITIAL_SESSION_CONFIG = (() => {
       if (SESSION_UTILS && typeof SESSION_UTILS.readConfigFromElement === 'function') {
-        return SESSION_UTILS.readConfigFromElement(appConfig, null);
+        return SESSION_UTILS.readConfigFromElement(appConfig, ROUTE_PARAMS);
       }
       return { activeSesi: '', sesiSemasa: '', senaraiSesi: [], sesiMetaMap: {} };
     })();
@@ -1668,10 +1670,10 @@
           const p = action.payload || {};
           return {
             ...state,
-            activeSesi: p.activeSesi !== undefined ? p.activeSesi : state.activeSesi,
-            sesiSemasa: p.sesiSemasa !== undefined ? p.sesiSemasa : state.sesiSemasa,
-            senaraiSesi: Array.isArray(p.senaraiSesi) ? p.senaraiSesi : state.senaraiSesi,
-            sesiMetaMap: p.sesiMetaMap && typeof p.sesiMetaMap === 'object' ? p.sesiMetaMap : state.sesiMetaMap,
+            activeSesi: p.activeSesi ? p.activeSesi : state.activeSesi,
+            sesiSemasa: p.sesiSemasa ? p.sesiSemasa : state.sesiSemasa,
+            senaraiSesi: Array.isArray(p.senaraiSesi) && p.senaraiSesi.length > 0 ? p.senaraiSesi : state.senaraiSesi,
+            sesiMetaMap: p.sesiMetaMap && typeof p.sesiMetaMap === 'object' && Object.keys(p.sesiMetaMap).length > 0 ? p.sesiMetaMap : state.sesiMetaMap,
           };
         }
         case 'SET_IS_SESI_SWITCHING':
@@ -6113,7 +6115,7 @@
       } = state;
 
       const isArchived = useMemo(
-        () => (SESSION_UTILS.isSessionArchived ? SESSION_UTILS.isSessionArchived(activeSesi, sesiMetaMap) : false),
+        () => (SESSION_UTILS.isSessionArchived ? SESSION_UTILS.isSessionArchived({ sesi_meta_map: sesiMetaMap }, activeSesi) : false),
         [activeSesi, sesiMetaMap]
       );
       const canManageSubject = !!(userData && (userData.ia_pentadbir_sekolah || userData.ia_pengurus_nizom));
@@ -6450,10 +6452,12 @@
             dispatch({
               type: 'SET_SESSION_META',
               payload: {
-                activeSesi: user.activeSesi || INITIAL_SESSION_CONFIG.activeSesi || '',
-                sesiSemasa: user.sesiSemasa,
-                senaraiSesi: user.senaraiSesi,
-                sesiMetaMap: user.sesiMetaMap,
+                activeSesi: String((user && (user.active_sesi || user.activeSesi)) || INITIAL_SESSION_CONFIG.activeSesi || (user && (user.sesi_semasa || user.sesiSemasa)) || '').trim(),
+                sesiSemasa: String((user && (user.sesi_semasa || user.sesiSemasa)) || INITIAL_SESSION_CONFIG.sesiSemasa || '').trim(),
+                senaraiSesi: Array.isArray(user && user.senarai_sesi) && user.senarai_sesi.length > 0
+                  ? user.senarai_sesi
+                  : (Array.isArray(user && user.senaraiSesi) && user.senaraiSesi.length > 0 ? user.senaraiSesi : INITIAL_SESSION_CONFIG.senaraiSesi),
+                sesiMetaMap: (user && (user.sesi_meta_map || user.sesiMetaMap)) || INITIAL_SESSION_CONFIG.sesiMetaMap,
               },
             });
             updateLoadingStage(
@@ -6562,12 +6566,18 @@
               type: 'SET_SESSION_META',
               payload: {
                 activeSesi: resolvedSesi,
-                sesiSemasa: res.sesiSemasa !== undefined ? res.sesiSemasa : sesiSemasa,
+                sesiSemasa: res.sesiSemasa || sesiSemasa,
+                senaraiSesi: Array.isArray(res.senaraiSesi) && res.senaraiSesi.length > 0 ? res.senaraiSesi : undefined,
                 sesiMetaMap: res.sesiMetaMap || sesiMetaMap,
               },
             });
-            if (SESSION_UTILS.replaceBrowserSesiParam) {
-              SESSION_UTILS.replaceBrowserSesiParam(resolvedSesi);
+            if (SESSION_UTILS.syncSessionTimingGlobals) {
+              SESSION_UTILS.syncSessionTimingGlobals(resolvedSesi, res.timingMeta);
+            }
+            if (SESSION_UTILS.updateUrlSesi) {
+              SESSION_UTILS.updateUrlSesi('panitia', resolvedSesi);
+            } else if (SESSION_UTILS.replaceBrowserSesiParam) {
+              SESSION_UTILS.replaceBrowserSesiParam(resolvedSesi, 'panitia');
             }
           },
           (err) => {

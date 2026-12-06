@@ -1449,6 +1449,7 @@ function buildPemantauanCardsAsOwner_(weekValue, clientVersion, needWeeksData, c
         verified: isVerified,
         emel_pengesah: verifierEmail,
         nama_pengesah: verifierName,
+        penangguhan: r[9] || '',
         catatan: r[10] || '',
         containerRowIndex: idx + 2,
       });
@@ -1565,7 +1566,7 @@ function buildPemantauanFullContentAsOwner_(weekValue, batchIdx, sesi) {
     }
     fullEntriesMap[rphId] = {
       content: parsedContent,
-      refleksi: r[9] || '',
+      penangguhan: r[9] || '',
       catatan: r[10] || ''
     };
   });
@@ -1609,7 +1610,7 @@ function getPemantauanRphDetailAsOwner_(rphId, weekValue, sesi) {
             success: true,
             rphId: cleanId,
             content: entry.content,
-            refleksi: entry.refleksi || '',
+            penangguhan: entry.penangguhan || '',
             catatan: entry.catatan || '',
             fromCache: true,
           };
@@ -1640,7 +1641,7 @@ function getPemantauanRphDetailAsOwner_(rphId, weekValue, sesi) {
             success: true,
             rphId: cleanId,
             content: parsedDirect,
-            refleksi: rowDirect[9] || '',
+            penangguhan: rowDirect[9] || '',
             catatan: rowDirect[10] || '',
             fromCacheRow: true,
           };
@@ -1670,7 +1671,7 @@ function getPemantauanRphDetailAsOwner_(rphId, weekValue, sesi) {
         success: true,
         rphId: cleanId,
         content: parsedContent,
-        refleksi: r[9] || '',
+        penangguhan: r[9] || '',
         catatan: r[10] || '',
       };
     }
@@ -1746,10 +1747,8 @@ function buildPemantauanDataAsOwner_(weekValue, needWeeksData, clientWeeksCount,
       try {
         content = parseRPHMarkdownSim(r[8]);
       } catch (e) {
-        content = { topik: 'Ralat Parsing', objektif: '', aktiviti: '', refleksi: r[9] };
+        content = { topik: 'Ralat Parsing', objektif: '', aktiviti: '' };
       }
-
-      if (r[9]) content.refleksi = r[9];
 
       var verifierEmail = r[13] ? String(r[13]).trim() : '';
       var verifierName = verifierEmail ? teacherNameByEmail[verifierEmail.toLowerCase()] || verifierEmail : '';
@@ -1766,7 +1765,8 @@ function buildPemantauanDataAsOwner_(weekValue, needWeeksData, clientWeeksCount,
         emel_pengesah: verifierEmail,
         nama_pengesah: verifierName,
         content: content,
-        catatan: r[10],
+        penangguhan: r[9] || '',
+        catatan: r[10] || '',
       });
     }
   });

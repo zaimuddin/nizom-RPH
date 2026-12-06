@@ -89,10 +89,22 @@
     /* Sticky Positioning Logic */
     th.sticky-corner {
       z-index: 40;
+      box-shadow: inset -1px -1px 0 #cbd5e1, 2px 4px 8px -2px rgba(15, 23, 42, 0.16);
     }
 
     th.sticky-header {
       z-index: 30;
+      box-shadow: inset 0 -1px 0 #cbd5e1, 0 4px 8px -2px rgba(15, 23, 42, 0.14);
+    }
+
+    body.theme-gelap th.sticky-corner,
+    [data-nizom-theme="gelap"] th.sticky-corner {
+      box-shadow: inset -1px -1px 0 #334155, 2px 4px 10px -2px rgba(0, 0, 0, 0.6) !important;
+    }
+
+    body.theme-gelap th.sticky-header,
+    [data-nizom-theme="gelap"] th.sticky-header {
+      box-shadow: inset 0 -1px 0 #334155, 0 4px 10px -2px rgba(0, 0, 0, 0.55) !important;
     }
 
     td.sticky-col {
@@ -595,7 +607,7 @@
     const IconFilter = ({ size = 16, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" /></svg>`;
     const IconCheck = ({ size = 16, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className=${className}><polyline points="20 6 9 17 4 12" /></svg>`;
     const IconX = ({ size = 16, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><path d="M18 6 6 18" /><path d="m6 6 18 12" /></svg>`;
-    const IconStar = ({ size = 14, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="currentColor" stroke="none" className=${className}><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" /></svg>`;
+    const IconStar = ({ size = 14, className, style }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="currentColor" stroke="none" className=${className} style=${style}><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" /></svg>`;
     const IconConstruction = ({ size = 14, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><rect x="2" y="6" width="20" height="8" rx="1" /><path d="M17 14v7" /><path d="M7 14v7" /><path d="M17 3v3" /><path d="M7 3v3" /><path d="M10 14 2.3 6.3" /><path d="m14 6 7.7 7.7" /><path d="m8 6 8 8" /></svg>`;
     const IconUser = ({ size = 20, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>`;
     const IconMail = ({ size = 14, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><rect width="20" height="16" x="2" y="4" rx="2" /><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" /></svg>`;
@@ -834,7 +846,22 @@
         </div>`;
     }
 
-    function MultiSelect({ label, options, selected, onChange }) {
+    const SCHEDULE_STAR_COLORS = [
+      '#f59e0b', // Amber / Emas
+      '#2563eb', // Biru
+      '#10b981', // Zamrud
+      '#e11d48', // Merah Ros
+      '#7c3aed', // Ungu Violet
+      '#0891b2', // Sian
+      '#ea580c', // Jingga
+      '#c026d3', // Fuchsia
+      '#65a30d', // Hijau Limau
+      '#4f46e5', // Indigo
+      '#0d9488', // Teal
+      '#db2777', // Merah Jambu
+    ];
+
+    function MultiSelect({ label, options, selected, onChange, renderOptionSuffix }) {
       const [isOpen, setIsOpen] = useState(false);
       const containerRef = useRef(null);
 
@@ -865,12 +892,16 @@
             <${IconFilter} size=${12} className="text-gray-400 flex-shrink-0 ml-2" />
           </button>
           ${isOpen && html`<div className="absolute top-full left-0 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-xl z-50 max-h-60 overflow-y-auto p-1 custom-scrollbar">
-              ${options.map(opt => html`<div key=${opt} onClick=${() => toggle(opt)} className="flex items-center gap-2 px-2 py-2 hover:bg-gray-50 cursor-pointer rounded text-xs select-none">
-                  <div className=${`w-3 h-3 border rounded flex items-center justify-center ${selected.includes(opt) ? 'bg-fuchsia-700 border-fuchsia-700' : 'border-gray-300'}`}>
+              ${options.map(opt => {
+                const suffix = typeof renderOptionSuffix === 'function' ? renderOptionSuffix(opt) : null;
+                return html`<div key=${opt} onClick=${() => toggle(opt)} className="flex items-center gap-2 px-2 py-2 hover:bg-gray-50 cursor-pointer rounded text-xs select-none">
+                  <div className=${`w-3 h-3 border rounded flex items-center justify-center flex-shrink-0 ${selected.includes(opt) ? 'bg-fuchsia-700 border-fuchsia-700' : 'border-gray-300'}`}>
                     ${selected.includes(opt) && html`<${IconCheck} size=${10} className="text-white" />`}
                   </div>
-                  <span className="text-gray-700">${opt}</span>
-                </div>`)}
+                  <span className="text-gray-700 flex-1 min-w-0 truncate">${opt}</span>
+                  ${suffix}
+                </div>`;
+              })}
             </div>`}
         </div>`;
     }
@@ -1385,9 +1416,64 @@
                       </div>
                     </div>`;
         })}
-                ${contentList.length === 0 && html`<div className="text-center py-8 text-gray-500 text-sm italic border border-gray-200 rounded-lg bg-white" dir="ltr">
-                    ${rph.catatan || 'Tiada perincian RPH.'}
-                  </div>`}
+                ${contentList.length === 0 && (() => {
+                  const rawPenangguhan = String(rph.penangguhan || '').trim();
+                  const rawCatatan = String(rph.catatan || '').trim();
+                  const isPenangguhan = Boolean(rawPenangguhan);
+                  const rawNote = isPenangguhan ? rawPenangguhan : rawCatatan;
+                  if (!rawNote) {
+                    return html`<div className="text-center py-8 text-gray-500 text-sm italic border border-gray-200 rounded-lg bg-white" dir="ltr">
+                      Tiada perincian RPH.
+                    </div>`;
+                  }
+                  const docLinks = [];
+                  const cleanText = rawNote
+                    .replace(/\[(DOC|IMG):([a-zA-Z0-9_-]{15,})(?:\|([^\]]*))?\]/g, (_, kind, fid, fname) => {
+                      docLinks.push({
+                        kind,
+                        id: fid,
+                        name: String(fname || (kind === 'DOC' ? 'Dokumen' : 'Imej')).trim(),
+                        url: `https://drive.google.com/file/d/${fid}/view`,
+                      });
+                      return '';
+                    })
+                    .replace(/\s{2,}/g, ' ')
+                    .trim();
+
+                  return html`
+                    <div className=${`p-4 rounded-xl border shadow-sm text-left ${isPenangguhan ? 'border-amber-300 bg-amber-50' : 'border-rose-200 bg-rose-50/70'}`} dir="ltr">
+                      <div className=${`text-xs font-bold uppercase tracking-wider mb-2 ${isPenangguhan ? 'text-amber-900' : 'text-rose-900'}`}>
+                        ${isPenangguhan ? 'Penangguhan PdPc' : 'Catatan Tiada RPH / Pengecualian'}
+                      </div>
+                      <div className="p-3 bg-white rounded-lg border border-gray-200 text-gray-800 font-medium text-sm leading-relaxed whitespace-pre-wrap shadow-xs">
+                        ${cleanText || '-'}
+                      </div>
+                      ${docLinks.length > 0 && html`
+                        <div className="mt-3 pt-2.5 border-t border-gray-200/80 space-y-1.5">
+                          <div className="text-[11px] font-bold uppercase tracking-wider text-gray-600">Dokumentasi</div>
+                          <div className="flex flex-wrap gap-2">
+                            ${docLinks.map((lnk, li) => html`
+                              <a
+                                key=${li}
+                                href=${lnk.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className=${`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
+                                  lnk.kind === 'DOC' ?
+                                    'bg-sky-50 text-sky-700 border-sky-200 hover:bg-sky-100'
+                                  : 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
+                                }`}
+                              >
+                                <span>${lnk.kind === 'DOC' ? '📄' : '🖼️'}</span>
+                                <span className="truncate max-w-[220px]">${lnk.name}</span>
+                              </a>
+                            `)}
+                          </div>
+                        </div>
+                      `}
+                    </div>
+                  `;
+                })()}
               </div>
             </div>
 
@@ -1819,6 +1905,7 @@
             return {
               ...prev,
               content: detail.content || prev.content,
+              penangguhan: detail.penangguhan !== undefined ? detail.penangguhan : prev.penangguhan,
               catatan: detail.catatan !== undefined ? detail.catatan : prev.catatan,
               masa: detail.masa || prev.masa,
               subject: detail.subject || prev.subject,
@@ -2061,7 +2148,7 @@
                 date: selectedEntry.tarikh || selectedEntry.date,
                 language: selectedEntry.bahasa || selectedEntry.language || '',
                 content: selectedEntry.content || [],
-                refleksi: selectedEntry.refleksi || '',
+                penangguhan: selectedEntry.penangguhan || '',
                 catatan: selectedEntry.catatan || '',
                 verified: !!selectedEntry.verified,
                 nama_pengesah: selectedEntry.nama_pengesah || ''
@@ -2317,6 +2404,7 @@
             ...state,
             activeSesi: nextSesi,
             sesiSemasa: d.sesiSemasa || state.sesiSemasa,
+            senaraiSesi: Array.isArray(d.senaraiSesi) && d.senaraiSesi.length > 0 ? d.senaraiSesi : state.senaraiSesi,
             sesiMetaMap: d.sesiMetaMap || state.sesiMetaMap,
             tetapanSesi: d.tetapanSesi || state.tetapanSesi,
             timingMeta: d.timingMeta || state.timingMeta,
@@ -2341,6 +2429,16 @@
       const { activeSesi, sesiSemasa, senaraiSesi, sesiMetaMap, tetapanSesi, timingMeta, sesiSwitching } = sessionState;
       const activeSesiRef = useRef(activeSesi);
       activeSesiRef.current = activeSesi;
+      const timingMetaRef = useRef(timingMeta);
+      timingMetaRef.current = timingMeta;
+      const weekEmojiMapRef = useRef({});
+      const getStableWeekEmoji = (weekKey) => {
+        if (!weekKey) return '';
+        if (!weekEmojiMapRef.current[weekKey]) {
+          weekEmojiMapRef.current[weekKey] = getRandomEmoji();
+        }
+        return weekEmojiMapRef.current[weekKey];
+      };
 
       const [userData, setUserData] = useState(null);
       const [isLoading, setIsLoading] = useState(true);
@@ -3099,6 +3197,18 @@
         return names;
       }, [schedules]);
 
+      // Peta warna IconStar unik bagi setiap Jadual guru (RPH Yatim dikecualikan)
+      const scheduleStarColorMap = useMemo(() => {
+        const map = {};
+        let colorIdx = 0;
+        scheduleOptions.forEach(name => {
+          if (!name || name === ORPHANED_SCHEDULE_LABEL) return;
+          map[name] = SCHEDULE_STAR_COLORS[colorIdx % SCHEDULE_STAR_COLORS.length];
+          colorIdx++;
+        });
+        return map;
+      }, [scheduleOptions]);
+
       // Map ID slot JadualGuru ke nama jadual guru
       const jadualSlotMap = useMemo(() => {
         const map = {};
@@ -3516,6 +3626,8 @@
               return;
             }
             sessionDispatch({ type: 'SESSION_SWITCHED', payload: res });
+            activeSesiRef.current = res.sesi;
+            timingMetaRef.current = res.timingMeta || null;
             if (SESSION_UTILS.syncSessionTimingGlobals) {
               SESSION_UTILS.syncSessionTimingGlobals(res.sesi, res.timingMeta);
             }
@@ -3532,7 +3644,7 @@
             setSyncRequestedWeeks({});
             setPendingSyncWeeks({});
             setSyncTimestamps(readSyncTimestampsForSesi(res.sesi));
-            fetchRekodRPHData(false, res.sesi);
+            fetchRekodRPHData(false, res.sesi, res.timingMeta || null);
             syncOrphanedBadgeFromServer(res.sesi);
           })
           .withFailureHandler((err) => {
@@ -3546,7 +3658,7 @@
           .apiSwitchSession(targetSesi, 'rekod');
       };
 
-      const fetchRekodRPHData = (silent = false, sesiOverride = '') => {
+      const fetchRekodRPHData = (silent = false, sesiOverride = '', timingMetaOverride = null) => {
         const targetSesi = String(sesiOverride || activeSesiRef.current || activeSesi || '').trim();
         if (!silent) {
           setIsLoading(true);
@@ -3605,11 +3717,18 @@
               updateLoadingStage('Menyediakan Paparan...', 'Menyusun jadual waktu dan statistik RPH...');
             }
 
-            // 1. Set weeks
+            // 1. Set weeks (guna timingMeta / sessionMeta terkini dari pelayan supaya fasa sesi lama tidak memotong minggu)
+            const effectiveTimingMeta = data.timingMeta || data.sessionMeta || timingMetaOverride || timingMetaRef.current || null;
+            if (effectiveTimingMeta) {
+              timingMetaRef.current = effectiveTimingMeta;
+              if (SESSION_UTILS.syncSessionTimingGlobals) {
+                SESSION_UTILS.syncSessionTimingGlobals(targetSesi, effectiveTimingMeta);
+              }
+            }
             const normalizedWeeks = window.nRphWeeksCacheUtils ? window.nRphWeeksCacheUtils.setWeeksCache(data.weeks, {
               setWithExpiry,
               sesi: targetSesi,
-              phase: (data.timingMeta && data.timingMeta.phase) || (timingMeta && timingMeta.phase) || '',
+              phase: (effectiveTimingMeta && effectiveTimingMeta.phase) || '',
             }) : data.weeks;
             setWeeks(normalizedWeeks);
 
@@ -3724,7 +3843,7 @@
                 verified: false,
                 emel_pengesah: '',
                 nama_pengesah: '',
-                refleksi: '',
+                penangguhan: data.penangguhan || '',
                 content: parsedContent,
                 catatan: data.catatan || '',
                 scheduleName: data.scheduleName || ''
@@ -3773,6 +3892,7 @@
                 ...currentRph,
                 id: entryId || currentRph.id,
                 content: parsedContent,
+                penangguhan: data.penangguhan !== undefined ? data.penangguhan : currentRph.penangguhan,
                 catatan: data.catatan !== undefined ? data.catatan : currentRph.catatan,
                 masa: data.masa || currentRph.masa,
                 subject: data.subject || currentRph.subject,
@@ -3791,6 +3911,7 @@
               date: targetDate,
               isDelete,
               content: parseRPHMarkdownClient(data.markdown || ''),
+              penangguhan: data.penangguhan || '',
               catatan: data.catatan || '',
               masa: data.masa || '',
               subject: data.subject || '',
@@ -3867,19 +3988,36 @@
         };
       }, [userData]);
 
-      const totalCompleted = useMemo(() => {
+      const { totalCompleted, subjectCompletedCounts, formCompletedCounts } = useMemo(() => {
         let count = 0;
+        const subjMap = {};
+        const formMap = {};
         if (rphData) {
           Object.values(rphData).forEach(dayArr => {
             if (Array.isArray(dayArr)) {
               dayArr.forEach(rphList => {
-                count += rphList.filter(r => r.status === "SELESAI").length;
+                if (!Array.isArray(rphList)) return;
+                rphList.forEach(r => {
+                  if (r && r.status === "SELESAI") {
+                    count++;
+                    if (r.subject) {
+                      subjMap[r.subject] = (subjMap[r.subject] || 0) + 1;
+                    }
+                    if (r.className && Array.isArray(forms)) {
+                      forms.forEach(f => {
+                        if (r.className === f || r.className.startsWith(f + " ")) {
+                          formMap[f] = (formMap[f] || 0) + 1;
+                        }
+                      });
+                    }
+                  }
+                });
               });
             }
           });
         }
-        return count;
-      }, [rphData]);
+        return { totalCompleted: count, subjectCompletedCounts: subjMap, formCompletedCounts: formMap };
+      }, [rphData, forms]);
 
       // Helper: Get effective slots for current teacher on a specific date from optimized backend data
       const getEffectiveSlotsForTeacherDate = (dateObj, scheduleLookupDataParam, weekObj = null) => {
@@ -4152,13 +4290,20 @@
           // Normal Card
           const colorClass = getSubjectColor(rph.subject);
           const isDone = rph.status === "SELESAI";
+          const rphSlotId = rph.id_jadual ? String(rph.id_jadual).trim() : '';
+          const rphSchedName = (rphSlotId && jadualSlotMap[rphSlotId]) || (rph.scheduleName && scheduleStarColorMap[rph.scheduleName] ? rph.scheduleName : '') || '';
+          const starColor = rphSchedName ? (scheduleStarColorMap[rphSchedName] || null) : null;
           return html`<div key=${rph.id} onClick=${() => isDone && handleRphClick(rph, weekObj.value, dayIndex)}
-              title=${isDone ? "Klik untuk lihat maklumat lengkap" : ""}
+              title=${isDone ? (rphSchedName ? `Klik untuk lihat maklumat lengkap (${rphSchedName})` : "Klik untuk lihat maklumat lengkap") : ""}
               className=${`rounded-lg p-2 border shadow-sm transition-all hover:shadow-md ${colorClass} group relative ${isDone ? 'cursor-pointer' : 'cursor-default'}`}>
               <div className="flex items-center justify-between gap-2">
-                <div className="flex-shrink-0 pt-0.5 self-start">
-                  ${isDone ? html`<${IconStar} className="text-yellow-500 drop-shadow-sm" size=${14} />` : html`<${IconConstruction} className="text-gray-400 opacity-60" size=${14} />`}
-                </div>
+                ${(isDone ? !!starColor : true) && html`
+                  <div className="flex-shrink-0 pt-0.5 self-start" title=${isDone && rphSchedName ? rphSchedName : ""}>
+                    ${isDone
+                      ? html`<${IconStar} className="drop-shadow-sm" style=${{ color: starColor }} size=${14} />`
+                      : html`<${IconConstruction} className="text-gray-400 opacity-60" size=${14} />`}
+                  </div>
+                `}
                 <div className="flex-1 text-left min-w-0">
                   <div className="text-[.6875rem] font-black leading-tight opacity-90 break-words">${rph.subject}</div>
                   <div className="mt-1 flex items-center justify-between gap-1 flex-wrap">
@@ -4182,7 +4327,7 @@
                       onClick=${(e) => {
                 e.stopPropagation();
                 const schedName = rph.scheduleName || (rph.id_jadual ? jadualSlotMap[rph.id_jadual] : '') || '';
-                const targetUrl = buildEntriUrl(weekObj.value, rph.subject, rph.className, schedName, rph.date || '');
+                const targetUrl = buildEntriUrl(weekObj.value, rph.subject, rph.className, schedName, rph.date || '', activeSesi);
                 window.open(targetUrl, '_blank');
               }}
                       title="Tulis / Sunting RPH di halaman nizom Penulisan (Tetingkap Baharu)"
@@ -4435,7 +4580,7 @@
         <td className="sticky-col sticky left-0 z-20 bg-white border-r border-b border-gray-200 p-0 align-top shadow-[.125rem_0_.3125rem_-0.125rem_rgba(0,0,0,0.05)]">
           <div className="flex flex-col justify-between h-full p-3 relative min-h-[80px]">
             <div className="flex items-start gap-1">
-              <span className="min-w-[17.6px] mt-0.5">${getRandomEmoji()}</span>
+              <span className="min-w-[17.6px] mt-0.5">${getStableWeekEmoji(`${activeSesi || ''}|${week.value}`)}</span>
               <div className="pr-2">
                 <div className="flex justify-items-center gap-4 mb-1">
                   <p className="text-sm font-black text-gray-800 leading-tight">${week.value.replace('week-', 'Minggu ')}</p>
@@ -4522,7 +4667,7 @@
       </td>
             </tr>`;
         });
-      }, [isLoading, isArchived, activeSesi, rphData, weeks, realCurrentWeek, filterSubject, filterForm, filterSchedule, syncingWeeks, syncRequestedWeeks, pendingSyncWeeks, syncTimestamps, latestTarikhHantarByWeek, scheduleLookup, scheduleLookupData, holidayDescriptions, jadualSlotMap, DAYS, replacementDays]);
+      }, [isLoading, isArchived, activeSesi, rphData, weeks, realCurrentWeek, filterSubject, filterForm, filterSchedule, syncingWeeks, syncRequestedWeeks, pendingSyncWeeks, syncTimestamps, latestTarikhHantarByWeek, scheduleLookup, scheduleLookupData, holidayDescriptions, jadualSlotMap, scheduleStarColorMap, DAYS, replacementDays]);
 
 
       const [showModuleMenu, setShowModuleMenu] = useState(false);
@@ -4634,13 +4779,41 @@
           <div className="flex flex-col lg:flex-row gap-3 items-center">
             <div className="flex-1 grid grid-cols-5 gap-2 w-full lg:w-auto">
               <div className="col-span-3">
-                <${MultiSelect} label="Mata Pelajaran" options=${subjects} selected=${filterSubject} onChange=${setFilterSubject} />
+                <${MultiSelect}
+                  label="Mata Pelajaran"
+                  options=${subjects}
+                  selected=${filterSubject}
+                  onChange=${setFilterSubject}
+                  renderOptionSuffix=${(opt) => {
+                    const cnt = subjectCompletedCounts[opt] || 0;
+                    const subjColor = getSubjectColor(opt);
+                    return html`<span className=${`ml-auto px-1.5 py-0.5 rounded-full text-[10px] font-bold border leading-none flex-shrink-0 ${subjColor}`}>( ${cnt} )</span>`;
+                  }}
+                />
               </div>
               <div className="col-span-1">
-                <${MultiSelect} label="Kelas" options=${forms} selected=${filterForm} onChange=${setFilterForm} />
+                <${MultiSelect}
+                  label="Kelas"
+                  options=${forms}
+                  selected=${filterForm}
+                  onChange=${setFilterForm}
+                  renderOptionSuffix=${(opt) => {
+                    const cnt = formCompletedCounts[opt] || 0;
+                    return html`<span className="ml-auto px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 leading-none flex-shrink-0">( ${cnt} )</span>`;
+                  }}
+                />
               </div>
               <div className="col-span-1">
-                <${MultiSelect} label="Jadual" options=${scheduleOptions} selected=${filterSchedule} onChange=${setFilterSchedule} />
+                <${MultiSelect}
+                  label="Jadual"
+                  options=${scheduleOptions}
+                  selected=${filterSchedule}
+                  onChange=${setFilterSchedule}
+                  renderOptionSuffix=${(opt) => {
+                    if (!opt || opt === ORPHANED_SCHEDULE_LABEL || !scheduleStarColorMap[opt]) return null;
+                    return html`<${IconStar} size=${13} className="drop-shadow-sm flex-shrink-0 ml-auto" style=${{ color: scheduleStarColorMap[opt] }} />`;
+                  }}
+                />
               </div>
             </div>
 
@@ -4704,32 +4877,21 @@
           <table className="w-full border-collapse">
             <thead>
               <tr>
-                <th className="sticky-corner sticky top-0 left-0 z-40 bg-gray-100 border-r border-b border-gray-300 w-[30vw] sm:w-56 p-2 shadow-[.125rem_.125rem_.3125rem_-0.125rem_rgba(0,0,0,0.1)] align-top">
-                  <div className="flex items-center justify-between px-2 py-1">
-                    <span className="text-[.625rem] font-black text-gray-400 uppercase tracking-widest">MINGGU</span>
+                <th className="sticky-corner sticky top-0 left-0 z-40 bg-gray-100 border-r border-b border-gray-300 w-[30vw] sm:w-56 p-2 align-middle">
+                  <div className="flex items-center justify-center gap-1.5 px-2 py-1">
+                    <${IconCalendar} size=${15} className="text-fuchsia-700 flex-shrink-0" />
+                    <span className="text-xs font-black text-gray-600 uppercase tracking-widest">SENARAI MINGGU</span>
                   </div>
                 </th>
 
 
-                ${DAYS.map((day, idx) => {
-            const repFound = (Array.isArray(replacementDays) && replacementDays.some(r => r && r.actualDayIdx === day.idx)) ||
-              (Array.isArray(weeks) && weeks.some(w => {
-                const days = Array.isArray(w.daysInWeek) ? w.daysInWeek : (Array.isArray(w.days) ? w.days : []);
-                return days.some(d => d && d.dayIdx === day.idx && (d.isReplacement || d.originalDate));
-              }));
-            return html`<th key=${idx} className="sticky-header sticky top-0 z-30 bg-gray-50 border-r border-b border-gray-300 p-2 min-w-[13.75rem] w-[13.75rem] max-w-[16rem]">
+                ${DAYS.map((day, idx) => html`<th key=${idx} className="sticky-header sticky top-0 z-30 bg-gray-50 border-r border-b border-gray-300 p-2.5 min-w-[13.75rem] w-[13.75rem] max-w-[16rem] align-middle">
                                 <div className="flex flex-col items-center justify-center">
-                                  <span className="text-xs font-black text-gray-800 uppercase tracking-widest">${day.name}</span>
-                                  ${repFound && html`
-                                    <span className="mt-1 px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-100 text-amber-800 border border-amber-300 leading-tight">
-                                      Hari Ganti
-                                    </span>
-                                  `}
+                                  <span className="text-sm sm:text-base font-black text-gray-800 uppercase tracking-widest">${day.name}</span>
                                 </div>
-                              </th>`;
-          })}
+                              </th>`)}
 
-                <th className="sticky-header sticky top-0 z-30 bg-gray-50 border-b border-gray-300 p-2 w-40">
+                <th className="sticky-header sticky top-0 z-30 bg-gray-50 border-b border-gray-300 p-2 w-40 align-middle">
                   <span className="text-xs font-black text-gray-600 uppercase tracking-widest text-center block">RINGKASAN MINGGUAN</span>
                 </th>
               </tr>

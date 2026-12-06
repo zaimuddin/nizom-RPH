@@ -106,7 +106,7 @@ Setiap sesi persekolahan mempunyai satu fail Google Sheet (`RPH-<sesi>`) dan sat
 
 ### 3.5 `RPH` (Baris 1 Pengepala, Lajur A–O)
 
-`id` | `id_jadual` | `emel_guru` | `tarikh` | `mata_pelajaran` | `kelas` | `masa` | `bahasa` | `rph` | `refleksi` | `catatan` | `tarikh_hantar` | `tarikh_pengesahan` | `emel_pengesah` | `pbd`
+`id` | `id_jadual` | `emel_guru` | `tarikh` | `mata_pelajaran` | `kelas` | `masa` | `bahasa` | `rph` | `penangguhan` | `catatan` | `tarikh_hantar` | `tarikh_pengesahan` | `emel_pengesah` | `pbd`
 
 ### 3.6 `RPT` (Baris 1 Pengepala, Lajur A–F)
 

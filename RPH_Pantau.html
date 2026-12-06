@@ -1527,23 +1527,26 @@
       // Semak sama ada kandungan penuh sudah tersedia dalam objek rph
       const hasInitialContent = rph.content && (Array.isArray(rph.content) ? rph.content.length > 0 : Object.keys(rph.content).length > 0);
       const initialCatatan = (rph.catatan !== undefined && rph.catatan !== null) ? String(rph.catatan).trim() : '';
-      const hasCatatan = initialCatatan.length > 0;
+      const initialPenangguhan = (rph.penangguhan !== undefined && rph.penangguhan !== null) ? String(rph.penangguhan).trim() : '';
+      const hasCatatanOrPenangguhan = initialCatatan.length > 0 || initialPenangguhan.length > 0;
       const isAlreadyResolved = !!(rph.isContentLoaded || hasInitialContent);
 
-      const [detailLoading, setDetailLoading] = useState(!isAlreadyResolved && !hasCatatan && rph.status === 'SELESAI');
+      const [detailLoading, setDetailLoading] = useState(!isAlreadyResolved && !hasCatatanOrPenangguhan && rph.status === 'SELESAI');
       const [liveContent, setLiveContent] = useState(rph.content || []);
       const [liveCatatan, setLiveCatatan] = useState(initialCatatan);
+      const [livePenangguhan, setLivePenangguhan] = useState(initialPenangguhan);
 
       useEffect(() => {
         if (rph.isContentLoaded || hasInitialContent) {
           setLiveContent(rph.content || []);
           if (rph.catatan) setLiveCatatan(String(rph.catatan).trim());
+          if (rph.penangguhan) setLivePenangguhan(String(rph.penangguhan).trim());
           setDetailLoading(false);
           return;
         }
 
         if (rph.id && rph.status === 'SELESAI' && window.google && window.google.script) {
-          if (!hasCatatan) {
+          if (!hasCatatanOrPenangguhan) {
             setDetailLoading(true);
           }
           google.script.run
@@ -1574,8 +1577,12 @@
                   rph.catatan = fetchedCatatan;
                 }
 
-                if (resPayload.refleksi) {
-                  rph.refleksi = resPayload.refleksi;
+                const fetchedPenangguhan = (resPayload.penangguhan !== undefined && resPayload.penangguhan !== null)
+                  ? String(resPayload.penangguhan).trim()
+                  : '';
+                if (fetchedPenangguhan) {
+                  setLivePenangguhan(fetchedPenangguhan);
+                  rph.penangguhan = fetchedPenangguhan;
                 }
 
                 if (typeof onContentFetched === 'function') {
@@ -1583,7 +1590,7 @@
                     rph.id,
                     fetchedContent || rph.content || [],
                     fetchedCatatan || rph.catatan || '',
-                    resPayload.refleksi || rph.refleksi || ''
+                    fetchedPenangguhan || rph.penangguhan || ''
                   );
                 }
               }
@@ -1596,6 +1603,7 @@
         } else {
           setLiveContent(rph.content || []);
           if (rph.catatan) setLiveCatatan(String(rph.catatan).trim());
+          if (rph.penangguhan) setLivePenangguhan(String(rph.penangguhan).trim());
           setDetailLoading(false);
         }
       }, [rph && rph.id, rph && rph.isContentLoaded]);
@@ -1785,18 +1793,61 @@
                     <div className="h-8 bg-gray-100 rounded w-full"></div>
                   </div>
                 </div>
-              ` : html`
+              ` : (() => {
+                const activeNoteRaw = livePenangguhan || liveCatatan;
+                const isPenangguhanNote = Boolean(livePenangguhan);
+                const noteDocLinks = [];
+                const activeNoteClean = String(activeNoteRaw || '')
+                  .replace(/\[(DOC|IMG):([a-zA-Z0-9_-]{15,})(?:\|([^\]]*))?\]/g, (_, kind, fid, fname) => {
+                    noteDocLinks.push({
+                      kind,
+                      id: fid,
+                      name: String(fname || (kind === 'DOC' ? 'Dokumen' : 'Imej')).trim(),
+                      url: `https://drive.google.com/file/d/${fid}/view`,
+                    });
+                    return '';
+                  })
+                  .replace(/\s{2,}/g, ' ')
+                  .trim();
+
+                const renderNoteDocs = () =>
+                  noteDocLinks.length > 0 && html`
+                    <div className="mt-2.5 pt-2 border-t border-amber-200/80 space-y-1.5">
+                      <div className="text-[11px] font-bold uppercase tracking-wider text-amber-900/80">Dokumentasi</div>
+                      <div className="flex flex-wrap gap-2">
+                        ${noteDocLinks.map((lnk, li) => html`
+                          <a
+                            key=${li}
+                            href=${lnk.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className=${`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
+                              lnk.kind === 'DOC' ?
+                                'bg-sky-50 text-sky-700 border-sky-200 hover:bg-sky-100'
+                              : 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
+                            }`}
+                          >
+                            <span>${lnk.kind === 'DOC' ? '📄' : '🖼️'}</span>
+                            <span className="truncate max-w-[220px]">${lnk.name}</span>
+                          </a>
+                        `)}
+                      </div>
+                    </div>
+                  `;
+
+                return html`
                 <div className="space-y-3">
-                  ${/* 1. Jika ada Catatan DAN juga wujud kandungan RPH */ ''}
-                  ${liveCatatan && visibleContentList.length > 0 && html`
+                  ${/* 1. Jika ada Catatan/Penangguhan DAN juga wujud kandungan RPH */ ''}
+                  ${activeNoteRaw && visibleContentList.length > 0 && html`
                     <div className="p-3 rounded-lg border border-amber-300 bg-amber-50 shadow-xs text-left" dir="ltr">
                       <div className="flex items-center gap-1.5 text-xs font-bold text-amber-900 mb-1">
                         <${IconAlertCircle} size=${15} className="text-amber-600 flex-shrink-0" />
-                        <span>Catatan Guru / Pengecualian</span>
+                        <span>${isPenangguhanNote ? 'Penangguhan PdPc' : 'Catatan Guru / Pengecualian'}</span>
                       </div>
                       <div className="text-sm text-amber-950 whitespace-pre-wrap leading-relaxed">
-                        ${liveCatatan}
+                        ${activeNoteClean || '-'}
                       </div>
+                      ${renderNoteDocs()}
                     </div>
                   `}
 
@@ -1816,32 +1867,34 @@
                     `;
       })}
 
-                  ${/* 3. Jika kandungan RPH kosong kerana ada Catatan */ ''}
-                  ${visibleContentList.length === 0 && liveCatatan && html`
+                  ${/* 3. Jika kandungan RPH kosong kerana ada Catatan atau Penangguhan */ ''}
+                  ${visibleContentList.length === 0 && activeNoteRaw && html`
                     <div className="p-4 rounded-xl border border-amber-300 bg-amber-50 shadow-sm text-left" dir="ltr">
                       <div className="flex items-center gap-2 mb-2 text-amber-900 font-bold text-xs uppercase tracking-wider">
                         <span className="p-1 rounded-md bg-amber-200/80 text-amber-800 flex-shrink-0">
                           <${IconAlertCircle} size=${16} />
                         </span>
-                        <span>Catatan Tiada RPH / Pengecualian</span>
+                        <span>${isPenangguhanNote ? 'Penangguhan PdPc' : 'Catatan Tiada RPH / Pengecualian'}</span>
                       </div>
                       <div className="p-3 bg-white rounded-lg border border-amber-200 text-amber-950 font-medium text-sm leading-relaxed whitespace-pre-wrap shadow-xs">
-                        ${liveCatatan}
+                        ${activeNoteClean || '-'}
                       </div>
+                      ${renderNoteDocs()}
                       <p className="text-[11px] text-amber-800/80 italic mt-2">
-                        * Rekod ini ditandakan dengan catatan pengecualian dan tiada perincian PdPc.
+                        ${isPenangguhanNote ? '* Rekod ini ditandakan sebagai penangguhan PdPc dan tiada perincian PdPc.' : '* Rekod ini ditandakan dengan catatan pengecualian dan tiada perincian PdPc.'}
                       </p>
                     </div>
                   `}
 
-                  ${/* 4. Jika kandungan kosong dan tiada catatan */ ''}
-                  ${visibleContentList.length === 0 && !liveCatatan && html`
+                  ${/* 4. Jika kandungan kosong dan tiada catatan/penangguhan */ ''}
+                  ${visibleContentList.length === 0 && !activeNoteRaw && html`
                     <div className="text-center py-8 text-gray-500 text-sm italic border border-gray-200 rounded-lg bg-white shadow-xs" dir="ltr">
                       Tiada perincian RPH.
                     </div>
                   `}
                 </div>
-              `}
+              `;
+              })()}
             </div>
 
             <div className="p-3 bg-white border-t border-gray-200 flex items-center justify-between gap-2 shadow-[0_-2px_10px_rgba(0,0,0,0.03)] z-10">
@@ -3270,6 +3323,7 @@
             ...state,
             activeSesi: nextSesi,
             sesiSemasa: d.sesiSemasa || state.sesiSemasa,
+            senaraiSesi: Array.isArray(d.senaraiSesi) && d.senaraiSesi.length > 0 ? d.senaraiSesi : state.senaraiSesi,
             sesiMetaMap: d.sesiMetaMap || state.sesiMetaMap,
             tetapanSesi: d.tetapanSesi || state.tetapanSesi,
             timingMeta: d.timingMeta || state.timingMeta,
@@ -5209,13 +5263,13 @@
         }
       };
 
-      const handleRphContentFetched = (rphId, content, catatan, refleksi) => {
+      const handleRphContentFetched = (rphId, content, catatan, penangguhan) => {
         if (!rphId) return;
         if (rphFullContentRef && rphFullContentRef.current) {
           rphFullContentRef.current[rphId] = {
             content: content || [],
             catatan: catatan || '',
-            refleksi: refleksi || ''
+            penangguhan: penangguhan || ''
           };
         }
       };
@@ -5348,7 +5402,7 @@
             mergedRph = {
               ...rph,
               content: cachedFull.content || rph.content || [],
-              refleksi: cachedFull.refleksi || rph.refleksi || '',
+              penangguhan: cachedFull.penangguhan || rph.penangguhan || '',
               catatan: cachedFull.catatan || rph.catatan || '',
               isContentLoaded: true
             };
@@ -6115,7 +6169,7 @@
                   flatRPH.push({
                     ...item,
                     content: cachedFull.content,
-                    refleksi: cachedFull.refleksi || item.refleksi || '',
+                    penangguhan: cachedFull.penangguhan || item.penangguhan || '',
                     catatan: cachedFull.catatan || item.catatan || '',
                   });
                 } else {
@@ -6287,7 +6341,7 @@
                 flatRPH.push({
                   ...item,
                   content: cachedFull.content,
-                  refleksi: cachedFull.refleksi || item.refleksi || '',
+                  penangguhan: cachedFull.penangguhan || item.penangguhan || '',
                   catatan: cachedFull.catatan || item.catatan || '',
                 });
               } else {

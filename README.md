@@ -73,7 +73,7 @@ Setiap sesi persekolahan mempunyai satu fail Google Sheet Sesi tersendiri (dalam
 - **`SenaraiGSGuru`** (Lajur A–D): `emel_guru`, `id_gsheet_rph`, `id_gdrive_folder_rph`, `id_gcalendar_rph` — memetakan Google Sheet Persendirian dan folder guru khusus untuk sesi berkenaan.
 - **`KalendarCuti`** (Lajur A–E): `tarikh_persekolahan`, `pemisah`, `tarikh`, `keterangan_cuti`, `tarikh_ganti_persekolahan`.
 - **`JadualGuru`** (Lajur A–J): `id`, `emel_guru`, `nama_jadual`, `jadual_bermula`, `jadual_berakhir`, `hari`, `mata_pelajaran`, `kelas`, `masa`, `perkara_rph`.
-- **`RPH`** (Lajur A–O): `id`, `id_jadual`, `emel_guru`, `tarikh`, `mata_pelajaran`, `kelas`, `masa`, `bahasa`, `rph`, `refleksi`, `catatan`, `tarikh_hantar`, `tarikh_pengesahan`, `emel_pengesah`, `pbd`.
+- **`RPH`** (Lajur A–O): `id`, `id_jadual`, `emel_guru`, `tarikh`, `mata_pelajaran`, `kelas`, `masa`, `bahasa`, `rph`, `penangguhan`, `catatan`, `tarikh_hantar`, `tarikh_pengesahan`, `emel_pengesah`, `pbd`.
 - **`RPT`** (Lajur A–F): `id`, `id_mata_pelajaran`, `minggu`, `rpt`, `tarikh_suntingan`, `emel_penyunting`.
 - **`KelasMurid`** (Lajur A–D): `id`, `nama_kelas`, `nama_guru_kelas`, `murid_murid`.
 - **`Murid`** (Lajur A–F): `tarikh_data`, `tingkatan_tahun`, `nama_murid`, `kelas`, `mykad`, `jantina`.

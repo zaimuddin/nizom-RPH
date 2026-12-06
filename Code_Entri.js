@@ -240,7 +240,7 @@ function userRphCacheWarmAllWeeksFromSheet_(email, sesi) {
         masa: String(r[6] || ''),
         bahasa: String(r[7] || ''),
         rph: String(r[8] || ''),
-        refleksi: String(r[9] || ''),
+        penangguhan: String(r[9] || ''),
         catatan: String(r[10] || ''),
         tarikh_hantar: r[11] instanceof Date ? formatDateYMD(r[11]) : String(r[11] || ''),
         verified: !!r[12],
@@ -500,7 +500,7 @@ function apiSimpanRPHFast(payloadJson, sesi) {
             masa: change.masa || prevEntry.masa || '',
             bahasa: change.bahasa !== undefined ? (change.bahasa || '') : (prevEntry.bahasa || ''),
             rph: change.rph !== undefined ? (change.rph || '') : (prevEntry.rph || ''),
-            refleksi: change.refleksi !== undefined ? (change.refleksi || '') : (prevEntry.refleksi || ''),
+            penangguhan: change.penangguhan !== undefined ? (change.penangguhan || '') : (prevEntry.penangguhan || ''),
             catatan: change.catatan !== undefined ? (change.catatan || '') : (prevEntry.catatan || ''),
             tarikh_hantar: (change.tarikh_hantar !== undefined && change.tarikh_hantar !== '') ? change.tarikh_hantar : (prevEntry.tarikh_hantar || ''),
             pbd: change.pbd !== undefined ? (change.pbd || '') : (prevEntry.pbd || ''),
@@ -593,9 +593,17 @@ function apiFlushPendingRphToSheet(sesi) {
         success: true,
         flushed: queue.length,
         sesi: targetSesi,
+        weekVersion: simpanResult.weekVersion || '',
+        affectedWeeks: simpanResult.affectedWeeks || [],
         message: 'Perubahan RPH berjaya disegerakkan ke Google Sheet.'
       };
     } else {
+      Logger.log(
+        'WARNING: apiFlushPendingRphToSheet gagal bagi sesi ' +
+          targetSesi +
+          ': ' +
+          (simpanResult ? simpanResult.message : 'Gagal menulis ke Sheet.')
+      );
       return {
         success: false,
         sesi: targetSesi,
@@ -1188,6 +1196,8 @@ function apiSimpanRPH(payloadJson, sesi) {
     });
 
     // 1. Simpan/Update Entri Aktif
+    var nextAppendRow = Math.max(sheet.getLastRow() + 1, data.length + 1, 2);
+    var writtenActiveIds = [];
     activeEntries.forEach(function (entry) {
       var rphId = entry.id ? String(entry.id).trim() : '';
       var isNew = false;
@@ -1235,7 +1245,7 @@ function apiSimpanRPH(payloadJson, sesi) {
         entry.masa,
         entry.bahasa !== undefined ? (entry.bahasa || '') : (isNew ? '' : (originalRow ? originalRow[7] : '')),
         entry.rph !== undefined ? (entry.rph || '') : (isNew ? '' : (originalRow ? originalRow[8] : '')),
-        entry.refleksi !== undefined ? (entry.refleksi || '') : (isNew ? '' : (originalRow ? originalRow[9] : '')),
+        entry.penangguhan !== undefined ? (entry.penangguhan || '') : (isNew ? '' : (originalRow ? originalRow[9] : '')),
         entry.catatan !== undefined ? (entry.catatan || '') : (isNew ? '' : (originalRow ? originalRow[10] : '')),
         isNew ? '' : (originalRow ? originalRow[11] : ''),
         isNew ? '' : (originalRow ? originalRow[12] : ''),
@@ -1244,14 +1254,20 @@ function apiSimpanRPH(payloadJson, sesi) {
       ];
 
       if (isNew) {
-        sheet.appendRow(rowData);
-        var newRowNum = sheet.getLastRow();
-        idMap[rphId] = newRowNum;
+        // Guna penulisan julat eksplisit (setValues) bukannya appendRow supaya kalis pepijat Filter aktif Google Sheets
+        var targetRowNum = nextAppendRow;
+        if (targetRowNum > sheet.getMaxRows()) {
+          sheet.insertRowsAfter(sheet.getMaxRows(), Math.max(10, targetRowNum - sheet.getMaxRows()));
+        }
+        sheet.getRange(targetRowNum, 1, 1, rowData.length).setValues([rowData]);
+        data[targetRowNum - 1] = rowData;
+        nextAppendRow = targetRowNum + 1;
+        idMap[rphId] = targetRowNum;
         if (entryCompKey) {
           compositeMap[entryCompKey] = {
-            rowNum: newRowNum,
+            rowNum: targetRowNum,
             rphId: rphId,
-            rowIndex: newRowNum - 1,
+            rowIndex: targetRowNum - 1,
             duplicateRowNums: []
           };
         }
@@ -1264,6 +1280,10 @@ function apiSimpanRPH(payloadJson, sesi) {
           sheet.getRange(matchedRowNum, 1, 1, rowData.length).setValues([rowData]);
           data[matchedRowNum - 1] = rowData;
         }
+      }
+
+      if (rphId) {
+        writtenActiveIds.push(rphId);
       }
 
       savedResults.push({
@@ -1334,8 +1354,32 @@ function apiSimpanRPH(payloadJson, sesi) {
         addDateToAffectedWeeks(dVal);
       });
 
-      // Kemaskini UserCache bagi setiap minggu terlibat
+      // Kemaskini UserCache bagi setiap minggu terlibat (hanya jika semua entri aktif disahkan wujud dalam sheet)
       var freshSheetData = sheet.getDataRange().getValues().slice(1);
+      if (writtenActiveIds.length > 0) {
+        var freshIdSet = {};
+        freshSheetData.forEach(function (r) {
+          var rid = String(r[0] || '').trim();
+          if (rid) freshIdSet[rid] = true;
+        });
+        var missingIds = writtenActiveIds.filter(function (id) {
+          return !freshIdSet[id];
+        });
+        if (missingIds.length > 0) {
+          Logger.log(
+            'ERROR: apiSimpanRPH post-write verification failed for sesi ' +
+              targetSesi +
+              ' missingIds=' +
+              JSON.stringify(missingIds)
+          );
+          return {
+            success: false,
+            sesi: targetSesi,
+            message: 'Pengesahan penulisan ke Google Sheet gagal. Data cache dikekalkan untuk cubaan semula.',
+          };
+        }
+      }
+
       affectedWeeks.forEach(function (wVal) {
         var weekObj = allWeeks.find(function (w) { return w.value === wVal; });
         if (!weekObj) return;
@@ -1368,7 +1412,7 @@ function apiSimpanRPH(payloadJson, sesi) {
             masa: r[6],
             bahasa: r[7],
             rph: r[8],
-            refleksi: r[9],
+            penangguhan: r[9],
             catatan: r[10],
             tarikh_hantar: r[11] instanceof Date ? formatDateYMD(r[11]) : r[11],
             verified: !!r[12],
@@ -1392,6 +1436,7 @@ function apiSimpanRPH(payloadJson, sesi) {
       affectedWeeks: affectedWeeks,
     };
   } catch (e) {
+    Logger.log('ERROR in apiSimpanRPH (sesi=' + sesi + '): ' + e.toString());
     return { success: false, message: 'Ralat Simpan: ' + e.message };
   } finally {
     if (locked) {
@@ -1583,6 +1628,153 @@ function uploadRphImageAsOwner_(payloadInput, actorUserInfo, sesi) {
       fileId: file.getId(),
     },
   };
+}
+
+/**
+ * Muat naik fail dokumentasi (PDF/DOCX atau imej JPG/PNG) ke folder persendirian guru
+ * dengan nama asal fail dan perkongsian terbuka (ANYONE_WITH_LINK / VIEW).
+ */
+function uploadRphDocFileAsOwner_(payloadInput, actorUserInfo, sesi) {
+  var payload = payloadInput;
+  if (typeof payloadInput === 'string') {
+    payload = JSON.parse(payloadInput || '{}');
+  }
+  payload = payload || {};
+
+  var targetSesi = resolveValidSesi_(sesi || payload.sesi || getActiveSesiForUser_());
+  assertSessionWritable_(targetSesi);
+
+  var kind = String(payload.kind || '').trim().toLowerCase(); // 'doc' | 'img'
+  var rawB64 = String(payload.fileBase64 || payload.base64 || '').trim();
+  var detectedMime = '';
+  var dataUrlMatch = rawB64.match(/^data:([^;]+);base64,(.+)$/);
+  if (dataUrlMatch) {
+    detectedMime = String(dataUrlMatch[1] || '').toLowerCase();
+    rawB64 = dataUrlMatch[2];
+  }
+
+  var inputFileName = String(payload.fileName || payload.filename || '').trim();
+  var extMatch = inputFileName.match(/\.([a-zA-Z0-9]+)$/);
+  var ext = extMatch ? extMatch[1].toLowerCase() : '';
+  var mimeType = String(payload.mimeType || detectedMime || '').toLowerCase();
+
+  if (!rawB64) {
+    return { success: false, message: 'Data fail dokumentasi tidak ditemui.' };
+  }
+
+  var allowedDocMime = {
+    'application/pdf': true,
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document': true,
+    'application/msword': true,
+  };
+  var allowedImgMime = {
+    'image/jpeg': true,
+    'image/jpg': true,
+    'image/png': true,
+  };
+
+  if (kind === 'doc') {
+    if (!allowedDocMime[mimeType]) {
+      if (ext === 'pdf') mimeType = 'application/pdf';
+      else if (ext === 'docx') mimeType = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+      else if (ext === 'doc') mimeType = 'application/msword';
+      else return { success: false, message: 'Format dokumen tidak disokong. Sila muat naik fail PDF atau DOCX sahaja.' };
+    }
+  } else if (kind === 'img') {
+    if (!allowedImgMime[mimeType]) {
+      if (ext === 'jpg' || ext === 'jpeg') mimeType = 'image/jpeg';
+      else if (ext === 'png') mimeType = 'image/png';
+      else return { success: false, message: 'Format imej tidak disokong. Sila muat naik fail JPG atau PNG sahaja.' };
+    }
+  } else {
+    return { success: false, message: 'Jenis fail dokumentasi tidak sah.' };
+  }
+
+  var actorCtx = getRphSelfServiceActorContext_(actorUserInfo, targetSesi);
+  if (!actorCtx.folderId) {
+    return {
+      success: false,
+      message: 'Folder RPH guru bagi sesi ' + targetSesi + ' tidak dijumpai. Sila hubungi pentadbir untuk semakan infrastruktur.',
+    };
+  }
+
+  var fileBytes;
+  try {
+    fileBytes = Utilities.base64Decode(rawB64);
+  } catch (decodeError) {
+    return { success: false, message: 'Data fail tidak sah.' };
+  }
+
+  if (!fileBytes || fileBytes.length === 0) {
+    return { success: false, message: 'Fail kosong tidak boleh dimuat naik.' };
+  }
+
+  var maxBytes = 15 * 1024 * 1024;
+  if (fileBytes.length > maxBytes) {
+    return { success: false, message: 'Saiz fail terlalu besar. Maksimum 15MB.' };
+  }
+
+  var finalFileName = inputFileName || (kind === 'doc' ? 'dokumentasi.pdf' : 'dokumentasi.jpg');
+  var blob = Utilities.newBlob(fileBytes, mimeType, finalFileName);
+
+  var folder;
+  try {
+    folder = DriveApp.getFolderById(actorCtx.folderId);
+  } catch (folderErr) {
+    Logger.log('uploadRphDocFileAsOwner_: Failed get folder for ' + actorCtx.email + ': ' + folderErr.toString());
+    return { success: false, message: 'Folder persendirian guru tidak boleh diakses.' };
+  }
+
+  var file = folder.createFile(blob);
+  file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  var fileId = file.getId();
+
+  return {
+    success: true,
+    sesi: targetSesi,
+    message: 'Fail dokumentasi berjaya dimuat naik.',
+    data: {
+      fileId: fileId,
+      fileName: file.getName(),
+      kind: kind,
+      url: 'https://drive.google.com/file/d/' + fileId + '/view',
+    },
+  };
+}
+
+/**
+ * Padam fail dokumentasi daripada folder persendirian guru ke Google Drive Trash.
+ */
+function deleteRphDocFileAsOwner_(fileId, actorUserInfo, sesi) {
+  var id = String(fileId || '').trim();
+  if (!id || !/^[a-zA-Z0-9_-]{15,}$/.test(id)) {
+    return { success: false, message: 'ID fail dokumentasi tidak sah.' };
+  }
+
+  var targetSesi = resolveValidSesi_(sesi || getActiveSesiForUser_());
+  assertSessionWritable_(targetSesi);
+
+  var actorCtx = getRphSelfServiceActorContext_(actorUserInfo, targetSesi);
+  if (!actorCtx.folderId) {
+    return { success: false, message: 'Folder persendirian guru tidak dijumpai.' };
+  }
+
+  try {
+    var file = DriveApp.getFileById(id);
+    if (!isFileInTeacherFolder_(file, actorCtx.folderId)) {
+      return { success: false, message: 'Akses padam fail tidak dibenarkan untuk pengguna ini.' };
+    }
+    file.setTrashed(true);
+    return {
+      success: true,
+      sesi: targetSesi,
+      fileId: id,
+      message: 'Fail dokumentasi berjaya dipindahkan ke Google Drive Trash.',
+    };
+  } catch (error) {
+    Logger.log('deleteRphDocFileAsOwner_ error: ' + error.toString());
+    return { success: false, message: 'Gagal memadam fail dokumentasi: ' + error.message };
+  }
 }
 
 function getRphImageDataUrlAsOwner_(fileId, actorUserInfo, sesi) {
@@ -1797,6 +1989,69 @@ function apiGetRphImageDataUrl(fileId, sesi) {
   } catch (error) {
     Logger.log('apiGetRphImageDataUrl error: ' + error.toString());
     return { success: false, message: 'Gagal memproses imej item RPH.' };
+  }
+}
+
+/**
+ * API: Muat naik fail dokumentasi (PDF/DOCX atau JPG/PNG) bagi Catatan Tiada RPH / Penangguhan PdPc
+ */
+function apiUploadRphDocFile(payloadJson, sesi) {
+  try {
+    var payload = JSON.parse(payloadJson || '{}');
+    var targetSesi = getActiveSesiForUser_(sesi || payload.sesi);
+    assertSessionWritable_(targetSesi);
+    payload.sesi = targetSesi;
+
+    var relayResponse = apiRelayOwnerOperation(
+      JSON.stringify({
+        operation: 'UPLOAD_RPH_DOC_SELF_SERVICE',
+        payload: payload,
+      }),
+    );
+
+    if (!relayResponse || relayResponse.success !== true) {
+      return {
+        success: false,
+        message: (relayResponse && relayResponse.error) || 'Owner relay gagal memuat naik fail dokumentasi.',
+      };
+    }
+
+    return relayResponse.data || { success: false, message: 'Respons owner relay tidak sah.' };
+  } catch (error) {
+    Logger.log('apiUploadRphDocFile error: ' + error.toString());
+    return { success: false, message: 'Ralat: ' + error.message };
+  }
+}
+
+/**
+ * API: Padam fail dokumentasi daripada folder persendirian guru ke Google Drive Trash
+ */
+function apiDeleteRphDocFile(fileId, sesi) {
+  try {
+    var targetSesi = getActiveSesiForUser_(sesi);
+    assertSessionWritable_(targetSesi);
+
+    var relayResponse = apiRelayOwnerOperation(
+      JSON.stringify({
+        operation: 'DELETE_RPH_DOC_SELF_SERVICE',
+        payload: {
+          sesi: targetSesi,
+          fileId: fileId,
+        },
+      }),
+    );
+
+    if (!relayResponse || relayResponse.success !== true) {
+      return {
+        success: false,
+        message: (relayResponse && relayResponse.error) || 'Owner relay gagal memadam fail dokumentasi.',
+      };
+    }
+
+    return relayResponse.data || { success: false, message: 'Respons owner relay tidak sah.' };
+  } catch (error) {
+    Logger.log('apiDeleteRphDocFile error: ' + error.toString());
+    return { success: false, message: 'Ralat: ' + error.message };
   }
 }
 

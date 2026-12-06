@@ -2783,6 +2783,7 @@
               ...state,
               activeSesi: nextSesi,
               sesiSemasa: d.sesiSemasa || state.sesiSemasa,
+              senaraiSesi: Array.isArray(d.senaraiSesi) && d.senaraiSesi.length > 0 ? d.senaraiSesi : state.senaraiSesi,
               sesiMetaMap: d.sesiMetaMap || state.sesiMetaMap,
               tetapanSesi: d.tetapanSesi || state.tetapanSesi,
               sesiSwitching: false,

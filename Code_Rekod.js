@@ -466,7 +466,7 @@ function apiGetRekodRPHData(sesi) {
               masa: r[6],
               bahasa: r[7],
               rph: r[8],
-              refleksi: r[9],
+              penangguhan: r[9],
               catatan: r[10],
               tarikh_hantar: r[11] instanceof Date ? r[11].toISOString() : (r[11] ? String(r[11]) : ''),
               verified: !!r[12],
@@ -518,7 +518,7 @@ function apiGetRekodRPHData(sesi) {
           verified: isVerified === true,
           emel_pengesah: String(verifierEmail || ''),
           nama_pengesah: String(verifierName || ''),
-          refleksi: String(entry.refleksi || ''),
+          penangguhan: String(entry.penangguhan || ''),
           content: content,
           catatan: String(entry.catatan || ''),
         };
@@ -546,6 +546,7 @@ function apiGetRekodRPHData(sesi) {
         success: true,
         sesi: targetSesi,
         sessionMeta: sessionMeta,
+        timingMeta: sessionMeta,
         weeks: filteredWeeks,
         currentWeek: currentWeekVal,
         rphData: rphByWeek,
@@ -570,6 +571,7 @@ function apiGetRekodRPHData(sesi) {
         success: false,
         sesi: targetSesi,
         sessionMeta: sessionMeta,
+        timingMeta: sessionMeta,
         weeks: filteredWeeks,
         currentWeek: currentWeekVal,
         rphData: {}, // Return empty rphData if serialization fails
@@ -743,7 +745,7 @@ function findOrphanedRphEntries_(sheetRPH, sheetJadual, teacherEmail) {
 
         var entryDateYMD = formatDateYMD(entryDate);
         var rphContent = String(row[8] || '');
-        var refleksi = String(row[9] || '');
+        var penangguhan = String(row[9] || '');
         var catatan = String(row[10] || '');
 
         var content = [];
@@ -771,10 +773,10 @@ function findOrphanedRphEntries_(sheetRPH, sheetJadual, teacherEmail) {
           bahasa: String(row[7] || ''),
           language: String(row[7] || ''),
           rphPreview: rphContent.substring(0, 150),
-          refleksiPreview: refleksi.substring(0, 150),
-          hasContent: !!(rphContent.trim() || refleksi.trim()),
+          penangguhanPreview: penangguhan.substring(0, 150),
+          hasContent: !!(rphContent.trim() || penangguhan.trim() || catatan.trim()),
           content: content,
-          refleksi: refleksi,
+          penangguhan: penangguhan,
           catatan: catatan,
           status: 'SELESAI',
           verified: isVerified,
@@ -1275,7 +1277,7 @@ function apiDeleteRphEntry(payloadJson, sesi) {
               masa: r[6],
               bahasa: r[7],
               rph: r[8],
-              refleksi: r[9],
+              penangguhan: r[9],
               catatan: r[10],
               tarikh_hantar: r[11] instanceof Date ? r[11].toISOString() : (r[11] ? String(r[11]) : ''),
               verified: !!r[12],
@@ -1841,7 +1843,7 @@ function enrichRphListWithContent_(rphList, teacherEmail, sesi) {
               rph.rph = markdown;
             }
             if (!rph.language && rowValues[7]) rph.language = String(rowValues[7]).trim();
-            if (!rph.refleksi && rowValues[9]) rph.refleksi = String(rowValues[9]).trim();
+            if (!rph.penangguhan && rowValues[9]) rph.penangguhan = String(rowValues[9]).trim();
             if (!rph.catatan && rowValues[10]) rph.catatan = String(rowValues[10]).trim();
             enriched = true;
           }
@@ -1897,9 +1899,9 @@ function enrichRphListWithContent_(rphList, teacherEmail, sesi) {
                 rph.rph = md;
               }
               if (!rph.language && tRow[7]) rph.language = String(tRow[7]).trim();
-              if (!rph.refleksi && tRow[9]) rph.refleksi = String(tRow[9]).trim();
-              if (!rph.catatan && tRow[10]) rph.catatan = String(tRow[10]).trim();
             }
+            if (!rph.penangguhan && tRow[9]) rph.penangguhan = String(tRow[9]).trim();
+            if (!rph.catatan && tRow[10]) rph.catatan = String(tRow[10]).trim();
           } else {
             stillNeedingSearch.push(rph);
           }
@@ -1943,9 +1945,9 @@ function enrichRphListWithContent_(rphList, teacherEmail, sesi) {
               rph.rph = md;
             }
             if (!rph.language && cRow[7]) rph.language = String(cRow[7]).trim();
-            if (!rph.refleksi && cRow[9]) rph.refleksi = String(cRow[9]).trim();
-            if (!rph.catatan && cRow[10]) rph.catatan = String(cRow[10]).trim();
           }
+          if (!rph.penangguhan && cRow[9]) rph.penangguhan = String(cRow[9]).trim();
+          if (!rph.catatan && cRow[10]) rph.catatan = String(cRow[10]).trim();
         }
       });
     } catch (scanErr) {
@@ -2100,9 +2102,43 @@ function createRphDoc(teacherEmail, weekLabel, weekDateRange, teacherName, rphLi
         }
 
         if (!processed) {
-          body.appendParagraph('Tiada kandungan PdPc yang dapat dipaparkan untuk sesi ini.');
-          if (DEBUG_LOGS_ENABLED) {
-            Logger.log('createRphDoc: Data RPH tidak lengkap: ' + JSON.stringify(rph));
+          var noteLabel = '';
+          var rawNote = '';
+          if (rph.penangguhan && String(rph.penangguhan).trim()) {
+            noteLabel = 'Penangguhan PdPc: ';
+            rawNote = String(rph.penangguhan).trim();
+          } else if (rph.catatan && String(rph.catatan).trim()) {
+            noteLabel = 'Catatan Tiada RPH: ';
+            rawNote = String(rph.catatan).trim();
+          }
+
+          if (rawNote) {
+            var docLinks = [];
+            var cleanNoteText = rawNote
+              .replace(/\[(DOC|IMG):([a-zA-Z0-9_-]{15,})(?:\|([^\]]*))?\]/g, function (_, kind, fid, fname) {
+                docLinks.push({
+                  kind: kind,
+                  id: fid,
+                  name: (fname || (kind === 'DOC' ? 'Dokumen' : 'Imej')).trim(),
+                  url: 'https://drive.google.com/file/d/' + fid + '/view',
+                });
+                return '';
+              })
+              .replace(/\s{2,}/g, ' ')
+              .trim();
+            var notePara = body.appendParagraph(noteLabel + (cleanNoteText || '-'));
+            notePara.setAttributes(style);
+            docLinks.forEach(function (lnk) {
+              var linkPara = body.appendParagraph(
+                (lnk.kind === 'DOC' ? 'Dokumen: ' : 'Imej: ') + lnk.name + ' (' + lnk.url + ')',
+              );
+              linkPara.setAttributes(style);
+            });
+          } else {
+            body.appendParagraph('Tiada kandungan PdPc yang dapat dipaparkan untuk sesi ini.');
+            if (DEBUG_LOGS_ENABLED) {
+              Logger.log('createRphDoc: Data RPH tidak lengkap: ' + JSON.stringify(rph));
+            }
           }
         }
 

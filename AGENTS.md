@@ -138,8 +138,13 @@ Jalankan semakan berikut selepas sebarang suntingan kod:
    - Tiada tarikh persekolahan `'2026-` terkod keras (kecuali penanda versi `CACHE_KEY_MIGRATION_VERSION` dalam `Code.js`).
    - Pastikan tiada `getActiveSpreadsheet(` baharu ditambah untuk logik sesi.
 
-### 6.2 Aliran Deployment GAS
-1. `clasp push` (atau jalankan `deploy-ustaz.ps1`).
-2. Pastikan deployment UI (`USER_ACCESSING`) dan Owner Relay (`USER_DEPLOYING`, `ANYONE_ANONYMOUS`) dikemas kini dan nilai `B10` (`deployment_id`), `B11` (`webapp_url`), `B12` (`owner_relay_url`) dalam `TetapanAsas` adalah tepat.
-3. Jalankan `Pasca Redeploy: Sync & Refresh` (menu Sheet Sistem `nizom RPH Admin`) atau `Pasca Redeploy Penuh` (tab `Diagnostik` dalam `RPH_Urusnizom.html`).
-4. Semak kesihatan relay (`runOwnerRelayStatusCheck()`), imbas `SenaraiGSGuru` (`apiScanSenaraiGSGuru`) bagi sesi aktif, dan segarkan cache pengguna (`runRefreshAllUserCachesAsAdmin()`).
+### 6.2 Aliran Deployment GAS & Semakan Langsung (`/browser-bridge`)
+1. **Pilih kaedah push `clasp` mengikut skop perubahan**:
+   - **Tanpa redeployment** (semakan `/dev` HEAD sahaja): jalankan `clasp --user ustaz push --force`.
+   - **Memerlukan redeployment** (mengemas kini versi `/exec` produksi & Owner Relay): jalankan skrip [deploy-ustaz.ps1](deploy-ustaz.ps1).
+2. **Semakan langsung dengan `/browser-bridge`**:
+   - Uji dan sahkan perubahan UI/API secara langsung pada URL DEV: `https://script.google.com/a/moe-dl.edu.my/macros/s/AKfycbxCfF-mqqwwfkkc09gb2dTtt54m4HAPokLqwUIuVnM/dev` (cth. `?page=entri`, `?page=rekod`, `?page=panitia`, `?page=urusnizom`).
+   - Elakkan `sheet.appendRow(...)` untuk menulis rekod data ke tabsheet sedia ada yang mungkin mempunyai Filter aktif (`hasFilter=true`); gunakan penulisan julat eksplisit `sheet.getRange(targetRow, 1, 1, rowData.length).setValues([rowData])` dengan `insertRowsAfter` jika perlu.
+3. Pastikan deployment UI (`USER_ACCESSING`) dan Owner Relay (`USER_DEPLOYING`, `ANYONE_ANONYMOUS`) dikemas kini dan nilai `B10` (`deployment_id`), `B11` (`webapp_url`), `B12` (`owner_relay_url`) dalam `TetapanAsas` adalah tepat.
+4. Jalankan `Pasca Redeploy: Sync & Refresh` (menu Sheet Sistem `nizom RPH Admin`) atau `Pasca Redeploy Penuh` (tab `Diagnostik` dalam `RPH_Urusnizom.html`).
+5. Semak kesihatan relay (`runOwnerRelayStatusCheck()`), imbas `SenaraiGSGuru` (`apiScanSenaraiGSGuru`) bagi sesi aktif, dan segarkan cache pengguna (`runRefreshAllUserCachesAsAdmin()`).
