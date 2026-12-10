@@ -1057,9 +1057,23 @@ function validateOwnerRelayAccess_(userInfo, operation) {
     case 'PANITIA_GET_RPT':
     case 'PANITIA_SAVE_RPT':
     case 'PANITIA_COPY_RPT':
+    case 'GET_KELAS_MURID_MAP_FOR_PBD':
+    case 'GET_KELAS_MURID_DATA':
+      break;
+    case 'SAVE_ARAS_KELAS':
+    case 'ADD_STUDENTS_BATCH':
+    case 'UPDATE_STUDENT_INFO':
+    case 'DELETE_STUDENT_RECORD':
+    case 'MOVE_STUDENTS_CLASS':
+    case 'SAVE_CLASS_TEACHER':
+    case 'DELETE_EMPTY_CLASS':
+      if (userInfo.ia_pelawat && !(userInfo.ia_pentadbir_sekolah || userInfo.ia_pengurus_nizom)) {
+        throw new Error('Akses Ditolak. Akaun pelawat tidak dibenarkan mengubah data murid atau kelas.');
+      }
       break;
     case 'PANITIA_RENAME_SUBJECT':
     case 'PANITIA_DELETE_SUBJECT':
+    case 'PANITIA_SET_SUBJECT_ACTIVE_STATUS':
       if (!(userInfo.ia_pentadbir_sekolah || userInfo.ia_pengurus_nizom)) {
         throw new Error('Akses Ditolak. Hanya Pentadbir Sekolah atau Pengurus nizom dibenarkan.');
       }
@@ -1093,6 +1107,9 @@ function validateOwnerRelayAccess_(userInfo, operation) {
     case 'MANUAL_SYNC_RPH_FOR_TEACHER':
     case 'MANUAL_SYNC_ALL_JADUAL':
     case 'MANUAL_SYNC_ALL_RPH':
+    case 'ADMIN_ADD_CLASS':
+    case 'ADMIN_UPDATE_CLASS':
+    case 'ADMIN_DELETE_CLASS':
       if (!isPengurus) {
         throw new Error('Akses Ditolak. Hanya Pengurus nizom dibenarkan.');
       }
@@ -2613,6 +2630,7 @@ function getSchoolSettingsAsOwner_() {
   return {
     nama_sekolah: sysInfo.nama_sekolah || '',
     emel_sekolah: sysInfo.emel_sekolah || '',
+    aras_kelas: String(sysInfo.aras_kelas || '').trim() === 'Tahun' ? 'Tahun' : 'Tingkatan',
     id_logo_sekolah: logoId,
     senarai_sesi: sysInfo.senarai_sesi || [],
     senarai_sesi_str: sysInfo.senarai_sesi_str || '',
@@ -2879,27 +2897,131 @@ function updateTeacherAsOwner_(payload) {
 }
 
 function hydrateSesiCacheAsOwner_(payload) {
-  var targetSesi = resolveValidSesi_(payload && payload.sesi);
-  var baseKey = String((payload && payload.cacheKey) || '').trim();
-  var data = null;
+  var p = payload && typeof payload === 'object' ? payload : {};
+  var targetSesi = resolveValidSesi_(p.sesi);
+  var baseKey = String(p.cacheKey || CACHE_KEY_CALENDAR_WEEKS).trim();
+  var warmAll = p.warmAll !== false;
+  var forceRefresh = p.forceRefresh === true;
 
-  if (baseKey === CACHE_KEY_CALENDAR_WEEKS) {
-    data = generateCalendarWeeks(true, targetSesi);
-    sessionCacheSet_(CACHE_KEY_CALENDAR_WEEKS, targetSesi, data, CACHE_TTL_SECONDS);
-  } else if (baseKey === CACHE_KEY_REPLACEMENT_DAYS) {
-    data = loadReplacementDaysFromSheet(targetSesi);
-    sessionCacheSet_(CACHE_KEY_REPLACEMENT_DAYS, targetSesi, data, CACHE_TTL_SECONDS);
-  } else if (baseKey === CACHE_KEY_CUTI_LIST) {
-    data = getCutiListAsOwner_(targetSesi);
-    sessionCacheSet_(CACHE_KEY_CUTI_LIST, targetSesi, data, CACHE_TTL_SECONDS);
-  } else if (baseKey === CACHE_KEY_CLASS_LIST) {
-    data = loadClassListFromSheet(targetSesi);
-    sessionCacheSet_(CACHE_KEY_CLASS_LIST, targetSesi, data, CACHE_TTL_SECONDS);
-  } else if (baseKey === CACHE_KEY_SESI_INFO_PREFIX) {
-    data = loadSessionInfoFromSheet_(targetSesi);
-    robustCacheSet(CACHE_KEY_SESI_INFO_PREFIX + targetSesi, data, CACHE_TTL_SECONDS);
+  var scriptCache = CacheService.getScriptCache();
+  var readCachedKey = function (k) {
+    try {
+      var fullKey = k === CACHE_KEY_SESI_INFO_PREFIX ? CACHE_KEY_SESI_INFO_PREFIX + targetSesi : getSessionCacheKey_(k, targetSesi);
+      var raw = scriptCache.get(fullKey);
+      if (!raw) return null;
+      var parsed = JSON.parse(raw);
+      if (typeof isSessionCacheDataEmpty_ === 'function' && isSessionCacheDataEmpty_(k, parsed)) {
+        return null;
+      }
+      return parsed;
+    } catch (e) {
+      return null;
+    }
+  };
+
+  // Laluan pantas: jika pengguna lain baru sahaja memperbaharui cache ini, pulangkan terus tanpa buka Sheet
+  if (!forceRefresh && baseKey !== 'ALL') {
+    var existingFast = readCachedKey(baseKey);
+    if (existingFast !== null) {
+      return existingFast;
+    }
   }
-  return data;
+
+  var lock = null;
+  var hasLock = false;
+  try {
+    lock = LockService.getScriptLock();
+    hasLock = lock.tryLock(4000);
+  } catch (lockErr) {
+    hasLock = false;
+  }
+
+  try {
+    // Double-check selepas memperoleh lock (elak kerja bertindih jika beberapa guru masuk sesi sama serentak)
+    if (!forceRefresh && baseKey !== 'ALL') {
+      var existingAfterLock = readCachedKey(baseKey);
+      if (existingAfterLock !== null) {
+        return existingAfterLock;
+      }
+    }
+
+    var results = {};
+
+    // 1. TetapanSesi (perlu di-hydrate dahulu kerana generateCalendarWeeks bergantung pada hari_cuti_minggu)
+    if (warmAll || baseKey === CACHE_KEY_SESI_INFO_PREFIX || baseKey === CACHE_KEY_CALENDAR_WEEKS) {
+      try {
+        var sesiInfo = loadSessionInfoFromSheet_(targetSesi);
+        if (sesiInfo) {
+          __MEM_SESI_INFO__[targetSesi] = sesiInfo;
+          robustCacheSet(CACHE_KEY_SESI_INFO_PREFIX + targetSesi, sesiInfo, CACHE_TTL_SECONDS);
+          results[CACHE_KEY_SESI_INFO_PREFIX] = sesiInfo;
+        }
+      } catch (siErr) {
+        Logger.log('hydrateSesiCacheAsOwner_ TetapanSesi warning (' + targetSesi + '): ' + siErr.toString());
+      }
+    }
+
+    // 2. Kalendar minggu penuh (authoritative)
+    if (warmAll || baseKey === CACHE_KEY_CALENDAR_WEEKS) {
+      try {
+        var weeks = generateCalendarWeeks(true, targetSesi) || [];
+        if (weeks.length > 0) {
+          sessionCacheSet_(CACHE_KEY_CALENDAR_WEEKS, targetSesi, weeks, CACHE_TTL_SECONDS);
+        }
+        results[CACHE_KEY_CALENDAR_WEEKS] = weeks;
+      } catch (wkErr) {
+        Logger.log('hydrateSesiCacheAsOwner_ CalendarWeeks warning (' + targetSesi + '): ' + wkErr.toString());
+        results[CACHE_KEY_CALENDAR_WEEKS] = [];
+      }
+    }
+
+    // 3. Hari ganti
+    if (warmAll || baseKey === CACHE_KEY_REPLACEMENT_DAYS) {
+      try {
+        var repDays = loadReplacementDaysFromSheet(targetSesi) || [];
+        sessionCacheSet_(CACHE_KEY_REPLACEMENT_DAYS, targetSesi, repDays, CACHE_TTL_SECONDS);
+        results[CACHE_KEY_REPLACEMENT_DAYS] = repDays;
+      } catch (repErr) {
+        Logger.log('hydrateSesiCacheAsOwner_ ReplacementDays warning (' + targetSesi + '): ' + repErr.toString());
+        results[CACHE_KEY_REPLACEMENT_DAYS] = [];
+      }
+    }
+
+    // 4. Senarai cuti
+    if (warmAll || baseKey === CACHE_KEY_CUTI_LIST) {
+      try {
+        var cutiList = getCutiListAsOwner_(targetSesi) || [];
+        sessionCacheSet_(CACHE_KEY_CUTI_LIST, targetSesi, cutiList, CACHE_TTL_SECONDS);
+        results[CACHE_KEY_CUTI_LIST] = cutiList;
+      } catch (cutiErr) {
+        Logger.log('hydrateSesiCacheAsOwner_ CutiList warning (' + targetSesi + '): ' + cutiErr.toString());
+        results[CACHE_KEY_CUTI_LIST] = [];
+      }
+    }
+
+    // 5. Senarai kelas
+    if (warmAll || baseKey === CACHE_KEY_CLASS_LIST) {
+      try {
+        var classList = loadClassListFromSheet(targetSesi) || [];
+        sessionCacheSet_(CACHE_KEY_CLASS_LIST, targetSesi, classList, CACHE_TTL_SECONDS);
+        results[CACHE_KEY_CLASS_LIST] = classList;
+      } catch (clsErr) {
+        Logger.log('hydrateSesiCacheAsOwner_ ClassList warning (' + targetSesi + '): ' + clsErr.toString());
+        results[CACHE_KEY_CLASS_LIST] = [];
+      }
+    }
+
+    if (baseKey === 'ALL') {
+      return results;
+    }
+    return results[baseKey] !== undefined ? results[baseKey] : null;
+  } finally {
+    if (hasLock && lock) {
+      try {
+        lock.releaseLock();
+      } catch (relErr) {}
+    }
+  }
 }
 
 function dispatchOwnerRelayOperation_(operation, payload, tokenPayload) {
@@ -3145,6 +3267,8 @@ function dispatchOwnerRelayOperation_(operation, payload, tokenPayload) {
       return { success: true, data: panitiaRenameSubjectAsOwner_(p, tokenPayload.user), error: null };
     case 'PANITIA_DELETE_SUBJECT':
       return { success: true, data: panitiaDeleteSubjectAsOwner_(p, tokenPayload.user), error: null };
+    case 'PANITIA_SET_SUBJECT_ACTIVE_STATUS':
+      return { success: true, data: panitiaSetSubjectActiveStatusAsOwner_(p, tokenPayload.user), error: null };
     case 'PANITIA_SAVE_FORM_CONFIG':
       return { success: true, data: panitiaSaveFormConfigAsOwner_(p, tokenPayload.user), error: null };
     case 'PANITIA_LIST_PERKARA_FILES':
@@ -3171,6 +3295,30 @@ function dispatchOwnerRelayOperation_(operation, payload, tokenPayload) {
       return { success: true, data: panitiaCopyRptFromSessionAsOwner_(p, tokenPayload.user), error: null };
     case 'GET_TEACHER_RPH_CONTEXT':
       return { success: true, data: getTeacherRphContextAsOwner_(p, tokenPayload.user), error: null };
+    case 'GET_KELAS_MURID_DATA':
+      return { success: true, data: getKelasMuridDataAsOwner_(p), error: null };
+    case 'GET_KELAS_MURID_MAP_FOR_PBD':
+      return { success: true, data: getKelasMuridMapAsOwner_(p), error: null };
+    case 'SAVE_ARAS_KELAS':
+      return { success: true, data: saveArasKelasAsOwner_(p), error: null };
+    case 'ADD_STUDENTS_BATCH':
+      return { success: true, data: addStudentsBatchAsOwner_(p), error: null };
+    case 'UPDATE_STUDENT_INFO':
+      return { success: true, data: updateStudentInfoAsOwner_(p), error: null };
+    case 'DELETE_STUDENT_RECORD':
+      return { success: true, data: deleteStudentAsOwner_(p), error: null };
+    case 'MOVE_STUDENTS_CLASS':
+      return { success: true, data: moveStudentsClassAsOwner_(p), error: null };
+    case 'SAVE_CLASS_TEACHER':
+      return { success: true, data: saveClassTeacherAsOwner_(p), error: null };
+    case 'DELETE_EMPTY_CLASS':
+      return { success: true, data: deleteEmptyClassAsOwner_(p), error: null };
+    case 'ADMIN_ADD_CLASS':
+      return { success: true, data: adminAddClassAsOwner_(p), error: null };
+    case 'ADMIN_UPDATE_CLASS':
+      return { success: true, data: adminUpdateClassAsOwner_(p), error: null };
+    case 'ADMIN_DELETE_CLASS':
+      return { success: true, data: deleteEmptyClassAsOwner_(p), error: null };
     default:
       throw new Error('Operasi owner relay tidak dikenali: ' + operation);
   }
@@ -3378,7 +3526,13 @@ function doPost(e) {
     // 2. Jika bukan webhook perakam, proses sebagai operasi owner relay standard
     var operation = String(body.operation || '').trim();
     var tokenPayload = consumeOwnerRelayToken_(body.token, operation);
-    var result = dispatchOwnerRelayOperation_(operation, body.payload || {}, tokenPayload);
+    __IN_OWNER_RELAY_EXEC__ = true;
+    var result;
+    try {
+      result = dispatchOwnerRelayOperation_(operation, body.payload || {}, tokenPayload);
+    } finally {
+      __IN_OWNER_RELAY_EXEC__ = false;
+    }
     return ContentService.createTextOutput(JSON.stringify(result)).setMimeType(ContentService.MimeType.JSON);
   } catch (error) {
     return ContentService.createTextOutput(

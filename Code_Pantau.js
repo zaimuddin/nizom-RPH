@@ -1372,10 +1372,14 @@ function buildPemantauanCardsAsOwner_(weekValue, clientVersion, needWeeksData, c
   if (dynamicSubjects.length === 0) {
     var sheetMP = getSheetMataPelajaran();
     if (sheetMP) {
+      var isSesiArchived = typeof isSessionArchived_ === 'function' ? isSessionArchived_(targetSesi) : false;
       var dataMP = sheetMP.getDataRange().getValues().slice(1);
       var seenS = {};
       var seenF = {};
       dataMP.forEach(function (row) {
+        if (!isSesiArchived && typeof isMataPelajaranRowActive_ === 'function' && !isMataPelajaranRowActive_(row[6])) {
+          return;
+        }
         var s = String(row[1] || '').trim();
         var f = String(row[2] || '').trim();
         if (s && !seenS[s]) { seenS[s] = true; dynamicSubjects.push(s); }
@@ -1686,6 +1690,7 @@ function buildPemantauanDataAsOwner_(weekValue, needWeeksData, clientWeeksCount,
   var forceReturnWeeks = !weeks || weeks.length === 0 || (needWeeksData === false && !clientHasWeeks);
 
   var sheetMP = getSheetMataPelajaran();
+  var isSesiArchived = typeof isSessionArchived_ === 'function' ? isSessionArchived_(targetSesi) : false;
   var dataMP = sheetMP.getDataRange().getValues().slice(1);
   var dynamicSubjects = [];
   var dynamicForms = [];
@@ -1693,6 +1698,9 @@ function buildPemantauanDataAsOwner_(weekValue, needWeeksData, clientWeeksCount,
   var seenF = {};
 
   dataMP.forEach(function (row) {
+    if (!isSesiArchived && typeof isMataPelajaranRowActive_ === 'function' && !isMataPelajaranRowActive_(row[6])) {
+      return;
+    }
     var s = String(row[1] || '').trim();
     var f = String(row[2] || '').trim();
     if (s && !seenS[s]) {

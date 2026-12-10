@@ -2502,7 +2502,7 @@ function appendRphObject(body, contentObj, language) {
     var key = item.key || '';
     var val = item.content || '';
 
-    var cleanKey = key.replace(/\s*:\s*$/, '').trim();
+    var cleanKey = key.replace(/\s*:\s*$/, '').replace(/\s*\[(SPr|SP|PBD)\]\s*$/i, '').trim();
 
     if (cleanKey.toLowerCase() === 'nama guru') return;
 
@@ -2521,7 +2521,7 @@ function appendRphObject(body, contentObj, language) {
     pHeader.setAttributes(cellStyle);
 
     if (key) {
-      var headerText = String(key);
+      var headerText = String(key).replace(/\s*\[(SPr|SP|PBD)\]\s*$/i, '').trim();
       if (!headerText.endsWith(':')) headerText += ':';
       pHeader.setText(headerText);
 
@@ -2572,6 +2572,10 @@ function appendRphObject(body, contentObj, language) {
 
         var isBullet = line.startsWith('-');
         var payload = isBullet ? line.substring(1).trim() : line;
+        if (/^[0-9a-f-]{8,}\|\d+\|\d+\|\d+\|\d+\|\d+\|\d+$/i.test(payload)) {
+          var pParts = payload.split('|');
+          payload = 'TP1: ' + pParts[1] + ' murid · TP2: ' + pParts[2] + ' murid · TP3: ' + pParts[3] + ' murid · TP4: ' + pParts[4] + ' murid · TP5: ' + pParts[5] + ' murid · TP6: ' + pParts[6] + ' murid';
+        }
         var imageFileId = extractRphImageFileIdFromText(payload);
 
         if (imageFileId) {
@@ -2749,7 +2753,7 @@ function appendRphTable(body, markdownText, language) {
 
     hasContent = true;
     var lines = section.split('\n');
-    var header = lines[0].trim();
+    var header = lines[0].replace(/\s*\[(SPr|SP|PBD)\]\s*$/i, '').trim();
     var contentLines = lines.slice(1);
 
     var cleanHeader = header
@@ -2796,6 +2800,10 @@ function appendRphTable(body, markdownText, language) {
 
       var isBullet = line.startsWith('-');
       var payload = isBullet ? line.substring(1).trim() : line;
+      if (/^[0-9a-f-]{8,}\|\d+\|\d+\|\d+\|\d+\|\d+\|\d+$/i.test(payload)) {
+        var pParts2 = payload.split('|');
+        payload = 'TP1: ' + pParts2[1] + ' murid · TP2: ' + pParts2[2] + ' murid · TP3: ' + pParts2[3] + ' murid · TP4: ' + pParts2[4] + ' murid · TP5: ' + pParts2[5] + ' murid · TP6: ' + pParts2[6] + ' murid';
+      }
       var imageFileId = extractRphImageFileIdFromText(payload);
 
       if (imageFileId) {

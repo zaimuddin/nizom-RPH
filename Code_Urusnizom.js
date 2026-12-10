@@ -97,9 +97,17 @@ function saveSchoolInfoAsOwner_(p) {
     fotoFolderId = ensureSystemSubfolder_('', 'FotoGuru');
   }
 
+  var arasKelasVal = String(
+    payload.aras_kelas !== undefined ? payload.aras_kelas : (currentKv.aras_kelas || 'Tingkatan'),
+  ).trim();
+  if (arasKelasVal !== 'Tingkatan' && arasKelasVal !== 'Tahun') {
+    arasKelasVal = 'Tingkatan';
+  }
+
   var updates = {
     nama_sekolah: String(payload.nama_sekolah || '').trim(),
     emel_sekolah: String(payload.emel_sekolah || '').trim(),
+    aras_kelas: arasKelasVal,
     id_logo_sekolah: currentLogoId,
     id_gdoc_templat_rph: templateId,
     id_folder_perkara_rph: perkaraFolderId,
@@ -112,6 +120,7 @@ function saveSchoolInfoAsOwner_(p) {
 
   return {
     message: 'Maklumat asas sistem berjaya disimpan.',
+    aras_kelas: arasKelasVal,
     id_gdoc_templat_rph: templateId,
     id_folder_perkara_rph: perkaraFolderId,
     id_folder_foto_guru: fotoFolderId,
@@ -513,7 +522,7 @@ function checkSessionEmptyForModify_(sesi, folderId, knownTeacherCount) {
   }
   try {
     var ss = getSessionSpreadsheet_(sesi);
-    var tabsToCheck = ['SenaraiGSGuru', 'RPH', 'JadualGuru'];
+    var tabsToCheck = ['SenaraiGSGuru', 'RPH', 'JadualGuru', 'PBD'];
     for (var i = 0; i < tabsToCheck.length; i++) {
       var sh = ss.getSheetByName(tabsToCheck[i]);
       if (sh && sh.getLastRow() > 1) {
@@ -709,13 +718,20 @@ function createSessionAsOwner_(payload) {
     ]);
 
     var shRpt = ss.insertSheet('RPT');
-    shRpt.appendRow(['id', 'id_mata_pelajaran', 'minggu', 'rpt', 'tarikh_suntingan', 'emel_penyunting']);
+    shRpt.getRange(1, 1, 1, 8).setValues([
+      ['id', 'id_mata_pelajaran', 'minggu', 'rpt', 'tarikh_suntingan', 'emel_penyunting', 'status_minggu', 'catatan_panitia'],
+    ]);
 
     var shKelas = ss.insertSheet('KelasMurid');
     shKelas.appendRow(['id', 'nama_kelas', 'nama_guru_kelas', 'murid_murid']);
 
     var shMurid = ss.insertSheet('Murid');
-    shMurid.appendRow(['tarikh_data', 'tingkatan_tahun', 'nama_murid', 'kelas', 'mykad', 'jantina']);
+    shMurid.appendRow(['tarikh_data', 'aktif', 'nama_murid', 'kelas', 'mykad', 'jantina']);
+
+    var shPbd = ss.insertSheet('PBD');
+    shPbd.getRange(1, 1, 1, 12).setValues([
+      ['id', 'emel_guru', 'tarikh', 'mata_pelajaran', 'kelas', 'standard_prestasi', 'TP1', 'TP2', 'TP3', 'TP4', 'TP5', 'TP6'],
+    ]);
 
     var defSheet = ss.getSheetByName('Sheet1');
     if (defSheet) ss.deleteSheet(defSheet);
@@ -1824,6 +1840,11 @@ function ensureTeacherInfrastructure(email, name, sesi) {
         'tarikh_pengesahan',
         'emel_pengesah',
         'pbd',
+      ]);
+
+      var pbdSheet = newSs.insertSheet('PBD');
+      pbdSheet.getRange(1, 1, 1, 12).setValues([
+        ['id', 'emel_guru', 'tarikh', 'mata_pelajaran', 'kelas', 'standard_prestasi', 'TP1', 'TP2', 'TP3', 'TP4', 'TP5', 'TP6'],
       ]);
     }
     teacherSheetId = teacherSheetFile.getId();

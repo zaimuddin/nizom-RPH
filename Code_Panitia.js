@@ -197,17 +197,28 @@ function panitiaSanitizeFileNamePart_(value) {
     .replace(/^_+|_+$/g, '');
 }
 
+function panitiaGetArasKelas_() {
+  try {
+    var sysInfo = getSystemInfo(false);
+    var raw = String((sysInfo && sysInfo.aras_kelas) || '').trim();
+    if (raw) return raw;
+  } catch (e) {}
+  return 'Tingkatan';
+}
+
 function panitiaGetFormDisplayName_(formKey) {
+  var arasKelas = panitiaGetArasKelas_();
   var clean = panitiaNormalizeText_(formKey);
   if (/^\d+$/.test(clean)) {
-    return 'Tingkatan ' + clean;
+    return arasKelas + ' ' + clean;
   }
-  return clean || 'Tingkatan';
+  return clean || arasKelas;
 }
 
 function panitiaBuildPerkaraFileName_(subject, formKey) {
+  var arasKelas = panitiaGetArasKelas_();
   var cleanSubject = panitiaSanitizeFileNamePart_(subject) || 'Mata_Pelajaran';
-  var cleanForm = panitiaSanitizeFileNamePart_(panitiaGetFormDisplayName_(formKey)) || 'Tingkatan_1';
+  var cleanForm = panitiaSanitizeFileNamePart_(panitiaGetFormDisplayName_(formKey)) || (panitiaSanitizeFileNamePart_(arasKelas) + '_1');
   return cleanSubject + '@' + cleanForm + PANITIA_PERKARA_FILE_EXT;
 }
 
@@ -1229,7 +1240,7 @@ function panitiaSavePerkaraBundleAsOwner_(payload, actorUser) {
     throw new Error('Nama mata pelajaran diperlukan.');
   }
   if (!formKey) {
-    throw new Error('Tingkatan/tahun diperlukan.');
+    throw new Error(panitiaGetArasKelas_() + ' diperlukan.');
   }
 
   var normalizedBundle = panitiaNormalizePerkaraBundle_(rawBundle, subject, formKey, payload && payload.sourceInfo);
@@ -1457,7 +1468,7 @@ function panitiaBuildExtractionPrompt_(subject, formKey, sourceFileName, perkara
     '',
     '[KONTEKS TUGAS DAN FAIL INPUT]',
     'Mata pelajaran: ' + subject,
-    'Tingkatan: ' + formKey,
+    panitiaGetArasKelas_() + ': ' + formKey,
     'Fail sumber: ' + sourceFileName,
     'Mod input: ' + inputModeText,
     '',
@@ -1495,7 +1506,7 @@ function panitiaBuildExtractionPrompt_(subject, formKey, sourceFileName, perkara
     'Format STANDARD PRESTASI: "(SK [Kod SK]) TP [N]: [Deskripsi lengkap]" (contoh: "(SK 1.1) TP 1: Menyatakan...")',
     '',
     'Jika mana-mana Perkara RPH tidak dijumpai dalam dokumen, cipta sekurang-kurangnya 10-25 item tambahan yang munasabah sebagai values untuk Perkara RPH tersebut.',
-    'Pastikan semua item tambahan adalah berdasarkan mata pelajaran, tingkatan/tahun, dan konteks kandungan.',
+    'Pastikan semua item tambahan adalah berdasarkan mata pelajaran, ' + panitiaGetArasKelas_().toLowerCase() + ', dan konteks kandungan.',
     'Semua item tambahan mesti relevan, logik, dan sesuai untuk RPH guru di Malaysia.',
     'Jika Perkara RPH memerlukan item berupa senarai kod/nombor DAN tidak dijumpai dalam dokumen, JANGAN cipta item tambahan dengan kod/nombor rekaan, contohnya Nombor Muka Surat. Biarkan kosong jika tiada data sebenar.',
     'Semua values item tambahan mesti menggunakan bahasa/tulisan (atau diterjemah) mengikut bahasa/tulisan key yang sama.',
@@ -1693,6 +1704,15 @@ function apiPanitiaDeleteSubject(payloadJson) {
   }
 }
 
+function apiPanitiaSetSubjectActiveStatus(payloadJson) {
+  try {
+    var payload = panitiaParsePayloadJson_(payloadJson);
+    return panitiaRelayOwnerOperation_('PANITIA_SET_SUBJECT_ACTIVE_STATUS', payload);
+  } catch (error) {
+    return panitiaFail_(error.toString());
+  }
+}
+
 function apiPanitiaSaveFormConfig(payloadJson) {
   try {
     var payload = panitiaParsePayloadJson_(payloadJson);
@@ -1837,7 +1857,9 @@ function panitiaGetSheetMataPelajaranAsOwner_() {
 
   if (!sheet) {
     sheet = ss.insertSheet('MataPelajaran');
-    sheet.appendRow(['id', 'mata_pelajaran', 'tingkatan_tahun', 'bahasa_rph', 'perkara_rph']);
+    sheet.getRange(1, 1, 1, 7).setValues([
+      ['id', 'mata_pelajaran', 'tingkatan_tahun', 'bahasa_rph', 'perkara_rph', 'perkara_rpt', 'aktif'],
+    ]);
   }
 
   return sheet;
@@ -1901,6 +1923,10 @@ function panitiaReadRowsAsOwner_() {
   var rows = [];
   for (var i = 1; i < values.length; i++) {
     var row = values[i];
+    var isAktif =
+      typeof isMataPelajaranRowActive_ === 'function'
+        ? isMataPelajaranRowActive_(row[6])
+        : String(row[6] === undefined || row[6] === null ? '' : row[6]).trim() !== '0';
     rows.push({
       rowIndex: i + 1,
       id: panitiaNormalizeText_(row[0]),
@@ -1908,6 +1934,8 @@ function panitiaReadRowsAsOwner_() {
       form: panitiaNormalizeText_(row[2]),
       languageName: panitiaNormalizeLanguageName_(row[3]),
       items: panitiaNormalizeItems_(panitiaNormalizeText_(row[4]).split('|')),
+      perkaraRptItems: panitiaNormalizeItems_(panitiaNormalizeText_(row[5]).split('|')),
+      aktif: isAktif,
     });
   }
 
@@ -1916,20 +1944,32 @@ function panitiaReadRowsAsOwner_() {
 
 function panitiaRebuildSubjectConfigCacheAsOwner_() {
   var rows = panitiaReadRowsAsOwner_();
-  var map = {};
+  var activeMap = {};
+  var inactiveMap = {};
 
   rows.forEach(function (row) {
     if (!row.subject || !row.form) return;
 
     var key = row.subject + '|' + row.form;
-    map[key] = {
+    var entry = {
       id: row.id || '',
       bahasa: row.languageName,
       perkara: row.items.slice(),
     };
+
+    if (row.aktif !== false) {
+      activeMap[key] = entry;
+    } else {
+      inactiveMap[key] = entry;
+    }
   });
 
-  robustCacheSet(CACHE_KEY_SUBJECT_CONFIG, map, 21600);
+  robustCacheSet(CACHE_KEY_SUBJECT_CONFIG, activeMap, 21600);
+  var inactiveCacheKey =
+    typeof CACHE_KEY_SUBJECT_CONFIG_INACTIVE !== 'undefined'
+      ? CACHE_KEY_SUBJECT_CONFIG_INACTIVE
+      : 'subject_config_inactive';
+  robustCacheSet(inactiveCacheKey, inactiveMap, 21600);
 
   var cacheVersion = new Date().getTime();
   PropertiesService.getScriptProperties().setProperty('CACHE_VERSION', String(cacheVersion));
@@ -1938,9 +1978,10 @@ function panitiaRebuildSubjectConfigCacheAsOwner_() {
 }
 
 function panitiaGetFormLabel_(formKey) {
+  var arasKelas = panitiaGetArasKelas_();
   var clean = panitiaNormalizeText_(formKey);
   if (/^\d+$/.test(clean)) {
-    return 'Tingkatan ' + clean;
+    return arasKelas + ' ' + clean;
   }
   return clean;
 }
@@ -1962,22 +2003,40 @@ function panitiaGetSubjectsAsOwner_(actorUser) {
   panitiaValidateActiveActorAsOwner_(actorUser);
 
   var rows = panitiaReadRowsAsOwner_();
-  var seen = {};
-  var subjects = [];
+  var byKey = {};
 
   rows.forEach(function (row) {
     if (!row.subject) return;
     var key = row.subject.toLowerCase();
-    if (seen[key]) return;
-    seen[key] = true;
-    subjects.push(row.subject);
+    if (!byKey[key]) {
+      byKey[key] = { name: row.subject, hasActive: row.aktif !== false };
+    } else if (row.aktif !== false) {
+      if (!byKey[key].hasActive) {
+        byKey[key].name = row.subject;
+      }
+      byKey[key].hasActive = true;
+    }
+  });
+
+  var subjects = [];
+  var inactiveSubjects = [];
+
+  Object.keys(byKey).forEach(function (key) {
+    if (byKey[key].hasActive) {
+      subjects.push(byKey[key].name);
+    } else {
+      inactiveSubjects.push(byKey[key].name);
+    }
   });
 
   subjects.sort(function (a, b) {
     return a.localeCompare(b);
   });
+  inactiveSubjects.sort(function (a, b) {
+    return a.localeCompare(b);
+  });
 
-  return { subjects: subjects };
+  return { subjects: subjects, inactiveSubjects: inactiveSubjects };
 }
 
 function panitiaGetSubjectDetailsAsOwner_(payload, actorUser) {
@@ -2004,20 +2063,8 @@ function panitiaGetSubjectDetailsAsOwner_(payload, actorUser) {
       languageCode: panitiaNormalizeLanguageCode_(row.languageName),
       languageName: panitiaNormalizeLanguageName_(row.languageName),
       items: row.items.slice(),
+      perkaraRptItems: (row.perkaraRptItems || []).slice(),
     };
-  });
-
-  ['1', '2', '3', '4', '5'].forEach(function (formKey) {
-    if (!formMap[formKey]) {
-      formMap[formKey] = {
-        id: '',
-        formKey: formKey,
-        formLabel: 'Tingkatan ' + formKey,
-        languageCode: 'BM',
-        languageName: PANITIA_LANGUAGE_CODE_TO_NAME.BM,
-        items: [],
-      };
-    }
   });
 
   var forms = Object.keys(formMap)
@@ -2115,22 +2162,50 @@ function panitiaCreateSubjectAsOwner_(payload, actorUser) {
 
   var rows = panitiaReadRowsAsOwner_();
   var normalizedSubject = subject.toLowerCase();
-  var exists = rows.some(function (row) {
+  var matchedRows = rows.filter(function (row) {
     return row.subject && row.subject.toLowerCase() === normalizedSubject;
   });
 
-  if (!exists) {
-    var sheet = panitiaGetSheetMataPelajaranAsOwner_();
-    sheet.appendRow([Utilities.getUuid(), subject, '1', PANITIA_LANGUAGE_CODE_TO_NAME.BM, '']);
+  if (matchedRows.length > 0) {
+    var activeMatch = null;
+    for (var m = 0; m < matchedRows.length; m++) {
+      if (matchedRows[m].aktif !== false) {
+        activeMatch = matchedRows[m];
+        break;
+      }
+    }
+    var canonicalRow = activeMatch || matchedRows[0];
+    var isMatchedActive = !!activeMatch;
+
+    return {
+      subject: canonicalRow.subject,
+      created: false,
+      existed: true,
+      isActive: isMatchedActive,
+      message: isMatchedActive
+        ? 'Mata pelajaran telah wujud. Membuka data sedia ada.'
+        : 'Mata pelajaran telah wujud dalam senarai tidak aktif. Membuka data sedia ada.',
+    };
   }
+
+  var sheet = panitiaGetSheetMataPelajaranAsOwner_();
+  panitiaEnsureMataPelajaranSchemaAsOwner_(sheet);
+  var nextRow = sheet.getLastRow() + 1;
+  if (nextRow > sheet.getMaxRows()) {
+    sheet.insertRowsAfter(sheet.getMaxRows(), 1);
+  }
+  sheet.getRange(nextRow, 1, 1, 7).setValues([
+    [Utilities.getUuid(), subject, '1', PANITIA_LANGUAGE_CODE_TO_NAME.BM, '', '', 1],
+  ]);
 
   panitiaRebuildSubjectConfigCacheAsOwner_();
 
   return {
     subject: subject,
-    created: !exists,
-    message:
-      exists ? 'Mata pelajaran telah wujud. Data sedia ada digunakan.' : 'Mata pelajaran baharu berjaya dicipta.',
+    created: true,
+    existed: false,
+    isActive: true,
+    message: 'Mata pelajaran baharu berjaya dicipta.',
   };
 }
 
@@ -2145,7 +2220,7 @@ function panitiaRenameSubjectAsOwner_(payload, actorUser) {
     throw new Error('Nama subjek asal dan baharu diperlukan.');
   }
 
-  if (oldSubject.toLowerCase() === newSubject.toLowerCase()) {
+  if (oldSubject === newSubject) {
     return {
       oldSubject: oldSubject,
       newSubject: newSubject,
@@ -2190,12 +2265,13 @@ function panitiaRenameSubjectAsOwner_(payload, actorUser) {
     var folder = panitiaGetPerkaraJsonFolderAsOwner_();
     var files = folder.getFiles();
     var oldPrefix = panitiaSanitizeFileNamePart_(oldSubject) + '@';
+    var oldPrefixLower = oldPrefix.toLowerCase();
     var newPrefix = panitiaSanitizeFileNamePart_(newSubject) + '@';
 
     while (files.hasNext()) {
       var file = files.next();
       var fileName = String(file.getName() || '').trim();
-      if (!file.isTrashed() && fileName.indexOf(oldPrefix) === 0 && /\.json$/i.test(fileName)) {
+      if (!file.isTrashed() && fileName.toLowerCase().indexOf(oldPrefixLower) === 0 && /\.json$/i.test(fileName)) {
         var newFileName = newPrefix + fileName.slice(oldPrefix.length);
         try {
           var bundle = panitiaReadPerkaraBundleFromFile_(file);
@@ -2222,7 +2298,7 @@ function panitiaRenameSubjectAsOwner_(payload, actorUser) {
   };
 }
 
-function panitiaDeleteSubjectAsOwner_(payload, actorUser) {
+function panitiaSetSubjectActiveStatusAsOwner_(payload, actorUser) {
   var actorInfo = panitiaValidateActiveActorAsOwner_(actorUser);
   panitiaEnsureSubjectManagerActorAsOwner_(actorInfo);
 
@@ -2231,49 +2307,54 @@ function panitiaDeleteSubjectAsOwner_(payload, actorUser) {
     throw new Error('Nama subjek diperlukan.');
   }
 
+  var rawAktif = payload ? payload.aktif : 0;
+  var targetAktif =
+    rawAktif === 0 || rawAktif === false || String(rawAktif).trim() === '0' ? 0 : 1;
+
   var sheet = panitiaGetSheetMataPelajaranAsOwner_();
+  panitiaEnsureMataPelajaranSchemaAsOwner_(sheet);
   var values = sheet.getDataRange().getValues();
-  var rowsToDelete = [];
+  var matchedRows = [];
+  var canonicalSubject = subject;
 
   for (var i = 1; i < values.length; i++) {
     var rowSubject = panitiaNormalizeText_(values[i][1]);
     if (!rowSubject) continue;
     if (rowSubject.toLowerCase() === subject.toLowerCase()) {
-      rowsToDelete.push(i + 1);
+      if (matchedRows.length === 0) canonicalSubject = rowSubject;
+      matchedRows.push(i + 1);
     }
   }
 
-  if (rowsToDelete.length === 0) {
-    throw new Error('Subjek tidak dijumpai untuk dipadam.');
+  if (matchedRows.length === 0) {
+    throw new Error('Subjek tidak dijumpai.');
   }
 
-  for (var d = rowsToDelete.length - 1; d >= 0; d--) {
-    sheet.deleteRow(rowsToDelete[d]);
-  }
-
-  var deletedFilesCount = 0;
-  try {
-    var folder = panitiaGetPerkaraJsonFolderAsOwner_();
-    var files = folder.getFiles();
-    var subjectPrefix = panitiaSanitizeFileNamePart_(subject) + '@';
-    while (files.hasNext()) {
-      var file = files.next();
-      var fileName = String(file.getName() || '').trim();
-      if (!file.isTrashed() && fileName.indexOf(subjectPrefix) === 0 && /\.json$/i.test(fileName)) {
-        file.setTrashed(true);
-        deletedFilesCount++;
-      }
-    }
-  } catch (trashFilesErr) {}
+  matchedRows.forEach(function (rowIndex) {
+    sheet.getRange(rowIndex, 7).setValue(targetAktif);
+  });
 
   panitiaRebuildSubjectConfigCacheAsOwner_();
 
   return {
-    subject: subject,
-    deletedRows: rowsToDelete.length,
-    deletedFilesCount: deletedFilesCount,
-    message: 'Subjek penuh berjaya dipadam.',
+    subject: canonicalSubject,
+    aktif: targetAktif,
+    updatedRows: matchedRows.length,
+    message:
+      targetAktif === 0
+        ? 'Mata pelajaran berjaya dinyahaktifkan.'
+        : 'Mata pelajaran berjaya diaktifkan semula.',
   };
+}
+
+function panitiaDeleteSubjectAsOwner_(payload, actorUser) {
+  return panitiaSetSubjectActiveStatusAsOwner_(
+    {
+      subject: payload && payload.subject,
+      aktif: 0,
+    },
+    actorUser,
+  );
 }
 
 function panitiaSaveFormConfigAsOwner_(payload, actorUser) {
@@ -2290,7 +2371,7 @@ function panitiaSaveFormConfigAsOwner_(payload, actorUser) {
   }
 
   if (!formKey) {
-    throw new Error('Tingkatan/Tahun diperlukan.');
+    throw new Error(panitiaGetArasKelas_() + ' diperlukan.');
   }
 
   var sheet = panitiaGetSheetMataPelajaranAsOwner_();
@@ -2341,8 +2422,36 @@ function panitiaSaveFormConfigAsOwner_(payload, actorUser) {
       sheet.deleteRow(targetRows[x]);
     }
   } else {
+    panitiaEnsureMataPelajaranSchemaAsOwner_(sheet);
+    var inheritedAktif = 1;
+    var hasSameSubjRow = false;
+    var hasActiveSameSubjRow = false;
+    var subjectLower = subject.toLowerCase();
+    for (var sIdx = 1; sIdx < values.length; sIdx++) {
+      if (panitiaNormalizeText_(values[sIdx][1]).toLowerCase() === subjectLower) {
+        hasSameSubjRow = true;
+        var rowIsActive =
+          typeof isMataPelajaranRowActive_ === 'function'
+            ? isMataPelajaranRowActive_(values[sIdx][6])
+            : String(values[sIdx][6] === undefined || values[sIdx][6] === null ? '' : values[sIdx][6]).trim() !== '0';
+        if (rowIsActive) {
+          hasActiveSameSubjRow = true;
+          break;
+        }
+      }
+    }
+    if (hasSameSubjRow && !hasActiveSameSubjRow) {
+      inheritedAktif = 0;
+    }
+
     finalId = recordId || Utilities.getUuid();
-    sheet.appendRow([finalId, subject, formKey, languageName, perkaraValue]);
+    var nextRow = sheet.getLastRow() + 1;
+    if (nextRow > sheet.getMaxRows()) {
+      sheet.insertRowsAfter(sheet.getMaxRows(), 1);
+    }
+    sheet.getRange(nextRow, 1, 1, 7).setValues([
+      [finalId, subject, formKey, languageName, perkaraValue, '', inheritedAktif],
+    ]);
   }
 
   panitiaRebuildSubjectConfigCacheAsOwner_();
@@ -2355,14 +2464,154 @@ function panitiaSaveFormConfigAsOwner_(payload, actorUser) {
     itemsCount: items.length,
     deleted: false,
     saved: true,
-    message: 'Konfigurasi Tingkatan berjaya disimpan.',
+    message: 'Konfigurasi ' + panitiaGetArasKelas_() + ' berjaya disimpan.',
+  };
+}
+
+var PANITIA_RPT_HEADERS = [
+  'id',
+  'id_mata_pelajaran',
+  'minggu',
+  'rpt',
+  'tarikh_suntingan',
+  'emel_penyunting',
+  'status_minggu',
+  'catatan_panitia',
+];
+
+var PANITIA_RPT_STATUS_CANONICAL = {
+  pdp: 'PdP',
+  ulangkaji: 'Ulangkaji',
+  peperiksaan: 'Peperiksaan',
+  'program sekolah': 'Program Sekolah',
+  program: 'Program Sekolah',
+};
+
+function panitiaNormalizeRptStatus_(value) {
+  var raw = panitiaNormalizeText_(value);
+  if (!raw) return 'PdP';
+  var key = raw.toLowerCase();
+  return PANITIA_RPT_STATUS_CANONICAL[key] || 'PdP';
+}
+
+function panitiaEnsureMataPelajaranSchemaAsOwner_(sheet) {
+  if (!sheet) return;
+  if (sheet.getMaxColumns() < 7) {
+    sheet.insertColumnsAfter(sheet.getMaxColumns(), 7 - sheet.getMaxColumns());
+  }
+  var rptHeaderVal = panitiaNormalizeText_(sheet.getRange(1, 6).getValue());
+  if (!rptHeaderVal) {
+    sheet.getRange(1, 6).setValue('perkara_rpt');
+  }
+  var aktifHeaderVal = panitiaNormalizeText_(sheet.getRange(1, 7).getValue());
+  if (!aktifHeaderVal) {
+    sheet.getRange(1, 7).setValue('aktif');
+  }
+}
+
+function panitiaEnsureMataPelajaranPerkaraRptHeader_(sheet) {
+  panitiaEnsureMataPelajaranSchemaAsOwner_(sheet);
+}
+
+function panitiaSavePerkaraRptForIdAsOwner_(idMataPelajaran, columnsList) {
+  var cleanId = panitiaNormalizeText_(idMataPelajaran);
+  if (!cleanId || !Array.isArray(columnsList)) {
+    return { changed: false, perkara_rpt: [] };
+  }
+  var normalized = panitiaNormalizeItems_(columnsList);
+  var joined = normalized.join('|');
+  var sheet = panitiaGetSheetMataPelajaranAsOwner_();
+  panitiaEnsureMataPelajaranPerkaraRptHeader_(sheet);
+  var values = sheet.getDataRange().getValues();
+  for (var i = 1; i < values.length; i++) {
+    if (panitiaNormalizeText_(values[i][0]) === cleanId) {
+      var existingJoined = panitiaNormalizeItems_(panitiaNormalizeText_(values[i][5]).split('|')).join('|');
+      if (existingJoined === joined) {
+        return { changed: false, perkara_rpt: normalized };
+      }
+      sheet.getRange(i + 1, 6).setValue(joined);
+      return { changed: true, perkara_rpt: normalized };
+    }
+  }
+  return { changed: false, perkara_rpt: normalized };
+}
+
+function panitiaSplitEditorEmails_(emailsStr) {
+  var raw = String(emailsStr || '').trim();
+  if (!raw) return [];
+  var parts = raw.split(',');
+  var seen = {};
+  var out = [];
+  for (var i = 0; i < parts.length; i++) {
+    var em = String(parts[i] || '').trim();
+    if (!em) continue;
+    var lower = em.toLowerCase();
+    if (seen[lower]) continue;
+    seen[lower] = true;
+    out.push(em);
+  }
+  return out;
+}
+
+function panitiaMergeEditorEmails_(existingEmailsStr, latestEmail) {
+  var cleanLatest = panitiaNormalizeText_(latestEmail);
+  var existingList = panitiaSplitEditorEmails_(existingEmailsStr);
+  if (!cleanLatest) return existingList.join(', ');
+  var latestLower = cleanLatest.toLowerCase();
+  var filtered = [];
+  for (var i = 0; i < existingList.length; i++) {
+    if (existingList[i].toLowerCase() !== latestLower) {
+      filtered.push(existingList[i]);
+    }
+  }
+  filtered.push(cleanLatest);
+  return filtered.join(', ');
+}
+
+function panitiaBuildTeacherNameMap_(targetSesi) {
+  var teacherNameByEmail = {};
+  try {
+    var teachers = getPantauTeachers_(targetSesi);
+    if (teachers && Array.isArray(teachers)) {
+      teachers.forEach(function (t) {
+        if (t && t.email) {
+          teacherNameByEmail[String(t.email).toLowerCase()] = t.name || '';
+        }
+      });
+    }
+  } catch (tErr) {}
+  return teacherNameByEmail;
+}
+
+function panitiaResolveEditorInfo_(emailsStr, teacherNameByEmail, fallbackEmail, fallbackName) {
+  var list = panitiaSplitEditorEmails_(emailsStr);
+  if (list.length === 0 && fallbackEmail) {
+    list = [fallbackEmail];
+  }
+  var map = teacherNameByEmail || {};
+  var penyuntingList = [];
+  var names = [];
+  for (var i = 0; i < list.length; i++) {
+    var em = list[i];
+    var lower = em.toLowerCase();
+    var resolvedName = map[lower] || (fallbackEmail && lower === String(fallbackEmail).toLowerCase() && fallbackName ? fallbackName : em);
+    penyuntingList.push({ email: em, name: resolvedName });
+    names.push(resolvedName);
+  }
+  var latestEntry = penyuntingList.length > 0 ? penyuntingList[penyuntingList.length - 1] : null;
+  return {
+    emel_penyunting: list.join(', '),
+    penyunting_list: penyuntingList,
+    nama_penyunting: names.join(', '),
+    latest_penyunting_nama: latestEntry ? latestEntry.name : '',
+    latest_penyunting_emel: latestEntry ? latestEntry.email : '',
   };
 }
 
 function panitiaGetRptCacheKey_(subject, formKey, sesi) {
   var targetSesi = resolveValidSesi_(sesi || getDefaultSesi_());
   return (
-    'RPT_CACHE_' +
+    'RPT_CACHE_V3_' +
     targetSesi +
     '_' +
     Utilities.base64EncodeWebSafe(
@@ -2374,6 +2623,31 @@ function panitiaGetRptCacheKey_(subject, formKey, sesi) {
   );
 }
 
+function panitiaEnsureRptSheetSchemaAsOwner_(sheet) {
+  if (!sheet) return;
+  var colCount = PANITIA_RPT_HEADERS.length;
+  var maxCols = sheet.getMaxColumns();
+  if (maxCols < colCount) {
+    sheet.insertColumnsAfter(maxCols, colCount - maxCols);
+  }
+  var lastRow = sheet.getLastRow();
+  if (lastRow === 0) {
+    sheet.getRange(1, 1, 1, colCount).setValues([PANITIA_RPT_HEADERS]);
+    return;
+  }
+  var headerRow = sheet.getRange(1, 1, 1, colCount).getValues()[0];
+  var needsUpdate = false;
+  for (var c = 0; c < colCount; c++) {
+    if (!String(headerRow[c] || '').trim()) {
+      headerRow[c] = PANITIA_RPT_HEADERS[c];
+      needsUpdate = true;
+    }
+  }
+  if (needsUpdate) {
+    sheet.getRange(1, 1, 1, colCount).setValues([headerRow]);
+  }
+}
+
 function panitiaGetSheetRPTAsOwner_(sesi) {
   var targetSesi = resolveValidSesi_(sesi || getDefaultSesi_());
   var ss = typeof getSessionSpreadsheet_ === 'function' ? getSessionSpreadsheet_(targetSesi) : panitiaGetMasterSpreadsheetAsOwner_();
@@ -2381,10 +2655,34 @@ function panitiaGetSheetRPTAsOwner_(sesi) {
 
   if (!sheet) {
     sheet = ss.insertSheet('RPT');
-    sheet.appendRow(['id', 'id_mata_pelajaran', 'minggu', 'rpt', 'tarikh_suntingan', 'emel_penyunting']);
+    sheet.getRange(1, 1, 1, PANITIA_RPT_HEADERS.length).setValues([PANITIA_RPT_HEADERS]);
+  } else {
+    panitiaEnsureRptSheetSchemaAsOwner_(sheet);
   }
 
   return sheet;
+}
+
+function panitiaFindMpRowForRpt_(idMataPelajaran, subject, formKey) {
+  var mpRows = panitiaReadRowsAsOwner_();
+  var cleanId = panitiaNormalizeText_(idMataPelajaran);
+  if (cleanId) {
+    for (var i = 0; i < mpRows.length; i++) {
+      if (mpRows[i].id === cleanId) return mpRows[i];
+    }
+  }
+  if (!subject || !formKey) return null;
+  var cleanSub = String(subject).trim().toLowerCase();
+  var cleanForm = String(formKey).trim().toLowerCase();
+  var formDigits = (cleanForm.match(/\d+/) || [''])[0];
+  for (var m = 0; m < mpRows.length; m++) {
+    var rowSub = String(mpRows[m].subject || '').trim().toLowerCase();
+    var rowForm = String(mpRows[m].form || '').trim().toLowerCase();
+    if (rowSub === cleanSub && (rowForm === cleanForm || (formDigits && rowForm === formDigits))) {
+      return mpRows[m];
+    }
+  }
+  return null;
 }
 
 function panitiaGetRptAsOwner_(payload, actorUser) {
@@ -2392,28 +2690,21 @@ function panitiaGetRptAsOwner_(payload, actorUser) {
   var targetSesi = resolveValidSesi_((payload && payload.sesi) || getDefaultSesi_());
   var subject = panitiaNormalizeText_(payload && payload.subject);
   var formKey = panitiaNormalizeText_(payload && payload.formKey);
-  var idMataPelajaran = panitiaNormalizeText_(payload && payload.id_mata_pelajaran);
-
-  if (!idMataPelajaran && subject && formKey) {
-    var mpRows = panitiaReadRowsAsOwner_();
-    for (var m = 0; m < mpRows.length; m++) {
-      if (mpRows[m].subject.toLowerCase() === subject.toLowerCase() && mpRows[m].form === formKey) {
-        idMataPelajaran = mpRows[m].id;
-        break;
-      }
-    }
-  }
+  var mpRow = panitiaFindMpRowForRpt_(panitiaNormalizeText_(payload && payload.id_mata_pelajaran), subject, formKey);
+  var idMataPelajaran = (mpRow && mpRow.id) || panitiaNormalizeText_(payload && payload.id_mata_pelajaran);
 
   var cacheKey = panitiaGetRptCacheKey_(subject, formKey, targetSesi);
-  try {
-    var cachedJson = CacheService.getScriptCache().get(cacheKey);
-    if (cachedJson) {
-      var cachedObj = JSON.parse(cachedJson);
-      if (cachedObj && cachedObj.rptByWeek && cachedObj.weeks && cachedObj.weeks.length > 0) {
-        return cachedObj;
+  if (!(payload && payload.forceRefresh)) {
+    try {
+      var cachedJson = CacheService.getScriptCache().get(cacheKey);
+      if (cachedJson) {
+        var cachedObj = JSON.parse(cachedJson);
+        if (cachedObj && cachedObj.rptByWeek && cachedObj.weeks && cachedObj.weeks.length > 0) {
+          return cachedObj;
+        }
       }
-    }
-  } catch (cErr) {}
+    } catch (cErr) {}
+  }
 
   var schoolInfo = getSchoolInfo(true, targetSesi);
   var allWeeks = [];
@@ -2438,22 +2729,12 @@ function panitiaGetRptAsOwner_(payload, actorUser) {
         endDate: '',
         weekStart: '',
         weekEnd: '',
-        days: []
+        days: [],
       });
     }
   }
 
-  var teacherNameByEmail = {};
-  try {
-    var teachers = getPantauTeachers_(targetSesi);
-    if (teachers && Array.isArray(teachers)) {
-      teachers.forEach(function (t) {
-        if (t && t.email) {
-          teacherNameByEmail[String(t.email).toLowerCase()] = t.name || '';
-        }
-      });
-    }
-  } catch (tErr) {}
+  var teacherNameByEmail = panitiaBuildTeacherNameMap_(targetSesi);
 
   var rptByWeek = {};
   if (idMataPelajaran) {
@@ -2463,19 +2744,27 @@ function panitiaGetRptAsOwner_(payload, actorUser) {
       var rId = panitiaNormalizeText_(values[i][0]);
       var rMpId = panitiaNormalizeText_(values[i][1]);
       var rMinggu = parseInt(values[i][2], 10);
-      var rRpt = String(values[i][3] || '');
+      var rRpt = String(values[i][3] || '').trim();
       var rTarikh = formatDateVal(values[i][4]) || String(values[i][4] || '').trim();
       var rEmel = panitiaNormalizeText_(values[i][5]);
+      var rStatus = panitiaNormalizeRptStatus_(values[i][6]);
+      var rCatatan = String(values[i][7] || '').trim();
 
       if (rMpId === idMataPelajaran && !isNaN(rMinggu) && rMinggu > 0) {
+        var editorInfo = panitiaResolveEditorInfo_(rEmel, teacherNameByEmail);
         rptByWeek[rMinggu] = {
           id: rId,
           id_mata_pelajaran: rMpId,
           minggu: rMinggu,
           rpt: rRpt,
           tarikh_suntingan: rTarikh,
-          emel_penyunting: rEmel,
-          nama_penyunting: teacherNameByEmail[rEmel.toLowerCase()] || rEmel || ''
+          emel_penyunting: editorInfo.emel_penyunting,
+          nama_penyunting: editorInfo.nama_penyunting,
+          latest_penyunting_nama: editorInfo.latest_penyunting_nama,
+          latest_penyunting_emel: editorInfo.latest_penyunting_emel,
+          penyunting_list: editorInfo.penyunting_list,
+          status_minggu: rStatus,
+          catatan_panitia: rCatatan,
         };
       }
     }
@@ -2486,10 +2775,14 @@ function panitiaGetRptAsOwner_(payload, actorUser) {
     id_mata_pelajaran: idMataPelajaran,
     subject: subject,
     formKey: formKey,
+    languageCode: mpRow ? panitiaNormalizeLanguageCode_(mpRow.languageName) : 'BM',
+    perkara_rph: mpRow && Array.isArray(mpRow.items) ? mpRow.items.slice() : [],
+    perkara_rpt: mpRow && Array.isArray(mpRow.perkaraRptItems) ? mpRow.perkaraRptItems.slice() : [],
     weeks: allWeeks,
     rptByWeek: rptByWeek,
     schoolName: schoolInfo.nama_sekolah || '',
-    schoolYear: schoolInfo.tahun_persekolahan || targetSesi
+    schoolYear: schoolInfo.tahun_persekolahan || targetSesi,
+    id_logo_sekolah: schoolInfo.id_logo_sekolah || '',
   };
 
   try {
@@ -2505,96 +2798,160 @@ function panitiaGetRptAsOwner_(payload, actorUser) {
 function panitiaSaveRptAsOwner_(payload, actorUser) {
   var actor = panitiaValidateActiveActorAsOwner_(actorUser);
   var targetSesi = assertSessionWritable_((payload && payload.sesi) || getDefaultSesi_());
-  var idMataPelajaran = panitiaNormalizeText_(payload && payload.id_mata_pelajaran);
   var subject = panitiaNormalizeText_(payload && payload.subject);
   var formKey = panitiaNormalizeText_(payload && payload.formKey);
+  var mpRow = panitiaFindMpRowForRpt_(panitiaNormalizeText_(payload && payload.id_mata_pelajaran), subject, formKey);
+  var idMataPelajaran = (mpRow && mpRow.id) || panitiaNormalizeText_(payload && payload.id_mata_pelajaran);
   var records = (payload && payload.records) || [];
 
-  if (!idMataPelajaran && subject && formKey) {
-    var mpRows = panitiaReadRowsAsOwner_();
-    for (var m = 0; m < mpRows.length; m++) {
-      if (mpRows[m].subject.toLowerCase() === subject.toLowerCase() && mpRows[m].form === formKey) {
-        idMataPelajaran = mpRows[m].id;
-        break;
-      }
-    }
-  }
-
   if (!idMataPelajaran) {
-    throw new Error('ID Mata Pelajaran tidak dijumpai bagi tingkatan dan mata pelajaran ini.');
+    throw new Error('ID Mata Pelajaran tidak dijumpai bagi ' + panitiaGetArasKelas_().toLowerCase() + ' dan mata pelajaran ini.');
   }
 
-  var editorEmail = actor.email;
-  var editorName = actor.nama || actor.email;
+  var perkaraRptResult = { changed: false, perkara_rpt: mpRow && Array.isArray(mpRow.perkaraRptItems) ? mpRow.perkaraRptItems.slice() : [] };
+  if (payload && Array.isArray(payload.perkara_rpt)) {
+    perkaraRptResult = panitiaSavePerkaraRptForIdAsOwner_(idMataPelajaran, payload.perkara_rpt);
+  }
+
+  var editorEmail = panitiaNormalizeText_(actor.email);
+  var editorName = panitiaNormalizeText_(actor.nama) || editorEmail;
   var editorDate = Utilities.formatDate(new Date(), Session.getScriptTimeZone() || 'Asia/Kuala_Lumpur', 'yyyy-MM-dd');
+
+  var teacherNameByEmail = panitiaBuildTeacherNameMap_(targetSesi);
+  if (editorEmail) {
+    teacherNameByEmail[editorEmail.toLowerCase()] = editorName;
+  }
 
   var sheet = panitiaGetSheetRPTAsOwner_(targetSesi);
   var values = sheet.getDataRange().getValues();
 
-  var rowIndexByWeek = {};
+  var existingRowByWeek = {};
   for (var r = 1; r < values.length; r++) {
     var existingMpId = panitiaNormalizeText_(values[r][1]);
     var existingWeek = parseInt(values[r][2], 10);
-    if (existingMpId === idMataPelajaran && !isNaN(existingWeek)) {
-      rowIndexByWeek[existingWeek] = r + 1;
+    if (existingMpId === idMataPelajaran && !isNaN(existingWeek) && existingWeek > 0) {
+      existingRowByWeek[existingWeek] = {
+        rowIdx: r + 1,
+        id: panitiaNormalizeText_(values[r][0]),
+        rpt: String(values[r][3] || '').trim(),
+        tarikh_suntingan: formatDateVal(values[r][4]) || String(values[r][4] || '').trim(),
+        emel_penyunting: panitiaNormalizeText_(values[r][5]),
+        status_minggu: panitiaNormalizeRptStatus_(values[r][6]),
+        catatan_panitia: String(values[r][7] || '').trim(),
+      };
     }
   }
 
   var updatedWeeks = {};
   var rowsToAppend = [];
+  var changedCount = 0;
+  var unchangedCount = 0;
 
   records.forEach(function (rec) {
     var wNum = parseInt(rec.minggu, 10);
     if (isNaN(wNum) || wNum <= 0) return;
 
     var rptText = String(rec.rpt || '').trim();
-    var existingRowIdx = rowIndexByWeek[wNum];
+    var statusMinggu = panitiaNormalizeRptStatus_(rec.status_minggu);
+    var catatanPanitia = String(rec.catatan_panitia || '').trim();
+    var existing = existingRowByWeek[wNum];
 
-    if (existingRowIdx) {
-      sheet.getRange(existingRowIdx, 4, 1, 3).setValues([[rptText, editorDate, editorEmail]]);
+    if (existing) {
+      var hasChanged =
+        existing.rpt !== rptText ||
+        existing.status_minggu !== statusMinggu ||
+        existing.catatan_panitia !== catatanPanitia;
+
+      if (!hasChanged) {
+        unchangedCount++;
+        return;
+      }
+
+      var mergedEmails = panitiaMergeEditorEmails_(existing.emel_penyunting, editorEmail);
+      sheet
+        .getRange(existing.rowIdx, 4, 1, 5)
+        .setValues([[rptText, editorDate, mergedEmails, statusMinggu, catatanPanitia]]);
+
+      var editorInfo = panitiaResolveEditorInfo_(mergedEmails, teacherNameByEmail, editorEmail, editorName);
       updatedWeeks[wNum] = {
-        id: panitiaNormalizeText_(values[existingRowIdx - 1][0]),
+        id: existing.id,
         id_mata_pelajaran: idMataPelajaran,
         minggu: wNum,
         rpt: rptText,
         tarikh_suntingan: editorDate,
-        emel_penyunting: editorEmail,
-        nama_penyunting: editorName
+        emel_penyunting: editorInfo.emel_penyunting,
+        nama_penyunting: editorInfo.nama_penyunting,
+        latest_penyunting_nama: editorInfo.latest_penyunting_nama,
+        latest_penyunting_emel: editorInfo.latest_penyunting_emel,
+        penyunting_list: editorInfo.penyunting_list,
+        status_minggu: statusMinggu,
+        catatan_panitia: catatanPanitia,
       };
+      changedCount++;
     } else {
+      var hasAnyData = Boolean(rptText || catatanPanitia || (statusMinggu && statusMinggu !== 'PdP'));
+      if (!hasAnyData) {
+        unchangedCount++;
+        return;
+      }
+
       var newId = Utilities.getUuid();
-      rowsToAppend.push([newId, idMataPelajaran, wNum, rptText, editorDate, editorEmail]);
+      var newEmails = panitiaMergeEditorEmails_('', editorEmail);
+      rowsToAppend.push([newId, idMataPelajaran, wNum, rptText, editorDate, newEmails, statusMinggu, catatanPanitia]);
+
+      var newEditorInfo = panitiaResolveEditorInfo_(newEmails, teacherNameByEmail, editorEmail, editorName);
       updatedWeeks[wNum] = {
         id: newId,
         id_mata_pelajaran: idMataPelajaran,
         minggu: wNum,
         rpt: rptText,
         tarikh_suntingan: editorDate,
-        emel_penyunting: editorEmail,
-        nama_penyunting: editorName
+        emel_penyunting: newEditorInfo.emel_penyunting,
+        nama_penyunting: newEditorInfo.nama_penyunting,
+        latest_penyunting_nama: newEditorInfo.latest_penyunting_nama,
+        latest_penyunting_emel: newEditorInfo.latest_penyunting_emel,
+        penyunting_list: newEditorInfo.penyunting_list,
+        status_minggu: statusMinggu,
+        catatan_panitia: catatanPanitia,
       };
+      changedCount++;
     }
   });
 
   if (rowsToAppend.length > 0) {
     var startRow = sheet.getLastRow() + 1;
-    sheet.getRange(startRow, 1, rowsToAppend.length, 6).setValues(rowsToAppend);
+    var neededRows = startRow + rowsToAppend.length - 1;
+    if (neededRows > sheet.getMaxRows()) {
+      sheet.insertRowsAfter(sheet.getMaxRows(), neededRows - sheet.getMaxRows());
+    }
+    sheet.getRange(startRow, 1, rowsToAppend.length, PANITIA_RPT_HEADERS.length).setValues(rowsToAppend);
   }
 
-  try {
-    CacheService.getScriptCache().remove(panitiaGetRptCacheKey_(subject, formKey, targetSesi));
-  } catch (cRemErr) {}
+  if (changedCount > 0 || perkaraRptResult.changed) {
+    SpreadsheetApp.flush();
+    try {
+      CacheService.getScriptCache().remove(panitiaGetRptCacheKey_(subject, formKey, targetSesi));
+    } catch (cRemErr) {}
+  }
 
   return {
     success: true,
     sesi: targetSesi,
     id_mata_pelajaran: idMataPelajaran,
-    savedCount: records.length,
+    savedCount: changedCount,
+    unchangedCount: unchangedCount,
+    perkara_rpt: perkaraRptResult.perkara_rpt,
+    perkaraRptChanged: perkaraRptResult.changed,
     tarikh_suntingan: editorDate,
     emel_penyunting: editorEmail,
     nama_penyunting: editorName,
     updatedWeeks: updatedWeeks,
-    message: 'Rancangan Pengajaran Tahunan (RPT) berjaya disimpan.'
+    message:
+      changedCount > 0
+        ? changedCount + ' baris minggu RPT yang berubah telah berjaya disimpan.'
+        : perkaraRptResult.changed
+          ? 'Susunan lajur Perkara RPT berjaya disimpan.'
+          : 'Tiada perubahan baharu dikesan pada mana-mana minggu RPT.',
   };
 }
 
@@ -2602,23 +2959,14 @@ function panitiaCopyRptFromSessionAsOwner_(payload, actorUser) {
   var actor = panitiaValidateActiveActorAsOwner_(actorUser);
   var sourceSesi = resolveValidSesi_(payload && payload.sourceSesi);
   var targetSesi = assertSessionWritable_((payload && (payload.targetSesi || payload.sesi)) || getDefaultSesi_());
-  var idMataPelajaran = panitiaNormalizeText_(payload && payload.id_mata_pelajaran);
   var subject = panitiaNormalizeText_(payload && payload.subject);
   var formKey = panitiaNormalizeText_(payload && payload.formKey);
+  var mpRow = panitiaFindMpRowForRpt_(panitiaNormalizeText_(payload && payload.id_mata_pelajaran), subject, formKey);
+  var idMataPelajaran = (mpRow && mpRow.id) || panitiaNormalizeText_(payload && payload.id_mata_pelajaran);
   var mode = String((payload && payload.mode) || 'skip').trim().toLowerCase() === 'overwrite' ? 'overwrite' : 'skip';
 
   if (!sourceSesi || sourceSesi === targetSesi) {
     throw new Error('Sesi sumber dan sesi sasaran mestilah berbeza.');
-  }
-
-  if (!idMataPelajaran && subject && formKey) {
-    var mpRows = panitiaReadRowsAsOwner_();
-    for (var m = 0; m < mpRows.length; m++) {
-      if (mpRows[m].subject.toLowerCase() === subject.toLowerCase() && mpRows[m].form === formKey) {
-        idMataPelajaran = mpRows[m].id;
-        break;
-      }
-    }
   }
 
   var srcSheet = panitiaGetSheetRPTAsOwner_(sourceSesi);
@@ -2626,7 +2974,7 @@ function panitiaCopyRptFromSessionAsOwner_(payload, actorUser) {
   var srcValues = srcSheet.getDataRange().getValues();
   var dstValues = dstSheet.getDataRange().getValues();
 
-  var dstIndexMap = {}; // mpId|minggu -> { rowNum, rpt }
+  var dstIndexMap = {};
   for (var d = 1; d < dstValues.length; d++) {
     var dMpId = panitiaNormalizeText_(dstValues[d][1]);
     var dW = parseInt(dstValues[d][2], 10);
@@ -2634,11 +2982,14 @@ function panitiaCopyRptFromSessionAsOwner_(payload, actorUser) {
       dstIndexMap[dMpId + '|' + dW] = {
         rowNum: d + 1,
         rpt: String(dstValues[d][3] || '').trim(),
+        emel_penyunting: panitiaNormalizeText_(dstValues[d][5]),
+        status_minggu: panitiaNormalizeRptStatus_(dstValues[d][6]),
+        catatan_panitia: String(dstValues[d][7] || '').trim(),
       };
     }
   }
 
-  var editorEmail = actor.email;
+  var editorEmail = panitiaNormalizeText_(actor.email);
   var editorDate = Utilities.formatDate(new Date(), Session.getScriptTimeZone() || 'Asia/Kuala_Lumpur', 'yyyy-MM-dd');
 
   var copiedCount = 0;
@@ -2651,30 +3002,50 @@ function panitiaCopyRptFromSessionAsOwner_(payload, actorUser) {
     var sMpId = panitiaNormalizeText_(srcValues[s][1]);
     var sW = parseInt(srcValues[s][2], 10);
     var sRpt = String(srcValues[s][3] || '').trim();
+    var sStatus = panitiaNormalizeRptStatus_(srcValues[s][6]);
+    var sCatatan = String(srcValues[s][7] || '').trim();
 
-    if (!sMpId || isNaN(sW) || sW <= 0 || !sRpt) continue;
+    if (!sMpId || isNaN(sW) || sW <= 0) continue;
+    if (!sRpt && !sCatatan && sStatus === 'PdP') continue;
     if (idMataPelajaran && sMpId !== idMataPelajaran) continue;
 
     var compositeKey = sMpId + '|' + sW;
     var existingTarget = dstIndexMap[compositeKey];
 
     if (existingTarget) {
-      if (mode === 'overwrite' || !existingTarget.rpt) {
-        dstSheet.getRange(existingTarget.rowNum, 4, 1, 3).setValues([[sRpt, editorDate, editorEmail]]);
-        updatedCount++;
-        affectedMpIds[sMpId] = true;
+      var targetHasContent = Boolean(existingTarget.rpt || existingTarget.catatan_panitia || existingTarget.status_minggu !== 'PdP');
+      if (mode === 'overwrite' || !targetHasContent) {
+        var hasDiff =
+          existingTarget.rpt !== sRpt ||
+          existingTarget.status_minggu !== sStatus ||
+          existingTarget.catatan_panitia !== sCatatan;
+        if (hasDiff) {
+          var mergedCopyEmails = panitiaMergeEditorEmails_(existingTarget.emel_penyunting, editorEmail);
+          dstSheet
+            .getRange(existingTarget.rowNum, 4, 1, 5)
+            .setValues([[sRpt, editorDate, mergedCopyEmails, sStatus, sCatatan]]);
+          updatedCount++;
+          affectedMpIds[sMpId] = true;
+        } else {
+          skippedCount++;
+        }
       } else {
         skippedCount++;
       }
     } else {
-      rowsToAppend.push([Utilities.getUuid(), sMpId, sW, sRpt, editorDate, editorEmail]);
+      rowsToAppend.push([Utilities.getUuid(), sMpId, sW, sRpt, editorDate, editorEmail, sStatus, sCatatan]);
       copiedCount++;
       affectedMpIds[sMpId] = true;
     }
   }
 
   if (rowsToAppend.length > 0) {
-    dstSheet.getRange(dstSheet.getLastRow() + 1, 1, rowsToAppend.length, 6).setValues(rowsToAppend);
+    var startRow = dstSheet.getLastRow() + 1;
+    var neededRows = startRow + rowsToAppend.length - 1;
+    if (neededRows > dstSheet.getMaxRows()) {
+      dstSheet.insertRowsAfter(dstSheet.getMaxRows(), neededRows - dstSheet.getMaxRows());
+    }
+    dstSheet.getRange(startRow, 1, rowsToAppend.length, PANITIA_RPT_HEADERS.length).setValues(rowsToAppend);
   }
   SpreadsheetApp.flush();
 

@@ -28,6 +28,7 @@
         '.nizom-module-item { position: relative; transition: all .22s ease; }' +
         '.nizom-module-item-jadual:hover { border-right-color: #9333ea; }' +
         '.nizom-module-item-entri:hover { border-right-color: #65a30d; }' +
+        '.nizom-module-item-pentaksiran:hover { border-right-color: #d97706; }' +
         '.nizom-module-item-panitia:hover { border-right-color: #0d9488; }' +
         '.nizom-module-item-rekod:hover { border-right-color: #c2185b; }' +
         '.nizom-module-item-pantau:hover { border-right-color: #ea580c; }' +
@@ -118,6 +119,14 @@
         logoClass: 'bg-gradient-to-br from-lime-600 to-emerald-700',
         hrefBuilder: (APP_URL, activeSesi) => withSesiParam(`${APP_URL}?page=entri`, activeSesi),
         canAccess: () => true
+      },
+      pentaksiran: {
+        key: 'pentaksiran',
+        label: 'Pentaksiran',
+        accentClass: 'text-amber-600',
+        logoClass: 'bg-gradient-to-br from-amber-500 to-yellow-600',
+        hrefBuilder: (APP_URL, activeSesi) => withSesiParam(`${APP_URL}?page=pentaksiran`, activeSesi),
+        canAccess: (userData) => !!(userData && userData.authorized && userData.aktif)
       },
       panitia: {
         key: 'panitia',
@@ -303,7 +312,7 @@
                       <span className="text-white font-black text-xs tracking-wider">nRPH</span>
                     </div>
                     <div className="min-w-0">
-                      <h2 className="text-base font-black tracking-tight text-gray-800 leading-none">nizom <span className=${item.accentClass}>${item.label}</span>${item.key.includes('urusnizom') || item.key.includes('profil') ? '' : ' RPH'}</h2>
+                      <h2 className="text-base font-black tracking-tight text-gray-800 leading-none">nizom <span className=${item.accentClass}>${item.label}</span>${item.key.includes('urusnizom') || item.key.includes('profil') || item.key === 'pentaksiran' ? '' : ' RPH'}</h2>
                     </div>
                   </a>
                 `)}
@@ -338,7 +347,7 @@
 
           <div>
 
-              <h1 className=${titleClassName}>nizom <span className=${current.accentClass}>${current.label}</span>${current.key.includes('urusnizom') || current.key.includes('profil') ? '' : ' RPH'}</h1>
+              <h1 className=${titleClassName}>nizom <span className=${current.accentClass}>${current.label}</span>${current.key.includes('urusnizom') || current.key.includes('profil') || current.key === 'pentaksiran' ? '' : ' RPH'}</h1>
 
             <p className=${`${subtitleClassName} module-menu-school-name`}>${schoolName || ''}</p>
           </div>

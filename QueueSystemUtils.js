@@ -1,4 +1,4 @@
-﻿/**
+/**
  * QUEUE SYSTEM - ADMIN UTILITIES
  *
  * File ini mengandungi fungsi-fungsi utility untuk admin
@@ -49,6 +49,7 @@ function removeAllQueueTriggers() {
     if (
       func === 'processJadualQueue' ||
       func === 'processRphQueue' ||
+      func === 'processPbdQueue' ||
       func === 'processAllQueues' ||
       func === 'cleanupStaleQueueEntries'
     ) {
@@ -658,7 +659,38 @@ function manualProcessRphQueue() {
 }
 
 /**
- * Manual process ALL queues (Jadual + RPH)
+ * Manual process PBD queue (for testing/emergency)
+ */
+function manualProcessPbdQueue() {
+  if (DEBUG_LOGS_ENABLED) {
+    Logger.log('=== Manual PBD Queue Processing ===');
+  }
+  if (typeof processPbdQueue === 'function') {
+    processPbdQueue();
+  }
+  return typeof apiGetPbdQueueStatus === 'function' ? apiGetPbdQueueStatus() : { totalPending: 0, entries: [] };
+}
+
+/**
+ * Clear ALL PBD queue entries (DANGER!)
+ */
+function clearAllPbdQueueEntries() {
+  var props = PropertiesService.getScriptProperties();
+  var allProps = props.getProperties();
+  var count = 0;
+
+  for (var key in allProps) {
+    if (key.indexOf('QUEUE_PBD_') === 0) {
+      props.deleteProperty(key);
+      count++;
+    }
+  }
+
+  return { cleared: count };
+}
+
+/**
+ * Manual process ALL queues (Jadual + RPH + PBD)
  */
 function manualProcessAllQueues() {
   if (DEBUG_LOGS_ENABLED) {

@@ -1,0 +1,1059 @@
+<script>
+  (function (global) {
+    const PBD_TOKEN_REGEX = /^[0-9a-f-]{8,}\|\d+\|\d+\|\d+\|\d+\|\d+\|\d+$/i;
+
+    const TP_COLOR_META = {
+      1: { label: 'TP1', badgeClass: 'pbd-tp-badge-1', btnClass: 'pbd-tp-btn-1', ringClass: 'pbd-tp-ring-1' },
+      2: { label: 'TP2', badgeClass: 'pbd-tp-badge-2', btnClass: 'pbd-tp-btn-2', ringClass: 'pbd-tp-ring-2' },
+      3: { label: 'TP3', badgeClass: 'pbd-tp-badge-3', btnClass: 'pbd-tp-btn-3', ringClass: 'pbd-tp-ring-3' },
+      4: { label: 'TP4', badgeClass: 'pbd-tp-badge-4', btnClass: 'pbd-tp-btn-4', ringClass: 'pbd-tp-ring-4' },
+      5: { label: 'TP5', badgeClass: 'pbd-tp-badge-5', btnClass: 'pbd-tp-btn-5', ringClass: 'pbd-tp-ring-5' },
+      6: { label: 'TP6', badgeClass: 'pbd-tp-badge-6', btnClass: 'pbd-tp-btn-6', ringClass: 'pbd-tp-ring-6' },
+    };
+
+    function normalizeStudentName(name) {
+      return String(name || '').replace(/\s+/g, ' ').trim();
+    }
+
+    function parsePipeStudents(val) {
+      if (Array.isArray(val)) {
+        const seen = new Set();
+        const out = [];
+        val.forEach((v) => {
+          const clean = normalizeStudentName(v);
+          if (clean && !seen.has(clean.toLowerCase())) {
+            seen.add(clean.toLowerCase());
+            out.push(clean);
+          }
+        });
+        return out;
+      }
+      const raw = String(val || '').trim();
+      if (!raw) return [];
+      return parsePipeStudents(raw.split('|'));
+    }
+
+    function parseStandardPrestasiToItems(rawInput) {
+      let items = [];
+
+      if (Array.isArray(rawInput)) {
+        rawInput.forEach((item) => {
+          if (!item || typeof item !== 'object') return;
+          const tpNum = parseInt(item.tp, 10);
+          const text = String(item.text || '').trim();
+          if (!isNaN(tpNum) && tpNum >= 1 && tpNum <= 6 && text) {
+            items.push({ tp: tpNum, text });
+          }
+        });
+      } else {
+        const str = String(rawInput || '').trim();
+        if (str.startsWith('[')) {
+          try {
+            const parsed = JSON.parse(str);
+            if (Array.isArray(parsed)) {
+              return parseStandardPrestasiToItems(parsed);
+            }
+          } catch (e) {}
+        }
+
+        const lines = str.split(/\r?\n/);
+        lines.forEach((rawLine) => {
+          const cleanLine = String(rawLine || '').replace(/^[-*•]\s*/, '').trim();
+          if (!cleanLine) return;
+          const match = cleanLine.match(/\bTP\s*([1-6])\b/i);
+          if (match) {
+            const tpNum = parseInt(match[1], 10);
+            items.push({ tp: tpNum, text: cleanLine });
+          }
+        });
+      }
+
+      const detectedSet = new Set();
+      items.forEach((it) => detectedSet.add(it.tp));
+      const detectedTps = Array.from(detectedSet).sort((a, b) => a - b);
+
+      return {
+        items,
+        detectedTps,
+        hasValidTp: detectedTps.length > 0,
+      };
+    }
+
+    function formatPbdSummaryToken(id, tpMap) {
+      const cleanId = String(id || '').trim();
+      if (!cleanId) return '';
+      const counts = [];
+      for (let tp = 1; tp <= 6; tp++) {
+        const key = 'TP' + tp;
+        const list = tpMap && Array.isArray(tpMap[key]) ? tpMap[key] : [];
+        counts.push(list.length);
+      }
+      return `${cleanId}|${counts.join('|')}`;
+    }
+
+    function isPbdSummaryToken(val) {
+      return PBD_TOKEN_REGEX.test(String(val || '').trim());
+    }
+
+    function parsePbdSummaryToken(tokenStr) {
+      const raw = String(tokenStr || '').trim();
+      if (!isPbdSummaryToken(raw)) return null;
+      const parts = raw.split('|');
+      const counts = {};
+      let total = 0;
+      for (let i = 1; i <= 6; i++) {
+        const n = parseInt(parts[i], 10) || 0;
+        counts[i] = n;
+        total += n;
+      }
+      return {
+        id: parts[0],
+        counts,
+        total,
+      };
+    }
+
+    function formatPbdTokenForDisplay(tokenStr) {
+      const parsed = parsePbdSummaryToken(tokenStr);
+      if (!parsed) return String(tokenStr || '');
+      const segments = [];
+      for (let tp = 1; tp <= 6; tp++) {
+        segments.push(`TP${tp}: ${parsed.counts[tp]} murid`);
+      }
+      return segments.join(' · ');
+    }
+
+    function stripPbdRoleTags(headerText) {
+      return String(headerText || '')
+        .replace(/\s*\[(SPr|SP|PBD)\]\s*$/i, '')
+        .trim();
+    }
+
+    function detectPbdRoleFromHeader(headerText) {
+      const raw = String(headerText || '').trim();
+      const match = raw.match(/^(.*?)\s*\[(SPr|SP|PBD)\]\s*$/i);
+      if (match) {
+        const tag = match[2].toUpperCase();
+        return {
+          cleanLabel: match[1].trim(),
+          pbdRole: tag === 'PBD' ? 'PBD' : 'SPr',
+        };
+      }
+      return {
+        cleanLabel: raw,
+        pbdRole: '',
+      };
+    }
+
+    const STUDENTS_CACHE_PREFIX = 'nRPH_pbd_students_';
+    const STUDENTS_CACHE_TTL_MS = 24 * 60 * 60 * 1000; // 24 jam
+
+    function hasArabicOrJawiText(text) {
+      return /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/.test(String(text || ''));
+    }
+
+    function getStudentsCacheKey(sesi, className) {
+      const cleanSesi = String(sesi || '').trim();
+      const cleanClass = String(className || '').replace(/\s+/g, ' ').trim().toUpperCase();
+      if (!cleanClass) return '';
+      return `${STUDENTS_CACHE_PREFIX}${cleanSesi || 'default'}_${cleanClass}`;
+    }
+
+    function getCachedClassStudents(sesi, className) {
+      const key = getStudentsCacheKey(sesi, className);
+      if (!key) return null;
+      try {
+        const raw = global.localStorage && global.localStorage.getItem(key);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed || !Array.isArray(parsed.students)) return null;
+        const age = Date.now() - Number(parsed.updatedAt || 0);
+        return {
+          students: parsePipeStudents(parsed.students),
+          updatedAt: Number(parsed.updatedAt || 0),
+          isStale: age > STUDENTS_CACHE_TTL_MS,
+        };
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function setCachedClassStudents(sesi, className, students) {
+      const key = getStudentsCacheKey(sesi, className);
+      if (!key || !Array.isArray(students)) return;
+      try {
+        if (global.localStorage) {
+          global.localStorage.setItem(
+            key,
+            JSON.stringify({
+              students: parsePipeStudents(students),
+              updatedAt: Date.now(),
+            }),
+          );
+        }
+      } catch (e) {}
+    }
+
+    global.nRphPbdUtils = {
+      TP_COLOR_META,
+      parsePipeStudents,
+      parseStandardPrestasiToItems,
+      formatPbdSummaryToken,
+      isPbdSummaryToken,
+      parsePbdSummaryToken,
+      formatPbdTokenForDisplay,
+      stripPbdRoleTags,
+      detectPbdRoleFromHeader,
+      hasArabicOrJawiText,
+      getStudentsCacheKey,
+      getCachedClassStudents,
+      setCachedClassStudents,
+    };
+
+    const PBD_MODAL_INITIAL_STATE = {
+      loading: false,
+      saving: false,
+      recordId: '',
+      tarikh: '',
+      mata_pelajaran: '',
+      kelas: '',
+      rphId: '',
+      spItems: [],
+      detectedTps: [],
+      hasValidTp: false,
+      allStudents: [],
+      tpMap: { TP1: [], TP2: [], TP3: [], TP4: [], TP5: [], TP6: [] },
+      initialSnapshot: '',
+      selectedMap: {},
+      searchQuery: '',
+      openAccordions: { 1: true, 2: true, 3: true, 4: true, 5: true, 6: true },
+      errorMsg: '',
+    };
+
+    function serializeTpMap(tpMap) {
+      const norm = {};
+      for (let tp = 1; tp <= 6; tp++) {
+        const k = 'TP' + tp;
+        norm[k] = (tpMap && Array.isArray(tpMap[k]) ? tpMap[k] : []).slice();
+      }
+      return JSON.stringify(norm);
+    }
+
+    function pbdModalReducer(state, action) {
+      switch (action.type) {
+        case 'SET_LOADING':
+          return { ...state, loading: !!action.payload };
+        case 'SET_SAVING':
+          return { ...state, saving: !!action.payload };
+        case 'SET_ERROR':
+          return { ...state, errorMsg: String(action.payload || '') };
+        case 'INIT_DATA': {
+          const p = action.payload || {};
+          const tpMap = {
+            TP1: parsePipeStudents(p.TP1),
+            TP2: parsePipeStudents(p.TP2),
+            TP3: parsePipeStudents(p.TP3),
+            TP4: parsePipeStudents(p.TP4),
+            TP5: parsePipeStudents(p.TP5),
+            TP6: parsePipeStudents(p.TP6),
+          };
+          const spInfo = parseStandardPrestasiToItems(p.standard_prestasi);
+          const openAcc = {};
+          spInfo.detectedTps.forEach((tp) => {
+            openAcc[tp] = true;
+          });
+          return {
+            ...state,
+            loading: false,
+            saving: false,
+            recordId: String(p.id || ''),
+            tarikh: String(p.tarikh || ''),
+            mata_pelajaran: String(p.mata_pelajaran || ''),
+            kelas: String(p.kelas || ''),
+            rphId: String(p.rphId || ''),
+            spItems: spInfo.items,
+            detectedTps: spInfo.detectedTps,
+            hasValidTp: spInfo.hasValidTp,
+            allStudents: parsePipeStudents(p.allStudents || []),
+            tpMap,
+            initialSnapshot: serializeTpMap(tpMap),
+            selectedMap: {},
+            searchQuery: '',
+            openAccordions: openAcc,
+            errorMsg: '',
+          };
+        }
+        case 'SET_STUDENTS':
+          return { ...state, allStudents: parsePipeStudents(action.payload || []) };
+        case 'SET_SEARCH':
+          return { ...state, searchQuery: action.payload || '' };
+        case 'TOGGLE_STUDENT': {
+          const name = action.payload;
+          const next = { ...state.selectedMap };
+          if (next[name]) {
+            delete next[name];
+          } else {
+            next[name] = true;
+          }
+          return { ...state, selectedMap: next };
+        }
+        case 'SELECT_ALL_VISIBLE': {
+          const next = { ...state.selectedMap };
+          (action.payload || []).forEach((s) => {
+            next[s] = true;
+          });
+          return { ...state, selectedMap: next };
+        }
+        case 'CLEAR_SELECTION':
+          return { ...state, selectedMap: {} };
+        case 'ASSIGN_TO_TP': {
+          const targetTp = parseInt(action.payload, 10);
+          if (isNaN(targetTp) || targetTp < 1 || targetTp > 6) return state;
+          const selectedNames = Object.keys(state.selectedMap).filter((k) => !!state.selectedMap[k]);
+          if (selectedNames.length === 0) return state;
+
+          const selectedLower = new Set(selectedNames.map((n) => n.toLowerCase()));
+          const nextTpMap = {};
+          for (let tp = 1; tp <= 6; tp++) {
+            const key = 'TP' + tp;
+            const filtered = (state.tpMap[key] || []).filter((n) => !selectedLower.has(n.toLowerCase()));
+            if (tp === targetTp) {
+              const existingSet = new Set(filtered.map((n) => n.toLowerCase()));
+              selectedNames.forEach((n) => {
+                if (!existingSet.has(n.toLowerCase())) {
+                  filtered.push(n);
+                  existingSet.add(n.toLowerCase());
+                }
+              });
+            }
+            nextTpMap[key] = filtered;
+          }
+
+          return {
+            ...state,
+            tpMap: nextTpMap,
+            selectedMap: {},
+            openAccordions: { ...state.openAccordions, [targetTp]: true },
+          };
+        }
+        case 'REMOVE_FROM_TP': {
+          const { tp, student } = action.payload || {};
+          const key = 'TP' + tp;
+          if (!state.tpMap[key]) return state;
+          const targetLower = String(student || '').toLowerCase();
+          const nextTpMap = {
+            ...state.tpMap,
+            [key]: state.tpMap[key].filter((s) => s.toLowerCase() !== targetLower),
+          };
+          return { ...state, tpMap: nextTpMap };
+        }
+        case 'TOGGLE_ACCORDION': {
+          const tp = action.payload;
+          return {
+            ...state,
+            openAccordions: { ...state.openAccordions, [tp]: !state.openAccordions[tp] },
+          };
+        }
+        case 'MARK_SAVED': {
+          const savedRec = action.payload || {};
+          const nextTpMap = {
+            TP1: parsePipeStudents(savedRec.TP1 !== undefined ? savedRec.TP1 : state.tpMap.TP1),
+            TP2: parsePipeStudents(savedRec.TP2 !== undefined ? savedRec.TP2 : state.tpMap.TP2),
+            TP3: parsePipeStudents(savedRec.TP3 !== undefined ? savedRec.TP3 : state.tpMap.TP3),
+            TP4: parsePipeStudents(savedRec.TP4 !== undefined ? savedRec.TP4 : state.tpMap.TP4),
+            TP5: parsePipeStudents(savedRec.TP5 !== undefined ? savedRec.TP5 : state.tpMap.TP5),
+            TP6: parsePipeStudents(savedRec.TP6 !== undefined ? savedRec.TP6 : state.tpMap.TP6),
+          };
+          return {
+            ...state,
+            saving: false,
+            recordId: savedRec.id || state.recordId,
+            tpMap: nextTpMap,
+            initialSnapshot: serializeTpMap(nextTpMap),
+          };
+        }
+        default:
+          return state;
+      }
+    }
+
+    function SharedPbdModal({
+      isOpen,
+      onClose,
+      onSaved,
+      activeSesi,
+      isArchived,
+      initialRecord,
+      spRawText,
+      prefetchedStudents,
+    }) {
+      const html = global.html || global.htm.bind(global.React.createElement);
+      const { useReducer, useEffect, useMemo } = global.React;
+      const [state, dispatch] = useReducer(pbdModalReducer, PBD_MODAL_INITIAL_STATE);
+
+      const isDirty = useMemo(() => {
+        if (!isOpen) return false;
+        return serializeTpMap(state.tpMap) !== state.initialSnapshot;
+      }, [isOpen, state.tpMap, state.initialSnapshot]);
+
+      useEffect(() => {
+        if (!isOpen || !initialRecord) return;
+
+        const baseSp = spRawText !== undefined && spRawText !== null && String(spRawText).trim() !== ''
+          ? spRawText
+          : initialRecord.standard_prestasi || [];
+
+        const cachedStudentsObj = !Array.isArray(prefetchedStudents)
+          ? getCachedClassStudents(activeSesi, initialRecord.kelas)
+          : null;
+        const initialStudentsList = Array.isArray(prefetchedStudents)
+          ? prefetchedStudents
+          : (cachedStudentsObj ? cachedStudentsObj.students : []);
+
+        if (Array.isArray(prefetchedStudents) && prefetchedStudents.length > 0 && initialRecord.kelas) {
+          setCachedClassStudents(activeSesi, initialRecord.kelas, prefetchedStudents);
+        }
+
+        const basePayload = {
+          id: initialRecord.id || '',
+          tarikh: initialRecord.tarikh || '',
+          mata_pelajaran: initialRecord.mata_pelajaran || '',
+          kelas: initialRecord.kelas || '',
+          rphId: initialRecord.rphId || '',
+          standard_prestasi: baseSp,
+          TP1: initialRecord.TP1 || [],
+          TP2: initialRecord.TP2 || [],
+          TP3: initialRecord.TP3 || [],
+          TP4: initialRecord.TP4 || [],
+          TP5: initialRecord.TP5 || [],
+          TP6: initialRecord.TP6 || [],
+          allStudents: initialStudentsList,
+        };
+
+        dispatch({ type: 'INIT_DATA', payload: basePayload });
+
+        const hasGoogle = typeof google !== 'undefined' && google.script && google.script.run;
+        if (!hasGoogle) {
+          if (initialStudentsList.length === 0) {
+            dispatch({
+              type: 'SET_STUDENTS',
+              payload: [
+                'ALI BIN ABU 110101031234',
+                'SITI NURHALIZA BINTI AHMAD 110202035678',
+                'MUHAMMAD HAKIM BIN ZAKI 110303039012',
+                'NURUL AIN BINTI RAZAK 110404033456',
+              ],
+            });
+          }
+          return;
+        }
+
+        const needRecordFetch = !!(initialRecord.id && initialRecord.fetchLatestFromServer);
+        const needStudentsFetch =
+          !Array.isArray(prefetchedStudents) &&
+          (!cachedStudentsObj || cachedStudentsObj.isStale || cachedStudentsObj.students.length === 0);
+
+        if (needRecordFetch) {
+          if (initialStudentsList.length === 0) {
+            dispatch({ type: 'SET_LOADING', payload: true });
+          }
+          google.script.run
+            .withSuccessHandler((res) => {
+              if (res && res.success && res.record) {
+                const freshStudents = Array.isArray(res.students) ? res.students : basePayload.allStudents;
+                if (Array.isArray(res.students) && res.students.length > 0 && (res.record.kelas || initialRecord.kelas)) {
+                  setCachedClassStudents(activeSesi, res.record.kelas || initialRecord.kelas, res.students);
+                }
+                dispatch({
+                  type: 'INIT_DATA',
+                  payload: {
+                    ...res.record,
+                    rphId: initialRecord.rphId || '',
+                    standard_prestasi:
+                      spRawText !== undefined && spRawText !== null && String(spRawText).trim() !== ''
+                        ? spRawText
+                        : res.record.standard_prestasi,
+                    allStudents: freshStudents,
+                  },
+                });
+              } else {
+                dispatch({ type: 'SET_LOADING', payload: false });
+                dispatch({ type: 'SET_ERROR', payload: (res && res.message) || 'Gagal memuatkan rekod PBD.' });
+              }
+            })
+            .withFailureHandler((err) => {
+              dispatch({ type: 'SET_LOADING', payload: false });
+              dispatch({ type: 'SET_ERROR', payload: (err && err.message) || 'Ralat sambungan pelayan.' });
+            })
+            .apiGetPbdById(initialRecord.id, activeSesi);
+        } else if (needStudentsFetch && initialRecord.kelas) {
+          if (initialStudentsList.length === 0) {
+            dispatch({ type: 'SET_LOADING', payload: true });
+          }
+          google.script.run
+            .withSuccessHandler((res) => {
+              dispatch({ type: 'SET_LOADING', payload: false });
+              if (res && res.success) {
+                const fetched = res.students || [];
+                setCachedClassStudents(activeSesi, initialRecord.kelas, fetched);
+                dispatch({ type: 'SET_STUDENTS', payload: fetched });
+              }
+            })
+            .withFailureHandler(() => {
+              dispatch({ type: 'SET_LOADING', payload: false });
+            })
+            .apiGetClassStudentsForPbd(initialRecord.kelas, activeSesi);
+        }
+      }, [isOpen, initialRecord, spRawText, prefetchedStudents, activeSesi]);
+
+      const handleRefreshStudents = () => {
+        if (!state.kelas || state.loading) return;
+        const hasGoogle = typeof google !== 'undefined' && google.script && google.script.run;
+        if (!hasGoogle) return;
+        dispatch({ type: 'SET_LOADING', payload: true });
+        google.script.run
+          .withSuccessHandler((res) => {
+            dispatch({ type: 'SET_LOADING', payload: false });
+            if (res && res.success) {
+              const fetched = res.students || [];
+              setCachedClassStudents(activeSesi, state.kelas, fetched);
+              dispatch({ type: 'SET_STUDENTS', payload: fetched });
+            }
+          })
+          .withFailureHandler(() => {
+            dispatch({ type: 'SET_LOADING', payload: false });
+          })
+          .apiGetClassStudentsForPbd(state.kelas, activeSesi);
+      };
+
+      const formatPbdDisplayDate = (dateInput) => {
+        const raw = String(dateInput || '').trim();
+        if (!raw) return '-';
+        const months = ['Jan', 'Feb', 'Mac', 'Apr', 'Mei', 'Jun', 'Jul', 'Ogo', 'Sep', 'Okt', 'Nov', 'Dis'];
+        const ymdMatch = raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+        if (ymdMatch) {
+          const mIdx = parseInt(ymdMatch[2], 10) - 1;
+          return `${parseInt(ymdMatch[3], 10)} ${months[mIdx] || ymdMatch[2]} ${ymdMatch[1]}`;
+        }
+        return raw;
+      };
+
+      const attemptClose = () => {
+        if (state.saving) return;
+        if (isDirty) {
+          if (global.Swal) {
+            global.Swal.fire({
+              icon: 'warning',
+              title: 'Perubahan Belum Disimpan',
+              text: 'Anda mempunyai perubahan tahap penguasaan murid yang belum disimpan. Adakah anda pasti mahu menutup dialog ini tanpa menyimpan?',
+              showCancelButton: true,
+              confirmButtonText: 'Tutup Tanpa Simpan',
+              cancelButtonText: 'Terus Mengedit',
+              confirmButtonColor: '#dc2626',
+              cancelButtonColor: '#64748b',
+              reverseButtons: true,
+            }).then((result) => {
+              if (result && result.isConfirmed && typeof onClose === 'function') {
+                onClose();
+              }
+            });
+          } else if (
+            global.confirm('Anda mempunyai perubahan yang belum disimpan. Tutup dialog ini tanpa menyimpan?')
+          ) {
+            if (typeof onClose === 'function') onClose();
+          }
+          return;
+        }
+        if (typeof onClose === 'function') onClose();
+      };
+
+      useEffect(() => {
+        if (!isOpen) return;
+        const onKeyDown = (e) => {
+          if (e.key === 'Escape') {
+            e.preventDefault();
+            attemptClose();
+          }
+        };
+        global.addEventListener('keydown', onKeyDown);
+        return () => global.removeEventListener('keydown', onKeyDown);
+      }, [isOpen, isDirty, state.saving]);
+
+      const assignedSet = useMemo(() => {
+        const set = new Set();
+        for (let tp = 1; tp <= 6; tp++) {
+          const list = state.tpMap['TP' + tp] || [];
+          list.forEach((s) => set.add(s.toLowerCase()));
+        }
+        return set;
+      }, [state.tpMap]);
+
+      const unassignedStudents = useMemo(() => {
+        const q = String(state.searchQuery || '').trim().toLowerCase();
+        return state.allStudents.filter((s) => {
+          if (assignedSet.has(s.toLowerCase())) return false;
+          if (!q) return true;
+          return s.toLowerCase().includes(q);
+        });
+      }, [state.allStudents, assignedSet, state.searchQuery]);
+
+      const selectedCount = useMemo(
+        () => Object.keys(state.selectedMap).filter((k) => !!state.selectedMap[k]).length,
+        [state.selectedMap],
+      );
+
+      const handleSave = () => {
+        if (isArchived) return;
+        if (!state.hasValidTp) {
+          if (global.Swal) {
+            global.Swal.fire({
+              icon: 'warning',
+              title: 'Tiada TP Dikesan',
+              text: 'Pastikan butiran Standard Prestasi mempunyai teks carian seperti "TP1" atau "TP 1" sebelum menyimpan.',
+              confirmButtonColor: '#d97706',
+            });
+          }
+          return;
+        }
+
+        const payload = {
+          id: state.recordId || '',
+          tarikh: state.tarikh,
+          mata_pelajaran: state.mata_pelajaran,
+          kelas: state.kelas,
+          rphId: state.rphId || '',
+          standard_prestasi: state.spItems,
+          TP1: state.tpMap.TP1 || [],
+          TP2: state.tpMap.TP2 || [],
+          TP3: state.tpMap.TP3 || [],
+          TP4: state.tpMap.TP4 || [],
+          TP5: state.tpMap.TP5 || [],
+          TP6: state.tpMap.TP6 || [],
+        };
+
+        const hasGoogle = typeof google !== 'undefined' && google.script && google.script.run;
+        if (!hasGoogle) {
+          const localId = payload.id || 'local-pbd-' + Date.now();
+          const summaryToken = formatPbdSummaryToken(localId, payload);
+          const localRec = { ...payload, id: localId, summaryToken };
+          dispatch({ type: 'MARK_SAVED', payload: localRec });
+          if (typeof onSaved === 'function') onSaved({ success: true, record: localRec, summaryToken });
+          if (typeof onClose === 'function') onClose();
+          return;
+        }
+
+        dispatch({ type: 'SET_SAVING', payload: true });
+        google.script.run
+          .withSuccessHandler((res) => {
+            if (res && res.success) {
+              dispatch({ type: 'MARK_SAVED', payload: res.record });
+              if (global.Swal) {
+                global.Swal.fire({
+                  icon: 'success',
+                  title: 'Disimpan',
+                  text: res.message || 'Tahap penguasaan murid berjaya disimpan.',
+                  toast: true,
+                  position: 'top-end',
+                  showConfirmButton: false,
+                  timer: 2500,
+                });
+              }
+              if (typeof onSaved === 'function') onSaved(res);
+              if (typeof onClose === 'function') onClose();
+            } else {
+              dispatch({ type: 'SET_SAVING', payload: false });
+              if (global.Swal) {
+                global.Swal.fire({
+                  icon: 'error',
+                  title: 'Gagal Menyimpan',
+                  text: (res && res.message) || 'Tidak dapat menyimpan rekod PBD.',
+                });
+              }
+            }
+          })
+          .withFailureHandler((err) => {
+            dispatch({ type: 'SET_SAVING', payload: false });
+            if (global.Swal) {
+              global.Swal.fire({
+                icon: 'error',
+                title: 'Ralat Pelayan',
+                text: (err && err.message) || 'Ralat semasa menyimpan rekod PBD.',
+              });
+            }
+          })
+          .apiSavePbdRecord(JSON.stringify(payload), activeSesi);
+      };
+
+      if (!isOpen) return null;
+
+      const spByTp = {};
+      state.spItems.forEach((it) => {
+        if (!spByTp[it.tp]) spByTp[it.tp] = [];
+        spByTp[it.tp].push(it.text);
+      });
+
+      const accordionsToRender = [];
+      for (let tp = 1; tp <= 6; tp++) {
+        const hasTpInSp = state.detectedTps.indexOf(tp) !== -1;
+        const hasStudents = (state.tpMap['TP' + tp] || []).length > 0;
+        if (hasTpInSp || hasStudents) {
+          accordionsToRender.push(tp);
+        }
+      }
+
+      return html`
+        <div
+          className="fixed inset-0 z-[10050] flex items-center justify-center p-2 sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-fadeIn"
+          onClick=${(e) => {
+            if (e.target === e.currentTarget) attemptClose();
+          }}
+        >
+          <div
+            className="pbd-modal-shell w-full max-w-4xl max-h-[92vh] rounded-2xl shadow-2xl border flex flex-col overflow-hidden"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="pbd-modal-title"
+          >
+            <!-- Header Modal -->
+            <div className="pbd-modal-header px-4 py-3 border-b flex items-center justify-between gap-3 shrink-0">
+              <div className="min-w-0">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h2 id="pbd-modal-title" className="text-base sm:text-lg font-black tracking-tight">
+                    Penetapan Tahap Penguasaan
+                  </h2>
+                  ${isDirty &&
+                  html`
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300">
+                      Belum Disimpan
+                    </span>
+                  `}
+                  ${isArchived &&
+                  html`
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 text-slate-700">
+                      Arkib (Baca Sahaja)
+                    </span>
+                  `}
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
+                  <span
+                    className="badge-tarikh font-black text-white bg-pink-500 px-2 py-0.5 rounded-md shadow-xs inline-flex items-center gap-1 text-[11px] shrink-0"
+                    title="Tarikh"
+                  >
+                    <svg className="w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                      <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+                      <line x1="16" y1="2" x2="16" y2="6" />
+                      <line x1="8" y1="2" x2="8" y2="6" />
+                      <line x1="3" y1="10" x2="21" y2="10" />
+                    </svg>
+                    <span>${formatPbdDisplayDate(state.tarikh)}</span>
+                  </span>
+                  <span
+                    className="pbd-meta-subject-pill px-2.5 py-0.5 rounded-full text-[11px] font-extrabold border inline-flex items-center gap-1 shrink-0"
+                    title="Mata Pelajaran"
+                  >
+                    <svg className="w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+                      <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+                    </svg>
+                    <span>${state.mata_pelajaran || '-'}</span>
+                  </span>
+                  <span
+                    className="pbd-meta-class-pill px-2.5 py-0.5 rounded-full text-[11px] font-extrabold border inline-flex items-center gap-1 shrink-0"
+                    title="Kelas"
+                  >
+                    <svg className="w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                      <circle cx="9" cy="7" r="4" />
+                      <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                      <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                    </svg>
+                    <span>${state.kelas || '-'}</span>
+                  </span>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick=${attemptClose}
+                className="pbd-modal-close-btn p-1.5 rounded-lg transition-colors cursor-pointer"
+                title="Tutup Dialog"
+                aria-label="Tutup Dialog"
+              >
+                <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                  <path d="M18 6 6 18" />
+                  <path d="m6 6 12 12" />
+                </svg>
+              </button>
+            </div>
+
+            <!-- Ringkasan Jadual Kecil TP1 - TP6 -->
+            <div className="pbd-modal-summary px-4 py-2 border-b shrink-0">
+              <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
+                ${[1, 2, 3, 4, 5, 6].map((tp) => {
+                  const meta = TP_COLOR_META[tp];
+                  const count = (state.tpMap['TP' + tp] || []).length;
+                  const activeInSp = state.detectedTps.indexOf(tp) !== -1;
+                  return html`
+                    <div
+                      key=${tp}
+                      className=${`px-2 py-1 rounded-lg border text-center flex items-center justify-between gap-1 ${meta.badgeClass} ${activeInSp ? '' : 'opacity-45'}`}
+                    >
+                      <span className="text-[11px] font-black">${meta.label}</span>
+                      <span className="text-xs font-extrabold">${count}</span>
+                    </div>
+                  `;
+                })}
+              </div>
+            </div>
+
+            <!-- Badan Modal (Boleh Skrol) -->
+            <div className="flex-1 overflow-y-auto p-4 space-y-4">
+              ${state.errorMsg &&
+              html`
+                <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-semibold">
+                  ${state.errorMsg}
+                </div>
+              `}
+
+              ${!state.hasValidTp &&
+              html`
+                <div className="p-3 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs leading-relaxed">
+                  <strong className="font-bold">Tiada TP dikesan daripada Standard Prestasi.</strong>
+                  <span className="block mt-0.5">
+                    Sila pastikan setiap butiran Standard Prestasi (SPr) mengandungi teks carian seperti
+                    <code className="px-1 py-0.5 mx-1 rounded bg-amber-200/70 font-mono">TP1</code> atau
+                    <code className="px-1 py-0.5 mx-1 rounded bg-amber-200/70 font-mono">TP 1</code>
+                    supaya butang tahap penguasaan dapat dijana secara automatik.
+                  </span>
+                </div>
+              `}
+
+              <!-- Ruangan Atas: 2 Panel (Kiri Senarai Murid, Kanan Butang TP) -->
+              <div className="grid grid-cols-1 md:grid-cols-[1fr_140px] gap-3">
+                <!-- Panel Kiri: Senarai Murid -->
+                <div className="pbd-panel-box rounded-xl border p-3 flex flex-col min-h-[210px] max-h-[290px]">
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                    <span className="text-xs font-extrabold uppercase tracking-wide text-gray-600">
+                      Senarai Murid (${unassignedStudents.length} belum ditetapkan)
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        disabled=${state.loading || !state.kelas}
+                        onClick=${handleRefreshStudents}
+                        title="Segar semula senarai murid daripada KelasMurid"
+                        className="pbd-btn-secondary px-2 py-0.5 rounded text-[11px] font-bold border disabled:opacity-40 cursor-pointer"
+                      >
+                        ↻
+                      </button>
+                      <button
+                        type="button"
+                        disabled=${isArchived || unassignedStudents.length === 0}
+                        onClick=${() => dispatch({ type: 'SELECT_ALL_VISIBLE', payload: unassignedStudents })}
+                        className="pbd-btn-secondary px-2 py-0.5 rounded text-[11px] font-bold border disabled:opacity-40 cursor-pointer"
+                      >
+                        Pilih Semua
+                      </button>
+                      <button
+                        type="button"
+                        disabled=${selectedCount === 0}
+                        onClick=${() => dispatch({ type: 'CLEAR_SELECTION' })}
+                        className="pbd-btn-secondary px-2 py-0.5 rounded text-[11px] font-bold border disabled:opacity-40 cursor-pointer"
+                      >
+                        Nyahpilih (${selectedCount})
+                      </button>
+                    </div>
+                  </div>
+
+                  <input
+                    type="text"
+                    value=${state.searchQuery}
+                    onInput=${(e) => dispatch({ type: 'SET_SEARCH', payload: e.target.value })}
+                    placeholder="Cari nama murid atau MyKad..."
+                    className="pbd-search-input w-full px-2.5 py-1.5 text-xs rounded-lg border mb-2 outline-none focus:ring-2 focus:ring-amber-400"
+                  />
+
+                  <div className="flex-1 overflow-y-auto pr-1">
+                    ${state.loading ?
+                      html`<div className="py-8 text-center text-xs text-gray-400 animate-pulse">Memuatkan senarai murid kelas...</div>`
+                    : state.allStudents.length === 0 ?
+                      html`<div className="py-6 text-center text-xs text-gray-400 italic">Tiada senarai murid dijumpai bagi kelas "${state.kelas}" dalam tabsheet KelasMurid.</div>`
+                    : unassignedStudents.length === 0 ?
+                      html`<div className="py-6 text-center text-xs text-emerald-600 font-semibold">Semua murid telah ditetapkan tahap penguasaan (atau tiada padanan carian).</div>`
+                    : html`
+                        <div className="flex flex-wrap gap-1.5">
+                          ${unassignedStudents.map((student) => {
+                            const isSelected = !!state.selectedMap[student];
+                            return html`
+                              <button
+                                key=${student}
+                                type="button"
+                                disabled=${isArchived}
+                                onClick=${() => dispatch({ type: 'TOGGLE_STUDENT', payload: student })}
+                                className=${`pbd-student-chip px-2.5 py-1 rounded-full text-xs font-medium border text-left transition-all cursor-pointer ${isSelected ? 'selected ring-2 ring-amber-400' : ''}`}
+                                aria-pressed=${isSelected}
+                              >
+                                ${student}
+                              </button>
+                            `;
+                          })}
+                        </div>
+                      `}
+                  </div>
+                </div>
+
+                <!-- Panel Kanan Sempit: Butang TP1..TP6 -->
+                <div className="pbd-panel-box rounded-xl border p-2.5 flex flex-col justify-start gap-2">
+                  <div className="text-[11px] font-extrabold uppercase tracking-wide text-center text-gray-500">
+                    Tetapkan Ke
+                  </div>
+                  ${state.detectedTps.length === 0 ?
+                    html`<div className="text-[11px] text-center text-gray-400 italic py-4">Tiada TP</div>`
+                  : html`
+                      <div className="grid grid-cols-3 md:grid-cols-1 gap-1.5">
+                        ${state.detectedTps.map((tp) => {
+                          const meta = TP_COLOR_META[tp];
+                          const disabledBtn = isArchived || selectedCount === 0;
+                          return html`
+                            <button
+                              key=${tp}
+                              type="button"
+                              disabled=${disabledBtn}
+                              onClick=${() => dispatch({ type: 'ASSIGN_TO_TP', payload: tp })}
+                              className=${`${meta.btnClass} px-2.5 py-2 rounded-lg text-xs font-black text-white shadow-xs transition-transform active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-between gap-1`}
+                              title=${`Tetapkan ${selectedCount} murid terpilih ke ${meta.label}`}
+                            >
+                              <span>${meta.label}</span>
+                              <span className="text-[11px] opacity-95 font-black">↓</span>
+                            </button>
+                          `;
+                        })}
+                      </div>
+                    `}
+                </div>
+              </div>
+
+              <!-- Ruangan Bawah: Accordion / Disclosure Tahap Penguasaan -->
+              <div className="space-y-2">
+                <div className="text-xs font-extrabold uppercase tracking-wide text-gray-600">
+                  Senarai Murid Mengikut Tahap Penguasaan
+                </div>
+
+                ${accordionsToRender.length === 0 ?
+                  html`<div className="p-4 rounded-xl border border-dashed text-center text-xs text-gray-400 italic">Tiada tahap penguasaan tersedia untuk dipaparkan.</div>`
+                : accordionsToRender.map((tp) => {
+                    const meta = TP_COLOR_META[tp];
+                    const studentsInTp = state.tpMap['TP' + tp] || [];
+                    const isExpanded = !!state.openAccordions[tp];
+                    const spDescList = spByTp[tp] || [];
+                    const triggerText = spDescList.length > 0 ? spDescList.join(' | ') : `${meta.label}: Tahap Penguasaan ${tp}`;
+                    const isRtlSp = hasArabicOrJawiText(triggerText);
+
+                    return html`
+                      <div key=${tp} className="pbd-accordion-item rounded-xl border overflow-hidden">
+                        <button
+                          type="button"
+                          onClick=${() => dispatch({ type: 'TOGGLE_ACCORDION', payload: tp })}
+                          aria-expanded=${isExpanded}
+                          className="pbd-accordion-trigger w-full px-3 py-2.5 flex items-center justify-between gap-2 text-left transition-colors cursor-pointer"
+                        >
+                          <div className="flex items-start sm:items-center gap-2 min-w-0 flex-1">
+                            <span className=${`px-2 py-0.5 rounded-md text-[11px] font-black border shrink-0 ${meta.badgeClass}`}>
+                              ${meta.label}
+                            </span>
+                            <span
+                              dir=${isRtlSp ? 'rtl' : 'ltr'}
+                              className=${`text-xs font-semibold leading-snug break-words flex-1 ${isRtlSp ? 'pbd-arabic-text text-right' : ''}`}
+                            >
+                              ${triggerText}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-2 shrink-0">
+                            <span className="pbd-accordion-count-pill px-2 py-0.5 rounded-full text-[11px] font-bold">
+                              ${studentsInTp.length} murid
+                            </span>
+                            <svg
+                              className=${`w-4 h-4 text-gray-500 transition-transform ${isExpanded ? 'rotate-180' : ''}`}
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="2.5"
+                            >
+                              <path d="m6 9 6 6 6-6" />
+                            </svg>
+                          </div>
+                        </button>
+
+                        ${isExpanded &&
+                        html`
+                          <div className="pbd-accordion-panel px-3 py-2.5 border-t">
+                            ${studentsInTp.length === 0 ?
+                              html`<div className="text-xs text-gray-400 italic">Belum ada murid ditetapkan untuk ${meta.label}.</div>`
+                            : html`
+                                <div className="flex flex-wrap gap-1.5">
+                                  ${studentsInTp.map((studentName) => html`
+                                    <span
+                                      key=${studentName}
+                                      className="pbd-assigned-pill inline-flex items-center gap-1.5 pl-2.5 pr-1.5 py-1 rounded-full text-xs font-medium border"
+                                    >
+                                      <span>${studentName}</span>
+                                      ${!isArchived &&
+                                      html`
+                                        <button
+                                          type="button"
+                                          onClick=${() => dispatch({ type: 'REMOVE_FROM_TP', payload: { tp, student: studentName } })}
+                                          className="pbd-remove-x-btn w-4 h-4 rounded-full bg-red-600 hover:bg-red-700 text-white flex items-center justify-center text-[10px] font-black leading-none shrink-0 transition-transform hover:scale-110"
+                                          title=${`Padam ${studentName} daripada ${meta.label}`}
+                                          aria-label=${`Padam ${studentName} daripada ${meta.label}`}
+                                        >
+                                          ×
+                                        </button>
+                                      `}
+                                    </span>
+                                  `)}
+                                </div>
+                              `}
+                          </div>
+                        `}
+                      </div>
+                    `;
+                  })}
+              </div>
+            </div>
+
+            <!-- Footer Modal -->
+            <div className="pbd-modal-footer px-4 py-3 border-t flex flex-wrap items-center justify-between gap-2 shrink-0">
+              <div className="text-xs text-gray-500">
+                ${isDirty
+                  ? 'Terdapat perubahan yang belum disimpan. Klik Simpan sebelum menutup.'
+                  : 'Tiada perubahan belum disimpan.'}
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick=${attemptClose}
+                  disabled=${state.saving}
+                  className="pbd-btn-secondary px-3.5 py-2 rounded-xl text-xs font-bold border disabled:opacity-40 cursor-pointer"
+                >
+                  Tutup
+                </button>
+                ${!isArchived &&
+                html`
+                  <button
+                    type="button"
+                    onClick=${handleSave}
+                    disabled=${state.saving || !state.hasValidTp}
+                    className="pbd-btn-primary px-4 py-2 rounded-xl text-xs font-black shadow-sm disabled:opacity-40 flex items-center gap-1.5 cursor-pointer"
+                  >
+                    ${state.saving ? 'Menyimpan...' : 'Simpan Tahap Penguasaan'}
+                  </button>
+                `}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    global.SharedPbdModal = SharedPbdModal;
+  })(window);
+</script>

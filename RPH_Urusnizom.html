@@ -412,7 +412,12 @@
         OpenLink: () => html`<svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M14 3h7v7m0-7L10 14" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 5h6M5 5v14h14v-6" /></svg>`,
         X: () => html`<svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" /></svg>`,
         Sync: () => html`<svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" /></svg>`,
-        FileText: () => html`<svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>`
+        FileText: () => html`<svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>`,
+        AcademicCap: () => html`<svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 14l9-5-9-5-9 5 9 5z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z" /></svg>`,
+        ChevronDown: () => html`<svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" /></svg>`,
+        Pencil: () => html`<svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>`,
+        ArrowRight: () => html`<svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M14 5l7 7m0 0l-7 7m7-7H3" /></svg>`,
+        Download: () => html`<svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>`
       };
 
       // --- COMPONENTS ---
@@ -431,6 +436,12 @@
             className=${`px-6 py-3 text-sm font-medium flex items-center gap-2 transition-colors border-b-2 whitespace-nowrap ${activeTab === 'teachers' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-slate-500 hover:text-slate-700'}`}>
             <${Icons.Users} />
             Pengurusan Guru
+          </button>
+          <button
+            onClick=${() => setActiveTab('classes')}
+            className=${`px-6 py-3 text-sm font-medium flex items-center gap-2 transition-colors border-b-2 whitespace-nowrap ${activeTab === 'classes' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-slate-500 hover:text-slate-700'}`}>
+            <${Icons.AcademicCap} />
+            Pengurusan Kelas
           </button>
           <button
             onClick=${() => setActiveTab('school')}
@@ -1277,7 +1288,7 @@
                 <div>
                   <h2 className="text-xl font-bold text-slate-800">Pengurusan Sesi / Tahun Persekolahan</h2>
                   <p className="text-xs text-slate-500 mt-1">
-                    Urus Sheet Sesi (<code className="bg-slate-100 px-1 rounded">RPH-&lt;sesi&gt;</code>), folder Drive sesi, status arkib, dan peta <code className="bg-slate-100 px-1 rounded">SenaraiGSGuru</code>.
+                    Urus Sheet Sesi, folder Drive sesi, status arkib, dan pemetaan Sheet Peribadi Guru.
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
@@ -1995,6 +2006,17 @@
               <label className="block">
                 <span className="text-sm font-medium text-slate-700">Emel Rasmi Sekolah</span>
                 <input name="emel_sekolah" defaultValue=${settings.emel_sekolah} type="email" className="mt-1 block w-full rounded-md border-slate-300 shadow-sm px-3 py-2 border focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm" />
+              </label>
+              <label className="block">
+                <span className="text-sm font-medium text-slate-700">Aras Kelas</span>
+                <select
+                  name="aras_kelas"
+                  defaultValue=${settings.aras_kelas === 'Tahun' ? 'Tahun' : 'Tingkatan'}
+                  className="mt-1 block w-full rounded-md border-slate-300 shadow-sm px-3 py-2 border bg-white text-slate-800 focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
+                >
+                  <option value="Tingkatan">Tingkatan (Sekolah Menengah)</option>
+                  <option value="Tahun">Tahun (Sekolah Rendah)</option>
+                </select>
               </label>
               <div className="grid grid-cols-2 gap-3 pt-1">
                 <div className="p-3 rounded-lg bg-slate-50 border border-slate-200">
@@ -3029,6 +3051,498 @@
       `;
       }
 
+      // ==========================================
+      // KOMPONEN PENGURUSAN KELAS (CRUD KelasMurid — PENGURUS NIZOM)
+      // ==========================================
+      const initialClassCrudState = {
+        loading: true,
+        saving: false,
+        statusSesi: 'aktif',
+        kelasList: [],
+        teachers: [],
+        searchQuery: '',
+        newNamaKelas: '',
+        newGuruKelas: '',
+        editingId: '',
+        editOldNamaKelas: '',
+        editNamaKelas: '',
+        editGuruKelas: '',
+      };
+
+      function classCrudReducer(state, action) {
+        switch (action.type) {
+          case 'SET_LOADING':
+            return { ...state, loading: Boolean(action.payload) };
+          case 'SET_SAVING':
+            return { ...state, saving: Boolean(action.payload) };
+          case 'SET_DATA': {
+            const d = action.payload || {};
+            const kelasRows = Array.isArray(d.kelasList)
+              ? d.kelasList
+              : (Array.isArray(d.kelasMurid) ? d.kelasMurid : []);
+            const teachers = Array.isArray(d.teachers) ? d.teachers : [];
+            const rawStatus = d.status_sesi || d.statusSesi || (d.isArchived ? 'arkib' : 'aktif');
+            return {
+              ...state,
+              loading: false,
+              saving: false,
+              statusSesi: String(rawStatus || 'aktif').trim().toLowerCase() || 'aktif',
+              kelasList: kelasRows,
+              teachers,
+            };
+          }
+          case 'SET_FIELD':
+            return { ...state, [action.field]: action.value };
+          case 'START_EDIT': {
+            const row = action.payload || {};
+            return {
+              ...state,
+              editingId: row.id || row.nama_kelas || '',
+              editOldNamaKelas: row.nama_kelas || '',
+              editNamaKelas: row.nama_kelas || '',
+              editGuruKelas: row.nama_guru_kelas || '',
+            };
+          }
+          case 'CANCEL_EDIT':
+            return {
+              ...state,
+              editingId: '',
+              editOldNamaKelas: '',
+              editNamaKelas: '',
+              editGuruKelas: '',
+            };
+          case 'RESET_NEW_FORM':
+            return {
+              ...state,
+              newNamaKelas: '',
+              newGuruKelas: '',
+            };
+          default:
+            return state;
+        }
+      }
+
+      function ClassManager({ selectedAdminSesi, sessions = [], onSelectAdminSesi }) {
+        const [state, dispatch] = useReducer(classCrudReducer, initialClassCrudState);
+        const {
+          loading,
+          saving,
+          statusSesi,
+          kelasList,
+          teachers,
+          searchQuery,
+          newNamaKelas,
+          newGuruKelas,
+          editingId,
+          editOldNamaKelas,
+          editNamaKelas,
+          editGuruKelas,
+        } = state;
+
+        const isArchived = statusSesi === 'arkib';
+
+        const loadKelasData = useCallback(async (targetSesi, showToast = false) => {
+          const cleanSesi = String(targetSesi || '').trim();
+          if (!cleanSesi) {
+            dispatch({ type: 'SET_LOADING', payload: false });
+            return;
+          }
+          dispatch({ type: 'SET_LOADING', payload: true });
+          try {
+            const res = await callOwnerRelay('GET_KELAS_MURID_DATA', {
+              sesi: cleanSesi,
+              syncKelasMurid: false,
+            });
+            dispatch({ type: 'SET_DATA', payload: (res && res.data) || {} });
+            if (showToast) {
+              Toast.fire({ icon: 'success', title: 'Senarai kelas disegarkan.' });
+            }
+          } catch (err) {
+            dispatch({ type: 'SET_LOADING', payload: false });
+            showErrorAlert('Gagal Memuatkan Senarai Kelas', err.message || 'Ralat tidak diketahui.');
+          }
+        }, []);
+
+        useEffect(() => {
+          dispatch({ type: 'CANCEL_EDIT' });
+          loadKelasData(selectedAdminSesi, false);
+        }, [selectedAdminSesi, loadKelasData]);
+
+        const teacherNameList = useMemo(() => {
+          const seen = new Set();
+          const out = [];
+          (teachers || []).forEach((t) => {
+            const name = String(typeof t === 'string' ? t : (t && (t.nama_guru || t.nama)) || '').trim();
+            if (!name) return;
+            const key = name.toUpperCase();
+            if (seen.has(key)) return;
+            seen.add(key);
+            out.push(name);
+          });
+          return out.sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
+        }, [teachers]);
+
+        const filteredClasses = useMemo(() => {
+          const q = String(searchQuery || '').trim().toLowerCase();
+          return (kelasList || []).filter((row) => {
+            if (!q) return true;
+            const nk = String(row.nama_kelas || '').toLowerCase();
+            const gk = String(row.nama_guru_kelas || '').toLowerCase();
+            return nk.includes(q) || gk.includes(q);
+          });
+        }, [kelasList, searchQuery]);
+
+        const totalStudents = useMemo(() => {
+          return (kelasList || []).reduce((acc, row) => {
+            const count = Number.isFinite(Number(row.studentCount))
+              ? Number(row.studentCount)
+              : (String(row.murid_murid || '').trim()
+                  ? String(row.murid_murid).split('|').filter((x) => x.trim()).length
+                  : 0);
+            return acc + count;
+          }, 0);
+        }, [kelasList]);
+
+        const getRowStudentCount = (row) => {
+          if (Number.isFinite(Number(row && row.studentCount))) return Number(row.studentCount);
+          const raw = String((row && row.murid_murid) || '').trim();
+          return raw ? raw.split('|').filter((x) => x.trim()).length : 0;
+        };
+
+        const handleAddClass = async (e) => {
+          if (e && e.preventDefault) e.preventDefault();
+          if (isArchived || saving) return;
+          const cleanKelas = String(newNamaKelas || '').replace(/\s+/g, ' ').trim().toUpperCase();
+          const cleanGuru = String(newGuruKelas || '').replace(/\s+/g, ' ').trim();
+          if (!cleanKelas) {
+            Toast.fire({ icon: 'warning', title: 'Sila masukkan nama kelas.' });
+            return;
+          }
+          dispatch({ type: 'SET_SAVING', payload: true });
+          try {
+            const res = await callOwnerRelay('ADMIN_ADD_CLASS', {
+              sesi: selectedAdminSesi,
+              nama_kelas: cleanKelas,
+              nama_guru_kelas: cleanGuru,
+            });
+            const resp = (res && res.data) || {};
+            if (resp.data) dispatch({ type: 'SET_DATA', payload: resp.data });
+            else dispatch({ type: 'SET_SAVING', payload: false });
+            dispatch({ type: 'RESET_NEW_FORM' });
+            Toast.fire({ icon: 'success', title: resp.message || ('Kelas ' + cleanKelas + ' berjaya ditambah.') });
+          } catch (err) {
+            dispatch({ type: 'SET_SAVING', payload: false });
+            showErrorAlert('Gagal Menambah Kelas', err.message || 'Ralat tidak diketahui.');
+          }
+        };
+
+        const handleSaveEdit = async (row) => {
+          if (isArchived || saving) return;
+          const cleanKelas = String(editNamaKelas || '').replace(/\s+/g, ' ').trim().toUpperCase();
+          const cleanGuru = String(editGuruKelas || '').replace(/\s+/g, ' ').trim();
+          if (!cleanKelas) {
+            Toast.fire({ icon: 'warning', title: 'Nama kelas tidak boleh kosong.' });
+            return;
+          }
+          dispatch({ type: 'SET_SAVING', payload: true });
+          try {
+            const res = await callOwnerRelay('ADMIN_UPDATE_CLASS', {
+              sesi: selectedAdminSesi,
+              id: row.id || '',
+              old_nama_kelas: editOldNamaKelas || row.nama_kelas || '',
+              nama_kelas: cleanKelas,
+              nama_guru_kelas: cleanGuru,
+            });
+            const resp = (res && res.data) || {};
+            if (resp.data) dispatch({ type: 'SET_DATA', payload: resp.data });
+            else dispatch({ type: 'SET_SAVING', payload: false });
+            dispatch({ type: 'CANCEL_EDIT' });
+            Toast.fire({ icon: 'success', title: resp.message || 'Maklumat kelas dikemaskini.' });
+          } catch (err) {
+            dispatch({ type: 'SET_SAVING', payload: false });
+            showErrorAlert('Gagal Mengemaskini Kelas', err.message || 'Ralat tidak diketahui.');
+          }
+        };
+
+        const handleDeleteClass = async (row) => {
+          if (isArchived || saving) return;
+          const sCount = getRowStudentCount(row);
+          if (sCount > 0) {
+            Swal.fire({
+              icon: 'warning',
+              title: 'Kelas Masih Mempunyai Murid',
+              html: `<p class="text-sm">Kelas <strong>${row.nama_kelas}</strong> masih mempunyai <strong>${sCount} orang murid aktif</strong>.</p><p class="text-xs text-slate-500 mt-2">Sila pindahkan atau nyahaktifkan semua murid kelas ini melalui modul <strong>nizom Pentaksiran → Pengurusan Murid & Kelas</strong> terlebih dahulu sebelum memadam kelas ini.</p>`,
+              confirmButtonText: 'Faham',
+              confirmButtonColor: '#d97706',
+            });
+            return;
+          }
+
+          const confirmed = await Swal.fire({
+            icon: 'warning',
+            title: 'Padam Kelas?',
+            text: `Adakah anda pasti mahu memadam kelas "${row.nama_kelas}" daripada tabsheet KelasMurid bagi sesi ${selectedAdminSesi}?`,
+            showCancelButton: true,
+            confirmButtonText: 'Ya, Padam Kelas',
+            cancelButtonText: 'Batal',
+            confirmButtonColor: '#dc2626',
+            reverseButtons: true,
+          });
+          if (!confirmed.isConfirmed) return;
+
+          dispatch({ type: 'SET_SAVING', payload: true });
+          try {
+            const res = await callOwnerRelay('ADMIN_DELETE_CLASS', {
+              sesi: selectedAdminSesi,
+              id: row.id || '',
+              nama_kelas: row.nama_kelas || '',
+            });
+            const resp = (res && res.data) || {};
+            if (resp.data) dispatch({ type: 'SET_DATA', payload: resp.data });
+            else dispatch({ type: 'SET_SAVING', payload: false });
+            Toast.fire({ icon: 'success', title: resp.message || ('Kelas ' + row.nama_kelas + ' berjaya dipadam.') });
+          } catch (err) {
+            dispatch({ type: 'SET_SAVING', payload: false });
+            showErrorAlert('Gagal Memadam Kelas', err.message || 'Ralat tidak diketahui.');
+          }
+        };
+
+        return html`
+          <div className="space-y-6 animate-fade-in urusnizom-classes-panel">
+            <datalist id="urusnizom-guru-kelas-datalist">
+              ${teacherNameList.map((name) => html`<option key=${name} value=${name} />`)}
+            </datalist>
+
+            <!-- Header Bar -->
+            <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+              <div>
+                <h2 className="text-lg font-extrabold text-slate-800 flex items-center gap-2">
+                  <span className="p-2 rounded-xl bg-indigo-50 text-indigo-600"><${Icons.AcademicCap} /></span>
+                  <span>Pengurusan Kelas</span>
+                </h2>
+                <p className="text-xs text-slate-500 mt-1">
+                  Tambah, sunting, dan padam senarai kelas serta guru kelas dalam tabsheet <code className="bg-slate-100 px-1 rounded text-xs">KelasMurid</code> bagi sesi aktif. Pengurusan senarai nama murid kini boleh dilakukan oleh semua guru di <strong>nizom Pentaksiran → Pengurusan Murid & Kelas</strong>.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <${SessionSelectorBar}
+                  selectedAdminSesi=${selectedAdminSesi}
+                  sessions=${sessions}
+                  onSelectAdminSesi=${onSelectAdminSesi}
+                  label="Sesi:"
+                />
+                <button
+                  type="button"
+                  disabled=${loading || saving}
+                  onClick=${() => loadKelasData(selectedAdminSesi, true)}
+                  className="px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 flex items-center gap-1.5 transition-colors disabled:opacity-50"
+                >
+                  <${Icons.Refresh} />
+                  <span>Segar Semula</span>
+                </button>
+              </div>
+            </div>
+
+            ${isArchived && html`
+              <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold">
+                Sesi ${selectedAdminSesi} berstatus <strong>Arkib (Baca Sahaja)</strong>. Penambahan, suntingan, dan pemadaman kelas dilumpuhkan.
+              </div>
+            `}
+
+            <!-- Borang Tambah Kelas Baharu -->
+            <form onSubmit=${handleAddClass} className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-sm font-extrabold text-slate-800 flex items-center gap-1.5">
+                  <${Icons.Plus} />
+                  <span>Tambah Kelas Baharu (Tanpa Perlu Senarai Murid)</span>
+                </h3>
+                <span className="text-[11px] text-slate-500">Sesi ${selectedAdminSesi || '-'}</span>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+                <div className="md:col-span-4">
+                  <label className="block text-xs font-bold text-slate-600 mb-1">Nama Kelas *</label>
+                  <input
+                    type="text"
+                    disabled=${isArchived || saving}
+                    value=${newNamaKelas}
+                    onInput=${(e) => dispatch({ type: 'SET_FIELD', field: 'newNamaKelas', value: e.target.value })}
+                    placeholder="cth. 1 EFEKTIF atau 3 ASPIRASI"
+                    className="w-full px-3 py-2 text-xs font-semibold uppercase rounded-xl border border-slate-300 bg-white text-slate-800 focus:ring-2 focus:ring-indigo-400 focus:border-indigo-400 disabled:opacity-50"
+                  />
+                </div>
+                <div className="md:col-span-5">
+                  <label className="block text-xs font-bold text-slate-600 mb-1">Nama Guru Kelas (Pilihan — Data-List)</label>
+                  <input
+                    type="text"
+                    list="urusnizom-guru-kelas-datalist"
+                    disabled=${isArchived || saving}
+                    value=${newGuruKelas}
+                    onInput=${(e) => dispatch({ type: 'SET_FIELD', field: 'newGuruKelas', value: e.target.value })}
+                    onKeyDown=${(e) => {
+                      if (e.key === 'Delete') {
+                        e.preventDefault();
+                        dispatch({ type: 'SET_FIELD', field: 'newGuruKelas', value: '' });
+                      }
+                    }}
+                    title="Tekan kekunci Delete untuk mengosongkan input ini"
+                    placeholder="Taip atau pilih nama guru kelas..."
+                    className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 bg-white text-slate-800 focus:ring-2 focus:ring-indigo-400 focus:border-indigo-400 disabled:opacity-50"
+                  />
+                </div>
+                <div className="md:col-span-3">
+                  <button
+                    type="submit"
+                    disabled=${isArchived || saving || !String(newNamaKelas || '').trim()}
+                    className="w-full px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-sm transition-colors disabled:opacity-45 disabled:cursor-not-allowed"
+                  >
+                    <${Icons.Plus} />
+                    <span>${saving ? 'Menyimpan...' : 'Tambah Kelas'}</span>
+                  </button>
+                </div>
+              </div>
+            </form>
+
+            <!-- Jadual CRUD KelasMurid -->
+            <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+              <div className="p-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h3 className="text-sm font-extrabold text-slate-800">Senarai Kelas (${kelasList.length})</h3>
+                  <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                    ${totalStudents} murid aktif
+                  </span>
+                </div>
+                <input
+                  type="search"
+                  value=${searchQuery}
+                  onInput=${(e) => dispatch({ type: 'SET_FIELD', field: 'searchQuery', value: e.target.value })}
+                  placeholder="Cari nama kelas atau guru kelas..."
+                  className="w-full sm:w-64 px-3 py-1.5 text-xs rounded-xl border border-slate-300 bg-white text-slate-800 focus:ring-2 focus:ring-indigo-400"
+                />
+              </div>
+
+              ${loading
+                ? html`<div className="p-10 text-center text-xs text-slate-500">Memuatkan senarai kelas sesi ${selectedAdminSesi}...</div>`
+                : filteredClasses.length === 0
+                  ? html`<div className="p-10 text-center text-xs text-slate-500">Tiada kelas ditemui bagi sesi ini. Tambah kelas baharu di atas.</div>`
+                  : html`
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-left border-collapse text-xs">
+                        <thead>
+                          <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+                            <th className="px-4 py-3 w-12">Bil</th>
+                            <th className="px-4 py-3">Nama Kelas</th>
+                            <th className="px-4 py-3">Nama Guru Kelas</th>
+                            <th className="px-4 py-3 text-center w-28">Bil. Murid</th>
+                            <th className="px-4 py-3 text-right w-44">Tindakan</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100">
+                          ${filteredClasses.map((row, idx) => {
+                            const rowKey = row.id || row.nama_kelas || String(idx);
+                            const isEditing = editingId === rowKey;
+                            const sCount = getRowStudentCount(row);
+                            return html`
+                              <tr key=${rowKey} className="hover:bg-slate-50/70 transition-colors">
+                                <td className="px-4 py-2.5 text-slate-500 font-semibold">${idx + 1}</td>
+                                <td className="px-4 py-2.5 font-extrabold text-slate-800">
+                                  ${isEditing
+                                    ? html`
+                                      <input
+                                        type="text"
+                                        disabled=${saving}
+                                        value=${editNamaKelas}
+                                        onInput=${(e) => dispatch({ type: 'SET_FIELD', field: 'editNamaKelas', value: e.target.value })}
+                                        className="w-full max-w-[200px] px-2.5 py-1.5 text-xs font-bold uppercase rounded-lg border border-indigo-400 bg-white text-slate-900"
+                                      />
+                                    `
+                                    : row.nama_kelas}
+                                </td>
+                                <td className="px-4 py-2.5 text-slate-700">
+                                  ${isEditing
+                                    ? html`
+                                      <input
+                                        type="text"
+                                        list="urusnizom-guru-kelas-datalist"
+                                        disabled=${saving}
+                                        value=${editGuruKelas}
+                                        onInput=${(e) => dispatch({ type: 'SET_FIELD', field: 'editGuruKelas', value: e.target.value })}
+                                        onKeyDown=${(e) => {
+                                          if (e.key === 'Delete') {
+                                            e.preventDefault();
+                                            dispatch({ type: 'SET_FIELD', field: 'editGuruKelas', value: '' });
+                                          }
+                                        }}
+                                        title="Tekan kekunci Delete untuk mengosongkan input ini"
+                                        placeholder="Pilih atau taip nama guru kelas..."
+                                        className="w-full max-w-[300px] px-2.5 py-1.5 text-xs rounded-lg border border-indigo-400 bg-white text-slate-900"
+                                      />
+                                    `
+                                    : (row.nama_guru_kelas || html`<span className="text-slate-400 italic">Belum ditetapkan</span>`)}
+                                </td>
+                                <td className="px-4 py-2.5 text-center">
+                                  <span className=${`px-2 py-0.5 rounded-full text-[11px] font-bold border ${sCount > 0 ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-100 text-slate-500 border-slate-200'}`}>
+                                    ${sCount} murid
+                                  </span>
+                                </td>
+                                <td className="px-4 py-2.5 text-right whitespace-nowrap">
+                                  ${isEditing
+                                    ? html`
+                                      <div className="inline-flex items-center gap-1.5">
+                                        <button
+                                          type="button"
+                                          disabled=${saving}
+                                          onClick=${() => handleSaveEdit(row)}
+                                          className="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold inline-flex items-center gap-1 disabled:opacity-50"
+                                        >
+                                          <${Icons.Save} />
+                                          <span>Simpan</span>
+                                        </button>
+                                        <button
+                                          type="button"
+                                          disabled=${saving}
+                                          onClick=${() => dispatch({ type: 'CANCEL_EDIT' })}
+                                          className="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-[11px] font-bold"
+                                        >
+                                          Batal
+                                        </button>
+                                      </div>
+                                    `
+                                    : html`
+                                      <div className="inline-flex items-center gap-1.5">
+                                        <button
+                                          type="button"
+                                          disabled=${isArchived || saving}
+                                          onClick=${() => dispatch({ type: 'START_EDIT', payload: row })}
+                                          className="px-2.5 py-1 rounded-lg border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] font-bold inline-flex items-center gap-1 disabled:opacity-45"
+                                        >
+                                          <${Icons.Pencil} />
+                                          <span>Sunting</span>
+                                        </button>
+                                        <button
+                                          type="button"
+                                          disabled=${isArchived || saving}
+                                          onClick=${() => handleDeleteClass(row)}
+                                          title=${sCount > 0 ? 'Kelas masih mempunyai murid aktif' : 'Padam kelas kosong'}
+                                          className="px-2.5 py-1 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-600 hover:text-white text-rose-700 text-[11px] font-bold inline-flex items-center gap-1 transition-colors disabled:opacity-45"
+                                        >
+                                          <${Icons.Trash} />
+                                          <span>Padam</span>
+                                        </button>
+                                      </div>
+                                    `}
+                                </td>
+                              </tr>
+                            `;
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  `}
+            </div>
+          </div>
+        `;
+      }
+
       // Error Boundary Component
       class ErrorBoundary extends React.Component {
         constructor(props) {
@@ -3709,6 +4223,15 @@
                   onInfraChanged=${() => refreshSessions(selectedAdminSesi)}
                   onScanGsGuru=${handleScanGsGuru}
                   onAuditPermissions=${handleAuditPermissionsSession}
+                />
+              `}
+            </div>
+            <div className=${activeTab === 'classes' ? 'block' : 'hidden'}>
+              ${mountedTabs.classes && html`
+                <${ClassManager}
+                  selectedAdminSesi=${selectedAdminSesi}
+                  sessions=${sessions}
+                  onSelectAdminSesi=${setSelectedAdminSesi}
                 />
               `}
             </div>

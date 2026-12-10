@@ -1300,6 +1300,13 @@
         return picked;
       };
 
+      const formatPbdTokenLine = (txt) => {
+        const raw = String(txt || '').trim();
+        if (!/^[0-9a-f-]{8,}\|\d+\|\d+\|\d+\|\d+\|\d+\|\d+$/i.test(raw)) return txt;
+        const p = raw.split('|');
+        return `TP1: ${p[1]} murid · TP2: ${p[2]} murid · TP3: ${p[3]} murid · TP4: ${p[4]} murid · TP5: ${p[5]} murid · TP6: ${p[6]} murid`;
+      };
+
       // Helper render bullet
       const renderContent = (text) => {
         const items = parseContentItems(text);
@@ -1314,11 +1321,12 @@
               : html`<div key=${idx} className="text-xs italic text-gray-400">[Imej sedang dimuatkan...]</div>`;
           }
 
+          const displayText = formatPbdTokenLine(item.text);
           if (item.isBullet) {
-            return html`<div key=${idx} className="leading-snug whitespace-pre-wrap ${isRTL ? 'text-right' : ''}">• ${item.text}</div>`;
+            return html`<div key=${idx} className="leading-snug whitespace-pre-wrap ${isRTL ? 'text-right' : ''}">• ${displayText}</div>`;
           }
 
-          return html`<div key=${idx} className="leading-snug whitespace-pre-wrap">${item.text}</div>`;
+          return html`<div key=${idx} className="leading-snug whitespace-pre-wrap">${displayText}</div>`;
         })}
         </div>`;
       };
@@ -1409,7 +1417,7 @@
 
           return html`<div key=${idx} className=${`p-3 rounded-lg border shadow-sm bg-white`}>
                       <span className=${`${isRTL ? 'font-calibri text-[.75rem]' : 'text-[.625rem] uppercase tracking-wider'} font-bold mb-1.5 inline-block px-2 py-0.5 rounded ${colorClass}`}>
-                        ${item.key}
+                        ${String(item.key || '').replace(/\s*\[(SPr|SP|PBD)\]\s*$/i, '').trim()}
                       </span>
                       <div className=${`${isRTL ? 'font-calibri text-[.75rem]' : 'text-sm'} text-gray-700 leading-relaxed`}>
                         ${renderContent(item.content)}
@@ -1604,7 +1612,7 @@
 
       return html`<div className="fixed inset-0 z-[10000] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fadeIn">
           <div className="processing-modal-dialog rounded-2xl w-full max-w-md overflow-hidden flex flex-col p-5 sm:p-6 transition-all relative">
-            
+
             <!-- Close Button (Always accessible) -->
             <button
               type="button"
@@ -1641,7 +1649,7 @@
                   </div>
                 </div>
               </${React.Fragment}>` : html`<${React.Fragment}>
-                
+
                 <!-- Header / Progress Banner -->
                 ${isLoading ? html`<div className="flex flex-col items-center text-center mb-4 pr-6">
                     <div className="w-11 h-11 rounded-full bg-fuchsia-50 border border-fuchsia-200 flex items-center justify-center mb-2.5 shadow-xs">
@@ -2431,6 +2439,7 @@
       activeSesiRef.current = activeSesi;
       const timingMetaRef = useRef(timingMeta);
       timingMetaRef.current = timingMeta;
+      const autoHydrateAttemptedRef = useRef({});
       const weekEmojiMapRef = useRef({});
       const getStableWeekEmoji = (weekKey) => {
         if (!weekKey) return '';
@@ -3634,6 +3643,14 @@
             if (SESSION_UTILS.updateUrlSesi) {
               SESSION_UTILS.updateUrlSesi('rekod', res.sesi);
             }
+            if (Array.isArray(res.weeks) && res.weeks.length > 0 && window.nRphWeeksCacheUtils) {
+              window.nRphWeeksCacheUtils.setWeeksCache(res.weeks, {
+                setWithExpiry,
+                sesi: res.sesi,
+                phase: (res.timingMeta && res.timingMeta.phase) || '',
+              });
+            }
+            delete autoHydrateAttemptedRef.current[res.sesi];
             setModalData(null);
             setProcessingModalData(null);
             setIsOrphanedModalOpen(false);
@@ -3698,18 +3715,87 @@
               return;
             }
 
-            // Only proceed if we have weeks
+            // Only proceed if we have weeks — jika cache sesi luput, cuba perbaharui secara automatik dahulu
             if (!data.weeks || !Array.isArray(data.weeks) || data.weeks.length === 0) {
-              if (!silent) {
+              const showMissingWeeksRecoveryDialog = (sesiLabel, detailMsg) => {
+                if (silent) return;
                 closeLoadingDialog();
                 setIsLoading(false);
-                console.warn('WARNING: No weeks data or weeks is not an array');
+                const sesiText = sesiLabel ? ` sesi ${sesiLabel}` : '';
+                const infoText = detailMsg
+                  ? `${detailMsg} Jika kalendar minggu bagi${sesiText} sudah disediakan, anda boleh cuba menyegarkan cache secara automatik.`
+                  : `Data kalendar minggu bagi${sesiText} belum tersedia atau belum dikonfigurasi dalam KalendarCuti. Anda boleh cuba segarkan cache secara automatik atau hubungi pentadbir.`;
                 fireOverlaySafeSwal({
                   icon: 'warning',
                   title: 'Tiada Data Minggu',
-                  text: 'Data kalendar minggu belum dikonfigurasi atau cache belum tersedia. Sila hubungi pentadbir untuk menyegarkan cache sistem.'
+                  text: infoText,
+                  showCancelButton: true,
+                  confirmButtonText: 'Cuba Segarkan Semula',
+                  cancelButtonText: 'Tutup',
+                  confirmButtonColor: '#2563eb',
+                }).then((swalRes) => {
+                  if (swalRes && swalRes.isConfirmed && window.google && window.google.script) {
+                    setIsLoading(true);
+                    updateLoadingStage(
+                      `Menyegarkan Cache Sesi ${sesiLabel || ''}...`,
+                      'Memperbaharui kalendar minggu secara automatik daripada pelayan...',
+                    );
+                    google.script.run
+                      .withSuccessHandler((retryRes) => {
+                        if (retryRes && retryRes.success && retryRes.weeksCount > 0) {
+                          autoHydrateAttemptedRef.current[sesiLabel] = true;
+                          fetchRekodRPHData(false, sesiLabel, timingMetaOverride);
+                        } else {
+                          showMissingWeeksRecoveryDialog(
+                            sesiLabel,
+                            (retryRes && retryRes.message) || `Kalendar minggu bagi${sesiText} masih belum ditemui.`,
+                          );
+                        }
+                      })
+                      .withFailureHandler((retryErr) => {
+                        showMissingWeeksRecoveryDialog(
+                          sesiLabel,
+                          (retryErr && retryErr.message) || 'Gagal menghubungi pelayan untuk menyegarkan cache.',
+                        );
+                      })
+                      .apiHydrateSessionCache(sesiLabel, true);
+                  }
                 });
+              };
+
+              if (
+                targetSesi &&
+                !autoHydrateAttemptedRef.current[targetSesi] &&
+                window.google &&
+                window.google.script
+              ) {
+                autoHydrateAttemptedRef.current[targetSesi] = true;
+                if (!silent) {
+                  updateLoadingStage(
+                    `Menyegarkan Cache Sesi ${targetSesi}...`,
+                    'Cache kalendar minggu telah luput. Memperbaharui secara automatik...',
+                  );
+                }
+                google.script.run
+                  .withSuccessHandler((hydrateRes) => {
+                    if (hydrateRes && hydrateRes.success && hydrateRes.weeksCount > 0) {
+                      fetchRekodRPHData(silent, targetSesi, timingMetaOverride);
+                    } else {
+                      showMissingWeeksRecoveryDialog(targetSesi, hydrateRes && hydrateRes.message);
+                    }
+                  })
+                  .withFailureHandler((hydrateErr) => {
+                    showMissingWeeksRecoveryDialog(
+                      targetSesi,
+                      (hydrateErr && hydrateErr.message) || 'Gagal memperbaharui cache sesi secara automatik.',
+                    );
+                  })
+                  .apiHydrateSessionCache(targetSesi, true);
+                return;
               }
+
+              console.warn('WARNING: No weeks data or weeks is not an array for sesi:', targetSesi);
+              showMissingWeeksRecoveryDialog(targetSesi, '');
               return;
             }
 

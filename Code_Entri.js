@@ -885,9 +885,50 @@ function apiGetRPHContext(needSubjectConfig, needWeeksData, weekFilter, clientWe
     }
 
     // 4. Konfigurasi Mata Pelajaran (Jika diminta - peringkat sistem)
+    // Lalai: baca cache aktif sahaja. Gabung cache tidak aktif secara malas (lazy fallback merge)
+    // hanya bagi sesi arkib atau apabila jadual/RPH guru merujuk subjek yang dinyahaktifkan.
     var mataPelajaranConfig = {};
     if (needSubjectConfig === true || needSubjectConfig === undefined) {
       mataPelajaranConfig = getCachedMataPelajaranMap(false);
+      var needsInactiveFallback = Boolean(sessionMeta && sessionMeta.isArchived);
+
+      if (!needsInactiveFallback) {
+        var activeSubjLowerSet = {};
+        Object.keys(mataPelajaranConfig).forEach(function (cfgKey) {
+          var sPart = String(cfgKey || '').split('|')[0].trim().toLowerCase();
+          if (sPart) activeSubjLowerSet[sPart] = true;
+        });
+
+        var hasUnmatchedSubject = function (arr, fieldName) {
+          if (!Array.isArray(arr)) return false;
+          for (var idx = 0; idx < arr.length; idx++) {
+            var item = arr[idx];
+            var subjName = String((item && item[fieldName]) || '').trim().toLowerCase();
+            if (subjName && !activeSubjLowerSet[subjName]) {
+              return true;
+            }
+          }
+          return false;
+        };
+
+        needsInactiveFallback =
+          hasUnmatchedSubject(teacherSchedule, 'subject') ||
+          hasUnmatchedSubject(teacherRPH, 'mata_pelajaran');
+      }
+
+      if (needsInactiveFallback && typeof getCachedInactiveMataPelajaranMap === 'function') {
+        var inactiveConfig = getCachedInactiveMataPelajaranMap(false);
+        if (inactiveConfig && typeof inactiveConfig === 'object' && Object.keys(inactiveConfig).length > 0) {
+          var mergedConfig = {};
+          Object.keys(inactiveConfig).forEach(function (ik) {
+            mergedConfig[ik] = inactiveConfig[ik];
+          });
+          Object.keys(mataPelajaranConfig).forEach(function (ak) {
+            mergedConfig[ak] = mataPelajaranConfig[ak];
+          });
+          mataPelajaranConfig = mergedConfig;
+        }
+      }
     }
 
     // 5. Dapatkan Data Hari Ganti mengikut sesi (cache/properties only for regular users)

@@ -772,6 +772,7 @@
 <body class="page-rph page-pantau nizom-theme-scope" data-nizom-page="pantau">
   <!-- Hidden div for safe server-to-client data injection -->
   <div id="app-config" data-app-url="<?= appUrl ?>" data-nama-sekolah="<?= namaSekolah ?>"
+    data-aras-kelas="<?= typeof arasKelas !== 'undefined' ? arasKelas : 'Tingkatan' ?>"
     data-user-data="<?= typeof jsonUserData !== 'undefined' ? encodeURIComponent(jsonUserData || '{}') : '' ?>"
     data-current-week="<?= typeof calculatedCurrentWeek !== 'undefined' ? (calculatedCurrentWeek || '') : '' ?>"
     data-active-sesi="<?= activeSesi ?>"
@@ -799,6 +800,7 @@
     const appConfig = document.getElementById('app-config');
     const APP_URL = appConfig.getAttribute('data-app-url');
     const NAMA_SEKOLAH = appConfig.getAttribute('data-nama-sekolah');
+    const ARAS_KELAS = (appConfig && appConfig.getAttribute('data-aras-kelas')) ? String(appConfig.getAttribute('data-aras-kelas')).trim() || 'Tingkatan' : 'Tingkatan';
 
     let INITIAL_USER_DATA = null;
     try {
@@ -1724,6 +1726,13 @@
         return picked;
       };
 
+      const formatPbdTokenLine = (txt) => {
+        const raw = String(txt || '').trim();
+        if (!/^[0-9a-f-]{8,}\|\d+\|\d+\|\d+\|\d+\|\d+\|\d+$/i.test(raw)) return txt;
+        const p = raw.split('|');
+        return `TP1: ${p[1]} murid · TP2: ${p[2]} murid · TP3: ${p[3]} murid · TP4: ${p[4]} murid · TP5: ${p[5]} murid · TP6: ${p[6]} murid`;
+      };
+
       // Helper render bullet
       const renderContent = (text) => {
         const items = parseContentItems(text);
@@ -1738,7 +1747,7 @@
               : html`<div key=${idx} className="text-xs italic text-gray-400">[Imej sedang dimuatkan...]</div>`;
           }
 
-          return html`<div key=${idx} className="leading-snug whitespace-pre-wrap ${isRTL ? 'text-right' : ''}">${item.isBullet ? '• ' : ''}${item.text}</div>`;
+          return html`<div key=${idx} className="leading-snug whitespace-pre-wrap ${isRTL ? 'text-right' : ''}">${item.isBullet ? '• ' : ''}${formatPbdTokenLine(item.text)}</div>`;
         })}
         </div>`;
       };
@@ -1858,7 +1867,7 @@
         return html`
                       <div key=${idx} className=${`p-3 rounded-lg border shadow-sm bg-white`}>
                         <span className=${`${isRTL ? 'font-calibri text-[12px]' : 'text-[10px] uppercase tracking-wider'} font-bold mb-1.5 inline-block px-2 py-0.5 rounded ${colorClass}`}>
-                          ${item.key}
+                          ${String(item.key || '').replace(/\s*\[(SPr|SP|PBD)\]\s*$/i, '').trim()}
                         </span>
                         <div className=${`${isRTL ? 'font-calibri text-[12px]' : 'text-sm'} text-gray-700 leading-relaxed`}>
                           ${renderContent(item.content)}
@@ -6930,7 +6939,7 @@
                     </div>
                     <div className="col-span-1">
                       <${MultiSelect}
-                        label="Tingkatan"
+                        label=${ARAS_KELAS}
                         options=${forms}
                         selected=${filterForm}
                         onChange=${setFilterForm}

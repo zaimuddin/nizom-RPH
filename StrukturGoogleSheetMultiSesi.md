@@ -46,6 +46,7 @@ Sheet Sistem menyimpan konfigurasi global merentas semua sesi/tahun persekolahan
 | 10 | `deployment_id` | ID Deployment Web App GAS semasa |
 | 11 | `webapp_url` | URL Web App UI GAS rasmi |
 | 12 | `owner_relay_url` | URL Web App Owner Relay GAS |
+| 13 | `aras_kelas` | Penentuan aras kelas sekolah: `Tingkatan` atau `Tahun` |
 
 ### 2.2 `SenaraiGuru` (Baris 1 Pengepala, Lajur A–L)
 
@@ -55,9 +56,12 @@ Sheet Sistem menyimpan konfigurasi global merentas semua sesi/tahun persekolahan
 - **`ia_pelawat`** (Lajur J): Nilai `ya` menandakan pengguna mempunyai akses **baca-sahaja** kepada modul Pemantauan (`RPH_Pantau`) tanpa keupayaan mengesah, menulis, memadam, atau menerima notifikasi pengesahan.
 - Tiada lagi lajur ID folder/sheet/kalendar peribadi dalam `SenaraiGuru`; kesemua peta GS persendirian dipindahkan ke tabsheet `SenaraiGSGuru` dalam Sheet Sesi masing-masing.
 
-### 2.3 `MataPelajaran` (Baris 1 Pengepala, Lajur A–E)
+### 2.3 `MataPelajaran` (Baris 1 Pengepala, Lajur A–G)
 
-`id` | `mata_pelajaran` | `tingkatan_tahun` | `bahasa_rph` | `perkara_rph`
+`id` | `mata_pelajaran` | `tingkatan_tahun` | `bahasa_rph` | `perkara_rph` | `perkara_rpt` | `aktif`
+
+- **`perkara_rpt`** (Lajur F): Senarai lajur/kolum Perkara RPT bagi `id` mata pelajaran & aras kelas berkenaan, digabungkan dengan simbol paip `|` (sama seperti `perkara_rph`). Jika kosong, sistem memaparkan lajur sedia ada hasil parsing `rpt` (atau lajur lalai mengikut bahasa subjek jika belum ada data).
+- **`aktif`** (Lajur G): Status keaktifan mata pelajaran (`1` atau kosong/blank = aktif; `0` = dinyahaktifkan). Mata pelajaran tidak aktif kekal dalam tabsheet untuk rujukan sejarah/sesi arkib dan boleh diaktifkan semula melalui modul Panitia.
 
 ### 2.4 `AIPrompt` (Baris 1 Pengepala, Lajur A–B)
 
@@ -73,7 +77,7 @@ Sheet Sistem menyimpan konfigurasi global merentas semua sesi/tahun persekolahan
 
 ## 3. Google Sheet Sesi (`RPH-<sesi>`, cth: `RPH-2026`)
 
-Setiap sesi persekolahan mempunyai satu fail Google Sheet (`RPH-<sesi>`) dan satu folder Drive (`RPH-<sesi>`) di dalam folder induk sistem. Fail Sheet Sesi mengandungi **8 tabsheet**:
+Setiap sesi persekolahan mempunyai satu fail Google Sheet (`RPH-<sesi>`) dan satu folder Drive (`RPH-<sesi>`) di dalam folder induk sistem. Fail Sheet Sesi mengandungi **9 tabsheet**:
 
 ### 3.1 `TetapanSesi` (Lajur A–B, Key-Value)
 
@@ -108,9 +112,14 @@ Setiap sesi persekolahan mempunyai satu fail Google Sheet (`RPH-<sesi>`) dan sat
 
 `id` | `id_jadual` | `emel_guru` | `tarikh` | `mata_pelajaran` | `kelas` | `masa` | `bahasa` | `rph` | `penangguhan` | `catatan` | `tarikh_hantar` | `tarikh_pengesahan` | `emel_pengesah` | `pbd`
 
-### 3.6 `RPT` (Baris 1 Pengepala, Lajur A–F)
+### 3.6 `RPT` (Baris 1 Pengepala, Lajur A–H)
 
-`id` | `id_mata_pelajaran` | `minggu` | `rpt` | `tarikh_suntingan` | `emel_penyunting`
+`id` | `id_mata_pelajaran` | `minggu` | `rpt` | `tarikh_suntingan` | `emel_penyunting` | `status_minggu` | `catatan_panitia`
+
+- **`tarikh_suntingan`** (Lajur E): Kekal satu tarikh sahaja iaitu tarikh suntingan terakhir (`yyyy-MM-dd`), dikemaskini hanya apabila berlaku perubahan sebenar pada baris minggu berkenaan.
+- **`emel_penyunting`** (Lajur F): Senarai unik emel penyunting dipisahkan koma `, ` mengikut susunan kronologi (penyunting terbaharu di hujung), tidak diganti tunggal.
+- **`status_minggu`** (Lajur G): Jenis minggu persekolahan (`PdP` | `Ulangkaji` | `Peperiksaan` | `Program Sekolah`).
+- **`catatan_panitia`** (Lajur H): Nota panduan ringkas daripada panitia bagi membantu guru menulis RPH minggu berkenaan.
 
 ### 3.7 `KelasMurid` (Baris 1 Pengepala, Lajur A–D)
 
@@ -118,7 +127,16 @@ Setiap sesi persekolahan mempunyai satu fail Google Sheet (`RPH-<sesi>`) dan sat
 
 ### 3.8 `Murid` (Baris 1 Pengepala, Lajur A–F)
 
-`tarikh_data` | `tingkatan_tahun` | `nama_murid` | `kelas` | `mykad` | `jantina`
+`tarikh_data` | `aktif` | `nama_murid` | `kelas` | `mykad` | `jantina`
+
+- **`aktif`** (Lajur B): `1` menandakan rekod murid aktif semasa dalam sesi persekolahan; `0` menandakan rekod sejarah/tidak aktif (housekeeping apabila rekod baharu bagi `mykad` sama dimasukkan, murid berpindah kelas, atau nama dipadam).
+
+### 3.9 `PBD` (Baris 1 Pengepala, Lajur A–L)
+
+`id` | `emel_guru` | `tarikh` | `mata_pelajaran` | `kelas` | `standard_prestasi` | `TP1` | `TP2` | `TP3` | `TP4` | `TP5` | `TP6`
+
+- **`standard_prestasi`** (Lajur F): Array JSON berstruktur `[{"tp":1,"text":"TP 1: ..."}]`.
+- **`TP1`–`TP6`** (Lajur G–L): Senarai murid dalam format `NAMA MURID MYKAD` dipisahkan paip `|` (selaras dengan `KelasMurid.murid_murid`).
 
 ---
 
@@ -127,6 +145,7 @@ Setiap sesi persekolahan mempunyai satu fail Google Sheet (`RPH-<sesi>`) dan sat
 Setiap guru mempunyai fail Google Sheet persendirian tersendiri bagi setiap sesi yang disertainya (menyimpan salinan data individu dan menjadi sumber muatan pantas ke `UserCache` apabila bertukar sesi):
 - **`JadualGuru`**: Rekod jadual waktu persendirian guru bagi sesi berkenaan.
 - **`RPH`**: Rekod RPH persendirian guru bagi sesi berkenaan.
+- **`PBD`**: Rekod Pentaksiran Bilik Darjah (PBD) persendirian guru bagi sesi berkenaan (Lajur A–L sama seperti `PBD` dalam Sheet Sesi).
 
 ---
 
