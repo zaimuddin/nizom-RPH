@@ -179,12 +179,13 @@
                   subject: parsed.subject || 'all',
                   kelas: parsed.kelas || 'all',
                   syncStatus: parsed.syncStatus || 'all',
+                  tdFilter: parsed.tdFilter || 'all',
                   query: parsed.query || '',
                 };
               }
             }
           } catch (e) {}
-          return { weekValue: 'all', subject: 'all', kelas: 'all', syncStatus: 'all', query: '' };
+          return { weekValue: 'all', subject: 'all', kelas: 'all', syncStatus: 'all', tdFilter: 'all', query: '' };
         }
 
         function saveStoredFilters(sesi, filters) {
@@ -531,6 +532,7 @@
           const [selectedPairKey, setSelectedPairKey] = useState('');
           const [searchQuery, setSearchQuery] = useState('');
           const [expandedMap, setExpandedMap] = useState({});
+          const [detailFilter, setDetailFilter] = useState('all');
           const [sortConfig, setSortConfig] = useState({ key: 'name', dir: 'asc' });
 
           const pairOptions = useMemo(() => {
@@ -575,7 +577,7 @@
                 rows: [],
                 recordCount: 0,
                 assessedStudents: 0,
-                classTotals: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, total: 0 },
+                classTotals: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, td: 0, total: 0 },
               };
             }
             const targetMp = activePair.subject;
@@ -598,6 +600,7 @@
                   name: clean,
                   isHistorical: Boolean(isHistorical),
                   counts: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0 },
+                  tdCount: 0,
                   details: [],
                 };
               } else if (!isHistorical) {
@@ -619,9 +622,13 @@
                 ? PBD_UTILS.parseStandardPrestasiToItems(rec.standard_prestasi || '')
                 : { items: [] };
               const spItems = Array.isArray(parsedSp && parsedSp.items) ? parsedSp.items : [];
-              const fallbackSpText = String(rec.standard_prestasi || '').trim();
+              const fallbackSpText = typeof rec.standard_prestasi === 'string' ? rec.standard_prestasi.trim() : '';
               const recDate = String(rec.tarikh || '').trim();
               const recDisplayDate = formatDisplayDate(recDate);
+              const spSummaryText =
+                spItems.length > 0
+                  ? spItems.map((it) => String(it.text || '').trim()).filter(Boolean).join(' • ')
+                  : fallbackSpText || 'Tidak Ditaksir (Tercicir daripada penetapan TP)';
 
               for (let tp = 1; tp <= 6; tp++) {
                 const list = Array.isArray(rec['TP' + tp]) ? rec['TP' + tp] : [];
@@ -647,6 +654,7 @@
                   spLinesForTp.forEach((spText) => {
                     entry.details.push({
                       tp,
+                      isTd: false,
                       tarikh: recDate,
                       displayDate: recDisplayDate,
                       text: spText,
@@ -654,9 +662,23 @@
                   });
                 });
               }
+
+              const tdList = Array.isArray(rec.TD) ? rec.TD : [];
+              tdList.forEach((stuRaw) => {
+                const entry = ensureStudent(stuRaw, true);
+                if (!entry) return;
+                entry.tdCount += 1;
+                entry.details.push({
+                  tp: 0,
+                  isTd: true,
+                  tarikh: recDate,
+                  displayDate: recDisplayDate,
+                  text: spSummaryText,
+                });
+              });
             });
 
-            const classTotals = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, total: 0 };
+            const classTotals = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, td: 0, total: 0 };
             let assessedStudents = 0;
 
             const rows = Object.values(studentMap)
@@ -674,6 +696,7 @@
                   }
                 }
                 classTotals.total += total;
+                classTotals.td += st.tdCount || 0;
                 if (total > 0) assessedStudents += 1;
 
                 st.details.sort((a, b) => {
@@ -713,6 +736,8 @@
                 diff = (a.total || 0) - (b.total || 0);
               } else if (sortConfig.key === 'dominantTp') {
                 diff = (a.dominantTp || 0) - (b.dominantTp || 0);
+              } else if (sortConfig.key === 'td') {
+                diff = (a.tdCount || 0) - (b.tdCount || 0);
               } else if (sortConfig.key && sortConfig.key.startsWith('tp')) {
                 const tpNum = parseInt(sortConfig.key.slice(2), 10);
                 diff = (a.counts[tpNum] || 0) - (b.counts[tpNum] || 0);
@@ -775,8 +800,9 @@
                   <td class="col-tp">${st.counts[4] || 0}</td>
                   <td class="col-tp">${st.counts[5] || 0}</td>
                   <td class="col-tp">${st.counts[6] || 0}</td>
+                  <td class="col-tp">${st.tdCount || 0}</td>
                   <td class="col-tot">${st.total}</td>
-                  <td class="col-dom">${st.dominantTp > 0 ? 'TP' + st.dominantTp : '-'}</td>
+                  <td class="col-dom">${st.dominantTp > 0 ? 'TP' + st.dominantTp : (st.tdCount > 0 ? 'TD' : '-')}</td>
                 </tr>`,
               )
               .join('');
@@ -891,7 +917,8 @@
         <th class="col-tp">TP4</th>
         <th class="col-tp">TP5</th>
         <th class="col-tp">TP6</th>
-        <th class="col-tot">Jumlah</th>
+        <th class="col-tp">TD</th>
+        <th class="col-tot">Jumlah TP</th>
         <th class="col-dom">TP Dom.</th>
       </tr>
     </thead>
@@ -907,6 +934,7 @@
         <td>${analysisData.classTotals[4]}</td>
         <td>${analysisData.classTotals[5]}</td>
         <td>${analysisData.classTotals[6]}</td>
+        <td>${analysisData.classTotals.td}</td>
         <td>${analysisData.classTotals.total}</td>
         <td>-</td>
       </tr>
@@ -1043,12 +1071,16 @@
                   <div className="text-[10px] font-bold uppercase tracking-wider text-gray-500 mb-1.5">
                     Jumlah Keseluruhan TP1–TP6 (${analysisData.classTotals.total} entri SPr)
                   </div>
-                  <div className="flex flex-wrap gap-1.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
                     ${[1, 2, 3, 4, 5, 6].map((tp) => html`
                       <span key=${tp} className=${`px-2 py-0.5 rounded-md border text-[11px] font-extrabold pbd-tp-badge-${tp}`}>
                         TP${tp}: ${analysisData.classTotals[tp]}
                       </span>
                     `)}
+                    <span className="h-4 w-px bg-gray-300/80 mx-0.5"></span>
+                    <span className="px-2 py-0.5 rounded-md border text-[11px] font-extrabold pbd-td-badge" title="Murid Tidak Ditaksir (diasingkan daripada Jumlah TP)">
+                      TD: ${analysisData.classTotals.td}
+                    </span>
                   </div>
                 </div>
               </div>
@@ -1094,13 +1126,26 @@
                           `;
                         })}
                         <th
+                          onClick=${() => handleSort('td')}
+                          aria-sort=${sortConfig.key === 'td' ? (sortConfig.dir === 'asc' ? 'ascending' : 'descending') : 'none'}
+                          title="Klik untuk susun mengikut bilangan Tidak Ditaksir (TD)"
+                          className="px-2 py-3 text-center w-16 cursor-pointer select-none hover:opacity-80 transition-opacity"
+                        >
+                          <span className="inline-flex items-center justify-center gap-0.5">
+                            <span className="inline-block px-1.5 py-0.5 rounded border text-[10px] font-black pbd-td-badge">TD</span>
+                            <span className=${`text-[10px] ${sortConfig.key === 'td' ? 'text-amber-600' : 'opacity-35'}`}>
+                              ${sortConfig.key === 'td' ? (sortConfig.dir === 'asc' ? '▲' : '▼') : '⇅'}
+                            </span>
+                          </span>
+                        </th>
+                        <th
                           onClick=${() => handleSort('total')}
                           aria-sort=${sortConfig.key === 'total' ? (sortConfig.dir === 'asc' ? 'ascending' : 'descending') : 'none'}
-                          title="Klik untuk susun mengikut Jumlah"
-                          className="px-2.5 py-3 text-center w-20 cursor-pointer select-none hover:opacity-80 transition-opacity"
+                          title="Klik untuk susun mengikut Jumlah TP"
+                          className="px-2.5 py-3 text-center w-24 cursor-pointer select-none hover:opacity-80 transition-opacity"
                         >
                           <span className="inline-flex items-center justify-center gap-1">
-                            <span>Jumlah</span>
+                            <span>Jumlah TP</span>
                             <span className=${sortConfig.key === 'total' ? 'text-amber-600' : 'opacity-40'}>
                               ${sortConfig.key === 'total' ? (sortConfig.dir === 'asc' ? '▲' : '▼') : '⇅'}
                             </span>
@@ -1148,11 +1193,18 @@
                                 </td>
                               `;
                             })}
+                            <td className="px-2 py-2.5 text-center">
+                              ${(st.tdCount || 0) > 0
+                                ? html`<span className="inline-flex items-center justify-center min-w-[24px] px-1.5 py-0.5 rounded-md border text-[11px] font-black pbd-td-badge-alert">${st.tdCount}</span>`
+                                : html`<span className="text-gray-400 font-medium">0</span>`}
+                            </td>
                             <td className="px-2.5 py-2.5 text-center font-extrabold">${st.total}</td>
                             <td className="px-2.5 py-2.5 text-center">
                               ${st.dominantTp > 0
                                 ? html`<span className=${`inline-flex items-center justify-center px-2 py-0.5 rounded-full border text-[11px] font-black pbd-tp-badge-${st.dominantTp}`}>TP${st.dominantTp}</span>`
-                                : html`<span className="text-gray-400 text-[11px]">-</span>`}
+                                : (st.tdCount || 0) > 0
+                                  ? html`<span className="inline-flex items-center justify-center px-2 py-0.5 rounded-full border text-[11px] font-black pbd-td-badge" title="Murid belum pernah ditaksir TP1–TP6">TD</span>`
+                                  : html`<span className="text-gray-400 text-[11px]">-</span>`}
                             </td>
                             <td className="px-3 py-2.5 text-right whitespace-nowrap">
                               <button
@@ -1174,28 +1226,50 @@
                               </button>
                             </td>
                           </tr>
-                          ${isOpen && html`
+                          ${isOpen && (() => {
+                            const visibleDetails = st.details.filter((it) =>
+                              detailFilter === 'all' ? true : detailFilter === 'td' ? Boolean(it.isTd) : !it.isTd,
+                            );
+                            return html`
                             <tr key=${st.key + '__detail'} className="pbd-perincian-row">
-                              <td colSpan="11" className="px-4 py-2.5">
+                              <td colSpan="12" className="px-4 py-2.5">
                                 <div className="pbd-perincian-panel rounded-xl border p-2.5">
-                                  <div className="flex items-center justify-between gap-2 mb-1.5 pb-1 border-b border-gray-200/70">
+                                  <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5 pb-1.5 border-b border-gray-200/70">
                                     <span className="text-[11px] font-extrabold uppercase tracking-wider opacity-80">
-                                      Perincian Standard Prestasi (${st.details.length} entri)
+                                      Perincian Standard Prestasi (${visibleDetails.length} entri)
                                     </span>
-                                    <span className="text-[10px] opacity-70">Susunan: Tarikh terkini dahulu</span>
+                                    <div className="flex items-center gap-1.5 flex-wrap">
+                                      <div className="inline-flex rounded-lg border border-gray-300/70 overflow-hidden text-[10px] font-bold">
+                                        ${[
+                                          { id: 'all', label: 'Semua' },
+                                          { id: 'tp', label: 'TP Sahaja' },
+                                          { id: 'td', label: 'TD Sahaja' },
+                                        ].map((fOpt) => html`
+                                          <button
+                                            key=${fOpt.id}
+                                            type="button"
+                                            onClick=${() => setDetailFilter(fOpt.id)}
+                                            className=${`px-2 py-0.5 cursor-pointer transition-colors ${detailFilter === fOpt.id ? 'bg-amber-600 text-white' : 'opacity-75 hover:opacity-100'}`}
+                                          >
+                                            ${fOpt.label}
+                                          </button>
+                                        `)}
+                                      </div>
+                                      <span className="text-[10px] opacity-70">Tarikh terkini dahulu</span>
+                                    </div>
                                   </div>
-                                  ${st.details.length === 0
-                                    ? html`<div className="text-[11px] italic opacity-70 py-2">Belum ada rekod Standard Prestasi ditaksir bagi murid ini.</div>`
+                                  ${visibleDetails.length === 0
+                                    ? html`<div className="text-[11px] italic opacity-70 py-2">Tiada entri padanan untuk penapis ini.</div>`
                                     : html`
                                       <div className="pbd-perincian-scroll space-y-1.5 pr-1">
-                                        ${st.details.map((item, dIdx) => {
+                                        ${visibleDetails.map((item, dIdx) => {
                                           const isRtl = PBD_UTILS.hasArabicOrJawiText
                                             ? PBD_UTILS.hasArabicOrJawiText(item.text)
                                             : false;
                                           return html`
                                             <div key=${dIdx} className="pbd-perincian-item flex items-start gap-2 text-[11px] leading-snug py-1 px-2 rounded-lg border">
-                                              <span className=${`shrink-0 px-1.5 py-0.5 rounded border text-[10px] font-black pbd-tp-badge-${item.tp}`}>
-                                                TP${item.tp}
+                                              <span className=${`shrink-0 px-1.5 py-0.5 rounded border text-[10px] font-black ${item.isTd ? 'pbd-td-badge' : `pbd-tp-badge-${item.tp}`}`}>
+                                                ${item.isTd ? 'TD' : `TP${item.tp}`}
                                               </span>
                                               <span className="shrink-0 text-[10px] font-bold opacity-75 pt-0.5 whitespace-nowrap">
                                                 ${item.displayDate}
@@ -1214,7 +1288,8 @@
                                 </div>
                               </td>
                             </tr>
-                          `}
+                          `;
+                          })()}
                         `;
                       })}
                     </tbody>
@@ -1226,6 +1301,7 @@
                         ${[1, 2, 3, 4, 5, 6].map((tp) => html`
                           <td key=${tp} className="px-2 py-2.5 text-center">${analysisData.classTotals[tp]}</td>
                         `)}
+                        <td className="px-2 py-2.5 text-center">${analysisData.classTotals.td}</td>
                         <td className="px-2.5 py-2.5 text-center">${analysisData.classTotals.total}</td>
                         <td colSpan="2" className="px-3 py-2.5 text-right text-[11px] font-semibold opacity-80">
                           ${analysisData.assessedStudents}/${analysisData.rows.length} murid ditaksir
@@ -3211,6 +3287,9 @@
               if (filters.kelas !== 'all' && rec.kelas !== filters.kelas) return false;
               if (filters.syncStatus === 'pending' && !pendingSet.has(rec.id)) return false;
               if (filters.syncStatus === 'synced' && pendingSet.has(rec.id)) return false;
+              const tdLen = Array.isArray(rec.TD) ? rec.TD.length : 0;
+              if (filters.tdFilter === 'has_td' && tdLen === 0) return false;
+              if (filters.tdFilter === 'no_td' && tdLen > 0) return false;
               if (selWeek) {
                 if (!rec.tarikh || rec.tarikh < selWeek.startDate || rec.tarikh > selWeek.endDate) return false;
               }
@@ -3218,6 +3297,7 @@
                 const spStr = (rec.standard_prestasi || []).map((it) => it.text).join(' ').toLowerCase();
                 const studentsStr = [1, 2, 3, 4, 5, 6]
                   .map((tp) => (rec['TP' + tp] || []).join(' '))
+                  .concat([(rec.TD || []).join(' ')])
                   .join(' ')
                   .toLowerCase();
                 const hay = `${rec.tarikh} ${rec.mata_pelajaran} ${rec.kelas} ${spStr} ${studentsStr}`.toLowerCase();
@@ -3230,6 +3310,8 @@
           const kpiSummary = useMemo(() => {
             const classSet = new Set();
             let totalAssessed = 0;
+            let totalTd = 0;
+            let recordsWithTd = 0;
             const tpTotals = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0 };
             records.forEach((rec) => {
               if (rec.kelas) classSet.add(rec.kelas);
@@ -3238,12 +3320,17 @@
                 tpTotals[tp] += c;
                 totalAssessed += c;
               }
+              const tdLen = Array.isArray(rec.TD) ? rec.TD.length : 0;
+              totalTd += tdLen;
+              if (tdLen > 0) recordsWithTd += 1;
             });
             return {
               totalRecords: records.length,
               pendingCount: pendingSyncIds.length,
               classCount: classSet.size,
               totalAssessed,
+              totalTd,
+              recordsWithTd,
               tpTotals,
             };
           }, [records, pendingSyncIds]);
@@ -3635,19 +3722,23 @@
                         </div>
                         <div className="pbd-surface-card bg-white rounded-2xl border border-gray-200 p-4 shadow-xs">
                           <div className="text-[11px] font-bold uppercase tracking-wider text-gray-500 mb-1.5">Taburan TP Keseluruhan</div>
-                          <div className="flex flex-wrap gap-1">
+                          <div className="flex flex-wrap items-center gap-1">
                             ${[1, 2, 3, 4, 5, 6].map((tp) => html`
                               <span key=${tp} className=${`px-1.5 py-0.5 rounded text-[10px] font-black border pbd-tp-badge-${tp}`}>
                                 TP${tp}: ${kpiSummary.tpTotals[tp]}
                               </span>
                             `)}
+                            <span className="h-3.5 w-px bg-gray-300/80 mx-0.5"></span>
+                            <span className="px-1.5 py-0.5 rounded text-[10px] font-black border pbd-td-badge" title=${`${kpiSummary.recordsWithTd} rekod mempunyai murid Tidak Ditaksir (TD)`}>
+                              TD: ${kpiSummary.totalTd}
+                            </span>
                           </div>
                         </div>
                       </div>
 
                       <!-- Bar Penapis Pintar -->
                       <div className="pbd-surface-card bg-white rounded-2xl border border-gray-200 p-3.5 shadow-xs">
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5">
                           <select
                             value=${filters.weekValue}
                             onChange=${(e) => dispatch({ type: 'SET_FILTERS', payload: { weekValue: e.target.value } })}
@@ -3687,6 +3778,17 @@
                             <option value="all">Semua Status Sync</option>
                             <option value="pending">Belum Sync Sahaja</option>
                             <option value="synced">Telah Sync</option>
+                          </select>
+
+                          <select
+                            value=${filters.tdFilter || 'all'}
+                            onChange=${(e) => dispatch({ type: 'SET_FILTERS', payload: { tdFilter: e.target.value } })}
+                            className="pbd-filter-input px-3 py-2 rounded-xl border border-gray-300 text-xs font-semibold bg-white outline-none focus:ring-2 focus:ring-amber-400"
+                            aria-label="Tapis Rekod TD"
+                          >
+                            <option value="all">Semua Rekod (TD)</option>
+                            <option value="has_td">Ada Murid TD</option>
+                            <option value="no_td">Tiada Murid TD</option>
                           </select>
 
                           <input
@@ -3770,7 +3872,7 @@
                                                 ${classTotal > 0 ? `${assessedCount}/${classTotal} murid` : `${assessedCount} murid`}
                                               </span>
                                             </div>
-                                            <div className="flex flex-wrap gap-1 max-w-[230px]">
+                                            <div className="flex flex-wrap items-center gap-1 max-w-[260px]">
                                               ${[1, 2, 3, 4, 5, 6].map((tp) => {
                                                 const cnt = (rec['TP' + tp] || []).length;
                                                 return html`
@@ -3782,6 +3884,18 @@
                                                   </span>
                                                 `;
                                               })}
+                                              ${(() => {
+                                                const tdList = Array.isArray(rec.TD) ? rec.TD : [];
+                                                const tdCount = tdList.length;
+                                                return html`
+                                                  <span
+                                                    className=${`px-1.5 py-0.5 rounded text-[10px] font-black border ${tdCount > 0 ? 'pbd-td-badge-alert' : 'pbd-td-badge opacity-45'}`}
+                                                    title=${tdCount > 0 ? `Tidak Ditaksir (${tdCount}): ${tdList.slice(0, 5).join(', ')}${tdCount > 5 ? '...' : ''}` : 'Tiada murid Tidak Ditaksir'}
+                                                  >
+                                                    TD: ${tdCount}
+                                                  </span>
+                                                `;
+                                              })()}
                                             </div>
                                           </td>
                                           <td className="px-4 py-3 whitespace-nowrap align-top">
@@ -3859,12 +3973,20 @@
                                       })}
                                     </div>
 
-                                    <div className="flex flex-wrap gap-1">
+                                    <div className="flex flex-wrap items-center gap-1">
                                       ${[1, 2, 3, 4, 5, 6].map((tp) => html`
                                         <span key=${tp} className=${`px-1.5 py-0.5 rounded text-[10px] font-black border pbd-tp-badge-${tp}`}>
                                           TP${tp}: ${(rec['TP' + tp] || []).length}
                                         </span>
                                       `)}
+                                      ${(() => {
+                                        const tdCount = Array.isArray(rec.TD) ? rec.TD.length : 0;
+                                        return html`
+                                          <span className=${`px-1.5 py-0.5 rounded text-[10px] font-black border ${tdCount > 0 ? 'pbd-td-badge-alert' : 'pbd-td-badge opacity-55'}`}>
+                                            TD: ${tdCount}
+                                          </span>
+                                        `;
+                                      })()}
                                     </div>
 
                                     <div className="flex items-center justify-end gap-2 pt-1 border-t border-gray-100">

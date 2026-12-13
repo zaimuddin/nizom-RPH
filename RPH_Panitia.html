@@ -15,6 +15,7 @@
   <script defer crossorigin src="https://unpkg.com/umd-react/dist/react-dom.production.min.js"></script>
   <script defer src="https://unpkg.com/htm@3.1.1/dist/htm.umd.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -2260,6 +2261,8 @@
   <?!= include('SharedSessionSwitcher'); ?>
   <?!= include('SharedLanguageRegistry'); ?>
   <?!= include('SharedCellEditor'); ?>
+  <?!= include('SharedPanitiaPbdAnalisis'); ?>
+  <?!= include('SharedPanitiaRphAnalisis'); ?>
 
   <script type="module">
     const {
@@ -2278,6 +2281,22 @@
     if (typeof window.initSharedCellEditor === 'function') {
       window.initSharedCellEditor(React, htm, createPortal);
     }
+
+    // Inisialisasi serta-merta modul SharedPanitiaPbdAnalisis dengan instans React dan htm
+    if (typeof window.initSharedPanitiaPbdAnalisis === 'function') {
+      window.initSharedPanitiaPbdAnalisis(React, htm);
+    }
+    const PanitiaAnalisisPbdView =
+      (window.nRphPanitiaPbdAnalisis && window.nRphPanitiaPbdAnalisis.PanitiaAnalisisPbdView) ||
+      PanitiaAnalisisPbdPlaceholder;
+
+    // Inisialisasi serta-merta modul SharedPanitiaRphAnalisis dengan instans React dan htm
+    if (typeof window.initSharedPanitiaRphAnalisis === 'function') {
+      window.initSharedPanitiaRphAnalisis(React, htm);
+    }
+    const PanitiaAnalisisRphView =
+      (window.nRphPanitiaRphAnalisis && window.nRphPanitiaRphAnalisis.PanitiaAnalisisRphView) ||
+      PanitiaAnalisisPlaceholder;
 
     const appConfig = document.getElementById('app-config');
     const APP_URL = appConfig ? appConfig.getAttribute('data-app-url') : '#';
@@ -5359,7 +5378,7 @@
               </div>
               <div className="panitia-analisis-metric p-4 rounded-2xl bg-slate-50 border border-slate-200 shadow-xs">
                 <div className="metric-num text-xs font-bold text-slate-600 uppercase mb-1">Metrik 3</div>
-                <div className="metric-title text-sm font-black text-slate-900">Tren Kemajuan Berkala</div>
+                <div className="metric-title text-sm font-black text-slate-900">Trend Kemajuan Berkala</div>
                 <div className="metric-desc text-xs text-slate-700 mt-1 font-medium">Graf perkembangan penguasaan murid sepanjang sesi persekolahan.</div>
               </div>
             </div>
@@ -8129,7 +8148,7 @@
                     <thead className="rpt-table-head">
                       <tr>
                         <th className="rpt-th-cell rpt-th-minggu p-3 w-56 min-w-[224px] max-w-[232px] border-r-2 border-b-2 font-black text-xs uppercase tracking-wider sticky top-0 left-0 z-40 text-left">
-                          MINGGU
+                          SENARAI MINGGU
                         </th>
                         ${columns.map((col) => {
                           const isColSelected = selectedColumnsForEdit.includes(col);
@@ -11352,19 +11371,31 @@
 
                 <!-- Tab Analisis RPH -->
                 <div style=${{ display: activeTab === 'analisis_rph' ? 'block' : 'none' }}>
-                  <${PanitiaAnalisisPlaceholder}
+                  <${PanitiaAnalisisRphView}
                     selectedSubject=${selectedSubject}
                     activeSesi=${activeSesi}
                     isArchived=${isArchived}
+                    schoolName=${NAMA_SEKOLAH}
+                    idLogoSekolah=${ID_LOGO_SEKOLAH || (userData && userData.id_logo_sekolah) || ''}
+                    arasKelas=${ARAS_KELAS}
+                    userData=${userData}
+                    runGAS=${runGAS}
+                    isActiveTab=${activeTab === 'analisis_rph'}
                   />
                 </div>
 
                 <!-- Tab Analisis PBD -->
                 <div style=${{ display: activeTab === 'analisis_pbd' ? 'block' : 'none' }}>
-                  <${PanitiaAnalisisPbdPlaceholder}
+                  <${PanitiaAnalisisPbdView}
                     selectedSubject=${selectedSubject}
                     activeSesi=${activeSesi}
                     isArchived=${isArchived}
+                    schoolName=${NAMA_SEKOLAH}
+                    idLogoSekolah=${ID_LOGO_SEKOLAH || (userData && userData.id_logo_sekolah) || ''}
+                    arasKelas=${ARAS_KELAS}
+                    userData=${userData}
+                    runGAS=${runGAS}
+                    isActiveTab=${activeTab === 'analisis_pbd'}
                   />
                 </div>
               </div>

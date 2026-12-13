@@ -481,6 +481,8 @@ body.nizom-theme-scope [class~="text-indigo-600"], body.nizom-theme-scope [class
 body.nizom-theme-scope [class~="text-indigo-800"] { color: var(--color-accent-indigo) !important; }
 body.nizom-theme-scope [class~="text-purple-600"],
 body.nizom-theme-scope [class~="text-purple-700"] { color: var(--color-accent-purple) !important; }
+body.nizom-theme-scope [class~="text-violet-600"],
+body.nizom-theme-scope [class~="text-violet-700"] { color: var(--color-card-violet-text) !important; }
 body.nizom-theme-scope [class~="text-pink-500"],
 body.nizom-theme-scope [class~="text-pink-600"],
 body.nizom-theme-scope [class~="text-pink-700"] { color: var(--color-accent-pink) !important; }
@@ -500,6 +502,7 @@ body.nizom-theme-scope [class~="text-orange-500"], body.nizom-theme-scope [class
 body.nizom-theme-scope [class~="text-orange-800"] { color: var(--color-accent-warning) !important; }
 body.nizom-theme-scope [class~="text-red-500"], body.nizom-theme-scope [class~="text-red-600"], body.nizom-theme-scope
 [class~="text-red-700"], body.nizom-theme-scope [class~="text-rose-500"], body.nizom-theme-scope
+[class~="text-rose-600"], body.nizom-theme-scope
 [class~="text-rose-700"], body.nizom-theme-scope [class~="text-rose-800"], body.nizom-theme-scope
 [class~="text-rose-900"] { color: var(--color-accent-red) !important; }
 body.nizom-theme-scope [class~="border-gray-100"], body.nizom-theme-scope [class~="border-gray-200"],
@@ -539,18 +542,38 @@ var(--color-accent-success) !important; }
 body.nizom-theme-scope [class~="hover:from-teal-700"]:hover { --tw-gradient-from: var(--color-accent-blue) !important; }
 body.nizom-theme-scope [class~="hover:to-emerald-700"]:hover { --tw-gradient-to: var(--color-accent-success) !important;
 }
-body.nizom-theme-scope [class~="hover:bg-gray-100"]:hover, body.nizom-theme-scope [class~="hover:bg-gray-200"]:hover,
-body.nizom-theme-scope [class~="hover:bg-slate-100"]:hover { background-color: var(--color-surface-hover) !important; }
+body.nizom-theme-scope [class~="hover:bg-gray-100"]:hover, body.nizom-theme-scope [class~="hover:bg-gray-100/60"]:hover,
+body.nizom-theme-scope [class~="hover:bg-gray-100/70"]:hover, body.nizom-theme-scope [class~="hover:bg-gray-200"]:hover,
+body.nizom-theme-scope [class~="hover:bg-gray-50/30"]:hover, body.nizom-theme-scope [class~="hover:bg-slate-50/70"]:hover,
+body.nizom-theme-scope [class~="hover:bg-slate-50/90"]:hover, body.nizom-theme-scope [class~="hover:bg-slate-100"]:hover,
+body.nizom-theme-scope [class~="hover:bg-slate-100/60"]:hover, body.nizom-theme-scope [class~="hover:bg-slate-200/50"]:hover,
+body.nizom-theme-scope [class~="hover:bg-slate-200/60"]:hover, body.nizom-theme-scope [class~="hover:bg-slate-300"]:hover,
+body.nizom-theme-scope [class~="hover:bg-slate-300/80"]:hover, body.nizom-theme-scope [class~="hover:bg-white/70"]:hover,
+body.nizom-theme-scope [class~="hover:bg-white/80"]:hover { background-color: var(--color-surface-hover) !important; }
 body.nizom-theme-scope [class~="hover:bg-blue-50"]:hover, body.nizom-theme-scope [class~="hover:bg-blue-100"]:hover,
-body.nizom-theme-scope [class~="hover:bg-indigo-50"]:hover, body.nizom-theme-scope [class~="hover:bg-indigo-200"]:hover,
-body.nizom-theme-scope [class~="hover:bg-purple-100"]:hover,
+body.nizom-theme-scope [class~="hover:bg-blue-200"]:hover, body.nizom-theme-scope [class~="hover:bg-indigo-50"]:hover,
+body.nizom-theme-scope [class~="hover:bg-indigo-50/70"]:hover, body.nizom-theme-scope [class~="hover:bg-indigo-50/80"]:hover,
+body.nizom-theme-scope [class~="hover:bg-indigo-100"]:hover, body.nizom-theme-scope [class~="hover:bg-indigo-200"]:hover,
+body.nizom-theme-scope [class~="hover:bg-purple-50"]:hover, body.nizom-theme-scope [class~="hover:bg-purple-50/40"]:hover,
+body.nizom-theme-scope [class~="hover:bg-purple-50/80"]:hover, body.nizom-theme-scope [class~="hover:bg-purple-100"]:hover,
 body.nizom-theme-scope [class~="hover:bg-pink-50"]:hover, body.nizom-theme-scope [class~="hover:bg-sky-100"]:hover {
 background-color: var(--color-accent-soft-strong) !important; }
-body.nizom-theme-scope [class~="hover:bg-green-200"]:hover, body.nizom-theme-scope [class~="hover:bg-teal-100"]:hover {
+body.nizom-theme-scope [class~="hover:bg-violet-50"]:hover, body.nizom-theme-scope [class~="hover:bg-violet-50/80"]:hover,
+body.nizom-theme-scope [class~="hover:bg-violet-100"]:hover {
+background-color: var(--color-card-violet-hover-bg) !important; }
+body.nizom-theme-scope [class~="hover:bg-green-100"]:hover, body.nizom-theme-scope [class~="hover:bg-green-200"]:hover,
+body.nizom-theme-scope [class~="hover:bg-emerald-50"]:hover, body.nizom-theme-scope [class~="hover:bg-emerald-100"]:hover,
+body.nizom-theme-scope [class~="hover:bg-teal-50"]:hover, body.nizom-theme-scope [class~="hover:bg-teal-50/80"]:hover,
+body.nizom-theme-scope [class~="hover:bg-teal-100"]:hover {
 background-color: var(--color-success-soft-strong) !important; }
-body.nizom-theme-scope [class~="hover:bg-orange-100"]:hover, body.nizom-theme-scope [class~="hover:bg-orange-50"]:hover
+body.nizom-theme-scope [class~="hover:bg-orange-100"]:hover, body.nizom-theme-scope [class~="hover:bg-orange-50"]:hover,
+body.nizom-theme-scope [class~="hover:bg-amber-50"]:hover, body.nizom-theme-scope [class~="hover:bg-amber-50/80"]:hover,
+body.nizom-theme-scope [class~="hover:bg-amber-100"]:hover, body.nizom-theme-scope [class~="hover:bg-amber-200"]:hover,
+body.nizom-theme-scope [class~="hover:bg-amber-200/80"]:hover
 { background-color: var(--color-warning-soft-strong) !important; }
-body.nizom-theme-scope [class~="hover:bg-red-50"]:hover, body.nizom-theme-scope [class~="hover:bg-red-200"]:hover {
+body.nizom-theme-scope [class~="hover:bg-red-50"]:hover, body.nizom-theme-scope [class~="hover:bg-red-100"]:hover,
+body.nizom-theme-scope [class~="hover:bg-red-200"]:hover, body.nizom-theme-scope [class~="hover:bg-red-200/80"]:hover,
+body.nizom-theme-scope [class~="hover:bg-rose-50"]:hover, body.nizom-theme-scope [class~="hover:bg-rose-100"]:hover {
 background-color: var(--color-danger-soft-strong) !important;
 }
 body.nizom-theme-scope .group:hover [class~="group-hover:text-gray-600"] { color: var(--color-text-body) !important; }
@@ -1167,6 +1190,16 @@ border-color: var(--color-border) !important;
 body.page-rekod.nizom-theme-scope tr[class~="hover:bg-gray-50/50"]:hover,
 body.page-pantau.nizom-theme-scope tr[class~="hover:bg-gray-50/50"]:hover {
 background-color: var(--color-surface-hover) !important;
+}
+body.page-entri.nizom-theme-scope .rph-entry-table tbody tr[class~="hover:bg-gray-50/50"]:hover {
+background-color: rgba(30, 41, 59, 0.45) !important;
+}
+body.page-entri.nizom-theme-scope .rph-entry-table td[class~="bg-yellow-50"] {
+background: linear-gradient(rgba(217, 119, 6, 0.14), rgba(217, 119, 6, 0.14)), var(--color-surface) !important;
+}
+body.page-entri.nizom-theme-scope .rph-entry-table tr:hover > td[class~="bg-yellow-50"],
+body.page-entri.nizom-theme-scope .rph-entry-table td[class~="bg-yellow-50"]:hover {
+background: linear-gradient(rgba(245, 158, 11, 0.21), rgba(245, 158, 11, 0.21)), var(--color-surface) !important;
 }
 /* Baris minggu semasa (Rekod) */
 body.page-rekod.nizom-theme-scope tr[class~="bg-pink-50/30"] {
@@ -2442,6 +2475,8 @@ body.nizom-theme-scope .pbd-tp-badge-3 { background-color: rgba(217, 119, 6, 0.2
 body.nizom-theme-scope .pbd-tp-badge-4 { background-color: rgba(5, 150, 105, 0.24) !important; color: #6ee7b7 !important; border-color: rgba(52, 211, 153, 0.48) !important; }
 body.nizom-theme-scope .pbd-tp-badge-5 { background-color: rgba(2, 132, 199, 0.24) !important; color: #7dd3fc !important; border-color: rgba(56, 189, 248, 0.48) !important; }
 body.nizom-theme-scope .pbd-tp-badge-6 { background-color: rgba(79, 70, 229, 0.26) !important; color: #a5b4fc !important; border-color: rgba(129, 140, 248, 0.48) !important; }
+body.nizom-theme-scope .pbd-td-badge { background-color: rgba(100, 116, 139, 0.28) !important; color: #cbd5e1 !important; border-color: rgba(148, 163, 184, 0.5) !important; }
+body.nizom-theme-scope .pbd-td-badge-alert { background-color: rgba(148, 163, 184, 0.34) !important; color: #f8fafc !important; border-color: rgba(203, 213, 225, 0.62) !important; }
 
 body.nizom-theme-scope .pbd-tp-btn-1 { background: linear-gradient(135deg, #e11d48, #9f1239) !important; color: #ffffff !important; border: 1px solid #fb7185 !important; }
 body.nizom-theme-scope .pbd-tp-btn-2 { background: linear-gradient(135deg, #ea580c, #9a3412) !important; color: #ffffff !important; border: 1px solid #fb923c !important; }
@@ -2513,6 +2548,35 @@ body.nizom-theme-scope .pbd-open-modal-btn:hover:not(:disabled) {
   background: linear-gradient(135deg, #d97706 0%, #b45309 100%) !important;
   color: #ffffff !important;
 }
+body.nizom-theme-scope [class~="bg-yellow-50"] .pbd-cell-card {
+  background-color: rgba(15, 23, 42, 0.72) !important;
+  border-color: rgba(251, 191, 36, 0.48) !important;
+  color: #e2e8f0 !important;
+}
+body.nizom-theme-scope .pbd-open-modal-btn span,
+body.nizom-theme-scope .pbd-btn-primary span,
+body.nizom-theme-scope [class~="bg-yellow-50"] .pbd-open-modal-btn,
+body.nizom-theme-scope [class~="bg-yellow-50"] .pbd-open-modal-btn span,
+body.nizom-theme-scope [class~="bg-yellow-50"] .pbd-btn-primary span {
+  color: #ffffff !important;
+  text-shadow: 0 1px 2px rgba(69, 26, 3, 0.45);
+}
+body.nizom-theme-scope [class~="bg-yellow-50"] .pbd-mini-cell,
+body.nizom-theme-scope [class~="bg-yellow-50"] .pbd-mini-cell > span:not([class*="pbd-tp-badge-"]) {
+  color: #f1f5f9 !important;
+}
+body.nizom-theme-scope [class~="bg-yellow-50"] .pbd-progress-badge {
+  color: #6ee7b7 !important;
+}
+body.nizom-theme-scope [class~="bg-yellow-50"] .pbd-progress-badge.is-incomplete {
+  color: #fde68a !important;
+}
+body.nizom-theme-scope [class~="bg-yellow-50"] .pbd-tp-badge-1 { color: #fda4af !important; }
+body.nizom-theme-scope [class~="bg-yellow-50"] .pbd-tp-badge-2 { color: #fdba74 !important; }
+body.nizom-theme-scope [class~="bg-yellow-50"] .pbd-tp-badge-3 { color: #fcd34d !important; }
+body.nizom-theme-scope [class~="bg-yellow-50"] .pbd-tp-badge-4 { color: #6ee7b7 !important; }
+body.nizom-theme-scope [class~="bg-yellow-50"] .pbd-tp-badge-5 { color: #7dd3fc !important; }
+body.nizom-theme-scope [class~="bg-yellow-50"] .pbd-tp-badge-6 { color: #a5b4fc !important; }
 body.nizom-theme-scope .pbd-btn-secondary {
   background-color: #1e293b !important;
   color: #e2e8f0 !important;

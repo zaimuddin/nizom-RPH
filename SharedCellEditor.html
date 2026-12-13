@@ -456,6 +456,7 @@
   /* ── Drag & Drop Handle & Line Indicators ── */
   .drag-handle {
     cursor: grab;
+    touch-action: none;
     user-select: none;
     -webkit-user-select: none;
   }
@@ -539,6 +540,199 @@
   body.theme-gelap .rph-image-cell-empty, [data-nizom-theme='gelap'] .rph-image-cell-empty {
     background-color: #0f172a !important;
     border-color: #475569 !important;
+  }
+
+  /* ── MultiSelect Loading, Default Button, Portal Mobile & Delete Highlight ── */
+  body.theme-gelap .multiselect-loading,
+  [data-nizom-theme='gelap'] .multiselect-loading {
+    background-color: rgba(15, 23, 42, 0.65) !important;
+  }
+  body.theme-gelap .multiselect-loading-spinner,
+  [data-nizom-theme='gelap'] .multiselect-loading-spinner {
+    color: #818cf8 !important;
+  }
+  body.theme-gelap .multiselect-loading-spinner span:first-child,
+  [data-nizom-theme='gelap'] .multiselect-loading-spinner span:first-child {
+    border-color: #818cf8 !important;
+    border-top-color: transparent !important;
+  }
+  body.theme-gelap .multiselect-loading-hint,
+  [data-nizom-theme='gelap'] .multiselect-loading-hint {
+    color: #94a3b8 !important;
+  }
+  body.theme-gelap .multiselect-btn-default,
+  [data-nizom-theme='gelap'] .multiselect-btn-default {
+    background-color: #1e293b !important;
+    border-color: #475569 !important;
+    color: #f1f5f9 !important;
+  }
+  body.theme-gelap .multiselect-btn-default:hover,
+  [data-nizom-theme='gelap'] .multiselect-btn-default:hover {
+    border-color: #60a5fa !important;
+    background-color: #273549 !important;
+  }
+  body.theme-gelap .multiselect-btn-default-text,
+  [data-nizom-theme='gelap'] .multiselect-btn-default-text {
+    color: #94a3b8 !important;
+  }
+  body.theme-gelap .multiselect-btn-default-icon,
+  [data-nizom-theme='gelap'] .multiselect-btn-default-icon {
+    color: #94a3b8 !important;
+  }
+
+  [id^='multiselect-portal-'] {
+    box-sizing: border-box;
+  }
+  @media (max-width: 767px) {
+    [id^='multiselect-portal-'] {
+      max-width: calc(100vw - 16px) !important;
+    }
+  }
+
+  .rph-image-delete-checked,
+  body.nizom-theme-scope .rph-image-delete-checked,
+  .rph-item-delete-checked,
+  body.nizom-theme-scope .auto-textarea.rph-item-delete-checked,
+  body.page-entri .auto-textarea.rph-item-delete-checked,
+  body.nizom-theme-scope .auto-textarea.rph-item-delete-checked:focus,
+  body.page-entri .auto-textarea.rph-item-delete-checked:focus {
+    background-color: #fef2f2 !important;
+    border-color: #ef4444 !important;
+    box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.2) !important;
+  }
+  .rph-image-delete-checked:hover,
+  body.nizom-theme-scope .rph-image-delete-checked:hover,
+  .rph-item-delete-checked:hover:not(:disabled),
+  body.nizom-theme-scope .auto-textarea.rph-item-delete-checked:hover:not(:disabled),
+  body.page-entri .auto-textarea.rph-item-delete-checked:hover:not(:disabled) {
+    background-color: #fef2f2 !important;
+    border-color: #dc2626 !important;
+  }
+  body.theme-gelap .rph-image-delete-checked,
+  [data-nizom-theme='gelap'] .rph-image-delete-checked,
+  body.theme-gelap .rph-item-delete-checked,
+  [data-nizom-theme='gelap'] .rph-item-delete-checked,
+  body.theme-gelap .auto-textarea.rph-item-delete-checked,
+  [data-nizom-theme='gelap'] .auto-textarea.rph-item-delete-checked,
+  body.theme-gelap .auto-textarea.rph-item-delete-checked:focus,
+  [data-nizom-theme='gelap'] .auto-textarea.rph-item-delete-checked:focus {
+    background-color: rgba(239, 68, 68, 0.16) !important;
+    border-color: #f87171 !important;
+    box-shadow: 0 0 0 2px rgba(248, 113, 113, 0.28) !important;
+  }
+  body.theme-gelap .rph-image-delete-checked:hover,
+  [data-nizom-theme='gelap'] .rph-image-delete-checked:hover,
+  body.theme-gelap .auto-textarea.rph-item-delete-checked:hover:not(:disabled),
+  [data-nizom-theme='gelap'] .auto-textarea.rph-item-delete-checked:hover:not(:disabled) {
+    background-color: rgba(239, 68, 68, 0.22) !important;
+    border-color: #fca5a5 !important;
+  }
+
+  /* ── Checkbox Pangkah Merah Mod Padam (InputItem & InputImej) ── */
+  input[type="checkbox"].rph-delete-checkbox,
+  body.nizom-theme-scope input[type="checkbox"].rph-delete-checkbox {
+    --rph-cross-icon: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'><line x1='6' y1='6' x2='18' y2='18'></line><line x1='18' y1='6' x2='6' y2='18'></line></svg>");
+    appearance: none;
+    -webkit-appearance: none;
+    display: inline-grid;
+    place-content: center;
+    inline-size: 1.125rem;
+    block-size: 1.125rem;
+    margin: 0;
+    padding: 0;
+    border-radius: 0.375rem;
+    background-color: #ffffff !important;
+    border: 2px solid #fca5a5 !important;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+  }
+  input[type="checkbox"].rph-delete-checkbox::before,
+  body.nizom-theme-scope input[type="checkbox"].rph-delete-checkbox::before {
+    content: "";
+    inline-size: 0.72rem;
+    block-size: 0.72rem;
+    background-color: #ef4444;
+    opacity: 0.35;
+    transform: scale(0.8);
+    -webkit-mask: var(--rph-cross-icon) no-repeat center / contain;
+    mask: var(--rph-cross-icon) no-repeat center / contain;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    input[type="checkbox"].rph-delete-checkbox::before,
+    body.nizom-theme-scope input[type="checkbox"].rph-delete-checkbox::before {
+      transition: transform 150ms ease, opacity 150ms ease, background-color 150ms ease;
+    }
+  }
+  @media (forced-colors: active) {
+    input[type="checkbox"].rph-delete-checkbox::before,
+    body.nizom-theme-scope input[type="checkbox"].rph-delete-checkbox::before {
+      background-color: CanvasText;
+    }
+  }
+  input[type="checkbox"].rph-delete-checkbox:hover:not(:disabled),
+  body.nizom-theme-scope input[type="checkbox"].rph-delete-checkbox:hover:not(:disabled) {
+    border-color: #ef4444 !important;
+    background-color: #fef2f2 !important;
+  }
+  input[type="checkbox"].rph-delete-checkbox:hover:not(:disabled)::before,
+  body.nizom-theme-scope input[type="checkbox"].rph-delete-checkbox:hover:not(:disabled)::before {
+    opacity: 0.65;
+  }
+  input[type="checkbox"].rph-delete-checkbox:checked,
+  body.nizom-theme-scope input[type="checkbox"].rph-delete-checkbox:checked {
+    background-color: #dc2626 !important;
+    border-color: #dc2626 !important;
+    box-shadow: 0 1px 3px rgba(220, 38, 38, 0.35) !important;
+  }
+  input[type="checkbox"].rph-delete-checkbox:checked::before,
+  body.nizom-theme-scope input[type="checkbox"].rph-delete-checkbox:checked::before {
+    background-color: #ffffff;
+    opacity: 1;
+    transform: scale(1);
+  }
+  input[type="checkbox"].rph-delete-checkbox:focus-visible,
+  body.nizom-theme-scope input[type="checkbox"].rph-delete-checkbox:focus-visible {
+    outline: 2px solid #dc2626 !important;
+    outline-offset: 2px !important;
+    box-shadow: none !important;
+  }
+  input[type="checkbox"].rph-delete-checkbox:disabled,
+  body.nizom-theme-scope input[type="checkbox"].rph-delete-checkbox:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  body.theme-gelap input[type="checkbox"].rph-delete-checkbox,
+  [data-nizom-theme='gelap'] input[type="checkbox"].rph-delete-checkbox,
+  body.nizom-theme-scope.theme-gelap input[type="checkbox"].rph-delete-checkbox {
+    background-color: #1e293b !important;
+    border-color: rgba(248, 113, 113, 0.6) !important;
+  }
+  body.theme-gelap input[type="checkbox"].rph-delete-checkbox::before,
+  [data-nizom-theme='gelap'] input[type="checkbox"].rph-delete-checkbox::before {
+    background-color: #f87171;
+  }
+  body.theme-gelap input[type="checkbox"].rph-delete-checkbox:hover:not(:disabled),
+  [data-nizom-theme='gelap'] input[type="checkbox"].rph-delete-checkbox:hover:not(:disabled),
+  body.nizom-theme-scope.theme-gelap input[type="checkbox"].rph-delete-checkbox:hover:not(:disabled) {
+    border-color: #f87171 !important;
+    background-color: rgba(239, 68, 68, 0.16) !important;
+  }
+  body.theme-gelap input[type="checkbox"].rph-delete-checkbox:checked,
+  [data-nizom-theme='gelap'] input[type="checkbox"].rph-delete-checkbox:checked,
+  body.nizom-theme-scope.theme-gelap input[type="checkbox"].rph-delete-checkbox:checked {
+    background-color: #ef4444 !important;
+    border-color: #f87171 !important;
+    box-shadow: 0 1px 4px rgba(239, 68, 68, 0.45) !important;
+  }
+  body.theme-gelap input[type="checkbox"].rph-delete-checkbox:checked::before,
+  [data-nizom-theme='gelap'] input[type="checkbox"].rph-delete-checkbox:checked::before {
+    background-color: #ffffff;
+  }
+  body.theme-gelap input[type="checkbox"].rph-delete-checkbox:focus-visible,
+  [data-nizom-theme='gelap'] input[type="checkbox"].rph-delete-checkbox:focus-visible {
+    outline: 2px solid #f87171 !important;
+    outline-offset: 2px !important;
   }
 `;
       (document.head || document.documentElement).appendChild(styleEl);
@@ -765,6 +959,17 @@
      * Membina pilihan butiran dropdown bagi kolum tertentu daripada bundle JSON Perkara
      * Menyokong padanan rentas bahasa secara pintar (Bahasa Melayu, Arab, Inggeris, Jawi)
      */
+    const isNonEmptyPerkaraOptions = (val) => {
+      if (Array.isArray(val)) return val.length > 0;
+      if (val && typeof val === 'object') {
+        const keys = (Array.isArray(val._order) ? val._order : Object.keys(val)).filter(
+          (k) => k !== '_order' && k in val
+        );
+        return keys.length > 0;
+      }
+      return false;
+    };
+
     const buildPerkaraDropdownOptions = (bundle, rowLabel, isLoading = false) => {
       if (isLoading) {
         return buildPerkaraLoadingFallback();
@@ -781,7 +986,7 @@
 
       // 1. Padanan tepat langsung
       let matchedVal = pilihanPerkara[cleanRowLabel];
-      if (matchedVal !== undefined && matchedVal !== null) {
+      if (isNonEmptyPerkaraOptions(matchedVal)) {
         return matchedVal;
       }
 
@@ -791,7 +996,7 @@
         const matchedKey = Object.keys(pilihanPerkara).find(
           (key) => normalizePerkaraLookupLabel(key) === normalizedRowLabel
         );
-        if (matchedKey) {
+        if (matchedKey && isNonEmptyPerkaraOptions(pilihanPerkara[matchedKey])) {
           return pilihanPerkara[matchedKey];
         }
       }
@@ -812,19 +1017,21 @@
           allowedAliases.has(normalizePerkaraLookupLabel(bundleKey))
         );
 
-        if (aliasMatchedKey && pilihanPerkara[aliasMatchedKey] !== undefined) {
+        if (aliasMatchedKey && isNonEmptyPerkaraOptions(pilihanPerkara[aliasMatchedKey])) {
           return pilihanPerkara[aliasMatchedKey];
         }
       }
 
       // 4. Padanan sebahagian (partial substring match) jika nama kolum mengandungi kunci perkara
-      const partialMatchedKey = Object.keys(pilihanPerkara).find((bundleKey) => {
-        const normK = normalizePerkaraLookupLabel(bundleKey);
-        return normK && (normalizedRowLabel.includes(normK) || normK.includes(normalizedRowLabel));
-      });
+      if (normalizedRowLabel.length >= 3) {
+        const partialMatchedKey = Object.keys(pilihanPerkara).find((bundleKey) => {
+          const normK = normalizePerkaraLookupLabel(bundleKey);
+          return normK && normK.length >= 3 && (normalizedRowLabel.includes(normK) || normK.includes(normalizedRowLabel));
+        });
 
-      if (partialMatchedKey && pilihanPerkara[partialMatchedKey] !== undefined) {
-        return pilihanPerkara[partialMatchedKey];
+        if (partialMatchedKey && isNonEmptyPerkaraOptions(pilihanPerkara[partialMatchedKey])) {
+          return pilihanPerkara[partialMatchedKey];
+        }
       }
 
       return buildDefaultDropdownFallback();
@@ -841,16 +1048,27 @@
       cropperAssetsPromise = new Promise((resolve, reject) => {
         const existing = document.querySelector('script[data-lib="cropper-js"]');
         if (existing) {
+          if (window.Cropper || (window.Cropper && window.Cropper.default)) {
+            resolve(window.Cropper);
+            return;
+          }
           existing.addEventListener('load', () => resolve(window.Cropper));
-          existing.addEventListener('error', () => reject(new Error('Gagal memuatkan Cropper.js')));
+          existing.addEventListener('error', () => {
+            cropperAssetsPromise = null;
+            reject(new Error('Gagal memuatkan Cropper.js'));
+          });
           return;
         }
 
         const script = document.createElement('script');
         script.src = CROPPER_JS_URL;
+        script.defer = true;
         script.setAttribute('data-lib', 'cropper-js');
         script.onload = () => resolve(window.Cropper);
-        script.onerror = () => reject(new Error('Gagal memuatkan Cropper.js'));
+        script.onerror = () => {
+          cropperAssetsPromise = null;
+          reject(new Error('Gagal memuatkan Cropper.js'));
+        };
         document.head.appendChild(script);
       });
 
@@ -867,6 +1085,12 @@
       onAddEmptyItem = null,
       onAddImageItem = null,
       onApplyPerkaraRph = null,
+      onApplyKetetapanMp = null,
+      sidebarApplyLabel = '',
+      sidebarApplyTitle = '',
+      emptyBtnTitle = '',
+      sidebarTriggerTitle = 'Tambah Kolum Perkara',
+      activeSesi = '',
       placeholder = 'Pilih...',
       variant = 'default',
       disabled = false,
@@ -913,6 +1137,9 @@
         const appCfgEl = typeof document !== 'undefined' ? document.getElementById('app-config') : null;
         const cfgAppUrl = appCfgEl ? String(appCfgEl.getAttribute('data-app-url') || '').trim() : '';
         const cfgActiveSesi = appCfgEl ? String(appCfgEl.getAttribute('data-active-sesi') || '').trim() : '';
+        const resolvedActiveSesi = String(
+          activeSesi || (typeof window !== 'undefined' && window.__nRphActiveSesi) || cfgActiveSesi || ''
+        ).trim();
         const resolvedAppUrl =
           (typeof APP_URL !== 'undefined' && APP_URL && APP_URL !== '#')
             ? APP_URL
@@ -921,7 +1148,7 @@
               : (typeof window !== 'undefined' && window.APP_URL && window.APP_URL !== '#')
                 ? window.APP_URL
                 : window.location.pathname;
-        const sesiParam = cfgActiveSesi ? `&sesi=${encodeURIComponent(cfgActiveSesi)}` : '';
+        const sesiParam = resolvedActiveSesi ? `&sesi=${encodeURIComponent(resolvedActiveSesi)}` : '';
         const panitiaUrl = `${resolvedAppUrl}?page=panitia&subject=${encodeURIComponent(targetSubject)}&tingkatan=${encodeURIComponent(targetFormKey)}&formKey=${encodeURIComponent(targetFormKey)}${sesiParam}`;
         window.open(panitiaUrl, '_blank');
       };
@@ -1019,6 +1246,10 @@
               if (!normLine) continue;
               if (normLine === normOpt) return true;
               if (strippedOpt && strippedOpt.length > 2 && normLine === strippedOpt) return true;
+              const strippedLine = normalizeText(stripBulletAndNumberPrefix(normLine));
+              if (strippedLine && strippedLine.length > 2) {
+                if (strippedLine === normOpt || (strippedOpt && strippedLine === strippedOpt)) return true;
+              }
             }
           }
           return false;
@@ -1037,14 +1268,19 @@
 
       const updateCoords = () => {
         if (!containerRef.current) return;
-        const VIEWPORT_MARGIN = 12;
+        const viewportWidth = (document.documentElement && document.documentElement.clientWidth) || window.innerWidth;
+        const isMobile = window.matchMedia ? window.matchMedia('(max-width: 767px)').matches : viewportWidth <= 767;
+        const VIEWPORT_MARGIN = isMobile ? 8 : 12;
         const rect = containerRef.current.getBoundingClientRect();
         let targetWidth = rect.width;
         let targetLeft = rect.left;
-        let anchorTop = rect.top;
-        let anchorBottom = rect.bottom;
+        const anchorTop = rect.top;
+        const anchorBottom = rect.bottom;
 
-        if (variant === 'floating') {
+        if (isMobile) {
+          targetWidth = Math.max(160, viewportWidth - VIEWPORT_MARGIN * 2);
+          targetLeft = VIEWPORT_MARGIN;
+        } else if (variant === 'floating') {
           const cell = containerRef.current.closest('td');
           if (cell) {
             const cellRect = cell.getBoundingClientRect();
@@ -1054,12 +1290,21 @@
             targetWidth = 320;
           }
         } else if (variant === 'sidebar') {
-          targetWidth = 280;
+          const stickyHeader = containerRef.current.closest('th');
+          if (stickyHeader) {
+            const headerRect = stickyHeader.getBoundingClientRect();
+            targetWidth = Math.max(280, headerRect.width);
+            targetLeft = headerRect.left;
+          } else {
+            targetWidth = 280;
+          }
         }
 
-        const maxAllowedWidth = Math.max(180, window.innerWidth - VIEWPORT_MARGIN * 2);
-        const finalWidth = Math.max(220, Math.min(targetWidth, maxAllowedWidth));
-        const viewportLeft = Math.max(VIEWPORT_MARGIN, Math.min(targetLeft, window.innerWidth - finalWidth - VIEWPORT_MARGIN));
+        const maxAllowedWidth = Math.max(160, viewportWidth - VIEWPORT_MARGIN * 2);
+        const finalWidth = isMobile ? maxAllowedWidth : Math.max(220, Math.min(targetWidth, maxAllowedWidth));
+        const viewportLeft = isMobile
+          ? VIEWPORT_MARGIN
+          : Math.max(VIEWPORT_MARGIN, Math.min(targetLeft, viewportWidth - finalWidth - VIEWPORT_MARGIN));
         const spaceBelow = window.innerHeight - anchorBottom - VIEWPORT_MARGIN;
         const spaceAbove = anchorTop - VIEWPORT_MARGIN;
         const shouldOpenUp = spaceBelow < 220 && spaceAbove > spaceBelow;
@@ -1171,7 +1416,7 @@
               confirmButtonColor: '#0d9488',
               inputValidator: (val) => {
                 if (!val || !val.trim()) return 'Nama kolum tidak boleh kosong!';
-                if (existingItems && existingItems.includes(val.trim())) return 'Kolum ini sudah wujud!';
+                if (getExistingTextList().includes(val.trim())) return 'Kolum ini sudah wujud!';
                 return null;
               },
             });
@@ -1274,8 +1519,28 @@
         `;
       };
 
+      const getGroupLanguageFontClass = (groupTitle, fallbackFont, isRtlGroup) => {
+        if (isRtlGroup) return 'font-arabic';
+        const t = String(groupTitle || '').trim().toLowerCase();
+        const getLangFont =
+          window.nRphLanguageUtils && typeof window.nRphLanguageUtils.getGlobalFontClass === 'function'
+            ? window.nRphLanguageUtils.getGlobalFontClass
+            : null;
+        if (getLangFont) {
+          if (t === 'bahasa cina' || t === 'bc') return getLangFont('BC');
+          if (t === 'bahasa tamil' || t === 'bt') return getLangFont('BT');
+        }
+        return fallbackFont;
+      };
+
       const renderItems = () => {
-        let defaultFontClass = 'font-noto-sans';
+        let defaultFontClass =
+          window.nRphLanguageUtils &&
+          typeof window.nRphLanguageUtils.getGlobalFontClass === 'function' &&
+          languageMeta &&
+          languageMeta.value
+            ? window.nRphLanguageUtils.getGlobalFontClass(languageMeta.value)
+            : 'font-noto-sans';
         let entries = [];
         if (Array.isArray(options)) {
           if (options.length > 0 && Array.isArray(options[0]) && options[0].length === 2 && typeof options[0][0] === 'string') {
@@ -1338,7 +1603,7 @@
           const groupIsRTL = detectGroupIsRTL(groupTitle, items);
           const groupDir = groupIsRTL ? 'rtl' : 'ltr';
           const groupAlign = groupIsRTL ? 'text-right' : 'text-left';
-          const groupFontClass = groupIsRTL ? 'font-arabic' : defaultFontClass;
+          const groupFontClass = getGroupLanguageFontClass(groupTitle, defaultFontClass, groupIsRTL);
           const headerIsRTL = ARABIC_SCRIPT_RE.test(String(groupTitle || ''));
 
           return html`
@@ -1360,6 +1625,23 @@
         });
       };
 
+      const resolvedSidebarApply =
+        typeof onApplyPerkaraRph === 'function'
+          ? onApplyPerkaraRph
+          : typeof onApplyKetetapanMp === 'function'
+            ? onApplyKetetapanMp
+            : null;
+      const resolvedSidebarApplyLabel =
+        sidebarApplyLabel ||
+        (typeof onApplyKetetapanMp === 'function' && typeof onApplyPerkaraRph !== 'function'
+          ? 'KETETAPAN MP'
+          : 'Ikut RPH');
+      const resolvedSidebarApplyTitle =
+        sidebarApplyTitle ||
+        (typeof onApplyKetetapanMp === 'function' && typeof onApplyPerkaraRph !== 'function'
+          ? 'Masukkan semua perkara RPH ketetapan Mata Pelajaran semasa tanpa duplikasi'
+          : 'Muatkan senarai lajur daripada ketetapan Perkara RPH Tingkatan/Tahun ini');
+
       const dropdownMenu = isOpen && createPortal ? createPortal(
         html`
           <div
@@ -1374,19 +1656,19 @@
             }}
           >
             <div className="multiselect-header sticky top-0 bg-gray-50/95 backdrop-blur-xs border-b border-gray-200 px-2.5 py-1.5 flex items-center justify-between gap-1.5 z-10">
-              ${variant === 'sidebar' && typeof onApplyPerkaraRph === 'function' ? html`
+              ${variant === 'sidebar' && resolvedSidebarApply ? html`
                 <button
                   type="button"
                   onClick=${(e) => {
                     e.preventDefault();
                     e.stopPropagation();
-                    onApplyPerkaraRph();
+                    resolvedSidebarApply();
                     handleDismiss();
                   }}
                   className="btn-ikut-rph px-2.5 h-7 inline-flex items-center justify-center rounded-lg text-[10.5px] font-extrabold tracking-wide transition-all duration-200 cursor-pointer shrink-0 active:scale-95"
-                  title="Muatkan senarai lajur daripada ketetapan Perkara RPH Tingkatan/Tahun ini"
+                  title=${resolvedSidebarApplyTitle}
                 >
-                  Ikut RPH
+                  ${resolvedSidebarApplyLabel}
                 </button>
               ` : html`
                 <span className="multiselect-header-title text-[9.5px] font-extrabold text-slate-500 uppercase tracking-wider shrink-0 leading-none text-left">
@@ -1423,15 +1705,16 @@
                   onClick=${(e) => {
                     e.preventDefault();
                     e.stopPropagation();
-                    if (variant === 'sidebar') {
+                    if (typeof onAddEmptyItem === 'function') {
+                      onAddEmptyItem();
+                    } else if (variant === 'sidebar') {
                       handleCustomAddOrEmpty(e);
-                    } else {
-                      if (typeof onAddEmptyItem === 'function') onAddEmptyItem();
-                      else onTransfer(['']);
+                    } else if (typeof onTransfer === 'function') {
+                      onTransfer(['']);
                     }
                   }}
                   className="multiselect-btn-empty w-9 h-7 flex items-center justify-center rounded-lg hover:scale-105 active:scale-95 transition-all duration-200 cursor-pointer group"
-                  title=${variant === 'sidebar' ? 'Tambah Kolum Tersuai' : 'Tambah Kotak Kosong (menu kekal terbuka)'}
+                  title=${emptyBtnTitle || (variant === 'sidebar' && typeof onAddEmptyItem !== 'function' ? 'Tambah Kolum Tersuai' : 'Tambah Kotak Kosong (menu kekal terbuka)')}
                 >
                   <${CellIcons.Textbox} size=${14} className="group-hover:scale-110 transition-transform duration-200" />
                 </button>
@@ -1485,7 +1768,7 @@
               className=${`multiselect-btn-sidebar w-7 h-7 flex items-center justify-center rounded-lg shadow-2xs transition-colors cursor-pointer ${
                 disabled ? 'is-disabled opacity-50 cursor-not-allowed' : ''
               }`}
-              title="Tambah Kolum Perkara"
+              title=${sidebarTriggerTitle}
             >
               <${CellIcons.Plus} size=${15} />
             </button>
@@ -1535,14 +1818,16 @@
       onTouchDragEnd,
       textDirection = 'ltr',
       fontClass = '',
-      fontSize = '14px',
+      fontSize = '',
       disabled = false,
       isDragIndicatorAbove = false,
       isDragIndicatorBelow = false,
+      placeholder = 'Taip butiran di sini...',
     }) {
       const textareaRef = useRef(null);
       const finalCol = colKey !== undefined ? colKey : colIndex;
       const finalRow = rowKey !== undefined ? rowKey : rowId;
+      const parseAttrVal = (raw, sample) => (typeof sample === 'number' && /^-?\d+$/.test(String(raw)) ? parseInt(raw, 10) : raw);
 
       // Auto-resize lancar mengikut scrollHeight tanpa scrollbar
       useLayoutEffect(() => {
@@ -1557,7 +1842,15 @@
       const handleDragStart = (e) => {
         if (disabled || isDeleteMode) return;
         const dragId = `drag-${Date.now()}-${Math.random()}`;
-        const dragData = { colKey: finalCol, rowKey: finalRow, itemIndex, itemData: item, dragId };
+        const dragData = {
+          colKey: finalCol,
+          rowKey: finalRow,
+          colIndex: finalCol,
+          rowId: finalRow,
+          itemIndex,
+          itemData: item,
+          dragId,
+        };
         e.dataTransfer.setData('application/json', JSON.stringify(dragData));
         e.dataTransfer.effectAllowed = 'copyMove';
 
@@ -1595,7 +1888,15 @@
         if (disabled || isDeleteMode) return;
         const touch = e.touches && e.touches[0];
         const dragId = `drag-${Date.now()}-${Math.random()}`;
-        const dragData = { colKey: finalCol, rowKey: finalRow, itemIndex, itemData: item, dragId };
+        const dragData = {
+          colKey: finalCol,
+          rowKey: finalRow,
+          colIndex: finalCol,
+          rowId: finalRow,
+          itemIndex,
+          itemData: item,
+          dragId,
+        };
         if (onDragStart) onDragStart(dragData);
         if (touch && onTouchDragStart) {
           onTouchDragStart({ type: 'text', text: item.value || 'Item Perkara' }, touch.clientX, touch.clientY);
@@ -1604,15 +1905,68 @@
 
       const handleTouchMove = (e) => {
         if (disabled || isDeleteMode) return;
-        const touch = e.touches[0];
-        if (touch && onTouchDragMove) {
+        const touch = e.touches && e.touches[0];
+        if (!touch) return;
+        if (onTouchDragMove) {
           onTouchDragMove(touch.clientX, touch.clientY);
+        }
+        const target = document.elementFromPoint(touch.clientX, touch.clientY);
+        const itemWrapper = target && target.closest ? target.closest('[data-col], [data-drop-col]') : null;
+        if (itemWrapper && onDragOver) {
+          const hasItemIndex = itemWrapper.hasAttribute('data-idx');
+          const tCol = parseAttrVal(
+            itemWrapper.getAttribute(hasItemIndex ? 'data-col' : 'data-drop-col'),
+            finalCol
+          );
+          const tRow = parseAttrVal(
+            itemWrapper.getAttribute(hasItemIndex ? 'data-row' : 'data-drop-row'),
+            finalRow
+          );
+          if (hasItemIndex) {
+            const tIdx = parseInt(itemWrapper.getAttribute('data-idx'), 10);
+            const rect = itemWrapper.getBoundingClientRect();
+            const midY = rect.top + rect.height / 2;
+            const position = touch.clientY > midY ? 'after' : 'before';
+            onDragOver({ preventDefault: () => {} }, tCol, tRow, tIdx, position);
+          } else {
+            const itemCount = parseInt(itemWrapper.getAttribute('data-drop-count') || '0', 10);
+            if (itemCount > 0) {
+              onDragOver({ preventDefault: () => {} }, tCol, tRow, itemCount - 1, 'after');
+            }
+          }
         }
       };
 
       const handleTouchEnd = (e) => {
         if (disabled || isDeleteMode) return;
+        const touch = e.changedTouches && e.changedTouches[0];
         if (onTouchDragEnd) onTouchDragEnd();
+        if (touch && onDrop) {
+          const target = document.elementFromPoint(touch.clientX, touch.clientY);
+          const itemWrapper = target && target.closest ? target.closest('[data-col], [data-drop-col]') : null;
+          if (itemWrapper) {
+            const hasItemIndex = itemWrapper.hasAttribute('data-idx');
+            const tCol = parseAttrVal(
+              itemWrapper.getAttribute(hasItemIndex ? 'data-col' : 'data-drop-col'),
+              finalCol
+            );
+            const tRow = parseAttrVal(
+              itemWrapper.getAttribute(hasItemIndex ? 'data-row' : 'data-drop-row'),
+              finalRow
+            );
+            if (hasItemIndex) {
+              const tIdx = parseInt(itemWrapper.getAttribute('data-idx'), 10);
+              const rect = itemWrapper.getBoundingClientRect();
+              const midY = rect.top + rect.height / 2;
+              const dropIdx = touch.clientY > midY ? tIdx + 1 : tIdx;
+              onDrop({ isTouchDrop: true }, tCol, tRow, dropIdx);
+            } else {
+              const tIdx = parseInt(itemWrapper.getAttribute('data-drop-count') || '0', 10);
+              onDrop({ isTouchDrop: true }, tCol, tRow, tIdx);
+            }
+            return;
+          }
+        }
         if (onDragEnd) onDragEnd();
       };
 
@@ -1663,7 +2017,9 @@
                 type="checkbox"
                 checked=${item.checked}
                 onChange=${onCheck}
-                className="w-4 h-4 text-red-600 rounded border-gray-300 focus:ring-red-500 cursor-pointer"
+                aria-label="Pilih untuk padam"
+                title="Pilih untuk padam"
+                className="rph-delete-checkbox"
               />
             </div>
           `}
@@ -1675,13 +2031,13 @@
             rows=${1}
             dir=${textDirection}
             disabled=${disabled}
-            placeholder="Taip butiran di sini..."
+            placeholder=${placeholder}
             style=${{ fontSize: fontSize || 'var(--day-textarea-size, 14px)' }}
             className=${`auto-textarea block w-full px-2 py-1.5 rounded-lg border outline-none transition-all leading-relaxed shadow-sm flex-1 ${fontClass} ${
               disabled
                 ? 'bg-gray-100 text-gray-500 border-gray-200 cursor-not-allowed'
                 : item.checked
-                  ? 'bg-red-50 text-gray-800 border-red-500 focus:ring-2 focus:ring-red-100 focus:border-red-500 hover:bg-red-50'
+                  ? 'rph-item-delete-checked bg-red-50 text-gray-800 border-red-500 ring-2 ring-red-100 focus:ring-2 focus:ring-red-100 focus:border-red-500 hover:bg-red-50'
                   : 'bg-gray-50 text-gray-800 border-gray-200 focus:ring-2 focus:ring-blue-100 focus:border-blue-400 hover:bg-white'
             }`}
           />
@@ -1744,11 +2100,20 @@
     }) {
       const finalCol = colKey !== undefined ? colKey : colIndex;
       const finalRow = rowKey !== undefined ? rowKey : rowId;
+      const parseAttrVal = (raw, sample) => (typeof sample === 'number' && /^-?\d+$/.test(String(raw)) ? parseInt(raw, 10) : raw);
 
       const handleDragStart = (e) => {
         if (disabled || isDeleteMode) return;
         const dragId = `drag-${Date.now()}-${Math.random()}`;
-        const dragData = { colKey: finalCol, rowKey: finalRow, itemIndex, itemData: item, dragId };
+        const dragData = {
+          colKey: finalCol,
+          rowKey: finalRow,
+          colIndex: finalCol,
+          rowId: finalRow,
+          itemIndex,
+          itemData: item,
+          dragId,
+        };
         e.dataTransfer.setData('application/json', JSON.stringify(dragData));
         e.dataTransfer.effectAllowed = 'copyMove';
 
@@ -1763,12 +2128,23 @@
         dragPreviewEl.style.borderRadius = '10px';
         dragPreviewEl.style.padding = '6px';
         dragPreviewEl.style.boxShadow = '0 6px 18px rgba(15, 23, 42, 0.18)';
-        const previewImgEl = document.createElement('img');
-        previewImgEl.src = imageDataUrl || '';
-        previewImgEl.style.maxWidth = '88px';
-        previewImgEl.style.maxHeight = '88px';
-        previewImgEl.style.objectFit = 'contain';
-        if (imageDataUrl) dragPreviewEl.appendChild(previewImgEl);
+        if (imageDataUrl) {
+          const previewImgEl = document.createElement('img');
+          previewImgEl.src = imageDataUrl;
+          previewImgEl.alt = 'Imej RPH';
+          previewImgEl.style.maxWidth = '88px';
+          previewImgEl.style.maxHeight = '88px';
+          previewImgEl.style.objectFit = 'contain';
+          previewImgEl.style.display = 'block';
+          dragPreviewEl.appendChild(previewImgEl);
+        } else {
+          const txt = document.createElement('div');
+          txt.textContent = 'Item Imej';
+          txt.style.fontSize = '12px';
+          txt.style.color = '#1f2937';
+          txt.style.padding = '4px 8px';
+          dragPreviewEl.appendChild(txt);
+        }
         document.body.appendChild(dragPreviewEl);
         e.dataTransfer.setDragImage(dragPreviewEl, 16, 16);
         setTimeout(() => {
@@ -1784,25 +2160,91 @@
         if (disabled || isDeleteMode) return;
         const touch = e.touches && e.touches[0];
         const dragId = `drag-${Date.now()}-${Math.random()}`;
-        const dragData = { colKey: finalCol, rowKey: finalRow, itemIndex, itemData: item, dragId };
+        const dragData = {
+          colKey: finalCol,
+          rowKey: finalRow,
+          colIndex: finalCol,
+          rowId: finalRow,
+          itemIndex,
+          itemData: item,
+          dragId,
+        };
         if (onDragStart) onDragStart(dragData);
         if (touch && onTouchDragStart) {
-          onTouchDragStart({ type: 'image', text: 'Item Imej', imageDataUrl }, touch.clientX, touch.clientY);
+          onTouchDragStart({ type: 'image', text: 'Item Imej', imageDataUrl: imageDataUrl || '' }, touch.clientX, touch.clientY);
         }
       };
 
       const handleTouchMove = (e) => {
         if (disabled || isDeleteMode) return;
-        const touch = e.touches[0];
-        if (touch && onTouchDragMove) {
+        const touch = e.touches && e.touches[0];
+        if (!touch) return;
+        if (onTouchDragMove) {
           onTouchDragMove(touch.clientX, touch.clientY);
+        }
+        const target = document.elementFromPoint(touch.clientX, touch.clientY);
+        const itemWrapper = target && target.closest ? target.closest('[data-col], [data-drop-col]') : null;
+        if (itemWrapper && onDragOver) {
+          const hasItemIndex = itemWrapper.hasAttribute('data-idx');
+          const tCol = parseAttrVal(
+            itemWrapper.getAttribute(hasItemIndex ? 'data-col' : 'data-drop-col'),
+            finalCol
+          );
+          const tRow = parseAttrVal(
+            itemWrapper.getAttribute(hasItemIndex ? 'data-row' : 'data-drop-row'),
+            finalRow
+          );
+          if (hasItemIndex) {
+            const tIdx = parseInt(itemWrapper.getAttribute('data-idx'), 10);
+            const rect = itemWrapper.getBoundingClientRect();
+            const midY = rect.top + rect.height / 2;
+            const position = touch.clientY > midY ? 'after' : 'before';
+            onDragOver({ preventDefault: () => {} }, tCol, tRow, tIdx, position);
+          } else {
+            const itemCount = parseInt(itemWrapper.getAttribute('data-drop-count') || '0', 10);
+            if (itemCount > 0) {
+              onDragOver({ preventDefault: () => {} }, tCol, tRow, itemCount - 1, 'after');
+            }
+          }
         }
       };
 
       const handleTouchEnd = (e) => {
         if (disabled || isDeleteMode) return;
+        const touch = e.changedTouches && e.changedTouches[0];
         if (onTouchDragEnd) onTouchDragEnd();
+        if (touch && onDrop) {
+          const target = document.elementFromPoint(touch.clientX, touch.clientY);
+          const itemWrapper = target && target.closest ? target.closest('[data-col], [data-drop-col]') : null;
+          if (itemWrapper) {
+            const hasItemIndex = itemWrapper.hasAttribute('data-idx');
+            const tCol = parseAttrVal(
+              itemWrapper.getAttribute(hasItemIndex ? 'data-col' : 'data-drop-col'),
+              finalCol
+            );
+            const tRow = parseAttrVal(
+              itemWrapper.getAttribute(hasItemIndex ? 'data-row' : 'data-drop-row'),
+              finalRow
+            );
+            if (hasItemIndex) {
+              const tIdx = parseInt(itemWrapper.getAttribute('data-idx'), 10);
+              const rect = itemWrapper.getBoundingClientRect();
+              const midY = rect.top + rect.height / 2;
+              const dropIdx = touch.clientY > midY ? tIdx + 1 : tIdx;
+              onDrop({ isTouchDrop: true }, tCol, tRow, dropIdx);
+            } else {
+              const tIdx = parseInt(itemWrapper.getAttribute('data-drop-count') || '0', 10);
+              onDrop({ isTouchDrop: true }, tCol, tRow, tIdx);
+            }
+            return;
+          }
+        }
         if (onDragEnd) onDragEnd();
+      };
+
+      const handleOpenEditor = () => {
+        if (disabled || !onOpenEditor) return;
+        onOpenEditor();
       };
 
       return html`
@@ -1852,25 +2294,33 @@
                 type="checkbox"
                 checked=${item.checked}
                 onChange=${onCheck}
-                className="w-4 h-4 text-red-600 rounded border-gray-300 focus:ring-red-500 cursor-pointer"
+                aria-label="Pilih untuk padam"
+                title="Pilih untuk padam"
+                className="rph-delete-checkbox"
               />
             </div>
           `}
 
           <div
-            className="rph-image-cell-box relative flex-1 rounded-xl border border-slate-200 bg-white p-2 hover:border-indigo-400 transition-colors min-h-[96px] flex items-center justify-center shadow-2xs group"
+            className=${`rph-image-cell-box relative flex-1 rounded-xl border p-2 transition-colors min-h-[96px] flex items-center justify-center shadow-2xs group ${
+              disabled
+                ? 'bg-gray-100 border-gray-200 cursor-not-allowed'
+                : item.checked
+                  ? 'rph-image-delete-checked bg-red-50 border-red-500 ring-2 ring-red-100'
+                  : 'border-slate-200 bg-white hover:border-indigo-400'
+            }`}
           >
             ${imageDataUrl
               ? React.createElement('img', {
                   src: imageDataUrl,
                   alt: 'Imej RPH',
-                  onClick: () => onOpenEditor && onOpenEditor(),
-                  className: 'max-h-[140px] w-auto rounded-lg object-contain border border-slate-100 mx-auto cursor-pointer hover:opacity-90 transition-opacity',
+                  onClick: handleOpenEditor,
+                  className: `max-h-[140px] w-auto rounded-lg object-contain border border-slate-100 mx-auto ${disabled ? 'cursor-not-allowed opacity-85' : 'cursor-pointer hover:opacity-90 transition-opacity'}`,
                 })
               : html`
                   <div
-                    onClick=${() => onOpenEditor && onOpenEditor()}
-                    className="rph-image-cell-empty w-16 h-16 rounded-lg border border-dashed border-slate-300 bg-slate-50 flex items-center justify-center text-slate-400 mx-auto cursor-pointer hover:bg-slate-100"
+                    onClick=${handleOpenEditor}
+                    className=${`rph-image-cell-empty w-16 h-16 rounded-lg border border-dashed border-slate-300 bg-slate-50 flex items-center justify-center text-slate-400 mx-auto ${disabled ? 'cursor-not-allowed' : 'cursor-pointer hover:bg-slate-100'}`}
                   >
                     <${CellIcons.Image} size=${26} />
                   </div>
@@ -1878,10 +2328,11 @@
 
             <button
               type="button"
-              onClick=${() => onOpenEditor && onOpenEditor()}
+              onClick=${handleOpenEditor}
               disabled=${disabled}
-              className="absolute top-1.5 right-1.5 h-6 w-6 rounded-full bg-indigo-600 text-white shadow-xs opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center p-0 hover:scale-105 cursor-pointer"
+              className="absolute top-1.5 right-1.5 h-6 w-6 rounded-full bg-indigo-600 text-white shadow-xs opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity disabled:opacity-40 flex items-center justify-center p-0 hover:scale-105 cursor-pointer"
               title="Sunting / potong semula imej"
+              aria-label="Sunting atau potong semula imej"
             >
               <${CellIcons.Image} size=${12} />
             </button>
@@ -1924,9 +2375,13 @@
       onUploadSuccess,
       targetInfo = null,
       initialImageSource = null,
+      isLoadingSource = false,
       activeSesi = '',
       disabled = false,
       title = 'Editor Imej Butiran Perkara RPT',
+      subtitle = 'Crop bebas, output WebP, sisi maksimum 1280px.',
+      fileNamePrefix = 'rph_img',
+      maxSide = 1280,
     }) {
       const [imageSource, setImageSource] = useState(initialImageSource || null);
       const [isLoadingLibrary, setIsLoadingLibrary] = useState(false);
@@ -1934,16 +2389,66 @@
       const fileInputRef = useRef(null);
       const imageCropRef = useRef(null);
 
-      useEffect(() => {
-        if (initialImageSource) {
-          setImageSource(initialImageSource);
+      const scaleCanvasMaxSide = (canvas, limit) => {
+        const maxDim = Number(limit) > 0 ? Number(limit) : 1280;
+        const srcW = canvas.width;
+        const srcH = canvas.height;
+        const largest = Math.max(srcW, srcH);
+        if (largest <= maxDim) return canvas;
+        const scale = maxDim / largest;
+        const dstW = Math.max(1, Math.round(srcW * scale));
+        const dstH = Math.max(1, Math.round(srcH * scale));
+        const scaledCanvas = document.createElement('canvas');
+        scaledCanvas.width = dstW;
+        scaledCanvas.height = dstH;
+        const ctx = scaledCanvas.getContext('2d');
+        if (ctx) {
+          ctx.drawImage(canvas, 0, 0, dstW, dstH);
         }
-      }, [initialImageSource]);
+        return scaledCanvas;
+      };
+
+      const showModalAlert = (icon, titleText, text) => {
+        if (!window.Swal) return;
+        window.Swal.fire({
+          icon,
+          title: titleText,
+          text,
+          target: document.body,
+          didOpen: () => {
+            const popup = window.Swal.getPopup && window.Swal.getPopup();
+            if (popup && popup.parentElement) {
+              popup.parentElement.style.zIndex = '1300';
+            }
+          },
+        });
+      };
+
+      const setCropSourceFromBlob = (blob) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          setImageSource(String(reader.result || ''));
+        };
+        reader.onerror = () => {
+          showModalAlert('error', 'Ralat', 'Imej clipboard tidak dapat diproses.');
+        };
+        reader.readAsDataURL(blob);
+      };
+
+      useEffect(() => {
+        if (isOpen) {
+          setImageSource(initialImageSource || null);
+        }
+      }, [isOpen, initialImageSource]);
 
       useEffect(() => {
         if (!isOpen) {
           setImageSource(null);
           setIsUploading(false);
+          setIsLoadingLibrary(false);
+          if (fileInputRef.current) {
+            fileInputRef.current.value = '';
+          }
           if (window.__nRphActiveCropper && typeof window.__nRphActiveCropper.destroy === 'function') {
             window.__nRphActiveCropper.destroy();
             window.__nRphActiveCropper = null;
@@ -1951,11 +2456,13 @@
           return;
         }
 
+        let cancelled = false;
         setIsLoadingLibrary(true);
         loadCropperAssets()
           .then((CropperLib) => {
+            if (cancelled) return;
             setIsLoadingLibrary(false);
-            if (!imageSource || !imageCropRef.current) return;
+            if (isLoadingSource || !imageSource || !imageCropRef.current) return;
 
             const CropperCtor = (CropperLib && CropperLib.default) || CropperLib || window.Cropper;
             if (typeof CropperCtor !== 'function') return;
@@ -1967,72 +2474,184 @@
 
             try {
               window.__nRphActiveCropper = new CropperCtor(imageCropRef.current, {
+                viewMode: 1,
+                dragMode: 'move',
+                autoCropArea: 1,
+                responsive: true,
+                background: true,
+                zoomable: true,
+                zoomOnTouch: true,
+                zoomOnWheel: true,
                 template:
                   '<cropper-canvas background scale-step="0.1"><cropper-image initial-center-size="contain" rotatable scalable translatable></cropper-image><cropper-shade hidden></cropper-shade><cropper-handle action="select" plain></cropper-handle><cropper-selection initial-coverage="0.85" movable resizable><cropper-grid role="grid" bordered covered></cropper-grid><cropper-crosshair centered></cropper-crosshair><cropper-handle action="move" theme-color="rgba(255, 255, 255, 0.35)"></cropper-handle><cropper-handle action="n-resize"></cropper-handle><cropper-handle action="e-resize"></cropper-handle><cropper-handle action="s-resize"></cropper-handle><cropper-handle action="w-resize"></cropper-handle><cropper-handle action="ne-resize"></cropper-handle><cropper-handle action="nw-resize"></cropper-handle><cropper-handle action="se-resize"></cropper-handle><cropper-handle action="sw-resize"></cropper-handle></cropper-selection></cropper-canvas>',
+                ready: () => {
+                  try {
+                    const stage = imageCropRef.current && imageCropRef.current.parentElement;
+                    if (!stage) return;
+
+                    const cropperCanvas = stage.querySelector('cropper-canvas');
+                    if (cropperCanvas) {
+                      cropperCanvas.style.width = '100%';
+                      cropperCanvas.style.height = '100%';
+                      cropperCanvas.style.maxWidth = 'none';
+                      cropperCanvas.style.maxHeight = 'none';
+                      cropperCanvas.style.display = 'block';
+                      cropperCanvas.scaleStep = 0.1;
+
+                      const cropperRoot = cropperCanvas.parentElement;
+                      if (cropperRoot) {
+                        cropperRoot.style.width = '100%';
+                        cropperRoot.style.height = '100%';
+                        cropperRoot.style.maxWidth = 'none';
+                        cropperRoot.style.maxHeight = 'none';
+                      }
+                    }
+
+                    const cropperImage = stage.querySelector('cropper-image');
+                    if (cropperImage) {
+                      cropperImage.style.maxWidth = 'none';
+                      cropperImage.style.maxHeight = 'none';
+                    }
+                    if (cropperImage && typeof cropperImage.$ready === 'function') {
+                      cropperImage.$ready((nativeImg) => {
+                        try {
+                          const stageRect = stage.getBoundingClientRect();
+                          const stageW = stageRect.width;
+                          const stageH = stageRect.height;
+                          const naturalW = nativeImg && nativeImg.naturalWidth ? nativeImg.naturalWidth : 0;
+                          const naturalH = nativeImg && nativeImg.naturalHeight ? nativeImg.naturalHeight : 0;
+
+                          if (stageW <= 0 || stageH <= 0 || naturalW <= 0 || naturalH <= 0) {
+                            if (typeof cropperImage.$center === 'function') {
+                              cropperImage.$center('contain');
+                            }
+                            return;
+                          }
+
+                          const fitScale = Math.min(stageW / naturalW, stageH / naturalH);
+                          const translateX = (stageW - naturalW * fitScale) / 2;
+                          const translateY = (stageH - naturalH * fitScale) / 2;
+
+                          if (typeof cropperImage.$setTransform === 'function') {
+                            cropperImage.$setTransform(fitScale, 0, 0, fitScale, translateX, translateY);
+                          } else if (typeof cropperImage.$center === 'function') {
+                            cropperImage.$center('contain');
+                          }
+                        } catch (fitErr) {
+                          console.warn('Cropper fit warning:', fitErr);
+                        }
+                      });
+                    }
+                  } catch (readyError) {
+                    console.warn('Cropper ready warning:', readyError);
+                  }
+                },
               });
             } catch (err) {
               console.warn('Ralat inisialisasi Cropper.js:', err);
             }
           })
           .catch((err) => {
+            if (cancelled) return;
             setIsLoadingLibrary(false);
             console.error('Gagal memuatkan Cropper.js:', err);
           });
 
         return () => {
+          cancelled = true;
           if (window.__nRphActiveCropper && typeof window.__nRphActiveCropper.destroy === 'function') {
             window.__nRphActiveCropper.destroy();
             window.__nRphActiveCropper = null;
           }
         };
-      }, [isOpen, imageSource]);
+      }, [isOpen, imageSource, isLoadingSource]);
 
       const handleChooseFile = () => {
-        if (fileInputRef.current) fileInputRef.current.click();
+        if (!isLoadingLibrary && !isLoadingSource && !isUploading && fileInputRef.current) {
+          fileInputRef.current.click();
+        }
       };
 
       const handleFileChange = (e) => {
         const file = e.target.files && e.target.files[0];
         if (!file) return;
-        const reader = new FileReader();
-        reader.onload = (loadEvent) => {
-          setImageSource(loadEvent.target.result);
-        };
-        reader.readAsDataURL(file);
+        if (!file.type || !file.type.startsWith('image/')) {
+          showModalAlert('error', 'Ralat', 'Sila pilih fail imej yang sah.');
+          return;
+        }
+        if (file.size > 12 * 1024 * 1024) {
+          showModalAlert('error', 'Ralat', 'Saiz imej maksimum ialah 12MB.');
+          return;
+        }
+        setCropSourceFromBlob(file);
       };
 
-      const handlePasteClipboard = async (e) => {
+      const handlePasteClipboard = async () => {
         try {
-          if (navigator.clipboard && navigator.clipboard.read) {
-            const items = await navigator.clipboard.read();
-            for (const item of items) {
-              for (const type of item.types) {
-                if (type.startsWith('image/')) {
-                  const blob = await item.getType(type);
-                  const reader = new FileReader();
-                  reader.onload = (ev) => setImageSource(ev.target.result);
-                  reader.readAsDataURL(blob);
-                  return;
-                }
-              }
+          if (!navigator.clipboard || !navigator.clipboard.read) {
+            showModalAlert('info', 'Info', 'Clipboard API tidak disokong pada pelayar ini.');
+            return;
+          }
+          const clipboardItems = await navigator.clipboard.read();
+          for (let i = 0; i < clipboardItems.length; i++) {
+            const item = clipboardItems[i];
+            const imageType = item.types.find((t) => t.startsWith('image/'));
+            if (imageType) {
+              const blob = await item.getType(imageType);
+              setCropSourceFromBlob(blob);
+              return;
             }
           }
+          showModalAlert('info', 'Info', 'Tiada imej dalam clipboard.');
         } catch (err) {
           console.warn('Clipboard read error:', err);
+          showModalAlert('error', 'Ralat', 'Tidak dapat membaca clipboard imej.');
         }
       };
 
+      const handlePasteEvent = useCallback((event) => {
+        if (!event || !event.clipboardData || !event.clipboardData.items) return;
+        const items = event.clipboardData.items;
+        for (let i = 0; i < items.length; i++) {
+          const it = items[i];
+          if (it.type && it.type.startsWith('image/')) {
+            event.preventDefault();
+            event.stopPropagation();
+            const blob = it.getAsFile();
+            if (blob) setCropSourceFromBlob(blob);
+            return;
+          }
+        }
+      }, []);
+
+      useEffect(() => {
+        if (!isOpen || isUploading || disabled) return undefined;
+        const onWindowPaste = (e) => handlePasteEvent(e);
+        window.addEventListener('paste', onWindowPaste);
+        return () => window.removeEventListener('paste', onWindowPaste);
+      }, [isOpen, isUploading, disabled, handlePasteEvent]);
+
       const handleConfirmUpload = async () => {
-        if (!imageSource || isUploading || disabled) return;
+        if (!imageSource || isUploading || isLoadingLibrary || isLoadingSource || disabled) return;
         setIsUploading(true);
 
         let finalBase64 = '';
         try {
-          if (window.__nRphActiveCropper && typeof window.__nRphActiveCropper.getCropperSelection === 'function') {
-            const selection = window.__nRphActiveCropper.getCropperSelection();
-            if (selection && typeof selection.$toCanvas === 'function') {
-              const canvas = await selection.$toCanvas();
-              finalBase64 = canvas.toDataURL('image/webp', 0.88);
+          const stage = imageCropRef.current && imageCropRef.current.parentElement;
+          const selection =
+            (window.__nRphActiveCropper &&
+              typeof window.__nRphActiveCropper.getCropperSelection === 'function' &&
+              window.__nRphActiveCropper.getCropperSelection()) ||
+            (stage && stage.querySelector('cropper-selection'));
+          if (selection && typeof selection.$toCanvas === 'function') {
+            const canvas = await selection.$toCanvas();
+            if (canvas) {
+              const scaledCanvas = scaleCanvasMaxSide(canvas, maxSide);
+              let exported = scaledCanvas.toDataURL('image/webp', 0.88);
+              if (!exported || !exported.startsWith('data:image/webp')) {
+                exported = scaledCanvas.toDataURL('image/png', 0.92);
+              }
+              finalBase64 = exported;
             }
           }
         } catch (cropErr) {
@@ -2049,10 +2668,19 @@
           rawBase64 = dataUrlMatch[2];
         }
 
+        const cleanPrefix =
+          String(fileNamePrefix || 'rph_img')
+            .normalize('NFKD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .toLowerCase()
+            .replace(/[^a-z0-9_]+/g, '_')
+            .replace(/^_+|_+$/g, '') || 'rph_img';
+        const ext = mimeType === 'image/png' ? 'png' : mimeType === 'image/jpeg' ? 'jpg' : 'webp';
+
         const effectiveSesi = String(activeSesi || window.__nRphActiveSesi || '').trim();
         const payload = {
           imageBase64: rawBase64,
-          fileName: `rph_img_${Date.now()}.webp`,
+          fileName: `${cleanPrefix}_${Date.now()}.${ext}`,
           mimeType,
           sesi: effectiveSesi,
         };
@@ -2067,23 +2695,27 @@
                 try { result = JSON.parse(res); } catch (e) {}
               }
               if (result && result.success === false) {
-                if (window.Swal) window.Swal.fire('Ralat Muat Naik', result.message || 'Gagal memuat naik imej.', 'error');
+                showModalAlert('error', 'Ralat Muat Naik', result.message || 'Gagal memuat naik imej.');
                 return;
               }
-              const fileId = (result && result.data && result.data.fileId) || (result && result.fileId) || `file_${Date.now()}`;
+              const fileId = (result && result.data && result.data.fileId) || (result && result.fileId);
+              if (!fileId) {
+                showModalAlert('error', 'Gagal', (result && result.message) || 'Gagal menyimpan imej.');
+                return;
+              }
               if (onUploadSuccess) onUploadSuccess({ fileId, dataUrl: finalBase64, targetInfo });
               if (onClose) onClose();
             })
             .withFailureHandler((err) => {
               setIsUploading(false);
-              if (window.Swal) window.Swal.fire('Ralat Muat Naik', err && err.message ? err.message : String(err), 'error');
+              showModalAlert('error', 'Ralat Muat Naik', err && err.message ? err.message : String(err));
             })
             .apiUploadRphImage(JSON.stringify(payload), effectiveSesi);
         } else {
           // Dev Mode Local Mock
           setTimeout(() => {
             setIsUploading(false);
-            const mockId = `mock_drive_${Date.now()}`;
+            const mockId = `local-img-${Date.now()}-${Math.floor(Math.random() * 100000)}`;
             if (onUploadSuccess) onUploadSuccess({ fileId: mockId, dataUrl: finalBase64, targetInfo });
             if (onClose) onClose();
           }, 800);
@@ -2095,23 +2727,28 @@
       return html`
         <div
           className="fixed inset-0 z-[1200] bg-black/60 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 font-inter-header animate-fade-in overscroll-contain"
-          onClick=${onClose}
+          onClick=${() => {
+            if (!isUploading && onClose) onClose();
+          }}
         >
           <div
             className="rph-image-crop-dialog bg-white rounded-xl sm:rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col"
             onClick=${(e) => e.stopPropagation()}
+            onPaste=${handlePasteEvent}
           >
             <div className="rph-image-crop-header shrink-0 px-3.5 py-2.5 sm:px-5 sm:py-3.5 border-b border-slate-200 flex items-center justify-between gap-2 bg-slate-50">
               <div>
                 <h3 className="rph-image-crop-title text-sm sm:text-base font-bold text-slate-800 leading-tight">${title}</h3>
-                <p className="rph-image-crop-subtitle text-[11px] sm:text-xs text-slate-500 mt-0.5">Crop imej bebas dengan nisbah responsif sebelum disimpan.</p>
+                <p className="rph-image-crop-subtitle text-[11px] sm:text-xs text-slate-500 mt-0.5">${subtitle}</p>
               </div>
               <button
                 type="button"
-                onClick=${onClose}
+                onClick=${() => {
+                  if (!isUploading && onClose) onClose();
+                }}
                 disabled=${isUploading}
                 aria-label="Tutup editor imej"
-                className="rph-image-crop-close h-8 w-8 rounded-full hover:bg-slate-200 text-slate-500 flex items-center justify-center text-sm font-bold cursor-pointer shrink-0"
+                className="rph-image-crop-close h-8 w-8 rounded-full hover:bg-slate-200 text-slate-500 flex items-center justify-center text-sm font-bold cursor-pointer shrink-0 disabled:opacity-40"
               >
                 ✕
               </button>
@@ -2130,23 +2767,23 @@
                 <button
                   type="button"
                   onClick=${handleChooseFile}
-                  disabled=${isUploading}
-                  className="px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition-all shadow-xs cursor-pointer"
+                  disabled=${isUploading || isLoadingLibrary || isLoadingSource || disabled}
+                  className="px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition-all shadow-xs cursor-pointer disabled:opacity-50"
                 >
                   Pilih Imej dari Komputer
                 </button>
                 <button
                   type="button"
                   onClick=${handlePasteClipboard}
-                  disabled=${isUploading}
-                  className="rph-image-crop-btn-cancel px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-all border border-slate-300 cursor-pointer"
+                  disabled=${isUploading || isLoadingLibrary || isLoadingSource || disabled}
+                  className="rph-image-crop-btn-cancel px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-all border border-slate-300 cursor-pointer disabled:opacity-50"
                 >
                   Tampal Clipboard (Ctrl+V)
                 </button>
               </div>
 
               <div className="rph-image-crop-stage rounded-xl border border-slate-200 bg-slate-50 min-h-[190px] sm:min-h-[260px] w-full flex items-center justify-center overflow-hidden relative">
-                ${isLoadingLibrary
+                ${isLoadingLibrary || isLoadingSource
                   ? html`<div className="text-xs text-slate-500 font-bold animate-pulse">Memuatkan editor Cropper.js...</div>`
                   : imageSource
                     ? React.createElement('img', {
@@ -2167,16 +2804,18 @@
             <div className="rph-image-crop-footer shrink-0 px-3.5 py-2.5 sm:px-5 sm:py-3.5 border-t border-slate-200 flex items-center justify-end gap-2 bg-slate-50">
               <button
                 type="button"
-                onClick=${onClose}
+                onClick=${() => {
+                  if (!isUploading && onClose) onClose();
+                }}
                 disabled=${isUploading}
-                className="rph-image-crop-btn-cancel px-4 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 text-xs font-bold hover:bg-slate-100 cursor-pointer"
+                className="rph-image-crop-btn-cancel px-4 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 text-xs font-bold hover:bg-slate-100 cursor-pointer disabled:opacity-50"
               >
                 Batal
               </button>
               <button
                 type="button"
                 onClick=${handleConfirmUpload}
-                disabled=${isUploading || !imageSource}
+                disabled=${isUploading || isLoadingLibrary || isLoadingSource || !imageSource || disabled}
                 className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs disabled:opacity-50 transition-all flex items-center gap-1.5 cursor-pointer"
               >
                 ${isUploading ? html`<span className="animate-spin inline-block">⏳</span> Sedang Memuat Naik...` : 'Simpan Imej'}

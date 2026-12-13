@@ -122,6 +122,7 @@ var API_BATCH_ALLOWLIST = {
   apiPanitiaGetSubjects: true,
   apiPanitiaGetPerkaraManifest: true,
   apiPanitiaGetRPT: true,
+  apiPanitiaGetPbdAnalysis: true,
   apiGetPbdBootstrap: true,
   apiGetPbdById: true,
   apiGetClassStudentsForPbd: true,
@@ -183,6 +184,10 @@ function writeKeyValueSheet_(sheet, updatesObj) {
   }
   if (rowsToAppend.length > 0) {
     var startRow = Math.max(sheet.getLastRow(), 0) + 1;
+    var neededRows = startRow + rowsToAppend.length - 1;
+    if (sheet.getMaxRows() < neededRows) {
+      sheet.insertRowsAfter(sheet.getMaxRows(), neededRows - sheet.getMaxRows());
+    }
     sheet.getRange(startRow, 1, rowsToAppend.length, 2).setValues(rowsToAppend);
   }
 }
@@ -493,6 +498,16 @@ function loadSessionInfoFromSheet_(sesi) {
   var kv = readKeyValueSheet_(sheet).map;
   var statusVal = String(kv.status_sesi || 'aktif').trim().toLowerCase();
   if (statusVal !== 'arkib') statusVal = 'aktif';
+  var tetapanTambahan = {};
+  var rawExtra = String(kv.tetapan_tambahan || '').trim();
+  if (rawExtra && rawExtra.charAt(0) === '{') {
+    try {
+      var parsedExtra = JSON.parse(rawExtra);
+      if (parsedExtra && typeof parsedExtra === 'object' && !Array.isArray(parsedExtra)) {
+        tetapanTambahan = parsedExtra;
+      }
+    } catch (extraErr) {}
+  }
   return {
     tahun_persekolahan: String(kv.tahun_persekolahan || targetSesi).trim(),
     status_sesi: statusVal,
@@ -503,6 +518,7 @@ function loadSessionInfoFromSheet_(sesi) {
     id_gdrive_folder_sesi_rph: String(kv.id_gdrive_folder_sesi_rph || '').trim(),
     id_gdrive_folder_sesi_salinan: String(kv.id_gdrive_folder_sesi_salinan || '').trim(),
     id_gcalendar_rph: String(kv.id_gcalendar_rph || '').trim(),
+    tetapan_tambahan: tetapanTambahan,
   };
 }
 
@@ -2861,7 +2877,35 @@ var PBD_SHEET_HEADERS = [
   'TP4',
   'TP5',
   'TP6',
+  'TD',
 ];
+
+function ensurePbdSheetHeaders_(sheet) {
+  if (!sheet) return sheet;
+  try {
+    var colCount = PBD_SHEET_HEADERS.length;
+    if (sheet.getMaxColumns() < colCount) {
+      sheet.insertColumnsAfter(sheet.getMaxColumns(), colCount - sheet.getMaxColumns());
+    }
+    var lastHeader = String(sheet.getRange(1, colCount).getValue() || '').trim();
+    if (lastHeader !== 'TD') {
+      var headerRow = sheet.getRange(1, 1, 1, colCount).getValues()[0];
+      var needsUpdate = false;
+      for (var i = 0; i < colCount; i++) {
+        if (String(headerRow[i] || '').trim() !== PBD_SHEET_HEADERS[i]) {
+          needsUpdate = true;
+          break;
+        }
+      }
+      if (needsUpdate) {
+        sheet.getRange(1, 1, 1, colCount).setValues([PBD_SHEET_HEADERS]);
+      }
+    }
+  } catch (e) {
+    Logger.log('ensurePbdSheetHeaders_ warning: ' + e.toString());
+  }
+  return sheet;
+}
 
 function getContainerSheetPBD(sesi) {
   var ss = getSessionSpreadsheet_(sesi);
@@ -2869,6 +2913,8 @@ function getContainerSheetPBD(sesi) {
   if (!sheet) {
     sheet = ss.insertSheet('PBD');
     sheet.getRange(1, 1, 1, PBD_SHEET_HEADERS.length).setValues([PBD_SHEET_HEADERS]);
+  } else {
+    ensurePbdSheetHeaders_(sheet);
   }
   return sheet;
 }
@@ -3284,6 +3330,8 @@ function getTeacherSheetPBD(email, sesi) {
         Logger.log('getTeacherSheetPBD: Failed to create sheet - ' + createError.toString());
         return null;
       }
+    } else {
+      ensurePbdSheetHeaders_(sheet);
     }
     return sheet;
   } catch (e) {

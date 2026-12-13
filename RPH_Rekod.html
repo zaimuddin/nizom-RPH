@@ -527,6 +527,432 @@
       border-color: #065f46 !important;
       color: #a7f3d0 !important;
     }
+
+    /* =========================================================================
+       KAD RINGKASAN MINGGUAN KONTEMPORARI & HOVER BUTANG MINGGU
+       ========================================================================= */
+    .rekod-summary-card {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      padding: 0.42rem 0.625rem;
+      border-radius: 0.55rem;
+      border: 1px solid transparent;
+      border-left-width: 3px;
+      transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+    }
+    .rekod-summary-card:hover {
+      transform: translateY(-1px);
+    }
+    .rekod-summary-label-group {
+      display: flex;
+      align-items: center;
+      gap: 0.375rem;
+      font-size: 0.6875rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+    .rekod-summary-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 1.25rem;
+      height: 1.25rem;
+      border-radius: 9999px;
+      flex-shrink: 0;
+    }
+    .rekod-summary-num {
+      font-size: 1.05rem;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+      letter-spacing: -0.02em;
+    }
+
+    .rekod-summary-done {
+      background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+      border-color: #fde68a;
+      border-left-color: #f59e0b;
+      color: #b45309;
+      box-shadow: 0 1px 2px rgba(245, 158, 11, 0.08);
+    }
+    .rekod-summary-done .rekod-summary-icon {
+      background-color: rgba(245, 158, 11, 0.16);
+      color: #d97706;
+    }
+    .rekod-summary-done .rekod-summary-num {
+      color: #92400e;
+    }
+
+    .rekod-summary-pending {
+      background-color: #f8fafc;
+      border-color: #e2e8f0;
+      border-left-color: #94a3b8;
+      color: #475569;
+    }
+    .rekod-summary-pending .rekod-summary-icon {
+      background-color: rgba(100, 116, 139, 0.14);
+      color: #64748b;
+    }
+    .rekod-summary-pending .rekod-summary-num {
+      color: #1e293b;
+    }
+    .rekod-summary-pending.is-zero {
+      opacity: 0.62;
+    }
+
+    .rekod-summary-verified {
+      background: linear-gradient(135deg, #faf5ff 0%, #f3e8ff 100%);
+      border-color: #e9d5ff;
+      border-left-color: #9333ea;
+      color: #7e22ce;
+      box-shadow: 0 1px 2px rgba(147, 51, 234, 0.08);
+    }
+    .rekod-summary-verified .rekod-summary-icon {
+      background-color: rgba(147, 51, 234, 0.15);
+      color: #7e22ce;
+    }
+    .rekod-summary-verified .rekod-summary-num {
+      color: #6b21a8;
+    }
+
+    body.theme-gelap .rekod-summary-done,
+    [data-nizom-theme="gelap"] .rekod-summary-done {
+      background: rgba(245, 158, 11, 0.14) !important;
+      border-color: rgba(251, 191, 36, 0.28) !important;
+      border-left-color: #fbbf24 !important;
+      color: #fde68a !important;
+      box-shadow: none !important;
+    }
+    body.theme-gelap .rekod-summary-done .rekod-summary-icon,
+    [data-nizom-theme="gelap"] .rekod-summary-done .rekod-summary-icon {
+      background-color: rgba(251, 191, 36, 0.2) !important;
+      color: #fbbf24 !important;
+    }
+    body.theme-gelap .rekod-summary-done .rekod-summary-num,
+    [data-nizom-theme="gelap"] .rekod-summary-done .rekod-summary-num {
+      color: #fbbf24 !important;
+    }
+
+    body.theme-gelap .rekod-summary-pending,
+    [data-nizom-theme="gelap"] .rekod-summary-pending {
+      background: rgba(30, 41, 59, 0.85) !important;
+      border-color: #334155 !important;
+      border-left-color: #64748b !important;
+      color: #94a3b8 !important;
+    }
+    body.theme-gelap .rekod-summary-pending .rekod-summary-icon,
+    [data-nizom-theme="gelap"] .rekod-summary-pending .rekod-summary-icon {
+      background-color: rgba(148, 163, 184, 0.16) !important;
+      color: #94a3b8 !important;
+    }
+    body.theme-gelap .rekod-summary-pending .rekod-summary-num,
+    [data-nizom-theme="gelap"] .rekod-summary-pending .rekod-summary-num {
+      color: #e2e8f0 !important;
+    }
+
+    body.theme-gelap .rekod-summary-verified,
+    [data-nizom-theme="gelap"] .rekod-summary-verified {
+      background: rgba(168, 85, 247, 0.16) !important;
+      border-color: rgba(192, 132, 252, 0.30) !important;
+      border-left-color: #c084fc !important;
+      color: #e9d5ff !important;
+      box-shadow: none !important;
+    }
+    body.theme-gelap .rekod-summary-verified .rekod-summary-icon,
+    [data-nizom-theme="gelap"] .rekod-summary-verified .rekod-summary-icon {
+      background-color: rgba(192, 132, 252, 0.22) !important;
+      color: #d8b4fe !important;
+    }
+    body.theme-gelap .rekod-summary-verified .rekod-summary-num,
+    [data-nizom-theme="gelap"] .rekod-summary-verified .rekod-summary-num {
+      color: #d8b4fe !important;
+    }
+
+    .week-btn-hantar:not(:disabled) {
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+    }
+    .week-btn-hantar:hover:not(:disabled) {
+      transform: translateY(-1px);
+      filter: brightness(1.08);
+      box-shadow: 0 4px 12px rgba(192, 38, 211, 0.34);
+    }
+    .week-btn-hantar.is-synced:hover:not(:disabled) {
+      box-shadow: 0 4px 12px rgba(22, 163, 74, 0.34);
+    }
+    .week-btn-hantar:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    .week-btn-mail,
+    .week-btn-download {
+      transition: transform 0.15s ease, background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .week-btn-mail:hover:not(:disabled) {
+      background-color: #eff6ff !important;
+      color: #2563eb !important;
+      border-color: #60a5fa !important;
+      transform: translateY(-1px);
+      box-shadow: 0 3px 8px rgba(37, 99, 235, 0.22);
+    }
+    .week-btn-download:hover:not(:disabled) {
+      background-color: #f0fdf4 !important;
+      color: #16a34a !important;
+      border-color: #4ade80 !important;
+      transform: translateY(-1px);
+      box-shadow: 0 3px 8px rgba(22, 163, 74, 0.22);
+    }
+    .week-btn-mail:active:not(:disabled),
+    .week-btn-download:active:not(:disabled) {
+      transform: scale(0.95);
+    }
+
+    body.theme-gelap .week-btn-mail:hover:not(:disabled),
+    [data-nizom-theme="gelap"] .week-btn-mail:hover:not(:disabled) {
+      background-color: rgba(59, 130, 246, 0.24) !important;
+      color: #93c5fd !important;
+      border-color: #60a5fa !important;
+      box-shadow: 0 3px 10px rgba(59, 130, 246, 0.28) !important;
+    }
+    body.theme-gelap .week-btn-download:hover:not(:disabled),
+    [data-nizom-theme="gelap"] .week-btn-download:hover:not(:disabled) {
+      background-color: rgba(16, 185, 129, 0.24) !important;
+      color: #6ee7b7 !important;
+      border-color: #34d399 !important;
+      box-shadow: 0 3px 10px rgba(16, 185, 129, 0.28) !important;
+    }
+
+    /* =========================================================================
+       BROWSER PRINT / SAVE AS PDF (CALIBRI FONT, A4 PORTRAIT)
+       ========================================================================= */
+    #rph-print-root {
+      display: none;
+    }
+
+    @page {
+      size: A4 portrait;
+      margin: 10mm 11mm;
+    }
+
+    @media print {
+      html,
+      body {
+        background: #ffffff !important;
+        color: #000000 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        width: 100% !important;
+        height: auto !important;
+        overflow: visible !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+
+      body > *:not(#rph-print-root) {
+        display: none !important;
+      }
+
+      #rph-print-root {
+        display: block !important;
+        position: static !important;
+        width: 100% !important;
+        background: #ffffff !important;
+        color: #000000 !important;
+        font-family: 'Calibri', 'Carlito', 'Segoe UI', 'Noto Naskh Arabic', 'Noto Sans', sans-serif !important;
+      }
+
+      .rph-print-page {
+        width: 100%;
+        box-sizing: border-box;
+        background: #ffffff !important;
+        color: #000000 !important;
+        font-family: 'Calibri', 'Carlito', 'Segoe UI', 'Noto Naskh Arabic', 'Noto Sans', sans-serif !important;
+        page-break-after: always;
+        break-after: page;
+      }
+
+      .rph-print-page:last-child {
+        page-break-after: auto;
+        break-after: auto;
+      }
+
+      .rph-print-header-row {
+        display: flex;
+        flex-direction: row;
+        align-items: stretch;
+        gap: 8px;
+        margin-bottom: var(--rph-print-gap-px, 10px);
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+
+      .rph-print-profile-col {
+        flex: 1 1 auto;
+        min-width: 0;
+      }
+
+      .rph-print-profile-col.has-logo {
+        width: 76%;
+      }
+
+      .rph-print-logo-col {
+        width: 24%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: 0.75pt solid #000000;
+        padding: 4px;
+        box-sizing: border-box;
+      }
+
+      .rph-print-logo-col img {
+        max-width: 100%;
+        max-height: var(--rph-print-logo-maxh, 88px);
+        object-fit: contain;
+      }
+
+      .rph-print-profile-table {
+        width: 100%;
+        height: 100%;
+        border-collapse: collapse;
+        border: 0.75pt solid #000000;
+        font-family: 'Calibri', 'Carlito', 'Segoe UI', 'Noto Naskh Arabic', 'Noto Sans', sans-serif !important;
+        font-size: var(--rph-print-header-pt, 10pt);
+        line-height: 1.25;
+      }
+
+      .rph-print-profile-table td {
+        border: 0.75pt solid #000000;
+        padding: var(--rph-print-header-pad-px, 4px) 7px;
+        vertical-align: middle;
+      }
+
+      .rph-print-profile-label {
+        width: 28%;
+        background-color: #e6e6e6 !important;
+        color: #000000 !important;
+        font-weight: 700;
+      }
+
+      .rph-print-profile-value {
+        background-color: #ffffff !important;
+        color: #000000 !important;
+      }
+
+      .rph-print-main-table {
+        width: 100%;
+        border-collapse: collapse;
+        border: 0.75pt solid #000000;
+        font-family: 'Calibri', 'Carlito', 'Segoe UI', 'Noto Naskh Arabic', 'Noto Sans', sans-serif !important;
+      }
+
+      .rph-print-main-table thead {
+        display: table-header-group;
+      }
+
+      .rph-print-main-table th {
+        border: 0.75pt solid #000000;
+        background-color: #505050 !important;
+        color: #ffffff !important;
+        font-weight: 700;
+        text-transform: uppercase;
+        text-align: center;
+        padding: var(--rph-print-pad-px, 5px) 7px;
+        font-size: var(--rph-print-label-pt, 10pt);
+        line-height: 1.25;
+      }
+
+      .rph-print-main-table th.rph-print-col-label {
+        width: 23%;
+      }
+
+      .rph-print-main-table td {
+        border: 0.75pt solid #000000;
+        padding: var(--rph-print-pad-px, 5px) 7px;
+        vertical-align: top;
+      }
+
+      .rph-print-main-table tr {
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+
+      .rph-print-section-label {
+        width: 23%;
+        background-color: #f5f5f5 !important;
+        color: #000000 !important;
+        font-weight: 700;
+        text-transform: uppercase;
+        font-size: var(--rph-print-label-pt, 10pt);
+        line-height: 1.3;
+        font-family: 'Calibri', 'Carlito', 'Segoe UI', 'Noto Naskh Arabic', 'Noto Sans', sans-serif !important;
+      }
+
+      .rph-print-section-content {
+        background-color: #ffffff !important;
+        color: #000000 !important;
+        font-size: var(--rph-print-body-pt, 11pt);
+        line-height: 1.32;
+        white-space: pre-wrap;
+        font-family: 'Calibri', 'Carlito', 'Segoe UI', 'Noto Naskh Arabic', 'Noto Sans', sans-serif !important;
+      }
+
+      .rph-print-section-content.is-rtl {
+        text-align: right;
+        line-height: 1.38;
+      }
+
+      .rph-print-section-content.is-ltr {
+        text-align: justify;
+      }
+
+      .rph-print-list {
+        margin: 0;
+        padding-inline-start: 16px;
+        list-style-type: disc;
+      }
+
+      .rph-print-list li {
+        margin-bottom: 2px;
+      }
+
+      .rph-print-list li:last-child {
+        margin-bottom: 0;
+      }
+
+      .rph-print-images {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 6px;
+        margin-top: 4px;
+      }
+
+      .rph-print-images img {
+        max-height: var(--rph-print-img-maxh, 140px);
+        max-width: 100%;
+        width: auto;
+        object-fit: contain;
+        border: 0.5pt solid #cbd5e1;
+        border-radius: 3px;
+      }
+
+      .rph-print-empty {
+        color: #64748b !important;
+        font-style: italic;
+      }
+
+      .rph-print-replacement {
+        margin-top: 8px;
+        text-align: center;
+        color: #0000ff !important;
+        font-weight: 700;
+        font-size: var(--rph-print-header-pt, 10pt);
+      }
+    }
   </style>
 </head>
 
@@ -619,6 +1045,7 @@
     const IconTrash = ({ size = 18, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><path d="M3 6h18" /><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" /><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" /><line x1="10" x2="10" y1="11" y2="17" /><line x1="14" x2="14" y1="11" y2="17" /></svg>`;
     const IconCopy = ({ size = 14, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><rect width="14" height="14" x="8" y="8" rx="2" ry="2" /><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></svg>`;
     const IconEdit = ({ size = 14, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" /><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" /></svg>`;
+    const IconPrinter = ({ size = 14, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><polyline points="6 9 6 2 18 2 18 9" /><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" /><rect width="12" height="8" x="6" y="14" /></svg>`;
 
     const EMOJI_POOL =
       '🍇🍈🍉🍊🍋🍌🍍🥭🍎🍏🍐🍑🍒🍓🫐🥝🍅🫒🥥🥑🍆🥔🥕🌽🌶️🫑🥒🥬🥦🧄🧅🥜🫘🌰🍞🥐🥖🫓🥨🥯🥞🧇🧀🪷🏵️🌹🥀🌺🌻🌼🌷🌱🪴🌲🌳🌴🌵🌾🌿☘️🍀🍁🍂🍃🪹🪺🍄';
@@ -966,7 +1393,318 @@
         </div>`;
     }
 
-    function RPHModal({ rph, weekValue, weekText, dateLabel, dayIndex, onClose, onVerify, onDeleteSuccess, jadualSlotMap, userData, activeSesi = '', isArchived = false }) {
+    function computeDynamicRphLayout(entry, isRTL, hasLogo) {
+      const A4_WIDTH_PT = 595.28;
+      const A4_HEIGHT_PT = 841.89;
+
+      const profiles = isRTL ?
+        [
+          {
+            tier: 'spacious',
+            pageMargin: 36,
+            labelColWidth: 118,
+            bodyFont: 14,
+            labelFont: 13.5,
+            headerFont: 10,
+            tableHeaderFont: 13,
+            cellPadV: 5,
+            headerPadV: 4,
+            gapAfterHeader: 14,
+            imgFit: [220, 148],
+            logoFit: [110, 96],
+            printBodyPt: 12,
+            printLabelPt: 11,
+            printHeaderPt: 10,
+            printPadPx: 6,
+            printHeaderPadPx: 4,
+            printGapPx: 12,
+            printImgMaxH: 155,
+            printLogoMaxH: 94,
+          },
+          {
+            tier: 'balanced',
+            pageMargin: 32,
+            labelColWidth: 114,
+            bodyFont: 13,
+            labelFont: 12.5,
+            headerFont: 9.5,
+            tableHeaderFont: 12,
+            cellPadV: 4,
+            headerPadV: 3.5,
+            gapAfterHeader: 12,
+            imgFit: [200, 132],
+            logoFit: [100, 86],
+            printBodyPt: 11.2,
+            printLabelPt: 10.5,
+            printHeaderPt: 9.5,
+            printPadPx: 5,
+            printHeaderPadPx: 3.5,
+            printGapPx: 10,
+            printImgMaxH: 138,
+            printLogoMaxH: 84,
+          },
+          {
+            tier: 'compact',
+            pageMargin: 28,
+            labelColWidth: 110,
+            bodyFont: 12,
+            labelFont: 11.5,
+            headerFont: 9,
+            tableHeaderFont: 11.2,
+            cellPadV: 3.2,
+            headerPadV: 3,
+            gapAfterHeader: 10,
+            imgFit: [182, 118],
+            logoFit: [92, 78],
+            printBodyPt: 10.5,
+            printLabelPt: 9.8,
+            printHeaderPt: 9,
+            printPadPx: 4,
+            printHeaderPadPx: 3,
+            printGapPx: 8,
+            printImgMaxH: 122,
+            printLogoMaxH: 76,
+          },
+          {
+            tier: 'tight',
+            pageMargin: 24,
+            labelColWidth: 104,
+            bodyFont: 11.2,
+            labelFont: 10.6,
+            headerFont: 8.5,
+            tableHeaderFont: 10.5,
+            cellPadV: 2.5,
+            headerPadV: 2.5,
+            gapAfterHeader: 8,
+            imgFit: [164, 104],
+            logoFit: [84, 70],
+            printBodyPt: 9.8,
+            printLabelPt: 9.2,
+            printHeaderPt: 8.5,
+            printPadPx: 3.5,
+            printHeaderPadPx: 2.5,
+            printGapPx: 7,
+            printImgMaxH: 108,
+            printLogoMaxH: 68,
+          },
+          {
+            tier: 'min',
+            pageMargin: 20,
+            labelColWidth: 98,
+            bodyFont: 10.4,
+            labelFont: 9.8,
+            headerFont: 8,
+            tableHeaderFont: 9.8,
+            cellPadV: 2,
+            headerPadV: 2,
+            gapAfterHeader: 6,
+            imgFit: [148, 92],
+            logoFit: [76, 62],
+            printBodyPt: 9.2,
+            printLabelPt: 8.5,
+            printHeaderPt: 8,
+            printPadPx: 3,
+            printHeaderPadPx: 2,
+            printGapPx: 6,
+            printImgMaxH: 94,
+            printLogoMaxH: 60,
+          },
+        ]
+      : [
+          {
+            tier: 'spacious',
+            pageMargin: 36,
+            labelColWidth: 118,
+            bodyFont: 11,
+            labelFont: 10,
+            headerFont: 10,
+            tableHeaderFont: 10,
+            cellPadV: 5,
+            headerPadV: 4,
+            gapAfterHeader: 14,
+            imgFit: [220, 148],
+            logoFit: [110, 96],
+            printBodyPt: 11,
+            printLabelPt: 10,
+            printHeaderPt: 10,
+            printPadPx: 6,
+            printHeaderPadPx: 4,
+            printGapPx: 12,
+            printImgMaxH: 155,
+            printLogoMaxH: 94,
+          },
+          {
+            tier: 'balanced',
+            pageMargin: 32,
+            labelColWidth: 114,
+            bodyFont: 10.2,
+            labelFont: 9.5,
+            headerFont: 9.5,
+            tableHeaderFont: 9.5,
+            cellPadV: 4,
+            headerPadV: 3.5,
+            gapAfterHeader: 12,
+            imgFit: [200, 132],
+            logoFit: [100, 86],
+            printBodyPt: 10.4,
+            printLabelPt: 9.5,
+            printHeaderPt: 9.5,
+            printPadPx: 5,
+            printHeaderPadPx: 3.5,
+            printGapPx: 10,
+            printImgMaxH: 138,
+            printLogoMaxH: 84,
+          },
+          {
+            tier: 'compact',
+            pageMargin: 28,
+            labelColWidth: 110,
+            bodyFont: 9.5,
+            labelFont: 9,
+            headerFont: 9,
+            tableHeaderFont: 9,
+            cellPadV: 3.2,
+            headerPadV: 3,
+            gapAfterHeader: 10,
+            imgFit: [182, 118],
+            logoFit: [92, 78],
+            printBodyPt: 9.8,
+            printLabelPt: 9,
+            printHeaderPt: 9,
+            printPadPx: 4,
+            printHeaderPadPx: 3,
+            printGapPx: 8,
+            printImgMaxH: 122,
+            printLogoMaxH: 76,
+          },
+          {
+            tier: 'tight',
+            pageMargin: 24,
+            labelColWidth: 104,
+            bodyFont: 8.8,
+            labelFont: 8.4,
+            headerFont: 8.5,
+            tableHeaderFont: 8.5,
+            cellPadV: 2.5,
+            headerPadV: 2.5,
+            gapAfterHeader: 8,
+            imgFit: [164, 104],
+            logoFit: [84, 70],
+            printBodyPt: 9.1,
+            printLabelPt: 8.5,
+            printHeaderPt: 8.5,
+            printPadPx: 3.5,
+            printHeaderPadPx: 2.5,
+            printGapPx: 7,
+            printImgMaxH: 108,
+            printLogoMaxH: 68,
+          },
+          {
+            tier: 'min',
+            pageMargin: 20,
+            labelColWidth: 98,
+            bodyFont: 8.2,
+            labelFont: 7.9,
+            headerFont: 8,
+            tableHeaderFont: 8,
+            cellPadV: 2,
+            headerPadV: 2,
+            gapAfterHeader: 6,
+            imgFit: [148, 92],
+            logoFit: [76, 62],
+            printBodyPt: 8.5,
+            printLabelPt: 8,
+            printHeaderPt: 8,
+            printPadPx: 3,
+            printHeaderPadPx: 2,
+            printGapPx: 6,
+            printImgMaxH: 94,
+            printLogoMaxH: 60,
+          },
+        ];
+
+      const rows = (entry && Array.isArray(entry.rows)) ? entry.rows : [];
+
+      const estimateHeightForProfile = p => {
+        const usableWidth = A4_WIDTH_PT - p.pageMargin * 2;
+        const contentColWidth = Math.max(220, usableWidth - p.labelColWidth - 26);
+        const avgCharWidth = p.bodyFont * (isRTL ? 0.43 : 0.52);
+        const charsPerLine = Math.max(18, Math.floor(contentColWidth / avgCharWidth));
+        const labelCharsPerLine = Math.max(8, Math.floor((p.labelColWidth - 12) / (p.labelFont * 0.56)));
+        const lineHeight = p.bodyFont * (isRTL ? 1.38 : 1.32);
+        const labelLineHeight = p.labelFont * 1.3;
+
+        const headerTableH = 5 * (p.headerFont * 1.35 + p.headerPadV * 2 + 1.2);
+        const headerBlockH = (hasLogo ? Math.max(headerTableH, p.logoFit[1] + 6) : headerTableH) + p.gapAfterHeader;
+        const tableHeaderH = p.tableHeaderFont * 1.4 + p.cellPadV * 2 + 2;
+
+        let rowsH = 0;
+        for (let i = 0; i < rows.length; i++) {
+          const row = rows[i] || {};
+          const labelStr = String(row.label || '').trim();
+          const labelLines = Math.max(1, Math.ceil(labelStr.length / labelCharsPerLine));
+          const labelH = labelLines * labelLineHeight;
+
+          let contentH = 0;
+          const items = Array.isArray(row.items) ? row.items : [];
+          if (items.length === 0) {
+            contentH = lineHeight;
+          } else {
+            for (let j = 0; j < items.length; j++) {
+              const item = items[j];
+              if (!item) continue;
+              if (item.type === 'image') {
+                contentH += item.dataUrl ? p.imgFit[1] + 8 : lineHeight + 4;
+              } else {
+                const textVal = String(item.text || '').trim();
+                if (!textVal) continue;
+                const paragraphs = textVal.split(/\r?\n/);
+                let totalLines = 0;
+                for (let k = 0; k < paragraphs.length; k++) {
+                  const paraLen = paragraphs[k].trim().length;
+                  totalLines += Math.max(1, Math.ceil(paraLen / charsPerLine));
+                }
+                contentH += totalLines * lineHeight + 2.5;
+              }
+            }
+            if (contentH === 0) contentH = lineHeight;
+          }
+
+          rowsH += Math.max(labelH, contentH) + p.cellPadV * 2 + 1.5;
+        }
+
+        const replacementH = entry && entry.isReplacement ? p.headerFont * 1.4 + 14 : 0;
+        return headerBlockH + tableHeaderH + rowsH + replacementH;
+      };
+
+      for (let i = 0; i < profiles.length; i++) {
+        const p = profiles[i];
+        const usablePageH = A4_HEIGHT_PT - p.pageMargin * 2 - 14;
+        const estH = estimateHeightForProfile(p);
+        if (estH <= usablePageH) {
+          return { ...p, targetPages: 1, estimatedHeightPt: Math.round(estH) };
+        }
+      }
+
+      const twoPageCandidates = [profiles[1], profiles[2], profiles[3], profiles[4]];
+      for (let i = 0; i < twoPageCandidates.length; i++) {
+        const p = twoPageCandidates[i];
+        const usableTwoPageH = (A4_HEIGHT_PT - p.pageMargin * 2 - 14) * 2 - 24;
+        const estH = estimateHeightForProfile(p);
+        if (estH <= usableTwoPageH) {
+          return { ...p, targetPages: 2, estimatedHeightPt: Math.round(estH) };
+        }
+      }
+
+      const minProfile = profiles[profiles.length - 1];
+      return {
+        ...minProfile,
+        targetPages: 2,
+        estimatedHeightPt: Math.round(estimateHeightForProfile(minProfile)),
+      };
+    }
+
+    function RPHModal({ rph, weekValue, weekText, dateLabel, dayIndex, onClose, onVerify, onDeleteSuccess, jadualSlotMap, userData, activeSesi = '', isArchived = false, schoolLogoUrl = '' }) {
       if (!rph) return null;
 
       // Helper: Text Direction
@@ -1053,6 +1791,181 @@
       }
 
       const excludedKeys = ['subject', 'className', 'date', 'teacher', 'Mata pelajaran', 'Kelas', 'Tarikh', 'Nama Guru', 'Masa'];
+
+      const [isPrintActive, setIsPrintActive] = useState(false);
+      const printWinRef = useRef(null);
+
+      const escapeHtmlText = (s) =>
+        String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+      const buildPrintFileTitle = () => {
+        const clean = (v) =>
+          String(v == null ? '' : v)
+            .replace(/[\\/]+/g, '-')
+            .replace(/[:*?"<>|\r\n\t]+/g, ' ')
+            .replace(/\s+/g, ' ')
+            .trim();
+        const safeDate = clean((rph && rph.date) || displayDate);
+        const safeSubj = clean(rph && rph.subject) || 'RPH';
+        return safeDate ? `RPH_${safeDate}_${safeSubj}` : `RPH_${safeSubj}`;
+      };
+
+      const closePrintWindow = () => {
+        const w = printWinRef.current;
+        printWinRef.current = null;
+        try {
+          if (w && !w.closed) w.close();
+        } catch (_) {}
+      };
+
+      useEffect(() => {
+        if (!isPrintActive) return;
+
+        let cancelled = false;
+        const fileTitle = buildPrintFileTitle();
+        const prevTitle = document.title;
+        try {
+          document.title = fileTitle;
+        } catch (_) {}
+
+        const cleanupPrint = () => {
+          try {
+            document.title = prevTitle;
+          } catch (_) {}
+          closePrintWindow();
+          setIsPrintActive(false);
+        };
+
+        window.addEventListener('afterprint', cleanupPrint);
+
+        const waitImages = async (root, timeoutMs) => {
+          const imgs = Array.from(root.querySelectorAll('img'));
+          if (imgs.length === 0) return;
+          await Promise.race([
+            Promise.all(
+              imgs.map((img) =>
+                img.complete
+                  ? Promise.resolve()
+                  : new Promise((resolve) => {
+                      img.addEventListener('load', resolve, { once: true });
+                      img.addEventListener('error', resolve, { once: true });
+                    }),
+              ),
+            ),
+            new Promise((resolve) => setTimeout(resolve, timeoutMs)),
+          ]);
+        };
+
+        const printViaPopup = async (printRoot) => {
+          const win = printWinRef.current;
+          if (!win || win.closed) return false;
+          try {
+            const headStyles = Array.from(document.querySelectorAll('style, link[rel="stylesheet"]'))
+              .map((el) => el.outerHTML)
+              .join('\n');
+            const htmlEl = document.documentElement;
+            const dirAttr = htmlEl.getAttribute('dir') ? ` dir="${escapeHtmlText(htmlEl.getAttribute('dir'))}"` : '';
+            const langAttr = ` lang="${escapeHtmlText(htmlEl.getAttribute('lang') || 'ms')}"`;
+            const doc = win.document;
+            doc.open();
+            doc.write(
+              `<!DOCTYPE html><html${langAttr}${dirAttr}><head><meta charset="utf-8">` +
+                `<base href="${escapeHtmlText(document.baseURI)}">` +
+                `<title>${escapeHtmlText(fileTitle)}</title>${headStyles}` +
+                `<style>html,body{background:#fff!important;margin:0;}` +
+                `@media screen{#rph-print-root{display:block!important;max-width:210mm;margin:0 auto;padding:10mm 11mm;color:#000;` +
+                `font-family:'Calibri','Carlito','Segoe UI','Noto Naskh Arabic','Noto Sans',sans-serif;}}</style>` +
+                `</head><body>${printRoot.outerHTML}</body></html>`,
+            );
+            doc.close();
+            try {
+              doc.title = fileTitle;
+            } catch (_) {}
+
+            const popupRoot = doc.getElementById('rph-print-root') || doc.body;
+            await waitImages(popupRoot, 2500);
+            try {
+              if (doc.fonts && doc.fonts.ready) {
+                await Promise.race([doc.fonts.ready, new Promise((r) => setTimeout(r, 1500))]);
+              }
+            } catch (_) {}
+            if (cancelled) return true;
+            if (win.closed) {
+              cleanupPrint();
+              return true;
+            }
+
+            win.addEventListener('afterprint', cleanupPrint, { once: true });
+            win.focus();
+            win.print();
+            return true;
+          } catch (e) {
+            console.warn('Cetakan melalui pop-up gagal, guna cetakan setempat:', e);
+            closePrintWindow();
+            return false;
+          }
+        };
+
+        let raf2 = 0;
+        const raf1 = requestAnimationFrame(() => {
+          raf2 = requestAnimationFrame(async () => {
+            try {
+              const printRoot = document.getElementById('rph-print-root');
+              if (printRoot) {
+                await waitImages(printRoot, 1000);
+              }
+              if (cancelled) return;
+              if (printRoot && (await printViaPopup(printRoot))) return;
+              if (!cancelled) {
+                window.print();
+              }
+            } catch (e) {
+              console.error('Gagal memulakan cetakan pelayar:', e);
+              cleanupPrint();
+            }
+          });
+        });
+
+        return () => {
+          cancelled = true;
+          cancelAnimationFrame(raf1);
+          if (raf2) cancelAnimationFrame(raf2);
+          window.removeEventListener('afterprint', cleanupPrint);
+          try {
+            document.title = prevTitle;
+          } catch (_) {}
+          closePrintWindow();
+        };
+      }, [isPrintActive, rph && rph.id]);
+
+      const handleBrowserPrint = (e) => {
+        if (e && e.stopPropagation) e.stopPropagation();
+        closePrintWindow();
+        let win = null;
+        try {
+          win = window.open('', '_blank', 'width=960,height=1100');
+        } catch (_) {
+          win = null;
+        }
+        if (win) {
+          try {
+            const t = escapeHtmlText(buildPrintFileTitle());
+            win.document.open();
+            win.document.write(
+              `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${t}</title></head>` +
+                `<body style="font-family:'Segoe UI',sans-serif;padding:32px;color:#334155">Menyediakan dokumen cetakan…</body></html>`,
+            );
+            win.document.close();
+          } catch (_) {
+            try {
+              win.close();
+            } catch (__) {}
+            win = null;
+          }
+        }
+        printWinRef.current = win;
+        setIsPrintActive(true);
+      };
 
       // Salin RPH ke Clipboard (Format serasi handleCopyDay & handlePasteDay)
       const handleCopyEntry = async (e) => {
@@ -1331,53 +2244,226 @@
         </div>`;
       };
 
+      const resolvePrintDayName = () => {
+        const dayNames = ['Ahad', 'Isnin', 'Selasa', 'Rabu', 'Khamis', 'Jumaat', 'Sabtu'];
+        if (typeof dayIndex === 'number' && dayIndex >= 0 && dayIndex <= 6) {
+          return dayNames[dayIndex];
+        }
+        if (rph && rph.date) {
+          const ymd = String(rph.date).trim().match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+          if (ymd) {
+            const dt = new Date(Number(ymd[1]), Number(ymd[2]) - 1, Number(ymd[3]), 12, 0, 0, 0);
+            if (!isNaN(dt.getTime())) return dayNames[dt.getDay()];
+          }
+        }
+        return '';
+      };
+
+      const renderPrintPortal = () => {
+        if (!isPrintActive) return null;
+
+        const printRows = contentList
+          .filter((item) => item && !excludedKeys.includes(item.key))
+          .map((item) => {
+            const cleanLabel = String(item.key || '').replace(/\s*\[(SPr|SP|PBD)\]\s*$/i, '').trim();
+            const parts = parseContentItems(item.content).map((part) => {
+              if (part.type === 'image') {
+                return { type: 'image', dataUrl: imageDataUrlMap[part.fileId] || '' };
+              }
+              return { type: 'text', text: formatPbdTokenLine(part.text) };
+            });
+            return { label: cleanLabel, items: parts };
+          });
+
+        if (printRows.length === 0) {
+          const rawPenangguhan = String(rph.penangguhan || '').trim();
+          const rawCatatan = String(rph.catatan || '').trim();
+          const rawNote = rawPenangguhan || rawCatatan;
+          if (rawNote) {
+            const cleanNote = rawNote.replace(/\[(DOC|IMG):([a-zA-Z0-9_-]{15,})(?:\|([^\]]*))?\]/g, '').replace(/\s{2,}/g, ' ').trim();
+            printRows.push({
+              label: rawPenangguhan ? 'Penangguhan PdPc' : 'Catatan Tiada RPH',
+              items: [{ type: 'text', text: cleanNote || '-' }],
+            });
+          }
+        }
+
+        const printEntry = {
+          teacherName: (userData && (userData.nama_guru || userData.name)) || (rph && (rph.teacher || rph.nama_guru)) || '-',
+          fullDate: (rph && rph.date) || displayDate || '-',
+          day: resolvePrintDayName(),
+          subject: (rph && rph.subject) || '-',
+          kelas: (rph && rph.className) || '-',
+          time: masaVal ? masaVal.replace(/^Masa:\s*/i, '').trim() : ((rph && (rph.time || rph.masa)) || '-'),
+          rows: printRows,
+          isReplacement: Boolean(rph && rph.isReplacement),
+          replacementDate: (rph && rph.replacementDate) || '',
+        };
+
+        const layout = computeDynamicRphLayout(printEntry, isRTL, Boolean(schoolLogoUrl));
+        const pageStyle = {
+          '--rph-print-body-pt': `${layout.printBodyPt}pt`,
+          '--rph-print-label-pt': `${layout.printLabelPt}pt`,
+          '--rph-print-header-pt': `${layout.printHeaderPt}pt`,
+          '--rph-print-pad-px': `${layout.printPadPx}px`,
+          '--rph-print-header-pad-px': `${layout.printHeaderPadPx}px`,
+          '--rph-print-gap-px': `${layout.printGapPx}px`,
+          '--rph-print-img-maxh': `${layout.printImgMaxH}px`,
+          '--rph-print-logo-maxh': `${layout.printLogoMaxH}px`,
+        };
+
+        return createPortal(
+          html`<div id="rph-print-root" aria-hidden="true">
+            <section className="rph-print-page" style=${pageStyle}>
+              <div className="rph-print-header-row">
+                <div className=${`rph-print-profile-col ${schoolLogoUrl ? 'has-logo' : ''}`}>
+                  <table className="rph-print-profile-table">
+                    <tbody>
+                      <tr>
+                        <td className="rph-print-profile-label">NAMA GURU</td>
+                        <td className="rph-print-profile-value" style=${{ fontWeight: 700, textTransform: 'uppercase' }}>
+                          ${printEntry.teacherName}
+                        </td>
+                      </tr>
+                      <tr>
+                        <td className="rph-print-profile-label">TARIKH (HARI)</td>
+                        <td className="rph-print-profile-value">
+                          ${formatDisplayDate(printEntry.fullDate)}${printEntry.day ? ` (${printEntry.day})` : ''}
+                        </td>
+                      </tr>
+                      <tr>
+                        <td className="rph-print-profile-label">MATA PELAJARAN</td>
+                        <td className="rph-print-profile-value" style=${{ fontWeight: 700, textTransform: 'uppercase' }}>
+                          ${printEntry.subject}
+                        </td>
+                      </tr>
+                      <tr>
+                        <td className="rph-print-profile-label">KELAS</td>
+                        <td className="rph-print-profile-value" style=${{ textTransform: 'uppercase' }}>
+                          ${printEntry.kelas}
+                        </td>
+                      </tr>
+                      <tr>
+                        <td className="rph-print-profile-label">MASA</td>
+                        <td className="rph-print-profile-value">${printEntry.time}</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+                ${schoolLogoUrl &&
+                html`
+                  <div className="rph-print-logo-col">
+                    <img src=${schoolLogoUrl} alt="Logo Sekolah" />
+                  </div>
+                `}
+              </div>
+
+              <table className="rph-print-main-table" dir=${direction}>
+                <thead>
+                  <tr>
+                    <th className="rph-print-col-label">PERKARA</th>
+                    <th>KANDUNGAN / CATATAN</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${printEntry.rows.map((row, rowIdx) => {
+                    const textItems = (row.items || []).filter((it) => it && it.type !== 'image' && String(it.text || '').trim());
+                    const imageItems = (row.items || []).filter((it) => it && it.type === 'image');
+                    return html`
+                      <tr key=${rowIdx}>
+                        <td className="rph-print-section-label">${row.label}</td>
+                        <td className=${`rph-print-section-content ${isRTL ? 'is-rtl' : 'is-ltr'}`}>
+                          ${textItems.length > 0 || imageItems.length > 0
+                            ? html`
+                                ${textItems.length > 0 &&
+                                html`
+                                  <ul className="rph-print-list">
+                                    ${textItems.map((it, i) => html`<li key=${i}>${it.text}</li>`)}
+                                  </ul>
+                                `}
+                                ${imageItems.length > 0 &&
+                                html`
+                                  <div className="rph-print-images">
+                                    ${imageItems.map((it, i) =>
+                                      it.dataUrl
+                                        ? html`<img key=${i} src=${it.dataUrl} alt="Imej RPH" />`
+                                        : html`<span key=${i} className="rph-print-empty">[Imej tidak dapat dipaparkan]</span>`,
+                                    )}
+                                  </div>
+                                `}
+                              `
+                            : html`<span className="rph-print-empty">- Tiada data -</span>`}
+                        </td>
+                      </tr>
+                    `;
+                  })}
+                </tbody>
+              </table>
+
+              ${printEntry.isReplacement &&
+              html`
+                <div className="rph-print-replacement">
+                  * Hari Persekolahan Ganti (Asal: ${printEntry.replacementDate})
+                </div>
+              `}
+            </section>
+          </div>`,
+          document.body,
+        );
+      };
+
       return html`<div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fadeIn" dir="ltr">
           <div className="bg-white rounded-xl shadow-2xl w-full max-w-lg overflow-hidden flex flex-col max-h-[90vh]">
-            <div className="bg-gradient-to-r from-green-700 to-indigo-600 px-4 py-3 border-b border-gray-100 flex justify-between items-start shadow-sm z-10">
-              <div className="flex flex-col gap-1 w-full min-w-0 pr-2">
-                <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald-100 mb-0.5">
-                  <${IconCalendar} size=${14} className="text-emerald-200 flex-shrink-0" />
-                  <span>${weekText}</span>
-                </div>
-
-                <div className="flex flex-col">
+            <div className="bg-gradient-to-r from-green-700 to-indigo-600 px-4 py-3 border-b border-gray-100 flex flex-col gap-2 shadow-sm z-10">
+              <div className="flex items-start justify-between gap-2 w-full">
+                <div className="flex flex-col gap-0.5 min-w-0">
+                  <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald-100">
+                    <${IconCalendar} size=${14} className="text-emerald-200 flex-shrink-0" />
+                    <span>${weekText}</span>
+                  </div>
                   <h3 className="text-white font-bold text-xl font-calibri leading-snug break-words">
                     ${rph.subject}
                   </h3>
-                  <div className="flex items-center justify-between gap-2 mt-2 w-full">
-                    <div className="flex items-center gap-1.5 flex-wrap min-w-0">
-                      <span className="h-5 inline-flex items-center px-2 rounded text-[.625rem] font-bold bg-gray-100 text-gray-700 border border-gray-200 uppercase tracking-wide leading-none">
-                        ${rph.className}
-                      </span>
-                      <span className="h-5 inline-flex items-center px-2 rounded text-[.625rem] font-bold bg-blue-50 text-blue-700 border border-blue-100 leading-none">
-                        ${displayDate}
-                      </span>
-                      ${masaVal && html`<span className="h-5 inline-flex items-center px-2 rounded text-[.625rem] font-bold bg-purple-50 text-purple-700 border border-purple-100 leading-none">
-                          ${masaVal}
-                        </span>`}
-                    </div>
-                    <div className="flex items-center gap-1 flex-shrink-0 ml-auto">
-                      ${!isArchived && html`
-                        <button
-                          type="button"
-                          onClick=${handleDeleteEntry}
-                          title="Padam entri RPH ini"
-                          className="h-5 w-6 rounded bg-rose-500/90 hover:bg-rose-500 text-white shadow-sm hover:shadow transition-all active:scale-95 cursor-pointer flex items-center justify-center border border-rose-400/40"
-                        >
-                          <${IconTrash} size=${11} className="text-white" />
-                        </button>
-                      `}
-                      <button
-                        type="button"
-                        onClick=${handleCopyEntry}
-                        title="Salin kandungan RPH ke papan keratan (serasi tampal di nizom Penulisan)"
-                        className="h-5 w-6 rounded bg-sky-500/90 hover:bg-sky-400 text-white shadow-sm hover:shadow transition-all active:scale-95 cursor-pointer flex items-center justify-center border border-sky-400/40"
-                      >
-                        <${IconCopy} size=${11} className="text-white" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick=${(e) => {
+                </div>
+                <button onClick=${onClose} className="hover:bg-white/20 text-white/80 hover:text-white p-1 rounded-full transition-colors flex-shrink-0 -mt-0.5 -mr-1 cursor-pointer" title="Tutup">
+                  <${IconX} size=${18} />
+                </button>
+              </div>
+
+              <div className="flex items-center justify-between gap-2 w-full">
+                <div className="flex items-center gap-1.5 flex-wrap min-w-0">
+                  <span className="h-5 inline-flex items-center px-2 rounded text-[.625rem] font-bold bg-gray-100 text-gray-700 border border-gray-200 uppercase tracking-wide leading-none">
+                    ${rph.className}
+                  </span>
+                  <span className="h-5 inline-flex items-center px-2 rounded text-[.625rem] font-bold bg-blue-50 text-blue-700 border border-blue-100 leading-none">
+                    ${displayDate}
+                  </span>
+                  ${masaVal && html`<span className="h-5 inline-flex items-center px-2 rounded text-[.625rem] font-bold bg-purple-50 text-purple-700 border border-purple-100 leading-none">
+                      ${masaVal}
+                    </span>`}
+                </div>
+                <div className="flex items-center gap-1 flex-shrink-0 ml-auto pl-2 border-l border-white/20">
+                  ${!isArchived && html`
+                    <button
+                      type="button"
+                      onClick=${handleDeleteEntry}
+                      title="Padam entri RPH ini"
+                      className="h-5 w-6 rounded bg-rose-500/90 hover:bg-rose-500 text-white shadow-sm hover:shadow transition-all active:scale-95 cursor-pointer flex items-center justify-center border border-rose-400/40"
+                    >
+                      <${IconTrash} size=${11} className="text-white" />
+                    </button>
+                  `}
+                  <button
+                    type="button"
+                    onClick=${handleCopyEntry}
+                    title="Salin kandungan RPH ke papan keratan (serasi tampal di nizom Penulisan)"
+                    className="h-5 w-6 rounded bg-sky-500/90 hover:bg-sky-400 text-white shadow-sm hover:shadow transition-all active:scale-95 cursor-pointer flex items-center justify-center border border-sky-400/40"
+                  >
+                    <${IconCopy} size=${11} className="text-white" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick=${(e) => {
           if (e && e.stopPropagation) e.stopPropagation();
           try {
             const schedMap = (typeof jadualSlotMap !== 'undefined' && jadualSlotMap) ? jadualSlotMap : {};
@@ -1394,18 +2480,22 @@
             console.error('Ralat membuka URL entri:', clickErr);
           }
         }}
-                        title="Buka dan sunting RPH ini di halaman nizom Penulisan (Tetingkap Baharu)"
-                        className="h-5 w-6 rounded bg-amber-400 hover:bg-amber-300 text-amber-950 shadow-sm hover:shadow transition-all active:scale-95 cursor-pointer flex items-center justify-center border border-amber-500/40"
-                      >
-                        <${IconEdit} size=${11} className="text-amber-950" />
-                      </button>
-                    </div>
-                  </div>
+                    title="Buka dan sunting RPH ini di halaman nizom Penulisan (Tetingkap Baharu)"
+                    className="h-5 w-6 rounded bg-amber-400 hover:bg-amber-300 text-amber-950 shadow-sm hover:shadow transition-all active:scale-95 cursor-pointer flex items-center justify-center border border-amber-500/40"
+                  >
+                    <${IconEdit} size=${11} className="text-amber-950" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick=${handleBrowserPrint}
+                    title="Cetak / Simpan PDF RPH ini"
+                    aria-label="Cetak atau Simpan PDF RPH ini"
+                    className="h-5 w-6 rounded bg-emerald-500 hover:bg-emerald-400 text-white shadow-sm hover:shadow transition-all active:scale-95 cursor-pointer flex items-center justify-center border border-emerald-300/50"
+                  >
+                    <${IconPrinter} size=${11} className="text-white" />
+                  </button>
                 </div>
               </div>
-              <button onClick=${onClose} className="hover:bg-white/20 text-white/80 hover:text-white p-1 rounded-full transition-colors flex-shrink-0 -mt-1 -mr-1 cursor-pointer" title="Tutup">
-                <${IconX} size=${18} />
-              </button>
             </div>
 
             <div className="overflow-y-auto flex-1 custom-scrollbar bg-gray-50/50 p-4" dir=${direction}>
@@ -1506,6 +2596,7 @@
             </div>
 
           </div>
+          ${renderPrintPortal()}
         </div>`;
     }
 
@@ -1856,7 +2947,7 @@
       `;
     }
 
-    function OrphanedEntriesModal({ orphanedEntries, selectedEntry, allSchedules, isLoading, isProcessing, processingText, error, processedCount, onSelectEntry, onExecuteBatch, onClose, userData }) {
+    function OrphanedEntriesModal({ orphanedEntries, selectedEntry, allSchedules, isLoading, isProcessing, processingText, error, processedCount, onSelectEntry, onExecuteBatch, onClose, userData, schoolLogoUrl = '' }) {
       const [selectedScheduleId, setSelectedScheduleId] = useState(null);
       const [customDate, setCustomDate] = useState('');
       const [loadingProgress, setLoadingProgress] = useState(0);
@@ -2380,6 +3471,7 @@
               dateLabel=${viewingRph.date ? `${viewingRph.date.split('-')[2]}/${viewingRph.date.split('-')[1]}` : ''}
               jadualSlotMap=${(typeof jadualSlotMap !== 'undefined' && jadualSlotMap) ? jadualSlotMap : {}}
               userData=${userData}
+              schoolLogoUrl=${schoolLogoUrl}
               onClose=${() => setViewingRph(null)}
             />`}
           </div>
@@ -2452,6 +3544,7 @@
       const [userData, setUserData] = useState(null);
       const [isLoading, setIsLoading] = useState(true);
       const [displayPhotoUrl, setDisplayPhotoUrl] = useState('');
+      const [schoolLogoUrl, setSchoolLogoUrl] = useState('');
       const isArchived = SESSION_UTILS.isSessionArchived
         ? SESSION_UTILS.isSessionArchived(userData, activeSesi, tetapanSesi)
         : String((sesiMetaMap[activeSesi] && sesiMetaMap[activeSesi].status_sesi) || (tetapanSesi && tetapanSesi.status_sesi) || 'aktif').toLowerCase() === 'arkib';
@@ -3607,6 +4700,63 @@
           .apiGetProfilePhotoDataUrl(photoRef);
       }, [userData && userData.id_foto]);
 
+      useEffect(() => {
+        let logoId = userData && userData.id_logo_sekolah ? String(userData.id_logo_sekolah).trim() : '';
+        let cachedLogo = '';
+        if (logoId) {
+          try {
+            const directCache = localStorage.getItem('nRPH_logo_sekolah_' + logoId) || '';
+            if (directCache && canDisplayPhoto(directCache)) {
+              cachedLogo = directCache;
+            }
+          } catch (_) {}
+        } else {
+          try {
+            for (let i = 0; i < localStorage.length; i++) {
+              const k = localStorage.key(i);
+              if (k && k.startsWith('nRPH_logo_sekolah_')) {
+                const candidate = localStorage.getItem(k) || '';
+                if (candidate && canDisplayPhoto(candidate)) {
+                  cachedLogo = candidate;
+                  logoId = k.replace('nRPH_logo_sekolah_', '').trim();
+                  break;
+                }
+              }
+            }
+          } catch (_) {}
+        }
+
+        if (cachedLogo) {
+          setSchoolLogoUrl(cachedLogo);
+          return;
+        }
+        if (!logoId) {
+          setSchoolLogoUrl('');
+          return;
+        }
+        if (!window.google || !window.google.script || !window.google.script.run) {
+          return;
+        }
+
+        google.script.run
+          .withSuccessHandler((res) => {
+            const payload = res && res.data ? res.data : res;
+            const dataUrl = payload && payload.dataUrl ? payload.dataUrl : (res && res.dataUrl ? res.dataUrl : '');
+            if (dataUrl && canDisplayPhoto(dataUrl)) {
+              setSchoolLogoUrl(dataUrl);
+              try {
+                localStorage.setItem('nRPH_logo_sekolah_' + logoId, dataUrl);
+              } catch (_) {}
+            } else {
+              setSchoolLogoUrl('');
+            }
+          })
+          .withFailureHandler(() => {
+            setSchoolLogoUrl('');
+          })
+          .apiGetSchoolLogoDataUrl(logoId);
+      }, [userData && userData.id_logo_sekolah]);
+
       const handleSwitchSession = (targetSesi) => {
         if (!targetSesi || targetSesi === activeSesi || sesiSwitching) return;
         sessionDispatch({ type: 'SET_SESI_SWITCHING', payload: true });
@@ -4680,7 +5830,7 @@
                         title=${syncingWeeks[week.value] ? 'Proses penghantaran sedang berjalan...' : 'Hantar RPH Minggu Ini'}
                         onClick=${(e) => { e.stopPropagation(); handleSyncRPH(week); }}
                         disabled=${syncingWeeks[week.value]}
-                        className=${`w-full py-1.5 border rounded text-[.5625rem] font-black text-white transition-all flex items-center justify-center gap-1 shadow-sm ${syncingWeeks[week.value] ? 'bg-amber-600 border-amber-600 cursor-not-allowed opacity-90' : hasSyncIndicator ? 'bg-green-600 border-green-600 hover:brightness-110' : 'bg-fuchsia-600 border-fuchsia-600 hover:brightness-110'}`}
+                        className=${`week-btn-hantar w-full py-1.5 border rounded text-[.5625rem] font-black text-white transition-all flex items-center justify-center gap-1 shadow-sm ${syncingWeeks[week.value] ? 'bg-amber-600 border-amber-600 cursor-not-allowed opacity-90' : hasSyncIndicator ? 'is-synced bg-green-600 border-green-600' : 'bg-fuchsia-600 border-fuchsia-600'}`}
                       >
                         ${syncingWeeks[week.value] ?
                 html`<${React.Fragment}><div className="w-3 h-3 border-2 border-white/30 border-t-white rounded-full animate-spin"></div> <span className="sm:hidden">Menghantar...</span><span className="hidden sm:inline">Menghantar RPH...</span></${React.Fragment}>`
@@ -4709,14 +5859,14 @@
                           ${!isArchived && html`<button
                             title="Hantar RPH Minggu Ini melalui emel"
                             onClick=${(e) => { e.stopPropagation(); handleProcessRPH({ id: 'me', emel_guru: userData?.emel_guru, nama_guru: userData?.nama_guru }, week, false, 'send'); }}
-                            className="flex-1 bg-white border border-gray-200 rounded text-gray-600 hover:text-blue-600 hover:border-blue-200 transition-all flex items-center justify-center shadow-xs cursor-pointer py-1"
+                            className="week-btn-mail flex-1 bg-white border border-gray-200 rounded text-gray-600 transition-all flex items-center justify-center shadow-xs cursor-pointer py-1"
                           >
                             <${IconMail} size=${13} />
                           </button>`}
                           <button
                             title="Muat Turun RPH Minggu Ini"
                             onClick=${(e) => { e.stopPropagation(); handleProcessRPH({ id: 'me', emel_guru: userData?.emel_guru, nama_guru: userData?.nama_guru }, week); }}
-                            className="flex-1 bg-white border border-gray-200 rounded text-gray-500 hover:text-green-600 hover:border-green-200 transition-all flex items-center justify-center shadow-xs cursor-pointer py-1"
+                            className="week-btn-download flex-1 bg-white border border-gray-200 rounded text-gray-500 transition-all flex items-center justify-center shadow-xs cursor-pointer py-1"
                           >
                             <${IconDownload} size=${13} />
                           </button>
@@ -4736,18 +5886,27 @@
 
 
       <td className="border-b border-gray-200 p-2 align-middle bg-gray-50/30">
-        <div className="flex flex-col gap-1.5 text-xs px-2">
-          <div className="flex items-center justify-between text-yellow-700 bg-yellow-50 px-2 py-1 rounded border border-yellow-100">
-            <div className="flex items-center gap-1.5 font-bold"><${IconStar} size=${10} /> Selesai</div>
-            <span className="font-black">${done}</span>
+        <div className="flex flex-col gap-1.5 text-xs px-1.5">
+          <div className="rekod-summary-card rekod-summary-done">
+            <div className="rekod-summary-label-group">
+              <span className="rekod-summary-icon"><${IconStar} size=${10} /></span>
+              <span>Selesai</span>
+            </div>
+            <span className="rekod-summary-num">${done}</span>
           </div>
-          <div className="flex items-center justify-between text-gray-500 bg-gray-100 px-2 py-1 rounded border border-gray-200">
-            <div className="flex items-center gap-1.5 font-medium"><${IconConstruction} size=${10} /> Belum</div>
-            <span className="font-bold">${missing}</span>
+          <div className=${`rekod-summary-card rekod-summary-pending ${missing === 0 ? 'is-zero' : ''}`}>
+            <div className="rekod-summary-label-group">
+              <span className="rekod-summary-icon"><${IconConstruction} size=${10} /></span>
+              <span>Belum</span>
+            </div>
+            <span className="rekod-summary-num">${missing}</span>
           </div>
-          <div className="flex items-center justify-between text-purple-700 bg-purple-50 px-2 py-1 rounded border border-purple-100 mt-1">
-            <div className="flex items-center gap-1.5 font-black"><${IconCheck} size=${10} /> Disahkan</div>
-            <span className="font-black">${verified}</span>
+          <div className="rekod-summary-card rekod-summary-verified">
+            <div className="rekod-summary-label-group">
+              <span className="rekod-summary-icon"><${IconCheck} size=${10} /></span>
+              <span>Disahkan</span>
+            </div>
+            <span className="rekod-summary-num">${verified}</span>
           </div>
         </div>
       </td>
@@ -4797,6 +5956,7 @@
               userData=${userData}
               activeSesi=${activeSesi}
               isArchived=${isArchived}
+              schoolLogoUrl=${schoolLogoUrl}
               onClose=${() => setModalData(null)}
               onVerify=${handleVerifyFromModal}
               onDeleteSuccess=${handleDeleteRphSuccess}
@@ -4862,9 +6022,9 @@
 
           </div>
 
-          <div className="flex flex-col lg:flex-row gap-3 items-center">
-            <div className="flex-1 grid grid-cols-5 gap-2 w-full lg:w-auto">
-              <div className="col-span-3">
+          <div className="flex flex-row items-stretch lg:items-center gap-2.5 lg:gap-3">
+            <div className="flex-1 min-w-0 grid grid-cols-1 lg:grid-cols-5 gap-2">
+              <div className="lg:col-span-3">
                 <${MultiSelect}
                   label="Mata Pelajaran"
                   options=${subjects}
@@ -4877,7 +6037,7 @@
                   }}
                 />
               </div>
-              <div className="col-span-1">
+              <div className="lg:col-span-1">
                 <${MultiSelect}
                   label="Kelas"
                   options=${forms}
@@ -4889,7 +6049,7 @@
                   }}
                 />
               </div>
-              <div className="col-span-1">
+              <div className="lg:col-span-1">
                 <${MultiSelect}
                   label="Jadual"
                   options=${scheduleOptions}
@@ -4903,26 +6063,26 @@
               </div>
             </div>
 
-            <div className="flex items-center gap-3 w-full lg:w-auto justify-between lg:justify-end pr-1">
-              <div className="flex flex-col items-center bg-pink-50 px-4 py-1 rounded-lg border border-pink-100">
-                <span className="text-[.5625rem] font-bold text-fuchsia-700 uppercase tracking-wider opacity-70">RPH Selesai</span>
-                <span className="text-xl font-black text-indigo-700 font-calibri leading-none">${totalCompleted}</span>
+            <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-center lg:justify-end gap-2 lg:gap-3 shrink-0 w-[6.5rem] sm:w-[7.5rem] lg:w-auto lg:pr-1">
+              <div className="flex-1 lg:flex-none flex flex-col items-center justify-center bg-pink-50 px-2.5 lg:px-4 py-1.5 lg:py-1 rounded-lg border border-pink-100 text-center">
+                <span className="text-[.5625rem] font-bold text-fuchsia-700 uppercase tracking-wider opacity-70 whitespace-nowrap">RPH Selesai</span>
+                <span className="text-xl font-black text-indigo-700 font-calibri leading-none mt-0.5">${totalCompleted}</span>
               </div>
 
               ${orphanedCount > 0 && !isArchived && html`
                 <button
                   onClick=${openOrphanedEntriesModal}
                   disabled=${isBadgeLoading}
-                  className="flex flex-col items-center bg-amber-100 hover:bg-amber-200 disabled:opacity-50 disabled:cursor-default px-3 py-1 rounded-lg border border-amber-200 transition-colors min-w-[4.25rem]"
+                  className="flex-1 lg:flex-none flex flex-col items-center justify-center bg-amber-100 hover:bg-amber-200 disabled:opacity-50 disabled:cursor-default px-2.5 lg:px-3 py-1.5 lg:py-1 rounded-lg border border-amber-200 transition-colors w-full lg:w-auto min-w-[4.25rem] cursor-pointer"
                   title="Kelola entri RPH yang yatim (tanpa rujukan jadual)"
                 >
-                  <span className="text-[.5625rem] font-bold text-amber-700 uppercase tracking-wider opacity-70">RPH Yatim</span>
+                  <span className="text-[.5625rem] font-bold text-amber-700 uppercase tracking-wider opacity-70 whitespace-nowrap">RPH Yatim</span>
                   ${isBadgeLoading ? html`
                     <div className="h-5 flex items-center justify-center my-0.5">
                       <div className="w-3.5 h-3.5 border-2 border-amber-700/30 border-t-amber-800 rounded-full animate-spin"></div>
                     </div>
                   ` : html`
-                    <span className="text-xl font-black text-amber-900 font-calibri leading-none">${orphanedCount}</span>
+                    <span className="text-xl font-black text-amber-900 font-calibri leading-none mt-0.5">${orphanedCount}</span>
                   `}
                 </button>
               `}
@@ -4948,6 +6108,7 @@
               error=${orphanedError}
               processedCount=${processedCount}
               userData=${userData}
+              schoolLogoUrl=${schoolLogoUrl}
               onSelectEntry=${setSelectedOrphanedEntry}
               onExecuteBatch=${handleExecuteBatchOrphaned}
               onClose=${() => {

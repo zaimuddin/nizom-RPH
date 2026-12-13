@@ -1834,6 +1834,120 @@ function apiPanitiaCopyRPTFromSession(payloadJson) {
   }
 }
 
+var PANITIA_PBD_CACHE_PREFIX = 'PANITIA_PBD_V1_';
+var PANITIA_PBD_CACHE_TTL_SECONDS = 300;
+
+function panitiaGetPbdCacheKey_(subject, sesi) {
+  var targetSesi = resolveValidSesi_(sesi || getDefaultSesi_());
+  return (
+    PANITIA_PBD_CACHE_PREFIX +
+    targetSesi +
+    '_' +
+    Utilities.base64EncodeWebSafe(
+      Utilities.computeDigest(
+        Utilities.DigestAlgorithm.MD5,
+        String(subject || '').replace(/\s+/g, ' ').trim().toLowerCase(),
+      ),
+    )
+  );
+}
+
+function apiPanitiaGetPbdAnalysis(payloadJson, sesi) {
+  try {
+    var payload = panitiaParsePayloadJson_(payloadJson);
+    if (sesi && !payload.sesi) payload.sesi = sesi;
+    var relayRes = panitiaRelayOwnerOperation_('PANITIA_GET_PBD_ANALISIS', payload);
+    if (relayRes && relayRes.success) {
+      return relayRes;
+    }
+
+    var relayErrMsg = String((relayRes && (relayRes.error || relayRes.message)) || '').trim();
+    if (relayErrMsg.indexOf('Akses ditolak') === -1 && typeof getContainerSheetPBD === 'function') {
+      try {
+        var directUser = panitiaGetAuthorizedUserInfo_();
+        var directData = panitiaGetPbdAnalysisAsOwner_(payload, directUser);
+        return { success: true, data: directData, error: null };
+      } catch (directErr) {
+        Logger.log('apiPanitiaGetPbdAnalysis direct fallback warning: ' + directErr.toString());
+      }
+    }
+
+    return relayRes || panitiaFail_('Gagal memuatkan Analisis PBD Panitia.');
+  } catch (error) {
+    return panitiaFail_(error.toString());
+  }
+}
+
+var PANITIA_RPH_ANALISIS_CACHE_PREFIX = 'PANITIA_RPH_V2_';
+var PANITIA_RPH_ANALISIS_CACHE_TTL_SECONDS = 300;
+
+function panitiaGetRphAnalisisCacheKey_(subject, sesi) {
+  var targetSesi = resolveValidSesi_(sesi || getDefaultSesi_());
+  return (
+    PANITIA_RPH_ANALISIS_CACHE_PREFIX +
+    targetSesi +
+    '_' +
+    Utilities.base64EncodeWebSafe(
+      Utilities.computeDigest(
+        Utilities.DigestAlgorithm.MD5,
+        String(subject || '').replace(/\s+/g, ' ').trim().toLowerCase(),
+      ),
+    )
+  );
+}
+
+function apiPanitiaGetRphAnalysis(payloadJson, sesi) {
+  try {
+    var payload = panitiaParsePayloadJson_(payloadJson);
+    if (sesi && !payload.sesi) payload.sesi = sesi;
+    var relayRes = panitiaRelayOwnerOperation_('PANITIA_GET_RPH_ANALISIS', payload);
+    if (relayRes && relayRes.success) {
+      return relayRes;
+    }
+
+    var relayErrMsg = String((relayRes && (relayRes.error || relayRes.message)) || '').trim();
+    if (relayErrMsg.indexOf('Akses ditolak') === -1 && typeof getContainerSheetRPH === 'function') {
+      try {
+        var directUser = panitiaGetAuthorizedUserInfo_();
+        var directData = panitiaGetRphAnalysisAsOwner_(payload, directUser);
+        return { success: true, data: directData, error: null };
+      } catch (directErr) {
+        Logger.log('apiPanitiaGetRphAnalysis direct fallback warning: ' + directErr.toString());
+      }
+    }
+
+    return relayRes || panitiaFail_('Gagal memuatkan Analisis RPH Panitia.');
+  } catch (error) {
+    return panitiaFail_(error.toString());
+  }
+}
+
+function apiPanitiaSaveRphAnalysisConfig(payloadJson, sesi) {
+  try {
+    var payload = panitiaParsePayloadJson_(payloadJson);
+    if (sesi && !payload.sesi) payload.sesi = sesi;
+    var relayRes = panitiaRelayOwnerOperation_('PANITIA_SAVE_RPH_ANALISIS_CONFIG', payload);
+    if (relayRes && relayRes.success) {
+      return relayRes;
+    }
+
+    var relayErrMsg = String((relayRes && (relayRes.error || relayRes.message)) || '').trim();
+    if (relayErrMsg.indexOf('Akses ditolak') === -1 && typeof panitiaSaveRphAnalisisConfigAsOwner_ === 'function') {
+      try {
+        var directUser = panitiaGetAuthorizedUserInfo_();
+        var directData = panitiaSaveRphAnalisisConfigAsOwner_(payload, directUser);
+        return { success: true, data: directData, error: null };
+      } catch (directErr) {
+        return panitiaFail_(directErr && directErr.message ? directErr.message : directErr.toString());
+      }
+    }
+
+    return relayRes || panitiaFail_('Gagal menyimpan tetapan Analisis RPH Panitia.');
+  } catch (error) {
+    return panitiaFail_(error.toString());
+  }
+}
+
 // ==========================================
 // OWNER CONTEXT HANDLERS (dipanggil dispatcher)
 // ==========================================
@@ -1857,8 +1971,8 @@ function panitiaGetSheetMataPelajaranAsOwner_() {
 
   if (!sheet) {
     sheet = ss.insertSheet('MataPelajaran');
-    sheet.getRange(1, 1, 1, 7).setValues([
-      ['id', 'mata_pelajaran', 'tingkatan_tahun', 'bahasa_rph', 'perkara_rph', 'perkara_rpt', 'aktif'],
+    sheet.getRange(1, 1, 1, 8).setValues([
+      ['id', 'mata_pelajaran', 'tingkatan_tahun', 'bahasa_rph', 'perkara_rph', 'perkara_rpt', 'aktif', 'tetapan_analisis_rph'],
     ]);
   }
 
@@ -1898,6 +2012,7 @@ function panitiaValidateActiveActorAsOwner_(actorUser) {
       aktif: aktif,
       ia_pentadbir_sekolah: panitiaNormalizeBooleanFlag_(row[7]),
       ia_pengurus_nizom: panitiaNormalizeBooleanFlag_(row[8]),
+      ia_pelawat: panitiaNormalizeBooleanFlag_(row[9]),
     };
   }
 
@@ -1912,6 +2027,17 @@ function panitiaEnsureSubjectManagerActorAsOwner_(actorInfo) {
   var isManager = !!(actorInfo.ia_pentadbir_sekolah || actorInfo.ia_pengurus_nizom);
   if (!isManager) {
     throw new Error('Akses ditolak. Hanya pentadbir sekolah atau pengurus nizom dibenarkan.');
+  }
+}
+
+function panitiaParseAnalisisConfigJson_(rawVal) {
+  var str = String(rawVal || '').trim();
+  if (!str) return null;
+  try {
+    var parsed = JSON.parse(str);
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : null;
+  } catch (e) {
+    return null;
   }
 }
 
@@ -1936,6 +2062,7 @@ function panitiaReadRowsAsOwner_() {
       items: panitiaNormalizeItems_(panitiaNormalizeText_(row[4]).split('|')),
       perkaraRptItems: panitiaNormalizeItems_(panitiaNormalizeText_(row[5]).split('|')),
       aktif: isAktif,
+      tetapanAnalisisRph: panitiaParseAnalisisConfigJson_(row[7]),
     });
   }
 
@@ -2194,8 +2321,8 @@ function panitiaCreateSubjectAsOwner_(payload, actorUser) {
   if (nextRow > sheet.getMaxRows()) {
     sheet.insertRowsAfter(sheet.getMaxRows(), 1);
   }
-  sheet.getRange(nextRow, 1, 1, 7).setValues([
-    [Utilities.getUuid(), subject, '1', PANITIA_LANGUAGE_CODE_TO_NAME.BM, '', '', 1],
+  sheet.getRange(nextRow, 1, 1, 8).setValues([
+    [Utilities.getUuid(), subject, '1', PANITIA_LANGUAGE_CODE_TO_NAME.BM, '', '', 1, ''],
   ]);
 
   panitiaRebuildSubjectConfigCacheAsOwner_();
@@ -2449,8 +2576,8 @@ function panitiaSaveFormConfigAsOwner_(payload, actorUser) {
     if (nextRow > sheet.getMaxRows()) {
       sheet.insertRowsAfter(sheet.getMaxRows(), 1);
     }
-    sheet.getRange(nextRow, 1, 1, 7).setValues([
-      [finalId, subject, formKey, languageName, perkaraValue, '', inheritedAktif],
+    sheet.getRange(nextRow, 1, 1, 8).setValues([
+      [finalId, subject, formKey, languageName, perkaraValue, '', inheritedAktif, ''],
     ]);
   }
 
@@ -2496,8 +2623,8 @@ function panitiaNormalizeRptStatus_(value) {
 
 function panitiaEnsureMataPelajaranSchemaAsOwner_(sheet) {
   if (!sheet) return;
-  if (sheet.getMaxColumns() < 7) {
-    sheet.insertColumnsAfter(sheet.getMaxColumns(), 7 - sheet.getMaxColumns());
+  if (sheet.getMaxColumns() < 8) {
+    sheet.insertColumnsAfter(sheet.getMaxColumns(), 8 - sheet.getMaxColumns());
   }
   var rptHeaderVal = panitiaNormalizeText_(sheet.getRange(1, 6).getValue());
   if (!rptHeaderVal) {
@@ -2506,6 +2633,10 @@ function panitiaEnsureMataPelajaranSchemaAsOwner_(sheet) {
   var aktifHeaderVal = panitiaNormalizeText_(sheet.getRange(1, 7).getValue());
   if (!aktifHeaderVal) {
     sheet.getRange(1, 7).setValue('aktif');
+  }
+  var analisisHeaderVal = panitiaNormalizeText_(sheet.getRange(1, 8).getValue());
+  if (!analisisHeaderVal) {
+    sheet.getRange(1, 8).setValue('tetapan_analisis_rph');
   }
 }
 
@@ -3072,4 +3203,1237 @@ function panitiaCopyRptFromSessionAsOwner_(payload, actorUser) {
         ? 'Berjaya menyalin ' + totalChanged + ' rekod RPT dari sesi ' + sourceSesi + ' ke ' + targetSesi + (skippedCount > 0 ? ' (' + skippedCount + ' dilangkau).' : '.')
         : 'Tiada rekod RPT baharu disalin dari sesi ' + sourceSesi + (skippedCount > 0 ? ' (' + skippedCount + ' minggu sedia ada dikekalkan).' : '.'),
   };
+}
+
+function panitiaGetPbdAnalysisAsOwner_(payload, actorUser) {
+  panitiaValidateActiveActorAsOwner_(actorUser);
+  var targetSesi = resolveValidSesi_((payload && payload.sesi) || getDefaultSesi_());
+  var subject = panitiaNormalizeText_(payload && payload.subject).replace(/\s+/g, ' ');
+  if (!subject) {
+    throw new Error('Mata pelajaran diperlukan untuk Analisis PBD.');
+  }
+
+  var cacheKey = panitiaGetPbdCacheKey_(subject, targetSesi);
+  if (!(payload && payload.forceRefresh)) {
+    try {
+      var cachedJson = CacheService.getScriptCache().get(cacheKey);
+      if (cachedJson) {
+        var cachedObj = JSON.parse(cachedJson);
+        if (cachedObj && Array.isArray(cachedObj.records)) {
+          return cachedObj;
+        }
+      }
+    } catch (cErr) {}
+  }
+
+  var targetSubjectLower = subject.toLowerCase();
+  var sheetPbd = getContainerSheetPBD(targetSesi);
+  var teacherNameMap = panitiaBuildTeacherNameMap_(targetSesi);
+  var records = [];
+
+  if (sheetPbd && sheetPbd.getLastRow() > 1) {
+    var values = sheetPbd.getDataRange().getValues();
+    var missingEmails = {};
+    for (var i = 1; i < values.length; i++) {
+      var row = values[i];
+      var id = String(row[0] || '').trim();
+      if (!id) continue;
+      var rowSubject = String(row[3] || '').replace(/\s+/g, ' ').trim();
+      if (rowSubject.toLowerCase() !== targetSubjectLower) continue;
+
+      var obj = mapPbdRowToObject_(row, i + 1);
+      if (obj.emel_guru && !teacherNameMap[obj.emel_guru]) {
+        missingEmails[obj.emel_guru] = true;
+      }
+      records.push(obj);
+    }
+
+    if (Object.keys(missingEmails).length > 0) {
+      try {
+        var sgSheet = panitiaGetMasterSpreadsheetAsOwner_().getSheetByName('SenaraiGuru');
+        if (sgSheet && sgSheet.getLastRow() > 1) {
+          var sgRows = sgSheet.getDataRange().getValues();
+          for (var s = 1; s < sgRows.length; s++) {
+            var em = panitiaNormalizeText_(sgRows[s][0]).toLowerCase();
+            var nm = panitiaNormalizeText_(sgRows[s][1]);
+            if (em && nm && !teacherNameMap[em]) {
+              teacherNameMap[em] = nm;
+            }
+          }
+        }
+      } catch (sgErr) {}
+    }
+
+    for (var r = 0; r < records.length; r++) {
+      var rec = records[r];
+      rec.nama_guru = teacherNameMap[rec.emel_guru] || rec.emel_guru || '-';
+    }
+
+    records.sort(function (a, b) {
+      var dCmp = String(b.tarikh || '').localeCompare(String(a.tarikh || ''));
+      if (dCmp !== 0) return dCmp;
+      return String(a.kelas || '').localeCompare(String(b.kelas || ''), undefined, { numeric: true, sensitivity: 'base' });
+    });
+  }
+
+  var classStudentsMap = typeof buildKelasMuridMapFromSheet_ === 'function' ? buildKelasMuridMapFromSheet_(targetSesi) : {};
+  var weeks = [];
+  try {
+    weeks = processCalendarWeeks(false, true, targetSesi) || [];
+  } catch (wErr) {
+    try {
+      weeks = generateCalendarWeeks(true, targetSesi) || [];
+    } catch (wErr2) {
+      weeks = [];
+    }
+  }
+
+  var schoolInfo = getSchoolInfo(true, targetSesi) || {};
+  var arasKelas = panitiaGetArasKelas_();
+  var fetchedAt = Utilities.formatDate(new Date(), Session.getScriptTimeZone() || 'Asia/Kuala_Lumpur', 'yyyy-MM-dd HH:mm');
+
+  var result = {
+    sesi: targetSesi,
+    subject: subject,
+    isArchived: isSessionArchived_(targetSesi),
+    arasKelas: arasKelas,
+    schoolName: schoolInfo.nama_sekolah || '',
+    idLogoSekolah: schoolInfo.id_logo_sekolah || '',
+    records: records,
+    classStudentsMap: classStudentsMap,
+    teacherNameMap: teacherNameMap,
+    weeks: weeks,
+    fetchedAt: fetchedAt,
+  };
+
+  try {
+    var resultJson = JSON.stringify(result);
+    if (resultJson.length < 95000) {
+      CacheService.getScriptCache().put(cacheKey, resultJson, PANITIA_PBD_CACHE_TTL_SECONDS);
+    }
+  } catch (putErr) {}
+
+  return result;
+}
+
+function panitiaNormalizeRphMatchText_(val) {
+  return String(val || '')
+    .replace(/[\u064B-\u065F\u0670\u06D6-\u06ED]/g, '')
+    .replace(/[\u0622\u0623\u0625]/g, '\u0627')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+}
+
+function panitiaFormatRphDateYmd_(val) {
+  if (!val) return '';
+  if (val instanceof Date && !isNaN(val.getTime())) {
+    return typeof formatDateYMD === 'function'
+      ? formatDateYMD(val)
+      : Utilities.formatDate(val, Session.getScriptTimeZone() || 'Asia/Kuala_Lumpur', 'yyyy-MM-dd');
+  }
+  var str = String(val).trim();
+  if (!str) return '';
+  var isoMatch = str.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (isoMatch) {
+    return (
+      isoMatch[1] +
+      '-' +
+      String(isoMatch[2]).padStart(2, '0') +
+      '-' +
+      String(isoMatch[3]).padStart(2, '0')
+    );
+  }
+  var dmyMatch = str.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/);
+  if (dmyMatch) {
+    return (
+      dmyMatch[3] +
+      '-' +
+      String(dmyMatch[2]).padStart(2, '0') +
+      '-' +
+      String(dmyMatch[1]).padStart(2, '0')
+    );
+  }
+  var d = new Date(str);
+  if (!isNaN(d.getTime())) {
+    return typeof formatDateYMD === 'function'
+      ? formatDateYMD(d)
+      : Utilities.formatDate(d, Session.getScriptTimeZone() || 'Asia/Kuala_Lumpur', 'yyyy-MM-dd');
+  }
+  return str;
+}
+
+function panitiaClassifyRphPerkaraKey_(heading) {
+  var norm = panitiaNormalizeRphMatchText_(heading);
+  if (!norm) return null;
+
+  // Kecualikan Catatan Standard Pembelajaran daripada dikira sebagai SP
+  if (
+    norm.indexOf('catatan standard pembelajaran') !== -1 ||
+    norm.indexOf('learning standard notes') !== -1 ||
+    norm.indexOf('ملاحظات معيار التعلم') !== -1 ||
+    norm.indexOf('学习标准备注') !== -1 ||
+    norm.indexOf('கற்றல் தரநிலைக் குறிப்புகள்') !== -1 ||
+    norm.indexOf('چاتتن ستندرد ڤمبلاجرن') !== -1
+  ) {
+    return null;
+  }
+
+  if (
+    norm === 'sk' ||
+    norm.indexOf('standard kandungan') !== -1 ||
+    norm.indexOf('content standard') !== -1 ||
+    norm.indexOf('معيار المحتوى') !== -1 ||
+    norm.indexOf('内容标准') !== -1 ||
+    norm.indexOf('உள்ளடக்கத் தரநிலை') !== -1 ||
+    norm.indexOf('ستندرد کاندوڠن') !== -1
+  ) {
+    return 'sk';
+  }
+
+  if (
+    norm === 'sp' ||
+    norm.indexOf('standard pembelajaran') !== -1 ||
+    norm.indexOf('learning standard') !== -1 ||
+    norm.indexOf('معيار التعلم') !== -1 ||
+    norm.indexOf('学习标准') !== -1 ||
+    norm.indexOf('கற்றல் தரநிலை') !== -1 ||
+    norm.indexOf('ستندرد ڤمبلاجرن') !== -1
+  ) {
+    return 'sp';
+  }
+
+  if (
+    norm === 'spr' ||
+    norm.indexOf('standard prestasi') !== -1 ||
+    norm.indexOf('performance standard') !== -1 ||
+    norm.indexOf('معيار التقويم') !== -1 ||
+    norm.indexOf('معيار الانجازات') !== -1 ||
+    norm.indexOf('معيار الاداء') !== -1 ||
+    norm.indexOf('表现标准') !== -1 ||
+    norm.indexOf('செயல்திறன் தரநிலை') !== -1 ||
+    norm.indexOf('ستندرد ڤريستاسي') !== -1
+  ) {
+    return 'spr';
+  }
+
+  if (
+    norm === 'pak21' ||
+    norm === 'pak-21' ||
+    norm === 'pak 21' ||
+    norm.indexOf('pembelajaran abad') !== -1 ||
+    norm.indexOf('pak-21') !== -1 ||
+    norm.indexOf('pak 21') !== -1 ||
+    norm.indexOf('pak21') !== -1 ||
+    norm.indexOf('21st century') !== -1 ||
+    norm.indexOf('التعلم للقرن') !== -1 ||
+    norm.indexOf('21世纪') !== -1 ||
+    norm.indexOf('21ஆம் நூற்றாண்டு') !== -1 ||
+    norm.indexOf('ڤمبلاجرن ابد') !== -1
+  ) {
+    return 'pak21';
+  }
+
+  if (
+    norm === 'kbat' ||
+    norm === 'hots' ||
+    norm.indexOf('kemahiran berfikir') !== -1 ||
+    norm.indexOf('kbat') !== -1 ||
+    norm.indexOf('higher order thinking') !== -1 ||
+    norm.indexOf('مهارات التفكير') !== -1 ||
+    norm.indexOf('高层次思维') !== -1 ||
+    norm.indexOf('உயர் நிலை சிந்தனை') !== -1 ||
+    norm.indexOf('كماهيرن برفيکير') !== -1
+  ) {
+    return 'kbat';
+  }
+
+  if (
+    norm.indexOf('strategi') !== -1 ||
+    norm.indexOf('teaching and learning strateg') !== -1 ||
+    norm.indexOf('teaching strateg') !== -1 ||
+    norm.indexOf('استراتيجيات التدريس') !== -1 ||
+    norm.indexOf('教学与学习策略') !== -1 ||
+    norm.indexOf('教学策略') !== -1 ||
+    norm.indexOf('கற்பித்தல் மற்றும் கற்றல் முறைகள்') !== -1 ||
+    norm.indexOf('ستراتيݢي') !== -1
+  ) {
+    return 'strategi';
+  }
+
+  if (
+    norm === 'emk' ||
+    norm === 'cce' ||
+    norm.indexOf('elemen merentas') !== -1 ||
+    norm.indexOf('cross-curricular') !== -1 ||
+    norm.indexOf('cross curricular') !== -1 ||
+    norm.indexOf('العناصر عبر المناهج') !== -1 ||
+    norm.indexOf('跨课程元素') !== -1 ||
+    norm.indexOf('பாடத்தடை தாண்டிய') !== -1 ||
+    norm.indexOf('ايليمن مرنتس') !== -1
+  ) {
+    return 'emk';
+  }
+
+  if (
+    norm === 'bbm' ||
+    norm === 'abm' ||
+    norm.indexOf('bahan bantu') !== -1 ||
+    norm.indexOf('alat bantu') !== -1 ||
+    norm.indexOf('teaching aids') !== -1 ||
+    norm.indexOf('مواد المساعدة') !== -1 ||
+    norm.indexOf('教学辅助') !== -1 ||
+    norm.indexOf('கற்பித்தல் உதவி') !== -1 ||
+    norm.indexOf('باهن بنتو') !== -1
+  ) {
+    return 'bbm';
+  }
+
+  if (
+    norm === 'pbd' ||
+    norm.indexOf('pentaksiran bilik darjah') !== -1 ||
+    norm.indexOf('classroom assessment') !== -1 ||
+    norm.indexOf('التقييم في الصف') !== -1 ||
+    norm.indexOf('课堂评估') !== -1 ||
+    norm.indexOf('வகுப்பு மதிப்பீடு') !== -1 ||
+    norm.indexOf('ڤنتکسيرن بيليق') !== -1
+  ) {
+    return 'pbd';
+  }
+
+  if (
+    norm.indexOf('buku teks') !== -1 ||
+    norm.indexOf('textbook') !== -1 ||
+    norm.indexOf('صفحة الكتاب') !== -1 ||
+    norm.indexOf('课本页码') !== -1 ||
+    norm.indexOf('பாடநூல் பக்க') !== -1 ||
+    norm.indexOf('موک سورت بوكو') !== -1
+  ) {
+    return 'bukuTeks';
+  }
+
+  if (
+    norm.indexOf('aktiviti') !== -1 ||
+    norm === 'activity' ||
+    norm === 'activities' ||
+    norm.indexOf('learning activities') !== -1 ||
+    norm.indexOf('الأنشطة') !== -1 ||
+    norm.indexOf('الانشطة') !== -1 ||
+    norm === '活动' ||
+    norm.indexOf('செயற்பாடுகள்') !== -1 ||
+    norm.indexOf('اکتيۏيتي') !== -1
+  ) {
+    return 'aktiviti';
+  }
+
+  if (
+    norm.indexOf('refleksi') !== -1 ||
+    norm.indexOf('reflection') !== -1 ||
+    norm.indexOf('impak') !== -1 ||
+    norm.indexOf('التامل') !== -1 ||
+    norm.indexOf('الملاحظة الذاتية') !== -1 ||
+    norm === '反思' ||
+    norm.indexOf('பரிசீலனை') !== -1 ||
+    norm.indexOf('ريفليکسي') !== -1
+  ) {
+    return 'refleksi';
+  }
+
+  if (
+    norm.indexOf('intervensi') !== -1 ||
+    norm.indexOf('intervention') !== -1 ||
+    norm.indexOf('التدخل') !== -1 ||
+    norm === '干预' ||
+    norm.indexOf('இடையூறு') !== -1 ||
+    norm.indexOf('اينترۏينسي') !== -1
+  ) {
+    return 'intervensi';
+  }
+
+  if (
+    norm.indexOf('objektif') !== -1 ||
+    norm.indexOf('objective') !== -1 ||
+    norm.indexOf('الاهداف') !== -1 ||
+    norm === '目标' ||
+    norm.indexOf('நோக்கங்கள்') !== -1 ||
+    norm.indexOf('اوبجيکتيف') !== -1
+  ) {
+    return 'objektif';
+  }
+
+  if (
+    norm === 'tema' ||
+    norm === 'theme' ||
+    norm.indexOf('الوحدة') !== -1 ||
+    norm.indexOf('المحور') !== -1 ||
+    norm === '主题' ||
+    norm === 'கருத்து' ||
+    norm === 'تيما'
+  ) {
+    return 'tema';
+  }
+
+  if (
+    norm === 'bidang' ||
+    norm === 'domain' ||
+    norm.indexOf('bidang pembelajaran') !== -1 ||
+    norm.indexOf('learning area') !== -1 ||
+    norm.indexOf('المجال') !== -1 ||
+    norm === '领域' ||
+    norm === 'துறை' ||
+    norm === 'بيدڠ'
+  ) {
+    return 'bidang';
+  }
+
+  if (
+    norm === 'tajuk' ||
+    norm === 'topik' ||
+    norm === 'title' ||
+    norm === 'topic' ||
+    norm.indexOf('الموضوع') !== -1 ||
+    norm.indexOf('العنوان') !== -1 ||
+    norm === '题目' ||
+    norm === '课题' ||
+    norm === 'தலைப்பு' ||
+    norm === 'பாடப்பகுப்பு' ||
+    norm === 'تاجوق' ||
+    norm === 'توڤيک'
+  ) {
+    return 'tajuk';
+  }
+
+  if (
+    norm.indexOf('kemahiran') !== -1 ||
+    norm === 'skill' ||
+    norm === 'skills' ||
+    norm.indexOf('المهارات') !== -1 ||
+    norm === '技能' ||
+    norm === 'திறன்' ||
+    norm.indexOf('كماهيرن') !== -1
+  ) {
+    return 'kemahiran';
+  }
+
+  return null;
+}
+
+function panitiaSplitPerkaraLines_(content) {
+  var raw = String(content || '');
+  if (!raw) return { items: [], imgCount: 0, plainText: '' };
+
+  var imgMatches = raw.match(/\[\[IMG:[a-zA-Z0-9_-]{10,}\]\]/g);
+  var imgCount = imgMatches ? imgMatches.length : 0;
+  var cleanedRaw = raw.replace(/\[\[IMG:[a-zA-Z0-9_-]{10,}\]\]/g, '').trim();
+  if (!cleanedRaw) return { items: [], imgCount: imgCount, plainText: '' };
+
+  var lines = cleanedRaw.split(/\r?\n/);
+  var seen = {};
+  var items = [];
+  var plainParts = [];
+
+  for (var i = 0; i < lines.length; i++) {
+    var ln = String(lines[i] || '').trim();
+    if (!ln) continue;
+    ln = ln.replace(/^[-•*]\s+/, '').trim();
+    if (!ln) continue;
+    plainParts.push(ln);
+    var normKey = panitiaNormalizeRphMatchText_(ln);
+    if (!seen[normKey]) {
+      seen[normKey] = true;
+      items.push(ln);
+    }
+  }
+
+  return {
+    items: items,
+    imgCount: imgCount,
+    plainText: plainParts.join(' | '),
+  };
+}
+
+function panitiaParseRphMarkdownCompact_(mdText) {
+  var out = {};
+  var rawMd = String(mdText || '');
+  if (!rawMd.trim()) return out;
+
+  var sections = typeof parseRPHMarkdownSim === 'function' ? parseRPHMarkdownSim(rawMd) : [];
+  if (!Array.isArray(sections) || sections.length === 0) return out;
+
+  var totalImgs = 0;
+  var lainMap = {};
+  var lainCount = 0;
+
+  var addUniqueToKey = function (targetKey, list) {
+    if (!list || list.length === 0) return;
+    if (!out[targetKey]) out[targetKey] = [];
+    var existing = {};
+    for (var k = 0; k < out[targetKey].length; k++) {
+      existing[panitiaNormalizeRphMatchText_(out[targetKey][k])] = true;
+    }
+    for (var j = 0; j < list.length; j++) {
+      var val = list[j];
+      var norm = panitiaNormalizeRphMatchText_(val);
+      if (norm && !existing[norm]) {
+        existing[norm] = true;
+        out[targetKey].push(val);
+      }
+    }
+  };
+
+  for (var s = 0; s < sections.length; s++) {
+    var sec = sections[s];
+    if (!sec || !sec.key) continue;
+    var heading = String(sec.key).trim();
+    var parsedSec = panitiaSplitPerkaraLines_(sec.content);
+    totalImgs += parsedSec.imgCount;
+
+    var canonical = panitiaClassifyRphPerkaraKey_(heading);
+    if (canonical === 'aktiviti') {
+      if (parsedSec.items.length > 0) {
+        out.aktivitiCount = (out.aktivitiCount || 0) + parsedSec.items.length;
+        if (!out.aktivitiPreview && parsedSec.plainText) {
+          out.aktivitiPreview = parsedSec.plainText.slice(0, 240);
+        }
+      }
+    } else if (canonical === 'refleksi') {
+      if (parsedSec.plainText) {
+        out.refleksiHas = true;
+        if (!out.refleksiPreview) {
+          out.refleksiPreview = parsedSec.plainText.slice(0, 260);
+        }
+      }
+    } else if (canonical === 'intervensi') {
+      if (parsedSec.plainText) {
+        out.intervensiHas = true;
+        if (!out.intervensiPreview) {
+          out.intervensiPreview = parsedSec.plainText.slice(0, 240);
+        }
+      }
+    } else if (canonical === 'objektif') {
+      if (parsedSec.plainText) {
+        out.objektifHas = true;
+      }
+    } else if (canonical) {
+      addUniqueToKey(canonical, parsedSec.items);
+    } else if (parsedSec.items.length > 0 && heading && heading.toLowerCase() !== 'catatan') {
+      if (!lainMap[heading]) {
+        if (lainCount >= 12) continue;
+        lainMap[heading] = [];
+        lainCount++;
+      }
+      var targetArr = lainMap[heading];
+      for (var li = 0; li < parsedSec.items.length && targetArr.length < 15; li++) {
+        if (targetArr.indexOf(parsedSec.items[li]) === -1) {
+          targetArr.push(parsedSec.items[li]);
+        }
+      }
+    }
+  }
+
+  if (totalImgs > 0) out.imgCount = totalImgs;
+  if (Object.keys(lainMap).length > 0) out.lain = lainMap;
+  return out;
+}
+
+function panitiaParseRphSectionsRaw_(mdText) {
+  var sectionsMap = {};
+  var totalImgs = 0;
+  var rawMd = String(mdText || '');
+  if (!rawMd.trim()) {
+    return { sections: sectionsMap, imgCount: 0 };
+  }
+
+  var parsedSections = typeof parseRPHMarkdownSim === 'function' ? parseRPHMarkdownSim(rawMd) : [];
+  if (!Array.isArray(parsedSections) || parsedSections.length === 0) {
+    return { sections: sectionsMap, imgCount: 0 };
+  }
+
+  for (var s = 0; s < parsedSections.length; s++) {
+    var sec = parsedSections[s];
+    if (!sec || !sec.key) continue;
+    var heading = String(sec.key).replace(/\s+/g, ' ').trim();
+    if (!heading || heading.toLowerCase() === 'catatan') continue;
+
+    var parsedSec = panitiaSplitPerkaraLines_(sec.content);
+    totalImgs += parsedSec.imgCount;
+    if (!parsedSec.items || parsedSec.items.length === 0) continue;
+
+    var canonicalHint = panitiaClassifyRphPerkaraKey_(heading);
+    var isNarrative = canonicalHint === 'aktiviti' || canonicalHint === 'refleksi' || canonicalHint === 'intervensi';
+    var maxItemLen = isNarrative ? 260 : 420;
+
+    if (!sectionsMap[heading]) sectionsMap[heading] = [];
+    var targetArr = sectionsMap[heading];
+    var seenNorm = {};
+    for (var ex = 0; ex < targetArr.length; ex++) {
+      seenNorm[panitiaNormalizeRphMatchText_(targetArr[ex])] = true;
+    }
+
+    for (var i = 0; i < parsedSec.items.length && targetArr.length < 25; i++) {
+      var itemVal = String(parsedSec.items[i] || '').trim();
+      if (!itemVal) continue;
+      if (itemVal.length > maxItemLen) itemVal = itemVal.slice(0, maxItemLen) + '...';
+      var norm = panitiaNormalizeRphMatchText_(itemVal);
+      if (norm && !seenNorm[norm]) {
+        seenNorm[norm] = true;
+        targetArr.push(itemVal);
+      }
+    }
+  }
+
+  return {
+    sections: sectionsMap,
+    imgCount: totalImgs,
+  };
+}
+
+var PANITIA_ALLOWED_ANALISIS_CATEGORIES = {
+  sk: true,
+  sp: true,
+  spr: true,
+  tajuk: true,
+  bidang: true,
+  tema: true,
+  kemahiran: true,
+  bukuTeks: true,
+  pak21: true,
+  kbat: true,
+  strategi: true,
+  emk: true,
+  bbm: true,
+  pbd: true,
+  objektif: true,
+  aktiviti: true,
+  refleksi: true,
+  intervensi: true,
+};
+
+var PANITIA_DEFAULT_DIM_COLORS = ['#7c3aed', '#c026d3', '#0ea5e9', '#f59e0b', '#10b981', '#e11d48', '#6366f1', '#14b8a6'];
+
+function panitiaSanitizeStringArrayList_(arr, maxCount, maxLen) {
+  if (!Array.isArray(arr)) return [];
+  var out = [];
+  var seen = {};
+  for (var i = 0; i < arr.length && out.length < maxCount; i++) {
+    var clean = panitiaNormalizeText_(arr[i]);
+    if (!clean) continue;
+    if (clean.length > maxLen) clean = clean.slice(0, maxLen);
+    var norm = panitiaNormalizeRphMatchText_(clean);
+    if (!norm || seen[norm]) continue;
+    seen[norm] = true;
+    out.push(clean);
+  }
+  return out;
+}
+
+function panitiaSanitizeRphAnalisisConfig_(rawConfig, actorEmail) {
+  if (!rawConfig || typeof rawConfig !== 'object' || Array.isArray(rawConfig)) {
+    return null;
+  }
+
+  var sanitizeCatMap = function (inputMap) {
+    var result = {};
+    if (!inputMap || typeof inputMap !== 'object') return result;
+    var keys = Object.keys(inputMap);
+    for (var i = 0; i < keys.length; i++) {
+      var catKey = keys[i];
+      if (!PANITIA_ALLOWED_ANALISIS_CATEGORIES[catKey]) continue;
+      var list = panitiaSanitizeStringArrayList_(inputMap[catKey], 50, 120);
+      if (list.length > 0) result[catKey] = list;
+    }
+    return result;
+  };
+
+  var perkaraMap = sanitizeCatMap(rawConfig.perkaraMap);
+  var excludedFromDefault = sanitizeCatMap(rawConfig.excludedFromDefault);
+
+  var meaningfulOut = null;
+  if (rawConfig.meaningful && typeof rawConfig.meaningful === 'object') {
+    var rawDims = Array.isArray(rawConfig.meaningful.dimensions) ? rawConfig.meaningful.dimensions : [];
+    var sanitizedDims = [];
+    var seenIds = {};
+    var enabledCount = 0;
+
+    for (var d = 0; d < rawDims.length && sanitizedDims.length < 12; d++) {
+      var dm = rawDims[d];
+      if (!dm || typeof dm !== 'object') continue;
+      var dimId = String(dm.id || ('dim_' + (d + 1)))
+        .replace(/[^a-zA-Z0-9_-]/g, '_')
+        .slice(0, 40);
+      if (!dimId || seenIds[dimId]) dimId = 'dim_' + (d + 1) + '_' + sanitizedDims.length;
+      seenIds[dimId] = true;
+
+      var dimLabel = panitiaNormalizeText_(dm.label).slice(0, 60);
+      var isEnabled = dm.enabled !== false;
+      if (!dimLabel) {
+        if (isEnabled) {
+          throw new Error('Setiap dimensi Pembelajaran Bermakna yang aktif mesti mempunyai nama/label.');
+        }
+        dimLabel = 'Dimensi ' + (d + 1);
+      }
+
+      var rawColor = panitiaNormalizeText_(dm.color);
+      var dimColor = /^#[0-9a-fA-F]{6}$/.test(rawColor)
+        ? rawColor
+        : PANITIA_DEFAULT_DIM_COLORS[sanitizedDims.length % PANITIA_DEFAULT_DIM_COLORS.length];
+
+      var src = dm.sources && typeof dm.sources === 'object' ? dm.sources : {};
+      var catsRaw = Array.isArray(src.categories) ? src.categories : [];
+      var catsClean = [];
+      var seenCats = {};
+      for (var c = 0; c < catsRaw.length; c++) {
+        var ck = String(catsRaw[c] || '').trim();
+        if (PANITIA_ALLOWED_ANALISIS_CATEGORIES[ck] && !seenCats[ck]) {
+          seenCats[ck] = true;
+          catsClean.push(ck);
+        }
+      }
+
+      var rawHeadingsClean = panitiaSanitizeStringArrayList_(src.rawHeadings, 30, 100);
+      var sysFlagsRaw = Array.isArray(src.systemFlags) ? src.systemFlags : [];
+      var sysFlagsClean = [];
+      for (var sf = 0; sf < sysFlagsRaw.length; sf++) {
+        var flg = String(sysFlagsRaw[sf] || '').trim();
+        if ((flg === 'hasPbdCol' || flg === 'hasImg') && sysFlagsClean.indexOf(flg) === -1) {
+          sysFlagsClean.push(flg);
+        }
+      }
+
+      if (isEnabled && catsClean.length === 0 && rawHeadingsClean.length === 0 && sysFlagsClean.length === 0) {
+        throw new Error('Dimensi "' + dimLabel + '" mesti mempunyai sekurang-kurangnya satu sumber isyarat.');
+      }
+
+      if (isEnabled) enabledCount++;
+      sanitizedDims.push({
+        id: dimId,
+        label: dimLabel,
+        enabled: isEnabled,
+        color: dimColor,
+        sources: {
+          categories: catsClean,
+          rawHeadings: rawHeadingsClean,
+          systemFlags: sysFlagsClean,
+        },
+      });
+    }
+
+    if (sanitizedDims.length > 0) {
+      if (enabledCount < 3 || enabledCount > 8) {
+        throw new Error('Bilangan dimensi Pembelajaran Bermakna yang aktif mestilah antara 3 hingga 8 dimensi.');
+      }
+      var rawMin = parseInt(rawConfig.meaningful.minScore, 10);
+      if (isNaN(rawMin)) rawMin = Math.min(3, enabledCount);
+      rawMin = Math.max(1, Math.min(enabledCount, rawMin));
+      meaningfulOut = {
+        minScore: rawMin,
+        dimensions: sanitizedDims,
+      };
+    }
+  }
+
+  if (Object.keys(perkaraMap).length === 0 && Object.keys(excludedFromDefault).length === 0 && !meaningfulOut) {
+    return null;
+  }
+
+  return {
+    version: 1,
+    perkaraMap: perkaraMap,
+    excludedFromDefault: excludedFromDefault,
+    meaningful: meaningfulOut,
+    updatedAt: Utilities.formatDate(new Date(), Session.getScriptTimeZone() || 'Asia/Kuala_Lumpur', 'yyyy-MM-dd HH:mm'),
+    updatedBy: panitiaNormalizeText_(actorEmail),
+  };
+}
+
+function panitiaSaveRphAnalisisConfigAsOwner_(payload, actorUser) {
+  var actorInfo = panitiaValidateActiveActorAsOwner_(actorUser);
+  if (actorInfo.ia_pelawat && !(actorInfo.ia_pentadbir_sekolah || actorInfo.ia_pengurus_nizom)) {
+    throw new Error('Akses Ditolak. Akaun pelawat tidak dibenarkan mengubah tetapan analisis panitia.');
+  }
+
+  var subject = panitiaNormalizeText_(payload && payload.subject).replace(/\s+/g, ' ');
+  if (!subject) {
+    throw new Error('Nama mata pelajaran diperlukan.');
+  }
+
+  var scope = String((payload && payload.scope) || 'form').trim().toLowerCase() === 'all' ? 'all' : 'form';
+  var targetFormKey = panitiaNormalizeText_(payload && payload.formKey);
+  if (scope === 'form' && !targetFormKey) {
+    throw new Error('Sila pilih ' + panitiaGetArasKelas_() + ' bagi simpanan skop aras.');
+  }
+
+  var resetToDefault = Boolean(payload && payload.resetToDefault);
+  var sanitized = resetToDefault ? null : panitiaSanitizeRphAnalisisConfig_(payload && payload.config, actorInfo.email);
+  var jsonStr = sanitized ? JSON.stringify(sanitized) : '';
+
+  var sheet = panitiaGetSheetMataPelajaranAsOwner_();
+  panitiaEnsureMataPelajaranSchemaAsOwner_(sheet);
+  var values = sheet.getDataRange().getValues();
+  var targetSubjLower = subject.toLowerCase();
+  var targetFormLower = targetFormKey.toLowerCase();
+  var targetDigits = (targetFormKey.match(/\d+/) || [''])[0];
+
+  var updatedRows = [];
+  var updatedForms = [];
+
+  for (var i = 1; i < values.length; i++) {
+    var rowSubj = panitiaNormalizeText_(values[i][1]).replace(/\s+/g, ' ').toLowerCase();
+    if (rowSubj !== targetSubjLower) continue;
+
+    var rowForm = panitiaNormalizeText_(values[i][2]);
+    if (scope === 'form') {
+      var rowFormLower = rowForm.toLowerCase();
+      var rowDigits = (rowForm.match(/\d+/) || [''])[0];
+      var matchesForm =
+        rowFormLower === targetFormLower ||
+        (targetDigits && rowDigits && targetDigits === rowDigits);
+      if (!matchesForm) continue;
+    }
+
+    sheet.getRange(i + 1, 8).setValue(jsonStr);
+    updatedRows.push(i + 1);
+    if (rowForm && updatedForms.indexOf(rowForm) === -1) {
+      updatedForms.push(rowForm);
+    }
+  }
+
+  if (updatedRows.length === 0) {
+    throw new Error('Tiada rekod mata pelajaran dijumpai untuk dikemaskini dalam MataPelajaran.');
+  }
+
+  SpreadsheetApp.flush();
+
+  // Kosongkan ScriptCache Analisis RPH bagi mata pelajaran ini merentas sesi
+  try {
+    var cache = CacheService.getScriptCache();
+    var sesiSet = {};
+    if (payload && payload.sesi) sesiSet[String(payload.sesi).trim()] = true;
+    try {
+      var defSesi = getDefaultSesi_();
+      if (defSesi) sesiSet[String(defSesi).trim()] = true;
+    } catch (dsErr) {}
+    try {
+      var sysInfo = typeof getSystemInfo === 'function' ? getSystemInfo(false) : null;
+      var senaraiRaw = sysInfo && sysInfo.senarai_sesi;
+      var senaraiArr = Array.isArray(senaraiRaw)
+        ? senaraiRaw
+        : String(senaraiRaw || '').split('|');
+      for (var si = 0; si < senaraiArr.length; si++) {
+        var sv = String(senaraiArr[si] || '').trim();
+        if (sv) sesiSet[sv] = true;
+      }
+    } catch (syErr) {}
+
+    Object.keys(sesiSet).forEach(function (sKey) {
+      try {
+        cache.remove(panitiaGetRphAnalisisCacheKey_(subject, sKey));
+      } catch (rmErr) {}
+    });
+  } catch (cErr) {}
+
+  // Bina peta analysisConfigByForm terkini untuk dikembalikan terus ke UI
+  var allMpRows = panitiaReadRowsAsOwner_();
+  var analysisConfigByForm = {};
+  var seenFk = {};
+  var subjectMpRows = allMpRows.filter(function (mp) {
+    return String(mp.subject || '').replace(/\s+/g, ' ').trim().toLowerCase() === targetSubjLower;
+  });
+  subjectMpRows.sort(function (a, b) {
+    if (a.aktif !== false && b.aktif === false) return -1;
+    if (a.aktif === false && b.aktif !== false) return 1;
+    return 0;
+  });
+  for (var m = 0; m < subjectMpRows.length; m++) {
+    var mp = subjectMpRows[m];
+    var fkNorm = String(mp.form || '').trim().toLowerCase();
+    if (!mp.form || seenFk[fkNorm]) continue;
+    seenFk[fkNorm] = true;
+    analysisConfigByForm[mp.form] = mp.tetapanAnalisisRph || null;
+  }
+
+  return {
+    success: true,
+    subject: subject,
+    scope: scope,
+    resetToDefault: resetToDefault,
+    updatedForms: updatedForms,
+    analysisConfigByForm: analysisConfigByForm,
+    message: resetToDefault
+      ? 'Tetapan Analisis RPH telah dipulihkan ke tetapan lalai bagi ' + (scope === 'all' ? 'semua aras.' : panitiaGetFormLabel_(targetFormKey) + '.')
+      : 'Tetapan tersuai Analisis RPH berjaya disimpan bagi ' + (scope === 'all' ? 'semua aras (' + updatedForms.length + ').' : panitiaGetFormLabel_(targetFormKey) + '.'),
+  };
+}
+
+function panitiaFlattenPerkaraOptions_(rawVal, outArr, seenMap) {
+  var list = outArr || [];
+  var seen = seenMap || {};
+  if (rawVal === null || rawVal === undefined) return list;
+
+  if (Array.isArray(rawVal)) {
+    for (var i = 0; i < rawVal.length; i++) {
+      panitiaFlattenPerkaraOptions_(rawVal[i], list, seen);
+    }
+    return list;
+  }
+
+  if (typeof rawVal === 'object') {
+    var orderList = Array.isArray(rawVal._order) ? rawVal._order : Object.keys(rawVal);
+    var used = {};
+    for (var o = 0; o < orderList.length; o++) {
+      var k = orderList[o];
+      if (k === '_order') continue;
+      used[k] = true;
+      if (Object.prototype.hasOwnProperty.call(rawVal, k)) {
+        panitiaFlattenPerkaraOptions_(rawVal[k], list, seen);
+      }
+    }
+    var allKeys = Object.keys(rawVal);
+    for (var ak = 0; ak < allKeys.length; ak++) {
+      var key = allKeys[ak];
+      if (key === '_order' || used[key]) continue;
+      panitiaFlattenPerkaraOptions_(rawVal[key], list, seen);
+    }
+    return list;
+  }
+
+  var text = panitiaNormalizeText_(rawVal);
+  if (text) {
+    var normKey = panitiaNormalizeRphMatchText_(text);
+    if (normKey && !seen[normKey]) {
+      seen[normKey] = true;
+      list.push(text);
+    }
+  }
+  return list;
+}
+
+function panitiaGetRphAnalysisAsOwner_(payload, actorUser) {
+  panitiaValidateActiveActorAsOwner_(actorUser);
+  var targetSesi = resolveValidSesi_((payload && payload.sesi) || getDefaultSesi_());
+  var subject = panitiaNormalizeText_(payload && payload.subject).replace(/\s+/g, ' ');
+  if (!subject) {
+    throw new Error('Mata pelajaran diperlukan untuk Analisis RPH.');
+  }
+
+  var cacheKey = panitiaGetRphAnalisisCacheKey_(subject, targetSesi);
+  if (!(payload && payload.forceRefresh)) {
+    try {
+      var cachedJson = CacheService.getScriptCache().get(cacheKey);
+      if (cachedJson) {
+        var cachedObj = JSON.parse(cachedJson);
+        if (cachedObj && Array.isArray(cachedObj.records)) {
+          return cachedObj;
+        }
+      }
+    } catch (cErr) {}
+  }
+
+  var targetSubjectLower = subject.toLowerCase();
+  var ssSesi = typeof getSessionSpreadsheet_ === 'function' ? getSessionSpreadsheet_(targetSesi) : null;
+  var sheetRph = ssSesi ? ssSesi.getSheetByName('RPH') : getContainerSheetRPH(targetSesi);
+  var teacherNameMap = panitiaBuildTeacherNameMap_(targetSesi);
+  var records = [];
+  var missingEmails = {};
+  var discoveredMap = {};
+
+  var registerDiscoveredHeading_ = function (headingText, sourceType, formHint) {
+    var cleanHeading = panitiaNormalizeText_(headingText).replace(/\s+/g, ' ');
+    if (!cleanHeading || cleanHeading.toLowerCase() === 'catatan') return;
+    var norm = panitiaNormalizeRphMatchText_(cleanHeading);
+    if (!norm) return;
+    if (!discoveredMap[norm]) {
+      discoveredMap[norm] = {
+        heading: cleanHeading,
+        norm: norm,
+        totalCount: 0,
+        byFormCount: {},
+        sources: { rph: false, config: false, json: false },
+        defaultCategory: panitiaClassifyRphPerkaraKey_(cleanHeading),
+      };
+    }
+    var entry = discoveredMap[norm];
+    if (sourceType === 'rph') {
+      entry.sources.rph = true;
+      entry.totalCount += 1;
+      if (formHint) {
+        entry.byFormCount[formHint] = (entry.byFormCount[formHint] || 0) + 1;
+      }
+    } else if (sourceType === 'config') {
+      entry.sources.config = true;
+    } else if (sourceType === 'json') {
+      entry.sources.json = true;
+    }
+  };
+
+  var extractFormHintFromKelas_ = function (kelasStr) {
+    var cleanK = String(kelasStr || '').replace(/\s+/g, ' ').trim();
+    var m = cleanK.match(/^(?:(?:tingkatan|tahun|form|t|darjah)\s*)?([1-9]\d*)(?:\b|\s|[a-zA-Z])/i);
+    return m ? String(parseInt(m[1], 10)) : 'LAIN';
+  };
+
+  if (sheetRph && sheetRph.getLastRow() > 1) {
+    var values = sheetRph.getDataRange().getValues();
+    for (var i = 1; i < values.length; i++) {
+      var row = values[i];
+      var rId = panitiaNormalizeText_(row[0]);
+      var rTarikh = panitiaFormatRphDateYmd_(row[3]);
+      if (!rId && !rTarikh) continue;
+
+      var rowSubject = String(row[4] || '').replace(/\s+/g, ' ').trim();
+      if (rowSubject.toLowerCase() !== targetSubjectLower) continue;
+
+      var emelGuru = panitiaNormalizeText_(row[2]).toLowerCase();
+      if (emelGuru && !teacherNameMap[emelGuru]) {
+        missingEmails[emelGuru] = true;
+      }
+
+      var rphRaw = String(row[8] || '');
+      var kelasStr = String(row[5] || '').replace(/\s+/g, ' ').trim();
+      var penangguhanText = String(row[9] || '').replace(/\s+/g, ' ').trim();
+      var catatanText = String(row[10] || '').replace(/\s+/g, ' ').trim();
+      var pbdColVal = String(row[14] || '').trim();
+      var rawSecObj = rphRaw.trim() ? panitiaParseRphSectionsRaw_(rphRaw) : { sections: {}, imgCount: 0 };
+
+      var formHint = extractFormHintFromKelas_(kelasStr);
+      var secKeys = Object.keys(rawSecObj.sections || {});
+      for (var sk = 0; sk < secKeys.length; sk++) {
+        registerDiscoveredHeading_(secKeys[sk], 'rph', formHint);
+      }
+
+      records.push({
+        id: rId || ('row_' + (i + 1)),
+        emel_guru: emelGuru,
+        nama_guru: '',
+        tarikh: rTarikh,
+        kelas: kelasStr,
+        masa: String(row[6] || '').replace(/\s+/g, ' ').trim(),
+        bahasa: panitiaNormalizeText_(row[7]),
+        penangguhan: penangguhanText,
+        catatan: catatanText.length > 220 ? catatanText.slice(0, 220) + '...' : catatanText,
+        tarikh_hantar: panitiaFormatRphDateYmd_(row[11]),
+        tarikh_pengesahan: panitiaFormatRphDateYmd_(row[12]),
+        hasPbdCol: Boolean(pbdColVal),
+        imgCount: rawSecObj.imgCount || 0,
+        sections: rawSecObj.sections || {},
+      });
+    }
+
+    if (Object.keys(missingEmails).length > 0) {
+      try {
+        var sgSheet = panitiaGetMasterSpreadsheetAsOwner_().getSheetByName('SenaraiGuru');
+        if (sgSheet && sgSheet.getLastRow() > 1) {
+          var sgRows = sgSheet.getDataRange().getValues();
+          for (var s = 1; s < sgRows.length; s++) {
+            var em = panitiaNormalizeText_(sgRows[s][0]).toLowerCase();
+            var nm = panitiaNormalizeText_(sgRows[s][1]);
+            if (em && nm && !teacherNameMap[em]) {
+              teacherNameMap[em] = nm;
+            }
+          }
+        }
+      } catch (sgErr) {}
+    }
+
+    for (var r = 0; r < records.length; r++) {
+      var rec = records[r];
+      rec.nama_guru = teacherNameMap[rec.emel_guru] || rec.emel_guru || '-';
+    }
+
+    records.sort(function (a, b) {
+      var dCmp = String(a.tarikh || '').localeCompare(String(b.tarikh || ''));
+      if (dCmp !== 0) return dCmp;
+      var kCmp = String(a.kelas || '').localeCompare(String(b.kelas || ''), undefined, { numeric: true, sensitivity: 'base' });
+      if (kCmp !== 0) return kCmp;
+      return String(a.masa || '').localeCompare(String(b.masa || ''), undefined, { numeric: true, sensitivity: 'base' });
+    });
+  }
+
+  // Baca senarai aras/form subjek dari MataPelajaran + Katalog JSON DSKP (PerkaraRPH)
+  var allMpRows = panitiaReadRowsAsOwner_();
+  var formsMeta = [];
+  var formByMpId = {};
+  var seenFormKeys = {};
+  var analysisConfigByForm = {};
+
+  var subjectMpRows = allMpRows.filter(function (mp) {
+    return String(mp.subject || '').replace(/\s+/g, ' ').trim().toLowerCase() === targetSubjectLower;
+  });
+
+  // Utamakan baris aktif jika ada pertindihan formKey
+  subjectMpRows.sort(function (a, b) {
+    if (a.aktif !== false && b.aktif === false) return -1;
+    if (a.aktif === false && b.aktif !== false) return 1;
+    return 0;
+  });
+
+  for (var m = 0; m < subjectMpRows.length; m++) {
+    var mp = subjectMpRows[m];
+    if (mp.id && mp.form) {
+      formByMpId[mp.id] = mp.form;
+    }
+    var formKeyNorm = String(mp.form || '').trim().toLowerCase();
+    if (!mp.form || seenFormKeys[formKeyNorm]) continue;
+    seenFormKeys[formKeyNorm] = true;
+
+    var mpItems = Array.isArray(mp.items) ? mp.items.slice() : [];
+    for (var mpi = 0; mpi < mpItems.length; mpi++) {
+      registerDiscoveredHeading_(mpItems[mpi], 'config', mp.form);
+    }
+
+    analysisConfigByForm[mp.form] = mp.tetapanAnalisisRph || null;
+
+    formsMeta.push({
+      id: mp.id,
+      formKey: mp.form,
+      formLabel: panitiaGetFormLabel_(mp.form),
+      languageName: mp.languageName,
+      languageCode: panitiaNormalizeLanguageCode_(mp.languageName),
+      items: mpItems,
+      aktif: mp.aktif !== false,
+    });
+  }
+  formsMeta.sort(panitiaSortForms_);
+
+  var dskpCatalogByForm = {};
+  var perkaraFolder = null;
+  try {
+    perkaraFolder = panitiaGetPerkaraJsonFolderAsOwner_();
+  } catch (fErr) {
+    perkaraFolder = null;
+  }
+
+  for (var fmIdx = 0; fmIdx < formsMeta.length; fmIdx++) {
+    var fm = formsMeta[fmIdx];
+    var catEntry = {
+      formKey: fm.formKey,
+      formLabel: fm.formLabel,
+      languageCode: fm.languageCode,
+      hasJsonFile: false,
+      rawOptionsByHeading: {},
+    };
+
+    if (perkaraFolder) {
+      try {
+        var jsonFile = panitiaFindSubjectFormFile_(perkaraFolder, subject, fm.formKey);
+        if (jsonFile) {
+          var bundle = panitiaReadPerkaraBundleFromFile_(jsonFile);
+          var optionsObj = (bundle && bundle[PANITIA_JSON_KEYS.OPTIONS]) || {};
+          catEntry.hasJsonFile = true;
+
+          var optionKeys = Object.keys(optionsObj);
+          for (var ok = 0; ok < optionKeys.length; ok++) {
+            var optLabel = panitiaNormalizeText_(optionKeys[ok]).replace(/\s+/g, ' ');
+            if (!optLabel) continue;
+            registerDiscoveredHeading_(optLabel, 'json', fm.formKey);
+            var flattened = panitiaFlattenPerkaraOptions_(optionsObj[optionKeys[ok]]);
+            if (flattened.length > 0) {
+              if (!catEntry.rawOptionsByHeading[optLabel]) {
+                catEntry.rawOptionsByHeading[optLabel] = [];
+              }
+              var existingMap = {};
+              for (var ex = 0; ex < catEntry.rawOptionsByHeading[optLabel].length; ex++) {
+                existingMap[panitiaNormalizeRphMatchText_(catEntry.rawOptionsByHeading[optLabel][ex])] = true;
+              }
+              for (var fl = 0; fl < flattened.length; fl++) {
+                var flNorm = panitiaNormalizeRphMatchText_(flattened[fl]);
+                if (flNorm && !existingMap[flNorm]) {
+                  existingMap[flNorm] = true;
+                  catEntry.rawOptionsByHeading[optLabel].push(flattened[fl]);
+                }
+              }
+            }
+          }
+        }
+      } catch (jsonErr) {
+        Logger.log('panitiaGetRphAnalysisAsOwner_ JSON read warning (' + fm.formKey + '): ' + jsonErr);
+      }
+    }
+    dskpCatalogByForm[fm.formKey] = catEntry;
+  }
+
+  // Baca RPT sesi bagi semua form mata pelajaran ini
+  var rptByFormWeek = {};
+  var mpIdSet = Object.keys(formByMpId);
+  if (ssSesi && mpIdSet.length > 0) {
+    try {
+      var rptSheet = ssSesi.getSheetByName('RPT');
+      if (rptSheet && rptSheet.getLastRow() > 1) {
+        var rptValues = rptSheet.getDataRange().getValues();
+        for (var rt = 1; rt < rptValues.length; rt++) {
+          var rMpId = panitiaNormalizeText_(rptValues[rt][1]);
+          var mappedFormKey = formByMpId[rMpId];
+          if (!mappedFormKey) continue;
+          var wNum = parseInt(rptValues[rt][2], 10);
+          if (isNaN(wNum) || wNum <= 0) continue;
+
+          var rptRaw = String(rptValues[rt][3] || '').trim();
+          var rptStatus = panitiaNormalizeRptStatus_(rptValues[rt][6]);
+          var rptCatatan = String(rptValues[rt][7] || '').trim();
+          var parsedRptRaw = rptRaw ? panitiaParseRphSectionsRaw_(rptRaw) : { sections: {} };
+
+          if (!rptByFormWeek[mappedFormKey]) rptByFormWeek[mappedFormKey] = {};
+          rptByFormWeek[mappedFormKey][wNum] = {
+            status_minggu: rptStatus,
+            catatan_panitia: rptCatatan.length > 180 ? rptCatatan.slice(0, 180) + '...' : rptCatatan,
+            sections: parsedRptRaw.sections || {},
+            hasContent: Boolean(rptRaw),
+          };
+        }
+      }
+    } catch (rptErr) {
+      Logger.log('panitiaGetRphAnalysisAsOwner_ RPT read warning: ' + rptErr);
+    }
+  }
+
+  var discoveredHeadings = Object.keys(discoveredMap)
+    .map(function (k) {
+      return discoveredMap[k];
+    })
+    .sort(function (a, b) {
+      if (b.totalCount !== a.totalCount) return b.totalCount - a.totalCount;
+      return String(a.heading).localeCompare(String(b.heading), undefined, { sensitivity: 'base' });
+    });
+
+  var weeks = [];
+  try {
+    weeks = processCalendarWeeks(false, true, targetSesi) || [];
+  } catch (wErr) {
+    try {
+      weeks = generateCalendarWeeks(true, targetSesi) || [];
+    } catch (wErr2) {
+      weeks = [];
+    }
+  }
+
+  var schoolInfo = getSchoolInfo(true, targetSesi) || {};
+  var arasKelas = panitiaGetArasKelas_();
+  var fetchedAt = Utilities.formatDate(new Date(), Session.getScriptTimeZone() || 'Asia/Kuala_Lumpur', 'yyyy-MM-dd HH:mm');
+
+  var result = {
+    sesi: targetSesi,
+    subject: subject,
+    isArchived: isSessionArchived_(targetSesi),
+    arasKelas: arasKelas,
+    schoolName: schoolInfo.nama_sekolah || '',
+    idLogoSekolah: schoolInfo.id_logo_sekolah || '',
+    formsMeta: formsMeta,
+    records: records,
+    dskpCatalogByForm: dskpCatalogByForm,
+    rptByFormWeek: rptByFormWeek,
+    analysisConfigByForm: analysisConfigByForm,
+    discoveredHeadings: discoveredHeadings,
+    teacherNameMap: teacherNameMap,
+    weeks: weeks,
+    fetchedAt: fetchedAt,
+  };
+
+  try {
+    var resultJson = JSON.stringify(result);
+    if (resultJson.length < 95000) {
+      CacheService.getScriptCache().put(cacheKey, resultJson, PANITIA_RPH_ANALISIS_CACHE_TTL_SECONDS);
+    }
+  } catch (putErr) {}
+
+  return result;
 }

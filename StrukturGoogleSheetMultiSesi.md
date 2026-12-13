@@ -56,12 +56,13 @@ Sheet Sistem menyimpan konfigurasi global merentas semua sesi/tahun persekolahan
 - **`ia_pelawat`** (Lajur J): Nilai `ya` menandakan pengguna mempunyai akses **baca-sahaja** kepada modul Pemantauan (`RPH_Pantau`) tanpa keupayaan mengesah, menulis, memadam, atau menerima notifikasi pengesahan.
 - Tiada lagi lajur ID folder/sheet/kalendar peribadi dalam `SenaraiGuru`; kesemua peta GS persendirian dipindahkan ke tabsheet `SenaraiGSGuru` dalam Sheet Sesi masing-masing.
 
-### 2.3 `MataPelajaran` (Baris 1 Pengepala, Lajur A–G)
+### 2.3 `MataPelajaran` (Baris 1 Pengepala, Lajur A–H)
 
-`id` | `mata_pelajaran` | `tingkatan_tahun` | `bahasa_rph` | `perkara_rph` | `perkara_rpt` | `aktif`
+`id` | `mata_pelajaran` | `tingkatan_tahun` | `bahasa_rph` | `perkara_rph` | `perkara_rpt` | `aktif` | `tetapan_analisis_rph`
 
 - **`perkara_rpt`** (Lajur F): Senarai lajur/kolum Perkara RPT bagi `id` mata pelajaran & aras kelas berkenaan, digabungkan dengan simbol paip `|` (sama seperti `perkara_rph`). Jika kosong, sistem memaparkan lajur sedia ada hasil parsing `rpt` (atau lajur lalai mengikut bahasa subjek jika belum ada data).
 - **`aktif`** (Lajur G): Status keaktifan mata pelajaran (`1` atau kosong/blank = aktif; `0` = dinyahaktifkan). Mata pelajaran tidak aktif kekal dalam tabsheet untuk rujukan sejarah/sesi arkib dan boleh diaktifkan semula melalui modul Panitia.
+- **`tetapan_analisis_rph`** (Lajur H): Objek JSON tetapan tersuai Analisis RPH bagi `id` mata pelajaran & aras berkenaan (`perkaraMap`, `excludedFromDefault`, serta `meaningful` yang mentakrifkan dimensi & ambang skor Pembelajaran Bermakna tersuai). Jika kosong, sistem menggunakan padanan lalai 6 bahasa dan 5 dimensi asal secara automatik.
 
 ### 2.4 `AIPrompt` (Baris 1 Pengepala, Lajur A–B)
 
@@ -92,6 +93,7 @@ Setiap sesi persekolahan mempunyai satu fail Google Sheet (`RPH-<sesi>`) dan sat
 | 7 | `id_gdrive_folder_sesi_rph` | ID folder Drive sesi ini (`RPH-<sesi>`) |
 | 8 | `id_gdrive_folder_sesi_salinan` | ID folder salinan/arkib tambahan bagi sesi (pilihan) |
 | 9 | `id_gcalendar_rph` | ID Google Calendar sesi (untuk fitur akan datang) |
+| 10 | `tetapan_tambahan` | Objek JSON tetapan tambahan bagi sesi (cth. `{"ketepatan_masa_rph":{"kaedah":"sebelum_minggu_berikutnya","hari_tambahan":0}}`) |
 
 ### 3.2 `SenaraiGSGuru` (Baris 1 Pengepala, Lajur A–D)
 
@@ -131,12 +133,13 @@ Setiap sesi persekolahan mempunyai satu fail Google Sheet (`RPH-<sesi>`) dan sat
 
 - **`aktif`** (Lajur B): `1` menandakan rekod murid aktif semasa dalam sesi persekolahan; `0` menandakan rekod sejarah/tidak aktif (housekeeping apabila rekod baharu bagi `mykad` sama dimasukkan, murid berpindah kelas, atau nama dipadam).
 
-### 3.9 `PBD` (Baris 1 Pengepala, Lajur A–L)
+### 3.9 `PBD` (Baris 1 Pengepala, Lajur A–M)
 
-`id` | `emel_guru` | `tarikh` | `mata_pelajaran` | `kelas` | `standard_prestasi` | `TP1` | `TP2` | `TP3` | `TP4` | `TP5` | `TP6`
+`id` | `emel_guru` | `tarikh` | `mata_pelajaran` | `kelas` | `standard_prestasi` | `TP1` | `TP2` | `TP3` | `TP4` | `TP5` | `TP6` | `TD`
 
 - **`standard_prestasi`** (Lajur F): Array JSON berstruktur `[{"tp":1,"text":"TP 1: ..."}]`.
 - **`TP1`–`TP6`** (Lajur G–L): Senarai murid dalam format `NAMA MURID MYKAD` dipisahkan paip `|` (selaras dengan `KelasMurid.murid_murid`).
+- **`TD`** (Lajur M): Senarai murid **Tidak Ditaksir** (belum ditetapkan TP1–TP6 dan tercicir daripada penetapan semasa disimpan) dalam format `NAMA MURID MYKAD` dipisahkan paip `|`. Lajur ini bukan tahap penguasaan prestasi murid.
 
 ---
 
@@ -145,7 +148,7 @@ Setiap sesi persekolahan mempunyai satu fail Google Sheet (`RPH-<sesi>`) dan sat
 Setiap guru mempunyai fail Google Sheet persendirian tersendiri bagi setiap sesi yang disertainya (menyimpan salinan data individu dan menjadi sumber muatan pantas ke `UserCache` apabila bertukar sesi):
 - **`JadualGuru`**: Rekod jadual waktu persendirian guru bagi sesi berkenaan.
 - **`RPH`**: Rekod RPH persendirian guru bagi sesi berkenaan.
-- **`PBD`**: Rekod Pentaksiran Bilik Darjah (PBD) persendirian guru bagi sesi berkenaan (Lajur A–L sama seperti `PBD` dalam Sheet Sesi).
+- **`PBD`**: Rekod Pentaksiran Bilik Darjah (PBD) persendirian guru bagi sesi berkenaan (Lajur A–M sama seperti `PBD` dalam Sheet Sesi).
 
 ---
 

@@ -92,6 +92,62 @@
         '.nrph-logo-badge:hover span, .group:hover .nrph-logo-badge span {' +
         '  letter-spacing: .12em;' +
         '  transform: scale(1.03);' +
+        '}' +
+        '.nrph-trigger-wrap {' +
+        '  position: relative;' +
+        '  display: inline-flex;' +
+        '  border-radius: .5rem;' +
+        '}' +
+        '.nrph-trigger-wrap::before,' +
+        '.nrph-trigger-wrap::after {' +
+        '  content: "";' +
+        '  position: absolute;' +
+        '  inset: 0;' +
+        '  border-radius: inherit;' +
+        '  border: 2px solid rgba(var(--nrph-pulse-rgb, 16, 185, 129), .72);' +
+        '  box-shadow: 0 0 12px rgba(var(--nrph-pulse-rgb, 16, 185, 129), .35);' +
+        '  pointer-events: none;' +
+        '  opacity: 0;' +
+        '  z-index: 0;' +
+        '  will-change: transform, opacity;' +
+        '}' +
+        '.nrph-menu-trigger {' +
+        '  position: relative;' +
+        '  z-index: 1;' +
+        '}' +
+        '.nrph-menu-trigger:focus-visible {' +
+        '  outline: 2px solid rgba(var(--nrph-pulse-rgb, 16, 185, 129), .9);' +
+        '  outline-offset: 2px;' +
+        '}' +
+        '@keyframes nrph-trigger-ring-pulse {' +
+        '  0% { transform: scale(1); opacity: 0; }' +
+        '  12% { transform: scale(1.04); opacity: .75; }' +
+        '  48% { transform: scale(1.24, 1.32); opacity: 0; }' +
+        '  100% { transform: scale(1.24, 1.32); opacity: 0; }' +
+        '}' +
+        '@keyframes nrph-trigger-shimmer {' +
+        '  0%, 72% { opacity: 0; transform: rotate(25deg) translate(-30%, 0); }' +
+        '  78% { opacity: .85; }' +
+        '  94% { opacity: 0; transform: rotate(25deg) translate(320%, -20%); }' +
+        '  100% { opacity: 0; transform: rotate(25deg) translate(320%, -20%); }' +
+        '}' +
+        '@media (prefers-reduced-motion: no-preference) {' +
+        '  .nrph-trigger-wrap:not(:hover):not(.is-menu-open)::before {' +
+        '    animation: nrph-trigger-ring-pulse 2.8s cubic-bezier(.22, 1, .36, 1) infinite;' +
+        '  }' +
+        '  .nrph-trigger-wrap:not(:hover):not(.is-menu-open)::after {' +
+        '    animation: nrph-trigger-ring-pulse 2.8s cubic-bezier(.22, 1, .36, 1) .42s infinite;' +
+        '  }' +
+        '  .nrph-trigger-wrap:not(:hover):not(.is-menu-open) .nrph-menu-trigger::after {' +
+        '    animation: nrph-trigger-shimmer 3.8s ease-in-out infinite;' +
+        '  }' +
+        '}' +
+        '.nrph-trigger-wrap:hover::before,' +
+        '.nrph-trigger-wrap:hover::after,' +
+        '.nrph-trigger-wrap.is-menu-open::before,' +
+        '.nrph-trigger-wrap.is-menu-open::after {' +
+        '  animation: none;' +
+        '  opacity: 0;' +
         '}';
       document.head.appendChild(badgeStyle);
     }
@@ -109,6 +165,7 @@
         label: 'Jadual',
         accentClass: 'text-purple-600',
         logoClass: 'bg-gradient-to-br from-purple-600 to-indigo-600',
+        pulseRgb: '147, 51, 234',
         hrefBuilder: (APP_URL, activeSesi) => withSesiParam(`${APP_URL}?page=jadual`, activeSesi),
         canAccess: () => true
       },
@@ -117,6 +174,7 @@
         label: 'Penulisan',
         accentClass: 'text-lime-700',
         logoClass: 'bg-gradient-to-br from-lime-600 to-emerald-700',
+        pulseRgb: '16, 185, 129',
         hrefBuilder: (APP_URL, activeSesi) => withSesiParam(`${APP_URL}?page=entri`, activeSesi),
         canAccess: () => true
       },
@@ -125,6 +183,7 @@
         label: 'Pentaksiran',
         accentClass: 'text-amber-600',
         logoClass: 'bg-gradient-to-br from-amber-500 to-yellow-600',
+        pulseRgb: '217, 119, 6',
         hrefBuilder: (APP_URL, activeSesi) => withSesiParam(`${APP_URL}?page=pentaksiran`, activeSesi),
         canAccess: (userData) => !!(userData && userData.authorized && userData.aktif)
       },
@@ -133,6 +192,7 @@
         label: 'Panitia',
         accentClass: 'text-teal-700',
         logoClass: 'bg-gradient-to-br from-teal-600 to-cyan-700',
+        pulseRgb: '13, 148, 136',
         hrefBuilder: (APP_URL, activeSesi) => withSesiParam(`${APP_URL}?page=panitia`, activeSesi),
         canAccess: (userData) => !!(userData && userData.authorized && userData.aktif)
       },
@@ -141,6 +201,7 @@
         label: 'Rekod',
         accentClass: 'text-fuchsia-700',
         logoClass: 'bg-gradient-to-br from-fuchsia-700 to-purple-900',
+        pulseRgb: '162, 28, 175',
         hrefBuilder: (APP_URL, activeSesi) => withSesiParam(`${APP_URL}?page=rekod`, activeSesi),
         canAccess: () => true
       },
@@ -149,6 +210,7 @@
         label: 'Pemantauan',
         accentClass: 'text-orange-600',
         logoClass: 'bg-gradient-to-br from-orange-600 to-red-700',
+        pulseRgb: '234, 88, 12',
         hrefBuilder: (APP_URL, activeSesi) => withSesiParam(`${APP_URL}?page=pantau`, activeSesi),
         canAccess: (userData) => !!(userData && (userData.canViewPantau || userData.ia_pengesah_rph || userData.ia_pentadbir_sekolah || userData.ia_pengurus_nizom || userData.ia_pelawat))
       },
@@ -157,6 +219,7 @@
         label: 'Profil Guru',
         accentClass: 'text-sky-600',
         logoClass: 'bg-gradient-to-br from-sky-600 to-blue-600',
+        pulseRgb: '2, 132, 199',
         hrefBuilder: (APP_URL, activeSesi) => withSesiParam(`${APP_URL}?page=profil`, activeSesi),
         canAccess: () => true
       },
@@ -165,6 +228,7 @@
         label: 'Pengurusan Aplikasi',
         accentClass: 'text-blue-800',
         logoClass: 'bg-gradient-to-br from-slate-700 to-blue-700',
+        pulseRgb: '37, 99, 235',
         hrefBuilder: (APP_URL, activeSesi) => withSesiParam(`${APP_URL}?page=urusnizom`, activeSesi),
         canAccess: (userData) => !!(userData && userData.ia_pengurus_nizom)
       }
@@ -177,6 +241,7 @@
         label: moduleMeta.label,
         accentClass: moduleMeta.accentClass,
         logoClass: moduleMeta.logoClass,
+        pulseRgb: moduleMeta.pulseRgb,
         href: moduleMeta.hrefBuilder(APP_URL, activeSesi)
       };
     }
@@ -288,14 +353,22 @@
       return html`
         <div ref=${menuRef} className=${`${wrapperClassName} relative isolate z-[999]`}>
           <div className="relative">
-            <a
-              href=${current.href}
-              onClick=${onTriggerClick}
-              className=${`w-12 h-9 ${current.logoClass} nrph-logo-badge rounded-lg flex items-center justify-center cursor-pointer select-none`}
-              title="Klik untuk buka/tutup menu modul"
+            <span
+              className=${`nrph-trigger-wrap ${menuOpen ? 'is-menu-open' : ''}`}
+              style=${{ '--nrph-pulse-rgb': current.pulseRgb || '16, 185, 129' }}
             >
-              <span className="text-white font-black text-xs tracking-wider">nRPH</span>
-            </a>
+              <a
+                href=${current.href}
+                onClick=${onTriggerClick}
+                data-module-menu-trigger="true"
+                aria-expanded=${menuOpen}
+                aria-haspopup="menu"
+                className=${`w-12 h-9 ${current.logoClass} nrph-logo-badge nrph-menu-trigger rounded-lg flex items-center justify-center cursor-pointer select-none`}
+                title="Klik untuk buka/tutup menu modul"
+              >
+                <span className="text-white font-black text-xs tracking-wider">nRPH</span>
+              </a>
+            </span>
 
             <div
               className=${`absolute left-0 top-full mt-2 w-[340px] sm:w-[390px] bg-white border border-gray-200 rounded-xl shadow-xl overflow-hidden z-[1000] transition-all duration-200 ease-out origin-top ${menuOpen ? 'opacity-100 translate-y-0 pointer-events-auto' : 'opacity-0 -translate-y-2 pointer-events-none'}`}

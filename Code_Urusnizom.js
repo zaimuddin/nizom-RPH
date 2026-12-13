@@ -666,7 +666,7 @@ function createSessionAsOwner_(payload) {
 
     // 3. Cipta 8 tab struktur rasmi
     var shTetapan = ss.insertSheet('TetapanSesi');
-    shTetapan.getRange(1, 1, 9, 2).setValues([
+    shTetapan.getRange(1, 1, 10, 2).setValues([
       ['tahun_persekolahan', sesi],
       ['status_sesi', 'aktif'],
       ['hari_cuti_minggu', hariCuti],
@@ -676,6 +676,7 @@ function createSessionAsOwner_(payload) {
       ['id_gdrive_folder_sesi_rph', folderId],
       ['id_gdrive_folder_sesi_salinan', String(p.id_gdrive_folder_sesi_salinan || '').trim()],
       ['id_gcalendar_rph', String(p.id_gcalendar_rph || '').trim()],
+      ['tetapan_tambahan', '{}'],
     ]);
 
     var shGsGuru = ss.insertSheet('SenaraiGSGuru');
@@ -729,8 +730,8 @@ function createSessionAsOwner_(payload) {
     shMurid.appendRow(['tarikh_data', 'aktif', 'nama_murid', 'kelas', 'mykad', 'jantina']);
 
     var shPbd = ss.insertSheet('PBD');
-    shPbd.getRange(1, 1, 1, 12).setValues([
-      ['id', 'emel_guru', 'tarikh', 'mata_pelajaran', 'kelas', 'standard_prestasi', 'TP1', 'TP2', 'TP3', 'TP4', 'TP5', 'TP6'],
+    shPbd.getRange(1, 1, 1, 13).setValues([
+      ['id', 'emel_guru', 'tarikh', 'mata_pelajaran', 'kelas', 'standard_prestasi', 'TP1', 'TP2', 'TP3', 'TP4', 'TP5', 'TP6', 'TD'],
     ]);
 
     var defSheet = ss.getSheetByName('Sheet1');
@@ -1459,6 +1460,9 @@ function scanAndRepairPetaSesiAsOwner_(options) {
           if (entry.f && String(sKv.id_gdrive_folder_sesi_rph || '').trim() !== entry.f) {
             sUpdates.id_gdrive_folder_sesi_rph = entry.f;
           }
+          if (!String(sKv.tetapan_tambahan || '').trim()) {
+            sUpdates.tetapan_tambahan = '{}';
+          }
           if (Object.keys(sUpdates).length > 0) {
             writeKeyValueSheet_(shTetapanSesi, sUpdates);
           }
@@ -1843,8 +1847,8 @@ function ensureTeacherInfrastructure(email, name, sesi) {
       ]);
 
       var pbdSheet = newSs.insertSheet('PBD');
-      pbdSheet.getRange(1, 1, 1, 12).setValues([
-        ['id', 'emel_guru', 'tarikh', 'mata_pelajaran', 'kelas', 'standard_prestasi', 'TP1', 'TP2', 'TP3', 'TP4', 'TP5', 'TP6'],
+      pbdSheet.getRange(1, 1, 1, 13).setValues([
+        ['id', 'emel_guru', 'tarikh', 'mata_pelajaran', 'kelas', 'standard_prestasi', 'TP1', 'TP2', 'TP3', 'TP4', 'TP5', 'TP6', 'TD'],
       ]);
     }
     teacherSheetId = teacherSheetFile.getId();

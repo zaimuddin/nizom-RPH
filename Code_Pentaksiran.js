@@ -139,6 +139,7 @@ function mapPbdRowToObject_(row, rowNumber) {
   var tp4 = parsePbdPipeList_(row[9]);
   var tp5 = parsePbdPipeList_(row[10]);
   var tp6 = parsePbdPipeList_(row[11]);
+  var td = parsePbdPipeList_(row[12]);
 
   var obj = {
     id: id,
@@ -154,6 +155,7 @@ function mapPbdRowToObject_(row, rowNumber) {
     TP4: tp4,
     TP5: tp5,
     TP6: tp6,
+    TD: td,
   };
   obj.summaryToken = buildPbdSummaryToken_(id, obj);
   return obj;
@@ -666,9 +668,21 @@ function apiSavePbdRecord(payloadJson, sesi) {
 
     var finalId = reqId || Utilities.getUuid();
     var tpArrays = {};
+    var assignedLower = {};
     for (var tp = 1; tp <= 6; tp++) {
       var k = 'TP' + tp;
       tpArrays[k] = parsePbdPipeList_(Array.isArray(payload[k]) ? payload[k].join('|') : payload[k]);
+      tpArrays[k].forEach(function (stu) {
+        assignedLower[stu.toLowerCase()] = true;
+      });
+    }
+    var rawTdArr = parsePbdPipeList_(Array.isArray(payload.TD) ? payload.TD.join('|') : payload.TD);
+    var tdArray = rawTdArr.filter(function (stu) {
+      return !assignedLower[stu.toLowerCase()];
+    });
+
+    if (typeof ensurePbdSheetHeaders_ === 'function') {
+      ensurePbdSheetHeaders_(sheet);
     }
 
     var rowData = [
@@ -684,6 +698,7 @@ function apiSavePbdRecord(payloadJson, sesi) {
       escapeSheetValue(joinPbdPipeList_(tpArrays.TP4)),
       escapeSheetValue(joinPbdPipeList_(tpArrays.TP5)),
       escapeSheetValue(joinPbdPipeList_(tpArrays.TP6)),
+      escapeSheetValue(joinPbdPipeList_(tdArray)),
     ];
 
     if (matchedRowNum > 0) {

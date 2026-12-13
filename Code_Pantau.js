@@ -298,7 +298,7 @@ function parsePantauDateToLocalNoon_(dateValue, endOfDay) {
   return parsedDate;
 }
 
-var PANTAU_TEACHERS_CACHE_KEY = 'PANTAU_TEACHERS_LIST_V2';
+var PANTAU_TEACHERS_CACHE_KEY = 'PANTAU_TEACHERS_LIST_V3';
 var PANTAU_ALL_WEEKS_CACHE_KEY = 'PANTAU_ALL_CALENDAR_WEEKS_V2';
 
 function getPantauTeachers_(sesi) {
@@ -334,7 +334,7 @@ function getPantauTeachers_(sesi) {
       .filter(function (em) { return guruByEmail[em].aktif; })
       .map(function (em) {
         var g = guruByEmail[em];
-        return { id: g.id, name: g.name, role: g.role, email: g.email };
+        return { id: g.id, name: g.name, role: g.role, email: g.email, aktif: true };
       });
   } else {
     // Sesi lepas/arkib/lain: gabungkan SenaraiGSGuru + emel dalam RPH & JadualGuru sesi dengan SenaraiGuru tanpa tapis 'aktif'
@@ -376,6 +376,7 @@ function getPantauTeachers_(sesi) {
           name: (g && g.name) ? g.name : em,
           role: (g && g.role) ? g.role : 'Guru',
           email: em,
+          aktif: g ? !!g.aktif : false,
         };
       });
     } else {
@@ -383,7 +384,7 @@ function getPantauTeachers_(sesi) {
         .filter(function (em) { return guruByEmail[em].aktif; })
         .map(function (em) {
           var g = guruByEmail[em];
-          return { id: g.id, name: g.name, role: g.role, email: g.email };
+          return { id: g.id, name: g.name, role: g.role, email: g.email, aktif: true };
         });
     }
   }
@@ -701,6 +702,23 @@ function apiGetPemantauanStatistics(payloadJson, userInfoJson, sesi) {
   );
 }
 
+function apiSavePantauOnTimeSettings(payloadJson, userInfoJson, sesi) {
+  var p = {};
+  try {
+    p = typeof payloadJson === 'string' && payloadJson.trim() ? JSON.parse(payloadJson) : (payloadJson || {});
+  } catch (e) {
+    p = {};
+  }
+  if (sesi && !p.sesi) p.sesi = sesi;
+  return apiRelayOwnerOperation(
+    JSON.stringify({
+      operation: 'SAVE_PANTAU_ONTIME_SETTINGS',
+      payload: p,
+    }),
+    userInfoJson,
+  );
+}
+
 function canViewPantauUser_(userInfo) {
   return !!(userInfo && (userInfo.ia_pengesah_rph || userInfo.ia_pentadbir_sekolah || userInfo.ia_pengurus_nizom || userInfo.ia_pelawat));
 }
@@ -714,7 +732,7 @@ function canVerifyPantauUser_(userInfo) {
 // ============================================================================
 var PANTAU_MANIFEST_PROP_KEY = 'PANTAU_MANIFEST_V3';
 var PANTAU_CARDS_KEY_PREFIX = 'PANTAU_CRD_V3_';
-var PANTAU_STATS_KEY_PREFIX = 'PANTAU_STS_V3_';
+var PANTAU_STATS_KEY_PREFIX = 'PANTAU_STS_V6_';
 var PANTAU_FULL_KEY_PREFIX = 'PANTAU_FUL_V3_';
 var PANTAU_CACHE_TTL_SECONDS = 21600; // 6 jam (maksimum GAS)
 var PANTAU_CARDS_CHUNK_SIZE = 750;     // Bilangan kad per chunk (selamat bawah had 100KB)
@@ -1040,24 +1058,175 @@ function pantauCacheSetCards_(weekValue, version, cardPayload, sesi) {
 function pantauCacheGetStats_(weekValue, sesi) {
   try {
     if (!weekValue) return null;
-    var raw = CacheService.getScriptCache().get(getPantauStatsPrefix_(sesi) + weekValue);
-    return raw ? JSON.parse(raw) : null;
+    var cache = CacheService.getScriptCache();
+    var baseKey = getPantauStatsPrefix_(sesi) + weekValue;
+    var raw = cache.get(baseKey);
+    if (raw) {
+      return JSON.parse(raw);
+    }
+    var metaRaw = cache.get(baseKey + '_META');
+    if (!metaRaw) return null;
+    var meta = JSON.parse(metaRaw);
+    var count = meta && meta.count ? Number(meta.count) : 0;
+    if (count <= 0) return null;
+
+    var keys = [];
+    for (var i = 0; i < count; i++) {
+      keys.push(baseKey + '_C' + i);
+    }
+    var chunksMap = cache.getAll(keys) || {};
+    var combined = '';
+    for (var j = 0; j < count; j++) {
+      var part = chunksMap[baseKey + '_C' + j];
+      if (!part) return null;
+      combined += part;
+    }
+    return combined ? JSON.parse(combined) : null;
   } catch (e) {
     Logger.log('WARNING: pantauCacheGetStats_ error: ' + e.toString());
     return null;
   }
 }
 
-function pantauCacheSetStats_(weekValue, statsByTeacher, sesi) {
+function pantauCacheGetStatsBatch_(weekValues, sesi) {
+  var resultMap = {};
   try {
-    if (!weekValue || !statsByTeacher) return;
-    CacheService.getScriptCache().put(
-      getPantauStatsPrefix_(sesi) + weekValue,
-      JSON.stringify(statsByTeacher),
-      PANTAU_CACHE_TTL_SECONDS
-    );
+    var list = Array.isArray(weekValues) ? weekValues : [];
+    if (list.length === 0) return resultMap;
+    var cache = CacheService.getScriptCache();
+    var prefix = getPantauStatsPrefix_(sesi);
+    var baseKeyByWeek = {};
+    var firstPassKeys = [];
+
+    for (var i = 0; i < list.length; i++) {
+      var wVal = String(list[i] || '').trim();
+      if (!wVal || baseKeyByWeek[wVal]) continue;
+      var bKey = prefix + wVal;
+      baseKeyByWeek[wVal] = bKey;
+      firstPassKeys.push(bKey);
+      firstPassKeys.push(bKey + '_META');
+    }
+
+    if (firstPassKeys.length === 0) return resultMap;
+
+    // CacheService.getAll menerima sehingga ~1000 kunci sekaligus dengan had saiz jumlah respons,
+    // pecahkan kepada kumpulan 40 kunci untuk keselamatan saiz respons ScriptCache.
+    var firstPassValues = {};
+    for (var fi = 0; fi < firstPassKeys.length; fi += 40) {
+      var sliceKeys = firstPassKeys.slice(fi, fi + 40);
+      var fetched = cache.getAll(sliceKeys) || {};
+      Object.keys(fetched).forEach(function (k) {
+        firstPassValues[k] = fetched[k];
+      });
+    }
+
+    var chunkedSpecs = [];
+    var chunkFetchKeys = [];
+    Object.keys(baseKeyByWeek).forEach(function (wVal) {
+      var bKey = baseKeyByWeek[wVal];
+      var rawSingle = firstPassValues[bKey];
+      if (rawSingle) {
+        try {
+          resultMap[wVal] = JSON.parse(rawSingle);
+          return;
+        } catch (pErr) {}
+      }
+      var metaRaw = firstPassValues[bKey + '_META'];
+      if (metaRaw) {
+        try {
+          var meta = JSON.parse(metaRaw);
+          var count = meta && meta.count ? Number(meta.count) : 0;
+          if (count > 0) {
+            chunkedSpecs.push({ wVal: wVal, bKey: bKey, count: count });
+            for (var c = 0; c < count; c++) {
+              chunkFetchKeys.push(bKey + '_C' + c);
+            }
+          }
+        } catch (mErr) {}
+      }
+    });
+
+    if (chunkFetchKeys.length > 0) {
+      var chunkValues = {};
+      for (var ci = 0; ci < chunkFetchKeys.length; ci += 20) {
+        var cSlice = chunkFetchKeys.slice(ci, ci + 20);
+        var cFetched = cache.getAll(cSlice) || {};
+        Object.keys(cFetched).forEach(function (k) {
+          chunkValues[k] = cFetched[k];
+        });
+      }
+
+      chunkedSpecs.forEach(function (spec) {
+        var combined = '';
+        var ok = true;
+        for (var j = 0; j < spec.count; j++) {
+          var part = chunkValues[spec.bKey + '_C' + j];
+          if (!part) {
+            ok = false;
+            break;
+          }
+          combined += part;
+        }
+        if (ok && combined) {
+          try {
+            resultMap[spec.wVal] = JSON.parse(combined);
+          } catch (cjErr) {}
+        }
+      });
+    }
+  } catch (e) {
+    Logger.log('WARNING: pantauCacheGetStatsBatch_ error: ' + e.toString());
+  }
+  return resultMap;
+}
+
+function pantauCacheSetStats_(weekValue, statsPayload, sesi) {
+  try {
+    if (!weekValue || !statsPayload) return;
+    var cache = CacheService.getScriptCache();
+    var baseKey = getPantauStatsPrefix_(sesi) + weekValue;
+    var jsonStr = JSON.stringify(statsPayload);
+    if (jsonStr.length < 85000) {
+      try { cache.remove(baseKey + '_META'); } catch (rErr) {}
+      cache.put(baseKey, jsonStr, PANTAU_CACHE_TTL_SECONDS);
+    } else {
+      var chunkSize = 80000;
+      var count = Math.ceil(jsonStr.length / chunkSize);
+      var batchMap = {};
+      batchMap[baseKey + '_META'] = JSON.stringify({ chunked: true, count: count, totalBytes: jsonStr.length });
+      for (var i = 0; i < count; i++) {
+        batchMap[baseKey + '_C' + i] = jsonStr.substring(i * chunkSize, (i + 1) * chunkSize);
+      }
+      try { cache.remove(baseKey); } catch (rErr2) {}
+      cache.putAll(batchMap, PANTAU_CACHE_TTL_SECONDS);
+    }
   } catch (e) {
     Logger.log('WARNING: pantauCacheSetStats_ error: ' + e.toString());
+  }
+}
+
+function pantauCacheRemoveStats_(weekValue, sesi) {
+  try {
+    if (!weekValue) return;
+    var targetSesi = getPantauSesiCode_(sesi);
+    var baseKey = getPantauStatsPrefix_(targetSesi) + weekValue;
+    var keys = [
+      baseKey,
+      baseKey + '_META',
+      'PANTAU_STS_V5_' + targetSesi + '_' + weekValue,
+      'PANTAU_STS_V5_' + targetSesi + '_' + weekValue + '_META',
+      'PANTAU_STS_V4_' + targetSesi + '_' + weekValue,
+      'PANTAU_STS_V4_' + targetSesi + '_' + weekValue + '_META',
+      'PANTAU_STS_V3_' + targetSesi + '_' + weekValue,
+    ];
+    for (var i = 0; i < 8; i++) {
+      keys.push(baseKey + '_C' + i);
+      keys.push('PANTAU_STS_V5_' + targetSesi + '_' + weekValue + '_C' + i);
+      keys.push('PANTAU_STS_V4_' + targetSesi + '_' + weekValue + '_C' + i);
+    }
+    CacheService.getScriptCache().removeAll(keys);
+  } catch (e) {
+    Logger.log('WARNING: pantauCacheRemoveStats_ error: ' + e.toString());
   }
 }
 
@@ -1084,12 +1253,399 @@ function pantauCacheSetFullContentBatch_(weekValue, batchIdx, data, sesi) {
   }
 }
 
-function buildAndCacheSingleWeekStats_(weekObj, teachers, rawRPH, rawSchedules, sesi) {
+function pantauNormalizeHeading_(text) {
+  return String(text || '')
+    .replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, '')
+    .replace(/[\u0622\u0623\u0625]/g, '\u0627')
+    .replace(/\u0629/g, '\u0647')
+    .replace(/\u0649/g, '\u064A')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+}
+
+function pantauLoadCustomReflectionHeadings_() {
+  var cacheKey = 'PANTAU_REF_CFG_V1';
+  try {
+    var cached = CacheService.getScriptCache().get(cacheKey);
+    if (cached) return JSON.parse(cached);
+  } catch (cErr) {}
+
+  var cfg = { knownForms: [], bySubjectForm: {} };
+  try {
+    var sheetMP = typeof getSheetMataPelajaran === 'function' ? getSheetMataPelajaran() : null;
+    if (sheetMP && sheetMP.getLastRow() > 1) {
+      var rows = sheetMP.getDataRange().getValues().slice(1);
+      var formsSeen = {};
+      rows.forEach(function (row) {
+        var subj = String(row[1] || '').replace(/\s+/g, ' ').trim();
+        var form = String(row[2] || '').replace(/\s+/g, ' ').trim();
+        if (form && !formsSeen[form]) {
+          formsSeen[form] = true;
+          cfg.knownForms.push(form);
+        }
+        var rawJson = String(row[7] || '').trim();
+        if (rawJson && rawJson.charAt(0) === '{') {
+          try {
+            var parsed = JSON.parse(rawJson);
+            var refAdd = (parsed && parsed.perkaraMap && Array.isArray(parsed.perkaraMap.refleksi)) ? parsed.perkaraMap.refleksi : [];
+            var refEx = (parsed && parsed.excludedFromDefault && Array.isArray(parsed.excludedFromDefault.refleksi)) ? parsed.excludedFromDefault.refleksi : [];
+            if (refAdd.length > 0 || refEx.length > 0) {
+              var key = subj.toLowerCase() + '||' + form.toLowerCase();
+              cfg.bySubjectForm[key] = {
+                add: refAdd.map(pantauNormalizeHeading_).filter(Boolean),
+                exclude: refEx.map(pantauNormalizeHeading_).filter(Boolean),
+              };
+            }
+          } catch (jErr) {}
+        }
+      });
+      cfg.knownForms.sort(function (a, b) { return b.length - a.length || a.localeCompare(b); });
+    }
+    CacheService.getScriptCache().put(cacheKey, JSON.stringify(cfg), 3600);
+  } catch (e) {
+    Logger.log('WARNING: pantauLoadCustomReflectionHeadings_ error: ' + e.toString());
+  }
+  return cfg;
+}
+
+function pantauIsReflectionHeading_(rawHeading, subject, form, customCfg) {
+  var norm = pantauNormalizeHeading_(rawHeading);
+  if (!norm) return false;
+
+  if (customCfg && customCfg.bySubjectForm) {
+    var sKey = String(subject || '').replace(/\s+/g, ' ').trim().toLowerCase();
+    var fKey = String(form || '').replace(/\s+/g, ' ').trim().toLowerCase();
+    var entry = customCfg.bySubjectForm[sKey + '||' + fKey] || customCfg.bySubjectForm[sKey + '||'];
+    if (entry) {
+      if (entry.add && entry.add.indexOf(norm) !== -1) return true;
+      if (entry.exclude && entry.exclude.indexOf(norm) !== -1) return false;
+    }
+  }
+
+  return (
+    norm.indexOf('refleksi') !== -1 ||
+    norm.indexOf('reflection') !== -1 ||
+    norm.indexOf('impak') !== -1 ||
+    norm === 'impact' ||
+    norm.indexOf('\u0627\u0644\u062A\u0627\u0645\u0644') !== -1 ||
+    norm.indexOf('\u0627\u0644\u0645\u0644\u0627\u062D\u0638\u0647 \u0627\u0644\u0630\u0627\u062A\u064A\u0647') !== -1 ||
+    norm === '\u0627\u0644\u0645\u0644\u0627\u062D\u0638\u0647' ||
+    norm.indexOf('\u0627\u0644\u062A\u0642\u064A\u064A\u0645 \u0627\u0644\u0630\u0627\u062A\u064A') !== -1 ||
+    norm.indexOf('\u0627\u0644\u0627\u0646\u0639\u0643\u0627\u0633') !== -1 ||
+    norm.indexOf('\u0631\u064A\u0641\u0644\u064A\u06A9\u0633\u064A') !== -1 ||
+    norm.indexOf('\u0631\u064A\u0641\u0644\u064A\u0643\u0633\u064A') !== -1 ||
+    norm.indexOf('\u0627\u064A\u0645\u06A4\u06A9') !== -1 ||
+    norm.indexOf('\u0627\u064A\u0645\u06A4\u0642') !== -1 ||
+    norm === '\u53CD\u601D' ||
+    norm.indexOf('\u6559\u5B66\u53CD\u601D') !== -1 ||
+    norm.indexOf('\u0BAA\u0BB0\u0BBF\u0B9A\u0BC0\u0BB2\u0BA9\u0BC8') !== -1 ||
+    norm.indexOf('\u0B9A\u0BBF\u0BA8\u0BCD\u0BA4\u0BA9\u0BC8') !== -1
+  );
+}
+
+function pantauHasMeaningfulReflection_(mdText, subject, form, customCfg) {
+  var rawMd = String(mdText || '');
+  if (!rawMd.trim()) return false;
+
+  var sections = typeof parseRPHMarkdownSim === 'function' ? parseRPHMarkdownSim(rawMd) : [];
+  if (!Array.isArray(sections) || sections.length === 0) return false;
+
+  var placeholders = {
+    '-': true, '--': true, '---': true, '—': true, '–': true, '.': true, '..': true, '...': true,
+    'n/a': true, 'na': true, 'nil': true, 'none': true, 'null': true,
+    'tiada': true, 'kosong': true, 'tiada refleksi': true, 'tiada catatan': true,
+    '\u0644\u0627 \u064A\u0648\u062C\u062F': true, '\u0644\u0627 \u0634\u064A\u0621': true,
+    '\u65E0': true,
+  };
+
+  for (var i = 0; i < sections.length; i++) {
+    var sec = sections[i];
+    if (!sec || !sec.key) continue;
+    if (!pantauIsReflectionHeading_(sec.key, subject, form, customCfg)) continue;
+
+    var content = String(sec.content || '').trim();
+    if (!content) continue;
+
+    // Jika mengandungi lampiran imej refleksi
+    if (/\[\[IMG:[a-zA-Z0-9_-]{10,}\]\]/.test(content) || /!\[[^\]]*\]\([^)]+\)/.test(content)) {
+      return true;
+    }
+
+    var lines = content.split(/\r?\n/);
+    var validChunks = [];
+    for (var l = 0; l < lines.length; l++) {
+      var ln = String(lines[l] || '')
+        .replace(/^[-•*#>]+\s*/, '')
+        .replace(/[*_`~]/g, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+      if (!ln) continue;
+      var lnLower = ln.toLowerCase();
+      if (placeholders[lnLower]) continue;
+      // Abaikan aksara simbol/tanda baca sahaja dan pastikan >= 3 aksara bermakna
+      var meaningfulOnly = ln.replace(/[\s\-\u2014\u2013_.*•·,.;:!?/\\()[\]{}"'`~]+/g, '');
+      if (meaningfulOnly.length >= 3 && !placeholders[meaningfulOnly.toLowerCase()]) {
+        validChunks.push(meaningfulOnly);
+      }
+    }
+
+    if (validChunks.length > 0) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+function pantauNormalizeClassName_(className) {
+  var clean = String(className || '').replace(/\s+/g, ' ').trim();
+  if (!clean) return 'Tanpa Kelas';
+  if (clean.indexOf(',') !== -1) {
+    var parts = clean.split(',').map(function (p) {
+      return p.replace(/\s+/g, ' ').trim();
+    }).filter(Boolean);
+    if (parts.length > 0) return parts.join(', ');
+  }
+  return clean;
+}
+
+function pantauExtractSingleForm_(singleClass, knownForms, arasKelas) {
+  var clean = String(singleClass || '').replace(/\s+/g, ' ').trim();
+  if (!clean || clean === 'Tanpa Kelas') return 'Lain-lain';
+
+  var lower = clean.toLowerCase();
+  var formsList = Array.isArray(knownForms) ? knownForms : [];
+  for (var i = 0; i < formsList.length; i++) {
+    var f = String(formsList[i] || '').trim();
+    if (!f) continue;
+    var fLow = f.toLowerCase();
+    if (lower === fLow || lower.indexOf(fLow + ' ') === 0 || lower.indexOf(fLow + '-') === 0) {
+      return f;
+    }
+  }
+
+  var prefix = String(arasKelas || 'Tingkatan').trim() || 'Tingkatan';
+  var m = clean.match(/^(?:(?:tingkatan|tahun|form|t|darjah)\s*)?([1-9]\d*)(?:\b|\s|[a-zA-Z])/i);
+  if (m) {
+    var numStr = String(parseInt(m[1], 10));
+    for (var j = 0; j < formsList.length; j++) {
+      var kf = String(formsList[j] || '').trim();
+      var kfNum = kf.match(/(\d+)/);
+      if (kf === numStr || (kfNum && String(parseInt(kfNum[1], 10)) === numStr)) {
+        return kf;
+      }
+    }
+    return prefix + ' ' + numStr;
+  }
+
+  if (/prasekolah|pra[\s-]/i.test(clean)) return 'Prasekolah';
+  if (/ppki|pendidikan khas/i.test(clean)) return 'PPKI';
+  if (/peralihan/i.test(clean)) return 'Peralihan';
+  return 'Lain-lain';
+}
+
+function pantauExtractFormFromClass_(className, knownForms, arasKelas) {
+  var normalized = pantauNormalizeClassName_(className);
+  if (!normalized || normalized === 'Tanpa Kelas') return 'Lain-lain';
+
+  var parts = normalized.split(',').map(function (p) {
+    return p.replace(/\s+/g, ' ').trim();
+  }).filter(Boolean);
+
+  if (parts.length <= 1) {
+    return pantauExtractSingleForm_(parts[0] || normalized, knownForms, arasKelas);
+  }
+
+  // Kelas gabungan (cth: '2 EFEKTIF, 2 BESTARI' atau '2 EFEKTIF, 4 SAINS' atau 'TOPAZ, DELIMA')
+  var uniqueForms = [];
+  var seenForms = {};
+  for (var i = 0; i < parts.length; i++) {
+    var resolved = pantauExtractSingleForm_(parts[i], knownForms, arasKelas);
+    if (!seenForms[resolved]) {
+      seenForms[resolved] = true;
+      uniqueForms.push(resolved);
+    }
+  }
+
+  if (uniqueForms.length === 1 && uniqueForms[0] !== 'Lain-lain') {
+    return uniqueForms[0];
+  }
+  return 'Kelas Gabungan';
+}
+
+function getDefaultPantauOnTimeConfig_() {
+  return {
+    kaedah: 'sebelum_minggu_berikutnya',
+    hari_tambahan: 0,
+  };
+}
+
+function sanitizePantauOnTimeConfig_(raw) {
+  var obj = raw || {};
+  if (typeof obj === 'string' && obj.trim()) {
+    try { obj = JSON.parse(obj); } catch (e) { obj = {}; }
+  }
+  if (obj && obj.ketepatan_masa_rph && typeof obj.ketepatan_masa_rph === 'object') {
+    obj = obj.ketepatan_masa_rph;
+  }
+
+  var allowed = {
+    sebelum_minggu_berikutnya: true,
+    hari_selepas_tarikh_rph: true,
+    sebelum_minggu_semasa: true,
+  };
+  var kaedah = String((obj && obj.kaedah) || '').trim();
+  if (!allowed[kaedah]) kaedah = 'sebelum_minggu_berikutnya';
+
+  var maxDays = kaedah === 'sebelum_minggu_semasa' ? 7 : 14;
+  var hari = parseInt(obj && obj.hari_tambahan, 10);
+  if (isNaN(hari) || hari < 0) hari = 0;
+  if (hari > maxDays) hari = maxDays;
+
+  return {
+    kaedah: kaedah,
+    hari_tambahan: hari,
+  };
+}
+
+function getPantauOnTimeConfigForSesi_(sesi) {
+  var targetSesi = getPantauSesiCode_(sesi);
+  try {
+    var info = typeof getSessionInfo === 'function' ? getSessionInfo(targetSesi) : null;
+    if (!info || info.tetapan_tambahan === undefined) {
+      info = typeof loadSessionInfoFromSheet_ === 'function' ? loadSessionInfoFromSheet_(targetSesi) : info;
+      if (info && typeof __MEM_SESI_INFO__ !== 'undefined') {
+        __MEM_SESI_INFO__[targetSesi] = info;
+      }
+      if (info && typeof robustCacheSet === 'function' && typeof CACHE_KEY_SESI_INFO_PREFIX !== 'undefined') {
+        try { robustCacheSet(CACHE_KEY_SESI_INFO_PREFIX + targetSesi, info, CACHE_TTL_SECONDS); } catch (cErr) {}
+      }
+    }
+    var extra = (info && info.tetapan_tambahan && typeof info.tetapan_tambahan === 'object') ? info.tetapan_tambahan : {};
+    return sanitizePantauOnTimeConfig_(extra.ketepatan_masa_rph);
+  } catch (e) {
+    Logger.log('WARNING: getPantauOnTimeConfigForSesi_ error: ' + e.toString());
+    return getDefaultPantauOnTimeConfig_();
+  }
+}
+
+function savePantauOnTimeSettingsAsOwner_(payload, sesi) {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(30000)) throw new Error('Sistem sibuk. Sila cuba sebentar lagi.');
+  try {
+    var p = typeof payload === 'string' && payload.trim() ? JSON.parse(payload) : (payload || {});
+    var targetSesi = assertSessionWritable_(sesi || p.sesi || getDefaultSesi_());
+    var cleanCfg = sanitizePantauOnTimeConfig_(p);
+
+    var ss = getSessionSpreadsheet_(targetSesi);
+    var shTetapan = ss.getSheetByName('TetapanSesi');
+    if (!shTetapan) {
+      throw new Error('Tabsheet TetapanSesi tidak dijumpai bagi sesi ' + targetSesi);
+    }
+
+    var kv = readKeyValueSheet_(shTetapan).map;
+    var extraObj = {};
+    var rawExtra = String(kv.tetapan_tambahan || '').trim();
+    if (rawExtra && rawExtra.charAt(0) === '{') {
+      try {
+        var parsedExtra = JSON.parse(rawExtra);
+        if (parsedExtra && typeof parsedExtra === 'object' && !Array.isArray(parsedExtra)) {
+          extraObj = parsedExtra;
+        }
+      } catch (parseErr) {}
+    }
+
+    extraObj.ketepatan_masa_rph = cleanCfg;
+    writeKeyValueSheet_(shTetapan, {
+      tetapan_tambahan: JSON.stringify(extraObj),
+    });
+
+    var freshSesiInfo = loadSessionInfoFromSheet_(targetSesi);
+    if (typeof __MEM_SESI_INFO__ !== 'undefined') {
+      __MEM_SESI_INFO__[targetSesi] = freshSesiInfo;
+    }
+    if (typeof robustCacheSet === 'function' && typeof CACHE_KEY_SESI_INFO_PREFIX !== 'undefined') {
+      robustCacheSet(CACHE_KEY_SESI_INFO_PREFIX + targetSesi, freshSesiInfo, CACHE_TTL_SECONDS);
+    }
+
+    return {
+      saved: true,
+      sesi: targetSesi,
+      onTimeConfig: cleanCfg,
+      message: 'Tetapan kaedah ketepatan masa penghantaran RPH berjaya disimpan.',
+    };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function pantauParseTimestampDate_(val) {
+  if (!val) return null;
+  if (val instanceof Date) {
+    if (isNaN(val.getTime())) return null;
+    return { ymd: formatDateYMD(val), ms: val.getTime() };
+  }
+  var str = String(val || '').trim();
+  if (!str) return null;
+  if (/^\d{4}-\d{2}-\d{2}T.*(?:Z|[+-]\d{2}:?\d{2})$/i.test(str)) {
+    var isoDate = new Date(str);
+    if (!isNaN(isoDate.getTime())) {
+      return { ymd: formatDateYMD(isoDate), ms: isoDate.getTime() };
+    }
+  }
+  var localDate = parsePantauDateToLocalNoon_(str, false);
+  if (localDate && !isNaN(localDate.getTime())) {
+    return { ymd: formatDateYMD(localDate), ms: localDate.getTime() };
+  }
+  return null;
+}
+
+function pantauAddDaysToYmd_(ymdStr, deltaDays) {
+  var d = parsePantauDateToLocalNoon_(ymdStr, false);
+  if (!d) return '';
+  d.setDate(d.getDate() + (parseInt(deltaDays, 10) || 0));
+  return formatDateYMD(d);
+}
+
+function pantauEvaluateOnTimeStatus_(tsHantarYmd, rphDateYmd, curFirstSchoolDayYmd, weekEndYmd, nextFirstSchoolDayYmd, onTimeConfig) {
+  if (!tsHantarYmd || !rphDateYmd) return null;
+  var cfg = sanitizePantauOnTimeConfig_(onTimeConfig);
+  var cutoff = rphDateYmd;
+
+  if (cfg.kaedah === 'sebelum_minggu_semasa') {
+    var baseStart = curFirstSchoolDayYmd || rphDateYmd;
+    cutoff = pantauAddDaysToYmd_(baseStart, cfg.hari_tambahan - 1) || rphDateYmd;
+  } else if (cfg.kaedah === 'hari_selepas_tarikh_rph') {
+    cutoff = pantauAddDaysToYmd_(rphDateYmd, cfg.hari_tambahan) || rphDateYmd;
+  } else {
+    // Default: sebelum_minggu_berikutnya (mengikut hari persekolahan pertama minggu persekolahan berikutnya)
+    var baseNext = nextFirstSchoolDayYmd || pantauAddDaysToYmd_(weekEndYmd || rphDateYmd, 1) || rphDateYmd;
+    cutoff = pantauAddDaysToYmd_(baseNext, cfg.hari_tambahan - 1) || rphDateYmd;
+  }
+
+  return tsHantarYmd <= cutoff ? 'onTime' : 'late';
+}
+
+function buildAndCacheSingleWeekStats_(weekObj, teachers, rawRPH, rawSchedules, sesi, contextData) {
   if (!weekObj || !teachers || !rawRPH) return null;
   var weekVal = weekObj.value;
   var start = parsePantauDateToLocalNoon_(weekObj.startDate || weekObj.weekStart, false);
   var end = parsePantauDateToLocalNoon_(weekObj.endDate || weekObj.weekEnd, true);
   if (!start || !end) return null;
+
+  var ctx = contextData || {};
+  var customCfg = ctx.customRefCfg || pantauLoadCustomReflectionHeadings_();
+  var knownForms = Array.isArray(ctx.knownForms) ? ctx.knownForms : (customCfg.knownForms || []);
+  var arasKelas = ctx.arasKelas || 'Tingkatan';
+  var teacherNameByEmail = ctx.teacherNameByEmail || {};
+  var onTimeConfig = sanitizePantauOnTimeConfig_(ctx.onTimeConfig);
+  var onTimeSig = String(ctx.onTimeSig || (onTimeConfig.kaedah + ':' + onTimeConfig.hari_tambahan));
+  var weekTimingMap = ctx.weekTimingByVal || {};
+  var timingObj = weekTimingMap[weekVal] || {};
+  var curFirstSchoolDayYmd = timingObj.curFirstSchoolDayYmd || formatDateYMD(start);
+  var weekEndYmd = timingObj.weekEndYmd || formatDateYMD(end);
+  var nextFirstSchoolDayYmd = timingObj.nextFirstSchoolDayYmd || '';
 
   var weekRange = {
     value: weekVal,
@@ -1098,31 +1654,179 @@ function buildAndCacheSingleWeekStats_(weekObj, teachers, rawRPH, rawSchedules, 
     datesByDayIdx: getWeekDatesByDayIdx_(weekObj)
   };
 
+  var emptyCounter = function () {
+    return {
+      completed: 0,
+      pending: 0,
+      verified: 0,
+      refWritten: 0,
+      refMissing: 0,
+      postponed: 0,
+      hasPbd: 0,
+      onTime: 0,
+      late: 0
+    };
+  };
+
   var statsByTeacher = {};
   teachers.forEach(function (t) {
-    statsByTeacher[t.id] = { completed: 0, pending: 0, verified: 0 };
+    var idKey = String((t && t.id) || '').trim().toLowerCase();
+    if (idKey) {
+      statsByTeacher[idKey] = emptyCounter();
+      if (t.name && !teacherNameByEmail[idKey]) {
+        teacherNameByEmail[idKey] = t.name;
+      }
+    }
   });
+
+  // Kamus indeks kompak untuk tupel analitik silang tapisan
+  var dictTeachers = [];
+  var dictTeachersIdx = {};
+  var dictSubjects = [];
+  var dictSubjectsIdx = {};
+  var dictClasses = [];
+  var dictClassesIdx = {};
+  var dictForms = [];
+  var dictFormsIdx = {};
+
+  var getIdx = function (arr, idxMap, val) {
+    var clean = String(val || '').trim() || 'Tidak Dinyatakan';
+    if (typeof idxMap[clean] !== 'number') {
+      idxMap[clean] = arr.length;
+      arr.push(clean);
+    }
+    return idxMap[clean];
+  };
+
+  var tupleMap = {};
+  var getOrCreateTuple = function (tId, subject, className, form) {
+    var tIdx = getIdx(dictTeachers, dictTeachersIdx, tId);
+    var sIdx = getIdx(dictSubjects, dictSubjectsIdx, subject);
+    var cIdx = getIdx(dictClasses, dictClassesIdx, className);
+    var fIdx = getIdx(dictForms, dictFormsIdx, form);
+    var k = tIdx + '|' + sIdx + '|' + cIdx + '|' + fIdx;
+    if (!tupleMap[k]) {
+      // [tIdx, sIdx, cIdx, fIdx, completed, pending, verified, refWritten, refMissing, postponed, hasPbd, onTime, late]
+      tupleMap[k] = [tIdx, sIdx, cIdx, fIdx, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+    }
+    return tupleMap[k];
+  };
+
+  var verifiersMap = {};
+  var postponeReasonsMap = {};
+  var missingRefList = [];
+  var MAX_MISSING_REF_ITEMS = 2000;
 
   var completionLookup = {};
   rawRPH.forEach(function (row) {
-    var tId = String(row[2] || '');
+    var tId = String(row[2] || '').trim().toLowerCase();
     if (!tId || !statsByTeacher[tId]) return;
     var rDate = parsePantauDateToLocalNoon_(row[3], false);
     if (!rDate || rDate < start || rDate > end) return;
 
-    statsByTeacher[tId].completed += 1;
-    var verified = !!row[12] && !!String(row[13] || '').trim();
-    if (verified) statsByTeacher[tId].verified += 1;
-
     var dateYmd = formatDateYMD(rDate);
-    var subject = String(row[4] || '').trim();
-    var className = String(row[5] || '').trim();
+    var subject = String(row[4] || '').replace(/\s+/g, ' ').trim() || 'Tanpa Subjek';
+    var className = pantauNormalizeClassName_(row[5]);
+    var form = pantauExtractFormFromClass_(className, knownForms, arasKelas);
+    var verified = !!row[12] && !!String(row[13] || '').trim();
+    var verifierEmail = String(row[13] || '').trim().toLowerCase();
+    var penangguhan = String(row[9] || '').replace(/\s+/g, ' ').trim();
+    var catatan = String(row[10] || '').replace(/\s+/g, ' ').trim();
+    var isPostponed = !!penangguhan;
+    var hasCatatan = !!catatan;
+    var isRefExcluded = isPostponed || hasCatatan;
+    var hasPbd = !!String(row[14] || '').trim();
+
+    var tsHantar = pantauParseTimestampDate_(row[11]);
+    var onTimeStatus = pantauEvaluateOnTimeStatus_(
+      tsHantar && tsHantar.ymd ? tsHantar.ymd : '',
+      dateYmd,
+      curFirstSchoolDayYmd,
+      weekEndYmd,
+      nextFirstSchoolDayYmd,
+      onTimeConfig
+    );
+    var isOnTime = onTimeStatus === 'onTime';
+    var isLate = onTimeStatus === 'late';
+
+    var st = statsByTeacher[tId];
+    var tp = getOrCreateTuple(tId, subject, className, form);
+
+    st.completed += 1;
+    tp[4] += 1;
+
+    if (verified) {
+      st.verified += 1;
+      tp[6] += 1;
+      if (verifierEmail) {
+        if (!verifiersMap[verifierEmail]) {
+          verifiersMap[verifierEmail] = {
+            email: verifierEmail,
+            name: teacherNameByEmail[verifierEmail] || verifierEmail,
+            count: 0,
+            totalReviewDays: 0,
+            reviewedWithDate: 0
+          };
+        }
+        verifiersMap[verifierEmail].count += 1;
+        var tsVer = pantauParseTimestampDate_(row[12]);
+        if (tsVer) {
+          var baseMs = tsHantar ? tsHantar.ms : rDate.getTime();
+          var lagDays = Math.max(0, (tsVer.ms - baseMs) / 86400000);
+          if (lagDays <= 180) {
+            verifiersMap[verifierEmail].totalReviewDays += Math.round(lagDays * 100) / 100;
+            verifiersMap[verifierEmail].reviewedWithDate += 1;
+          }
+        }
+      }
+    }
+
+    if (isPostponed) {
+      st.postponed += 1;
+      tp[9] += 1;
+      var reasonLabel = penangguhan.length > 80 ? (penangguhan.slice(0, 77) + '...') : penangguhan;
+      var reasonKey = reasonLabel.toLowerCase();
+      if (!postponeReasonsMap[reasonKey]) {
+        postponeReasonsMap[reasonKey] = { reason: reasonLabel, count: 0, teachers: {} };
+      }
+      postponeReasonsMap[reasonKey].count += 1;
+      postponeReasonsMap[reasonKey].teachers[tId] = true;
+    }
+
+    // Bagi RPH yang mempunyai nilai dalam lajur penangguhan ATAU catatan,
+    // semakan penulisan Refleksi diabaikan daripada pengelasan 'Ada' dan 'Tiada'.
+    if (!isRefExcluded) {
+      var hasRef = pantauHasMeaningfulReflection_(row[8], subject, form, customCfg);
+      if (hasRef) {
+        st.refWritten += 1;
+        tp[7] += 1;
+      } else {
+        st.refMissing += 1;
+        tp[8] += 1;
+        if (missingRefList.length < MAX_MISSING_REF_ITEMS) {
+          missingRefList.push([tp[0], dateYmd, tp[1], tp[2], tp[3]]);
+        }
+      }
+    }
+
+    if (hasPbd) {
+      st.hasPbd += 1;
+      tp[10] += 1;
+    }
+    if (isOnTime) {
+      st.onTime += 1;
+      tp[11] += 1;
+    } else if (isLate) {
+      st.late += 1;
+      tp[12] += 1;
+    }
+
     completionLookup[[tId, weekVal, dateYmd, subject, className].join('||')] = true;
   });
 
   var dayMap = { AHAD: 0, ISNIN: 1, SELASA: 2, RABU: 3, KHAMIS: 4, JUMAAT: 5, SABTU: 6 };
   (rawSchedules || []).forEach(function (row) {
-    var tId = String(row[1] || '').trim();
+    var tId = String(row[1] || '').trim().toLowerCase();
     if (!tId || !statsByTeacher[tId]) return;
 
     var schedStart = parsePantauDateToLocalNoon_(row[3], false);
@@ -1137,16 +1841,53 @@ function buildAndCacheSingleWeekStats_(weekObj, teachers, rawRPH, rawSchedules, 
     if (!dayDate || dayDate < schedStart || dayDate > schedEnd) return;
 
     var dateYmd = formatDateYMD(dayDate);
-    var subject = String(row[6] || '').trim();
-    var className = String(row[7] || '').trim();
+    var subject = String(row[6] || '').replace(/\s+/g, ' ').trim() || 'Tanpa Subjek';
+    var className = pantauNormalizeClassName_(row[7]);
     var key = [tId, weekVal, dateYmd, subject, className].join('||');
     if (!completionLookup[key]) {
       statsByTeacher[tId].pending += 1;
+      var form = pantauExtractFormFromClass_(className, knownForms, arasKelas);
+      var tp = getOrCreateTuple(tId, subject, className, form);
+      tp[5] += 1;
     }
   });
 
-  pantauCacheSetStats_(weekVal, statsByTeacher, sesi);
-  return statsByTeacher;
+  var tuples = Object.keys(tupleMap).map(function (k) { return tupleMap[k]; });
+  var verifiersList = Object.keys(verifiersMap).map(function (vk) {
+    var vObj = verifiersMap[vk];
+    vObj.totalReviewDays = Math.round(vObj.totalReviewDays * 100) / 100;
+    return vObj;
+  }).sort(function (a, b) { return b.count - a.count; });
+
+  var postponeReasonsList = Object.keys(postponeReasonsMap).map(function (rk) {
+    var rObj = postponeReasonsMap[rk];
+    return {
+      reason: rObj.reason,
+      count: rObj.count,
+      teacherCount: Object.keys(rObj.teachers).length
+    };
+  }).sort(function (a, b) { return b.count - a.count; });
+
+  var fullPayload = {
+    v: 6,
+    onTimeSig: onTimeSig,
+    byTeacher: statsByTeacher,
+    analytics: {
+      dict: {
+        teachers: dictTeachers,
+        subjects: dictSubjects,
+        classes: dictClasses,
+        forms: dictForms
+      },
+      tuples: tuples,
+      verifiers: verifiersList,
+      postponeReasons: postponeReasonsList,
+      missingRefList: missingRefList
+    }
+  };
+
+  pantauCacheSetStats_(weekVal, fullPayload, sesi);
+  return fullPayload;
 }
 
 /**
@@ -1250,6 +1991,7 @@ function pantauCacheSyncOnQueueProcessed_(affectedWeeks, sesi) {
       if (manifest && manifest.weeks && manifest.weeks[weekVal]) {
         Logger.log('[PANTAU_REACTIVE_SYNC] Mengemaskini cache minggu terjejas (' + targetSesi + '): ' + weekVal);
         pantauCacheTouchWeekVersion_(weekVal, undefined, targetSesi);
+        pantauCacheRemoveStats_(weekVal, targetSesi);
         buildPemantauanCardsAsOwner_(weekVal, null, false, 0, targetSesi);
       }
     });
@@ -1813,20 +2555,73 @@ function buildPemantauanStatisticsAsOwner_(payloadJson, sesi) {
 
   var targetSesi = getPantauSesiCode_(sesi || payload.sesi);
   var selectedWeekValues = normalizePantauStringArray_(payload.selectedWeeks);
-  var allWeeks = processCalendarWeeks(false, true, targetSesi) || getPantauCalendarWeeks_(targetSesi);
+  var allWeeks = processCalendarWeeks(true, true, targetSesi);
+  if (!Array.isArray(allWeeks) || allWeeks.length === 0) {
+    allWeeks = getPantauCalendarWeeks_(targetSesi);
+  }
 
-  var selectedWeeks = allWeeks.filter(function (w) {
-    return selectedWeekValues.indexOf(String((w && w.value) || '')) !== -1;
+  var exactWeekSet = {};
+  var weekNumSet = {};
+  selectedWeekValues.forEach(function (val) {
+    var s = String(val || '').trim();
+    if (!s) return;
+    exactWeekSet[s] = true;
+    var numMatch = s.match(/(\d+)/);
+    if (numMatch) weekNumSet[String(parseInt(numMatch[1], 10))] = true;
+  });
+
+  var selectedWeeks = (allWeeks || []).filter(function (w) {
+    var wVal = String((w && w.value) || '').trim();
+    var wNum = String(resolvePantauWeekNumber_(w) || '').trim();
+    return Boolean(exactWeekSet[wVal] || (wNum && weekNumSet[wNum]));
   });
 
   var teachers = getPantauTeachers_(targetSesi);
+  var sysInfo = typeof getSystemInfo === 'function' ? (getSystemInfo(true) || {}) : {};
+  var arasKelas = String(sysInfo.aras_kelas || 'Tingkatan').trim() || 'Tingkatan';
+  var onTimeConfig = getPantauOnTimeConfigForSesi_(targetSesi);
+  var onTimeSig = onTimeConfig.kaedah + ':' + onTimeConfig.hari_tambahan;
 
   if (selectedWeeks.length === 0) {
     return {
       sesi: targetSesi,
+      arasKelas: arasKelas,
+      onTimeConfig: onTimeConfig,
       selectedWeeks: [],
       teachers: teachers,
       statsByTeacher: {},
+      weeklyStats: {},
+      weeklyAnalytics: {},
+    };
+  }
+
+  var extractWeekFirstSchoolDayYmd = function (wObj) {
+    if (!wObj) return '';
+    var dList = Array.isArray(wObj.daysInWeek) && wObj.daysInWeek.length > 0
+      ? wObj.daysInWeek
+      : (Array.isArray(wObj.days) ? wObj.days : []);
+    var firstDayRaw = (dList.length > 0 && dList[0] && dList[0].date) ? dList[0].date : (wObj.startDate || wObj.weekStart);
+    var parsed = parsePantauDateToLocalNoon_(firstDayRaw, false);
+    return parsed ? formatDateYMD(parsed) : '';
+  };
+
+  var sortedAllWeeks = (allWeeks || []).slice().sort(function (a, b) {
+    var da = parsePantauDateToLocalNoon_(a && (a.startDate || a.weekStart), false);
+    var db = parsePantauDateToLocalNoon_(b && (b.startDate || b.weekStart), false);
+    if (da && db) return da.getTime() - db.getTime();
+    return Number(resolvePantauWeekNumber_(a) || 0) - Number(resolvePantauWeekNumber_(b) || 0);
+  });
+
+  var weekTimingByVal = {};
+  for (var wi = 0; wi < sortedAllWeeks.length; wi++) {
+    var curW = sortedAllWeeks[wi];
+    if (!curW || !curW.value) continue;
+    var nextW = (wi + 1 < sortedAllWeeks.length) ? sortedAllWeeks[wi + 1] : null;
+    var wEndParsed = parsePantauDateToLocalNoon_(curW.endDate || curW.weekEnd, true);
+    weekTimingByVal[curW.value] = {
+      curFirstSchoolDayYmd: extractWeekFirstSchoolDayYmd(curW),
+      weekEndYmd: wEndParsed ? formatDateYMD(wEndParsed) : '',
+      nextFirstSchoolDayYmd: nextW ? extractWeekFirstSchoolDayYmd(nextW) : '',
     };
   }
 
@@ -1840,29 +2635,50 @@ function buildPemantauanStatisticsAsOwner_(payloadJson, sesi) {
     };
   });
 
-  // 1. Semak cache mingguan terlebih dahulu
-  var cachedWeeklyStats = {};
+  // 1. Semak cache mingguan v6 secara pukal (sepadan dengan onTimeSig semasa)
+  var cachedWeeklyByTeacher = {};
+  var cachedWeeklyAnalytics = {};
   var missingWeeks = [];
+  var batchCachedMap = pantauCacheGetStatsBatch_(
+    selectedWeeks.map(function (w) { return w.value; }),
+    targetSesi
+  );
   selectedWeeks.forEach(function (w) {
-    var cached = pantauCacheGetStats_(w.value, targetSesi);
-    if (cached) {
-      cachedWeeklyStats[w.value] = cached;
+    var cached = batchCachedMap[w.value] || pantauCacheGetStats_(w.value, targetSesi);
+    if (cached && cached.v === 6 && cached.onTimeSig === onTimeSig && cached.byTeacher && cached.analytics) {
+      cachedWeeklyByTeacher[w.value] = cached.byTeacher;
+      cachedWeeklyAnalytics[w.value] = cached.analytics;
     } else {
       missingWeeks.push(w);
     }
   });
 
-  // 2. Jika ada minggu yang tiada dalam cache, hitung hanya untuk minggu yang hilang
+  // 2. Jika ada minggu yang tiada dalam cache atau kaedah ketepatan masa berubah, hitung semula
   if (missingWeeks.length > 0) {
     var sheetRPH = getContainerSheetRPH(targetSesi);
     var rawRPH = sheetRPH ? sheetRPH.getDataRange().getValues().slice(1) : [];
     var sheetJadual = getContainerSheetJadual(targetSesi);
     var rawSchedules = sheetJadual ? sheetJadual.getDataRange().getValues().slice(1) : [];
+    var customRefCfg = pantauLoadCustomReflectionHeadings_();
+    var teacherNameByEmail = {};
+    teachers.forEach(function (t) {
+      if (t && t.id) teacherNameByEmail[String(t.id).trim().toLowerCase()] = t.name || '';
+    });
+    var buildContext = {
+      customRefCfg: customRefCfg,
+      knownForms: customRefCfg.knownForms || [],
+      arasKelas: arasKelas,
+      teacherNameByEmail: teacherNameByEmail,
+      onTimeConfig: onTimeConfig,
+      onTimeSig: onTimeSig,
+      weekTimingByVal: weekTimingByVal,
+    };
 
     missingWeeks.forEach(function (wObj) {
-      var computed = buildAndCacheSingleWeekStats_(wObj, teachers, rawRPH, rawSchedules, targetSesi);
-      if (computed) {
-        cachedWeeklyStats[wObj.value] = computed;
+      var computed = buildAndCacheSingleWeekStats_(wObj, teachers, rawRPH, rawSchedules, targetSesi, buildContext);
+      if (computed && computed.byTeacher) {
+        cachedWeeklyByTeacher[wObj.value] = computed.byTeacher;
+        cachedWeeklyAnalytics[wObj.value] = computed.analytics || null;
       }
     });
   }
@@ -1870,26 +2686,42 @@ function buildPemantauanStatisticsAsOwner_(payloadJson, sesi) {
   // 3. Gabungkan statistik merentasi semua selectedWeeks untuk setiap guru
   var statsByTeacher = {};
   teachers.forEach(function (teacher) {
-    var perWeek = {
-      completed: 0,
-      pending: 0,
-      verified: 0,
-    };
+    var tKey = String((teacher && teacher.id) || '').trim().toLowerCase();
+    var perWeek = {};
     var totalCompleted = 0;
     var totalPending = 0;
     var totalVerified = 0;
+    var totalRefWritten = 0;
+    var totalRefMissing = 0;
+    var totalPostponed = 0;
+    var totalHasPbd = 0;
+    var totalOnTime = 0;
+    var totalLate = 0;
 
     selectedWeeks.forEach(function (weekObj) {
       var wVal = weekObj.value;
-      var wStats = (cachedWeeklyStats[wVal] && cachedWeeklyStats[wVal][teacher.id]) || { completed: 0, pending: 0, verified: 0 };
-      perWeek[wVal] = {
+      var wStats = (cachedWeeklyByTeacher[wVal] && (cachedWeeklyByTeacher[wVal][teacher.id] || cachedWeeklyByTeacher[wVal][tKey])) || {};
+      var rowStat = {
         completed: wStats.completed || 0,
         pending: wStats.pending || 0,
         verified: wStats.verified || 0,
+        refWritten: wStats.refWritten || 0,
+        refMissing: wStats.refMissing || 0,
+        postponed: wStats.postponed || 0,
+        hasPbd: wStats.hasPbd || 0,
+        onTime: wStats.onTime || 0,
+        late: wStats.late || 0,
       };
-      totalCompleted += perWeek[wVal].completed;
-      totalPending += perWeek[wVal].pending;
-      totalVerified += perWeek[wVal].verified;
+      perWeek[wVal] = rowStat;
+      totalCompleted += rowStat.completed;
+      totalPending += rowStat.pending;
+      totalVerified += rowStat.verified;
+      totalRefWritten += rowStat.refWritten;
+      totalRefMissing += rowStat.refMissing;
+      totalPostponed += rowStat.postponed;
+      totalHasPbd += rowStat.hasPbd;
+      totalOnTime += rowStat.onTime;
+      totalLate += rowStat.late;
     });
 
     statsByTeacher[teacher.id] = {
@@ -1898,16 +2730,27 @@ function buildPemantauanStatisticsAsOwner_(payloadJson, sesi) {
         completed: totalCompleted,
         pending: totalPending,
         verified: totalVerified,
+        refWritten: totalRefWritten,
+        refMissing: totalRefMissing,
+        postponed: totalPostponed,
+        hasPbd: totalHasPbd,
+        onTime: totalOnTime,
+        late: totalLate,
       },
     };
   });
 
   return {
     sesi: targetSesi,
+    arasKelas: arasKelas,
+    cacheVersion: 6,
+    onTimeSig: onTimeSig,
+    onTimeConfig: onTimeConfig,
     selectedWeeks: selectedWeekMeta,
     teachers: teachers,
     statsByTeacher: statsByTeacher,
-    weeklyStats: cachedWeeklyStats,
+    weeklyStats: cachedWeeklyByTeacher,
+    weeklyAnalytics: cachedWeeklyAnalytics,
   };
 }
 
@@ -1984,7 +2827,7 @@ function verifyRPHAsOwner_(actorEmail, rphId, shouldVerify, skipBackgroundSync, 
               var wVal = matchedWk.value;
               pantauCacheTouchWeekVersion_(wVal, undefined, targetSesi);
               CacheService.getScriptCache().remove(getPantauCardsPrefix_(targetSesi) + wVal + '_META');
-              CacheService.getScriptCache().remove(getPantauStatsPrefix_(targetSesi) + wVal);
+              pantauCacheRemoveStats_(wVal, targetSesi);
             }
           }
         } catch (cTouchErr) {

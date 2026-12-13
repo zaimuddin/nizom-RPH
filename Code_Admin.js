@@ -1017,6 +1017,11 @@ function validateOwnerRelayAccess_(userInfo, operation) {
         throw new Error('Akses Ditolak. Hanya Pengesah RPH, Pentadbir Sekolah, Pengurus nizom, atau Pelawat dibenarkan.');
       }
       break;
+    case 'SAVE_PANTAU_ONTIME_SETTINGS':
+      if (!userInfo.ia_pentadbir_sekolah && !userInfo.ia_pengurus_nizom) {
+        throw new Error('Akses Ditolak. Hanya Pentadbir Sekolah atau Pengurus nizom dibenarkan mengubah tetapan ketepatan masa penghantaran RPH.');
+      }
+      break;
     case 'VERIFY_RPH':
     case 'BATCH_VERIFY_RPH':
     case 'SYNC_VERIFICATION_TO_PRIVATE_SHEET':
@@ -1057,6 +1062,8 @@ function validateOwnerRelayAccess_(userInfo, operation) {
     case 'PANITIA_GET_RPT':
     case 'PANITIA_SAVE_RPT':
     case 'PANITIA_COPY_RPT':
+    case 'PANITIA_GET_PBD_ANALISIS':
+    case 'PANITIA_GET_RPH_ANALISIS':
     case 'GET_KELAS_MURID_MAP_FOR_PBD':
     case 'GET_KELAS_MURID_DATA':
       break;
@@ -1069,6 +1076,11 @@ function validateOwnerRelayAccess_(userInfo, operation) {
     case 'DELETE_EMPTY_CLASS':
       if (userInfo.ia_pelawat && !(userInfo.ia_pentadbir_sekolah || userInfo.ia_pengurus_nizom)) {
         throw new Error('Akses Ditolak. Akaun pelawat tidak dibenarkan mengubah data murid atau kelas.');
+      }
+      break;
+    case 'PANITIA_SAVE_RPH_ANALISIS_CONFIG':
+      if (userInfo.ia_pelawat && !(userInfo.ia_pentadbir_sekolah || userInfo.ia_pengurus_nizom)) {
+        throw new Error('Akses Ditolak. Akaun pelawat tidak dibenarkan mengubah tetapan analisis panitia.');
       }
       break;
     case 'PANITIA_RENAME_SUBJECT':
@@ -2085,11 +2097,21 @@ function batchVerifyRPHAsOwner_(actorEmail, batchItems, sesi) {
 
       Object.keys(affectedWeekVals).forEach(function (wVal) {
         if (typeof pantauCacheTouchWeekVersion_ === 'function') {
-          pantauCacheTouchWeekVersion_(wVal, targetSesi);
+          pantauCacheTouchWeekVersion_(wVal, undefined, targetSesi);
         }
         var sCache = CacheService.getScriptCache();
         sCache.remove('PANTAU_CRD_V3_' + targetSesi + '_' + wVal + '_META');
-        sCache.remove('PANTAU_STS_V3_' + targetSesi + '_' + wVal);
+        if (typeof pantauCacheRemoveStats_ === 'function') {
+          pantauCacheRemoveStats_(wVal, targetSesi);
+        } else {
+          sCache.remove('PANTAU_STS_V6_' + targetSesi + '_' + wVal);
+          sCache.remove('PANTAU_STS_V6_' + targetSesi + '_' + wVal + '_META');
+          sCache.remove('PANTAU_STS_V5_' + targetSesi + '_' + wVal);
+          sCache.remove('PANTAU_STS_V5_' + targetSesi + '_' + wVal + '_META');
+          sCache.remove('PANTAU_STS_V4_' + targetSesi + '_' + wVal);
+          sCache.remove('PANTAU_STS_V4_' + targetSesi + '_' + wVal + '_META');
+          sCache.remove('PANTAU_STS_V3_' + targetSesi + '_' + wVal);
+        }
       });
     } catch (bCacheErr) {
       Logger.log('WARNING: Batch verify cache update error: ' + bCacheErr.toString());
@@ -3158,7 +3180,13 @@ function dispatchOwnerRelayOperation_(operation, payload, tokenPayload) {
     case 'GET_PEMANTAUAN_STATISTICS':
       return {
         success: true,
-        data: buildPemantauanStatisticsAsOwner_(p),
+        data: buildPemantauanStatisticsAsOwner_(p, sesi),
+        error: null,
+      };
+    case 'SAVE_PANTAU_ONTIME_SETTINGS':
+      return {
+        success: true,
+        data: savePantauOnTimeSettingsAsOwner_(p, sesi),
         error: null,
       };
     case 'VERIFY_RPH':
@@ -3293,6 +3321,12 @@ function dispatchOwnerRelayOperation_(operation, payload, tokenPayload) {
       return { success: true, data: panitiaSaveRptAsOwner_(p, tokenPayload.user), error: null };
     case 'PANITIA_COPY_RPT':
       return { success: true, data: panitiaCopyRptFromSessionAsOwner_(p, tokenPayload.user), error: null };
+    case 'PANITIA_GET_PBD_ANALISIS':
+      return { success: true, data: panitiaGetPbdAnalysisAsOwner_(p, tokenPayload.user), error: null };
+    case 'PANITIA_GET_RPH_ANALISIS':
+      return { success: true, data: panitiaGetRphAnalysisAsOwner_(p, tokenPayload.user), error: null };
+    case 'PANITIA_SAVE_RPH_ANALISIS_CONFIG':
+      return { success: true, data: panitiaSaveRphAnalisisConfigAsOwner_(p, tokenPayload.user), error: null };
     case 'GET_TEACHER_RPH_CONTEXT':
       return { success: true, data: getTeacherRphContextAsOwner_(p, tokenPayload.user), error: null };
     case 'GET_KELAS_MURID_DATA':
