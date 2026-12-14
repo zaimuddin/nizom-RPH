@@ -3010,7 +3010,7 @@
 
     function runGAS(methodName, args, onSuccess, onFailure) {
       if (!window.google || !window.google.script || !window.google.script.run) {
-        onFailure(new Error('google.script.run tidak tersedia (mode local dev).'));
+        onFailure(new Error('Persekitaran Google Apps Script tidak tersedia.'));
         return;
       }
 
@@ -6997,23 +6997,6 @@
           payload.formKey = selectedFormKey;
         }
 
-        if (!window.google || !window.google.script || !window.google.script.run) {
-          setTimeout(() => {
-            setIsCopyingRpt(false);
-            setShowCopyRptModal(false);
-            if (window.Swal) {
-              window.Swal.fire({
-                icon: 'success',
-                title: 'Simulasi Salin RPT',
-                text: `RPT disalin dari sesi ${copySourceSesi} ke ${activeSesi} (Mode Local).`,
-                timer: 2000,
-                showConfirmButton: false,
-              });
-            }
-          }, 300);
-          return;
-        }
-
         runGAS(
           'apiPanitiaCopyRPTFromSession',
           [JSON.stringify(payload)],
@@ -9008,78 +8991,6 @@
           }
         });
 
-        if (!window.google || !window.google.script || !window.google.script.run) {
-          const mockYear = String(new Date().getFullYear());
-          const nextMockYear = String(new Date().getFullYear() + 1);
-          dispatch({
-            type: 'SET_SESSION_META',
-            payload: {
-              activeSesi: mockYear,
-              sesiSemasa: mockYear,
-              senaraiSesi: [mockYear, nextMockYear],
-              sesiMetaMap: { [mockYear]: { status_sesi: 'aktif' }, [nextMockYear]: { status_sesi: 'aktif' } },
-            },
-          });
-          const mockUser = {
-            authorized: true,
-            aktif: true,
-            nama_guru: 'Pengguna Demo',
-            jawatan: 'Guru',
-            tema_ui: 'cerah',
-            id_foto: '',
-          };
-          const mockSubjects = ['Bahasa Melayu', 'Bahasa Arab'];
-          dispatch({ type: 'SET_USER', payload: mockUser });
-          dispatch({ type: 'SET_SUBJECTS', payload: mockSubjects });
-          dispatch({ type: 'SET_INACTIVE_SUBJECTS', payload: [] });
-          dispatch({ type: 'SET_SUBJECTS_LOADED', payload: true });
-          closeLoadingDialog();
-          dispatch({ type: 'SET_LOADING', payload: false });
-
-          const targetSubject = String(ROUTE_PARAMS.subject || '').trim();
-          const targetFormKey = String(ROUTE_PARAMS.formKey || ROUTE_PARAMS.tingkatan || '').trim();
-          const targetTab = String(ROUTE_PARAMS.tab || '').trim().toLowerCase();
-
-          if (targetSubject) {
-            const matchedSubject = mockSubjects.find(
-              (s) => String(s || '').trim().toLowerCase() === targetSubject.toLowerCase()
-            ) || targetSubject;
-
-            dispatch({ type: 'SET_SELECTED_SUBJECT', payload: matchedSubject });
-            if (targetTab === 'rpt' || targetTab === 'analisis_rph' || targetTab === 'analisis_pbd') {
-              setActiveTab(targetTab);
-            } else {
-              setActiveTab('perkara_rph');
-            }
-
-            loadSubjectDetails(matchedSubject, (mappedForms) => {
-              if (targetFormKey && Array.isArray(mappedForms) && mappedForms.length > 0) {
-                const cleanFormTarget = targetFormKey.toLowerCase();
-                const cleanNumeric = cleanFormTarget.replace(/^(tingkatan|form|tahun)\s*/i, '').trim();
-
-                const matchedForm = mappedForms.find((f) => {
-                  const k = String(f.formKey || '').trim().toLowerCase();
-                  const lbl = String(f.formLabel || '').trim().toLowerCase();
-                  return (
-                    k === cleanFormTarget ||
-                    lbl === cleanFormTarget ||
-                    (cleanNumeric && (k === cleanNumeric || lbl.includes(cleanNumeric)))
-                  );
-                }) || mappedForms[0];
-
-                if (matchedForm) {
-                  if (targetTab === 'rpt') {
-                    setRptInitialFormKey(matchedForm.formKey);
-                  } else if (!targetTab || targetTab === 'perkara_rph') {
-                    handleOpenPerkaraModal(matchedForm.formKey, matchedSubject);
-                  }
-                }
-              }
-            });
-          }
-          return;
-        }
-
         runGAS(
           'apiGetUserInfo',
           [INITIAL_SESSION_CONFIG.activeSesi || ''],
@@ -9207,11 +9118,6 @@
       const handleSwitchSession = (targetSesi) => {
         const nextSesi = String(targetSesi || '').trim();
         if (!nextSesi || nextSesi === String(activeSesi || '').trim() || sesiSwitching) return;
-
-        if (!window.google || !window.google.script || !window.google.script.run) {
-          dispatch({ type: 'SET_SESSION_META', payload: { activeSesi: nextSesi } });
-          return;
-        }
 
         dispatch({ type: 'SET_IS_SESI_SWITCHING', payload: true });
         runGAS(

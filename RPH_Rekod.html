@@ -2105,10 +2105,6 @@
           confirmButtonColor: '#dc2626',
           cancelButtonText: 'Batal',
           preConfirmAsync: () => {
-            if (!window.google || !window.google.script) {
-              return Promise.resolve({ success: true, message: 'Berjaya (Mode Local)' });
-            }
-
             return new Promise((resolve, reject) => {
               google.script.run
                 .withSuccessHandler((res) => {
@@ -3664,23 +3660,6 @@
           timer: 2500
         });
 
-        if (!window.google || !window.google.script) {
-          setTimeout(() => {
-            setSyncingWeeks(prev => ({ ...prev, [week.value]: false }));
-            setSyncRequestedWeeks(prev => ({ ...prev, [week.value]: true }));
-            fireOverlaySafeSwal({
-              icon: 'success',
-              title: 'Berjaya Dihantar',
-              text: `Penyelarasan RPH ${weekNum} berjaya dihantar (Mod Local).`,
-              toast: true,
-              position: 'top-end',
-              showConfirmButton: false,
-              timer: 4000
-            });
-          }, 800);
-          return;
-        }
-
         google.script.run
           .withSuccessHandler((res) => {
             setSyncingWeeks(prev => ({ ...prev, [week.value]: false }));
@@ -3824,25 +3803,6 @@
             icon: 'info',
             title: 'Tiada Tindakan',
             text: 'Sila tetapkan jadual atau pilih entri untuk dipadam terlebih dahulu.'
-          });
-          return;
-        }
-
-        if (!window.google || !window.google.script) {
-          // Dev / fallback environment
-          const simulatedIds = stagedList.map(s => s.entryId);
-          setOrphanedEntries(prev => {
-            const next = prev.filter(e => !simulatedIds.includes(e.entryId));
-            setOrphanedCount(next.length);
-            setSelectedOrphanedEntry(next[0] || null);
-            return next;
-          });
-          setProcessedCount(prev => prev + simulatedIds.length);
-          if (typeof setStagedActions === 'function') setStagedActions({});
-          fireOverlaySafeSwal({
-            icon: 'success',
-            title: 'Berjaya (Mode Local)',
-            text: `${simulatedIds.length} entri berjaya diproses secara simulasi.`
           });
           return;
         }
@@ -4597,30 +4557,6 @@
           }
         });
 
-        if (!window.google || !window.google.script) {
-          const yr = String(new Date().getFullYear());
-          const nextYr = String(new Date().getFullYear() + 1);
-          const mockUser = {
-            authorized: true,
-            nama_guru: 'Ustaz Zaim',
-            jawatan: 'Guru Bahasa Arab',
-            emel_guru: 'ustazzaim@moe-dl.edu.my',
-            id_foto: '',
-            active_sesi: yr,
-            sesi_semasa: yr,
-            senarai_sesi: [yr, nextYr],
-            sesi_meta_map: { [yr]: { status_sesi: 'aktif' }, [nextYr]: { status_sesi: 'aktif' } },
-            tetapan_sesi: { status_sesi: 'aktif' },
-          };
-          setUserData(mockUser);
-          sessionDispatch({ type: 'SYNC_USER_DATA', payload: mockUser });
-          setTimeout(() => {
-            closeLoadingDialog();
-            setIsLoading(false);
-          }, 300);
-          return;
-        }
-
         google.script.run
           .withSuccessHandler((user) => {
             if (user && user.authorized) {
@@ -4760,18 +4696,6 @@
       const handleSwitchSession = (targetSesi) => {
         if (!targetSesi || targetSesi === activeSesi || sesiSwitching) return;
         sessionDispatch({ type: 'SET_SESI_SWITCHING', payload: true });
-
-        if (!window.google || !window.google.script) {
-          setTimeout(() => {
-            sessionDispatch({
-              type: 'SESSION_SWITCHED',
-              payload: { sesi: targetSesi, sesiSemasa, sesiMetaMap, tetapanSesi: sesiMetaMap[targetSesi] || { status_sesi: 'aktif' } },
-            });
-            setSyncTimestamps(readSyncTimestampsForSesi(targetSesi));
-            if (SESSION_UTILS.updateUrlSesi) SESSION_UTILS.updateUrlSesi('rekod', targetSesi);
-          }, 250);
-          return;
-        }
 
         google.script.run
           .withSuccessHandler((res) => {
@@ -5615,19 +5539,6 @@
             name: cached.name || expectedDocName
           });
 
-          if (!window.google || !window.google.script) {
-            setTimeout(() => {
-              setProcessingModalData(prev => prev ? {
-                ...prev,
-                status: 'success',
-                url: cached.url,
-                id: cached.id,
-                name: cached.name || expectedDocName
-              } : null);
-            }, 400);
-            return;
-          }
-
           google.script.run
             .withSuccessHandler((res) => {
               if (res && res.exists) {
@@ -5665,29 +5576,6 @@
           sesi: targetSesi,
           name: expectedDocName
         });
-
-        if (!window.google || !window.google.script) {
-          setTimeout(() => {
-            const mockRes = { success: true, url: 'https://docs.google.com/document/d/mock-doc-id', id: 'mock-doc-id', name: expectedDocName };
-            setWithExpiry(cacheKey, mockRes, 3600);
-            setProcessingModalData(prev => {
-              if (!prev) {
-                fireOverlaySafeSwal({
-                  icon: 'success',
-                  title: 'Dokumen Siap Dijana',
-                  text: `Dokumen ${expectedDocName} telah siap di latar belakang.`,
-                  toast: true,
-                  position: 'top-end',
-                  showConfirmButton: false,
-                  timer: 4500
-                });
-                return null;
-              }
-              return { ...prev, status: 'success', url: mockRes.url, id: mockRes.id, name: mockRes.name };
-            });
-          }, 1200);
-          return;
-        }
 
         google.script.run
           .withSuccessHandler((res) => {

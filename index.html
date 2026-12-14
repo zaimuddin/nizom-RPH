@@ -819,52 +819,6 @@
           }
         });
 
-        // Simulasi panggilan server jika dalam development local
-        if (!window.google || !window.google.script) {
-          console.log("Mode Pembangunan: Menggunakan data olok-olok.");
-          setTimeout(() => {
-            const yr = String(new Date().getFullYear());
-            const nextYr = String(new Date().getFullYear() + 1);
-            const mockUser = {
-              authorized: true,
-              aktif: true,
-              nama_guru: 'Ustaz Zaim',
-              jawatan: 'The nizom RPH Dev',
-              sapaan: 'Assalamualaikum',
-              panggilan: 'Ustaz',
-              id_foto: '',
-              nama_sekolah: 'SMK Padang Pak Amat, Pasir Puteh, Kelantan',
-              ia_pengesah_rph: true,
-              ia_pentadbir_sekolah: true,
-              ia_pengurus_nizom: true,
-              ia_pelawat: false,
-              canViewPantau: true,
-              canVerifyPantau: true,
-              active_sesi: yr,
-              sesi_semasa: yr,
-              senarai_sesi: [yr, nextYr],
-              sesi_meta_map: {
-                [yr]: { status_sesi: 'aktif', tarikh_mula_persekolahan: yr + '-01-04', tarikh_akhir_persekolahan: yr + '-12-03' },
-                [nextYr]: { status_sesi: 'aktif', tarikh_mula_persekolahan: nextYr + '-01-03', tarikh_akhir_persekolahan: nextYr + '-12-02' },
-              },
-              tetapan_sesi: { status_sesi: 'aktif', tarikh_mula_persekolahan: yr + '-01-04', tarikh_akhir_persekolahan: yr + '-12-03' },
-              has_teacher_sheet: true,
-            };
-            dispatch({ type: 'SET_USER_DATA', payload: mockUser });
-            dispatch({
-              type: 'SET_DASHBOARD_STATS', payload: {
-                personal: { rphCompleted: 3, rphExpected: 5, completionRate: 60, onTimeRate: 70, verified: 2, streak: 1, score: { total: 55, badge: 'Sederhana', badgeColor: 'blue', nextBadgeTarget: { label: 'Baik', targetScore: 75 } } },
-                trendSummary: { direction: 'up', deltaPct: 8, title: 'Momentum meningkat', subtext: 'Semasa 60% vs purata lalu 52%.' },
-                actionHint: { severity: 'medium', primaryAction: 'Lengkapkan 2 RPH lagi', secondaryAction: 'Sasaran semasa: capai minimum 80% pematuhan.' },
-                achievementCard: { badge: 'Sederhana', total: 55, streak: 1, nextBadge: 'Baik', nextTargetScore: 75, progressPct: 20 }
-              }
-            });
-            closeLoadingDialog();
-            dispatch({ type: 'SET_LOADING', payload: false });
-          }, 500);
-          return;
-        }
-
         // Panggilan Server GAS sebenar
         const initialReqSesi = SERVER_ROUTE_SESI || INITIAL_ACTIVE_SESI || '';
         google.script.run
@@ -918,19 +872,6 @@
       const handleSwitchSession = (targetSesi) => {
         if (!targetSesi || targetSesi === activeSesi || sesiSwitching) return;
         dispatch({ type: 'SET_SESI_SWITCHING', payload: true });
-
-        if (!window.google || !window.google.script) {
-          setTimeout(() => {
-            const meta = sesiMetaMap[targetSesi] || { status_sesi: 'aktif' };
-            dispatch({
-              type: 'SET_SESSION_SWITCHED',
-              payload: { sesi: targetSesi, sesiSemasa, sesiMetaMap, tetapanSesi: meta, hasTeacherSheet: true, mingguTerkini: '1' },
-            });
-            if (SESSION_UTILS.updateUrlSesi) SESSION_UTILS.updateUrlSesi('index', targetSesi);
-            dispatch({ type: 'SET_SESI_SWITCHING', payload: false });
-          }, 250);
-          return;
-        }
 
         google.script.run
           .withSuccessHandler((res) => {

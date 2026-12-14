@@ -1415,99 +1415,53 @@
             setIsLoading(true);
           }
 
-          if (window.google && window.google.script) {
-            google.script.run
-              .withSuccessHandler((res) => {
-                setIsLoading(false);
-                if (res && res.success && Array.isArray(res.schedules)) {
-                  setSchedules(res.schedules);
-                  if (Array.isArray(res.allRphDates)) {
-                    setAllRphDates(res.allRphDates);
-                  }
-                  try {
-                    localStorage.setItem(jadualStorageKey('nRPH_jadualGuru_ringkasan_lengkap', activeSesi), JSON.stringify(res.schedules));
-                    localStorage.setItem(jadualStorageKey('nRPH_jadualGuru_ringkasan', activeSesi), JSON.stringify(res.schedules.map(s => ({
-                      scheduleName: s.scheduleName,
-                      startDate: s.startDate,
-                      endDate: s.endDate,
-                    }))));
-                  } catch (e) {
-                    console.warn('Error saving to localStorage:', e);
-                  }
-
-                  if (res.schedules.length > 0) {
-                    const active = (currentActiveScheduleName && res.schedules.some(s => s.scheduleName === currentActiveScheduleName))
-                      ? currentActiveScheduleName
-                      : res.schedules[0].scheduleName;
-                    setSelectedName(prev => prev || active);
-
-                    setEditedMap(prev => {
-                      const nextMap = { ...prev };
-                      res.schedules.forEach(s => {
-                        if (!nextMap[s.scheduleName]) {
-                          nextMap[s.scheduleName] = {
-                            scheduleName: s.scheduleName,
-                            startDate: s.startDate || '',
-                            endDate: s.endDate || '',
-                            isChanged: false,
-                          };
-                        }
-                      });
-                      return nextMap;
-                    });
-                  }
+          google.script.run
+            .withSuccessHandler((res) => {
+              setIsLoading(false);
+              if (res && res.success && Array.isArray(res.schedules)) {
+                setSchedules(res.schedules);
+                if (Array.isArray(res.allRphDates)) {
+                  setAllRphDates(res.allRphDates);
                 }
-              })
-              .withFailureHandler((err) => {
-                setIsLoading(false);
-                console.error('apiGetSenaraiJadualSummary failed:', err);
-              })
-              .apiGetSenaraiJadualSummary(activeSesi);
-          } else {
-            // Simulasi mod pembangunan tempatan
-            setTimeout(() => {
-              if (!hasCached) {
-                const mockYr = String((activeSesi && (String(activeSesi).match(/\d{4}/) || [])[0]) || new Date().getFullYear());
-                const mockData = [
-                  {
-                    scheduleName: `Jadual Edisi 1 (${mockYr})`,
-                    startDate: `${mockYr}-03-01`,
-                    endDate: `${mockYr}-06-30`,
-                    subjectClassesFormatted: "Matematik (2 Setia), Matematik Tambahan (5 Amanah)",
-                    totalEntries: 18,
-                    dayCount: 5,
-                    days: ["AHAD", "ISNIN", "SELASA", "RABU", "KHAMIS"],
-                    totalRph: 34,
-                    totalRphDays: 15,
-                  },
-                  {
-                    scheduleName: `Jadual Edisi 2 (${mockYr})`,
-                    startDate: `${mockYr}-07-01`,
-                    endDate: `${mockYr}-12-31`,
-                    subjectClassesFormatted: "Matematik (2 Setia), Matematik Tambahan (5 Amanah)",
-                    totalEntries: 20,
-                    dayCount: 5,
-                    days: ["AHAD", "ISNIN", "SELASA", "RABU", "KHAMIS"],
-                    totalRph: 0,
-                    totalRphDays: 0,
-                  },
-                ];
-                setSchedules(mockData);
-                setSelectedName(`Jadual Edisi 1 (${mockYr})`);
-                const initMap = {};
-                mockData.forEach(s => {
-                  initMap[s.scheduleName] = {
+                try {
+                  localStorage.setItem(jadualStorageKey('nRPH_jadualGuru_ringkasan_lengkap', activeSesi), JSON.stringify(res.schedules));
+                  localStorage.setItem(jadualStorageKey('nRPH_jadualGuru_ringkasan', activeSesi), JSON.stringify(res.schedules.map(s => ({
                     scheduleName: s.scheduleName,
                     startDate: s.startDate,
                     endDate: s.endDate,
-                    isChanged: false,
-                  };
-                });
-                setEditedMap(initMap);
+                  }))));
+                } catch (e) {
+                  console.warn('Error saving to localStorage:', e);
+                }
+
+                if (res.schedules.length > 0) {
+                  const active = (currentActiveScheduleName && res.schedules.some(s => s.scheduleName === currentActiveScheduleName))
+                    ? currentActiveScheduleName
+                    : res.schedules[0].scheduleName;
+                  setSelectedName(prev => prev || active);
+
+                  setEditedMap(prev => {
+                    const nextMap = { ...prev };
+                    res.schedules.forEach(s => {
+                      if (!nextMap[s.scheduleName]) {
+                        nextMap[s.scheduleName] = {
+                          scheduleName: s.scheduleName,
+                          startDate: s.startDate || '',
+                          endDate: s.endDate || '',
+                          isChanged: false,
+                        };
+                      }
+                    });
+                    return nextMap;
+                  });
+                }
               }
+            })
+            .withFailureHandler((err) => {
               setIsLoading(false);
-            }, 300);
-          }
+              console.error('apiGetSenaraiJadualSummary failed:', err);
+            })
+            .apiGetSenaraiJadualSummary(activeSesi);
         }, [isOpen, currentActiveScheduleName, activeSesi]);
 
         const handleSelectCard = (sName) => {
@@ -1605,99 +1559,76 @@
             endDate: item.endDate || '',
           }));
 
-          if (window.google && window.google.script) {
-            google.script.run
-              .withSuccessHandler((res) => {
-                setIsUpdating(false);
-                if (res && res.success) {
-                  fireOverlaySafeSwal({
-                    icon: 'success',
-                    title: 'Berjaya Dikemaskini',
-                    text: res.message || 'Semua perubahan jadual berjaya dikemaskini.',
-                    confirmButtonColor: '#10b981',
-                  });
-
-                  const updatedSchedules = schedules.map(s => {
-                    const edit = editedMap[s.scheduleName];
-                    if (edit && edit.isChanged) {
-                      return {
-                        ...s,
-                        scheduleName: edit.scheduleName.trim(),
-                        startDate: edit.startDate,
-                        endDate: edit.endDate,
-                      };
-                    }
-                    return s;
-                  });
-
-                  setSchedules(updatedSchedules);
-                  try {
-                    localStorage.setItem(jadualStorageKey('nRPH_jadualGuru_ringkasan_lengkap', activeSesi), JSON.stringify(updatedSchedules));
-                    localStorage.setItem(jadualStorageKey('nRPH_jadualGuru_ringkasan', activeSesi), JSON.stringify(updatedSchedules.map(s => ({
-                      scheduleName: s.scheduleName,
-                      startDate: s.startDate,
-                      endDate: s.endDate,
-                    }))));
-                  } catch (e) {
-                    console.warn('Error saving to localStorage:', e);
-                  }
-
-                  const resetMap = {};
-                  updatedSchedules.forEach(s => {
-                    resetMap[s.scheduleName] = {
-                      scheduleName: s.scheduleName,
-                      startDate: s.startDate,
-                      endDate: s.endDate,
-                      isChanged: false,
-                    };
-                  });
-                  setEditedMap(resetMap);
-
-                  const activeEdit = editedMap[selectedName];
-                  if (activeEdit && activeEdit.isChanged) {
-                    setSelectedName(activeEdit.scheduleName.trim());
-                  }
-
-                  if (onScheduleMetadataUpdated) {
-                    onScheduleMetadataUpdated(updatedSchedules, payload);
-                  }
-                } else {
-                  fireOverlaySafeSwal({
-                    icon: 'error',
-                    title: 'Ralat Kemaskini',
-                    text: (res && res.message) ? res.message : 'Gagal mengemaskini maklumat jadual.',
-                    confirmButtonColor: '#ef4444',
-                  });
-                }
-              })
-              .withFailureHandler((err) => {
-                setIsUpdating(false);
-                const errMsg = (err && err.message) ? String(err.message) : String(err) || 'Ralat pelayan';
-                fireOverlaySafeSwal({ icon: 'error', title: 'Ralat Kemaskini', text: errMsg });
-              })
-              .apiBatchUpdateJadualMetadata(JSON.stringify(payload), activeSesi);
-          } else {
-            setTimeout(() => {
+          google.script.run
+            .withSuccessHandler((res) => {
               setIsUpdating(false);
-              fireOverlaySafeSwal({ icon: 'success', title: 'Berjaya', text: 'Perubahan disimpan (Simulasi).' });
-              const updatedSchedules = schedules.map(s => {
-                const edit = editedMap[s.scheduleName];
-                if (edit && edit.isChanged) {
-                  return {
-                    ...s,
-                    scheduleName: edit.scheduleName.trim(),
-                    startDate: edit.startDate,
-                    endDate: edit.endDate,
-                  };
+              if (res && res.success) {
+                fireOverlaySafeSwal({
+                  icon: 'success',
+                  title: 'Berjaya Dikemaskini',
+                  text: res.message || 'Semua perubahan jadual berjaya dikemaskini.',
+                  confirmButtonColor: '#10b981',
+                });
+
+                const updatedSchedules = schedules.map(s => {
+                  const edit = editedMap[s.scheduleName];
+                  if (edit && edit.isChanged) {
+                    return {
+                      ...s,
+                      scheduleName: edit.scheduleName.trim(),
+                      startDate: edit.startDate,
+                      endDate: edit.endDate,
+                    };
+                  }
+                  return s;
+                });
+
+                setSchedules(updatedSchedules);
+                try {
+                  localStorage.setItem(jadualStorageKey('nRPH_jadualGuru_ringkasan_lengkap', activeSesi), JSON.stringify(updatedSchedules));
+                  localStorage.setItem(jadualStorageKey('nRPH_jadualGuru_ringkasan', activeSesi), JSON.stringify(updatedSchedules.map(s => ({
+                    scheduleName: s.scheduleName,
+                    startDate: s.startDate,
+                    endDate: s.endDate,
+                  }))));
+                } catch (e) {
+                  console.warn('Error saving to localStorage:', e);
                 }
-                return s;
-              });
-              setSchedules(updatedSchedules);
-              if (onScheduleMetadataUpdated) {
-                onScheduleMetadataUpdated(updatedSchedules, payload);
+
+                const resetMap = {};
+                updatedSchedules.forEach(s => {
+                  resetMap[s.scheduleName] = {
+                    scheduleName: s.scheduleName,
+                    startDate: s.startDate,
+                    endDate: s.endDate,
+                    isChanged: false,
+                  };
+                });
+                setEditedMap(resetMap);
+
+                const activeEdit = editedMap[selectedName];
+                if (activeEdit && activeEdit.isChanged) {
+                  setSelectedName(activeEdit.scheduleName.trim());
+                }
+
+                if (onScheduleMetadataUpdated) {
+                  onScheduleMetadataUpdated(updatedSchedules, payload);
+                }
+              } else {
+                fireOverlaySafeSwal({
+                  icon: 'error',
+                  title: 'Ralat Kemaskini',
+                  text: (res && res.message) ? res.message : 'Gagal mengemaskini maklumat jadual.',
+                  confirmButtonColor: '#ef4444',
+                });
               }
-            }, 500);
-          }
+            })
+            .withFailureHandler((err) => {
+              setIsUpdating(false);
+              const errMsg = (err && err.message) ? String(err.message) : String(err) || 'Ralat pelayan';
+              fireOverlaySafeSwal({ icon: 'error', title: 'Ralat Kemaskini', text: errMsg });
+            })
+            .apiBatchUpdateJadualMetadata(JSON.stringify(payload), activeSesi);
         };
 
         const handleDeleteSchedule = async (sch, rphCount) => {
@@ -1845,49 +1776,40 @@
             }
           };
 
-          if (window.google && window.google.script) {
-            google.script.run
-              .withSuccessHandler((res) => {
-                if (res && res.success) {
-                  finalizeDeletionSuccess(res.message || 'Jadual berjaya dipadam.');
-                  // Background flush ke sheet
-                  try {
-                    google.script.run
-                      .withSuccessHandler(() => { })
-                      .withFailureHandler((e) => console.warn('Flush delete error:', e))
-                      .apiFlushPendingJadualToSheet(activeSesi);
-                  } catch (flErr) { }
-                } else {
-                  setIsDeleting(false);
-                  setDeleteProgressText('');
-                  fireOverlaySafeSwal({
-                    icon: 'error',
-                    title: 'Ralat Pemadaman',
-                    text: (res && res.message) ? res.message : 'Gagal memadamkan jadual.',
-                    confirmButtonColor: '#ef4444',
-                  });
-                }
-              })
-              .withFailureHandler((err) => {
+          google.script.run
+            .withSuccessHandler((res) => {
+              if (res && res.success) {
+                finalizeDeletionSuccess(res.message || 'Jadual berjaya dipadam.');
+                // Background flush ke sheet
+                try {
+                  google.script.run
+                    .withSuccessHandler(() => { })
+                    .withFailureHandler((e) => console.warn('Flush delete error:', e))
+                    .apiFlushPendingJadualToSheet(activeSesi);
+                } catch (flErr) { }
+              } else {
                 setIsDeleting(false);
                 setDeleteProgressText('');
-                const errMsg = (err && err.message) ? String(err.message) : String(err) || 'Ralat pelayan';
                 fireOverlaySafeSwal({
                   icon: 'error',
                   title: 'Ralat Pemadaman',
-                  text: errMsg,
+                  text: (res && res.message) ? res.message : 'Gagal memadamkan jadual.',
                   confirmButtonColor: '#ef4444',
                 });
-              })
-              .apiDeleteScheduleFast(JSON.stringify(payload), activeSesi);
-          } else {
-            // Mod simulasi tempatan
-            setTimeout(() => {
-              finalizeDeletionSuccess(
-                `Jadual "${targetScheduleName}" berjaya dipadam (Simulasi)${deleteAssociatedRph ? ' bersama entri RPH berkaitan' : ''}.`
-              );
-            }, 600);
-          }
+              }
+            })
+            .withFailureHandler((err) => {
+              setIsDeleting(false);
+              setDeleteProgressText('');
+              const errMsg = (err && err.message) ? String(err.message) : String(err) || 'Ralat pelayan';
+              fireOverlaySafeSwal({
+                icon: 'error',
+                title: 'Ralat Pemadaman',
+                text: errMsg,
+                confirmButtonColor: '#ef4444',
+              });
+            })
+            .apiDeleteScheduleFast(JSON.stringify(payload), activeSesi);
         };
 
         const handleOpenSelected = () => {
@@ -3130,103 +3052,83 @@
             }))
           };
 
-          if (window.google && window.google.script) {
-            showImmediateLoading({
-              title: 'Menyimpan Jadual Waktu...',
-              html: `Menyimpan perubahan bagi jadual <br/> "<strong>${scheduleName}</strong>"...`,
-              timeoutMs: 15000,
-              onTimeout: () => {
-                setIsSaving(false);
-              }
-            });
-
-            google.script.run.withSuccessHandler((res) => {
-              closeLoadingDialog();
+          showImmediateLoading({
+            title: 'Menyimpan Jadual Waktu...',
+            html: `Menyimpan perubahan bagi jadual <br/> "<strong>${scheduleName}</strong>"...`,
+            timeoutMs: 15000,
+            onTimeout: () => {
               setIsSaving(false);
-              if (res.success) {
-                fireOverlaySafeSwal({
-                  icon: 'success',
-                  title: 'Berjaya Simpan',
-                  text: res.message || 'Jadual berjaya disimpan.',
-                  confirmButtonColor: '#3b82f6',
-                  timer: 2000,
-                  showConfirmButton: false
-                });
+            }
+          });
 
-                // Update states after successful save
-                setIsExistingSchedule(true);
-                updateInitialSnapshot(dayGroups, scheduleName, startDate, endDate);
-
-                // BACKGROUND FLUSH KE GOOGLE SHEET (Non-blocking)
-                const curSesi = activeSesiRef.current || activeSesi;
-                try {
-                  google.script.run
-                    .withSuccessHandler((flushRes) => {
-                      if (DEBUG_MODE) console.log('Jadual background flush success:', flushRes);
-                    })
-                    .withFailureHandler((flushErr) => {
-                      console.warn('Jadual background flush retry pending:', flushErr);
-                    })
-                    .apiFlushPendingJadualToSheet(curSesi);
-                } catch (flErr) {
-                  console.warn('Jadual flush call error:', flErr);
-                }
-
-                // Batch API to update user info & editability
-                const batchOps = [
-                  { fn: 'apiGetUserInfo', args: [curSesi] },
-                  { fn: 'apiCanEditEndDate', args: [scheduleName, curSesi] }
-                ];
-
-                google.script.run.withSuccessHandler((batchRes) => {
-                  if (batchRes.success && batchRes.results) {
-                    const userInfo = batchRes.results.apiGetUserInfo;
-                    if (userInfo && userInfo.schedulesSummary) {
-                      localStorage.setItem(jadualStorageKey('nRPH_jadualGuru_ringkasan', curSesi), JSON.stringify(userInfo.schedulesSummary));
-                    }
-                    const canEdit = batchRes.results.apiCanEditEndDate;
-                    setCanEditEndDate(canEdit);
-                  }
-                }).apiBatchRequest(JSON.stringify(batchOps));
-              } else {
-                fireOverlaySafeSwal({
-                  icon: 'error',
-                  title: 'Ralat Simpan',
-                  text: res.message,
-                  confirmButtonColor: '#ef4444'
-                });
-              }
-            }).withFailureHandler((err) => {
-              closeLoadingDialog();
-              setIsSaving(false);
-              const errMsg = (err && err.message) ? String(err.message) : String(err) || 'Ralat rangkaian';
-              console.error('apiSimpanJadualFast failed:', errMsg, err);
+          google.script.run.withSuccessHandler((res) => {
+            closeLoadingDialog();
+            setIsSaving(false);
+            if (res.success) {
               fireOverlaySafeSwal({
-                icon: 'error',
-                title: 'Ralat Simpan Jadual',
-                text: errMsg,
-                confirmButtonColor: '#ef4444'
+                icon: 'success',
+                title: 'Berjaya Simpan',
+                text: res.message || 'Jadual berjaya disimpan.',
+                confirmButtonColor: '#3b82f6',
+                timer: 2000,
+                showConfirmButton: false
               });
-            }).apiSimpanJadualFast(JSON.stringify(payload), activeSesiRef.current || activeSesi);
-          } else {
-            showImmediateLoading({
-              title: 'Menyimpan Jadual...',
-              html: 'Mod simulasi tempatan...',
-              timeoutMs: 3000
-            });
-            setTimeout(() => {
-              closeLoadingDialog();
-              fireOverlaySafeSwal({
-                icon: 'info',
-                title: 'Simulasi',
-                text: 'Data disimpan (Local Mode)',
-                confirmButtonColor: '#3b82f6'
-              });
+
+              // Update states after successful save
               setIsExistingSchedule(true);
               updateInitialSnapshot(dayGroups, scheduleName, startDate, endDate);
-              setIsSaving(false);
-            }, 1000);
-          }
+
+              // BACKGROUND FLUSH KE GOOGLE SHEET (Non-blocking)
+              const curSesi = activeSesiRef.current || activeSesi;
+              try {
+                google.script.run
+                  .withSuccessHandler((flushRes) => {
+                    if (DEBUG_MODE) console.log('Jadual background flush success:', flushRes);
+                  })
+                  .withFailureHandler((flushErr) => {
+                    console.warn('Jadual background flush retry pending:', flushErr);
+                  })
+                  .apiFlushPendingJadualToSheet(curSesi);
+              } catch (flErr) {
+                console.warn('Jadual flush call error:', flErr);
+              }
+
+              // Batch API to update user info & editability
+              const batchOps = [
+                { fn: 'apiGetUserInfo', args: [curSesi] },
+                { fn: 'apiCanEditEndDate', args: [scheduleName, curSesi] }
+              ];
+
+              google.script.run.withSuccessHandler((batchRes) => {
+                if (batchRes.success && batchRes.results) {
+                  const userInfo = batchRes.results.apiGetUserInfo;
+                  if (userInfo && userInfo.schedulesSummary) {
+                    localStorage.setItem(jadualStorageKey('nRPH_jadualGuru_ringkasan', curSesi), JSON.stringify(userInfo.schedulesSummary));
+                  }
+                  const canEdit = batchRes.results.apiCanEditEndDate;
+                  setCanEditEndDate(canEdit);
+                }
+              }).apiBatchRequest(JSON.stringify(batchOps));
+            } else {
+              fireOverlaySafeSwal({
+                icon: 'error',
+                title: 'Ralat Simpan',
+                text: res.message,
+                confirmButtonColor: '#ef4444'
+              });
+            }
+          }).withFailureHandler((err) => {
+            closeLoadingDialog();
+            setIsSaving(false);
+            const errMsg = (err && err.message) ? String(err.message) : String(err) || 'Ralat rangkaian';
+            console.error('apiSimpanJadualFast failed:', errMsg, err);
+            fireOverlaySafeSwal({
+              icon: 'error',
+              title: 'Ralat Simpan Jadual',
+              text: errMsg,
+              confirmButtonColor: '#ef4444'
+            });
+          }).apiSimpanJadualFast(JSON.stringify(payload), activeSesiRef.current || activeSesi);
         };
 
         const resetToNewSchedule = () => {
@@ -3325,55 +3227,50 @@
             }))
           };
 
-          if (window.google && window.google.script) {
-            google.script.run.withSuccessHandler((res) => {
-              setIsSaving(false);
-              if (res.success) {
-                Swal.fire({
-                  icon: 'success',
-                  title: 'Berjaya Simpan',
-                  text: 'Jadual disimpan. Membuat jadual baharu...',
-                  confirmButtonColor: '#3b82f6'
-                });
+          google.script.run.withSuccessHandler((res) => {
+            setIsSaving(false);
+            if (res.success) {
+              Swal.fire({
+                icon: 'success',
+                title: 'Berjaya Simpan',
+                text: 'Jadual disimpan. Membuat jadual baharu...',
+                confirmButtonColor: '#3b82f6'
+              });
 
-                const curSesi = activeSesiRef.current || activeSesi;
-                // PHASE 2.1: Direct single call instead of nested
-                google.script.run.withSuccessHandler((user) => {
-                  if (user && user.schedulesSummary) {
-                    localStorage.setItem(jadualStorageKey('nRPH_jadualGuru_ringkasan', curSesi), JSON.stringify(user.schedulesSummary));
-                  }
-                  try {
-                    google.script.run
-                      .withSuccessHandler(() => { })
-                      .withFailureHandler((e) => console.warn('Flush error:', e))
-                      .apiFlushPendingJadualToSheet(curSesi);
-                  } catch (flErr) { }
-                  resetToNewSchedule();
-                }).withFailureHandler((e) => {
-                  console.warn('apiGetUserInfo error:', e);
-                  resetToNewSchedule();
-                }).apiGetUserInfo(curSesi);
-              } else {
-                Swal.fire({
-                  icon: 'error',
-                  title: 'Ralat Simpan',
-                  text: res.message,
-                  confirmButtonColor: '#ef4444'
-                });
-              }
-            }).withFailureHandler((err) => {
-              setIsSaving(false);
+              const curSesi = activeSesiRef.current || activeSesi;
+              // PHASE 2.1: Direct single call instead of nested
+              google.script.run.withSuccessHandler((user) => {
+                if (user && user.schedulesSummary) {
+                  localStorage.setItem(jadualStorageKey('nRPH_jadualGuru_ringkasan', curSesi), JSON.stringify(user.schedulesSummary));
+                }
+                try {
+                  google.script.run
+                    .withSuccessHandler(() => { })
+                    .withFailureHandler((e) => console.warn('Flush error:', e))
+                    .apiFlushPendingJadualToSheet(curSesi);
+                } catch (flErr) { }
+                resetToNewSchedule();
+              }).withFailureHandler((e) => {
+                console.warn('apiGetUserInfo error:', e);
+                resetToNewSchedule();
+              }).apiGetUserInfo(curSesi);
+            } else {
               Swal.fire({
                 icon: 'error',
-                title: 'Ralat Pelayan',
-                text: err.message,
+                title: 'Ralat Simpan',
+                text: res.message,
                 confirmButtonColor: '#ef4444'
               });
-            }).apiSimpanJadualFast(JSON.stringify(payload), activeSesiRef.current || activeSesi);
-          } else {
+            }
+          }).withFailureHandler((err) => {
             setIsSaving(false);
-            resetToNewSchedule();
-          }
+            Swal.fire({
+              icon: 'error',
+              title: 'Ralat Pelayan',
+              text: err.message,
+              confirmButtonColor: '#ef4444'
+            });
+          }).apiSimpanJadualFast(JSON.stringify(payload), activeSesiRef.current || activeSesi);
         };
 
         const handleNewWithoutSave = () => {
@@ -3696,24 +3593,6 @@
 
           sessionDispatch({ type: 'SET_SESI_SWITCHING', payload: true });
 
-          if (!window.google || !window.google.script) {
-            setTimeout(() => {
-              const emptyGroups = JSON.parse(JSON.stringify(DEFAULT_DAY_GROUPS));
-              setDayGroups(emptyGroups);
-              setScheduleName('');
-              setStartDate('');
-              setEndDate('');
-              setIsExistingSchedule(false);
-              updateInitialSnapshot(emptyGroups, '', '', '');
-              sessionDispatch({
-                type: 'SESSION_SWITCHED',
-                payload: { sesi: targetSesi, sesiSemasa, sesiMetaMap, tetapanSesi: sesiMetaMap[targetSesi] || { status_sesi: 'aktif' } },
-              });
-              if (SESSION_UTILS.updateUrlSesi) SESSION_UTILS.updateUrlSesi('jadual', targetSesi);
-            }, 250);
-            return;
-          }
-
           const performSwitch = () => {
             google.script.run
               .withSuccessHandler((res) => {
@@ -3774,37 +3653,6 @@
                   setIsLoading(false);
                 }
               });
-
-              if (!window.google || !window.google.script) {
-                console.log("Mode Pembangunan: Menggunakan data olok-olok.");
-                await new Promise(resolve => setTimeout(resolve, 300));
-                const yr = String(new Date().getFullYear());
-                const nextYr = String(new Date().getFullYear() + 1);
-                const mockUser = {
-                  authorized: true,
-                  nama_guru: 'Ustaz Zaim',
-                  jawatan: 'The Developer',
-                  nama_sekolah: 'SMK Padang Pak Amat, Pasir Puteh, Kelantan',
-                  id_foto: '',
-                  active_sesi: yr,
-                  sesi_semasa: yr,
-                  senarai_sesi: [yr, nextYr],
-                  sesi_meta_map: {
-                    [yr]: { status_sesi: 'aktif', tarikh_mula_persekolahan: yr + '-01-04', tarikh_akhir_persekolahan: yr + '-12-03' },
-                    [nextYr]: { status_sesi: 'aktif', tarikh_mula_persekolahan: nextYr + '-01-03', tarikh_akhir_persekolahan: nextYr + '-12-02' },
-                  },
-                  tetapan_sesi: { status_sesi: 'aktif', tarikh_mula_persekolahan: yr + '-01-04', tarikh_akhir_persekolahan: yr + '-12-03' },
-                  tarikh_mula_persekolahan: yr + '-01-04',
-                  tarikh_akhir_persekolahan: yr + '-12-03',
-                };
-                setUserData(mockUser);
-                sessionDispatch({ type: 'SYNC_USER_DATA', payload: mockUser });
-                closeLoadingDialog();
-                setLoadingStage('complete');
-                setIsLoadingContent(false);
-                setIsLoading(false);
-                return;
-              }
 
               const initialReqSesi = INITIAL_ROUTE_SESI || initialAttrSesi || '';
               // Check for cached schedule summary

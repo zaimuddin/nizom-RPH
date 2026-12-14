@@ -1926,15 +1926,6 @@
           var clean = sanitizeOnTimeConfigClient({ kaedah: kaedah, hari_tambahan: hariTambahan });
           setIsSaving(true);
 
-          if (!global.google || !global.google.script || !global.google.script.run) {
-            setTimeout(function () {
-              setIsSaving(false);
-              if (onSaved) onSaved(clean);
-              onClose();
-            }, 200);
-            return;
-          }
-
           global.google.script.run
             .withSuccessHandler(function (res) {
               setIsSaving(false);

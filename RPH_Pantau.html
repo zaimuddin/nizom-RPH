@@ -4430,10 +4430,6 @@
 
       // *** MOVED INSIDE COMPONENT TO ACCESS userData STATE ***
       const callOwnerRelay = async (operation, payload = {}) => {
-        if (!window.google || !window.google.script) {
-          return { success: true, data: { message: `Dev mode owner relay untuk ${operation}` }, error: null };
-        }
-
         const mergedPayload = {
           ...(payload || {}),
           sesi: (payload && payload.sesi) || activeSesiRef.current || activeSesi || '',
@@ -5053,7 +5049,7 @@
       }, []);
 
       const persistPantauFilterPreferences = (rememberState, subjectSelection, formSelection, teacherSelection, statisticsWeekSelection, sesiOverride) => {
-        if (!window.google || !window.google.script || !userData) {
+        if (!userData) {
           return Promise.resolve({ success: true, data: null, error: null });
         }
 
@@ -5968,17 +5964,6 @@
       const handleSwitchSession = (targetSesi) => {
         if (!targetSesi || targetSesi === activeSesi || sesiSwitching) return;
         sessionDispatch({ type: 'SET_SESI_SWITCHING', payload: true });
-
-        if (!window.google || !window.google.script) {
-          setTimeout(() => {
-            sessionDispatch({
-              type: 'SESSION_SWITCHED',
-              payload: { sesi: targetSesi, sesiSemasa, sesiMetaMap, tetapanSesi: sesiMetaMap[targetSesi] || { status_sesi: 'aktif' } },
-            });
-            if (SESSION_UTILS.updateUrlSesi) SESSION_UTILS.updateUrlSesi('pantau', targetSesi);
-          }, 250);
-          return;
-        }
 
         google.script.run
           .withSuccessHandler((res) => {

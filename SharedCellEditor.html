@@ -2686,40 +2686,30 @@
         };
 
         // Muat naik melalui Google Apps Script google.script.run
-        if (window.google && window.google.script && window.google.script.run) {
-          window.google.script.run
-            .withSuccessHandler((res) => {
-              setIsUploading(false);
-              let result = res;
-              if (typeof res === 'string') {
-                try { result = JSON.parse(res); } catch (e) {}
-              }
-              if (result && result.success === false) {
-                showModalAlert('error', 'Ralat Muat Naik', result.message || 'Gagal memuat naik imej.');
-                return;
-              }
-              const fileId = (result && result.data && result.data.fileId) || (result && result.fileId);
-              if (!fileId) {
-                showModalAlert('error', 'Gagal', (result && result.message) || 'Gagal menyimpan imej.');
-                return;
-              }
-              if (onUploadSuccess) onUploadSuccess({ fileId, dataUrl: finalBase64, targetInfo });
-              if (onClose) onClose();
-            })
-            .withFailureHandler((err) => {
-              setIsUploading(false);
-              showModalAlert('error', 'Ralat Muat Naik', err && err.message ? err.message : String(err));
-            })
-            .apiUploadRphImage(JSON.stringify(payload), effectiveSesi);
-        } else {
-          // Dev Mode Local Mock
-          setTimeout(() => {
+        window.google.script.run
+          .withSuccessHandler((res) => {
             setIsUploading(false);
-            const mockId = `local-img-${Date.now()}-${Math.floor(Math.random() * 100000)}`;
-            if (onUploadSuccess) onUploadSuccess({ fileId: mockId, dataUrl: finalBase64, targetInfo });
+            let result = res;
+            if (typeof res === 'string') {
+              try { result = JSON.parse(res); } catch (e) {}
+            }
+            if (result && result.success === false) {
+              showModalAlert('error', 'Ralat Muat Naik', result.message || 'Gagal memuat naik imej.');
+              return;
+            }
+            const fileId = (result && result.data && result.data.fileId) || (result && result.fileId);
+            if (!fileId) {
+              showModalAlert('error', 'Gagal', (result && result.message) || 'Gagal menyimpan imej.');
+              return;
+            }
+            if (onUploadSuccess) onUploadSuccess({ fileId, dataUrl: finalBase64, targetInfo });
             if (onClose) onClose();
-          }, 800);
-        }
+          })
+          .withFailureHandler((err) => {
+            setIsUploading(false);
+            showModalAlert('error', 'Ralat Muat Naik', err && err.message ? err.message : String(err));
+          })
+          .apiUploadRphImage(JSON.stringify(payload), effectiveSesi);
       };
 
       if (!isOpen) return null;

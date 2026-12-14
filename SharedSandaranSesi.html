@@ -474,26 +474,6 @@
         if (!clean) return;
         rDispatch({ type: 'SET_FILES_LOADING' });
 
-        if (!global.google || !global.google.script) {
-          setTimeout(() => {
-            rDispatch({
-              type: 'SET_FILES_RESULT',
-              files: [
-                {
-                  id: 'mock_backup_1',
-                  name: `2026-12-14-RPH-${sesi}`,
-                  url: '#',
-                  createdAt: '2026-12-14 02:00',
-                  lastUpdated: '2026-12-14 02:00',
-                  isSessionMatch: true,
-                  isPreRestore: false,
-                },
-              ],
-            });
-          }, 250);
-          return;
-        }
-
         try {
           const res = await callOwnerRelay('BACKUP_LIST_FILES', { sesi, folderInput: clean });
           const d = (res && res.data) || {};
@@ -515,29 +495,6 @@
         if (!selectedFileId) return;
         rDispatch({ type: 'SET_FIELD', field: 'inspecting', value: true });
         try {
-          if (!global.google || !global.google.script) {
-            rDispatch({
-              type: 'SET_FIELD',
-              field: 'inspectData',
-              value: {
-                fileId: selectedFileId,
-                fileName: `2026-12-14-RPH-${sesi}`,
-                backupSesiYear: sesi,
-                sesiMatch: true,
-                isValidSessionBackup: true,
-                liveSheetExists: true,
-                tabs: Object.keys(DATA_TAB_META).map(t => ({
-                  tabName: t,
-                  isDataTab: true,
-                  existsInBackup: true,
-                  existsInLive: true,
-                  backupRows: 120,
-                  liveRows: 122,
-                })),
-              },
-            });
-            return;
-          }
           const res = await callOwnerRelay('BACKUP_INSPECT_FILE', { sesi, fileId: selectedFileId });
           rDispatch({ type: 'SET_FIELD', field: 'inspectData', value: (res && res.data) || null });
         } catch (err) {
@@ -679,36 +636,6 @@
       const runPersonalAudit = async () => {
         rDispatch({ type: 'SET_FIELD', field: 'auditingPersonal', value: true });
         rDispatch({ type: 'SET_FIELD', field: 'auditProgressText', value: 'Memulakan semakan Sheet Peribadi guru...' });
-
-        if (!global.google || !global.google.script) {
-          setTimeout(() => {
-            rDispatch({
-              type: 'SET_FIELD',
-              field: 'auditItems',
-              value: [
-                {
-                  email: 'g-test@moe-dl.edu.my',
-                  name: 'AHMAD TESTER',
-                  aktifSistem: true,
-                  inLiveGsGuru: true,
-                  folderExists: true,
-                  sheetExists: true,
-                  hasJadualTab: true,
-                  hasRphTab: true,
-                  hasPbdTab: true,
-                  hasEditorAccess: true,
-                  tabCounts: { JadualGuru: 14, RPH: 48, PBD: 8 },
-                  status: 'SIHAT',
-                  issueSummary: 'Semua struktur dan akses lengkap.',
-                },
-              ],
-            });
-            rDispatch({ type: 'SET_FIELD', field: 'auditDone', value: true });
-            rDispatch({ type: 'SET_FIELD', field: 'auditingPersonal', value: false });
-            rDispatch({ type: 'SET_FIELD', field: 'auditProgressText', value: '' });
-          }, 300);
-          return;
-        }
 
         try {
           let startIndex = 0;
@@ -1405,34 +1332,6 @@
           showBusyLoading('Menyegar Tetapan Sandaran', `Membaca konfigurasi sandaran sesi ${cleanSesi}...`);
         }
 
-        if (!global.google || !global.google.script) {
-          setTimeout(() => {
-            closeLoadingDialog();
-            dispatch({
-              type: 'SET_SERVER_DATA',
-              payload: {
-                sesi: cleanSesi,
-                ownerEmail: 'pemilik-sistem@moe-dl.edu.my',
-                isArchived: Boolean(isArchived),
-                fromMirror: false,
-                sessionHealth: {
-                  exists: true,
-                  trashed: false,
-                  sheetId: 'mock_sheet_id',
-                  sheetName: `RPH-${cleanSesi}`,
-                  sheetUrl: '#',
-                  missingReason: '',
-                },
-                folders: [],
-                config: { ...DEFAULT_CONFIG },
-                activeTriggerInfo: { active: false, count: 0 },
-              },
-            });
-            setShowGuide(true);
-          }, 300);
-          return;
-        }
-
         try {
           const res = await callOwnerRelay('BACKUP_GET_CONFIG', { sesi: cleanSesi });
           closeLoadingDialog();
@@ -1460,23 +1359,6 @@
       const persistConfigToServer = async (nextFolderIds, nextConfig, successToastMsg) => {
         dispatch({ type: 'SET_SAVING', payload: true });
         try {
-          if (!global.google || !global.google.script) {
-            dispatch({
-              type: 'SET_SERVER_DATA',
-              payload: {
-                sesi: selectedAdminSesi,
-                ownerEmail,
-                isArchived,
-                sessionHealth,
-                folders,
-                config: nextConfig,
-                activeTriggerInfo: { active: Boolean(nextConfig.aktif && !isArchived), count: nextConfig.aktif ? 1 : 0 },
-              },
-            });
-            Toast.fire({ icon: 'success', title: successToastMsg || 'Tetapan disimpan (mod setempat).' });
-            return;
-          }
-
           const res = await callOwnerRelay('BACKUP_SAVE_CONFIG', {
             sesi: selectedAdminSesi,
             folderIds: nextFolderIds,
@@ -1537,22 +1419,8 @@
         setValidatingFolder(true);
         setFolderValidationMsg(null);
         try {
-          let checkRes;
-          if (!global.google || !global.google.script) {
-            checkRes = {
-              id: 'mock_folder_' + Date.now(),
-              name: 'Folder Sandaran Contoh',
-              url: DRIVE_FOLDER_URL_PREFIX + 'mock',
-              valid: true,
-              canWrite: true,
-              status: 'EDITOR',
-              ownerEmail,
-              message: 'Sah — Akaun Pemilik mempunyai akses Editor (mod setempat).',
-            };
-          } else {
-            const relayRes = await callOwnerRelay('BACKUP_VALIDATE_FOLDER', { sesi: selectedAdminSesi, folderInput: raw });
-            checkRes = (relayRes && relayRes.data) || {};
-          }
+          const relayRes = await callOwnerRelay('BACKUP_VALIDATE_FOLDER', { sesi: selectedAdminSesi, folderInput: raw });
+          const checkRes = (relayRes && relayRes.data) || {};
 
           if (!checkRes.valid || !checkRes.canWrite) {
             setFolderValidationMsg({ ok: false, text: checkRes.message || 'Folder tidak dapat disahkan sebagai Editor.' });

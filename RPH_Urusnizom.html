@@ -228,9 +228,6 @@
       };
 
       const callOwnerRelay = async (operation, payload = {}) => {
-        if (!window.google || !window.google.script) {
-          return { success: true, data: { message: `Mod pembangunan tempatan untuk ${operation}` }, error: null };
-        }
         const relayResponse = await callGasFunction(
           'apiRelayOwnerOperation',
           JSON.stringify({ operation, payload }),
@@ -1292,18 +1289,6 @@
           setLoading(true);
           if (isRefresh) {
             showBusyLoading('Menyegar Takwim Cuti', `Mengambil senarai cuti sesi ${cleanSesi || '-'} daripada pelayan...`);
-          }
-
-          if (!window.google || !window.google.script) {
-            setTimeout(() => {
-              const mockYr = String(cleanSesi || new Date().getFullYear());
-              setHolidaySets([
-                { id: 1, startDate: `${mockYr}-02-01`, endDate: `${mockYr}-02-02`, desc: 'Tahun Baru Cina', repDate: '' }
-              ]);
-              setLoading(false);
-              closeLoadingDialog();
-            }, 350);
-            return;
           }
 
           google.script.run
@@ -2388,14 +2373,6 @@
             const progressKey = `${operation.type}_${operation.email}`;
             const typeLabel = operation.type === 'jadual' ? 'Jadual' : 'RPH';
             setIsSyncProcessing(true);
-
-            if (!window.google || !window.google.script) {
-              Toast.fire({ icon: 'info', title: `Mod tempatan: Sync ${typeLabel} (${operation.email})` });
-              setSyncProgressMap(prev => ({ ...prev, [progressKey]: false }));
-              setSyncQueue(prev => prev.slice(1));
-              setIsSyncProcessing(false);
-              return;
-            }
 
             const apiMethod = operation.type === 'jadual' ? 'apiManualSyncJadualForTeacher' : 'apiManualSyncRphForTeacher';
             google.script.run
@@ -3852,31 +3829,6 @@
           setLoading(true);
           if (isRefresh) showBusyLoading('Menyegar Tetapan Sistem', 'Mengambil maklumat asas sekolah & sistem terkini...');
 
-          if (!window.google || !window.google.script) {
-            const mockYr = String(new Date().getFullYear());
-            setTimeout(() => {
-              setSettings({
-                nama_sekolah: NAMA_SEKOLAH || 'SMK Mod Pembangunan',
-                emel_sekolah: 'sekolah@moe-dl.edu.my',
-                aras_kelas: 'Tingkatan',
-                id_logo_sekolah: '',
-                senarai_sesi_str: `${mockYr}|${Number(mockYr) + 1}`,
-                sesi_semasa: mockYr,
-                id_gdoc_templat_rph: 'doc_temp_123',
-                id_folder_perkara_rph: 'folder_perkara_123',
-                id_folder_foto_guru: 'folder_foto_123',
-                master_sheet_id: 'sheet_sistem_123',
-                sheet_sistem_url: 'https://docs.google.com/spreadsheets/d/sheet_sistem_123/edit',
-                deployment_id: 'AKfycbDev',
-                webapp_url: 'https://script.google.com/macros/s/AKfycbDev/exec',
-                owner_relay_url: 'https://script.google.com/macros/s/AKfycbRelay/exec',
-              });
-              setLoading(false);
-              closeLoadingDialog();
-            }, 350);
-            return;
-          }
-
           google.script.run
             .withSuccessHandler(response => {
               closeLoadingDialog();
@@ -4337,10 +4289,6 @@
         const loadAISettings = useCallback((isRefresh = false) => {
           setLoading(true);
           if (isRefresh) showBusyLoading('Menyegar Tetapan AI', 'Mengambil konfigurasi Gemini API terkini...');
-          if (!window.google || !window.google.script) {
-            setTimeout(() => { setLoading(false); closeLoadingDialog(); }, 350);
-            return;
-          }
           google.script.run
             .withSuccessHandler(response => {
               closeLoadingDialog();
@@ -4681,37 +4629,6 @@
 
         const refreshSessions = useCallback(async (preferSesi = '', showToast = false) => {
           dispatch({ type: 'SET_SESSIONS_LOADING', payload: true });
-          if (!window.google || !window.google.script) {
-            const yr = String(new Date().getFullYear());
-            const yrNext = String(new Date().getFullYear() + 1);
-            dispatch({
-              type: 'SET_SESSIONS_DATA',
-              payload: {
-                preferSesi,
-                sesiSemasa: yr,
-                senaraiSesi: [yr, yrNext],
-                sessions: [
-                  {
-                    sesi: yr, isDefault: true, tahun_persekolahan: yr, status_sesi: 'aktif',
-                    hari_cuti_minggu: 'Jumaat, Sabtu', tarikh_mula_persekolahan: `${yr}-01-11`,
-                    tarikh_akhir_persekolahan: `${yr}-12-03`, id_gsheet_sesi_rph: 'mock_sheet_1',
-                    id_gdrive_folder_sesi_rph: 'mock_folder_1', teacherInfraCount: 2,
-                    ketepatan_masa_rph: { kaedah: 'sebelum_minggu_berikutnya', hari_tambahan: 0 },
-                    canRenameOrDelete: false, blockReason: 'Mengandungi rekod guru',
-                  },
-                  {
-                    sesi: yrNext, isDefault: false, tahun_persekolahan: yrNext, status_sesi: 'aktif',
-                    hari_cuti_minggu: 'Jumaat, Sabtu', tarikh_mula_persekolahan: `${yrNext}-01-10`,
-                    tarikh_akhir_persekolahan: `${yrNext}-12-02`, id_gsheet_sesi_rph: 'mock_sheet_2',
-                    id_gdrive_folder_sesi_rph: 'mock_folder_2', teacherInfraCount: 0,
-                    ketepatan_masa_rph: { kaedah: 'sebelum_minggu_berikutnya', hari_tambahan: 0 },
-                    canRenameOrDelete: true, blockReason: '',
-                  },
-                ],
-              },
-            });
-            return;
-          }
 
           try {
             const res = await callOwnerRelay('GET_SESI_LIST', {});
@@ -4732,35 +4649,6 @@
           dispatch({ type: 'SET_TEACHERS_LOADING', payload: true });
           if (isRefresh) {
             showBusyLoading('Menyegar Senarai Guru', `Mengambil Direktori Induk Guru dan rekod sesi ${cleanSesi || '-'}...`);
-          }
-
-          if (!window.google || !window.google.script) {
-            setTimeout(() => {
-              const yr = String(new Date().getFullYear());
-              dispatch({
-                type: 'SET_TEACHERS_DATA',
-                payload: {
-                  sesi: cleanSesi,
-                  teachers: [
-                    {
-                      email: 'g-test@moe-dl.edu.my', name: 'AHMAD TESTER', panggilan: 'Ustaz', jawatan: 'Guru', sapaan: 'Assalamualaikum',
-                      aktif: true, tarikh_akhir_aktif: '', ia_pengesah_rph: true, ia_pentadbir_sekolah: false, ia_pengurus_nizom: true, ia_pelawat: false,
-                      gsheet_id: cleanSesi === yr ? 'id_s1' : '', folder_id: cleanSesi === yr ? 'id_f1' : '',
-                      inSession: cleanSesi === yr, tarikh_tamat_sesi: '',
-                      activeSessions: [{ sesi: yr, status_sesi: 'aktif', hasSheet: true, hasFolder: true, complete: true, tarikh_tamat_sesi: '' }],
-                    },
-                    {
-                      email: 'g-new@moe-dl.edu.my', name: 'SITI BARU', panggilan: 'Cikgu', jawatan: 'Guru Akademik', sapaan: 'Hai',
-                      aktif: true, tarikh_akhir_aktif: '', ia_pengesah_rph: false, ia_pentadbir_sekolah: false, ia_pengurus_nizom: false, ia_pelawat: false,
-                      gsheet_id: '', folder_id: '', inSession: false, tarikh_tamat_sesi: '',
-                      activeSessions: [],
-                    },
-                  ],
-                },
-              });
-              closeLoadingDialog();
-            }, 350);
-            return;
           }
 
           google.script.run

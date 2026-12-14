@@ -115,7 +115,7 @@ Semua fail sistem dan data sesi disusun dalam satu folder induk Google Drive (`n
 ### 5.2 Frontend React + HTM (`.html`)
 1. **Tiada JSX** — Gunakan `html\`...\`` daripada `htm.bind(React.createElement)` sahaja.
 2. **Pengurusan State**: Gunakan `useReducer` untuk state domain/sesi; `useState` hanya dibenarkan untuk keadaan UI sementara (modal, dropdown, togol kecil).
-3. **Prasyarat Pembangunan Setempat**: Kekalkan guard `typeof google !== 'undefined' && google.script && google.script.run` supaya halaman tidak ralat jika dibuka secara setempat di luar GAS.
+3. **Tiada Kod Data Olok-Olok (Mock-Up Data) / Mod Luar Talian Bukan GAS**: Dilarang sama sekali menjana, menambah, atau mengekalkan sebarang kod penyediaan data olok-olok (*mock-up data*), simulasi tempatan (`Mode Local`, `Local Mode`, `Mode Pembangunan`, `Simulasi`), atau cabang fallback palsu untuk persekitaran luar talian/bukan Google Apps Script dalam mana-mana fail `.html` atau `.js` codebase `nizom RPH`. Semua aliran frontend mesti terus memanggil pelayan GAS (`google.script.run` atau pembantu RPC GAS seperti `callGasFunction` / `runGAS` yang menolak/gagal secara eksplisit tanpa data olok-olok). Semua semakan & pengujian UI mesti dilakukan secara langsung pada persekitaran GAS (`/dev`) menggunakan `/browser-bridge`.
 4. **Konteks Sesi Konsisten**:
    - Sertakan `activeSesi` dalam semua panggilan RPC, `apiBatchRequest`, `renderBrandMenu`, dan `nRphWeeksCacheUtils`.
    - Gunakan `SessionSwitcher` di sebelah kiri `.user-profile-pill` (kecuali `RPH_Urusnizom.html` yang menggunakan `selectedAdminSesi` pentadbiran).
@@ -137,6 +137,7 @@ Jalankan semakan berikut selepas sebarang suntingan kod:
    - Tiada rujukan kepada tabsheet maklumat sekolah lama, lajur foto lama, peta sheet tunggal lama, atau kunci cache tidak berasaskan namespace sesi dalam fail `.js` / `.html`.
    - Tiada tarikh persekolahan `'2026-` terkod keras (kecuali penanda versi `CACHE_KEY_MIGRATION_VERSION` dalam `Code.js`).
    - Pastikan tiada `getActiveSpreadsheet(` baharu ditambah untuk logik sesi.
+   - Tiada kod data olok-olok (*mock-up data*) atau simulasi persekitaran bukan GAS (`mockUser`, `mockData`, `mockRes`, `mockup_`, `Mode Local`, `Local Mode`, `Mode Pembangunan`, `Mod simulasi`) dalam mana-mana fail `.html`.
 
 ### 6.2 Aliran Deployment GAS & Semakan Langsung (`/browser-bridge`)
 1. **Pilih kaedah push `clasp` mengikut skop perubahan**:

@@ -378,9 +378,6 @@
         };
 
         const callOwnerRelayPentaksiran = async (operation, payload = {}, currentUserData = null) => {
-          if (typeof google === 'undefined' || !google.script || !google.script.run) {
-            return { success: true, data: { message: 'Mod pembangunan tempatan: ' + operation }, error: null };
-          }
           const relayResponse = await callGasPentaksiran(
             'apiRelayOwnerOperation',
             JSON.stringify({ operation, payload }),
@@ -3031,66 +3028,6 @@
             String(activeMeta.status_sesi || 'aktif').trim().toLowerCase() === 'arkib';
 
           const loadBootstrap = (targetSesi) => {
-            const hasGoogle = typeof google !== 'undefined' && google.script && google.script.run;
-            if (!hasGoogle) {
-              const yr = String(new Date().getFullYear());
-              const mockUser = {
-                authorized: true,
-                aktif: true,
-                emel_guru: 'guru@moe-dl.edu.my',
-                nama_guru: 'Cikgu Demo PBD',
-                jawatan: 'Guru Akademik',
-                nama_sekolah: 'SMK Padang Pak Amat',
-                active_sesi: targetSesi || yr,
-                sesi_semasa: yr,
-                senarai_sesi: [yr],
-                sesi_meta_map: { [yr]: { status_sesi: 'aktif' } },
-              };
-              dispatch({ type: 'SET_USER_DATA', payload: mockUser });
-              dispatch({
-                type: 'SET_BOOTSTRAP_DATA',
-                payload: {
-                  sesi: targetSesi || yr,
-                  records: [
-                    {
-                      id: 'mock-pbd-1',
-                      emel_guru: 'guru@moe-dl.edu.my',
-                      tarikh: getTodayYmd(),
-                      mata_pelajaran: 'Sains',
-                      kelas: '1 EFEKTIF',
-                      standard_prestasi: [
-                        { tp: 1, text: 'TP 1: Mengingat kembali fakta asas.' },
-                        { tp: 3, text: 'TP 3: Mengaplikasikan pengetahuan dalam situasi baharu.' },
-                      ],
-                      TP1: ['ALI BIN ABU 110101031234'],
-                      TP2: [],
-                      TP3: ['SITI NURHALIZA BINTI AHMAD 110202035678', 'MUHAMMAD HAKIM BIN ZAKI 110303039012'],
-                      TP4: [],
-                      TP5: [],
-                      TP6: [],
-                    },
-                  ],
-                  pendingSyncIds: ['mock-pbd-1'],
-                  classStudentsMap: {
-                    '1 EFEKTIF': {
-                      nama_kelas: '1 EFEKTIF',
-                      students: [
-                        'ALI BIN ABU 110101031234',
-                        'SITI NURHALIZA BINTI AHMAD 110202035678',
-                        'MUHAMMAD HAKIM BIN ZAKI 110303039012',
-                        'NURUL AIN BINTI RAZAK 110404033456',
-                      ],
-                    },
-                  },
-                  teacherSubjects: ['Sains', 'Matematik'],
-                  teacherClasses: ['1 EFEKTIF', '2 BESTARI'],
-                  weeks: [{ value: 'week-1', label: 'Minggu 1', startDate: `${yr}-01-01`, endDate: `${yr}-12-31` }],
-                  subjectConfig: {},
-                },
-              });
-              return;
-            }
-
             dispatch({ type: 'SET_LOADING', payload: true });
             google.script.run
               .withSuccessHandler((res) => {
@@ -3166,11 +3103,6 @@
 
           const handleSwitchSession = (targetSesi) => {
             if (!targetSesi || targetSesi === activeSesi) return;
-            if (typeof google === 'undefined' || !google.script || !google.script.run) {
-              dispatch({ type: 'SET_SESSION_SWITCHED', payload: { sesi: targetSesi } });
-              loadBootstrap(targetSesi);
-              return;
-            }
 
             dispatch({ type: 'SET_SESI_SWITCHING', payload: true });
             google.script.run
@@ -3420,10 +3352,6 @@
               confirmButtonColor: '#dc2626',
             }).then((res) => {
               if (!res.isConfirmed) return;
-              if (typeof google === 'undefined' || !google.script || !google.script.run) {
-                dispatch({ type: 'DELETE_RECORD', payload: { id: rec.id } });
-                return;
-              }
               google.script.run
                 .withSuccessHandler((apiRes) => {
                   if (apiRes && apiRes.success) {
@@ -3476,13 +3404,6 @@
               payload.mata_pelajaran = syncSubject;
             } else if (syncScope === 'class') {
               payload.kelas = syncClass;
-            }
-
-            if (typeof google === 'undefined' || !google.script || !google.script.run) {
-              setShowSyncModal(false);
-              dispatch({ type: 'SET_PENDING_SYNC_IDS', payload: [] });
-              Swal.fire('Berjaya (Local)', 'Rekod PBD dijadualkan untuk sync.', 'success');
-              return;
             }
 
             dispatch({ type: 'SET_SYNCING', payload: true });

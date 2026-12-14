@@ -4561,8 +4561,7 @@
       const callGeminiAPIRaw = (prompt, functionType, keyOffset = 0) => {
         return new Promise((resolve, reject) => {
           if (!window.google || !window.google.script) {
-            console.warn('Server side Gemini not available in dev mode.');
-            reject('Dev mode');
+            reject(new Error('Persekitaran Google Apps Script tidak tersedia.'));
             return;
           }
           google.script.run
@@ -4585,13 +4584,7 @@
       const callGeminiTranscribeAPIRaw = (base64Audio, audioMimeType, keyOffset = 0) => {
         return new Promise((resolve, reject) => {
           if (!window.google || !window.google.script) {
-            console.warn('Mode Pembangunan: Transkripsi simulasi.');
-            setTimeout(() => {
-              resolve({
-                success: true,
-                text: 'Tajuk pengajaran hari ini ialah pengenalan konsep asas. Standard kandungan 1.1 dan standard pembelajaran 1.1.1. Murid menjalankan aktiviti membaca dan perbincangan secara berkumpulan.',
-              });
-            }, 1200);
+            reject(new Error('Persekitaran Google Apps Script tidak tersedia.'));
             return;
           }
 
@@ -5497,20 +5490,6 @@
           try {
             const dataUrl = await readFileAsBase64(file);
 
-            if (typeof google === 'undefined' || !google.script || !google.script.run) {
-              // Mod pembangunan setempat (olok-olok)
-              const mockId = `mock_${kind}_${Date.now()}_1234567890`;
-              const mockObj = {
-                id: mockId,
-                name: file.name,
-                url: `https://drive.google.com/file/d/${mockId}/view`,
-              };
-              if (kind === 'doc') setDocFile(mockObj);
-              else setImgFile(mockObj);
-              setUploadingKind('');
-              return;
-            }
-
             const payload = {
               kind,
               fileName: file.name,
@@ -5551,13 +5530,6 @@
 
           setValidationError('');
           setDeletingKind(kind);
-
-          if (typeof google === 'undefined' || !google.script || !google.script.run) {
-            if (kind === 'doc') setDocFile(null);
-            else setImgFile(null);
-            setDeletingKind('');
-            return;
-          }
 
           google.script.run
             .withSuccessHandler(res => {
@@ -7244,12 +7216,6 @@
                 didOpen: () => Swal.showLoading(),
               });
 
-              if (!window.google || !window.google.script) {
-                Swal.close();
-                if (typeof onSavedCallback === 'function') onSavedCallback(newUrl);
-                return;
-              }
-
               google.script.run
                 .withSuccessHandler(saveRes => {
                   if (saveRes && saveRes.success) {
@@ -7405,14 +7371,6 @@
         const handleLaunchExternalRecorder = () => {
           if (isProcessing) return;
           cleanupMedia();
-
-          if (!window.google || !window.google.script) {
-            console.warn('Dev mode: External recorder');
-            promptConfigureRecorderUrl('https://script.google.com/macros/s/DEMO/exec', url => {
-              openExternalRecorderSession(url);
-            });
-            return;
-          }
 
           fireOverlaySafeSwal({
             title: 'Menyemak Konfigurasi Perakam...',
@@ -8059,12 +8017,6 @@
                 setIsLoading(false);
                 return;
               }
-            }
-
-            if (typeof google === 'undefined' || !google.script || !google.script.run) {
-              setIsLoading(false);
-              setErrorMsg('Mod pratonton setempat: data RPT hanya dimuatkan apabila dibuka dalam Google Apps Script.');
-              return;
             }
 
             setIsLoading(true);
@@ -8947,136 +8899,6 @@
 
         // --- FETCH USER DATA & RPH CONTEXT (Kekal Sama) ---
         useEffect(() => {
-          if (!window.google || !window.google.script) {
-            console.log('Mode Pembangunan: Menggunakan data olok-olok.');
-            setTimeout(() => {
-              const mockYear = String(new Date().getFullYear());
-              const nextMockYear = String(new Date().getFullYear() + 1);
-              dispatch({
-                type: 'SET_SESSION_META',
-                payload: {
-                  activeSesi: mockYear,
-                  sesiSemasa: mockYear,
-                  senaraiSesi: [mockYear, nextMockYear],
-                  sesiMetaMap: { [mockYear]: { status_sesi: 'aktif' }, [nextMockYear]: { status_sesi: 'aktif' } },
-                },
-              });
-              // Mock User
-              dispatch({
-                type: 'SET_USER_DATA',
-                payload: {
-                  authorized: true,
-                  nama_guru: 'Ustaz Zaim',
-                  jawatan: 'Guru Pakar',
-                  nama_sekolah: 'SMK Padang Pak Amat, Pasir Puteh, Kelantan',
-                  id_foto: '',
-                },
-              });
-
-              // Mock Weeks (KalendarCuti)
-              const mockup_weeks = [
-                {
-                  label: `M1: 11-Jan-${mockYear} > 15-Jan-${mockYear}`,
-                  value: 'week-1',
-                  startDate: `${mockYear}-01-11`,
-                  endDate: `${mockYear}-01-15`,
-                },
-                {
-                  label: `M2: 18-Jan-${mockYear} > 22-Jan-${mockYear}`,
-                  value: 'week-2',
-                  startDate: `${mockYear}-01-18`,
-                  endDate: `${mockYear}-01-22`,
-                },
-              ];
-              dispatch({ type: 'SET_WEEKS', payload: mockup_weeks });
-              dispatch({ type: 'SET_SELECTED_WEEK', payload: 'week-1' });
-
-              // Mock Schedule (JadualGuru)
-              const mockup_schedules = [
-                {
-                  id: 'jadual-1',
-                  name: 'Jadual Edisi 1',
-                  day: 'AHAD',
-                  subject: 'Bahasa Arab',
-                  className: '1 Al-Farabi',
-                  time: '1, 2',
-                },
-                {
-                  id: 'jadual-1',
-                  name: 'Jadual Edisi 1',
-                  day: 'ISNIN',
-                  subject: 'Bahasa Arab',
-                  className: '1 Al-Farabi',
-                  time: '3, 4',
-                },
-                {
-                  id: 'jadual-2',
-                  name: 'Jadual Edisi 1',
-                  day: 'ISNIN',
-                  subject: 'Bahasa Melayu',
-                  className: '2 Al-Ghazali',
-                  time: '7, 8',
-                },
-              ];
-
-              const mockColorMaps = buildRoundRobinColorMaps(mockup_schedules);
-
-              const opts = [
-                {
-                  id: 'cls-1',
-                  subject: 'Bahasa Arab',
-                  class: '1 Al-Farabi',
-                  edition: 'Jadual Edisi 1',
-                  startDate: `${mockYear}-01-04`,
-                  endDate: `${mockYear}-12-31`,
-                  colorSub: mockColorMaps.subjectColorMap['Bahasa Arab'] || 'indigo',
-                  colorCls: mockColorMaps.classColorMap['1 Al-Farabi'] || 'purple',
-                },
-                {
-                  id: 'cls-2',
-                  subject: 'Bahasa Melayu',
-                  class: '2 Al-Ghazali',
-                  edition: 'Jadual Edisi 1',
-                  startDate: `${mockYear}-01-04`,
-                  endDate: `${mockYear}-12-31`,
-                  colorSub: mockColorMaps.subjectColorMap['Bahasa Melayu'] || 'amber',
-                  colorCls: mockColorMaps.classColorMap['2 Al-Ghazali'] || 'rose',
-                },
-              ];
-              dispatch({ type: 'SET_CLASS_OPTIONS', payload: opts });
-              dispatch({ type: 'SET_SELECTED_CLASS_ID', payload: 'cls-1' });
-
-              // Mock MataPelajaran Config
-              const mockMap = {
-                'Bahasa Arab_1': {
-                  bahasa: 'Bahasa Arab',
-                  perkara: [
-                    'الوحدة',
-                    'المهارات اللغوية',
-                    'الوحدات اللغوية',
-                    'مِعيار المُحتَوى',
-                    'مِعيار التعلّم',
-                    'مِعيار الأداء',
-                    'استراتيجيّات التدريس والتعلّم',
-                    'الأنشطة',
-                    'المُلاحَظَة الذَاتِيّة',
-                  ],
-                },
-              };
-              dispatch({ type: 'SET_MATA_PELAJARAN_DATA', payload: mockMap });
-
-              const mockReplacement = [];
-
-              loadRPHForView('week-1', 'cls-1', mockup_schedules, [], mockup_weeks, opts, mockReplacement, mockMap);
-
-              // Delay hiding loading overlay to ensure React render completes
-              setTimeout(() => {
-                dispatch({ type: 'SET_LOADING', payload: false });
-              }, 300);
-            }, 500);
-            return;
-          }
-
           // DIKEMASKINI: Init Data dengan LocalStorage Check untuk Weeks & Config serta SweetAlert2 Loading
           dispatch({ type: 'SET_LOADING_STAGE', payload: 'initial' });
           showImmediateLoading({
@@ -9496,10 +9318,7 @@
 
           Swal.fire({
             title: 'Berjaya',
-            text:
-              window.google && window.google.script
-                ? 'Imej butiran RPH berjaya dikemaskini.'
-                : 'Imej butiran RPH dikemaskini (Mode Local).',
+            text: 'Imej butiran RPH berjaya dikemaskini.',
             icon: 'success',
             timer: 1200,
             showConfirmButton: false,
@@ -11268,31 +11087,6 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
               const confirmDelete = () => {
                 dispatch({ type: 'SET_IS_SAVING', payload: true });
                 const payloadEntry = { id: col.rphId, isDelete: true };
-                if (!window.google || !window.google.script) {
-                  setTimeout(() => dispatch({ type: 'SET_IS_SAVING', payload: false }), 500);
-                  Swal.fire({
-                    icon: 'success',
-                    title: 'Berjaya',
-                    text: 'Data dipadam (Mode Local).',
-                    toast: true,
-                    position: 'top-end',
-                    showConfirmButton: false,
-                    timer: 3000,
-                  });
-                  const newCols = [...dayColumns];
-                  newCols[colIndex].rphId = null; // Clear ID locally
-                  dispatch({ type: 'SET_DAY_COLUMNS', payload: newCols });
-                  dispatch({ type: 'CLEAR_UNSAVED_CHANGE', payload: colIndex });
-                  broadcastSlotUpdate({
-                    type: 'RPH_SLOT_DELETED',
-                    entryId: col.rphId,
-                    id_jadual: col.schedId,
-                    date: col.fullDate,
-                    weekValue: selectedWeek,
-                    isDelete: true,
-                  });
-                  return;
-                }
                 google.script.run
                   .withSuccessHandler(res => {
                     // Clear loading first
@@ -11374,22 +11168,6 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
                   preConfirmAsync: async () => {
                     return new Promise((resolve, reject) => {
                       const payloadEntry = { id: col.rphId, isDelete: true };
-                      if (!window.google || !window.google.script) {
-                        const deletedId = col.rphId;
-                        dispatch({ type: 'PATCH_DAY_COLUMN', payload: { index: colIndex, patch: { rphId: null } } });
-                        dispatch({ type: 'UPSERT_RPH_DATA_ENTRIES', payload: [{ id: deletedId, isDelete: true }] });
-                        dispatch({ type: 'CLEAR_UNSAVED_CHANGE', payload: colIndex });
-                        broadcastSlotUpdate({
-                          type: 'RPH_SLOT_DELETED',
-                          entryId: deletedId,
-                          id_jadual: col.schedId,
-                          date: col.fullDate,
-                          weekValue: selectedWeek,
-                          isDelete: true,
-                        });
-                        resolve(true);
-                        return;
-                      }
                       google.script.run
                         .withSuccessHandler(res => {
                           if (res && res.success === false) {
@@ -11492,51 +11270,6 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
             catatan: col.catatan || '',
             pbd: colPbdValue,
           };
-
-          if (!window.google || !window.google.script) {
-            setTimeout(() => dispatch({ type: 'SET_IS_SAVING', payload: false }), 500);
-            Swal.fire({
-              icon: 'success',
-              title: 'Berjaya',
-              text: 'Entri disimpan (Mode Local).',
-              toast: true,
-              position: 'top-end',
-              showConfirmButton: false,
-              timer: 3000,
-            });
-            const mockId = 'mock-id-' + Date.now();
-            const updatedMockEntry = { ...payloadEntry, id: mockId };
-            dispatch({
-              type: 'PATCH_DAY_COLUMN',
-              payload: {
-                index: colIndex,
-                patch: {
-                  rphId: mockId,
-                  penangguhan: col.penangguhan || '',
-                  catatan: col.catatan || '',
-                },
-              },
-            });
-            dispatch({ type: 'UPSERT_RPH_DATA_ENTRIES', payload: [updatedMockEntry] });
-            dispatch({ type: 'CLEAR_UNSAVED_CHANGE', payload: colIndex });
-            broadcastSlotUpdate({
-              type: 'RPH_SLOT_SAVED',
-              entryId: mockId,
-              id_jadual: col.schedId,
-              date: col.fullDate,
-              weekValue: selectedWeek,
-              subject: payloadEntry.mata_pelajaran,
-              className: payloadEntry.kelas,
-              scheduleName: currentClass.edition || currentClass.scheduleName || '',
-              masa: col.times,
-              language: language,
-              markdown: rphContent,
-              penangguhan: col.penangguhan || '',
-              catatan: col.catatan || '',
-              isDelete: false,
-            });
-            return;
-          }
 
           google.script.run
             .withSuccessHandler(res => {
@@ -11718,39 +11451,6 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
                   dispatch({ type: 'SET_IS_SAVING', payload: false });
                 },
               });
-            }
-
-            if (!window.google || !window.google.script) {
-              setTimeout(() => {
-                dispatch({ type: 'SET_IS_SAVING', payload: false });
-                if (!options.suppressToast) {
-                  closeLoadingDialog();
-                  Swal.fire({
-                    icon: 'success',
-                    title: 'Berjaya',
-                    text: 'Semua disimpan (Mode Local).',
-                    toast: true,
-                    position: 'top-end',
-                    showConfirmButton: false,
-                    timer: 3000,
-                  });
-                }
-              }, 500);
-              // Simulate updates for local mode
-              const newCols = [...dayColumns];
-              entriesToSave.forEach(entry => {
-                if (entry.isDelete) {
-                  const delIdx = newCols.findIndex(c => c.rphId === entry.id);
-                  if (delIdx !== -1) newCols[delIdx].rphId = null;
-                } else if (!entry.id) {
-                  // New entry
-                  const colIdx = newCols.findIndex(c => c.schedId === entry.id_jadual && c.fullDate === entry.tarikh);
-                  if (colIdx !== -1) newCols[colIdx].rphId = 'mock-id-' + Date.now();
-                }
-              });
-              dispatch({ type: 'SET_DAY_COLUMNS', payload: newCols });
-              dispatch({ type: 'SET_UNSAVED_CHANGES', payload: {} });
-              return Promise.resolve({ success: true, data: { localMode: true } });
             }
 
             return new Promise(resolve => {
@@ -12743,20 +12443,6 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
             }
           }
 
-          if (!window.google || !window.google.script) {
-            activeSesiRef.current = nextSesi;
-            dispatch({ type: 'SET_SESSION_META', payload: { activeSesi: nextSesi } });
-            Swal.fire({
-              icon: 'success',
-              title: `Sesi ditukar kepada ${nextSesi} (Mode Local)`,
-              toast: true,
-              position: 'top-end',
-              timer: 1800,
-              showConfirmButton: false,
-            });
-            return;
-          }
-
           dispatch({ type: 'SET_IS_SESI_SWITCHING', payload: true });
           showImmediateLoading({
             title: `Menukar Sesi ke ${nextSesi}...`,
@@ -13459,7 +13145,7 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
         };
         const trashRphImageSilently = fileId => {
           const cleanId = String(fileId || '').trim();
-          if (!cleanId || cleanId.startsWith('local-img-') || !/^[a-zA-Z0-9_-]{15,}$/.test(cleanId)) return;
+          if (!cleanId || !/^[a-zA-Z0-9_-]{15,}$/.test(cleanId)) return;
           if (typeof google === 'undefined' || !google.script || !google.script.run) return;
           try {
             google.script.run

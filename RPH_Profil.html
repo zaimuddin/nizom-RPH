@@ -552,37 +552,6 @@
           }
         });
 
-        if (!window.google || !window.google.script) {
-          setTimeout(() => {
-            const yr = String(new Date().getFullYear());
-            const nextYr = String(new Date().getFullYear() + 1);
-            const mock = {
-              authorized: true,
-              emel_guru: 'ustazzaim@moe-dl.edu.my',
-              nama_guru: 'ZAIMUDDIN BIN HASSAN',
-              panggilan: 'Ustaz',
-              jawatan: 'Guru Bahasa Arab',
-              sapaan: 'Assalamualaikum',
-              id_foto: '',
-              tema_ui: 'cerah',
-              id_gsheet_rph: '1t7wjse6CDX11PtHOq0v_T4BwqNLZ6bhgDEjh715c',
-              has_teacher_sheet: true,
-              nama_sekolah: 'SMK Padang Pak Amat, Pasir Puteh, Kelantan',
-              active_sesi: yr,
-              sesi_semasa: yr,
-              senarai_sesi: [yr, nextYr],
-              sesi_meta_map: { [yr]: { status_sesi: 'aktif' }, [nextYr]: { status_sesi: 'aktif' } },
-              tetapan_sesi: { status_sesi: 'aktif' },
-            };
-            dispatch({ type: 'INIT_USER_SUCCESS', payload: mock });
-            if (window.nRphTheme) {
-              window.nRphTheme.applyTheme(normalizeThemeUI(mock.tema_ui), { persistLocal: true });
-            }
-            closeLoadingDialog();
-          }, 500);
-          return;
-        }
-
         google.script.run
           .withSuccessHandler((user) => {
             if (!user) {
@@ -697,17 +666,6 @@
       const handleSwitchSession = (targetSesi) => {
         if (!targetSesi || targetSesi === activeSesi || sesiSwitching) return;
         dispatch({ type: 'SET_SESI_SWITCHING', payload: true });
-
-        if (!window.google || !window.google.script) {
-          setTimeout(() => {
-            dispatch({
-              type: 'SET_SESSION_SWITCHED',
-              payload: { sesi: targetSesi, sesiSemasa, sesiMetaMap, tetapanSesi: sesiMetaMap[targetSesi] || { status_sesi: 'aktif' }, hasTeacherSheet: true },
-            });
-            if (SESSION_UTILS.updateUrlSesi) SESSION_UTILS.updateUrlSesi('profil', targetSesi);
-          }, 250);
-          return;
-        }
 
         google.script.run
           .withSuccessHandler((res) => {
@@ -1019,76 +977,61 @@
         });
 
         try {
-          if (window.google && window.google.script) {
-            const imageBase64 = await blobToBase64(blob);
-            const payload = {
-              imageBase64,
-              mimeType: 'image/webp',
-              fileName: `foto_profil_${Date.now()}.webp`
-            };
+          const imageBase64 = await blobToBase64(blob);
+          const payload = {
+            imageBase64,
+            mimeType: 'image/webp',
+            fileName: `foto_profil_${Date.now()}.webp`
+          };
 
-            google.script.run
-              .withSuccessHandler((res) => {
-                closeLoadingDialog();
-                setIsPhotoUploading(false);
+          google.script.run
+            .withSuccessHandler((res) => {
+              closeLoadingDialog();
+              setIsPhotoUploading(false);
 
-                // Validate response success flag
-                if (res && res.success === false) {
-                  const errMsg = res.message || 'Gagal menyimpan foto profil.';
-                  fireOverlaySafeSwal({
-                    title: 'Ralat Memuat Naik Foto',
-                    text: errMsg,
-                    icon: 'error'
-                  });
-                  console.warn('Upload profile photo failed:', errMsg);
-                  return;
-                }
-
-                if (res && res.success && res.data && (res.data.id_foto || res.data.file_id)) {
-                  const idFotoBaru = res.data.id_foto || res.data.file_id;
-                  dispatch({ type: 'UPDATE_PHOTO_ID', payload: idFotoBaru });
-                  handleClosePhotoModal();
-                  fireOverlaySafeSwal({
-                    title: 'Berjaya',
-                    text: 'Foto profil berjaya dikemaskini.',
-                    icon: 'success',
-                    timer: 1500,
-                    showConfirmButton: false
-                  });
-                } else {
-                  fireOverlaySafeSwal({
-                    title: 'Ralat Memuat Naik Foto',
-                    text: (res && res.message) || 'Respons tidak sah dari pelayan.',
-                    icon: 'error'
-                  });
-                }
-              })
-              .withFailureHandler((error) => {
-                closeLoadingDialog();
-                setIsPhotoUploading(false);
-                const errMsg = (error && error.message) ? String(error.message) : String(error) || 'Ralat rangkaian tidak diketahui.';
+              // Validate response success flag
+              if (res && res.success === false) {
+                const errMsg = res.message || 'Gagal menyimpan foto profil.';
                 fireOverlaySafeSwal({
                   title: 'Ralat Memuat Naik Foto',
                   text: errMsg,
                   icon: 'error'
                 });
-                console.error('Upload profile photo network error:', errMsg, error);
-              })
-              .apiUploadProfilePhoto(JSON.stringify(payload));
-          } else {
-            const localPreviewUrl = canvas.toDataURL('image/png');
-            dispatch({ type: 'UPDATE_PHOTO_ID', payload: localPreviewUrl });
-            setIsPhotoUploading(false);
-            handleClosePhotoModal();
-            closeLoadingDialog();
-            fireOverlaySafeSwal({
-              title: 'Simulasi',
-              text: 'Foto profil dikemaskini (Local Mode).',
-              icon: 'info',
-              timer: 1400,
-              showConfirmButton: false
-            });
-          }
+                console.warn('Upload profile photo failed:', errMsg);
+                return;
+              }
+
+              if (res && res.success && res.data && (res.data.id_foto || res.data.file_id)) {
+                const idFotoBaru = res.data.id_foto || res.data.file_id;
+                dispatch({ type: 'UPDATE_PHOTO_ID', payload: idFotoBaru });
+                handleClosePhotoModal();
+                fireOverlaySafeSwal({
+                  title: 'Berjaya',
+                  text: 'Foto profil berjaya dikemaskini.',
+                  icon: 'success',
+                  timer: 1500,
+                  showConfirmButton: false
+                });
+              } else {
+                fireOverlaySafeSwal({
+                  title: 'Ralat Memuat Naik Foto',
+                  text: (res && res.message) || 'Respons tidak sah dari pelayan.',
+                  icon: 'error'
+                });
+              }
+            })
+            .withFailureHandler((error) => {
+              closeLoadingDialog();
+              setIsPhotoUploading(false);
+              const errMsg = (error && error.message) ? String(error.message) : String(error) || 'Ralat rangkaian tidak diketahui.';
+              fireOverlaySafeSwal({
+                title: 'Ralat Memuat Naik Foto',
+                text: errMsg,
+                icon: 'error'
+              });
+              console.error('Upload profile photo network error:', errMsg, error);
+            })
+            .apiUploadProfilePhoto(JSON.stringify(payload));
         } catch (error) {
           closeLoadingDialog();
           setIsPhotoUploading(false);
@@ -1127,56 +1070,41 @@
           }
         };
 
-        if (window.google && window.google.script) {
-          google.script.run
-            .withSuccessHandler((res) => {
-              closeLoadingDialog();
-              dispatch({ type: 'SET_REFRESHING_CACHE', payload: false });
+        google.script.run
+          .withSuccessHandler((res) => {
+            closeLoadingDialog();
+            dispatch({ type: 'SET_REFRESHING_CACHE', payload: false });
 
-              if (!res || res.success === false) {
-                const errMsg = (res && res.message) || 'Gagal menyegarkan cache Jadual dan RPH.';
-                fireOverlaySafeSwal({
-                  title: 'Ralat Segar Semula Cache',
-                  text: errMsg,
-                  icon: 'error'
-                });
-                console.warn('Refresh personal cache failed:', errMsg);
-                return;
-              }
-
-              clearLocalScheduleCaches();
-              fireOverlaySafeSwal({
-                title: 'Cache Berjaya Disegarkan',
-                text: res.message || 'Cache Jadual dan RPH berjaya disegarkan daripada Google Sheet peribadi.',
-                icon: 'success'
-              });
-            })
-            .withFailureHandler((error) => {
-              closeLoadingDialog();
-              dispatch({ type: 'SET_REFRESHING_CACHE', payload: false });
-              const errMsg = (error && error.message) ? String(error.message) : String(error) || 'Ralat rangkaian tidak diketahui.';
+            if (!res || res.success === false) {
+              const errMsg = (res && res.message) || 'Gagal menyegarkan cache Jadual dan RPH.';
               fireOverlaySafeSwal({
                 title: 'Ralat Segar Semula Cache',
                 text: errMsg,
                 icon: 'error'
               });
-              console.error('Refresh personal cache network error:', errMsg, error);
-            })
-            .apiSegarkanCachePeribadi(activeSesi);
-        } else {
-          setTimeout(() => {
+              console.warn('Refresh personal cache failed:', errMsg);
+              return;
+            }
+
             clearLocalScheduleCaches();
+            fireOverlaySafeSwal({
+              title: 'Cache Berjaya Disegarkan',
+              text: res.message || 'Cache Jadual dan RPH berjaya disegarkan daripada Google Sheet peribadi.',
+              icon: 'success'
+            });
+          })
+          .withFailureHandler((error) => {
             closeLoadingDialog();
             dispatch({ type: 'SET_REFRESHING_CACHE', payload: false });
+            const errMsg = (error && error.message) ? String(error.message) : String(error) || 'Ralat rangkaian tidak diketahui.';
             fireOverlaySafeSwal({
-              title: 'Simulasi',
-              text: 'Cache Jadual dan RPH disegarkan (Local Mode).',
-              icon: 'info',
-              timer: 1500,
-              showConfirmButton: false
+              title: 'Ralat Segar Semula Cache',
+              text: errMsg,
+              icon: 'error'
             });
-          }, 800);
-        }
+            console.error('Refresh personal cache network error:', errMsg, error);
+          })
+          .apiSegarkanCachePeribadi(activeSesi);
       };
 
       const handleSave = () => {
@@ -1192,66 +1120,48 @@
           }
         });
 
-        if (window.google && window.google.script) {
-          google.script.run
-            .withSuccessHandler((res) => {
-              closeLoadingDialog();
-              dispatch({ type: 'SET_SAVING', payload: false });
+        google.script.run
+          .withSuccessHandler((res) => {
+            closeLoadingDialog();
+            dispatch({ type: 'SET_SAVING', payload: false });
 
-              if (res && res.success === false) {
-                const errMsg = res.message || 'Gagal menyimpan profil.';
-                fireOverlaySafeSwal({
-                  title: 'Ralat Menyimpan Profil',
-                  text: errMsg,
-                  icon: 'error'
-                });
-                console.warn('Save profile failed:', errMsg);
-                return;
-              }
-
-              if (res && res.success) {
-                fireOverlaySafeSwal({
-                  title: 'Berjaya',
-                  text: res.message || 'Profil berjaya disimpan.',
-                  icon: 'success',
-                  timer: 1500,
-                  showConfirmButton: false
-                });
-                dispatch({ type: 'APPLY_SAVED_PROFILE', payload: payloadToSave });
-                if (window.nRphTheme) {
-                  window.nRphTheme.applyTheme(payloadToSave.tema_ui, { persistLocal: true });
-                }
-              }
-            })
-            .withFailureHandler((error) => {
-              closeLoadingDialog();
-              dispatch({ type: 'SET_SAVING', payload: false });
-              const errMsg = (error && error.message) ? String(error.message) : String(error) || 'Ralat rangkaian tidak diketahui.';
+            if (res && res.success === false) {
+              const errMsg = res.message || 'Gagal menyimpan profil.';
               fireOverlaySafeSwal({
                 title: 'Ralat Menyimpan Profil',
                 text: errMsg,
                 icon: 'error'
               });
-              console.error('Save profile network error:', errMsg, error);
-            })
-            .apiSimpanProfil(JSON.stringify(payloadToSave));
-        } else {
-          setTimeout(() => {
+              console.warn('Save profile failed:', errMsg);
+              return;
+            }
+
+            if (res && res.success) {
+              fireOverlaySafeSwal({
+                title: 'Berjaya',
+                text: res.message || 'Profil berjaya disimpan.',
+                icon: 'success',
+                timer: 1500,
+                showConfirmButton: false
+              });
+              dispatch({ type: 'APPLY_SAVED_PROFILE', payload: payloadToSave });
+              if (window.nRphTheme) {
+                window.nRphTheme.applyTheme(payloadToSave.tema_ui, { persistLocal: true });
+              }
+            }
+          })
+          .withFailureHandler((error) => {
             closeLoadingDialog();
             dispatch({ type: 'SET_SAVING', payload: false });
+            const errMsg = (error && error.message) ? String(error.message) : String(error) || 'Ralat rangkaian tidak diketahui.';
             fireOverlaySafeSwal({
-              title: 'Simulasi',
-              text: 'Profil disimpan (Local Mode)',
-              icon: 'info',
-              timer: 1500,
-              showConfirmButton: false
+              title: 'Ralat Menyimpan Profil',
+              text: errMsg,
+              icon: 'error'
             });
-            dispatch({ type: 'APPLY_SAVED_PROFILE', payload: payloadToSave });
-            if (window.nRphTheme) {
-              window.nRphTheme.applyTheme(payloadToSave.tema_ui, { persistLocal: true });
-            }
-          }, 1000);
-        }
+            console.error('Save profile network error:', errMsg, error);
+          })
+          .apiSimpanProfil(JSON.stringify(payloadToSave));
       };
 
       if (!isLoading && (!userData || !userData.authorized)) {

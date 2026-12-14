@@ -438,22 +438,6 @@
 
         dispatch({ type: 'INIT_DATA', payload: basePayload });
 
-        const hasGoogle = typeof google !== 'undefined' && google.script && google.script.run;
-        if (!hasGoogle) {
-          if (initialStudentsList.length === 0) {
-            dispatch({
-              type: 'SET_STUDENTS',
-              payload: [
-                'ALI BIN ABU 110101031234',
-                'SITI NURHALIZA BINTI AHMAD 110202035678',
-                'MUHAMMAD HAKIM BIN ZAKI 110303039012',
-                'NURUL AIN BINTI RAZAK 110404033456',
-              ],
-            });
-          }
-          return;
-        }
-
         const needRecordFetch = !!(initialRecord.id && initialRecord.fetchLatestFromServer);
         const needStudentsFetch =
           !Array.isArray(prefetchedStudents) &&
@@ -639,17 +623,6 @@
           TP6: state.tpMap.TP6 || [],
           TD: allUnassignedStudents,
         };
-
-        const hasGoogle = typeof google !== 'undefined' && google.script && google.script.run;
-        if (!hasGoogle) {
-          const localId = payload.id || 'local-pbd-' + Date.now();
-          const summaryToken = formatPbdSummaryToken(localId, payload);
-          const localRec = { ...payload, id: localId, summaryToken };
-          dispatch({ type: 'MARK_SAVED', payload: localRec });
-          if (typeof onSaved === 'function') onSaved({ success: true, record: localRec, summaryToken });
-          if (typeof onClose === 'function') onClose();
-          return;
-        }
 
         dispatch({ type: 'SET_SAVING', payload: true });
         google.script.run
