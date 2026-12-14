@@ -901,26 +901,47 @@ function updateSessionAsOwner_(payload) {
       hari_cuti_minggu: hariCuti,
       tarikh_mula_persekolahan: mulaDate,
       tarikh_akhir_persekolahan: akhirDate,
-      id_gdrive_folder_sesi_salinan: String(p.id_gdrive_folder_sesi_salinan || '').trim(),
       id_gcalendar_rph: String(p.id_gcalendar_rph || '').trim(),
     };
+    if (p.id_gdrive_folder_sesi_salinan !== undefined) {
+      updates.id_gdrive_folder_sesi_salinan = String(p.id_gdrive_folder_sesi_salinan || '').trim();
+    }
 
     var onTimeChanged = false;
+    var extraObj = {};
+    var hasExtraUpdates = false;
+    var rawExtra = String(currentKv.tetapan_tambahan || '').trim();
+    if (rawExtra && rawExtra.charAt(0) === '{') {
+      try {
+        var parsedExtra = JSON.parse(rawExtra);
+        if (parsedExtra && typeof parsedExtra === 'object' && !Array.isArray(parsedExtra)) {
+          extraObj = parsedExtra;
+        }
+      } catch (parseErr) {}
+    }
+
     if (p.ketepatan_masa_rph && typeof p.ketepatan_masa_rph === 'object') {
-      var extraObj = {};
-      var rawExtra = String(currentKv.tetapan_tambahan || '').trim();
-      if (rawExtra && rawExtra.charAt(0) === '{') {
-        try {
-          var parsedExtra = JSON.parse(rawExtra);
-          if (parsedExtra && typeof parsedExtra === 'object' && !Array.isArray(parsedExtra)) {
-            extraObj = parsedExtra;
-          }
-        } catch (parseErr) {}
-      }
       var cleanCfg = getSafeOnTimeConfig_(p.ketepatan_masa_rph);
       var prevCfg = getSafeOnTimeConfig_(extraObj.ketepatan_masa_rph);
       onTimeChanged = prevCfg.kaedah !== cleanCfg.kaedah || prevCfg.hari_tambahan !== cleanCfg.hari_tambahan;
       extraObj.ketepatan_masa_rph = cleanCfg;
+      hasExtraUpdates = true;
+    }
+
+    if (statusSesi === 'arkib') {
+      if (typeof syncSessionBackupTriggerAsOwner_ === 'function') {
+        try {
+          syncSessionBackupTriggerAsOwner_(sesi, extraObj.sandaran || {}, { disableOnly: true });
+        } catch (bkErr) {}
+      }
+      if (extraObj.sandaran && typeof extraObj.sandaran === 'object' && extraObj.sandaran.aktif) {
+        extraObj.sandaran.aktif = false;
+        extraObj.sandaran.id_trigger = '';
+        hasExtraUpdates = true;
+      }
+    }
+
+    if (hasExtraUpdates) {
       updates.tetapan_tambahan = JSON.stringify(extraObj);
     }
 
@@ -1053,6 +1074,9 @@ function renameSessionAsOwner_(payload) {
     });
 
     purgeSessionCachesAndProps_(oldSesi);
+    if (typeof handleSessionRenamedForBackup_ === 'function') {
+      handleSessionRenamedForBackup_(oldSesi, newSesi);
+    }
     if (typeof invalidateSesiMetaMapClientCache_ === 'function') invalidateSesiMetaMapClientCache_();
     var freshSys = loadSystemInfoFromSheet_();
     robustCacheSet(CACHE_KEY_SYSTEM_INFO, freshSys, CACHE_TTL_SECONDS);
@@ -1113,6 +1137,9 @@ function deleteSessionAsOwner_(payload) {
     });
 
     purgeSessionCachesAndProps_(sesi);
+    if (typeof handleSessionDeletedForBackup_ === 'function') {
+      handleSessionDeletedForBackup_(sesi);
+    }
     if (typeof invalidateSesiMetaMapClientCache_ === 'function') invalidateSesiMetaMapClientCache_();
     var freshSys = loadSystemInfoFromSheet_();
     robustCacheSet(CACHE_KEY_SYSTEM_INFO, freshSys, CACHE_TTL_SECONDS);

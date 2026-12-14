@@ -116,6 +116,7 @@
   <div id="root" class="nizom-theme-root" style="margin-top: 4rem;"></div>
 
   <?!= include('SharedModuleMenu'); ?>
+  <?!= include('SharedSandaranSesi'); ?>
 
   <script type="module">
     if (!window.React || !window.ReactDOM || !window.htm) {
@@ -139,6 +140,30 @@
     } else {
       const { useState, useEffect, useMemo, useRef, useReducer, useCallback } = React;
       const html = htm.bind(React.createElement);
+
+      try {
+        if (typeof window.initSharedSandaranSesi === 'function') {
+          window.initSharedSandaranSesi(React, htm);
+        }
+      } catch (sandaranInitErr) {
+        window.__nRphSandaranInitError = String(sandaranInitErr && sandaranInitErr.stack ? sandaranInitErr.stack : sandaranInitErr);
+        console.error('initSharedSandaranSesi error:', sandaranInitErr);
+      }
+
+      const SessionBackupPanelFallback = ({ selectedAdminSesi }) => html`
+        <div className="urusnizom-sandaran-panel p-6 rounded-2xl border border-rose-300 bg-rose-50 text-rose-800 text-xs space-y-2">
+          <div className="font-extrabold text-sm">Modul Sandaran & Pemulihan Tidak Dapat Dimuatkan</div>
+          <p>
+            Sesi: ${selectedAdminSesi || '-'} | initFn: ${typeof window.initSharedSandaranSesi} | nRphSessionBackup: ${typeof window.nRphSessionBackup}
+          </p>
+          ${window.__nRphSandaranBootError && html`<pre className="p-2 bg-white/80 rounded overflow-x-auto">${window.__nRphSandaranBootError}</pre>`}
+          ${window.__nRphSandaranInitError && html`<pre className="p-2 bg-white/80 rounded overflow-x-auto">${window.__nRphSandaranInitError}</pre>`}
+        </div>
+      `;
+
+      const SessionBackupPanelView =
+        (window.nRphSessionBackup && window.nRphSessionBackup.SessionBackupPanel) ||
+        SessionBackupPanelFallback;
 
       const appConfig = document.getElementById('app-config');
       const APP_URL = (appConfig && appConfig.getAttribute('data-app-url')) || '#';
@@ -439,6 +464,7 @@
         Sliders: () => html`<svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" /></svg>`,
         MoreVertical: () => html`<svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="5.5" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="12" cy="18.5" r="2" /></svg>`,
         Copy: () => html`<svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" /></svg>`,
+        Database: () => html`<svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4" /></svg>`,
       };
 
       // --- HEADER APLIKASI ---
@@ -538,7 +564,7 @@
                     `}
                   </div>
                   <p className=${`text-[11px] mt-0.5 truncate ${activeGroup === 'session' ? 'text-slate-300' : 'text-slate-500'}`}>
-                    Sesi & tetapan tahunan, takwim cuti, guru sesi, kelas dan diagnostik sesi
+                    Sesi & tetapan tahunan, takwim cuti, guru sesi, kelas, diagnostik serta sandaran & pemulihan
                   </p>
                 </div>
               </div>
@@ -745,7 +771,6 @@
             hari_cuti_minggu: editForm.weekends.join(', '),
             tarikh_mula_persekolahan: editForm.tarikh_mula_persekolahan,
             tarikh_akhir_persekolahan: editForm.tarikh_akhir_persekolahan,
-            id_gdrive_folder_sesi_salinan: editForm.id_gdrive_folder_sesi_salinan,
             id_gcalendar_rph: editForm.id_gcalendar_rph,
             ketepatan_masa_rph: {
               kaedah: editForm.onTimeKaedah,
@@ -867,6 +892,13 @@
             icon: Icons.Cog,
             activeCls: 'bg-violet-50 text-violet-800 border-violet-500 shadow-sm urusnizom-subtab-violet',
             iconCls: 'text-violet-600',
+          },
+          {
+            key: 'sessionBackup',
+            label: 'Sandaran & Pemulihan',
+            icon: Icons.Database,
+            activeCls: 'bg-cyan-50 text-cyan-800 border-cyan-500 shadow-sm urusnizom-subtab-cyan',
+            iconCls: 'text-cyan-600',
           },
         ];
 
@@ -1208,10 +1240,27 @@
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <label className="block">
-                        <span className="text-xs font-semibold text-slate-600">ID Folder Salinan Arkib (Pilihan)</span>
-                        <input type="text" value=${editForm.id_gdrive_folder_sesi_salinan} onInput=${e => setEditForm(prev => ({ ...prev, id_gdrive_folder_sesi_salinan: e.target.value }))} className="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 font-mono text-xs" />
-                      </label>
+                      <div className="block">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-semibold text-slate-600">ID Folder Salinan Sandaran</span>
+                          <button
+                            type="button"
+                            onClick=${() => {
+                              setEditingSession(null);
+                              if (onSelectSessionSubTab) onSelectSessionSubTab('sessionBackup');
+                            }}
+                            className="text-[11px] font-bold text-cyan-700 hover:underline"
+                          >
+                            Urus di Sandaran & Pemulihan →
+                          </button>
+                        </div>
+                        <input
+                          type="text"
+                          readOnly
+                          value=${editForm.id_gdrive_folder_sesi_salinan || '(Tiada — urus di tab Sandaran & Pemulihan)'}
+                          className="urusnizom-readonly-input is-locked mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 font-mono text-xs cursor-default"
+                        />
+                      </div>
                       <label className="block">
                         <span className="text-xs font-semibold text-slate-600">ID Google Calendar Sesi (Pilihan)</span>
                         <input type="text" value=${editForm.id_gcalendar_rph} onInput=${e => setEditForm(prev => ({ ...prev, id_gcalendar_rph: e.target.value }))} className="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 font-mono text-xs" />
@@ -5277,6 +5326,24 @@
                       onAuditPermissions=${handleAuditPermissionsSession}
                       onAuditPrivateSheets=${handleAuditPrivateSheetsSession}
                       handleBatchSyncAllTeachers=${handleBatchSyncAllTeachers}
+                    />
+                  `}
+                </div>
+
+                <div className=${sessionSubTab === 'sessionBackup' ? 'block' : 'hidden'}>
+                  ${mountedPanels.sessionBackup && html`
+                    <${SessionBackupPanelView}
+                      selectedAdminSesi=${selectedAdminSesi}
+                      isArchived=${isCurrentSessionArchived}
+                      currentSessionObj=${currentSessionObj}
+                      onSessionsChanged=${() => refreshSessions(selectedAdminSesi)}
+                      callOwnerRelay=${callOwnerRelay}
+                      showBusyLoading=${showBusyLoading}
+                      closeLoadingDialog=${closeLoadingDialog}
+                      showErrorAlert=${showErrorAlert}
+                      confirmAndExecute=${confirmAndExecute}
+                      Toast=${Toast}
+                      SWAL_READY=${SWAL_READY}
                     />
                   `}
                 </div>

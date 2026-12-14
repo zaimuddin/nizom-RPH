@@ -1125,6 +1125,18 @@ function validateOwnerRelayAccess_(userInfo, operation) {
     case 'ADMIN_ADD_CLASS':
     case 'ADMIN_UPDATE_CLASS':
     case 'ADMIN_DELETE_CLASS':
+    case 'BACKUP_GET_CONFIG':
+    case 'BACKUP_VALIDATE_FOLDER':
+    case 'BACKUP_SAVE_CONFIG':
+    case 'BACKUP_RUN_NOW':
+    case 'BACKUP_TOGGLE_TRIGGER':
+    case 'BACKUP_CLEAR_LOGS':
+    case 'BACKUP_LIST_FILES':
+    case 'BACKUP_INSPECT_FILE':
+    case 'BACKUP_RESTORE_FULL_FILE':
+    case 'BACKUP_RESTORE_TABS':
+    case 'BACKUP_AUDIT_PERSONAL_SHEETS':
+    case 'BACKUP_RESTORE_PERSONAL_SHEETS':
       if (!isPengurus) {
         throw new Error('Akses Ditolak. Hanya Pengurus nizom dibenarkan.');
       }
@@ -3472,6 +3484,30 @@ function dispatchOwnerRelayOperation_(operation, payload, tokenPayload) {
       return { success: true, data: adminUpdateClassAsOwner_(p), error: null };
     case 'ADMIN_DELETE_CLASS':
       return { success: true, data: deleteEmptyClassAsOwner_(p), error: null };
+    case 'BACKUP_GET_CONFIG':
+      return { success: true, data: backupGetConfigAsOwner_(p), error: null };
+    case 'BACKUP_VALIDATE_FOLDER':
+      return { success: true, data: backupValidateFolderAsOwner_(p), error: null };
+    case 'BACKUP_SAVE_CONFIG':
+      return { success: true, data: backupSaveConfigAsOwner_(p), error: null };
+    case 'BACKUP_RUN_NOW':
+      return { success: true, data: backupRunNowAsOwner_(p), error: null };
+    case 'BACKUP_TOGGLE_TRIGGER':
+      return { success: true, data: backupToggleTriggerAsOwner_(p), error: null };
+    case 'BACKUP_CLEAR_LOGS':
+      return { success: true, data: backupClearLogsAsOwner_(p), error: null };
+    case 'BACKUP_LIST_FILES':
+      return { success: true, data: backupListFilesAsOwner_(p), error: null };
+    case 'BACKUP_INSPECT_FILE':
+      return { success: true, data: backupInspectFileAsOwner_(p), error: null };
+    case 'BACKUP_RESTORE_FULL_FILE':
+      return { success: true, data: backupRestoreFullFileAsOwner_(p), error: null };
+    case 'BACKUP_RESTORE_TABS':
+      return { success: true, data: backupRestoreTabsAsOwner_(p), error: null };
+    case 'BACKUP_AUDIT_PERSONAL_SHEETS':
+      return { success: true, data: backupAuditPersonalSheetsAsOwner_(p), error: null };
+    case 'BACKUP_RESTORE_PERSONAL_SHEETS':
+      return { success: true, data: backupRestorePersonalSheetsAsOwner_(p), error: null };
     default:
       throw new Error('Operasi owner relay tidak dikenali: ' + operation);
   }

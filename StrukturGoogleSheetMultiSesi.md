@@ -92,9 +92,13 @@ Setiap sesi persekolahan mempunyai satu fail Google Sheet (`RPH-<sesi>`) dan sat
 | 5 | `tarikh_akhir_persekolahan` | Tarikh akhir sesi persekolahan (`Date` Google Sheet) |
 | 6 | `id_gsheet_sesi_rph` | ID Google Sheet Sesi (`RPH-<sesi>`) ini |
 | 7 | `id_gdrive_folder_sesi_rph` | ID folder Drive sesi ini (`RPH-<sesi>`) |
-| 8 | `id_gdrive_folder_sesi_salinan` | ID folder salinan/arkib tambahan bagi sesi (pilihan) |
+| 8 | `id_gdrive_folder_sesi_salinan` | Satu atau lebih ID folder Google Drive sasaran sandaran sesi dipisahkan paip `\|` (maksimum 5 folder; parser turut menerima koma `,`) |
 | 9 | `id_gcalendar_rph` | ID Google Calendar sesi (untuk fitur akan datang) |
-| 10 | `tetapan_tambahan` | Objek JSON tetapan tambahan bagi sesi (cth. `{"ketepatan_masa_rph":{"kaedah":"sebelum_minggu_berikutnya","hari_tambahan":0}}`) |
+| 10 | `tetapan_tambahan` | Objek JSON tetapan tambahan bagi sesi: `ketepatan_masa_rph` serta `sandaran` (konfigurasi penjadualan GAS Triggers, had salinan `maks_salinan`, notifikasi kegagalan, `terakhir`, dan 25 entri padat `log`) |
+
+#### Kunci `ScriptProperties` Berkaitan Sandaran & Pemulihan
+- **`BACKUP_TRIGGER_MAP`**: Peta JSON `{ "<triggerUid>": "<sesi>" }` yang memetakan setiap GAS Time Trigger sandaran kepada sesinya.
+- **`BACKUP_MIRROR_MAP`**: Cermin pemulihan bencana (`{ "<sesi>": { "folderIds": [...], "updatedAt": "...", "lastBackup": {...}, "maks_salinan": 14, "log": [...] } }`) supaya senarai folder sandaran kekal tersedia untuk pemulihan penuh (`makeCopy`) walaupun fail `RPH-<sesi>` sendiri hilang/terpadam.
 
 ### 3.2 `SenaraiGSGuru` (Baris 1 Pengepala, Lajur A–E)
 
