@@ -83,3 +83,4 @@ desktop.ini
 !.autoqai/*.md
 !.autoqai/testcases/
 .autoqai/*
+.commitsage

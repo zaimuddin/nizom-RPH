@@ -855,6 +855,7 @@ function saveSessionGsGuruMap_(sesi, mapObj) {
         s: String(entry.s || entry.id_gsheet_rph || '').trim(),
         f: String(entry.f || entry.id_gdrive_folder_rph || '').trim(),
         c: String(entry.c || entry.id_gcalendar_rph || '').trim(),
+        t: normalizeYmdValue_(entry.t !== undefined ? entry.t : entry.tarikh_tamat_sesi),
       };
     });
   }
@@ -923,13 +924,36 @@ function clearSessionGsGuruMap_(sesi) {
   } catch (e2) {}
 }
 
+function normalizeYmdValue_(val) {
+  if (!val) return '';
+  if (val instanceof Date) {
+    return isNaN(val.getTime()) ? '' : formatDateYMD(val);
+  }
+  var s = String(val).trim();
+  if (!s) return '';
+  var m = s.match(/^(\d{4}-\d{2}-\d{2})/);
+  if (m) return m[1];
+  var parsed = new Date(s);
+  return isNaN(parsed.getTime()) ? '' : formatDateYMD(parsed);
+}
+
+function ensureSenaraiGuruTarikhAkhirHeader_(sheet) {
+  if (!sheet) return;
+  try {
+    if (sheet.getLastColumn() < 13 || !String(sheet.getRange(1, 13).getValue() || '').trim()) {
+      sheet.getRange(1, 13).setValue('tarikh_akhir_aktif');
+    }
+  } catch (e) {}
+}
+
 function loadSessionGsGuruFromSheet_(sesi) {
   var ss = getSessionSpreadsheet_(sesi);
   var sheet = ss.getSheetByName('SenaraiGSGuru');
   if (!sheet) return {};
   var lastRow = sheet.getLastRow();
   if (lastRow <= 1) return {};
-  var values = sheet.getRange(2, 1, lastRow - 1, 4).getValues();
+  var numCols = Math.min(Math.max(sheet.getLastColumn(), 4), 5);
+  var values = sheet.getRange(2, 1, lastRow - 1, numCols).getValues();
   var map = {};
   for (var i = 0; i < values.length; i++) {
     var email = String(values[i][0] || '').trim().toLowerCase();
@@ -938,6 +962,7 @@ function loadSessionGsGuruFromSheet_(sesi) {
       s: String(values[i][1] || '').trim(),
       f: String(values[i][2] || '').trim(),
       c: String(values[i][3] || '').trim(),
+      t: numCols >= 5 ? normalizeYmdValue_(values[i][4]) : '',
     };
   }
   saveSessionGsGuruMap_(sesi, map);
@@ -1532,6 +1557,7 @@ function loadUserInfoFromSheet(email) {
           ia_pelawat: String(row[9]).trim().toLowerCase() === 'ya',
           tema_ui: normalizeTemaUIKey(row[10]),
           aktif: String(row[11]).trim().toLowerCase() === 'ya',
+          tarikh_akhir_aktif: normalizeYmdValue_(row[12]),
         };
         break;
       }
@@ -1859,6 +1885,7 @@ function refreshAllUserCaches(sesi) {
           ia_pelawat: String(row[9]).trim().toLowerCase() === 'ya',
           tema_ui: normalizeTemaUIKey(row[10]),
           aktif: String(row[11]).trim().toLowerCase() === 'ya',
+          tarikh_akhir_aktif: normalizeYmdValue_(row[12]),
         };
 
         var cacheKey = getUserInfoCacheKey(email);
@@ -5825,10 +5852,60 @@ function apiGetPbdQueueStatus(sesi) {
   };
 }
 
-function syncPbdToContainerAsOwner_(email, idsFilter, sesi) {
+function normalizeSyncCellValue_(val) {
+  if (val === null || val === undefined || val === '') return '';
+  if (val instanceof Date) {
+    return isNaN(val.getTime()) ? '' : 'D:' + val.getTime();
+  }
+  return String(val);
+}
+
+function areSyncRowsEqual_(rowA, rowB, colCount) {
+  for (var c = 0; c < colCount; c++) {
+    var valA = rowA && c < rowA.length ? rowA[c] : '';
+    var valB = rowB && c < rowB.length ? rowB[c] : '';
+    if (normalizeSyncCellValue_(valA) !== normalizeSyncCellValue_(valB)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function writeContiguousSheetRows_(sheet, updates, numCols, startCol) {
+  if (!sheet || !updates || !updates.length) return 0;
+  var colStart = startCol || 1;
+  var sorted = updates.slice().sort(function (a, b) {
+    return a.rowIndex - b.rowIndex;
+  });
+
+  var batchCount = 0;
+  var runStartRow = sorted[0].rowIndex;
+  var runRows = [sorted[0].data];
+  var prevRow = sorted[0].rowIndex;
+
+  for (var i = 1; i < sorted.length; i++) {
+    var item = sorted[i];
+    if (item.rowIndex === prevRow + 1) {
+      runRows.push(item.data);
+      prevRow = item.rowIndex;
+    } else {
+      sheet.getRange(runStartRow, colStart, runRows.length, numCols).setValues(runRows);
+      batchCount++;
+      runStartRow = item.rowIndex;
+      runRows = [item.data];
+      prevRow = item.rowIndex;
+    }
+  }
+
+  sheet.getRange(runStartRow, colStart, runRows.length, numCols).setValues(runRows);
+  batchCount++;
+  return batchCount;
+}
+
+function syncPbdToContainerAsOwner_(email, idsFilter, sesi, sharedCtx, sheetPrivateOpt) {
   var targetSesi = resolveValidSesi_(sesi || getDefaultSesi_());
   var cleanEmail = String(email || '').trim().toLowerCase();
-  var sheetPrivate = getTeacherSheetPBD(cleanEmail, targetSesi);
+  var sheetPrivate = sheetPrivateOpt || getTeacherSheetPBD(cleanEmail, targetSesi);
   if (!sheetPrivate) {
     throw new Error('Sheet PBD peribadi tidak dijumpai untuk ' + cleanEmail + ' (Sesi ' + targetSesi + ')');
   }
@@ -5845,6 +5922,7 @@ function syncPbdToContainerAsOwner_(email, idsFilter, sesi) {
     });
   }
 
+  var colCount = PBD_SHEET_HEADERS.length;
   var targetRows = [];
   for (var i = 1; i < dataPrivate.length; i++) {
     var row = dataPrivate[i];
@@ -5854,7 +5932,7 @@ function syncPbdToContainerAsOwner_(email, idsFilter, sesi) {
     if (allowMap && !allowMap[pId]) continue;
 
     var normalizedRow = [];
-    for (var col = 0; col < PBD_SHEET_HEADERS.length; col++) {
+    for (var col = 0; col < colCount; col++) {
       normalizedRow.push(row[col] !== undefined && row[col] !== null ? row[col] : '');
     }
     normalizedRow[1] = cleanEmail;
@@ -5863,28 +5941,40 @@ function syncPbdToContainerAsOwner_(email, idsFilter, sesi) {
 
   if (targetRows.length === 0) return 0;
 
-  var sheetContainer = getContainerSheetPBD(targetSesi);
-  var dataContainer = sheetContainer.getDataRange().getValues();
-  var containerIdRowMap = {};
-  for (var j = 1; j < dataContainer.length; j++) {
-    var cId = String(dataContainer[j][0] || '').trim();
-    if (cId) containerIdRowMap[cId] = j + 1;
+  var useShared = !!(sharedCtx && sharedCtx.sheetContainer && sharedCtx.dataContainer && sharedCtx.containerIdRowMap);
+  var sheetContainer = useShared ? sharedCtx.sheetContainer : getContainerSheetPBD(targetSesi);
+  var dataContainer = useShared ? sharedCtx.dataContainer : sheetContainer.getDataRange().getValues();
+  var containerIdRowMap;
+
+  if (useShared) {
+    containerIdRowMap = sharedCtx.containerIdRowMap;
+  } else {
+    containerIdRowMap = {};
+    for (var j = 1; j < dataContainer.length; j++) {
+      var cId = String(dataContainer[j][0] || '').trim();
+      if (cId) containerIdRowMap[cId] = j + 1;
+    }
   }
 
   var toUpdate = [];
   var toInsert = [];
   targetRows.forEach(function (r) {
     var rId = String(r[0] || '').trim();
-    if (containerIdRowMap[rId]) {
-      toUpdate.push({ rowIndex: containerIdRowMap[rId], data: r });
+    var existingRowIdx = containerIdRowMap[rId];
+    if (existingRowIdx) {
+      var existingRow = dataContainer[existingRowIdx - 1];
+      if (!areSyncRowsEqual_(r, existingRow, colCount)) {
+        toUpdate.push({ rowIndex: existingRowIdx, data: r });
+        dataContainer[existingRowIdx - 1] = r;
+      }
     } else {
       toInsert.push(r);
     }
   });
 
-  toUpdate.forEach(function (u) {
-    sheetContainer.getRange(u.rowIndex, 1, 1, PBD_SHEET_HEADERS.length).setValues([u.data]);
-  });
+  if (toUpdate.length > 0) {
+    writeContiguousSheetRows_(sheetContainer, toUpdate, colCount, 1);
+  }
 
   if (toInsert.length > 0) {
     var startRow = Math.max(sheetContainer.getLastRow() + 1, dataContainer.length + 1, 2);
@@ -5893,10 +5983,25 @@ function syncPbdToContainerAsOwner_(email, idsFilter, sesi) {
     if (neededLastRow > maxRows) {
       sheetContainer.insertRowsAfter(maxRows, neededLastRow - maxRows);
     }
-    sheetContainer.getRange(startRow, 1, toInsert.length, PBD_SHEET_HEADERS.length).setValues(toInsert);
+    sheetContainer.getRange(startRow, 1, toInsert.length, colCount).setValues(toInsert);
+
+    while (dataContainer.length < startRow - 1) {
+      dataContainer.push([]);
+    }
+    for (var insIdx = 0; insIdx < toInsert.length; insIdx++) {
+      var insRow = toInsert[insIdx];
+      var insId = String(insRow[0] || '').trim();
+      var assignedRow = startRow + insIdx;
+      dataContainer[assignedRow - 1] = insRow;
+      if (insId) {
+        containerIdRowMap[insId] = assignedRow;
+      }
+    }
   }
 
-  SpreadsheetApp.flush();
+  if (!(sharedCtx && sharedCtx.deferFlush) && (toUpdate.length > 0 || toInsert.length > 0)) {
+    SpreadsheetApp.flush();
+  }
   return targetRows.length;
 }
 

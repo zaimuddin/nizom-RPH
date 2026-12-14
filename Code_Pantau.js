@@ -303,7 +303,6 @@ var PANTAU_ALL_WEEKS_CACHE_KEY = 'PANTAU_ALL_CALENDAR_WEEKS_V2';
 
 function getPantauTeachers_(sesi) {
   var targetSesi = resolveValidSesi_(sesi || getDefaultSesi_());
-  var sesiSemasa = getDefaultSesi_();
   var cacheKey = PANTAU_TEACHERS_CACHE_KEY + '_' + targetSesi;
   try {
     var cached = CacheService.getScriptCache().get(cacheKey);
@@ -319,74 +318,80 @@ function getPantauTeachers_(sesi) {
   rawGuru.forEach(function (r) {
     var email = String(r[0] || '').trim().toLowerCase();
     if (!email) return;
+    var isAktif = String(r[11] || '').trim().toLowerCase() === 'ya';
+    var tarikhAkhir = typeof normalizeYmdValue_ === 'function' ? normalizeYmdValue_(r[12]) : '';
     guruByEmail[email] = {
       id: email,
       name: String(r[1] || '').trim() || email,
       role: String(r[3] || '').trim(),
       email: email,
-      aktif: String(r[11] || '').trim().toLowerCase() === 'ya',
+      aktif: isAktif,
+      tarikh_akhir_aktif: tarikhAkhir,
     };
   });
 
+  var gsMap = {};
+  var sessionEmails = {};
+  try {
+    gsMap = typeof getSessionGsGuruMap_ === 'function' ? (getSessionGsGuruMap_(targetSesi, true) || {}) : {};
+    Object.keys(gsMap).forEach(function (em) {
+      var clean = String(em || '').trim().toLowerCase();
+      if (clean && (gsMap[em].s || gsMap[em].f)) {
+        sessionEmails[clean] = true;
+      }
+    });
+  } catch (gsErr) {}
+
+  try {
+    var sSs = getSessionSpreadsheet_(targetSesi);
+    var rphS = sSs ? sSs.getSheetByName('RPH') : null;
+    if (rphS && rphS.getLastRow() > 1) {
+      var rphCol = rphS.getRange(2, 3, rphS.getLastRow() - 1, 1).getValues();
+      rphCol.forEach(function (row) {
+        var clean = String(row[0] || '').trim().toLowerCase();
+        if (clean) sessionEmails[clean] = true;
+      });
+    }
+    var jadS = sSs ? sSs.getSheetByName('JadualGuru') : null;
+    if (jadS && jadS.getLastRow() > 1) {
+      var jadCol = jadS.getRange(2, 2, jadS.getLastRow() - 1, 1).getValues();
+      jadCol.forEach(function (row) {
+        var clean = String(row[0] || '').trim().toLowerCase();
+        if (clean) sessionEmails[clean] = true;
+      });
+    }
+  } catch (scanErr) {}
+
   var teachers = [];
-  if (targetSesi === sesiSemasa) {
+  var rosterEmails = Object.keys(sessionEmails);
+  if (rosterEmails.length > 0) {
+    teachers = rosterEmails.map(function (em) {
+      var g = guruByEmail[em];
+      var gsEntry = gsMap[em] || {};
+      var tarikhTamat = String(gsEntry.t || (!g || !g.aktif ? (g && g.tarikh_akhir_aktif) || '' : '')).trim();
+      return {
+        id: em,
+        name: (g && g.name) ? g.name : em,
+        role: (g && g.role) ? g.role : 'Guru',
+        email: em,
+        aktif: g ? !!g.aktif : false,
+        tarikhTamat: tarikhTamat,
+      };
+    });
+  } else {
     teachers = Object.keys(guruByEmail)
       .filter(function (em) { return guruByEmail[em].aktif; })
       .map(function (em) {
         var g = guruByEmail[em];
-        return { id: g.id, name: g.name, role: g.role, email: g.email, aktif: true };
-      });
-  } else {
-    // Sesi lepas/arkib/lain: gabungkan SenaraiGSGuru + emel dalam RPH & JadualGuru sesi dengan SenaraiGuru tanpa tapis 'aktif'
-    var sessionEmails = {};
-    try {
-      var gsMap = typeof getSessionGsGuruMap_ === 'function' ? (getSessionGsGuruMap_(targetSesi) || {}) : {};
-      Object.keys(gsMap).forEach(function (em) {
-        var clean = String(em || '').trim().toLowerCase();
-        if (clean) sessionEmails[clean] = true;
-      });
-    } catch (gsErr) {}
-
-    try {
-      var sSs = getSessionSpreadsheet_(targetSesi);
-      var rphS = sSs ? sSs.getSheetByName('RPH') : null;
-      if (rphS && rphS.getLastRow() > 1) {
-        var rphCol = rphS.getRange(2, 3, rphS.getLastRow() - 1, 1).getValues();
-        rphCol.forEach(function (row) {
-          var clean = String(row[0] || '').trim().toLowerCase();
-          if (clean) sessionEmails[clean] = true;
-        });
-      }
-      var jadS = sSs ? sSs.getSheetByName('JadualGuru') : null;
-      if (jadS && jadS.getLastRow() > 1) {
-        var jadCol = jadS.getRange(2, 2, jadS.getLastRow() - 1, 1).getValues();
-        jadCol.forEach(function (row) {
-          var clean = String(row[0] || '').trim().toLowerCase();
-          if (clean) sessionEmails[clean] = true;
-        });
-      }
-    } catch (scanErr) {}
-
-    var rosterEmails = Object.keys(sessionEmails);
-    if (rosterEmails.length > 0) {
-      teachers = rosterEmails.map(function (em) {
-        var g = guruByEmail[em];
         return {
-          id: em,
-          name: (g && g.name) ? g.name : em,
-          role: (g && g.role) ? g.role : 'Guru',
-          email: em,
-          aktif: g ? !!g.aktif : false,
+          id: g.id,
+          name: g.name,
+          role: g.role,
+          email: g.email,
+          aktif: true,
+          tarikhTamat: '',
         };
       });
-    } else {
-      teachers = Object.keys(guruByEmail)
-        .filter(function (em) { return guruByEmail[em].aktif; })
-        .map(function (em) {
-          var g = guruByEmail[em];
-          return { id: g.id, name: g.name, role: g.role, email: g.email, aktif: true };
-        });
-    }
   }
 
   teachers.sort(function (a, b) {
@@ -400,6 +405,72 @@ function getPantauTeachers_(sesi) {
   }
 
   return teachers;
+}
+
+function filterPantauTeachersForWeek_(teachers, weekObj, entriesList, scheduleByTeacherMap) {
+  if (!Array.isArray(teachers) || teachers.length === 0) return [];
+  var wStartParsed = weekObj ? parsePantauDateToLocalNoon_(weekObj.startDate || weekObj.weekStart, false) : null;
+  var weekStartYmd = wStartParsed ? formatDateYMD(wStartParsed) : '';
+  if (!weekStartYmd) return teachers;
+
+  var rphEmailSet = {};
+  (entriesList || []).forEach(function (e) {
+    var em = String((e && (e.teacherEmail || e.email)) || '').trim().toLowerCase();
+    if (em) rphEmailSet[em] = true;
+  });
+  var schedMap = scheduleByTeacherMap || {};
+
+  return teachers.filter(function (t) {
+    if (!t) return false;
+    var em = String(t.email || t.id || '').trim().toLowerCase();
+    var tarikhTamat = String(t.tarikhTamat || '').trim();
+    if (!tarikhTamat) return true;
+    if (tarikhTamat >= weekStartYmd) return true;
+    if (rphEmailSet[em]) return true;
+    if (Array.isArray(schedMap[em]) && schedMap[em].length > 0) return true;
+    return false;
+  });
+}
+
+function invalidatePantauSessionCaches_(sesi) {
+  try {
+    var targetSesi = getPantauSesiCode_(sesi);
+    var cache = CacheService.getScriptCache();
+    var keysToRemove = [
+      PANTAU_TEACHERS_CACHE_KEY + '_' + targetSesi,
+      'PANTAU_RAW_SCHED_MEM_V2_' + targetSesi,
+      getPantauManifestKey_(targetSesi),
+    ];
+
+    try {
+      delete GLOBAL_PANTAU_RAW_SCHEDULES_[targetSesi];
+      delete GLOBAL_PANTAU_RAW_SCHEDULES_TIMESTAMP_[targetSesi];
+    } catch (memErr) {}
+
+    var manifest = pantauCacheGetManifest_(targetSesi);
+    var weekKeys = manifest && manifest.weeks ? Object.keys(manifest.weeks) : [];
+    var cardsPrefix = getPantauCardsPrefix_(targetSesi);
+    var schedPrefix = getPantauSchedPrefix_(targetSesi);
+
+    weekKeys.forEach(function (wVal) {
+      keysToRemove.push(cardsPrefix + wVal + '_META');
+      keysToRemove.push(schedPrefix + wVal);
+      keysToRemove.push(schedPrefix + wVal + '_META');
+      pantauCacheRemoveStats_(wVal, targetSesi);
+    });
+
+    for (var i = 0; i < keysToRemove.length; i += 40) {
+      try {
+        cache.removeAll(keysToRemove.slice(i, i + 40));
+      } catch (rmErr) {}
+    }
+
+    try {
+      PropertiesService.getScriptProperties().deleteProperty(getPantauManifestKey_(targetSesi));
+    } catch (propErr) {}
+  } catch (e) {
+    Logger.log('WARNING: invalidatePantauSessionCaches_ error: ' + e.toString());
+  }
 }
 
 /**
@@ -2204,7 +2275,14 @@ function buildPemantauanCardsAsOwner_(weekValue, clientVersion, needWeeksData, c
 
   var rawSchedules = getCachedRawSchedules_(targetSesi);
 
-  var scheduleLookupData = buildEffectiveScheduleLookup_(rawSchedules, selectedWeek || (weeks && weeks.length ? weeks[0] : null));
+  var effectiveWeekTarget = selectedWeek || (weeks && weeks.length ? weeks[0] : null);
+  var scheduleLookupData = buildEffectiveScheduleLookup_(rawSchedules, effectiveWeekTarget);
+  var filteredTeachers = filterPantauTeachersForWeek_(
+    teachers,
+    effectiveWeekTarget,
+    cardEntries,
+    scheduleLookupData && scheduleLookupData.byTeacher ? scheduleLookupData.byTeacher : {},
+  );
 
   var replacementDays = [];
   try {
@@ -2221,7 +2299,7 @@ function buildPemantauanCardsAsOwner_(weekValue, clientVersion, needWeeksData, c
     sessionMeta: sessionMeta,
     currentWeek: calculatedCurrentWeek,
     weeks: (needWeeksData === true || needWeeksData === undefined || forceReturnWeeks) ? weeks : [],
-    teachers: teachers,
+    teachers: filteredTeachers,
     rphData: cardEntries,
     schedules: rawSchedules,
     scheduleLookupData: scheduleLookupData,
@@ -2232,7 +2310,7 @@ function buildPemantauanCardsAsOwner_(weekValue, clientVersion, needWeeksData, c
       fromCache: false,
       sesi: targetSesi,
       rphEntriesCount: cardEntries.length,
-      teachersCount: teachers.length,
+      teachersCount: filteredTeachers.length,
       schedulesCount: rawSchedules.length
     }
   };
@@ -2522,23 +2600,31 @@ function buildPemantauanDataAsOwner_(weekValue, needWeeksData, clientWeeksCount,
   });
 
   var rawSchedules = getCachedRawSchedules_(targetSesi);
+  var effectiveWeekTarget = selectedWeek || (weeks && weeks.length ? weeks[0] : null);
+  var scheduleLookupData = buildEffectiveScheduleLookup_(rawSchedules, effectiveWeekTarget);
+  var filteredTeachers = filterPantauTeachersForWeek_(
+    teachers,
+    effectiveWeekTarget,
+    rphEntries,
+    scheduleLookupData && scheduleLookupData.byTeacher ? scheduleLookupData.byTeacher : {},
+  );
 
   return {
     sesi: targetSesi,
     sessionMeta: sessionMeta,
     currentWeek: calculatedCurrentWeek,
     weeks: needWeeksData === true || needWeeksData === undefined || forceReturnWeeks ? weeks : [],
-    teachers: teachers,
+    teachers: filteredTeachers,
     rphData: rphEntries,
     schedules: JSON.parse(JSON.stringify(rawSchedules)),
-    scheduleLookupData: buildEffectiveScheduleLookup_(rawSchedules, selectedWeek || (weeks && weeks.length ? weeks[0] : null)),
+    scheduleLookupData: scheduleLookupData,
     replacementDays: (typeof getCachedReplacementDays === 'function' ? (getCachedReplacementDays(false, targetSesi) || []) : []),
     subjects: dynamicSubjects,
     forms: dynamicForms,
     debug: {
       sesi: targetSesi,
       schedulesCount: rawSchedules.length,
-      teachersCount: teachers.length,
+      teachersCount: filteredTeachers.length,
       rphEntriesCount: rphEntries.length,
       weeksCount: weeks.length,
     },
@@ -2675,7 +2761,45 @@ function buildPemantauanStatisticsAsOwner_(payloadJson, sesi) {
     };
 
     missingWeeks.forEach(function (wObj) {
-      var computed = buildAndCacheSingleWeekStats_(wObj, teachers, rawRPH, rawSchedules, targetSesi, buildContext);
+      var wStartParsed = parsePantauDateToLocalNoon_(wObj && (wObj.startDate || wObj.weekStart), false);
+      var wEndParsed = parsePantauDateToLocalNoon_(wObj && (wObj.endDate || wObj.weekEnd), true);
+      var wStartYmd = wStartParsed ? formatDateYMD(wStartParsed) : '';
+      var wEndYmd = wEndParsed ? formatDateYMD(wEndParsed) : '';
+      var rphEmailsThisWeek = {};
+      if (wStartParsed && wEndParsed) {
+        rawRPH.forEach(function (rRow) {
+          var rd = parsePantauDateToLocalNoon_(rRow[3], false);
+          if (rd && rd >= wStartParsed && rd <= wEndParsed) {
+            var em = String(rRow[2] || '').trim().toLowerCase();
+            if (em) rphEmailsThisWeek[em] = true;
+          }
+        });
+      }
+      var schedEmailsThisWeek = {};
+      if (wStartYmd && wEndYmd) {
+        rawSchedules.forEach(function (sRow) {
+          var sStart = parsePantauDateToLocalNoon_(sRow[3], false);
+          var sEnd = parsePantauDateToLocalNoon_(sRow[4], true);
+          if (!sStart || !sEnd) return;
+          var ssYmd = formatDateYMD(sStart);
+          var seYmd = formatDateYMD(sEnd);
+          if (ssYmd <= wEndYmd && seYmd >= wStartYmd) {
+            var em = String(sRow[1] || '').trim().toLowerCase();
+            if (em) schedEmailsThisWeek[em] = true;
+          }
+        });
+      }
+      var weekTeachers = wStartYmd
+        ? teachers.filter(function (t) {
+            if (!t) return false;
+            var tEnd = String(t.tarikhTamat || '').trim();
+            if (!tEnd || tEnd >= wStartYmd) return true;
+            var em = String(t.email || t.id || '').trim().toLowerCase();
+            return !!(rphEmailsThisWeek[em] || schedEmailsThisWeek[em]);
+          })
+        : teachers;
+
+      var computed = buildAndCacheSingleWeekStats_(wObj, weekTeachers, rawRPH, rawSchedules, targetSesi, buildContext);
       if (computed && computed.byTeacher) {
         cachedWeeklyByTeacher[wObj.value] = computed.byTeacher;
         cachedWeeklyAnalytics[wObj.value] = computed.analytics || null;
@@ -2683,9 +2807,31 @@ function buildPemantauanStatisticsAsOwner_(payloadJson, sesi) {
     });
   }
 
+  var earliestSelectedStartYmd = '';
+  selectedWeeks.forEach(function (w) {
+    var ws = parsePantauDateToLocalNoon_(w && (w.startDate || w.weekStart), false);
+    if (ws) {
+      var ymd = formatDateYMD(ws);
+      if (!earliestSelectedStartYmd || ymd < earliestSelectedStartYmd) earliestSelectedStartYmd = ymd;
+    }
+  });
+
+  var visibleStatsTeachers = earliestSelectedStartYmd
+    ? teachers.filter(function (t) {
+        if (!t) return false;
+        var tEnd = String(t.tarikhTamat || '').trim();
+        if (!tEnd || tEnd >= earliestSelectedStartYmd) return true;
+        var tId = String(t.id || '').trim().toLowerCase();
+        return selectedWeeks.some(function (w) {
+          var wSt = cachedWeeklyByTeacher[w.value] && cachedWeeklyByTeacher[w.value][tId];
+          return wSt && ((wSt.completed || 0) + (wSt.pending || 0) > 0);
+        });
+      })
+    : teachers;
+
   // 3. Gabungkan statistik merentasi semua selectedWeeks untuk setiap guru
   var statsByTeacher = {};
-  teachers.forEach(function (teacher) {
+  visibleStatsTeachers.forEach(function (teacher) {
     var tKey = String((teacher && teacher.id) || '').trim().toLowerCase();
     var perWeek = {};
     var totalCompleted = 0;
@@ -2747,7 +2893,7 @@ function buildPemantauanStatisticsAsOwner_(payloadJson, sesi) {
     onTimeSig: onTimeSig,
     onTimeConfig: onTimeConfig,
     selectedWeeks: selectedWeekMeta,
-    teachers: teachers,
+    teachers: visibleStatsTeachers,
     statsByTeacher: statsByTeacher,
     weeklyStats: cachedWeeklyByTeacher,
     weeklyAnalytics: cachedWeeklyAnalytics,

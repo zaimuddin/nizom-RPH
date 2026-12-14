@@ -808,14 +808,22 @@ function computeSchoolSummary_(sesi) {
     var wEnd = new Date(currentWeek.endDate || currentWeek.weekEnd);
     wEnd.setHours(23, 59, 59, 999);
 
-    // Guru aktif (kolum L / index 11: aktif='ya')
+    // Guru aktif sesi pada minggu sasaran (berasaskan SenaraiGSGuru jika tersedia + tarikh tamat)
+    var weekStartYmd = formatDateYMD(wStart);
+    var gsMap = typeof getSessionGsGuruMap_ === 'function' ? (getSessionGsGuruMap_(targetSesi, false) || {}) : {};
+    var hasGsMap = Object.keys(gsMap).length > 0;
     var activeTeachers = guruData.filter(function (r) {
-      return (
-        r[0] &&
-        String(r[11] || '')
-          .trim()
-          .toLowerCase() === 'ya'
-      );
+      var emailLower = String(r[0] || '').trim().toLowerCase();
+      if (!emailLower) return false;
+      var isAktifGlobal = String(r[11] || '').trim().toLowerCase() === 'ya';
+      var tarikhAkhirGlobal = typeof normalizeYmdValue_ === 'function' ? normalizeYmdValue_(r[12]) : '';
+      if (hasGsMap) {
+        var gsEntry = gsMap[emailLower];
+        if (!gsEntry || (!gsEntry.s && !gsEntry.f)) return false;
+        var tTamat = String(gsEntry.t || (!isAktifGlobal ? tarikhAkhirGlobal : '')).trim();
+        return !tTamat || tTamat >= weekStartYmd;
+      }
+      return isAktifGlobal && (!tarikhAkhirGlobal || tarikhAkhirGlobal >= weekStartYmd);
     });
     summary.currentWeekStats.totalTeachers = activeTeachers.length;
 

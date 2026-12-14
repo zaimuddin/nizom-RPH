@@ -1110,6 +1110,9 @@ function validateOwnerRelayAccess_(userInfo, operation) {
     case 'SAVE_AI_SETTINGS':
     case 'REGISTER_TEACHER':
     case 'DELETE_TEACHER':
+    case 'DEACTIVATE_TEACHER':
+    case 'REACTIVATE_TEACHER':
+    case 'REMOVE_TEACHER_FROM_SESSION':
     case 'UPDATE_TEACHER_STATUS_BATCH':
     case 'GENERATE_INFRASTRUCTURE_BATCH':
     case 'AUDIT_SYNC_PERMISSIONS':
@@ -1804,6 +1807,23 @@ function apiRelayOwnerOperation(payloadJson, userInfoJsonOptional) {
     return responseData;
   } catch (error) {
     var errorMessage = String(error && error.message ? error.message : error);
+    var isTimeoutError = /timed out|timeout|address unavailable|deadline exceeded|exceeded maximum execution time/i.test(errorMessage);
+
+    if (isTimeoutError) {
+      logOwnerRelayEvent_('ERROR', 'Owner relay HTTP timeout', {
+        operation: operation,
+        error: errorMessage,
+      });
+      return {
+        success: false,
+        data: null,
+        isTimeout: true,
+        error:
+          'Pelayan pemilik mengambil masa melebihi had sambungan HTTP (' +
+          operation +
+          '). Proses mungkin telah atau masih dilengkapkan di latar belakang — sila semak/muat semula status sebelum mencuba semula.',
+      };
+    }
 
     // Check if this is a permission error from spreadsheet access
     var isPermissionError =
@@ -2636,6 +2656,14 @@ function debugCheckSetupComplete() {
 
 function getSchoolSettingsAsOwner_() {
   var sysInfo = loadSystemInfoFromSheet_();
+  var sysSheetId = '';
+  try {
+    var sysSs = getSystemSpreadsheet_();
+    sysSheetId = sysSs ? String(sysSs.getId() || '').trim() : '';
+  } catch (sysErr) {}
+  var sheetSistemUrl = sysSheetId
+    ? ('https://docs.google.com/spreadsheets/d/' + encodeURIComponent(sysSheetId) + '/edit')
+    : '';
   var logoId = sysInfo.id_logo_sekolah || '';
   var logoDataUrl = '';
   if (logoId) {
@@ -2661,6 +2689,8 @@ function getSchoolSettingsAsOwner_() {
     id_gdoc_templat_rph: sysInfo.id_gdoc_templat_rph || '',
     id_folder_perkara_rph: sysInfo.id_folder_perkara_rph || '',
     id_folder_foto_guru: sysInfo.id_folder_foto_guru || '',
+    master_sheet_id: sysSheetId,
+    sheet_sistem_url: sheetSistemUrl,
     deployment_id: sysInfo.deployment_id || '',
     webapp_url: sysInfo.webapp_url || '',
     owner_relay_url: sysInfo.owner_relay_url || '',
@@ -2790,6 +2820,32 @@ function getTeacherListAsOwner_(payload) {
   var targetSesi = p.sesi ? resolveValidSesi_(p.sesi) : getDefaultSesi_();
   var gsMap = getSessionGsGuruMap_(targetSesi, true) || {};
 
+  var sysInfo = typeof getSystemInfo === 'function' ? (getSystemInfo(false) || {}) : {};
+  var allSessions = Array.isArray(sysInfo.senarai_sesi) ? sysInfo.senarai_sesi : [];
+  if (targetSesi && allSessions.indexOf(targetSesi) === -1) {
+    allSessions = allSessions.concat([targetSesi]);
+  }
+
+  var gsMapBySession = {};
+  var sessionStatusMap = {};
+  allSessions.forEach(function (sKey) {
+    if (sKey === targetSesi) {
+      gsMapBySession[sKey] = gsMap;
+    } else {
+      try {
+        gsMapBySession[sKey] = getSessionGsGuruMap_(sKey, false) || {};
+      } catch (e) {
+        gsMapBySession[sKey] = {};
+      }
+    }
+    try {
+      var sInf = typeof getSessionInfo === 'function' ? getSessionInfo(sKey, false) : null;
+      sessionStatusMap[sKey] = (sInf && sInf.status_sesi) || 'aktif';
+    } catch (e2) {
+      sessionStatusMap[sKey] = 'aktif';
+    }
+  });
+
   var sheet = getSheetByNameSafe_('SenaraiGuru');
   var data = sheet.getDataRange().getValues();
   var teachers = [];
@@ -2799,6 +2855,21 @@ function getTeacherListAsOwner_(payload) {
     var email = String(r[0] || '').trim().toLowerCase();
     if (!email) continue;
     var gsEntry = gsMap[email] || {};
+    var activeSessions = [];
+    allSessions.forEach(function (sKey) {
+      var entry = (gsMapBySession[sKey] && gsMapBySession[sKey][email]) || null;
+      if (entry && (entry.s || entry.f)) {
+        activeSessions.push({
+          sesi: sKey,
+          status_sesi: sessionStatusMap[sKey] || 'aktif',
+          hasSheet: !!entry.s,
+          hasFolder: !!entry.f,
+          complete: !!(entry.s && entry.f),
+          tarikh_tamat_sesi: entry.t || '',
+        });
+      }
+    });
+
     teachers.push({
       email: email,
       name: r[1] || '',
@@ -2812,9 +2883,13 @@ function getTeacherListAsOwner_(payload) {
       ia_pelawat: String(r[9]).trim().toLowerCase() === 'ya',
       tema_ui: normalizeTemaUIKey(r[10]),
       aktif: String(r[11]).trim().toLowerCase() === 'ya',
+      tarikh_akhir_aktif: typeof normalizeYmdValue_ === 'function' ? normalizeYmdValue_(r[12]) : '',
       gsheet_id: gsEntry.s || '',
       folder_id: gsEntry.f || '',
       gcalendar_id: gsEntry.c || '',
+      tarikh_tamat_sesi: gsEntry.t || '',
+      inSession: !!(gsEntry.s || gsEntry.f),
+      activeSessions: activeSessions,
       sesi: targetSesi,
     });
   }
@@ -2904,15 +2979,53 @@ function getAISettingsAsOwner_() {
 }
 
 function updateTeacherAsOwner_(payload) {
+  var p = payload && typeof payload === 'object' ? payload : {};
   var sheet = getSheetByNameSafe_('SenaraiGuru');
   var data = sheet.getDataRange().getValues();
-  var targetEmail = String((payload && payload.email) || '').trim().toLowerCase();
+  var targetEmail = String(p.email || '').trim().toLowerCase();
+  if (!targetEmail) throw new Error('Emel guru diperlukan.');
 
   for (var i = 1; i < data.length; i++) {
     if (String(data[i][0] || '').trim().toLowerCase() === targetEmail) {
       var rowIdx = i + 1;
-      if (payload.name) sheet.getRange(rowIdx, 2).setValue(payload.name);
-      return { message: 'Maklumat dikemaskini.' };
+      var curRow = data[i];
+      var updatedCols = [
+        p.name !== undefined ? String(p.name || '').trim() : curRow[1],
+        p.panggilan !== undefined ? String(p.panggilan || '').trim() : curRow[2],
+        p.jawatan !== undefined ? String(p.jawatan || '').trim() : curRow[3],
+        p.sapaan !== undefined ? String(p.sapaan || '').trim() : curRow[4],
+      ];
+      if (!updatedCols[0]) throw new Error('Nama guru tidak boleh kosong.');
+      sheet.getRange(rowIdx, 2, 1, 4).setValues([updatedCols]);
+
+      var roleCols = [
+        p.ia_pengesah_rph !== undefined ? (p.ia_pengesah_rph ? 'ya' : '') : curRow[6],
+        p.ia_pentadbir_sekolah !== undefined ? (p.ia_pentadbir_sekolah ? 'ya' : '') : curRow[7],
+        p.ia_pengurus_nizom !== undefined ? (p.ia_pengurus_nizom ? 'ya' : '') : curRow[8],
+        p.ia_pelawat !== undefined ? (p.ia_pelawat ? 'ya' : '') : curRow[9],
+      ];
+      sheet.getRange(rowIdx, 7, 1, 4).setValues([roleCols]);
+
+      try {
+        refreshUserInfoCache(targetEmail);
+      } catch (cErr) {}
+
+      if (typeof invalidatePantauSessionCaches_ === 'function') {
+        try {
+          var sysInfo = typeof getSystemInfo === 'function' ? getSystemInfo(false) : null;
+          var list = (sysInfo && Array.isArray(sysInfo.senarai_sesi)) ? sysInfo.senarai_sesi : [];
+          list.forEach(function (sKey) {
+            try {
+              var sInf = typeof getSessionInfo === 'function' ? getSessionInfo(sKey, false) : null;
+              if (!sInf || String(sInf.status_sesi || 'aktif').toLowerCase() !== 'arkib') {
+                invalidatePantauSessionCaches_(sKey);
+              }
+            } catch (eInv) {}
+          });
+        } catch (eSys) {}
+      }
+
+      return { message: 'Maklumat guru "' + updatedCols[0] + '" berjaya dikemaskini.' };
     }
   }
   throw new Error('Guru tidak dijumpai.');
@@ -3255,6 +3368,12 @@ function dispatchOwnerRelayOperation_(operation, payload, tokenPayload) {
       return { success: true, data: registerTeacherAsOwner_(p), error: null };
     case 'DELETE_TEACHER':
       return { success: true, data: deleteTeacherAsOwner_(p), error: null };
+    case 'DEACTIVATE_TEACHER':
+      return { success: true, data: deactivateTeacherAsOwner_(p), error: null };
+    case 'REACTIVATE_TEACHER':
+      return { success: true, data: reactivateTeacherAsOwner_(p), error: null };
+    case 'REMOVE_TEACHER_FROM_SESSION':
+      return { success: true, data: removeTeacherFromSessionAsOwner_(p), error: null };
     case 'UPDATE_TEACHER_STATUS_BATCH':
       return { success: true, data: updateTeacherStatusBatchAsOwner_(p), error: null };
     case 'GENERATE_INFRASTRUCTURE_BATCH':
@@ -3274,9 +3393,9 @@ function dispatchOwnerRelayOperation_(operation, payload, tokenPayload) {
       }
       return { success: true, data: syncTeacherRphAsOwner_(p), error: null };
     case 'MANUAL_SYNC_ALL_JADUAL':
-      return { success: true, data: adminManualSyncAllTeachersJadual(sesi), error: null };
+      return { success: true, data: adminManualSyncAllTeachersJadual(sesi, p), error: null };
     case 'MANUAL_SYNC_ALL_RPH':
-      return { success: true, data: adminManualSyncAllTeachersRph(sesi), error: null };
+      return { success: true, data: adminManualSyncAllTeachersRph(sesi, p), error: null };
     case 'GET_SCHOOL_ANALYTICS':
       return { success: true, data: computeSchoolSummary_(sesi), error: null };
     case 'RUN_RUNTIME_MAINTENANCE':

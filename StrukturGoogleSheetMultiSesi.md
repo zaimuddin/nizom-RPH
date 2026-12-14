@@ -48,12 +48,13 @@ Sheet Sistem menyimpan konfigurasi global merentas semua sesi/tahun persekolahan
 | 12 | `owner_relay_url` | URL Web App Owner Relay GAS |
 | 13 | `aras_kelas` | Penentuan aras kelas sekolah: `Tingkatan` atau `Tahun` |
 
-### 2.2 `SenaraiGuru` (Baris 1 Pengepala, Lajur A–L)
+### 2.2 `SenaraiGuru` (Baris 1 Pengepala, Lajur A–M)
 
-`emel_guru` | `nama_guru` | `panggilan` | `jawatan` | `sapaan` | `id_foto` | `ia_pengesah_rph` | `ia_pentadbir_sekolah` | `ia_pengurus_nizom` | `ia_pelawat` | `tema_ui` | `aktif`
+`emel_guru` | `nama_guru` | `panggilan` | `jawatan` | `sapaan` | `id_foto` | `ia_pengesah_rph` | `ia_pentadbir_sekolah` | `ia_pengurus_nizom` | `ia_pelawat` | `tema_ui` | `aktif` | `tarikh_akhir_aktif`
 
 - **`id_foto`** (Lajur F): ID fail imej profil guru di Drive (`FotoGuru`) atau rujukan sah yang menggantikan `url_foto`.
 - **`ia_pelawat`** (Lajur J): Nilai `ya` menandakan pengguna mempunyai akses **baca-sahaja** kepada modul Pemantauan (`RPH_Pantau`) tanpa keupayaan mengesah, menulis, memadam, atau menerima notifikasi pengesahan.
+- **`tarikh_akhir_aktif`** (Lajur M): Tarikh akhir status aktif (`yyyy-MM-dd`) yang direkodkan apabila guru dinyahaktifkan (bersara/berpindah); dipadamkan secara automatik (`''`) apabila guru diaktifkan semula.
 - Tiada lagi lajur ID folder/sheet/kalendar peribadi dalam `SenaraiGuru`; kesemua peta GS persendirian dipindahkan ke tabsheet `SenaraiGSGuru` dalam Sheet Sesi masing-masing.
 
 ### 2.3 `MataPelajaran` (Baris 1 Pengepala, Lajur A–H)
@@ -95,12 +96,13 @@ Setiap sesi persekolahan mempunyai satu fail Google Sheet (`RPH-<sesi>`) dan sat
 | 9 | `id_gcalendar_rph` | ID Google Calendar sesi (untuk fitur akan datang) |
 | 10 | `tetapan_tambahan` | Objek JSON tetapan tambahan bagi sesi (cth. `{"ketepatan_masa_rph":{"kaedah":"sebelum_minggu_berikutnya","hari_tambahan":0}}`) |
 
-### 3.2 `SenaraiGSGuru` (Baris 1 Pengepala, Lajur A–D)
+### 3.2 `SenaraiGSGuru` (Baris 1 Pengepala, Lajur A–E)
 
-`emel_guru` | `id_gsheet_rph` | `id_gdrive_folder_rph` | `id_gcalendar_rph`
+`emel_guru` | `id_gsheet_rph` | `id_gdrive_folder_rph` | `id_gcalendar_rph` | `tarikh_tamat_sesi`
 
 - Memetakan setiap emel guru kepada Google Sheet Persendirian (`id_gsheet_rph`) dan folder peribadinya (`id_gdrive_folder_rph`) khusus bagi sesi berkenaan.
-- Boleh dikemaskini secara automatik melalui fungsi **Imbas SenaraiGSGuru** dalam `RPH_Urusnizom` (`Code_Urusnizom.js`) dan dicache ke ScriptProperties/CacheService sebagai `GS_GURU_MAP_<sesi>`.
+- **`tarikh_tamat_sesi`** (Lajur E): Tarikh akhir keaktifan guru bagi sesi ini (`yyyy-MM-dd`) sebagai rekod sejarah sesi sekiranya guru bersara atau berpindah; tidak hilang walaupun guru diaktifkan semula untuk sesi lain pada masa hadapan.
+- Boleh dikemaskini secara automatik melalui fungsi **Imbas Fail & Folder Guru Sesi** dalam `RPH_Urusnizom` (`Code_Urusnizom.js`) dan dicache ke ScriptProperties/CacheService sebagai `GS_GURU_MAP_<sesi>`.
 
 ### 3.3 `KalendarCuti` (Baris 1 Pengepala, Lajur A–E)
 

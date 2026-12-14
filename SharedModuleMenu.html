@@ -371,9 +371,9 @@
             </span>
 
             <div
-              className=${`absolute left-0 top-full mt-2 w-[340px] sm:w-[390px] bg-white border border-gray-200 rounded-xl shadow-xl overflow-hidden z-[1000] transition-all duration-200 ease-out origin-top ${menuOpen ? 'opacity-100 translate-y-0 pointer-events-auto' : 'opacity-0 -translate-y-2 pointer-events-none'}`}
+              className=${`nizom-module-menu-panel absolute left-0 top-full mt-2 w-[340px] sm:w-[390px] max-h-[82vh] overflow-y-auto sm:max-h-none sm:overflow-hidden bg-white border border-gray-200 rounded-xl shadow-xl z-[1000] transition-all duration-200 ease-out origin-top ${menuOpen ? 'opacity-100 translate-y-0 pointer-events-auto' : 'opacity-0 -translate-y-2 pointer-events-none'}`}
             >
-              <div className="px-4 py-3 bg-gray-50 border-b border-gray-100">
+              <div className="hidden sm:block px-4 py-3 bg-gray-50 border-b border-gray-100">
                 <p className="text-[10px] font-bold uppercase tracking-wider text-gray-500">Modul nizom RPH</p>
                 <p className="text-xs text-gray-600">Anda dapat membuka modul pada tab lain dalam pelayar web dengan pilihan "Open link in new tab"</p>
               </div>
