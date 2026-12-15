@@ -2921,44 +2921,659 @@
         }
       }
 
-      /* Kontras tinggi pada header & butang utama MergeModal (Tema Cerah & Gelap) */
+      /* Kontras tinggi & susun atur responsif MergeModal (Tema Cerah & Gelap) */
+      .merge-modal-backdrop {
+        overscroll-behavior: contain;
+        padding: max(0.5rem, env(safe-area-inset-top, 0px)) max(0.5rem, env(safe-area-inset-right, 0px))
+          max(0.5rem, env(safe-area-inset-bottom, 0px)) max(0.5rem, env(safe-area-inset-left, 0px));
+      }
+
+      @media (min-width: 640px) {
+        .merge-modal-backdrop {
+          padding: 1rem;
+        }
+      }
+
+      .merge-modal-dialog {
+        width: 100%;
+        max-width: 48rem;
+        height: calc(100dvh - 1rem);
+        max-height: calc(100dvh - 1rem);
+        border-radius: 1rem;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        background-color: #ffffff;
+        color: #0f172a;
+        border: 1px solid rgba(15, 23, 42, 0.1);
+        box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.35);
+        overscroll-behavior: contain;
+      }
+
+      @media (min-width: 640px) {
+        .merge-modal-dialog {
+          height: min(90dvh, 720px);
+          max-height: 90dvh;
+        }
+      }
+
+      body.theme-gelap .merge-modal-dialog,
+      [data-nizom-theme='gelap'] .merge-modal-dialog {
+        background-color: #0f172a !important;
+        color: #f1f5f9 !important;
+        border-color: rgba(51, 65, 85, 0.9) !important;
+        box-shadow:
+          0 28px 64px -16px rgba(0, 0, 0, 0.85),
+          0 0 0 1px rgba(255, 255, 255, 0.06) !important;
+      }
+
       body.nizom-theme-scope .merge-modal-header,
       .merge-modal-header {
         background: linear-gradient(135deg, #134e4a 0%, #0f766e 52%, #065f46 100%) !important;
         color: #ffffff !important;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.14);
       }
 
+      body.nizom-theme-scope .merge-modal-header h2,
       body.nizom-theme-scope .merge-modal-header h3,
+      .merge-modal-header h2,
       .merge-modal-header h3 {
         color: #ffffff !important;
+        text-wrap: balance;
       }
 
       body.nizom-theme-scope .merge-modal-header p,
       .merge-modal-header p {
         color: #f0fdfa !important;
+        text-wrap: pretty;
       }
 
-      body.nizom-theme-scope .merge-modal-header button,
-      .merge-modal-header button {
+      .merge-modal-header-badge {
+        background: rgba(255, 255, 255, 0.16);
+        border: 1px solid rgba(255, 255, 255, 0.28);
+        color: #ffffff;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
+        transition:
+          transform 0.22s ease,
+          background-color 0.22s ease;
+      }
+
+      .merge-modal-header:hover .merge-modal-header-badge {
+        transform: scale(1.04);
+        background: rgba(255, 255, 255, 0.22);
+      }
+
+      body.nizom-theme-scope .merge-modal-header .merge-modal-close-btn,
+      .merge-modal-header .merge-modal-close-btn {
         color: #f0fdfa !important;
+        background-color: rgba(255, 255, 255, 0.1);
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
       }
 
-      body.nizom-theme-scope .merge-modal-header button:hover,
-      .merge-modal-header button:hover {
+      body.nizom-theme-scope .merge-modal-header .merge-modal-close-btn:hover:not(:disabled),
+      .merge-modal-header .merge-modal-close-btn:hover:not(:disabled) {
         color: #ffffff !important;
-        background-color: rgba(255, 255, 255, 0.18) !important;
+        background-color: rgba(255, 255, 255, 0.24) !important;
+        border-color: rgba(255, 255, 255, 0.42) !important;
+        transform: translateY(-1px);
+      }
+
+      .merge-modal-header .merge-modal-close-btn:focus-visible {
+        outline: 2px solid #ffffff;
+        outline-offset: 2px;
+      }
+
+      .merge-modal-body {
+        background-color: #f8fafc;
+        overscroll-behavior: contain;
+      }
+
+      body.theme-gelap .merge-modal-body,
+      [data-nizom-theme='gelap'] .merge-modal-body {
+        background-color: #0b1120 !important;
+      }
+
+      .merge-modal-guide {
+        background: linear-gradient(180deg, #f0fdfa 0%, #eff6ff 100%);
+        border: 1px solid #ccfbf1;
+        border-radius: 0.875rem;
+      }
+
+      body.theme-gelap .merge-modal-guide,
+      [data-nizom-theme='gelap'] .merge-modal-guide {
+        background: linear-gradient(180deg, rgba(13, 148, 136, 0.12) 0%, rgba(15, 23, 42, 0.72) 100%) !important;
+        border-color: rgba(45, 212, 191, 0.28) !important;
+      }
+
+      .merge-modal-guide-title {
+        color: #0f766e;
+      }
+
+      body.theme-gelap .merge-modal-guide-title,
+      [data-nizom-theme='gelap'] .merge-modal-guide-title {
+        color: #5eead4 !important;
+      }
+
+      .merge-modal-step {
+        background-color: rgba(255, 255, 255, 0.88);
+        border: 1px solid rgba(20, 184, 166, 0.22);
+        border-radius: 0.75rem;
+        color: #334155;
+        transition:
+          transform 0.18s ease,
+          border-color 0.18s ease,
+          box-shadow 0.18s ease,
+          background-color 0.18s ease;
+      }
+
+      .merge-modal-step:hover {
+        background-color: #ffffff;
+        border-color: #14b8a6;
+        box-shadow: 0 8px 18px -10px rgba(13, 148, 136, 0.35);
+        transform: translateY(-1px);
+      }
+
+      body.theme-gelap .merge-modal-step,
+      [data-nizom-theme='gelap'] .merge-modal-step {
+        background-color: rgba(15, 23, 42, 0.78) !important;
+        border-color: rgba(51, 65, 85, 0.9) !important;
+        color: #cbd5e1 !important;
+      }
+
+      body.theme-gelap .merge-modal-step:hover,
+      [data-nizom-theme='gelap'] .merge-modal-step:hover {
+        background-color: #1e293b !important;
+        border-color: rgba(45, 212, 191, 0.55) !important;
+        box-shadow: 0 8px 18px -10px rgba(0, 0, 0, 0.75) !important;
+      }
+
+      .merge-modal-step-icon {
+        background-color: #ccfbf1;
+        color: #0f766e;
+        transition:
+          transform 0.18s ease,
+          background-color 0.18s ease;
+      }
+
+      .merge-modal-step:hover .merge-modal-step-icon {
+        transform: scale(1.06);
+        background-color: #99f6e4;
+      }
+
+      body.theme-gelap .merge-modal-step-icon,
+      [data-nizom-theme='gelap'] .merge-modal-step-icon {
+        background-color: rgba(20, 184, 166, 0.18) !important;
+        color: #5eead4 !important;
+      }
+
+      body.theme-gelap .merge-modal-step:hover .merge-modal-step-icon,
+      [data-nizom-theme='gelap'] .merge-modal-step:hover .merge-modal-step-icon {
+        background-color: rgba(20, 184, 166, 0.32) !important;
+      }
+
+      .merge-modal-step-num {
+        color: #0f766e;
+      }
+
+      body.theme-gelap .merge-modal-step-num,
+      [data-nizom-theme='gelap'] .merge-modal-step-num {
+        color: #5eead4 !important;
+      }
+
+      .merge-modal-editor-shell {
+        background-color: #ffffff;
+        border: 1.5px solid #cbd5e1;
+        border-radius: 0.875rem;
+        box-shadow: 0 4px 16px -8px rgba(15, 23, 42, 0.12);
+        transition:
+          border-color 0.2s ease,
+          box-shadow 0.2s ease;
+      }
+
+      .merge-modal-editor-shell:hover {
+        border-color: #94a3b8;
+      }
+
+      .merge-modal-editor-shell:focus-within {
+        border-color: #0d9488;
+        box-shadow:
+          0 0 0 3px rgba(13, 148, 136, 0.18),
+          0 10px 22px -12px rgba(13, 148, 136, 0.3);
+      }
+
+      body.theme-gelap .merge-modal-editor-shell,
+      [data-nizom-theme='gelap'] .merge-modal-editor-shell {
+        background-color: #0f172a !important;
+        border-color: #334155 !important;
+        box-shadow: 0 10px 26px -14px rgba(0, 0, 0, 0.7) !important;
+      }
+
+      body.theme-gelap .merge-modal-editor-shell:hover,
+      [data-nizom-theme='gelap'] .merge-modal-editor-shell:hover {
+        border-color: #475569 !important;
+      }
+
+      body.theme-gelap .merge-modal-editor-shell:focus-within,
+      [data-nizom-theme='gelap'] .merge-modal-editor-shell:focus-within {
+        border-color: #2dd4bf !important;
+        box-shadow: 0 0 0 3px rgba(45, 212, 191, 0.22) !important;
+      }
+
+      .merge-modal-editor-bar {
+        background-color: #f8fafc;
+        border-bottom: 1px solid #e2e8f0;
+      }
+
+      body.theme-gelap .merge-modal-editor-bar,
+      [data-nizom-theme='gelap'] .merge-modal-editor-bar {
+        background-color: #162032 !important;
+        border-bottom-color: #2d3f55 !important;
+      }
+
+      .merge-modal-editor-label {
+        color: #1e293b;
+      }
+
+      body.theme-gelap .merge-modal-editor-label,
+      [data-nizom-theme='gelap'] .merge-modal-editor-label {
+        color: #f1f5f9 !important;
+      }
+
+      .merge-modal-lang-pill {
+        background-color: #f0fdfa;
+        color: #0f766e;
+        border: 1px solid #99f6e4;
+      }
+
+      body.theme-gelap .merge-modal-lang-pill,
+      [data-nizom-theme='gelap'] .merge-modal-lang-pill {
+        background-color: rgba(20, 184, 166, 0.18) !important;
+        color: #5eead4 !important;
+        border-color: rgba(45, 212, 191, 0.35) !important;
+      }
+
+      body.nizom-theme-scope .merge-modal-dialog textarea.merge-modal-textarea,
+      .merge-modal-dialog textarea.merge-modal-textarea {
+        background-color: #ffffff !important;
+        color: #0f172a !important;
+        border: 0 !important;
+        box-shadow: none !important;
+        outline: none !important;
+        min-height: 120px;
+        overscroll-behavior: contain;
+      }
+
+      body.nizom-theme-scope .merge-modal-dialog textarea.merge-modal-textarea:hover:not(:disabled),
+      body.nizom-theme-scope .merge-modal-dialog textarea.merge-modal-textarea:focus {
+        background-color: #ffffff !important;
+        border: 0 !important;
+        box-shadow: none !important;
+        outline: none !important;
+      }
+
+      body.nizom-theme-scope .merge-modal-dialog textarea.merge-modal-textarea::placeholder {
+        color: #94a3b8 !important;
+      }
+
+      body.nizom-theme-scope .merge-modal-dialog textarea.merge-modal-textarea:disabled {
+        background-color: #f1f5f9 !important;
+        color: #64748b !important;
+        opacity: 0.75;
+        cursor: not-allowed;
+      }
+
+      body.theme-gelap .merge-modal-dialog textarea.merge-modal-textarea,
+      [data-nizom-theme='gelap'] .merge-modal-dialog textarea.merge-modal-textarea,
+      body.theme-gelap .merge-modal-dialog textarea.merge-modal-textarea:hover:not(:disabled),
+      [data-nizom-theme='gelap'] .merge-modal-dialog textarea.merge-modal-textarea:hover:not(:disabled),
+      body.theme-gelap .merge-modal-dialog textarea.merge-modal-textarea:focus,
+      [data-nizom-theme='gelap'] .merge-modal-dialog textarea.merge-modal-textarea:focus {
+        background-color: #0f172a !important;
+        color: #f8fafc !important;
+        border: 0 !important;
+        box-shadow: none !important;
+        outline: none !important;
+      }
+
+      body.theme-gelap .merge-modal-dialog textarea.merge-modal-textarea::placeholder,
+      [data-nizom-theme='gelap'] .merge-modal-dialog textarea.merge-modal-textarea::placeholder {
+        color: #64748b !important;
+      }
+
+      body.theme-gelap .merge-modal-dialog textarea.merge-modal-textarea:disabled,
+      [data-nizom-theme='gelap'] .merge-modal-dialog textarea.merge-modal-textarea:disabled {
+        background-color: #131d30 !important;
+        color: #94a3b8 !important;
+      }
+
+      .merge-modal-editor-status {
+        background-color: #f8fafc;
+        border-top: 1px solid #e2e8f0;
+        color: #64748b;
+      }
+
+      body.theme-gelap .merge-modal-editor-status,
+      [data-nizom-theme='gelap'] .merge-modal-editor-status {
+        background-color: #131d30 !important;
+        border-top-color: #2d3f55 !important;
+        color: #94a3b8 !important;
+      }
+
+      .merge-modal-progress-track {
+        background-color: #e2e8f0;
+      }
+
+      body.theme-gelap .merge-modal-progress-track,
+      [data-nizom-theme='gelap'] .merge-modal-progress-track {
+        background-color: #334155 !important;
+      }
+
+      .merge-modal-progress-fill {
+        background: linear-gradient(90deg, #0d9488 0%, #10b981 100%);
+      }
+
+      .merge-modal-progress-fill.is-warn {
+        background: linear-gradient(90deg, #d97706 0%, #f59e0b 100%);
+      }
+
+      .merge-modal-progress-fill.is-limit {
+        background: linear-gradient(90deg, #e11d48 0%, #f43f5e 100%);
+      }
+
+      .merge-modal-accent-icon {
+        color: #0d9488;
+      }
+
+      body.theme-gelap .merge-modal-accent-icon,
+      [data-nizom-theme='gelap'] .merge-modal-accent-icon {
+        color: #2dd4bf !important;
+      }
+
+      .merge-modal-kbd {
+        background-color: #f1f5f9;
+        color: #334155;
+        border: 1px solid #cbd5e1;
+        box-shadow: inset 0 -1px 0 #cbd5e1;
+      }
+
+      body.theme-gelap .merge-modal-kbd,
+      [data-nizom-theme='gelap'] .merge-modal-kbd {
+        background-color: #1e293b !important;
+        color: #cbd5e1 !important;
+        border-color: #475569 !important;
+        box-shadow: inset 0 -1px 0 #334155 !important;
+      }
+
+      .merge-modal-btn-paste,
+      .merge-modal-btn-clear,
+      .merge-modal-btn-cancel,
+      .merge-modal-submit-btn {
+        transition:
+          transform 0.18s cubic-bezier(0.4, 0, 0.2, 1),
+          background-color 0.18s ease,
+          border-color 0.18s ease,
+          color 0.18s ease,
+          box-shadow 0.18s ease;
+      }
+
+      .merge-modal-btn-paste:focus-visible,
+      .merge-modal-btn-clear:focus-visible,
+      .merge-modal-btn-cancel:focus-visible,
+      .merge-modal-submit-btn:focus-visible {
+        outline: 2px solid #0d9488;
+        outline-offset: 2px;
+      }
+
+      body.theme-gelap .merge-modal-btn-paste:focus-visible,
+      [data-nizom-theme='gelap'] .merge-modal-btn-paste:focus-visible,
+      body.theme-gelap .merge-modal-btn-clear:focus-visible,
+      [data-nizom-theme='gelap'] .merge-modal-btn-clear:focus-visible,
+      body.theme-gelap .merge-modal-btn-cancel:focus-visible,
+      [data-nizom-theme='gelap'] .merge-modal-btn-cancel:focus-visible,
+      body.theme-gelap .merge-modal-submit-btn:focus-visible,
+      [data-nizom-theme='gelap'] .merge-modal-submit-btn:focus-visible {
+        outline-color: #2dd4bf;
+      }
+
+      .merge-modal-btn-paste {
+        background-color: #eff6ff;
+        border: 1px solid #bfdbfe;
+        color: #0369a1;
+      }
+
+      .merge-modal-btn-paste:hover:not(:disabled) {
+        background-color: #dbeafe;
+        border-color: #38bdf8;
+        color: #0c4a6e;
+        box-shadow: 0 6px 14px -6px rgba(2, 132, 199, 0.35);
+        transform: translateY(-1px);
+      }
+
+      body.theme-gelap .merge-modal-btn-paste,
+      [data-nizom-theme='gelap'] .merge-modal-btn-paste {
+        background-color: rgba(14, 165, 233, 0.16) !important;
+        border-color: rgba(56, 189, 248, 0.42) !important;
+        color: #7dd3fc !important;
+      }
+
+      body.theme-gelap .merge-modal-btn-paste:hover:not(:disabled),
+      [data-nizom-theme='gelap'] .merge-modal-btn-paste:hover:not(:disabled) {
+        background-color: rgba(14, 165, 233, 0.28) !important;
+        border-color: #38bdf8 !important;
+        color: #e0f2fe !important;
+        box-shadow: 0 6px 16px -6px rgba(56, 189, 248, 0.4) !important;
+        transform: translateY(-1px);
+      }
+
+      .merge-modal-btn-clear {
+        background-color: #fff1f2;
+        border: 1px solid #fecdd3;
+        color: #be123c;
+      }
+
+      .merge-modal-btn-clear:hover:not(:disabled) {
+        background-color: #ffe4e6;
+        border-color: #fda4af;
+        color: #9f1239;
+        box-shadow: 0 6px 14px -6px rgba(225, 29, 72, 0.28);
+        transform: translateY(-1px);
+      }
+
+      body.theme-gelap .merge-modal-btn-clear,
+      [data-nizom-theme='gelap'] .merge-modal-btn-clear {
+        background-color: rgba(244, 63, 94, 0.16) !important;
+        border-color: rgba(251, 113, 133, 0.4) !important;
+        color: #fda4af !important;
+      }
+
+      body.theme-gelap .merge-modal-btn-clear:hover:not(:disabled),
+      [data-nizom-theme='gelap'] .merge-modal-btn-clear:hover:not(:disabled) {
+        background-color: rgba(244, 63, 94, 0.28) !important;
+        border-color: #fb7185 !important;
+        color: #ffe4e6 !important;
+        box-shadow: 0 6px 16px -6px rgba(244, 63, 94, 0.4) !important;
+        transform: translateY(-1px);
+      }
+
+      .merge-modal-footer {
+        background-color: #ffffff;
+        border-top: 1px solid #e2e8f0;
+      }
+
+      body.theme-gelap .merge-modal-footer,
+      [data-nizom-theme='gelap'] .merge-modal-footer {
+        background-color: #141d2e !important;
+        border-top-color: #2d3f55 !important;
+      }
+
+      .merge-modal-footer-hint {
+        color: #64748b;
+      }
+
+      body.theme-gelap .merge-modal-footer-hint,
+      [data-nizom-theme='gelap'] .merge-modal-footer-hint {
+        color: #94a3b8 !important;
+      }
+
+      .merge-modal-btn-cancel {
+        background-color: #ffffff;
+        border: 1px solid #cbd5e1;
+        color: #334155;
+      }
+
+      .merge-modal-btn-cancel:hover:not(:disabled) {
+        background-color: #f1f5f9;
+        border-color: #94a3b8;
+        color: #0f172a;
+        box-shadow: 0 6px 14px -6px rgba(15, 23, 42, 0.2);
+        transform: translateY(-1px);
+      }
+
+      body.theme-gelap .merge-modal-btn-cancel,
+      [data-nizom-theme='gelap'] .merge-modal-btn-cancel {
+        background-color: #1e293b !important;
+        border-color: #475569 !important;
+        color: #e2e8f0 !important;
+      }
+
+      body.theme-gelap .merge-modal-btn-cancel:hover:not(:disabled),
+      [data-nizom-theme='gelap'] .merge-modal-btn-cancel:hover:not(:disabled) {
+        background-color: #334155 !important;
+        border-color: #64748b !important;
+        color: #ffffff !important;
+        box-shadow: 0 6px 16px -6px rgba(0, 0, 0, 0.5) !important;
+        transform: translateY(-1px);
       }
 
       body.nizom-theme-scope .merge-modal-submit-btn,
       .merge-modal-submit-btn {
-        background: linear-gradient(135deg, #0f766e 0%, #065f46 100%) !important;
+        background: linear-gradient(135deg, #0f766e 0%, #059669 100%) !important;
         color: #ffffff !important;
+        border: 1px solid rgba(20, 184, 166, 0.45) !important;
+        box-shadow: 0 6px 16px -6px rgba(13, 148, 136, 0.55) !important;
       }
 
       body.nizom-theme-scope .merge-modal-submit-btn:hover:not(:disabled),
       .merge-modal-submit-btn:hover:not(:disabled) {
-        background: linear-gradient(135deg, #134e4a 0%, #064e3b 100%) !important;
+        background: linear-gradient(135deg, #115e59 0%, #047857 100%) !important;
         color: #ffffff !important;
+        border-color: rgba(94, 234, 212, 0.65) !important;
+        box-shadow: 0 10px 22px -6px rgba(13, 148, 136, 0.65) !important;
+        transform: translateY(-1px);
+      }
+
+      .merge-modal-guide-toggle {
+        color: #0f766e;
+        border-radius: 0.625rem;
+        cursor: pointer;
+        transition:
+          background-color 0.18s ease,
+          color 0.18s ease;
+      }
+
+      .merge-modal-guide-toggle:hover {
+        background-color: rgba(13, 148, 136, 0.1);
+        color: #115e59;
+      }
+
+      .merge-modal-guide-toggle:focus-visible {
+        outline: 2px solid #0d9488;
+        outline-offset: 2px;
+      }
+
+      body.theme-gelap .merge-modal-guide-toggle,
+      [data-nizom-theme='gelap'] .merge-modal-guide-toggle {
+        color: #5eead4 !important;
+      }
+
+      body.theme-gelap .merge-modal-guide-toggle:hover,
+      [data-nizom-theme='gelap'] .merge-modal-guide-toggle:hover {
+        background-color: rgba(45, 212, 191, 0.14) !important;
+        color: #99f6e4 !important;
+      }
+
+      body.theme-gelap .merge-modal-guide-toggle:focus-visible,
+      [data-nizom-theme='gelap'] .merge-modal-guide-toggle:focus-visible {
+        outline-color: #2dd4bf;
+      }
+
+      .merge-modal-guide-badge {
+        background-color: rgba(13, 148, 136, 0.1);
+        color: #0f766e;
+        border: 1px solid rgba(13, 148, 136, 0.22);
+        transition:
+          background-color 0.18s ease,
+          border-color 0.18s ease;
+      }
+
+      .merge-modal-guide-toggle:hover .merge-modal-guide-badge {
+        background-color: rgba(13, 148, 136, 0.16);
+        border-color: rgba(13, 148, 136, 0.36);
+      }
+
+      body.theme-gelap .merge-modal-guide-badge,
+      [data-nizom-theme='gelap'] .merge-modal-guide-badge {
+        background-color: rgba(45, 212, 191, 0.14) !important;
+        color: #5eead4 !important;
+        border-color: rgba(45, 212, 191, 0.3) !important;
+      }
+
+      body.theme-gelap .merge-modal-guide-toggle:hover .merge-modal-guide-badge,
+      [data-nizom-theme='gelap'] .merge-modal-guide-toggle:hover .merge-modal-guide-badge {
+        background-color: rgba(45, 212, 191, 0.24) !important;
+        border-color: rgba(94, 234, 212, 0.5) !important;
+      }
+
+      @media (prefers-reduced-motion: no-preference) {
+        .merge-modal-guide-list:not([hidden]) {
+          animation: rphDisclosureReveal 0.18s ease-out;
+        }
+      }
+
+      @media (max-width: 639px) {
+        .merge-modal-close-btn,
+        .merge-modal-btn-cancel,
+        .merge-modal-submit-btn {
+          min-block-size: 44px;
+        }
+
+        .merge-modal-btn-paste,
+        .merge-modal-btn-clear {
+          min-inline-size: 40px;
+          min-block-size: 40px;
+        }
+      }
+
+      @media (pointer: coarse) {
+        .merge-modal-close-btn,
+        .merge-modal-btn-cancel,
+        .merge-modal-submit-btn {
+          min-block-size: 44px;
+          min-inline-size: 44px;
+        }
+
+        .merge-modal-btn-paste,
+        .merge-modal-btn-clear {
+          min-block-size: 44px;
+          min-inline-size: 44px;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .merge-modal-header-badge,
+        .merge-modal-close-btn,
+        .merge-modal-guide-toggle,
+        .merge-modal-guide-badge,
+        .merge-modal-step,
+        .merge-modal-step-icon,
+        .merge-modal-btn-paste,
+        .merge-modal-btn-clear,
+        .merge-modal-btn-cancel,
+        .merge-modal-submit-btn {
+          transition: none !important;
+          transform: none !important;
+        }
       }
     </style>
   </head>
@@ -6832,14 +7447,112 @@
         `;
       }
 
-      // DIKEMASKINI: MergeModal menggunakan Fungsi Global
+      // DIKEMASKINI: MergeModal menggunakan Fungsi Global & Reka Bentuk Responsif Premium
       function MergeModal({ isOpen, onClose, onProcess, isProcessing, language }) {
         const [text, setText] = useState('');
+        const [isGuideExpanded, setIsGuideExpanded] = useState(() =>
+          typeof window !== 'undefined' ? window.innerWidth >= 640 : false,
+        );
         const textareaRef = useRef(null);
+        const modalRef = useRef(null);
+        const previousFocusRef = useRef(null);
+        const modalIdPrefix = useRef(`merge-modal-${Math.random().toString(36).slice(2, 8)}`).current;
+        const titleId = `${modalIdPrefix}-title`;
+        const subtitleId = `${modalIdPrefix}-subtitle`;
+        const guideId = `${modalIdPrefix}-guide`;
+        const guideListId = `${modalIdPrefix}-guide-list`;
+        const textareaId = `${modalIdPrefix}-textarea`;
 
         // Guna fungsi global
         const fontClass = getGlobalFontClass(language);
         const textDir = getGlobalTextDir(language);
+        const selectedLangMeta = useMemo(() => {
+          const code = String(language || 'BM').trim();
+          const matched = Array.isArray(languageOptions)
+            ? languageOptions.find(opt => opt && opt.value === code)
+            : null;
+          return {
+            code: (matched && matched.label) || code || 'BM',
+            name: (matched && matched.name) || 'Bahasa Melayu',
+          };
+        }, [language]);
+
+        useEffect(() => {
+          if (!isOpen) return undefined;
+
+          setIsGuideExpanded(typeof window !== 'undefined' ? window.innerWidth >= 640 : false);
+          previousFocusRef.current = document.activeElement;
+          const rootEl = document.getElementById('root');
+          const hadInert = rootEl ? Boolean(rootEl.inert) : false;
+          if (rootEl) {
+            rootEl.inert = true;
+          }
+
+          const focusFrame = requestAnimationFrame(() => {
+            if (textareaRef.current && !textareaRef.current.disabled) {
+              textareaRef.current.focus();
+            } else if (modalRef.current) {
+              modalRef.current.focus();
+            }
+          });
+
+          return () => {
+            cancelAnimationFrame(focusFrame);
+            if (rootEl) {
+              rootEl.inert = hadInert;
+            }
+            const prevEl = previousFocusRef.current;
+            if (prevEl && typeof prevEl.focus === 'function' && prevEl.isConnected) {
+              requestAnimationFrame(() => {
+                try {
+                  prevEl.focus();
+                } catch (_) {}
+              });
+            }
+          };
+        }, [isOpen]);
+
+        useEffect(() => {
+          if (!isOpen) return undefined;
+
+          const handleKeyDown = event => {
+            if (document.querySelector('.swal2-container')) return;
+
+            if (event.key === 'Escape') {
+              if (!isProcessing) {
+                event.preventDefault();
+                onClose();
+              }
+              return;
+            }
+
+            if (event.key === 'Tab' && modalRef.current) {
+              const focusable = Array.from(
+                modalRef.current.querySelectorAll(
+                  'button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])',
+                ),
+              ).filter(el => el.offsetParent !== null);
+
+              if (focusable.length === 0) {
+                event.preventDefault();
+                return;
+              }
+
+              const firstEl = focusable[0];
+              const lastEl = focusable[focusable.length - 1];
+              if (event.shiftKey && (document.activeElement === firstEl || !modalRef.current.contains(document.activeElement))) {
+                event.preventDefault();
+                lastEl.focus();
+              } else if (!event.shiftKey && (document.activeElement === lastEl || !modalRef.current.contains(document.activeElement))) {
+                event.preventDefault();
+                firstEl.focus();
+              }
+            }
+          };
+
+          document.addEventListener('keydown', handleKeyDown);
+          return () => document.removeEventListener('keydown', handleKeyDown);
+        }, [isOpen, isProcessing, onClose]);
 
         const handlePasteFromClipboard = async () => {
           try {
@@ -6858,8 +7571,9 @@
               textarea && typeof textarea.selectionStart === 'number' ? textarea.selectionStart : text.length;
             const selectionEnd =
               textarea && typeof textarea.selectionEnd === 'number' ? textarea.selectionEnd : text.length;
-            const nextValue = text.slice(0, selectionStart) + clipboardText + text.slice(selectionEnd);
-            const nextCursorPosition = selectionStart + clipboardText.length;
+            const maxChars = 6000;
+            const nextValue = (text.slice(0, selectionStart) + clipboardText + text.slice(selectionEnd)).slice(0, maxChars);
+            const nextCursorPosition = Math.min(selectionStart + clipboardText.length, nextValue.length);
 
             setText(nextValue);
             requestAnimationFrame(() => {
@@ -6889,99 +7603,295 @@
 
         if (!isOpen) return null;
 
+        const maxChars = 6000;
+        const charCount = text.length;
+        const charRatio = Math.min(100, Math.round((charCount / maxChars) * 100));
+        const trimmedText = text.trim();
+        const wordCount = trimmedText ? trimmedText.split(/\s+/).length : 0;
+        const lineCount = trimmedText ? text.split(/\r\n|\r|\n/).length : 0;
+        const progressFillClass =
+          charRatio >= 98 ? 'is-limit'
+          : charRatio >= 80 ? 'is-warn'
+          : '';
+        const guideSteps = [
+          {
+            num: 1,
+            icon: IconPaste,
+            text: 'Tampalkan teks RPH mentah daripada Word, web atau AI.',
+          },
+          {
+            num: 2,
+            icon: IconSparkles,
+            text: 'AI menyusun maklumat mengikut kategori secara automatik.',
+          },
+          {
+            num: 3,
+            icon: IconPen,
+            text: 'Semak dan sunting semula butiran selepas gabungan selesai.',
+          },
+        ];
+
         return createPortal(
-          html`<div className="fixed inset-0 z-[99999] flex items-center justify-center p-3 sm:p-4">
+          html`<div className="merge-modal-backdrop fixed inset-0 z-[99999] flex items-center justify-center">
             <div
               className="absolute inset-0 bg-black/60 backdrop-blur-sm animate-fadeIn"
-              onClick=${!isProcessing ? undefined : undefined}
+              aria-hidden="true"
             ></div>
             <div
-              className="relative bg-white rounded-xl shadow-2xl w-full max-w-3xl overflow-hidden animate-scaleIn flex flex-col max-h-[92vh]"
+              ref=${modalRef}
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby=${titleId}
+              aria-describedby=${subtitleId}
+              tabIndex=${-1}
+              className="merge-modal-dialog relative animate-scaleIn outline-none"
             >
-              <div
-                className="merge-modal-header bg-gradient-to-r from-teal-600 to-emerald-600 px-6 py-4 flex justify-between items-center shadow-md"
-              >
-                <div>
-                  <h3 className="text-lg font-bold text-white leading-none">Gabung Butiran RPH Dari Sumber Lain</h3>
-                  <p className="text-[11px] text-white/90 mt-1">
-                    Susun semula teks mentah ke dalam format butiran RPH secara automatik.
-                  </p>
+              <!-- Header Modal -->
+              <div className="merge-modal-header px-3.5 py-3 sm:px-6 sm:py-4 flex items-start sm:items-center justify-between gap-2.5 sm:gap-4 shadow-md shrink-0">
+                <div className="flex items-start sm:items-center gap-2.5 sm:gap-3.5 min-w-0 flex-1">
+                  <div
+                    className="merge-modal-header-badge w-9 h-9 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center shrink-0"
+                    aria-hidden="true"
+                  >
+                    <${IconPuzzle} size=${20} className="sm:w-[22px] sm:h-[22px]" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <h2 id=${titleId} className="text-sm sm:text-lg font-extrabold leading-snug tracking-tight">
+                      Gabung Butiran RPH Dari Sumber Lain
+                    </h2>
+                    <p id=${subtitleId} className="text-[11px] sm:text-xs mt-0.5 leading-snug opacity-95">
+                      Susun semula teks mentah ke dalam format butiran RPH secara automatik.
+                    </p>
+                  </div>
                 </div>
                 <button
+                  type="button"
                   onClick=${onClose}
-                  className="text-white/80 hover:text-white hover:bg-white/20 p-1 rounded-full transition-colors"
+                  disabled=${isProcessing}
+                  aria-label="Tutup modal gabung butiran RPH"
+                  title="Tutup"
+                  className="merge-modal-close-btn group w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center shrink-0 disabled:opacity-40 disabled:cursor-not-allowed"
                 >
-                  <${IconX} size=${20} />
+                  <span className="inline-flex transition-transform duration-200 group-hover:rotate-90" aria-hidden="true">
+                    <${IconX} size=${18} />
+                  </span>
                 </button>
               </div>
 
-              <div className="p-5 flex-1 overflow-hidden flex flex-col bg-gray-50">
-                <div className="bg-blue-50 border border-blue-100 rounded-lg p-3 mb-3">
-                  <ul className="text-xs text-gray-600 space-y-1 list-disc pl-4">
-                    <li>Tampalkan teks RPH mentah (dari Word/Web/AI) dalam ruangan di bawah.</li>
-                    <li>AI akan menyusun maklumat mengikut kategori/perkara secara automatik.</li>
-                    <li>Anda boleh menyunting semula butiran RPH selepas proses gabungan selesai.</li>
-                  </ul>
+              <!-- Badan Modal -->
+              <div className="merge-modal-body p-2.5 sm:p-5 flex-1 min-h-0 overflow-y-auto custom-scrollbar flex flex-col gap-2.5 sm:gap-4">
+                <!-- Aliran Panduan Ringkas (Boleh dilipat pada semua saiz skrin) -->
+                <div id=${guideId} className="merge-modal-guide p-2 sm:p-3 shrink-0">
+                  <button
+                    type="button"
+                    onClick=${() => setIsGuideExpanded(prev => !prev)}
+                    aria-expanded=${isGuideExpanded}
+                    aria-controls=${guideListId}
+                    className="merge-modal-guide-toggle group w-full flex items-center justify-between gap-2 px-2 py-1 text-left"
+                  >
+                    <span className="merge-modal-guide-title inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-extrabold uppercase tracking-wider min-w-0">
+                      <span aria-hidden="true" className="inline-flex shrink-0 transition-transform duration-200 group-hover:scale-110">
+                        <${IconSparkles} size=${13} />
+                      </span>
+                      <span className="truncate">Aliran Proses Gabungan</span>
+                    </span>
+                    <span className="merge-modal-guide-badge inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold shrink-0">
+                      <span>${isGuideExpanded ? 'Lipat' : 'Lihat'}</span>
+                      <span
+                        aria-hidden="true"
+                        className=${`inline-flex transition-transform duration-200 ${isGuideExpanded ? 'rotate-180' : ''}`}
+                      >
+                        <${IconChevronDown} size=${13} />
+                      </span>
+                    </span>
+                  </button>
+                  <ol
+                    id=${guideListId}
+                    hidden=${!isGuideExpanded}
+                    className=${`merge-modal-guide-list ${isGuideExpanded ? 'grid mt-2 sm:mt-2.5' : 'hidden'} grid-cols-1 sm:grid-cols-3 gap-1.5 sm:gap-2.5 m-0 p-0 list-none`}
+                  >
+                    ${guideSteps.map(
+                      step => html`
+                        <li
+                          key=${step.num}
+                          className="merge-modal-step group flex items-start sm:flex-col gap-2.5 sm:gap-1.5 px-2.5 py-2 sm:p-2.5"
+                        >
+                          <div className="flex items-center gap-2 shrink-0">
+                            <span
+                              className="merge-modal-step-icon w-7 h-7 rounded-lg flex items-center justify-center shrink-0"
+                              aria-hidden="true"
+                            >
+                              <${step.icon} size=${14} />
+                            </span>
+                            <span className="merge-modal-step-num hidden sm:inline text-[11px] font-extrabold uppercase tracking-wide">
+                              Langkah ${step.num}
+                            </span>
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <div className="merge-modal-step-num sm:hidden text-[10px] font-extrabold uppercase tracking-wide mb-0.5">
+                              Langkah ${step.num}
+                            </div>
+                            <p className="text-[11px] sm:text-xs leading-snug m-0">${step.text}</p>
+                          </div>
+                        </li>
+                      `,
+                    )}
+                  </ol>
                 </div>
 
-                <div className="relative flex-1 flex flex-col">
+                <!-- Ruangan Editor Teks Bersepadu -->
+                <div className="merge-modal-editor-shell flex-1 flex flex-col min-h-[200px] sm:min-h-[240px] overflow-hidden">
+                  <div className="merge-modal-editor-bar px-2.5 py-2 sm:px-4 sm:py-2.5 flex flex-wrap items-center justify-between gap-1.5 sm:gap-2 shrink-0">
+                    <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+                      <label
+                        htmlFor=${textareaId}
+                        className="merge-modal-editor-label inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold cursor-pointer select-none truncate"
+                      >
+                        <span aria-hidden="true" className="merge-modal-accent-icon inline-flex shrink-0">
+                          <${IconFileText} size=${15} />
+                        </span>
+                        <span className="sm:hidden truncate">Teks RPH</span>
+                        <span className="hidden sm:inline truncate">Teks RPH Mentah</span>
+                      </label>
+                      <span
+                        className="merge-modal-lang-pill inline-flex items-center gap-1 px-1.5 sm:px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0"
+                        title=${`Bahasa sasaran RPH: ${selectedLangMeta.name}`}
+                      >
+                        <span aria-hidden="true" className="inline-flex">
+                          <${IconGlobe} size=${11} />
+                        </span>
+                        <span>${selectedLangMeta.code}</span>
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick=${handlePasteFromClipboard}
+                        disabled=${isProcessing}
+                        aria-label="Tampal teks daripada clipboard"
+                        title="Tampal teks daripada clipboard"
+                        className="merge-modal-btn-paste group inline-flex items-center justify-center gap-1.5 w-10 h-10 p-0 sm:w-auto sm:h-auto sm:px-3 sm:py-1.5 rounded-lg text-xs font-bold shadow-xs disabled:opacity-45 disabled:cursor-not-allowed active:scale-95"
+                      >
+                        <span className="inline-flex shrink-0 transition-transform duration-200 group-hover:scale-110" aria-hidden="true">
+                          <${IconPaste} size=${15} />
+                        </span>
+                        <span className="hidden sm:inline">Tampal</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick=${handleClearText}
+                        disabled=${!trimmedText || isProcessing}
+                        aria-label="Padam semua teks dalam ruangan"
+                        title="Padam semua teks dalam ruangan"
+                        className="merge-modal-btn-clear group inline-flex items-center justify-center gap-1.5 w-10 h-10 p-0 sm:w-auto sm:h-auto sm:px-3 sm:py-1.5 rounded-lg text-xs font-bold shadow-xs disabled:opacity-45 disabled:cursor-not-allowed active:scale-95"
+                      >
+                        <span className="inline-flex shrink-0 transition-transform duration-200 group-hover:scale-110" aria-hidden="true">
+                          <${IconTrash} size=${15} />
+                        </span>
+                        <span className="hidden sm:inline">Padam</span>
+                      </button>
+                    </div>
+                  </div>
+
                   <textarea
+                    id=${textareaId}
                     ref=${textareaRef}
                     value=${text}
                     onChange=${e => setText(e.target.value)}
                     dir=${textDir}
-                    className=${`w-full flex-1 p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none resize-none text-sm leading-relaxed custom-scrollbar bg-white shadow-inner ${fontClass}`}
-                    placeholder="Tampal teks di sini..."
-                    maxlength=${6000}
+                    aria-describedby=${guideId}
+                    className=${`merge-modal-textarea w-full flex-1 p-3 sm:p-4 resize-none text-sm leading-relaxed custom-scrollbar ${fontClass}`}
+                    placeholder="Tampal atau taip teks RPH mentah di sini (cth: Tajuk, Standard Kandungan, Objektif, Aktiviti)..."
+                    maxLength=${maxChars}
                     disabled=${isProcessing}
-                    style=${{ minHeight: 'clamp(280px, 46vh, 460px)' }}
                   />
-                  <div className="text-right text-[10px] text-gray-400 mt-1.5 font-mono">
-                    ${text.length}/6000 aksara
+
+                  <div className="merge-modal-editor-status px-3 py-2 sm:px-4 flex flex-wrap items-center justify-between gap-2 text-[11px] shrink-0">
+                    <div className="flex items-center gap-1.5 min-w-0 truncate">
+                      <span
+                        className=${`w-2 h-2 rounded-full shrink-0 ${
+                          isProcessing ? 'bg-amber-500 animate-pulse'
+                          : trimmedText ? 'bg-emerald-500'
+                          : 'bg-slate-400'
+                        }`}
+                        aria-hidden="true"
+                      ></span>
+                      <span className="truncate font-medium">
+                        ${isProcessing ? 'AI sedang menganalisis dan menyusun butiran...'
+                        : trimmedText ? `${wordCount} perkataan · ${lineCount} baris`
+                        : 'Sedia menerima tampalan teks RPH'}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <div
+                        className="merge-modal-progress-track w-14 sm:w-20 h-1.5 rounded-full overflow-hidden"
+                        aria-hidden="true"
+                      >
+                        <div
+                          className=${`merge-modal-progress-fill h-full rounded-full transition-all duration-200 ${progressFillClass}`}
+                          style=${{ width: `${charRatio}%` }}
+                        ></div>
+                      </div>
+                      <span className="font-mono text-[10px] sm:text-[11px] font-semibold">
+                        ${charCount}/${maxChars} aksara
+                      </span>
+                    </div>
                   </div>
                 </div>
               </div>
 
-              <div className="p-5 bg-white border-t border-gray-200 flex items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick=${handlePasteFromClipboard}
-                    disabled=${isProcessing}
-                    className="px-6 py-2 bg-sky-50 border border-sky-200 hover:bg-sky-100 text-sky-700 font-semibold rounded-lg text-sm transition-colors shadow-sm disabled:opacity-50"
-                  >
-                    Tampal
-                  </button>
-                  <button
-                    onClick=${handleClearText}
-                    disabled=${!text.trim() || isProcessing}
-                    className="px-6 py-2 bg-rose-50 border border-rose-200 hover:bg-rose-100 text-rose-700 font-semibold rounded-lg text-sm transition-colors shadow-sm disabled:opacity-50"
-                  >
-                    Padam
-                  </button>
+              <!-- Footer Modal -->
+              <div className="merge-modal-footer px-3 py-2.5 sm:px-5 sm:py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 shrink-0">
+                <div className="merge-modal-footer-hint hidden sm:flex items-center gap-1.5 text-xs min-w-0">
+                  <span aria-hidden="true" className="merge-modal-accent-icon inline-flex shrink-0">
+                    <${IconSparkles} size=${14} />
+                  </span>
+                  <span className="truncate">
+                    Dijana dalam <strong>${selectedLangMeta.name}</strong> · Tekan <kbd className="merge-modal-kbd px-1.5 py-0.5 text-[10px] font-mono rounded">Esc</kbd> untuk tutup
+                  </span>
                 </div>
-                <div className="flex items-center gap-3">
+                <div className="w-full sm:w-auto grid grid-cols-2 sm:flex sm:items-center gap-2 sm:gap-3">
                   <button
+                    type="button"
                     onClick=${onClose}
                     disabled=${isProcessing}
-                    className="px-6 py-2 bg-white border border-gray-300 hover:bg-gray-100 text-gray-700 font-semibold rounded-lg text-sm transition-colors shadow-sm disabled:opacity-50"
+                    className="merge-modal-btn-cancel group inline-flex items-center justify-center gap-1.5 px-4 sm:px-5 py-2.5 sm:py-2 rounded-xl text-xs sm:text-sm font-bold shadow-xs disabled:opacity-45 disabled:cursor-not-allowed active:scale-[0.98]"
                   >
-                    Batal
+                    <span className="inline-flex shrink-0 transition-transform duration-200 group-hover:rotate-90" aria-hidden="true">
+                      <${IconX} size=${15} />
+                    </span>
+                    <span>Batal</span>
                   </button>
                   <button
+                    type="button"
                     onClick=${() => onProcess(text)}
-                    disabled=${!text.trim() || isProcessing}
-                    className="merge-modal-submit-btn px-6 py-2 bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-700 hover:to-emerald-700 text-white font-semibold rounded-lg text-sm shadow-md flex items-center gap-2 disabled:opacity-50 transition-all transform active:scale-95"
+                    disabled=${!trimmedText || isProcessing}
+                    className="merge-modal-submit-btn group inline-flex items-center justify-center gap-1.5 sm:gap-2 px-4 sm:px-6 py-2.5 sm:py-2 rounded-xl text-xs sm:text-sm font-bold shadow-md disabled:opacity-45 disabled:cursor-not-allowed active:scale-[0.98]"
                   >
                     ${isProcessing ?
                       html`
-                        <span
-                          className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"
-                        ></span>
-                        Memproses...
+                        <svg
+                          className="w-4 h-4 animate-spin shrink-0"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          aria-hidden="true"
+                        >
+                          <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="3" opacity="0.3" />
+                          <path
+                            d="M21 12a9 9 0 0 0-9-9"
+                            stroke="currentColor"
+                            strokeWidth="3"
+                            strokeLinecap="round"
+                          />
+                        </svg>
+                        <span>Memproses...</span>
                       `
                     : html`
-                        <${IconPuzzle} size=${14} />
-                        Proses Gabung
+                        <span className="inline-flex shrink-0 transition-transform duration-200 group-hover:scale-110" aria-hidden="true">
+                          <${IconPuzzle} size=${15} />
+                        </span>
+                        <span>Proses Gabung</span>
                       `}
                   </button>
                 </div>
