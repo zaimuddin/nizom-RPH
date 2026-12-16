@@ -3784,6 +3784,29 @@ function formatDisplayDate(dateInput, includeYear) {
 
 // getSheetRPH dialihkan ke atas sebagai getContainerSheetRPH dan getTeacherSheetRPH
 
+function parseKalendarDateCell_(val) {
+  if (!val) return null;
+  if (val instanceof Date) {
+    if (isNaN(val.getTime())) return null;
+    return new Date(val.getFullYear(), val.getMonth(), val.getDate(), 12, 0, 0, 0);
+  }
+  var raw = String(val || '').trim();
+  if (!raw) return null;
+  var mYmd = raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:$|[T\s])/);
+  if (mYmd) {
+    var dLocal = new Date(Number(mYmd[1]), Number(mYmd[2]) - 1, Number(mYmd[3]), 12, 0, 0, 0);
+    return isNaN(dLocal.getTime()) ? null : dLocal;
+  }
+  var parsed = new Date(raw);
+  if (isNaN(parsed.getTime())) return null;
+  return new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate(), 12, 0, 0, 0);
+}
+
+function kalendarDateCellToYmd_(val) {
+  var d = parseKalendarDateCell_(val);
+  return d ? formatDateYMD(d) : '';
+}
+
 function getSheetKalendar(sesi) {
   var ss = getSessionSpreadsheet_(sesi);
   return ss.getSheetByName('KalendarCuti');
@@ -3799,10 +3822,10 @@ function loadReplacementDaysFromSheet(sesi) {
 
     var kalendarData = sheetKalendar.getRange(2, 1, sheetKalendar.getLastRow() - 1, 5).getValues();
     kalendarData.forEach(function (row) {
-      var dateCutiGanti = row[2] instanceof Date ? row[2] : (row[2] ? new Date(row[2]) : null); // C
-      var dateGanti = row[4] instanceof Date ? row[4] : (row[4] ? new Date(row[4]) : null); // E
+      var dateCutiGanti = parseKalendarDateCell_(row[2]); // C
+      var dateGanti = parseKalendarDateCell_(row[4]); // E
 
-      if (dateGanti && !isNaN(dateGanti.getTime()) && dateCutiGanti && !isNaN(dateCutiGanti.getTime())) {
+      if (dateGanti && dateCutiGanti) {
         replacementDays.push({
           actualDate: formatDateYMD(dateGanti),
           originalDate: formatDateYMD(dateCutiGanti),
@@ -4522,9 +4545,9 @@ function generateCalendarWeeks(allWeeksUncut, sesi) {
   var replacementDates = new Set();
   var replacementMap = {}; // actualDate -> originalDate
   dataValues.forEach(function (r) {
-    var dGanti = r[2] instanceof Date ? r[2] : (r[2] ? new Date(r[2]) : null);
-    var dAsal = r[0] instanceof Date ? r[0] : (r[0] ? new Date(r[0]) : null);
-    if (dGanti && !isNaN(dGanti.getTime()) && dAsal && !isNaN(dAsal.getTime())) {
+    var dGanti = parseKalendarDateCell_(r[2]);
+    var dAsal = parseKalendarDateCell_(r[0]);
+    if (dGanti && dAsal) {
       var actYmd = formatDateYMD(dGanti);
       var origYmd = formatDateYMD(dAsal);
       replacementDates.add(actYmd);
@@ -4533,6 +4556,7 @@ function generateCalendarWeeks(allWeeksUncut, sesi) {
   });
 
   var schoolDays = [];
+  var seenSchoolDayYmds = {};
   var sessionInfo = getSessionInfo(targetSesi, true) || {};
   var weekendDays = (sessionInfo.hari_cuti_minggu || '').toLowerCase();
 
@@ -4544,10 +4568,10 @@ function generateCalendarWeeks(allWeeksUncut, sesi) {
   });
 
   dataValues.forEach(function (r) {
-    var d = r[0]; // Col C
+    var d = parseKalendarDateCell_(r[0]); // Col C
     var holiday = r[1]; // Col D
 
-    if (d instanceof Date) {
+    if (d) {
       var dateStr = formatDateYMD(d);
       var dayIdx = d.getDay();
 
@@ -4555,10 +4579,9 @@ function generateCalendarWeeks(allWeeksUncut, sesi) {
       var isHoliday = holiday && String(holiday).trim() !== '';
       var isReplacement = replacementDates.has(dateStr);
 
-      if (!isHoliday) {
-        if (!isWeekend || isReplacement) {
-          schoolDays.push(d);
-        }
+      if (!isHoliday && (!isWeekend || isReplacement) && !seenSchoolDayYmds[dateStr]) {
+        seenSchoolDayYmds[dateStr] = true;
+        schoolDays.push(d);
       }
     }
   });

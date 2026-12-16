@@ -8,7 +8,7 @@
  * - Menyimpan semua minggu persekolahan (~45 minggu) dalam UserCache tanpa had tiruan.
  * - Satu entri cache per minggu: RPH_W_<weekValue>.
  * - Satu manifest cop masa & status sync: RPH_MANIFEST.
- * - Antrian simpanan latar belakang: RPH_PENDING_QUEUE.
+ * - Giliran simpanan latar belakang: RPH_PENDING_QUEUE.
  */
 function getRphManifestCacheKey_(sesi) {
   return 'RPH_MANIFEST_' + getActiveSesiForUser_(sesi);
@@ -376,7 +376,7 @@ function userRphCacheGetAllWeeks_(email, forceReload, sesi) {
 
 /**
  * API SIMPAN PANTAS RPH (UserCache First ~150ms)
- * Menyimpan entri RPH terus ke UserCache bagi minggu berkenaan dan mendaftar antrian flush ke Sheet.
+ * Menyimpan entri RPH terus ke UserCache bagi minggu berkenaan dan mendaftar giliran flush ke Sheet.
  */
 function apiSimpanRPHFast(payloadJson, sesi) {
   try {
@@ -520,7 +520,7 @@ function apiSimpanRPHFast(payloadJson, sesi) {
       setCachedWeeklyRPH(email, wVal, currentEntries, updatedVersion, currentWeekVal, targetSesi);
     });
 
-    // Kemaskini dan cantumkan (deduplicate) antrian simpanan tertunggak mengikut sesi
+    // Kemaskini dan cantumkan (deduplicate) giliran simpanan tertunggak mengikut sesi
     var userCache = CacheService.getUserCache();
     var pendingQueueKey = getRphPendingQueueCacheKey_(targetSesi);
     var queueJson = userCache.get(pendingQueueKey);

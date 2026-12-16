@@ -624,11 +624,93 @@ function getSafeOnTimeConfig_(rawCfg) {
   return { kaedah: kaedah, hari_tambahan: hari };
 }
 
+function buildSessionBackupSummary_(sInfo, liveTriggerCount) {
+  var info = sInfo && typeof sInfo === 'object' ? sInfo : {};
+  var rawFolders = String(info.id_gdrive_folder_sesi_salinan || '').trim();
+  var folderCount = 0;
+  if (typeof parseBackupFolderIds_ === 'function') {
+    folderCount = parseBackupFolderIds_(rawFolders).length;
+  } else if (rawFolders) {
+    folderCount = rawFolders.split(/[|,\r\n]+/).filter(function (x) {
+      return String(x || '').trim().length > 0;
+    }).length;
+  }
+
+  var rawSandaran = info.tetapan_tambahan && info.tetapan_tambahan.sandaran ? info.tetapan_tambahan.sandaran : {};
+  var cfg =
+    typeof sanitizeBackupConfig_ === 'function'
+      ? sanitizeBackupConfig_(rawSandaran)
+      : {
+          aktif: rawSandaran.aktif === true,
+          mod: String(rawSandaran.mod || 'harian').toLowerCase() === 'mingguan' ? 'mingguan' : 'harian',
+          selang_hari: Math.max(1, parseInt(rawSandaran.selang_hari, 10) || 1),
+          hari_minggu: String(rawSandaran.hari_minggu || 'FRIDAY').toUpperCase(),
+          jam: isNaN(parseInt(rawSandaran.jam, 10)) ? 2 : Math.max(0, Math.min(23, parseInt(rawSandaran.jam, 10))),
+        };
+
+  var dayMap = {
+    MONDAY: 'Isnin',
+    TUESDAY: 'Selasa',
+    WEDNESDAY: 'Rabu',
+    THURSDAY: 'Khamis',
+    FRIDAY: 'Jumaat',
+    SATURDAY: 'Sabtu',
+    SUNDAY: 'Ahad',
+  };
+  var jamVal = Math.max(0, Math.min(23, parseInt(cfg.jam, 10) || 0));
+  var jamStart = ('0' + jamVal).slice(-2) + ':00';
+  var jamEnd = ('0' + ((jamVal + 1) % 24)).slice(-2) + ':00';
+  var scheduleLabel = 'Belum dijadualkan';
+  if (cfg.aktif) {
+    if (cfg.mod === 'mingguan') {
+      scheduleLabel = 'Setiap ' + (dayMap[cfg.hari_minggu] || 'Jumaat') + ' (' + jamStart + ' – ' + jamEnd + ')';
+    } else {
+      scheduleLabel =
+        (cfg.selang_hari <= 1 ? 'Setiap hari' : 'Setiap ' + cfg.selang_hari + ' hari') +
+        ' (' +
+        jamStart +
+        ' – ' +
+        jamEnd +
+        ')';
+    }
+  }
+
+  var trigCount = liveTriggerCount === null || liveTriggerCount === undefined ? null : Math.max(0, Number(liveTriggerCount) || 0);
+  var isActive = trigCount === null ? !!cfg.aktif : !!(cfg.aktif && trigCount > 0);
+
+  return {
+    folderCount: folderCount,
+    aktif: isActive,
+    configAktif: !!cfg.aktif,
+    triggerCount: trigCount === null ? (cfg.aktif ? 1 : 0) : trigCount,
+    scheduleLabel: scheduleLabel,
+  };
+}
+
 function getSesiListAsOwner_() {
   var sysInfo = getSystemInfo(true);
   var reg = sysInfo.peta_sesi || {};
   var sesiList = sysInfo.senarai_sesi || [];
   var items = [];
+
+  var backupTrigCountBySesi = {};
+  try {
+    var bkTrigMap = typeof readBackupTriggerMap_ === 'function' ? readBackupTriggerMap_() : {};
+    var bkHandlerName =
+      typeof BACKUP_TRIGGER_HANDLER === 'string' ? BACKUP_TRIGGER_HANDLER : 'handleScheduledSessionBackupTrigger';
+    var projTrigs = ScriptApp.getProjectTriggers();
+    for (var ti = 0; ti < projTrigs.length; ti++) {
+      var trItem = projTrigs[ti];
+      if (trItem.getHandlerFunction() !== bkHandlerName) continue;
+      var trUid = String(trItem.getUniqueId() || '');
+      var trSesi = String(bkTrigMap[trUid] || '').trim();
+      if (trSesi) {
+        backupTrigCountBySesi[trSesi] = (backupTrigCountBySesi[trSesi] || 0) + 1;
+      }
+    }
+  } catch (trigErr) {
+    backupTrigCountBySesi = null;
+  }
 
   sesiList.forEach(function (sesiKey) {
     var entry = reg[sesiKey] || {};
@@ -653,6 +735,7 @@ function getSesiListAsOwner_() {
     var teacherCount = Object.keys(gsMap).length;
     var folderId = sInfo.id_gdrive_folder_sesi_rph || entry.f || '';
     var emptyCheck = checkSessionEmptyForModify_(sesiKey, folderId, teacherCount);
+    var liveTrigCount = backupTrigCountBySesi === null ? null : (backupTrigCountBySesi[sesiKey] || 0);
 
     items.push({
       sesi: sesiKey,
@@ -666,6 +749,7 @@ function getSesiListAsOwner_() {
       id_gdrive_folder_sesi_rph: folderId,
       id_gdrive_folder_sesi_salinan: sInfo.id_gdrive_folder_sesi_salinan || '',
       id_gcalendar_rph: sInfo.id_gcalendar_rph || '',
+      sandaran_summary: buildSessionBackupSummary_(sInfo, liveTrigCount),
       ketepatan_masa_rph: getSafeOnTimeConfig_(
         sInfo && sInfo.tetapan_tambahan ? sInfo.tetapan_tambahan.ketepatan_masa_rph : null,
       ),
@@ -779,7 +863,9 @@ function createSessionAsOwner_(payload) {
     ]);
 
     var shKalendar = ss.insertSheet('KalendarCuti');
-    shKalendar.appendRow(['tarikh_persekolahan', 'pemisah', 'tarikh', 'keterangan_cuti', 'tarikh_ganti_persekolahan']);
+    shKalendar.getRange(1, 1, 1, 5).setValues([
+      ['kod_minggu', 'hari', 'tarikh', 'keterangan_cuti', 'tarikh_ganti_persekolahan'],
+    ]);
 
     var shJadual = ss.insertSheet('JadualGuru');
     shJadual.appendRow([
@@ -862,6 +948,7 @@ function createSessionAsOwner_(payload) {
 
     ensureKalendarDates(sesi);
     var weeks = generateCalendarWeeks(true, sesi);
+    syncKalendarCutiWeekCodes_(sesi, weeks);
     sessionCacheSet_(CACHE_KEY_CALENDAR_WEEKS, sesi, weeks, CACHE_TTL_SECONDS);
     sessionCacheSet_(CACHE_KEY_REPLACEMENT_DAYS, sesi, [], CACHE_TTL_SECONDS);
     sessionCacheSet_(CACHE_KEY_CUTI_LIST, sesi, [], CACHE_TTL_SECONDS);
@@ -914,6 +1001,21 @@ function updateSessionAsOwner_(payload) {
 
     var currentKv = readKeyValueSheet_(sheetTetapan).map;
     var oldStatusSesi = String(currentKv.status_sesi || 'aktif').trim().toLowerCase();
+    var oldMulaYmd = kalendarDateCellToYmd_(currentKv.tarikh_mula_persekolahan);
+    var oldAkhirYmd = kalendarDateCellToYmd_(currentKv.tarikh_akhir_persekolahan);
+    var normalizeWeekendSig_ = function (raw) {
+      return String(raw || '')
+        .split(',')
+        .map(function (s) { return s.trim().toLowerCase(); })
+        .filter(Boolean)
+        .sort()
+        .join(',');
+    };
+    var calendarChanged =
+      oldMulaYmd !== formatDateYMD(mulaDate) ||
+      oldAkhirYmd !== formatDateYMD(akhirDate) ||
+      normalizeWeekendSig_(currentKv.hari_cuti_minggu) !== normalizeWeekendSig_(hariCuti);
+
     var updates = {
       status_sesi: statusSesi,
       hari_cuti_minggu: hariCuti,
@@ -969,12 +1071,15 @@ function updateSessionAsOwner_(payload) {
     var freshSesiInfo = loadSessionInfoFromSheet_(sesi);
     robustCacheSet(CACHE_KEY_SESI_INFO_PREFIX + sesi, freshSesiInfo, CACHE_TTL_SECONDS);
 
-    ensureKalendarDates(sesi);
+    var kalRes = ensureKalendarDates(sesi) || { totalDays: 0, droppedHolidays: [] };
     var weeks = generateCalendarWeeks(true, sesi);
+    syncKalendarCutiWeekCodes_(sesi, weeks);
     sessionCacheSet_(CACHE_KEY_CALENDAR_WEEKS, sesi, weeks, CACHE_TTL_SECONDS);
     sessionCacheSet_(CACHE_KEY_REPLACEMENT_DAYS, sesi, loadReplacementDaysFromSheet(sesi), CACHE_TTL_SECONDS);
+    var freshCutiList = typeof getCutiListAsOwner_ === 'function' ? getCutiListAsOwner_(sesi) : [];
+    sessionCacheSet_(CACHE_KEY_CUTI_LIST, sesi, freshCutiList, CACHE_TTL_SECONDS);
 
-    if ((onTimeChanged || oldStatusSesi !== statusSesi) && typeof invalidatePantauSessionCaches_ === 'function') {
+    if ((onTimeChanged || calendarChanged || oldStatusSesi !== statusSesi) && typeof invalidatePantauSessionCaches_ === 'function') {
       invalidatePantauSessionCaches_(sesi);
     }
 
@@ -982,6 +1087,9 @@ function updateSessionAsOwner_(payload) {
       message: 'Tetapan sesi "' + sesi + '" berjaya dikemaskini.',
       sesiInfo: freshSesiInfo,
       sesiListData: getSesiListAsOwner_(),
+      calendarChanged: calendarChanged,
+      droppedHolidays: kalRes.droppedHolidays || [],
+      droppedHolidayCount: (kalRes.droppedHolidays || []).length,
     };
   } finally {
     lock.releaseLock();
@@ -2075,39 +2183,91 @@ function ensureTeacherInfrastructure(email, name, sesi) {
 // TAKWIM & CUTI (MENGIKUT SESI)
 // ==========================================
 
+function parseWeekendDayIndices_(hariCutiMingguStr) {
+  var dayMap = { ahad: 0, isnin: 1, selasa: 2, rabu: 3, khamis: 4, jumaat: 5, sabtu: 6 };
+  var indices = [];
+  String(hariCutiMingguStr || '')
+    .toLowerCase()
+    .split(',')
+    .forEach(function (d) {
+      var trimmed = d.trim();
+      if (dayMap[trimmed] !== undefined && indices.indexOf(dayMap[trimmed]) === -1) {
+        indices.push(dayMap[trimmed]);
+      }
+    });
+  return indices;
+}
+
 function ensureKalendarDates(sesi) {
   var targetSesi = resolveValidSesi_(sesi || getDefaultSesi_());
   var info = getSessionInfo(targetSesi, true);
-  if (!info || !info.tarikh_mula_persekolahan || !info.tarikh_akhir_persekolahan) return;
+  if (!info || !info.tarikh_mula_persekolahan || !info.tarikh_akhir_persekolahan) {
+    return { totalDays: 0, droppedHolidays: [] };
+  }
 
-  var start = parseYmdToDate_(info.tarikh_mula_persekolahan);
-  var end = parseYmdToDate_(info.tarikh_akhir_persekolahan);
-  if (!start || !end) return;
+  var start = parseKalendarDateCell_(info.tarikh_mula_persekolahan);
+  var end = parseKalendarDateCell_(info.tarikh_akhir_persekolahan);
+  if (!start || !end || start > end) {
+    return { totalDays: 0, droppedHolidays: [] };
+  }
+
+  var startYmd = formatDateYMD(start);
+  var endYmd = formatDateYMD(end);
 
   var sheet = getSheetByNameSafe_('KalendarCuti', targetSesi);
+  try {
+    var activeFilter = sheet.getFilter();
+    if (activeFilter) activeFilter.remove();
+  } catch (eFilter) {}
+
+  sheet.getRange(1, 1, 1, 5).setValues([
+    ['kod_minggu', 'hari', 'tarikh', 'keterangan_cuti', 'tarikh_ganti_persekolahan'],
+  ]);
 
   var lastRow = sheet.getLastRow();
   var existingMap = {};
+  var droppedHolidays = [];
+
   if (lastRow > 1) {
-    var data = sheet.getRange(2, 3, lastRow - 1, 3).getValues();
+    var data = sheet.getRange(2, 1, lastRow - 1, 5).getValues();
     data.forEach(function (r) {
-      if (r[0] instanceof Date) {
-        existingMap[formatDateYMD(r[0])] = { desc: r[1], replace: r[2] };
+      var ymd = kalendarDateCellToYmd_(r[2]);
+      if (!ymd) return;
+      var desc = String(r[3] || '').trim();
+      var repDateObj = parseKalendarDateCell_(r[4]);
+      var repYmd = repDateObj ? formatDateYMD(repDateObj) : '';
+      if (repYmd && (repYmd < startYmd || repYmd > endYmd)) {
+        repDateObj = '';
       }
+
+      if (ymd < startYmd || ymd > endYmd) {
+        if (desc || repYmd) {
+          droppedHolidays.push({
+            date: ymd,
+            desc: desc,
+            repDate: repYmd,
+          });
+        }
+        return;
+      }
+
+      existingMap[ymd] = {
+        kod: String(r[0] || '').trim(),
+        desc: desc,
+        replace: repDateObj || '',
+      };
     });
   }
 
   var newRows = [];
   var curr = new Date(start);
   while (curr <= end) {
-    var ymd = formatDateYMD(curr);
-    var existing = existingMap[ymd] || { desc: '', replace: '' };
-
+    var ymdCurr = formatDateYMD(curr);
+    var existing = existingMap[ymdCurr] || { kod: '', desc: '', replace: '' };
     var dayName = getDayNameLocal(curr);
-    var label = curr.getFullYear() + '-' + (curr.getMonth() + 1);
 
     newRows.push([
-      label,
+      existing.kod,
       dayName,
       new Date(curr),
       existing.desc,
@@ -2119,11 +2279,68 @@ function ensureKalendarDates(sesi) {
 
   if (newRows.length > 0) {
     if (lastRow > 1) sheet.getRange(2, 1, lastRow - 1, 5).clearContent();
+    var maxRows = sheet.getMaxRows();
+    if (maxRows < 1 + newRows.length) {
+      sheet.insertRowsAfter(maxRows, 1 + newRows.length - maxRows);
+    }
     sheet.getRange(2, 1, newRows.length, 5).setValues(newRows);
     if (lastRow > 1 + newRows.length) {
       sheet.deleteRows(2 + newRows.length, lastRow - (1 + newRows.length));
     }
+  } else if (lastRow > 1) {
+    sheet.getRange(2, 1, lastRow - 1, 5).clearContent();
   }
+
+  return {
+    totalDays: newRows.length,
+    droppedHolidays: droppedHolidays,
+  };
+}
+
+function syncKalendarCutiWeekCodes_(sesi, precomputedWeeks) {
+  var targetSesi = resolveValidSesi_(sesi || getDefaultSesi_());
+  var weeks = Array.isArray(precomputedWeeks) ? precomputedWeeks : generateCalendarWeeks(true, targetSesi);
+  var dayWeekCodeMap = {};
+
+  (weeks || []).forEach(function (w) {
+    if (!w) return;
+    var weekCode = '';
+    var mVal = String(w.value || '').match(/week-(\d+)/i);
+    if (mVal) {
+      weekCode = 'M' + mVal[1];
+    } else {
+      var mLbl = String(w.label || '').match(/^(M\d+)/i);
+      if (mLbl) weekCode = mLbl[1].toUpperCase();
+    }
+    if (!weekCode) return;
+
+    var weekDays = Array.isArray(w.days) ? w.days : (Array.isArray(w.daysInWeek) ? w.daysInWeek : []);
+    weekDays.forEach(function (d) {
+      if (d && d.date) {
+        dayWeekCodeMap[String(d.date).trim()] = weekCode;
+      }
+    });
+  });
+
+  var sheet = getSheetByNameSafe_('KalendarCuti', targetSesi);
+  var lastRow = sheet.getLastRow();
+  if (lastRow <= 1) return 0;
+
+  var dateCol = sheet.getRange(2, 3, lastRow - 1, 1).getValues();
+  var mappedCount = 0;
+  var abRows = dateCol.map(function (r) {
+    var dObj = parseKalendarDateCell_(r[0]);
+    if (!dObj) return ['', ''];
+    var ymd = formatDateYMD(dObj);
+    var kod = dayWeekCodeMap[ymd] || '';
+    if (kod) mappedCount++;
+    return [kod, getDayNameLocal(dObj)];
+  });
+
+  if (abRows.length > 0) {
+    sheet.getRange(2, 1, abRows.length, 2).setValues(abRows);
+  }
+  return mappedCount;
 }
 
 function apiGetCutiList(userInfoJsonOptional, sesi) {
@@ -2141,28 +2358,116 @@ function saveCutiAsOwner_(payload, sesiParam) {
   if (!lock.tryLock(30000)) throw new Error('Sistem sibuk.');
 
   try {
-    var sets = Array.isArray(payload) ? payload : (payload && Array.isArray(payload.sets) ? payload.sets : []);
+    var rawSets = Array.isArray(payload) ? payload : (payload && Array.isArray(payload.sets) ? payload.sets : []);
     var targetSesi = resolveValidSesi_(sesiParam || (payload && payload.sesi) || getDefaultSesi_());
+    assertSessionWritable_(targetSesi);
+
+    var sessionInfo = getSessionInfo(targetSesi, true) || {};
+    var startYmd = kalendarDateCellToYmd_(sessionInfo.tarikh_mula_persekolahan);
+    var endYmd = kalendarDateCellToYmd_(sessionInfo.tarikh_akhir_persekolahan);
+    var weekendIndices = parseWeekendDayIndices_(sessionInfo.hari_cuti_minggu);
+
+    // Pengesahan ketat semua rekod cuti & tarikh ganti sebelum menulis ke KalendarCuti
+    var normalizedSets = [];
+    var holidayDateOwners = {};
+    var seenRepDates = {};
+
+    for (var i = 0; i < rawSets.length; i++) {
+      var item = rawSets[i] || {};
+      var rowLabel = 'Cuti #' + (i + 1);
+      var sYmd = String(item.startDate || '').trim();
+      var eYmd = String(item.endDate || '').trim() || sYmd;
+      var desc = String(item.desc || '').trim();
+      var rYmd = String(item.repDate || '').trim();
+
+      if (!sYmd || !desc) {
+        throw new Error(rowLabel + ': Tarikh Mula dan Keterangan Cuti wajib diisi.');
+      }
+
+      var sDate = parseYmdToDate_(sYmd);
+      var eDate = parseYmdToDate_(eYmd);
+      if (!sDate || !eDate) {
+        throw new Error(rowLabel + ': Format tarikh cuti tidak sah (gunakan YYYY-MM-DD).');
+      }
+      if (eYmd < sYmd) {
+        throw new Error(rowLabel + ' ("' + desc + '"): Tarikh Akhir (' + eYmd + ') tidak boleh sebelum Tarikh Mula (' + sYmd + ').');
+      }
+      if ((startYmd && sYmd < startYmd) || (endYmd && eYmd > endYmd)) {
+        throw new Error(rowLabel + ' ("' + desc + '"): Tarikh cuti (' + sYmd + ' → ' + eYmd + ') mesti berada dalam julat sesi (' + startYmd + ' → ' + endYmd + ').');
+      }
+
+      if (rYmd) {
+        if (eYmd !== sYmd) {
+          throw new Error(rowLabel + ' ("' + desc + '"): Tarikh Ganti hanya dibenarkan untuk cuti 1 hari sahaja. Cuti berbilang hari mesti didaftarkan sebagai baris cuti 1 hari yang berasingan jika mempunyai hari ganti.');
+        }
+        var rDate = parseYmdToDate_(rYmd);
+        if (!rDate) {
+          throw new Error(rowLabel + ' ("' + desc + '"): Format Tarikh Ganti tidak sah.');
+        }
+        if ((startYmd && rYmd < startYmd) || (endYmd && rYmd > endYmd)) {
+          throw new Error(rowLabel + ' ("' + desc + '"): Tarikh Ganti (' + rYmd + ') mesti berada dalam julat sesi (' + startYmd + ' → ' + endYmd + ').');
+        }
+        if (rYmd === sYmd) {
+          throw new Error(rowLabel + ' ("' + desc + '"): Tarikh Ganti (' + rYmd + ') tidak boleh sama dengan Tarikh Cuti.');
+        }
+        if (weekendIndices.length > 0 && weekendIndices.indexOf(rDate.getDay()) === -1) {
+          throw new Error(rowLabel + ' ("' + desc + '"): Tarikh Ganti (' + rYmd + ' - ' + getDayNameLocal(rDate) + ') mestilah jatuh pada hari cuti mingguan sekolah (' + (sessionInfo.hari_cuti_minggu || '-') + ').');
+        }
+        if (seenRepDates[rYmd]) {
+          throw new Error(rowLabel + ' ("' + desc + '"): Tarikh Ganti (' + rYmd + ') bertindih dengan Tarikh Ganti bagi "' + seenRepDates[rYmd] + '".');
+        }
+        seenRepDates[rYmd] = desc;
+      }
+
+      var curCheck = new Date(sDate);
+      while (curCheck <= eDate) {
+        var curYmd = formatDateYMD(curCheck);
+        if (holidayDateOwners[curYmd]) {
+          throw new Error(rowLabel + ' ("' + desc + '"): Tarikh ' + curYmd + ' bertindih dengan cuti "' + holidayDateOwners[curYmd] + '".');
+        }
+        holidayDateOwners[curYmd] = desc;
+        curCheck.setDate(curCheck.getDate() + 1);
+      }
+
+      normalizedSets.push({
+        startDate: sYmd,
+        endDate: eYmd,
+        desc: desc,
+        repDate: rYmd,
+      });
+    }
+
+    // Pastikan tiada Tarikh Ganti yang jatuh di atas mana-mana tarikh cuti
+    Object.keys(seenRepDates).forEach(function (repYmd) {
+      if (holidayDateOwners[repYmd]) {
+        throw new Error('Tarikh Ganti (' + repYmd + ') bagi "' + seenRepDates[repYmd] + '" bertindih dengan tarikh cuti "' + holidayDateOwners[repYmd] + '".');
+      }
+    });
 
     ensureKalendarDates(targetSesi);
 
     var sheet = getSheetByNameSafe_('KalendarCuti', targetSesi);
     if (sheet.getLastRow() <= 1) {
-      return { message: 'Tiada julat tarikh persekolahan untuk sesi ' + targetSesi + '.' };
+      return { message: 'Tiada julat tarikh persekolahan untuk sesi ' + targetSesi + '.', cutiList: [] };
     }
+
     var data = sheet.getRange(2, 3, sheet.getLastRow() - 1, 3).getValues();
     var updates = data.map(function () {
       return ['', ''];
     });
 
     var dateMap = {};
-    data.forEach(function (r, i) {
-      if (r[0] instanceof Date) dateMap[formatDateYMD(r[0])] = i;
+    data.forEach(function (r, idx) {
+      var ymdCell = kalendarDateCellToYmd_(r[0]);
+      if (ymdCell && dateMap[ymdCell] === undefined) {
+        dateMap[ymdCell] = idx;
+      }
     });
 
-    sets.forEach(function (s) {
-      var start = parseYmdToDate_(s.startDate) || new Date(s.startDate);
-      var end = s.endDate ? (parseYmdToDate_(s.endDate) || new Date(s.endDate)) : start;
+    normalizedSets.forEach(function (s) {
+      var start = parseYmdToDate_(s.startDate);
+      var end = parseYmdToDate_(s.endDate) || start;
+      var repDateObj = s.repDate ? (parseYmdToDate_(s.repDate) || '') : '';
 
       var curr = new Date(start);
       while (curr <= end) {
@@ -2170,8 +2475,8 @@ function saveCutiAsOwner_(payload, sesiParam) {
         var idx = dateMap[ymd];
         if (idx !== undefined) {
           updates[idx][0] = s.desc;
-          if (ymd === s.startDate && s.repDate) {
-            updates[idx][1] = s.repDate;
+          if (ymd === s.startDate && repDateObj) {
+            updates[idx][1] = repDateObj;
           }
         }
         curr.setDate(curr.getDate() + 1);
@@ -2183,14 +2488,20 @@ function saveCutiAsOwner_(payload, sesiParam) {
     }
 
     var weeks = generateCalendarWeeks(true, targetSesi);
+    syncKalendarCutiWeekCodes_(targetSesi, weeks);
     sessionCacheSet_(CACHE_KEY_CALENDAR_WEEKS, targetSesi, weeks, CACHE_TTL_SECONDS);
     sessionCacheSet_(CACHE_KEY_REPLACEMENT_DAYS, targetSesi, loadReplacementDaysFromSheet(targetSesi), CACHE_TTL_SECONDS);
-    sessionCacheSet_(CACHE_KEY_CUTI_LIST, targetSesi, sets, CACHE_TTL_SECONDS);
+    var savedCutiList = typeof getCutiListAsOwner_ === 'function' ? getCutiListAsOwner_(targetSesi) : normalizedSets;
+    sessionCacheSet_(CACHE_KEY_CUTI_LIST, targetSesi, savedCutiList, CACHE_TTL_SECONDS);
+
+    if (typeof invalidatePantauSessionCaches_ === 'function') {
+      invalidatePantauSessionCaches_(targetSesi);
+    }
 
     var triggers = ScriptApp.getProjectTriggers();
     var found = false;
-    for (var i = 0; i < triggers.length; i++) {
-      if (triggers[i].getHandlerFunction() === 'dailyCacheRefresh') {
+    for (var t = 0; t < triggers.length; t++) {
+      if (triggers[t].getHandlerFunction() === 'dailyCacheRefresh') {
         found = true;
         break;
       }
@@ -2199,7 +2510,14 @@ function saveCutiAsOwner_(payload, sesiParam) {
       ScriptApp.newTrigger('dailyCacheRefresh').timeBased().everyDays(1).atHour(6).create();
     }
 
-    return { sesi: targetSesi, message: 'Cuti (' + targetSesi + ') disimpan & Takwim dikemaskini.' };
+    return {
+      sesi: targetSesi,
+      message: normalizedSets.length === 0
+        ? 'Semua tarikh cuti (' + targetSesi + ') telah dikosongkan & Takwim dikemaskini (' + weeks.length + ' minggu).'
+        : 'Cuti (' + targetSesi + ') disimpan & Takwim dikemaskini (' + weeks.length + ' minggu).',
+      cutiList: savedCutiList,
+      totalWeeks: weeks.length,
+    };
   } finally {
     lock.releaseLock();
   }

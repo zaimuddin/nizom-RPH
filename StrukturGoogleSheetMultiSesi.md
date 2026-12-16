@@ -116,7 +116,10 @@ Setiap sesi persekolahan mempunyai satu fail Google Sheet (`RPH-<sesi>`) dan sat
 
 ### 3.3 `KalendarCuti` (Baris 1 Pengepala, Lajur A–E)
 
-`tarikh_persekolahan` | `pemisah` | `tarikh` | `keterangan_cuti` | `tarikh_ganti_persekolahan`
+`kod_minggu` | `hari` | `tarikh` | `keterangan_cuti` | `tarikh_ganti_persekolahan`
+
+- Lajur A (`kod_minggu`, cth. `M1`, `M2`) dan Lajur B (`hari`, cth. `Ahad`, `Isnin`) dijana secara automatik oleh pelayan (`ensureKalendarDates` & `syncKalendarCutiWeekCodes_`) sebagai rujukan visual selaras dengan pengiraan minggu persekolahan.
+- Lajur C–E menyimpan tarikh harian (`Date` Google Sheet), keterangan cuti (Lajur D), dan tarikh ganti persekolahan (`Date`, Lajur E) bagi cuti 1 hari yang berganti.
 
 ### 3.4 `JadualGuru` (Baris 1 Pengepala, Lajur A–K)
 

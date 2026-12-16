@@ -372,6 +372,7 @@
       selectedTeacherEmails: {},
       restoringPersonal: false,
       personalProgressText: '',
+      refreshingEmails: {},
     };
 
     function restoreReducer(state, action) {
@@ -424,6 +425,31 @@
         }
         case 'SET_SELECTED_TEACHER_EMAILS':
           return { ...state, selectedTeacherEmails: action.map || {} };
+        case 'SET_REFRESHING_EMAILS': {
+          const nextRef = { ...state.refreshingEmails };
+          (action.emails || []).forEach(em => {
+            if (action.value) nextRef[em] = true;
+            else delete nextRef[em];
+          });
+          return { ...state, refreshingEmails: nextRef };
+        }
+        case 'MERGE_AUDIT_ITEMS': {
+          // Gantikan rekod audit guru tertentu sahaja tanpa mengimbas semula semua guru
+          const freshItems = Array.isArray(action.items) ? action.items : [];
+          if (freshItems.length === 0) return state;
+          const freshByEmail = {};
+          freshItems.forEach(it => { if (it && it.email) freshByEmail[it.email] = it; });
+          const nextSel = { ...state.selectedTeacherEmails };
+          freshItems.forEach(it => {
+            if (it.status === 'SIHAT') delete nextSel[it.email];
+            else nextSel[it.email] = true;
+          });
+          const merged = state.auditItems.map(it => freshByEmail[it.email] || it);
+          freshItems.forEach(it => {
+            if (!state.auditItems.some(old => old.email === it.email)) merged.push(it);
+          });
+          return { ...state, auditItems: merged, selectedTeacherEmails: nextSel };
+        }
         default:
           return state;
       }
@@ -464,6 +490,7 @@
         selectedFileId, inspecting, inspectData, tabSelections, confirmFullSesiText, restoring,
         auditingPersonal, auditProgressText, auditItems, auditDone, personalFilter, personalSearch,
         personalSourceType, personalRestoreMode, selectedTeacherEmails, restoringPersonal, personalProgressText,
+        refreshingEmails,
       } = rState;
 
       const isEmergencyFolder = selectedFolderKey === '__emergency__';
@@ -686,6 +713,43 @@
         }
       };
 
+      // Audit semula guru terpilih sahaja di latar belakang (tanpa memuat semula modul)
+      const refreshAuditForEmails = async (targetEmails) => {
+        const list = (Array.isArray(targetEmails) ? targetEmails : []).filter(Boolean);
+        if (list.length === 0) return;
+        rDispatch({ type: 'SET_REFRESHING_EMAILS', emails: list, value: true });
+        try {
+          let startIndex = 0;
+          let collected = [];
+          for (let iter = 0; iter < 20; iter++) {
+            const res = await callOwnerRelay('BACKUP_AUDIT_PERSONAL_SHEETS', {
+              sesi,
+              backupFileId: selectedFileId || '',
+              startIndex,
+              emails: list,
+            });
+            const chunk = (res && res.data) || {};
+            if (Array.isArray(chunk.items)) collected = collected.concat(chunk.items);
+            const nextIdx = Number(chunk.nextIndex || 0);
+            const total = Number(chunk.totalTeachers || 0);
+            if (!chunk.partial || !(nextIdx > startIndex) || (total > 0 && nextIdx >= total)) break;
+            startIndex = nextIdx;
+          }
+          rDispatch({ type: 'MERGE_AUDIT_ITEMS', items: collected });
+          const stillIssue = collected.filter(it => it.status !== 'SIHAT').length;
+          Toast.fire({
+            icon: stillIssue > 0 ? 'warning' : 'success',
+            title: stillIssue > 0
+              ? `Status ${collected.length} guru dikemaskini (${stillIssue} masih bermasalah).`
+              : `Status ${collected.length} guru dikemaskini: Sihat.`,
+          });
+        } catch (err) {
+          Toast.fire({ icon: 'error', title: err.message || 'Gagal menyegar status guru.' });
+        } finally {
+          rDispatch({ type: 'SET_REFRESHING_EMAILS', emails: list, value: false });
+        }
+      };
+
       const auditSummary = useMemo(() => {
         const s = { total: auditItems.length, sihat: 0, hilang: 0, tabTidakLengkap: 0, aksesTerputus: 0 };
         auditItems.forEach(it => {
@@ -808,17 +872,17 @@
             </div>`;
           },
           onSuccess: () => {
-            if (onRestored) onRestored();
-            runPersonalAudit();
+            // Segar status guru yang dipulihkan sahaja di latar belakang
+            refreshAuditForEmails(list);
           },
         });
       };
 
       if (!open) return null;
 
-      return html`
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-3 sm:p-4 animate-fade-in" onClick=${onClose}>
-          <div className="urusnizom-sandaran-modal rounded-2xl shadow-2xl w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden" onClick=${e => e.stopPropagation()}>
+      const modalTree = html`
+        <div className="urusnizom-sandaran-overlay fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-3 sm:p-4" style=${{ position: 'fixed', inset: 0 }} onClick=${onClose}>
+          <div className="urusnizom-sandaran-modal animate-fade-in rounded-2xl shadow-2xl w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden" onClick=${e => e.stopPropagation()}>
             <div className="urusnizom-sandaran-modal-header px-5 py-4 flex items-center justify-between gap-3 shrink-0">
               <div className="min-w-0">
                 <h3 className="text-base sm:text-lg font-extrabold flex items-center gap-2">
@@ -1113,23 +1177,23 @@
 
                   ${auditDone && html`
                     <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs">
-                      <div className="urusnizom-sandaran-soft rounded-xl p-2.5 text-center">
+                      <div className="urusnizom-sandaran-soft urusnizom-sandaran-stat rounded-xl p-2.5 text-center">
                         <div className="text-[11px] text-slate-500">Jumlah Guru</div>
                         <div className="text-base font-black">${auditSummary.total}</div>
                       </div>
-                      <div className="urusnizom-sandaran-badge-ok rounded-xl p-2.5 text-center">
+                      <div className="urusnizom-sandaran-badge-ok urusnizom-sandaran-stat rounded-xl p-2.5 text-center">
                         <div className="text-[11px]">Sihat</div>
                         <div className="text-base font-black">${auditSummary.sihat}</div>
                       </div>
-                      <div className="urusnizom-sandaran-badge-err rounded-xl p-2.5 text-center">
+                      <div className="urusnizom-sandaran-badge-err urusnizom-sandaran-stat rounded-xl p-2.5 text-center">
                         <div className="text-[11px]">Fail/Folder Hilang</div>
                         <div className="text-base font-black">${auditSummary.hilang}</div>
                       </div>
-                      <div className="urusnizom-sandaran-badge-warn rounded-xl p-2.5 text-center">
+                      <div className="urusnizom-sandaran-badge-warn urusnizom-sandaran-stat rounded-xl p-2.5 text-center">
                         <div className="text-[11px]">Tab Tidak Lengkap</div>
                         <div className="text-base font-black">${auditSummary.tabTidakLengkap}</div>
                       </div>
-                      <div className="urusnizom-sandaran-badge-warn rounded-xl p-2.5 text-center">
+                      <div className="urusnizom-sandaran-badge-warn urusnizom-sandaran-stat rounded-xl p-2.5 text-center">
                         <div className="text-[11px]">Akses Terputus</div>
                         <div className="text-base font-black">${auditSummary.aksesTerputus}</div>
                       </div>
@@ -1215,8 +1279,9 @@
                             ? html`<tr><td colSpan="7" className="p-6 text-center text-slate-400">Tiada rekod sepadan dengan penapis semasa.</td></tr>`
                             : filteredAuditItems.map(it => {
                                 const stMeta = getPersonalStatusMeta(it.status);
+                                const isRowRefreshing = Boolean(refreshingEmails[it.email]);
                                 return html`
-                                  <tr key=${it.email}>
+                                  <tr key=${it.email} className=${isRowRefreshing ? 'opacity-60' : ''}>
                                     <td className="p-2.5 text-center">
                                       <input
                                         type="checkbox"
@@ -1231,7 +1296,9 @@
                                       <div className="text-[10px] text-slate-400">${it.issueSummary}</div>
                                     </td>
                                     <td className="p-2.5 whitespace-nowrap">
-                                      <span className=${`px-2 py-0.5 rounded-full text-[11px] font-bold ${stMeta.cls}`}>${stMeta.label}</span>
+                                      ${isRowRefreshing
+                                        ? html`<span className="urusnizom-sandaran-badge-info px-2 py-0.5 rounded-full text-[11px] font-bold inline-flex items-center gap-1"><span className="animate-spin h-3 w-3 border-2 border-current border-t-transparent rounded-full"></span>Menyegar...</span>`
+                                        : html`<span className=${`px-2 py-0.5 rounded-full text-[11px] font-bold ${stMeta.cls}`}>${stMeta.label}</span>`}
                                     </td>
                                     <td className="p-2.5 text-center whitespace-nowrap">
                                       <span className=${it.folderExists ? 'text-emerald-600 font-bold' : 'text-rose-600 font-bold'}>
@@ -1250,12 +1317,14 @@
                                       <span className=${it.hasPbdTab ? '' : 'text-rose-600 font-bold'}>${it.tabCounts ? it.tabCounts.PBD : 0}</span>
                                     </td>
                                     <td className="p-2.5 text-center font-bold">
-                                      ${it.hasEditorAccess ? html`<span className="text-emerald-600">✓</span>` : html`<span className="text-rose-600">✗</span>`}
+                                      ${it.isSheetOwner
+                                        ? html`<span className="urusnizom-sandaran-badge-ok px-1.5 py-0.5 rounded-md text-[10px] font-bold" title="Guru ialah pemilik fail; akses Editor tidak diperlukan">Pemilik</span>`
+                                        : (it.hasEditorAccess ? html`<span className="text-emerald-600">✓</span>` : html`<span className="text-rose-600">✗</span>`)}
                                     </td>
                                     <td className="p-2.5 text-right whitespace-nowrap">
                                       <button
                                         type="button"
-                                        disabled=${restoringPersonal}
+                                        disabled=${restoringPersonal || isRowRefreshing}
                                         onClick=${() => handleExecutePersonalRestore([it.email])}
                                         className="urusnizom-sandaran-btn-secondary px-2.5 py-1 rounded-lg text-[11px] font-bold disabled:opacity-45"
                                       >
@@ -1290,6 +1359,14 @@
           </div>
         </div>
       `;
+
+      // Render melalui portal ke <body> supaya lapisan kabur menutupi seluruh halaman
+      // (elakkan containing block daripada transform/filter elemen induk)
+      const RD = global.ReactDOM;
+      if (RD && typeof RD.createPortal === 'function' && typeof document !== 'undefined' && document.body) {
+        return RD.createPortal(modalTree, document.body);
+      }
+      return modalTree;
     }
 
     // ==========================================

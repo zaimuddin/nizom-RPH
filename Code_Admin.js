@@ -480,13 +480,13 @@ function setupUiAccessDeployment(optionsJson, userInfoFromToken) {
       error: null,
     };
   } catch (error) {
-    logOwnerRelayEvent_('ERROR', 'Sync metadata UI deployment gagal', {
+    logOwnerRelayEvent_('ERROR', 'Penyegerakan metadata UI deployment gagal', {
       error: String(error && error.message ? error.message : error),
     });
     return {
       success: false,
       data: null,
-      error: 'Ralat sync metadata UI deployment: ' + error.message,
+      error: 'Ralat penyegerakan metadata UI deployment: ' + error.message,
     };
   }
 }
@@ -587,7 +587,7 @@ function runOwnerRelayMaintenanceAsAdmin_(options, userInfoFromToken) {
     var uiSyncResult = setupUiAccessDeployment(null, userInfoFromToken);
     steps.push({ step: 'syncUiDeployment', result: uiSyncResult });
     if (!uiSyncResult.success) {
-      throw new Error(uiSyncResult.error || 'Gagal sync metadata UI Web App.');
+      throw new Error(uiSyncResult.error || 'Gagal penyegerakan metadata UI Web App.');
     }
   }
 
@@ -595,7 +595,7 @@ function runOwnerRelayMaintenanceAsAdmin_(options, userInfoFromToken) {
     var ownerRelaySyncResult = setupOwnerRelayDeploymentAuto(null, userInfoFromToken);
     steps.push({ step: 'syncOwnerRelay', result: ownerRelaySyncResult });
     if (!ownerRelaySyncResult.success) {
-      throw new Error(ownerRelaySyncResult.error || 'Gagal sync owner relay URL.');
+      throw new Error(ownerRelaySyncResult.error || 'Gagal penyegerakan owner relay URL.');
     }
   }
 
@@ -887,27 +887,27 @@ function onOpen() {
   }
 
   var deploymentMenu = ui
-    .createMenu('Deploy Manual')
-    .addItem('Daftar URL UI Web App (TetapanAsas)', 'menuRunRegisterUiDeployment')
-    .addItem('Daftar URL Owner Relay (TetapanAsas)', 'menuRunRegisterOwnerRelayDeployment')
-    .addItem('Imbas & Pulih Struktur Sesi (peta_sesi)', 'menuRunScanAndRepairPetaSesi')
-    .addItem('Pasca Redeploy: Sync & Refresh', 'menuRunInstallOrUpdateNizomRph');
+    .createMenu('Pemasangan')
+    .addItem('Daftar URL UI Web App', 'menuRunRegisterUiDeployment')
+    .addItem('Daftar URL Owner Relay', 'menuRunRegisterOwnerRelayDeployment')
+    .addItem('Imbas & Pulih Struktur Sesi', 'menuRunScanAndRepairPetaSesi')
+    .addItem('Pasca Pemasangan Semula: Penyegerakan & Segar Semula', 'menuRunInstallOrUpdateNizomRph');
 
   var diagnosticsMenu = ui
-    .createMenu('Diagnostics')
+    .createMenu('Diagnostik')
     .addItem('Semak Status Owner Relay', 'menuRunOwnerRelayStatusCheck')
     .addSeparator()
     .addItem('Debug Mode ON', 'menuEnableOwnerRelayDebugMode')
     .addItem('Debug Mode OFF', 'menuDisableOwnerRelayDebugMode');
 
   var operationsMenu = ui
-    .createMenu('Operations')
-    .addItem('Imbas & Pulih Struktur Sesi (peta_sesi)', 'menuRunScanAndRepairPetaSesi')
-    .addItem('Refresh Semua Cache Sistem', 'menuRunRefreshAllCaches')
-    .addItem('Refresh Semua User Cache', 'menuRunRefreshAllUserCaches')
-    .addItem('Audit Share Sheet Peribadi Guru', 'menuRunAuditTeacherPrivateSheetSharing')
-    .addItem('Setup Queue System', 'menuRunSetupQueueSystemComplete')
-    .addItem('Process Semua Queue', 'menuRunManualProcessAllQueues');
+    .createMenu('Operasi')
+    .addItem('Imbas & Pulih Struktur Sesi', 'menuRunScanAndRepairPetaSesi')
+    .addItem('Segar Semula Semua Cache Sistem', 'menuRunRefreshAllCaches')
+    .addItem('Segar Semula Semua Cache Guru', 'menuRunRefreshAllUserCaches')
+    .addItem('Audit Perkongsian Sheet Guru', 'menuRunAuditTeacherPrivateSheetSharing')
+    .addItem('Pasang Sistem Penggiliran', 'menuRunSetupQueueSystemComplete')
+    .addItem('Proses Semua Penggiliran', 'menuRunManualProcessAllQueues');
 
   ui.createMenu('nizom RPH Admin')
     .addSubMenu(deploymentMenu)
@@ -935,13 +935,13 @@ function setupOwnerRelayDeploymentAuto(optionsJson, userInfoFromToken) {
       error: null,
     };
   } catch (error) {
-    logOwnerRelayEvent_('ERROR', 'Sync owner relay URL manual gagal', {
+    logOwnerRelayEvent_('ERROR', 'Penyegerakan manual owner relay URL gagal', {
       error: String(error && error.message ? error.message : error),
     });
     return {
       success: false,
       data: null,
-      error: 'Ralat sync owner relay URL manual: ' + error.message,
+      error: 'Ralat penyegerakan manual owner relay URL: ' + error.message,
     };
   }
 }
@@ -1450,7 +1450,7 @@ function apiGetOwnerRelayStatus(userInfoFromToken) {
     var warnings = [];
     if (!configured) {
       warnings.push(
-        'URL owner relay belum diset. Isi owner_relay_url di TetapanAsas dan jalankan sync manual dari menu admin atau Urusnizom.',
+        'URL owner relay belum diset. Isi owner_relay_url di TetapanAsas dan jalankan penyegerakan manual dari menu admin atau Urusnizom.',
       );
     }
     if (configured && !urlValid) {
@@ -1461,7 +1461,7 @@ function apiGetOwnerRelayStatus(userInfoFromToken) {
     }
     if (ownerRelaySheetUrl && propertyUrl && ownerRelaySheetUrl !== propertyUrl) {
       warnings.push(
-        'Nilai TetapanAsas (owner_relay_url) dan ScriptProperties tidak sepadan. Jalankan sync manual untuk owner relay.',
+        'Nilai TetapanAsas (owner_relay_url) dan ScriptProperties tidak sepadan. Jalankan penyegerakan manual untuk owner relay.',
       );
     }
     if (!uiDeploymentStatus.configured) {
@@ -2925,28 +2925,46 @@ function getCutiListAsOwner_(sesi) {
   var data = sheet.getRange(2, 3, sheet.getLastRow() - 1, 3).getValues();
   var cutiSets = [];
   var currentSet = null;
+  var currentEndDateObj = null;
 
   for (var i = 0; i < data.length; i++) {
-    var d = data[i][0];
-    var desc = data[i][1];
-    var rep = data[i][2];
+    var d = typeof parseKalendarDateCell_ === 'function'
+      ? parseKalendarDateCell_(data[i][0])
+      : (data[i][0] instanceof Date ? data[i][0] : null);
+    var desc = String(data[i][1] || '').trim();
+    var repDateObj = typeof parseKalendarDateCell_ === 'function'
+      ? parseKalendarDateCell_(data[i][2])
+      : (data[i][2] instanceof Date ? data[i][2] : null);
+    var repYmd = repDateObj ? formatDateYMD(repDateObj) : '';
 
-    if (d instanceof Date && desc) {
-      if (currentSet && currentSet.desc === desc && !currentSet.repDate) {
-        currentSet.endDate = formatDateYMD(d);
+    if (d && desc) {
+      var dYmd = formatDateYMD(d);
+      var isConsecutiveSameDesc =
+        currentSet &&
+        currentEndDateObj &&
+        currentSet.desc === desc &&
+        !currentSet.repDate &&
+        !repYmd &&
+        Math.round((d.getTime() - currentEndDateObj.getTime()) / 86400000) === 1;
+
+      if (isConsecutiveSameDesc) {
+        currentSet.endDate = dYmd;
+        currentEndDateObj = d;
       } else {
         if (currentSet) cutiSets.push(currentSet);
         currentSet = {
-          startDate: formatDateYMD(d),
-          endDate: formatDateYMD(d),
+          startDate: dYmd,
+          endDate: dYmd,
           desc: desc,
-          repDate: rep instanceof Date ? formatDateYMD(rep) : '',
+          repDate: repYmd,
         };
+        currentEndDateObj = d;
       }
     } else {
       if (currentSet) {
         cutiSets.push(currentSet);
         currentSet = null;
+        currentEndDateObj = null;
       }
     }
   }

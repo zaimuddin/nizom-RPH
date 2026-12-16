@@ -2563,14 +2563,34 @@ body.page-urusnizom.nizom-theme-scope .urusnizom-more-menu-btn:hover {
   border-color: #818cf8 !important;
   color: #ffffff !important;
 }
+body.page-urusnizom.nizom-theme-scope .urusnizom-holiday-row:hover {
+  border-color: rgba(245, 158, 11, 0.65) !important;
+}
 body.page-urusnizom.nizom-theme-scope .urusnizom-holiday-index {
   background-color: #1e293b !important;
   border-color: #64748b !important;
   color: #e2e8f0 !important;
+  z-index: 10;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 body.page-urusnizom.nizom-theme-scope .group:hover .urusnizom-holiday-index {
+  background-color: #2c2416 !important;
   border-color: #f59e0b !important;
   color: #fde68a !important;
+  box-shadow: 0 0 0 2px #0f172a, 0 2px 6px rgba(0, 0, 0, 0.45) !important;
+  z-index: 10;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-holiday-repdate-label {
+  color: #6ee7b7 !important;
+}
+body.page-urusnizom.nizom-theme-scope input[type="date"].urusnizom-holiday-repdate-input {
+  background-color: rgba(16, 185, 129, 0.12) !important;
+  border-color: rgba(52, 211, 153, 0.55) !important;
+  color: #ecfdf5 !important;
+}
+body.page-urusnizom.nizom-theme-scope input[type="date"].urusnizom-holiday-repdate-input:focus {
+  border-color: #34d399 !important;
+  box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.24) !important;
 }
 body.page-urusnizom.nizom-theme-scope .urusnizom-role-pill.urusnizom-role-guru {
   background-color: rgba(148, 163, 184, 0.16) !important;
@@ -3651,4 +3671,524 @@ body.page-entri.nizom-theme-scope .btn-sidebar-edit.is-active {
   background-color: rgba(59, 130, 246, 0.25) !important;
   color: #93c5fd !important;
   border-color: #60a5fa !important;
+}
+
+/* ── 10.7 Penambahbaikan Kontras Tema Gelap: Waktu PdP, Sandaran, SweetAlert & Metadata Sesi ── */
+
+/* Ringkasan & Panel Lengkap Waktu PdP (Slot Diisi / Julat / Selang / Baris / Butang) */
+body.page-urusnizom.nizom-theme-scope .waktu-pdp-card .waktu-pdp-summary {
+  background: linear-gradient(135deg, rgba(79, 70, 229, 0.20) 0%, rgba(30, 41, 59, 0.85) 100%) !important;
+  border-color: rgba(129, 140, 248, 0.45) !important;
+  color: #e2e8f0 !important;
+}
+body.page-urusnizom.nizom-theme-scope .waktu-pdp-card .waktu-pdp-summary .waktu-pdp-summary-stats,
+body.page-urusnizom.nizom-theme-scope .waktu-pdp-card .waktu-pdp-summary .waktu-pdp-summary-stats span {
+  color: #f1f5f9 !important;
+}
+body.page-urusnizom.nizom-theme-scope .waktu-pdp-card .waktu-pdp-summary .waktu-pdp-summary-label {
+  color: #a5b4fc !important;
+}
+body.page-urusnizom.nizom-theme-scope .waktu-pdp-card .waktu-pdp-summary .waktu-pdp-summary-hint {
+  color: #c7d2fe !important;
+  opacity: 0.9;
+}
+body.page-urusnizom.nizom-theme-scope .waktu-pdp-card .waktu-pdp-summary .waktu-pdp-summary-hint strong {
+  color: #ffffff !important;
+}
+body.page-urusnizom.nizom-theme-scope .waktu-pdp-card .waktu-pdp-card-header {
+  background-color: var(--color-surface-elevated, #243246) !important;
+  border-bottom-color: var(--color-border-strong, #334155) !important;
+}
+body.page-urusnizom.nizom-theme-scope .waktu-pdp-name-input {
+  background-color: var(--color-page-bg, #0f172a) !important;
+  border-color: var(--color-border-strong, #475569) !important;
+  color: #f8fafc !important;
+}
+body.page-urusnizom.nizom-theme-scope .waktu-pdp-name-input.is-error {
+  background-color: rgba(159, 18, 57, 0.22) !important;
+  border-color: rgba(251, 113, 133, 0.72) !important;
+}
+body.page-urusnizom.nizom-theme-scope .waktu-pdp-empty-state {
+  background-color: var(--color-surface-muted, #131d30) !important;
+  border-color: var(--color-border-strong, #475569) !important;
+}
+body.page-urusnizom.nizom-theme-scope .waktu-pdp-grid-head {
+  color: #94a3b8 !important;
+}
+body.page-urusnizom.nizom-theme-scope .waktu-pdp-slot-row.is-empty {
+  background-color: rgba(15, 23, 42, 0.55) !important;
+  border-color: rgba(71, 85, 105, 0.65) !important;
+}
+body.page-urusnizom.nizom-theme-scope .waktu-pdp-slot-row.is-empty:hover {
+  background-color: rgba(30, 41, 59, 0.72) !important;
+  border-color: rgba(100, 116, 139, 0.85) !important;
+}
+body.page-urusnizom.nizom-theme-scope .waktu-pdp-slot-row.is-error {
+  background-color: rgba(159, 18, 57, 0.22) !important;
+  border-color: rgba(251, 113, 133, 0.65) !important;
+}
+body.page-urusnizom.nizom-theme-scope .waktu-pdp-slot-badge.is-empty {
+  background-color: #1e293b !important;
+  border: 1px solid #334155 !important;
+  color: #cbd5e1 !important;
+}
+body.page-urusnizom.nizom-theme-scope .waktu-pdp-slot-badge.is-filled {
+  background-color: #4f46e5 !important;
+  color: #ffffff !important;
+}
+body.page-urusnizom.nizom-theme-scope .waktu-pdp-slot-badge.is-error {
+  background-color: #e11d48 !important;
+  color: #ffffff !important;
+}
+body.nizom-theme-scope .waktu-pdp-trigger.is-empty {
+  color: #94a3b8 !important;
+}
+body.nizom-theme-scope .waktu-pdp-trigger.is-error {
+  background-color: rgba(159, 18, 57, 0.24) !important;
+  border-color: rgba(251, 113, 133, 0.72) !important;
+  color: #fecdd3 !important;
+}
+body.page-urusnizom.nizom-theme-scope .waktu-pdp-end-badge {
+  background-color: rgba(16, 185, 129, 0.16) !important;
+  border-color: rgba(52, 211, 153, 0.45) !important;
+  color: #6ee7b7 !important;
+}
+body.page-urusnizom.nizom-theme-scope .waktu-pdp-end-badge.is-error {
+  background-color: rgba(225, 29, 72, 0.22) !important;
+  border-color: rgba(251, 113, 133, 0.55) !important;
+  color: #fecdd3 !important;
+}
+body.page-urusnizom.nizom-theme-scope .waktu-pdp-dash {
+  color: #64748b !important;
+}
+body.page-urusnizom.nizom-theme-scope .waktu-pdp-error-box {
+  background-color: rgba(159, 18, 57, 0.24) !important;
+  border-color: rgba(251, 113, 133, 0.55) !important;
+  color: #fecdd3 !important;
+}
+body.nizom-theme-scope .waktu-pdp-gap-pill .waktu-pdp-gap-badge {
+  background-color: rgba(245, 158, 11, 0.28) !important;
+  border: 1px solid rgba(251, 191, 36, 0.48) !important;
+  color: #fef3c7 !important;
+}
+body.nizom-theme-scope .waktu-pdp-gap-pill .waktu-pdp-gap-note {
+  color: #fcd34d !important;
+}
+body.page-urusnizom.nizom-theme-scope .waktu-pdp-add-btn,
+body.page-urusnizom.nizom-theme-scope .waktu-pdp-continue-btn {
+  background-color: rgba(99, 102, 241, 0.20) !important;
+  border-color: rgba(129, 140, 248, 0.48) !important;
+  color: #c7d2fe !important;
+}
+body.page-urusnizom.nizom-theme-scope .waktu-pdp-add-btn:hover:not(:disabled) {
+  background-color: rgba(99, 102, 241, 0.34) !important;
+  border-color: #818cf8 !important;
+  color: #ffffff !important;
+}
+body.page-urusnizom.nizom-theme-scope .waktu-pdp-continue-btn:hover:not(:disabled) {
+  background-color: #4f46e5 !important;
+  border-color: #818cf8 !important;
+  color: #ffffff !important;
+}
+body.page-urusnizom.nizom-theme-scope .waktu-pdp-action-btn {
+  background-color: #334155 !important;
+  border-color: #64748b !important;
+  color: #e2e8f0 !important;
+}
+body.page-urusnizom.nizom-theme-scope .waktu-pdp-action-btn:hover:not(:disabled) {
+  background-color: rgba(99, 102, 241, 0.28) !important;
+  border-color: #818cf8 !important;
+  color: #ffffff !important;
+}
+body.page-urusnizom.nizom-theme-scope .waktu-pdp-delete-btn {
+  background-color: rgba(225, 29, 72, 0.18) !important;
+  border-color: rgba(251, 113, 133, 0.48) !important;
+  color: #fda4af !important;
+}
+body.page-urusnizom.nizom-theme-scope .waktu-pdp-delete-btn:hover:not(:disabled) {
+  background-color: #e11d48 !important;
+  border-color: #fda4af !important;
+  color: #ffffff !important;
+}
+body.page-urusnizom.nizom-theme-scope .waktu-pdp-save-btn.is-disabled {
+  background-color: #1e293b !important;
+  border: 1px solid #334155 !important;
+  color: #64748b !important;
+}
+body.page-urusnizom.nizom-theme-scope .waktu-pdp-import-menu {
+  background-color: var(--color-surface-elevated, #243246) !important;
+  border-color: var(--color-border-strong, #475569) !important;
+}
+body.page-urusnizom.nizom-theme-scope .waktu-pdp-import-item {
+  color: #e2e8f0 !important;
+}
+body.page-urusnizom.nizom-theme-scope .waktu-pdp-import-item:hover {
+  background-color: rgba(99, 102, 241, 0.26) !important;
+  color: #ffffff !important;
+}
+body.page-urusnizom.nizom-theme-scope .waktu-pdp-import-badge {
+  background-color: rgba(99, 102, 241, 0.28) !important;
+  color: #c7d2fe !important;
+}
+body.nizom-theme-scope .waktu-pdp-popover .waktu-pdp-fine-toggle {
+  color: #a5b4fc !important;
+}
+body.nizom-theme-scope .waktu-pdp-popover .waktu-pdp-fine-toggle:hover {
+  color: #e0e7ff !important;
+}
+body.nizom-theme-scope .waktu-pdp-popover .waktu-pdp-clear-btn,
+body.page-urusnizom.nizom-theme-scope .waktu-pdp-clear-icon-btn {
+  color: #fda4af !important;
+}
+body.nizom-theme-scope .waktu-pdp-popover .waktu-pdp-clear-btn:hover,
+body.page-urusnizom.nizom-theme-scope .waktu-pdp-clear-icon-btn:hover {
+  background-color: rgba(225, 29, 72, 0.22) !important;
+  color: #ffffff !important;
+}
+
+/* Butang Pemilih Jam / Minit / Tempoh dalam Popover */
+body.nizom-theme-scope .waktu-pdp-popover [class~="text-slate-400"] {
+  color: #94a3b8 !important;
+}
+body.nizom-theme-scope .waktu-pdp-popover [class~="border-slate-100"] {
+  border-color: rgba(71, 85, 105, 0.6) !important;
+}
+body.nizom-theme-scope .waktu-pdp-popover .waktu-pick-btn {
+  background-color: rgba(15, 23, 42, 0.65) !important;
+  border-color: #3b4a63 !important;
+  color: #e2e8f0 !important;
+}
+body.nizom-theme-scope .waktu-pdp-popover .waktu-pick-btn.is-pm {
+  background-color: rgba(245, 158, 11, 0.16) !important;
+  border-color: rgba(251, 191, 36, 0.45) !important;
+  color: #fde68a !important;
+}
+body.nizom-theme-scope .waktu-pdp-popover .waktu-pick-btn:hover:not(:disabled):not(.is-selected) {
+  background-color: rgba(99, 102, 241, 0.34) !important;
+  border-color: #818cf8 !important;
+  color: #ffffff !important;
+}
+body.nizom-theme-scope .waktu-pdp-popover .waktu-pick-btn.is-pm:hover:not(:disabled):not(.is-selected) {
+  background-color: rgba(245, 158, 11, 0.30) !important;
+  border-color: #fbbf24 !important;
+  color: #ffffff !important;
+}
+body.nizom-theme-scope .waktu-pdp-popover .waktu-pick-btn.is-selected,
+body.nizom-theme-scope .waktu-pdp-popover .waktu-pick-btn.is-selected:hover {
+  background-color: #4f46e5 !important;
+  border-color: #a5b4fc !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 0 1px rgba(165, 180, 252, 0.35), 0 4px 10px -4px rgba(79, 70, 229, 0.7) !important;
+}
+
+/* Pil Set Waktu PdP (normal / hover / aktif) */
+body.nizom-theme-scope .waktu-pdp-set-pill:not(.is-active) .waktu-pdp-set-pill-meta {
+  color: #94a3b8 !important;
+}
+body.nizom-theme-scope .waktu-pdp-set-pill:not(.is-active):hover {
+  background-color: rgba(79, 70, 229, 0.28) !important;
+  border-color: #818cf8 !important;
+  color: #ffffff !important;
+}
+body.nizom-theme-scope .waktu-pdp-set-pill:not(.is-active):hover .waktu-pdp-set-pill-meta {
+  color: #c7d2fe !important;
+}
+body.nizom-theme-scope .waktu-pdp-set-pill.is-active,
+body.nizom-theme-scope .waktu-pdp-set-pill.is-active:hover {
+  background-color: #4f46e5 !important;
+  border-color: #818cf8 !important;
+  color: #ffffff !important;
+}
+body.nizom-theme-scope .waktu-pdp-set-pill.is-active .waktu-pdp-set-pill-meta {
+  color: #e0e7ff !important;
+}
+
+/* Kad Statistik Audit Sheet Peribadi (Modal Pemulihan) */
+body.page-urusnizom.nizom-theme-scope .urusnizom-sandaran-modal .urusnizom-sandaran-stat {
+  border-width: 1px !important;
+  border-style: solid !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 1px 2px rgba(0, 0, 0, 0.35) !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-sandaran-modal .urusnizom-sandaran-soft.urusnizom-sandaran-stat {
+  background-color: #1a2539 !important;
+  border-color: rgba(148, 163, 184, 0.34) !important;
+  color: #f1f5f9 !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-sandaran-modal .urusnizom-sandaran-badge-ok.urusnizom-sandaran-stat {
+  border-color: rgba(52, 211, 153, 0.55) !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-sandaran-modal .urusnizom-sandaran-badge-err.urusnizom-sandaran-stat {
+  border-color: rgba(251, 113, 133, 0.55) !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-sandaran-modal .urusnizom-sandaran-badge-warn.urusnizom-sandaran-stat {
+  border-color: rgba(251, 191, 36, 0.55) !important;
+}
+
+/* SweetAlert2 — Butang Sahkan berkontras tinggi (teks putih atas latar pekat) */
+body.nizom-theme-scope .swal2-popup .swal2-confirm,
+body.nizom-theme-scope .swal2-popup .swal2-deny {
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%) !important;
+  border: 1px solid rgba(147, 197, 253, 0.45) !important;
+  color: #ffffff !important;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.25);
+  filter: none !important;
+}
+body.nizom-theme-scope .swal2-popup .swal2-confirm:hover,
+body.nizom-theme-scope .swal2-popup .swal2-deny:hover {
+  background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%) !important;
+  border-color: rgba(191, 219, 254, 0.75) !important;
+  color: #ffffff !important;
+  filter: none !important;
+}
+body.nizom-theme-scope .swal2-popup .swal2-confirm[style*="79, 70, 229"],
+body.nizom-theme-scope .swal2-popup .swal2-confirm[style*="4f46e5"],
+body.nizom-theme-scope .swal2-popup .swal2-confirm[style*="99, 102, 241"],
+body.nizom-theme-scope .swal2-popup .swal2-confirm[style*="6366f1"] {
+  background: linear-gradient(135deg, #4f46e5 0%, #4338ca 100%) !important;
+  border-color: rgba(165, 180, 252, 0.5) !important;
+  color: #ffffff !important;
+}
+body.nizom-theme-scope .swal2-popup .swal2-confirm[style*="79, 70, 229"]:hover,
+body.nizom-theme-scope .swal2-popup .swal2-confirm[style*="4f46e5"]:hover,
+body.nizom-theme-scope .swal2-popup .swal2-confirm[style*="99, 102, 241"]:hover,
+body.nizom-theme-scope .swal2-popup .swal2-confirm[style*="6366f1"]:hover {
+  background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%) !important;
+  border-color: rgba(199, 210, 254, 0.8) !important;
+  box-shadow: 0 4px 14px rgba(79, 70, 229, 0.45) !important;
+}
+body.nizom-theme-scope .swal2-popup .swal2-confirm[style*="8, 145, 178"],
+body.nizom-theme-scope .swal2-popup .swal2-confirm[style*="0891b2"],
+body.nizom-theme-scope .swal2-popup .swal2-confirm[style*="14, 116, 144"],
+body.nizom-theme-scope .swal2-popup .swal2-confirm[style*="0e7490"] {
+  background: linear-gradient(135deg, #0e7490 0%, #155e75 100%) !important;
+  border-color: rgba(103, 232, 249, 0.5) !important;
+  color: #ffffff !important;
+}
+body.nizom-theme-scope .swal2-popup .swal2-confirm[style*="8, 145, 178"]:hover,
+body.nizom-theme-scope .swal2-popup .swal2-confirm[style*="0891b2"]:hover,
+body.nizom-theme-scope .swal2-popup .swal2-confirm[style*="14, 116, 144"]:hover,
+body.nizom-theme-scope .swal2-popup .swal2-confirm[style*="0e7490"]:hover {
+  background: linear-gradient(135deg, #0891b2 0%, #0e7490 100%) !important;
+  border-color: rgba(165, 243, 252, 0.8) !important;
+  box-shadow: 0 4px 14px rgba(8, 145, 178, 0.45) !important;
+}
+body.nizom-theme-scope .swal2-popup .swal2-confirm[style*="225, 29, 72"],
+body.nizom-theme-scope .swal2-popup .swal2-confirm[style*="e11d48"],
+body.nizom-theme-scope .swal2-popup .swal2-confirm[style*="239, 68, 68"],
+body.nizom-theme-scope .swal2-popup .swal2-confirm[style*="ef4444"],
+body.nizom-theme-scope .swal2-popup .swal2-confirm[style*="220, 38, 38"],
+body.nizom-theme-scope .swal2-popup .swal2-confirm[style*="dc2626"] {
+  background: linear-gradient(135deg, #e11d48 0%, #be123c 100%) !important;
+  border-color: rgba(253, 164, 175, 0.5) !important;
+  color: #ffffff !important;
+}
+body.nizom-theme-scope .swal2-popup .swal2-confirm[style*="225, 29, 72"]:hover,
+body.nizom-theme-scope .swal2-popup .swal2-confirm[style*="e11d48"]:hover,
+body.nizom-theme-scope .swal2-popup .swal2-confirm[style*="239, 68, 68"]:hover,
+body.nizom-theme-scope .swal2-popup .swal2-confirm[style*="ef4444"]:hover,
+body.nizom-theme-scope .swal2-popup .swal2-confirm[style*="220, 38, 38"]:hover,
+body.nizom-theme-scope .swal2-popup .swal2-confirm[style*="dc2626"]:hover {
+  background: linear-gradient(135deg, #f43f5e 0%, #e11d48 100%) !important;
+  border-color: rgba(254, 205, 211, 0.8) !important;
+  box-shadow: 0 4px 14px rgba(225, 29, 72, 0.45) !important;
+}
+body.nizom-theme-scope .swal2-popup .swal2-confirm[style*="13, 148, 136"],
+body.nizom-theme-scope .swal2-popup .swal2-confirm[style*="0d9488"],
+body.nizom-theme-scope .swal2-popup .swal2-confirm[style*="5, 150, 105"],
+body.nizom-theme-scope .swal2-popup .swal2-confirm[style*="059669"],
+body.nizom-theme-scope .swal2-popup .swal2-confirm[style*="16, 185, 129"],
+body.nizom-theme-scope .swal2-popup .swal2-confirm[style*="10b981"] {
+  background: linear-gradient(135deg, #059669 0%, #047857 100%) !important;
+  border-color: rgba(110, 231, 183, 0.5) !important;
+  color: #ffffff !important;
+}
+body.nizom-theme-scope .swal2-popup .swal2-confirm[style*="13, 148, 136"]:hover,
+body.nizom-theme-scope .swal2-popup .swal2-confirm[style*="0d9488"]:hover,
+body.nizom-theme-scope .swal2-popup .swal2-confirm[style*="5, 150, 105"]:hover,
+body.nizom-theme-scope .swal2-popup .swal2-confirm[style*="059669"]:hover,
+body.nizom-theme-scope .swal2-popup .swal2-confirm[style*="16, 185, 129"]:hover,
+body.nizom-theme-scope .swal2-popup .swal2-confirm[style*="10b981"]:hover {
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%) !important;
+  border-color: rgba(167, 243, 208, 0.8) !important;
+  box-shadow: 0 4px 14px rgba(16, 185, 129, 0.4) !important;
+}
+
+/* Cip Metadata Sesi Premium (StickySessionHeader) */
+body.page-urusnizom.nizom-theme-scope .urusnizom-session-meta {
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.55) 0%, rgba(19, 29, 48, 0.85) 100%);
+  border-top: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-border);
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-meta-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.4rem 0.75rem 0.4rem 0.45rem;
+  border-radius: 0.75rem;
+  background-color: rgba(36, 50, 70, 0.85);
+  border: 1px solid rgba(71, 85, 105, 0.75);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-meta-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 0.55rem;
+  flex-shrink: 0;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-meta-icon svg {
+  width: 0.95rem;
+  height: 0.95rem;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-meta-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-meta-label {
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: #94a3b8;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-meta-value {
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #f8fafc;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-meta-arrow,
+body.page-urusnizom.nizom-theme-scope .urusnizom-meta-unit {
+  font-weight: 600;
+  color: #64748b;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-meta-chip--sky .urusnizom-meta-icon { background-color: rgba(14, 165, 233, 0.18); color: #7dd3fc; }
+body.page-urusnizom.nizom-theme-scope .urusnizom-meta-chip--amber .urusnizom-meta-icon { background-color: rgba(245, 158, 11, 0.18); color: #fcd34d; }
+body.page-urusnizom.nizom-theme-scope .urusnizom-meta-chip--emerald .urusnizom-meta-icon { background-color: rgba(16, 185, 129, 0.18); color: #6ee7b7; }
+body.page-urusnizom.nizom-theme-scope .urusnizom-meta-chip--violet .urusnizom-meta-icon { background-color: rgba(139, 92, 246, 0.20); color: #c4b5fd; }
+
+/* ── 10.8 Modal Premium Tetapan Sesi Persekolahan & Kad Ringkasan Sandaran ── */
+body.page-urusnizom.nizom-theme-scope .urusnizom-session-modal-overlay {
+  background-color: rgba(2, 6, 23, 0.78) !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-session-modal {
+  background-color: #172133 !important;
+  border: 1px solid #334155 !important;
+  color: #e2e8f0 !important;
+  box-shadow: 0 28px 64px -18px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(148, 163, 184, 0.08) !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-session-modal-header {
+  background: linear-gradient(135deg, #1e293b 0%, #172033 100%) !important;
+  border-bottom: 1px solid #334155 !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-session-modal-icon {
+  background: linear-gradient(135deg, #4f46e5 0%, #2563eb 100%) !important;
+  color: #ffffff !important;
+  box-shadow: 0 8px 20px -6px rgba(79, 70, 229, 0.65) !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-session-modal-badge {
+  background-color: rgba(99, 102, 241, 0.22) !important;
+  border: 1px solid rgba(129, 140, 248, 0.45) !important;
+  color: #c7d2fe !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-session-modal-close {
+  background-color: rgba(30, 41, 59, 0.85) !important;
+  border: 1px solid #475569 !important;
+  color: #94a3b8 !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-session-modal-close:hover {
+  background-color: #334155 !important;
+  border-color: #64748b !important;
+  color: #ffffff !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-session-modal-section {
+  background-color: rgba(15, 23, 42, 0.65) !important;
+  border: 1px solid #2b3a52 !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-session-modal-section-title {
+  color: #94a3b8 !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-session-modal-accent {
+  background: linear-gradient(135deg, rgba(79, 70, 229, 0.16) 0%, rgba(30, 41, 59, 0.78) 100%) !important;
+  border: 1px solid rgba(129, 140, 248, 0.40) !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-session-modal-accent h4 {
+  color: #e0e7ff !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-session-modal-accent p {
+  color: #a5b4fc !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-weekend-pill {
+  background-color: #1e293b !important;
+  border-color: #334155 !important;
+  color: #cbd5e1 !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-weekend-pill:hover {
+  border-color: #64748b !important;
+  color: #ffffff !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-weekend-pill.is-selected {
+  background-color: rgba(99, 102, 241, 0.24) !important;
+  border-color: #818cf8 !important;
+  color: #e0e7ff !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-backup-summary-card {
+  background-color: #10192b !important;
+  border: 1px solid rgba(34, 211, 238, 0.34) !important;
+  color: #e2e8f0 !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-backup-summary-card .urusnizom-backup-summary-title {
+  color: #f1f5f9 !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-backup-summary-card .urusnizom-backup-meta-label {
+  color: #94a3b8 !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-backup-summary-card .urusnizom-backup-meta-value {
+  color: #f8fafc !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-backup-pill-active {
+  background-color: rgba(16, 185, 129, 0.20) !important;
+  border: 1px solid rgba(52, 211, 153, 0.50) !important;
+  color: #6ee7b7 !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-backup-pill-idle {
+  background-color: rgba(245, 158, 11, 0.16) !important;
+  border: 1px solid rgba(251, 191, 36, 0.42) !important;
+  color: #fde68a !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-backup-manage-link {
+  background-color: rgba(6, 182, 212, 0.16) !important;
+  border: 1px solid rgba(34, 211, 238, 0.45) !important;
+  color: #67e8f9 !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-backup-manage-link:hover {
+  background-color: rgba(6, 182, 212, 0.30) !important;
+  border-color: #22d3ee !important;
+  color: #ffffff !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-session-modal-footer {
+  background-color: #131d30 !important;
+  border-top: 1px solid #334155 !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-session-modal-cancel {
+  background-color: #1e293b !important;
+  border: 1px solid #475569 !important;
+  color: #e2e8f0 !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-session-modal-cancel:hover {
+  background-color: #334155 !important;
+  color: #ffffff !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-session-modal-submit {
+  background: linear-gradient(135deg, #4f46e5 0%, #2563eb 100%) !important;
+  border: 1px solid rgba(165, 180, 252, 0.45) !important;
+  color: #ffffff !important;
+  box-shadow: 0 8px 20px -8px rgba(79, 70, 229, 0.65) !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-session-modal-submit:hover:not(:disabled) {
+  background: linear-gradient(135deg, #6366f1 0%, #3b82f6 100%) !important;
 }

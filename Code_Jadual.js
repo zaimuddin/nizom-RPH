@@ -357,7 +357,7 @@ function apiSimpanJadualFast(payloadJson, sesi) {
     manifest.lastSyncTimestamp = now;
     userJadualCacheSetManifest_(email, manifest, targetSesi);
 
-    // 4. Masukkan ke dalam antrian simpanan latar belakang (JADUAL_PENDING_QUEUE_<sesi>)
+    // 4. Masukkan ke dalam giliran simpanan latar belakang (JADUAL_PENDING_QUEUE_<sesi>)
     var cache = CacheService.getUserCache();
     var queueKey = getJadualPendingQueueKey_(targetSesi);
     var queueJson = cache.get(queueKey);
@@ -493,7 +493,7 @@ function apiDeleteScheduleFast(payloadJson, sesi) {
       userJadualCacheSetManifest_(email, manifest, targetSesi);
     }
 
-    // 3. Masukkan ke antrian pending delete
+    // 3. Masukkan ke giliran pending delete
     var cache = CacheService.getUserCache();
     var queueKey = getJadualPendingQueueKey_(targetSesi);
     var queueJson = cache.get(queueKey);

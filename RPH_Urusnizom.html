@@ -656,6 +656,7 @@
         selectedAdminSesi = '',
         onSelectAdminSesi,
         onRefreshSessions,
+        onCalendarUpdated,
         sessionSubTab,
         onSelectSessionSubTab,
         sessionTeacherCount = 0,
@@ -697,7 +698,6 @@
           weekends: ['Jumaat', 'Sabtu'],
           tarikh_mula_persekolahan: '',
           tarikh_akhir_persekolahan: '',
-          id_gdrive_folder_sesi_salinan: '',
           id_gcalendar_rph: '',
           onTimeKaedah: 'sebelum_minggu_berikutnya',
           onTimeHariTambahan: 0,
@@ -713,7 +713,6 @@
             weekends: wkList.length > 0 ? wkList : ['Jumaat', 'Sabtu'],
             tarikh_mula_persekolahan: sess.tarikh_mula_persekolahan || '',
             tarikh_akhir_persekolahan: sess.tarikh_akhir_persekolahan || '',
-            id_gdrive_folder_sesi_salinan: sess.id_gdrive_folder_sesi_salinan || '',
             id_gcalendar_rph: sess.id_gcalendar_rph || '',
             onTimeKaedah: otCfg.kaedah || 'sebelum_minggu_berikutnya',
             onTimeHariTambahan: Number(otCfg.hari_tambahan || 0),
@@ -764,6 +763,47 @@
             Toast.fire({ icon: 'warning', title: 'Sila pilih sekurang-kurangnya satu hari cuti mingguan.' });
             return;
           }
+          if (editForm.tarikh_mula_persekolahan > editForm.tarikh_akhir_persekolahan) {
+            Toast.fire({ icon: 'warning', title: 'Tarikh mula mestilah sebelum atau sama dengan tarikh akhir persekolahan.' });
+            return;
+          }
+
+          const normWeekends = (strOrArr) => {
+            const arr = Array.isArray(strOrArr)
+              ? strOrArr
+              : String(strOrArr || '').split(',').map(x => x.trim()).filter(Boolean);
+            return arr.map(x => x.toLowerCase()).sort().join(',');
+          };
+          const origMula = (editingSession && editingSession.tarikh_mula_persekolahan) || '';
+          const origAkhir = (editingSession && editingSession.tarikh_akhir_persekolahan) || '';
+          const origWk = normWeekends(editingSession && editingSession.hari_cuti_minggu);
+          const nextWk = normWeekends(editForm.weekends);
+          const calendarChanged =
+            origMula !== editForm.tarikh_mula_persekolahan ||
+            origAkhir !== editForm.tarikh_akhir_persekolahan ||
+            origWk !== nextWk;
+
+          if (calendarChanged && SWAL_READY) {
+            const confirmCal = await Swal.fire({
+              title: `Kemas Kini Kalendar Sesi ${editForm.sesi}?`,
+              icon: 'warning',
+              html: `<div style="text-align:left;font-size:13px;line-height:1.55;">
+                <p>Perubahan pada <strong>tarikh persekolahan</strong> atau <strong>hari cuti hujung minggu</strong> akan menjana semula <code>KalendarCuti</code> serta lajur <code>kod_minggu</code> secara automatik.</p>
+                <ul style="margin:8px 0;padding-left:18px;list-style:disc;">
+                  <li>Nombor minggu (<code>M1..Mn</code>) boleh beranjak sekiranya tarikh mula berubah merentas minggu.</li>
+                  <li>Sebarang rekod cuti atau hari ganti yang terkeluar daripada julat tarikh baharu akan dikeluarkan secara automatik.</li>
+                </ul>
+              </div>`,
+              showCancelButton: true,
+              confirmButtonText: 'Ya, Kemas Kini Sesi',
+              cancelButtonText: 'Batal',
+              confirmButtonColor: '#4f46e5',
+              reverseButtons: true,
+              didOpen: (modal) => { if (modal) modal.style.zIndex = '10001'; },
+            });
+            if (!confirmCal || !confirmCal.isConfirmed) return;
+          }
+
           const payload = {
             sesi: editForm.sesi,
             status_sesi: editForm.status_sesi,
@@ -781,9 +821,35 @@
           try {
             const res = await callOwnerRelay('UPDATE_SESI', payload);
             closeLoadingDialog();
+            const d = (res && res.data) || {};
             setEditingSession(null);
-            Toast.fire({ icon: 'success', title: (res && res.data && res.data.message) || `Tetapan sesi ${editForm.sesi} dikemaskini.` });
+            Toast.fire({ icon: 'success', title: d.message || `Tetapan sesi ${editForm.sesi} dikemaskini.` });
             if (onRefreshSessions) await onRefreshSessions(editForm.sesi);
+            if (calendarChanged && onCalendarUpdated) onCalendarUpdated();
+            if (Array.isArray(d.droppedHolidays) && d.droppedHolidays.length > 0 && SWAL_READY) {
+              const escHtml = (val) => String(val || '').replace(/[&<>"']/g, ch => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+              }[ch]));
+              const itemsHtml = d.droppedHolidays
+                .slice(0, 12)
+                .map(h => {
+                  const repTxt = h.repDate || h.replace || '';
+                  return `<li><code>${escHtml(h.date)}</code>${h.desc ? ` — ${escHtml(h.desc)}` : ''}${repTxt ? ` (Ganti: ${escHtml(repTxt)})` : ''}</li>`;
+                })
+                .join('');
+              const extraTxt = d.droppedHolidays.length > 12 ? `<li>... dan ${d.droppedHolidays.length - 12} tarikh lagi.</li>` : '';
+              Swal.fire({
+                icon: 'info',
+                title: `${d.droppedHolidays.length} Rekod Cuti Terkeluar Julat`,
+                html: `<div style="text-align:left;font-size:13px;line-height:1.5;">
+                  <p>Rekod cuti/hari ganti berikut berada di luar julat tarikh sesi baharu (<code>${editForm.tarikh_mula_persekolahan}</code> → <code>${editForm.tarikh_akhir_persekolahan}</code>) dan telah dikeluarkan daripada <code>KalendarCuti</code>:</p>
+                  <ul style="margin-top:8px;padding-left:18px;list-style:disc;max-height:180px;overflow-y:auto;">${itemsHtml}${extraTxt}</ul>
+                </div>`,
+                confirmButtonText: 'Faham',
+                confirmButtonColor: '#0891b2',
+                didOpen: (modal) => { if (modal) modal.style.zIndex = '10001'; },
+              });
+            }
           } catch (err) {
             closeLoadingDialog();
             showErrorAlert('Gagal Kemaskini Sesi', err.message || 'Ralat mengemaskini tetapan sesi.');
@@ -1052,11 +1118,35 @@
 
               <!-- Baris Metadata Ringkas Sesi -->
               ${currentSess && html`
-                <div className="px-4 sm:px-5 py-2 bg-slate-50/70 border-b border-slate-200/80 flex flex-wrap items-center gap-x-5 gap-y-1 text-[11px] text-slate-600">
-                  <span><strong>Tempoh:</strong> ${currentSess.tarikh_mula_persekolahan || '-'} → ${currentSess.tarikh_akhir_persekolahan || '-'}</span>
-                  <span><strong>Cuti Mingguan:</strong> ${currentSess.hari_cuti_minggu || '-'}</span>
-                  <span><strong>Guru Berdaftar:</strong> ${currentSess.teacherInfraCount || 0} orang</span>
-                  <span className="truncate max-w-md"><strong>Ketepatan Masa RPH:</strong> ${formatOnTimeSummary(currentSess.ketepatan_masa_rph)}</span>
+                <div className="urusnizom-session-meta px-4 sm:px-5 py-2.5 flex flex-wrap items-stretch gap-2">
+                  <div className="urusnizom-meta-chip urusnizom-meta-chip--sky">
+                    <span className="urusnizom-meta-icon"><${Icons.Calendar} /></span>
+                    <span className="urusnizom-meta-text">
+                      <span className="urusnizom-meta-label">Tempoh Persekolahan</span>
+                      <span className="urusnizom-meta-value font-mono">${currentSess.tarikh_mula_persekolahan || '-'} <span className="urusnizom-meta-arrow">→</span> ${currentSess.tarikh_akhir_persekolahan || '-'}</span>
+                    </span>
+                  </div>
+                  <div className="urusnizom-meta-chip urusnizom-meta-chip--amber">
+                    <span className="urusnizom-meta-icon"><${Icons.Calendar} /></span>
+                    <span className="urusnizom-meta-text">
+                      <span className="urusnizom-meta-label">Cuti Mingguan</span>
+                      <span className="urusnizom-meta-value">${currentSess.hari_cuti_minggu || '-'}</span>
+                    </span>
+                  </div>
+                  <div className="urusnizom-meta-chip urusnizom-meta-chip--emerald">
+                    <span className="urusnizom-meta-icon"><${Icons.Users} /></span>
+                    <span className="urusnizom-meta-text">
+                      <span className="urusnizom-meta-label">Guru Berdaftar</span>
+                      <span className="urusnizom-meta-value">${currentSess.teacherInfraCount || 0} <span className="urusnizom-meta-unit">orang</span></span>
+                    </span>
+                  </div>
+                  <div className="urusnizom-meta-chip urusnizom-meta-chip--violet min-w-0 max-w-full sm:max-w-md">
+                    <span className="urusnizom-meta-icon"><${Icons.Clock} /></span>
+                    <span className="urusnizom-meta-text min-w-0">
+                      <span className="urusnizom-meta-label">Ketepatan Masa RPH</span>
+                      <span className="urusnizom-meta-value truncate" title=${formatOnTimeSummary(currentSess.ketepatan_masa_rph)}>${formatOnTimeSummary(currentSess.ketepatan_masa_rph)}</span>
+                    </span>
+                  </div>
                 </div>
               `}
 
@@ -1159,139 +1249,215 @@
             `}
 
             <!-- Modal Tetapan Sesi (Termasuk Ketepatan Masa RPH) -->
-            ${editingSession && html`
-              <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4 animate-fade-in">
-                <div className="bg-white rounded-2xl shadow-xl w-full max-w-xl max-h-[92vh] overflow-y-auto border border-slate-200" onClick=${e => e.stopPropagation()}>
-                  <div className="p-5 border-b border-slate-100 bg-slate-50 flex justify-between items-center sticky top-0 z-10">
-                    <h3 className="font-bold text-base text-slate-800">Tetapan Sesi Persekolahan — Sesi ${editingSession.sesi}</h3>
-                    <button type="button" onClick=${() => setEditingSession(null)} className="text-slate-400 hover:text-slate-600"><${Icons.X} /></button>
-                  </div>
-                  <form onSubmit=${handleUpdateSubmit} className="p-6 space-y-5 text-sm">
-                    <label className="block">
-                      <span className="font-semibold text-slate-700">Status Sesi</span>
-                      <select
-                        value=${editForm.status_sesi}
-                        onChange=${e => setEditForm(prev => ({ ...prev, status_sesi: e.target.value }))}
-                        className="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 font-semibold"
-                      >
-                        <option value="aktif">Aktif (Boleh Ditulis & Disunting)</option>
-                        <option value="arkib">Arkib (Baca Sahaja / Kunci Pengubahsuaian)</option>
-                      </select>
-                    </label>
-
-                    <div>
-                      <span className="font-semibold text-slate-700 block mb-1.5">Cuti Hujung Minggu</span>
-                      <div className="flex gap-4">
-                        ${['Jumaat', 'Sabtu', 'Ahad'].map(dy => html`
-                          <label key=${dy} className="inline-flex items-center gap-1.5 cursor-pointer">
-                            <input type="checkbox" checked=${editForm.weekends.includes(dy)} onChange=${() => toggleWeekendIn(setEditForm, dy)} className="rounded border-slate-300 text-indigo-600" />
-                            <span>${dy}</span>
-                          </label>
-                        `)}
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-4">
-                      <label className="block">
-                        <span className="font-semibold text-slate-700">Tarikh Mula Persekolahan</span>
-                        <input type="date" required value=${editForm.tarikh_mula_persekolahan} onChange=${e => setEditForm(prev => ({ ...prev, tarikh_mula_persekolahan: e.target.value }))} className="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2" />
-                      </label>
-                      <label className="block">
-                        <span className="font-semibold text-slate-700">Tarikh Akhir Persekolahan</span>
-                        <input type="date" required value=${editForm.tarikh_akhir_persekolahan} onChange=${e => setEditForm(prev => ({ ...prev, tarikh_akhir_persekolahan: e.target.value }))} className="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2" />
-                      </label>
-                    </div>
-
-                    <div className="p-4 rounded-xl bg-indigo-50/60 border border-indigo-200 space-y-3">
-                      <div>
-                        <h4 className="text-xs font-extrabold text-indigo-900 uppercase tracking-wider">Penentuan Ketepatan Masa Penghantaran RPH</h4>
-                        <p className="text-[11px] text-indigo-700 mt-0.5">Digunakan dalam laporan Pemantauan & Statistik bagi menentukan status penghantaran RPH tepat pada masanya.</p>
-                      </div>
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                        <label className="block sm:col-span-2">
-                          <span className="text-xs font-semibold text-slate-700">Kaedah Pengiraan</span>
-                          <select
-                            value=${editForm.onTimeKaedah}
-                            onChange=${e => {
-                              const nextK = e.target.value;
-                              const maxD = (ON_TIME_METHODS[nextK] && ON_TIME_METHODS[nextK].maxDays) || 14;
-                              setEditForm(prev => ({
-                                ...prev,
-                                onTimeKaedah: nextK,
-                                onTimeHariTambahan: Math.min(Number(prev.onTimeHariTambahan || 0), maxD),
-                              }));
-                            }}
-                            className="mt-1 block w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold"
-                          >
-                            ${Object.keys(ON_TIME_METHODS).map(k => html`
-                              <option key=${k} value=${k}>${ON_TIME_METHODS[k].label}</option>
-                            `)}
-                          </select>
-                        </label>
-                        <label className="block">
-                          <span className="text-xs font-semibold text-slate-700">Hari Tambahan (0–${otMaxDays})</span>
-                          <input
-                            type="number"
-                            min="0"
-                            max=${otMaxDays}
-                            value=${editForm.onTimeHariTambahan}
-                            onChange=${e => setEditForm(prev => ({ ...prev, onTimeHariTambahan: Math.max(0, Math.min(otMaxDays, parseInt(e.target.value || '0', 10) || 0)) }))}
-                            className="mt-1 block w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold"
-                          />
-                        </label>
-                      </div>
-                      <p className="text-[11px] text-slate-600">
-                        ${(ON_TIME_METHODS[editForm.onTimeKaedah] && ON_TIME_METHODS[editForm.onTimeKaedah].desc) || ''}
-                      </p>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <div className="block">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-xs font-semibold text-slate-600">ID Folder Salinan Sandaran</span>
-                          <button
-                            type="button"
-                            onClick=${() => {
-                              setEditingSession(null);
-                              if (onSelectSessionSubTab) onSelectSessionSubTab('sessionBackup');
-                            }}
-                            className="text-[11px] font-bold text-cyan-700 hover:underline"
-                          >
-                            Urus di Sandaran & Pemulihan →
-                          </button>
+            ${editingSession && (() => {
+              const bkSummary = editingSession.sandaran_summary || {
+                folderCount: String(editingSession.id_gdrive_folder_sesi_salinan || '').split(/[|,\r\n]+/).filter(x => String(x || '').trim()).length,
+                aktif: false,
+                scheduleLabel: 'Belum dijadualkan',
+              };
+              const modalContent = html`
+                <div className="urusnizom-session-modal-overlay fixed inset-0 z-[60] flex items-center justify-center backdrop-blur-sm p-3 sm:p-4" style=${{ position: 'fixed', inset: 0 }} onClick=${() => setEditingSession(null)}>
+                  <div className="urusnizom-session-modal animate-fade-in rounded-2xl w-full max-w-2xl max-h-[92vh] flex flex-col overflow-hidden" onClick=${e => e.stopPropagation()}>
+                    <div className="urusnizom-session-modal-header px-5 py-4 flex items-center justify-between gap-3 shrink-0">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span className="urusnizom-session-modal-icon w-10 h-10 rounded-xl flex items-center justify-center shrink-0">
+                          <${Icons.Sliders} />
+                        </span>
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <h3 className="font-extrabold text-base text-slate-900">Tetapan Sesi Persekolahan</h3>
+                            <span className="urusnizom-session-modal-badge px-2 py-0.5 rounded-full text-[11px] font-extrabold">Sesi ${editingSession.sesi}</span>
+                          </div>
+                          <p className="text-[11px] text-slate-500 mt-0.5 truncate">Konfigurasi status, cuti hujung minggu, tempoh takwim dan ketepatan masa RPH.</p>
                         </div>
-                        <input
-                          type="text"
-                          readOnly
-                          value=${editForm.id_gdrive_folder_sesi_salinan || '(Tiada — urus di tab Sandaran & Pemulihan)'}
-                          className="urusnizom-readonly-input is-locked mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 font-mono text-xs cursor-default"
-                        />
                       </div>
-                      <label className="block">
-                        <span className="text-xs font-semibold text-slate-600">ID Google Calendar Sesi (Pilihan)</span>
-                        <input type="text" value=${editForm.id_gcalendar_rph} onInput=${e => setEditForm(prev => ({ ...prev, id_gcalendar_rph: e.target.value }))} className="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 font-mono text-xs" />
-                      </label>
+                      <button type="button" onClick=${() => setEditingSession(null)} className="urusnizom-session-modal-close p-1.5 rounded-xl transition-colors" title="Tutup modal"><${Icons.X} /></button>
                     </div>
 
-                    <div className="pt-3 flex justify-end gap-2 border-t border-slate-100">
-                      <button type="button" onClick=${() => setEditingSession(null)} className="px-4 py-2 rounded-xl text-slate-600 hover:bg-slate-100 font-medium">Batal</button>
-                      <button type="submit" disabled=${submitting} className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold disabled:opacity-50">
-                        ${submitting ? 'Menyimpan...' : 'Simpan Tetapan Sesi'}
-                      </button>
-                    </div>
-                  </form>
+                    <form onSubmit=${handleUpdateSubmit} className="flex-1 overflow-y-auto flex flex-col">
+                      <div className="p-5 sm:p-6 space-y-4 text-sm flex-1">
+                        <!-- Seksyen 1: Status & Cuti Hujung Minggu -->
+                        <div className="urusnizom-session-modal-section rounded-2xl p-4 space-y-4">
+                          <div className="urusnizom-session-modal-section-title text-[10px] font-extrabold uppercase tracking-wider">Status & Hujung Minggu</div>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
+                            <label className="block">
+                              <span className="text-xs font-bold text-slate-700">Status Sesi</span>
+                              <select
+                                value=${editForm.status_sesi}
+                                onChange=${e => setEditForm(prev => ({ ...prev, status_sesi: e.target.value }))}
+                                className="mt-1.5 block w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold"
+                              >
+                                <option value="aktif">Aktif (Boleh Ditulis & Disunting)</option>
+                                <option value="arkib">Arkib (Baca Sahaja / Kunci Pengubahsuaian)</option>
+                              </select>
+                            </label>
+
+                            <div>
+                              <span className="text-xs font-bold text-slate-700 block mb-1.5">Cuti Hujung Minggu</span>
+                              <div className="flex flex-wrap gap-2">
+                                ${['Jumaat', 'Sabtu', 'Ahad'].map(dy => {
+                                  const isSelected = editForm.weekends.includes(dy);
+                                  return html`
+                                    <label
+                                      key=${dy}
+                                      className=${`urusnizom-weekend-pill ${isSelected ? 'is-selected' : ''} px-3 py-1.5 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-all select-none`}
+                                    >
+                                      <input
+                                        type="checkbox"
+                                        checked=${isSelected}
+                                        onChange=${() => toggleWeekendIn(setEditForm, dy)}
+                                        className="rounded border-slate-300 text-indigo-600"
+                                      />
+                                      <span>${dy}</span>
+                                    </label>
+                                  `;
+                                })}
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+
+                        <!-- Seksyen 2: Tempoh Persekolahan -->
+                        <div className="urusnizom-session-modal-section rounded-2xl p-4 space-y-3">
+                          <div className="flex items-center justify-between gap-2 flex-wrap">
+                            <span className="urusnizom-session-modal-section-title text-[10px] font-extrabold uppercase tracking-wider">Tempoh Persekolahan</span>
+                            <span className="text-[10px] font-medium text-slate-400">Menjana julat tarikh & minggu dalam KalendarCuti</span>
+                          </div>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <label className="block">
+                              <span className="text-xs font-bold text-slate-700">Tarikh Mula Persekolahan</span>
+                              <input type="date" required value=${editForm.tarikh_mula_persekolahan} onChange=${e => setEditForm(prev => ({ ...prev, tarikh_mula_persekolahan: e.target.value }))} className="mt-1.5 block w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold" />
+                            </label>
+                            <label className="block">
+                              <span className="text-xs font-bold text-slate-700">Tarikh Akhir Persekolahan</span>
+                              <input type="date" required value=${editForm.tarikh_akhir_persekolahan} min=${editForm.tarikh_mula_persekolahan || ''} onChange=${e => setEditForm(prev => ({ ...prev, tarikh_akhir_persekolahan: e.target.value }))} className="mt-1.5 block w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold" />
+                            </label>
+                          </div>
+                        </div>
+
+                        <!-- Seksyen 3: Penentuan Ketepatan Masa Penghantaran RPH -->
+                        <div className="urusnizom-session-modal-accent p-4 rounded-2xl space-y-3">
+                          <div>
+                            <h4 className="text-xs font-extrabold text-indigo-900 uppercase tracking-wider">Penentuan Ketepatan Masa Penghantaran RPH</h4>
+                            <p className="text-[11px] text-indigo-700 mt-0.5">Digunakan dalam laporan Pemantauan & Statistik bagi menentukan status penghantaran RPH tepat pada masanya.</p>
+                          </div>
+                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <label className="block sm:col-span-2">
+                              <span className="text-xs font-semibold text-slate-700">Kaedah Pengiraan</span>
+                              <select
+                                value=${editForm.onTimeKaedah}
+                                onChange=${e => {
+                                  const nextK = e.target.value;
+                                  const maxD = (ON_TIME_METHODS[nextK] && ON_TIME_METHODS[nextK].maxDays) || 14;
+                                  setEditForm(prev => ({
+                                    ...prev,
+                                    onTimeKaedah: nextK,
+                                    onTimeHariTambahan: Math.min(Number(prev.onTimeHariTambahan || 0), maxD),
+                                  }));
+                                }}
+                                className="mt-1 block w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold"
+                              >
+                                ${Object.keys(ON_TIME_METHODS).map(k => html`
+                                  <option key=${k} value=${k}>${ON_TIME_METHODS[k].label}</option>
+                                `)}
+                              </select>
+                            </label>
+                            <label className="block">
+                              <span className="text-xs font-semibold text-slate-700">Hari Tambahan (0–${otMaxDays})</span>
+                              <input
+                                type="number"
+                                min="0"
+                                max=${otMaxDays}
+                                value=${editForm.onTimeHariTambahan}
+                                onChange=${e => setEditForm(prev => ({ ...prev, onTimeHariTambahan: Math.max(0, Math.min(otMaxDays, parseInt(e.target.value || '0', 10) || 0)) }))}
+                                className="mt-1 block w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold"
+                              />
+                            </label>
+                          </div>
+                          <p className="text-[11px] text-slate-600">
+                            ${(ON_TIME_METHODS[editForm.onTimeKaedah] && ON_TIME_METHODS[editForm.onTimeKaedah].desc) || ''}
+                          </p>
+                        </div>
+
+                        <!-- Seksyen 4: Ringkasan Sandaran & Kalendar Google -->
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-stretch">
+                          <div className="urusnizom-backup-summary-card rounded-2xl p-3.5 flex flex-col justify-between gap-2.5">
+                            <div className="flex items-center justify-between gap-2">
+                              <div className="flex items-center gap-2 min-w-0">
+                                <span className="text-xs font-extrabold urusnizom-backup-summary-title truncate">Sandaran Automatik</span>
+                                <span className=${`${bkSummary.aktif ? 'urusnizom-backup-pill-active' : 'urusnizom-backup-pill-idle'} px-2 py-0.5 rounded-full text-[10px] font-extrabold shrink-0`}>
+                                  ${bkSummary.aktif ? 'Aktif' : 'Tidak Aktif'}
+                                </span>
+                              </div>
+                              <button
+                                type="button"
+                                onClick=${() => {
+                                  setEditingSession(null);
+                                  if (onSelectSessionSubTab) onSelectSessionSubTab('sessionBackup');
+                                }}
+                                className="urusnizom-backup-manage-link px-2.5 py-1 rounded-lg text-[11px] font-extrabold shrink-0 transition-colors"
+                              >
+                                Urus →
+                              </button>
+                            </div>
+                            <div className="grid grid-cols-2 gap-2 text-xs">
+                              <div>
+                                <div className="urusnizom-backup-meta-label text-[10px] font-bold uppercase tracking-wider">Folder Sasaran</div>
+                                <div className="urusnizom-backup-meta-value font-extrabold mt-0.5">${bkSummary.folderCount} folder</div>
+                              </div>
+                              <div>
+                                <div className="urusnizom-backup-meta-label text-[10px] font-bold uppercase tracking-wider">Jadual Trigger</div>
+                                <div className="urusnizom-backup-meta-value font-bold mt-0.5 text-[11px] leading-snug">${bkSummary.scheduleLabel}</div>
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="urusnizom-session-modal-section rounded-2xl p-3.5 flex flex-col justify-center">
+                            <label className="block">
+                              <span className="text-xs font-bold text-slate-700">ID Google Calendar Sesi (Pilihan)</span>
+                              <input type="text" value=${editForm.id_gcalendar_rph} onInput=${e => setEditForm(prev => ({ ...prev, id_gcalendar_rph: e.target.value }))} placeholder="cth. c_xxxx@group.calendar.google.com" className="mt-1.5 block w-full rounded-xl border border-slate-300 px-3 py-2 font-mono text-xs" />
+                            </label>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="urusnizom-session-modal-footer px-5 py-3.5 flex justify-end gap-2.5 shrink-0">
+                        <button type="button" onClick=${() => setEditingSession(null)} className="urusnizom-session-modal-cancel px-4 py-2 rounded-xl text-xs font-bold transition-colors">Batal</button>
+                        <button type="submit" disabled=${submitting} className="urusnizom-session-modal-submit px-5 py-2 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 disabled:opacity-50 transition-all">
+                          <${Icons.Save} />
+                          <span>${submitting ? 'Menyimpan...' : 'Simpan Tetapan Sesi'}</span>
+                        </button>
+                      </div>
+                    </form>
+                  </div>
                 </div>
-              </div>
-            `}
+              `;
+              const RD = window.ReactDOM;
+              return (RD && typeof RD.createPortal === 'function' && document.body)
+                ? RD.createPortal(modalContent, document.body)
+                : modalContent;
+            })()}
           </div>
         `;
       }
 
       // --- PANEL KALENDAR CUTI (AKSEN AMBER) ---
-      function HolidayManager({ selectedAdminSesi, isArchived = false }) {
+      function HolidayManager({ selectedAdminSesi, isArchived = false, currentSessionObj = null, calendarRefreshKey = 0 }) {
         const [holidaySets, setHolidaySets] = useState([]);
         const [loading, setLoading] = useState(true);
         const [saving, setSaving] = useState(false);
+
+        const sessionStart = String((currentSessionObj && currentSessionObj.tarikh_mula_persekolahan) || '').trim();
+        const sessionEnd = String((currentSessionObj && currentSessionObj.tarikh_akhir_persekolahan) || '').trim();
+        const sessionWeekendsRaw = String((currentSessionObj && currentSessionObj.hari_cuti_minggu) || '').trim();
+        const sessionWeekendIndices = useMemo(() => {
+          const dayMap = { ahad: 0, isnin: 1, selasa: 2, rabu: 3, khamis: 4, jumaat: 5, sabtu: 6 };
+          return sessionWeekendsRaw
+            .toLowerCase()
+            .split(',')
+            .map(s => dayMap[s.trim()])
+            .filter(idx => idx !== undefined);
+        }, [sessionWeekendsRaw]);
 
         const loadHolidays = useCallback((isRefresh = false, targetSesi = selectedAdminSesi) => {
           const cleanSesi = String(targetSesi || '').trim();
@@ -1329,7 +1495,7 @@
 
         useEffect(() => {
           loadHolidays(false, selectedAdminSesi);
-        }, [selectedAdminSesi, loadHolidays]);
+        }, [selectedAdminSesi, calendarRefreshKey, loadHolidays]);
 
         const addSet = () => {
           if (isArchived) return;
@@ -1368,24 +1534,166 @@
 
         const handleChange = (id, field, value) => {
           if (isArchived) return;
-          setHolidaySets(prev => prev.map(s => s.id === id ? { ...s, [field]: value } : s));
+          setHolidaySets(prev => prev.map(s => {
+            if (s.id !== id) return s;
+            const next = { ...s, [field]: value };
+            if (field === 'startDate' && next.endDate && value && next.endDate < value) {
+              next.endDate = '';
+            }
+            const effectiveEnd = next.endDate || next.startDate;
+            if (next.startDate && effectiveEnd && effectiveEnd > next.startDate && next.repDate) {
+              next.repDate = '';
+            }
+            return next;
+          }));
+        };
+
+        const parseLocalYmd = (ymd) => {
+          const m = String(ymd || '').trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+          if (!m) return null;
+          const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 0, 0, 0, 0);
+          if (isNaN(d.getTime())) return null;
+          const check = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+          return check === m[0] ? d : null;
         };
 
         const handleSave = () => {
           if (isArchived) return;
-          const validSets = holidaySets.filter(s => s.startDate && s.desc);
-          if (validSets.length === 0 && holidaySets.length > 0) {
-            Toast.fire({ icon: 'warning', title: 'Sila isi Tarikh Mula dan Keterangan Cuti.' });
-            return;
+          const dayNamesMy = ['Ahad', 'Isnin', 'Selasa', 'Rabu', 'Khamis', 'Jumaat', 'Sabtu'];
+
+          for (let i = 0; i < holidaySets.length; i++) {
+            const s = holidaySets[i];
+            const sYmd = String(s.startDate || '').trim();
+            const eYmd = String(s.endDate || '').trim();
+            const desc = String(s.desc || '').trim();
+            const rYmd = String(s.repDate || '').trim();
+            const hasAny = Boolean(sYmd || eYmd || desc || rYmd);
+            if (hasAny && (!sYmd || !desc)) {
+              showErrorAlert(
+                'Rekod Cuti Tidak Lengkap',
+                `Baris #${i + 1}: Sila lengkapkan Tarikh Mula dan Keterangan Cuti, atau padam baris berkenaan sebelum menyimpan.`
+              );
+              return;
+            }
           }
 
-          const setsPayload = validSets.map(({ id, ...rest }) => rest);
+          const validSets = holidaySets
+            .filter(s => String(s.startDate || '').trim() && String(s.desc || '').trim())
+            .map(s => ({
+              startDate: String(s.startDate || '').trim(),
+              endDate: String(s.endDate || '').trim() || String(s.startDate || '').trim(),
+              desc: String(s.desc || '').trim(),
+              repDate: String(s.repDate || '').trim(),
+            }));
+
+          const holidayDateOwners = {};
+          const seenRepDates = {};
+
+          for (let i = 0; i < validSets.length; i++) {
+            const item = validSets[i];
+            const rowLabel = `Baris #${i + 1} ("${item.desc}")`;
+            const sDate = parseLocalYmd(item.startDate);
+            const eDate = parseLocalYmd(item.endDate);
+            if (!sDate || !eDate) {
+              showErrorAlert('Tarikh Tidak Sah', `${rowLabel}: Sila masukkan tarikh yang sah.`);
+              return;
+            }
+            if (item.endDate < item.startDate) {
+              showErrorAlert(
+                'Julat Tarikh Tidak Sah',
+                `${rowLabel}: Tarikh Akhir (${item.endDate}) tidak boleh sebelum Tarikh Mula (${item.startDate}).`
+              );
+              return;
+            }
+            if ((sessionStart && item.startDate < sessionStart) || (sessionEnd && item.endDate > sessionEnd)) {
+              showErrorAlert(
+                'Tarikh Luar Julat Sesi',
+                `${rowLabel}: Tarikh cuti (${item.startDate} → ${item.endDate}) mestilah dalam julat persekolahan sesi ${selectedAdminSesi} (${sessionStart} → ${sessionEnd}).`
+              );
+              return;
+            }
+
+            if (item.repDate) {
+              if (item.endDate !== item.startDate) {
+                showErrorAlert(
+                  'Tarikh Ganti Tidak Dibenarkan',
+                  `${rowLabel}: Tarikh Ganti hanya dibenarkan untuk cuti 1 hari sahaja. Sila pecahkan kepada baris cuti 1 hari yang berasingan jika mempunyai hari ganti.`
+                );
+                return;
+              }
+              const rDate = parseLocalYmd(item.repDate);
+              if (!rDate) {
+                showErrorAlert('Tarikh Ganti Tidak Sah', `${rowLabel}: Format Tarikh Ganti tidak sah.`);
+                return;
+              }
+              if ((sessionStart && item.repDate < sessionStart) || (sessionEnd && item.repDate > sessionEnd)) {
+                showErrorAlert(
+                  'Tarikh Ganti Luar Julat Sesi',
+                  `${rowLabel}: Tarikh Ganti (${item.repDate}) mestilah dalam julat sesi (${sessionStart} → ${sessionEnd}).`
+                );
+                return;
+              }
+              if (item.repDate === item.startDate) {
+                showErrorAlert(
+                  'Tarikh Ganti Bertindih',
+                  `${rowLabel}: Tarikh Ganti (${item.repDate}) tidak boleh sama dengan tarikh cuti.`
+                );
+                return;
+              }
+              if (sessionWeekendIndices.length > 0 && !sessionWeekendIndices.includes(rDate.getDay())) {
+                showErrorAlert(
+                  'Hari Ganti Bukan Cuti Mingguan',
+                  `${rowLabel}: Tarikh Ganti (${item.repDate} — ${dayNamesMy[rDate.getDay()]}) mestilah jatuh pada hari cuti mingguan sekolah (${sessionWeekendsRaw || '-'}).`
+                );
+                return;
+              }
+              if (seenRepDates[item.repDate]) {
+                showErrorAlert(
+                  'Tarikh Ganti Bertindih',
+                  `${rowLabel}: Tarikh Ganti (${item.repDate}) sudah digunakan oleh "${seenRepDates[item.repDate]}".`
+                );
+                return;
+              }
+              seenRepDates[item.repDate] = item.desc;
+            }
+
+            const curr = new Date(sDate);
+            while (curr <= eDate) {
+              const curYmd = `${curr.getFullYear()}-${String(curr.getMonth() + 1).padStart(2, '0')}-${String(curr.getDate()).padStart(2, '0')}`;
+              if (holidayDateOwners[curYmd]) {
+                showErrorAlert(
+                  'Tarikh Cuti Bertindih',
+                  `${rowLabel}: Tarikh ${curYmd} bertindih dengan cuti "${holidayDateOwners[curYmd]}".`
+                );
+                return;
+              }
+              holidayDateOwners[curYmd] = item.desc;
+              curr.setDate(curr.getDate() + 1);
+            }
+          }
+
+          for (const [repYmd, repDesc] of Object.entries(seenRepDates)) {
+            if (holidayDateOwners[repYmd]) {
+              showErrorAlert(
+                'Tarikh Ganti Bertindih Dengan Cuti',
+                `Tarikh Ganti (${repYmd}) bagi "${repDesc}" bertindih dengan tarikh cuti "${holidayDateOwners[repYmd]}".`
+              );
+              return;
+            }
+          }
+
+          const setsPayload = validSets;
+          const isClearingAll = setsPayload.length === 0;
 
           confirmAndExecute({
-            title: `Simpan Takwim Cuti (Sesi ${selectedAdminSesi || '-'})?`,
-            text: `Adakah anda pasti untuk menyimpan ${validSets.length} rekod cuti bagi sesi ${selectedAdminSesi} dan mengemaskini minggu persekolahan?`,
-            icon: 'question',
-            confirmButtonText: 'Ya, Simpan & Kemaskini',
+            title: isClearingAll
+              ? `Kosongkan Semua Cuti (Sesi ${selectedAdminSesi || '-'})?`
+              : `Simpan Takwim Cuti (Sesi ${selectedAdminSesi || '-'})?`,
+            text: isClearingAll
+              ? `Semua rekod cuti sedia ada bagi sesi ${selectedAdminSesi} akan dibersihkan dan minggu persekolahan akan dijana semula.`
+              : `Adakah anda pasti untuk menyimpan ${setsPayload.length} rekod cuti bagi sesi ${selectedAdminSesi} dan mengemaskini minggu persekolahan?`,
+            icon: isClearingAll ? 'warning' : 'question',
+            confirmButtonText: isClearingAll ? 'Ya, Kosongkan & Kemaskini' : 'Ya, Simpan & Kemaskini',
             actionFn: async () => {
               setSaving(true);
               try {
@@ -1399,7 +1707,9 @@
               }
             },
             successTitle: 'Takwim Cuti Disimpan',
-            successText: `Takwim cuti persekolahan sesi ${selectedAdminSesi} berjaya disimpan dan dikemaskini.`,
+            successText: isClearingAll
+              ? `Semua tarikh cuti sesi ${selectedAdminSesi} telah dikosongkan dan takwim mingguan dikemaskini.`
+              : `Takwim cuti persekolahan sesi ${selectedAdminSesi} berjaya disimpan dan dikemaskini.`,
             onSuccess: () => {
               loadHolidays(false, selectedAdminSesi);
             }
@@ -1416,7 +1726,10 @@
                   <span className="p-2 rounded-xl bg-amber-50 text-amber-600"><${Icons.Calendar} /></span>
                   <span>Takwim Cuti Persekolahan — <span className="text-amber-600">Sesi ${selectedAdminSesi || '-'}</span></span>
                 </h3>
-                <p className="text-xs text-slate-500 mt-1">Tetapkan tarikh cuti sekolah, cuti perayaan dan hari ganti persekolahan. Penjanaan minggu persekolahan dikira secara automatik.</p>
+                <p className="text-xs text-slate-500 mt-1">
+                  Tetapkan tarikh cuti sekolah, cuti perayaan dan hari ganti persekolahan. Penjanaan minggu persekolahan dikira secara automatik (Ahad – Sabtu).
+                  ${sessionStart && sessionEnd ? html`<span className="inline-block ml-1.5 font-semibold text-amber-700/90">Julat sesi: ${sessionStart} → ${sessionEnd}${sessionWeekendsRaw ? ` · Cuti mingguan: ${sessionWeekendsRaw}` : ''}</span>` : ''}
+                </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <button
@@ -1446,8 +1759,10 @@
             </div>
 
             <div className="space-y-3 pl-2">
-              ${holidaySets.map((set, idx) => html`
-                <div key=${set.id} className="grid grid-cols-1 md:grid-cols-12 gap-4 items-end p-4 pl-6 bg-slate-50/80 rounded-xl border border-slate-200 relative group transition-all hover:shadow-sm hover:border-amber-300">
+              ${holidaySets.map((set, idx) => {
+                const isMultiDay = Boolean(set.startDate && set.endDate && set.endDate > set.startDate);
+                return html`
+                <div key=${set.id} className="urusnizom-holiday-row grid grid-cols-1 md:grid-cols-12 gap-4 items-end p-4 pl-6 bg-slate-50/80 rounded-xl border border-slate-200 relative group transition-all hover:shadow-sm hover:border-amber-300">
                   <div className="urusnizom-holiday-index absolute -left-3 top-1/2 -translate-y-1/2 bg-white border border-slate-300 text-xs font-bold text-slate-600 w-6 h-6 flex items-center justify-center rounded-full shadow-sm">
                     ${idx + 1}
                   </div>
@@ -1457,6 +1772,8 @@
                       type="date"
                       disabled=${isArchived}
                       value=${set.startDate}
+                      min=${sessionStart || undefined}
+                      max=${sessionEnd || undefined}
                       onChange=${(e) => handleChange(set.id, 'startDate', e.target.value)}
                       className="w-full text-sm border border-slate-300 rounded-lg px-2.5 py-1.5 shadow-sm focus:border-amber-500 focus:ring-amber-500 disabled:opacity-60"
                     />
@@ -1467,7 +1784,8 @@
                       type="date"
                       disabled=${isArchived}
                       value=${set.endDate}
-                      min=${set.startDate}
+                      min=${set.startDate || sessionStart || undefined}
+                      max=${sessionEnd || undefined}
                       onChange=${(e) => handleChange(set.id, 'endDate', e.target.value)}
                       className="w-full text-sm border border-slate-300 rounded-lg px-2.5 py-1.5 shadow-sm focus:border-amber-500 focus:ring-amber-500 disabled:opacity-60"
                     />
@@ -1484,13 +1802,21 @@
                     />
                   </div>
                   <div className="md:col-span-2">
-                    <label className="block text-xs font-bold text-emerald-700 mb-1">Tarikh Ganti (Jika ada)</label>
+                    <label className="urusnizom-holiday-repdate-label flex items-center justify-between gap-1 text-xs font-bold text-emerald-700 mb-1">
+                      <span>Tarikh Ganti</span>
+                      <span className="text-[10px] font-medium opacity-75">(Cuti 1 hari)</span>
+                    </label>
                     <input
                       type="date"
-                      disabled=${isArchived}
-                      value=${set.repDate}
+                      disabled=${isArchived || isMultiDay}
+                      value=${isMultiDay ? '' : (set.repDate || '')}
+                      min=${sessionStart || undefined}
+                      max=${sessionEnd || undefined}
+                      title=${isMultiDay
+                        ? 'Tarikh Ganti hanya dibenarkan untuk cuti 1 hari sahaja.'
+                        : `Pilih tarikh ganti persekolahan dalam julat sesi (${sessionWeekendsRaw ? 'hari ' + sessionWeekendsRaw : 'cuti mingguan'})`}
                       onChange=${(e) => handleChange(set.id, 'repDate', e.target.value)}
-                      className="w-full text-sm border border-emerald-300 bg-emerald-50/40 rounded-lg px-2.5 py-1.5 shadow-sm focus:border-emerald-500 focus:ring-emerald-500 disabled:opacity-60"
+                      className="urusnizom-holiday-repdate-input w-full text-sm border border-emerald-300 bg-emerald-50/40 rounded-lg px-2.5 py-1.5 shadow-sm focus:border-emerald-500 focus:ring-emerald-500 disabled:opacity-50 disabled:cursor-not-allowed"
                     />
                   </div>
                   <div className="md:col-span-1 text-right">
@@ -1505,7 +1831,7 @@
                     </button>
                   </div>
                 </div>
-              `)}
+              `; })}
             </div>
 
             <div className="mt-6 text-center">
@@ -2473,7 +2799,7 @@
           }));
           setSyncProgressMap(prev => ({ ...prev, [key]: true }));
           setSyncQueue(prev => [...prev, { type, email }]);
-          Toast.fire({ icon: 'info', title: `${type === 'jadual' ? 'Jadual' : 'RPH'} untuk ${email} ditambah ke antrian...` });
+          Toast.fire({ icon: 'info', title: `${type === 'jadual' ? 'Jadual' : 'RPH'} untuk ${email} ditambah ke giliran...` });
         };
 
         const handleRemoveFromSession = (t) => {
@@ -2729,7 +3055,7 @@
                                   disabled=${incomplete || syncProgressMap[`jadual_${t.email}`]}
                                   onClick=${() => enqueueSync('jadual', t.email)}
                                   className="p-1.5 rounded-lg border border-slate-200 bg-white hover:bg-blue-50 text-slate-500 hover:text-blue-600 disabled:opacity-40"
-                                  title="Sync Jadual guru ke Sheet Sesi"
+                                  title="Segerakkan Jadual guru ke Sheet Sesi"
                                 >
                                   ${syncProgressMap[`jadual_${t.email}`]
                                     ? html`<div className="animate-spin h-4 w-4 border-2 border-blue-600 border-t-transparent rounded-full"></div>`
@@ -2740,7 +3066,7 @@
                                   disabled=${incomplete || syncProgressMap[`rph_${t.email}`]}
                                   onClick=${() => enqueueSync('rph', t.email)}
                                   className="p-1.5 rounded-lg border border-slate-200 bg-white hover:bg-purple-50 text-slate-500 hover:text-purple-600 disabled:opacity-40"
-                                  title="Sync RPH guru ke Sheet Sesi"
+                                  title="Segerakkan RPH & PBD guru ke Sheet Sesi"
                                 >
                                   ${syncProgressMap[`rph_${t.email}`]
                                     ? html`<div className="animate-spin h-4 w-4 border-2 border-purple-600 border-t-transparent rounded-full"></div>`
@@ -3751,7 +4077,7 @@
               type="button"
               disabled=${disabled}
               onClick=${() => !disabled && setIsOpen(v => !v)}
-              className=${`waktu-pdp-trigger w-full h-9 px-2.5 rounded-xl border text-xs font-bold flex items-center justify-between gap-2 transition-all ${
+              className=${`waktu-pdp-trigger ${hasError ? 'is-error' : (formatted ? 'is-filled' : 'is-empty')} w-full h-9 px-2.5 rounded-xl border text-xs font-bold flex items-center justify-between gap-2 transition-all ${
                 hasError
                   ? 'border-rose-400 bg-rose-50/70 text-rose-800 ring-1 ring-rose-300'
                   : (formatted
@@ -3775,7 +4101,7 @@
                   <button
                     type="button"
                     onClick=${() => setFineMode(v => !v)}
-                    className="text-[11px] font-bold text-indigo-600 hover:text-indigo-800 hover:underline"
+                    className="waktu-pdp-fine-toggle text-[11px] font-bold text-indigo-600 hover:text-indigo-800 hover:underline"
                   >
                     ${fineMode ? 'Gandaan 5 min' : 'Ketepatan 1 min'}
                   </button>
@@ -3792,7 +4118,7 @@
                           key=${hr.h24}
                           type="button"
                           onClick=${() => applyHour(hr.h24)}
-                          className=${`py-1.5 px-1 rounded-lg text-[11px] font-bold border transition-all ${
+                          className=${`waktu-pick-btn ${isSel ? 'is-selected' : ''} ${isPM ? 'is-pm' : 'is-am'} py-1.5 px-1 rounded-lg text-[11px] font-bold border transition-all ${
                             isSel
                               ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
                               : (isPM
@@ -3826,7 +4152,7 @@
                             type="button"
                             disabled=${disabledMin}
                             onClick=${() => applyMinute(m)}
-                            className=${`py-1.5 rounded-lg text-[11px] font-bold border transition-all ${
+                            className=${`waktu-pick-btn ${isSel ? 'is-selected' : ''} py-1.5 rounded-lg text-[11px] font-bold border transition-all ${
                               isSel
                                 ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
                                 : 'bg-white hover:bg-indigo-50 text-slate-700 border-slate-200 hover:border-indigo-300'
@@ -3849,7 +4175,7 @@
                             type="button"
                             disabled=${disabledMin}
                             onClick=${() => applyMinute(m)}
-                            className=${`py-1 rounded text-[10px] font-bold border transition-all ${
+                            className=${`waktu-pick-btn ${isSel ? 'is-selected' : ''} py-1 rounded text-[10px] font-bold border transition-all ${
                               isSel
                                 ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
                                 : 'bg-white hover:bg-indigo-50 text-slate-700 border-slate-200'
@@ -3871,7 +4197,7 @@
                     <button
                       type="button"
                       onClick=${() => { onChange(''); setIsOpen(false); }}
-                      className="text-[11px] font-bold text-rose-600 hover:text-rose-700 px-2 py-0.5 rounded hover:bg-rose-50"
+                      className="waktu-pdp-clear-btn text-[11px] font-bold text-rose-600 hover:text-rose-700 px-2 py-0.5 rounded hover:bg-rose-50"
                     >
                       Kosongkan
                     </button>
@@ -3914,7 +4240,7 @@
               type="button"
               disabled=${disabled}
               onClick=${() => !disabled && setIsOpen(v => !v)}
-              className=${`waktu-pdp-trigger w-full h-9 px-2.5 rounded-xl border text-xs font-bold flex items-center justify-between gap-2 transition-all ${
+              className=${`waktu-pdp-trigger ${hasError ? 'is-error' : (numVal ? 'is-filled' : 'is-empty')} w-full h-9 px-2.5 rounded-xl border text-xs font-bold flex items-center justify-between gap-2 transition-all ${
                 hasError
                   ? 'border-rose-400 bg-rose-50/70 text-rose-800 ring-1 ring-rose-300'
                   : (numVal
@@ -3939,7 +4265,7 @@
                         key=${dur}
                         type="button"
                         onClick=${() => { onChange(dur); setIsOpen(false); }}
-                        className=${`py-2 px-1 rounded-xl text-xs font-extrabold border transition-all active:scale-95 ${
+                        className=${`waktu-pick-btn ${isSel ? 'is-selected' : ''} py-2 px-1 rounded-xl text-xs font-extrabold border transition-all active:scale-95 ${
                           isSel
                             ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
                             : 'bg-slate-50 hover:bg-indigo-50 text-slate-700 border-slate-200 hover:border-indigo-300'
@@ -3955,7 +4281,7 @@
                     <button
                       type="button"
                       onClick=${() => { onChange(''); setIsOpen(false); }}
-                      className="text-[11px] font-bold text-rose-600 hover:text-rose-700 px-2 py-0.5 rounded hover:bg-rose-50"
+                      className="waktu-pdp-clear-btn text-[11px] font-bold text-rose-600 hover:text-rose-700 px-2 py-0.5 rounded hover:bg-rose-50"
                     >
                       Kosongkan
                     </button>
@@ -4332,7 +4658,7 @@
                   type="button"
                   disabled=${isArchived || loading || saving}
                   onClick=${() => dispatch({ type: 'ADD_SET' })}
-                  className="px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-extrabold flex items-center gap-1.5 transition-colors disabled:opacity-45"
+                  className="waktu-pdp-add-btn px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-extrabold flex items-center gap-1.5 transition-colors disabled:opacity-45"
                 >
                   <${Icons.Plus} />
                   <span>Set Baharu</span>
@@ -4351,7 +4677,7 @@
                       <${Icons.ChevronDown} />
                     </button>
                     ${showImportMenu && html`
-                      <div className="absolute right-0 mt-1.5 w-64 bg-white rounded-xl border border-slate-200 shadow-xl py-1.5 z-50">
+                      <div className="waktu-pdp-import-menu absolute right-0 mt-1.5 w-64 bg-white rounded-xl border border-slate-200 shadow-xl py-1.5 z-50">
                         <div className="px-3 py-1 text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">Pilih Sesi Sumber</div>
                         ${importableSessions.map(src => html`
                           <button
@@ -4362,10 +4688,10 @@
                               dispatch({ type: 'IMPORT_SETS', payload: src.sets });
                               Toast.fire({ icon: 'success', title: `${src.sets.length} set diimport dari Sesi ${src.sesi}. Klik Simpan Tetapan.` });
                             }}
-                            className="w-full px-3.5 py-2 text-left text-xs font-semibold text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 flex items-center justify-between"
+                            className="waktu-pdp-import-item w-full px-3.5 py-2 text-left text-xs font-semibold text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 flex items-center justify-between"
                           >
                             <span>Sesi ${src.sesi}</span>
-                            <span className="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 text-[10px] font-bold">${src.sets.length} set</span>
+                            <span className="waktu-pdp-import-badge px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 text-[10px] font-bold">${src.sets.length} set</span>
                           </button>
                         `)}
                       </div>
@@ -4377,10 +4703,10 @@
                   type="button"
                   disabled=${isArchived || loading || saving || !isDirty || !allSetsValid}
                   onClick=${handleSaveAll}
-                  className=${`px-4 py-2 rounded-xl text-xs font-extrabold flex items-center gap-1.5 shadow-sm transition-all ${
+                  className=${`waktu-pdp-save-btn px-4 py-2 rounded-xl text-xs font-extrabold flex items-center gap-1.5 shadow-sm transition-all ${
                     !isArchived && isDirty && allSetsValid && !saving
-                      ? 'bg-indigo-600 hover:bg-indigo-700 text-white active:scale-95'
-                      : 'bg-slate-200 text-slate-400 cursor-not-allowed'
+                      ? 'is-ready bg-indigo-600 hover:bg-indigo-700 text-white active:scale-95'
+                      : 'is-disabled bg-slate-200 text-slate-400 cursor-not-allowed'
                   }`}
                 >
                   <${Icons.Save} />
@@ -4394,7 +4720,7 @@
                 Memuatkan konfigurasi Waktu PdP sesi ${selectedAdminSesi}...
               </div>
             ` : sets.length === 0 ? html`
-              <div className="py-12 px-6 rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50/70 text-center max-w-2xl mx-auto">
+              <div className="waktu-pdp-empty-state py-12 px-6 rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50/70 text-center max-w-2xl mx-auto">
                 <div className="w-12 h-12 mx-auto rounded-2xl bg-indigo-100 text-indigo-600 flex items-center justify-center mb-3">
                   <${Icons.Clock} />
                 </div>
@@ -4427,7 +4753,7 @@
                       key=${s.clientKey}
                       type="button"
                       onClick=${() => dispatch({ type: 'SELECT_SET', payload: idx })}
-                      className=${`waktu-pdp-set-pill px-3.5 py-2 rounded-xl border text-left transition-all flex items-center gap-2.5 ${
+                      className=${`waktu-pdp-set-pill ${isSel ? 'is-active' : ''} px-3.5 py-2 rounded-xl border text-left transition-all flex items-center gap-2.5 ${
                         isSel
                           ? 'bg-indigo-600 text-white border-indigo-600 shadow-md'
                           : 'bg-slate-50 hover:bg-indigo-50/70 text-slate-700 border-slate-200 hover:border-indigo-300'
@@ -4438,7 +4764,7 @@
                           <span>${s.nama || 'Set Tanpa Nama'}</span>
                           ${hasErr && html`<span className="w-2 h-2 rounded-full bg-rose-400 shrink-0" title="Terdapat ralat/pertindihan"></span>`}
                         </div>
-                        <div className=${`text-[10px] font-semibold mt-0.5 ${isSel ? 'text-indigo-100' : 'text-slate-400'}`}>
+                        <div className=${`waktu-pdp-set-pill-meta text-[10px] font-semibold mt-0.5 ${isSel ? 'text-indigo-100' : 'text-slate-400'}`}>
                           ${v ? `${v.filledCount}/20 slot` : '0/20 slot'}${v && v.spanText ? ` · ${v.spanText}` : ''}
                         </div>
                       </div>
@@ -4450,7 +4776,7 @@
               ${activeSet && html`
                 <div className="waktu-pdp-card rounded-2xl border border-slate-200 bg-slate-50/40 overflow-visible">
                   <!-- Bar Nama Set & Tindakan Set -->
-                  <div className="p-4 sm:p-5 border-b border-slate-200/80 bg-white rounded-t-2xl flex flex-col md:flex-row md:items-end justify-between gap-4">
+                  <div className="waktu-pdp-card-header p-4 sm:p-5 border-b border-slate-200/80 bg-white rounded-t-2xl flex flex-col md:flex-row md:items-end justify-between gap-4">
                     <label className="block flex-1 max-w-md">
                       <span className="text-[11px] font-extrabold text-slate-500 uppercase tracking-wider">Nama Set Waktu PdP</span>
                       <input
@@ -4460,8 +4786,8 @@
                         value=${activeSet.nama}
                         onInput=${e => dispatch({ type: 'UPDATE_SET_NAME', payload: { index: activeIdx, nama: e.target.value } })}
                         placeholder="Contoh: Waktu Biasa (Ahad – Rabu)"
-                        className=${`mt-1 block w-full rounded-xl border px-3.5 py-2 text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 ${
-                          !String(activeSet.nama || '').trim() ? 'border-rose-400 bg-rose-50/50' : 'border-slate-300 bg-white'
+                        className=${`waktu-pdp-name-input mt-1 block w-full rounded-xl border px-3.5 py-2 text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 ${
+                          !String(activeSet.nama || '').trim() ? 'is-error border-rose-400 bg-rose-50/50' : 'border-slate-300 bg-white'
                         }`}
                       />
                     </label>
@@ -4471,7 +4797,7 @@
                         type="button"
                         disabled=${isArchived || saving}
                         onClick=${() => dispatch({ type: 'DUPLICATE_SET' })}
-                        className="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-indigo-50 hover:border-indigo-200 text-slate-700 hover:text-indigo-700 text-xs font-bold inline-flex items-center gap-1.5 transition-colors disabled:opacity-45"
+                        className="waktu-pdp-action-btn px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-indigo-50 hover:border-indigo-200 text-slate-700 hover:text-indigo-700 text-xs font-bold inline-flex items-center gap-1.5 transition-colors disabled:opacity-45"
                         title="Cipta salinan set ini untuk suntingan pantas (cth. Jadual Khamis)"
                       >
                         <${Icons.Copy} />
@@ -4481,7 +4807,7 @@
                         type="button"
                         disabled=${isArchived || saving}
                         onClick=${handleDeleteCurrentSet}
-                        className="px-3 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-600 hover:text-white text-rose-700 text-xs font-bold inline-flex items-center gap-1.5 transition-colors disabled:opacity-45"
+                        className="waktu-pdp-delete-btn px-3 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-600 hover:text-white text-rose-700 text-xs font-bold inline-flex items-center gap-1.5 transition-colors disabled:opacity-45"
                       >
                         <${Icons.Trash} />
                         <span>Padam Set</span>
@@ -4492,7 +4818,7 @@
                   <!-- Panel Penerangan & Pengesahan Pertindihan -->
                   <div className="px-4 sm:px-5 pt-4">
                     ${activeValidation && !activeValidation.setValid ? html`
-                      <div className="p-3.5 rounded-xl border border-rose-300 bg-rose-50 text-rose-900 text-xs space-y-1 shadow-xs">
+                      <div className="waktu-pdp-error-box p-3.5 rounded-xl border border-rose-300 bg-rose-50 text-rose-900 text-xs space-y-1 shadow-xs">
                         <div className="font-extrabold flex items-center gap-1.5 text-rose-700">
                           <span>⚠️</span>
                           <span>Ralat Penetapan Waktu Dikesan — Sila Baiki Sebelum Menyimpan</span>
@@ -4504,13 +4830,13 @@
                         </ul>
                       </div>
                     ` : html`
-                      <div className="p-3.5 rounded-xl border border-indigo-200/80 bg-indigo-50/70 text-indigo-950 text-xs flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-semibold">
-                          <span><strong className="text-indigo-700">Slot Diisi:</strong> ${activeValidation ? activeValidation.filledCount : 0} / 20 slot</span>
-                          <span><strong className="text-indigo-700">Julat Keseluruhan:</strong> ${(activeValidation && activeValidation.spanText) || 'Belum ditetapkan'}</span>
-                          <span><strong className="text-indigo-700">Waktu Selang / Rehat:</strong> ${activeValidation ? activeValidation.gaps.length : 0} dikesan</span>
+                      <div className="waktu-pdp-summary p-3.5 rounded-xl border border-indigo-200/80 bg-indigo-50/70 text-indigo-950 text-xs flex flex-wrap items-center justify-between gap-2">
+                        <div className="waktu-pdp-summary-stats flex flex-wrap items-center gap-x-4 gap-y-1 font-semibold">
+                          <span><strong className="waktu-pdp-summary-label text-indigo-700">Slot Diisi:</strong> ${activeValidation ? activeValidation.filledCount : 0} / 20 slot</span>
+                          <span><strong className="waktu-pdp-summary-label text-indigo-700">Julat Keseluruhan:</strong> ${(activeValidation && activeValidation.spanText) || 'Belum ditetapkan'}</span>
+                          <span><strong className="waktu-pdp-summary-label text-indigo-700">Waktu Selang / Rehat:</strong> ${activeValidation ? activeValidation.gaps.length : 0} dikesan</span>
                         </div>
-                        <span className="text-[11px] text-indigo-700/80 font-medium">
+                        <span className="waktu-pdp-summary-hint text-[11px] text-indigo-700/80 font-medium">
                           Klik <strong>+ Sambung</strong> pada slot untuk mengisi slot berikutnya secara automatik.
                         </span>
                       </div>
@@ -4519,7 +4845,7 @@
 
                   <!-- Grid 20 Slot Masa -->
                   <div className="p-4 sm:p-5 space-y-2">
-                    <div className="hidden md:grid md:grid-cols-[76px_1fr_170px_140px_135px] gap-3 px-3 pb-1 text-[11px] font-extrabold text-slate-400 uppercase tracking-wider">
+                    <div className="waktu-pdp-grid-head hidden md:grid md:grid-cols-[76px_1fr_170px_140px_135px] gap-3 px-3 pb-1 text-[11px] font-extrabold text-slate-400 uppercase tracking-wider">
                       <div>Slot</div>
                       <div>Waktu Bermula</div>
                       <div>Tempoh</div>
@@ -4544,7 +4870,7 @@
 
                       return html`
                         <${React.Fragment} key=${slotNum}>
-                          <div className=${`waktu-pdp-slot-row grid grid-cols-1 md:grid-cols-[76px_1fr_170px_140px_135px] items-center gap-2.5 md:gap-3 px-3 py-2.5 rounded-xl border transition-all ${
+                          <div className=${`waktu-pdp-slot-row ${hasRowError ? 'is-error' : (hasAnyValue ? 'is-filled' : 'is-empty')} grid grid-cols-1 md:grid-cols-[76px_1fr_170px_140px_135px] items-center gap-2.5 md:gap-3 px-3 py-2.5 rounded-xl border transition-all ${
                             hasRowError
                               ? 'border-rose-400 bg-rose-50/70 shadow-xs'
                               : (hasAnyValue
@@ -4553,7 +4879,7 @@
                           }`}>
                             <!-- Lencana Slot -->
                             <div className="flex items-center justify-between md:justify-start gap-2">
-                              <span className=${`inline-flex items-center justify-center px-2.5 py-1 rounded-lg text-xs font-black tracking-wide ${
+                              <span className=${`waktu-pdp-slot-badge ${hasRowError ? 'is-error' : (hasAnyValue ? 'is-filled' : 'is-empty')} inline-flex items-center justify-center px-2.5 py-1 rounded-lg text-xs font-black tracking-wide ${
                                 hasRowError
                                   ? 'bg-rose-600 text-white'
                                   : (hasAnyValue ? 'bg-indigo-600 text-white shadow-2xs' : 'bg-slate-200/80 text-slate-600')
@@ -4561,7 +4887,7 @@
                                 Masa ${slotNum}
                               </span>
                               ${endFmt && html`
-                                <span className="md:hidden text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
+                                <span className="waktu-pdp-end-badge md:hidden text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
                                   Tamat ${endFmt.full}
                                 </span>
                               `}
@@ -4596,7 +4922,7 @@
                             <!-- Waktu Tamat (Desktop) -->
                             <div className="hidden md:flex items-center">
                               ${endFmt ? html`
-                                <span className=${`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold border ${
+                                <span className=${`waktu-pdp-end-badge ${hasRowError ? 'is-error' : 'is-ok'} inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold border ${
                                   hasRowError
                                     ? 'bg-rose-100 text-rose-800 border-rose-300'
                                     : 'bg-emerald-50 text-emerald-800 border-emerald-200'
@@ -4604,7 +4930,7 @@
                                   <span>→</span>
                                   <span>${endFmt.full}</span>
                                 </span>
-                              ` : html`<span className="text-xs text-slate-300 font-medium">—</span>`}
+                              ` : html`<span className="waktu-pdp-dash text-xs text-slate-300 font-medium">—</span>`}
                             </div>
 
                             <!-- Tindakan Slot -->
@@ -4615,7 +4941,7 @@
                                   disabled=${exceedsMaxStart}
                                   onClick=${() => handleAutoContinueSlot(slotNum)}
                                   title=${exceedsMaxStart ? 'Waktu tamat melebihi had 7:00 PM' : `Auto-isi Masa ${slotNum + 1} bermula ${endFmt ? endFmt.full : ''} (${tempohNum}m)`}
-                                  className="px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-600 text-indigo-700 hover:text-white border border-indigo-200 text-[11px] font-bold transition-colors disabled:opacity-40"
+                                  className="waktu-pdp-continue-btn px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-600 text-indigo-700 hover:text-white border border-indigo-200 text-[11px] font-bold transition-colors disabled:opacity-40"
                                 >
                                   + Sambung
                                 </button>
@@ -4625,7 +4951,7 @@
                                   type="button"
                                   onClick=${() => dispatch({ type: 'CLEAR_SLOT', payload: { setIndex: activeIdx, slotNum } })}
                                   title=${`Kosongkan Masa ${slotNum}`}
-                                  className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors"
+                                  className="waktu-pdp-clear-icon-btn p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors"
                                 >
                                   <${Icons.X} />
                                 </button>
@@ -4636,12 +4962,12 @@
                           ${gapAfter && html`
                             <div className="waktu-pdp-gap-pill mx-2 sm:mx-6 px-3.5 py-1.5 rounded-xl border border-amber-300/90 bg-gradient-to-r from-amber-50 to-orange-50 text-amber-900 text-[11px] font-bold flex flex-wrap items-center justify-between gap-2 shadow-2xs">
                               <div className="flex items-center gap-2">
-                                <span className="px-2 py-0.5 rounded-full bg-amber-200/80 text-amber-950 text-[10px] font-black uppercase tracking-wider">
+                                <span className="waktu-pdp-gap-badge px-2 py-0.5 rounded-full bg-amber-200/80 text-amber-950 text-[10px] font-black uppercase tracking-wider">
                                   Waktu Selang · ${gapAfter.gapMinutes} minit
                                 </span>
                                 <span>${gapAfter.rangeText}</span>
                               </div>
-                              <span className="text-[10px] text-amber-700 font-semibold">
+                              <span className="waktu-pdp-gap-note text-[10px] text-amber-700 font-semibold">
                                 Antara Masa ${gapAfter.afterSlot} & Masa ${gapAfter.beforeSlot}
                               </span>
                             </div>
@@ -4700,7 +5026,7 @@
                   className="px-4 py-3 rounded-xl text-xs sm:text-sm font-bold border border-violet-300 text-violet-800 bg-violet-50 hover:bg-violet-100 transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
                 >
                   <${Icons.Shield} />
-                  <span>Audit Kebenaran Fail Induk</span>
+                  <span>Audit Kebenaran Fail Sheet Sesi</span>
                 </button>
                 <button
                   type="button"
@@ -4715,7 +5041,7 @@
             </div>
 
             <div className="border-t border-slate-200 pt-6">
-              <h4 className="text-sm font-extrabold text-slate-800 mb-1">Penyelarasan Data Pukal Semua Guru (Sesi ${selectedAdminSesi || '-'})</h4>
+              <h4 className="text-sm font-extrabold text-slate-800 mb-1">Penyegerakan Data Pukal Semua Guru (Sesi ${selectedAdminSesi || '-'})</h4>
               <p className="text-xs text-slate-500 mb-4 leading-relaxed">
                 Segerakkan semua rekod Jadual atau RPH & PBD daripada Sheet Peribadi guru ke Sheet Induk Sesi sekaligus (berguna selepas pemulihan atau penyenggaraan data). Jalankan satu proses sahaja pada satu masa.
               </p>
@@ -4728,10 +5054,10 @@
                 >
                   ${batchSyncLoadingKey === 'jadual' ? html`
                     <div className="animate-spin h-4 w-4 border-2 border-blue-700 border-t-transparent rounded-full"></div>
-                    <span>Menyelaraskan Jadual...</span>
+                    <span>Menyegerakkan Jadual...</span>
                   ` : html`
                     <${Icons.Sync} />
-                    <span>Sync Jadual Semua Guru (${selectedAdminSesi || '-'})</span>
+                    <span>Segerakkan Jadual Semua Guru (${selectedAdminSesi || '-'})</span>
                   `}
                 </button>
                 <button
@@ -4742,10 +5068,10 @@
                 >
                   ${batchSyncLoadingKey === 'rph' ? html`
                     <div className="animate-spin h-4 w-4 border-2 border-purple-700 border-t-transparent rounded-full"></div>
-                    <span>Menyelaraskan RPH & PBD...</span>
+                    <span>Menyegerakkan RPH & PBD...</span>
                   ` : html`
                     <${Icons.Sync} />
-                    <span>Sync RPH & PBD Semua Guru (${selectedAdminSesi || '-'})</span>
+                    <span>Segerakkan RPH & PBD Semua Guru (${selectedAdminSesi || '-'})</span>
                   `}
                 </button>
               </div>
@@ -6016,6 +6342,7 @@
         const [editingTeacher, setEditingTeacher] = useState(null);
         const [deactivatingTeacher, setDeactivatingTeacher] = useState(null);
         const [showImportTeachersModal, setShowImportTeachersModal] = useState(false);
+        const [calendarRefreshKey, setCalendarRefreshKey] = useState(0);
 
         const currentSessionObj = useMemo(
           () => (sessions || []).find(s => s.sesi === selectedAdminSesi) || null,
@@ -6568,6 +6895,7 @@
                   selectedAdminSesi=${selectedAdminSesi}
                   onSelectAdminSesi=${s => dispatch({ type: 'SET_SELECTED_ADMIN_SESI', payload: s })}
                   onRefreshSessions=${refreshSessions}
+                  onCalendarUpdated=${() => setCalendarRefreshKey(k => k + 1)}
                   sessionSubTab=${sessionSubTab}
                   onSelectSessionSubTab=${tab => dispatch({ type: 'SET_SESSION_SUBTAB', payload: tab })}
                   sessionTeacherCount=${sessionTeacherCount}
@@ -6578,6 +6906,8 @@
                     <${HolidayManager}
                       selectedAdminSesi=${selectedAdminSesi}
                       isArchived=${isCurrentSessionArchived}
+                      currentSessionObj=${currentSessionObj}
+                      calendarRefreshKey=${calendarRefreshKey}
                     />
                   `}
                 </div>

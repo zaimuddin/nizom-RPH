@@ -1620,6 +1620,14 @@ function backupRestoreFullFileAsOwner_(payload) {
     if (typeof refreshAllCaches === 'function') {
       refreshAllCaches(targetSesi);
     }
+    if (typeof syncKalendarCutiWeekCodes_ === 'function') {
+      try {
+        if (typeof ensureKalendarDates === 'function') ensureKalendarDates(targetSesi);
+        var restoredWeeks = generateCalendarWeeks(true, targetSesi);
+        syncKalendarCutiWeekCodes_(targetSesi, restoredWeeks);
+        sessionCacheSet_(CACHE_KEY_CALENDAR_WEEKS, targetSesi, restoredWeeks, CACHE_TTL_SECONDS);
+      } catch (kalErr) {}
+    }
     if (typeof auditAndSyncPermissionsAsOwner_ === 'function') {
       try {
         auditAndSyncPermissionsAsOwner_(targetSesi);
@@ -1652,6 +1660,10 @@ function getBackupTabRowKey_(tabName, row) {
   }
   if (tabName === 'KalendarCuti') {
     var d = row[2];
+    if (typeof kalendarDateCellToYmd_ === 'function') {
+      var ky = kalendarDateCellToYmd_(d);
+      if (ky) return ky;
+    }
     if (d instanceof Date && !isNaN(d.getTime())) return formatDateYMD(d);
     if (typeof normalizeYmdValue_ === 'function') {
       var n = normalizeYmdValue_(d);
@@ -1856,7 +1868,13 @@ function backupRestoreTabsAsOwner_(payload) {
     }
     if (restoredTabNames.indexOf('KalendarCuti') !== -1) {
       try {
+        if (typeof ensureKalendarDates === 'function') {
+          ensureKalendarDates(targetSesi);
+        }
         var weeks = generateCalendarWeeks(true, targetSesi);
+        if (typeof syncKalendarCutiWeekCodes_ === 'function') {
+          syncKalendarCutiWeekCodes_(targetSesi, weeks);
+        }
         sessionCacheSet_(CACHE_KEY_CALENDAR_WEEKS, targetSesi, weeks, CACHE_TTL_SECONDS);
         sessionCacheSet_(CACHE_KEY_REPLACEMENT_DAYS, targetSesi, loadReplacementDaysFromSheet(targetSesi), CACHE_TTL_SECONDS);
         if (typeof getCutiListAsOwner_ === 'function') {
@@ -1959,6 +1977,16 @@ function backupAuditPersonalSheetsAsOwner_(payload) {
   Object.keys(backupMap).forEach(function (em) { mergedEmailSet[em] = true; });
   var emails = Object.keys(mergedEmailSet).sort();
 
+  // Tapisan pilihan: audit semula guru tertentu sahaja (cth. selepas proses Pulih)
+  if (Array.isArray(p.emails) && p.emails.length > 0) {
+    var onlyEmailSet = {};
+    p.emails.forEach(function (rawEm) {
+      var cEm = String(rawEm || '').trim().toLowerCase();
+      if (cEm) onlyEmailSet[cEm] = true;
+    });
+    emails = emails.filter(function (em) { return !!onlyEmailSet[em]; });
+  }
+
   var dirMaps = readTeacherDirectoryMaps_();
   var startMs = Date.now();
   var items = [];
@@ -1998,6 +2026,7 @@ function backupAuditPersonalSheetsAsOwner_(payload) {
     var hasRphTab = false;
     var hasPbdTab = false;
     var hasEditorAccess = false;
+    var isSheetOwner = false;
     var tabCounts = { JadualGuru: 0, RPH: 0, PBD: 0 };
 
     if (sheetId) {
@@ -2019,20 +2048,35 @@ function backupAuditPersonalSheetsAsOwner_(payload) {
           tabCounts.RPH = shR ? Math.max(0, shR.getLastRow() - 1) : 0;
           tabCounts.PBD = shP ? Math.max(0, shP.getLastRow() - 1) : 0;
 
-          if (!isActiveInSession) {
+          isSheetOwner = isDriveItemOwnedBy_(sFile, email);
+
+          if (!isActiveInSession || isSheetOwner) {
+            // Pemilik fail sudah mempunyai akses penuh; tidak perlu ditambah sebagai Editor
             hasEditorAccess = true;
           } else {
             try {
-              var edList = sFile.getEditors();
-              for (var eIdx = 0; eIdx < edList.length; eIdx++) {
-                var edEm = String((edList[eIdx] && edList[eIdx].getEmail && edList[eIdx].getEmail()) || '').trim().toLowerCase();
-                if (edEm === email) {
-                  hasEditorAccess = true;
-                  break;
-                }
+              var perm = sFile.getAccess(email);
+              if (perm === DriveApp.Permission.OWNER) {
+                isSheetOwner = true;
+                hasEditorAccess = true;
+              } else if (perm === DriveApp.Permission.EDIT) {
+                hasEditorAccess = true;
               }
-            } catch (edErr) {
-              hasEditorAccess = false;
+            } catch (accErr) {}
+
+            if (!hasEditorAccess) {
+              try {
+                var edList = sFile.getEditors();
+                for (var eIdx = 0; eIdx < edList.length; eIdx++) {
+                  var edEm = String((edList[eIdx] && edList[eIdx].getEmail && edList[eIdx].getEmail()) || '').trim().toLowerCase();
+                  if (edEm === email) {
+                    hasEditorAccess = true;
+                    break;
+                  }
+                }
+              } catch (edErr) {
+                hasEditorAccess = false;
+              }
             }
           }
         }
@@ -2040,7 +2084,9 @@ function backupAuditPersonalSheetsAsOwner_(payload) {
     }
 
     var status = 'SIHAT';
-    var issueSummary = 'Semua struktur dan akses lengkap.';
+    var issueSummary = isSheetOwner
+      ? 'Pemilik fail Sheet Peribadi — akses penuh sedia ada.'
+      : 'Semua struktur dan akses lengkap.';
     if (!sheetExists) {
       status = 'FAIL_HILANG';
       issueSummary = sheetTrashed
@@ -2080,6 +2126,7 @@ function backupAuditPersonalSheetsAsOwner_(payload) {
       hasRphTab: hasRphTab,
       hasPbdTab: hasPbdTab,
       hasEditorAccess: hasEditorAccess,
+      isSheetOwner: isSheetOwner,
       tabCounts: tabCounts,
       status: status,
       issueSummary: issueSummary,
@@ -2176,6 +2223,16 @@ function writePersonalTabDataSafe_(personalSs, tabName, sourceRows, restoreMode)
     writeSheetRowsSafe_(sh, startWrite, toAppend, numCols);
   }
   return toAppend.length;
+}
+
+function isDriveItemOwnedBy_(driveItem, email) {
+  try {
+    var ownerObj = driveItem && driveItem.getOwner ? driveItem.getOwner() : null;
+    var ownerEm = String((ownerObj && ownerObj.getEmail && ownerObj.getEmail()) || '').trim().toLowerCase();
+    return !!ownerEm && ownerEm === String(email || '').trim().toLowerCase();
+  } catch (e) {
+    return false;
+  }
 }
 
 function backupRestorePersonalSheetsAsOwner_(payload) {
@@ -2297,7 +2354,7 @@ function backupRestorePersonalSheetsAsOwner_(payload) {
           teacherFolder = mainFolder.createFolder(email);
           teacherFolder.setDescription(teacherName);
         }
-        if (isTeacherActiveInSession) {
+        if (isTeacherActiveInSession && !isDriveItemOwnedBy_(teacherFolder, email)) {
           try {
             teacherFolder.addEditor(email);
           } catch (edErr1) {}
@@ -2356,7 +2413,7 @@ function backupRestorePersonalSheetsAsOwner_(payload) {
           }
         }
 
-        if (isTeacherActiveInSession && personalFile) {
+        if (isTeacherActiveInSession && personalFile && !isDriveItemOwnedBy_(personalFile, email)) {
           try {
             personalFile.addEditor(email);
           } catch (edErr2) {}
