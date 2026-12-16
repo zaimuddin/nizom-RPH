@@ -1962,6 +1962,7 @@
   <?!= include('SharedModuleMenu'); ?>
   <?!= include('SharedWeeksCacheHelper'); ?>
   <?!= include('SharedPantauAnalisis'); ?>
+  <?!= include('SharedWaktuPdp'); ?>
 
   <script type="module">
     const { useState, useReducer, useEffect, useMemo, useRef, useCallback } = React;
@@ -3013,7 +3014,7 @@
       };
     }
 
-    function RPHModal({ rph, teacherName, dateLabel, dayIndex, weekValue, onClose, onVerify, onContentFetched, canVerify = false, activeSesi = '', userData = null, schoolLogoUrl = '' }) {
+    function RPHModal({ rph, teacherName, dateLabel, dayIndex, weekValue, onClose, onVerify, onContentFetched, canVerify = false, activeSesi = '', userData = null, schoolLogoUrl = '', waktuPdpSets = [], jadualWaktuMap = {}, scheduleLookupData = null }) {
       if (!rph) return null;
 
       // Helper: Text Direction
@@ -3040,8 +3041,12 @@
       const [liveContent, setLiveContent] = useState(rph.content || []);
       const [liveCatatan, setLiveCatatan] = useState(initialCatatan);
       const [livePenangguhan, setLivePenangguhan] = useState(initialPenangguhan);
+      const [liveIdJadual, setLiveIdJadual] = useState(String(rph.id_jadual || '').trim());
+      const [liveMasa, setLiveMasa] = useState(String(rph.masa || '').trim());
 
       useEffect(() => {
+        setLiveIdJadual(String((rph && rph.id_jadual) || '').trim());
+        setLiveMasa(String((rph && rph.masa) || '').trim());
         if (rph.isContentLoaded || hasInitialContent) {
           setLiveContent(rph.content || []);
           if (rph.catatan) setLiveCatatan(String(rph.catatan).trim());
@@ -3088,6 +3093,17 @@
                 if (fetchedPenangguhan) {
                   setLivePenangguhan(fetchedPenangguhan);
                   rph.penangguhan = fetchedPenangguhan;
+                }
+
+                if (resPayload.id_jadual) {
+                  const fIdJad = String(resPayload.id_jadual).trim();
+                  setLiveIdJadual(fIdJad);
+                  rph.id_jadual = fIdJad;
+                }
+                if (resPayload.masa) {
+                  const fMasa = String(resPayload.masa).trim();
+                  setLiveMasa(fMasa);
+                  rph.masa = fMasa;
                 }
 
                 if (typeof onContentFetched === 'function') {
@@ -3180,10 +3196,25 @@
 
       // Extract 'Masa' if valid
       let masaVal = "";
+      let rawMasaText = "";
       const masaObj = contentList.find(c => c && c.key && c.key.toLowerCase() === 'masa');
       if (masaObj && masaObj.content) {
-        masaVal = "Masa: " + String(masaObj.content).replace(/^-/, '').trim();
+        rawMasaText = String(masaObj.content).replace(/^-/, '').trim();
+        masaVal = "Masa: " + rawMasaText;
+      } else if (liveMasa || (rph && (rph.masa || rph.time))) {
+        rawMasaText = String(liveMasa || rph.masa || rph.time).replace(/^Masa:\s*/i, '').trim();
+        if (rawMasaText) masaVal = "Masa: " + rawMasaText;
       }
+      const wpMod = window.nRphWaktuPdp;
+      const effectiveSets = (Array.isArray(waktuPdpSets) && waktuPdpSets.length > 0)
+        ? waktuPdpSets
+        : (wpMod ? wpMod.getWaktuPdpSetsFromTetapan(userData && userData.tetapan_sesi) : []);
+      const resolvedSetId = wpMod
+        ? wpMod.resolveRphIdSetWaktu({ ...rph, id_jadual: liveIdJadual || (rph && rph.id_jadual) || '' }, jadualWaktuMap, scheduleLookupData)
+        : '';
+      const waktuRange = (wpMod && rawMasaText && resolvedSetId)
+        ? wpMod.computeWaktuPdpSummary(rawMasaText, resolvedSetId, effectiveSets)
+        : '';
 
       const colorClassesSet = [
         'text-sky-800 bg-sky-100 border-sky-200',
@@ -3486,13 +3517,18 @@
             }
           : null;
 
+        const basePrintTime = masaVal ? masaVal.replace(/^Masa:\s*/i, '').trim() : (liveMasa || (rph && (rph.time || rph.masa)) || '-');
+        const printTimeDisplay = (waktuRange && basePrintTime && basePrintTime !== '-' && basePrintTime.indexOf(waktuRange) === -1)
+          ? `${basePrintTime} (${waktuRange})`
+          : basePrintTime;
+
         const printEntry = {
           teacherName: teacherName || (rph && (rph.teacher || rph.nama_guru)) || '-',
           fullDate: (rph && rph.date) || displayDate || '-',
           day: resolvePrintDayName(),
           subject: (rph && rph.subject) || '-',
           kelas: (rph && rph.className) || '-',
-          time: masaVal ? masaVal.replace(/^Masa:\s*/i, '').trim() : ((rph && (rph.time || rph.masa)) || '-'),
+          time: printTimeDisplay,
           rows: printRows,
           isReplacement: Boolean(rph && rph.isReplacement),
           replacementDate: (rph && rph.replacementDate) || '',
@@ -3642,8 +3678,13 @@
                         ${displayDate}
                       </span>
                       ${masaVal && html`
-                        <span className="h-5 inline-flex items-center px-2 rounded text-[10px] font-bold bg-purple-50 text-purple-600 border border-purple-100 leading-none">
+                        <span className="badge-masa h-5 inline-flex items-center px-2 rounded text-[10px] font-bold bg-purple-50 text-purple-600 border border-purple-100 leading-none">
                           ${masaVal}
+                        </span>
+                      `}
+                      ${masaVal && waktuRange && html`
+                        <span className="badge-waktu-pdp hidden md:inline-flex items-center h-5 px-2 rounded text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 leading-none" title="Julat Waktu PdP">
+                          ${waktuRange}
                         </span>
                       `}
                     </div>
@@ -4550,6 +4591,14 @@
         } catch (e) { }
         return null;
       });
+      const waktuPdpSets = useMemo(
+        () => (window.nRphWaktuPdp ? window.nRphWaktuPdp.getWaktuPdpSetsFromTetapan(tetapanSesi || (userData && userData.tetapan_sesi)) : []),
+        [tetapanSesi, userData]
+      );
+      const jadualWaktuMap = useMemo(
+        () => (window.nRphWaktuPdp ? window.nRphWaktuPdp.buildJadualWaktuMap(schedules, scheduleLookupData) : {}),
+        [schedules, scheduleLookupData]
+      );
       const [realCurrentWeek, setRealCurrentWeek] = useState(() => computeInitialActiveWeek());
       const [replacementDays, setReplacementDays] = useState(() => {
         try {
@@ -8012,6 +8061,9 @@
               activeSesi=${activeSesi}
               userData=${userData}
               schoolLogoUrl=${schoolLogoUrl}
+              waktuPdpSets=${waktuPdpSets}
+              jadualWaktuMap=${jadualWaktuMap}
+              scheduleLookupData=${scheduleLookupData}
               onClose=${() => setModalData(null)}
               onVerify=${handleVerifyFromModal}
               onContentFetched=${handleRphContentFetched}

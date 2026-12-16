@@ -201,7 +201,7 @@ function syncTeacherJadualAsOwner_(params) {
     var teacherEntries = [];
     var scheduleNameMap = {};
     var newJadualIds = {};
-    var colCount = 10;
+    var colCount = JADUAL_SHEET_HEADERS.length;
 
     for (var i = 0; i < sheetData.length; i++) {
       var row = sheetData[i];
@@ -209,10 +209,7 @@ function syncTeacherJadualAsOwner_(params) {
       var jadualName = String(row[2] || '').trim();
 
       if ((!rowEmail || rowEmail === teacherEmailLower) && jadualName) {
-        var normalizedRow = [];
-        for (var col = 0; col < colCount; col++) {
-          normalizedRow.push(row[col] !== undefined && row[col] !== null ? row[col] : '');
-        }
+        var normalizedRow = normalizeJadualRowLength_(row);
         normalizedRow[1] = teacherEmailLower;
         teacherEntries.push(normalizedRow);
         scheduleNameMap[jadualName] = true;
@@ -233,23 +230,10 @@ function syncTeacherJadualAsOwner_(params) {
     }
 
     var containerSheet = getContainerSheetJadual(targetSesi);
+    ensureJadualSheetHeaders_(containerSheet);
     var containerValues = containerSheet.getDataRange().getValues();
-    var defaultHeader = [
-      'id',
-      'emel_guru',
-      'nama_jadual',
-      'jadual_bermula',
-      'jadual_berakhir',
-      'hari',
-      'mata_pelajaran',
-      'kelas',
-      'masa',
-      'perkara_rph',
-    ];
-    var header = (containerValues[0] && containerValues[0].length >= colCount)
-      ? containerValues[0].slice(0, colCount)
-      : defaultHeader;
-    var existingContainerData = containerValues.slice(1);
+    var header = JADUAL_SHEET_HEADERS.slice();
+    var existingContainerData = containerValues.slice(1).map(normalizeJadualRowLength_);
 
     var filteredContainer = existingContainerData.filter(function (row) {
       var rowEmail = String(row[1] || '').trim().toLowerCase();
@@ -265,10 +249,11 @@ function syncTeacherJadualAsOwner_(params) {
 
     var allContainerData = filteredContainer.concat(teacherEntries);
 
-    var isChanged = existingContainerData.length !== allContainerData.length;
+    var isChanged = (containerValues.length - 1) !== allContainerData.length ||
+      !containerValues[0] || containerValues[0].length < colCount;
     if (!isChanged) {
       for (var rIdx = 0; rIdx < allContainerData.length; rIdx++) {
-        if (!areSyncRowsEqual_(existingContainerData[rIdx], allContainerData[rIdx], colCount)) {
+        if (!areSyncRowsEqual_(containerValues[rIdx + 1], allContainerData[rIdx], colCount)) {
           isChanged = true;
           break;
         }
@@ -290,6 +275,9 @@ function syncTeacherJadualAsOwner_(params) {
         containerSheet.deleteRows(targetTotalRows + 1, currentLastRow - targetTotalRows);
       }
       SpreadsheetApp.flush();
+      if (typeof invalidatePantauSessionCaches_ === 'function') {
+        invalidatePantauSessionCaches_(targetSesi);
+      }
     }
 
     return {

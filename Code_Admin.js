@@ -1108,6 +1108,7 @@ function validateOwnerRelayAccess_(userInfo, operation) {
     case 'UPLOAD_SCHOOL_LOGO':
     case 'SAVE_CUTI':
     case 'SAVE_AI_SETTINGS':
+    case 'FETCH_GEMINI_MODELS':
     case 'REGISTER_TEACHER':
     case 'DELETE_TEACHER':
     case 'DEACTIVATE_TEACHER':
@@ -1137,6 +1138,9 @@ function validateOwnerRelayAccess_(userInfo, operation) {
     case 'BACKUP_RESTORE_TABS':
     case 'BACKUP_AUDIT_PERSONAL_SHEETS':
     case 'BACKUP_RESTORE_PERSONAL_SHEETS':
+    case 'GET_WAKTU_PDP_SESI':
+    case 'SAVE_WAKTU_PDP_SESI':
+    case 'CHECK_WAKTU_PDP_USAGE':
       if (!isPengurus) {
         throw new Error('Akses Ditolak. Hanya Pengurus nizom dibenarkan.');
       }
@@ -2132,7 +2136,7 @@ function batchVerifyRPHAsOwner_(actorEmail, batchItems, sesi) {
           pantauCacheTouchWeekVersion_(wVal, undefined, targetSesi);
         }
         var sCache = CacheService.getScriptCache();
-        sCache.remove('PANTAU_CRD_V3_' + targetSesi + '_' + wVal + '_META');
+        sCache.remove((typeof getPantauCardsPrefix_ === 'function' ? getPantauCardsPrefix_(targetSesi) : ('PANTAU_CRD_V4_' + targetSesi + '_')) + wVal + '_META');
         if (typeof pantauCacheRemoveStats_ === 'function') {
           pantauCacheRemoveStats_(wVal, targetSesi);
         } else {
@@ -2706,6 +2710,11 @@ function getSchoolSettingsAsOwner_() {
     deployment_id: sysInfo.deployment_id || '',
     webapp_url: sysInfo.webapp_url || '',
     owner_relay_url: sysInfo.owner_relay_url || '',
+    url_perakam_suara:
+      sysInfo.url_perakam_suara ||
+      (typeof getUrlPerakamSuara_ === 'function'
+        ? getUrlPerakamSuara_()
+        : 'https://zaimuddin.github.io/perakam-nizomRPH/'),
     logo_data_url: logoDataUrl,
   };
 }
@@ -2960,29 +2969,66 @@ function getAISettingsAsOwner_() {
     }
   }
 
-  var promptGenerate = props.getProperty('AI_PROMPT_GENERATE') || '';
-  var promptTranslate = props.getProperty('AI_PROMPT_TRANSLATE') || '';
-  var promptMerge = props.getProperty('AI_PROMPT_MERGE') || '';
-  var promptPanitia = props.getProperty('AI_PROMPT_PANITIA_PERKARA') || '';
-
-  if (!promptGenerate || !promptTranslate || !promptMerge || !promptPanitia) {
-    try {
-      var sheet = getSheetAIPrompt();
-      var rows = sheet.getDataRange().getValues();
-      for (var i = 1; i < rows.length; i++) {
-        var fnName = String(rows[i][0] || '').trim();
-        var promptVal = String(rows[i][1] || '');
-        if (fnName === 'handleGenerateAI' && !promptGenerate) promptGenerate = promptVal;
-        if (fnName === 'handleTranslateDay' && !promptTranslate) promptTranslate = promptVal;
-        if (fnName === 'handleMergeProcess' && !promptMerge) promptMerge = promptVal;
-        if (fnName === 'PANITIA_PROCESS_PERKARA_JSON' && !promptPanitia) promptPanitia = promptVal;
+  // Pastikan tabsheet AIPrompt berformat 4 lajur dan baca gesaan penuh
+  var gesaanMap = typeof loadAllAiGesaanConfig_ === 'function' ? loadAllAiGesaanConfig_(true) : {};
+  try {
+    var sheet = getSheetAIPrompt();
+    var rows = sheet.getDataRange().getValues();
+    var sheetMap = {};
+    for (var i = 1; i < rows.length; i++) {
+      var fnName = String(rows[i][0] || '').trim();
+      if (!fnName) continue;
+      sheetMap[fnName] = {
+        gesaanUtama: String(rows[i][2] || ''),
+        arahanTambahan: String(rows[i][3] || ''),
+      };
+    }
+    if (typeof mergeGesaanMapWithDefaults_ === 'function') {
+      gesaanMap = mergeGesaanMapWithDefaults_(sheetMap);
+      if (typeof syncGesaanMapToRuntimeStores_ === 'function') {
+        syncGesaanMapToRuntimeStores_(gesaanMap);
       }
-    } catch (sheetErr) {}
+    }
+  } catch (sheetErr) {
+    Logger.log('getAISettingsAsOwner_ sheet read warning: ' + sheetErr.toString());
   }
+
+  var defs = typeof AI_DEFAULT_GESAAN_DEFINITIONS_ !== 'undefined' ? AI_DEFAULT_GESAAN_DEFINITIONS_ : [];
+  var gesaanList = defs.map(function (def) {
+    var current = gesaanMap[def.kod] || {};
+    return {
+      kod: def.kod,
+      tajuk: def.tajuk,
+      placeholders: def.placeholders || [],
+      gesaanUtama: current.gesaanUtama && String(current.gesaanUtama).trim() ? current.gesaanUtama : def.gesaanUtamaLalai,
+      gesaanUtamaLalai: def.gesaanUtamaLalai,
+      arahanTambahan: String(current.arahanTambahan || ''),
+    };
+  });
+
+  var modelsConfig =
+    typeof getConfiguredGeminiModels_ === 'function'
+      ? getConfiguredGeminiModels_()
+      : {
+          modelRphTeks: 'gemini-flash-lite-latest',
+          modelPanitiaDskp: 'gemini-flash-latest',
+          modelTranskripsi: 'gemini-3.5-transcribe',
+          modelGeminiLive: 'gemini-4-live',
+        };
+  var modelsCatalog = typeof getGeminiModelsCatalog_ === 'function' ? getGeminiModelsCatalog_() : null;
+
+  var promptGenerate = (gesaanMap.handleGenerateAI && gesaanMap.handleGenerateAI.arahanTambahan) || '';
+  var promptTranslate = (gesaanMap.handleTranslateDay && gesaanMap.handleTranslateDay.arahanTambahan) || '';
+  var promptMerge = (gesaanMap.handleMergeProcess && gesaanMap.handleMergeProcess.arahanTambahan) || '';
+  var promptPanitia =
+    (gesaanMap.PANITIA_PROCESS_PERKARA_JSON && gesaanMap.PANITIA_PROCESS_PERKARA_JSON.arahanTambahan) || '';
 
   return {
     apiKeys: keys,
     count: keys.length,
+    modelsConfig: modelsConfig,
+    modelsCatalog: modelsCatalog,
+    gesaanList: gesaanList,
     promptGenerate: promptGenerate,
     promptTranslate: promptTranslate,
     promptMerge: promptMerge,
@@ -3376,6 +3422,8 @@ function dispatchOwnerRelayOperation_(operation, payload, tokenPayload) {
       return { success: true, data: saveCutiAsOwner_(p, sesi), error: null };
     case 'SAVE_AI_SETTINGS':
       return { success: true, data: saveAISettingsAsOwner_(p), error: null };
+    case 'FETCH_GEMINI_MODELS':
+      return { success: true, data: fetchGeminiModelsCatalogAsOwner_(p), error: null };
     case 'REGISTER_TEACHER':
       return { success: true, data: registerTeacherAsOwner_(p), error: null };
     case 'DELETE_TEACHER':
@@ -3508,6 +3556,12 @@ function dispatchOwnerRelayOperation_(operation, payload, tokenPayload) {
       return { success: true, data: backupAuditPersonalSheetsAsOwner_(p), error: null };
     case 'BACKUP_RESTORE_PERSONAL_SHEETS':
       return { success: true, data: backupRestorePersonalSheetsAsOwner_(p), error: null };
+    case 'GET_WAKTU_PDP_SESI':
+      return { success: true, data: getWaktuPdpSesiAsOwner_(p), error: null };
+    case 'SAVE_WAKTU_PDP_SESI':
+      return { success: true, data: saveWaktuPdpSesiAsOwner_(p), error: null };
+    case 'CHECK_WAKTU_PDP_USAGE':
+      return { success: true, data: checkWaktuPdpUsageAsOwner_(p), error: null };
     default:
       throw new Error('Operasi owner relay tidak dikenali: ' + operation);
   }
@@ -3597,6 +3651,7 @@ function getTeacherRphContextAsOwner_(payload, actorUser) {
         className: r[7] ? String(r[7]).trim() : '',
         time: r[8] ? String(r[8]).trim() : '',
         perkara_rph: r[9] || '',
+        id_set_waktu: normalizeIdSetWaktu_(r[10]),
       };
     });
 
@@ -3706,10 +3761,22 @@ function doPost(e) {
     var body = JSON.parse((e && e.postData && e.postData.contents) || '{}');
     var action = String(body.action || '').trim();
 
-    // 1. Semak jika ini adalah panggilan webhook simpan audio perakam suara
+    // 1. Semak jika ini adalah panggilan webhook perakam suara / Gemini 4 Live luaran
     if (action === 'save_recorded_audio') {
       var saveResult = handleSaveRecordedAudioWebhook_(body);
       return ContentService.createTextOutput(JSON.stringify(saveResult)).setMimeType(ContentService.MimeType.JSON);
+    }
+    if (action === 'get_voice_session_context') {
+      var ctxResult = handleGetVoiceSessionContextWebhook_(body);
+      return ContentService.createTextOutput(JSON.stringify(ctxResult)).setMimeType(ContentService.MimeType.JSON);
+    }
+    if (action === 'create_live_token') {
+      var tokenResult = handleCreateLiveTokenWebhook_(body);
+      return ContentService.createTextOutput(JSON.stringify(tokenResult)).setMimeType(ContentService.MimeType.JSON);
+    }
+    if (action === 'save_live_transcript') {
+      var liveResult = handleSaveLiveTranscriptWebhook_(body);
+      return ContentService.createTextOutput(JSON.stringify(liveResult)).setMimeType(ContentService.MimeType.JSON);
     }
 
     // 2. Jika bukan webhook perakam, proses sebagai operasi owner relay standard

@@ -1045,6 +1045,7 @@
   </style>
 
   <?!= include('SharedModuleMenu'); ?>
+  <?!= include('SharedWaktuPdp'); ?>
 
   <script>
     // Wait for all dependencies to load before initializing React app
@@ -1158,6 +1159,7 @@
       const IconUser = ({ size = 24, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>`;
       const IconLock = ({ size = 14 }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg>`;
       const IconCopy = ({ size = 18, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><rect width="14" height="14" x="8" y="8" rx="2" ry="2" /><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></svg>`;
+      const IconClock = ({ size = 16, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" /></svg>`;
 
       const LoadingScreen = () => html`
       <div className="fixed inset-0 bg-white z-[9999] flex flex-col items-center justify-center animate-fadeIn">
@@ -1171,11 +1173,11 @@
       const timeSlots = Array.from({ length: 20 }, (_, i) => String(i + 1));
 
       const DEFAULT_DAY_GROUPS = [
-        { id: '1', dayName: 'AHAD', entries: [{ jadualId: undefined, timeSlot: [], subject: '', class: '' }] },
-        { id: '2', dayName: 'ISNIN', entries: [{ jadualId: undefined, timeSlot: [], subject: '', class: '' }] },
-        { id: '3', dayName: 'SELASA', entries: [{ jadualId: undefined, timeSlot: [], subject: '', class: '' }] },
-        { id: '4', dayName: 'RABU', entries: [{ jadualId: undefined, timeSlot: [], subject: '', class: '' }] },
-        { id: '5', dayName: 'KHAMIS', entries: [{ jadualId: undefined, timeSlot: [], subject: '', class: '' }] }
+        { id: '1', dayName: 'AHAD', idSetWaktu: '', entries: [{ jadualId: undefined, timeSlot: [], subject: '', class: '' }] },
+        { id: '2', dayName: 'ISNIN', idSetWaktu: '', entries: [{ jadualId: undefined, timeSlot: [], subject: '', class: '' }] },
+        { id: '3', dayName: 'SELASA', idSetWaktu: '', entries: [{ jadualId: undefined, timeSlot: [], subject: '', class: '' }] },
+        { id: '4', dayName: 'RABU', idSetWaktu: '', entries: [{ jadualId: undefined, timeSlot: [], subject: '', class: '' }] },
+        { id: '5', dayName: 'KHAMIS', idSetWaktu: '', entries: [{ jadualId: undefined, timeSlot: [], subject: '', class: '' }] }
       ];
 
       class ErrorBoundary extends React.Component {
@@ -2257,11 +2259,13 @@
         useToggleGrid = false,
         triggerClassName = '',
         textClassName = '',
+        slotTimeHints = null,
       }) {
         const [isOpen, setIsOpen] = useState(false);
         const containerRef = useRef(null);
         const [coords, setCoords] = useState({ top: 0, left: 0, width: 0, maxHeight: 240 });
         const internalValue = isSingle ? (value ? [value] : []) : (Array.isArray(value) ? value : []);
+        const hasTimeHints = Boolean(useToggleGrid && slotTimeHints && Object.keys(slotTimeHints).length > 0);
         const displayedOptions = React.useMemo(() => {
           const sorted = [...options];
           if (sortNumeric) {
@@ -2275,15 +2279,16 @@
             const rect = containerRef.current.getBoundingClientRect();
             const viewportPadding = 8;
             const estimatedHeaderHeight = 40;
-            const estimatedOptionHeight = useToggleGrid ? 42 : 36;
+            const estimatedOptionHeight = useToggleGrid ? (hasTimeHints ? 48 : 42) : 36;
             const estimatedRows = useToggleGrid ? Math.ceil(displayedOptions.length / 4) : displayedOptions.length;
-            const estimatedHeight = Math.min(240, estimatedHeaderHeight + (estimatedRows * estimatedOptionHeight) + 12);
+            const capHeight = hasTimeHints ? 285 : 240;
+            const estimatedHeight = Math.min(capHeight, estimatedHeaderHeight + (estimatedRows * estimatedOptionHeight) + 12);
             const spaceBelow = window.innerHeight - rect.bottom;
             const spaceAbove = rect.top;
             const openUpward = spaceBelow < estimatedHeight && spaceAbove > spaceBelow;
             const maxHeightFromSpace = Math.max(
               120,
-              Math.min(240, openUpward ? (spaceAbove - viewportPadding) : (spaceBelow - viewportPadding))
+              Math.min(capHeight, openUpward ? (spaceAbove - viewportPadding) : (spaceBelow - viewportPadding))
             );
             const top = openUpward
               ? Math.max(window.scrollY + viewportPadding, (rect.top + window.scrollY) - maxHeightFromSpace - 4)
@@ -2292,7 +2297,7 @@
             setCoords({
               top,
               left: rect.left + window.scrollX,
-              width: rect.width,
+              width: Math.max(rect.width, hasTimeHints ? 220 : rect.width),
               maxHeight: maxHeightFromSpace
             });
           }
@@ -2308,7 +2313,7 @@
           if (useTags) return html`<div className="flex flex-wrap gap-1.5">${valuesToShow.map(val => html`<span key=${val} className="inline-block bg-blue-100 text-blue-800 text-[10px] px-2 py-0.5 rounded-full border border-blue-200 font-bold shadow-sm whitespace-nowrap">${val}</span>`)}</div>`;
           return html`<span className=${textClassName || 'text-gray-900 font-medium mr-2'}>${valuesToShow.join(', ')}</span>`;
         };
-        const dropdownContent = isOpen ? createPortal(html`<div id="multiselect-dropdown-portal" className="absolute z-[9999] bg-white border border-gray-200 rounded-lg shadow-xl overflow-y-auto animate-fadeIn custom-scrollbar" style=${{ top: `${coords.top}px`, left: `${coords.left}px`, width: `${coords.width}px`, maxHeight: `${coords.maxHeight}px` }}><div className="sticky top-0 bg-gray-50 border-b border-gray-200 px-3 py-2 flex items-center justify-between z-10"><span className="text-xs font-bold text-gray-500 uppercase tracking-wider">${placeholder}</span><button title="Padam pilihan" onClick=${(e) => { e.stopPropagation(); onChange(isSingle ? '' : []); setIsOpen(false); }} className="text-gray-400 hover:text-gray-700"><${IconX} size=${16} /></button></div>${useToggleGrid ? html`<div className="p-3"><div className="grid grid-cols-4 gap-2">${displayedOptions.map((option) => { const isSelected = internalValue.includes(option); return html`<button key=${option} type="button" onClick=${(e) => { e.stopPropagation(); toggleOption(option); }} className=${`rounded-md text-sm font-bold border transition-all ${isSelected ? 'bg-blue-600 border-blue-600 text-white' : 'bg-white border-gray-300 text-gray-700 hover:bg-blue-50 hover:border-blue-300'}`}>${option}</button>`; })}</div></div>` : html`<div className="p-1">${displayedOptions.map((option) => { const isSelected = internalValue.includes(option); return html`<div key=${option} onClick=${() => toggleOption(option)} className=${`cursor-pointer px-3 py-2 text-sm rounded-md transition-all mb-0.5 flex items-center justify-between ${isSelected ? 'bg-blue-50 text-blue-700 font-medium' : 'text-gray-700 hover:bg-gray-100'}`}><span>${option}</span>${isSelected && html`<${IconCheck} size=${16} className="text-blue-600" />`}</div>`; })}</div>`}</div>`, document.body) : null;
+        const dropdownContent = isOpen ? createPortal(html`<div id="multiselect-dropdown-portal" className="absolute z-[9999] bg-white border border-gray-200 rounded-lg shadow-xl overflow-y-auto animate-fadeIn custom-scrollbar" style=${{ top: `${coords.top}px`, left: `${coords.left}px`, width: `${coords.width}px`, maxHeight: `${coords.maxHeight}px` }}><div className="sticky top-0 bg-gray-50 border-b border-gray-200 px-3 py-2 flex items-center justify-between z-10"><span className="text-xs font-bold text-gray-500 uppercase tracking-wider">${placeholder}</span><button title="Padam pilihan" onClick=${(e) => { e.stopPropagation(); onChange(isSingle ? '' : []); setIsOpen(false); }} className="text-gray-400 hover:text-gray-700"><${IconX} size=${16} /></button></div>${useToggleGrid ? html`<div className="p-3"><div className="grid grid-cols-4 gap-2">${displayedOptions.map((option) => { const isSelected = internalValue.includes(option); const hint = slotTimeHints && slotTimeHints[String(option)]; return html`<button key=${option} type="button" onClick=${(e) => { e.stopPropagation(); toggleOption(option); }} className=${`rounded-md py-1 px-0.5 text-sm font-bold border transition-all flex flex-col items-center justify-center ${isSelected ? 'bg-blue-600 border-blue-600 text-white' : 'bg-white border-gray-300 text-gray-700 hover:bg-blue-50 hover:border-blue-300'}`}><span>${option}</span>${hint && html`<span className=${`text-[8px] font-semibold leading-tight mt-0.5 ${isSelected ? 'text-blue-100' : 'text-gray-400'}`}>${hint.replace(/\s*(AM|PM)$/i, '')}</span>`}</button>`; })}</div></div>` : html`<div className="p-1">${displayedOptions.map((option) => { const isSelected = internalValue.includes(option); return html`<div key=${option} onClick=${() => toggleOption(option)} className=${`cursor-pointer px-3 py-2 text-sm rounded-md transition-all mb-0.5 flex items-center justify-between ${isSelected ? 'bg-blue-50 text-blue-700 font-medium' : 'text-gray-700 hover:bg-gray-100'}`}><span>${option}</span>${isSelected && html`<${IconCheck} size=${16} className="text-blue-600" />`}</div>`; })}</div>`}</div>`, document.body) : null;
 
         const defaultTriggerStyle = isOpen ? 'border-blue-500 ring-2 ring-blue-100 bg-white' : 'border-gray-300 bg-white hover:border-gray-400';
         const finalTriggerClass = triggerClassName
@@ -2316,6 +2321,233 @@
           : defaultTriggerStyle;
 
         return html`<div ref=${containerRef} className="relative w-full" style=${maxWidth ? { maxWidth: maxWidth } : {}}><div onClick=${() => setIsOpen(!isOpen)} className=${`flex items-center justify-between w-full px-3 py-2 border rounded-lg cursor-pointer text-sm min-h-[40px] transition-all duration-200 h-full ${finalTriggerClass}`}><div className="flex-1 min-w-0">${renderDisplayContent()}</div><${IconChevronDown} size=${18} className=${`shrink-0 opacity-60 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} /></div>${dropdownContent}</div>`;
+      }
+
+      function WaktuSetDropdown({
+        value = '',
+        sets = [],
+        onChange,
+        onApplyAll,
+        disabled = false,
+      }) {
+        const [isOpen, setIsOpen] = useState(false);
+        const [showDetails, setShowDetails] = useState(false);
+        const triggerRef = useRef(null);
+        const [coords, setCoords] = useState({ top: 0, left: 0, width: 280, maxHeight: 260 });
+        const wp = window.nRphWaktuPdp;
+
+        const cleanValue = wp ? wp.normalizeIdSetWaktu(value) : String(value || '').trim();
+        const selectedSet = wp ? wp.getSetById(sets, cleanValue) : null;
+        const preview = React.useMemo(
+          () => (selectedSet && wp ? wp.formatSlotPreviewItems(selectedSet) : { items: [], spanText: '', filledCount: 0 }),
+          [selectedSet]
+        );
+        const isOrphanedSetId = Boolean(cleanValue && !selectedSet);
+
+        const updateCoords = () => {
+          if (!triggerRef.current) return;
+          const rect = triggerRef.current.getBoundingClientRect();
+          const viewportPadding = 8;
+          const estHeight = Math.min(280, 52 + (sets.length + 1) * 52);
+          const spaceBelow = window.innerHeight - rect.bottom;
+          const spaceAbove = rect.top;
+          const openUpward = spaceBelow < estHeight && spaceAbove > spaceBelow;
+          const maxHeight = Math.max(140, Math.min(280, openUpward ? spaceAbove - viewportPadding : spaceBelow - viewportPadding));
+          const top = openUpward
+            ? Math.max(window.scrollY + viewportPadding, (rect.top + window.scrollY) - maxHeight - 4)
+            : rect.bottom + window.scrollY + 4;
+          setCoords({
+            top,
+            left: rect.left + window.scrollX,
+            width: Math.max(rect.width, 260),
+            maxHeight,
+          });
+        };
+
+        useEffect(() => {
+          if (!isOpen) return;
+          updateCoords();
+          window.addEventListener('scroll', updateCoords, true);
+          window.addEventListener('resize', updateCoords);
+          return () => {
+            window.removeEventListener('scroll', updateCoords, true);
+            window.removeEventListener('resize', updateCoords);
+          };
+        }, [isOpen, sets.length]);
+
+        useEffect(() => {
+          if (!isOpen) return;
+          const handleOutside = (e) => {
+            const portalEl = document.getElementById('waktu-set-dropdown-portal');
+            if (triggerRef.current && !triggerRef.current.contains(e.target) && (!portalEl || !portalEl.contains(e.target))) {
+              setIsOpen(false);
+            }
+          };
+          document.addEventListener('mousedown', handleOutside);
+          return () => document.removeEventListener('mousedown', handleOutside);
+        }, [isOpen]);
+
+        const dropdownPortal = isOpen ? createPortal(html`
+          <div
+            id="waktu-set-dropdown-portal"
+            className="waktu-set-portal absolute z-[9999] bg-white border border-indigo-200 rounded-xl shadow-2xl overflow-y-auto animate-fadeIn custom-scrollbar"
+            style=${{ top: `${coords.top}px`, left: `${coords.left}px`, width: `${coords.width}px`, maxHeight: `${coords.maxHeight}px` }}
+          >
+            <div className="sticky top-0 bg-indigo-50/90 backdrop-blur-sm border-b border-indigo-100 px-3 py-2 flex items-center justify-between z-10">
+              <span className="text-[10px] font-black text-indigo-700 uppercase tracking-wider flex items-center gap-1.5">
+                <${IconClock} size=${13} />
+                <span>Pilih Set Waktu PdP</span>
+              </span>
+              <button type="button" onClick=${() => setIsOpen(false)} className="text-slate-400 hover:text-slate-700">
+                <${IconX} size=${15} />
+              </button>
+            </div>
+            <div className="p-1.5 space-y-1">
+              <button
+                type="button"
+                onClick=${() => { onChange(''); setIsOpen(false); setShowDetails(false); }}
+                className=${`w-full px-3 py-2 rounded-lg text-left text-xs flex items-center justify-between transition-all ${
+                  !cleanValue
+                    ? 'bg-slate-100 text-slate-900 font-bold border border-slate-300'
+                    : 'text-slate-600 hover:bg-slate-50 border border-transparent'
+                }`}
+              >
+                <span>Tiada Set Waktu (Paparan slot sahaja)</span>
+                ${!cleanValue && html`<${IconCheck} size=${14} className="text-indigo-600 shrink-0" />`}
+              </button>
+              ${sets.map(s => {
+                const sId = wp ? wp.normalizeIdSetWaktu(s.id) : String(s.id || '').trim();
+                const isSel = cleanValue === sId;
+                const pInfo = wp ? wp.formatSlotPreviewItems(s) : { items: [], spanText: '', filledCount: 0 };
+                return html`
+                  <button
+                    key=${sId}
+                    type="button"
+                    onClick=${() => { onChange(sId); setIsOpen(false); }}
+                    className=${`w-full px-3 py-2 rounded-lg text-left transition-all border ${
+                      isSel
+                        ? 'bg-indigo-50 border-indigo-300 text-indigo-950 shadow-2xs'
+                        : 'border-transparent hover:bg-indigo-50/60 text-slate-700'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-extrabold truncate">${s.nama}</span>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-700">
+                          ${pInfo.filledCount} slot
+                        </span>
+                        ${isSel && html`<${IconCheck} size=${14} className="text-indigo-600" />`}
+                      </div>
+                    </div>
+                    ${pInfo.spanText && html`
+                      <div className="text-[10px] font-semibold text-slate-500 mt-0.5 truncate">
+                        ${pInfo.spanText}
+                      </div>
+                    `}
+                  </button>
+                `;
+              })}
+            </div>
+          </div>
+        `, document.body) : null;
+
+        const visibleItems = showDetails ? preview.items : preview.items.slice(0, 4);
+        const hiddenCount = Math.max(0, preview.items.length - visibleItems.length);
+
+        return html`
+          <div className="flex-1 min-w-0 flex flex-col gap-1.5">
+            <div className="flex items-stretch gap-1.5 w-full">
+              <div ref=${triggerRef} className="flex-1 min-w-0">
+                <button
+                  type="button"
+                  disabled=${disabled}
+                  onClick=${() => !disabled && setIsOpen(v => !v)}
+                  className=${`waktu-set-trigger w-full h-full min-h-[42px] px-3 py-2 rounded-lg border text-left flex items-center justify-between gap-2 transition-all ${
+                    selectedSet
+                      ? 'bg-gradient-to-r from-indigo-50/90 to-white border-indigo-200 hover:border-indigo-400 text-indigo-950 shadow-2xs'
+                      : (isOrphanedSetId
+                          ? 'bg-amber-50 border-amber-300 text-amber-900'
+                          : 'bg-white/80 hover:bg-white border-gray-200/90 hover:border-indigo-300 text-gray-600')
+                  } ${disabled ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'}`}
+                  title=${selectedSet ? `Set Waktu PdP: ${selectedSet.nama}` : 'Pilih Set Waktu PdP untuk hari ini'}
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className=${`p-1 rounded-md shrink-0 ${selectedSet ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-500'}`}>
+                      <${IconClock} size=${13} />
+                    </span>
+                    <div className="min-w-0">
+                      <div className="text-xs font-bold truncate">
+                        ${selectedSet ? selectedSet.nama : (isOrphanedSetId ? 'Set Waktu Tidak Ditemui (Pilih Semula)' : 'Set Waktu PdP: Tiada')}
+                      </div>
+                      ${selectedSet && preview.spanText && html`
+                        <div className="text-[10px] font-semibold text-indigo-600/90 truncate">
+                          ${preview.filledCount} slot · ${preview.spanText}
+                        </div>
+                      `}
+                    </div>
+                  </div>
+                  <${IconChevronDown} size=${16} className=${`shrink-0 text-slate-400 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+                </button>
+                ${dropdownPortal}
+              </div>
+
+              ${selectedSet && preview.items.length > 0 && html`
+                <button
+                  type="button"
+                  onClick=${() => setShowDetails(v => !v)}
+                  title=${showDetails ? 'Ringkaskan paparan slot' : 'Lihat semua slot waktu'}
+                  className="waktu-set-toggle-btn px-2.5 rounded-lg border border-indigo-200 bg-indigo-50/70 hover:bg-indigo-100 text-indigo-700 text-[11px] font-bold flex items-center gap-1 shrink-0 transition-colors"
+                >
+                  <span>${showDetails ? 'Tutup' : `${preview.items.length} Slot`}</span>
+                  <${IconChevronDown} size=${13} className=${`transition-transform ${showDetails ? 'rotate-180' : ''}`} />
+                </button>
+              `}
+
+              ${onApplyAll && html`
+                <button
+                  type="button"
+                  disabled=${disabled}
+                  onClick=${() => onApplyAll(cleanValue)}
+                  title=${selectedSet ? `Guna set "${selectedSet.nama}" pada semua hari` : 'Kosongkan set waktu pada semua hari'}
+                  className="waktu-set-apply-all-btn px-2.5 rounded-lg border border-slate-200 bg-white/80 hover:bg-indigo-50 hover:border-indigo-300 text-slate-600 hover:text-indigo-700 text-[11px] font-bold flex items-center gap-1 shrink-0 transition-colors disabled:opacity-50"
+                >
+                  <${IconCopy} size=${13} />
+                  <span className="hidden md:inline">Semua Hari</span>
+                </button>
+              `}
+            </div>
+
+            ${selectedSet && preview.items.length > 0 && html`
+              <div className="waktu-set-preview-box rounded-lg border border-indigo-200/70 bg-white/80 px-2.5 py-2 shadow-2xs transition-all">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  ${visibleItems.map(item => html`
+                    <${React.Fragment} key=${item.num}>
+                      <span className="waktu-set-slot-chip inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-indigo-50/90 border border-indigo-200/80 text-[10px] font-bold text-indigo-950 whitespace-nowrap">
+                        <span className="text-indigo-700 font-black">[ ${item.num} ]</span>
+                        <span>${item.startText}</span>
+                        <span className="text-indigo-500">(${item.tempoh})</span>
+                      </span>
+                      ${showDetails && item.gapAfter && html`
+                        <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-amber-50 border border-amber-200 text-[9px] font-bold text-amber-800 whitespace-nowrap">
+                          Selang ${item.gapAfter.gapMinutes}m
+                        </span>
+                      `}
+                    </${React.Fragment}>
+                  `)}
+                  ${!showDetails && hiddenCount > 0 && html`
+                    <button
+                      type="button"
+                      onClick=${() => setShowDetails(true)}
+                      className="px-2 py-0.5 rounded-md bg-slate-100 hover:bg-indigo-100 text-[10px] font-extrabold text-indigo-700 transition-colors"
+                    >
+                      +${hiddenCount} lagi...
+                    </button>
+                  `}
+                </div>
+              </div>
+            `}
+          </div>
+        `;
       }
 
       function TimetableDay({
@@ -2337,9 +2569,22 @@
         isSaving,
         isLoading,
         isFetchingSchedules,
+        waktuPdpSets = [],
+        idSetWaktu = '',
+        onUpdateSetWaktu,
+        onApplySetWaktuAll,
       }) {
         const [isMobile, setIsMobile] = useState(false);
         const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+        const wp = window.nRphWaktuPdp;
+        const selectedWaktuSet = React.useMemo(
+          () => (wp ? wp.getSetById(waktuPdpSets, idSetWaktu) : null),
+          [waktuPdpSets, idSetWaktu]
+        );
+        const slotTimeHints = React.useMemo(
+          () => (selectedWaktuSet && wp ? wp.buildSlotTimeHintsMap(selectedWaktuSet) : null),
+          [selectedWaktuSet]
+        );
 
         const DAY_THEMES = {
           AHAD: {
@@ -2593,6 +2838,7 @@
                                     maxWidth="100%"
                                     sortNumeric=${true}
                                     useToggleGrid=${true}
+                                    slotTimeHints=${slotTimeHints}
                                   />
                                 </div>
                               </div>
@@ -2636,6 +2882,7 @@
                                   maxWidth="200px"
                                   sortNumeric=${true}
                                   useToggleGrid=${true}
+                                  slotTimeHints=${slotTimeHints}
                                 />
                               </div>
                             </${React.Fragment}>
@@ -2662,17 +2909,26 @@
                     </div>
                   `;
             })}
-                <div className="flex justify-start pt-1">
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-start gap-2.5 pt-1">
                   <button
                     type="button"
                     onClick=${onAddEntry}
                     disabled=${isSaving || isLoading || isFetchingSchedules}
-                    className=${`group w-1/2 sm:w-1/3 py-2.5 flex items-center justify-center gap-2 text-blue-600 bg-blue-50/50 hover:bg-blue-50 rounded-lg transition-all border border-blue-200 border-dashed hover:border-blue-400 hover:shadow-sm ${isSaving || isLoading || isFetchingSchedules ? 'opacity-70 cursor-not-allowed' : ''
+                    className=${`group ${waktuPdpSets.length > 0 ? 'w-full sm:w-1/3 shrink-0' : 'w-1/2 sm:w-1/3'} min-h-[42px] py-2.5 flex items-center justify-center gap-2 text-blue-600 bg-blue-50/50 hover:bg-blue-50 rounded-lg transition-all border border-blue-200 border-dashed hover:border-blue-400 hover:shadow-sm ${isSaving || isLoading || isFetchingSchedules ? 'opacity-70 cursor-not-allowed' : ''
           }`}
                   >
                     <${IconPlus} size=${18} className="group-hover:scale-110 transition-transform" />
                     <span className="text-sm font-semibold">Mata Pelajaran</span>
                   </button>
+                  ${waktuPdpSets.length > 0 && html`
+                    <${WaktuSetDropdown}
+                      value=${idSetWaktu}
+                      sets=${waktuPdpSets}
+                      onChange=${onUpdateSetWaktu}
+                      onApplyAll=${onApplySetWaktuAll}
+                      disabled=${isSaving || isLoading || isFetchingSchedules}
+                    />
+                  `}
                 </div>
               </div>
             </div>
@@ -2869,13 +3125,34 @@
           setIsDirty(false);
         };
 
-        const addDayGroup = () => { const newId = Date.now().toString(); setDayGroups([...dayGroups, { id: newId, dayName: '', entries: [{ timeSlot: [], subject: '', class: '' }] }]); };
+        const addDayGroup = () => { const newId = Date.now().toString(); setDayGroups([...dayGroups, { id: newId, dayName: '', idSetWaktu: '', entries: [{ timeSlot: [], subject: '', class: '' }] }]); };
         const removeDayGroup = (id) => setDayGroups(dayGroups.filter((group) => group.id !== id));
         const updateDayName = (id, dayName) => setDayGroups(dayGroups.map((g) => g.id === id ? { ...g, dayName } : g));
+        const updateDaySetWaktu = (id, idSetWaktu) => setDayGroups(dayGroups.map((g) => g.id === id ? { ...g, idSetWaktu: idSetWaktu || '' } : g));
+        const applySetWaktuToAllDays = (idSetWaktu) => {
+          const cleanId = idSetWaktu || '';
+          setDayGroups(prev => prev.map(g => ({ ...g, idSetWaktu: cleanId })));
+          const wp = window.nRphWaktuPdp;
+          const sets = wp ? wp.getWaktuPdpSetsFromTetapan(tetapanSesi) : [];
+          const chosen = wp ? wp.getSetById(sets, cleanId) : null;
+          Swal.fire({
+            toast: true,
+            position: 'top-end',
+            icon: 'success',
+            title: chosen ? `Set "${chosen.nama}" diterapkan ke semua hari.` : 'Set Waktu PdP dikosongkan bagi semua hari.',
+            showConfirmButton: false,
+            timer: 2000
+          });
+        };
         const addEntry = (id) => setDayGroups(dayGroups.map((group) => group.id === id ? { ...group, entries: [...group.entries, { jadualId: undefined, timeSlot: [], subject: '', class: '' }] } : group));
         const updateEntry = (id, index, field, value) => setDayGroups(dayGroups.map((group) => { if (group.id === id) { const updatedEntries = [...group.entries]; updatedEntries[index] = { ...updatedEntries[index], [field]: value }; return { ...group, entries: updatedEntries }; } return group; }));
         const removeEntry = (id, index) => setDayGroups(dayGroups.map((group) => { if (group.id === id) { const updatedEntries = group.entries.filter((_, i) => i !== index); return { ...group, entries: updatedEntries }; } return group; }));
         const moveDayGroup = (fromIndex, toIndex) => { if (toIndex < 0 || toIndex >= dayGroups.length) return; const newGroups = [...dayGroups]; const [movedItem] = newGroups.splice(fromIndex, 1); newGroups.splice(toIndex, 0, movedItem); setDayGroups(newGroups); };
+
+        const waktuPdpSets = useMemo(
+          () => (window.nRphWaktuPdp ? window.nRphWaktuPdp.getWaktuPdpSetsFromTetapan(tetapanSesi) : []),
+          [tetapanSesi]
+        );
 
         // FUNGSI DUPLIKASI JADUAL
         const handleDuplicateSchedule = () => {
@@ -2884,6 +3161,7 @@
           const duplicatedGroups = dayGroups.map((group, gIdx) => ({
             id: String(Date.now() + gIdx),
             dayName: group.dayName,
+            idSetWaktu: group.idSetWaktu || '',
             entries: (group.entries || []).map(entry => ({
               jadualId: undefined, // Kosongkan ID untuk slot baru
               subject: entry.subject || '',
@@ -3043,6 +3321,7 @@
             endDate,
             dayGroups: dayGroups.map(group => ({
               dayName: group.dayName,
+              idSetWaktu: group.idSetWaktu || '',
               entries: group.entries.map(e => ({
                 jadualId: e.jadualId, // ID untuk update/delete (undefined untuk entry baru)
                 subject: e.subject,
@@ -3219,6 +3498,7 @@
             endDate,
             dayGroups: dayGroups.map(group => ({
               dayName: group.dayName,
+              idSetWaktu: group.idSetWaktu || '',
               entries: group.entries.map(e => ({
                 subject: e.subject,
                 class: e.class,
@@ -3422,6 +3702,8 @@
 
             // Group by Day
             const groupsMap = {};
+            const daySetWaktuMap = {};
+            const wp = window.nRphWaktuPdp;
             // Kekalkan urutan hari asal jika boleh, atau ikut susunan kemasukan
             // Kita gunakan array unik untuk hari yang dijumpai
             const uniqueDays = [];
@@ -3434,7 +3716,13 @@
 
               if (!groupsMap[row.day]) {
                 groupsMap[row.day] = [];
+                daySetWaktuMap[row.day] = '';
                 uniqueDays.push(row.day);
+              }
+
+              const rowSetId = wp ? wp.normalizeIdSetWaktu(row.id_set_waktu) : String(row.id_set_waktu || '').trim();
+              if (rowSetId && !daySetWaktuMap[row.day]) {
+                daySetWaktuMap[row.day] = rowSetId;
               }
 
               // Parse timeSlot string back to array
@@ -3455,6 +3743,7 @@
             const newDayGroups = uniqueDays.map((dayName, index) => ({
               id: String(Date.now() + index),
               dayName: dayName,
+              idSetWaktu: daySetWaktuMap[dayName] || '',
               entries: groupsMap[dayName] || []
             }));
 
@@ -4091,7 +4380,7 @@
                       />
                     </div>
                   </div>
-                  ${dayGroups.map((group, index) => html`<${TimetableDay} key=${group.id} id=${group.id} index=${index} dayName=${group.dayName} entries=${group.entries} canRemoveGroup=${dayGroups.length > 1} isFirst=${index === 0} isLast=${index === dayGroups.length - 1} onUpdateDayName=${(name) => updateDayName(group.id, name)} onRemoveGroup=${() => removeDayGroup(group.id)} onAddEntry=${() => addEntry(group.id)} onUpdateEntry=${(entryIndex, field, value) => updateEntry(group.id, entryIndex, field, value)} onRemoveEntry=${(entryIndex) => removeEntry(group.id, entryIndex)} onMoveGroup=${moveDayGroup} subjectOptions=${optSubjects} classOptions=${optClasses} isSaving=${isSaving || isArchived} isLoading=${false} />`)}
+                  ${dayGroups.map((group, index) => html`<${TimetableDay} key=${group.id} id=${group.id} index=${index} dayName=${group.dayName} entries=${group.entries} canRemoveGroup=${dayGroups.length > 1} isFirst=${index === 0} isLast=${index === dayGroups.length - 1} onUpdateDayName=${(name) => updateDayName(group.id, name)} onRemoveGroup=${() => removeDayGroup(group.id)} onAddEntry=${() => addEntry(group.id)} onUpdateEntry=${(entryIndex, field, value) => updateEntry(group.id, entryIndex, field, value)} onRemoveEntry=${(entryIndex) => removeEntry(group.id, entryIndex)} onMoveGroup=${moveDayGroup} subjectOptions=${optSubjects} classOptions=${optClasses} isSaving=${isSaving || isArchived} isLoading=${false} waktuPdpSets=${waktuPdpSets} idSetWaktu=${group.idSetWaktu || ''} onUpdateSetWaktu=${(val) => updateDaySetWaktu(group.id, val)} onApplySetWaktuAll=${(val) => applySetWaktuToAllDays(val)} />`)}
                   <button onClick=${addDayGroup} disabled=${isSaving || isArchived} className=${`w-full py-4 mt-6 border-2 border-dashed border-gray-300 rounded-xl text-gray-500 hover:border-blue-400 hover:text-blue-600 hover:bg-blue-50 transition-all flex flex-row items-center justify-center gap-2 group ${isSaving || isArchived ? 'opacity-50 cursor-not-allowed' : ''}`}><div className="bg-gray-100 group-hover:bg-blue-100 p-2 rounded-full transition-colors"><${IconPlus} size=${24} /></div><span className="font-bold text-sm">Hari Baharu</span></button>
                 </div>
                 <div className="fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur border-t border-gray-200 p-2 shadow-[0_-8px_30px_rgba(0,0,0,0.12)] z-30 pb-safe bottom-floating-bar">

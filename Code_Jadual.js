@@ -139,6 +139,7 @@ function userJadualCacheWarmFromSheet_(email, sesi) {
         class: String(r[7] || '').trim(),
         time: String(r[8] || '').trim(),
         perkara_rph: String(r[9] || ''),
+        id_set_waktu: normalizeIdSetWaktu_(r[10]),
       });
     });
 
@@ -273,6 +274,8 @@ function apiSimpanJadualFast(payloadJson, sesi) {
     dayGroups.forEach(function (group) {
       var dayName = group.dayName;
       if (!dayName) return;
+      var hasGroupSet = group.idSetWaktu !== undefined || group.id_set_waktu !== undefined;
+      var groupSetId = normalizeIdSetWaktu_(group.idSetWaktu !== undefined ? group.idSetWaktu : group.id_set_waktu);
       group.entries.forEach(function (entry) {
         if (!entry.subject || !entry.class || !entry.timeSlot || entry.timeSlot.length === 0) return;
         var kelasStr = Array.isArray(entry.class) ? entry.class.join(',') : entry.class;
@@ -282,6 +285,10 @@ function apiSimpanJadualFast(payloadJson, sesi) {
         var resolvedPerkara = entry.perkara_rph !== undefined
           ? entry.perkara_rph
           : (existingPerkaraBySlotId[String(sId)] || '');
+        var resolvedSetId = hasGroupSet
+          ? groupSetId
+          : normalizeIdSetWaktu_(entry.id_set_waktu !== undefined ? entry.id_set_waktu : entry.idSetWaktu);
+        entry.id_set_waktu = resolvedSetId;
         flatSlots.push({
           id: sId,
           scheduleName: scheduleName,
@@ -292,6 +299,7 @@ function apiSimpanJadualFast(payloadJson, sesi) {
           class: kelasStr,
           time: masaStr,
           perkara_rph: resolvedPerkara,
+          id_set_waktu: resolvedSetId,
         });
       });
     });
@@ -560,9 +568,10 @@ function simpanJadual(jsonString, sesi) {
       throw new Error('Tarikh Berakhir mestilah lebih ke hadapan daripada Tarikh Bermula.');
     }
 
+    ensureJadualSheetHeaders_(sheet);
     var range = sheet.getDataRange();
     var values = range.getValues();
-    var header = values[0];
+    var header = JADUAL_SHEET_HEADERS.slice();
     var existingData = values.slice(1);
 
     // Build map of existing IDs to row data for this teacher
@@ -612,6 +621,8 @@ function simpanJadual(jsonString, sesi) {
     dayGroups.forEach(function (group) {
       var dayName = group.dayName;
       if (!dayName) return;
+      var hasGroupSet = group.idSetWaktu !== undefined || group.id_set_waktu !== undefined;
+      var groupSetId = normalizeIdSetWaktu_(group.idSetWaktu !== undefined ? group.idSetWaktu : group.id_set_waktu);
 
       group.entries.forEach(function (entry) {
         if (!entry.subject || !entry.class || !entry.timeSlot || entry.timeSlot.length === 0) {
@@ -625,6 +636,9 @@ function simpanJadual(jsonString, sesi) {
           // UPDATE existing row (kekalkan perkara_rph Lajur J sedia ada!)
           var existingRowData = existingIdMap[entry.jadualId].data;
           var preservedPerkara = entry.perkara_rph !== undefined ? entry.perkara_rph : (existingRowData[9] || '');
+          var updatedSetId = hasGroupSet
+            ? groupSetId
+            : normalizeIdSetWaktu_(entry.id_set_waktu !== undefined ? entry.id_set_waktu : (entry.idSetWaktu !== undefined ? entry.idSetWaktu : existingRowData[10]));
           var rowData = [
             entry.jadualId, // Keep same ID
             email,
@@ -636,6 +650,7 @@ function simpanJadual(jsonString, sesi) {
             kelasStr,
             masaStr,
             preservedPerkara,
+            updatedSetId,
           ];
 
           rowsToUpdate.push({
@@ -645,7 +660,10 @@ function simpanJadual(jsonString, sesi) {
         } else {
           // INSERT new row
           var newId = entry.jadualId || Utilities.getUuid();
-          var rowData = [newId, email, scheduleName, startDate, endDate, dayName, entry.subject, kelasStr, masaStr, entry.perkara_rph || ''];
+          var insertedSetId = hasGroupSet
+            ? groupSetId
+            : normalizeIdSetWaktu_(entry.id_set_waktu !== undefined ? entry.id_set_waktu : entry.idSetWaktu);
+          var rowData = [newId, email, scheduleName, startDate, endDate, dayName, entry.subject, kelasStr, masaStr, entry.perkara_rph || '', insertedSetId];
 
           rowsToInsert.push(rowData);
         }
@@ -1263,6 +1281,7 @@ function apiGetJadualByName(scheduleName, sesi) {
         class: r[7],
         time: r[8],
         perkara_rph: r[9] || '',
+        id_set_waktu: normalizeIdSetWaktu_(r[10]),
       };
     });
 

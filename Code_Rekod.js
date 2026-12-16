@@ -213,6 +213,7 @@ function buildEffectiveScheduleLookupForRekod_(rawSchedules, teacherEmail) {
         subject: String(row[6] || ''),
         className: String(row[7] || ''),
         time: String(row[8] || ''),
+        id_set_waktu: normalizeIdSetWaktu_(row[10]),
       });
     }
   });
@@ -278,6 +279,7 @@ function apiGetRekodRPHData(sesi) {
                   slot.class,
                   slot.time,
                   slot.perkara_rph || '',
+                  slot.id_set_waktu || '',
                 ]);
               });
             }
@@ -512,6 +514,7 @@ function apiGetRekodRPHData(sesi) {
           date: String(dateStr || ''),
           subject: String(entry.mata_pelajaran || ''),
           className: String(entry.kelas || ''),
+          masa: String(entry.masa || ''),
           language: String(entry.bahasa || ''),
           status: 'SELESAI',
           tarikh_hantar: String(sentDateIso || ''),
@@ -1842,6 +1845,8 @@ function enrichRphListWithContent_(rphList, teacherEmail, sesi) {
             } else {
               rph.rph = markdown;
             }
+            if (!rph.id_jadual && rowValues[1]) rph.id_jadual = String(rowValues[1]).trim();
+            if (!rph.masa && rowValues[6]) rph.masa = String(rowValues[6]).trim();
             if (!rph.language && rowValues[7]) rph.language = String(rowValues[7]).trim();
             if (!rph.penangguhan && rowValues[9]) rph.penangguhan = String(rowValues[9]).trim();
             if (!rph.catatan && rowValues[10]) rph.catatan = String(rowValues[10]).trim();
@@ -1898,8 +1903,12 @@ function enrichRphListWithContent_(rphList, teacherEmail, sesi) {
               } else {
                 rph.rph = md;
               }
+              if (!rph.id_jadual && tRow[1]) rph.id_jadual = String(tRow[1]).trim();
+              if (!rph.masa && tRow[6]) rph.masa = String(tRow[6]).trim();
               if (!rph.language && tRow[7]) rph.language = String(tRow[7]).trim();
             }
+            if (!rph.id_jadual && tRow[1]) rph.id_jadual = String(tRow[1]).trim();
+            if (!rph.masa && tRow[6]) rph.masa = String(tRow[6]).trim();
             if (!rph.penangguhan && tRow[9]) rph.penangguhan = String(tRow[9]).trim();
             if (!rph.catatan && tRow[10]) rph.catatan = String(tRow[10]).trim();
           } else {
@@ -1944,8 +1953,12 @@ function enrichRphListWithContent_(rphList, teacherEmail, sesi) {
             } else {
               rph.rph = md;
             }
+            if (!rph.id_jadual && cRow[1]) rph.id_jadual = String(cRow[1]).trim();
+            if (!rph.masa && cRow[6]) rph.masa = String(cRow[6]).trim();
             if (!rph.language && cRow[7]) rph.language = String(cRow[7]).trim();
           }
+          if (!rph.id_jadual && cRow[1]) rph.id_jadual = String(cRow[1]).trim();
+          if (!rph.masa && cRow[6]) rph.masa = String(cRow[6]).trim();
           if (!rph.penangguhan && cRow[9]) rph.penangguhan = String(cRow[9]).trim();
           if (!rph.catatan && cRow[10]) rph.catatan = String(cRow[10]).trim();
         }
@@ -2082,22 +2095,79 @@ function createRphDoc(teacherEmail, weekLabel, weekDateRange, teacherName, rphLi
       // Pastikan data RPH lengkap dengan kandungan teks PdPc
       var enrichedList = enrichRphListWithContent_(rphList, teacherEmail, targetSesi);
 
+      // Muatkan konfigurasi Waktu PdP sesi serta peta id_jadual -> id_set_waktu sekali sahaja
+      var waktuPdpSets = [];
+      var idJadualToSetId = {};
+      try {
+        var sesiInfoDoc = getSessionInfo(targetSesi, false) || {};
+        if (sesiInfoDoc.tetapan_tambahan && Array.isArray(sesiInfoDoc.tetapan_tambahan.waktu_pdp)) {
+          waktuPdpSets = sesiInfoDoc.tetapan_tambahan.waktu_pdp;
+        }
+        if (waktuPdpSets.length > 0) {
+          var jadRows = [];
+          try {
+            var shPrivJad = getTeacherSheetJadual(teacherEmail, targetSesi);
+            if (shPrivJad && shPrivJad.getLastRow() > 1) {
+              jadRows = shPrivJad.getDataRange().getValues().slice(1);
+            }
+          } catch (pjErr) {
+            jadRows = [];
+          }
+          if (jadRows.length === 0) {
+            try {
+              var shContJad = getContainerSheetJadual(targetSesi);
+              if (shContJad && shContJad.getLastRow() > 1) {
+                var emailLowerDoc = String(teacherEmail || '').trim().toLowerCase();
+                jadRows = shContJad.getDataRange().getValues().slice(1).filter(function (jr) {
+                  return String(jr[1] || '').trim().toLowerCase() === emailLowerDoc;
+                });
+              }
+            } catch (cjErr) {}
+          }
+          jadRows.forEach(function (jr) {
+            var jId = String(jr[0] || '').trim();
+            var jSetId = normalizeIdSetWaktu_(jr[10]);
+            if (jId && jSetId) {
+              idJadualToSetId[jId] = jSetId;
+            }
+          });
+        }
+      } catch (wErr) {
+        Logger.log('createRphDoc waktuPdp warning: ' + wErr.toString());
+      }
+
       enrichedList.forEach(function (rph) {
         var processed = false;
         var language = rph.language || '';
+        var waktuRange = '';
+        if (waktuPdpSets.length > 0) {
+          var masaRawDoc = rph.masa || rph.time || '';
+          if (!masaRawDoc && Array.isArray(rph.content)) {
+            var masaItemDoc = rph.content.find(function (ci) {
+              return ci && ci.key && String(ci.key).replace(/\s*:\s*$/, '').trim().toLowerCase() === 'masa';
+            });
+            if (masaItemDoc && masaItemDoc.content) masaRawDoc = String(masaItemDoc.content);
+          }
+          var resolvedSetId = normalizeIdSetWaktu_(
+            rph.id_set_waktu || (rph.id_jadual ? idJadualToSetId[String(rph.id_jadual).trim()] : ''),
+          );
+          if (resolvedSetId && masaRawDoc) {
+            waktuRange = computeWaktuPdpSummaryServer_(masaRawDoc, resolvedSetId, waktuPdpSets);
+          }
+        }
 
         if (
           rph.content &&
           typeof rph.content === 'object' &&
           ((Array.isArray(rph.content) && rph.content.length > 0) || Object.keys(rph.content).length > 0)
         ) {
-          appendRphObject(body, rph.content, language);
+          appendRphObject(body, rph.content, language, waktuRange);
           processed = true;
         } else if (rph.rph && typeof rph.rph === 'string' && rph.rph.trim().length > 0) {
-          appendRphTable(body, rph.rph, language);
+          appendRphTable(body, rph.rph, language, waktuRange);
           processed = true;
         } else if (rph.content && typeof rph.content === 'string' && rph.content.trim().length > 0) {
-          appendRphTable(body, rph.content, language);
+          appendRphTable(body, rph.content, language, waktuRange);
           processed = true;
         }
 
@@ -2474,7 +2544,7 @@ function preGenerateRphDocsForWeekAsOwner_(payload, actorUserInfo, sesi) {
   };
 }
 
-function appendRphObject(body, contentObj, language) {
+function appendRphObject(body, contentObj, language, waktuRange) {
   if (!contentObj) return;
 
   var table = body.appendTable();
@@ -2508,6 +2578,22 @@ function appendRphObject(body, contentObj, language) {
 
     if (cleanKey.toLowerCase() === 'tarikh') {
       val = formatRphDateWithDay(val);
+    }
+
+    if (cleanKey.toLowerCase() === 'masa' && waktuRange) {
+      var valStr = String(val || '');
+      if (valStr.indexOf(waktuRange) === -1) {
+        var valLines = valStr.split('\n');
+        var updatedLine = false;
+        for (var vl = 0; vl < valLines.length; vl++) {
+          if (valLines[vl].trim()) {
+            valLines[vl] = valLines[vl].replace(/\s+$/, '') + ' (' + waktuRange + ')';
+            updatedLine = true;
+            break;
+          }
+        }
+        val = updatedLine ? valLines.join('\n') : ('- ' + waktuRange);
+      }
     }
 
     var isKeyLTR = ['tarikh', 'mata pelajaran', 'kelas', 'masa'].includes(cleanKey.toLowerCase());
@@ -2724,7 +2810,7 @@ function appendRphImageToCell(cell, fileId, currentRTL) {
   }
 }
 
-function appendRphTable(body, markdownText, language) {
+function appendRphTable(body, markdownText, language, waktuRange) {
   if (!markdownText) return;
 
   var cleanedText = markdownText.replace(/\\#\\#/g, '##').replace(/\\-/g, '-');
@@ -2762,6 +2848,20 @@ function appendRphTable(body, markdownText, language) {
       .trim();
     var isKeyLTR = ['tarikh', 'mata pelajaran', 'kelas', 'masa'].includes(cleanHeader);
     var currentRTL = isRTL && !isKeyLTR;
+
+    if (cleanHeader === 'masa' && waktuRange) {
+      var hasWaktuInLines = contentLines.some(function (cl) {
+        return String(cl || '').indexOf(waktuRange) !== -1;
+      });
+      if (!hasWaktuInLines) {
+        for (var mk = 0; mk < contentLines.length; mk++) {
+          if (String(contentLines[mk] || '').trim()) {
+            contentLines[mk] = String(contentLines[mk]).replace(/\s+$/, '') + ' (' + waktuRange + ')';
+            break;
+          }
+        }
+      }
+    }
 
     var row = table.appendTableRow();
     var cell = row.appendTableCell();

@@ -212,6 +212,7 @@
 
     const PBD_MODAL_INITIAL_STATE = {
       loading: false,
+      loadingPhase: '',
       saving: false,
       recordId: '',
       tarikh: '',
@@ -244,10 +245,12 @@
       switch (action.type) {
         case 'SET_LOADING':
           return { ...state, loading: !!action.payload };
+        case 'SET_LOADING_PHASE':
+          return { ...state, loadingPhase: String(action.payload || '') };
         case 'SET_SAVING':
           return { ...state, saving: !!action.payload };
         case 'SET_ERROR':
-          return { ...state, errorMsg: String(action.payload || '') };
+          return { ...state, loading: false, loadingPhase: '', errorMsg: String(action.payload || '') };
         case 'INIT_DATA': {
           const p = action.payload || {};
           const tpMap = {
@@ -267,6 +270,7 @@
           return {
             ...state,
             loading: false,
+            loadingPhase: p.keepLoadingPhase ? state.loadingPhase : '',
             saving: false,
             recordId: String(p.id || ''),
             tarikh: String(p.tarikh || ''),
@@ -287,7 +291,12 @@
           };
         }
         case 'SET_STUDENTS':
-          return { ...state, allStudents: parsePipeStudents([].concat(action.payload || [], state.savedTd || [])) };
+          return {
+            ...state,
+            loading: false,
+            loadingPhase: state.loadingPhase === 'students' ? '' : state.loadingPhase,
+            allStudents: parsePipeStudents([].concat(action.payload || [], state.savedTd || [])),
+          };
         case 'SET_SEARCH':
           return { ...state, searchQuery: action.payload || '' };
         case 'TOGGLE_STUDENT': {
@@ -436,14 +445,21 @@
           allStudents: initialStudentsList,
         };
 
-        dispatch({ type: 'INIT_DATA', payload: basePayload });
-
         const needRecordFetch = !!(initialRecord.id && initialRecord.fetchLatestFromServer);
         const needStudentsFetch =
           !Array.isArray(prefetchedStudents) &&
           (!cachedStudentsObj || cachedStudentsObj.isStale || cachedStudentsObj.students.length === 0);
 
+        dispatch({
+          type: 'INIT_DATA',
+          payload: {
+            ...basePayload,
+            keepLoadingPhase: needRecordFetch || (needStudentsFetch && !!initialRecord.kelas),
+          },
+        });
+
         if (needRecordFetch) {
+          dispatch({ type: 'SET_LOADING_PHASE', payload: 'record' });
           if (initialStudentsList.length === 0) {
             dispatch({ type: 'SET_LOADING', payload: true });
           }
@@ -468,21 +484,25 @@
                 });
               } else {
                 dispatch({ type: 'SET_LOADING', payload: false });
+                dispatch({ type: 'SET_LOADING_PHASE', payload: '' });
                 dispatch({ type: 'SET_ERROR', payload: (res && res.message) || 'Gagal memuatkan rekod PBD.' });
               }
             })
             .withFailureHandler((err) => {
               dispatch({ type: 'SET_LOADING', payload: false });
+              dispatch({ type: 'SET_LOADING_PHASE', payload: '' });
               dispatch({ type: 'SET_ERROR', payload: (err && err.message) || 'Ralat sambungan pelayan.' });
             })
             .apiGetPbdById(initialRecord.id, activeSesi);
         } else if (needStudentsFetch && initialRecord.kelas) {
+          dispatch({ type: 'SET_LOADING_PHASE', payload: 'students' });
           if (initialStudentsList.length === 0) {
             dispatch({ type: 'SET_LOADING', payload: true });
           }
           google.script.run
             .withSuccessHandler((res) => {
               dispatch({ type: 'SET_LOADING', payload: false });
+              dispatch({ type: 'SET_LOADING_PHASE', payload: '' });
               if (res && res.success) {
                 const fetched = res.students || [];
                 setCachedClassStudents(activeSesi, initialRecord.kelas, fetched);
@@ -491,19 +511,24 @@
             })
             .withFailureHandler(() => {
               dispatch({ type: 'SET_LOADING', payload: false });
+              dispatch({ type: 'SET_LOADING_PHASE', payload: '' });
             })
             .apiGetClassStudentsForPbd(initialRecord.kelas, activeSesi);
+        } else {
+          dispatch({ type: 'SET_LOADING_PHASE', payload: '' });
         }
       }, [isOpen, initialRecord, spRawText, prefetchedStudents, activeSesi]);
 
       const handleRefreshStudents = () => {
-        if (!state.kelas || state.loading) return;
+        if (!state.kelas || state.loading || state.saving) return;
         const hasGoogle = typeof google !== 'undefined' && google.script && google.script.run;
         if (!hasGoogle) return;
+        dispatch({ type: 'SET_LOADING_PHASE', payload: 'students' });
         dispatch({ type: 'SET_LOADING', payload: true });
         google.script.run
           .withSuccessHandler((res) => {
             dispatch({ type: 'SET_LOADING', payload: false });
+            dispatch({ type: 'SET_LOADING_PHASE', payload: '' });
             if (res && res.success) {
               const fetched = res.students || [];
               setCachedClassStudents(activeSesi, state.kelas, fetched);
@@ -512,6 +537,7 @@
           })
           .withFailureHandler(() => {
             dispatch({ type: 'SET_LOADING', payload: false });
+            dispatch({ type: 'SET_LOADING_PHASE', payload: '' });
           })
           .apiGetClassStudentsForPbd(state.kelas, activeSesi);
       };
@@ -683,6 +709,24 @@
         }
       }
 
+      const isReconcilingRecord = state.loadingPhase === 'record';
+      const isLoadingBg = state.loading || state.loadingPhase !== '';
+      const activeProgressMode = state.saving
+        ? 'saving'
+        : isReconcilingRecord
+          ? 'reconciling'
+          : isLoadingBg
+            ? 'students'
+            : '';
+      const progressBannerText =
+        activeProgressMode === 'saving'
+          ? 'Sedang menyimpan penetapan tahap penguasaan ke pelayan sebelum menutup modal...'
+          : activeProgressMode === 'reconciling'
+            ? 'Sedang menyemak dan mengasingkan tetapan murid sedia ada...'
+            : activeProgressMode === 'students'
+              ? 'Sedang memuatkan dan menyusun senarai murid kelas...'
+              : '';
+
       return html`
         <div
           className="fixed inset-0 z-[10050] flex items-center justify-center p-2 sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-fadeIn"
@@ -767,6 +811,32 @@
               </button>
             </div>
 
+            <!-- Bar Kemajuan Latar Belakang (Muat Turun/Asing Murid & Simpan) -->
+            ${activeProgressMode &&
+            html`
+              <div
+                className=${`pbd-progress-banner px-4 py-2 border-b flex flex-col gap-1.5 shrink-0 ${activeProgressMode === 'saving' ? 'is-saving' : ''}`}
+                role="status"
+                aria-live="polite"
+              >
+                <div className="flex items-center gap-2 text-xs font-bold">
+                  <svg
+                    className="w-3.5 h-3.5 shrink-0 animate-spin"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    aria-hidden="true"
+                  >
+                    <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="3" strokeOpacity="0.25" />
+                    <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+                  </svg>
+                  <span>${progressBannerText}</span>
+                </div>
+                <div className="pbd-progress-track h-1.5 w-full rounded-full overflow-hidden">
+                  <div className="pbd-progress-bar h-full rounded-full"></div>
+                </div>
+              </div>
+            `}
+
             <!-- Ringkasan Jadual Kecil TP1 - TP6 -->
             <div className="pbd-modal-summary px-4 py-2 border-b shrink-0">
               <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
@@ -820,7 +890,7 @@
                     <div className="flex items-center gap-1.5">
                       <button
                         type="button"
-                        disabled=${state.loading || !state.kelas}
+                        disabled=${state.loading || isReconcilingRecord || state.saving || !state.kelas}
                         onClick=${handleRefreshStudents}
                         title="Segar semula senarai murid daripada KelasMurid"
                         className="pbd-btn-secondary px-2 py-0.5 rounded text-[11px] font-bold border disabled:opacity-40 cursor-pointer"
@@ -829,7 +899,7 @@
                       </button>
                       <button
                         type="button"
-                        disabled=${isArchived || unassignedStudents.length === 0}
+                        disabled=${isArchived || isReconcilingRecord || state.saving || unassignedStudents.length === 0}
                         onClick=${() => dispatch({ type: 'SELECT_ALL_VISIBLE', payload: unassignedStudents })}
                         className="pbd-btn-secondary px-2 py-0.5 rounded text-[11px] font-bold border disabled:opacity-40 cursor-pointer"
                       >
@@ -869,9 +939,9 @@
                               <button
                                 key=${student}
                                 type="button"
-                                disabled=${isArchived}
+                                disabled=${isArchived || isReconcilingRecord || state.saving}
                                 onClick=${() => dispatch({ type: 'TOGGLE_STUDENT', payload: student })}
-                                className=${`pbd-student-chip px-2.5 py-1 rounded-full text-xs font-medium border text-left transition-all cursor-pointer ${isSelected ? 'selected ring-2 ring-amber-400' : ''}`}
+                                className=${`pbd-student-chip px-2.5 py-1 rounded-full text-xs font-medium border text-left transition-all cursor-pointer disabled:opacity-60 ${isSelected ? 'selected ring-2 ring-amber-400' : ''}`}
                                 aria-pressed=${isSelected}
                               >
                                 ${student}
@@ -894,7 +964,7 @@
                       <div className="grid grid-cols-3 md:grid-cols-1 gap-1.5">
                         ${state.detectedTps.map((tp) => {
                           const meta = TP_COLOR_META[tp];
-                          const disabledBtn = isArchived || selectedCount === 0;
+                          const disabledBtn = isArchived || isReconcilingRecord || state.saving || selectedCount === 0;
                           return html`
                             <button
                               key=${tp}
@@ -990,7 +1060,7 @@
                                       className="pbd-assigned-pill inline-flex items-center gap-1.5 pl-2.5 pr-1.5 py-1 rounded-full text-xs font-medium border"
                                     >
                                       <span>${studentName}</span>
-                                      ${!isArchived &&
+                                      ${!isArchived && !isReconcilingRecord && !state.saving &&
                                       html`
                                         <button
                                           type="button"
@@ -1042,10 +1112,18 @@
                   <button
                     type="button"
                     onClick=${handleSave}
-                    disabled=${state.saving || !state.hasValidTp}
+                    disabled=${state.saving || isReconcilingRecord || !state.hasValidTp}
                     className="pbd-btn-primary px-4 py-2 rounded-xl text-xs font-black shadow-sm disabled:opacity-40 flex items-center gap-1.5 cursor-pointer"
                   >
-                    ${state.saving ? 'Menyimpan...' : 'Simpan Tahap Penguasaan'}
+                    ${state.saving ?
+                      html`
+                        <svg className="w-3.5 h-3.5 shrink-0 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                          <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="3" strokeOpacity="0.3" />
+                          <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+                        </svg>
+                        <span>Menyimpan...</span>
+                      `
+                    : 'Simpan Tahap Penguasaan'}
                   </button>
                 `}
               </div>

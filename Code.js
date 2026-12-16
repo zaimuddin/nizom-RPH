@@ -253,6 +253,8 @@ function loadSystemInfoFromSheet_() {
     webapp_url: String(kv.webapp_url || '').trim(),
     owner_relay_url: String(kv.owner_relay_url || '').trim(),
     aras_kelas: String(kv.aras_kelas || 'Tingkatan').trim() || 'Tingkatan',
+    url_perakam_suara: String(kv.url_perakam_suara || '').trim() || 'https://zaimuddin.github.io/perakam-nizomRPH/',
+    tetapan_model_ai: String(kv.tetapan_model_ai || '').trim(),
   };
 
   try {
@@ -267,10 +269,12 @@ function loadSystemInfoFromSheet_() {
       ID_DOC_TEMPLATE_RPH: sysInfo.id_gdoc_templat_rph,
       ID_FOLDER_PERKARA_RPH: sysInfo.id_folder_perkara_rph,
       ID_FOLDER_FOTO_GURU: sysInfo.id_folder_foto_guru,
+      UrlPerakamSuara: sysInfo.url_perakam_suara,
     };
     if (sysInfo.deployment_id) propUpdates.UI_WEBAPP_DEPLOYMENT_ID = sysInfo.deployment_id;
     if (sysInfo.webapp_url) propUpdates.UI_WEBAPP_URL = sysInfo.webapp_url;
     if (sysInfo.owner_relay_url) propUpdates.OWNER_RELAY_WEBAPP_URL = sysInfo.owner_relay_url;
+    if (sysInfo.tetapan_model_ai) propUpdates.GEMINI_MODELS_CONFIG = sysInfo.tetapan_model_ai;
     props.setProperties(propUpdates, false);
     if (Object.keys(petaSesi).length > 0) {
       saveSesiRegistryMap_(petaSesi);
@@ -326,6 +330,9 @@ function getSystemInfo(allowSheetFallback) {
           deployment_id: String(props.getProperty('UI_WEBAPP_DEPLOYMENT_ID') || '').trim(),
           webapp_url: String(props.getProperty('UI_WEBAPP_URL') || '').trim(),
           owner_relay_url: String(props.getProperty('OWNER_RELAY_WEBAPP_URL') || '').trim(),
+          url_perakam_suara:
+            String(props.getProperty('UrlPerakamSuara') || '').trim() || 'https://zaimuddin.github.io/perakam-nizomRPH/',
+          tetapan_model_ai: String(props.getProperty('GEMINI_MODELS_CONFIG') || '').trim(),
         };
         robustCacheSet(CACHE_KEY_SYSTEM_INFO, info, CACHE_TTL_SECONDS);
       }
@@ -347,7 +354,12 @@ function getSystemInfo(allowSheetFallback) {
       deployment_id: '',
       webapp_url: '',
       owner_relay_url: '',
+      url_perakam_suara: 'https://zaimuddin.github.io/perakam-nizomRPH/',
+      tetapan_model_ai: '',
     };
+  }
+  if (!info.url_perakam_suara) {
+    info.url_perakam_suara = 'https://zaimuddin.github.io/perakam-nizomRPH/';
   }
   if (!Array.isArray(info.senarai_sesi)) {
     info.senarai_sesi = parseSenaraiSesi_(info.senarai_sesi_str || info.senarai_sesi || '');
@@ -2843,24 +2855,336 @@ function ensureMainRphFolder(sesi) {
 // 8. PENGURUSAN SHEET (ACCESSORS)
 // ==========================================
 
+var JADUAL_SHEET_HEADERS = [
+  'id',
+  'emel_guru',
+  'nama_jadual',
+  'jadual_bermula',
+  'jadual_berakhir',
+  'hari',
+  'mata_pelajaran',
+  'kelas',
+  'masa',
+  'perkara_rph',
+  'id_set_waktu',
+];
+
+var WAKTU_PDP_ALLOWED_DURATIONS_ = [20, 25, 30, 35, 40, 45];
+var WAKTU_PDP_MIN_START_MIN_ = 300;  // 5:00 AM
+var WAKTU_PDP_MAX_START_MIN_ = 1140; // 7:00 PM
+
+function normalizeIdSetWaktu_(val) {
+  if (val === null || val === undefined || val === 0) return '';
+  var s = String(val).trim();
+  if (!s || s === '0' || s.toLowerCase() === 'null' || s.toLowerCase() === 'undefined') return '';
+  return s;
+}
+
+function normalizeJadualRowLength_(row) {
+  var src = Array.isArray(row) ? row : [];
+  var out = [];
+  for (var i = 0; i < JADUAL_SHEET_HEADERS.length; i++) {
+    var val = i < src.length ? src[i] : '';
+    if (i === 10) {
+      out.push(normalizeIdSetWaktu_(val));
+    } else {
+      out.push(val === null || val === undefined ? '' : val);
+    }
+  }
+  return out;
+}
+
+function ensureJadualSheetHeaders_(sheet) {
+  if (!sheet) return sheet;
+  try {
+    var colCount = JADUAL_SHEET_HEADERS.length;
+    if (sheet.getMaxColumns() < colCount) {
+      sheet.insertColumnsAfter(sheet.getMaxColumns(), colCount - sheet.getMaxColumns());
+    }
+    var lastHeader = String(sheet.getRange(1, colCount).getValue() || '').trim();
+    if (lastHeader !== 'id_set_waktu') {
+      var headerRow = sheet.getRange(1, 1, 1, colCount).getValues()[0];
+      var needsUpdate = false;
+      for (var i = 0; i < colCount; i++) {
+        if (String(headerRow[i] || '').trim() !== JADUAL_SHEET_HEADERS[i]) {
+          needsUpdate = true;
+          break;
+        }
+      }
+      if (needsUpdate) {
+        sheet.getRange(1, 1, 1, colCount).setValues([JADUAL_SHEET_HEADERS]);
+      }
+    }
+  } catch (e) {
+    Logger.log('ensureJadualSheetHeaders_ warning: ' + e.toString());
+  }
+  return sheet;
+}
+
+function parseWaktuPdpTimeToMinutes_(str) {
+  if (str === null || str === undefined) return null;
+  var s = String(str).trim().toUpperCase();
+  if (!s) return null;
+
+  var m12 = s.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/);
+  if (m12) {
+    var h12 = parseInt(m12[1], 10);
+    var min12 = parseInt(m12[2], 10);
+    var period = m12[3];
+    if (isNaN(h12) || isNaN(min12) || h12 < 1 || h12 > 12 || min12 < 0 || min12 > 59) return null;
+    var h24 = h12 % 12;
+    if (period === 'PM') h24 += 12;
+    return h24 * 60 + min12;
+  }
+
+  var m24 = s.match(/^(\d{1,2}):(\d{2})$/);
+  if (m24) {
+    var h = parseInt(m24[1], 10);
+    var min = parseInt(m24[2], 10);
+    if (isNaN(h) || isNaN(min) || h < 0 || h > 23 || min < 0 || min > 59) return null;
+    return h * 60 + min;
+  }
+
+  return null;
+}
+
+function minutesToWaktuPdpHHMM_(totalMin) {
+  if (typeof totalMin !== 'number' || isNaN(totalMin) || totalMin < 0 || totalMin >= 1440) return '';
+  var m = Math.round(totalMin);
+  var h = Math.floor(m / 60);
+  var min = m % 60;
+  return (h < 10 ? '0' : '') + h + ':' + (min < 10 ? '0' : '') + min;
+}
+
+function formatWaktuPdpMinutes12h_(totalMin) {
+  if (typeof totalMin !== 'number' || isNaN(totalMin) || totalMin < 0) return null;
+  var mNorm = ((Math.round(totalMin) % 1440) + 1440) % 1440;
+  var h24 = Math.floor(mNorm / 60);
+  var min = mNorm % 60;
+  var period = h24 >= 12 ? 'PM' : 'AM';
+  var h12 = h24 % 12;
+  if (h12 === 0) h12 = 12;
+  var timePart = h12 + ':' + (min < 10 ? '0' : '') + min;
+  return { timePart: timePart, period: period, full: timePart + ' ' + period };
+}
+
+function formatWaktuPdpRange12h_(startMin, endMin) {
+  var s = formatWaktuPdpMinutes12h_(startMin);
+  var e = formatWaktuPdpMinutes12h_(endMin);
+  if (!s || !e) return '';
+  if (s.period === e.period) {
+    return s.timePart + ' - ' + e.timePart + ' ' + e.period;
+  }
+  return s.timePart + ' ' + s.period + ' - ' + e.timePart + ' ' + e.period;
+}
+
+function parseWaktuPdpMasaSlotNums_(masaInput) {
+  var rawList = [];
+  if (Array.isArray(masaInput)) {
+    rawList = masaInput;
+  } else if (masaInput !== null && masaInput !== undefined) {
+    var str = String(masaInput)
+      .replace(/^Masa\s*:\s*/i, '')
+      .replace(/\([^)]*\)/g, ' ')
+      .replace(/\b\d{1,2}:\d{2}\s*(?:AM|PM)?/gi, ' ');
+    var matches = str.match(/\d{1,2}/g);
+    if (matches) rawList = matches;
+  }
+
+  var seen = {};
+  var nums = [];
+  for (var i = 0; i < rawList.length; i++) {
+    var n = parseInt(String(rawList[i]).trim(), 10);
+    if (!isNaN(n) && n >= 1 && n <= 20 && !seen[n]) {
+      seen[n] = true;
+      nums.push(n);
+    }
+  }
+  nums.sort(function (a, b) { return a - b; });
+  return nums;
+}
+
+function computeWaktuPdpSummaryServer_(masaInput, idSetWaktu, sets) {
+  var targetId = normalizeIdSetWaktu_(idSetWaktu);
+  if (!targetId || !Array.isArray(sets) || sets.length === 0) return '';
+
+  var setObj = null;
+  for (var i = 0; i < sets.length; i++) {
+    if (sets[i] && normalizeIdSetWaktu_(sets[i].id) === targetId) {
+      setObj = sets[i];
+      break;
+    }
+  }
+  if (!setObj || !setObj.slot || typeof setObj.slot !== 'object') return '';
+
+  var slotNums = parseWaktuPdpMasaSlotNums_(masaInput);
+  if (!slotNums.length) return '';
+
+  var intervals = [];
+  for (var j = 0; j < slotNums.length; j++) {
+    var num = slotNums[j];
+    var cfg = setObj.slot[String(num)];
+    if (!cfg || typeof cfg !== 'object') continue;
+    var startMin = parseWaktuPdpTimeToMinutes_(cfg.mula);
+    var tempoh = Number(cfg.tempoh);
+    if (startMin === null || isNaN(tempoh) || tempoh <= 0) continue;
+    intervals.push({ num: num, startMin: startMin, endMin: startMin + tempoh });
+  }
+  if (!intervals.length) return '';
+
+  intervals.sort(function (a, b) {
+    if (a.startMin !== b.startMin) return a.startMin - b.startMin;
+    return a.num - b.num;
+  });
+
+  var segments = [];
+  var current = { startMin: intervals[0].startMin, endMin: intervals[0].endMin };
+  for (var k = 1; k < intervals.length; k++) {
+    var next = intervals[k];
+    if (next.startMin === current.endMin) {
+      current.endMin = next.endMin;
+    } else if (next.startMin < current.endMin) {
+      if (next.endMin > current.endMin) current.endMin = next.endMin;
+    } else {
+      segments.push(current);
+      current = { startMin: next.startMin, endMin: next.endMin };
+    }
+  }
+  segments.push(current);
+
+  return segments
+    .map(function (seg) {
+      return formatWaktuPdpRange12h_(seg.startMin, seg.endMin);
+    })
+    .filter(Boolean)
+    .join(', ');
+}
+
+function generateUniqueWaktuPdpId_(usedIds) {
+  var alphabet = 'abcdefghjkmnpqrstuvwxyz23456789';
+  for (var attempt = 0; attempt < 50; attempt++) {
+    var code = 'wp_';
+    for (var i = 0; i < 6; i++) {
+      code += alphabet.charAt(Math.floor(Math.random() * alphabet.length));
+    }
+    if (!usedIds[code]) {
+      usedIds[code] = true;
+      return code;
+    }
+  }
+  var fallback = 'wp_' + Date.now().toString(36).slice(-6);
+  usedIds[fallback] = true;
+  return fallback;
+}
+
+function sanitizeWaktuPdpSets_(rawSets, existingSets) {
+  if (!Array.isArray(rawSets)) return [];
+
+  var existingById = {};
+  var usedIds = {};
+  if (Array.isArray(existingSets)) {
+    existingSets.forEach(function (ex) {
+      if (ex && ex.id) {
+        var exId = normalizeIdSetWaktu_(ex.id);
+        if (exId) {
+          existingById[exId] = true;
+          usedIds[exId] = true;
+        }
+      }
+    });
+  }
+
+  var batchIds = {};
+  var cleanSets = [];
+
+  for (var sIdx = 0; sIdx < rawSets.length; sIdx++) {
+    var item = rawSets[sIdx];
+    if (!item || typeof item !== 'object') continue;
+
+    var nama = String(item.nama || '').replace(/\s+/g, ' ').trim();
+    if (!nama) {
+      throw new Error('Nama set Waktu PdP ke-' + (sIdx + 1) + ' tidak boleh dikosongkan.');
+    }
+    if (nama.length > 80) {
+      nama = nama.substring(0, 80).trim();
+    }
+
+    var reqId = normalizeIdSetWaktu_(item.id);
+    var resolvedId = '';
+    if (reqId && existingById[reqId] && !batchIds[reqId]) {
+      resolvedId = reqId;
+    } else {
+      resolvedId = generateUniqueWaktuPdpId_(usedIds);
+    }
+    batchIds[resolvedId] = true;
+
+    var rawSlotMap = item.slot && typeof item.slot === 'object' ? item.slot : {};
+    var cleanSlotMap = {};
+    var validEntries = [];
+
+    for (var num = 1; num <= 20; num++) {
+      var sl = rawSlotMap[String(num)];
+      if (!sl || typeof sl !== 'object') continue;
+      var rawMula = sl.mula !== undefined && sl.mula !== null ? String(sl.mula).trim() : '';
+      var rawTempoh = sl.tempoh !== undefined && sl.tempoh !== null && sl.tempoh !== '' ? Number(sl.tempoh) : NaN;
+      if (!rawMula && isNaN(rawTempoh)) continue;
+
+      var startMin = parseWaktuPdpTimeToMinutes_(rawMula);
+      if (startMin === null) {
+        throw new Error('Set "' + nama + '" (Masa ' + num + '): Waktu bermula tidak sah.');
+      }
+      if (startMin < WAKTU_PDP_MIN_START_MIN_ || startMin > WAKTU_PDP_MAX_START_MIN_) {
+        throw new Error('Set "' + nama + '" (Masa ' + num + '): Waktu bermula mestilah antara 5:00 AM hingga 7:00 PM.');
+      }
+      if (isNaN(rawTempoh) || WAKTU_PDP_ALLOWED_DURATIONS_.indexOf(rawTempoh) === -1) {
+        throw new Error('Set "' + nama + '" (Masa ' + num + '): Tempoh mestilah 20, 25, 30, 35, 40, atau 45 minit.');
+      }
+
+      cleanSlotMap[String(num)] = {
+        mula: minutesToWaktuPdpHHMM_(startMin),
+        tempoh: rawTempoh,
+      };
+      validEntries.push({
+        num: num,
+        startMin: startMin,
+        endMin: startMin + rawTempoh,
+      });
+    }
+
+    for (var i = 0; i < validEntries.length - 1; i++) {
+      var a = validEntries[i];
+      var b = validEntries[i + 1];
+      if (b.startMin < a.startMin) {
+        throw new Error(
+          'Set "' + nama + '": Masa ' + b.num + ' (' + formatWaktuPdpMinutes12h_(b.startMin).full + ') bermula lebih awal daripada Masa ' + a.num + '.',
+        );
+      }
+      if (a.endMin > b.startMin) {
+        throw new Error(
+          'Set "' + nama + '": Masa ' + a.num + ' tamat ' + formatWaktuPdpMinutes12h_(a.endMin).full + ', bertindih dengan Masa ' + b.num + ' (' + formatWaktuPdpMinutes12h_(b.startMin).full + ').',
+        );
+      }
+    }
+
+    cleanSets.push({
+      id: resolvedId,
+      nama: nama,
+      slot: cleanSlotMap,
+    });
+  }
+
+  return cleanSets;
+}
+
 // -- ACCESSORS UNTUK SHEET SESI (Milik Sekolah/Admin) --
 function getContainerSheetJadual(sesi) {
   var ss = getSessionSpreadsheet_(sesi);
   var sheet = ss.getSheetByName('JadualGuru');
   if (!sheet) {
     sheet = ss.insertSheet('JadualGuru');
-    sheet.appendRow([
-      'id',
-      'emel_guru',
-      'nama_jadual',
-      'jadual_bermula',
-      'jadual_berakhir',
-      'hari',
-      'mata_pelajaran',
-      'kelas',
-      'masa',
-      'perkara_rph',
-    ]);
+    sheet.getRange(1, 1, 1, JADUAL_SHEET_HEADERS.length).setValues([JADUAL_SHEET_HEADERS]);
+  } else {
+    ensureJadualSheetHeaders_(sheet);
   }
   return sheet;
 }
@@ -3280,18 +3604,7 @@ function getTeacherSheetJadual(email, sesi) {
       if (!sheet) {
         try {
           sheet = ss.insertSheet('JadualGuru');
-          sheet.appendRow([
-            'id',
-            'emel_guru',
-            'nama_jadual',
-            'jadual_bermula',
-            'jadual_berakhir',
-            'hari',
-            'mata_pelajaran',
-            'kelas',
-            'masa',
-            'perkara_rph',
-          ]);
+          sheet.getRange(1, 1, 1, JADUAL_SHEET_HEADERS.length).setValues([JADUAL_SHEET_HEADERS]);
         } catch (createError) {
           Logger.log('getTeacherSheetJadual: Failed to create sheet - ' + createError.toString());
           return null;
@@ -4813,52 +5126,52 @@ function syncJadualToContainerAsOwner(email, scheduleName, startDate, endDate, d
     });
 
     var containerSheet = getContainerSheetJadual(targetSesi);
+    ensureJadualSheetHeaders_(containerSheet);
     var containerValues = containerSheet.getDataRange().getValues();
-    var header = containerValues[0] || [
-      'id',
-      'emel_guru',
-      'nama_jadual',
-      'jadual_bermula',
-      'jadual_berakhir',
-      'hari',
-      'mata_pelajaran',
-      'kelas',
-      'masa',
-      'perkara_rph',
-    ];
+    var header = JADUAL_SHEET_HEADERS.slice();
     var existingContainerData = containerValues.slice(1);
 
     var newJadualIds = {};
-    scheduleEntries.forEach(function (row) {
-      newJadualIds[row[0]] = true;
+    var normalizedScheduleEntries = scheduleEntries.map(function (row) {
+      if (row && row[0]) newJadualIds[row[0]] = true;
+      return normalizeJadualRowLength_(row);
     });
 
-    var filteredContainer = existingContainerData.filter(function (row) {
-      var rowEmail = String(row[1] || '').trim().toLowerCase();
-      var rowScheduleName = String(row[2] || '');
-      var rowId = row[0];
-      if (rowEmail === cleanEmail && rowScheduleName === String(scheduleName || '')) {
-        return false;
-      }
-      if (newJadualIds[rowId]) {
-        return false;
-      }
-      return true;
-    });
+    var filteredContainer = existingContainerData
+      .filter(function (row) {
+        var rowEmail = String(row[1] || '').trim().toLowerCase();
+        var rowScheduleName = String(row[2] || '');
+        var rowId = row[0];
+        if (rowEmail === cleanEmail && rowScheduleName === String(scheduleName || '')) {
+          return false;
+        }
+        if (newJadualIds[rowId]) {
+          return false;
+        }
+        return true;
+      })
+      .map(normalizeJadualRowLength_);
 
-    var allContainerData = filteredContainer.concat(scheduleEntries);
+    var allContainerData = filteredContainer.concat(normalizedScheduleEntries);
 
     // Safe overwrite without clearContents() mid-timeout data-wipe hazard
+    var targetTotalRows = 1 + allContainerData.length;
+    var maxRows = containerSheet.getMaxRows();
+    if (targetTotalRows > maxRows) {
+      containerSheet.insertRowsAfter(maxRows, targetTotalRows - maxRows);
+    }
     containerSheet.getRange(1, 1, 1, header.length).setValues([header]);
     if (allContainerData.length > 0) {
       containerSheet.getRange(2, 1, allContainerData.length, header.length).setValues(allContainerData);
     }
-    var targetTotalRows = 1 + allContainerData.length;
     var currentLastRow = containerSheet.getLastRow();
     if (currentLastRow > targetTotalRows) {
       containerSheet.deleteRows(targetTotalRows + 1, currentLastRow - targetTotalRows);
     }
     SpreadsheetApp.flush();
+    if (typeof invalidatePantauSessionCaches_ === 'function') {
+      invalidatePantauSessionCaches_(targetSesi);
+    }
   } finally {
     if (lock) {
       lock.releaseLock();

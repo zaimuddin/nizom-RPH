@@ -1453,6 +1453,120 @@ body.nizom-theme-scope .pbd-analysis-summary-row {
   line-height: 1.65;
 }
 
+/* ── Segmented Control Julat Waktu PdP & Masa (RPH_Entri) ── */
+body.page-entri.nizom-theme-scope .badge-waktu-masa-group {
+  border-radius: 0.375rem;
+  border: 1px solid #6366f1;
+  box-shadow: 0 1px 2px rgba(79, 70, 229, 0.14);
+  overflow: hidden;
+}
+body.page-entri.nizom-theme-scope .badge-waktu-masa-group .badge-waktu-pdp {
+  background-color: #eef2ff !important;
+  color: #3730a3 !important;
+  border: none !important;
+  border-right: 1px solid #6366f1 !important;
+  border-radius: 0 !important;
+}
+body.page-entri.nizom-theme-scope .badge-waktu-masa-group .badge-masa {
+  background-color: #4f46e5 !important;
+  color: #ffffff !important;
+  border: none !important;
+  border-radius: 0 !important;
+}
+
+/* ── Progress Latar Belakang Modal PBD ── */
+@keyframes pbdProgressSlide {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(350%); }
+}
+body.nizom-theme-scope .pbd-progress-banner {
+  background-color: #fffbeb !important;
+  border-color: #fde68a !important;
+  color: #92400e !important;
+}
+body.nizom-theme-scope .pbd-progress-banner.is-saving {
+  background-color: #eff6ff !important;
+  border-color: #bfdbfe !important;
+  color: #1e40af !important;
+}
+body.nizom-theme-scope .pbd-progress-track {
+  background-color: #fde68a !important;
+}
+body.nizom-theme-scope .pbd-progress-banner.is-saving .pbd-progress-track {
+  background-color: #dbeafe !important;
+}
+body.nizom-theme-scope .pbd-progress-bar {
+  width: 35%;
+  background: linear-gradient(90deg, #f59e0b 0%, #d97706 100%) !important;
+  animation: pbdProgressSlide 1.35s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+body.nizom-theme-scope .pbd-progress-banner.is-saving .pbd-progress-bar {
+  background: linear-gradient(90deg, #3b82f6 0%, #2563eb 100%) !important;
+}
+
+/* ── Animasi Sempadan Berlari Premium (Class Bar RPH_Entri) ── */
+@property --entri-border-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+@keyframes entriBorderBeam {
+  0% { --entri-border-angle: 0deg; }
+  100% { --entri-border-angle: 360deg; }
+}
+body.page-entri.nizom-theme-scope header .entri-class-bar {
+  position: relative;
+  border-color: transparent !important;
+  box-shadow: inset 0 1px 0 var(--color-border-glass), 0 10px 28px -18px rgba(79, 70, 229, 0.35), 0 0 0 1px rgba(99, 102, 241, 0.14) !important;
+}
+body.page-entri.nizom-theme-scope header .entri-class-bar::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  padding: 1.5px;
+  border-radius: inherit;
+  background: conic-gradient(
+    from var(--entri-border-angle, 0deg),
+    rgba(99, 102, 241, 0.22) 0deg,
+    #6366f1 45deg,
+    #10b981 105deg,
+    #f59e0b 165deg,
+    rgba(99, 102, 241, 0.18) 225deg,
+    #0ea5e9 290deg,
+    rgba(99, 102, 241, 0.22) 360deg
+  );
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  animation: entriBorderBeam 5.5s linear infinite;
+  pointer-events: none;
+  z-index: 2;
+}
+@media (prefers-reduced-motion: reduce) {
+  body.page-entri.nizom-theme-scope header .entri-class-bar::before {
+    animation: none;
+  }
+}
+
+/* ── Butang Mod Ubah Perkara (RPH_Entri) ── */
+body.page-entri.nizom-theme-scope .btn-sidebar-edit {
+  background-color: #f1f5f9 !important;
+  color: #334155 !important;
+  border: 1px solid #cbd5e1 !important;
+  border-radius: 0.5rem !important;
+}
+body.page-entri.nizom-theme-scope .btn-sidebar-edit:hover:not(:disabled) {
+  background-color: #e2e8f0 !important;
+  color: #0f172a !important;
+  border-color: #94a3b8 !important;
+}
+body.page-entri.nizom-theme-scope .btn-sidebar-edit.is-active {
+  background-color: #dbeafe !important;
+  color: #1d4ed8 !important;
+  border-color: #60a5fa !important;
+}
+
 /* ============================================================ SEKSYEN 7: WARNA
 PENUH — RUJUKAN CEPAT
 ============================================================ Senarai lengkap

@@ -3485,3 +3485,170 @@ body.page-pentaksiran.nizom-theme-scope [class~="text-gray-500"] {
   font-size: 0.92rem;
   line-height: 1.65;
 }
+
+/* 10.6 Paparan Waktu PdP & Badge Julat Masa (Urusnizom, Jadual, Entri, Rekod, Pantau) */
+body.page-urusnizom.nizom-theme-scope .urusnizom-subtab-indigo {
+  background-color: rgba(99, 102, 241, 0.22) !important;
+  border-color: #818cf8 !important;
+  color: #e0e7ff !important;
+}
+body.nizom-theme-scope .urusnizom-waktu-pdp-panel,
+body.nizom-theme-scope .waktu-pdp-card,
+body.nizom-theme-scope .waktu-pdp-slot-row,
+body.nizom-theme-scope .waktu-pdp-trigger,
+body.nizom-theme-scope .waktu-pdp-popover,
+body.nizom-theme-scope .waktu-set-portal {
+  background-color: var(--color-surface-elevated, #0f172a) !important;
+  border-color: var(--color-border-strong, #334155) !important;
+  color: var(--color-text-primary, #f8fafc) !important;
+}
+body.nizom-theme-scope .waktu-pdp-set-pill {
+  background-color: rgba(30, 41, 59, 0.85) !important;
+  border-color: rgba(71, 85, 105, 0.75) !important;
+  color: #e2e8f0 !important;
+}
+body.nizom-theme-scope .waktu-pdp-set-pill.bg-indigo-600 {
+  background-color: #4f46e5 !important;
+  border-color: #6366f1 !important;
+  color: #ffffff !important;
+}
+body.nizom-theme-scope .waktu-pdp-gap-pill {
+  background: rgba(245, 158, 11, 0.16) !important;
+  border-color: rgba(251, 191, 36, 0.45) !important;
+  color: #fde68a !important;
+}
+body.nizom-theme-scope .waktu-set-trigger,
+body.nizom-theme-scope .waktu-set-preview-box,
+body.nizom-theme-scope .waktu-set-apply-all-btn {
+  background: rgba(15, 23, 42, 0.82) !important;
+  border-color: rgba(99, 102, 241, 0.35) !important;
+  color: #e2e8f0 !important;
+}
+body.nizom-theme-scope .waktu-set-toggle-btn,
+body.nizom-theme-scope .waktu-set-slot-chip {
+  background-color: rgba(99, 102, 241, 0.22) !important;
+  border-color: rgba(129, 140, 248, 0.45) !important;
+  color: #e0e7ff !important;
+}
+body.nizom-theme-scope .waktu-set-slot-chip span[class*="text-indigo-"] {
+  color: #a5b4fc !important;
+}
+body.nizom-theme-scope .badge-waktu-pdp {
+  background-color: rgba(99, 102, 241, 0.22) !important;
+  border-color: rgba(81, 97, 239, 0.45) !important;
+  color: #b3c0f3 !important;
+}
+
+/* ── Segmented Control Julat Waktu PdP & Masa (RPH_Entri) ── */
+body.page-entri.nizom-theme-scope .badge-waktu-masa-group {
+  border-radius: 0.375rem;
+  border: 1px solid rgba(129, 140, 248, 0.72);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  overflow: hidden;
+}
+body.page-entri.nizom-theme-scope .badge-waktu-masa-group .badge-waktu-pdp {
+  background-color: rgba(99, 102, 241, 0.22) !important;
+  color: #c7d2fe !important;
+  border: none !important;
+  border-right: 1px solid rgba(129, 140, 248, 0.72) !important;
+  border-radius: 0 !important;
+}
+body.page-entri.nizom-theme-scope .badge-waktu-masa-group .badge-masa {
+  background-color: var(--color-accent-indigo) !important;
+  color: #0f172a !important;
+  border: none !important;
+  border-radius: 0 !important;
+}
+
+/* ── Progress Latar Belakang Modal PBD ── */
+@keyframes pbdProgressSlide {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(350%); }
+}
+body.nizom-theme-scope .pbd-progress-banner {
+  background-color: rgba(217, 119, 6, 0.16) !important;
+  border-color: rgba(245, 158, 11, 0.38) !important;
+  color: #fde68a !important;
+}
+body.nizom-theme-scope .pbd-progress-banner.is-saving {
+  background-color: rgba(59, 130, 246, 0.18) !important;
+  border-color: rgba(96, 165, 250, 0.42) !important;
+  color: #bfdbfe !important;
+}
+body.nizom-theme-scope .pbd-progress-track {
+  background-color: rgba(245, 158, 11, 0.22) !important;
+}
+body.nizom-theme-scope .pbd-progress-banner.is-saving .pbd-progress-track {
+  background-color: rgba(96, 165, 250, 0.22) !important;
+}
+body.nizom-theme-scope .pbd-progress-bar {
+  width: 35%;
+  background: linear-gradient(90deg, #fbbf24 0%, #f59e0b 100%) !important;
+  animation: pbdProgressSlide 1.35s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+body.nizom-theme-scope .pbd-progress-banner.is-saving .pbd-progress-bar {
+  background: linear-gradient(90deg, #60a5fa 0%, #3b82f6 100%) !important;
+}
+
+/* ── Animasi Sempadan Berlari Premium (Class Bar RPH_Entri) ── */
+@property --entri-border-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+@keyframes entriBorderBeam {
+  0% { --entri-border-angle: 0deg; }
+  100% { --entri-border-angle: 360deg; }
+}
+body.page-entri.nizom-theme-scope header .entri-class-bar {
+  position: relative;
+  border-color: transparent !important;
+  box-shadow: inset 0 1px 0 var(--color-border-glass), 0 12px 30px -18px rgba(56, 189, 248, 0.28), 0 0 0 1px rgba(129, 140, 248, 0.22) !important;
+}
+body.page-entri.nizom-theme-scope header .entri-class-bar::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  padding: 1.5px;
+  border-radius: inherit;
+  background: conic-gradient(
+    from var(--entri-border-angle, 0deg),
+    rgba(56, 189, 248, 0.16) 0deg,
+    #38bdf8 50deg,
+    #34d399 115deg,
+    #a78bfa 180deg,
+    rgba(56, 189, 248, 0.14) 245deg,
+    #fbbf24 305deg,
+    rgba(56, 189, 248, 0.16) 360deg
+  );
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  animation: entriBorderBeam 5.5s linear infinite;
+  pointer-events: none;
+  z-index: 2;
+}
+@media (prefers-reduced-motion: reduce) {
+  body.page-entri.nizom-theme-scope header .entri-class-bar::before {
+    animation: none;
+  }
+}
+
+/* ── Butang Mod Ubah Perkara (RPH_Entri) ── */
+body.page-entri.nizom-theme-scope .btn-sidebar-edit {
+  background-color: #1e293b !important;
+  color: #cbd5e1 !important;
+  border: 1px solid #475569 !important;
+  border-radius: 0.5rem !important;
+}
+body.page-entri.nizom-theme-scope .btn-sidebar-edit:hover:not(:disabled) {
+  background-color: #334155 !important;
+  color: #f8fafc !important;
+  border-color: #64748b !important;
+}
+body.page-entri.nizom-theme-scope .btn-sidebar-edit.is-active {
+  background-color: rgba(59, 130, 246, 0.25) !important;
+  color: #93c5fd !important;
+  border-color: #60a5fa !important;
+}

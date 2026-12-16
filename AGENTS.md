@@ -21,10 +21,10 @@ Semua fail sistem dan data sesi disusun dalam satu folder induk Google Drive (`n
 ### 2.1 Tiga Lapisan Storan
 
 1. **Sheet Sistem (`nizom RPH`)** — Global merentas semua sesi (**4 tabsheet**):
-   - `TetapanAsas` (Lajur A–B, Key-Value 12 baris): `nama_sekolah`, `emel_sekolah`, `id_logo_sekolah`, `senarai_sesi` (`2026|2027`), `sesi_semasa`, `peta_sesi` (JSON `{"2026":{"s":"...","f":"..."}}`), `id_gdoc_templat_rph`, `id_folder_perkara_rph`, `id_folder_foto_guru`, `deployment_id` (`B10`), `webapp_url` (`B11`), `owner_relay_url` (`B12`).
+   - `TetapanAsas` (Lajur A–B, Key-Value): `nama_sekolah`, `emel_sekolah`, `id_logo_sekolah`, `senarai_sesi` (`2026|2027`), `sesi_semasa`, `peta_sesi` (JSON `{"2026":{"s":"...","f":"..."}}`), `id_gdoc_templat_rph`, `id_folder_perkara_rph`, `id_folder_foto_guru`, `deployment_id` (`B10`), `webapp_url` (`B11`), `owner_relay_url` (`B12`), `aras_kelas`, `url_perakam_suara`, `tetapan_model_ai`.
    - `SenaraiGuru` (Lajur A–L): `emel_guru`, `nama_guru`, `panggilan`, `jawatan`, `sapaan`, `id_foto` (ID fail foto Drive dalam `FotoGuru/`), `ia_pengesah_rph`, `ia_pentadbir_sekolah`, `ia_pengurus_nizom`, `ia_pelawat`, `tema_ui`, `aktif`.
    - `MataPelajaran` (Lajur A–E): `id`, `mata_pelajaran`, `tingkatan_tahun`, `bahasa_rph`, `perkara_rph`.
-   - `AIPrompt` (Lajur A–B): `handleGenerateAI`, `handleTranslateDay`, `handleMergeProcess`, `PANITIA_PROCESS_PERKARA_JSON`.
+   - `AIPrompt` (Lajur A–D): `kod_fungsi`, `tajuk_gesaan`, `gesaan_utama`, `arahan_tambahan` bagi 8 Gesaan AI utama (`handleGenerateAI`, `handleTranslateDay`, `handleMergeProcess`, `handleVoiceGenerateRPH`, `handleTranscribeAudio`, `handleGeminiLiveSystem`, `handleGeminiLiveGreeting`, `PANITIA_PROCESS_PERKARA_JSON`).
 2. **Sheet Sesi (`RPH-<sesi>`) & Folder Sesi (`RPH-<sesi>/`)** — Terasing per sesi (**8 tabsheet**):
    - `TetapanSesi` (9 baris A–B): `tahun_persekolahan`, `status_sesi` (`aktif` | `arkib`), `hari_cuti_minggu`, `tarikh_mula_persekolahan`, `tarikh_akhir_persekolahan`, `id_gsheet_sesi_rph`, `id_gdrive_folder_sesi_rph`, `id_gdrive_folder_sesi_salinan`, `id_gcalendar_rph`.
    - `SenaraiGSGuru` (Lajur A–D): `emel_guru`, `id_gsheet_rph`, `id_gdrive_folder_rph`, `id_gcalendar_rph`.
@@ -72,7 +72,8 @@ Semua fail sistem dan data sesi disusun dalam satu folder induk Google Drive (`n
 
 ### Backend GAS (`*.js`)
 - [Code.js](Code.js) — Routing `doGet`, pengesahan pengguna, resolusi sesi (`resolveActiveSesi_`, `apiSwitchSession`), `API_BATCH_ALLOWLIST`, cache sistem/sesi, queue & pembantu kalendar/jadual.
-- [Code_Admin.js](Code_Admin.js) — Aliran Owner Relay, operasi pemilik bagi sesi/guru/panitia/cuti/AI, `auditAndSyncPermissionsAsOwner_`, menu `nizom RPH Admin`, diagnostik setup.
+- [Code_AI.js](Code_AI.js) — Pengurusan berpusat 4 model Gemini (`fetchGeminiModelsCatalogAsOwner_`), 8 Gesaan AI (`AIPrompt` 4 lajur & migrasi automatik), enjin cuba semula (`callGeminiHttpWithRetry_`), Ephemeral Token & sesi Gemini 4 Live / perakam luaran.
+- [Code_Admin.js](Code_Admin.js) — Aliran Owner Relay, operasi pemilik bagi sesi/guru/panitia/cuti/AI, `auditAndSyncPermissionsAsOwner_`, menu `nizom RPH Admin`, diagnostik setup, serta `doPost` webhook perakam luaran & Gemini Live.
 - [Code_Analytics.js](Code_Analytics.js) — Statistik dashboard, analitik peribadi/sekolah mengikut sesi, gamifikasi, rollup trigger.
 - [Code_Entri.js](Code_Entri.js) — `apiGetRPHContext`, simpan RPH ke private sheet & queue sesi, muat naik & klon imej RPH silang sesi (`apiCloneRphImagesForSession`), panggilan Gemini AI.
 - [Code_Jadual.js](Code_Jadual.js) — CRUD jadual waktu per sesi, pilihan dropdown & semakan pertindihan tarikh.
@@ -94,6 +95,7 @@ Semua fail sistem dan data sesi disusun dalam satu folder induk Google Drive (`n
   - [SharedWeeksCacheHelper.html](SharedWeeksCacheHelper.html) — Tetingkap minggu & cache `localStorage` terasing per sesi (`nRPH_minggu_persekolahan_<sesi>`).
   - [SharedThemeRuntime.html](SharedThemeRuntime.html), [Tema_Cerah.html](Tema_Cerah.html), [Tema_Gelap.html](Tema_Gelap.html) — Tema UI & sokongan `id_foto`.
   - [SharedCellEditor.html](SharedCellEditor.html) — `MultiSelectTransfer`, `InputItem`, `InputImej`, `ImageCropModal` (`activeSesi`, `disabled`).
+  - [SharedVoiceLiveModal.html](SharedVoiceLiveModal.html) — Modal berpusat Rakaman Suara & perbualan langsung Gemini 4 Live WebSocket dengan Hibrid Handshake perakam luaran.
   - [SharedLanguageRegistry.html](SharedLanguageRegistry.html), [SharedErrorHandler.html](SharedErrorHandler.html), [SharedSwal.html](SharedSwal.html).
 - **Dokumentasi & Konfigurasi**: [README.md](README.md), [StrukturGoogleSheetMultiSesi.md](StrukturGoogleSheetMultiSesi.md), [docs/QUICK_ONBOARDING.md](docs/QUICK_ONBOARDING.md), [appsscript.json](appsscript.json), [.clasp.json](.clasp.json), [deploy-ustaz.ps1](deploy-ustaz.ps1).
 
@@ -108,9 +110,9 @@ Semua fail sistem dan data sesi disusun dalam satu folder induk Google Drive (`n
 4. Setiap mutasi data sesi mesti memanggil `assertSessionWritable_(sesi)` untuk menyekat sesi berstatus `arkib`.
 5. Kunci `ScriptProperties` dan `CacheService` teras mesti dikekalkan konsisten:
    - `MASTER_SHEET_ID`, `SESI_REGISTRY_MAP`, `GS_GURU_MAP_<sesi>` (berchunk `GS_GURU_PROP_CHUNK_SIZE`), `MINGGU_TERKINI_MAP`.
-   - `GEMINI_API_KEYS`, `AI_PROMPT_GENERATE`, `AI_PROMPT_TRANSLATE`, `AI_PROMPT_MERGE`, `AI_PROMPT_PANITIA_PERKARA`.
+   - `GEMINI_API_KEYS`, `GEMINI_MODELS_CONFIG`, `GEMINI_MODELS_CATALOG`, `AI_GESAAN_MAP_JSON`, `AI_PROMPT_GENERATE`, `AI_PROMPT_TRANSLATE`, `AI_PROMPT_MERGE`, `AI_PROMPT_PANITIA_PERKARA`, `UrlPerakamSuara`.
    - `OWNER_RELAY_WEBAPP_URL`, `UI_WEBAPP_URL`, `ID_DOC_TEMPLATE_RPH`.
-   - `UserCache`: `ACTIVE_SESI`; `ScriptCache`: `system_info`, `sesi_info_<sesi>`, `PANTAU_CRD_V3_<sesi>_*`.
+   - `UserCache`: `ACTIVE_SESI`; `ScriptCache`: `system_info`, `sesi_info_<sesi>`, `PANTAU_CRD_V3_<sesi>_*`, `AI_MODELS_CFG_V1`, `AI_MODELS_CATALOG_V1`, `AI_GESAAN_CFG_V1`.
 
 ### 5.2 Frontend React + HTM (`.html`)
 1. **Tiada JSX** — Gunakan `html\`...\`` daripada `htm.bind(React.createElement)` sahaja.

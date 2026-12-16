@@ -38,6 +38,7 @@ var BACKUP_PERSONAL_HEADERS = {
     'kelas',
     'masa',
     'perkara_rph',
+    'id_set_waktu',
   ],
   RPH: [
     'id',

@@ -47,6 +47,8 @@ Sheet Sistem menyimpan konfigurasi global merentas semua sesi/tahun persekolahan
 | 11 | `webapp_url` | URL Web App UI GAS rasmi |
 | 12 | `owner_relay_url` | URL Web App Owner Relay GAS |
 | 13 | `aras_kelas` | Penentuan aras kelas sekolah: `Tingkatan` atau `Tahun` |
+| 14 | `url_perakam_suara` | URL Perakam Suara & Gemini 4 Live luaran (lalai: `https://zaimuddin.github.io/perakam-nizomRPH/`) |
+| 15 | `tetapan_model_ai` | JSON 4 penetapan model Gemini berpusat (`modelRphTeks`, `modelPanitiaDskp`, `modelTranskripsi`, `modelGeminiLive`) |
 
 ### 2.2 `SenaraiGuru` (Baris 1 Pengepala, Lajur A–M)
 
@@ -65,15 +67,19 @@ Sheet Sistem menyimpan konfigurasi global merentas semua sesi/tahun persekolahan
 - **`aktif`** (Lajur G): Status keaktifan mata pelajaran (`1` atau kosong/blank = aktif; `0` = dinyahaktifkan). Mata pelajaran tidak aktif kekal dalam tabsheet untuk rujukan sejarah/sesi arkib dan boleh diaktifkan semula melalui modul Panitia.
 - **`tetapan_analisis_rph`** (Lajur H): Objek JSON tetapan tersuai Analisis RPH bagi `id` mata pelajaran & aras berkenaan (`perkaraMap`, `excludedFromDefault`, serta `meaningful` yang mentakrifkan dimensi & ambang skor Pembelajaran Bermakna tersuai). Jika kosong, sistem menggunakan padanan lalai 6 bahasa dan 5 dimensi asal secara automatik.
 
-### 2.4 `AIPrompt` (Baris 1 Pengepala, Lajur A–B)
+### 2.4 `AIPrompt` (Baris 1 Pengepala, Lajur A–D)
 
-| Baris | Lajur A (`Fungsi`) | Lajur B (`Maklumat Tambahan untuk AI`) |
-| :---: | :--- | :--- |
-| 1 | `Fungsi` | `Maklumat Tambahan untuk AI` |
-| 2 | `handleGenerateAI` | Tambahan arahan AI bagi penjanaan RPH harian |
-| 3 | `handleTranslateDay` | Tambahan arahan AI bagi terjemahan kolum RPH |
-| 4 | `handleMergeProcess` | Tambahan arahan AI bagi penggabungan & penyusunan teks RPH |
-| 5 | `PANITIA_PROCESS_PERKARA_JSON` | Tambahan arahan AI bagi pengekstrakan/penjanaan JSON Perkara RPH dalam Panitia |
+| Baris / Kod | Lajur A (`kod_fungsi`) | Lajur B (`tajuk_gesaan`) | Lajur C (`gesaan_utama`) | Lajur D (`arahan_tambahan`) |
+| :---: | :--- | :--- | :--- | :--- |
+| 1 | `kod_fungsi` | `tajuk_gesaan` | `gesaan_utama` | `arahan_tambahan` |
+| 2 | `handleGenerateAI` | Penjanaan Cadangan Butiran Perkara RPH | Templat gesaan utama dengan placeholder `{{...}}` | Arahan tambahan khusus sekolah |
+| 3 | `handleTranslateDay` | Terjemahan & Semakan Bahasa Butiran RPH | Templat gesaan utama dengan placeholder `{{...}}` | Arahan tambahan khusus sekolah |
+| 4 | `handleMergeProcess` | Penggabungan & Penyusunan Teks Mentah RPH | Templat gesaan utama dengan placeholder `{{...}}` | Arahan tambahan khusus sekolah |
+| 5 | `handleVoiceGenerateRPH` | Penjanaan RPH daripada Transkripsi Suara / Gemini Live | Templat gesaan utama dengan placeholder `{{...}}` | Arahan tambahan khusus sekolah |
+| 6 | `handleTranscribeAudio` | Transkripsi Verbatim Rakaman Suara Guru | Templat gesaan utama transkripsi verbatim | Arahan tambahan khusus sekolah |
+| 7 | `handleGeminiLiveSystem` | Arahan Sistem Perbualan Langsung Gemini 4 Live | Templat `systemInstruction` dengan tajuk & SK | Arahan tambahan khusus sekolah |
+| 8 | `handleGeminiLiveGreeting` | Sapaan Awal Perbualan Langsung Gemini 4 Live | Templat sapaan awal (`turnComplete: true`) | — |
+| 9 | `PANITIA_PROCESS_PERKARA_JSON` | Pengekstrakan Butiran Perkara RPH daripada DSKP (Panitia) | Templat gesaan utama pengekstrakan DSKP | Arahan tambahan khusus sekolah |
 
 ---
 
@@ -94,7 +100,7 @@ Setiap sesi persekolahan mempunyai satu fail Google Sheet (`RPH-<sesi>`) dan sat
 | 7 | `id_gdrive_folder_sesi_rph` | ID folder Drive sesi ini (`RPH-<sesi>`) |
 | 8 | `id_gdrive_folder_sesi_salinan` | Satu atau lebih ID folder Google Drive sasaran sandaran sesi dipisahkan paip `\|` (maksimum 5 folder; parser turut menerima koma `,`) |
 | 9 | `id_gcalendar_rph` | ID Google Calendar sesi (untuk fitur akan datang) |
-| 10 | `tetapan_tambahan` | Objek JSON tetapan tambahan bagi sesi: `ketepatan_masa_rph` serta `sandaran` (konfigurasi penjadualan GAS Triggers, had salinan `maks_salinan`, notifikasi kegagalan, `terakhir`, dan 25 entri padat `log`) |
+| 10 | `tetapan_tambahan` | Objek JSON tetapan tambahan bagi sesi: `ketepatan_masa_rph`, `waktu_pdp` (array set slot Waktu PdP `{ id, nama, slot: { "1": { mula, tempoh } } }`), serta `sandaran` (konfigurasi penjadualan GAS Triggers, had salinan `maks_salinan`, notifikasi kegagalan, `terakhir`, dan 25 entri padat `log`) |
 
 #### Kunci `ScriptProperties` Berkaitan Sandaran & Pemulihan
 - **`BACKUP_TRIGGER_MAP`**: Peta JSON `{ "<triggerUid>": "<sesi>" }` yang memetakan setiap GAS Time Trigger sandaran kepada sesinya.
@@ -112,9 +118,11 @@ Setiap sesi persekolahan mempunyai satu fail Google Sheet (`RPH-<sesi>`) dan sat
 
 `tarikh_persekolahan` | `pemisah` | `tarikh` | `keterangan_cuti` | `tarikh_ganti_persekolahan`
 
-### 3.4 `JadualGuru` (Baris 1 Pengepala, Lajur A–J)
+### 3.4 `JadualGuru` (Baris 1 Pengepala, Lajur A–K)
 
-`id` | `emel_guru` | `nama_jadual` | `jadual_bermula` | `jadual_berakhir` | `hari` | `mata_pelajaran` | `kelas` | `masa` | `perkara_rph`
+`id` | `emel_guru` | `nama_jadual` | `jadual_bermula` | `jadual_berakhir` | `hari` | `mata_pelajaran` | `kelas` | `masa` | `perkara_rph` | `id_set_waktu`
+
+- **`id_set_waktu`** (Lajur K): ID ringkas set Waktu PdP (`tetapan_tambahan.waktu_pdp`) yang dipilih guru bagi hari/baris jadual tersebut (`""` jika tiada set dipilih).
 
 ### 3.5 `RPH` (Baris 1 Pengepala, Lajur A–O)
 

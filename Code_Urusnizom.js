@@ -121,6 +121,15 @@ function saveSchoolInfoAsOwner_(p) {
     arasKelasVal = 'Tingkatan';
   }
 
+  var rawUrlPerakam = String(
+    payload.url_perakam_suara !== undefined ? payload.url_perakam_suara : (currentKv.url_perakam_suara || ''),
+  ).trim();
+  var urlPerakamVal =
+    rawUrlPerakam || (typeof getDefaultUrlPerakamSuara_ === 'function' ? getDefaultUrlPerakamSuara_() : 'https://zaimuddin.github.io/perakam-nizomRPH/');
+  if (!/^https:\/\/[^\s]+$/i.test(urlPerakamVal)) {
+    throw new Error('URL Perakam Suara mestilah URL HTTPS yang sah.');
+  }
+
   var updates = {
     nama_sekolah: String(payload.nama_sekolah || '').trim(),
     emel_sekolah: String(payload.emel_sekolah || '').trim(),
@@ -129,8 +138,12 @@ function saveSchoolInfoAsOwner_(p) {
     id_gdoc_templat_rph: templateId,
     id_folder_perkara_rph: perkaraFolderId,
     id_folder_foto_guru: fotoFolderId,
+    url_perakam_suara: urlPerakamVal,
   };
   writeKeyValueSheet_(sheet, updates);
+  try {
+    PropertiesService.getScriptProperties().setProperty('UrlPerakamSuara', urlPerakamVal);
+  } catch (urlPropErr) {}
 
   var freshSys = loadSystemInfoFromSheet_();
   robustCacheSet(CACHE_KEY_SYSTEM_INFO, freshSys, CACHE_TTL_SECONDS);
@@ -141,6 +154,7 @@ function saveSchoolInfoAsOwner_(p) {
     id_gdoc_templat_rph: templateId,
     id_folder_perkara_rph: perkaraFolderId,
     id_folder_foto_guru: fotoFolderId,
+    url_perakam_suara: urlPerakamVal,
     systemInfo: freshSys,
   };
 }
@@ -655,6 +669,9 @@ function getSesiListAsOwner_() {
       ketepatan_masa_rph: getSafeOnTimeConfig_(
         sInfo && sInfo.tetapan_tambahan ? sInfo.tetapan_tambahan.ketepatan_masa_rph : null,
       ),
+      waktu_pdp: (sInfo && sInfo.tetapan_tambahan && Array.isArray(sInfo.tetapan_tambahan.waktu_pdp))
+        ? sInfo.tetapan_tambahan.waktu_pdp
+        : [],
       teacherInfraCount: teacherCount,
       canRenameOrDelete: emptyCheck.empty,
       blockReason: emptyCheck.reason,
@@ -776,6 +793,7 @@ function createSessionAsOwner_(payload) {
       'kelas',
       'masa',
       'perkara_rph',
+      'id_set_waktu',
     ]);
 
     var shRph = ss.insertSheet('RPH');
@@ -1983,6 +2001,7 @@ function ensureTeacherInfrastructure(email, name, sesi) {
         'kelas',
         'masa',
         'perkara_rph',
+        'id_set_waktu',
       ]);
       var defaultSheet = newSs.getSheetByName('Sheet1');
       if (defaultSheet) newSs.deleteSheet(defaultSheet);
@@ -2202,33 +2221,6 @@ function apiSimpanCuti(payloadJson, sesi) {
 // TETAPAN AI (GEMINI & AIPrompt)
 // ==========================================
 
-var AI_PROMPT_PROP_GENERATE = 'AI_PROMPT_GENERATE';
-var AI_PROMPT_PROP_TRANSLATE = 'AI_PROMPT_TRANSLATE';
-var AI_PROMPT_PROP_MERGE = 'AI_PROMPT_MERGE';
-var AI_PROMPT_PROP_PANITIA_PERKARA = 'AI_PROMPT_PANITIA_PERKARA';
-
-function getSheetAIPrompt() {
-  var ss = getSystemSpreadsheet_();
-  var sheet = ss.getSheetByName('AIPrompt');
-
-  if (!sheet) {
-    sheet = ss.insertSheet('AIPrompt');
-    sheet.getRange('A1').setValue('Fungsi');
-    sheet.getRange('B1').setValue('Maklumat Tambahan untuk AI');
-    sheet.getRange('A2').setValue('handleGenerateAI');
-    sheet.getRange('A3').setValue('handleTranslateDay');
-    sheet.getRange('A4').setValue('handleMergeProcess');
-    sheet.getRange('A5').setValue('PANITIA_PROCESS_PERKARA_JSON');
-    sheet.setFrozenRows(1);
-    sheet.setColumnWidth(1, 240);
-    sheet.setColumnWidth(2, 600);
-    sheet.getRange('A1:B1').setFontWeight('bold').setBackground('#4f46e5').setFontColor('#ffffff');
-    sheet.getRange('A2:A5').setFontWeight('bold').setBackground('#f1f5f9');
-  }
-
-  return sheet;
-}
-
 function apiGetAISettings(userInfoJsonOptional) {
   return apiRelayOwnerOperation(
     JSON.stringify({
@@ -2239,8 +2231,18 @@ function apiGetAISettings(userInfoJsonOptional) {
   );
 }
 
+function apiFetchGeminiModels(payloadJson) {
+  return apiRelayOwnerOperation(
+    JSON.stringify({
+      operation: 'FETCH_GEMINI_MODELS',
+      payload: typeof payloadJson === 'string' ? JSON.parse(payloadJson || '{}') : (payloadJson || {}),
+    }),
+  );
+}
+
 function saveAISettingsAsOwner_(payload) {
-  var keysInput = payload.apiKeys;
+  var p = payload && typeof payload === 'object' ? payload : {};
+  var keysInput = p.apiKeys;
   var keys = [];
 
   if (Array.isArray(keysInput)) {
@@ -2263,34 +2265,120 @@ function saveAISettingsAsOwner_(payload) {
   }
 
   if (keys.length === 0) {
-    throw new Error('Sila masukkan sekurang-kurangnya satu API Key.');
+    throw new Error('Sila masukkan sekurang-kurangnya satu Kunci API Gemini.');
   }
 
-  var pGen = String(payload.promptGenerate || '');
-  var pTrans = String(payload.promptTranslate || '');
-  var pMerge = String(payload.promptMerge || '');
-  var pPanitia = String(payload.promptPanitia || '');
-
+  var modelsConfig = sanitizeGeminiModelsConfig_(p.modelsConfig || {});
   var props = PropertiesService.getScriptProperties();
   props.setProperty('GEMINI_API_KEYS', JSON.stringify(keys));
   props.setProperty('CURRENT_KEY_INDEX', '0');
-  props.setProperty(AI_PROMPT_PROP_GENERATE, pGen);
-  props.setProperty(AI_PROMPT_PROP_TRANSLATE, pTrans);
-  props.setProperty(AI_PROMPT_PROP_MERGE, pMerge);
-  props.setProperty(AI_PROMPT_PROP_PANITIA_PERKARA, pPanitia);
+  props.setProperty(AI_MODELS_CONFIG_PROP, JSON.stringify(modelsConfig));
+
+  try {
+    CacheService.getScriptCache().put(
+      AI_MODELS_CFG_CACHE_KEY,
+      JSON.stringify(modelsConfig),
+      AI_CONFIG_CACHE_TTL_SECONDS,
+    );
+  } catch (mcErr) {}
+
+  try {
+    var sheetAsas = getTetapanAsasSheet_();
+    writeKeyValueSheet_(sheetAsas, {
+      tetapan_model_ai: JSON.stringify(modelsConfig),
+    });
+    if (typeof loadSystemInfoFromSheet_ === 'function') {
+      var freshSys = loadSystemInfoFromSheet_();
+      robustCacheSet(CACHE_KEY_SYSTEM_INFO, freshSys, CACHE_TTL_SECONDS);
+    }
+  } catch (sysSaveErr) {
+    Logger.log('saveAISettingsAsOwner_ TetapanAsas warning: ' + sysSaveErr.toString());
+  }
+
+  if (p.modelsCatalog && typeof p.modelsCatalog === 'object' && typeof saveGeminiModelsCatalog_ === 'function') {
+    saveGeminiModelsCatalog_(p.modelsCatalog);
+  }
+
+  // Bina peta lengkap 8 Gesaan AI (Gesaan Utama + Arahan Tambahan)
+  var mergedMap = loadAllAiGesaanConfig_(true);
+  if (Array.isArray(p.gesaanItems) && p.gesaanItems.length > 0) {
+    var defMap = getDefaultGesaanDefMap_();
+    for (var gi = 0; gi < p.gesaanItems.length; gi++) {
+      var gItem = p.gesaanItems[gi];
+      if (!gItem || !gItem.kod) continue;
+      var kod = String(gItem.kod).trim();
+      var defInfo = defMap[kod];
+      var mainTxt = String(gItem.gesaanUtama !== undefined ? gItem.gesaanUtama : '');
+      if (!mainTxt.trim() && defInfo) {
+        mainTxt = defInfo.gesaanUtamaLalai;
+      }
+      mergedMap[kod] = {
+        kod: kod,
+        tajuk: (defInfo && defInfo.tajuk) || String(gItem.tajuk || kod),
+        gesaanUtama: mainTxt,
+        arahanTambahan: String(gItem.arahanTambahan !== undefined ? gItem.arahanTambahan : ''),
+      };
+    }
+  } else {
+    // Keserasian ke belakang jika hanya field lama dihantar
+    if (p.promptGenerate !== undefined) mergedMap.handleGenerateAI.arahanTambahan = String(p.promptGenerate || '');
+    if (p.promptTranslate !== undefined) mergedMap.handleTranslateDay.arahanTambahan = String(p.promptTranslate || '');
+    if (p.promptMerge !== undefined) mergedMap.handleMergeProcess.arahanTambahan = String(p.promptMerge || '');
+    if (p.promptPanitia !== undefined) {
+      mergedMap.PANITIA_PROCESS_PERKARA_JSON.arahanTambahan = String(p.promptPanitia || '');
+    }
+  }
+
+  syncGesaanMapToRuntimeStores_(mergedMap);
 
   try {
     var sheet = getSheetAIPrompt();
-    writeKeyValueSheet_(sheet, {
-      Fungsi: 'Maklumat Tambahan untuk AI',
-      handleGenerateAI: pGen,
-      handleTranslateDay: pTrans,
-      handleMergeProcess: pMerge,
-      PANITIA_PROCESS_PERKARA_JSON: pPanitia,
-    });
-  } catch (sheetWriteErr) {}
+    var defs = AI_DEFAULT_GESAAN_DEFINITIONS_;
+    var rowsToWrite = [['kod_fungsi', 'tajuk_gesaan', 'gesaan_utama', 'arahan_tambahan']];
+    var handledCodes = {};
 
-  return { message: keys.length + ' API Key Gemini dan prompt tambahan berjaya disimpan.' };
+    for (var dIdx = 0; dIdx < defs.length; dIdx++) {
+      var d = defs[dIdx];
+      var entry = mergedMap[d.kod] || {};
+      rowsToWrite.push([
+        d.kod,
+        d.tajuk,
+        entry.gesaanUtama && String(entry.gesaanUtama).trim() ? entry.gesaanUtama : d.gesaanUtamaLalai,
+        String(entry.arahanTambahan || ''),
+      ]);
+      handledCodes[d.kod] = true;
+    }
+
+    // Kekalkan baris tambahan lain jika wujud dalam sheet sedia ada
+    var existingVals = sheet.getDataRange().getValues();
+    for (var exIdx = 1; exIdx < existingVals.length; exIdx++) {
+      var exKod = String(existingVals[exIdx][0] || '').trim();
+      if (!exKod || handledCodes[exKod]) continue;
+      rowsToWrite.push([
+        exKod,
+        String(existingVals[exIdx][1] || exKod),
+        String(existingVals[exIdx][2] || ''),
+        String(existingVals[exIdx][3] || ''),
+      ]);
+    }
+
+    if (sheet.getMaxColumns() < 4) {
+      sheet.insertColumnsAfter(sheet.getMaxColumns(), 4 - sheet.getMaxColumns());
+    }
+    if (sheet.getMaxRows() < rowsToWrite.length) {
+      sheet.insertRowsAfter(sheet.getMaxRows(), rowsToWrite.length - sheet.getMaxRows());
+    }
+    sheet.clearContents();
+    sheet.getRange(1, 1, rowsToWrite.length, 4).setValues(rowsToWrite);
+    styleAIPromptSheet_(sheet, rowsToWrite.length);
+  } catch (sheetWriteErr) {
+    Logger.log('saveAISettingsAsOwner_ AIPrompt write warning: ' + sheetWriteErr.toString());
+  }
+
+  return {
+    message: keys.length + ' Kunci API Gemini, 4 penetapan model, dan Gesaan AI berjaya disimpan.',
+    modelsConfig: modelsConfig,
+  };
 }
 
 function apiSaveAISettings(payloadJson) {
@@ -3018,4 +3106,141 @@ function removeTeacherFromSessionAsOwner_(payload) {
   } finally {
     lock.releaseLock();
   }
+}
+
+function getWaktuPdpSesiAsOwner_(payload) {
+  var p = typeof payload === 'string' ? JSON.parse(payload || '{}') : (payload || {});
+  var targetSesi = resolveValidSesi_((p && p.sesi) || getDefaultSesi_());
+  var sInfo = getSessionInfo(targetSesi, true) || {};
+  var extra = (sInfo && sInfo.tetapan_tambahan && typeof sInfo.tetapan_tambahan === 'object') ? sInfo.tetapan_tambahan : {};
+  var waktuPdp = Array.isArray(extra.waktu_pdp) ? extra.waktu_pdp : [];
+
+  var sysInfo = loadSystemInfoFromSheet_();
+  var allSessions = Array.isArray(sysInfo.senarai_sesi) ? sysInfo.senarai_sesi : [];
+  var importableSessions = [];
+
+  allSessions.forEach(function (otherSesi) {
+    if (otherSesi === targetSesi) return;
+    try {
+      var oInfo = getSessionInfo(otherSesi, false) || {};
+      var oExtra = (oInfo && oInfo.tetapan_tambahan && typeof oInfo.tetapan_tambahan === 'object') ? oInfo.tetapan_tambahan : {};
+      if (Array.isArray(oExtra.waktu_pdp) && oExtra.waktu_pdp.length > 0) {
+        importableSessions.push({
+          sesi: otherSesi,
+          sets: oExtra.waktu_pdp,
+        });
+      }
+    } catch (e) {}
+  });
+
+  return {
+    sesi: targetSesi,
+    isArchived: String(sInfo.status_sesi || 'aktif').trim().toLowerCase() === 'arkib',
+    waktu_pdp: waktuPdp,
+    importableSessions: importableSessions,
+  };
+}
+
+function saveWaktuPdpSesiAsOwner_(payload) {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(30000)) throw new Error('Sistem sibuk. Sila cuba sebentar lagi.');
+  try {
+    var p = typeof payload === 'string' ? JSON.parse(payload || '{}') : (payload || {});
+    var targetSesi = resolveValidSesi_((p && p.sesi) || getDefaultSesi_());
+    assertSessionWritable_(targetSesi);
+
+    var ss = getSessionSpreadsheet_(targetSesi);
+    var sheetTetapan = ss.getSheetByName('TetapanSesi');
+    if (!sheetTetapan) throw new Error('TetapanSesi tidak ditemui bagi sesi ' + targetSesi + '.');
+
+    var currentKv = readKeyValueSheet_(sheetTetapan).map;
+    var extraObj = {};
+    var rawExtra = String(currentKv.tetapan_tambahan || '').trim();
+    if (rawExtra && rawExtra.charAt(0) === '{') {
+      try {
+        var parsedExtra = JSON.parse(rawExtra);
+        if (parsedExtra && typeof parsedExtra === 'object' && !Array.isArray(parsedExtra)) {
+          extraObj = parsedExtra;
+        }
+      } catch (parseErr) {}
+    }
+
+    var existingSets = Array.isArray(extraObj.waktu_pdp) ? extraObj.waktu_pdp : [];
+    var cleanSets = sanitizeWaktuPdpSets_(p.waktu_pdp || [], existingSets);
+    extraObj.waktu_pdp = cleanSets;
+
+    writeKeyValueSheet_(sheetTetapan, {
+      tetapan_tambahan: JSON.stringify(extraObj),
+    });
+
+    if (typeof invalidateSesiMetaMapClientCache_ === 'function') invalidateSesiMetaMapClientCache_();
+    var freshSesiInfo = loadSessionInfoFromSheet_(targetSesi);
+    robustCacheSet(CACHE_KEY_SESI_INFO_PREFIX + targetSesi, freshSesiInfo, CACHE_TTL_SECONDS);
+    if (typeof invalidatePantauSessionCaches_ === 'function') {
+      try {
+        invalidatePantauSessionCaches_(targetSesi);
+      } catch (invErr) {}
+    }
+
+    return {
+      sesi: targetSesi,
+      waktu_pdp: cleanSets,
+      sesiInfo: freshSesiInfo,
+      message: 'Tetapan Waktu PdP bagi sesi "' + targetSesi + '" berjaya disimpan (' + cleanSets.length + ' set).',
+    };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function checkWaktuPdpUsageAsOwner_(payload) {
+  var p = typeof payload === 'string' ? JSON.parse(payload || '{}') : (payload || {});
+  var targetSesi = resolveValidSesi_((p && p.sesi) || getDefaultSesi_());
+  var targetSetId = normalizeIdSetWaktu_(p && (p.id_set_waktu || p.id));
+
+  if (!targetSetId) {
+    return {
+      sesi: targetSesi,
+      id_set_waktu: '',
+      totalSlots: 0,
+      teacherCount: 0,
+      scheduleCount: 0,
+    };
+  }
+
+  var ssSesi = getSessionSpreadsheet_(targetSesi);
+  var shJadual = ssSesi.getSheetByName('JadualGuru');
+  if (!shJadual || shJadual.getLastRow() <= 1) {
+    return {
+      sesi: targetSesi,
+      id_set_waktu: targetSetId,
+      totalSlots: 0,
+      teacherCount: 0,
+      scheduleCount: 0,
+    };
+  }
+
+  var rows = shJadual.getDataRange().getValues().slice(1);
+  var totalSlots = 0;
+  var teachersMap = {};
+  var schedulesMap = {};
+
+  rows.forEach(function (r) {
+    var rowSetId = normalizeIdSetWaktu_(r[10]);
+    if (rowSetId === targetSetId) {
+      totalSlots++;
+      var em = String(r[1] || '').trim().toLowerCase();
+      var schName = String(r[2] || '').trim();
+      if (em) teachersMap[em] = true;
+      if (em || schName) schedulesMap[em + '|' + schName] = true;
+    }
+  });
+
+  return {
+    sesi: targetSesi,
+    id_set_waktu: targetSetId,
+    totalSlots: totalSlots,
+    teacherCount: Object.keys(teachersMap).length,
+    scheduleCount: Object.keys(schedulesMap).length,
+  };
 }

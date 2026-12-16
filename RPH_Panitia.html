@@ -2363,12 +2363,6 @@
       ];
 
 
-    const perkaraGeminiModelOptions = [
-      { value: 'gemini-flash-lite-latest', label: 'gemini-flash-lite-latest' },
-      { value: 'gemini-flash-latest', label: 'gemini-flash-latest' },
-      { value: 'gemini-pro-latest', label: 'gemini-pro-latest' },
-    ];
-
     const MAX_SOURCE_UPLOAD_BYTES = 10 * 1024 * 1024;
 
     const PANITIA_JSON_KEYS = {
@@ -4783,9 +4777,6 @@
       isPerkaraAiProcessing,
       perkaraUseTextExtraction,
       setPerkaraUseTextExtraction,
-      perkaraGeminiModel,
-      setPerkaraGeminiModel,
-      perkaraGeminiModelOptions,
       languageOptions,
       perkaraSourceInputRef,
       mergeJsonInputRef,
@@ -4944,19 +4935,6 @@
                     />
                     Lakukan pengekstrakan teks dokumen
                   </label>
-
-                  <div className="flex items-center gap-2">
-                    <label className="panitia-select-label hidden sm:block text-[11px] font-semibold text-slate-700 whitespace-nowrap">AI Pilihan:</label>
-                    <select
-                      value=${perkaraGeminiModel}
-                      disabled=${activePerkaraLoading}
-                      onChange=${(e) => setPerkaraGeminiModel(String(e.target.value || 'gemini-flash-latest'))}
-                      className="panitia-select-input w-full sm:flex-1 px-2.5 py-1.5 rounded-md border border-slate-300 bg-white text-[11px] font-semibold text-slate-700 disabled:opacity-60"
-                      title="Pilih model AI"
-                    >
-                      ${perkaraGeminiModelOptions.map((opt) => html`<option key=${opt.value} value=${opt.value}>${opt.label}</option>`)}
-                    </select>
-                  </div>
                 </div>
               </div>
             </div>
@@ -8707,7 +8685,6 @@
       const [draggingItemKey, setDraggingItemKey] = useState(null);
       const subjectLoadSeqRef = useRef(0);
       const [perkaraUseTextExtraction, setPerkaraUseTextExtraction] = useState(false);
-      const [perkaraGeminiModel, setPerkaraGeminiModel] = useState('gemini-flash-latest');
       const [showMergePerkaraModal, setShowMergePerkaraModal] = useState(false);
       const [mergePerkaraSourceFileName, setMergePerkaraSourceFileName] = useState('');
       const [mergePerkaraSourceBundle, setMergePerkaraSourceBundle] = useState(null);
@@ -10114,7 +10091,6 @@
         dispatch({ type: 'OPEN_PERKARA_MODAL', formKey });
         setSelectedUploadFile(null);
         setPerkaraUseTextExtraction(false);
-        setPerkaraGeminiModel('gemini-flash-latest');
 
         const currentDraft = perkaraDraftByForm[formKey];
         const draftSubject = currentDraft && currentDraft[PANITIA_JSON_KEYS.DOC] && currentDraft[PANITIA_JSON_KEYS.DOC][PANITIA_DOC_KEYS.SUBJECT];
@@ -10130,7 +10106,6 @@
         dispatch({ type: 'CLOSE_PERKARA_MODAL' });
         setSelectedUploadFile(null);
         setPerkaraUseTextExtraction(false);
-        setPerkaraGeminiModel('gemini-flash-latest');
       };
 
       const updateDraftAtPath = (formKey, path, nextValue) => {
@@ -10339,7 +10314,6 @@
               fileId: sourceMeta.fileId,
               perkaraItems,
               useTextExtraction: !!perkaraUseTextExtraction,
-              modelName: perkaraGeminiModel,
             }),
           ],
           (res) => {
@@ -10357,7 +10331,7 @@
             }
             const processingMeta = payload.processing || {};
             const modeLabel = processingMeta.mode === 'text_extraction' ? 'text extraction' : 'dokumen asal';
-            const modelLabel = processingMeta.modelName || perkaraGeminiModel;
+            const modelLabel = processingMeta.modelName || 'Model AI Berpusat';
             setPerkaraStatus(formKey, `Berjaya memproses fail (${modeLabel}) menggunakan ${modelLabel}.`);
 
             // Auto-save JSON with full AI output data immediately
@@ -11322,9 +11296,6 @@
               isPerkaraAiProcessing=${isPerkaraAiProcessing}
               perkaraUseTextExtraction=${perkaraUseTextExtraction}
               setPerkaraUseTextExtraction=${setPerkaraUseTextExtraction}
-              perkaraGeminiModel=${perkaraGeminiModel}
-              setPerkaraGeminiModel=${setPerkaraGeminiModel}
-              perkaraGeminiModelOptions=${perkaraGeminiModelOptions}
               languageOptions=${languageOptions}
               perkaraSourceInputRef=${perkaraSourceInputRef}
               mergeJsonInputRef=${mergeJsonInputRef}

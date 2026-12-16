@@ -29,12 +29,6 @@ var PANITIA_EXTRACT_TEXT_MAX_CHARS = 180000;
 var PANITIA_MAX_INLINE_FILE_BYTES = 18 * 1024 * 1024;
 var PANITIA_GEMINI_MAX_OUTPUT_TOKENS = 65536;
 
-var PANITIA_ALLOWED_GEMINI_MODELS = {
-  'gemini-flash-lite-latest': true,
-  'gemini-flash-latest': true,
-  'gemini-pro-latest': true,
-};
-
 var PANITIA_SOURCE_MIME_GROUP = {
   PDF: {
     'application/pdf': true,
@@ -350,11 +344,12 @@ function panitiaFinalizeExtractedText_(text) {
 }
 
 function panitiaNormalizeGeminiModelName_(modelName) {
-  var clean = panitiaNormalizeText_(modelName).toLowerCase();
-  if (!clean || !PANITIA_ALLOWED_GEMINI_MODELS[clean]) {
-    return 'gemini-flash-lite-latest';
+  if (typeof getConfiguredGeminiModelByRole_ === 'function') {
+    var configured = getConfiguredGeminiModelByRole_('modelPanitiaDskp');
+    if (configured) return configured;
   }
-  return clean;
+  var clean = panitiaNormalizeText_(modelName).replace(/^models\//i, '');
+  return clean || 'gemini-flash-latest';
 }
 
 function panitiaExtractGeminiJsonFromHttpBody_(responseBody, modelName) {
@@ -419,60 +414,46 @@ function panitiaExtractGeminiJsonFromHttpBody_(responseBody, modelName) {
 }
 
 function panitiaCallGeminiByTextAsOwner_(promptText, modelName) {
-  var apiKey = getApiKey();
   var cleanModel = panitiaNormalizeGeminiModelName_(modelName);
-
   var finalPrompt = String(promptText || '');
-  try {
-    if (typeof getAdditionalAiPromptByFunction === 'function') {
-      var additionalPrompt = getAdditionalAiPromptByFunction('PANITIA_PROCESS_PERKARA_JSON');
-      if (additionalPrompt && String(additionalPrompt).trim()) {
-        finalPrompt += '\n\nIni maklumat tambahan untuk tugasan anda:\n' + String(additionalPrompt).trim();
-      }
-    }
-  } catch (promptErr) {}
 
-  var url =
-    'https://generativelanguage.googleapis.com/v1beta/models/' +
-    encodeURIComponent(cleanModel) +
-    ':streamGenerateContent?key=' +
-    encodeURIComponent(apiKey);
-
-  var response = UrlFetchApp.fetch(url, {
-    method: 'post',
-    contentType: 'application/json',
-    muteHttpExceptions: true,
-    payload: JSON.stringify({
-      contents: [
-        {
-          role: 'user',
-          parts: [{ text: finalPrompt }],
-        },
-      ],
-      generationConfig: {
+  var httpResult = callGeminiHttpWithRetry_({
+    modelName: cleanModel,
+    endpointSuffix: ':streamGenerateContent',
+    maxAttempts: 4,
+    payloadBuilder: function (includeThinking) {
+      var genCfg = {
         responseMimeType: 'application/json',
         maxOutputTokens: PANITIA_GEMINI_MAX_OUTPUT_TOKENS,
-        thinkingConfig: {
+      };
+      if (includeThinking) {
+        genCfg.thinkingConfig = {
           thinkingLevel: 'HIGH',
-        },
-      },
-    }),
+        };
+      }
+      return {
+        contents: [
+          {
+            role: 'user',
+            parts: [{ text: finalPrompt }],
+          },
+        ],
+        generationConfig: genCfg,
+      };
+    },
   });
 
-  var status = Number(response.getResponseCode());
-  var responseBody = response.getContentText() || '';
-  if (status !== 200) {
+  if (!httpResult.ok) {
     return {
       success: false,
-      message: 'Gemini Error (' + status + ') model ' + cleanModel + ': ' + responseBody,
+      message: httpResult.message || 'Gemini Error (' + httpResult.code + ') model ' + cleanModel,
     };
   }
 
-  return panitiaExtractGeminiJsonFromHttpBody_(responseBody, cleanModel);
+  return panitiaExtractGeminiJsonFromHttpBody_(httpResult.body, cleanModel);
 }
 
 function panitiaCallGeminiBySourceBlobAsOwner_(sourceBlob, sourceName, promptText, modelName) {
-  var apiKey = getApiKey();
   var cleanModel = panitiaNormalizeGeminiModelName_(modelName);
   var blob = sourceBlob;
   var bytes = blob ? blob.getBytes() : null;
@@ -495,64 +476,53 @@ function panitiaCallGeminiBySourceBlobAsOwner_(sourceBlob, sourceName, promptTex
     finalPrompt += '\n\n[MAKLUMAT FAIL TERLAMPIR]\nNama fail: ' + String(sourceName);
   }
 
-  try {
-    if (typeof getAdditionalAiPromptByFunction === 'function') {
-      var additionalPrompt = getAdditionalAiPromptByFunction('PANITIA_PROCESS_PERKARA_JSON');
-      if (additionalPrompt && String(additionalPrompt).trim()) {
-        finalPrompt += '\n\nIni maklumat tambahan untuk tugasan anda:\n' + String(additionalPrompt).trim();
+  var encodedData = Utilities.base64Encode(bytes);
+  var blobMimeType = blob.getContentType() || 'application/octet-stream';
+
+  var httpResult = callGeminiHttpWithRetry_({
+    modelName: cleanModel,
+    endpointSuffix: ':streamGenerateContent',
+    maxAttempts: 4,
+    payloadBuilder: function (includeThinking) {
+      var genCfg = {
+        responseMimeType: 'application/json',
+        maxOutputTokens: PANITIA_GEMINI_MAX_OUTPUT_TOKENS,
+      };
+      if (includeThinking) {
+        genCfg.thinkingConfig = {
+          thinkingLevel: 'HIGH',
+        };
       }
-    }
-  } catch (promptErr) {}
-
-  var url =
-    'https://generativelanguage.googleapis.com/v1beta/models/' +
-    encodeURIComponent(cleanModel) +
-    ':streamGenerateContent?key=' +
-    encodeURIComponent(apiKey);
-
-  var requestPayload = {
-    contents: [
-      {
-        role: 'user',
-        parts: [
+      return {
+        contents: [
           {
-            text: finalPrompt,
-          },
-          {
-            inline_data: {
-              mime_type: blob.getContentType() || 'application/octet-stream',
-              data: Utilities.base64Encode(bytes),
-            },
+            role: 'user',
+            parts: [
+              {
+                text: finalPrompt,
+              },
+              {
+                inline_data: {
+                  mime_type: blobMimeType,
+                  data: encodedData,
+                },
+              },
+            ],
           },
         ],
-      },
-    ],
-    generationConfig: {
-      responseMimeType: 'application/json',
-      maxOutputTokens: PANITIA_GEMINI_MAX_OUTPUT_TOKENS,
-      thinkingConfig: {
-        thinkingLevel: 'HIGH',
-      },
+        generationConfig: genCfg,
+      };
     },
-  };
-
-  var response = UrlFetchApp.fetch(url, {
-    method: 'post',
-    contentType: 'application/json',
-    muteHttpExceptions: true,
-    payload: JSON.stringify(requestPayload),
   });
 
-  var status = Number(response.getResponseCode());
-  var responseBody = response.getContentText() || '';
-  if (status !== 200) {
+  if (!httpResult.ok) {
     return {
       success: false,
-      message: 'Gemini Error (' + status + ') model ' + cleanModel + ': ' + responseBody,
+      message: httpResult.message || 'Gemini Error (' + httpResult.code + ') model ' + cleanModel,
     };
   }
 
-  return panitiaExtractGeminiJsonFromHttpBody_(responseBody, cleanModel);
+  return panitiaExtractGeminiJsonFromHttpBody_(httpResult.body, cleanModel);
 }
 
 function panitiaCallGeminiBySourceFileAsOwner_(sourceFile, promptText, modelName) {
@@ -1458,6 +1428,23 @@ function panitiaBuildExtractionPrompt_(subject, formKey, sourceFileName, perkara
       return item.replace(/^- /, '');
     })
     .join('|');
+  var arasKelas = panitiaGetArasKelas_();
+  var firstPerkara = perkaraItemsForPrompt.split('|')[0] || 'Tajuk';
+  var secondPerkara = perkaraItemsForPrompt.split('|')[1] || 'Perkara Kedua';
+
+  if (typeof renderAiGesaan_ === 'function') {
+    return renderAiGesaan_('PANITIA_PROCESS_PERKARA_JSON', {
+      subject: subject,
+      arasKelas: arasKelas,
+      arasKelasLower: arasKelas.toLowerCase(),
+      formKey: formKey,
+      sourceFileName: sourceFileName,
+      inputModeText: inputModeText,
+      injectedItems: injectedItems.join('\n'),
+      firstPerkara: firstPerkara,
+      secondPerkara: secondPerkara,
+    });
+  }
 
   return [
     '[PERANAN DAN OBJEKTIF]',

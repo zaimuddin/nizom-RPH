@@ -733,9 +733,11 @@ function buildEffectiveScheduleLookup_(rawSchedules, targetWeek) {
 
     if (typeof dayIdx !== 'undefined' && dayIdx >= 0 && dayIdx <= 6) {
       groups[key].slots[dayIdx].push({
+        id: String(row[0] || '').trim(),
         subject: String(row[6] || ''),
         className: String(row[7] || ''),
         time: String(row[8] || ''),
+        id_set_waktu: normalizeIdSetWaktu_(row[10]),
       });
     }
   });
@@ -801,10 +803,10 @@ function canVerifyPantauUser_(userInfo) {
 // ============================================================================
 // MODUL PEMANTAUAN: SCRIPT CACHE & SCRIPT PROPERTIES MANAGER (TERPISAH MENGIKUT SESI)
 // ============================================================================
-var PANTAU_MANIFEST_PROP_KEY = 'PANTAU_MANIFEST_V3';
-var PANTAU_CARDS_KEY_PREFIX = 'PANTAU_CRD_V3_';
+var PANTAU_MANIFEST_PROP_KEY = 'PANTAU_MANIFEST_V4';
+var PANTAU_CARDS_KEY_PREFIX = 'PANTAU_CRD_V4_';
 var PANTAU_STATS_KEY_PREFIX = 'PANTAU_STS_V6_';
-var PANTAU_FULL_KEY_PREFIX = 'PANTAU_FUL_V3_';
+var PANTAU_FULL_KEY_PREFIX = 'PANTAU_FUL_V4_';
 var PANTAU_CACHE_TTL_SECONDS = 21600; // 6 jam (maksimum GAS)
 var PANTAU_CARDS_CHUNK_SIZE = 750;     // Bilangan kad per chunk (selamat bawah had 100KB)
 var PANTAU_FULL_BATCH_SIZE = 500;      // Bilangan teks RPH penuh per batch
@@ -2257,10 +2259,12 @@ function buildPemantauanCardsAsOwner_(weekValue, clientVersion, needWeeksData, c
 
       cardEntries.push({
         id: r[0],
+        id_jadual: String(r[1] || '').trim(),
         teacherEmail: tEmail,
         date: formatDateYMD(rDate),
         subject: r[4],
         className: r[5],
+        masa: String(r[6] || '').trim(),
         language: r[7],
         status: 'SELESAI',
         verified: isVerified,
@@ -2389,6 +2393,8 @@ function buildPemantauanFullContentAsOwner_(weekValue, batchIdx, sesi) {
       parsedContent = [{ key: 'Ralat', content: 'Ralat parsing markdown.' }];
     }
     fullEntriesMap[rphId] = {
+      id_jadual: String(r[1] || '').trim(),
+      masa: String(r[6] || '').trim(),
       content: parsedContent,
       penangguhan: r[9] || '',
       catatan: r[10] || ''
@@ -2433,6 +2439,8 @@ function getPemantauanRphDetailAsOwner_(rphId, weekValue, sesi) {
           return {
             success: true,
             rphId: cleanId,
+            id_jadual: entry.id_jadual || '',
+            masa: entry.masa || '',
             content: entry.content,
             penangguhan: entry.penangguhan || '',
             catatan: entry.catatan || '',
@@ -2464,6 +2472,8 @@ function getPemantauanRphDetailAsOwner_(rphId, weekValue, sesi) {
           return {
             success: true,
             rphId: cleanId,
+            id_jadual: String(rowDirect[1] || '').trim(),
+            masa: String(rowDirect[6] || '').trim(),
             content: parsedDirect,
             penangguhan: rowDirect[9] || '',
             catatan: rowDirect[10] || '',
@@ -2494,6 +2504,8 @@ function getPemantauanRphDetailAsOwner_(rphId, weekValue, sesi) {
       return {
         success: true,
         rphId: cleanId,
+        id_jadual: String(r[1] || '').trim(),
+        masa: String(r[6] || '').trim(),
         content: parsedContent,
         penangguhan: r[9] || '',
         catatan: r[10] || '',
@@ -2583,10 +2595,12 @@ function buildPemantauanDataAsOwner_(weekValue, needWeeksData, clientWeeksCount,
 
       rphEntries.push({
         id: r[0],
+        id_jadual: String(r[1] || '').trim(),
         teacherEmail: r[2],
         date: formatDateYMD(rDate),
         subject: r[4],
         className: r[5],
+        masa: String(r[6] || '').trim(),
         language: r[7],
         status: 'SELESAI',
         verified: isVerified,

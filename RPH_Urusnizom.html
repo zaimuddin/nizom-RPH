@@ -117,6 +117,7 @@
 
   <?!= include('SharedModuleMenu'); ?>
   <?!= include('SharedSandaranSesi'); ?>
+  <?!= include('SharedWaktuPdp'); ?>
 
   <script type="module">
     if (!window.React || !window.ReactDOM || !window.htm) {
@@ -462,6 +463,7 @@
         MoreVertical: () => html`<svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="5.5" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="12" cy="18.5" r="2" /></svg>`,
         Copy: () => html`<svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" /></svg>`,
         Database: () => html`<svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4" /></svg>`,
+        Clock: () => html`<svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>`,
       };
 
       // --- HEADER APLIKASI ---
@@ -561,7 +563,7 @@
                     `}
                   </div>
                   <p className=${`text-[11px] mt-0.5 truncate ${activeGroup === 'session' ? 'text-slate-300' : 'text-slate-500'}`}>
-                    Sesi & tetapan tahunan, takwim cuti, guru sesi, kelas, diagnostik serta sandaran & pemulihan
+                    Sesi & tetapan tahunan, takwim cuti, guru sesi, kelas, waktu PdP, diagnostik serta sandaran
                   </p>
                 </div>
               </div>
@@ -884,6 +886,13 @@
             iconCls: 'text-sky-600',
           },
           {
+            key: 'waktuPdp',
+            label: 'Waktu PdP',
+            icon: Icons.Clock,
+            activeCls: 'bg-indigo-50 text-indigo-800 border-indigo-500 shadow-sm urusnizom-subtab-indigo',
+            iconCls: 'text-indigo-600',
+          },
+          {
             key: 'sessionDiagnostics',
             label: 'Diagnostik Sesi',
             icon: Icons.Cog,
@@ -1051,7 +1060,7 @@
                 </div>
               `}
 
-              <!-- Baris Bawah: 4 Sub-Tab Berwarna -->
+              <!-- Baris Bawah: Sub-Tab Berwarna -->
               <div className="urusnizom-session-subtabs px-3 sm:px-4 py-2 flex flex-wrap gap-2">
                 ${subTabs.map(st => {
                   const isActive = sessionSubTab === st.key;
@@ -3671,6 +3680,983 @@
         `;
       }
 
+      // --- PANEL WAKTU PdP (AKSEN INDIGO) ---
+      const WAKTU_PICKER_HOURS = [
+        { h24: 5, label: '5 AM' },
+        { h24: 6, label: '6 AM' },
+        { h24: 7, label: '7 AM' },
+        { h24: 8, label: '8 AM' },
+        { h24: 9, label: '9 AM' },
+        { h24: 10, label: '10 AM' },
+        { h24: 11, label: '11 AM' },
+        { h24: 12, label: '12 PM' },
+        { h24: 13, label: '1 PM' },
+        { h24: 14, label: '2 PM' },
+        { h24: 15, label: '3 PM' },
+        { h24: 16, label: '4 PM' },
+        { h24: 17, label: '5 PM' },
+        { h24: 18, label: '6 PM' },
+        { h24: 19, label: '7 PM' },
+      ];
+      const WAKTU_FIVE_MINS = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55];
+      const WAKTU_ALL_MINS = Array.from({ length: 60 }, (_, idx) => idx);
+
+      function WaktuStartPicker({ value, onChange, disabled = false, hasError = false }) {
+        const [isOpen, setIsOpen] = useState(false);
+        const [fineMode, setFineMode] = useState(false);
+        const wrapperRef = useRef(null);
+        const wp = window.nRphWaktuPdp;
+
+        const currentMin = wp ? wp.parseTimeToMinutes(value) : null;
+        const formatted = currentMin !== null && wp ? wp.formatMinutes12h(currentMin) : null;
+        const selectedH24 = currentMin !== null ? Math.floor(currentMin / 60) : 7;
+        const selectedM = currentMin !== null ? (currentMin % 60) : 0;
+
+        useEffect(() => {
+          if (!isOpen) return;
+          const handleOutside = (e) => {
+            if (wrapperRef.current && !wrapperRef.current.contains(e.target)) {
+              setIsOpen(false);
+            }
+          };
+          const handleEsc = (e) => {
+            if (e.key === 'Escape') setIsOpen(false);
+          };
+          document.addEventListener('mousedown', handleOutside);
+          document.addEventListener('keydown', handleEsc);
+          return () => {
+            document.removeEventListener('mousedown', handleOutside);
+            document.removeEventListener('keydown', handleEsc);
+          };
+        }, [isOpen]);
+
+        const applyHour = (h24) => {
+          if (!wp) return;
+          const nextMin = h24 === 19 ? 0 : selectedM;
+          onChange(wp.minutesToHHMM(h24 * 60 + nextMin));
+          if (h24 === 19) setIsOpen(false);
+        };
+
+        const applyMinute = (mVal) => {
+          if (!wp) return;
+          const targetH = selectedH24 >= 5 && selectedH24 <= 19 ? selectedH24 : 7;
+          const finalH = targetH === 19 && mVal > 0 ? 18 : targetH;
+          onChange(wp.minutesToHHMM(finalH * 60 + mVal));
+          setIsOpen(false);
+        };
+
+        return html`
+          <div className="relative" ref=${wrapperRef}>
+            <button
+              type="button"
+              disabled=${disabled}
+              onClick=${() => !disabled && setIsOpen(v => !v)}
+              className=${`waktu-pdp-trigger w-full h-9 px-2.5 rounded-xl border text-xs font-bold flex items-center justify-between gap-2 transition-all ${
+                hasError
+                  ? 'border-rose-400 bg-rose-50/70 text-rose-800 ring-1 ring-rose-300'
+                  : (formatted
+                      ? 'border-indigo-200 bg-white text-slate-800 hover:border-indigo-400 shadow-xs'
+                      : 'border-slate-200 bg-slate-50/80 text-slate-400 hover:border-slate-300 hover:bg-white')
+              } ${disabled ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'}`}
+            >
+              <span className="inline-flex items-center gap-1.5 truncate">
+                <span className=${formatted ? 'text-indigo-600' : 'text-slate-400'}><${Icons.Clock} /></span>
+                <span>${formatted ? formatted.full : 'Pilih waktu'}</span>
+              </span>
+              <span className="text-slate-400 shrink-0"><${Icons.ChevronDown} /></span>
+            </button>
+
+            ${isOpen && html`
+              <div className="waktu-pdp-popover absolute left-0 mt-1.5 w-72 sm:w-80 bg-white rounded-2xl border border-slate-200 shadow-2xl p-3 z-50 animate-fade-in">
+                <div className="flex items-center justify-between gap-2 pb-2 mb-2.5 border-b border-slate-100">
+                  <div className="text-[11px] font-extrabold text-slate-700 uppercase tracking-wider">
+                    Waktu Bermula (5 AM – 7 PM)
+                  </div>
+                  <button
+                    type="button"
+                    onClick=${() => setFineMode(v => !v)}
+                    className="text-[11px] font-bold text-indigo-600 hover:text-indigo-800 hover:underline"
+                  >
+                    ${fineMode ? 'Gandaan 5 min' : 'Ketepatan 1 min'}
+                  </button>
+                </div>
+
+                <div className="mb-2.5">
+                  <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">1. Pilih Jam</div>
+                  <div className="grid grid-cols-5 gap-1">
+                    ${WAKTU_PICKER_HOURS.map(hr => {
+                      const isSel = currentMin !== null && selectedH24 === hr.h24;
+                      const isPM = hr.h24 >= 12;
+                      return html`
+                        <button
+                          key=${hr.h24}
+                          type="button"
+                          onClick=${() => applyHour(hr.h24)}
+                          className=${`py-1.5 px-1 rounded-lg text-[11px] font-bold border transition-all ${
+                            isSel
+                              ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
+                              : (isPM
+                                  ? 'bg-amber-50/60 hover:bg-indigo-50 text-slate-700 border-slate-200 hover:border-indigo-300'
+                                  : 'bg-slate-50 hover:bg-indigo-50 text-slate-700 border-slate-200 hover:border-indigo-300')
+                          }`}
+                        >
+                          ${hr.label}
+                        </button>
+                      `;
+                    })}
+                  </div>
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between mb-1.5">
+                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">2. Pilih Minit</span>
+                    ${selectedH24 === 19 && html`
+                      <span className="text-[10px] font-semibold text-amber-600">Had 7:00 PM</span>
+                    `}
+                  </div>
+                  ${!fineMode ? html`
+                    <div className="grid grid-cols-6 gap-1">
+                      ${WAKTU_FIVE_MINS.map(m => {
+                        const minStr = (m < 10 ? '0' : '') + m;
+                        const isSel = currentMin !== null && selectedM === m;
+                        const disabledMin = selectedH24 === 19 && m > 0;
+                        return html`
+                          <button
+                            key=${m}
+                            type="button"
+                            disabled=${disabledMin}
+                            onClick=${() => applyMinute(m)}
+                            className=${`py-1.5 rounded-lg text-[11px] font-bold border transition-all ${
+                              isSel
+                                ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
+                                : 'bg-white hover:bg-indigo-50 text-slate-700 border-slate-200 hover:border-indigo-300'
+                            } ${disabledMin ? 'opacity-35 cursor-not-allowed' : ''}`}
+                          >
+                            :${minStr}
+                          </button>
+                        `;
+                      })}
+                    </div>
+                  ` : html`
+                    <div className="grid grid-cols-10 gap-1 max-h-40 overflow-y-auto p-0.5">
+                      ${WAKTU_ALL_MINS.map(m => {
+                        const minStr = (m < 10 ? '0' : '') + m;
+                        const isSel = currentMin !== null && selectedM === m;
+                        const disabledMin = selectedH24 === 19 && m > 0;
+                        return html`
+                          <button
+                            key=${m}
+                            type="button"
+                            disabled=${disabledMin}
+                            onClick=${() => applyMinute(m)}
+                            className=${`py-1 rounded text-[10px] font-bold border transition-all ${
+                              isSel
+                                ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
+                                : 'bg-white hover:bg-indigo-50 text-slate-700 border-slate-200'
+                            } ${disabledMin ? 'opacity-35 cursor-not-allowed' : ''}`}
+                          >
+                            ${minStr}
+                          </button>
+                        `;
+                      })}
+                    </div>
+                  `}
+                </div>
+
+                ${currentMin !== null && html`
+                  <div className="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between">
+                    <span className="text-[11px] font-semibold text-slate-500">
+                      Dipilih: <strong className="text-indigo-700">${formatted ? formatted.full : ''}</strong>
+                    </span>
+                    <button
+                      type="button"
+                      onClick=${() => { onChange(''); setIsOpen(false); }}
+                      className="text-[11px] font-bold text-rose-600 hover:text-rose-700 px-2 py-0.5 rounded hover:bg-rose-50"
+                    >
+                      Kosongkan
+                    </button>
+                  </div>
+                `}
+              </div>
+            `}
+          </div>
+        `;
+      }
+
+      function TempohDropdown({ value, onChange, disabled = false, hasError = false }) {
+        const [isOpen, setIsOpen] = useState(false);
+        const wrapperRef = useRef(null);
+        const wp = window.nRphWaktuPdp;
+        const durations = wp ? wp.WAKTU_PDP_DURATIONS : [20, 25, 30, 35, 40, 45];
+        const numVal = value !== '' && value !== null && value !== undefined ? Number(value) : null;
+
+        useEffect(() => {
+          if (!isOpen) return;
+          const handleOutside = (e) => {
+            if (wrapperRef.current && !wrapperRef.current.contains(e.target)) {
+              setIsOpen(false);
+            }
+          };
+          const handleEsc = (e) => {
+            if (e.key === 'Escape') setIsOpen(false);
+          };
+          document.addEventListener('mousedown', handleOutside);
+          document.addEventListener('keydown', handleEsc);
+          return () => {
+            document.removeEventListener('mousedown', handleOutside);
+            document.removeEventListener('keydown', handleEsc);
+          };
+        }, [isOpen]);
+
+        return html`
+          <div className="relative" ref=${wrapperRef}>
+            <button
+              type="button"
+              disabled=${disabled}
+              onClick=${() => !disabled && setIsOpen(v => !v)}
+              className=${`waktu-pdp-trigger w-full h-9 px-2.5 rounded-xl border text-xs font-bold flex items-center justify-between gap-2 transition-all ${
+                hasError
+                  ? 'border-rose-400 bg-rose-50/70 text-rose-800 ring-1 ring-rose-300'
+                  : (numVal
+                      ? 'border-indigo-200 bg-white text-slate-800 hover:border-indigo-400 shadow-xs'
+                      : 'border-slate-200 bg-slate-50/80 text-slate-400 hover:border-slate-300 hover:bg-white')
+              } ${disabled ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'}`}
+            >
+              <span className="truncate">${numVal ? `${numVal} minit` : 'Tempoh'}</span>
+              <span className="text-slate-400 shrink-0"><${Icons.ChevronDown} /></span>
+            </button>
+
+            ${isOpen && html`
+              <div className="waktu-pdp-popover absolute left-0 mt-1.5 w-52 bg-white rounded-2xl border border-slate-200 shadow-2xl p-2.5 z-50 animate-fade-in">
+                <div className="text-[10px] font-extrabold text-slate-500 uppercase tracking-wider mb-2 px-1">
+                  Pilih Tempoh Slot
+                </div>
+                <div className="grid grid-cols-3 gap-1.5">
+                  ${durations.map(dur => {
+                    const isSel = numVal === dur;
+                    return html`
+                      <button
+                        key=${dur}
+                        type="button"
+                        onClick=${() => { onChange(dur); setIsOpen(false); }}
+                        className=${`py-2 px-1 rounded-xl text-xs font-extrabold border transition-all active:scale-95 ${
+                          isSel
+                            ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
+                            : 'bg-slate-50 hover:bg-indigo-50 text-slate-700 border-slate-200 hover:border-indigo-300'
+                        }`}
+                      >
+                        ${dur}m
+                      </button>
+                    `;
+                  })}
+                </div>
+                ${numVal !== null && html`
+                  <div className="mt-2 pt-1.5 border-t border-slate-100 flex justify-end">
+                    <button
+                      type="button"
+                      onClick=${() => { onChange(''); setIsOpen(false); }}
+                      className="text-[11px] font-bold text-rose-600 hover:text-rose-700 px-2 py-0.5 rounded hover:bg-rose-50"
+                    >
+                      Kosongkan
+                    </button>
+                  </div>
+                `}
+              </div>
+            `}
+          </div>
+        `;
+      }
+
+      const serializeWaktuPdpSets = (sets) => JSON.stringify(
+        (sets || []).map(s => {
+          const cleanSlot = {};
+          for (let n = 1; n <= 20; n++) {
+            const sl = s && s.slot ? s.slot[String(n)] : null;
+            if (sl && (sl.mula || sl.tempoh)) {
+              cleanSlot[String(n)] = {
+                mula: String(sl.mula || '').trim(),
+                tempoh: sl.tempoh ? Number(sl.tempoh) : '',
+              };
+            }
+          }
+          return {
+            id: String((s && s.id) || '').trim(),
+            nama: String((s && s.nama) || '').trim(),
+            slot: cleanSlot,
+          };
+        }),
+      );
+
+      let waktuClientCounter = 1;
+      const makeWaktuClientKey = () => `wk_${Date.now()}_${waktuClientCounter++}`;
+
+      const normalizeWaktuSetsForState = (rawList) =>
+        (Array.isArray(rawList) ? rawList : []).map(item => ({
+          clientKey: makeWaktuClientKey(),
+          id: String((item && item.id) || '').trim(),
+          nama: String((item && item.nama) || '').trim(),
+          slot: item && item.slot && typeof item.slot === 'object' ? JSON.parse(JSON.stringify(item.slot)) : {},
+        }));
+
+      const waktuPdpInitialState = {
+        loading: true,
+        saving: false,
+        loadedSesi: '',
+        sets: [],
+        savedSignature: '[]',
+        activeIdx: 0,
+        importableSessions: [],
+      };
+
+      function waktuPdpPanelReducer(state, action) {
+        switch (action.type) {
+          case 'LOAD_START':
+            return { ...state, loading: true };
+          case 'LOAD_SUCCESS': {
+            const d = action.payload || {};
+            const normSets = normalizeWaktuSetsForState(d.waktu_pdp);
+            return {
+              ...state,
+              loading: false,
+              saving: false,
+              loadedSesi: d.sesi || '',
+              sets: normSets,
+              savedSignature: serializeWaktuPdpSets(normSets),
+              activeIdx: 0,
+              importableSessions: Array.isArray(d.importableSessions) ? d.importableSessions : [],
+            };
+          }
+          case 'LOAD_ERROR':
+            return { ...state, loading: false };
+          case 'SELECT_SET':
+            return { ...state, activeIdx: Math.max(0, Math.min(action.payload, Math.max(0, state.sets.length - 1))) };
+          case 'ADD_SET': {
+            const nextNum = state.sets.length + 1;
+            const newSet = {
+              clientKey: makeWaktuClientKey(),
+              id: '',
+              nama: (action.payload && action.payload.nama) || (state.sets.length === 0 ? 'Waktu Biasa' : `Set Waktu ${nextNum}`),
+              slot: (action.payload && action.payload.slot) || {},
+            };
+            const nextSets = [...state.sets, newSet];
+            return { ...state, sets: nextSets, activeIdx: nextSets.length - 1 };
+          }
+          case 'DUPLICATE_SET': {
+            const src = state.sets[state.activeIdx];
+            if (!src) return state;
+            const copySet = {
+              clientKey: makeWaktuClientKey(),
+              id: '',
+              nama: `${src.nama || 'Set Waktu'} (Salinan)`,
+              slot: JSON.parse(JSON.stringify(src.slot || {})),
+            };
+            const nextSets = [...state.sets, copySet];
+            return { ...state, sets: nextSets, activeIdx: nextSets.length - 1 };
+          }
+          case 'IMPORT_SETS': {
+            const incoming = Array.isArray(action.payload) ? action.payload : [];
+            if (incoming.length === 0) return state;
+            const cloned = incoming.map(item => ({
+              clientKey: makeWaktuClientKey(),
+              id: '',
+              nama: String((item && item.nama) || 'Set Import').trim(),
+              slot: item && item.slot && typeof item.slot === 'object' ? JSON.parse(JSON.stringify(item.slot)) : {},
+            }));
+            const nextSets = [...state.sets, ...cloned];
+            return { ...state, sets: nextSets, activeIdx: state.sets.length };
+          }
+          case 'REMOVE_SET': {
+            const idx = action.payload;
+            const nextSets = state.sets.filter((_, i) => i !== idx);
+            const nextIdx = nextSets.length === 0 ? 0 : Math.min(state.activeIdx, nextSets.length - 1);
+            return { ...state, sets: nextSets, activeIdx: nextIdx };
+          }
+          case 'UPDATE_SET_NAME': {
+            const { index, nama } = action.payload;
+            const nextSets = state.sets.map((s, i) => (i === index ? { ...s, nama } : s));
+            return { ...state, sets: nextSets };
+          }
+          case 'UPDATE_SLOT': {
+            const { setIndex, slotNum, patch } = action.payload;
+            const key = String(slotNum);
+            const nextSets = state.sets.map((s, i) => {
+              if (i !== setIndex) return s;
+              const prevSlotMap = s.slot || {};
+              const prevEntry = prevSlotMap[key] || {};
+              const nextEntry = { ...prevEntry, ...patch };
+              const nextSlotMap = { ...prevSlotMap };
+              if (!nextEntry.mula && !nextEntry.tempoh) {
+                delete nextSlotMap[key];
+              } else {
+                nextSlotMap[key] = nextEntry;
+              }
+              return { ...s, slot: nextSlotMap };
+            });
+            return { ...state, sets: nextSets };
+          }
+          case 'CLEAR_SLOT': {
+            const { setIndex, slotNum } = action.payload;
+            const key = String(slotNum);
+            const nextSets = state.sets.map((s, i) => {
+              if (i !== setIndex) return s;
+              const nextSlotMap = { ...(s.slot || {}) };
+              delete nextSlotMap[key];
+              return { ...s, slot: nextSlotMap };
+            });
+            return { ...state, sets: nextSets };
+          }
+          case 'SET_SAVING':
+            return { ...state, saving: Boolean(action.payload) };
+          case 'SAVE_SUCCESS': {
+            const savedList = normalizeWaktuSetsForState(action.payload);
+            return {
+              ...state,
+              saving: false,
+              sets: savedList,
+              savedSignature: serializeWaktuPdpSets(savedList),
+              activeIdx: savedList.length === 0 ? 0 : Math.min(state.activeIdx, savedList.length - 1),
+            };
+          }
+          case 'SAVE_ERROR':
+            return { ...state, saving: false };
+          default:
+            return state;
+        }
+      }
+
+      function SessionWaktuPdpPanel({ selectedAdminSesi, isArchived, onSaved }) {
+        const [state, dispatch] = useReducer(waktuPdpPanelReducer, waktuPdpInitialState);
+        const [showImportMenu, setShowImportMenu] = useState(false);
+        const importMenuRef = useRef(null);
+        const wp = window.nRphWaktuPdp;
+
+        const loadWaktuPdp = useCallback(async (targetSesi) => {
+          if (!targetSesi) return;
+          dispatch({ type: 'LOAD_START' });
+          try {
+            const res = await callOwnerRelay('GET_WAKTU_PDP_SESI', { sesi: targetSesi });
+            const d = (res && res.data) || {};
+            dispatch({
+              type: 'LOAD_SUCCESS',
+              payload: {
+                sesi: d.sesi || targetSesi,
+                waktu_pdp: Array.isArray(d.waktu_pdp) ? d.waktu_pdp : [],
+                importableSessions: Array.isArray(d.importableSessions) ? d.importableSessions : [],
+              },
+            });
+          } catch (err) {
+            dispatch({ type: 'LOAD_ERROR' });
+            showErrorAlert('Gagal Memuatkan Waktu PdP', (err && err.message) || 'Ralat memuatkan tetapan Waktu PdP.');
+          }
+        }, []);
+
+        useEffect(() => {
+          if (selectedAdminSesi && state.loadedSesi !== selectedAdminSesi) {
+            loadWaktuPdp(selectedAdminSesi);
+          }
+        }, [selectedAdminSesi, state.loadedSesi, loadWaktuPdp]);
+
+        useEffect(() => {
+          if (!showImportMenu) return;
+          const handleOutside = (e) => {
+            if (importMenuRef.current && !importMenuRef.current.contains(e.target)) {
+              setShowImportMenu(false);
+            }
+          };
+          document.addEventListener('mousedown', handleOutside);
+          return () => document.removeEventListener('mousedown', handleOutside);
+        }, [showImportMenu]);
+
+        const { loading, saving, sets, savedSignature, activeIdx, importableSessions } = state;
+        const activeSet = sets[activeIdx] || null;
+        const isDirty = serializeWaktuPdpSets(sets) !== savedSignature;
+
+        const setsValidation = useMemo(() => {
+          return sets.map(s => {
+            const res = wp ? wp.validateSetSlots(s.slot) : { valid: true, overlaps: [], overlappingSlotNums: [], gaps: [], invalidSlots: [], invalidSlotNums: [], filledCount: 0, spanText: '' };
+            const hasEmptyName = !String((s && s.nama) || '').trim();
+            return {
+              ...res,
+              hasEmptyName,
+              setValid: !hasEmptyName && res.valid,
+            };
+          });
+        }, [sets]);
+
+        const allSetsValid = useMemo(() => setsValidation.every(v => v.setValid), [setsValidation]);
+        const activeValidation = setsValidation[activeIdx] || null;
+
+        const gapsAfterMap = useMemo(() => {
+          const map = {};
+          if (activeValidation && Array.isArray(activeValidation.gaps)) {
+            activeValidation.gaps.forEach(g => {
+              map[String(g.afterSlot)] = g;
+            });
+          }
+          return map;
+        }, [activeValidation]);
+
+        const handleAutoContinueSlot = (slotNum) => {
+          if (!activeSet || !wp || slotNum >= 20 || isArchived) return;
+          const curSlot = (activeSet.slot && activeSet.slot[String(slotNum)]) || {};
+          const startMin = wp.parseTimeToMinutes(curSlot.mula);
+          const tempoh = Number(curSlot.tempoh);
+          if (startMin === null || !tempoh) return;
+          const nextStartMin = startMin + tempoh;
+          if (nextStartMin > wp.WAKTU_PDP_MAX_START) {
+            Toast.fire({ icon: 'warning', title: 'Waktu seterusnya melebihi had 7:00 PM.' });
+            return;
+          }
+          dispatch({
+            type: 'UPDATE_SLOT',
+            payload: {
+              setIndex: activeIdx,
+              slotNum: slotNum + 1,
+              patch: {
+                mula: wp.minutesToHHMM(nextStartMin),
+                tempoh: tempoh,
+              },
+            },
+          });
+        };
+
+        const handleDeleteCurrentSet = async () => {
+          if (!activeSet || isArchived) return;
+          let usage = { totalSlots: 0, teacherCount: 0, scheduleCount: 0 };
+          if (activeSet.id) {
+            try {
+              showBusyLoading('Menyemak Penggunaan Set', 'Memeriksa rekod JadualGuru bagi sesi ini...');
+              const usageRes = await callOwnerRelay('CHECK_WAKTU_PDP_USAGE', {
+                sesi: selectedAdminSesi,
+                id_set_waktu: activeSet.id,
+              });
+              closeLoadingDialog();
+              if (usageRes && usageRes.data) usage = usageRes.data;
+            } catch (e) {
+              closeLoadingDialog();
+            }
+          }
+
+          const hasUsage = usage.totalSlots > 0;
+          const confirmRes = await Swal.fire({
+            title: `Padam Set "${activeSet.nama || 'Tanpa Nama'}"?`,
+            icon: hasUsage ? 'warning' : 'question',
+            html: hasUsage
+              ? `<div style="text-align:left;font-size:13px;line-height:1.6;">
+                  <div style="padding:10px 12px;border-radius:10px;background:#fef3c7;border:1px solid #fcd34d;color:#92400e;margin-bottom:10px;">
+                    <strong>Amaran Penggunaan Aktif:</strong><br/>
+                    Set ini sedang digunakan oleh <strong>${usage.teacherCount} guru</strong> dalam <strong>${usage.scheduleCount} jadual</strong> (${usage.totalSlots} rekod slot) bagi sesi ${selectedAdminSesi}.
+                  </div>
+                  <p style="color:#475569;">Jika dipadam, jadual dan RPH berkenaan tidak lagi memaparkan julat jam bagi set ini selepas anda menekan butang <strong>Simpan Tetapan</strong>.</p>
+                </div>`
+              : `<div style="text-align:center;font-size:13px;color:#475569;">Set Waktu PdP ini belum digunakan dalam mana-mana jadual sesi ${selectedAdminSesi}. Teruskan pemadaman daripada senarai?</div>`,
+            showCancelButton: true,
+            confirmButtonText: 'Ya, Padam Set',
+            cancelButtonText: 'Batal',
+            confirmButtonColor: '#e11d48',
+            cancelButtonColor: '#64748b',
+            didOpen: (modal) => { if (modal) modal.style.zIndex = '10001'; },
+          });
+
+          if (confirmRes && confirmRes.isConfirmed) {
+            dispatch({ type: 'REMOVE_SET', payload: activeIdx });
+            Toast.fire({ icon: 'info', title: 'Set dikeluarkan. Klik "Simpan Tetapan" untuk muktamadkan.' });
+          }
+        };
+
+        const handleSaveAll = async () => {
+          if (isArchived || saving) return;
+          if (!allSetsValid) {
+            showErrorAlert('Tetapan Tidak Lengkap / Bertindih', 'Sila semak semua set Waktu PdP yang bertanda merah dan pastikan nama set diisi serta tiada pertindihan waktu.');
+            return;
+          }
+
+          dispatch({ type: 'SET_SAVING', payload: true });
+          showBusyLoading('Menyimpan Waktu PdP', `Mengemas kini tetapan Waktu PdP sesi ${selectedAdminSesi}...`);
+
+          try {
+            const cleanPayloadSets = sets.map(s => {
+              const slotOut = {};
+              for (let num = 1; num <= 20; num++) {
+                const entry = s.slot && s.slot[String(num)];
+                if (entry && entry.mula && entry.tempoh) {
+                  slotOut[String(num)] = {
+                    mula: entry.mula,
+                    tempoh: Number(entry.tempoh),
+                  };
+                }
+              }
+              return {
+                id: s.id || '',
+                nama: String(s.nama || '').trim(),
+                slot: slotOut,
+              };
+            });
+
+            const res = await callOwnerRelay('SAVE_WAKTU_PDP_SESI', {
+              sesi: selectedAdminSesi,
+              waktu_pdp: cleanPayloadSets,
+            });
+            closeLoadingDialog();
+            const d = (res && res.data) || {};
+            dispatch({ type: 'SAVE_SUCCESS', payload: d.waktu_pdp || cleanPayloadSets });
+            Toast.fire({ icon: 'success', title: d.message || 'Tetapan Waktu PdP berjaya disimpan.' });
+            if (onSaved) onSaved(d);
+          } catch (err) {
+            closeLoadingDialog();
+            dispatch({ type: 'SAVE_ERROR' });
+            showErrorAlert('Gagal Menyimpan Waktu PdP', (err && err.message) || 'Ralat pelayan semasa menyimpan.');
+          }
+        };
+
+        return html`
+          <div className="urusnizom-waktu-pdp-panel bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-7 animate-fade-in space-y-6">
+            <!-- Header -->
+            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 border-b border-slate-200 pb-4">
+              <div>
+                <div className="flex items-center gap-2.5 flex-wrap">
+                  <h2 className="text-xl font-black text-slate-900">Tetapan Waktu PdP (Sesi ${selectedAdminSesi})</h2>
+                  ${isDirty && html`
+                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-300">
+                      Perubahan Belum Disimpan
+                    </span>
+                  `}
+                </div>
+                <p className="text-xs sm:text-sm text-slate-500 mt-1">
+                  Sediakan satu atau beberapa set waktu PdP (maksimum 20 slot masa sehari, 5:00 AM – 7:00 PM), atau biarkan kosong jika tidak diperlukan bagi sesi ini.
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  disabled=${isArchived || loading || saving}
+                  onClick=${() => dispatch({ type: 'ADD_SET' })}
+                  className="px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-extrabold flex items-center gap-1.5 transition-colors disabled:opacity-45"
+                >
+                  <${Icons.Plus} />
+                  <span>Set Baharu</span>
+                </button>
+
+                ${importableSessions.length > 0 && html`
+                  <div className="relative" ref=${importMenuRef}>
+                    <button
+                      type="button"
+                      disabled=${isArchived || loading || saving}
+                      onClick=${() => setShowImportMenu(v => !v)}
+                      className="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs font-bold flex items-center gap-1.5 transition-colors disabled:opacity-45"
+                    >
+                      <${Icons.Copy} />
+                      <span>Import dari Sesi Lain</span>
+                      <${Icons.ChevronDown} />
+                    </button>
+                    ${showImportMenu && html`
+                      <div className="absolute right-0 mt-1.5 w-64 bg-white rounded-xl border border-slate-200 shadow-xl py-1.5 z-50">
+                        <div className="px-3 py-1 text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">Pilih Sesi Sumber</div>
+                        ${importableSessions.map(src => html`
+                          <button
+                            key=${src.sesi}
+                            type="button"
+                            onClick=${() => {
+                              setShowImportMenu(false);
+                              dispatch({ type: 'IMPORT_SETS', payload: src.sets });
+                              Toast.fire({ icon: 'success', title: `${src.sets.length} set diimport dari Sesi ${src.sesi}. Klik Simpan Tetapan.` });
+                            }}
+                            className="w-full px-3.5 py-2 text-left text-xs font-semibold text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 flex items-center justify-between"
+                          >
+                            <span>Sesi ${src.sesi}</span>
+                            <span className="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 text-[10px] font-bold">${src.sets.length} set</span>
+                          </button>
+                        `)}
+                      </div>
+                    `}
+                  </div>
+                `}
+
+                <button
+                  type="button"
+                  disabled=${isArchived || loading || saving || !isDirty || !allSetsValid}
+                  onClick=${handleSaveAll}
+                  className=${`px-4 py-2 rounded-xl text-xs font-extrabold flex items-center gap-1.5 shadow-sm transition-all ${
+                    !isArchived && isDirty && allSetsValid && !saving
+                      ? 'bg-indigo-600 hover:bg-indigo-700 text-white active:scale-95'
+                      : 'bg-slate-200 text-slate-400 cursor-not-allowed'
+                  }`}
+                >
+                  <${Icons.Save} />
+                  <span>${saving ? 'Menyimpan...' : 'Simpan Tetapan'}</span>
+                </button>
+              </div>
+            </div>
+
+            ${loading ? html`
+              <div className="py-14 text-center text-sm font-semibold text-slate-500">
+                Memuatkan konfigurasi Waktu PdP sesi ${selectedAdminSesi}...
+              </div>
+            ` : sets.length === 0 ? html`
+              <div className="py-12 px-6 rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50/70 text-center max-w-2xl mx-auto">
+                <div className="w-12 h-12 mx-auto rounded-2xl bg-indigo-100 text-indigo-600 flex items-center justify-center mb-3">
+                  <${Icons.Clock} />
+                </div>
+                <h3 className="text-base font-extrabold text-slate-800">Tiada Set Waktu PdP Ditetapkan</h3>
+                <p className="text-xs sm:text-sm text-slate-500 mt-1.5 leading-relaxed">
+                  Pengurus boleh membiarkan bahagian ini kosong jika sekolah tidak perlu memaparkan julat waktu PdP dalam RPH, atau wujudkan satu atau beberapa set (contohnya <em>Waktu Biasa</em>, <em>Jadual Khamis</em>, <em>Bulan Ramadan</em>).
+                </p>
+                ${!isArchived && html`
+                  <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
+                    <button
+                      type="button"
+                      onClick=${() => dispatch({ type: 'ADD_SET' })}
+                      className="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold inline-flex items-center gap-1.5 shadow-sm transition-all active:scale-95"
+                    >
+                      <${Icons.Plus} />
+                      <span>Wujudkan Set Pertama</span>
+                    </button>
+                  </div>
+                `}
+              </div>
+            ` : html`
+              <!-- Senarai Tab Set Waktu PdP -->
+              <div className="flex flex-wrap items-center gap-2">
+                ${sets.map((s, idx) => {
+                  const isSel = idx === activeIdx;
+                  const v = setsValidation[idx];
+                  const hasErr = v && !v.setValid;
+                  return html`
+                    <button
+                      key=${s.clientKey}
+                      type="button"
+                      onClick=${() => dispatch({ type: 'SELECT_SET', payload: idx })}
+                      className=${`waktu-pdp-set-pill px-3.5 py-2 rounded-xl border text-left transition-all flex items-center gap-2.5 ${
+                        isSel
+                          ? 'bg-indigo-600 text-white border-indigo-600 shadow-md'
+                          : 'bg-slate-50 hover:bg-indigo-50/70 text-slate-700 border-slate-200 hover:border-indigo-300'
+                      }`}
+                    >
+                      <div className="min-w-0">
+                        <div className="text-xs font-extrabold truncate max-w-[180px] flex items-center gap-1.5">
+                          <span>${s.nama || 'Set Tanpa Nama'}</span>
+                          ${hasErr && html`<span className="w-2 h-2 rounded-full bg-rose-400 shrink-0" title="Terdapat ralat/pertindihan"></span>`}
+                        </div>
+                        <div className=${`text-[10px] font-semibold mt-0.5 ${isSel ? 'text-indigo-100' : 'text-slate-400'}`}>
+                          ${v ? `${v.filledCount}/20 slot` : '0/20 slot'}${v && v.spanText ? ` · ${v.spanText}` : ''}
+                        </div>
+                      </div>
+                    </button>
+                  `;
+                })}
+              </div>
+
+              ${activeSet && html`
+                <div className="waktu-pdp-card rounded-2xl border border-slate-200 bg-slate-50/40 overflow-visible">
+                  <!-- Bar Nama Set & Tindakan Set -->
+                  <div className="p-4 sm:p-5 border-b border-slate-200/80 bg-white rounded-t-2xl flex flex-col md:flex-row md:items-end justify-between gap-4">
+                    <label className="block flex-1 max-w-md">
+                      <span className="text-[11px] font-extrabold text-slate-500 uppercase tracking-wider">Nama Set Waktu PdP</span>
+                      <input
+                        type="text"
+                        disabled=${isArchived}
+                        maxLength="80"
+                        value=${activeSet.nama}
+                        onInput=${e => dispatch({ type: 'UPDATE_SET_NAME', payload: { index: activeIdx, nama: e.target.value } })}
+                        placeholder="Contoh: Waktu Biasa (Ahad – Rabu)"
+                        className=${`mt-1 block w-full rounded-xl border px-3.5 py-2 text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 ${
+                          !String(activeSet.nama || '').trim() ? 'border-rose-400 bg-rose-50/50' : 'border-slate-300 bg-white'
+                        }`}
+                      />
+                    </label>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        disabled=${isArchived || saving}
+                        onClick=${() => dispatch({ type: 'DUPLICATE_SET' })}
+                        className="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-indigo-50 hover:border-indigo-200 text-slate-700 hover:text-indigo-700 text-xs font-bold inline-flex items-center gap-1.5 transition-colors disabled:opacity-45"
+                        title="Cipta salinan set ini untuk suntingan pantas (cth. Jadual Khamis)"
+                      >
+                        <${Icons.Copy} />
+                        <span>Duplikat Set</span>
+                      </button>
+                      <button
+                        type="button"
+                        disabled=${isArchived || saving}
+                        onClick=${handleDeleteCurrentSet}
+                        className="px-3 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-600 hover:text-white text-rose-700 text-xs font-bold inline-flex items-center gap-1.5 transition-colors disabled:opacity-45"
+                      >
+                        <${Icons.Trash} />
+                        <span>Padam Set</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- Panel Penerangan & Pengesahan Pertindihan -->
+                  <div className="px-4 sm:px-5 pt-4">
+                    ${activeValidation && !activeValidation.setValid ? html`
+                      <div className="p-3.5 rounded-xl border border-rose-300 bg-rose-50 text-rose-900 text-xs space-y-1 shadow-xs">
+                        <div className="font-extrabold flex items-center gap-1.5 text-rose-700">
+                          <span>⚠️</span>
+                          <span>Ralat Penetapan Waktu Dikesan — Sila Baiki Sebelum Menyimpan</span>
+                        </div>
+                        <ul className="list-disc pl-5 space-y-0.5 font-semibold">
+                          ${activeValidation.hasEmptyName && html`<li>Nama set Waktu PdP wajib diisi.</li>`}
+                          ${activeValidation.invalidSlots.map((inv, ii) => html`<li key=${`inv_${ii}`}>${inv.message}</li>`)}
+                          ${activeValidation.overlaps.map((ov, oi) => html`<li key=${`ov_${oi}`}>${ov.message}</li>`)}
+                        </ul>
+                      </div>
+                    ` : html`
+                      <div className="p-3.5 rounded-xl border border-indigo-200/80 bg-indigo-50/70 text-indigo-950 text-xs flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-semibold">
+                          <span><strong className="text-indigo-700">Slot Diisi:</strong> ${activeValidation ? activeValidation.filledCount : 0} / 20 slot</span>
+                          <span><strong className="text-indigo-700">Julat Keseluruhan:</strong> ${(activeValidation && activeValidation.spanText) || 'Belum ditetapkan'}</span>
+                          <span><strong className="text-indigo-700">Waktu Selang / Rehat:</strong> ${activeValidation ? activeValidation.gaps.length : 0} dikesan</span>
+                        </div>
+                        <span className="text-[11px] text-indigo-700/80 font-medium">
+                          Klik <strong>+ Sambung</strong> pada slot untuk mengisi slot berikutnya secara automatik.
+                        </span>
+                      </div>
+                    `}
+                  </div>
+
+                  <!-- Grid 20 Slot Masa -->
+                  <div className="p-4 sm:p-5 space-y-2">
+                    <div className="hidden md:grid md:grid-cols-[76px_1fr_170px_140px_135px] gap-3 px-3 pb-1 text-[11px] font-extrabold text-slate-400 uppercase tracking-wider">
+                      <div>Slot</div>
+                      <div>Waktu Bermula</div>
+                      <div>Tempoh</div>
+                      <div>Tamat</div>
+                      <div className="text-right">Tindakan</div>
+                    </div>
+
+                    ${Array.from({ length: 20 }, (_, i) => i + 1).map(slotNum => {
+                      const slotCfg = (activeSet.slot && activeSet.slot[String(slotNum)]) || {};
+                      const hasAnyValue = Boolean(slotCfg.mula || slotCfg.tempoh);
+                      const startMin = wp ? wp.parseTimeToMinutes(slotCfg.mula) : null;
+                      const tempohNum = slotCfg.tempoh ? Number(slotCfg.tempoh) : null;
+                      const endMin = startMin !== null && tempohNum ? startMin + tempohNum : null;
+                      const endFmt = endMin !== null && wp ? wp.formatMinutes12h(endMin) : null;
+
+                      const isOverlap = activeValidation && activeValidation.overlappingSlotNums.includes(slotNum);
+                      const isInvalid = activeValidation && activeValidation.invalidSlotNums.includes(slotNum);
+                      const hasRowError = isOverlap || isInvalid;
+                      const gapAfter = gapsAfterMap[String(slotNum)] || null;
+                      const canAutoContinue = !isArchived && slotNum < 20 && startMin !== null && tempohNum && !hasRowError;
+                      const exceedsMaxStart = endMin !== null && wp && endMin > wp.WAKTU_PDP_MAX_START;
+
+                      return html`
+                        <${React.Fragment} key=${slotNum}>
+                          <div className=${`waktu-pdp-slot-row grid grid-cols-1 md:grid-cols-[76px_1fr_170px_140px_135px] items-center gap-2.5 md:gap-3 px-3 py-2.5 rounded-xl border transition-all ${
+                            hasRowError
+                              ? 'border-rose-400 bg-rose-50/70 shadow-xs'
+                              : (hasAnyValue
+                                  ? 'border-slate-200 bg-white shadow-2xs'
+                                  : 'border-dashed border-slate-200/80 bg-slate-50/50 hover:bg-white')
+                          }`}>
+                            <!-- Lencana Slot -->
+                            <div className="flex items-center justify-between md:justify-start gap-2">
+                              <span className=${`inline-flex items-center justify-center px-2.5 py-1 rounded-lg text-xs font-black tracking-wide ${
+                                hasRowError
+                                  ? 'bg-rose-600 text-white'
+                                  : (hasAnyValue ? 'bg-indigo-600 text-white shadow-2xs' : 'bg-slate-200/80 text-slate-600')
+                              }`}>
+                                Masa ${slotNum}
+                              </span>
+                              ${endFmt && html`
+                                <span className="md:hidden text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
+                                  Tamat ${endFmt.full}
+                                </span>
+                              `}
+                            </div>
+
+                            <!-- Waktu Bermula -->
+                            <div>
+                              <${WaktuStartPicker}
+                                value=${slotCfg.mula || ''}
+                                disabled=${isArchived}
+                                hasError=${hasRowError}
+                                onChange=${(nextMula) => dispatch({
+                                  type: 'UPDATE_SLOT',
+                                  payload: { setIndex: activeIdx, slotNum, patch: { mula: nextMula } },
+                                })}
+                              />
+                            </div>
+
+                            <!-- Tempoh -->
+                            <div>
+                              <${TempohDropdown}
+                                value=${slotCfg.tempoh || ''}
+                                disabled=${isArchived}
+                                hasError=${hasRowError}
+                                onChange=${(nextTempoh) => dispatch({
+                                  type: 'UPDATE_SLOT',
+                                  payload: { setIndex: activeIdx, slotNum, patch: { tempoh: nextTempoh } },
+                                })}
+                              />
+                            </div>
+
+                            <!-- Waktu Tamat (Desktop) -->
+                            <div className="hidden md:flex items-center">
+                              ${endFmt ? html`
+                                <span className=${`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold border ${
+                                  hasRowError
+                                    ? 'bg-rose-100 text-rose-800 border-rose-300'
+                                    : 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                                }`}>
+                                  <span>→</span>
+                                  <span>${endFmt.full}</span>
+                                </span>
+                              ` : html`<span className="text-xs text-slate-300 font-medium">—</span>`}
+                            </div>
+
+                            <!-- Tindakan Slot -->
+                            <div className="flex items-center justify-end gap-1.5">
+                              ${canAutoContinue && html`
+                                <button
+                                  type="button"
+                                  disabled=${exceedsMaxStart}
+                                  onClick=${() => handleAutoContinueSlot(slotNum)}
+                                  title=${exceedsMaxStart ? 'Waktu tamat melebihi had 7:00 PM' : `Auto-isi Masa ${slotNum + 1} bermula ${endFmt ? endFmt.full : ''} (${tempohNum}m)`}
+                                  className="px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-600 text-indigo-700 hover:text-white border border-indigo-200 text-[11px] font-bold transition-colors disabled:opacity-40"
+                                >
+                                  + Sambung
+                                </button>
+                              `}
+                              ${hasAnyValue && !isArchived && html`
+                                <button
+                                  type="button"
+                                  onClick=${() => dispatch({ type: 'CLEAR_SLOT', payload: { setIndex: activeIdx, slotNum } })}
+                                  title=${`Kosongkan Masa ${slotNum}`}
+                                  className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors"
+                                >
+                                  <${Icons.X} />
+                                </button>
+                              `}
+                            </div>
+                          </div>
+
+                          ${gapAfter && html`
+                            <div className="waktu-pdp-gap-pill mx-2 sm:mx-6 px-3.5 py-1.5 rounded-xl border border-amber-300/90 bg-gradient-to-r from-amber-50 to-orange-50 text-amber-900 text-[11px] font-bold flex flex-wrap items-center justify-between gap-2 shadow-2xs">
+                              <div className="flex items-center gap-2">
+                                <span className="px-2 py-0.5 rounded-full bg-amber-200/80 text-amber-950 text-[10px] font-black uppercase tracking-wider">
+                                  Waktu Selang · ${gapAfter.gapMinutes} minit
+                                </span>
+                                <span>${gapAfter.rangeText}</span>
+                              </div>
+                              <span className="text-[10px] text-amber-700 font-semibold">
+                                Antara Masa ${gapAfter.afterSlot} & Masa ${gapAfter.beforeSlot}
+                              </span>
+                            </div>
+                          `}
+                        </${React.Fragment}>
+                      `;
+                    })}
+                  </div>
+                </div>
+              `}
+            `}
+          </div>
+        `;
+      }
+
       // --- PANEL DIAGNOSTIK SESI (AKSEN VIOLET) ---
       function SessionDiagnosticsPanel({
         selectedAdminSesi,
@@ -3800,6 +4786,7 @@
         const [saving, setSaving] = useState(false);
         const [logoPreviewUrl, setLogoPreviewUrl] = useState('');
         const [uploadingLogo, setUploadingLogo] = useState(false);
+        const [urlPerakamSuara, setUrlPerakamSuara] = useState('https://zaimuddin.github.io/perakam-nizomRPH/');
         const [showCropModal, setShowCropModal] = useState(false);
         const [cropSource, setCropSource] = useState('');
         const [unlockedSourceInputs, setUnlockedSourceInputs] = useState({});
@@ -3839,6 +4826,9 @@
               }
               const schoolData = (response && response.data) || {};
               setSettings(schoolData);
+              setUrlPerakamSuara(
+                String(schoolData.url_perakam_suara || '').trim() || 'https://zaimuddin.github.io/perakam-nizomRPH/'
+              );
               setLoading(false);
               if (schoolData.logo_data_url) {
                 setLogoPreviewUrl(schoolData.logo_data_url);
@@ -3997,6 +4987,13 @@
           e.preventDefault();
           const formData = new FormData(e.target);
           const payload = Object.fromEntries(formData.entries());
+          payload.url_perakam_suara =
+            String(urlPerakamSuara || payload.url_perakam_suara || '').trim() ||
+            'https://zaimuddin.github.io/perakam-nizomRPH/';
+          if (!/^https:\/\/[^\s]+$/i.test(payload.url_perakam_suara)) {
+            Toast.fire({ icon: 'warning', title: 'URL Perakam Suara mestilah bermula dengan https://' });
+            return;
+          }
           if (settings.id_logo_sekolah) payload.id_logo_sekolah = payload.id_logo_sekolah || settings.id_logo_sekolah;
           if (settings.id_gdoc_templat_rph) payload.id_gdoc_templat_rph = payload.id_gdoc_templat_rph || settings.id_gdoc_templat_rph;
           if (settings.id_folder_perkara_rph) payload.id_folder_perkara_rph = payload.id_folder_perkara_rph || settings.id_folder_perkara_rph;
@@ -4153,6 +5150,50 @@
                     </div>
                   </div>
                 </div>
+
+                <div>
+                  <div className="flex items-center justify-between gap-2 mb-1.5">
+                    <span className="text-xs font-bold text-slate-700">URL Perakam Suara Luaran (HTTPS)</span>
+                    <button
+                      type="button"
+                      onClick=${() => setUrlPerakamSuara('https://zaimuddin.github.io/perakam-nizomRPH/')}
+                      disabled=${saving}
+                      className="text-[11px] font-bold text-indigo-600 hover:text-indigo-800 underline disabled:opacity-50"
+                      title="Tetapkan semula kepada URL lalai GitHub Pages"
+                    >
+                      Set Lalai
+                    </button>
+                  </div>
+                  <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-2">
+                    <div className="flex items-center gap-2">
+                      <input
+                        name="url_perakam_suara"
+                        type="url"
+                        value=${urlPerakamSuara}
+                        onInput=${e => setUrlPerakamSuara(e.target.value)}
+                        placeholder="https://zaimuddin.github.io/perakam-nizomRPH/"
+                        required
+                        className="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-xs text-slate-800 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                      />
+                      <button
+                        type="button"
+                        onClick=${() => {
+                          const target = String(urlPerakamSuara || '').trim();
+                          if (!target) return;
+                          window.open(target, '_blank', 'noopener,noreferrer');
+                        }}
+                        disabled=${!urlPerakamSuara}
+                        title="Uji Buka Pautan Perakam Suara"
+                        className="h-9 w-9 rounded-lg border border-slate-300 bg-white text-slate-500 hover:text-indigo-600 flex items-center justify-center flex-shrink-0 disabled:opacity-40"
+                      >
+                        <${Icons.OpenLink} />
+                      </button>
+                    </div>
+                    <p className="text-[11px] text-slate-500 leading-relaxed">
+                      Digunakan secara automatik bagi Rakaman Suara & Gemini 4 Live apabila pelayar menyekat akses mikrofon dalam iframe (menyokong GitHub Pages atau GAS Web App perakam).
+                    </p>
+                  </div>
+                </div>
               </div>
 
               <div className="md:col-span-2 pt-5 border-t border-slate-100">
@@ -4277,18 +5318,28 @@
 
       // --- PANEL KECERDASAN BUATAN (AKSEN FUCHSIA) ---
       function AIManager() {
+        const DEFAULT_MODELS = {
+          modelRphTeks: 'gemini-flash-lite-latest',
+          modelPanitiaDskp: 'gemini-flash-latest',
+          modelTranskripsi: 'gemini-3.5-transcribe',
+          modelGeminiLive: 'gemini-4-live',
+        };
+
         const [apiKeys, setApiKeys] = useState('');
         const [loading, setLoading] = useState(true);
         const [saving, setSaving] = useState(false);
+        const [fetchingModels, setFetchingModels] = useState(false);
         const [keyCount, setKeyCount] = useState(0);
-        const [promptGenerate, setPromptGenerate] = useState('');
-        const [promptTranslate, setPromptTranslate] = useState('');
-        const [promptMerge, setPromptMerge] = useState('');
-        const [promptPanitia, setPromptPanitia] = useState('');
+        const [modelsConfig, setModelsConfig] = useState(DEFAULT_MODELS);
+        const [modelsCatalog, setModelsCatalog] = useState(null);
+        const [gesaanItems, setGesaanItems] = useState([]);
+        const [unlockedGesaan, setUnlockedGesaan] = useState({});
+        const [showMethodsBreakdown, setShowMethodsBreakdown] = useState(false);
+        const [copiedPlaceholderKey, setCopiedPlaceholderKey] = useState('');
 
         const loadAISettings = useCallback((isRefresh = false) => {
           setLoading(true);
-          if (isRefresh) showBusyLoading('Menyegar Tetapan AI', 'Mengambil konfigurasi Gemini API terkini...');
+          if (isRefresh) showBusyLoading('Menyegar Tetapan AI', 'Mengambil konfigurasi Gemini API, senarai model & Gesaan AI terkini...');
           google.script.run
             .withSuccessHandler(response => {
               closeLoadingDialog();
@@ -4301,10 +5352,15 @@
               const keys = aiData.apiKeys || [];
               setApiKeys(keys.join('\n'));
               setKeyCount(keys.length);
-              setPromptGenerate(aiData.promptGenerate || '');
-              setPromptTranslate(aiData.promptTranslate || '');
-              setPromptMerge(aiData.promptMerge || '');
-              setPromptPanitia(aiData.promptPanitia || '');
+              setModelsConfig({
+                modelRphTeks: (aiData.modelsConfig && aiData.modelsConfig.modelRphTeks) || DEFAULT_MODELS.modelRphTeks,
+                modelPanitiaDskp: (aiData.modelsConfig && aiData.modelsConfig.modelPanitiaDskp) || DEFAULT_MODELS.modelPanitiaDskp,
+                modelTranskripsi: (aiData.modelsConfig && aiData.modelsConfig.modelTranskripsi) || DEFAULT_MODELS.modelTranskripsi,
+                modelGeminiLive: (aiData.modelsConfig && aiData.modelsConfig.modelGeminiLive) || DEFAULT_MODELS.modelGeminiLive,
+              });
+              setModelsCatalog(aiData.modelsCatalog || null);
+              setGesaanItems(Array.isArray(aiData.gesaanList) ? aiData.gesaanList : []);
+              setUnlockedGesaan({});
               setLoading(false);
               if (isRefresh) Toast.fire({ icon: 'success', title: 'Tetapan kecerdasan buatan dikemaskini.' });
             })
@@ -4318,23 +5374,51 @@
 
         useEffect(() => { loadAISettings(false); }, [loadAISettings]);
 
+        const handleFetchModels = async () => {
+          const keys = apiKeys.trim().split('\n').map(k => k.trim()).filter(Boolean);
+          if (keys.length === 0) {
+            Toast.fire({ icon: 'warning', title: 'Sila isi sekurang-kurangnya satu Kunci API Gemini terlebih dahulu.' });
+            return;
+          }
+          setFetchingModels(true);
+          try {
+            const res = await callOwnerRelay('FETCH_GEMINI_MODELS', { apiKeys: keys });
+            if (!res || !res.success || !res.data) {
+              throw new Error((res && res.error) || 'Gagal mendapatkan senarai model daripada Gemini API.');
+            }
+            setModelsCatalog(res.data);
+            Toast.fire({
+              icon: 'success',
+              title: `${res.data.totalModels || 0} model Gemini berjaya dimuat dan dikelompokkan.`,
+            });
+          } catch (err) {
+            showErrorAlert('Gagal Memuat Senarai Model', (err && err.message) || 'Sila semak kesahihan Kunci API Gemini anda.');
+          } finally {
+            setFetchingModels(false);
+          }
+        };
+
         const handleSave = () => {
           if (!apiKeys.trim()) {
             Toast.fire({ icon: 'warning', title: 'Sila masukkan sekurang-kurangnya satu Kunci API Gemini.' });
             return;
           }
-          const keys = apiKeys.trim().split('\n').filter(k => k.trim().length > 0);
+          const keys = apiKeys.trim().split('\n').map(k => k.trim()).filter(k => k.length > 0);
           const payload = {
             apiKeys: keys,
-            promptGenerate: promptGenerate.trim(),
-            promptTranslate: promptTranslate.trim(),
-            promptMerge: promptMerge.trim(),
-            promptPanitia: promptPanitia.trim(),
+            modelsConfig,
+            modelsCatalog,
+            gesaanItems: gesaanItems.map(item => ({
+              kod: item.kod,
+              tajuk: item.tajuk,
+              gesaanUtama: item.gesaanUtama,
+              arahanTambahan: item.arahanTambahan,
+            })),
           };
 
           confirmAndExecute({
             title: 'Simpan Tetapan Kecerdasan Buatan?',
-            text: `Adakah anda pasti untuk menyimpan ${keys.length} Kunci API Gemini dan arahan tambahan AI?`,
+            text: `Simpan ${keys.length} Kunci API Gemini, 4 penetapan model terpilih, dan kesemua ${gesaanItems.length} Gesaan AI?`,
             icon: 'question',
             confirmButtonText: 'Ya, Simpan',
             actionFn: async () => {
@@ -4348,24 +5432,139 @@
               }
             },
             successTitle: 'Tetapan AI Disimpan',
-            successText: `${keys.length} Kunci API Gemini dan arahan tambahan berjaya disimpan.`,
-            onSuccess: () => { setKeyCount(keys.length); },
+            successText: `${keys.length} Kunci API, 4 penetapan model & Gesaan AI berjaya disimpan ke Sheet Sistem.`,
+            onSuccess: () => {
+              setKeyCount(keys.length);
+              setUnlockedGesaan({});
+            },
           });
         };
+
+        const updateGesaanField = (kod, field, value) => {
+          setGesaanItems(prev =>
+            prev.map(item => (item.kod === kod ? { ...item, [field]: value } : item))
+          );
+        };
+
+        const handleResetGesaanToDefault = (kod) => {
+          setGesaanItems(prev =>
+            prev.map(item =>
+              item.kod === kod ? { ...item, gesaanUtama: item.gesaanUtamaLalai || item.gesaanUtama } : item
+            )
+          );
+          Toast.fire({ icon: 'info', title: 'Gesaan utama dipulihkan ke templat lalai (klik Simpan untuk kekalkan).' });
+        };
+
+        const handleCopyPlaceholder = async (tokenStr) => {
+          const textToCopy = `{{${tokenStr}}}`;
+          try {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              await navigator.clipboard.writeText(textToCopy);
+            }
+          } catch (e) {}
+          setCopiedPlaceholderKey(tokenStr);
+          setTimeout(() => setCopiedPlaceholderKey(prev => (prev === tokenStr ? '' : prev)), 1400);
+          Toast.fire({ icon: 'success', title: `Pemboleh ubah ${textToCopy} disalin.` });
+        };
+
+        const buildDropdownOptions = (candidateList, selectedVal, fallbackList = []) => {
+          const seen = new Set();
+          const result = [];
+          const list = Array.isArray(candidateList) && candidateList.length > 0 ? candidateList : fallbackList;
+
+          if (selectedVal) {
+            const matched = list.find(m => m.id === selectedVal);
+            seen.add(selectedVal);
+            result.push({
+              id: selectedVal,
+              label: matched
+                ? `${matched.isTranscribeSpecialist ? '[Transcribe] ' : ''}${matched.id}${matched.displayName && matched.displayName !== matched.id ? ' — ' + matched.displayName : ''}`
+                : `${selectedVal} (Tersimpan)`,
+            });
+          }
+
+          list.forEach(m => {
+            if (!m || !m.id || seen.has(m.id)) return;
+            seen.add(m.id);
+            result.push({
+              id: m.id,
+              label: `${m.isTranscribeSpecialist ? '[Transcribe] ' : ''}${m.id}${m.displayName && m.displayName !== m.id ? ' — ' + m.displayName : ''}`,
+            });
+          });
+
+          return result;
+        };
+
+        const roleCandidates = (modelsCatalog && modelsCatalog.roleCandidates) || {};
+        const groupsByMethod = (modelsCatalog && modelsCatalog.groupsByMethod) || {};
+        const methodNames = Object.keys(groupsByMethod).sort();
+
+        const modelSlots = [
+          {
+            key: 'modelRphTeks',
+            num: '1',
+            badge: 'generateContent',
+            title: 'Model 1: Penjanaan, Terjemahan & Gabung RPH',
+            usage: 'Digunakan dalam RPH_Entri untuk menjana cadangan perkara RPH, terjemahan butiran, penggabungan teks mentah, serta janaan RPH daripada transkripsi suara & Gemini 4 Live.',
+            guidance: 'Panduan: Disyorkan memilih model yang ringan atau lite (cth. gemini-flash-lite-latest) supaya proses pantas dan jimat kuota.',
+            options: buildDropdownOptions(roleCandidates.generateContent, modelsConfig.modelRphTeks, [
+              { id: 'gemini-flash-lite-latest', displayName: 'Gemini Flash Lite Latest' },
+              { id: 'gemini-flash-latest', displayName: 'Gemini Flash Latest' },
+            ]),
+          },
+          {
+            key: 'modelPanitiaDskp',
+            num: '2',
+            badge: 'generateContent',
+            title: 'Model 2: Pengekstrakan Dokumen DSKP (Panitia)',
+            usage: 'Digunakan dalam RPH_Panitia untuk membaca dokumen sumber DSKP (PDF/DOCX/XLSX/TXT) dan mengekstrak senarai pilihan Perkara RPH.',
+            guidance: 'Panduan: Disyorkan memilih model yang lite atau flash (cth. gemini-flash-latest) untuk ketepatan struktur JSON daripada fail kurikulum.',
+            options: buildDropdownOptions(roleCandidates.generateContent, modelsConfig.modelPanitiaDskp, [
+              { id: 'gemini-flash-latest', displayName: 'Gemini Flash Latest' },
+              { id: 'gemini-flash-lite-latest', displayName: 'Gemini Flash Lite Latest' },
+            ]),
+          },
+          {
+            key: 'modelTranskripsi',
+            num: '3',
+            badge: 'generateContent (Transcribe)',
+            title: 'Model 3: Transkripsi Rakaman Suara RPH',
+            usage: 'Digunakan dalam RPH_Entri untuk menukar rakaman audio suara guru kepada transkripsi teks sebelum dijana menjadi butiran RPH.',
+            guidance: 'Panduan: Disyorkan memilih model khusus transcribe (cth. gemini-3.5-transcribe) untuk ketepatan pengecaman pertuturan pelbagai bahasa.',
+            options: buildDropdownOptions(roleCandidates.transcribeCandidates, modelsConfig.modelTranskripsi, [
+              { id: 'gemini-3.5-transcribe', displayName: 'Gemini 3.5 Transcribe', isTranscribeSpecialist: true },
+              { id: 'gemini-flash-latest', displayName: 'Gemini Flash Latest' },
+            ]),
+          },
+          {
+            key: 'modelGeminiLive',
+            num: '4',
+            badge: 'bidiGenerateContent',
+            title: 'Model 4: Perbualan Langsung Gemini 4 Live',
+            usage: 'Digunakan dalam modal Perakam Suara & Perakam Luaran bagi sesi perbualan suara dua hala WebSocket masa nyata dengan guru.',
+            guidance: 'Panduan: Disyorkan memilih model live (cth. gemini-4-live) daripada kumpulan bidiGenerateContent.',
+            options: buildDropdownOptions(roleCandidates.bidiGenerateContent, modelsConfig.modelGeminiLive, [
+              { id: 'gemini-4-live', displayName: 'Gemini 4 Live' },
+            ]),
+          },
+        ];
 
         if (loading) return html`<div className="p-8 text-center text-slate-400 animate-pulse">Memuatkan tetapan kecerdasan buatan...</div>`;
 
         return html`
-          <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8 animate-fade-in">
-            <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 mb-6 border-b border-slate-200 pb-4">
+          <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8 animate-fade-in space-y-8">
+            <!-- Header Panel -->
+            <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 border-b border-slate-200 pb-4">
               <div>
                 <h3 className="text-lg font-extrabold text-slate-800 flex items-center gap-2">
                   <span className="p-2 rounded-xl bg-fuchsia-50 text-fuchsia-600"><${Icons.Sparkles} /></span>
                   <span>Tetapan Kecerdasan Buatan (Gemini API)</span>
                 </h3>
-                <p className="text-xs text-slate-500 mt-1">Masukkan satu atau lebih Kunci API Gemini pada setiap baris. Sistem menggilir kunci secara automatik bagi mengimbangkan kuota.</p>
+                <p className="text-xs text-slate-500 mt-1">
+                  Pengurusan berpusat Kunci API Gemini, penetapan 4 model mengikut kegunaan modul, dan Gesaan AI dalam Sheet Sistem.
+                </p>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 flex-wrap">
                 <button type="button" onClick=${() => loadAISettings(true)} disabled=${loading || saving} className="px-3.5 py-2 bg-white border border-slate-300 text-slate-700 rounded-xl hover:bg-slate-50 flex items-center gap-1.5 text-xs font-bold shadow-sm disabled:opacity-50">
                   <${Icons.Refresh} /><span>Segar Semula</span>
                 </button>
@@ -4375,37 +5574,239 @@
               </div>
             </div>
 
-            <div className="space-y-6">
-              <div>
-                <label className="block text-sm font-bold text-slate-700 mb-2">
-                  Senarai Kunci API Gemini
-                  ${keyCount > 0 && html`<span className="text-xs text-emerald-600 ml-2">(${keyCount} kunci terkonfigurasi)</span>`}
-                </label>
-                <textarea
-                  value=${apiKeys}
-                  onChange=${e => setApiKeys(e.target.value)}
-                  placeholder="Masukkan satu Kunci API pada setiap baris..."
-                  className="w-full h-40 px-4 py-3 border border-slate-300 rounded-xl font-mono text-xs focus:ring-2 focus:ring-fuchsia-500 shadow-sm resize-vertical"
-                />
+            <!-- Bahagian 1: Kunci API & Fetch Senarai Model -->
+            <div className="space-y-3">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                <div>
+                  <label className="block text-sm font-bold text-slate-800">
+                    1. Senarai Kunci API Gemini
+                    ${keyCount > 0 && html`<span className="text-xs text-emerald-600 ml-2">(${keyCount} kunci terkonfigurasi)</span>`}
+                  </label>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Masukkan satu Kunci API pada setiap baris. Sistem menggilir kunci secara automatik serta membuat cuba semula jika pelayan AI sibuk.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick=${handleFetchModels}
+                  disabled=${fetchingModels || saving || !apiKeys.trim()}
+                  className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm flex items-center gap-2 disabled:opacity-50 self-start sm:self-auto"
+                >
+                  ${fetchingModels
+                    ? html`<span className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></span><span>Memuat Model...</span>`
+                    : html`<${Icons.Refresh} /><span>Muat Senarai Model Gemini</span>`}
+                </button>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-5 border-t border-slate-100 pt-5">
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1.5">Arahan Tambahan: Penjanaan Kandungan RPH Harian</label>
-                  <textarea value=${promptGenerate} onChange=${e => setPromptGenerate(e.target.value)} placeholder="Contoh: Fokus kepada aktiviti PAK-21 dan pentaksiran bilik darjah..." className="w-full h-28 px-3.5 py-2.5 border border-slate-300 rounded-xl text-xs focus:ring-2 focus:ring-fuchsia-500 resize-vertical" />
+              <textarea
+                value=${apiKeys}
+                onChange=${e => setApiKeys(e.target.value)}
+                placeholder="Masukkan satu Kunci API pada setiap baris..."
+                className="w-full h-32 px-4 py-3 border border-slate-300 rounded-xl font-mono text-xs focus:ring-2 focus:ring-fuchsia-500 shadow-sm resize-vertical"
+              />
+
+              ${modelsCatalog && html`
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs flex flex-col gap-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-bold text-slate-700">Katalog Model Dimuat:</span>
+                      <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold">
+                        ${modelsCatalog.totalModels || 0} model
+                      </span>
+                      ${methodNames.map(mName => html`
+                        <span key=${mName} className="px-2 py-0.5 rounded-md bg-white border border-slate-200 font-mono text-[11px] text-slate-700">
+                          ${mName}: ${(groupsByMethod[mName] || []).length}
+                        </span>
+                      `)}
+                    </div>
+                    <button
+                      type="button"
+                      onClick=${() => setShowMethodsBreakdown(prev => !prev)}
+                      className="text-[11px] font-bold text-indigo-600 hover:text-indigo-800 underline"
+                    >
+                      ${showMethodsBreakdown ? 'Sembunyi Pecahan Kaedah' : 'Lihat Pecahan Kaedah'}
+                    </button>
+                  </div>
+
+                  ${showMethodsBreakdown && html`
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2 border-t border-slate-200">
+                      ${methodNames.map(mName => html`
+                        <div key=${mName} className="p-2.5 rounded-lg bg-white border border-slate-200">
+                          <div className="font-mono text-[11px] font-bold text-indigo-700 mb-1">
+                            ${mName} (${(groupsByMethod[mName] || []).length})
+                          </div>
+                          <div className="flex flex-wrap gap-1 max-h-24 overflow-y-auto">
+                            ${(groupsByMethod[mName] || []).map(m => html`
+                              <span key=${m.id} className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 font-mono text-[10px]">
+                                ${m.id}
+                              </span>
+                            `)}
+                          </div>
+                        </div>
+                      `)}
+                    </div>
+                  `}
                 </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1.5">Arahan Tambahan: Terjemahan Kandungan RPH</label>
-                  <textarea value=${promptTranslate} onChange=${e => setPromptTranslate(e.target.value)} placeholder="Contoh: Gunakan bahasa formal dan istilah pendidikan tepat..." className="w-full h-28 px-3.5 py-2.5 border border-slate-300 rounded-xl text-xs focus:ring-2 focus:ring-fuchsia-500 resize-vertical" />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1.5">Arahan Tambahan: Penggabungan & Penyusunan Teks RPH</label>
-                  <textarea value=${promptMerge} onChange=${e => setPromptMerge(e.target.value)} placeholder="Contoh: Susun langkah pengajaran secara terperinci..." className="w-full h-28 px-3.5 py-2.5 border border-slate-300 rounded-xl text-xs focus:ring-2 focus:ring-fuchsia-500 resize-vertical" />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1.5">Arahan Tambahan: Penjanaan Perkara RPH Panitia (DSKP)</label>
-                  <textarea value=${promptPanitia} onChange=${e => setPromptPanitia(e.target.value)} placeholder="Contoh: Utamakan standard kandungan & standard pembelajaran terkini..." className="w-full h-28 px-3.5 py-2.5 border border-slate-300 rounded-xl text-xs focus:ring-2 focus:ring-fuchsia-500 resize-vertical" />
-                </div>
+              `}
+            </div>
+
+            <!-- Bahagian 2: 4 Penetapan Model Gemini Mengikut Kegunaan -->
+            <div className="border-t border-slate-200 pt-6 space-y-4">
+              <div>
+                <h4 className="text-sm font-extrabold text-slate-800">2. Penetapan Model Gemini Mengikut Penggunaan Modul</h4>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Pilih tepat satu model daripada senarai terkelompok mengikut <code>supportedGenerationMethods</code> bagi setiap jenis penggunaan. Klik "Muat Senarai Model Gemini" di atas untuk menyenaraikan semua model terkini daripada API Key anda.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                ${modelSlots.map(slot => html`
+                  <div key=${slot.key} className="p-4 rounded-xl border border-slate-200 bg-slate-50/70 flex flex-col justify-between gap-3">
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-extrabold text-slate-800">${slot.title}</span>
+                        <span className="px-2 py-0.5 rounded-full bg-fuchsia-100 text-fuchsia-800 font-mono text-[10px] font-bold flex-shrink-0">
+                          ${slot.badge}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-slate-600 leading-relaxed">${slot.usage}</p>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <select
+                        value=${modelsConfig[slot.key] || ''}
+                        onChange=${e => setModelsConfig(prev => ({ ...prev, [slot.key]: e.target.value }))}
+                        className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs font-mono font-semibold text-slate-800 focus:ring-2 focus:ring-fuchsia-500"
+                      >
+                        ${slot.options.map(opt => html`
+                          <option key=${opt.id} value=${opt.id}>${opt.label}</option>
+                        `)}
+                      </select>
+                      <p className="text-[11px] font-semibold text-amber-700 bg-amber-50 border border-amber-200/80 rounded-lg px-2.5 py-1.5 leading-snug">
+                        💡 ${slot.guidance}
+                      </p>
+                    </div>
+                  </div>
+                `)}
+              </div>
+            </div>
+
+            <!-- Bahagian 3: Pengurusan Gesaan AI Berpusat (AIPrompt) -->
+            <div className="border-t border-slate-200 pt-6 space-y-4">
+              <div>
+                <h4 className="text-sm font-extrabold text-slate-800">3. Pengurusan Gesaan AI Berpusat (Tabsheet <code>AIPrompt</code>)</h4>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Semua Gesaan AI utama dipaparkan secara <strong>baca sahaja secara lalai</strong> supaya struktur asas terpelihara. Klik "Sunting Gesaan" jika perlu mengubah suai gesaan utama (kekalkan pemboleh ubah <code>{{...}}</code>) atau tambah arahan khusus sekolah di ruangan Arahan Tambahan.
+                </p>
+              </div>
+
+              <div className="space-y-4">
+                ${gesaanItems.map((item, idx) => {
+                  const isUnlocked = Boolean(unlockedGesaan[item.kod]);
+                  const isCustomized = String(item.gesaanUtama || '').trim() !== String(item.gesaanUtamaLalai || '').trim();
+                  return html`
+                    <div key=${item.kod} className="rounded-xl border border-slate-200 bg-slate-50/60 p-4 space-y-3">
+                      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-200/80 pb-2.5">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="w-6 h-6 rounded-full bg-fuchsia-600 text-white text-[11px] font-bold flex items-center justify-center flex-shrink-0">
+                            ${idx + 1}
+                          </span>
+                          <div>
+                            <div className="text-xs sm:text-sm font-extrabold text-slate-800">${item.tajuk}</div>
+                            <div className="text-[10px] font-mono text-slate-500">Kod fungsi: ${item.kod}</div>
+                          </div>
+                          ${isCustomized && html`
+                            <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">
+                              Diubah suai
+                            </span>
+                          `}
+                        </div>
+
+                        <div className="flex items-center gap-2 flex-wrap">
+                          ${isCustomized && html`
+                            <button
+                              type="button"
+                              onClick=${() => handleResetGesaanToDefault(item.kod)}
+                              className="px-2.5 py-1 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-800 text-[11px] font-bold transition-colors"
+                            >
+                              Pulih Lalai
+                            </button>
+                          `}
+                          <button
+                            type="button"
+                            onClick=${() => setUnlockedGesaan(prev => ({ ...prev, [item.kod]: !prev[item.kod] }))}
+                            className=${`px-3 py-1 rounded-lg border text-[11px] font-bold flex items-center gap-1.5 transition-colors ${
+                              isUnlocked
+                                ? 'bg-indigo-600 border-indigo-600 text-white hover:bg-indigo-700'
+                                : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-100'
+                            }`}
+                          >
+                            <${Icons.Pencil} />
+                            <span>${isUnlocked ? 'Kunci Semula' : 'Sunting Gesaan'}</span>
+                          </button>
+                        </div>
+                      </div>
+
+                      ${Array.isArray(item.placeholders) && item.placeholders.length > 0 && html`
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="text-[10px] font-bold text-slate-500 uppercase mr-1">Pemboleh ubah (klik salin):</span>
+                          ${item.placeholders.map(ph => html`
+                            <button
+                              key=${ph}
+                              type="button"
+                              onClick=${() => handleCopyPlaceholder(ph)}
+                              title=${`Salin {{${ph}}}`}
+                              className=${`px-2 py-0.5 rounded-md font-mono text-[10px] border transition-colors ${
+                                copiedPlaceholderKey === ph
+                                  ? 'bg-emerald-50 border-emerald-400 text-emerald-700 font-bold'
+                                  : 'bg-white border-slate-200 text-indigo-700 hover:border-indigo-400'
+                              }`}
+                            >
+                              ${`{{${ph}}}`}
+                            </button>
+                          `)}
+                        </div>
+                      `}
+
+                      <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
+                        <div className="lg:col-span-2">
+                          <div className="flex items-center justify-between mb-1">
+                            <span className="text-[11px] font-bold text-slate-600">Gesaan AI Utama</span>
+                            <span className=${`text-[10px] font-bold ${isUnlocked ? 'text-indigo-600' : 'text-slate-400'}`}>
+                              ${isUnlocked ? 'Mod Suntingan Aktif' : 'Baca Sahaja'}
+                            </span>
+                          </div>
+                          <textarea
+                            value=${item.gesaanUtama || ''}
+                            readOnly=${!isUnlocked}
+                            onInput=${e => {
+                              if (!isUnlocked) return;
+                              updateGesaanField(item.kod, 'gesaanUtama', e.target.value);
+                            }}
+                            rows="6"
+                            className=${`urusnizom-readonly-input w-full px-3 py-2 rounded-xl border font-mono text-[11px] leading-relaxed resize-vertical ${
+                              isUnlocked
+                                ? 'is-unlocked bg-white border-indigo-500 ring-2 ring-indigo-200 text-slate-900'
+                                : 'is-locked bg-slate-100/90 border-slate-300 text-slate-600'
+                            }`}
+                          />
+                        </div>
+                        <div>
+                          <div className="flex items-center justify-between mb-1">
+                            <span className="text-[11px] font-bold text-slate-600">Arahan Tambahan (Pilihan)</span>
+                          </div>
+                          <textarea
+                            value=${item.arahanTambahan || ''}
+                            onChange=${e => updateGesaanField(item.kod, 'arahanTambahan', e.target.value)}
+                            placeholder="Contoh: Utamakan aktiviti PAK-21, penulisan formal, atau garis panduan khusus sekolah..."
+                            rows="6"
+                            className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs text-slate-800 focus:ring-2 focus:ring-fuchsia-500 resize-vertical"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  `;
+                })}
               </div>
             </div>
           </div>
@@ -5202,6 +6603,16 @@
                 <div className=${sessionSubTab === 'classes' ? 'block' : 'hidden'}>
                   ${mountedPanels.classes && html`
                     <${ClassManager} selectedAdminSesi=${selectedAdminSesi} />
+                  `}
+                </div>
+
+                <div className=${sessionSubTab === 'waktuPdp' ? 'block' : 'hidden'}>
+                  ${mountedPanels.waktuPdp && html`
+                    <${SessionWaktuPdpPanel}
+                      selectedAdminSesi=${selectedAdminSesi}
+                      isArchived=${isCurrentSessionArchived}
+                      onSaved=${() => refreshSessions(selectedAdminSesi)}
+                    />
                   `}
                 </div>
 

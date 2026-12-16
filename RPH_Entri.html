@@ -911,364 +911,6 @@
 
       /* Nota: Gaya SweetAlert2 berpusat kini dimuatkan melalui SharedSwal.html */
 
-      /* =========================================================================
-       VoiceRecordModal Professional Styling (Light & Dark Themes)
-       ========================================================================= */
-      .voice-record-modal {
-        transition: all 0.2s ease;
-      }
-
-      /* Modal Header in Dark Themes */
-      /* Modal Backdrop & Dialog in Dark Themes */
-      body.theme-gelap .voice-record-modal,
-      [data-nizom-theme='gelap'] .voice-record-modal {
-        background-color: #0f172a !important;
-        border: 1px solid #334155 !important;
-        box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.95) !important;
-      }
-
-      /* Modal Header in Dark Themes - Vibrant Deep Teal Gradient */
-      body.theme-gelap .voice-modal-header,
-      [data-nizom-theme='gelap'] .voice-modal-header {
-        background: linear-gradient(135deg, #18181b 0%, #09090b 100%) !important;
-        border-bottom: 1px solid rgba(45, 212, 191, 0.25) !important;
-        background: linear-gradient(135deg, #0f766e 0%, #047857 100%) !important;
-        border-bottom: 1px solid rgba(45, 212, 191, 0.35) !important;
-        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4) !important;
-      }
-
-      /* Dark Themes: Gelap */
-      body.theme-gelap .voice-record-modal,
-      [data-nizom-theme='gelap'] .voice-record-modal {
-        background-color: #101014 !important;
-        border: 1px solid #27272a !important;
-        box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.95) !important;
-      }
-
-      body.theme-gelap .voice-modal-header h3,
-      [data-nizom-theme='gelap'] .voice-modal-header h3 {
-        color: #ffffff !important;
-      }
-
-      body.theme-gelap .voice-modal-header p,
-      [data-nizom-theme='gelap'] .voice-modal-header p {
-        color: #ccfbf1 !important;
-      }
-
-      /* Left Panel (Context & Questions) */
-      body.theme-gelap .voice-modal-left,
-      [data-nizom-theme='gelap'] .voice-modal-left {
-        background-color: #101014 !important;
-        border-right-color: #27272a !important;
-        background-color: #0f172a !important;
-        border-right-color: #334155 !important;
-      }
-
-      /* Right Panel (Recording Controls & Timer) */
-      body.theme-gelap .voice-modal-right,
-      [data-nizom-theme='gelap'] .voice-modal-right {
-        background-color: #09090b !important;
-        background-color: #0b1120 !important;
-      }
-
-      /* Greeting Box in Dark Themes */
-      body.theme-gelap .voice-greeting-box,
-      [data-nizom-theme='gelap'] .voice-greeting-box {
-        background-color: rgba(13, 148, 136, 0.14) !important;
-        border-color: rgba(45, 212, 191, 0.35) !important;
-        background-color: rgba(13, 148, 136, 0.18) !important;
-        border-color: rgba(45, 212, 191, 0.4) !important;
-      }
-
-      body.theme-gelap .voice-greeting-title,
-      [data-nizom-theme='gelap'] .voice-greeting-title {
-        color: #5eead4 !important;
-      }
-
-      body.theme-gelap .voice-greeting-text,
-      [data-nizom-theme='gelap'] .voice-greeting-text {
-        color: #e2e8f0 !important;
-        color: #f1f5f9 !important;
-      }
-
-      /* Questions Container in Dark Themes */
-      body.theme-gelap .voice-questions-box,
-      [data-nizom-theme='gelap'] .voice-questions-box {
-        background-color: rgba(15, 23, 42, 0.65) !important;
-        border-color: rgba(51, 65, 85, 0.7) !important;
-        background-color: #1e293b !important;
-        border-color: #334155 !important;
-      }
-
-      body.theme-gelap .voice-questions-header,
-      [data-nizom-theme='gelap'] .voice-questions-header {
-        border-bottom-color: #334155 !important;
-      }
-
-      body.theme-gelap .voice-questions-title,
-      [data-nizom-theme='gelap'] .voice-questions-title {
-        color: #94a3b8 !important;
-      }
-
-      body.theme-gelap .voice-lang-badge,
-      [data-nizom-theme='gelap'] .voice-lang-badge {
-        background-color: #334155 !important;
-        color: #38bdf8 !important;
-        border: 1px solid #475569 !important;
-      }
-
-      /* Question Item in Dark Themes */
-      body.theme-gelap .voice-question-item,
-      [data-nizom-theme='gelap'] .voice-question-item {
-        background-color: #1e293b !important;
-        border-color: rgba(71, 85, 105, 0.5) !important;
-        color: #e2e8f0 !important;
-        background-color: #0f172a !important;
-        border-color: #334155 !important;
-        color: #f1f5f9 !important;
-      }
-
-      body.theme-gelap .voice-question-item:hover,
-      [data-nizom-theme='gelap'] .voice-question-item:hover {
-        background-color: #273549 !important;
-        background-color: #1e293b !important;
-        border-color: #14b8a6 !important;
-      }
-
-      body.theme-gelap .voice-question-number,
-      [data-nizom-theme='gelap'] .voice-question-number {
-        background-color: #0d9488 !important;
-        color: #ffffff !important;
-        box-shadow: 0 0 8px rgba(13, 148, 136, 0.4) !important;
-        box-shadow: 0 0 8px rgba(13, 148, 136, 0.5) !important;
-      }
-
-      body.theme-gelap .voice-question-text,
-      [data-nizom-theme='gelap'] .voice-question-text {
-        color: #e2e8f0 !important;
-        color: #f1f5f9 !important;
-      }
-
-      /* Tip text in Dark Themes */
-      body.theme-gelap .voice-tip-text,
-      [data-nizom-theme='gelap'] .voice-tip-text {
-        color: #94a3b8 !important;
-      }
-
-      /* External Recorder Bar in Dark Themes */
-      body.theme-gelap .voice-ext-bar,
-      [data-nizom-theme='gelap'] .voice-ext-bar {
-        background-color: rgba(15, 23, 42, 0.7) !important;
-        background-color: #1e293b !important;
-        border-top-color: #334155 !important;
-      }
-
-      body.theme-gelap .voice-ext-btn,
-      [data-nizom-theme='gelap'] .voice-ext-btn {
-        color: #2dd4bf !important;
-      }
-
-      body.theme-gelap .voice-ext-btn:hover,
-      [data-nizom-theme='gelap'] .voice-ext-btn:hover {
-        color: #5eead4 !important;
-      }
-
-      body.theme-gelap .voice-settings-btn,
-      [data-nizom-theme='gelap'] .voice-settings-btn {
-        color: #94a3b8 !important;
-      }
-
-      body.theme-gelap .voice-settings-btn:hover,
-      [data-nizom-theme='gelap'] .voice-settings-btn:hover {
-        color: #f1f5f9 !important;
-      }
-
-      /* Duration Badge in Dark Themes */
-      body.theme-gelap .voice-duration-badge,
-      [data-nizom-theme='gelap'] .voice-duration-badge {
-        background-color: rgba(245, 158, 11, 0.15) !important;
-        border-color: rgba(245, 158, 11, 0.4) !important;
-        color: #fcd34d !important;
-      }
-
-      /* Countdown Timer Digits in Dark Themes */
-      body.theme-gelap .voice-timer-digits:not(.text-red-600),
-      [data-nizom-theme='gelap'] .voice-timer-digits:not(.text-red-600) {
-        color: #f8fafc !important;
-      }
-
-      body.theme-gelap .voice-timer-digits.text-red-600,
-      [data-nizom-theme='gelap'] .voice-timer-digits.text-red-600 {
-        color: #f87171 !important;
-        text-shadow: 0 0 16px rgba(239, 68, 68, 0.6) !important;
-      }
-
-      /* State Indicator Texts in Dark Themes */
-      body.theme-gelap .voice-state-idle,
-      [data-nizom-theme='gelap'] .voice-state-idle {
-        color: #94a3b8 !important;
-      }
-
-      body.theme-gelap .voice-state-stopped,
-      [data-nizom-theme='gelap'] .voice-state-stopped {
-        color: #34d399 !important;
-      }
-
-      body.theme-gelap .voice-state-paused,
-      [data-nizom-theme='gelap'] .voice-state-paused {
-        color: #fbbf24 !important;
-      }
-
-      body.theme-gelap .voice-state-recording,
-      [data-nizom-theme='gelap'] .voice-state-recording {
-        color: #f87171 !important;
-      }
-
-      /* Control Button (Stop) in Dark Themes */
-      /* Helper text in Dark Themes */
-      body.theme-gelap .voice-helper-text,
-      [data-nizom-theme='gelap'] .voice-helper-text {
-        color: #94a3b8 !important;
-      }
-
-      /* Voice Modal Action Buttons in Dark Theme (High Contrast & Elevation) */
-      body.theme-gelap .voice-btn-pause,
-      [data-nizom-theme='gelap'] .voice-btn-pause {
-        background-color: #d97706 !important;
-        border: 1px solid #f59e0b !important;
-        color: #ffffff !important;
-        box-shadow: 0 4px 12px rgba(217, 119, 6, 0.4) !important;
-      }
-
-      body.theme-gelap .voice-btn-pause:hover:not(:disabled),
-      [data-nizom-theme='gelap'] .voice-btn-pause:hover:not(:disabled) {
-        background-color: #b45309 !important;
-        border-color: #fbbf24 !important;
-      }
-
-      body.theme-gelap .voice-btn-record,
-      [data-nizom-theme='gelap'] .voice-btn-record {
-        background-color: #dc2626 !important;
-        border: 1px solid #ef4444 !important;
-        color: #ffffff !important;
-        box-shadow: 0 4px 12px rgba(220, 38, 38, 0.4) !important;
-      }
-
-      body.theme-gelap .voice-btn-record.is-recording,
-      [data-nizom-theme='gelap'] .voice-btn-record.is-recording {
-        background-color: #dc2626 !important;
-        border-color: #f87171 !important;
-        box-shadow:
-          0 0 0 4px rgba(239, 68, 68, 0.35),
-          0 4px 14px rgba(220, 38, 38, 0.5) !important;
-      }
-
-      body.theme-gelap .voice-btn-record:hover:not(:disabled),
-      [data-nizom-theme='gelap'] .voice-btn-record:hover:not(:disabled) {
-        background-color: #b91c1c !important;
-        border-color: #fca5a5 !important;
-      }
-
-      body.theme-gelap .voice-btn-reset,
-      [data-nizom-theme='gelap'] .voice-btn-reset {
-        background-color: #e11d48 !important;
-        border: 1px solid #fb7185 !important;
-        color: #ffffff !important;
-        box-shadow: 0 4px 12px rgba(225, 29, 72, 0.4) !important;
-      }
-
-      body.theme-gelap .voice-btn-reset:hover:not(:disabled),
-      [data-nizom-theme='gelap'] .voice-btn-reset:hover:not(:disabled) {
-        background-color: #be123c !important;
-        border-color: #fda4af !important;
-      }
-
-      body.theme-gelap .voice-btn-stop,
-      [data-nizom-theme='gelap'] .voice-btn-stop {
-        background-color: #334155 !important;
-        border: 1px solid #475569 !important;
-        border: 1px solid #64748b !important;
-        color: #f8fafc !important;
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4) !important;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5) !important;
-      }
-
-      body.theme-gelap .voice-btn-stop:hover:not(:disabled),
-      [data-nizom-theme='gelap'] .voice-btn-stop:hover:not(:disabled) {
-        background-color: #475569 !important;
-        border-color: #64748b !important;
-        border-color: #94a3b8 !important;
-      }
-
-      /* Helper text in Dark Themes */
-      body.theme-gelap .voice-helper-text,
-      [data-nizom-theme='gelap'] .voice-helper-text {
-        color: #94a3b8 !important;
-      }
-
-      body.theme-gelap .voice-btn-play,
-      [data-nizom-theme='gelap'] .voice-btn-play {
-        background-color: #059669 !important;
-        border: 1px solid #34d399 !important;
-        color: #ffffff !important;
-        box-shadow: 0 4px 12px rgba(5, 150, 105, 0.4) !important;
-      }
-
-      body.theme-gelap .voice-btn-play.is-playing,
-      [data-nizom-theme='gelap'] .voice-btn-play.is-playing {
-        background-color: #4f46e5 !important;
-        border-color: #818cf8 !important;
-        box-shadow:
-          0 0 0 4px rgba(99, 102, 241, 0.35),
-          0 4px 14px rgba(79, 70, 229, 0.5) !important;
-      }
-
-      body.theme-gelap .voice-btn-play:hover:not(:disabled),
-      [data-nizom-theme='gelap'] .voice-btn-play:hover:not(:disabled) {
-        background-color: #047857 !important;
-        border-color: #6ee7b7 !important;
-      }
-
-      body.theme-gelap .voice-btn-send,
-      [data-nizom-theme='gelap'] .voice-btn-send {
-        background: linear-gradient(135deg, #0d9488 0%, #059669 100%) !important;
-        border: 1px solid #2dd4bf !important;
-        color: #ffffff !important;
-        box-shadow: 0 4px 16px rgba(13, 148, 136, 0.5) !important;
-      }
-
-      body.theme-gelap .voice-btn-send:hover:not(:disabled),
-      [data-nizom-theme='gelap'] .voice-btn-send:hover:not(:disabled) {
-        background: linear-gradient(135deg, #0f766e 0%, #047857 100%) !important;
-        border-color: #5eead4 !important;
-      }
-
-      body.theme-gelap .voice-btn-pause:disabled,
-      body.theme-gelap .voice-btn-record:disabled,
-      body.theme-gelap .voice-btn-reset:disabled,
-      body.theme-gelap .voice-btn-stop:disabled,
-      body.theme-gelap .voice-btn-play:disabled,
-      body.theme-gelap .voice-btn-send:disabled,
-      [data-nizom-theme='gelap'] .voice-btn-pause:disabled,
-      [data-nizom-theme='gelap'] .voice-btn-record:disabled,
-      [data-nizom-theme='gelap'] .voice-btn-reset:disabled,
-      [data-nizom-theme='gelap'] .voice-btn-stop:disabled,
-      [data-nizom-theme='gelap'] .voice-btn-play:disabled,
-      [data-nizom-theme='gelap'] .voice-btn-send:disabled {
-        opacity: 0.35 !important;
-        cursor: not-allowed !important;
-        box-shadow: none !important;
-        border-color: rgba(255, 255, 255, 0.1) !important;
-      }
-
-      /* Voice Recorder Settings Swal Notice in Dark Theme */
-      body.theme-gelap .voice-swal-notice,
-      [data-nizom-theme='gelap'] .voice-swal-notice {
-        background-color: rgba(245, 158, 11, 0.15) !important;
-        border-color: rgba(245, 158, 11, 0.4) !important;
-        color: #fde68a !important;
-      }
-
       @media (max-width: 768px) {
         .font-arabic {
           font-family: 'Noto Naskh Arabic', sans-serif;
@@ -3600,7 +3242,8 @@
 
     <?!= include('SharedModuleMenu'); ?> <?!= include('SharedWeeksCacheHelper'); ?> <?!=
     include('SharedSessionSwitcher'); ?> <?!= include('SharedLanguageRegistry'); ?> <?!=
-    include('SharedPbdModal'); ?> <?!= include('SharedCellEditor'); ?>
+    include('SharedPbdModal'); ?> <?!= include('SharedCellEditor'); ?> <?!=
+    include('SharedWaktuPdp'); ?> <?!= include('SharedVoiceLiveModal'); ?>
 
     <script type="module">
       const {
@@ -3799,7 +3442,11 @@
       const rphReducer = (state, action) => {
         switch (action.type) {
           case 'SET_USER_DATA':
-            return { ...state, userData: action.payload };
+            return {
+              ...state,
+              userData: action.payload,
+              tetapanSesi: (action.payload && action.payload.tetapan_sesi) || state.tetapanSesi,
+            };
 
           case 'SET_LOADING':
             return { ...state, isLoading: action.payload };
@@ -4022,6 +3669,7 @@
               sesiSemasa: p.sesiSemasa ? p.sesiSemasa : state.sesiSemasa,
               senaraiSesi: Array.isArray(p.senaraiSesi) && p.senaraiSesi.length > 0 ? p.senaraiSesi : state.senaraiSesi,
               sesiMetaMap: p.sesiMetaMap && typeof p.sesiMetaMap === 'object' && Object.keys(p.sesiMetaMap).length > 0 ? p.sesiMetaMap : state.sesiMetaMap,
+              tetapanSesi: p.tetapanSesi || state.tetapanSesi,
             };
           }
 
@@ -4067,6 +3715,7 @@
         sesiSemasa: INITIAL_SESSION_CONFIG.sesiSemasa || '',
         senaraiSesi: INITIAL_SESSION_CONFIG.senaraiSesi || [],
         sesiMetaMap: INITIAL_SESSION_CONFIG.sesiMetaMap || {},
+        tetapanSesi: null,
         timingMeta: null,
         isSesiSwitching: false,
         userData: null,
@@ -5216,54 +4865,14 @@
         });
       };
 
-      const callWithGemini503Retry = async (apiFn, loadingMessage = 'Sedang memproses AI...') => {
-        const maxAutoRetries = 2;
-        let autoRetriesDone = 0;
-
-        while (true) {
-          try {
-            const result = await apiFn(globalGeminiKeyRotationOffset);
-            return result;
-          } catch (error) {
-            const is503 = isGeminiUnavailableError(error);
-
-            if (is503 && autoRetriesDone < maxAutoRetries) {
-              autoRetriesDone += 1;
-              // Pusingkan kunci API ke indeks seterusnya dalam pusingan keys
-              globalGeminiKeyRotationOffset += 1;
-
-              const countdownResult = await showGeminiBusyCountdown({
-                attemptNumber: autoRetriesDone,
-                maxAttempts: maxAutoRetries,
-                countdownSeconds: 4,
-              });
-
-              if (!countdownResult.shouldRetry) {
-                // Pengguna klik 'Batal Cubaan'
-                throw error;
-              }
-
-              // Tunjukkan dialog loading semasa pusingan cubaan semula
-              fireOverlaySafeSwal({
-                title: 'Mencuba Semula...',
-                html: `<div class="text-sm text-gray-600 mt-2">${loadingMessage}<br/><span class="text-xs text-amber-600 font-semibold">(Cubaan ${autoRetriesDone}/${maxAutoRetries} menggunakan kunci API seterusnya)</span></div>`,
-                allowOutsideClick: false,
-                didOpen: () => {
-                  Swal.showLoading();
-                },
-              });
-
-              continue;
-            }
-
-            // Jika ralat 503 tetapi kuota auto-retry sudah habis (2 kali tambahan):
-            // Pastikan pusingan kunci API bersedia ke kunci seterusnya jika pengguna tekan 'Cuba Lagi' manual
-            if (is503) {
-              globalGeminiKeyRotationOffset += 1;
-            }
-
-            throw error;
+      const callWithGemini503Retry = async (apiFn, _loadingMessage = 'Sedang memproses AI...') => {
+        try {
+          return await apiFn(globalGeminiKeyRotationOffset);
+        } catch (error) {
+          if (isGeminiUnavailableError(error)) {
+            globalGeminiKeyRotationOffset += 1;
           }
+          throw error;
         }
       };
 
@@ -5506,7 +5115,7 @@
               >${item.class}</span
             >
             ${editionParts.editionText ?
-              html`<span className="class-badge-connector text-[10px] ml-1">dalam</span>
+              html`<span className="class-badge-connector text-[10px] ml-1 hidden sm:inline">dalam</span>
                 <span className="text-[12px] font-bold text-gray-700 class-badge-edition">
                   ${editionParts.editionText}${editionParts.dateRangeText ?
                     html`: <span className="class-badge-date-range font-bold">${editionParts.dateRangeText}</span>`
@@ -7198,7 +6807,7 @@
                             </tr>
                             <tr>
                               <td className="rph-print-profile-label">MASA</td>
-                              <td className="rph-print-profile-value">${printEntry.time}</td>
+                              <td className="rph-print-profile-value">${printEntry.time}${printEntry.waktuRange ? ` (${printEntry.waktuRange})` : ''}</td>
                             </tr>
                           </tbody>
                         </table>
@@ -7371,7 +6980,7 @@
                             </tr>
                             <tr>
                               <td className="preview-label-cell p-2 border-r">MASA</td>
-                              <td className="preview-value-cell p-2 font-noto-sans">${entry.time}</td>
+                              <td className="preview-value-cell p-2 font-noto-sans">${entry.time}${entry.waktuRange ? ` (${entry.waktuRange})` : ''}</td>
                             </tr>
                           </tbody>
                         </table>
@@ -7902,928 +7511,6 @@
         );
       }
 
-      // --- SOALAN PANDUAN KONTEKS RPH DALAM 6 BAHASA (UNTUK RAKAMAN SUARA) ---
-      const VOICE_GUIDE_QUESTIONS = {
-        BM: {
-          greeting: (s, p, n) => `${s || 'Salam'}, ${p || 'Cikgu'} ${n || ''}.`,
-          intro: (p, m, k) =>
-            `${p || 'Cikgu'} sedang menyediakan RPH untuk mata pelajaran ${m || ''} di ${k || ''}. Sila jawab soalan-soalan yang berikut sambil merakam jawapan ${p || 'Cikgu'} melalui panel rakaman suara di sebelah kanan:`,
-          questions: [
-            'Apakah tajuk/bidang/topik rancangan pengajaran ini?',
-            'Apakah standard kandungan yang terlibat?',
-            'Apakah standard pembelajaran yang ingin dicapai?',
-            'Apakah standard prestasi yang dijangka?',
-            'Apakah kemahiran yang perlu dicapai oleh murid?',
-            'Apakah strategi pengajaran dan pembelajaran yang akan digunakan?',
-            'Apakah aktiviti yang dirancang untuk pelaksanaan rancangan pengajaran?',
-          ],
-        },
-        BI: {
-          greeting: (s, p, n) => `${s || 'Greetings'}, ${p || 'Teacher'} ${n || ''}.`,
-          intro: (p, m, k) =>
-            `You are currently preparing the lesson plan (RPH) for ${m || ''} in ${k || ''}. Please answer the following questions while recording your voice using the audio panel on the right:`,
-          questions: [
-            'What is the title/domain/topic of this lesson plan?',
-            'What is the content standard involved?',
-            'What are the learning standards to be achieved?',
-            'What is the expected performance standard?',
-            'What skills do students need to achieve?',
-            'What teaching and learning strategies will be used?',
-            'What activities are planned for the lesson delivery?',
-          ],
-        },
-        BA: {
-          greeting: (s, p, n) => `${s || 'تحية طيبة'}، ${p || 'الأستاذ'} ${n || ''}.`,
-          intro: (p, m, k) =>
-            `تقوم حالياً بإعداد خطة التدريس اليومية لمادة ${m || ''} في فصل ${k || ''}. يرجى الإجابة عن الأسئلة التالية أثناء تسجيل صوتكم عبر قسم التسجيل الصوتي على اليمين:`,
-          questions: [
-            'ما هو عنوان / مجال / موضوع خطة التدريس هذه؟',
-            'ما هو معيار المحتوى المعني؟',
-            'ما هي معايير التعلم المراد تحقيقها؟',
-            'ما هو معيار الأداء المتوقع؟',
-            'ما هي المهارات التي يجب أن يكتسبها الطلاب؟',
-            'ما هي استراتيجيات التعليم والتعلم التي ستُستخدم؟',
-            'ما هي الأنشطة المخططة لتنفيذ خطة التدريس؟',
-          ],
-        },
-        Jawi: {
-          greeting: (s, p, n) => `${s || 'سلام'}، ${p || 'چيقݢو'} ${n || ''}.`,
-          intro: (p, m, k) =>
-            `${p || 'چيقݢو'} سدڠ مڽدياکن رانچڠن ڤڠاجرن اونتوق مات ڤلاجرن ${m || ''} د ${k || ''}. سيلا جواب سوءالن-سوءالن يڠ بريکوت سمبيل مراکم جاوڤن ${p || 'چيقݢو'} ملالوءي ڤانيل راکمن سوارا د سبله کانن:`,
-          questions: [
-            'اڤاکه تاجوق/بيدڠ/توڤيک رانچڠن ڤڠاجرن اين؟',
-            'اڤاکه ستندرد کاندوڠن يڠ ترليبت؟',
-            'اڤاکه ستندرد ڤمبلاجرن يڠ ايڠين دچاڤاي؟',
-            'اڤاکه ستندرد ڤريستاسي يڠ دجڠک؟',
-            'اڤاکه کماهيرن يڠ ڤرلو دچاڤاي اوليه موريد؟',
-            'اڤاکه ستراتيݢي ڤڠاجرن دان ڤمبلاجرن يڠ اکن دݢوناکن؟',
-            'اڤاکه اکتيۏيتي يڠ درانچڠ اونتوق ڤلقساناءن رانچڠن ڤڠاجرن؟',
-          ],
-        },
-        BC: {
-          greeting: (s, p, n) => `${s || '您好'}，${p || '老师'} ${n || ''}。`,
-          intro: (p, m, k) =>
-            `${p || '老师'} 正在为 ${k || ''} 的 ${m || ''} 编写每日教学计划（RPH）。请在右侧录音区录制您的回答，并回答以下问题：`,
-          questions: [
-            '本教学计划的课题/领域/主题是什么？',
-            '涉及的内容标准是什么？',
-            '希望达成的学习标准是什么？',
-            '预期的表现标准是什么？',
-            '学生需要掌握的技能是什么？',
-            '将采用哪些教学策略？',
-            '为本教学计划规划了哪些活动？',
-          ],
-        },
-        BT: {
-          greeting: (s, p, n) => `${s || 'வணக்கம்'}, ${p || 'ஆசிரியர்'} ${n || ''}.`,
-          intro: (p, m, k) =>
-            `${p || 'ஆசிரியர்'} ${k || ''} வகுப்பிற்கான ${m || ''} பாடத்திற்கான தினசரி பாடத்திட்டத்தை (RPH) தயார் செய்கிறார். வலதுபுறத்தில் உள்ள ஒலிப்பதிவுப் பகுதியைப் பயன்படுத்தி உங்கள் பதில்களைப் பதிவு செய்யும் போது பின்வரும் கேள்விகளுக்குப் பதிலளிக்கவும்:`,
-          questions: [
-            'இந்த பாடத்திட்டத்தின் தலைப்பு/களம்/பொருள் என்ன?',
-            'இதில் அடங்கியுள்ள உள்ளடக்கத் தரம் என்ன?',
-            'அடைய வேண்டிய கற்றல் தரம் என்ன?',
-            'எதிர்பார்க்கப்படும் அடைவுத் தரம் என்ன?',
-            'மாணவர்கள் அடைய வேண்டிய திறன்கள் யாவை?',
-            'பயன்படுத்தப்பட வேண்டிய கற்பித்தல் மற்றும் கற்றல் உத்திகள் யாவை?',
-            'பாடத்திட்டத்தை செயல்படுத்த திட்டமிடப்பட்டுள்ள நடவடிக்கைகள் யாவை?',
-          ],
-        },
-      };
-
-      function VoiceRecordModal({ isOpen, onClose, onProcess, isProcessing, language, userData, currentClass }) {
-        const [recordState, setRecordState] = useState('idle'); // 'idle' | 'recording' | 'paused' | 'stopped'
-        const [timeLeft, setTimeLeft] = useState(180); // 3 minit = 180 saat
-        const [audioBlob, setAudioBlob] = useState(null);
-        const [audioUrl, setAudioUrl] = useState(null);
-        const [isPlayingPreview, setIsPlayingPreview] = useState(false);
-
-        const mediaRecorderRef = useRef(null);
-        const streamRef = useRef(null);
-        const chunksRef = useRef([]);
-        const timerRef = useRef(null);
-        const audioPlayerRef = useRef(null);
-        const supportedMimeTypeRef = useRef('audio/webm');
-        const pollIntervalRef = useRef(null);
-
-        const fontClass = getGlobalFontClass(language);
-        const textDir = getGlobalTextDir(language);
-
-        const guideData = VOICE_GUIDE_QUESTIONS[language] || VOICE_GUIDE_QUESTIONS.BM;
-        const sapaan = userData?.sapaan || 'Salam';
-        const panggilan = userData?.panggilan || 'Cikgu';
-        const namaGuru = userData?.nama_guru || '';
-        const mataPelajaran = currentClass?.subject || '';
-        const kelas = currentClass?.class || '';
-
-        const greetingText = guideData.greeting(sapaan, panggilan, namaGuru);
-        const introText = guideData.intro(panggilan, mataPelajaran, kelas);
-
-        const formatTime = seconds => {
-          const m = Math.floor(seconds / 60);
-          const s = seconds % 60;
-          return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-        };
-
-        const cleanupExternalPolling = () => {
-          if (pollIntervalRef.current) {
-            clearInterval(pollIntervalRef.current);
-            pollIntervalRef.current = null;
-          }
-        };
-
-        const cleanupMedia = () => {
-          cleanupExternalPolling();
-          if (timerRef.current) {
-            clearInterval(timerRef.current);
-            timerRef.current = null;
-          }
-          if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
-            try {
-              mediaRecorderRef.current.stop();
-            } catch (e) {}
-          }
-          if (streamRef.current) {
-            try {
-              streamRef.current.getTracks().forEach(track => track.stop());
-            } catch (e) {}
-            streamRef.current = null;
-          }
-          if (audioPlayerRef.current) {
-            try {
-              audioPlayerRef.current.pause();
-            } catch (e) {}
-          }
-          setIsPlayingPreview(false);
-        };
-
-        useEffect(() => {
-          if (!isOpen) {
-            cleanupMedia();
-            cleanupExternalPolling();
-            setRecordState('idle');
-            setTimeLeft(180);
-            setAudioBlob(null);
-            setAudioUrl(null);
-          }
-          return () => {
-            cleanupMedia();
-            cleanupExternalPolling();
-          };
-        }, [isOpen]);
-
-        // --- PERAKAM SUARA LUARAN (WEBHOOK FALLBACK) ---
-        const promptConfigureRecorderUrl = (currentVal = '', onSavedCallback = null) => {
-          fireOverlaySafeSwal({
-            title: 'Konfigurasi Perakam Suara Luaran',
-            html: `
-            <div class="text-left text-xs space-y-2.5">
-              <div class="p-2.5 bg-amber-500/15 border border-amber-500/40 rounded-lg text-amber-900 leading-relaxed font-medium">
-              <div class="voice-swal-notice p-2.5 bg-amber-500/15 border border-amber-500/40 rounded-lg text-amber-900 leading-relaxed font-medium">
-                <strong class="font-bold">Pemberitahuan Keselamatan Pelayar:</strong><br>
-                Akses mikrofon terus dalam dokumen ini disekat oleh dasar keselamatan pelayar (<em>Permissions-Policy</em>).
-              </div>
-              <p class="mt-1 leading-relaxed">
-                Sila masukkan <strong>URL Perakam Suara</strong>. Anda boleh menggunakan sama ada:
-              </p>
-              <ul class="list-disc list-inside space-y-1 text-[11px] ml-1">
-                <li><strong>GitHub Pages Deployment:</strong> <code class="px-1 py-0.5 rounded font-mono">https://&lt;username&gt;.github.io/perakam/</code> (Pantas & bebas sekatan iframe)</li>
-                <li><strong>Google Apps Script Web App:</strong> <code class="px-1 py-0.5 rounded font-mono">https://script.google.com/macros/s/.../exec</code> (Akaun bebas sekatan)</li>
-              </ul>
-              <div class="mt-3">
-                <label class="block font-bold mb-1">URL Perakam Suara (HTTPS):</label>
-                <input id="swal-input-recorder-url" value="${escapeHtml(currentVal)}" class="swal2-input !w-full !m-0 !text-xs !py-2 !px-3 font-mono" placeholder="https://username.github.io/perakam/ atau https://script.google.com/.../exec" />
-              </div>
-              <p class="text-[10px] opacity-75 italic">URL ini disimpan ke ScriptProperties sistem untuk kegunaan seterusnya.</p>
-            </div>
-          `,
-            showCancelButton: true,
-            showDenyButton: false,
-            confirmButtonText: 'Simpan URL',
-            cancelButtonText: 'Batal',
-            confirmButtonColor: '#0f766e',
-            cancelButtonColor: '#334155',
-            preConfirm: () => {
-              const inputEl = document.getElementById('swal-input-recorder-url');
-              const val = inputEl ? inputEl.value.trim() : '';
-              if (!val) {
-                Swal.showValidationMessage('Sila masukkan URL yang sah.');
-                return false;
-              }
-              if (!/^https:\/\/[^\s]+$/i.test(val)) {
-                Swal.showValidationMessage(
-                  'URL mestilah bermula dengan https:// (contoh: GitHub Pages atau Google Apps Script)',
-                );
-                return false;
-              }
-              return val;
-            },
-          }).then(result => {
-            if (result && result.isConfirmed && result.value) {
-              const newUrl = result.value;
-              fireOverlaySafeSwal({
-                title: 'Menyimpan URL...',
-                allowOutsideClick: false,
-                didOpen: () => Swal.showLoading(),
-              });
-
-              google.script.run
-                .withSuccessHandler(saveRes => {
-                  if (saveRes && saveRes.success) {
-                    fireOverlaySafeSwal({
-                      icon: 'success',
-                      title: 'URL Disimpan!',
-                      text: 'URL perakam luaran telah berjaya disimpan.',
-                      timer: 1500,
-                      showConfirmButton: false,
-                    });
-                    if (typeof onSavedCallback === 'function') {
-                      setTimeout(() => onSavedCallback(newUrl), 1500);
-                    }
-                  } else {
-                    fireOverlaySafeSwal({
-                      icon: 'error',
-                      title: 'Gagal Menyimpan URL',
-                      text: saveRes ? saveRes.error : 'Ralat pelayan.',
-                    });
-                  }
-                })
-                .withFailureHandler(err => {
-                  fireOverlaySafeSwal({
-                    icon: 'error',
-                    title: 'Ralat Rangkaian',
-                    text: err ? err.message : 'Gagal berhubung dengan pelayan.',
-                  });
-                })
-                .apiSetUrlPerakamSuara(newUrl);
-            }
-          });
-        };
-
-        const openExternalRecorderSession = recorderUrl => {
-          if (!recorderUrl) return;
-
-          const sessionId = 'rec_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
-          const base = recorderUrl.split('?')[0];
-          const params = new URLSearchParams({
-            sessionId: sessionId,
-            callbackUrl: APP_URL || '',
-            namaGuru: userData?.nama_guru || '',
-            panggilan: userData?.panggilan || 'Cikgu',
-            sapaan: userData?.sapaan || 'Salam',
-            mataPelajaran: currentClass?.subject || '',
-            kelas: currentClass?.class || '',
-            language: language || 'BM',
-          });
-          const separator = base.includes('?') ? '&' : '?';
-          const targetUrl = `${base}${separator}${params.toString()}`;
-
-          const popup = window.open(
-            targetUrl,
-            'NizomVoiceRecorder',
-            'width=950,height=820,menubar=no,toolbar=no,location=no,status=no',
-          );
-          if (!popup || popup.closed || typeof popup.closed === 'undefined') {
-            fireOverlaySafeSwal({
-              icon: 'warning',
-              title: 'Popup Dihalang',
-              html: `Pelayar anda telah menghalang tetingkap popup perakam suara.<br><br><a href="${targetUrl}" target="_blank" class="px-4 py-2 bg-teal-600 text-white rounded font-bold text-xs inline-block">Klik Di Sini Untuk Buka Perakam</a>`,
-              confirmButtonColor: '#0f766e',
-            });
-          }
-
-          cleanupExternalPolling();
-          let isStopped = false;
-
-          fireOverlaySafeSwal({
-            title: 'Perakam Suara Luaran Aktif',
-            html: `
-            <div class="text-left text-xs space-y-3">
-              <p class="leading-relaxed">
-                Tetingkap perakam suara luaran telah dibuka. Sila lengkapkan rakaman di tetingkap tersebut.
-              </p>
-              <div class="p-3 bg-teal-500/15 border border-teal-500/40 rounded-xl flex items-center gap-3">
-                <span class="w-3.5 h-3.5 rounded-full bg-teal-500 animate-ping flex-shrink-0"></span>
-                <span class="font-semibold text-[11px]">Sedang menunggu penghantaran audio daripada tetingkap perakam...</span>
-              </div>
-              <div class="text-[11px] opacity-80 italic leading-relaxed">
-                Setelah anda selesai merakam di tetingkap luaran dan menekan butang <strong>"Hantar Audio ke nizom RPH"</strong>, sistem ini akan mengesan audio secara automatik dan meneruskan proses janaan.
-              </div>
-            </div>
-          `,
-            showCancelButton: true,
-            showDenyButton: true,
-            confirmButtonText: 'Buka Semula Tetingkap',
-            denyButtonText: '⚙️ Tetapan URL',
-            cancelButtonText: 'Batal',
-            confirmButtonColor: '#0f766e',
-            denyButtonColor: '#475569',
-            cancelButtonColor: '#334155',
-            allowOutsideClick: false,
-            didOpen: () => {
-              pollIntervalRef.current = setInterval(() => {
-                if (isStopped) return;
-                if (!window.google || !window.google.script) return;
-
-                google.script.run
-                  .withSuccessHandler(res => {
-                    if (res && res.success && res.ready && res.audioBase64) {
-                      isStopped = true;
-                      cleanupExternalPolling();
-                      Swal.close();
-
-                      try {
-                        const byteChars = atob(res.audioBase64);
-                        const byteNumbers = new Array(byteChars.length);
-                        for (let i = 0; i < byteChars.length; i++) {
-                          byteNumbers[i] = byteChars.charCodeAt(i);
-                        }
-                        const byteArray = new Uint8Array(byteNumbers);
-                        const mimeType = res.mimeType || 'audio/webm';
-                        const audioBlobReceived = new Blob([byteArray], { type: mimeType });
-
-                        setAudioBlob(audioBlobReceived);
-                        const bUrl = URL.createObjectURL(audioBlobReceived);
-                        setAudioUrl(bUrl);
-                        cleanupMedia();
-                        onClose();
-
-                        // Terus panggil onProcess untuk mentranskripsi dan menjana RPH
-                        onProcess(audioBlobReceived);
-                      } catch (blobErr) {
-                        console.error('Blob conversion error:', blobErr);
-                        fireOverlaySafeSwal({
-                          icon: 'error',
-                          title: 'Ralat Pemprosesan Audio',
-                          text: 'Gagal memproses data audio: ' + blobErr.message,
-                        });
-                      }
-                    }
-                  })
-                  .withFailureHandler(pollErr => {
-                    console.warn('Poll check recorded audio error:', pollErr);
-                  })
-                  .apiCheckRecordedAudio(sessionId);
-              }, 3000);
-            },
-          }).then(swalResult => {
-            isStopped = true;
-            cleanupExternalPolling();
-            if (swalResult.isConfirmed) {
-              openExternalRecorderSession(recorderUrl);
-            } else if (swalResult.isDenied) {
-              promptConfigureRecorderUrl(recorderUrl, updatedUrl => {
-                openExternalRecorderSession(updatedUrl);
-              });
-            }
-          });
-        };
-
-        const handleLaunchExternalRecorder = () => {
-          if (isProcessing) return;
-          cleanupMedia();
-
-          fireOverlaySafeSwal({
-            title: 'Menyemak Konfigurasi Perakam...',
-            allowOutsideClick: false,
-            didOpen: () => Swal.showLoading(),
-          });
-
-          google.script.run
-            .withSuccessHandler(res => {
-              Swal.close();
-              const url = res && res.url ? String(res.url).trim() : '';
-              if (url) {
-                openExternalRecorderSession(url);
-              } else {
-                promptConfigureRecorderUrl('', savedUrl => {
-                  openExternalRecorderSession(savedUrl);
-                });
-              }
-            })
-            .withFailureHandler(err => {
-              Swal.close();
-              console.error('apiGetUrlPerakamSuara error:', err);
-              promptConfigureRecorderUrl('', savedUrl => {
-                openExternalRecorderSession(savedUrl);
-              });
-            })
-            .apiGetUrlPerakamSuara();
-        };
-
-        const handleStartOrResume = async () => {
-          if (isProcessing) return;
-
-          if (recordState === 'idle') {
-            try {
-              if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-                // Jika pelayar tidak menyokong getUserMedia, cuba lancarkan perakam luaran
-                handleLaunchExternalRecorder();
-                return;
-              }
-
-              const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-              streamRef.current = stream;
-
-              let selectedMime = 'audio/webm';
-              if (window.MediaRecorder) {
-                if (MediaRecorder.isTypeSupported('audio/webm;codecs=opus')) {
-                  selectedMime = 'audio/webm;codecs=opus';
-                } else if (MediaRecorder.isTypeSupported('audio/webm')) {
-                  selectedMime = 'audio/webm';
-                } else if (MediaRecorder.isTypeSupported('audio/mp4')) {
-                  selectedMime = 'audio/mp4';
-                }
-              }
-              supportedMimeTypeRef.current = selectedMime;
-
-              const mr = new MediaRecorder(stream, { mimeType: selectedMime });
-              mediaRecorderRef.current = mr;
-              chunksRef.current = [];
-
-              mr.ondataavailable = e => {
-                if (e.data && e.data.size > 0) {
-                  chunksRef.current.push(e.data);
-                }
-              };
-
-              mr.onstop = () => {
-                const combined = new Blob(chunksRef.current, { type: supportedMimeTypeRef.current });
-                setAudioBlob(combined);
-                const blobUrl = URL.createObjectURL(combined);
-                setAudioUrl(blobUrl);
-              };
-
-              mr.start(200);
-              setRecordState('recording');
-
-              timerRef.current = setInterval(() => {
-                setTimeLeft(prev => {
-                  if (prev <= 1) {
-                    clearInterval(timerRef.current);
-                    timerRef.current = null;
-                    if (mr && mr.state !== 'inactive') {
-                      try {
-                        mr.stop();
-                      } catch (e) {}
-                    }
-                    if (streamRef.current) {
-                      try {
-                        streamRef.current.getTracks().forEach(t => t.stop());
-                      } catch (e) {}
-                    }
-                    setRecordState('stopped');
-                    return 0;
-                  }
-                  return prev - 1;
-                });
-              }, 1000);
-            } catch (err) {
-              console.error('Mikrofon error:', err);
-              const errStr = String(
-                err && (err.message || err.name) ? err.name + ' ' + err.message : err,
-              ).toLowerCase();
-              const isPermissionsPolicyError =
-                err.name === 'NotAllowedError' ||
-                errStr.includes('permissions policy') ||
-                errStr.includes('permission denied') ||
-                errStr.includes('not allowed');
-
-              if (isPermissionsPolicyError) {
-                // Beralih secara automatik ke perakam suara luaran bebas sekatan iframe
-                handleLaunchExternalRecorder();
-                return;
-              }
-
-              fireOverlaySafeSwal({
-                icon: 'error',
-                title: 'Akses Mikrofon Ditolak',
-                text: 'Sila benarkan akses mikrofon pada pelayar anda untuk memulakan rakaman suara.',
-              });
-            }
-          } else if (recordState === 'paused') {
-            if (mediaRecorderRef.current && mediaRecorderRef.current.state === 'paused') {
-              try {
-                mediaRecorderRef.current.resume();
-              } catch (e) {
-                console.error('Resume error:', e);
-              }
-            }
-            setRecordState('recording');
-
-            if (timerRef.current) clearInterval(timerRef.current);
-            timerRef.current = setInterval(() => {
-              setTimeLeft(prev => {
-                if (prev <= 1) {
-                  clearInterval(timerRef.current);
-                  timerRef.current = null;
-                  if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
-                    try {
-                      mediaRecorderRef.current.stop();
-                    } catch (e) {}
-                  }
-                  if (streamRef.current) {
-                    try {
-                      streamRef.current.getTracks().forEach(t => t.stop());
-                    } catch (e) {}
-                  }
-                  setRecordState('stopped');
-                  return 0;
-                }
-                return prev - 1;
-              });
-            }, 1000);
-          }
-        };
-
-        const handlePause = () => {
-          if (recordState !== 'recording' || isProcessing) return;
-          if (mediaRecorderRef.current && mediaRecorderRef.current.state === 'recording') {
-            try {
-              mediaRecorderRef.current.pause();
-            } catch (e) {
-              console.error('Pause error:', e);
-            }
-          }
-          if (timerRef.current) {
-            clearInterval(timerRef.current);
-            timerRef.current = null;
-          }
-          setRecordState('paused');
-        };
-
-        const handleStop = () => {
-          if ((recordState !== 'recording' && recordState !== 'paused') || isProcessing) return;
-          if (timerRef.current) {
-            clearInterval(timerRef.current);
-            timerRef.current = null;
-          }
-          if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
-            try {
-              mediaRecorderRef.current.stop();
-            } catch (e) {
-              console.error('Stop error:', e);
-            }
-          }
-          if (streamRef.current) {
-            try {
-              streamRef.current.getTracks().forEach(t => t.stop());
-            } catch (e) {}
-          }
-          setRecordState('stopped');
-        };
-
-        const handleReset = () => {
-          if (isProcessing) return;
-          const doReset = () => {
-            cleanupMedia();
-            chunksRef.current = [];
-            setAudioBlob(null);
-            setAudioUrl(null);
-            setTimeLeft(180);
-            setRecordState('idle');
-          };
-
-          if (recordState !== 'idle' || audioBlob) {
-            fireOverlaySafeSwal({
-              title: 'Batal & Set Semula?',
-              text: 'Rakaman suara sedia ada akan dipadam. Adakah anda pasti mahu membatalkannya?',
-              icon: 'warning',
-              showCancelButton: true,
-              confirmButtonText: 'Ya, Batal Rakaman',
-              cancelButtonText: 'Kembali',
-              confirmButtonColor: '#e11d48',
-              cancelButtonColor: '#64748b',
-            }).then(result => {
-              if (result && result.isConfirmed) {
-                doReset();
-              }
-            });
-          } else {
-            doReset();
-          }
-        };
-
-        const handlePlayPreview = () => {
-          if (!audioUrl || isProcessing) return;
-          if (!audioPlayerRef.current) return;
-
-          if (isPlayingPreview) {
-            audioPlayerRef.current.pause();
-            setIsPlayingPreview(false);
-          } else {
-            audioPlayerRef.current.currentTime = 0;
-            audioPlayerRef.current
-              .play()
-              .then(() => {
-                setIsPlayingPreview(true);
-              })
-              .catch(err => {
-                console.error('Play error:', err);
-                setIsPlayingPreview(false);
-              });
-          }
-        };
-
-        const handleSafeClose = () => {
-          if (isProcessing) return;
-          cleanupMedia();
-          onClose();
-        };
-
-        if (!isOpen) return null;
-
-        return createPortal(
-          html`<div className="fixed inset-0 z-[99999] flex items-center justify-center p-2 sm:p-4">
-            <div className="absolute inset-0 bg-black/60 backdrop-blur-sm animate-fadeIn" onClick=${undefined}></div>
-            <div
-              className="relative voice-record-modal bg-white rounded-2xl shadow-2xl w-full max-w-4xl overflow-hidden animate-scaleIn flex flex-col h-[90vh] max-h-[850px]"
-            >
-              <!-- Header Modal -->
-              <div
-                className="voice-modal-header bg-gradient-to-r from-teal-700 via-teal-600 to-emerald-600 px-3.5 py-2.5 sm:px-6 sm:py-3.5 flex justify-between items-center shadow-md flex-shrink-0"
-              >
-                <div className="flex items-center gap-2 sm:gap-3">
-                  <div
-                    className="w-7 h-7 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl bg-white/20 flex items-center justify-center text-white shadow-inner flex-shrink-0"
-                  >
-                    <${IconBersuara} size=${18} className="sm:w-[22px] sm:h-[22px]" />
-                  </div>
-                  <div>
-                    <h3 className="text-sm sm:text-lg font-extrabold text-white leading-tight">
-                      Rakaman Suara untuk Janaan RPH
-                    </h3>
-                    <p className="text-[10px] sm:text-xs text-white font-medium drop-shadow-xs mt-0.5 opacity-95">
-                      Rakam penerangan pengajaran anda dan jana RPH lengkap secara automatik.
-                    </p>
-                  </div>
-                </div>
-                <button
-                  onClick=${handleSafeClose}
-                  disabled=${isProcessing}
-                  className="text-white/80 hover:text-white hover:bg-white/20 p-1.5 sm:p-2 rounded-full transition-colors disabled:opacity-30"
-                  title="Tutup"
-                >
-                  <${IconX} size=${18} className="sm:w-5 sm:h-5" />
-                </button>
-              </div>
-
-              <!-- Badan Modal (Dua Bahagian Kiri & Kanan: w-1/2 di Mobile, md:w-3/5 & md:w-2/5 di Desktop) -->
-              <div className="flex-1 min-h-0 overflow-hidden flex flex-row bg-gray-50">
-                <!-- Bahagian Kiri (60% Desktop dan Mobile): Panduan Konteks & Soalan RPH -->
-                <div
-                  className="voice-modal-left w-3/5 h-full p-2.5 sm:p-6 flex flex-col border-r border-gray-200 overflow-y-auto custom-scrollbar bg-white"
-                >
-                  <div
-                    className="voice-greeting-box mb-2.5 sm:mb-4 bg-teal-50 border border-teal-200/80 rounded-xl p-2.5 sm:p-4 shadow-xs"
-                  >
-                    <h4 className=${`voice-greeting-title text-xs sm:text-sm font-bold text-teal-950 ${fontClass}`}>
-                      ${greetingText}
-                    </h4>
-                    <p
-                      className=${`voice-greeting-text text-[11px] sm:text-xs text-slate-800 font-semibold mt-1 sm:mt-1.5 leading-snug sm:leading-relaxed ${fontClass}`}
-                      dir=${textDir}
-                    >
-                      ${introText}
-                    </p>
-                  </div>
-
-                  <div
-                    className="voice-questions-box flex-1 bg-slate-50 border border-slate-200/80 rounded-xl p-2.5 sm:p-4 shadow-inner overflow-y-auto custom-scrollbar"
-                  >
-                    <div
-                      className="voice-questions-header flex items-center justify-between gap-1 mb-2 sm:mb-3 pb-1.5 sm:pb-2 border-b border-slate-200"
-                    >
-                      <span
-                        className="voice-questions-title text-[10px] sm:text-xs font-bold uppercase tracking-wider text-slate-600"
-                        >Soalan Panduan Konteks</span
-                      >
-                      <span
-                        className="voice-lang-badge text-[9px] sm:text-[10px] px-1.5 py-0.5 bg-slate-200 font-bold text-slate-700 rounded-full"
-                        >${language}</span
-                      >
-                    </div>
-                    <ul
-                      className=${`space-y-1.5 sm:space-y-2.5 text-[10px] sm:text-xs text-slate-700 leading-snug sm:leading-relaxed ${fontClass}`}
-                      dir=${textDir}
-                    >
-                      ${guideData.questions.map(
-                        (q, qIdx) => html`
-                          <li
-                            key=${qIdx}
-                            className="voice-question-item flex items-start gap-1.5 sm:gap-2.5 p-1.5 sm:p-2 bg-white rounded-lg border border-slate-200/60 shadow-xs hover:border-teal-300 transition-colors"
-                          >
-                            <span
-                              className="voice-question-number flex-shrink-0 w-4 h-4 sm:w-5 sm:h-5 rounded-full bg-teal-600 text-white flex items-center justify-center text-[9px] sm:text-[10px] font-bold mt-0.5 shadow-xs"
-                            >
-                              ${qIdx + 1}
-                            </span>
-                            <span className="voice-question-text flex-1 font-medium">${q}</span>
-                          </li>
-                        `,
-                      )}
-                    </ul>
-                  </div>
-
-                  <div
-                    className="voice-tip-text mt-2 sm:mt-3 text-[10px] sm:text-[11px] text-gray-500 italic leading-tight"
-                  >
-                    💡 Tip: Anda boleh menjawab soalan-soalan ini mengikut gaya bahasa pertuturan anda sendiri. AI akan
-                    menyelaraskan maklumat dengan rujukan kurikulum dan menjana RPH dalam bahasa pilihan.
-                  </div>
-
-                  <div
-                    className="voice-ext-bar mt-2.5 pt-2 border-t border-slate-200 flex flex-wrap items-center justify-between gap-1.5 bg-slate-50 p-2 rounded-xl"
-                  >
-                    <button
-                      type="button"
-                      onClick=${handleLaunchExternalRecorder}
-                      disabled=${isProcessing}
-                      className="voice-ext-btn text-[10px] sm:text-[11px] font-bold text-teal-700 hover:text-teal-900 underline flex items-center gap-1.5 transition-colors disabled:opacity-50"
-                      title="Buka perakam di tetingkap berasingan jika pelayar menyekat akses mikrofon (Permissions-Policy)"
-                    >
-                      <span>🌐</span>
-                      <span>Buka Perakam Luaran (Bebas Sekatan Iframe)</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick=${() => promptConfigureRecorderUrl()}
-                      disabled=${isProcessing}
-                      className="voice-settings-btn text-[10px] text-slate-400 hover:text-slate-600 transition-colors flex items-center gap-1 disabled:opacity-50"
-                      title="Konfigurasi URL Web App Perakam Suara"
-                    >
-                      <span>⚙️</span>
-                      <span>Tetapan URL</span>
-                    </button>
-                  </div>
-                </div>
-
-                <!-- Bahagian Kanan (40% Desktop dan Mobile): Kawalan Rakaman Suara & Masa -->
-                <div
-                  className="voice-modal-right w-2/5 h-full p-2 sm:p-6 flex flex-col justify-evenly items-center bg-gray-50/95 text-center select-none overflow-y-auto custom-scrollbar"
-                >
-                  <!-- Baris Teratas: Had Masa 3 Minit -->
-                  <div className="w-full">
-                    <div
-                      className="voice-duration-badge inline-flex items-center gap-1 px-2 py-1 sm:px-3.5 sm:py-1.5 bg-amber-50 border border-amber-200 text-amber-800 text-[9px] sm:text-xs font-bold rounded-full shadow-xs"
-                    >
-                      <span>⏱️</span>
-                      <span className="hidden sm:inline">Tempoh rakaman: </span>
-                      <span>3 minit</span>
-                    </div>
-                  </div>
-
-                  <!-- Paparan Countdown Timer & Indikator Status -->
-                  <div className="my-2 sm:my-6 flex flex-col items-center">
-                    <div
-                      className=${`voice-timer-digits font-mono text-3xl sm:text-5xl font-extrabold tracking-wider ${timeLeft <= 30 && recordState === 'recording' ? 'text-red-600 animate-pulse' : 'text-slate-800'}`}
-                    >
-                      ${formatTime(timeLeft)}
-                    </div>
-
-                    <div className="mt-1 sm:mt-2.5 flex items-center gap-1.5 sm:gap-2">
-                      ${recordState === 'recording' &&
-                      html`
-                        <span className="flex h-2.5 w-2.5 sm:h-3 sm:w-3 relative">
-                          <span
-                            className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"
-                          ></span>
-                          <span
-                            className="relative inline-flex rounded-full h-2.5 w-2.5 sm:h-3 sm:w-3 bg-red-600"
-                          ></span>
-                        </span>
-                        <span
-                          className="voice-state-recording text-[9px] sm:text-xs font-bold text-red-600 uppercase tracking-wider"
-                          >Sedang Merakam...</span
-                        >
-                      `}
-                      ${recordState === 'paused' &&
-                      html`
-                        <span className="inline-flex rounded-full h-2.5 w-2.5 sm:h-3 sm:w-3 bg-amber-500"></span>
-                        <span
-                          className="voice-state-paused text-[9px] sm:text-xs font-bold text-amber-600 uppercase tracking-wider"
-                          >Rakaman Dijeda</span
-                        >
-                      `}
-                      ${recordState === 'stopped' &&
-                      html`
-                        <span className="inline-flex rounded-full h-2.5 w-2.5 sm:h-3 sm:w-3 bg-emerald-500"></span>
-                        <span
-                          className="voice-state-stopped text-[9px] sm:text-xs font-bold text-emerald-700 uppercase tracking-wider"
-                          >Rakaman Selesai</span
-                        >
-                      `}
-                      ${recordState === 'idle' &&
-                      html`
-                        <span className="inline-flex rounded-full h-2.5 w-2.5 sm:h-3 sm:w-3 bg-slate-400"></span>
-                        <span
-                          className="voice-state-idle text-[9px] sm:text-xs font-bold text-slate-500 uppercase tracking-wider"
-                          >Sedia untuk Mula</span
-                        >
-                      `}
-                    </div>
-                  </div>
-
-                  <!-- Butang Kawalan SVG: Menegak satu demi satu di mobile (grid-cols-1), 2 kolum di sm: (grid-cols-2) -->
-                  <div
-                    className="w-full max-w-[120px] sm:max-w-xs grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3 my-2 justify-items-center"
-                  >
-                    <!-- 1. [⏸️ Jeda] -->
-                    <button
-                      onClick=${handlePause}
-                      disabled=${recordState !== 'recording' || isProcessing}
-                      className="voice-btn-pause w-10 h-10 sm:w-14 sm:h-14 rounded-xl sm:rounded-2xl flex items-center justify-center bg-amber-500 hover:bg-amber-600 text-white shadow-md active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed transition-all"
-                      title="Jeda Rakaman (Pause)"
-                    >
-                      <${IconPause} size=${18} className="sm:w-[22px] sm:h-[22px]" />
-                    </button>
-
-                    <!-- 2. [⏺️ Mula / Sambung] -->
-                    <button
-                      onClick=${handleStartOrResume}
-                      disabled=${recordState === 'recording' || recordState === 'stopped' || isProcessing}
-                      className=${`voice-btn-record w-10 h-10 sm:w-14 sm:h-14 rounded-xl sm:rounded-2xl flex items-center justify-center text-white shadow-md active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed transition-all ${recordState === 'recording' ? 'is-recording bg-red-600 ring-4 ring-red-200' : 'bg-red-600 hover:bg-red-700'}`}
-                      title=${recordState === 'paused' ? 'Sambung Rakaman' : 'Mula Rakam'}
-                    >
-                      <${IconRecord} size=${18} className="sm:w-[22px] sm:h-[22px]" />
-                    </button>
-
-                    <!-- 3. [❌ Batal/Reset] -->
-                    <button
-                      onClick=${handleReset}
-                      disabled=${recordState === 'idle' || isProcessing}
-                      className="voice-btn-reset w-10 h-10 sm:w-14 sm:h-14 rounded-xl sm:rounded-2xl flex items-center justify-center bg-rose-500 hover:bg-rose-600 text-white shadow-md active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed transition-all"
-                      title="Batal / Set Semula Rakaman"
-                    >
-                      <${IconX} size=${18} className="sm:w-[22px] sm:h-[22px]" />
-                    </button>
-
-                    <!-- 4. [⏹️ Henti & Simpan Audio] -->
-                    <button
-                      onClick=${handleStop}
-                      disabled=${(recordState !== 'recording' && recordState !== 'paused') || isProcessing}
-                      className="voice-btn-stop w-10 h-10 sm:w-14 sm:h-14 rounded-xl sm:rounded-2xl flex items-center justify-center bg-slate-700 hover:bg-slate-800 text-white shadow-md active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed transition-all"
-                      title="Hentikan Rakaman"
-                    >
-                      <${IconStop} size=${18} className="sm:w-[22px] sm:h-[22px]" />
-                    </button>
-
-                    <!-- 5. [▶️ Dengar/Semak Semula] -->
-                    <button
-                      onClick=${handlePlayPreview}
-                      disabled=${!audioBlob || isProcessing}
-                      className=${`voice-btn-play w-10 h-10 sm:w-14 sm:h-14 rounded-xl sm:rounded-2xl flex items-center justify-center text-white shadow-md active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed transition-all ${isPlayingPreview ? 'is-playing bg-indigo-600 ring-4 ring-indigo-200' : 'bg-emerald-600 hover:bg-emerald-700'}`}
-                      title=${isPlayingPreview ? 'Henti Main' : 'Dengar Semula Rakaman'}
-                    >
-                      ${isPlayingPreview ?
-                        html`<${IconPause} size=${16} className="sm:w-5 sm:h-5" />`
-                      : html`<${IconPlay} size=${18} className="sm:w-[22px] sm:h-[22px]" />`}
-                    </button>
-
-                    <!-- 6. [📤 Hantar ke Gemini & Jana RPH] -->
-                    <button
-                      onClick=${() => onProcess(audioBlob)}
-                      disabled=${!audioBlob || isProcessing}
-                      className="voice-btn-send w-10 h-10 sm:w-14 sm:h-14 rounded-xl sm:rounded-2xl flex items-center justify-center bg-gradient-to-tr from-teal-600 to-emerald-600 hover:from-teal-700 hover:to-emerald-700 text-white shadow-lg active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed transition-all"
-                      title="Hantar Audio & Jana RPH Lengkap"
-                    >
-                      ${isProcessing ?
-                        html`
-                          <span
-                            className="w-4 h-4 sm:w-6 sm:h-6 border-2 border-white border-t-transparent rounded-full animate-spin"
-                          ></span>
-                        `
-                      : html` <${IconSendVoice} size=${18} className="sm:w-[22px] sm:h-[22px]" /> `}
-                    </button>
-                  </div>
-
-                  <!-- Label Bantuan di bawah butang -->
-                  <div
-                    className="voice-helper-text w-full text-[9px] sm:text-[11px] text-gray-400 mt-1 sm:mt-2 leading-tight"
-                  >
-                    ${recordState === 'stopped' && !audioBlob ? 'Memproses audio...' : ''}
-                    ${audioBlob && recordState === 'stopped' ?
-                      'Audio sedia. Tekan ▶️ untuk semak atau 📤 untuk jana RPH.'
-                    : ''}
-                    ${recordState === 'recording' ? 'Tekan ⏸️ untuk jeda atau ⏹️ untuk selesai.' : ''}
-                    ${recordState === 'paused' ? 'Tekan ⏺️ untuk sambung atau mencantumkan rakaman.' : ''}
-                    ${recordState === 'idle' ? 'Tekan ⏺️ untuk memulakan rakaman suara.' : ''}
-                  </div>
-
-                  <!-- Elemen Audio Tersembunyi untuk Semakan Suara -->
-                  <audio
-                    ref=${audioPlayerRef}
-                    src=${audioUrl || ''}
-                    onEnded=${() => setIsPlayingPreview(false)}
-                    className="hidden"
-                  />
-                </div>
-              </div>
-            </div>
-          </div>`,
-          document.body,
-        );
-      }
-
       // --- KOMPONEN MODAL TERAPUNG PANDUAN RPT (UNTUK GURU MENULIS RPH) ---
       const RPT_GUIDE_CACHE_PREFIX = 'nRPH_rpt_table_v3_';
 
@@ -9269,6 +7956,7 @@
           sesiSemasa,
           senaraiSesi,
           sesiMetaMap,
+          tetapanSesi,
           timingMeta,
           isSesiSwitching,
           userData,
@@ -9322,6 +8010,25 @@
           columnMaxWidth,
           textareaFontSize,
         } = state;
+
+        const waktuPdpSets = useMemo(
+          () => (window.nRphWaktuPdp ? window.nRphWaktuPdp.getWaktuPdpSetsFromTetapan(tetapanSesi || (userData && userData.tetapan_sesi)) : []),
+          [tetapanSesi, userData]
+        );
+
+        const jadualWaktuMap = useMemo(
+          () => (window.nRphWaktuPdp ? window.nRphWaktuPdp.buildJadualWaktuMap(allSchedules) : {}),
+          [allSchedules]
+        );
+
+        const getColWaktuRange = useCallback(col => {
+          if (!col || !window.nRphWaktuPdp || waktuPdpSets.length === 0) return '';
+          const setId = window.nRphWaktuPdp.normalizeIdSetWaktu(
+            col.idSetWaktu || (col.schedId && jadualWaktuMap[col.schedId]) || '',
+          );
+          if (!setId) return '';
+          return window.nRphWaktuPdp.computeWaktuPdpSummary(col.times, setId, waktuPdpSets);
+        }, [waktuPdpSets, jadualWaktuMap]);
 
         const realCurrentWeek = useMemo(() => {
           if (timingMeta && timingMeta.currentWeekValue) return timingMeta.currentWeekValue;
@@ -11194,6 +9901,7 @@
               fullDate: dayInfo.dateStr,
               times: sched.time,
               schedId: sched.id,
+              idSetWaktu: sched.id_set_waktu || '',
               rphId: rphId,
               items: items,
               penangguhan: penangguhan,
@@ -11308,8 +10016,15 @@
           try {
             const selectedLangObj = languageOptions.find(l => l.value === language);
             const targetCategories = sidebarRows.filter(r => r.label !== 'Refleksi').map(r => r.label);
-            const prompt = ` Anda adalah pembantu penyusunan RPH (Rancangan Pengajaran Harian). Tugas anda adalah menganalisis teks input (RPH mentah) dan menyusunnya semula ke dalam kategori yang diberikan. Kategori Sasaran: ${JSON.stringify(targetCategories)} Arahan Penting: 1. Ekstrak maklumat dari teks input dan padankan dengan kategori sasaran. 2. Jika maklumat bagi sesuatu kategori tiada dalam teks input, sila JANA atau CADANGKAN kandungan yang relevan, pedagogikal, dan berkualiti tinggi berdasarkan konteks teks input tersebut. Jangan biarkan kategori kosong jika boleh dijana secara logik. 3. Gunakan bahasa: ${selectedLangObj.prompt}. 4. Output MESTI dalam format JSON yang sah: { "Nama Kategori": ["Item 1", "Item 2"] }. 5. Jangan masukkan 'Refleksi'. Teks Input: "${text}" `;
-            const result = await callGeminiAPI(prompt, 'handleMergeProcess');
+            const promptPayload = {
+              useServerTemplate: true,
+              vars: {
+                targetCategoriesJson: JSON.stringify(targetCategories),
+                targetLanguage: selectedLangObj ? selectedLangObj.prompt : 'Bahasa Melayu',
+                rawText: text,
+              },
+            };
+            const result = await callGeminiAPI(promptPayload, 'handleMergeProcess');
             if (typeof result !== 'object') throw new Error('Invalid JSON from AI');
             const newColumns = [...dayColumns];
             const targetCol = { ...newColumns[mergeTargetIndex], items: { ...newColumns[mergeTargetIndex].items } };
@@ -11364,12 +10079,103 @@
           dispatch({ type: 'SET_SHOW_VOICE_MODAL', payload: true });
         };
 
+        const generateRphFromTranscriptText = async (transcriptText, sourceLabel = 'rakaman suara') => {
+          const cleanTranscript = String(transcriptText || '').trim();
+          if (!cleanTranscript) {
+            throw new Error('Tiada teks transkripsi diperolehi untuk menjana RPH.');
+          }
+
+          fireOverlaySafeSwal({
+            title: 'Menjana RPH Penuh...',
+            html: `<div class="text-sm text-gray-600 mt-2">Menyusun RPH lengkap daripada transkripsi ${sourceLabel} & rujukan kurikulum pelajaran...</div>`,
+            allowOutsideClick: false,
+            didOpen: () => {
+              Swal.showLoading();
+            },
+          });
+
+          const selectedLangObj = languageOptions.find(l => l.value === language) || languageOptions[0];
+          const targetCategories = sidebarRows.filter(r => r.label !== 'Refleksi').map(r => r.label);
+          const currentClass = currentClassOption;
+          const subjectName = currentClass ? String(currentClass.subject || '') : '';
+          const classNameVal = currentClass ? String(currentClass.class || '') : '';
+
+          let perkaraJsonRefText = '';
+          if (activePerkaraBundle) {
+            const optionsMap = resolvePerkaraOptionsMap(activePerkaraBundle);
+            if (optionsMap && typeof optionsMap === 'object') {
+              perkaraJsonRefText = JSON.stringify(optionsMap, null, 2);
+            } else {
+              perkaraJsonRefText = JSON.stringify(activePerkaraBundle, null, 2);
+            }
+          }
+          if (perkaraJsonRefText.length > 40000) {
+            perkaraJsonRefText =
+              perkaraJsonRefText.slice(0, 40000) + '\n... [Baki kurikulum dipotong untuk kecekapan]';
+          }
+
+          const promptPayload = {
+            useServerTemplate: true,
+            vars: {
+              subjectName: subjectName,
+              arasKelas: ARAS_KELAS,
+              classNameVal: classNameVal,
+              targetLanguage: selectedLangObj.prompt,
+              perkaraJsonRefText: perkaraJsonRefText || '(Gunakan standard kurikulum kebangsaan KSSR/KSSM)',
+              transcribedText: cleanTranscript,
+              targetCategoriesJson: JSON.stringify(targetCategories),
+            },
+          };
+
+          const result = await callGeminiAPI(promptPayload, 'handleVoiceGenerateRPH');
+          if (typeof result !== 'object' || !result) {
+            throw new Error('Format JSON dari AI tidak sah.');
+          }
+
+          const newColumns = [...dayColumns];
+          const targetCol = { ...newColumns[voiceTargetIndex], items: { ...newColumns[voiceTargetIndex].items } };
+
+          sidebarRows.forEach(row => {
+            const aiKey = Object.keys(result).find(k => k.trim().toLowerCase() === row.label.trim().toLowerCase());
+            if (aiKey && Array.isArray(result[aiKey])) {
+              if (!targetCol.items[row.id]) targetCol.items[row.id] = [];
+              const newItems = result[aiKey]
+                .map(val =>
+                  String(val || '')
+                    .replace(/^[\s\-\*•\d\.\)]+/, '')
+                    .trim(),
+                )
+                .filter(cleanVal => cleanVal.length > 0)
+                .map(cleanVal => ({
+                  id: `item-voice-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+                  type: 'text',
+                  image_file_id: '',
+                  value: cleanVal,
+                  checked: false,
+                }));
+              targetCol.items[row.id] = [...targetCol.items[row.id], ...newItems];
+            }
+          });
+
+          newColumns[voiceTargetIndex] = targetCol;
+          dispatch({ type: 'SET_DAY_COLUMNS', payload: newColumns });
+          dispatch({ type: 'UPDATE_UNSAVED_CHANGES', payload: { [voiceTargetIndex]: true } });
+          dispatch({ type: 'SET_SHOW_VOICE_MODAL', payload: false });
+
+          fireOverlaySafeSwal({
+            icon: 'success',
+            title: 'Janaan Berjaya!',
+            text: `RPH berjaya dijana daripada transkripsi ${sourceLabel} anda.`,
+            timer: 2500,
+            showConfirmButton: false,
+          });
+        };
+
         const handleVoiceGenerateProcess = async audioBlob => {
           if (!audioBlob || voiceTargetIndex === null) return;
           dispatch({ type: 'SET_IS_VOICE_PROCESSING', payload: true });
 
           try {
-            // 1. Tukar Blob audio ke Base64
             const base64Audio = await new Promise((resolve, reject) => {
               const reader = new FileReader();
               reader.onloadend = () => {
@@ -11388,10 +10194,9 @@
             const rawMimeType = audioBlob.type || 'audio/webm';
             const audioMimeType = rawMimeType.split(';')[0].trim() || 'audio/webm';
 
-            // 2. Langkah 1: Panggil apiCallGeminiTranscribe dengan pusingan auto-retry 503
             fireOverlaySafeSwal({
               title: 'Mentranskripsi Suara...',
-              html: '<div class="text-sm text-gray-600 mt-2">Sedang menukar rakaman audio kepada teks dengan Gemini Transcribe...</div>',
+              html: '<div class="text-sm text-gray-600 mt-2">Sedang menukar rakaman audio kepada teks menggunakan model transkripsi pilihan...</div>',
               allowOutsideClick: false,
               didOpen: () => {
                 Swal.showLoading();
@@ -11399,112 +10204,7 @@
             });
 
             const transcribeResult = await callGeminiTranscribeAPI(base64Audio, audioMimeType);
-
-            const transcribedText = String(transcribeResult.text || '').trim();
-            if (!transcribedText) {
-              throw new Error('Tiada teks transkripsi diperolehi daripada rakaman audio.');
-            }
-
-            // 3. Langkah 2: Sediakan Konteks, Rujukan Kurikulum [Perkara JSON], & Prompt Janaan Penuh
-            fireOverlaySafeSwal({
-              title: 'Menjana RPH Penuh...',
-              html: '<div class="text-sm text-gray-600 mt-2">Menyusun RPH lengkap daripada transkripsi suara & rujukan kurikulum pelajaran...</div>',
-              allowOutsideClick: false,
-              didOpen: () => {
-                Swal.showLoading();
-              },
-            });
-
-            const selectedLangObj = languageOptions.find(l => l.value === language) || languageOptions[0];
-            const targetCategories = sidebarRows.filter(r => r.label !== 'Refleksi').map(r => r.label);
-            const currentClass = currentClassOption;
-            const subjectName = currentClass ? String(currentClass.subject || '') : '';
-            const classNameVal = currentClass ? String(currentClass.class || '') : '';
-
-            // Rujukan [Perkara JSON] bagi mata pelajaran & kelas (RAG)
-            let perkaraJsonRefText = '';
-            if (activePerkaraBundle) {
-              const optionsMap = resolvePerkaraOptionsMap(activePerkaraBundle);
-              if (optionsMap && typeof optionsMap === 'object') {
-                perkaraJsonRefText = JSON.stringify(optionsMap, null, 2);
-              } else {
-                perkaraJsonRefText = JSON.stringify(activePerkaraBundle, null, 2);
-              }
-            }
-            if (perkaraJsonRefText.length > 40000) {
-              perkaraJsonRefText =
-                perkaraJsonRefText.slice(0, 40000) + '\n... [Baki kurikulum dipotong untuk kecekapan]';
-            }
-
-            const prompt = `Anda adalah pembantu pakar pedagogi dan penyusunan RPH (Rancangan Pengajaran Harian) untuk guru sekolah.
-Tugas anda adalah merangka dan menyusun RPH yang lengkap, terperinci, pedagogikal, dan berkualiti tinggi berdasarkan transkripsi rakaman suara guru dan rujukan rasmi kurikulum pelajaran.
-
-KONTEKS GURU & KELAS:
-- Mata Pelajaran: ${subjectName}
-- Kelas/${ARAS_KELAS}: ${classNameVal}
-- Bahasa Sasaran RPH: ${selectedLangObj.prompt}
-
-RUJUKAN RASMI KURIKULUM PELAJARAN (RAG REFERENCE):
-${perkaraJsonRefText || '(Gunakan standard kurikulum kebangsaan KSSR/KSSM)'}
-
-TRANSKRIPSI RAKAMAN SUARA GURU (KEUTAMAAN UTAMA):
-"${transcribedText}"
-
-KATEGORI SASARAN RPH:
-${JSON.stringify(targetCategories)}
-
-ARAHAN PENTING:
-1. UTAMAKAN konteks, maklumat tajuk/topik, dan hasrat pengajaran guru yang dinyatakan dalam transkripsi rakaman suara (guru mungkin merakam dalam dialek/bahasanya sendiri).
-2. RUJUK rujukan rasmi kurikulum di atas untuk memadankan standard kandungan, standard pembelajaran, dan standard prestasi yang tepat dan sah bagi mata pelajaran ${subjectName} dan kelas ${classNameVal}.
-3. Ekstrak dan padankan maklumat ke dalam Kategori Sasaran. Jika sesuatu kategori tidak disebut secara khusus dalam suara guru, JANA atau CADANGKAN kandungan pedagogikal yang relevan, dan berkualiti tinggi selaras dengan kurikulum dan topik yang disebut guru. Jangan biarkan kategori kosong jika boleh dijana secara logik.
-4. Tulis keseluruhan hasil RPH dalam bahasa: ${selectedLangObj.prompt}.
-5. Output MESTI dalam format JSON yang sah: { "Nama Kategori": ["Item 1", "Item 2"] }.
-6. Jangan masukkan kategori 'Refleksi'.`;
-
-            // 4. Langkah 3: Panggil apiCallGemini (Key 2 dalam Round-Robin)
-            const result = await callGeminiAPI(prompt, 'handleVoiceGenerateRPH');
-            if (typeof result !== 'object' || !result) {
-              throw new Error('Format JSON dari AI tidak sah.');
-            }
-
-            // 5. Langkah 4: Kemas kini dayColumns lajur sasaran
-            const newColumns = [...dayColumns];
-            const targetCol = { ...newColumns[voiceTargetIndex], items: { ...newColumns[voiceTargetIndex].items } };
-
-            sidebarRows.forEach(row => {
-              const aiKey = Object.keys(result).find(k => k.trim().toLowerCase() === row.label.trim().toLowerCase());
-              if (aiKey && Array.isArray(result[aiKey])) {
-                if (!targetCol.items[row.id]) targetCol.items[row.id] = [];
-                const newItems = result[aiKey]
-                  .map(val =>
-                    String(val || '')
-                      .replace(/^[\s\-\*•\d\.\)]+/, '')
-                      .trim(),
-                  )
-                  .filter(cleanVal => cleanVal.length > 0)
-                  .map(cleanVal => ({
-                    id: `item-voice-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
-                    type: 'text',
-                    image_file_id: '',
-                    value: cleanVal,
-                    checked: false,
-                  }));
-                targetCol.items[row.id] = [...targetCol.items[row.id], ...newItems];
-              }
-            });
-
-            newColumns[voiceTargetIndex] = targetCol;
-            dispatch({ type: 'SET_DAY_COLUMNS', payload: newColumns });
-            dispatch({ type: 'UPDATE_UNSAVED_CHANGES', payload: { [voiceTargetIndex]: true } });
-            dispatch({ type: 'SET_SHOW_VOICE_MODAL', payload: false });
-
-            fireOverlaySafeSwal({
-              icon: 'success',
-              title: 'Janaan Berjaya!',
-              text: 'RPH berjaya dijana daripada rakaman suara anda.',
-              timer: 2500,
-              showConfirmButton: false,
-            });
+            await generateRphFromTranscriptText(transcribeResult.text, 'rakaman suara');
           } catch (error) {
             console.error('Voice Generate Error:', error);
             showTechnicalAiError(
@@ -11521,7 +10221,28 @@ ARAHAN PENTING:
           }
         };
 
-        // SHARED: Prompt Builder untuk Generate AI
+        const handleLiveTranscriptGenerateProcess = async transcriptText => {
+          if (!transcriptText || voiceTargetIndex === null) return;
+          dispatch({ type: 'SET_IS_VOICE_PROCESSING', payload: true });
+          try {
+            await generateRphFromTranscriptText(transcriptText, 'perbualan Gemini 4 Live');
+          } catch (error) {
+            console.error('Gemini Live Generate Error:', error);
+            showTechnicalAiError(
+              'Ralat Janaan Gemini Live',
+              'Gagal menjana butiran RPH daripada transkripsi perbualan.',
+              error,
+              'Semak sambungan internet dan kuota API Gemini.',
+              {
+                onRetry: () => handleLiveTranscriptGenerateProcess(transcriptText),
+              },
+            );
+          } finally {
+            dispatch({ type: 'SET_IS_VOICE_PROCESSING', payload: false });
+          }
+        };
+
+        // SHARED: Pembina Payload Gesaan AI Berpusat untuk Generate AI
         const buildGenerateAIPrompt = (
           categoriesWithContent,
           categoriesEmpty,
@@ -11539,7 +10260,6 @@ ARAHAN PENTING:
 
           const emptyCategories = categoriesEmpty.map(c => c.label);
 
-          // Rujukan [Perkara JSON] bagi mata pelajaran & kelas (RAG REFERENCE)
           let perkaraJsonRefText = '';
           if (customPerkaraRefText !== null && typeof customPerkaraRefText === 'string') {
             perkaraJsonRefText = customPerkaraRefText;
@@ -11558,40 +10278,18 @@ ARAHAN PENTING:
           const subjectName = currentClass ? currentClass.subject || 'N/A' : 'N/A';
           const classNameVal = currentClass ? currentClass.class || 'N/A' : 'N/A';
 
-          return `Anda adalah pembantu pakar pedagogi dan penyusunan RPH (Rancangan Pengajaran Harian) untuk guru sekolah.
-
-**Maklumat Pelajaran:**
-- Mata Pelajaran: ${subjectName}
-- Kelas/${ARAS_KELAS}: ${classNameVal}
-- Bahasa: ${selectedLangObj ? selectedLangObj.prompt : 'Bahasa Melayu'}
-
-**RUJUKAN RASMI KURIKULUM PELAJARAN (RAG REFERENCE):**
-${perkaraJsonRefText || '(Gunakan standard kurikulum kebangsaan KSSR/KSSM)'}
-
-**Kandungan yang Telah Ditulis oleh Guru:**
-${userContentStr}
-
-**Kategori/Perkara yang Masih Kosong (Perlu Dijana):**
-${emptyCategories.join(', ')}
-
-**Tugas Anda:**
-1. Analisis kandungan yang telah ditulis oleh guru di atas sebagai asas utama topik dan hasrat pengajaran.
-2. RUJUK rujukan rasmi kurikulum di atas untuk memadankan standard kandungan, standard pembelajaran, dan standard prestasi yang tepat, relevan dan sah bagi mata pelajaran ${subjectName} dan kelas ${classNameVal}.
-3. Untuk setiap kategori kosong, JANA atau CADANGKAN kandungan yang:
-   - Relevan dengan topik pelajaran dan tingkat kebolehan murid
-   - Pedagogikal, berkualiti tinggi, dan praktikal dilaksanakan di bilik darjah
-   - Konsisten dengan corak pengajaran dan kandungan sedia ada guru
-   - Ditulis dalam bentuk senarai atau poin yang kemas dan padat (tanpa simbol bullet atau nombor di hadapan kerana sistem akan format secara automatik)
-
-4. Output MESTI dalam format JSON yang sah dan HANYA UNTUK KATEGORI KOSONG:
-\`\`\`json
-{
-  "Nama Kategori Kosong 1": ["Item 1", "Item 2", "Item 3"],
-  "Nama Kategori Kosong 2": ["Item 1", "Item 2"]
-}
-\`\`\`
-
-Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan cadangan untuk kategori kosong.`;
+          return {
+            useServerTemplate: true,
+            vars: {
+              subjectName: subjectName,
+              arasKelas: ARAS_KELAS,
+              classNameVal: classNameVal,
+              targetLanguage: selectedLangObj ? selectedLangObj.prompt : 'Bahasa Melayu',
+              perkaraJsonRefText: perkaraJsonRefText || '(Gunakan standard kurikulum kebangsaan KSSR/KSSM)',
+              userContentStr: userContentStr,
+              emptyCategories: emptyCategories.join(', '),
+            },
+          };
         };
 
         // BARU: Handle Generate AI Content untuk hari tertentu
@@ -11621,6 +10319,16 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
             const hasContent = textItems.length > 0;
 
             if (hasContent) {
+              categoriesWithContent.push({
+                id: row.id,
+                label: row.label,
+                items: textItems,
+              });
+            } else {
+              categoriesEmpty.push({
+                id: row.id,
+                label: row.label,
+              });
             }
           });
 
@@ -13395,6 +12103,7 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
                 sesiSemasa: switchRes.sesiSemasa || sesiSemasa,
                 senaraiSesi: Array.isArray(switchRes.senaraiSesi) && switchRes.senaraiSesi.length > 0 ? switchRes.senaraiSesi : undefined,
                 sesiMetaMap: switchRes.sesiMetaMap || sesiMetaMap,
+                tetapanSesi: switchRes.tetapanSesi || null,
               },
             });
             if (switchRes.timingMeta) {
@@ -13715,23 +12424,16 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
           });
 
           const selectedLangObj = languageOptions.find(l => l.value === language);
-          const prompt = `Anda ialah penyemak dan penterjemah teks RPH yang teliti.
-
-  Tugas:
-  1. Terjemahkan semua kandungan ke bahasa sasaran: ${selectedLangObj.prompt}.
-  2. Semak dan baiki ejaan, tatabahasa, tanda baca, dan kejelasan ayat secara menyeluruh.
-  3. Anda dibenarkan membaiki susunan ayat supaya maksud lebih tepat, jelas, dan semula jadi, tetapi jangan keterlaluan atau menambah isi baharu yang mengubah maksud asal.
-  4. Jika bahasa sasaran ialah Jawi, pastikan ejaan tulisan Jawi adalah betul menepati kaedah Jawi DBP, dan konsisten bagi semua perkataan. BUAT PEMBETULAN ejaan Jawi YANG PERLU tanpa mengubah maksud asal.
-  5. Jika bahasa sasaran ialah Arab, semua teks/perkataan Arab mesti ditulis dengan harakat/baris penuh setakat yang munasabah dan tepat.
-  6. Bagi bahasa lain, tetap semak tatabahasa dan ketepatan ungkapan selepas terjemahan.
-  7. Kekalkan struktur data yang sama, kekalkan kunci objek yang sama, dan kekalkan bilangan item bagi setiap senarai.
-  8. Pulangkan output sebagai JSON yang sah sahaja tanpa penerangan, tanpa markdown, dan tanpa teks tambahan.
-
-  Input JSON:
-  ${JSON.stringify(contentToTranslate)}`;
+          const promptPayload = {
+            useServerTemplate: true,
+            vars: {
+              targetLanguage: selectedLangObj ? selectedLangObj.prompt : 'Bahasa Melayu',
+              contentToTranslateJson: JSON.stringify(contentToTranslate),
+            },
+          };
           dispatch({ type: 'SET_TRANSLATING_INDEX', payload: colIndex });
           try {
-            const result = await callGeminiAPI(prompt, 'handleTranslateDay');
+            const result = await callGeminiAPI(promptPayload, 'handleTranslateDay');
             if (typeof result !== 'object') throw new Error('Invalid JSON');
             const newColumns = [...dayColumns];
             Object.keys(result).forEach(rowId => {
@@ -14353,6 +13055,7 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
                 subject: currentClass ? currentClass.subject : '-',
                 kelas: currentClass ? currentClass.class : '-',
                 time: col.times,
+                waktuRange: getColWaktuRange(col),
                 rows: rowData,
                 isReplacement: col.isReplacement,
                 replacementDate: col.replacementOriginalDate ? formatDisplayDate(col.replacementOriginalDate) : '',
@@ -14898,7 +13601,7 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
 
             return html`
               <div
-                className=${`pbd-cell-card w-full max-w-[380px] mx-auto flex flex-col gap-2 h-full p-2.5 rounded-xl border ${
+                className=${`pbd-cell-card w-full sm:min-w-[350px] max-w-[380px] mx-auto flex flex-col gap-2 h-full p-2.5 rounded-xl border ${
                   hasNoRphNote(col) ? 'opacity-60 pointer-events-none select-none grayscale' : ''
                 }`}
               >
@@ -14924,9 +13627,9 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
                 <div className="pbd-mini-table rounded-lg border overflow-hidden">
                   <div className="pbd-mini-grid grid grid-cols-2 grid-rows-3 grid-flow-col sm:grid-cols-3 sm:grid-rows-2 gap-px">
                     ${[1, 2, 3, 4, 5, 6].map(tp => html`
-                      <div key=${tp} className="pbd-mini-cell px-2 py-1 flex items-center justify-between text-[11px]">
-                        <span className=${`font-black px-1.5 py-0.5 rounded text-[10px] border pbd-tp-badge-${tp}`}>TP${tp}</span>
-                        <span className="font-bold">${counts[tp]} murid</span>
+                      <div key=${tp} className="pbd-mini-cell px-2 py-1 flex items-center justify-between gap-1.5 text-[11px]">
+                        <span className=${`font-black px-1.5 py-0.5 rounded text-[10px] border shrink-0 pbd-tp-badge-${tp}`}>TP${tp}</span>
+                        <span className="pbd-mini-count font-bold min-w-[54px] text-right whitespace-nowrap shrink-0">${counts[tp]} murid</span>
                       </div>
                     `)}
                   </div>
@@ -15089,10 +13792,10 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
               onClick=${handleDownloadAll}
               className="group btn-semua btn-semua-unduh flex-1 min-h-[48px] py-1.5 px-1 min-w-0 flex flex-col items-center justify-center rounded-lg font-bold transition-all duration-200 shadow-xs active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
               disabled=${isProcessingAny}
-              title="Muat turun semua hari"
-              aria-label="Muat turun semua hari"
+              title="Cetak/Simpan PDF bagi semua hari"
+              aria-label="Cetak/Simpan PDF bagi semua hari"
             >
-              <${IconDownload}
+              <${IconPrinter}
                 size=${18}
                 className="shrink-0 transition-transform duration-200 group-hover:scale-110 group-hover:-translate-y-0.5"
               />
@@ -15283,6 +13986,9 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
           `;
         };
 
+        const hasCheckedSidebarRow = Array.isArray(sidebarRows) && sidebarRows.some(r => Boolean(r && r.checked));
+        const isSidebarRowActionDisabled = Boolean(isProcessingAny || isArchived || !hasCheckedSidebarRow);
+
         // Pembantu render khusus Mobile Layout (< 768px): Accordion (Disclosure) padat & multi-bukaan
         const renderMobileAccordionView = () => html`
           <section
@@ -15300,7 +14006,7 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
                   <button
                     type="button"
                     onClick=${handleToggleSidebarEditMode}
-                    className=${`p-1.5 rounded transition-colors border shrink-0 ${isSidebarEditMode ? 'bg-blue-100 text-blue-700 border-blue-300' : 'bg-gray-100 text-gray-700 hover:bg-gray-200 border-gray-300'} ${isProcessingAny || isArchived ? 'opacity-50 cursor-not-allowed' : ''}`}
+                    className=${`btn-sidebar-edit w-7 h-7 flex items-center justify-center rounded-lg border shadow-2xs transition-colors shrink-0 ${isSidebarEditMode ? 'is-active' : ''} ${isProcessingAny || isArchived ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
                     disabled=${isProcessingAny || isArchived}
                     title=${isArchived ? 'Sesi arkib (baca sahaja)' : 'Mod Ubah Perkara'}
                     aria-label=${isArchived ? 'Sesi arkib (baca sahaja)' : 'Mod Ubah Perkara'}
@@ -15352,26 +14058,28 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
                     <button
                       type="button"
                       onClick=${moveSidebarRowsUp}
-                      className="btn-sidebar-move px-2.5 py-1 text-gray-600 hover:text-blue-600 text-[10px] font-bold uppercase hover:bg-gray-200 rounded border border-gray-300 shadow-xs"
-                      disabled=${isProcessingAny || isArchived}
+                      className="btn-sidebar-move px-2.5 py-1 text-gray-600 hover:text-blue-600 text-[10px] font-bold uppercase hover:bg-gray-200 rounded border border-gray-300 shadow-xs disabled:opacity-40 disabled:cursor-not-allowed"
+                      title=${!hasCheckedSidebarRow ? 'Pilih sekurang-kurangnya satu perkara terlebih dahulu' : 'Alih perkara terpilih ke atas'}
+                      disabled=${isSidebarRowActionDisabled}
                     >
                       NAIK
                     </button>
                     <button
                       type="button"
                       onClick=${confirmDeleteRows}
-                      className="btn-sidebar-delete px-2.5 py-1 text-red-600 bg-red-50 hover:text-white hover:bg-red-600 rounded flex items-center justify-center border border-red-300 transition-colors shadow-xs"
-                      title="Padam Terpilih"
+                      className="btn-sidebar-delete px-2.5 py-1 text-red-600 bg-red-50 hover:text-white hover:bg-red-600 rounded flex items-center justify-center border border-red-300 transition-colors shadow-xs disabled:opacity-40 disabled:cursor-not-allowed"
+                      title=${!hasCheckedSidebarRow ? 'Pilih sekurang-kurangnya satu perkara terlebih dahulu' : 'Padam Terpilih'}
                       aria-label="Padam Perkara Terpilih"
-                      disabled=${isProcessingAny || isArchived}
+                      disabled=${isSidebarRowActionDisabled}
                     >
                       <${IconTrash} size=${14} />
                     </button>
                     <button
                       type="button"
                       onClick=${moveSidebarRowsDown}
-                      className="btn-sidebar-move px-2.5 py-1 text-gray-600 hover:text-blue-600 text-[10px] font-bold uppercase hover:bg-gray-200 rounded border border-gray-300 shadow-xs"
-                      disabled=${isProcessingAny || isArchived}
+                      className="btn-sidebar-move px-2.5 py-1 text-gray-600 hover:text-blue-600 text-[10px] font-bold uppercase hover:bg-gray-200 rounded border border-gray-300 shadow-xs disabled:opacity-40 disabled:cursor-not-allowed"
+                      title=${!hasCheckedSidebarRow ? 'Pilih sekurang-kurangnya satu perkara terlebih dahulu' : 'Alih perkara terpilih ke bawah'}
+                      disabled=${isSidebarRowActionDisabled}
                     >
                       TURUN
                     </button>
@@ -15505,11 +14213,11 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
                             className=${`btn-day-download w-8 h-8 flex items-center justify-center rounded transition text-green-600 ${isColDisabled ? 'opacity-40 cursor-not-allowed' : 'hover:bg-green-100'} disabled:opacity-40 disabled:cursor-not-allowed`}
                             title=${colHasNoRph ? 'Dilumpuhkan (Tiada RPH / Penangguhan)'
                             : isProcessingAny ? 'Sistem sedang memproses...'
-                            : 'Muat Turun PDF'}
-                            aria-label=${`Muat turun PDF hari ${col.day || ''}`}
+                            : 'Cetak/Simpan PDF'}
+                            aria-label=${`Cetak/Simpan PDF hari ${col.day || ''}`}
                             disabled=${isColDisabled}
                           >
-                            <${IconDownload} size=${16} />
+                            <${IconPrinter} size=${16} />
                           </button>
                         </div>
 
@@ -15538,11 +14246,23 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
                               title="Tarikh"
                               ><${IconCalendar} size=${12} /> ${col.date}</span
                             >
-                            <span
-                              className="badge-masa font-black text-white bg-indigo-500 px-2 py-0.5 rounded shadow-sm flex items-center gap-1 shrink-0"
-                              title="Masa"
-                              ><${IconClock} size=${12} /> ${col.times || '-'}</span
-                            >
+                            <span className="badge-waktu-masa-group inline-flex items-stretch rounded overflow-hidden shrink-0">
+                              ${(() => {
+                                const colWaktu = getColWaktuRange(col);
+                                return colWaktu
+                                  ? html`<span
+                                      className="badge-waktu-pdp hidden md:inline-flex items-center gap-1 font-bold px-2 py-0.5 whitespace-nowrap shrink-0"
+                                      title="Julat Waktu PdP"
+                                      >${colWaktu}</span
+                                    >`
+                                  : null;
+                              })()}
+                              <span
+                                className="badge-masa font-black px-2 py-0.5 inline-flex items-center gap-1 shrink-0"
+                                title="Masa"
+                                ><${IconClock} size=${12} /> ${col.times || '-'}</span
+                              >
+                            </span>
                           </div>
                         </button>
 
@@ -15685,15 +14405,22 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
               language=${language}
             />
 
-            <${VoiceRecordModal}
-              isOpen=${showVoiceModal}
-              onClose=${() => dispatch({ type: 'SET_SHOW_VOICE_MODAL', payload: false })}
-              onProcess=${handleVoiceGenerateProcess}
-              isProcessing=${isVoiceProcessing}
-              language=${language}
-              userData=${userData}
-              currentClass=${currentClassOption}
-            />
+            ${window.SharedVoiceLiveModal &&
+            html`
+              <${window.SharedVoiceLiveModal}
+                isOpen=${showVoiceModal}
+                onClose=${() => dispatch({ type: 'SET_SHOW_VOICE_MODAL', payload: false })}
+                onProcessAudio=${handleVoiceGenerateProcess}
+                onProcessTranscript=${handleLiveTranscriptGenerateProcess}
+                isProcessing=${isVoiceProcessing}
+                language=${language}
+                userData=${userData}
+                currentClass=${currentClassOption}
+                activePerkaraBundle=${activePerkaraBundle}
+                arasKelas=${ARAS_KELAS}
+                languageOptions=${languageOptions}
+              />
+            `}
 
             ${window.SharedPbdModal &&
             html`
@@ -15861,7 +14588,7 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
 
                 <div className="flex items-center justify-between gap-3 w-full">
                   <div
-                    className="flex items-center justify-between gap-2 sm:gap-3 bg-indigo-50/50 p-2 rounded-lg border border-indigo-100 max-w-[1280px] flex-1 min-w-0"
+                    className="entri-class-bar flex items-center justify-between gap-2 sm:gap-3 bg-indigo-50/50 p-2 rounded-lg border border-indigo-100 max-w-[1280px] flex-1 min-w-0"
                   >
                     <div className="flex-1 min-w-0">
                       <${ClassBadgeDropdown}
@@ -15941,12 +14668,15 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
                         <div className="p-3 flex flex-col justify-center gap-2 h-20 relative">
                           <div className="flex justify-between items-center w-full">
                             <button
+                              type="button"
                               onClick=${handleToggleSidebarEditMode}
-                              className=${`p-1.5 rounded transition-colors border ${isSidebarEditMode ? 'bg-blue-100 text-blue-700 border-blue-300' : 'bg-gray-100 text-gray-700 hover:bg-gray-200 border-gray-300'} ${isProcessingAny || isArchived ? 'opacity-50 cursor-not-allowed' : ''}`}
+                              className=${`btn-sidebar-edit w-7 h-7 flex items-center justify-center rounded-lg border shadow-2xs transition-colors shrink-0 ${isSidebarEditMode ? 'is-active' : ''} ${isProcessingAny || isArchived ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
                               disabled=${isProcessingAny || isArchived}
                               title=${isArchived ? 'Sesi arkib (baca sahaja)' : 'Mod Ubah Perkara'}
+                              aria-label=${isArchived ? 'Sesi arkib (baca sahaja)' : 'Mod Ubah Perkara'}
+                              aria-pressed=${isSidebarEditMode}
                             >
-                              <${IconEdit} size=${14} />
+                              <${IconEdit} size=${15} />
                             </button>
                             <span
                               className="sidebar-perkara-title text-xs font-black uppercase tracking-widest text-center flex-1"
@@ -15975,24 +14705,30 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
                             className=${`flex gap-2 justify-center transition-all duration-300 ${isSidebarEditMode ? 'opacity-100 max-h-8' : 'opacity-0 max-h-0 overflow-hidden pointer-events-none'}`}
                           >
                             <button
+                              type="button"
                               onClick=${moveSidebarRowsUp}
-                              className="btn-sidebar-move px-2 py-0.5 text-gray-600 hover:text-blue-600 text-[10px] font-bold uppercase hover:bg-gray-200 rounded border border-gray-300 shadow-xs"
-                              disabled=${isProcessingAny || isArchived}
+                              className="btn-sidebar-move px-2 py-0.5 text-gray-600 hover:text-blue-600 text-[10px] font-bold uppercase hover:bg-gray-200 rounded border border-gray-300 shadow-xs disabled:opacity-40 disabled:cursor-not-allowed"
+                              title=${!hasCheckedSidebarRow ? 'Pilih sekurang-kurangnya satu perkara terlebih dahulu' : 'Alih perkara terpilih ke atas'}
+                              disabled=${isSidebarRowActionDisabled}
                             >
                               NAIK
                             </button>
                             <button
+                              type="button"
                               onClick=${confirmDeleteRows}
-                              className="btn-sidebar-delete px-2 py-0.5 text-red-600 bg-red-50 hover:text-white hover:bg-red-600 rounded flex items-center justify-center border border-red-300 transition-colors shadow-xs"
-                              title="Padam Terpilih"
-                              disabled=${isProcessingAny || isArchived}
+                              className="btn-sidebar-delete px-2 py-0.5 text-red-600 bg-red-50 hover:text-white hover:bg-red-600 rounded flex items-center justify-center border border-red-300 transition-colors shadow-xs disabled:opacity-40 disabled:cursor-not-allowed"
+                              title=${!hasCheckedSidebarRow ? 'Pilih sekurang-kurangnya satu perkara terlebih dahulu' : 'Padam Terpilih'}
+                              aria-label="Padam Perkara Terpilih"
+                              disabled=${isSidebarRowActionDisabled}
                             >
                               <${IconTrash} size=${14} />
                             </button>
                             <button
+                              type="button"
                               onClick=${moveSidebarRowsDown}
-                              className="btn-sidebar-move px-2 py-0.5 text-gray-600 hover:text-blue-600 text-[10px] font-bold uppercase hover:bg-gray-200 rounded border border-gray-300 shadow-xs"
-                              disabled=${isProcessingAny || isArchived}
+                              className="btn-sidebar-move px-2 py-0.5 text-gray-600 hover:text-blue-600 text-[10px] font-bold uppercase hover:bg-gray-200 rounded border border-gray-300 shadow-xs disabled:opacity-40 disabled:cursor-not-allowed"
+                              title=${!hasCheckedSidebarRow ? 'Pilih sekurang-kurangnya satu perkara terlebih dahulu' : 'Alih perkara terpilih ke bawah'}
+                              disabled=${isSidebarRowActionDisabled}
                             >
                               TURUN
                             </button>
@@ -16075,10 +14811,11 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
                                     className=${`btn-day-download w-7 h-7 flex items-center justify-center shrink-0 rounded transition text-green-600 ${isColDisabled ? 'opacity-40 cursor-not-allowed' : 'hover:bg-green-100'} disabled:opacity-40 disabled:cursor-not-allowed`}
                                     title=${colHasNoRph ? 'Dilumpuhkan (Tiada RPH / Penangguhan)'
                                     : isProcessingAny ? 'Sistem sedang memproses...'
-                                    : 'Muat Turun PDF'}
+                                    : 'Cetak/Simpan PDF'}
+                                    aria-label=${`Cetak/Simpan PDF hari ${col.day || ''}`}
                                     disabled=${isColDisabled}
                                   >
-                                    <${IconDownload} size=${16} />
+                                    <${IconPrinter} size=${16} />
                                   </button>
                                   <div className="flex items-center justify-center gap-1.5 flex-1 min-w-0">
                                     <span
@@ -16086,11 +14823,23 @@ Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan 
                                       title="Tarikh"
                                       ><${IconCalendar} size=${12} /> ${col.date}</span
                                     >
-                                    <span
-                                      className="badge-masa font-black text-white bg-indigo-500 px-2 py-0.5 rounded shadow-sm flex items-center gap-1 shrink-0"
-                                      title="Masa"
-                                      ><${IconClock} size=${12} /> ${col.times || '-'}</span
-                                    >
+                                    <span className="badge-waktu-masa-group inline-flex items-stretch rounded overflow-hidden shrink-0">
+                                      ${(() => {
+                                        const colWaktu = getColWaktuRange(col);
+                                        return colWaktu
+                                          ? html`<span
+                                              className="badge-waktu-pdp hidden md:inline-flex items-center gap-1 font-bold px-2 py-0.5 whitespace-nowrap shrink-0"
+                                              title="Julat Waktu PdP"
+                                              >${colWaktu}</span
+                                            >`
+                                          : null;
+                                      })()}
+                                      <span
+                                        className="badge-masa font-black px-2 py-0.5 inline-flex items-center gap-1 shrink-0"
+                                        title="Masa"
+                                        ><${IconClock} size=${12} /> ${col.times || '-'}</span
+                                      >
+                                    </span>
                                   </div>
 
                                   <div className="w-7 h-7 flex items-center justify-center shrink-0">

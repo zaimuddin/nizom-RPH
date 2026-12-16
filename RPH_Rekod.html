@@ -968,6 +968,7 @@
   <div id="root" class="nizom-theme-root"></div>
   <?!= include('SharedModuleMenu'); ?>
   <?!= include('SharedWeeksCacheHelper'); ?>
+  <?!= include('SharedWaktuPdp'); ?>
 
   <script type="module">
     const { useState, useReducer, useEffect, useMemo, useRef } = React;
@@ -1704,7 +1705,7 @@
       };
     }
 
-    function RPHModal({ rph, weekValue, weekText, dateLabel, dayIndex, onClose, onVerify, onDeleteSuccess, jadualSlotMap, userData, activeSesi = '', isArchived = false, schoolLogoUrl = '' }) {
+    function RPHModal({ rph, weekValue, weekText, dateLabel, dayIndex, onClose, onVerify, onDeleteSuccess, jadualSlotMap, userData, activeSesi = '', isArchived = false, schoolLogoUrl = '', waktuPdpSets = [], jadualWaktuMap = {}, scheduleLookupData = null }) {
       if (!rph) return null;
 
       // Helper: Text Direction
@@ -1785,10 +1786,23 @@
 
       // Extract 'Masa' if valid
       let masaVal = "";
-      const masaObj = contentList.find(c => c.key.toLowerCase() === 'masa');
-      if (masaObj) {
-        masaVal = "Masa: " + masaObj.content.replace(/^-/, '').trim();
+      let rawMasaText = "";
+      const masaObj = contentList.find(c => c && c.key && c.key.toLowerCase() === 'masa');
+      if (masaObj && masaObj.content) {
+        rawMasaText = String(masaObj.content).replace(/^-/, '').trim();
+        masaVal = "Masa: " + rawMasaText;
+      } else if (rph && (rph.masa || rph.time)) {
+        rawMasaText = String(rph.masa || rph.time).replace(/^Masa:\s*/i, '').trim();
+        if (rawMasaText) masaVal = "Masa: " + rawMasaText;
       }
+      const wpMod = window.nRphWaktuPdp;
+      const effectiveSets = (Array.isArray(waktuPdpSets) && waktuPdpSets.length > 0)
+        ? waktuPdpSets
+        : (wpMod ? wpMod.getWaktuPdpSetsFromTetapan(userData && userData.tetapan_sesi) : []);
+      const resolvedSetId = wpMod ? wpMod.resolveRphIdSetWaktu(rph, jadualWaktuMap, scheduleLookupData) : '';
+      const waktuRange = (wpMod && rawMasaText && resolvedSetId)
+        ? wpMod.computeWaktuPdpSummary(rawMasaText, resolvedSetId, effectiveSets)
+        : '';
 
       const excludedKeys = ['subject', 'className', 'date', 'teacher', 'Mata pelajaran', 'Kelas', 'Tarikh', 'Nama Guru', 'Masa'];
 
@@ -2284,13 +2298,18 @@
           }
         }
 
+        const basePrintTime = masaVal ? masaVal.replace(/^Masa:\s*/i, '').trim() : ((rph && (rph.time || rph.masa)) || '-');
+        const printTimeDisplay = (waktuRange && basePrintTime && basePrintTime !== '-' && basePrintTime.indexOf(waktuRange) === -1)
+          ? `${basePrintTime} (${waktuRange})`
+          : basePrintTime;
+
         const printEntry = {
           teacherName: (userData && (userData.nama_guru || userData.name)) || (rph && (rph.teacher || rph.nama_guru)) || '-',
           fullDate: (rph && rph.date) || displayDate || '-',
           day: resolvePrintDayName(),
           subject: (rph && rph.subject) || '-',
           kelas: (rph && rph.className) || '-',
-          time: masaVal ? masaVal.replace(/^Masa:\s*/i, '').trim() : ((rph && (rph.time || rph.masa)) || '-'),
+          time: printTimeDisplay,
           rows: printRows,
           isReplacement: Boolean(rph && rph.isReplacement),
           replacementDate: (rph && rph.replacementDate) || '',
@@ -2434,8 +2453,11 @@
                   <span className="h-5 inline-flex items-center px-2 rounded text-[.625rem] font-bold bg-blue-50 text-blue-700 border border-blue-100 leading-none">
                     ${displayDate}
                   </span>
-                  ${masaVal && html`<span className="h-5 inline-flex items-center px-2 rounded text-[.625rem] font-bold bg-purple-50 text-purple-700 border border-purple-100 leading-none">
+                  ${masaVal && html`<span className="badge-masa h-5 inline-flex items-center px-2 rounded text-[.625rem] font-bold bg-purple-50 text-purple-700 border border-purple-100 leading-none">
                       ${masaVal}
+                    </span>`}
+                  ${masaVal && waktuRange && html`<span className="badge-waktu-pdp hidden md:inline-flex items-center h-5 px-2 rounded text-[.625rem] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 leading-none" title="Julat Waktu PdP">
+                      ${waktuRange}
                     </span>`}
                 </div>
                 <div className="flex items-center gap-1 flex-shrink-0 ml-auto pl-2 border-l border-white/20">
@@ -2943,7 +2965,7 @@
       `;
     }
 
-    function OrphanedEntriesModal({ orphanedEntries, selectedEntry, allSchedules, isLoading, isProcessing, processingText, error, processedCount, onSelectEntry, onExecuteBatch, onClose, userData, schoolLogoUrl = '' }) {
+    function OrphanedEntriesModal({ orphanedEntries, selectedEntry, allSchedules, isLoading, isProcessing, processingText, error, processedCount, onSelectEntry, onExecuteBatch, onClose, userData, schoolLogoUrl = '', waktuPdpSets = [], jadualWaktuMap = {}, scheduleLookupData = null }) {
       const [selectedScheduleId, setSelectedScheduleId] = useState(null);
       const [customDate, setCustomDate] = useState('');
       const [loadingProgress, setLoadingProgress] = useState(0);
@@ -3334,7 +3356,14 @@
                                 <p className="text-xs text-gray-700 mb-2"><span className="font-bold">Hari:</span> ${sched.hari || '-'}</p>
                                 <p className="text-xs text-gray-700 mb-2"><span className="font-bold">Mata Pelajaran:</span> ${sched.mataPelajaran || '-'}</p>
                                 <p className="text-xs text-gray-700 mb-2"><span className="font-bold">Kelas:</span> ${sched.kelas || '-'}</p>
-                                <p className="text-xs text-gray-700 mb-2"><span className="font-bold">Masa:</span> ${sched.masa || '-'}</p>
+                                <p className="text-xs text-gray-700 mb-2">
+                                  <span className="font-bold">Masa:</span> ${sched.masa || '-'}${(() => {
+                                    const wpOrp = window.nRphWaktuPdp;
+                                    const sId = wpOrp ? wpOrp.normalizeIdSetWaktu(sched.id_set_waktu || (sched.id && jadualWaktuMap[sched.id])) : '';
+                                    const rng = (wpOrp && sched.masa && sId) ? wpOrp.computeWaktuPdpSummary(sched.masa, sId, waktuPdpSets) : '';
+                                    return rng ? ` (${rng})` : '';
+                                  })()}
+                                </p>
                                 ${dateOutside ? html`
                                   <div className="mt-2 p-2 bg-amber-100 border border-amber-300 rounded flex items-start gap-1.5">
                                     <${IconAlertTriangle} size=${14} className="text-amber-700 flex-shrink-0 mt-0.5" />
@@ -3468,6 +3497,9 @@
               jadualSlotMap=${(typeof jadualSlotMap !== 'undefined' && jadualSlotMap) ? jadualSlotMap : {}}
               userData=${userData}
               schoolLogoUrl=${schoolLogoUrl}
+              waktuPdpSets=${waktuPdpSets}
+              jadualWaktuMap=${jadualWaktuMap}
+              scheduleLookupData=${scheduleLookupData}
               onClose=${() => setViewingRph(null)}
             />`}
           </div>
@@ -4287,6 +4319,16 @@
         }
         return map;
       }, [schedules]);
+
+      const waktuPdpSets = useMemo(
+        () => (window.nRphWaktuPdp ? window.nRphWaktuPdp.getWaktuPdpSetsFromTetapan(tetapanSesi || (userData && userData.tetapan_sesi)) : []),
+        [tetapanSesi, userData]
+      );
+
+      const jadualWaktuMap = useMemo(
+        () => (window.nRphWaktuPdp ? window.nRphWaktuPdp.buildJadualWaktuMap(schedules, scheduleLookupData) : {}),
+        [schedules, scheduleLookupData]
+      );
 
       // Helper untuk menyemak kelayakan kad mengikut penapis jadual
       const passScheduleFilter = (rphOrSlot, isMissing = false) => {
@@ -5845,6 +5887,9 @@
               activeSesi=${activeSesi}
               isArchived=${isArchived}
               schoolLogoUrl=${schoolLogoUrl}
+              waktuPdpSets=${waktuPdpSets}
+              jadualWaktuMap=${jadualWaktuMap}
+              scheduleLookupData=${scheduleLookupData}
               onClose=${() => setModalData(null)}
               onVerify=${handleVerifyFromModal}
               onDeleteSuccess=${handleDeleteRphSuccess}
@@ -5997,6 +6042,9 @@
               processedCount=${processedCount}
               userData=${userData}
               schoolLogoUrl=${schoolLogoUrl}
+              waktuPdpSets=${waktuPdpSets}
+              jadualWaktuMap=${jadualWaktuMap}
+              scheduleLookupData=${scheduleLookupData}
               onSelectEntry=${setSelectedOrphanedEntry}
               onExecuteBatch=${handleExecuteBatchOrphaned}
               onClose=${() => {

@@ -756,7 +756,8 @@ function apiGetRPHContext(needSubjectConfig, needWeeksData, weekFilter, clientWe
                   slot.subject,
                   slot.class,
                   slot.time,
-                  slot.perkara_rph || ''
+                  slot.perkara_rph || '',
+                  slot.id_set_waktu || ''
                 ]);
               });
             }
@@ -823,6 +824,7 @@ function apiGetRPHContext(needSubjectConfig, needWeeksData, weekFilter, clientWe
             className: r[7] ? String(r[7]).trim() : '',
             time: r[8] ? String(r[8]).trim() : '',
             perkara_rph: r[9] || '',
+            id_set_waktu: normalizeIdSetWaktu_(r[10]),
           };
         });
 
@@ -2097,333 +2099,78 @@ function apiDeleteRphDocFile(fileId, sesi) {
 }
 
 /**
- * Helper: Dapatkan API Key Gemini dari JSON array dengan pusingan
- * Menggunakan round-robin untuk mengimbangkan beban API quota
- */
-var GEMINI_KEY_INDEX_CACHE_KEY = 'GEMINI_CURRENT_KEY_INDEX';
-var GEMINI_KEY_INDEX_CACHE_TTL_SECONDS = 21600; // 6 jam
-var AI_PROMPT_PROP_GENERATE = 'AI_PROMPT_GENERATE';
-var AI_PROMPT_PROP_TRANSLATE = 'AI_PROMPT_TRANSLATE';
-var AI_PROMPT_PROP_MERGE = 'AI_PROMPT_MERGE';
-
-function getApiKey(keyIndexOffset) {
-  var props = PropertiesService.getScriptProperties();
-  var keysJson = props.getProperty('GEMINI_API_KEYS');
-
-  if (!keysJson) {
-    throw new Error('API Key Gemini belum dikonfigurasi dalam Script Properties (GEMINI_API_KEYS).');
-  }
-
-  try {
-    var keys = JSON.parse(keysJson);
-    if (!Array.isArray(keys) || keys.length === 0) {
-      throw new Error('GEMINI_API_KEYS bukan array yang sah atau kosong.');
-    }
-
-    keys = keys
-      .map(function (key) {
-        return String(key || '').trim();
-      })
-      .filter(function (key) {
-        return key.length > 0;
-      });
-
-    if (keys.length === 0) {
-      throw new Error('GEMINI_API_KEYS tidak mempunyai API key yang sah.');
-    }
-
-    var selectedIndex = getRoundRobinApiKeyIndex(keys.length, props, keyIndexOffset);
-
-    var apiKey = keys[selectedIndex];
-
-    return apiKey;
-  } catch (e) {
-    throw new Error('Ralat parse GEMINI_API_KEYS: ' + e.message);
-  }
-}
-
-function parseApiKeyIndex(value, keyCount) {
-  var idx = parseInt(String(value || ''), 10);
-  if (isNaN(idx) || idx < 0 || idx >= keyCount) return -1;
-  return idx;
-}
-
-function getRoundRobinApiKeyIndex(keyCount, props, keyIndexOffset) {
-  if (!keyCount || keyCount <= 1) return 0;
-  var offset = (typeof keyIndexOffset === 'number' && !isNaN(keyIndexOffset)) ? Math.floor(keyIndexOffset) : 0;
-
-  var scriptCache = CacheService.getScriptCache();
-  var lock = LockService.getScriptLock();
-  var lockAcquired = false;
-
-  try {
-    lockAcquired = lock.tryLock(1500);
-
-    // 1) Cuba baca index dari ScriptCache (shared, cepat)
-    var cachedIndex = parseApiKeyIndex(scriptCache.get(GEMINI_KEY_INDEX_CACHE_KEY), keyCount);
-    var currentIndex = cachedIndex;
-
-    // 2) Fallback ke ScriptProperties jika cache miss
-    if (currentIndex === -1) {
-      currentIndex = parseApiKeyIndex(props.getProperty('CURRENT_KEY_INDEX'), keyCount);
-    }
-
-    // 3) Fallback deterministic jika kedua-duanya tiada
-    if (currentIndex === -1) {
-      currentIndex = getDeterministicApiKeyIndex(keyCount);
-    }
-
-    var baseIndex = (currentIndex + offset) % keyCount;
-    var selectedIndex = baseIndex < 0 ? baseIndex + keyCount : baseIndex;
-    var nextIndex = (selectedIndex + 1) % keyCount;
-
-    // 4) Simpan ke ScriptCache (utama untuk round-robin pengguna biasa)
-    try {
-      scriptCache.put(GEMINI_KEY_INDEX_CACHE_KEY, String(nextIndex), GEMINI_KEY_INDEX_CACHE_TTL_SECONDS);
-    } catch (cacheErr) {
-      Logger.log('getRoundRobinApiKeyIndex: gagal update ScriptCache: ' + cacheErr);
-    }
-
-    // 5) Best-effort sync ke ScriptProperties (mungkin ditolak untuk pengguna biasa)
-    try {
-      props.setProperty('CURRENT_KEY_INDEX', String(nextIndex));
-    } catch (setErr) {
-      Logger.log('getRoundRobinApiKeyIndex: skip update ScriptProperties (permission-limited): ' + setErr);
-    }
-
-    return selectedIndex;
-  } catch (err) {
-    Logger.log('getRoundRobinApiKeyIndex: fallback deterministic sebab ralat: ' + err);
-    var det = getDeterministicApiKeyIndex(keyCount);
-    var fallbackIdx = (det + offset) % keyCount;
-    return fallbackIdx < 0 ? fallbackIdx + keyCount : fallbackIdx;
-  } finally {
-    if (lockAcquired) {
-      lock.releaseLock();
-    }
-  }
-}
-
-function getDeterministicApiKeyIndex(keyCount) {
-  if (!keyCount || keyCount <= 1) return 0;
-
-  var email = '';
-  try {
-    email = String(Session.getActiveUser().getEmail() || '')
-      .toLowerCase()
-      .trim();
-  } catch (emailErr) {
-    email = '';
-  }
-
-  var seed =
-    email || Utilities.formatDate(new Date(), Session.getScriptTimeZone() || 'Asia/Kuala_Lumpur', 'yyyy-MM-dd');
-  var hash = 0;
-  for (var i = 0; i < seed.length; i++) {
-    hash = (hash * 31 + seed.charCodeAt(i)) % 2147483647;
-  }
-
-  return Math.abs(hash) % keyCount;
-}
-
-function parseGeminiJsonText(rawText) {
-  var text = String(rawText || '').trim();
-  if (!text) {
-    throw new Error('Respons AI kosong.');
-  }
-
-  // Bersihkan code fence markdown jika ada
-  text = text.replace(/```json|```/gi, '').trim();
-
-  // Cuba parse terus dahulu
-  try {
-    return JSON.parse(text);
-  } catch (directParseError) {
-    // Cuba ekstrak blok JSON objek pertama
-    var firstBrace = text.indexOf('{');
-    var lastBrace = text.lastIndexOf('}');
-
-    if (firstBrace !== -1 && lastBrace > firstBrace) {
-      var objectCandidate = text.substring(firstBrace, lastBrace + 1);
-      try {
-        return JSON.parse(objectCandidate);
-      } catch (objectParseError) {
-        // teruskan ke throw akhir
-      }
-    }
-
-    // Cuba ekstrak blok JSON array pertama
-    var firstBracket = text.indexOf('[');
-    var lastBracket = text.lastIndexOf(']');
-    if (firstBracket !== -1 && lastBracket > firstBracket) {
-      var arrayCandidate = text.substring(firstBracket, lastBracket + 1);
-      return JSON.parse(arrayCandidate);
-    }
-
-    throw new Error('Respons AI bukan JSON sah.');
-  }
-}
-
-function callGeminiStreamGenerateContent(apiKey, modelName, promptText) {
-  var url =
-    'https://generativelanguage.googleapis.com/v1beta/models/' +
-    encodeURIComponent(modelName) +
-    ':streamGenerateContent?key=' +
-    encodeURIComponent(apiKey);
-
-  var options = {
-    method: 'post',
-    contentType: 'application/json',
-    payload: JSON.stringify({
-      contents: [
-        {
-          role: 'user',
-          parts: [{ text: String(promptText || '') }],
-        },
-      ],
-      generationConfig: {
-        responseMimeType: 'application/json',
-        thinkingConfig: {
-          thinkingLevel: 'HIGH',
-        },
-      },
-    }),
-    muteHttpExceptions: true,
-  };
-
-  var response = UrlFetchApp.fetch(url, options);
-  return {
-    code: response.getResponseCode(),
-    body: response.getContentText(),
-  };
-}
-
-function getGeminiCandidateText(chunk) {
-  if (!chunk) return '';
-
-  // 1. Semak candidates standard
-  if (chunk.candidates && chunk.candidates.length) {
-    var texts = [];
-    for (var c = 0; c < chunk.candidates.length; c++) {
-      var cand = chunk.candidates[c];
-      if (cand && cand.content && cand.content.parts) {
-        var parts = cand.content.parts;
-        for (var i = 0; i < parts.length; i++) {
-          if (parts[i] && typeof parts[i].text === 'string') {
-            texts.push(parts[i].text);
-          }
-        }
-      } else if (cand && typeof cand.text === 'string') {
-        texts.push(cand.text);
-      }
-    }
-    if (texts.length) return texts.join('');
-  }
-
-  // 2. Semak jika teks berada terus di peringkat objek/part
-  if (typeof chunk.text === 'string') {
-    return chunk.text;
-  }
-  if (chunk.content && chunk.content.parts) {
-    var pTexts = [];
-    for (var p = 0; p < chunk.content.parts.length; p++) {
-      if (chunk.content.parts[p] && typeof chunk.content.parts[p].text === 'string') {
-        pTexts.push(chunk.content.parts[p].text);
-      }
-    }
-    if (pTexts.length) return pTexts.join('');
-  }
-
-  return '';
-}
-
-function extractGeminiTextFromResponseData(data) {
-  if (!data) return '';
-
-  // streamGenerateContent lazimnya return array chunks
-  if (Array.isArray(data)) {
-    var combined = '';
-    for (var i = 0; i < data.length; i++) {
-      combined += getGeminiCandidateText(data[i]);
-    }
-    return combined;
-  }
-
-  // fallback: jika endpoint return object tunggal
-  return getGeminiCandidateText(data);
-}
-
-function getAdditionalAiPromptByFunction(functionType) {
-  if (!functionType) return '';
-
-  var props = PropertiesService.getScriptProperties();
-  if (functionType === 'handleGenerateAI' || functionType === 'handleGenerateAIAll') {
-    return String(props.getProperty(AI_PROMPT_PROP_GENERATE) || '');
-  }
-  if (functionType === 'handleTranslateDay') {
-    return String(props.getProperty(AI_PROMPT_PROP_TRANSLATE) || '');
-  }
-  if (functionType === 'handleMergeProcess' || functionType === 'handleVoiceGenerateRPH') {
-    return String(props.getProperty(AI_PROMPT_PROP_MERGE) || '');
-  }
-  if (functionType === 'PANITIA_PROCESS_PERKARA_JSON') {
-    return String(props.getProperty('AI_PROMPT_PANITIA_PERKARA') || '');
-  }
-
-  return '';
-}
-
-/**
  * API: Panggil Gemini AI (Server-Side)
- * Menggunakan UrlFetchApp untuk keselamatan API Key
+ * Menggunakan Penetapan Model 1 (modelRphTeks) berpusat & enjin cuba semula automatik (4 percubaan)
+ * serta Gesaan AI berpusat daripada AIPrompt.
  *
- * @param {string} prompt - Prompt asal dari client
- * @param {string} functionType - Jenis function yang memanggil: 'handleGenerateAI', 'handleTranslateDay', 'handleMergeProcess', 'handleVoiceGenerateRPH'
+ * @param {string|object} promptOrPayload - Teks gesaan terus atau { useServerTemplate: true, vars: {...} }
+ * @param {string} functionType - Kod fungsi pemanggil
+ * @param {number} keyIndexOffset - Ofset indeks API Key
  */
-function apiCallGemini(prompt, functionType, keyIndexOffset) {
+function apiCallGemini(promptOrPayload, functionType, keyIndexOffset) {
   try {
-    var basePrompt = String(prompt || '').trim();
-    if (!basePrompt) {
-      return { success: false, message: 'Prompt AI tidak sah atau kosong.' };
-    }
+    var finalPrompt = '';
 
-    var apiKey = getApiKey(keyIndexOffset);
-
-    if (!apiKey) {
-      throw new Error('API Key Gemini belum dikonfigurasi dalam Script Properties.');
-    }
-
-    // Inject prompt tambahan dari ScriptProperties sahaja (tanpa akses Sheet)
-    var finalPrompt = prompt;
-    if (functionType) {
-      try {
-        var additionalPrompt = getAdditionalAiPromptByFunction(functionType);
-
-        // Tambahkan prompt injection jika ada
-        if (additionalPrompt && additionalPrompt.trim() !== '') {
-          finalPrompt = prompt + '\n\nIni maklumat tambahan untuk tugasan anda:\n' + additionalPrompt.trim();
-        }
-      } catch (e) {
-        Logger.log('Failed to get AI prompt customizations from ScriptProperties: ' + e.toString());
-        // Continue with original prompt
+    if (promptOrPayload && typeof promptOrPayload === 'object' && promptOrPayload.useServerTemplate) {
+      finalPrompt = renderAiGesaan_(functionType || 'handleGenerateAI', promptOrPayload.vars || {});
+    } else {
+      var basePrompt = String(promptOrPayload || '').trim();
+      if (!basePrompt) {
+        return { success: false, message: 'Gesaan AI tidak sah atau kosong.' };
+      }
+      finalPrompt = basePrompt;
+      if (functionType) {
+        try {
+          var additionalPrompt = getAdditionalAiPromptByFunction(functionType);
+          if (additionalPrompt && additionalPrompt.trim() !== '') {
+            finalPrompt = basePrompt + '\n\nIni maklumat tambahan untuk tugasan anda:\n' + additionalPrompt.trim();
+          }
+        } catch (e) {}
       }
     }
 
-    var modelName = 'gemini-flash-lite-latest';
-    var httpResult = callGeminiStreamGenerateContent(apiKey, modelName, finalPrompt);
-    var responseCode = httpResult.code;
-    var responseBody = httpResult.body;
+    if (!finalPrompt || !String(finalPrompt).trim()) {
+      return { success: false, message: 'Gesaan AI tidak sah atau kosong.' };
+    }
 
-    if (responseCode !== 200) {
+    var modelName = getConfiguredGeminiModelByRole_('modelRphTeks');
+
+    var httpResult = callGeminiHttpWithRetry_({
+      modelName: modelName,
+      endpointSuffix: ':streamGenerateContent',
+      initialKeyOffset: keyIndexOffset || 0,
+      maxAttempts: 4,
+      payloadBuilder: function (includeThinking) {
+        var genCfg = {
+          responseMimeType: 'application/json',
+        };
+        if (includeThinking) {
+          genCfg.thinkingConfig = {
+            thinkingLevel: 'HIGH',
+          };
+        }
+        return {
+          contents: [
+            {
+              role: 'user',
+              parts: [{ text: String(finalPrompt) }],
+            },
+          ],
+          generationConfig: genCfg,
+        };
+      },
+    });
+
+    if (!httpResult.ok) {
       return {
         success: false,
-        message: 'Gemini Error (' + responseCode + ') model ' + modelName + ': ' + responseBody,
+        message: httpResult.message || 'Gemini Error (' + httpResult.code + ') model ' + modelName,
       };
     }
 
     var data;
     try {
-      data = JSON.parse(responseBody);
+      data = JSON.parse(httpResult.body);
     } catch (parseHttpErr) {
       return {
         success: false,
@@ -2439,7 +2186,6 @@ function apiCallGemini(prompt, functionType, keyIndexOffset) {
       };
     }
 
-    // Catat panggilan AI berjaya (senyap)
     try {
       trackAnalyticsEvent('ai_call');
     } catch (e) {}
@@ -2459,12 +2205,12 @@ function apiCallGemini(prompt, functionType, keyIndexOffset) {
 }
 
 /**
- * API: Transcribe rakaman audio suara menggunakan model gemini-3.5-transcribe
- * Menggunakan inline Base64 dan konfigurasi audioTranscriptionConfig (mode: SMART).
+ * API: Transkripsi rakaman audio suara menggunakan tepat 1 model pilihan (modelTranskripsi)
+ * dengan enjin cuba semula automatik (4 percubaan) dan Gesaan AI berpusat.
  *
  * @param {string} audioBase64 - Kandungan audio dalam format Base64
  * @param {string} mimeType - Format audio (e.g. 'audio/webm', 'audio/mp4')
- * @returns {object} { success: true, text: string } atau { success: false, message: string }
+ * @returns {object} { success: true, text: string, modelUsed: string } atau { success: false, message: string }
  */
 function apiCallGeminiTranscribe(audioBase64, mimeType, keyIndexOffset) {
   try {
@@ -2473,58 +2219,30 @@ function apiCallGeminiTranscribe(audioBase64, mimeType, keyIndexOffset) {
       return { success: false, message: 'Data audio Base64 tidak sah atau kosong.' };
     }
 
-    // Buang data url prefix jika masih ada (cth: data:audio/webm;base64,)
     if (rawBase64.indexOf(',') !== -1) {
       rawBase64 = rawBase64.split(',')[1];
     }
 
-    // Normalisasikan MIME type (buang parameter seperti ;codecs=opus untuk keserasian ketat API Gemini)
     var rawMime = String(mimeType || 'audio/webm').trim().toLowerCase();
-    var effectiveMimeType = rawMime.split(';')[0].trim();
-    if (!effectiveMimeType) {
-      effectiveMimeType = 'audio/webm';
-    }
+    var effectiveMimeType = rawMime.split(';')[0].trim() || 'audio/webm';
 
-    var apiKey = getApiKey(keyIndexOffset);
-    if (!apiKey) {
-      throw new Error('API Key Gemini belum dikonfigurasi dalam Script Properties.');
-    }
+    var modelName = getConfiguredGeminiModelByRole_('modelTranskripsi');
+    var transcriptionPrompt = renderAiGesaan_('handleTranscribeAudio', {});
+    var useAudioTranscriptionConfig = modelName.toLowerCase().indexOf('transcribe') !== -1;
 
-    // Arahan transkripsi verbatim mengikut dokumentasi rasmi Gemini Audio (https://ai.google.dev/gemini-api/docs/audio#transcript)
-    var transcriptionPrompt =
-      'Sila berikan transkripsi perkataan demi perkataan (verbatim) yang lengkap dan tepat bagi rakaman audio ini dalam bahasa pertuturan asal (cth: Bahasa Melayu, English, dll). ' +
-      'Keluarkan HANYA teks pertuturan tersebut sahaja tanpa sebarang pengenalan, tanda masa (timestamps), atau ulasan.';
-
-    // Senarai susunan model transkripsi untuk daya tahan optimum (High Resiliency Fallback)
-    // 1. gemini-3.5-transcribe (model transkripsi khusus baharu)
-    // 2. gemini-2.5-flash (model multimodal stabil dengan sokongan audio inline yang terbukti berkesan)
-    // 3. gemini-flash-latest
-    var modelsToTry = [
-      { name: 'gemini-3.5-transcribe', useConfig: true },
-      { name: 'gemini-2.5-flash', useConfig: false },
-      { name: 'gemini-flash-latest', useConfig: false },
-    ];
-
-    var lastErrorMessage = '';
-
-    for (var m = 0; m < modelsToTry.length; m++) {
-      var candidateModel = modelsToTry[m];
-      try {
-        // Guna :generateContent untuk pemulangan JSON tunggal yang standard dalam Apps Script
-        var url =
-          'https://generativelanguage.googleapis.com/v1beta/models/' +
-          encodeURIComponent(candidateModel.name) +
-          ':generateContent?key=' +
-          encodeURIComponent(apiKey);
-
+    var httpResult = callGeminiHttpWithRetry_({
+      modelName: modelName,
+      endpointSuffix: ':generateContent',
+      initialKeyOffset: keyIndexOffset || 0,
+      maxAttempts: 4,
+      disableThinking: true,
+      payloadBuilder: function () {
         var payload = {
           contents: [
             {
               role: 'user',
               parts: [
-                {
-                  text: transcriptionPrompt,
-                },
+                { text: transcriptionPrompt },
                 {
                   inlineData: {
                     mimeType: effectiveMimeType,
@@ -2535,67 +2253,50 @@ function apiCallGeminiTranscribe(audioBase64, mimeType, keyIndexOffset) {
             },
           ],
         };
-
-        if (candidateModel.useConfig) {
+        if (useAudioTranscriptionConfig) {
           payload.generationConfig = {
             audioTranscriptionConfig: {
               mode: 'SMART',
             },
           };
         }
+        return payload;
+      },
+    });
 
-        var options = {
-          method: 'post',
-          contentType: 'application/json',
-          payload: JSON.stringify(payload),
-          muteHttpExceptions: true,
-        };
-
-        var response = UrlFetchApp.fetch(url, options);
-        var responseCode = response.getResponseCode();
-        var responseBody = response.getContentText();
-
-        if (responseCode !== 200) {
-          lastErrorMessage = 'Gemini Error (' + responseCode + ') model ' + candidateModel.name + ': ' + responseBody;
-          Logger.log('apiCallGeminiTranscribe [' + candidateModel.name + '] HTTP ' + responseCode + ': ' + responseBody);
-          continue; // Cuba model seterusnya
-        }
-
-        var data;
-        try {
-          data = JSON.parse(responseBody);
-        } catch (parseErr) {
-          lastErrorMessage = 'JSON parse failed for ' + candidateModel.name + ': ' + parseErr;
-          Logger.log('apiCallGeminiTranscribe [' + candidateModel.name + '] parse error: ' + parseErr);
-          continue;
-        }
-
-        var transcribedText = extractGeminiTextFromResponseData(data);
-        if (transcribedText && String(transcribedText).trim()) {
-          // Berjaya peroleh transkripsi teks!
-          try {
-            trackAnalyticsEvent('ai_call');
-          } catch (e) {}
-
-          Logger.log('apiCallGeminiTranscribe berjaya menggunakan model: ' + candidateModel.name);
-          return {
-            success: true,
-            text: transcribedText.trim(),
-            modelUsed: candidateModel.name,
-          };
-        } else {
-          lastErrorMessage = 'Model ' + candidateModel.name + ' mengembalikan output kosong.';
-          Logger.log('apiCallGeminiTranscribe [' + candidateModel.name + '] respons tiada teks. Response body: ' + responseBody);
-        }
-      } catch (errLoop) {
-        lastErrorMessage = 'Ralat model ' + candidateModel.name + ': ' + errLoop.message;
-        Logger.log('apiCallGeminiTranscribe [' + candidateModel.name + '] exception: ' + errLoop.toString());
-      }
+    if (!httpResult.ok) {
+      return {
+        success: false,
+        message: 'Gagal memperoleh transkripsi audio (' + modelName + '): ' + (httpResult.message || 'Ralat pelayan.'),
+      };
     }
 
+    var data;
+    try {
+      data = JSON.parse(httpResult.body);
+    } catch (parseErr) {
+      return {
+        success: false,
+        message: 'Respons transkripsi bukan JSON sah (' + modelName + '): ' + parseErr,
+      };
+    }
+
+    var transcribedText = extractGeminiTextFromResponseData(data);
+    if (!transcribedText || !String(transcribedText).trim()) {
+      return {
+        success: false,
+        message: 'Model ' + modelName + ' mengembalikan teks transkripsi kosong.',
+      };
+    }
+
+    try {
+      trackAnalyticsEvent('ai_call');
+    } catch (e) {}
+
     return {
-      success: false,
-      message: 'Gagal memperoleh transkripsi audio: ' + (lastErrorMessage || 'Tiada teks dapat diekstrak.'),
+      success: true,
+      text: transcribedText.trim(),
+      modelUsed: modelName,
     };
   } catch (e) {
     Logger.log('apiCallGeminiTranscribe fatal error: ' + e.toString());
@@ -2608,13 +2309,13 @@ function apiCallGeminiTranscribe(audioBase64, mimeType, keyIndexOffset) {
 // ==========================================
 
 /**
- * Mendapatkan URL Web App perakam suara daripada ScriptProperties
+ * Mendapatkan URL perakam suara luaran berpusat (TetapanAsas / ScriptProperties, lalai GitHub Pages)
  * @returns {object} { success: boolean, url: string, error?: string }
  */
 function apiGetUrlPerakamSuara() {
   try {
-    var url = PropertiesService.getScriptProperties().getProperty('UrlPerakamSuara') || '';
-    return { success: true, url: url.trim() };
+    var url = getUrlPerakamSuara_();
+    return { success: true, url: url };
   } catch (err) {
     Logger.log('apiGetUrlPerakamSuara error: ' + err.toString());
     return { success: false, url: '', error: err.message };
@@ -2622,40 +2323,8 @@ function apiGetUrlPerakamSuara() {
 }
 
 /**
- * Menyimpan URL Web App perakam suara ke dalam ScriptProperties
- * @param {string} url - URL Web App perakam suara (.../exec)
- * @returns {object} { success: boolean, url: string, error?: string }
- */
-function apiSetUrlPerakamSuara(url) {
-  try {
-    var userInfo = getUserInfoLightweight();
-    if (!userInfo || !userInfo.authorized) {
-      return { success: false, error: 'Akses ditolak. Pengguna tidak sah.' };
-    }
-
-    var cleanUrl = String(url || '').trim();
-    if (!cleanUrl) {
-      return { success: false, error: 'URL tidak boleh kosong.' };
-    }
-    if (!/^https:\/\/[a-zA-Z0-9\-\._~:\/\?#\[\]@!$&'\(\)\*\+,;=%]+$/i.test(cleanUrl)) {
-      return {
-        success: false,
-        error: 'Format URL tidak sah. Pastikan ia URL HTTPS yang sah (cth: GitHub Pages https://...github.io/... atau Google Apps Script https://script.google.com/.../exec)',
-      };
-    }
-
-    PropertiesService.getScriptProperties().setProperty('UrlPerakamSuara', cleanUrl);
-    return { success: true, url: cleanUrl };
-  } catch (err) {
-    Logger.log('apiSetUrlPerakamSuara error: ' + err.toString());
-    return { success: false, error: err.message };
-  }
-}
-
-/**
- * Menyemak sama ada audio rakaman bagi sessionId telah dihantar ke cache pelayan
+ * Menyemak sama ada audio rakaman atau transkripsi Gemini Live bagi sessionId telah dihantar ke cache pelayan
  * @param {string} sessionId - ID sesi rakaman unik
- * @returns {object} { success: boolean, ready: boolean, audioBase64?: string, mimeType?: string, error?: string }
  */
 function apiCheckRecordedAudio(sessionId) {
   try {
@@ -2671,6 +2340,23 @@ function apiCheckRecordedAudio(sessionId) {
     }
 
     var meta = JSON.parse(metaRaw);
+    if (meta.resultType === 'live_transcript') {
+      var liveData = readChunkedScriptCache_('rec_live', cleanId, true);
+      if (!liveData || !liveData.transcript) {
+        return { success: true, ready: false };
+      }
+      try {
+        cache.remove('rec_meta_' + cleanId);
+      } catch (rmMetaErr) {}
+      return {
+        success: true,
+        ready: true,
+        resultType: 'live_transcript',
+        transcript: String(liveData.transcript || ''),
+        turns: Array.isArray(liveData.turns) ? liveData.turns : [],
+      };
+    }
+
     var totalChunks = meta.totalChunks || 1;
     var mimeType = meta.mimeType || 'audio/webm';
 
@@ -2684,13 +2370,11 @@ function apiCheckRecordedAudio(sessionId) {
     for (var j = 0; j < totalChunks; j++) {
       var chunk = chunksMap['rec_chunk_' + cleanId + '_' + j];
       if (chunk === undefined || chunk === null) {
-        // Blok belum siap ditulis sepenuhnya oleh webhook
         return { success: true, ready: false };
       }
       fullAudio += chunk;
     }
 
-    // Bersihkan cache selepas berjaya diambil supaya tidak membazirkan storan
     keys.push('rec_meta_' + cleanId);
     try {
       cache.removeAll(keys);
@@ -2701,6 +2385,7 @@ function apiCheckRecordedAudio(sessionId) {
     return {
       success: true,
       ready: true,
+      resultType: 'audio',
       audioBase64: fullAudio,
       mimeType: mimeType,
     };
