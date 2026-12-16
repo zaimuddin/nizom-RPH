@@ -28,7 +28,7 @@ nizom RPH/                                  (Folder induk sistem)
 
 ## 2. Google Sheet Sistem (`nizom RPH`)
 
-Sheet Sistem menyimpan konfigurasi global merentas semua sesi/tahun persekolahan dan mengandungi **4 tabsheet** berikut:
+Sheet Sistem menyimpan konfigurasi global merentas semua sesi/tahun persekolahan dan mengandungi **5 tabsheet** berikut:
 
 ### 2.1 `TetapanAsas` (Lajur A–B, Key-Value)
 
@@ -49,6 +49,7 @@ Sheet Sistem menyimpan konfigurasi global merentas semua sesi/tahun persekolahan
 | 13 | `aras_kelas` | Penentuan aras kelas sekolah: `Tingkatan` atau `Tahun` |
 | 14 | `url_perakam_suara` | URL Perakam Suara & Gemini 4 Live luaran (lalai: `https://zaimuddin.github.io/perakam-nizomRPH/`) |
 | 15 | `tetapan_model_ai` | JSON 4 penetapan model Gemini berpusat (`modelRphTeks`, `modelPanitiaDskp`, `modelTranskripsi`, `modelGeminiLive`) |
+| 16 | `bahasa_rph_aktif` | Senarai kod bahasa penulisan RPH yang aktif di sekolah dipisahkan paip `\|`, cth: `BM\|Jawi\|BA\|BI\|BC\|BT\|IBN\|KDZ\|SEM\|FR\|JP\|DE\|KR` |
 
 ### 2.2 `SenaraiGuru` (Baris 1 Pengepala, Lajur A–M)
 
@@ -80,6 +81,18 @@ Sheet Sistem menyimpan konfigurasi global merentas semua sesi/tahun persekolahan
 | 7 | `handleGeminiLiveSystem` | Arahan Sistem Perbualan Langsung Gemini 4 Live | Templat `systemInstruction` dengan tajuk & SK | Arahan tambahan khusus sekolah |
 | 8 | `handleGeminiLiveGreeting` | Sapaan Awal Perbualan Langsung Gemini 4 Live | Templat sapaan awal (`turnComplete: true`) | — |
 | 9 | `PANITIA_PROCESS_PERKARA_JSON` | Pengekstrakan Butiran Perkara RPH daripada DSKP (Panitia) | Templat gesaan utama pengekstrakan DSKP | Arahan tambahan khusus sekolah |
+
+### 2.5 `BahasaPerkara` (Baris 1 Pengepala, Lajur A–Q)
+
+| Lajur | Nama Medan | Contoh / Penerangan |
+| :---: | :--- | :--- |
+| A | `kod_konsep` | Kunci unik konsep sejajar 1-ke-1 (cth: `TEMA`, `SK`, `SP`, `STANDARD_PRESTASI`, `UNIT`) |
+| B | `susunan` | Nombor turutan paparan dalam `sidebarPerkara` (`1, 2, 3...`) |
+| C | `aktif` | Boolean (`TRUE` / `FALSE`) bagi mengawal paparan konsep pada sidebar UI |
+| D–P | `BM`, `Jawi`, `BA`, `BI`, `BC`, `BT`, `IBN`, `KDZ`, `SEM`, `FR`, `JP`, `DE`, `KR` | Padanan istilah label sidebar bagi kesemua 13 bahasa |
+| Q | `alias_tambahan` | Variasi / sinonim istilah merentas bahasa dipisahkan paip `\|` untuk penukaran bahasa pintar & padanan dropdown DSKP |
+
+- Jika tabsheet `BahasaPerkara` belum dijana dalam `Sheet Sistem`, sistem menggunakan matriks lalai 13 bahasa × 29 konsep daripada `SharedLanguageRegistry.html` secara automatik tanpa latensi tambahan; ia dicipta dan dikemaskini apabila Pengurus menyimpan melalui tab **Bahasa & Perkara** di `RPH_Urusnizom.html` (cache `ScriptCache`: `LANG_PERKARA_CFG_V1`).
 
 ---
 

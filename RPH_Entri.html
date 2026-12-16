@@ -23,7 +23,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;800&family=Noto+Naskh+Arabic:wght@400;600&family=Noto+Sans+SC:wght@400;600&family=Noto+Sans+Tamil:wght@400;600&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;800&family=Noto+Naskh+Arabic:wght@400;600&family=Noto+Sans+SC:wght@400;600&family=Noto+Sans+Tamil:wght@400;600&family=Noto+Sans+JP:wght@400;600&family=Noto+Sans+KR:wght@400;600&display=swap"
       rel="stylesheet"
     />
     <link
@@ -44,21 +44,29 @@
         font-family: 'Noto Sans', sans-serif;
       }
 
-      /* Fon gabungan untuk Jawi/Arab: Calibri untuk nombor/latin, Noto Naskh Arabic untuk teks jawi */
+      /* Fon gabungan untuk Jawi/Arab: utamakan Calibri dahulu, kemudian Noto Naskh Arabic */
       .font-arabic {
-        font-family: 'Calibri', sans-serif;
+        font-family: 'Calibri', 'Noto Naskh Arabic', sans-serif;
       }
 
       .font-noto-arabic {
-        font-family: 'Noto Naskh Arabic', sans-serif;
+        font-family: 'Calibri', 'Noto Naskh Arabic', sans-serif;
       }
 
       .font-noto-sc {
-        font-family: 'Noto Sans SC', sans-serif;
+        font-family: 'Noto Sans SC', 'Noto Sans', sans-serif;
       }
 
       .font-noto-tamil {
-        font-family: 'Noto Sans Tamil', sans-serif;
+        font-family: 'Noto Sans Tamil', 'Noto Sans', sans-serif;
+      }
+
+      .font-noto-jp {
+        font-family: 'Noto Sans JP', 'Noto Sans', sans-serif;
+      }
+
+      .font-noto-kr {
+        font-family: 'Noto Sans KR', 'Noto Sans', sans-serif;
       }
 
       .font-noto-condensed-semibold {
@@ -913,7 +921,7 @@
 
       @media (max-width: 768px) {
         .font-arabic {
-          font-family: 'Noto Naskh Arabic', sans-serif;
+          font-family: 'Calibri', 'Noto Naskh Arabic', sans-serif;
           font-size: clamp(1.2rem, 1.2rem, 2rem);
         }
 
@@ -3241,7 +3249,9 @@
     <div id="root" class="nizom-theme-root"></div>
 
     <?!= include('SharedModuleMenu'); ?> <?!= include('SharedWeeksCacheHelper'); ?> <?!=
-    include('SharedSessionSwitcher'); ?> <?!= include('SharedLanguageRegistry'); ?> <?!=
+    include('SharedSessionSwitcher'); ?>
+    <script>window.__NRPH_LANG_PERKARA_CONFIG__ = <?!= typeof langPerkaraConfigJson !== 'undefined' ? langPerkaraConfigJson : 'null' ?>;</script>
+    <?!= include('SharedLanguageRegistry'); ?> <?!=
     include('SharedPbdModal'); ?> <?!= include('SharedCellEditor'); ?> <?!=
     include('SharedWaktuPdp'); ?> <?!= include('SharedVoiceLiveModal'); ?>
 
@@ -4341,6 +4351,15 @@
               'Bahan Bantu Mengajar',
               'Pentaksiran Bilik Darjah',
               'Muka Surat Buku Teks',
+              'Unit',
+              'Kriteria Kejayaan',
+              'Nilai Murni',
+              'Fokus Bahasa / Tatabahasa',
+              'Pengetahuan Sedia Ada',
+              'Strategi Pembezaan',
+              'Pengisian Kurikulum',
+              'Nota Penjajaran / Konteks',
+              'Tindakan Susulan',
             ],
           };
 
@@ -4447,9 +4466,9 @@
           chain[methodName].apply(chain, args || []);
         });
 
-      const languageOptions =
+      const allLanguageOptions =
         window.nRphLanguageUtils && typeof window.nRphLanguageUtils.getLanguageOptions === 'function' ?
-          window.nRphLanguageUtils.getLanguageOptions()
+          window.nRphLanguageUtils.getLanguageOptions({ includeInactive: true })
         : [
             {
               label: 'BM',
@@ -4507,9 +4526,23 @@
             },
           ];
 
+      const languageOptions =
+        window.nRphLanguageUtils && typeof window.nRphLanguageUtils.getLanguageOptions === 'function' ?
+          window.nRphLanguageUtils.getLanguageOptions()
+        : allLanguageOptions;
+
+      const resolveLangMetaObj = langCode => {
+        const code = String(langCode || 'BM').trim();
+        return (
+          allLanguageOptions.find(l => l && l.value === code) ||
+          getLanguageConfig(code) ||
+          allLanguageOptions[0]
+        );
+      };
+
       const langKeyMap =
         window.nRphLanguageUtils && typeof window.nRphLanguageUtils.getLangKeyMap === 'function' ?
-          window.nRphLanguageUtils.getLangKeyMap()
+          window.nRphLanguageUtils.getLangKeyMap({ includeInactive: true })
         : {
             BM: 'Bahasa Melayu',
             Jawi: 'Jawi',
@@ -4600,6 +4633,13 @@
             BC: ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'],
             BT: ['ஞாயிறு', 'திங்கள்', 'செவ்வாய்', 'புதன்', 'வியாழன்', 'வெள்ளி', 'சனி'],
             Jawi: ['احد', 'اثنين', 'ثلاث', 'رابو', 'خميس', 'جمعة', 'سبتو'],
+            IBN: ['HARI MINGGU', 'HARI SATU', 'HARI DUA', 'HARI TIGA', 'HARI EMPAT', 'HARI LIMA', 'HARI ENAM'],
+            KDZ: ['TADAU MINGGU', 'TADAU TONTOLU', 'TADAU MIROD', 'TADAU MADSA', 'TADAU TADTARU', 'TADAU KURUDU', 'TADAU KUKUAK'],
+            SEM: ['AHAD', 'ISNIN', 'SELASA', 'RABU', 'KHAMIS', 'JUMAAT', 'SABTU'],
+            FR: ['DIMANCHE', 'LUNDI', 'MARDI', 'MERCREDI', 'JEUDI', 'VENDREDI', 'SAMEDI'],
+            JP: ['日曜日', '月曜日', '火曜日', '水曜日', '木曜日', '金曜日', '土曜日'],
+            DE: ['SONNTAG', 'MONTAG', 'DIENSTAG', 'MITTWOCH', 'DONNERSTAG', 'FREITAG', 'SAMSTAG'],
+            KR: ['일요일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일'],
           };
 
       // --- 3. FUNGSI UTILITI UMUM & KESELAMATAN ---
@@ -7077,9 +7117,7 @@
         const textDir = getGlobalTextDir(language);
         const selectedLangMeta = useMemo(() => {
           const code = String(language || 'BM').trim();
-          const matched = Array.isArray(languageOptions)
-            ? languageOptions.find(opt => opt && opt.value === code)
-            : null;
+          const matched = resolveLangMetaObj(code);
           return {
             code: (matched && matched.label) || code || 'BM',
             name: (matched && matched.name) || 'Bahasa Melayu',
@@ -9847,7 +9885,7 @@
 
           dispatch({ type: 'SET_SIDEBAR_ROWS', payload: activeSidebarRows });
           dispatch({ type: 'SET_LANGUAGE', payload: newLanguage });
-          const selectedLangObj = languageOptions.find(l => l.value === newLanguage);
+          const selectedLangObj = resolveLangMetaObj(newLanguage);
           if (selectedLangObj) {
             dispatch({ type: 'SET_TEXT_DIRECTION', payload: selectedLangObj.dir });
           }
@@ -10014,7 +10052,7 @@
           if (!text || text.trim() === '' || mergeTargetIndex === null) return;
           dispatch({ type: 'SET_IS_MERGING', payload: true });
           try {
-            const selectedLangObj = languageOptions.find(l => l.value === language);
+            const selectedLangObj = resolveLangMetaObj(language);
             const targetCategories = sidebarRows.filter(r => r.label !== 'Refleksi').map(r => r.label);
             const promptPayload = {
               useServerTemplate: true,
@@ -10094,7 +10132,7 @@
             },
           });
 
-          const selectedLangObj = languageOptions.find(l => l.value === language) || languageOptions[0];
+          const selectedLangObj = resolveLangMetaObj(language);
           const targetCategories = sidebarRows.filter(r => r.label !== 'Refleksi').map(r => r.label);
           const currentClass = currentClassOption;
           const subjectName = currentClass ? String(currentClass.subject || '') : '';
@@ -10359,7 +10397,7 @@
           }
 
           // 4. Bina prompt menggunakan shared function
-          const selectedLangObj = languageOptions.find(l => l.value === language);
+          const selectedLangObj = resolveLangMetaObj(language);
           const currentClass = classOptions.find(c => c.id === selectedClassId);
           const prompt = buildGenerateAIPrompt(categoriesWithContent, categoriesEmpty, selectedLangObj, currentClass);
 
@@ -10512,7 +10550,7 @@
               );
 
               // Bina prompt menggunakan shared function
-              const selectedLangObj = languageOptions.find(l => l.value === language);
+              const selectedLangObj = resolveLangMetaObj(language);
               const currentClass = classOptions.find(c => c.id === selectedClassId);
               const prompt = buildGenerateAIPrompt(
                 categoriesWithContent,
@@ -12267,13 +12305,14 @@
         };
         const handleLanguageChange = targetLang => {
           const currentLang = language;
-          const selectedLangObj = languageOptions.find(l => l.value === targetLang);
-          dispatch({ type: 'SET_TEXT_DIRECTION', payload: selectedLangObj.dir });
+          const selectedLangObj = resolveLangMetaObj(targetLang);
+          dispatch({ type: 'SET_TEXT_DIRECTION', payload: (selectedLangObj && selectedLangObj.dir) || 'ltr' });
           const currentDays = daysDictionary[currentLang];
           const targetDays = daysDictionary[targetLang];
           if (currentDays && targetDays) {
             const newColumns = dayColumns.map(col => {
-              const dayIndex = currentDays.indexOf(col.day);
+              const colDayUpper = String(col.day || '').trim().toUpperCase();
+              const dayIndex = currentDays.findIndex(d => String(d || '').trim().toUpperCase() === colDayUpper);
               if (dayIndex !== -1 && targetDays[dayIndex]) {
                 return { ...col, day: targetDays[dayIndex] };
               }
@@ -12285,11 +12324,22 @@
           const targetLangKey = langKeyMap[targetLang];
           const currentSidebarList = groupedSidebarOptions[currentLangKey];
           const targetSidebarList = groupedSidebarOptions[targetLangKey];
-          if (currentSidebarList && targetSidebarList) {
+          const canTranslateRegistry =
+            window.nRphLanguageUtils && typeof window.nRphLanguageUtils.translateSidebarLabel === 'function';
+
+          if (canTranslateRegistry || (currentSidebarList && targetSidebarList)) {
             const newRows = sidebarRows.map(row => {
-              const rowIndex = currentSidebarList.indexOf(row.label);
-              if (rowIndex !== -1 && targetSidebarList[rowIndex]) {
-                return { ...row, label: targetSidebarList[rowIndex] };
+              if (canTranslateRegistry) {
+                const translated = window.nRphLanguageUtils.translateSidebarLabel(row.label, currentLang, targetLang);
+                if (translated && translated !== row.label) {
+                  return { ...row, label: translated };
+                }
+              }
+              if (currentSidebarList && targetSidebarList) {
+                const rowIndex = currentSidebarList.indexOf(row.label);
+                if (rowIndex !== -1 && targetSidebarList[rowIndex]) {
+                  return { ...row, label: targetSidebarList[rowIndex] };
+                }
               }
               return row;
             });
@@ -12423,7 +12473,7 @@
             }
           });
 
-          const selectedLangObj = languageOptions.find(l => l.value === language);
+          const selectedLangObj = resolveLangMetaObj(language);
           const promptPayload = {
             useServerTemplate: true,
             vars: {
@@ -13651,7 +13701,7 @@
               placeholder="Tambah..."
               variant="floating"
               disabled=${isColEditDisabled}
-              languageMeta=${languageOptions.find(opt => opt.value === language) || languageOptions[0]}
+              languageMeta=${resolveLangMetaObj(language)}
               itemFontSize=${TEXTAREA_FONT_SIZE_MAP[textareaFontSize] || '14px'}
               subject=${currentClassOption ? currentClassOption.subject : ''}
               formKey=${currentClassOption ?
@@ -14617,7 +14667,9 @@
                       <div className="w-full sm:w-auto sm:min-w-[96px]">
                         <${LanguageDropdown}
                           value=${language}
-                          options=${languageOptions}
+                          options=${language && !languageOptions.some(o => o.value === language)
+                            ? languageOptions.concat([resolveLangMetaObj(language)])
+                            : languageOptions}
                           onChange=${handleLanguageChange}
                           disabled=${isProcessingAny}
                         />

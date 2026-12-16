@@ -1066,6 +1066,7 @@ function validateOwnerRelayAccess_(userInfo, operation) {
     case 'PANITIA_GET_RPH_ANALISIS':
     case 'GET_KELAS_MURID_MAP_FOR_PBD':
     case 'GET_KELAS_MURID_DATA':
+    case 'GET_LANGUAGE_PERKARA_CONFIG':
       break;
     case 'SAVE_ARAS_KELAS':
     case 'ADD_STUDENTS_BATCH':
@@ -1141,6 +1142,10 @@ function validateOwnerRelayAccess_(userInfo, operation) {
     case 'GET_WAKTU_PDP_SESI':
     case 'SAVE_WAKTU_PDP_SESI':
     case 'CHECK_WAKTU_PDP_USAGE':
+    case 'GET_LANGUAGE_PERKARA_ADMIN_CONFIG':
+    case 'SAVE_LANGUAGE_PERKARA_CONFIG':
+    case 'RESET_LANGUAGE_PERKARA_DEFAULTS':
+    case 'AI_TRANSLATE_PERKARA_CONCEPT':
       if (!isPengurus) {
         throw new Error('Akses Ditolak. Hanya Pengurus nizom dibenarkan.');
       }
@@ -3580,6 +3585,16 @@ function dispatchOwnerRelayOperation_(operation, payload, tokenPayload) {
       return { success: true, data: saveWaktuPdpSesiAsOwner_(p), error: null };
     case 'CHECK_WAKTU_PDP_USAGE':
       return { success: true, data: checkWaktuPdpUsageAsOwner_(p), error: null };
+    case 'GET_LANGUAGE_PERKARA_CONFIG':
+      return { success: true, data: getLanguagePerkaraConfig_(!!p.forceRefresh), error: null };
+    case 'GET_LANGUAGE_PERKARA_ADMIN_CONFIG':
+      return { success: true, data: getLanguagePerkaraAdminConfigAsOwner_(), error: null };
+    case 'SAVE_LANGUAGE_PERKARA_CONFIG':
+      return { success: true, data: saveLanguagePerkaraConfigAsOwner_(p), error: null };
+    case 'RESET_LANGUAGE_PERKARA_DEFAULTS':
+      return { success: true, data: resetLanguagePerkaraDefaultsAsOwner_(), error: null };
+    case 'AI_TRANSLATE_PERKARA_CONCEPT':
+      return { success: true, data: translatePerkaraConceptAsOwner_(p), error: null };
     default:
       throw new Error('Operasi owner relay tidak dikenali: ' + operation);
   }

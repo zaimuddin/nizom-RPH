@@ -1681,3 +1681,144 @@ function handleSaveLiveTranscriptWebhook_(body) {
     };
   }
 }
+
+/**
+ * Terjemah satu konsep Perkara RPH ke semua bahasa sasaran menggunakan model teks berpusat (Owner Relay).
+ * @param {object} payload - { kodKonsep, sourceLang, sourceLabel, existingLabels, targetLangs, notes }
+ * @returns {object} { modelName, translations }
+ */
+function translatePerkaraConceptAsOwner_(payload) {
+  var p = typeof payload === 'string' ? JSON.parse(payload || '{}') : (payload || {});
+  var sourceLang = String(p.sourceLang || 'BM').trim() || 'BM';
+  var sourceLabel = String(p.sourceLabel || '').trim();
+  var kodKonsep = String(p.kodKonsep || '').trim().toUpperCase();
+  var existingLabels = p.existingLabels && typeof p.existingLabels === 'object' ? p.existingLabels : {};
+  var notes = String(p.notes || '').trim();
+
+  var langDescriptions = {
+    BM: 'Bahasa Melayu (Malaysia, istilah rasmi DSKP KPM)',
+    Jawi: 'Bahasa Melayu dalam Tulisan Jawi (ejaan Jawi DBP yang betul, cth: ستندرد کاندوڠن, اونيت)',
+    BA: 'Bahasa Arab Fusha/Standard Moden dengan baris/harakat sesuai mengikut istilah RPH KPM (cth: مِعيار المُحتَوى, مِعيار الانجازات)',
+    BI: 'Bahasa Inggeris (English, CEFR/DSKP KPM)',
+    BC: 'Bahasa Cina (Mandarin Ringkas / 简体中文, istilah RPH SJKC/SMK KPM)',
+    BT: 'Bahasa Tamil (தமிழ்மொழி, istilah RPH SJKT/SMK KPM)',
+    IBN: 'Bahasa Iban (Jaku Iban KPM Sarawak, cth: Standard Isi, Tisih Bilik Darjah)',
+    KDZ: 'Bahasa Kadazandusun (Boros Kadazandusun KPM Sabah, cth: Standard Ponuangan, Ponipangan)',
+    SEM: 'Bahasa Semai (istilah kurikulum Bahasa Semai KPM, cth: Standard Kenandung, Cenempet)',
+    FR: 'Bahasa Perancis (Français, istilah pedagogi KSSM)',
+    JP: 'Bahasa Jepun (日本語, istilah pedagogi KSSM)',
+    DE: 'Bahasa Jerman (Deutsch, istilah pedagogi KSSM)',
+    KR: 'Bahasa Korea (한국어, istilah pedagogi KSSM)',
+  };
+
+  var allCodes = typeof ALL_SUPPORTED_LANGUAGE_CODES_ !== 'undefined'
+    ? ALL_SUPPORTED_LANGUAGE_CODES_
+    : ['BM', 'Jawi', 'BA', 'BI', 'BC', 'BT', 'IBN', 'KDZ', 'SEM', 'FR', 'JP', 'DE', 'KR'];
+
+  var requestedTargets = Array.isArray(p.targetLangs) && p.targetLangs.length > 0
+    ? p.targetLangs.filter(function (c) { return allCodes.indexOf(c) !== -1; })
+    : allCodes.slice();
+
+  if (!sourceLabel) {
+    for (var i = 0; i < allCodes.length; i++) {
+      var candidate = String(existingLabels[allCodes[i]] || '').trim();
+      if (candidate) {
+        sourceLang = allCodes[i];
+        sourceLabel = candidate;
+        break;
+      }
+    }
+  }
+
+  if (!sourceLabel) {
+    throw new Error('Sila isi sekurang-kurangnya satu istilah sumber sebelum menggunakan Auto-Terjemah AI.');
+  }
+
+  var targetGuideLines = requestedTargets.map(function (code) {
+    return '- "' + code + '": ' + (langDescriptions[code] || code);
+  }).join('\n');
+
+  var promptLines = [
+    'Anda ialah pakar kurikulum Kementerian Pendidikan Malaysia (KPM) dan penterjemah terminologi Rancangan Pengajaran Harian (RPH) berbilang bahasa.',
+    'Tugasan anda ialah menterjemah dan memadankan SATU istilah kepala ruangan/perkara RPH (tajuk medan jadual RPH, BUKAN huraian panjang) ke dalam bahasa sasaran berikut mengikut konteks DSKP/KSSR/KSSM.',
+    '',
+    'Maklumat Konsep:',
+    '- Kod Konsep: ' + (kodKonsep || '(baharu)'),
+    '- Bahasa Sumber (' + sourceLang + '): "' + sourceLabel + '"',
+    notes ? '- Catatan konteks tambahan: ' + notes : '',
+    Object.keys(existingLabels).length > 0
+      ? '- Rujukan istilah sedia ada yang telah diisi: ' + JSON.stringify(existingLabels)
+      : '',
+    '',
+    'Bahasa sasaran yang diperlukan:',
+    targetGuideLines,
+    '',
+    'Peraturan Penting:',
+    '1. Berikan istilah label yang ringkas, tepat, dan profesional seperti tajuk baris/lajur jadual RPH rasmi KPM (tanpa tanda titik di hujung).',
+    '2. Untuk "Jawi", wajib guna skrip Arab/Jawi penuh dengan ejaan DBP Malaysia yang tepat (cth: ڤ, ݢ, ڠ, چ, ڽ).',
+    '3. Untuk "BA", wajib guna Bahasa Arab Fusha yang lazim dalam RPH Bahasa Arab KPM.',
+    '4. Pulangkan HANYA JSON sah dengan struktur tepat: {"translations": {"KOD": "istilah", ...}}.',
+  ].filter(Boolean).join('\n');
+
+  var modelName = getConfiguredGeminiModelByRole_('modelRphTeks');
+  var httpResult = callGeminiHttpWithRetry_({
+    modelName: modelName,
+    endpointSuffix: ':streamGenerateContent',
+    maxAttempts: 4,
+    payloadBuilder: function (includeThinking) {
+      var genCfg = {
+        responseMimeType: 'application/json',
+        temperature: 0.2,
+      };
+      if (includeThinking) {
+        genCfg.thinkingConfig = {
+          thinkingLevel: 'HIGH',
+        };
+      }
+      return {
+        contents: [
+          {
+            role: 'user',
+            parts: [{ text: promptLines }],
+          },
+        ],
+        generationConfig: genCfg,
+      };
+    },
+  });
+
+  if (!httpResult.ok) {
+    throw new Error(httpResult.message || ('Gemini Error (' + httpResult.code + ') model ' + modelName));
+  }
+
+  var parsedResponse;
+  try {
+    parsedResponse = JSON.parse(httpResult.body);
+  } catch (e) {
+    throw new Error('Gagal membaca respons JSON Gemini: ' + e.message);
+  }
+
+  var aiText = extractGeminiTextFromResponseData(parsedResponse);
+  var aiJson = parseGeminiJsonText(aiText);
+  if (!aiJson || typeof aiJson !== 'object') {
+    throw new Error('Respons AI tidak mengandungi JSON terjemahan yang sah.');
+  }
+
+  var rawTranslations = aiJson.translations && typeof aiJson.translations === 'object' ? aiJson.translations : aiJson;
+  var cleanTranslations = {};
+  requestedTargets.forEach(function (code) {
+    var val = rawTranslations[code] !== undefined && rawTranslations[code] !== null
+      ? String(rawTranslations[code]).trim()
+      : '';
+    if (val) {
+      cleanTranslations[code] = val;
+    }
+  });
+
+  return {
+    modelName: modelName,
+    sourceLang: sourceLang,
+    sourceLabel: sourceLabel,
+    translations: cleanTranslations,
+  };
+}

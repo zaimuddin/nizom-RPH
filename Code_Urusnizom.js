@@ -3562,3 +3562,596 @@ function checkWaktuPdpUsageAsOwner_(payload) {
     scheduleCount: Object.keys(schedulesMap).length,
   };
 }
+
+// ==========================================
+// PENGURUSAN BAHASA & PERKARA RPH (BahasaPerkara)
+// ==========================================
+
+var BAHASA_PERKARA_HEADERS_ = [
+  'kod_konsep',
+  'susunan',
+  'aktif',
+  'BM',
+  'Jawi',
+  'BA',
+  'BI',
+  'BC',
+  'BT',
+  'IBN',
+  'KDZ',
+  'SEM',
+  'FR',
+  'JP',
+  'DE',
+  'KR',
+  'alias_tambahan',
+];
+
+function getDefaultBahasaPerkaraConcepts_() {
+  return [
+    {
+      kod_konsep: 'TEMA',
+      susunan: 1,
+      aktif: true,
+      labels: {
+        BM: 'Tema', Jawi: 'تيما', BA: 'المِحْور', BI: 'Theme', BC: '主题', BT: 'கருத்து',
+        IBN: 'Tema', KDZ: 'Tema', SEM: 'Tema', FR: 'Thème', JP: 'テーマ', DE: 'Thema', KR: '주제',
+      },
+      aliases: ['Tema / Tajuk', 'Tema & Tajuk', 'Theme & Topic', 'Tema / Tajok', 'Thème & Leçon', 'Thema & Lektion', 'المحور / الوحدة'],
+    },
+    {
+      kod_konsep: 'BIDANG',
+      susunan: 2,
+      aktif: true,
+      labels: {
+        BM: 'Bidang', Jawi: 'بيدڠ', BA: 'المَجال', BI: 'Domain', BC: '领域', BT: 'துறை',
+        IBN: 'Bidang', KDZ: 'Boogian', SEM: 'Bidang', FR: 'Domaine', JP: '領域', DE: 'Bereich', KR: '영역',
+      },
+      aliases: ['교과목 및 영역'],
+    },
+    {
+      kod_konsep: 'TAJUK',
+      susunan: 3,
+      aktif: true,
+      labels: {
+        BM: 'Tajuk', Jawi: 'تاجوق', BA: 'العُنْوان', BI: 'Title', BC: '题目', BT: 'தலைப்பு',
+        IBN: 'Tajuk', KDZ: 'Uhu', SEM: 'Tajok', FR: 'Titre', JP: '題目', DE: 'Titel', KR: '제목',
+      },
+      aliases: ['பாடம் / தொகுதி / தலைப்பு'],
+    },
+    {
+      kod_konsep: 'TOPIK',
+      susunan: 4,
+      aktif: true,
+      labels: {
+        BM: 'Topik', Jawi: 'توڤيک', BA: 'المَوضوع', BI: 'Topic', BC: '课题', BT: 'பாடப்பகுப்பு',
+        IBN: 'Topik', KDZ: 'Topik', SEM: 'Topik', FR: 'Leçon', JP: '課題', DE: 'Lektion', KR: '단원 및 제재',
+      },
+      aliases: ['单元 / 课题', 'الموضوع'],
+    },
+    {
+      kod_konsep: 'KEMAHIRAN',
+      susunan: 5,
+      aktif: true,
+      labels: {
+        BM: 'Kemahiran', Jawi: 'كماهيرن', BA: 'المهارات اللغوية', BI: 'Skill', BC: '技能', BT: 'திறன்',
+        IBN: 'Fokus Pengelandik', KDZ: 'Kabaalan', SEM: 'Cenempet', FR: 'Compétences ciblées', JP: '重点技能', DE: 'Fertigkeitsschwerpunkt', KR: '중점 기능',
+      },
+      aliases: ['Kemahiran Fokus', 'Skill Focus', '技能焦点', 'المهارة المركزة', 'الوحدات اللغوية'],
+    },
+    {
+      kod_konsep: 'SK',
+      susunan: 6,
+      aktif: true,
+      labels: {
+        BM: 'Standard Kandungan', Jawi: 'ستندرد کاندوڠن', BA: 'مِعيار المُحتَوى', BI: 'Content Standard', BC: '内容标准', BT: 'உள்ளடக்கத் தரநிலை',
+        IBN: 'Standard Isi', KDZ: 'Standard Ponuangan', SEM: 'Standard Kenandung', FR: 'Standards de Contenu', JP: '内容基準', DE: 'DSKP Inhaltsstandard', KR: '성취 내용 기준',
+      },
+      aliases: [
+        'Standard Kandungan (SK)', 'Content Standards', '内容标准（SK）', 'உள்ளடக்கத் தரம் (SK)', 'உள்ளடக்கத் தரம்',
+        'معيار المحتوى', 'معيار المحتوى (SK)', 'Standard Isi (SK)', 'Standard Ponuangan (SK)',
+        'Standards de Contenu (SK)', '内容基準（SK）', 'DSKP Inhaltsstandard (SK)', '성취 내용 기준 (SK)', 'ستندرد كاندوڠن',
+      ],
+    },
+    {
+      kod_konsep: 'SP',
+      susunan: 7,
+      aktif: true,
+      labels: {
+        BM: 'Standard Pembelajaran', Jawi: 'ستندرد ڤمبلاجرن', BA: 'مِعيار التعلّم', BI: 'Learning Standard', BC: '学习标准', BT: 'கற்றல் தரநிலை',
+        IBN: 'Standard Pelajar', KDZ: 'Standard Pambalajalan', SEM: 'Standard Pembelajaran', FR: "Standards d'Apprentissage", JP: '学習基準', DE: 'DSKP Lernstandard', KR: '학습 기준',
+      },
+      aliases: [
+        'Standard Pembelajaran (SP)', 'Learning Standards', '学习标准（SP）', 'கற்றல் தரம் (SP)', 'கற்றல் தரம்',
+        'معيار التعلم', 'معيار التعلم (SP)', 'Standard Pelajar (SP)', 'Standard Pambalajalan (SP)',
+        "Standards d'Apprentissage (SP)", '学習基準（SP）', 'DSKP Lernstandard (SP)', '학습 기준 (SP)',
+      ],
+    },
+    {
+      kod_konsep: 'CATATAN_SP',
+      susunan: 8,
+      aktif: true,
+      labels: {
+        BM: 'Catatan Standard Pembelajaran', Jawi: 'چاتتن ستندرد ڤمبلاجرن', BA: 'مُلاحَظات مِعيار التعلّم', BI: 'Learning Standard Notes', BC: '学习标准备注', BT: 'கற்றல் தரநிலைக் குறிப்புகள்',
+        IBN: 'Nota Standard Pelajar', KDZ: 'Nuut Standard Pambalajalan', SEM: 'Catatan Standard Pembelajaran', FR: "Notes sur les Standards d'Apprentissage", JP: '学習基準備考', DE: 'Hinweise zum Lernstandard', KR: '학습 기준 비고',
+      },
+      aliases: [],
+    },
+    {
+      kod_konsep: 'STANDARD_PRESTASI',
+      susunan: 9,
+      aktif: true,
+      labels: {
+        BM: 'Standard Prestasi', Jawi: 'ستندرد ڤريستاسي', BA: 'مِعيار الانجازات', BI: 'Performance Standard', BC: '表现标准', BT: 'செயல்திறன் தரநிலை',
+        IBN: 'Standard Prestasi', KDZ: 'Standard Prestasi', SEM: 'Standard Prestasi', FR: 'Standards de Performance', JP: '到達基準', DE: 'Leistungsstandard', KR: '수행 기준',
+      },
+      aliases: ['مِعيار الأداء', 'معيار الأداء', 'مِعيار التقويم', 'معيار التقويم', 'معيار الإنجازات', 'معيار الانجازات'],
+    },
+    {
+      kod_konsep: 'OBJEKTIF',
+      susunan: 10,
+      aktif: true,
+      labels: {
+        BM: 'Objektif', Jawi: 'اوبجيکتيف', BA: 'الأهداف', BI: 'Objectives', BC: '目标', BT: 'நோக்கங்கள்',
+        IBN: 'Objektif Pelajar', KDZ: 'Objektif Pambalajalan', SEM: 'Objektif Pembelajaran', FR: "Objectifs d'apprentissage", JP: '学習目標', DE: 'Lernziele', KR: '학습 목표',
+      },
+      aliases: [
+        'Objektif Pembelajaran', 'Objektif Pembelajaran (OP)', 'Learning Objectives', 'Learning Objective',
+        '学习目标', 'பாட நோக்கம்', 'الأهداف التعليمية', 'نتاج التعلم / الأهداف', 'أهداف التعلم', '학습 목표 (Objektif)',
+      ],
+    },
+    {
+      kod_konsep: 'KBAT',
+      susunan: 11,
+      aktif: true,
+      labels: {
+        BM: 'Kemahiran Berfikir Aras Tinggi', Jawi: 'كماهيرن برفيکير ارس تيڠݢي', BA: 'مهارات التفكير العُليا', BI: 'Higher Order Thinking Skills', BC: '高层次思维技能', BT: 'உயர் நிலை சிந்தனை திறன்கள்',
+        IBN: 'Pengelandik Bepikir', KDZ: 'Kabaalan Mamarati Aras Takawas (KBAT)', SEM: 'Kemahiran Berfikir Aras Tinggi', FR: "Compétences de pensée d'ordre supérieur", JP: '高次思考スキル', DE: 'Höhere Denkfähigkeiten', KR: '고차원적 사고 기능',
+      },
+      aliases: ['KBAT', 'HOTS', 'உயர்நிலைச் சிந்தனை (KBAT)', 'مهارات التفكير العليا (KBAT)', 'Pengelandik Bepikir (PBTT)'],
+    },
+    {
+      kod_konsep: 'PAK21',
+      susunan: 12,
+      aktif: true,
+      labels: {
+        BM: 'Pembelajaran Abad Ke-21', Jawi: 'ڤمبلاجرن ابد ک-٢١', BA: 'التعلّم لِلقَرن الحادي والعِشرين', BI: '21st Century Learning', BC: '21世纪学习', BT: '21ஆம் நூற்றாண்டு கற்றல்',
+        IBN: 'Pelajar Abad Ke-21', KDZ: 'Pambalajalan Abad Ko-21 (PAK-21)', SEM: 'Pembelajaran Abad Ke-21', FR: 'Apprentissage du XXIe siècle', JP: '21世紀型学習', DE: 'Lernen im 21. Jahrhundert', KR: '21세기 학습',
+      },
+      aliases: ['PAK-21', '21世纪教学法（PAK-21）', '21-ஆம் நூற்றாண்டுக் கற்றல்', 'مهارات القرن الـ21 والوسائل', 'PAK-21 / BBM'],
+    },
+    {
+      kod_konsep: 'STRATEGI_PDP',
+      susunan: 13,
+      aktif: true,
+      labels: {
+        BM: 'Strategi Pengajaran dan Pembelajaran', Jawi: 'ستراتيݢي ڤڠاجرن دان ڤمبلاجرن', BA: 'استراتيجيّات التدريس والتعلّم', BI: 'Teaching and Learning Strategies', BC: '教学与学习策略', BT: 'கற்பித்தல் மற்றும் கற்றல் முறைகள்',
+        IBN: 'Strategi Ngajar enggau Belajar', KDZ: "Strategi Pongia'an om Pambalajalan", SEM: 'Strategi Pengajaran ru Pembelajaran', FR: 'Approches Pédagogiques', JP: '指導・学習方略', DE: 'Lehr- und Lernstrategien', KR: '교수·학습 전략',
+      },
+      aliases: ['Strategi PdP', 'Strategi PdPc'],
+    },
+    {
+      kod_konsep: 'EMK',
+      susunan: 14,
+      aktif: true,
+      labels: {
+        BM: 'Elemen Merentas Kurikulum', Jawi: 'ايليمن مرنتس کوريکولوم', BA: 'العناصِر عِبْر المناهج', BI: 'Cross-Curricular Elements', BC: '跨课程元素', BT: 'பாடத்தடை தாண்டிய கூறுகள்',
+        IBN: 'Elemen Ngerentas Kurikulum', KDZ: 'Elemen Merentas Kurikulum (EMK)', SEM: 'Elemen Merentas Kurikulum', FR: 'Éléments Transversaux', JP: 'カリキュラム横断要素', DE: 'Fächerübergreifende Elemente', KR: '교육과정 횡단 요소',
+      },
+      aliases: [
+        'EMK', 'CCE & Values', '跨课程元素（EMK）', '跨课程元素 / 教学技能', 'விரவிவரும் கூறுகள் (EMK)',
+        'عناصر عبر المنهج (EMK)', 'Elemen Ngerentas Kurikulum (ENK)', 'EMK / PAK-21 / KBAT',
+        'EMK / Nilai Manah', 'Éléments Transversaux (EMK)', 'ايليمن مرنتسکوريکولوم',
+      ],
+    },
+    {
+      kod_konsep: 'AKTIVITI',
+      susunan: 15,
+      aktif: true,
+      labels: {
+        BM: 'Aktiviti', Jawi: 'اکتيۏيتي', BA: 'الأنشطة', BI: 'Activities', BC: '活动', BT: 'செயற்பாடுகள்',
+        IBN: 'Aktiviti PdPc', KDZ: "Aktiviti Pongia'an om Pambalajalan", SEM: 'Ektiviti Pembelajaran', FR: 'Déroulement de la leçon', JP: '学習活動の流れ', DE: 'Unterrichtsverlauf', KR: '교수·학습 활동',
+      },
+      aliases: [
+        'Aktiviti PdPc', 'Aktiviti PdP', 'Lesson Delivery Outline', '教学步骤', '教学步骤（续）',
+        'கற்றல் கற்பித்தல் நடவடிக்கைகள்', 'خطوات التدريس', 'الأنشطة التعليمية والتعلمية (PdPc)',
+        'أنشطة التعلم', '교수·학습 활동 (Aktiviti)', 'اكتيۏيتي',
+      ],
+    },
+    {
+      kod_konsep: 'REFLEKSI',
+      susunan: 16,
+      aktif: true,
+      labels: {
+        BM: 'Refleksi', Jawi: 'ريفليکسي', BA: 'المُلاحَظَة الذَاتِيّة', BI: 'Reflection', BC: '反思', BT: 'பரிசீலனை',
+        IBN: 'Refleksyen', KDZ: 'Refleksi', SEM: 'Refleksi', FR: "Réflexion de l'enseignant", JP: '授業の振り返り・省察', DE: 'Reflexion der Lehrkraft', KR: '교사 성찰',
+      },
+      aliases: [
+        'Refleksi / Impak', 'Teacher Reflection', '教学反思', 'சிந்தனை மீட்சி (Refleksi)',
+        'التأمّل', 'التأمل', 'الملاحظة الذاتية', 'الملاحظة الذاتية / الانعكاس', '교사 성찰 (Refleksi)',
+      ],
+    },
+    {
+      kod_konsep: 'INTERVENSI',
+      susunan: 17,
+      aktif: true,
+      labels: {
+        BM: 'Intervensi', Jawi: 'اينترۏينسي', BA: 'التدخل', BI: 'Intervention', BC: '干预', BT: 'இடையூறு நடவடிக்கை',
+        IBN: 'Intervensyen', KDZ: 'Intervensi', SEM: 'Intervensi', FR: 'Intervention', JP: '支援・介入', DE: 'Intervention', KR: '보충·중재 지도',
+      },
+      aliases: [],
+    },
+    {
+      kod_konsep: 'BBM',
+      susunan: 18,
+      aktif: true,
+      labels: {
+        BM: 'Bahan Bantu Mengajar', Jawi: 'باهن بنتو مڠاجر', BA: 'مَوادّ المُساعدة التعليميّة', BI: 'Teaching Aids', BC: '教学辅助材料', BT: 'கற்பித்தல் உதவி பொருட்கள்',
+        IBN: 'Perengka Bantu Belajar', KDZ: "Kakamot Mongingia'", SEM: 'Bahan Bantu Mengajar', FR: 'Supports pédagogiques', JP: '教材・教具', DE: 'Lehrmittel', KR: '교수·학습 자료',
+      },
+      aliases: ['BBM', 'Teaching Aids & PAK-21', '教具（BBM）', 'பயிற்றுத் துணைப்பொருள்கள்', 'وسائل معينة', 'Perengka Bantu Belajar (BBM)', "Kakamot Mongingia' (BBM)"],
+    },
+    {
+      kod_konsep: 'PBD',
+      susunan: 19,
+      aktif: true,
+      labels: {
+        BM: 'Pentaksiran Bilik Darjah', Jawi: 'ڤنتکسيرن بيليق درجه', BA: 'التقييم في الصفّ', BI: 'Classroom Assessment', BC: '课堂评估', BT: 'வகுப்பு மதிப்பீடு',
+        IBN: 'Tisih Bilik Darjah', KDZ: 'Ponipangan', SEM: 'Pentaksiran (PBD)', FR: 'Évaluation en classe', JP: '教室内評価', DE: 'Klassenraumbewertung', KR: '교실 내 평가',
+      },
+      aliases: [
+        'Pentaksiran Bilik Darjah (PBD)', 'Assessment & PBD Level', '课堂评估（PBD）', 'மதிப்பீடு (PBD)',
+        'التقييم الصفي', 'التقييم الصفي (PBD)', 'Tisih Bilik Darjah (PBD)', 'Ponipangan (PBD)',
+        'Évaluation en classe (PBD)', '教室内評価（PBD）', 'Klassenraumbewertung (PBD)', '교실 내 평가 (PBD)',
+      ],
+    },
+    {
+      kod_konsep: 'MUKA_SURAT',
+      susunan: 20,
+      aktif: true,
+      labels: {
+        BM: 'Muka Surat Buku Teks', Jawi: 'موک سورت بوكو تيکس', BA: 'رقم صَفْحَة الكِتاب المَدرسيّ', BI: 'Textbook Page Number', BC: '课本页码', BT: 'பாடநூல் பக்க எண்',
+        IBN: 'Lambar Bup Teks', KDZ: 'Bolikan Buuk Teks', SEM: 'Muka Surat Buku Teks', FR: 'Page du manuel', JP: '教科書ページ', DE: 'Lehrbuchseite', KR: '교과서 쪽수',
+      },
+      aliases: ['موک سورت بوكو تيک س'],
+    },
+    {
+      kod_konsep: 'UNIT',
+      susunan: 21,
+      aktif: true,
+      labels: {
+        BM: 'Unit', Jawi: 'اونيت', BA: 'الوحدة', BI: 'Unit', BC: '单元', BT: 'தொகுதி',
+        IBN: 'Unit', KDZ: 'Unit', SEM: 'Unit', FR: 'Unité', JP: '単元', DE: 'Einheit', KR: '단원',
+      },
+      aliases: ['يونيت', '科目・単元'],
+    },
+    {
+      kod_konsep: 'KRITERIA_KEJAYAAN',
+      susunan: 22,
+      aktif: true,
+      labels: {
+        BM: 'Kriteria Kejayaan', Jawi: 'کريتيريا کجاياءن', BA: 'معايير النجاح', BI: 'Success Criteria', BC: '成功标准', BT: 'வெற்றிக் கூறுகள்',
+        IBN: 'Kriteria Pemujur', KDZ: 'Kriteria Kalantayan', SEM: 'Kriteria Kejayaan', FR: 'Critères de réussite', JP: '達成基準（成功基準）', DE: 'Erfolgskriterien', KR: '성취 기준',
+      },
+      aliases: ['Kriteria Kejayaan (KK)', '성취 기준 (Kriteria Kejayaan)', 'کريتيريا kejayaan'],
+    },
+    {
+      kod_konsep: 'NILAI_MURNI',
+      susunan: 23,
+      aktif: true,
+      labels: {
+        BM: 'Nilai Murni', Jawi: 'نيلاي مورني', BA: 'القيم النبيلة', BI: 'Moral Values', BC: '道德价值', BT: 'பண்புக்கூறுகள்',
+        IBN: 'Ukur Pemanah', KDZ: 'Woyo Toluud', SEM: 'Nilai Manah', FR: 'Valeurs morales', JP: '道徳的価値', DE: 'Moralische Werte', KR: '도덕적 가치',
+      },
+      aliases: ['Nilai'],
+    },
+    {
+      kod_konsep: 'FOKUS_BAHASA',
+      susunan: 24,
+      aktif: true,
+      labels: {
+        BM: 'Fokus Bahasa / Tatabahasa', Jawi: 'فوکوس بهاس / تاتابهاس', BA: 'التركيز اللغوي والنحوي', BI: 'Language / Grammar Focus', BC: '核心字词与句型', BT: 'மொழி / இலக்கணக் கவனம்',
+        IBN: 'Fokus Jaku / Jalai Jaku', KDZ: 'Fokus Boros / Tataboros', SEM: 'Fokus Engrok / Tatabahase', FR: 'Focus linguistique et grammatical', JP: '言語・文法フォーカス', DE: 'Sprach- und Grammatikfokus', KR: '언어 및 문법 초점',
+      },
+      aliases: ['Tatabahasa', 'Grammar Focus'],
+    },
+    {
+      kod_konsep: 'PENGETAHUAN_SEDIA_ADA',
+      susunan: 25,
+      aktif: true,
+      labels: {
+        BM: 'Pengetahuan Sedia Ada', Jawi: 'ڤڠتاهوان سديا اد', BA: 'المعرفة السابقة', BI: 'Prior Knowledge', BC: '已有知识', BT: 'முன்னறிவு',
+        IBN: 'Penemu Sedia Bisi', KDZ: 'Toilaan Di Pogulu', SEM: 'Penanei de Mong', FR: 'Prérequis', JP: '既習知識', DE: 'Vorwissen', KR: '선수 지식',
+      },
+      aliases: [],
+    },
+    {
+      kod_konsep: 'STRATEGI_PEMBEZAAN',
+      susunan: 26,
+      aktif: true,
+      labels: {
+        BM: 'Strategi Pembezaan', Jawi: 'ستراتيݢي ڤمبيذاءن', BA: 'استراتيجية التمايز', BI: 'Differentiation Strategy', BC: '差异化教学策略', BT: 'வேறுபட்ட கற்பித்தல் உத்தி',
+        IBN: 'Strategi Pemedaan', KDZ: 'Strategi Pisuaian', SEM: 'Strategi Pembezaan', FR: 'Stratégie de différenciation', JP: '個別最適化・差別化方略', DE: 'Differenzierungsstrategie', KR: '수준별 차별화 전략',
+      },
+      aliases: [],
+    },
+    {
+      kod_konsep: 'PENGISIAN_KURIKULUM',
+      susunan: 27,
+      aktif: true,
+      labels: {
+        BM: 'Pengisian Kurikulum', Jawi: 'ڤڠيسين کوريکولوم', BA: 'العناصر التكميلية', BI: 'Curriculum Content Elements', BC: '课程充实元素', BT: 'பாடத்திட்ட உள்ளடக்கக் கூறுகள்',
+        IBN: 'Pengisi Kurikulum', KDZ: 'Ponuangan Kurikulum', SEM: 'Pengisian Kurikulum', FR: 'Contenu curriculaire complémentaire', JP: '教育的付加価値', DE: 'Pädagogische Elemente', KR: '교육과정 연계 요소',
+      },
+      aliases: [],
+    },
+    {
+      kod_konsep: 'NOTA_PENJAJARAN',
+      susunan: 28,
+      aktif: true,
+      labels: {
+        BM: 'Nota Penjajaran / Konteks', Jawi: 'نوتا ڤنجاجرن / کونتکس', BA: 'ملاحظة المواءمة والسياق', BI: 'Pacing / Context Note', BC: '教学进度与背景备注', BT: 'கற்றல் சூழல் குறிப்பு',
+        IBN: 'Nota Penyelaras / Konteks', KDZ: 'Nuut Ponulidan / Konteks', SEM: 'Nota Penjajaran / Konteks', FR: 'Note de rythme / contexte', JP: '進度・文脈メモ', DE: 'Kontext- und Fortschrittshinweis', KR: '진도 및 맥락 비고',
+      },
+      aliases: ['Nota Penjajaran SK', 'Nota Penjajaran SJK'],
+    },
+    {
+      kod_konsep: 'TINDAKAN_SUSULAN',
+      susunan: 29,
+      aktif: true,
+      labels: {
+        BM: 'Tindakan Susulan', Jawi: 'تيندقن سوسولن', BA: 'الإجراءات اللاحقة', BI: 'Follow-up Action', BC: '跟进措施', BT: 'தொடர் நடவடிக்கை',
+        IBN: 'Pengawa Nitihka', KDZ: 'Laang Koponusulan', SEM: 'Tindakan Senusol', FR: 'Suivi pédagogique', JP: 'フォローアップ措置', DE: 'Folgemaßnahmen', KR: '후속 조치',
+      },
+      aliases: [],
+    },
+  ];
+}
+
+function sanitizeLanguageConceptCellText_(val) {
+  var s = String(val === undefined || val === null ? '' : val).trim();
+  if (!s) return '';
+  if (typeof escapeSheetValue === 'function') {
+    return escapeSheetValue(s);
+  }
+  return /^[=+\-@]/.test(s) ? ("'" + s) : s;
+}
+
+function ensureBahasaPerkaraSheetAsOwner_(sysSs, seedDefaultsIfCreated) {
+  var ss = sysSs || getSystemSpreadsheet_();
+  var sheet = ss.getSheetByName(BAHASA_PERKARA_SHEET_NAME);
+  var created = false;
+  if (!sheet) {
+    sheet = ss.insertSheet(BAHASA_PERKARA_SHEET_NAME);
+    created = true;
+  }
+
+  var headerRange = sheet.getRange(1, 1, 1, BAHASA_PERKARA_HEADERS_.length);
+  headerRange.setValues([BAHASA_PERKARA_HEADERS_]);
+  headerRange
+    .setBackground('#1e293b')
+    .setFontColor('#ffffff')
+    .setFontWeight('bold')
+    .setHorizontalAlignment('center')
+    .setVerticalAlignment('middle');
+
+  try {
+    sheet.setFrozenRows(1);
+    sheet.setFrozenColumns(4);
+  } catch (frErr) {}
+
+  if (created && seedDefaultsIfCreated) {
+    var defaults = getDefaultBahasaPerkaraConcepts_();
+    var seedRows = defaults.map(function (c, idx) {
+      var row = [c.kod_konsep, idx + 1, c.aktif !== false];
+      ALL_SUPPORTED_LANGUAGE_CODES_.forEach(function (code) {
+        row.push(sanitizeLanguageConceptCellText_(c.labels && c.labels[code] ? c.labels[code] : ''));
+      });
+      row.push(sanitizeLanguageConceptCellText_((c.aliases || []).join('|')));
+      return row;
+    });
+    if (seedRows.length > 0) {
+      var neededRows = seedRows.length + 1;
+      if (sheet.getMaxRows() < neededRows) {
+        sheet.insertRowsAfter(sheet.getMaxRows(), neededRows - sheet.getMaxRows());
+      }
+      sheet.getRange(2, 1, seedRows.length, BAHASA_PERKARA_HEADERS_.length).setValues(seedRows);
+    }
+  }
+
+  return { sheet: sheet, created: created };
+}
+
+function getLanguagePerkaraAdminConfigAsOwner_() {
+  var sysSs = getSystemSpreadsheet_();
+  var masterId = sysSs.getId();
+  var cfg = getLanguagePerkaraConfig_(true) || {
+    hasSheet: false,
+    activeLanguages: ALL_SUPPORTED_LANGUAGE_CODES_.slice(),
+    concepts: [],
+  };
+  var bpSheet = sysSs.getSheetByName(BAHASA_PERKARA_SHEET_NAME);
+  var sheetExists = !!bpSheet;
+  var sheetGid = bpSheet ? bpSheet.getSheetId() : '';
+  var concepts = Array.isArray(cfg.concepts) && cfg.concepts.length > 0
+    ? cfg.concepts
+    : getDefaultBahasaPerkaraConcepts_();
+
+  return {
+    sheetExists: sheetExists,
+    masterSheetId: masterId,
+    sheetSistemUrl: 'https://docs.google.com/spreadsheets/d/' + encodeURIComponent(masterId) + '/edit' + (sheetGid !== '' ? ('#gid=' + sheetGid) : ''),
+    activeLanguages: parseActiveLanguagesList_(cfg.activeLanguages),
+    concepts: concepts,
+  };
+}
+
+function saveLanguagePerkaraConfigAsOwner_(payload) {
+  var p = typeof payload === 'string' ? JSON.parse(payload || '{}') : (payload || {});
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(25000)) {
+    throw new Error('Sistem sibuk mengemaskini konfigurasi bahasa. Sila cuba sebentar lagi.');
+  }
+
+  try {
+    var sysSs = getSystemSpreadsheet_();
+    var sheetAsas = getTetapanAsasSheet_();
+
+    var activeLanguages = parseActiveLanguagesList_(p.activeLanguages);
+    writeKeyValueSheet_(sheetAsas, {
+      bahasa_rph_aktif: activeLanguages.join('|'),
+    });
+
+    var rawConcepts = Array.isArray(p.concepts) ? p.concepts : [];
+    if (rawConcepts.length === 0) {
+      throw new Error('Sekurang-kurangnya satu konsep Perkara RPH diperlukan.');
+    }
+
+    var seenCodes = {};
+    var cleanConcepts = [];
+    for (var i = 0; i < rawConcepts.length; i++) {
+      var item = rawConcepts[i] || {};
+      var baseKod = String(item.kod_konsep || ('KONSEP_' + (i + 1)))
+        .trim()
+        .toUpperCase()
+        .replace(/[^A-Z0-9_]+/g, '_')
+        .replace(/^_+|_+$/g, '');
+      if (!baseKod) baseKod = 'KONSEP_' + (i + 1);
+      var kod = baseKod;
+      var suffix = 2;
+      while (seenCodes[kod]) {
+        kod = baseKod + '_' + suffix;
+        suffix++;
+      }
+      seenCodes[kod] = true;
+
+      var srcLabels = item.labels && typeof item.labels === 'object' ? item.labels : item;
+      var cleanLabels = {};
+      var bmVal = String(srcLabels.BM || '').trim();
+      if (!bmVal) {
+        throw new Error('Label Bahasa Melayu (BM) bagi konsep "' + kod + '" tidak boleh kosong.');
+      }
+
+      ALL_SUPPORTED_LANGUAGE_CODES_.forEach(function (code) {
+        cleanLabels[code] = String(srcLabels[code] !== undefined && srcLabels[code] !== null ? srcLabels[code] : '').trim();
+      });
+
+      var rawAliases = Array.isArray(item.aliases)
+        ? item.aliases
+        : String(item.alias_tambahan || '').split('|');
+      var aliasSeen = {};
+      var cleanAliases = [];
+      for (var a = 0; a < rawAliases.length; a++) {
+        var al = String(rawAliases[a] || '').trim();
+        if (!al) continue;
+        var alKey = al.toLowerCase();
+        if (!aliasSeen[alKey]) {
+          aliasSeen[alKey] = true;
+          cleanAliases.push(al);
+        }
+      }
+
+      var isAktif = item.aktif !== false && String(item.aktif).toLowerCase() !== 'false' && String(item.aktif) !== '0';
+      cleanConcepts.push({
+        kod_konsep: kod,
+        susunan: cleanConcepts.length + 1,
+        aktif: isAktif,
+        labels: cleanLabels,
+        aliases: cleanAliases,
+      });
+    }
+
+    var ensured = ensureBahasaPerkaraSheetAsOwner_(sysSs, false);
+    var bpSheet = ensured.sheet;
+
+    var matrixRows = [BAHASA_PERKARA_HEADERS_];
+    cleanConcepts.forEach(function (c, idx) {
+      var row = [sanitizeLanguageConceptCellText_(c.kod_konsep), idx + 1, c.aktif !== false];
+      ALL_SUPPORTED_LANGUAGE_CODES_.forEach(function (code) {
+        row.push(sanitizeLanguageConceptCellText_(c.labels[code] || ''));
+      });
+      row.push(sanitizeLanguageConceptCellText_(c.aliases.join('|')));
+      matrixRows.push(row);
+    });
+
+    if (bpSheet.getMaxRows() < matrixRows.length) {
+      bpSheet.insertRowsAfter(bpSheet.getMaxRows(), matrixRows.length - bpSheet.getMaxRows());
+    }
+    bpSheet.getRange(1, 1, matrixRows.length, BAHASA_PERKARA_HEADERS_.length).setValues(matrixRows);
+
+    var existingLastRow = bpSheet.getLastRow();
+    if (existingLastRow > matrixRows.length) {
+      bpSheet
+        .getRange(matrixRows.length + 1, 1, existingLastRow - matrixRows.length, BAHASA_PERKARA_HEADERS_.length)
+        .clearContent();
+    }
+
+    robustCacheInvalidate(CACHE_KEY_LANG_PERKARA);
+    robustCacheInvalidate(CACHE_KEY_SYSTEM_INFO);
+    var freshSys = loadSystemInfoFromSheet_();
+    robustCacheSet(CACHE_KEY_SYSTEM_INFO, freshSys, CACHE_TTL_SECONDS);
+    var freshCfg = getLanguagePerkaraConfig_(true);
+    var masterId = sysSs.getId();
+    var sheetGid = bpSheet.getSheetId();
+
+    return {
+      message: 'Konfigurasi Bahasa & Perkara RPH berjaya disimpan ke Sheet Sistem (' + cleanConcepts.length + ' konsep).',
+      sheetExists: true,
+      masterSheetId: masterId,
+      sheetSistemUrl: 'https://docs.google.com/spreadsheets/d/' + encodeURIComponent(masterId) + '/edit#gid=' + sheetGid,
+      activeLanguages: freshCfg.activeLanguages,
+      concepts: freshCfg.concepts,
+      totalConcepts: cleanConcepts.length,
+      runtimeConfig: freshCfg,
+    };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function resetLanguagePerkaraDefaultsAsOwner_() {
+  var saved = saveLanguagePerkaraConfigAsOwner_({
+    activeLanguages: ALL_SUPPORTED_LANGUAGE_CODES_.slice(),
+    concepts: getDefaultBahasaPerkaraConcepts_(),
+  });
+  saved.message = 'Konfigurasi Bahasa & Perkara RPH telah dipulihkan ke lalai sistem (13 bahasa × 29 konsep).';
+  return saved;
+}
+
+function apiGetLanguagePerkaraAdminConfig() {
+  return apiRelayOwnerOperation(
+    JSON.stringify({
+      operation: 'GET_LANGUAGE_PERKARA_ADMIN_CONFIG',
+      payload: {},
+    }),
+  );
+}
+
+function apiSaveLanguagePerkaraConfig(payloadJson) {
+  var parsed = typeof payloadJson === 'string' ? JSON.parse(payloadJson || '{}') : (payloadJson || {});
+  return apiRelayOwnerOperation(
+    JSON.stringify({
+      operation: 'SAVE_LANGUAGE_PERKARA_CONFIG',
+      payload: parsed,
+    }),
+  );
+}
+
+function apiResetLanguagePerkaraDefaults() {
+  return apiRelayOwnerOperation(
+    JSON.stringify({
+      operation: 'RESET_LANGUAGE_PERKARA_DEFAULTS',
+      payload: {},
+    }),
+  );
+}
+
+function apiTranslatePerkaraConceptWithAI(payloadJson) {
+  var parsed = typeof payloadJson === 'string' ? JSON.parse(payloadJson || '{}') : (payloadJson || {});
+  return apiRelayOwnerOperation(
+    JSON.stringify({
+      operation: 'AI_TRANSLATE_PERKARA_CONCEPT',
+      payload: parsed,
+    }),
+  );
+}

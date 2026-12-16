@@ -11,15 +11,64 @@ var PANITIA_LANGUAGE_CODE_TO_NAME = {
   BI: 'Bahasa Inggeris',
   BC: 'Bahasa Cina',
   BT: 'Bahasa Tamil',
+  IBN: 'Bahasa Iban',
+  KDZ: 'Bahasa Kadazandusun',
+  SEM: 'Bahasa Semai',
+  FR: 'Bahasa Perancis',
+  JP: 'Bahasa Jepun',
+  DE: 'Bahasa Jerman',
+  KR: 'Bahasa Korea',
 };
 
 var PANITIA_LANGUAGE_NAME_TO_CODE = {
+  bm: 'BM',
   'bahasa melayu': 'BM',
+  'bahasa malaysia': 'BM',
   jawi: 'Jawi',
+  ba: 'BA',
   'bahasa arab': 'BA',
+  'al-lughah al-arabiah al-mu\'asirah': 'BA',
+  'اللغة العربية': 'BA',
+  'اللغة العربية المعاصرة': 'BA',
+  bi: 'BI',
   'bahasa inggeris': 'BI',
+  english: 'BI',
+  'english cefr': 'BI',
+  bc: 'BC',
   'bahasa cina': 'BC',
+  'bahasa cina komunikasi': 'BC',
+  '华文': 'BC',
+  '交际华语': 'BC',
+  bt: 'BT',
   'bahasa tamil': 'BT',
+  'தமிழ்மொழி': 'BT',
+  ibn: 'IBN',
+  'bahasa iban': 'IBN',
+  'jaku iban': 'IBN',
+  kdz: 'KDZ',
+  'bahasa kadazandusun': 'KDZ',
+  'boros kadazandusun': 'KDZ',
+  kadazandusun: 'KDZ',
+  sem: 'SEM',
+  'bahasa semai': 'SEM',
+  semai: 'SEM',
+  fr: 'FR',
+  'bahasa perancis': 'FR',
+  'français': 'FR',
+  francais: 'FR',
+  french: 'FR',
+  jp: 'JP',
+  'bahasa jepun': 'JP',
+  '日本語': 'JP',
+  japanese: 'JP',
+  de: 'DE',
+  'bahasa jerman': 'DE',
+  deutsch: 'DE',
+  german: 'DE',
+  kr: 'KR',
+  'bahasa korea': 'KR',
+  '한국어': 'KR',
+  korean: 'KR',
 };
 
 var PANITIA_PERKARA_FOLDER_NAME = 'PerkaraRPH';
@@ -160,6 +209,10 @@ function panitiaNormalizeLanguageCode_(codeOrName) {
 
   if (PANITIA_LANGUAGE_CODE_TO_NAME[raw]) {
     return raw;
+  }
+  var upper = raw.toUpperCase();
+  if (PANITIA_LANGUAGE_CODE_TO_NAME[upper]) {
+    return upper;
   }
 
   return PANITIA_LANGUAGE_NAME_TO_CODE[raw.toLowerCase()] || 'BM';

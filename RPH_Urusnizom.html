@@ -22,7 +22,7 @@
   <!-- Fonts with Display Swap -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap"
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Noto+Sans:wght@400;600;800&family=Noto+Naskh+Arabic:wght@400;600&family=Noto+Sans+SC:wght@400;600&family=Noto+Sans+Tamil:wght@400;600&family=Noto+Sans+JP:wght@400;600&family=Noto+Sans+KR:wght@400;600&display=swap"
     rel="stylesheet" />
 
   <!-- Datepicker Styles -->
@@ -87,6 +87,50 @@
       max-width: none !important;
       max-height: none !important;
     }
+
+    .font-noto-sans {
+      font-family: 'Noto Sans', 'Inter', sans-serif;
+    }
+
+    .font-arabic,
+    .font-noto-arabic {
+      font-family: 'Calibri', 'Noto Naskh Arabic', sans-serif;
+    }
+
+    .font-noto-sc {
+      font-family: 'Noto Sans SC', 'Noto Sans', sans-serif;
+    }
+
+    .font-noto-tamil {
+      font-family: 'Noto Sans Tamil', 'Noto Sans', sans-serif;
+    }
+
+    .font-noto-jp {
+      font-family: 'Noto Sans JP', 'Noto Sans', sans-serif;
+    }
+
+    .font-noto-kr {
+      font-family: 'Noto Sans KR', 'Noto Sans', sans-serif;
+    }
+
+    .page-urusnizom input[dir="rtl"],
+    .page-urusnizom textarea[dir="rtl"] {
+      font-family: 'Calibri', 'Noto Naskh Arabic', sans-serif;
+      text-align: right;
+      direction: rtl;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-urusnizom .urusnizom-lang-sticky-th,
+    :root[data-nizom-theme='gelap'] .page-urusnizom .urusnizom-lang-sticky-td {
+      background-color: #162235 !important;
+      border-color: #334155 !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-urusnizom .urusnizom-lang-modal-card {
+      background-color: #0f172a !important;
+      border-color: #334155 !important;
+      color: #f1f5f9 !important;
+    }
   </style>
 </head>
 
@@ -115,6 +159,8 @@
   <!-- React Root -->
   <div id="root" class="nizom-theme-root" style="margin-top: 4rem;"></div>
 
+  <script>window.__NRPH_LANG_PERKARA_CONFIG__ = <?!= typeof langPerkaraConfigJson !== 'undefined' ? langPerkaraConfigJson : 'null' ?>;</script>
+  <?!= include('SharedLanguageRegistry'); ?>
   <?!= include('SharedModuleMenu'); ?>
   <?!= include('SharedSandaranSesi'); ?>
   <?!= include('SharedWaktuPdp'); ?>
@@ -464,6 +510,9 @@
         Copy: () => html`<svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" /></svg>`,
         Database: () => html`<svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4" /></svg>`,
         Clock: () => html`<svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>`,
+        Globe: () => html`<svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9" /></svg>`,
+        ArrowUp: () => html`<svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.2" d="M5 15l7-7 7 7" /></svg>`,
+        ArrowDown: () => html`<svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.2" d="M19 9l-7 7-7-7" /></svg>`,
       };
 
       // --- HEADER APLIKASI ---
@@ -585,7 +634,7 @@
                 <div className="min-w-0">
                   <div className="text-sm font-extrabold tracking-tight">Pengurusan Sistem Global</div>
                   <p className=${`text-[11px] mt-0.5 truncate ${activeGroup === 'system' ? 'text-slate-300' : 'text-slate-500'}`}>
-                    Direktori induk guru, profil sekolah, kecerdasan buatan dan diagnostik sistem
+                    Direktori induk guru, profil sekolah, bahasa & perkara, AI dan diagnostik sistem
                   </p>
                 </div>
               </div>
@@ -610,6 +659,13 @@
             icon: Icons.School,
             activeCls: 'bg-indigo-50 text-indigo-800 border-indigo-500 shadow-sm urusnizom-subtab-indigo',
             iconCls: 'text-indigo-600',
+          },
+          {
+            key: 'langPerkara',
+            label: 'Bahasa & Perkara',
+            icon: Icons.Globe,
+            activeCls: 'bg-cyan-50 text-cyan-800 border-cyan-500 shadow-sm urusnizom-subtab-cyan',
+            iconCls: 'text-cyan-600',
           },
           {
             key: 'ai',
@@ -6202,6 +6258,945 @@
         `;
       }
 
+      // --- PANEL BAHASA & PERKARA RPH (AKSEN CYAN) ---
+      const CORE_PERKARA_PROTECTED_CODES = new Set([
+        'TEMA', 'BIDANG', 'TAJUK', 'TOPIK', 'KEMAHIRAN', 'SK', 'SP', 'CATATAN_SP',
+        'STANDARD_PRESTASI', 'OBJEKTIF', 'KBAT', 'PAK21', 'STRATEGI_PDP', 'EMK',
+        'AKTIVITI', 'REFLEKSI', 'INTERVENSI', 'BBM', 'PBD', 'MUKA_SURAT',
+      ]);
+
+      function LanguagePerkaraSettingsPanel() {
+        const langUtils = window.nRphLanguageUtils || {};
+        const allLangOptions = useMemo(() => {
+          if (typeof langUtils.getLanguageOptions === 'function') {
+            return langUtils.getLanguageOptions({ includeInactive: true });
+          }
+          return [
+            { value: 'BM', label: 'BM', name: 'Bahasa Melayu', dir: 'ltr', fontClass: 'font-noto-sans' },
+          ];
+        }, []);
+
+        const allLangCodes = useMemo(() => allLangOptions.map(l => l.value), [allLangOptions]);
+        const daysDict = useMemo(
+          () => (typeof langUtils.getDaysDictionary === 'function' ? langUtils.getDaysDictionary() : {}),
+          []
+        );
+
+        const [loading, setLoading] = useState(true);
+        const [saving, setSaving] = useState(false);
+        const [resetting, setResetting] = useState(false);
+        const [sheetExists, setSheetExists] = useState(false);
+        const [sheetSistemUrl, setSheetSistemUrl] = useState('');
+        const [activeLanguages, setActiveLanguages] = useState(() => allLangCodes.slice());
+        const [concepts, setConcepts] = useState(() => (
+          typeof langUtils.getConceptMatrix === 'function' ? langUtils.getConceptMatrix() : []
+        ));
+        const [baselineSignature, setBaselineSignature] = useState('');
+        const [searchQuery, setSearchQuery] = useState('');
+        const [showAllLangCols, setShowAllLangCols] = useState(false);
+        const [editingModal, setEditingModal] = useState(null);
+        const [aiTranslating, setAiTranslating] = useState(false);
+
+        const buildSignature = useCallback((langs, list) => {
+          return JSON.stringify({
+            activeLanguages: Array.isArray(langs) ? langs : [],
+            concepts: Array.isArray(list) ? list : [],
+          });
+        }, []);
+
+        const normalizeLocalConceptList = useCallback((rawList) => {
+          const src = Array.isArray(rawList) ? rawList : [];
+          return src.map((c, idx) => {
+            const labels = {};
+            const srcLabels = (c && c.labels && typeof c.labels === 'object') ? c.labels : {};
+            allLangCodes.forEach(code => {
+              labels[code] = String(srcLabels[code] || '').trim();
+            });
+            return {
+              kod_konsep: String((c && c.kod_konsep) || `KONSEP_${idx + 1}`).trim(),
+              susunan: idx + 1,
+              aktif: !(c && c.aktif === false),
+              labels,
+              aliases: Array.isArray(c && c.aliases) ? c.aliases.map(a => String(a || '').trim()).filter(Boolean) : [],
+            };
+          });
+        }, [allLangCodes]);
+
+        const loadAdminConfig = useCallback(async (showToast = false) => {
+          try {
+            setLoading(true);
+            const res = await callOwnerRelay('GET_LANGUAGE_PERKARA_ADMIN_CONFIG', {});
+            const d = (res && res.data) || {};
+            const nextLangs = Array.isArray(d.activeLanguages) && d.activeLanguages.length > 0
+              ? d.activeLanguages
+              : allLangCodes.slice();
+            const nextConcepts = normalizeLocalConceptList(
+              Array.isArray(d.concepts) && d.concepts.length > 0
+                ? d.concepts
+                : (typeof langUtils.getDefaultConceptMatrix === 'function' ? langUtils.getDefaultConceptMatrix() : [])
+            );
+            setSheetExists(Boolean(d.sheetExists));
+            setSheetSistemUrl(String(d.sheetSistemUrl || '').trim());
+            setActiveLanguages(nextLangs);
+            setConcepts(nextConcepts);
+            setBaselineSignature(buildSignature(nextLangs, nextConcepts));
+            if (showToast) {
+              Toast.fire({ icon: 'success', title: 'Konfigurasi Bahasa & Perkara RPH dimuat semula.' });
+            }
+          } catch (err) {
+            showErrorAlert('Gagal Memuat Bahasa & Perkara', err.message || 'Ralat memuatkan konfigurasi BahasaPerkara.');
+          } finally {
+            setLoading(false);
+          }
+        }, [allLangCodes, buildSignature, normalizeLocalConceptList]);
+
+        useEffect(() => {
+          loadAdminConfig(false);
+        }, [loadAdminConfig]);
+
+        const isDirty = useMemo(() => {
+          if (!baselineSignature) return false;
+          return buildSignature(activeLanguages, concepts) !== baselineSignature;
+        }, [activeLanguages, concepts, baselineSignature, buildSignature]);
+
+        const visibleColumns = useMemo(() => {
+          if (showAllLangCols) return allLangOptions;
+          return allLangOptions.filter(opt => activeLanguages.includes(opt.value));
+        }, [allLangOptions, activeLanguages, showAllLangCols]);
+
+        const filteredConcepts = useMemo(() => {
+          const q = String(searchQuery || '').trim().toLowerCase();
+          return concepts
+            .map((c, idx) => ({ item: c, origIdx: idx }))
+            .filter(({ item }) => {
+              if (!q) return true;
+              if (String(item.kod_konsep || '').toLowerCase().includes(q)) return true;
+              for (let i = 0; i < allLangCodes.length; i++) {
+                const lbl = String((item.labels && item.labels[allLangCodes[i]]) || '').toLowerCase();
+                if (lbl.includes(q)) return true;
+              }
+              if ((item.aliases || []).some(al => String(al || '').toLowerCase().includes(q))) return true;
+              return false;
+            });
+        }, [concepts, searchQuery, allLangCodes]);
+
+        const toggleLanguageActive = (code) => {
+          if (code === 'BM') {
+            Toast.fire({ icon: 'info', title: 'Bahasa Melayu (BM) ialah bahasa teras sistem dan sentiasa aktif.' });
+            return;
+          }
+          setActiveLanguages(prev => {
+            const exists = prev.includes(code);
+            const nextSet = new Set(prev);
+            if (exists) nextSet.delete(code);
+            else nextSet.add(code);
+            nextSet.add('BM');
+            return allLangCodes.filter(c => nextSet.has(c));
+          });
+        };
+
+        const applyLanguagePreset = (mode) => {
+          if (mode === 'all') {
+            setActiveLanguages(allLangCodes.slice());
+            Toast.fire({ icon: 'info', title: `Semua ${allLangCodes.length} bahasa diaktifkan (klik Simpan untuk kekalkan).` });
+          } else if (mode === 'core6') {
+            const core = ['BM', 'Jawi', 'BA', 'BI', 'BC', 'BT'].filter(c => allLangCodes.includes(c));
+            setActiveLanguages(core);
+            Toast.fire({ icon: 'info', title: '6 bahasa teras KPM dipilih (klik Simpan untuk kekalkan).' });
+          }
+        };
+
+        const moveConcept = (idx, delta) => {
+          const target = idx + delta;
+          if (idx < 0 || idx >= concepts.length || target < 0 || target >= concepts.length) return;
+          setConcepts(prev => {
+            const next = prev.slice();
+            const [moved] = next.splice(idx, 1);
+            next.splice(target, 0, moved);
+            return next.map((c, i) => ({ ...c, susunan: i + 1 }));
+          });
+        };
+
+        const toggleConceptActive = (idx) => {
+          setConcepts(prev => prev.map((c, i) => (i === idx ? { ...c, aktif: !c.aktif } : c)));
+        };
+
+        const openAddConceptModal = () => {
+          const emptyLabels = {};
+          allLangCodes.forEach(code => { emptyLabels[code] = ''; });
+          setEditingModal({
+            mode: 'add',
+            index: -1,
+            draft: {
+              kod_konsep: '',
+              aktif: true,
+              labels: emptyLabels,
+              aliasText: '',
+              aiNotes: '',
+            },
+          });
+        };
+
+        const openEditConceptModal = (idx) => {
+          const target = concepts[idx];
+          if (!target) return;
+          const clonedLabels = {};
+          allLangCodes.forEach(code => {
+            clonedLabels[code] = String((target.labels && target.labels[code]) || '');
+          });
+          setEditingModal({
+            mode: 'edit',
+            index: idx,
+            draft: {
+              kod_konsep: String(target.kod_konsep || ''),
+              aktif: target.aktif !== false,
+              labels: clonedLabels,
+              aliasText: Array.isArray(target.aliases) ? target.aliases.join(' | ') : '',
+              aiNotes: '',
+            },
+          });
+        };
+
+        const handleDeleteConcept = async (idx) => {
+          const target = concepts[idx];
+          if (!target) return;
+          const isProtectedCore = CORE_PERKARA_PROTECTED_CODES.has(target.kod_konsep);
+          if (SWAL_READY) {
+            const res = await Swal.fire({
+              icon: isProtectedCore ? 'warning' : 'question',
+              title: isProtectedCore ? 'Padam Konsep Teras?' : 'Padam Konsep Perkara RPH?',
+              html: `<div style="text-align:left;font-size:13px;line-height:1.55;">
+                <p>Anda akan memadam konsep <strong>${target.kod_konsep}</strong> (${(target.labels && target.labels.BM) || '-'}).</p>
+                ${isProtectedCore ? `<p style="margin-top:8px;color:#b45309;font-weight:600;">Perhatian: Ini ialah konsep teras (0–19). Untuk mengekalkan keserasian penukaran bahasa bagi RPH terdahulu, disyorkan hanya <u>nyahaktifkan</u> baris ini daripada memadamnya.</p>` : ''}
+              </div>`,
+              showCancelButton: true,
+              confirmButtonText: 'Ya, Padam',
+              cancelButtonText: 'Batal',
+              confirmButtonColor: '#e11d48',
+              reverseButtons: true,
+            });
+            if (!res.isConfirmed) return;
+          }
+          setConcepts(prev => prev.filter((_, i) => i !== idx).map((c, i) => ({ ...c, susunan: i + 1 })));
+          Toast.fire({ icon: 'info', title: `Konsep ${target.kod_konsep} dibuang daripada draf (klik Simpan untuk kekalkan).` });
+        };
+
+        const updateModalLabel = (code, val) => {
+          setEditingModal(prev => {
+            if (!prev) return prev;
+            return {
+              ...prev,
+              draft: {
+                ...prev.draft,
+                labels: {
+                  ...prev.draft.labels,
+                  [code]: val,
+                },
+              },
+            };
+          });
+        };
+
+        const handleAiTranslateDraft = async () => {
+          if (!editingModal || aiTranslating) return;
+          const d = editingModal.draft || {};
+          const labels = d.labels || {};
+          let sourceLang = 'BM';
+          let sourceLabel = String(labels.BM || '').trim();
+
+          if (!sourceLabel) {
+            for (let i = 0; i < allLangCodes.length; i++) {
+              const candidate = String(labels[allLangCodes[i]] || '').trim();
+              if (candidate) {
+                sourceLang = allLangCodes[i];
+                sourceLabel = candidate;
+                break;
+              }
+            }
+          }
+
+          if (!sourceLabel) {
+            Toast.fire({ icon: 'warning', title: 'Sila isi sekurang-kurangnya istilah Bahasa Melayu (atau satu bahasa sumber) dahulu.' });
+            return;
+          }
+
+          const emptyTargets = allLangCodes.filter(c => c !== sourceLang && !String(labels[c] || '').trim());
+          let targetLangs = emptyTargets;
+          let overwriteFilled = false;
+
+          if (emptyTargets.length === 0) {
+            if (SWAL_READY) {
+              const confirmRes = await Swal.fire({
+                icon: 'question',
+                title: 'Ganti Terjemahan Sedia Ada?',
+                text: `Semua medan bahasa selain ${sourceLang} telah diisi. Adakah anda mahu Gemini menjana semula padanan bagi kesemua bahasa lain berdasarkan "${sourceLabel}"?`,
+                showCancelButton: true,
+                confirmButtonText: 'Ya, Jana Semula',
+                cancelButtonText: 'Batal',
+                confirmButtonColor: '#0891b2',
+                reverseButtons: true,
+              });
+              if (!confirmRes.isConfirmed) return;
+            }
+            targetLangs = allLangCodes.filter(c => c !== sourceLang);
+            overwriteFilled = true;
+          }
+
+          try {
+            setAiTranslating(true);
+            const res = await callOwnerRelay('AI_TRANSLATE_PERKARA_CONCEPT', {
+              kodKonsep: String(d.kod_konsep || '').trim().toUpperCase(),
+              sourceLang,
+              sourceLabel,
+              existingLabels: labels,
+              targetLangs,
+              notes: String(d.aiNotes || '').trim(),
+            });
+            const data = (res && res.data) || {};
+            const translations = (data && data.translations) || {};
+            const filledCodes = [];
+
+            setEditingModal(prev => {
+              if (!prev) return prev;
+              const nextLabels = { ...prev.draft.labels };
+              targetLangs.forEach(code => {
+                const tr = String(translations[code] || '').trim();
+                if (!tr) return;
+                if (overwriteFilled || !String(nextLabels[code] || '').trim()) {
+                  nextLabels[code] = tr;
+                  filledCodes.push(code);
+                }
+              });
+              return {
+                ...prev,
+                draft: {
+                  ...prev.draft,
+                  labels: nextLabels,
+                },
+              };
+            });
+
+            Toast.fire({
+              icon: 'success',
+              title: `AI (${data.modelName || 'Gemini'}) selesai mengisi ${filledCodes.length || targetLangs.length} bahasa. Sila semak sebelum simpan.`,
+            });
+          } catch (err) {
+            showErrorAlert('Gagal Auto-Terjemah AI', err.message || 'Ralat semasa memanggil Gemini AI.');
+          } finally {
+            setAiTranslating(false);
+          }
+        };
+
+        const handleApplyConceptModal = () => {
+          if (!editingModal) return;
+          const d = editingModal.draft || {};
+          const bmText = String((d.labels && d.labels.BM) || '').trim();
+          if (!bmText) {
+            Toast.fire({ icon: 'warning', title: 'Istilah Bahasa Melayu (BM) wajib diisi.' });
+            return;
+          }
+
+          let kod = String(d.kod_konsep || '')
+            .trim()
+            .toUpperCase()
+            .replace(/[^A-Z0-9_]+/g, '_')
+            .replace(/^_+|_+$/g, '');
+          if (!kod) {
+            kod = bmText
+              .toUpperCase()
+              .replace(/[^A-Z0-9]+/g, '_')
+              .replace(/^_+|_+$/g, '') || `KONSEP_${concepts.length + 1}`;
+          }
+
+          const duplicateIdx = concepts.findIndex((c, i) => i !== editingModal.index && c.kod_konsep === kod);
+          if (duplicateIdx !== -1) {
+            Toast.fire({ icon: 'warning', title: `Kod konsep "${kod}" sudah wujud. Sila guna kod unik.` });
+            return;
+          }
+
+          const cleanLabels = {};
+          allLangCodes.forEach(code => {
+            cleanLabels[code] = String((d.labels && d.labels[code]) || '').trim();
+          });
+
+          const aliasSeen = new Set();
+          const cleanAliases = String(d.aliasText || '')
+            .split(/[|\n]+/)
+            .map(s => s.trim())
+            .filter(s => {
+              if (!s) return false;
+              const low = s.toLowerCase();
+              if (aliasSeen.has(low)) return false;
+              aliasSeen.add(low);
+              return true;
+            });
+
+          if (editingModal.mode === 'add') {
+            setConcepts(prev => prev.concat([{
+              kod_konsep: kod,
+              susunan: prev.length + 1,
+              aktif: d.aktif !== false,
+              labels: cleanLabels,
+              aliases: cleanAliases,
+            }]));
+            Toast.fire({ icon: 'success', title: `Konsep "${kod}" ditambah ke draf (klik Simpan untuk kekalkan ke Sheet Sistem).` });
+          } else {
+            setConcepts(prev => prev.map((c, i) => (
+              i === editingModal.index
+                ? { ...c, kod_konsep: kod, aktif: d.aktif !== false, labels: cleanLabels, aliases: cleanAliases }
+                : c
+            )));
+            Toast.fire({ icon: 'success', title: `Konsep "${kod}" dikemaskini dalam draf.` });
+          }
+          setEditingModal(null);
+        };
+
+        const handleSaveAll = async () => {
+          if (saving || resetting) return;
+          try {
+            setSaving(true);
+            showBusyLoading('Menyimpan Bahasa & Perkara RPH', 'Mengemaskini TetapanAsas & tabsheet BahasaPerkara dalam Sheet Sistem...');
+            const res = await callOwnerRelay('SAVE_LANGUAGE_PERKARA_CONFIG', {
+              activeLanguages,
+              concepts,
+            });
+            closeLoadingDialog();
+            const d = (res && res.data) || {};
+            const nextLangs = Array.isArray(d.activeLanguages) ? d.activeLanguages : activeLanguages;
+            const nextConcepts = normalizeLocalConceptList(Array.isArray(d.concepts) ? d.concepts : concepts);
+            setSheetExists(true);
+            if (d.sheetSistemUrl) setSheetSistemUrl(String(d.sheetSistemUrl));
+            setActiveLanguages(nextLangs);
+            setConcepts(nextConcepts);
+            setBaselineSignature(buildSignature(nextLangs, nextConcepts));
+            if (d.runtimeConfig && typeof langUtils.applyLanguagePerkaraConfig === 'function') {
+              langUtils.applyLanguagePerkaraConfig(d.runtimeConfig);
+            }
+            Toast.fire({ icon: 'success', title: d.message || 'Konfigurasi Bahasa & Perkara RPH berjaya disimpan.' });
+          } catch (err) {
+            closeLoadingDialog();
+            showErrorAlert('Gagal Menyimpan Bahasa & Perkara', err.message || 'Ralat menyimpan konfigurasi BahasaPerkara.');
+          } finally {
+            setSaving(false);
+          }
+        };
+
+        const handleResetDefaults = async () => {
+          if (saving || resetting) return;
+          await confirmAndExecute({
+            title: 'Pulihkan Lalai Sistem (13 Bahasa × 29 Konsep)?',
+            html: '<div style="text-align:left;font-size:13px;line-height:1.55;">Tindakan ini akan menetapkan semula <strong>semua 13 bahasa sebagai aktif</strong> dan memulihkan jadual tabsheet <code>BahasaPerkara</code> kepada <strong>29 konsep rasmi sistem</strong>. Sebarang konsep tambahan atau suntingan tersuai akan diganti.</div>',
+            icon: 'warning',
+            confirmButtonText: 'Ya, Pulihkan Lalai',
+            confirmButtonColor: '#0891b2',
+            actionFn: async () => {
+              setResetting(true);
+              try {
+                const res = await callOwnerRelay('RESET_LANGUAGE_PERKARA_DEFAULTS', {});
+                const d = (res && res.data) || {};
+                const nextLangs = Array.isArray(d.activeLanguages) ? d.activeLanguages : allLangCodes.slice();
+                const nextConcepts = normalizeLocalConceptList(Array.isArray(d.concepts) ? d.concepts : []);
+                setSheetExists(true);
+                if (d.sheetSistemUrl) setSheetSistemUrl(String(d.sheetSistemUrl));
+                setActiveLanguages(nextLangs);
+                setConcepts(nextConcepts);
+                setBaselineSignature(buildSignature(nextLangs, nextConcepts));
+                if (d.runtimeConfig && typeof langUtils.applyLanguagePerkaraConfig === 'function') {
+                  langUtils.applyLanguagePerkaraConfig(d.runtimeConfig);
+                }
+                return res;
+              } finally {
+                setResetting(false);
+              }
+            },
+            successTitle: 'Dipulihkan ke Lalai Sistem',
+            successText: '13 bahasa dan 29 konsep Perkara RPH rasmi telah disimpan ke Sheet Sistem.',
+          });
+        };
+
+        if (loading) {
+          return html`<div className="p-8 text-center text-slate-400 animate-pulse">Memuatkan konfigurasi Bahasa & Perkara RPH...</div>`;
+        }
+
+        return html`
+          <div className="urusnizom-lang-panel space-y-6 animate-fade-in">
+            <!-- Header & Status Tabsheet -->
+            <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8 space-y-6">
+              <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 border-b border-slate-200 pb-4">
+                <div>
+                  <h3 className="text-lg font-extrabold text-slate-800 flex items-center gap-2">
+                    <span className="p-2 rounded-xl bg-cyan-50 text-cyan-700"><${Icons.Globe} /></span>
+                    <span>Pengurusan Bahasa Penulisan & Perkara RPH</span>
+                  </h3>
+                  <p className="text-xs text-slate-500 mt-1">
+                    Aktifkan bahasa yang diajar di sekolah dan selaraskan matriks istilah Perkara RPH merentas kesemua ${allLangOptions.length} bahasa melalui tabsheet <code>BahasaPerkara</code>.
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className=${`px-2.5 py-1 rounded-full text-[11px] font-bold border ${
+                    sheetExists
+                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                      : 'bg-amber-50 text-amber-800 border-amber-200'
+                  }`}>
+                    ${sheetExists ? 'Tabsheet BahasaPerkara Aktif' : 'Menggunakan Lalai Sistem (Belum Dijana di Sheet)'}
+                  </span>
+                  ${sheetExists && sheetSistemUrl && html`
+                    <a
+                      href=${sheetSistemUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-50 hover:bg-cyan-50 border border-slate-200 text-xs font-bold text-cyan-700 transition-colors"
+                    >
+                      <${Icons.OpenLink} />
+                      <span>Buka BahasaPerkara</span>
+                    </a>
+                  `}
+                  <button
+                    type="button"
+                    onClick=${() => loadAdminConfig(true)}
+                    disabled=${loading || saving || resetting}
+                    className="px-3.5 py-1.5 bg-white border border-slate-300 text-slate-700 rounded-xl hover:bg-slate-50 flex items-center gap-1.5 text-xs font-bold shadow-sm disabled:opacity-50"
+                  >
+                    <${Icons.Refresh} />
+                    <span>Segar Semula</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Seksyen 1: Bahasa Aktif Sekolah -->
+              <div className="space-y-3">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                  <div>
+                    <h4 className="text-sm font-extrabold text-slate-800">
+                      1. Bahasa Penulisan RPH Aktif Sekolah (${activeLanguages.length} / ${allLangOptions.length})
+                    </h4>
+                    <p className="text-xs text-slate-500">
+                      Hanya bahasa aktif dipaparkan secara lalai dalam dropdown <code>RPH_Entri</code> dan panel sisi <code>RPH_Panitia</code> (RPH sejarah dalam bahasa tidak aktif tetap selamat dipaparkan).
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick=${() => applyLanguagePreset('all')}
+                      className="px-2.5 py-1 rounded-lg border border-cyan-300 bg-cyan-50 hover:bg-cyan-100 text-cyan-800 text-[11px] font-bold transition-colors"
+                    >
+                      Aktifkan Semua (${allLangOptions.length})
+                    </button>
+                    <button
+                      type="button"
+                      onClick=${() => applyLanguagePreset('core6')}
+                      className="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-[11px] font-bold transition-colors"
+                    >
+                      Teras KPM (6)
+                    </button>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+                  ${allLangOptions.map(lang => {
+                    const isActive = activeLanguages.includes(lang.value);
+                    const isCoreLocked = lang.value === 'BM';
+                    const sampleDays = (daysDict[lang.value] || []).slice(0, 3).join(' · ');
+                    return html`
+                      <label
+                        key=${lang.value}
+                        className=${`p-3 rounded-xl border transition-all flex items-start justify-between gap-2.5 cursor-pointer ${
+                          isActive
+                            ? 'bg-cyan-50/70 border-cyan-400 shadow-xs'
+                            : 'bg-slate-50/70 border-slate-200 opacity-75 hover:opacity-100'
+                        }`}
+                      >
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="px-1.5 py-0.5 rounded bg-slate-800 text-white text-[10px] font-black tracking-wide">${lang.label}</span>
+                            <span className="text-xs font-extrabold text-slate-800 truncate">${lang.name}</span>
+                            <span className=${`px-1.5 py-0.5 rounded text-[9px] font-bold uppercase ${
+                              lang.dir === 'rtl' ? 'bg-amber-100 text-amber-800' : 'bg-slate-200 text-slate-600'
+                            }`}>
+                              ${lang.dir}
+                            </span>
+                          </div>
+                          ${sampleDays && html`
+                            <div
+                              dir=${lang.dir}
+                              className=${`text-[11px] text-slate-500 truncate ${lang.fontClass || ''}`}
+                            >
+                              ${sampleDays}...
+                            </div>
+                          `}
+                        </div>
+                        <div className="pt-0.5 flex flex-col items-end gap-1 shrink-0">
+                          <input
+                            type="checkbox"
+                            checked=${isActive}
+                            disabled=${isCoreLocked}
+                            onChange=${() => toggleLanguageActive(lang.value)}
+                            className="h-4 w-4 rounded border-slate-300 text-cyan-600 focus:ring-cyan-500 disabled:opacity-60"
+                          />
+                          ${isCoreLocked && html`
+                            <span className="text-[9px] font-bold text-slate-400">Teras</span>
+                          `}
+                        </div>
+                      </label>
+                    `;
+                  })}
+                </div>
+              </div>
+
+              <!-- Seksyen 2: Matriks Konsep Perkara RPH -->
+              <div className="border-t border-slate-200 pt-6 space-y-4">
+                <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+                  <div>
+                    <h4 className="text-sm font-extrabold text-slate-800">
+                      2. Matriks Konsep Perkara RPH (${concepts.filter(c => c.aktif !== false).length} aktif / ${concepts.length} jumlah)
+                    </h4>
+                    <p className="text-xs text-slate-500">
+                      Setiap baris mewakili satu konsep pedagogi sejajar 1-ke-1 merentas semua bahasa untuk pertukaran bahasa automatik di <code>RPH_Entri</code> dan perpustakaan <code>RPH_Panitia</code>.
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick=${() => setShowAllLangCols(v => !v)}
+                      className=${`px-3 py-1.5 rounded-xl border text-xs font-bold transition-colors ${
+                        showAllLangCols
+                          ? 'bg-indigo-50 border-indigo-400 text-indigo-800'
+                          : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50'
+                      }`}
+                    >
+                      ${showAllLangCols ? `Papar Semua (${allLangOptions.length} Bahasa)` : `Lajur Aktif Sahaja (${activeLanguages.length})`}
+                    </button>
+                    <button
+                      type="button"
+                      onClick=${openAddConceptModal}
+                      className="px-3.5 py-1.5 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-sm transition-colors"
+                    >
+                      <${Icons.Plus} />
+                      <span>Tambah Konsep Baharu</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="relative flex-1 max-w-md">
+                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">
+                      <${Icons.Search} />
+                    </span>
+                    <input
+                      type="text"
+                      value=${searchQuery}
+                      onInput=${e => setSearchQuery(e.target.value)}
+                      placeholder="Cari kod konsep, istilah BM, Jawi, Arab, Iban, Jepun, Korea..."
+                      className="w-full pl-9 pr-8 py-2 rounded-xl border border-slate-300 bg-white text-xs font-medium text-slate-800 focus:ring-2 focus:ring-cyan-500 focus:outline-none"
+                    />
+                    ${searchQuery && html`
+                      <button
+                        type="button"
+                        onClick=${() => setSearchQuery('')}
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs font-bold"
+                        title="Kosongkan carian"
+                      >
+                        ✕
+                      </button>
+                    `}
+                  </div>
+                  <div className="text-[11px] font-semibold text-slate-500">
+                    Menunjukkan ${filteredConcepts.length} daripada ${concepts.length} konsep
+                  </div>
+                </div>
+
+                <div className="border border-slate-200 rounded-xl overflow-hidden">
+                  <div className="overflow-x-auto custom-scrollbar max-h-[540px]">
+                    <table className="min-w-full border-collapse text-xs">
+                      <thead className="bg-slate-100 border-b border-slate-200 sticky top-0 z-20">
+                        <tr>
+                          <th className="urusnizom-lang-sticky-th sticky left-0 z-30 bg-slate-100 px-3 py-2.5 text-left font-black text-slate-700 border-r border-slate-200 whitespace-nowrap"># / Urutan</th>
+                          <th className="px-3 py-2.5 text-left font-black text-slate-700 border-r border-slate-200 whitespace-nowrap">Kod Konsep</th>
+                          <th className="px-3 py-2.5 text-center font-black text-slate-700 border-r border-slate-200 whitespace-nowrap">Aktif</th>
+                          ${visibleColumns.map(lang => html`
+                            <th key=${lang.value} className="px-3 py-2.5 text-left font-black text-slate-700 border-r border-slate-200 whitespace-nowrap min-w-[160px]">
+                              <div className="flex items-center gap-1.5">
+                                <span className="px-1.5 py-0.5 rounded bg-slate-700 text-white text-[10px]">${lang.label}</span>
+                                <span>${lang.name}</span>
+                              </div>
+                            </th>
+                          `)}
+                          <th className="px-3 py-2.5 text-left font-black text-slate-700 border-r border-slate-200 min-w-[180px]">Alias Tambahan</th>
+                          <th className="px-3 py-2.5 text-center font-black text-slate-700 whitespace-nowrap">Tindakan</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100 bg-white">
+                        ${filteredConcepts.length === 0 ? html`
+                          <tr>
+                            <td colSpan=${5 + visibleColumns.length} className="px-4 py-8 text-center text-slate-400">
+                              Tiada konsep Perkara RPH sepadan dengan carian "${searchQuery}".
+                            </td>
+                          </tr>
+                        ` : filteredConcepts.map(({ item, origIdx }) => {
+                          const canMove = !searchQuery;
+                          return html`
+                            <tr key=${item.kod_konsep} className=${`hover:bg-slate-50/80 transition-colors ${item.aktif === false ? 'opacity-60' : ''}`}>
+                              <td className="urusnizom-lang-sticky-td sticky left-0 z-10 bg-white px-3 py-2 border-r border-slate-200 whitespace-nowrap">
+                                <div className="flex items-center gap-1.5">
+                                  <span className="font-mono font-bold text-slate-500 w-5 text-right">${origIdx + 1}</span>
+                                  ${canMove && html`
+                                    <div className="inline-flex items-center gap-0.5">
+                                      <button
+                                        type="button"
+                                        disabled=${origIdx === 0}
+                                        onClick=${() => moveConcept(origIdx, -1)}
+                                        title="Naikkan"
+                                        className="p-1 rounded border border-slate-200 hover:bg-slate-100 text-slate-600 disabled:opacity-30"
+                                      >
+                                        <${Icons.ArrowUp} />
+                                      </button>
+                                      <button
+                                        type="button"
+                                        disabled=${origIdx === concepts.length - 1}
+                                        onClick=${() => moveConcept(origIdx, 1)}
+                                        title="Turunkan"
+                                        className="p-1 rounded border border-slate-200 hover:bg-slate-100 text-slate-600 disabled:opacity-30"
+                                      >
+                                        <${Icons.ArrowDown} />
+                                      </button>
+                                    </div>
+                                  `}
+                                </div>
+                              </td>
+                              <td className="px-3 py-2 border-r border-slate-200 whitespace-nowrap">
+                                <code className="px-1.5 py-0.5 rounded bg-slate-100 text-[11px] font-bold text-indigo-700">${item.kod_konsep}</code>
+                              </td>
+                              <td className="px-3 py-2 border-r border-slate-200 text-center">
+                                <input
+                                  type="checkbox"
+                                  checked=${item.aktif !== false}
+                                  onChange=${() => toggleConceptActive(origIdx)}
+                                  className="h-4 w-4 rounded border-slate-300 text-cyan-600 focus:ring-cyan-500 cursor-pointer"
+                                />
+                              </td>
+                              ${visibleColumns.map(lang => {
+                                const val = (item.labels && item.labels[lang.value]) || '';
+                                return html`
+                                  <td
+                                    key=${lang.value}
+                                    dir=${lang.dir}
+                                    className=${`px-3 py-2 border-r border-slate-200 text-slate-800 ${lang.dir === 'rtl' ? 'text-right font-arabic text-[13px]' : (lang.fontClass || '')}`}
+                                  >
+                                    ${val || html`<span className="text-slate-300 italic">-</span>`}
+                                  </td>
+                                `;
+                              })}
+                              <td className="px-3 py-2 border-r border-slate-200 text-[11px] text-slate-500 max-w-[240px]">
+                                ${Array.isArray(item.aliases) && item.aliases.length > 0
+                                  ? html`<div className="truncate" title=${item.aliases.join(' | ')}>${item.aliases.join(' | ')}</div>`
+                                  : html`<span className="text-slate-300">-</span>`}
+                              </td>
+                              <td className="px-3 py-2 whitespace-nowrap text-center">
+                                <div className="inline-flex items-center gap-1.5">
+                                  <button
+                                    type="button"
+                                    onClick=${() => openEditConceptModal(origIdx)}
+                                    className="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-cyan-50 text-slate-700 hover:text-cyan-800 font-bold inline-flex items-center gap-1"
+                                    title="Sunting konsep & terjemahan"
+                                  >
+                                    <${Icons.Pencil} />
+                                    <span>Sunting</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick=${() => handleDeleteConcept(origIdx)}
+                                    className="p-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700"
+                                    title="Padam konsep"
+                                  >
+                                    <${Icons.Trash} />
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          `;
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Bar Tindakan Simpan & Pulih Lalai -->
+              <div className="border-t border-slate-200 pt-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick=${handleResetDefaults}
+                    disabled=${saving || resetting}
+                    className="px-3.5 py-2 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-bold transition-colors disabled:opacity-50"
+                  >
+                    ${resetting ? 'Memulihkan...' : 'Pulihkan Lalai Sistem (13 Bahasa × 29 Konsep)'}
+                  </button>
+                  ${isDirty && html`
+                    <span className="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold animate-pulse">
+                      Perubahan belum disimpan
+                    </span>
+                  `}
+                </div>
+
+                <button
+                  type="button"
+                  onClick=${handleSaveAll}
+                  disabled=${saving || resetting}
+                  className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-extrabold inline-flex items-center justify-center gap-2 shadow-sm transition-colors disabled:opacity-50"
+                >
+                  <${Icons.Save} />
+                  <span>${saving ? 'Menyimpan...' : (sheetExists ? 'Simpan ke BahasaPerkara' : 'Cipta & Simpan Tabsheet BahasaPerkara')}</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Modal Tambah / Sunting Konsep Perkara RPH -->
+            ${editingModal && html`
+              <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
+                <div className="urusnizom-lang-modal-card bg-white border border-slate-200 rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden animate-fade-in">
+                  <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-3">
+                    <div>
+                      <h4 className="text-base font-extrabold text-slate-800">
+                        ${editingModal.mode === 'add' ? 'Tambah Konsep Perkara RPH Baharu' : `Sunting Konsep: ${editingModal.draft.kod_konsep}`}
+                      </h4>
+                      <p className="text-xs text-slate-500">
+                        Lengkapkan istilah bagi setiap bahasa atau klik <strong>Auto-Terjemah AI</strong> untuk melengkapkan ruang kosong secara pintar.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick=${() => !aiTranslating && setEditingModal(null)}
+                      className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100"
+                    >
+                      <${Icons.X} />
+                    </button>
+                  </div>
+
+                  <div className="p-6 overflow-y-auto custom-scrollbar space-y-5">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
+                      <label className="block sm:col-span-2">
+                        <span className="text-xs font-bold text-slate-700">Kod Konsep Unik (Huruf Besar & Garis Bawah)</span>
+                        <input
+                          type="text"
+                          value=${editingModal.draft.kod_konsep}
+                          onInput=${e => setEditingModal(prev => ({
+                            ...prev,
+                            draft: { ...prev.draft, kod_konsep: e.target.value.toUpperCase() },
+                          }))}
+                          placeholder="cth. NILAI_TERAS atau KEMAHIRAN_INSANIAH"
+                          className="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-mono font-bold text-slate-800 focus:ring-2 focus:ring-cyan-500 focus:outline-none"
+                        />
+                      </label>
+                      <label className="flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer h-[38px]">
+                        <input
+                          type="checkbox"
+                          checked=${editingModal.draft.aktif !== false}
+                          onChange=${e => setEditingModal(prev => ({
+                            ...prev,
+                            draft: { ...prev.draft, aktif: e.target.checked },
+                          }))}
+                          className="h-4 w-4 rounded border-slate-300 text-cyan-600 focus:ring-cyan-500"
+                        />
+                        <span className="text-xs font-bold text-slate-700">Aktif dalam Sidebar</span>
+                      </label>
+                    </div>
+
+                    <div className="p-3.5 rounded-xl border border-fuchsia-200 bg-fuchsia-50/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div className="flex-1 space-y-1">
+                        <div className="text-xs font-extrabold text-fuchsia-900">Bantuan Terjemahan AI (Gemini)</div>
+                        <input
+                          type="text"
+                          value=${editingModal.draft.aiNotes || ''}
+                          onInput=${e => setEditingModal(prev => ({
+                            ...prev,
+                            draft: { ...prev.draft, aiNotes: e.target.value },
+                          }))}
+                          placeholder="Catatan konteks pilihan (cth: khusus untuk subjek pendidikan seni / sukan)..."
+                          className="w-full px-2.5 py-1.5 rounded-lg border border-fuchsia-200 bg-white text-[11px] text-slate-700 focus:outline-none focus:ring-2 focus:ring-fuchsia-400"
+                        />
+                      </div>
+                      <button
+                        type="button"
+                        onClick=${handleAiTranslateDraft}
+                        disabled=${aiTranslating}
+                        className="px-4 py-2 rounded-xl bg-fuchsia-600 hover:bg-fuchsia-700 text-white text-xs font-extrabold inline-flex items-center justify-center gap-1.5 shadow-sm transition-colors disabled:opacity-60 shrink-0"
+                      >
+                        <${Icons.Sparkles} />
+                        <span>${aiTranslating ? 'Menterjemah...' : 'Auto-Terjemah AI (Gemini)'}</span>
+                      </button>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                      ${allLangOptions.map(lang => {
+                        const isMandatory = lang.value === 'BM';
+                        const isLangActive = activeLanguages.includes(lang.value);
+                        return html`
+                          <label key=${lang.value} className="block p-3 rounded-xl border border-slate-200 bg-slate-50/60">
+                            <div className="flex items-center justify-between gap-2 mb-1.5">
+                              <span className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                                <span className="px-1.5 py-0.5 rounded bg-slate-800 text-white text-[10px]">${lang.label}</span>
+                                <span>${lang.name}${isMandatory ? ' *' : ''}</span>
+                              </span>
+                              ${!isLangActive && html`
+                                <span className="text-[10px] font-semibold text-slate-400">(Tidak Aktif)</span>
+                              `}
+                            </div>
+                            <input
+                              type="text"
+                              dir=${lang.dir}
+                              value=${(editingModal.draft.labels && editingModal.draft.labels[lang.value]) || ''}
+                              onInput=${e => updateModalLabel(lang.value, e.target.value)}
+                              placeholder=${`Istilah dalam ${lang.name}...`}
+                              className=${`w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-800 focus:ring-2 focus:ring-cyan-500 focus:outline-none ${lang.fontClass || ''}`}
+                            />
+                          </label>
+                        `;
+                      })}
+                    </div>
+
+                    <label className="block">
+                      <span className="text-xs font-bold text-slate-700">Alias / Variasi Istilah Tambahan (dipisahkan dengan tanda paip <code>|</code>)</span>
+                      <textarea
+                        rows="2"
+                        value=${editingModal.draft.aliasText || ''}
+                        onInput=${e => setEditingModal(prev => ({
+                          ...prev,
+                          draft: { ...prev.draft, aliasText: e.target.value },
+                        }))}
+                        placeholder="cth: Standard Kandungan (SK) | معيار المحتوى | Content Standards"
+                        className="mt-1 block w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-700 focus:ring-2 focus:ring-cyan-500 focus:outline-none"
+                      />
+                    </label>
+                  </div>
+
+                  <div className="px-6 py-4 border-t border-slate-200 bg-slate-50 flex items-center justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick=${() => setEditingModal(null)}
+                      disabled=${aiTranslating}
+                      className="px-4 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 text-xs font-bold hover:bg-slate-100 disabled:opacity-50"
+                    >
+                      Batal
+                    </button>
+                    <button
+                      type="button"
+                      onClick=${handleApplyConceptModal}
+                      disabled=${aiTranslating}
+                      className="px-5 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-extrabold shadow-sm disabled:opacity-50"
+                    >
+                      Guna Perubahan
+                    </button>
+                  </div>
+                </div>
+              </div>
+            `}
+          </div>
+        `;
+      }
+
       // --- ERROR BOUNDARY ---
       class ErrorBoundary extends React.Component {
         constructor(props) {
@@ -7005,6 +8000,10 @@
                   ${mountedPanels.school && html`
                     <${SchoolSettings} onNameChange=${name => dispatch({ type: 'SET_SCHOOL_NAME', payload: name })} />
                   `}
+                </div>
+
+                <div className=${systemSubTab === 'langPerkara' ? 'block' : 'hidden'}>
+                  ${mountedPanels.langPerkara && html`<${LanguagePerkaraSettingsPanel} />`}
                 </div>
 
                 <div className=${systemSubTab === 'ai' ? 'block' : 'hidden'}>

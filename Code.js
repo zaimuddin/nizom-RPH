@@ -21,6 +21,9 @@ var DEBUG_LOGS_ENABLED = false;
 // ==========================================
 
 var CACHE_KEY_SYSTEM_INFO = 'system_info';
+var CACHE_KEY_LANG_PERKARA = 'LANG_PERKARA_CFG_V1';
+var BAHASA_PERKARA_SHEET_NAME = 'BahasaPerkara';
+var ALL_SUPPORTED_LANGUAGE_CODES_ = ['BM', 'Jawi', 'BA', 'BI', 'BC', 'BT', 'IBN', 'KDZ', 'SEM', 'FR', 'JP', 'DE', 'KR'];
 var CACHE_KEY_SCHOOL_INFO = 'school_info';
 var CACHE_KEY_SESI_INFO_PREFIX = 'sesi_info_';
 var CACHE_KEY_SUBJECT_CONFIG = 'subject_config';
@@ -126,7 +129,143 @@ var API_BATCH_ALLOWLIST = {
   apiGetPbdBootstrap: true,
   apiGetPbdById: true,
   apiGetClassStudentsForPbd: true,
+  apiGetLanguagePerkaraConfig: true,
 };
+
+function parseActiveLanguagesList_(rawValue) {
+  var input = Array.isArray(rawValue) ? rawValue : String(rawValue || '').split('|');
+  var seen = {};
+  var i;
+  var j;
+  for (i = 0; i < input.length; i++) {
+    var item = String(input[i] || '').trim();
+    if (!item) continue;
+    for (j = 0; j < ALL_SUPPORTED_LANGUAGE_CODES_.length; j++) {
+      if (ALL_SUPPORTED_LANGUAGE_CODES_[j].toLowerCase() === item.toLowerCase()) {
+        seen[ALL_SUPPORTED_LANGUAGE_CODES_[j]] = true;
+        break;
+      }
+    }
+  }
+  if (Object.keys(seen).length === 0) {
+    return ALL_SUPPORTED_LANGUAGE_CODES_.slice();
+  }
+  seen.BM = true;
+  return ALL_SUPPORTED_LANGUAGE_CODES_.filter(function (code) {
+    return !!seen[code];
+  });
+}
+
+function loadLanguagePerkaraConfigFromSheet_() {
+  try {
+    var ss = getSystemSpreadsheet_();
+    var activeLanguages = ALL_SUPPORTED_LANGUAGE_CODES_.slice();
+    var sheetAsas = ss.getSheetByName('TetapanAsas');
+    if (sheetAsas) {
+      var kv = readKeyValueSheet_(sheetAsas).map;
+      if (kv && kv.bahasa_rph_aktif) {
+        activeLanguages = parseActiveLanguagesList_(kv.bahasa_rph_aktif);
+      }
+    }
+
+    var bpSheet = ss.getSheetByName(BAHASA_PERKARA_SHEET_NAME);
+    if (!bpSheet) {
+      return {
+        hasSheet: false,
+        activeLanguages: activeLanguages,
+        concepts: [],
+      };
+    }
+
+    var lastRow = bpSheet.getLastRow();
+    if (lastRow <= 1) {
+      return {
+        hasSheet: true,
+        activeLanguages: activeLanguages,
+        concepts: [],
+      };
+    }
+
+    var lastCol = Math.max(bpSheet.getLastColumn(), 17);
+    var values = bpSheet.getRange(1, 1, lastRow, lastCol).getValues();
+    var headers = values[0] || [];
+    var colIndexMap = {};
+    for (var h = 0; h < headers.length; h++) {
+      var hKey = String(headers[h] || '').trim();
+      if (hKey) colIndexMap[hKey] = h;
+    }
+
+    var concepts = [];
+    for (var r = 1; r < values.length; r++) {
+      var row = values[r] || [];
+      var kodIdx = colIndexMap.kod_konsep !== undefined ? colIndexMap.kod_konsep : 0;
+      var susIdx = colIndexMap.susunan !== undefined ? colIndexMap.susunan : 1;
+      var aktIdx = colIndexMap.aktif !== undefined ? colIndexMap.aktif : 2;
+      var aliasIdx = colIndexMap.alias_tambahan !== undefined ? colIndexMap.alias_tambahan : 16;
+
+      var kod = String(row[kodIdx] || '').trim().toUpperCase().replace(/[^A-Z0-9_]/g, '_');
+      if (!kod) continue;
+
+      var labels = {};
+      for (var lc = 0; lc < ALL_SUPPORTED_LANGUAGE_CODES_.length; lc++) {
+        var langCode = ALL_SUPPORTED_LANGUAGE_CODES_[lc];
+        var cIdx = colIndexMap[langCode] !== undefined ? colIndexMap[langCode] : (3 + lc);
+        labels[langCode] = cIdx < row.length ? String(row[cIdx] || '').trim() : '';
+      }
+
+      var rawAktif = row[aktIdx];
+      var isAktif = rawAktif === '' || rawAktif === null || rawAktif === undefined
+        ? true
+        : (rawAktif !== false && String(rawAktif).trim().toLowerCase() !== 'false' && String(rawAktif).trim() !== '0' && String(rawAktif).trim().toLowerCase() !== 'tidak');
+
+      var rawAliases = aliasIdx < row.length ? String(row[aliasIdx] || '').trim() : '';
+      var aliases = rawAliases
+        ? rawAliases.split('|').map(function (a) { return String(a || '').trim(); }).filter(Boolean)
+        : [];
+
+      concepts.push({
+        kod_konsep: kod,
+        susunan: Number(row[susIdx]) || r,
+        aktif: isAktif,
+        labels: labels,
+        aliases: aliases,
+      });
+    }
+
+    concepts.sort(function (a, b) {
+      return (a.susunan || 0) - (b.susunan || 0);
+    });
+
+    return {
+      hasSheet: true,
+      activeLanguages: activeLanguages,
+      concepts: concepts,
+    };
+  } catch (err) {
+    Logger.log('loadLanguagePerkaraConfigFromSheet_ warning: ' + err.toString());
+    return {
+      hasSheet: false,
+      activeLanguages: ALL_SUPPORTED_LANGUAGE_CODES_.slice(),
+      concepts: [],
+    };
+  }
+}
+
+function getLanguagePerkaraConfig_(forceRefresh) {
+  if (forceRefresh) {
+    var fresh = loadLanguagePerkaraConfigFromSheet_();
+    robustCacheSet(CACHE_KEY_LANG_PERKARA, fresh, CACHE_TTL_SECONDS);
+    return fresh;
+  }
+  return robustCacheGet(CACHE_KEY_LANG_PERKARA, loadLanguagePerkaraConfigFromSheet_, CACHE_TTL_SECONDS);
+}
+
+function apiGetLanguagePerkaraConfig(forceRefresh) {
+  return {
+    success: true,
+    data: getLanguagePerkaraConfig_(!!forceRefresh),
+  };
+}
 
 function getSessionCacheKey_(baseKey, sesi) {
   var cleanSesi = String(sesi || '').trim();
@@ -255,6 +394,8 @@ function loadSystemInfoFromSheet_() {
     aras_kelas: String(kv.aras_kelas || 'Tingkatan').trim() || 'Tingkatan',
     url_perakam_suara: String(kv.url_perakam_suara || '').trim() || 'https://zaimuddin.github.io/perakam-nizomRPH/',
     tetapan_model_ai: String(kv.tetapan_model_ai || '').trim(),
+    bahasa_rph_aktif: parseActiveLanguagesList_(kv.bahasa_rph_aktif),
+    bahasa_rph_aktif_str: parseActiveLanguagesList_(kv.bahasa_rph_aktif).join('|'),
   };
 
   try {
@@ -1311,6 +1452,13 @@ function doGet(e) {
   template.namaSekolah = sysInfo.nama_sekolah || PropertiesService.getScriptProperties().getProperty('NAMA_SEKOLAH') || '';
   template.idLogoSekolah = sysInfo.id_logo_sekolah || '';
   template.arasKelas = sysInfo.aras_kelas || 'Tingkatan';
+  var langPerkaraCfg = null;
+  try {
+    langPerkaraCfg = getLanguagePerkaraConfig_(false);
+  } catch (lpErr) {
+    langPerkaraCfg = null;
+  }
+  template.langPerkaraConfigJson = JSON.stringify(langPerkaraCfg || null);
 
   var mingguTerkiniProp = getMingguTerkiniForSesi_(activeSesi);
   template.calculatedCurrentWeek = mingguTerkiniProp ? ('week-' + String(mingguTerkiniProp).replace('week-', '')) : '';
@@ -2349,6 +2497,13 @@ function refreshAllCaches(sesi) {
   try {
     var systemInfo = loadSystemInfoFromSheet_();
     robustCacheSet(CACHE_KEY_SYSTEM_INFO, systemInfo);
+
+    try {
+      var langPerkaraCfg = loadLanguagePerkaraConfigFromSheet_();
+      robustCacheSet(CACHE_KEY_LANG_PERKARA, langPerkaraCfg, CACHE_TTL_SECONDS);
+    } catch (lpCacheErr) {
+      Logger.log('WARNING: Gagal cache BahasaPerkara dalam refreshAllCaches: ' + lpCacheErr.toString());
+    }
 
     var targetSesi = resolveValidSesi_(sesi || getDefaultSesi_());
 
@@ -4175,6 +4330,7 @@ function hapusCacheSenaraiMinggu(sesi) {
   sessionCacheInvalidate_(CACHE_KEY_CALENDAR_WEEKS, targetSesi);
   robustCacheInvalidate(CACHE_KEY_SUBJECT_CONFIG);
   robustCacheInvalidate(CACHE_KEY_SUBJECT_CONFIG_INACTIVE);
+  robustCacheInvalidate(CACHE_KEY_LANG_PERKARA);
   sessionCacheInvalidate_(CACHE_KEY_CLASS_LIST, targetSesi);
   sessionCacheInvalidate_(CACHE_KEY_REPLACEMENT_DAYS, targetSesi);
   sessionCacheInvalidate_(CACHE_KEY_CUTI_LIST, targetSesi);
@@ -4204,6 +4360,7 @@ function apiGetCacheStatus(sesi) {
 
   [
     CACHE_KEY_SYSTEM_INFO,
+    CACHE_KEY_LANG_PERKARA,
     CACHE_KEY_SUBJECT_CONFIG,
     CACHE_KEY_SUBJECT_CONFIG_INACTIVE,
     CACHE_KEY_SESI_INFO_PREFIX + targetSesi,

@@ -19,7 +19,7 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Noto+Sans:wght@400;600;800&family=Noto+Naskh+Arabic:wght@400;600&family=Noto+Sans+SC:wght@400;600&family=Noto+Sans+Tamil:wght@400;600&family=Noto+Sans+JP:wght@400;600&family=Noto+Sans+KR:wght@400;600&display=swap"
     rel="stylesheet">
 
   <style>
@@ -67,10 +67,35 @@
       box-shadow: 0 0 0 2px rgba(14, 116, 144, 0.35) inset;
     }
 
+    .font-noto-sans {
+      font-family: 'Noto Sans', 'Inter', sans-serif;
+    }
+
+    .font-arabic,
+    .font-noto-arabic {
+      font-family: 'Calibri', 'Noto Naskh Arabic', sans-serif;
+    }
+
+    .font-noto-sc {
+      font-family: 'Noto Sans SC', 'Noto Sans', sans-serif;
+    }
+
+    .font-noto-tamil {
+      font-family: 'Noto Sans Tamil', 'Noto Sans', sans-serif;
+    }
+
+    .font-noto-jp {
+      font-family: 'Noto Sans JP', 'Noto Sans', sans-serif;
+    }
+
+    .font-noto-kr {
+      font-family: 'Noto Sans KR', 'Noto Sans', sans-serif;
+    }
+
     /* RTL language support for Jawi and Arabic */
     .page-panitia input[dir="rtl"],
     .page-panitia textarea[dir="rtl"] {
-      font-family: 'Calibri', 'Arabic Typesetting', serif;
+      font-family: 'Calibri', 'Noto Naskh Arabic', sans-serif;
       font-size: 16px;
       text-align: right;
       direction: rtl;
@@ -2259,6 +2284,7 @@
 
   <?!= include('SharedModuleMenu'); ?>
   <?!= include('SharedSessionSwitcher'); ?>
+  <script>window.__NRPH_LANG_PERKARA_CONFIG__ = <?!= typeof langPerkaraConfigJson !== 'undefined' ? langPerkaraConfigJson : 'null' ?>;</script>
   <?!= include('SharedLanguageRegistry'); ?>
   <?!= include('SharedCellEditor'); ?>
   <?!= include('SharedPanitiaPbdAnalisis'); ?>
@@ -2351,16 +2377,29 @@
     // --- SWEETALERT2 LOADING & OVERLAY UTILITIES (Dimuatkan daripada SharedSwal.html) ---
 
 
+    const allLanguageOptions = (window.nRphLanguageUtils && typeof window.nRphLanguageUtils.getLanguageOptions === 'function')
+      ? window.nRphLanguageUtils.getLanguageOptions({ includeInactive: true })
+      : [
+        { label: 'BM', value: 'BM', name: 'Bahasa Melayu', prompt: 'Bahasa Melayu (Malaysia)', dir: 'ltr', fontClass: 'font-noto-sans', active: true },
+        { label: 'Jawi', value: 'Jawi', name: 'Jawi', prompt: 'Bahasa Melayu dalam Tulisan Jawi', dir: 'rtl', fontClass: 'font-arabic', active: true },
+        { label: 'BA', value: 'BA', name: 'Bahasa Arab', prompt: 'Bahasa Arab (Fusha/Modern Standard Arabic)', dir: 'rtl', fontClass: 'font-arabic', active: true },
+        { label: 'BI', value: 'BI', name: 'Bahasa Inggeris', prompt: 'Bahasa Inggeris (English)', dir: 'ltr', fontClass: 'font-noto-sans', active: true },
+        { label: 'BC', value: 'BC', name: 'Bahasa Cina', prompt: 'Bahasa Cina (Mandarin)', dir: 'ltr', fontClass: 'font-noto-sc', active: true },
+        { label: 'BT', value: 'BT', name: 'Bahasa Tamil', prompt: 'Bahasa Tamil', dir: 'ltr', fontClass: 'font-noto-tamil', active: true },
+      ];
+
     const languageOptions = (window.nRphLanguageUtils && typeof window.nRphLanguageUtils.getLanguageOptions === 'function')
       ? window.nRphLanguageUtils.getLanguageOptions()
-      : [
-        { label: 'BM', value: 'BM', prompt: 'Bahasa Melayu (Malaysia)', dir: 'ltr' },
-        { label: 'Jawi', value: 'Jawi', prompt: 'Bahasa Melayu dalam Tulisan Jawi', dir: 'rtl' },
-        { label: 'BA', value: 'BA', prompt: 'Bahasa Arab (Fusha/Modern Standard Arabic)', dir: 'rtl' },
-        { label: 'BI', value: 'BI', prompt: 'Bahasa Inggeris (English)', dir: 'ltr' },
-        { label: 'BC', value: 'BC', prompt: 'Bahasa Cina (Mandarin)', dir: 'ltr' },
-        { label: 'BT', value: 'BT', prompt: 'Bahasa Tamil', dir: 'ltr' }
-      ];
+      : allLanguageOptions;
+
+    const inactiveLanguageCount = Math.max(0, allLanguageOptions.length - languageOptions.length);
+
+    const resolvePanitiaLanguageMeta = (codeOrName) => {
+      if (window.nRphLanguageUtils && typeof window.nRphLanguageUtils.getLanguageConfig === 'function') {
+        return window.nRphLanguageUtils.getLanguageConfig(codeOrName);
+      }
+      return allLanguageOptions.find((o) => o.value === codeOrName) || allLanguageOptions[0];
+    };
 
 
     const MAX_SOURCE_UPLOAD_BYTES = 10 * 1024 * 1024;
@@ -2405,7 +2444,7 @@
     ];
 
     const langKeyMap = (window.nRphLanguageUtils && typeof window.nRphLanguageUtils.getLangKeyMap === 'function')
-      ? window.nRphLanguageUtils.getLangKeyMap()
+      ? window.nRphLanguageUtils.getLangKeyMap({ includeInactive: true })
       : {
         BM: 'Bahasa Melayu',
         Jawi: 'Jawi',
@@ -2415,17 +2454,44 @@
         BT: 'Bahasa Tamil',
       };
 
-    const nameToCode = {
-      'bahasa melayu': 'BM',
-      jawi: 'Jawi',
-      'bahasa arab': 'BA',
-      'bahasa inggeris': 'BI',
-      'bahasa cina': 'BC',
-      'bahasa tamil': 'BT',
-    };
+    const nameToCode = (() => {
+      const map = {
+        'bahasa melayu': 'BM',
+        jawi: 'Jawi',
+        'bahasa arab': 'BA',
+        'bahasa inggeris': 'BI',
+        english: 'BI',
+        'bahasa cina': 'BC',
+        'bahasa tamil': 'BT',
+        'bahasa iban': 'IBN',
+        'jaku iban': 'IBN',
+        'bahasa kadazandusun': 'KDZ',
+        'boros kadazandusun': 'KDZ',
+        'bahasa semai': 'SEM',
+        'bahasa perancis': 'FR',
+        'français': 'FR',
+        french: 'FR',
+        'bahasa jepun': 'JP',
+        '日本語': 'JP',
+        japanese: 'JP',
+        'bahasa jerman': 'DE',
+        deutsch: 'DE',
+        german: 'DE',
+        'bahasa korea': 'KR',
+        '한국어': 'KR',
+        korean: 'KR',
+      };
+      allLanguageOptions.forEach((opt) => {
+        if (!opt || !opt.value) return;
+        map[String(opt.value).toLowerCase()] = opt.value;
+        if (opt.name) map[String(opt.name).toLowerCase()] = opt.value;
+        if (opt.label) map[String(opt.label).toLowerCase()] = opt.value;
+      });
+      return map;
+    })();
 
     const groupedSidebarOptions = (window.nRphLanguageUtils && typeof window.nRphLanguageUtils.getGroupedSidebarOptions === 'function')
-      ? window.nRphLanguageUtils.getGroupedSidebarOptions()
+      ? window.nRphLanguageUtils.getGroupedSidebarOptions({ includeInactive: true })
       : {
         'Bahasa Melayu': [
           'Tema', 'Bidang', 'Tajuk', 'Topik', 'Kemahiran', 'Standard Kandungan', 'Standard Pembelajaran', 'Catatan Standard Pembelajaran', 'Standard Prestasi', 'Objektif', 'Kemahiran Berfikir Aras Tinggi', 'Pembelajaran Abad Ke-21', 'Strategi Pengajaran dan Pembelajaran', 'Elemen Merentas Kurikulum', 'Aktiviti', 'Refleksi', 'Intervensi', 'Bahan Bantu Mengajar', 'Pentaksiran Bilik Darjah', 'Muka Surat Buku Teks'
@@ -2441,6 +2507,16 @@
       }
       return { activeSesi: '', sesiSemasa: '', senaraiSesi: [], sesiMetaMap: {} };
     })();
+
+    const buildInitialCollapsedLang = (openCode = 'BM') => {
+      const map = {};
+      allLanguageOptions.forEach((opt) => {
+        if (opt && opt.value) {
+          map[opt.value] = opt.value !== openCode;
+        }
+      });
+      return map;
+    };
 
     const initialState = {
       activeSesi: INITIAL_SESSION_CONFIG.activeSesi || '',
@@ -2462,14 +2538,7 @@
       isLoadingSubject: false,
       dragOver: null,
       savingByForm: {},
-      collapsedLang: {
-        BM: false,
-        Jawi: true,
-        BA: true,
-        BI: true,
-        BC: true,
-        BT: true,
-      },
+      collapsedLang: buildInitialCollapsedLang('BM'),
       perkaraJsonMetaByForm: {},
       perkaraSourceMetaByForm: {},
       perkaraDraftByForm: {},
@@ -2716,6 +2785,11 @@
               ...state.collapsedLang,
               [action.languageCode]: !state.collapsedLang[action.languageCode],
             },
+          };
+        case 'SET_COLLAPSED_LANG_MAP':
+          return {
+            ...state,
+            collapsedLang: action.payload || buildInitialCollapsedLang('BM'),
           };
         case 'ADD_FORM': {
           return {
@@ -3038,7 +3112,7 @@
         id: String(f.id || '').trim(),
         formKey: String(f.formKey || f.formLabel || '').trim() || '1',
         formLabel: String(f.formLabel || '').trim() || (/^\d+$/.test(String(f.formKey || '')) ? `${ARAS_KELAS} ${String(f.formKey)}` : String(f.formKey || ARAS_KELAS)),
-        languageCode: f.languageCode || nameToCode[String(f.languageName || '').toLowerCase()] || 'BM',
+        languageCode: f.languageCode || nameToCode[String(f.languageName || '').toLowerCase()] || (window.nRphLanguageUtils && typeof window.nRphLanguageUtils.mapLanguageLabelToCode === 'function' ? window.nRphLanguageUtils.mapLanguageLabelToCode(f.languageName) : 'BM') || 'BM',
         items: normalizeItems(f.items || []),
       }));
 
@@ -3903,7 +3977,7 @@
                               <span className="text-[10px] font-bold text-slate-400 font-mono mt-0.5 flex-shrink-0">
                                 #${iIdx + 1}
                               </span>
-                              <span className="flex-1 break-words leading-relaxed" style=${{ fontFamily: languageMeta && languageMeta.dir === 'rtl' ? 'Calibri' : '' }}>
+                              <span className="flex-1 break-words leading-relaxed" style=${{ fontFamily: languageMeta && languageMeta.dir === 'rtl' ? "'Calibri', 'Noto Naskh Arabic', sans-serif" : '' }}>
                                 ${String(itemText || '')}
                               </span>
                             </div>
@@ -4128,7 +4202,7 @@
         return html`
           <div className=${`rounded-lg border border-slate-200 bg-slate-50 p-2 hover:bg-slate-100/60 ${indentClass} ${highlightClass}`}>
             <div className="flex items-center justify-between gap-2">
-              <button onClick=${() => setCollapsed(!collapsed)} className="text-left text-[14px] font-bold text-slate-700" style=${{ fontFamily: languageMeta.dir === 'rtl' ? 'Calibri' : '' }}>
+              <button onClick=${() => setCollapsed(!collapsed)} className="text-left text-[14px] font-bold text-slate-700" style=${{ fontFamily: languageMeta.dir === 'rtl' ? "'Calibri', 'Noto Naskh Arabic', sans-serif" : '' }}>
                 <span className="inline-block text-slate-600 font-semibold">${collapsed ? '▶' : '▼'}</span> ${nodeKey} [${value.length}]
               </button>
               <div className="flex items-center gap-1">
@@ -4210,7 +4284,7 @@
       return html`
         <div className=${`rounded-lg border border-slate-200 bg-slate-50 p-2 hover:bg-slate-100/60 ${indentClass} ${highlightClass}`}>
           <div className="flex items-center justify-between gap-2">
-            <button onClick=${() => setCollapsed(!collapsed)} className="text-left text-[14px] font-bold text-slate-700" style=${{ fontFamily: languageMeta.dir === 'rtl' ? 'Calibri' : '' }}>
+            <button onClick=${() => setCollapsed(!collapsed)} className="text-left text-[14px] font-bold text-slate-700" style=${{ fontFamily: languageMeta.dir === 'rtl' ? "'Calibri', 'Noto Naskh Arabic', sans-serif" : '' }}>
               <span className="inline-block text-slate-600 font-semibold">${collapsed ? '▶' : '▼'}</span> ${nodeKey}
             </button>
             <div className="flex items-center gap-1">
@@ -4344,7 +4418,13 @@
 
       const isDraft = !form.id;
       const itemCount = Array.isArray(form.items) ? form.items.length : 0;
-      const languageMeta = languageOptions.find((opt) => opt.value === form.languageCode) || languageOptions[0];
+      const languageMeta = allLanguageOptions.find((opt) => opt.value === form.languageCode) || resolvePanitiaLanguageMeta(form.languageCode);
+      const cardLanguageOptions = useMemo(() => {
+        if (form.languageCode && !languageOptions.some((opt) => opt.value === form.languageCode) && languageMeta) {
+          return languageOptions.concat([languageMeta]);
+        }
+        return languageOptions;
+      }, [form.languageCode, languageOptions, languageMeta]);
       const dropRootKey = `form:${form.formKey}`;
       const meta = perkaraJsonMetaByForm[form.formKey];
       const isSameSubject = !!(meta && meta.subject && meta.subject.toLowerCase() === selectedSubject.toLowerCase());
@@ -4497,7 +4577,7 @@
                   <${LanguageDropdown}
                     value=${form.languageCode}
                     onChange=${(newLangCode) => dispatch({ type: 'UPDATE_FORM_LANGUAGE', formKey: form.formKey, languageCode: newLangCode })}
-                    options=${languageOptions}
+                    options=${cardLanguageOptions}
                     onOpenChange=${(isOpen) => setOpenLanguageFormKey(isOpen ? form.formKey : null)}
                   />
                 </div>
@@ -4626,7 +4706,7 @@
                         ? 'panitia-item-pill-target'
                         : 'hover:shadow-md'
                     }`}>
-                    <span className=${languageMeta.dir === 'rtl' ? 'text-right w-full' : ''} dir=${languageMeta.dir} style=${{ fontFamily: languageMeta.dir === 'rtl' ? 'Calibri' : '' }}>${item}</span>
+                    <span className=${languageMeta.dir === 'rtl' ? 'text-right w-full' : ''} dir=${languageMeta.dir} style=${{ fontFamily: languageMeta.dir === 'rtl' ? "'Calibri', 'Noto Naskh Arabic', sans-serif" : '' }}>${item}</span>
                     <button
                       type="button"
                       title="Hapus item"
@@ -4992,7 +5072,7 @@
                       onRenameKey=${null}
                       onAddObjectField=${(path) => onAddObjectField(activePerkaraForm.formKey, path)}
                       onAddArrayItem=${(path) => onAddArrayItem(activePerkaraForm.formKey, path)}
-                      languageMeta=${languageOptions.find((opt) => opt.value === (activePerkaraForm && activePerkaraForm.languageCode)) || languageOptions[0]}
+                      languageMeta=${allLanguageOptions.find((opt) => opt.value === (activePerkaraForm && activePerkaraForm.languageCode)) || resolvePanitiaLanguageMeta(activePerkaraForm && activePerkaraForm.languageCode)}
                       inOptionsScope=${sectionKey === PANITIA_JSON_KEYS.OPTIONS}
                       isObjectField=${false}
                       existingObjectKeys=${[]}
@@ -5574,10 +5654,13 @@
     const RPT_ARABIC_SCRIPT_RE = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/;
 
     function getDefaultRptColumnsForLang(langCode) {
+      if (window.nRphLanguageUtils && typeof window.nRphLanguageUtils.getDefaultRptColumns === 'function') {
+        return window.nRphLanguageUtils.getDefaultRptColumns(langCode);
+      }
       const code = String(langCode || 'BM').trim().toUpperCase();
       if (code === 'BI') return ['Content Standard', 'Learning Standard', 'Activities'];
       if (code === 'BA') return ['معيار المحتوى', 'معيار التعلم', 'الأنشطة'];
-      if (code === 'JAWI') return ['ستندرد كاندوڠن', 'ستندرد ڤمبلاجرن', 'اكتيۏيتي'];
+      if (code === 'JAWI') return ['ستندرد کاندوڠن', 'ستندرد ڤمبلاجرن', 'اكتيۏيتي'];
       return ['Standard Kandungan', 'Standard Pembelajaran', 'Aktiviti'];
     }
 
@@ -5700,8 +5783,8 @@
 
       const rptLanguageMeta = useMemo(() => {
         const code = String((currentForm && currentForm.languageCode) || (activeInputLanguageMeta && activeInputLanguageMeta.value) || 'BM').trim();
-        const found = languageOptions.find((l) => String(l.value || '').toLowerCase() === code.toLowerCase());
-        return found || activeInputLanguageMeta || { label: 'BM', value: 'BM', dir: 'ltr' };
+        const found = allLanguageOptions.find((l) => String(l.value || '').toLowerCase() === code.toLowerCase());
+        return found || activeInputLanguageMeta || resolvePanitiaLanguageMeta(code);
       }, [currentForm, activeInputLanguageMeta]);
 
       const isRptRTL = Boolean(rptLanguageMeta && rptLanguageMeta.dir === 'rtl');
@@ -7396,7 +7479,7 @@
     body.font-standard { --print-font-size: 9.5px; }
     body.font-selesa { --print-font-size: 11px; }
     .rtl-cell {
-      font-family: 'Calibri', 'Traditional Arabic', 'Arabic Typesetting', serif;
+      font-family: 'Calibri', 'Noto Naskh Arabic', sans-serif;
       font-size: calc(var(--print-font-size, 9.5px) + 2.5px);
       text-align: right;
       direction: rtl;
@@ -8122,7 +8205,7 @@
                                 ...(columnWidth !== 'Maksimum'
                                   ? { width: RPT_COLUMN_WIDTH_MAP[columnWidth], minWidth: RPT_COLUMN_WIDTH_MAP[columnWidth] }
                                   : { minWidth: '280px' }),
-                                ...(isColHeaderRTL ? { fontFamily: 'Calibri, "Segoe UI", sans-serif' } : {}),
+                                ...(isColHeaderRTL ? { fontFamily: "'Calibri', 'Noto Naskh Arabic', sans-serif" } : {}),
                               }}
                               className=${`rpt-th-cell p-3 border-r-2 border-b-2 sticky top-0 z-30 transition-all ${
                                 isColHeaderRTL ? 'text-right' : 'text-left'
@@ -8742,9 +8825,20 @@
         (activePerkaraForm && activePerkaraForm.languageCode) ||
         ((forms && forms[0] && forms[0].languageCode) || 'BM');
       const activeInputLanguageMeta =
-        languageOptions.find((opt) => opt.value === activeInputLanguageCode) || languageOptions[0];
+        allLanguageOptions.find((opt) => opt.value === activeInputLanguageCode) || resolvePanitiaLanguageMeta(activeInputLanguageCode);
       const isActiveInputRTL = !!(activeInputLanguageMeta && activeInputLanguageMeta.dir === 'rtl');
       const perkaraStatusTimeoutRef = useRef(null);
+      const [librarySearchQuery, setLibrarySearchQuery] = useState('');
+      const [showAllLibraryLanguages, setShowAllLibraryLanguages] = useState(false);
+      const lastAutoOpenedLangKeyRef = useRef('');
+
+      useEffect(() => {
+        if (!selectedSubject || isLoadingSubject) return;
+        const autoLangKey = `${selectedSubject}|${activeInputLanguageCode}`;
+        if (lastAutoOpenedLangKeyRef.current === autoLangKey) return;
+        lastAutoOpenedLangKeyRef.current = autoLangKey;
+        dispatch({ type: 'SET_COLLAPSED_LANG_MAP', payload: buildInitialCollapsedLang(activeInputLanguageCode) });
+      }, [selectedSubject, isLoadingSubject, activeInputLanguageCode]);
 
       const libraryByCode = useMemo(() => {
         if (window.nRphLanguageUtils && window.nRphLanguageUtils.LANGUAGE_REGISTRY) {
@@ -8763,6 +8857,13 @@
           BT: groupedSidebarOptions['Bahasa Tamil'] || [],
         };
       }, []);
+
+      const visibleLibraryLanguages = useMemo(() => {
+        if (showAllLibraryLanguages) return allLanguageOptions;
+        const formUsedCodes = new Set((forms || []).map((f) => String(f && f.languageCode || '').trim()).filter(Boolean));
+        const activeCodeSet = new Set(languageOptions.map((l) => l.value));
+        return allLanguageOptions.filter((opt) => activeCodeSet.has(opt.value) || formUsedCodes.has(opt.value));
+      }, [showAllLibraryLanguages, forms]);
 
 
       const getCurrentFormItems = useCallback((formKey) => {
@@ -11149,77 +11250,145 @@
                           onDragLeave=${() => dispatch({ type: 'SET_DRAG_OVER', payload: null })}
                           onDrop=${onDropToLibrary}
                           className=${`panitia-aside-library min-w-0 bg-white border border-slate-200 rounded-2xl shadow-sm h-[calc(100vh-230px)] flex flex-col overflow-hidden ${dragOver === 'library-root' ? 'drag-over-ring border-indigo-400' : ''}`}>
-                          <div className="panitia-aside-header px-4 py-3">
-                            <h3 className="text-base font-black text-slate-900">Perkara RPH</h3>
-                            <p className="text-xs text-slate-500">Seret serpihan teks perkara dari sini ke ruangan ${ARAS_KELAS}. Seret balik dari kiri ke panel ini untuk padam dari ${ARAS_KELAS}.</p>
+                          <div className="panitia-aside-header px-4 py-3 space-y-2">
+                            <div className="flex items-start justify-between gap-2">
+                              <div>
+                                <h3 className="text-base font-black text-slate-900">Perkara RPH</h3>
+                                <p className="text-xs text-slate-500">Seret serpihan teks perkara dari sini ke ruangan ${ARAS_KELAS}. Seret balik dari kiri ke panel ini untuk padam dari ${ARAS_KELAS}.</p>
+                              </div>
+                              ${inactiveLanguageCount > 0 ? html`
+                                <button
+                                  type="button"
+                                  onClick=${() => setShowAllLibraryLanguages((v) => !v)}
+                                  className=${`px-2 py-1 rounded-lg border text-[10px] font-bold whitespace-nowrap transition-colors ${
+                                    showAllLibraryLanguages
+                                      ? 'bg-indigo-600 border-indigo-600 text-white'
+                                      : 'bg-white border-slate-300 text-slate-600 hover:bg-slate-50'
+                                  }`}
+                                  title="Togel paparan bahasa tidak aktif sekolah"
+                                >
+                                  ${showAllLibraryLanguages ? `Aktif Sahaja (${languageOptions.length})` : `Papar Semua (${allLanguageOptions.length})`}
+                                </button>
+                              ` : null}
+                            </div>
+                            <div className="relative">
+                              <input
+                                type="text"
+                                value=${librarySearchQuery}
+                                onInput=${(e) => setLibrarySearchQuery(e.target.value)}
+                                placeholder="Cari perkara RPH dalam mana-mana bahasa..."
+                                className="w-full pl-3 pr-7 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-400"
+                              />
+                              ${librarySearchQuery ? html`
+                                <button
+                                  type="button"
+                                  onClick=${() => setLibrarySearchQuery('')}
+                                  className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs font-bold"
+                                  title="Kosongkan carian"
+                                >
+                                  ✕
+                                </button>
+                              ` : null}
+                            </div>
                           </div>
                           <div className="flex-1 overflow-auto custom-scrollbar p-3 space-y-2">
-                            ${languageOptions.map((lang) => {
-                  const code = lang.value;
-                  const langName = langKeyMap[code];
-                  const collapsed = !!collapsedLang[code];
-                  const items = libraryByCode[code] || [];
+                            ${(() => {
+                              const cleanQuery = String(librarySearchQuery || '').trim().toLowerCase();
+                              const renderedSections = visibleLibraryLanguages.map((lang) => {
+                                const code = lang.value;
+                                const langName = langKeyMap[code] || lang.name || code;
+                                const rawItems = libraryByCode[code] || [];
+                                const langMetaMatches = cleanQuery && (
+                                  String(code).toLowerCase().includes(cleanQuery) ||
+                                  String(langName).toLowerCase().includes(cleanQuery)
+                                );
+                                const items = cleanQuery
+                                  ? (langMetaMatches ? rawItems : rawItems.filter((it) => String(it || '').toLowerCase().includes(cleanQuery)))
+                                  : rawItems;
 
-                  return html`
-                                <section key=${code} className="rounded-xl border border-slate-200 overflow-hidden">
-                                  <button
-                                    onClick=${() => dispatch({ type: 'TOGGLE_LANG', languageCode: code })}
-                                    className="w-full px-3 py-2 bg-slate-50 flex items-center justify-between cursor-pointer">
-                                    <span className="text-xs font-bold text-slate-700">${lang.label} · ${langName}</span>
-                                    <${IconTriangleRight}
-                                      size=${12}
-                                      className=${`transition-transform duration-200 ${collapsed ? 'rotate-0 text-slate-400' : 'rotate-90 text-indigo-600'}`}
-                                    />
-                                  </button>
-                                  ${collapsed ? null : html`
-                                    <div className="p-2 space-y-1.5">
-                                      ${items.map((item, idx) => {
-                                        const libKey = `lib:${code}:${idx}`;
-                                        const isDraggingLib = draggingItemKey === libKey;
-                                        return html`
-                                          <div key=${libKey}
-                                            draggable=${true}
-                                            title=${`Klik dan seret ke ruangan ${ARAS_KELAS} di sebelah kiri`}
-                                            onClick=${() => fireToast('info', `Seret item ini ke ruangan ${ARAS_KELAS} di sebelah kiri.`)}
-                                            onDragStart=${(e) => {
-                                              e.dataTransfer.effectAllowed = 'copyMove';
-                                              e.dataTransfer.setData('application/json', JSON.stringify({
-                                                source: 'library',
-                                                languageCode: code,
-                                                item,
-                                              }));
-                                              e.dataTransfer.setData('text/plain', item);
-                                              setDraggingItemKey(libKey);
-                                            }}
-                                            onDragEnd=${() => {
-                                              setDraggingItemKey(null);
-                                              dispatch({ type: 'SET_DRAG_OVER', payload: null });
-                                            }}
-                                            className=${`group relative px-3 py-2 rounded-xl border text-xs font-semibold cursor-grab active:cursor-grabbing select-none transition-all duration-200 flex items-center justify-between gap-2 ${
-                                              isDraggingLib
-                                                ? 'opacity-40 border-2 border-dashed border-indigo-500 bg-indigo-50 scale-[0.98] shadow-inner'
-                                                : 'border-slate-200 bg-white text-slate-700 shadow-2xs hover:border-indigo-400 hover:bg-gradient-to-l hover:from-white hover:to-indigo-50/70 hover:shadow-md hover:-translate-x-1.5 hover:ring-1 hover:ring-indigo-200'
-                                            }`}>
-                                            <div className="flex items-center gap-2 min-w-0 flex-1">
-                                              <div className="text-slate-300 group-hover:text-indigo-600 transition-colors flex-shrink-0" title="Pegang untuk seret">
-                                                <${IconGripVertical} size=${13} />
+                                if (cleanQuery && items.length === 0) return null;
+
+                                const collapsed = cleanQuery ? false : !!collapsedLang[code];
+                                const isActiveFormLang = code === activeInputLanguageCode;
+
+                                return html`
+                                  <section key=${code} className=${`rounded-xl border overflow-hidden ${isActiveFormLang ? 'border-indigo-300 ring-1 ring-indigo-100' : 'border-slate-200'}`}>
+                                    <button
+                                      onClick=${() => dispatch({ type: 'TOGGLE_LANG', languageCode: code })}
+                                      className="w-full px-3 py-2 bg-slate-50 flex items-center justify-between cursor-pointer gap-2">
+                                      <span className="text-xs font-bold text-slate-700 flex items-center gap-1.5 truncate">
+                                        <span>${lang.label} · ${langName}</span>
+                                        ${isActiveFormLang ? html`<span className="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-700 text-[9px] font-extrabold">Aktif</span>` : null}
+                                        <span className="text-[10px] font-semibold text-slate-400">(${items.length})</span>
+                                      </span>
+                                      <${IconTriangleRight}
+                                        size=${12}
+                                        className=${`transition-transform duration-200 shrink-0 ${collapsed ? 'rotate-0 text-slate-400' : 'rotate-90 text-indigo-600'}`}
+                                      />
+                                    </button>
+                                    ${collapsed ? null : html`
+                                      <div className="p-2 space-y-1.5">
+                                        ${items.map((item, idx) => {
+                                          const libKey = `lib:${code}:${idx}`;
+                                          const isDraggingLib = draggingItemKey === libKey;
+                                          return html`
+                                            <div key=${libKey}
+                                              draggable=${true}
+                                              title=${`Klik dan seret ke ruangan ${ARAS_KELAS} di sebelah kiri`}
+                                              onClick=${() => fireToast('info', `Seret item ini ke ruangan ${ARAS_KELAS} di sebelah kiri.`)}
+                                              onDragStart=${(e) => {
+                                                e.dataTransfer.effectAllowed = 'copyMove';
+                                                e.dataTransfer.setData('application/json', JSON.stringify({
+                                                  source: 'library',
+                                                  languageCode: code,
+                                                  item,
+                                                }));
+                                                e.dataTransfer.setData('text/plain', item);
+                                                setDraggingItemKey(libKey);
+                                              }}
+                                              onDragEnd=${() => {
+                                                setDraggingItemKey(null);
+                                                dispatch({ type: 'SET_DRAG_OVER', payload: null });
+                                              }}
+                                              className=${`group relative px-3 py-2 rounded-xl border text-xs font-semibold cursor-grab active:cursor-grabbing select-none transition-all duration-200 flex items-center justify-between gap-2 ${
+                                                isDraggingLib
+                                                  ? 'opacity-40 border-2 border-dashed border-indigo-500 bg-indigo-50 scale-[0.98] shadow-inner'
+                                                  : 'border-slate-200 bg-white text-slate-700 shadow-2xs hover:border-indigo-400 hover:bg-gradient-to-l hover:from-white hover:to-indigo-50/70 hover:shadow-md hover:-translate-x-1.5 hover:ring-1 hover:ring-indigo-200'
+                                              }`}>
+                                              <div className="flex items-center gap-2 min-w-0 flex-1">
+                                                <div className="text-slate-300 group-hover:text-indigo-600 transition-colors flex-shrink-0" title="Pegang untuk seret">
+                                                  <${IconGripVertical} size=${13} />
+                                                </div>
+                                                <span
+                                                  className=${`truncate leading-relaxed flex-1 ${lang.fontClass || ''}`}
+                                                  dir=${lang.dir}
+                                                  style=${lang.dir === 'rtl' ? { fontFamily: "'Calibri', 'Noto Naskh Arabic', sans-serif" } : undefined}
+                                                >
+                                                  ${item}
+                                                </span>
                                               </div>
-                                              <span className="truncate leading-relaxed flex-1" dir=${lang.dir} style=${{ fontFamily: lang.dir === 'rtl' ? 'Calibri' : '' }}>
-                                                ${item}
-                                              </span>
+                                              <div className="panitia-drag-hint-pill opacity-0 group-hover:opacity-100 transition-all duration-200 transform translate-x-1 group-hover:translate-x-0 flex items-center gap-1 text-[10px] font-bold text-indigo-700 bg-indigo-100/90 px-1.5 py-0.5 rounded-md flex-shrink-0 shadow-2xs">
+                                                <${IconArrowBack} size=${11} />
+                                                <span className="hidden sm:inline">Seret</span>
+                                              </div>
                                             </div>
-                                            <div className="panitia-drag-hint-pill opacity-0 group-hover:opacity-100 transition-all duration-200 transform translate-x-1 group-hover:translate-x-0 flex items-center gap-1 text-[10px] font-bold text-indigo-700 bg-indigo-100/90 px-1.5 py-0.5 rounded-md flex-shrink-0 shadow-2xs">
-                                              <${IconArrowBack} size=${11} />
-                                              <span className="hidden sm:inline">Seret</span>
-                                            </div>
-                                          </div>
-                                        `;
-                                      })}
-                                    </div>
-                                  `}
-                                </section>
-                              `;
-                })}
+                                          `;
+                                        })}
+                                      </div>
+                                    `}
+                                  </section>
+                                `;
+                              }).filter(Boolean);
+
+                              if (renderedSections.length === 0) {
+                                return html`
+                                  <div className="p-6 text-center text-xs text-slate-400">
+                                    Tiada perkara RPH ditemui bagi carian "${librarySearchQuery}".
+                                  </div>
+                                `;
+                              }
+                              return renderedSections;
+                            })()}
                           </div>
                         </aside>
                         </div>

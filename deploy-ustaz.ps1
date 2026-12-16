@@ -1,4 +1,4 @@
-# ========================================
+﻿# ========================================
 # TETAPAN DEPLOYMENT NIZOM RPH
 # ========================================
 
@@ -57,9 +57,9 @@ function Update-GasDeployment {
     if (-not (Test-Path $SourceManifest)) {
         Write-LogMessage "Fail $SourceManifest tidak ditemui!" "Error"
         return @{
-            Phase = $PhaseName
+            Phase   = $PhaseName
             Success = $false
-            Error = "Fail sumber tidak ditemui"
+            Error   = "Fail sumber tidak ditemui"
         }
     }
 
@@ -90,9 +90,9 @@ function Update-GasDeployment {
     if ($LASTEXITCODE -ne 0) {
         Write-LogMessage "Ralat semasa 'clasp push': Exit Code $LASTEXITCODE" "Error"
         return @{
-            Phase = $PhaseName
+            Phase   = $PhaseName
             Success = $false
-            Error = "clasp push gagal dengan exit code $LASTEXITCODE"
+            Error   = "clasp push gagal dengan exit code $LASTEXITCODE"
         }
     }
 
@@ -110,17 +110,17 @@ function Update-GasDeployment {
     if ($LASTEXITCODE -ne 0) {
         Write-LogMessage "Ralat semasa 'clasp deploy': Exit Code $LASTEXITCODE" "Error"
         return @{
-            Phase = $PhaseName
+            Phase   = $PhaseName
             Success = $false
-            Error = "clasp deploy gagal dengan exit code $LASTEXITCODE"
+            Error   = "clasp deploy gagal dengan exit code $LASTEXITCODE"
         }
     }
 
     Write-LogMessage "Fasa $PhaseName berjaya diselesaikan!" "Success"
     return @{
-        Phase = $PhaseName
+        Phase   = $PhaseName
         Success = $true
-        Error = $null
+        Error   = $null
     }
 }
 
@@ -156,7 +156,8 @@ if ($result1.Success) {
         -IsUiDeployment $true
 
     $deploymentResults += $result2
-} else {
+}
+else {
     Write-LogMessage "UI Deployment dibatalkan kerana Owner Relay Deployment gagal" "Warning"
 }
 
@@ -172,7 +173,8 @@ $failureCount = ($deploymentResults | Where-Object { $_.Success -ne $true }).Cou
 foreach ($result in $deploymentResults) {
     if ($result.Success) {
         Write-LogMessage "✓ $($result.Phase) - BERJAYA" "Success"
-    } else {
+    }
+    else {
         Write-LogMessage "✗ $($result.Phase) - GAGAL: $($result.Error)" "Error"
     }
 }
@@ -183,7 +185,8 @@ Write-LogMessage "Log penuh tersimpan dalam: $logFile" "Info"
 if ($failureCount -eq 0) {
     Write-LogMessage "`n🎉 SEMUA DEPLOYMENT nizom RPH ke akaun USTAZ telah BERJAYA!" "Success"
     exit 0
-} else {
+}
+else {
     Write-LogMessage "`n❌ DEPLOYMENT GAGAL - Sila semak log di atas" "Error"
     exit 1
 }

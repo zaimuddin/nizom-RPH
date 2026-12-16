@@ -1001,7 +1001,32 @@
         }
       }
 
-      // 3. Padanan pintar rentas bahasa menggunakan sinonim kurikulum (BM <-> BA <-> BI <-> Jawi)
+      // 3. Padanan pintar rentas bahasa menggunakan matriks 13 bahasa daripada SharedLanguageRegistry
+      const registryAliasMap =
+        window.nRphLanguageUtils && typeof window.nRphLanguageUtils.getCurriculumAliasesMap === 'function'
+          ? window.nRphLanguageUtils.getCurriculumAliasesMap()
+          : null;
+
+      if (registryAliasMap && typeof registryAliasMap === 'object') {
+        const matchedConceptFamily = Object.keys(registryAliasMap).find((conceptKey) => {
+          const list = registryAliasMap[conceptKey] || [];
+          return list.some((alias) => normalizePerkaraLookupLabel(alias) === normalizedRowLabel);
+        });
+
+        if (matchedConceptFamily) {
+          const allowedConceptAliases = new Set(
+            (registryAliasMap[matchedConceptFamily] || []).map((a) => normalizePerkaraLookupLabel(a))
+          );
+          const conceptMatchedKey = Object.keys(pilihanPerkara).find((bundleKey) =>
+            allowedConceptAliases.has(normalizePerkaraLookupLabel(bundleKey))
+          );
+          if (conceptMatchedKey && isNonEmptyPerkaraOptions(pilihanPerkara[conceptMatchedKey])) {
+            return pilihanPerkara[conceptMatchedKey];
+          }
+        }
+      }
+
+      // 3b. Fallback sinonim kurikulum luas (BM <-> BA <-> BI <-> Jawi)
       const targetFamilyKeys = Object.keys(CURRICULUM_PERKARA_ALIASES).find((aliasCategory) => {
         const familyList = CURRICULUM_PERKARA_ALIASES[aliasCategory];
         return familyList.some((alias) => normalizePerkaraLookupLabel(alias) === normalizedRowLabel);
@@ -1109,7 +1134,7 @@
       const menuDir = languageMeta && languageMeta.dir === 'rtl' ? 'rtl' : 'ltr';
       const isMenuRTL = menuDir === 'rtl';
       const menuTextAlignClass = isMenuRTL ? 'text-right' : 'text-left';
-      const menuFontStyle = isMenuRTL ? { fontFamily: 'Calibri, "Segoe UI", sans-serif' } : undefined;
+      const menuFontStyle = isMenuRTL ? { fontFamily: 'Calibri, "Noto Naskh Arabic", sans-serif' } : undefined;
       const uniqueId = useRef(Math.random().toString(36).substr(2, 9));
 
       const handleOpenPanitia = (e) => {
@@ -1436,7 +1461,29 @@
 
       const ARABIC_SCRIPT_RE = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/;
 
+      const matchKnownLanguageMeta = (title) => {
+        const t = String(title || '').trim().toLowerCase();
+        if (!t) return null;
+        if (window.nRphLanguageUtils && typeof window.nRphLanguageUtils.getLanguageOptions === 'function') {
+          const allLangs = window.nRphLanguageUtils.getLanguageOptions({ includeInactive: true });
+          for (let i = 0; i < allLangs.length; i++) {
+            const opt = allLangs[i];
+            if (!opt) continue;
+            if (
+              String(opt.value || '').toLowerCase() === t ||
+              String(opt.name || '').toLowerCase() === t ||
+              String(opt.label || '').toLowerCase() === t
+            ) {
+              return opt;
+            }
+          }
+        }
+        return null;
+      };
+
       const isExplicitLtrGroupTitle = (title) => {
+        const matched = matchKnownLanguageMeta(title);
+        if (matched) return matched.dir !== 'rtl';
         const t = String(title || '').trim().toLowerCase();
         if (!t) return false;
         return (
@@ -1445,14 +1492,30 @@
           t === 'english' ||
           t === 'bahasa cina' ||
           t === 'bahasa tamil' ||
+          t === 'bahasa iban' ||
+          t === 'bahasa kadazandusun' ||
+          t === 'bahasa semai' ||
+          t === 'bahasa perancis' ||
+          t === 'bahasa jepun' ||
+          t === 'bahasa jerman' ||
+          t === 'bahasa korea' ||
           t === 'bm' ||
           t === 'bi' ||
           t === 'bc' ||
-          t === 'bt'
+          t === 'bt' ||
+          t === 'ibn' ||
+          t === 'kdz' ||
+          t === 'sem' ||
+          t === 'fr' ||
+          t === 'jp' ||
+          t === 'de' ||
+          t === 'kr'
         );
       };
 
       const isExplicitRtlGroupTitle = (title) => {
+        const matched = matchKnownLanguageMeta(title);
+        if (matched) return matched.dir === 'rtl';
         const t = String(title || '').trim().toLowerCase();
         if (!t) return false;
         return (
@@ -1494,7 +1557,7 @@
 
         let itemFontStyle = {};
         if (resolvedRTL || resolvedFontClass === 'font-arabic' || resolvedFontClass === 'font-noto-arabic') {
-          itemFontStyle.fontFamily = 'Calibri, "Segoe UI", sans-serif';
+          itemFontStyle.fontFamily = 'Calibri, "Noto Naskh Arabic", sans-serif';
         }
         if (itemFontSize) {
           itemFontStyle.fontSize = itemFontSize;
@@ -1521,6 +1584,8 @@
 
       const getGroupLanguageFontClass = (groupTitle, fallbackFont, isRtlGroup) => {
         if (isRtlGroup) return 'font-arabic';
+        const matched = matchKnownLanguageMeta(groupTitle);
+        if (matched && matched.fontClass) return matched.fontClass;
         const t = String(groupTitle || '').trim().toLowerCase();
         const getLangFont =
           window.nRphLanguageUtils && typeof window.nRphLanguageUtils.getGlobalFontClass === 'function'
@@ -1529,6 +1594,8 @@
         if (getLangFont) {
           if (t === 'bahasa cina' || t === 'bc') return getLangFont('BC');
           if (t === 'bahasa tamil' || t === 'bt') return getLangFont('BT');
+          if (t === 'bahasa jepun' || t === 'jp') return getLangFont('JP');
+          if (t === 'bahasa korea' || t === 'kr') return getLangFont('KR');
         }
         return fallbackFont;
       };
