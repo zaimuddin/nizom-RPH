@@ -1,0 +1,219 @@
+<script>
+  /**
+   * SharedErrorHandler - Standardized async/error handling helper
+   * Phase 2 (Quality) Implementation
+   *
+   * Provides consistent error message extraction, UI patterns, and loading state management
+   * across all nizom-RPH frontend pages.
+   *
+   * Usage:
+   *   const { createAsyncHandler } = window.SharedErrorHandler;
+   *   const { successHandler, failureHandler } = createAsyncHandler({
+   *     operationName: 'Simpan Jadual',
+   *     onSuccess: (data) => { ... },
+   *     onError: (msg) => { ... },
+   *     setLoading: (bool) => { ... },
+   *     showSuccessToast: true
+   *   });
+   *
+   *   google.script.run
+   *     .withSuccessHandler(successHandler)
+   *     .withFailureHandler(failureHandler)
+   *     .apiSomeFunction();
+   */
+
+  (function (global) {
+    const SharedErrorHandler = {
+      /**
+       * Extract error message from various error object formats
+       * @param {Error|string|object} error - Error object or message
+       * @returns {string} Extracted error message
+       */
+      extractErrorMessage: function (error) {
+        if (!error) return 'Ralat rangkaian tidak diketahui.';
+
+        // If it's a string, return as is
+        if (typeof error === 'string') return String(error);
+
+        // If it has message property (Error object)
+        if (error.message) return String(error.message);
+
+        // If it's an object, try to stringify
+        if (typeof error === 'object') {
+          try {
+            return JSON.stringify(error);
+          } catch (e) {
+            return String(error);
+          }
+        }
+
+        return String(error) || 'Ralat rangkaian tidak diketahui.';
+      },
+
+      /**
+       * Show error alert with consistent format
+       * @param {string} operationName - Name of the operation (e.g., "Simpan Jadual")
+       * @param {string} errorMessage - Error message to display
+       * @param {boolean} logToConsole - Whether to log to console
+       */
+      showErrorAlert: function (operationName, errorMessage, logToConsole = true) {
+        const title = `Ralat ${operationName}`;
+        const message = this.extractErrorMessage(errorMessage);
+
+        if (logToConsole) {
+          console.error(`[${operationName}]`, message);
+        }
+
+        Swal.fire(title, message, 'error');
+      },
+
+      /**
+       * Show success toast with consistent format
+       * @param {string} operationName - Name of the operation
+       * @param {string} customMessage - Optional custom message
+       */
+      showSuccessToast: function (operationName, customMessage = null) {
+        const message = customMessage || `${operationName} berjaya.`;
+
+        Swal.fire({
+          icon: 'success',
+          title: 'Berjaya',
+          text: message,
+          toast: true,
+          position: 'top-end',
+          showConfirmButton: false,
+          timer: 3000,
+          background: '#f0fdf4',
+          color: '#166534'
+        });
+      },
+
+      /**
+       * Validate API response object
+       * Returns { isValid: boolean, error?: string }
+       * @param {object} response - Response from API
+       */
+      validateResponse: function (response) {
+        if (!response) {
+          return { isValid: false, error: 'Respons kosong dari pelayan.' };
+        }
+
+        // If response has explicit success flag, check it
+        if (response.hasOwnProperty('success')) {
+          if (response.success === false) {
+            return {
+              isValid: false,
+              error: response.message || response.error || 'Operasi gagal di pelayan.'
+            };
+          }
+          // success: true, continue
+        }
+
+        return { isValid: true };
+      },
+
+      /**
+       * Create standardized success + failure handlers
+       * @param {object} config - Configuration object
+       *   - operationName: string (required) - Display name of operation
+       *   - onSuccess: function(data) - Success callback
+       *   - onError: function(msg) - Error callback
+       *   - setLoading: function(bool) - Loading state setter
+       *   - showSuccessToast: boolean - Show success notification
+       *   - validateResponseFn: function (optional) - Custom validation
+       * @returns {object} { successHandler, failureHandler }
+       */
+      createAsyncHandler: function (config) {
+        const {
+          operationName,
+          onSuccess,
+          onError,
+          setLoading,
+          showSuccessToast = false,
+          validateResponseFn = null
+        } = config;
+
+        if (!operationName) {
+          console.warn('SharedErrorHandler: operationName required');
+        }
+
+        const self = this;
+
+        const successHandler = (result) => {
+          // 1. Clear loading immediately
+          if (setLoading) {
+            setLoading(false);
+          }
+
+          // 2. Validate response using provided validator or default
+          const validator = validateResponseFn || self.validateResponse.bind(self);
+          const validation = validator(result);
+
+          if (!validation.isValid) {
+            // Backend returned error in success response
+            const errorMsg = validation.error || 'Operasi gagal.';
+            console.warn(`[${operationName}] Backend error:`, errorMsg);
+
+            if (onError) {
+              onError(errorMsg);
+            } else {
+              self.showErrorAlert(operationName, errorMsg, false);
+            }
+            return;
+          }
+
+          // 3. Call success callback with validated data
+          if (onSuccess) {
+            onSuccess(result && result.data ? result.data : result);
+          }
+
+          // 4. Show success notification if requested
+          if (showSuccessToast) {
+            self.showSuccessToast(operationName);
+          }
+        };
+
+        const failureHandler = (error) => {
+          // 1. Clear loading immediately
+          if (setLoading) {
+            setLoading(false);
+          }
+
+          // 2. Extract and display error
+          const errorMsg = self.extractErrorMessage(error);
+          console.error(`[${operationName}] Network/execution error:`, errorMsg, error);
+
+          if (onError) {
+            onError(errorMsg);
+          } else {
+            self.showErrorAlert(operationName, errorMsg, false);
+          }
+        };
+
+        return { successHandler, failureHandler };
+      },
+
+      /**
+       * Create a simple async wrapper for common use case
+       * Shorter version of createAsyncHandler for quick implementations
+       * @param {object} config
+       *   - operation: string - Name of operation
+       *   - setLoading: function
+       *   - onSuccess: function(data)
+       *   - showToast: boolean
+       * @returns {object} { successHandler, failureHandler }
+       */
+      createSimpleHandler: function (config) {
+        return this.createAsyncHandler({
+          operationName: config.operation || 'Operasi',
+          setLoading: config.setLoading,
+          onSuccess: config.onSuccess,
+          onError: config.onError,
+          showSuccessToast: config.showToast || false
+        });
+      }
+    };
+
+    global.SharedErrorHandler = SharedErrorHandler;
+  })(window);
+</script>

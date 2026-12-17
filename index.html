@@ -1,0 +1,1125 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <base target="_top">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>nizom RPH - Papan Pemuka</title>
+
+  <!-- Preload Critical Resources -->
+  <link rel="preload" href="https://unpkg.com/umd-react/dist/react.production.min.js" as="script" crossorigin>
+  <link rel="preload" href="https://unpkg.com/umd-react/dist/react-dom.production.min.js" as="script" crossorigin>
+
+  <!-- Async Scripts with Defer -->
+  <script defer src="https://cdn.tailwindcss.com"></script>
+  <script defer crossorigin src="https://unpkg.com/umd-react/dist/react.production.min.js"></script>
+  <script defer crossorigin src="https://unpkg.com/umd-react/dist/react-dom.production.min.js"></script>
+  <script defer src="https://unpkg.com/htm@3.1.1/dist/htm.umd.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+  <!-- Fonts with Display Swap -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+
+  <style>
+    body {
+      background-color: #f3f4f6;
+      font-family: 'Inter', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      margin: 0;
+      padding: 0;
+    }
+
+    .font-calibri {
+      font-family: 'Calibri', 'Segoe UI', sans-serif;
+    }
+
+    /* Inline Critical CSS for Static Shell */
+    #static-shell {
+      min-height: 100vh;
+      background-color: #f3f4f6;
+    }
+
+    #static-shell .header {
+      background-color: white;
+      border-bottom: 1px solid #e5e7eb;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+
+    #static-shell .header-content {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 0 1rem;
+      height: 4rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+    }
+
+    @media (min-width: 640px) {
+      #static-shell .header-content {
+        justify-content: space-between;
+      }
+    }
+
+    #static-shell .logo-section {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    #static-shell .logo {
+      width: 3rem;
+      height: 2.25rem;
+      background: linear-gradient(to bottom right, #eab308 0%, #9a3412 50%, #d97706 100%);
+      border-radius: 0.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+      cursor: pointer;
+    }
+
+    #static-shell .logo-text {
+      color: white;
+      font-weight: 800;
+      font-size: 0.75rem;
+      letter-spacing: 0.05em;
+    }
+
+    #static-shell .brand h1 {
+      font-size: 1.125rem;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      color: #1f2937;
+      line-height: 1;
+      margin: 0;
+    }
+
+    #static-shell .brand .highlight {
+      color: #9a3412;
+    }
+
+    #static-shell .brand p {
+      font-size: 0.625rem;
+      color: #6b7280;
+      font-weight: 500;
+      margin: 0;
+    }
+
+    #static-shell .user-info {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding-left: 0.25rem;
+      margin-left: 0;
+      border-left: 1px solid #d1d5db;
+      background-color: #f3f4f6;
+      padding: 0.25rem;
+      border-radius: 0.5rem;
+      cursor: pointer;
+      transition: background-color 0.2s;
+    }
+
+    #static-shell .user-info:hover {
+      background-color: #e5e7eb;
+    }
+
+    @media (min-width: 640px) {
+      #static-shell .user-info {
+        padding-left: 0.75rem;
+        margin-left: 0.25rem;
+        border-left: none;
+      }
+    }
+
+    #static-shell .user-details {
+      text-align: right;
+      display: none;
+    }
+
+    @media (min-width: 640px) {
+      #static-shell .user-details {
+        display: block;
+      }
+    }
+
+    #static-shell .user-name {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: #111827;
+      line-height: 1;
+      margin: 0;
+    }
+
+    #static-shell .user-role {
+      font-size: 0.625rem;
+      color: #6b7280;
+      font-weight: 500;
+      line-height: 1;
+      margin-top: 0.125rem;
+    }
+
+    #static-shell .user-avatar {
+      height: 2.25rem;
+      width: 2.25rem;
+      background-color: white;
+      border-radius: 9999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid #e5e7eb;
+      color: #6b7280;
+      overflow: hidden;
+    }
+
+    #static-shell .user-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    #static-shell .loading-content {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 2rem 1rem;
+    }
+
+    #static-shell .loading-pulse {
+      animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+
+    @keyframes pulse {
+
+      0%,
+      100% {
+        opacity: 1;
+      }
+
+      50% {
+        opacity: 0.5;
+      }
+    }
+
+    #static-shell .skeleton {
+      background-color: #e5e7eb;
+      border-radius: 0.5rem;
+    }
+
+    /* Hide static shell, show React root */
+    #static-shell.hidden {
+      display: none;
+    }
+
+    #root:empty {
+      display: none;
+    }
+
+    @keyframes slideUp {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .animate-slideUp {
+      animation: slideUp 0.5s ease-out forwards;
+    }
+
+    .footer-telegram-link {
+      display: inline-flex;
+      align-items: center;
+      font-weight: 700;
+      color: #1d4ed8;
+      text-decoration: none;
+      border-bottom: 1px dashed rgba(29, 78, 216, 0.45);
+      transition: color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .footer-telegram-link:hover {
+      color: #1e40af;
+      border-bottom-color: rgba(30, 64, 175, 0.75);
+    }
+
+    /* ── Kesan Khas Lencana nRPH (Sama seperti SharedModuleMenu) ── */
+    .nrph-logo-badge {
+      position: relative;
+      overflow: hidden;
+      transition: transform .28s cubic-bezier(.34, 1.56, .64, 1), box-shadow .28s ease, filter .28s ease;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, .12), 0 2px 4px -2px rgba(0, 0, 0, .08);
+      will-change: transform, box-shadow;
+    }
+
+    .nrph-logo-badge::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      box-shadow: inset 0 1px 1px 0 rgba(255, 255, 255, .4), inset 0 -1px 1px 0 rgba(0, 0, 0, .2);
+      pointer-events: none;
+      z-index: 1;
+      transition: box-shadow .28s ease;
+    }
+
+    .nrph-logo-badge::after {
+      content: "";
+      position: absolute;
+      top: -60%;
+      left: -90%;
+      width: 60%;
+      height: 220%;
+      background: linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, .45) 50%, rgba(255, 255, 255, 0) 100%);
+      transform: rotate(25deg);
+      opacity: 0;
+      transition: transform .65s cubic-bezier(.2, .8, .2, 1), opacity .25s ease;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .nrph-logo-badge:hover,
+    .group:hover .nrph-logo-badge {
+      transform: translateY(-2px) scale(1.06);
+      box-shadow: 0 10px 22px -4px rgba(0, 0, 0, .28), 0 4px 8px -2px rgba(0, 0, 0, .14);
+      filter: brightness(1.08) saturate(1.06);
+    }
+
+    .nrph-logo-badge:hover::before,
+    .group:hover .nrph-logo-badge::before {
+      box-shadow: inset 0 1px 1.5px 0 rgba(255, 255, 255, .6), inset 0 -1px 1.5px 0 rgba(0, 0, 0, .25);
+    }
+
+    .nrph-logo-badge:hover::after,
+    .group:hover .nrph-logo-badge::after {
+      opacity: 1;
+      transform: rotate(25deg) translate(320%, -20%);
+    }
+
+    .nrph-logo-badge:active,
+    .group:active .nrph-logo-badge {
+      transform: translateY(0) scale(.96);
+      box-shadow: 0 2px 4px rgba(0, 0, 0, .18);
+      transition-duration: .1s;
+    }
+
+    .nrph-logo-badge span,
+    .nrph-logo-badge .logo-text {
+      position: relative;
+      z-index: 3;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, .35);
+      transition: letter-spacing .28s cubic-bezier(.34, 1.56, .64, 1), transform .28s ease;
+      display: inline-block;
+    }
+
+    .nrph-logo-badge:hover span,
+    .group:hover .nrph-logo-badge span,
+    .nrph-logo-badge:hover .logo-text,
+    .group:hover .nrph-logo-badge .logo-text {
+      letter-spacing: .12em;
+      transform: scale(1.03);
+    }
+
+    /* ── Kesan Khas Butang Buka Modul (Canggih & Moden) ── */
+    .btn-buka-modul {
+      position: relative;
+      overflow: hidden;
+      transition: transform .28s cubic-bezier(.34, 1.56, .64, 1), box-shadow .28s ease, filter .28s ease;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, .12), 0 2px 4px -2px rgba(0, 0, 0, .08);
+      will-change: transform, box-shadow;
+      isolation: isolate;
+    }
+
+    .btn-buka-modul::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      box-shadow: inset 0 1px 1px 0 rgba(255, 255, 255, .4), inset 0 -1px 1px 0 rgba(0, 0, 0, .2);
+      pointer-events: none;
+      z-index: 1;
+      transition: box-shadow .28s ease;
+    }
+
+    .btn-buka-modul::after {
+      content: "";
+      position: absolute;
+      top: -60%;
+      left: -90%;
+      width: 45%;
+      height: 220%;
+      background: linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, .45) 50%, rgba(255, 255, 255, 0) 100%);
+      transform: rotate(25deg);
+      opacity: 0;
+      transition: transform .65s cubic-bezier(.2, .8, .2, 1), opacity .25s ease;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .btn-buka-modul:hover {
+      transform: translateY(-2px) scale(1.02);
+      box-shadow: 0 10px 22px -4px rgba(0, 0, 0, .28), 0 4px 8px -2px rgba(0, 0, 0, .14);
+      filter: brightness(1.08) saturate(1.06);
+    }
+
+    .group:hover .btn-buka-modul {
+      box-shadow: 0 8px 18px -4px rgba(0, 0, 0, .22), 0 3px 6px -2px rgba(0, 0, 0, .1);
+    }
+
+    .btn-buka-modul:hover::before,
+    .group:hover .btn-buka-modul::before {
+      box-shadow: inset 0 1px 1.5px 0 rgba(255, 255, 255, .6), inset 0 -1px 1.5px 0 rgba(0, 0, 0, .25);
+    }
+
+    .btn-buka-modul:hover::after,
+    .group:hover .btn-buka-modul::after {
+      opacity: 1;
+      transform: rotate(25deg) translate(360%, -20%);
+    }
+
+    .btn-buka-modul:active {
+      transform: translateY(0) scale(.98);
+      box-shadow: 0 2px 4px rgba(0, 0, 0, .18);
+      transition-duration: .1s;
+    }
+
+    .btn-buka-modul span {
+      position: relative;
+      z-index: 3;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, .3);
+      transition: letter-spacing .28s cubic-bezier(.34, 1.56, .64, 1);
+    }
+
+    .btn-buka-modul:hover span {
+      letter-spacing: .03em;
+    }
+
+    .btn-buka-modul svg {
+      position: relative;
+      z-index: 3;
+      transition: transform .28s cubic-bezier(.34, 1.56, .64, 1);
+    }
+
+    .btn-buka-modul:hover svg,
+    .group:hover .btn-buka-modul svg {
+      transform: translateX(4px);
+    }
+
+    /* Profil Guru Pill (Tema Cerah & Tema Gelap Seragam) */
+    .user-profile-pill {
+      background-color: #f1f5f9;
+      border: 1px solid #e2e8f0;
+      color: #1e293b;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .user-profile-pill .profile-user-name {
+      color: #0f172a;
+      transition: color 0.2s ease;
+    }
+    .user-profile-pill .profile-user-role {
+      color: #64748b;
+      transition: color 0.2s ease;
+    }
+    .profile-avatar-box {
+      background-color: #ffffff;
+      border: 1.5px solid #cbd5e1;
+      color: #475569;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      cursor: pointer;
+    }
+    .profile-avatar-box:hover {
+      border-color: #6366f1 !important;
+      color: #4f46e5 !important;
+      background-color: #f5f3ff !important;
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.18), 0 2px 8px -2px rgba(99, 102, 241, 0.25) !important;
+      transform: scale(1.06);
+    }
+    .profile-avatar-box:active {
+      transform: scale(0.97);
+    }
+
+    body.theme-gelap .user-profile-pill,
+    [data-nizom-theme="gelap"] .user-profile-pill {
+      background-color: var(--color-surface-muted, #131d30) !important;
+      border-color: var(--color-border, #334155) !important;
+      color: var(--color-text-body, #cbd5e1) !important;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25) !important;
+    }
+    body.theme-gelap .user-profile-pill .profile-user-name,
+    [data-nizom-theme="gelap"] .user-profile-pill .profile-user-name {
+      color: var(--color-text-primary, #f8fafc) !important;
+    }
+    body.theme-gelap .user-profile-pill .profile-user-role,
+    [data-nizom-theme="gelap"] .user-profile-pill .profile-user-role {
+      color: var(--color-text-secondary, #94a3b8) !important;
+    }
+    body.theme-gelap .profile-avatar-box,
+    [data-nizom-theme="gelap"] .profile-avatar-box {
+      background-color: #0f172a !important;
+      border: 1.5px solid #475569 !important;
+      color: #94a3b8 !important;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35) !important;
+    }
+    body.theme-gelap .profile-avatar-box:hover,
+    [data-nizom-theme="gelap"] .profile-avatar-box:hover {
+      border-color: #818cf8 !important;
+      color: #a5b4fc !important;
+      background-color: #1e1b4b !important;
+      box-shadow: 0 0 0 3px rgba(129, 140, 248, 0.25), 0 2px 10px -2px rgba(0, 0, 0, 0.5) !important;
+      transform: scale(1.06);
+    }
+    body.theme-gelap .profile-avatar-box:active,
+    [data-nizom-theme="gelap"] .profile-avatar-box:active {
+      transform: scale(0.97);
+    }
+  </style>
+</head>
+
+<body class="page-index nizom-theme-scope">
+  <!-- Safe data injection via data attributes -->
+  <div id="app-config" data-app-url="<?= appUrl ?>" data-nama-sekolah="<?!= namaSekolah ?>" data-aras-kelas="<?= typeof arasKelas !== 'undefined' ? arasKelas : 'Tingkatan' ?>" data-active-sesi="<?= activeSesi ?>" data-sesi-semasa="<?= sesiSemasa ?>" style="display:none;">
+  </div>
+
+  <?!= include('SharedThemeRuntime'); ?>
+  <?!= include('SharedSessionSwitcher'); ?>
+  <?!= include('SharedSwal'); ?>
+
+  <!-- Static Shell - Instant Loading -->
+  <div id="static-shell">
+    <header class="header">
+      <div class="header-content">
+        <div class="logo-section">
+          <div class="logo nrph-logo-badge">
+            <span class="logo-text">nRPH</span>
+          </div>
+          <div class="brand">
+            <h1>nizom <span class="highlight">RPH</span></h1>
+            <p>
+              <?!= namaSekolah ?>
+            </p>
+          </div>
+        </div>
+        <div class="user-info">
+          <div class="user-details">
+            <p class="user-name">
+              <?= namaGuru ?>
+            </p>
+            <p class="user-role">
+              <?= jawatanGuru ?>
+            </p>
+          </div>
+          <div class="user-avatar">
+            <? if (idFoto && (idFoto.indexOf('https://') === 0 || idFoto.indexOf('data:image/') === 0)) { ?>
+            <img src="<?= idFoto ?>" alt="User">
+            <? } else { ?>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+              <circle cx="12" cy="7" r="4"></circle>
+            </svg>
+            <? } ?>
+          </div>
+        </div>
+      </div>
+    </header>
+    <main style="max-width: 1400px; margin: 2rem auto; padding: 0 1rem;">
+    </main>
+  </div>
+
+  <!-- React Root - Hidden Until Ready -->
+  <div id="root"></div>
+
+  <script>
+    // Swap static shell to React root when ready
+    (function () {
+      function showReactApp() {
+        const staticShell = document.getElementById('static-shell');
+        const reactRoot = document.getElementById('root');
+        if (reactRoot && reactRoot.children.length > 0) {
+          staticShell.classList.add('hidden');
+          reactRoot.style.display = 'block';
+        }
+      }
+
+      // Check if React has rendered
+      const observer = new MutationObserver(function (mutations) {
+        mutations.forEach(function (mutation) {
+          if (mutation.addedNodes.length > 0) {
+            showReactApp();
+            observer.disconnect();
+          }
+        });
+      });
+
+      const rootElement = document.getElementById('root');
+      if (rootElement) {
+        observer.observe(rootElement, { childList: true });
+      }
+
+      // Fallback: swap after 5 seconds if React hasn't loaded
+      setTimeout(function () {
+        if (rootElement && rootElement.children.length > 0) {
+          showReactApp();
+        }
+      }, 5000);
+    })();
+  </script>
+
+  <script type="module">
+    const { useReducer, useEffect } = React;
+    const html = htm.bind(React.createElement);
+
+    // Get safe config data from data attributes
+    const appConfig = document.getElementById('app-config');
+    let APP_URL_FROM_SERVER = appConfig ? appConfig.getAttribute('data-app-url') : '#';
+    const NAMA_SEKOLAH = appConfig ? appConfig.getAttribute('data-nama-sekolah') : '';
+    const ARAS_KELAS = (appConfig && appConfig.getAttribute('data-aras-kelas')) ? String(appConfig.getAttribute('data-aras-kelas')).trim() || 'Tingkatan' : 'Tingkatan';
+
+    // --- SWEETALERT2 LOADING & OVERLAY UTILITIES (Delegated to SharedSwal) ---
+    const SWAL_OVERLAY_Z_INDEX = window.SWAL_OVERLAY_Z_INDEX || 110000;
+    const formatSwalTitle = window.formatSwalTitle || ((t) => t);
+    const ensureSwalTitleSupport = window.ensureSwalTitleSupport || (() => {});
+    const fireOverlaySafeSwal = window.fireOverlaySafeSwal || ((opts) => Swal.fire(opts));
+    const showImmediateLoading = window.showImmediateLoading || (() => {});
+    const updateLoadingStage = window.updateLoadingStage || (() => {});
+    const closeLoadingDialog = window.closeLoadingDialog || (() => {});
+
+    const APP_URL = APP_URL_FROM_SERVER;
+    const INITIAL_ACTIVE_SESI = appConfig ? (appConfig.getAttribute('data-active-sesi') || '') : '';
+    const INITIAL_SESI_SEMASA = appConfig ? (appConfig.getAttribute('data-sesi-semasa') || '') : '';
+    let SERVER_ROUTE_SESI = INITIAL_ACTIVE_SESI;
+    try {
+      const rp = <?!= routeParams ?>;
+      if (rp && rp.sesi) SERVER_ROUTE_SESI = String(rp.sesi);
+    } catch (e) {}
+    const SESSION_UTILS = window.nRphSessionSwitcher || {};
+    const SessionSwitcher = SESSION_UTILS.SessionSwitcher || (() => null);
+    const SessionReadOnlyBanner = SESSION_UTILS.SessionReadOnlyBanner || (() => null);
+
+    function buildModuleHref(baseUrl, sesiVal) {
+      if (SESSION_UTILS.buildSesiUrl) {
+        return SESSION_UTILS.buildSesiUrl(baseUrl, {}, sesiVal);
+      }
+      const cleanSesi = String(sesiVal || '').trim();
+      if (!cleanSesi) return baseUrl;
+      return `${baseUrl}${baseUrl.indexOf('?') !== -1 ? '&' : '?'}sesi=${encodeURIComponent(cleanSesi)}`;
+    }
+
+    // IKON SVG
+    const IconCalendar = ({ size = 24, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><rect width="18" height="18" x="3" y="4" rx="2" ry="2" /><line x1="16" x2="16" y1="2" y2="6" /><line x1="8" x2="8" y1="2" y2="6" /><line x1="3" x2="21" y1="10" y2="10" /></svg>`;
+    const IconBook = ({ size = 24, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" /><path d="M6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" /></svg>`;
+    const IconArrowRight = ({ size = 24, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg>`;
+    const IconCheckCircle = ({ size = 24, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" /><polyline points="22 4 12 14.01 9 11.01" /></svg>`;
+    const IconUser = ({ size = 24, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>`;
+    const IconEye = ({ size = 24, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" /><circle cx="12" cy="12" r="3" /></svg>`;
+    const IconBriefcase = ({ size = 24, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><rect width="20" height="14" x="2" y="7" rx="2" ry="2" /><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" /></svg>`;
+    const IconArchive = ({ size = 24, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><rect width="20" height="5" x="2" y="3" rx="1" /><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8" /><path d="M10 12h4" /></svg>`;
+    const IconLayers = ({ size = 24, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><path d="m12 2 9 5-9 5-9-5 9-5z" /><path d="m3 12 9 5 9-5" /><path d="m3 17 9 5 9-5" /></svg>`;
+    const IconClipboardCheck = ({ size = 24, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><rect width="8" height="4" x="8" y="2" rx="1" ry="1" /><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" /><path d="m9 14 2 2 4-4" /></svg>`;
+
+    function ModuleCard({ title, desc, icon: Icon, colorClass, btnColor, href, delay }) {
+      const iconToneMap = {
+        'bg-purple-600': { bg: 'rgba(147, 51, 234, 0.14)', fg: '#7e22ce' },
+        'bg-lime-700': { bg: 'rgba(77, 124, 15, 0.14)', fg: '#4d7c0f' },
+        'bg-amber-600': { bg: 'rgba(217, 119, 6, 0.14)', fg: '#b45309' },
+        'bg-fuchsia-700': { bg: 'rgba(162, 28, 175, 0.14)', fg: '#a21caf' },
+        'bg-teal-700': { bg: 'rgba(15, 118, 110, 0.14)', fg: '#0f766e' },
+        'bg-orange-600': { bg: 'rgba(234, 88, 12, 0.14)', fg: '#c2410c' },
+        'bg-blue-800': { bg: 'rgba(30, 64, 175, 0.14)', fg: '#1e40af' },
+      };
+      const iconTone = iconToneMap[colorClass] || { bg: 'rgba(71, 85, 105, 0.14)', fg: '#334155' };
+
+      return html`
+        <div className=${`bg-white rounded-2xl shadow-sm hover:shadow-xl transition-all duration-300 border border-gray-100 overflow-hidden group animate-slideUp flex flex-col h-full`} style=${{ animationDelay: delay }}>
+          <div className=${`h-2 w-full ${colorClass}`}></div>
+          <div className="p-6 flex flex-col flex-1">
+            <div className="w-14 h-14 rounded-2xl flex items-center justify-center mb-4 group-hover:scale-110 transition-transform duration-300" style=${{ backgroundColor: iconTone.bg, color: iconTone.fg }}>
+              <${Icon} size=${28} className="text-current" />
+            </div>
+            <h3 className="text-xl font-bold text-gray-800 mb-2">${title}</h3>
+            <p className="text-sm text-gray-500 leading-relaxed mb-6 flex-1">${desc}</p>
+
+            <a href=${href} className=${`btn-buka-modul flex items-center justify-center gap-2 w-full py-3 rounded-xl font-bold text-sm text-white ${btnColor} cursor-pointer select-none`}>
+              <span>Buka Modul</span>
+              <${IconArrowRight} size=${16} />
+            </a>
+          </div>
+        </div>
+      `;
+    }
+
+    function StatWidget({ label, value, subtext, delay }) {
+      return html`
+        <div className="bg-white p-4 rounded-xl border border-gray-100 shadow-sm flex items-center justify-between animate-slideUp" style=${{ animationDelay: delay }}>
+          <div>
+            <p className="text-xs font-bold text-gray-400 uppercase tracking-wider">${label}</p>
+            <h4 className="text-2xl font-black text-gray-800 font-calibri">${value}</h4>
+            <p className="text-[10px] text-green-600 font-medium">${subtext}</p>
+          </div>
+          <div className="h-10 w-10 rounded-full bg-blue-50 flex items-center justify-center">
+            <${IconCheckCircle} size=${20} className="text-blue-600" />
+          </div>
+        </div>
+      `;
+    }
+
+    function TrendWidget({ trend, delay }) {
+      const isUp = trend && trend.direction === 'up';
+      const isDown = trend && trend.direction === 'down';
+      const toneClass = isUp ? 'text-green-600' : (isDown ? 'text-red-600' : 'text-gray-600');
+      const deltaText = !trend ? '0%' : (trend.deltaPct > 0 ? '+' + trend.deltaPct : String(trend.deltaPct)) + '%';
+      return html`
+        <div className="bg-white p-4 rounded-xl border border-gray-100 shadow-sm animate-slideUp" style=${{ animationDelay: delay }}>
+          <p className="text-xs font-bold text-gray-400 uppercase tracking-wider">Momentum Mingguan</p>
+          <h4 className=${`text-xl font-black font-calibri mt-1 ${toneClass}`}>${deltaText}</h4>
+          <p className="text-xs text-gray-700 font-semibold mt-1">${(trend && trend.title) || 'Data belum cukup'}</p>
+          <p className="text-[10px] text-gray-500 mt-1">${(trend && trend.subtext) || 'Trend akan dipaparkan selepas data terkumpul.'}</p>
+        </div>
+      `;
+    }
+
+    function ActionHintWidget({ actionHint, delay }) {
+      const sev = actionHint && actionHint.severity ? actionHint.severity : 'low';
+      const chipClass = sev === 'high' ? 'bg-red-50 text-red-700 border-red-200' : (sev === 'medium' ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-green-50 text-green-700 border-green-200');
+      return html`
+        <div className="bg-white p-4 rounded-xl border border-gray-100 shadow-sm animate-slideUp" style=${{ animationDelay: delay }}>
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs font-bold text-gray-400 uppercase tracking-wider">Cadangan Tindakan</p>
+            <span className=${`text-[10px] font-bold border px-2 py-0.5 rounded-full ${chipClass}`}>${sev.toUpperCase()}</span>
+          </div>
+          <h4 className="text-sm font-black text-gray-800 mt-2">${(actionHint && actionHint.primaryAction) || 'Tiada tindakan segera.'}</h4>
+          <p className="text-[10px] text-gray-500 mt-1">${(actionHint && actionHint.secondaryAction) || 'Sistem akan kemas kini cadangan secara automatik.'}</p>
+        </div>
+      `;
+    }
+
+    function AchievementWidget({ achievement, delay }) {
+      const progress = achievement && typeof achievement.progressPct === 'number' ? achievement.progressPct : 0;
+      return html`
+        <div className="bg-white p-4 rounded-xl border border-gray-100 shadow-sm animate-slideUp" style=${{ animationDelay: delay }}>
+          <p className="text-xs font-bold text-gray-400 uppercase tracking-wider">Pencapaian Semasa</p>
+          <h4 className="text-xl font-black text-gray-800 font-calibri mt-1">${(achievement && achievement.badge) || 'Pemula'}</h4>
+          <p className="text-[10px] text-gray-600 mt-1">Skor ${(achievement && achievement.total) || 0}/100 · Streak ${(achievement && achievement.streak) || 0} minggu</p>
+          <div className="mt-2 h-2 w-full bg-gray-100 rounded-full overflow-hidden">
+            <div className="h-2 bg-blue-600" style=${{ width: progress + '%' }}></div>
+          </div>
+          <p className="text-[10px] text-gray-500 mt-1">Menuju ${(achievement && achievement.nextBadge) || 'lencana seterusnya'} (${progress}%)</p>
+        </div>
+      `;
+    }
+
+    function Dashboard() {
+
+      const initialState = {
+        userData: null,
+        isLoading: true,
+        sesiSwitching: false,
+        displayPhotoUrl: '',
+        dashboardStats: null,
+        activeSesi: SERVER_ROUTE_SESI || INITIAL_ACTIVE_SESI || '',
+        sesiSemasa: INITIAL_SESI_SEMASA || '',
+        senaraiSesi: [],
+        sesiMetaMap: {},
+        tetapanSesi: {},
+        mingguTerkini: '',
+      };
+
+      function reducer(state, action) {
+        switch (action.type) {
+          case 'SET_USER_DATA': {
+            const u = action.payload || {};
+            const nextSesi = state.activeSesi || u.active_sesi || u.sesi_semasa || '';
+            if (nextSesi) window.__nRphActiveSesi = nextSesi;
+            return {
+              ...state,
+              userData: u,
+              activeSesi: nextSesi,
+              sesiSemasa: u.sesi_semasa || state.sesiSemasa || nextSesi,
+              senaraiSesi: Array.isArray(u.senarai_sesi) ? u.senarai_sesi : state.senaraiSesi,
+              sesiMetaMap: u.sesi_meta_map || state.sesiMetaMap,
+              tetapanSesi: u.tetapan_sesi || state.tetapanSesi,
+              mingguTerkini: u.minggu_terkini || state.mingguTerkini,
+            };
+          }
+          case 'SET_LOADING': return { ...state, isLoading: action.payload };
+          case 'SET_SESI_SWITCHING': return { ...state, sesiSwitching: action.payload };
+          case 'SET_SESSION_SWITCHED': {
+            const d = action.payload || {};
+            const nextSesi = d.sesi || state.activeSesi;
+            if (nextSesi) window.__nRphActiveSesi = nextSesi;
+            return {
+              ...state,
+              activeSesi: nextSesi,
+              sesiSemasa: d.sesiSemasa || state.sesiSemasa,
+              senaraiSesi: Array.isArray(d.senaraiSesi) && d.senaraiSesi.length > 0 ? d.senaraiSesi : state.senaraiSesi,
+              sesiMetaMap: d.sesiMetaMap || state.sesiMetaMap,
+              tetapanSesi: d.tetapanSesi || state.tetapanSesi,
+              mingguTerkini: d.mingguTerkini || '',
+              userData: state.userData ? {
+                ...state.userData,
+                active_sesi: nextSesi,
+                sesi_semasa: d.sesiSemasa || state.userData.sesi_semasa,
+                senarai_sesi: Array.isArray(d.senaraiSesi) && d.senaraiSesi.length > 0 ? d.senaraiSesi : state.userData.senarai_sesi,
+                sesi_meta_map: d.sesiMetaMap || state.userData.sesi_meta_map,
+                tetapan_sesi: d.tetapanSesi || state.userData.tetapan_sesi,
+                has_teacher_sheet: d.hasTeacherSheet !== undefined ? d.hasTeacherSheet : state.userData.has_teacher_sheet,
+                minggu_terkini: d.mingguTerkini || state.userData.minggu_terkini,
+              } : state.userData,
+            };
+          }
+          case 'SET_DISPLAY_PHOTO': return { ...state, displayPhotoUrl: action.payload };
+          case 'SET_DASHBOARD_STATS': return { ...state, dashboardStats: action.payload };
+          default: return state;
+        }
+      }
+
+      const [state, dispatch] = useReducer(reducer, initialState);
+      const { userData, isLoading, sesiSwitching, displayPhotoUrl, dashboardStats, activeSesi, sesiSemasa, senaraiSesi, sesiMetaMap, tetapanSesi, mingguTerkini } = state;
+      const isArchived = SESSION_UTILS.isSessionArchived
+        ? SESSION_UTILS.isSessionArchived(userData, activeSesi, tetapanSesi)
+        : String((sesiMetaMap[activeSesi] && sesiMetaMap[activeSesi].status_sesi) || (tetapanSesi && tetapanSesi.status_sesi) || 'aktif').toLowerCase() === 'arkib';
+
+      useEffect(() => {
+        if (!window.nRphTheme) {
+          return;
+        }
+
+        const runtimeTheme = String(document.documentElement.getAttribute('data-nizom-theme') || '').trim();
+        const hasRuntimeTheme = runtimeTheme.length > 0;
+        const storedTheme = window.nRphTheme.getStoredTheme ? window.nRphTheme.getStoredTheme() : 'cerah';
+        const serverTheme = userData && userData.tema_ui ? userData.tema_ui : '';
+        const targetTheme = hasRuntimeTheme ? runtimeTheme : (storedTheme || serverTheme || 'cerah');
+
+        window.nRphTheme.initTheme(targetTheme);
+      }, [userData && userData.tema_ui]);
+
+      const canDisplayPhoto = (url) => {
+        if (!url || typeof url !== 'string') {
+          return false;
+        }
+        return url.startsWith('https://') || url.startsWith('data:image/') || url.startsWith('blob:');
+      };
+
+      // --- FETCH USER DATA (FIX BLANK SCREEN) ---
+      useEffect(() => {
+        showImmediateLoading({
+          title: '<span style="font-size: 0.75em; font-weight: 500; opacity: 0.85; display: block; line-height: 1.25;">Memulakan</span><span style="font-size: 1.05em; font-weight: 700; display: block; margin-top: 4px;">nizom RPH...</span>',
+          html: 'Mengesahkan akaun dan sesi pengguna...',
+          timeoutMs: 35000,
+          onTimeout: () => {
+            dispatch({ type: 'SET_LOADING', payload: false });
+          }
+        });
+
+        // Panggilan Server GAS sebenar
+        const initialReqSesi = SERVER_ROUTE_SESI || INITIAL_ACTIVE_SESI || '';
+        google.script.run
+          .withSuccessHandler((user) => {
+            if (user && user.authorized) {
+              dispatch({ type: 'SET_USER_DATA', payload: user });
+              const resolvedSesi = initialReqSesi || user.active_sesi || user.sesi_semasa || '';
+
+              updateLoadingStage(
+                'Memuatkan Papan Pemuka...',
+                'Mengambil statistik dan metrik pematuhan RPH...'
+              );
+
+              // Muat statistik papan pemuka selepas user data berjaya
+              google.script.run
+                .withSuccessHandler((stats) => {
+                  if (stats && stats.success) {
+                    dispatch({ type: 'SET_DASHBOARD_STATS', payload: stats });
+                  }
+                  closeLoadingDialog();
+                  dispatch({ type: 'SET_LOADING', payload: false });
+                })
+                .withFailureHandler(() => {
+                  closeLoadingDialog();
+                  dispatch({ type: 'SET_LOADING', payload: false });
+                })
+                .apiGetDashboardStats(resolvedSesi);
+            } else {
+              closeLoadingDialog();
+              fireOverlaySafeSwal({
+                title: 'Akses Ditolak',
+                text: 'Emel anda tidak didaftarkan.',
+                icon: 'error'
+              });
+              dispatch({ type: 'SET_LOADING', payload: false });
+            }
+          })
+          .withFailureHandler((err) => {
+            console.error(err);
+            closeLoadingDialog();
+            fireOverlaySafeSwal({
+              title: 'Ralat',
+              text: 'Gagal menghubungi pelayan.',
+              icon: 'error'
+            });
+            dispatch({ type: 'SET_LOADING', payload: false });
+          })
+          .apiGetUserInfo(initialReqSesi);
+      }, []);
+
+      const handleSwitchSession = (targetSesi) => {
+        if (!targetSesi || targetSesi === activeSesi || sesiSwitching) return;
+        dispatch({ type: 'SET_SESI_SWITCHING', payload: true });
+
+        google.script.run
+          .withSuccessHandler((res) => {
+            if (!res || !res.success) {
+              dispatch({ type: 'SET_SESI_SWITCHING', payload: false });
+              fireOverlaySafeSwal({
+                title: 'Pertukaran Sesi Gagal',
+                text: (res && res.message) || 'Tidak dapat menukar sesi.',
+                icon: 'warning',
+              });
+              return;
+            }
+            dispatch({ type: 'SET_SESSION_SWITCHED', payload: res });
+            if (SESSION_UTILS.syncSessionTimingGlobals) {
+              SESSION_UTILS.syncSessionTimingGlobals(res.sesi, res.timingMeta);
+            }
+            if (SESSION_UTILS.updateUrlSesi) {
+              SESSION_UTILS.updateUrlSesi('index', res.sesi);
+            }
+            google.script.run
+              .withSuccessHandler((stats) => {
+                if (stats && stats.success) {
+                  dispatch({ type: 'SET_DASHBOARD_STATS', payload: stats });
+                } else {
+                  dispatch({ type: 'SET_DASHBOARD_STATS', payload: null });
+                }
+                dispatch({ type: 'SET_SESI_SWITCHING', payload: false });
+              })
+              .withFailureHandler(() => {
+                dispatch({ type: 'SET_SESI_SWITCHING', payload: false });
+              })
+              .apiGetDashboardStats(res.sesi);
+          })
+          .withFailureHandler((err) => {
+            dispatch({ type: 'SET_SESI_SWITCHING', payload: false });
+            fireOverlaySafeSwal({
+              title: 'Ralat Sesi',
+              text: (err && err.message) || 'Gagal menukar sesi.',
+              icon: 'error',
+            });
+          })
+          .apiSwitchSession(targetSesi, 'index');
+      };
+
+      useEffect(() => {
+        const photoRef = userData && userData.id_foto ? String(userData.id_foto) : '';
+
+        if (!photoRef) {
+          dispatch({ type: 'SET_DISPLAY_PHOTO', payload: '' });
+          return;
+        }
+
+        if (canDisplayPhoto(photoRef)) {
+          dispatch({ type: 'SET_DISPLAY_PHOTO', payload: photoRef });
+          return;
+        }
+
+        if (!window.google || !window.google.script) {
+          dispatch({ type: 'SET_DISPLAY_PHOTO', payload: '' });
+          return;
+        }
+
+        google.script.run
+          .withSuccessHandler((res) => {
+            if (res && res.success && res.dataUrl) {
+              dispatch({ type: 'SET_DISPLAY_PHOTO', payload: res.dataUrl });
+            } else {
+              dispatch({ type: 'SET_DISPLAY_PHOTO', payload: '' });
+            }
+          })
+          .withFailureHandler(() => {
+            dispatch({ type: 'SET_DISPLAY_PHOTO', payload: '' });
+          })
+          .apiGetProfilePhotoDataUrl(photoRef);
+      }, [userData && userData.id_foto]);
+
+      const currentWeekNumber = React.useMemo(() => {
+        if (mingguTerkini) return mingguTerkini;
+        if (userData && userData.minggu_terkini) return userData.minggu_terkini;
+        return 1;
+      }, [mingguTerkini, userData]);
+
+      const urlJadual = buildModuleHref(`${APP_URL}?page=jadual`, activeSesi);
+      const urlEntri = buildModuleHref(`${APP_URL}?page=entri`, activeSesi);
+      const urlPentaksiran = buildModuleHref(`${APP_URL}?page=pentaksiran`, activeSesi);
+      const urlPanitia = buildModuleHref(`${APP_URL}?page=panitia`, activeSesi);
+      const urlRekod = buildModuleHref(`${APP_URL}?page=rekod`, activeSesi);
+      const urlPantau = buildModuleHref(`${APP_URL}?page=pantau`, activeSesi);
+      const urlProfil = buildModuleHref(`${APP_URL}?page=profil`, activeSesi);
+      const urlUrusnizom = buildModuleHref(`${APP_URL}?page=urusnizom`, activeSesi);
+      const urlHome = buildModuleHref(APP_URL, activeSesi);
+
+      // 1. Check Access Denied ONLY after loading is finished
+      if (!isLoading && (!userData || !userData.authorized)) {
+        return html`<div className="h-screen flex items-center justify-center text-red-500 font-bold">Akses Ditolak. Sila hubungi pentadbir.</div>`;
+      }
+
+      // 2. Main UI Render (Render scaffold even if loading)
+      return html`
+        <div className=${`min-h-screen flex flex-col relative ${isLoading ? 'cursor-wait' : ''}`}>
+          ${isLoading && html`
+            <div className="absolute inset-0 bg-white/60 z-[9999] flex flex-col items-center justify-center backdrop-blur-[1px]">
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mb-3"></div>
+              <span className="text-sm font-semibold text-blue-600 animate-pulse">Memuatkan Papan Pemuka...</span>
+            </div>
+          `}
+          <header className="bg-white border-b border-gray-200 sticky top-0 z-50">
+            <div className="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-3">
+                <div
+                  onClick=${() => window.top.location.href = urlHome}
+                  className="w-12 h-9 bg-gradient-to-br from-yellow-500 via-orange-800 to-amber-600 nrph-logo-badge rounded-lg flex items-center justify-center cursor-pointer select-none">
+                  <span className="text-white font-black text-xs tracking-wider">nRPH</span>
+                </div>
+                <div>
+                  <h1 className="text-lg font-black tracking-tight text-gray-800 leading-none">nizom <span
+                    className="text-amber-800">RPH</span></h1>
+                  <p className="text-[10px] text-gray-500 font-medium">${NAMA_SEKOLAH}</p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0">
+                <${SessionSwitcher}
+                  activeSesi=${activeSesi}
+                  sesiSemasa=${sesiSemasa}
+                  senaraiSesi=${senaraiSesi}
+                  sesiMetaMap=${sesiMetaMap}
+                  loading=${sesiSwitching}
+                  onSelectSession=${handleSwitchSession}
+                />
+
+                <div
+                  className="user-profile-pill flex items-center gap-2.5 pl-2 sm:pl-3 p-1 rounded-xl select-none">
+                  <div className="text-right hidden sm:block">
+                    <p className="profile-user-name text-xs font-bold leading-none">${userData?.nama_guru || '...'}</p>
+                    <p className="profile-user-role text-[10px] font-medium leading-none mt-0.5">${userData?.jawatan || 'Guru Mata Pelajaran'}</p>
+                  </div>
+                  <div
+                    title="Buka Profil Guru"
+                    onClick=${() => window.top.location.href = urlProfil}
+                    className="profile-avatar-box h-9 w-9 rounded-full flex items-center justify-center overflow-hidden flex-shrink-0 cursor-pointer">
+                    ${displayPhotoUrl ? html`
+                      <img src=${displayPhotoUrl} alt="User" className="w-full h-full object-cover" />
+                    ` : html`
+                      <${IconUser} size=${18} />
+                    `}
+                  </div>
+                </div>
+              </div>
+
+            </div>
+            <${SessionReadOnlyBanner}
+              activeSesi=${activeSesi}
+              isArchived=${isArchived}
+              sesiSemasa=${sesiSemasa}
+              onSwitchToCurrent=${handleSwitchSession}
+            />
+          </header>
+
+          <main className="flex-1 max-w-5xl mx-auto px-4 py-8 w-full">
+            <div className="mb-10 text-center sm:text-left sm:flex sm:items-end sm:justify-between animate-slideUp">
+              <div>
+                <h2 className="text-3xl sm:text-4xl font-black text-gray-900 mb-2 font-calibri">
+                  ${userData?.sapaan || 'Salam'}, ${userData?.panggilan || 'Cikgu'}.
+                </h2>
+                <p className="text-gray-500 text-sm sm:text-base max-w-lg">
+                  Selamat datang ke papan pemuka <span className="text-md font-black tracking-tight text-gray-800">nizom <span
+                    className="text-amber-800">RPH</span></span>.<br />Pilih modul di bawah untuk memulakan tugas hari ini.
+                </p>
+              </div>
+              <div className="hidden sm:block mt-4 sm:mt-0">
+                <span className="bg-blue-50 text-blue-700 px-3 py-1 rounded-full text-xs font-bold border border-blue-100">
+                  Sesi ${activeSesi || sesiSemasa || '-'} · Minggu Persekolahan: ${currentWeekNumber}
+                </span>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-10">
+              <${ModuleCard} title="Tetapan Jadual Waktu" desc="Konfigurasi struktur jadual, masa, mata pelajaran dan kelas. Asas penjanaan RPH." icon=${IconCalendar} colorClass="bg-purple-600" btnColor="bg-gradient-to-br from-purple-600 to-indigo-600" href=${urlJadual} delay="0.1s" />
+              <${ModuleCard} title="Penulisan RPH" desc="Tulis RPH dengan bantuan Gemini AI dan fitur gabung, terjemah, salin juga seret & lepas yang pantas." icon=${IconBook} colorClass="bg-lime-700" btnColor="bg-gradient-to-br from-lime-600 to-emerald-700" href=${urlEntri} delay="0.2s" />
+              ${userData?.aktif && html`
+                <${ModuleCard} title="Pentaksiran Bilik Darjah" desc="Rekod, semak dan urus Tahap Penguasaan (TP1–TP6) murid bagi setiap Standard Prestasi secara berstruktur." icon=${IconClipboardCheck} colorClass="bg-amber-600" btnColor="bg-gradient-to-br from-amber-500 to-yellow-600" href=${urlPentaksiran} delay="0.22s" />
+              `}
+              ${userData?.aktif && html`
+                <${ModuleCard} title="Panitia Mata Pelajaran" desc=${`Urus mata pelajaran, ${ARAS_KELAS.toLowerCase()}, bahasa RPH dan Perkara RPH secara berpusat.`} icon=${IconLayers} colorClass="bg-teal-700" btnColor="bg-gradient-to-br from-teal-600 to-cyan-700" href=${urlPanitia} delay="0.25s" />
+              `}
+              <${ModuleCard} title="Rekod RPH" desc="Pusat Arkib RPH peribadi. Lihat, hantar, muat turun, dan emel RPH yang telah disediakan." icon=${IconArchive} colorClass="bg-fuchsia-700" btnColor="bg-gradient-to-br from-fuchsia-700 to-purple-900" href=${urlRekod} delay="0.3s" />
+
+              ${(userData?.canViewPantau || userData?.ia_pengesah_rph || userData?.ia_pentadbir_sekolah || userData?.ia_pengurus_nizom || userData?.ia_pelawat) && html`
+                <${ModuleCard} title="Pemantauan RPH" desc="Semak status penghantaran, sahkan RPH guru dan lihat statistik mingguan." icon=${IconEye} colorClass="bg-orange-600" btnColor="bg-gradient-to-br from-orange-600 to-red-700" href=${urlPantau} delay="0.35s" />
+              `}
+              ${userData?.ia_pengurus_nizom && html`
+                <${ModuleCard} title="Pengurusan aplikasi" desc="Uruskan pendaftaran guru, infrastruktur folder dan akses sistem, serta tetapan ciri Kecerdasan Buatan." icon=${IconBriefcase} colorClass="bg-blue-800" btnColor="bg-gradient-to-br from-slate-700 to-blue-700" href=${urlUrusnizom} delay="0.45s" />
+              `}
+            </div>
+
+            <h3 className="text-sm font-bold text-gray-400 uppercase tracking-widest mb-4 animate-slideUp" style=${{ animationDelay: '0.4s' }}>Statistik Pantas</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+${(() => {
+          // Stat 1: RPH Selesai (personal)
+          const p = dashboardStats && dashboardStats.personal;
+          const stat1Val = p ? String(p.rphCompleted) + (p.rphExpected > 0 ? '/' + p.rphExpected : '') : '—';
+          const stat1Sub = p ? 'Pematuhan: ' + p.completionRate + '%' : 'Sedang memuatkan...';
+
+          // Stat 2: Skor & Lencana (personal)
+          const score = p && p.score ? p.score : null;
+          const stat2Val = score ? String(score.total) + '/100' : '—';
+          const stat2Sub = score ? '🏅 ' + score.badge + ' · Streak ' + (p.streak || 0) + ' minggu' : 'Sedang memuatkan...';
+
+          // Stat 3: Sekolah (peranan istimewa/pelawat) atau Pengesahan (guru biasa)
+          const canSeeSchool = userData && (userData.canViewPantau || userData.ia_pengesah_rph || userData.ia_pentadbir_sekolah || userData.ia_pengurus_nizom || userData.ia_pelawat);
+          const sch = dashboardStats && dashboardStats.school;
+          const stat3Val = canSeeSchool ? (sch ? String(sch.submittedCount) + '/' + sch.totalTeachers : '—') : (p ? String(p.verified) : '—');
+          const stat3Sub = canSeeSchool ? (sch ? Math.round(sch.submissionRate * 100) + '% Kadar Pematuhan Sekolah' : 'Sedang memuatkan...') : (p ? 'Disahkan minggu ini' : 'Sedang memuatkan...');
+          const stat3Label = canSeeSchool ? 'Guru Menghantar' : 'RPH Disahkan';
+
+          const trend = dashboardStats && dashboardStats.trendSummary;
+          const actionHint = dashboardStats && dashboardStats.actionHint;
+          const achievement = dashboardStats && dashboardStats.achievementCard;
+
+          return html`
+                  <${StatWidget} label="RPH Selesai" value=${stat1Val} subtext=${stat1Sub} delay="0.5s" />
+                  <${StatWidget} label="Skor Pematuhan" value=${stat2Val} subtext=${stat2Sub} delay="0.6s" />
+                  <${StatWidget} label=${stat3Label} value=${stat3Val} subtext=${stat3Sub} delay="0.7s" />
+
+              <${TrendWidget} trend=${trend} delay="0.8s" />
+              <${ActionHintWidget} actionHint=${actionHint} delay="0.9s" />
+              <${AchievementWidget} achievement=${achievement} delay="1.0s" />
+                `;
+        })()}
+            </div>
+          </main>
+
+          <footer className="bg-white border-t border-gray-200 py-2 mt-auto">
+            <div className="max-w-5xl mx-auto px-4 flex flex-col sm:flex-row items-center gap-2 text-center sm:text-left leading-snug">
+              <p className="m-0">
+                <span className="block text-xs text-gray-600 font-medium">© 2025-2026 SolusiBestariGuru (<a href="https://t.me/solusibestariguru" target="_blank" className="footer-telegram-link">t.me/solusibestariguru</a>)</span>
+                <span className="block text-xs text-gray-500 font-semibold mt-1">Aplikasi nizom RPH ini percuma untuk semua sekolah di Malaysia.</span>
+                <span className="block text-[10px] text-gray-400 mt-1">Dibangunkan oleh Ustaz Zaimuddin Hassan (Guru Bahasa Arab, SMK Padang Pak Amat, Pasir Puteh, Kelantan)</span>
+              </p>
+            </div>
+          </footer>
+        </div>
+      `;
+    }
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(html`<${Dashboard} />`);
+  </script>
+</body>
+
+</html>

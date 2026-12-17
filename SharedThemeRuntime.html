@@ -1,0 +1,177 @@
+<script type="text/plain" id="nizom-theme-css-cerah">
+<?!= include('Tema_Cerah') ?>
+</script>
+<script type="text/plain" id="nizom-theme-css-gelap">
+<?!= include('Tema_Gelap') ?>
+</script>
+
+<script>
+  (function (global) {
+    var STORAGE_KEY = 'nRPH-tema-ui';
+    var STYLE_ID = 'nizom-theme-style';
+    var ALLOWED_THEMES = ['cerah', 'gelap'];
+    var serverPersistTimer = null;
+
+    function normalizeThemeName(themeName) {
+      var raw = String(themeName || '').trim().toLowerCase();
+      return raw === 'gelap' ? 'gelap' : 'cerah';
+    }
+
+    function getThemeCss(themeName) {
+      var normalized = normalizeThemeName(themeName);
+      var node = document.getElementById('nizom-theme-css-' + normalized);
+      if (!node || !node.textContent) {
+        return '';
+      }
+      return node.textContent;
+    }
+
+    function ensureThemeStyleElement() {
+      var styleNode = document.getElementById(STYLE_ID);
+      if (styleNode) {
+        if (styleNode.parentNode !== document.head) {
+          document.head.appendChild(styleNode);
+        }
+        return styleNode;
+      }
+
+      styleNode = document.createElement('style');
+      styleNode.id = STYLE_ID;
+      document.head.appendChild(styleNode);
+      return styleNode;
+    }
+
+    function markThemeOnDocument(themeName) {
+      var normalized = normalizeThemeName(themeName);
+      var root = document.documentElement;
+      var body = document.body;
+
+      root.setAttribute('data-nizom-theme', normalized);
+      if (body) {
+        body.classList.remove('theme-cerah', 'theme-gelap');
+        body.classList.add('theme-' + normalized);
+      }
+      return normalized;
+    }
+
+    function applyTheme(themeName, options) {
+      var normalized = normalizeThemeName(themeName);
+      var opts = options || {};
+      var cssText = getThemeCss(normalized) || getThemeCss('cerah');
+      var styleNode = ensureThemeStyleElement();
+
+      if (!cssText) {
+        return 'cerah';
+      }
+
+      var hoverOverrides = '\n/* Hover Overrides — Pastikan kelas hover/group-hover bertukar warna putih tanpa disekat oleh utility !important tema */\n' +
+        'body.nizom-theme-scope [class*="hover:text-white"]:hover, ' +
+        'body.nizom-theme-scope [class*="hover:text-white"]:hover *, ' +
+        'body.nizom-theme-scope [class*="group-hover:text-white"]:hover, ' +
+        'body.nizom-theme-scope .group:hover [class*="group-hover:text-white"], ' +
+        'body.nizom-theme-scope .group:hover [class*="group-hover:text-white"] *, ' +
+        'body.nizom-theme-scope .btn-panitia-update:hover, ' +
+        'body.nizom-theme-scope button.btn-panitia-update:hover { color: #ffffff !important; }\n';
+
+      styleNode.textContent = cssText + hoverOverrides;
+      // Keep theme style at the end of <head> so overrides win against deferred style injections.
+      if (styleNode.parentNode === document.head) {
+        document.head.appendChild(styleNode);
+      }
+      markThemeOnDocument(normalized);
+
+      if (opts.persistLocal !== false) {
+        try {
+          localStorage.setItem(STORAGE_KEY, normalized);
+        } catch (storageError) {
+          // Ignore localStorage errors in restrictive environments.
+        }
+      }
+
+      global.__nizomActiveTheme = normalized;
+      if (global.dispatchEvent && typeof global.CustomEvent === 'function') {
+        global.dispatchEvent(
+          new CustomEvent('nizom-theme-changed', {
+            detail: { theme: normalized },
+          }),
+        );
+      }
+      return normalized;
+    }
+
+    function getStoredTheme() {
+      try {
+        return normalizeThemeName(localStorage.getItem(STORAGE_KEY));
+      } catch (storageError) {
+        return 'cerah';
+      }
+    }
+
+    /** Toggle pantas antara cerah ↔ gelap */
+    function toggleTheme(userData) {
+      var current = normalizeThemeName(global.__nizomActiveTheme || getStoredTheme());
+      var next = current === 'cerah' ? 'gelap' : 'cerah';
+      applyTheme(next, { persistLocal: true });
+      if (userData) {
+        persistThemeToServer(next, userData);
+      }
+      return next;
+    }
+
+    function persistThemeToServer(themeName, userData) {
+      if (!userData || !window.google || !window.google.script || !window.google.script.run) {
+        return;
+      }
+
+      if (serverPersistTimer) {
+        clearTimeout(serverPersistTimer);
+      }
+
+      serverPersistTimer = setTimeout(function () {
+        var payload = {
+          panggilan: userData.panggilan || '',
+          jawatan: userData.jawatan || '',
+          sapaan: userData.sapaan || '',
+          id_foto: userData.id_foto || '',
+          tema_ui: normalizeThemeName(themeName),
+        };
+
+        try {
+          window.google.script.run
+            .withFailureHandler(function () { })
+            .apiSimpanProfil(JSON.stringify(payload));
+        } catch (e) {
+          // No-op on persistence failure; local state remains applied.
+        }
+      }, 250);
+    }
+
+    function initTheme(preferredTheme) {
+      var normalized = normalizeThemeName(preferredTheme || getStoredTheme());
+      return applyTheme(normalized, { persistLocal: true });
+    }
+
+    initTheme();
+
+    // Re-apply once deferred scripts/styles settle (Tailwind CDN injects styles after initial parse).
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', function () {
+        initTheme(getStoredTheme());
+      });
+    } else {
+      setTimeout(function () {
+        initTheme(getStoredTheme());
+      }, 0);
+    }
+
+    global.nRphTheme = {
+      ALLOWED_THEMES: ALLOWED_THEMES.slice(),
+      normalizeThemeName: normalizeThemeName,
+      getStoredTheme: getStoredTheme,
+      applyTheme: applyTheme,
+      initTheme: initTheme,
+      toggleTheme: toggleTheme,
+      persistThemeToServer: persistThemeToServer,
+    };
+  })(window);
+</script>

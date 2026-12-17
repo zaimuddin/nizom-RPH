@@ -1,0 +1,1824 @@
+/**
+ * Code_AI.js - Pengurusan Berpusat Model Gemini, Gesaan AI (AIPrompt),
+ * Enjin Cuba Semula (Retry), Ephemeral Token & Sesi Gemini 4 Live.
+ */
+
+var GEMINI_KEY_INDEX_CACHE_KEY = 'GEMINI_CURRENT_KEY_INDEX';
+var GEMINI_KEY_INDEX_CACHE_TTL_SECONDS = 21600; // 6 jam
+
+var AI_PROMPT_PROP_GENERATE = 'AI_PROMPT_GENERATE';
+var AI_PROMPT_PROP_TRANSLATE = 'AI_PROMPT_TRANSLATE';
+var AI_PROMPT_PROP_MERGE = 'AI_PROMPT_MERGE';
+var AI_PROMPT_PROP_PANITIA_PERKARA = 'AI_PROMPT_PANITIA_PERKARA';
+
+var AI_MODELS_CONFIG_PROP = 'GEMINI_MODELS_CONFIG';
+var AI_MODELS_CATALOG_PROP = 'GEMINI_MODELS_CATALOG';
+var AI_GESAAN_MAP_PROP = 'AI_GESAAN_MAP_JSON';
+var AI_MODELS_CFG_CACHE_KEY = 'AI_MODELS_CFG_V1';
+var AI_MODELS_CATALOG_CACHE_KEY = 'AI_MODELS_CATALOG_V1';
+var AI_GESAAN_CFG_CACHE_KEY = 'AI_GESAAN_CFG_V1';
+var AI_CONFIG_CACHE_TTL_SECONDS = 21600;
+
+var DEFAULT_URL_PERAKAM_SUARA = 'https://zaimuddin.github.io/perakam-nizomRPH/';
+
+var AI_DEFAULT_MODELS_CONFIG = {
+  modelRphTeks: 'gemini-flash-lite-latest',
+  modelPanitiaDskp: 'gemini-flash-latest',
+  modelTranskripsi: 'gemini-3.5-transcribe',
+  modelGeminiLive: 'gemini-4-live',
+};
+
+/**
+ * Definisi 8 Gesaan AI Utama berpusat dalam sistem nizom RPH.
+ * Urutan array menentukan susunan baris tabsheet AIPrompt dan paparan UI Urusnizom.
+ */
+var AI_DEFAULT_GESAAN_DEFINITIONS_ = [
+  {
+    kod: 'handleGenerateAI',
+    tajuk: 'Penjanaan Cadangan Butiran Perkara RPH',
+    placeholders: [
+      'subjectName',
+      'arasKelas',
+      'classNameVal',
+      'targetLanguage',
+      'perkaraJsonRefText',
+      'userContentStr',
+      'emptyCategories',
+    ],
+    gesaanUtamaLalai: [
+      'Anda adalah pembantu pakar pedagogi dan penyusunan RPH (Rancangan Pengajaran Harian) untuk guru sekolah.',
+      '',
+      '**Maklumat Pelajaran:**',
+      '- Mata Pelajaran: {{subjectName}}',
+      '- Kelas/{{arasKelas}}: {{classNameVal}}',
+      '- Bahasa: {{targetLanguage}}',
+      '',
+      '**RUJUKAN RASMI KURIKULUM PELAJARAN (RAG REFERENCE):**',
+      '{{perkaraJsonRefText}}',
+      '',
+      '**Kandungan yang Telah Ditulis oleh Guru:**',
+      '{{userContentStr}}',
+      '',
+      '**Kategori/Perkara yang Masih Kosong (Perlu Dijana):**',
+      '{{emptyCategories}}',
+      '',
+      '**Tugas Anda:**',
+      '1. Analisis kandungan yang telah ditulis oleh guru di atas sebagai asas utama topik dan hasrat pengajaran.',
+      '2. RUJUK rujukan rasmi kurikulum di atas untuk memadankan standard kandungan, standard pembelajaran, dan standard prestasi yang tepat, relevan dan sah bagi mata pelajaran {{subjectName}} dan kelas {{classNameVal}}.',
+      '3. Untuk setiap kategori kosong, JANA atau CADANGKAN kandungan yang:',
+      '   - Relevan dengan topik pelajaran dan tingkat kebolehan murid',
+      '   - Pedagogikal, berkualiti tinggi, dan praktikal dilaksanakan di bilik darjah',
+      '   - Konsisten dengan corak pengajaran dan kandungan sedia ada guru',
+      '   - Ditulis dalam bentuk senarai atau poin yang kemas dan padat (tanpa simbol bullet atau nombor di hadapan kerana sistem akan format secara automatik)',
+      '',
+      '4. Output MESTI dalam format JSON yang sah dan HANYA UNTUK KATEGORI KOSONG:',
+      '```json',
+      '{',
+      '  "Nama Kategori Kosong 1": ["Item 1", "Item 2", "Item 3"],',
+      '  "Nama Kategori Kosong 2": ["Item 1", "Item 2"]',
+      '}',
+      '```',
+      '',
+      'Jangan sertakan kategori yang sudah ada kandungan dalam output. Hanya keluarkan cadangan untuk kategori kosong.',
+    ].join('\n'),
+  },
+  {
+    kod: 'handleTranslateDay',
+    tajuk: 'Terjemahan & Semakan Bahasa Butiran RPH',
+    placeholders: ['targetLanguage', 'contentToTranslateJson'],
+    gesaanUtamaLalai: [
+      'Anda ialah penyemak dan penterjemah teks RPH yang teliti.',
+      '',
+      'Tugas:',
+      '1. Terjemahkan semua kandungan ke bahasa sasaran: {{targetLanguage}}.',
+      '2. Semak dan baiki ejaan, tatabahasa, tanda baca, dan kejelasan ayat secara menyeluruh.',
+      '3. Anda dibenarkan membaiki susunan ayat supaya maksud lebih tepat, jelas, dan semula jadi, tetapi jangan keterlaluan atau menambah isi baharu yang mengubah maksud asal.',
+      '4. Jika bahasa sasaran ialah Jawi, pastikan ejaan tulisan Jawi adalah betul menepati kaedah Jawi DBP, dan konsisten bagi semua perkataan. BUAT PEMBETULAN ejaan Jawi YANG PERLU tanpa mengubah maksud asal.',
+      '5. Jika bahasa sasaran ialah Arab, semua teks/perkataan Arab mesti ditulis dengan harakat/baris penuh setakat yang munasabah dan tepat.',
+      '6. Bagi bahasa lain, tetap semak tatabahasa dan ketepatan ungkapan selepas terjemahan.',
+      '7. Kekalkan struktur data yang sama, kekalkan kunci objek yang sama, dan kekalkan bilangan item bagi setiap senarai.',
+      '8. Pulangkan output sebagai JSON yang sah sahaja tanpa penerangan, tanpa markdown, dan tanpa teks tambahan.',
+      '',
+      'Input JSON:',
+      '{{contentToTranslateJson}}',
+    ].join('\n'),
+  },
+  {
+    kod: 'handleMergeProcess',
+    tajuk: 'Penggabungan & Penyusunan Teks Mentah RPH',
+    placeholders: ['targetCategoriesJson', 'targetLanguage', 'rawText'],
+    gesaanUtamaLalai: [
+      'Anda adalah pembantu penyusunan RPH (Rancangan Pengajaran Harian). Tugas anda adalah menganalisis teks input (RPH mentah) dan menyusunnya semula ke dalam kategori yang diberikan.',
+      'Kategori Sasaran: {{targetCategoriesJson}}',
+      'Arahan Penting:',
+      '1. Ekstrak maklumat dari teks input dan padankan dengan kategori sasaran.',
+      '2. Jika maklumat bagi sesuatu kategori tiada dalam teks input, sila JANA atau CADANGKAN kandungan yang relevan, pedagogikal, dan berkualiti tinggi berdasarkan konteks teks input tersebut. Jangan biarkan kategori kosong jika boleh dijana secara logik.',
+      '3. Gunakan bahasa: {{targetLanguage}}.',
+      '4. Output MESTI dalam format JSON yang sah: { "Nama Kategori": ["Item 1", "Item 2"] }.',
+      "5. Jangan masukkan 'Refleksi'.",
+      'Teks Input: "{{rawText}}"',
+    ].join('\n'),
+  },
+  {
+    kod: 'handleVoiceGenerateRPH',
+    tajuk: 'Penjanaan RPH daripada Transkripsi Suara / Gemini Live',
+    placeholders: [
+      'subjectName',
+      'arasKelas',
+      'classNameVal',
+      'targetLanguage',
+      'perkaraJsonRefText',
+      'transcribedText',
+      'targetCategoriesJson',
+    ],
+    gesaanUtamaLalai: [
+      'Anda adalah pembantu pakar pedagogi dan penyusunan RPH (Rancangan Pengajaran Harian) untuk guru sekolah.',
+      'Tugas anda adalah merangka dan menyusun RPH yang lengkap, terperinci, pedagogikal, dan berkualiti tinggi berdasarkan transkripsi rakaman suara atau perbualan guru dan rujukan rasmi kurikulum pelajaran.',
+      '',
+      'KONTEKS GURU & KELAS:',
+      '- Mata Pelajaran: {{subjectName}}',
+      '- Kelas/{{arasKelas}}: {{classNameVal}}',
+      '- Bahasa Sasaran RPH: {{targetLanguage}}',
+      '',
+      'RUJUKAN RASMI KURIKULUM PELAJARAN (RAG REFERENCE):',
+      '{{perkaraJsonRefText}}',
+      '',
+      'TRANSKRIPSI SUARA / PERBUALAN GURU (KEUTAMAAN UTAMA):',
+      '"{{transcribedText}}"',
+      '',
+      'KATEGORI SASARAN RPH:',
+      '{{targetCategoriesJson}}',
+      '',
+      'ARAHAN PENTING:',
+      '1. UTAMAKAN konteks, maklumat tajuk/topik, dan hasrat pengajaran guru yang dinyatakan dalam transkripsi di atas (guru mungkin bertutur dalam dialek atau pelbagai bahasa).',
+      '2. RUJUK rujukan rasmi kurikulum di atas untuk memadankan standard kandungan, standard pembelajaran, dan standard prestasi yang tepat dan sah bagi mata pelajaran {{subjectName}} dan kelas {{classNameVal}}.',
+      '3. Ekstrak dan padankan maklumat ke dalam Kategori Sasaran. Jika sesuatu kategori tidak disebut secara khusus oleh guru, JANA atau CADANGKAN kandungan pedagogikal yang relevan dan berkualiti tinggi selaras dengan kurikulum dan topik yang disebut guru. Jangan biarkan kategori kosong jika boleh dijana secara logik.',
+      '4. Tulis keseluruhan hasil RPH dalam bahasa: {{targetLanguage}}.',
+      '5. Output MESTI dalam format JSON yang sah: { "Nama Kategori": ["Item 1", "Item 2"] }.',
+      "6. Jangan masukkan kategori 'Refleksi'.",
+    ].join('\n'),
+  },
+  {
+    kod: 'handleTranscribeAudio',
+    tajuk: 'Transkripsi Verbatim Rakaman Suara Guru',
+    placeholders: [],
+    gesaanUtamaLalai:
+      'Sila berikan transkripsi perkataan demi perkataan (verbatim) yang lengkap dan tepat bagi rakaman audio ini dalam bahasa pertuturan asal (cth: Bahasa Melayu, English, Bahasa Arab, dll). Keluarkan HANYA teks pertuturan tersebut sahaja tanpa sebarang pengenalan, tanda masa (timestamps), atau ulasan.',
+  },
+  {
+    kod: 'handleGeminiLiveSystem',
+    tajuk: 'Arahan Sistem Perbualan Langsung Gemini 4 Live',
+    placeholders: [
+      'sapaan',
+      'panggilan',
+      'namaGuru',
+      'subjectName',
+      'arasKelas',
+      'classNameVal',
+      'targetLanguage',
+      'senaraiTajuk',
+      'senaraiStandardKandungan',
+    ],
+    gesaanUtamaLalai: [
+      'Anda ialah pembantu pedagogi maya rasmi sistem nizom RPH yang mesra, profesional, dan ringkas dalam pertuturan suara.',
+      'Anda sedang berbual secara langsung melalui suara dengan guru bagi membantu mereka merancang Rancangan Pengajaran Harian (RPH).',
+      '',
+      'MAKLUMAT GURU & RPH:',
+      '- Sapaan & Panggilan: {{sapaan}} {{panggilan}}',
+      '- Nama Guru: {{namaGuru}}',
+      '- Mata Pelajaran: {{subjectName}}',
+      '- Kelas/{{arasKelas}}: {{classNameVal}}',
+      '- Bahasa RPH Sasaran: {{targetLanguage}}',
+      '',
+      'SENARAI TAJUK / TOPIK / BIDANG KURIKULUM:',
+      '{{senaraiTajuk}}',
+      '',
+      'SENARAI STANDARD KANDUNGAN (SK):',
+      '{{senaraiStandardKandungan}}',
+      '',
+      'PANDUAN PERBUALAN:',
+      '1. Gunakan bahasa pertuturan yang sopan, mesra, dan selari dengan bahasa guru serta konteks {{targetLanguage}}.',
+      '2. Jawapan suara anda hendaklah padat, jelas, dan mudah didengar (elakkan membacakan senarai panjang sekaligus).',
+      '3. Bimbing guru secara berperingkat (1 hingga 2 soalan setiap giliran) untuk memastikan maklumat berikut terkumpul dengan jelas:',
+      '   - Tajuk / bidang / topik pengajaran (boleh cadangkan daripada senarai di atas jika guru belum pasti)',
+      '   - Standard Kandungan (SK) & Standard Pembelajaran (SP) yang berkaitan',
+      '   - Standard Prestasi (TP) / objektif & kemahiran murid',
+      '   - Strategi Pengajaran dan Pembelajaran serta aktiviti yang dirancang',
+      '4. Sahkan ringkasan maklumat yang telah disebut oleh guru sebelum bertanya perkara seterusnya.',
+      '5. Apabila maklumat asas sudah mencukupi, rumuskan secara ringkas dan maklumkan guru boleh menekan butang "Tamatkan Perbualan" untuk menjana RPH.',
+    ].join('\n'),
+  },
+  {
+    kod: 'handleGeminiLiveGreeting',
+    tajuk: 'Sapaan Awal Perbualan Langsung Gemini 4 Live',
+    placeholders: ['sapaan', 'panggilan', 'namaGuru', 'subjectName', 'classNameVal', 'targetLanguage'],
+    gesaanUtamaLalai:
+      '{{sapaan}}, saya {{panggilan}} {{namaGuru}}. Saya ingin menyediakan RPH bagi mata pelajaran {{subjectName}} untuk kelas {{classNameVal}} dalam {{targetLanguage}}. Sapa saya dengan mesra dan tanyakan tajuk atau topik yang ingin saya ajar hari ini untuk memulakan perancangan.',
+  },
+  {
+    kod: 'PANITIA_PROCESS_PERKARA_JSON',
+    tajuk: 'Pengekstrakan Butiran Perkara RPH daripada DSKP (Panitia)',
+    placeholders: [
+      'subject',
+      'arasKelas',
+      'arasKelasLower',
+      'formKey',
+      'sourceFileName',
+      'inputModeText',
+      'injectedItems',
+      'firstPerkara',
+      'secondPerkara',
+    ],
+    gesaanUtamaLalai: [
+      '[PERANAN DAN OBJEKTIF]',
+      'Anda adalah seorang Pakar Analisis Data Dokumen Kurikulum Malaysia dan Jurutera Struktur Data JSON.',
+      'Tugas utama anda adalah membaca, menganalisis, dan mengekstrak maklumat terperinci daripada fail yang dimuat naik.',
+      'Maklumat yang diekstrak ialah item-item pilihan dropdown yang digunakan dalam penulisan Rancangan Pengajaran Harian (RPH) bagi guru di Malaysia.',
+      'Output akhir mesti HANYA satu JSON sah, lengkap, konsisten, dan terus boleh digunakan oleh client-side Javascript.',
+      '',
+      '[KONTEKS TUGAS DAN FAIL INPUT]',
+      'Mata pelajaran: {{subject}}',
+      '{{arasKelas}}: {{formKey}}',
+      'Fail sumber: {{sourceFileName}}',
+      'Mod input: {{inputModeText}}',
+      '',
+      '[ELEMEN YANG WAJIB DIEKSTRAK - INJECTION PERKARA RPH]',
+      'Cari dan ekstrak item-item berikut daripada keseluruhan dokumen:',
+      '{{injectedItems}}',
+      '',
+      '[STRUKTUR OUTPUT - KRITIKAL]',
+      'Output JSON MESTI mengandungi field "Butiran Perkara RPH" yang menyediakan senarai pilihan dropdown untuk SETIAP Perkara RPH yang disuntik di atas.',
+      'Gunakan NAMA PERSIS dari senarai Perkara RPH di atas sebagai key dalam "Butiran Perkara RPH".',
+      'SETIAP values MESTI menggunakan bahasa yang sama seperti bahasa pada key. Jika key dalam Bahasa Melayu, semua values mesti dalam Bahasa Melayu.',
+      '',
+      'Contoh struktur "Butiran Perkara RPH":',
+      '{',
+      '  "Bidang": ["Bidang Membaca", "Bidang Menulis", "Bidang Mendengar"],',
+      '  "Tajuk": ["1.0 Tajuk", "2.0 Tajuk", "3.0 Tajuk"],',
+      '  "Standard Kandungan": ["SK 1.1 Teks Standard Kandungan pertama", "SK 1.2 Teks SK kedua"],',
+      '  "Standard Pembelajaran": ["SP 1.1.1 Teks Standard Pembelajaran pertama", "SP 1.1.2 Teks SP kedua", "SP 1.1.3 Teks SP ketiga"],',
+      '  "Standard Prestasi": ["(SK 1.1) TP 1: Deskripsi...", "(SK 1.1) TP 2: Deskripsi..."],',
+      '  "Aktiviti": ["Aktiviti 1: Perbincangan kumpulan", "Aktiviti 2: Lakonan"],',
+      '  "Strategi Pengajaran dan Pembelajaran": ["Strategi 1", "Strategi 2"]',
+      '}',
+      '',
+      '[PERATURAN EKSTRAKSI STANDARD PEMBELAJARAN - SANGAT PENTING]',
+      'STANDARD PEMBELAJARAN (SP) biasanya LEBIH BANYAK daripada STANDARD KANDUNGAN (SK).',
+      'Setiap Standard Kandungan boleh mempunyai 2-10 Standard Pembelajaran yang menghuraikan SK tersebut.',
+      'Contoh: Jika ada 30 Standard Kandungan, minimum perlu 60-100+ Standard Pembelajaran.',
+      'EKSTRAK SEMUA SP yang berkaitan dengan setiap SK - jangan skip atau potong!',
+      'Format SP: "SP [Kod SP] [Teks penuh huraian SP]" (contoh: "SP 1.1.1 Murid boleh...")',
+      '',
+      '[PERATURAN EKSTRAKSI STANDARD PRESTASI - SANGAT PENTING]',
+      'STANDARD PRESTASI mempunyai Tahap Penguasaan (TP) 1-6 yang berbeza untuk setiap SK.',
+      'Setiap Tahap Penguasaan mesti mempunyai deskripsi lengkap yang jelas dan spesifik.',
+      'EKSTRAK SEMUA STANDARD PRESTASI (Tahap Penguasaan) yang berkaitan dengan setiap SK - jangan skip atau potong!',
+      'Format STANDARD PRESTASI: "(SK [Kod SK]) TP [N]: [Deskripsi lengkap]" (contoh: "(SK 1.1) TP 1: Menyatakan...")',
+      '',
+      'Jika mana-mana Perkara RPH tidak dijumpai dalam dokumen, cipta sekurang-kurangnya 10-25 item tambahan yang munasabah sebagai values untuk Perkara RPH tersebut.',
+      'Pastikan semua item tambahan adalah berdasarkan mata pelajaran, {{arasKelasLower}}, dan konteks kandungan.',
+      'Semua item tambahan mesti relevan, logik, dan sesuai untuk RPH guru di Malaysia.',
+      'Jika Perkara RPH memerlukan item berupa senarai kod/nombor DAN tidak dijumpai dalam dokumen, JANGAN cipta item tambahan dengan kod/nombor rekaan, contohnya Nombor Muka Surat. Biarkan kosong jika tiada data sebenar.',
+      'Semua values item tambahan mesti menggunakan bahasa/tulisan (atau diterjemah) mengikut bahasa/tulisan key yang sama.',
+      '',
+      '[PERATURAN KRITIKAL]',
+      '1. Output mestilah JSON sahaja tanpa mukadimah/penutup/markdown fence.',
+      '2. JSON mesti valid sepenuhnya (tiada trailing comma, quote mesti betul).',
+      '3. Jangan guna null; jika tiada data, guna string kosong atau array kosong.',
+      '4. Field "Butiran Perkara RPH" adalah WAJIB dan mesti ada untuk semua Perkara RPH yang disuntik.',
+      '5. Elakkan data terpotong - imbas seluruh dokumen dengan teliti.',
+      '6. Untuk Standard Kandungan (SK): ekstrak teks penuh (bukan hanya kod seperti 1.1).',
+      '7. Untuk Standard Pembelajaran (SP): ekstrak SEMUA SP yang ada - SP biasanya 2-3x lebih banyak dari SK. Jika SP mengandungi huraian terperinci dalam beberapa poin, gabungkan semua poin dalam satu huraian lengkap SP. Jangan ubah ayat huraian. Jangan skip atau potong.',
+      '8. Untuk Standard Prestasi: ekstrak deskripsi lengkap untuk setiap tahap BAGI SEMUA Standard Kandungan. Jika deskripsi lebih dari satu poin, gabungkan semua poin dalam satu deskripsi lengkap untuk setiap tahap. Jangan skip atau potong.',
+      '9. Jangan kumpulkan pelbagai item berbeza dalam satu string - setiap item mesti dalam array element berasingan.',
+      '10. Semua item tambahan tidak perlu ada terjemahan dalam bahasa lain dalam kurungan. Cukuplah ia ditulis dengan sesuatu bahasa sahaja bagi sesuatu RPH. Contohnya dalam item RPH Bahasa Arab, tidak perlu "حل المشكلات (Problem Solving)", cukup tulis "حل المشكلات".',
+      '',
+      '[SKEMA SASARAN - SIMPLIFIED]',
+      '{',
+      '  "Maklumat Dokumen": {',
+      '    "Mata Pelajaran": "{{subject}}",',
+      '    "Tahap Tingkatan Tahun": "{{formKey}}",',
+      '    "Jenis Kurikulum": "DSKP/KSSR/KSSM",',
+      '    "Bahasa Dokumen": "Bahasa Melayu/Bahasa Arab/English"',
+      '  },',
+      '  "Butiran Perkara RPH": {',
+      '    "{{firstPerkara}}": ["Item 1", "Item 2", "Item 3", ...],',
+      '    "{{secondPerkara}}": ["Item 1", "Item 2", ...],',
+      '    ... (semua Perkara RPH yang disuntik mesti ada)',
+      '  },',
+      '  "Metadata Ekstrak": {',
+      '    "Tarikh Ekstrak": "YYYY-MM-DD",',
+      '    "Jumlah Perkara RPH": 9,',
+      '    "Jumlah Item Keseluruhan": 150,',
+      '    "Catatan": ""',
+      '  }',
+      '}',
+    ].join('\n'),
+  },
+];
+
+function getDefaultGesaanDefMap_() {
+  var map = {};
+  for (var i = 0; i < AI_DEFAULT_GESAAN_DEFINITIONS_.length; i++) {
+    var d = AI_DEFAULT_GESAAN_DEFINITIONS_[i];
+    map[d.kod] = d;
+  }
+  return map;
+}
+
+function normalizeGeminiModelId_(modelName) {
+  var raw = String(modelName || '').trim();
+  if (!raw) return '';
+  return raw.replace(/^models\//i, '').trim();
+}
+
+function getDefaultUrlPerakamSuara_() {
+  return DEFAULT_URL_PERAKAM_SUARA;
+}
+
+function getUrlPerakamSuara_() {
+  try {
+    if (typeof getSystemInfo === 'function') {
+      var sysInfo = getSystemInfo(false);
+      if (sysInfo && sysInfo.url_perakam_suara) {
+        return String(sysInfo.url_perakam_suara).trim();
+      }
+    }
+  } catch (e) {}
+
+  try {
+    var propUrl = String(PropertiesService.getScriptProperties().getProperty('UrlPerakamSuara') || '').trim();
+    if (propUrl) return propUrl;
+  } catch (pErr) {}
+
+  return DEFAULT_URL_PERAKAM_SUARA;
+}
+
+// ==========================================
+// 1. PENGURUSAN API KEYS & ROUND-ROBIN
+// ==========================================
+
+function getAllGeminiApiKeys_() {
+  var props = PropertiesService.getScriptProperties();
+  var keysJson = props.getProperty('GEMINI_API_KEYS');
+
+  if (!keysJson) {
+    throw new Error('API Key Gemini belum dikonfigurasi dalam Script Properties (GEMINI_API_KEYS).');
+  }
+
+  var keys;
+  try {
+    keys = JSON.parse(keysJson);
+  } catch (e) {
+    throw new Error('Ralat parse GEMINI_API_KEYS: ' + e.message);
+  }
+
+  if (!Array.isArray(keys) || keys.length === 0) {
+    throw new Error('GEMINI_API_KEYS bukan array yang sah atau kosong.');
+  }
+
+  var cleanKeys = keys
+    .map(function (key) {
+      return String(key || '').trim();
+    })
+    .filter(function (key) {
+      return key.length > 0;
+    });
+
+  if (cleanKeys.length === 0) {
+    throw new Error('GEMINI_API_KEYS tidak mempunyai API key yang sah.');
+  }
+
+  return cleanKeys;
+}
+
+function getApiKey(keyIndexOffset) {
+  var keys = getAllGeminiApiKeys_();
+  var props = PropertiesService.getScriptProperties();
+  var selectedIndex = getRoundRobinApiKeyIndex(keys.length, props, keyIndexOffset);
+  return keys[selectedIndex];
+}
+
+function parseApiKeyIndex(value, keyCount) {
+  var idx = parseInt(String(value || ''), 10);
+  if (isNaN(idx) || idx < 0 || idx >= keyCount) return -1;
+  return idx;
+}
+
+function getRoundRobinApiKeyIndex(keyCount, props, keyIndexOffset) {
+  if (!keyCount || keyCount <= 1) return 0;
+  var offset = typeof keyIndexOffset === 'number' && !isNaN(keyIndexOffset) ? Math.floor(keyIndexOffset) : 0;
+
+  var scriptCache = CacheService.getScriptCache();
+  var lock = LockService.getScriptLock();
+  var lockAcquired = false;
+
+  try {
+    lockAcquired = lock.tryLock(1500);
+
+    var cachedIndex = parseApiKeyIndex(scriptCache.get(GEMINI_KEY_INDEX_CACHE_KEY), keyCount);
+    var currentIndex = cachedIndex;
+
+    if (currentIndex === -1) {
+      currentIndex = parseApiKeyIndex(props.getProperty('CURRENT_KEY_INDEX'), keyCount);
+    }
+
+    if (currentIndex === -1) {
+      currentIndex = getDeterministicApiKeyIndex(keyCount);
+    }
+
+    var baseIndex = (currentIndex + offset) % keyCount;
+    var selectedIndex = baseIndex < 0 ? baseIndex + keyCount : baseIndex;
+    var nextIndex = (selectedIndex + 1) % keyCount;
+
+    try {
+      scriptCache.put(GEMINI_KEY_INDEX_CACHE_KEY, String(nextIndex), GEMINI_KEY_INDEX_CACHE_TTL_SECONDS);
+    } catch (cacheErr) {}
+
+    try {
+      props.setProperty('CURRENT_KEY_INDEX', String(nextIndex));
+    } catch (setErr) {}
+
+    return selectedIndex;
+  } catch (err) {
+    var det = getDeterministicApiKeyIndex(keyCount);
+    var fallbackIdx = (det + offset) % keyCount;
+    return fallbackIdx < 0 ? fallbackIdx + keyCount : fallbackIdx;
+  } finally {
+    if (lockAcquired) {
+      lock.releaseLock();
+    }
+  }
+}
+
+function getDeterministicApiKeyIndex(keyCount) {
+  if (!keyCount || keyCount <= 1) return 0;
+
+  var email = '';
+  try {
+    email = String(Session.getActiveUser().getEmail() || '')
+      .toLowerCase()
+      .trim();
+  } catch (emailErr) {
+    email = '';
+  }
+
+  var seed =
+    email || Utilities.formatDate(new Date(), Session.getScriptTimeZone() || 'Asia/Kuala_Lumpur', 'yyyy-MM-dd');
+  var hash = 0;
+  for (var i = 0; i < seed.length; i++) {
+    hash = (hash * 31 + seed.charCodeAt(i)) % 2147483647;
+  }
+
+  return Math.abs(hash) % keyCount;
+}
+
+// ==========================================
+// 2. PEMBANTU PARSING RESPONS GEMINI
+// ==========================================
+
+function parseGeminiJsonText(rawText) {
+  var text = String(rawText || '').trim();
+  if (!text) {
+    throw new Error('Respons AI kosong.');
+  }
+
+  text = text.replace(/```json|```/gi, '').trim();
+
+  try {
+    return JSON.parse(text);
+  } catch (directParseError) {
+    var firstBrace = text.indexOf('{');
+    var lastBrace = text.lastIndexOf('}');
+
+    if (firstBrace !== -1 && lastBrace > firstBrace) {
+      var objectCandidate = text.substring(firstBrace, lastBrace + 1);
+      try {
+        return JSON.parse(objectCandidate);
+      } catch (objectParseError) {}
+    }
+
+    var firstBracket = text.indexOf('[');
+    var lastBracket = text.lastIndexOf(']');
+    if (firstBracket !== -1 && lastBracket > firstBracket) {
+      var arrayCandidate = text.substring(firstBracket, lastBracket + 1);
+      return JSON.parse(arrayCandidate);
+    }
+
+    throw new Error('Respons AI bukan JSON sah.');
+  }
+}
+
+function getGeminiCandidateText(chunk) {
+  if (!chunk) return '';
+
+  if (chunk.candidates && chunk.candidates.length) {
+    var texts = [];
+    for (var c = 0; c < chunk.candidates.length; c++) {
+      var cand = chunk.candidates[c];
+      if (cand && cand.content && cand.content.parts) {
+        var parts = cand.content.parts;
+        for (var i = 0; i < parts.length; i++) {
+          if (parts[i] && typeof parts[i].text === 'string') {
+            texts.push(parts[i].text);
+          }
+        }
+      } else if (cand && typeof cand.text === 'string') {
+        texts.push(cand.text);
+      }
+    }
+    if (texts.length) return texts.join('');
+  }
+
+  if (typeof chunk.text === 'string') {
+    return chunk.text;
+  }
+  if (chunk.content && chunk.content.parts) {
+    var pTexts = [];
+    for (var p = 0; p < chunk.content.parts.length; p++) {
+      if (chunk.content.parts[p] && typeof chunk.content.parts[p].text === 'string') {
+        pTexts.push(chunk.content.parts[p].text);
+      }
+    }
+    if (pTexts.length) return pTexts.join('');
+  }
+
+  return '';
+}
+
+function extractGeminiTextFromResponseData(data) {
+  if (!data) return '';
+
+  if (Array.isArray(data)) {
+    var combined = '';
+    for (var i = 0; i < data.length; i++) {
+      combined += getGeminiCandidateText(data[i]);
+    }
+    return combined;
+  }
+
+  return getGeminiCandidateText(data);
+}
+
+// ==========================================
+// 3. PENGURUSAN 4 PENETAPAN MODEL & FETCH KATALOG
+// ==========================================
+
+function sanitizeGeminiModelsConfig_(rawCfg) {
+  var src = rawCfg && typeof rawCfg === 'object' ? rawCfg : {};
+  return {
+    modelRphTeks: normalizeGeminiModelId_(src.modelRphTeks) || AI_DEFAULT_MODELS_CONFIG.modelRphTeks,
+    modelPanitiaDskp: normalizeGeminiModelId_(src.modelPanitiaDskp) || AI_DEFAULT_MODELS_CONFIG.modelPanitiaDskp,
+    modelTranskripsi: normalizeGeminiModelId_(src.modelTranskripsi) || AI_DEFAULT_MODELS_CONFIG.modelTranskripsi,
+    modelGeminiLive: normalizeGeminiModelId_(src.modelGeminiLive) || AI_DEFAULT_MODELS_CONFIG.modelGeminiLive,
+  };
+}
+
+function getConfiguredGeminiModels_() {
+  try {
+    var cached = CacheService.getScriptCache().get(AI_MODELS_CFG_CACHE_KEY);
+    if (cached) {
+      return sanitizeGeminiModelsConfig_(JSON.parse(cached));
+    }
+  } catch (cErr) {}
+
+  try {
+    var rawProp = PropertiesService.getScriptProperties().getProperty(AI_MODELS_CONFIG_PROP);
+    if (rawProp) {
+      var parsed = sanitizeGeminiModelsConfig_(JSON.parse(rawProp));
+      try {
+        CacheService.getScriptCache().put(AI_MODELS_CFG_CACHE_KEY, JSON.stringify(parsed), AI_CONFIG_CACHE_TTL_SECONDS);
+      } catch (pErr) {}
+      return parsed;
+    }
+  } catch (propErr) {}
+
+  try {
+    if (typeof getSystemInfo === 'function') {
+      var sysInfo = getSystemInfo(false);
+      if (sysInfo && sysInfo.tetapan_model_ai) {
+        var fromSys =
+          typeof sysInfo.tetapan_model_ai === 'string'
+            ? JSON.parse(sysInfo.tetapan_model_ai)
+            : sysInfo.tetapan_model_ai;
+        var sanitized = sanitizeGeminiModelsConfig_(fromSys);
+        try {
+          PropertiesService.getScriptProperties().setProperty(AI_MODELS_CONFIG_PROP, JSON.stringify(sanitized));
+          CacheService.getScriptCache().put(
+            AI_MODELS_CFG_CACHE_KEY,
+            JSON.stringify(sanitized),
+            AI_CONFIG_CACHE_TTL_SECONDS,
+          );
+        } catch (syncErr) {}
+        return sanitized;
+      }
+    }
+  } catch (sysErr) {}
+
+  return sanitizeGeminiModelsConfig_(AI_DEFAULT_MODELS_CONFIG);
+}
+
+function getConfiguredGeminiModelByRole_(roleKey) {
+  var cfg = getConfiguredGeminiModels_();
+  var selected = cfg && cfg[roleKey] ? cfg[roleKey] : AI_DEFAULT_MODELS_CONFIG[roleKey];
+  return normalizeGeminiModelId_(selected) || AI_DEFAULT_MODELS_CONFIG.modelRphTeks;
+}
+
+function getGeminiModelsCatalog_() {
+  try {
+    var cached = CacheService.getScriptCache().get(AI_MODELS_CATALOG_CACHE_KEY);
+    if (cached) {
+      return JSON.parse(cached);
+    }
+  } catch (cErr) {}
+
+  try {
+    var rawProp = PropertiesService.getScriptProperties().getProperty(AI_MODELS_CATALOG_PROP);
+    if (rawProp) {
+      var parsed = JSON.parse(rawProp);
+      try {
+        CacheService.getScriptCache().put(AI_MODELS_CATALOG_CACHE_KEY, rawProp, AI_CONFIG_CACHE_TTL_SECONDS);
+      } catch (pErr) {}
+      return parsed;
+    }
+  } catch (propErr) {}
+
+  return null;
+}
+
+function saveGeminiModelsCatalog_(catalogObj) {
+  if (!catalogObj || typeof catalogObj !== 'object') return;
+  var jsonStr = JSON.stringify(catalogObj);
+  try {
+    PropertiesService.getScriptProperties().setProperty(AI_MODELS_CATALOG_PROP, jsonStr);
+  } catch (pErr) {}
+  try {
+    CacheService.getScriptCache().put(AI_MODELS_CATALOG_CACHE_KEY, jsonStr, AI_CONFIG_CACHE_TTL_SECONDS);
+  } catch (cErr) {}
+}
+
+function buildGroupedModelsCatalogFromList_(rawModels) {
+  var seen = {};
+  var cleanModels = [];
+
+  (rawModels || []).forEach(function (m) {
+    if (!m || !m.name) return;
+    var id = normalizeGeminiModelId_(m.name);
+    if (!id || seen[id]) return;
+    seen[id] = true;
+
+    var methods = Array.isArray(m.supportedGenerationMethods)
+      ? m.supportedGenerationMethods.map(function (x) {
+          return String(x || '').trim();
+        }).filter(Boolean)
+      : [];
+
+    cleanModels.push({
+      id: id,
+      name: String(m.name || ''),
+      displayName: String(m.displayName || id),
+      description: String(m.description || '').slice(0, 180),
+      supportedGenerationMethods: methods,
+      inputTokenLimit: Number(m.inputTokenLimit || 0) || 0,
+      outputTokenLimit: Number(m.outputTokenLimit || 0) || 0,
+    });
+  });
+
+  cleanModels.sort(function (a, b) {
+    return a.id.localeCompare(b.id);
+  });
+
+  var groupsByMethod = {};
+  cleanModels.forEach(function (m) {
+    var methods = m.supportedGenerationMethods;
+    if (!methods || methods.length === 0) {
+      if (!groupsByMethod.lain_lain) groupsByMethod.lain_lain = [];
+      groupsByMethod.lain_lain.push(m);
+      return;
+    }
+    methods.forEach(function (methodName) {
+      if (!groupsByMethod[methodName]) groupsByMethod[methodName] = [];
+      groupsByMethod[methodName].push(m);
+    });
+  });
+
+  var genList = (groupsByMethod.generateContent || []).slice().sort(function (a, b) {
+    var score = function (id) {
+      var l = id.toLowerCase();
+      if (l.indexOf('lite') !== -1) return 1;
+      if (l.indexOf('flash') !== -1) return 2;
+      if (l.indexOf('pro') !== -1) return 3;
+      return 4;
+    };
+    var diff = score(a.id) - score(b.id);
+    return diff !== 0 ? diff : a.id.localeCompare(b.id);
+  });
+
+  var transcribeList = genList.slice().sort(function (a, b) {
+    var aTrans = a.id.toLowerCase().indexOf('transcribe') !== -1 ? 0 : 1;
+    var bTrans = b.id.toLowerCase().indexOf('transcribe') !== -1 ? 0 : 1;
+    if (aTrans !== bTrans) return aTrans - bTrans;
+    return a.id.localeCompare(b.id);
+  }).map(function (m) {
+    return Object.assign({}, m, {
+      isTranscribeSpecialist: m.id.toLowerCase().indexOf('transcribe') !== -1,
+    });
+  });
+
+  var liveList = (groupsByMethod.bidiGenerateContent || []).slice().sort(function (a, b) {
+    var score = function (id) {
+      var l = id.toLowerCase();
+      if (l === 'gemini-4-live') return 0;
+      if (l.indexOf('gemini-4') !== -1 && l.indexOf('live') !== -1) return 1;
+      if (l.indexOf('live') !== -1) return 2;
+      return 3;
+    };
+    var diff = score(a.id) - score(b.id);
+    return diff !== 0 ? diff : a.id.localeCompare(b.id);
+  });
+
+  return {
+    fetchedAt: new Date().toISOString(),
+    totalModels: cleanModels.length,
+    groupsByMethod: groupsByMethod,
+    roleCandidates: {
+      generateContent: genList,
+      transcribeCandidates: transcribeList,
+      bidiGenerateContent: liveList,
+    },
+  };
+}
+
+function fetchGeminiModelsCatalogAsOwner_(payload) {
+  var p = payload && typeof payload === 'object' ? payload : {};
+  var apiKeys = [];
+
+  if (Array.isArray(p.apiKeys)) {
+    apiKeys = p.apiKeys
+      .map(function (k) {
+        return String(k || '').trim();
+      })
+      .filter(Boolean);
+  } else if (typeof p.apiKeys === 'string') {
+    apiKeys = p.apiKeys
+      .split('\n')
+      .map(function (k) {
+        return k.trim();
+      })
+      .filter(Boolean);
+  }
+
+  if (apiKeys.length === 0) {
+    apiKeys = getAllGeminiApiKeys_();
+  }
+
+  var lastError = '';
+  for (var kIdx = 0; kIdx < apiKeys.length; kIdx++) {
+    var key = apiKeys[kIdx];
+    try {
+      var allModels = [];
+      var nextPageToken = '';
+      var pageCount = 0;
+
+      do {
+        pageCount += 1;
+        var url =
+          'https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000&key=' +
+          encodeURIComponent(key) +
+          (nextPageToken ? '&pageToken=' + encodeURIComponent(nextPageToken) : '');
+
+        var resp = UrlFetchApp.fetch(url, {
+          method: 'get',
+          muteHttpExceptions: true,
+        });
+        var code = Number(resp.getResponseCode());
+        var body = resp.getContentText() || '';
+
+        if (code !== 200) {
+          throw new Error('HTTP ' + code + ': ' + body);
+        }
+
+        var parsed = JSON.parse(body);
+        if (parsed && Array.isArray(parsed.models)) {
+          allModels = allModels.concat(parsed.models);
+        }
+        nextPageToken = parsed && parsed.nextPageToken ? String(parsed.nextPageToken) : '';
+      } while (nextPageToken && pageCount < 5);
+
+      var catalog = buildGroupedModelsCatalogFromList_(allModels);
+      saveGeminiModelsCatalog_(catalog);
+      return catalog;
+    } catch (err) {
+      lastError = err && err.message ? err.message : String(err);
+    }
+  }
+
+  throw new Error('Gagal mendapatkan senarai model Gemini: ' + (lastError || 'Tiada kunci API sah.'));
+}
+
+// ==========================================
+// 4. PENGURUSAN GESAAN AI (AIPrompt 4 LAJUR)
+// ==========================================
+
+function ensureAIPromptSheetSchema_(sheet) {
+  if (!sheet) return null;
+  var defs = AI_DEFAULT_GESAAN_DEFINITIONS_;
+  var defMap = getDefaultGesaanDefMap_();
+
+  var lastRow = sheet.getLastRow();
+  var lastCol = sheet.getLastColumn();
+
+  if (lastRow === 0) {
+    var initRows = [['kod_fungsi', 'tajuk_gesaan', 'gesaan_utama', 'arahan_tambahan']];
+    for (var i = 0; i < defs.length; i++) {
+      initRows.push([defs[i].kod, defs[i].tajuk, defs[i].gesaanUtamaLalai, '']);
+    }
+    if (sheet.getMaxRows() < initRows.length) {
+      sheet.insertRowsAfter(sheet.getMaxRows(), initRows.length - sheet.getMaxRows());
+    }
+    if (sheet.getMaxColumns() < 4) {
+      sheet.insertColumnsAfter(sheet.getMaxColumns(), 4 - sheet.getMaxColumns());
+    }
+    sheet.getRange(1, 1, initRows.length, 4).setValues(initRows);
+    styleAIPromptSheet_(sheet, initRows.length);
+    return sheet;
+  }
+
+  var existingValues = sheet.getRange(1, 1, lastRow, Math.max(lastCol, 2)).getValues();
+  var headerA = String(existingValues[0][0] || '').trim().toLowerCase();
+  var headerB = String(existingValues[0][1] || '').trim().toLowerCase();
+  var headerC = existingValues[0].length > 2 ? String(existingValues[0][2] || '').trim().toLowerCase() : '';
+
+  var isLegacyTwoCol = lastCol < 4 || headerA === 'fungsi' || headerB === 'maklumat tambahan untuk ai' || headerC !== 'gesaan_utama';
+
+  if (isLegacyTwoCol) {
+    // Migrasi selamat daripada struktur 2 lajur lama: kekalkan nilai Lajur B ke Lajur D (arahan_tambahan)
+    var legacyAdditionalMap = {};
+    var extraCustomRows = [];
+
+    for (var r = 1; r < existingValues.length; r++) {
+      var legacyCode = String(existingValues[r][0] || '').trim();
+      var legacyVal = String(existingValues[r][1] || '');
+      if (!legacyCode) continue;
+      if (defMap[legacyCode]) {
+        legacyAdditionalMap[legacyCode] = legacyVal;
+      } else {
+        extraCustomRows.push([legacyCode, legacyCode, '', legacyVal]);
+      }
+    }
+
+    // Ambil juga sandaran dari ScriptProperties jika sheet masih kosong
+    try {
+      var props = PropertiesService.getScriptProperties();
+      if (!legacyAdditionalMap.handleGenerateAI) {
+        legacyAdditionalMap.handleGenerateAI = String(props.getProperty(AI_PROMPT_PROP_GENERATE) || '');
+      }
+      if (!legacyAdditionalMap.handleTranslateDay) {
+        legacyAdditionalMap.handleTranslateDay = String(props.getProperty(AI_PROMPT_PROP_TRANSLATE) || '');
+      }
+      if (!legacyAdditionalMap.handleMergeProcess) {
+        legacyAdditionalMap.handleMergeProcess = String(props.getProperty(AI_PROMPT_PROP_MERGE) || '');
+      }
+      if (!legacyAdditionalMap.PANITIA_PROCESS_PERKARA_JSON) {
+        legacyAdditionalMap.PANITIA_PROCESS_PERKARA_JSON = String(
+          props.getProperty(AI_PROMPT_PROP_PANITIA_PERKARA) || '',
+        );
+      }
+    } catch (pErr) {}
+
+    var migratedRows = [['kod_fungsi', 'tajuk_gesaan', 'gesaan_utama', 'arahan_tambahan']];
+    for (var dIdx = 0; dIdx < defs.length; dIdx++) {
+      var d = defs[dIdx];
+      migratedRows.push([d.kod, d.tajuk, d.gesaanUtamaLalai, legacyAdditionalMap[d.kod] || '']);
+    }
+    for (var eIdx = 0; eIdx < extraCustomRows.length; eIdx++) {
+      migratedRows.push(extraCustomRows[eIdx]);
+    }
+
+    if (sheet.getMaxColumns() < 4) {
+      sheet.insertColumnsAfter(sheet.getMaxColumns(), 4 - sheet.getMaxColumns());
+    }
+    if (sheet.getMaxRows() < migratedRows.length) {
+      sheet.insertRowsAfter(sheet.getMaxRows(), migratedRows.length - sheet.getMaxRows());
+    }
+    sheet.clearContents();
+    sheet.getRange(1, 1, migratedRows.length, 4).setValues(migratedRows);
+    styleAIPromptSheet_(sheet, migratedRows.length);
+    return sheet;
+  }
+
+  // Format 4 lajur sudah wujud: pastikan mana-mana kod_fungsi baharu dimasukkan jika tercicir
+  var fourColValues = sheet.getRange(1, 1, lastRow, 4).getValues();
+  var existingCodes = {};
+  for (var r2 = 1; r2 < fourColValues.length; r2++) {
+    var codeVal = String(fourColValues[r2][0] || '').trim();
+    if (codeVal) {
+      existingCodes[codeVal] = r2 + 1;
+      // Jika gesaan_utama kosong bagi kod lalai, isikan nilai lalai supaya tidak kosong
+      if (defMap[codeVal] && !String(fourColValues[r2][2] || '').trim()) {
+        sheet.getRange(r2 + 1, 2, 1, 2).setValues([[defMap[codeVal].tajuk, defMap[codeVal].gesaanUtamaLalai]]);
+      }
+    }
+  }
+
+  var missingRows = [];
+  for (var d2 = 0; d2 < defs.length; d2++) {
+    if (!existingCodes[defs[d2].kod]) {
+      missingRows.push([defs[d2].kod, defs[d2].tajuk, defs[d2].gesaanUtamaLalai, '']);
+    }
+  }
+
+  if (missingRows.length > 0) {
+    var startRow = Math.max(lastRow, 1) + 1;
+    var neededRows = startRow + missingRows.length - 1;
+    if (sheet.getMaxRows() < neededRows) {
+      sheet.insertRowsAfter(sheet.getMaxRows(), neededRows - sheet.getMaxRows());
+    }
+    sheet.getRange(startRow, 1, missingRows.length, 4).setValues(missingRows);
+    styleAIPromptSheet_(sheet, neededRows);
+  }
+
+  return sheet;
+}
+
+function styleAIPromptSheet_(sheet, totalRows) {
+  try {
+    sheet.setFrozenRows(1);
+    sheet.setColumnWidth(1, 240);
+    sheet.setColumnWidth(2, 280);
+    sheet.setColumnWidth(3, 560);
+    sheet.setColumnWidth(4, 380);
+    sheet.getRange(1, 1, 1, 4).setFontWeight('bold').setBackground('#4f46e5').setFontColor('#ffffff');
+    if (totalRows > 1) {
+      sheet.getRange(2, 1, totalRows - 1, 1).setFontWeight('bold').setBackground('#f1f5f9');
+      sheet.getRange(2, 1, totalRows - 1, 4).setVerticalAlignment('top').setWrap(true);
+    }
+  } catch (styleErr) {}
+}
+
+function getSheetAIPrompt() {
+  var ss = getSystemSpreadsheet_();
+  var sheet = ss.getSheetByName('AIPrompt');
+  if (!sheet) {
+    sheet = ss.insertSheet('AIPrompt');
+  }
+  return ensureAIPromptSheetSchema_(sheet);
+}
+
+function buildDefaultGesaanMap_() {
+  var map = {};
+  for (var i = 0; i < AI_DEFAULT_GESAAN_DEFINITIONS_.length; i++) {
+    var d = AI_DEFAULT_GESAAN_DEFINITIONS_[i];
+    map[d.kod] = {
+      kod: d.kod,
+      tajuk: d.tajuk,
+      gesaanUtama: d.gesaanUtamaLalai,
+      arahanTambahan: '',
+    };
+  }
+  return map;
+}
+
+function syncGesaanMapToRuntimeStores_(gesaanMap) {
+  if (!gesaanMap || typeof gesaanMap !== 'object') return;
+  var compactMap = {};
+  var keys = Object.keys(gesaanMap);
+  for (var i = 0; i < keys.length; i++) {
+    var k = keys[i];
+    var item = gesaanMap[k] || {};
+    compactMap[k] = {
+      gesaanUtama: String(item.gesaanUtama || ''),
+      arahanTambahan: String(item.arahanTambahan || ''),
+    };
+  }
+  var jsonStr = JSON.stringify(compactMap);
+  try {
+    var props = PropertiesService.getScriptProperties();
+    props.setProperty(AI_GESAAN_MAP_PROP, jsonStr);
+    if (compactMap.handleGenerateAI) props.setProperty(AI_PROMPT_PROP_GENERATE, compactMap.handleGenerateAI.arahanTambahan || '');
+    if (compactMap.handleTranslateDay) props.setProperty(AI_PROMPT_PROP_TRANSLATE, compactMap.handleTranslateDay.arahanTambahan || '');
+    if (compactMap.handleMergeProcess) props.setProperty(AI_PROMPT_PROP_MERGE, compactMap.handleMergeProcess.arahanTambahan || '');
+    if (compactMap.PANITIA_PROCESS_PERKARA_JSON) {
+      props.setProperty(AI_PROMPT_PROP_PANITIA_PERKARA, compactMap.PANITIA_PROCESS_PERKARA_JSON.arahanTambahan || '');
+    }
+  } catch (pErr) {}
+  try {
+    CacheService.getScriptCache().put(AI_GESAAN_CFG_CACHE_KEY, jsonStr, AI_CONFIG_CACHE_TTL_SECONDS);
+  } catch (cErr) {}
+}
+
+function mergeGesaanMapWithDefaults_(storedMap) {
+  var result = buildDefaultGesaanMap_();
+  var src = storedMap && typeof storedMap === 'object' ? storedMap : {};
+  var defs = AI_DEFAULT_GESAAN_DEFINITIONS_;
+  for (var i = 0; i < defs.length; i++) {
+    var kod = defs[i].kod;
+    if (src[kod] && typeof src[kod] === 'object') {
+      var uVal = String(src[kod].gesaanUtama || '');
+      var aVal = String(src[kod].arahanTambahan || '');
+      result[kod].gesaanUtama = uVal.trim() ? uVal : defs[i].gesaanUtamaLalai;
+      result[kod].arahanTambahan = aVal;
+    }
+  }
+  return result;
+}
+
+function loadAllAiGesaanConfig_(allowSheetFallback) {
+  try {
+    var cached = CacheService.getScriptCache().get(AI_GESAAN_CFG_CACHE_KEY);
+    if (cached) {
+      return mergeGesaanMapWithDefaults_(JSON.parse(cached));
+    }
+  } catch (cErr) {}
+
+  try {
+    var rawProp = PropertiesService.getScriptProperties().getProperty(AI_GESAAN_MAP_PROP);
+    if (rawProp) {
+      var merged = mergeGesaanMapWithDefaults_(JSON.parse(rawProp));
+      try {
+        CacheService.getScriptCache().put(AI_GESAAN_CFG_CACHE_KEY, rawProp, AI_CONFIG_CACHE_TTL_SECONDS);
+      } catch (cachePutErr) {}
+      return merged;
+    }
+  } catch (pErr) {}
+
+  if (allowSheetFallback) {
+    try {
+      var sheet = getSheetAIPrompt();
+      var rows = sheet.getDataRange().getValues();
+      var fromSheet = {};
+      for (var r = 1; r < rows.length; r++) {
+        var kod = String(rows[r][0] || '').trim();
+        if (!kod) continue;
+        fromSheet[kod] = {
+          gesaanUtama: String(rows[r][2] || ''),
+          arahanTambahan: String(rows[r][3] || ''),
+        };
+      }
+      var mergedSheet = mergeGesaanMapWithDefaults_(fromSheet);
+      syncGesaanMapToRuntimeStores_(mergedSheet);
+      return mergedSheet;
+    } catch (sheetErr) {}
+  }
+
+  // Fallback terakhir: lalai + ScriptProperties arahan tambahan lama
+  var fallback = buildDefaultGesaanMap_();
+  try {
+    var props = PropertiesService.getScriptProperties();
+    fallback.handleGenerateAI.arahanTambahan = String(props.getProperty(AI_PROMPT_PROP_GENERATE) || '');
+    fallback.handleTranslateDay.arahanTambahan = String(props.getProperty(AI_PROMPT_PROP_TRANSLATE) || '');
+    fallback.handleMergeProcess.arahanTambahan = String(props.getProperty(AI_PROMPT_PROP_MERGE) || '');
+    fallback.PANITIA_PROCESS_PERKARA_JSON.arahanTambahan = String(
+      props.getProperty(AI_PROMPT_PROP_PANITIA_PERKARA) || '',
+    );
+  } catch (oldPropErr) {}
+  return fallback;
+}
+
+function getAdditionalAiPromptByFunction(functionType) {
+  if (!functionType) return '';
+  var mapKey = functionType === 'handleGenerateAIAll' ? 'handleGenerateAI' : functionType;
+  if (functionType === 'handleVoiceGenerateRPH') {
+    var cfgVoice = loadAllAiGesaanConfig_(false);
+    var vEntry = cfgVoice.handleVoiceGenerateRPH || {};
+    if (vEntry.arahanTambahan && vEntry.arahanTambahan.trim()) return vEntry.arahanTambahan;
+    return String((cfgVoice.handleMergeProcess && cfgVoice.handleMergeProcess.arahanTambahan) || '');
+  }
+  var cfg = loadAllAiGesaanConfig_(false);
+  return String((cfg[mapKey] && cfg[mapKey].arahanTambahan) || '');
+}
+
+function applyGesaanPlaceholders_(templateText, varsMap) {
+  var text = String(templateText || '');
+  var vars = varsMap && typeof varsMap === 'object' ? varsMap : {};
+  return text.replace(/\{\{([a-zA-Z0-9_]+)\}\}/g, function (match, key) {
+    if (Object.prototype.hasOwnProperty.call(vars, key) && vars[key] !== undefined && vars[key] !== null) {
+      var valStr = String(vars[key]);
+      return valStr;
+    }
+    return match;
+  });
+}
+
+function renderAiGesaan_(kodFungsi, varsMap) {
+  var resolvedKod = kodFungsi === 'handleGenerateAIAll' ? 'handleGenerateAI' : String(kodFungsi || '').trim();
+  var cfg = loadAllAiGesaanConfig_(false);
+  var entry = cfg[resolvedKod];
+  if (!entry) {
+    throw new Error('Kod Gesaan AI tidak ditemui: ' + resolvedKod);
+  }
+
+  var mainText = applyGesaanPlaceholders_(entry.gesaanUtama, varsMap);
+  var extra = String(entry.arahanTambahan || '').trim();
+  if (extra && resolvedKod !== 'handleGeminiLiveGreeting') {
+    mainText = mainText + '\n\nIni maklumat tambahan untuk tugasan anda:\n' + extra;
+  }
+  return mainText;
+}
+
+// ==========================================
+// 5. ENJIN PANGGILAN GEMINI DENGAN CUBA SEMULA
+// ==========================================
+
+function isGeminiRetryableStatus_(code, bodyText) {
+  var c = Number(code || 0);
+  if (c === 429 || c === 500 || c === 502 || c === 503 || c === 504) {
+    return true;
+  }
+  var body = String(bodyText || '');
+  return /UNAVAILABLE|OVERLOADED|RESOURCE_EXHAUSTED|high demand|try again|temporarily unavailable/i.test(body);
+}
+
+function isThinkingConfigError_(code, bodyText) {
+  if (Number(code || 0) !== 400) return false;
+  var body = String(bodyText || '');
+  return /thinkingConfig|thinking_config|thinkingLevel|thinking_level|thinking is not supported|unknown name "thinking/i.test(
+    body,
+  );
+}
+
+function clonePayloadWithoutThinking_(payloadObj) {
+  if (!payloadObj || typeof payloadObj !== 'object') return payloadObj;
+  var copy = JSON.parse(JSON.stringify(payloadObj));
+  if (copy.generationConfig && copy.generationConfig.thinkingConfig) {
+    delete copy.generationConfig.thinkingConfig;
+  }
+  return copy;
+}
+
+/**
+ * Enjin panggilan HTTP Gemini berpusat dengan cuba semula automatik (sehingga 4 percubaan),
+ * jeda meningkat, giliran API key, dan auto-buang thinkingConfig jika model pilihan tidak menyokongnya.
+ */
+function callGeminiHttpWithRetry_(opts) {
+  var o = opts || {};
+  var cleanModel = normalizeGeminiModelId_(o.modelName);
+  if (!cleanModel) {
+    throw new Error('Nama model Gemini tidak ditetapkan.');
+  }
+
+  var endpointSuffix = String(o.endpointSuffix || ':streamGenerateContent');
+  var maxAttempts = Number(o.maxAttempts || 4);
+  if (maxAttempts < 1) maxAttempts = 1;
+  var backoffSchedule = [1500, 3000, 5000];
+
+  var keys = getAllGeminiApiKeys_();
+  var props = PropertiesService.getScriptProperties();
+  var startIdx = getRoundRobinApiKeyIndex(keys.length, props, Number(o.initialKeyOffset || 0));
+
+  var includeThinking = o.disableThinking !== true;
+  var lastCode = 0;
+  var lastBody = '';
+  var lastErrorMsg = '';
+
+  for (var attempt = 0; attempt < maxAttempts; attempt++) {
+    var keyIdx = (startIdx + attempt) % keys.length;
+    var apiKey = keys[keyIdx];
+    var url =
+      'https://generativelanguage.googleapis.com/v1beta/models/' +
+      encodeURIComponent(cleanModel) +
+      endpointSuffix +
+      '?key=' +
+      encodeURIComponent(apiKey);
+
+    var payloadObj = typeof o.payloadBuilder === 'function' ? o.payloadBuilder(includeThinking) : o.payload;
+    if (!includeThinking) {
+      payloadObj = clonePayloadWithoutThinking_(payloadObj);
+    }
+
+    try {
+      var resp = UrlFetchApp.fetch(url, {
+        method: 'post',
+        contentType: 'application/json',
+        payload: JSON.stringify(payloadObj),
+        muteHttpExceptions: true,
+      });
+
+      var code = Number(resp.getResponseCode());
+      var body = resp.getContentText() || '';
+      lastCode = code;
+      lastBody = body;
+
+      if (code === 200) {
+        return {
+          ok: true,
+          code: 200,
+          body: body,
+          modelName: cleanModel,
+          attemptsUsed: attempt + 1,
+        };
+      }
+
+      // Jika model pilihan tidak menyokong thinkingConfig, buang serta-merta dan cuba semula pada model & kunci sama
+      if (includeThinking && isThinkingConfigError_(code, body)) {
+        includeThinking = false;
+        var noThinkPayload = clonePayloadWithoutThinking_(payloadObj);
+        var retryResp = UrlFetchApp.fetch(url, {
+          method: 'post',
+          contentType: 'application/json',
+          payload: JSON.stringify(noThinkPayload),
+          muteHttpExceptions: true,
+        });
+        var retryCode = Number(retryResp.getResponseCode());
+        var retryBody = retryResp.getContentText() || '';
+        lastCode = retryCode;
+        lastBody = retryBody;
+
+        if (retryCode === 200) {
+          return {
+            ok: true,
+            code: 200,
+            body: retryBody,
+            modelName: cleanModel,
+            attemptsUsed: attempt + 1,
+          };
+        }
+        code = retryCode;
+        body = retryBody;
+      }
+
+      lastErrorMsg = 'Gemini Error (' + code + ') model ' + cleanModel + ': ' + body;
+      Logger.log('callGeminiHttpWithRetry_ [cubaan ' + (attempt + 1) + '/' + maxAttempts + '] ' + lastErrorMsg);
+
+      if (isGeminiRetryableStatus_(code, body) && attempt < maxAttempts - 1) {
+        var waitMs = backoffSchedule[Math.min(attempt, backoffSchedule.length - 1)];
+        Utilities.sleep(waitMs);
+        continue;
+      }
+
+      return {
+        ok: false,
+        code: code,
+        body: body,
+        modelName: cleanModel,
+        attemptsUsed: attempt + 1,
+        message: lastErrorMsg,
+      };
+    } catch (fetchErr) {
+      lastErrorMsg = 'Ralat sambungan model ' + cleanModel + ': ' + (fetchErr && fetchErr.message ? fetchErr.message : fetchErr);
+      Logger.log('callGeminiHttpWithRetry_ exception [cubaan ' + (attempt + 1) + ']: ' + lastErrorMsg);
+      if (attempt < maxAttempts - 1) {
+        var waitErrMs = backoffSchedule[Math.min(attempt, backoffSchedule.length - 1)];
+        Utilities.sleep(waitErrMs);
+        continue;
+      }
+      return {
+        ok: false,
+        code: 0,
+        body: '',
+        modelName: cleanModel,
+        attemptsUsed: attempt + 1,
+        message: lastErrorMsg,
+      };
+    }
+  }
+
+  return {
+    ok: false,
+    code: lastCode,
+    body: lastBody,
+    modelName: cleanModel,
+    attemptsUsed: maxAttempts,
+    message: lastErrorMsg || 'Gemini Error (' + lastCode + ') model ' + cleanModel,
+  };
+}
+
+function callGeminiStreamGenerateContent(apiKey, modelName, promptText) {
+  var url =
+    'https://generativelanguage.googleapis.com/v1beta/models/' +
+    encodeURIComponent(normalizeGeminiModelId_(modelName)) +
+    ':streamGenerateContent?key=' +
+    encodeURIComponent(apiKey);
+
+  var options = {
+    method: 'post',
+    contentType: 'application/json',
+    payload: JSON.stringify({
+      contents: [
+        {
+          role: 'user',
+          parts: [{ text: String(promptText || '') }],
+        },
+      ],
+      generationConfig: {
+        responseMimeType: 'application/json',
+        thinkingConfig: {
+          thinkingLevel: 'HIGH',
+        },
+      },
+    }),
+    muteHttpExceptions: true,
+  };
+
+  var response = UrlFetchApp.fetch(url, options);
+  return {
+    code: response.getResponseCode(),
+    body: response.getContentText(),
+  };
+}
+
+// ==========================================
+// 6. GEMINI 4 LIVE: EPHEMERAL TOKEN & SESI KONTEKS
+// ==========================================
+
+function createGeminiLiveEphemeralToken_(modelName) {
+  var cleanModel = normalizeGeminiModelId_(modelName) || getConfiguredGeminiModelByRole_('modelGeminiLive');
+  var keys = getAllGeminiApiKeys_();
+  var props = PropertiesService.getScriptProperties();
+  var startIdx = getRoundRobinApiKeyIndex(keys.length, props, 0);
+  var maxAttempts = 4;
+  var backoffSchedule = [1200, 2500, 4000];
+  var lastErr = '';
+
+  for (var attempt = 0; attempt < maxAttempts; attempt++) {
+    var apiKey = keys[(startIdx + attempt) % keys.length];
+    var nowMs = Date.now();
+    var expireTime = new Date(nowMs + 30 * 60 * 1000).toISOString();
+    var newSessionExpireTime = new Date(nowMs + 2 * 60 * 1000).toISOString();
+
+    try {
+      var resp = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/auth_tokens', {
+        method: 'post',
+        contentType: 'application/json',
+        headers: {
+          'x-goog-api-key': apiKey,
+        },
+        payload: JSON.stringify({
+          uses: 1,
+          expireTime: expireTime,
+          newSessionExpireTime: newSessionExpireTime,
+        }),
+        muteHttpExceptions: true,
+      });
+
+      var code = Number(resp.getResponseCode());
+      var body = resp.getContentText() || '';
+      if (code === 200) {
+        var parsed = JSON.parse(body);
+        if (parsed && parsed.name) {
+          return {
+            token: String(parsed.name),
+            expireTime: parsed.expireTime || expireTime,
+            newSessionExpireTime: newSessionExpireTime,
+            modelName: cleanModel,
+            wsEndpoint:
+              'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained',
+          };
+        }
+        throw new Error('Respons auth_tokens tidak mengandungi token.name.');
+      }
+
+      lastErr = 'HTTP ' + code + ': ' + body;
+      if (isGeminiRetryableStatus_(code, body) && attempt < maxAttempts - 1) {
+        Utilities.sleep(backoffSchedule[Math.min(attempt, backoffSchedule.length - 1)]);
+        continue;
+      }
+      throw new Error(lastErr);
+    } catch (err) {
+      lastErr = err && err.message ? err.message : String(err);
+      if (attempt < maxAttempts - 1 && isGeminiRetryableStatus_(0, lastErr)) {
+        Utilities.sleep(backoffSchedule[Math.min(attempt, backoffSchedule.length - 1)]);
+        continue;
+      }
+      if (attempt >= maxAttempts - 1) {
+        throw new Error('Gagal menjana Ephemeral Token Gemini Live: ' + lastErr);
+      }
+    }
+  }
+
+  throw new Error('Gagal menjana Ephemeral Token Gemini Live: ' + lastErr);
+}
+
+function buildGeminiLivePromptsFromVars_(varsInput) {
+  var v = varsInput && typeof varsInput === 'object' ? varsInput : {};
+  var senaraiTajuk = String(v.senaraiTajuk || '(Tiada senarai tajuk dibekalkan)').trim();
+  var senaraiSk = String(v.senaraiStandardKandungan || '(Tiada senarai Standard Kandungan dibekalkan)').trim();
+
+  if (senaraiTajuk.length > 6000) {
+    senaraiTajuk = senaraiTajuk.slice(0, 6000) + '\n... [Dipendekkan]';
+  }
+  if (senaraiSk.length > 12000) {
+    senaraiSk = senaraiSk.slice(0, 12000) + '\n... [Dipendekkan]';
+  }
+
+  var mergedVars = {
+    sapaan: String(v.sapaan || 'Salam').trim() || 'Salam',
+    panggilan: String(v.panggilan || 'Cikgu').trim() || 'Cikgu',
+    namaGuru: String(v.namaGuru || '').trim() || 'Guru',
+    subjectName: String(v.mataPelajaran || v.subjectName || '').trim() || '-',
+    arasKelas: String(v.arasKelas || 'Tingkatan').trim() || 'Tingkatan',
+    classNameVal: String(v.kelas || v.classNameVal || '').trim() || '-',
+    targetLanguage: String(v.targetLanguage || v.language || 'Bahasa Melayu').trim(),
+    senaraiTajuk: senaraiTajuk,
+    senaraiStandardKandungan: senaraiSk,
+  };
+
+  var arahanSistem = renderAiGesaan_('handleGeminiLiveSystem', mergedVars);
+  var sapaanAwal = renderAiGesaan_('handleGeminiLiveGreeting', mergedVars);
+
+  return {
+    arahanSistem: arahanSistem,
+    sapaanAwal: sapaanAwal,
+  };
+}
+
+function writeChunkedScriptCache_(prefix, id, payloadObj, ttlSeconds) {
+  var jsonStr = JSON.stringify(payloadObj);
+  var chunkSize = 80000;
+  var totalChunks = Math.max(1, Math.ceil(jsonStr.length / chunkSize));
+  var entries = {};
+  for (var i = 0; i < totalChunks; i++) {
+    entries[prefix + '_chunk_' + id + '_' + i] = jsonStr.substr(i * chunkSize, chunkSize);
+  }
+  entries[prefix + '_meta_' + id] = JSON.stringify({
+    totalChunks: totalChunks,
+    timestamp: Date.now(),
+  });
+  CacheService.getScriptCache().putAll(entries, ttlSeconds || 900);
+}
+
+function readChunkedScriptCache_(prefix, id, removeAfterRead) {
+  var cache = CacheService.getScriptCache();
+  var metaRaw = cache.get(prefix + '_meta_' + id);
+  if (!metaRaw) return null;
+
+  var meta = JSON.parse(metaRaw);
+  var totalChunks = Number(meta.totalChunks || 1);
+  var keys = [];
+  for (var i = 0; i < totalChunks; i++) {
+    keys.push(prefix + '_chunk_' + id + '_' + i);
+  }
+  var map = cache.getAll(keys);
+  var combined = '';
+  for (var j = 0; j < totalChunks; j++) {
+    var part = map[prefix + '_chunk_' + id + '_' + j];
+    if (part === undefined || part === null) {
+      return null;
+    }
+    combined += part;
+  }
+
+  if (removeAfterRead) {
+    keys.push(prefix + '_meta_' + id);
+    try {
+      cache.removeAll(keys);
+    } catch (rmErr) {}
+  }
+
+  return JSON.parse(combined);
+}
+
+/**
+ * API: Sediakan sesi terus Gemini 4 Live dalam VoiceRecordModal (RPH_Entri.html)
+ */
+function apiPrepareGeminiLiveSession(payloadJson) {
+  try {
+    var userInfo = getUserInfoLightweight();
+    if (!userInfo || !userInfo.authorized) {
+      return { success: false, error: 'Akses ditolak. Pengguna tidak sah.' };
+    }
+
+    var p = typeof payloadJson === 'string' ? JSON.parse(payloadJson || '{}') : (payloadJson || {});
+    var modelLive = getConfiguredGeminiModelByRole_('modelGeminiLive');
+    var prompts = buildGeminiLivePromptsFromVars_(p);
+    var tokenRes = createGeminiLiveEphemeralToken_(modelLive);
+
+    return {
+      success: true,
+      token: tokenRes.token,
+      wsEndpoint: tokenRes.wsEndpoint,
+      modelName: tokenRes.modelName,
+      expireTime: tokenRes.expireTime,
+      arahanSistem: prompts.arahanSistem,
+      sapaanAwal: prompts.sapaanAwal,
+    };
+  } catch (err) {
+    Logger.log('apiPrepareGeminiLiveSession error: ' + err.toString());
+    return {
+      success: false,
+      error: err && err.message ? err.message : 'Gagal menyediakan sesi Gemini 4 Live.',
+    };
+  }
+}
+
+/**
+ * API: Sediakan sesi & konteks lengkap perakam luaran (GitHub Pages / GAS Standalone)
+ */
+function apiPrepareExternalVoiceSession(payloadJson) {
+  try {
+    var userInfo = getUserInfoLightweight();
+    if (!userInfo || !userInfo.authorized) {
+      return { success: false, error: 'Akses ditolak. Pengguna tidak sah.' };
+    }
+
+    var p = typeof payloadJson === 'string' ? JSON.parse(payloadJson || '{}') : (payloadJson || {});
+    var sessionId =
+      String(p.sessionId || '').trim() ||
+      ('rec_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9));
+
+    var recorderUrl = getUrlPerakamSuara_();
+    var callbackUrl = '';
+    try {
+      if (typeof getOwnerRelayUrl === 'function') {
+        callbackUrl = String(getOwnerRelayUrl() || '').trim();
+      }
+    } catch (cbErr) {}
+    if (!callbackUrl) {
+      try {
+        var sysInfo = typeof getSystemInfo === 'function' ? getSystemInfo(false) : null;
+        callbackUrl = String((sysInfo && (sysInfo.owner_relay_url || sysInfo.webapp_url)) || '').trim();
+      } catch (sysErr) {}
+    }
+    if (!callbackUrl) {
+      try {
+        callbackUrl = String(ScriptApp.getService().getUrl() || '').trim();
+      } catch (svcErr) {}
+    }
+
+    var modelLive = getConfiguredGeminiModelByRole_('modelGeminiLive');
+    var prompts = buildGeminiLivePromptsFromVars_(p);
+
+    var contextBundle = {
+      sessionId: sessionId,
+      namaGuru: String(p.namaGuru || userInfo.nama_guru || '').trim(),
+      panggilan: String(p.panggilan || userInfo.panggilan || 'Cikgu').trim(),
+      sapaan: String(p.sapaan || userInfo.sapaan || 'Salam').trim(),
+      mataPelajaran: String(p.mataPelajaran || '').trim(),
+      kelas: String(p.kelas || '').trim(),
+      arasKelas: String(p.arasKelas || 'Tingkatan').trim(),
+      language: String(p.language || 'BM').trim(),
+      targetLanguage: String(p.targetLanguage || p.language || 'Bahasa Melayu').trim(),
+      temaWarna: String(p.temaWarna || userInfo.tema_ui || 'cerah').trim().toLowerCase() === 'gelap' ? 'gelap' : 'cerah',
+      initialMode: String(p.initialMode || 'voice').trim(),
+      soalanPanduanKonteks: p.soalanPanduanKonteks || null,
+      geminiLive: {
+        modelName: modelLive,
+        arahanSistem: prompts.arahanSistem,
+        sapaanAwal: prompts.sapaanAwal,
+      },
+      createdAt: Date.now(),
+    };
+
+    writeChunkedScriptCache_('vctx', sessionId, contextBundle, 900);
+
+    return {
+      success: true,
+      sessionId: sessionId,
+      recorderUrl: recorderUrl,
+      callbackUrl: callbackUrl,
+    };
+  } catch (err) {
+    Logger.log('apiPrepareExternalVoiceSession error: ' + err.toString());
+    return {
+      success: false,
+      error: err && err.message ? err.message : 'Gagal menyediakan sesi perakam suara luaran.',
+    };
+  }
+}
+
+// ==========================================
+// 7. WEBHOOK PERAKAM SUARA & GEMINI LIVE LUARAN (untuk doPost)
+// ==========================================
+
+function handleGetVoiceSessionContextWebhook_(body) {
+  try {
+    var sessionId = String((body && body.sessionId) || '').trim();
+    if (!sessionId) {
+      return { success: false, error: 'Session ID tidak sah atau kosong.' };
+    }
+    var context = readChunkedScriptCache_('vctx', sessionId, false);
+    if (!context) {
+      return {
+        success: false,
+        error: 'Sesi konteks telah tamat tempoh atau tidak dijumpai. Sila buka semula perakam daripada nizom RPH.',
+      };
+    }
+    return {
+      success: true,
+      context: context,
+    };
+  } catch (err) {
+    return {
+      success: false,
+      error: 'Gagal membaca konteks sesi: ' + err.message,
+    };
+  }
+}
+
+function handleCreateLiveTokenWebhook_(body) {
+  try {
+    var sessionId = String((body && body.sessionId) || '').trim();
+    if (!sessionId) {
+      return { success: false, error: 'Session ID diperlukan untuk menjana token Gemini Live.' };
+    }
+    var context = readChunkedScriptCache_('vctx', sessionId, false);
+    if (!context) {
+      return {
+        success: false,
+        error: 'Sesi konteks tidak sah atau tamat tempoh. Sila lancarkan semula dari nizom RPH.',
+      };
+    }
+    var modelLive =
+      (context.geminiLive && context.geminiLive.modelName) || getConfiguredGeminiModelByRole_('modelGeminiLive');
+    var tokenRes = createGeminiLiveEphemeralToken_(modelLive);
+    return {
+      success: true,
+      token: tokenRes.token,
+      wsEndpoint: tokenRes.wsEndpoint,
+      modelName: tokenRes.modelName,
+      expireTime: tokenRes.expireTime,
+    };
+  } catch (err) {
+    return {
+      success: false,
+      error: err && err.message ? err.message : 'Gagal menjana Ephemeral Token Gemini Live.',
+    };
+  }
+}
+
+function handleSaveLiveTranscriptWebhook_(body) {
+  try {
+    var sessionId = String((body && body.sessionId) || '').trim();
+    var transcript = String((body && body.transcript) || '').trim();
+    var turns = body && Array.isArray(body.turns) ? body.turns : [];
+
+    if (!sessionId) {
+      return { success: false, error: 'Session ID tidak sah atau kosong.' };
+    }
+    if (!transcript) {
+      return { success: false, error: 'Transkripsi perbualan kosong.' };
+    }
+
+    writeChunkedScriptCache_(
+      'rec_live',
+      sessionId,
+      {
+        transcript: transcript,
+        turns: turns,
+        timestamp: Date.now(),
+      },
+      600,
+    );
+
+    CacheService.getScriptCache().put(
+      'rec_meta_' + sessionId,
+      JSON.stringify({
+        resultType: 'live_transcript',
+        totalChunks: 0,
+        timestamp: Date.now(),
+      }),
+      600,
+    );
+
+    return {
+      success: true,
+      message: 'Transkripsi Gemini 4 Live berjaya disimpan ke pelayan.',
+    };
+  } catch (err) {
+    return {
+      success: false,
+      error: 'Gagal menyimpan transkripsi Gemini Live: ' + err.message,
+    };
+  }
+}
+
+/**
+ * Terjemah satu konsep Perkara RPH ke semua bahasa sasaran menggunakan model teks berpusat (Owner Relay).
+ * @param {object} payload - { kodKonsep, sourceLang, sourceLabel, existingLabels, targetLangs, notes }
+ * @returns {object} { modelName, translations }
+ */
+function translatePerkaraConceptAsOwner_(payload) {
+  var p = typeof payload === 'string' ? JSON.parse(payload || '{}') : (payload || {});
+  var sourceLang = String(p.sourceLang || 'BM').trim() || 'BM';
+  var sourceLabel = String(p.sourceLabel || '').trim();
+  var kodKonsep = String(p.kodKonsep || '').trim().toUpperCase();
+  var existingLabels = p.existingLabels && typeof p.existingLabels === 'object' ? p.existingLabels : {};
+  var notes = String(p.notes || '').trim();
+
+  var langDescriptions = {
+    BM: 'Bahasa Melayu (Malaysia, istilah rasmi DSKP KPM)',
+    Jawi: 'Bahasa Melayu dalam Tulisan Jawi (ejaan Jawi DBP yang betul, cth: ستندرد کاندوڠن, اونيت)',
+    BA: 'Bahasa Arab Fusha/Standard Moden dengan baris/harakat sesuai mengikut istilah RPH KPM (cth: مِعيار المُحتَوى, مِعيار الانجازات)',
+    BI: 'Bahasa Inggeris (English, CEFR/DSKP KPM)',
+    BC: 'Bahasa Cina (Mandarin Ringkas / 简体中文, istilah RPH SJKC/SMK KPM)',
+    BT: 'Bahasa Tamil (தமிழ்மொழி, istilah RPH SJKT/SMK KPM)',
+    IBN: 'Bahasa Iban (Jaku Iban KPM Sarawak, cth: Standard Isi, Tisih Bilik Darjah)',
+    KDZ: 'Bahasa Kadazandusun (Boros Kadazandusun KPM Sabah, cth: Standard Ponuangan, Ponipangan)',
+    SEM: 'Bahasa Semai (istilah kurikulum Bahasa Semai KPM, cth: Standard Kenandung, Cenempet)',
+    FR: 'Bahasa Perancis (Français, istilah pedagogi KSSM)',
+    JP: 'Bahasa Jepun (日本語, istilah pedagogi KSSM)',
+    DE: 'Bahasa Jerman (Deutsch, istilah pedagogi KSSM)',
+    KR: 'Bahasa Korea (한국어, istilah pedagogi KSSM)',
+  };
+
+  var allCodes = typeof ALL_SUPPORTED_LANGUAGE_CODES_ !== 'undefined'
+    ? ALL_SUPPORTED_LANGUAGE_CODES_
+    : ['BM', 'Jawi', 'BA', 'BI', 'BC', 'BT', 'IBN', 'KDZ', 'SEM', 'FR', 'JP', 'DE', 'KR'];
+
+  var requestedTargets = Array.isArray(p.targetLangs) && p.targetLangs.length > 0
+    ? p.targetLangs.filter(function (c) { return allCodes.indexOf(c) !== -1; })
+    : allCodes.slice();
+
+  if (!sourceLabel) {
+    for (var i = 0; i < allCodes.length; i++) {
+      var candidate = String(existingLabels[allCodes[i]] || '').trim();
+      if (candidate) {
+        sourceLang = allCodes[i];
+        sourceLabel = candidate;
+        break;
+      }
+    }
+  }
+
+  if (!sourceLabel) {
+    throw new Error('Sila isi sekurang-kurangnya satu istilah sumber sebelum menggunakan Auto-Terjemah AI.');
+  }
+
+  var targetGuideLines = requestedTargets.map(function (code) {
+    return '- "' + code + '": ' + (langDescriptions[code] || code);
+  }).join('\n');
+
+  var promptLines = [
+    'Anda ialah pakar kurikulum Kementerian Pendidikan Malaysia (KPM) dan penterjemah terminologi Rancangan Pengajaran Harian (RPH) berbilang bahasa.',
+    'Tugasan anda ialah menterjemah dan memadankan SATU istilah kepala ruangan/perkara RPH (tajuk medan jadual RPH, BUKAN huraian panjang) ke dalam bahasa sasaran berikut mengikut konteks DSKP/KSSR/KSSM.',
+    '',
+    'Maklumat Konsep:',
+    '- Kod Konsep: ' + (kodKonsep || '(baharu)'),
+    '- Bahasa Sumber (' + sourceLang + '): "' + sourceLabel + '"',
+    notes ? '- Catatan konteks tambahan: ' + notes : '',
+    Object.keys(existingLabels).length > 0
+      ? '- Rujukan istilah sedia ada yang telah diisi: ' + JSON.stringify(existingLabels)
+      : '',
+    '',
+    'Bahasa sasaran yang diperlukan:',
+    targetGuideLines,
+    '',
+    'Peraturan Penting:',
+    '1. Berikan istilah label yang ringkas, tepat, dan profesional seperti tajuk baris/lajur jadual RPH rasmi KPM (tanpa tanda titik di hujung).',
+    '2. Untuk "Jawi", wajib guna skrip Arab/Jawi penuh dengan ejaan DBP Malaysia yang tepat (cth: ڤ, ݢ, ڠ, چ, ڽ).',
+    '3. Untuk "BA", wajib guna Bahasa Arab Fusha yang lazim dalam RPH Bahasa Arab KPM.',
+    '4. Pulangkan HANYA JSON sah dengan struktur tepat: {"translations": {"KOD": "istilah", ...}}.',
+  ].filter(Boolean).join('\n');
+
+  var modelName = getConfiguredGeminiModelByRole_('modelRphTeks');
+  var httpResult = callGeminiHttpWithRetry_({
+    modelName: modelName,
+    endpointSuffix: ':streamGenerateContent',
+    maxAttempts: 4,
+    payloadBuilder: function (includeThinking) {
+      var genCfg = {
+        responseMimeType: 'application/json',
+        temperature: 0.2,
+      };
+      if (includeThinking) {
+        genCfg.thinkingConfig = {
+          thinkingLevel: 'HIGH',
+        };
+      }
+      return {
+        contents: [
+          {
+            role: 'user',
+            parts: [{ text: promptLines }],
+          },
+        ],
+        generationConfig: genCfg,
+      };
+    },
+  });
+
+  if (!httpResult.ok) {
+    throw new Error(httpResult.message || ('Gemini Error (' + httpResult.code + ') model ' + modelName));
+  }
+
+  var parsedResponse;
+  try {
+    parsedResponse = JSON.parse(httpResult.body);
+  } catch (e) {
+    throw new Error('Gagal membaca respons JSON Gemini: ' + e.message);
+  }
+
+  var aiText = extractGeminiTextFromResponseData(parsedResponse);
+  var aiJson = parseGeminiJsonText(aiText);
+  if (!aiJson || typeof aiJson !== 'object') {
+    throw new Error('Respons AI tidak mengandungi JSON terjemahan yang sah.');
+  }
+
+  var rawTranslations = aiJson.translations && typeof aiJson.translations === 'object' ? aiJson.translations : aiJson;
+  var cleanTranslations = {};
+  requestedTargets.forEach(function (code) {
+    var val = rawTranslations[code] !== undefined && rawTranslations[code] !== null
+      ? String(rawTranslations[code]).trim()
+      : '';
+    if (val) {
+      cleanTranslations[code] = val;
+    }
+  });
+
+  return {
+    modelName: modelName,
+    sourceLang: sourceLang,
+    sourceLabel: sourceLabel,
+    translations: cleanTranslations,
+  };
+}

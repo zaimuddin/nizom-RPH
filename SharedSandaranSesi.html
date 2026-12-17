@@ -1,0 +1,2146 @@
+<script data-module="shared-sandaran-sesi">
+  (function (global) {
+    'use strict';
+
+    global.__nRphSandaranScriptEntered = true;
+
+    try {
+      if (typeof document !== 'undefined' && !document.getElementById('shared-sandaran-sesi-style')) {
+        const styleEl = document.createElement('style');
+        styleEl.id = 'shared-sandaran-sesi-style';
+        styleEl.textContent = `
+          .urusnizom-sandaran-card {
+            background-color: #ffffff;
+            border: 1px solid #e2e8f0;
+            color: #0f172a;
+          }
+          .urusnizom-sandaran-soft {
+            background-color: #f8fafc;
+            border: 1px solid #e2e8f0;
+            color: #1e293b;
+          }
+          .urusnizom-sandaran-guide {
+            background-color: #ecfeff;
+            border: 1px solid #a5f3fc;
+            color: #164e63;
+          }
+          .urusnizom-sandaran-folder-item {
+            background-color: #f8fafc;
+            border: 1px solid #cbd5e1;
+            color: #0f172a;
+          }
+          .urusnizom-sandaran-input {
+            background-color: #ffffff;
+            border: 1px solid #cbd5e1;
+            color: #0f172a;
+          }
+          .urusnizom-sandaran-input:focus {
+            outline: none;
+            border-color: #0891b2;
+            box-shadow: 0 0 0 2px rgba(8, 145, 178, 0.18);
+          }
+          .urusnizom-sandaran-btn-primary {
+            background-color: #0891b2;
+            border: 1px solid #0e7490;
+            color: #ffffff;
+          }
+          .urusnizom-sandaran-btn-primary:hover:not(:disabled) {
+            background-color: #0e7490;
+          }
+          .urusnizom-sandaran-btn-secondary {
+            background-color: #ffffff;
+            border: 1px solid #cbd5e1;
+            color: #334155;
+          }
+          .urusnizom-sandaran-btn-secondary:hover:not(:disabled) {
+            background-color: #f1f5f9;
+            border-color: #94a3b8;
+          }
+          .urusnizom-sandaran-btn-danger {
+            background-color: #e11d48;
+            border: 1px solid #be123c;
+            color: #ffffff;
+          }
+          .urusnizom-sandaran-btn-danger:hover:not(:disabled) {
+            background-color: #be123c;
+          }
+          .urusnizom-sandaran-badge-ok {
+            background-color: #d1fae5;
+            border: 1px solid #6ee7b7;
+            color: #065f46;
+          }
+          .urusnizom-sandaran-badge-warn {
+            background-color: #fef3c7;
+            border: 1px solid #fcd34d;
+            color: #92400e;
+          }
+          .urusnizom-sandaran-badge-err {
+            background-color: #ffe4e6;
+            border: 1px solid #fda4af;
+            color: #9f1239;
+          }
+          .urusnizom-sandaran-badge-info {
+            background-color: #cffafe;
+            border: 1px solid #67e8f9;
+            color: #155e75;
+          }
+          .urusnizom-sandaran-badge-neutral {
+            background-color: #f1f5f9;
+            border: 1px solid #cbd5e1;
+            color: #475569;
+          }
+          .urusnizom-sandaran-alert-danger {
+            background-color: #fff1f2;
+            border: 1px solid #fda4af;
+            color: #881337;
+          }
+          .urusnizom-sandaran-alert-warn {
+            background-color: #fffbeb;
+            border: 1px solid #fde68a;
+            color: #78350f;
+          }
+          .urusnizom-sandaran-modal {
+            background-color: #ffffff;
+            border: 1px solid #cbd5e1;
+            color: #0f172a;
+          }
+          .urusnizom-sandaran-modal-header {
+            background-color: #f8fafc;
+            border-bottom: 1px solid #e2e8f0;
+          }
+          .urusnizom-sandaran-tab-active {
+            background-color: #ecfeff;
+            border-color: #0891b2;
+            color: #155e75;
+          }
+          .urusnizom-sandaran-tab-idle {
+            background-color: #ffffff;
+            border-color: #e2e8f0;
+            color: #475569;
+          }
+          .urusnizom-sandaran-tab-idle:hover {
+            background-color: #f8fafc;
+          }
+          .urusnizom-sandaran-table thead th {
+            background-color: #f1f5f9;
+            color: #475569;
+            border-bottom: 1px solid #e2e8f0;
+          }
+          .urusnizom-sandaran-table tbody td {
+            border-bottom: 1px solid #f1f5f9;
+          }
+        `;
+        if (document.head) {
+          document.head.appendChild(styleEl);
+        }
+      }
+
+    const DRIVE_FOLDER_URL_PREFIX = ['https:', '', 'drive.google.com', 'drive', 'folders', ''].join('/');
+
+    const WEEKDAY_OPTIONS = [
+      { value: 'MONDAY', label: 'Isnin' },
+      { value: 'TUESDAY', label: 'Selasa' },
+      { value: 'WEDNESDAY', label: 'Rabu' },
+      { value: 'THURSDAY', label: 'Khamis' },
+      { value: 'FRIDAY', label: 'Jumaat' },
+      { value: 'SATURDAY', label: 'Sabtu' },
+      { value: 'SUNDAY', label: 'Ahad' },
+    ];
+
+    const HOUR_OPTIONS = Array.from({ length: 24 }, (_, h) => {
+      const start = String(h).padStart(2, '0') + ':00';
+      const end = String((h + 1) % 24).padStart(2, '0') + ':00';
+      return { value: h, label: `${start} – ${end}` };
+    });
+
+    const INTERVAL_DAY_OPTIONS = [1, 2, 3, 5, 7, 14, 30];
+
+    const DATA_TAB_META = {
+      SenaraiGSGuru: { label: 'SenaraiGSGuru (Peta Guru)', defaultMode: 'merge_missing' },
+      KalendarCuti: { label: 'KalendarCuti (Takwim)', defaultMode: 'replace_all' },
+      JadualGuru: { label: 'JadualGuru (Jadual Waktu)', defaultMode: 'merge_missing' },
+      RPH: { label: 'RPH (Rekod Pengajaran)', defaultMode: 'merge_missing' },
+      RPT: { label: 'RPT (Rancangan Tahunan)', defaultMode: 'merge_missing' },
+      KelasMurid: { label: 'KelasMurid (Senarai Kelas)', defaultMode: 'merge_missing' },
+      Murid: { label: 'Murid (Data Murid)', defaultMode: 'replace_all' },
+      PBD: { label: 'PBD (Pentaksiran Bilik Darjah)', defaultMode: 'merge_missing' },
+    };
+
+    const PENCETUS_LABELS = {
+      trigger: 'Jadual Automatik',
+      manual: 'Manual',
+      pra_pulih: 'Pra-Pulih Keselamatan',
+      pulih_penuh: 'Pulih Penuh',
+    };
+
+    const DEFAULT_CONFIG = {
+      aktif: false,
+      mod: 'harian',
+      selang_hari: 1,
+      hari_minggu: 'FRIDAY',
+      jam: 2,
+      maks_salinan: 14,
+      notifikasi_gagal: true,
+      id_trigger: '',
+      terakhir: null,
+      log: [],
+    };
+
+    function formatHourLabel(hourVal) {
+      const h = Math.max(0, Math.min(23, parseInt(hourVal, 10) || 0));
+      return `${String(h).padStart(2, '0')}:00 – ${String((h + 1) % 24).padStart(2, '0')}:00`;
+    }
+
+    function formatScheduleSummary(cfg) {
+      const c = cfg || DEFAULT_CONFIG;
+      if (!c.aktif) return 'Penjadualan automatik dimatikan';
+      const jamText = formatHourLabel(c.jam);
+      if (c.mod === 'mingguan') {
+        const dayObj = WEEKDAY_OPTIONS.find(d => d.value === c.hari_minggu) || WEEKDAY_OPTIONS[4];
+        return `Setiap ${dayObj.label} (${jamText})`;
+      }
+      const dCount = Number(c.selang_hari || 1);
+      return dCount <= 1 ? `Setiap hari (${jamText})` : `Setiap ${dCount} hari (${jamText})`;
+    }
+
+    function formatIsoToLocal(isoStr) {
+      if (!isoStr) return '-';
+      try {
+        const d = new Date(isoStr);
+        if (isNaN(d.getTime())) return String(isoStr);
+        return d.toLocaleString('ms-MY', {
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit',
+          hour: '2-digit',
+          minute: '2-digit',
+        });
+      } catch (e) {
+        return String(isoStr);
+      }
+    }
+
+    function getFolderBadgeMeta(status) {
+      switch (status) {
+        case 'OWNER':
+          return { label: 'Pemilik', cls: 'urusnizom-sandaran-badge-ok' };
+        case 'EDITOR':
+          return { label: 'Editor Sah', cls: 'urusnizom-sandaran-badge-ok' };
+        case 'VIEWER':
+          return { label: 'Pemapar Sahaja', cls: 'urusnizom-sandaran-badge-err' };
+        case 'TRASHED':
+          return { label: 'Dalam Trash', cls: 'urusnizom-sandaran-badge-err' };
+        case 'TIADA_AKSES':
+        case 'TIDAK_SAH':
+          return { label: 'Tiada Akses', cls: 'urusnizom-sandaran-badge-err' };
+        default:
+          return { label: status || 'Tidak Diketahui', cls: 'urusnizom-sandaran-badge-warn' };
+      }
+    }
+
+    function getPersonalStatusMeta(status) {
+      switch (status) {
+        case 'SIHAT':
+          return { label: 'Sihat', cls: 'urusnizom-sandaran-badge-ok' };
+        case 'FAIL_HILANG':
+          return { label: 'Fail Hilang', cls: 'urusnizom-sandaran-badge-err' };
+        case 'FOLDER_HILANG':
+          return { label: 'Folder Hilang', cls: 'urusnizom-sandaran-badge-err' };
+        case 'TAB_TIDAK_LENGKAP':
+          return { label: 'Tab Tidak Lengkap', cls: 'urusnizom-sandaran-badge-warn' };
+        case 'AKSES_TERPUTUS':
+          return { label: 'Akses Terputus', cls: 'urusnizom-sandaran-badge-warn' };
+        default:
+          return { label: status || '-', cls: 'urusnizom-sandaran-badge-neutral' };
+      }
+    }
+
+    // Ikon SVG ringkas untuk komponen berdikari
+    const SandaranIcons = {
+      Database: (html) => html`<svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4" /></svg>`,
+      FolderPlus: (html) => html`<svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 13h6m-3-3v6m-9 1V7a2 2 0 012-2h6l2 2h6a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z" /></svg>`,
+      Play: (html) => html`<svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>`,
+      Restore: (html) => html`<svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6" /></svg>`,
+      Refresh: (html) => html`<svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>`,
+      OpenLink: (html) => html`<svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M14 3h7v7m0-7L10 14" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 5h6M5 5v14h14v-6" /></svg>`,
+      Copy: (html) => html`<svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" /></svg>`,
+      Trash: (html) => html`<svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>`,
+      Check: (html) => html`<svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M5 13l4 4L19 7" /></svg>`,
+      X: (html) => html`<svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" /></svg>`,
+      Clock: (html) => html`<svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>`,
+      Shield: (html) => html`<svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" /></svg>`,
+      Save: (html) => html`<svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" /></svg>`,
+    };
+
+    // ==========================================
+    // REDUCER PANEL SANDARAN
+    // ==========================================
+
+    const initialBackupState = {
+      loading: true,
+      saving: false,
+      runningBackup: false,
+      loadedSesi: '',
+      ownerEmail: '',
+      isArchived: false,
+      fromMirror: false,
+      sessionHealth: { exists: true, trashed: false, sheetId: '', sheetName: '', sheetUrl: '', missingReason: '' },
+      folders: [],
+      draftConfig: { ...DEFAULT_CONFIG },
+      savedConfig: { ...DEFAULT_CONFIG },
+      activeTriggerInfo: { active: false, count: 0 },
+      dirtySchedule: false,
+    };
+
+    function backupReducer(state, action) {
+      switch (action.type) {
+        case 'SET_LOADING':
+          return { ...state, loading: Boolean(action.payload) };
+        case 'SET_SAVING':
+          return { ...state, saving: Boolean(action.payload) };
+        case 'SET_RUNNING_BACKUP':
+          return { ...state, runningBackup: Boolean(action.payload) };
+        case 'SET_SERVER_DATA': {
+          const d = action.payload || {};
+          const cfg = { ...DEFAULT_CONFIG, ...(d.config || {}) };
+          return {
+            ...state,
+            loading: false,
+            saving: false,
+            loadedSesi: d.sesi || state.loadedSesi,
+            ownerEmail: d.ownerEmail || '',
+            isArchived: Boolean(d.isArchived),
+            fromMirror: Boolean(d.fromMirror),
+            sessionHealth: d.sessionHealth || initialBackupState.sessionHealth,
+            folders: Array.isArray(d.folders) ? d.folders : [],
+            draftConfig: cfg,
+            savedConfig: cfg,
+            activeTriggerInfo: d.activeTriggerInfo || { active: false, count: 0 },
+            dirtySchedule: false,
+          };
+        }
+        case 'UPDATE_FOLDER_ITEM': {
+          const item = action.payload;
+          if (!item || !item.id) return state;
+          const exists = state.folders.some(f => f.id === item.id);
+          const nextFolders = exists
+            ? state.folders.map(f => (f.id === item.id ? item : f))
+            : [...state.folders, item];
+          return { ...state, folders: nextFolders };
+        }
+        case 'UPDATE_DRAFT_CONFIG': {
+          const nextCfg = { ...state.draftConfig, ...(action.payload || {}) };
+          return { ...state, draftConfig: nextCfg, dirtySchedule: true };
+        }
+        default:
+          return state;
+      }
+    }
+
+    // ==========================================
+    // REDUCER MODAL PEMULIHAN (3 MOD)
+    // ==========================================
+
+    const initialRestoreState = {
+      activeMode: 'tabs', // 'full' | 'tabs' | 'personal'
+      selectedFolderKey: '',
+      emergencyFolderInput: '',
+      loadingFiles: false,
+      filesError: '',
+      files: [],
+      selectedFileId: '',
+      inspecting: false,
+      inspectData: null,
+      tabSelections: Object.keys(DATA_TAB_META).reduce((acc, k) => {
+        acc[k] = {
+          selected: k === 'RPH' || k === 'JadualGuru' || k === 'PBD',
+          mode: DATA_TAB_META[k].defaultMode,
+        };
+        return acc;
+      }, {}),
+      confirmFullSesiText: '',
+      restoring: false,
+      // Mod 3: Sheet Peribadi
+      auditingPersonal: false,
+      auditProgressText: '',
+      auditItems: [],
+      auditDone: false,
+      personalFilter: 'all', // 'all' | 'issues' | 'missing' | 'healthy'
+      personalSearch: '',
+      personalSourceType: 'backup_file', // 'backup_file' | 'live_session'
+      personalRestoreMode: 'recreate_or_merge', // 'recreate_or_merge' | 'recreate_or_replace'
+      selectedTeacherEmails: {},
+      restoringPersonal: false,
+      personalProgressText: '',
+      refreshingEmails: {},
+    };
+
+    function restoreReducer(state, action) {
+      switch (action.type) {
+        case 'RESET_FOR_OPEN': {
+          const folders = Array.isArray(action.folders) ? action.folders : [];
+          const firstFolder = folders[0] ? folders[0].id : '__emergency__';
+          const healthExists = action.sessionExists !== false;
+          return {
+            ...initialRestoreState,
+            activeMode: healthExists ? 'tabs' : 'full',
+            selectedFolderKey: firstFolder,
+            personalSourceType: healthExists ? 'backup_file' : 'backup_file',
+          };
+        }
+        case 'SET_FIELD':
+          return { ...state, [action.field]: action.value };
+        case 'SET_FILES_LOADING':
+          return { ...state, loadingFiles: true, filesError: '', files: [], selectedFileId: '', inspectData: null };
+        case 'SET_FILES_RESULT': {
+          const list = Array.isArray(action.files) ? action.files : [];
+          const preferMatch = list.find(f => f.isSessionMatch && !f.isPreRestore) || list.find(f => f.isSessionMatch) || list[0];
+          return {
+            ...state,
+            loadingFiles: false,
+            filesError: '',
+            files: list,
+            selectedFileId: preferMatch ? preferMatch.id : '',
+            inspectData: null,
+          };
+        }
+        case 'SET_FILES_ERROR':
+          return { ...state, loadingFiles: false, filesError: action.error || 'Gagal membaca senarai fail.', files: [], selectedFileId: '' };
+        case 'SET_TAB_OPTION': {
+          const { tabName, patch } = action;
+          return {
+            ...state,
+            tabSelections: {
+              ...state.tabSelections,
+              [tabName]: { ...(state.tabSelections[tabName] || {}), ...(patch || {}) },
+            },
+          };
+        }
+        case 'TOGGLE_TEACHER_EMAIL': {
+          const em = action.email;
+          const next = { ...state.selectedTeacherEmails };
+          if (next[em]) delete next[em];
+          else next[em] = true;
+          return { ...state, selectedTeacherEmails: next };
+        }
+        case 'SET_SELECTED_TEACHER_EMAILS':
+          return { ...state, selectedTeacherEmails: action.map || {} };
+        case 'SET_REFRESHING_EMAILS': {
+          const nextRef = { ...state.refreshingEmails };
+          (action.emails || []).forEach(em => {
+            if (action.value) nextRef[em] = true;
+            else delete nextRef[em];
+          });
+          return { ...state, refreshingEmails: nextRef };
+        }
+        case 'MERGE_AUDIT_ITEMS': {
+          // Gantikan rekod audit guru tertentu sahaja tanpa mengimbas semula semua guru
+          const freshItems = Array.isArray(action.items) ? action.items : [];
+          if (freshItems.length === 0) return state;
+          const freshByEmail = {};
+          freshItems.forEach(it => { if (it && it.email) freshByEmail[it.email] = it; });
+          const nextSel = { ...state.selectedTeacherEmails };
+          freshItems.forEach(it => {
+            if (it.status === 'SIHAT') delete nextSel[it.email];
+            else nextSel[it.email] = true;
+          });
+          const merged = state.auditItems.map(it => freshByEmail[it.email] || it);
+          freshItems.forEach(it => {
+            if (!state.auditItems.some(old => old.email === it.email)) merged.push(it);
+          });
+          return { ...state, auditItems: merged, selectedTeacherEmails: nextSel };
+        }
+        default:
+          return state;
+      }
+    }
+
+    // ==========================================
+    // INISIALISASI MODUL (DISUNTIK OLEH HALAMAN)
+    // ==========================================
+
+    function initSharedSandaranSesi(ReactObj, htmLib) {
+      if (!ReactObj || !htmLib) return null;
+      const { useReducer, useState, useEffect, useCallback, useMemo } = ReactObj;
+      const html = htmLib.bind(ReactObj.createElement);
+
+    // ==========================================
+    // MODAL PEMULIHAN DATA SHEET SESI
+    // ==========================================
+
+    function SessionRestoreModal({
+      open,
+      onClose,
+      sesi,
+      folders,
+      sessionHealth,
+      onRestored,
+      callOwnerRelay,
+      showBusyLoading,
+      closeLoadingDialog,
+      showErrorAlert,
+      confirmAndExecute,
+      Toast,
+      SWAL_READY,
+    }) {
+
+      const [rState, rDispatch] = useReducer(restoreReducer, initialRestoreState);
+      const {
+        activeMode, selectedFolderKey, emergencyFolderInput, loadingFiles, filesError, files,
+        selectedFileId, inspecting, inspectData, tabSelections, confirmFullSesiText, restoring,
+        auditingPersonal, auditProgressText, auditItems, auditDone, personalFilter, personalSearch,
+        personalSourceType, personalRestoreMode, selectedTeacherEmails, restoringPersonal, personalProgressText,
+        refreshingEmails,
+      } = rState;
+
+      const isEmergencyFolder = selectedFolderKey === '__emergency__';
+      const activeFolderInput = isEmergencyFolder ? emergencyFolderInput : selectedFolderKey;
+
+      const loadFilesFromFolder = useCallback(async (folderInputVal) => {
+        const clean = String(folderInputVal || '').trim();
+        if (!clean) return;
+        rDispatch({ type: 'SET_FILES_LOADING' });
+
+        try {
+          const res = await callOwnerRelay('BACKUP_LIST_FILES', { sesi, folderInput: clean });
+          const d = (res && res.data) || {};
+          rDispatch({ type: 'SET_FILES_RESULT', files: d.files || [] });
+        } catch (err) {
+          rDispatch({ type: 'SET_FILES_ERROR', error: err.message || 'Gagal menyenaraikan fail sandaran.' });
+        }
+      }, [sesi, callOwnerRelay]);
+
+      useEffect(() => {
+        if (!open) return;
+        rDispatch({ type: 'RESET_FOR_OPEN', folders, sessionExists: sessionHealth && sessionHealth.exists });
+        if (folders && folders[0] && folders[0].id) {
+          loadFilesFromFolder(folders[0].id);
+        }
+      }, [open, sesi]);
+
+      const handleInspectFile = async () => {
+        if (!selectedFileId) return;
+        rDispatch({ type: 'SET_FIELD', field: 'inspecting', value: true });
+        try {
+          const res = await callOwnerRelay('BACKUP_INSPECT_FILE', { sesi, fileId: selectedFileId });
+          rDispatch({ type: 'SET_FIELD', field: 'inspectData', value: (res && res.data) || null });
+        } catch (err) {
+          showErrorAlert('Gagal Memeriksa Fail Sandaran', err.message || 'Tidak dapat membaca struktur fail sandaran.');
+        } finally {
+          rDispatch({ type: 'SET_FIELD', field: 'inspecting', value: false });
+        }
+      };
+
+      const selectedFileObj = useMemo(
+        () => files.find(f => f.id === selectedFileId) || null,
+        [files, selectedFileId]
+      );
+
+      // Mod 1: Pulih Penuh makeCopy
+      const handleExecuteFullRestore = () => {
+        if (!selectedFileId) {
+          Toast.fire({ icon: 'warning', title: 'Sila pilih fail sandaran terlebih dahulu.' });
+          return;
+        }
+        if (confirmFullSesiText.trim() !== sesi) {
+          Toast.fire({ icon: 'warning', title: `Sila taip "${sesi}" dengan tepat untuk pengesahan.` });
+          return;
+        }
+
+        confirmAndExecute({
+          title: `Pulih Penuh Sheet Sesi RPH-${sesi}?`,
+          html: `<div style="text-align:left;font-size:13px;line-height:1.55;">
+            <p>Sistem akan melaksanakan <strong>makeCopy()</strong> daripada fail sandaran <strong>${(selectedFileObj && selectedFileObj.name) || selectedFileId}</strong> untuk menjadi fail rasmi baharu <strong>RPH-${sesi}</strong>.</p>
+            ${sessionHealth && sessionHealth.exists
+              ? `<p style="margin-top:8px;color:#b45309;">Fail <strong>RPH-${sesi}</strong> sedia ada akan dinamakan semula sebagai <em>_PRA-PULIH_</em> di folder induk sebagai sandaran keselamatan (tidak dipadam).</p>`
+              : ''}
+            <p style="margin-top:8px;color:#475569;">Peta sesi (<code>peta_sesi</code>), cache sistem, dan kebenaran capaian akan diselaraskan secara automatik.</p>
+          </div>`,
+          icon: 'warning',
+          confirmButtonText: 'Ya, Laksana Pulih Penuh',
+          confirmButtonColor: '#e11d48',
+          actionFn: async () => {
+            rDispatch({ type: 'SET_FIELD', field: 'restoring', value: true });
+            try {
+              const res = await callOwnerRelay('BACKUP_RESTORE_FULL_FILE', {
+                sesi,
+                fileId: selectedFileId,
+                confirmSesi: confirmFullSesiText.trim(),
+              });
+              return res;
+            } finally {
+              rDispatch({ type: 'SET_FIELD', field: 'restoring', value: false });
+            }
+          },
+          successTitle: `RPH-${sesi} Berjaya Dipulihkan`,
+          successHtml: (res) => {
+            const d = (res && res.data) || {};
+            return `<div style="text-align:left;font-size:13px;line-height:1.5;">
+              <p>${d.message || 'Pulih penuh berjaya.'}</p>
+              ${d.renamedOldFile ? `<p style="margin-top:6px;font-size:12px;">Fail lama disimpan sebagai: <strong>${d.renamedOldFile.name}</strong></p>` : ''}
+              ${d.newSheetUrl ? `<p style="margin-top:8px;"><a href="${d.newSheetUrl}" target="_blank" rel="noopener noreferrer" style="color:#0891b2;font-weight:bold;text-decoration:underline;">Buka Fail Baharu RPH-${sesi}</a></p>` : ''}
+            </div>`;
+          },
+          onSuccess: () => {
+            if (onRestored) onRestored();
+            onClose();
+          },
+        });
+      };
+
+      // Mod 2: Pulih Terpilih Tabsheet
+      const selectedTabPlans = useMemo(() => {
+        return Object.keys(DATA_TAB_META)
+          .filter(tabName => tabSelections[tabName] && tabSelections[tabName].selected)
+          .map(tabName => ({
+            tabName,
+            mode: (tabSelections[tabName] && tabSelections[tabName].mode) || DATA_TAB_META[tabName].defaultMode,
+          }));
+      }, [tabSelections]);
+
+      const handleExecuteTabsRestore = () => {
+        if (!selectedFileId) {
+          Toast.fire({ icon: 'warning', title: 'Sila pilih fail sandaran terlebih dahulu.' });
+          return;
+        }
+        if (selectedTabPlans.length === 0) {
+          Toast.fire({ icon: 'warning', title: 'Sila tanda sekurang-kurangnya satu tabsheet untuk dipulihkan.' });
+          return;
+        }
+
+        const listHtml = selectedTabPlans.map(tp => {
+          const modeTxt = tp.mode === 'replace_all'
+            ? '<span style="color:#be123c;font-weight:bold;">Ganti Penuh Tab</span>'
+            : '<span style="color:#047857;font-weight:bold;">Gabung Rekod Hilang Sahaja</span>';
+          return `<li><strong>${tp.tabName}</strong> → ${modeTxt}</li>`;
+        }).join('');
+
+        confirmAndExecute({
+          title: `Pulih ${selectedTabPlans.length} Tabsheet Terpilih (${sesi})?`,
+          html: `<div style="text-align:left;font-size:13px;line-height:1.55;">
+            <p>Sumber: <strong>${(selectedFileObj && selectedFileObj.name) || selectedFileId}</strong></p>
+            <ul style="margin:8px 0;padding-left:18px;">${listHtml}</ul>
+            <div style="margin-top:8px;padding:8px 10px;background:#ecfeff;border:1px solid #a5f3fc;border-radius:8px;color:#155e75;font-size:12px;">
+              <strong>Jaminan Keselamatan:</strong> Sistem akan mencipta fail <em>Pra-Sandaran Keselamatan</em> secara automatik terlebih dahulu sebelum menulis sebarang perubahan pada <code>RPH-${sesi}</code>.
+            </div>
+          </div>`,
+          icon: 'question',
+          confirmButtonText: 'Ya, Mulakan Pemulihan Tab',
+          confirmButtonColor: '#0891b2',
+          actionFn: async () => {
+            rDispatch({ type: 'SET_FIELD', field: 'restoring', value: true });
+            try {
+              return await callOwnerRelay('BACKUP_RESTORE_TABS', {
+                sesi,
+                fileId: selectedFileId,
+                tabPlans: selectedTabPlans,
+              });
+            } finally {
+              rDispatch({ type: 'SET_FIELD', field: 'restoring', value: false });
+            }
+          },
+          successTitle: 'Pemulihan Tabsheet Selesai',
+          successHtml: (res) => {
+            const d = (res && res.data) || {};
+            const rowsHtml = (d.results || []).map(r => {
+              if (!r.success) return `<li style="color:#be123c;"><strong>${r.tabName}:</strong> ${r.error}</li>`;
+              const modeLbl = r.mode === 'replace_all' ? 'Ganti Penuh' : 'Gabung Hilang';
+              return `<li><strong>${r.tabName}</strong> (${modeLbl}): <strong>${r.addedRows != null ? r.addedRows : 0}</strong> rekod diproses (Jumlah terkini: ${r.totalRows != null ? r.totalRows : 0})</li>`;
+            }).join('');
+            return `<div style="text-align:left;font-size:13px;line-height:1.55;">
+              ${d.preRestoreCopy ? `<p style="margin-bottom:8px;font-size:12px;">Pra-sandaran keselamatan disimpan: <a href="${d.preRestoreCopy.fileUrl}" target="_blank" rel="noopener noreferrer" style="color:#0891b2;font-weight:bold;text-decoration:underline;">${d.preRestoreCopy.fileName}</a></p>` : ''}
+              <ul style="padding-left:18px;">${rowsHtml}</ul>
+            </div>`;
+          },
+          onSuccess: () => {
+            if (onRestored) onRestored();
+            handleInspectFile();
+          },
+        });
+      };
+
+      // Mod 3: Audit & Pemulihan Sheet Peribadi Guru Berchunk
+      const runPersonalAudit = async () => {
+        rDispatch({ type: 'SET_FIELD', field: 'auditingPersonal', value: true });
+        rDispatch({ type: 'SET_FIELD', field: 'auditProgressText', value: 'Memulakan semakan Sheet Peribadi guru...' });
+
+        try {
+          let startIndex = 0;
+          let collected = [];
+          let totalTeachers = 0;
+
+          for (let iter = 0; iter < 60; iter++) {
+            rDispatch({
+              type: 'SET_FIELD',
+              field: 'auditProgressText',
+              value: totalTeachers > 0
+                ? `Mengimbas ${collected.length}/${totalTeachers} guru (Pusingan ${iter + 1})...`
+                : `Mengimbas guru sesi ${sesi} (Pusingan ${iter + 1})...`,
+            });
+
+            const res = await callOwnerRelay('BACKUP_AUDIT_PERSONAL_SHEETS', {
+              sesi,
+              backupFileId: selectedFileId || '',
+              startIndex,
+            });
+            const chunk = (res && res.data) || {};
+            totalTeachers = Math.max(totalTeachers, Number(chunk.totalTeachers || 0));
+            if (Array.isArray(chunk.items)) {
+              collected = collected.concat(chunk.items);
+            }
+            const nextIdx = Number(chunk.nextIndex || 0);
+            if (!chunk.partial || !(nextIdx > startIndex) || (totalTeachers > 0 && nextIdx >= totalTeachers)) {
+              break;
+            }
+            startIndex = nextIdx;
+          }
+
+          rDispatch({ type: 'SET_FIELD', field: 'auditItems', value: collected });
+          rDispatch({ type: 'SET_FIELD', field: 'auditDone', value: true });
+
+          // Auto-pilih guru yang bermasalah
+          const problemMap = {};
+          collected.forEach(item => {
+            if (item.status !== 'SIHAT') problemMap[item.email] = true;
+          });
+          rDispatch({ type: 'SET_SELECTED_TEACHER_EMAILS', map: problemMap });
+          Toast.fire({ icon: 'success', title: `Audit selesai: ${collected.length} guru disemak.` });
+        } catch (err) {
+          showErrorAlert('Gagal Mengaudit Sheet Peribadi', err.message || 'Ralat semasa menyemak fail Sheet Peribadi guru.');
+        } finally {
+          rDispatch({ type: 'SET_FIELD', field: 'auditingPersonal', value: false });
+          rDispatch({ type: 'SET_FIELD', field: 'auditProgressText', value: '' });
+        }
+      };
+
+      // Audit semula guru terpilih sahaja di latar belakang (tanpa memuat semula modul)
+      const refreshAuditForEmails = async (targetEmails) => {
+        const list = (Array.isArray(targetEmails) ? targetEmails : []).filter(Boolean);
+        if (list.length === 0) return;
+        rDispatch({ type: 'SET_REFRESHING_EMAILS', emails: list, value: true });
+        try {
+          let startIndex = 0;
+          let collected = [];
+          for (let iter = 0; iter < 20; iter++) {
+            const res = await callOwnerRelay('BACKUP_AUDIT_PERSONAL_SHEETS', {
+              sesi,
+              backupFileId: selectedFileId || '',
+              startIndex,
+              emails: list,
+            });
+            const chunk = (res && res.data) || {};
+            if (Array.isArray(chunk.items)) collected = collected.concat(chunk.items);
+            const nextIdx = Number(chunk.nextIndex || 0);
+            const total = Number(chunk.totalTeachers || 0);
+            if (!chunk.partial || !(nextIdx > startIndex) || (total > 0 && nextIdx >= total)) break;
+            startIndex = nextIdx;
+          }
+          rDispatch({ type: 'MERGE_AUDIT_ITEMS', items: collected });
+          const stillIssue = collected.filter(it => it.status !== 'SIHAT').length;
+          Toast.fire({
+            icon: stillIssue > 0 ? 'warning' : 'success',
+            title: stillIssue > 0
+              ? `Status ${collected.length} guru dikemaskini (${stillIssue} masih bermasalah).`
+              : `Status ${collected.length} guru dikemaskini: Sihat.`,
+          });
+        } catch (err) {
+          Toast.fire({ icon: 'error', title: err.message || 'Gagal menyegar status guru.' });
+        } finally {
+          rDispatch({ type: 'SET_REFRESHING_EMAILS', emails: list, value: false });
+        }
+      };
+
+      const auditSummary = useMemo(() => {
+        const s = { total: auditItems.length, sihat: 0, hilang: 0, tabTidakLengkap: 0, aksesTerputus: 0 };
+        auditItems.forEach(it => {
+          if (it.status === 'SIHAT') s.sihat++;
+          else if (it.status === 'FAIL_HILANG' || it.status === 'FOLDER_HILANG') s.hilang++;
+          else if (it.status === 'TAB_TIDAK_LENGKAP') s.tabTidakLengkap++;
+          else if (it.status === 'AKSES_TERPUTUS') s.aksesTerputus++;
+        });
+        return s;
+      }, [auditItems]);
+
+      const filteredAuditItems = useMemo(() => {
+        const q = personalSearch.trim().toLowerCase();
+        return auditItems.filter(it => {
+          if (personalFilter === 'issues' && it.status === 'SIHAT') return false;
+          if (personalFilter === 'missing' && it.status !== 'FAIL_HILANG' && it.status !== 'FOLDER_HILANG') return false;
+          if (personalFilter === 'healthy' && it.status !== 'SIHAT') return false;
+          if (q) {
+            return String(it.name || '').toLowerCase().includes(q) || String(it.email || '').toLowerCase().includes(q);
+          }
+          return true;
+        });
+      }, [auditItems, personalFilter, personalSearch]);
+
+      const selectedEmailsList = useMemo(
+        () => Object.keys(selectedTeacherEmails).filter(em => selectedTeacherEmails[em]),
+        [selectedTeacherEmails]
+      );
+
+      const handleExecutePersonalRestore = (targetEmails) => {
+        const list = Array.isArray(targetEmails) ? targetEmails.filter(Boolean) : [];
+        if (list.length === 0) {
+          Toast.fire({ icon: 'warning', title: 'Sila pilih sekurang-kurangnya seorang guru.' });
+          return;
+        }
+        if (personalSourceType === 'backup_file' && !selectedFileId) {
+          Toast.fire({ icon: 'warning', title: 'Sila pilih Fail Sandaran di bahagian atas modal atau tukar sumber kepada Sheet Sesi Semasa.' });
+          return;
+        }
+
+        const sourceLabel = personalSourceType === 'backup_file'
+          ? `Fail Sandaran (${(selectedFileObj && selectedFileObj.name) || selectedFileId})`
+          : `Sheet Sesi Semasa (RPH-${sesi})`;
+        const modeLabel = personalRestoreMode === 'recreate_or_replace'
+          ? 'Wujudkan Semula jika Hilang / Ganti Penuh Data Guru'
+          : 'Wujudkan Semula jika Hilang / Gabung Rekod Hilang';
+
+        confirmAndExecute({
+          title: `Pulih Sheet Peribadi (${list.length} Guru)?`,
+          html: `<div style="text-align:left;font-size:13px;line-height:1.55;">
+            <p><strong>Sumber Data:</strong> ${sourceLabel}</p>
+            <p><strong>Kaedah:</strong> ${modeLabel}</p>
+            <p style="margin-top:6px;color:#475569;">Jika fail Sheet Peribadi guru hilang atau di Trash, sistem akan membina fail baharu dalam folder guru, menyalin data <strong>JadualGuru</strong>, <strong>RPH</strong>, dan <strong>PBD</strong>, memberi akses Editor (jika aktif), serta mengemaskini <code>SenaraiGSGuru</code>.</p>
+          </div>`,
+          icon: 'question',
+          confirmButtonText: `Ya, Pulihkan (${list.length} Guru)`,
+          confirmButtonColor: '#0891b2',
+          actionFn: async () => {
+            rDispatch({ type: 'SET_FIELD', field: 'restoringPersonal', value: true });
+            try {
+              const agg = {
+                totalTeachers: list.length,
+                processed: 0,
+                recreatedCount: 0,
+                jadual: 0,
+                rph: 0,
+                pbd: 0,
+                errors: [],
+              };
+              let startIndex = 0;
+
+              for (let iter = 0; iter < 60; iter++) {
+                if (SWAL_READY && Swal.isVisible()) {
+                  const hc = Swal.getHtmlContainer();
+                  if (hc) {
+                    hc.innerHTML = `<div style="font-size:13px;color:#475569;">Memulihkan Sheet Peribadi (${agg.processed}/${list.length} guru)... Pusingan ${iter + 1}</div>`;
+                  }
+                }
+                const res = await callOwnerRelay('BACKUP_RESTORE_PERSONAL_SHEETS', {
+                  sesi,
+                  emails: list,
+                  sourceType: personalSourceType,
+                  backupFileId: selectedFileId || '',
+                  restoreMode: personalRestoreMode,
+                  startIndex,
+                });
+                const chunk = (res && res.data) || {};
+                agg.processed += Number(chunk.processedCount || 0);
+                agg.recreatedCount += Number(chunk.recreatedCount || 0);
+                if (chunk.restoredRows) {
+                  agg.jadual += Number(chunk.restoredRows.jadual || 0);
+                  agg.rph += Number(chunk.restoredRows.rph || 0);
+                  agg.pbd += Number(chunk.restoredRows.pbd || 0);
+                }
+                if (Array.isArray(chunk.errors) && chunk.errors.length > 0) {
+                  agg.errors = agg.errors.concat(chunk.errors);
+                }
+                const nextIdx = Number(chunk.nextIndex || 0);
+                if (!chunk.partial || !(nextIdx > startIndex) || nextIdx >= list.length) {
+                  break;
+                }
+                startIndex = nextIdx;
+              }
+
+              return { data: agg };
+            } finally {
+              rDispatch({ type: 'SET_FIELD', field: 'restoringPersonal', value: false });
+            }
+          },
+          successTitle: 'Pemulihan Sheet Peribadi Selesai',
+          successHtml: (res) => {
+            const a = (res && res.data) || {};
+            const errHtml = a.errors && a.errors.length > 0
+              ? `<ul style="margin-top:8px;color:#be123c;font-size:12px;padding-left:18px;">${a.errors.map(e => `<li>${e.email}: ${e.error}</li>`).join('')}</ul>`
+              : '';
+            return `<div style="text-align:left;font-size:13px;line-height:1.55;">
+              <p><strong>Guru Diproses:</strong> ${a.processed || 0} orang (<strong>${a.recreatedCount || 0}</strong> fail baharu diwujudkan semula)</p>
+              <p style="margin-top:4px;"><strong>Rekod Dipulihkan:</strong> JadualGuru (${a.jadual || 0}), RPH (${a.rph || 0}), PBD (${a.pbd || 0})</p>
+              ${errHtml}
+            </div>`;
+          },
+          onSuccess: () => {
+            // Segar status guru yang dipulihkan sahaja di latar belakang
+            refreshAuditForEmails(list);
+          },
+        });
+      };
+
+      if (!open) return null;
+
+      const modalTree = html`
+        <div className="urusnizom-sandaran-overlay fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-3 sm:p-4" style=${{ position: 'fixed', inset: 0 }} onClick=${onClose}>
+          <div className="urusnizom-sandaran-modal animate-fade-in rounded-2xl shadow-2xl w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden" onClick=${e => e.stopPropagation()}>
+            <div className="urusnizom-sandaran-modal-header px-5 py-4 flex items-center justify-between gap-3 shrink-0">
+              <div className="min-w-0">
+                <h3 className="text-base sm:text-lg font-extrabold flex items-center gap-2">
+                  <span className="text-cyan-600">${SandaranIcons.Restore(html)}</span>
+                  <span>Pemulihan Data Sheet Sesi — Sesi ${sesi}</span>
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5">Pilih fail sandaran dan kaedah pemulihan yang bersesuaian mengikut tahap kerosakan atau kehilangan data.</p>
+              </div>
+              <button type="button" onClick=${onClose} className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700">${SandaranIcons.X(html)}</button>
+            </div>
+
+            <div className="p-5 overflow-y-auto space-y-5 flex-1 text-sm">
+              <div className="urusnizom-sandaran-soft rounded-xl p-4 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-600">1. Sumber Folder & Fail Sandaran</h4>
+                  ${selectedFileObj && html`
+                    <a href=${selectedFileObj.url} target="_blank" rel="noopener noreferrer" className="text-xs font-bold text-cyan-700 hover:underline inline-flex items-center gap-1">
+                      ${SandaranIcons.OpenLink(html)}
+                      <span>Buka Fail Sandaran</span>
+                    </a>
+                  `}
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+                  <div className="md:col-span-5">
+                    <label className="block text-xs font-bold text-slate-600 mb-1">Folder Sandaran</label>
+                    <select
+                      value=${selectedFolderKey}
+                      onChange=${e => {
+                        const val = e.target.value;
+                        rDispatch({ type: 'SET_FIELD', field: 'selectedFolderKey', value: val });
+                        if (val !== '__emergency__') loadFilesFromFolder(val);
+                      }}
+                      className="urusnizom-sandaran-input w-full rounded-xl px-3 py-2 text-xs font-semibold"
+                    >
+                      ${(folders || []).map(f => html`
+                        <option key=${f.id} value=${f.id}>${f.name || f.id} (${getFolderBadgeMeta(f.status).label})</option>
+                      `)}
+                      <option value="__emergency__">Tampal URL/ID Folder Drive Kecemasan...</option>
+                    </select>
+                  </div>
+
+                  <div className="md:col-span-5">
+                    <label className="block text-xs font-bold text-slate-600 mb-1">Fail Sandaran Tersedia (${files.length})</label>
+                    <select
+                      value=${selectedFileId}
+                      disabled=${loadingFiles || files.length === 0}
+                      onChange=${e => {
+                        rDispatch({ type: 'SET_FIELD', field: 'selectedFileId', value: e.target.value });
+                        rDispatch({ type: 'SET_FIELD', field: 'inspectData', value: null });
+                      }}
+                      className="urusnizom-sandaran-input w-full rounded-xl px-3 py-2 text-xs font-semibold disabled:opacity-50"
+                    >
+                      ${loadingFiles
+                        ? html`<option value="">Memuatkan senarai fail...</option>`
+                        : files.length === 0
+                          ? html`<option value="">Tiada fail sandaran ditemui dalam folder ini</option>`
+                          : files.map(f => html`
+                              <option key=${f.id} value=${f.id}>
+                                ${f.name} (${f.createdAt || '-'}) ${f.isSessionMatch ? '★' : '[Lain]'}
+                              </option>
+                            `)}
+                    </select>
+                  </div>
+
+                  <div className="md:col-span-2 flex gap-2">
+                    <button
+                      type="button"
+                      disabled=${!selectedFileId || inspecting}
+                      onClick=${handleInspectFile}
+                      className="urusnizom-sandaran-btn-secondary w-full px-3 py-2 rounded-xl text-xs font-bold disabled:opacity-50"
+                    >
+                      ${inspecting ? 'Memeriksa...' : 'Periksa Fail'}
+                    </button>
+                  </div>
+                </div>
+
+                ${isEmergencyFolder && html`
+                  <div className="flex flex-col sm:flex-row gap-2 pt-1">
+                    <input
+                      type="text"
+                      value=${emergencyFolderInput}
+                      onInput=${e => rDispatch({ type: 'SET_FIELD', field: 'emergencyFolderInput', value: e.target.value })}
+                      placeholder="Tampal URL atau ID Folder Google Drive sandaran..."
+                      className="urusnizom-sandaran-input flex-1 rounded-xl px-3 py-2 text-xs font-mono"
+                    />
+                    <button
+                      type="button"
+                      disabled=${!emergencyFolderInput.trim() || loadingFiles}
+                      onClick=${() => loadFilesFromFolder(emergencyFolderInput)}
+                      className="urusnizom-sandaran-btn-primary px-4 py-2 rounded-xl text-xs font-bold disabled:opacity-50"
+                    >
+                      Muat Fail Folder
+                    </button>
+                  </div>
+                `}
+
+                ${filesError && html`<p className="text-xs text-rose-600 font-semibold">${filesError}</p>`}
+
+                ${inspectData && html`
+                  <div className="mt-2 pt-3 border-t border-slate-200 space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <span className="font-bold">
+                        Pratonton Struktur: <span className="text-cyan-700">${inspectData.fileName}</span>
+                        ${inspectData.backupSesiYear ? ` (Sesi dalam fail: ${inspectData.backupSesiYear})` : ''}
+                      </span>
+                      <span className=${`px-2 py-0.5 rounded-full text-[11px] font-bold ${inspectData.isValidSessionBackup ? 'urusnizom-sandaran-badge-ok' : 'urusnizom-sandaran-badge-err'}`}>
+                        ${inspectData.isValidSessionBackup ? 'Struktur Sheet Sesi Sah' : 'Struktur Tidak Lengkap'}
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-9 gap-1.5 text-[11px]">
+                      ${(inspectData.tabs || []).map(t => html`
+                        <div key=${t.tabName} className="urusnizom-sandaran-card rounded-lg p-2 text-center">
+                          <div className="font-bold truncate" title=${t.tabName}>${t.tabName}</div>
+                          <div className="text-cyan-700 font-extrabold mt-0.5">${t.existsInBackup ? t.backupRows : 'Tiada'}</div>
+                          ${inspectData.liveSheetExists && html`
+                            <div className="text-[10px] text-slate-400">Semasa: ${t.existsInLive ? t.liveRows : 0}</div>
+                          `}
+                        </div>
+                      `)}
+                    </div>
+                  </div>
+                `}
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                ${[
+                  {
+                    key: 'full',
+                    title: 'Mod 1: Pulih Penuh Fail (makeCopy)',
+                    sub: sessionHealth && !sessionHealth.exists ? 'Disyorkan — Fail RPH-' + sesi + ' hilang' : 'Jika fail Sheet Sesi hilang / rosak teruk',
+                  },
+                  {
+                    key: 'tabs',
+                    title: 'Mod 2: Pulih Terpilih Tabsheet',
+                    sub: 'Gabung rekod hilang atau ganti isi tab tertentu',
+                  },
+                  {
+                    key: 'personal',
+                    title: 'Mod 3: Sheet Peribadi Guru',
+                    sub: 'Audit kewujudan & pulih Jadual/RPH/PBD guru',
+                  },
+                ].map(tab => {
+                  const isAct = activeMode === tab.key;
+                  return html`
+                    <button
+                      key=${tab.key}
+                      type="button"
+                      onClick=${() => rDispatch({ type: 'SET_FIELD', field: 'activeMode', value: tab.key })}
+                      className=${`p-3 rounded-xl border-2 text-left transition-all ${isAct ? 'urusnizom-sandaran-tab-active shadow-sm' : 'urusnizom-sandaran-tab-idle'}`}
+                    >
+                      <div className="text-xs font-extrabold">${tab.title}</div>
+                      <div className="text-[11px] opacity-80 mt-0.5">${tab.sub}</div>
+                    </button>
+                  `;
+                })}
+              </div>
+
+              ${activeMode === 'full' && html`
+                <div className="urusnizom-sandaran-card rounded-xl p-5 space-y-4">
+                  <div className="urusnizom-sandaran-alert-warn rounded-xl p-4 text-xs leading-relaxed space-y-1.5">
+                    <div className="font-extrabold text-sm">Bila perlu menggunakan Mod 1 (Pulih Penuh makeCopy)?</div>
+                    <p>Gunakan kaedah ini apabila fail asal <strong>RPH-${sesi}</strong> telah terpadam sepenuhnya, rosak teruk, atau ingin mengembalikan keseluruhan fail sesi ke titik masa sandaran yang dipilih.</p>
+                    <p>Jika fail <strong>RPH-${sesi}</strong> sedia ada masih wujud, ia tidak akan dipadam — sistem akan menamakannya semula kepada <code>RPH-${sesi}_PRA-PULIH_...</code> sebagai jaring keselamatan, lalu mencipta fail baharu melalui <code>makeCopy()</code> dan mengemaskini <code>peta_sesi</code> secara automatik.</p>
+                  </div>
+
+                  <div className="max-w-md space-y-2">
+                    <label className="block text-xs font-bold text-slate-700">
+                      Taip kod sesi <code className="px-1.5 py-0.5 rounded bg-slate-100 font-mono font-bold">${sesi}</code> untuk mengesahkan pemulihan penuh:
+                    </label>
+                    <input
+                      type="text"
+                      value=${confirmFullSesiText}
+                      onInput=${e => rDispatch({ type: 'SET_FIELD', field: 'confirmFullSesiText', value: e.target.value })}
+                      placeholder=${`Taip ${sesi}`}
+                      className="urusnizom-sandaran-input w-full rounded-xl px-3 py-2 text-sm font-bold"
+                    />
+                  </div>
+
+                  <div className="flex justify-end">
+                    <button
+                      type="button"
+                      disabled=${restoring || !selectedFileId || confirmFullSesiText.trim() !== sesi}
+                      onClick=${handleExecuteFullRestore}
+                      className="urusnizom-sandaran-btn-danger px-5 py-2.5 rounded-xl text-xs font-bold disabled:opacity-45 flex items-center gap-2"
+                    >
+                      ${SandaranIcons.Restore(html)}
+                      <span>${restoring ? 'Memulihkan Fail...' : `Laksana Pulih Penuh RPH-${sesi}`}</span>
+                    </button>
+                  </div>
+                </div>
+              `}
+
+              ${activeMode === 'tabs' && html`
+                <div className="urusnizom-sandaran-card rounded-xl p-5 space-y-4">
+                  ${sessionHealth && !sessionHealth.exists && html`
+                    <div className="urusnizom-sandaran-alert-danger rounded-xl p-3 text-xs font-semibold">
+                      Fail <strong>RPH-${sesi}</strong> semasa tidak ditemui. Sila gunakan <strong>Mod 1 (Pulih Penuh)</strong> untuk mewujudkan semula fail Sheet Sesi terlebih dahulu.
+                    </div>
+                  `}
+
+                  <div className="urusnizom-sandaran-guide rounded-xl p-3.5 text-xs leading-relaxed">
+                    <strong>Mod Gabung vs Mod Ganti:</strong> <em>Gabung Rekod Hilang Sahaja</em> amat disyorkan kerana ia mengekalkan rekod terbaharu yang dimasukkan selepas tarikh sandaran dan hanya menambah baris yang hilang mengikut ID. Sebelum pemulihan dimulakan, sistem akan mencipta fail <strong>Pra-Sandaran Keselamatan</strong> secara automatik.
+                  </div>
+
+                  <div className="overflow-x-auto rounded-xl border border-slate-200">
+                    <table className="urusnizom-sandaran-table w-full text-left border-collapse text-xs">
+                      <thead>
+                        <tr>
+                          <th className="p-3 w-10 text-center">Pilih</th>
+                          <th className="p-3">Tabsheet Data</th>
+                          <th className="p-3 text-center">Rekod Sandaran</th>
+                          <th className="p-3 text-center">Rekod Semasa</th>
+                          <th className="p-3">Strategi Pemulihan</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        ${Object.keys(DATA_TAB_META).map(tabName => {
+                          const sel = tabSelections[tabName] || { selected: false, mode: DATA_TAB_META[tabName].defaultMode };
+                          const inspTab = inspectData && Array.isArray(inspectData.tabs)
+                            ? inspectData.tabs.find(t => t.tabName === tabName)
+                            : null;
+                          return html`
+                            <tr key=${tabName}>
+                              <td className="p-3 text-center">
+                                <input
+                                  type="checkbox"
+                                  checked=${Boolean(sel.selected)}
+                                  onChange=${e => rDispatch({ type: 'SET_TAB_OPTION', tabName, patch: { selected: e.target.checked } })}
+                                  className="h-4 w-4 rounded border-slate-300 text-cyan-600"
+                                />
+                              </td>
+                              <td className="p-3 font-bold">${DATA_TAB_META[tabName].label}</td>
+                              <td className="p-3 text-center font-mono">${inspTab ? inspTab.backupRows : '-'}</td>
+                              <td className="p-3 text-center font-mono">${inspTab && inspTab.liveRows !== null ? inspTab.liveRows : '-'}</td>
+                              <td className="p-3">
+                                <select
+                                  value=${sel.mode}
+                                  disabled=${!sel.selected}
+                                  onChange=${e => rDispatch({ type: 'SET_TAB_OPTION', tabName, patch: { mode: e.target.value } })}
+                                  className="urusnizom-sandaran-input rounded-lg px-2.5 py-1.5 text-xs font-semibold disabled:opacity-45"
+                                >
+                                  <option value="merge_missing">Gabung Rekod Hilang Sahaja (Selamat)</option>
+                                  <option value="replace_all">Ganti Penuh Isi Tab (Timpa)</option>
+                                </select>
+                              </td>
+                            </tr>
+                          `;
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  <div className="flex justify-end">
+                    <button
+                      type="button"
+                      disabled=${restoring || !selectedFileId || selectedTabPlans.length === 0 || (sessionHealth && !sessionHealth.exists)}
+                      onClick=${handleExecuteTabsRestore}
+                      className="urusnizom-sandaran-btn-primary px-5 py-2.5 rounded-xl text-xs font-bold disabled:opacity-45 flex items-center gap-2"
+                    >
+                      ${SandaranIcons.Restore(html)}
+                      <span>${restoring ? 'Memulihkan Tab...' : `Pulihkan ${selectedTabPlans.length} Tab Terpilih`}</span>
+                    </button>
+                  </div>
+                </div>
+              `}
+
+              ${activeMode === 'personal' && html`
+                <div className="urusnizom-sandaran-card rounded-xl p-5 space-y-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                    <div>
+                      <h4 className="text-sm font-extrabold">Semakan Kewujudan & Pemulihan Sheet Peribadi Guru</h4>
+                      <p className="text-xs text-slate-500 mt-0.5">Mengesan folder guru, fail Sheet Peribadi, kelengkapan tab (JadualGuru, RPH, PBD) dan status akses Editor guru.</p>
+                    </div>
+                    <button
+                      type="button"
+                      disabled=${auditingPersonal}
+                      onClick=${runPersonalAudit}
+                      className="urusnizom-sandaran-btn-primary px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 disabled:opacity-50 shrink-0"
+                    >
+                      ${SandaranIcons.Shield(html)}
+                      <span>${auditingPersonal ? 'Mengimbas...' : 'Imbas Kewujudan Sheet Peribadi'}</span>
+                    </button>
+                  </div>
+
+                  ${auditingPersonal && auditProgressText && html`
+                    <div className="urusnizom-sandaran-badge-info rounded-xl px-4 py-2.5 text-xs font-semibold flex items-center gap-2">
+                      <div className="animate-spin h-4 w-4 border-2 border-current border-t-transparent rounded-full"></div>
+                      <span>${auditProgressText}</span>
+                    </div>
+                  `}
+
+                  ${auditDone && html`
+                    <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs">
+                      <div className="urusnizom-sandaran-soft urusnizom-sandaran-stat rounded-xl p-2.5 text-center">
+                        <div className="text-[11px] text-slate-500">Jumlah Guru</div>
+                        <div className="text-base font-black">${auditSummary.total}</div>
+                      </div>
+                      <div className="urusnizom-sandaran-badge-ok urusnizom-sandaran-stat rounded-xl p-2.5 text-center">
+                        <div className="text-[11px]">Sihat</div>
+                        <div className="text-base font-black">${auditSummary.sihat}</div>
+                      </div>
+                      <div className="urusnizom-sandaran-badge-err urusnizom-sandaran-stat rounded-xl p-2.5 text-center">
+                        <div className="text-[11px]">Fail/Folder Hilang</div>
+                        <div className="text-base font-black">${auditSummary.hilang}</div>
+                      </div>
+                      <div className="urusnizom-sandaran-badge-warn urusnizom-sandaran-stat rounded-xl p-2.5 text-center">
+                        <div className="text-[11px]">Tab Tidak Lengkap</div>
+                        <div className="text-base font-black">${auditSummary.tabTidakLengkap}</div>
+                      </div>
+                      <div className="urusnizom-sandaran-badge-warn urusnizom-sandaran-stat rounded-xl p-2.5 text-center">
+                        <div className="text-[11px]">Akses Terputus</div>
+                        <div className="text-base font-black">${auditSummary.aksesTerputus}</div>
+                      </div>
+                    </div>
+
+                    <div className="urusnizom-sandaran-soft rounded-xl p-3.5 grid grid-cols-1 md:grid-cols-12 gap-3 items-end text-xs">
+                      <div className="md:col-span-3">
+                        <label className="block font-bold text-slate-600 mb-1">Tapis Status</label>
+                        <select
+                          value=${personalFilter}
+                          onChange=${e => rDispatch({ type: 'SET_FIELD', field: 'personalFilter', value: e.target.value })}
+                          className="urusnizom-sandaran-input w-full rounded-lg px-2.5 py-1.5 font-semibold"
+                        >
+                          <option value="all">Semua Guru (${auditItems.length})</option>
+                          <option value="issues">Bermasalah Sahaja (${auditItems.length - auditSummary.sihat})</option>
+                          <option value="missing">Fail / Folder Hilang (${auditSummary.hilang})</option>
+                          <option value="healthy">Sihat (${auditSummary.sihat})</option>
+                        </select>
+                      </div>
+                      <div className="md:col-span-3">
+                        <label className="block font-bold text-slate-600 mb-1">Cari Guru</label>
+                        <input
+                          type="text"
+                          value=${personalSearch}
+                          onInput=${e => rDispatch({ type: 'SET_FIELD', field: 'personalSearch', value: e.target.value })}
+                          placeholder="Nama atau emel..."
+                          className="urusnizom-sandaran-input w-full rounded-lg px-2.5 py-1.5"
+                        />
+                      </div>
+                      <div className="md:col-span-3">
+                        <label className="block font-bold text-slate-600 mb-1">Sumber Data Pemulihan</label>
+                        <select
+                          value=${personalSourceType}
+                          onChange=${e => rDispatch({ type: 'SET_FIELD', field: 'personalSourceType', value: e.target.value })}
+                          className="urusnizom-sandaran-input w-full rounded-lg px-2.5 py-1.5 font-semibold"
+                        >
+                          <option value="backup_file">Fail Sandaran Terpilih</option>
+                          <option value="live_session">Sheet Sesi Semasa (Data Terkini)</option>
+                        </select>
+                      </div>
+                      <div className="md:col-span-3">
+                        <label className="block font-bold text-slate-600 mb-1">Kaedah Pemulihan</label>
+                        <select
+                          value=${personalRestoreMode}
+                          onChange=${e => rDispatch({ type: 'SET_FIELD', field: 'personalRestoreMode', value: e.target.value })}
+                          className="urusnizom-sandaran-input w-full rounded-lg px-2.5 py-1.5 font-semibold"
+                        >
+                          <option value="recreate_or_merge">Wujud Semula / Gabung Hilang</option>
+                          <option value="recreate_or_replace">Wujud Semula / Ganti Penuh</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <div className="overflow-x-auto rounded-xl border border-slate-200 max-h-80 overflow-y-auto">
+                      <table className="urusnizom-sandaran-table w-full text-left border-collapse text-xs">
+                        <thead className="sticky top-0 z-10">
+                          <tr>
+                            <th className="p-2.5 w-8 text-center">
+                              <input
+                                type="checkbox"
+                                checked=${filteredAuditItems.length > 0 && filteredAuditItems.every(it => selectedTeacherEmails[it.email])}
+                                onChange=${e => {
+                                  const next = { ...selectedTeacherEmails };
+                                  filteredAuditItems.forEach(it => {
+                                    if (e.target.checked) next[it.email] = true;
+                                    else delete next[it.email];
+                                  });
+                                  rDispatch({ type: 'SET_SELECTED_TEACHER_EMAILS', map: next });
+                                }}
+                                className="h-4 w-4 rounded border-slate-300 text-cyan-600"
+                              />
+                            </th>
+                            <th className="p-2.5">Guru</th>
+                            <th className="p-2.5">Status</th>
+                            <th className="p-2.5 text-center">Folder / Fail</th>
+                            <th className="p-2.5 text-center">Tab (J / R / P)</th>
+                            <th className="p-2.5 text-center">Editor</th>
+                            <th className="p-2.5 text-right">Tindakan</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          ${filteredAuditItems.length === 0
+                            ? html`<tr><td colSpan="7" className="p-6 text-center text-slate-400">Tiada rekod sepadan dengan penapis semasa.</td></tr>`
+                            : filteredAuditItems.map(it => {
+                                const stMeta = getPersonalStatusMeta(it.status);
+                                const isRowRefreshing = Boolean(refreshingEmails[it.email]);
+                                return html`
+                                  <tr key=${it.email} className=${isRowRefreshing ? 'opacity-60' : ''}>
+                                    <td className="p-2.5 text-center">
+                                      <input
+                                        type="checkbox"
+                                        checked=${Boolean(selectedTeacherEmails[it.email])}
+                                        onChange=${() => rDispatch({ type: 'TOGGLE_TEACHER_EMAIL', email: it.email })}
+                                        className="h-4 w-4 rounded border-slate-300 text-cyan-600"
+                                      />
+                                    </td>
+                                    <td className="p-2.5">
+                                      <div className="font-bold">${it.name}</div>
+                                      <div className="text-[11px] text-slate-500 font-mono">${it.email}</div>
+                                      <div className="text-[10px] text-slate-400">${it.issueSummary}</div>
+                                    </td>
+                                    <td className="p-2.5 whitespace-nowrap">
+                                      ${isRowRefreshing
+                                        ? html`<span className="urusnizom-sandaran-badge-info px-2 py-0.5 rounded-full text-[11px] font-bold inline-flex items-center gap-1"><span className="animate-spin h-3 w-3 border-2 border-current border-t-transparent rounded-full"></span>Menyegar...</span>`
+                                        : html`<span className=${`px-2 py-0.5 rounded-full text-[11px] font-bold ${stMeta.cls}`}>${stMeta.label}</span>`}
+                                    </td>
+                                    <td className="p-2.5 text-center whitespace-nowrap">
+                                      <span className=${it.folderExists ? 'text-emerald-600 font-bold' : 'text-rose-600 font-bold'}>
+                                        ${it.folderExists ? 'F✓' : 'F✗'}
+                                      </span>
+                                      ${' / '}
+                                      ${it.sheetExists && it.sheetUrl
+                                        ? html`<a href=${it.sheetUrl} target="_blank" rel="noopener noreferrer" className="text-cyan-700 font-bold hover:underline">S✓</a>`
+                                        : html`<span className="text-rose-600 font-bold">S✗</span>`}
+                                    </td>
+                                    <td className="p-2.5 text-center font-mono whitespace-nowrap">
+                                      <span className=${it.hasJadualTab ? '' : 'text-rose-600 font-bold'}>${it.tabCounts ? it.tabCounts.JadualGuru : 0}</span>
+                                      ${' / '}
+                                      <span className=${it.hasRphTab ? '' : 'text-rose-600 font-bold'}>${it.tabCounts ? it.tabCounts.RPH : 0}</span>
+                                      ${' / '}
+                                      <span className=${it.hasPbdTab ? '' : 'text-rose-600 font-bold'}>${it.tabCounts ? it.tabCounts.PBD : 0}</span>
+                                    </td>
+                                    <td className="p-2.5 text-center font-bold">
+                                      ${it.isSheetOwner
+                                        ? html`<span className="urusnizom-sandaran-badge-ok px-1.5 py-0.5 rounded-md text-[10px] font-bold" title="Guru ialah pemilik fail; akses Editor tidak diperlukan">Pemilik</span>`
+                                        : (it.hasEditorAccess ? html`<span className="text-emerald-600">✓</span>` : html`<span className="text-rose-600">✗</span>`)}
+                                    </td>
+                                    <td className="p-2.5 text-right whitespace-nowrap">
+                                      <button
+                                        type="button"
+                                        disabled=${restoringPersonal || isRowRefreshing}
+                                        onClick=${() => handleExecutePersonalRestore([it.email])}
+                                        className="urusnizom-sandaran-btn-secondary px-2.5 py-1 rounded-lg text-[11px] font-bold disabled:opacity-45"
+                                      >
+                                        Pulih
+                                      </button>
+                                    </td>
+                                  </tr>
+                                `;
+                              })}
+                        </tbody>
+                      </table>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                      <span className="text-xs text-slate-500">
+                        Dipilih: <strong>${selectedEmailsList.length}</strong> guru
+                      </span>
+                      <button
+                        type="button"
+                        disabled=${restoringPersonal || selectedEmailsList.length === 0}
+                        onClick=${() => handleExecutePersonalRestore(selectedEmailsList)}
+                        className="urusnizom-sandaran-btn-primary px-4 py-2 rounded-xl text-xs font-bold disabled:opacity-45 flex items-center gap-2"
+                      >
+                        ${SandaranIcons.Restore(html)}
+                        <span>Pulih Guru Terpilih (${selectedEmailsList.length})</span>
+                      </button>
+                    </div>
+                  `}
+                </div>
+              `}
+            </div>
+          </div>
+        </div>
+      `;
+
+      // Render melalui portal ke <body> supaya lapisan kabur menutupi seluruh halaman
+      // (elakkan containing block daripada transform/filter elemen induk)
+      const RD = global.ReactDOM;
+      if (RD && typeof RD.createPortal === 'function' && typeof document !== 'undefined' && document.body) {
+        return RD.createPortal(modalTree, document.body);
+      }
+      return modalTree;
+    }
+
+    // ==========================================
+    // PANEL UTAMA: SANDARAN & PEMULIHAN SESI
+    // ==========================================
+
+    function SessionBackupPanel({
+      selectedAdminSesi,
+      isArchived,
+      currentSessionObj,
+      onSessionsChanged,
+      callOwnerRelay,
+      showBusyLoading,
+      closeLoadingDialog,
+      showErrorAlert,
+      confirmAndExecute,
+      Toast,
+      SWAL_READY,
+    }) {
+
+      const [state, dispatch] = useReducer(backupReducer, initialBackupState);
+      const {
+        loading, saving, runningBackup, ownerEmail, fromMirror,
+        sessionHealth, folders, draftConfig, savedConfig, activeTriggerInfo, dirtySchedule,
+      } = state;
+
+      // State UI sementara sahaja
+      const [folderInput, setFolderInput] = useState('');
+      const [validatingFolder, setValidatingFolder] = useState(false);
+      const [folderValidationMsg, setFolderValidationMsg] = useState(null);
+      const [showGuide, setShowGuide] = useState(false);
+      const [copiedOwnerEmail, setCopiedOwnerEmail] = useState(false);
+      const [showRestoreModal, setShowRestoreModal] = useState(false);
+
+      const loadBackupConfig = useCallback(async (isRefresh = false, targetSesi = selectedAdminSesi) => {
+        const cleanSesi = String(targetSesi || '').trim();
+        if (!cleanSesi) return;
+        dispatch({ type: 'SET_LOADING', payload: true });
+        if (isRefresh) {
+          showBusyLoading('Menyegar Tetapan Sandaran', `Membaca konfigurasi sandaran sesi ${cleanSesi}...`);
+        }
+
+        try {
+          const res = await callOwnerRelay('BACKUP_GET_CONFIG', { sesi: cleanSesi });
+          closeLoadingDialog();
+          const d = (res && res.data) || {};
+          dispatch({ type: 'SET_SERVER_DATA', payload: d });
+          if (!Array.isArray(d.folders) || d.folders.length === 0) {
+            setShowGuide(true);
+          }
+          if (isRefresh) {
+            Toast.fire({ icon: 'success', title: `Tetapan sandaran sesi ${cleanSesi} dikemaskini.` });
+          }
+        } catch (err) {
+          closeLoadingDialog();
+          dispatch({ type: 'SET_LOADING', payload: false });
+          showErrorAlert('Gagal Memuatkan Tetapan Sandaran', err.message || 'Ralat memuatkan konfigurasi sandaran.');
+        }
+      }, [selectedAdminSesi, isArchived, callOwnerRelay, showBusyLoading, closeLoadingDialog, showErrorAlert, Toast]);
+
+      useEffect(() => {
+        setFolderValidationMsg(null);
+        setFolderInput('');
+        loadBackupConfig(false, selectedAdminSesi);
+      }, [selectedAdminSesi, loadBackupConfig]);
+
+      const persistConfigToServer = async (nextFolderIds, nextConfig, successToastMsg) => {
+        dispatch({ type: 'SET_SAVING', payload: true });
+        try {
+          const res = await callOwnerRelay('BACKUP_SAVE_CONFIG', {
+            sesi: selectedAdminSesi,
+            folderIds: nextFolderIds,
+            config: nextConfig,
+          });
+          const d = (res && res.data) || {};
+          dispatch({ type: 'SET_SERVER_DATA', payload: d });
+          Toast.fire({ icon: 'success', title: successToastMsg || d.message || 'Tetapan sandaran disimpan.' });
+          if (onSessionsChanged) onSessionsChanged();
+        } catch (err) {
+          showErrorAlert('Gagal Menyimpan Tetapan Sandaran', err.message || 'Ralat menyimpan tetapan sandaran.');
+          throw err;
+        } finally {
+          dispatch({ type: 'SET_SAVING', payload: false });
+        }
+      };
+
+      const handleCopyOwnerEmail = async () => {
+        if (!ownerEmail) return;
+        const fallbackCopy = () => {
+          const ta = document.createElement('textarea');
+          ta.value = ownerEmail;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+        };
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            try {
+              await navigator.clipboard.writeText(ownerEmail);
+            } catch (clipErr) {
+              fallbackCopy();
+            }
+          } else {
+            fallbackCopy();
+          }
+          setCopiedOwnerEmail(true);
+          Toast.fire({ icon: 'success', title: `Emel Pemilik (${ownerEmail}) disalin.` });
+          setTimeout(() => setCopiedOwnerEmail(false), 2200);
+        } catch (e) {}
+      };
+
+      const handleValidateAndAddFolder = async (e) => {
+        if (e && e.preventDefault) e.preventDefault();
+        const raw = folderInput.trim();
+        if (!raw) {
+          Toast.fire({ icon: 'warning', title: 'Sila tampal URL atau ID folder Google Drive.' });
+          return;
+        }
+        if (folders.length >= 5) {
+          Toast.fire({ icon: 'warning', title: 'Maksimum 5 folder sasaran sandaran dibenarkan bagi setiap sesi.' });
+          return;
+        }
+
+        setValidatingFolder(true);
+        setFolderValidationMsg(null);
+        try {
+          const relayRes = await callOwnerRelay('BACKUP_VALIDATE_FOLDER', { sesi: selectedAdminSesi, folderInput: raw });
+          const checkRes = (relayRes && relayRes.data) || {};
+
+          if (!checkRes.valid || !checkRes.canWrite) {
+            setFolderValidationMsg({ ok: false, text: checkRes.message || 'Folder tidak dapat disahkan sebagai Editor.' });
+            return;
+          }
+
+          if (folders.some(f => f.id === checkRes.id)) {
+            setFolderValidationMsg({ ok: true, text: `Folder "${checkRes.name || checkRes.id}" sudah berada dalam senarai.` });
+            setFolderInput('');
+            return;
+          }
+
+          const nextIds = [...folders.map(f => f.id), checkRes.id];
+          dispatch({ type: 'UPDATE_FOLDER_ITEM', payload: checkRes });
+          setFolderInput('');
+          setFolderValidationMsg({ ok: true, text: checkRes.message });
+          await persistConfigToServer(nextIds, draftConfig, `Folder "${checkRes.name || checkRes.id}" disahkan & ditambah.`);
+        } catch (err) {
+          setFolderValidationMsg({ ok: false, text: err.message || 'Ralat mengesahkan folder Google Drive.' });
+        } finally {
+          setValidatingFolder(false);
+        }
+      };
+
+      const handleRevalidateFolder = async (folderId) => {
+        if (!folderId) return;
+        try {
+          const relayRes = await callOwnerRelay('BACKUP_VALIDATE_FOLDER', { sesi: selectedAdminSesi, folderId });
+          const checkRes = (relayRes && relayRes.data) || {};
+          if (checkRes.id) {
+            dispatch({ type: 'UPDATE_FOLDER_ITEM', payload: checkRes });
+          }
+          Toast.fire({
+            icon: checkRes.canWrite ? 'success' : 'warning',
+            title: checkRes.message || 'Semakan akses selesai.',
+          });
+        } catch (err) {
+          Toast.fire({ icon: 'error', title: err.message || 'Gagal menyemak folder.' });
+        }
+      };
+
+      const handleRemoveFolder = (folderObj) => {
+        if (!folderObj) return;
+        const remainingIds = folders.filter(f => f.id !== folderObj.id).map(f => f.id);
+        const nextCfg = { ...draftConfig };
+        if (remainingIds.length === 0 && nextCfg.aktif) {
+          nextCfg.aktif = false;
+        }
+
+        confirmAndExecute({
+          title: `Buang Folder "${folderObj.name || folderObj.id}"?`,
+          text: remainingIds.length === 0 && draftConfig.aktif
+            ? 'Membuang folder terakhir juga akan mematikan penjadualan sandaran automatik sesi ini. Fail sandaran lama dalam Google Drive tidak akan dipadam.'
+            : 'Folder ini hanya dibuang daripada senarai sasaran sandaran sesi. Fail sandaran sedia ada di Google Drive kekal selamat.',
+          icon: 'warning',
+          confirmButtonColor: '#e11d48',
+          confirmButtonText: 'Ya, Buang Folder',
+          actionFn: async () => {
+            await persistConfigToServer(remainingIds, nextCfg, `Folder "${folderObj.name || folderObj.id}" dibuang daripada senarai.`);
+            return { success: true };
+          },
+          successTitle: '',
+        });
+      };
+
+      const handleSaveSchedule = async (e) => {
+        if (e && e.preventDefault) e.preventDefault();
+        const ids = folders.map(f => f.id);
+        const writableCount = folders.filter(f => f.canWrite).length;
+        if (draftConfig.aktif && writableCount === 0) {
+          Toast.fire({ icon: 'warning', title: 'Sila tambah sekurang-kurangnya satu folder dengan akses Editor yang sah sebelum mengaktifkan jadual automatik.' });
+          return;
+        }
+        await persistConfigToServer(ids, draftConfig, 'Tetapan penjadualan sandaran berjaya disimpan & diselaraskan.').catch(() => {});
+      };
+
+      const handleRunBackupNow = () => {
+        const writableFolders = folders.filter(f => f.canWrite);
+        if (writableFolders.length === 0) {
+          Toast.fire({ icon: 'warning', title: 'Sila tambah sekurang-kurangnya satu folder sandaran dengan akses Editor yang sah.' });
+          return;
+        }
+
+        confirmAndExecute({
+          title: `Laksanakan Sandaran Sekarang (RPH-${selectedAdminSesi})?`,
+          html: `<div style="text-align:left;font-size:13px;line-height:1.5;">
+            <p>Sistem akan menyalin fail <strong>RPH-${selectedAdminSesi}</strong> ke <strong>${writableFolders.length}</strong> folder sasaran yang sah menggunakan <code>makeCopy()</code>.</p>
+            <p style="margin-top:6px;color:#475569;">Sebarang lebihan melebihi <strong>${draftConfig.maks_salinan}</strong> salinan lama di setiap folder akan dipindahkan ke Trash selepas salinan baharu berjaya.</p>
+          </div>`,
+          icon: 'question',
+          confirmButtonText: 'Ya, Sandar Sekarang',
+          confirmButtonColor: '#0891b2',
+          actionFn: async () => {
+            dispatch({ type: 'SET_RUNNING_BACKUP', payload: true });
+            try {
+              return await callOwnerRelay('BACKUP_RUN_NOW', { sesi: selectedAdminSesi });
+            } finally {
+              dispatch({ type: 'SET_RUNNING_BACKUP', payload: false });
+            }
+          },
+          successTitle: 'Sandaran Selesai',
+          successHtml: (res) => {
+            const d = (res && res.data) || {};
+            const listHtml = (d.folderResults || []).map(fr => {
+              if (fr.success) {
+                return `<li><strong style="color:#047857;">✓ ${fr.folderName}:</strong> <a href="${fr.fileUrl}" target="_blank" rel="noopener noreferrer" style="color:#0891b2;text-decoration:underline;">${fr.fileName}</a>${fr.trashedCount > 0 ? ` (${fr.trashedCount} lama → Trash)` : ''}</li>`;
+              }
+              return `<li><strong style="color:#be123c;">✗ ${fr.folderName}:</strong> ${fr.error}</li>`;
+            }).join('');
+            return `<div style="text-align:left;font-size:13px;line-height:1.55;">
+              <p>${d.message || 'Sandaran berjaya.'}</p>
+              <ul style="margin-top:8px;padding-left:18px;">${listHtml}</ul>
+            </div>`;
+          },
+          onSuccess: (res) => {
+            const d = (res && res.data) || {};
+            if (d.state) {
+              dispatch({ type: 'SET_SERVER_DATA', payload: d.state });
+            } else {
+              loadBackupConfig(false, selectedAdminSesi);
+            }
+          },
+        });
+      };
+
+      const handleClearLogs = () => {
+        confirmAndExecute({
+          title: 'Kosongkan Sejarah Log Sandaran?',
+          text: 'Entri sejarah log dalam TetapanSesi akan dikosongkan. Fail sandaran dalam Google Drive tidak terjejas.',
+          icon: 'warning',
+          confirmButtonColor: '#e11d48',
+          confirmButtonText: 'Ya, Kosongkan Log',
+          actionFn: async () => callOwnerRelay('BACKUP_CLEAR_LOGS', { sesi: selectedAdminSesi }),
+          successTitle: 'Log Dikosongkan',
+          onSuccess: (res) => {
+            if (res && res.data) dispatch({ type: 'SET_SERVER_DATA', payload: res.data });
+          },
+        });
+      };
+
+      const previewDateStr = useMemo(() => {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      }, []);
+
+      const writableFoldersCount = folders.filter(f => f.canWrite).length;
+      const logs = Array.isArray(savedConfig.log) ? savedConfig.log : [];
+
+      if (loading) {
+        return html`<div className="p-8 text-center text-slate-400 animate-pulse">Memuatkan modul sandaran & pemulihan sesi ${selectedAdminSesi}...</div>`;
+      }
+
+      return html`
+        <div className="urusnizom-sandaran-panel space-y-6 animate-fade-in">
+          <div className="urusnizom-sandaran-card rounded-2xl shadow-sm p-6 sm:p-7 space-y-5">
+            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 border-b border-slate-200 pb-4">
+              <div>
+                <h3 className="text-lg font-extrabold flex items-center gap-2">
+                  <span className="p-2 rounded-xl bg-cyan-50 text-cyan-600">${SandaranIcons.Database(html)}</span>
+                  <span>Sandaran & Pemulihan Data — <span className="text-cyan-600">Sesi ${selectedAdminSesi || '-'}</span></span>
+                </h3>
+                <p className="text-xs text-slate-500 mt-1">
+                  Urus folder sasaran Google Drive, jadual sandaran automatik (Triggers), penahanan salinan lama dan pemulihan data Sheet Sesi serta Sheet Peribadi guru.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick=${() => loadBackupConfig(true, selectedAdminSesi)}
+                  disabled=${loading || saving || runningBackup}
+                  className="urusnizom-sandaran-btn-secondary px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm disabled:opacity-50"
+                >
+                  ${SandaranIcons.Refresh(html)}
+                  <span>Segar Semula</span>
+                </button>
+                <button
+                  type="button"
+                  onClick=${handleRunBackupNow}
+                  disabled=${!sessionHealth.exists || writableFoldersCount === 0 || runningBackup || saving}
+                  className="urusnizom-sandaran-btn-primary px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm disabled:opacity-45"
+                >
+                  ${SandaranIcons.Play(html)}
+                  <span>${runningBackup ? 'Menyalin...' : 'Sandar Sekarang'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick=${() => setShowRestoreModal(true)}
+                  className="urusnizom-sandaran-btn-secondary px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm"
+                >
+                  ${SandaranIcons.Restore(html)}
+                  <span>Pulihkan Data Sheet Sesi</span>
+                </button>
+              </div>
+            </div>
+
+            ${!sessionHealth.exists && html`
+              <div className="urusnizom-sandaran-alert-danger rounded-xl p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div className="text-xs leading-relaxed">
+                  <div className="font-extrabold text-sm">Amaran: Fail Sheet Sesi RPH-${selectedAdminSesi} Tidak Ditemui!</div>
+                  <p className="mt-0.5">${sessionHealth.missingReason || 'Fail Sheet Sesi mungkin telah dipadam atau berada di dalam Trash.'}</p>
+                  ${fromMirror && html`<p className="mt-1 font-semibold">Cermin Pemulihan Bencana aktif — senarai folder sandaran berdaftar berjaya dimuatkan daripada rekod sistem.</p>`}
+                </div>
+                <button
+                  type="button"
+                  onClick=${() => setShowRestoreModal(true)}
+                  className="urusnizom-sandaran-btn-danger px-4 py-2.5 rounded-xl text-xs font-bold shrink-0"
+                >
+                  Pulihkan Fail RPH-${selectedAdminSesi}
+                </button>
+              </div>
+            `}
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+              <div className="urusnizom-sandaran-soft rounded-xl p-3.5 space-y-1">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Status Fail Sheet Sesi</div>
+                <div className="flex items-center justify-between gap-2 pt-0.5">
+                  <span className=${`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${sessionHealth.exists ? 'urusnizom-sandaran-badge-ok' : 'urusnizom-sandaran-badge-err'}`}>
+                    ${sessionHealth.exists ? `RPH-${selectedAdminSesi} Sihat` : 'Hilang / Di Trash'}
+                  </span>
+                  ${sessionHealth.exists && sessionHealth.sheetUrl && html`
+                    <a href=${sessionHealth.sheetUrl} target="_blank" rel="noopener noreferrer" className="text-cyan-700 font-bold hover:underline inline-flex items-center gap-1">
+                      ${SandaranIcons.OpenLink(html)}<span>Buka</span>
+                    </a>
+                  `}
+                </div>
+              </div>
+
+              <div className="urusnizom-sandaran-soft rounded-xl p-3.5 space-y-1">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Jadual Automatik (Trigger)</div>
+                <div className="flex items-center gap-2 pt-0.5">
+                  <span className=${`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${savedConfig.aktif && activeTriggerInfo.active ? 'urusnizom-sandaran-badge-ok' : 'urusnizom-sandaran-badge-neutral'}`}>
+                    ${savedConfig.aktif && activeTriggerInfo.active ? 'Aktif' : 'Dimatikan'}
+                  </span>
+                  <span className="font-semibold truncate">${formatScheduleSummary(savedConfig)}</span>
+                </div>
+              </div>
+
+              <div className="urusnizom-sandaran-soft rounded-xl p-3.5 space-y-1">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Sandaran Terakhir</div>
+                <div className="pt-0.5 font-semibold truncate">
+                  ${savedConfig.terakhir
+                    ? `${formatIsoToLocal(savedConfig.terakhir.masa)} — ${savedConfig.terakhir.ringkasan || savedConfig.terakhir.status}`
+                    : 'Belum pernah dijalankan'}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="urusnizom-sandaran-card rounded-2xl shadow-sm p-6 sm:p-7 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h4 className="text-sm font-extrabold flex items-center gap-2">
+                  <span className="text-cyan-600">${SandaranIcons.FolderPlus(html)}</span>
+                  <span>Folder Google Drive Sasaran Sandaran (${folders.length}/5)</span>
+                </h4>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Setiap salinan sandaran akan dihantar ke kesemua folder yang disahkan mempunyai akses <strong>Editor</strong> bagi akaun Pemilik Sheet Sistem.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick=${() => setShowGuide(v => !v)}
+                className="urusnizom-sandaran-btn-secondary px-3 py-1.5 rounded-xl text-xs font-bold"
+              >
+                ${showGuide ? 'Sembunyikan Panduan' : 'Panduan Perkongsian Folder'}
+              </button>
+            </div>
+
+            ${showGuide && html`
+              <div className="urusnizom-sandaran-guide rounded-xl p-4 text-xs space-y-2.5 leading-relaxed">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-extrabold text-sm">Panduan Ringkas Perkongsian Folder Sandaran</span>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="font-semibold">Emel Pemilik Sheet Sistem:</span>
+                    <code className="px-2 py-0.5 rounded bg-white/80 border border-cyan-300 font-mono font-bold select-all">${ownerEmail || '-'}</code>
+                    <button
+                      type="button"
+                      disabled=${!ownerEmail}
+                      onClick=${handleCopyOwnerEmail}
+                      className="urusnizom-sandaran-btn-secondary px-2.5 py-1 rounded-lg text-[11px] font-bold inline-flex items-center gap-1"
+                    >
+                      ${copiedOwnerEmail ? SandaranIcons.Check(html) : SandaranIcons.Copy(html)}
+                      <span>${copiedOwnerEmail ? 'Disalin' : 'Salin Emel'}</span>
+                    </button>
+                  </div>
+                </div>
+                <ol className="list-decimal pl-5 space-y-1">
+                  <li>Buka Google Drive dan cipta satu folder khusus untuk salinan sandaran (boleh menggunakan akaun Google peribadi atau akaun sekolah lain sebagai storan berasingan).</li>
+                  <li>Klik kanan pada folder tersebut → pilih <strong>Kongsi (Share)</strong> → tambah emel Pemilik <strong>${ownerEmail || 'di atas'}</strong> dan tetapkan peranannya sebagai <strong>Editor</strong>.</li>
+                  <li>Salin URL folder Google Drive berkenaan, tampal pada ruangan di bawah, lalu klik <strong>Semak & Tambah Folder</strong>.</li>
+                </ol>
+              </div>
+            `}
+
+            <form onSubmit=${handleValidateAndAddFolder} className="flex flex-col sm:flex-row gap-2.5">
+              <input
+                type="text"
+                value=${folderInput}
+                onInput=${e => setFolderInput(e.target.value)}
+                placeholder=${'Tampal URL folder Google Drive (cth: ' + DRIVE_FOLDER_URL_PREFIX + '...) atau ID folder'}
+                disabled=${validatingFolder || saving || folders.length >= 5}
+                className="urusnizom-sandaran-input flex-1 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-mono disabled:opacity-50"
+              />
+              <button
+                type="submit"
+                disabled=${validatingFolder || saving || !folderInput.trim() || folders.length >= 5}
+                className="urusnizom-sandaran-btn-primary px-4 py-2.5 rounded-xl text-xs font-bold shrink-0 flex items-center justify-center gap-1.5 disabled:opacity-45"
+              >
+                ${SandaranIcons.FolderPlus(html)}
+                <span>${validatingFolder ? 'Menyemak Akses...' : 'Semak & Tambah Folder'}</span>
+              </button>
+            </form>
+
+            ${folderValidationMsg && html`
+              <div className=${`rounded-xl px-3.5 py-2.5 text-xs font-semibold ${folderValidationMsg.ok ? 'urusnizom-sandaran-badge-ok' : 'urusnizom-sandaran-badge-err'}`}>
+                ${folderValidationMsg.text}
+              </div>
+            `}
+
+            <div className="space-y-2.5">
+              ${folders.length === 0
+                ? html`
+                    <div className="urusnizom-sandaran-soft rounded-xl p-6 text-center text-xs text-slate-500">
+                      Tiada folder sasaran sandaran dikonfigurasi untuk sesi ${selectedAdminSesi} lagi. Tampal URL folder Google Drive di atas untuk bermula.
+                    </div>
+                  `
+                : folders.map(f => {
+                    const badge = getFolderBadgeMeta(f.status);
+                    return html`
+                      <div key=${f.id} className="urusnizom-sandaran-folder-item rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                        <div className="min-w-0 space-y-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="font-extrabold text-sm truncate">${f.name || f.id}</span>
+                            <span className=${`px-2 py-0.5 rounded-full text-[11px] font-bold ${badge.cls}`}>${badge.label}</span>
+                          </div>
+                          <div className="text-[11px] font-mono text-slate-500 break-all">ID: ${f.id}</div>
+                          ${!f.canWrite && f.message && html`
+                            <div className="text-[11px] text-rose-600 font-semibold">${f.message}</div>
+                          `}
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2 shrink-0">
+                          <a
+                            href=${f.url || (DRIVE_FOLDER_URL_PREFIX + encodeURIComponent(f.id))}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="urusnizom-sandaran-btn-secondary px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1"
+                          >
+                            ${SandaranIcons.OpenLink(html)}
+                            <span>Buka Folder</span>
+                          </a>
+                          <button
+                            type="button"
+                            onClick=${() => handleRevalidateFolder(f.id)}
+                            className="urusnizom-sandaran-btn-secondary px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1"
+                            title="Semak semula status perkongsian Editor"
+                          >
+                            ${SandaranIcons.Refresh(html)}
+                            <span>Semak</span>
+                          </button>
+                          <button
+                            type="button"
+                            disabled=${saving}
+                            onClick=${() => handleRemoveFolder(f)}
+                            className="p-2 rounded-lg border border-slate-300 text-rose-600 hover:bg-rose-50 disabled:opacity-45"
+                            title="Buang folder daripada senarai sandaran"
+                          >
+                            ${SandaranIcons.Trash(html)}
+                          </button>
+                        </div>
+                      </div>
+                    `;
+                  })}
+            </div>
+          </div>
+
+          <form onSubmit=${handleSaveSchedule} className="urusnizom-sandaran-card rounded-2xl shadow-sm p-6 sm:p-7 space-y-5">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-200 pb-4">
+              <div>
+                <h4 className="text-sm font-extrabold flex items-center gap-2">
+                  <span className="text-cyan-600">${SandaranIcons.Clock(html)}</span>
+                  <span>Penjadualan Sandaran Automatik & Polisi Penahanan</span>
+                </h4>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Menggunakan pemasa GAS Triggers (maksimum 1 kali sehari atau mingguan) supaya setiap salinan mempunyai tarikh yang unik.
+                </p>
+              </div>
+              ${dirtySchedule && html`
+                <span className="urusnizom-sandaran-badge-warn px-2.5 py-1 rounded-full text-[11px] font-bold">Perubahan belum disimpan</span>
+              `}
+            </div>
+
+            ${isArchived && html`
+              <div className="urusnizom-sandaran-alert-warn rounded-xl p-3 text-xs font-semibold">
+                Sesi ${selectedAdminSesi} berstatus <strong>Arkib</strong> — penjadualan sandaran automatik dikunci dan dimatikan secara automatik. Anda masih boleh menjalankan <strong>Sandar Sekarang</strong> secara manual.
+              </div>
+            `}
+
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 urusnizom-sandaran-soft rounded-xl p-4">
+              <div>
+                <div className="text-sm font-bold">Aktifkan Sandaran Automatik Berkala</div>
+                <div className="text-xs text-slate-500">Melaksanakan <code>makeCopy()</code> ke semua folder sah secara automatik mengikut jadual di bawah.</div>
+              </div>
+              <label className="inline-flex items-center gap-2.5 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked=${Boolean(draftConfig.aktif)}
+                  disabled=${isArchived || saving}
+                  onChange=${e => dispatch({ type: 'UPDATE_DRAFT_CONFIG', payload: { aktif: e.target.checked } })}
+                  className="h-5 w-5 rounded border-slate-300 text-cyan-600"
+                />
+                <span className="text-xs font-extrabold">${draftConfig.aktif ? 'AKTIF' : 'MATI'}</span>
+              </label>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+              <div>
+                <label className="block font-bold text-slate-700 mb-1.5">Jenis Pemasa (Timer)</label>
+                <select
+                  value=${draftConfig.mod}
+                  disabled=${isArchived}
+                  onChange=${e => dispatch({ type: 'UPDATE_DRAFT_CONFIG', payload: { mod: e.target.value } })}
+                  className="urusnizom-sandaran-input w-full rounded-xl px-3 py-2.5 font-semibold disabled:opacity-50"
+                >
+                  <option value="harian">Pemasa Harian (Day Timer — Setiap N Hari)</option>
+                  <option value="mingguan">Pemasa Mingguan (Week Timer — Hari Tertentu)</option>
+                </select>
+              </div>
+
+              ${draftConfig.mod === 'harian'
+                ? html`
+                    <div>
+                      <label className="block font-bold text-slate-700 mb-1.5">Kekerapan (Setiap Berapa Hari)</label>
+                      <select
+                        value=${draftConfig.selang_hari}
+                        disabled=${isArchived}
+                        onChange=${e => dispatch({ type: 'UPDATE_DRAFT_CONFIG', payload: { selang_hari: parseInt(e.target.value, 10) || 1 } })}
+                        className="urusnizom-sandaran-input w-full rounded-xl px-3 py-2.5 font-semibold disabled:opacity-50"
+                      >
+                        ${INTERVAL_DAY_OPTIONS.map(n => html`
+                          <option key=${n} value=${n}>${n === 1 ? 'Setiap hari (1 hari sekali)' : `Setiap ${n} hari sekali`}</option>
+                        `)}
+                      </select>
+                    </div>
+                  `
+                : html`
+                    <div>
+                      <label className="block font-bold text-slate-700 mb-1.5">Hari Dalam Minggu</label>
+                      <select
+                        value=${draftConfig.hari_minggu}
+                        disabled=${isArchived}
+                        onChange=${e => dispatch({ type: 'UPDATE_DRAFT_CONFIG', payload: { hari_minggu: e.target.value } })}
+                        className="urusnizom-sandaran-input w-full rounded-xl px-3 py-2.5 font-semibold disabled:opacity-50"
+                      >
+                        ${WEEKDAY_OPTIONS.map(d => html`
+                          <option key=${d.value} value=${d.value}>Setiap hari ${d.label}</option>
+                        `)}
+                      </select>
+                    </div>
+                  `}
+
+              <div>
+                <label className="block font-bold text-slate-700 mb-1.5">Tetingkap Jam Pelaksanaan</label>
+                <select
+                  value=${draftConfig.jam}
+                  disabled=${isArchived}
+                  onChange=${e => dispatch({ type: 'UPDATE_DRAFT_CONFIG', payload: { jam: parseInt(e.target.value, 10) || 0 } })}
+                  className="urusnizom-sandaran-input w-full rounded-xl px-3 py-2.5 font-semibold disabled:opacity-50"
+                >
+                  ${HOUR_OPTIONS.map(h => html`
+                    <option key=${h.value} value=${h.value}>${h.label}</option>
+                  `)}
+                </select>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs items-start">
+              <div className="urusnizom-sandaran-soft rounded-xl p-4 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <label className="font-bold text-slate-700">Jumlah Maksimum Salinan per Folder</label>
+                  <div className="flex items-center gap-1">
+                    ${[7, 14, 30].map(preset => html`
+                      <button
+                        key=${preset}
+                        type="button"
+                        onClick=${() => dispatch({ type: 'UPDATE_DRAFT_CONFIG', payload: { maks_salinan: preset } })}
+                        className=${`px-2 py-0.5 rounded-md text-[11px] font-bold border ${Number(draftConfig.maks_salinan) === preset ? 'urusnizom-sandaran-badge-info' : 'urusnizom-sandaran-btn-secondary'}`}
+                      >
+                        ${preset}
+                      </button>
+                    `)}
+                  </div>
+                </div>
+                <input
+                  type="number"
+                  min="1"
+                  max="60"
+                  value=${draftConfig.maks_salinan}
+                  onChange=${e => dispatch({ type: 'UPDATE_DRAFT_CONFIG', payload: { maks_salinan: Math.max(1, Math.min(60, parseInt(e.target.value || '14', 10) || 14)) } })}
+                  className="urusnizom-sandaran-input w-full rounded-xl px-3 py-2 text-sm font-bold"
+                />
+                <p className="text-[11px] text-slate-500">
+                  Format nama: <code className="font-mono font-bold">${previewDateStr}-RPH-${selectedAdminSesi}</code>. Lebihan salinan paling lama akan dipindahkan ke Trash hanya selepas salinan baharu berjaya.
+                </p>
+              </div>
+
+              <div className="urusnizom-sandaran-soft rounded-xl p-4 space-y-3">
+                <label className="flex items-start gap-2.5 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked=${draftConfig.notifikasi_gagal !== false}
+                    onChange=${e => dispatch({ type: 'UPDATE_DRAFT_CONFIG', payload: { notifikasi_gagal: e.target.checked } })}
+                    className="mt-0.5 h-4 w-4 rounded border-slate-300 text-cyan-600"
+                  />
+                  <div>
+                    <div className="font-bold text-slate-700">Hantar Notifikasi Emel Jika Trigger Gagal</div>
+                    <div className="text-[11px] text-slate-500 mt-0.5">Memaklumkan Pemilik & Pengurus nizom sekiranya sandaran berkala gagal (cth. akses Editor folder ditarik balik).</div>
+                  </div>
+                </label>
+                <div className="text-[11px] text-slate-500 pt-1 border-t border-slate-200">
+                  <strong>Pratonton Jadual:</strong> ${formatScheduleSummary(draftConfig)}
+                </div>
+              </div>
+            </div>
+
+            <div className="flex justify-end pt-1">
+              <button
+                type="submit"
+                disabled=${saving}
+                className="urusnizom-sandaran-btn-primary px-5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 shadow-sm disabled:opacity-50"
+              >
+                ${SandaranIcons.Save(html)}
+                <span>${saving ? 'Menyimpan...' : 'Simpan Tetapan & Jadual'}</span>
+              </button>
+            </div>
+          </form>
+
+          <div className="urusnizom-sandaran-card rounded-2xl shadow-sm p-6 sm:p-7 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h4 className="text-sm font-extrabold">Log Ringkas Proses Sandaran (25 Terkini)</h4>
+                <p className="text-xs text-slate-500 mt-0.5">Direkodkan secara padat dalam kunci <code>tetapan_tambahan</code> bagi sesi ${selectedAdminSesi}.</p>
+              </div>
+              ${logs.length > 0 && html`
+                <button
+                  type="button"
+                  onClick=${handleClearLogs}
+                  className="urusnizom-sandaran-btn-secondary px-3 py-1.5 rounded-xl text-xs font-bold"
+                >
+                  Kosongkan Log
+                </button>
+              `}
+            </div>
+
+            ${logs.length === 0
+              ? html`
+                  <div className="urusnizom-sandaran-soft rounded-xl p-6 text-center text-xs text-slate-500">
+                    Tiada rekod sandaran dicatatkan lagi untuk sesi ${selectedAdminSesi}.
+                  </div>
+                `
+              : html`
+                  <div className="overflow-x-auto rounded-xl border border-slate-200">
+                    <table className="urusnizom-sandaran-table w-full text-left border-collapse text-xs">
+                      <thead>
+                        <tr>
+                          <th className="p-3 whitespace-nowrap">Tarikh & Masa</th>
+                          <th className="p-3 whitespace-nowrap">Pencetus</th>
+                          <th className="p-3 whitespace-nowrap">Status</th>
+                          <th className="p-3 whitespace-nowrap">Nama Fail</th>
+                          <th className="p-3 text-center whitespace-nowrap">Folder (✓ / ✗)</th>
+                          <th className="p-3 text-center whitespace-nowrap">Trash</th>
+                          <th className="p-3">Ringkasan</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        ${logs.map((lg, idx) => {
+                          const stBadge = lg.s === 'ok'
+                            ? { label: 'Berjaya', cls: 'urusnizom-sandaran-badge-ok' }
+                            : lg.s === 'separa'
+                              ? { label: 'Separa', cls: 'urusnizom-sandaran-badge-warn' }
+                              : { label: 'Gagal', cls: 'urusnizom-sandaran-badge-err' };
+                          return html`
+                            <tr key=${`${lg.t}_${idx}`}>
+                              <td className="p-3 font-mono whitespace-nowrap">${lg.t}</td>
+                              <td className="p-3 whitespace-nowrap">${PENCETUS_LABELS[lg.p] || lg.p}</td>
+                              <td className="p-3 whitespace-nowrap">
+                                <span className=${`px-2 py-0.5 rounded-full text-[11px] font-bold ${stBadge.cls}`}>${stBadge.label}</span>
+                              </td>
+                              <td className="p-3 font-mono whitespace-nowrap">${lg.n || '-'}</td>
+                              <td className="p-3 text-center font-mono whitespace-nowrap">
+                                <span className="text-emerald-600 font-bold">${lg.f}</span>
+                                ${' / '}
+                                <span className=${lg.g > 0 ? 'text-rose-600 font-bold' : 'text-slate-400'}>${lg.g}</span>
+                              </td>
+                              <td className="p-3 text-center font-mono whitespace-nowrap">${lg.d || 0}</td>
+                              <td className="p-3 text-slate-600">${lg.m || '-'}</td>
+                            </tr>
+                          `;
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                `}
+          </div>
+
+          <${SessionRestoreModal}
+            open=${showRestoreModal}
+            onClose=${() => setShowRestoreModal(false)}
+            sesi=${selectedAdminSesi}
+            folders=${folders}
+            sessionHealth=${sessionHealth}
+            onRestored=${() => {
+              loadBackupConfig(false, selectedAdminSesi);
+              if (onSessionsChanged) onSessionsChanged();
+            }}
+            callOwnerRelay=${callOwnerRelay}
+            showBusyLoading=${showBusyLoading}
+            closeLoadingDialog=${closeLoadingDialog}
+            showErrorAlert=${showErrorAlert}
+            confirmAndExecute=${confirmAndExecute}
+            Toast=${Toast}
+            SWAL_READY=${SWAL_READY}
+          />
+        </div>
+      `;
+    }
+
+      global.nRphSessionBackup = {
+        SessionBackupPanel,
+        SessionRestoreModal,
+      };
+      return global.nRphSessionBackup;
+    }
+
+    global.initSharedSandaranSesi = initSharedSandaranSesi;
+    if (global.React && global.htm) {
+      try {
+        initSharedSandaranSesi(global.React, global.htm);
+      } catch (autoInitErr) {
+        global.__nRphSandaranInitError = String(autoInitErr && autoInitErr.stack ? autoInitErr.stack : autoInitErr);
+      }
+    }
+    } catch (bootErr) {
+      global.__nRphSandaranBootError = String(bootErr && bootErr.stack ? bootErr.stack : bootErr);
+    }
+  })(typeof window !== 'undefined' ? window : this);
+</script>

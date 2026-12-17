@@ -1,0 +1,441 @@
+<script>
+  (function (global) {
+    if (!document.getElementById('nizom-theme-switcher-style')) {
+      var themeSwitcherStyle = document.createElement('style');
+      themeSwitcherStyle.id = 'nizom-theme-switcher-style';
+      themeSwitcherStyle.textContent =
+        /* Toggle container */
+        '.nizom-theme-toggle { display:inline-flex; align-items:center; gap:.25rem; padding:3px; border-radius:9999px; background:var(--color-surface-alt,#f3f4f6); border:1px solid var(--color-border,#e5e7eb); position:relative; cursor:pointer; transition:background .22s ease,border-color .22s ease; }' +
+        '.nizom-theme-toggle:hover { border-color:var(--color-border-strong,#cbd5e1); }' +
+        /* Toggle buttons */
+        '.nizom-theme-toggle button { position:relative; z-index:1; display:flex; align-items:center; justify-content:center; width:28px; height:28px; border-radius:9999px; border:none; background:transparent; color:var(--color-text-muted,#6b7280); cursor:pointer; transition:color .22s ease,transform .18s ease; padding:0; }' +
+        '.nizom-theme-toggle button:hover { color:var(--color-text-heading,#1f2937); transform:scale(1.08); }' +
+        '.nizom-theme-toggle button.active { color:#ffffff; }' +
+        /* Sliding indicator */
+        '.nizom-theme-toggle .toggle-indicator { position:absolute; top:3px; left:3px; width:28px; height:28px; border-radius:9999px; background:linear-gradient(135deg,#f97316,#fb923c); box-shadow:0 2px 8px rgba(249,115,22,.45); transition:transform .28s cubic-bezier(.34,1.56,.64,1),background .28s ease; pointer-events:none; }' +
+        'html[data-nizom-theme="gelap"] .nizom-theme-toggle .toggle-indicator { transform:translateX(calc(28px + .25rem)); background:linear-gradient(135deg,#334155,#475569); box-shadow:0 2px 8px rgba(51,65,85,.55); }' +
+        /* Dark theme school name */
+        'html[data-nizom-theme="gelap"] .module-menu-school-name, ' +
+        'body.theme-gelap .module-menu-school-name { color: #94a3b8 !important; }';
+      document.head.appendChild(themeSwitcherStyle);
+    }
+
+    if (!document.getElementById('nizom-module-badge-style')) {
+      var badgeStyle = document.createElement('style');
+      badgeStyle.id = 'nizom-module-badge-style';
+      badgeStyle.textContent =
+        /* Module menu item accent borders */
+        '.nizom-module-item { position: relative; transition: all .22s ease; }' +
+        '.nizom-module-item-jadual:hover { border-right-color: #9333ea; }' +
+        '.nizom-module-item-entri:hover { border-right-color: #65a30d; }' +
+        '.nizom-module-item-pentaksiran:hover { border-right-color: #d97706; }' +
+        '.nizom-module-item-panitia:hover { border-right-color: #0d9488; }' +
+        '.nizom-module-item-rekod:hover { border-right-color: #c2185b; }' +
+        '.nizom-module-item-pantau:hover { border-right-color: #ea580c; }' +
+        '.nizom-module-item-profil:hover { border-right-color: #0ea5e9; }' +
+        '.nizom-module-item-urusnizom:hover { border-right-color: #1e3a8a; }' +
+        '.nrph-logo-badge {' +
+        '  position: relative;' +
+        '  overflow: hidden;' +
+        '  transition: transform .28s cubic-bezier(.34, 1.56, .64, 1), box-shadow .28s ease, filter .28s ease;' +
+        '  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, .12), 0 2px 4px -2px rgba(0, 0, 0, .08);' +
+        '  will-change: transform, box-shadow;' +
+        '}' +
+        '.nrph-logo-badge::before {' +
+        '  content: "";' +
+        '  position: absolute;' +
+        '  inset: 0;' +
+        '  border-radius: inherit;' +
+        '  box-shadow: inset 0 1px 1px 0 rgba(255, 255, 255, .4), inset 0 -1px 1px 0 rgba(0, 0, 0, .2);' +
+        '  pointer-events: none;' +
+        '  z-index: 1;' +
+        '  transition: box-shadow .28s ease;' +
+        '}' +
+        '.nrph-logo-badge::after {' +
+        '  content: "";' +
+        '  position: absolute;' +
+        '  top: -60%;' +
+        '  left: -90%;' +
+        '  width: 60%;' +
+        '  height: 220%;' +
+        '  background: linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, .45) 50%, rgba(255, 255, 255, 0) 100%);' +
+        '  transform: rotate(25deg);' +
+        '  opacity: 0;' +
+        '  transition: transform .65s cubic-bezier(.2, .8, .2, 1), opacity .25s ease;' +
+        '  pointer-events: none;' +
+        '  z-index: 2;' +
+        '}' +
+        '.nrph-logo-badge:hover, .group:hover .nrph-logo-badge {' +
+        '  transform: translateY(-2px) scale(1.06);' +
+        '  box-shadow: 0 10px 22px -4px rgba(0, 0, 0, .28), 0 4px 8px -2px rgba(0, 0, 0, .14);' +
+        '  filter: brightness(1.08) saturate(1.06);' +
+        '}' +
+        '.nrph-logo-badge:hover::before, .group:hover .nrph-logo-badge::before {' +
+        '  box-shadow: inset 0 1px 1.5px 0 rgba(255, 255, 255, .6), inset 0 -1px 1.5px 0 rgba(0, 0, 0, .25);' +
+        '}' +
+        '.nrph-logo-badge:hover::after, .group:hover .nrph-logo-badge::after {' +
+        '  opacity: 1;' +
+        '  transform: rotate(25deg) translate(320%, -20%);' +
+        '}' +
+        '.nrph-logo-badge:active, .group:active .nrph-logo-badge {' +
+        '  transform: translateY(0) scale(.96);' +
+        '  box-shadow: 0 2px 4px rgba(0, 0, 0, .18);' +
+        '  transition-duration: .1s;' +
+        '}' +
+        '.nrph-logo-badge span {' +
+        '  position: relative;' +
+        '  z-index: 3;' +
+        '  text-shadow: 0 1px 2px rgba(0, 0, 0, .35);' +
+        '  transition: letter-spacing .28s cubic-bezier(.34, 1.56, .64, 1), transform .28s ease;' +
+        '  display: inline-block;' +
+        '}' +
+        '.nrph-logo-badge:hover span, .group:hover .nrph-logo-badge span {' +
+        '  letter-spacing: .12em;' +
+        '  transform: scale(1.03);' +
+        '}' +
+        '.nrph-trigger-wrap {' +
+        '  position: relative;' +
+        '  display: inline-flex;' +
+        '  border-radius: .5rem;' +
+        '}' +
+        '.nrph-trigger-wrap::before,' +
+        '.nrph-trigger-wrap::after {' +
+        '  content: "";' +
+        '  position: absolute;' +
+        '  inset: 0;' +
+        '  border-radius: inherit;' +
+        '  border: 2px solid rgba(var(--nrph-pulse-rgb, 16, 185, 129), .72);' +
+        '  box-shadow: 0 0 12px rgba(var(--nrph-pulse-rgb, 16, 185, 129), .35);' +
+        '  pointer-events: none;' +
+        '  opacity: 0;' +
+        '  z-index: 0;' +
+        '  will-change: transform, opacity;' +
+        '}' +
+        '.nrph-menu-trigger {' +
+        '  position: relative;' +
+        '  z-index: 1;' +
+        '}' +
+        '.nrph-menu-trigger:focus-visible {' +
+        '  outline: 2px solid rgba(var(--nrph-pulse-rgb, 16, 185, 129), .9);' +
+        '  outline-offset: 2px;' +
+        '}' +
+        '@keyframes nrph-trigger-ring-pulse {' +
+        '  0% { transform: scale(1); opacity: 0; }' +
+        '  12% { transform: scale(1.04); opacity: .75; }' +
+        '  48% { transform: scale(1.24, 1.32); opacity: 0; }' +
+        '  100% { transform: scale(1.24, 1.32); opacity: 0; }' +
+        '}' +
+        '@keyframes nrph-trigger-shimmer {' +
+        '  0%, 72% { opacity: 0; transform: rotate(25deg) translate(-30%, 0); }' +
+        '  78% { opacity: .85; }' +
+        '  94% { opacity: 0; transform: rotate(25deg) translate(320%, -20%); }' +
+        '  100% { opacity: 0; transform: rotate(25deg) translate(320%, -20%); }' +
+        '}' +
+        '@media (prefers-reduced-motion: no-preference) {' +
+        '  .nrph-trigger-wrap:not(:hover):not(.is-menu-open)::before {' +
+        '    animation: nrph-trigger-ring-pulse 2.8s cubic-bezier(.22, 1, .36, 1) infinite;' +
+        '  }' +
+        '  .nrph-trigger-wrap:not(:hover):not(.is-menu-open)::after {' +
+        '    animation: nrph-trigger-ring-pulse 2.8s cubic-bezier(.22, 1, .36, 1) .42s infinite;' +
+        '  }' +
+        '  .nrph-trigger-wrap:not(:hover):not(.is-menu-open) .nrph-menu-trigger::after {' +
+        '    animation: nrph-trigger-shimmer 3.8s ease-in-out infinite;' +
+        '  }' +
+        '}' +
+        '.nrph-trigger-wrap:hover::before,' +
+        '.nrph-trigger-wrap:hover::after,' +
+        '.nrph-trigger-wrap.is-menu-open::before,' +
+        '.nrph-trigger-wrap.is-menu-open::after {' +
+        '  animation: none;' +
+        '  opacity: 0;' +
+        '}';
+      document.head.appendChild(badgeStyle);
+    }
+
+    function withSesiParam(url, activeSesi) {
+      const cleanSesi = String(activeSesi || '').trim();
+      if (!cleanSesi) return url;
+      const sep = String(url || '').indexOf('?') !== -1 ? '&' : '?';
+      return `${url}${sep}sesi=${encodeURIComponent(cleanSesi)}`;
+    }
+
+    const MODULES = {
+      jadual: {
+        key: 'jadual',
+        label: 'Jadual',
+        accentClass: 'text-purple-600',
+        logoClass: 'bg-gradient-to-br from-purple-600 to-indigo-600',
+        pulseRgb: '147, 51, 234',
+        hrefBuilder: (APP_URL, activeSesi) => withSesiParam(`${APP_URL}?page=jadual`, activeSesi),
+        canAccess: () => true
+      },
+      entri: {
+        key: 'entri',
+        label: 'Penulisan',
+        accentClass: 'text-lime-700',
+        logoClass: 'bg-gradient-to-br from-lime-600 to-emerald-700',
+        pulseRgb: '16, 185, 129',
+        hrefBuilder: (APP_URL, activeSesi) => withSesiParam(`${APP_URL}?page=entri`, activeSesi),
+        canAccess: () => true
+      },
+      pentaksiran: {
+        key: 'pentaksiran',
+        label: 'Pentaksiran',
+        accentClass: 'text-amber-600',
+        logoClass: 'bg-gradient-to-br from-amber-500 to-yellow-600',
+        pulseRgb: '217, 119, 6',
+        hrefBuilder: (APP_URL, activeSesi) => withSesiParam(`${APP_URL}?page=pentaksiran`, activeSesi),
+        canAccess: (userData) => !!(userData && userData.authorized && userData.aktif)
+      },
+      panitia: {
+        key: 'panitia',
+        label: 'Panitia',
+        accentClass: 'text-teal-700',
+        logoClass: 'bg-gradient-to-br from-teal-600 to-cyan-700',
+        pulseRgb: '13, 148, 136',
+        hrefBuilder: (APP_URL, activeSesi) => withSesiParam(`${APP_URL}?page=panitia`, activeSesi),
+        canAccess: (userData) => !!(userData && userData.authorized && userData.aktif)
+      },
+      rekod: {
+        key: 'rekod',
+        label: 'Rekod',
+        accentClass: 'text-fuchsia-700',
+        logoClass: 'bg-gradient-to-br from-fuchsia-700 to-purple-900',
+        pulseRgb: '162, 28, 175',
+        hrefBuilder: (APP_URL, activeSesi) => withSesiParam(`${APP_URL}?page=rekod`, activeSesi),
+        canAccess: () => true
+      },
+      pantau: {
+        key: 'pantau',
+        label: 'Pemantauan',
+        accentClass: 'text-orange-600',
+        logoClass: 'bg-gradient-to-br from-orange-600 to-red-700',
+        pulseRgb: '234, 88, 12',
+        hrefBuilder: (APP_URL, activeSesi) => withSesiParam(`${APP_URL}?page=pantau`, activeSesi),
+        canAccess: (userData) => !!(userData && (userData.canViewPantau || userData.ia_pengesah_rph || userData.ia_pentadbir_sekolah || userData.ia_pengurus_nizom || userData.ia_pelawat))
+      },
+      profil: {
+        key: 'profil',
+        label: 'Profil Guru',
+        accentClass: 'text-sky-600',
+        logoClass: 'bg-gradient-to-br from-sky-600 to-blue-600',
+        pulseRgb: '2, 132, 199',
+        hrefBuilder: (APP_URL, activeSesi) => withSesiParam(`${APP_URL}?page=profil`, activeSesi),
+        canAccess: () => true
+      },
+      urusnizom: {
+        key: 'urusnizom',
+        label: 'Pengurusan Aplikasi',
+        accentClass: 'text-blue-800',
+        logoClass: 'bg-gradient-to-br from-slate-700 to-blue-700',
+        pulseRgb: '37, 99, 235',
+        hrefBuilder: (APP_URL, activeSesi) => withSesiParam(`${APP_URL}?page=urusnizom`, activeSesi),
+        canAccess: (userData) => !!(userData && userData.ia_pengurus_nizom)
+      }
+    };
+
+    function getCurrentModule(currentPage, APP_URL, activeSesi) {
+      const moduleMeta = MODULES[currentPage] || MODULES.jadual;
+      return {
+        key: moduleMeta.key,
+        label: moduleMeta.label,
+        accentClass: moduleMeta.accentClass,
+        logoClass: moduleMeta.logoClass,
+        pulseRgb: moduleMeta.pulseRgb,
+        href: moduleMeta.hrefBuilder(APP_URL, activeSesi)
+      };
+    }
+
+    function getVisibleModules(APP_URL, currentPage, userData, activeSesi) {
+      const resolvedSesi = String(activeSesi || (userData && userData.active_sesi) || global.__nRphActiveSesi || '').trim();
+      return Object.keys(MODULES)
+        .map((key) => {
+          const moduleMeta = MODULES[key];
+          return {
+            key,
+            label: moduleMeta.label,
+            accentClass: moduleMeta.accentClass,
+            logoClass: moduleMeta.logoClass,
+            href: moduleMeta.hrefBuilder(APP_URL, resolvedSesi),
+            canAccess: moduleMeta.canAccess(userData || {})
+          };
+        })
+        .filter((item) => item.key !== currentPage)
+        .filter((item) => item.canAccess);
+    }
+
+    function isModifiedClick(event) {
+      return !!(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0);
+    }
+
+    function renderThemeIcon(html, themeKey) {
+      if (themeKey === 'cerah') {
+        return html`<svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2"></path><path d="M12 20v2"></path><path d="m4.93 4.93 1.41 1.41"></path><path d="m17.66 17.66 1.41 1.41"></path><path d="M2 12h2"></path><path d="M20 12h2"></path><path d="m6.34 17.66-1.41 1.41"></path><path d="m19.07 4.93-1.41 1.41"></path></svg>`;
+      }
+      // gelap (crescent moon icon)
+      return html`<svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>`;
+    }
+
+    function renderBrandMenuTemplate(options) {
+      const {
+        html,
+        APP_URL,
+        schoolName,
+        currentPage,
+        userData,
+        activeSesi,
+        menuOpen,
+        setMenuOpen,
+        menuRef,
+        wrapperClassName = 'flex items-center gap-3 font-inter-header',
+        titleClassName = 'text-lg font-black tracking-tight text-gray-800 leading-none',
+        subtitleClassName = 'text-[10px] text-gray-500 font-medium module-menu-school-name'
+      } = options;
+
+      const resolvedSesi = String(activeSesi || (userData && userData.active_sesi) || global.__nRphActiveSesi || '').trim();
+      const current = getCurrentModule(currentPage, APP_URL, resolvedSesi);
+      const visibleModules = getVisibleModules(APP_URL, currentPage, userData, resolvedSesi);
+      const homeHref = withSesiParam(APP_URL, resolvedSesi);
+      const themeApi = global.nRphTheme;
+      const hasThemeApi = !!(themeApi && themeApi.normalizeThemeName && themeApi.applyTheme);
+      const preferredTheme = hasThemeApi
+        ? themeApi.normalizeThemeName(
+          global.__nizomActiveTheme ||
+          (themeApi.getStoredTheme ? themeApi.getStoredTheme() : '') ||
+          (userData && userData.tema_ui) ||
+          'cerah',
+        )
+        : 'cerah';
+      const activeTheme = hasThemeApi ? (global.__nizomActiveTheme || preferredTheme) : 'cerah';
+
+      // Initialize once using current preference without forcing stale server values on each re-render.
+      if (hasThemeApi && !global.__nizomThemeMenuInitialized) {
+        themeApi.initTheme(preferredTheme);
+        global.__nizomThemeMenuInitialized = true;
+      }
+
+      const onTriggerClick = (event) => {
+        if (isModifiedClick(event)) {
+          return;
+        }
+        event.preventDefault();
+        setMenuOpen((prev) => !prev);
+      };
+
+      const onThemeToggle = (event) => {
+        if (isModifiedClick(event)) {
+          return;
+        }
+        event.preventDefault();
+        event.stopPropagation();
+
+        if (!hasThemeApi || !themeApi.toggleTheme) {
+          return;
+        }
+
+        const appliedTheme = themeApi.toggleTheme(userData || {});
+        global.__nizomActiveTheme = appliedTheme;
+
+        // Update label immediately in DOM
+        setTimeout(() => {
+          const themeLabel = document.querySelector('[data-theme-label]');
+          if (themeLabel) {
+            themeLabel.textContent = appliedTheme === 'cerah' ? 'Cerah' : 'Gelap';
+          }
+        }, 0);
+
+        // Emit custom event for theme update listeners
+        window.dispatchEvent(new CustomEvent('nizom-theme-changed', {
+          detail: { theme: appliedTheme }
+        }));
+      };
+
+      return html`
+        <div ref=${menuRef} className=${`${wrapperClassName} relative isolate z-[999]`}>
+          <div className="relative">
+            <span
+              className=${`nrph-trigger-wrap ${menuOpen ? 'is-menu-open' : ''}`}
+              style=${{ '--nrph-pulse-rgb': current.pulseRgb || '16, 185, 129' }}
+            >
+              <a
+                href=${current.href}
+                onClick=${onTriggerClick}
+                data-module-menu-trigger="true"
+                aria-expanded=${menuOpen}
+                aria-haspopup="menu"
+                className=${`w-12 h-9 ${current.logoClass} nrph-logo-badge nrph-menu-trigger rounded-lg flex items-center justify-center cursor-pointer select-none`}
+                title="Klik untuk buka/tutup menu modul"
+              >
+                <span className="text-white font-black text-xs tracking-wider">nRPH</span>
+              </a>
+            </span>
+
+            <div
+              className=${`nizom-module-menu-panel absolute left-0 top-full mt-2 w-[340px] sm:w-[390px] max-h-[82vh] overflow-y-auto sm:max-h-none sm:overflow-hidden bg-white border border-gray-200 rounded-xl shadow-xl z-[1000] transition-all duration-200 ease-out origin-top ${menuOpen ? 'opacity-100 translate-y-0 pointer-events-auto' : 'opacity-0 -translate-y-2 pointer-events-none'}`}
+            >
+              <div className="hidden sm:block px-4 py-3 bg-gray-50 border-b border-gray-100">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-gray-500">Modul nizom RPH</p>
+                <p className="text-xs text-gray-600">Anda dapat membuka modul pada tab lain dalam pelayar web dengan pilihan "Open link in new tab"</p>
+              </div>
+
+              <div className="p-2 space-y-1.5">
+                ${visibleModules.map((item) => html`
+                  <a key=${item.key} href=${item.href} className=${`nizom-module-item nizom-module-item-${item.key} group flex items-center gap-3 p-2 rounded-lg hover:bg-gray-100 border border-transparent hover:border-r-4 transition-all hover:pr-1`}>
+                    <div className=${`w-12 h-9 ${item.logoClass} nrph-logo-badge rounded-lg flex items-center justify-center select-none`}>
+                      <span className="text-white font-black text-xs tracking-wider">nRPH</span>
+                    </div>
+                    <div className="min-w-0">
+                      <h2 className="text-base font-black tracking-tight text-gray-800 leading-none">nizom <span className=${item.accentClass}>${item.label}</span>${item.key.includes('urusnizom') || item.key.includes('profil') || item.key === 'pentaksiran' ? '' : ' RPH'}</h2>
+                    </div>
+                  </a>
+                `)}
+              </div>
+
+              <div className="border-t border-gray-100 p-2 bg-gray-50">
+                <a href=${homeHref} className="group flex items-center gap-3 p-2 rounded-lg hover:bg-white transition-colors border border-transparent hover:border-gray-200">
+                  <div className="w-12 h-9 bg-gradient-to-br from-yellow-500 via-orange-800 to-amber-600 nrph-logo-badge rounded-lg flex items-center justify-center select-none">
+                    <span className="text-white font-black text-xs tracking-wider">nRPH</span>
+                  </div>
+                  <div className="min-w-0">
+                    <h2 className="text-base font-black tracking-tight text-gray-800 leading-none">Aplikasi <span className="text-amber-800">nizom RPH</span></h2>
+                  </div>
+                </a>
+
+                <div className="mt-2 px-2 py-2 rounded-lg bg-white border border-gray-200 flex items-center gap-2.5">
+                  <span className="text-[10px] font-black uppercase tracking-wide text-gray-500 whitespace-nowrap">Tema</span>
+                  <div className="nizom-theme-toggle" onClick=${onThemeToggle} role="switch" aria-checked=${activeTheme === 'gelap'} aria-label="Tukar tema cerah/gelap">
+                    <span className="toggle-indicator"></span>
+                    <button type="button" data-theme-key="cerah" className=${activeTheme === 'cerah' ? 'active' : ''} aria-label="Tema Cerah" tabIndex="-1">
+                      ${renderThemeIcon(html, 'cerah')}
+                    </button>
+                    <button type="button" data-theme-key="gelap" className=${activeTheme === 'gelap' ? 'active' : ''} aria-label="Tema Gelap" tabIndex="-1">
+                      ${renderThemeIcon(html, 'gelap')}
+                    </button>
+                  </div>
+                  <span className="text-[10px] font-semibold text-gray-400" data-theme-label>${activeTheme === 'cerah' ? 'Cerah' : 'Gelap'}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div>
+
+              <h1 className=${titleClassName}>nizom <span className=${current.accentClass}>${current.label}</span>${current.key.includes('urusnizom') || current.key.includes('profil') || current.key === 'pentaksiran' ? '' : ' RPH'}</h1>
+
+            <p className=${`${subtitleClassName} module-menu-school-name`}>${schoolName || ''}</p>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderBrandMenu(options) {
+      return renderBrandMenuTemplate(options);
+    }
+
+    global.nRphModuleMenu = {
+      getCurrentModule,
+      getVisibleModules,
+      renderBrandMenu
+    };
+  })(window);
+</script>

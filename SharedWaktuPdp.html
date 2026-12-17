@@ -1,0 +1,465 @@
+<script>
+  (function (global) {
+    'use strict';
+
+    var WAKTU_PDP_DURATIONS = [20, 25, 30, 35, 40, 45];
+    var WAKTU_PDP_MIN_START = 300;  // 5:00 AM (5 * 60)
+    var WAKTU_PDP_MAX_START = 1140; // 7:00 PM (19 * 60)
+    var WAKTU_PDP_MAX_SLOTS = 20;
+
+    function normalizeIdSetWaktu(val) {
+      if (val === null || val === undefined || val === 0) return '';
+      var s = String(val).trim();
+      if (!s || s === '0' || s.toLowerCase() === 'null' || s.toLowerCase() === 'undefined') return '';
+      return s;
+    }
+
+    function parseTimeToMinutes(str) {
+      if (str === null || str === undefined) return null;
+      var s = String(str).trim().toUpperCase();
+      if (!s) return null;
+
+      // Format 12 jam: cth. "7:45 AM", "12:00 PM"
+      var m12 = s.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/);
+      if (m12) {
+        var h12 = parseInt(m12[1], 10);
+        var min12 = parseInt(m12[2], 10);
+        var period = m12[3];
+        if (isNaN(h12) || isNaN(min12) || h12 < 1 || h12 > 12 || min12 < 0 || min12 > 59) return null;
+        var h24 = h12 % 12;
+        if (period === 'PM') h24 += 12;
+        return h24 * 60 + min12;
+      }
+
+      // Format 24 jam: cth. "07:45", "19:00"
+      var m24 = s.match(/^(\d{1,2}):(\d{2})$/);
+      if (m24) {
+        var h = parseInt(m24[1], 10);
+        var min = parseInt(m24[2], 10);
+        if (isNaN(h) || isNaN(min) || h < 0 || h > 23 || min < 0 || min > 59) return null;
+        return h * 60 + min;
+      }
+
+      return null;
+    }
+
+    function minutesToHHMM(totalMin) {
+      if (typeof totalMin !== 'number' || isNaN(totalMin) || totalMin < 0 || totalMin >= 1440) return '';
+      var m = Math.round(totalMin);
+      var h = Math.floor(m / 60);
+      var min = m % 60;
+      return (h < 10 ? '0' : '') + h + ':' + (min < 10 ? '0' : '') + min;
+    }
+
+    function formatMinutes12h(totalMin) {
+      if (typeof totalMin !== 'number' || isNaN(totalMin) || totalMin < 0) return null;
+      var mNorm = ((Math.round(totalMin) % 1440) + 1440) % 1440;
+      var h24 = Math.floor(mNorm / 60);
+      var min = mNorm % 60;
+      var period = h24 >= 12 ? 'PM' : 'AM';
+      var h12 = h24 % 12;
+      if (h12 === 0) h12 = 12;
+      var minStr = (min < 10 ? '0' : '') + min;
+      var timePart = h12 + ':' + minStr;
+      return {
+        hour24: h24,
+        hour12: h12,
+        minute: min,
+        period: period,
+        timePart: timePart,
+        full: timePart + ' ' + period,
+      };
+    }
+
+    function formatRange12h(startMin, endMin) {
+      var s = formatMinutes12h(startMin);
+      var e = formatMinutes12h(endMin);
+      if (!s || !e) return '';
+      if (s.period === e.period) {
+        return s.timePart + ' - ' + e.timePart + ' ' + e.period;
+      }
+      return s.timePart + ' ' + s.period + ' - ' + e.timePart + ' ' + e.period;
+    }
+
+    function parseMasaSlotNumbers(masaInput) {
+      var rawList = [];
+      if (Array.isArray(masaInput)) {
+        rawList = masaInput;
+      } else if (masaInput !== null && masaInput !== undefined) {
+        var str = String(masaInput)
+          .replace(/^Masa\s*:\s*/i, '')
+          .replace(/\([^)]*\)/g, ' ')
+          .replace(/\b\d{1,2}:\d{2}\s*(?:AM|PM)?/gi, ' ');
+        var matches = str.match(/\d{1,2}/g);
+        if (matches) rawList = matches;
+      }
+
+      var seen = {};
+      var nums = [];
+      for (var i = 0; i < rawList.length; i++) {
+        var n = parseInt(String(rawList[i]).trim(), 10);
+        if (!isNaN(n) && n >= 1 && n <= WAKTU_PDP_MAX_SLOTS && !seen[n]) {
+          seen[n] = true;
+          nums.push(n);
+        }
+      }
+      nums.sort(function (a, b) { return a - b; });
+      return nums;
+    }
+
+    function getWaktuPdpSetsFromTetapan(tetapanSesi) {
+      if (!tetapanSesi || typeof tetapanSesi !== 'object') return [];
+      var extra = tetapanSesi.tetapan_tambahan;
+      if (typeof extra === 'string' && extra.trim().charAt(0) === '{') {
+        try {
+          extra = JSON.parse(extra);
+        } catch (e) {
+          extra = null;
+        }
+      }
+      if (!extra || typeof extra !== 'object') return [];
+      var list = extra.waktu_pdp;
+      return Array.isArray(list) ? list : [];
+    }
+
+    function getSetById(sets, idSetWaktu) {
+      var targetId = normalizeIdSetWaktu(idSetWaktu);
+      if (!targetId || !Array.isArray(sets)) return null;
+      for (var i = 0; i < sets.length; i++) {
+        var item = sets[i];
+        if (item && normalizeIdSetWaktu(item.id) === targetId) {
+          return item;
+        }
+      }
+      return null;
+    }
+
+    function validateSetSlots(slotMap) {
+      var map = slotMap && typeof slotMap === 'object' ? slotMap : {};
+      var validEntries = [];
+      var invalidSlots = [];
+      var invalidSet = {};
+      var overlaps = [];
+      var overlapSet = {};
+      var gaps = [];
+
+      for (var num = 1; num <= WAKTU_PDP_MAX_SLOTS; num++) {
+        var key = String(num);
+        var entry = map[key];
+        if (!entry || typeof entry !== 'object') continue;
+        var rawMula = entry.mula !== undefined && entry.mula !== null ? String(entry.mula).trim() : '';
+        var rawTempoh = entry.tempoh !== undefined && entry.tempoh !== null && entry.tempoh !== '' ? Number(entry.tempoh) : NaN;
+        if (!rawMula && isNaN(rawTempoh)) continue;
+
+        var startMin = parseTimeToMinutes(rawMula);
+        var validTempoh = !isNaN(rawTempoh) && WAKTU_PDP_DURATIONS.indexOf(rawTempoh) !== -1;
+
+        if (startMin === null) {
+          invalidSet[num] = true;
+          invalidSlots.push({
+            slot: num,
+            message: 'Masa ' + num + ': Sila tetapkan waktu bermula yang sah.',
+          });
+          continue;
+        }
+        if (startMin < WAKTU_PDP_MIN_START || startMin > WAKTU_PDP_MAX_START) {
+          invalidSet[num] = true;
+          invalidSlots.push({
+            slot: num,
+            message: 'Masa ' + num + ': Waktu bermula mestilah antara 5:00 AM hingga 7:00 PM.',
+          });
+          continue;
+        }
+        if (!validTempoh) {
+          invalidSet[num] = true;
+          invalidSlots.push({
+            slot: num,
+            message: 'Masa ' + num + ': Sila pilih tempoh (20–45 minit).',
+          });
+          continue;
+        }
+
+        validEntries.push({
+          num: num,
+          startMin: startMin,
+          tempoh: rawTempoh,
+          endMin: startMin + rawTempoh,
+        });
+      }
+
+      for (var i = 0; i < validEntries.length - 1; i++) {
+        var a = validEntries[i];
+        var b = validEntries[i + 1];
+        if (b.startMin < a.startMin) {
+          overlapSet[a.num] = true;
+          overlapSet[b.num] = true;
+          overlaps.push({
+            slotA: a.num,
+            slotB: b.num,
+            message:
+              'Masa ' + b.num + ' (' + formatMinutes12h(b.startMin).full + ') bermula lebih awal daripada Masa ' + a.num + ' (' + formatMinutes12h(a.startMin).full + ').',
+          });
+        } else if (a.endMin > b.startMin) {
+          overlapSet[a.num] = true;
+          overlapSet[b.num] = true;
+          overlaps.push({
+            slotA: a.num,
+            slotB: b.num,
+            message:
+              'Masa ' + a.num + ' tamat ' + formatMinutes12h(a.endMin).full + ', bertindih dengan Masa ' + b.num + ' (' + formatMinutes12h(b.startMin).full + ').',
+          });
+        } else if (b.startMin > a.endMin) {
+          gaps.push({
+            afterSlot: a.num,
+            beforeSlot: b.num,
+            gapMinutes: b.startMin - a.endMin,
+            startMin: a.endMin,
+            endMin: b.startMin,
+            fromText: formatMinutes12h(a.endMin).full,
+            toText: formatMinutes12h(b.startMin).full,
+            rangeText: formatRange12h(a.endMin, b.startMin),
+          });
+        }
+      }
+
+      var spanText = '';
+      if (validEntries.length > 0) {
+        var minStart = validEntries[0].startMin;
+        var maxEnd = validEntries[0].endMin;
+        for (var k = 1; k < validEntries.length; k++) {
+          if (validEntries[k].startMin < minStart) minStart = validEntries[k].startMin;
+          if (validEntries[k].endMin > maxEnd) maxEnd = validEntries[k].endMin;
+        }
+        spanText = formatRange12h(minStart, maxEnd);
+      }
+
+      return {
+        valid: overlaps.length === 0 && invalidSlots.length === 0,
+        overlaps: overlaps,
+        overlappingSlotNums: Object.keys(overlapSet).map(Number),
+        gaps: gaps,
+        invalidSlots: invalidSlots,
+        invalidSlotNums: Object.keys(invalidSet).map(Number),
+        filledCount: validEntries.length,
+        validEntries: validEntries,
+        spanText: spanText,
+      };
+    }
+
+    function computeWaktuPdpSummary(masaInput, idSetWaktu, sets) {
+      var setObj = getSetById(sets, idSetWaktu);
+      if (!setObj || !setObj.slot || typeof setObj.slot !== 'object') return '';
+
+      var slotNums = parseMasaSlotNumbers(masaInput);
+      if (!slotNums.length) return '';
+
+      var intervals = [];
+      for (var i = 0; i < slotNums.length; i++) {
+        var num = slotNums[i];
+        var cfg = setObj.slot[String(num)];
+        if (!cfg || typeof cfg !== 'object') continue;
+        var startMin = parseTimeToMinutes(cfg.mula);
+        var tempoh = Number(cfg.tempoh);
+        if (startMin === null || isNaN(tempoh) || tempoh <= 0) continue;
+        intervals.push({
+          num: num,
+          startMin: startMin,
+          endMin: startMin + tempoh,
+        });
+      }
+
+      if (!intervals.length) return '';
+
+      intervals.sort(function (a, b) {
+        if (a.startMin !== b.startMin) return a.startMin - b.startMin;
+        return a.num - b.num;
+      });
+
+      var segments = [];
+      var current = {
+        startMin: intervals[0].startMin,
+        endMin: intervals[0].endMin,
+      };
+
+      for (var j = 1; j < intervals.length; j++) {
+        var next = intervals[j];
+        if (next.startMin === current.endMin) {
+          current.endMin = next.endMin;
+        } else if (next.startMin < current.endMin) {
+          if (next.endMin > current.endMin) current.endMin = next.endMin;
+        } else {
+          segments.push(current);
+          current = {
+            startMin: next.startMin,
+            endMin: next.endMin,
+          };
+        }
+      }
+      segments.push(current);
+
+      var formatted = [];
+      for (var s = 0; s < segments.length; s++) {
+        var segText = formatRange12h(segments[s].startMin, segments[s].endMin);
+        if (segText) formatted.push(segText);
+      }
+      return formatted.join(', ');
+    }
+
+    function formatSlotPreviewItems(setObj) {
+      if (!setObj || !setObj.slot || typeof setObj.slot !== 'object') {
+        return { items: [], gapsByAfterSlot: {}, spanText: '', filledCount: 0 };
+      }
+      var check = validateSetSlots(setObj.slot);
+      var gapsByAfter = {};
+      check.gaps.forEach(function (g) {
+        gapsByAfter[String(g.afterSlot)] = g;
+      });
+      var items = check.validEntries.map(function (entry) {
+        var sFmt = formatMinutes12h(entry.startMin);
+        var eFmt = formatMinutes12h(entry.endMin);
+        return {
+          num: entry.num,
+          startMin: entry.startMin,
+          endMin: entry.endMin,
+          tempoh: entry.tempoh,
+          startText: sFmt ? sFmt.full : '',
+          endText: eFmt ? eFmt.full : '',
+          label: '[ ' + entry.num + ' ] ' + (sFmt ? sFmt.full : '') + ' (' + entry.tempoh + ')',
+          gapAfter: gapsByAfter[String(entry.num)] || null,
+        };
+      });
+      return {
+        items: items,
+        gapsByAfterSlot: gapsByAfter,
+        spanText: check.spanText,
+        filledCount: check.filledCount,
+      };
+    }
+
+    function buildSlotTimeHintsMap(setObj) {
+      var hints = {};
+      if (!setObj || !setObj.slot || typeof setObj.slot !== 'object') return hints;
+      for (var num = 1; num <= WAKTU_PDP_MAX_SLOTS; num++) {
+        var cfg = setObj.slot[String(num)];
+        if (!cfg || typeof cfg !== 'object') continue;
+        var startMin = parseTimeToMinutes(cfg.mula);
+        if (startMin === null) continue;
+        var fmt = formatMinutes12h(startMin);
+        if (fmt) hints[String(num)] = fmt.full;
+      }
+      return hints;
+    }
+
+    function buildJadualWaktuMap(schedules, scheduleLookupData) {
+      var map = {};
+
+      if (Array.isArray(schedules)) {
+        for (var i = 0; i < schedules.length; i++) {
+          var row = schedules[i];
+          if (!row) continue;
+          if (Array.isArray(row)) {
+            var arrId = String(row[0] || '').trim();
+            var arrSet = normalizeIdSetWaktu(row[10]);
+            if (arrId && arrSet) map[arrId] = arrSet;
+          } else if (typeof row === 'object') {
+            var objId = String(row.id || row.jadualId || '').trim();
+            var objSet = normalizeIdSetWaktu(row.id_set_waktu !== undefined ? row.id_set_waktu : row.idSetWaktu);
+            if (objId && objSet) map[objId] = objSet;
+          }
+        }
+      }
+
+      if (scheduleLookupData && scheduleLookupData.byTeacher && typeof scheduleLookupData.byTeacher === 'object') {
+        var byTeacher = scheduleLookupData.byTeacher;
+        Object.keys(byTeacher).forEach(function (tKey) {
+          var schedArr = byTeacher[tKey];
+          if (!Array.isArray(schedArr)) return;
+          schedArr.forEach(function (sched) {
+            if (!sched || !sched.effectiveSlots) return;
+            Object.keys(sched.effectiveSlots).forEach(function (dIdx) {
+              var daySlots = sched.effectiveSlots[dIdx];
+              if (!Array.isArray(daySlots)) return;
+              daySlots.forEach(function (sl) {
+                if (!sl) return;
+                var slId = String(sl.id || '').trim();
+                var slSet = normalizeIdSetWaktu(sl.id_set_waktu !== undefined ? sl.id_set_waktu : sl.idSetWaktu);
+                if (slId && slSet && !map[slId]) {
+                  map[slId] = slSet;
+                }
+              });
+            });
+          });
+        });
+      }
+
+      return map;
+    }
+
+    function resolveRphIdSetWaktu(rph, jadualWaktuMap, scheduleLookupData) {
+      if (!rph || typeof rph !== 'object') return '';
+      var direct = normalizeIdSetWaktu(rph.id_set_waktu !== undefined ? rph.id_set_waktu : rph.idSetWaktu);
+      if (direct) return direct;
+
+      var idJadual = String(rph.id_jadual || '').trim();
+      if (idJadual && jadualWaktuMap && jadualWaktuMap[idJadual]) {
+        return normalizeIdSetWaktu(jadualWaktuMap[idJadual]);
+      }
+
+      // Sandaran khas untuk kad cache lama yang belum menyimpan id_jadual
+      if (scheduleLookupData && scheduleLookupData.byTeacher && rph.teacherEmail && rph.date) {
+        var tEmail = String(rph.teacherEmail).trim().toLowerCase();
+        var teacherScheds = scheduleLookupData.byTeacher[tEmail];
+        if (Array.isArray(teacherScheds)) {
+          var dParts = String(rph.date).slice(0, 10).split('-').map(Number);
+          if (dParts.length === 3 && !isNaN(dParts[0])) {
+            var dt = new Date(dParts[0], dParts[1] - 1, dParts[2], 12, 0, 0);
+            var dayIdx = dt.getDay();
+            var dateYmd = String(rph.date).slice(0, 10);
+            var subjNorm = String(rph.subject || '').trim().toLowerCase();
+            var clsNorm = String(rph.className || '').trim().toLowerCase();
+            for (var sIdx = 0; sIdx < teacherScheds.length; sIdx++) {
+              var sch = teacherScheds[sIdx];
+              if (sch.startDate && dateYmd < sch.startDate) continue;
+              if (sch.endDate && dateYmd > sch.endDate) continue;
+              var daySlots = (sch.effectiveSlots && sch.effectiveSlots[dayIdx]) || [];
+              for (var k = 0; k < daySlots.length; k++) {
+                var sl = daySlots[k];
+                if (
+                  sl &&
+                  String(sl.subject || '').trim().toLowerCase() === subjNorm &&
+                  String(sl.className || '').trim().toLowerCase() === clsNorm
+                ) {
+                  var matchedSet = normalizeIdSetWaktu(sl.id_set_waktu);
+                  if (matchedSet) return matchedSet;
+                }
+              }
+            }
+          }
+        }
+      }
+
+      return '';
+    }
+
+    global.nRphWaktuPdp = {
+      WAKTU_PDP_DURATIONS: WAKTU_PDP_DURATIONS,
+      WAKTU_PDP_MIN_START: WAKTU_PDP_MIN_START,
+      WAKTU_PDP_MAX_START: WAKTU_PDP_MAX_START,
+      WAKTU_PDP_MAX_SLOTS: WAKTU_PDP_MAX_SLOTS,
+      normalizeIdSetWaktu: normalizeIdSetWaktu,
+      parseTimeToMinutes: parseTimeToMinutes,
+      minutesToHHMM: minutesToHHMM,
+      formatMinutes12h: formatMinutes12h,
+      formatRange12h: formatRange12h,
+      parseMasaSlotNumbers: parseMasaSlotNumbers,
+      getWaktuPdpSetsFromTetapan: getWaktuPdpSetsFromTetapan,
+      getSetById: getSetById,
+      validateSetSlots: validateSetSlots,
+      computeWaktuPdpSummary: computeWaktuPdpSummary,
+      formatSlotPreviewItems: formatSlotPreviewItems,
+      buildSlotTimeHintsMap: buildSlotTimeHintsMap,
+      buildJadualWaktuMap: buildJadualWaktuMap,
+      resolveRphIdSetWaktu: resolveRphIdSetWaktu,
+    };
+  })(window);
+</script>

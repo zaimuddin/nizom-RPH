@@ -1,0 +1,1942 @@
+/* * ============================================================ * nizom RPH —
+TEMA CERAH (Light Theme) * Version: 3.0.0 (Multi-Sesi / Multi-Tahun) *
+============================================================ * Fail CSS
+komprehensif yang mengandungi semua warna dan gaya yang * digunakan merentas
+semua halaman HTML dalam sistem nizom RPH: * - index.html (Dashboard — dengan
+static shell tersendiri) * - RPH_Entri.html (Penulisan RPH) * - RPH_Jadual.html
+(Tetapan Jadual) * - RPH_Panitia.html (Panitia, PerkaraRPH & RPT Multi-Sesi) * -
+RPH_Pantau.html (Pemantauan & Mod Pelawat) * - RPH_Profil.html (Profil Guru) *
+- RPH_Rekod.html (Rekod RPH) * - RPH_Urusnizom.html (Pengurusan Sesi/Tahun &
+Sistem) * - SharedModuleMenu.html (Komponen menu modul dikongsi) * -
+SharedSessionSwitcher.html (Penukar Sesi & Sepanduk Arkib) * -
+SharedCellEditor.html (Editor sel RPH/RPT & ImageCropModal) * -
+SharedWeeksCacheHelper.html (Utiliti minggu — tiada CSS) * * Semua warna
+disimpan sebagai CSS custom properties dalam :root * supaya mudah dioverride
+oleh fail tema gelap (Tema_Gelap.html). *
+============================================================ */ /*
+============================================================ SEKSYEN 1: CSS
+CUSTOM PROPERTIES (PEMBOLEH UBAH WARNA)
+============================================================ Semua warna
+ditakrifkan di sini sebagai CSS variables. Fail tema gelap hanya perlu override
+bahagian :root ini. ============================================================
+*/ :root { /* ---------------------------------------------------------- 1.1
+LATAR BELAKANG HALAMAN (Page Backgrounds)
+---------------------------------------------------------- */ /** Latar belakang
+utama — RPH_Entri, Pantau, Profil, Rekod, Urusnizom */ --color-page-bg: #f8fafc;
+/** Latar belakang alternatif — RPH_Jadual */ --color-page-bg-alt: #f9fafb; /**
+Latar belakang index.html */ --color-page-bg-2: #f3f4f6; /*
+---------------------------------------------------------- 1.2 PERMUKAAN / PANEL
+(Surface Colors) ---------------------------------------------------------- */
+/** Permukaan bersih — kad, modal, input */ --color-surface: #ffffff; /**
+Permukaan bertingkat untuk modal, dropdown, panel timbul */
+--color-surface-elevated: #ffffff; /** Permukaan lembut untuk header sekunder,
+footer, sel mutasi */ --color-surface-muted: #eef2f7; /** Panel kaca —
+RPH_Urusnizom glass-panel */ --color-surface-glass: rgba(255, 255, 255, 0.9);
+/** Panel kaca ringan — RPH_Entri & RPH_Profil */ --color-surface-glass-light:
+rgba(255, 255, 255, 0.35); /** Header frosted — RPH_Urusnizom header (kini via
+SharedModuleMenu) */ --color-surface-frosted: rgba(255, 255, 255, 0.8); /**
+Latar belakang alternatif ringan — user-badge, hover row */ --color-surface-alt:
+#f3f4f6; /** Latar belakang hover state */ --color-surface-hover: #e5e7eb; /**
+Latar belakang info box biru — RPH_Rekod status badge */
+--color-surface-info-blue: #eff6ff; /** Latar belakang baris grid cetak */
+--color-surface-print-light: #F5F5F5; --color-surface-print-mid: #E6E6E6;
+--color-surface-print-dark: #505050; /*
+---------------------------------------------------------- 1.3 SEMPADAN (Border
+Colors) ---------------------------------------------------------- */ /**
+Sempadan lalai — header, avatar, kad */ --color-border: #e5e7eb; /** Sempadan
+alternatif — Profil, Urusnizom */ --color-border-alt: #e2e8f0; /** Sempadan
+pemisah ringan — user-info divider */ --color-border-light: #d1d5db; /**
+Sempadan lebih tegas untuk panel bertingkat */ --color-border-strong: #cbd5e1;
+/** Sempadan kaca */ --color-border-glass: rgba(255, 255, 255, 0.5); /**
+Sempadan cetak/print jadual */ --color-border-print: #000000; /*
+---------------------------------------------------------- 1.4 TEKS (Text
+Colors) ---------------------------------------------------------- */ /** Teks
+paling gelap — nama pengguna */ --color-text-primary: #111827; /** Heading/tajuk
+*/ --color-text-heading: #1f2937; /** Heading gelap —
+RPH_Urusnizom/SharedModuleMenu brand title */ --color-text-heading-dark:
+#1e293b; /** Teks utama isi kandungan */ --color-text-body: #374151; /** Teks
+isi kandungan sekunder */ --color-text-secondary: #4b5563; /** Teks redup/senyap
+— sari kata, metadata */ --color-text-muted: #6b7280; /** Teks redup alternatif
+— Urusnizom/SharedModuleMenu subtitle */ --color-text-subtle: #64748b; /** Teks
+placeholder/tanda air */ --color-text-placeholder: #9ca3af; /** Teks pencetak
+terang */ --color-text-print-light: #FFFFFF; /** Warna pautan dalam dokumen
+pencetak */ --color-text-print-link: #0000FF; /** Teks ralat/peringatan */
+--color-text-error: #dc2626; /** Teks info loading muted */
+--color-text-loading: #9ca3af; /** Teks kandungan kosong (empty state / pdfmake)
+*/ --color-text-empty: #6b7280; /** Teks info badge biru — RPH_Rekod status */
+--color-text-info-blue: #1d4ed8; /** Teks kecil debug/hint */ --color-text-hint:
+#57534e; /** Teks error detail overlay ralat teknikal */
+--color-text-error-detail: #0f172a; /*
+---------------------------------------------------------- 1.5 OVERLAY WARNA
+GELAP (Dark Overlays) ----------------------------------------------------------
+*/ /** Warna overlay gelap — RPH_Entri error detail */ --color-overlay-dark:
+#0f172a; /** Warna overlay ralat — RPH_Entri error border, detail text */
+--color-overlay-medium: #334155; /** Backdrop modal/global overlay */
+--color-overlay-backdrop: rgba(15, 23, 42, 0.45); /** Overlay gelap separa telus
+— RPH_Entri */ --color-overlay-dark-faint: rgba(15, 23, 42, 0.18);
+--color-overlay-dark-subtle: rgba(15, 23, 42, 0.20); /*
+---------------------------------------------------------- 1.6 WARNA SKEL
+(Skeleton / Loading Placeholder)
+---------------------------------------------------------- */ /** Warna latar
+belakang skeleton loading */ --color-skeleton-bg: #e5e7eb; /** Warna border
+loading spinner */ --color-spinner-track: #dbeafe; /** Warna bahagian aktif
+loading spinner */ --color-spinner-active: #2563eb; /** Latar belakang pre/code
+error detail */ --color-error-detail-bg: #f9fafb; /*
+---------------------------------------------------------- 1.7 SKROL (Scrollbar
+Colors) ---------------------------------------------------------- */
+--color-scrollbar-track: #f1f5f9; --color-scrollbar-thumb: #94a3b8;
+--color-scrollbar-thumb-hover: #64748b; /*
+---------------------------------------------------------- 1.8 CHECKBOX
+---------------------------------------------------------- */ /** Warna latar
+belakang & sempadan checkbox yang ditanda */ --color-checkbox-checked: #4f46e5;
+/* ---------------------------------------------------------- 1.9 WARNA BAYANG
+(Shadow Overlays) ---------------------------------------------------------- */
+--shadow-color: rgba(0, 0, 0, 0.10); --shadow-subtle: rgba(0, 0, 0, 0.05);
+--shadow-overlay: rgba(0, 0, 0, 0.03); --shadow-alt: rgba(0, 0, 0, 0.12); /*
+---------------------------------------------------------- 1.10 WARNA AKSEN UMUM
+(Shared Accent Colors)
+---------------------------------------------------------- */ /** Biru —
+spinner, confirm button (Jadual, Entri) */ --color-accent-blue: #2563eb; /*
+blue-600 */ --color-accent-blue-light: #3b82f6; /* blue-500 */ /** Palet aksi
+success / warning / magenta */ --color-accent-success: #166534;
+--color-accent-warning: #c2410c; --color-accent-magenta: #a21caf; /** Latar
+lembut untuk badge, hover dan focus ring */ --color-accent-soft: #eff6ff;
+--color-accent-soft-strong: #dbeafe; --color-success-soft: #ecfdf5;
+--color-success-soft-strong: #d1fae5; --color-danger-soft: #fef2f2;
+--color-danger-soft-strong: #fecaca; --color-warning-soft: #fffbeb;
+--color-warning-soft-strong: #fed7aa; /** Indigo — checkbox (Urusnizom), Jadual
+logo */ --color-accent-indigo: #4f46e5; /* indigo-600 */ /** Merah — confirm
+button berbahaya */ --color-accent-red: #dc2626; /* red-600 */
+--color-accent-red-bright: #ef4444; /* red-500 */ --color-accent-rose: #e11d48;
+/* rose-600 */ /** Purple & Pink — aksen tersendiri (bukan indigo/rose) */
+--color-accent-purple: #7c3aed; /* violet-600 */ --color-accent-pink: #db2777;
+/* pink-600 */ /** Slate — teks, overlay, Urusnizom */ --color-accent-slate:
+#64748b; /* slate-500 */ /*
+---------------------------------------------------------- 1.11 WARNA MODUL LOGO
+— SharedModuleMenu.html (Semua halaman kecuali index.html menggunakan
+SharedModuleMenu untuk header/logo mereka)
+---------------------------------------------------------- */ /* ── Dashboard /
+Home (index.html) — Amber/Orange ── */ /* Gradient 3 warna: yellow-500 →
+orange-800 → amber-600 */ --color-logo-index-from: #eab308; /* yellow-500 */
+--color-logo-index-mid: #9a3412; /* orange-800 */ --color-logo-index-to:
+#d97706; /* amber-600 */ /* Warna highlight jenama index.html */
+--color-brand-highlight-index: #9a3412; /* orange-800 */ /* ── Modul Jadual —
+Purple/Indigo ── */ --color-logo-jadual-from: #9333ea; /* purple-600 */
+--color-logo-jadual-to: #4f46e5; /* indigo-600 */ --color-accent-jadual:
+#9333ea; /* text-purple-600 */ /* ── Modul Penulisan/Entri — Lime/Emerald ── */
+--color-logo-entri-from: #65a30d; /* lime-600 */ --color-logo-entri-to: #047857;
+/* emerald-700 */ --color-accent-entri: #4d7c0f; /* text-lime-700 */ /* ── Modul Pentaksiran — Amber/Gold ── */
+--color-logo-pentaksiran-from: #f59e0b; --color-logo-pentaksiran-to: #ca8a04;
+--color-accent-pentaksiran: #d97706; /* ── Modul
+Rekod — Fuchsia/Purple ── */ --color-logo-rekod-from: #a21caf; /* fuchsia-700 */
+--color-logo-rekod-to: #581c87; /* purple-900 */ --color-accent-rekod: #a21caf;
+/* text-fuchsia-700 */ /* Rekod juga mempunyai tema gradient tersendiri dalam
+CSS-nya */ --color-theme-rekod-from: #cb60b3; --color-theme-rekod-mid: #ad1283;
+--color-theme-rekod-to: #de47ac; /* ── Modul Pemantauan/Pantau — Orange/Red ──
+*/ --color-logo-pantau-from: #ea580c; /* orange-600 */ --color-logo-pantau-to:
+#b91c1c; /* red-700 */ --color-accent-pantau: #ea580c; /* text-orange-600 */ /*
+── Modul Profil — Sky/Blue ── */ --color-logo-profil-from: #0284c7; /* sky-600
+*/ --color-logo-profil-to: #2563eb; /* blue-600 */ --color-accent-profil:
+#0284c7; /* text-sky-600 */ /* ── Modul Urusnizom — Slate/Blue ── */
+--color-logo-urusnizom-from: #334155; /* slate-700 */ --color-logo-urusnizom-to:
+#1d4ed8; /* blue-700 */ --color-accent-urusnizom: #1e3a8a; /* text-blue-800 */
+/* ── Ikon Home dalam menu dropdown SharedModuleMenu ── */
+--color-logo-home-from: #eab308; /* yellow-500 */ --color-logo-home-mid:
+#9a3412; /* orange-800 */ --color-logo-home-to: #d97706; /* amber-600 */
+--color-accent-home: #92400e; /* text-amber-800 */ /*
+---------------------------------------------------------- 1.12 WARNA STATUS /
+BADGE ---------------------------------------------------------- */ /** Badge
+biru "Disimpan ke Rekod" — RPH_Rekod */ --color-status-info-bg: #eff6ff; /*
+blue-50 */ --color-status-info-text: #1d4ed8; /* blue-700 */ /** Badge hijau
+"Berjaya" — RPH_Rekod */ --color-status-success-bg: #f0fdf4; /* green-50 */
+--color-status-success-text: #166534; /* green-800 */ /** Butang batal
+SweetAlert */ --color-btn-cancel: #6b7280; /* gray-500 */
+--color-btn-cancel-alt: #64748b; /* Statistik Pantau */ --color-stats-pill-bg:
+#eef2ff; --color-stats-pill-text: #3730a3; --color-stats-pill-border: #c7d2fe;
+--color-stats-completed-bg: #fefce8; --color-stats-completed-text: #a16207;
+--color-stats-completed-border: #fde68a; --color-stats-pending-bg: #f3f4f6;
+--color-stats-pending-text: #4b5563; --color-stats-pending-border: #d1d5db;
+--color-stats-verified-bg: #eef2ff; --color-stats-verified-text: #5b21b6;
+--color-stats-verified-border: #ddd6fe; --color-stats-disabled-bg: #f3f4f6;
+--color-stats-disabled-text: #9ca3af; --color-stats-disabled-border: #e5e7eb;
+/* ---------------------------------------------------------- 1.13 WARNA
+MULTI-SESI, MOD ARKIB & MOD PELAWAT
+---------------------------------------------------------- */
+--color-session-btn-bg: rgba(255, 255, 255, 0.94);
+--color-session-btn-border: #cbd5e1; --color-session-btn-text: #0f172a;
+--color-session-btn-hover-bg: #ffffff;
+--color-session-btn-hover-border: #94a3b8;
+--color-session-noncurrent-bg: rgba(255, 251, 235, 0.96);
+--color-session-noncurrent-border: #f59e0b;
+--color-session-noncurrent-text: #92400e;
+--color-session-noncurrent-hover-bg: #fef3c7;
+--color-session-dot: #f59e0b; --color-session-popover-bg: #ffffff;
+--color-session-popover-border: #e2e8f0;
+--color-session-option-text: #1e293b;
+--color-session-option-hover: #f1f5f9;
+--color-session-selected-bg: #eef2ff; --color-session-selected-text: #3730a3;
+--color-session-badge-semasa-bg: #dcfce7;
+--color-session-badge-semasa-text: #166534;
+--color-session-badge-arkib-bg: #fef3c7;
+--color-session-badge-arkib-text: #92400e;
+--color-archive-banner-bg: linear-gradient(90deg, rgba(254, 243, 199, 0.96), rgba(255, 251, 235, 0.96));
+--color-archive-banner-border: #fcd34d; --color-archive-banner-text: #78350f;
+--color-archive-btn-bg: #d97706; --color-archive-btn-hover: #b45309;
+--color-pelawat-bg: #f0f9ff; --color-pelawat-border: #bae6fd;
+--color-pelawat-text: #0369a1;
+--color-disabled-surface: #f1f5f9; --color-disabled-text: #64748b; } /* ============================================================
+SEKSYEN 2: GAYA ASAS (Base Styles)
+============================================================ */ body {
+background-color: var(--color-page-bg); -webkit-tap-highlight-color:
+transparent; } body.page-index { background-color: var(--color-page-bg-2); }
+body.page-jadual { background-color: var(--color-page-bg-alt); } /*
+============================================================ SEKSYEN 3: STATIC
+SHELL — index.html ============================================================
+Hanya index.html masih menggunakan static shell sendiri. Semua halaman lain
+menggunakan SharedModuleMenu.html.
+============================================================ */ #static-shell {
+min-height: 100vh; background-color: var(--color-page-bg-2); }
+#static-shell.hidden { display: none; } #root:empty { display: none; } /* ──
+Header ── */ #static-shell .header { background-color: var(--color-surface);
+border-bottom: 1px solid var(--color-border); position: sticky; top: 0; z-index:
+50; } #static-shell .header-content { max-width: 1280px; margin: 0 auto;
+padding: 0 1rem; height: 4rem; display: flex; align-items: center;
+justify-content: center; gap: 0.5rem; } @media (min-width: 640px) {
+#static-shell .header-content { justify-content: space-between; } } /* ── Logo
+index.html — gradient 3 warna kuning/oren/amber ── */ #static-shell .logo {
+width: 3rem; height: 2.25rem; background: linear-gradient( to bottom right,
+var(--color-logo-index-from) 0%, var(--color-logo-index-mid) 50%,
+var(--color-logo-index-to) 100% ); border-radius: 0.5rem; display: flex;
+align-items: center; justify-content: center; box-shadow: 0 4px 6px -1px
+var(--shadow-color); cursor: pointer; } #static-shell .logo-text { color:
+var(--color-surface); font-weight: 800; font-size: 0.75rem; letter-spacing:
+0.05em; } /* ── Nama Jenama ── */ #static-shell .brand h1 { color:
+var(--color-text-heading); font-size: 1.125rem; font-weight: 800;
+letter-spacing: -0.025em; line-height: 1; margin: 0; } #static-shell .brand
+.highlight { color: var(--color-brand-highlight-index); } #static-shell .brand p
+{ color: var(--color-text-muted); font-size: 0.625rem; font-weight: 500; margin:
+0; } /* ── Maklumat Pengguna ── */ #static-shell .user-info { display: flex;
+align-items: center; gap: 0.5rem; padding: 0.25rem; padding-left: 0.25rem;
+margin-left: 0; border-left: 1px solid var(--color-border-light);
+background-color: var(--color-surface-alt); border-radius: 0.5rem; cursor:
+pointer; transition: background-color 0.2s; } #static-shell .user-info:hover {
+background-color: var(--color-surface-hover); } @media (min-width: 640px) {
+#static-shell .user-info { padding-left: 0.75rem; margin-left: 0.25rem;
+border-left: none; } } #static-shell .user-details { text-align: right; display:
+none; } @media (min-width: 640px) { #static-shell .user-details { display:
+block; } } #static-shell .user-name { font-size: 0.75rem; font-weight: 700;
+color: var(--color-text-primary); line-height: 1; margin: 0; } #static-shell
+.user-role { font-size: 0.625rem; color: var(--color-text-muted); font-weight:
+500; line-height: 1; margin-top: 0.125rem; } #static-shell .user-avatar {
+height: 2.25rem; width: 2.25rem; background-color: var(--color-surface);
+border-radius: 9999px; display: flex; align-items: center; justify-content:
+center; border: 1px solid var(--color-border); color: var(--color-text-muted);
+overflow: hidden; } #static-shell .user-avatar img { width: 100%; height: 100%;
+object-fit: cover; } /* ── Skeleton Loading ── */ #static-shell .skeleton {
+background-color: var(--color-skeleton-bg); border-radius: 0.5rem; animation:
+nizom-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite; } @keyframes nizom-pulse {
+0%, 100% { opacity: 1; } 50% { opacity: 0.5; } } /*
+============================================================ SEKSYEN 4: SHARED
+MODULE MENU — SharedModuleMenu.html
+============================================================ SharedModuleMenu
+menggunakan Tailwind classes secara langsung untuk gradient logo. CSS di sini
+hanya untuk elemen non-Tailwind dalam komponen tersebut.
+============================================================ */ /* Dropdown menu
+modul */ [class*="nizom-module-menu"] { background-color: var(--color-surface);
+border-color: var(--color-border); } /* Panel tajuk dropdown */
+.module-menu-header { background-color: var(--color-page-bg-alt);
+border-bottom-color: var(--color-border); } .module-menu-header p:first-child {
+color: var(--color-text-subtle); } .module-menu-header p:last-child { color:
+var(--color-text-secondary); } /* Item menu modul */ .module-menu-item:hover {
+background-color: var(--color-page-bg-alt); } /* Teks nama modul */
+.module-menu-item h2 { color: var(--color-text-heading); } /* Footer dropdown */
+.module-menu-footer { background-color: var(--color-page-bg-alt);
+border-top-color: var(--color-border); } .module-menu-footer a:hover {
+background-color: var(--color-surface); border-color: var(--color-border); }
+.module-menu-footer h2 { color: var(--color-text-heading); } /*
+============================================================ SEKSYEN 5: KELAS
+CUSTOM (Custom CSS Classes)
+============================================================ */ /* ── 5.1 Panel
+Kaca — RPH_Urusnizom ── */ .glass-panel { background:
+var(--color-surface-glass); backdrop-filter: blur(8px); -webkit-backdrop-filter:
+blur(8px); border: 1px solid var(--color-border-glass); } /* ── 5.2 Tema Rekod —
+RPH_Rekod ── */ .bg-theme-rekod { background: linear-gradient( to bottom,
+var(--color-theme-rekod-from) 0%, var(--color-theme-rekod-mid) 50%,
+var(--color-theme-rekod-to) 100% ); } .text-theme-rekod { color:
+var(--color-theme-rekod-mid); } .border-theme-rekod { border-color:
+var(--color-theme-rekod-mid); } /* ── 5.3 Scrollbar — RPH_Entri, Pantau, Rekod ── */
+.custom-scrollbar {
+  scrollbar-width: auto;
+  scrollbar-color: var(--color-scrollbar-thumb) var(--color-scrollbar-track);
+}
+.custom-scrollbar::-webkit-scrollbar { height: 15px; width: 15px; }
+.custom-scrollbar::-webkit-scrollbar-track { background: var(--color-scrollbar-track); border-radius: 7px; }
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: var(--color-scrollbar-thumb); border-radius: 7px; border: 2px solid var(--color-scrollbar-track);
+}
+.custom-scrollbar::-webkit-scrollbar-thumb:hover { background: var(--color-scrollbar-thumb-hover); } /* ── 5.4 Teks Clamp Sidebar
+— RPH_Entri ── */ .sidebar-text-clamp { color: var(--color-text-body); } @media
+(max-width: 768px) { .sidebar-text-clamp.font-arabic { color:
+var(--color-text-body); } } /* ── 5.5 Teks Clamp Tajuk Hari — RPH_Entri ── */
+.day-header-text-clamp { color: var(--color-text-heading); } /* ── 5.6 Bayang
+Lajur Melekit — RPH_Entri, Rekod, Pantau ── */ .sticky-col::after,
+.sticky-corner::after { content: ""; position: absolute; top: 0; right: -5px;
+bottom: 0; width: 5px; background: linear-gradient(to right,
+var(--shadow-subtle), transparent); pointer-events: none; } /* ── 5.7 Checkbox
+Tersuai — RPH_Urusnizom ── */ .checkbox-wrapper input:checked + div {
+background-color: var(--color-checkbox-checked); border-color:
+var(--color-checkbox-checked); } .checkbox-wrapper input:checked + div svg {
+display: block; } /* ── 5.8 Spinner Pemuatan — RPH_Jadual ── */ .loading-spinner
+{ border: 4px solid var(--color-spinner-track); border-top-color:
+var(--color-spinner-active); border-radius: 50%; animation: nizom-spin 1s linear
+infinite; } @keyframes nizom-spin { to { transform: rotate(360deg); } } /* ──
+5.9 Paparan Ralat (Error Display) ── */ .error-display { color:
+var(--color-text-error); } .error-heading { color: var(--color-text-heading); }
+.error-body { color: var(--color-text-muted); } .error-meta { color:
+var(--color-text-loading); } .error-btn-reload { background:
+var(--color-accent-blue-light); color: var(--color-surface); } .error-pre {
+background: var(--color-error-detail-bg); border-radius: 0.5rem; } /* Teks kecil
+di dalam SweetAlert HTML */ .swal-hint-text { color: var(--color-text-muted); }
+/* Panel detail ralat teknikal */ .error-details-panel { background:
+var(--color-page-bg); border: 1px solid var(--color-border-alt); border-radius:
+0.5rem; } .error-details-summary { color: var(--color-overlay-medium);
+font-weight: 700; cursor: pointer; } .error-details-content { color:
+var(--color-text-error-detail); font-size: 0.75rem; } /* ── 5.10 Badge Status —
+RPH_Rekod ── */ .status-badge-info { background: var(--color-status-info-bg);
+color: var(--color-status-info-text); } .status-badge-success { background:
+var(--color-status-success-bg); color: var(--color-status-success-text); } /*
+============================================================ SEKSYEN 6: WARNA
+UTILITI TAILWIND YANG DITAKRIFKAN SEMULA
+============================================================ Override ke atas
+kelas Tailwind yang digunakan merentas halaman supaya tema berfungsi.
+============================================================ */ /* ── 6.1 Latar
+Belakang Permukaan ── */ .bg-white { background-color: var(--color-surface)
+!important; } .bg-gray-50 { background-color: var(--color-page-bg-alt)
+!important; } .bg-gray-100 { background-color: var(--color-page-bg-2)
+!important; } .bg-slate-50 { background-color: var(--color-page-bg) !important;
+} /* ── 6.2 Teks ── */ .text-gray-900 { color: var(--color-text-primary)
+!important; } .text-gray-800 { color: var(--color-text-heading) !important; }
+.text-slate-800 { color: var(--color-text-heading-dark) !important; }
+.text-gray-700 { color: var(--color-text-body) !important; } .text-gray-600 {
+color: var(--color-text-secondary) !important; } .text-gray-500 { color:
+var(--color-text-muted) !important; } .text-slate-500 { color:
+var(--color-text-subtle) !important; } .text-gray-400 { color:
+var(--color-text-placeholder) !important; } /* ── 6.3 Sempadan ── */
+.border-gray-200 { border-color: var(--color-border) !important; }
+.border-gray-300 { border-color: var(--color-border-light) !important; }
+.border-slate-200 { border-color: var(--color-border-alt) !important; } /* ──
+6.4 Warna Modul — SharedModuleMenu ── */ /* Jadual — purple/indigo */
+.from-purple-600 { --tw-gradient-from: var(--color-logo-jadual-from) !important;
+} .to-indigo-600 { --tw-gradient-to: var(--color-logo-jadual-to) !important; }
+.text-purple-600 { color: var(--color-accent-jadual) !important; } /* Entri —
+lime/emerald */ .from-lime-600 { --tw-gradient-from:
+var(--color-logo-entri-from) !important; } .to-emerald-700 { --tw-gradient-to:
+var(--color-logo-entri-to) !important; } .text-lime-700 { color:
+var(--color-accent-entri) !important; } /* Rekod — fuchsia/purple */
+.from-fuchsia-700 { --tw-gradient-from: var(--color-logo-rekod-from) !important;
+} .to-purple-900 { --tw-gradient-to: var(--color-logo-rekod-to) !important; }
+.text-fuchsia-700 { color: var(--color-accent-rekod) !important; } /* Pantau —
+orange/red */ .from-orange-600 { --tw-gradient-from:
+var(--color-logo-pantau-from) !important; } .to-red-700 { --tw-gradient-to:
+var(--color-logo-pantau-to) !important; } .text-orange-600 { color:
+var(--color-accent-pantau) !important; } /* Profil — sky/blue */ .from-sky-600 {
+--tw-gradient-from: var(--color-logo-profil-from) !important; } .to-blue-600 {
+--tw-gradient-to: var(--color-logo-profil-to) !important; } .text-sky-600 {
+color: var(--color-accent-profil) !important; } /* Urusnizom — slate/blue */
+.from-slate-700 { --tw-gradient-from: var(--color-logo-urusnizom-from)
+!important; } .to-blue-700 { --tw-gradient-to: var(--color-logo-urusnizom-to)
+!important; } .text-blue-800 { color: var(--color-accent-urusnizom) !important;
+} /* Home/index dalam menu dropdown */ .from-yellow-500 { --tw-gradient-from:
+var(--color-logo-home-from) !important; } .via-orange-800 { --tw-gradient-via:
+var(--color-logo-home-mid) !important; } .to-amber-600 { --tw-gradient-to:
+var(--color-logo-home-to) !important; } .text-amber-800 { color:
+var(--color-accent-home) !important; } /* ── 6.5 Warna Aksen Biasa ── */
+.bg-blue-600 { background-color: var(--color-accent-blue) !important; }
+.text-blue-600 { color: var(--color-accent-blue) !important; } .bg-indigo-600 {
+background-color: var(--color-accent-indigo) !important; } .text-indigo-600 {
+color: var(--color-accent-indigo) !important; } .bg-red-600 { background-color:
+var(--color-accent-red) !important; } .text-red-600 { color:
+var(--color-accent-red) !important; } /* ── 6.6 SharedModuleMenu dropdown
+containers ── */ .bg-gray-50.border-b.border-gray-100 { background-color:
+var(--color-page-bg-alt) !important; border-bottom-color: var(--color-border)
+!important; } .border-gray-100 { border-color: var(--color-border) !important; }
+.hover\:bg-gray-50:hover { background-color: var(--color-page-bg-alt)
+!important; } .hover\:bg-white:hover { background-color: var(--color-surface)
+!important; } .hover\:border-gray-200:hover { border-color: var(--color-border)
+!important; } /* ── 6.7 Jambatan Tema Komponen RPH / React / Swal ── */
+body.nizom-theme-scope { background: radial-gradient(circle at top,
+var(--color-surface-glass-light) 0%, transparent 26%), linear-gradient(180deg,
+var(--color-page-bg) 0%, var(--color-page-bg-alt) 52%, var(--color-page-bg-2)
+100%); color: var(--color-text-body); } body.nizom-theme-scope .nizom-theme-root
+{ color: inherit; } body.nizom-theme-scope ::selection { background:
+var(--color-accent-soft-strong); color: var(--color-text-heading); }
+body.nizom-theme-scope #fallback-loading { background:
+var(--color-surface-elevated) !important; } body.nizom-theme-scope
+#fallback-loading p, body.nizom-theme-scope #loading-status { color:
+var(--color-text-muted) !important; } body.nizom-theme-scope #dropdown-portal,
+body.nizom-theme-scope #class-badge-portal, body.nizom-theme-scope
+#lang-dropdown-portal, body.nizom-theme-scope [id^="multiselect-portal-"],
+body.nizom-theme-scope #multiselect-dropdown-portal > div,
+body.nizom-theme-scope .error-details-panel, body.nizom-theme-scope
+.rph-image-crop-stage, body.nizom-theme-scope .cropper-stage { background:
+var(--color-surface-elevated) !important; border-color: var(--color-border-alt)
+!important; box-shadow: 0 18px 40px -24px var(--shadow-alt) !important; }
+body.nizom-theme-scope #class-badge-portal button.class-badge-portal-item:hover,
+body.nizom-theme-scope #class-badge-portal button:hover { background-color:
+rgba(99, 102, 241, 0.10) !important; border-left-color: #6366f1 !important;
+color: var(--color-text-primary) !important; } body.nizom-theme-scope
+#class-badge-portal button.class-badge-portal-item.is-selected,
+body.nizom-theme-scope #class-badge-portal button.is-selected {
+background-color: rgba(99, 102, 241, 0.16) !important; border-left-color:
+#4f46e5 !important; color: var(--color-text-primary) !important; }
+body.nizom-theme-scope .sticky-col, body.nizom-theme-scope .sticky-corner,
+body.nizom-theme-scope .sticky-header, body.nizom-theme-scope .sticky-footer,
+body.nizom-theme-scope .sticky-footer-corner { background-color:
+var(--color-surface-elevated) !important; } body.nizom-theme-scope .swal2-popup
+{ background: var(--color-surface-elevated) !important; color:
+var(--color-text-body) !important; border: 1px solid var(--color-border-alt)
+!important; box-shadow: 0 24px 64px -24px var(--shadow-alt) !important; }
+body.nizom-theme-scope .swal2-title, body.nizom-theme-scope
+.swal2-html-container strong, body.nizom-theme-scope .swal2-html-container b {
+color: var(--color-text-heading) !important; } body.nizom-theme-scope
+.swal2-html-container, body.nizom-theme-scope .swal2-html-container p,
+body.nizom-theme-scope .swal2-html-container li, body.nizom-theme-scope
+.swal2-html-container div, body.nizom-theme-scope .swal2-html-container span,
+body.nizom-theme-scope .swal2-validation-message { color: var(--color-text-body)
+!important; } body.nizom-theme-scope .swal2-html-container p[style*="color: #666"] { color: var(--color-text-muted) !important; } body.nizom-theme-scope
+.swal2-input, body.nizom-theme-scope .swal2-textarea, body.nizom-theme-scope
+.swal2-select { background: var(--color-surface) !important; color:
+var(--color-text-body) !important; border: 1px solid var(--color-border)
+!important; box-shadow: none !important; } body.nizom-theme-scope
+.swal2-confirm, body.nizom-theme-scope .swal2-deny { background:
+linear-gradient(135deg, var(--color-accent-blue) 0%,
+var(--color-accent-blue-light) 100%) !important; color: #ffffff !important;
+box-shadow: 0 14px 28px -18px var(--shadow-alt) !important; }
+body.nizom-theme-scope .swal2-cancel { background: var(--color-surface-muted)
+!important; color: var(--color-text-body) !important; border: 1px solid
+var(--color-border) !important; box-shadow: none !important; }
+body.nizom-theme-scope [class~="bg-white"], body.nizom-theme-scope
+[class~="bg-white/95"] { background-color: var(--color-surface-elevated)
+!important; } body.nizom-theme-scope [class~="bg-white/60"],
+body.nizom-theme-scope [class~="bg-white/50"] { background-color:
+var(--color-surface-glass-light) !important; } body.nizom-theme-scope
+[class~="bg-gray-50"], body.nizom-theme-scope [class~="bg-gray-50/30"],
+body.nizom-theme-scope [class~="bg-gray-50/50"], body.nizom-theme-scope
+[class~="bg-slate-50"], body.nizom-theme-scope [class~="bg-slate-50/50"] {
+background-color: var(--color-surface-muted) !important; }
+body.nizom-theme-scope [class~="bg-gray-100"], body.nizom-theme-scope
+[class~="bg-gray-100/40"], body.nizom-theme-scope [class~="bg-gray-100/60"],
+body.nizom-theme-scope [class~="bg-gray-200"], body.nizom-theme-scope
+[class~="bg-slate-100"], body.nizom-theme-scope [class~="bg-slate-200"] {
+background-color: var(--color-surface-alt) !important; } body.nizom-theme-scope
+[class~="bg-gray-300"], body.nizom-theme-scope [class~="bg-gray-400"],
+body.nizom-theme-scope [class~="bg-gray-500"] { background-color:
+var(--color-border-strong) !important; } body.nizom-theme-scope
+[class~="bg-black/40"], body.nizom-theme-scope [class~="bg-black/50"],
+body.nizom-theme-scope [class~="bg-black/60"], body.nizom-theme-scope
+[class~="bg-slate-900/50"] { background-color: var(--color-overlay-backdrop)
+!important; } body.nizom-theme-scope [class~="bg-blue-50"],
+body.nizom-theme-scope [class~="bg-blue-50/50"], body.nizom-theme-scope
+[class~="bg-blue-100"], body.nizom-theme-scope [class~="bg-blue-200"],
+body.nizom-theme-scope [class~="bg-indigo-50"], body.nizom-theme-scope
+[class~="bg-indigo-50/30"], body.nizom-theme-scope [class~="bg-indigo-50/50"],
+body.nizom-theme-scope [class~="bg-indigo-100"], body.nizom-theme-scope
+[class~="bg-purple-50"], body.nizom-theme-scope [class~="bg-purple-100"],
+body.nizom-theme-scope [class~="bg-fuchsia-50"], body.nizom-theme-scope
+[class~="bg-fuchsia-100"], body.nizom-theme-scope [class~="bg-sky-50"],
+body.nizom-theme-scope [class~="bg-sky-100"] { background-color:
+var(--color-accent-soft) !important; } body.nizom-theme-scope
+[class~="bg-green-50"], body.nizom-theme-scope [class~="bg-green-100"],
+body.nizom-theme-scope [class~="bg-green-200"], body.nizom-theme-scope
+[class~="bg-emerald-50"], body.nizom-theme-scope [class~="bg-emerald-50/30"],
+body.nizom-theme-scope [class~="bg-emerald-100"], body.nizom-theme-scope
+[class~="bg-lime-50"], body.nizom-theme-scope [class~="bg-lime-100"],
+body.nizom-theme-scope [class~="bg-teal-100"] { background-color:
+var(--color-success-soft) !important; } body.nizom-theme-scope
+[class~="bg-yellow-50"], body.nizom-theme-scope [class~="bg-amber-50"],
+body.nizom-theme-scope [class~="bg-amber-100"], body.nizom-theme-scope
+[class~="bg-orange-50"], body.nizom-theme-scope [class~="bg-orange-100"] {
+background-color: var(--color-warning-soft) !important; } body.nizom-theme-scope
+[class~="bg-red-50"], body.nizom-theme-scope [class~="bg-red-100"],
+body.nizom-theme-scope [class~="bg-rose-50"], body.nizom-theme-scope
+[class~="bg-rose-100"], body.nizom-theme-scope [class~="bg-pink-50"] {
+background-color: var(--color-danger-soft) !important; } body.nizom-theme-scope
+[class~="bg-blue-500"], body.nizom-theme-scope [class~="bg-blue-600"],
+body.nizom-theme-scope [class~="bg-blue-700"] { background-color:
+var(--color-accent-blue) !important; } body.nizom-theme-scope
+[class~="bg-indigo-300"], body.nizom-theme-scope [class~="bg-indigo-400"],
+body.nizom-theme-scope [class~="bg-indigo-500"], body.nizom-theme-scope
+[class~="bg-indigo-600"], body.nizom-theme-scope [class~="bg-indigo-700"] {
+background-color: var(--color-accent-indigo) !important; }
+body.nizom-theme-scope [class~="bg-purple-600"], body.nizom-theme-scope
+[class~="bg-purple-700"] { background-color: var(--color-accent-purple)
+!important; } body.nizom-theme-scope [class~="bg-fuchsia-600"],
+body.nizom-theme-scope [class~="bg-fuchsia-700"] { background-color:
+var(--color-accent-magenta) !important; } body.nizom-theme-scope
+[class~="bg-pink-500"] { background-color: var(--color-accent-pink) !important;
+} body.nizom-theme-scope [class~="bg-green-600"], body.nizom-theme-scope
+[class~="bg-green-700"], body.nizom-theme-scope [class~="bg-emerald-500"],
+body.nizom-theme-scope [class~="bg-emerald-600"], body.nizom-theme-scope
+[class~="bg-emerald-700"] { background-color: var(--color-accent-success)
+!important; } body.nizom-theme-scope [class~="bg-red-500"],
+body.nizom-theme-scope [class~="bg-red-600"], body.nizom-theme-scope
+[class~="bg-red-700"], body.nizom-theme-scope [class~="bg-rose-500"] {
+background-color: var(--color-accent-red) !important; } body.nizom-theme-scope
+[class~="text-gray-300"], body.nizom-theme-scope [class~="text-slate-300"] {
+color: var(--color-text-secondary) !important; } body.nizom-theme-scope
+[class~="text-gray-400"], body.nizom-theme-scope [class~="text-slate-400"] {
+color: var(--color-text-placeholder) !important; } body.nizom-theme-scope
+[class~="text-slate-500"], body.nizom-theme-scope [class~="text-slate-600"] {
+color: var(--color-text-subtle) !important; } body.nizom-theme-scope
+[class~="text-slate-700"] { color: var(--color-text-body) !important; }
+body.nizom-theme-scope [class~="text-blue-500"], body.nizom-theme-scope
+[class~="text-blue-600"], body.nizom-theme-scope [class~="text-blue-700"],
+body.nizom-theme-scope [class~="text-blue-800"], body.nizom-theme-scope
+[class~="text-sky-700"], body.nizom-theme-scope [class~="text-sky-800"],
+body.nizom-theme-scope [class~="text-sky-900"] { color: var(--color-accent-blue)
+!important; } body.nizom-theme-scope [class~="text-indigo-300"],
+body.nizom-theme-scope [class~="text-indigo-400"], body.nizom-theme-scope
+[class~="text-indigo-600"], body.nizom-theme-scope [class~="text-indigo-700"],
+body.nizom-theme-scope [class~="text-indigo-800"] { color:
+var(--color-accent-indigo) !important; } body.nizom-theme-scope
+[class~="text-purple-600"], body.nizom-theme-scope [class~="text-purple-700"] {
+color: var(--color-accent-purple) !important; } body.nizom-theme-scope
+[class~="text-pink-500"], body.nizom-theme-scope [class~="text-pink-600"],
+body.nizom-theme-scope [class~="text-pink-700"] { color:
+var(--color-accent-pink) !important; } body.nizom-theme-scope
+[class~="text-fuchsia-600"], body.nizom-theme-scope [class~="text-fuchsia-700"],
+body.nizom-theme-scope [class~="text-fuchsia-800"] { color:
+var(--color-accent-magenta) !important; } body.nizom-theme-scope
+[class~="text-green-600"], body.nizom-theme-scope [class~="text-green-700"],
+body.nizom-theme-scope [class~="text-green-800"], body.nizom-theme-scope
+[class~="text-emerald-500"], body.nizom-theme-scope [class~="text-emerald-600"],
+body.nizom-theme-scope [class~="text-emerald-800"], body.nizom-theme-scope
+[class~="text-emerald-900"], body.nizom-theme-scope [class~="text-lime-800"],
+body.nizom-theme-scope [class~="text-lime-900"], body.nizom-theme-scope
+[class~="text-teal-800"], body.nizom-theme-scope [class~="text-teal-100"],
+body.nizom-theme-scope [class~="text-teal-600"] { color:
+var(--color-accent-success) !important; } body.nizom-theme-scope
+[class~="text-yellow-500"], body.nizom-theme-scope [class~="text-yellow-700"],
+body.nizom-theme-scope [class~="text-amber-500"], body.nizom-theme-scope
+[class~="text-amber-600"], body.nizom-theme-scope [class~="text-amber-800"],
+body.nizom-theme-scope [class~="text-amber-900"], body.nizom-theme-scope
+[class~="text-orange-500"], body.nizom-theme-scope [class~="text-orange-600"],
+body.nizom-theme-scope [class~="text-orange-800"] { color:
+var(--color-accent-warning) !important; } body.nizom-theme-scope
+[class~="text-red-500"], body.nizom-theme-scope [class~="text-red-600"],
+body.nizom-theme-scope [class~="text-red-700"], body.nizom-theme-scope
+[class~="text-rose-500"], body.nizom-theme-scope [class~="text-rose-700"],
+body.nizom-theme-scope [class~="text-rose-800"], body.nizom-theme-scope
+[class~="text-rose-900"] { color: var(--color-accent-red) !important; }
+body.nizom-theme-scope [class~="border-gray-100"], body.nizom-theme-scope
+[class~="border-gray-200"], body.nizom-theme-scope [class~="border-gray-300"],
+body.nizom-theme-scope [class~="border-gray-300/50"], body.nizom-theme-scope
+[class~="border-gray-400"], body.nizom-theme-scope
+[class~="border-gray-400/30"], body.nizom-theme-scope
+[class~="border-slate-100"], body.nizom-theme-scope [class~="border-slate-200"],
+body.nizom-theme-scope [class~="border-slate-300"], body.nizom-theme-scope
+[class~="border-slate-400"], body.nizom-theme-scope [class~="divide-gray-100"],
+body.nizom-theme-scope [class~="divide-slate-100"] { border-color:
+var(--color-border) !important; } body.nizom-theme-scope
+[class~="border-blue-100"], body.nizom-theme-scope [class~="border-blue-200"],
+body.nizom-theme-scope [class~="border-blue-300"], body.nizom-theme-scope
+[class~="border-blue-400"], body.nizom-theme-scope [class~="border-blue-500"],
+body.nizom-theme-scope [class~="border-blue-600"], body.nizom-theme-scope
+[class~="border-indigo-100"], body.nizom-theme-scope
+[class~="border-indigo-200"], body.nizom-theme-scope
+[class~="border-indigo-300"], body.nizom-theme-scope
+[class~="border-indigo-500"], body.nizom-theme-scope
+[class~="border-indigo-600"], body.nizom-theme-scope
+[class~="border-purple-100"], body.nizom-theme-scope
+[class~="border-purple-500"], body.nizom-theme-scope
+[class~="border-purple-600"], body.nizom-theme-scope [class~="border-sky-200"] {
+border-color: var(--color-accent-soft-strong) !important; }
+body.nizom-theme-scope [class~="border-fuchsia-200"], body.nizom-theme-scope
+[class~="border-fuchsia-500"], body.nizom-theme-scope
+[class~="border-fuchsia-600"], body.nizom-theme-scope
+[class~="border-fuchsia-700"] { border-color: var(--color-accent-magenta)
+!important; } body.nizom-theme-scope [class~="border-green-100"],
+body.nizom-theme-scope [class~="border-green-200"], body.nizom-theme-scope
+[class~="border-green-600"], body.nizom-theme-scope
+[class~="border-emerald-100"], body.nizom-theme-scope
+[class~="border-emerald-200"], body.nizom-theme-scope
+[class~="border-emerald-300"], body.nizom-theme-scope
+[class~="border-emerald-500"], body.nizom-theme-scope
+[class~="border-emerald-600"], body.nizom-theme-scope [class~="border-lime-200"]
+{ border-color: var(--color-success-soft-strong) !important; }
+body.nizom-theme-scope [class~="border-yellow-100"], body.nizom-theme-scope
+[class~="border-amber-100"], body.nizom-theme-scope [class~="border-amber-200"],
+body.nizom-theme-scope [class~="border-orange-100"], body.nizom-theme-scope
+[class~="border-orange-200"] { border-color: var(--color-warning-soft-strong)
+!important; } body.nizom-theme-scope [class~="border-red-100"],
+body.nizom-theme-scope [class~="border-red-200"], body.nizom-theme-scope
+[class~="border-red-400"], body.nizom-theme-scope [class~="border-red-500"],
+body.nizom-theme-scope [class~="border-pink-100"], body.nizom-theme-scope
+[class~="border-rose-100"], body.nizom-theme-scope [class~="border-rose-200"] {
+border-color: var(--color-danger-soft-strong) !important; }
+body.nizom-theme-scope [class~="from-teal-600"] { --tw-gradient-from:
+var(--color-accent-blue-light) !important; } body.nizom-theme-scope
+[class~="from-teal-700"] { --tw-gradient-from: var(--color-accent-blue)
+!important; } body.nizom-theme-scope [class~="to-emerald-600"],
+body.nizom-theme-scope [class~="to-emerald-700"] { --tw-gradient-to:
+var(--color-accent-success) !important; } body.nizom-theme-scope
+[class~="hover:from-teal-700"]:hover { --tw-gradient-from:
+var(--color-accent-blue) !important; } body.nizom-theme-scope
+[class~="hover:to-emerald-700"]:hover { --tw-gradient-to:
+var(--color-accent-success) !important; } body.nizom-theme-scope
+[class~="hover:bg-gray-100"]:hover, body.nizom-theme-scope
+[class~="hover:bg-gray-200"]:hover, body.nizom-theme-scope
+[class~="hover:bg-slate-100"]:hover { background-color:
+var(--color-surface-hover) !important; } body.nizom-theme-scope
+[class~="hover:bg-blue-50"]:hover, body.nizom-theme-scope
+[class~="hover:bg-blue-100"]:hover, body.nizom-theme-scope
+[class~="hover:bg-indigo-50"]:hover, body.nizom-theme-scope
+[class~="hover:bg-purple-100"]:hover, body.nizom-theme-scope
+[class~="hover:bg-pink-50"]:hover, body.nizom-theme-scope
+[class~="hover:bg-sky-100"]:hover { background-color:
+var(--color-accent-soft-strong) !important; } body.nizom-theme-scope
+[class~="hover:bg-green-200"]:hover, body.nizom-theme-scope
+[class~="hover:bg-teal-100"]:hover { background-color:
+var(--color-success-soft-strong) !important; } body.nizom-theme-scope
+[class~="hover:bg-orange-100"]:hover, body.nizom-theme-scope
+[class~="hover:bg-orange-50"]:hover { background-color:
+var(--color-warning-soft-strong) !important; } body.nizom-theme-scope
+[class~="hover:bg-red-50"]:hover { background-color:
+var(--color-danger-soft-strong) !important; } body.nizom-theme-scope
+[class~="group-hover:text-gray-600"], body.nizom-theme-scope
+[class~="group-hover:text-blue-500"], body.nizom-theme-scope
+[class~="group-hover:text-blue-700"] { transition: color 0.18s ease; }
+body.nizom-theme-scope .group:hover [class~="group-hover:text-gray-600"] {
+color: var(--color-text-body) !important; } body.nizom-theme-scope .group:hover
+[class~="group-hover:text-blue-500"], body.nizom-theme-scope .group:hover
+[class~="group-hover:text-blue-700"] { color: var(--color-accent-blue)
+!important; } body.nizom-theme-scope [class~="focus:ring-blue-100"]:focus,
+body.nizom-theme-scope [class~="focus:ring-blue-400"]:focus,
+body.nizom-theme-scope [class~="focus:ring-blue-500"]:focus,
+body.nizom-theme-scope [class~="focus:ring-fuchsia-500"]:focus,
+body.nizom-theme-scope [class~="focus:ring-purple-500"]:focus,
+body.nizom-theme-scope [class~="focus:ring-indigo-500"]:focus,
+body.nizom-theme-scope [class~="focus:ring-teal-500"]:focus,
+body.nizom-theme-scope [class~="focus:ring-emerald-500"]:focus,
+body.nizom-theme-scope [class~="focus:ring-red-500"]:focus { box-shadow: 0 0 0
+3px var(--color-accent-soft-strong) !important; } body.nizom-theme-scope
+[class~="focus:border-blue-400"]:focus, body.nizom-theme-scope
+[class~="focus:border-blue-500"]:focus, body.nizom-theme-scope
+[class~="focus:border-fuchsia-500"]:focus, body.nizom-theme-scope
+[class~="focus:border-purple-500"]:focus, body.nizom-theme-scope
+[class~="focus:border-emerald-500"]:focus, body.nizom-theme-scope
+[class~="focus:border-teal-500"]:focus { border-color: var(--color-accent-blue)
+!important; } /* ── 6.8 Premium Polish — Halaman Entri ── */ body.page-entri
+.nizom-theme-root > [class~="h-screen"] { background: radial-gradient(circle at
+top left, var(--color-surface-glass-light) 0%, transparent 24%),
+linear-gradient(180deg, var(--color-page-bg-alt) 0%, var(--color-page-bg) 42%,
+var(--color-page-bg-2) 100%); } body.page-entri header[class~="flex-none"] {
+background: linear-gradient(180deg, var(--color-surface-glass) 0%,
+var(--color-surface-elevated) 100%) !important; border-bottom-color:
+var(--color-border-alt) !important; box-shadow: 0 18px 40px -32px
+var(--shadow-alt), inset 0 -1px 0 var(--color-border-glass); backdrop-filter:
+blur(18px); -webkit-backdrop-filter: blur(18px); } body.page-entri header
+[class*="bg-gray-100"] { background: linear-gradient(180deg,
+var(--color-surface-muted) 0%, var(--color-surface-alt) 100%) !important;
+border: 1px solid var(--color-border) !important; box-shadow: inset 0 1px 0
+var(--color-border-glass), 0 10px 20px -22px var(--shadow-alt); }
+body.page-entri header [class*="bg-indigo-50/50"] { background:
+linear-gradient(135deg, var(--color-accent-soft) 0%, var(--color-success-soft)
+100%) !important; border-color: var(--color-accent-soft-strong) !important;
+box-shadow: inset 0 1px 0 var(--color-border-glass), 0 14px 32px -28px
+var(--shadow-alt); } body.page-entri header
+[class*="rounded-full"][class*="bg-white"] { box-shadow: 0 12px 24px -18px
+var(--shadow-alt), inset 0 1px 0 var(--color-border-glass); } body.page-entri
+main[class~="flex-1"] { background: radial-gradient(circle at top,
+var(--color-surface-glass-light) 0%, transparent 18%), linear-gradient(180deg,
+var(--color-surface) 0%, var(--color-page-bg-alt) 100%) !important; }
+body.page-entri .sticky-corner, body.page-entri .sticky-header, body.page-entri
+.sticky-col, body.page-entri .sticky-footer, body.page-entri
+.sticky-footer-corner { backdrop-filter: blur(14px); -webkit-backdrop-filter:
+blur(14px); box-shadow: inset 0 1px 0 var(--color-border-glass); }
+body.page-entri .sticky-corner, body.page-entri .sticky-header { background:
+linear-gradient(180deg, var(--color-surface-muted) 0%,
+var(--color-surface-elevated) 100%) !important; } body.page-entri .sticky-col,
+body.page-entri .sticky-footer, body.page-entri .sticky-footer-corner {
+background: linear-gradient(180deg, var(--color-surface-elevated) 0%,
+var(--color-surface) 100%) !important; } body.page-entri .day-header-container,
+body.page-entri .day-footer-actions { position: relative; } body.page-entri
+.sidebar-item-container::before, body.page-entri .day-header-container::before,
+body.page-entri .day-footer-actions::before { content: ""; position: absolute;
+inset: 0; border-radius: 0.9rem; background: linear-gradient(180deg,
+var(--color-surface-glass-light) 0%, transparent 100%); pointer-events: none;
+opacity: 0.6; } body.page-entri .auto-textarea { background-color: #f9fafb
+!important; /* Tailwind bg-gray-50 sebenar */ box-shadow: inset 0 1px 0
+var(--color-border-glass), 0 10px 18px -18px var(--shadow-alt); }
+body.page-entri .auto-textarea:hover:not(:disabled) { background-color: #ffffff
+!important; /* hover:bg-white sebenar */ } body.page-entri .floating-plus-btn >
+button, body.page-entri .day-footer-actions button, body.page-entri
+.day-header-container button { border: 1px solid transparent; box-shadow: 0 10px
+22px -20px var(--shadow-alt); } body.page-entri .floating-plus-btn >
+button:hover, body.page-entri .day-footer-actions button:hover, body.page-entri
+.day-header-container button:hover { transform: translateY(-1px); }
+body.page-entri .rph-image-crop-stage { border: 1px solid
+var(--color-border-alt) !important; background: radial-gradient(circle at top,
+var(--color-surface-glass-light) 0%, transparent 28%), linear-gradient(180deg,
+var(--color-surface-muted) 0%, var(--color-surface) 100%) !important;
+box-shadow: inset 0 1px 0 var(--color-border-glass); } body.page-entri
+[class*="max-w-[21cm]"][class*="text-black"] { background: #ffffff !important;
+color: #111827 !important; box-shadow: 0 24px 60px -30px rgba(15, 23, 42, 0.28)
+!important; } body.page-entri [class*="max-w-[21cm]"][class*="text-black"]
+table, body.page-entri [class*="max-w-[21cm]"][class*="text-black"] td,
+body.page-entri [class*="max-w-[21cm]"][class*="text-black"] th, body.page-entri
+[class*="max-w-[21cm]"][class*="text-black"] tr { border-color: #111827
+!important; } body.page-entri [class*="max-w-[21cm]"][class*="text-black"]
+[class~="bg-gray-200"] { background: #e5e7eb !important; } body.page-entri
+[class*="max-w-[21cm]"][class*="text-black"] [class~="bg-gray-50"] { background:
+#f8fafc !important; } body.page-entri
+[class*="max-w-[21cm]"][class*="text-black"] [class~="text-gray-400"] { color:
+#9ca3af !important; } /* ── Sempadan Halus Jelas Kad RPH (Rekod & Pantau) ── */
+body.page-rekod.nizom-theme-scope [class~="bg-emerald-50"],
+body.page-pantau.nizom-theme-scope [class~="bg-emerald-50"] { border-color:
+#6ee7b7 !important; } body.page-rekod.nizom-theme-scope [class~="bg-sky-50"],
+body.page-pantau.nizom-theme-scope [class~="bg-sky-50"] { border-color: #7dd3fc
+!important; } body.page-rekod.nizom-theme-scope [class~="bg-amber-50"],
+body.page-pantau.nizom-theme-scope [class~="bg-amber-50"] { border-color:
+#fcd34d !important; } body.page-rekod.nizom-theme-scope [class~="bg-lime-50"],
+body.page-pantau.nizom-theme-scope [class~="bg-lime-50"] { border-color: #bef264
+!important; } body.page-rekod.nizom-theme-scope [class~="bg-rose-50"],
+body.page-pantau.nizom-theme-scope [class~="bg-rose-50"] { border-color: #fda4af
+!important; } body.page-rekod.nizom-theme-scope [class~="bg-violet-50"],
+body.page-pantau.nizom-theme-scope [class~="bg-violet-50"] { border-color:
+#c4b5fd !important; }
+
+/* ============================================================
+SEKSYEN 6.9: SENI BINA MULTI-SESI, MOD ARKIB, PELAWAT & PANITIA (v3.0)
+============================================================ */
+
+/* ── 6.9.1 Pil Profil & Penukar Sesi (SharedSessionSwitcher.html) ── */
+.nizom-theme-scope .user-profile-pill {
+  height: 46px;
+  min-height: 46px;
+  border-radius: 0.75rem;
+  background: var(--color-session-btn-bg);
+  border: 1px solid var(--color-border-alt);
+  color: var(--color-text-primary);
+  box-shadow: 0 1px 2px var(--shadow-subtle);
+}
+.nizom-theme-scope .user-profile-pill .profile-user-name {
+  color: var(--color-text-primary);
+}
+.nizom-theme-scope .user-profile-pill .profile-user-role {
+  color: var(--color-text-subtle);
+}
+.nizom-theme-scope .user-profile-pill .profile-avatar-box {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border-alt);
+}
+
+.nizom-theme-scope .nizom-session-switcher-btn {
+  height: 46px;
+  min-height: 46px;
+  background: var(--color-session-btn-bg);
+  border-color: var(--color-session-btn-border);
+  color: var(--color-session-btn-text);
+  box-shadow: 0 1px 2px var(--shadow-subtle);
+}
+.nizom-theme-scope .nizom-session-switcher-btn:hover:not(:disabled) {
+  background: var(--color-session-btn-hover-bg);
+  border-color: var(--color-session-btn-hover-border);
+  box-shadow: 0 6px 14px -4px var(--shadow-color);
+}
+.nizom-theme-scope .nizom-session-switcher-btn:focus-visible {
+  outline: 2px solid var(--color-accent-indigo);
+  outline-offset: 2px;
+}
+.nizom-theme-scope .nizom-session-switcher-btn.is-non-current {
+  background: var(--color-session-noncurrent-bg);
+  border-color: var(--color-session-noncurrent-border);
+  color: var(--color-session-noncurrent-text);
+}
+.nizom-theme-scope .nizom-session-switcher-btn.is-non-current:hover:not(:disabled) {
+  background: var(--color-session-noncurrent-hover-bg);
+  border-color: var(--color-archive-btn-bg);
+}
+.nizom-theme-scope .nizom-session-switcher-dot {
+  background: var(--color-session-dot);
+}
+.nizom-theme-scope .nizom-session-switcher-popover {
+  background: var(--color-session-popover-bg);
+  border-color: var(--color-session-popover-border);
+  box-shadow: 0 18px 36px -8px var(--shadow-alt), 0 6px 12px -4px var(--shadow-subtle);
+}
+.nizom-theme-scope .nizom-session-switcher-option {
+  color: var(--color-session-option-text);
+}
+.nizom-theme-scope .nizom-session-switcher-option:hover:not(.is-selected) {
+  background: var(--color-session-option-hover);
+}
+.nizom-theme-scope .nizom-session-switcher-option.is-selected {
+  background: var(--color-session-selected-bg);
+  color: var(--color-session-selected-text);
+}
+.nizom-theme-scope .nizom-session-switcher-badge-semasa {
+  background: var(--color-session-badge-semasa-bg);
+  color: var(--color-session-badge-semasa-text);
+}
+.nizom-theme-scope .nizom-session-switcher-badge-arkib {
+  background: var(--color-session-badge-arkib-bg);
+  color: var(--color-session-badge-arkib-text);
+}
+
+/* ── 6.9.2 Sepanduk Mod Arkib & Kawalan Baca-Sahaja ── */
+.nizom-theme-scope .nizom-session-readonly-banner {
+  background: var(--color-archive-banner-bg);
+  border-bottom: 1px solid var(--color-archive-banner-border);
+  color: var(--color-archive-banner-text);
+}
+.nizom-theme-scope .nizom-session-readonly-banner button {
+  background-color: var(--color-archive-btn-bg);
+  color: #ffffff;
+  border: 1px solid transparent;
+}
+.nizom-theme-scope .nizom-session-readonly-banner button:hover {
+  background-color: var(--color-archive-btn-hover);
+}
+
+body.page-entri .auto-textarea:disabled,
+body.page-jadual input:disabled,
+body.page-jadual select:disabled,
+body.page-jadual textarea:disabled,
+body.page-panitia input:disabled,
+body.page-panitia select:disabled,
+body.page-panitia textarea:disabled {
+  background-color: var(--color-disabled-surface) !important;
+  color: var(--color-disabled-text) !important;
+  border-color: var(--color-border-alt) !important;
+  cursor: not-allowed;
+}
+
+/* ── 6.9.3 Mod Pelawat (RPH_Pantau) ── */
+body.page-pantau.nizom-theme-scope [class~="bg-sky-50"][class~="text-sky-700"][class~="border-sky-200"] {
+  background-color: var(--color-pelawat-bg) !important;
+  color: var(--color-pelawat-text) !important;
+  border-color: var(--color-pelawat-border) !important;
+}
+
+/* ── 6.9.4 RPH_Urusnizom — Pengurusan Sesi, Cuti, Guru & Diagnostik ── */
+body.page-urusnizom.nizom-theme-scope .urusnizom-group-active {
+  background: linear-gradient(135deg, #1e293b 0%, #1e3a8a 52%, #2563eb 100%) !important;
+  border-color: #1d4ed8 !important;
+  color: #ffffff !important;
+  box-shadow: 0 12px 26px -10px rgba(29, 78, 216, 0.45), 0 4px 10px -4px rgba(15, 23, 42, 0.22) !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-group-active p[class~="text-slate-300"] {
+  color: #dbeafe !important;
+}
+body.page-urusnizom.nizom-theme-scope [class~="bg-indigo-50/70"][class~="border-indigo-200"] {
+  background-color: rgba(238, 242, 255, 0.85) !important;
+  border-color: #c7d2fe !important;
+}
+body.page-urusnizom.nizom-theme-scope [class~="border-indigo-500"][class~="bg-indigo-50/30"] {
+  border-color: #6366f1 !important;
+  background-color: rgba(238, 242, 255, 0.45) !important;
+}
+body.page-urusnizom.nizom-theme-scope [class~="bg-emerald-50/30"][class~="border-emerald-300"] {
+  background-color: rgba(236, 253, 245, 0.55) !important;
+  border-color: #6ee7b7 !important;
+}
+body.page-urusnizom.nizom-theme-scope code[class~="bg-slate-100"] {
+  background-color: var(--color-surface-muted) !important;
+  color: var(--color-text-heading-dark) !important;
+  border: 1px solid var(--color-border-alt);
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-more-menu-btn {
+  background-color: #f1f5f9 !important;
+  border-color: #94a3b8 !important;
+  color: #1e293b !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-more-menu-btn:hover {
+  background-color: #eef2ff !important;
+  border-color: #6366f1 !important;
+  color: #4338ca !important;
+}
+body.page-urusnizom.nizom-theme-scope .checkbox-wrapper input:not(:checked) + div {
+  background-color: #f8fafc !important;
+  border: 1.5px solid #64748b !important;
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.08);
+}
+body.page-urusnizom.nizom-theme-scope .checkbox-wrapper:hover input:not(:checked):not(:disabled) + div {
+  border-color: #334155 !important;
+  background-color: #f1f5f9 !important;
+}
+body.page-urusnizom.nizom-theme-scope .checkbox-wrapper.is-dirty input + div {
+  border: 2px solid #d97706 !important;
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.35) !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-subtab-amber {
+  background-color: #fef3c7 !important;
+  border-color: #d97706 !important;
+  color: #92400e !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-subtab-emerald {
+  background-color: #d1fae5 !important;
+  border-color: #059669 !important;
+  color: #065f46 !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-subtab-sky {
+  background-color: #e0f2fe !important;
+  border-color: #0284c7 !important;
+  color: #075985 !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-subtab-violet {
+  background-color: #ede9fe !important;
+  border-color: #7c3aed !important;
+  color: #5b21b6 !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-subtab-teal {
+  background-color: #ccfbf1 !important;
+  border-color: #0d9488 !important;
+  color: #115e59 !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-subtab-indigo {
+  background-color: #e0e7ff !important;
+  border-color: #4f46e5 !important;
+  color: #3730a3 !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-subtab-fuchsia {
+  background-color: #fae8ff !important;
+  border-color: #c026d3 !important;
+  color: #86198f !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-subtab-rose {
+  background-color: #ffe4e6 !important;
+  border-color: #e11d48 !important;
+  color: #9f1239 !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-subtab-cyan {
+  background-color: #cffafe !important;
+  border-color: #0891b2 !important;
+  color: #155e75 !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-diagnostics-panel [class~="border-emerald-300"] {
+  border-color: #10b981 !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-diagnostics-panel [class~="border-violet-300"] {
+  border-color: #8b5cf6 !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-diagnostics-panel [class~="border-amber-300"] {
+  border-color: #f59e0b !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-diagnostics-panel [class~="border-blue-300"] {
+  border-color: #3b82f6 !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-diagnostics-panel [class~="border-purple-300"] {
+  border-color: #a855f7 !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-diagnostics-panel .urusnizom-diag-btn-teal {
+  background-color: #f0fdfa !important;
+  border-color: #14b8a6 !important;
+  color: #115e59 !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-diagnostics-panel .urusnizom-diag-btn-teal:hover:not(:disabled) {
+  background-color: #ccfbf1 !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-diagnostics-panel .urusnizom-diag-btn-sky {
+  background-color: #f0f9ff !important;
+  border-color: #0ea5e9 !important;
+  color: #075985 !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-diagnostics-panel .urusnizom-diag-btn-sky:hover:not(:disabled) {
+  background-color: #e0f2fe !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-diagnostics-panel .urusnizom-diag-btn-amber {
+  background-color: #fffbeb !important;
+  border-color: #f59e0b !important;
+  color: #92400e !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-diagnostics-panel .urusnizom-diag-btn-amber:hover:not(:disabled) {
+  background-color: #fef3c7 !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-diagnostics-panel .urusnizom-diag-btn-rose {
+  background-color: #fff1f2 !important;
+  border-color: #f43f5e !important;
+  color: #9f1239 !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-diagnostics-panel .urusnizom-diag-btn-rose:hover:not(:disabled) {
+  background-color: #ffe4e6 !important;
+}
+body.page-urusnizom.nizom-theme-scope input.urusnizom-readonly-input[readonly],
+body.page-urusnizom.nizom-theme-scope input.urusnizom-readonly-input.is-locked {
+  background-color: #f1f5f9 !important;
+  border-color: #cbd5e1 !important;
+  color: #475569 !important;
+}
+body.page-urusnizom.nizom-theme-scope input.urusnizom-readonly-input:not([readonly]),
+body.page-urusnizom.nizom-theme-scope input.urusnizom-readonly-input.is-unlocked {
+  background-color: #ffffff !important;
+  border-color: #4f46e5 !important;
+  color: #0f172a !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-copy-btn {
+  background-color: #ffffff !important;
+  border-color: #cbd5e1 !important;
+  color: #475569 !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-copy-btn:hover:not(:disabled) {
+  background-color: #eef2ff !important;
+  border-color: #6366f1 !important;
+  color: #4338ca !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-copy-btn.is-copied {
+  background-color: #ecfdf5 !important;
+  border-color: #10b981 !important;
+  color: #047857 !important;
+}
+
+/* ── 6.9.4.1a RPH_Urusnizom — Hover Butang Waktu PdP, Tindakan Jadual Guru & Takwim Cuti (Tema Cerah) ── */
+body.page-urusnizom.nizom-theme-scope .waktu-pdp-delete-btn {
+  background-color: #fff1f2 !important;
+  border-color: #fecdd3 !important;
+  color: #be123c !important;
+}
+body.page-urusnizom.nizom-theme-scope .waktu-pdp-delete-btn:hover:not(:disabled) {
+  background-color: #e11d48 !important;
+  border-color: #be123c !important;
+  color: #ffffff !important;
+}
+body.page-urusnizom.nizom-theme-scope .waktu-pdp-continue-btn,
+body.page-urusnizom.nizom-theme-scope .waktu-pdp-add-btn {
+  background-color: #eef2ff !important;
+  border-color: #c7d2fe !important;
+  color: #4338ca !important;
+}
+body.page-urusnizom.nizom-theme-scope .waktu-pdp-continue-btn:hover:not(:disabled) {
+  background-color: #4f46e5 !important;
+  border-color: #4338ca !important;
+  color: #ffffff !important;
+}
+body.page-urusnizom.nizom-theme-scope .waktu-pdp-add-btn:hover:not(:disabled) {
+  background-color: #e0e7ff !important;
+  border-color: #818cf8 !important;
+  color: #312e81 !important;
+}
+body.page-urusnizom.nizom-theme-scope .waktu-pdp-action-btn {
+  background-color: #f8fafc !important;
+  border-color: #cbd5e1 !important;
+  color: #334155 !important;
+}
+body.page-urusnizom.nizom-theme-scope .waktu-pdp-action-btn:hover:not(:disabled) {
+  background-color: #eef2ff !important;
+  border-color: #818cf8 !important;
+  color: #4338ca !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-row-actions button {
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-row-actions button[class~="bg-white"][class~="border-slate-200"] {
+  background-color: #ffffff !important;
+  border-color: #cbd5e1 !important;
+  color: #475569 !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-row-actions button[class~="hover:bg-indigo-50"]:hover:not(:disabled) {
+  background-color: #eef2ff !important;
+  border-color: #6366f1 !important;
+  color: #4338ca !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-row-actions button[class~="hover:bg-blue-50"]:hover:not(:disabled) {
+  background-color: #eff6ff !important;
+  border-color: #3b82f6 !important;
+  color: #1d4ed8 !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-row-actions button[class~="hover:bg-purple-50"]:hover:not(:disabled) {
+  background-color: #faf5ff !important;
+  border-color: #a855f7 !important;
+  color: #7e22ce !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-row-actions button[class~="hover:bg-rose-50"]:hover:not(:disabled) {
+  background-color: #fff1f2 !important;
+  border-color: #f43f5e !important;
+  color: #be123c !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-row-actions button[class~="hover:bg-teal-50"]:hover:not(:disabled) {
+  background-color: #f0fdfa !important;
+  border-color: #14b8a6 !important;
+  color: #0f766e !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-row-actions button[class~="bg-rose-50"] {
+  background-color: #fff1f2 !important;
+  border-color: #fecdd3 !important;
+  color: #be123c !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-row-actions button[class~="bg-rose-50"]:hover:not(:disabled) {
+  background-color: #ffe4e6 !important;
+  border-color: #f43f5e !important;
+  color: #9f1239 !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-row-actions button[class~="bg-emerald-50"] {
+  background-color: #ecfdf5 !important;
+  border-color: #a7f3d0 !important;
+  color: #047857 !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-row-actions button[class~="bg-emerald-50"]:hover:not(:disabled) {
+  background-color: #d1fae5 !important;
+  border-color: #10b981 !important;
+  color: #065f46 !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-holiday-row:hover {
+  border-color: #f59e0b !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-holiday-index {
+  background-color: #ffffff !important;
+  border-color: #cbd5e1 !important;
+  color: #475569 !important;
+  z-index: 10;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+body.page-urusnizom.nizom-theme-scope .group:hover .urusnizom-holiday-index {
+  background-color: #fffbeb !important;
+  border-color: #f59e0b !important;
+  color: #b45309 !important;
+  box-shadow: 0 0 0 2px #ffffff, 0 1px 3px rgba(15, 23, 42, 0.10) !important;
+  z-index: 10;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-holiday-repdate-label {
+  color: #047857 !important;
+}
+body.page-urusnizom.nizom-theme-scope input[type="date"].urusnizom-holiday-repdate-input {
+  background-color: rgba(236, 253, 245, 0.72) !important;
+  border-color: #34d399 !important;
+  color: #065f46 !important;
+}
+body.page-urusnizom.nizom-theme-scope input[type="date"].urusnizom-holiday-repdate-input:focus {
+  border-color: #059669 !important;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.20) !important;
+}
+
+/* ── 6.9.4.1b RPH_Urusnizom — Cip Metadata Sesi Premium (StickySessionHeader) ── */
+body.page-urusnizom.nizom-theme-scope .urusnizom-session-meta {
+  background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
+  border-top: 1px solid #e2e8f0;
+  border-bottom: 1px solid #e2e8f0;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-meta-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.4rem 0.75rem 0.4rem 0.45rem;
+  border-radius: 0.75rem;
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-meta-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 0.55rem;
+  flex-shrink: 0;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-meta-icon svg {
+  width: 0.95rem;
+  height: 0.95rem;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-meta-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-meta-label {
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: #64748b;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-meta-value {
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #0f172a;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-meta-arrow,
+body.page-urusnizom.nizom-theme-scope .urusnizom-meta-unit {
+  font-weight: 600;
+  color: #94a3b8;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-meta-chip--sky .urusnizom-meta-icon { background-color: #e0f2fe; color: #0369a1; }
+body.page-urusnizom.nizom-theme-scope .urusnizom-meta-chip--amber .urusnizom-meta-icon { background-color: #fef3c7; color: #b45309; }
+body.page-urusnizom.nizom-theme-scope .urusnizom-meta-chip--emerald .urusnizom-meta-icon { background-color: #d1fae5; color: #047857; }
+body.page-urusnizom.nizom-theme-scope .urusnizom-meta-chip--violet .urusnizom-meta-icon { background-color: #ede9fe; color: #6d28d9; }
+
+/* ── 6.9.4.2 RPH_Urusnizom — Tab Sandaran & Pemulihan Data Sheet Sesi ── */
+body.page-urusnizom.nizom-theme-scope .urusnizom-sandaran-card,
+body.page-urusnizom.nizom-theme-scope .urusnizom-sandaran-modal {
+  background-color: #ffffff !important;
+  border-color: #e2e8f0 !important;
+  color: #0f172a !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-sandaran-soft,
+body.page-urusnizom.nizom-theme-scope .urusnizom-sandaran-modal-header {
+  background-color: #f8fafc !important;
+  border-color: #e2e8f0 !important;
+  color: #1e293b !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-sandaran-guide {
+  background-color: #ecfeff !important;
+  border-color: #a5f3fc !important;
+  color: #164e63 !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-sandaran-folder-item {
+  background-color: #f8fafc !important;
+  border-color: #cbd5e1 !important;
+  color: #0f172a !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-sandaran-btn-primary {
+  background-color: #0891b2 !important;
+  border-color: #0e7490 !important;
+  color: #ffffff !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-sandaran-btn-primary:hover:not(:disabled) {
+  background-color: #0e7490 !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-sandaran-btn-secondary {
+  background-color: #ffffff !important;
+  border-color: #cbd5e1 !important;
+  color: #334155 !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-sandaran-btn-secondary:hover:not(:disabled) {
+  background-color: #f1f5f9 !important;
+  border-color: #94a3b8 !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-sandaran-btn-danger {
+  background-color: #e11d48 !important;
+  border-color: #be123c !important;
+  color: #ffffff !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-sandaran-btn-danger:hover:not(:disabled) {
+  background-color: #be123c !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-sandaran-badge-ok {
+  background-color: #d1fae5 !important;
+  border-color: #6ee7b7 !important;
+  color: #065f46 !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-sandaran-badge-warn {
+  background-color: #fef3c7 !important;
+  border-color: #fcd34d !important;
+  color: #92400e !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-sandaran-badge-err {
+  background-color: #ffe4e6 !important;
+  border-color: #fda4af !important;
+  color: #9f1239 !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-sandaran-badge-info {
+  background-color: #cffafe !important;
+  border-color: #67e8f9 !important;
+  color: #155e75 !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-sandaran-badge-neutral {
+  background-color: #f1f5f9 !important;
+  border-color: #cbd5e1 !important;
+  color: #475569 !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-sandaran-tab-active {
+  background-color: #ecfeff !important;
+  border-color: #0891b2 !important;
+  color: #155e75 !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-sandaran-tab-idle {
+  background-color: #ffffff !important;
+  border-color: #e2e8f0 !important;
+  color: #475569 !important;
+}
+
+/* ── 6.9.4.1 RPH_Urusnizom — Tab Pengurusan Kelas & Murid ── */
+body.nizom-theme-scope .urusnizom-classes-panel [class~="bg-indigo-50/80"] {
+  background-color: rgba(238, 242, 255, 0.90) !important;
+  border-color: #818cf8 !important;
+}
+body.nizom-theme-scope .urusnizom-classes-panel [class~="bg-indigo-50/70"] {
+  background-color: rgba(238, 242, 255, 0.78) !important;
+}
+body.nizom-theme-scope .urusnizom-classes-panel #aras-kelas-select {
+  background-color: var(--color-surface) !important;
+  border-color: var(--color-border-strong) !important;
+  color: #4338ca !important;
+}
+body.nizom-theme-scope .urusnizom-classes-panel code {
+  background-color: var(--color-surface-muted);
+  color: var(--color-text-heading-dark);
+  border: 1px solid var(--color-border-alt);
+  padding: 0 4px;
+  border-radius: 4px;
+}
+body.nizom-theme-scope .urusnizom-classes-panel kbd {
+  background-color: var(--color-surface) !important;
+  border-color: var(--color-border-strong) !important;
+  color: var(--color-text-heading-dark) !important;
+}
+body.nizom-theme-scope .urusnizom-classes-panel [class~="shadow-xl"][class~="bg-white"],
+body.nizom-theme-scope .urusnizom-classes-panel [class~="shadow-2xl"][class~="bg-white"] {
+  background-color: var(--color-surface-elevated) !important;
+  border-color: var(--color-border-alt) !important;
+}
+body.nizom-theme-scope .urusnizom-classes-panel [class~="bg-slate-900/50"] {
+  background-color: var(--color-overlay-backdrop) !important;
+}
+
+/* ── 6.9.5 RPH_Panitia — Modal Salin RPT & Kawalan Multi-Sesi ── */
+body.page-panitia.nizom-theme-scope [class~="bg-slate-900/60"] {
+  background-color: var(--color-overlay-backdrop) !important;
+}
+body.page-panitia.nizom-theme-scope [class~="rounded-2xl"][class~="shadow-2xl"][class~="bg-white"] {
+  background-color: var(--color-surface-elevated) !important;
+  border-color: var(--color-border-alt) !important;
+}
+body.page-panitia.nizom-theme-scope [class~="bg-amber-600"] {
+  background-color: var(--color-archive-btn-bg) !important;
+  color: #ffffff !important;
+}
+body.page-panitia.nizom-theme-scope [class~="bg-amber-600"]:hover:not(:disabled) {
+  background-color: var(--color-archive-btn-hover) !important;
+}
+
+/* ============================================================ SEKSYEN 6B:
+MODUL PENTAKSIRAN & KOMPONEN PBD (TEMA CERAH)
+============================================================ */
+body.nizom-theme-scope .pbd-tp-badge-1 { background-color: #ffe4e6 !important; color: #9f1239 !important; border-color: #fda4af !important; }
+body.nizom-theme-scope .pbd-tp-badge-2 { background-color: #ffedd5 !important; color: #9a3412 !important; border-color: #fdba74 !important; }
+body.nizom-theme-scope .pbd-tp-badge-3 { background-color: #fef3c7 !important; color: #92400e !important; border-color: #f59e0b !important; }
+body.nizom-theme-scope .pbd-tp-badge-4 { background-color: #d1fae5 !important; color: #065f46 !important; border-color: #34d399 !important; }
+body.nizom-theme-scope .pbd-tp-badge-5 { background-color: #e0f2fe !important; color: #075985 !important; border-color: #38bdf8 !important; }
+body.nizom-theme-scope .pbd-tp-badge-6 { background-color: #e0e7ff !important; color: #3730a3 !important; border-color: #818cf8 !important; }
+body.nizom-theme-scope .pbd-td-badge { background-color: #f1f5f9 !important; color: #334155 !important; border-color: #94a3b8 !important; }
+body.nizom-theme-scope .pbd-td-badge-alert { background-color: #e2e8f0 !important; color: #0f172a !important; border-color: #64748b !important; }
+
+body.nizom-theme-scope .pbd-tp-btn-1 { background: linear-gradient(135deg, #e11d48, #be123c) !important; color: #ffffff !important; border: 1px solid #9f1239 !important; }
+body.nizom-theme-scope .pbd-tp-btn-2 { background: linear-gradient(135deg, #ea580c, #c2410c) !important; color: #ffffff !important; border: 1px solid #9a3412 !important; }
+body.nizom-theme-scope .pbd-tp-btn-3 { background: linear-gradient(135deg, #d97706, #b45309) !important; color: #ffffff !important; border: 1px solid #92400e !important; }
+body.nizom-theme-scope .pbd-tp-btn-4 { background: linear-gradient(135deg, #059669, #047857) !important; color: #ffffff !important; border: 1px solid #065f46 !important; }
+body.nizom-theme-scope .pbd-tp-btn-5 { background: linear-gradient(135deg, #0284c7, #0369a1) !important; color: #ffffff !important; border: 1px solid #075985 !important; }
+body.nizom-theme-scope .pbd-tp-btn-6 { background: linear-gradient(135deg, #4f46e5, #4338ca) !important; color: #ffffff !important; border: 1px solid #3730a3 !important; }
+
+body.nizom-theme-scope .btn-tag-sp {
+  background-color: #eef2ff !important;
+  color: #3730a3 !important;
+  border-color: #a5b4fc !important;
+}
+body.nizom-theme-scope .btn-tag-sp:hover:not(:disabled) {
+  background-color: #e0e7ff !important;
+  color: #312e81 !important;
+}
+body.nizom-theme-scope .btn-tag-sp.is-pinned {
+  background-color: #4f46e5 !important;
+  color: #ffffff !important;
+  border-color: #4338ca !important;
+  box-shadow: 0 1px 4px rgba(79, 70, 229, 0.35) !important;
+}
+
+body.nizom-theme-scope .btn-tag-pbd {
+  background-color: #fffbeb !important;
+  color: #92400e !important;
+  border-color: #f59e0b !important;
+}
+body.nizom-theme-scope .btn-tag-pbd:hover:not(:disabled) {
+  background-color: #fef3c7 !important;
+  color: #78350f !important;
+}
+body.nizom-theme-scope .btn-tag-pbd.is-pinned {
+  background-color: #d97706 !important;
+  color: #ffffff !important;
+  border-color: #b45309 !important;
+  box-shadow: 0 1px 4px rgba(217, 119, 6, 0.35) !important;
+}
+body.nizom-theme-scope .btn-tag-sp.is-locked,
+body.nizom-theme-scope .btn-tag-pbd.is-locked {
+  cursor: not-allowed !important;
+  opacity: 0.96 !important;
+}
+
+body.nizom-theme-scope .pbd-cell-card {
+  background-color: #fffbeb !important;
+  border-color: #f59e0b !important;
+  color: #1e293b !important;
+}
+body.nizom-theme-scope .pbd-mini-table {
+  background-color: #ffffff !important;
+  border-color: #fcd34d !important;
+}
+body.nizom-theme-scope .pbd-mini-grid {
+  background-color: #e2e8f0 !important;
+}
+body.nizom-theme-scope .pbd-mini-cell {
+  background-color: #ffffff !important;
+  color: #1e293b !important;
+}
+
+body.nizom-theme-scope .pbd-btn-primary,
+body.nizom-theme-scope .pbd-open-modal-btn {
+  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%) !important;
+  color: #ffffff !important;
+  border: 1px solid #b45309 !important;
+  box-shadow: 0 2px 6px rgba(180, 83, 9, 0.22) !important;
+}
+body.nizom-theme-scope .pbd-btn-primary:hover:not(:disabled),
+body.nizom-theme-scope .pbd-open-modal-btn:hover:not(:disabled) {
+  background: linear-gradient(135deg, #d97706 0%, #b45309 100%) !important;
+  color: #ffffff !important;
+}
+body.nizom-theme-scope .pbd-btn-secondary {
+  background-color: #ffffff !important;
+  color: #1e293b !important;
+  border: 1px solid #cbd5e1 !important;
+}
+body.nizom-theme-scope .pbd-btn-secondary:hover:not(:disabled) {
+  background-color: #f1f5f9 !important;
+  color: #0f172a !important;
+  border-color: #94a3b8 !important;
+}
+
+body.nizom-theme-scope .pbd-modal-shell {
+  background-color: #ffffff !important;
+  border-color: #cbd5e1 !important;
+  color: #0f172a !important;
+}
+body.nizom-theme-scope .pbd-modal-header,
+body.nizom-theme-scope .pbd-modal-footer {
+  background-color: #f8fafc !important;
+  border-color: #e2e8f0 !important;
+  color: #0f172a !important;
+}
+body.nizom-theme-scope .pbd-modal-summary {
+  background-color: #ffffff !important;
+  border-color: #e2e8f0 !important;
+}
+body.nizom-theme-scope .pbd-modal-close-btn {
+  background-color: #f1f5f9 !important;
+  color: #334155 !important;
+  border: 1px solid #cbd5e1 !important;
+}
+body.nizom-theme-scope .pbd-modal-close-btn:hover:not(:disabled) {
+  background-color: #fee2e2 !important;
+  color: #b91c1c !important;
+  border-color: #fca5a5 !important;
+}
+body.nizom-theme-scope .pbd-panel-box {
+  background-color: #f8fafc !important;
+  border-color: #cbd5e1 !important;
+  color: #1e293b !important;
+}
+body.nizom-theme-scope .pbd-search-input,
+body.nizom-theme-scope .pbd-filter-input {
+  background-color: #ffffff !important;
+  border-color: #cbd5e1 !important;
+  color: #0f172a !important;
+}
+body.nizom-theme-scope .pbd-search-input::placeholder,
+body.nizom-theme-scope .pbd-filter-input::placeholder {
+  color: #64748b !important;
+}
+body.nizom-theme-scope .pbd-student-chip {
+  background-color: #ffffff !important;
+  border-color: #cbd5e1 !important;
+  color: #0f172a !important;
+}
+body.nizom-theme-scope .pbd-student-chip:hover:not(:disabled) {
+  background-color: #fef3c7 !important;
+  border-color: #d97706 !important;
+  color: #92400e !important;
+}
+body.nizom-theme-scope .pbd-student-chip.selected {
+  background-color: #d97706 !important;
+  border-color: #b45309 !important;
+  color: #ffffff !important;
+  font-weight: 700 !important;
+}
+body.nizom-theme-scope .pbd-accordion-item {
+  background-color: #ffffff !important;
+  border-color: #cbd5e1 !important;
+}
+body.nizom-theme-scope .pbd-accordion-trigger {
+  background-color: #f1f5f9 !important;
+  color: #0f172a !important;
+}
+body.nizom-theme-scope .pbd-accordion-trigger:hover {
+  background-color: #e2e8f0 !important;
+  color: #0f172a !important;
+}
+body.nizom-theme-scope .pbd-accordion-count-pill {
+  background-color: #e2e8f0 !important;
+  color: #1e293b !important;
+  border: 1px solid #cbd5e1 !important;
+}
+body.nizom-theme-scope .pbd-accordion-panel {
+  background-color: #ffffff !important;
+  border-color: #e2e8f0 !important;
+  color: #1e293b !important;
+}
+body.nizom-theme-scope .pbd-assigned-pill {
+  background-color: #f8fafc !important;
+  border-color: #cbd5e1 !important;
+  color: #0f172a !important;
+}
+body.nizom-theme-scope .pbd-remove-x-btn {
+  background-color: #dc2626 !important;
+  color: #ffffff !important;
+}
+body.nizom-theme-scope .pbd-remove-x-btn:hover {
+  background-color: #b91c1c !important;
+  color: #ffffff !important;
+}
+
+/* Halaman RPH_Pentaksiran (Tema Cerah) */
+body.page-pentaksiran.nizom-theme-scope .pbd-page-header,
+body.page-pentaksiran.nizom-theme-scope .pbd-surface-card {
+  background-color: #ffffff !important;
+  border-color: #e2e8f0 !important;
+  color: #0f172a !important;
+}
+body.page-pentaksiran.nizom-theme-scope .pbd-tabs-bar {
+  border-color: #e2e8f0 !important;
+}
+body.page-pentaksiran.nizom-theme-scope .pbd-tabs-pill-group {
+  background-color: #f1f5f9 !important;
+  border-color: #cbd5e1 !important;
+}
+body.page-pentaksiran.nizom-theme-scope .pbd-tab-inactive {
+  background-color: transparent !important;
+  color: #334155 !important;
+}
+body.page-pentaksiran.nizom-theme-scope .pbd-tab-inactive:hover {
+  background-color: #e2e8f0 !important;
+  color: #0f172a !important;
+}
+body.page-pentaksiran.nizom-theme-scope .pbd-table-head {
+  background-color: #f1f5f9 !important;
+  border-color: #e2e8f0 !important;
+  color: #334155 !important;
+}
+body.page-pentaksiran.nizom-theme-scope .pbd-table-row {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+}
+body.page-pentaksiran.nizom-theme-scope .pbd-table-row:hover {
+  background-color: #fffbeb !important;
+}
+body.page-pentaksiran.nizom-theme-scope .pbd-btn-sync {
+  background-color: #fffbeb !important;
+  border-color: #f59e0b !important;
+  color: #92400e !important;
+}
+body.page-pentaksiran.nizom-theme-scope .pbd-btn-sync:hover:not(:disabled) {
+  background-color: #fef3c7 !important;
+  color: #78350f !important;
+}
+body.page-pentaksiran.nizom-theme-scope .pbd-btn-edit {
+  background-color: #fffbeb !important;
+  border-color: #f59e0b !important;
+  color: #92400e !important;
+}
+body.page-pentaksiran.nizom-theme-scope .pbd-btn-edit:hover {
+  background-color: #fef3c7 !important;
+  color: #78350f !important;
+}
+body.page-pentaksiran.nizom-theme-scope .pbd-btn-delete {
+  background-color: #fef2f2 !important;
+  border-color: #fca5a5 !important;
+  color: #b91c1c !important;
+}
+body.page-pentaksiran.nizom-theme-scope .pbd-btn-delete:hover {
+  background-color: #dc2626 !important;
+  border-color: #b91c1c !important;
+  color: #ffffff !important;
+}
+body.page-pentaksiran.nizom-theme-scope .pbd-class-badge {
+  background-color: #f1f5f9 !important;
+  border-color: #cbd5e1 !important;
+  color: #1e293b !important;
+}
+body.nizom-theme-scope .pbd-progress-badge {
+  background-color: #ecfdf5 !important;
+  border-color: #6ee7b7 !important;
+  color: #065f46 !important;
+}
+body.nizom-theme-scope .pbd-progress-badge.is-incomplete {
+  background-color: #fffbeb !important;
+  border-color: #fcd34d !important;
+  color: #92400e !important;
+}
+body.nizom-theme-scope .pbd-meta-subject-pill {
+  background-color: #eef2ff !important;
+  border-color: #a5b4fc !important;
+  color: #3730a3 !important;
+}
+body.nizom-theme-scope .pbd-meta-class-pill {
+  background-color: #ecfdf5 !important;
+  border-color: #6ee7b7 !important;
+  color: #065f46 !important;
+}
+body.nizom-theme-scope .pbd-perincian-toggle {
+  background-color: #f8fafc !important;
+  border-color: #cbd5e1 !important;
+  color: #1e293b !important;
+}
+body.nizom-theme-scope .pbd-perincian-toggle:hover {
+  background-color: #fffbeb !important;
+  border-color: #f59e0b !important;
+  color: #92400e !important;
+}
+body.nizom-theme-scope .pbd-perincian-row {
+  background-color: #f8fafc !important;
+}
+body.nizom-theme-scope .pbd-perincian-panel {
+  background-color: #ffffff !important;
+  border-color: #cbd5e1 !important;
+  color: #1e293b !important;
+}
+body.nizom-theme-scope .pbd-perincian-item {
+  background-color: #f8fafc !important;
+  border-color: #e2e8f0 !important;
+  color: #0f172a !important;
+}
+body.nizom-theme-scope .pbd-perincian-scroll {
+  max-height: 16.5rem;
+  overflow-y: auto;
+  scrollbar-width: auto;
+  scrollbar-color: #94a3b8 #f1f5f9;
+}
+body.nizom-theme-scope .pbd-perincian-scroll::-webkit-scrollbar {
+  width: 12px;
+}
+body.nizom-theme-scope .pbd-perincian-scroll::-webkit-scrollbar-track {
+  background: #f1f5f9;
+  border-radius: 6px;
+}
+body.nizom-theme-scope .pbd-perincian-scroll::-webkit-scrollbar-thumb {
+  background: #94a3b8;
+  border-radius: 6px;
+  border: 2px solid #f1f5f9;
+}
+body.nizom-theme-scope .pbd-perincian-scroll::-webkit-scrollbar-thumb:hover {
+  background: #64748b;
+}
+body.nizom-theme-scope .pbd-analysis-summary-row {
+  background-color: #f1f5f9 !important;
+  border-color: #cbd5e1 !important;
+  color: #0f172a !important;
+}
+.pbd-arabic-text {
+  font-family: 'Calibri', 'Noto Naskh Arabic', serif;
+  font-size: 0.92rem;
+  line-height: 1.65;
+}
+
+/* ── Segmented Control Julat Waktu PdP & Masa (RPH_Entri) ── */
+body.page-entri.nizom-theme-scope .badge-waktu-masa-group {
+  border-radius: 0.375rem;
+  border: 1px solid #6366f1;
+  box-shadow: 0 1px 2px rgba(79, 70, 229, 0.14);
+  overflow: hidden;
+}
+body.page-entri.nizom-theme-scope .badge-waktu-masa-group .badge-waktu-pdp {
+  background-color: #eef2ff !important;
+  color: #3730a3 !important;
+  border: none !important;
+  border-right: 1px solid #6366f1 !important;
+  border-radius: 0 !important;
+}
+body.page-entri.nizom-theme-scope .badge-waktu-masa-group .badge-masa {
+  background-color: #4f46e5 !important;
+  color: #ffffff !important;
+  border: none !important;
+  border-radius: 0 !important;
+}
+
+/* ── Progress Latar Belakang Modal PBD ── */
+@keyframes pbdProgressSlide {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(350%); }
+}
+body.nizom-theme-scope .pbd-progress-banner {
+  background-color: #fffbeb !important;
+  border-color: #fde68a !important;
+  color: #92400e !important;
+}
+body.nizom-theme-scope .pbd-progress-banner.is-saving {
+  background-color: #eff6ff !important;
+  border-color: #bfdbfe !important;
+  color: #1e40af !important;
+}
+body.nizom-theme-scope .pbd-progress-track {
+  background-color: #fde68a !important;
+}
+body.nizom-theme-scope .pbd-progress-banner.is-saving .pbd-progress-track {
+  background-color: #dbeafe !important;
+}
+body.nizom-theme-scope .pbd-progress-bar {
+  width: 35%;
+  background: linear-gradient(90deg, #f59e0b 0%, #d97706 100%) !important;
+  animation: pbdProgressSlide 1.35s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+body.nizom-theme-scope .pbd-progress-banner.is-saving .pbd-progress-bar {
+  background: linear-gradient(90deg, #3b82f6 0%, #2563eb 100%) !important;
+}
+
+/* ── Animasi Sempadan Berlari Premium (Class Bar RPH_Entri) ── */
+@property --entri-border-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+@keyframes entriBorderBeam {
+  0% { --entri-border-angle: 0deg; }
+  100% { --entri-border-angle: 360deg; }
+}
+body.page-entri.nizom-theme-scope header .entri-class-bar {
+  position: relative;
+  border-color: transparent !important;
+  box-shadow: inset 0 1px 0 var(--color-border-glass), 0 10px 28px -18px rgba(79, 70, 229, 0.35), 0 0 0 1px rgba(99, 102, 241, 0.14) !important;
+}
+body.page-entri.nizom-theme-scope header .entri-class-bar::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  padding: 1.5px;
+  border-radius: inherit;
+  background: conic-gradient(
+    from var(--entri-border-angle, 0deg),
+    rgba(99, 102, 241, 0.22) 0deg,
+    #6366f1 45deg,
+    #10b981 105deg,
+    #f59e0b 165deg,
+    rgba(99, 102, 241, 0.18) 225deg,
+    #0ea5e9 290deg,
+    rgba(99, 102, 241, 0.22) 360deg
+  );
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  animation: entriBorderBeam 5.5s linear infinite;
+  pointer-events: none;
+  z-index: 2;
+}
+@media (prefers-reduced-motion: reduce) {
+  body.page-entri.nizom-theme-scope header .entri-class-bar::before {
+    animation: none;
+  }
+}
+
+/* ── Butang Mod Ubah Perkara (RPH_Entri) ── */
+body.page-entri.nizom-theme-scope .btn-sidebar-edit {
+  background-color: #f1f5f9 !important;
+  color: #334155 !important;
+  border: 1px solid #cbd5e1 !important;
+  border-radius: 0.5rem !important;
+}
+body.page-entri.nizom-theme-scope .btn-sidebar-edit:hover:not(:disabled) {
+  background-color: #e2e8f0 !important;
+  color: #0f172a !important;
+  border-color: #94a3b8 !important;
+}
+body.page-entri.nizom-theme-scope .btn-sidebar-edit.is-active {
+  background-color: #dbeafe !important;
+  color: #1d4ed8 !important;
+  border-color: #60a5fa !important;
+}
+
+/* ── Modal Premium Tetapan Sesi Persekolahan & Kad Ringkasan Sandaran (Tema Cerah) ── */
+body.page-urusnizom.nizom-theme-scope .urusnizom-session-modal-overlay {
+  background-color: rgba(15, 23, 42, 0.55) !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-session-modal {
+  background-color: #ffffff !important;
+  border: 1px solid #cbd5e1 !important;
+  color: #0f172a !important;
+  box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.25) !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-session-modal-header {
+  background: linear-gradient(135deg, #f8fafc 0%, #eef2ff 100%) !important;
+  border-bottom: 1px solid #e2e8f0 !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-session-modal-icon {
+  background: linear-gradient(135deg, #4f46e5 0%, #2563eb 100%) !important;
+  color: #ffffff !important;
+  box-shadow: 0 8px 18px -6px rgba(79, 70, 229, 0.45) !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-session-modal-badge {
+  background-color: #e0e7ff !important;
+  border: 1px solid #c7d2fe !important;
+  color: #3730a3 !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-session-modal-close {
+  background-color: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  color: #64748b !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-session-modal-close:hover {
+  background-color: #f1f5f9 !important;
+  border-color: #cbd5e1 !important;
+  color: #0f172a !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-session-modal-section {
+  background-color: #f8fafc !important;
+  border: 1px solid #e2e8f0 !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-session-modal-section-title {
+  color: #64748b !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-session-modal-accent {
+  background: linear-gradient(135deg, #eef2ff 0%, #f8fafc 100%) !important;
+  border: 1px solid #c7d2fe !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-weekend-pill {
+  background-color: #ffffff !important;
+  border-color: #cbd5e1 !important;
+  color: #475569 !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-weekend-pill:hover {
+  border-color: #94a3b8 !important;
+  color: #0f172a !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-weekend-pill.is-selected {
+  background-color: #eef2ff !important;
+  border-color: #6366f1 !important;
+  color: #3730a3 !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-backup-summary-card {
+  background-color: #f0fdfa !important;
+  border: 1px solid #99f6e4 !important;
+  color: #0f172a !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-backup-summary-card .urusnizom-backup-summary-title {
+  color: #0f172a !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-backup-summary-card .urusnizom-backup-meta-label {
+  color: #475569 !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-backup-summary-card .urusnizom-backup-meta-value {
+  color: #0f172a !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-backup-pill-active {
+  background-color: #d1fae5 !important;
+  border: 1px solid #6ee7b7 !important;
+  color: #065f46 !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-backup-pill-idle {
+  background-color: #fef3c7 !important;
+  border: 1px solid #fcd34d !important;
+  color: #92400e !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-backup-manage-link {
+  background-color: #ecfeff !important;
+  border: 1px solid #a5f3fc !important;
+  color: #0e7490 !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-backup-manage-link:hover {
+  background-color: #cffafe !important;
+  border-color: #22d3ee !important;
+  color: #155e75 !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-session-modal-footer {
+  background-color: #f8fafc !important;
+  border-top: 1px solid #e2e8f0 !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-session-modal-cancel {
+  background-color: #ffffff !important;
+  border: 1px solid #cbd5e1 !important;
+  color: #475569 !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-session-modal-cancel:hover {
+  background-color: #f1f5f9 !important;
+  color: #0f172a !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-session-modal-submit {
+  background: linear-gradient(135deg, #4f46e5 0%, #2563eb 100%) !important;
+  border: 1px solid #4338ca !important;
+  color: #ffffff !important;
+  box-shadow: 0 6px 16px -6px rgba(79, 70, 229, 0.55) !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-session-modal-submit:hover:not(:disabled) {
+  background: linear-gradient(135deg, #4338ca 0%, #1d4ed8 100%) !important;
+}
+
+/* ── 6.9.4.2 RPH_Urusnizom — Tab Bahasa & Perkara RPH (Jadual Sticky & Butang Tindakan) ── */
+body.page-urusnizom.nizom-theme-scope .urusnizom-lang-table thead.urusnizom-lang-thead th {
+  background-color: #f1f5f9 !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-lang-table .urusnizom-lang-sticky-th {
+  background-color: #f1f5f9 !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-lang-table .urusnizom-lang-sticky-td {
+  background-color: #ffffff !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-lang-table tr.urusnizom-lang-row:hover td {
+  background-color: #f8fafc !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-lang-table tr.urusnizom-lang-row:hover td.urusnizom-lang-sticky-td {
+  background-color: #f1f5f9 !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-lang-panel .urusnizom-lang-btn-edit {
+  background-color: #ffffff !important;
+  border-color: #cbd5e1 !important;
+  color: #334155 !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-lang-panel .urusnizom-lang-btn-edit:hover:not(:disabled) {
+  background-color: #ecfeff !important;
+  border-color: #06b6d4 !important;
+  color: #0e7490 !important;
+  transform: translateY(-1px);
+  box-shadow: 0 3px 8px -2px rgba(6, 182, 212, 0.25) !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-lang-panel .urusnizom-lang-btn-delete {
+  background-color: #fff1f2 !important;
+  border-color: #fecdd3 !important;
+  color: #be123c !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-lang-panel .urusnizom-lang-btn-delete:hover:not(:disabled) {
+  background-color: #ffe4e6 !important;
+  border-color: #fb7185 !important;
+  color: #9f1239 !important;
+  transform: translateY(-1px);
+  box-shadow: 0 3px 8px -2px rgba(244, 63, 94, 0.24) !important;
+}
+
+/* ============================================================ SEKSYEN 7: WARNA
+PENUH — RUJUKAN CEPAT
+============================================================ Senarai lengkap
+semua warna hex yang digunakan dalam semua fail HTML. Untuk rujukan sahaja.
+LATAR BELAKANG: #f8fafc — Entri, Pantau, Profil, Rekod, Urusnizom #f9fafb —
+Jadual (dan error detail pre bg) #f3f4f6 — index.html PERMUKAAN: #ffffff — Putih
+tulen rgba(255,255,255,0.9) — Glass panel (Urusnizom) rgba(255,255,255,0.5) —
+Glass border (Urusnizom) rgba(255,255,255,0.35) — Lighter glass (Entri, Profil)
+SEMPADAN: #e5e7eb — Sempadan lalai (gray-200) #e2e8f0 — Sempadan alt (slate-200)
+#d1d5db — Pemisah ringan (gray-300) TEKS: #111827 — Paling gelap (gray-900)
+#1f2937 — Heading (gray-800) #1e293b — Heading gelap (slate-900) #374151 — Isi
+kandungan (gray-700) #4b5563 — Sekunder (gray-600) #6b7280 — Redup (gray-500)
+#64748b — Redup alt (slate-500) #9ca3af — Placeholder (gray-400) #666 — Hint
+kecil (SweetAlert HTML) #0f172a — Error detail gelap (slate-900) #334155 — Error
+detail sempendan (slate-700) OVERLAY GELAP: rgba(15, 23, 42, 0.18) — Overlay
+gelap ringan (Entri) rgba(15, 23, 42, 0.20) — Overlay gelap (Entri) SKROL:
+#f1f5f9 — Track (slate-100) #cbd5e1 — Thumb (slate-300) #94a3b8 — Thumb hover
+(slate-400) SKELETON: #e5e7eb — Skeleton biasa #dbeafe — Spinner track
+(blue-200) #2563eb — Spinner active (blue-600) CHECKBOX: #4f46e5 (indigo-600)
+LOGO GRADIENTS (SharedModuleMenu + index.html static shell): index.html: #eab308
+→ #9a3412 → #d97706 (yellow→orange-8→amber) jadual: #9333ea → #4f46e5
+(purple-600 → indigo-600) entri: #65a30d → #047857 (lime-600 → emerald-700)
+rekod: #a21caf → #581c87 (fuchsia-700 → purple-900) pantau: #ea580c → #b91c1c
+(orange-600 → red-700) profil: #0284c7 → #2563eb (sky-600 → blue-600) urusnizom:
+#334155 → #1d4ed8 (slate-700 → blue-700) home (menu): #eab308 via #9a3412 →
+#d97706 (same as index) AKSEN TEKS (SharedModuleMenu): text-purple-600 #9333ea
+text-lime-700 #4d7c0f text-fuchsia-700 #a21caf text-orange-600 #ea580c
+text-sky-600 #0284c7 text-blue-800 #1e3a8a text-amber-800 #92400e TEMA REKOD
+(custom CSS dalam RPH_Rekod.html): #cb60b3 / #ad1283 / #de47ac (fuchsia/magenta)
+STATUS BADGES: #eff6ff / #1d4ed8 — Info biru (blue-50 / blue-700) #f0fdf4 /
+#166534 — Kejayaan hijau (green-50 / green-800) PENCETAK/DOKUMEN (pdfmake dalam
+RPH_Entri.html): #FFFFFF — Teks header putih #F5F5F5 — Baris alt #E6E6E6 —
+Header #505050 — Header gelap #0000FF — Pautan #000000 — Sempadan jadual #9ca3af
+— Imej tidak boleh dipapar (gray-400) #999999 — Kandungan kosong CONFIRM/CANCEL
+BUTTONS (SweetAlert2): #2563eb / #3b82f6 — Confirm biru #dc2626 / #ef4444 —
+Confirm merah #e11d48 — Confirm rose (Urusnizom) #6b7280 / #64748b — Cancel
+BAYANG: rgba(0,0,0,0.10) — Biasa rgba(0,0,0,0.05) — Halus rgba(0,0,0,0.03) —
+Ringan rgba(0,0,0,0.12) — Alt (Jadual)
+============================================================ */
