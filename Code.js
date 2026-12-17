@@ -130,6 +130,8 @@ var API_BATCH_ALLOWLIST = {
   apiGetPbdById: true,
   apiGetClassStudentsForPbd: true,
   apiGetLanguagePerkaraConfig: true,
+  apiGetTeacherCalendarStatus: true,
+  apiGetClassroomSummary: true,
 };
 
 function parseActiveLanguagesList_(rawValue) {
@@ -1197,6 +1199,52 @@ function getSessionGsGuruMap_(sesi, allowSheetFallback) {
     }
   }
   return {};
+}
+
+function updateTeacherCalendarIdInSession_(sesi, email, calendarId) {
+  var targetSesi = resolveValidSesi_(sesi || getDefaultSesi_());
+  var cleanEmail = String(email || '').trim().toLowerCase();
+  var cleanCalId = String(calendarId || '').trim();
+  if (!cleanEmail) return false;
+
+  var ssSesi = getSessionSpreadsheet_(targetSesi);
+  var shGsGuru = ssSesi.getSheetByName('SenaraiGSGuru');
+  if (!shGsGuru) {
+    shGsGuru = ssSesi.insertSheet('SenaraiGSGuru');
+    shGsGuru.getRange(1, 1, 1, 5).setValues([
+      ['emel_guru', 'id_gsheet_rph', 'id_gdrive_folder_rph', 'id_gcalendar_rph', 'tarikh_tamat_sesi'],
+    ]);
+  }
+
+  var lastRow = shGsGuru.getLastRow();
+  var targetRowNum = -1;
+  if (lastRow > 1) {
+    var rows = shGsGuru.getRange(2, 1, lastRow - 1, 5).getValues();
+    for (var i = 0; i < rows.length; i++) {
+      if (String(rows[i][0] || '').trim().toLowerCase() === cleanEmail) {
+        targetRowNum = i + 2;
+        break;
+      }
+    }
+  }
+
+  if (targetRowNum !== -1) {
+    shGsGuru.getRange(targetRowNum, 4).setValue(cleanCalId);
+  } else {
+    shGsGuru.appendRow([cleanEmail, '', '', cleanCalId, '']);
+  }
+  SpreadsheetApp.flush();
+
+  var gsMap = getSessionGsGuruMap_(targetSesi, true) || {};
+  var curEntry = gsMap[cleanEmail] || { s: '', f: '', c: '', t: '' };
+  gsMap[cleanEmail] = {
+    s: curEntry.s || '',
+    f: curEntry.f || '',
+    c: cleanCalId,
+    t: curEntry.t || '',
+  };
+  saveSessionGsGuruMap_(targetSesi, gsMap);
+  return true;
 }
 
 function getMingguTerkiniForSesi_(sesi) {

@@ -98,7 +98,7 @@ Sheet Sistem menyimpan konfigurasi global merentas semua sesi/tahun persekolahan
 
 ## 3. Google Sheet Sesi (`RPH-<sesi>`, cth: `RPH-2026`)
 
-Setiap sesi persekolahan mempunyai satu fail Google Sheet (`RPH-<sesi>`) dan satu folder Drive (`RPH-<sesi>`) di dalam folder induk sistem. Fail Sheet Sesi mengandungi **9 tabsheet**:
+Setiap sesi persekolahan mempunyai satu fail Google Sheet (`RPH-<sesi>`) dan satu folder Drive (`RPH-<sesi>`) di dalam folder induk sistem. Fail Sheet Sesi mengandungi **10 tabsheet**:
 
 ### 3.1 `TetapanSesi` (Lajur A–B, Key-Value)
 
@@ -112,18 +112,20 @@ Setiap sesi persekolahan mempunyai satu fail Google Sheet (`RPH-<sesi>`) dan sat
 | 6 | `id_gsheet_sesi_rph` | ID Google Sheet Sesi (`RPH-<sesi>`) ini |
 | 7 | `id_gdrive_folder_sesi_rph` | ID folder Drive sesi ini (`RPH-<sesi>`) |
 | 8 | `id_gdrive_folder_sesi_salinan` | Satu atau lebih ID folder Google Drive sasaran sandaran sesi dipisahkan paip `\|` (maksimum 5 folder; parser turut menerima koma `,`) |
-| 9 | `id_gcalendar_rph` | ID Google Calendar sesi (untuk fitur akan datang) |
-| 10 | `tetapan_tambahan` | Objek JSON tetapan tambahan bagi sesi: `ketepatan_masa_rph`, `waktu_pdp` (array set slot Waktu PdP `{ id, nama, slot: { "1": { mula, tempoh } } }`), serta `sandaran` (konfigurasi penjadualan GAS Triggers, had salinan `maks_salinan`, notifikasi kegagalan, `terakhir`, dan 25 entri padat `log`) |
+| 9 | `id_gcalendar_rph` | ID Google Calendar sesi (pilihan/global sesi) |
+| 10 | `tetapan_tambahan` | Objek JSON tetapan tambahan bagi sesi: `ketepatan_masa_rph`, `waktu_pdp` (array set slot Waktu PdP `{ id, nama, slot: { "1": { mula, tempoh } } }`), `sandaran` (konfigurasi penjadualan GAS Triggers, had salinan `maks_salinan`, notifikasi kegagalan, `terakhir`, dan 25 entri padat `log`), serta `kalendar_pdp` (status trigger mingguan & harian Google Calendar PdP, hari/jam larian, dan ringkasan larian `terakhir`) |
 
-#### Kunci `ScriptProperties` Berkaitan Sandaran & Pemulihan
+#### Kunci `ScriptProperties` Berkaitan Sandaran, Pemulihan & Kalendar PdP
 - **`BACKUP_TRIGGER_MAP`**: Peta JSON `{ "<triggerUid>": "<sesi>" }` yang memetakan setiap GAS Time Trigger sandaran kepada sesinya.
 - **`BACKUP_MIRROR_MAP`**: Cermin pemulihan bencana (`{ "<sesi>": { "folderIds": [...], "updatedAt": "...", "lastBackup": {...}, "maks_salinan": 14, "log": [...] } }`) supaya senarai folder sandaran kekal tersedia untuk pemulihan penuh (`makeCopy`) walaupun fail `RPH-<sesi>` sendiri hilang/terpadam.
+- **`CALENDAR_SYNC_CURSOR`**: Cursor penyambungan sementara bagi penyegerakan berkelompok Google Calendar PdP guru apabila senarai guru melanggan melebihi had masa pelaksanaan GAS (270 saat).
 
 ### 3.2 `SenaraiGSGuru` (Baris 1 Pengepala, Lajur A–E)
 
 `emel_guru` | `id_gsheet_rph` | `id_gdrive_folder_rph` | `id_gcalendar_rph` | `tarikh_tamat_sesi`
 
-- Memetakan setiap emel guru kepada Google Sheet Persendirian (`id_gsheet_rph`) dan folder peribadinya (`id_gdrive_folder_rph`) khusus bagi sesi berkenaan.
+- Memetakan setiap emel guru kepada Google Sheet Persendirian (`id_gsheet_rph`), folder peribadinya (`id_gdrive_folder_rph`), dan Google Calendar PdP khusus guru (`id_gcalendar_rph`) bagi sesi berkenaan.
+- **`id_gcalendar_rph`** (Lajur D): ID Google Calendar sekunder khusus guru (`c_xxxx@group.calendar.google.com`) yang dicipta/diurus oleh `owner_relay` dengan akses `reader` dan dilanggan 1-klik oleh guru (`CalendarList` dengan `defaultReminders` 10 minit).
 - **`tarikh_tamat_sesi`** (Lajur E): Tarikh akhir keaktifan guru bagi sesi ini (`yyyy-MM-dd`) sebagai rekod sejarah sesi sekiranya guru bersara atau berpindah; tidak hilang walaupun guru diaktifkan semula untuk sesi lain pada masa hadapan.
 - Boleh dikemaskini secara automatik melalui fungsi **Imbas Fail & Folder Guru Sesi** dalam `RPH_Urusnizom` (`Code_Urusnizom.js`) dan dicache ke ScriptProperties/CacheService sebagai `GS_GURU_MAP_<sesi>`.
 
@@ -171,6 +173,14 @@ Setiap sesi persekolahan mempunyai satu fail Google Sheet (`RPH-<sesi>`) dan sat
 - **`TP1`–`TP6`** (Lajur G–L): Senarai murid dalam format `NAMA MURID MYKAD` dipisahkan paip `|` (selaras dengan `KelasMurid.murid_murid`).
 - **`TD`** (Lajur M): Senarai murid **Tidak Ditaksir** (belum ditetapkan TP1–TP6 dan tercicir daripada penetapan semasa disimpan) dalam format `NAMA MURID MYKAD` dipisahkan paip `|`. Lajur ini bukan tahap penguasaan prestasi murid.
 
+### 3.10 `GoogleClassroom` (Baris 1 Pengepala, Lajur A–M)
+
+`id_rekod` | `kunci_unik` | `sesi` | `emel_guru` | `mata_pelajaran` | `kelas` | `id_kursus_gc` | `kod_kelas` | `pautan_kursus` | `status_kursus` | `co_teachers` | `tarikh_cipta` | `tarikh_kemaskini`
+
+- Direktori pusat Google Classroom yang dijana secara kendiri oleh setiap guru melalui `RPH_Jadual.html` (`USER_ACCESSING` dengan `ownerId: 'me'`) dan disegerakkan ke Sheet Sesi melalui `owner_relay` (`CLASSROOM_SYNC_RECORDS_TO_SESSION`).
+- **`kunci_unik`** (Lajur B): Format `emel_guru|mata_pelajaran|normalized_kelas` untuk pengesanan anti-pendua.
+- **`id_kursus_gc`, `kod_kelas`, `pautan_kursus`, `status_kursus`** (Lajur G–J): Metadata langsung daripada Google Classroom API (`ACTIVE`, `PROVISIONED`, `ARCHIVED`, atau `DELETED_OR_MISSING`).
+
 ---
 
 ## 4. Google Sheet Persendirian Guru (Dalam Folder `RPH-<sesi>/<emel_guru>/`)
@@ -179,6 +189,7 @@ Setiap guru mempunyai fail Google Sheet persendirian tersendiri bagi setiap sesi
 - **`JadualGuru`**: Rekod jadual waktu persendirian guru bagi sesi berkenaan.
 - **`RPH`**: Rekod RPH persendirian guru bagi sesi berkenaan.
 - **`PBD`**: Rekod Pentaksiran Bilik Darjah (PBD) persendirian guru bagi sesi berkenaan (Lajur A–M sama seperti `PBD` dalam Sheet Sesi).
+- **`GoogleClassroom`**: Rekod Google Classroom yang dijana oleh guru bagi sesi berkenaan (Lajur A–M sama seperti `GoogleClassroom` dalam Sheet Sesi).
 
 ---
 

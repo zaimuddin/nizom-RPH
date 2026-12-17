@@ -1013,6 +1013,456 @@
     :root[data-nizom-theme='gelap'] .profile-avatar-box:active {
       transform: scale(0.97);
     }
+
+    /* ==========================================================
+       Bar Integrasi Google Calendar & Google Classroom + Modal
+       ========================================================== */
+    .jadual-integ-card {
+      background-color: #ffffff;
+      border-color: #e2e8f0;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+    .jadual-integ-card:hover {
+      border-color: #cbd5e1;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+    }
+
+    /* Penalaan Tema Gelap berkeutamaan tinggi (mengatasi peraturan umum Tema_Gelap.html) */
+    body.theme-gelap.nizom-theme-scope .jadual-integ-card,
+    :root[data-nizom-theme='gelap'] body.nizom-theme-scope .jadual-integ-card {
+      background-color: #1e293b !important;
+      border-color: #334155 !important;
+    }
+    body.theme-gelap.nizom-theme-scope .jadual-integ-card:hover,
+    :root[data-nizom-theme='gelap'] body.nizom-theme-scope .jadual-integ-card:hover {
+      border-color: #475569 !important;
+    }
+    body.theme-gelap.nizom-theme-scope .jadual-integ-card .jadual-integ-title,
+    :root[data-nizom-theme='gelap'] body.nizom-theme-scope .jadual-integ-card .jadual-integ-title {
+      color: #f8fafc !important;
+    }
+    body.theme-gelap.nizom-theme-scope .jadual-integ-card .jadual-integ-sub,
+    :root[data-nizom-theme='gelap'] body.nizom-theme-scope .jadual-integ-card .jadual-integ-sub {
+      color: #cbd5e1 !important;
+    }
+    body.theme-gelap.nizom-theme-scope .jadual-integ-icon-cal,
+    :root[data-nizom-theme='gelap'] body.nizom-theme-scope .jadual-integ-icon-cal {
+      background-color: #0f172a !important;
+      color: #94a3b8 !important;
+      border: 1px solid #334155 !important;
+    }
+    body.theme-gelap.nizom-theme-scope .jadual-integ-icon-cal.is-subscribed,
+    :root[data-nizom-theme='gelap'] body.nizom-theme-scope .jadual-integ-icon-cal.is-subscribed {
+      background-color: rgba(16, 185, 129, 0.22) !important;
+      color: #6ee7b7 !important;
+      border: 1px solid rgba(52, 211, 153, 0.45) !important;
+    }
+    body.theme-gelap.nizom-theme-scope .jadual-integ-icon-gc,
+    :root[data-nizom-theme='gelap'] body.nizom-theme-scope .jadual-integ-icon-gc {
+      background-color: rgba(99, 102, 241, 0.22) !important;
+      color: #a5b4fc !important;
+      border: 1px solid rgba(129, 140, 248, 0.45) !important;
+    }
+
+    /* Butang utama & sekunder Bar Integrasi & Modal (Tema Gelap) */
+    body.theme-gelap.nizom-theme-scope .jadual-btn-cal-primary,
+    body.theme-gelap.nizom-theme-scope .jadual-btn-cal-subscribe,
+    body.theme-gelap.nizom-theme-scope .jadual-btn-cal-open,
+    :root[data-nizom-theme='gelap'] body.nizom-theme-scope .jadual-btn-cal-primary,
+    :root[data-nizom-theme='gelap'] body.nizom-theme-scope .jadual-btn-cal-subscribe,
+    :root[data-nizom-theme='gelap'] body.nizom-theme-scope .jadual-btn-cal-open {
+      background-color: #059669 !important;
+      color: #ffffff !important;
+      border: 1px solid rgba(52, 211, 153, 0.5) !important;
+    }
+    body.theme-gelap.nizom-theme-scope .jadual-btn-cal-primary:hover:not(:disabled),
+    body.theme-gelap.nizom-theme-scope .jadual-btn-cal-subscribe:hover:not(:disabled),
+    body.theme-gelap.nizom-theme-scope .jadual-btn-cal-open:hover,
+    :root[data-nizom-theme='gelap'] body.nizom-theme-scope .jadual-btn-cal-primary:hover:not(:disabled),
+    :root[data-nizom-theme='gelap'] body.nizom-theme-scope .jadual-btn-cal-subscribe:hover:not(:disabled),
+    :root[data-nizom-theme='gelap'] body.nizom-theme-scope .jadual-btn-cal-open:hover {
+      background-color: #047857 !important;
+      color: #ffffff !important;
+    }
+    body.theme-gelap.nizom-theme-scope .jadual-btn-cal-manage,
+    :root[data-nizom-theme='gelap'] body.nizom-theme-scope .jadual-btn-cal-manage {
+      background-color: rgba(16, 185, 129, 0.18) !important;
+      color: #6ee7b7 !important;
+      border: 1px solid rgba(52, 211, 153, 0.45) !important;
+    }
+    body.theme-gelap.nizom-theme-scope .jadual-btn-cal-manage:hover:not(:disabled),
+    :root[data-nizom-theme='gelap'] body.nizom-theme-scope .jadual-btn-cal-manage:hover:not(:disabled) {
+      background-color: rgba(16, 185, 129, 0.30) !important;
+      color: #a7f3d0 !important;
+    }
+    body.theme-gelap.nizom-theme-scope .jadual-btn-cal-sync,
+    :root[data-nizom-theme='gelap'] body.nizom-theme-scope .jadual-btn-cal-sync {
+      background-color: #2563eb !important;
+      color: #ffffff !important;
+      border: 1px solid rgba(96, 165, 250, 0.45) !important;
+    }
+    body.theme-gelap.nizom-theme-scope .jadual-btn-cal-sync:hover:not(:disabled),
+    :root[data-nizom-theme='gelap'] body.nizom-theme-scope .jadual-btn-cal-sync:hover:not(:disabled) {
+      background-color: #1d4ed8 !important;
+    }
+    body.theme-gelap.nizom-theme-scope .jadual-btn-cal-copy,
+    :root[data-nizom-theme='gelap'] body.nizom-theme-scope .jadual-btn-cal-copy {
+      background-color: #1e293b !important;
+      color: #e2e8f0 !important;
+      border: 1px solid #475569 !important;
+    }
+    body.theme-gelap.nizom-theme-scope .jadual-btn-cal-copy:hover,
+    :root[data-nizom-theme='gelap'] body.nizom-theme-scope .jadual-btn-cal-copy:hover {
+      background-color: #334155 !important;
+      color: #f8fafc !important;
+    }
+    body.theme-gelap.nizom-theme-scope .jadual-btn-cal-unsub,
+    :root[data-nizom-theme='gelap'] body.nizom-theme-scope .jadual-btn-cal-unsub {
+      background-color: rgba(225, 29, 72, 0.20) !important;
+      color: #fda4af !important;
+      border: 1px solid rgba(244, 63, 94, 0.45) !important;
+    }
+    body.theme-gelap.nizom-theme-scope .jadual-btn-cal-unsub:hover:not(:disabled),
+    :root[data-nizom-theme='gelap'] body.nizom-theme-scope .jadual-btn-cal-unsub:hover:not(:disabled) {
+      background-color: rgba(225, 29, 72, 0.34) !important;
+      color: #fecdd3 !important;
+    }
+    body.theme-gelap.nizom-theme-scope .jadual-btn-gc-primary,
+    :root[data-nizom-theme='gelap'] body.nizom-theme-scope .jadual-btn-gc-primary {
+      background-color: #4f46e5 !important;
+      color: #ffffff !important;
+      border: 1px solid rgba(129, 140, 248, 0.5) !important;
+    }
+    body.theme-gelap.nizom-theme-scope .jadual-btn-gc-primary:hover:not(:disabled),
+    :root[data-nizom-theme='gelap'] body.nizom-theme-scope .jadual-btn-gc-primary:hover:not(:disabled) {
+      background-color: #4338ca !important;
+      color: #ffffff !important;
+    }
+    body.theme-gelap.nizom-theme-scope .jadual-btn-modal-close,
+    body.theme-gelap.nizom-theme-scope .jadual-btn-gc-refresh,
+    :root[data-nizom-theme='gelap'] body.nizom-theme-scope .jadual-btn-modal-close,
+    :root[data-nizom-theme='gelap'] body.nizom-theme-scope .jadual-btn-gc-refresh {
+      background-color: #334155 !important;
+      color: #f1f5f9 !important;
+      border: 1px solid #475569 !important;
+    }
+    body.theme-gelap.nizom-theme-scope .jadual-btn-modal-close:hover:not(:disabled),
+    body.theme-gelap.nizom-theme-scope .jadual-btn-gc-refresh:hover:not(:disabled),
+    :root[data-nizom-theme='gelap'] body.nizom-theme-scope .jadual-btn-modal-close:hover:not(:disabled),
+    :root[data-nizom-theme='gelap'] body.nizom-theme-scope .jadual-btn-gc-refresh:hover:not(:disabled) {
+      background-color: #475569 !important;
+      color: #ffffff !important;
+    }
+
+    /* Panel Modal & Kotak Maklumat (Tema Gelap) */
+    body.theme-gelap.nizom-theme-scope .jadual-integ-modal-panel,
+    :root[data-nizom-theme='gelap'] body.nizom-theme-scope .jadual-integ-modal-panel {
+      background-color: #0f172a !important;
+      border-color: #334155 !important;
+      color: #e2e8f0 !important;
+    }
+    body.theme-gelap.nizom-theme-scope .jadual-integ-modal-hdr,
+    body.theme-gelap.nizom-theme-scope .jadual-integ-modal-footer,
+    :root[data-nizom-theme='gelap'] body.nizom-theme-scope .jadual-integ-modal-hdr,
+    :root[data-nizom-theme='gelap'] body.nizom-theme-scope .jadual-integ-modal-footer {
+      background-color: #111827 !important;
+      border-color: #334155 !important;
+    }
+    body.theme-gelap.nizom-theme-scope .jadual-modal-title,
+    :root[data-nizom-theme='gelap'] body.nizom-theme-scope .jadual-modal-title {
+      color: #f8fafc !important;
+    }
+    body.theme-gelap.nizom-theme-scope .jadual-modal-sub,
+    :root[data-nizom-theme='gelap'] body.nizom-theme-scope .jadual-modal-sub {
+      color: #94a3b8 !important;
+    }
+    body.theme-gelap.nizom-theme-scope .jadual-integ-modal-box,
+    :root[data-nizom-theme='gelap'] body.nizom-theme-scope .jadual-integ-modal-box {
+      background-color: #1e293b !important;
+      border-color: #334155 !important;
+      color: #e2e8f0 !important;
+    }
+    body.theme-gelap.nizom-theme-scope .jadual-gc-row-done,
+    :root[data-nizom-theme='gelap'] body.nizom-theme-scope .jadual-gc-row-done {
+      background-color: rgba(6, 78, 59, 0.22) !important;
+      border-color: rgba(52, 211, 153, 0.35) !important;
+    }
+    body.theme-gelap.nizom-theme-scope .jadual-gc-row-selected,
+    :root[data-nizom-theme='gelap'] body.nizom-theme-scope .jadual-gc-row-selected {
+      background-color: rgba(49, 46, 129, 0.25) !important;
+      border-color: rgba(129, 140, 248, 0.55) !important;
+    }
+    body.theme-gelap.nizom-theme-scope .jadual-gc-item-title,
+    :root[data-nizom-theme='gelap'] body.nizom-theme-scope .jadual-gc-item-title {
+      color: #f8fafc !important;
+    }
+    body.theme-gelap.nizom-theme-scope .jadual-gc-item-sub,
+    :root[data-nizom-theme='gelap'] body.nizom-theme-scope .jadual-gc-item-sub {
+      color: #94a3b8 !important;
+    }
+    body.theme-gelap.nizom-theme-scope .jadual-modal-info-box,
+    :root[data-nizom-theme='gelap'] body.nizom-theme-scope .jadual-modal-info-box {
+      background-color: rgba(30, 58, 138, 0.28) !important;
+      border-color: rgba(96, 165, 250, 0.38) !important;
+      color: #e2e8f0 !important;
+    }
+    body.theme-gelap.nizom-theme-scope .jadual-modal-info-box .jadual-modal-info-title,
+    :root[data-nizom-theme='gelap'] body.nizom-theme-scope .jadual-modal-info-box .jadual-modal-info-title {
+      color: #93c5fd !important;
+    }
+    body.theme-gelap.nizom-theme-scope .jadual-modal-info-box li,
+    :root[data-nizom-theme='gelap'] body.nizom-theme-scope .jadual-modal-info-box li {
+      color: #e2e8f0 !important;
+    }
+    body.theme-gelap.nizom-theme-scope .jadual-modal-warn-box,
+    :root[data-nizom-theme='gelap'] body.nizom-theme-scope .jadual-modal-warn-box {
+      background-color: rgba(120, 53, 15, 0.34) !important;
+      border-color: rgba(251, 191, 36, 0.45) !important;
+      color: #fef3c7 !important;
+    }
+    body.theme-gelap.nizom-theme-scope .jadual-modal-warn-box p,
+    body.theme-gelap.nizom-theme-scope .jadual-modal-warn-box div,
+    :root[data-nizom-theme='gelap'] body.nizom-theme-scope .jadual-modal-warn-box p,
+    :root[data-nizom-theme='gelap'] body.nizom-theme-scope .jadual-modal-warn-box div {
+      color: #fef3c7 !important;
+    }
+    body.theme-gelap.nizom-theme-scope .jadual-modal-warn-box a,
+    body.theme-gelap.nizom-theme-scope .jadual-modal-err-box a,
+    :root[data-nizom-theme='gelap'] body.nizom-theme-scope .jadual-modal-warn-box a,
+    :root[data-nizom-theme='gelap'] body.nizom-theme-scope .jadual-modal-err-box a {
+      color: #93c5fd !important;
+    }
+    body.theme-gelap.nizom-theme-scope .jadual-modal-err-box,
+    :root[data-nizom-theme='gelap'] body.nizom-theme-scope .jadual-modal-err-box {
+      background-color: rgba(127, 29, 29, 0.34) !important;
+      border-color: rgba(248, 113, 113, 0.45) !important;
+      color: #fecaca !important;
+    }
+    body.theme-gelap.nizom-theme-scope .jadual-modal-err-box .jadual-modal-err-title,
+    :root[data-nizom-theme='gelap'] body.nizom-theme-scope .jadual-modal-err-box .jadual-modal-err-title {
+      color: #fca5a5 !important;
+    }
+    body.theme-gelap.nizom-theme-scope .jadual-modal-success-box,
+    :root[data-nizom-theme='gelap'] body.nizom-theme-scope .jadual-modal-success-box {
+      background-color: rgba(6, 78, 59, 0.35) !important;
+      border-color: rgba(52, 211, 153, 0.45) !important;
+      color: #d1fae5 !important;
+    }
+    body.theme-gelap.nizom-theme-scope .jadual-integ-input,
+    :root[data-nizom-theme='gelap'] body.nizom-theme-scope .jadual-integ-input {
+      background-color: #0f172a !important;
+      border-color: #475569 !important;
+      color: #f8fafc !important;
+    }
+
+    /* Elemen 5 & sub-komponen GoogleClassroomModal (Tema Gelap) */
+    body.theme-gelap.nizom-theme-scope .jadual-gc-action-bar,
+    :root[data-nizom-theme='gelap'] body.nizom-theme-scope .jadual-gc-action-bar {
+      border-top-color: rgba(52, 211, 153, 0.25) !important;
+    }
+    body.theme-gelap.nizom-theme-scope .jadual-btn-gc-coteacher,
+    :root[data-nizom-theme='gelap'] body.nizom-theme-scope .jadual-btn-gc-coteacher {
+      background-color: rgba(99, 102, 241, 0.24) !important;
+      color: #e0e7ff !important;
+      border: 1px solid rgba(129, 140, 248, 0.5) !important;
+    }
+    body.theme-gelap.nizom-theme-scope .jadual-btn-gc-coteacher:hover,
+    :root[data-nizom-theme='gelap'] body.nizom-theme-scope .jadual-btn-gc-coteacher:hover {
+      background-color: rgba(99, 102, 241, 0.40) !important;
+      color: #ffffff !important;
+    }
+    body.theme-gelap.nizom-theme-scope .jadual-btn-gc-open,
+    :root[data-nizom-theme='gelap'] body.nizom-theme-scope .jadual-btn-gc-open {
+      background-color: #059669 !important;
+      color: #ffffff !important;
+      border: 1px solid rgba(52, 211, 153, 0.5) !important;
+    }
+    body.theme-gelap.nizom-theme-scope .jadual-btn-gc-open:hover,
+    :root[data-nizom-theme='gelap'] body.nizom-theme-scope .jadual-btn-gc-open:hover {
+      background-color: #047857 !important;
+      color: #ffffff !important;
+    }
+    body.theme-gelap.nizom-theme-scope .jadual-btn-gc-code,
+    :root[data-nizom-theme='gelap'] body.nizom-theme-scope .jadual-btn-gc-code {
+      background-color: #0f172a !important;
+      color: #f1f5f9 !important;
+      border: 1px solid #475569 !important;
+    }
+    body.theme-gelap.nizom-theme-scope .jadual-btn-gc-code:hover,
+    :root[data-nizom-theme='gelap'] body.nizom-theme-scope .jadual-btn-gc-code:hover {
+      background-color: #334155 !important;
+      color: #ffffff !important;
+    }
+    body.theme-gelap.nizom-theme-scope .jadual-gc-badge-done,
+    :root[data-nizom-theme='gelap'] body.nizom-theme-scope .jadual-gc-badge-done {
+      background-color: rgba(16, 185, 129, 0.22) !important;
+      color: #6ee7b7 !important;
+      border: 1px solid rgba(52, 211, 153, 0.45) !important;
+    }
+    body.theme-gelap.nizom-theme-scope .jadual-gc-badge-prov,
+    :root[data-nizom-theme='gelap'] body.nizom-theme-scope .jadual-gc-badge-prov {
+      background-color: rgba(245, 158, 11, 0.22) !important;
+      color: #fde68a !important;
+      border: 1px solid rgba(251, 191, 36, 0.45) !important;
+    }
+    body.theme-gelap.nizom-theme-scope .jadual-gc-stat-total,
+    body.theme-gelap.nizom-theme-scope .jadual-btn-gc-deselect,
+    :root[data-nizom-theme='gelap'] body.nizom-theme-scope .jadual-gc-stat-total,
+    :root[data-nizom-theme='gelap'] body.nizom-theme-scope .jadual-btn-gc-deselect {
+      background-color: #1e293b !important;
+      color: #e2e8f0 !important;
+      border: 1px solid #475569 !important;
+    }
+    body.theme-gelap.nizom-theme-scope .jadual-gc-stat-done,
+    :root[data-nizom-theme='gelap'] body.nizom-theme-scope .jadual-gc-stat-done {
+      background-color: rgba(16, 185, 129, 0.20) !important;
+      color: #6ee7b7 !important;
+      border: 1px solid rgba(52, 211, 153, 0.38) !important;
+    }
+    body.theme-gelap.nizom-theme-scope .jadual-gc-stat-pending,
+    body.theme-gelap.nizom-theme-scope .jadual-btn-gc-select,
+    :root[data-nizom-theme='gelap'] body.nizom-theme-scope .jadual-gc-stat-pending,
+    :root[data-nizom-theme='gelap'] body.nizom-theme-scope .jadual-btn-gc-select {
+      background-color: rgba(99, 102, 241, 0.22) !important;
+      color: #c7d2fe !important;
+      border: 1px solid rgba(129, 140, 248, 0.42) !important;
+    }
+    body.theme-gelap.nizom-theme-scope .jadual-btn-gc-split,
+    :root[data-nizom-theme='gelap'] body.nizom-theme-scope .jadual-btn-gc-split {
+      background-color: rgba(245, 158, 11, 0.20) !important;
+      color: #fde68a !important;
+      border: 1px solid rgba(251, 191, 36, 0.45) !important;
+    }
+
+    /* Elemen 1: #waktu-set-dropdown-portal (Pilih Set Waktu PdP & semua elemen anaknya - Tema Gelap) */
+    body.theme-gelap.nizom-theme-scope #waktu-set-dropdown-portal,
+    :root[data-nizom-theme='gelap'] body.nizom-theme-scope #waktu-set-dropdown-portal {
+      background-color: #0f172a !important;
+      border-color: #475569 !important;
+      box-shadow: 0 20px 44px rgba(0, 0, 0, 0.65) !important;
+      color: #f1f5f9 !important;
+    }
+    body.theme-gelap.nizom-theme-scope #waktu-set-dropdown-portal .waktu-set-portal-hdr,
+    :root[data-nizom-theme='gelap'] body.nizom-theme-scope #waktu-set-dropdown-portal .waktu-set-portal-hdr {
+      background-color: #1e293b !important;
+      border-bottom-color: #334155 !important;
+    }
+    body.theme-gelap.nizom-theme-scope #waktu-set-dropdown-portal .waktu-set-portal-title,
+    :root[data-nizom-theme='gelap'] body.nizom-theme-scope #waktu-set-dropdown-portal .waktu-set-portal-title {
+      color: #a5b4fc !important;
+    }
+    body.theme-gelap.nizom-theme-scope #waktu-set-dropdown-portal .waktu-set-portal-close,
+    :root[data-nizom-theme='gelap'] body.nizom-theme-scope #waktu-set-dropdown-portal .waktu-set-portal-close {
+      color: #94a3b8 !important;
+      border-radius: 6px;
+      padding: 2px;
+    }
+    body.theme-gelap.nizom-theme-scope #waktu-set-dropdown-portal .waktu-set-portal-close:hover,
+    :root[data-nizom-theme='gelap'] body.nizom-theme-scope #waktu-set-dropdown-portal .waktu-set-portal-close:hover {
+      color: #f8fafc !important;
+      background-color: #334155 !important;
+    }
+    body.theme-gelap.nizom-theme-scope #waktu-set-dropdown-portal .waktu-set-portal-option,
+    :root[data-nizom-theme='gelap'] body.nizom-theme-scope #waktu-set-dropdown-portal .waktu-set-portal-option {
+      background-color: transparent !important;
+      border-color: transparent !important;
+      color: #e2e8f0 !important;
+    }
+    body.theme-gelap.nizom-theme-scope #waktu-set-dropdown-portal .waktu-set-portal-option:hover,
+    :root[data-nizom-theme='gelap'] body.nizom-theme-scope #waktu-set-dropdown-portal .waktu-set-portal-option:hover {
+      background-color: #1e293b !important;
+      border-color: #475569 !important;
+      color: #f8fafc !important;
+    }
+    body.theme-gelap.nizom-theme-scope #waktu-set-dropdown-portal .waktu-set-portal-option.is-selected,
+    :root[data-nizom-theme='gelap'] body.nizom-theme-scope #waktu-set-dropdown-portal .waktu-set-portal-option.is-selected {
+      background-color: rgba(79, 70, 229, 0.28) !important;
+      border-color: #6366f1 !important;
+      color: #f8fafc !important;
+    }
+    body.theme-gelap.nizom-theme-scope #waktu-set-dropdown-portal .waktu-set-opt-name,
+    :root[data-nizom-theme='gelap'] body.nizom-theme-scope #waktu-set-dropdown-portal .waktu-set-opt-name {
+      color: #f8fafc !important;
+    }
+    body.theme-gelap.nizom-theme-scope #waktu-set-dropdown-portal .waktu-set-opt-span,
+    :root[data-nizom-theme='gelap'] body.nizom-theme-scope #waktu-set-dropdown-portal .waktu-set-opt-span {
+      color: #cbd5e1 !important;
+    }
+    body.theme-gelap.nizom-theme-scope #waktu-set-dropdown-portal .waktu-set-opt-badge,
+    :root[data-nizom-theme='gelap'] body.nizom-theme-scope #waktu-set-dropdown-portal .waktu-set-opt-badge {
+      background-color: rgba(99, 102, 241, 0.30) !important;
+      color: #e0e7ff !important;
+      border: 1px solid rgba(129, 140, 248, 0.45) !important;
+    }
+    body.theme-gelap.nizom-theme-scope #waktu-set-dropdown-portal .waktu-set-opt-check,
+    :root[data-nizom-theme='gelap'] body.nizom-theme-scope #waktu-set-dropdown-portal .waktu-set-opt-check {
+      color: #818cf8 !important;
+    }
+    body.theme-gelap.nizom-theme-scope .waktu-set-trigger .text-indigo-600\/90,
+    :root[data-nizom-theme='gelap'] body.nizom-theme-scope .waktu-set-trigger .text-indigo-600\/90 {
+      color: #a5b4fc !important;
+    }
+    body.theme-gelap.nizom-theme-scope .waktu-set-trigger > div > span.bg-indigo-600,
+    :root[data-nizom-theme='gelap'] body.nizom-theme-scope .waktu-set-trigger > div > span.bg-indigo-600 {
+      background-color: #4f46e5 !important;
+      color: #ffffff !important;
+    }
+
+    /* Struktur Modal Google Classroom Premium & Portal Pemilih Co-Teacher */
+    .jadual-gc-modal-backdrop {
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+    }
+    .jadual-gc-modal-panel {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+    .jadual-gc-modal-accent {
+      height: 3.5px;
+      width: 100%;
+      flex-shrink: 0;
+      background: linear-gradient(90deg, #4f46e5 0%, #7c3aed 52%, #10b981 100%);
+    }
+    .jadual-gc-progress-track {
+      height: 7px;
+      width: 100%;
+      border-radius: 9999px;
+      overflow: hidden;
+    }
+    .jadual-gc-progress-fill {
+      height: 100%;
+      border-radius: 9999px;
+      transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .jadual-gc-course-card {
+      position: relative;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+    }
+    .jadual-gc-status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 9999px;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    .jadual-gc-picker-box {
+      min-height: 38px;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+    .jadual-gc-picker-box.is-compact {
+      min-height: 34px;
+    }
+    #gc-coteacher-dropdown-portal {
+      position: fixed;
+      z-index: 100020;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      border-radius: 14px;
+      border-width: 1px;
+      border-style: solid;
+    }
   </style>
 </head>
 
@@ -1124,7 +1574,7 @@
     function initializeApp() {
       // Now we can safely use React, ReactDOM, and htm
       const html = htm.bind(React.createElement);
-      const { useState, useReducer, useEffect, useRef, useMemo } = React;
+      const { useState, useReducer, useEffect, useRef, useMemo, useCallback } = React;
       const { createPortal } = ReactDOM;
       const SESSION_UTILS = window.nRphSessionSwitcher || {};
       const SessionSwitcher = SESSION_UTILS.SessionSwitcher || (() => null);
@@ -1160,6 +1610,15 @@
       const IconLock = ({ size = 14 }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg>`;
       const IconCopy = ({ size = 18, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><rect width="14" height="14" x="8" y="8" rx="2" ry="2" /><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></svg>`;
       const IconClock = ({ size = 16, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" /></svg>`;
+      const IconCalendar = ({ size = 18, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><rect width="18" height="18" x="3" y="4" rx="2" ry="2" /><line x1="16" x2="16" y1="2" y2="6" /><line x1="8" x2="8" y1="2" y2="6" /><line x1="3" x2="21" y1="10" y2="10" /></svg>`;
+      const IconClassroom = ({ size = 18, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><path d="M22 10v6M2 10l10-5 10 5-10 5z" /><path d="M6 12v5c3 3 9 3 12 0v-5" /></svg>`;
+      const IconRefresh = ({ size = 16, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" /><path d="M21 3v5h-5" /><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" /><path d="M8 16H3v5" /></svg>`;
+      const IconExternalLink = ({ size = 15, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><path d="M15 3h6v6" /><path d="M10 14 21 3" /><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /></svg>`;
+      const IconSplit = ({ size = 14, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><path d="M16 3h5v5" /><path d="M8 3H3v5" /><path d="M12 22v-8.3a4 4 0 0 0-1.172-2.872L3 3" /><path d="m15 9 6-6" /></svg>`;
+      const IconMerge = ({ size = 14, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><path d="m8 6 4-4 4 4" /><path d="M12 2v10.3a4 4 0 0 1-1.172 2.872L4 22" /><path d="m20 22-5-5" /></svg>`;
+      const IconBell = ({ size = 15, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" /></svg>`;
+      const IconUserPlus = ({ size = 15, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><line x1="19" x2="19" y1="8" y2="14" /><line x1="22" x2="16" y1="11" y2="11" /></svg>`;
+      const IconSearch = ({ size = 14, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" /></svg>`;
 
       const LoadingScreen = () => html`
       <div className="fixed inset-0 bg-white z-[9999] flex flex-col items-center justify-center animate-fadeIn">
@@ -2160,6 +2619,1607 @@
         );
       }
 
+      function ApiDisabledNoticeBox({ apiName, enableApiUrl, rawError, onRetry }) {
+        return html`
+          <div className="jadual-modal-warn-box p-3.5 rounded-xl bg-amber-50 border border-amber-300 text-xs text-amber-900 space-y-2">
+            <div className="font-extrabold">⚙️ ${apiName || 'Google API'} Belum Diaktifkan di Google Cloud</div>
+            <p className="leading-relaxed text-[11.5px]">
+              Sila aktifkan <strong>${apiName || 'API berkenaan'}</strong> pada projek Google Cloud aplikasi ini (hanya sekali oleh pemilik skrip), tunggu 1–2 minit, kemudian cuba semula.
+            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              ${enableApiUrl && html`
+                <a
+                  href=${enableApiUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold text-[11px] inline-flex items-center gap-1"
+                >
+                  <span>Aktifkan di Google Cloud</span>
+                  <${IconExternalLink} size=${12} />
+                </a>
+              `}
+              ${onRetry && html`
+                <button
+                  type="button"
+                  onClick=${onRetry}
+                  className="px-3 py-1.5 rounded-lg bg-white hover:bg-amber-100 text-amber-900 border border-amber-300 font-bold text-[11px]"
+                >
+                  Cuba Semula
+                </button>
+              `}
+            </div>
+            ${rawError && html`
+              <details className="text-[10.5px] opacity-85 pt-1">
+                <summary className="cursor-pointer font-semibold">Butiran Ralat Teknikal</summary>
+                <pre className="mt-1 p-2 rounded bg-black/5 overflow-x-auto whitespace-pre-wrap break-all font-mono">${rawError}</pre>
+              </details>
+            `}
+          </div>
+        `;
+      }
+
+      function OAuthDelimaNoticeBox({ rawError = '' }) {
+        return html`
+          <div className="jadual-modal-err-box p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800 space-y-2">
+            <div className="jadual-modal-err-title font-extrabold text-rose-900">Kebenaran OAuth DELIMa Diperlukan</div>
+            <p className="leading-relaxed">
+              Akaun DELIMa anda belum memberikan kebenaran akses penuh untuk fitur baharu ini. Sila lakukan tetapan semula ringkas:
+            </p>
+            <ol className="list-decimal list-inside space-y-1 text-[11px]">
+              <li>Buka <a href="https://myaccount.google.com/linkedapps" target="_blank" rel="noopener noreferrer" className="underline font-bold text-blue-700">myaccount.google.com/linkedapps</a> (pastikan profil DELIMa).</li>
+              <li>Cari <strong>nizom RPH</strong> → klik <strong>Delete all</strong> → <strong>Confirm</strong>.</li>
+              <li>Muat semula nizom RPH dan tandakan <strong>"Select all"</strong> apabila diminta kebenaran.</li>
+            </ol>
+            ${rawError && html`
+              <details className="text-[10.5px] opacity-85 pt-1">
+                <summary className="cursor-pointer font-semibold">Butiran Ralat Teknikal</summary>
+                <pre className="mt-1 p-2 rounded bg-black/5 overflow-x-auto whitespace-pre-wrap break-all font-mono">${rawError}</pre>
+              </details>
+            `}
+          </div>
+        `;
+      }
+
+      function GoogleCalendarModal({
+        isOpen,
+        onClose,
+        activeSesi,
+        isArchived,
+        calendarStatus,
+        dayGroups,
+        onStatusUpdated,
+      }) {
+        const [busyAction, setBusyAction] = useState('');
+        const [lastActionResult, setLastActionResult] = useState(null);
+
+        useEffect(() => {
+          if (isOpen) {
+            setLastActionResult(null);
+          }
+        }, [isOpen]);
+
+        const missingWaktuDays = useMemo(() => {
+          if (!Array.isArray(dayGroups)) return [];
+          const list = [];
+          dayGroups.forEach((g) => {
+            if (!g || !g.dayName) return;
+            const hasValidEntry = Array.isArray(g.entries) && g.entries.some((e) => e && e.subject && e.class && e.timeSlot && e.timeSlot.length > 0);
+            if (hasValidEntry && !String(g.idSetWaktu || '').trim()) {
+              list.push(g.dayName);
+            }
+          });
+          return list;
+        }, [dayGroups]);
+
+        if (!isOpen) return null;
+
+        const st = calendarStatus || {};
+        const isSubscribed = !!st.subscribed;
+        const hasApiDisabled = !!(st.apiDisabled || (lastActionResult && lastActionResult.apiDisabled));
+        const activeEnableApiUrl = (lastActionResult && lastActionResult.enableApiUrl) || st.enableApiUrl || '';
+        const hasScopeMissing = !hasApiDisabled && !!(st.scopeMissing || (lastActionResult && lastActionResult.scopeMissing));
+        const activeRawError = (lastActionResult && lastActionResult.rawError) || st.rawError || '';
+
+        const handleSubscribe = () => {
+          if (isArchived) return;
+          if (!window.google || !window.google.script) return;
+          setBusyAction('subscribe');
+          google.script.run
+            .withSuccessHandler((res) => {
+              setBusyAction('');
+              setLastActionResult(res);
+              if (res && res.success) {
+                if (onStatusUpdated) onStatusUpdated(res);
+                fireOverlaySafeSwal({
+                  icon: 'success',
+                  title: 'Langganan Aktif',
+                  text: res.message || 'Kalendar PdP berjaya dilanggan bersama peringatan 10 minit.',
+                  confirmButtonColor: '#059669',
+                });
+              } else if (res && !res.scopeMissing && !res.apiDisabled) {
+                fireOverlaySafeSwal({
+                  icon: 'error',
+                  title: 'Gagal Melanggan Kalendar',
+                  text: (res && res.message) || 'Tidak dapat melanggan Google Calendar.',
+                });
+              }
+            })
+            .withFailureHandler((err) => {
+              setBusyAction('');
+              fireOverlaySafeSwal({
+                icon: 'error',
+                title: 'Ralat Pelayan',
+                text: (err && err.message) || 'Gagal menghubungi pelayan.',
+              });
+            })
+            .apiSubscribeTeacherCalendar(activeSesi);
+        };
+
+        const handleSyncNow = () => {
+          if (isArchived) return;
+          if (!window.google || !window.google.script) return;
+          setBusyAction('sync');
+          google.script.run
+            .withSuccessHandler((res) => {
+              setBusyAction('');
+              setLastActionResult(res);
+              if (res && res.success) {
+                if (onStatusUpdated) onStatusUpdated({ syncStats: res.syncStats, lastSyncAt: new Date().toISOString() });
+                Swal.fire({
+                  toast: true,
+                  position: 'top-end',
+                  icon: 'success',
+                  title: res.message || 'Kalendar PdP dikemaskini.',
+                  showConfirmButton: false,
+                  timer: 3500,
+                });
+              } else {
+                fireOverlaySafeSwal({
+                  icon: 'error',
+                  title: 'Gagal Menyegerak',
+                  text: (res && res.message) || 'Gagal menyegerakkan kalendar.',
+                });
+              }
+            })
+            .withFailureHandler((err) => {
+              setBusyAction('');
+              fireOverlaySafeSwal({
+                icon: 'error',
+                title: 'Ralat Pelayan',
+                text: (err && err.message) || 'Gagal menyegerakkan kalendar.',
+              });
+            })
+            .apiSyncMyCalendarNow(activeSesi);
+        };
+
+        const handleUnsubscribe = async () => {
+          const confirmRes = await fireOverlaySafeSwal({
+            icon: 'warning',
+            title: 'Nyahlanggan Google Calendar?',
+            text: `Kalendar PdP nizom RPH ${activeSesi} akan dikeluarkan daripada senarai Google Calendar anda. Jadual dan RPH dalam nizom RPH tidak akan dipadam.`,
+            showCancelButton: true,
+            confirmButtonText: 'Ya, Nyahlanggan',
+            cancelButtonText: 'Batal',
+            confirmButtonColor: '#dc2626',
+          });
+          if (!confirmRes || !confirmRes.isConfirmed) return;
+
+          setBusyAction('unsubscribe');
+          google.script.run
+            .withSuccessHandler((res) => {
+              setBusyAction('');
+              setLastActionResult(res);
+              if (res && res.success) {
+                if (onStatusUpdated) onStatusUpdated({ subscribed: false, hasReminder10m: false });
+                Swal.fire({
+                  toast: true,
+                  position: 'top-end',
+                  icon: 'info',
+                  title: res.message || 'Kalendar dinyahlanggan.',
+                  showConfirmButton: false,
+                  timer: 3000,
+                });
+              } else {
+                fireOverlaySafeSwal({
+                  icon: 'error',
+                  title: 'Gagal Nyahlanggan',
+                  text: (res && res.message) || 'Operasi gagal.',
+                });
+              }
+            })
+            .withFailureHandler((err) => {
+              setBusyAction('');
+              fireOverlaySafeSwal({
+                icon: 'error',
+                title: 'Ralat Pelayan',
+                text: (err && err.message) || 'Operasi gagal.',
+              });
+            })
+            .apiUnsubscribeTeacherCalendar(activeSesi);
+        };
+
+        const handleCopyLink = () => {
+          if (!st.subscribeUrl) return;
+          try {
+            navigator.clipboard.writeText(st.subscribeUrl);
+            Swal.fire({
+              toast: true,
+              position: 'top-end',
+              icon: 'success',
+              title: 'Pautan langganan Google Calendar disalin.',
+              showConfirmButton: false,
+              timer: 2000,
+            });
+          } catch (e) {}
+        };
+
+        const modalBody = html`
+          <div className="fixed inset-0 z-[99990] flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-fadeIn">
+            <div className="jadual-integ-modal-panel bg-white border border-slate-200 rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden animate-scaleIn">
+              <div className="jadual-integ-modal-hdr px-5 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="jadual-integ-icon-cal is-subscribed p-2 rounded-xl bg-emerald-100 text-emerald-700 shrink-0">
+                    <${IconCalendar} size=${20} />
+                  </div>
+                  <div className="min-w-0">
+                    <h3 className="jadual-modal-title text-base font-extrabold text-slate-900 truncate">Langganan Google Calendar PdP</h3>
+                    <p className="jadual-modal-sub text-[11px] text-slate-500">Sesi ${activeSesi} • Tetingkap 2 Minggu Automatik</p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick=${onClose}
+                  disabled=${!!busyAction}
+                  className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-200/60 transition-colors"
+                >
+                  <${IconX} size=${18} />
+                </button>
+              </div>
+
+              <div className="p-5 overflow-y-auto space-y-4 text-xs sm:text-sm">
+                ${hasApiDisabled && html`
+                  <${ApiDisabledNoticeBox}
+                    apiName="Google Calendar API"
+                    enableApiUrl=${activeEnableApiUrl}
+                    rawError=${activeRawError}
+                    onRetry=${handleSubscribe}
+                  />
+                `}
+                ${hasScopeMissing && html`<${OAuthDelimaNoticeBox} rawError=${activeRawError} />`}
+                ${lastActionResult && lastActionResult.success === false && !hasApiDisabled && !hasScopeMissing && html`
+                  <div className="jadual-modal-err-box p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800 space-y-1">
+                    <div className="jadual-modal-err-title font-bold">Ralat Pelaksanaan</div>
+                    <p className="text-[11.5px]">${lastActionResult.message || activeRawError || 'Operasi gagal.'}</p>
+                  </div>
+                `}
+
+                <div className="jadual-integ-modal-box p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-3">
+                  <div>
+                    <div className="jadual-modal-sub text-[11px] font-bold uppercase tracking-wider text-slate-500">Status Langganan</div>
+                    <div className="font-extrabold text-sm mt-0.5 flex items-center gap-2">
+                      ${isSubscribed ? html`
+                        <span className="inline-flex items-center gap-1 text-emerald-700 jadual-gc-badge-done px-2 py-0.5 rounded-full text-xs">
+                          <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
+                          Aktif Dilanggan
+                        </span>
+                      ` : html`
+                        <span className="jadual-modal-sub inline-flex items-center gap-1 text-slate-600">
+                          <span className="w-2 h-2 rounded-full bg-slate-400"></span>
+                          Belum Dilanggan
+                        </span>
+                      `}
+                    </div>
+                  </div>
+                  ${isSubscribed && html`
+                    <span className="jadual-gc-badge-done inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200 shrink-0">
+                      <${IconBell} size=${13} />
+                      <span>Peringatan ${st.reminderMinutes || 10}m</span>
+                    </span>
+                  `}
+                </div>
+
+                ${missingWaktuDays.length > 0 && html`
+                  <div className="jadual-modal-warn-box p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 space-y-1">
+                    <div className="font-bold flex items-center gap-1.5">
+                      <span>⚠️</span>
+                      <span>Set Waktu PdP belum dipilih bagi: ${missingWaktuDays.join(', ')}</span>
+                    </div>
+                    <p className="text-[11px] leading-relaxed text-amber-800">
+                      Slot hari berkenaan akan dijana sebagai <strong>Acara Sepanjang Hari (All-Day)</strong> tanpa penggera 10 minit. Pilih Set Waktu PdP pada kad hari jadual jika anda mahukan peringatan tepat masa kelas bermula.
+                    </p>
+                  </div>
+                `}
+
+                <div className="jadual-modal-info-box p-3.5 rounded-xl bg-blue-50/70 border border-blue-200/80 text-xs space-y-1.5">
+                  <div className="jadual-modal-info-title font-bold text-blue-900">Bagaimana Kalendar Khusus Ini Berfungsi:</div>
+                  <ul className="list-disc list-inside space-y-1 text-[11.5px] text-slate-700 leading-relaxed">
+                    <li>Menjana acara PdP mengikut jadual aktif anda bagi <strong>Minggu Semasa & Minggu Hadapan</strong> (mematuhi cuti & hari ganti).</li>
+                    <li>Slot yang ada <strong>Waktu PdP</strong> menetapkan peringatan automatik tepat <strong>10 minit sebelum kelas bermula</strong>.</li>
+                    <li>Jika RPH bagi slot tersebut telah ditulis, butiran RPH disertakan terus dalam maklumat acara dan dikemas kini secara berkala setiap minggu serta semakan harian.</li>
+                  </ul>
+                </div>
+
+                ${isSubscribed && st.lastSyncAt && html`
+                  <div className="jadual-modal-sub text-[11px] text-slate-500 flex items-center justify-between px-1">
+                    <span>Kemaskini terakhir:</span>
+                    <span className="font-semibold">${new Date(st.lastSyncAt).toLocaleString('ms-MY')}</span>
+                  </div>
+                `}
+
+                ${lastActionResult && lastActionResult.syncStats && html`
+                  <div className="jadual-modal-success-box p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900">
+                    <div className="font-bold mb-1">Hasil Penyegerakan Terkini:</div>
+                    <div className="grid grid-cols-4 gap-2 text-center text-[11px]">
+                      <div className="jadual-integ-modal-box bg-white/80 rounded-lg p-1.5"><strong>+${lastActionResult.syncStats.created || 0}</strong><br/>Baharu</div>
+                      <div className="jadual-integ-modal-box bg-white/80 rounded-lg p-1.5"><strong>~${lastActionResult.syncStats.updated || 0}</strong><br/>Kemas Kini</div>
+                      <div className="jadual-integ-modal-box bg-white/80 rounded-lg p-1.5"><strong>-${lastActionResult.syncStats.deleted || 0}</strong><br/>Dipadam</div>
+                      <div className="jadual-integ-modal-box bg-white/80 rounded-lg p-1.5"><strong>${lastActionResult.syncStats.unchanged || 0}</strong><br/>Kekal</div>
+                    </div>
+                  </div>
+                `}
+
+                ${isSubscribed && html`
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                    <button
+                      type="button"
+                      onClick=${handleSyncNow}
+                      disabled=${!!busyAction || isArchived}
+                      className="jadual-btn-cal-sync py-2.5 px-3 rounded-xl font-bold text-xs bg-blue-600 hover:bg-blue-700 text-white flex items-center justify-center gap-1.5 shadow-sm disabled:opacity-50"
+                    >
+                      <${IconRefresh} size=${15} className=${busyAction === 'sync' ? 'animate-spin' : ''} />
+                      <span>${busyAction === 'sync' ? 'Menyegerakkan...' : 'Segerak Sekarang'}</span>
+                    </button>
+                    <a
+                      href=${st.openCalendarUrl || 'https://calendar.google.com/calendar/u/0/r'}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="jadual-btn-cal-open py-2.5 px-3 rounded-xl font-bold text-xs bg-emerald-600 hover:bg-emerald-700 text-white flex items-center justify-center gap-1.5 shadow-sm text-center"
+                    >
+                      <${IconExternalLink} size=${15} />
+                      <span>Buka Google Calendar</span>
+                    </a>
+                    ${st.subscribeUrl && html`
+                      <button
+                        type="button"
+                        onClick=${handleCopyLink}
+                        className="jadual-btn-cal-copy py-2 px-3 rounded-xl font-bold text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 flex items-center justify-center gap-1.5"
+                      >
+                        <${IconCopy} size=${14} />
+                        <span>Salin Pautan Langganan</span>
+                      </button>
+                    `}
+                    <button
+                      type="button"
+                      onClick=${handleUnsubscribe}
+                      disabled=${!!busyAction}
+                      className="jadual-btn-cal-unsub py-2 px-3 rounded-xl font-bold text-xs bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 flex items-center justify-center gap-1.5 disabled:opacity-50"
+                    >
+                      <${IconTrash} size=${14} />
+                      <span>${busyAction === 'unsubscribe' ? 'Memproses...' : 'Nyahlanggan'}</span>
+                    </button>
+                  </div>
+                `}
+              </div>
+
+              <div className="jadual-integ-modal-footer px-5 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2">
+                ${!isSubscribed && !isArchived && html`
+                  <button
+                    type="button"
+                    onClick=${handleSubscribe}
+                    disabled=${!!busyAction}
+                    className="jadual-btn-cal-subscribe flex-1 sm:flex-none px-5 py-2.5 rounded-xl font-bold text-xs sm:text-sm bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm flex items-center justify-center gap-2 disabled:opacity-50"
+                  >
+                    ${busyAction === 'subscribe' ? html`
+                      <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                      <span>Menyediakan Kalendar...</span>
+                    ` : html`
+                      <${IconCalendar} size=${16} />
+                      <span>Langgan Google Calendar (1-Klik)</span>
+                    `}
+                  </button>
+                `}
+                <button
+                  type="button"
+                  onClick=${onClose}
+                  disabled=${!!busyAction}
+                  className="jadual-btn-modal-close px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm bg-slate-200 hover:bg-slate-300 text-slate-700 transition-colors"
+                >
+                  Tutup
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+
+        return createPortal(modalBody, document.body);
+      }
+
+      function CoTeacherPicker({
+        teachers = [],
+        value = '',
+        onChange,
+        disabled = false,
+        alreadyInvitedEmails = [],
+        placeholder = 'Cari nama guru dalam sesi...',
+        compact = false,
+      }) {
+        const [open, setOpen] = useState(false);
+        const [query, setQuery] = useState('');
+        const [portalPos, setPortalPos] = useState(null);
+        const boxRef = useRef(null);
+        const inputRef = useRef(null);
+        const portalRef = useRef(null);
+
+        const parseEmails = useCallback((raw) => {
+          const seen = {};
+          const list = [];
+          String(raw || '')
+            .split(/[,;\n]+/)
+            .forEach((part) => {
+              const em = String(part || '').trim().toLowerCase();
+              if (em && !seen[em]) {
+                seen[em] = true;
+                list.push(em);
+              }
+            });
+          return list;
+        }, []);
+
+        const selectedEmails = useMemo(() => parseEmails(value), [value, parseEmails]);
+
+        const alreadyInvitedSet = useMemo(() => {
+          const set = {};
+          (alreadyInvitedEmails || []).forEach((em) => {
+            const clean = String(em || '').trim().toLowerCase();
+            if (clean) set[clean] = true;
+          });
+          return set;
+        }, [alreadyInvitedEmails]);
+
+        const teacherByEmail = useMemo(() => {
+          const map = {};
+          (teachers || []).forEach((t) => {
+            if (!t || !t.email) return;
+            const em = String(t.email).trim().toLowerCase();
+            map[em] = t;
+          });
+          return map;
+        }, [teachers]);
+
+        const getInitials = (text) => {
+          const clean = String(text || '').trim();
+          if (!clean) return 'GR';
+          const base = clean.includes('@') ? clean.split('@')[0] : clean;
+          const words = base.replace(/[^A-Za-z0-9\s]/g, ' ').trim().split(/\s+/).filter(Boolean);
+          if (words.length >= 2) {
+            return (words[0][0] + words[1][0]).toUpperCase();
+          }
+          return base.slice(0, 2).toUpperCase();
+        };
+
+        const emitChange = (nextList) => {
+          if (onChange) {
+            onChange(nextList.join(', '));
+          }
+        };
+
+        const toggleEmail = (emRaw) => {
+          if (disabled) return;
+          const em = String(emRaw || '').trim().toLowerCase();
+          if (!em || alreadyInvitedSet[em]) return;
+          const exists = selectedEmails.includes(em);
+          const nextList = exists
+            ? selectedEmails.filter((x) => x !== em)
+            : [...selectedEmails, em];
+          emitChange(nextList);
+        };
+
+        const addEmailIfValid = (rawCandidate) => {
+          const clean = String(rawCandidate || '').trim().toLowerCase().replace(/[,;]+$/g, '');
+          if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean)) return false;
+          if (alreadyInvitedSet[clean]) {
+            setQuery('');
+            return false;
+          }
+          if (!selectedEmails.includes(clean)) {
+            emitChange([...selectedEmails, clean]);
+          }
+          setQuery('');
+          return true;
+        };
+
+        const filteredTeachers = useMemo(() => {
+          const q = query.trim().toLowerCase();
+          if (!q) return teachers || [];
+          return (teachers || []).filter((t) => {
+            const hay = `${t.nama || ''} ${t.email || ''} ${t.jawatan || ''} ${t.panggilan || ''}`.toLowerCase();
+            return hay.includes(q);
+          });
+        }, [teachers, query]);
+
+        const trimmedQuery = query.trim().toLowerCase();
+        const isManualValidEmail =
+          /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedQuery) &&
+          !teacherByEmail[trimmedQuery] &&
+          !alreadyInvitedSet[trimmedQuery] &&
+          !selectedEmails.includes(trimmedQuery);
+
+        const updatePosition = useCallback(() => {
+          if (!boxRef.current) return;
+          const rect = boxRef.current.getBoundingClientRect();
+          const vw = window.innerWidth || 1024;
+          const vh = window.innerHeight || 768;
+          const width = Math.min(Math.max(rect.width, 280), vw - 24);
+          const left = Math.max(12, Math.min(rect.left, vw - width - 12));
+          const spaceBelow = vh - rect.bottom - 12;
+          const spaceAbove = rect.top - 12;
+          const openUp = spaceBelow < 230 && spaceAbove > spaceBelow;
+          const maxListH = Math.max(140, Math.min(240, (openUp ? spaceAbove : spaceBelow) - 48));
+
+          setPortalPos({
+            left,
+            width,
+            openUp,
+            top: openUp ? 'auto' : Math.min(vh - 16, rect.bottom + 6),
+            bottom: openUp ? Math.max(16, vh - rect.top + 6) : 'auto',
+            maxListH,
+          });
+        }, []);
+
+        useEffect(() => {
+          if (!open) return;
+          updatePosition();
+
+          const handleOutside = (e) => {
+            const inBox = boxRef.current && boxRef.current.contains(e.target);
+            const inPortal = portalRef.current && portalRef.current.contains(e.target);
+            if (!inBox && !inPortal) {
+              setOpen(false);
+            }
+          };
+          const handleKey = (e) => {
+            if (e.key === 'Escape') {
+              setOpen(false);
+            }
+          };
+          const handleReposition = () => updatePosition();
+
+          document.addEventListener('mousedown', handleOutside);
+          document.addEventListener('keydown', handleKey);
+          window.addEventListener('scroll', handleReposition, true);
+          window.addEventListener('resize', handleReposition);
+          return () => {
+            document.removeEventListener('mousedown', handleOutside);
+            document.removeEventListener('keydown', handleKey);
+            window.removeEventListener('scroll', handleReposition, true);
+            window.removeEventListener('resize', handleReposition);
+          };
+        }, [open, updatePosition, selectedEmails.length]);
+
+        const handleInputKeyDown = (e) => {
+          if (disabled) return;
+          if (e.key === 'Enter' || e.key === ',') {
+            if (addEmailIfValid(query)) {
+              e.preventDefault();
+            } else if (e.key === 'Enter') {
+              e.preventDefault();
+              if (filteredTeachers.length === 1 && !alreadyInvitedSet[String(filteredTeachers[0].email || '').toLowerCase()]) {
+                toggleEmail(filteredTeachers[0].email);
+                setQuery('');
+              }
+            }
+          } else if (e.key === 'Backspace' && !query && selectedEmails.length > 0) {
+            emitChange(selectedEmails.slice(0, -1));
+          }
+        };
+
+        return html`
+          <div className="relative w-full">
+            <div
+              ref=${boxRef}
+              onClick=${() => {
+                if (disabled) return;
+                setOpen(true);
+                if (inputRef.current) inputRef.current.focus();
+              }}
+              className=${`jadual-gc-picker-box flex flex-wrap items-center gap-1.5 w-full rounded-xl border border-slate-300 bg-white px-2.5 ${
+                compact ? 'is-compact py-1' : 'py-1.5'
+              } ${open ? 'is-open ring-2 ring-indigo-500/30 border-indigo-400' : ''} ${
+                disabled ? 'opacity-60 cursor-not-allowed' : 'cursor-text'
+              }`}
+            >
+              ${selectedEmails.map((em) => {
+                const info = teacherByEmail[em];
+                const label = (info && info.nama) || em;
+                return html`
+                  <span
+                    key=${em}
+                    title=${em}
+                    className="jadual-gc-chip inline-flex items-center gap-1 pl-1 pr-1.5 py-0.5 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-800 text-[11px] font-bold max-w-full"
+                  >
+                    <span className="jadual-gc-chip-init w-4 h-4 rounded-md bg-indigo-600 text-white text-[9px] font-extrabold inline-flex items-center justify-center shrink-0">
+                      ${getInitials(label)}
+                    </span>
+                    <span className="truncate max-w-[160px] sm:max-w-[200px]">${label}</span>
+                    ${!disabled && html`
+                      <button
+                        type="button"
+                        onClick=${(e) => {
+                          e.stopPropagation();
+                          toggleEmail(em);
+                        }}
+                        className="jadual-gc-chip-remove ml-0.5 rounded-full p-0.5 hover:bg-indigo-200/70 text-indigo-500 hover:text-indigo-900 transition-colors"
+                        title=${`Buang ${label}`}
+                      >
+                        <${IconX} size=${11} />
+                      </button>
+                    `}
+                  </span>
+                `;
+              })}
+
+              <div className="flex items-center gap-1.5 flex-1 min-w-[150px]">
+                ${selectedEmails.length === 0 && html`
+                  <span className="jadual-gc-picker-search-icon text-slate-400 shrink-0">
+                    <${IconSearch} size=${13} />
+                  </span>
+                `}
+                <input
+                  ref=${inputRef}
+                  type="text"
+                  value=${query}
+                  disabled=${disabled}
+                  onFocus=${() => !disabled && setOpen(true)}
+                  onInput=${(e) => {
+                    setQuery(e.target.value);
+                    if (!open) setOpen(true);
+                  }}
+                  onKeyDown=${handleInputKeyDown}
+                  placeholder=${selectedEmails.length > 0 ? 'Tambah guru lagi...' : placeholder}
+                  className="jadual-gc-picker-input w-full bg-transparent border-0 outline-none focus:ring-0 text-[11.5px] text-slate-800 placeholder:text-slate-400 py-0.5"
+                />
+              </div>
+
+              <button
+                type="button"
+                disabled=${disabled}
+                onClick=${(e) => {
+                  e.stopPropagation();
+                  if (!disabled) setOpen((prev) => !prev);
+                }}
+                className="jadual-gc-picker-chevron p-1 rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-100 shrink-0 transition-transform"
+                title="Papar / tutup senarai guru sesi"
+              >
+                <${IconChevronDown} size=${14} className=${open ? 'rotate-180 transition-transform' : 'transition-transform'} />
+              </button>
+            </div>
+
+            ${open && portalPos && createPortal(
+              html`
+                <div
+                  id="gc-coteacher-dropdown-portal"
+                  ref=${portalRef}
+                  className="jadual-gc-picker-portal bg-white border-slate-200 shadow-2xl animate-fadeIn"
+                  style=${{
+                    left: `${portalPos.left}px`,
+                    width: `${portalPos.width}px`,
+                    top: portalPos.top === 'auto' ? 'auto' : `${portalPos.top}px`,
+                    bottom: portalPos.bottom === 'auto' ? 'auto' : `${portalPos.bottom}px`,
+                    zIndex: 100020,
+                  }}
+                >
+                  <div className="jadual-gc-picker-hdr px-3 py-2 border-b border-slate-100 bg-slate-50 flex items-center justify-between gap-2 text-[10.5px]">
+                    <span className="jadual-gc-picker-hdr-title font-extrabold uppercase tracking-wider text-indigo-700">
+                      Senarai Guru Sesi • ${(teachers || []).length} guru
+                    </span>
+                    <div className="flex items-center gap-2">
+                      ${selectedEmails.length > 0 && !disabled && html`
+                        <button
+                          type="button"
+                          onClick=${() => emitChange([])}
+                          className="jadual-gc-picker-clear font-bold text-rose-600 hover:underline"
+                        >
+                          Kosongkan (${selectedEmails.length})
+                        </button>
+                      `}
+                      <button
+                        type="button"
+                        onClick=${() => setOpen(false)}
+                        className="jadual-gc-picker-close text-slate-400 hover:text-slate-700"
+                        title="Tutup"
+                      >
+                        <${IconX} size=${13} />
+                      </button>
+                    </div>
+                  </div>
+
+                  <div
+                    className="overflow-y-auto p-1.5 space-y-1 custom-scrollbar"
+                    style=${{ maxHeight: `${portalPos.maxListH}px` }}
+                  >
+                    ${filteredTeachers.map((t) => {
+                      const em = String(t.email || '').trim().toLowerCase();
+                      const isInvited = !!alreadyInvitedSet[em];
+                      const isSelected = selectedEmails.includes(em);
+                      return html`
+                        <button
+                          key=${em}
+                          type="button"
+                          disabled=${disabled || isInvited}
+                          onClick=${() => toggleEmail(em)}
+                          className=${`jadual-gc-picker-opt w-full text-left px-2.5 py-2 rounded-lg flex items-center justify-between gap-2.5 transition-colors ${
+                            isInvited
+                              ? 'is-invited opacity-60 cursor-not-allowed'
+                              : isSelected
+                                ? 'is-selected bg-indigo-50 text-indigo-900'
+                                : 'hover:bg-slate-50 text-slate-800'
+                          }`}
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                            <span className=${`jadual-gc-avatar w-7 h-7 rounded-full text-[10px] font-extrabold inline-flex items-center justify-center shrink-0 ${
+                              isSelected ? 'is-selected bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700'
+                            }`}>
+                              ${getInitials(t.nama || em)}
+                            </span>
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center gap-1.5 min-w-0">
+                                <span className="jadual-gc-picker-name font-bold text-xs truncate">
+                                  ${t.nama || em}
+                                </span>
+                                ${t.jawatan && html`
+                                  <span className="jadual-gc-picker-role px-1.5 py-0.5 rounded text-[9px] font-bold bg-slate-100 text-slate-600 truncate max-w-[110px] shrink-0">
+                                    ${t.jawatan}
+                                  </span>
+                                `}
+                              </div>
+                              <div className="jadual-gc-picker-email text-[10.5px] text-slate-500 truncate">
+                                ${em}
+                              </div>
+                            </div>
+                          </div>
+
+                          ${isInvited ? html`
+                            <span className="jadual-gc-invited-badge px-2 py-0.5 rounded-full text-[9.5px] font-extrabold bg-emerald-100 text-emerald-800 shrink-0">
+                              Sudah dijemput
+                            </span>
+                          ` : isSelected ? html`
+                            <span className="jadual-gc-picker-check text-indigo-600 shrink-0">
+                              <${IconCheck} size=${14} />
+                            </span>
+                          ` : null}
+                        </button>
+                      `;
+                    })}
+
+                    ${isManualValidEmail && html`
+                      <button
+                        type="button"
+                        onClick=${() => addEmailIfValid(trimmedQuery)}
+                        className="jadual-gc-picker-opt is-manual w-full text-left px-2.5 py-2 rounded-lg border border-dashed border-indigo-300 bg-indigo-50/70 hover:bg-indigo-100/70 text-indigo-800 text-xs font-bold flex items-center gap-2"
+                      >
+                        <${IconUserPlus} size=${14} />
+                        <span className="truncate">Tambah emel manual: ${trimmedQuery}</span>
+                      </button>
+                    `}
+
+                    ${filteredTeachers.length === 0 && !isManualValidEmail && html`
+                      <div className="jadual-gc-picker-empty px-3 py-4 text-center text-[11px] text-slate-500">
+                        ${trimmedQuery
+                          ? `Tiada nama guru sepadan dengan "${query.trim()}". Taip emel penuh untuk jemputan manual.`
+                          : 'Tiada senarai guru sesi ditemui. Taip emel guru (cth. g-12345@moe-dl.edu.my) untuk menambah.'}
+                      </div>
+                    `}
+                  </div>
+                </div>
+              `,
+              document.body
+            )}
+          </div>
+        `;
+      }
+
+      function GoogleClassroomModal({
+        isOpen,
+        onClose,
+        activeSesi,
+        isArchived,
+        scheduleName,
+        isExistingSchedule,
+        onSummaryUpdated,
+      }) {
+        const [loading, setLoading] = useState(false);
+        const [generating, setGenerating] = useState(false);
+        const [previewData, setPreviewData] = useState(null);
+        const [rows, setRows] = useState([]);
+        const [generationReport, setGenerationReport] = useState(null);
+        const [inviteRowKey, setInviteRowKey] = useState('');
+        const [inviteEmailsInput, setInviteEmailsInput] = useState('');
+        // Jemputan co-teacher di latar belakang: { [rowKey]: [emel, ...] }
+        const [pendingInvites, setPendingInvites] = useState({});
+
+        const buildInteractiveRows = (items) => {
+          const out = [];
+          (items || []).forEach((item) => {
+            out.push({
+              rowKey: item.kunci_unik,
+              parentKey: item.kunci_unik,
+              mata_pelajaran: item.mata_pelajaran,
+              kelas: item.kelas,
+              splitClasses: item.splitClasses || [item.kelas],
+              isCombinedClass: !!item.isCombinedClass,
+              isSplitChild: false,
+              isFirstSplitChild: false,
+              slotCount: item.slotCount || 0,
+              alreadyCreated: !!item.alreadyCreated,
+              existingRecord: item.existingRecord || null,
+              splitExistingMap: item.splitExistingMap || {},
+              selected: !item.alreadyCreated,
+              coTeachersInput: '',
+            });
+          });
+          return out;
+        };
+
+        // opts.silent === true: muat semula di latar belakang tanpa spinner, tanpa reset pilihan pengguna
+        const loadPreview = useCallback((opts) => {
+          if (!window.google || !window.google.script) return;
+          const silent = !!(opts && opts.silent === true);
+          if (!silent) {
+            setLoading(true);
+            setGenerationReport(null);
+          }
+          google.script.run
+            .withSuccessHandler((res) => {
+              if (!silent) setLoading(false);
+              if (silent && !(res && res.success)) return; // kekalkan paparan semasa jika muat semula senyap gagal
+              setPreviewData(res || {});
+              if (res && res.success) {
+                if (silent) {
+                  setRows((prev) => {
+                    const fresh = buildInteractiveRows(res.items || []);
+                    const freshByKey = {};
+                    const parentByKey = {};
+                    fresh.forEach((r) => { freshByKey[r.rowKey] = r; });
+                    (res.items || []).forEach((it) => { parentByKey[it.kunci_unik] = it; });
+                    const prevByKey = {};
+                    prev.forEach((r) => { prevByKey[r.rowKey] = r; });
+                    return prev.map((r) => {
+                      if (r.isSplitChild) {
+                        const parentItem = parentByKey[r.parentKey];
+                        const rec = parentItem && parentItem.splitExistingMap ? parentItem.splitExistingMap[r.kelas] : null;
+                        return rec && rec.id_kursus_gc
+                          ? { ...r, alreadyCreated: true, existingRecord: rec, selected: false }
+                          : r;
+                      }
+                      const f = freshByKey[r.rowKey];
+                      if (!f) return r;
+                      return {
+                        ...r,
+                        alreadyCreated: f.alreadyCreated,
+                        existingRecord: f.existingRecord,
+                        splitExistingMap: f.splitExistingMap,
+                        slotCount: f.slotCount,
+                        selected: f.alreadyCreated ? false : r.selected,
+                      };
+                    }).concat(fresh.filter((f) => !prevByKey[f.rowKey] && !prev.some((p) => p.parentKey === f.rowKey)));
+                  });
+                } else {
+                  setRows(buildInteractiveRows(res.items || []));
+                }
+                if (onSummaryUpdated && (res.backfilledCount > 0 || (res.summary && res.summary.created > 0))) {
+                  onSummaryUpdated();
+                }
+              } else {
+                setRows([]);
+              }
+            })
+            .withFailureHandler((err) => {
+              if (silent) return;
+              setLoading(false);
+              setPreviewData({
+                success: false,
+                message: (err && err.message) || 'Gagal memuatkan pratinjau Google Classroom.',
+              });
+            })
+            .apiGetClassroomPreview(scheduleName || '', activeSesi);
+        }, [scheduleName, activeSesi]);
+
+        useEffect(() => {
+          if (isOpen) {
+            loadPreview();
+          }
+        }, [isOpen, loadPreview]);
+
+        // Semua hooks WAJIB dipanggil sebelum sebarang return awal (elak React error #310)
+        const sessionTeachers = useMemo(
+          () => (Array.isArray(previewData && previewData.sessionTeachers) ? previewData.sessionTeachers : []),
+          [previewData]
+        );
+
+        const teacherNameMap = useMemo(() => {
+          const map = {};
+          sessionTeachers.forEach((t) => {
+            if (!t || !t.email) return;
+            map[String(t.email).trim().toLowerCase()] = t.nama || t.email;
+          });
+          return map;
+        }, [sessionTeachers]);
+
+        if (!isOpen) return null;
+
+        const handleToggleRow = (rowKey) => {
+          setRows((prev) =>
+            prev.map((r) => (r.rowKey === rowKey && !r.alreadyCreated ? { ...r, selected: !r.selected } : r))
+          );
+        };
+
+        const handleSelectAllPending = (selectFlag) => {
+          setRows((prev) =>
+            prev.map((r) => (!r.alreadyCreated ? { ...r, selected: !!selectFlag } : r))
+          );
+        };
+
+        const handleUpdateCoTeachers = (rowKey, val) => {
+          setRows((prev) =>
+            prev.map((r) => (r.rowKey === rowKey ? { ...r, coTeachersInput: val } : r))
+          );
+        };
+
+        const handleSplitCombinedRow = (parentKey) => {
+          setRows((prev) => {
+            const next = [];
+            prev.forEach((r) => {
+              if (r.parentKey === parentKey && !r.isSplitChild && r.isCombinedClass && !r.alreadyCreated) {
+                r.splitClasses.forEach((singleCls, idx) => {
+                  const existingSplitRec = (r.splitExistingMap && r.splitExistingMap[singleCls]) || null;
+                  const splitDone = !!(existingSplitRec && existingSplitRec.id_kursus_gc);
+                  next.push({
+                    rowKey: `${parentKey}__split__${idx}`,
+                    parentKey: parentKey,
+                    mata_pelajaran: r.mata_pelajaran,
+                    kelas: singleCls,
+                    splitClasses: r.splitClasses,
+                    isCombinedClass: true,
+                    isSplitChild: true,
+                    isFirstSplitChild: idx === 0,
+                    originalCombinedKelas: r.kelas,
+                    originalSplitExistingMap: r.splitExistingMap || {},
+                    slotCount: r.slotCount,
+                    alreadyCreated: splitDone,
+                    existingRecord: existingSplitRec,
+                    selected: !splitDone,
+                    coTeachersInput: r.coTeachersInput || '',
+                  });
+                });
+              } else {
+                next.push(r);
+              }
+            });
+            return next;
+          });
+        };
+
+        const handleMergeSplitRows = (parentKey) => {
+          setRows((prev) => {
+            const next = [];
+            let mergedInserted = false;
+            prev.forEach((r) => {
+              if (r.parentKey === parentKey && r.isSplitChild) {
+                if (!mergedInserted) {
+                  mergedInserted = true;
+                  next.push({
+                    rowKey: parentKey,
+                    parentKey: parentKey,
+                    mata_pelajaran: r.mata_pelajaran,
+                    kelas: r.originalCombinedKelas || r.splitClasses.join(', '),
+                    splitClasses: r.splitClasses,
+                    isCombinedClass: true,
+                    isSplitChild: false,
+                    isFirstSplitChild: false,
+                    slotCount: r.slotCount,
+                    alreadyCreated: false,
+                    existingRecord: null,
+                    splitExistingMap: r.originalSplitExistingMap || {},
+                    selected: true,
+                    coTeachersInput: r.coTeachersInput || '',
+                  });
+                }
+              } else {
+                next.push(r);
+              }
+            });
+            return next;
+          });
+        };
+
+        const pendingSelectedRows = rows.filter((r) => !r.alreadyCreated && r.selected);
+        const pendingTotalCount = rows.filter((r) => !r.alreadyCreated).length;
+        const createdTotalCount = rows.filter((r) => r.alreadyCreated).length;
+        const progressPct = rows.length > 0 ? Math.round((createdTotalCount / rows.length) * 100) : 0;
+
+        const countEmails = (raw) =>
+          String(raw || '')
+            .split(/[,;\n]+/)
+            .map((x) => x.trim().toLowerCase())
+            .filter(Boolean).length;
+
+        const selectedInviteCount = countEmails(inviteEmailsInput);
+
+        const handleGenerate = () => {
+          if (isArchived || pendingSelectedRows.length === 0) return;
+          setGenerating(true);
+          const payload = {
+            sesi: activeSesi,
+            items: pendingSelectedRows.map((r) => ({
+              mata_pelajaran: r.mata_pelajaran,
+              kelas: r.kelas,
+              coTeachers: r.coTeachersInput || '',
+            })),
+          };
+          google.script.run
+            .withSuccessHandler((res) => {
+              setGenerating(false);
+              setGenerationReport(res);
+              if (res && res.success) {
+                if (onSummaryUpdated) onSummaryUpdated();
+                loadPreview();
+                Swal.fire({
+                  toast: true,
+                  position: 'top-end',
+                  icon: res.failedCount > 0 ? 'warning' : 'success',
+                  title: res.message || 'Janaan Google Classroom selesai.',
+                  showConfirmButton: false,
+                  timer: 3500,
+                });
+              } else if (res && !res.scopeMissing && !res.apiDisabled) {
+                fireOverlaySafeSwal({
+                  icon: 'error',
+                  title: 'Gagal Menjana Google Classroom',
+                  text: (res && res.message) || 'Operasi gagal.',
+                });
+              }
+            })
+            .withFailureHandler((err) => {
+              setGenerating(false);
+              fireOverlaySafeSwal({
+                icon: 'error',
+                title: 'Ralat Pelayan',
+                text: (err && err.message) || 'Gagal menghubungi pelayan.',
+              });
+            })
+            .apiGenerateGoogleClassrooms(JSON.stringify(payload), activeSesi);
+        };
+
+        const handleSendInviteToExisting = (row) => {
+          const courseId = row && row.existingRecord && row.existingRecord.id_kursus_gc;
+          const rowKey = row && row.rowKey;
+          const rawInput = inviteEmailsInput;
+          if (!courseId || !rawInput.trim() || !rowKey) return;
+
+          const emailsToInvite = rawInput
+            .split(/[,;\n]+/)
+            .map((x) => x.trim().toLowerCase())
+            .filter(Boolean);
+          if (emailsToInvite.length === 0) return;
+
+          // 1) Tutup laci serta-merta; proses diteruskan di latar belakang
+          setInviteRowKey('');
+          setInviteEmailsInput('');
+          setPendingInvites((prev) => ({
+            ...prev,
+            [rowKey]: Array.from(new Set([...(prev[rowKey] || []), ...emailsToInvite])),
+          }));
+
+          const clearPending = () => {
+            setPendingInvites((prev) => {
+              const next = { ...prev };
+              const remaining = (next[rowKey] || []).filter((em) => !emailsToInvite.includes(em));
+              if (remaining.length > 0) next[rowKey] = remaining;
+              else delete next[rowKey];
+              return next;
+            });
+          };
+
+          google.script.run
+            .withSuccessHandler((res) => {
+              clearPending();
+              if (res && res.success) {
+                // 2) Kemas kini UI serta-merta daripada respons pelayan (tanpa spinner)
+                const added = Array.isArray(res.addedEmails) ? res.addedEmails : [];
+                const merged =
+                  res.coTeachersMerged ||
+                  Array.from(new Set([
+                    ...String((row.existingRecord && row.existingRecord.co_teachers) || '')
+                      .split(/[,;]+/).map((x) => x.trim().toLowerCase()).filter(Boolean),
+                    ...added,
+                  ])).join(', ');
+                if (added.length > 0) {
+                  setRows((prev) =>
+                    prev.map((r) =>
+                      r.rowKey === rowKey && r.existingRecord
+                        ? { ...r, existingRecord: { ...r.existingRecord, co_teachers: merged } }
+                        : r
+                    )
+                  );
+                }
+
+                const failed = Array.isArray(res.failedInvites) ? res.failedInvites : [];
+                Swal.fire({
+                  toast: true,
+                  position: 'top-end',
+                  icon: failed.length > 0 ? 'warning' : 'success',
+                  title: failed.length > 0
+                    ? `${added.length} dijemput, ${failed.length} gagal: ${failed.map((f) => f.email).join(', ')}`
+                    : (res.message || 'Jemputan co-teacher dihantar.'),
+                  showConfirmButton: false,
+                  timer: failed.length > 0 ? 6000 : 3000,
+                });
+
+                // 3) Segerak senyap di latar belakang (tanpa mengganggu modal)
+                loadPreview({ silent: true });
+              } else {
+                fireOverlaySafeSwal({
+                  icon: 'error',
+                  title: 'Jemputan Gagal',
+                  text: (res && res.message) || 'Gagal menghantar jemputan.',
+                });
+              }
+            })
+            .withFailureHandler((err) => {
+              clearPending();
+              fireOverlaySafeSwal({
+                icon: 'error',
+                title: 'Ralat Pelayan',
+                text: (err && err.message) || 'Gagal menghantar jemputan.',
+              });
+            })
+            .apiInviteClassroomCoTeacher(JSON.stringify({ courseId, coTeachers: rawInput }), activeSesi);
+        };
+
+        const copyCode = (code) => {
+          if (!code) return;
+          try {
+            navigator.clipboard.writeText(code);
+            Swal.fire({
+              toast: true,
+              position: 'top-end',
+              icon: 'success',
+              title: `Kod kelas "${code}" disalin.`,
+              showConfirmButton: false,
+              timer: 1800,
+            });
+          } catch (e) {}
+        };
+
+        const modalBody = html`
+          <div className="fixed inset-0 z-[99990] flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 jadual-gc-modal-backdrop animate-fadeIn">
+            <div className="jadual-integ-modal-panel jadual-gc-modal-panel bg-white border border-slate-200 rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden animate-scaleIn">
+              <div className="jadual-gc-modal-accent"></div>
+              <div className="jadual-integ-modal-hdr jadual-gc-modal-hdr px-5 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="jadual-integ-icon-gc jadual-gc-hdr-icon p-2.5 rounded-xl bg-indigo-100 text-indigo-700 shrink-0 shadow-xs">
+                    <${IconClassroom} size=${20} />
+                  </div>
+                  <div className="min-w-0">
+                    <h3 className="jadual-modal-title text-base sm:text-[17px] font-extrabold tracking-tight text-slate-900 truncate">
+                      Janaan Kendiri Google Classroom
+                    </h3>
+                    <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                      <span className="jadual-gc-meta-pill px-2 py-0.5 rounded-md text-[10.5px] font-bold bg-slate-200/70 text-slate-700">
+                        Sesi ${activeSesi}
+                      </span>
+                      <span className="jadual-gc-meta-pill px-2 py-0.5 rounded-md text-[10.5px] font-bold bg-slate-200/70 text-slate-700 truncate max-w-[230px]">
+                        ${scheduleName || 'Jadual Aktif'}
+                      </span>
+                      <span className="jadual-gc-meta-pill is-accent px-2 py-0.5 rounded-md text-[10.5px] font-bold bg-indigo-100 text-indigo-700">
+                        Pemilik Terus Akaun Anda
+                      </span>
+                    </div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick=${onClose}
+                  disabled=${generating}
+                  className="jadual-gc-close-btn p-2 rounded-full text-slate-400 hover:text-slate-600 hover:bg-slate-200/60 transition-colors shrink-0"
+                  title="Tutup"
+                >
+                  <${IconX} size=${18} />
+                </button>
+              </div>
+
+              <div className="p-4 sm:p-5 overflow-y-auto space-y-3.5 text-xs">
+                ${((previewData && previewData.apiDisabled) || (generationReport && generationReport.apiDisabled)) && html`
+                  <${ApiDisabledNoticeBox}
+                    apiName="Google Classroom API"
+                    enableApiUrl=${(generationReport && generationReport.enableApiUrl) || (previewData && previewData.enableApiUrl)}
+                    rawError=${(generationReport && generationReport.rawError) || (previewData && previewData.rawError)}
+                    onRetry=${loadPreview}
+                  />
+                `}
+                ${!((previewData && previewData.apiDisabled) || (generationReport && generationReport.apiDisabled)) && ((previewData && previewData.scopeMissing) || (generationReport && generationReport.scopeMissing)) && html`
+                  <${OAuthDelimaNoticeBox} rawError=${(generationReport && generationReport.rawError) || (previewData && previewData.rawError)} />
+                `}
+
+                ${!isExistingSchedule && !isArchived && html`
+                  <div className="jadual-modal-warn-box p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs">
+                    ⚠️ Jadual ini belum disimpan atau masih dalam draf. Sila klik <strong>Simpan</strong> pada jadual anda terlebih dahulu agar pasangan Mata Pelajaran + Kelas terkini dikesan.
+                  </div>
+                `}
+
+                ${previewData && previewData.apiWarning && !previewData.scopeMissing && !previewData.apiDisabled && html`
+                  <div className="jadual-modal-warn-box p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs">
+                    ${previewData.apiWarning}
+                  </div>
+                `}
+
+                ${generationReport && generationReport.success && html`
+                  <div className="jadual-modal-success-box p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs space-y-1">
+                    <div className="font-bold">${generationReport.message}</div>
+                    ${generationReport.sessionSyncWarning && html`
+                      <div className="text-[11px] text-amber-700">${generationReport.sessionSyncWarning}</div>
+                    `}
+                  </div>
+                `}
+
+                ${loading && html`
+                  <div className="py-10 flex flex-col items-center justify-center gap-2 text-slate-500">
+                    <div className="w-8 h-8 border-4 border-indigo-100 border-t-indigo-600 rounded-full animate-spin"></div>
+                    <span className="font-semibold">Menyemak jadual dan senarai Google Classroom anda...</span>
+                  </div>
+                `}
+
+                ${!loading && rows.length === 0 && html`
+                  <div className="jadual-integ-modal-box p-6 text-center rounded-xl bg-slate-50 border border-slate-200 text-slate-500">
+                    Tiada pasangan Mata Pelajaran + Kelas ditemui dalam jadual yang disimpan bagi sesi ${activeSesi}.
+                  </div>
+                `}
+
+                ${!loading && rows.length > 0 && html`
+                  <${React.Fragment}>
+                    <div className="jadual-gc-kpi-strip p-3 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2.5">
+                      <div className="grid grid-cols-3 gap-2">
+                        <div className="jadual-gc-kpi-card is-total px-3 py-2 rounded-xl border border-slate-200 bg-white">
+                          <div className="jadual-gc-kpi-label text-[10px] font-bold uppercase tracking-wider text-slate-500">Jumlah Kelas</div>
+                          <div className="jadual-gc-kpi-val text-base sm:text-lg font-extrabold text-slate-900 mt-0.5">${rows.length}</div>
+                        </div>
+                        <div className="jadual-gc-kpi-card is-done px-3 py-2 rounded-xl border border-emerald-200 bg-emerald-50/70">
+                          <div className="jadual-gc-kpi-label text-[10px] font-bold uppercase tracking-wider text-emerald-700">Sudah Dijana</div>
+                          <div className="jadual-gc-kpi-val text-base sm:text-lg font-extrabold text-emerald-700 mt-0.5">${createdTotalCount}</div>
+                        </div>
+                        <div className="jadual-gc-kpi-card is-pending px-3 py-2 rounded-xl border border-indigo-200 bg-indigo-50/70">
+                          <div className="jadual-gc-kpi-label text-[10px] font-bold uppercase tracking-wider text-indigo-700">Belum Dijana</div>
+                          <div className="jadual-gc-kpi-val text-base sm:text-lg font-extrabold text-indigo-700 mt-0.5">${pendingTotalCount}</div>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex-1 min-w-[180px] space-y-1">
+                          <div className="flex items-center justify-between text-[10.5px] font-bold">
+                            <span className="jadual-gc-kpi-sub text-slate-500">Kemajuan Penyediaan</span>
+                            <span className="jadual-gc-kpi-pct text-emerald-700">${progressPct}% Lengkap</span>
+                          </div>
+                          <div className="jadual-gc-progress-track bg-slate-200">
+                            <div
+                              className="jadual-gc-progress-fill bg-gradient-to-r from-indigo-500 to-emerald-500"
+                              style=${{ width: `${progressPct}%` }}
+                            ></div>
+                          </div>
+                        </div>
+
+                        ${!isArchived && pendingTotalCount > 0 && html`
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <button
+                              type="button"
+                              onClick=${() => handleSelectAllPending(true)}
+                              className="jadual-btn-gc-select px-2.5 py-1 rounded-lg text-[11px] font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200"
+                            >
+                              Pilih Semua
+                            </button>
+                            <button
+                              type="button"
+                              onClick=${() => handleSelectAllPending(false)}
+                              className="jadual-btn-gc-deselect px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-600 border border-slate-200"
+                            >
+                              Nyahpilih
+                            </button>
+                          </div>
+                        `}
+                      </div>
+                    </div>
+
+                    <div className="space-y-2.5">
+                      ${rows.map((row) => {
+                        const ex = row.existingRecord || {};
+                        const isDone = !!row.alreadyCreated;
+                        const isProvisioned = isDone && ex.status_kursus === 'PROVISIONED';
+                        const partialSplitsDone =
+                          !isDone &&
+                          row.isCombinedClass &&
+                          !row.isSplitChild &&
+                          row.splitExistingMap &&
+                          Object.keys(row.splitExistingMap).length > 0;
+                        const existingCoList = String(ex.co_teachers || '')
+                          .split(/[,;]+/)
+                          .map((x) => x.trim().toLowerCase())
+                          .filter(Boolean);
+                        const pendingCoList = (pendingInvites[row.rowKey] || []).filter((em) => !existingCoList.includes(em));
+
+                        return html`
+                          <div
+                            key=${row.rowKey}
+                            className=${`jadual-integ-modal-box jadual-gc-course-card p-3.5 rounded-xl border transition-all ${
+                              isProvisioned
+                                ? 'jadual-gc-row-done is-provisioned bg-amber-50/40 border-amber-200'
+                                : isDone
+                                  ? 'jadual-gc-row-done is-done bg-emerald-50/40 border-emerald-200'
+                                  : row.selected
+                                    ? 'jadual-gc-row-selected is-selected bg-indigo-50/40 border-indigo-300 shadow-xs'
+                                    : 'bg-white border-slate-200'
+                            } ${row.isSplitChild ? 'ml-3 sm:ml-5 border-l-4 border-l-indigo-400' : ''}`}
+                          >
+                            <div className="flex items-start justify-between gap-2.5">
+                              <label className="flex items-start gap-2.5 min-w-0 flex-1 cursor-pointer">
+                                ${!isDone && !isArchived && html`
+                                  <input
+                                    type="checkbox"
+                                    checked=${!!row.selected}
+                                    onChange=${() => handleToggleRow(row.rowKey)}
+                                    disabled=${generating}
+                                    className="mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                                  />
+                                `}
+                                <div className="min-w-0 flex-1">
+                                  <div className="flex flex-wrap items-center gap-1.5">
+                                    <span className="jadual-gc-item-title font-extrabold text-sm text-slate-900 break-words">
+                                      ${row.mata_pelajaran} — ${row.kelas}
+                                    </span>
+                                    ${row.isCombinedClass && !row.isSplitChild && html`
+                                      <span className="jadual-gc-badge-prov px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
+                                        Kelas Bergabung
+                                      </span>
+                                    `}
+                                    ${row.isSplitChild && html`
+                                      <span className="jadual-gc-stat-pending px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-700">
+                                        Dipecahkan
+                                      </span>
+                                    `}
+                                  </div>
+                                  <div className="jadual-gc-item-sub flex flex-wrap items-center gap-2 text-[11px] text-slate-500 mt-1">
+                                    <span className="jadual-gc-slot-pill px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 font-semibold text-[10.5px]">
+                                      ${row.slotCount || 0} slot / minggu
+                                    </span>
+                                    ${partialSplitsDone && html`
+                                      <span className="text-amber-700 font-semibold">
+                                        (${Object.keys(row.splitExistingMap).length}/${row.splitClasses.length} pecahan kelas sudah wujud — klik Pecah Kelas untuk semak)
+                                      </span>
+                                    `}
+                                  </div>
+                                </div>
+                              </label>
+
+                              <div className="flex items-center gap-1.5 shrink-0">
+                                ${!isDone && !isArchived && row.isCombinedClass && !row.isSplitChild && html`
+                                  <button
+                                    type="button"
+                                    onClick=${() => handleSplitCombinedRow(row.parentKey)}
+                                    disabled=${generating}
+                                    className="jadual-btn-gc-split px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 flex items-center gap-1"
+                                    title="Pecahkan kelas bergabung ini menjadi Google Classroom berasingan bagi setiap kelas"
+                                  >
+                                    <${IconSplit} size=${13} />
+                                    <span>Pecah Kelas</span>
+                                  </button>
+                                `}
+                                ${row.isSplitChild && row.isFirstSplitChild && !isArchived && html`
+                                  <button
+                                    type="button"
+                                    onClick=${() => handleMergeSplitRows(row.parentKey)}
+                                    disabled=${generating}
+                                    className="jadual-btn-gc-deselect px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 flex items-center gap-1"
+                                    title="Gabungkan semula kepada 1 Google Classroom"
+                                  >
+                                    <${IconMerge} size=${13} />
+                                    <span>Gabung Semula</span>
+                                  </button>
+                                `}
+                                ${isDone && html`
+                                  <span className=${`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold border ${
+                                    isProvisioned
+                                      ? 'jadual-gc-badge-prov bg-amber-100 text-amber-800 border-amber-200'
+                                      : 'jadual-gc-badge-done bg-emerald-100 text-emerald-800 border-emerald-200'
+                                  }`}>
+                                    <span className=${`jadual-gc-status-dot ${isProvisioned ? 'bg-amber-500' : 'bg-emerald-500'}`}></span>
+                                    <span>${isProvisioned ? 'Perlu Diaktifkan' : 'Sudah Dijana'}</span>
+                                  </span>
+                                `}
+                              </div>
+                            </div>
+
+                            ${!isDone && !isArchived && row.selected && html`
+                              <div className="mt-2.5 pl-6 space-y-1">
+                                <div className="jadual-gc-item-sub text-[10.5px] font-bold text-slate-500">
+                                  Pilihan Co-Teacher (Senarai Guru Sesi):
+                                </div>
+                                <${CoTeacherPicker}
+                                  teachers=${sessionTeachers}
+                                  value=${row.coTeachersInput || ''}
+                                  onChange=${(val) => handleUpdateCoTeachers(row.rowKey, val)}
+                                  disabled=${generating}
+                                  compact=${true}
+                                  placeholder="Pilihan: Cari & pilih nama guru sesi (atau taip emel)..."
+                                />
+                              </div>
+                            `}
+
+                            ${isDone && ex.id_kursus_gc && html`
+                              <div className="jadual-gc-action-bar mt-2.5 pt-2.5 border-t border-emerald-200/70 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                                <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                                  ${ex.kod_kelas && html`
+                                    <button
+                                      type="button"
+                                      onClick=${() => copyCode(ex.kod_kelas)}
+                                      className="jadual-btn-gc-code px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-slate-700 font-mono font-bold hover:bg-slate-50 flex items-center gap-1.5"
+                                      title="Klik untuk salin kod kelas"
+                                    >
+                                      <span>Kod: ${ex.kod_kelas}</span>
+                                      <${IconCopy} size=${12} />
+                                    </button>
+                                  `}
+                                  ${(existingCoList.length > 0 || pendingCoList.length > 0) && html`
+                                    <div className="flex flex-wrap items-center gap-1">
+                                      <span className="jadual-gc-item-sub text-[10.5px] text-slate-500 font-semibold">Co-Teacher:</span>
+                                      ${existingCoList.map((em) => html`
+                                        <span
+                                          key=${em}
+                                          title=${em}
+                                          className="jadual-gc-invited-pill px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px] font-bold truncate max-w-[160px]"
+                                        >
+                                          ${teacherNameMap[em] || em}
+                                        </span>
+                                      `)}
+                                      ${pendingCoList.map((em) => html`
+                                        <span
+                                          key=${'p-' + em}
+                                          title=${`Menjemput ${em}...`}
+                                          className="jadual-gc-invited-pill is-pending inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-bold truncate max-w-[180px]"
+                                        >
+                                          <span className="jadual-gc-pending-spin w-2.5 h-2.5 border-2 border-amber-500 border-t-transparent rounded-full animate-spin shrink-0"></span>
+                                          <span className="truncate">${teacherNameMap[em] || em}</span>
+                                        </span>
+                                      `)}
+                                    </div>
+                                  `}
+                                </div>
+                                <div className="flex items-center gap-1.5 shrink-0">
+                                  ${!isArchived && html`
+                                    <button
+                                      type="button"
+                                      onClick=${() => {
+                                        setInviteRowKey(inviteRowKey === row.rowKey ? '' : row.rowKey);
+                                        setInviteEmailsInput('');
+                                      }}
+                                      className=${`jadual-btn-gc-coteacher px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 font-bold inline-flex items-center gap-1 transition-colors ${
+                                        inviteRowKey === row.rowKey ? 'is-active' : ''
+                                      }`}
+                                    >
+                                      <${IconUserPlus} size=${13} />
+                                      <span>+ Co-Teacher</span>
+                                    </button>
+                                  `}
+                                  ${ex.pautan_kursus && html`
+                                    <a
+                                      href=${ex.pautan_kursus}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="jadual-btn-gc-open px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold inline-flex items-center gap-1.5 shadow-xs transition-colors"
+                                    >
+                                      <span>Buka GC</span>
+                                      <${IconExternalLink} size=${12} />
+                                    </a>
+                                  `}
+                                </div>
+                              </div>
+                            `}
+
+                            ${isDone && inviteRowKey === row.rowKey && html`
+                              <div className="jadual-gc-invite-drawer mt-2.5 p-3 rounded-xl border border-indigo-200 bg-indigo-50/50 space-y-2.5 animate-fadeIn">
+                                <div className="flex items-center justify-between gap-2">
+                                  <div className="jadual-gc-invite-title flex items-center gap-1.5 text-[11px] font-extrabold text-indigo-800">
+                                    <${IconUserPlus} size=${13} />
+                                    <span>Jemput Co-Teacher daripada Senarai Guru Sesi</span>
+                                  </div>
+                                  ${selectedInviteCount > 0 && html`
+                                    <span className="jadual-gc-stat-pending px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-indigo-100 text-indigo-700">
+                                      ${selectedInviteCount} dipilih
+                                    </span>
+                                  `}
+                                </div>
+
+                                <${CoTeacherPicker}
+                                  teachers=${sessionTeachers}
+                                  value=${inviteEmailsInput}
+                                  onChange=${setInviteEmailsInput}
+                                  disabled=${false}
+                                  alreadyInvitedEmails=${[...existingCoList, ...pendingCoList]}
+                                  placeholder="Cari & pilih nama guru sesi (atau taip emel)..."
+                                />
+
+                                <div className="flex items-center justify-end gap-2">
+                                  <button
+                                    type="button"
+                                    onClick=${() => {
+                                      setInviteRowKey('');
+                                      setInviteEmailsInput('');
+                                    }}
+                                    className="jadual-btn-modal-close px-3 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold text-[11px]"
+                                  >
+                                    Batal
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick=${() => handleSendInviteToExisting(row)}
+                                    disabled=${selectedInviteCount === 0}
+                                    className="jadual-btn-gc-primary px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-[11px] inline-flex items-center gap-1.5 disabled:opacity-50"
+                                  >
+                                    <${IconUserPlus} size=${13} />
+                                    <span>${selectedInviteCount > 0 ? `Jemput (${selectedInviteCount})` : 'Jemput'}</span>
+                                  </button>
+                                </div>
+                              </div>
+                            `}
+                          </div>
+                        `;
+                      })}
+                    </div>
+                  </${React.Fragment}>
+                `}
+              </div>
+
+              <div className="jadual-integ-modal-footer jadual-gc-modal-footer px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick=${loadPreview}
+                  disabled=${loading || generating}
+                  className="jadual-btn-gc-refresh px-3 py-2 rounded-xl font-bold text-xs bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 flex items-center gap-1.5 disabled:opacity-50"
+                >
+                  <${IconRefresh} size=${14} className=${loading ? 'animate-spin' : ''} />
+                  <span>Segar Semula</span>
+                </button>
+                <div className="flex items-center gap-2">
+                  ${!isArchived && pendingSelectedRows.length > 0 && html`
+                    <button
+                      type="button"
+                      onClick=${handleGenerate}
+                      disabled=${generating || loading}
+                      className="jadual-btn-gc-primary jadual-btn-gc-cta px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm flex items-center gap-2 disabled:opacity-50"
+                    >
+                      ${generating ? html`
+                        <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                        <span>Menjana Google Classroom...</span>
+                      ` : html`
+                        <${IconClassroom} size=${16} />
+                        <span>Jana ${pendingSelectedRows.length} Google Classroom</span>
+                      `}
+                    </button>
+                  `}
+                  <button
+                    type="button"
+                    onClick=${onClose}
+                    disabled=${generating}
+                    className="jadual-btn-modal-close px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm bg-slate-200 hover:bg-slate-300 text-slate-700 transition-colors"
+                  >
+                    Tutup
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+
+        return createPortal(modalBody, document.body);
+      }
+
       function SwipeableRow({ children, onDelete, disabled = false, bgClass = "bg-white" }) {
         const [offset, setOffset] = useState(0);
         const [isDragging, setIsDragging] = useState(false);
@@ -2393,27 +4453,27 @@
             className="waktu-set-portal absolute z-[9999] bg-white border border-indigo-200 rounded-xl shadow-2xl overflow-y-auto animate-fadeIn custom-scrollbar"
             style=${{ top: `${coords.top}px`, left: `${coords.left}px`, width: `${coords.width}px`, maxHeight: `${coords.maxHeight}px` }}
           >
-            <div className="sticky top-0 bg-indigo-50/90 backdrop-blur-sm border-b border-indigo-100 px-3 py-2 flex items-center justify-between z-10">
-              <span className="text-[10px] font-black text-indigo-700 uppercase tracking-wider flex items-center gap-1.5">
+            <div className="waktu-set-portal-hdr sticky top-0 bg-indigo-50/90 backdrop-blur-sm border-b border-indigo-100 px-3 py-2 flex items-center justify-between z-10">
+              <span className="waktu-set-portal-title text-[10px] font-black text-indigo-700 uppercase tracking-wider flex items-center gap-1.5">
                 <${IconClock} size=${13} />
                 <span>Pilih Set Waktu PdP</span>
               </span>
-              <button type="button" onClick=${() => setIsOpen(false)} className="text-slate-400 hover:text-slate-700">
+              <button type="button" onClick=${() => setIsOpen(false)} className="waktu-set-portal-close text-slate-400 hover:text-slate-700">
                 <${IconX} size=${15} />
               </button>
             </div>
-            <div className="p-1.5 space-y-1">
+            <div className="waktu-set-portal-list p-1.5 space-y-1">
               <button
                 type="button"
                 onClick=${() => { onChange(''); setIsOpen(false); setShowDetails(false); }}
-                className=${`w-full px-3 py-2 rounded-lg text-left text-xs flex items-center justify-between transition-all ${
+                className=${`waktu-set-portal-option w-full px-3 py-2 rounded-lg text-left text-xs flex items-center justify-between transition-all ${
                   !cleanValue
-                    ? 'bg-slate-100 text-slate-900 font-bold border border-slate-300'
+                    ? 'is-selected bg-slate-100 text-slate-900 font-bold border border-slate-300'
                     : 'text-slate-600 hover:bg-slate-50 border border-transparent'
                 }`}
               >
-                <span>Tiada Set Waktu (Paparan slot sahaja)</span>
-                ${!cleanValue && html`<${IconCheck} size=${14} className="text-indigo-600 shrink-0" />`}
+                <span className="waktu-set-opt-name">Tiada Set Waktu (Paparan slot sahaja)</span>
+                ${!cleanValue && html`<${IconCheck} size=${14} className="waktu-set-opt-check text-indigo-600 shrink-0" />`}
               </button>
               ${sets.map(s => {
                 const sId = wp ? wp.normalizeIdSetWaktu(s.id) : String(s.id || '').trim();
@@ -2424,23 +4484,23 @@
                     key=${sId}
                     type="button"
                     onClick=${() => { onChange(sId); setIsOpen(false); }}
-                    className=${`w-full px-3 py-2 rounded-lg text-left transition-all border ${
+                    className=${`waktu-set-portal-option w-full px-3 py-2 rounded-lg text-left transition-all border ${
                       isSel
-                        ? 'bg-indigo-50 border-indigo-300 text-indigo-950 shadow-2xs'
+                        ? 'is-selected bg-indigo-50 border-indigo-300 text-indigo-950 shadow-2xs'
                         : 'border-transparent hover:bg-indigo-50/60 text-slate-700'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-extrabold truncate">${s.nama}</span>
+                      <span className="waktu-set-opt-name text-xs font-extrabold truncate">${s.nama}</span>
                       <div className="flex items-center gap-1.5 shrink-0">
-                        <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-700">
+                        <span className="waktu-set-opt-badge px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-700">
                           ${pInfo.filledCount} slot
                         </span>
-                        ${isSel && html`<${IconCheck} size=${14} className="text-indigo-600" />`}
+                        ${isSel && html`<${IconCheck} size=${14} className="waktu-set-opt-check text-indigo-600" />`}
                       </div>
                     </div>
                     ${pInfo.spanText && html`
-                      <div className="text-[10px] font-semibold text-slate-500 mt-0.5 truncate">
+                      <div className="waktu-set-opt-span text-[10px] font-semibold text-slate-500 mt-0.5 truncate">
                         ${pInfo.spanText}
                       </div>
                     `}
@@ -3076,6 +5136,47 @@
         // State untuk Senarai Jadual Modal
         const [showSenaraiModal, setShowSenaraiModal] = useState(false);
 
+        // State untuk Integrasi Google Calendar & Google Classroom
+        const [showCalendarModal, setShowCalendarModal] = useState(false);
+        const [showClassroomModal, setShowClassroomModal] = useState(false);
+        const [calendarStatus, setCalendarStatus] = useState(null);
+        const [calendarStatusLoading, setCalendarStatusLoading] = useState(false);
+        const [classroomSummary, setClassroomSummary] = useState(null);
+        const [classroomSummaryLoading, setClassroomSummaryLoading] = useState(false);
+
+        const refreshIntegrationCards = useCallback((targetSesiOverride, targetScheduleOverride) => {
+          const cleanSesi = String(targetSesiOverride || activeSesiRef.current || '').trim();
+          if (!cleanSesi || !window.google || !window.google.script) return;
+          const schParam = targetScheduleOverride !== undefined ? targetScheduleOverride : (scheduleName || '');
+
+          setCalendarStatusLoading(true);
+          setClassroomSummaryLoading(true);
+
+          const ops = [
+            { fn: 'apiGetTeacherCalendarStatus', args: [cleanSesi] },
+            { fn: 'apiGetClassroomSummary', args: [cleanSesi, schParam] },
+          ];
+
+          google.script.run
+            .withSuccessHandler((batchRes) => {
+              setCalendarStatusLoading(false);
+              setClassroomSummaryLoading(false);
+              if (batchRes && batchRes.success && batchRes.results) {
+                if (batchRes.results.apiGetTeacherCalendarStatus) {
+                  setCalendarStatus(batchRes.results.apiGetTeacherCalendarStatus);
+                }
+                if (batchRes.results.apiGetClassroomSummary) {
+                  setClassroomSummary(batchRes.results.apiGetClassroomSummary);
+                }
+              }
+            })
+            .withFailureHandler(() => {
+              setCalendarStatusLoading(false);
+              setClassroomSummaryLoading(false);
+            })
+            .apiBatchRequest(JSON.stringify(ops));
+        }, [scheduleName]);
+
         // State untuk Date Validation
         const [isExistingSchedule, setIsExistingSchedule] = useState(false);
         const [minStartDate, setMinStartDate] = useState('');
@@ -3387,6 +5488,7 @@
                   const canEdit = batchRes.results.apiCanEditEndDate;
                   setCanEditEndDate(canEdit);
                 }
+                refreshIntegrationCards(curSesi, scheduleName);
               }).apiBatchRequest(JSON.stringify(batchOps));
             } else {
               fireOverlaySafeSwal({
@@ -3639,6 +5741,7 @@
                       timer: 1500,
                       showConfirmButton: false
                     });
+                    refreshIntegrationCards(curSesi, name);
                   } else {
                     throw new Error('Jadual tidak dijumpai atau data tidak lengkap.');
                   }
@@ -3835,8 +5938,10 @@
                 google.script.run.withSuccessHandler((canEdit) => {
                   setCanEditEndDate(canEdit);
                   setIsLoadingContent(false);
+                  refreshIntegrationCards(cleanSesi, result.scheduleName);
                 }).withFailureHandler(() => {
                   setIsLoadingContent(false);
+                  refreshIntegrationCards(cleanSesi, result.scheduleName);
                 }).apiCanEditEndDate(result.scheduleName, cleanSesi);
               } else {
                 const emptyGroups = JSON.parse(JSON.stringify(DEFAULT_DAY_GROUPS));
@@ -3851,6 +5956,7 @@
                 const minDate = calculateMinStartDateForNew(summary, schoolStartOverride || (tetapanSesi && tetapanSesi.tarikh_mula_persekolahan) || '');
                 setMinStartDate(minDate);
                 setIsLoadingContent(false);
+                refreshIntegrationCards(cleanSesi, '');
               }
             } else {
               setIsLoadingContent(false);
@@ -4030,12 +6136,14 @@
                             setLoadingStage('complete');
                             setIsLoadingContent(false);
                             setIsLoading(false);
+                            refreshIntegrationCards(resolvedSesi, result.scheduleName);
                           }).withFailureHandler(() => {
                             clearTimeout(loadingTimeout);
                             closeLoadingDialog();
                             setLoadingStage('complete');
                             setIsLoadingContent(false);
                             setIsLoading(false);
+                            refreshIntegrationCards(resolvedSesi, result.scheduleName);
                           }).apiCanEditEndDate(result.scheduleName, resolvedSesi);
                         } else {
                           // No existing schedule, calculate min start date
@@ -4047,6 +6155,7 @@
                           setLoadingStage('complete');
                           setIsLoadingContent(false);
                           setIsLoading(false);
+                          refreshIntegrationCards(resolvedSesi, '');
                         }
                       } else {
                         clearTimeout(loadingTimeout);
@@ -4217,6 +6326,27 @@
             activeSesi=${activeSesi}
             isArchived=${isArchived}
           />
+          <${GoogleCalendarModal}
+            isOpen=${showCalendarModal}
+            onClose=${() => setShowCalendarModal(false)}
+            activeSesi=${activeSesi}
+            isArchived=${isArchived}
+            calendarStatus=${calendarStatus}
+            dayGroups=${dayGroups}
+            onStatusUpdated=${(patch) => {
+              setCalendarStatus((prev) => ({ ...(prev || {}), ...(patch || {}) }));
+              refreshIntegrationCards(activeSesi, scheduleName);
+            }}
+          />
+          <${GoogleClassroomModal}
+            isOpen=${showClassroomModal}
+            onClose=${() => setShowClassroomModal(false)}
+            activeSesi=${activeSesi}
+            isArchived=${isArchived}
+            scheduleName=${scheduleName}
+            isExistingSchedule=${isExistingSchedule}
+            onSummaryUpdated=${() => refreshIntegrationCards(activeSesi, scheduleName)}
+          />
 
           <header className="bg-white border-b border-gray-200 sticky top-0 z-50">
             <div className="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between gap-2">
@@ -4378,6 +6508,72 @@
             })()}
                         size="sm"
                       />
+                    </div>
+                  </div>
+                  <!-- Bar Integrasi Kompak: Google Calendar & Google Classroom -->
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6">
+                    <div className="jadual-integ-card p-3 rounded-xl border border-slate-200 shadow-xs flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div className=${`jadual-integ-icon-cal p-2 rounded-xl shrink-0 ${
+                          calendarStatus && calendarStatus.subscribed
+                            ? 'is-subscribed bg-emerald-100 text-emerald-700'
+                            : 'bg-slate-100 text-slate-600'
+                        }`}>
+                          <${IconCalendar} size=${18} />
+                        </div>
+                        <div className="min-w-0">
+                          <div className="jadual-integ-title text-xs font-extrabold text-slate-800 truncate">
+                            Google Calendar PdP
+                          </div>
+                          <div className="jadual-integ-sub text-[11px] text-slate-500 truncate">
+                            ${calendarStatusLoading
+                              ? 'Menyemak status...'
+                              : calendarStatus && calendarStatus.subscribed
+                                ? `Dilanggan • Peringatan ${calendarStatus.reminderMinutes || 10}m`
+                                : 'Belum dilanggan'}
+                          </div>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick=${() => setShowCalendarModal(true)}
+                        disabled=${isLoadingContent}
+                        className=${`px-3 py-1.5 rounded-lg text-[11px] font-bold shrink-0 transition-all active:scale-95 ${
+                          calendarStatus && calendarStatus.subscribed
+                            ? 'jadual-btn-cal-manage bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200'
+                            : 'jadual-btn-cal-primary bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs'
+                        }`}
+                      >
+                        ${calendarStatus && calendarStatus.subscribed ? 'Urus & Segerak' : 'Langgan Kalendar'}
+                      </button>
+                    </div>
+
+                    <div className="jadual-integ-card p-3 rounded-xl border border-slate-200 shadow-xs flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="jadual-integ-icon-gc p-2 rounded-xl bg-indigo-100 text-indigo-700 shrink-0">
+                          <${IconClassroom} size=${18} />
+                        </div>
+                        <div className="min-w-0">
+                          <div className="jadual-integ-title text-xs font-extrabold text-slate-800 truncate">
+                            Google Classroom
+                          </div>
+                          <div className="jadual-integ-sub text-[11px] text-slate-500 truncate">
+                            ${classroomSummaryLoading
+                              ? 'Mengira kelas...'
+                              : classroomSummary
+                                ? `${classroomSummary.createdPairs || 0}/${classroomSummary.totalPairs || 0} Kelas Dijana`
+                                : 'Janaan kendiri guru'}
+                          </div>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick=${() => setShowClassroomModal(true)}
+                        disabled=${isLoadingContent}
+                        className="jadual-btn-gc-primary px-3 py-1.5 rounded-lg text-[11px] font-bold shrink-0 bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs transition-all active:scale-95"
+                      >
+                        ${isArchived ? 'Lihat GC' : 'Jana / Urus GC'}
+                      </button>
                     </div>
                   </div>
                   ${dayGroups.map((group, index) => html`<${TimetableDay} key=${group.id} id=${group.id} index=${index} dayName=${group.dayName} entries=${group.entries} canRemoveGroup=${dayGroups.length > 1} isFirst=${index === 0} isLast=${index === dayGroups.length - 1} onUpdateDayName=${(name) => updateDayName(group.id, name)} onRemoveGroup=${() => removeDayGroup(group.id)} onAddEntry=${() => addEntry(group.id)} onUpdateEntry=${(entryIndex, field, value) => updateEntry(group.id, entryIndex, field, value)} onRemoveEntry=${(entryIndex) => removeEntry(group.id, entryIndex)} onMoveGroup=${moveDayGroup} subjectOptions=${optSubjects} classOptions=${optClasses} isSaving=${isSaving || isArchived} isLoading=${false} waktuPdpSets=${waktuPdpSets} idSetWaktu=${group.idSetWaktu || ''} onUpdateSetWaktu=${(val) => updateDaySetWaktu(group.id, val)} onApplySetWaktuAll=${(val) => applySetWaktuToAllDays(val)} />`)}

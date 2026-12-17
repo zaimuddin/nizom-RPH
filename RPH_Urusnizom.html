@@ -5089,6 +5089,100 @@
         onAuditPrivateSheets,
         handleBatchSyncAllTeachers,
       }) {
+        const [calStatus, setCalStatus] = useState(null);
+        const [calLoading, setCalLoading] = useState(false);
+        const [calBusyAction, setCalBusyAction] = useState('');
+
+        const loadCalendarAdminStatus = useCallback(async (targetSesi = selectedAdminSesi) => {
+          const cleanSesi = String(targetSesi || '').trim();
+          if (!cleanSesi) return;
+          setCalLoading(true);
+          try {
+            const res = await callOwnerRelay('CALENDAR_GET_ADMIN_STATUS', { sesi: cleanSesi });
+            if (res && res.data) setCalStatus(res.data);
+          } catch (err) {
+            setCalStatus({ error: err.message || 'Gagal membaca status trigger Google Calendar.' });
+          } finally {
+            setCalLoading(false);
+          }
+        }, [selectedAdminSesi]);
+
+        useEffect(() => {
+          loadCalendarAdminStatus(selectedAdminSesi);
+        }, [selectedAdminSesi, loadCalendarAdminStatus]);
+
+        const handleToggleCalTriggers = async (enableFlag) => {
+          if (!selectedAdminSesi) return;
+          setCalBusyAction('toggle');
+          try {
+            const res = await callOwnerRelay('CALENDAR_TOGGLE_TRIGGERS', {
+              sesi: selectedAdminSesi,
+              enabled: !!enableFlag,
+            });
+            if (res && res.data) {
+              setCalStatus(res.data);
+              Toast.fire({
+                icon: 'success',
+                title: res.data.message || (enableFlag ? 'Trigger Google Calendar diaktifkan.' : 'Trigger Google Calendar dinyahaktifkan.'),
+              });
+            }
+          } catch (err) {
+            showErrorAlert('Gagal Mengubah Trigger Kalendar', err.message || 'Ralat pelayan pemilik.');
+          } finally {
+            setCalBusyAction('');
+          }
+        };
+
+        const handleRunCalSyncAllNow = () => {
+          if (!selectedAdminSesi) return;
+          confirmAndExecute({
+            title: `Segerakkan Google Calendar Semua Guru (${selectedAdminSesi})?`,
+            text: 'Sistem akan menyelaraskan acara jadual PdP dan RPH bagi tetingkap 2 minggu (minggu semasa & hadapan) untuk semua guru yang telah melanggan kalendar.',
+            icon: 'question',
+            confirmButtonText: 'Ya, Segerak Sekarang',
+            actionFn: async () => {
+              setCalBusyAction('syncAll');
+              try {
+                const res = await callOwnerRelay('CALENDAR_RUN_ALL_NOW', { sesi: selectedAdminSesi });
+                await loadCalendarAdminStatus(selectedAdminSesi);
+                return res;
+              } finally {
+                setCalBusyAction('');
+              }
+            },
+            successTitle: '',
+            successText: '',
+            onSuccess: (res) => {
+              const d = (res && res.data) || {};
+              const sum = d.summary || {};
+              const noSub = !!d.noSubscribers || (sum.jumlah_langganan === 0);
+              const hasErr = (sum.ralat || 0) > 0 || (Array.isArray(d.errors) && d.errors.length > 0);
+              if (SWAL_READY) {
+                Swal.fire({
+                  icon: noSub ? 'info' : (hasErr ? 'warning' : 'success'),
+                  title: noSub
+                    ? 'Tiada Guru Melanggan'
+                    : (hasErr ? 'Penyegerakan Selesai Dengan Catatan' : 'Penyegerakan Kalendar Selesai'),
+                  html: `
+                    <div style="text-align: left; font-size: 13px; line-height: 1.6;">
+                      <p style="margin-bottom: 8px; font-weight: 600;">${d.message || 'Operasi selesai.'}</p>
+                      ${hasErr && Array.isArray(d.errors) ? `
+                        <div style="padding: 8px 10px; border-radius: 8px; background: #fffbeb; border: 1px solid #fde68a; color: #92400e; font-size: 12px; max-height: 140px; overflow: auto;">
+                          <strong>Ralat (${d.errors.length}):</strong><br/>
+                          ${d.errors.slice(0, 5).map(e => `• ${String(e).replace(/</g, '&lt;')}`).join('<br/>')}
+                        </div>
+                      ` : ''}
+                    </div>
+                  `,
+                  confirmButtonText: 'OK',
+                  confirmButtonColor: '#4f46e5',
+                  didOpen: (modal) => { if (modal) modal.style.zIndex = '10001'; },
+                });
+              }
+            },
+          });
+        };
+
         return html`
           <div className="urusnizom-diagnostics-panel bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8 animate-fade-in space-y-8">
             <div className="border-b border-slate-200 pb-4">
@@ -5170,6 +5264,102 @@
                     <${Icons.Sync} />
                     <span>Segerakkan RPH & PBD Semua Guru (${selectedAdminSesi || '-'})</span>
                   `}
+                </button>
+              </div>
+            </div>
+
+            <div className="border-t border-slate-200 pt-6">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
+                <div>
+                  <h4 className="text-sm font-extrabold text-slate-800 flex items-center gap-2">
+                    <span className="text-emerald-600"><${Icons.Calendar} /></span>
+                    <span>Penyegerakan Berkala Google Calendar PdP Guru</span>
+                    ${calStatus && !calStatus.error && html`
+                      <span className=${`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
+                        calStatus.aktif
+                          ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+                          : 'bg-slate-100 text-slate-600 border border-slate-200'
+                      }`}>
+                        ${calStatus.aktif ? 'Trigger Aktif' : 'Trigger Tidak Aktif'}
+                      </span>
+                    `}
+                  </h4>
+                  <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+                    Mengemas kini acara jadual PdP dan isi RPH dalam tetingkap 2 minggu secara berkala bagi setiap guru yang melanggan kalendar.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick=${() => loadCalendarAdminStatus(selectedAdminSesi)}
+                  disabled=${calLoading || !selectedAdminSesi}
+                  className="self-start px-3 py-1.5 rounded-xl text-xs font-bold border border-slate-300 text-slate-700 bg-white hover:bg-slate-50 flex items-center gap-1.5 disabled:opacity-50"
+                >
+                  <${Icons.Refresh} />
+                  <span>${calLoading ? 'Menyemak...' : 'Semak Status'}</span>
+                </button>
+              </div>
+
+              ${calStatus && calStatus.error && html`
+                <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 mb-3">
+                  ${calStatus.error}
+                </div>
+              `}
+
+              ${calStatus && !calStatus.error && html`
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
+                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Guru Melanggan</div>
+                    <div className="text-sm font-black text-slate-800 mt-0.5">
+                      ${calStatus.subscribedTeachers || 0} / ${calStatus.totalTeachersInSession || 0} guru
+                    </div>
+                  </div>
+                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Jadual Trigger Automatik</div>
+                    <div className="text-xs font-bold text-slate-800 mt-0.5">
+                      Mingguan: ${(calStatus.scheduleMeta && calStatus.scheduleMeta.weekDayLabelMy) || 'Ahad'} 9:00 PM<br/>
+                      Harian (RPH): Setiap hari 5:00 AM
+                    </div>
+                  </div>
+                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Segerak Terakhir</div>
+                    <div className="text-xs font-bold text-slate-800 mt-0.5">
+                      ${calStatus.terakhir && calStatus.terakhir.masa
+                        ? new Date(calStatus.terakhir.masa).toLocaleString('ms-MY')
+                        : 'Belum dijalankan'}
+                      ${calStatus.terakhir && calStatus.terakhir.guru_diproses !== undefined
+                        ? ` (${calStatus.terakhir.guru_diproses} guru)`
+                        : ''}
+                    </div>
+                  </div>
+                </div>
+              `}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  onClick=${() => handleToggleCalTriggers(!(calStatus && calStatus.aktif))}
+                  disabled=${!!calBusyAction || !selectedAdminSesi}
+                  className=${`px-4 py-3 rounded-xl text-xs sm:text-sm font-bold border transition-colors disabled:opacity-60 flex items-center justify-center gap-2 ${
+                    calStatus && calStatus.aktif
+                      ? 'border-amber-300 text-amber-800 bg-amber-50 hover:bg-amber-100'
+                      : 'border-emerald-300 text-emerald-800 bg-emerald-50 hover:bg-emerald-100'
+                  }`}
+                >
+                  <${Icons.Clock} />
+                  <span>
+                    ${calBusyAction === 'toggle'
+                      ? 'Mengemas kini Trigger...'
+                      : (calStatus && calStatus.aktif ? 'Nyahaktifkan Trigger Kalendar' : 'Aktifkan Trigger Mingguan & Harian')}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick=${handleRunCalSyncAllNow}
+                  disabled=${!!calBusyAction || !selectedAdminSesi}
+                  className="px-4 py-3 rounded-xl text-xs sm:text-sm font-bold border border-teal-300 text-teal-800 bg-teal-50 hover:bg-teal-100 transition-colors disabled:opacity-60 flex items-center justify-center gap-2"
+                >
+                  <${Icons.Calendar} />
+                  <span>${calBusyAction === 'syncAll' ? 'Menyegerakkan Kalendar...' : `Segerak Kalendar Semua Guru (${selectedAdminSesi || '-'})`}</span>
                 </button>
               </div>
             </div>
