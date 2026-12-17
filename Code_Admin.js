@@ -1302,6 +1302,9 @@ function validateOwnerRelayAccess_(userInfo, operation) {
     case 'GET_KELAS_MURID_MAP_FOR_PBD':
     case 'GET_KELAS_MURID_DATA':
     case 'GET_LANGUAGE_PERKARA_CONFIG':
+    case 'CALENDAR_ENSURE_AND_SYNC_TEACHER':
+    case 'CALENDAR_SYNC_SINGLE_TEACHER':
+    case 'CLASSROOM_SYNC_RECORDS_TO_SESSION':
       break;
     case 'SAVE_ARAS_KELAS':
     case 'ADD_STUDENTS_BATCH':
@@ -1383,6 +1386,9 @@ function validateOwnerRelayAccess_(userInfo, operation) {
     case 'AI_TRANSLATE_PERKARA_CONCEPT':
     case 'CHECK_GITHUB_UPDATE':
     case 'DISMISS_UPDATE_VERSION':
+    case 'CALENDAR_GET_ADMIN_STATUS':
+    case 'CALENDAR_TOGGLE_TRIGGERS':
+    case 'CALENDAR_RUN_ALL_NOW':
       if (!isPengurus) {
         throw new Error('Akses Ditolak. Hanya Pengurus nizom dibenarkan.');
       }
@@ -3854,6 +3860,18 @@ function dispatchOwnerRelayOperation_(operation, payload, tokenPayload) {
             : { dismissed: false },
         error: null,
       };
+    case 'CALENDAR_ENSURE_AND_SYNC_TEACHER':
+      return { success: true, data: ensureAndSyncTeacherCalendarRelayAsOwner_(p, tokenPayload.user), error: null };
+    case 'CALENDAR_SYNC_SINGLE_TEACHER':
+      return { success: true, data: syncSingleTeacherCalendarRelayAsOwner_(p, tokenPayload.user), error: null };
+    case 'CALENDAR_GET_ADMIN_STATUS':
+      return { success: true, data: getCalendarSyncAdminStatusAsOwner_(p), error: null };
+    case 'CALENDAR_TOGGLE_TRIGGERS':
+      return { success: true, data: toggleCalendarSyncTriggersAsOwner_(p), error: null };
+    case 'CALENDAR_RUN_ALL_NOW':
+      return { success: true, data: runCalendarSyncAllNowAsOwner_(p), error: null };
+    case 'CLASSROOM_SYNC_RECORDS_TO_SESSION':
+      return { success: true, data: syncClassroomRecordsToSessionAsOwner_(p, tokenPayload.user), error: null };
     default:
       throw new Error('Operasi owner relay tidak dikenali: ' + operation);
   }

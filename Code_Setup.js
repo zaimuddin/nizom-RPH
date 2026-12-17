@@ -1344,6 +1344,7 @@ function pasangSemuaTriggerSistem_() {
     analytics: null,
     dailyCacheRefresh: 'sedia_ada',
     githubReleaseCheck: 'sedia_ada',
+    calendarSync: 'dilangkau',
   };
 
   if (typeof setupQueueSystemComplete === 'function') {
@@ -1356,10 +1357,14 @@ function pasangSemuaTriggerSistem_() {
   var triggers = ScriptApp.getProjectTriggers();
   var adaDailyRefresh = false;
   var adaGithubCheck = false;
+  var adaCalendarWeekly = false;
   for (var i = 0; i < triggers.length; i++) {
     var fn = triggers[i].getHandlerFunction();
     if (fn === 'dailyCacheRefresh') adaDailyRefresh = true;
     if (fn === 'semakKemasKiniGitHubBerkala') adaGithubCheck = true;
+    if (typeof CALENDAR_SYNC_WEEKLY_HANDLER === 'string' && fn === CALENDAR_SYNC_WEEKLY_HANDLER) {
+      adaCalendarWeekly = true;
+    }
   }
 
   if (!adaDailyRefresh) {
@@ -1369,6 +1374,16 @@ function pasangSemuaTriggerSistem_() {
   if (!adaGithubCheck && typeof semakKemasKiniGitHubBerkala === 'function') {
     ScriptApp.newTrigger('semakKemasKiniGitHubBerkala').timeBased().everyDays(1).atHour(7).create();
     keputusan.githubReleaseCheck = 'dicipta_baharu';
+  }
+  if (!adaCalendarWeekly && typeof setupCalendarSyncTriggersAsOwner_ === 'function') {
+    try {
+      setupCalendarSyncTriggersAsOwner_(getDefaultSesi_(), true);
+      keputusan.calendarSync = 'dicipta_baharu';
+    } catch (calTrigErr) {
+      keputusan.calendarSync = 'ralat: ' + calTrigErr.message;
+    }
+  } else if (adaCalendarWeekly) {
+    keputusan.calendarSync = 'sedia_ada';
   }
 
   return keputusan;

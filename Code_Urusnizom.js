@@ -917,6 +917,15 @@ function createSessionAsOwner_(payload) {
       ['id', 'emel_guru', 'tarikh', 'mata_pelajaran', 'kelas', 'standard_prestasi', 'TP1', 'TP2', 'TP3', 'TP4', 'TP5', 'TP6', 'TD'],
     ]);
 
+    if (typeof ensureGoogleClassroomSheet_ === 'function') {
+      ensureGoogleClassroomSheet_(ss);
+    } else {
+      var shGc = ss.insertSheet('GoogleClassroom');
+      shGc.getRange(1, 1, 1, 13).setValues([
+        ['id_rekod', 'kunci_unik', 'sesi', 'emel_guru', 'mata_pelajaran', 'kelas', 'id_kursus_gc', 'kod_kelas', 'pautan_kursus', 'status_kursus', 'co_teachers', 'tarikh_cipta', 'tarikh_kemaskini'],
+      ]);
+    }
+
     var defSheet = ss.getSheetByName('Sheet1');
     if (defSheet) ss.deleteSheet(defSheet);
     SpreadsheetApp.flush();
@@ -2137,6 +2146,15 @@ function ensureTeacherInfrastructure(email, name, sesi) {
       pbdSheet.getRange(1, 1, 1, 13).setValues([
         ['id', 'emel_guru', 'tarikh', 'mata_pelajaran', 'kelas', 'standard_prestasi', 'TP1', 'TP2', 'TP3', 'TP4', 'TP5', 'TP6', 'TD'],
       ]);
+
+      if (typeof ensureGoogleClassroomSheet_ === 'function') {
+        ensureGoogleClassroomSheet_(newSs);
+      } else {
+        var gcSheet = newSs.insertSheet('GoogleClassroom');
+        gcSheet.getRange(1, 1, 1, 13).setValues([
+          ['id_rekod', 'kunci_unik', 'sesi', 'emel_guru', 'mata_pelajaran', 'kelas', 'id_kursus_gc', 'kod_kelas', 'pautan_kursus', 'status_kursus', 'co_teachers', 'tarikh_cipta', 'tarikh_kemaskini'],
+        ]);
+      }
     }
     teacherSheetId = teacherSheetFile.getId();
 

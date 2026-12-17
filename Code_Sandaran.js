@@ -22,6 +22,7 @@ var BACKUP_SESSION_DATA_TABS = [
   'KelasMurid',
   'Murid',
   'PBD',
+  'GoogleClassroom',
 ];
 
 var BACKUP_ALL_SESSION_TABS = ['TetapanSesi'].concat(BACKUP_SESSION_DATA_TABS);
@@ -71,6 +72,21 @@ var BACKUP_PERSONAL_HEADERS = {
     'TP5',
     'TP6',
     'TD',
+  ],
+  GoogleClassroom: [
+    'id_rekod',
+    'kunci_unik',
+    'sesi',
+    'emel_guru',
+    'mata_pelajaran',
+    'kelas',
+    'id_kursus_gc',
+    'kod_kelas',
+    'pautan_kursus',
+    'status_kursus',
+    'co_teachers',
+    'tarikh_cipta',
+    'tarikh_kemaskini',
   ],
 };
 
@@ -2278,6 +2294,7 @@ function backupRestorePersonalSheetsAsOwner_(payload) {
     var idxJadual = indexSourceTabByTeacherEmail_(sourceSs, 'JadualGuru', 1);
     var idxRph = indexSourceTabByTeacherEmail_(sourceSs, 'RPH', 2);
     var idxPbd = indexSourceTabByTeacherEmail_(sourceSs, 'PBD', 1);
+    var idxGc = indexSourceTabByTeacherEmail_(sourceSs, 'GoogleClassroom', 3);
 
     var mainFolder = ensureMainRphFolder(targetSesi);
     var shGsGuru = liveSs.getSheetByName('SenaraiGSGuru');
@@ -2312,7 +2329,7 @@ function backupRestorePersonalSheetsAsOwner_(payload) {
     var remainingCount = 0;
 
     var recreatedCount = 0;
-    var restoredRows = { jadual: 0, rph: 0, pbd: 0 };
+    var restoredRows = { jadual: 0, rph: 0, pbd: 0, classroom: 0 };
     var results = [];
     var errors = [];
     var touchedEmails = [];
@@ -2405,6 +2422,7 @@ function backupRestorePersonalSheetsAsOwner_(payload) {
           writePersonalTabDataSafe_(personalSs, 'JadualGuru', [], 'recreate_or_replace');
           writePersonalTabDataSafe_(personalSs, 'RPH', [], 'recreate_or_replace');
           writePersonalTabDataSafe_(personalSs, 'PBD', [], 'recreate_or_replace');
+          writePersonalTabDataSafe_(personalSs, 'GoogleClassroom', [], 'recreate_or_replace');
           var defSheet = personalSs.getSheetByName('Sheet1');
           if (defSheet) {
             try {
@@ -2440,10 +2458,20 @@ function backupRestorePersonalSheetsAsOwner_(payload) {
           idxPbd.byEmail[email] || [],
           wasRecreated ? 'recreate_or_replace' : restoreMode,
         );
+        var addedGc = 0;
+        if ((idxGc.byEmail[email] && idxGc.byEmail[email].length > 0) || personalSs.getSheetByName('GoogleClassroom')) {
+          addedGc = writePersonalTabDataSafe_(
+            personalSs,
+            'GoogleClassroom',
+            idxGc.byEmail[email] || [],
+            wasRecreated ? 'recreate_or_replace' : restoreMode,
+          );
+        }
 
         restoredRows.jadual += addedJ;
         restoredRows.rph += addedR;
         restoredRows.pbd += addedP;
+        restoredRows.classroom += addedGc;
 
         // 4. Kemas kini SenaraiGSGuru (5 lajur A-E)
         var rowPayload = [email, personalSheetId, teacherFolderId, curGs.c || '', tarikhTamat];
