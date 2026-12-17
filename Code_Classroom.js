@@ -370,12 +370,14 @@ function apiGetClassroomSummary(sesi, scheduleName) {
 
     var createdCount = 0;
     pairs.forEach(function (p) {
-      if (byUnique[p.kunci_unik] && byUnique[p.kunci_unik].id_kursus_gc) {
+      var rec = byUnique[p.kunci_unik];
+      if (rec && rec.id_kursus_gc && rec.status_kursus !== 'DELETED_OR_MISSING') {
         createdCount++;
       } else if (p.isCombinedClass) {
         var allSplitCreated = p.splitClasses.every(function (singleCls) {
           var sKey = buildClassroomUniqueKey_(email, p.mata_pelajaran, singleCls);
-          return !!(byUnique[sKey] && byUnique[sKey].id_kursus_gc);
+          var sRec = byUnique[sKey];
+          return !!(sRec && sRec.id_kursus_gc && sRec.status_kursus !== 'DELETED_OR_MISSING');
         });
         if (allSplitCreated) createdCount++;
       }
@@ -638,6 +640,13 @@ function apiGetClassroomPreview(scheduleName, sesi) {
       try {
         var shUpdate = ss.getSheetByName(GOOGLE_CLASSROOM_SHEET_NAME);
         if (shUpdate) upsertClassroomRecordsToSheet_(shUpdate, changedRecordsToSync);
+        SpreadsheetApp.flush();
+        apiRelayOwnerOperation(
+          JSON.stringify({
+            operation: 'CLASSROOM_SYNC_RECORDS_TO_SESSION',
+            payload: { sesi: targetSesi, records: changedRecordsToSync },
+          })
+        );
       } catch (uErr) {}
     }
 
@@ -1187,6 +1196,10 @@ function syncClassroomRecordsToSessionAsOwner_(payload, actorUser) {
   var actorEmail = String((actorUser && actorUser.emel_guru) || '').trim().toLowerCase();
   if (!actorEmail) {
     throw new Error('Identiti guru tidak sah untuk penyegerakan rekod Classroom.');
+  }
+  var actorEntry = (getSessionGsGuruMap_(targetSesi, true) || {})[actorEmail] || null;
+  if (!actorEntry || !String(actorEntry.s || '').trim() || (actorEntry.t && String(actorEntry.t).trim() < getTodayYmdInCalendarTz_())) {
+    throw new Error('Guru tidak aktif atau tidak berdaftar dalam sesi ' + targetSesi + '.');
   }
 
   var rawRecords = Array.isArray(p.records) ? p.records : [];
