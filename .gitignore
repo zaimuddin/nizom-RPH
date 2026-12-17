@@ -84,3 +84,7 @@ desktop.ini
 !.autoqai/testcases/
 .autoqai/*
 .commitsage
+/tema/
+/PLAN_1.md
+/PLAN_2.md
+.gitignore

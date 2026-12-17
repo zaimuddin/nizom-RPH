@@ -120,10 +120,51 @@
       direction: rtl;
     }
 
-    :root[data-nizom-theme='gelap'] .page-urusnizom .urusnizom-lang-sticky-th,
+    .page-urusnizom .urusnizom-lang-sticky-col1 {
+      position: sticky;
+      left: 0;
+      width: 108px;
+      min-width: 108px;
+      max-width: 108px;
+      box-sizing: border-box;
+    }
+
+    .page-urusnizom .urusnizom-lang-sticky-col2 {
+      position: sticky;
+      left: 108px;
+      box-shadow: 3px 0 6px -3px rgba(15, 23, 42, 0.14);
+    }
+
+    .page-urusnizom .urusnizom-lang-sticky-right {
+      position: sticky;
+      right: 0;
+      box-shadow: -3px 0 6px -3px rgba(15, 23, 42, 0.14);
+    }
+
+    .page-urusnizom .urusnizom-lang-row-inactive td > * {
+      opacity: 0.58;
+    }
+
+    .page-urusnizom .urusnizom-lang-row-inactive td.urusnizom-lang-actions-cell > * {
+      opacity: 1;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-urusnizom .urusnizom-lang-sticky-th {
+      background-color: #1e293b !important;
+      border-color: #334155 !important;
+    }
+
     :root[data-nizom-theme='gelap'] .page-urusnizom .urusnizom-lang-sticky-td {
       background-color: #162235 !important;
       border-color: #334155 !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-urusnizom .urusnizom-lang-sticky-col2 {
+      box-shadow: 4px 0 10px -3px rgba(0, 0, 0, 0.52) !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-urusnizom .urusnizom-lang-sticky-right {
+      box-shadow: -4px 0 10px -3px rgba(0, 0, 0, 0.52) !important;
     }
 
     :root[data-nizom-theme='gelap'] .page-urusnizom .urusnizom-lang-modal-card {
@@ -6801,18 +6842,18 @@
                     return html`
                       <label
                         key=${lang.value}
-                        className=${`p-3 rounded-xl border transition-all flex items-start justify-between gap-2.5 cursor-pointer ${
+                        className=${`urusnizom-lang-card p-3 rounded-xl border transition-all flex items-start justify-between gap-2.5 cursor-pointer ${
                           isActive
-                            ? 'bg-cyan-50/70 border-cyan-400 shadow-xs'
-                            : 'bg-slate-50/70 border-slate-200 opacity-75 hover:opacity-100'
+                            ? 'is-active bg-cyan-50/70 border-cyan-400 shadow-xs'
+                            : 'is-inactive bg-slate-50/70 border-slate-200 opacity-75 hover:opacity-100'
                         }`}
                       >
                         <div className="min-w-0 flex-1 space-y-1">
                           <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className="px-1.5 py-0.5 rounded bg-slate-800 text-white text-[10px] font-black tracking-wide">${lang.label}</span>
-                            <span className="text-xs font-extrabold text-slate-800 truncate">${lang.name}</span>
-                            <span className=${`px-1.5 py-0.5 rounded text-[9px] font-bold uppercase ${
-                              lang.dir === 'rtl' ? 'bg-amber-100 text-amber-800' : 'bg-slate-200 text-slate-600'
+                            <span className="urusnizom-lang-code-badge px-1.5 py-0.5 rounded bg-slate-800 text-white text-[10px] font-black tracking-wide">${lang.label}</span>
+                            <span className="urusnizom-lang-name text-xs font-extrabold text-slate-800 truncate">${lang.name}</span>
+                            <span className=${`urusnizom-lang-dir-badge px-1.5 py-0.5 rounded text-[9px] font-bold uppercase ${
+                              lang.dir === 'rtl' ? 'is-rtl bg-amber-100 text-amber-800' : 'is-ltr bg-slate-200 text-slate-600'
                             }`}>
                               ${lang.dir}
                             </span>
@@ -6820,7 +6861,7 @@
                           ${sampleDays && html`
                             <div
                               dir=${lang.dir}
-                              className=${`text-[11px] text-slate-500 truncate ${lang.fontClass || ''}`}
+                              className=${`urusnizom-lang-days text-[11px] text-slate-500 truncate ${lang.fontClass || ''}`}
                             >
                               ${sampleDays}...
                             </div>
@@ -6832,10 +6873,10 @@
                             checked=${isActive}
                             disabled=${isCoreLocked}
                             onChange=${() => toggleLanguageActive(lang.value)}
-                            className="h-4 w-4 rounded border-slate-300 text-cyan-600 focus:ring-cyan-500 disabled:opacity-60"
+                            className="urusnizom-lang-checkbox h-4 w-4 rounded border-slate-300 text-cyan-600 focus:ring-cyan-500 disabled:opacity-60"
                           />
                           ${isCoreLocked && html`
-                            <span className="text-[9px] font-bold text-slate-400">Teras</span>
+                            <span className="urusnizom-lang-core-tag text-[9px] font-bold text-slate-400">Teras</span>
                           `}
                         </div>
                       </label>
@@ -6909,38 +6950,38 @@
 
                 <div className="border border-slate-200 rounded-xl overflow-hidden">
                   <div className="overflow-x-auto custom-scrollbar max-h-[540px]">
-                    <table className="min-w-full border-collapse text-xs">
-                      <thead className="bg-slate-100 border-b border-slate-200 sticky top-0 z-20">
+                    <table className="urusnizom-lang-table min-w-full border-separate border-spacing-0 text-xs">
+                      <thead className="urusnizom-lang-thead bg-slate-100 sticky top-0 z-20">
                         <tr>
-                          <th className="urusnizom-lang-sticky-th sticky left-0 z-30 bg-slate-100 px-3 py-2.5 text-left font-black text-slate-700 border-r border-slate-200 whitespace-nowrap"># / Urutan</th>
-                          <th className="px-3 py-2.5 text-left font-black text-slate-700 border-r border-slate-200 whitespace-nowrap">Kod Konsep</th>
-                          <th className="px-3 py-2.5 text-center font-black text-slate-700 border-r border-slate-200 whitespace-nowrap">Aktif</th>
+                          <th className="urusnizom-lang-sticky-th urusnizom-lang-sticky-col1 sticky left-0 z-30 bg-slate-100 px-3 py-2.5 text-left font-black text-slate-700 border-b border-r border-slate-200 whitespace-nowrap"># / Urutan</th>
+                          <th className="urusnizom-lang-sticky-th urusnizom-lang-sticky-col2 sticky z-30 bg-slate-100 px-3 py-2.5 text-left font-black text-slate-700 border-b border-r border-slate-200 whitespace-nowrap">Kod Konsep</th>
+                          <th className="px-3 py-2.5 text-center font-black text-slate-700 border-b border-r border-slate-200 whitespace-nowrap">Aktif</th>
                           ${visibleColumns.map(lang => html`
-                            <th key=${lang.value} className="px-3 py-2.5 text-left font-black text-slate-700 border-r border-slate-200 whitespace-nowrap min-w-[160px]">
+                            <th key=${lang.value} className="px-3 py-2.5 text-left font-black text-slate-700 border-b border-r border-slate-200 whitespace-nowrap min-w-[160px]">
                               <div className="flex items-center gap-1.5">
-                                <span className="px-1.5 py-0.5 rounded bg-slate-700 text-white text-[10px]">${lang.label}</span>
+                                <span className="urusnizom-lang-code-badge px-1.5 py-0.5 rounded bg-slate-700 text-white text-[10px]">${lang.label}</span>
                                 <span>${lang.name}</span>
                               </div>
                             </th>
                           `)}
-                          <th className="px-3 py-2.5 text-left font-black text-slate-700 border-r border-slate-200 min-w-[180px]">Alias Tambahan</th>
-                          <th className="px-3 py-2.5 text-center font-black text-slate-700 whitespace-nowrap">Tindakan</th>
+                          <th className="px-3 py-2.5 text-left font-black text-slate-700 border-b border-slate-200 min-w-[180px]">Alias Tambahan</th>
+                          <th className="urusnizom-lang-sticky-th urusnizom-lang-sticky-right sticky right-0 z-30 bg-slate-100 px-3 py-2.5 text-center font-black text-slate-700 border-b border-l border-slate-200 whitespace-nowrap">Tindakan</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-100 bg-white">
+                      <tbody className="urusnizom-lang-tbody bg-white">
                         ${filteredConcepts.length === 0 ? html`
                           <tr>
-                            <td colSpan=${5 + visibleColumns.length} className="px-4 py-8 text-center text-slate-400">
+                            <td colSpan=${5 + visibleColumns.length} className="px-4 py-8 text-center text-slate-400 border-b border-slate-100">
                               Tiada konsep Perkara RPH sepadan dengan carian "${searchQuery}".
                             </td>
                           </tr>
                         ` : filteredConcepts.map(({ item, origIdx }) => {
                           const canMove = !searchQuery;
                           return html`
-                            <tr key=${item.kod_konsep} className=${`hover:bg-slate-50/80 transition-colors ${item.aktif === false ? 'opacity-60' : ''}`}>
-                              <td className="urusnizom-lang-sticky-td sticky left-0 z-10 bg-white px-3 py-2 border-r border-slate-200 whitespace-nowrap">
+                            <tr key=${item.kod_konsep} className=${`urusnizom-lang-row hover:bg-slate-50/80 transition-colors ${item.aktif === false ? 'urusnizom-lang-row-inactive' : ''}`}>
+                              <td className="urusnizom-lang-sticky-td urusnizom-lang-sticky-col1 sticky left-0 z-10 bg-white px-3 py-2 border-b border-r border-slate-200 whitespace-nowrap">
                                 <div className="flex items-center gap-1.5">
-                                  <span className="font-mono font-bold text-slate-500 w-5 text-right">${origIdx + 1}</span>
+                                  <span className="urusnizom-lang-order-num font-mono font-bold text-slate-500 w-5 text-right">${origIdx + 1}</span>
                                   ${canMove && html`
                                     <div className="inline-flex items-center gap-0.5">
                                       <button
@@ -6948,7 +6989,7 @@
                                         disabled=${origIdx === 0}
                                         onClick=${() => moveConcept(origIdx, -1)}
                                         title="Naikkan"
-                                        className="p-1 rounded border border-slate-200 hover:bg-slate-100 text-slate-600 disabled:opacity-30"
+                                        className="urusnizom-lang-btn-move p-1 rounded border border-slate-200 hover:bg-slate-100 text-slate-600 disabled:opacity-30 transition-colors"
                                       >
                                         <${Icons.ArrowUp} />
                                       </button>
@@ -6957,7 +6998,7 @@
                                         disabled=${origIdx === concepts.length - 1}
                                         onClick=${() => moveConcept(origIdx, 1)}
                                         title="Turunkan"
-                                        className="p-1 rounded border border-slate-200 hover:bg-slate-100 text-slate-600 disabled:opacity-30"
+                                        className="urusnizom-lang-btn-move p-1 rounded border border-slate-200 hover:bg-slate-100 text-slate-600 disabled:opacity-30 transition-colors"
                                       >
                                         <${Icons.ArrowDown} />
                                       </button>
@@ -6965,10 +7006,10 @@
                                   `}
                                 </div>
                               </td>
-                              <td className="px-3 py-2 border-r border-slate-200 whitespace-nowrap">
-                                <code className="px-1.5 py-0.5 rounded bg-slate-100 text-[11px] font-bold text-indigo-700">${item.kod_konsep}</code>
+                              <td className="urusnizom-lang-sticky-td urusnizom-lang-sticky-col2 sticky z-10 bg-white px-3 py-2 border-b border-r border-slate-200 whitespace-nowrap">
+                                <code className="urusnizom-lang-kod-badge px-1.5 py-0.5 rounded bg-slate-100 text-[11px] font-bold text-indigo-700">${item.kod_konsep}</code>
                               </td>
-                              <td className="px-3 py-2 border-r border-slate-200 text-center">
+                              <td className="px-3 py-2 border-b border-r border-slate-200 text-center">
                                 <input
                                   type="checkbox"
                                   checked=${item.aktif !== false}
@@ -6982,33 +7023,34 @@
                                   <td
                                     key=${lang.value}
                                     dir=${lang.dir}
-                                    className=${`px-3 py-2 border-r border-slate-200 text-slate-800 ${lang.dir === 'rtl' ? 'text-right font-arabic text-[13px]' : (lang.fontClass || '')}`}
+                                    className=${`px-3 py-2 border-b border-r border-slate-200 text-slate-800 ${lang.dir === 'rtl' ? 'text-right font-arabic text-[13px]' : (lang.fontClass || '')}`}
                                   >
-                                    ${val || html`<span className="text-slate-300 italic">-</span>`}
+                                    ${val || html`<span className="urusnizom-lang-empty-dash text-slate-300 italic">-</span>`}
                                   </td>
                                 `;
                               })}
-                              <td className="px-3 py-2 border-r border-slate-200 text-[11px] text-slate-500 max-w-[240px]">
+                              <td className="urusnizom-lang-alias-cell px-3 py-2 border-b border-slate-200 text-[11px] text-slate-500 max-w-[240px]">
                                 ${Array.isArray(item.aliases) && item.aliases.length > 0
                                   ? html`<div className="truncate" title=${item.aliases.join(' | ')}>${item.aliases.join(' | ')}</div>`
-                                  : html`<span className="text-slate-300">-</span>`}
+                                  : html`<span className="urusnizom-lang-empty-dash text-slate-300">-</span>`}
                               </td>
-                              <td className="px-3 py-2 whitespace-nowrap text-center">
+                              <td className="urusnizom-lang-sticky-td urusnizom-lang-sticky-right urusnizom-lang-actions-cell sticky right-0 z-10 bg-white px-3 py-2 border-b border-l border-slate-200 whitespace-nowrap text-center">
                                 <div className="inline-flex items-center gap-1.5">
                                   <button
                                     type="button"
                                     onClick=${() => openEditConceptModal(origIdx)}
-                                    className="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-cyan-50 text-slate-700 hover:text-cyan-800 font-bold inline-flex items-center gap-1"
+                                    className="urusnizom-lang-btn-edit p-1.5 rounded-lg border border-slate-300 bg-white hover:bg-cyan-50 hover:border-cyan-400 text-slate-700 hover:text-cyan-800 transition-all"
                                     title="Sunting konsep & terjemahan"
+                                    aria-label="Sunting konsep & terjemahan"
                                   >
                                     <${Icons.Pencil} />
-                                    <span>Sunting</span>
                                   </button>
                                   <button
                                     type="button"
                                     onClick=${() => handleDeleteConcept(origIdx)}
-                                    className="p-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700"
+                                    className="urusnizom-lang-btn-delete p-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 hover:border-rose-400 text-rose-700 hover:text-rose-800 transition-all"
                                     title="Padam konsep"
+                                    aria-label="Padam konsep"
                                   >
                                     <${Icons.Trash} />
                                   </button>
@@ -7104,9 +7146,9 @@
                       </label>
                     </div>
 
-                    <div className="p-3.5 rounded-xl border border-fuchsia-200 bg-fuchsia-50/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="urusnizom-lang-ai-box p-3.5 rounded-xl border border-fuchsia-200 bg-fuchsia-50/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div className="flex-1 space-y-1">
-                        <div className="text-xs font-extrabold text-fuchsia-900">Bantuan Terjemahan AI (Gemini)</div>
+                        <div className="urusnizom-lang-ai-title text-xs font-extrabold text-fuchsia-900">Bantuan Terjemahan AI (Gemini)</div>
                         <input
                           type="text"
                           value=${editingModal.draft.aiNotes || ''}
@@ -7115,14 +7157,14 @@
                             draft: { ...prev.draft, aiNotes: e.target.value },
                           }))}
                           placeholder="Catatan konteks pilihan (cth: khusus untuk subjek pendidikan seni / sukan)..."
-                          className="w-full px-2.5 py-1.5 rounded-lg border border-fuchsia-200 bg-white text-[11px] text-slate-700 focus:outline-none focus:ring-2 focus:ring-fuchsia-400"
+                          className="urusnizom-lang-ai-input w-full px-2.5 py-1.5 rounded-lg border border-fuchsia-200 bg-white text-[11px] text-slate-700 focus:outline-none focus:ring-2 focus:ring-fuchsia-400"
                         />
                       </div>
                       <button
                         type="button"
                         onClick=${handleAiTranslateDraft}
                         disabled=${aiTranslating}
-                        className="px-4 py-2 rounded-xl bg-fuchsia-600 hover:bg-fuchsia-700 text-white text-xs font-extrabold inline-flex items-center justify-center gap-1.5 shadow-sm transition-colors disabled:opacity-60 shrink-0"
+                        className="urusnizom-lang-ai-btn px-4 py-2 rounded-xl bg-fuchsia-600 hover:bg-fuchsia-700 text-white text-xs font-extrabold inline-flex items-center justify-center gap-1.5 shadow-sm transition-colors disabled:opacity-60 shrink-0"
                       >
                         <${Icons.Sparkles} />
                         <span>${aiTranslating ? 'Menterjemah...' : 'Auto-Terjemah AI (Gemini)'}</span>
@@ -7134,14 +7176,14 @@
                         const isMandatory = lang.value === 'BM';
                         const isLangActive = activeLanguages.includes(lang.value);
                         return html`
-                          <label key=${lang.value} className="block p-3 rounded-xl border border-slate-200 bg-slate-50/60">
+                          <label key=${lang.value} className="urusnizom-lang-modal-field block p-3 rounded-xl border border-slate-200 bg-slate-50/60">
                             <div className="flex items-center justify-between gap-2 mb-1.5">
-                              <span className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-                                <span className="px-1.5 py-0.5 rounded bg-slate-800 text-white text-[10px]">${lang.label}</span>
+                              <span className="urusnizom-lang-modal-field-label text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                                <span className="urusnizom-lang-code-badge px-1.5 py-0.5 rounded bg-slate-800 text-white text-[10px]">${lang.label}</span>
                                 <span>${lang.name}${isMandatory ? ' *' : ''}</span>
                               </span>
                               ${!isLangActive && html`
-                                <span className="text-[10px] font-semibold text-slate-400">(Tidak Aktif)</span>
+                                <span className="urusnizom-lang-modal-inactive-tag text-[10px] font-semibold text-slate-400">(Tidak Aktif)</span>
                               `}
                             </div>
                             <input
@@ -7150,7 +7192,7 @@
                               value=${(editingModal.draft.labels && editingModal.draft.labels[lang.value]) || ''}
                               onInput=${e => updateModalLabel(lang.value, e.target.value)}
                               placeholder=${`Istilah dalam ${lang.name}...`}
-                              className=${`w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-800 focus:ring-2 focus:ring-cyan-500 focus:outline-none ${lang.fontClass || ''}`}
+                              className=${`urusnizom-lang-modal-input w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-800 focus:ring-2 focus:ring-cyan-500 focus:outline-none ${lang.fontClass || ''}`}
                             />
                           </label>
                         `;
