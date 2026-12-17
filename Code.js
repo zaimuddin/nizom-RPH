@@ -396,6 +396,13 @@ function loadSystemInfoFromSheet_() {
     tetapan_model_ai: String(kv.tetapan_model_ai || '').trim(),
     bahasa_rph_aktif: parseActiveLanguagesList_(kv.bahasa_rph_aktif),
     bahasa_rph_aktif_str: parseActiveLanguagesList_(kv.bahasa_rph_aktif).join('|'),
+    versi_sistem:
+      String(kv.versi_sistem || '').trim() ||
+      (typeof NIZOM_APP_VERSION !== 'undefined' ? NIZOM_APP_VERSION : '2.0.0'),
+    github_repo:
+      String(kv.github_repo || '').trim() ||
+      (typeof NIZOM_GITHUB_REPO_DEFAULT !== 'undefined' ? NIZOM_GITHUB_REPO_DEFAULT : 'zaimuddin/nizom-RPH'),
+    owner_relay_deployment_id: String(kv.owner_relay_deployment_id || '').trim(),
   };
 
   try {
@@ -411,10 +418,12 @@ function loadSystemInfoFromSheet_() {
       ID_FOLDER_PERKARA_RPH: sysInfo.id_folder_perkara_rph,
       ID_FOLDER_FOTO_GURU: sysInfo.id_folder_foto_guru,
       UrlPerakamSuara: sysInfo.url_perakam_suara,
+      NIZOM_GITHUB_REPO: sysInfo.github_repo,
     };
     if (sysInfo.deployment_id) propUpdates.UI_WEBAPP_DEPLOYMENT_ID = sysInfo.deployment_id;
     if (sysInfo.webapp_url) propUpdates.UI_WEBAPP_URL = sysInfo.webapp_url;
     if (sysInfo.owner_relay_url) propUpdates.OWNER_RELAY_WEBAPP_URL = sysInfo.owner_relay_url;
+    if (sysInfo.owner_relay_deployment_id) propUpdates.OWNER_RELAY_DEPLOYMENT_ID = sysInfo.owner_relay_deployment_id;
     if (sysInfo.tetapan_model_ai) propUpdates.GEMINI_MODELS_CONFIG = sysInfo.tetapan_model_ai;
     props.setProperties(propUpdates, false);
     if (Object.keys(petaSesi).length > 0) {
@@ -474,6 +483,11 @@ function getSystemInfo(allowSheetFallback) {
           url_perakam_suara:
             String(props.getProperty('UrlPerakamSuara') || '').trim() || 'https://zaimuddin.github.io/perakam-nizomRPH/',
           tetapan_model_ai: String(props.getProperty('GEMINI_MODELS_CONFIG') || '').trim(),
+          versi_sistem: typeof NIZOM_APP_VERSION !== 'undefined' ? NIZOM_APP_VERSION : '2.0.0',
+          github_repo:
+            String(props.getProperty('NIZOM_GITHUB_REPO') || '').trim() ||
+            (typeof NIZOM_GITHUB_REPO_DEFAULT !== 'undefined' ? NIZOM_GITHUB_REPO_DEFAULT : 'zaimuddin/nizom-RPH'),
+          owner_relay_deployment_id: String(props.getProperty('OWNER_RELAY_DEPLOYMENT_ID') || '').trim(),
         };
         robustCacheSet(CACHE_KEY_SYSTEM_INFO, info, CACHE_TTL_SECONDS);
       }
@@ -497,6 +511,9 @@ function getSystemInfo(allowSheetFallback) {
       owner_relay_url: '',
       url_perakam_suara: 'https://zaimuddin.github.io/perakam-nizomRPH/',
       tetapan_model_ai: '',
+      versi_sistem: typeof NIZOM_APP_VERSION !== 'undefined' ? NIZOM_APP_VERSION : '2.0.0',
+      github_repo: typeof NIZOM_GITHUB_REPO_DEFAULT !== 'undefined' ? NIZOM_GITHUB_REPO_DEFAULT : 'zaimuddin/nizom-RPH',
+      owner_relay_deployment_id: '',
     };
   }
   if (!info.url_perakam_suara) {
@@ -1333,9 +1350,29 @@ function doGet(e) {
   var page = (e && e.parameter && e.parameter.page) ? String(e.parameter.page).trim() : 'index';
   var template;
 
+  if (typeof semakKebenaranOAuthPenuh_ === 'function') {
+    var oauthStatus = semakKebenaranOAuthPenuh_(e && e.authMode ? e.authMode : null);
+    if (!oauthStatus.lengkap && typeof binaHtmlPanduanTetapanSemulaOAuth_ === 'function') {
+      return HtmlService.createHtmlOutput(binaHtmlPanduanTetapanSemulaOAuth_('webapp'))
+        .setTitle('Tetapan Semula Akses Akaun DELIMa — nizom RPH')
+        .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+    }
+  }
+
   var userInfo = getUserInfoLightweight();
 
   if (!userInfo.authorized) {
+    if (
+      userInfo.error &&
+      (String(userInfo.error).indexOf('permission') !== -1 ||
+        String(userInfo.error).indexOf('authorization') !== -1 ||
+        !userInfo.email) &&
+      typeof binaHtmlPanduanTetapanSemulaOAuth_ === 'function'
+    ) {
+      return HtmlService.createHtmlOutput(binaHtmlPanduanTetapanSemulaOAuth_('webapp'))
+        .setTitle('Tetapan Semula Akses Akaun DELIMa — nizom RPH')
+        .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+    }
     return HtmlService.createHtmlOutput(
       '<div style="font-family:sans-serif; text-align:center; margin-top:50px;">' +
         '<h1>Akses Ditolak</h1>' +
@@ -1438,6 +1475,12 @@ function doGet(e) {
     tetapan_sesi: sessionInfo,
     has_teacher_sheet: !!teacherSheetId,
     id_gsheet_rph: teacherSheetId || '',
+    versi_sistem:
+      sysInfo.versi_sistem || (typeof NIZOM_APP_VERSION !== 'undefined' ? NIZOM_APP_VERSION : '2.0.0'),
+    update_info:
+      userInfo.ia_pengurus_nizom && typeof dapatkanRingkasanKemasKiniDariCache_ === 'function'
+        ? dapatkanRingkasanKemasKiniDariCache_()
+        : null,
   });
 
   template.namaGuru = userInfo.nama_guru || '...';
@@ -1816,6 +1859,12 @@ function getUserInfo(sesi) {
   userInfo.id_gdrive_folder = teacherFolderId || '';
   userInfo.canViewPantau = canUserViewPantau_(userInfo);
   userInfo.canVerifyPantau = canUserVerifyPantau_(userInfo);
+  userInfo.versi_sistem =
+    sysInfo.versi_sistem || (typeof NIZOM_APP_VERSION !== 'undefined' ? NIZOM_APP_VERSION : '2.0.0');
+  userInfo.update_info =
+    userInfo.ia_pengurus_nizom && typeof dapatkanRingkasanKemasKiniDariCache_ === 'function'
+      ? dapatkanRingkasanKemasKiniDariCache_()
+      : null;
 
   return userInfo;
 }
@@ -2700,6 +2749,15 @@ function dailyCacheRefresh() {
       }
     }
 
+    var githubUpdateCheck = null;
+    try {
+      if (typeof semakKemasKiniGitHub_ === 'function') {
+        githubUpdateCheck = semakKemasKiniGitHub_(false, true);
+      }
+    } catch (githubCheckErr) {
+      Logger.log('dailyCacheRefresh GitHub check warning: ' + githubCheckErr);
+    }
+
     return {
       success: true,
       message: 'Daily cache refresh completed',
@@ -2707,6 +2765,7 @@ function dailyCacheRefresh() {
       refreshResult: refreshRes,
       health: health,
       userCacheResult: userCacheResult,
+      githubUpdateCheck: githubUpdateCheck,
     };
   } catch (error) {
     Logger.log('ERROR in dailyCacheRefresh: ' + error.toString());
@@ -4028,7 +4087,20 @@ function getSheetMataPelajaran() {
   var sheet = ss.getSheetByName('MataPelajaran');
   if (!sheet) {
     sheet = ss.insertSheet('MataPelajaran');
-    sheet.appendRow(['id', 'mata_pelajaran', 'tingkatan_tahun', 'bahasa_rph', 'perkara_rph', 'perkara_rpt', 'aktif']);
+    sheet
+      .getRange(1, 1, 1, 8)
+      .setValues([
+        [
+          'id',
+          'mata_pelajaran',
+          'tingkatan_tahun',
+          'bahasa_rph',
+          'perkara_rph',
+          'perkara_rpt',
+          'aktif',
+          'tetapan_analisis_rph',
+        ],
+      ]);
   }
   return sheet;
 }

@@ -14,7 +14,7 @@
   &nbsp;·&nbsp;
   <a href="#mula-menggunakan"><strong>Mula menggunakan</strong></a>
   &nbsp;·&nbsp;
-  <a href="docs/QUICK_ONBOARDING.md"><strong>Panduan mula pantas</strong></a>
+  <a href="docs/PANDUAN_PEMASANGAN_DAN_KEMASKINI.md"><strong>Pemasangan &amp; kemas kini</strong></a>
 </p>
 
 ---

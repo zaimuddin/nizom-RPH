@@ -877,42 +877,277 @@ function menuRunManualProcessAllQueues() {
   showBackendTaskResult_('Process Semua Queue', runManualProcessAllQueuesAsAdmin());
 }
 
-function onOpen() {
-  var ui = SpreadsheetApp.getUi();
+function semakOAuthDanBukaPanduanJikaPerlu_() {
+  if (typeof semakKebenaranOAuthPenuh_ === 'function') {
+    var status = semakKebenaranOAuthPenuh_();
+    if (!status.lengkap && typeof paparPanduanTetapanSemulaOAuth_ === 'function') {
+      paparPanduanTetapanSemulaOAuth_('sheet');
+      return false;
+    }
+  }
+  return true;
+}
+
+function menuPaparPanduanTetapanSemulaOAuth() {
+  if (typeof paparPanduanTetapanSemulaOAuth_ === 'function') {
+    paparPanduanTetapanSemulaOAuth_('sheet');
+  } else {
+    SpreadsheetApp.getUi().alert('Panduan OAuth DELIMa', 'Sila rujuk https://myaccount.google.com/linkedapps dan pastikan pilihan Select all ditanda.', SpreadsheetApp.getUi().ButtonSet.OK);
+  }
+}
+
+function menuBukaWebAppNizom() {
+  if (!semakOAuthDanBukaPanduanJikaPerlu_()) return;
+  var url = '';
   try {
-    ensurePengurusNizomAccess_();
-  } catch (error) {
-    showAccessDeniedMenuNotice_();
+    var sys = typeof getSystemInfo === 'function' ? getSystemInfo(true) : null;
+    url = (sys && sys.webapp_url) || '';
+  } catch (e) {}
+  if (!url) {
+    try {
+      url = String(ScriptApp.getService().getUrl() || '').trim();
+    } catch (e2) {}
+  }
+
+  var safeUrl = typeof escapeHtml_ === 'function' ? escapeHtml_(url) : url;
+  var htmlBody = url
+    ? '<div style="font-family:Segoe UI,Arial,sans-serif;padding:16px;text-align:center;">' +
+      '<h3 style="margin:0 0 8px;color:#0f172a;">Web App nizom RPH</h3>' +
+      '<p style="font-size:13px;color:#475569;margin:0 0 16px;">Klik butang di bawah untuk membuka aplikasi Web App nizom RPH pada tab baharu.</p>' +
+      '<a href="' + safeUrl + '" target="_blank" rel="noopener noreferrer" onclick="setTimeout(function(){google.script.host.close();},400);" style="display:inline-block;padding:10px 18px;background:#1e3a8a;color:#fff;text-decoration:none;border-radius:10px;font-weight:700;font-size:13px;">Buka Web App nizom RPH &#8599;</a>' +
+      '<p style="font-size:11px;color:#64748b;margin-top:14px;word-break:break-all;">' + safeUrl + '</p>' +
+      '</div>'
+    : '<div style="font-family:Segoe UI,Arial,sans-serif;padding:16px;text-align:center;">' +
+      '<h3 style="margin:0 0 8px;color:#b45309;">URL Web App Belum Didaftar</h3>' +
+      '<p style="font-size:13px;color:#475569;">Sila jalankan <strong>Bestari Pemasangan Sistem</strong> terlebih dahulu untuk mendaftar URL UI Web App (<code>webapp_url</code>).</p>' +
+      '</div>';
+
+  SpreadsheetApp.getUi().showModalDialog(
+    HtmlService.createHtmlOutput(htmlBody).setWidth(480).setHeight(210),
+    'Buka Web App nizom RPH',
+  );
+}
+
+function menuBukaBestariPemasangan() {
+  if (!semakOAuthDanBukaPanduanJikaPerlu_()) return;
+  try {
+    ensurePemilikAtauPengurusBootstrap_();
+    var tpl = HtmlService.createTemplateFromFile('Bestari_Pemasangan');
+    var out = tpl.evaluate().setWidth(860).setHeight(660);
+    SpreadsheetApp.getUi().showModalDialog(out, 'Bestari Pemasangan & Kesihatan Sistem — nizom RPH');
+  } catch (err) {
+    var msg = String((err && err.message) || err || '');
+    if (msg.indexOf('OAUTH_TIDAK_LENGKAP') !== -1 && typeof paparPanduanTetapanSemulaOAuth_ === 'function') {
+      paparPanduanTetapanSemulaOAuth_('sheet');
+      return;
+    }
+    showBackendTaskResult_('Bestari Pemasangan Sistem', { success: false, error: msg });
+  }
+}
+
+function menuInisialisasiSheetSistem() {
+  if (!semakOAuthDanBukaPanduanJikaPerlu_()) return;
+  try {
+    ensurePemilikAtauPengurusBootstrap_();
+    var res = inisialisasiSheetSistemLengkap_({});
+    showBackendTaskResult_('Jana / Lengkapkan 5 Tabsheet Sheet Sistem', res);
+  } catch (err) {
+    var msg = String((err && err.message) || err || '');
+    if (msg.indexOf('OAUTH_TIDAK_LENGKAP') !== -1 && typeof paparPanduanTetapanSemulaOAuth_ === 'function') {
+      paparPanduanTetapanSemulaOAuth_('sheet');
+      return;
+    }
+    showBackendTaskResult_('Jana / Lengkapkan 5 Tabsheet Sheet Sistem', { success: false, error: msg });
+  }
+}
+
+function menuSediaAsetDriveSistem() {
+  if (!semakOAuthDanBukaPanduanJikaPerlu_()) return;
+  try {
+    ensurePemilikAtauPengurusBootstrap_();
+    var res = sediakanAsetDriveSistem_();
+    showBackendTaskResult_('Penyediaan Aset Drive Global', { success: true, data: res });
+  } catch (err) {
+    var msg = String((err && err.message) || err || '');
+    if (msg.indexOf('OAUTH_TIDAK_LENGKAP') !== -1 && typeof paparPanduanTetapanSemulaOAuth_ === 'function') {
+      paparPanduanTetapanSemulaOAuth_('sheet');
+      return;
+    }
+    showBackendTaskResult_('Penyediaan Aset Drive Global', { success: false, error: msg });
+  }
+}
+
+function menuDaftarKeduaDeployment() {
+  if (!semakOAuthDanBukaPanduanJikaPerlu_()) return;
+  try {
+    ensurePemilikAtauPengurusBootstrap_();
+    var uiRes = setupUiAccessDeployment();
+    var relayRes = setupOwnerRelayDeploymentAuto();
+    var kv = readKeyValueSheet_(getTetapanAsasSheet_()).map;
+    var pingRes =
+      typeof ujiPingOwnerRelayLangsung_ === 'function' && kv.owner_relay_url
+        ? ujiPingOwnerRelayLangsung_(kv.owner_relay_url)
+        : null;
+    showBackendTaskResult_('Daftar & Sahkan URL Deployment (UI & Relay)', {
+      success: !!(uiRes.success && relayRes.success),
+      uiDeployment: uiRes,
+      ownerRelay: relayRes,
+      pingOwnerRelay: pingRes,
+    });
+  } catch (err) {
+    showBackendTaskResult_('Daftar & Sahkan URL Deployment', { success: false, error: String(err && err.message ? err.message : err) });
+  }
+}
+
+function menuPasangSemuaTriggerSistem() {
+  if (!semakOAuthDanBukaPanduanJikaPerlu_()) return;
+  try {
+    ensurePemilikAtauPengurusBootstrap_();
+    var res = pasangSemuaTriggerSistem_();
+    showBackendTaskResult_('Pasang Semua Trigger Sistem', { success: true, data: res });
+  } catch (err) {
+    showBackendTaskResult_('Pasang Semua Trigger Sistem', { success: false, error: String(err && err.message ? err.message : err) });
+  }
+}
+
+function menuSemakKemasKiniGitHub() {
+  if (!semakOAuthDanBukaPanduanJikaPerlu_()) return;
+  try {
+    ensurePemilikAtauPengurusBootstrap_();
+    if (typeof semakKemasKiniGitHub_ !== 'function') {
+      throw new Error('Modul Code_Update.js belum tersedia.');
+    }
+    var info = semakKemasKiniGitHub_(true, false);
+    if (typeof binaHtmlModalKemasKiniSheet_ === 'function') {
+      SpreadsheetApp.getUi().showModalDialog(
+        HtmlService.createHtmlOutput(binaHtmlModalKemasKiniSheet_(info)).setWidth(720).setHeight(560),
+        'Semakan Versi & Kemas Kini GitHub Release — nizom RPH',
+      );
+    } else {
+      showBackendTaskResult_('Semakan Versi GitHub Release', info);
+    }
+  } catch (err) {
+    showBackendTaskResult_('Semakan Versi GitHub Release', { success: false, error: String(err && err.message ? err.message : err) });
+  }
+}
+
+function menuPaparKemasKiniGitHub() {
+  menuSemakKemasKiniGitHub();
+}
+
+function onOpen(e) {
+  var ui = SpreadsheetApp.getUi();
+  var authMode = e && e.authMode ? e.authMode : null;
+
+  // Keadaan A1: AuthMode.NONE atau AuthMode.LIMITED — elak memanggil PropertiesService / Session
+  if (
+    authMode &&
+    (authMode === ScriptApp.AuthMode.NONE || authMode === ScriptApp.AuthMode.LIMITED)
+  ) {
+    ui.createMenu('nizom RPH')
+      .addItem('🚀 Mula Bestari Pemasangan Sistem', 'menuBukaBestariPemasangan')
+      .addItem('🧱 Jana Struktur 5 Tabsheet Sistem', 'menuInisialisasiSheetSistem')
+      .addSeparator()
+      .addItem('🔐 Panduan Tetapan Semula Akses DELIMa', 'menuPaparPanduanTetapanSemulaOAuth')
+      .addToUi();
     return;
   }
 
-  var deploymentMenu = ui
-    .createMenu('Pemasangan')
-    .addItem('Daftar URL UI Web App', 'menuRunRegisterUiDeployment')
-    .addItem('Daftar URL Owner Relay', 'menuRunRegisterOwnerRelayDeployment')
-    .addItem('Imbas & Pulih Struktur Sesi', 'menuRunScanAndRepairPetaSesi')
-    .addItem('Pasca Pemasangan Semula: Penyegerakan & Segar Semula', 'menuRunInstallOrUpdateNizomRph');
+  // Semak sama ada keizinan OAuth penuh telah diberikan
+  if (typeof semakKebenaranOAuthPenuh_ === 'function') {
+    var oauthCheck = semakKebenaranOAuthPenuh_(authMode);
+    if (!oauthCheck.lengkap) {
+      ui.createMenu('nizom RPH')
+        .addItem('🔐 Panduan Tetapan Semula Akses DELIMa', 'menuPaparPanduanTetapanSemulaOAuth')
+        .addItem('🚀 Mula Bestari Pemasangan Sistem', 'menuBukaBestariPemasangan')
+        .addToUi();
+      return;
+    }
+  }
 
-  var diagnosticsMenu = ui
-    .createMenu('Diagnostik')
-    .addItem('Semak Status Owner Relay', 'menuRunOwnerRelayStatusCheck')
+  // Keadaan A2: Sistem belum dipasang (TetapanAsas tiada atau SenaraiGuru belum mempunyai pengurus aktif)
+  var statusPasang =
+    typeof semakStatusPemasanganRingkas_ === 'function'
+      ? semakStatusPemasanganRingkas_()
+      : { sudahDipasang: true };
+
+  if (!statusPasang.sudahDipasang) {
+    ui.createMenu('nizom RPH (Pemasangan)')
+      .addItem('🚀 Mula Bestari Pemasangan Sistem', 'menuBukaBestariPemasangan')
+      .addItem('🧱 Jana / Lengkapkan 5 Tabsheet Sistem', 'menuInisialisasiSheetSistem')
+      .addItem('📁 Sediakan Aset Drive (Folder & Templat)', 'menuSediaAsetDriveSistem')
+      .addSeparator()
+      .addItem('🔐 Panduan Tetapan Semula Akses DELIMa', 'menuPaparPanduanTetapanSemulaOAuth')
+      .addToUi();
+    return;
+  }
+
+  // Keadaan B / C: Sistem sudah dipasang — sahkan peranan Pengurus atau Pemilik bootstrap
+  var bolehAdmin = false;
+  try {
+    ensurePemilikAtauPengurusBootstrap_();
+    bolehAdmin = true;
+  } catch (accessErr) {
+    bolehAdmin = false;
+  }
+
+  if (!bolehAdmin) {
+    ui.createMenu('nizom RPH')
+      .addItem('🌐 Buka Web App nizom RPH', 'menuBukaWebAppNizom')
+      .addItem('🔒 Akses Pengurus Diperlukan', 'menuShowAdminAccessDenied')
+      .addToUi();
+    return;
+  }
+
+  var pemasanganMenu = ui
+    .createMenu('1. Pemasangan & Struktur')
+    .addItem('🧱 Lengkapkan / Baiki 5 Tabsheet Sheet Sistem', 'menuInisialisasiSheetSistem')
+    .addItem('📁 Sediakan Aset Drive (Folder & Templat GDoc)', 'menuSediaAsetDriveSistem')
+    .addItem('🔗 Daftar & Sahkan URL Deployment (UI & Relay)', 'menuDaftarKeduaDeployment')
+    .addItem('⏱️ Pasang Semua Trigger Sistem', 'menuPasangSemuaTriggerSistem')
     .addSeparator()
-    .addItem('Debug Mode ON', 'menuEnableOwnerRelayDebugMode')
-    .addItem('Debug Mode OFF', 'menuDisableOwnerRelayDebugMode');
+    .addItem('🔄 Pasca Pemasangan Semula: Sync & Segar Semula', 'menuRunInstallOrUpdateNizomRph');
+
+  var kemasKiniMenu = ui
+    .createMenu('2. Kemas Kini Kod (GitHub)')
+    .addItem('🔍 Semak Versi Terkini GitHub Release', 'menuSemakKemasKiniGitHub')
+    .addItem('📋 Penjana Perintah Kemas Kini (Bun & Tampermonkey)', 'menuPaparKemasKiniGitHub');
 
   var operationsMenu = ui
-    .createMenu('Operasi')
-    .addItem('Imbas & Pulih Struktur Sesi', 'menuRunScanAndRepairPetaSesi')
-    .addItem('Segar Semula Semua Cache Sistem', 'menuRunRefreshAllCaches')
-    .addItem('Segar Semula Semua Cache Guru', 'menuRunRefreshAllUserCaches')
-    .addItem('Audit Perkongsian Sheet Guru', 'menuRunAuditTeacherPrivateSheetSharing')
-    .addItem('Pasang Sistem Penggiliran', 'menuRunSetupQueueSystemComplete')
-    .addItem('Proses Semua Penggiliran', 'menuRunManualProcessAllQueues');
+    .createMenu('3. Operasi & Penyenggaraan')
+    .addItem('🗂️ Imbas & Pulih Struktur Sesi (peta_sesi)', 'menuRunScanAndRepairPetaSesi')
+    .addItem('⚡ Segar Semula Semua Cache Sistem', 'menuRunRefreshAllCaches')
+    .addItem('👥 Segar Semula Semua Cache Guru', 'menuRunRefreshAllUserCaches')
+    .addItem('🔐 Audit Perkongsian Sheet Peribadi Guru', 'menuRunAuditTeacherPrivateSheetSharing')
+    .addItem('📥 Proses Semua Penggiliran (Queue)', 'menuRunManualProcessAllQueues');
 
-  ui.createMenu('nizom RPH Admin')
-    .addSubMenu(deploymentMenu)
-    .addSubMenu(diagnosticsMenu)
+  var diagnosticsMenu = ui
+    .createMenu('4. Diagnostik')
+    .addItem('📡 Semak Status Owner Relay & Kesihatan Sistem', 'menuRunOwnerRelayStatusCheck')
+    .addSeparator()
+    .addItem('🐞 Mod Debug Owner Relay: HIDUP', 'menuEnableOwnerRelayDebugMode')
+    .addItem('🐞 Mod Debug Owner Relay: MATI', 'menuDisableOwnerRelayDebugMode');
+
+  var rootMenu = ui
+    .createMenu('⚙️ nizom RPH Admin')
+    .addItem('🌐 Buka Web App nizom RPH', 'menuBukaWebAppNizom')
+    .addItem('✨ Bestari Pemasangan & Status Kesihatan', 'menuBukaBestariPemasangan');
+
+  try {
+    if (typeof dapatkanRingkasanKemasKiniDariCache_ === 'function') {
+      var updSummary = dapatkanRingkasanKemasKiniDariCache_();
+      if (updSummary && updSummary.hasUpdate && updSummary.latestVersion) {
+        rootMenu.addItem('🆕 Kemas Kini Tersedia (v' + updSummary.latestVersion + ')', 'menuPaparKemasKiniGitHub');
+      }
+    }
+  } catch (updMenuErr) {}
+
+  rootMenu
+    .addSeparator()
+    .addSubMenu(pemasanganMenu)
+    .addSubMenu(kemasKiniMenu)
     .addSubMenu(operationsMenu)
+    .addSubMenu(diagnosticsMenu)
     .addToUi();
 }
 
@@ -1146,6 +1381,8 @@ function validateOwnerRelayAccess_(userInfo, operation) {
     case 'SAVE_LANGUAGE_PERKARA_CONFIG':
     case 'RESET_LANGUAGE_PERKARA_DEFAULTS':
     case 'AI_TRANSLATE_PERKARA_CONCEPT':
+    case 'CHECK_GITHUB_UPDATE':
+    case 'DISMISS_UPDATE_VERSION':
       if (!isPengurus) {
         throw new Error('Akses Ditolak. Hanya Pengurus nizom dibenarkan.');
       }
@@ -2715,6 +2952,10 @@ function getSchoolSettingsAsOwner_() {
     deployment_id: sysInfo.deployment_id || '',
     webapp_url: sysInfo.webapp_url || '',
     owner_relay_url: sysInfo.owner_relay_url || '',
+    owner_relay_deployment_id: sysInfo.owner_relay_deployment_id || '',
+    versi_sistem: sysInfo.versi_sistem || (typeof NIZOM_APP_VERSION !== 'undefined' ? NIZOM_APP_VERSION : '2.0.0'),
+    github_repo: sysInfo.github_repo || (typeof NIZOM_GITHUB_REPO_DEFAULT !== 'undefined' ? NIZOM_GITHUB_REPO_DEFAULT : 'zaimuddin/nizom-RPH'),
+    script_id: String(ScriptApp.getScriptId() || '').trim(),
     url_perakam_suara:
       sysInfo.url_perakam_suara ||
       (typeof getUrlPerakamSuara_ === 'function'
@@ -3595,6 +3836,24 @@ function dispatchOwnerRelayOperation_(operation, payload, tokenPayload) {
       return { success: true, data: resetLanguagePerkaraDefaultsAsOwner_(), error: null };
     case 'AI_TRANSLATE_PERKARA_CONCEPT':
       return { success: true, data: translatePerkaraConceptAsOwner_(p), error: null };
+    case 'CHECK_GITHUB_UPDATE':
+      return {
+        success: true,
+        data:
+          typeof semakKemasKiniGitHub_ === 'function'
+            ? semakKemasKiniGitHub_(!!p.forceRefresh, false)
+            : { error: 'Modul Code_Update.js tidak ditemui.' },
+        error: null,
+      };
+    case 'DISMISS_UPDATE_VERSION':
+      return {
+        success: true,
+        data:
+          typeof abaikanVersiKemasKini_ === 'function'
+            ? abaikanVersiKemasKini_(p.version || p.versi || '')
+            : { dismissed: false },
+        error: null,
+      };
     default:
       throw new Error('Operasi owner relay tidak dikenali: ' + operation);
   }
@@ -3794,7 +4053,18 @@ function doPost(e) {
     var body = JSON.parse((e && e.postData && e.postData.contents) || '{}');
     var action = String(body.action || '').trim();
 
-    // 1. Semak jika ini adalah panggilan webhook perakam suara / Gemini 4 Live luaran
+    // 1. Semak jika ini adalah ping ujian Owner Relay atau webhook perakam suara / Gemini 4 Live luaran
+    if (action === 'ping_owner_relay') {
+      return ContentService.createTextOutput(
+        JSON.stringify({
+          success: true,
+          pong: true,
+          mode: 'OWNER_RELAY',
+          version: typeof NIZOM_APP_VERSION !== 'undefined' ? NIZOM_APP_VERSION : '2.0.0',
+          checkedAt: new Date().toISOString(),
+        }),
+      ).setMimeType(ContentService.MimeType.JSON);
+    }
     if (action === 'save_recorded_audio') {
       var saveResult = handleSaveRecordedAudioWebhook_(body);
       return ContentService.createTextOutput(JSON.stringify(saveResult)).setMimeType(ContentService.MimeType.JSON);

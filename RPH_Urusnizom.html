@@ -6236,6 +6236,231 @@
         `;
       }
 
+      // --- SEKSYEN KEMAS KINI KOD GITHUB RELEASE (DALAM DIAGNOSTIK SISTEM) ---
+      function SystemUpdateSection() {
+        const [updateData, setUpdateData] = useState(null);
+        const [loading, setLoading] = useState(true);
+        const [checking, setChecking] = useState(false);
+        const [errMsg, setErrMsg] = useState('');
+        const [guideTab, setGuideTab] = useState('cli');
+
+        const fetchUpdateStatus = useCallback(async (forceRefresh = false) => {
+          if (forceRefresh) {
+            setChecking(true);
+          } else {
+            setLoading(true);
+          }
+          setErrMsg('');
+          try {
+            const res = await callOwnerRelay('CHECK_GITHUB_UPDATE', { forceRefresh: !!forceRefresh });
+            const payload = (res && res.data) || null;
+            setUpdateData(payload);
+            if (forceRefresh && payload) {
+              Toast.fire({
+                icon: payload.hasUpdate ? 'info' : 'success',
+                title: payload.hasUpdate
+                  ? `Versi baharu v${payload.latestVersion} ditemui!`
+                  : `Sistem menggunakan versi terkini (v${payload.currentVersion}).`,
+              });
+            }
+          } catch (err) {
+            setErrMsg(err.message || 'Gagal menyemak status kemas kini GitHub.');
+          } finally {
+            setLoading(false);
+            setChecking(false);
+          }
+        }, []);
+
+        useEffect(() => {
+          fetchUpdateStatus(false);
+        }, [fetchUpdateStatus]);
+
+        const copyValue = (textVal, labelText) => {
+          const clean = String(textVal || '').trim();
+          if (!clean) return;
+          navigator.clipboard.writeText(clean).then(() => {
+            Toast.fire({ icon: 'success', title: `${labelText} disalin ke papan keratan.` });
+          });
+        };
+
+        const d = updateData || {};
+        const repoStr = d.githubRepo || 'zaimuddin/nizom-RPH';
+        const scriptIdStr = d.scriptId || '';
+        const relayIdStr = d.ownerRelayDeploymentId || '';
+        const uiIdStr = d.uiDeploymentId || '';
+        const psCmd = `.\\scripts\\nizom-deploy.ps1 -Mode Update -GithubRepo "${repoStr}" -ScriptId "${scriptIdStr}" -OwnerRelayId "${relayIdStr}" -UiDeploymentId "${uiIdStr}"`;
+        const gasIdeUrl = scriptIdStr
+          ? `https://script.google.com/home/projects/${encodeURIComponent(scriptIdStr)}/edit`
+          : 'https://script.google.com';
+
+        return html`
+          <div className="border-t border-slate-200 pt-6 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+              <div>
+                <h4 className="text-sm font-extrabold text-slate-800 flex items-center gap-2">
+                  <span>Versi & Kemas Kini Kod (GitHub Release)</span>
+                  ${d.currentVersion && html`
+                    <span className="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-slate-100 text-slate-700 border border-slate-200">
+                      Semasa: v${d.currentVersion}
+                    </span>
+                  `}
+                  ${!loading && d.hasUpdate && html`
+                    <span className="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-indigo-100 text-indigo-800 border border-indigo-200">
+                      Terkini: v${d.latestVersion}
+                    </span>
+                  `}
+                  ${!loading && !d.hasUpdate && d.currentVersion && html`
+                    <span className="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                      Terkini
+                    </span>
+                  `}
+                </h4>
+                <p className="text-xs text-slate-500 mt-1">
+                  Menyemak keluaran rasmi dari repositori <code>${repoStr}</code> untuk menaik taraf fail kod GAS & UI sekolah.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick=${() => fetchUpdateStatus(true)}
+                disabled=${loading || checking}
+                className="px-4 py-2.5 rounded-xl text-xs font-bold border border-slate-300 text-slate-700 bg-white hover:bg-slate-50 transition-colors flex items-center gap-2 disabled:opacity-60 self-start sm:self-auto"
+              >
+                <${Icons.Refresh} />
+                <span>${checking ? 'Menyemak GitHub...' : 'Semak Kemas Kini Sekarang'}</span>
+              </button>
+            </div>
+
+            ${errMsg && html`
+              <div className="p-3 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 text-xs font-semibold">
+                ${errMsg}
+              </div>
+            `}
+
+            ${d.error && !errMsg && html`
+              <div className="p-3 rounded-xl border border-amber-200 bg-amber-50 text-amber-800 text-xs font-semibold">
+                Amaran semakan GitHub: ${d.error}
+              </div>
+            `}
+
+            ${d.schemaChanged && html`
+              <div className="p-3 rounded-xl border border-amber-300 bg-amber-50 text-amber-900 text-xs font-bold">
+                Keluaran v${d.latestVersion} mengandungi perubahan skema (Skema v${d.remoteSchemaVersion}). Selepas kemas kini kod, jalankan menu Sheet "Lengkapkan / Baiki 5 Tabsheet" dan butang "Pasca Redeploy Penuh".
+              </div>
+            `}
+
+            ${Array.isArray(d.changelog) && d.changelog.length > 0 && html`
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+                <div className="text-xs font-extrabold text-slate-700 mb-1.5">
+                  Nota Keluaran (${d.latestTag || 'Terkini'}${d.fileCount ? ` · ${d.fileCount} fail GAS` : ''}):
+                </div>
+                <ul className="list-disc pl-5 space-y-1 text-xs text-slate-600">
+                  ${d.changelog.map((line, idx) => html`<li key=${idx}>${line}</li>`)}
+                </ul>
+              </div>
+            `}
+
+            <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick=${() => setGuideTab('cli')}
+                    className=${`px-3 py-1.5 rounded-lg text-xs font-bold transition ${
+                      guideTab === 'cli'
+                        ? 'bg-slate-900 text-white'
+                        : 'bg-white border border-slate-300 text-slate-700 hover:bg-slate-100'
+                    }`}
+                  >
+                    PowerShell + Bun + CLASP (Disyorkan)
+                  </button>
+                  <button
+                    type="button"
+                    onClick=${() => setGuideTab('tm')}
+                    className=${`px-3 py-1.5 rounded-lg text-xs font-bold transition ${
+                      guideTab === 'tm'
+                        ? 'bg-slate-900 text-white'
+                        : 'bg-white border border-slate-300 text-slate-700 hover:bg-slate-100'
+                    }`}
+                  >
+                    Tampermonkey (GAS IDE)
+                  </button>
+                </div>
+                ${d.releaseUrl && html`
+                  <a
+                    href=${d.releaseUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 text-xs font-bold text-indigo-700 hover:underline"
+                  >
+                    <span>Lihat GitHub Release</span>
+                    <${Icons.OpenLink} />
+                  </a>
+                `}
+              </div>
+
+              ${guideTab === 'cli' ? html`
+                <div className="space-y-2">
+                  <p className="text-[11px] text-slate-600">
+                    Jalankan arahan di bawah dalam PowerShell di folder projek/skrip sekolah (secara automatik memuat turun <code>bun.exe</code> mudah alih jika tiada, menyemak SHA-256, dan mengemaskini kedua-dua deployment):
+                  </p>
+                  <div className="flex items-center gap-2">
+                    <pre className="flex-1 bg-slate-900 text-emerald-300 px-3 py-2.5 rounded-xl text-[11px] font-mono overflow-x-auto">${psCmd}</pre>
+                    <button
+                      type="button"
+                      onClick=${() => copyValue(psCmd, 'Arahan PowerShell')}
+                      className="px-3 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold flex items-center gap-1.5 shrink-0"
+                    >
+                      <${Icons.Copy} />
+                      <span>Salin</span>
+                    </button>
+                  </div>
+                </div>
+              ` : html`
+                <div className="space-y-2.5 text-xs text-slate-700">
+                  <p className="text-[11px] text-slate-600">
+                    Pastikan sambungan Tampermonkey bersama userscript <code>nizom-gas-updater.user.js</code> dipasang, kemudian buka GAS IDE projek ini dan gunakan ID Deployment berikut:
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px]">
+                    <div className="p-2.5 rounded-lg bg-white border border-slate-200 flex items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="font-bold text-slate-500">Script ID</div>
+                        <div className="font-mono truncate">${scriptIdStr || '-'}</div>
+                      </div>
+                      <button type="button" onClick=${() => copyValue(scriptIdStr, 'Script ID')} className="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 font-bold">Salin</button>
+                    </div>
+                    <div className="p-2.5 rounded-lg bg-white border border-slate-200 flex items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="font-bold text-slate-500">Owner Relay ID</div>
+                        <div className="font-mono truncate">${relayIdStr || '-'}</div>
+                      </div>
+                      <button type="button" onClick=${() => copyValue(relayIdStr, 'Owner Relay ID')} className="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 font-bold">Salin</button>
+                    </div>
+                    <div className="p-2.5 rounded-lg bg-white border border-slate-200 flex items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="font-bold text-slate-500">UI Deployment ID</div>
+                        <div className="font-mono truncate">${uiIdStr || '-'}</div>
+                      </div>
+                      <button type="button" onClick=${() => copyValue(uiIdStr, 'UI Deployment ID')} className="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 font-bold">Salin</button>
+                    </div>
+                  </div>
+                  <div className="pt-1">
+                    <a
+                      href=${gasIdeUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold shadow-sm"
+                    >
+                      <span>Buka GAS IDE Projek Sekolah</span>
+                      <${Icons.OpenLink} />
+                    </a>
+                  </div>
+                </div>
+              `}
+            </div>
+          </div>
+        `;
+      }
+
       // --- PANEL DIAGNOSTIK SISTEM (AKSEN ROSE) ---
       function SystemDiagnosticsPanel({
         ownerRelayDebugEnabled,
@@ -6295,6 +6520,8 @@
                 </button>
               </div>
             </div>
+
+            <${SystemUpdateSection} />
           </div>
         `;
       }

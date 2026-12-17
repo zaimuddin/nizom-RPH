@@ -16,6 +16,10 @@ node_modules/
 **/.git*
 **/.git/**
 !.gitignore
+!.github/
+/.github/*
+!.github/workflows/
+!.github/workflows/**
 **/mcp.json
 .DS_Store
 .SMKPPA/**
@@ -40,7 +44,6 @@ node_modules/
 /.codegraph/**
 /.codersinflow/
 /.gemini/
-/.github/
 /.history/
 /.kilo/**
 /.kiro/**
@@ -67,6 +70,7 @@ desktop.ini
 /.brainsync/
 /.cursor/
 /.docs/
+/docs/
 /.vs/
 /.windsurf/
 /AGENTS.md
@@ -93,3 +97,6 @@ DESIGN-v2.md
 DESIGN-v2-dark.md
 deploy-ustaz.ps1
 .devtool\features\done/
+scripts/nizom-deploy.config.json
+nizom-deploy.config.json
+backups/

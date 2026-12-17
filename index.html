@@ -730,6 +730,7 @@
         sesiMetaMap: {},
         tetapanSesi: {},
         mingguTerkini: '',
+        updateDismissed: false,
       };
 
       function reducer(state, action) {
@@ -777,12 +778,13 @@
           }
           case 'SET_DISPLAY_PHOTO': return { ...state, displayPhotoUrl: action.payload };
           case 'SET_DASHBOARD_STATS': return { ...state, dashboardStats: action.payload };
+          case 'SET_UPDATE_DISMISSED': return { ...state, updateDismissed: true };
           default: return state;
         }
       }
 
       const [state, dispatch] = useReducer(reducer, initialState);
-      const { userData, isLoading, sesiSwitching, displayPhotoUrl, dashboardStats, activeSesi, sesiSemasa, senaraiSesi, sesiMetaMap, tetapanSesi, mingguTerkini } = state;
+      const { userData, isLoading, sesiSwitching, displayPhotoUrl, dashboardStats, activeSesi, sesiSemasa, senaraiSesi, sesiMetaMap, tetapanSesi, mingguTerkini, updateDismissed } = state;
       const isArchived = SESSION_UTILS.isSessionArchived
         ? SESSION_UTILS.isSessionArchived(userData, activeSesi, tetapanSesi)
         : String((sesiMetaMap[activeSesi] && sesiMetaMap[activeSesi].status_sesi) || (tetapanSesi && tetapanSesi.status_sesi) || 'aktif').toLowerCase() === 'arkib';
@@ -1032,6 +1034,41 @@
           </header>
 
           <main className="flex-1 max-w-5xl mx-auto px-4 py-8 w-full">
+            ${userData?.ia_pengurus_nizom && userData?.update_info?.hasUpdate && !userData?.update_info?.dismissed && !updateDismissed && html`
+              <div className="mb-6 rounded-2xl border border-indigo-200 bg-gradient-to-r from-indigo-50 via-blue-50 to-teal-50 p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shadow-sm">
+                <div className="space-y-0.5">
+                  <div className="flex items-center gap-2">
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-indigo-600 text-white">Kemas Kini</span>
+                    <span className="text-sm font-extrabold text-slate-900">
+                      Versi Baharu nizom RPH v${userData.update_info.latestVersion} Tersedia
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-600">
+                    Versi semasa anda ialah v${userData.update_info.currentVersion}. Kemas kini melalui skrip PowerShell + Bun atau Tampermonkey.
+                  </p>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick=${() => {
+                      dispatch({ type: 'SET_UPDATE_DISMISSED' });
+                      try {
+                        google.script.run.apiAbaikanVersiKemasKini(userData.update_info.latestVersion);
+                      } catch (err) {}
+                    }}
+                    className="px-3 py-1.5 rounded-xl text-xs font-bold border border-slate-300 bg-white hover:bg-slate-100 text-slate-700"
+                  >
+                    Abaikan Versi Ini
+                  </button>
+                  <a
+                    href=${urlUrusnizom}
+                    className="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-indigo-700 hover:bg-indigo-800 text-white shadow-sm"
+                  >
+                    Lihat & Kemas Kini
+                  </a>
+                </div>
+              </div>
+            `}
             <div className="mb-10 text-center sm:text-left sm:flex sm:items-end sm:justify-between animate-slideUp">
               <div>
                 <h2 className="text-3xl sm:text-4xl font-black text-gray-900 mb-2 font-calibri">
