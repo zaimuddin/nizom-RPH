@@ -698,8 +698,10 @@ function ensureTeacherCalendarAsOwner_(teacherEmail, sesi) {
   var targetSesi = resolveValidSesi_(sesi || getDefaultSesi_());
   if (!cleanEmail) throw new Error('Emel guru diperlukan.');
 
-  var gsMap = getSessionGsGuruMap_(targetSesi, true) || {};
   var entry = gsMap[cleanEmail] || {};
+  if (!String(entry.s || '').trim() || (entry.t && String(entry.t).trim() < getTodayYmdInCalendarTz_())) {
+    throw new Error('Guru tidak aktif atau tidak berdaftar dalam sesi ' + targetSesi + '.');
+  }
   var existingCalId = String(entry.c || '').trim();
 
   if (existingCalId) {
