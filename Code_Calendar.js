@@ -1122,7 +1122,6 @@ function unsubscribeTeacherCalendarRelayAsOwner_(payload, actorUser) {
   var calendarId = String(entry.c || '').trim();
   var clearCalendarId = !!(payload && payload.clearCalendarId);
 
-  setTeacherCalendarSubscriptionStateAsOwner_(targetSesi, email, false);
   if (clearCalendarId && calendarId) {
     try {
       updateTeacherCalendarIdInSession_(targetSesi, email, '');
@@ -1130,6 +1129,7 @@ function unsubscribeTeacherCalendarRelayAsOwner_(payload, actorUser) {
   } else if (calendarId) {
     removeTeacherCalendarAclReaderAsOwner_(calendarId, email);
   }
+  setTeacherCalendarSubscriptionStateAsOwner_(targetSesi, email, false);
 
   return {
     success: true,
