@@ -13,9 +13,11 @@ var CALENDAR_SYNC_WEEKLY_HANDLER = 'handleWeeklyCalendarSyncTrigger';
 var CALENDAR_SYNC_DAILY_HANDLER = 'handleDailyCalendarRphSyncTrigger';
 var CALENDAR_SYNC_CONT_HANDLER = 'handleContinueCalendarSyncTrigger';
 var CALENDAR_SYNC_CURSOR_PROP = 'CALENDAR_SYNC_CURSOR';
+var CALENDAR_TRIGGER_MAP_PROP = 'CALENDAR_SYNC_TRIGGER_MAP';
 var CALENDAR_SYNC_MAX_MS = 270000; // 4.5 minit had selamat bagi larian trigger GAS
 var CALENDAR_DEFAULT_REMINDER_MIN = 10;
 var CALENDAR_DESC_MAX_CHARS = 7200;
+var __CALENDAR_SCRIPT_LOCK_DEPTH__ = 0;
 
 var CALENDAR_DAY_MAP_ = {
   AHAD: 0,
@@ -667,6 +669,26 @@ function ensureTeacherCalendarAclReaderAsOwner_(calendarId, teacherEmail) {
   }
 }
 
+function removeTeacherCalendarAclReaderAsOwner_(calendarId, teacherEmail) {
+  var cleanEmail = String(teacherEmail || '').trim().toLowerCase();
+  if (!calendarId || !cleanEmail) return;
+  var existingAcl = Calendar.Acl.list(calendarId);
+  var items = (existingAcl && existingAcl.items) || [];
+  for (var i = 0; i < items.length; i++) {
+    var rule = items[i];
+    if (
+      rule &&
+      rule.id &&
+      rule.scope &&
+      rule.scope.type === 'user' &&
+      String(rule.scope.value || '').trim().toLowerCase() === cleanEmail &&
+      rule.role !== 'owner'
+    ) {
+      Calendar.Acl.remove(calendarId, rule.id);
+    }
+  }
+}
+
 function ensureTeacherCalendarAsOwner_(teacherEmail, sesi) {
   var cleanEmail = String(teacherEmail || '').trim().toLowerCase();
   var targetSesi = resolveValidSesi_(sesi || getDefaultSesi_());
@@ -1018,22 +1040,100 @@ function syncTeacherCalendarWindowAsOwner_(teacherEmail, sesi, options) {
   return stats;
 }
 
+function getCalendarSubscriptionRecord_(kalCfg, emailLower) {
+  var clean = String(emailLower || '').trim().toLowerCase();
+  var map = (kalCfg && kalCfg.langganan && typeof kalCfg.langganan === 'object') ? kalCfg.langganan : {};
+  var rec = clean ? map[clean] : undefined;
+  if (rec === true) return { aktif: true, dikemaskini_pada: '', unset: false };
+  if (rec === false) return { aktif: false, dikemaskini_pada: '', unset: false };
+  if (rec && typeof rec === 'object') {
+    return {
+      aktif: rec.aktif === true,
+      dikemaskini_pada: String(rec.dikemaskini_pada || ''),
+      unset: false,
+    };
+  }
+  return { aktif: false, dikemaskini_pada: '', unset: true };
+}
+
+function isTeacherCalendarSubscribedInCfg_(kalCfg, gsEntry, emailLower) {
+  // Jangan anggap kewujudan ent.c sebagai status dilanggan; wajib ada rekod langganan eksplisit aktif === true
+  if (!gsEntry || !String(gsEntry.c || '').trim()) return false;
+  return getCalendarSubscriptionRecord_(kalCfg, emailLower).aktif === true;
+}
+
+function setTeacherCalendarSubscriptionStateAsOwner_(sesi, emailLower, isSubscribed) {
+  var clean = String(emailLower || '').trim().toLowerCase();
+  if (!clean) return null;
+  return writeKalendarPdpExtraToSesi_(sesi, function (cur) {
+    var next = {};
+    if (cur && typeof cur === 'object') {
+      Object.keys(cur).forEach(function (k) {
+        next[k] = cur[k];
+      });
+    }
+    var langMap = next.langganan && typeof next.langganan === 'object' ? next.langganan : {};
+    langMap[clean] = {
+      aktif: !!isSubscribed,
+      dikemaskini_pada: new Date().toISOString(),
+    };
+    next.langganan = langMap;
+    return next;
+  });
+}
+
 function ensureAndSyncTeacherCalendarRelayAsOwner_(payload, actorUser) {
-  var targetSesi = resolveValidSesi_((payload && payload.sesi) || getDefaultSesi_());
+  var targetSesi = assertSessionWritable_((payload && payload.sesi) || getDefaultSesi_());
   var email = String((actorUser && actorUser.emel_guru) || (payload && payload.email) || '').trim().toLowerCase();
   if (!email) throw new Error('Emel guru tidak ditemui.');
+  var stats = syncTeacherCalendarWindowAsOwner_(email, targetSesi, {
+    forceRewrite: !!(payload && payload.forceRewrite),
+  });
+  setTeacherCalendarSubscriptionStateAsOwner_(targetSesi, email, true);
+  stats.subscribed = true;
+  return stats;
+}
+
+function syncSingleTeacherCalendarRelayAsOwner_(payload, actorUser) {
+  var targetSesi = assertSessionWritable_((payload && payload.sesi) || getDefaultSesi_());
+  var email = String((actorUser && actorUser.emel_guru) || (payload && payload.email) || '').trim().toLowerCase();
+  if (!email) throw new Error('Emel guru tidak ditemui.');
+  var info = readKalendarPdpExtraFromSesi_(targetSesi);
+  var gsMap = getSessionGsGuruMap_(targetSesi, true) || {};
+  if (!isTeacherCalendarSubscribedInCfg_(info.cfg, gsMap[email], email)) {
+    throw new Error('Kalendar PdP belum dilanggan atau telah dinyahlanggan. Sila langgan semula dahulu.');
+  }
   return syncTeacherCalendarWindowAsOwner_(email, targetSesi, {
     forceRewrite: !!(payload && payload.forceRewrite),
   });
 }
 
-function syncSingleTeacherCalendarRelayAsOwner_(payload, actorUser) {
+function unsubscribeTeacherCalendarRelayAsOwner_(payload, actorUser) {
   var targetSesi = resolveValidSesi_((payload && payload.sesi) || getDefaultSesi_());
   var email = String((actorUser && actorUser.emel_guru) || (payload && payload.email) || '').trim().toLowerCase();
   if (!email) throw new Error('Emel guru tidak ditemui.');
-  return syncTeacherCalendarWindowAsOwner_(email, targetSesi, {
-    forceRewrite: !!(payload && payload.forceRewrite),
-  });
+
+  var gsMap = getSessionGsGuruMap_(targetSesi, true) || {};
+  var entry = gsMap[email] || {};
+  var calendarId = String(entry.c || '').trim();
+  var clearCalendarId = !!(payload && payload.clearCalendarId);
+
+  if (clearCalendarId && calendarId) {
+    try {
+      updateTeacherCalendarIdInSession_(targetSesi, email, '');
+    } catch (clrErr) {}
+  } else if (calendarId) {
+    removeTeacherCalendarAclReaderAsOwner_(calendarId, email);
+  }
+  setTeacherCalendarSubscriptionStateAsOwner_(targetSesi, email, false);
+
+  return {
+    success: true,
+    sesi: targetSesi,
+    calendarId: calendarId,
+    clearedCalendarId: clearCalendarId,
+    subscribed: false,
+  };
 }
 
 // ==========================================
@@ -1092,6 +1192,23 @@ function classifyCalendarError_(err, sourceStage) {
   };
 }
 
+function isCalendarDataOwnerRemoveError_(err) {
+  var msg = String((err && err.message) || err || '').toLowerCase();
+  return (
+    msg.indexOf('data owner of a calendar cannot remove') !== -1 ||
+    msg.indexOf('cannot remove such a calendar from their calendar list') !== -1
+  );
+}
+
+function isOwnedSecondaryGroupCalendarId_(calendarId, emailLower) {
+  var cleanId = String(calendarId || '').trim();
+  if (!cleanId) return false;
+  var lowerId = cleanId.toLowerCase();
+  if (lowerId === 'primary') return false;
+  if (emailLower && lowerId === String(emailLower).trim().toLowerCase()) return false;
+  return lowerId.indexOf('@group.calendar.google.com') !== -1;
+}
+
 function isCalendarScopeMissingError_(err) {
   return classifyCalendarError_(err).scopeMissing;
 }
@@ -1104,7 +1221,7 @@ function inspectTeacherCalendarSubscription_(calendarId) {
 
   try {
     var entry = Calendar.CalendarList.get(cleanCalId);
-    if (!entry || !entry.id) {
+    if (!entry || !entry.id || entry.hidden === true) {
       return { subscribed: false, hasReminder10m: false, reminderMinutes: null, scopeMissing: false, apiDisabled: false, enableApiUrl: '', rawError: '' };
     }
     var reminders = Array.isArray(entry.defaultReminders) ? entry.defaultReminders : [];
@@ -1159,6 +1276,8 @@ function apiGetTeacherCalendarStatus(sesi) {
     var kalCfg = (sInfo.tetapan_tambahan && sInfo.tetapan_tambahan.kalendar_pdp) || {};
 
     var subInfo = inspectTeacherCalendarSubscription_(calendarId);
+    var subRec = getCalendarSubscriptionRecord_(kalCfg, email);
+    var isSubscribed = !!(calendarId && subRec.aktif === true && subInfo.subscribed);
     var lastSyncAt = '';
     try {
       lastSyncAt = CacheService.getScriptCache().get('CAL_LAST_SYNC_' + targetSesi + '_' + email) || '';
@@ -1172,8 +1291,9 @@ function apiGetTeacherCalendarStatus(sesi) {
       sesi: targetSesi,
       isArchived: isArchived,
       calendarId: calendarId,
-      subscribed: !!subInfo.subscribed,
-      hasReminder10m: !!subInfo.hasReminder10m,
+      subscribed: isSubscribed,
+      ownerSubscribed: subRec.aktif === true,
+      hasReminder10m: isSubscribed && !!subInfo.hasReminder10m,
       reminderMinutes: subInfo.reminderMinutes,
       scopeMissing: !!subInfo.scopeMissing,
       apiDisabled: !!subInfo.apiDisabled,
@@ -1204,12 +1324,18 @@ function apiGetTeacherCalendarStatus(sesi) {
  */
 function apiSubscribeTeacherCalendar(sesi) {
   var errorStage = 'teacher_oauth';
+  var ownerSubscribedMarked = false;
+  var targetSesi = '';
   try {
     var email = String(Session.getActiveUser().getEmail() || '').trim().toLowerCase();
-    var targetSesi = getActiveSesiForUser_(sesi);
+    targetSesi = getActiveSesiForUser_(sesi);
     assertSessionWritable_(targetSesi);
 
-    // 1. Pastikan kalendar wujud, ACL reader aktif, dan acara 2 minggu sedia (via owner_relay)
+    // 0. Praperiksa keizinan OAuth & API Google Calendar pada akaun guru sebelum meminda pihak pemilik
+    errorStage = 'teacher_oauth';
+    Calendar.CalendarList.list({ maxResults: 1 });
+
+    // 1. Pastikan kalendar wujud, ACL reader aktif, acara 2 minggu sedia, dan rekod langganan aktif (via owner_relay)
     errorStage = 'owner_relay';
     var relayRes = apiRelayOwnerOperation(
       JSON.stringify({
@@ -1220,6 +1346,7 @@ function apiSubscribeTeacherCalendar(sesi) {
     if (!relayRes || relayRes.success !== true || !relayRes.data || !relayRes.data.calendarId) {
       throw new Error((relayRes && relayRes.error) || 'Owner relay gagal menyediakan kalendar PdP guru.');
     }
+    ownerSubscribedMarked = true;
 
     var syncData = relayRes.data;
     var calendarId = syncData.calendarId;
@@ -1236,6 +1363,7 @@ function apiSubscribeTeacherCalendar(sesi) {
           Calendar.CalendarList.insert({
             id: calendarId,
             summaryOverride: summaryTitle,
+            hidden: false,
             selected: true,
             defaultReminders: defaultRemindersPayload,
           });
@@ -1245,6 +1373,7 @@ function apiSubscribeTeacherCalendar(sesi) {
             Calendar.CalendarList.patch(
               {
                 summaryOverride: summaryTitle,
+                hidden: false,
                 selected: true,
                 defaultReminders: defaultRemindersPayload,
               },
@@ -1278,8 +1407,14 @@ function apiSubscribeTeacherCalendar(sesi) {
       sesi: targetSesi,
       calendarId: calendarId,
       subscribed: true,
+      ownerSubscribed: true,
       hasReminder10m: true,
       reminderMinutes: CALENDAR_DEFAULT_REMINDER_MIN,
+      apiDisabled: false,
+      enableApiUrl: '',
+      ownerRelayError: false,
+      scopeMissing: false,
+      rawError: '',
       subscribeUrl: buildCalendarSubscribeUrl_(calendarId),
       openCalendarUrl: 'https://calendar.google.com/calendar/u/0/r',
       syncStats: syncData,
@@ -1289,6 +1424,16 @@ function apiSubscribeTeacherCalendar(sesi) {
         ' slot dalam tetingkap 2 minggu).',
     };
   } catch (e) {
+    if (ownerSubscribedMarked && targetSesi) {
+      try {
+        apiRelayOwnerOperation(
+          JSON.stringify({
+            operation: 'CALENDAR_UNSUBSCRIBE_TEACHER',
+            payload: { sesi: targetSesi },
+          })
+        );
+      } catch (rbErr) {}
+    }
     Logger.log('apiSubscribeTeacherCalendar error (' + errorStage + '): ' + e.toString());
     var errInfo = classifyCalendarError_(e, errorStage);
     var friendlyMsg = 'Gagal melanggan Google Calendar: ' + errInfo.rawError;
@@ -1338,6 +1483,7 @@ function apiSyncMyCalendarNow(sesi) {
       if (d.calendarId) {
         Calendar.CalendarList.patch(
           {
+            hidden: false,
             selected: true,
             defaultReminders: [{ method: 'popup', minutes: CALENDAR_DEFAULT_REMINDER_MIN }],
           },
@@ -1389,49 +1535,160 @@ function apiSyncMyCalendarNow(sesi) {
  * API: Nyahlanggan kalendar daripada senarai kalendar guru (tidak memadam jadual/RPH).
  */
 function apiUnsubscribeTeacherCalendar(sesi) {
+  var errorStage = 'teacher_oauth';
   try {
     var email = String(Session.getActiveUser().getEmail() || '').trim().toLowerCase();
     var targetSesi = getActiveSesiForUser_(sesi);
     var gsMap = getSessionGsGuruMap_(targetSesi, false) || {};
     var calendarId = String((gsMap[email] && gsMap[email].c) || '').trim();
-    if (!calendarId) {
-      return { success: true, subscribed: false, message: 'Kalendar belum dilanggan.' };
+
+    var removeCalendarFromTeacherView_ = function (calId) {
+      if (!calId) return { removedCalendarObject: false };
+      try {
+        Calendar.CalendarList.remove(calId);
+        return { removedCalendarObject: false };
+      } catch (rmErr) {
+        var msg = String((rmErr && rmErr.message) || rmErr || '');
+        if (msg.indexOf('404') !== -1 || msg.toLowerCase().indexOf('not found') !== -1) {
+          return { removedCalendarObject: false };
+        }
+if (isCalendarDataOwnerRemoveError_(rmErr)) {
+  Calendar.CalendarList.patch(
+    { hidden: true, selected: false, defaultReminders: [] },
+    calId
+  );
+  return { removedCalendarObject: false };
+}
+          }
+          Calendar.CalendarList.patch(
+            { hidden: true, selected: false, defaultReminders: [] },
+            calId
+          );
+          return { removedCalendarObject: false };
+        }
+        throw rmErr;
+      }
+    };
+
+    var detachRes = removeCalendarFromTeacherView_(calendarId);
+
+    // Kemas kini status langganan eksplisit di pihak pemilik (owner_relay) supaya batch/admin tidak menganggap ent.c masih dilanggan
+    errorStage = 'owner_relay';
+    var relayRes = apiRelayOwnerOperation(
+      JSON.stringify({
+        operation: 'CALENDAR_UNSUBSCRIBE_TEACHER',
+        payload: {
+          sesi: targetSesi,
+          clearCalendarId: detachRes.removedCalendarObject,
+        },
+      })
+    );
+    if (!relayRes || relayRes.success !== true) {
+      throw new Error((relayRes && relayRes.error) || 'Owner relay gagal mengemas kini status nyahlanggan kalendar.');
     }
 
-    try {
-      Calendar.CalendarList.remove(calendarId);
-    } catch (rmErr) {
-      var msg = String((rmErr && rmErr.message) || rmErr || '');
-      if (msg.indexOf('404') === -1 && msg.toLowerCase().indexOf('not found') === -1) {
-        throw rmErr;
+    var relayCalId = String((relayRes.data && relayRes.data.calendarId) || '').trim();
+    if (!calendarId && relayCalId) {
+      calendarId = relayCalId;
+      errorStage = 'teacher_oauth';
+      var detachRes2 = removeCalendarFromTeacherView_(calendarId);
+      if (detachRes2.removedCalendarObject) {
+        try {
+          apiRelayOwnerOperation(
+            JSON.stringify({
+              operation: 'CALENDAR_UNSUBSCRIBE_TEACHER',
+              payload: { sesi: targetSesi, clearCalendarId: true },
+            })
+          );
+        } catch (clrRelayErr) {}
       }
     }
 
     return {
       success: true,
       sesi: targetSesi,
-      calendarId: calendarId,
+      calendarId: detachRes.removedCalendarObject ? '' : calendarId,
       subscribed: false,
+      ownerSubscribed: false,
+      hasReminder10m: false,
+      apiDisabled: false,
+      enableApiUrl: '',
+      ownerRelayError: false,
+      scopeMissing: false,
+      rawError: '',
       message: 'Kalendar PdP berjaya dinyahlanggan daripada senarai Google Calendar anda.',
     };
   } catch (e) {
-    Logger.log('apiUnsubscribeTeacherCalendar error: ' + e.toString());
-    var errInfo = classifyCalendarError_(e, 'teacher_oauth');
+    Logger.log('apiUnsubscribeTeacherCalendar error (' + errorStage + '): ' + e.toString());
+    var errInfo = classifyCalendarError_(e, errorStage);
+    var friendlyMsg = 'Gagal menyahlanggan Google Calendar: ' + errInfo.rawError;
+    if (errInfo.apiDisabled) {
+      friendlyMsg = 'Google Calendar API belum diaktifkan pada projek Google Cloud aplikasi ini.';
+    } else if (errInfo.ownerRelayError) {
+      friendlyMsg = 'Pelayan pemilik (Owner Relay) gagal mengemas kini status nyahlanggan: ' + errInfo.rawError;
+    } else if (errInfo.scopeMissing) {
+      friendlyMsg = 'Kebenaran akses Google Calendar diperlukan. Sila semak tetapan OAuth DELIMa anda dan pilih "Select all".';
+    }
     return {
       success: false,
       apiDisabled: errInfo.apiDisabled,
       enableApiUrl: errInfo.enableApiUrl,
-      ownerRelayError: false,
+      ownerRelayError: errInfo.ownerRelayError,
       scopeMissing: errInfo.scopeMissing,
       rawError: errInfo.rawError,
-      message: 'Gagal menyahlanggan Google Calendar: ' + errInfo.rawError,
+      message: friendlyMsg,
     };
   }
 }
 
 // ==========================================
-// 5. TRIGGER PUSAT MINGGUAN & HARIAN (OWNER)
+// 5. TRIGGER PUSAT MINGGUAN & HARIAN (OWNER, PER-SESI)
 // ==========================================
+
+function readCalendarTriggerMap_() {
+  try {
+    var raw = safeGetScriptProperty_(CALENDAR_TRIGGER_MAP_PROP);
+    if (raw) {
+      var parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        return parsed;
+      }
+    }
+  } catch (e) {}
+  return {};
+}
+
+function saveCalendarTriggerMap_(mapObj) {
+  try {
+    var clean = mapObj && typeof mapObj === 'object' ? mapObj : {};
+    var props = PropertiesService.getScriptProperties();
+    if (Object.keys(clean).length === 0) {
+      props.deleteProperty(CALENDAR_TRIGGER_MAP_PROP);
+    } else {
+      props.setProperty(CALENDAR_TRIGGER_MAP_PROP, JSON.stringify(clean));
+    }
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+function normalizeCalendarTriggerMapEntry_(val) {
+  if (!val) return { sesi: '', kind: '' };
+  if (typeof val === 'string') return { sesi: String(val).trim(), kind: '' };
+  if (typeof val === 'object') {
+    return {
+      sesi: String(val.sesi || '').trim(),
+      kind: String(val.kind || '').trim(),
+    };
+  }
+  return { sesi: '', kind: '' };
+}
+
+function getCalendarCursorPropKey_(sesi) {
+  var cleanSesi = String(sesi || '').trim();
+  return cleanSesi ? CALENDAR_SYNC_CURSOR_PROP + '_' + cleanSesi : CALENDAR_SYNC_CURSOR_PROP;
+}
 
 function determineWeeklyTriggerDayForSession_(hariCutiMinggu) {
   var raw = String(hariCutiMinggu || '').toLowerCase();
@@ -1480,84 +1737,355 @@ function readKalendarPdpExtraFromSesi_(sesi) {
 
 function writeKalendarPdpExtraToSesi_(sesi, updaterFn) {
   var targetSesi = resolveValidSesi_(sesi || getDefaultSesi_());
-  var ss = getSessionSpreadsheet_(targetSesi);
-  var shTetapan = ss.getSheetByName('TetapanSesi');
-  if (!shTetapan) return null;
+  var ownLock = null;
+  if (__CALENDAR_SCRIPT_LOCK_DEPTH__ === 0) {
+    ownLock = LockService.getScriptLock();
+    if (!ownLock.tryLock(15000)) {
+      throw new Error('Sistem sibuk mengemas kini tetapan kalendar sesi ' + targetSesi + '.');
+    }
+    __CALENDAR_SCRIPT_LOCK_DEPTH__++;
+  }
 
-  var kv = readKeyValueSheet_(shTetapan).map;
-  var extraObj = typeof readTetapanTambahanObj_ === 'function' ? readTetapanTambahanObj_(kv.tetapan_tambahan) : {};
-  var curCfg = extraObj.kalendar_pdp && typeof extraObj.kalendar_pdp === 'object' ? extraObj.kalendar_pdp : {};
-  var nextCfg = updaterFn ? updaterFn(curCfg) : curCfg;
-  extraObj.kalendar_pdp = nextCfg;
+  try {
+    var ss = getSessionSpreadsheet_(targetSesi);
+    var shTetapan = ss.getSheetByName('TetapanSesi');
+    if (!shTetapan) return null;
 
-  writeKeyValueSheet_(shTetapan, {
-    tetapan_tambahan: JSON.stringify(extraObj),
+    var kv = readKeyValueSheet_(shTetapan).map;
+    var extraObj = typeof readTetapanTambahanObj_ === 'function' ? readTetapanTambahanObj_(kv.tetapan_tambahan) : {};
+    var curCfg = extraObj.kalendar_pdp && typeof extraObj.kalendar_pdp === 'object' ? extraObj.kalendar_pdp : {};
+    var nextCfg = updaterFn ? updaterFn(curCfg) : curCfg;
+    extraObj.kalendar_pdp = nextCfg;
+
+    writeKeyValueSheet_(shTetapan, {
+      tetapan_tambahan: JSON.stringify(extraObj),
+    });
+    SpreadsheetApp.flush();
+
+    if (typeof __MEM_SESI_INFO__ !== 'undefined' && __MEM_SESI_INFO__) {
+      delete __MEM_SESI_INFO__[targetSesi];
+    }
+    if (typeof loadSessionInfoFromSheet_ === 'function' && typeof robustCacheSet === 'function' && typeof CACHE_KEY_SESI_INFO_PREFIX !== 'undefined') {
+      try {
+        var freshInfo = loadSessionInfoFromSheet_(targetSesi);
+        if (freshInfo) {
+          if (typeof __MEM_SESI_INFO__ !== 'undefined' && __MEM_SESI_INFO__) {
+            __MEM_SESI_INFO__[targetSesi] = freshInfo;
+          }
+          robustCacheSet(CACHE_KEY_SESI_INFO_PREFIX + targetSesi, freshInfo);
+        }
+      } catch (rfErr) {
+        if (typeof robustCacheInvalidate === 'function') {
+          robustCacheInvalidate(CACHE_KEY_SESI_INFO_PREFIX + targetSesi);
+        }
+      }
+    } else if (typeof robustCacheInvalidate === 'function' && typeof CACHE_KEY_SESI_INFO_PREFIX !== 'undefined') {
+      robustCacheInvalidate(CACHE_KEY_SESI_INFO_PREFIX + targetSesi);
+    }
+
+    if (typeof invalidateSesiMetaMapClientCache_ === 'function') {
+      invalidateSesiMetaMapClientCache_();
+    }
+    return nextCfg;
+  } finally {
+    if (ownLock) {
+      __CALENDAR_SCRIPT_LOCK_DEPTH__ = Math.max(0, __CALENDAR_SCRIPT_LOCK_DEPTH__ - 1);
+      ownLock.releaseLock();
+    }
+  }
+}
+
+function inspectCalendarTriggersForSession_(sesi) {
+  var targetSesi = resolveValidSesi_(sesi || getDefaultSesi_());
+  var defaultSesi = typeof getDefaultSesi_ === 'function' ? resolveValidSesi_(getDefaultSesi_()) : targetSesi;
+  var sysInfo = typeof getSystemInfo === 'function' ? (getSystemInfo(false) || {}) : {};
+  var validSesiList = Array.isArray(sysInfo.senarai_sesi) ? sysInfo.senarai_sesi : [];
+  var trigMap = readCalendarTriggerMap_();
+
+  var legacyUidToSesi = {};
+  var scanSessions = validSesiList.slice();
+  if (targetSesi && scanSessions.indexOf(targetSesi) === -1) scanSessions.push(targetSesi);
+  scanSessions.forEach(function (sKey) {
+    try {
+      var sInfo = getSessionInfo(sKey, true) || {};
+      var kCfg = (sInfo.tetapan_tambahan && sInfo.tetapan_tambahan.kalendar_pdp) || {};
+      if (kCfg.id_trigger_mingguan && !legacyUidToSesi[kCfg.id_trigger_mingguan]) {
+        legacyUidToSesi[String(kCfg.id_trigger_mingguan)] = sKey;
+      }
+      if (kCfg.id_trigger_harian && !legacyUidToSesi[kCfg.id_trigger_harian]) {
+        legacyUidToSesi[String(kCfg.id_trigger_harian)] = sKey;
+      }
+    } catch (e) {}
   });
-  SpreadsheetApp.flush();
-  if (typeof __MEM_SESI_INFO__ !== 'undefined' && __MEM_SESI_INFO__) {
-    delete __MEM_SESI_INFO__[targetSesi];
+
+  var triggers = [];
+  try {
+    triggers = ScriptApp.getProjectTriggers();
+  } catch (e) {
+    return {
+      sesi: targetSesi,
+      weeklyCount: 0,
+      dailyCount: 0,
+      contCount: 0,
+      weeklyTriggers: [],
+      dailyTriggers: [],
+      contTriggers: [],
+      orphanTriggers: [],
+      unmappedLegacyTriggers: [],
+      trigMap: trigMap,
+      error: e.message || String(e),
+    };
   }
-  if (typeof robustCacheInvalidate === 'function' && typeof CACHE_KEY_SESI_INFO_PREFIX !== 'undefined') {
-    robustCacheInvalidate(CACHE_KEY_SESI_INFO_PREFIX + targetSesi);
+
+  var weeklyTriggers = [];
+  var dailyTriggers = [];
+  var contTriggers = [];
+  var orphanTriggers = [];
+  var unmappedLegacyTriggers = [];
+  var cleanedTrigMap = {};
+
+  for (var i = 0; i < triggers.length; i++) {
+    var tr = triggers[i];
+    var fn = tr.getHandlerFunction();
+    var kind = '';
+    if (fn === CALENDAR_SYNC_WEEKLY_HANDLER) kind = 'weekly';
+    else if (fn === CALENDAR_SYNC_DAILY_HANDLER) kind = 'daily';
+    else if (fn === CALENDAR_SYNC_CONT_HANDLER) kind = 'cont';
+    else continue;
+
+    var uid = String(tr.getUniqueId() || '');
+    var entry = normalizeCalendarTriggerMapEntry_(trigMap[uid]);
+    var ownerSesi = entry.sesi || legacyUidToSesi[uid] || '';
+
+    if (ownerSesi && validSesiList.length > 0 && validSesiList.indexOf(ownerSesi) === -1) {
+      orphanTriggers.push(tr);
+      continue;
+    }
+
+    if (!ownerSesi && Object.keys(trigMap).length === 0 && targetSesi === defaultSesi) {
+      ownerSesi = defaultSesi;
+    }
+
+    if (ownerSesi) {
+      cleanedTrigMap[uid] = { sesi: ownerSesi, kind: entry.kind || kind };
+      if (ownerSesi === targetSesi) {
+        if (kind === 'weekly') weeklyTriggers.push(tr);
+        else if (kind === 'daily') dailyTriggers.push(tr);
+        else if (kind === 'cont') contTriggers.push(tr);
+      }
+    } else {
+      unmappedLegacyTriggers.push(tr);
+    }
   }
-  if (typeof invalidateSesiMetaMapClientCache_ === 'function') {
-    invalidateSesiMetaMapClientCache_();
+
+  return {
+    sesi: targetSesi,
+    weeklyCount: weeklyTriggers.length,
+    dailyCount: dailyTriggers.length,
+    contCount: contTriggers.length,
+    weeklyTriggers: weeklyTriggers,
+    dailyTriggers: dailyTriggers,
+    contTriggers: contTriggers,
+    orphanTriggers: orphanTriggers,
+    unmappedLegacyTriggers: unmappedLegacyTriggers,
+    trigMap: cleanedTrigMap,
+  };
+}
+
+function ensureCalendarTriggersMappedForSessionAsOwner_(sesi) {
+  var targetSesi = resolveValidSesi_(sesi || getDefaultSesi_());
+  var insp = inspectCalendarTriggersForSession_(targetSesi);
+  if (insp && insp.trigMap) {
+    saveCalendarTriggerMap_(insp.trigMap);
   }
-  return nextCfg;
+  return insp;
+}
+
+function deleteCalendarTriggersForSessionAsOwner_(sesi) {
+  var targetSesi = resolveValidSesi_(sesi || getDefaultSesi_());
+  var insp = inspectCalendarTriggersForSession_(targetSesi);
+  var toDelete = []
+    .concat(insp.weeklyTriggers || [])
+    .concat(insp.dailyTriggers || [])
+    .concat(insp.contTriggers || [])
+    .concat(insp.orphanTriggers || []);
+
+  toDelete.forEach(function (tr) {
+    var uid = String(tr.getUniqueId() || '');
+    try {
+      ScriptApp.deleteTrigger(tr);
+    } catch (delErr) {}
+    if (insp.trigMap && uid) delete insp.trigMap[uid];
+  });
+
+  saveCalendarTriggerMap_(insp.trigMap || {});
+  try {
+    PropertiesService.getScriptProperties().deleteProperty(getCalendarCursorPropKey_(targetSesi));
+  } catch (cErr) {}
+  return toDelete.length;
+}
+
+function handleSessionRenamedForCalendar_(oldSesi, newSesi) {
+  var oldKey = String(oldSesi || '').trim();
+  var newKey = String(newSesi || '').trim();
+  if (!oldKey || !newKey || oldKey === newKey) return;
+
+  var trigMap = readCalendarTriggerMap_();
+  var changed = false;
+  Object.keys(trigMap).forEach(function (uid) {
+    var entry = normalizeCalendarTriggerMapEntry_(trigMap[uid]);
+    if (entry.sesi === oldKey) {
+      trigMap[uid] = { sesi: newKey, kind: entry.kind || '' };
+      changed = true;
+    }
+  });
+  if (changed) saveCalendarTriggerMap_(trigMap);
+
+  try {
+    var props = PropertiesService.getScriptProperties();
+    var oldCur = props.getProperty(getCalendarCursorPropKey_(oldKey));
+    if (oldCur) {
+      try {
+        var parsed = JSON.parse(oldCur);
+        if (parsed && typeof parsed === 'object') {
+          parsed.sesi = newKey;
+          props.setProperty(getCalendarCursorPropKey_(newKey), JSON.stringify(parsed));
+        }
+      } catch (pErr) {}
+      props.deleteProperty(getCalendarCursorPropKey_(oldKey));
+    }
+  } catch (cErr) {}
+}
+
+function handleSessionDeletedForCalendar_(sesi) {
+  var targetSesi = String(sesi || '').trim();
+  if (!targetSesi) return;
+  var insp = inspectCalendarTriggersForSession_(targetSesi);
+  var trigMap = readCalendarTriggerMap_();
+  var sysInfo = typeof getSystemInfo === 'function' ? (getSystemInfo(false) || {}) : {};
+  var validSesiList = Array.isArray(sysInfo.senarai_sesi) ? sysInfo.senarai_sesi : [];
+
+  var triggers = [];
+  try {
+    triggers = ScriptApp.getProjectTriggers();
+  } catch (e) {}
+
+  triggers.forEach(function (tr) {
+    var fn = tr.getHandlerFunction();
+    if (fn !== CALENDAR_SYNC_WEEKLY_HANDLER && fn !== CALENDAR_SYNC_DAILY_HANDLER && fn !== CALENDAR_SYNC_CONT_HANDLER) return;
+    var uid = String(tr.getUniqueId() || '');
+    var entry = normalizeCalendarTriggerMapEntry_(trigMap[uid]);
+    if (entry.sesi === targetSesi || (entry.sesi && validSesiList.indexOf(entry.sesi) === -1)) {
+      try {
+        ScriptApp.deleteTrigger(tr);
+      } catch (delErr) {}
+      delete trigMap[uid];
+    }
+  });
+
+  if (insp && insp.trigMap) {
+    Object.keys(insp.trigMap).forEach(function (uid) {
+      if (insp.trigMap[uid].sesi === targetSesi) delete trigMap[uid];
+    });
+  }
+  saveCalendarTriggerMap_(trigMap);
+  try {
+    PropertiesService.getScriptProperties().deleteProperty(getCalendarCursorPropKey_(targetSesi));
+  } catch (cErr) {}
 }
 
 function setupCalendarSyncTriggersAsOwner_(sesi, enabled) {
   var targetSesi = resolveValidSesi_(sesi || getDefaultSesi_());
+  var defaultSesi = typeof getDefaultSesi_ === 'function' ? resolveValidSesi_(getDefaultSesi_()) : targetSesi;
   var shouldEnable = enabled !== false;
+  var sInfo = getSessionInfo(targetSesi, true) || {};
 
-  var triggers = ScriptApp.getProjectTriggers();
-  for (var i = 0; i < triggers.length; i++) {
-    var fn = triggers[i].getHandlerFunction();
-    if (fn === CALENDAR_SYNC_WEEKLY_HANDLER || fn === CALENDAR_SYNC_DAILY_HANDLER || fn === CALENDAR_SYNC_CONT_HANDLER) {
-      try {
-        ScriptApp.deleteTrigger(triggers[i]);
-      } catch (delErr) {}
-    }
+  if (shouldEnable && String(sInfo.status_sesi || '').toLowerCase() === 'arkib') {
+    throw new Error('Sesi ' + targetSesi + ' berstatus ARKIB. Trigger kalendar tidak boleh diaktifkan.');
   }
 
-  var sInfo = getSessionInfo(targetSesi, true) || {};
+  var insp = inspectCalendarTriggersForSession_(targetSesi);
+  var trigMap = insp.trigMap || {};
+  var triggersToRemove = []
+    .concat(insp.weeklyTriggers || [])
+    .concat(insp.dailyTriggers || [])
+    .concat(insp.contTriggers || [])
+    .concat(insp.orphanTriggers || []);
+
+  if (targetSesi === defaultSesi && Array.isArray(insp.unmappedLegacyTriggers) && insp.unmappedLegacyTriggers.length > 0) {
+    triggersToRemove = triggersToRemove.concat(insp.unmappedLegacyTriggers);
+  }
+
+  for (var i = 0; i < triggersToRemove.length; i++) {
+    var oldUid = String(triggersToRemove[i].getUniqueId() || '');
+    try {
+      ScriptApp.deleteTrigger(triggersToRemove[i]);
+    } catch (delErr) {}
+    if (oldUid) delete trigMap[oldUid];
+  }
+
   var scheduleMeta = determineWeeklyTriggerDayForSession_(sInfo.hari_cuti_minggu || '');
   var weeklyId = '';
   var dailyId = '';
 
   if (shouldEnable) {
     var weekDayEnum = ScriptApp.WeekDay[scheduleMeta.weekDayName] || ScriptApp.WeekDay.SUNDAY;
-    var tWeekly = ScriptApp.newTrigger(CALENDAR_SYNC_WEEKLY_HANDLER)
-      .timeBased()
-      .onWeekDay(weekDayEnum)
-      .atHour(scheduleMeta.hour)
-      .create();
-    weeklyId = String(tWeekly.getUniqueId() || '');
+    var tWeekly = null;
+    var tDaily = null;
+    try {
+      tWeekly = ScriptApp.newTrigger(CALENDAR_SYNC_WEEKLY_HANDLER)
+        .timeBased()
+        .onWeekDay(weekDayEnum)
+        .atHour(scheduleMeta.hour)
+        .create();
+      weeklyId = String(tWeekly.getUniqueId() || '');
 
-    var tDaily = ScriptApp.newTrigger(CALENDAR_SYNC_DAILY_HANDLER)
-      .timeBased()
-      .everyDays(1)
-      .atHour(5)
-      .create();
-    dailyId = String(tDaily.getUniqueId() || '');
+      tDaily = ScriptApp.newTrigger(CALENDAR_SYNC_DAILY_HANDLER)
+        .timeBased()
+        .everyDays(1)
+        .atHour(5)
+        .create();
+      dailyId = String(tDaily.getUniqueId() || '');
+    } catch (trigCreateErr) {
+      if (tWeekly) {
+        try {
+          ScriptApp.deleteTrigger(tWeekly);
+        } catch (rbTrigErr) {}
+      }
+      saveCalendarTriggerMap_(trigMap);
+      throw trigCreateErr;
+    }
+
+    if (weeklyId) trigMap[weeklyId] = { sesi: targetSesi, kind: 'weekly' };
+    if (dailyId) trigMap[dailyId] = { sesi: targetSesi, kind: 'daily' };
   }
 
+  saveCalendarTriggerMap_(trigMap);
   try {
-    PropertiesService.getScriptProperties().deleteProperty(CALENDAR_SYNC_CURSOR_PROP);
+    var props = PropertiesService.getScriptProperties();
+    props.deleteProperty(getCalendarCursorPropKey_(targetSesi));
+    if (targetSesi === defaultSesi) {
+      props.deleteProperty(CALENDAR_SYNC_CURSOR_PROP);
+    }
   } catch (cErr) {}
 
   var savedCfg = writeKalendarPdpExtraToSesi_(targetSesi, function (cur) {
-    return {
-      aktif: shouldEnable,
-      hari_mingguan: scheduleMeta.weekDayName,
-      hari_mingguan_label: scheduleMeta.weekDayLabelMy,
-      jam_mingguan: scheduleMeta.hour,
-      jam_harian: 5,
-      id_trigger_mingguan: weeklyId,
-      id_trigger_harian: dailyId,
-      terakhir: cur && cur.terakhir ? cur.terakhir : null,
-      dikemaskini_pada: new Date().toISOString(),
-    };
+    var next = {};
+    if (cur && typeof cur === 'object') {
+      Object.keys(cur).forEach(function (k) {
+        next[k] = cur[k];
+      });
+    }
+    next.aktif = shouldEnable;
+    next.hari_mingguan = scheduleMeta.weekDayName;
+    next.hari_mingguan_label = scheduleMeta.weekDayLabelMy;
+    next.jam_mingguan = scheduleMeta.hour;
+    next.jam_harian = 5;
+    next.id_trigger_mingguan = weeklyId;
+    next.id_trigger_harian = dailyId;
+    next.terakhir = cur && cur.terakhir ? cur.terakhir : null;
+    next.dikemaskini_pada = new Date().toISOString();
+    return next;
   });
 
   return {
@@ -1567,14 +2095,15 @@ function setupCalendarSyncTriggersAsOwner_(sesi, enabled) {
     scheduleMeta: scheduleMeta,
     cfg: savedCfg,
     message: shouldEnable
-      ? 'Trigger penyegerakan Google Calendar diaktifkan (' + scheduleMeta.weekDayLabelMy + ' 9:00 PM & semakan harian 5:00 AM).'
-      : 'Trigger penyegerakan Google Calendar telah dinyahaktifkan.',
+      ? 'Trigger penyegerakan Google Calendar sesi ' + targetSesi + ' diaktifkan (' + scheduleMeta.weekDayLabelMy + ' 9:00 PM & semakan harian 5:00 AM).'
+      : 'Trigger penyegerakan Google Calendar sesi ' + targetSesi + ' telah dinyahaktifkan.',
   };
 }
 
 function getCalendarSyncAdminStatusAsOwner_(payload) {
   var targetSesi = resolveValidSesi_((payload && payload.sesi) || getDefaultSesi_());
   var info = readKalendarPdpExtraFromSesi_(targetSesi);
+  var kalCfg = info.cfg || {};
   var scheduleMeta = determineWeeklyTriggerDayForSession_(info.sInfo.hari_cuti_minggu || '');
   var gsMap = getSessionGsGuruMap_(targetSesi, true) || {};
   var subscribedCount = 0;
@@ -1583,33 +2112,29 @@ function getCalendarSyncAdminStatusAsOwner_(payload) {
   Object.keys(gsMap).forEach(function (emailKey) {
     var ent = gsMap[emailKey] || {};
     if (ent.s) totalTeachers++;
-    if (ent.c) subscribedCount++;
+    if (isTeacherCalendarSubscribedInCfg_(kalCfg, ent, emailKey)) subscribedCount++;
   });
 
-  var liveWeekly = 0;
-  var liveDaily = 0;
-  var liveCont = 0;
-  try {
-    var triggers = ScriptApp.getProjectTriggers();
-    for (var i = 0; i < triggers.length; i++) {
-      var fn = triggers[i].getHandlerFunction();
-      if (fn === CALENDAR_SYNC_WEEKLY_HANDLER) liveWeekly++;
-      else if (fn === CALENDAR_SYNC_DAILY_HANDLER) liveDaily++;
-      else if (fn === CALENDAR_SYNC_CONT_HANDLER) liveCont++;
-    }
-  } catch (e) {}
+  var insp = inspectCalendarTriggersForSession_(targetSesi);
+  var liveWeekly = insp.weeklyCount || 0;
+  var liveDaily = insp.dailyCount || 0;
+  var liveCont = insp.contCount || 0;
+  var hasBoth = liveWeekly > 0 && liveDaily > 0;
+  var hasPartial = (liveWeekly > 0) !== (liveDaily > 0);
 
   return {
     success: true,
     sesi: targetSesi,
-    aktif: liveWeekly > 0 || liveDaily > 0,
+    aktif: hasBoth,
+    separaAktif: hasPartial,
+    hasAnyLiveTrigger: liveWeekly > 0 || liveDaily > 0,
     liveWeeklyCount: liveWeekly,
     liveDailyCount: liveDaily,
     liveContinuationCount: liveCont,
     scheduleMeta: scheduleMeta,
     subscribedTeachers: subscribedCount,
     totalTeachersInSession: totalTeachers,
-    terakhir: (info.cfg && info.cfg.terakhir) || null,
+    terakhir: (kalCfg && kalCfg.terakhir) || null,
   };
 }
 
@@ -1640,24 +2165,29 @@ function runBatchCalendarSyncAllSubscribedTeachers_(triggerType, sesiOptional, r
       message: 'Penyegerakan kalendar lain sedang berjalan.',
     };
   }
+  __CALENDAR_SCRIPT_LOCK_DEPTH__++;
 
   var startMs = Date.now();
   var props = PropertiesService.getScriptProperties();
 
   try {
     var targetSesi = resolveValidSesi_(sesiOptional || (resumeCursor && resumeCursor.sesi) || getDefaultSesi_());
+    var cursorPropKey = getCalendarCursorPropKey_(targetSesi);
     var sInfo = getSessionInfo(targetSesi, true) || {};
     if (String(sInfo.status_sesi || '').toLowerCase() === 'arkib') {
       return { success: true, sesi: targetSesi, skipped: true, message: 'Sesi arkib dilangkau.' };
     }
 
+    var kalCfg = (sInfo && sInfo.tetapan_tambahan && sInfo.tetapan_tambahan.kalendar_pdp) || {};
     var gsMap = getSessionGsGuruMap_(targetSesi, true) || {};
-    var totalRegistered = Object.keys(gsMap).length;
+    var totalRegistered = Object.keys(gsMap).filter(function (k) {
+      return !!(gsMap[k] && gsMap[k].s);
+    }).length;
     var todayYmd = getTodayYmdInCalendarTz_();
     var targetEmails = Object.keys(gsMap)
       .filter(function (emailKey) {
         var ent = gsMap[emailKey];
-        if (!ent || !ent.c) return false;
+        if (!isTeacherCalendarSubscribedInCfg_(kalCfg, ent, emailKey)) return false;
         if (ent.t && ent.t < todayYmd) return false; // Guru telah tamat/berpindah sebelum hari ini
         return true;
       })
@@ -1676,7 +2206,12 @@ function runBatchCalendarSyncAllSubscribedTeachers_(triggerType, sesiOptional, r
       };
       try {
         writeKalendarPdpExtraToSesi_(targetSesi, function (cur) {
-          var next = cur && typeof cur === 'object' ? cur : {};
+          var next = {};
+          if (cur && typeof cur === 'object') {
+            Object.keys(cur).forEach(function (k) {
+              next[k] = cur[k];
+            });
+          }
           next.terakhir = emptySummary;
           return next;
         });
@@ -1727,19 +2262,33 @@ function runBatchCalendarSyncAllSubscribedTeachers_(triggerType, sesiOptional, r
       nextIndex = i + 1;
     }
 
-    // Padam continuation trigger lama jika ada
+    // Padam continuation trigger lama milik sesi ini sahaja (serta trigger yatim)
+    var trigMap = readCalendarTriggerMap_();
+    var sysInfoCont = typeof getSystemInfo === 'function' ? (getSystemInfo(false) || {}) : {};
+    var validSesiCont = Array.isArray(sysInfoCont.senarai_sesi) ? sysInfoCont.senarai_sesi : [];
+    var defaultSesiCont = typeof getDefaultSesi_ === 'function' ? resolveValidSesi_(getDefaultSesi_()) : targetSesi;
     try {
       var existingTrigs = ScriptApp.getProjectTriggers();
       for (var t = 0; t < existingTrigs.length; t++) {
-        if (existingTrigs[t].getHandlerFunction() === CALENDAR_SYNC_CONT_HANDLER) {
-          ScriptApp.deleteTrigger(existingTrigs[t]);
+        if (existingTrigs[t].getHandlerFunction() !== CALENDAR_SYNC_CONT_HANDLER) continue;
+        var cUid = String(existingTrigs[t].getUniqueId() || '');
+        var cEntry = normalizeCalendarTriggerMapEntry_(trigMap[cUid]);
+        var isForThis =
+          cEntry.sesi === targetSesi ||
+          (cEntry.sesi && validSesiCont.length > 0 && validSesiCont.indexOf(cEntry.sesi) === -1) ||
+          (!cEntry.sesi && targetSesi === defaultSesiCont);
+        if (isForThis) {
+          try {
+            ScriptApp.deleteTrigger(existingTrigs[t]);
+          } catch (dContErr) {}
+          if (cUid) delete trigMap[cUid];
         }
       }
     } catch (cleanTrigErr) {}
 
     if (paused && nextIndex < targetEmails.length) {
       props.setProperty(
-        CALENDAR_SYNC_CURSOR_PROP,
+        cursorPropKey,
         JSON.stringify({
           sesi: targetSesi,
           triggerType: triggerType || 'auto',
@@ -1751,7 +2300,12 @@ function runBatchCalendarSyncAllSubscribedTeachers_(triggerType, sesiOptional, r
           errors: errorList.slice(0, 15),
         })
       );
-      ScriptApp.newTrigger(CALENDAR_SYNC_CONT_HANDLER).timeBased().after(60 * 1000).create();
+      var contTrigger = ScriptApp.newTrigger(CALENDAR_SYNC_CONT_HANDLER).timeBased().after(60 * 1000).create();
+      var newContUid = String(contTrigger.getUniqueId() || '');
+      if (newContUid) {
+        trigMap[newContUid] = { sesi: targetSesi, kind: 'cont' };
+      }
+      saveCalendarTriggerMap_(trigMap);
       return {
         success: true,
         sesi: targetSesi,
@@ -1762,7 +2316,12 @@ function runBatchCalendarSyncAllSubscribedTeachers_(triggerType, sesiOptional, r
       };
     }
 
-    props.deleteProperty(CALENDAR_SYNC_CURSOR_PROP);
+    saveCalendarTriggerMap_(trigMap);
+    props.deleteProperty(cursorPropKey);
+    if (targetSesi === defaultSesiCont) {
+      props.deleteProperty(CALENDAR_SYNC_CURSOR_PROP);
+    }
+
     var summaryObj = {
       masa: new Date().toISOString(),
       pencetus: triggerType || 'auto',
@@ -1776,7 +2335,12 @@ function runBatchCalendarSyncAllSubscribedTeachers_(triggerType, sesiOptional, r
 
     try {
       writeKalendarPdpExtraToSesi_(targetSesi, function (cur) {
-        var next = cur && typeof cur === 'object' ? cur : {};
+        var next = {};
+        if (cur && typeof cur === 'object') {
+          Object.keys(cur).forEach(function (k) {
+            next[k] = cur[k];
+          });
+        }
         next.terakhir = summaryObj;
         return next;
       });
@@ -1802,29 +2366,116 @@ function runBatchCalendarSyncAllSubscribedTeachers_(triggerType, sesiOptional, r
         ' padam).',
     };
   } finally {
+    __CALENDAR_SCRIPT_LOCK_DEPTH__ = Math.max(0, __CALENDAR_SCRIPT_LOCK_DEPTH__ - 1);
     lock.releaseLock();
   }
 }
 
-function handleWeeklyCalendarSyncTrigger() {
-  return runBatchCalendarSyncAllSubscribedTeachers_('mingguan', getDefaultSesi_(), null);
+function resolveSessionsForCalendarTriggerEvent_(e, expectedKind) {
+  var triggerUid = e && e.triggerUid ? String(e.triggerUid).trim() : '';
+  var trigMap = readCalendarTriggerMap_();
+  if (triggerUid && trigMap[triggerUid]) {
+    var direct = normalizeCalendarTriggerMapEntry_(trigMap[triggerUid]);
+    if (direct.sesi) return [direct.sesi];
+  }
+
+  var enabledSessions = [];
+  var seen = {};
+  if (!triggerUid) {
+    Object.keys(trigMap).forEach(function (uid) {
+      var entry = normalizeCalendarTriggerMapEntry_(trigMap[uid]);
+      if (entry.sesi && (!expectedKind || !entry.kind || entry.kind === expectedKind) && !seen[entry.sesi]) {
+        seen[entry.sesi] = true;
+        enabledSessions.push(entry.sesi);
+      }
+    });
+  }
+
+  // Fallback jika dipanggil untuk trigger lama atau semakan manual tanpa triggerUid
+  if (enabledSessions.length === 0) {
+    var sysInfo = typeof getSystemInfo === 'function' ? (getSystemInfo(false) || {}) : {};
+    var allSesi = Array.isArray(sysInfo.senarai_sesi) ? sysInfo.senarai_sesi : [];
+    allSesi.forEach(function (sKey) {
+      try {
+        var sInfo = getSessionInfo(sKey, true) || {};
+        if (String(sInfo.status_sesi || '').toLowerCase() === 'arkib') return;
+        var kalCfg = sInfo.tetapan_tambahan && sInfo.tetapan_tambahan.kalendar_pdp;
+        if (!kalCfg || kalCfg.aktif !== true) return;
+        if (
+          !triggerUid ||
+          kalCfg.id_trigger_mingguan === triggerUid ||
+          kalCfg.id_trigger_harian === triggerUid
+        ) {
+          if (!seen[sKey]) {
+            seen[sKey] = true;
+            enabledSessions.push(sKey);
+          }
+        }
+      } catch (sErr) {}
+    });
+  }
+
+  if (enabledSessions.length === 0) {
+    var defSesi = typeof getDefaultSesi_ === 'function' ? getDefaultSesi_() : '';
+    if (defSesi) enabledSessions.push(defSesi);
+  }
+  return enabledSessions;
 }
 
-function handleDailyCalendarRphSyncTrigger() {
-  return runBatchCalendarSyncAllSubscribedTeachers_('harian', getDefaultSesi_(), null);
+function handleWeeklyCalendarSyncTrigger(e) {
+  var sessions = resolveSessionsForCalendarTriggerEvent_(e, 'weekly');
+  var results = [];
+  sessions.forEach(function (sKey) {
+    results.push(runBatchCalendarSyncAllSubscribedTeachers_('mingguan', sKey, null));
+  });
+  return results.length === 1 ? results[0] : results;
 }
 
-function handleContinueCalendarSyncTrigger() {
-  var raw = safeGetScriptProperty_(CALENDAR_SYNC_CURSOR_PROP);
+function handleDailyCalendarRphSyncTrigger(e) {
+  var sessions = resolveSessionsForCalendarTriggerEvent_(e, 'daily');
+  var results = [];
+  sessions.forEach(function (sKey) {
+    results.push(runBatchCalendarSyncAllSubscribedTeachers_('harian', sKey, null));
+  });
+  return results.length === 1 ? results[0] : results;
+}
+
+function handleContinueCalendarSyncTrigger(e) {
+  var triggerUid = e && e.triggerUid ? String(e.triggerUid).trim() : '';
+  var trigMap = readCalendarTriggerMap_();
+  var targetSesi = '';
+  if (triggerUid && trigMap[triggerUid]) {
+    targetSesi = normalizeCalendarTriggerMapEntry_(trigMap[triggerUid]).sesi;
+  }
+
+  var props = PropertiesService.getScriptProperties();
+  var cursorKey = targetSesi ? getCalendarCursorPropKey_(targetSesi) : CALENDAR_SYNC_CURSOR_PROP;
+  var raw = safeGetScriptProperty_(cursorKey);
+  if (!raw && targetSesi) {
+    raw = safeGetScriptProperty_(CALENDAR_SYNC_CURSOR_PROP);
+  }
+  if (!raw && !targetSesi) {
+    var allProps = props.getProperties() || {};
+    var prefix = CALENDAR_SYNC_CURSOR_PROP + '_';
+    Object.keys(allProps).some(function (k) {
+      if (k.indexOf(prefix) === 0 && allProps[k]) {
+        cursorKey = k;
+        raw = allProps[k];
+        return true;
+      }
+      return false;
+    });
+  }
+
   if (!raw) return { success: true, skipped: true };
   var cursor = null;
   try {
     cursor = JSON.parse(raw);
-  } catch (e) {
-    PropertiesService.getScriptProperties().deleteProperty(CALENDAR_SYNC_CURSOR_PROP);
+  } catch (parseErr) {
+    props.deleteProperty(cursorKey);
     return { success: false, error: 'Cursor rosak.' };
   }
-  return runBatchCalendarSyncAllSubscribedTeachers_(cursor.triggerType || 'sambungan', cursor.sesi, cursor);
+  return runBatchCalendarSyncAllSubscribedTeachers_(cursor.triggerType || 'sambungan', cursor.sesi || targetSesi, cursor);
 }
 
 // ==========================================

@@ -113,12 +113,13 @@ Setiap sesi persekolahan mempunyai satu fail Google Sheet (`RPH-<sesi>`) dan sat
 | 7 | `id_gdrive_folder_sesi_rph` | ID folder Drive sesi ini (`RPH-<sesi>`) |
 | 8 | `id_gdrive_folder_sesi_salinan` | Satu atau lebih ID folder Google Drive sasaran sandaran sesi dipisahkan paip `\|` (maksimum 5 folder; parser turut menerima koma `,`) |
 | 9 | `id_gcalendar_rph` | ID Google Calendar sesi (pilihan/global sesi) |
-| 10 | `tetapan_tambahan` | Objek JSON tetapan tambahan bagi sesi: `ketepatan_masa_rph`, `waktu_pdp` (array set slot Waktu PdP `{ id, nama, slot: { "1": { mula, tempoh } } }`), `sandaran` (konfigurasi penjadualan GAS Triggers, had salinan `maks_salinan`, notifikasi kegagalan, `terakhir`, dan 25 entri padat `log`), serta `kalendar_pdp` (status trigger mingguan & harian Google Calendar PdP, hari/jam larian, dan ringkasan larian `terakhir`) |
+| 10 | `tetapan_tambahan` | Objek JSON tetapan tambahan bagi sesi: `ketepatan_masa_rph`, `waktu_pdp` (array set slot Waktu PdP `{ id, nama, slot: { "1": { mula, tempoh } } }`), `sandaran` (konfigurasi penjadualan GAS Triggers, had salinan `maks_salinan`, notifikasi kegagalan, `terakhir`, dan 25 entri padat `log`), serta `kalendar_pdp` (status trigger mingguan & harian Google Calendar PdP, hari/jam larian, peta status langganan eksplisit guru `langganan: { <emel>: { aktif, dikemaskini_pada } }`, dan ringkasan larian `terakhir`) |
 
 #### Kunci `ScriptProperties` Berkaitan Sandaran, Pemulihan & Kalendar PdP
 - **`BACKUP_TRIGGER_MAP`**: Peta JSON `{ "<triggerUid>": "<sesi>" }` yang memetakan setiap GAS Time Trigger sandaran kepada sesinya.
 - **`BACKUP_MIRROR_MAP`**: Cermin pemulihan bencana (`{ "<sesi>": { "folderIds": [...], "updatedAt": "...", "lastBackup": {...}, "maks_salinan": 14, "log": [...] } }`) supaya senarai folder sandaran kekal tersedia untuk pemulihan penuh (`makeCopy`) walaupun fail `RPH-<sesi>` sendiri hilang/terpadam.
-- **`CALENDAR_SYNC_CURSOR`**: Cursor penyambungan sementara bagi penyegerakan berkelompok Google Calendar PdP guru apabila senarai guru melanggan melebihi had masa pelaksanaan GAS (270 saat).
+- **`CALENDAR_SYNC_TRIGGER_MAP`**: Peta JSON `{ "<triggerUid>": { "sesi": "<sesi>", "kind": "weekly"|"daily"|"cont" } }` yang memetakan setiap trigger penyegerakan Google Calendar PdP kepada sesinya.
+- **`CALENDAR_SYNC_CURSOR_<sesi>`**: Cursor penyambungan sementara per sesi bagi penyegerakan berkelompok Google Calendar PdP guru apabila senarai guru melanggan melebihi had masa pelaksanaan GAS (270 saat).
 
 ### 3.2 `SenaraiGSGuru` (Baris 1 Pengepala, Lajur A–E)
 

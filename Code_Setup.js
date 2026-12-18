@@ -1357,14 +1357,10 @@ function pasangSemuaTriggerSistem_() {
   var triggers = ScriptApp.getProjectTriggers();
   var adaDailyRefresh = false;
   var adaGithubCheck = false;
-  var adaCalendarWeekly = false;
   for (var i = 0; i < triggers.length; i++) {
     var fn = triggers[i].getHandlerFunction();
     if (fn === 'dailyCacheRefresh') adaDailyRefresh = true;
     if (fn === 'semakKemasKiniGitHubBerkala') adaGithubCheck = true;
-    if (typeof CALENDAR_SYNC_WEEKLY_HANDLER === 'string' && fn === CALENDAR_SYNC_WEEKLY_HANDLER) {
-      adaCalendarWeekly = true;
-    }
   }
 
   if (!adaDailyRefresh) {
@@ -1375,16 +1371,97 @@ function pasangSemuaTriggerSistem_() {
     ScriptApp.newTrigger('semakKemasKiniGitHubBerkala').timeBased().everyDays(1).atHour(7).create();
     keputusan.githubReleaseCheck = 'dicipta_baharu';
   }
-  if (!adaCalendarWeekly && typeof setupCalendarSyncTriggersAsOwner_ === 'function') {
-    try {
-      setupCalendarSyncTriggersAsOwner_(getDefaultSesi_(), true);
-      keputusan.calendarSync = 'dicipta_baharu';
-    } catch (calTrigErr) {
-      keputusan.calendarSync = 'ralat: ' + calTrigErr.message;
+
+  var adaCalendarWeekly = false;
+  var adaCalendarDaily = false;
+  var defaultSesi =
+    typeof getDefaultSesi_ === 'function'
+      ? (typeof resolveValidSesi_ === 'function' ? resolveValidSesi_(getDefaultSesi_()) : getDefaultSesi_())
+      : '';
+
+  if (typeof inspectCalendarTriggersForSession_ === 'function' && defaultSesi) {
+    var defaultCalInsp = inspectCalendarTriggersForSession_(defaultSesi);
+    adaCalendarWeekly = !!(defaultCalInsp && defaultCalInsp.weeklyCount > 0);
+    adaCalendarDaily = !!(defaultCalInsp && defaultCalInsp.dailyCount > 0);
+  } else {
+    for (var ci = 0; ci < triggers.length; ci++) {
+      var cfn = triggers[ci].getHandlerFunction();
+      if (typeof CALENDAR_SYNC_WEEKLY_HANDLER === 'string' && cfn === CALENDAR_SYNC_WEEKLY_HANDLER) {
+        adaCalendarWeekly = true;
+      }
+      if (typeof CALENDAR_SYNC_DAILY_HANDLER === 'string' && cfn === CALENDAR_SYNC_DAILY_HANDLER) {
+        adaCalendarDaily = true;
+      }
     }
-  } else if (adaCalendarWeekly) {
-    keputusan.calendarSync = 'sedia_ada';
   }
+
+  if (typeof setupCalendarSyncTriggersAsOwner_ === 'function' && defaultSesi) {
+    var defaultExtra = typeof readKalendarPdpExtraFromSesi_ === 'function' ? readKalendarPdpExtraFromSesi_(defaultSesi) : null;
+    var defaultIsArchived = !!(
+      defaultExtra &&
+      defaultExtra.sInfo &&
+      String(defaultExtra.sInfo.status_sesi || '').toLowerCase() === 'arkib'
+    );
+    var defaultExplicitOff = !!(defaultExtra && defaultExtra.cfg && defaultExtra.cfg.aktif === false);
+
+    if (defaultIsArchived) {
+      keputusan.calendarSync = 'dilangkau_arkib';
+    } else if (!adaCalendarWeekly || !adaCalendarDaily) {
+      if (defaultExplicitOff && !adaCalendarWeekly && !adaCalendarDaily) {
+        keputusan.calendarSync = 'dinyahaktif';
+      } else {
+        try {
+          setupCalendarSyncTriggersAsOwner_(defaultSesi, true);
+          keputusan.calendarSync = (adaCalendarWeekly || adaCalendarDaily) ? 'dibaiki' : 'dicipta_baharu';
+        } catch (calTrigErr) {
+          keputusan.calendarSync = 'ralat: ' + calTrigErr.message;
+        }
+      }
+    } else {
+      if (typeof ensureCalendarTriggersMappedForSessionAsOwner_ === 'function') {
+        try {
+          ensureCalendarTriggersMappedForSessionAsOwner_(defaultSesi);
+        } catch (mapErr) {}
+      }
+      keputusan.calendarSync = 'sedia_ada';
+    }
+  }
+
+  // Semak dan baiki sesi aktif lain yang pernah mengaktifkan trigger kalendar jika salah satu triggernya hilang
+  var repairedOtherSessions = [];
+  if (
+    typeof inspectCalendarTriggersForSession_ === 'function' &&
+    typeof setupCalendarSyncTriggersAsOwner_ === 'function' &&
+    typeof getSystemInfo === 'function'
+  ) {
+    try {
+      var sysInfo = getSystemInfo(false) || {};
+      var allSesi = Array.isArray(sysInfo.senarai_sesi) ? sysInfo.senarai_sesi : [];
+      allSesi.forEach(function (sKey) {
+        if (!sKey || sKey === defaultSesi) return;
+        try {
+          var sInfoOther = getSessionInfo(sKey, true) || {};
+          if (String(sInfoOther.status_sesi || '').toLowerCase() === 'arkib') return;
+          var kCfgOther = sInfoOther.tetapan_tambahan && sInfoOther.tetapan_tambahan.kalendar_pdp;
+          if (!kCfgOther || kCfgOther.aktif !== true) return;
+          var otherInsp = inspectCalendarTriggersForSession_(sKey);
+          if (!otherInsp || otherInsp.weeklyCount === 0 || otherInsp.dailyCount === 0) {
+            setupCalendarSyncTriggersAsOwner_(sKey, true);
+            repairedOtherSessions.push(sKey);
+          } else if (typeof ensureCalendarTriggersMappedForSessionAsOwner_ === 'function') {
+            ensureCalendarTriggersMappedForSessionAsOwner_(sKey);
+          }
+        } catch (otherErr) {}
+      });
+    } catch (sysErr) {}
+  }
+
+  keputusan.calendarSyncDetail = {
+    sesi: defaultSesi,
+    adaMingguan: adaCalendarWeekly,
+    adaHarian: adaCalendarDaily,
+    sesiLainDibaiki: repairedOtherSessions,
+  };
 
   return keputusan;
 }

@@ -1304,6 +1304,7 @@ function validateOwnerRelayAccess_(userInfo, operation) {
     case 'GET_LANGUAGE_PERKARA_CONFIG':
     case 'CALENDAR_ENSURE_AND_SYNC_TEACHER':
     case 'CALENDAR_SYNC_SINGLE_TEACHER':
+    case 'CALENDAR_UNSUBSCRIBE_TEACHER':
     case 'CLASSROOM_SYNC_RECORDS_TO_SESSION':
       break;
     case 'SAVE_ARAS_KELAS':
@@ -3864,6 +3865,8 @@ function dispatchOwnerRelayOperation_(operation, payload, tokenPayload) {
       return { success: true, data: ensureAndSyncTeacherCalendarRelayAsOwner_(p, tokenPayload.user), error: null };
     case 'CALENDAR_SYNC_SINGLE_TEACHER':
       return { success: true, data: syncSingleTeacherCalendarRelayAsOwner_(p, tokenPayload.user), error: null };
+    case 'CALENDAR_UNSUBSCRIBE_TEACHER':
+      return { success: true, data: unsubscribeTeacherCalendarRelayAsOwner_(p, tokenPayload.user), error: null };
     case 'CALENDAR_GET_ADMIN_STATUS':
       return { success: true, data: getCalendarSyncAdminStatusAsOwner_(p), error: null };
     case 'CALENDAR_TOGGLE_TRIGGERS':

@@ -1068,6 +1068,17 @@ function updateSessionAsOwner_(payload) {
         extraObj.sandaran.id_trigger = '';
         hasExtraUpdates = true;
       }
+      if (typeof deleteCalendarTriggersForSessionAsOwner_ === 'function') {
+        try {
+          deleteCalendarTriggersForSessionAsOwner_(sesi);
+        } catch (calDelErr) {}
+      }
+      if (extraObj.kalendar_pdp && typeof extraObj.kalendar_pdp === 'object' && extraObj.kalendar_pdp.aktif) {
+        extraObj.kalendar_pdp.aktif = false;
+        extraObj.kalendar_pdp.id_trigger_mingguan = '';
+        extraObj.kalendar_pdp.id_trigger_harian = '';
+        hasExtraUpdates = true;
+      }
     }
 
     if (hasExtraUpdates) {
@@ -1079,6 +1090,22 @@ function updateSessionAsOwner_(payload) {
     if (typeof invalidateSesiMetaMapClientCache_ === 'function') invalidateSesiMetaMapClientCache_();
     var freshSesiInfo = loadSessionInfoFromSheet_(sesi);
     robustCacheSet(CACHE_KEY_SESI_INFO_PREFIX + sesi, freshSesiInfo, CACHE_TTL_SECONDS);
+
+    // Jika hari cuti minggu berubah pada sesi aktif yang trigger kalendarnya aktif, selaraskan semula hari trigger mingguan
+    if (
+      statusSesi !== 'arkib' &&
+      normalizeWeekendSig_(currentKv.hari_cuti_minggu) !== normalizeWeekendSig_(hariCuti) &&
+      typeof setupCalendarSyncTriggersAsOwner_ === 'function' &&
+      extraObj.kalendar_pdp &&
+      extraObj.kalendar_pdp.aktif === true
+    ) {
+      __CALENDAR_SCRIPT_LOCK_DEPTH__++;
+      try {
+        setupCalendarSyncTriggersAsOwner_(sesi, true);
+      } catch (calReErr) {} finally {
+        __CALENDAR_SCRIPT_LOCK_DEPTH__ = Math.max(0, __CALENDAR_SCRIPT_LOCK_DEPTH__ - 1);
+      }
+    }
 
     var kalRes = ensureKalendarDates(sesi) || { totalDays: 0, droppedHolidays: [] };
     var weeks = generateCalendarWeeks(true, sesi);
@@ -1212,6 +1239,9 @@ function renameSessionAsOwner_(payload) {
     if (typeof handleSessionRenamedForBackup_ === 'function') {
       handleSessionRenamedForBackup_(oldSesi, newSesi);
     }
+    if (typeof handleSessionRenamedForCalendar_ === 'function') {
+      handleSessionRenamedForCalendar_(oldSesi, newSesi);
+    }
     if (typeof invalidateSesiMetaMapClientCache_ === 'function') invalidateSesiMetaMapClientCache_();
     var freshSys = loadSystemInfoFromSheet_();
     robustCacheSet(CACHE_KEY_SYSTEM_INFO, freshSys, CACHE_TTL_SECONDS);
@@ -1274,6 +1304,9 @@ function deleteSessionAsOwner_(payload) {
     purgeSessionCachesAndProps_(sesi);
     if (typeof handleSessionDeletedForBackup_ === 'function') {
       handleSessionDeletedForBackup_(sesi);
+    }
+    if (typeof handleSessionDeletedForCalendar_ === 'function') {
+      handleSessionDeletedForCalendar_(sesi);
     }
     if (typeof invalidateSesiMetaMapClientCache_ === 'function') invalidateSesiMetaMapClientCache_();
     var freshSys = loadSystemInfoFromSheet_();
