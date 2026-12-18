@@ -1099,9 +1099,12 @@ function updateSessionAsOwner_(payload) {
       extraObj.kalendar_pdp &&
       extraObj.kalendar_pdp.aktif === true
     ) {
+      __CALENDAR_SCRIPT_LOCK_DEPTH__++;
       try {
         setupCalendarSyncTriggersAsOwner_(sesi, true);
-      } catch (calReErr) {}
+      } catch (calReErr) {} finally {
+        __CALENDAR_SCRIPT_LOCK_DEPTH__ = Math.max(0, __CALENDAR_SCRIPT_LOCK_DEPTH__ - 1);
+      }
     }
 
     var kalRes = ensureKalendarDates(sesi) || { totalDays: 0, droppedHolidays: [] };

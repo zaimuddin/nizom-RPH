@@ -1552,24 +1552,13 @@ function apiUnsubscribeTeacherCalendar(sesi) {
         if (msg.indexOf('404') !== -1 || msg.toLowerCase().indexOf('not found') !== -1) {
           return { removedCalendarObject: false };
         }
-        // Apabila akaun guru turut menjadi pemilik data kalendar (cth. pengajar & deployer sama),
-        // Google Calendar API melarang CalendarList.remove dan menghendaki Calendars.remove atau patch
-        if (isCalendarDataOwnerRemoveError_(rmErr)) {
-          if (isOwnedSecondaryGroupCalendarId_(calId, email)) {
-            try {
-              Calendar.Calendars.remove(calId);
-              return { removedCalendarObject: true };
-            } catch (calDelErr) {
-              var delMsg = String((calDelErr && calDelErr.message) || calDelErr || '');
-              if (delMsg.indexOf('404') !== -1 || delMsg.toLowerCase().indexOf('not found') !== -1) {
-                return { removedCalendarObject: true };
-              }
-              Calendar.CalendarList.patch(
-                { hidden: true, selected: false, defaultReminders: [] },
-                calId
-              );
-              return { removedCalendarObject: false };
-            }
+if (isCalendarDataOwnerRemoveError_(rmErr)) {
+  Calendar.CalendarList.patch(
+    { hidden: true, selected: false, defaultReminders: [] },
+    calId
+  );
+  return { removedCalendarObject: false };
+}
           }
           Calendar.CalendarList.patch(
             { hidden: true, selected: false, defaultReminders: [] },
@@ -2392,13 +2381,15 @@ function resolveSessionsForCalendarTriggerEvent_(e, expectedKind) {
 
   var enabledSessions = [];
   var seen = {};
-  Object.keys(trigMap).forEach(function (uid) {
-    var entry = normalizeCalendarTriggerMapEntry_(trigMap[uid]);
-    if (entry.sesi && (!expectedKind || !entry.kind || entry.kind === expectedKind) && !seen[entry.sesi]) {
-      seen[entry.sesi] = true;
-      enabledSessions.push(entry.sesi);
-    }
-  });
+  if (!triggerUid) {
+    Object.keys(trigMap).forEach(function (uid) {
+      var entry = normalizeCalendarTriggerMapEntry_(trigMap[uid]);
+      if (entry.sesi && (!expectedKind || !entry.kind || entry.kind === expectedKind) && !seen[entry.sesi]) {
+        seen[entry.sesi] = true;
+        enabledSessions.push(entry.sesi);
+      }
+    });
+  }
 
   // Fallback jika dipanggil untuk trigger lama atau semakan manual tanpa triggerUid
   if (enabledSessions.length === 0) {
@@ -2455,8 +2446,6 @@ function handleContinueCalendarSyncTrigger(e) {
   var targetSesi = '';
   if (triggerUid && trigMap[triggerUid]) {
     targetSesi = normalizeCalendarTriggerMapEntry_(trigMap[triggerUid]).sesi;
-    delete trigMap[triggerUid];
-    saveCalendarTriggerMap_(trigMap);
   }
 
   var props = PropertiesService.getScriptProperties();

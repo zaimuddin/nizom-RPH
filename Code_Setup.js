@@ -1448,6 +1448,8 @@ function pasangSemuaTriggerSistem_() {
           if (!otherInsp || otherInsp.weeklyCount === 0 || otherInsp.dailyCount === 0) {
             setupCalendarSyncTriggersAsOwner_(sKey, true);
             repairedOtherSessions.push(sKey);
+          } else if (typeof ensureCalendarTriggersMappedForSessionAsOwner_ === 'function') {
+            ensureCalendarTriggersMappedForSessionAsOwner_(sKey);
           }
         } catch (otherErr) {}
       });
