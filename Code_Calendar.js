@@ -672,25 +672,21 @@ function ensureTeacherCalendarAclReaderAsOwner_(calendarId, teacherEmail) {
 function removeTeacherCalendarAclReaderAsOwner_(calendarId, teacherEmail) {
   var cleanEmail = String(teacherEmail || '').trim().toLowerCase();
   if (!calendarId || !cleanEmail) return;
-  try {
-    var existingAcl = Calendar.Acl.list(calendarId);
-    var items = (existingAcl && existingAcl.items) || [];
-    for (var i = 0; i < items.length; i++) {
-      var rule = items[i];
-      if (
-        rule &&
-        rule.id &&
-        rule.scope &&
-        rule.scope.type === 'user' &&
-        String(rule.scope.value || '').trim().toLowerCase() === cleanEmail &&
-        rule.role !== 'owner'
-      ) {
-        try {
-          Calendar.Acl.remove(calendarId, rule.id);
-        } catch (delAclErr) {}
-      }
+  var existingAcl = Calendar.Acl.list(calendarId);
+  var items = (existingAcl && existingAcl.items) || [];
+  for (var i = 0; i < items.length; i++) {
+    var rule = items[i];
+    if (
+      rule &&
+      rule.id &&
+      rule.scope &&
+      rule.scope.type === 'user' &&
+      String(rule.scope.value || '').trim().toLowerCase() === cleanEmail &&
+      rule.role !== 'owner'
+    ) {
+      Calendar.Acl.remove(calendarId, rule.id);
     }
-  } catch (listErr) {}
+  }
 }
 
 function ensureTeacherCalendarAsOwner_(teacherEmail, sesi) {
