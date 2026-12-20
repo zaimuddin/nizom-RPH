@@ -105,7 +105,7 @@
       }
 
       const result = await Swal.fire({
-        title,
+        titleText: title,
         text,
         html: htmlContent,
         icon,
@@ -140,7 +140,7 @@
         if (successTitle || successText || successHtml) {
           Swal.fire({
             icon: 'success',
-            title: successTitle,
+            titleText: successTitle,
             text: successText,
             html: typeof successHtml === 'function' ? successHtml(res) : successHtml,
             confirmButtonText: 'OK',
@@ -211,7 +211,6 @@
       return { valid: true, value: s, error: '' };
     };
 
-<<<<<<< HEAD
     const escapeHtml = (val) =>
       String(val === undefined || val === null ? '' : val)
         .replace(/&/g, '&amp;')
@@ -244,10 +243,6 @@
       const errors = [];
       const warnings = [];
       let recoveredZero = false;
-=======
-    const validateStudentRowClient = (rawRow) => {
-      const errors = [];
->>>>>>> 1087dca7c9cac908f2ad024b2afafce78d955baa
       const nama = String(rawRow.nama_murid || '').replace(/\s+/g, ' ').trim().toUpperCase();
       if (!nama) errors.push('Nama murid kosong');
       else if (nama.includes('|')) errors.push('Nama mengandungi simbol |');
@@ -260,13 +255,13 @@
         errors.push('MyKad/ID kosong');
       } else if (mykad.includes('|')) {
         errors.push('MyKad/ID mengandungi simbol |');
-<<<<<<< HEAD
       } else if (/^\d+(?:\.\d+)?E[+-]?\d+$/i.test(mykad)) {
         errors.push('MyKad dalam notasi saintifik Excel (kehilangan kejituan) — formatkan lajur sebagai Teks (@)');
       } else {
+        // Pemulihan sifar awal hanya untuk rentetan 11 digit tulen tanpa sengkang (kesan Excel membuang '0' di hadapan)
         const noHyphen = mykad.replace(/-/g, '');
-        if (/^\d+$/.test(noHyphen) && noHyphen.length === 11) {
-          const padded = '0' + noHyphen;
+        if (/^\d{11}$/.test(mykad)) {
+          const padded = '0' + mykad;
           if (isValidMyKadDatePrefixClient_(padded)) {
             mykad = `${padded.slice(0, 6)}-${padded.slice(6, 8)}-${padded.slice(8, 12)}`;
             recoveredZero = true;
@@ -275,11 +270,6 @@
             errors.push('MyKad 11 digit tidak membentuk tarikh lahir sah apabila ditambah sifar awal');
           }
         } else if (/^\d{6}/.test(noHyphen)) {
-=======
-      } else {
-        const noHyphen = mykad.replace(/-/g, '');
-        if (/^\d{6}/.test(noHyphen)) {
->>>>>>> 1087dca7c9cac908f2ad024b2afafce78d955baa
           const digitsOnly = noHyphen.replace(/\D/g, '');
           if (!/^\d{12}$/.test(digitsOnly) || noHyphen !== digitsOnly) {
             errors.push('MyKad Malaysia mestilah tepat 12 digit (YYMMDD-PB-####)');
@@ -305,18 +295,15 @@
       }
 
       const emelMurid = String(rawRow.emel_murid || '').trim().toLowerCase();
-      if (emelMurid && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(emelMurid)) {
+      if (emelMurid && (emelMurid.length > 254 || emelMurid.includes('|') || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(emelMurid))) {
         errors.push(`Format emel tidak sah (${emelMurid})`);
       }
 
       return {
         valid: errors.length === 0,
         errors,
-<<<<<<< HEAD
         warnings,
         recoveredZero,
-=======
->>>>>>> 1087dca7c9cac908f2ad024b2afafce78d955baa
         normalized: {
           nama_murid: nama,
           kelas: kelasCheck.value,
@@ -387,8 +374,12 @@
         script.src = 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';
         script.async = true;
         script.onload = () => {
-          if (global.XLSX) resolve(global.XLSX);
-          else reject(new Error('Pustaka Excel gagal dimuatkan.'));
+          if (global.XLSX) {
+            resolve(global.XLSX);
+          } else {
+            sheetJsLoadPromise = null;
+            reject(new Error('Pustaka Excel gagal dimuatkan.'));
+          }
         };
         script.onerror = () => {
           sheetJsLoadPromise = null;
@@ -430,10 +421,10 @@
       const startRow = headerDetected ? 1 : 0;
       const colMap = headerDetected
         ? {
-            nama: namaIdx !== -1 ? namaIdx : 0,
-            kelas: kelasIdx !== -1 ? kelasIdx : 1,
-            mykad: mykadIdx !== -1 ? mykadIdx : 2,
-            jantina: jantinaIdx !== -1 ? jantinaIdx : 3,
+            nama: namaIdx,
+            kelas: kelasIdx,
+            mykad: mykadIdx,
+            jantina: jantinaIdx,
             emel: emelIdx,
           }
         : { nama: 0, kelas: 1, mykad: 2, jantina: 3, emel: 4 };
@@ -441,10 +432,7 @@
       const parsedRows = [];
       const validRows = [];
       let invalidCount = 0;
-<<<<<<< HEAD
       let recoveredCount = 0;
-=======
->>>>>>> 1087dca7c9cac908f2ad024b2afafce78d955baa
 
       for (let i = startRow; i < matrix.length; i++) {
         const r = matrix[i] || [];
@@ -452,35 +440,28 @@
         if (!hasAny) continue;
 
         const rawObj = {
-          nama_murid: r[colMap.nama] !== undefined ? String(r[colMap.nama]) : '',
-          kelas: r[colMap.kelas] !== undefined ? String(r[colMap.kelas]) : '',
-          mykad: r[colMap.mykad] !== undefined ? String(r[colMap.mykad]) : '',
-          jantina: r[colMap.jantina] !== undefined ? String(r[colMap.jantina]) : '',
+          nama_murid: colMap.nama !== -1 && r[colMap.nama] !== undefined ? String(r[colMap.nama]) : '',
+          kelas: colMap.kelas !== -1 && r[colMap.kelas] !== undefined ? String(r[colMap.kelas]) : '',
+          mykad: colMap.mykad !== -1 && r[colMap.mykad] !== undefined ? String(r[colMap.mykad]) : '',
+          jantina: colMap.jantina !== -1 && r[colMap.jantina] !== undefined ? String(r[colMap.jantina]) : '',
           emel_murid: colMap.emel !== -1 && r[colMap.emel] !== undefined ? String(r[colMap.emel]) : '',
         };
         const check = validateStudentRowClient(rawObj);
-<<<<<<< HEAD
         if (check.valid && check.recoveredZero) recoveredCount++;
-=======
->>>>>>> 1087dca7c9cac908f2ad024b2afafce78d955baa
         parsedRows.push({
           rowNum: i + 1,
           raw: rawObj,
           valid: check.valid,
           errors: check.errors,
-<<<<<<< HEAD
           warnings: check.warnings || [],
           recoveredZero: Boolean(check.recoveredZero),
           isDuplicateOverwritten: false,
-=======
->>>>>>> 1087dca7c9cac908f2ad024b2afafce78d955baa
           normalized: check.normalized,
         });
         if (check.valid) validRows.push(check.normalized);
         else invalidCount++;
       }
 
-<<<<<<< HEAD
       // Kesan MyKad pendua dalam satu fail import (baris terakhir menang apabila disimpan ke pelayan)
       const lastOccurrenceByMykad = {};
       parsedRows.forEach((pr, idx) => {
@@ -521,7 +502,7 @@
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
-      URL.revokeObjectURL(url);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
     };
 
     const exportRowsToXlsx = async (headers, rows, filename, sheetName = 'SenaraiMurid') => {
@@ -552,9 +533,6 @@
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, String(sheetName || 'SenaraiMurid').slice(0, 31));
       XLSX.writeFile(wb, filename || 'senarai_murid.xlsx');
-=======
-      return { rows: parsedRows, validRows, invalidCount, headerDetected };
->>>>>>> 1087dca7c9cac908f2ad024b2afafce78d955baa
     };
 
     const downloadStudentCsvTemplate = () => {
@@ -571,7 +549,16 @@
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
-      URL.revokeObjectURL(url);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    };
+
+    const normalizeMyKadKeyClient_ = (val) => {
+      const compact = String(val || '').replace(/\s+/g, '').trim().toUpperCase();
+      const noHyphen = compact.replace(/-/g, '');
+      if (/^\d{12}$/.test(noHyphen)) {
+        return `${noHyphen.slice(0, 6)}-${noHyphen.slice(6, 8)}-${noHyphen.slice(8, 12)}`;
+      }
+      return compact.toLowerCase();
     };
 
     const parseMuridMuridEntries = (muridMuridStr) => {
@@ -723,25 +710,33 @@
       const { useReducer, useState, useEffect, useMemo, useCallback, useRef } = global.React;
 
       const Icons = {
-        AcademicCap: () => html`<svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M12 14l9-5-9-5-9 5 9 5z" /><path strokeLinecap="round" strokeLinejoin="round" d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z" /></svg>`,
-        ChevronDown: () => html`<svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" /></svg>`,
-        Plus: () => html`<svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.2"><path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" /></svg>`,
-        CloudUpload: () => html`<svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" /></svg>`,
-        Download: () => html`<svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>`,
-        Refresh: () => html`<svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>`,
-        Trash: () => html`<svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>`,
-        Save: () => html`<svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" /></svg>`,
-        Pencil: () => html`<svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>`,
-        ArrowRight: () => html`<svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" /></svg>`,
-        X: () => html`<svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.2"><path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>`,
+        AcademicCap: () => html`<svg aria-hidden="true" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M12 14l9-5-9-5-9 5 9 5z" /><path strokeLinecap="round" strokeLinejoin="round" d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z" /></svg>`,
+        ChevronDown: () => html`<svg aria-hidden="true" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" /></svg>`,
+        Plus: () => html`<svg aria-hidden="true" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.2"><path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" /></svg>`,
+        CloudUpload: () => html`<svg aria-hidden="true" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" /></svg>`,
+        Download: () => html`<svg aria-hidden="true" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>`,
+        Refresh: () => html`<svg aria-hidden="true" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>`,
+        Trash: () => html`<svg aria-hidden="true" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>`,
+        Save: () => html`<svg aria-hidden="true" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" /></svg>`,
+        Pencil: () => html`<svg aria-hidden="true" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>`,
+        ArrowRight: () => html`<svg aria-hidden="true" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" /></svg>`,
+        X: () => html`<svg aria-hidden="true" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.2"><path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>`,
       };
 
+      const activeSesiRef = useRef(selectedAdminSesi);
+      const loadSeqRef = useRef(0);
+      const editSubmittingRef = useRef(false);
+
       const callOwnerRelay = useCallback(
-        async (operation, payload = {}) => {
+        async (operation, payload = {}, skipMutateNotify = false) => {
           const res = await callOwnerRelayShared(operation, payload, userData);
           const fullPayload = (res && res.data && res.data.data) || (res && res.data) || null;
           const mutatedKelasList = (fullPayload && (fullPayload.kelasList || fullPayload.kelasMurid)) || null;
+          const reqSesi = payload && payload.sesi ? String(payload.sesi).trim() : '';
+          const isSameSession = !reqSesi || String(activeSesiRef.current || '').trim() === reqSesi;
           if (
+            !skipMutateNotify &&
+            isSameSession &&
             typeof onDataMutated === 'function' &&
             Array.isArray(mutatedKelasList) &&
             (operation !== 'GET_KELAS_MURID_DATA' || (payload && payload.syncKelasMurid))
@@ -783,7 +778,6 @@
       const [pindahMenuOpen, setPindahMenuOpen] = useState(false);
       const [editModal, setEditModal] = useState(null);
       const [editJantinaManual, setEditJantinaManual] = useState(false);
-<<<<<<< HEAD
       const [bgSavingCount, setBgSavingCount] = useState(0);
       const [kelasSearchQuery, setKelasSearchQuery] = useState('');
       const [rightSearchQuery, setRightSearchQuery] = useState('');
@@ -793,7 +787,6 @@
       const fileInputRef = useRef(null);
       const actionToolbarRef = useRef(null);
       const selectedMykadsRef = useRef(selectedMykads);
-      const activeSesiRef = useRef(selectedAdminSesi);
       const Toast = useMemo(() => getToast(), []);
 
       useEffect(() => {
@@ -804,28 +797,32 @@
         activeSesiRef.current = selectedAdminSesi;
       }, [selectedAdminSesi]);
 
-=======
-
-      const namaInputRef = useRef(null);
-      const fileInputRef = useRef(null);
-      const actionToolbarRef = useRef(null);
-      const Toast = useMemo(() => getToast(), []);
-
->>>>>>> 1087dca7c9cac908f2ad024b2afafce78d955baa
       const loadKelasMuridData = useCallback(
         async (targetSesi, opts = {}) => {
           const cleanSesi = String(targetSesi || '').trim();
+          const reqSeq = ++loadSeqRef.current;
           if (!cleanSesi) {
             dispatch({ type: 'SET_LOADING', payload: false });
             return;
           }
           dispatch({ type: 'SET_LOADING', payload: true });
           try {
-            const res = await callOwnerRelay('GET_KELAS_MURID_DATA', {
-              sesi: cleanSesi,
-              syncKelasMurid: Boolean(opts.syncKelasMurid),
-            });
+            const doSync = Boolean(opts.syncKelasMurid);
+            const res = await callOwnerRelay(
+              'GET_KELAS_MURID_DATA',
+              {
+                sesi: cleanSesi,
+                syncKelasMurid: doSync,
+              },
+              doSync,
+            );
+            if (loadSeqRef.current !== reqSeq || String(activeSesiRef.current || '').trim() !== cleanSesi) {
+              return;
+            }
             const respData = (res && res.data) || {};
+            if (doSync && typeof onDataMutated === 'function' && Array.isArray(respData.kelasList)) {
+              onDataMutated(respData.kelasList, respData);
+            }
             dispatch({
               type: 'SET_DATA',
               payload: {
@@ -843,11 +840,14 @@
               });
             }
           } catch (err) {
+            if (loadSeqRef.current !== reqSeq || String(activeSesiRef.current || '').trim() !== cleanSesi) {
+              return;
+            }
             dispatch({ type: 'SET_LOADING', payload: false });
             showErrorAlertLocal('Gagal Memuatkan Data Kelas & Murid', err.message || 'Ralat tidak diketahui.', confirmColor);
           }
         },
-        [callOwnerRelay, Toast, confirmColor],
+        [callOwnerRelay, onDataMutated, Toast, confirmColor],
       );
 
       useEffect(() => {
@@ -875,7 +875,6 @@
         };
       }, []);
 
-<<<<<<< HEAD
       useEffect(() => {
         setRightSearchQuery('');
       }, [selectedKelasName]);
@@ -883,15 +882,16 @@
       // Autofokus tepat satu kali sahaja sebaik sahaja modal dibuka (tidak berulang setiap keypress)
       const isEditModalOpen = Boolean(editModal);
       useEffect(() => {
-        if (!isEditModalOpen) return undefined;
+        if (!isEditModalOpen) {
+          editSubmittingRef.current = false;
+          return undefined;
+        }
         const focusTimer = setTimeout(() => {
           if (editNamaInputRef.current) editNamaInputRef.current.focus();
         }, 30);
         return () => clearTimeout(focusTimer);
       }, [isEditModalOpen]);
 
-=======
->>>>>>> 1087dca7c9cac908f2ad024b2afafce78d955baa
       const handleIndMyKadChange = (rawVal) => {
         const formatted = formatMyKadInput(rawVal, indForm.mykad);
         setIndForm((prev) => {
@@ -921,12 +921,14 @@
         }
 
         setIndError('');
+        const submittedSesi = String(selectedAdminSesi || '').trim();
         dispatch({ type: 'SET_SAVING', payload: true });
         try {
           const res = await callOwnerRelay('ADD_STUDENTS_BATCH', {
-            sesi: selectedAdminSesi,
+            sesi: submittedSesi,
             students: [check.normalized],
           });
+          if (String(activeSesiRef.current || '').trim() !== submittedSesi) return;
           dispatch({
             type: 'SET_DATA',
             payload: {
@@ -940,6 +942,7 @@
           Toast.fire({ icon: 'success', title: res?.data?.message || 'Murid berjaya ditambah.' });
           if (namaInputRef.current) namaInputRef.current.focus();
         } catch (err) {
+          if (String(activeSesiRef.current || '').trim() !== submittedSesi) return;
           dispatch({ type: 'SET_SAVING', payload: false });
           showErrorAlertLocal('Gagal Menambah Murid', err.message || 'Ralat menambah rekod murid.', confirmColor);
         }
@@ -964,10 +967,10 @@
         const ext = file.name.split('.').pop().toLowerCase();
         try {
           if (ext === 'xlsx' || ext === 'xls') {
-            showBusyLoadingLocal('Membaca Fail Excel...', `Memproses fail "${file.name}"...`);
+            showBusyLoadingLocal('Membaca Fail Excel...', `Memproses fail "${escapeHtml(file.name)}"...`);
             const XLSX = await loadSheetJsIfNeeded();
             const buf = await file.arrayBuffer();
-            const wb = XLSX.read(buf, { type: 'array', raw: false });
+            const wb = XLSX.read(buf, { type: 'array' });
             const firstSheet = wb.Sheets[wb.SheetNames[0]];
             const matrix = XLSX.utils.sheet_to_json(firstSheet, { header: 1, defval: '', raw: false });
             closeBusyLoadingLocal();
@@ -993,24 +996,17 @@
 
         const validCount = bulkPreview.validRows.length;
         const invalidCount = bulkPreview.invalidCount || 0;
-<<<<<<< HEAD
         const recoveredCount = bulkPreview.recoveredCount || 0;
         const duplicateCount = bulkPreview.duplicateCount || 0;
-=======
->>>>>>> 1087dca7c9cac908f2ad024b2afafce78d955baa
+        const submittedSesi = String(selectedAdminSesi || '').trim();
 
         await confirmAndExecuteLocal({
           title: `Import ${validCount} Rekod Murid?`,
           html: `<div class="text-left text-sm space-y-1.5">
-<<<<<<< HEAD
-            <p>Sebanyak <strong>${validCount}</strong> rekod murid yang sah akan dimasukkan ke dalam sesi persekolahan <strong>${escapeHtml(selectedAdminSesi)}</strong>.</p>
+            <p>Sebanyak <strong>${validCount}</strong> rekod murid yang sah akan dimasukkan ke dalam sesi persekolahan <strong>${escapeHtml(submittedSesi)}</strong>.</p>
             ${recoveredCount > 0 ? `<p class="text-amber-800 bg-amber-50 p-2 rounded border border-amber-200 text-xs">ℹ️ <strong>${recoveredCount}</strong> nombor MyKad 11 digit telah dipulihkan dengan sifar awal. Pastikan anda telah menyemaknya.</p>` : ''}
             ${duplicateCount > 0 ? `<p class="text-amber-800 bg-amber-50 p-2 rounded border border-amber-200 text-xs">ℹ️ <strong>${duplicateCount}</strong> baris pendua MyKad akan disimpan sebagai sejarah tidak aktif (baris terakhir kekal aktif).</p>` : ''}
             ${invalidCount > 0 ? `<p class="text-rose-700 bg-rose-50 p-2 rounded border border-rose-200 text-xs">⚠️ <strong>${invalidCount}</strong> baris bermasalah akan diabaikan.</p>` : ''}
-=======
-            <p>Sebanyak <strong>${validCount}</strong> rekod murid yang sah akan dimasukkan ke dalam sesi persekolahan <strong>${selectedAdminSesi}</strong>.</p>
-            ${invalidCount > 0 ? `<p class="text-amber-700 bg-amber-50 p-2 rounded border border-amber-200 text-xs">⚠️ <strong>${invalidCount}</strong> baris bermasalah akan diabaikan.</p>` : ''}
->>>>>>> 1087dca7c9cac908f2ad024b2afafce78d955baa
             <p class="text-xs text-slate-500">Jika murid dengan nombor MyKad yang sama sudah wujud, maklumat baharu akan menggantikan maklumat lama (sejarah lama disimpan sebagai tidak aktif) dan senarai kelas dikemaskini serta-merta. Jika lajur emel dikosongkan, emel sedia ada murid akan dikekalkan.</p>
           </div>`,
           icon: 'question',
@@ -1018,14 +1014,15 @@
           successConfirmColor: confirmColor,
           actionFn: async () => {
             const res = await callOwnerRelay('ADD_STUDENTS_BATCH', {
-              sesi: selectedAdminSesi,
+              sesi: submittedSesi,
               students: bulkPreview.validRows,
             });
             return res;
           },
           successTitle: 'Import Pukal Berjaya',
-          successText: `${validCount} rekod murid berjaya dimasukkan ke sesi persekolahan ${selectedAdminSesi}.`,
+          successText: `${validCount} rekod murid berjaya dimasukkan ke sesi persekolahan ${submittedSesi}.`,
           onSuccess: (res) => {
+            if (String(activeSesiRef.current || '').trim() !== submittedSesi) return;
             dispatch({
               type: 'SET_DATA',
               payload: {
@@ -1041,19 +1038,16 @@
         });
       };
 
-<<<<<<< HEAD
       const activeStudentByMyKad = useMemo(() => {
         const map = {};
         students.forEach((s) => {
           if (s.aktif === 1 && s.mykad) {
-            map[String(s.mykad).trim().toLowerCase()] = s;
+            map[normalizeMyKadKeyClient_(s.mykad)] = s;
           }
         });
         return map;
       }, [students]);
 
-=======
->>>>>>> 1087dca7c9cac908f2ad024b2afafce78d955baa
       const filteredStudents = useMemo(() => {
         const q = searchQuery.trim().toLowerCase();
         return students.filter((s) => {
@@ -1067,7 +1061,6 @@
         });
       }, [students, filterDate, filterKelas, searchQuery]);
 
-<<<<<<< HEAD
       const filteredStats = useMemo(() => {
         const activeRows = filteredStudents.filter((s) => s.aktif === 1);
         let lelaki = 0;
@@ -1097,8 +1090,6 @@
         });
       }, [kelasList, kelasSearchQuery]);
 
-=======
->>>>>>> 1087dca7c9cac908f2ad024b2afafce78d955baa
       const selectedKelasObj = useMemo(() => {
         return kelasList.find((k) => k.nama_kelas === selectedKelasName) || null;
       }, [kelasList, selectedKelasName]);
@@ -1108,7 +1099,6 @@
         return parseMuridMuridEntries(selectedKelasObj.murid_murid);
       }, [selectedKelasObj]);
 
-<<<<<<< HEAD
       const filteredRightStudents = useMemo(() => {
         const q = rightSearchQuery.trim().toLowerCase();
         if (!q) return rightPanelStudents;
@@ -1122,7 +1112,7 @@
         let perempuan = 0;
         let beremel = 0;
         rightPanelStudents.forEach((item) => {
-          const rec = activeStudentByMyKad[String(item.mykad || '').trim().toLowerCase()];
+          const rec = activeStudentByMyKad[normalizeMyKadKeyClient_(item.mykad)];
           const j = String((rec && rec.jantina) || inferJantinaFromMyKadClient(item.mykad) || '').toLowerCase();
           if (j === 'lelaki') lelaki++;
           else if (j === 'perempuan') perempuan++;
@@ -1138,16 +1128,12 @@
 
       const allRightChecked =
         filteredRightStudents.length > 0 && filteredRightStudents.every((s) => selectedMykads.includes(s.mykad));
-=======
-      const allRightChecked = rightPanelStudents.length > 0 && rightPanelStudents.every((s) => selectedMykads.includes(s.mykad));
->>>>>>> 1087dca7c9cac908f2ad024b2afafce78d955baa
       const canKemaskini = !isArchived && selectedMykads.length === 1;
       const canPindah = !isArchived && selectedMykads.length >= 1;
       const otherClassesForMove = useMemo(() => {
         return kelasList.filter((k) => k.nama_kelas !== selectedKelasName);
       }, [kelasList, selectedKelasName]);
 
-<<<<<<< HEAD
       const editModalClassOptions = useMemo(() => {
         const list = [];
         const seen = new Set();
@@ -1202,7 +1188,7 @@
         }
         const headers = ['nama_murid', 'kelas', 'mykad', 'jantina', 'emel_murid'];
         const rows = rightPanelStudents.map((item) => {
-          const rec = activeStudentByMyKad[String(item.mykad || '').trim().toLowerCase()];
+          const rec = activeStudentByMyKad[normalizeMyKadKeyClient_(item.mykad)];
           return {
             nama_murid: (rec && rec.nama_murid) || item.nama_murid || '',
             kelas: selectedKelasObj.nama_kelas || '',
@@ -1229,27 +1215,23 @@
       };
 
       const handleSaveGuruKelas = async (kelasObj, forceAllowEmpty = false) => {
-=======
-      const handleSaveGuruKelas = async (kelasObj) => {
->>>>>>> 1087dca7c9cac908f2ad024b2afafce78d955baa
         if (isArchived || !kelasObj) return;
         const draft = String(guruDrafts[kelasObj.nama_kelas] ?? '').trim();
         const savedVal = String(kelasObj.nama_guru_kelas || '').trim();
         if (draft === savedVal) return;
-<<<<<<< HEAD
         // Elak auto-simpan pengosongan tidak sengaja semasa onBlur; benarkan hanya via butang Simpan atau Enter
         if (!forceAllowEmpty && draft === '' && savedVal !== '') return;
-=======
->>>>>>> 1087dca7c9cac908f2ad024b2afafce78d955baa
 
+        const submittedSesi = String(selectedAdminSesi || '').trim();
         dispatch({ type: 'SET_SAVING', payload: true });
         try {
           const res = await callOwnerRelay('SAVE_CLASS_TEACHER', {
-            sesi: selectedAdminSesi,
+            sesi: submittedSesi,
             id: kelasObj.id,
             nama_kelas: kelasObj.nama_kelas,
             nama_guru_kelas: draft,
           });
+          if (String(activeSesiRef.current || '').trim() !== submittedSesi) return;
           dispatch({
             type: 'SET_DATA',
             payload: {
@@ -1258,12 +1240,9 @@
               resetSelection: false,
             },
           });
-<<<<<<< HEAD
           Toast.fire({ icon: 'success', title: draft ? `Guru kelas ${kelasObj.nama_kelas} disimpan.` : `Guru kelas ${kelasObj.nama_kelas} dikosongkan.` });
-=======
-          Toast.fire({ icon: 'success', title: `Guru kelas ${kelasObj.nama_kelas} disimpan.` });
->>>>>>> 1087dca7c9cac908f2ad024b2afafce78d955baa
         } catch (err) {
+          if (String(activeSesiRef.current || '').trim() !== submittedSesi) return;
           dispatch({ type: 'SET_SAVING', payload: false });
           showErrorAlertLocal('Gagal Menyimpan Guru Kelas', err.message || 'Ralat menyimpan nama guru kelas.', confirmColor);
         }
@@ -1271,6 +1250,7 @@
 
       const handleDeleteEmptyClass = async (kelasObj) => {
         if (isArchived || !kelasObj) return;
+        const submittedSesi = String(selectedAdminSesi || '').trim();
         await confirmAndExecuteLocal({
           title: `Padam Kelas Kosong "${kelasObj.nama_kelas}"?`,
           text: `Kelas ini tidak mempunyai murid aktif. Adakah anda pasti untuk memadamkannya daripada senarai kelas sesi ini?`,
@@ -1280,13 +1260,14 @@
           successConfirmColor: confirmColor,
           actionFn: () =>
             callOwnerRelay('DELETE_EMPTY_CLASS', {
-              sesi: selectedAdminSesi,
+              sesi: submittedSesi,
               id: kelasObj.id,
               nama_kelas: kelasObj.nama_kelas,
             }),
           successTitle: 'Kelas Dipadam',
           successText: `Kelas "${kelasObj.nama_kelas}" berjaya dipadam.`,
           onSuccess: (res) => {
+            if (String(activeSesiRef.current || '').trim() !== submittedSesi) return;
             dispatch({
               type: 'SET_DATA',
               payload: {
@@ -1304,49 +1285,38 @@
         setKemaskiniMenuOpen(false);
         setPindahMenuOpen(false);
         const targetMk = selectedMykads[0];
-        const activeRec = students.find((s) => s.aktif === 1 && s.mykad.toLowerCase() === targetMk.toLowerCase());
-        const rightRec = rightPanelStudents.find((s) => s.mykad.toLowerCase() === targetMk.toLowerCase());
-<<<<<<< HEAD
+        const targetMkKey = normalizeMyKadKeyClient_(targetMk);
+        const activeRec = students.find((s) => s.aktif === 1 && normalizeMyKadKeyClient_(s.mykad) === targetMkKey);
+        const rightRec = rightPanelStudents.find((s) => normalizeMyKadKeyClient_(s.mykad) === targetMkKey);
         const initialKelas = String((activeRec && activeRec.kelas) || selectedKelasName || '')
           .replace(/\s+/g, ' ')
           .trim()
           .toUpperCase();
-=======
->>>>>>> 1087dca7c9cac908f2ad024b2afafce78d955baa
 
         setEditJantinaManual(Boolean(activeRec && activeRec.jantina));
         setEditModal({
           originalMykad: targetMk,
-<<<<<<< HEAD
           originalKelas: initialKelas,
           nama_murid: (activeRec && activeRec.nama_murid) || (rightRec && rightRec.nama_murid) || '',
           kelas: initialKelas,
-=======
-          nama_murid: (activeRec && activeRec.nama_murid) || (rightRec && rightRec.nama_murid) || '',
-          kelas: (activeRec && activeRec.kelas) || selectedKelasName || '',
->>>>>>> 1087dca7c9cac908f2ad024b2afafce78d955baa
           mykad: (activeRec && activeRec.mykad) || targetMk,
           jantina: (activeRec && activeRec.jantina) || inferJantinaFromMyKadClient(targetMk) || '',
           emel_murid: (activeRec && activeRec.emel_murid) || '',
         });
       };
 
-<<<<<<< HEAD
       const handleSaveEditModal = (e) => {
-=======
-      const handleSaveEditModal = async (e) => {
->>>>>>> 1087dca7c9cac908f2ad024b2afafce78d955baa
         if (e) e.preventDefault();
-        if (!editModal || isArchived) return;
+        if (!editModal || isArchived || editSubmittingRef.current) return;
         const check = validateStudentRowClient(editModal);
         if (!check.valid) {
           showErrorAlertLocal('Data Tidak Sah', check.errors.join(' • '), confirmColor);
           return;
         }
-<<<<<<< HEAD
 
         // Tangkap salinan payload & draf sebelum modal ditutup serta-merta
-        const submittedSesi = selectedAdminSesi;
+        editSubmittingRef.current = true;
+        const submittedSesi = String(selectedAdminSesi || '').trim();
         const submittedDraft = { ...editModal };
         const submittedJantinaManual = editJantinaManual;
         const submittedPayload = {
@@ -1370,7 +1340,7 @@
         callOwnerRelay('UPDATE_STUDENT_INFO', submittedPayload)
           .then((res) => {
             // Jangan timpa paparan jika pengguna sudah bertukar ke sesi persekolahan lain
-            if (activeSesiRef.current !== submittedSesi) return;
+            if (String(activeSesiRef.current || '').trim() !== submittedSesi) return;
             const serverData = res?.data?.data || {};
             const serverClassChanged = Boolean(res?.data?.classChanged || wasClassChanged);
             dispatch({
@@ -1381,12 +1351,12 @@
                 resetSelection: false,
               },
             });
-            const origKey = String(submittedPayload.originalMykad || '').toLowerCase();
+            const origKey = normalizeMyKadKeyClient_(submittedPayload.originalMykad);
             const currentSelected = selectedMykadsRef.current || [];
-            if (currentSelected.some((mk) => String(mk || '').toLowerCase() === origKey)) {
+            if (currentSelected.some((mk) => normalizeMyKadKeyClient_(mk) === origKey)) {
               dispatch({
                 type: 'SET_SELECTED_MYKADS',
-                payload: currentSelected.filter((mk) => String(mk || '').toLowerCase() !== origKey),
+                payload: currentSelected.filter((mk) => normalizeMyKadKeyClient_(mk) !== origKey),
               });
             }
             Toast.fire({
@@ -1395,7 +1365,7 @@
             });
           })
           .catch((err) => {
-            if (activeSesiRef.current !== submittedSesi) return;
+            if (String(activeSesiRef.current || '').trim() !== submittedSesi) return;
             const errMsg = (err && err.message) || 'Ralat mengemaskini maklumat murid.';
             if (typeof Swal !== 'undefined') {
               Swal.fire({
@@ -1421,30 +1391,6 @@
           .finally(() => {
             setBgSavingCount((c) => Math.max(0, c - 1));
           });
-=======
-        dispatch({ type: 'SET_SAVING', payload: true });
-        try {
-          const res = await callOwnerRelay('UPDATE_STUDENT_INFO', {
-            sesi: selectedAdminSesi,
-            originalMykad: editModal.originalMykad,
-            ...check.normalized,
-          });
-          setEditModal(null);
-          dispatch({
-            type: 'SET_DATA',
-            payload: {
-              data: res?.data?.data || {},
-              preferLatestDate: false,
-              resetSelection: false,
-            },
-          });
-          dispatch({ type: 'SET_SELECTED_MYKADS', payload: [] });
-          Toast.fire({ icon: 'success', title: res?.data?.message || 'Maklumat murid dikemaskini.' });
-        } catch (err) {
-          dispatch({ type: 'SET_SAVING', payload: false });
-          showErrorAlertLocal('Gagal Mengemaskini Murid', err.message || 'Ralat mengemaskini maklumat murid.', confirmColor);
-        }
->>>>>>> 1087dca7c9cac908f2ad024b2afafce78d955baa
       };
 
       const handleDeleteSelectedStudent = async () => {
@@ -1452,17 +1398,15 @@
         setKemaskiniMenuOpen(false);
         setPindahMenuOpen(false);
         const targetMk = selectedMykads[0];
-        const rightRec = rightPanelStudents.find((s) => s.mykad.toLowerCase() === targetMk.toLowerCase());
+        const targetMkKey = normalizeMyKadKeyClient_(targetMk);
+        const rightRec = rightPanelStudents.find((s) => normalizeMyKadKeyClient_(s.mykad) === targetMkKey);
         const studentLabel = rightRec ? `${rightRec.nama_murid} (${rightRec.mykad})` : targetMk;
+        const submittedSesi = String(selectedAdminSesi || '').trim();
 
         await confirmAndExecuteLocal({
           title: 'Padam Nama Murid?',
           html: `<div class="text-left text-sm space-y-1.5">
-<<<<<<< HEAD
             <p>Adakah anda pasti mahu mengeluarkan <strong>${escapeHtml(studentLabel)}</strong> daripada senarai aktif kelas <strong>${escapeHtml(selectedKelasName)}</strong>?</p>
-=======
-            <p>Adakah anda pasti mahu mengeluarkan <strong>${studentLabel}</strong> daripada senarai aktif kelas <strong>${selectedKelasName}</strong>?</p>
->>>>>>> 1087dca7c9cac908f2ad024b2afafce78d955baa
             <p class="text-xs text-slate-500">Murid ini akan ditandakan tidak aktif mulai hari ini dan dikeluarkan daripada senarai kelas, manakala sejarah rekod terdahulu tetap disimpan untuk rujukan.</p>
           </div>`,
           icon: 'warning',
@@ -1471,12 +1415,13 @@
           successConfirmColor: confirmColor,
           actionFn: () =>
             callOwnerRelay('DELETE_STUDENT_RECORD', {
-              sesi: selectedAdminSesi,
+              sesi: submittedSesi,
               mykad: targetMk,
             }),
           successTitle: 'Nama Murid Dipadam',
           successText: `Murid telah ditandakan tidak aktif dan dikeluarkan daripada senarai kelas.`,
           onSuccess: (res) => {
+            if (String(activeSesiRef.current || '').trim() !== submittedSesi) return;
             dispatch({
               type: 'SET_DATA',
               payload: {
@@ -1495,29 +1440,27 @@
         setPindahMenuOpen(false);
         setKemaskiniMenuOpen(false);
         const count = selectedMykads.length;
+        const submittedSesi = String(selectedAdminSesi || '').trim();
 
         await confirmAndExecuteLocal({
           title: `Pindah ${count} Murid ke "${targetKelas}"?`,
           html: `<div class="text-left text-sm space-y-1.5">
-<<<<<<< HEAD
             <p>Memindahkan <strong>${count}</strong> murid terpilih daripada <strong>${escapeHtml(selectedKelasName)}</strong> ke kelas <strong>${escapeHtml(targetKelas)}</strong>.</p>
-=======
-            <p>Memindahkan <strong>${count}</strong> murid terpilih daripada <strong>${selectedKelasName}</strong> ke kelas <strong>${targetKelas}</strong>.</p>
->>>>>>> 1087dca7c9cac908f2ad024b2afafce78d955baa
             <p class="text-xs text-slate-500">Senarai murid di kedua-dua kelas akan dikemaskini serta-merta mulai hari ini, manakala rekod kelas terdahulu tetap disimpan sebagai sejarah.</p>
           </div>`,
           icon: 'question',
-          confirmButtonText: `Ya, Pindah ke ${targetKelas}`,
+          confirmButtonText: `Ya, Pindah ke ${escapeHtml(targetKelas)}`,
           successConfirmColor: confirmColor,
           actionFn: () =>
             callOwnerRelay('MOVE_STUDENTS_CLASS', {
-              sesi: selectedAdminSesi,
+              sesi: submittedSesi,
               mykads: selectedMykads,
               targetKelas,
             }),
           successTitle: 'Pemindahan Kelas Berjaya',
           successText: `${count} murid telah dipindahkan ke kelas "${targetKelas}".`,
           onSuccess: (res) => {
+            if (String(activeSesiRef.current || '').trim() !== submittedSesi) return;
             dispatch({
               type: 'SET_DATA',
               payload: {
@@ -1548,7 +1491,6 @@
             </div>
 
             <div className="flex flex-wrap items-center gap-3">
-<<<<<<< HEAD
               ${bgSavingCount > 0 &&
               html`
                 <span className="pbd-badge-warn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border border-amber-300 bg-amber-50 text-amber-800">
@@ -1556,8 +1498,6 @@
                   <span>Menyimpan (${bgSavingCount})...</span>
                 </span>
               `}
-=======
->>>>>>> 1087dca7c9cac908f2ad024b2afafce78d955baa
               <span className="px-3 py-1.5 rounded-xl text-xs font-extrabold border pbd-class-badge">Sesi Aktif: ${selectedAdminSesi || '-'}</span>
 
               <button
@@ -1620,8 +1560,9 @@
                     <form onSubmit=${handleIndividualSubmit} className="bg-slate-50/80 border border-slate-200 rounded-xl p-4 space-y-3">
                       <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-start">
                         <div className="md:col-span-4">
-                          <label className="block text-xs font-bold text-slate-700 mb-1">Nama Murid <span className="text-rose-500">*</span></label>
+                          <label htmlFor="ind-nama-murid" className="block text-xs font-bold text-slate-700 mb-1">Nama Murid <span className="text-rose-500">*</span></label>
                           <input
+                            id="ind-nama-murid"
                             ref=${namaInputRef}
                             type="text"
                             value=${indForm.nama_murid}
@@ -1636,10 +1577,11 @@
                         </div>
 
                         <div className="md:col-span-3">
-                          <label className="block text-xs font-bold text-slate-700 mb-1">
+                          <label htmlFor="ind-kelas-murid" className="block text-xs font-bold text-slate-700 mb-1">
                             Kelas (${arasKelas}) <span className="text-rose-500">*</span>
                           </label>
                           <input
+                            id="ind-kelas-murid"
                             type="text"
                             list="kelas-murid-datalist"
                             value=${indForm.kelas}
@@ -1656,8 +1598,9 @@
                         </div>
 
                         <div className="md:col-span-3">
-                          <label className="block text-xs font-bold text-slate-700 mb-1">MyKad / No. ID <span className="text-rose-500">*</span></label>
+                          <label htmlFor="ind-mykad-murid" className="block text-xs font-bold text-slate-700 mb-1">MyKad / No. ID <span className="text-rose-500">*</span></label>
                           <input
+                            id="ind-mykad-murid"
                             type="text"
                             value=${indForm.mykad}
                             disabled=${isArchived || saving}
@@ -1668,8 +1611,9 @@
                         </div>
 
                         <div className="md:col-span-2">
-                          <label className="block text-xs font-bold text-slate-700 mb-1">Jantina <span className="text-rose-500">*</span></label>
+                          <label htmlFor="ind-jantina-murid" className="block text-xs font-bold text-slate-700 mb-1">Jantina <span className="text-rose-500">*</span></label>
                           <select
+                            id="ind-jantina-murid"
                             value=${indForm.jantina}
                             disabled=${isArchived || saving}
                             onChange=${(e) => handleIndJantinaChange(e.target.value)}
@@ -1682,10 +1626,11 @@
                         </div>
 
                         <div className="md:col-span-12">
-                          <label className="block text-xs font-bold text-slate-700 mb-1">
+                          <label htmlFor="ind-emel-murid" className="block text-xs font-bold text-slate-700 mb-1">
                             Emel Murid <span className="text-slate-400 font-medium">(Pilihan — digunakan untuk hantaran laporan Kehadiran & PBD)</span>
                           </label>
                           <input
+                            id="ind-emel-murid"
                             type="email"
                             value=${indForm.emel_murid}
                             disabled=${isArchived || saving}
@@ -1839,7 +1784,6 @@
                               <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold">
                                 Sah: ${bulkPreview.validRows.length}
                               </span>
-<<<<<<< HEAD
                               ${bulkPreview.recoveredCount > 0 &&
                               html`
                                 <span className="pbd-badge-warn px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold">
@@ -1852,8 +1796,6 @@
                                   Pendua: ${bulkPreview.duplicateCount}
                                 </span>
                               `}
-=======
->>>>>>> 1087dca7c9cac908f2ad024b2afafce78d955baa
                               <span className=${`px-2 py-0.5 rounded-full font-bold ${bulkPreview.invalidCount > 0 ? 'bg-rose-100 text-rose-800' : 'bg-slate-200 text-slate-600'}`}>
                                 Ralat: ${bulkPreview.invalidCount}
                               </span>
@@ -1875,18 +1817,17 @@
                             <table className="min-w-full divide-y divide-slate-200 text-xs">
                               <thead className="pbd-table-head bg-slate-50 sticky top-0">
                                 <tr>
-                                  <th className="px-3 py-2 text-left font-bold text-slate-600">Baris</th>
-                                  <th className="px-3 py-2 text-left font-bold text-slate-600">Status</th>
-                                  <th className="px-3 py-2 text-left font-bold text-slate-600">Nama Murid</th>
-                                  <th className="px-3 py-2 text-left font-bold text-slate-600">Kelas</th>
-                                  <th className="px-3 py-2 text-left font-bold text-slate-600">MyKad / ID</th>
-                                  <th className="px-3 py-2 text-left font-bold text-slate-600">Jantina</th>
-                                  <th className="px-3 py-2 text-left font-bold text-slate-600">Emel Murid</th>
-                                  <th className="px-3 py-2 text-left font-bold text-slate-600">Catatan</th>
+                                  <th scope="col" className="px-3 py-2 text-left font-bold text-slate-600">Baris</th>
+                                  <th scope="col" className="px-3 py-2 text-left font-bold text-slate-600">Status</th>
+                                  <th scope="col" className="px-3 py-2 text-left font-bold text-slate-600">Nama Murid</th>
+                                  <th scope="col" className="px-3 py-2 text-left font-bold text-slate-600">Kelas</th>
+                                  <th scope="col" className="px-3 py-2 text-left font-bold text-slate-600">MyKad / ID</th>
+                                  <th scope="col" className="px-3 py-2 text-left font-bold text-slate-600">Jantina</th>
+                                  <th scope="col" className="px-3 py-2 text-left font-bold text-slate-600">Emel Murid</th>
+                                  <th scope="col" className="px-3 py-2 text-left font-bold text-slate-600">Catatan</th>
                                 </tr>
                               </thead>
                               <tbody className="divide-y divide-slate-100">
-<<<<<<< HEAD
                                 ${bulkPreview.rows.map((pr) => {
                                   const hasWarn = pr.valid && (pr.recoveredZero || pr.isDuplicateOverwritten);
                                   const rowCls = !pr.valid
@@ -1912,33 +1853,16 @@
                                           ${pr.valid && pr.recoveredZero &&
                                           html`<span className="pbd-badge-warn px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-bold">DIPULIHKAN</span>`}
                                         </div>
-=======
-                                ${bulkPreview.rows.map(
-                                  (pr) => html`
-                                    <tr key=${pr.rowNum} className=${pr.valid ? 'pbd-table-row bg-white' : 'bg-rose-50/60'}>
-                                      <td className="px-3 py-2 text-slate-500">${pr.rowNum}</td>
-                                      <td className="px-3 py-2">
-                                        ${pr.valid
-                                          ? html`<span className="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold">SAH</span>`
-                                          : html`<span className="px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 font-bold">RALAT</span>`}
->>>>>>> 1087dca7c9cac908f2ad024b2afafce78d955baa
                                       </td>
                                       <td className="px-3 py-2 font-medium text-slate-800">${pr.valid ? pr.normalized.nama_murid : pr.raw.nama_murid}</td>
                                       <td className="px-3 py-2 text-slate-700">${pr.valid ? pr.normalized.kelas : pr.raw.kelas}</td>
                                       <td className="px-3 py-2 font-mono text-slate-700">${pr.valid ? pr.normalized.mykad : pr.raw.mykad}</td>
                                       <td className="px-3 py-2 text-slate-700">${pr.valid ? pr.normalized.jantina : pr.raw.jantina}</td>
                                       <td className="px-3 py-2 text-slate-600">${(pr.valid ? pr.normalized.emel_murid : pr.raw.emel_murid) || '-'}</td>
-<<<<<<< HEAD
                                       <td className=${`px-3 py-2 ${!pr.valid ? 'text-rose-700' : hasWarn ? 'text-amber-800' : 'text-slate-500'}`}>${noteText}</td>
                                     </tr>
                                   `;
                                 })}
-=======
-                                      <td className="px-3 py-2 text-rose-700">${pr.valid ? '-' : pr.errors.join('; ')}</td>
-                                    </tr>
-                                  `,
-                                )}
->>>>>>> 1087dca7c9cac908f2ad024b2afafce78d955baa
                               </tbody>
                             </table>
                           </div>
@@ -1989,10 +1913,7 @@
 
                     <input
                       type="text"
-<<<<<<< HEAD
                       aria-label="Cari nama, kelas, MyKad atau emel murid"
-=======
->>>>>>> 1087dca7c9cac908f2ad024b2afafce78d955baa
                       value=${searchQuery}
                       onChange=${(e) => dispatch({ type: 'SET_SEARCH_QUERY', payload: e.target.value })}
                       placeholder="Cari nama atau MyKad..."
@@ -2000,7 +1921,6 @@
                     />
                   </div>
 
-<<<<<<< HEAD
                   <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
                     <span>Menunjukkan <strong className="text-slate-800">${filteredStudents.length}</strong> daripada ${students.length} rekod</span>
                     <button
@@ -2027,12 +1947,6 @@
                     </button>
                     <button
                       type="button"
-=======
-                  <div className="flex items-center gap-2 text-xs text-slate-500">
-                    <span>Menunjukkan <strong className="text-slate-800">${filteredStudents.length}</strong> daripada ${students.length} rekod</span>
-                    <button
-                      type="button"
->>>>>>> 1087dca7c9cac908f2ad024b2afafce78d955baa
                       onClick=${() =>
                         loadKelasMuridData(selectedAdminSesi, {
                           preferLatestDate: false,
@@ -2042,10 +1956,7 @@
                         })
                       }
                       disabled=${loading}
-<<<<<<< HEAD
                       aria-label="Segar semula dan segerak senarai murid serta kelas"
-=======
->>>>>>> 1087dca7c9cac908f2ad024b2afafce78d955baa
                       className="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 hover:border-slate-300 text-slate-600 disabled:opacity-50 transition-colors cursor-pointer"
                       title="Segar semula senarai murid & kelas"
                     >
@@ -2054,7 +1965,6 @@
                   </div>
                 </div>
 
-<<<<<<< HEAD
                 <!-- Ringkasan Statistik Aktif (L/P & Liputan Emel) -->
                 <div className="flex flex-wrap items-center gap-2 text-[11px]">
                   <span className="pbd-stat-chip px-2.5 py-1 rounded-full border border-emerald-200 bg-emerald-50 text-emerald-800 font-bold">
@@ -2074,20 +1984,18 @@
                   </span>
                 </div>
 
-=======
->>>>>>> 1087dca7c9cac908f2ad024b2afafce78d955baa
                 <div className="border border-slate-200 rounded-xl overflow-hidden">
                   <div className="max-h-80 overflow-auto custom-scrollbar">
                     <table className="min-w-full divide-y divide-slate-200 text-xs">
                       <thead className="pbd-table-head bg-slate-50 sticky top-0 z-10">
                         <tr>
-                          <th className="px-4 py-2.5 text-left font-bold text-slate-600 uppercase tracking-wider">Nama Murid</th>
-                          <th className="px-4 py-2.5 text-left font-bold text-slate-600 uppercase tracking-wider">Kelas</th>
-                          <th className="px-4 py-2.5 text-left font-bold text-slate-600 uppercase tracking-wider">MyKad</th>
-                          <th className="px-4 py-2.5 text-left font-bold text-slate-600 uppercase tracking-wider">Jantina</th>
-                          <th className="px-4 py-2.5 text-left font-bold text-slate-600 uppercase tracking-wider">Emel Murid</th>
-                          <th className="px-4 py-2.5 text-left font-bold text-slate-600 uppercase tracking-wider">Tarikh Data</th>
-                          <th className="px-4 py-2.5 text-center font-bold text-slate-600 uppercase tracking-wider">Status</th>
+                          <th scope="col" className="px-4 py-2.5 text-left font-bold text-slate-600 uppercase tracking-wider">Nama Murid</th>
+                          <th scope="col" className="px-4 py-2.5 text-left font-bold text-slate-600 uppercase tracking-wider">Kelas</th>
+                          <th scope="col" className="px-4 py-2.5 text-left font-bold text-slate-600 uppercase tracking-wider">MyKad</th>
+                          <th scope="col" className="px-4 py-2.5 text-left font-bold text-slate-600 uppercase tracking-wider">Jantina</th>
+                          <th scope="col" className="px-4 py-2.5 text-left font-bold text-slate-600 uppercase tracking-wider">Emel Murid</th>
+                          <th scope="col" className="px-4 py-2.5 text-left font-bold text-slate-600 uppercase tracking-wider">Tarikh Data</th>
+                          <th scope="col" className="px-4 py-2.5 text-center font-bold text-slate-600 uppercase tracking-wider">Status</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100 bg-white">
@@ -2145,7 +2053,6 @@
             <div className="grid grid-cols-[minmax(120px,38%)_minmax(0,1fr)] sm:grid-cols-12 divide-x divide-slate-200">
               <!-- PANEL KIRI -->
               <div className="sm:col-span-5 lg:col-span-4 p-2 sm:p-4 space-y-2 sm:space-y-2.5 max-h-[540px] overflow-y-auto custom-scrollbar bg-slate-50/40 min-w-0">
-<<<<<<< HEAD
                 ${!loading && kelasList.length > 0 &&
                 html`
                   <div className="sticky top-0 z-10 pb-1">
@@ -2159,8 +2066,6 @@
                     />
                   </div>
                 `}
-=======
->>>>>>> 1087dca7c9cac908f2ad024b2afafce78d955baa
                 ${loading
                   ? html` <div className="py-10 text-center text-xs sm:text-sm text-slate-400">Memuatkan senarai kelas...</div> `
                   : kelasList.length === 0
@@ -2169,7 +2074,6 @@
                           Tiada kelas berdaftar bagi sesi ini lagi. Tambah murid di bahagian atas untuk mewujudkan kelas secara automatik.
                         </div>
                       `
-<<<<<<< HEAD
                     : filteredKelasList.length === 0
                       ? html`
                           <div className="py-8 text-center text-xs text-slate-400 px-2">
@@ -2177,9 +2081,6 @@
                           </div>
                         `
                       : filteredKelasList.map((k) => {
-=======
-                    : kelasList.map((k) => {
->>>>>>> 1087dca7c9cac908f2ad024b2afafce78d955baa
                         const entries = parseMuridMuridEntries(k.murid_murid);
                         const isSelected = k.nama_kelas === selectedKelasName;
                         const draftGuru = guruDrafts[k.nama_kelas] !== undefined ? guruDrafts[k.nama_kelas] : k.nama_guru_kelas || '';
@@ -2213,10 +2114,7 @@
                                       handleDeleteEmptyClass(k);
                                     }}
                                     disabled=${saving}
-<<<<<<< HEAD
                                     aria-label=${`Padam kelas kosong ${k.nama_kelas}`}
-=======
->>>>>>> 1087dca7c9cac908f2ad024b2afafce78d955baa
                                     title="Padam kelas kosong"
                                     className="p-1 rounded-lg border border-transparent text-rose-500 hover:bg-rose-50 hover:border-rose-200 hover:text-rose-700 transition-colors cursor-pointer"
                                   >
@@ -2230,10 +2128,7 @@
                               <input
                                 type="text"
                                 list="guru-kelas-datalist"
-<<<<<<< HEAD
                                 aria-label=${`Guru kelas bagi ${k.nama_kelas}`}
-=======
->>>>>>> 1087dca7c9cac908f2ad024b2afafce78d955baa
                                 value=${draftGuru}
                                 disabled=${isArchived || saving}
                                 onChange=${(e) =>
@@ -2242,36 +2137,27 @@
                                     payload: { nama_kelas: k.nama_kelas, value: e.target.value },
                                   })
                                 }
-<<<<<<< HEAD
-                                onBlur=${() => handleSaveGuruKelas(k, false)}
+                                onBlur=${(e) => {
+                                  if (e.relatedTarget && e.relatedTarget.dataset && e.relatedTarget.dataset.guruAction) {
+                                    return;
+                                  }
+                                  handleSaveGuruKelas(k, false);
+                                }}
                                 onKeyDown=${(e) => {
                                   if (e.key === 'Enter') {
                                     e.preventDefault();
                                     handleSaveGuruKelas(k, true);
-=======
-                                onBlur=${() => handleSaveGuruKelas(k)}
-                                onKeyDown=${(e) => {
-                                  if (e.key === 'Delete') {
-                                    e.preventDefault();
-                                    dispatch({
-                                      type: 'SET_GURU_DRAFT',
-                                      payload: { nama_kelas: k.nama_kelas, value: '' },
-                                    });
-                                  } else if (e.key === 'Enter') {
-                                    e.preventDefault();
-                                    handleSaveGuruKelas(k);
->>>>>>> 1087dca7c9cac908f2ad024b2afafce78d955baa
                                   }
                                 }}
                                 placeholder="Guru kelas..."
                                 className="pbd-filter-input w-full min-w-0 flex-1 px-2 sm:px-2.5 py-1 sm:py-1.5 text-[11px] sm:text-xs rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:bg-slate-100"
                               />
-<<<<<<< HEAD
                               ${draftGuru &&
                               !isArchived &&
                               html`
                                 <button
                                   type="button"
+                                  data-guru-action="clear"
                                   onClick=${() =>
                                     dispatch({
                                       type: 'SET_GURU_DRAFT',
@@ -2286,21 +2172,15 @@
                                   <${Icons.X} />
                                 </button>
                               `}
-=======
->>>>>>> 1087dca7c9cac908f2ad024b2afafce78d955baa
                               ${isGuruDirty &&
                               !isArchived &&
                               html`
                                 <button
                                   type="button"
-<<<<<<< HEAD
+                                  data-guru-action="save"
                                   onClick=${() => handleSaveGuruKelas(k, true)}
                                   disabled=${saving}
                                   aria-label=${`Simpan guru kelas ${k.nama_kelas}`}
-=======
-                                  onClick=${() => handleSaveGuruKelas(k)}
-                                  disabled=${saving}
->>>>>>> 1087dca7c9cac908f2ad024b2afafce78d955baa
                                   title="Simpan guru kelas"
                                   className="px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 border border-indigo-600 hover:border-indigo-800 text-white text-xs font-bold flex items-center gap-1 shadow-sm transition-colors cursor-pointer"
                                 >
@@ -2334,7 +2214,6 @@
                             Guru Kelas: <strong>${selectedKelasObj.nama_guru_kelas || 'Belum ditetapkan'}</strong>
                             ${selectedMykads.length > 0 && html` • <span className="text-indigo-700 font-bold">${selectedMykads.length} dipilih</span>`}
                           </p>
-<<<<<<< HEAD
                           <div className="flex flex-wrap items-center gap-1.5 mt-1.5 text-[10.5px]">
                             <span className="pbd-stat-chip px-2 py-0.5 rounded-full border border-sky-200 bg-sky-50 text-sky-800 font-bold">
                               L: ${rightPanelStats.lelaki}
@@ -2371,11 +2250,6 @@
                             <${Icons.Download} />
                             <span>Excel</span>
                           </button>
-=======
-                        </div>
-
-                        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
->>>>>>> 1087dca7c9cac908f2ad024b2afafce78d955baa
                           <div className="relative inline-flex rounded-xl shadow-sm">
                             <button
                               type="button"
@@ -2478,7 +2352,6 @@
                       </div>
 
                       <div className="mt-3 sm:mt-4 border border-slate-200 rounded-xl overflow-hidden">
-<<<<<<< HEAD
                         <div className="bg-slate-50 px-2.5 sm:px-4 py-2 sm:py-2.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-[11px] sm:text-xs font-bold text-slate-600">
                           <span className="truncate">Senarai Murid (${selectedKelasObj.nama_kelas})</span>
                           <div className="flex flex-wrap items-center gap-2">
@@ -2513,26 +2386,6 @@
                               />
                             </label>
                           </div>
-=======
-                        <div className="bg-slate-50 px-2.5 sm:px-4 py-2 sm:py-2.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-1.5 text-[11px] sm:text-xs font-bold text-slate-600">
-                          <span className="truncate">Senarai Murid (${selectedKelasObj.nama_kelas})</span>
-                          <label className="inline-flex items-center gap-1.5 sm:gap-2 cursor-pointer select-none shrink-0">
-                            <span>Pilih Semua</span>
-                            <input
-                              type="checkbox"
-                              disabled=${isArchived || rightPanelStudents.length === 0}
-                              checked=${allRightChecked}
-                              onChange=${(e) => {
-                                if (e.target.checked) {
-                                  dispatch({ type: 'SET_SELECTED_MYKADS', payload: rightPanelStudents.map((s) => s.mykad) });
-                                } else {
-                                  dispatch({ type: 'SET_SELECTED_MYKADS', payload: [] });
-                                }
-                              }}
-                              className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
-                            />
-                          </label>
->>>>>>> 1087dca7c9cac908f2ad024b2afafce78d955baa
                         </div>
 
                         <div className="mgr-student-list max-h-[420px] overflow-y-auto custom-scrollbar divide-y divide-slate-100">
@@ -2542,7 +2395,6 @@
                                   Tiada murid aktif dalam kelas ini.
                                 </div>
                               `
-<<<<<<< HEAD
                             : filteredRightStudents.length === 0
                               ? html`
                                   <div className="py-10 text-center text-xs text-slate-400">
@@ -2550,9 +2402,6 @@
                                   </div>
                                 `
                               : filteredRightStudents.map((item, idx) => {
-=======
-                            : rightPanelStudents.map((item, idx) => {
->>>>>>> 1087dca7c9cac908f2ad024b2afafce78d955baa
                                 const isChecked = selectedMykads.includes(item.mykad);
                                 return html`
                                   <label
@@ -2585,31 +2434,20 @@
             </div>
           </div>
 
-<<<<<<< HEAD
           <!-- MODAL KEMASKINI MAKLUMAT MURID (Portal penuh viewport tanpa celah atas; ditutup hanya oleh 3 butang modal) -->
-=======
-          <!-- MODAL KEMASKINI MAKLUMAT MURID (Portal penuh viewport tanpa celah atas) -->
->>>>>>> 1087dca7c9cac908f2ad024b2afafce78d955baa
           ${editModal &&
           global.ReactDOM.createPortal(
             html`
               <div
                 role="dialog"
                 aria-modal="true"
-<<<<<<< HEAD
                 aria-labelledby="edit-murid-modal-title"
-=======
->>>>>>> 1087dca7c9cac908f2ad024b2afafce78d955baa
                 className="pbd-modal-backdrop fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 animate-fadeIn"
                 style=${{ zIndex: 10050, margin: 0, width: '100vw', height: '100dvh' }}
               >
                 <div className="pbd-modal-shell bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full overflow-hidden">
                   <div className="pbd-modal-header px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
-<<<<<<< HEAD
                     <h4 id="edit-murid-modal-title" className="text-base font-extrabold text-slate-800">Kemaskini Maklumat Murid</h4>
-=======
-                    <h4 className="text-base font-extrabold text-slate-800">Kemaskini Maklumat Murid</h4>
->>>>>>> 1087dca7c9cac908f2ad024b2afafce78d955baa
                     <button
                       type="button"
                       onClick=${() => setEditModal(null)}
@@ -2623,12 +2461,10 @@
 
                   <form onSubmit=${handleSaveEditModal} className="p-5 space-y-4">
                     <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1">Nama Murid <span className="text-rose-500">*</span></label>
+                      <label htmlFor="edit-murid-nama-input" className="block text-xs font-bold text-slate-700 mb-1">Nama Murid <span className="text-rose-500">*</span></label>
                       <input
-<<<<<<< HEAD
+                        id="edit-murid-nama-input"
                         ref=${editNamaInputRef}
-=======
->>>>>>> 1087dca7c9cac908f2ad024b2afafce78d955baa
                         type="text"
                         required
                         value=${editModal.nama_murid}
@@ -2638,7 +2474,6 @@
                     </div>
 
                     <div>
-<<<<<<< HEAD
                       <label htmlFor="edit-murid-kelas-select" className="block text-xs font-bold text-slate-700 mb-1">Kelas (${arasKelas}) <span className="text-rose-500">*</span></label>
                       <select
                         id="edit-murid-kelas-select"
@@ -2655,22 +2490,12 @@
                       <p className="text-[11px] text-slate-500 mt-1">
                         Menukar kelas di sini akan menyimpan rekod kelas lama sebagai sejarah tidak aktif (selaras dengan Pindah kelas).
                       </p>
-=======
-                      <label className="block text-xs font-bold text-slate-700 mb-1">Kelas (${arasKelas}) <span className="text-rose-500">*</span></label>
-                      <input
-                        type="text"
-                        required
-                        list="kelas-murid-datalist"
-                        value=${editModal.kelas}
-                        onChange=${(e) => setEditModal((prev) => ({ ...prev, kelas: e.target.value }))}
-                        className="pbd-filter-input w-full px-3 py-2 text-sm rounded-lg border border-slate-300 uppercase focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                      />
->>>>>>> 1087dca7c9cac908f2ad024b2afafce78d955baa
                     </div>
 
                     <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1">MyKad / No. ID <span className="text-rose-500">*</span></label>
+                      <label htmlFor="edit-murid-mykad-input" className="block text-xs font-bold text-slate-700 mb-1">MyKad / No. ID <span className="text-rose-500">*</span></label>
                       <input
+                        id="edit-murid-mykad-input"
                         type="text"
                         required
                         value=${editModal.mykad}
@@ -2689,8 +2514,9 @@
                     </div>
 
                     <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1">Jantina <span className="text-rose-500">*</span></label>
+                      <label htmlFor="edit-murid-jantina-select" className="block text-xs font-bold text-slate-700 mb-1">Jantina <span className="text-rose-500">*</span></label>
                       <select
+                        id="edit-murid-jantina-select"
                         required
                         value=${editModal.jantina}
                         onChange=${(e) => {
@@ -2707,10 +2533,11 @@
                     </div>
 
                     <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1">
+                      <label htmlFor="edit-murid-emel-input" className="block text-xs font-bold text-slate-700 mb-1">
                         Emel Murid <span className="text-slate-400 font-medium">(Pilihan — kosongkan jika ingin memadam emel)</span>
                       </label>
                       <input
+                        id="edit-murid-emel-input"
                         type="email"
                         value=${editModal.emel_murid || ''}
                         onChange=${(e) => setEditModal((prev) => ({ ...prev, emel_murid: e.target.value }))}
@@ -2729,16 +2556,9 @@
                       </button>
                       <button
                         type="submit"
-<<<<<<< HEAD
                         className="pbd-btn-indigo px-4 py-2 rounded-lg text-xs font-bold bg-indigo-600 hover:bg-indigo-700 border border-indigo-600 hover:border-indigo-800 text-white shadow-sm transition-colors cursor-pointer"
                       >
                         Simpan Perubahan
-=======
-                        disabled=${saving}
-                        className="pbd-btn-indigo px-4 py-2 rounded-lg text-xs font-bold bg-indigo-600 hover:bg-indigo-700 border border-indigo-600 hover:border-indigo-800 text-white shadow-sm disabled:opacity-50 transition-colors cursor-pointer"
-                      >
-                        ${saving ? 'Menyimpan...' : 'Simpan Perubahan'}
->>>>>>> 1087dca7c9cac908f2ad024b2afafce78d955baa
                       </button>
                     </div>
                   </form>
@@ -2752,26 +2572,18 @@
     }
 
     global.nRphClassStudentUtils = {
-<<<<<<< HEAD
       escapeHtml,
       escapeCsvCell,
       formatMyKadInput,
       isMalaysianMyKadClient,
       isValidMyKadDatePrefixClient_,
-=======
-      formatMyKadInput,
-      isMalaysianMyKadClient,
->>>>>>> 1087dca7c9cac908f2ad024b2afafce78d955baa
       inferJantinaFromMyKadClient,
       validateKelasClient,
       validateStudentRowClient,
       parseMuridMuridEntries,
       downloadStudentCsvTemplate,
-<<<<<<< HEAD
       exportRowsToCsv,
       exportRowsToXlsx,
-=======
->>>>>>> 1087dca7c9cac908f2ad024b2afafce78d955baa
     };
     global.SharedClassStudentManager = SharedClassStudentManager;
   })(window);

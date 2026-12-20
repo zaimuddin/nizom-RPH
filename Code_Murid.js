@@ -84,6 +84,19 @@ function isValidMyKadDatePrefix_(digits12) {
   return checkYear(2000 + yy) || checkYear(1900 + yy);
 }
 
+function normalizeMyKadKey_(val) {
+  var compact = String(val || '').replace(/\s+/g, '').trim().toUpperCase();
+  var noHyphen = compact.replace(/-/g, '');
+  if (/^\d{12}$/.test(noHyphen)) {
+    return noHyphen.substring(0, 6) + '-' + noHyphen.substring(6, 8) + '-' + noHyphen.substring(8, 12);
+  }
+  return compact.toLowerCase();
+}
+
+function normalizeKelasKey_(val) {
+  return String(val || '').replace(/\s+/g, ' ').trim().toUpperCase();
+}
+
 function normalizeMyKadServer_(raw) {
   var s = String(raw || '').replace(/\s+/g, '').trim().toUpperCase();
   if (!s) {
@@ -95,13 +108,14 @@ function normalizeMyKadServer_(raw) {
   if (/^\d+(?:\.\d+)?E[+-]?\d+$/i.test(s)) {
     throw new Error('MyKad "' + s + '" dalam notasi saintifik Excel (kehilangan kejituan). Sila formatkan lajur sebagai Teks (@) dalam fail asal.');
   }
-  var noHyphen = s.replace(/-/g, '');
-  if (/^\d+$/.test(noHyphen) && noHyphen.length === 11) {
-    var padded = '0' + noHyphen;
+  // Pemulihan sifar awal hanya untuk rentetan 11 digit tulen tanpa sengkang (kesan Excel membuang '0' di hadapan)
+  if (/^\d{11}$/.test(s)) {
+    var padded = '0' + s;
     if (isValidMyKadDatePrefix_(padded)) {
       return padded.substring(0, 6) + '-' + padded.substring(6, 8) + '-' + padded.substring(8, 12);
     }
   }
+  var noHyphen = s.replace(/-/g, '');
   if (/^\d{6}/.test(noHyphen)) {
     var digitsOnly = noHyphen.replace(/\D/g, '');
     if (!/^\d{12}$/.test(digitsOnly) || noHyphen !== digitsOnly) {
@@ -138,7 +152,7 @@ function normalizeJantinaServer_(raw, mykad) {
 function normalizeEmelMuridServer_(raw) {
   var s = String(raw === undefined || raw === null ? '' : raw).trim().toLowerCase();
   if (!s) return '';
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s)) {
+  if (s.length > 254 || s.indexOf('|') !== -1 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s)) {
     throw new Error('Format emel murid tidak sah: "' + s + '".');
   }
   return s;
@@ -149,12 +163,17 @@ function getSheetMurid_(sesi) {
   var sheet = ss.getSheetByName('Murid');
   if (!sheet) {
     sheet = ss.insertSheet('Murid');
+  }
+  if (sheet.getLastRow() === 0) {
     sheet.getRange(1, 1, 1, 7).setValues([['tarikh_data', 'aktif', 'nama_murid', 'kelas', 'mykad', 'jantina', 'emel_murid']]);
+    sheet.getRange('A:A').setNumberFormat('@');
+    sheet.getRange('D:D').setNumberFormat('@');
+    sheet.getRange('E:E').setNumberFormat('@');
   }
   return sheet;
 }
 
-function getMuridColMap_(sheet) {
+function getMuridColMap_(sheet, allowAutoMigrate) {
   var lastCol = Math.max(sheet.getLastColumn(), 7);
   var headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
   var map = {
@@ -180,7 +199,7 @@ function getMuridColMap_(sheet) {
       hasEmelHeader = true;
     }
   }
-  if (!hasEmelHeader && sheet.getLastRow() >= 1) {
+  if (allowAutoMigrate !== false && !hasEmelHeader && sheet.getLastRow() >= 1) {
     try {
       var colGHeader = String(sheet.getRange(1, map.emel_murid + 1).getValue() || '').trim();
       if (!colGHeader) {
@@ -189,7 +208,9 @@ function getMuridColMap_(sheet) {
         }
         sheet.getRange(1, map.emel_murid + 1).setValue('emel_murid');
       }
-    } catch (hErr) {}
+    } catch (hErr) {
+      Logger.log('getMuridColMap_ migration warning: ' + hErr.message);
+    }
   }
   return map;
 }
@@ -205,14 +226,15 @@ function appendRowsExplicit_(sheet, rows, colMap) {
   }
   if (colMap) {
     sheet.getRange(startRow, colMap.tarikh_data + 1, rows.length, 1).setNumberFormat('@');
+    sheet.getRange(startRow, colMap.kelas + 1, rows.length, 1).setNumberFormat('@');
     sheet.getRange(startRow, colMap.mykad + 1, rows.length, 1).setNumberFormat('@');
   }
   sheet.getRange(startRow, 1, rows.length, numCols).setValues(rows);
 }
 
-function readAllMuridRows_(sheet) {
+function readAllMuridRows_(sheet, allowAutoMigrate) {
   var lastRow = sheet.getLastRow();
-  var colMap = getMuridColMap_(sheet);
+  var colMap = getMuridColMap_(sheet, allowAutoMigrate);
   if (lastRow <= 1) {
     return { rows: [], colMap: colMap };
   }
@@ -282,7 +304,7 @@ function syncKelasMuridFromActiveStudents_(sesi, muridRowsOptional) {
     var namaUpper = String(m.nama_murid || '').replace(/\s+/g, ' ').trim().toUpperCase();
     var mykadUpper = String(m.mykad || '').replace(/\s+/g, '').trim().toUpperCase();
     if (!kelasUpper || !namaUpper || !mykadUpper) continue;
-    latestActiveByMyKad[mykadUpper.toLowerCase()] = {
+    latestActiveByMyKad[normalizeMyKadKey_(mykadUpper)] = {
       kelas: kelasUpper,
       nama_murid: namaUpper,
       mykad: mykadUpper,
@@ -363,6 +385,8 @@ function syncKelasMuridFromActiveStudents_(sesi, muridRowsOptional) {
     if (neededMaxRow > shKelas.getMaxRows()) {
       shKelas.insertRowsAfter(shKelas.getMaxRows(), neededMaxRow - shKelas.getMaxRows());
     }
+    shKelas.getRange(2, 2, outputRows.length, 1).setNumberFormat('@');
+    shKelas.getRange(2, 4, outputRows.length, 1).setNumberFormat('@');
     shKelas.getRange(2, 1, outputRows.length, 4).setValues(outputRows);
   }
   if (existingLastRow > outputRows.length + 1) {
@@ -434,16 +458,24 @@ function getKelasMuridDataAsOwner_(payload) {
         return a.nama_guru.localeCompare(b.nama_guru, 'ms', { sensitivity: 'base' });
       });
     }
-  } catch (e) {}
+  } catch (e) {
+    Logger.log('getKelasMuridDataAsOwner_ SenaraiGuru warning: ' + e.message);
+  }
 
-  var shMurid = getSheetMurid_(targetSesi);
-  var students = readAllMuridRows_(shMurid).rows;
+  var isArchived = statusSesi === 'arkib';
+  var students = [];
+  var shMurid = isArchived ? getSessionSpreadsheet_(targetSesi).getSheetByName('Murid') : getSheetMurid_(targetSesi);
+  if (shMurid) {
+    students = readAllMuridRows_(shMurid, !isArchived).rows;
+  }
   var kelasMuridSynced = false;
 
-  if (p.syncKelasMurid === true && statusSesi !== 'arkib') {
+  if (p.syncKelasMurid === true && !isArchived) {
     var syncLock = LockService.getScriptLock();
     syncLock.waitLock(25000);
     try {
+      // Baca semula Murid di dalam kunci bagi mengelak suntingan serentak terpadam daripada KelasMurid
+      students = readAllMuridRows_(shMurid).rows;
       syncKelasMuridFromActiveStudents_(targetSesi, students);
       kelasMuridSynced = true;
     } finally {
@@ -451,8 +483,8 @@ function getKelasMuridDataAsOwner_(payload) {
     }
   }
 
-  var shKelas = getSheetKelasMurid(targetSesi);
-  var kelasList = readAllKelasMuridRows_(shKelas);
+  var shKelas = isArchived ? getSessionSpreadsheet_(targetSesi).getSheetByName('KelasMurid') : getSheetKelasMurid(targetSesi);
+  var kelasList = shKelas ? readAllKelasMuridRows_(shKelas) : [];
   kelasList.sort(function (a, b) {
     return a.nama_kelas.localeCompare(b.nama_kelas, undefined, { numeric: true, sensitivity: 'base' });
   });
@@ -535,6 +567,7 @@ function addStudentsBatchAsOwner_(payload) {
     });
   }
 
+  var deactivatedCount = 0;
   var lock = LockService.getScriptLock();
   lock.waitLock(25000);
   try {
@@ -542,7 +575,6 @@ function addStudentsBatchAsOwner_(payload) {
     var colMap = getMuridColMap_(shMurid);
     var existing = readAllMuridRows_(shMurid).rows;
 
-<<<<<<< HEAD
     // Kumpul emel sedia ada: keutamaan rekod aktif=1, diikuti fallback sejarah terkini (aktif=0)
     // supaya import pukal tanpa lajur emel atau kemasukan semula murid tidak memadam alamat emel terdahulu
     var prevEmailByMyKad = {};
@@ -550,20 +582,12 @@ function addStudentsBatchAsOwner_(payload) {
     for (var pe = 0; pe < existing.length; pe++) {
       var pex = existing[pe];
       if (pex.mykad && pex.emel_murid) {
-        var pexKey = pex.mykad.toLowerCase();
+        var pexKey = normalizeMyKadKey_(pex.mykad);
         if (pex.aktif === 1) {
           prevEmailByMyKad[pexKey] = pex.emel_murid;
         } else {
           prevHistEmailByMyKad[pexKey] = pex.emel_murid;
         }
-=======
-    // Kumpul emel sedia ada bagi rekod aktif supaya import pukal tanpa lajur emel tidak memadamnya
-    var prevEmailByMyKad = {};
-    for (var pe = 0; pe < existing.length; pe++) {
-      var pex = existing[pe];
-      if (pex.aktif === 1 && pex.mykad && pex.emel_murid) {
-        prevEmailByMyKad[pex.mykad.toLowerCase()] = pex.emel_murid;
->>>>>>> 1087dca7c9cac908f2ad024b2afafce78d955baa
       }
     }
 
@@ -571,7 +595,7 @@ function addStudentsBatchAsOwner_(payload) {
     var lastIdxByMyKad = {};
     var batchEmailByMyKad = {};
     for (var v = 0; v < validated.length; v++) {
-      var mkKey = validated[v].mykad.toLowerCase();
+      var mkKey = normalizeMyKadKey_(validated[v].mykad);
       lastIdxByMyKad[mkKey] = v;
       if (validated[v].emel_murid) {
         batchEmailByMyKad[mkKey] = validated[v].emel_murid;
@@ -580,11 +604,10 @@ function addStudentsBatchAsOwner_(payload) {
 
     var incomingMyKadSet = lastIdxByMyKad;
     var rowsToDeactivate = {};
-    var deactivatedCount = 0;
 
     for (var e = 0; e < existing.length; e++) {
       var ex = existing[e];
-      if (ex.aktif === 1 && incomingMyKadSet[ex.mykad.toLowerCase()] !== undefined) {
+      if (ex.aktif === 1 && incomingMyKadSet[normalizeMyKadKey_(ex.mykad)] !== undefined) {
         rowsToDeactivate[ex.rowNumber] = true;
         deactivatedCount++;
       }
@@ -608,17 +631,13 @@ function addStudentsBatchAsOwner_(payload) {
     var newSheetRows = [];
     for (var j = 0; j < validated.length; j++) {
       var st = validated[j];
-      var stKey = st.mykad.toLowerCase();
+      var stKey = normalizeMyKadKey_(st.mykad);
       var isLastInBatch = lastIdxByMyKad[stKey] === j;
-<<<<<<< HEAD
       var resolvedEmail =
         st.emel_murid ||
         (isLastInBatch
           ? batchEmailByMyKad[stKey] || prevEmailByMyKad[stKey] || prevHistEmailByMyKad[stKey] || ''
           : '');
-=======
-      var resolvedEmail = st.emel_murid || (isLastInBatch ? (batchEmailByMyKad[stKey] || prevEmailByMyKad[stKey] || '') : '');
->>>>>>> 1087dca7c9cac908f2ad024b2afafce78d955baa
       var rowArr = new Array(numCols);
       for (var c = 0; c < numCols; c++) rowArr[c] = '';
       rowArr[colMap.tarikh_data] = todayIso;
@@ -633,33 +652,37 @@ function addStudentsBatchAsOwner_(payload) {
 
     appendRowsExplicit_(shMurid, newSheetRows, colMap);
     syncKelasMuridFromActiveStudents_(targetSesi);
-
-    return {
-      addedCount: validated.length,
-      deactivatedCount: deactivatedCount,
-      sesi: targetSesi,
-      message:
-        validated.length === 1
-          ? 'Murid "' + validated[0].nama_murid + '" berjaya dimasukkan.'
-          : validated.length + ' rekod murid berjaya dimasukkan.',
-      data: getKelasMuridDataAsOwner_({ sesi: targetSesi }),
-    };
   } finally {
     lock.releaseLock();
   }
+
+  return {
+    addedCount: validated.length,
+    deactivatedCount: deactivatedCount,
+    sesi: targetSesi,
+    message:
+      validated.length === 1
+        ? 'Murid "' + validated[0].nama_murid + '" berjaya dimasukkan.'
+        : validated.length + ' rekod murid berjaya dimasukkan.',
+    data: getKelasMuridDataAsOwner_({ sesi: targetSesi }),
+  };
 }
 
 function updateStudentInfoAsOwner_(payload) {
   var p = payload && typeof payload === 'object' ? payload : {};
   var targetSesi = assertSessionWritable_(p.sesi);
   var originalMykad = normalizeMyKadServer_(p.originalMykad);
+  var origMkKey = normalizeMyKadKey_(originalMykad);
   var newNama = normalizeNamaMuridServer_(p.nama_murid);
   var newKelas = normalizeKelasServer_(p.kelas);
   var newMykad = normalizeMyKadServer_(p.mykad);
+  var newMkKey = normalizeMyKadKey_(newMykad);
   var newJantina = normalizeJantinaServer_(p.jantina, newMykad);
   var hasEmelParam = p.emel_murid !== undefined;
   var newEmel = hasEmelParam ? normalizeEmelMuridServer_(p.emel_murid) : '';
 
+  var msg = '';
+  var isClassChanged = false;
   var lock = LockService.getScriptLock();
   lock.waitLock(25000);
   try {
@@ -669,7 +692,7 @@ function updateStudentInfoAsOwner_(payload) {
 
     var targetRow = null;
     for (var i = existing.length - 1; i >= 0; i--) {
-      if (existing[i].aktif === 1 && existing[i].mykad.toLowerCase() === originalMykad.toLowerCase()) {
+      if (existing[i].aktif === 1 && normalizeMyKadKey_(existing[i].mykad) === origMkKey) {
         targetRow = existing[i];
         break;
       }
@@ -678,13 +701,14 @@ function updateStudentInfoAsOwner_(payload) {
       throw new Error('Rekod murid aktif bagi No. Pengenalan "' + originalMykad + '" tidak ditemui.');
     }
 
-    if (newMykad.toLowerCase() !== originalMykad.toLowerCase()) {
+    if (newMkKey !== origMkKey) {
       for (var j = 0; j < existing.length; j++) {
+        var exMkKey = normalizeMyKadKey_(existing[j].mykad);
         if (
           existing[j].rowNumber !== targetRow.rowNumber &&
           existing[j].aktif === 1 &&
-          existing[j].mykad.toLowerCase() !== originalMykad.toLowerCase() &&
-          existing[j].mykad.toLowerCase() === newMykad.toLowerCase()
+          exMkKey !== origMkKey &&
+          exMkKey === newMkKey
         ) {
           throw new Error(
             'No. Pengenalan "' +
@@ -697,17 +721,15 @@ function updateStudentInfoAsOwner_(payload) {
       }
     }
 
-<<<<<<< HEAD
-    var prevKelasUpper = String(targetRow.kelas || '').replace(/\s+/g, ' ').trim().toUpperCase();
-    var isClassChanged = prevKelasUpper !== newKelas;
+    var prevKelasUpper = normalizeKelasKey_(targetRow.kelas);
+    isClassChanged = prevKelasUpper !== newKelas;
     var resolvedEmel = hasEmelParam ? newEmel : String(targetRow.emel_murid || '').trim().toLowerCase();
 
-    var msg = '';
     if (isClassChanged) {
       // Perubahan kelas melalui modal Kemaskini turut memelihara sejarah (selaras dengan Pindah Kelas)
       var deactivateMap = {};
       for (var d = 0; d < existing.length; d++) {
-        if (existing[d].aktif === 1 && existing[d].mykad.toLowerCase() === originalMykad.toLowerCase()) {
+        if (existing[d].aktif === 1 && normalizeMyKadKey_(existing[d].mykad) === origMkKey) {
           deactivateMap[existing[d].rowNumber] = true;
         }
       }
@@ -744,8 +766,37 @@ function updateStudentInfoAsOwner_(payload) {
         newKelas +
         '" (sejarah kelas lama disimpan).';
     } else {
+      // Nyahaktifkan sebarang baris pendua aktif lain bagi MyKad sama supaya tiada rekod lapuk tertinggal
+      var dupDeactivateMap = {};
+      var dupCount = 0;
+      for (var dp = 0; dp < existing.length; dp++) {
+        if (
+          existing[dp].rowNumber !== targetRow.rowNumber &&
+          existing[dp].aktif === 1 &&
+          normalizeMyKadKey_(existing[dp].mykad) === origMkKey
+        ) {
+          dupDeactivateMap[existing[dp].rowNumber] = true;
+          dupCount++;
+        }
+      }
+      if (dupCount > 0) {
+        var lastRowInPlace = shMurid.getLastRow();
+        var aktifRangeInPlace = shMurid.getRange(2, colMap.aktif + 1, lastRowInPlace - 1, 1);
+        var aktifValsInPlace = aktifRangeInPlace.getValues();
+        for (var dr = 0; dr < aktifValsInPlace.length; dr++) {
+          if (dupDeactivateMap[dr + 2]) {
+            aktifValsInPlace[dr][0] = 0;
+          }
+        }
+        aktifRangeInPlace.setValues(aktifValsInPlace);
+      }
+
       shMurid.getRange(targetRow.rowNumber, colMap.nama_murid + 1).setValue(escapeSheetValue(newNama));
-      shMurid.getRange(targetRow.rowNumber, colMap.kelas + 1).setValue(escapeSheetValue(newKelas));
+      if (String(targetRow.kelas || '') !== newKelas) {
+        var kelasCell = shMurid.getRange(targetRow.rowNumber, colMap.kelas + 1);
+        kelasCell.setNumberFormat('@');
+        kelasCell.setValue(escapeSheetValue(newKelas));
+      }
       var mykadCell = shMurid.getRange(targetRow.rowNumber, colMap.mykad + 1);
       mykadCell.setNumberFormat('@');
       mykadCell.setValue(escapeSheetValue(newMykad));
@@ -754,35 +805,27 @@ function updateStudentInfoAsOwner_(payload) {
         shMurid.getRange(targetRow.rowNumber, colMap.emel_murid + 1).setValue(newEmel ? escapeSheetValue(newEmel) : '');
       }
       msg = 'Maklumat murid "' + newNama + '" berjaya dikemaskini.';
-=======
-    shMurid.getRange(targetRow.rowNumber, colMap.nama_murid + 1).setValue(escapeSheetValue(newNama));
-    shMurid.getRange(targetRow.rowNumber, colMap.kelas + 1).setValue(escapeSheetValue(newKelas));
-    var mykadCell = shMurid.getRange(targetRow.rowNumber, colMap.mykad + 1);
-    mykadCell.setNumberFormat('@');
-    mykadCell.setValue(escapeSheetValue(newMykad));
-    shMurid.getRange(targetRow.rowNumber, colMap.jantina + 1).setValue(newJantina);
-    if (hasEmelParam) {
-      shMurid.getRange(targetRow.rowNumber, colMap.emel_murid + 1).setValue(newEmel ? escapeSheetValue(newEmel) : '');
->>>>>>> 1087dca7c9cac908f2ad024b2afafce78d955baa
     }
 
     syncKelasMuridFromActiveStudents_(targetSesi);
-
-    return {
-      message: msg,
-      classChanged: isClassChanged,
-      data: getKelasMuridDataAsOwner_({ sesi: targetSesi }),
-    };
   } finally {
     lock.releaseLock();
   }
+
+  return {
+    message: msg,
+    classChanged: isClassChanged,
+    data: getKelasMuridDataAsOwner_({ sesi: targetSesi }),
+  };
 }
 
 function deleteStudentAsOwner_(payload) {
   var p = payload && typeof payload === 'object' ? payload : {};
   var targetSesi = assertSessionWritable_(p.sesi);
   var targetMykad = normalizeMyKadServer_(p.mykad);
+  var targetMkKey = normalizeMyKadKey_(targetMykad);
 
+  var targetStudent = null;
   var lock = LockService.getScriptLock();
   lock.waitLock(25000);
   try {
@@ -792,7 +835,7 @@ function deleteStudentAsOwner_(payload) {
 
     var activeMatches = [];
     for (var i = 0; i < existing.length; i++) {
-      if (existing[i].aktif === 1 && existing[i].mykad.toLowerCase() === targetMykad.toLowerCase()) {
+      if (existing[i].aktif === 1 && normalizeMyKadKey_(existing[i].mykad) === targetMkKey) {
         activeMatches.push(existing[i]);
       }
     }
@@ -800,7 +843,7 @@ function deleteStudentAsOwner_(payload) {
       throw new Error('Murid aktif dengan No. Pengenalan "' + targetMykad + '" tidak ditemui.');
     }
 
-    var targetStudent = activeMatches[activeMatches.length - 1];
+    targetStudent = activeMatches[activeMatches.length - 1];
     var deactivateMap = {};
     for (var a = 0; a < activeMatches.length; a++) {
       deactivateMap[activeMatches[a].rowNumber] = true;
@@ -832,14 +875,14 @@ function deleteStudentAsOwner_(payload) {
 
     appendRowsExplicit_(shMurid, [rowArr], colMap);
     syncKelasMuridFromActiveStudents_(targetSesi);
-
-    return {
-      message: 'Murid "' + targetStudent.nama_murid + '" telah ditandakan tidak aktif (aktif = 0).',
-      data: getKelasMuridDataAsOwner_({ sesi: targetSesi }),
-    };
   } finally {
     lock.releaseLock();
   }
+
+  return {
+    message: 'Murid "' + targetStudent.nama_murid + '" telah ditandakan tidak aktif (aktif = 0).',
+    data: getKelasMuridDataAsOwner_({ sesi: targetSesi }),
+  };
 }
 
 function moveStudentsClassAsOwner_(payload) {
@@ -854,9 +897,10 @@ function moveStudentsClassAsOwner_(payload) {
   var mykadMap = {};
   for (var m = 0; m < rawMykads.length; m++) {
     var cleanMk = normalizeMyKadServer_(rawMykads[m]);
-    mykadMap[cleanMk.toLowerCase()] = true;
+    mykadMap[normalizeMyKadKey_(cleanMk)] = true;
   }
 
+  var movedCount = 0;
   var lock = LockService.getScriptLock();
   lock.waitLock(25000);
   try {
@@ -864,24 +908,34 @@ function moveStudentsClassAsOwner_(payload) {
     var colMap = getMuridColMap_(shMurid);
     var existing = readAllMuridRows_(shMurid).rows;
 
+    // Tentukan baris aktif terkini bagi setiap MyKad dahulu supaya baris lama pendua tidak mengatasi kelas semasa
     var latestActiveByMyKad = {};
-    var deactivateMap = {};
+    var activeRowsByMyKad = {};
     for (var i = 0; i < existing.length; i++) {
       var ex = existing[i];
-      var mkKey = ex.mykad.toLowerCase();
+      var mkKey = normalizeMyKadKey_(ex.mykad);
       if (ex.aktif === 1 && mykadMap[mkKey]) {
-        if (ex.kelas.toUpperCase() === targetKelas) continue;
-        deactivateMap[ex.rowNumber] = true;
         latestActiveByMyKad[mkKey] = ex;
+        if (!activeRowsByMyKad[mkKey]) activeRowsByMyKad[mkKey] = [];
+        activeRowsByMyKad[mkKey].push(ex.rowNumber);
       }
     }
 
-    var studentsToMove = Object.keys(latestActiveByMyKad).map(function (k) {
-      return latestActiveByMyKad[k];
+    var studentsToMove = [];
+    var deactivateMap = {};
+    Object.keys(latestActiveByMyKad).forEach(function (k) {
+      var latest = latestActiveByMyKad[k];
+      if (normalizeKelasKey_(latest.kelas) === targetKelas) return;
+      studentsToMove.push(latest);
+      var rowsForStudent = activeRowsByMyKad[k] || [];
+      for (var ri = 0; ri < rowsForStudent.length; ri++) {
+        deactivateMap[rowsForStudent[ri]] = true;
+      }
     });
     if (studentsToMove.length === 0) {
       throw new Error('Tiada murid aktif yang sah untuk dipindahkan ke kelas "' + targetKelas + '".');
     }
+    movedCount = studentsToMove.length;
 
     var lastRow = shMurid.getLastRow();
     if (lastRow > 1) {
@@ -914,25 +968,26 @@ function moveStudentsClassAsOwner_(payload) {
 
     appendRowsExplicit_(shMurid, newRows, colMap);
     syncKelasMuridFromActiveStudents_(targetSesi);
-
-    return {
-      movedCount: studentsToMove.length,
-      targetKelas: targetKelas,
-      message: studentsToMove.length + ' murid berjaya dipindahkan ke kelas "' + targetKelas + '".',
-      data: getKelasMuridDataAsOwner_({ sesi: targetSesi }),
-    };
   } finally {
     lock.releaseLock();
   }
+
+  return {
+    movedCount: movedCount,
+    targetKelas: targetKelas,
+    message: movedCount + ' murid berjaya dipindahkan ke kelas "' + targetKelas + '".',
+    data: getKelasMuridDataAsOwner_({ sesi: targetSesi }),
+  };
 }
 
 function saveClassTeacherAsOwner_(payload) {
   var p = payload && typeof payload === 'object' ? payload : {};
   var targetSesi = assertSessionWritable_(p.sesi);
   var targetId = String(p.id || '').trim();
-  var targetKelas = String(p.nama_kelas || '').replace(/\s+/g, ' ').trim().toUpperCase();
+  var targetKelas = normalizeKelasKey_(p.nama_kelas);
   var guruKelas = String(p.nama_guru_kelas || '').replace(/\s+/g, ' ').trim();
 
+  var savedKelasName = '';
   var lock = LockService.getScriptLock();
   lock.waitLock(25000);
   try {
@@ -940,7 +995,7 @@ function saveClassTeacherAsOwner_(payload) {
     var rows = readAllKelasMuridRows_(shKelas);
     var found = null;
     for (var i = 0; i < rows.length; i++) {
-      if ((targetId && rows[i].id === targetId) || (targetKelas && rows[i].nama_kelas.toUpperCase() === targetKelas)) {
+      if ((targetId && rows[i].id === targetId) || (targetKelas && normalizeKelasKey_(rows[i].nama_kelas) === targetKelas)) {
         found = rows[i];
         break;
       }
@@ -949,24 +1004,26 @@ function saveClassTeacherAsOwner_(payload) {
       throw new Error('Kelas "' + (targetKelas || targetId) + '" tidak ditemui dalam KelasMurid.');
     }
 
+    savedKelasName = found.nama_kelas;
     shKelas.getRange(found.rowNumber, 3).setValue(escapeSheetValue(guruKelas));
     invalidatePbdKelasMuridCache_(targetSesi);
-
-    return {
-      message: 'Nama guru kelas bagi "' + found.nama_kelas + '" berjaya disimpan.',
-      data: getKelasMuridDataAsOwner_({ sesi: targetSesi }),
-    };
   } finally {
     lock.releaseLock();
   }
+
+  return {
+    message: 'Nama guru kelas bagi "' + savedKelasName + '" berjaya disimpan.',
+    data: getKelasMuridDataAsOwner_({ sesi: targetSesi }),
+  };
 }
 
 function deleteEmptyClassAsOwner_(payload) {
   var p = payload && typeof payload === 'object' ? payload : {};
   var targetSesi = assertSessionWritable_(p.sesi);
   var targetId = String(p.id || '').trim();
-  var targetKelas = String(p.nama_kelas || '').replace(/\s+/g, ' ').trim().toUpperCase();
+  var targetKelas = normalizeKelasKey_(p.nama_kelas);
 
+  var deletedKelasName = '';
   var lock = LockService.getScriptLock();
   lock.waitLock(25000);
   try {
@@ -974,7 +1031,7 @@ function deleteEmptyClassAsOwner_(payload) {
     var rows = readAllKelasMuridRows_(shKelas);
     var found = null;
     for (var i = 0; i < rows.length; i++) {
-      if ((targetId && rows[i].id === targetId) || (targetKelas && rows[i].nama_kelas.toUpperCase() === targetKelas)) {
+      if ((targetId && rows[i].id === targetId) || (targetKelas && normalizeKelasKey_(rows[i].nama_kelas) === targetKelas)) {
         found = rows[i];
         break;
       }
@@ -983,11 +1040,12 @@ function deleteEmptyClassAsOwner_(payload) {
       throw new Error('Kelas tidak ditemui dalam KelasMurid.');
     }
 
+    var foundKelasUpper = normalizeKelasKey_(found.nama_kelas);
     var shMurid = getSheetMurid_(targetSesi);
     var students = readAllMuridRows_(shMurid).rows;
     var activeCount = 0;
     for (var s = 0; s < students.length; s++) {
-      if (students[s].aktif === 1 && students[s].kelas.toUpperCase() === found.nama_kelas.toUpperCase()) {
+      if (students[s].aktif === 1 && normalizeKelasKey_(students[s].kelas) === foundKelasUpper) {
         activeCount++;
       }
     }
@@ -997,17 +1055,18 @@ function deleteEmptyClassAsOwner_(payload) {
       );
     }
 
+    deletedKelasName = found.nama_kelas;
     shKelas.deleteRow(found.rowNumber);
     sessionCacheInvalidate_(CACHE_KEY_CLASS_LIST, targetSesi);
     invalidatePbdKelasMuridCache_(targetSesi);
-
-    return {
-      message: 'Kelas kosong "' + found.nama_kelas + '" berjaya dipadam.',
-      data: getKelasMuridDataAsOwner_({ sesi: targetSesi }),
-    };
   } finally {
     lock.releaseLock();
   }
+
+  return {
+    message: 'Kelas kosong "' + deletedKelasName + '" berjaya dipadam.',
+    data: getKelasMuridDataAsOwner_({ sesi: targetSesi }),
+  };
 }
 
 function adminAddClassAsOwner_(payload) {
@@ -1016,6 +1075,7 @@ function adminAddClassAsOwner_(payload) {
   var cleanKelas = normalizeKelasServer_(p.nama_kelas);
   var guruKelas = String(p.nama_guru_kelas || '').replace(/\s+/g, ' ').trim();
 
+  var newId = '';
   var lock = LockService.getScriptLock();
   lock.waitLock(25000);
   try {
@@ -1025,41 +1085,46 @@ function adminAddClassAsOwner_(payload) {
     }
     var rows = readAllKelasMuridRows_(shKelas);
     for (var i = 0; i < rows.length; i++) {
-      if (String(rows[i].nama_kelas || '').trim().toUpperCase() === cleanKelas) {
+      if (normalizeKelasKey_(rows[i].nama_kelas) === cleanKelas) {
         throw new Error('Kelas "' + cleanKelas + '" sudah wujud dalam KelasMurid bagi sesi ' + targetSesi + '.');
       }
     }
 
-    var newId = Utilities.getUuid();
+    newId = Utilities.getUuid();
     var targetRow = Math.max(2, shKelas.getLastRow() + 1);
     if (targetRow > shKelas.getMaxRows()) {
       shKelas.insertRowsAfter(shKelas.getMaxRows(), targetRow - shKelas.getMaxRows());
     }
+    shKelas.getRange(targetRow, 2, 1, 1).setNumberFormat('@');
+    shKelas.getRange(targetRow, 4, 1, 1).setNumberFormat('@');
     shKelas.getRange(targetRow, 1, 1, 4).setValues([
       [newId, escapeSheetValue(cleanKelas), escapeSheetValue(guruKelas), ''],
     ]);
 
     sessionCacheInvalidate_(CACHE_KEY_CLASS_LIST, targetSesi);
     invalidatePbdKelasMuridCache_(targetSesi);
-
-    return {
-      message: 'Kelas "' + cleanKelas + '" berjaya ditambah.',
-      id: newId,
-      data: getKelasMuridDataAsOwner_({ sesi: targetSesi }),
-    };
   } finally {
     lock.releaseLock();
   }
+
+  return {
+    message: 'Kelas "' + cleanKelas + '" berjaya ditambah.',
+    id: newId,
+    data: getKelasMuridDataAsOwner_({ sesi: targetSesi }),
+  };
 }
 
 function adminUpdateClassAsOwner_(payload) {
   var p = payload && typeof payload === 'object' ? payload : {};
   var targetSesi = assertSessionWritable_(p.sesi);
   var targetId = String(p.id || '').trim();
-  var oldKelasInput = String(p.old_nama_kelas || '').replace(/\s+/g, ' ').trim().toUpperCase();
+  var oldKelasInput = normalizeKelasKey_(p.old_nama_kelas);
   var newKelas = normalizeKelasServer_(p.nama_kelas);
   var guruKelas = String(p.nama_guru_kelas || '').replace(/\s+/g, ' ').trim();
 
+  var prevKelasUpper = '';
+  var isRename = false;
+  var updatedMuridCount = 0;
   var lock = LockService.getScriptLock();
   lock.waitLock(25000);
   try {
@@ -1069,7 +1134,7 @@ function adminUpdateClassAsOwner_(payload) {
     for (var i = 0; i < rows.length; i++) {
       if (
         (targetId && rows[i].id === targetId) ||
-        (oldKelasInput && String(rows[i].nama_kelas || '').trim().toUpperCase() === oldKelasInput)
+        (oldKelasInput && normalizeKelasKey_(rows[i].nama_kelas) === oldKelasInput)
       ) {
         found = rows[i];
         break;
@@ -1079,31 +1144,32 @@ function adminUpdateClassAsOwner_(payload) {
       throw new Error('Rekod kelas tidak ditemui dalam KelasMurid.');
     }
 
-    var prevKelasUpper = String(found.nama_kelas || '').trim().toUpperCase();
-    var isRename = prevKelasUpper !== newKelas;
+    prevKelasUpper = normalizeKelasKey_(found.nama_kelas);
+    isRename = prevKelasUpper !== newKelas;
 
     if (isRename) {
       for (var d = 0; d < rows.length; d++) {
-        if (rows[d].rowNumber !== found.rowNumber && String(rows[d].nama_kelas || '').trim().toUpperCase() === newKelas) {
+        if (rows[d].rowNumber !== found.rowNumber && normalizeKelasKey_(rows[d].nama_kelas) === newKelas) {
           throw new Error('Nama kelas baharu "' + newKelas + '" sudah digunakan oleh kelas lain.');
         }
       }
     }
 
+    shKelas.getRange(found.rowNumber, 2, 1, 1).setNumberFormat('@');
     shKelas.getRange(found.rowNumber, 2, 1, 2).setValues([[escapeSheetValue(newKelas), escapeSheetValue(guruKelas)]]);
 
-    var updatedMuridCount = 0;
     if (isRename) {
       var shMurid = getSheetMurid_(targetSesi);
       var lastMuridRow = shMurid.getLastRow();
       if (lastMuridRow > 1) {
         var colMap = getMuridColMap_(shMurid);
         var aktifColVals = shMurid.getRange(2, colMap.aktif + 1, lastMuridRow - 1, 1).getValues();
-        var kelasColVals = shMurid.getRange(2, colMap.kelas + 1, lastMuridRow - 1, 1).getValues();
+        var kelasColRange = shMurid.getRange(2, colMap.kelas + 1, lastMuridRow - 1, 1);
+        var kelasColVals = kelasColRange.getValues();
         var anyMuridChanged = false;
         for (var m = 0; m < kelasColVals.length; m++) {
           var isAktif = parseAktifFlag_(aktifColVals[m][0]) === 1;
-          var curK = String(kelasColVals[m][0] || '').replace(/\s+/g, ' ').trim().toUpperCase();
+          var curK = normalizeKelasKey_(kelasColVals[m][0]);
           if (isAktif && curK === prevKelasUpper) {
             kelasColVals[m][0] = escapeSheetValue(newKelas);
             updatedMuridCount++;
@@ -1111,29 +1177,30 @@ function adminUpdateClassAsOwner_(payload) {
           }
         }
         if (anyMuridChanged) {
-          shMurid.getRange(2, colMap.kelas + 1, kelasColVals.length, 1).setValues(kelasColVals);
+          kelasColRange.setNumberFormat('@');
+          kelasColRange.setValues(kelasColVals);
         }
       }
     }
 
     sessionCacheInvalidate_(CACHE_KEY_CLASS_LIST, targetSesi);
     invalidatePbdKelasMuridCache_(targetSesi);
-
-    var msg = isRename
-      ? 'Kelas "' +
-        prevKelasUpper +
-        '" dikemaskini kepada "' +
-        newKelas +
-        '"' +
-        (updatedMuridCount > 0 ? ' (' + updatedMuridCount + ' rekod murid aktif diselaraskan).' : '.')
-      : 'Maklumat kelas "' + newKelas + '" berjaya dikemaskini.';
-
-    return {
-      message: msg,
-      updatedMuridCount: updatedMuridCount,
-      data: getKelasMuridDataAsOwner_({ sesi: targetSesi }),
-    };
   } finally {
     lock.releaseLock();
   }
+
+  var msg = isRename
+    ? 'Kelas "' +
+      prevKelasUpper +
+      '" dikemaskini kepada "' +
+      newKelas +
+      '"' +
+      (updatedMuridCount > 0 ? ' (' + updatedMuridCount + ' rekod murid aktif diselaraskan).' : '.')
+    : 'Maklumat kelas "' + newKelas + '" berjaya dikemaskini.';
+
+  return {
+    message: msg,
+    updatedMuridCount: updatedMuridCount,
+    data: getKelasMuridDataAsOwner_({ sesi: targetSesi }),
+  };
 }
