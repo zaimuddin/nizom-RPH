@@ -292,7 +292,7 @@ function dapatkanInfoPemilikSheetSistem_(ssOptional) {
     email: email,
     name: fallbackName || 'Pengurus nizom',
     panggilan: 'Cikgu',
-    jawatan: 'Penyelaras / Pengurus nizom RPH',
+    jawatan: 'Pengurus nizom RPH',
     sapaan: 'Assalamualaikum / Salam Sejahtera',
   };
 }
@@ -676,7 +676,7 @@ function siapkanTabsheetSenaraiGuru_(ss, infoPemilik) {
         pemilik.email,
         pemilik.name || 'Pengurus nizom',
         pemilik.panggilan || 'Cikgu',
-        pemilik.jawatan || 'Penyelaras / Pengurus nizom RPH',
+        pemilik.jawatan || 'Pengurus nizom RPH',
         pemilik.sapaan || 'Assalamualaikum / Salam Sejahtera',
         '',
         pemilik.ia_pengesah_rph ? 'ya' : '',
@@ -1000,7 +1000,7 @@ function inisialisasiSheetSistemLengkap_(pilihan) {
       email: String(opts.pemilik_email || pemilikAsal.email || '').trim().toLowerCase(),
       name: String(opts.pemilik_nama || pemilikAsal.name || 'Pengurus nizom').trim(),
       panggilan: String(opts.pemilik_panggilan || pemilikAsal.panggilan || 'Cikgu').trim(),
-      jawatan: String(opts.pemilik_jawatan || pemilikAsal.jawatan || 'Penyelaras / Pengurus nizom RPH').trim(),
+      jawatan: String(opts.pemilik_jawatan || pemilikAsal.jawatan || 'Pengurus nizom RPH').trim(),
       sapaan: String(opts.pemilik_sapaan || pemilikAsal.sapaan || 'Assalamualaikum / Salam Sejahtera').trim(),
       ia_pengesah_rph: opts.pemilik_pengesah !== false,
       ia_pentadbir_sekolah: opts.pemilik_pentadbir !== false,

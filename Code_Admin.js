@@ -237,7 +237,7 @@ function getMasterSheetId_() {
       props.setProperty('MASTER_SHEET_ID', ss.getId());
       return ss.getId();
     }
-  } catch (err) {}
+  } catch (err) { }
   throw new Error('Sheet Sistem (nizom RPH) tidak dapat diakses. Sila jalankan "Refresh Semua Cache" terlebih dahulu.');
 }
 
@@ -280,7 +280,7 @@ function getOwnerRelayUrl() {
         return sheetUrl;
       }
     }
-  } catch (sheetReadErr) {}
+  } catch (sheetReadErr) { }
 
   return '';
 }
@@ -344,7 +344,7 @@ function persistOwnerRelayUrlToSheet_(url) {
           sheet.getRange(rowNum, 2).setRichTextValue(
             SpreadsheetApp.newRichTextValue().setText(url).setLinkUrl(url).build(),
           );
-        } catch (linkErr) {}
+        } catch (linkErr) { }
       }
       logOwnerRelayEvent_('INFO', 'Owner relay URL tersimpan ke TetapanAsas', { url: url });
       return true;
@@ -460,9 +460,9 @@ function storeMasterSheetId_() {
       // No stored ID - this is a critical error for owner relay
       throw new Error(
         'CRITICAL: Master sheet access denied in owner relay context. ' +
-          'Ensure the owner relay deployment has access to the master spreadsheet. ' +
-          'Error: ' +
-          errorMsg,
+        'Ensure the owner relay deployment has access to the master spreadsheet. ' +
+        'Error: ' +
+        errorMsg,
       );
     }
 
@@ -537,7 +537,7 @@ function runOwnerRelayMaintenanceAsAdmin_(options, userInfoFromToken) {
 
   try {
     cleanupExpiredOwnerRelayTokens_();
-  } catch (tokErr) {}
+  } catch (tokErr) { }
 
   // CRITICAL: Store master sheet ID first with proper error handling for owner relay context
   // This may fail if owner doesn't have access - wrap with try-catch
@@ -744,7 +744,7 @@ function runOwnerRelayMaintenanceAsAdmin_(options, userInfoFromToken) {
   var message =
     hasFailure ?
       'Penyenggaraan berjaya bagi beberapa operasi, tapi beberapa langkah gagal. Semak detail langkah.'
-    : 'Penyenggaraan pasca deploy/manual setup berjaya dijalankan.';
+      : 'Penyenggaraan pasca deploy/manual setup berjaya dijalankan.';
 
   return {
     success: !hasFailure,
@@ -763,7 +763,7 @@ function runOwnerRelayMaintenanceAsAdmin_(options, userInfoFromToken) {
             return s.step;
           })
           .join(', ')
-      : null,
+        : null,
   };
 }
 
@@ -830,7 +830,7 @@ function menuShowAdminAccessDenied() {
 }
 
 function menuRunInstallOrUpdateNizomRph() {
-  showBackendTaskResult_('Pasca Redeploy: Sync & Refresh', runPostRedeployMaintenanceAsAdmin());
+  showBackendTaskResult_('Pasca Redeploy: Segerak & Refresh', runPostRedeployMaintenanceAsAdmin());
 }
 
 function menuRunScanAndRepairPetaSesi() {
@@ -902,25 +902,25 @@ function menuBukaWebAppNizom() {
   try {
     var sys = typeof getSystemInfo === 'function' ? getSystemInfo(true) : null;
     url = (sys && sys.webapp_url) || '';
-  } catch (e) {}
+  } catch (e) { }
   if (!url) {
     try {
       url = String(ScriptApp.getService().getUrl() || '').trim();
-    } catch (e2) {}
+    } catch (e2) { }
   }
 
   var safeUrl = typeof escapeHtml_ === 'function' ? escapeHtml_(url) : url;
   var htmlBody = url
     ? '<div style="font-family:Segoe UI,Arial,sans-serif;padding:16px;text-align:center;">' +
-      '<h3 style="margin:0 0 8px;color:#0f172a;">Web App nizom RPH</h3>' +
-      '<p style="font-size:13px;color:#475569;margin:0 0 16px;">Klik butang di bawah untuk membuka aplikasi Web App nizom RPH pada tab baharu.</p>' +
-      '<a href="' + safeUrl + '" target="_blank" rel="noopener noreferrer" onclick="setTimeout(function(){google.script.host.close();},400);" style="display:inline-block;padding:10px 18px;background:#1e3a8a;color:#fff;text-decoration:none;border-radius:10px;font-weight:700;font-size:13px;">Buka Web App nizom RPH &#8599;</a>' +
-      '<p style="font-size:11px;color:#64748b;margin-top:14px;word-break:break-all;">' + safeUrl + '</p>' +
-      '</div>'
+    '<h3 style="margin:0 0 8px;color:#0f172a;">Web App nizom RPH</h3>' +
+    '<p style="font-size:13px;color:#475569;margin:0 0 16px;">Klik butang di bawah untuk membuka aplikasi Web App nizom RPH pada tab baharu.</p>' +
+    '<a href="' + safeUrl + '" target="_blank" rel="noopener noreferrer" onclick="setTimeout(function(){google.script.host.close();},400);" style="display:inline-block;padding:10px 18px;background:#1e3a8a;color:#fff;text-decoration:none;border-radius:10px;font-weight:700;font-size:13px;">Buka Web App nizom RPH &#8599;</a>' +
+    '<p style="font-size:11px;color:#64748b;margin-top:14px;word-break:break-all;">' + safeUrl + '</p>' +
+    '</div>'
     : '<div style="font-family:Segoe UI,Arial,sans-serif;padding:16px;text-align:center;">' +
-      '<h3 style="margin:0 0 8px;color:#b45309;">URL Web App Belum Didaftar</h3>' +
-      '<p style="font-size:13px;color:#475569;">Sila jalankan <strong>Bestari Pemasangan Sistem</strong> terlebih dahulu untuk mendaftar URL UI Web App (<code>webapp_url</code>).</p>' +
-      '</div>';
+    '<h3 style="margin:0 0 8px;color:#b45309;">URL Web App Belum Didaftar</h3>' +
+    '<p style="font-size:13px;color:#475569;">Sila jalankan <strong>Bestari Pemasangan Sistem</strong> terlebih dahulu untuk mendaftar URL UI Web App (<code>webapp_url</code>).</p>' +
+    '</div>';
 
   SpreadsheetApp.getUi().showModalDialog(
     HtmlService.createHtmlOutput(htmlBody).setWidth(480).setHeight(210),
@@ -1106,7 +1106,7 @@ function onOpen(e) {
     .addItem('🔗 Daftar & Sahkan URL Deployment (UI & Relay)', 'menuDaftarKeduaDeployment')
     .addItem('⏱️ Pasang Semua Trigger Sistem', 'menuPasangSemuaTriggerSistem')
     .addSeparator()
-    .addItem('🔄 Pasca Pemasangan Semula: Sync & Segar Semula', 'menuRunInstallOrUpdateNizomRph');
+    .addItem('🔄 Pasca Pemasangan Semula: Segerak & Segar Semula', 'menuRunInstallOrUpdateNizomRph');
 
   var kemasKiniMenu = ui
     .createMenu('2. Kemas Kini Kod (GitHub)')
@@ -1140,7 +1140,7 @@ function onOpen(e) {
         rootMenu.addItem('🆕 Kemas Kini Tersedia (v' + updSummary.latestVersion + ')', 'menuPaparKemasKiniGitHub');
       }
     }
-  } catch (updMenuErr) {}
+  } catch (updMenuErr) { }
 
   rootMenu
     .addSeparator()
@@ -1300,7 +1300,17 @@ function validateOwnerRelayAccess_(userInfo, operation) {
     case 'PANITIA_GET_PBD_ANALISIS':
     case 'PANITIA_GET_RPH_ANALISIS':
     case 'GET_KELAS_MURID_MAP_FOR_PBD':
+    case 'GET_KELAS_MURID_WITH_GENDER_MAP':
     case 'GET_KELAS_MURID_DATA':
+    case 'KEHADIRAN_SYNC_RECORDS_TO_SESSION':
+    case 'KEHADIRAN_DELETE_RECORD_IN_SESSION':
+    case 'KEHADIRAN_GET_DASHBOARD_DATA':
+    case 'KEHADIRAN_GET_CARD_SUMMARY':
+    case 'KEHADIRAN_GET_JADUAL_KELAS':
+    case 'GET_STUDENT_EMAIL_MAP':
+    case 'EMEL_LAPORAN_GET_QUOTA_INFO':
+    case 'EMEL_LAPORAN_GET_HISTORY':
+    case 'EMEL_LAPORAN_ENQUEUE':
     case 'GET_LANGUAGE_PERKARA_CONFIG':
     case 'CALENDAR_ENSURE_AND_SYNC_TEACHER':
     case 'CALENDAR_SYNC_SINGLE_TEACHER':
@@ -1308,6 +1318,10 @@ function validateOwnerRelayAccess_(userInfo, operation) {
     case 'CLASSROOM_SYNC_RECORDS_TO_SESSION':
       break;
     case 'SAVE_ARAS_KELAS':
+      if (!(userInfo.ia_pentadbir_sekolah || userInfo.ia_pengurus_nizom)) {
+        throw new Error('Akses Ditolak. Hanya Pentadbir Sekolah atau Pengurus nizom dibenarkan mengubah tetapan aras kelas.');
+      }
+      break;
     case 'ADD_STUDENTS_BATCH':
     case 'UPDATE_STUDENT_INFO':
     case 'DELETE_STUDENT_RECORD':
@@ -1321,6 +1335,11 @@ function validateOwnerRelayAccess_(userInfo, operation) {
     case 'PANITIA_SAVE_RPH_ANALISIS_CONFIG':
       if (userInfo.ia_pelawat && !(userInfo.ia_pentadbir_sekolah || userInfo.ia_pengurus_nizom)) {
         throw new Error('Akses Ditolak. Akaun pelawat tidak dibenarkan mengubah tetapan analisis panitia.');
+      }
+      break;
+    case 'KEHADIRAN_SET_MUKTAMAD':
+      if (userInfo.ia_pelawat && !(userInfo.ia_pentadbir_sekolah || userInfo.ia_pengurus_nizom)) {
+        throw new Error('Akses Ditolak. Akaun pelawat tidak dibenarkan menetapkan rekod muktamad kehadiran.');
       }
       break;
     case 'PANITIA_RENAME_SUBJECT':
@@ -1426,6 +1445,7 @@ function issueOwnerRelayToken_(userInfo, operation, sesi) {
     expiresAt: new Date().getTime() + OWNER_RELAY_TOKEN_TTL_SECONDS * 1000,
     user: {
       authorized: !!userInfo.authorized,
+      aktif: !!userInfo.aktif,
       emel_guru: email,
       ia_pengesah_rph: !!userInfo.ia_pengesah_rph,
       ia_pentadbir_sekolah: !!userInfo.ia_pentadbir_sekolah,
@@ -1506,7 +1526,7 @@ function consumeOwnerRelayToken_(token, operation) {
     Utilities.sleep(250);
     try {
       rawPayload = String(PropertiesService.getScriptProperties().getProperty(tokenKey) || '');
-    } catch (retryPropsErr) {}
+    } catch (retryPropsErr) { }
     if (!rawPayload) {
       rawPayload = CacheService.getScriptCache().get(tokenKey);
     }
@@ -1530,7 +1550,7 @@ function consumeOwnerRelayToken_(token, operation) {
     // Clean up expired token
     try {
       PropertiesService.getScriptProperties().deleteProperty(tokenKey);
-    } catch (e) {}
+    } catch (e) { }
     CacheService.getScriptCache().remove(tokenKey);
     throw new Error('Token owner relay telah luput atau tidak dijumpai.');
   }
@@ -1558,7 +1578,7 @@ function consumeOwnerRelayToken_(token, operation) {
   // Remove from persistent storage (one-time use), but keep in Cache for 30s grace window
   try {
     PropertiesService.getScriptProperties().deleteProperty(tokenKey);
-  } catch (e) {}
+  } catch (e) { }
   try {
     var consumedCopy = JSON.parse(JSON.stringify(tokenPayload));
     consumedCopy.consumed = true;
@@ -1596,7 +1616,7 @@ function cleanupExpiredOwnerRelayTokens_(allPropsOptional) {
       try {
         props.deleteProperty(key);
         removedCount++;
-      } catch (delErr) {}
+      } catch (delErr) { }
     }
   }
   return removedCount;
@@ -2150,7 +2170,7 @@ function getTeacherSheetIdFromMasterAsOwner_(teacherEmail, sesi) {
       if (freshMap && freshMap[cleanEmail] && freshMap[cleanEmail].s) {
         return String(freshMap[cleanEmail].s).trim();
       }
-    } catch (reloadErr) {}
+    } catch (reloadErr) { }
 
     return null;
   } catch (error) {
@@ -2196,7 +2216,7 @@ function getTeacherFolderIdFromMasterAsOwner_(teacherEmail, sesi) {
       if (freshMap && freshMap[cleanEmail] && freshMap[cleanEmail].f) {
         return String(freshMap[cleanEmail].f).trim();
       }
-    } catch (reloadErr) {}
+    } catch (reloadErr) { }
 
     return null;
   } catch (error) {
@@ -2550,7 +2570,7 @@ function syncVerificationToPrivateSheetAsOwner_(teacherEmail, rphList, sesi) {
   } catch (error) {
     Logger.log('SYNC_VERIFICATION FAILED: ' + error.toString());
     var elapsedMs = new Date().getTime() - startTime;
-    throw new Error('Gagal sync pengesahan ke private sheet: ' + error.message + ' (selepas ' + elapsedMs + 'ms)');
+    throw new Error('Gagal segerak pengesahan ke private sheet: ' + error.message + ' (selepas ' + elapsedMs + 'ms)');
   }
 }
 
@@ -2630,10 +2650,10 @@ function directSyncWithQueueFallbackAsOwner_(teacherEmail, rphList, sourceLabel,
   var normalizedRphList = normalizeVerificationSyncPayload_(rphList);
 
   if (!cleanEmail) {
-    throw new Error('Email guru tidak sah untuk sync pengesahan.');
+    throw new Error('Email guru tidak sah untuk segerak pengesahan.');
   }
   if (normalizedRphList.length === 0) {
-    throw new Error('Tiada RPH sah untuk sync pengesahan.');
+    throw new Error('Tiada RPH sah untuk segerak pengesahan.');
   }
 
   try {
@@ -2891,7 +2911,7 @@ function debugCheckSetupComplete() {
         })
       ) ?
         'READY ✓'
-      : 'INCOMPLETE ⚠️';
+        : 'INCOMPLETE ⚠️';
 
     if (DEBUG_LOGS_ENABLED) {
       Logger.log('SETUP VERIFICATION:');
@@ -2925,7 +2945,7 @@ function getSchoolSettingsAsOwner_() {
   try {
     var sysSs = getSystemSpreadsheet_();
     sysSheetId = sysSs ? String(sysSs.getId() || '').trim() : '';
-  } catch (sysErr) {}
+  } catch (sysErr) { }
   var sheetSistemUrl = sysSheetId
     ? ('https://docs.google.com/spreadsheets/d/' + encodeURIComponent(sysSheetId) + '/edit')
     : '';
@@ -2981,7 +3001,7 @@ function getSchoolLogoDataUrlAsOwner_(fileId) {
       try {
         var sysInfo = loadSystemInfoFromSheet_();
         id = String(sysInfo.id_logo_sekolah || '').trim();
-      } catch (e) {}
+      } catch (e) { }
     }
   }
 
@@ -3064,7 +3084,7 @@ function uploadSchoolLogoAsOwner_(payload) {
 
   try {
     robustCacheInvalidate(CACHE_KEY_SYSTEM_INFO);
-  } catch (e) {}
+  } catch (e) { }
 
   var templateId = '';
   try {
@@ -3078,7 +3098,7 @@ function uploadSchoolLogoAsOwner_(payload) {
   try {
     var freshSys = loadSystemInfoFromSheet_();
     robustCacheSet(CACHE_KEY_SYSTEM_INFO, freshSys, CACHE_TTL_SECONDS);
-  } catch (cacheErr) {}
+  } catch (cacheErr) { }
 
   return {
     success: true,
@@ -3281,11 +3301,11 @@ function getAISettingsAsOwner_() {
     typeof getConfiguredGeminiModels_ === 'function'
       ? getConfiguredGeminiModels_()
       : {
-          modelRphTeks: 'gemini-flash-lite-latest',
-          modelPanitiaDskp: 'gemini-flash-latest',
-          modelTranskripsi: 'gemini-3.5-transcribe',
-          modelGeminiLive: 'gemini-4-live',
-        };
+        modelRphTeks: 'gemini-flash-lite-latest',
+        modelPanitiaDskp: 'gemini-flash-latest',
+        modelTranskripsi: 'gemini-3.5-transcribe',
+        modelGeminiLive: 'gemini-4-live',
+      };
   var modelsCatalog = typeof getGeminiModelsCatalog_ === 'function' ? getGeminiModelsCatalog_() : null;
 
   var promptGenerate = (gesaanMap.handleGenerateAI && gesaanMap.handleGenerateAI.arahanTambahan) || '';
@@ -3337,7 +3357,7 @@ function updateTeacherAsOwner_(payload) {
 
       try {
         refreshUserInfoCache(targetEmail);
-      } catch (cErr) {}
+      } catch (cErr) { }
 
       if (typeof invalidatePantauSessionCaches_ === 'function') {
         try {
@@ -3349,9 +3369,9 @@ function updateTeacherAsOwner_(payload) {
               if (!sInf || String(sInf.status_sesi || 'aktif').toLowerCase() !== 'arkib') {
                 invalidatePantauSessionCaches_(sKey);
               }
-            } catch (eInv) {}
+            } catch (eInv) { }
           });
-        } catch (eSys) {}
+        } catch (eSys) { }
       }
 
       return { message: 'Maklumat guru "' + updatedCols[0] + '" berjaya dikemaskini.' };
@@ -3483,7 +3503,7 @@ function hydrateSesiCacheAsOwner_(payload) {
     if (hasLock && lock) {
       try {
         lock.releaseLock();
-      } catch (relErr) {}
+      } catch (relErr) { }
     }
   }
 }
@@ -3783,6 +3803,28 @@ function dispatchOwnerRelayOperation_(operation, payload, tokenPayload) {
       return { success: true, data: getKelasMuridDataAsOwner_(p), error: null };
     case 'GET_KELAS_MURID_MAP_FOR_PBD':
       return { success: true, data: getKelasMuridMapAsOwner_(p), error: null };
+    case 'GET_KELAS_MURID_WITH_GENDER_MAP':
+      return { success: true, data: getKelasMuridWithGenderMapAsOwner_(p), error: null };
+    case 'KEHADIRAN_SYNC_RECORDS_TO_SESSION':
+      return { success: true, data: syncKehadiranRecordsToSessionAsOwner_(p, tokenPayload.user), error: null };
+    case 'KEHADIRAN_DELETE_RECORD_IN_SESSION':
+      return { success: true, data: deleteKehadiranRecordInSessionAsOwner_(p, tokenPayload.user), error: null };
+    case 'KEHADIRAN_GET_DASHBOARD_DATA':
+      return { success: true, data: getKehadiranDashboardDataAsOwner_(p, tokenPayload.user), error: null };
+    case 'KEHADIRAN_GET_CARD_SUMMARY':
+      return { success: true, data: getKehadiranCardSummaryAsOwner_(p, tokenPayload.user), error: null };
+    case 'KEHADIRAN_GET_JADUAL_KELAS':
+      return { success: true, data: getJadualKehadiranKelasAsOwner_(p, tokenPayload.user), error: null };
+    case 'KEHADIRAN_SET_MUKTAMAD':
+      return { success: true, data: setKehadiranMuktamadAsOwner_(p, tokenPayload.user), error: null };
+    case 'GET_STUDENT_EMAIL_MAP':
+      return { success: true, data: getStudentEmailMapAsOwner_(p), error: null };
+    case 'EMEL_LAPORAN_GET_QUOTA_INFO':
+      return { success: true, data: getEmelLaporanQuotaInfoAsOwner_(p), error: null };
+    case 'EMEL_LAPORAN_GET_HISTORY':
+      return { success: true, data: getEmelLaporanHistoryAsOwner_(p, tokenPayload.user), error: null };
+    case 'EMEL_LAPORAN_ENQUEUE':
+      return { success: true, data: enqueueEmelLaporanAsOwner_(p, tokenPayload.user), error: null };
     case 'SAVE_ARAS_KELAS':
       return { success: true, data: saveArasKelasAsOwner_(p), error: null };
     case 'ADD_STUDENTS_BATCH':
@@ -3932,7 +3974,7 @@ function getTeacherRphContextAsOwner_(payload, actorUser) {
       if (containerJadual) {
         rawJadual = containerJadual.getDataRange().getValues().slice(1);
       }
-    } catch (cJadErr) {}
+    } catch (cJadErr) { }
   }
 
   var schedules = (rawJadual || [])
@@ -3984,7 +4026,7 @@ function getTeacherRphContextAsOwner_(payload, actorUser) {
       if (containerRph) {
         rawRPH = containerRph.getDataRange().getValues().slice(1);
       }
-    } catch (cRphErr) {}
+    } catch (cRphErr) { }
   }
 
   var rphEntries = (rawRPH || [])
@@ -4012,6 +4054,7 @@ function getTeacherRphContextAsOwner_(payload, actorUser) {
         catatan: r[10],
         tarikh_hantar: r[11] instanceof Date ? formatDateYMD(r[11]) : r[11],
         pbd: r[14],
+        kehadiran: r[15] || '',
       };
     });
 

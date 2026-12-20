@@ -481,6 +481,115 @@
     [data-nizom-theme="gelap"] .profile-avatar-box:active {
       transform: scale(0.97);
     }
+
+    /* Kad Kehadiran Murid (2x lebar) & Skeleton Pemuatan Tidak Menyekat */
+    @keyframes nrphIdxShimmer {
+      0% { background-position: -200% 0; }
+      100% { background-position: 200% 0; }
+    }
+    .idx-skeleton {
+      background: linear-gradient(90deg, #e5e7eb 25%, #f3f4f6 50%, #e5e7eb 75%);
+      background-size: 200% 100%;
+      animation: nrphIdxShimmer 1.35s ease-in-out infinite;
+      border-radius: 6px;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .idx-skeleton {
+        animation: none;
+      }
+    }
+    .kehad-idx-scroll {
+      scrollbar-width: auto;
+      scrollbar-color: #fda4af #fff1f2;
+    }
+    .kehad-idx-scroll::-webkit-scrollbar {
+      width: 12px;
+      height: 12px;
+    }
+    .kehad-idx-scroll::-webkit-scrollbar-track {
+      background: #fff1f2;
+    }
+    .kehad-idx-scroll::-webkit-scrollbar-thumb {
+      background-color: #fda4af;
+      border-radius: 9999px;
+      border: 2px solid #fff1f2;
+    }
+    .kehad-idx-scroll::-webkit-scrollbar-thumb:hover {
+      background-color: #f43f5e;
+    }
+    .kehad-idx-right-panel {
+      background-color: #fffbfc;
+    }
+    .kehad-idx-header {
+      background: linear-gradient(90deg, #fff1f2 0%, #fdf2f8 100%);
+      border-bottom: 1px solid #fecdd3;
+      transition: background-color 150ms ease, border-color 150ms ease;
+    }
+    .kehad-idx-header:hover {
+      background: linear-gradient(90deg, #ffe4e6 0%, #fce7f3 100%);
+      border-bottom-color: #fda4af;
+    }
+    .kehad-idx-table-head th {
+      background-color: #fff1f2;
+      color: #881337;
+      border-bottom: 1px solid #fecdd3;
+    }
+    .kehad-idx-table-row {
+      border-bottom: 1px solid #f1f5f9;
+      transition: background-color 120ms ease;
+    }
+    .kehad-idx-table-row:hover {
+      background-color: #fff1f2;
+    }
+    .kehad-idx-footer {
+      background-color: #f8fafc;
+      border-top: 1px solid #fecdd3;
+    }
+    .kehad-idx-date-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      margin-top: 2px;
+      padding: 1px 7px;
+      border-radius: 6px;
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 0.01em;
+      font-variant-numeric: tabular-nums;
+      background-color: #ffffff;
+      color: #6d28d9;
+      border: 1px solid #ddd6fe;
+      line-height: 1.35;
+    }
+    .kehad-idx-date-pill.is-today {
+      color: #047857;
+      border-color: #a7f3d0;
+    }
+    .kehad-idx-sort-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 2px 5px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      background: transparent;
+      font: inherit;
+      letter-spacing: inherit;
+      text-transform: inherit;
+      color: inherit;
+      cursor: pointer;
+      transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+    }
+    .kehad-idx-sort-btn:hover {
+      background-color: #ffe4e6;
+      border-color: #fda4af;
+      color: #9f1239;
+    }
+    .kehad-idx-sort-btn.is-active {
+      background-color: #ffe4e6;
+      border-color: #fb7185;
+      color: #9f1239;
+    }
   </style>
 </head>
 
@@ -624,12 +733,14 @@
     const IconArchive = ({ size = 24, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><rect width="20" height="5" x="2" y="3" rx="1" /><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8" /><path d="M10 12h4" /></svg>`;
     const IconLayers = ({ size = 24, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><path d="m12 2 9 5-9 5-9-5 9-5z" /><path d="m3 12 9 5 9-5" /><path d="m3 17 9 5 9-5" /></svg>`;
     const IconClipboardCheck = ({ size = 24, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><rect width="8" height="4" x="8" y="2" rx="1" ry="1" /><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" /><path d="m9 14 2 2 4-4" /></svg>`;
+    const IconUserCheck = ({ size = 24, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><polyline points="16 11 18 13 22 9" /></svg>`;
 
     function ModuleCard({ title, desc, icon: Icon, colorClass, btnColor, href, delay }) {
       const iconToneMap = {
         'bg-purple-600': { bg: 'rgba(147, 51, 234, 0.14)', fg: '#7e22ce' },
         'bg-lime-700': { bg: 'rgba(77, 124, 15, 0.14)', fg: '#4d7c0f' },
         'bg-amber-600': { bg: 'rgba(217, 119, 6, 0.14)', fg: '#b45309' },
+        'bg-rose-600': { bg: 'rgba(225, 29, 72, 0.14)', fg: '#be123c' },
         'bg-fuchsia-700': { bg: 'rgba(162, 28, 175, 0.14)', fg: '#a21caf' },
         'bg-teal-700': { bg: 'rgba(15, 118, 110, 0.14)', fg: '#0f766e' },
         'bg-orange-600': { bg: 'rgba(234, 88, 12, 0.14)', fg: '#c2410c' },
@@ -656,62 +767,359 @@
       `;
     }
 
-    function StatWidget({ label, value, subtext, delay }) {
+    function KehadiranModuleCard({
+      desc,
+      href,
+      dashboardHref,
+      delay,
+      summary,
+      loading,
+      error,
+      activeSesi,
+    }) {
+      const isToday = summary && summary.mode === 'TODAY';
+      const rows = (summary && Array.isArray(summary.rows)) ? summary.rows : [];
+      const totalClasses = (summary && typeof summary.totalClasses === 'number') ? summary.totalClasses : 0;
+      const recordedClasses = (summary && typeof summary.recordedClasses === 'number') ? summary.recordedClasses : 0;
+      const totH = (summary && typeof summary.totH === 'number') ? summary.totH : 0;
+      const totTH = (summary && typeof summary.totTH === 'number') ? summary.totTH : 0;
+      const avgPct = (summary && typeof summary.avgPct === 'number') ? summary.avgPct : null;
+
+      const [sortConfig, setSortConfig] = React.useState({ key: 'kelas', dir: 'asc' });
+
+      const toggleSort = (colKey) => {
+        setSortConfig((prev) => {
+          if (prev.key === colKey) {
+            return { key: colKey, dir: prev.dir === 'asc' ? 'desc' : 'asc' };
+          }
+          return { key: colKey, dir: colKey === 'kelas' ? 'asc' : 'desc' };
+        });
+      };
+
+      const sortedRows = React.useMemo(() => {
+        const list = rows.slice();
+        const mult = sortConfig.dir === 'asc' ? 1 : -1;
+        list.sort((a, b) => {
+          if (sortConfig.key === 'kelas') {
+            return String(a.kelas || '').localeCompare(String(b.kelas || ''), undefined, { numeric: true, sensitivity: 'base' }) * mult;
+          }
+          // Untuk lajur berangka (hadir, th, pct), sentiasa letakkan kelas tiada data di bawah
+          const aHas = Boolean(a.hasData);
+          const bHas = Boolean(b.hasData);
+          if (aHas !== bHas) return aHas ? -1 : 1;
+          if (!aHas && !bHas) {
+            return String(a.kelas || '').localeCompare(String(b.kelas || ''), undefined, { numeric: true, sensitivity: 'base' });
+          }
+          const getNum = (item) => {
+            if (sortConfig.key === 'hadir') return Number(item.hadir) || 0;
+            if (sortConfig.key === 'th') return Number(item.th) || 0;
+            if (sortConfig.key === 'pct') return item.pct !== null && item.pct !== undefined ? Number(item.pct) : -1;
+            return 0;
+          };
+          const diff = getNum(a) - getNum(b);
+          if (diff !== 0) return diff * mult;
+          return String(a.kelas || '').localeCompare(String(b.kelas || ''), undefined, { numeric: true, sensitivity: 'base' });
+        });
+        return list;
+      }, [rows, sortConfig]);
+
+      const getPctToneClass = (pct) => {
+        if (pct === null || pct === undefined) return 'text-slate-400';
+        if (pct >= 90) return 'text-emerald-700 bg-emerald-50 border-emerald-200';
+        if (pct >= 75) return 'text-amber-700 bg-amber-50 border-amber-200';
+        return 'text-rose-700 bg-rose-50 border-rose-200';
+      };
+
+      const renderSortHeader = (colKey, label, alignClass = 'text-left', widthClass = '') => {
+        const isActive = sortConfig.key === colKey;
+        const arrow = isActive ? (sortConfig.dir === 'asc' ? '▲' : '▼') : '⇅';
+        const justClass = alignClass === 'text-center' ? 'justify-center' : (alignClass === 'text-right' ? 'justify-end' : 'justify-start');
+        return html`
+          <th className=${`py-1.5 px-2 ${alignClass} ${widthClass}`} aria-sort=${isActive ? (sortConfig.dir === 'asc' ? 'ascending' : 'descending') : 'none'}>
+            <button
+              type="button"
+              onClick=${() => toggleSort(colKey)}
+              className=${`kehad-idx-sort-btn ${justClass} ${isActive ? 'is-active' : ''}`}
+              title=${`Susun mengikut ${label} (${isActive && sortConfig.dir === 'asc' ? 'menurun' : 'menaik'})`}
+            >
+              <span>${label}</span>
+              <span className=${`text-[9px] leading-none ${isActive ? 'opacity-100' : 'opacity-50'}`}>${arrow}</span>
+            </button>
+          </th>
+        `;
+      };
+
+      const headerTitle = summary
+        ? (isToday
+            ? 'Kehadiran Hari Ini'
+            : `${summary.isFallbackWeek ? 'Minggu Terakhir Berekod' : 'Minggu Terkini'}: ${summary.weekLabel || '-'}`)
+        : 'Ringkasan Kehadiran';
+
+      const headerDateText = summary
+        ? (isToday ? (summary.dateLabel || '') : (summary.weekRange || ''))
+        : '';
+
+      return html`
+        <div
+          className="kehad-idx-card md:col-span-2 lg:col-span-2 bg-white rounded-2xl shadow-sm hover:shadow-xl transition-all duration-300 border border-gray-100 overflow-hidden group animate-slideUp flex flex-col h-full"
+          style=${{ animationDelay: delay }}
+        >
+          <div className="h-2 w-full bg-rose-600 shrink-0"></div>
+          <div className="grid grid-cols-1 md:grid-cols-12 flex-1 min-h-0">
+            <!-- Panel Kiri: Identiti Modul & Butang Buka Modul -->
+            <div className="md:col-span-5 p-6 flex flex-col border-b md:border-b-0 md:border-r border-rose-100">
+              <div
+                className="w-14 h-14 rounded-2xl flex items-center justify-center mb-4 group-hover:scale-110 transition-transform duration-300"
+                style=${{ backgroundColor: 'rgba(225, 29, 72, 0.14)', color: '#be123c' }}
+              >
+                <${IconUserCheck} size=${28} className="text-current" />
+              </div>
+              <h3 className="text-xl font-bold text-gray-800 mb-2">Kehadiran Murid</h3>
+              <p className="text-sm text-gray-500 leading-relaxed mb-6 flex-1">${desc}</p>
+              <a
+                href=${href}
+                className="btn-buka-modul flex items-center justify-center gap-2 w-full py-3 rounded-xl font-bold text-sm text-white bg-gradient-to-br from-rose-600 to-pink-600 hover:from-rose-700 hover:to-pink-700 cursor-pointer select-none"
+              >
+                <span>Buka Modul</span>
+                <${IconArrowRight} size=${16} />
+              </a>
+            </div>
+
+            <!-- Panel Kanan: Jadual Ringkas Harian / Mingguan (Ketinggian mengikut kad jiran) -->
+            <div className="md:col-span-7 md:relative min-h-[220px] md:min-h-0">
+              <div className="kehad-idx-right-panel md:absolute md:inset-0 flex flex-col h-full max-h-[260px] md:max-h-none">
+                <!-- Pengepala Mini (Klik buka Papan Pemuka Kehadiran) -->
+                <a
+                  href=${dashboardHref}
+                  title="Buka Papan Pemuka Kehadiran"
+                  className="kehad-idx-header px-3.5 py-2 flex items-center justify-between gap-2 shrink-0 cursor-pointer no-underline"
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span
+                      className=${`w-2 h-2 rounded-full shrink-0 ${
+                        loading && !summary
+                          ? 'bg-slate-300 animate-pulse'
+                          : isToday
+                          ? 'bg-emerald-500'
+                          : 'bg-violet-500'
+                      }`}
+                    ></span>
+                    <div className="min-w-0">
+                      <p className="text-[11.5px] font-extrabold text-slate-800 leading-tight truncate">${headerTitle}</p>
+                      ${headerDateText && html`
+                        <span className=${`kehad-idx-date-pill ${isToday ? 'is-today' : ''}`}>
+                          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                            <rect width="18" height="18" x="3" y="4" rx="2" ry="2" />
+                            <line x1="16" x2="16" y1="2" y2="6" />
+                            <line x1="8" x2="8" y1="2" y2="6" />
+                            <line x1="3" x2="21" y1="10" y2="10" />
+                          </svg>
+                          <span>${headerDateText}</span>
+                        </span>
+                      `}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    ${summary && html`
+                      <span className="kehad-idx-badge px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-white text-rose-700 border border-rose-200 tabular-nums whitespace-nowrap">
+                        ${recordedClasses}/${totalClasses} kelas
+                      </span>
+                    `}
+                    <${IconArrowRight} size=${13} className="text-rose-600" />
+                  </div>
+                </a>
+
+                <!-- Badan Jadual Boleh Tatal (Scrollbar Standard) -->
+                <div className="kehad-idx-scroll flex-1 min-h-0 overflow-y-auto overflow-x-hidden">
+                  ${loading && !summary
+                    ? html`
+                        <div className="p-3 space-y-2">
+                          <div className="idx-skeleton h-4 w-full"></div>
+                          <div className="idx-skeleton h-4 w-full"></div>
+                          <div className="idx-skeleton h-4 w-5/6"></div>
+                          <div className="idx-skeleton h-4 w-full"></div>
+                          <div className="idx-skeleton h-4 w-4/5"></div>
+                        </div>
+                      `
+                    : error && !summary
+                    ? html`
+                        <div className="h-full flex flex-col items-center justify-center p-4 text-center" title=${error}>
+                          <p className="text-xs font-semibold text-rose-600">Ringkasan kehadiran tidak dapat dimuatkan.</p>
+                          <p className="text-[10px] text-slate-400 mt-0.5">Klik pengepala di atas untuk membuka papan pemuka.</p>
+                        </div>
+                      `
+                    : rows.length === 0
+                    ? html`
+                        <div className="h-full flex flex-col items-center justify-center p-4 text-center">
+                          <p className="text-xs font-semibold text-slate-500">Belum ada kelas atau rekod kehadiran bagi sesi ${activeSesi || '-'}.</p>
+                        </div>
+                      `
+                    : html`
+                        <table className="w-full text-left border-collapse">
+                          <thead className="kehad-idx-table-head sticky top-0 z-10">
+                            <tr className="text-[10.5px] font-extrabold uppercase tracking-wider">
+                              ${renderSortHeader('kelas', 'Kelas', 'text-left')}
+                              ${isToday
+                                ? html`
+                                    ${renderSortHeader('hadir', 'H', 'text-center', 'w-16')}
+                                    ${renderSortHeader('th', 'TH', 'text-center', 'w-16')}
+                                  `
+                                : html`
+                                    ${renderSortHeader('hadir', 'H / TH', 'text-center', 'w-24')}
+                                    ${renderSortHeader('pct', '%', 'text-right', 'w-20')}
+                                  `}
+                            </tr>
+                          </thead>
+                          <tbody className="text-[11.5px]">
+                            ${sortedRows.map((r) => html`
+                              <tr key=${r.kelas} className="kehad-idx-table-row">
+                                <td className="py-1.5 px-3 font-bold text-slate-800 truncate max-w-[140px]">${r.kelas}</td>
+                                ${isToday
+                                  ? html`
+                                      <td className=${`py-1.5 px-2 text-center font-extrabold tabular-nums ${r.hasData ? 'text-emerald-700' : 'text-slate-300 font-semibold'}`}>
+                                        ${r.hasData ? r.hadir : '—'}
+                                      </td>
+                                      <td className=${`py-1.5 px-3 text-center font-extrabold tabular-nums ${r.hasData ? (r.th > 0 ? 'text-rose-600' : 'text-slate-500') : 'text-slate-300 font-semibold'}`}>
+                                        ${r.hasData ? r.th : '—'}
+                                      </td>
+                                    `
+                                  : html`
+                                      <td className=${`py-1.5 px-2 text-center font-semibold tabular-nums whitespace-nowrap ${r.hasData ? 'text-slate-600' : 'text-slate-300'}`}>
+                                        ${r.hasData ? `${r.hadir} / ${r.th}` : '—'}
+                                      </td>
+                                      <td className="py-1.5 px-3 text-right tabular-nums whitespace-nowrap">
+                                        ${r.hasData && r.pct !== null
+                                          ? html`
+                                              <span className=${`inline-block px-1.5 py-0.5 rounded-md border text-[10.5px] font-extrabold leading-none ${getPctToneClass(r.pct)}`}>
+                                                ${Number(r.pct).toFixed(1)}%
+                                              </span>
+                                            `
+                                          : html`<span className="text-slate-300 font-semibold">—</span>`}
+                                      </td>
+                                    `}
+                              </tr>
+                            `)}
+                          </tbody>
+                        </table>
+                      `}
+                </div>
+
+                <!-- Baris Kaki Jumlah Sekolah (paparan statik sahaja, tanpa pautan) -->
+                ${summary && rows.length > 0 && html`
+                  <div className="kehad-idx-footer px-3 py-1.5 flex items-center justify-between gap-2 text-[11px] shrink-0">
+                    <span className="font-extrabold text-slate-700">Jumlah Sekolah</span>
+                    ${isToday
+                      ? html`
+                          <div className="flex items-center gap-2.5 tabular-nums font-extrabold">
+                            ${avgPct !== null && html`<span className="text-[10px] font-bold text-slate-500">${avgPct.toFixed(1)}%</span>`}
+                            <span className="text-emerald-700">H: ${totH}</span>
+                            <span className="text-rose-600">TH: ${totTH}</span>
+                          </div>
+                        `
+                      : html`
+                          <div className="flex items-center gap-2 tabular-nums font-extrabold">
+                            <span className="text-[10.5px] text-slate-600">${totH} / ${totTH}</span>
+                            <span className=${`px-1.5 py-0.5 rounded-md border text-[10.5px] leading-none ${getPctToneClass(avgPct)}`}>
+                              ${avgPct !== null ? `${avgPct.toFixed(1)}%` : '—'}
+                            </span>
+                          </div>
+                        `}
+                  </div>
+                `}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function StatWidget({ label, value, subtext, delay, loading }) {
       return html`
         <div className="bg-white p-4 rounded-xl border border-gray-100 shadow-sm flex items-center justify-between animate-slideUp" style=${{ animationDelay: delay }}>
-          <div>
+          <div className="flex-1 min-w-0 pr-3">
             <p className="text-xs font-bold text-gray-400 uppercase tracking-wider">${label}</p>
-            <h4 className="text-2xl font-black text-gray-800 font-calibri">${value}</h4>
-            <p className="text-[10px] text-green-600 font-medium">${subtext}</p>
+            ${loading
+              ? html`
+                  <div className="idx-skeleton h-7 w-20 mt-1.5 mb-1"></div>
+                  <div className="idx-skeleton h-3 w-28"></div>
+                `
+              : html`
+                  <h4 className="text-2xl font-black text-gray-800 font-calibri">${value}</h4>
+                  <p className="text-[10px] text-green-600 font-medium">${subtext}</p>
+                `}
           </div>
-          <div className="h-10 w-10 rounded-full bg-blue-50 flex items-center justify-center">
+          <div className="h-10 w-10 rounded-full bg-blue-50 flex items-center justify-center shrink-0">
             <${IconCheckCircle} size=${20} className="text-blue-600" />
           </div>
         </div>
       `;
     }
 
-    function TrendWidget({ trend, delay }) {
+    function TrendWidget({ trend, delay, loading }) {
       const isUp = trend && trend.direction === 'up';
       const isDown = trend && trend.direction === 'down';
       const toneClass = isUp ? 'text-green-600' : (isDown ? 'text-red-600' : 'text-gray-600');
-      const deltaText = !trend ? '0%' : (trend.deltaPct > 0 ? '+' + trend.deltaPct : String(trend.deltaPct)) + '%';
+      const deltaText = !trend ? '—' : (trend.deltaPct > 0 ? '+' + trend.deltaPct : String(trend.deltaPct)) + '%';
       return html`
         <div className="bg-white p-4 rounded-xl border border-gray-100 shadow-sm animate-slideUp" style=${{ animationDelay: delay }}>
           <p className="text-xs font-bold text-gray-400 uppercase tracking-wider">Momentum Mingguan</p>
-          <h4 className=${`text-xl font-black font-calibri mt-1 ${toneClass}`}>${deltaText}</h4>
-          <p className="text-xs text-gray-700 font-semibold mt-1">${(trend && trend.title) || 'Data belum cukup'}</p>
-          <p className="text-[10px] text-gray-500 mt-1">${(trend && trend.subtext) || 'Trend akan dipaparkan selepas data terkumpul.'}</p>
+          ${loading
+            ? html`
+                <div className="idx-skeleton h-6 w-16 mt-2"></div>
+                <div className="idx-skeleton h-3.5 w-32 mt-2"></div>
+                <div className="idx-skeleton h-3 w-44 mt-1.5"></div>
+              `
+            : html`
+                <h4 className=${`text-xl font-black font-calibri mt-1 ${toneClass}`}>${deltaText}</h4>
+                <p className="text-xs text-gray-700 font-semibold mt-1">${(trend && trend.title) || 'Data belum cukup'}</p>
+                <p className="text-[10px] text-gray-500 mt-1">${(trend && trend.subtext) || 'Trend akan dipaparkan selepas data terkumpul.'}</p>
+              `}
         </div>
       `;
     }
 
-    function ActionHintWidget({ actionHint, delay }) {
+    function ActionHintWidget({ actionHint, delay, loading }) {
       const sev = actionHint && actionHint.severity ? actionHint.severity : 'low';
       const chipClass = sev === 'high' ? 'bg-red-50 text-red-700 border-red-200' : (sev === 'medium' ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-green-50 text-green-700 border-green-200');
       return html`
         <div className="bg-white p-4 rounded-xl border border-gray-100 shadow-sm animate-slideUp" style=${{ animationDelay: delay }}>
           <div className="flex items-center justify-between gap-2">
             <p className="text-xs font-bold text-gray-400 uppercase tracking-wider">Cadangan Tindakan</p>
-            <span className=${`text-[10px] font-bold border px-2 py-0.5 rounded-full ${chipClass}`}>${sev.toUpperCase()}</span>
+            ${!loading && html`<span className=${`text-[10px] font-bold border px-2 py-0.5 rounded-full ${chipClass}`}>${sev.toUpperCase()}</span>`}
           </div>
-          <h4 className="text-sm font-black text-gray-800 mt-2">${(actionHint && actionHint.primaryAction) || 'Tiada tindakan segera.'}</h4>
-          <p className="text-[10px] text-gray-500 mt-1">${(actionHint && actionHint.secondaryAction) || 'Sistem akan kemas kini cadangan secara automatik.'}</p>
+          ${loading
+            ? html`
+                <div className="idx-skeleton h-4 w-40 mt-2.5"></div>
+                <div className="idx-skeleton h-3 w-52 mt-2"></div>
+              `
+            : html`
+                <h4 className="text-sm font-black text-gray-800 mt-2">${(actionHint && actionHint.primaryAction) || 'Tiada tindakan segera.'}</h4>
+                <p className="text-[10px] text-gray-500 mt-1">${(actionHint && actionHint.secondaryAction) || 'Sistem akan kemas kini cadangan secara automatik.'}</p>
+              `}
         </div>
       `;
     }
 
-    function AchievementWidget({ achievement, delay }) {
+    function AchievementWidget({ achievement, delay, loading }) {
       const progress = achievement && typeof achievement.progressPct === 'number' ? achievement.progressPct : 0;
       return html`
         <div className="bg-white p-4 rounded-xl border border-gray-100 shadow-sm animate-slideUp" style=${{ animationDelay: delay }}>
           <p className="text-xs font-bold text-gray-400 uppercase tracking-wider">Pencapaian Semasa</p>
-          <h4 className="text-xl font-black text-gray-800 font-calibri mt-1">${(achievement && achievement.badge) || 'Pemula'}</h4>
-          <p className="text-[10px] text-gray-600 mt-1">Skor ${(achievement && achievement.total) || 0}/100 · Streak ${(achievement && achievement.streak) || 0} minggu</p>
-          <div className="mt-2 h-2 w-full bg-gray-100 rounded-full overflow-hidden">
-            <div className="h-2 bg-blue-600" style=${{ width: progress + '%' }}></div>
-          </div>
-          <p className="text-[10px] text-gray-500 mt-1">Menuju ${(achievement && achievement.nextBadge) || 'lencana seterusnya'} (${progress}%)</p>
+          ${loading
+            ? html`
+                <div className="idx-skeleton h-6 w-24 mt-2"></div>
+                <div className="idx-skeleton h-3 w-36 mt-2"></div>
+                <div className="idx-skeleton h-2 w-full mt-2 rounded-full"></div>
+                <div className="idx-skeleton h-3 w-28 mt-2"></div>
+              `
+            : html`
+                <h4 className="text-xl font-black text-gray-800 font-calibri mt-1">${(achievement && achievement.badge) || 'Pemula'}</h4>
+                <p className="text-[10px] text-gray-600 mt-1">Skor ${(achievement && achievement.total) || 0}/100 · Streak ${(achievement && achievement.streak) || 0} minggu</p>
+                <div className="mt-2 h-2 w-full bg-gray-100 rounded-full overflow-hidden">
+                  <div className="h-2 bg-blue-600" style=${{ width: progress + '%' }}></div>
+                </div>
+                <p className="text-[10px] text-gray-500 mt-1">Menuju ${(achievement && achievement.nextBadge) || 'lencana seterusnya'} (${progress}%)</p>
+              `}
         </div>
       `;
     }
@@ -724,6 +1132,10 @@
         sesiSwitching: false,
         displayPhotoUrl: '',
         dashboardStats: null,
+        statsLoading: true,
+        kehadiranCardSummary: null,
+        kehadiranCardLoading: false,
+        kehadiranCardError: '',
         activeSesi: SERVER_ROUTE_SESI || INITIAL_ACTIVE_SESI || '',
         sesiSemasa: INITIAL_SESI_SEMASA || '',
         senaraiSesi: [],
@@ -777,14 +1189,19 @@
             };
           }
           case 'SET_DISPLAY_PHOTO': return { ...state, displayPhotoUrl: action.payload };
-          case 'SET_DASHBOARD_STATS': return { ...state, dashboardStats: action.payload };
+          case 'SET_DASHBOARD_STATS': return { ...state, dashboardStats: action.payload, statsLoading: false };
+          case 'SET_STATS_LOADING': return { ...state, statsLoading: !!action.payload };
+          case 'SET_KEHADIRAN_CARD_LOADING': return { ...state, kehadiranCardLoading: !!action.payload, kehadiranCardError: action.payload ? '' : state.kehadiranCardError };
+          case 'SET_KEHADIRAN_CARD_SUCCESS': return { ...state, kehadiranCardSummary: action.payload, kehadiranCardLoading: false, kehadiranCardError: '' };
+          case 'SET_KEHADIRAN_CARD_ERROR': return { ...state, kehadiranCardSummary: null, kehadiranCardLoading: false, kehadiranCardError: action.payload || 'Ralat memuatkan ringkasan kehadiran.' };
           case 'SET_UPDATE_DISMISSED': return { ...state, updateDismissed: true };
           default: return state;
         }
       }
 
       const [state, dispatch] = useReducer(reducer, initialState);
-      const { userData, isLoading, sesiSwitching, displayPhotoUrl, dashboardStats, activeSesi, sesiSemasa, senaraiSesi, sesiMetaMap, tetapanSesi, mingguTerkini, updateDismissed } = state;
+      const bgReqSeqRef = React.useRef(0);
+      const { userData, isLoading, sesiSwitching, displayPhotoUrl, dashboardStats, statsLoading, kehadiranCardSummary, kehadiranCardLoading, kehadiranCardError, activeSesi, sesiSemasa, senaraiSesi, sesiMetaMap, tetapanSesi, mingguTerkini, updateDismissed } = state;
       const isArchived = SESSION_UTILS.isSessionArchived
         ? SESSION_UTILS.isSessionArchived(userData, activeSesi, tetapanSesi)
         : String((sesiMetaMap[activeSesi] && sesiMetaMap[activeSesi].status_sesi) || (tetapanSesi && tetapanSesi.status_sesi) || 'aktif').toLowerCase() === 'arkib';
@@ -810,7 +1227,45 @@
         return url.startsWith('https://') || url.startsWith('data:image/') || url.startsWith('blob:');
       };
 
-      // --- FETCH USER DATA (FIX BLANK SCREEN) ---
+      const loadBackgroundPanels = (targetSesi, isActiveTeacher) => {
+        const seq = ++bgReqSeqRef.current;
+
+        // 1. Statistik Pantas (berjalan di latar belakang tanpa menyekat UI utama)
+        dispatch({ type: 'SET_STATS_LOADING', payload: true });
+        google.script.run
+          .withSuccessHandler((stats) => {
+            if (seq !== bgReqSeqRef.current) return;
+            dispatch({ type: 'SET_DASHBOARD_STATS', payload: (stats && stats.success) ? stats : null });
+          })
+          .withFailureHandler(() => {
+            if (seq !== bgReqSeqRef.current) return;
+            dispatch({ type: 'SET_STATS_LOADING', payload: false });
+          })
+          .apiGetDashboardStats(targetSesi);
+
+        // 2. Ringkasan Kad Kehadiran Murid (berjalan selari di latar belakang)
+        if (isActiveTeacher) {
+          dispatch({ type: 'SET_KEHADIRAN_CARD_LOADING', payload: true });
+          google.script.run
+            .withSuccessHandler((res) => {
+              if (seq !== bgReqSeqRef.current) return;
+              if (res && res.success && res.data) {
+                dispatch({ type: 'SET_KEHADIRAN_CARD_SUCCESS', payload: res.data });
+              } else {
+                dispatch({ type: 'SET_KEHADIRAN_CARD_ERROR', payload: (res && res.message) || 'Tiada data.' });
+              }
+            })
+            .withFailureHandler((err) => {
+              if (seq !== bgReqSeqRef.current) return;
+              dispatch({ type: 'SET_KEHADIRAN_CARD_ERROR', payload: (err && err.message) || 'Gagal menghubungi pelayan.' });
+            })
+            .apiGetKehadiranCardSummary(targetSesi);
+        } else {
+          dispatch({ type: 'SET_KEHADIRAN_CARD_SUCCESS', payload: null });
+        }
+      };
+
+      // --- FETCH USER DATA (NON-BLOCKING DASHBOARD) ---
       useEffect(() => {
         showImmediateLoading({
           title: '<span style="font-size: 0.75em; font-weight: 500; opacity: 0.85; display: block; line-height: 1.25;">Memulakan</span><span style="font-size: 1.05em; font-weight: 700; display: block; margin-top: 4px;">nizom RPH...</span>',
@@ -829,25 +1284,12 @@
               dispatch({ type: 'SET_USER_DATA', payload: user });
               const resolvedSesi = initialReqSesi || user.active_sesi || user.sesi_semasa || '';
 
-              updateLoadingStage(
-                'Memuatkan Papan Pemuka...',
-                'Mengambil statistik dan metrik pematuhan RPH...'
-              );
+              // Papar papan pemuka serta-merta tanpa menunggu analitik / kehadiran
+              closeLoadingDialog();
+              dispatch({ type: 'SET_LOADING', payload: false });
 
-              // Muat statistik papan pemuka selepas user data berjaya
-              google.script.run
-                .withSuccessHandler((stats) => {
-                  if (stats && stats.success) {
-                    dispatch({ type: 'SET_DASHBOARD_STATS', payload: stats });
-                  }
-                  closeLoadingDialog();
-                  dispatch({ type: 'SET_LOADING', payload: false });
-                })
-                .withFailureHandler(() => {
-                  closeLoadingDialog();
-                  dispatch({ type: 'SET_LOADING', payload: false });
-                })
-                .apiGetDashboardStats(resolvedSesi);
+              // Jalankan kedua-dua panggilan data secara selari di latar belakang
+              loadBackgroundPanels(resolvedSesi, !!user.aktif);
             } else {
               closeLoadingDialog();
               fireOverlaySafeSwal({
@@ -887,25 +1329,17 @@
               return;
             }
             dispatch({ type: 'SET_SESSION_SWITCHED', payload: res });
+            dispatch({ type: 'SET_DASHBOARD_STATS', payload: null });
+            dispatch({ type: 'SET_KEHADIRAN_CARD_SUCCESS', payload: null });
             if (SESSION_UTILS.syncSessionTimingGlobals) {
               SESSION_UTILS.syncSessionTimingGlobals(res.sesi, res.timingMeta);
             }
             if (SESSION_UTILS.updateUrlSesi) {
               SESSION_UTILS.updateUrlSesi('index', res.sesi);
             }
-            google.script.run
-              .withSuccessHandler((stats) => {
-                if (stats && stats.success) {
-                  dispatch({ type: 'SET_DASHBOARD_STATS', payload: stats });
-                } else {
-                  dispatch({ type: 'SET_DASHBOARD_STATS', payload: null });
-                }
-                dispatch({ type: 'SET_SESI_SWITCHING', payload: false });
-              })
-              .withFailureHandler(() => {
-                dispatch({ type: 'SET_SESI_SWITCHING', payload: false });
-              })
-              .apiGetDashboardStats(res.sesi);
+            // Lepaskan sekatan sesi serta-merta; muat semula statistik & kehadiran di latar belakang
+            dispatch({ type: 'SET_SESI_SWITCHING', payload: false });
+            loadBackgroundPanels(res.sesi, !!(userData && userData.aktif));
           })
           .withFailureHandler((err) => {
             dispatch({ type: 'SET_SESI_SWITCHING', payload: false });
@@ -959,6 +1393,8 @@
       const urlJadual = buildModuleHref(`${APP_URL}?page=jadual`, activeSesi);
       const urlEntri = buildModuleHref(`${APP_URL}?page=entri`, activeSesi);
       const urlPentaksiran = buildModuleHref(`${APP_URL}?page=pentaksiran`, activeSesi);
+      const urlKehadiran = buildModuleHref(`${APP_URL}?page=kehadiran`, activeSesi);
+      const urlKehadiranDashboard = buildModuleHref(`${APP_URL}?page=kehadiran&tab=dashboard`, activeSesi);
       const urlPanitia = buildModuleHref(`${APP_URL}?page=panitia`, activeSesi);
       const urlRekod = buildModuleHref(`${APP_URL}?page=rekod`, activeSesi);
       const urlPantau = buildModuleHref(`${APP_URL}?page=pantau`, activeSesi);
@@ -1090,7 +1526,19 @@
               <${ModuleCard} title="Tetapan Jadual Waktu" desc="Konfigurasi struktur jadual, masa, mata pelajaran dan kelas. Asas penjanaan RPH." icon=${IconCalendar} colorClass="bg-purple-600" btnColor="bg-gradient-to-br from-purple-600 to-indigo-600" href=${urlJadual} delay="0.1s" />
               <${ModuleCard} title="Penulisan RPH" desc="Tulis RPH dengan bantuan Gemini AI dan fitur gabung, terjemah, salin juga seret & lepas yang pantas." icon=${IconBook} colorClass="bg-lime-700" btnColor="bg-gradient-to-br from-lime-600 to-emerald-700" href=${urlEntri} delay="0.2s" />
               ${userData?.aktif && html`
-                <${ModuleCard} title="Pentaksiran Bilik Darjah" desc="Rekod, semak dan urus Tahap Penguasaan (TP1–TP6) murid bagi setiap Standard Prestasi secara berstruktur." icon=${IconClipboardCheck} colorClass="bg-amber-600" btnColor="bg-gradient-to-br from-amber-500 to-yellow-600" href=${urlPentaksiran} delay="0.22s" />
+                <${ModuleCard} title="Pentaksiran Bilik Darjah" desc="Rekod, semak dan urus Tahap Penguasaan (TP1–TP6) murid bagi setiap Standard Prestasi secara berstruktur." icon=${IconClipboardCheck} colorClass="bg-amber-600" btnColor="bg-gradient-to-br from-amber-500 to-yellow-600 hover:from-amber-600 hover:to-yellow-700" href=${urlPentaksiran} delay="0.22s" />
+              `}
+              ${userData?.aktif && html`
+                <${KehadiranModuleCard}
+                  desc="Catat kehadiran murid setiap sesi PdP, analisis trend ketidakhadiran kelas, dan pantau papan pemuka kehadiran sekolah."
+                  href=${urlKehadiran}
+                  dashboardHref=${urlKehadiranDashboard}
+                  delay="0.235s"
+                  summary=${kehadiranCardSummary}
+                  loading=${kehadiranCardLoading}
+                  error=${kehadiranCardError}
+                  activeSesi=${activeSesi}
+                />
               `}
               ${userData?.aktif && html`
                 <${ModuleCard} title="Panitia Mata Pelajaran" desc=${`Urus mata pelajaran, ${ARAS_KELAS.toLowerCase()}, bahasa RPH dan Perkara RPH secara berpusat.`} icon=${IconLayers} colorClass="bg-teal-700" btnColor="bg-gradient-to-br from-teal-600 to-cyan-700" href=${urlPanitia} delay="0.25s" />
@@ -1130,13 +1578,13 @@ ${(() => {
           const achievement = dashboardStats && dashboardStats.achievementCard;
 
           return html`
-                  <${StatWidget} label="RPH Selesai" value=${stat1Val} subtext=${stat1Sub} delay="0.5s" />
-                  <${StatWidget} label="Skor Pematuhan" value=${stat2Val} subtext=${stat2Sub} delay="0.6s" />
-                  <${StatWidget} label=${stat3Label} value=${stat3Val} subtext=${stat3Sub} delay="0.7s" />
+                  <${StatWidget} label="RPH Selesai" value=${stat1Val} subtext=${stat1Sub} delay="0.5s" loading=${statsLoading && !dashboardStats} />
+                  <${StatWidget} label="Skor Pematuhan" value=${stat2Val} subtext=${stat2Sub} delay="0.6s" loading=${statsLoading && !dashboardStats} />
+                  <${StatWidget} label=${stat3Label} value=${stat3Val} subtext=${stat3Sub} delay="0.7s" loading=${statsLoading && !dashboardStats} />
 
-              <${TrendWidget} trend=${trend} delay="0.8s" />
-              <${ActionHintWidget} actionHint=${actionHint} delay="0.9s" />
-              <${AchievementWidget} achievement=${achievement} delay="1.0s" />
+              <${TrendWidget} trend=${trend} delay="0.8s" loading=${statsLoading && !dashboardStats} />
+              <${ActionHintWidget} actionHint=${actionHint} delay="0.9s" loading=${statsLoading && !dashboardStats} />
+              <${AchievementWidget} achievement=${achievement} delay="1.0s" loading=${statsLoading && !dashboardStats} />
                 `;
         })()}
             </div>

@@ -1552,14 +1552,7 @@ function apiUnsubscribeTeacherCalendar(sesi) {
         if (msg.indexOf('404') !== -1 || msg.toLowerCase().indexOf('not found') !== -1) {
           return { removedCalendarObject: false };
         }
-if (isCalendarDataOwnerRemoveError_(rmErr)) {
-  Calendar.CalendarList.patch(
-    { hidden: true, selected: false, defaultReminders: [] },
-    calId
-  );
-  return { removedCalendarObject: false };
-}
-          }
+        if (isCalendarDataOwnerRemoveError_(rmErr)) {
           Calendar.CalendarList.patch(
             { hidden: true, selected: false, defaultReminders: [] },
             calId

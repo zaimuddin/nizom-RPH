@@ -22,7 +22,8 @@
   <!-- Fonts with Display Swap -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Noto+Sans:wght@400;600;800&family=Noto+Naskh+Arabic:wght@400;600&family=Noto+Sans+SC:wght@400;600&family=Noto+Sans+Tamil:wght@400;600&family=Noto+Sans+JP:wght@400;600&family=Noto+Sans+KR:wght@400;600&display=swap"
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Noto+Sans:wght@400;600;800&family=Noto+Naskh+Arabic:wght@400;600&family=Noto+Sans+SC:wght@400;600&family=Noto+Sans+Tamil:wght@400;600&family=Noto+Sans+JP:wght@400;600&family=Noto+Sans+KR:wght@400;600&display=swap"
     rel="stylesheet" />
 
   <!-- Datepicker Styles -->
@@ -54,6 +55,7 @@
         opacity: 0;
         transform: translateY(8px);
       }
+
       to {
         opacity: 1;
         transform: translateY(0);
@@ -141,11 +143,11 @@
       box-shadow: -3px 0 6px -3px rgba(15, 23, 42, 0.14);
     }
 
-    .page-urusnizom .urusnizom-lang-row-inactive td > * {
+    .page-urusnizom .urusnizom-lang-row-inactive td>* {
       opacity: 0.58;
     }
 
-    .page-urusnizom .urusnizom-lang-row-inactive td.urusnizom-lang-actions-cell > * {
+    .page-urusnizom .urusnizom-lang-row-inactive td.urusnizom-lang-actions-cell>* {
       opacity: 1;
     }
 
@@ -177,17 +179,12 @@
 
 <body class="page-rph page-urusnizom nizom-theme-scope" data-nizom-page="urusnizom">
   <!-- Hidden div for safe server-to-client data injection -->
-  <div
-    id="app-config"
-    data-app-url="<?= appUrl ?>"
-    data-nama-sekolah="<?= namaSekolah ?>"
+  <div id="app-config" data-app-url="<?= appUrl ?>" data-nama-sekolah="<?= namaSekolah ?>"
     data-active-sesi="<?= typeof activeSesi !== 'undefined' ? activeSesi : '' ?>"
     data-sesi-semasa="<?= typeof sesiSemasa !== 'undefined' ? sesiSemasa : '' ?>"
     data-senarai-sesi="<?= encodeURIComponent(typeof senaraiSesiJson !== 'undefined' ? senaraiSesiJson : '[]') ?>"
     data-sesi-meta-map="<?= encodeURIComponent(typeof sesiMetaMapJson !== 'undefined' ? sesiMetaMapJson : '{}') ?>"
-    data-id-foto="<?= typeof idFoto !== 'undefined' ? idFoto : '' ?>"
-    style="display:none;"
-  ></div>
+    data-id-foto="<?= typeof idFoto !== 'undefined' ? idFoto : '' ?>" style="display:none;"></div>
 
   <?!= include('SharedThemeRuntime'); ?>
   <?!= include('SharedErrorHandler'); ?>
@@ -301,7 +298,7 @@
               toast.addEventListener('mouseleave', Swal.resumeTimer);
             }
           });
-        } catch (e) {}
+        } catch (e) { }
       }
 
       const callGasFunction = (functionName, ...args) => {
@@ -580,21 +577,21 @@
           <div className="fixed top-0 left-0 right-0 z-40 bg-white/80 backdrop-blur-md shadow-sm border-b border-slate-200">
             <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
               ${window.nRphModuleMenu && typeof window.nRphModuleMenu.renderBrandMenu === 'function'
-                ? window.nRphModuleMenu.renderBrandMenu({
-                  html,
-                  APP_URL,
-                  schoolName: schoolName || 'Memuatkan...',
-                  currentPage: 'urusnizom',
-                  activeSesi: selectedAdminSesi,
-                  userData,
-                  menuOpen: showModuleMenu,
-                  setMenuOpen: setShowModuleMenu,
-                  menuRef: moduleMenuWrapperRef,
-                  wrapperClassName: 'flex items-center gap-3',
-                  titleClassName: 'text-lg font-black tracking-tight text-slate-800 leading-none',
-                  subtitleClassName: 'text-[10px] text-slate-500 font-medium truncate max-w-[200px] sm:max-w-md'
-                })
-                : html`
+            ? window.nRphModuleMenu.renderBrandMenu({
+              html,
+              APP_URL,
+              schoolName: schoolName || 'Memuatkan...',
+              currentPage: 'urusnizom',
+              activeSesi: selectedAdminSesi,
+              userData,
+              menuOpen: showModuleMenu,
+              setMenuOpen: setShowModuleMenu,
+              menuRef: moduleMenuWrapperRef,
+              wrapperClassName: 'flex items-center gap-3',
+              titleClassName: 'text-lg font-black tracking-tight text-slate-800 leading-none',
+              subtitleClassName: 'text-[10px] text-slate-500 font-medium truncate max-w-[200px] sm:max-w-md'
+            })
+            : html`
                   <div className="flex items-center gap-3">
                     <a href=${APP_URL} className="w-12 h-9 bg-gradient-to-br from-slate-700 to-blue-700 rounded-lg flex items-center justify-center shadow-md">
                       <span className="text-white font-black text-xs tracking-wider">nRPH</span>
@@ -629,11 +626,10 @@
             <button
               type="button"
               onClick=${() => onSelectGroup('session')}
-              className=${`flex-1 flex items-center justify-between gap-3 px-4 py-3 rounded-xl text-left border ${
-                activeGroup === 'session'
-                  ? 'bg-slate-900 text-white border-slate-900 shadow-md urusnizom-group-active'
-                  : 'bg-slate-50/70 text-slate-700 border-transparent hover:bg-slate-100'
-              }`}
+              className=${`flex-1 flex items-center justify-between gap-3 px-4 py-3 rounded-xl text-left border ${activeGroup === 'session'
+            ? 'bg-slate-900 text-white border-slate-900 shadow-md urusnizom-group-active'
+            : 'bg-slate-50/70 text-slate-700 border-transparent hover:bg-slate-100'
+          }`}
             >
               <div className="flex items-center gap-3 min-w-0">
                 <span className=${`p-2 rounded-xl flex-shrink-0 ${activeGroup === 'session' ? 'bg-white/15 text-amber-300' : 'bg-white text-indigo-600 border border-slate-200'}`}>
@@ -643,11 +639,10 @@
                   <div className="text-sm font-extrabold tracking-tight flex items-center gap-2 flex-wrap">
                     <span>Pengurusan Sesi Persekolahan</span>
                     ${selectedAdminSesi && html`
-                      <span className=${`px-2 py-0.5 rounded-full text-[11px] font-bold ${
-                        activeGroup === 'session'
-                          ? (isArkib ? 'bg-amber-400/20 text-amber-200 border border-amber-300/40' : 'bg-emerald-400/20 text-emerald-200 border border-emerald-300/40')
-                          : 'bg-indigo-100 text-indigo-700'
-                      }`}>
+                      <span className=${`px-2 py-0.5 rounded-full text-[11px] font-bold ${activeGroup === 'session'
+              ? (isArkib ? 'bg-amber-400/20 text-amber-200 border border-amber-300/40' : 'bg-emerald-400/20 text-emerald-200 border border-emerald-300/40')
+              : 'bg-indigo-100 text-indigo-700'
+            }`}>
                         Sesi ${selectedAdminSesi}
                       </span>
                     `}
@@ -662,11 +657,10 @@
             <button
               type="button"
               onClick=${() => onSelectGroup('system')}
-              className=${`flex-1 flex items-center justify-between gap-3 px-4 py-3 rounded-xl text-left border ${
-                activeGroup === 'system'
-                  ? 'bg-slate-900 text-white border-slate-900 shadow-md urusnizom-group-active'
-                  : 'bg-slate-50/70 text-slate-700 border-transparent hover:bg-slate-100'
-              }`}
+              className=${`flex-1 flex items-center justify-between gap-3 px-4 py-3 rounded-xl text-left border ${activeGroup === 'system'
+            ? 'bg-slate-900 text-white border-slate-900 shadow-md urusnizom-group-active'
+            : 'bg-slate-50/70 text-slate-700 border-transparent hover:bg-slate-100'
+          }`}
             >
               <div className="flex items-center gap-3 min-w-0">
                 <span className=${`p-2 rounded-xl flex-shrink-0 ${activeGroup === 'system' ? 'bg-white/15 text-teal-300' : 'bg-white text-teal-600 border border-slate-200'}`}>
@@ -727,21 +721,20 @@
         return html`
           <div className="urusnizom-system-subtabs bg-white rounded-2xl border border-slate-200 shadow-sm p-2 mb-6 flex flex-wrap gap-2">
             ${tabs.map(t => {
-              const isActive = activeSubTab === t.key;
-              return html`
+          const isActive = activeSubTab === t.key;
+          return html`
                 <button
                   key=${t.key}
                   type="button"
                   onClick=${() => onSelectSubTab(t.key)}
-                  className=${`px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 border-2 ${
-                    isActive ? t.activeCls : 'border-transparent text-slate-600 hover:bg-slate-50'
-                  }`}
+                  className=${`px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 border-2 ${isActive ? t.activeCls : 'border-transparent text-slate-600 hover:bg-slate-50'
+            }`}
                 >
                   <span className=${isActive ? t.iconCls : 'text-slate-400'}><${t.icon} /></span>
                   <span>${t.label}</span>
                 </button>
               `;
-            })}
+        })}
           </div>
         `;
       }
@@ -1102,11 +1095,10 @@
                           Sesi Semasa
                         </span>
                       `}
-                      <span className=${`px-2.5 py-1 rounded-full text-[11px] font-bold border ${
-                        isArkib
-                          ? 'bg-amber-50 text-amber-800 border-amber-200'
-                          : 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                      }`}>
+                      <span className=${`px-2.5 py-1 rounded-full text-[11px] font-bold border ${isArkib
+              ? 'bg-amber-50 text-amber-800 border-amber-200'
+              : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+            }`}>
                         ${isArkib ? 'Arkib (Baca Sahaja)' : 'Aktif'}
                       </span>
                       ${currentSess.id_gsheet_sesi_rph && html`
@@ -1250,28 +1242,26 @@
               <!-- Baris Bawah: Sub-Tab Berwarna -->
               <div className="urusnizom-session-subtabs px-3 sm:px-4 py-2 flex flex-wrap gap-2">
                 ${subTabs.map(st => {
-                  const isActive = sessionSubTab === st.key;
-                  return html`
+              const isActive = sessionSubTab === st.key;
+              return html`
                     <button
                       key=${st.key}
                       type="button"
                       onClick=${() => onSelectSessionSubTab(st.key)}
-                      className=${`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 border-2 ${
-                        isActive ? st.activeCls : 'border-transparent text-slate-600 hover:bg-slate-100/70'
-                      }`}
+                      className=${`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 border-2 ${isActive ? st.activeCls : 'border-transparent text-slate-600 hover:bg-slate-100/70'
+                }`}
                     >
                       <span className=${isActive ? st.iconCls : 'text-slate-400'}><${st.icon} /></span>
                       <span>${st.label}</span>
                       ${st.badge && html`
-                        <span className=${`px-1.5 py-0.5 rounded-full text-[10px] font-extrabold ${
-                          isActive ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-700'
-                        }`}>
+                        <span className=${`px-1.5 py-0.5 rounded-full text-[10px] font-extrabold ${isActive ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-700'
+                  }`}>
                           ${st.badge}
                         </span>
                       `}
                     </button>
                   `;
-                })}
+            })}
               </div>
             </div>
 
@@ -1347,12 +1337,12 @@
 
             <!-- Modal Tetapan Sesi (Termasuk Ketepatan Masa RPH) -->
             ${editingSession && (() => {
-              const bkSummary = editingSession.sandaran_summary || {
-                folderCount: String(editingSession.id_gdrive_folder_sesi_salinan || '').split(/[|,\r\n]+/).filter(x => String(x || '').trim()).length,
-                aktif: false,
-                scheduleLabel: 'Belum dijadualkan',
-              };
-              const modalContent = html`
+            const bkSummary = editingSession.sandaran_summary || {
+              folderCount: String(editingSession.id_gdrive_folder_sesi_salinan || '').split(/[|,\r\n]+/).filter(x => String(x || '').trim()).length,
+              aktif: false,
+              scheduleLabel: 'Belum dijadualkan',
+            };
+            const modalContent = html`
                 <div className="urusnizom-session-modal-overlay fixed inset-0 z-[60] flex items-center justify-center backdrop-blur-sm p-3 sm:p-4" style=${{ position: 'fixed', inset: 0 }} onClick=${() => setEditingSession(null)}>
                   <div className="urusnizom-session-modal animate-fade-in rounded-2xl w-full max-w-2xl max-h-[92vh] flex flex-col overflow-hidden" onClick=${e => e.stopPropagation()}>
                     <div className="urusnizom-session-modal-header px-5 py-4 flex items-center justify-between gap-3 shrink-0">
@@ -1393,8 +1383,8 @@
                               <span className="text-xs font-bold text-slate-700 block mb-1.5">Cuti Hujung Minggu</span>
                               <div className="flex flex-wrap gap-2">
                                 ${['Jumaat', 'Sabtu', 'Ahad'].map(dy => {
-                                  const isSelected = editForm.weekends.includes(dy);
-                                  return html`
+              const isSelected = editForm.weekends.includes(dy);
+              return html`
                                     <label
                                       key=${dy}
                                       className=${`urusnizom-weekend-pill ${isSelected ? 'is-selected' : ''} px-3 py-1.5 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-all select-none`}
@@ -1408,7 +1398,7 @@
                                       <span>${dy}</span>
                                     </label>
                                   `;
-                                })}
+            })}
                               </div>
                             </div>
                           </div>
@@ -1444,14 +1434,14 @@
                               <select
                                 value=${editForm.onTimeKaedah}
                                 onChange=${e => {
-                                  const nextK = e.target.value;
-                                  const maxD = (ON_TIME_METHODS[nextK] && ON_TIME_METHODS[nextK].maxDays) || 14;
-                                  setEditForm(prev => ({
-                                    ...prev,
-                                    onTimeKaedah: nextK,
-                                    onTimeHariTambahan: Math.min(Number(prev.onTimeHariTambahan || 0), maxD),
-                                  }));
-                                }}
+                const nextK = e.target.value;
+                const maxD = (ON_TIME_METHODS[nextK] && ON_TIME_METHODS[nextK].maxDays) || 14;
+                setEditForm(prev => ({
+                  ...prev,
+                  onTimeKaedah: nextK,
+                  onTimeHariTambahan: Math.min(Number(prev.onTimeHariTambahan || 0), maxD),
+                }));
+              }}
                                 className="mt-1 block w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold"
                               >
                                 ${Object.keys(ON_TIME_METHODS).map(k => html`
@@ -1489,9 +1479,9 @@
                               <button
                                 type="button"
                                 onClick=${() => {
-                                  setEditingSession(null);
-                                  if (onSelectSessionSubTab) onSelectSessionSubTab('sessionBackup');
-                                }}
+                setEditingSession(null);
+                if (onSelectSessionSubTab) onSelectSessionSubTab('sessionBackup');
+              }}
                                 className="urusnizom-backup-manage-link px-2.5 py-1 rounded-lg text-[11px] font-extrabold shrink-0 transition-colors"
                               >
                                 Urus →
@@ -1529,11 +1519,11 @@
                   </div>
                 </div>
               `;
-              const RD = window.ReactDOM;
-              return (RD && typeof RD.createPortal === 'function' && document.body)
-                ? RD.createPortal(modalContent, document.body)
-                : modalContent;
-            })()}
+            const RD = window.ReactDOM;
+            return (RD && typeof RD.createPortal === 'function' && document.body)
+              ? RD.createPortal(modalContent, document.body)
+              : modalContent;
+          })()}
           </div>
         `;
       }
@@ -1857,8 +1847,8 @@
 
             <div className="space-y-3 pl-2">
               ${holidaySets.map((set, idx) => {
-                const isMultiDay = Boolean(set.startDate && set.endDate && set.endDate > set.startDate);
-                return html`
+          const isMultiDay = Boolean(set.startDate && set.endDate && set.endDate > set.startDate);
+          return html`
                 <div key=${set.id} className="urusnizom-holiday-row grid grid-cols-1 md:grid-cols-12 gap-4 items-end p-4 pl-6 bg-slate-50/80 rounded-xl border border-slate-200 relative group transition-all hover:shadow-sm hover:border-amber-300">
                   <div className="urusnizom-holiday-index absolute -left-3 top-1/2 -translate-y-1/2 bg-white border border-slate-300 text-xs font-bold text-slate-600 w-6 h-6 flex items-center justify-center rounded-full shadow-sm">
                     ${idx + 1}
@@ -1910,8 +1900,8 @@
                       min=${sessionStart || undefined}
                       max=${sessionEnd || undefined}
                       title=${isMultiDay
-                        ? 'Tarikh Ganti hanya dibenarkan untuk cuti 1 hari sahaja.'
-                        : `Pilih tarikh ganti persekolahan dalam julat sesi (${sessionWeekendsRaw ? 'hari ' + sessionWeekendsRaw : 'cuti mingguan'})`}
+              ? 'Tarikh Ganti hanya dibenarkan untuk cuti 1 hari sahaja.'
+              : `Pilih tarikh ganti persekolahan dalam julat sesi (${sessionWeekendsRaw ? 'hari ' + sessionWeekendsRaw : 'cuti mingguan'})`}
                       onChange=${(e) => handleChange(set.id, 'repDate', e.target.value)}
                       className="urusnizom-holiday-repdate-input w-full text-sm border border-emerald-300 bg-emerald-50/40 rounded-lg px-2.5 py-1.5 shadow-sm focus:border-emerald-500 focus:ring-emerald-500 disabled:opacity-50 disabled:cursor-not-allowed"
                     />
@@ -1928,7 +1918,8 @@
                     </button>
                   </div>
                 </div>
-              `; })}
+              `;
+        })}
             </div>
 
             <div className="mt-6 text-center">
@@ -2082,13 +2073,13 @@
                   <div>
                     <div className="text-xs font-bold text-slate-700">
                       Status Keaktifan: ${teacher.aktif
-                        ? html`<span className="text-emerald-700">Aktif</span>`
-                        : html`<span className="text-rose-700">Tidak Aktif ${teacher.tarikh_akhir_aktif ? `(Tamat: ${teacher.tarikh_akhir_aktif})` : ''}</span>`}
+            ? html`<span className="text-emerald-700">Aktif</span>`
+            : html`<span className="text-rose-700">Tidak Aktif ${teacher.tarikh_akhir_aktif ? `(Tamat: ${teacher.tarikh_akhir_aktif})` : ''}</span>`}
                     </div>
                     <p className="text-[11px] text-slate-500">
                       ${teacher.aktif
-                        ? 'Penyahaktifan menetapkan tarikh akhir jadual dan menyelaraskan semua rekod guru.'
-                        : 'Pengaktifan semula memadamkan tarikh akhir aktif dan memulihkan akses sesi aktif.'}
+            ? 'Penyahaktifan menetapkan tarikh akhir jadual dan menyelaraskan semua rekod guru.'
+            : 'Pengaktifan semula memadamkan tarikh akhir aktif dan memulihkan akses sesi aktif.'}
                     </p>
                   </div>
                   ${teacher.aktif ? html`
@@ -2302,7 +2293,7 @@
 
             if (isTimeoutErr) {
               if (onCompleted) {
-                Promise.resolve(onCompleted()).catch(() => {});
+                Promise.resolve(onCompleted()).catch(() => { });
               }
               if (isMountedRef.current) {
                 setSubmitting(false);
@@ -2398,7 +2389,7 @@
                             />
                             <span>Sesi ${s.sesi}</span>
                           </span>
-                          <span className="text-[11px] text-slate-500">Tamat jadual + Sync penuh (Jadual, RPH, PBD)</span>
+                          <span className="text-[11px] text-slate-500">Tamat jadual + segerak penuh (Jadual, RPH, PBD)</span>
                         </label>
                       `)}
                     </div>
@@ -2664,13 +2655,12 @@
                 ` : filteredCandidates.length === 0 ? html`
                   <div className="p-8 text-center text-xs text-slate-500">Tiada guru sepadan dengan carian anda.</div>
                 ` : filteredCandidates.map(t => {
-                  const checked = selectedEmails.includes(t.email);
-                  return html`
+          const checked = selectedEmails.includes(t.email);
+          return html`
                     <label
                       key=${t.email}
-                      className=${`flex items-center justify-between gap-3 p-3 rounded-xl border transition-colors cursor-pointer ${
-                        checked ? 'bg-emerald-50/70 border-emerald-300' : 'bg-white border-slate-200 hover:bg-slate-50'
-                      }`}
+                      className=${`flex items-center justify-between gap-3 p-3 rounded-xl border transition-colors cursor-pointer ${checked ? 'bg-emerald-50/70 border-emerald-300' : 'bg-white border-slate-200 hover:bg-slate-50'
+            }`}
                     >
                       <div className="flex items-center gap-3 min-w-0">
                         <input
@@ -2694,7 +2684,7 @@
                       </div>
                     </label>
                   `;
-                })}
+        })}
               </div>
 
               <div className="p-4 border-t border-slate-100 bg-slate-50 flex items-center justify-between gap-3">
@@ -3014,8 +3004,8 @@
                 <div className="p-10 text-center space-y-2">
                   <p className="text-sm font-semibold text-slate-600">
                     ${sessionTeachers.length === 0
-                      ? `Tiada guru didaftarkan dalam Sesi ${selectedAdminSesi} buat masa ini.`
-                      : 'Tiada guru sepadan dengan tapisan carian.'}
+              ? `Tiada guru didaftarkan dalam Sesi ${selectedAdminSesi} buat masa ini.`
+              : 'Tiada guru sepadan dengan tapisan carian.'}
                   </p>
                   ${sessionTeachers.length === 0 && !isArchived && html`
                     <button
@@ -3043,9 +3033,9 @@
                     </thead>
                     <tbody className="divide-y divide-slate-100 text-xs">
                       ${filtered.map((t, idx) => {
-                        const incomplete = isIncomplete(t);
-                        const tamatDate = t.tarikh_tamat_sesi || (!t.aktif ? t.tarikh_akhir_aktif : '');
-                        return html`
+                const incomplete = isIncomplete(t);
+                const tamatDate = t.tarikh_tamat_sesi || (!t.aktif ? t.tarikh_akhir_aktif : '');
+                return html`
                           <tr key=${t.email} className="hover:bg-slate-50/80 transition-colors">
                             <td className="p-3.5 text-center text-slate-400 font-semibold">${idx + 1}</td>
                             <td className="p-3.5">
@@ -3109,8 +3099,8 @@
                                     title="Jana Sheet & Folder Peribadi"
                                   >
                                     ${infraLoadingMap[t.email]
-                                      ? html`<div className="animate-spin h-3.5 w-3.5 border-2 border-blue-600 border-t-transparent rounded-full"></div>`
-                                      : html`<${Icons.FolderPlus} />`}
+                      ? html`<div className="animate-spin h-3.5 w-3.5 border-2 border-blue-600 border-t-transparent rounded-full"></div>`
+                      : html`<${Icons.FolderPlus} />`}
                                   </button>
                                 </div>
                               `}
@@ -3155,8 +3145,8 @@
                                   title="Segerakkan Jadual guru ke Sheet Sesi"
                                 >
                                   ${syncProgressMap[`jadual_${t.email}`]
-                                    ? html`<div className="animate-spin h-4 w-4 border-2 border-blue-600 border-t-transparent rounded-full"></div>`
-                                    : html`<${Icons.FileText} />`}
+                    ? html`<div className="animate-spin h-4 w-4 border-2 border-blue-600 border-t-transparent rounded-full"></div>`
+                    : html`<${Icons.FileText} />`}
                                 </button>
                                 <button
                                   type="button"
@@ -3166,8 +3156,8 @@
                                   title="Segerakkan RPH & PBD guru ke Sheet Sesi"
                                 >
                                   ${syncProgressMap[`rph_${t.email}`]
-                                    ? html`<div className="animate-spin h-4 w-4 border-2 border-purple-600 border-t-transparent rounded-full"></div>`
-                                    : html`<${Icons.Sync} />`}
+                    ? html`<div className="animate-spin h-4 w-4 border-2 border-purple-600 border-t-transparent rounded-full"></div>`
+                    : html`<${Icons.Sync} />`}
                                 </button>
                                 <button
                                   type="button"
@@ -3182,7 +3172,7 @@
                             </td>
                           </tr>
                         `;
-                      })}
+              })}
                     </tbody>
                   </table>
                 </div>
@@ -3548,18 +3538,17 @@
                           </td>
                           <td className="p-3.5">
                             ${(() => {
-                              const joinedList = getTeacherActiveSessionsList(t);
-                              return joinedList.length > 0 ? html`
+            const joinedList = getTeacherActiveSessionsList(t);
+            return joinedList.length > 0 ? html`
                                 <div className="flex flex-wrap gap-1">
                                   ${joinedList.map(as => html`
                                     <span
                                       key=${as.sesi}
                                       title=${as.tarikh_tamat_sesi ? `Tamat pada ${as.tarikh_tamat_sesi}` : (as.complete ? 'Sheet & Folder Lengkap' : 'Fail Belum Lengkap')}
-                                      className=${`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
-                                        as.tarikh_tamat_sesi
-                                          ? 'bg-amber-50 text-amber-800 border-amber-200'
-                                          : (as.complete ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-100 text-slate-600 border-slate-200')
-                                      }`}
+                                      className=${`px-2 py-0.5 rounded-full text-[10px] font-bold border ${as.tarikh_tamat_sesi
+                ? 'bg-amber-50 text-amber-800 border-amber-200'
+                : (as.complete ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-100 text-slate-600 border-slate-200')
+              }`}
                                     >
                                       ${as.sesi} ${as.tarikh_tamat_sesi ? '• Tamat' : (as.complete ? '✓' : '!')}
                                     </span>
@@ -3568,7 +3557,7 @@
                               ` : html`
                                 <span className="text-[11px] text-slate-400 italic">Belum sertai sesi</span>
                               `;
-                            })()}
+          })()}
                           </td>
                           <td className="p-3.5">
                             ${t.aktif ? html`
@@ -3602,9 +3591,9 @@
                             `}
                           </td>
                           ${roleColumns.map(col => {
-                            const origObj = originalRolesRef.current[t.email];
-                            const isDirtyCell = Boolean(changes[t.email] && origObj && Boolean(t[col.key]) !== Boolean(origObj[col.key]));
-                            return html`
+            const origObj = originalRolesRef.current[t.email];
+            const isDirtyCell = Boolean(changes[t.email] && origObj && Boolean(t[col.key]) !== Boolean(origObj[col.key]));
+            return html`
                               <td key=${col.key} className="p-3.5 text-center">
                                 <${StatusCheckbox}
                                   checked=${t[col.key]}
@@ -3614,7 +3603,7 @@
                                 />
                               </td>
                             `;
-                          })}
+          })}
                           <td className="p-3.5 text-right whitespace-nowrap">
                             <div className="urusnizom-row-actions inline-flex items-center gap-1.5">
                               <button
@@ -3626,8 +3615,8 @@
                                 <span>Sunting</span>
                               </button>
                               ${(() => {
-                                const isSolePengurus = Boolean(t.ia_pengurus_nizom) && pengurusCount <= 1;
-                                return html`
+            const isSolePengurus = Boolean(t.ia_pengurus_nizom) && pengurusCount <= 1;
+            return html`
                                   <button
                                     type="button"
                                     disabled=${isSolePengurus}
@@ -3638,7 +3627,7 @@
                                     <${Icons.Trash} />
                                   </button>
                                 `;
-                              })()}
+          })()}
                             </div>
                           </td>
                         </tr>
@@ -4034,10 +4023,10 @@
               </div>
 
               ${loading
-                ? html`<div className="p-10 text-center text-xs text-slate-500">Memuatkan senarai kelas sesi ${selectedAdminSesi}...</div>`
-                : filteredClasses.length === 0
-                  ? html`<div className="p-10 text-center text-xs text-slate-500">Tiada kelas ditemui bagi sesi ini.</div>`
-                  : html`
+            ? html`<div className="p-10 text-center text-xs text-slate-500">Memuatkan senarai kelas sesi ${selectedAdminSesi}...</div>`
+            : filteredClasses.length === 0
+              ? html`<div className="p-10 text-center text-xs text-slate-500">Tiada kelas ditemui bagi sesi ini.</div>`
+              : html`
                     <div className="overflow-x-auto">
                       <table className="w-full text-left border-collapse text-xs">
                         <thead>
@@ -4051,21 +4040,21 @@
                         </thead>
                         <tbody className="divide-y divide-slate-100">
                           ${filteredClasses.map((row, idx) => {
-                            const rowKey = row.id || row.nama_kelas || String(idx);
-                            const isEditing = editingId === rowKey;
-                            const sCount = getRowStudentCount(row);
-                            return html`
+                const rowKey = row.id || row.nama_kelas || String(idx);
+                const isEditing = editingId === rowKey;
+                const sCount = getRowStudentCount(row);
+                return html`
                               <tr key=${rowKey} className="hover:bg-slate-50/70 transition-colors">
                                 <td className="px-4 py-2.5 text-slate-500 font-semibold">${idx + 1}</td>
                                 <td className="px-4 py-2.5 font-extrabold text-slate-800">
                                   ${isEditing
-                                    ? html`<input type="text" disabled=${saving} value=${editNamaKelas} onInput=${e => dispatch({ type: 'SET_FIELD', field: 'editNamaKelas', value: e.target.value })} className="w-full max-w-[200px] px-2.5 py-1.5 text-xs font-bold uppercase rounded-lg border border-sky-400 bg-white text-slate-900" />`
-                                    : row.nama_kelas}
+                    ? html`<input type="text" disabled=${saving} value=${editNamaKelas} onInput=${e => dispatch({ type: 'SET_FIELD', field: 'editNamaKelas', value: e.target.value })} className="w-full max-w-[200px] px-2.5 py-1.5 text-xs font-bold uppercase rounded-lg border border-sky-400 bg-white text-slate-900" />`
+                    : row.nama_kelas}
                                 </td>
                                 <td className="px-4 py-2.5 text-slate-700">
                                   ${isEditing
-                                    ? html`<input type="text" list="urusnizom-guru-kelas-datalist" disabled=${saving} value=${editGuruKelas} onInput=${e => dispatch({ type: 'SET_FIELD', field: 'editGuruKelas', value: e.target.value })} onKeyDown=${e => { if (e.key === 'Delete') { e.preventDefault(); dispatch({ type: 'SET_FIELD', field: 'editGuruKelas', value: '' }); } }} placeholder="Pilih atau taip nama guru kelas..." className="w-full max-w-[300px] px-2.5 py-1.5 text-xs rounded-lg border border-sky-400 bg-white text-slate-900" />`
-                                    : (row.nama_guru_kelas || html`<span className="text-slate-400 italic">Belum ditetapkan</span>`)}
+                    ? html`<input type="text" list="urusnizom-guru-kelas-datalist" disabled=${saving} value=${editGuruKelas} onInput=${e => dispatch({ type: 'SET_FIELD', field: 'editGuruKelas', value: e.target.value })} onKeyDown=${e => { if (e.key === 'Delete') { e.preventDefault(); dispatch({ type: 'SET_FIELD', field: 'editGuruKelas', value: '' }); } }} placeholder="Pilih atau taip nama guru kelas..." className="w-full max-w-[300px] px-2.5 py-1.5 text-xs rounded-lg border border-sky-400 bg-white text-slate-900" />`
+                    : (row.nama_guru_kelas || html`<span className="text-slate-400 italic">Belum ditetapkan</span>`)}
                                 </td>
                                 <td className="px-4 py-2.5 text-center">
                                   <span className=${`px-2 py-0.5 rounded-full text-[11px] font-bold border ${sCount > 0 ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-100 text-slate-500 border-slate-200'}`}>
@@ -4093,7 +4082,7 @@
                                 </td>
                               </tr>
                             `;
-                          })}
+              })}
                         </tbody>
                       </table>
                     </div>
@@ -4174,13 +4163,12 @@
               type="button"
               disabled=${disabled}
               onClick=${() => !disabled && setIsOpen(v => !v)}
-              className=${`waktu-pdp-trigger ${hasError ? 'is-error' : (formatted ? 'is-filled' : 'is-empty')} w-full h-9 px-2.5 rounded-xl border text-xs font-bold flex items-center justify-between gap-2 transition-all ${
-                hasError
-                  ? 'border-rose-400 bg-rose-50/70 text-rose-800 ring-1 ring-rose-300'
-                  : (formatted
-                      ? 'border-indigo-200 bg-white text-slate-800 hover:border-indigo-400 shadow-xs'
-                      : 'border-slate-200 bg-slate-50/80 text-slate-400 hover:border-slate-300 hover:bg-white')
-              } ${disabled ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'}`}
+              className=${`waktu-pdp-trigger ${hasError ? 'is-error' : (formatted ? 'is-filled' : 'is-empty')} w-full h-9 px-2.5 rounded-xl border text-xs font-bold flex items-center justify-between gap-2 transition-all ${hasError
+            ? 'border-rose-400 bg-rose-50/70 text-rose-800 ring-1 ring-rose-300'
+            : (formatted
+              ? 'border-indigo-200 bg-white text-slate-800 hover:border-indigo-400 shadow-xs'
+              : 'border-slate-200 bg-slate-50/80 text-slate-400 hover:border-slate-300 hover:bg-white')
+          } ${disabled ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'}`}
             >
               <span className="inline-flex items-center gap-1.5 truncate">
                 <span className=${formatted ? 'text-indigo-600' : 'text-slate-400'}><${Icons.Clock} /></span>
@@ -4208,25 +4196,24 @@
                   <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">1. Pilih Jam</div>
                   <div className="grid grid-cols-5 gap-1">
                     ${WAKTU_PICKER_HOURS.map(hr => {
-                      const isSel = currentMin !== null && selectedH24 === hr.h24;
-                      const isPM = hr.h24 >= 12;
-                      return html`
+            const isSel = currentMin !== null && selectedH24 === hr.h24;
+            const isPM = hr.h24 >= 12;
+            return html`
                         <button
                           key=${hr.h24}
                           type="button"
                           onClick=${() => applyHour(hr.h24)}
-                          className=${`waktu-pick-btn ${isSel ? 'is-selected' : ''} ${isPM ? 'is-pm' : 'is-am'} py-1.5 px-1 rounded-lg text-[11px] font-bold border transition-all ${
-                            isSel
-                              ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
-                              : (isPM
-                                  ? 'bg-amber-50/60 hover:bg-indigo-50 text-slate-700 border-slate-200 hover:border-indigo-300'
-                                  : 'bg-slate-50 hover:bg-indigo-50 text-slate-700 border-slate-200 hover:border-indigo-300')
-                          }`}
+                          className=${`waktu-pick-btn ${isSel ? 'is-selected' : ''} ${isPM ? 'is-pm' : 'is-am'} py-1.5 px-1 rounded-lg text-[11px] font-bold border transition-all ${isSel
+                ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
+                : (isPM
+                  ? 'bg-amber-50/60 hover:bg-indigo-50 text-slate-700 border-slate-200 hover:border-indigo-300'
+                  : 'bg-slate-50 hover:bg-indigo-50 text-slate-700 border-slate-200 hover:border-indigo-300')
+              }`}
                         >
                           ${hr.label}
                         </button>
                       `;
-                    })}
+          })}
                   </div>
                 </div>
 
@@ -4240,48 +4227,46 @@
                   ${!fineMode ? html`
                     <div className="grid grid-cols-6 gap-1">
                       ${WAKTU_FIVE_MINS.map(m => {
-                        const minStr = (m < 10 ? '0' : '') + m;
-                        const isSel = currentMin !== null && selectedM === m;
-                        const disabledMin = selectedH24 === 19 && m > 0;
-                        return html`
+            const minStr = (m < 10 ? '0' : '') + m;
+            const isSel = currentMin !== null && selectedM === m;
+            const disabledMin = selectedH24 === 19 && m > 0;
+            return html`
                           <button
                             key=${m}
                             type="button"
                             disabled=${disabledMin}
                             onClick=${() => applyMinute(m)}
-                            className=${`waktu-pick-btn ${isSel ? 'is-selected' : ''} py-1.5 rounded-lg text-[11px] font-bold border transition-all ${
-                              isSel
-                                ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
-                                : 'bg-white hover:bg-indigo-50 text-slate-700 border-slate-200 hover:border-indigo-300'
-                            } ${disabledMin ? 'opacity-35 cursor-not-allowed' : ''}`}
+                            className=${`waktu-pick-btn ${isSel ? 'is-selected' : ''} py-1.5 rounded-lg text-[11px] font-bold border transition-all ${isSel
+                ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
+                : 'bg-white hover:bg-indigo-50 text-slate-700 border-slate-200 hover:border-indigo-300'
+              } ${disabledMin ? 'opacity-35 cursor-not-allowed' : ''}`}
                           >
                             :${minStr}
                           </button>
                         `;
-                      })}
+          })}
                     </div>
                   ` : html`
                     <div className="grid grid-cols-10 gap-1 max-h-40 overflow-y-auto p-0.5">
                       ${WAKTU_ALL_MINS.map(m => {
-                        const minStr = (m < 10 ? '0' : '') + m;
-                        const isSel = currentMin !== null && selectedM === m;
-                        const disabledMin = selectedH24 === 19 && m > 0;
-                        return html`
+            const minStr = (m < 10 ? '0' : '') + m;
+            const isSel = currentMin !== null && selectedM === m;
+            const disabledMin = selectedH24 === 19 && m > 0;
+            return html`
                           <button
                             key=${m}
                             type="button"
                             disabled=${disabledMin}
                             onClick=${() => applyMinute(m)}
-                            className=${`waktu-pick-btn ${isSel ? 'is-selected' : ''} py-1 rounded text-[10px] font-bold border transition-all ${
-                              isSel
-                                ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
-                                : 'bg-white hover:bg-indigo-50 text-slate-700 border-slate-200'
-                            } ${disabledMin ? 'opacity-35 cursor-not-allowed' : ''}`}
+                            className=${`waktu-pick-btn ${isSel ? 'is-selected' : ''} py-1 rounded text-[10px] font-bold border transition-all ${isSel
+                ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
+                : 'bg-white hover:bg-indigo-50 text-slate-700 border-slate-200'
+              } ${disabledMin ? 'opacity-35 cursor-not-allowed' : ''}`}
                           >
                             ${minStr}
                           </button>
                         `;
-                      })}
+          })}
                     </div>
                   `}
                 </div>
@@ -4337,13 +4322,12 @@
               type="button"
               disabled=${disabled}
               onClick=${() => !disabled && setIsOpen(v => !v)}
-              className=${`waktu-pdp-trigger ${hasError ? 'is-error' : (numVal ? 'is-filled' : 'is-empty')} w-full h-9 px-2.5 rounded-xl border text-xs font-bold flex items-center justify-between gap-2 transition-all ${
-                hasError
-                  ? 'border-rose-400 bg-rose-50/70 text-rose-800 ring-1 ring-rose-300'
-                  : (numVal
-                      ? 'border-indigo-200 bg-white text-slate-800 hover:border-indigo-400 shadow-xs'
-                      : 'border-slate-200 bg-slate-50/80 text-slate-400 hover:border-slate-300 hover:bg-white')
-              } ${disabled ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'}`}
+              className=${`waktu-pdp-trigger ${hasError ? 'is-error' : (numVal ? 'is-filled' : 'is-empty')} w-full h-9 px-2.5 rounded-xl border text-xs font-bold flex items-center justify-between gap-2 transition-all ${hasError
+            ? 'border-rose-400 bg-rose-50/70 text-rose-800 ring-1 ring-rose-300'
+            : (numVal
+              ? 'border-indigo-200 bg-white text-slate-800 hover:border-indigo-400 shadow-xs'
+              : 'border-slate-200 bg-slate-50/80 text-slate-400 hover:border-slate-300 hover:bg-white')
+          } ${disabled ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'}`}
             >
               <span className="truncate">${numVal ? `${numVal} minit` : 'Tempoh'}</span>
               <span className="text-slate-400 shrink-0"><${Icons.ChevronDown} /></span>
@@ -4356,22 +4340,21 @@
                 </div>
                 <div className="grid grid-cols-3 gap-1.5">
                   ${durations.map(dur => {
-                    const isSel = numVal === dur;
-                    return html`
+            const isSel = numVal === dur;
+            return html`
                       <button
                         key=${dur}
                         type="button"
                         onClick=${() => { onChange(dur); setIsOpen(false); }}
-                        className=${`waktu-pick-btn ${isSel ? 'is-selected' : ''} py-2 px-1 rounded-xl text-xs font-extrabold border transition-all active:scale-95 ${
-                          isSel
-                            ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
-                            : 'bg-slate-50 hover:bg-indigo-50 text-slate-700 border-slate-200 hover:border-indigo-300'
-                        }`}
+                        className=${`waktu-pick-btn ${isSel ? 'is-selected' : ''} py-2 px-1 rounded-xl text-xs font-extrabold border transition-all active:scale-95 ${isSel
+                ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
+                : 'bg-slate-50 hover:bg-indigo-50 text-slate-700 border-slate-200 hover:border-indigo-300'
+              }`}
                       >
                         ${dur}m
                       </button>
                     `;
-                  })}
+          })}
                 </div>
                 ${numVal !== null && html`
                   <div className="mt-2 pt-1.5 border-t border-slate-100 flex justify-end">
@@ -4781,10 +4764,10 @@
                             key=${src.sesi}
                             type="button"
                             onClick=${() => {
-                              setShowImportMenu(false);
-                              dispatch({ type: 'IMPORT_SETS', payload: src.sets });
-                              Toast.fire({ icon: 'success', title: `${src.sets.length} set diimport dari Sesi ${src.sesi}. Klik Simpan Tetapan.` });
-                            }}
+            setShowImportMenu(false);
+            dispatch({ type: 'IMPORT_SETS', payload: src.sets });
+            Toast.fire({ icon: 'success', title: `${src.sets.length} set diimport dari Sesi ${src.sesi}. Klik Simpan Tetapan.` });
+          }}
                             className="waktu-pdp-import-item w-full px-3.5 py-2 text-left text-xs font-semibold text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 flex items-center justify-between"
                           >
                             <span>Sesi ${src.sesi}</span>
@@ -4800,11 +4783,10 @@
                   type="button"
                   disabled=${isArchived || loading || saving || !isDirty || !allSetsValid}
                   onClick=${handleSaveAll}
-                  className=${`waktu-pdp-save-btn px-4 py-2 rounded-xl text-xs font-extrabold flex items-center gap-1.5 shadow-sm transition-all ${
-                    !isArchived && isDirty && allSetsValid && !saving
-                      ? 'is-ready bg-indigo-600 hover:bg-indigo-700 text-white active:scale-95'
-                      : 'is-disabled bg-slate-200 text-slate-400 cursor-not-allowed'
-                  }`}
+                  className=${`waktu-pdp-save-btn px-4 py-2 rounded-xl text-xs font-extrabold flex items-center gap-1.5 shadow-sm transition-all ${!isArchived && isDirty && allSetsValid && !saving
+            ? 'is-ready bg-indigo-600 hover:bg-indigo-700 text-white active:scale-95'
+            : 'is-disabled bg-slate-200 text-slate-400 cursor-not-allowed'
+          }`}
                 >
                   <${Icons.Save} />
                   <span>${saving ? 'Menyimpan...' : 'Simpan Tetapan'}</span>
@@ -4842,19 +4824,18 @@
               <!-- Senarai Tab Set Waktu PdP -->
               <div className="flex flex-wrap items-center gap-2">
                 ${sets.map((s, idx) => {
-                  const isSel = idx === activeIdx;
-                  const v = setsValidation[idx];
-                  const hasErr = v && !v.setValid;
-                  return html`
+            const isSel = idx === activeIdx;
+            const v = setsValidation[idx];
+            const hasErr = v && !v.setValid;
+            return html`
                     <button
                       key=${s.clientKey}
                       type="button"
                       onClick=${() => dispatch({ type: 'SELECT_SET', payload: idx })}
-                      className=${`waktu-pdp-set-pill ${isSel ? 'is-active' : ''} px-3.5 py-2 rounded-xl border text-left transition-all flex items-center gap-2.5 ${
-                        isSel
-                          ? 'bg-indigo-600 text-white border-indigo-600 shadow-md'
-                          : 'bg-slate-50 hover:bg-indigo-50/70 text-slate-700 border-slate-200 hover:border-indigo-300'
-                      }`}
+                      className=${`waktu-pdp-set-pill ${isSel ? 'is-active' : ''} px-3.5 py-2 rounded-xl border text-left transition-all flex items-center gap-2.5 ${isSel
+                ? 'bg-indigo-600 text-white border-indigo-600 shadow-md'
+                : 'bg-slate-50 hover:bg-indigo-50/70 text-slate-700 border-slate-200 hover:border-indigo-300'
+              }`}
                     >
                       <div className="min-w-0">
                         <div className="text-xs font-extrabold truncate max-w-[180px] flex items-center gap-1.5">
@@ -4867,7 +4848,7 @@
                       </div>
                     </button>
                   `;
-                })}
+          })}
               </div>
 
               ${activeSet && html`
@@ -4883,9 +4864,8 @@
                         value=${activeSet.nama}
                         onInput=${e => dispatch({ type: 'UPDATE_SET_NAME', payload: { index: activeIdx, nama: e.target.value } })}
                         placeholder="Contoh: Waktu Biasa (Ahad – Rabu)"
-                        className=${`waktu-pdp-name-input mt-1 block w-full rounded-xl border px-3.5 py-2 text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 ${
-                          !String(activeSet.nama || '').trim() ? 'is-error border-rose-400 bg-rose-50/50' : 'border-slate-300 bg-white'
-                        }`}
+                        className=${`waktu-pdp-name-input mt-1 block w-full rounded-xl border px-3.5 py-2 text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 ${!String(activeSet.nama || '').trim() ? 'is-error border-rose-400 bg-rose-50/50' : 'border-slate-300 bg-white'
+              }`}
                       />
                     </label>
 
@@ -4951,36 +4931,34 @@
                     </div>
 
                     ${Array.from({ length: 20 }, (_, i) => i + 1).map(slotNum => {
-                      const slotCfg = (activeSet.slot && activeSet.slot[String(slotNum)]) || {};
-                      const hasAnyValue = Boolean(slotCfg.mula || slotCfg.tempoh);
-                      const startMin = wp ? wp.parseTimeToMinutes(slotCfg.mula) : null;
-                      const tempohNum = slotCfg.tempoh ? Number(slotCfg.tempoh) : null;
-                      const endMin = startMin !== null && tempohNum ? startMin + tempohNum : null;
-                      const endFmt = endMin !== null && wp ? wp.formatMinutes12h(endMin) : null;
+                const slotCfg = (activeSet.slot && activeSet.slot[String(slotNum)]) || {};
+                const hasAnyValue = Boolean(slotCfg.mula || slotCfg.tempoh);
+                const startMin = wp ? wp.parseTimeToMinutes(slotCfg.mula) : null;
+                const tempohNum = slotCfg.tempoh ? Number(slotCfg.tempoh) : null;
+                const endMin = startMin !== null && tempohNum ? startMin + tempohNum : null;
+                const endFmt = endMin !== null && wp ? wp.formatMinutes12h(endMin) : null;
 
-                      const isOverlap = activeValidation && activeValidation.overlappingSlotNums.includes(slotNum);
-                      const isInvalid = activeValidation && activeValidation.invalidSlotNums.includes(slotNum);
-                      const hasRowError = isOverlap || isInvalid;
-                      const gapAfter = gapsAfterMap[String(slotNum)] || null;
-                      const canAutoContinue = !isArchived && slotNum < 20 && startMin !== null && tempohNum && !hasRowError;
-                      const exceedsMaxStart = endMin !== null && wp && endMin > wp.WAKTU_PDP_MAX_START;
+                const isOverlap = activeValidation && activeValidation.overlappingSlotNums.includes(slotNum);
+                const isInvalid = activeValidation && activeValidation.invalidSlotNums.includes(slotNum);
+                const hasRowError = isOverlap || isInvalid;
+                const gapAfter = gapsAfterMap[String(slotNum)] || null;
+                const canAutoContinue = !isArchived && slotNum < 20 && startMin !== null && tempohNum && !hasRowError;
+                const exceedsMaxStart = endMin !== null && wp && endMin > wp.WAKTU_PDP_MAX_START;
 
-                      return html`
+                return html`
                         <${React.Fragment} key=${slotNum}>
-                          <div className=${`waktu-pdp-slot-row ${hasRowError ? 'is-error' : (hasAnyValue ? 'is-filled' : 'is-empty')} grid grid-cols-1 md:grid-cols-[76px_1fr_170px_140px_135px] items-center gap-2.5 md:gap-3 px-3 py-2.5 rounded-xl border transition-all ${
-                            hasRowError
-                              ? 'border-rose-400 bg-rose-50/70 shadow-xs'
-                              : (hasAnyValue
-                                  ? 'border-slate-200 bg-white shadow-2xs'
-                                  : 'border-dashed border-slate-200/80 bg-slate-50/50 hover:bg-white')
-                          }`}>
+                          <div className=${`waktu-pdp-slot-row ${hasRowError ? 'is-error' : (hasAnyValue ? 'is-filled' : 'is-empty')} grid grid-cols-1 md:grid-cols-[76px_1fr_170px_140px_135px] items-center gap-2.5 md:gap-3 px-3 py-2.5 rounded-xl border transition-all ${hasRowError
+                    ? 'border-rose-400 bg-rose-50/70 shadow-xs'
+                    : (hasAnyValue
+                      ? 'border-slate-200 bg-white shadow-2xs'
+                      : 'border-dashed border-slate-200/80 bg-slate-50/50 hover:bg-white')
+                  }`}>
                             <!-- Lencana Slot -->
                             <div className="flex items-center justify-between md:justify-start gap-2">
-                              <span className=${`waktu-pdp-slot-badge ${hasRowError ? 'is-error' : (hasAnyValue ? 'is-filled' : 'is-empty')} inline-flex items-center justify-center px-2.5 py-1 rounded-lg text-xs font-black tracking-wide ${
-                                hasRowError
-                                  ? 'bg-rose-600 text-white'
-                                  : (hasAnyValue ? 'bg-indigo-600 text-white shadow-2xs' : 'bg-slate-200/80 text-slate-600')
-                              }`}>
+                              <span className=${`waktu-pdp-slot-badge ${hasRowError ? 'is-error' : (hasAnyValue ? 'is-filled' : 'is-empty')} inline-flex items-center justify-center px-2.5 py-1 rounded-lg text-xs font-black tracking-wide ${hasRowError
+                    ? 'bg-rose-600 text-white'
+                    : (hasAnyValue ? 'bg-indigo-600 text-white shadow-2xs' : 'bg-slate-200/80 text-slate-600')
+                  }`}>
                                 Masa ${slotNum}
                               </span>
                               ${endFmt && html`
@@ -4997,9 +4975,9 @@
                                 disabled=${isArchived}
                                 hasError=${hasRowError}
                                 onChange=${(nextMula) => dispatch({
-                                  type: 'UPDATE_SLOT',
-                                  payload: { setIndex: activeIdx, slotNum, patch: { mula: nextMula } },
-                                })}
+                    type: 'UPDATE_SLOT',
+                    payload: { setIndex: activeIdx, slotNum, patch: { mula: nextMula } },
+                  })}
                               />
                             </div>
 
@@ -5010,20 +4988,19 @@
                                 disabled=${isArchived}
                                 hasError=${hasRowError}
                                 onChange=${(nextTempoh) => dispatch({
-                                  type: 'UPDATE_SLOT',
-                                  payload: { setIndex: activeIdx, slotNum, patch: { tempoh: nextTempoh } },
-                                })}
+                    type: 'UPDATE_SLOT',
+                    payload: { setIndex: activeIdx, slotNum, patch: { tempoh: nextTempoh } },
+                  })}
                               />
                             </div>
 
                             <!-- Waktu Tamat (Desktop) -->
                             <div className="hidden md:flex items-center">
                               ${endFmt ? html`
-                                <span className=${`waktu-pdp-end-badge ${hasRowError ? 'is-error' : 'is-ok'} inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold border ${
-                                  hasRowError
-                                    ? 'bg-rose-100 text-rose-800 border-rose-300'
-                                    : 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                                }`}>
+                                <span className=${`waktu-pdp-end-badge ${hasRowError ? 'is-error' : 'is-ok'} inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold border ${hasRowError
+                      ? 'bg-rose-100 text-rose-800 border-rose-300'
+                      : 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                    }`}>
                                   <span>→</span>
                                   <span>${endFmt.full}</span>
                                 </span>
@@ -5071,7 +5048,7 @@
                           `}
                         </${React.Fragment}>
                       `;
-                    })}
+              })}
                   </div>
                 </div>
               `}
@@ -5275,18 +5252,17 @@
                     <span className="text-emerald-600"><${Icons.Calendar} /></span>
                     <span>Penyegerakan Berkala Google Calendar PdP Guru</span>
                     ${calStatus && !calStatus.error && html`
-                      <span className=${`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
-                        calStatus.aktif
-                          ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
-                          : calStatus.separaAktif
-                            ? 'bg-amber-100 text-amber-800 border border-amber-200'
-                            : 'bg-slate-100 text-slate-600 border border-slate-200'
-                      }`}>
+                      <span className=${`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${calStatus.aktif
+              ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+              : calStatus.separaAktif
+                ? 'bg-amber-100 text-amber-800 border border-amber-200'
+                : 'bg-slate-100 text-slate-600 border border-slate-200'
+            }`}>
                         ${calStatus.aktif
-                          ? 'Trigger Aktif'
-                          : calStatus.separaAktif
-                            ? `Separa Aktif (Mingguan:${calStatus.liveWeeklyCount || 0} Harian:${calStatus.liveDailyCount || 0})`
-                            : 'Trigger Tidak Aktif'}
+              ? 'Trigger Aktif'
+              : calStatus.separaAktif
+                ? `Separa Aktif (Mingguan:${calStatus.liveWeeklyCount || 0} Harian:${calStatus.liveDailyCount || 0})`
+                : 'Trigger Tidak Aktif'}
                       </span>
                     `}
                   </h4>
@@ -5330,11 +5306,11 @@
                     <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Segerak Terakhir</div>
                     <div className="text-xs font-bold text-slate-800 mt-0.5">
                       ${calStatus.terakhir && calStatus.terakhir.masa
-                        ? new Date(calStatus.terakhir.masa).toLocaleString('ms-MY')
-                        : 'Belum dijalankan'}
+              ? new Date(calStatus.terakhir.masa).toLocaleString('ms-MY')
+              : 'Belum dijalankan'}
                       ${calStatus.terakhir && calStatus.terakhir.guru_diproses !== undefined
-                        ? ` (${calStatus.terakhir.guru_diproses} guru)`
-                        : ''}
+              ? ` (${calStatus.terakhir.guru_diproses} guru)`
+              : ''}
                     </div>
                   </div>
                 </div>
@@ -5345,21 +5321,20 @@
                   type="button"
                   onClick=${() => handleToggleCalTriggers(!(calStatus && calStatus.aktif))}
                   disabled=${!!calBusyAction || !selectedAdminSesi}
-                  className=${`px-4 py-3 rounded-xl text-xs sm:text-sm font-bold border transition-colors disabled:opacity-60 flex items-center justify-center gap-2 ${
-                    calStatus && calStatus.aktif
-                      ? 'border-amber-300 text-amber-800 bg-amber-50 hover:bg-amber-100'
-                      : 'border-emerald-300 text-emerald-800 bg-emerald-50 hover:bg-emerald-100'
-                  }`}
+                  className=${`px-4 py-3 rounded-xl text-xs sm:text-sm font-bold border transition-colors disabled:opacity-60 flex items-center justify-center gap-2 ${calStatus && calStatus.aktif
+            ? 'border-amber-300 text-amber-800 bg-amber-50 hover:bg-amber-100'
+            : 'border-emerald-300 text-emerald-800 bg-emerald-50 hover:bg-emerald-100'
+          }`}
                 >
                   <${Icons.Clock} />
                   <span>
                     ${calBusyAction === 'toggle'
-                      ? 'Mengemas kini Trigger...'
-                      : (calStatus && calStatus.aktif
-                        ? 'Nyahaktifkan Trigger Kalendar'
-                        : (calStatus && calStatus.separaAktif
-                          ? 'Baiki & Aktifkan Trigger Mingguan & Harian'
-                          : 'Aktifkan Trigger Mingguan & Harian'))}
+            ? 'Mengemas kini Trigger...'
+            : (calStatus && calStatus.aktif
+              ? 'Nyahaktifkan Trigger Kalendar'
+              : (calStatus && calStatus.separaAktif
+                ? 'Baiki & Aktifkan Trigger Mingguan & Harian'
+                : 'Aktifkan Trigger Mingguan & Harian'))}
                   </span>
                 </button>
                 <button
@@ -5432,7 +5407,7 @@
                 }
               }
             }
-          } catch (e) {}
+          } catch (e) { }
         };
 
         const loadSettings = useCallback((isRefresh = false) => {
@@ -5457,7 +5432,7 @@
                 setLogoPreviewUrl(schoolData.logo_data_url);
                 if (schoolData.id_logo_sekolah) {
                   cleanupOldLogoStorage(schoolData.id_logo_sekolah);
-                  try { localStorage.setItem('nRPH_logo_sekolah_' + schoolData.id_logo_sekolah, schoolData.logo_data_url); } catch (e) {}
+                  try { localStorage.setItem('nRPH_logo_sekolah_' + schoolData.id_logo_sekolah, schoolData.logo_data_url); } catch (e) { }
                 }
               } else if (schoolData.id_logo_sekolah) {
                 cleanupOldLogoStorage(schoolData.id_logo_sekolah);
@@ -5472,10 +5447,10 @@
                         try {
                           cleanupOldLogoStorage(schoolData.id_logo_sekolah);
                           localStorage.setItem('nRPH_logo_sekolah_' + schoolData.id_logo_sekolah, logoRes.data.dataUrl);
-                        } catch (e) {}
+                        } catch (e) { }
                       }
                     })
-                    .catch(() => {});
+                    .catch(() => { });
                 }
               }
               if (schoolData.nama_sekolah && onNameChangeRef.current) onNameChangeRef.current(schoolData.nama_sekolah);
@@ -5535,7 +5510,7 @@
               background: true, zoomable: true, zoomOnTouch: true, zoomOnWheel: true,
               template: '<cropper-canvas background scale-step="0.1"><cropper-image initial-center-size="contain" rotatable scalable translatable></cropper-image><cropper-shade hidden></cropper-shade><cropper-handle action="select" plain></cropper-handle><cropper-selection initial-coverage="0.8" movable resizable><cropper-grid role="grid" bordered covered></cropper-grid><cropper-crosshair centered></cropper-crosshair><cropper-handle action="move" theme-color="rgba(255, 255, 255, 0.35)"></cropper-handle><cropper-handle action="n-resize"></cropper-handle><cropper-handle action="e-resize"></cropper-handle><cropper-handle action="s-resize"></cropper-handle><cropper-handle action="w-resize"></cropper-handle><cropper-handle action="ne-resize"></cropper-handle><cropper-handle action="nw-resize"></cropper-handle><cropper-handle action="se-resize"></cropper-handle><cropper-handle action="sw-resize"></cropper-handle></cropper-selection></cropper-canvas>',
             });
-          } catch (err) {}
+          } catch (err) { }
           return () => {
             if (cropperInstanceRef.current && typeof cropperInstanceRef.current.destroy === 'function') {
               cropperInstanceRef.current.destroy();
@@ -5595,7 +5570,7 @@
                 }));
                 if (logoInputRef.current) logoInputRef.current.value = newFileId;
                 cleanupOldLogoStorage(newFileId);
-                try { localStorage.setItem('nRPH_logo_sekolah_' + newFileId, fullDataUrl); } catch (e) {}
+                try { localStorage.setItem('nRPH_logo_sekolah_' + newFileId, fullDataUrl); } catch (e) { }
                 Toast.fire({ icon: 'success', title: 'Logo sekolah berjaya dikemaskini.' });
               }
             } catch (err) {
@@ -5801,10 +5776,10 @@
                       <button
                         type="button"
                         onClick=${() => {
-                          const target = String(urlPerakamSuara || '').trim();
-                          if (!target) return;
-                          window.open(target, '_blank', 'noopener,noreferrer');
-                        }}
+            const target = String(urlPerakamSuara || '').trim();
+            if (!target) return;
+            window.open(target, '_blank', 'noopener,noreferrer');
+          }}
                         disabled=${!urlPerakamSuara}
                         title="Uji Buka Pautan Perakam Suara"
                         className="h-9 w-9 rounded-lg border border-slate-300 bg-white text-slate-500 hover:text-indigo-600 flex items-center justify-center flex-shrink-0 disabled:opacity-40"
@@ -5826,13 +5801,13 @@
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   ${[
-                    { name: 'id_logo_sekolah', label: 'ID Fail Logo Sekolah', type: 'image', btnTitle: 'Buka Fail Logo', withRef: true },
-                    { name: 'id_gdoc_templat_rph', label: 'ID Google Doc Templat Gabungan RPH', type: 'doc', btnTitle: 'Buka Templat Google Doc' },
-                    { name: 'id_folder_perkara_rph', label: 'ID Folder Sumber Perkara RPH', type: 'folder', btnTitle: 'Buka Folder Sumber RPH' },
-                    { name: 'id_folder_foto_guru', label: 'ID Folder Foto Profil Guru', type: 'folder', btnTitle: 'Buka Folder Foto Guru' },
-                  ].map(field => {
-                    const isUnlocked = Boolean(unlockedSourceInputs[field.name]);
-                    return html`
+            { name: 'id_logo_sekolah', label: 'ID Fail Logo Sekolah', type: 'image', btnTitle: 'Buka Fail Logo', withRef: true },
+            { name: 'id_gdoc_templat_rph', label: 'ID Google Doc Templat Gabungan RPH', type: 'doc', btnTitle: 'Buka Templat Google Doc' },
+            { name: 'id_folder_perkara_rph', label: 'ID Folder Sumber Perkara RPH', type: 'folder', btnTitle: 'Buka Folder Sumber RPH' },
+            { name: 'id_folder_foto_guru', label: 'ID Folder Foto Profil Guru', type: 'folder', btnTitle: 'Buka Folder Foto Guru' },
+          ].map(field => {
+            const isUnlocked = Boolean(unlockedSourceInputs[field.name]);
+            return html`
                       <label key=${field.name} className="block">
                         <span className="text-xs font-medium text-slate-500 flex items-center gap-1.5">
                           <span>${field.label}</span>
@@ -5845,44 +5820,43 @@
                             value=${settings[field.name] || ''}
                             readOnly=${!isUnlocked}
                             onDoubleClick=${e => {
-                              setUnlockedSourceInputs(prev => ({ ...prev, [field.name]: true }));
-                              const targetEl = e.currentTarget;
-                              setTimeout(() => {
-                                if (targetEl) {
-                                  targetEl.focus();
-                                  targetEl.select();
-                                }
-                              }, 0);
-                            }}
+                setUnlockedSourceInputs(prev => ({ ...prev, [field.name]: true }));
+                const targetEl = e.currentTarget;
+                setTimeout(() => {
+                  if (targetEl) {
+                    targetEl.focus();
+                    targetEl.select();
+                  }
+                }, 0);
+              }}
                             onBlur=${() => setUnlockedSourceInputs(prev => ({ ...prev, [field.name]: false }))}
                             onInput=${e => {
-                              if (!isUnlocked) return;
-                              const val = e.target.value;
-                              setSettings(prev => ({ ...prev, [field.name]: val }));
-                            }}
+                if (!isUnlocked) return;
+                const val = e.target.value;
+                setSettings(prev => ({ ...prev, [field.name]: val }));
+              }}
                             title=${isUnlocked ? 'Mod suntingan aktif (klik di luar untuk kembali baca sahaja)' : 'Baca sahaja — dwiklik untuk ubah suai ID sumber'}
-                            className=${`urusnizom-readonly-input block w-full rounded-lg border px-3 py-2 font-mono text-xs ${
-                              isUnlocked
-                                ? 'is-unlocked bg-white border-indigo-500 ring-2 ring-indigo-200 text-slate-900 cursor-text'
-                                : 'is-locked bg-slate-100/80 border-slate-300 text-slate-600 cursor-default select-all'
-                            }`}
+                            className=${`urusnizom-readonly-input block w-full rounded-lg border px-3 py-2 font-mono text-xs ${isUnlocked
+                ? 'is-unlocked bg-white border-indigo-500 ring-2 ring-indigo-200 text-slate-900 cursor-text'
+                : 'is-locked bg-slate-100/80 border-slate-300 text-slate-600 cursor-default select-all'
+              }`}
                           />
                           <button type="button" onClick=${e => openByInputName(e, field.name, field.type)} title=${field.btnTitle} className="h-9 w-9 rounded-lg border border-slate-300 text-slate-500 hover:text-indigo-600 flex items-center justify-center flex-shrink-0"><${Icons.OpenLink} /></button>
                         </div>
                       </label>
                     `;
-                  })}
+          })}
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mt-4 p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs">
                   ${[
-                    { key: 'sheet_sistem_url', label: 'Pautan Sheet Sistem', value: settings.sheet_sistem_url || '' },
-                    { key: 'webapp_url', label: 'Pautan Aplikasi Utama (Web App)', value: settings.webapp_url || '' },
-                    { key: 'owner_relay_url', label: 'Pautan Pelayan Pemilik (Owner Relay)', value: settings.owner_relay_url || '' },
-                  ].map(linkItem => {
-                    const isCopied = copiedLinkKey === linkItem.key;
-                    const displayVal = linkItem.value || '-';
-                    return html`
+            { key: 'sheet_sistem_url', label: 'Pautan Sheet Sistem', value: settings.sheet_sistem_url || '' },
+            { key: 'webapp_url', label: 'Pautan Aplikasi Utama (Web App)', value: settings.webapp_url || '' },
+            { key: 'owner_relay_url', label: 'Pautan Pelayan Pemilik (Owner Relay)', value: settings.owner_relay_url || '' },
+          ].map(linkItem => {
+            const isCopied = copiedLinkKey === linkItem.key;
+            const displayVal = linkItem.value || '-';
+            return html`
                       <div key=${linkItem.key} className="min-w-0 flex items-start justify-between gap-2">
                         <div className="min-w-0 flex-1">
                           <span className="text-[10px] font-bold text-slate-400 uppercase block">${linkItem.label}</span>
@@ -5894,17 +5868,16 @@
                           disabled=${!linkItem.value}
                           title=${isCopied ? `${linkItem.label} disalin` : `Salin ${linkItem.label}`}
                           aria-label=${`Salin ${linkItem.label}`}
-                          className=${`urusnizom-copy-btn mt-0.5 h-7 w-7 rounded-lg border flex items-center justify-center flex-shrink-0 transition-colors disabled:opacity-40 ${
-                            isCopied
-                              ? 'is-copied bg-emerald-50 border-emerald-400 text-emerald-700'
-                              : 'bg-white border-slate-300 text-slate-500 hover:text-indigo-600 hover:border-indigo-400'
-                          }`}
+                          className=${`urusnizom-copy-btn mt-0.5 h-7 w-7 rounded-lg border flex items-center justify-center flex-shrink-0 transition-colors disabled:opacity-40 ${isCopied
+                ? 'is-copied bg-emerald-50 border-emerald-400 text-emerald-700'
+                : 'bg-white border-slate-300 text-slate-500 hover:text-indigo-600 hover:border-indigo-400'
+              }`}
                         >
                           <${isCopied ? Icons.CheckPlain : Icons.Copy} />
                         </button>
                       </div>
                     `;
-                  })}
+          })}
                 </div>
               </div>
 
@@ -6084,7 +6057,7 @@
             if (navigator.clipboard && navigator.clipboard.writeText) {
               await navigator.clipboard.writeText(textToCopy);
             }
-          } catch (e) {}
+          } catch (e) { }
           setCopiedPlaceholderKey(tokenStr);
           setTimeout(() => setCopiedPlaceholderKey(prev => (prev === tokenStr ? '' : prev)), 1400);
           Toast.fire({ icon: 'success', title: `Pemboleh ubah ${textToCopy} disalin.` });
@@ -6216,8 +6189,8 @@
                   className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm flex items-center gap-2 disabled:opacity-50 self-start sm:self-auto"
                 >
                   ${fetchingModels
-                    ? html`<span className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></span><span>Memuat Model...</span>`
-                    : html`<${Icons.Refresh} /><span>Muat Senarai Model Gemini</span>`}
+            ? html`<span className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></span><span>Memuat Model...</span>`
+            : html`<${Icons.Refresh} /><span>Muat Senarai Model Gemini</span>`}
                 </button>
               </div>
 
@@ -6325,9 +6298,9 @@
 
               <div className="space-y-4">
                 ${gesaanItems.map((item, idx) => {
-                  const isUnlocked = Boolean(unlockedGesaan[item.kod]);
-                  const isCustomized = String(item.gesaanUtama || '').trim() !== String(item.gesaanUtamaLalai || '').trim();
-                  return html`
+              const isUnlocked = Boolean(unlockedGesaan[item.kod]);
+              const isCustomized = String(item.gesaanUtama || '').trim() !== String(item.gesaanUtamaLalai || '').trim();
+              return html`
                     <div key=${item.kod} className="rounded-xl border border-slate-200 bg-slate-50/60 p-4 space-y-3">
                       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-200/80 pb-2.5">
                         <div className="flex flex-wrap items-center gap-2">
@@ -6358,11 +6331,10 @@
                           <button
                             type="button"
                             onClick=${() => setUnlockedGesaan(prev => ({ ...prev, [item.kod]: !prev[item.kod] }))}
-                            className=${`px-3 py-1 rounded-lg border text-[11px] font-bold flex items-center gap-1.5 transition-colors ${
-                              isUnlocked
-                                ? 'bg-indigo-600 border-indigo-600 text-white hover:bg-indigo-700'
-                                : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-100'
-                            }`}
+                            className=${`px-3 py-1 rounded-lg border text-[11px] font-bold flex items-center gap-1.5 transition-colors ${isUnlocked
+                  ? 'bg-indigo-600 border-indigo-600 text-white hover:bg-indigo-700'
+                  : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-100'
+                }`}
                           >
                             <${Icons.Pencil} />
                             <span>${isUnlocked ? 'Kunci Semula' : 'Sunting Gesaan'}</span>
@@ -6379,11 +6351,10 @@
                               type="button"
                               onClick=${() => handleCopyPlaceholder(ph)}
                               title=${`Salin {{${ph}}}`}
-                              className=${`px-2 py-0.5 rounded-md font-mono text-[10px] border transition-colors ${
-                                copiedPlaceholderKey === ph
-                                  ? 'bg-emerald-50 border-emerald-400 text-emerald-700 font-bold'
-                                  : 'bg-white border-slate-200 text-indigo-700 hover:border-indigo-400'
-                              }`}
+                              className=${`px-2 py-0.5 rounded-md font-mono text-[10px] border transition-colors ${copiedPlaceholderKey === ph
+                    ? 'bg-emerald-50 border-emerald-400 text-emerald-700 font-bold'
+                    : 'bg-white border-slate-200 text-indigo-700 hover:border-indigo-400'
+                  }`}
                             >
                               ${`{{${ph}}}`}
                             </button>
@@ -6403,15 +6374,14 @@
                             value=${item.gesaanUtama || ''}
                             readOnly=${!isUnlocked}
                             onInput=${e => {
-                              if (!isUnlocked) return;
-                              updateGesaanField(item.kod, 'gesaanUtama', e.target.value);
-                            }}
+                  if (!isUnlocked) return;
+                  updateGesaanField(item.kod, 'gesaanUtama', e.target.value);
+                }}
                             rows="6"
-                            className=${`urusnizom-readonly-input w-full px-3 py-2 rounded-xl border font-mono text-[11px] leading-relaxed resize-vertical ${
-                              isUnlocked
-                                ? 'is-unlocked bg-white border-indigo-500 ring-2 ring-indigo-200 text-slate-900'
-                                : 'is-locked bg-slate-100/90 border-slate-300 text-slate-600'
-                            }`}
+                            className=${`urusnizom-readonly-input w-full px-3 py-2 rounded-xl border font-mono text-[11px] leading-relaxed resize-vertical ${isUnlocked
+                  ? 'is-unlocked bg-white border-indigo-500 ring-2 ring-indigo-200 text-slate-900'
+                  : 'is-locked bg-slate-100/90 border-slate-300 text-slate-600'
+                }`}
                           />
                         </div>
                         <div>
@@ -6429,7 +6399,7 @@
                       </div>
                     </div>
                   `;
-                })}
+            })}
               </div>
             </div>
           </div>
@@ -6565,22 +6535,20 @@
                   <button
                     type="button"
                     onClick=${() => setGuideTab('cli')}
-                    className=${`px-3 py-1.5 rounded-lg text-xs font-bold transition ${
-                      guideTab === 'cli'
-                        ? 'bg-slate-900 text-white'
-                        : 'bg-white border border-slate-300 text-slate-700 hover:bg-slate-100'
-                    }`}
+                    className=${`px-3 py-1.5 rounded-lg text-xs font-bold transition ${guideTab === 'cli'
+            ? 'bg-slate-900 text-white'
+            : 'bg-white border border-slate-300 text-slate-700 hover:bg-slate-100'
+          }`}
                   >
                     PowerShell + Bun + CLASP (Disyorkan)
                   </button>
                   <button
                     type="button"
                     onClick=${() => setGuideTab('tm')}
-                    className=${`px-3 py-1.5 rounded-lg text-xs font-bold transition ${
-                      guideTab === 'tm'
-                        ? 'bg-slate-900 text-white'
-                        : 'bg-white border border-slate-300 text-slate-700 hover:bg-slate-100'
-                    }`}
+                    className=${`px-3 py-1.5 rounded-lg text-xs font-bold transition ${guideTab === 'tm'
+            ? 'bg-slate-900 text-white'
+            : 'bg-white border border-slate-300 text-slate-700 hover:bg-slate-100'
+          }`}
                   >
                     Tampermonkey (GAS IDE)
                   </button>
@@ -7202,11 +7170,10 @@
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className=${`px-2.5 py-1 rounded-full text-[11px] font-bold border ${
-                    sheetExists
-                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                      : 'bg-amber-50 text-amber-800 border-amber-200'
-                  }`}>
+                  <span className=${`px-2.5 py-1 rounded-full text-[11px] font-bold border ${sheetExists
+            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+            : 'bg-amber-50 text-amber-800 border-amber-200'
+          }`}>
                     ${sheetExists ? 'Tabsheet BahasaPerkara Aktif' : 'Menggunakan Lalai Sistem (Belum Dijana di Sheet)'}
                   </span>
                   ${sheetExists && sheetSistemUrl && html`
@@ -7263,25 +7230,23 @@
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
                   ${allLangOptions.map(lang => {
-                    const isActive = activeLanguages.includes(lang.value);
-                    const isCoreLocked = lang.value === 'BM';
-                    const sampleDays = (daysDict[lang.value] || []).slice(0, 3).join(' · ');
-                    return html`
+            const isActive = activeLanguages.includes(lang.value);
+            const isCoreLocked = lang.value === 'BM';
+            const sampleDays = (daysDict[lang.value] || []).slice(0, 3).join(' · ');
+            return html`
                       <label
                         key=${lang.value}
-                        className=${`urusnizom-lang-card p-3 rounded-xl border transition-all flex items-start justify-between gap-2.5 cursor-pointer ${
-                          isActive
-                            ? 'is-active bg-cyan-50/70 border-cyan-400 shadow-xs'
-                            : 'is-inactive bg-slate-50/70 border-slate-200 opacity-75 hover:opacity-100'
-                        }`}
+                        className=${`urusnizom-lang-card p-3 rounded-xl border transition-all flex items-start justify-between gap-2.5 cursor-pointer ${isActive
+                ? 'is-active bg-cyan-50/70 border-cyan-400 shadow-xs'
+                : 'is-inactive bg-slate-50/70 border-slate-200 opacity-75 hover:opacity-100'
+              }`}
                       >
                         <div className="min-w-0 flex-1 space-y-1">
                           <div className="flex items-center gap-1.5 flex-wrap">
                             <span className="urusnizom-lang-code-badge px-1.5 py-0.5 rounded bg-slate-800 text-white text-[10px] font-black tracking-wide">${lang.label}</span>
                             <span className="urusnizom-lang-name text-xs font-extrabold text-slate-800 truncate">${lang.name}</span>
-                            <span className=${`urusnizom-lang-dir-badge px-1.5 py-0.5 rounded text-[9px] font-bold uppercase ${
-                              lang.dir === 'rtl' ? 'is-rtl bg-amber-100 text-amber-800' : 'is-ltr bg-slate-200 text-slate-600'
-                            }`}>
+                            <span className=${`urusnizom-lang-dir-badge px-1.5 py-0.5 rounded text-[9px] font-bold uppercase ${lang.dir === 'rtl' ? 'is-rtl bg-amber-100 text-amber-800' : 'is-ltr bg-slate-200 text-slate-600'
+              }`}>
                               ${lang.dir}
                             </span>
                           </div>
@@ -7308,7 +7273,7 @@
                         </div>
                       </label>
                     `;
-                  })}
+          })}
                 </div>
               </div>
 
@@ -7328,11 +7293,10 @@
                     <button
                       type="button"
                       onClick=${() => setShowAllLangCols(v => !v)}
-                      className=${`px-3 py-1.5 rounded-xl border text-xs font-bold transition-colors ${
-                        showAllLangCols
-                          ? 'bg-indigo-50 border-indigo-400 text-indigo-800'
-                          : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50'
-                      }`}
+                      className=${`px-3 py-1.5 rounded-xl border text-xs font-bold transition-colors ${showAllLangCols
+            ? 'bg-indigo-50 border-indigo-400 text-indigo-800'
+            : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50'
+          }`}
                     >
                       ${showAllLangCols ? `Papar Semua (${allLangOptions.length} Bahasa)` : `Lajur Aktif Sahaja (${activeLanguages.length})`}
                     </button>
@@ -7403,8 +7367,8 @@
                             </td>
                           </tr>
                         ` : filteredConcepts.map(({ item, origIdx }) => {
-                          const canMove = !searchQuery;
-                          return html`
+            const canMove = !searchQuery;
+            return html`
                             <tr key=${item.kod_konsep} className=${`urusnizom-lang-row hover:bg-slate-50/80 transition-colors ${item.aktif === false ? 'urusnizom-lang-row-inactive' : ''}`}>
                               <td className="urusnizom-lang-sticky-td urusnizom-lang-sticky-col1 sticky left-0 z-10 bg-white px-3 py-2 border-b border-r border-slate-200 whitespace-nowrap">
                                 <div className="flex items-center gap-1.5">
@@ -7445,8 +7409,8 @@
                                 />
                               </td>
                               ${visibleColumns.map(lang => {
-                                const val = (item.labels && item.labels[lang.value]) || '';
-                                return html`
+              const val = (item.labels && item.labels[lang.value]) || '';
+              return html`
                                   <td
                                     key=${lang.value}
                                     dir=${lang.dir}
@@ -7455,11 +7419,11 @@
                                     ${val || html`<span className="urusnizom-lang-empty-dash text-slate-300 italic">-</span>`}
                                   </td>
                                 `;
-                              })}
+            })}
                               <td className="urusnizom-lang-alias-cell px-3 py-2 border-b border-slate-200 text-[11px] text-slate-500 max-w-[240px]">
                                 ${Array.isArray(item.aliases) && item.aliases.length > 0
-                                  ? html`<div className="truncate" title=${item.aliases.join(' | ')}>${item.aliases.join(' | ')}</div>`
-                                  : html`<span className="urusnizom-lang-empty-dash text-slate-300">-</span>`}
+                ? html`<div className="truncate" title=${item.aliases.join(' | ')}>${item.aliases.join(' | ')}</div>`
+                : html`<span className="urusnizom-lang-empty-dash text-slate-300">-</span>`}
                               </td>
                               <td className="urusnizom-lang-sticky-td urusnizom-lang-sticky-right urusnizom-lang-actions-cell sticky right-0 z-10 bg-white px-3 py-2 border-b border-l border-slate-200 whitespace-nowrap text-center">
                                 <div className="inline-flex items-center gap-1.5">
@@ -7485,7 +7449,7 @@
                               </td>
                             </tr>
                           `;
-                        })}
+          })}
                       </tbody>
                     </table>
                   </div>
@@ -7552,9 +7516,9 @@
                           type="text"
                           value=${editingModal.draft.kod_konsep}
                           onInput=${e => setEditingModal(prev => ({
-                            ...prev,
-                            draft: { ...prev.draft, kod_konsep: e.target.value.toUpperCase() },
-                          }))}
+            ...prev,
+            draft: { ...prev.draft, kod_konsep: e.target.value.toUpperCase() },
+          }))}
                           placeholder="cth. NILAI_TERAS atau KEMAHIRAN_INSANIAH"
                           className="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-mono font-bold text-slate-800 focus:ring-2 focus:ring-cyan-500 focus:outline-none"
                         />
@@ -7564,9 +7528,9 @@
                           type="checkbox"
                           checked=${editingModal.draft.aktif !== false}
                           onChange=${e => setEditingModal(prev => ({
-                            ...prev,
-                            draft: { ...prev.draft, aktif: e.target.checked },
-                          }))}
+            ...prev,
+            draft: { ...prev.draft, aktif: e.target.checked },
+          }))}
                           className="h-4 w-4 rounded border-slate-300 text-cyan-600 focus:ring-cyan-500"
                         />
                         <span className="text-xs font-bold text-slate-700">Aktif dalam Sidebar</span>
@@ -7580,9 +7544,9 @@
                           type="text"
                           value=${editingModal.draft.aiNotes || ''}
                           onInput=${e => setEditingModal(prev => ({
-                            ...prev,
-                            draft: { ...prev.draft, aiNotes: e.target.value },
-                          }))}
+            ...prev,
+            draft: { ...prev.draft, aiNotes: e.target.value },
+          }))}
                           placeholder="Catatan konteks pilihan (cth: khusus untuk subjek pendidikan seni / sukan)..."
                           className="urusnizom-lang-ai-input w-full px-2.5 py-1.5 rounded-lg border border-fuchsia-200 bg-white text-[11px] text-slate-700 focus:outline-none focus:ring-2 focus:ring-fuchsia-400"
                         />
@@ -7600,9 +7564,9 @@
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
                       ${allLangOptions.map(lang => {
-                        const isMandatory = lang.value === 'BM';
-                        const isLangActive = activeLanguages.includes(lang.value);
-                        return html`
+            const isMandatory = lang.value === 'BM';
+            const isLangActive = activeLanguages.includes(lang.value);
+            return html`
                           <label key=${lang.value} className="urusnizom-lang-modal-field block p-3 rounded-xl border border-slate-200 bg-slate-50/60">
                             <div className="flex items-center justify-between gap-2 mb-1.5">
                               <span className="urusnizom-lang-modal-field-label text-xs font-bold text-slate-700 flex items-center gap-1.5">
@@ -7623,7 +7587,7 @@
                             />
                           </label>
                         `;
-                      })}
+          })}
                     </div>
 
                     <label className="block">
@@ -7632,9 +7596,9 @@
                         rows="2"
                         value=${editingModal.draft.aliasText || ''}
                         onInput=${e => setEditingModal(prev => ({
-                          ...prev,
-                          draft: { ...prev.draft, aliasText: e.target.value },
-                        }))}
+            ...prev,
+            draft: { ...prev.draft, aliasText: e.target.value },
+          }))}
                         placeholder="cth: Standard Kandungan (SK) | معيار المحتوى | Content Standards"
                         className="mt-1 block w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-700 focus:ring-2 focus:ring-cyan-500 focus:outline-none"
                       />
@@ -7873,7 +7837,7 @@
                 dispatch({ type: 'SET_OWNER_RELAY_DEBUG', payload: !!response.data.debugEnabled });
               }
             })
-            .catch(() => {});
+            .catch(() => { });
           return () => { active = false; };
         }, [refreshSessions]);
 
@@ -8307,7 +8271,7 @@
                   if (mode === 'repairPetaSesi' || mode === 'postRedeploy' || mode === 'refreshCaches') {
                     await refreshSessions('', false);
                   }
-                } catch (e) {}
+                } catch (e) { }
               } catch (err) {
                 showErrorAlert('Penyenggaraan Gagal', err.message || 'Ralat semasa penyenggaraan sistem.');
                 throw err;
@@ -8511,9 +8475,9 @@
                 sessions=${sessions}
                 onClose=${() => setDeactivatingTeacher(null)}
                 onCompleted=${async () => {
-                  await loadTeachersData(false, selectedAdminSesi);
-                  await refreshSessions(selectedAdminSesi);
-                }}
+              await loadTeachersData(false, selectedAdminSesi);
+              await refreshSessions(selectedAdminSesi);
+            }}
               />
             `}
 
@@ -8524,9 +8488,9 @@
                 sessions=${sessions}
                 onClose=${() => setShowImportTeachersModal(false)}
                 onCompleted=${async () => {
-                  await loadTeachersData(false, selectedAdminSesi);
-                  await refreshSessions(selectedAdminSesi);
-                }}
+              await loadTeachersData(false, selectedAdminSesi);
+              await refreshSessions(selectedAdminSesi);
+            }}
               />
             `}
           </${React.Fragment}>

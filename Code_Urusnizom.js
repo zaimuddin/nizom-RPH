@@ -25,7 +25,7 @@ function apiGetSchoolSettings(userInfoJsonOptional) {
       var masterId = '';
       try {
         masterId = String(PropertiesService.getScriptProperties().getProperty('MASTER_SHEET_ID') || '').trim();
-      } catch (pErr) {}
+      } catch (pErr) { }
       if (!masterId && typeof getMasterSheetIds_ === 'function') {
         var ids = getMasterSheetIds_();
         if (ids && ids.length > 0) masterId = String(ids[0] || '').trim();
@@ -35,7 +35,7 @@ function apiGetSchoolSettings(userInfoJsonOptional) {
         res.data.sheet_sistem_url = 'https://docs.google.com/spreadsheets/d/' + encodeURIComponent(masterId) + '/edit';
       }
     }
-  } catch (enrichErr) {}
+  } catch (enrichErr) { }
   return res;
 }
 
@@ -44,7 +44,7 @@ function getSystemParentFolder_() {
   try {
     var parents = DriveApp.getFileById(sysSs.getId()).getParents();
     if (parents.hasNext()) return parents.next();
-  } catch (e) {}
+  } catch (e) { }
   return DriveApp.getRootFolder();
 }
 
@@ -56,7 +56,7 @@ function ensureSystemSubfolder_(folderId, folderName) {
       if (existing && (!existing.isTrashed || !existing.isTrashed())) {
         return cleanId;
       }
-    } catch (e) {}
+    } catch (e) { }
   }
   var parent = getSystemParentFolder_();
   var iter = parent.getFoldersByName(folderName);
@@ -143,7 +143,7 @@ function saveSchoolInfoAsOwner_(p) {
   writeKeyValueSheet_(sheet, updates);
   try {
     PropertiesService.getScriptProperties().setProperty('UrlPerakamSuara', urlPerakamVal);
-  } catch (urlPropErr) {}
+  } catch (urlPropErr) { }
 
   var freshSys = loadSystemInfoFromSheet_();
   robustCacheSet(CACHE_KEY_SYSTEM_INFO, freshSys, CACHE_TTL_SECONDS);
@@ -198,7 +198,7 @@ function wujudkanDocTemplatRPH(logoIdParam) {
     try {
       var templateFile = DriveApp.getFileById(templateId);
       templateFile.setSharing(DriveApp.Access.DOMAIN_WITH_LINK, DriveApp.Permission.VIEW);
-    } catch (e) {}
+    } catch (e) { }
   };
 
   var validateTemplateId = function (id) {
@@ -223,7 +223,7 @@ function wujudkanDocTemplatRPH(logoIdParam) {
         writeKeyValueSheet_(sheet, { id_gdoc_templat_rph: templateId });
       }
       robustCacheInvalidate(CACHE_KEY_SYSTEM_INFO);
-    } catch (e) {}
+    } catch (e) { }
   };
 
   var getLogoId = function () {
@@ -235,7 +235,7 @@ function wujudkanDocTemplatRPH(logoIdParam) {
       try {
         var sysInfo = loadSystemInfoFromSheet_();
         id = String(sysInfo.id_logo_sekolah || '').trim();
-      } catch (e) {}
+      } catch (e) { }
     }
     return id;
   };
@@ -315,7 +315,7 @@ function wujudkanDocTemplatRPH(logoIdParam) {
           return reusedTemplateId;
         }
       }
-    } catch (e) {}
+    } catch (e) { }
   }
 
   // 3) Cipta template baharu jika belum ada
@@ -411,7 +411,7 @@ function wujudkanDocTemplatRPH(logoIdParam) {
     if (typeof footerParagraph.appendPageNumber === 'function') {
       footerParagraph.appendPageNumber();
     }
-  } catch (e) {}
+  } catch (e) { }
 
   LINES_DATA.forEach(function (lineData, index) {
     var newParagraph;
@@ -444,7 +444,7 @@ function wujudkanDocTemplatRPH(logoIdParam) {
     try {
       var file = DriveApp.getFileById(templateId);
       file.moveTo(parentFolder);
-    } catch (e) {}
+    } catch (e) { }
   }
 
   persistTemplateId(templateId);
@@ -553,7 +553,7 @@ function checkSessionEmptyForModify_(sesi, folderId, knownTeacherCount) {
   }
   try {
     var ss = getSessionSpreadsheet_(sesi);
-    var tabsToCheck = ['SenaraiGSGuru', 'RPH', 'JadualGuru', 'PBD'];
+    var tabsToCheck = ['SenaraiGSGuru', 'RPH', 'JadualGuru', 'PBD', 'KehadiranMurid'];
     for (var i = 0; i < tabsToCheck.length; i++) {
       var sh = ss.getSheetByName(tabsToCheck[i]);
       if (sh && sh.getLastRow() > 1) {
@@ -563,7 +563,7 @@ function checkSessionEmptyForModify_(sesi, folderId, knownTeacherCount) {
         };
       }
     }
-  } catch (e) {}
+  } catch (e) { }
   return { empty: true, reason: '' };
 }
 
@@ -588,7 +588,7 @@ function ensureSenaraiGsGuruHeader_(shGsGuru) {
     if (shGsGuru.getLastColumn() < 5 || !String(shGsGuru.getRange(1, 5).getValue() || '').trim()) {
       shGsGuru.getRange(1, 5).setValue('tarikh_tamat_sesi');
     }
-  } catch (e) {}
+  } catch (e) { }
 }
 
 function ensureSenaraiGuruHeader_(shGuru) {
@@ -601,7 +601,7 @@ function ensureSenaraiGuruHeader_(shGuru) {
     if (shGuru.getLastColumn() < 13 || !String(shGuru.getRange(1, 13).getValue() || '').trim()) {
       shGuru.getRange(1, 13).setValue('tarikh_akhir_aktif');
     }
-  } catch (e) {}
+  } catch (e) { }
 }
 
 function getSafeOnTimeConfig_(rawCfg) {
@@ -641,12 +641,12 @@ function buildSessionBackupSummary_(sInfo, liveTriggerCount) {
     typeof sanitizeBackupConfig_ === 'function'
       ? sanitizeBackupConfig_(rawSandaran)
       : {
-          aktif: rawSandaran.aktif === true,
-          mod: String(rawSandaran.mod || 'harian').toLowerCase() === 'mingguan' ? 'mingguan' : 'harian',
-          selang_hari: Math.max(1, parseInt(rawSandaran.selang_hari, 10) || 1),
-          hari_minggu: String(rawSandaran.hari_minggu || 'FRIDAY').toUpperCase(),
-          jam: isNaN(parseInt(rawSandaran.jam, 10)) ? 2 : Math.max(0, Math.min(23, parseInt(rawSandaran.jam, 10))),
-        };
+        aktif: rawSandaran.aktif === true,
+        mod: String(rawSandaran.mod || 'harian').toLowerCase() === 'mingguan' ? 'mingguan' : 'harian',
+        selang_hari: Math.max(1, parseInt(rawSandaran.selang_hari, 10) || 1),
+        hari_minggu: String(rawSandaran.hari_minggu || 'FRIDAY').toUpperCase(),
+        jam: isNaN(parseInt(rawSandaran.jam, 10)) ? 2 : Math.max(0, Math.min(23, parseInt(rawSandaran.jam, 10))),
+      };
 
   var dayMap = {
     MONDAY: 'Isnin',
@@ -899,6 +899,7 @@ function createSessionAsOwner_(payload) {
       'tarikh_pengesahan',
       'emel_pengesah',
       'pbd',
+      'kehadiran',
     ]);
 
     var shRpt = ss.insertSheet('RPT');
@@ -907,14 +908,19 @@ function createSessionAsOwner_(payload) {
     ]);
 
     var shKelas = ss.insertSheet('KelasMurid');
-    shKelas.appendRow(['id', 'nama_kelas', 'nama_guru_kelas', 'murid_murid']);
+    shKelas.getRange(1, 1, 1, 4).setValues([['id', 'nama_kelas', 'nama_guru_kelas', 'murid_murid']]);
 
     var shMurid = ss.insertSheet('Murid');
-    shMurid.appendRow(['tarikh_data', 'aktif', 'nama_murid', 'kelas', 'mykad', 'jantina']);
+    shMurid.getRange(1, 1, 1, 7).setValues([['tarikh_data', 'aktif', 'nama_murid', 'kelas', 'mykad', 'jantina', 'emel_murid']]);
 
     var shPbd = ss.insertSheet('PBD');
     shPbd.getRange(1, 1, 1, 13).setValues([
       ['id', 'emel_guru', 'tarikh', 'mata_pelajaran', 'kelas', 'standard_prestasi', 'TP1', 'TP2', 'TP3', 'TP4', 'TP5', 'TP6', 'TD'],
+    ]);
+
+    var shKehadiran = ss.insertSheet('KehadiranMurid');
+    shKehadiran.getRange(1, 1, 1, 14).setValues([
+      ['id', 'id_rph', 'emel_guru', 'tarikh_pdp', 'masa', 'tarikh_laporan', 'mata_pelajaran', 'kelas', 'hadir', 'tidak_hadir', 'jumlah_hadir', 'jumlah_tidak_hadir', 'muktamad', 'tarikh_muktamad'],
     ]);
 
     if (typeof ensureGoogleClassroomSheet_ === 'function') {
@@ -974,10 +980,10 @@ function createSessionAsOwner_(payload) {
     // Rollback Drive artifacts if created before error
     try {
       if (createdSheetFile) createdSheetFile.setTrashed(true);
-    } catch (e1) {}
+    } catch (e1) { }
     try {
       if (createdFolder) createdFolder.setTrashed(true);
-    } catch (e2) {}
+    } catch (e2) { }
     throw err;
   } finally {
     lock.releaseLock();
@@ -1046,7 +1052,7 @@ function updateSessionAsOwner_(payload) {
         if (parsedExtra && typeof parsedExtra === 'object' && !Array.isArray(parsedExtra)) {
           extraObj = parsedExtra;
         }
-      } catch (parseErr) {}
+      } catch (parseErr) { }
     }
 
     if (p.ketepatan_masa_rph && typeof p.ketepatan_masa_rph === 'object') {
@@ -1061,7 +1067,7 @@ function updateSessionAsOwner_(payload) {
       if (typeof syncSessionBackupTriggerAsOwner_ === 'function') {
         try {
           syncSessionBackupTriggerAsOwner_(sesi, extraObj.sandaran || {}, { disableOnly: true });
-        } catch (bkErr) {}
+        } catch (bkErr) { }
       }
       if (extraObj.sandaran && typeof extraObj.sandaran === 'object' && extraObj.sandaran.aktif) {
         extraObj.sandaran.aktif = false;
@@ -1071,7 +1077,7 @@ function updateSessionAsOwner_(payload) {
       if (typeof deleteCalendarTriggersForSessionAsOwner_ === 'function') {
         try {
           deleteCalendarTriggersForSessionAsOwner_(sesi);
-        } catch (calDelErr) {}
+        } catch (calDelErr) { }
       }
       if (extraObj.kalendar_pdp && typeof extraObj.kalendar_pdp === 'object' && extraObj.kalendar_pdp.aktif) {
         extraObj.kalendar_pdp.aktif = false;
@@ -1102,7 +1108,7 @@ function updateSessionAsOwner_(payload) {
       __CALENDAR_SCRIPT_LOCK_DEPTH__++;
       try {
         setupCalendarSyncTriggersAsOwner_(sesi, true);
-      } catch (calReErr) {} finally {
+      } catch (calReErr) { } finally {
         __CALENDAR_SCRIPT_LOCK_DEPTH__ = Math.max(0, __CALENDAR_SCRIPT_LOCK_DEPTH__ - 1);
       }
     }
@@ -1154,7 +1160,7 @@ function setSesiSemasaAsOwner_(payload) {
         function (baseKey) {
           try {
             props.deleteProperty('CACHE_' + getSessionCacheKey_(baseKey, oldDefault));
-          } catch (e) {}
+          } catch (e) { }
         },
       );
     }
@@ -1183,7 +1189,7 @@ function purgeSessionCachesAndProps_(sesi) {
   clearSessionGsGuruMap_(sesi);
   try {
     CacheService.getScriptCache().remove(getSessionCacheKey_('jadual_dropdown_options', sesi));
-  } catch (e) {}
+  } catch (e) { }
 }
 
 function renameSessionAsOwner_(payload) {
@@ -1281,12 +1287,12 @@ function deleteSessionAsOwner_(payload) {
     if (entry.s) {
       try {
         DriveApp.getFileById(entry.s).setTrashed(true);
-      } catch (e1) {}
+      } catch (e1) { }
     }
     if (entry.f) {
       try {
         DriveApp.getFolderById(entry.f).setTrashed(true);
-      } catch (e2) {}
+      } catch (e2) { }
     }
 
     var updatedList = list.filter(function (s) {
@@ -1447,7 +1453,7 @@ function scanAndSyncSenaraiGSGuruAsOwner_(sesi) {
               detectedSheetId = sheetCandidates[k].id;
               break;
             }
-          } catch (openErr) {}
+          } catch (openErr) { }
         }
       }
 
@@ -1517,7 +1523,7 @@ function scanAndRepairPetaSesiAsOwner_(options) {
   var gotLock = false;
   try {
     gotLock = lock.tryLock(5000);
-  } catch (lockErr) {}
+  } catch (lockErr) { }
 
   try {
     var ssSys = getSystemSpreadsheet_();
@@ -1575,7 +1581,7 @@ function scanAndRepairPetaSesiAsOwner_(options) {
       var mime = '';
       try {
         mime = file.getMimeType();
-      } catch (mErr) {}
+      } catch (mErr) { }
 
       if (mime === MimeType.GOOGLE_SHEETS) {
         var mSheet = fName.match(/^RPH-(.+)$/i);
@@ -1640,7 +1646,7 @@ function scanAndRepairPetaSesiAsOwner_(options) {
       try {
         var parsed = typeof kv.peta_sesi === 'string' ? JSON.parse(kv.peta_sesi) : kv.peta_sesi;
         if (parsed && typeof parsed === 'object') existingReg = parsed;
-      } catch (parseErr) {}
+      } catch (parseErr) { }
     }
 
     var orderedKeys = [];
@@ -1803,7 +1809,7 @@ function scanAndRepairPetaSesiAsOwner_(options) {
     if (gotLock) {
       try {
         lock.releaseLock();
-      } catch (e) {}
+      } catch (e) { }
     }
   }
 }
@@ -1865,7 +1871,7 @@ function updateTeacherStatusBatchAsOwner_(payload) {
   Object.keys(touchedEmails).forEach(function (em) {
     try {
       refreshUserInfoCache(em);
-    } catch (e) {}
+    } catch (e) { }
   });
 
   return { message: updateCount + ' status berjaya dikemaskini.' };
@@ -1951,7 +1957,7 @@ function registerTeacherAsOwner_(payload) {
   appendRowExplicitSafe_(sheet, newRow);
   try {
     refreshUserInfoCache(newEmail);
-  } catch (cErr) {}
+  } catch (cErr) { }
 
   var infraResult = null;
   var shouldIncludeInSession = !(payload && payload.includeInCurrentSession === false);
@@ -2011,8 +2017,8 @@ function deleteTeacherAsOwner_(payload) {
   if (sessionsWithInfra.length > 0 && !force) {
     throw new Error(
       'Guru ini mempunyai rekod infrastruktur dalam sesi (' +
-        sessionsWithInfra.join(', ') +
-        '). Disyorkan nyahaktifkan medan "aktif" sahaja bagi mengekalkan rekod sejarah. Sahkan pemadaman paksa jika masih mahu membuang dari SenaraiGuru.',
+      sessionsWithInfra.join(', ') +
+      '). Disyorkan nyahaktifkan medan "aktif" sahaja bagi mengekalkan rekod sejarah. Sahkan pemadaman paksa jika masih mahu membuang dari SenaraiGuru.',
     );
   }
 
@@ -2042,7 +2048,7 @@ function deleteTeacherAsOwner_(payload) {
   sheet.deleteRow(targetRowIndex + 1);
   try {
     robustCacheInvalidate(getUserInfoCacheKey(targetEmail));
-  } catch (e) {}
+  } catch (e) { }
   return { message: 'Guru dipadam dari senarai sistem.' };
 }
 
@@ -2106,7 +2112,7 @@ function ensureTeacherInfrastructure(email, name, sesi) {
     }
     try {
       teacherFolder.addEditor(cleanEmail);
-    } catch (e) {}
+    } catch (e) { }
     teacherFolderId = teacherFolder.getId();
 
     // B. Semak / Cipta Sheet Peribadi Guru
@@ -2137,7 +2143,7 @@ function ensureTeacherInfrastructure(email, name, sesi) {
 
       try {
         teacherSheetFile.addEditor(cleanEmail);
-      } catch (e) {}
+      } catch (e) { }
 
       var jSheet = newSs.insertSheet('JadualGuru');
       jSheet.appendRow([
@@ -2173,11 +2179,17 @@ function ensureTeacherInfrastructure(email, name, sesi) {
         'tarikh_pengesahan',
         'emel_pengesah',
         'pbd',
+        'kehadiran',
       ]);
 
       var pbdSheet = newSs.insertSheet('PBD');
       pbdSheet.getRange(1, 1, 1, 13).setValues([
         ['id', 'emel_guru', 'tarikh', 'mata_pelajaran', 'kelas', 'standard_prestasi', 'TP1', 'TP2', 'TP3', 'TP4', 'TP5', 'TP6', 'TD'],
+      ]);
+
+      var kehadSheet = newSs.insertSheet('KehadiranMurid');
+      kehadSheet.getRange(1, 1, 1, 12).setValues([
+        ['id', 'id_rph', 'emel_guru', 'tarikh_pdp', 'masa', 'tarikh_laporan', 'mata_pelajaran', 'kelas', 'hadir', 'tidak_hadir', 'jumlah_hadir', 'jumlah_tidak_hadir'],
       ]);
 
       if (typeof ensureGoogleClassroomSheet_ === 'function') {
@@ -2216,7 +2228,7 @@ function ensureTeacherInfrastructure(email, name, sesi) {
     if (isNewlyAddedToSession && typeof invalidatePantauSessionCaches_ === 'function') {
       try {
         invalidatePantauSessionCaches_(targetSesi);
-      } catch (invErr) {}
+      } catch (invErr) { }
     }
 
     return {
@@ -2269,7 +2281,7 @@ function ensureKalendarDates(sesi) {
   try {
     var activeFilter = sheet.getFilter();
     if (activeFilter) activeFilter.remove();
-  } catch (eFilter) {}
+  } catch (eFilter) { }
 
   sheet.getRange(1, 1, 1, 5).setValues([
     ['kod_minggu', 'hari', 'tarikh', 'keterangan_cuti', 'tarikh_ganti_persekolahan'],
@@ -2649,7 +2661,7 @@ function saveAISettingsAsOwner_(payload) {
       JSON.stringify(modelsConfig),
       AI_CONFIG_CACHE_TTL_SECONDS,
     );
-  } catch (mcErr) {}
+  } catch (mcErr) { }
 
   try {
     var sheetAsas = getTetapanAsasSheet_();
@@ -2792,7 +2804,7 @@ function auditAndSyncPermissionsAsOwner_(sesi) {
         var em = String(u.getEmail() || '').trim().toLowerCase();
         if (em) set[em] = true;
       });
-    } catch (e) {}
+    } catch (e) { }
     return set;
   };
 
@@ -2812,12 +2824,12 @@ function auditAndSyncPermissionsAsOwner_(sesi) {
       try {
         ssSesi.removeEditor(email);
         removedCount++;
-      } catch (e) {}
+      } catch (e) { }
     }
     if (sysEditors[email]) {
       try {
         ssSys.removeEditor(email);
-      } catch (e2) {}
+      } catch (e2) { }
     }
   }
 
@@ -2858,7 +2870,7 @@ function auditTeacherPrivateSheetSharingAsOwner_(sesi, options) {
         teacherActiveMap[gEm] = String(gRows[gi][11] || '').trim().toLowerCase() === 'ya';
       }
     }
-  } catch (gErr) {}
+  } catch (gErr) { }
 
   var report = {
     sesi: targetSesi,
@@ -3045,7 +3057,7 @@ function setTeacherDriveAccessPolicy_(gsEntry, teacherEmailLower, policy) {
       if (policy === 'viewer') {
         try {
           targetObj.removeEditor(teacherEmailLower);
-        } catch (eRem) {}
+        } catch (eRem) { }
         try {
           targetObj.addViewer(teacherEmailLower);
           applied.push(label + ': Viewer');
@@ -3055,10 +3067,10 @@ function setTeacherDriveAccessPolicy_(gsEntry, teacherEmailLower, policy) {
       } else if (policy === 'remove') {
         try {
           targetObj.removeEditor(teacherEmailLower);
-        } catch (eRemEd) {}
+        } catch (eRemEd) { }
         try {
           targetObj.removeViewer(teacherEmailLower);
-        } catch (eRemVw) {}
+        } catch (eRemVw) { }
         applied.push(label + ': Akses Dibuang');
       } else if (policy === 'editor') {
         try {
@@ -3158,7 +3170,7 @@ function deactivateTeacherAsOwner_(payload) {
         if (gsMap[cleanEmail] && (gsMap[cleanEmail].s || gsMap[cleanEmail].f)) {
           targetSessions.push(sKey);
         }
-      } catch (sErr) {}
+      } catch (sErr) { }
     });
 
     var sessionReports = [];
@@ -3171,6 +3183,7 @@ function deactivateTeacherAsOwner_(payload) {
         jadualSyncOk: false,
         rphSyncOk: false,
         pbdSyncOk: false,
+        kehadiranSyncOk: false,
         driveActions: [],
         warnings: [],
       };
@@ -3193,7 +3206,7 @@ function deactivateTeacherAsOwner_(payload) {
         sRep.warnings.push('Penamatan jadual: ' + truncErr.message);
       }
 
-      // 2. Sync Penuh (Jadual + RPH + PBD) dari Sheet Peribadi ke Sheet Sesi
+      // 2.Segerak Penuh (Jadual + RPH + PBD) dari Sheet Peribadi ke Sheet Sesi
       try {
         if (typeof syncTeacherJadualAsOwner_ === 'function') {
           var jRes = syncTeacherJadualAsOwner_({ teacherEmail: cleanEmail, sesi: sKey });
@@ -3230,6 +3243,18 @@ function deactivateTeacherAsOwner_(payload) {
         sRep.warnings.push('Sync PBD: ' + pErr.message);
       }
 
+      try {
+        if (typeof syncTeacherKehadiranAsOwner_ === 'function') {
+          var kRes = syncTeacherKehadiranAsOwner_({ teacherEmail: cleanEmail, sesi: sKey });
+          sRep.kehadiranSyncOk = !!(kRes && kRes.success);
+          if (!sRep.kehadiranSyncOk && kRes) {
+            sRep.warnings.push('Sync Kehadiran: ' + (kRes.error || kRes.message || 'Gagal'));
+          }
+        }
+      } catch (kErr) {
+        sRep.warnings.push('Sync Kehadiran: ' + kErr.message);
+      }
+
       // 3. Rekodkan tarikh_tamat_sesi dalam SenaraiGSGuru sesi tersebut
       try {
         updateSenaraiGsGuruTamatDate_(sKey, cleanEmail, cutoffYmd);
@@ -3249,7 +3274,7 @@ function deactivateTeacherAsOwner_(payload) {
       if (typeof invalidatePantauSessionCaches_ === 'function') {
         try {
           invalidatePantauSessionCaches_(sKey);
-        } catch (invErr) {}
+        } catch (invErr) { }
       }
 
       sessionReports.push(sRep);
@@ -3259,7 +3284,7 @@ function deactivateTeacherAsOwner_(payload) {
     shGuru.getRange(teacherRowIdx, 12, 1, 2).setValues([['', cutoffYmd]]);
     try {
       refreshUserInfoCache(cleanEmail);
-    } catch (cErr) {}
+    } catch (cErr) { }
 
     return {
       email: cleanEmail,
@@ -3339,7 +3364,7 @@ function reactivateTeacherAsOwner_(payload) {
 
     try {
       refreshUserInfoCache(cleanEmail);
-    } catch (cErr) {}
+    } catch (cErr) { }
 
     var curGsMap = currentSesi ? getSessionGsGuruMap_(currentSesi, true) || {} : {};
     var inCurrentSession = !!(curGsMap[cleanEmail] && curGsMap[cleanEmail].s && curGsMap[cleanEmail].f);
@@ -3388,22 +3413,25 @@ function removeTeacherFromSessionAsOwner_(payload) {
     var sesiJadualCount = countRowsForEmail(ssSesi.getSheetByName('JadualGuru'), 2);
     var sesiRphCount = countRowsForEmail(ssSesi.getSheetByName('RPH'), 3);
     var sesiPbdCount = countRowsForEmail(ssSesi.getSheetByName('PBD'), 2);
+    var sesiKehadCount = countRowsForEmail(ssSesi.getSheetByName('KehadiranMurid'), 3);
 
-    if (sesiJadualCount + sesiRphCount + sesiPbdCount > 0) {
+    if (sesiJadualCount + sesiRphCount + sesiPbdCount + sesiKehadCount > 0) {
       throw new Error(
         'Tidak boleh mengeluarkan guru daripada sesi RPH-' +
-          targetSesi +
-          ' kerana terdapat rekod dalam Sheet Sesi (Jadual: ' +
-          sesiJadualCount +
-          ', RPH: ' +
-          sesiRphCount +
-          ', PBD: ' +
-          sesiPbdCount +
-          '). Sila gunakan fungsi Nyahaktifkan guru.',
+        targetSesi +
+        ' kerana terdapat rekod dalam Sheet Sesi (Jadual: ' +
+        sesiJadualCount +
+        ', RPH: ' +
+        sesiRphCount +
+        ', PBD: ' +
+        sesiPbdCount +
+        ', Kehadiran: ' +
+        sesiKehadCount +
+        '). Sila gunakan fungsi Nyahaktifkan guru.',
       );
     }
 
-    // 2. Semak Sheet Peribadi Guru (JadualGuru, RPH, PBD)
+    // 2. Semak Sheet Peribadi Guru (JadualGuru, RPH, PBD, KehadiranMurid)
     var gsMap = getSessionGsGuruMap_(targetSesi, true) || {};
     var gsEntry = gsMap[cleanEmail] || {};
     if (gsEntry.s) {
@@ -3416,17 +3444,20 @@ function removeTeacherFromSessionAsOwner_(payload) {
         var pJadual = checkPrivCount('JadualGuru');
         var pRph = checkPrivCount('RPH');
         var pPbd = checkPrivCount('PBD');
-        if (pJadual + pRph + pPbd > 0) {
+        var pKehad = checkPrivCount('KehadiranMurid');
+        if (pJadual + pRph + pPbd + pKehad > 0) {
           throw new Error(
             'Tidak boleh mengeluarkan guru kerana Sheet Peribadi sesi RPH-' +
-              targetSesi +
-              ' sudah mempunyai data (Jadual: ' +
-              pJadual +
-              ', RPH: ' +
-              pRph +
-              ', PBD: ' +
-              pPbd +
-              ').',
+            targetSesi +
+            ' sudah mempunyai data (Jadual: ' +
+            pJadual +
+            ', RPH: ' +
+            pRph +
+            ', PBD: ' +
+            pPbd +
+            ', Kehadiran: ' +
+            pKehad +
+            ').',
           );
         }
       } catch (openErr) {
@@ -3440,12 +3471,12 @@ function removeTeacherFromSessionAsOwner_(payload) {
     if (gsEntry.s) {
       try {
         DriveApp.getFileById(gsEntry.s).setTrashed(true);
-      } catch (eFile) {}
+      } catch (eFile) { }
     }
     if (gsEntry.f) {
       try {
         DriveApp.getFolderById(gsEntry.f).setTrashed(true);
-      } catch (eFld) {}
+      } catch (eFld) { }
     }
 
     // 4. Padam baris daripada SenaraiGSGuru & kemas kini cache
@@ -3464,7 +3495,7 @@ function removeTeacherFromSessionAsOwner_(payload) {
     if (typeof invalidatePantauSessionCaches_ === 'function') {
       try {
         invalidatePantauSessionCaches_(targetSesi);
-      } catch (invErr) {}
+      } catch (invErr) { }
     }
 
     return {
@@ -3499,7 +3530,7 @@ function getWaktuPdpSesiAsOwner_(payload) {
           sets: oExtra.waktu_pdp,
         });
       }
-    } catch (e) {}
+    } catch (e) { }
   });
 
   return {
@@ -3531,7 +3562,7 @@ function saveWaktuPdpSesiAsOwner_(payload) {
         if (parsedExtra && typeof parsedExtra === 'object' && !Array.isArray(parsedExtra)) {
           extraObj = parsedExtra;
         }
-      } catch (parseErr) {}
+      } catch (parseErr) { }
     }
 
     var existingSets = Array.isArray(extraObj.waktu_pdp) ? extraObj.waktu_pdp : [];
@@ -3548,7 +3579,7 @@ function saveWaktuPdpSesiAsOwner_(payload) {
     if (typeof invalidatePantauSessionCaches_ === 'function') {
       try {
         invalidatePantauSessionCaches_(targetSesi);
-      } catch (invErr) {}
+      } catch (invErr) { }
     }
 
     return {
@@ -3989,7 +4020,7 @@ function ensureBahasaPerkaraSheetAsOwner_(sysSs, seedDefaultsIfCreated) {
   try {
     sheet.setFrozenRows(1);
     sheet.setFrozenColumns(4);
-  } catch (frErr) {}
+  } catch (frErr) { }
 
   if (created && seedDefaultsIfCreated) {
     var defaults = getDefaultBahasaPerkaraConcepts_();

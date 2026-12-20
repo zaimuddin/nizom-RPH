@@ -14,7 +14,7 @@
  *  rph_sv   — bilangan entri RPH disimpan
  *  ai_call  — panggilan AI (generate/translate/merge)
  *  rekod_s  — sesi buka RPH_Rekod
- *  sync     — sync minggu dihantar
+ *  sync     — segerak minggu dihantar
  *  doc      — dokumen RPH dijana
  *  email    — emel RPH dihantar
  */
@@ -152,7 +152,7 @@ function apiGetDashboardStats(sesi) {
         try {
           var schoolData = JSON.parse(cached);
           result.school = schoolData.currentWeekStats || null;
-        } catch (e) {}
+        } catch (e) { }
       }
     }
 
@@ -193,7 +193,7 @@ function apiGetSchoolAnalytics(sesi) {
     if (cached) {
       try {
         return { success: true, sesi: targetSesi, data: JSON.parse(cached), source: 'cache' };
-      } catch (e) {}
+      } catch (e) { }
     }
 
     if (typeof apiRelayOwnerOperation === 'function') {
@@ -460,7 +460,7 @@ function getUserUsageStats_(days) {
         Object.keys(stats).forEach(function (k) {
           if (dayData[k]) stats[k] += parseInt(dayData[k]) || 0;
         });
-      } catch (e) {}
+      } catch (e) { }
     }
   } catch (e) {
     Logger.log('getUserUsageStats_ warning: ' + e.message);
@@ -614,8 +614,8 @@ function buildTrendSummary_(weeklyStats) {
       previousRate: Math.round(previousRate),
       title:
         direction === 'up' ? 'Momentum meningkat'
-        : direction === 'down' ? 'Momentum menurun'
-        : 'Momentum stabil',
+          : direction === 'down' ? 'Momentum menurun'
+            : 'Momentum stabil',
       subtext: 'Semasa ' + Math.round(currentRate) + '% vs purata lalu ' + Math.round(previousRate) + '%.',
     };
   } catch (e) {
@@ -661,7 +661,7 @@ function buildWeeklyActionHint_(personal, usageStats) {
       secondaryAction:
         aiCalls === 0 ?
           'Guna bantuan AI untuk percepatkan draf kandungan.'
-        : 'Keutamaan: capai sekurang-kurangnya 80% pematuhan.',
+          : 'Keutamaan: capai sekurang-kurangnya 80% pematuhan.',
     };
   }
 
@@ -678,7 +678,7 @@ function buildWeeklyActionHint_(personal, usageStats) {
     return {
       severity: 'medium',
       title: 'Langkah seterusnya',
-      primaryAction: 'Lakukan sync minggu ini',
+      primaryAction: 'Lakukan segerak minggu ini',
       secondaryAction: 'Pergi ke Rekod RPH untuk hantar sync.',
     };
   }
@@ -692,7 +692,7 @@ function buildWeeklyActionHint_(personal, usageStats) {
       secondaryAction:
         onTimeRate < 80 ?
           'Tingkatkan penghantaran dalam minggu semasa untuk mudahkan semakan.'
-        : 'Pantau rekod dan pastikan penghantaran lengkap.',
+          : 'Pantau rekod dan pastikan penghantaran lengkap.',
     };
   }
 
@@ -860,11 +860,11 @@ function computeSchoolSummary_(sesi) {
     summary.currentWeekStats.submissionRate =
       activeTeachers.length > 0 ?
         Math.round((summary.currentWeekStats.submittedCount / activeTeachers.length) * 100) / 100
-      : 0;
+        : 0;
     summary.currentWeekStats.verificationRate =
       summary.currentWeekStats.submittedCount > 0 ?
         Math.round((summary.currentWeekStats.verifiedCount / summary.currentWeekStats.submittedCount) * 100) / 100
-      : 0;
+        : 0;
 
     // Leaderboard: nama panggilan sahaja, tanpa emel penuh
     var topList = [];
@@ -890,7 +890,7 @@ function computeSchoolSummary_(sesi) {
     try {
       var cacheKey = ANALYTICS_SCHOOL_PREFIX + targetSesi + '_' + getCurrentWeekKey_();
       PropertiesService.getScriptProperties().setProperty(cacheKey, JSON.stringify(summary));
-    } catch (cacheErr) {}
+    } catch (cacheErr) { }
   } catch (e) {
     Logger.log('computeSchoolSummary_ error: ' + e.message);
   }
@@ -1036,6 +1036,6 @@ function setupAnalyticsTriggers() {
     message:
       hasPurge ?
         'Trigger purge sudah wujud. Tiada perubahan.'
-      : 'Trigger purge berjaya dicipta. Jalankan setupQueueSystemComplete() untuk trigger rollup 5 minit.',
+        : 'Trigger purge berjaya dicipta. Jalankan setupQueueSystemComplete() untuk trigger rollup 5 minit.',
   };
 }

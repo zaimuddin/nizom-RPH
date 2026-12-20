@@ -98,7 +98,7 @@ Sheet Sistem menyimpan konfigurasi global merentas semua sesi/tahun persekolahan
 
 ## 3. Google Sheet Sesi (`RPH-<sesi>`, cth: `RPH-2026`)
 
-Setiap sesi persekolahan mempunyai satu fail Google Sheet (`RPH-<sesi>`) dan satu folder Drive (`RPH-<sesi>`) di dalam folder induk sistem. Fail Sheet Sesi mengandungi **10 tabsheet**:
+Setiap sesi persekolahan mempunyai satu fail Google Sheet (`RPH-<sesi>`) dan satu folder Drive (`RPH-<sesi>`) di dalam folder induk sistem. Fail Sheet Sesi mengandungi **11 tabsheet**:
 
 ### 3.1 `TetapanSesi` (Lajur A–B, Key-Value)
 
@@ -143,9 +143,11 @@ Setiap sesi persekolahan mempunyai satu fail Google Sheet (`RPH-<sesi>`) dan sat
 
 - **`id_set_waktu`** (Lajur K): ID ringkas set Waktu PdP (`tetapan_tambahan.waktu_pdp`) yang dipilih guru bagi hari/baris jadual tersebut (`""` jika tiada set dipilih).
 
-### 3.5 `RPH` (Baris 1 Pengepala, Lajur A–O)
+### 3.5 `RPH` (Baris 1 Pengepala, Lajur A–P)
 
-`id` | `id_jadual` | `emel_guru` | `tarikh` | `mata_pelajaran` | `kelas` | `masa` | `bahasa` | `rph` | `penangguhan` | `catatan` | `tarikh_hantar` | `tarikh_pengesahan` | `emel_pengesah` | `pbd`
+`id` | `id_jadual` | `emel_guru` | `tarikh` | `mata_pelajaran` | `kelas` | `masa` | `bahasa` | `rph` | `penangguhan` | `catatan` | `tarikh_hantar` | `tarikh_pengesahan` | `emel_pengesah` | `pbd` | `kehadiran`
+
+- **`kehadiran`** (Lajur P): Menyimpan `id` rekod dalam tabsheet `KehadiranMurid` bagi sesi PdP/RPH berkenaan.
 
 ### 3.6 `RPT` (Baris 1 Pengepala, Lajur A–H)
 
@@ -160,11 +162,13 @@ Setiap sesi persekolahan mempunyai satu fail Google Sheet (`RPH-<sesi>`) dan sat
 
 `id` | `nama_kelas` | `nama_guru_kelas` | `murid_murid`
 
-### 3.8 `Murid` (Baris 1 Pengepala, Lajur A–F)
+### 3.8 `Murid` (Baris 1 Pengepala, Lajur A–G)
 
-`tarikh_data` | `aktif` | `nama_murid` | `kelas` | `mykad` | `jantina`
+`tarikh_data` | `aktif` | `nama_murid` | `kelas` | `mykad` | `jantina` | `emel_murid`
 
-- **`aktif`** (Lajur B): `1` menandakan rekod murid aktif semasa dalam sesi persekolahan; `0` menandakan rekod sejarah/tidak aktif (housekeeping apabila rekod baharu bagi `mykad` sama dimasukkan, murid berpindah kelas, atau nama dipadam).
+- **`aktif`** (Lajur B): `1` menandakan rekod murid aktif semasa dalam sesi persekolahan; `0` menandakan rekod sejarah/tidak aktif (housekeeping apabila rekod baharu bagi `mykad` sama dimasukkan, murid berpindah kelas melalui butang Pindah Kelas atau modal Kemaskini, atau nama dipadam).
+- **`mykad`** (Lajur E): Disimpan dalam format teks (`@`) supaya angka sifar di hadapan tidak hilang.
+- **`emel_murid`** (Lajur G): Alamat emel murid (pilihan, huruf kecil, cth. emel DELIMa) bagi penghantaran laporan Kehadiran & PBD. Emel dikekalkan secara automatik apabila murid berpindah kelas, dipadam ke sejarah, atau diimport semula dengan lajur emel kosong.
 
 ### 3.9 `PBD` (Baris 1 Pengepala, Lajur A–M)
 
@@ -182,14 +186,27 @@ Setiap sesi persekolahan mempunyai satu fail Google Sheet (`RPH-<sesi>`) dan sat
 - **`kunci_unik`** (Lajur B): Format `emel_guru|mata_pelajaran|normalized_kelas` untuk pengesanan anti-pendua.
 - **`id_kursus_gc`, `kod_kelas`, `pautan_kursus`, `status_kursus`** (Lajur G–J): Metadata langsung daripada Google Classroom API (`ACTIVE`, `PROVISIONED`, `ARCHIVED`, atau `DELETED_OR_MISSING`).
 
+### 3.11 `KehadiranMurid` (Baris 1 Pengepala, Lajur A–N)
+
+`id` | `id_rph` | `emel_guru` | `tarikh_pdp` | `masa` | `tarikh_laporan` | `mata_pelajaran` | `kelas` | `hadir` | `tidak_hadir` | `jumlah_hadir` | `jumlah_tidak_hadir` | `muktamad` | `tarikh_muktamad`
+
+- **`id`** (Lajur A): UUID unik rekod kehadiran (dipautkan kepada lajur P `kehadiran` dalam `RPH`).
+- **`id_rph`** (Lajur B): UUID baris `RPH` yang dipautkan (kosong jika RPH belum ditulis ketika kehadiran disimpan; dipautkan automatik apabila RPH disimpan).
+- **`tarikh_pdp` & `masa`** (Lajur D–E): Tarikh dan slot masa PdP/RPH bagi memudahkan pengiraan jurang masa dengan `tarikh_laporan` (semakan keberadaan guru dalam kelas/PdP) serta membezakan slot berganda pada hari yang sama.
+- **`tarikh_laporan`** (Lajur F): Cop masa (`yyyy-MM-dd HH:mm:ss`) ketika rekod kehadiran disimpan atau disunting semula.
+- **`hadir` & `tidak_hadir`** (Lajur I–J): Senarai murid dalam format `NAMA MURID MYKAD` dipisahkan paip `|` (selaras dengan `KelasMurid.murid_murid`).
+- **`jumlah_hadir` & `jumlah_tidak_hadir`** (Lajur K–L): Kiraan integer murid hadir dan tidak hadir untuk agregasi pantas papan pemuka.
+- **`muktamad` & `tarikh_muktamad`** (Lajur M–N): Emel pengguna yang menetapkan rekod pilihan rasmi bagi hari/kelas dan cop masa penetapan tersebut.
+
 ---
 
 ## 4. Google Sheet Persendirian Guru (Dalam Folder `RPH-<sesi>/<emel_guru>/`)
 
 Setiap guru mempunyai fail Google Sheet persendirian tersendiri bagi setiap sesi yang disertainya (menyimpan salinan data individu dan menjadi sumber muatan pantas ke `UserCache` apabila bertukar sesi):
 - **`JadualGuru`**: Rekod jadual waktu persendirian guru bagi sesi berkenaan.
-- **`RPH`**: Rekod RPH persendirian guru bagi sesi berkenaan.
+- **`RPH`**: Rekod RPH persendirian guru bagi sesi berkenaan (Lajur A–P termasuk `kehadiran`).
 - **`PBD`**: Rekod Pentaksiran Bilik Darjah (PBD) persendirian guru bagi sesi berkenaan (Lajur A–M sama seperti `PBD` dalam Sheet Sesi).
+- **`KehadiranMurid`**: Rekod kehadiran murid persendirian guru bagi sesi berkenaan (Lajur A–L sama seperti `KehadiranMurid` dalam Sheet Sesi).
 - **`GoogleClassroom`**: Rekod Google Classroom yang dijana oleh guru bagi sesi berkenaan (Lajur A–M sama seperti `GoogleClassroom` dalam Sheet Sesi).
 
 ---
