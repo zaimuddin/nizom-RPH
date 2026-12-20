@@ -13802,22 +13802,6 @@
           const slotKey = buildKehadiranSlotKey(payload.tarikh_pdp, payload.mata_pelajaran, payload.kelas, payload.masa);
 
           setSavingKehadiranSlotKey(slotKey);
-          setKehadiranSlotStatusMap(prev => ({
-            ...prev,
-            [slotKey]: {
-              ...(prev[slotKey] || {}),
-              id: payload.id || (prev[slotKey] && prev[slotKey].id) || '',
-              id_rph: payload.id_rph || '',
-              tarikh_pdp: payload.tarikh_pdp,
-              masa: payload.masa,
-              mata_pelajaran: payload.mata_pelajaran,
-              kelas: payload.kelas,
-              hadir: payload.hadir || [],
-              tidak_hadir: payload.tidak_hadir || [],
-              jumlah_hadir: payload.jumlah_hadir || 0,
-              jumlah_tidak_hadir: payload.jumlah_tidak_hadir || 0,
-            },
-          }));
 
           if (!(window.google && window.google.script && window.google.script.run)) {
             setSavingKehadiranSlotKey('');

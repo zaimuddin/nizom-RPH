@@ -274,6 +274,13 @@ function enqueueEmelLaporanAsOwner_(payload, actorUser) {
   var newRows = [];
   var skippedInvalid = 0;
 
+  var registeredStudents = buildStudentEmailMapFromSheet_(targetSesi);
+  var allowedRecipients = {};
+  Object.keys(registeredStudents.byMykad || {}).forEach(function (mkKey) {
+    var registeredEmail = String(registeredStudents.byMykad[mkKey] || '').trim().toLowerCase();
+    if (registeredEmail) allowedRecipients[registeredEmail] = true;
+  });
+
   for (var i = 0; i < items.length; i++) {
     var it = items[i] || {};
     var recipient = String(it.emel_penerima || '').trim().toLowerCase();
@@ -281,7 +288,7 @@ function enqueueEmelLaporanAsOwner_(payload, actorUser) {
     var subjek = String(it.subjek_emel || '').replace(/[\r\n]+/g, ' ').trim();
     var htmlBody = String(it.html_body || '').trim();
 
-    if (!isValidReportEmailFormat_(recipient) || !subjek || !htmlBody || htmlBody.length > 45000) {
+    if (!allowedRecipients[recipient] || !subjek || !htmlBody || htmlBody.length > 45000) {
       skippedInvalid++;
       continue;
     }

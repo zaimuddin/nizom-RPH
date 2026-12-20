@@ -184,9 +184,9 @@ Setiap sesi persekolahan mempunyai satu fail Google Sheet (`RPH-<sesi>`) dan sat
 - **`kunci_unik`** (Lajur B): Format `emel_guru|mata_pelajaran|normalized_kelas` untuk pengesanan anti-pendua.
 - **`id_kursus_gc`, `kod_kelas`, `pautan_kursus`, `status_kursus`** (Lajur G–J): Metadata langsung daripada Google Classroom API (`ACTIVE`, `PROVISIONED`, `ARCHIVED`, atau `DELETED_OR_MISSING`).
 
-### 3.11 `KehadiranMurid` (Baris 1 Pengepala, Lajur A–L)
+### 3.11 `KehadiranMurid` (Baris 1 Pengepala, Lajur A–N)
 
-`id` | `id_rph` | `emel_guru` | `tarikh_pdp` | `masa` | `tarikh_laporan` | `mata_pelajaran` | `kelas` | `hadir` | `tidak_hadir` | `jumlah_hadir` | `jumlah_tidak_hadir`
+`id` | `id_rph` | `emel_guru` | `tarikh_pdp` | `masa` | `tarikh_laporan` | `mata_pelajaran` | `kelas` | `hadir` | `tidak_hadir` | `jumlah_hadir` | `jumlah_tidak_hadir` | `muktamad` | `tarikh_muktamad`
 
 - **`id`** (Lajur A): UUID unik rekod kehadiran (dipautkan kepada lajur P `kehadiran` dalam `RPH`).
 - **`id_rph`** (Lajur B): UUID baris `RPH` yang dipautkan (kosong jika RPH belum ditulis ketika kehadiran disimpan; dipautkan automatik apabila RPH disimpan).
@@ -194,6 +194,7 @@ Setiap sesi persekolahan mempunyai satu fail Google Sheet (`RPH-<sesi>`) dan sat
 - **`tarikh_laporan`** (Lajur F): Cop masa (`yyyy-MM-dd HH:mm:ss`) ketika rekod kehadiran disimpan atau disunting semula.
 - **`hadir` & `tidak_hadir`** (Lajur I–J): Senarai murid dalam format `NAMA MURID MYKAD` dipisahkan paip `|` (selaras dengan `KelasMurid.murid_murid`).
 - **`jumlah_hadir` & `jumlah_tidak_hadir`** (Lajur K–L): Kiraan integer murid hadir dan tidak hadir untuk agregasi pantas papan pemuka.
+- **`muktamad` & `tarikh_muktamad`** (Lajur M–N): Emel pengguna yang menetapkan rekod pilihan rasmi bagi hari/kelas dan cop masa penetapan tersebut.
 
 ---
 

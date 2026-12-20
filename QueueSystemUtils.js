@@ -51,6 +51,7 @@ function removeAllQueueTriggers() {
       func === 'processRphQueue' ||
       func === 'processPbdQueue' ||
       func === 'processKehadiranQueue' ||
+      func === 'processQueueEmelLaporan' ||
       func === 'processAllQueues' ||
       func === 'cleanupStaleQueueEntries'
     ) {
