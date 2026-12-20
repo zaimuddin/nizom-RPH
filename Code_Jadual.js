@@ -267,7 +267,7 @@ function apiSimpanJadualFast(payloadJson, sesi) {
           }
         });
       }
-    } catch (prevErr) {}
+    } catch (prevErr) { }
 
     // 1. Bina flat slots dan pastikan ID slot wujud
     var flatSlots = [];
@@ -728,7 +728,7 @@ function simpanJadual(jsonString, sesi) {
       }
     }
 
-    // QUEUE current schedule untuk sync ke Sheet Sesi (via Time Trigger)
+    // QUEUE current schedule untuk segerak ke Sheet Sesi (via Time Trigger)
     queueJadualSync(email, scheduleName, startDate, endDate, dayGroups, targetSesi);
 
     // QUEUE jadual-jadual lama yang telah di-adjust end date-nya ke Sheet Sesi juga
@@ -749,7 +749,7 @@ function simpanJadual(jsonString, sesi) {
           var oldStartDate =
             oldScheduleEntries[0][3] instanceof Date ?
               formatDateYMD(oldScheduleEntries[0][3])
-            : oldScheduleEntries[0][3];
+              : oldScheduleEntries[0][3];
 
           // Queue jadual lama dengan end date yang telah di-adjust
           queueJadualSync(email, oldScheduleName, oldStartDate, newEndDate, [], targetSesi);
@@ -766,7 +766,7 @@ function simpanJadual(jsonString, sesi) {
 // CATATAN: Fungsi syncJadualToContainer telah dipindahkan ke Code.js
 // sebagai syncJadualToContainerAsOwner() dan dijalankan oleh Time Trigger.
 // Ini membolehkan Sheet Sesi tidak perlu dishare kepada semua guru.
-// Sync sekarang menggunakan queue system untuk keselamatan yang lebih baik.
+// Segerak sekarang menggunakan queue system untuk keselamatan yang lebih baik.
 
 // Digunakan oleh RPH_Jadual.html (DIKEMASKINI: UserCache First)
 function apiGetLatestJadual(sesi) {
@@ -1755,7 +1755,7 @@ function apiDeleteSchedule(payloadJson, sesi) {
       msg +=
         deletedRphCount > 0 ?
           ' bersama ' + deletedRphCount + ' entri RPH berkaitan.'
-        : ' (tiada entri RPH berkaitan dijumpai).';
+          : ' (tiada entri RPH berkaitan dijumpai).';
     } else {
       msg += '.';
     }

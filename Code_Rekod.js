@@ -242,7 +242,7 @@ function apiGetRekodRPHData(sesi) {
     // Catat sesi buka halaman RPH_Rekod (senyap)
     try {
       trackAnalyticsEvent('rekod_s');
-    } catch (e) {}
+    } catch (e) { }
 
     // 1. Dapatkan Senarai Minggu mengikut sesi & fasa (past=semua, future=M1..M3, current=M1..cur+2)
     var allWeeks = processCalendarWeeks(false, true, targetSesi) || [];
@@ -315,8 +315,8 @@ function apiGetRekodRPHData(sesi) {
         if (DEBUG_LOGS_ENABLED) {
           Logger.log(
             'DEBUG: Loaded teacherNameByEmail from TEACHER_NAMES_MAP with ' +
-              Object.keys(teacherNameByEmail).length +
-              ' entries',
+            Object.keys(teacherNameByEmail).length +
+            ' entries',
           );
         }
       }
@@ -603,7 +603,7 @@ function apiGetRekodRPHData(sesi) {
 }
 
 /**
- * API: Sync RPH Mingguan ke Sheet Sesi (Queue-based)
+ * API: segerak RPH Mingguan ke Sheet Sesi (Queue-based)
  */
 function apiSyncRPH(payloadJson, sesi) {
   try {
@@ -650,23 +650,23 @@ function apiSyncRPH(payloadJson, sesi) {
       return { success: true, sesi: targetSesi, message: 'Tiada RPH untuk disync pada minggu ini.' };
     }
 
-    // Queue RPH sync untuk diproses oleh Time Trigger
+    // Queue RPH segerak untuk diproses oleh Time Trigger
     var queueResult = queueRphSync(email, weekValue, sDateStr, eDateStr, targetSesi);
 
     if (!queueResult.success) {
       return queueResult;
     }
 
-    // Catat sync berjaya (senyap)
+    // Catat segerak berjaya (senyap)
     try {
       trackAnalyticsEvent('sync');
-    } catch (e) {}
+    } catch (e) { }
 
     return {
       success: true,
       sesi: targetSesi,
       message:
-        'RPH minggu ini berjaya dijadualkan untuk sync (' +
+        'RPH minggu ini berjaya dijadualkan untuk segerak (' +
         count +
         ' entri). Data akan disegerakkan ke sistem dalam beberapa minit.',
       count: count,
@@ -1521,7 +1521,7 @@ function apiValidateRphEntryAssignment(payloadJson, sesi) {
               scheduleEnd: targetSchedule.endDate,
               scheduleName: targetSchedule.nama,
             }
-          : null,
+            : null,
       },
     };
   } catch (error) {
@@ -1982,7 +1982,7 @@ function createRphDoc(teacherEmail, weekLabel, weekDateRange, teacherName, rphLi
     if (!canAccessTeacherFolder(teacherEmail, actorUserInfo)) {
       throw new Error(
         'Anda tidak mempunyai kebenaran untuk mengakses folder guru ini. ' +
-          'Hanya Pengesah RPH, Pentadbir Sekolah, atau Pengurus nizom yang boleh menghasilkan dokumen untuk guru lain.',
+        'Hanya Pengesah RPH, Pentadbir Sekolah, atau Pengurus nizom yang boleh menghasilkan dokumen untuk guru lain.',
       );
     }
 
@@ -2025,7 +2025,7 @@ function createRphDoc(teacherEmail, weekLabel, weekDateRange, teacherName, rphLi
       if (typeof getSystemInfo === 'function') {
         sysTemplateId = String((getSystemInfo(false) || {}).id_gdoc_templat_rph || '').trim();
       }
-    } catch (sysErr) {}
+    } catch (sysErr) { }
     var templateId = validateTemplateId(sysTemplateId || props.getProperty('ID_DOC_TEMPLATE_RPH'));
 
     if (!templateId) {
@@ -2122,7 +2122,7 @@ function createRphDoc(teacherEmail, weekLabel, weekDateRange, teacherName, rphLi
                   return String(jr[1] || '').trim().toLowerCase() === emailLowerDoc;
                 });
               }
-            } catch (cjErr) {}
+            } catch (cjErr) { }
           }
           jadRows.forEach(function (jr) {
             var jId = String(jr[0] || '').trim();
@@ -2229,7 +2229,7 @@ function createRphDoc(teacherEmail, weekLabel, weekDateRange, teacherName, rphLi
     // Catat penjanaan dokumen berjaya (senyap)
     try {
       trackAnalyticsEvent('doc');
-    } catch (e) {}
+    } catch (e) { }
 
     return {
       success: true,
@@ -2469,10 +2469,10 @@ function apiPreGenerateRphDocsForWeek(payloadJson, sesi) {
       message:
         ownerBatchResult.message ||
         'Pre-generation selesai: ' +
-          Number(ownerBatchResult.count || 0) +
-          ' dokumen berjaya dijana dari ' +
-          Number(ownerBatchResult.totalTeachers || payload.teachers.length || 0) +
-          ' guru.',
+        Number(ownerBatchResult.count || 0) +
+        ' dokumen berjaya dijana dari ' +
+        Number(ownerBatchResult.totalTeachers || payload.teachers.length || 0) +
+        ' guru.',
     };
   } catch (error) {
     return {
@@ -2523,9 +2523,9 @@ function preGenerateRphDocsForWeekAsOwner_(payload, actorUserInfo, sesi) {
         if (DEBUG_LOGS_ENABLED) {
           Logger.log(
             'PREGEN FAIL: ' +
-              teacherEmail +
-              ' - ' +
-              String((result && (result.error || result.message)) || 'Unknown error'),
+            teacherEmail +
+            ' - ' +
+            String((result && (result.error || result.message)) || 'Unknown error'),
           );
         }
       }
@@ -2699,7 +2699,7 @@ function appendRphObject(body, contentObj, language, waktuRange) {
   if (table.getNumRows() === 0) {
     try {
       table.removeFromParent();
-    } catch (e) {}
+    } catch (e) { }
   }
 }
 
@@ -2934,7 +2934,7 @@ function appendRphTable(body, markdownText, language, waktuRange) {
   if (!hasContent) {
     try {
       table.removeFromParent();
-    } catch (e) {}
+    } catch (e) { }
   }
 }
 
@@ -3142,7 +3142,7 @@ function sendRphEmailAsOwner_(params, actorUserInfo, sesi) {
 
     try {
       trackAnalyticsEvent('email');
-    } catch (analyticsErr) {}
+    } catch (analyticsErr) { }
 
     return { success: true, message: 'Emel berjaya dihantar ke ' + to };
   } catch (e) {

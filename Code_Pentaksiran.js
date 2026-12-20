@@ -92,7 +92,7 @@ function parseStandardPrestasiField_(raw) {
       if (Array.isArray(parsed)) {
         return parseStandardPrestasiField_(parsed);
       }
-    } catch (e) {}
+    } catch (e) { }
   }
 
   // Fallback jika input masih berbentuk teks/markdown baris demi baris
@@ -140,6 +140,7 @@ function mapPbdRowToObject_(row, rowNumber) {
   var tp5 = parsePbdPipeList_(row[10]);
   var tp6 = parsePbdPipeList_(row[11]);
   var td = parsePbdPipeList_(row[12]);
+  var idRph = String(row[13] || '').trim();
 
   var obj = {
     id: id,
@@ -156,6 +157,8 @@ function mapPbdRowToObject_(row, rowNumber) {
     TP5: tp5,
     TP6: tp6,
     TD: td,
+    id_rph: idRph,
+    rphId: idRph,
   };
   obj.summaryToken = buildPbdSummaryToken_(id, obj);
   return obj;
@@ -175,7 +178,7 @@ function getPbdPendingSyncSet_(sesi) {
         return map;
       }
     }
-  } catch (e) {}
+  } catch (e) { }
   return {};
 }
 
@@ -243,7 +246,7 @@ function invalidateUserPbdCache_(email, sesi) {
   try {
     var targetSesi = resolveValidSesi_(sesi || getActiveSesiForUser_());
     CacheService.getUserCache().remove(getPbdListCacheKey_(targetSesi));
-  } catch (e) {}
+  } catch (e) { }
 }
 
 function getTeacherPbdRecordsCached_(email, sesi) {
@@ -254,7 +257,7 @@ function getTeacherPbdRecordsCached_(email, sesi) {
       var parsed = JSON.parse(cached);
       if (Array.isArray(parsed)) return parsed;
     }
-  } catch (e) {}
+  } catch (e) { }
   return userPbdCacheWarmFromSheet_(email, targetSesi);
 }
 
@@ -287,7 +290,7 @@ function getKelasMuridMapAsOwner_(payload) {
     if (json.length < 95000) {
       CacheService.getScriptCache().put(getPbdKelasMuridCacheKey_(targetSesi), json, PBD_KELAS_CACHE_TTL_SECONDS);
     }
-  } catch (e) {}
+  } catch (e) { }
   return { sesi: targetSesi, classStudentsMap: map };
 }
 
@@ -304,7 +307,7 @@ function getKelasMuridMapForPbd_(sesi, forceRefresh) {
           return parsed;
         }
       }
-    } catch (e) {}
+    } catch (e) { }
   }
 
   try {
@@ -315,7 +318,7 @@ function getKelasMuridMapForPbd_(sesi, forceRefresh) {
         if (directJson.length < 95000) {
           CacheService.getScriptCache().put(cacheKey, directJson, PBD_KELAS_CACHE_TTL_SECONDS);
         }
-      } catch (cErr) {}
+      } catch (cErr) { }
       return directMap;
     }
   } catch (directErr) {
@@ -345,18 +348,34 @@ function getTeacherJadualSubjectsAndClasses_(email, sesi) {
   var targetSesi = resolveValidSesi_(sesi || getActiveSesiForUser_());
   var subjectsMap = {};
   var classesMap = {};
+  var schedulePairs = [];
   try {
     var sheetJ = getTeacherSheetJadual(email, targetSesi);
     if (sheetJ && sheetJ.getLastRow() > 1) {
       var rows = sheetJ.getDataRange().getValues();
       for (var i = 1; i < rows.length; i++) {
-        var subj = String(rows[i][6] || '').trim();
-        var cls = String(rows[i][7] || '').trim();
+        var r = rows[i];
+        var subj = String(r[6] || '').trim();
+        var cls = String(r[7] || '').trim();
+        var hari = String(r[5] || '').trim();
+        var masa = String(r[8] || '').trim();
+        var tarikhMula = normalizeRphDateToYMD_(r[3]);
+        var tarikhAkhir = normalizeRphDateToYMD_(r[4]);
         if (subj) subjectsMap[subj] = true;
         if (cls) classesMap[cls] = true;
+        if (subj && cls) {
+          schedulePairs.push({
+            hari: hari,
+            mata_pelajaran: subj,
+            kelas: cls,
+            masa: masa,
+            tarikh_mula: tarikhMula,
+            tarikh_akhir: tarikhAkhir,
+          });
+        }
       }
     }
-  } catch (e) {}
+  } catch (e) { }
 
   var subjects = Object.keys(subjectsMap).sort(function (a, b) {
     return a.localeCompare(b, 'ms', { sensitivity: 'base' });
@@ -364,7 +383,7 @@ function getTeacherJadualSubjectsAndClasses_(email, sesi) {
   var classes = Object.keys(classesMap).sort(function (a, b) {
     return a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
   });
-  return { subjects: subjects, classes: classes };
+  return { subjects: subjects, classes: classes, schedulePairs: schedulePairs };
 }
 
 function updateRphMarkdownPbdSection_(rphMarkdown, summaryToken, removeOnly) {
@@ -419,20 +438,201 @@ function updateRphMarkdownPbdSection_(rphMarkdown, summaryToken, removeOnly) {
   return out.join('\n');
 }
 
+function extractRphSprSectionFromMarkdown_(rphMarkdown) {
+  var md = String(rphMarkdown || '');
+  var emptyResult = {
+    hasSpr: false,
+    sprItems: [],
+    sprByTp: { 1: '', 2: '', 3: '', 4: '', 5: '', 6: '' },
+    sprRawText: '',
+  };
+  if (!md) return emptyResult;
+
+  var lines = md.split(/\r?\n/);
+  var inSpr = false;
+  var bullets = [];
+  var current = '';
+
+  for (var i = 0; i < lines.length; i++) {
+    var line = lines[i];
+    var trimmed = line.trim();
+    if (trimmed.indexOf('## ') === 0) {
+      if (inSpr) {
+        if (current) {
+          bullets.push(current.trim());
+          current = '';
+        }
+        break;
+      }
+      var headerBody = trimmed.substring(3).trim();
+      if (/\[SPr\]\s*$/i.test(headerBody)) {
+        inSpr = true;
+      }
+      continue;
+    }
+
+    if (!inSpr) continue;
+    if (/^[-*•]\s+/.test(trimmed)) {
+      if (current) bullets.push(current.trim());
+      current = trimmed.replace(/^[-*•]\s+/, '').trim();
+    } else if (trimmed) {
+      current = current ? current + '\n' + trimmed : trimmed;
+    }
+  }
+  if (inSpr && current) {
+    bullets.push(current.trim());
+  }
+
+  if (bullets.length === 0) return emptyResult;
+
+  var sprByTp = { 1: '', 2: '', 3: '', 4: '', 5: '', 6: '' };
+  var sprItems = [];
+  var rawLines = [];
+
+  for (var b = 0; b < bullets.length; b++) {
+    var entry = String(bullets[b] || '').trim();
+    if (!entry) continue;
+    // Sokong satu bullet yang mengandungi banyak baris TP (cth. salin-tampal)
+    var subLines = entry.split(/\r?\n/);
+    for (var s = 0; s < subLines.length; s++) {
+      var sl = String(subLines[s] || '').replace(/^[-*•]\s*/, '').trim();
+      if (!sl) continue;
+      rawLines.push(sl);
+      var m = sl.match(/\bTP\s*([1-6])\b/i);
+      if (m) {
+        var tpNum = parseInt(m[1], 10);
+        var cleanBody = sl.replace(new RegExp('^[-*•]?\\s*TP\\s*' + tpNum + '\\s*[:\\-–]?\\s*', 'i'), '').trim() || sl;
+        sprItems.push({ tp: tpNum, text: sl });
+        sprByTp[tpNum] = sprByTp[tpNum] ? sprByTp[tpNum] + '\n' + cleanBody : cleanBody;
+      }
+    }
+  }
+
+  return {
+    hasSpr: sprItems.length > 0,
+    sprItems: sprItems,
+    sprByTp: sprByTp,
+    sprRawText: rawLines.join('\n'),
+  };
+}
+
+function apiCheckRphForPbdCreate(tarikh, mataPelajaran, kelas, sesi) {
+  try {
+    var auth = requireActivePbdUser_();
+    var targetSesi = getActiveSesiForUser_(sesi);
+    var targetDate = normalizeRphDateToYMD_(tarikh);
+    var targetMp = normalizeRphString_(mataPelajaran);
+    var targetKelas = normalizeRphString_(kelas);
+
+    if (!targetDate || !targetMp || !targetKelas) {
+      return { success: true, sesi: targetSesi, found: false, rphCount: 0 };
+    }
+
+    var sheetRph = getTeacherSheetRPH(auth.email, targetSesi);
+    if (!sheetRph || sheetRph.getLastRow() <= 1) {
+      return { success: true, sesi: targetSesi, found: false, rphCount: 0 };
+    }
+
+    var data = sheetRph.getDataRange().getValues();
+    var matches = [];
+    for (var i = 1; i < data.length; i++) {
+      var row = data[i];
+      var rEmail = String(row[2] || '').trim().toLowerCase();
+      if (rEmail && rEmail !== auth.email) continue;
+      var rDate = normalizeRphDateToYMD_(row[3]);
+      var rMp = normalizeRphString_(row[4]);
+      var rKelas = normalizeRphString_(row[5]);
+      if (rDate === targetDate && rMp === targetMp && rKelas === targetKelas) {
+        var rphId = String(row[0] || '').trim();
+        var colO = String(row[14] || '').trim();
+        var linkedPbdId = colO ? colO.split('|')[0].trim() : '';
+        var sprMeta = extractRphSprSectionFromMarkdown_(row[8]);
+        matches.push({
+          rphId: rphId,
+          masa: String(row[6] || '').trim(),
+          colO: colO,
+          linkedPbdId: linkedPbdId,
+          sprMeta: sprMeta,
+        });
+      }
+    }
+
+    if (matches.length === 0) {
+      return { success: true, sesi: targetSesi, found: false, rphCount: 0 };
+    }
+
+    // Utamakan RPH yang sudah ada pautan PBD, kemudian yang ada [SPr]
+    var chosen =
+      matches.find(function (m) {
+        return !!m.linkedPbdId;
+      }) ||
+      matches.find(function (m) {
+        return m.sprMeta && m.sprMeta.hasSpr;
+      }) ||
+      matches[0];
+
+    var linkedPbdExists = false;
+    var linkedPbdRecord = null;
+    if (chosen.linkedPbdId) {
+      var pbdList = getTeacherPbdRecordsCached_(auth.email, targetSesi);
+      for (var p = 0; p < pbdList.length; p++) {
+        if (String(pbdList[p].id || '').trim() === chosen.linkedPbdId) {
+          linkedPbdExists = true;
+          linkedPbdRecord = pbdList[p];
+          break;
+        }
+      }
+    }
+
+    return {
+      success: true,
+      sesi: targetSesi,
+      found: true,
+      rphCount: matches.length,
+      rphId: chosen.rphId,
+      masa: chosen.masa,
+      hasSpr: chosen.sprMeta.hasSpr,
+      sprItems: chosen.sprMeta.sprItems,
+      sprByTp: chosen.sprMeta.sprByTp,
+      sprRawText: chosen.sprMeta.sprRawText,
+      hasLinkedPbd: !!chosen.linkedPbdId,
+      linkedPbdId: chosen.linkedPbdId,
+      linkedPbdSummaryToken: chosen.colO,
+      linkedPbdExists: linkedPbdExists,
+      linkedPbdRecord: linkedPbdRecord,
+    };
+  } catch (e) {
+    return {
+      success: false,
+      message: e.message || e.toString(),
+    };
+  }
+}
+
 function syncPbdLinkToTeacherRphSheet_(email, sesi, opts) {
   var targetSesi = resolveValidSesi_(sesi || getActiveSesiForUser_());
   var cleanEmail = String(email || '').trim().toLowerCase();
+  var clearMode = !!(opts && opts.clear);
+  var rawTargetRphId = String((opts && opts.rphId) || '').trim();
+  var isStandalone =
+    !clearMode &&
+    (String((opts && opts.linkMode) || '').trim().toUpperCase() === 'TAMBAHAN' ||
+      rawTargetRphId.toUpperCase() === 'TAMBAHAN');
+
+  if (isStandalone) {
+    return { linkedRphId: '', isStandalone: true };
+  }
+
   var sheetRph = getTeacherSheetRPH(cleanEmail, targetSesi);
   if (!sheetRph || sheetRph.getLastRow() <= 1) return { linkedRphId: '' };
 
   var data = sheetRph.getDataRange().getValues();
-  var targetRphId = String((opts && opts.rphId) || '').trim();
+  var targetRphId = rawTargetRphId;
   var targetDate = normalizeRphDateToYMD_(opts && opts.tarikh);
   var targetMp = normalizeRphString_(opts && opts.mata_pelajaran);
   var targetKelas = normalizeRphString_(opts && opts.kelas);
   var pbdId = String((opts && opts.pbdId) || '').trim();
   var summaryToken = String((opts && opts.summaryToken) || '').trim();
-  var clearMode = !!(opts && opts.clear);
 
   var matchedRows = [];
   for (var i = 1; i < data.length; i++) {
@@ -474,6 +674,20 @@ function syncPbdLinkToTeacherRphSheet_(email, sesi, opts) {
     return { linkedRphId: '' };
   }
 
+  // Sekat tulis ganti jika RPH ini sudah dipautkan kepada rekod PBD yang berbeza
+  if (!clearMode && pbdId) {
+    var candidateRow = data[matchedRows[0] - 1];
+    var existingColO = String(candidateRow[14] || '').trim();
+    var existingPbdId = existingColO ? existingColO.split('|')[0].trim() : '';
+    if (existingPbdId && existingPbdId !== pbdId) {
+      return {
+        linkedRphId: '',
+        skippedOverwrite: true,
+        existingPbdId: existingPbdId,
+      };
+    }
+  }
+
   var allWeeks = processCalendarWeeks(false, true, targetSesi) || [];
   var linkedId = '';
 
@@ -510,22 +724,13 @@ function apiGetPbdBootstrap(sesi) {
     var records = userPbdCacheWarmFromSheet_(auth.email, targetSesi);
     var pendingMap = getPbdPendingSyncSet_(targetSesi);
     var classStudentsMap = getKelasMuridMapForPbd_(targetSesi, false);
+    var studentEmailMap =
+      typeof getStudentEmailMapForSession_ === 'function'
+        ? getStudentEmailMapForSession_(targetSesi, false)
+        : { byMykad: {}, byComposite: {} };
     var jadualMeta = getTeacherJadualSubjectsAndClasses_(auth.email, targetSesi);
     var weeks = processCalendarWeeks(false, true, targetSesi) || [];
     var subjectConfig = typeof getCachedMataPelajaranMap === 'function' ? getCachedMataPelajaranMap(true) : {};
-
-    // Gabungkan senarai kelas daripada jadual guru + KelasMurid
-    var classSet = {};
-    jadualMeta.classes.forEach(function (c) {
-      if (c) classSet[c] = true;
-    });
-    Object.keys(classStudentsMap).forEach(function (k) {
-      var name = classStudentsMap[k] && classStudentsMap[k].nama_kelas;
-      if (name) classSet[name] = true;
-    });
-    var mergedClasses = Object.keys(classSet).sort(function (a, b) {
-      return a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
-    });
 
     return {
       success: true,
@@ -534,8 +739,10 @@ function apiGetPbdBootstrap(sesi) {
       records: records,
       pendingSyncIds: Object.keys(pendingMap),
       classStudentsMap: classStudentsMap,
+      studentEmailMap: studentEmailMap,
       teacherSubjects: jadualMeta.subjects,
-      teacherClasses: mergedClasses,
+      teacherClasses: jadualMeta.classes,
+      teacherSchedulePairs: jadualMeta.schedulePairs || [],
       weeks: weeks,
       subjectConfig: subjectConfig || {},
     };
@@ -651,6 +858,7 @@ function apiSavePbdRecord(payloadJson, sesi) {
     var data = sheet.getDataRange().getValues();
     var reqId = String(payload.id || '').trim();
     var matchedRowNum = -1;
+    var existingRowIdRph = '';
 
     if (reqId) {
       for (var i = 1; i < data.length; i++) {
@@ -661,10 +869,19 @@ function apiSavePbdRecord(payloadJson, sesi) {
             return { success: false, message: 'Akses ditolak. Rekod PBD ini milik pengguna lain.' };
           }
           matchedRowNum = i + 1;
+          existingRowIdRph = String(data[i][13] || '').trim();
           break;
         }
       }
     }
+
+    var reqLinkMode = String(payload.linkMode || '').trim().toUpperCase();
+    var reqRphId = String(payload.rphId || payload.id_rph || '').trim();
+    var isStandalone =
+      reqLinkMode === 'TAMBAHAN' ||
+      reqRphId.toUpperCase() === 'TAMBAHAN' ||
+      (!reqRphId && existingRowIdRph.toUpperCase() === 'TAMBAHAN');
+    var initialIdRph = isStandalone ? 'TAMBAHAN' : (reqRphId || existingRowIdRph || '');
 
     var finalId = reqId || Utilities.getUuid();
     var tpArrays = {};
@@ -699,6 +916,7 @@ function apiSavePbdRecord(payloadJson, sesi) {
       escapeSheetValue(joinPbdPipeList_(tpArrays.TP5)),
       escapeSheetValue(joinPbdPipeList_(tpArrays.TP6)),
       escapeSheetValue(joinPbdPipeList_(tdArray)),
+      escapeSheetValue(initialIdRph),
     ];
 
     if (matchedRowNum > 0) {
@@ -717,36 +935,64 @@ function apiSavePbdRecord(payloadJson, sesi) {
     var savedRecord = mapPbdRowToObject_(rowData, matchedRowNum);
     var summaryToken = savedRecord.summaryToken;
 
-    // Kemas kini pautan pada tabsheet RPH (Lajur O & Lajur I)
+    // Kemas kini pautan pada tabsheet RPH (Lajur O & Lajur I) — kecualikan mod TAMBAHAN & elak tulis ganti
     var linkRes = { linkedRphId: '' };
-    try {
-      linkRes = syncPbdLinkToTeacherRphSheet_(auth.email, targetSesi, {
-        rphId: payload.rphId || '',
-        tarikh: tarikh,
-        mata_pelajaran: mp,
-        kelas: kelas,
-        pbdId: finalId,
-        summaryToken: summaryToken,
-        clear: false,
-      });
-    } catch (linkErr) {
-      Logger.log('WARNING syncPbdLinkToTeacherRphSheet_: ' + linkErr.toString());
+    if (!isStandalone) {
+      try {
+        linkRes = syncPbdLinkToTeacherRphSheet_(auth.email, targetSesi, {
+          rphId: initialIdRph,
+          linkMode: reqLinkMode,
+          tarikh: tarikh,
+          mata_pelajaran: mp,
+          kelas: kelas,
+          pbdId: finalId,
+          summaryToken: summaryToken,
+          clear: false,
+        });
+      } catch (linkErr) {
+        Logger.log('WARNING syncPbdLinkToTeacherRphSheet_: ' + linkErr.toString());
+      }
     }
 
-    // Tandakan sebagai belum sync & segarkan UserCache PBD
+    // Segerakkan lajur N (id_rph) dengan hasil pautan sebenar
+    var finalIdRph = initialIdRph;
+    if (isStandalone || (linkRes && linkRes.skippedOverwrite)) {
+      finalIdRph = 'TAMBAHAN';
+    } else if (linkRes && linkRes.linkedRphId) {
+      finalIdRph = linkRes.linkedRphId;
+    }
+    if (finalIdRph !== initialIdRph) {
+      sheet.getRange(matchedRowNum, 14).setValue(escapeSheetValue(finalIdRph));
+      rowData[13] = finalIdRph;
+      savedRecord.id_rph = finalIdRph;
+      savedRecord.rphId = finalIdRph;
+      SpreadsheetApp.flush();
+    }
+
+    // Tandakan sebagai belum segerak & segarkan UserCache PBD
     var pendingMap = getPbdPendingSyncSet_(targetSesi);
     pendingMap[finalId] = true;
     var pendingSyncIds = savePbdPendingSyncSet_(targetSesi, pendingMap);
     userPbdCacheWarmFromSheet_(auth.email, targetSesi);
+
+    var saveMsg = 'Rekod PBD berjaya disimpan.';
+    if (linkRes && linkRes.skippedOverwrite) {
+      saveMsg = 'Entri RPH sudah mempunyai rekod PBD lain; rekod ini disimpan secara selamat sebagai Rekod Tambahan (tidak dipautkan).';
+    } else if (isStandalone) {
+      saveMsg = 'Rekod PBD Tambahan (tidak dipautkan ke RPH) berjaya disimpan.';
+    } else if (finalIdRph && finalIdRph !== 'TAMBAHAN') {
+      saveMsg = 'Rekod PBD berjaya disimpan dan dipautkan ke entri RPH.';
+    }
 
     return {
       success: true,
       sesi: targetSesi,
       record: savedRecord,
       summaryToken: summaryToken,
-      linkedRphId: linkRes.linkedRphId || '',
+      linkedRphId: finalIdRph === 'TAMBAHAN' ? '' : (finalIdRph || ''),
+      skippedOverwrite: !!(linkRes && linkRes.skippedOverwrite),
       pendingSyncIds: pendingSyncIds,
-      message: 'Rekod PBD berjaya disimpan.',
+      message: saveMsg,
     };
   } catch (e) {
     return {
@@ -817,7 +1063,7 @@ function apiDeletePbdRecord(pbdId, optionsJson, sesi) {
       sesi: targetSesi,
       deleted: deletedRow,
       pendingSyncIds: pendingSyncIds,
-      message: 'Rekod PBD berjaya dipadam dan dijadualkan untuk sync pemadaman.',
+      message: 'Rekod PBD berjaya dipadam dan dijadualkan untuk segerak pemadaman.',
     };
   } catch (e) {
     return {
@@ -862,7 +1108,7 @@ function apiSyncPbdBulk(payloadJson, sesi) {
           if (pendingMap[rec.id]) matchedIds.push(rec.id);
         });
       } else {
-        // Jika pending map kosong (cth. cache tamat), sync semua rekod milik guru
+        // Jika pending map kosong (cth. cache tamat), segerak semua rekod milik guru
         records.forEach(function (rec) {
           matchedIds.push(rec.id);
         });
@@ -901,7 +1147,7 @@ function apiSyncPbdBulk(payloadJson, sesi) {
         sesi: targetSesi,
         count: 0,
         pendingSyncIds: Object.keys(pendingMap),
-        message: 'Tiada rekod PBD yang sepadan dengan pilihan sync anda.',
+        message: 'Tiada rekod PBD yang sepadan dengan pilihan segerak anda.',
       };
     }
 
@@ -941,7 +1187,7 @@ function apiSyncPbdBulk(payloadJson, sesi) {
   } catch (e) {
     return {
       success: false,
-      message: 'Ralat sync PBD: ' + (e.message || e.toString()),
+      message: 'Ralat segerak PBD: ' + (e.message || e.toString()),
     };
   }
 }

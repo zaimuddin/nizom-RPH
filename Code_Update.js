@@ -305,7 +305,7 @@ function hantarEmelNotifikasiKemasKini_(info) {
 
   var subjek = '[nizom RPH] Versi Baharu ' + info.latestTag + ' Tersedia (' + namaSekolah + ')';
   var badan =
-    'Assalamualaikum dan salam sejahtera,\n\n' +
+    'Assalamualaikum / Salam sejahtera,\n\n' +
     'Versi baharu sistem nizom RPH (' + info.latestTag + ') telah diterbitkan di GitHub Releases.\n' +
     'Versi semasa dipasang: v' + info.currentVersion + '\n' +
     'Keutamaan keluaran: ' + String(info.priority || 'normal').toUpperCase() + '\n\n' +

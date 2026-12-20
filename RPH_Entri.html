@@ -209,6 +209,15 @@
         text-transform: uppercase;
       }
 
+      .day-header-text-clamp.is-replacement-day {
+        color: #1d4ed8;
+      }
+
+      body.theme-gelap .day-header-text-clamp.is-replacement-day,
+      [data-nizom-theme='gelap'] .day-header-text-clamp.is-replacement-day {
+        color: #93c5fd !important;
+      }
+
       .day-header-text-clamp.font-arabic,
       .day-header-text-clamp.font-noto-arabic {
         font-weight: 600;
@@ -1917,11 +1926,13 @@
 
       .btn-day-replacement {
         color: #2563eb;
+        border: 1px solid transparent;
         transition: all 0.15s ease;
       }
 
       .btn-day-replacement:hover:not(:disabled) {
         background-color: #eff6ff;
+        border-color: #93c5fd;
         color: #1d4ed8;
       }
 
@@ -1933,7 +1944,60 @@
       body.theme-gelap .btn-day-replacement:hover:not(:disabled),
       [data-nizom-theme='gelap'] .btn-day-replacement:hover:not(:disabled) {
         background-color: rgba(59, 130, 246, 0.22) !important;
+        border-color: rgba(96, 165, 250, 0.55) !important;
         color: #93c5fd !important;
+      }
+
+      .btn-day-kehadiran {
+        color: #64748b;
+        background-color: transparent;
+        border: 1px solid transparent;
+        transition: all 0.16s ease;
+      }
+
+      .btn-day-kehadiran:hover:not(:disabled) {
+        background-color: #fff1f2;
+        border-color: #fda4af;
+        color: #e11d48;
+      }
+
+      .btn-day-kehadiran.is-recorded {
+        background-color: #fff1f2;
+        border-color: #fda4af;
+        color: #e11d48;
+        box-shadow: 0 1px 4px rgba(225, 29, 72, 0.14);
+      }
+
+      .btn-day-kehadiran.is-recorded:hover:not(:disabled) {
+        background-color: #ffe4e6;
+        border-color: #e11d48;
+        color: #be123c;
+      }
+
+      body.theme-gelap .btn-day-kehadiran,
+      [data-nizom-theme='gelap'] .btn-day-kehadiran {
+        color: #94a3b8 !important;
+      }
+
+      body.theme-gelap .btn-day-kehadiran:hover:not(:disabled),
+      [data-nizom-theme='gelap'] .btn-day-kehadiran:hover:not(:disabled) {
+        background-color: rgba(225, 29, 72, 0.18) !important;
+        border-color: rgba(251, 113, 133, 0.55) !important;
+        color: #fda4af !important;
+      }
+
+      body.theme-gelap .btn-day-kehadiran.is-recorded,
+      [data-nizom-theme='gelap'] .btn-day-kehadiran.is-recorded {
+        background-color: rgba(225, 29, 72, 0.22) !important;
+        border-color: rgba(251, 113, 133, 0.65) !important;
+        color: #fda4af !important;
+      }
+
+      body.theme-gelap .btn-day-kehadiran.is-recorded:hover:not(:disabled),
+      [data-nizom-theme='gelap'] .btn-day-kehadiran.is-recorded:hover:not(:disabled) {
+        background-color: rgba(225, 29, 72, 0.32) !important;
+        border-color: #fb7185 !important;
+        color: #fecdd3 !important;
       }
 
       /* NoRPH Dropdown Portal in Dark Themes */
@@ -3252,7 +3316,7 @@
     include('SharedSessionSwitcher'); ?>
     <script>window.__NRPH_LANG_PERKARA_CONFIG__ = <?!= typeof langPerkaraConfigJson !== 'undefined' ? langPerkaraConfigJson : 'null' ?>;</script>
     <?!= include('SharedLanguageRegistry'); ?> <?!=
-    include('SharedPbdModal'); ?> <?!= include('SharedCellEditor'); ?> <?!=
+    include('SharedPbdModal'); ?> <?!= include('SharedKehadiranModal'); ?> <?!= include('SharedCellEditor'); ?> <?!=
     include('SharedWaktuPdp'); ?> <?!= include('SharedVoiceLiveModal'); ?>
 
     <script type="module">
@@ -4284,6 +4348,23 @@
         >
           <path d="m7 15 5 5 5-5" />
           <path d="m7 9 5-5 5 5" />
+        </svg>`;
+      const IconKehadiranMurid = ({ size = 16, recorded = false, className = '' }) =>
+        html`<svg
+          width=${size}
+          height=${size}
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className=${className}
+        >
+          <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+          <circle cx="9" cy="7" r="4" />
+          <polyline points="16 11 18 13 22 9" />
+          ${recorded && html`<circle cx="20" cy="4.5" r="2.2" fill="currentColor" stroke="none" />`}
         </svg>`;
       // --- 2. DATA STATIK ---
       const columnWidthOptions = [
@@ -9945,6 +10026,7 @@
               penangguhan: penangguhan,
               catatan: catatan,
               pbd: exactEntry ? String(exactEntry.pbd || '') : '',
+              kehadiran: exactEntry ? String(exactEntry.kehadiran || '') : '',
               isReplacement: isReplacementDay,
               replacementOriginalDate: replacementOriginalDate,
               originalDate: dayInfo.dateStr,
@@ -10925,6 +11007,7 @@
             penangguhan: col.penangguhan || '',
             catatan: col.catatan || '',
             pbd: colPbdValue,
+            kehadiran: String(col.kehadiran || '').trim(),
           };
 
           google.script.run
@@ -10941,13 +11024,18 @@
                   timer: 3000,
                 });
                 let savedRphId = col.rphId;
+                let savedKehadiranId = String(col.kehadiran || '').trim();
                 if (res.savedEntries && res.savedEntries.length > 0) {
                   const savedItem = res.savedEntries[0];
                   savedRphId = savedItem.rphId;
+                  if (savedItem.kehadiran) {
+                    savedKehadiranId = String(savedItem.kehadiran).trim();
+                  }
                   const colPatch = {
                     rphId: savedItem.rphId,
                     penangguhan: col.penangguhan || '',
                     catatan: col.catatan || '',
+                    kehadiran: savedKehadiranId,
                   };
                   dispatch({
                     type: 'PATCH_DAY_COLUMN',
@@ -10960,7 +11048,7 @@
                   }
 
                   // Kemas kini rphData dalam reducer state & ref secara atomik
-                  const updatedEntry = { ...payloadEntry, id: savedItem.rphId };
+                  const updatedEntry = { ...payloadEntry, id: savedItem.rphId, kehadiran: savedKehadiranId };
                   dispatch({ type: 'UPSERT_RPH_DATA_ENTRIES', payload: [updatedEntry] });
                 }
                 if (res.weekVersion) {
@@ -10998,6 +11086,7 @@
                   penangguhan: col.penangguhan || '',
                   catatan: col.catatan || '',
                   pbd: colPbdValue,
+                  kehadiran: savedKehadiranId || '',
                   isDelete: false,
                 });
 
@@ -11075,6 +11164,7 @@
                   penangguhan: col.penangguhan || '',
                   catatan: col.catatan || '',
                   pbd: colPbdVal,
+                  kehadiran: String(col.kehadiran || '').trim(),
                 };
                 entriesToSave.push(payload);
               }
@@ -11142,7 +11232,10 @@
                             (c.fullDate === saved.tarikh &&
                               (!c.rphId || c.rphId === saved.rphId || c.rphId === saved.tempId)),
                         );
-                        if (colIdx !== -1) newCols[colIdx].rphId = saved.rphId;
+                        if (colIdx !== -1) {
+                          newCols[colIdx].rphId = saved.rphId;
+                          if (saved.kehadiran) newCols[colIdx].kehadiran = String(saved.kehadiran).trim();
+                        }
                       });
                     }
 
@@ -11170,7 +11263,7 @@
                               (req.id && (s.tempId === req.id || s.rphId === req.id)),
                           );
                         const updatedId = saved ? saved.rphId : req.id;
-                        const item = { ...req, id: updatedId };
+                        const item = { ...req, id: updatedId, kehadiran: (saved && saved.kehadiran) || req.kehadiran || '' };
                         const existingIdx = nextRphData.findIndex(
                           r =>
                             (updatedId && r.id === updatedId) ||
@@ -11247,6 +11340,7 @@
                           markdown: req.rph,
                           penangguhan: req.penangguhan || '',
                           catatan: req.catatan || '',
+                          kehadiran: (saved && saved.kehadiran) || req.kehadiran || '',
                           isDelete: false,
                         });
                       }
@@ -11601,6 +11695,7 @@
                 penangguhan: data.penangguhan || '',
                 catatan: data.catatan || '',
                 pbd: data.pbd || '',
+                kehadiran: data.kehadiran !== undefined ? data.kehadiran : '',
               };
 
               const nextRphData = [...currentRphData];
@@ -11669,6 +11764,7 @@
                   rphId: entryId || newCols[matchedColIdx].rphId,
                   penangguhan: data.penangguhan !== undefined ? data.penangguhan : newCols[matchedColIdx].penangguhan,
                   catatan: data.catatan !== undefined ? data.catatan : newCols[matchedColIdx].catatan,
+                  kehadiran: data.kehadiran !== undefined ? data.kehadiran : newCols[matchedColIdx].kehadiran,
                   items: updatedItems,
                 };
                 dayColumnsRef.current = newCols;
@@ -13282,7 +13378,33 @@
                 .apiGetClassStudentsForPbd(clsName, sesiVal);
             }
           }
+
+          if (window.nRphKehadiranUtils && clsName) {
+            const cachedKehadStudents = window.nRphKehadiranUtils.getCachedClassStudents(sesiVal, clsName);
+            if (cachedKehadStudents && cachedKehadStudents.length > 0) {
+              setKehadiranClassStudents(cachedKehadStudents);
+            }
+            window.nRphKehadiranUtils.prefetchClassStudents(sesiVal, clsName).then(list => {
+              if (Array.isArray(list) && list.length > 0) {
+                setKehadiranClassStudents(list);
+              }
+            });
+          } else {
+            setKehadiranClassStudents([]);
+          }
         }, [currentClassOption && currentClassOption.class, activeSesi]);
+
+        // State UI untuk modal Catatan Kehadiran Murid & pra-muat murid dengan jantina
+        const [kehadiranModalState, setKehadiranModalState] = useState({
+          isOpen: false,
+          colIndex: -1,
+          context: null,
+          initialRecord: null,
+          initialStudents: null,
+        });
+        const [kehadiranClassStudents, setKehadiranClassStudents] = useState([]);
+        const [kehadiranSlotStatusMap, setKehadiranSlotStatusMap] = useState({});
+        const [savingKehadiranSlotKey, setSavingKehadiranSlotKey] = useState('');
 
         const weekHasExistingPbdRecord = useMemo(() => {
           const pbdRows = (sidebarRows || []).filter(r => r && r.pbdRole === 'PBD');
@@ -13636,6 +13758,168 @@
 
           // Simpan hari ini supaya lajur rph [PBD] dan lajur pbd (O) kekal segerak
           handleSaveDay(colIndex, { skipConfirmation: true, overrideCol: updatedCol });
+        };
+
+        const buildKehadiranSlotKey = (tarikhPdp, mp, cls, masaStr) =>
+          `${String(tarikhPdp || '').trim()}|${String(mp || '').trim().toLowerCase()}|${String(cls || '').trim().toLowerCase()}|${String(masaStr || '').trim().toLowerCase().replace(/\s+/g, '')}`;
+
+        const handleOpenKehadiranModal = colIndex => {
+          const baseCols = dayColumnsRef.current || dayColumns || [];
+          const col = baseCols[colIndex];
+          if (!col || hasNoRphNote(col) || isProcessingAny) return;
+          const currentClass = classOptions.find(c => c.id === selectedClassId) || currentClassOption || {};
+          const kelasName = String(currentClass.class || '').trim();
+          const mpName = String(currentClass.subject || '').trim();
+          const sesiVal = activeSesiRef.current || activeSesi || '';
+          const slotKey = buildKehadiranSlotKey(col.fullDate, mpName, kelasName, col.times);
+          const localRec = kehadiranSlotStatusMap[slotKey] || null;
+          const resolvedKehadiranId = String(col.kehadiran || (localRec && localRec.id) || '').trim();
+          const cachedStudents =
+            (kehadiranClassStudents && kehadiranClassStudents.length > 0 ? kehadiranClassStudents : null) ||
+            (window.nRphKehadiranUtils ? window.nRphKehadiranUtils.getCachedClassStudents(sesiVal, kelasName) : null);
+
+          setKehadiranModalState({
+            isOpen: true,
+            colIndex,
+            context: {
+              kehadiranId: resolvedKehadiranId,
+              id_rph: String(col.rphId || '').trim(),
+              tarikh_pdp: col.fullDate || '',
+              masa: col.times || '',
+              mata_pelajaran: mpName,
+              kelas: kelasName,
+              sesi: sesiVal,
+            },
+            initialRecord: localRec,
+            initialStudents: cachedStudents,
+          });
+        };
+
+        const handleKehadiranModalSaved = payload => {
+          if (!payload) return;
+          const colIndex = kehadiranModalState.colIndex;
+          const sesiVal = payload.sesi || activeSesiRef.current || activeSesi || '';
+          const slotKey = buildKehadiranSlotKey(payload.tarikh_pdp, payload.mata_pelajaran, payload.kelas, payload.masa);
+
+          setSavingKehadiranSlotKey(slotKey);
+          setKehadiranSlotStatusMap(prev => ({
+            ...prev,
+            [slotKey]: {
+              ...(prev[slotKey] || {}),
+              id: payload.id || (prev[slotKey] && prev[slotKey].id) || '',
+              id_rph: payload.id_rph || '',
+              tarikh_pdp: payload.tarikh_pdp,
+              masa: payload.masa,
+              mata_pelajaran: payload.mata_pelajaran,
+              kelas: payload.kelas,
+              hadir: payload.hadir || [],
+              tidak_hadir: payload.tidak_hadir || [],
+              jumlah_hadir: payload.jumlah_hadir || 0,
+              jumlah_tidak_hadir: payload.jumlah_tidak_hadir || 0,
+            },
+          }));
+
+          if (!(window.google && window.google.script && window.google.script.run)) {
+            setSavingKehadiranSlotKey('');
+            Swal.fire('Ralat Pelayan', 'Persekitaran Google Apps Script tidak tersedia untuk menyimpan kehadiran.', 'error');
+            return;
+          }
+
+          window.google.script.run
+            .withSuccessHandler(saveRes => {
+              if (!saveRes || !saveRes.success) {
+                setSavingKehadiranSlotKey('');
+                Swal.fire(
+                  'Gagal Simpan Kehadiran',
+                  (saveRes && saveRes.message) || 'Tidak dapat menyimpan catatan kehadiran.',
+                  'error',
+                );
+                return;
+              }
+
+              const savedId = String(saveRes.kehadiranId || '').trim();
+              const linkedRphId = String(saveRes.linkedRphId || payload.id_rph || '').trim();
+
+              if (saveRes.record) {
+                setKehadiranSlotStatusMap(prev => ({ ...prev, [slotKey]: saveRes.record }));
+              }
+
+              if (colIndex >= 0) {
+                const baseCols = [...(dayColumnsRef.current || dayColumns || [])];
+                const targetCol = baseCols[colIndex];
+                if (targetCol) {
+                  const colPatch = {
+                    kehadiran: savedId,
+                    ...(linkedRphId && !targetCol.rphId ? { rphId: linkedRphId } : {}),
+                  };
+                  dispatch({
+                    type: 'PATCH_DAY_COLUMN',
+                    payload: { index: colIndex, patch: colPatch },
+                  });
+                  if (dayColumnsRef.current && dayColumnsRef.current[colIndex]) {
+                    dayColumnsRef.current = dayColumnsRef.current.map((c, idx) =>
+                      idx === colIndex ? { ...c, ...colPatch } : c,
+                    );
+                  }
+                  if (linkedRphId || targetCol.rphId) {
+                    dispatch({
+                      type: 'UPSERT_RPH_DATA_ENTRIES',
+                      payload: [
+                        {
+                          id: linkedRphId || targetCol.rphId,
+                          id_jadual: targetCol.schedId || '',
+                          tarikh: targetCol.fullDate || '',
+                          mata_pelajaran: payload.mata_pelajaran || '',
+                          kelas: payload.kelas || '',
+                          masa: payload.masa || '',
+                          kehadiran: savedId,
+                        },
+                      ],
+                    });
+                  }
+                }
+              }
+
+              // Segerak segera ke Sheet Sesi di latar belakang
+              window.google.script.run
+                .withSuccessHandler(syncRes => {
+                  setSavingKehadiranSlotKey('');
+                  const isSynced = syncRes && syncRes.mode === 'immediate';
+                  Swal.fire({
+                    icon: 'success',
+                    title: isSynced ? 'Kehadiran Disimpan & Disegerakkan' : 'Kehadiran Disimpan',
+                    text:
+                      (syncRes && syncRes.message) ||
+                      `H: ${payload.jumlah_hadir} | TH: ${payload.jumlah_tidak_hadir}`,
+                    toast: true,
+                    position: 'top-end',
+                    showConfirmButton: false,
+                    timer: 2800,
+                  });
+                })
+                .withFailureHandler(() => {
+                  setSavingKehadiranSlotKey('');
+                  Swal.fire({
+                    icon: 'success',
+                    title: 'Kehadiran Disimpan',
+                    text: 'Disimpan di Sheet Peribadi (penyelarasan akan dicuba semula secara automatik).',
+                    toast: true,
+                    position: 'top-end',
+                    showConfirmButton: false,
+                    timer: 2800,
+                  });
+                })
+                .apiSyncKehadiranImmediate(JSON.stringify({ id: savedId }), sesiVal);
+            })
+            .withFailureHandler(err => {
+              setSavingKehadiranSlotKey('');
+              Swal.fire(
+                'Gagal Simpan Kehadiran',
+                (err && err.message) || 'Ralat pelayan semasa menyimpan kehadiran.',
+                'error',
+              );
+            })
+            .apiSaveKehadiranRecord(JSON.stringify(payload), sesiVal);
         };
 
         // Pembantu render kongsi: kandungan editor sel (butang '+' floating + senarai item/imej + drag-and-drop)
@@ -14271,26 +14555,58 @@
                           </button>
                         </div>
 
-                        <!-- Lajur Tengah: Disclosure Trigger (Nama Hari + Indikator + Tarikh & Masa) -->
-                        <button
-                          type="button"
-                          onClick=${() => toggleMobileDayPanel(dayKey)}
-                          aria-expanded=${isDayOpen}
-                          aria-controls=${panelId}
-                          className="rph-disclosure-trigger flex flex-col items-center justify-center gap-1.5 px-2 py-1 min-w-0 w-full"
-                        >
-                          <div className="inline-flex items-center justify-center gap-1.5 max-w-full">
-                            <span
-                              dir=${getGlobalTextDir(language)}
-                              className=${`day-header-text-clamp text-center font-bold ${isGlobalArabicLang(language) ? 'font-arabic' : globalFontClass}`}
+                        <!-- Lajur Tengah: Nama Hari (+ Hari Ganti jika ada) & Disclosure Trigger -->
+                        <div className="flex flex-col items-center justify-center gap-1 px-1.5 py-0.5 min-w-0 w-full">
+                          <div
+                            dir=${getGlobalTextDir(language)}
+                            className="inline-flex items-center justify-center gap-1.5 max-w-full min-w-0"
+                          >
+                            <button
+                              type="button"
+                              onClick=${() => toggleMobileDayPanel(dayKey)}
+                              aria-expanded=${isDayOpen}
+                              aria-controls=${panelId}
+                              className="rph-disclosure-trigger inline-flex items-center justify-center gap-1.5 px-1.5 py-0.5 min-w-0"
                             >
-                              ${col.day}
-                            </span>
-                            <span className="rph-disclosure-chevron" aria-hidden="true">
-                              <${IconChevronDown} size=${18} />
-                            </span>
+                              <span
+                                className=${`day-header-text-clamp ${col.isReplacement ? 'is-replacement-day' : ''} text-center font-bold ${isGlobalArabicLang(language) ? 'font-arabic' : globalFontClass}`}
+                              >
+                                ${col.day}
+                              </span>
+                            </button>
+                            ${col.isReplacement &&
+                            html`
+                              <button
+                                type="button"
+                                onClick=${() => showReplacementInfo(colIndex)}
+                                className=${`btn-day-replacement w-7 h-7 flex items-center justify-center shrink-0 rounded-lg border border-transparent transition-all duration-150 text-blue-600 ${isColDisabled ? 'opacity-40 cursor-not-allowed' : 'hover:bg-blue-50 hover:border-blue-300 cursor-pointer'} disabled:opacity-40 disabled:cursor-not-allowed animate-fadeIn`}
+                                disabled=${isColDisabled}
+                                title="Hari Ganti Persekolahan"
+                                aria-label="Maklumat Hari Ganti Persekolahan"
+                              >
+                                <${IconExchange} size=${15} />
+                              </button>
+                            `}
+                            <button
+                              type="button"
+                              onClick=${() => toggleMobileDayPanel(dayKey)}
+                              aria-expanded=${isDayOpen}
+                              aria-controls=${panelId}
+                              aria-label=${isDayOpen ? 'Tutup panel hari' : 'Buka panel hari'}
+                              className="rph-disclosure-trigger inline-flex items-center justify-center px-1 py-0.5 shrink-0"
+                            >
+                              <span className="rph-disclosure-chevron" aria-hidden="true">
+                                <${IconChevronDown} size=${18} />
+                              </span>
+                            </button>
                           </div>
-                          <div className="flex flex-wrap items-center justify-center gap-1.5 text-[12px]">
+                          <button
+                            type="button"
+                            onClick=${() => toggleMobileDayPanel(dayKey)}
+                            aria-expanded=${isDayOpen}
+                            aria-controls=${panelId}
+                            className="rph-disclosure-trigger flex flex-wrap items-center justify-center gap-1.5 px-1.5 py-0.5 text-[12px] w-full"
+                          >
                             <span
                               className="badge-tarikh font-black text-white bg-pink-500 px-2 py-0.5 rounded shadow-sm flex items-center gap-1 shrink-0"
                               title="Tarikh"
@@ -14313,10 +14629,10 @@
                                 ><${IconClock} size=${12} /> ${col.times || '-'}</span
                               >
                             </span>
-                          </div>
-                        </button>
+                          </button>
+                        </div>
 
-                        <!-- Lajur Kanan: Catatan Tiada RPH & Hari Ganti -->
+                        <!-- Lajur Kanan: Catatan Tiada RPH & Catatan Kehadiran Murid -->
                         <div className="flex flex-col items-center justify-between gap-2 shrink-0">
                           <div className="w-8 h-8 flex items-center justify-center">
                             <${CatatanPenangguhanModal}
@@ -14333,20 +14649,37 @@
                             />
                           </div>
                           <div className="w-8 h-8 flex items-center justify-center">
-                            ${col.isReplacement ?
-                              html`
+                            ${(() => {
+                              const mobileKehadSlotKey = buildKehadiranSlotKey(
+                                col.fullDate,
+                                (currentClassOption && currentClassOption.subject) || '',
+                                (currentClassOption && currentClassOption.class) || '',
+                                col.times || '',
+                              );
+                              const mobileKehadRec = kehadiranSlotStatusMap[mobileKehadSlotKey] || null;
+                              const mobileHasKehadiran = Boolean(col.kehadiran || (mobileKehadRec && mobileKehadRec.id));
+                              const mobileIsSavingKehad = savingKehadiranSlotKey === mobileKehadSlotKey;
+                              const mobileKehadTitle = colHasNoRph
+                                ? 'Dilumpuhkan (Tiada RPH / Penangguhan)'
+                                : mobileKehadRec
+                                ? `Kehadiran Murid (Hadir: ${mobileKehadRec.jumlah_hadir}, TH: ${mobileKehadRec.jumlah_tidak_hadir})`
+                                : mobileHasKehadiran
+                                ? 'Kemaskini Catatan Kehadiran Murid'
+                                : 'Catat Kehadiran Murid';
+                              return html`
                                 <button
                                   type="button"
-                                  onClick=${() => showReplacementInfo(colIndex)}
-                                  className=${`btn-day-replacement w-8 h-8 flex items-center justify-center rounded transition text-blue-600 ${isColDisabled ? 'opacity-40 cursor-not-allowed' : 'hover:bg-blue-50'} disabled:opacity-40 disabled:cursor-not-allowed animate-fadeIn`}
+                                  onClick=${() => handleOpenKehadiranModal(colIndex)}
+                                  className=${`btn-day-kehadiran w-8 h-8 flex items-center justify-center rounded-lg ${mobileHasKehadiran ? 'is-recorded' : ''} ${mobileIsSavingKehad ? 'animate-pulse' : ''} ${isColDisabled ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'} disabled:opacity-40 disabled:cursor-not-allowed`}
                                   disabled=${isColDisabled}
-                                  title="Hari Ganti Persekolahan"
-                                  aria-label="Maklumat Hari Ganti Persekolahan"
+                                  title=${mobileKehadTitle}
+                                  aria-label="Kehadiran Murid"
+                                  data-recorded=${mobileHasKehadiran ? 'true' : 'false'}
                                 >
-                                  <${IconExchange} size=${16} />
+                                  <${IconKehadiranMurid} size=${16} recorded=${mobileHasKehadiran} />
                                 </button>
-                              `
-                            : html`<div className="w-8 h-8" aria-hidden="true" />`}
+                              `;
+                            })()}
                           </div>
                         </div>
                       </div>
@@ -14482,6 +14815,21 @@
                 isArchived=${isArchived}
                 initialRecord=${pbdModalState.initialRecord}
                 spRawText=${pbdModalState.spRawText}
+              />
+            `}
+
+            ${window.SharedKehadiranModal &&
+            html`
+              <${window.SharedKehadiranModal}
+                isOpen=${kehadiranModalState.isOpen}
+                onClose=${() => setKehadiranModalState(prev => ({ ...prev, isOpen: false }))}
+                onSaved=${handleKehadiranModalSaved}
+                sesi=${activeSesi}
+                isArchived=${isArchived}
+                context=${kehadiranModalState.context}
+                initialRecord=${kehadiranModalState.initialRecord}
+                initialStudents=${kehadiranModalState.initialStudents}
+                managementUrl=${`${APP_URL}?page=kehadiran&tab=kelas_murid&sesi=${encodeURIComponent(activeSesi)}`}
               />
             `}
 
@@ -14837,12 +15185,29 @@
                                       html`<span className="animate-spin-slow inline-block">⏳</span>`
                                     : html`<${IconSave} size=${16} />`}
                                   </button>
-                                  <span
+                                  <div
                                     dir=${getGlobalTextDir(language)}
-                                    className=${`day-header-text-clamp text-center flex-1 min-w-0 font-bold ${isGlobalArabicLang(language) ? 'font-arabic' : globalFontClass}`}
+                                    className="flex-1 min-w-0 flex items-center justify-center gap-1.5 px-1"
                                   >
-                                    ${col.day}
-                                  </span>
+                                    <span
+                                      className=${`day-header-text-clamp ${col.isReplacement ? 'is-replacement-day' : ''} text-center min-w-0 font-bold ${isGlobalArabicLang(language) ? 'font-arabic' : globalFontClass}`}
+                                    >
+                                      ${col.day}
+                                    </span>
+                                    ${col.isReplacement &&
+                                    html`
+                                      <button
+                                        type="button"
+                                        onClick=${() => showReplacementInfo(colIndex)}
+                                        className=${`btn-day-replacement w-6 h-6 flex items-center justify-center shrink-0 rounded-lg border border-transparent transition-all duration-150 text-blue-600 ${isColDisabled ? 'opacity-40 cursor-not-allowed' : 'hover:bg-blue-50 hover:border-blue-300 cursor-pointer'} disabled:opacity-40 disabled:cursor-not-allowed animate-fadeIn`}
+                                        disabled=${isColDisabled}
+                                        title="Hari Ganti Persekolahan"
+                                        aria-label="Maklumat Hari Ganti Persekolahan"
+                                      >
+                                        <${IconExchange} size=${14} />
+                                      </button>
+                                    `}
+                                  </div>
 
                                   <${CatatanPenangguhanModal}
                                     onSelect=${val => handleCatatanSelect(colIndex, val)}
@@ -14895,18 +15260,37 @@
                                   </div>
 
                                   <div className="w-7 h-7 flex items-center justify-center shrink-0">
-                                    ${col.isReplacement ?
-                                      html`
+                                    ${(() => {
+                                      const desktopKehadSlotKey = buildKehadiranSlotKey(
+                                        col.fullDate,
+                                        (currentClassOption && currentClassOption.subject) || '',
+                                        (currentClassOption && currentClassOption.class) || '',
+                                        col.times || '',
+                                      );
+                                      const desktopKehadRec = kehadiranSlotStatusMap[desktopKehadSlotKey] || null;
+                                      const desktopHasKehadiran = Boolean(col.kehadiran || (desktopKehadRec && desktopKehadRec.id));
+                                      const desktopIsSavingKehad = savingKehadiranSlotKey === desktopKehadSlotKey;
+                                      const desktopKehadTitle = colHasNoRph
+                                        ? 'Dilumpuhkan (Tiada RPH / Penangguhan)'
+                                        : desktopKehadRec
+                                        ? `Kehadiran Murid (Hadir: ${desktopKehadRec.jumlah_hadir}, TH: ${desktopKehadRec.jumlah_tidak_hadir})`
+                                        : desktopHasKehadiran
+                                        ? 'Kemaskini Catatan Kehadiran Murid'
+                                        : 'Catat Kehadiran Murid';
+                                      return html`
                                         <button
-                                          onClick=${() => showReplacementInfo(colIndex)}
-                                          className=${`btn-day-replacement w-7 h-7 flex items-center justify-center rounded transition text-blue-600 ${isColDisabled ? 'opacity-40 cursor-not-allowed' : 'hover:bg-blue-50'} disabled:opacity-40 disabled:cursor-not-allowed animate-fadeIn`}
+                                          type="button"
+                                          onClick=${() => handleOpenKehadiranModal(colIndex)}
+                                          className=${`btn-day-kehadiran w-7 h-7 flex items-center justify-center rounded-lg ${desktopHasKehadiran ? 'is-recorded' : ''} ${desktopIsSavingKehad ? 'animate-pulse' : ''} ${isColDisabled ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'} disabled:opacity-40 disabled:cursor-not-allowed`}
                                           disabled=${isColDisabled}
-                                          title="Hari Ganti Persekolahan"
+                                          title=${desktopKehadTitle}
+                                          aria-label="Kehadiran Murid"
+                                          data-recorded=${desktopHasKehadiran ? 'true' : 'false'}
                                         >
-                                          <${IconExchange} size=${16} />
+                                          <${IconKehadiranMurid} size=${16} recorded=${desktopHasKehadiran} />
                                         </button>
-                                      `
-                                    : html` <div className="w-7 h-7" aria-hidden="true" /> `}
+                                      `;
+                                    })()}
                                   </div>
                                 </div>
                                 ${noRphInfo &&

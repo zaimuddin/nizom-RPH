@@ -50,6 +50,7 @@ function removeAllQueueTriggers() {
       func === 'processJadualQueue' ||
       func === 'processRphQueue' ||
       func === 'processPbdQueue' ||
+      func === 'processKehadiranQueue' ||
       func === 'processAllQueues' ||
       func === 'cleanupStaleQueueEntries'
     ) {
@@ -681,6 +682,37 @@ function clearAllPbdQueueEntries() {
 
   for (var key in allProps) {
     if (key.indexOf('QUEUE_PBD_') === 0) {
+      props.deleteProperty(key);
+      count++;
+    }
+  }
+
+  return { cleared: count };
+}
+
+/**
+ * Manual process Kehadiran queue (for testing/emergency)
+ */
+function manualProcessKehadiranQueue() {
+  if (DEBUG_LOGS_ENABLED) {
+    Logger.log('=== Manual Kehadiran Queue Processing ===');
+  }
+  if (typeof processKehadiranQueue === 'function') {
+    processKehadiranQueue();
+  }
+  return typeof apiGetKehadiranQueueStatus === 'function' ? apiGetKehadiranQueueStatus() : { totalPending: 0, entries: [] };
+}
+
+/**
+ * Clear ALL Kehadiran queue entries (DANGER!)
+ */
+function clearAllKehadiranQueueEntries() {
+  var props = PropertiesService.getScriptProperties();
+  var allProps = props.getProperties();
+  var count = 0;
+
+  for (var key in allProps) {
+    if (key.indexOf('QUEUE_KEHADIRAN_') === 0) {
       props.deleteProperty(key);
       count++;
     }

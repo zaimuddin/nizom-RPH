@@ -113,18 +113,27 @@ function normalizeJantinaServer_(raw, mykad) {
   throw new Error('Nilai jantina "' + raw + '" tidak sah. Pilih Lelaki atau Perempuan.');
 }
 
+function normalizeEmelMuridServer_(raw) {
+  var s = String(raw === undefined || raw === null ? '' : raw).trim().toLowerCase();
+  if (!s) return '';
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s)) {
+    throw new Error('Format emel murid tidak sah: "' + s + '".');
+  }
+  return s;
+}
+
 function getSheetMurid_(sesi) {
   var ss = getSessionSpreadsheet_(sesi);
   var sheet = ss.getSheetByName('Murid');
   if (!sheet) {
     sheet = ss.insertSheet('Murid');
-    sheet.getRange(1, 1, 1, 6).setValues([['tarikh_data', 'aktif', 'nama_murid', 'kelas', 'mykad', 'jantina']]);
+    sheet.getRange(1, 1, 1, 7).setValues([['tarikh_data', 'aktif', 'nama_murid', 'kelas', 'mykad', 'jantina', 'emel_murid']]);
   }
   return sheet;
 }
 
 function getMuridColMap_(sheet) {
-  var lastCol = Math.max(sheet.getLastColumn(), 6);
+  var lastCol = Math.max(sheet.getLastColumn(), 7);
   var headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
   var map = {
     tarikh_data: 0,
@@ -133,7 +142,9 @@ function getMuridColMap_(sheet) {
     kelas: 3,
     mykad: 4,
     jantina: 5,
+    emel_murid: 6,
   };
+  var hasEmelHeader = false;
   for (var c = 0; c < headers.length; c++) {
     var h = String(headers[c] || '').trim().toLowerCase();
     if (h === 'tarikh_data') map.tarikh_data = c;
@@ -142,6 +153,21 @@ function getMuridColMap_(sheet) {
     else if (h === 'kelas') map.kelas = c;
     else if (h === 'mykad') map.mykad = c;
     else if (h === 'jantina') map.jantina = c;
+    else if (h === 'emel_murid' || h === 'emel' || h === 'email') {
+      map.emel_murid = c;
+      hasEmelHeader = true;
+    }
+  }
+  if (!hasEmelHeader && sheet.getLastRow() >= 1) {
+    try {
+      var colGHeader = String(sheet.getRange(1, map.emel_murid + 1).getValue() || '').trim();
+      if (!colGHeader) {
+        if (sheet.getMaxColumns() < map.emel_murid + 1) {
+          sheet.insertColumnsAfter(sheet.getMaxColumns(), map.emel_murid + 1 - sheet.getMaxColumns());
+        }
+        sheet.getRange(1, map.emel_murid + 1).setValue('emel_murid');
+      }
+    } catch (hErr) {}
   }
   return map;
 }
@@ -168,7 +194,7 @@ function readAllMuridRows_(sheet) {
   if (lastRow <= 1) {
     return { rows: [], colMap: colMap };
   }
-  var numCols = Math.max(sheet.getLastColumn(), 6);
+  var numCols = Math.max(sheet.getLastColumn(), 7);
   var values = sheet.getRange(2, 1, lastRow - 1, numCols).getValues();
   var rows = [];
 
@@ -187,6 +213,7 @@ function readAllMuridRows_(sheet) {
       kelas: kelas,
       mykad: mykad,
       jantina: String(r[colMap.jantina] || '').trim(),
+      emel_murid: colMap.emel_murid !== undefined ? String(r[colMap.emel_murid] || '').trim().toLowerCase() : '',
     });
   }
 
@@ -322,6 +349,12 @@ function invalidatePbdKelasMuridCache_(targetSesi) {
     } else {
       CacheService.getScriptCache().remove('KELAS_MURID_MAP_' + cleanSesi);
     }
+    if (typeof KEHADIRAN_KELAS_GENDER_CACHE_PREFIX !== 'undefined') {
+      CacheService.getScriptCache().remove(KEHADIRAN_KELAS_GENDER_CACHE_PREFIX + cleanSesi);
+    } else {
+      CacheService.getScriptCache().remove('KELAS_MURID_GENDER_MAP_' + cleanSesi);
+    }
+    CacheService.getScriptCache().remove('STUDENT_EMAIL_MAP_V1_' + cleanSesi);
   } catch (e) {
     Logger.log('invalidatePbdKelasMuridCache_ warning: ' + e.message);
   }
@@ -450,11 +483,13 @@ function addStudentsBatchAsOwner_(payload) {
     var kelas = normalizeKelasServer_(item.kelas);
     var mykad = normalizeMyKadServer_(item.mykad);
     var jantina = normalizeJantinaServer_(item.jantina, mykad);
+    var emelMurid = normalizeEmelMuridServer_(item.emel_murid);
     validated.push({
       nama_murid: nama,
       kelas: kelas,
       mykad: mykad,
       jantina: jantina,
+      emel_murid: emelMurid,
     });
   }
 
@@ -465,10 +500,24 @@ function addStudentsBatchAsOwner_(payload) {
     var colMap = getMuridColMap_(shMurid);
     var existing = readAllMuridRows_(shMurid).rows;
 
+    // Kumpul emel sedia ada bagi rekod aktif supaya import pukal tanpa lajur emel tidak memadamnya
+    var prevEmailByMyKad = {};
+    for (var pe = 0; pe < existing.length; pe++) {
+      var pex = existing[pe];
+      if (pex.aktif === 1 && pex.mykad && pex.emel_murid) {
+        prevEmailByMyKad[pex.mykad.toLowerCase()] = pex.emel_murid;
+      }
+    }
+
     // Tandakan indeks kemunculan terakhir setiap MyKad dalam batch supaya rekod terkini aktif=1
     var lastIdxByMyKad = {};
+    var batchEmailByMyKad = {};
     for (var v = 0; v < validated.length; v++) {
-      lastIdxByMyKad[validated[v].mykad.toLowerCase()] = v;
+      var mkKey = validated[v].mykad.toLowerCase();
+      lastIdxByMyKad[mkKey] = v;
+      if (validated[v].emel_murid) {
+        batchEmailByMyKad[mkKey] = validated[v].emel_murid;
+      }
     }
 
     var incomingMyKadSet = lastIdxByMyKad;
@@ -497,11 +546,13 @@ function addStudentsBatchAsOwner_(payload) {
     }
 
     var todayIso = getTodayIsoDateMY_();
-    var numCols = Math.max(shMurid.getLastColumn(), 6);
+    var numCols = Math.max(shMurid.getLastColumn(), 7);
     var newSheetRows = [];
     for (var j = 0; j < validated.length; j++) {
       var st = validated[j];
-      var isLastInBatch = lastIdxByMyKad[st.mykad.toLowerCase()] === j;
+      var stKey = st.mykad.toLowerCase();
+      var isLastInBatch = lastIdxByMyKad[stKey] === j;
+      var resolvedEmail = st.emel_murid || (isLastInBatch ? (batchEmailByMyKad[stKey] || prevEmailByMyKad[stKey] || '') : '');
       var rowArr = new Array(numCols);
       for (var c = 0; c < numCols; c++) rowArr[c] = '';
       rowArr[colMap.tarikh_data] = todayIso;
@@ -510,6 +561,7 @@ function addStudentsBatchAsOwner_(payload) {
       rowArr[colMap.kelas] = escapeSheetValue(st.kelas);
       rowArr[colMap.mykad] = escapeSheetValue(st.mykad);
       rowArr[colMap.jantina] = st.jantina;
+      rowArr[colMap.emel_murid] = resolvedEmail ? escapeSheetValue(resolvedEmail) : '';
       newSheetRows.push(rowArr);
     }
 
@@ -539,6 +591,8 @@ function updateStudentInfoAsOwner_(payload) {
   var newKelas = normalizeKelasServer_(p.kelas);
   var newMykad = normalizeMyKadServer_(p.mykad);
   var newJantina = normalizeJantinaServer_(p.jantina, newMykad);
+  var hasEmelParam = p.emel_murid !== undefined;
+  var newEmel = hasEmelParam ? normalizeEmelMuridServer_(p.emel_murid) : '';
 
   var lock = LockService.getScriptLock();
   lock.waitLock(25000);
@@ -582,6 +636,9 @@ function updateStudentInfoAsOwner_(payload) {
     mykadCell.setNumberFormat('@');
     mykadCell.setValue(escapeSheetValue(newMykad));
     shMurid.getRange(targetRow.rowNumber, colMap.jantina + 1).setValue(newJantina);
+    if (hasEmelParam) {
+      shMurid.getRange(targetRow.rowNumber, colMap.emel_murid + 1).setValue(newEmel ? escapeSheetValue(newEmel) : '');
+    }
 
     syncKelasMuridFromActiveStudents_(targetSesi);
 

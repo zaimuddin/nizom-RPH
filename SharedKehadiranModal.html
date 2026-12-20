@@ -1,0 +1,910 @@
+<style>
+  @keyframes kehadModalIn {
+    from { opacity: 0; transform: translateY(10px) scale(0.985); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  @keyframes kehadFadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  .kehad-backdrop-anim {
+    animation: kehadFadeIn 0.16s ease-out forwards;
+  }
+  .kehad-dialog-anim {
+    animation: kehadModalIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+  .kehad-name-clamp-3 {
+    display: -webkit-box;
+    line-clamp: 3;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    word-break: break-word;
+    overflow-wrap: anywhere;
+    line-height: 1.28;
+  }
+  /* Butang togol murid dalam modal kehadiran: semua butang wajib ada hover bg/border jelas (tetikus sahaja, elak sticky hover/focus pada sentuhan) */
+  .kehad-student-pill {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    width: 100%;
+    text-align: left;
+    min-height: 2.75rem;
+    padding: 0.45rem 0.625rem;
+    border-radius: 0.75rem;
+    border-width: 1.5px;
+    border-style: solid;
+    transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease, transform 0.12s ease;
+    cursor: pointer;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    outline: none;
+  }
+  .kehad-student-pill:focus {
+    outline: none;
+  }
+  .kehad-student-pill:focus-visible {
+    outline: 2px solid #94a3b8;
+    outline-offset: 2px;
+  }
+  .kehad-student-pill:active:not(:disabled) {
+    transform: scale(0.988);
+  }
+  .kehad-student-pill:disabled {
+    cursor: not-allowed;
+    opacity: 0.72;
+  }
+
+  /* Tab Kiri: Tanda Tidak Hadir (Unselected = Neutral, Selected = Rose/Red Tidak Hadir) */
+  .kehad-pill-absent-unselected {
+    background-color: #ffffff;
+    border-color: #e2e8f0;
+    color: #334155;
+  }
+  .kehad-pill-absent-selected {
+    background: linear-gradient(135deg, #fff1f2 0%, #ffe4e6 100%);
+    border-color: #e11d48;
+    color: #881337;
+    box-shadow: 0 3px 10px -2px rgba(225, 29, 72, 0.24), inset 0 0 0 1px rgba(225, 29, 72, 0.12);
+  }
+
+  /* Tab Kanan: Tanda Hadir (Unselected = Neutral muted, Selected = Emerald Hadir) */
+  .kehad-pill-present-unselected {
+    background-color: #f8fafc;
+    border-color: #cbd5e1;
+    color: #64748b;
+  }
+  .kehad-pill-present-selected {
+    background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
+    border-color: #059669;
+    color: #064e3b;
+    box-shadow: 0 3px 10px -2px rgba(5, 150, 105, 0.22), inset 0 0 0 1px rgba(5, 150, 105, 0.12);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .kehad-pill-absent-unselected:hover:not(:disabled) {
+      background-color: #fff1f2;
+      border-color: #fda4af;
+      color: #9f1239;
+      box-shadow: 0 2px 6px -1px rgba(225, 29, 72, 0.1);
+    }
+    .kehad-pill-absent-selected:hover:not(:disabled) {
+      background: linear-gradient(135deg, #ffe4e6 0%, #fecdd3 100%);
+      border-color: #be123c;
+    }
+    .kehad-pill-present-unselected:hover:not(:disabled) {
+      background-color: #ecfdf5;
+      border-color: #6ee7b7;
+      color: #065f46;
+      box-shadow: 0 2px 6px -1px rgba(16, 185, 129, 0.12);
+    }
+    .kehad-pill-present-selected:hover:not(:disabled) {
+      background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%);
+      border-color: #047857;
+    }
+  }
+</style>
+
+<script>
+  (function (global) {
+    const CACHE_PREFIX = 'nRPH_kehadiran_students_v1_';
+    const CACHE_TTL_MS = 30 * 60 * 1000;
+    const pendingStudentFetches = {};
+
+    const normalizeSpaceUpper = (val) => String(val || '').replace(/\s+/g, ' ').trim().toUpperCase();
+    const normalizeSpaceTrim = (val) => String(val || '').replace(/\s+/g, ' ').trim();
+
+    function parseNameAndMykadClient(rawEntry) {
+      const s = normalizeSpaceTrim(rawEntry);
+      if (!s) return { value: '', nama: '', mykad: '' };
+      const match = s.match(/^(.+?)\s+([0-9A-Za-z-]{6,20})$/);
+      if (match) {
+        return {
+          value: `${normalizeSpaceTrim(match[1])} ${match[2].trim()}`,
+          nama: normalizeSpaceTrim(match[1]),
+          mykad: match[2].trim().toUpperCase(),
+        };
+      }
+      return { value: s, nama: s, mykad: '' };
+    }
+
+    function inferJantinaSmart(studentInput) {
+      if (!studentInput) return '';
+      if (typeof studentInput === 'object') {
+        const rawG = String(studentInput.jantina || '').trim().toLowerCase();
+        if (rawG === 'lelaki' || rawG === 'l' || rawG === 'm' || rawG === 'male') return 'Lelaki';
+        if (rawG === 'perempuan' || rawG === 'p' || rawG === 'f' || rawG === 'female') return 'Perempuan';
+      }
+      const mk = typeof studentInput === 'object' ? String(studentInput.mykad || '') : '';
+      const cleanMk = mk.replace(/\s+/g, '').trim();
+      if (/^\d{6}-\d{2}-\d{4}$/.test(cleanMk)) {
+        const lastDigit = parseInt(cleanMk.charAt(cleanMk.length - 1), 10);
+        if (!isNaN(lastDigit)) {
+          return lastDigit % 2 === 1 ? 'Lelaki' : 'Perempuan';
+        }
+      }
+      const namaStr = typeof studentInput === 'object' ? String(studentInput.nama || studentInput.value || '') : String(studentInput || '');
+      const upper = ` ${normalizeSpaceUpper(namaStr)} `;
+      if (/\b(BINTI|BT\.|BT|BTE\.|BTE|A\/P|ANAK PEREMPUAN)\b/.test(upper)) return 'Perempuan';
+      if (/\b(BIN|B\.|A\/L|ANAK LELAKI)\b/.test(upper)) return 'Lelaki';
+      return '';
+    }
+
+    function buildStudentRecord(item) {
+      if (!item) return null;
+      if (typeof item === 'string') {
+        const parsed = parseNameAndMykadClient(item);
+        if (!parsed.value) return null;
+        return {
+          value: parsed.value,
+          nama: parsed.nama || parsed.value,
+          mykad: parsed.mykad || '',
+          jantina: inferJantinaSmart(parsed),
+        };
+      }
+      const value = normalizeSpaceTrim(item.value || `${item.nama || ''} ${item.mykad || ''}`);
+      if (!value) return null;
+      const parsedFallback = parseNameAndMykadClient(value);
+      const nama = normalizeSpaceTrim(item.nama || parsedFallback.nama || value);
+      const mykad = String(item.mykad || parsedFallback.mykad || '').trim().toUpperCase();
+      const jantina = inferJantinaSmart({ nama, mykad, jantina: item.jantina });
+      return { value, nama, mykad, jantina };
+    }
+
+    function getStudentCacheKey(sesi, className) {
+      const s = String(sesi || 'default').trim();
+      const c = normalizeSpaceUpper(className);
+      return `${CACHE_PREFIX}${s}_${c}`;
+    }
+
+    function getCachedClassStudents(sesi, className) {
+      try {
+        const key = getStudentCacheKey(sesi, className);
+        const raw = localStorage.getItem(key);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed || !Array.isArray(parsed.students)) return null;
+        if (parsed.savedAt && Date.now() - parsed.savedAt > CACHE_TTL_MS) {
+          localStorage.removeItem(key);
+          return null;
+        }
+        return parsed.students;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function setCachedClassStudents(sesi, className, students) {
+      try {
+        if (!sesi || !className || !Array.isArray(students)) return;
+        const key = getStudentCacheKey(sesi, className);
+        const normalized = students.map(buildStudentRecord).filter(Boolean);
+        localStorage.setItem(key, JSON.stringify({ savedAt: Date.now(), students: normalized }));
+      } catch (e) {}
+    }
+
+    function invalidateClassStudentsCache(sesi) {
+      try {
+        const targetPrefix = sesi ? `${CACHE_PREFIX}${String(sesi).trim()}_` : CACHE_PREFIX;
+        const keys = [];
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (k && k.startsWith(targetPrefix)) keys.push(k);
+        }
+        keys.forEach((k) => localStorage.removeItem(k));
+      } catch (e) {}
+    }
+
+    function callGasKehadiranModal(funcName, ...args) {
+      return new Promise((resolve, reject) => {
+        if (typeof google === 'undefined' || !google.script || !google.script.run) {
+          reject(new Error('Persekitaran Google Apps Script tidak tersedia.'));
+          return;
+        }
+        google.script.run
+          .withSuccessHandler(resolve)
+          .withFailureHandler((err) => reject(new Error((err && err.message) || String(err || 'Ralat pelayan.'))))
+          [funcName](...args);
+      });
+    }
+
+    function prefetchClassStudents(sesi, className, forceRefresh = false) {
+      const cleanSesi = String(sesi || '').trim();
+      const cleanClass = normalizeSpaceTrim(className);
+      if (!cleanClass) return Promise.resolve([]);
+
+      if (!forceRefresh) {
+        const cached = getCachedClassStudents(cleanSesi, cleanClass);
+        if (cached && cached.length > 0) {
+          return Promise.resolve(cached);
+        }
+      }
+
+      const fetchKey = `${cleanSesi}::${cleanClass.toUpperCase()}`;
+      if (pendingStudentFetches[fetchKey]) {
+        return pendingStudentFetches[fetchKey];
+      }
+
+      const promise = callGasKehadiranModal('apiGetClassStudentsForKehadiran', cleanClass, cleanSesi)
+        .then((res) => {
+          delete pendingStudentFetches[fetchKey];
+          if (res && res.success && Array.isArray(res.students)) {
+            const normalized = res.students.map(buildStudentRecord).filter(Boolean);
+            setCachedClassStudents(cleanSesi, cleanClass, normalized);
+            return normalized;
+          }
+          return [];
+        })
+        .catch(() => {
+          delete pendingStudentFetches[fetchKey];
+          return [];
+        });
+
+      pendingStudentFetches[fetchKey] = promise;
+      return promise;
+    }
+
+    function mergeRosterWithSavedRecord(rosterList, existingRecord) {
+      const mapByValueUpper = {};
+      const ordered = [];
+
+      const pushStudent = (rawItem) => {
+        const rec = buildStudentRecord(rawItem);
+        if (!rec) return;
+        const key = rec.value.toUpperCase();
+        if (!mapByValueUpper[key]) {
+          mapByValueUpper[key] = rec;
+          ordered.push(rec);
+        } else if (!mapByValueUpper[key].jantina && rec.jantina) {
+          mapByValueUpper[key] = { ...mapByValueUpper[key], jantina: rec.jantina };
+        }
+      };
+
+      (Array.isArray(rosterList) ? rosterList : []).forEach(pushStudent);
+
+      if (existingRecord) {
+        const hadirArr = Array.isArray(existingRecord.hadir) ? existingRecord.hadir : [];
+        const thArr = Array.isArray(existingRecord.tidak_hadir) ? existingRecord.tidak_hadir : [];
+        hadirArr.forEach(pushStudent);
+        thArr.forEach(pushStudent);
+      }
+
+      return ordered.map((item) => mapByValueUpper[item.value.toUpperCase()] || item);
+    }
+
+    function getInitialModalState() {
+      return {
+        loading: false,
+        error: '',
+        activeTab: 'tidak_hadir', // Lalai kiri: 'Tanda Tidak Hadir ( <count> )'
+        students: [],
+        absentMap: {}, // key: value.toUpperCase() => true jika Tidak Hadir
+        recordId: '',
+        idRph: '',
+      };
+    }
+
+    function kehadiranModalReducer(state, action) {
+      switch (action.type) {
+        case 'RESET_OPEN':
+          return {
+            ...getInitialModalState(),
+            loading: !!action.loading,
+            recordId: action.recordId || '',
+            idRph: action.idRph || '',
+          };
+        case 'SET_LOADING':
+          return { ...state, loading: !!action.loading, error: '' };
+        case 'SET_ERROR':
+          return { ...state, loading: false, error: action.error || 'Ralat memuatkan murid.' };
+        case 'HYDRATE_DATA': {
+          const students = Array.isArray(action.students) ? action.students : [];
+          const absentMap = {};
+          const thList = Array.isArray(action.tidakHadirList) ? action.tidakHadirList : [];
+          thList.forEach((entry) => {
+            const k = normalizeSpaceUpper(entry);
+            if (k) absentMap[k] = true;
+          });
+          return {
+            ...state,
+            loading: false,
+            error: '',
+            students,
+            absentMap,
+            recordId: action.recordId !== undefined ? action.recordId : state.recordId,
+            idRph: action.idRph !== undefined ? action.idRph : state.idRph,
+          };
+        }
+        case 'SET_TAB':
+          return { ...state, activeTab: action.tab === 'hadir' ? 'hadir' : 'tidak_hadir' };
+        case 'TOGGLE_ABSENT': {
+          const key = normalizeSpaceUpper(action.key);
+          if (!key) return state;
+          const nextMap = { ...state.absentMap };
+          if (nextMap[key]) {
+            delete nextMap[key];
+          } else {
+            nextMap[key] = true;
+          }
+          return { ...state, absentMap: nextMap };
+        }
+        case 'SET_ALL_IN_ACTIVE_TAB': {
+          const markChecked = Boolean(action.checked);
+          const nextMap = {};
+          const shouldMarkAbsent =
+            state.activeTab === 'tidak_hadir' ? markChecked : !markChecked;
+          if (shouldMarkAbsent) {
+            (state.students || []).forEach((stu) => {
+              const k = normalizeSpaceUpper(stu && stu.value);
+              if (k) nextMap[k] = true;
+            });
+          }
+          return { ...state, absentMap: nextMap };
+        }
+        default:
+          return state;
+      }
+    }
+
+    function SharedKehadiranModal({
+      isOpen,
+      onClose,
+      onSaved,
+      sesi,
+      isArchived = false,
+      context = null,
+      initialRecord = null,
+      initialStudents = null,
+      managementUrl = '',
+    }) {
+      const { useReducer, useEffect, useMemo, useCallback } = global.React;
+      const html = global.html || global.htm.bind(global.React.createElement);
+      const [state, dispatch] = useReducer(kehadiranModalReducer, undefined, getInitialModalState);
+
+      const safeContext = context || {};
+      const className = normalizeSpaceTrim(safeContext.kelas || (initialRecord && initialRecord.kelas) || '');
+      const subjectName = normalizeSpaceTrim(safeContext.mata_pelajaran || (initialRecord && initialRecord.mata_pelajaran) || '');
+      const tarikhPdp = String(safeContext.tarikh_pdp || safeContext.tarikh || (initialRecord && initialRecord.tarikh_pdp) || '').trim();
+      const masaSlot = String(safeContext.masa || (initialRecord && initialRecord.masa) || '').trim();
+      const targetKehadiranId = String(safeContext.kehadiranId || (initialRecord && initialRecord.id) || '').trim();
+      const targetRphId = String(safeContext.id_rph || safeContext.rphId || (initialRecord && initialRecord.id_rph) || '').trim();
+      const targetSesi = String(sesi || safeContext.sesi || '').trim();
+
+      useEffect(() => {
+        if (!isOpen) return undefined;
+        let cancelled = false;
+
+        const cachedList =
+          Array.isArray(initialStudents) && initialStudents.length > 0
+            ? initialStudents
+            : getCachedClassStudents(targetSesi, className);
+
+        if (initialRecord && cachedList) {
+          const mergedImmediate = mergeRosterWithSavedRecord(cachedList, initialRecord);
+          dispatch({
+            type: 'RESET_OPEN',
+            loading: false,
+            recordId: initialRecord.id || targetKehadiranId,
+            idRph: initialRecord.id_rph || targetRphId,
+          });
+          dispatch({
+            type: 'HYDRATE_DATA',
+            students: mergedImmediate,
+            tidakHadirList: initialRecord.tidak_hadir || [],
+            recordId: initialRecord.id || targetKehadiranId,
+            idRph: initialRecord.id_rph || targetRphId,
+          });
+        } else if (cachedList && !targetKehadiranId) {
+          dispatch({
+            type: 'RESET_OPEN',
+            loading: false,
+            recordId: '',
+            idRph: targetRphId,
+          });
+          dispatch({
+            type: 'HYDRATE_DATA',
+            students: mergeRosterWithSavedRecord(cachedList, null),
+            tidakHadirList: [],
+            recordId: '',
+            idRph: targetRphId,
+          });
+        } else {
+          dispatch({
+            type: 'RESET_OPEN',
+            loading: true,
+            recordId: targetKehadiranId,
+            idRph: targetRphId,
+          });
+        }
+
+        const loadAsync = async () => {
+          try {
+            let fetchedRecord = initialRecord || null;
+            let fetchedStudents = cachedList || [];
+
+            if (targetKehadiranId && !initialRecord) {
+              const recRes = await callGasKehadiranModal('apiGetKehadiranById', targetKehadiranId, targetSesi);
+              if (!cancelled && recRes && recRes.success && recRes.record) {
+                fetchedRecord = recRes.record;
+                if (Array.isArray(recRes.students) && recRes.students.length > 0) {
+                  fetchedStudents = recRes.students;
+                  setCachedClassStudents(targetSesi, fetchedRecord.kelas || className, fetchedStudents);
+                }
+              }
+            }
+
+            if ((!fetchedStudents || fetchedStudents.length === 0) && className) {
+              const freshList = await prefetchClassStudents(targetSesi, className, true);
+              if (!cancelled && Array.isArray(freshList)) {
+                fetchedStudents = freshList;
+              }
+            }
+
+            if (!cancelled) {
+              const finalStudents = mergeRosterWithSavedRecord(fetchedStudents, fetchedRecord);
+              dispatch({
+                type: 'HYDRATE_DATA',
+                students: finalStudents,
+                tidakHadirList: fetchedRecord ? fetchedRecord.tidak_hadir || [] : [],
+                recordId: (fetchedRecord && fetchedRecord.id) || targetKehadiranId,
+                idRph: (fetchedRecord && fetchedRecord.id_rph) || targetRphId,
+              });
+            }
+          } catch (err) {
+            if (!cancelled) {
+              if (cachedList && cachedList.length > 0) {
+                dispatch({ type: 'SET_LOADING', loading: false });
+              } else {
+                dispatch({
+                  type: 'SET_ERROR',
+                  error: (err && err.message) || 'Gagal memuatkan senarai murid kelas.',
+                });
+              }
+            }
+          }
+        };
+
+        loadAsync();
+
+        return () => {
+          cancelled = true;
+        };
+      }, [isOpen, className, targetKehadiranId, targetRphId, targetSesi]);
+
+      const genderGroups = useMemo(() => {
+        const lelaki = [];
+        const perempuan = [];
+        const lain = [];
+        state.students.forEach((stu) => {
+          const g = inferJantinaSmart(stu);
+          if (g === 'Lelaki') lelaki.push(stu);
+          else if (g === 'Perempuan') perempuan.push(stu);
+          else lain.push(stu);
+        });
+        const sortByNama = (a, b) =>
+          String(a.nama || '').localeCompare(String(b.nama || ''), 'ms', { sensitivity: 'base' });
+        lelaki.sort(sortByNama);
+        perempuan.sort(sortByNama);
+        lain.sort(sortByNama);
+
+        const hasBoth = lelaki.length > 0 && perempuan.length > 0;
+        const columns = [];
+        if (hasBoth) {
+          // Pastikan murid yang jantinanya gagal dikesan tetap dipaparkan dalam panel kiri bersama kumpulan utama
+          const leftList = lain.length > 0 ? lelaki.concat(lain).sort(sortByNama) : lelaki;
+          columns.push({ key: 'Lelaki', label: 'Lelaki', students: leftList });
+          columns.push({ key: 'Perempuan', label: 'Perempuan', students: perempuan });
+        } else if (lelaki.length > 0) {
+          const singleList = lain.length > 0 ? lelaki.concat(lain).sort(sortByNama) : lelaki;
+          columns.push({ key: 'Lelaki', label: 'Lelaki', students: singleList });
+        } else if (perempuan.length > 0) {
+          const singleList = lain.length > 0 ? perempuan.concat(lain).sort(sortByNama) : perempuan;
+          columns.push({ key: 'Perempuan', label: 'Perempuan', students: singleList });
+        } else if (lain.length > 0) {
+          columns.push({ key: 'Semua', label: 'Senarai Murid', students: lain });
+        }
+        return columns;
+      }, [state.students]);
+
+      const counts = useMemo(() => {
+        const total = state.students.length;
+        let tidakHadir = 0;
+        state.students.forEach((stu) => {
+          if (state.absentMap[stu.value.toUpperCase()]) tidakHadir += 1;
+        });
+        const hadir = Math.max(0, total - tidakHadir);
+        return { hadir, tidakHadir, jumlah: total };
+      }, [state.students, state.absentMap]);
+
+      const handleToggleStudent = useCallback(
+        (stuValue) => {
+          if (isArchived) return;
+          dispatch({ type: 'TOGGLE_ABSENT', key: stuValue });
+        },
+        [isArchived],
+      );
+
+      const handleSaveClick = useCallback(() => {
+        if (isArchived || state.loading) return;
+        const hadirArr = [];
+        const tidakHadirArr = [];
+        state.students.forEach((stu) => {
+          if (state.absentMap[stu.value.toUpperCase()]) {
+            tidakHadirArr.push(stu.value);
+          } else {
+            hadirArr.push(stu.value);
+          }
+        });
+
+        const payload = {
+          id: state.recordId || targetKehadiranId || '',
+          id_rph: state.idRph || targetRphId || '',
+          tarikh_pdp: tarikhPdp,
+          masa: masaSlot,
+          mata_pelajaran: subjectName,
+          kelas: className,
+          hadir: hadirArr,
+          tidak_hadir: tidakHadirArr,
+          jumlah_hadir: hadirArr.length,
+          jumlah_tidak_hadir: tidakHadirArr.length,
+          sesi: targetSesi,
+        };
+
+        if (typeof onSaved === 'function') {
+          onSaved(payload);
+        }
+        if (typeof onClose === 'function') {
+          onClose();
+        }
+      }, [
+        isArchived,
+        state.loading,
+        state.students,
+        state.absentMap,
+        state.recordId,
+        state.idRph,
+        targetKehadiranId,
+        targetRphId,
+        tarikhPdp,
+        masaSlot,
+        subjectName,
+        className,
+        targetSesi,
+        onSaved,
+        onClose,
+      ]);
+
+      if (!isOpen) return null;
+
+      const isDualGender = genderGroups.length > 1;
+      const formattedTarikhHeader = (() => {
+        const raw = String(tarikhPdp || '').trim();
+        const m = raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
+        return m ? `${m[3]}/${m[2]}/${m[1]}` : raw;
+      })();
+      const resolvedManageHref =
+        managementUrl ||
+        (global.APP_URL
+          ? `${global.APP_URL}?page=kehadiran&tab=kelas_murid${targetSesi ? `&sesi=${encodeURIComponent(targetSesi)}` : ''}`
+          : '');
+
+      return html`
+        <div
+          className="kehad-modal-backdrop kehad-backdrop-anim fixed inset-0 flex items-center justify-center p-1.5 sm:p-4 bg-slate-900/65 backdrop-blur-sm"
+          style=${{ zIndex: 10050 }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="kehad-modal-title"
+            className="kehad-modal-dialog kehad-dialog-anim w-[calc(100vw-0.75rem)] sm:w-[95vw] max-w-5xl xl:max-w-6xl h-[92dvh] sm:h-[88dvh] max-h-[860px] bg-white rounded-2xl shadow-2xl border border-rose-200/80 flex flex-col overflow-hidden"
+          >
+            <!-- 1. Tajuk Padat, Lencana Tarikh & Pill Jumlah H / TH / J -->
+            <div className="kehad-modal-header px-3 sm:px-5 py-2.5 sm:py-3 border-b border-slate-200 bg-gradient-to-r from-rose-50/90 via-white to-pink-50/80 flex flex-wrap items-center justify-between gap-2 shrink-0">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-gradient-to-br from-rose-600 to-pink-600 text-white flex items-center justify-center shadow-sm shrink-0">
+                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.1">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+                  </svg>
+                </span>
+                <h2 id="kehad-modal-title" className="text-sm sm:text-base font-extrabold text-slate-800 truncate tracking-tight">
+                  ${`Catatan Kehadiran ${className || 'Kelas'}`}
+                </h2>
+                ${isArchived &&
+                html`<span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border-2 border-amber-400 shrink-0">Arkib</span>`}
+              </div>
+
+              <div className="flex items-center flex-wrap gap-1.5 sm:gap-2 w-full sm:w-auto justify-start sm:justify-end shrink-0">
+                ${formattedTarikhHeader &&
+                html`
+                  <span
+                    className="badge-tarikh font-black text-white bg-pink-500 px-2 py-0.5 rounded shadow-sm inline-flex items-center gap-1 text-xs shrink-0"
+                    title="Tarikh PdP"
+                  >
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                      <line x1="16" y1="2" x2="16" y2="6"></line>
+                      <line x1="8" y1="2" x2="8" y2="6"></line>
+                      <line x1="3" y1="10" x2="21" y2="10"></line>
+                    </svg>
+                    <span>${formattedTarikhHeader}</span>
+                  </span>
+                `}
+                <span className="kehad-stat-pill kehad-stat-hadir inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-emerald-50 text-emerald-700 border-2 border-emerald-400 shadow-xs">
+                  H: <span className="tabular-nums">${counts.hadir}</span>
+                </span>
+                <span className="kehad-stat-pill kehad-stat-th inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-rose-50 text-rose-700 border-2 border-rose-400 shadow-xs">
+                  TH: <span className="tabular-nums">${counts.tidakHadir}</span>
+                </span>
+                <span className="kehad-stat-pill kehad-stat-j inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-slate-100 text-slate-700 border-2 border-slate-400 shadow-xs">
+                  J: <span className="tabular-nums">${counts.jumlah}</span>
+                </span>
+              </div>
+            </div>
+
+            <!-- 2. Dua Tab Kiri (Lalai: Tanda Tidak Hadir) & Kanan (Tanda Hadir) -->
+            <div className="kehad-tabs-bar px-3 sm:px-5 pt-2.5 pb-2 border-b border-slate-200 bg-slate-50/80 grid grid-cols-2 gap-2 shrink-0">
+              <button
+                type="button"
+                onClick=${() => dispatch({ type: 'SET_TAB', tab: 'tidak_hadir' })}
+                className=${`kehad-tab-btn px-2.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-bold border transition-all duration-150 cursor-pointer flex items-center justify-center gap-1.5 ${
+                  state.activeTab === 'tidak_hadir'
+                    ? 'kehad-tab-absent-active bg-gradient-to-r from-rose-600 to-pink-600 hover:from-rose-700 hover:to-pink-700 text-white border-rose-600 hover:border-rose-700 shadow-sm'
+                    : 'kehad-tab-inactive kehad-tab-absent-inactive bg-white hover:bg-rose-50 text-slate-600 hover:text-rose-700 border-slate-200 hover:border-rose-300'
+                }`}
+              >
+                <span className="truncate">${`Tanda Tidak Hadir ( ${counts.tidakHadir} )`}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick=${() => dispatch({ type: 'SET_TAB', tab: 'hadir' })}
+                className=${`kehad-tab-btn px-2.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-bold border transition-all duration-150 cursor-pointer flex items-center justify-center gap-1.5 ${
+                  state.activeTab === 'hadir'
+                    ? 'kehad-tab-present-active bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white border-emerald-600 hover:border-emerald-700 shadow-sm'
+                    : 'kehad-tab-inactive kehad-tab-present-inactive bg-white hover:bg-emerald-50 text-slate-600 hover:text-emerald-700 border-slate-200 hover:border-emerald-300'
+                }`}
+              >
+                <span className="truncate">${`Tanda Hadir ( ${counts.hadir} )`}</span>
+              </button>
+            </div>
+
+            <!-- 3. Satu Panel Utama dengan Satu Scrollbar Menegak Bersaiz Standard Sahaja -->
+            <div className="kehad-main-scroll kehad-main-panel custom-scrollbar flex-1 min-h-0 overflow-y-auto p-2.5 sm:p-4 bg-slate-50/40">
+              ${state.loading
+                ? html`
+                    <div className="h-full min-h-[220px] flex flex-col items-center justify-center gap-2.5 text-slate-500">
+                      <div className="w-8 h-8 rounded-full border-3 border-rose-200 border-t-rose-600 animate-spin"></div>
+                      <span className="text-xs font-semibold">Memuatkan senarai murid kelas...</span>
+                    </div>
+                  `
+                : state.error
+                ? html`
+                    <div className="h-full min-h-[220px] flex flex-col items-center justify-center p-6 text-center gap-3">
+                      <div className="px-4 py-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-semibold max-w-md">
+                        ${state.error}
+                      </div>
+                    </div>
+                  `
+                : state.students.length === 0
+                ? html`
+                    <div className="h-full min-h-[220px] flex flex-col items-center justify-center p-6 text-center gap-3">
+                      <div className="w-12 h-12 rounded-2xl bg-rose-50 border border-rose-200 text-rose-600 flex items-center justify-center">
+                        <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8">
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
+                        </svg>
+                      </div>
+                      <div>
+                        <p className="text-sm font-bold text-slate-800">Tiada Murid Berdaftar Dalam Kelas Ini</p>
+                        <p className="text-xs text-slate-500 mt-1 max-w-md">
+                          Sila daftarkan senarai murid bagi kelas <span className="font-bold">${className || '-'}</span> dalam modul Pengurusan Murid & Kelas terlebih dahulu.
+                        </p>
+                      </div>
+                      ${resolvedManageHref &&
+                      html`
+                        <a
+                          href=${resolvedManageHref}
+                          target="_top"
+                          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-rose-600 to-pink-600 hover:from-rose-700 hover:to-pink-700 text-white border border-rose-600 hover:border-rose-700 shadow-sm transition-all cursor-pointer"
+                        >
+                          <span>Buka Pengurusan Murid & Kelas</span>
+                          <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.2">
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+                          </svg>
+                        </a>
+                      `}
+                    </div>
+                  `
+                : html`
+                    <div className=${`grid gap-2.5 sm:gap-4 items-stretch min-h-full ${isDualGender ? 'grid-cols-2' : 'grid-cols-1'}`}>
+                      ${genderGroups.map((group) => {
+                        const isLelaki = group.key === 'Lelaki';
+                        const isPerempuan = group.key === 'Perempuan';
+                        return html`
+                          <div
+                            key=${group.key}
+                            className=${`kehad-subpanel rounded-2xl border p-2 sm:p-3 flex flex-col gap-2 bg-white shadow-xs ${
+                              isLelaki
+                                ? 'kehad-subpanel-lelaki border-sky-200/80'
+                                : isPerempuan
+                                ? 'kehad-subpanel-perempuan border-pink-200/80'
+                                : 'border-slate-200'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-1.5 px-1 pb-1 border-b border-slate-100">
+                              <span
+                                className=${`inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-extrabold uppercase tracking-wide ${
+                                  isLelaki ? 'text-sky-700' : isPerempuan ? 'text-rose-700' : 'text-slate-700'
+                                }`}
+                              >
+                                <span
+                                  className=${`w-2 h-2 rounded-full ${
+                                    isLelaki ? 'bg-sky-500' : isPerempuan ? 'bg-pink-500' : 'bg-slate-400'
+                                  }`}
+                                ></span>
+                                ${group.label}
+                              </span>
+                              <span className="text-[11px] font-bold text-slate-400 tabular-nums">
+                                ${group.students.length}
+                              </span>
+                            </div>
+
+                            <div className="flex flex-col gap-1.5 flex-1">
+                              ${group.students.map((stu) => {
+                                const isAbsent = !!state.absentMap[stu.value.toUpperCase()];
+                                const isSelectedInTab = state.activeTab === 'tidak_hadir' ? isAbsent : !isAbsent;
+                                const pillThemeClass =
+                                  state.activeTab === 'tidak_hadir'
+                                    ? isSelectedInTab
+                                      ? 'kehad-pill-absent-selected'
+                                      : 'kehad-pill-absent-unselected'
+                                    : isSelectedInTab
+                                    ? 'kehad-pill-present-selected'
+                                    : 'kehad-pill-present-unselected';
+
+                                return html`
+                                  <button
+                                    key=${stu.value}
+                                    type="button"
+                                    disabled=${isArchived}
+                                    title=${stu.nama}
+                                    aria-pressed=${isSelectedInTab}
+                                    onClick=${() => handleToggleStudent(stu.value)}
+                                    className=${`kehad-student-pill ${pillThemeClass}`}
+                                  >
+                                    <span
+                                      className=${`w-5 h-5 rounded-md flex items-center justify-center shrink-0 border transition-colors ${
+                                        state.activeTab === 'tidak_hadir'
+                                          ? isSelectedInTab
+                                            ? 'bg-rose-600 border-rose-600 text-white'
+                                            : 'bg-slate-100 border-slate-300 text-transparent'
+                                          : isSelectedInTab
+                                          ? 'bg-emerald-600 border-emerald-600 text-white'
+                                          : 'bg-white border-slate-300 text-transparent'
+                                      }`}
+                                    >
+                                      ${state.activeTab === 'tidak_hadir'
+                                        ? html`<svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.8"><path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>`
+                                        : html`<svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.8"><path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" /></svg>`}
+                                    </span>
+                                    <span className="kehad-name-clamp-3 flex-1 text-[11px] sm:text-xs font-bold">
+                                      ${stu.nama}
+                                    </span>
+                                  </button>
+                                `;
+                              })}
+                            </div>
+                          </div>
+                        `;
+                      })}
+                    </div>
+                  `}
+            </div>
+
+            <!-- 4. Tindakan Pukal Panel (Kiri) + Butang Batal & Simpan (Kanan) -->
+            <div className="kehad-modal-footer px-3 sm:px-5 py-2.5 sm:py-3 border-t border-slate-200 bg-white flex items-center justify-between gap-2 shrink-0">
+              <div className="flex items-center gap-1.5 min-w-0">
+                ${!isArchived && !state.loading && state.students.length > 0 && (() => {
+                  const isAbsentTab = state.activeTab === 'tidak_hadir';
+                  const activeCount = isAbsentTab ? counts.tidakHadir : counts.hadir;
+                  const allSelected = counts.jumlah > 0 && activeCount === counts.jumlah;
+                  const noneSelected = activeCount === 0;
+                  return html`
+                    <div
+                      className="kehad-bulk-check-group inline-flex items-center gap-1 p-0.5 rounded-xl border border-slate-200 bg-slate-100"
+                      role="group"
+                      aria-label=${isAbsentTab ? 'Tindakan pukal Tanda Tidak Hadir' : 'Tindakan pukal Tanda Hadir'}
+                    >
+                      <button
+                        type="button"
+                        disabled=${allSelected}
+                        onClick=${() => dispatch({ type: 'SET_ALL_IN_ACTIVE_TAB', checked: true })}
+                        title=${isAbsentTab ? 'Tanda semua murid sebagai Tidak Hadir' : 'Tanda semua murid sebagai Hadir'}
+                        className=${`kehad-bulk-btn inline-flex items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-lg text-[11px] font-bold border transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                          isAbsentTab ? 'is-absent-all' : 'is-present-all'
+                        }`}
+                      >
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                          <path d="M5 13l4 4L19 7" />
+                        </svg>
+                        <span className="whitespace-nowrap">Semua</span>
+                      </button>
+                      <button
+                        type="button"
+                        disabled=${noneSelected}
+                        onClick=${() => dispatch({ type: 'SET_ALL_IN_ACTIVE_TAB', checked: false })}
+                        title=${isAbsentTab ? 'Buang semua tanda Tidak Hadir (semua dianggap Hadir)' : 'Buang semua tanda Hadir (semua dianggap Tidak Hadir)'}
+                        className="kehad-bulk-btn is-clear-all inline-flex items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-lg text-[11px] font-bold border transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                      >
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                          <path d="M18 6 6 18M6 6l12 12" />
+                        </svg>
+                        <span className="whitespace-nowrap">Tiada</span>
+                      </button>
+                    </div>
+                  `;
+                })()}
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick=${onClose}
+                  className="kehad-btn-cancel px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-bold border border-slate-300 bg-white hover:bg-slate-100 hover:border-slate-400 text-slate-700 transition-all duration-150 cursor-pointer"
+                >
+                  ${isArchived ? 'Tutup' : 'Batal'}
+                </button>
+                ${!isArchived &&
+                html`
+                  <button
+                    type="button"
+                    disabled=${state.loading || state.students.length === 0}
+                    onClick=${handleSaveClick}
+                    className="kehad-btn-save px-4 sm:px-5 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-gradient-to-r from-rose-600 to-pink-600 hover:from-rose-700 hover:to-pink-700 border border-rose-600 hover:border-rose-800 text-white shadow-sm hover:shadow-md disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-150 cursor-pointer"
+                  >
+                    Simpan
+                  </button>
+                `}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    global.nRphKehadiranUtils = {
+      normalizeSpaceUpper,
+      normalizeSpaceTrim,
+      parseNameAndMykadClient,
+      inferJantinaSmart,
+      getCachedClassStudents,
+      setCachedClassStudents,
+      invalidateClassStudentsCache,
+      prefetchClassStudents,
+      callGasKehadiranModal,
+    };
+    global.SharedKehadiranModal = SharedKehadiranModal;
+  })(window);
+</script>

@@ -381,6 +381,7 @@
             ...state,
             saving: false,
             recordId: savedRec.id || state.recordId,
+            rphId: savedRec.id_rph || savedRec.rphId || state.rphId,
             savedTd: nextSavedTd,
             tpMap: nextTpMap,
             initialSnapshot: serializeTpMap(nextTpMap),
@@ -433,7 +434,7 @@
           tarikh: initialRecord.tarikh || '',
           mata_pelajaran: initialRecord.mata_pelajaran || '',
           kelas: initialRecord.kelas || '',
-          rphId: initialRecord.rphId || '',
+          rphId: initialRecord.rphId || initialRecord.id_rph || '',
           standard_prestasi: baseSp,
           TP1: initialRecord.TP1 || [],
           TP2: initialRecord.TP2 || [],
@@ -474,7 +475,7 @@
                   type: 'INIT_DATA',
                   payload: {
                     ...res.record,
-                    rphId: initialRecord.rphId || '',
+                    rphId: initialRecord.rphId || initialRecord.id_rph || res.record.id_rph || res.record.rphId || '',
                     standard_prestasi:
                       spRawText !== undefined && spRawText !== null && String(spRawText).trim() !== ''
                         ? spRawText
@@ -640,6 +641,7 @@
           mata_pelajaran: state.mata_pelajaran,
           kelas: state.kelas,
           rphId: state.rphId || '',
+          linkMode: String(state.rphId || '').trim().toUpperCase() === 'TAMBAHAN' ? 'TAMBAHAN' : '',
           standard_prestasi: state.spItems,
           TP1: state.tpMap.TP1 || [],
           TP2: state.tpMap.TP2 || [],
