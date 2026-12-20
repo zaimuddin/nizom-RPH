@@ -1,0 +1,1977 @@
+<script>
+  /**
+   * SharedClassStudentManager.html
+   * Komponen modular "Pengurusan Murid & Kelas" yang dikongsi antara
+   * RPH_Pentaksiran.html (Tab ke-3) dan RPH_Kehadiran.html (Tab ke-4).
+   */
+  (function (global) {
+    const callGasShared = (funcName, ...args) => {
+      return new Promise((resolve, reject) => {
+        if (typeof google === 'undefined' || !google.script || !google.script.run) {
+          reject(new Error('Persekitaran Google Apps Script tidak tersedia.'));
+          return;
+        }
+        google.script.run
+          .withSuccessHandler(resolve)
+          .withFailureHandler((err) => reject(new Error((err && err.message) || String(err || 'Ralat pelayan.'))))
+          [funcName](...args);
+      });
+    };
+
+    const callOwnerRelayShared = async (operation, payload = {}, currentUserData = null) => {
+      const relayResponse = await callGasShared(
+        'apiRelayOwnerOperation',
+        JSON.stringify({ operation, payload }),
+        JSON.stringify(currentUserData || {}),
+      );
+      if (!relayResponse || relayResponse.success !== true) {
+        throw new Error((relayResponse && relayResponse.error) || 'Owner relay gagal memproses operasi.');
+      }
+      return relayResponse;
+    };
+
+    const getToast = () =>
+      typeof Swal !== 'undefined'
+        ? Swal.mixin({
+            toast: true,
+            position: 'top-end',
+            showConfirmButton: false,
+            timer: 2800,
+            timerProgressBar: true,
+          })
+        : { fire: () => {} };
+
+    const showBusyLoadingLocal = (title, htmlText = 'Sila tunggu sebentar...') => {
+      if (typeof Swal !== 'undefined') {
+        Swal.fire({
+          title: title || 'Memproses...',
+          html: htmlText,
+          allowOutsideClick: false,
+          allowEscapeKey: false,
+          didOpen: () => Swal.showLoading(),
+        });
+      }
+    };
+
+    const closeBusyLoadingLocal = () => {
+      if (typeof global.closeLoadingDialog === 'function') {
+        global.closeLoadingDialog();
+        return;
+      }
+      if (typeof Swal !== 'undefined' && Swal.isVisible()) {
+        Swal.close();
+      }
+    };
+
+    const showErrorAlertLocal = (title, text, confirmColor = '#d97706') => {
+      if (typeof Swal !== 'undefined') {
+        Swal.fire({
+          icon: 'error',
+          title: title || 'Ralat',
+          text: text || 'Ralat tidak diketahui.',
+          confirmButtonColor: confirmColor,
+        });
+      } else {
+        alert((title || 'Ralat') + ': ' + (text || ''));
+      }
+    };
+
+    const confirmAndExecuteLocal = async ({
+      title,
+      text,
+      html: htmlContent,
+      icon = 'question',
+      confirmButtonText = 'Ya, Teruskan',
+      confirmButtonColor = '#4f46e5',
+      cancelButtonText = 'Batal',
+      actionFn,
+      successTitle = 'Berjaya',
+      successText,
+      successHtml,
+      successConfirmColor = '#d97706',
+      onSuccess,
+    }) => {
+      if (typeof Swal === 'undefined') {
+        if (confirm(text || title)) {
+          try {
+            const res = await actionFn();
+            if (onSuccess) onSuccess(res);
+            if (successText) alert(successText);
+          } catch (err) {
+            alert((err && err.message) || 'Ralat');
+          }
+        }
+        return;
+      }
+
+      const result = await Swal.fire({
+        title,
+        text,
+        html: htmlContent,
+        icon,
+        showCancelButton: true,
+        confirmButtonText,
+        cancelButtonText,
+        confirmButtonColor,
+        cancelButtonColor: '#94a3b8',
+        reverseButtons: true,
+        showLoaderOnConfirm: true,
+        allowOutsideClick: () => !Swal.isLoading(),
+        allowEscapeKey: () => !Swal.isLoading(),
+        didOpen: (modal) => {
+          if (modal) modal.style.zIndex = '10001';
+        },
+        preConfirm: async () => {
+          try {
+            Swal.showLoading();
+            const response = await actionFn();
+            return response;
+          } catch (err) {
+            const errMsg = err && err.message ? err.message : String(err || 'Operasi gagal');
+            Swal.showValidationMessage(errMsg);
+            return false;
+          }
+        },
+      });
+
+      if (result.isConfirmed && result.value) {
+        const res = result.value;
+        if (onSuccess) onSuccess(res);
+        if (successTitle || successText || successHtml) {
+          Swal.fire({
+            icon: 'success',
+            title: successTitle,
+            text: successText,
+            html: typeof successHtml === 'function' ? successHtml(res) : successHtml,
+            confirmButtonText: 'OK',
+            confirmButtonColor: successConfirmColor,
+            didOpen: (modal) => {
+              if (modal) modal.style.zIndex = '10001';
+            },
+          });
+        }
+      }
+    };
+
+    const formatMyKadInput = (nextRaw, prevRaw = '') => {
+      const clean = String(nextRaw || '').replace(/\s+/g, '').replace(/\|/g, '').toUpperCase();
+      const prevClean = String(prevRaw || '').replace(/\s+/g, '').replace(/\|/g, '').toUpperCase();
+      const isDeleting = clean.length < prevClean.length;
+      const noHyphen = clean.replace(/-/g, '');
+
+      if (/^\d{6}/.test(noHyphen)) {
+        const digits = noHyphen.replace(/\D/g, '').slice(0, 12);
+        if (digits.length > 8) {
+          return `${digits.slice(0, 6)}-${digits.slice(6, 8)}-${digits.slice(8, 12)}`;
+        }
+        if (digits.length === 8) {
+          if (isDeleting && prevClean.endsWith('-')) {
+            return `${digits.slice(0, 6)}-${digits.slice(6, 8)}`;
+          }
+          return `${digits.slice(0, 6)}-${digits.slice(6, 8)}-`;
+        }
+        if (digits.length > 6) {
+          return `${digits.slice(0, 6)}-${digits.slice(6, 8)}`;
+        }
+        if (digits.length === 6) {
+          if (isDeleting && prevClean.endsWith('-')) {
+            return digits;
+          }
+          return `${digits}-`;
+        }
+        return digits;
+      }
+      return clean;
+    };
+
+    const isMalaysianMyKadClient = (val) => /^\d{6}-\d{2}-\d{4}$/.test(String(val || '').trim());
+
+    const inferJantinaFromMyKadClient = (val) => {
+      const s = String(val || '').trim();
+      if (!isMalaysianMyKadClient(s)) return '';
+      const lastDigit = parseInt(s.charAt(s.length - 1), 10);
+      if (Number.isNaN(lastDigit)) return '';
+      return lastDigit % 2 === 0 ? 'Perempuan' : 'Lelaki';
+    };
+
+    const validateKelasClient = (raw) => {
+      const s = String(raw || '').replace(/\s+/g, ' ').trim().toUpperCase();
+      if (!s) return { valid: false, value: '', error: 'Nama kelas wajib diisi.' };
+      if (s.includes('|')) return { valid: false, value: s, error: 'Nama kelas tidak boleh mengandungi simbol paip (|).' };
+      if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s) || /^\d{4}-\d{2}-\d{2}/.test(s)) {
+        return { valid: false, value: s, error: 'Nama kelas tidak boleh berbentuk UUID atau tarikh.' };
+      }
+      if (!/^(?:[1-6]\s+)?[^\s|]+(?:\s+[^\s|]+){0,3}$/.test(s)) {
+        return {
+          valid: false,
+          value: s,
+          error: 'Format kelas mestilah "<1-6> <1-4 perkataan>" atau "<1-4 perkataan>" sahaja.',
+        };
+      }
+      return { valid: true, value: s, error: '' };
+    };
+
+    const validateStudentRowClient = (rawRow) => {
+      const errors = [];
+      const nama = String(rawRow.nama_murid || '').replace(/\s+/g, ' ').trim().toUpperCase();
+      if (!nama) errors.push('Nama murid kosong');
+      else if (nama.includes('|')) errors.push('Nama mengandungi simbol |');
+
+      const kelasCheck = validateKelasClient(rawRow.kelas);
+      if (!kelasCheck.valid) errors.push(kelasCheck.error);
+
+      let mykad = String(rawRow.mykad || '').replace(/\s+/g, '').trim().toUpperCase();
+      if (!mykad) {
+        errors.push('MyKad/ID kosong');
+      } else if (mykad.includes('|')) {
+        errors.push('MyKad/ID mengandungi simbol |');
+      } else {
+        const noHyphen = mykad.replace(/-/g, '');
+        if (/^\d{6}/.test(noHyphen)) {
+          const digitsOnly = noHyphen.replace(/\D/g, '');
+          if (!/^\d{12}$/.test(digitsOnly) || noHyphen !== digitsOnly) {
+            errors.push('MyKad Malaysia mestilah tepat 12 digit (YYMMDD-PB-####)');
+          } else {
+            mykad = `${digitsOnly.slice(0, 6)}-${digitsOnly.slice(6, 8)}-${digitsOnly.slice(8, 12)}`;
+          }
+        } else if (mykad.length < 4 || mykad.length > 30 || !/^[A-Z0-9\/\-._]+$/.test(mykad)) {
+          errors.push('ID bukan-MyKad mestilah 4-30 aksara alfanumerik tanpa ruang');
+        }
+      }
+
+      const rawJantina = String(rawRow.jantina || '').trim().toLowerCase();
+      let jantina = '';
+      if (rawJantina === 'lelaki' || rawJantina === 'l' || rawJantina === 'male' || rawJantina === 'm') {
+        jantina = 'Lelaki';
+      } else if (rawJantina === 'perempuan' || rawJantina === 'p' || rawJantina === 'female' || rawJantina === 'f') {
+        jantina = 'Perempuan';
+      } else if (!rawJantina) {
+        jantina = inferJantinaFromMyKadClient(mykad);
+        if (!jantina) errors.push('Jantina kosong (tidak dapat diagak daripada MyKad)');
+      } else {
+        errors.push(`Jantina tidak sah (${rawRow.jantina})`);
+      }
+
+      const emelMurid = String(rawRow.emel_murid || '').trim().toLowerCase();
+      if (emelMurid && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(emelMurid)) {
+        errors.push(`Format emel tidak sah (${emelMurid})`);
+      }
+
+      return {
+        valid: errors.length === 0,
+        errors,
+        normalized: {
+          nama_murid: nama,
+          kelas: kelasCheck.value,
+          mykad,
+          jantina,
+          emel_murid: emelMurid,
+        },
+      };
+    };
+
+    const parseDelimitedTextToMatrix = (text) => {
+      const cleanText = String(text || '').replace(/^\uFEFF/, '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+      const lines = cleanText.split('\n').filter((ln) => ln.trim().length > 0);
+      if (lines.length === 0) return [];
+
+      const firstLine = lines[0];
+      const tabCount = (firstLine.match(/\t/g) || []).length;
+      const commaCount = (firstLine.match(/,/g) || []).length;
+      const semiCount = (firstLine.match(/;/g) || []).length;
+      let delimiter = ',';
+      if (tabCount >= commaCount && tabCount >= semiCount && tabCount > 0) delimiter = '\t';
+      else if (semiCount > commaCount && semiCount > 0) delimiter = ';';
+
+      const rows = [];
+      let row = [];
+      let field = '';
+      let inQuotes = false;
+
+      for (let i = 0; i < cleanText.length; i++) {
+        const ch = cleanText[i];
+        const next = cleanText[i + 1];
+        if (inQuotes) {
+          if (ch === '"' && next === '"') {
+            field += '"';
+            i++;
+          } else if (ch === '"') {
+            inQuotes = false;
+          } else {
+            field += ch;
+          }
+        } else {
+          if (ch === '"') {
+            inQuotes = true;
+          } else if (ch === delimiter) {
+            row.push(field.trim());
+            field = '';
+          } else if (ch === '\n') {
+            row.push(field.trim());
+            if (row.some((cell) => cell !== '')) rows.push(row);
+            row = [];
+            field = '';
+          } else {
+            field += ch;
+          }
+        }
+      }
+      row.push(field.trim());
+      if (row.some((cell) => cell !== '')) rows.push(row);
+      return rows;
+    };
+
+    let sheetJsLoadPromise = null;
+    const loadSheetJsIfNeeded = () => {
+      if (global.XLSX) return Promise.resolve(global.XLSX);
+      if (sheetJsLoadPromise) return sheetJsLoadPromise;
+      sheetJsLoadPromise = new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';
+        script.async = true;
+        script.onload = () => {
+          if (global.XLSX) resolve(global.XLSX);
+          else reject(new Error('Pustaka Excel gagal dimuatkan.'));
+        };
+        script.onerror = () => {
+          sheetJsLoadPromise = null;
+          reject(new Error('Gagal memuatkan pustaka Excel dari CDN. Sila guna CSV/TSV atau semak sambungan internet.'));
+        };
+        document.head.appendChild(script);
+      });
+      return sheetJsLoadPromise;
+    };
+
+    const parseBulkMatrixSmart = (matrix) => {
+      if (!Array.isArray(matrix) || matrix.length === 0) {
+        return { rows: [], validRows: [], invalidCount: 0, headerDetected: false };
+      }
+
+      const normHeader = (h) => String(h || '').trim().toLowerCase().replace(/[._]/g, ' ').replace(/\s+/g, ' ');
+      const firstRowNorm = matrix[0].map(normHeader);
+
+      const findCol = (aliases) => firstRowNorm.findIndex((h) => aliases.includes(h));
+      const namaIdx = findCol(['nama murid', 'nama', 'nama penuh', 'student name', 'name']);
+      const kelasIdx = findCol(['kelas', 'nama kelas', 'class', 'tingkatan/kelas', 'tingkatan kelas']);
+      const mykadIdx = findCol([
+        'mykad',
+        'no kp',
+        'no. kp',
+        'nokp',
+        'ic',
+        'no ic',
+        'no pengenalan',
+        'no. pengenalan',
+        'no kad pengenalan',
+        'id pengenalan',
+        'kad pengenalan',
+      ]);
+      const jantinaIdx = findCol(['jantina', 'gender', 'sex']);
+      const emelIdx = findCol(['emel murid', 'emel', 'email', 'e-mel', 'e mel', 'alamat emel', 'student email']);
+
+      const headerDetected = namaIdx !== -1 || kelasIdx !== -1 || mykadIdx !== -1 || emelIdx !== -1;
+      const startRow = headerDetected ? 1 : 0;
+      const colMap = headerDetected
+        ? {
+            nama: namaIdx !== -1 ? namaIdx : 0,
+            kelas: kelasIdx !== -1 ? kelasIdx : 1,
+            mykad: mykadIdx !== -1 ? mykadIdx : 2,
+            jantina: jantinaIdx !== -1 ? jantinaIdx : 3,
+            emel: emelIdx,
+          }
+        : { nama: 0, kelas: 1, mykad: 2, jantina: 3, emel: 4 };
+
+      const parsedRows = [];
+      const validRows = [];
+      let invalidCount = 0;
+
+      for (let i = startRow; i < matrix.length; i++) {
+        const r = matrix[i] || [];
+        const hasAny = r.some((c) => String(c || '').trim() !== '');
+        if (!hasAny) continue;
+
+        const rawObj = {
+          nama_murid: r[colMap.nama] !== undefined ? String(r[colMap.nama]) : '',
+          kelas: r[colMap.kelas] !== undefined ? String(r[colMap.kelas]) : '',
+          mykad: r[colMap.mykad] !== undefined ? String(r[colMap.mykad]) : '',
+          jantina: r[colMap.jantina] !== undefined ? String(r[colMap.jantina]) : '',
+          emel_murid: colMap.emel !== -1 && r[colMap.emel] !== undefined ? String(r[colMap.emel]) : '',
+        };
+        const check = validateStudentRowClient(rawObj);
+        parsedRows.push({
+          rowNum: i + 1,
+          raw: rawObj,
+          valid: check.valid,
+          errors: check.errors,
+          normalized: check.normalized,
+        });
+        if (check.valid) validRows.push(check.normalized);
+        else invalidCount++;
+      }
+
+      return { rows: parsedRows, validRows, invalidCount, headerDetected };
+    };
+
+    const downloadStudentCsvTemplate = () => {
+      const csvLines = [
+        'nama_murid,kelas,mykad,jantina,emel_murid',
+        '"AHMAD DANIEL BIN ALI","1 AMANAH","120504-03-5123","Lelaki","m-1234567@moe-dl.edu.my"',
+        '"NUR AISYAH BINTI HASSAN","1 AMANAH","120819-03-5412","",""',
+      ];
+      const blob = new Blob(['\uFEFF' + csvLines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'templat_murid_nizomRPH.csv';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    };
+
+    const parseMuridMuridEntries = (muridMuridStr) => {
+      if (!muridMuridStr) return [];
+      return String(muridMuridStr)
+        .split('|')
+        .map((item) => item.trim())
+        .filter(Boolean)
+        .map((entry) => {
+          const idx = entry.lastIndexOf(' ');
+          if (idx <= 0) {
+            return { raw: entry, nama_murid: entry, mykad: entry };
+          }
+          return {
+            raw: entry,
+            nama_murid: entry.slice(0, idx).trim(),
+            mykad: entry.slice(idx + 1).trim(),
+          };
+        });
+    };
+
+    const initialClassStudentState = {
+      loading: true,
+      saving: false,
+      arasKelas: 'Tingkatan',
+      arasSaving: false,
+      isArchived: false,
+      teachers: [],
+      students: [],
+      kelasList: [],
+      availableDates: [],
+      availableClasses: [],
+      filterDate: 'ALL',
+      filterKelas: 'ALL',
+      searchQuery: '',
+      selectedKelasName: '',
+      selectedMykads: [],
+      guruDrafts: {},
+      bulkPreview: null,
+    };
+
+    function classStudentReducer(state, action) {
+      switch (action.type) {
+        case 'SET_LOADING':
+          return { ...state, loading: Boolean(action.payload) };
+        case 'SET_SAVING':
+          return { ...state, saving: Boolean(action.payload) };
+        case 'SET_ARAS_SAVING':
+          return { ...state, arasSaving: Boolean(action.payload) };
+        case 'SET_ARAS_KELAS':
+          return { ...state, arasKelas: action.payload === 'Tahun' ? 'Tahun' : 'Tingkatan' };
+        case 'SET_DATA': {
+          const d = action.payload?.data || {};
+          const preferLatestDate = Boolean(action.payload?.preferLatestDate);
+          const resetSelection = Boolean(action.payload?.resetSelection);
+          const dates = Array.isArray(d.availableDates) ? d.availableDates : [];
+          const classes = Array.isArray(d.availableClasses) ? d.availableClasses : [];
+          const kelasList = Array.isArray(d.kelasList) ? d.kelasList : [];
+          const kelasNames = kelasList.map((k) => k.nama_kelas);
+
+          let nextFilterDate = state.filterDate;
+          if (preferLatestDate || resetSelection) {
+            nextFilterDate = dates[0] || 'ALL';
+          } else if (nextFilterDate !== 'ALL' && !dates.includes(nextFilterDate)) {
+            nextFilterDate = dates[0] || 'ALL';
+          }
+
+          let nextFilterKelas = state.filterKelas;
+          if (resetSelection || (nextFilterKelas !== 'ALL' && !classes.includes(nextFilterKelas))) {
+            nextFilterKelas = 'ALL';
+          }
+
+          let nextSelectedKelas = state.selectedKelasName;
+          if (!nextSelectedKelas || !kelasNames.includes(nextSelectedKelas)) {
+            nextSelectedKelas = kelasNames[0] || '';
+          }
+
+          const drafts = {};
+          kelasList.forEach((k) => {
+            drafts[k.nama_kelas] = k.nama_guru_kelas || '';
+          });
+
+          return {
+            ...state,
+            loading: false,
+            saving: false,
+            arasKelas: d.aras_kelas === 'Tahun' ? 'Tahun' : 'Tingkatan',
+            isArchived: Boolean(d.isArchived),
+            teachers: Array.isArray(d.teachers) ? d.teachers : [],
+            students: Array.isArray(d.students) ? d.students : [],
+            kelasList,
+            availableDates: dates,
+            availableClasses: classes,
+            filterDate: nextFilterDate,
+            filterKelas: nextFilterKelas,
+            selectedKelasName: nextSelectedKelas,
+            selectedMykads: resetSelection || nextSelectedKelas !== state.selectedKelasName ? [] : state.selectedMykads,
+            guruDrafts: drafts,
+          };
+        }
+        case 'SET_FILTER_DATE':
+          return { ...state, filterDate: action.payload || 'ALL' };
+        case 'SET_FILTER_KELAS':
+          return { ...state, filterKelas: action.payload || 'ALL' };
+        case 'SET_SEARCH_QUERY':
+          return { ...state, searchQuery: action.payload || '' };
+        case 'SET_SELECTED_KELAS':
+          return {
+            ...state,
+            selectedKelasName: action.payload || '',
+            selectedMykads: [],
+          };
+        case 'TOGGLE_MYKAD': {
+          const mk = action.payload;
+          const exists = state.selectedMykads.includes(mk);
+          return {
+            ...state,
+            selectedMykads: exists
+              ? state.selectedMykads.filter((x) => x !== mk)
+              : [...state.selectedMykads, mk],
+          };
+        }
+        case 'SET_SELECTED_MYKADS':
+          return { ...state, selectedMykads: Array.isArray(action.payload) ? action.payload : [] };
+        case 'SET_GURU_DRAFT':
+          return {
+            ...state,
+            guruDrafts: {
+              ...state.guruDrafts,
+              [action.payload.nama_kelas]: action.payload.value,
+            },
+          };
+        case 'SET_BULK_PREVIEW':
+          return { ...state, bulkPreview: action.payload || null };
+        default:
+          return state;
+      }
+    }
+
+    function SharedClassStudentManager({
+      selectedAdminSesi,
+      sessions = [],
+      onSelectAdminSesi,
+      userData,
+      onDataMutated,
+      confirmColor = '#d97706',
+    }) {
+      const html = global.html || global.htm.bind(global.React.createElement);
+      const { useReducer, useState, useEffect, useMemo, useCallback, useRef } = global.React;
+
+      const Icons = {
+        AcademicCap: () => html`<svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M12 14l9-5-9-5-9 5 9 5z" /><path strokeLinecap="round" strokeLinejoin="round" d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z" /></svg>`,
+        ChevronDown: () => html`<svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" /></svg>`,
+        Plus: () => html`<svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.2"><path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" /></svg>`,
+        CloudUpload: () => html`<svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" /></svg>`,
+        Download: () => html`<svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>`,
+        Refresh: () => html`<svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>`,
+        Trash: () => html`<svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>`,
+        Save: () => html`<svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" /></svg>`,
+        Pencil: () => html`<svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>`,
+        ArrowRight: () => html`<svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" /></svg>`,
+        X: () => html`<svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.2"><path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>`,
+      };
+
+      const callOwnerRelay = useCallback(
+        async (operation, payload = {}) => {
+          const res = await callOwnerRelayShared(operation, payload, userData);
+          const fullPayload = (res && res.data && res.data.data) || (res && res.data) || null;
+          const mutatedKelasList = (fullPayload && (fullPayload.kelasList || fullPayload.kelasMurid)) || null;
+          if (
+            typeof onDataMutated === 'function' &&
+            Array.isArray(mutatedKelasList) &&
+            (operation !== 'GET_KELAS_MURID_DATA' || (payload && payload.syncKelasMurid))
+          ) {
+            onDataMutated(mutatedKelasList, fullPayload);
+          }
+          return res;
+        },
+        [userData, onDataMutated],
+      );
+
+      const [state, dispatch] = useReducer(classStudentReducer, initialClassStudentState);
+      const {
+        loading,
+        saving,
+        arasKelas,
+        isArchived,
+        teachers,
+        students,
+        kelasList,
+        availableDates,
+        availableClasses,
+        filterDate,
+        filterKelas,
+        searchQuery,
+        selectedKelasName,
+        selectedMykads,
+        guruDrafts,
+        bulkPreview,
+      } = state;
+
+      const [entryMode, setEntryMode] = useState('individual');
+      const [indForm, setIndForm] = useState({ nama_murid: '', kelas: '', mykad: '', jantina: '', emel_murid: '' });
+      const [jantinaManualSet, setJantinaManualSet] = useState(false);
+      const [indError, setIndError] = useState('');
+      const [bulkText, setBulkText] = useState('');
+      const [bulkFileName, setBulkFileName] = useState('');
+      const [kemaskiniMenuOpen, setKemaskiniMenuOpen] = useState(false);
+      const [pindahMenuOpen, setPindahMenuOpen] = useState(false);
+      const [editModal, setEditModal] = useState(null);
+      const [editJantinaManual, setEditJantinaManual] = useState(false);
+
+      const namaInputRef = useRef(null);
+      const fileInputRef = useRef(null);
+      const actionToolbarRef = useRef(null);
+      const Toast = useMemo(() => getToast(), []);
+
+      const loadKelasMuridData = useCallback(
+        async (targetSesi, opts = {}) => {
+          const cleanSesi = String(targetSesi || '').trim();
+          if (!cleanSesi) {
+            dispatch({ type: 'SET_LOADING', payload: false });
+            return;
+          }
+          dispatch({ type: 'SET_LOADING', payload: true });
+          try {
+            const res = await callOwnerRelay('GET_KELAS_MURID_DATA', {
+              sesi: cleanSesi,
+              syncKelasMurid: Boolean(opts.syncKelasMurid),
+            });
+            const respData = (res && res.data) || {};
+            dispatch({
+              type: 'SET_DATA',
+              payload: {
+                data: respData,
+                preferLatestDate: opts.preferLatestDate !== undefined ? opts.preferLatestDate : true,
+                resetSelection: opts.resetSelection !== undefined ? opts.resetSelection : true,
+              },
+            });
+            if (opts.showSyncToast) {
+              Toast.fire({
+                icon: 'success',
+                title: respData.kelasMuridSynced
+                  ? 'Senarai murid & kelas berjaya dikemaskini.'
+                  : 'Senarai murid berjaya disegarkan.',
+              });
+            }
+          } catch (err) {
+            dispatch({ type: 'SET_LOADING', payload: false });
+            showErrorAlertLocal('Gagal Memuatkan Data Kelas & Murid', err.message || 'Ralat tidak diketahui.', confirmColor);
+          }
+        },
+        [callOwnerRelay, Toast, confirmColor],
+      );
+
+      useEffect(() => {
+        loadKelasMuridData(selectedAdminSesi, { preferLatestDate: true, resetSelection: true });
+      }, [selectedAdminSesi, loadKelasMuridData]);
+
+      useEffect(() => {
+        const handleOutsideClick = (e) => {
+          if (actionToolbarRef.current && !actionToolbarRef.current.contains(e.target)) {
+            setKemaskiniMenuOpen(false);
+            setPindahMenuOpen(false);
+          }
+        };
+        const handleEsc = (e) => {
+          if (e.key === 'Escape') {
+            setKemaskiniMenuOpen(false);
+            setPindahMenuOpen(false);
+          }
+        };
+        document.addEventListener('mousedown', handleOutsideClick);
+        document.addEventListener('keydown', handleEsc);
+        return () => {
+          document.removeEventListener('mousedown', handleOutsideClick);
+          document.removeEventListener('keydown', handleEsc);
+        };
+      }, []);
+
+      const handleIndMyKadChange = (rawVal) => {
+        const formatted = formatMyKadInput(rawVal, indForm.mykad);
+        setIndForm((prev) => {
+          let nextJantina = prev.jantina;
+          if (!jantinaManualSet) {
+            nextJantina = isMalaysianMyKadClient(formatted) ? inferJantinaFromMyKadClient(formatted) : '';
+          }
+          return { ...prev, mykad: formatted, jantina: nextJantina };
+        });
+        if (indError) setIndError('');
+      };
+
+      const handleIndJantinaChange = (val) => {
+        setJantinaManualSet(val === 'Lelaki' || val === 'Perempuan');
+        setIndForm((prev) => ({ ...prev, jantina: val }));
+        if (indError) setIndError('');
+      };
+
+      const handleIndividualSubmit = async (e) => {
+        if (e) e.preventDefault();
+        if (isArchived || saving) return;
+
+        const check = validateStudentRowClient(indForm);
+        if (!check.valid) {
+          setIndError(check.errors.join(' • '));
+          return;
+        }
+
+        setIndError('');
+        dispatch({ type: 'SET_SAVING', payload: true });
+        try {
+          const res = await callOwnerRelay('ADD_STUDENTS_BATCH', {
+            sesi: selectedAdminSesi,
+            students: [check.normalized],
+          });
+          dispatch({
+            type: 'SET_DATA',
+            payload: {
+              data: res?.data?.data || {},
+              preferLatestDate: true,
+              resetSelection: false,
+            },
+          });
+          setIndForm((prev) => ({ nama_murid: '', kelas: prev.kelas, mykad: '', jantina: '', emel_murid: '' }));
+          setJantinaManualSet(false);
+          Toast.fire({ icon: 'success', title: res?.data?.message || 'Murid berjaya ditambah.' });
+          if (namaInputRef.current) namaInputRef.current.focus();
+        } catch (err) {
+          dispatch({ type: 'SET_SAVING', payload: false });
+          showErrorAlertLocal('Gagal Menambah Murid', err.message || 'Ralat menambah rekod murid.', confirmColor);
+        }
+      };
+
+      const handlePreviewBulkText = (textOverride) => {
+        const source = textOverride !== undefined ? textOverride : bulkText;
+        const matrix = parseDelimitedTextToMatrix(source);
+        if (matrix.length === 0) {
+          Toast.fire({ icon: 'warning', title: 'Sila tampal data senarai murid atau muat naik fail terlebih dahulu.' });
+          dispatch({ type: 'SET_BULK_PREVIEW', payload: null });
+          return;
+        }
+        const result = parseBulkMatrixSmart(matrix);
+        dispatch({ type: 'SET_BULK_PREVIEW', payload: result });
+      };
+
+      const handleBulkFileUpload = async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        setBulkFileName(file.name);
+        const ext = file.name.split('.').pop().toLowerCase();
+        try {
+          if (ext === 'xlsx' || ext === 'xls') {
+            showBusyLoadingLocal('Membaca Fail Excel...', `Memproses fail "${file.name}"...`);
+            const XLSX = await loadSheetJsIfNeeded();
+            const buf = await file.arrayBuffer();
+            const wb = XLSX.read(buf, { type: 'array', raw: false });
+            const firstSheet = wb.Sheets[wb.SheetNames[0]];
+            const matrix = XLSX.utils.sheet_to_json(firstSheet, { header: 1, defval: '', raw: false });
+            closeBusyLoadingLocal();
+            const cleanMatrix = (matrix || []).filter((r) => Array.isArray(r) && r.some((c) => String(c || '').trim() !== ''));
+            const preview = parseBulkMatrixSmart(cleanMatrix);
+            dispatch({ type: 'SET_BULK_PREVIEW', payload: preview });
+            setBulkText(cleanMatrix.map((r) => r.join('\t')).join('\n'));
+          } else {
+            const text = await file.text();
+            setBulkText(text);
+            handlePreviewBulkText(text);
+          }
+        } catch (err) {
+          closeBusyLoadingLocal();
+          showErrorAlertLocal('Gagal Membaca Fail', err.message || 'Pastikan format fail CSV, TSV, atau Excel adalah sah.', confirmColor);
+        } finally {
+          if (fileInputRef.current) fileInputRef.current.value = '';
+        }
+      };
+
+      const handleConfirmBulkImport = async () => {
+        if (isArchived || !bulkPreview || !Array.isArray(bulkPreview.validRows) || bulkPreview.validRows.length === 0) return;
+
+        const validCount = bulkPreview.validRows.length;
+        const invalidCount = bulkPreview.invalidCount || 0;
+
+        await confirmAndExecuteLocal({
+          title: `Import ${validCount} Rekod Murid?`,
+          html: `<div class="text-left text-sm space-y-1.5">
+            <p>Sebanyak <strong>${validCount}</strong> rekod murid yang sah akan dimasukkan ke dalam sesi persekolahan <strong>${selectedAdminSesi}</strong>.</p>
+            ${invalidCount > 0 ? `<p class="text-amber-700 bg-amber-50 p-2 rounded border border-amber-200 text-xs">⚠️ <strong>${invalidCount}</strong> baris bermasalah akan diabaikan.</p>` : ''}
+            <p class="text-xs text-slate-500">Jika murid dengan nombor MyKad yang sama sudah wujud, maklumat baharu akan menggantikan maklumat lama (sejarah lama disimpan sebagai tidak aktif) dan senarai kelas dikemaskini serta-merta. Jika lajur emel dikosongkan, emel sedia ada murid akan dikekalkan.</p>
+          </div>`,
+          icon: 'question',
+          confirmButtonText: `Ya, Import (${validCount})`,
+          successConfirmColor: confirmColor,
+          actionFn: async () => {
+            const res = await callOwnerRelay('ADD_STUDENTS_BATCH', {
+              sesi: selectedAdminSesi,
+              students: bulkPreview.validRows,
+            });
+            return res;
+          },
+          successTitle: 'Import Pukal Berjaya',
+          successText: `${validCount} rekod murid berjaya dimasukkan ke sesi persekolahan ${selectedAdminSesi}.`,
+          onSuccess: (res) => {
+            dispatch({
+              type: 'SET_DATA',
+              payload: {
+                data: res?.data?.data || {},
+                preferLatestDate: true,
+                resetSelection: false,
+              },
+            });
+            dispatch({ type: 'SET_BULK_PREVIEW', payload: null });
+            setBulkText('');
+            setBulkFileName('');
+          },
+        });
+      };
+
+      const filteredStudents = useMemo(() => {
+        const q = searchQuery.trim().toLowerCase();
+        return students.filter((s) => {
+          if (filterDate !== 'ALL' && s.tarikh_data !== filterDate) return false;
+          if (filterKelas !== 'ALL' && String(s.kelas || '').toUpperCase() !== filterKelas) return false;
+          if (q) {
+            const hay = `${s.nama_murid} ${s.kelas} ${s.mykad} ${s.jantina} ${s.emel_murid || ''}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+      }, [students, filterDate, filterKelas, searchQuery]);
+
+      const selectedKelasObj = useMemo(() => {
+        return kelasList.find((k) => k.nama_kelas === selectedKelasName) || null;
+      }, [kelasList, selectedKelasName]);
+
+      const rightPanelStudents = useMemo(() => {
+        if (!selectedKelasObj) return [];
+        return parseMuridMuridEntries(selectedKelasObj.murid_murid);
+      }, [selectedKelasObj]);
+
+      const allRightChecked = rightPanelStudents.length > 0 && rightPanelStudents.every((s) => selectedMykads.includes(s.mykad));
+      const canKemaskini = !isArchived && selectedMykads.length === 1;
+      const canPindah = !isArchived && selectedMykads.length >= 1;
+      const otherClassesForMove = useMemo(() => {
+        return kelasList.filter((k) => k.nama_kelas !== selectedKelasName);
+      }, [kelasList, selectedKelasName]);
+
+      const handleSaveGuruKelas = async (kelasObj) => {
+        if (isArchived || !kelasObj) return;
+        const draft = String(guruDrafts[kelasObj.nama_kelas] ?? '').trim();
+        const savedVal = String(kelasObj.nama_guru_kelas || '').trim();
+        if (draft === savedVal) return;
+
+        dispatch({ type: 'SET_SAVING', payload: true });
+        try {
+          const res = await callOwnerRelay('SAVE_CLASS_TEACHER', {
+            sesi: selectedAdminSesi,
+            id: kelasObj.id,
+            nama_kelas: kelasObj.nama_kelas,
+            nama_guru_kelas: draft,
+          });
+          dispatch({
+            type: 'SET_DATA',
+            payload: {
+              data: res?.data?.data || {},
+              preferLatestDate: false,
+              resetSelection: false,
+            },
+          });
+          Toast.fire({ icon: 'success', title: `Guru kelas ${kelasObj.nama_kelas} disimpan.` });
+        } catch (err) {
+          dispatch({ type: 'SET_SAVING', payload: false });
+          showErrorAlertLocal('Gagal Menyimpan Guru Kelas', err.message || 'Ralat menyimpan nama guru kelas.', confirmColor);
+        }
+      };
+
+      const handleDeleteEmptyClass = async (kelasObj) => {
+        if (isArchived || !kelasObj) return;
+        await confirmAndExecuteLocal({
+          title: `Padam Kelas Kosong "${kelasObj.nama_kelas}"?`,
+          text: `Kelas ini tidak mempunyai murid aktif. Adakah anda pasti untuk memadamkannya daripada senarai kelas sesi ini?`,
+          icon: 'warning',
+          confirmButtonText: 'Ya, Padam Kelas',
+          confirmButtonColor: '#dc2626',
+          successConfirmColor: confirmColor,
+          actionFn: () =>
+            callOwnerRelay('DELETE_EMPTY_CLASS', {
+              sesi: selectedAdminSesi,
+              id: kelasObj.id,
+              nama_kelas: kelasObj.nama_kelas,
+            }),
+          successTitle: 'Kelas Dipadam',
+          successText: `Kelas "${kelasObj.nama_kelas}" berjaya dipadam.`,
+          onSuccess: (res) => {
+            dispatch({
+              type: 'SET_DATA',
+              payload: {
+                data: res?.data?.data || {},
+                preferLatestDate: false,
+                resetSelection: true,
+              },
+            });
+          },
+        });
+      };
+
+      const openEditSelectedStudent = () => {
+        if (!canKemaskini) return;
+        setKemaskiniMenuOpen(false);
+        setPindahMenuOpen(false);
+        const targetMk = selectedMykads[0];
+        const activeRec = students.find((s) => s.aktif === 1 && s.mykad.toLowerCase() === targetMk.toLowerCase());
+        const rightRec = rightPanelStudents.find((s) => s.mykad.toLowerCase() === targetMk.toLowerCase());
+
+        setEditJantinaManual(Boolean(activeRec && activeRec.jantina));
+        setEditModal({
+          originalMykad: targetMk,
+          nama_murid: (activeRec && activeRec.nama_murid) || (rightRec && rightRec.nama_murid) || '',
+          kelas: (activeRec && activeRec.kelas) || selectedKelasName || '',
+          mykad: (activeRec && activeRec.mykad) || targetMk,
+          jantina: (activeRec && activeRec.jantina) || inferJantinaFromMyKadClient(targetMk) || '',
+          emel_murid: (activeRec && activeRec.emel_murid) || '',
+        });
+      };
+
+      const handleSaveEditModal = async (e) => {
+        if (e) e.preventDefault();
+        if (!editModal || isArchived) return;
+        const check = validateStudentRowClient(editModal);
+        if (!check.valid) {
+          showErrorAlertLocal('Data Tidak Sah', check.errors.join(' • '), confirmColor);
+          return;
+        }
+        dispatch({ type: 'SET_SAVING', payload: true });
+        try {
+          const res = await callOwnerRelay('UPDATE_STUDENT_INFO', {
+            sesi: selectedAdminSesi,
+            originalMykad: editModal.originalMykad,
+            ...check.normalized,
+          });
+          setEditModal(null);
+          dispatch({
+            type: 'SET_DATA',
+            payload: {
+              data: res?.data?.data || {},
+              preferLatestDate: false,
+              resetSelection: false,
+            },
+          });
+          dispatch({ type: 'SET_SELECTED_MYKADS', payload: [] });
+          Toast.fire({ icon: 'success', title: res?.data?.message || 'Maklumat murid dikemaskini.' });
+        } catch (err) {
+          dispatch({ type: 'SET_SAVING', payload: false });
+          showErrorAlertLocal('Gagal Mengemaskini Murid', err.message || 'Ralat mengemaskini maklumat murid.', confirmColor);
+        }
+      };
+
+      const handleDeleteSelectedStudent = async () => {
+        if (!canKemaskini) return;
+        setKemaskiniMenuOpen(false);
+        setPindahMenuOpen(false);
+        const targetMk = selectedMykads[0];
+        const rightRec = rightPanelStudents.find((s) => s.mykad.toLowerCase() === targetMk.toLowerCase());
+        const studentLabel = rightRec ? `${rightRec.nama_murid} (${rightRec.mykad})` : targetMk;
+
+        await confirmAndExecuteLocal({
+          title: 'Padam Nama Murid?',
+          html: `<div class="text-left text-sm space-y-1.5">
+            <p>Adakah anda pasti mahu mengeluarkan <strong>${studentLabel}</strong> daripada senarai aktif kelas <strong>${selectedKelasName}</strong>?</p>
+            <p class="text-xs text-slate-500">Murid ini akan ditandakan tidak aktif mulai hari ini dan dikeluarkan daripada senarai kelas, manakala sejarah rekod terdahulu tetap disimpan untuk rujukan.</p>
+          </div>`,
+          icon: 'warning',
+          confirmButtonText: 'Ya, Padam Nama',
+          confirmButtonColor: '#dc2626',
+          successConfirmColor: confirmColor,
+          actionFn: () =>
+            callOwnerRelay('DELETE_STUDENT_RECORD', {
+              sesi: selectedAdminSesi,
+              mykad: targetMk,
+            }),
+          successTitle: 'Nama Murid Dipadam',
+          successText: `Murid telah ditandakan tidak aktif dan dikeluarkan daripada senarai kelas.`,
+          onSuccess: (res) => {
+            dispatch({
+              type: 'SET_DATA',
+              payload: {
+                data: res?.data?.data || {},
+                preferLatestDate: true,
+                resetSelection: false,
+              },
+            });
+            dispatch({ type: 'SET_SELECTED_MYKADS', payload: [] });
+          },
+        });
+      };
+
+      const handleMoveSelectedStudents = async (targetKelas) => {
+        if (!canPindah || !targetKelas) return;
+        setPindahMenuOpen(false);
+        setKemaskiniMenuOpen(false);
+        const count = selectedMykads.length;
+
+        await confirmAndExecuteLocal({
+          title: `Pindah ${count} Murid ke "${targetKelas}"?`,
+          html: `<div class="text-left text-sm space-y-1.5">
+            <p>Memindahkan <strong>${count}</strong> murid terpilih daripada <strong>${selectedKelasName}</strong> ke kelas <strong>${targetKelas}</strong>.</p>
+            <p class="text-xs text-slate-500">Senarai murid di kedua-dua kelas akan dikemaskini serta-merta mulai hari ini, manakala rekod kelas terdahulu tetap disimpan sebagai sejarah.</p>
+          </div>`,
+          icon: 'question',
+          confirmButtonText: `Ya, Pindah ke ${targetKelas}`,
+          successConfirmColor: confirmColor,
+          actionFn: () =>
+            callOwnerRelay('MOVE_STUDENTS_CLASS', {
+              sesi: selectedAdminSesi,
+              mykads: selectedMykads,
+              targetKelas,
+            }),
+          successTitle: 'Pemindahan Kelas Berjaya',
+          successText: `${count} murid telah dipindahkan ke kelas "${targetKelas}".`,
+          onSuccess: (res) => {
+            dispatch({
+              type: 'SET_DATA',
+              payload: {
+                data: res?.data?.data || {},
+                preferLatestDate: true,
+                resetSelection: false,
+              },
+            });
+            dispatch({ type: 'SET_SELECTED_MYKADS', payload: [] });
+          },
+        });
+      };
+
+      const indKelasValidation = indForm.kelas ? validateKelasClient(indForm.kelas) : { valid: true, error: '' };
+
+      return html`
+        <div className="space-y-6 animate-fade-in urusnizom-classes-panel">
+          <!-- Bar Atas: Tajuk & Segar Semula -->
+          <div className="pbd-surface-card bg-white rounded-2xl shadow-sm border border-slate-200 p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+            <div>
+              <h2 className="text-lg font-extrabold text-slate-800 flex items-center gap-2">
+                <span className="p-2 rounded-xl bg-indigo-50 text-indigo-600"><${Icons.AcademicCap} /></span>
+                <span>Pengurusan Murid & Kelas</span>
+              </h2>
+              <p className="text-sm text-slate-500 mt-1">
+                Urus senarai murid, penetapan guru kelas, emel murid, dan susunan kelas bagi sesi persekolahan.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="px-3 py-1.5 rounded-xl text-xs font-extrabold border pbd-class-badge">Sesi Aktif: ${selectedAdminSesi || '-'}</span>
+
+              <button
+                type="button"
+                disabled=${loading || saving}
+                onClick=${() =>
+                  loadKelasMuridData(selectedAdminSesi, {
+                    preferLatestDate: false,
+                    resetSelection: false,
+                    syncKelasMurid: false,
+                    showSyncToast: true,
+                  })
+                }
+                title="Muat semula senarai murid dan kelas terkini bagi sesi ini"
+                className="pbd-btn-secondary px-3 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition-all hover:border-slate-400 disabled:opacity-50 cursor-pointer"
+              >
+                <${Icons.Refresh} />
+                <span>${loading ? 'Memuatkan...' : 'Segar Semula'}</span>
+              </button>
+            </div>
+          </div>
+
+          ${isArchived &&
+          html`
+            <div className="bg-amber-50 border border-amber-300 text-amber-900 rounded-xl px-4 py-3 flex items-center gap-3 text-sm shadow-sm">
+              <span className="font-bold px-2 py-0.5 rounded bg-amber-200 text-amber-900 text-xs uppercase">Mod Arkib</span>
+              <span>Sesi <strong>${selectedAdminSesi}</strong> berstatus <strong>arkib</strong> (baca-sahaja). Semua kawalan tambah, kemaskini, padam dan pindah kelas dilumpuhkan.</span>
+            </div>
+          `}
+
+          <!-- RUANGAN 1: MEMASUKKAN & MEMAPAR SENARAI MAKLUMAT MURID (Murid) -->
+          <div className="pbd-surface-card bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+            <div className="px-6 py-4 border-b border-slate-200 bg-slate-50/70 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+              <div>
+                <h3 className="text-base font-bold text-slate-800">1. Kemasukan & Senarai Rekod Murid</h3>
+                <p className="text-xs text-slate-500">Kemasukan baharu akan mengemaskini rekod murid yang mempunyai nombor MyKad yang sama secara automatik (sejarah rekod terdahulu tetap disimpan sebagai tidak aktif) serta menyusun semula senarai kelas.</p>
+              </div>
+
+              <div className="pbd-mgr-tabs inline-flex rounded-xl bg-slate-200/70 p-1">
+                <button
+                  type="button"
+                  onClick=${() => setEntryMode('individual')}
+                  className=${`pbd-mgr-tab-btn px-3.5 py-1.5 rounded-lg text-xs font-bold border transition-all cursor-pointer ${entryMode === 'individual' ? 'pbd-mgr-tab-active bg-white text-indigo-700 border-indigo-200 shadow-sm hover:bg-indigo-50' : 'pbd-mgr-tab-inactive bg-transparent text-slate-600 border-transparent hover:text-indigo-800 hover:bg-white/80 hover:border-indigo-200'}`}
+                >
+                  Kemasukan Individu
+                </button>
+                <button
+                  type="button"
+                  onClick=${() => setEntryMode('bulk')}
+                  className=${`pbd-mgr-tab-btn px-3.5 py-1.5 rounded-lg text-xs font-bold border transition-all cursor-pointer ${entryMode === 'bulk' ? 'pbd-mgr-tab-active bg-white text-indigo-700 border-indigo-200 shadow-sm hover:bg-indigo-50' : 'pbd-mgr-tab-inactive bg-transparent text-slate-600 border-transparent hover:text-indigo-800 hover:bg-white/80 hover:border-indigo-200'}`}
+                >
+                  Import Pukal (Excel / CSV)
+                </button>
+              </div>
+            </div>
+
+            <div className="p-6 space-y-6">
+              ${entryMode === 'individual'
+                ? html`
+                    <form onSubmit=${handleIndividualSubmit} className="bg-slate-50/80 border border-slate-200 rounded-xl p-4 space-y-3">
+                      <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-start">
+                        <div className="md:col-span-4">
+                          <label className="block text-xs font-bold text-slate-700 mb-1">Nama Murid <span className="text-rose-500">*</span></label>
+                          <input
+                            ref=${namaInputRef}
+                            type="text"
+                            value=${indForm.nama_murid}
+                            disabled=${isArchived || saving}
+                            onChange=${(e) => {
+                              setIndForm((prev) => ({ ...prev, nama_murid: e.target.value }));
+                              if (indError) setIndError('');
+                            }}
+                            placeholder="cth: AHMAD DANIEL BIN ALI"
+                            className="pbd-filter-input w-full px-3 py-2 text-sm rounded-lg border border-slate-300 bg-white uppercase focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:bg-slate-100"
+                          />
+                        </div>
+
+                        <div className="md:col-span-3">
+                          <label className="block text-xs font-bold text-slate-700 mb-1">
+                            Kelas (${arasKelas}) <span className="text-rose-500">*</span>
+                          </label>
+                          <input
+                            type="text"
+                            list="kelas-murid-datalist"
+                            value=${indForm.kelas}
+                            disabled=${isArchived || saving}
+                            onChange=${(e) => {
+                              setIndForm((prev) => ({ ...prev, kelas: e.target.value }));
+                              if (indError) setIndError('');
+                            }}
+                            placeholder="cth: 1 AMANAH atau PRA BESTARI"
+                            className=${`pbd-filter-input w-full px-3 py-2 text-sm rounded-lg border bg-white uppercase focus:outline-none focus:ring-2 disabled:bg-slate-100 ${!indKelasValidation.valid ? 'border-rose-400 focus:ring-rose-400' : 'border-slate-300 focus:ring-indigo-500'}`}
+                          />
+                          ${!indKelasValidation.valid &&
+                          html` <p className="text-[11px] text-rose-600 mt-1">${indKelasValidation.error}</p> `}
+                        </div>
+
+                        <div className="md:col-span-3">
+                          <label className="block text-xs font-bold text-slate-700 mb-1">MyKad / No. ID <span className="text-rose-500">*</span></label>
+                          <input
+                            type="text"
+                            value=${indForm.mykad}
+                            disabled=${isArchived || saving}
+                            onChange=${(e) => handleIndMyKadChange(e.target.value)}
+                            placeholder="YYMMDD-PB-#### atau ID"
+                            className="pbd-filter-input w-full px-3 py-2 text-sm font-mono rounded-lg border border-slate-300 bg-white uppercase focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:bg-slate-100"
+                          />
+                        </div>
+
+                        <div className="md:col-span-2">
+                          <label className="block text-xs font-bold text-slate-700 mb-1">Jantina <span className="text-rose-500">*</span></label>
+                          <select
+                            value=${indForm.jantina}
+                            disabled=${isArchived || saving}
+                            onChange=${(e) => handleIndJantinaChange(e.target.value)}
+                            className="pbd-filter-input w-full px-3 py-2 text-sm rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:bg-slate-100"
+                          >
+                            <option value="">-- Pilih --</option>
+                            <option value="Lelaki">Lelaki</option>
+                            <option value="Perempuan">Perempuan</option>
+                          </select>
+                        </div>
+
+                        <div className="md:col-span-12">
+                          <label className="block text-xs font-bold text-slate-700 mb-1">
+                            Emel Murid <span className="text-slate-400 font-medium">(Pilihan — digunakan untuk hantaran laporan Kehadiran & PBD)</span>
+                          </label>
+                          <input
+                            type="email"
+                            value=${indForm.emel_murid}
+                            disabled=${isArchived || saving}
+                            onChange=${(e) => {
+                              setIndForm((prev) => ({ ...prev, emel_murid: e.target.value }));
+                              if (indError) setIndError('');
+                            }}
+                            onKeyDown=${(e) => {
+                              if (e.key === 'Enter') {
+                                e.preventDefault();
+                                handleIndividualSubmit();
+                              }
+                            }}
+                            placeholder="cth: m-1234567@moe-dl.edu.my"
+                            className="pbd-filter-input w-full md:max-w-md px-3 py-2 text-sm rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:bg-slate-100"
+                          />
+                        </div>
+                      </div>
+
+                      ${indError &&
+                      html`
+                        <div className="text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2 font-medium">
+                          ${indError}
+                        </div>
+                      `}
+
+                      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pt-1">
+                        <p className="text-[11px] text-slate-500">
+                          Tip: Taip 6 digit awal MyKad untuk format automatik <code>YYMMDD-PB-####</code> & penetapan jantina automatik. Tekan <kbd className="px-1.5 py-0.5 bg-white border border-slate-300 rounded text-[10px] font-bold">Enter</kbd> untuk terus menambah murid.
+                        </p>
+                        <button
+                          type="submit"
+                          disabled=${isArchived || saving}
+                          className="pbd-btn-indigo px-4 py-2 rounded-lg text-sm font-bold bg-indigo-600 hover:bg-indigo-700 text-white border border-indigo-600 hover:border-indigo-800 shadow-sm flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap cursor-pointer"
+                        >
+                          <${Icons.Plus} />
+                          <span>${saving ? 'Menyimpan...' : 'Tambah Murid'}</span>
+                        </button>
+                      </div>
+                    </form>
+                  `
+                : html`
+                    <div className="bg-slate-50/80 border border-slate-200 rounded-xl p-4 space-y-4">
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <label className=${`inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-bold border border-indigo-300 bg-white text-indigo-700 hover:bg-indigo-50 hover:border-indigo-400 transition-colors ${isArchived ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}>
+                            <${Icons.CloudUpload} />
+                            <span>Muat Naik Fail (CSV / TSV / Excel)</span>
+                            <input
+                              ref=${fileInputRef}
+                              type="file"
+                              accept=".csv,.tsv,.txt,.xlsx,.xls"
+                              disabled=${isArchived || saving}
+                              onChange=${handleBulkFileUpload}
+                              className="hidden"
+                            />
+                          </label>
+                          <button
+                            type="button"
+                            onClick=${downloadStudentCsvTemplate}
+                            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 hover:border-slate-400 transition-colors cursor-pointer"
+                          >
+                            <${Icons.Download} />
+                            <span>Muat Turun Templat CSV</span>
+                          </button>
+                          ${bulkFileName &&
+                          html`
+                            <span className="text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full">
+                              Fail: ${bulkFileName}
+                            </span>
+                          `}
+                        </div>
+                        <span className="text-[11px] text-slate-500">
+                          Tajuk lajur pada baris pertama dikesan secara automatik (termasuk fail eksport APDM/idMe).
+                        </span>
+                      </div>
+
+                      <div className="pbd-bulk-guide rounded-xl border border-indigo-200 bg-indigo-50/70 p-3.5 text-xs space-y-2">
+                        <p className="font-extrabold text-indigo-900">Panduan Lajur Import Pukal (termasuk Emel Murid)</p>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2 text-[11px]">
+                          <div className="pbd-bulk-guide-item rounded-lg border border-indigo-200/80 bg-white px-2.5 py-1.5">
+                            <span className="font-black text-indigo-700">1. Nama Murid</span>
+                            <span className="block text-slate-500">Wajib diisi</span>
+                          </div>
+                          <div className="pbd-bulk-guide-item rounded-lg border border-indigo-200/80 bg-white px-2.5 py-1.5">
+                            <span className="font-black text-indigo-700">2. Kelas</span>
+                            <span className="block text-slate-500">Wajib (cth: 1 AMANAH)</span>
+                          </div>
+                          <div className="pbd-bulk-guide-item rounded-lg border border-indigo-200/80 bg-white px-2.5 py-1.5">
+                            <span className="font-black text-indigo-700">3. MyKad / ID</span>
+                            <span className="block text-slate-500">Wajib (rujukan unik)</span>
+                          </div>
+                          <div className="pbd-bulk-guide-item rounded-lg border border-indigo-200/80 bg-white px-2.5 py-1.5">
+                            <span className="font-black text-indigo-700">4. Jantina</span>
+                            <span className="block text-slate-500">L/P (automatik bagi MyKad)</span>
+                          </div>
+                          <div className="pbd-bulk-guide-item rounded-lg border border-emerald-200 bg-emerald-50/70 px-2.5 py-1.5">
+                            <span className="font-black text-emerald-700">5. Emel Murid</span>
+                            <span className="block text-emerald-800/80">Pilihan (cth: emel DELIMa)</span>
+                          </div>
+                        </div>
+                        <p className="text-[11px] text-slate-600 leading-relaxed">
+                          <strong>Nota Emel Murid:</strong> Gunakan tajuk lajur <code>emel_murid</code> (atau <code>emel</code> / <code>email</code>), contohnya <code>m-1234567@moe-dl.edu.my</code>. Alamat emel ini digunakan untuk menghantar laporan Kehadiran dan PBD terus kepada murid. Jika ruangan emel dibiarkan kosong semasa mengimport semula murid sedia ada, alamat emel lama yang masih aktif akan dikekalkan secara automatik.
+                        </p>
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-bold text-slate-700 mb-1">
+                          Atau Tampal Data Senarai Murid (Excel / CSV / TSV) Secara Terus:
+                        </label>
+                        <textarea
+                          rows="5"
+                          value=${bulkText}
+                          disabled=${isArchived || saving}
+                          onChange=${(e) => setBulkText(e.target.value)}
+                          placeholder=${'nama_murid,kelas,mykad,jantina,emel_murid\nAHMAD DANIEL BIN ALI,1 AMANAH,120504-03-5123,Lelaki,m-1234567@moe-dl.edu.my\nNUR AISYAH BINTI HASSAN,1 AMANAH,120819035412,,'}
+                          className="pbd-filter-input w-full px-3 py-2 text-xs font-mono rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:bg-slate-100"
+                        ></textarea>
+                        <div className="flex justify-end gap-2 mt-2">
+                          ${(bulkText || bulkPreview) &&
+                          html`
+                            <button
+                              type="button"
+                              onClick=${() => {
+                                setBulkText('');
+                                setBulkFileName('');
+                                dispatch({ type: 'SET_BULK_PREVIEW', payload: null });
+                              }}
+                              className="px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 text-slate-600 bg-white hover:bg-slate-100 hover:border-slate-400 transition-colors cursor-pointer"
+                            >
+                              Kosongkan
+                            </button>
+                          `}
+                          <button
+                            type="button"
+                            disabled=${isArchived || !bulkText.trim()}
+                            onClick=${() => handlePreviewBulkText()}
+                            className="px-4 py-1.5 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-900 text-white border border-slate-800 hover:border-slate-950 transition-colors disabled:opacity-50 cursor-pointer"
+                          >
+                            Semak & Pratonton
+                          </button>
+                        </div>
+                      </div>
+
+                      ${bulkPreview &&
+                      html`
+                        <div className="border border-slate-200 rounded-xl bg-white overflow-hidden">
+                          <div className="px-4 py-3 bg-slate-100/80 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex flex-wrap items-center gap-2 text-xs">
+                              <span className="font-bold text-slate-700">Pratonton Semakan:</span>
+                              <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold">
+                                Sah: ${bulkPreview.validRows.length}
+                              </span>
+                              <span className=${`px-2 py-0.5 rounded-full font-bold ${bulkPreview.invalidCount > 0 ? 'bg-rose-100 text-rose-800' : 'bg-slate-200 text-slate-600'}`}>
+                                Ralat: ${bulkPreview.invalidCount}
+                              </span>
+                              <span className="text-slate-500">
+                                (${bulkPreview.headerDetected ? 'Tajuk lajur dikesan secara automatik' : 'Susunan 5 lajur: Nama, Kelas, MyKad, Jantina, Emel Murid'})
+                              </span>
+                            </div>
+                            <button
+                              type="button"
+                              disabled=${isArchived || saving || bulkPreview.validRows.length === 0}
+                              onClick=${handleConfirmBulkImport}
+                              className="pbd-btn-indigo px-4 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white border border-indigo-600 hover:border-indigo-800 shadow-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                            >
+                              Import ${bulkPreview.validRows.length} Baris Sah
+                            </button>
+                          </div>
+
+                          <div className="max-h-64 overflow-y-auto custom-scrollbar">
+                            <table className="min-w-full divide-y divide-slate-200 text-xs">
+                              <thead className="pbd-table-head bg-slate-50 sticky top-0">
+                                <tr>
+                                  <th className="px-3 py-2 text-left font-bold text-slate-600">Baris</th>
+                                  <th className="px-3 py-2 text-left font-bold text-slate-600">Status</th>
+                                  <th className="px-3 py-2 text-left font-bold text-slate-600">Nama Murid</th>
+                                  <th className="px-3 py-2 text-left font-bold text-slate-600">Kelas</th>
+                                  <th className="px-3 py-2 text-left font-bold text-slate-600">MyKad / ID</th>
+                                  <th className="px-3 py-2 text-left font-bold text-slate-600">Jantina</th>
+                                  <th className="px-3 py-2 text-left font-bold text-slate-600">Emel Murid</th>
+                                  <th className="px-3 py-2 text-left font-bold text-slate-600">Catatan</th>
+                                </tr>
+                              </thead>
+                              <tbody className="divide-y divide-slate-100">
+                                ${bulkPreview.rows.map(
+                                  (pr) => html`
+                                    <tr key=${pr.rowNum} className=${pr.valid ? 'pbd-table-row bg-white' : 'bg-rose-50/60'}>
+                                      <td className="px-3 py-2 text-slate-500">${pr.rowNum}</td>
+                                      <td className="px-3 py-2">
+                                        ${pr.valid
+                                          ? html`<span className="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold">SAH</span>`
+                                          : html`<span className="px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 font-bold">RALAT</span>`}
+                                      </td>
+                                      <td className="px-3 py-2 font-medium text-slate-800">${pr.valid ? pr.normalized.nama_murid : pr.raw.nama_murid}</td>
+                                      <td className="px-3 py-2 text-slate-700">${pr.valid ? pr.normalized.kelas : pr.raw.kelas}</td>
+                                      <td className="px-3 py-2 font-mono text-slate-700">${pr.valid ? pr.normalized.mykad : pr.raw.mykad}</td>
+                                      <td className="px-3 py-2 text-slate-700">${pr.valid ? pr.normalized.jantina : pr.raw.jantina}</td>
+                                      <td className="px-3 py-2 text-slate-600">${(pr.valid ? pr.normalized.emel_murid : pr.raw.emel_murid) || '-'}</td>
+                                      <td className="px-3 py-2 text-rose-700">${pr.valid ? '-' : pr.errors.join('; ')}</td>
+                                    </tr>
+                                  `,
+                                )}
+                              </tbody>
+                            </table>
+                          </div>
+                        </div>
+                      `}
+                    </div>
+                  `}
+
+              <!-- Datalist Kelas & Guru -->
+              <datalist id="kelas-murid-datalist">
+                ${availableClasses.map((k) => html`<option key=${k} value=${k} />`)}
+              </datalist>
+              <datalist id="guru-kelas-datalist">
+                ${teachers.map((t) => html`<option key=${t.emel_guru || t.nama_guru} value=${t.nama_guru} />`)}
+              </datalist>
+
+              <!-- Bar Penapis & Jadual Senarai Murid (Baca-Sahaja) -->
+              <div className="space-y-3">
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <div className="flex items-center gap-1.5">
+                      <label htmlFor="filter-tarikh-data" className="text-xs font-bold text-slate-600">Tarikh Data:</label>
+                      <select
+                        id="filter-tarikh-data"
+                        value=${filterDate}
+                        onChange=${(e) => dispatch({ type: 'SET_FILTER_DATE', payload: e.target.value })}
+                        className="pbd-filter-input px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                      >
+                        ${availableDates.map(
+                          (dt, idx) => html`<option key=${dt} value=${dt}>${dt}${idx === 0 ? ' (Terkini)' : ''}</option>`,
+                        )}
+                        <option value="ALL">Semua Tarikh</option>
+                      </select>
+                    </div>
+
+                    <div className="flex items-center gap-1.5">
+                      <label htmlFor="filter-kelas-murid" className="text-xs font-bold text-slate-600">Kelas:</label>
+                      <select
+                        id="filter-kelas-murid"
+                        value=${filterKelas}
+                        onChange=${(e) => dispatch({ type: 'SET_FILTER_KELAS', payload: e.target.value })}
+                        className="pbd-filter-input px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                      >
+                        <option value="ALL">Semua Kelas (${availableClasses.length})</option>
+                        ${availableClasses.map((k) => html`<option key=${k} value=${k}>${k}</option>`)}
+                      </select>
+                    </div>
+
+                    <input
+                      type="text"
+                      value=${searchQuery}
+                      onChange=${(e) => dispatch({ type: 'SET_SEARCH_QUERY', payload: e.target.value })}
+                      placeholder="Cari nama atau MyKad..."
+                      className="pbd-filter-input px-3 py-1.5 text-xs rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 w-48"
+                    />
+                  </div>
+
+                  <div className="flex items-center gap-2 text-xs text-slate-500">
+                    <span>Menunjukkan <strong className="text-slate-800">${filteredStudents.length}</strong> daripada ${students.length} rekod</span>
+                    <button
+                      type="button"
+                      onClick=${() =>
+                        loadKelasMuridData(selectedAdminSesi, {
+                          preferLatestDate: false,
+                          resetSelection: false,
+                          syncKelasMurid: true,
+                          showSyncToast: true,
+                        })
+                      }
+                      disabled=${loading}
+                      className="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 hover:border-slate-300 text-slate-600 disabled:opacity-50 transition-colors cursor-pointer"
+                      title="Segar semula senarai murid & kelas"
+                    >
+                      <span className=${loading ? 'inline-block animate-spin' : 'inline-block'}><${Icons.Refresh} /></span>
+                    </button>
+                  </div>
+                </div>
+
+                <div className="border border-slate-200 rounded-xl overflow-hidden">
+                  <div className="max-h-80 overflow-auto custom-scrollbar">
+                    <table className="min-w-full divide-y divide-slate-200 text-xs">
+                      <thead className="pbd-table-head bg-slate-50 sticky top-0 z-10">
+                        <tr>
+                          <th className="px-4 py-2.5 text-left font-bold text-slate-600 uppercase tracking-wider">Nama Murid</th>
+                          <th className="px-4 py-2.5 text-left font-bold text-slate-600 uppercase tracking-wider">Kelas</th>
+                          <th className="px-4 py-2.5 text-left font-bold text-slate-600 uppercase tracking-wider">MyKad</th>
+                          <th className="px-4 py-2.5 text-left font-bold text-slate-600 uppercase tracking-wider">Jantina</th>
+                          <th className="px-4 py-2.5 text-left font-bold text-slate-600 uppercase tracking-wider">Emel Murid</th>
+                          <th className="px-4 py-2.5 text-left font-bold text-slate-600 uppercase tracking-wider">Tarikh Data</th>
+                          <th className="px-4 py-2.5 text-center font-bold text-slate-600 uppercase tracking-wider">Status</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100 bg-white">
+                        ${loading
+                          ? html`
+                              <tr>
+                                <td colSpan="7" className="px-4 py-8 text-center text-slate-400">Memuatkan senarai murid...</td>
+                              </tr>
+                            `
+                          : filteredStudents.length === 0
+                            ? html`
+                                <tr>
+                                  <td colSpan="7" className="px-4 py-8 text-center text-slate-400">Tiada rekod murid sepadan dengan penapis semasa.</td>
+                                </tr>
+                              `
+                            : filteredStudents.map(
+                                (st) => html`
+                                  <tr key=${`${st.rowNumber}-${st.mykad}`} className="pbd-table-row hover:bg-slate-50/80">
+                                    <td className="px-4 py-2 font-semibold text-slate-800">${st.nama_murid}</td>
+                                    <td className="px-4 py-2 text-slate-700 font-medium">${st.kelas}</td>
+                                    <td className="px-4 py-2 font-mono text-slate-700">${st.mykad}</td>
+                                    <td className="px-4 py-2 text-slate-700">${st.jantina}</td>
+                                    <td className="px-4 py-2 text-slate-600 break-all max-w-[200px]">${st.emel_murid || html`<span className="text-slate-400">—</span>`}</td>
+                                    <td className="px-4 py-2 font-mono text-slate-600">${st.tarikh_data}</td>
+                                    <td className="px-4 py-2 text-center">
+                                      ${st.aktif === 1
+                                        ? html`<span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">Aktif</span>`
+                                        : html`<span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-500">Tidak Aktif</span>`}
+                                    </td>
+                                  </tr>
+                                `,
+                              )}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- RUANGAN 2: MENGURUSKAN SENARAI KELAS & MURID SEDIA ADA (KelasMurid) -->
+          <div className="pbd-surface-card bg-white rounded-2xl shadow-sm border border-slate-200">
+            <div className="px-6 py-4 border-b border-slate-200 bg-slate-50/70 rounded-t-2xl flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+              <div>
+                <h3 className="text-base font-bold text-slate-800">2. Pengurusan Senarai Kelas & Murid Sedia Ada</h3>
+                <p className="text-xs text-slate-500">
+                  Pilih kelas di panel kiri untuk menetapkan guru kelas dan mengurus senarai murid aktif di panel kanan.
+                </p>
+              </div>
+              <span className="text-xs font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200 px-3 py-1 rounded-full self-start sm:self-auto">
+                ${kelasList.length} Kelas Berdaftar
+              </span>
+            </div>
+
+            <div className="grid grid-cols-[minmax(120px,38%)_minmax(0,1fr)] sm:grid-cols-12 divide-x divide-slate-200">
+              <!-- PANEL KIRI -->
+              <div className="sm:col-span-5 lg:col-span-4 p-2 sm:p-4 space-y-2 sm:space-y-2.5 max-h-[540px] overflow-y-auto custom-scrollbar bg-slate-50/40 min-w-0">
+                ${loading
+                  ? html` <div className="py-10 text-center text-xs sm:text-sm text-slate-400">Memuatkan senarai kelas...</div> `
+                  : kelasList.length === 0
+                    ? html`
+                        <div className="py-10 text-center text-xs sm:text-sm text-slate-400 px-2 sm:px-4">
+                          Tiada kelas berdaftar bagi sesi ini lagi. Tambah murid di bahagian atas untuk mewujudkan kelas secara automatik.
+                        </div>
+                      `
+                    : kelasList.map((k) => {
+                        const entries = parseMuridMuridEntries(k.murid_murid);
+                        const isSelected = k.nama_kelas === selectedKelasName;
+                        const draftGuru = guruDrafts[k.nama_kelas] !== undefined ? guruDrafts[k.nama_kelas] : k.nama_guru_kelas || '';
+                        const isGuruDirty = draftGuru.trim() !== String(k.nama_guru_kelas || '').trim();
+
+                        return html`
+                          <div
+                            key=${k.id || k.nama_kelas}
+                            onClick=${() => dispatch({ type: 'SET_SELECTED_KELAS', payload: k.nama_kelas })}
+                            className=${`p-2 sm:p-3 rounded-xl border transition-all cursor-pointer ${
+                              isSelected
+                                ? 'bg-indigo-50/80 border-indigo-400 shadow-sm ring-1 ring-indigo-300'
+                                : 'bg-white border-slate-200 hover:border-indigo-300'
+                            }`}
+                          >
+                            <div className="flex flex-wrap items-center justify-between gap-1 mb-1.5 sm:mb-2">
+                              <label className=${`text-xs sm:text-sm font-extrabold tracking-tight cursor-pointer break-words ${isSelected ? 'text-indigo-900' : 'text-slate-800'}`}>
+                                ${k.nama_kelas}
+                              </label>
+                              <div className="flex items-center gap-1">
+                                <span className=${`inline-block whitespace-nowrap px-1.5 sm:px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold ${entries.length > 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-500'}`}>
+                                  ${entries.length} murid
+                                </span>
+                                ${entries.length === 0 &&
+                                !isArchived &&
+                                html`
+                                  <button
+                                    type="button"
+                                    onClick=${(e) => {
+                                      e.stopPropagation();
+                                      handleDeleteEmptyClass(k);
+                                    }}
+                                    disabled=${saving}
+                                    title="Padam kelas kosong"
+                                    className="p-1 rounded-lg border border-transparent text-rose-500 hover:bg-rose-50 hover:border-rose-200 hover:text-rose-700 transition-colors cursor-pointer"
+                                  >
+                                    <${Icons.Trash} />
+                                  </button>
+                                `}
+                              </div>
+                            </div>
+
+                            <div className="flex items-center gap-1 sm:gap-1.5" onClick=${(e) => e.stopPropagation()}>
+                              <input
+                                type="text"
+                                list="guru-kelas-datalist"
+                                value=${draftGuru}
+                                disabled=${isArchived || saving}
+                                onChange=${(e) =>
+                                  dispatch({
+                                    type: 'SET_GURU_DRAFT',
+                                    payload: { nama_kelas: k.nama_kelas, value: e.target.value },
+                                  })
+                                }
+                                onBlur=${() => handleSaveGuruKelas(k)}
+                                onKeyDown=${(e) => {
+                                  if (e.key === 'Delete') {
+                                    e.preventDefault();
+                                    dispatch({
+                                      type: 'SET_GURU_DRAFT',
+                                      payload: { nama_kelas: k.nama_kelas, value: '' },
+                                    });
+                                  } else if (e.key === 'Enter') {
+                                    e.preventDefault();
+                                    handleSaveGuruKelas(k);
+                                  }
+                                }}
+                                placeholder="Guru kelas..."
+                                className="pbd-filter-input w-full min-w-0 flex-1 px-2 sm:px-2.5 py-1 sm:py-1.5 text-[11px] sm:text-xs rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:bg-slate-100"
+                              />
+                              ${isGuruDirty &&
+                              !isArchived &&
+                              html`
+                                <button
+                                  type="button"
+                                  onClick=${() => handleSaveGuruKelas(k)}
+                                  disabled=${saving}
+                                  title="Simpan guru kelas"
+                                  className="px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 border border-indigo-600 hover:border-indigo-800 text-white text-xs font-bold flex items-center gap-1 shadow-sm transition-colors cursor-pointer"
+                                >
+                                  <${Icons.Save} />
+                                </button>
+                              `}
+                            </div>
+                          </div>
+                        `;
+                      })}
+              </div>
+
+              <!-- PANEL KANAN -->
+              <div className="sm:col-span-7 lg:col-span-8 p-2.5 sm:p-5 flex flex-col min-w-0">
+                ${!selectedKelasObj
+                  ? html`
+                      <div className="flex-1 flex items-center justify-center py-16 text-xs sm:text-sm text-slate-400 text-center px-2">
+                        Pilih satu kelas di panel kiri untuk melihat dan mengurus senarai murid.
+                      </div>
+                    `
+                  : html`
+                      <div ref=${actionToolbarRef} className="flex flex-col md:flex-row md:items-center md:justify-between gap-2.5 sm:gap-3 pb-3 sm:pb-4 border-b border-slate-200">
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                            <h4 className="text-sm sm:text-base font-extrabold text-slate-800">${selectedKelasObj.nama_kelas}</h4>
+                            <span className="inline-block whitespace-nowrap text-[11px] sm:text-xs font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800">
+                              ${rightPanelStudents.length} Murid Aktif
+                            </span>
+                          </div>
+                          <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5 break-words">
+                            Guru Kelas: <strong>${selectedKelasObj.nama_guru_kelas || 'Belum ditetapkan'}</strong>
+                            ${selectedMykads.length > 0 && html` • <span className="text-indigo-700 font-bold">${selectedMykads.length} dipilih</span>`}
+                          </p>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                          <div className="relative inline-flex rounded-xl shadow-sm">
+                            <button
+                              type="button"
+                              disabled=${!canKemaskini || saving}
+                              onClick=${openEditSelectedStudent}
+                              className=${`px-3.5 py-2 text-xs font-bold rounded-l-xl border flex items-center gap-1.5 transition-colors cursor-pointer ${
+                                canKemaskini && !saving
+                                  ? 'pbd-btn-indigo bg-indigo-600 hover:bg-indigo-700 text-white border-indigo-600 hover:border-indigo-800'
+                                  : 'pbd-btn-disabled bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed'
+                              }`}
+                            >
+                              <${Icons.Pencil} />
+                              <span>Kemaskini</span>
+                            </button>
+                            <button
+                              type="button"
+                              disabled=${!canKemaskini || saving}
+                              onClick=${() => {
+                                setPindahMenuOpen(false);
+                                setKemaskiniMenuOpen((v) => !v);
+                              }}
+                              aria-label="Menu Kemaskini"
+                              className=${`px-2 py-2 text-xs font-bold rounded-r-xl border border-l-0 transition-colors cursor-pointer ${
+                                canKemaskini && !saving
+                                  ? 'bg-indigo-700 hover:bg-indigo-800 text-white border-indigo-700'
+                                  : 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed'
+                              }`}
+                            >
+                              <${Icons.ChevronDown} />
+                            </button>
+
+                            ${kemaskiniMenuOpen &&
+                            canKemaskini &&
+                            html`
+                              <div className="absolute right-0 top-full mt-1.5 w-48 bg-white rounded-xl shadow-xl border border-slate-200 py-1.5 z-30">
+                                <button
+                                  type="button"
+                                  onClick=${openEditSelectedStudent}
+                                  className="w-full px-3.5 py-2 text-left text-xs font-semibold text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 flex items-center gap-2 transition-colors cursor-pointer"
+                                >
+                                  <${Icons.Pencil} />
+                                  <span>Kemaskini maklumat</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick=${handleDeleteSelectedStudent}
+                                  className="w-full px-3.5 py-2 text-left text-xs font-semibold text-rose-600 hover:bg-rose-50 flex items-center gap-2 transition-colors cursor-pointer"
+                                >
+                                  <${Icons.Trash} />
+                                  <span>Padam nama</span>
+                                </button>
+                              </div>
+                            `}
+                          </div>
+
+                          <div className="relative inline-block">
+                            <button
+                              type="button"
+                              disabled=${!canPindah || saving || otherClassesForMove.length === 0}
+                              onClick=${() => {
+                                setKemaskiniMenuOpen(false);
+                                setPindahMenuOpen((v) => !v);
+                              }}
+                              className=${`px-3.5 py-2 text-xs font-bold rounded-xl border flex items-center gap-1.5 shadow-sm transition-colors cursor-pointer ${
+                                canPindah && !saving && otherClassesForMove.length > 0
+                                  ? 'bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-600 hover:border-emerald-800'
+                                  : 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed'
+                              }`}
+                            >
+                              <${Icons.ArrowRight} />
+                              <span>Pindah kelas ke...</span>
+                              <${Icons.ChevronDown} />
+                            </button>
+
+                            ${pindahMenuOpen &&
+                            canPindah &&
+                            otherClassesForMove.length > 0 &&
+                            html`
+                              <div className="absolute right-0 top-full mt-1.5 w-56 max-h-64 overflow-y-auto custom-scrollbar bg-white rounded-xl shadow-xl border border-slate-200 py-1.5 z-30">
+                                <div className="px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                                  Pilih Kelas Sasaran (${selectedMykads.length} murid)
+                                </div>
+                                ${otherClassesForMove.map(
+                                  (target) => html`
+                                    <button
+                                      key=${target.id || target.nama_kelas}
+                                      type="button"
+                                      onClick=${() => handleMoveSelectedStudents(target.nama_kelas)}
+                                      className="w-full px-3.5 py-2 text-left text-xs font-semibold text-slate-700 hover:bg-emerald-50 hover:text-emerald-800 flex items-center justify-between transition-colors cursor-pointer"
+                                    >
+                                      <span>${target.nama_kelas}</span>
+                                      <span className="text-[10px] text-slate-400">${parseMuridMuridEntries(target.murid_murid).length} murid</span>
+                                    </button>
+                                  `,
+                                )}
+                              </div>
+                            `}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="mt-3 sm:mt-4 border border-slate-200 rounded-xl overflow-hidden">
+                        <div className="bg-slate-50 px-2.5 sm:px-4 py-2 sm:py-2.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-1.5 text-[11px] sm:text-xs font-bold text-slate-600">
+                          <span className="truncate">Senarai Murid (${selectedKelasObj.nama_kelas})</span>
+                          <label className="inline-flex items-center gap-1.5 sm:gap-2 cursor-pointer select-none shrink-0">
+                            <span>Pilih Semua</span>
+                            <input
+                              type="checkbox"
+                              disabled=${isArchived || rightPanelStudents.length === 0}
+                              checked=${allRightChecked}
+                              onChange=${(e) => {
+                                if (e.target.checked) {
+                                  dispatch({ type: 'SET_SELECTED_MYKADS', payload: rightPanelStudents.map((s) => s.mykad) });
+                                } else {
+                                  dispatch({ type: 'SET_SELECTED_MYKADS', payload: [] });
+                                }
+                              }}
+                              className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                            />
+                          </label>
+                        </div>
+
+                        <div className="mgr-student-list max-h-[420px] overflow-y-auto custom-scrollbar divide-y divide-slate-100">
+                          ${rightPanelStudents.length === 0
+                            ? html`
+                                <div className="py-12 text-center text-xs text-slate-400">
+                                  Tiada murid aktif dalam kelas ini.
+                                </div>
+                              `
+                            : rightPanelStudents.map((item, idx) => {
+                                const isChecked = selectedMykads.includes(item.mykad);
+                                return html`
+                                  <label
+                                    key=${`${item.mykad}-${idx}`}
+                                    className=${`mgr-student-row px-2.5 sm:px-4 py-2 sm:py-2.5 flex items-center justify-between gap-2 sm:gap-3 cursor-pointer transition-colors ${
+                                      isChecked ? 'is-selected bg-indigo-50/70' : 'hover:bg-slate-50'
+                                    }`}
+                                  >
+                                    <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+                                      <span className="text-[10.5px] sm:text-[11px] font-bold text-slate-400 w-5 sm:w-6 text-right shrink-0">${idx + 1}.</span>
+                                      <div className="min-w-0">
+                                        <div className="text-[11.5px] sm:text-xs font-bold text-slate-800 break-words leading-snug">${item.nama_murid}</div>
+                                        <div className="text-[10.5px] sm:text-[11px] font-mono text-slate-500">${item.mykad}</div>
+                                      </div>
+                                    </div>
+                                    <input
+                                      type="checkbox"
+                                      disabled=${isArchived}
+                                      checked=${isChecked}
+                                      onChange=${() => dispatch({ type: 'TOGGLE_MYKAD', payload: item.mykad })}
+                                      className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 shrink-0"
+                                    />
+                                  </label>
+                                `;
+                              })}
+                        </div>
+                      </div>
+                    `}
+              </div>
+            </div>
+          </div>
+
+          <!-- MODAL KEMASKINI MAKLUMAT MURID (Portal penuh viewport tanpa celah atas) -->
+          ${editModal &&
+          global.ReactDOM.createPortal(
+            html`
+              <div
+                role="dialog"
+                aria-modal="true"
+                className="pbd-modal-backdrop fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 animate-fadeIn"
+                style=${{ zIndex: 10050, margin: 0, width: '100vw', height: '100dvh' }}
+              >
+                <div className="pbd-modal-shell bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full overflow-hidden">
+                  <div className="pbd-modal-header px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+                    <h4 className="text-base font-extrabold text-slate-800">Kemaskini Maklumat Murid</h4>
+                    <button
+                      type="button"
+                      onClick=${() => setEditModal(null)}
+                      title="Tutup"
+                      aria-label="Tutup modal"
+                      className="pbd-modal-close-btn p-1.5 rounded-lg border border-transparent text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 hover:border-slate-300 transition-colors cursor-pointer"
+                    >
+                      <${Icons.X} />
+                    </button>
+                  </div>
+
+                  <form onSubmit=${handleSaveEditModal} className="p-5 space-y-4">
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 mb-1">Nama Murid <span className="text-rose-500">*</span></label>
+                      <input
+                        type="text"
+                        required
+                        value=${editModal.nama_murid}
+                        onChange=${(e) => setEditModal((prev) => ({ ...prev, nama_murid: e.target.value }))}
+                        className="pbd-filter-input w-full px-3 py-2 text-sm rounded-lg border border-slate-300 uppercase focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 mb-1">Kelas (${arasKelas}) <span className="text-rose-500">*</span></label>
+                      <input
+                        type="text"
+                        required
+                        list="kelas-murid-datalist"
+                        value=${editModal.kelas}
+                        onChange=${(e) => setEditModal((prev) => ({ ...prev, kelas: e.target.value }))}
+                        className="pbd-filter-input w-full px-3 py-2 text-sm rounded-lg border border-slate-300 uppercase focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 mb-1">MyKad / No. ID <span className="text-rose-500">*</span></label>
+                      <input
+                        type="text"
+                        required
+                        value=${editModal.mykad}
+                        onChange=${(e) => {
+                          const formatted = formatMyKadInput(e.target.value, editModal.mykad);
+                          setEditModal((prev) => {
+                            let nextJantina = prev.jantina;
+                            if (!editJantinaManual && isMalaysianMyKadClient(formatted)) {
+                              nextJantina = inferJantinaFromMyKadClient(formatted);
+                            }
+                            return { ...prev, mykad: formatted, jantina: nextJantina };
+                          });
+                        }}
+                        className="pbd-filter-input w-full px-3 py-2 text-sm font-mono rounded-lg border border-slate-300 uppercase focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 mb-1">Jantina <span className="text-rose-500">*</span></label>
+                      <select
+                        required
+                        value=${editModal.jantina}
+                        onChange=${(e) => {
+                          const v = e.target.value;
+                          setEditJantinaManual(v === 'Lelaki' || v === 'Perempuan');
+                          setEditModal((prev) => ({ ...prev, jantina: v }));
+                        }}
+                        className="pbd-filter-input w-full px-3 py-2 text-sm rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                      >
+                        <option value="">-- Pilih Jantina --</option>
+                        <option value="Lelaki">Lelaki</option>
+                        <option value="Perempuan">Perempuan</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 mb-1">
+                        Emel Murid <span className="text-slate-400 font-medium">(Pilihan — kosongkan jika ingin memadam emel)</span>
+                      </label>
+                      <input
+                        type="email"
+                        value=${editModal.emel_murid || ''}
+                        onChange=${(e) => setEditModal((prev) => ({ ...prev, emel_murid: e.target.value }))}
+                        placeholder="cth: m-1234567@moe-dl.edu.my"
+                        className="pbd-filter-input w-full px-3 py-2 text-sm rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                      />
+                    </div>
+
+                    <div className="flex justify-end gap-2 pt-2">
+                      <button
+                        type="button"
+                        onClick=${() => setEditModal(null)}
+                        className="pbd-btn-secondary px-4 py-2 rounded-lg text-xs font-bold border border-slate-300 text-slate-700 bg-white hover:bg-slate-100 hover:border-slate-400 transition-colors cursor-pointer"
+                      >
+                        Batal
+                      </button>
+                      <button
+                        type="submit"
+                        disabled=${saving}
+                        className="pbd-btn-indigo px-4 py-2 rounded-lg text-xs font-bold bg-indigo-600 hover:bg-indigo-700 border border-indigo-600 hover:border-indigo-800 text-white shadow-sm disabled:opacity-50 transition-colors cursor-pointer"
+                      >
+                        ${saving ? 'Menyimpan...' : 'Simpan Perubahan'}
+                      </button>
+                    </div>
+                  </form>
+                </div>
+              </div>
+            `,
+            document.body,
+          )}
+        </div>
+      `;
+    }
+
+    global.nRphClassStudentUtils = {
+      formatMyKadInput,
+      isMalaysianMyKadClient,
+      inferJantinaFromMyKadClient,
+      validateKelasClient,
+      validateStudentRowClient,
+      parseMuridMuridEntries,
+      downloadStudentCsvTemplate,
+    };
+    global.SharedClassStudentManager = SharedClassStudentManager;
+  })(window);
+</script>

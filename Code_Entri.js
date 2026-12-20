@@ -246,6 +246,7 @@ function userRphCacheWarmAllWeeksFromSheet_(email, sesi) {
         verified: !!r[12],
         emel_pengesah: String(r[13] || ''),
         pbd: String(r[14] || ''),
+        kehadiran: String(r[15] || ''),
         updatedAt: now
       };
 
@@ -504,6 +505,7 @@ function apiSimpanRPHFast(payloadJson, sesi) {
             catatan: change.catatan !== undefined ? (change.catatan || '') : (prevEntry.catatan || ''),
             tarikh_hantar: (change.tarikh_hantar !== undefined && change.tarikh_hantar !== '') ? change.tarikh_hantar : (prevEntry.tarikh_hantar || ''),
             pbd: change.pbd !== undefined ? (change.pbd || '') : (prevEntry.pbd || ''),
+            kehadiran: change.kehadiran !== undefined ? (change.kehadiran || '') : (prevEntry.kehadiran || ''),
             verified: change.verified !== undefined ? !!change.verified : !!prevEntry.verified,
             emel_pengesah: (change.emel_pengesah !== undefined && change.emel_pengesah !== '') ? change.emel_pengesah : (prevEntry.emel_pengesah || ''),
             updatedAt: now
@@ -1153,6 +1155,9 @@ function apiSimpanRPH(payloadJson, sesi) {
     var sheet;
     try {
       sheet = getTeacherSheetRPH(email, targetSesi); // Guna PRIVATE SHEET sesi
+      if (sheet && typeof ensureRphSheetHeaders_ === 'function') {
+        ensureRphSheetHeaders_(sheet);
+      }
     } catch (sheetError) {
       Logger.log('Failed to access teacher sheet for ' + email + ' (' + targetSesi + '): ' + sheetError.toString());
       return {
@@ -1278,6 +1283,23 @@ function apiSimpanRPH(payloadJson, sesi) {
         isNew = true;
       }
 
+      var kehadiranVal = entry.kehadiran !== undefined ? (entry.kehadiran || '') : (isNew ? '' : (originalRow ? originalRow[15] : ''));
+      if (!kehadiranVal && typeof findAndLinkKehadiranForRph_ === 'function') {
+        try {
+          kehadiranVal = findAndLinkKehadiranForRph_(email, targetSesi, {
+            rphId: rphId,
+            tarikh: entry.tarikh,
+            mata_pelajaran: entry.mata_pelajaran,
+            kelas: entry.kelas,
+            masa: entry.masa,
+          }) || '';
+        } catch (kehLinkErr) {}
+      } else if (kehadiranVal && typeof linkKehadiranRecordToRphId_ === 'function') {
+        try {
+          linkKehadiranRecordToRphId_(email, targetSesi, kehadiranVal, rphId);
+        } catch (kehLinkErr2) {}
+      }
+
       var rowData = [
         rphId,
         entry.id_jadual !== undefined ? (entry.id_jadual || '') : (isNew ? '' : (originalRow ? originalRow[1] : '')),
@@ -1294,6 +1316,7 @@ function apiSimpanRPH(payloadJson, sesi) {
         isNew ? '' : (originalRow ? originalRow[12] : ''),
         isNew ? '' : (originalRow ? originalRow[13] : ''),
         entry.pbd !== undefined ? (entry.pbd || '') : (isNew ? '' : (originalRow ? originalRow[14] : '')),
+        kehadiranVal,
       ];
 
       if (isNew) {
@@ -1334,6 +1357,7 @@ function apiSimpanRPH(payloadJson, sesi) {
         rphId: rphId,
         id_jadual: entry.id_jadual || '',
         tarikh: entry.tarikh,
+        kehadiran: kehadiranVal || '',
       });
     });
 
@@ -1461,6 +1485,7 @@ function apiSimpanRPH(payloadJson, sesi) {
             verified: !!r[12],
             emel_pengesah: String(r[13] || ''),
             pbd: r[14],
+            kehadiran: String(r[15] || ''),
           });
         });
 

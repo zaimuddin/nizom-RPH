@@ -22,6 +22,7 @@ var BACKUP_SESSION_DATA_TABS = [
   'KelasMurid',
   'Murid',
   'PBD',
+  'KehadiranMurid',
   'GoogleClassroom',
 ];
 
@@ -57,6 +58,7 @@ var BACKUP_PERSONAL_HEADERS = {
     'tarikh_pengesahan',
     'emel_pengesah',
     'pbd',
+    'kehadiran',
   ],
   PBD: [
     'id',
@@ -72,6 +74,22 @@ var BACKUP_PERSONAL_HEADERS = {
     'TP5',
     'TP6',
     'TD',
+  ],
+  KehadiranMurid: [
+    'id',
+    'id_rph',
+    'emel_guru',
+    'tarikh_pdp',
+    'masa',
+    'tarikh_laporan',
+    'mata_pelajaran',
+    'kelas',
+    'hadir',
+    'tidak_hadir',
+    'jumlah_hadir',
+    'jumlah_tidak_hadir',
+    'muktamad',
+    'tarikh_muktamad',
   ],
   GoogleClassroom: [
     'id_rekod',
@@ -2041,9 +2059,10 @@ function backupAuditPersonalSheetsAsOwner_(payload) {
     var hasJadualTab = false;
     var hasRphTab = false;
     var hasPbdTab = false;
+    var hasKehadiranTab = false;
     var hasEditorAccess = false;
     var isSheetOwner = false;
-    var tabCounts = { JadualGuru: 0, RPH: 0, PBD: 0 };
+    var tabCounts = { JadualGuru: 0, RPH: 0, PBD: 0, KehadiranMurid: 0 };
 
     if (sheetId) {
       try {
@@ -2057,12 +2076,15 @@ function backupAuditPersonalSheetsAsOwner_(payload) {
           var shJ = pSs.getSheetByName('JadualGuru');
           var shR = pSs.getSheetByName('RPH');
           var shP = pSs.getSheetByName('PBD');
+          var shK = pSs.getSheetByName('KehadiranMurid');
           hasJadualTab = !!shJ;
           hasRphTab = !!shR;
           hasPbdTab = !!shP;
+          hasKehadiranTab = !!shK;
           tabCounts.JadualGuru = shJ ? Math.max(0, shJ.getLastRow() - 1) : 0;
           tabCounts.RPH = shR ? Math.max(0, shR.getLastRow() - 1) : 0;
           tabCounts.PBD = shP ? Math.max(0, shP.getLastRow() - 1) : 0;
+          tabCounts.KehadiranMurid = shK ? Math.max(0, shK.getLastRow() - 1) : 0;
 
           isSheetOwner = isDriveItemOwnedBy_(sFile, email);
 
@@ -2111,12 +2133,13 @@ function backupAuditPersonalSheetsAsOwner_(payload) {
     } else if (!folderExists) {
       status = 'FOLDER_HILANG';
       issueSummary = 'Fail Sheet wujud tetapi folder peribadi guru tiada.';
-    } else if (!hasJadualTab || !hasRphTab || !hasPbdTab) {
+    } else if (!hasJadualTab || !hasRphTab || !hasPbdTab || !hasKehadiranTab) {
       status = 'TAB_TIDAK_LENGKAP';
       var missingTabs = [];
       if (!hasJadualTab) missingTabs.push('JadualGuru');
       if (!hasRphTab) missingTabs.push('RPH');
       if (!hasPbdTab) missingTabs.push('PBD');
+      if (!hasKehadiranTab) missingTabs.push('KehadiranMurid');
       issueSummary = 'Tabsheet hilang: ' + missingTabs.join(', ');
     } else if (isActiveInSession && !hasEditorAccess) {
       status = 'AKSES_TERPUTUS';
@@ -2141,6 +2164,7 @@ function backupAuditPersonalSheetsAsOwner_(payload) {
       hasJadualTab: hasJadualTab,
       hasRphTab: hasRphTab,
       hasPbdTab: hasPbdTab,
+      hasKehadiranTab: hasKehadiranTab,
       hasEditorAccess: hasEditorAccess,
       isSheetOwner: isSheetOwner,
       tabCounts: tabCounts,
@@ -2294,6 +2318,7 @@ function backupRestorePersonalSheetsAsOwner_(payload) {
     var idxJadual = indexSourceTabByTeacherEmail_(sourceSs, 'JadualGuru', 1);
     var idxRph = indexSourceTabByTeacherEmail_(sourceSs, 'RPH', 2);
     var idxPbd = indexSourceTabByTeacherEmail_(sourceSs, 'PBD', 1);
+    var idxKehadiran = indexSourceTabByTeacherEmail_(sourceSs, 'KehadiranMurid', 2);
     var idxGc = indexSourceTabByTeacherEmail_(sourceSs, 'GoogleClassroom', 3);
 
     var mainFolder = ensureMainRphFolder(targetSesi);
@@ -2329,7 +2354,7 @@ function backupRestorePersonalSheetsAsOwner_(payload) {
     var remainingCount = 0;
 
     var recreatedCount = 0;
-    var restoredRows = { jadual: 0, rph: 0, pbd: 0, classroom: 0 };
+    var restoredRows = { jadual: 0, rph: 0, pbd: 0, kehadiran: 0, classroom: 0 };
     var results = [];
     var errors = [];
     var touchedEmails = [];
@@ -2422,6 +2447,7 @@ function backupRestorePersonalSheetsAsOwner_(payload) {
           writePersonalTabDataSafe_(personalSs, 'JadualGuru', [], 'recreate_or_replace');
           writePersonalTabDataSafe_(personalSs, 'RPH', [], 'recreate_or_replace');
           writePersonalTabDataSafe_(personalSs, 'PBD', [], 'recreate_or_replace');
+          writePersonalTabDataSafe_(personalSs, 'KehadiranMurid', [], 'recreate_or_replace');
           writePersonalTabDataSafe_(personalSs, 'GoogleClassroom', [], 'recreate_or_replace');
           var defSheet = personalSs.getSheetByName('Sheet1');
           if (defSheet) {
@@ -2458,6 +2484,15 @@ function backupRestorePersonalSheetsAsOwner_(payload) {
           idxPbd.byEmail[email] || [],
           wasRecreated ? 'recreate_or_replace' : restoreMode,
         );
+        var addedK = 0;
+        if ((idxKehadiran.byEmail[email] && idxKehadiran.byEmail[email].length > 0) || personalSs.getSheetByName('KehadiranMurid')) {
+          addedK = writePersonalTabDataSafe_(
+            personalSs,
+            'KehadiranMurid',
+            idxKehadiran.byEmail[email] || [],
+            wasRecreated ? 'recreate_or_replace' : restoreMode,
+          );
+        }
         var addedGc = 0;
         if ((idxGc.byEmail[email] && idxGc.byEmail[email].length > 0) || personalSs.getSheetByName('GoogleClassroom')) {
           addedGc = writePersonalTabDataSafe_(
@@ -2471,6 +2506,7 @@ function backupRestorePersonalSheetsAsOwner_(payload) {
         restoredRows.jadual += addedJ;
         restoredRows.rph += addedR;
         restoredRows.pbd += addedP;
+        restoredRows.kehadiran += addedK;
         restoredRows.classroom += addedGc;
 
         // 4. Kemas kini SenaraiGSGuru (5 lajur A-E)
@@ -2494,7 +2530,7 @@ function backupRestorePersonalSheetsAsOwner_(payload) {
           name: teacherName,
           recreated: wasRecreated,
           sheetId: personalSheetId,
-          addedRows: { jadual: addedJ, rph: addedR, pbd: addedP },
+          addedRows: { jadual: addedJ, rph: addedR, pbd: addedP, kehadiran: addedK },
         });
       } catch (teacherErr) {
         errors.push({ email: email, error: teacherErr.message || String(teacherErr) });

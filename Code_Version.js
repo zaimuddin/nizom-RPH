@@ -4,9 +4,9 @@
  * userscript Tampermonkey, dan paparan antaramuka Web App.
  */
 
-var NIZOM_APP_VERSION = '2.0.0';
-var NIZOM_BUILD_DATE = '2026-12-17';
-var NIZOM_SCHEMA_VERSION = 2;
+var NIZOM_APP_VERSION = '2.1.0';
+var NIZOM_BUILD_DATE = '2026-12-18';
+var NIZOM_SCHEMA_VERSION = 3;
 var NIZOM_GITHUB_REPO_DEFAULT = 'zaimuddin/nizom-RPH';
 
 /**
