@@ -542,6 +542,7 @@ function addStudentsBatchAsOwner_(payload) {
     var colMap = getMuridColMap_(shMurid);
     var existing = readAllMuridRows_(shMurid).rows;
 
+<<<<<<< HEAD
     // Kumpul emel sedia ada: keutamaan rekod aktif=1, diikuti fallback sejarah terkini (aktif=0)
     // supaya import pukal tanpa lajur emel atau kemasukan semula murid tidak memadam alamat emel terdahulu
     var prevEmailByMyKad = {};
@@ -555,6 +556,14 @@ function addStudentsBatchAsOwner_(payload) {
         } else {
           prevHistEmailByMyKad[pexKey] = pex.emel_murid;
         }
+=======
+    // Kumpul emel sedia ada bagi rekod aktif supaya import pukal tanpa lajur emel tidak memadamnya
+    var prevEmailByMyKad = {};
+    for (var pe = 0; pe < existing.length; pe++) {
+      var pex = existing[pe];
+      if (pex.aktif === 1 && pex.mykad && pex.emel_murid) {
+        prevEmailByMyKad[pex.mykad.toLowerCase()] = pex.emel_murid;
+>>>>>>> 1087dca7c9cac908f2ad024b2afafce78d955baa
       }
     }
 
@@ -601,11 +610,15 @@ function addStudentsBatchAsOwner_(payload) {
       var st = validated[j];
       var stKey = st.mykad.toLowerCase();
       var isLastInBatch = lastIdxByMyKad[stKey] === j;
+<<<<<<< HEAD
       var resolvedEmail =
         st.emel_murid ||
         (isLastInBatch
           ? batchEmailByMyKad[stKey] || prevEmailByMyKad[stKey] || prevHistEmailByMyKad[stKey] || ''
           : '');
+=======
+      var resolvedEmail = st.emel_murid || (isLastInBatch ? (batchEmailByMyKad[stKey] || prevEmailByMyKad[stKey] || '') : '');
+>>>>>>> 1087dca7c9cac908f2ad024b2afafce78d955baa
       var rowArr = new Array(numCols);
       for (var c = 0; c < numCols; c++) rowArr[c] = '';
       rowArr[colMap.tarikh_data] = todayIso;
@@ -684,6 +697,7 @@ function updateStudentInfoAsOwner_(payload) {
       }
     }
 
+<<<<<<< HEAD
     var prevKelasUpper = String(targetRow.kelas || '').replace(/\s+/g, ' ').trim().toUpperCase();
     var isClassChanged = prevKelasUpper !== newKelas;
     var resolvedEmel = hasEmelParam ? newEmel : String(targetRow.emel_murid || '').trim().toLowerCase();
@@ -740,6 +754,16 @@ function updateStudentInfoAsOwner_(payload) {
         shMurid.getRange(targetRow.rowNumber, colMap.emel_murid + 1).setValue(newEmel ? escapeSheetValue(newEmel) : '');
       }
       msg = 'Maklumat murid "' + newNama + '" berjaya dikemaskini.';
+=======
+    shMurid.getRange(targetRow.rowNumber, colMap.nama_murid + 1).setValue(escapeSheetValue(newNama));
+    shMurid.getRange(targetRow.rowNumber, colMap.kelas + 1).setValue(escapeSheetValue(newKelas));
+    var mykadCell = shMurid.getRange(targetRow.rowNumber, colMap.mykad + 1);
+    mykadCell.setNumberFormat('@');
+    mykadCell.setValue(escapeSheetValue(newMykad));
+    shMurid.getRange(targetRow.rowNumber, colMap.jantina + 1).setValue(newJantina);
+    if (hasEmelParam) {
+      shMurid.getRange(targetRow.rowNumber, colMap.emel_murid + 1).setValue(newEmel ? escapeSheetValue(newEmel) : '');
+>>>>>>> 1087dca7c9cac908f2ad024b2afafce78d955baa
     }
 
     syncKelasMuridFromActiveStudents_(targetSesi);
