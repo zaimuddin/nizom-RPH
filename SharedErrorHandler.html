@@ -22,14 +22,16 @@
    *     .apiSomeFunction();
    */
 
-  (function (global) {
+  ((global) => {
+    const hasOwn = (obj, key) => obj !== null && obj !== undefined && Object.prototype.hasOwnProperty.call(obj, key);
+
     const SharedErrorHandler = {
       /**
        * Extract error message from various error object formats
        * @param {Error|string|object} error - Error object or message
        * @returns {string} Extracted error message
        */
-      extractErrorMessage: function (error) {
+      extractErrorMessage(error) {
         if (!error) return 'Ralat rangkaian tidak diketahui.';
 
         // If it's a string, return as is
@@ -56,7 +58,7 @@
        * @param {string} errorMessage - Error message to display
        * @param {boolean} logToConsole - Whether to log to console
        */
-      showErrorAlert: function (operationName, errorMessage, logToConsole = true) {
+      showErrorAlert(operationName, errorMessage, logToConsole = true) {
         const title = `Ralat ${operationName}`;
         const message = this.extractErrorMessage(errorMessage);
 
@@ -64,7 +66,11 @@
           console.error(`[${operationName}]`, message);
         }
 
-        Swal.fire(title, message, 'error');
+        if (typeof global.fireOverlaySafeSwal === 'function') {
+          global.fireOverlaySafeSwal({ title, text: message, icon: 'error' });
+        } else if (typeof global.Swal?.fire === 'function') {
+          global.Swal.fire(title, message, 'error');
+        }
       },
 
       /**
@@ -72,10 +78,9 @@
        * @param {string} operationName - Name of the operation
        * @param {string} customMessage - Optional custom message
        */
-      showSuccessToast: function (operationName, customMessage = null) {
+      showSuccessToast(operationName, customMessage = null) {
         const message = customMessage || `${operationName} berjaya.`;
-
-        Swal.fire({
+        const toastConfig = {
           icon: 'success',
           title: 'Berjaya',
           text: message,
@@ -85,7 +90,13 @@
           timer: 3000,
           background: '#f0fdf4',
           color: '#166534'
-        });
+        };
+
+        if (typeof global.fireOverlaySafeSwal === 'function') {
+          global.fireOverlaySafeSwal(toastConfig);
+        } else if (typeof global.Swal?.fire === 'function') {
+          global.Swal.fire(toastConfig);
+        }
       },
 
       /**
@@ -93,20 +104,17 @@
        * Returns { isValid: boolean, error?: string }
        * @param {object} response - Response from API
        */
-      validateResponse: function (response) {
+      validateResponse(response) {
         if (!response) {
           return { isValid: false, error: 'Respons kosong dari pelayan.' };
         }
 
         // If response has explicit success flag, check it
-        if (response.hasOwnProperty('success')) {
-          if (response.success === false) {
-            return {
-              isValid: false,
-              error: response.message || response.error || 'Operasi gagal di pelayan.'
-            };
-          }
-          // success: true, continue
+        if (hasOwn(response, 'success') && response.success === false) {
+          return {
+            isValid: false,
+            error: response.message || response.error || 'Operasi gagal di pelayan.'
+          };
         }
 
         return { isValid: true };
@@ -123,7 +131,7 @@
        *   - validateResponseFn: function (optional) - Custom validation
        * @returns {object} { successHandler, failureHandler }
        */
-      createAsyncHandler: function (config) {
+      createAsyncHandler(config = {}) {
         const {
           operationName,
           onSuccess,
@@ -137,8 +145,6 @@
           console.warn('SharedErrorHandler: operationName required');
         }
 
-        const self = this;
-
         const successHandler = (result) => {
           // 1. Clear loading immediately
           if (setLoading) {
@@ -146,7 +152,7 @@
           }
 
           // 2. Validate response using provided validator or default
-          const validator = validateResponseFn || self.validateResponse.bind(self);
+          const validator = validateResponseFn || this.validateResponse.bind(this);
           const validation = validator(result);
 
           if (!validation.isValid) {
@@ -157,19 +163,20 @@
             if (onError) {
               onError(errorMsg);
             } else {
-              self.showErrorAlert(operationName, errorMsg, false);
+              this.showErrorAlert(operationName, errorMsg, false);
             }
             return;
           }
 
-          // 3. Call success callback with validated data
+          // 3. Call success callback with validated data (preserve falsy values like 0, false, '')
           if (onSuccess) {
-            onSuccess(result && result.data ? result.data : result);
+            const payload = hasOwn(result, 'data') && result.data !== undefined ? result.data : result;
+            onSuccess(payload);
           }
 
           // 4. Show success notification if requested
           if (showSuccessToast) {
-            self.showSuccessToast(operationName);
+            this.showSuccessToast(operationName);
           }
         };
 
@@ -180,13 +187,13 @@
           }
 
           // 2. Extract and display error
-          const errorMsg = self.extractErrorMessage(error);
+          const errorMsg = this.extractErrorMessage(error);
           console.error(`[${operationName}] Network/execution error:`, errorMsg, error);
 
           if (onError) {
             onError(errorMsg);
           } else {
-            self.showErrorAlert(operationName, errorMsg, false);
+            this.showErrorAlert(operationName, errorMsg, false);
           }
         };
 
@@ -203,7 +210,7 @@
        *   - showToast: boolean
        * @returns {object} { successHandler, failureHandler }
        */
-      createSimpleHandler: function (config) {
+      createSimpleHandler(config = {}) {
         return this.createAsyncHandler({
           operationName: config.operation || 'Operasi',
           setLoading: config.setLoading,

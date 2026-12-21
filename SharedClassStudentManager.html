@@ -4,19 +4,18 @@
    * Komponen modular "Pengurusan Murid & Kelas" yang dikongsi antara
    * RPH_Pentaksiran.html (Tab ke-3) dan RPH_Kehadiran.html (Tab ke-4).
    */
-  (function (global) {
-    const callGasShared = (funcName, ...args) => {
-      return new Promise((resolve, reject) => {
+  ((global) => {
+    const callGasShared = (funcName, ...args) =>
+      new Promise((resolve, reject) => {
         if (typeof google === 'undefined' || !google.script || !google.script.run) {
           reject(new Error('Persekitaran Google Apps Script tidak tersedia.'));
           return;
         }
         google.script.run
           .withSuccessHandler(resolve)
-          .withFailureHandler((err) => reject(new Error((err && err.message) || String(err || 'Ralat pelayan.'))))
+          .withFailureHandler((err) => reject(new Error(err?.message || String(err || 'Ralat pelayan.'))))
           [funcName](...args);
       });
-    };
 
     const callOwnerRelayShared = async (operation, payload = {}, currentUserData = null) => {
       const relayResponse = await callGasShared(
@@ -25,7 +24,7 @@
         JSON.stringify(currentUserData || {}),
       );
       if (!relayResponse || relayResponse.success !== true) {
-        throw new Error((relayResponse && relayResponse.error) || 'Owner relay gagal memproses operasi.');
+        throw new Error(relayResponse?.error || 'Owner relay gagal memproses operasi.');
       }
       return relayResponse;
     };
@@ -72,7 +71,7 @@
           confirmButtonColor: confirmColor,
         });
       } else {
-        alert((title || 'Ralat') + ': ' + (text || ''));
+        alert(`${title || 'Ralat'}: ${text || ''}`);
       }
     };
 
@@ -127,8 +126,8 @@
             const response = await actionFn();
             return response;
           } catch (err) {
-            const errMsg = err && err.message ? err.message : String(err || 'Operasi gagal');
-            Swal.showValidationMessage(errMsg);
+            const errMsg = err?.message || String(err || 'Operasi gagal');
+            Swal.showValidationMessage(escapeHtml(errMsg));
             return false;
           }
         },
@@ -220,10 +219,19 @@
         .replace(/'/g, '&#39;');
 
     const escapeCsvCell = (val) => {
-      let s = String(val === undefined || val === null ? '' : val);
-      if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
-      if (/[",\r\n]/.test(s)) s = '"' + s.replace(/"/g, '""') + '"';
+      let s = String(val ?? '');
+      if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+      if (/[",\r\n]/.test(s)) s = `"${s.replace(/"/g, '""')}"`;
       return s;
+    };
+
+    const normalizeMyKadKeyClient_ = (val) => {
+      const compact = String(val || '').replace(/\s+/g, '').trim().toUpperCase();
+      const noHyphen = compact.replace(/-/g, '');
+      if (/^\d{12}$/.test(noHyphen)) {
+        return `${noHyphen.slice(0, 6)}-${noHyphen.slice(6, 8)}-${noHyphen.slice(8, 12)}`;
+      }
+      return compact.toLowerCase();
     };
 
     const isValidMyKadDatePrefixClient_ = (digits12) => {
@@ -261,7 +269,7 @@
         // Pemulihan sifar awal hanya untuk rentetan 11 digit tulen tanpa sengkang (kesan Excel membuang '0' di hadapan)
         const noHyphen = mykad.replace(/-/g, '');
         if (/^\d{11}$/.test(mykad)) {
-          const padded = '0' + mykad;
+          const padded = `0${mykad}`;
           if (isValidMyKadDatePrefixClient_(padded)) {
             mykad = `${padded.slice(0, 6)}-${padded.slice(6, 8)}-${padded.slice(8, 12)}`;
             recoveredZero = true;
@@ -466,13 +474,13 @@
       const lastOccurrenceByMykad = {};
       parsedRows.forEach((pr, idx) => {
         if (pr.valid && pr.normalized.mykad) {
-          lastOccurrenceByMykad[pr.normalized.mykad.toLowerCase()] = { idx, rowNum: pr.rowNum };
+          lastOccurrenceByMykad[normalizeMyKadKeyClient_(pr.normalized.mykad)] = { idx, rowNum: pr.rowNum };
         }
       });
       let duplicateCount = 0;
       parsedRows.forEach((pr, idx) => {
         if (!pr.valid || !pr.normalized.mykad) return;
-        const lastInfo = lastOccurrenceByMykad[pr.normalized.mykad.toLowerCase()];
+        const lastInfo = lastOccurrenceByMykad[normalizeMyKadKeyClient_(pr.normalized.mykad)];
         if (lastInfo && lastInfo.idx > idx) {
           pr.isDuplicateOverwritten = true;
           pr.warnings.push(`Pendua MyKad — akan ditimpa oleh baris #${lastInfo.rowNum} (disimpan tidak aktif)`);
@@ -494,7 +502,7 @@
       (rows || []).forEach((r) => {
         lines.push(headers.map((h) => escapeCsvCell(r[h] !== undefined ? r[h] : '')).join(','));
       });
-      const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+      const blob = new Blob([`\uFEFF${lines.join('\r\n')}`], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -541,7 +549,7 @@
         '"AHMAD DANIEL BIN ALI","1 AMANAH","120504-03-5123","Lelaki","m-1234567@moe-dl.edu.my"',
         '"NUR AISYAH BINTI HASSAN","1 AMANAH","120819-03-5412","",""',
       ];
-      const blob = new Blob(['\uFEFF' + csvLines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+      const blob = new Blob([`\uFEFF${csvLines.join('\r\n')}`], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -550,15 +558,6 @@
       a.click();
       document.body.removeChild(a);
       setTimeout(() => URL.revokeObjectURL(url), 1000);
-    };
-
-    const normalizeMyKadKeyClient_ = (val) => {
-      const compact = String(val || '').replace(/\s+/g, '').trim().toUpperCase();
-      const noHyphen = compact.replace(/-/g, '');
-      if (/^\d{12}$/.test(noHyphen)) {
-        return `${noHyphen.slice(0, 6)}-${noHyphen.slice(6, 8)}-${noHyphen.slice(8, 12)}`;
-      }
-      return compact.toLowerCase();
     };
 
     const parseMuridMuridEntries = (muridMuridStr) => {
@@ -600,7 +599,7 @@
       bulkPreview: null,
     };
 
-    function classStudentReducer(state, action) {
+    const classStudentReducer = (state, action) => {
       switch (action.type) {
         case 'SET_LOADING':
           return { ...state, loading: Boolean(action.payload) };
@@ -696,16 +695,16 @@
         default:
           return state;
       }
-    }
+    };
 
-    function SharedClassStudentManager({
+    const SharedClassStudentManager = ({
       selectedAdminSesi,
       sessions = [],
       onSelectAdminSesi,
       userData,
       onDataMutated,
       confirmColor = '#d97706',
-    }) {
+    }) => {
       const html = global.html || global.htm.bind(global.React.createElement);
       const { useReducer, useState, useEffect, useMemo, useCallback, useRef } = global.React;
 
@@ -724,8 +723,16 @@
       };
 
       const activeSesiRef = useRef(selectedAdminSesi);
+      const isMountedRef = useRef(true);
       const loadSeqRef = useRef(0);
       const editSubmittingRef = useRef(false);
+
+      useEffect(() => {
+        isMountedRef.current = true;
+        return () => {
+          isMountedRef.current = false;
+        };
+      }, []);
 
       const callOwnerRelay = useCallback(
         async (operation, payload = {}, skipMutateNotify = false) => {
@@ -816,10 +823,10 @@
               },
               doSync,
             );
-            if (loadSeqRef.current !== reqSeq || String(activeSesiRef.current || '').trim() !== cleanSesi) {
+            if (!isMountedRef.current || loadSeqRef.current !== reqSeq || String(activeSesiRef.current || '').trim() !== cleanSesi) {
               return;
             }
-            const respData = (res && res.data) || {};
+            const respData = res?.data || {};
             if (doSync && typeof onDataMutated === 'function' && Array.isArray(respData.kelasList)) {
               onDataMutated(respData.kelasList, respData);
             }
@@ -840,7 +847,7 @@
               });
             }
           } catch (err) {
-            if (loadSeqRef.current !== reqSeq || String(activeSesiRef.current || '').trim() !== cleanSesi) {
+            if (!isMountedRef.current || loadSeqRef.current !== reqSeq || String(activeSesiRef.current || '').trim() !== cleanSesi) {
               return;
             }
             dispatch({ type: 'SET_LOADING', payload: false });
@@ -928,7 +935,7 @@
             sesi: submittedSesi,
             students: [check.normalized],
           });
-          if (String(activeSesiRef.current || '').trim() !== submittedSesi) return;
+          if (!isMountedRef.current || String(activeSesiRef.current || '').trim() !== submittedSesi) return;
           dispatch({
             type: 'SET_DATA',
             payload: {
@@ -942,7 +949,7 @@
           Toast.fire({ icon: 'success', title: res?.data?.message || 'Murid berjaya ditambah.' });
           if (namaInputRef.current) namaInputRef.current.focus();
         } catch (err) {
-          if (String(activeSesiRef.current || '').trim() !== submittedSesi) return;
+          if (!isMountedRef.current || String(activeSesiRef.current || '').trim() !== submittedSesi) return;
           dispatch({ type: 'SET_SAVING', payload: false });
           showErrorAlertLocal('Gagal Menambah Murid', err.message || 'Ralat menambah rekod murid.', confirmColor);
         }
@@ -971,7 +978,11 @@
             const XLSX = await loadSheetJsIfNeeded();
             const buf = await file.arrayBuffer();
             const wb = XLSX.read(buf, { type: 'array' });
-            const firstSheet = wb.Sheets[wb.SheetNames[0]];
+            const firstSheetName = wb?.SheetNames?.[0];
+            if (!firstSheetName) {
+              throw new Error('Fail Excel tidak mengandungi helaian kerja yang boleh dibaca.');
+            }
+            const firstSheet = wb.Sheets[firstSheetName];
             const matrix = XLSX.utils.sheet_to_json(firstSheet, { header: 1, defval: '', raw: false });
             closeBusyLoadingLocal();
             const cleanMatrix = (matrix || []).filter((r) => Array.isArray(r) && r.some((c) => String(c || '').trim() !== ''));
@@ -1022,7 +1033,7 @@
           successTitle: 'Import Pukal Berjaya',
           successText: `${validCount} rekod murid berjaya dimasukkan ke sesi persekolahan ${submittedSesi}.`,
           onSuccess: (res) => {
-            if (String(activeSesiRef.current || '').trim() !== submittedSesi) return;
+            if (!isMountedRef.current || String(activeSesiRef.current || '').trim() !== submittedSesi) return;
             dispatch({
               type: 'SET_DATA',
               payload: {
@@ -1231,7 +1242,7 @@
             nama_kelas: kelasObj.nama_kelas,
             nama_guru_kelas: draft,
           });
-          if (String(activeSesiRef.current || '').trim() !== submittedSesi) return;
+          if (!isMountedRef.current || String(activeSesiRef.current || '').trim() !== submittedSesi) return;
           dispatch({
             type: 'SET_DATA',
             payload: {
@@ -1242,7 +1253,7 @@
           });
           Toast.fire({ icon: 'success', title: draft ? `Guru kelas ${kelasObj.nama_kelas} disimpan.` : `Guru kelas ${kelasObj.nama_kelas} dikosongkan.` });
         } catch (err) {
-          if (String(activeSesiRef.current || '').trim() !== submittedSesi) return;
+          if (!isMountedRef.current || String(activeSesiRef.current || '').trim() !== submittedSesi) return;
           dispatch({ type: 'SET_SAVING', payload: false });
           showErrorAlertLocal('Gagal Menyimpan Guru Kelas', err.message || 'Ralat menyimpan nama guru kelas.', confirmColor);
         }
@@ -1339,8 +1350,8 @@
 
         callOwnerRelay('UPDATE_STUDENT_INFO', submittedPayload)
           .then((res) => {
-            // Jangan timpa paparan jika pengguna sudah bertukar ke sesi persekolahan lain
-            if (String(activeSesiRef.current || '').trim() !== submittedSesi) return;
+            // Jangan timpa paparan jika pengguna sudah bertukar ke sesi persekolahan lain atau komponen ditutup
+            if (!isMountedRef.current || String(activeSesiRef.current || '').trim() !== submittedSesi) return;
             const serverData = res?.data?.data || {};
             const serverClassChanged = Boolean(res?.data?.classChanged || wasClassChanged);
             dispatch({
@@ -1365,8 +1376,8 @@
             });
           })
           .catch((err) => {
-            if (String(activeSesiRef.current || '').trim() !== submittedSesi) return;
-            const errMsg = (err && err.message) || 'Ralat mengemaskini maklumat murid.';
+            if (!isMountedRef.current || String(activeSesiRef.current || '').trim() !== submittedSesi) return;
+            const errMsg = err?.message || 'Ralat mengemaskini maklumat murid.';
             if (typeof Swal !== 'undefined') {
               Swal.fire({
                 icon: 'error',
@@ -1379,7 +1390,7 @@
                 cancelButtonColor: '#94a3b8',
                 reverseButtons: true,
               }).then((r) => {
-                if (r.isConfirmed) {
+                if (r.isConfirmed && isMountedRef.current) {
                   setEditJantinaManual(submittedJantinaManual);
                   setEditModal(submittedDraft);
                 }
@@ -1389,7 +1400,9 @@
             }
           })
           .finally(() => {
-            setBgSavingCount((c) => Math.max(0, c - 1));
+            if (isMountedRef.current) {
+              setBgSavingCount((c) => Math.max(0, c - 1));
+            }
           });
       };
 
@@ -2500,8 +2513,10 @@
                         required
                         value=${editModal.mykad}
                         onChange=${(e) => {
-                          const formatted = formatMyKadInput(e.target.value, editModal.mykad);
+                          const rawNext = e.target.value;
                           setEditModal((prev) => {
+                            if (!prev) return prev;
+                            const formatted = formatMyKadInput(rawNext, prev.mykad);
                             let nextJantina = prev.jantina;
                             if (!editJantinaManual && isMalaysianMyKadClient(formatted)) {
                               nextJantina = inferJantinaFromMyKadClient(formatted);

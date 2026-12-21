@@ -6,12 +6,12 @@
    * takwim hari, matriks 29+ konsep Perkara RPH sejajar 1-ke-1, alias rentas bahasa,
    * serta hidrasi tetapan sekolah daripada tabsheet `BahasaPerkara` (`Sheet Sistem`).
    */
-  (function (global) {
+  ((global) => {
     'use strict';
 
-    var ALL_LANGUAGE_CODES = ['BM', 'Jawi', 'BA', 'BI', 'BC', 'BT', 'IBN', 'KDZ', 'SEM', 'FR', 'JP', 'DE', 'KR'];
+    const ALL_LANGUAGE_CODES = ['BM', 'Jawi', 'BA', 'BI', 'BC', 'BT', 'IBN', 'KDZ', 'SEM', 'FR', 'JP', 'DE', 'KR'];
 
-    var BASE_LANGUAGES = {
+    const BASE_LANGUAGES = {
       BM: {
         code: 'BM',
         label: 'BM',
@@ -131,7 +131,7 @@
       },
     };
 
-    var DEFAULT_CONCEPT_MATRIX = [
+    const DEFAULT_CONCEPT_MATRIX = [
       {
         kod_konsep: 'TEMA',
         susunan: 1,
@@ -450,91 +450,79 @@
       },
     ];
 
-    var LANGUAGE_REGISTRY = {};
-    var ACTIVE_LANGUAGE_CODES = ALL_LANGUAGE_CODES.slice();
-    var CONCEPT_MATRIX = [];
+    const LANGUAGE_REGISTRY = {};
+    let ACTIVE_LANGUAGE_CODES = [...ALL_LANGUAGE_CODES];
+    let CONCEPT_MATRIX = [];
 
-    function cloneDefaultConcepts() {
-      return DEFAULT_CONCEPT_MATRIX.map(function (c, idx) {
-        var labels = {};
-        ALL_LANGUAGE_CODES.forEach(function (code) {
-          labels[code] = (c.labels && c.labels[code]) || '';
-        });
-        return {
-          kod_konsep: String(c.kod_konsep || ('KONSEP_' + (idx + 1))).trim(),
-          susunan: Number(c.susunan) || (idx + 1),
-          aktif: c.aktif !== false,
-          labels: labels,
-          aliases: Array.isArray(c.aliases) ? c.aliases.slice() : [],
-        };
+    const cloneDefaultConcepts = () => DEFAULT_CONCEPT_MATRIX.map((c, idx) => {
+      const labels = {};
+      ALL_LANGUAGE_CODES.forEach((code) => {
+        labels[code] = c.labels?.[code] || '';
       });
-    }
+      return {
+        kod_konsep: String(c.kod_konsep || `KONSEP_${idx + 1}`).trim(),
+        susunan: Number(c.susunan) || (idx + 1),
+        aktif: c.aktif !== false,
+        labels,
+        aliases: Array.isArray(c.aliases) ? [...c.aliases] : [],
+      };
+    });
 
-    function normalizeAliasesList(rawAliases) {
-      var list = Array.isArray(rawAliases)
+    const normalizeAliasesList = (rawAliases) => {
+      const list = Array.isArray(rawAliases)
         ? rawAliases
         : String(rawAliases || '').split('|');
-      var seen = {};
-      var out = [];
-      for (var i = 0; i < list.length; i++) {
-        var item = String(list[i] || '').trim();
+      const seen = new Set();
+      const out = [];
+      for (const rawItem of list) {
+        const item = String(rawItem || '').trim();
         if (!item) continue;
-        var key = item.toLowerCase();
-        if (!seen[key]) {
-          seen[key] = true;
+        const key = item.toLowerCase();
+        if (!seen.has(key)) {
+          seen.add(key);
           out.push(item);
         }
       }
       return out;
-    }
+    };
 
-    function normalizeActiveLanguages(rawList) {
-      var input = Array.isArray(rawList)
+    const normalizeActiveLanguages = (rawList) => {
+      const input = Array.isArray(rawList)
         ? rawList
         : String(rawList || '').split('|');
-      var validSet = {};
-      for (var i = 0; i < input.length; i++) {
-        var raw = String(input[i] || '').trim();
+      const validSet = new Set();
+      for (const entry of input) {
+        const raw = String(entry || '').trim();
         if (!raw) continue;
-        var matched = null;
-        for (var j = 0; j < ALL_LANGUAGE_CODES.length; j++) {
-          if (ALL_LANGUAGE_CODES[j].toLowerCase() === raw.toLowerCase()) {
-            matched = ALL_LANGUAGE_CODES[j];
-            break;
-          }
-        }
-        if (matched) validSet[matched] = true;
+        const rawLower = raw.toLowerCase();
+        const matched = ALL_LANGUAGE_CODES.find((code) => code.toLowerCase() === rawLower);
+        if (matched) validSet.add(matched);
       }
-      if (Object.keys(validSet).length === 0) {
-        return ALL_LANGUAGE_CODES.slice();
+      if (validSet.size === 0) {
+        return [...ALL_LANGUAGE_CODES];
       }
-      validSet.BM = true; // BM sentiasa kekal aktif sebagai bahasa asas fallback
-      return ALL_LANGUAGE_CODES.filter(function (code) {
-        return !!validSet[code];
-      });
-    }
+      validSet.add('BM'); // BM sentiasa kekal aktif sebagai bahasa asas fallback
+      return ALL_LANGUAGE_CODES.filter((code) => validSet.has(code));
+    };
 
-    function normalizeConceptList(rawConcepts) {
+    const normalizeConceptList = (rawConcepts) => {
       if (!Array.isArray(rawConcepts) || rawConcepts.length === 0) {
         return cloneDefaultConcepts();
       }
-      var defaultByCode = {};
-      DEFAULT_CONCEPT_MATRIX.forEach(function (d) {
-        defaultByCode[d.kod_konsep] = d;
-      });
-      var normalized = [];
-      for (var i = 0; i < rawConcepts.length; i++) {
-        var src = rawConcepts[i] || {};
-        var kod = String(src.kod_konsep || ('KONSEP_' + (i + 1))).trim().toUpperCase().replace(/[^A-Z0-9_]/g, '_');
+      const defaultByCode = new Map(DEFAULT_CONCEPT_MATRIX.map((d) => [d.kod_konsep, d]));
+      const normalized = [];
+      for (let i = 0; i < rawConcepts.length; i++) {
+        const src = rawConcepts[i] || {};
+        const kod = String(src.kod_konsep || `KONSEP_${i + 1}`).trim().toUpperCase().replace(/[^A-Z0-9_]/g, '_');
         if (!kod) continue;
-        var defMatch = defaultByCode[kod] || null;
-        var labels = {};
-        var srcLabels = (src.labels && typeof src.labels === 'object') ? src.labels : src;
-        ALL_LANGUAGE_CODES.forEach(function (code) {
-          var val = srcLabels[code] !== undefined && srcLabels[code] !== null
+        const defMatch = defaultByCode.get(kod) || null;
+        const labels = {};
+        const srcLabels = (src.labels && typeof src.labels === 'object') ? src.labels : src;
+        ALL_LANGUAGE_CODES.forEach((code) => {
+          let val = srcLabels[code] !== undefined && srcLabels[code] !== null
             ? String(srcLabels[code]).trim()
             : '';
-          if (!val && defMatch && defMatch.labels && defMatch.labels[code] && srcLabels[code] === undefined) {
+          if (!val && defMatch?.labels?.[code] && srcLabels[code] === undefined) {
             val = defMatch.labels[code];
           }
           labels[code] = val;
@@ -543,32 +531,26 @@
           kod_konsep: kod,
           susunan: Number(src.susunan) || (i + 1),
           aktif: src.aktif !== false && String(src.aktif).toLowerCase() !== 'false' && String(src.aktif) !== '0',
-          labels: labels,
+          labels,
           aliases: normalizeAliasesList(src.aliases !== undefined ? src.aliases : (src.alias_tambahan !== undefined ? src.alias_tambahan : [])),
         });
       }
       if (normalized.length === 0) {
         return cloneDefaultConcepts();
       }
-      normalized.sort(function (a, b) {
-        return (a.susunan || 0) - (b.susunan || 0);
-      });
+      normalized.sort((a, b) => (a.susunan || 0) - (b.susunan || 0));
       return normalized;
-    }
+    };
 
-    function rebuildRegistryFromState() {
-      var activeConcepts = CONCEPT_MATRIX.filter(function (c) {
-        return c.aktif !== false;
-      });
+    const rebuildRegistryFromState = () => {
+      let activeConcepts = CONCEPT_MATRIX.filter((c) => c.aktif !== false);
       if (activeConcepts.length === 0) {
-        activeConcepts = CONCEPT_MATRIX.slice();
+        activeConcepts = [...CONCEPT_MATRIX];
       }
 
-      ALL_LANGUAGE_CODES.forEach(function (code) {
-        var base = BASE_LANGUAGES[code];
-        var sidebarList = activeConcepts.map(function (c) {
-          return (c.labels && c.labels[code]) || (c.labels && c.labels.BM) || c.kod_konsep;
-        });
+      ALL_LANGUAGE_CODES.forEach((code) => {
+        const base = BASE_LANGUAGES[code];
+        const sidebarList = activeConcepts.map((c) => c.labels?.[code] || c.labels?.BM || c.kod_konsep);
         if (!LANGUAGE_REGISTRY[code]) {
           LANGUAGE_REGISTRY[code] = {
             code: base.code,
@@ -577,34 +559,31 @@
             prompt: base.prompt,
             dir: base.dir,
             fontClass: base.fontClass,
-            days: base.days.slice(),
+            days: [...base.days],
             sidebarPerkara: sidebarList,
           };
         } else {
           LANGUAGE_REGISTRY[code].sidebarPerkara = sidebarList;
         }
       });
-    }
+    };
 
-    function applyLanguagePerkaraConfig(cfg) {
-      var safeCfg = cfg && typeof cfg === 'object' ? cfg : {};
+    const applyLanguagePerkaraConfig = (cfg) => {
+      const safeCfg = cfg && typeof cfg === 'object' ? cfg : {};
       ACTIVE_LANGUAGE_CODES = normalizeActiveLanguages(safeCfg.activeLanguages);
       CONCEPT_MATRIX = normalizeConceptList(safeCfg.concepts);
       rebuildRegistryFromState();
       return {
-        activeLanguages: ACTIVE_LANGUAGE_CODES.slice(),
+        activeLanguages: [...ACTIVE_LANGUAGE_CODES],
         concepts: getConceptMatrix(),
       };
-    }
-
-    // Inisialisasi awal daripada payload pelayan (disuntik oleh Code.js doGet) atau fallback lalai
-    applyLanguagePerkaraConfig(global.__NRPH_LANG_PERKARA_CONFIG__ || null);
+    };
 
     /**
      * Normalisasi teks label perkara untuk padanan fleksibel merentas variasi skrip & harakat
      */
-    function normalizePerkaraText(str, stripParens) {
-      var s = String(str || '').trim();
+    const normalizePerkaraText = (str, stripParens) => {
+      let s = String(str || '').trim();
       if (!s) return '';
       if (stripParens) {
         s = s.replace(/\s*[\(\（][^\)\）]*[\)\）]\s*/g, ' ');
@@ -617,24 +596,24 @@
         .trim()
         .toLowerCase();
       return s;
-    }
+    };
 
     /**
      * Dapatkan konfigurasi penuh bagi kod atau nama bahasa
      * @param {string} identifier - Kod (BM, BA, IBN, dsb.) atau Nama (Bahasa Melayu, Bahasa Iban, dsb.)
      * @returns {Object} Konfigurasi bahasa (default: BM)
      */
-    function getLanguageConfig(identifier) {
+    const getLanguageConfig = (identifier) => {
       if (!identifier) return LANGUAGE_REGISTRY.BM;
       if (LANGUAGE_REGISTRY[identifier]) return LANGUAGE_REGISTRY[identifier];
 
-      var raw = String(identifier).trim();
-      var upper = raw.toUpperCase();
+      const raw = String(identifier).trim();
+      const upper = raw.toUpperCase();
       if (LANGUAGE_REGISTRY[upper]) return LANGUAGE_REGISTRY[upper];
 
-      var lower = raw.toLowerCase();
-      for (var i = 0; i < ALL_LANGUAGE_CODES.length; i++) {
-        var item = LANGUAGE_REGISTRY[ALL_LANGUAGE_CODES[i]];
+      const lower = raw.toLowerCase();
+      for (const code of ALL_LANGUAGE_CODES) {
+        const item = LANGUAGE_REGISTRY[code];
         if (!item) continue;
         if (
           item.code.toLowerCase() === lower ||
@@ -646,274 +625,231 @@
         }
       }
       return LANGUAGE_REGISTRY.BM;
-    }
+    };
 
-    function getActiveLanguageCodes() {
-      return ACTIVE_LANGUAGE_CODES.slice();
-    }
+    const getActiveLanguageCodes = () => [...ACTIVE_LANGUAGE_CODES];
 
-    function isLanguageActive(identifier) {
-      var cfg = getLanguageConfig(identifier);
-      return ACTIVE_LANGUAGE_CODES.indexOf(cfg.code) !== -1;
-    }
+    const isLanguageActive = (identifier) => {
+      const cfg = getLanguageConfig(identifier);
+      return ACTIVE_LANGUAGE_CODES.includes(cfg.code);
+    };
 
     /**
      * Senarai pilihan bahasa untuk dropdown UI
      * @param {Object} opts - { includeInactive: boolean }
      */
-    function getLanguageOptions(opts) {
-      var includeInactive = !!(opts && opts.includeInactive);
-      var sourceCodes = includeInactive ? ALL_LANGUAGE_CODES : ACTIVE_LANGUAGE_CODES;
-      return sourceCodes.map(function (k) {
-        var item = LANGUAGE_REGISTRY[k];
+    const getLanguageOptions = (opts) => {
+      const includeInactive = Boolean(opts?.includeInactive);
+      const sourceCodes = includeInactive ? ALL_LANGUAGE_CODES : ACTIVE_LANGUAGE_CODES;
+      return sourceCodes.map((k) => {
+        const item = LANGUAGE_REGISTRY[k];
         return {
           label: item.label,
           value: item.code,
           name: item.name,
-          title: item.name + ' - ' + item.prompt,
+          title: `${item.name} - ${item.prompt}`,
           prompt: item.prompt,
           dir: item.dir,
           fontClass: item.fontClass,
-          active: ACTIVE_LANGUAGE_CODES.indexOf(k) !== -1,
+          active: ACTIVE_LANGUAGE_CODES.includes(k),
         };
       });
-    }
+    };
 
     /**
      * Pemetaan kod ke nama bahasa (cth: 'BM' -> 'Bahasa Melayu')
      */
-    function getLangKeyMap(opts) {
-      var includeInactive = !!(opts && opts.includeInactive);
-      var sourceCodes = includeInactive ? ALL_LANGUAGE_CODES : ACTIVE_LANGUAGE_CODES;
-      var map = {};
-      sourceCodes.forEach(function (k) {
+    const getLangKeyMap = (opts) => {
+      const includeInactive = Boolean(opts?.includeInactive);
+      const sourceCodes = includeInactive ? ALL_LANGUAGE_CODES : ACTIVE_LANGUAGE_CODES;
+      const map = {};
+      sourceCodes.forEach((k) => {
         if (LANGUAGE_REGISTRY[k]) {
           map[k] = LANGUAGE_REGISTRY[k].name;
         }
       });
       return map;
-    }
+    };
 
     /**
      * Kamus nama hari mengikut kod bahasa (Ahad - Sabtu)
      */
-    function getDaysDictionary() {
-      var dict = {};
-      ALL_LANGUAGE_CODES.forEach(function (k) {
+    const getDaysDictionary = () => {
+      const dict = {};
+      ALL_LANGUAGE_CODES.forEach((k) => {
         if (LANGUAGE_REGISTRY[k]) {
           dict[k] = LANGUAGE_REGISTRY[k].days;
         }
       });
       return dict;
-    }
+    };
 
     /**
      * Pilihan perkara DSKP sidebar dikumpulkan mengikut nama bahasa
      */
-    function getGroupedSidebarOptions(opts) {
-      var includeInactive = !!(opts && opts.includeInactive);
-      var sourceCodes = includeInactive ? ALL_LANGUAGE_CODES : ACTIVE_LANGUAGE_CODES;
-      var grouped = {};
-      sourceCodes.forEach(function (k) {
+    const getGroupedSidebarOptions = (opts) => {
+      const includeInactive = Boolean(opts?.includeInactive);
+      const sourceCodes = includeInactive ? ALL_LANGUAGE_CODES : ACTIVE_LANGUAGE_CODES;
+      const grouped = {};
+      sourceCodes.forEach((k) => {
         if (LANGUAGE_REGISTRY[k]) {
           grouped[LANGUAGE_REGISTRY[k].name] = LANGUAGE_REGISTRY[k].sidebarPerkara;
         }
       });
       return grouped;
-    }
+    };
 
     function getConceptMatrix(opts) {
-      var activeOnly = !!(opts && opts.activeOnly);
-      return CONCEPT_MATRIX.filter(function (c) {
-        return !activeOnly || c.aktif !== false;
-      }).map(function (c) {
-        return {
+      const activeOnly = Boolean(opts?.activeOnly);
+      return CONCEPT_MATRIX
+        .filter((c) => !activeOnly || c.aktif !== false)
+        .map((c) => ({
           kod_konsep: c.kod_konsep,
           susunan: c.susunan,
           aktif: c.aktif !== false,
-          labels: Object.assign({}, c.labels),
-          aliases: (c.aliases || []).slice(),
-        };
-      });
+          labels: { ...c.labels },
+          aliases: [...(c.aliases || [])],
+        }));
     }
 
-    function getDefaultConceptMatrix() {
-      return cloneDefaultConcepts();
-    }
+    const getDefaultConceptMatrix = () => cloneDefaultConcepts();
+
+    // Inisialisasi awal daripada payload pelayan (disuntik oleh Code.js doGet) atau fallback lalai
+    applyLanguagePerkaraConfig(global.__NRPH_LANG_PERKARA_CONFIG__ || null);
 
     /**
      * Padankan sebarang label perkara kepada `kod_konsep` (menyokong 13 bahasa & alias)
      */
-    function resolvePerkaraConceptId(label, hintLangCode) {
-      var raw = String(label || '').trim();
+    const resolvePerkaraConceptId = (label, hintLangCode) => {
+      const raw = String(label || '').trim();
       if (!raw) return '';
-      var rawLower = raw.toLowerCase();
-      var hintCode = hintLangCode ? getLanguageConfig(hintLangCode).code : '';
+      const rawLower = raw.toLowerCase();
+      const hintCode = hintLangCode ? getLanguageConfig(hintLangCode).code : '';
 
-      var pools = [CONCEPT_MATRIX, DEFAULT_CONCEPT_MATRIX];
+      const pools = [CONCEPT_MATRIX, DEFAULT_CONCEPT_MATRIX];
 
-      for (var p = 0; p < pools.length; p++) {
-        var list = pools[p];
-
+      for (const list of pools) {
         // 1. Padanan tepat langsung (bahasa petunjuk dahulu, kemudian semua bahasa & alias)
-        for (var i = 0; i < list.length; i++) {
-          var c = list[i];
-          if (hintCode && c.labels && String(c.labels[hintCode] || '').trim().toLowerCase() === rawLower) {
-            return c.kod_konsep;
+        if (hintCode) {
+          for (const c of list) {
+            if (String(c.labels?.[hintCode] || '').trim().toLowerCase() === rawLower) {
+              return c.kod_konsep;
+            }
           }
         }
-        for (var i2 = 0; i2 < list.length; i2++) {
-          var c2 = list[i2];
-          var labels2 = c2.labels || {};
-          for (var li = 0; li < ALL_LANGUAGE_CODES.length; li++) {
-            if (String(labels2[ALL_LANGUAGE_CODES[li]] || '').trim().toLowerCase() === rawLower) {
-              return c2.kod_konsep;
-            }
+        for (const c2 of list) {
+          const labels2 = c2.labels || {};
+          if (ALL_LANGUAGE_CODES.some((code) => String(labels2[code] || '').trim().toLowerCase() === rawLower)) {
+            return c2.kod_konsep;
           }
-          var aliases2 = c2.aliases || [];
-          for (var ai = 0; ai < aliases2.length; ai++) {
-            if (String(aliases2[ai] || '').trim().toLowerCase() === rawLower) {
-              return c2.kod_konsep;
-            }
+          const aliases2 = c2.aliases || [];
+          if (aliases2.some((al) => String(al || '').trim().toLowerCase() === rawLower)) {
+            return c2.kod_konsep;
           }
         }
 
         // 2. Padanan ternormalisasi (harakat/tatweel/alif/ruang)
-        var normExact = normalizePerkaraText(raw, false);
+        const normExact = normalizePerkaraText(raw, false);
         if (normExact) {
-          for (var j = 0; j < list.length; j++) {
-            var cj = list[j];
-            if (hintCode && cj.labels && normalizePerkaraText(cj.labels[hintCode], false) === normExact) {
+          for (const cj of list) {
+            if (hintCode && normalizePerkaraText(cj.labels?.[hintCode], false) === normExact) {
               return cj.kod_konsep;
             }
-            var labelsJ = cj.labels || {};
-            for (var lj = 0; lj < ALL_LANGUAGE_CODES.length; lj++) {
-              if (normalizePerkaraText(labelsJ[ALL_LANGUAGE_CODES[lj]], false) === normExact) {
-                return cj.kod_konsep;
-              }
+            const labelsJ = cj.labels || {};
+            if (ALL_LANGUAGE_CODES.some((code) => normalizePerkaraText(labelsJ[code], false) === normExact)) {
+              return cj.kod_konsep;
             }
-            var aliasesJ = cj.aliases || [];
-            for (var aj = 0; aj < aliasesJ.length; aj++) {
-              if (normalizePerkaraText(aliasesJ[aj], false) === normExact) {
-                return cj.kod_konsep;
-              }
+            const aliasesJ = cj.aliases || [];
+            if (aliasesJ.some((al) => normalizePerkaraText(al, false) === normExact)) {
+              return cj.kod_konsep;
             }
           }
         }
 
         // 3. Padanan tanpa kurungan akronim hujung (cth: "(SK)", "（PBD）")
-        var normNoParen = normalizePerkaraText(raw, true);
+        const normNoParen = normalizePerkaraText(raw, true);
         if (normNoParen && normNoParen !== normExact) {
-          for (var k = 0; k < list.length; k++) {
-            var ck = list[k];
-            var labelsK = ck.labels || {};
-            for (var lk = 0; lk < ALL_LANGUAGE_CODES.length; lk++) {
-              if (normalizePerkaraText(labelsK[ALL_LANGUAGE_CODES[lk]], true) === normNoParen) {
-                return ck.kod_konsep;
-              }
+          for (const ck of list) {
+            const labelsK = ck.labels || {};
+            if (ALL_LANGUAGE_CODES.some((code) => normalizePerkaraText(labelsK[code], true) === normNoParen)) {
+              return ck.kod_konsep;
             }
-            var aliasesK = ck.aliases || [];
-            for (var ak = 0; ak < aliasesK.length; ak++) {
-              if (normalizePerkaraText(aliasesK[ak], true) === normNoParen) {
-                return ck.kod_konsep;
-              }
+            const aliasesK = ck.aliases || [];
+            if (aliasesK.some((al) => normalizePerkaraText(al, true) === normNoParen)) {
+              return ck.kod_konsep;
             }
           }
         }
       }
 
       return '';
-    }
+    };
 
     /**
      * Tukar teks label perkara sidebar dari satu bahasa ke bahasa sasaran secara tepat 1-ke-1
      */
-    function translateSidebarLabel(label, fromLang, toLang) {
-      var raw = String(label || '').trim();
+    const translateSidebarLabel = (label, fromLang, toLang) => {
+      const raw = String(label || '').trim();
       if (!raw) return raw;
 
-      var fromCfg = getLanguageConfig(fromLang);
-      var toCfg = getLanguageConfig(toLang);
-      var toCode = toCfg.code;
+      const fromCfg = getLanguageConfig(fromLang);
+      const toCfg = getLanguageConfig(toLang);
+      const toCode = toCfg.code;
 
-      var conceptId = resolvePerkaraConceptId(raw, fromCfg.code);
+      const conceptId = resolvePerkaraConceptId(raw, fromCfg.code);
       if (conceptId) {
-        var matchedConcept = null;
-        for (var i = 0; i < CONCEPT_MATRIX.length; i++) {
-          if (CONCEPT_MATRIX[i].kod_konsep === conceptId) {
-            matchedConcept = CONCEPT_MATRIX[i];
-            break;
-          }
-        }
-        if (!matchedConcept) {
-          for (var d = 0; d < DEFAULT_CONCEPT_MATRIX.length; d++) {
-            if (DEFAULT_CONCEPT_MATRIX[d].kod_konsep === conceptId) {
-              matchedConcept = DEFAULT_CONCEPT_MATRIX[d];
-              break;
-            }
-          }
-        }
-        if (matchedConcept && matchedConcept.labels) {
-          var targetText = matchedConcept.labels[toCode] || matchedConcept.labels.BM;
+        const matchedConcept =
+          CONCEPT_MATRIX.find((c) => c.kod_konsep === conceptId) ||
+          DEFAULT_CONCEPT_MATRIX.find((d) => d.kod_konsep === conceptId) ||
+          null;
+        if (matchedConcept?.labels) {
+          const targetText = matchedConcept.labels[toCode] || matchedConcept.labels.BM;
           if (targetText) return targetText;
         }
       }
 
       // Fallback indeks langsung jika ada
-      var fromList = fromCfg.sidebarPerkara || [];
-      var toList = toCfg.sidebarPerkara || [];
-      var idx = fromList.indexOf(raw);
+      const fromList = fromCfg.sidebarPerkara || [];
+      const toList = toCfg.sidebarPerkara || [];
+      const idx = fromList.indexOf(raw);
       if (idx !== -1 && toList[idx]) {
         return toList[idx];
       }
       return raw;
-    }
+    };
 
     /**
      * Dapatkan kolum lalai RPT ([SK, SP, AKTIVITI]) dalam bahasa subjek
      */
-    function getDefaultRptColumns(langCode) {
-      var cfg = getLanguageConfig(langCode);
-      var targetCode = cfg.code;
-      var codes = ['SK', 'SP', 'AKTIVITI'];
-      return codes.map(function (konsepId) {
-        for (var i = 0; i < CONCEPT_MATRIX.length; i++) {
-          if (CONCEPT_MATRIX[i].kod_konsep === konsepId) {
-            return (
-              (CONCEPT_MATRIX[i].labels && CONCEPT_MATRIX[i].labels[targetCode]) ||
-              (CONCEPT_MATRIX[i].labels && CONCEPT_MATRIX[i].labels.BM) ||
-              konsepId
-            );
-          }
-        }
-        for (var d = 0; d < DEFAULT_CONCEPT_MATRIX.length; d++) {
-          if (DEFAULT_CONCEPT_MATRIX[d].kod_konsep === konsepId) {
-            return DEFAULT_CONCEPT_MATRIX[d].labels[targetCode] || DEFAULT_CONCEPT_MATRIX[d].labels.BM;
-          }
-        }
-        return konsepId;
+    const getDefaultRptColumns = (langCode) => {
+      const targetCode = getLanguageConfig(langCode).code;
+      return ['SK', 'SP', 'AKTIVITI'].map((konsepId) => {
+        const matched =
+          CONCEPT_MATRIX.find((c) => c.kod_konsep === konsepId) ||
+          DEFAULT_CONCEPT_MATRIX.find((d) => d.kod_konsep === konsepId);
+        return matched?.labels?.[targetCode] || matched?.labels?.BM || konsepId;
       });
-    }
+    };
 
     /**
      * Jana peta keluarga alias rentas kesemua 13 bahasa untuk padanan dropdown DSKP di SharedCellEditor
      */
-    function getCurriculumAliasesMap() {
-      var map = {};
-      CONCEPT_MATRIX.forEach(function (c) {
-        var seen = {};
-        var list = [];
-        ALL_LANGUAGE_CODES.forEach(function (code) {
-          var lbl = String((c.labels && c.labels[code]) || '').trim();
-          if (lbl && !seen[lbl.toLowerCase()]) {
-            seen[lbl.toLowerCase()] = true;
+    const getCurriculumAliasesMap = () => {
+      const map = {};
+      CONCEPT_MATRIX.forEach((c) => {
+        const seen = new Set();
+        const list = [];
+        ALL_LANGUAGE_CODES.forEach((code) => {
+          const lbl = String(c.labels?.[code] || '').trim();
+          if (lbl && !seen.has(lbl.toLowerCase())) {
+            seen.add(lbl.toLowerCase());
             list.push(lbl);
           }
         });
-        (c.aliases || []).forEach(function (al) {
-          var clean = String(al || '').trim();
-          if (clean && !seen[clean.toLowerCase()]) {
-            seen[clean.toLowerCase()] = true;
+        (c.aliases || []).forEach((al) => {
+          const clean = String(al || '').trim();
+          if (clean && !seen.has(clean.toLowerCase())) {
+            seen.add(clean.toLowerCase());
             list.push(clean);
           }
         });
@@ -922,62 +858,54 @@
         }
       });
       return map;
-    }
+    };
 
     /**
      * Dapatkan kelas fon CSS bagi kod atau nama bahasa
      */
-    function getGlobalFontClass(lang) {
-      return getLanguageConfig(lang).fontClass;
-    }
+    const getGlobalFontClass = (lang) => getLanguageConfig(lang).fontClass;
 
     /**
      * Dapatkan arah teks (ltr / rtl) bagi kod atau nama bahasa
      */
-    function getGlobalTextDir(lang) {
-      return getLanguageConfig(lang).dir;
-    }
+    const getGlobalTextDir = (lang) => getLanguageConfig(lang).dir;
 
     /**
      * Semak sama ada bahasa menggunakan skrip Arab (RTL)
      */
-    function isGlobalArabicLang(lang) {
-      return getLanguageConfig(lang).fontClass === 'font-arabic';
-    }
+    const isGlobalArabicLang = (lang) => getLanguageConfig(lang).fontClass === 'font-arabic';
 
     /**
      * Tukar nama atau label bahasa kepada kod (cth: 'Bahasa Melayu' -> 'BM')
      */
-    function mapLanguageLabelToCode(label) {
-      return getLanguageConfig(label).code;
-    }
+    const mapLanguageLabelToCode = (label) => getLanguageConfig(label).code;
 
     // Eksport utiliti secara global ke window untuk kegunaan merentas modul
-    var nRphLanguageUtils = {
-      ALL_LANGUAGE_CODES: ALL_LANGUAGE_CODES.slice(),
-      LANGUAGE_REGISTRY: LANGUAGE_REGISTRY,
-      getLanguageConfig: getLanguageConfig,
-      getActiveLanguageCodes: getActiveLanguageCodes,
-      isLanguageActive: isLanguageActive,
-      getLanguageOptions: getLanguageOptions,
-      getLangKeyMap: getLangKeyMap,
-      getDaysDictionary: getDaysDictionary,
-      getGroupedSidebarOptions: getGroupedSidebarOptions,
-      getConceptMatrix: getConceptMatrix,
-      getDefaultConceptMatrix: getDefaultConceptMatrix,
-      applyLanguagePerkaraConfig: applyLanguagePerkaraConfig,
-      normalizePerkaraText: normalizePerkaraText,
-      resolvePerkaraConceptId: resolvePerkaraConceptId,
-      translateSidebarLabel: translateSidebarLabel,
-      getDefaultRptColumns: getDefaultRptColumns,
-      getCurriculumAliasesMap: getCurriculumAliasesMap,
-      getGlobalFontClass: getGlobalFontClass,
-      getGlobalTextDir: getGlobalTextDir,
-      isGlobalArabicLang: isGlobalArabicLang,
-      mapLanguageLabelToCode: mapLanguageLabelToCode,
+    const nRphLanguageUtils = {
+      ALL_LANGUAGE_CODES: [...ALL_LANGUAGE_CODES],
+      LANGUAGE_REGISTRY,
+      getLanguageConfig,
+      getActiveLanguageCodes,
+      isLanguageActive,
+      getLanguageOptions,
+      getLangKeyMap,
+      getDaysDictionary,
+      getGroupedSidebarOptions,
+      getConceptMatrix,
+      getDefaultConceptMatrix,
+      applyLanguagePerkaraConfig,
+      normalizePerkaraText,
+      resolvePerkaraConceptId,
+      translateSidebarLabel,
+      getDefaultRptColumns,
+      getCurriculumAliasesMap,
+      getGlobalFontClass,
+      getGlobalTextDir,
+      isGlobalArabicLang,
+      mapLanguageLabelToCode,
     };
 
     global.nRphLanguageUtils = nRphLanguageUtils;
     global.LANGUAGE_REGISTRY = LANGUAGE_REGISTRY;
-  })(typeof window !== 'undefined' ? window : this);
+  })(typeof globalThis !== 'undefined' ? globalThis : (typeof window !== 'undefined' ? window : this));
 </script>

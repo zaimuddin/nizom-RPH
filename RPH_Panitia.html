@@ -2263,7 +2263,7 @@
 <body class="page-rph page-panitia nizom-theme-scope" data-nizom-page="panitia">
   <div
     id="app-config"
-    data-app-url="<?!= appUrl ?>"
+    data-app-url="<?= appUrl ?>"
     data-nama-sekolah="<?= namaSekolah ?>"
     data-id-logo-sekolah="<?= typeof idLogoSekolah !== 'undefined' ? idLogoSekolah : '' ?>"
     data-aras-kelas="<?= typeof arasKelas !== 'undefined' ? arasKelas : 'Tingkatan' ?>"
@@ -3077,14 +3077,24 @@
     }
 
     function runGAS(methodName, args, onSuccess, onFailure) {
+      const safeSuccess = typeof onSuccess === 'function' ? onSuccess : () => {};
+      const safeFailure = typeof onFailure === 'function'
+        ? onFailure
+        : (err) => console.error(`[runGAS] ${methodName}:`, err);
+
       if (!window.google || !window.google.script || !window.google.script.run) {
-        onFailure(new Error('Persekitaran Google Apps Script tidak tersedia.'));
+        safeFailure(new Error('Persekitaran Google Apps Script tidak tersedia.'));
         return;
       }
 
       const chain = window.google.script.run
-        .withSuccessHandler(onSuccess)
-        .withFailureHandler(onFailure);
+        .withSuccessHandler(safeSuccess)
+        .withFailureHandler(safeFailure);
+
+      if (typeof chain[methodName] !== 'function') {
+        safeFailure(new Error(`Fungsi pelayan tidak ditemui: ${methodName}`));
+        return;
+      }
 
       chain[methodName].apply(chain, args || []);
     }
@@ -3152,10 +3162,52 @@
       }, {});
     }
 
+    function getTodayKuchingYmd() {
+      try {
+        return new Intl.DateTimeFormat('en-CA', {
+          timeZone: 'Asia/Kuching',
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit',
+        }).format(new Date());
+      } catch (e) {
+        const now = new Date();
+        const y = now.getFullYear();
+        const m = String(now.getMonth() + 1).padStart(2, '0');
+        const d = String(now.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+      }
+    }
+
+    function normalizeDateToKuchingYmd(dateVal) {
+      if (!dateVal) return '';
+      if (dateVal instanceof Date) {
+        if (Number.isNaN(dateVal.getTime())) return '';
+        try {
+          return new Intl.DateTimeFormat('en-CA', {
+            timeZone: 'Asia/Kuching',
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit',
+          }).format(dateVal);
+        } catch (e) {
+          return '';
+        }
+      }
+      const raw = String(dateVal).trim();
+      const ymdMatch = raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (ymdMatch) {
+        return `${ymdMatch[1]}-${ymdMatch[2]}-${ymdMatch[3]}`;
+      }
+      const parsed = new Date(raw);
+      if (Number.isNaN(parsed.getTime())) return '';
+      return normalizeDateToKuchingYmd(parsed);
+    }
+
     function buildDefaultPerkaraBundle(subject, formKey, perkaraItems, sourceInfo) {
       const defaultOptions = buildDefaultPerkaraOptions(perkaraItems);
       const defaultMeta = {
-        [PANITIA_META_KEYS.DATE]: new Date().toISOString().slice(0, 10),
+        [PANITIA_META_KEYS.DATE]: getTodayKuchingYmd(),
         [PANITIA_META_KEYS.TOTAL_FIELDS]: Object.keys(defaultOptions).length,
         [PANITIA_META_KEYS.TOTAL_ITEMS]: 0,
         [PANITIA_META_KEYS.NOTES]: '',
@@ -3309,7 +3361,7 @@
     function LanguageDropdown({ value, onChange, options, onOpenChange }) {
       const [isOpen, setIsOpen] = useState(false);
       const [menuStyle, setMenuStyle] = useState(null);
-      const selectedOption = options.find(opt => opt.value === value) || options[0];
+      const selectedOption = options.find((opt) => opt.value === value) || options[0] || { label: value || 'Pilih', value: value || '' };
       const dropdownRef = useRef(null);
       const triggerRef = useRef(null);
       const menuRef = useRef(null);
@@ -3506,29 +3558,23 @@
       const [charCount, setCharCount] = useState(5);
       const [activeTab, setActiveTab] = useState('prefix'); // 'prefix' | 'regex'
       const [regexPattern, setRegexPattern] = useState('^([A-Za-z]+\\s*\\d+(\\.\\d+)?)');
-      const [regexError, setRegexError] = useState('');
       const [sequentialMode, setSequentialMode] = useState(true);
       const [collapsedGroups, setCollapsedGroups] = useState({});
       const [searchQuery, setSearchQuery] = useState('');
 
       const safeItems = useMemo(() => (Array.isArray(items) ? items : []), [items]);
 
-      const compiledRegex = useMemo(() => {
+      const { compiledRegex, regexError } = useMemo(() => {
         if (activeTab !== 'regex') {
-          setRegexError('');
-          return null;
+          return { compiledRegex: null, regexError: '' };
         }
         if (!regexPattern.trim()) {
-          setRegexError('Sila masukkan pola Regex.');
-          return null;
+          return { compiledRegex: null, regexError: 'Sila masukkan pola Regex.' };
         }
         try {
-          const r = new RegExp(regexPattern.trim());
-          setRegexError('');
-          return r;
+          return { compiledRegex: new RegExp(regexPattern.trim()), regexError: '' };
         } catch (e) {
-          setRegexError(e.message || 'Pola Regex tidak sah');
-          return null;
+          return { compiledRegex: null, regexError: e.message || 'Pola Regex tidak sah' };
         }
       }, [activeTab, regexPattern]);
 
@@ -3872,7 +3918,7 @@
                       Terdapat nama/tajuk kelompok yang sama!
                     </div>
                     <p className="text-amber-800 leading-relaxed">
-                      Nama/tajuk kelompok yang berulang telah ditambah akhiran <code className="bg-amber-100 px-1 py-0.5 rounded font-mono font-bold">(n)</code> secara automatik (contoh: "${groups.find((g) => g.title.includes('('))?.title + ' (2)' || 'Tajuk (2)'}").
+                      Nama/tajuk kelompok yang berulang telah ditambah akhiran <code className="bg-amber-100 px-1 py-0.5 rounded font-mono font-bold">(n)</code> secara automatik (contoh: "${groups.find((g) => g.title.includes('('))?.title || 'Tajuk (2)'}").
                       Nama/tajuk kelompok ini boleh diubah semula kemudian dengan butang <strong>Tukar Nama Perkara</strong> (<${IconPencil} size=${11} className="inline mx-0.5" style=${{ display: 'inline', verticalAlign: 'middle' }} />).
                     </p>
                   </div>
@@ -4202,7 +4248,7 @@
         return html`
           <div className=${`rounded-lg border border-slate-200 bg-slate-50 p-2 hover:bg-slate-100/60 ${indentClass} ${highlightClass}`}>
             <div className="flex items-center justify-between gap-2">
-              <button onClick=${() => setCollapsed(!collapsed)} className="text-left text-[14px] font-bold text-slate-700" style=${{ fontFamily: languageMeta.dir === 'rtl' ? "'Calibri', 'Noto Naskh Arabic', sans-serif" : '' }}>
+              <button onClick=${() => setCollapsed(!collapsed)} className="text-left text-[14px] font-bold text-slate-700" style=${{ fontFamily: languageMeta && languageMeta.dir === 'rtl' ? "'Calibri', 'Noto Naskh Arabic', sans-serif" : '' }}>
                 <span className="inline-block text-slate-600 font-semibold">${collapsed ? '▶' : '▼'}</span> ${nodeKey} [${value.length}]
               </button>
               <div className="flex items-center gap-1">
@@ -4235,7 +4281,7 @@
               <div className="mt-2 space-y-2">
                 ${value.map((item, idx) => html`
                   <${JsonNodeEditor}
-                    key=${(path || []).join('.') + '.arr.' + idx}
+                    key=${JSON.stringify([...(path || []), 'arr', idx])}
                     nodeKey=${inOptionsScope ? `[${idx + 1}]` : `[${idx}]`}
                     value=${item}
                     path=${(path || []).concat([idx])}
@@ -4284,7 +4330,7 @@
       return html`
         <div className=${`rounded-lg border border-slate-200 bg-slate-50 p-2 hover:bg-slate-100/60 ${indentClass} ${highlightClass}`}>
           <div className="flex items-center justify-between gap-2">
-            <button onClick=${() => setCollapsed(!collapsed)} className="text-left text-[14px] font-bold text-slate-700" style=${{ fontFamily: languageMeta.dir === 'rtl' ? "'Calibri', 'Noto Naskh Arabic', sans-serif" : '' }}>
+            <button onClick=${() => setCollapsed(!collapsed)} className="text-left text-[14px] font-bold text-slate-700" style=${{ fontFamily: languageMeta && languageMeta.dir === 'rtl' ? "'Calibri', 'Noto Naskh Arabic', sans-serif" : '' }}>
               <span className="inline-block text-slate-600 font-semibold">${collapsed ? '▶' : '▼'}</span> ${nodeKey}
             </button>
             <div className="flex items-center gap-1">
@@ -4430,7 +4476,12 @@
       const isSameSubject = !!(meta && meta.subject && meta.subject.toLowerCase() === selectedSubject.toLowerCase());
       const fileExists = !!(meta && meta.exists !== false && (meta.fileId || (isSameSubject && meta.fileName && meta.exists === true)));
       const displayFileName = (isSameSubject && meta.fileName) || buildPerkaraJsonFileName(selectedSubject, form.formKey);
-      const formattedDate = meta && meta.updatedAt ? new Date(meta.updatedAt).toLocaleDateString('ms-MY', { day: '2-digit', month: 'short', year: 'numeric' }) : '';
+      const formattedDate = (() => {
+        if (!meta || !meta.updatedAt) return '';
+        const dt = new Date(meta.updatedAt);
+        if (Number.isNaN(dt.getTime())) return '';
+        return dt.toLocaleDateString('ms-MY', { timeZone: 'Asia/Kuching', day: '2-digit', month: 'short', year: 'numeric' });
+      })();
       const isLanguageDropdownOpen = openLanguageFormKey === form.formKey;
 
       const commitDraftRename = () => {
@@ -5098,21 +5149,19 @@
 
     function formatRptDateDayMonthLocal(dateVal) {
       if (!dateVal) return '';
+      const months = ['Jan', 'Feb', 'Mac', 'Apr', 'Mei', 'Jun', 'Jul', 'Ogo', 'Sep', 'Okt', 'Nov', 'Dis'];
       try {
-        if (dateVal instanceof Date) {
-          const months = ['Jan', 'Feb', 'Mac', 'Apr', 'Mei', 'Jun', 'Jul', 'Ogo', 'Sep', 'Okt', 'Nov', 'Dis'];
-          return `${dateVal.getDate()} ${months[dateVal.getMonth()]} ${dateVal.getFullYear()}`;
-        }
-        const raw = String(dateVal).trim();
-        const parts = raw.split('-');
-        if (parts.length === 3) {
+        const ymd = normalizeDateToKuchingYmd(dateVal);
+        if (ymd) {
+          const parts = ymd.split('-');
           const y = parseInt(parts[0], 10);
           const m = parseInt(parts[1], 10) - 1;
           const d = parseInt(parts[2], 10);
-          const months = ['Jan', 'Feb', 'Mac', 'Apr', 'Mei', 'Jun', 'Jul', 'Ogo', 'Sep', 'Okt', 'Nov', 'Dis'];
-          return `${d} ${months[m]} ${y}`;
+          if (!Number.isNaN(y) && m >= 0 && m <= 11 && !Number.isNaN(d) && d >= 1 && d <= 31) {
+            return `${d} ${months[m]} ${y}`;
+          }
         }
-        return raw;
+        return String(dateVal).trim();
       } catch (e) {
         return String(dateVal);
       }
@@ -5724,11 +5773,14 @@
       isArchived = false,
       initialFormKey = '',
       isActiveTab = false,
+      isLoadingSubject = false,
+      perkaraCacheEvent = null,
       onDirtyChange = null,
     }) {
       const [selectedFormKey, setSelectedFormKey] = useState(() => {
         return initialFormKey || (forms && forms[0] && forms[0].formKey) || '1';
       });
+      const [rptLoadError, setRptLoadError] = useState('');
       const [showCopyRptModal, setShowCopyRptModal] = useState(false);
       const [copySourceSesi, setCopySourceSesi] = useState('');
       const [copyScope, setCopyScope] = useState('current');
@@ -5739,6 +5791,19 @@
       const [savedWeekFlashMap, setSavedWeekFlashMap] = useState({});
       const [savedPerkaraRptSignature, setSavedPerkaraRptSignature] = useState('');
       const weekEmojiMapRef = useRef({});
+      const isMountedRef = useRef(true);
+      const rptLoadSeqRef = useRef(0);
+      const perkaraLoadSeqRef = useRef(0);
+      const perkaraPrefetchedKeysRef = useRef(new Set());
+      const weekMetadataRef = useRef({});
+      const savedSnapshotsRef = useRef({});
+      const rptContextRef = useRef('');
+      useEffect(() => {
+        isMountedRef.current = true;
+        return () => {
+          isMountedRef.current = false;
+        };
+      }, []);
       const getStableWeekEmoji = (weekKey) => {
         if (!weekKey) return '📘';
         if (!weekEmojiMapRef.current[weekKey]) {
@@ -5748,12 +5813,13 @@
       };
 
       useEffect(() => {
+        if (isLoadingSubject) return;
         if (initialFormKey && forms && forms.some((f) => f.formKey === initialFormKey)) {
           setSelectedFormKey(initialFormKey);
         } else if (forms && forms.length > 0 && !forms.some((f) => f.formKey === selectedFormKey)) {
           setSelectedFormKey(forms[0].formKey);
         }
-      }, [initialFormKey, forms]);
+      }, [initialFormKey, forms, isLoadingSubject, selectedFormKey]);
 
       const otherSessions = useMemo(
         () => (Array.isArray(senaraiSesi) ? senaraiSesi.filter((s) => String(s || '').trim() && String(s) !== String(activeSesi)) : []),
@@ -5831,6 +5897,7 @@
       };
 
       const toggleItemCheck = (weekNum, colName, itemId) => {
+        if (isArchived) return;
         setRptItemsByWeek((prev) => {
           const weekObj = prev[weekNum] || {};
           const list = weekObj[colName] || [];
@@ -5946,6 +6013,53 @@
         return Boolean(perkaraJsonLoadingKey && perkaraJsonLoadingKey === currentPerkaraJsonKey);
       }, [currentPerkaraJsonKey, perkaraJsonLoadingKey, activePerkaraBundle]);
 
+      const currentRptContextKey = `${String(activeSesi || '')}|${String(selectedSubject || '')}|${String(selectedFormKey || '')}`;
+      rptContextRef.current = currentRptContextKey;
+
+      useEffect(() => {
+        weekMetadataRef.current = weekMetadata;
+      }, [weekMetadata]);
+
+      useEffect(() => {
+        savedSnapshotsRef.current = savedSnapshotsByWeek;
+      }, [savedSnapshotsByWeek]);
+
+      // Reset kawalan UI sementara apabila konteks sesi/subjek/tingkatan berubah
+      useEffect(() => {
+        setIsEditColumnsMode(false);
+        setSelectedColumnsForEdit([]);
+        setDeleteModesByWeek({});
+        setShowCopyRptModal(false);
+        setImageModalState({ isOpen: false, item: null, weekNum: null, col: null });
+        setSavingWeekMap({});
+        setSavedWeekFlashMap({});
+        setExpandedNotesByWeek({});
+        setDraggedItem(null);
+        setDragTarget(null);
+      }, [currentRptContextKey]);
+
+      // Segerakkan/batalkan cache dalaman JSON Perkara apabila Tab 1 menyimpan atau memadam
+      useEffect(() => {
+        if (!perkaraCacheEvent || !perkaraCacheEvent.subject || !perkaraCacheEvent.formKey) return;
+        const pairKey = `${String(perkaraCacheEvent.subject).trim()}|${String(perkaraCacheEvent.formKey).trim()}`;
+        perkaraPrefetchedKeysRef.current.delete(pairKey);
+        if (perkaraCacheEvent.deleted) {
+          setPerkaraJsonBundleMap((prev) => {
+            if (!Object.prototype.hasOwnProperty.call(prev, pairKey)) return prev;
+            const next = { ...prev };
+            delete next[pairKey];
+            return next;
+          });
+        } else if (isValidPerkaraBundle(perkaraCacheEvent.bundle)) {
+          setPerkaraJsonBundleMap((prev) => ({
+            ...prev,
+            [pairKey]: perkaraCacheEvent.bundle,
+          }));
+          const cKey = getPerkaraJsonCacheKey(perkaraCacheEvent.subject, perkaraCacheEvent.formKey);
+          setWithExpiry(cKey, { bundle: perkaraCacheEvent.bundle, file: perkaraCacheEvent.file || null });
+        }
+      }, [perkaraCacheEvent]);
+
       // Muat turun bundle JSON Perkara dari backend jika tiada dalam cache
       const loadPerkaraBundle = useCallback(() => {
         if (!selectedSubject || !selectedFormKey || !currentPerkaraJsonKey) return;
@@ -5962,25 +6076,27 @@
           return;
         }
 
-        setPerkaraJsonLoadingKey(currentPerkaraJsonKey);
+        const reqSeq = ++perkaraLoadSeqRef.current;
+        const reqKey = currentPerkaraJsonKey;
+        setPerkaraJsonLoadingKey(reqKey);
         runGAS(
           'apiPanitiaLoadPerkaraJson',
           [JSON.stringify({ subject: cleanSubject, formKey: cleanForm })],
           (res) => {
+            if (!isMountedRef.current || reqSeq !== perkaraLoadSeqRef.current) return;
             setPerkaraJsonLoadingKey('');
-            let resultData = res;
-            if (res && res.data && res.data.data) resultData = res.data.data;
-            else if (res && res.data) resultData = res.data;
-
-            if (resultData && resultData.found && isValidPerkaraBundle(resultData.bundle)) {
+            const domainRes = unwrapPanitiaRelayResult(res);
+            const resultData = domainRes && domainRes.data ? domainRes.data : domainRes;
+            if (domainRes && domainRes.success && resultData && resultData.found && isValidPerkaraBundle(resultData.bundle)) {
               setPerkaraJsonBundleMap((prev) => ({
                 ...prev,
-                [currentPerkaraJsonKey]: resultData.bundle,
+                [reqKey]: resultData.bundle,
               }));
               setWithExpiry(cacheKey, { bundle: resultData.bundle, file: resultData.file || null });
             }
           },
           (err) => {
+            if (!isMountedRef.current || reqSeq !== perkaraLoadSeqRef.current) return;
             setPerkaraJsonLoadingKey('');
             console.warn('[Panitia RPT] Ralat memuatkan fail JSON Perkara:', err);
           }
@@ -5988,16 +6104,24 @@
       }, [selectedSubject, selectedFormKey, currentPerkaraJsonKey, runGAS]);
 
       useEffect(() => {
+        if (isLoadingSubject) return;
         loadPerkaraBundle();
-      }, [loadPerkaraBundle]);
+      }, [loadPerkaraBundle, isLoadingSubject]);
 
-      // Latar belakang: pra-muat (prefetch) bundle JSON bagi tingkatan-tingkatan lain
+      const formKeysSignature = useMemo(
+        () => (availableForms || []).map((f) => String((f && f.formKey) || '').trim()).filter(Boolean).join('|'),
+        [availableForms]
+      );
+
+      // Latar belakang: pra-muat (prefetch) bundle JSON bagi tingkatan-tingkatan lain (sekali sahaja per subjek+tingkatan)
       useEffect(() => {
-        if (!selectedSubject || !availableForms || availableForms.length === 0) return;
-        availableForms.forEach((f) => {
-          const fKey = f.formKey;
+        if (isLoadingSubject || !selectedSubject || !formKeysSignature) return;
+        const keys = formKeysSignature.split('|').filter(Boolean);
+        keys.forEach((fKey) => {
           if (fKey === selectedFormKey) return;
           const pairKey = `${selectedSubject}|${fKey}`;
+          if (perkaraPrefetchedKeysRef.current.has(pairKey)) return;
+          perkaraPrefetchedKeysRef.current.add(pairKey);
           const cKey = getPerkaraJsonCacheKey(selectedSubject, fKey);
           const cached = getWithExpiry(cKey);
           if (cached && isValidPerkaraBundle(cached.bundle)) {
@@ -6010,10 +6134,10 @@
               'apiPanitiaLoadPerkaraJson',
               [JSON.stringify({ subject: selectedSubject, formKey: fKey })],
               (res) => {
-                let resultData = res;
-                if (res && res.data && res.data.data) resultData = res.data.data;
-                else if (res && res.data) resultData = res.data;
-                if (resultData && resultData.found && isValidPerkaraBundle(resultData.bundle)) {
+                if (!isMountedRef.current) return;
+                const domainRes = unwrapPanitiaRelayResult(res);
+                const resultData = domainRes && domainRes.data ? domainRes.data : domainRes;
+                if (domainRes && domainRes.success && resultData && resultData.found && isValidPerkaraBundle(resultData.bundle)) {
                   setWithExpiry(cKey, { bundle: resultData.bundle, file: resultData.file || null });
                   setPerkaraJsonBundleMap((prev) => ({
                     ...prev,
@@ -6021,11 +6145,14 @@
                   }));
                 }
               },
-              () => {}
+              (err) => {
+                perkaraPrefetchedKeysRef.current.delete(pairKey);
+                console.warn('[Panitia RPT] Pra-muat JSON gagal:', fKey, err);
+              }
             );
           }
         });
-      }, [selectedSubject, availableForms, selectedFormKey, runGAS]);
+      }, [selectedSubject, formKeysSignature, selectedFormKey, isLoadingSubject, runGAS]);
 
       // Senarai kategori Perkara RPH yang tersedia untuk dijadikan kolum jadual RPT (dikelompokkan sama seperti sidebar RPH_Entri)
       const availablePerkaraColumnOptions = useMemo(() => {
@@ -6166,19 +6293,19 @@
 
         let resolvedCols = [];
         if (savedPerkaraRpt.length > 0) {
-          resolvedCols = [...savedPerkaraRpt];
+          resolvedCols = normalizeItems(savedPerkaraRpt);
           parsedColOrder.forEach((c) => {
             if (!resolvedCols.includes(c)) resolvedCols.push(c);
           });
         } else if (parsedColOrder.length > 0) {
-          resolvedCols = [...parsedColOrder];
+          resolvedCols = normalizeItems(parsedColOrder);
         } else {
           const langCode = (data && data.languageCode) || (fallbackForm && fallbackForm.languageCode) || 'BM';
-          resolvedCols = getDefaultRptColumnsForLang(langCode);
+          resolvedCols = normalizeItems(getDefaultRptColumnsForLang(langCode));
         }
 
         setColumns(resolvedCols);
-        setSavedPerkaraRptSignature(savedPerkaraRpt.length > 0 ? savedPerkaraRpt.join('|') : resolvedCols.join('|'));
+        setSavedPerkaraRptSignature(savedPerkaraRpt.length > 0 ? normalizeItems(savedPerkaraRpt).join('|') : resolvedCols.join('|'));
 
         nextWeeks.forEach((wObj, idx) => {
           const wNum = wObj.weekNumber || (idx + 1);
@@ -6190,17 +6317,36 @@
           };
         });
 
+        weekMetadataRef.current = metaData;
+        savedSnapshotsRef.current = baselineSnapshots;
         setRptDataByWeek(parsedData);
         setRptItemsByWeek(parsedItems);
         setWeekExtraByWeek(extraData);
         setWeekMetadata(metaData);
         setSavedSnapshotsByWeek(baselineSnapshots);
         setExpandedNotesByWeek({});
+        setRptLoadError('');
+      }, []);
+
+      const clearRptViewState = useCallback((errMsg = '') => {
+        weekMetadataRef.current = {};
+        savedSnapshotsRef.current = {};
+        setWeeksList([]);
+        setRptDataByWeek({});
+        setRptItemsByWeek({});
+        setWeekExtraByWeek({});
+        setWeekMetadata({});
+        setSavedSnapshotsByWeek({});
+        setSavedPerkaraRptSignature('');
+        setExpandedNotesByWeek({});
+        setRptLoadError(errMsg);
       }, []);
 
       const loadRptData = useCallback((forceRefresh = false) => {
-        if (!selectedSubject) return;
+        if (!selectedSubject || isLoadingSubject) return;
 
+        const reqSeq = ++rptLoadSeqRef.current;
+        const reqContext = `${String(activeSesi || '')}|${String(selectedSubject || '')}|${String(selectedFormKey || '')}`;
         const cacheKey = getRptTableCacheKey(selectedSubject, selectedFormKey, activeSesi);
         const cached = getWithExpiry(cacheKey);
 
@@ -6210,6 +6356,7 @@
           return;
         }
 
+        clearRptViewState('');
         setIsLoadingRpt(true);
         runGAS(
           'apiPanitiaGetRPT',
@@ -6224,6 +6371,7 @@
             activeSesi,
           ],
           (res) => {
+            if (!isMountedRef.current || reqSeq !== rptLoadSeqRef.current || rptContextRef.current !== reqContext) return;
             setIsLoadingRpt(false);
             const domainRes = unwrapPanitiaRelayResult(res);
             if (domainRes && domainRes.success && domainRes.data) {
@@ -6231,15 +6379,20 @@
               applyRptDataPayload(data, currentForm);
               setWithExpiry(cacheKey, { data });
             } else {
-              console.warn('Gagal memuatkan RPT:', (domainRes && domainRes.error) || 'Tiada data.');
+              const errMsg = (domainRes && domainRes.error) || 'Tiada data RPT diterima daripada pelayan.';
+              clearRptViewState(errMsg);
+              console.warn('Gagal memuatkan RPT:', errMsg);
             }
           },
           (err) => {
+            if (!isMountedRef.current || reqSeq !== rptLoadSeqRef.current || rptContextRef.current !== reqContext) return;
             setIsLoadingRpt(false);
+            const errMsg = err && err.message ? err.message : String(err);
+            clearRptViewState(errMsg);
             console.error('Ralat API GetRPT:', err);
           }
         );
-      }, [selectedSubject, selectedFormKey, currentForm, activeSesi, applyRptDataPayload, runGAS]);
+      }, [selectedSubject, selectedFormKey, currentForm, activeSesi, isLoadingSubject, applyRptDataPayload, clearRptViewState, runGAS]);
 
       useEffect(() => {
         loadRptData();
@@ -6292,19 +6445,13 @@
 
       const currentWeekNum = useMemo(() => {
         if (!Array.isArray(weeksList) || weeksList.length === 0) return null;
-        const today = new Date();
-        today.setHours(0, 0, 0, 0);
+        const todayYmd = getTodayKuchingYmd();
         for (let i = 0; i < weeksList.length; i++) {
           const wObj = weeksList[i];
-          const sRaw = wObj.startDate || wObj.weekStart;
-          const eRaw = wObj.endDate || wObj.weekEnd;
-          if (!sRaw || !eRaw) continue;
-          const sD = new Date(sRaw);
-          const eD = new Date(eRaw);
-          if (isNaN(sD.getTime()) || isNaN(eD.getTime())) continue;
-          sD.setHours(0, 0, 0, 0);
-          eD.setHours(23, 59, 59, 999);
-          if (today >= sD && today <= eD) {
+          const sYmd = normalizeDateToKuchingYmd(wObj.startDate || wObj.weekStart);
+          const eYmd = normalizeDateToKuchingYmd(wObj.endDate || wObj.weekEnd);
+          if (!sYmd || !eYmd) continue;
+          if (todayYmd >= sYmd && todayYmd <= eYmd) {
             return wObj.weekNumber || (i + 1);
           }
         }
@@ -6416,9 +6563,10 @@
 
       const handleDuplicateWeekToNext = async (weekNum) => {
         if (isArchived) return;
-        const maxWeek = weeksList.length;
-        const targetWeek = weekNum + 1;
-        if (targetWeek > maxWeek) return;
+        const orderedNums = weeksList.map((wObj, idx) => wObj.weekNumber || (idx + 1));
+        const pos = orderedNums.indexOf(weekNum);
+        if (pos < 0 || pos >= orderedNums.length - 1) return;
+        const targetWeek = orderedNums[pos + 1];
 
         const targetSnap = currentSnapshotsByWeek[targetWeek];
         const targetHasContent = Boolean(targetSnap && (targetSnap.rpt || targetSnap.catatan_panitia));
@@ -6461,16 +6609,19 @@
 
       const handleShiftWeeks = async (fromWeekNum, direction) => {
         if (isArchived) return;
-        const maxWeek = weeksList.length;
-        if (fromWeekNum >= maxWeek) return;
+        const orderedNums = weeksList.map((wObj, idx) => wObj.weekNumber || (idx + 1));
+        const fromPos = orderedNums.indexOf(fromWeekNum);
+        if (fromPos < 0 || fromPos >= orderedNums.length - 1) return;
+        const maxWeek = orderedNums[orderedNums.length - 1];
+        const nextWeekNum = orderedNums[fromPos + 1];
 
         if (window.Swal) {
           const title = direction === 1
             ? `Anjak Jadual +1 Minggu (Bermula Minggu ${fromWeekNum})?`
-            : `Anjak Jadual -1 Minggu (Tarik Minggu ${fromWeekNum + 1} ke Minggu ${fromWeekNum})?`;
+            : `Anjak Jadual -1 Minggu (Tarik Minggu ${nextWeekNum} ke Minggu ${fromWeekNum})?`;
           const text = direction === 1
-            ? `Kandungan Minggu ${fromWeekNum} hingga Minggu ${maxWeek - 1} akan dianjakkan ke bawah satu minggu, dan Minggu ${fromWeekNum} dikosongkan.`
-            : `Kandungan Minggu ${fromWeekNum + 1} hingga Minggu ${maxWeek} akan ditarik naik satu minggu menggantikan Minggu ${fromWeekNum}.`;
+            ? `Kandungan Minggu ${fromWeekNum} hingga Minggu ${orderedNums[orderedNums.length - 2]} akan dianjakkan ke bawah satu minggu, dan Minggu ${fromWeekNum} dikosongkan.`
+            : `Kandungan Minggu ${nextWeekNum} hingga Minggu ${maxWeek} akan ditarik naik satu minggu menggantikan Minggu ${fromWeekNum}.`;
           const confirmRes = await window.Swal.fire({
             title,
             text,
@@ -6486,13 +6637,13 @@
         setRptItemsByWeek((prev) => {
           const next = { ...prev };
           if (direction === 1) {
-            for (let w = maxWeek; w > fromWeekNum; w--) {
-              next[w] = cloneWeekItemsMap(prev[w - 1]);
+            for (let i = orderedNums.length - 1; i > fromPos; i--) {
+              next[orderedNums[i]] = cloneWeekItemsMap(prev[orderedNums[i - 1]]);
             }
             next[fromWeekNum] = {};
           } else {
-            for (let w = fromWeekNum; w < maxWeek; w++) {
-              next[w] = cloneWeekItemsMap(prev[w + 1]);
+            for (let i = fromPos; i < orderedNums.length - 1; i++) {
+              next[orderedNums[i]] = cloneWeekItemsMap(prev[orderedNums[i + 1]]);
             }
             next[maxWeek] = {};
           }
@@ -6503,13 +6654,15 @@
           const next = { ...prev };
           const defaultExtra = { status_minggu: 'PdP', catatan_panitia: '' };
           if (direction === 1) {
-            for (let w = maxWeek; w > fromWeekNum; w--) {
-              next[w] = prev[w - 1] ? { ...prev[w - 1] } : { ...defaultExtra };
+            for (let i = orderedNums.length - 1; i > fromPos; i--) {
+              const prevKey = orderedNums[i - 1];
+              next[orderedNums[i]] = prev[prevKey] ? { ...prev[prevKey] } : { ...defaultExtra };
             }
             next[fromWeekNum] = { ...defaultExtra };
           } else {
-            for (let w = fromWeekNum; w < maxWeek; w++) {
-              next[w] = prev[w + 1] ? { ...prev[w + 1] } : { ...defaultExtra };
+            for (let i = fromPos; i < orderedNums.length - 1; i++) {
+              const nextKey = orderedNums[i + 1];
+              next[orderedNums[i]] = prev[nextKey] ? { ...prev[nextKey] } : { ...defaultExtra };
             }
             next[maxWeek] = { ...defaultExtra };
           }
@@ -6600,16 +6753,21 @@
       };
 
       const addItemsToCell = (weekNum, colName, newTexts) => {
-        if (!Array.isArray(newTexts) || newTexts.length === 0) return;
+        if (isArchived || !Array.isArray(newTexts) || newTexts.length === 0) return;
         setRptItemsByWeek((prev) => {
           const weekItems = prev[weekNum] || {};
           let currentColItems = [...(weekItems[colName] || [])];
-          if (currentColItems.length === 1 && !currentColItems[0].value?.trim() && currentColItems[0].type !== 'image') {
+          if (
+            currentColItems.length === 1 &&
+            !currentColItems[0].value?.trim() &&
+            currentColItems[0].type !== 'image' &&
+            !currentColItems[0].image_file_id
+          ) {
             currentColItems = [];
           }
           newTexts.forEach((text, i) => {
             currentColItems.push({
-              id: `item_${Date.now()}_${Math.random().toString(36).substr(2, 6)}_${i}`,
+              id: `item_${Date.now()}_${Math.random().toString(36).slice(2, 8)}_${i}`,
               type: 'text',
               value: String(text || '').trim(),
             });
@@ -6625,11 +6783,12 @@
       };
 
       const addEmptyItemToCell = (weekNum, colName) => {
+        if (isArchived) return;
         setRptItemsByWeek((prev) => {
           const weekItems = prev[weekNum] || {};
           const currentColItems = [...(weekItems[colName] || [])];
           currentColItems.push({
-            id: `item_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`,
+            id: `item_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
             type: 'text',
             value: '',
           });
@@ -6646,7 +6805,7 @@
       const addImageItemToCell = (weekNum, colName) => {
         if (isArchived) return;
         const newItem = {
-          id: `rpt_img_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`,
+          id: `rpt_img_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
           type: 'image',
           value: '',
           image_file_id: '',
@@ -6667,6 +6826,7 @@
       };
 
       const deleteCellItem = (weekNum, colName, itemId) => {
+        if (isArchived) return;
         setRptItemsByWeek((prev) => {
           const weekItems = prev[weekNum] || {};
           const currentColItems = weekItems[colName] || [];
@@ -6766,13 +6926,20 @@
         setDragTarget(null);
       };
 
-      // Pembantu kemas kini cache localStorage RPT v3 selepas simpanan (penuh atau satu baris)
-      const updateRptLocalCacheAfterSave = (nextBaseline, nextWeekMeta, savedCols) => {
-        const cacheKey = getRptTableCacheKey(selectedSubject, selectedFormKey, activeSesi);
+      // Pembantu kemas kini cache localStorage RPT v3 selepas simpanan (hanya baseline pelayan yang sah!)
+      const updateRptLocalCacheAfterSave = (nextBaseline, nextWeekMeta, savedCols, metaCtx = null) => {
+        const targetSesi = (metaCtx && metaCtx.sesi) || activeSesi;
+        const targetSubject = (metaCtx && metaCtx.subject) || selectedSubject;
+        const targetFormKey = (metaCtx && metaCtx.formKey) || selectedFormKey;
+        const targetWeeks = (metaCtx && metaCtx.weeksList) || weeksList;
+        const targetLangCode = (metaCtx && metaCtx.languageCode) || (currentForm && currentForm.languageCode) || 'BM';
+        const targetLogoId = (metaCtx && metaCtx.logoId) || loadedLogoId || idLogoSekolah || '';
+
+        const cacheKey = getRptTableCacheKey(targetSubject, targetFormKey, targetSesi);
         const updatedRptByWeek = {};
-        weeksList.forEach((wObj, idx) => {
+        targetWeeks.forEach((wObj, idx) => {
           const wNum = wObj.weekNumber || (idx + 1);
-          const snap = nextBaseline[wNum] || currentSnapshotsByWeek[wNum] || {
+          const snap = nextBaseline[wNum] || {
             rpt: '',
             status_minggu: 'PdP',
             catatan_panitia: '',
@@ -6791,14 +6958,14 @@
         });
         setWithExpiry(cacheKey, {
           data: {
-            sesi: activeSesi,
-            subject: selectedSubject,
-            formKey: selectedFormKey,
-            languageCode: (currentForm && currentForm.languageCode) || 'BM',
+            sesi: targetSesi,
+            subject: targetSubject,
+            formKey: targetFormKey,
+            languageCode: targetLangCode,
             perkara_rpt: savedCols || columns,
-            weeks: weeksList,
+            weeks: targetWeeks,
             rptByWeek: updatedRptByWeek,
-            id_logo_sekolah: loadedLogoId || idLogoSekolah || '',
+            id_logo_sekolah: targetLogoId,
           },
         });
       };
@@ -6837,6 +7004,15 @@
           status_minggu: snap.status_minggu,
           catatan_panitia: snap.catatan_panitia,
         };
+        const reqContext = rptContextRef.current;
+        const metaCtx = {
+          sesi: activeSesi,
+          subject: selectedSubject,
+          formKey: selectedFormKey,
+          weeksList,
+          languageCode: (currentForm && currentForm.languageCode) || 'BM',
+          logoId: loadedLogoId || idLogoSekolah || '',
+        };
 
         setSavingWeekMap((prev) => ({ ...prev, [weekNum]: true }));
 
@@ -6854,34 +7030,39 @@
             activeSesi,
           ],
           (res) => {
+            if (!isMountedRef.current || rptContextRef.current !== reqContext) return;
             setSavingWeekMap((prev) => ({ ...prev, [weekNum]: false }));
             const domainRes = unwrapPanitiaRelayResult(res);
             if (domainRes && domainRes.success) {
               const resData = domainRes.data || {};
               const updatedWeeks = resData.updatedWeeks || {};
               const nextWeekMeta = {
-                ...weekMetadata,
+                ...(weekMetadataRef.current || {}),
                 ...updatedWeeks,
               };
+              weekMetadataRef.current = nextWeekMeta;
               setWeekMetadata(nextWeekMeta);
 
               const nextBaseline = {
-                ...savedSnapshotsByWeek,
+                ...(savedSnapshotsRef.current || {}),
                 [weekNum]: {
                   rpt: singleRecord.rpt,
                   status_minggu: singleRecord.status_minggu,
                   catatan_panitia: singleRecord.catatan_panitia,
                 },
               };
+              savedSnapshotsRef.current = nextBaseline;
               setSavedSnapshotsByWeek(nextBaseline);
 
-              const savedCols = Array.isArray(resData.perkara_rpt) && resData.perkara_rpt.length > 0 ? resData.perkara_rpt : columns;
+              const savedCols = Array.isArray(resData.perkara_rpt) && resData.perkara_rpt.length > 0 ? normalizeItems(resData.perkara_rpt) : columns;
               setSavedPerkaraRptSignature(savedCols.join('|'));
-              updateRptLocalCacheAfterSave(nextBaseline, nextWeekMeta, savedCols);
+              updateRptLocalCacheAfterSave(nextBaseline, nextWeekMeta, savedCols, metaCtx);
 
               setSavedWeekFlashMap((prev) => ({ ...prev, [weekNum]: true }));
               setTimeout(() => {
-                setSavedWeekFlashMap((prev) => ({ ...prev, [weekNum]: false }));
+                if (isMountedRef.current && rptContextRef.current === reqContext) {
+                  setSavedWeekFlashMap((prev) => ({ ...prev, [weekNum]: false }));
+                }
               }, 1800);
 
               if (window.Swal) {
@@ -6903,6 +7084,7 @@
             }
           },
           (err) => {
+            if (!isMountedRef.current || rptContextRef.current !== reqContext) return;
             setSavingWeekMap((prev) => ({ ...prev, [weekNum]: false }));
             if (window.Swal) {
               window.Swal.fire({
@@ -6937,6 +7119,15 @@
           return;
         }
 
+        const reqContext = rptContextRef.current;
+        const metaCtx = {
+          sesi: activeSesi,
+          subject: selectedSubject,
+          formKey: selectedFormKey,
+          weeksList,
+          languageCode: (currentForm && currentForm.languageCode) || 'BM',
+          logoId: loadedLogoId || idLogoSekolah || '',
+        };
         setIsSavingRpt(true);
         const recordsToSave = dirtyWeekNumbers.map((wNum) => {
           const snap = currentSnapshotsByWeek[wNum] || {
@@ -6966,18 +7157,20 @@
             activeSesi,
           ],
           (res) => {
+            if (!isMountedRef.current || rptContextRef.current !== reqContext) return;
             setIsSavingRpt(false);
             const domainRes = unwrapPanitiaRelayResult(res);
             if (domainRes && domainRes.success) {
               const resData = domainRes.data || {};
               const updatedWeeks = resData.updatedWeeks || {};
               const nextWeekMeta = {
-                ...weekMetadata,
+                ...(weekMetadataRef.current || {}),
                 ...updatedWeeks,
               };
+              weekMetadataRef.current = nextWeekMeta;
               setWeekMetadata(nextWeekMeta);
 
-              const nextBaseline = { ...savedSnapshotsByWeek };
+              const nextBaseline = { ...(savedSnapshotsRef.current || {}) };
               recordsToSave.forEach((rec) => {
                 nextBaseline[rec.minggu] = {
                   rpt: rec.rpt,
@@ -6985,11 +7178,12 @@
                   catatan_panitia: rec.catatan_panitia,
                 };
               });
+              savedSnapshotsRef.current = nextBaseline;
               setSavedSnapshotsByWeek(nextBaseline);
 
-              const savedCols = Array.isArray(resData.perkara_rpt) && resData.perkara_rpt.length > 0 ? resData.perkara_rpt : columns;
+              const savedCols = Array.isArray(resData.perkara_rpt) && resData.perkara_rpt.length > 0 ? normalizeItems(resData.perkara_rpt) : columns;
               setSavedPerkaraRptSignature(savedCols.join('|'));
-              updateRptLocalCacheAfterSave(nextBaseline, nextWeekMeta, savedCols);
+              updateRptLocalCacheAfterSave(nextBaseline, nextWeekMeta, savedCols, metaCtx);
 
               const savedCnt = typeof resData.savedCount === 'number' ? resData.savedCount : recordsToSave.length;
               if (window.Swal) {
@@ -7013,6 +7207,7 @@
             }
           },
           (err) => {
+            if (!isMountedRef.current || rptContextRef.current !== reqContext) return;
             setIsSavingRpt(false);
             if (window.Swal) {
               window.Swal.fire({
@@ -7058,27 +7253,37 @@
           payload.formKey = selectedFormKey;
         }
 
+        const reqContext = rptContextRef.current;
+        const targetSesiForCache = activeSesi;
+        const targetSubjectForCache = selectedSubject;
+        const targetFormKeyForCache = selectedFormKey;
+        const targetScopeForCache = copyScope;
         runGAS(
           'apiPanitiaCopyRPTFromSession',
           [JSON.stringify(payload)],
           (res) => {
+            if (!isMountedRef.current) return;
             setIsCopyingRpt(false);
             const domainRes = unwrapPanitiaRelayResult(res);
             if (domainRes && domainRes.success) {
-              const cleanTargetSesiPrefix = `${RPT_TABLE_CACHE_PREFIX}${String(activeSesi || 'default').trim().toLowerCase().replace(/[^a-z0-9_-]+/g, '_')}_`;
+              const cleanTargetSesiPrefix = `${RPT_TABLE_CACHE_PREFIX}${String(targetSesiForCache || 'default').trim().toLowerCase().replace(/[^a-z0-9_-]+/g, '_')}_`;
               try {
-                if (copyScope === 'all') {
+                if (targetScopeForCache === 'all') {
                   for (let i = localStorage.length - 1; i >= 0; i--) {
                     const k = localStorage.key(i);
                     if (k && k.startsWith(cleanTargetSesiPrefix)) localStorage.removeItem(k);
                   }
                 } else {
-                  localStorage.removeItem(getRptTableCacheKey(selectedSubject, selectedFormKey, activeSesi));
+                  localStorage.removeItem(getRptTableCacheKey(targetSubjectForCache, targetFormKeyForCache, targetSesiForCache));
                 }
-              } catch (_) {}
+              } catch (cacheErr) {
+                console.warn('Gagal mengosongkan cache RPT selepas salin sesi:', cacheErr);
+              }
 
-              setShowCopyRptModal(false);
-              loadRptData(true);
+              if (rptContextRef.current === reqContext) {
+                setShowCopyRptModal(false);
+                loadRptData(true);
+              }
               if (window.Swal) {
                 window.Swal.fire({
                   icon: 'success',
@@ -7097,6 +7302,7 @@
             }
           },
           (err) => {
+            if (!isMountedRef.current) return;
             setIsCopyingRpt(false);
             if (window.Swal) {
               window.Swal.fire({
@@ -7129,10 +7335,15 @@
         const effectiveLogoId = String(loadedLogoId || idLogoSekolah || (userData && userData.id_logo_sekolah) || '').trim();
         const logoUrl = effectiveLogoId ? `https://lh3.googleusercontent.com/d/${encodeURIComponent(effectiveLogoId)}=w220` : '';
         const nowFormatted = new Date().toLocaleDateString('ms-MY', {
+          timeZone: 'Asia/Kuching',
           day: '2-digit',
           month: 'long',
           year: 'numeric',
         });
+        const escapeJsForScript = (val) =>
+          JSON.stringify(String(val ?? '')).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
+        const safePrintSesiCssLiteral = escapeJsForScript(`nizom RPH • Rancangan Pengajaran Tahunan (Sesi ${sesiDisplay})`);
+        const safePrintDateLiteral = escapeJsForScript(nowFormatted);
         const isPrintRTL = Boolean(isRptRTL);
         const preparerName = (userData && userData.nama_guru) ? String(userData.nama_guru) : '';
 
@@ -7163,7 +7374,6 @@
             }
 
             const colItemsMap = rptItemsByWeek[weekNum] || {};
-            const colMap = rptDataByWeek[weekNum] || {};
             const extra = weekExtraByWeek[weekNum] || { status_minggu: 'PdP', catatan_panitia: '' };
             const statusVal = normalizeRptStatusClient(extra.status_minggu);
             const catatanVal = String(extra.catatan_panitia || '').trim();
@@ -7172,15 +7382,12 @@
             let hasAnyCellVal = false;
             const colsHtml = columns
               .map((col) => {
-                let val = '';
-                const items = colItemsMap[col];
-                if (Array.isArray(items) && items.length > 0) {
-                  val = typeof serializeCellItemsToMarkdown === 'function'
-                    ? serializeCellItemsToMarkdown(items)
-                    : items.map((it) => (it.type === 'image' ? it.value : `- ${it.value}`)).join('\n');
-                } else {
-                  val = (colMap[col] || '').trim();
-                }
+                const items = Array.isArray(colItemsMap[col]) ? colItemsMap[col] : [];
+                const val = items.length > 0
+                  ? (typeof serializeCellItemsToMarkdown === 'function'
+                      ? serializeCellItemsToMarkdown(items)
+                      : items.map((it) => (it.type === 'image' ? it.value : `- ${it.value}`)).join('\n')).trim()
+                  : '';
                 if (val) hasAnyCellVal = true;
 
                 let formattedVal = '';
@@ -7193,7 +7400,8 @@
                       const imgMatch = trimmedLine.match(/^!\[[^\]]*\]\(([^)]+)\)$/);
                       if (imgMatch) {
                         const fileRef = imgMatch[1].trim();
-                        const src = imageDataUrlMap[fileRef] || (fileRef.startsWith('http') || fileRef.startsWith('data:') ? fileRef : `https://lh3.googleusercontent.com/d/${encodeURIComponent(fileRef)}=w600`);
+                        const isSafeDirectUrl = /^https?:\/\//i.test(fileRef) || /^data:image\//i.test(fileRef);
+                        const src = imageDataUrlMap[fileRef] || (isSafeDirectUrl ? fileRef : `https://lh3.googleusercontent.com/d/${encodeURIComponent(fileRef)}=w600`);
                         return `<div class="img-item"><img src="${escapeHtml(src)}" alt="Lampiran RPT" /></div>`;
                       }
                       if (trimmedLine.startsWith('-') || trimmedLine.startsWith('•') || trimmedLine.startsWith('*')) {
@@ -7772,18 +7980,21 @@
   </div>
 
   ${'<' + 'script>'}
-    function applyPrintOptions() {
-      var orient = document.getElementById('optOrient').value;
-      var scope = document.getElementById('optScope').value;
-      var font = document.getElementById('optFont').value;
-      var showCatatan = document.getElementById('optCatatan').checked;
-      var showMeta = document.getElementById('optMeta').checked;
-      var showSig = document.getElementById('optSig').checked;
-      var rangeWrap = document.getElementById('rangeWrap');
+    const PRINT_SESI_FOOTER_CONTENT = ${safePrintSesiCssLiteral};
+    const PRINT_DATE_TEXT = ${safePrintDateLiteral};
+    const TOTAL_EXPORT_WEEKS = ${Number(totalExportWeeks) || 1};
+    const applyPrintOptions = () => {
+      const orient = document.getElementById('optOrient').value;
+      const scope = document.getElementById('optScope').value;
+      const font = document.getElementById('optFont').value;
+      const showCatatan = document.getElementById('optCatatan').checked;
+      const showMeta = document.getElementById('optMeta').checked;
+      const showSig = document.getElementById('optSig').checked;
+      const rangeWrap = document.getElementById('rangeWrap');
       rangeWrap.style.display = scope === 'range' ? 'inline-flex' : 'none';
 
-      var fromW = parseInt(document.getElementById('optFrom').value, 10) || 1;
-      var toW = parseInt(document.getElementById('optTo').value, 10) || ${totalExportWeeks};
+      const fromW = parseInt(document.getElementById('optFrom').value, 10) || 1;
+      const toW = parseInt(document.getElementById('optTo').value, 10) || TOTAL_EXPORT_WEEKS;
 
       document.body.classList.toggle('orient-portrait', orient === 'portrait');
       document.body.classList.remove('font-padat', 'font-standard', 'font-selesa');
@@ -7792,30 +8003,30 @@
       document.body.classList.toggle('hide-meta', !showMeta);
       document.body.classList.toggle('hide-sig', !showSig);
 
-      var pageStyleEl = document.getElementById('dynamic-page-style');
+      const pageStyleEl = document.getElementById('dynamic-page-style');
       if (pageStyleEl) {
         pageStyleEl.textContent =
           '@page { size: A4 ' + orient + '; margin: 10mm 10mm 14mm 10mm; ' +
-          '@bottom-left { content: "nizom RPH • Rancangan Pengajaran Tahunan (Sesi ${escapeHtml(sesiDisplay)})"; font-size: 8pt; color: #64748b; font-family: -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif; } ' +
+          '@bottom-left { content: ' + JSON.stringify(PRINT_SESI_FOOTER_CONTENT) + '; font-size: 8pt; color: #64748b; font-family: -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif; } ' +
           '@bottom-right { content: "Muka Surat " counter(page); font-size: 8pt; font-weight: 700; color: #1e293b; font-family: -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif; } }';
       }
 
-      var orientLbl = document.getElementById('tfootOrientLabel');
+      const orientLbl = document.getElementById('tfootOrientLabel');
       if (orientLbl) {
-        orientLbl.textContent = 'Format A4 ' + (orient === 'portrait' ? 'Potret' : 'Lanskap') + ' • Dicetak pada ${escapeHtml(nowFormatted)}';
+        orientLbl.textContent = 'Format A4 ' + (orient === 'portrait' ? 'Potret' : 'Lanskap') + ' • Dicetak pada ' + PRINT_DATE_TEXT;
       }
 
-      var rows = document.querySelectorAll('tr.rpt-print-row');
-      for (var i = 0; i < rows.length; i++) {
-        var r = rows[i];
-        var w = parseInt(r.getAttribute('data-week'), 10) || 0;
-        var filled = r.getAttribute('data-filled') === '1';
-        var show = true;
+      const rows = document.querySelectorAll('tr.rpt-print-row');
+      for (let i = 0; i < rows.length; i++) {
+        const r = rows[i];
+        const w = parseInt(r.getAttribute('data-week'), 10) || 0;
+        const filled = r.getAttribute('data-filled') === '1';
+        let show = true;
         if (scope === 'filled' && !filled) show = false;
         if (scope === 'range' && (w < fromW || w > toW)) show = false;
         r.classList.toggle('is-hidden-row', !show);
       }
-    }
+    };
     applyPrintOptions();
   ${'<' + '/script>'}
 </body>
@@ -7825,6 +8036,7 @@
         printWindow.document.open();
         printWindow.document.write(htmlDoc);
         printWindow.document.close();
+        printWindow.opener = null;
       };
 
       // Togol mod pemilihan lajur untuk ubah susunan
@@ -7835,6 +8047,7 @@
       };
 
       const handleMoveColumnLeft = () => {
+        if (isArchived) return;
         if (selectedColumnsForEdit.length === 0) {
           if (window.Swal) window.Swal.fire('Makluman', 'Sila tandakan kolum yang hendak digerakkan.', 'info');
           return;
@@ -7851,6 +8064,7 @@
       };
 
       const handleMoveColumnRight = () => {
+        if (isArchived) return;
         if (selectedColumnsForEdit.length === 0) {
           if (window.Swal) window.Swal.fire('Makluman', 'Sila tandakan kolum yang hendak digerakkan.', 'info');
           return;
@@ -7867,6 +8081,7 @@
       };
 
       const handleDeleteSelectedColumns = async () => {
+        if (isArchived) return;
         if (selectedColumnsForEdit.length === 0) {
           if (window.Swal) window.Swal.fire('Makluman', 'Sila tandakan kolum yang hendak dipadam.', 'info');
           return;
@@ -8048,11 +8263,11 @@
                       />
                     </div>
 
-                    ${isEditColumnsMode ? html`
+                    ${isEditColumnsMode && !isArchived ? html`
                       <div className="flex flex-wrap items-center gap-1 pt-1 border-t border-slate-300 w-full justify-center">
-                        <button type="button" onClick=${handleMoveColumnLeft} title="Gerakkan kolum yang ditanda ke KIRI" className="rpt-btn-kiri-kanan px-2 py-0.5 text-[10px] font-bold rounded bg-slate-200 hover:bg-slate-300 text-slate-800 cursor-pointer">KIRI</button>
-                        <button type="button" onClick=${handleDeleteSelectedColumns} title="Padam kolum yang ditanda" className="rpt-btn-trash p-1 text-[10px] rounded bg-red-100 hover:bg-red-200 text-red-600 cursor-pointer"><${IconTrash} size=${12} /></button>
-                        <button type="button" onClick=${handleMoveColumnRight} title="Gerakkan kolum yang ditanda ke KANAN" className="rpt-btn-kiri-kanan px-2 py-0.5 text-[10px] font-bold rounded bg-slate-200 hover:bg-slate-300 text-slate-800 cursor-pointer">KANAN</button>
+                        <button type="button" disabled=${isArchived} onClick=${handleMoveColumnLeft} title="Gerakkan kolum yang ditanda ke KIRI" className="rpt-btn-kiri-kanan px-2 py-0.5 text-[10px] font-bold rounded bg-slate-200 hover:bg-slate-300 text-slate-800 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">KIRI</button>
+                        <button type="button" disabled=${isArchived} onClick=${handleDeleteSelectedColumns} title="Padam kolum yang ditanda" className="rpt-btn-trash p-1 text-[10px] rounded bg-red-100 hover:bg-red-200 text-red-600 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"><${IconTrash} size=${12} /></button>
+                        <button type="button" disabled=${isArchived} onClick=${handleMoveColumnRight} title="Gerakkan kolum yang ditanda ke KANAN" className="rpt-btn-kiri-kanan px-2 py-0.5 text-[10px] font-bold rounded bg-slate-200 hover:bg-slate-300 text-slate-800 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">KANAN</button>
                       </div>
                     ` : null}
                   </div>
@@ -8179,6 +8394,19 @@
                   <div className="text-sm font-bold text-slate-700">
                     Memuatkan Rancangan Pengajaran Tahunan...
                   </div>
+                </div>
+              ` : rptLoadError ? html`
+                <div className="py-16 px-4 text-center space-y-3">
+                  <div className="text-sm font-bold text-red-600">
+                    Gagal memuatkan RPT: ${rptLoadError}
+                  </div>
+                  <button
+                    type="button"
+                    onClick=${() => loadRptData(true)}
+                    className="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold cursor-pointer"
+                  >
+                    Cuba Semula
+                  </button>
                 </div>
               ` : html`
                 <div className=${`min-w-max ${columnWidth !== 'Maksimum' ? 'w-full flex justify-center' : 'w-full'}`}>
@@ -8471,7 +8699,7 @@
                                       onDragOver=${(e) => {
                                         if (isArchived) return;
                                         e.preventDefault();
-                                        if (!e.target.closest('[data-idx]')) {
+                                        if (!(e.target && typeof e.target.closest === 'function' && e.target.closest('[data-idx]'))) {
                                           if (displayItems.length > 0) {
                                             handleItemDragOver(e, weekNum, col, displayItems.length - 1, 'after');
                                           }
@@ -8507,10 +8735,11 @@
 
                                         if (item.type === 'image' || item.image_file_id) {
                                           const fid = String(item.image_file_id || '').trim();
+                                          const isSafeImgUrl = /^https?:\/\//i.test(fid) || /^data:image\//i.test(fid);
                                           const resolvedImgUrl =
                                             (fid && imageDataUrlMap[fid]) ||
                                             (fid
-                                              ? (fid.startsWith('http') || fid.startsWith('data:')
+                                              ? (isSafeImgUrl
                                                   ? fid
                                                   : `https://lh3.googleusercontent.com/d/${encodeURIComponent(fid)}=w600`)
                                               : '');
@@ -8594,16 +8823,17 @@
               activeSesi=${activeSesi}
               disabled=${isArchived}
               title="Editor Imej Butiran Perkara RPT"
-              targetInfo=${{ weekNum: imageModalState.weekNum, col: imageModalState.col, itemId: imageModalState.item && imageModalState.item.id }}
+              targetInfo=${{ weekNum: imageModalState.weekNum, col: imageModalState.col, itemId: imageModalState.item && imageModalState.item.id, contextKey: currentRptContextKey }}
               initialImageSource=${(() => {
                 const fid = String((imageModalState.item && imageModalState.item.image_file_id) || '').trim();
                 if (!fid) return null;
                 if (imageDataUrlMap[fid]) return imageDataUrlMap[fid];
-                return fid.startsWith('http') || fid.startsWith('data:') ? fid : `https://lh3.googleusercontent.com/d/${encodeURIComponent(fid)}=w1200`;
+                return (/^https?:\/\//i.test(fid) || /^data:image\//i.test(fid)) ? fid : `https://lh3.googleusercontent.com/d/${encodeURIComponent(fid)}=w1200`;
               })()}
               onClose=${() => setImageModalState({ isOpen: false, item: null, weekNum: null, col: null })}
               onUploadSuccess=${({ fileId, dataUrl, targetInfo }) => {
-                if (!fileId || !targetInfo) return;
+                if (isArchived || !isMountedRef.current || !fileId || !targetInfo) return;
+                if (targetInfo.contextKey && targetInfo.contextKey !== rptContextRef.current) return;
                 setImageDataUrlMap((prev) => ({
                   ...prev,
                   [fileId]: dataUrl,
@@ -8758,6 +8988,7 @@
       const [activeTab, setActiveTab] = useState('pilih_mp');
       const [rptDirtyCount, setRptDirtyCount] = useState(0);
       const [rptInitialFormKey, setRptInitialFormKey] = useState('');
+      const [perkaraCacheEvent, setPerkaraCacheEvent] = useState(null);
       const [showModuleMenu, setShowModuleMenu] = useState(false);
       const [newSubjectInput, setNewSubjectInput] = useState('');
       const [showInactiveSubjects, setShowInactiveSubjects] = useState(false);
@@ -8767,6 +8998,21 @@
       const [collapsedForms, setCollapsedForms] = useState({});
       const [draggingItemKey, setDraggingItemKey] = useState(null);
       const subjectLoadSeqRef = useRef(0);
+      const perkaraLoadSeqRef = useRef(0);
+      const activeModalSubjectRef = useRef('');
+      const selectedSubjectRef = useRef('');
+      const processTimeoutRef = useRef(null);
+      const isMountedRef = useRef(true);
+      useEffect(() => {
+        isMountedRef.current = true;
+        return () => {
+          isMountedRef.current = false;
+          if (processTimeoutRef.current) {
+            clearTimeout(processTimeoutRef.current);
+            processTimeoutRef.current = null;
+          }
+        };
+      }, []);
       const [perkaraUseTextExtraction, setPerkaraUseTextExtraction] = useState(false);
       const [showMergePerkaraModal, setShowMergePerkaraModal] = useState(false);
       const [mergePerkaraSourceFileName, setMergePerkaraSourceFileName] = useState('');
@@ -8808,6 +9054,7 @@
         activePerkaraFormKey,
         error,
       } = state;
+      selectedSubjectRef.current = selectedSubject;
 
       const isArchived = useMemo(
         () => (SESSION_UTILS.isSessionArchived ? SESSION_UTILS.isSessionArchived({ sesi_meta_map: sesiMetaMap }, activeSesi) : false),
@@ -9125,6 +9372,7 @@
                 ) || targetSubject;
 
                 dispatch({ type: 'SET_SELECTED_SUBJECT', payload: matchedSubject });
+                selectedSubjectRef.current = matchedSubject;
                 if (targetTab === 'rpt' || targetTab === 'analisis_rph' || targetTab === 'analisis_pbd') {
                   setActiveTab(targetTab);
                 } else {
@@ -9179,29 +9427,52 @@
           return;
         }
 
+        let cancelled = false;
         runGAS(
           'apiGetProfilePhotoDataUrl',
           [photoRef],
           (res) => {
+            if (cancelled || !isMountedRef.current) return;
             if (res && res.success && res.dataUrl) {
               dispatch({ type: 'SET_DISPLAY_PHOTO', payload: res.dataUrl });
             } else {
               dispatch({ type: 'SET_DISPLAY_PHOTO', payload: '' });
             }
           },
-          () => dispatch({ type: 'SET_DISPLAY_PHOTO', payload: '' }),
+          () => {
+            if (!cancelled && isMountedRef.current) {
+              dispatch({ type: 'SET_DISPLAY_PHOTO', payload: '' });
+            }
+          },
         );
+        return () => {
+          cancelled = true;
+        };
       }, [userData && userData.id_foto]);
 
-      const handleSwitchSession = (targetSesi) => {
+      const handleSwitchSession = async (targetSesi) => {
         const nextSesi = String(targetSesi || '').trim();
         if (!nextSesi || nextSesi === String(activeSesi || '').trim() || sesiSwitching) return;
+
+        if (activeTab === 'rpt' && rptDirtyCount > 0 && window.Swal) {
+          const confirmLeave = await window.Swal.fire({
+            title: 'Perubahan RPT Belum Disimpan',
+            text: `Terdapat ${rptDirtyCount} perubahan RPT yang belum disimpan. Teruskan menukar sesi ke ${nextSesi}?`,
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#d97706',
+            confirmButtonText: 'Ya, Tukar Sesi',
+            cancelButtonText: 'Batal',
+          });
+          if (!confirmLeave.isConfirmed) return;
+        }
 
         dispatch({ type: 'SET_IS_SESI_SWITCHING', payload: true });
         runGAS(
           'apiSwitchSession',
           [nextSesi, 'panitia'],
           (res) => {
+            if (!isMountedRef.current) return;
             dispatch({ type: 'SET_IS_SESI_SWITCHING', payload: false });
             if (!res || res.success === false) {
               if (window.Swal) {
@@ -9233,6 +9504,7 @@
             }
           },
           (err) => {
+            if (!isMountedRef.current) return;
             dispatch({ type: 'SET_IS_SESI_SWITCHING', payload: false });
             if (window.Swal) {
               window.Swal.fire({
@@ -9246,8 +9518,16 @@
       };
 
       const handleSelectSubject = (subjectName) => {
+        if (processTimeoutRef.current) {
+          clearTimeout(processTimeoutRef.current);
+          processTimeoutRef.current = null;
+        }
+        activeModalSubjectRef.current = '';
+        setRptInitialFormKey('');
+        setRptDirtyCount(0);
         setCustomByForm({});
         setSelectedUploadFile(null);
+        selectedSubjectRef.current = subjectName;
         dispatch({ type: 'SET_SELECTED_SUBJECT', payload: subjectName });
         setActiveTab('perkara_rph');
         loadSubjectDetails(subjectName);
@@ -9269,9 +9549,17 @@
         }
         if (tabKey === 'pilih_mp') {
           subjectLoadSeqRef.current += 1;
+          perkaraLoadSeqRef.current += 1;
+          if (processTimeoutRef.current) {
+            clearTimeout(processTimeoutRef.current);
+            processTimeoutRef.current = null;
+          }
+          activeModalSubjectRef.current = '';
+          selectedSubjectRef.current = '';
           dispatch({ type: 'SET_LOADING_SUBJECT', payload: false });
           setCustomByForm({});
           setSelectedUploadFile(null);
+          setRptInitialFormKey('');
           setRptDirtyCount(0);
           dispatch({ type: 'SET_SELECTED_SUBJECT', payload: '' });
           setActiveTab('pilih_mp');
@@ -9327,7 +9615,7 @@
 
         showImmediateLoading({
           title: 'Menambah Mata Pelajaran...',
-          html: `Mendaftarkan mata pelajaran "<strong>${clean}</strong>"...`,
+          html: `Mendaftarkan mata pelajaran "<strong>${escapeHtml(clean)}</strong>"...`,
           timeoutMs: 30000
         });
 
@@ -9426,7 +9714,7 @@
 
         showImmediateLoading({
           title: 'Menukar Nama Subjek...',
-          html: `Mengemas kini "${oldSubject}" <br/>kepada "<strong>${newSubject}</strong>"...`,
+          html: `Mengemas kini "${escapeHtml(oldSubject)}" <br/>kepada "<strong>${escapeHtml(newSubject)}</strong>"...`,
           timeoutMs: 30000
         });
 
@@ -9564,7 +9852,7 @@
 
         showImmediateLoading({
           title: 'Mengaktifkan Semula...',
-          html: `Mengaktifkan semula mata pelajaran "<strong>${cleanSubject}</strong>"...`,
+          html: `Mengaktifkan semula mata pelajaran "<strong>${escapeHtml(cleanSubject)}</strong>"...`,
           timeoutMs: 30000
         });
 
@@ -9637,7 +9925,7 @@
         if (!result.isConfirmed) return;
 
         const formKey = String(result.value || '').trim();
-        if (forms.some((f) => f.formKey === formKey)) {
+        if (forms.some((f) => String(f.formKey).toLowerCase() === formKey.toLowerCase())) {
           Swal.fire('Makluman', 'Ruangan ini telah wujud.', 'info');
           return;
         }
@@ -10027,7 +10315,7 @@
             return;
           }
 
-          const candidateKeys = Object.keys(importedOptions).filter((key) => key !== '');
+          const candidateKeys = Object.keys(importedOptions).filter((key) => key !== '' && key !== '_order');
           if (!candidateKeys.length) {
             Swal.fire('Makluman', 'Tiada key Butiran yang ditemui dalam fail JSON.', 'info');
             return;
@@ -10035,7 +10323,7 @@
 
           const confirmImport = await Swal.fire({
             title: 'Gabung JSON Baharu?',
-            html: `Fail <strong>${file.name}</strong> akan dibaca dan hanya nod <strong>Butiran Perkara RPH</strong> yang akan digabungkan ke JSON semasa untuk <strong>${selectedSubject}</strong> / <strong>${activePerkaraForm ? activePerkaraForm.formKey : '-'}</strong>.`,
+            html: `Fail <strong>${escapeHtml(file.name)}</strong> akan dibaca dan hanya nod <strong>Butiran Perkara RPH</strong> yang akan digabungkan ke JSON semasa untuk <strong>${escapeHtml(selectedSubject)}</strong> / <strong>${escapeHtml(activePerkaraForm ? activePerkaraForm.formKey : '-')}</strong>.`,
             icon: 'question',
             showCancelButton: true,
             confirmButtonText: 'Teruskan',
@@ -10077,7 +10365,11 @@
           : {};
 
         const nextOptions = { ...currentOptions };
+        const nextOrder = Array.isArray(currentOptions._order)
+          ? currentOptions._order.filter((k) => k !== '_order')
+          : null;
         mergePerkaraSelectedKeys.forEach((keyName) => {
+          if (keyName === '_order') return;
           const incoming = importedOptions[keyName];
           const existing = currentOptions[keyName];
 
@@ -10110,7 +10402,14 @@
           } else if (incoming !== undefined) {
             nextOptions[keyName] = deepClone(incoming);
           }
+
+          if (nextOrder && !nextOrder.includes(keyName)) {
+            nextOrder.push(keyName);
+          }
         });
+        if (nextOrder) {
+          nextOptions._order = nextOrder;
+        }
 
         currentDraft[PANITIA_JSON_KEYS.OPTIONS] = nextOptions;
         setPerkaraDraftForForm(activePerkaraForm.formKey, currentDraft);
@@ -10131,6 +10430,7 @@
       const loadPerkaraJsonForForm = (formKey, subjectOverride = null) => {
         const targetSubject = subjectOverride || selectedSubject;
         if (!targetSubject || !formKey) return;
+        const reqSeq = ++perkaraLoadSeqRef.current;
         setPerkaraLoadingState(formKey, true, 'load-json');
         setPerkaraStatus(formKey, 'Memuatkan JSON Butiran Perkara RPH...');
 
@@ -10138,6 +10438,7 @@
           'apiPanitiaLoadPerkaraJson',
           [JSON.stringify({ subject: targetSubject, formKey })],
           (res) => {
+            if (!isMountedRef.current || reqSeq !== perkaraLoadSeqRef.current || activeModalSubjectRef.current !== targetSubject) return;
             setPerkaraLoadingState(formKey, false);
             const domainRes = unwrapPanitiaRelayResult(res);
             const payload = domainRes && domainRes.data ? domainRes.data : domainRes;
@@ -10180,6 +10481,7 @@
             }
           },
           (err) => {
+            if (!isMountedRef.current || reqSeq !== perkaraLoadSeqRef.current || activeModalSubjectRef.current !== targetSubject) return;
             setPerkaraLoadingState(formKey, false);
             setPerkaraStatus(formKey, err && err.message ? err.message : String(err));
           },
@@ -10189,6 +10491,7 @@
       const handleOpenPerkaraModal = (formKey, subjectOverride = null) => {
         if (!formKey) return;
         const targetSubject = subjectOverride || selectedSubject;
+        activeModalSubjectRef.current = targetSubject;
         dispatch({ type: 'OPEN_PERKARA_MODAL', formKey });
         setSelectedUploadFile(null);
         setPerkaraUseTextExtraction(false);
@@ -10204,6 +10507,8 @@
       };
 
       const handleClosePerkaraModal = () => {
+        perkaraLoadSeqRef.current += 1;
+        activeModalSubjectRef.current = '';
         dispatch({ type: 'CLOSE_PERKARA_MODAL' });
         setSelectedUploadFile(null);
         setPerkaraUseTextExtraction(false);
@@ -10294,6 +10599,10 @@
         }
 
         if (fileToUpload.size > MAX_SOURCE_UPLOAD_BYTES) {
+          setSelectedUploadFile(null);
+          if (perkaraSourceInputRef.current) {
+            perkaraSourceInputRef.current.value = '';
+          }
           Swal.fire(
             'Makluman',
             'Saiz fail terlalu besar. Had semasa 10MB supaya pemprosesan kekal stabil. Fail DSKP 1MB hingga 8MB disokong.',
@@ -10394,6 +10703,7 @@
       };
 
       const handleProcessPerkaraSource = (formKey) => {
+        const reqSubject = selectedSubject;
         const sourceMeta = perkaraSourceMetaByForm[formKey];
         if (!sourceMeta || !sourceMeta.fileId) {
           Swal.fire('Makluman', 'Muat naik fail sumber dahulu sebelum proses.', 'info');
@@ -10410,7 +10720,7 @@
           'apiPanitiaProcessPerkaraSourceFile',
           [
             JSON.stringify({
-              subject: selectedSubject,
+              subject: reqSubject,
               formKey,
               fileId: sourceMeta.fileId,
               perkaraItems,
@@ -10418,6 +10728,7 @@
             }),
           ],
           (res) => {
+            if (!isMountedRef.current || selectedSubjectRef.current !== reqSubject) return;
             setPerkaraLoadingState(formKey, false);
             const domainRes = unwrapPanitiaRelayResult(res);
             if (!domainRes || !domainRes.success) {
@@ -10425,33 +10736,46 @@
               return;
             }
             const payload = domainRes.data || {};
+            let effectiveSourceMeta = sourceMeta;
             if (payload.bundle) {
               setPerkaraDraftForForm(formKey, payload.bundle);
-              const sourceMeta = parsePerkaraSourceMeta(payload.bundle);
-              dispatch({ type: 'SET_PERKARA_SOURCE_META', formKey, payload: sourceMeta });
+              const parsedSourceMeta = parsePerkaraSourceMeta(payload.bundle);
+              effectiveSourceMeta = parsedSourceMeta || sourceMeta || null;
+              if (effectiveSourceMeta) {
+                effectiveSourceMeta.subject = reqSubject;
+                effectiveSourceMeta.formKey = formKey;
+              }
+              dispatch({ type: 'SET_PERKARA_SOURCE_META', formKey, payload: effectiveSourceMeta });
             }
             const processingMeta = payload.processing || {};
             const modeLabel = processingMeta.mode === 'text_extraction' ? 'text extraction' : 'dokumen asal';
             const modelLabel = processingMeta.modelName || 'Model AI Berpusat';
             setPerkaraStatus(formKey, `Berjaya memproses fail (${modeLabel}) menggunakan ${modelLabel}.`);
 
-            // Auto-save JSON with full AI output data immediately
-            // Pass payload.bundle directly to avoid race condition with setState
+            // Auto-simpan JSON dengan konteks subjek & sumber fail eksplisit
             if (payload.bundle) {
-              setTimeout(() => {
-                handleSavePerkaraJson(formKey, payload.bundle);
+              if (processTimeoutRef.current) {
+                clearTimeout(processTimeoutRef.current);
+              }
+              processTimeoutRef.current = setTimeout(() => {
+                processTimeoutRef.current = null;
+                if (!isMountedRef.current || selectedSubjectRef.current !== reqSubject) return;
+                handleSavePerkaraJson(formKey, payload.bundle, reqSubject, effectiveSourceMeta);
               }, 500);
             }
           },
           (err) => {
+            if (!isMountedRef.current || selectedSubjectRef.current !== reqSubject) return;
             setPerkaraLoadingState(formKey, false);
             setPerkaraStatus(formKey, err && err.message ? err.message : String(err));
           },
         );
       };
 
-      const handleSavePerkaraJson = (formKey, bundleOverride = null) => {
-        const draft = bundleOverride || perkaraDraftByForm[formKey] || buildDefaultPerkaraBundle(selectedSubject, formKey, getCurrentFormItems(formKey));
+      const handleSavePerkaraJson = (formKey, bundleOverride = null, subjectOverride = null, sourceInfoOverride = undefined) => {
+        const targetSubject = subjectOverride || selectedSubject;
+        const targetSourceInfo = sourceInfoOverride !== undefined ? sourceInfoOverride : (perkaraSourceMetaByForm[formKey] || null);
+        const draft = bundleOverride || perkaraDraftByForm[formKey] || buildDefaultPerkaraBundle(targetSubject, formKey, getCurrentFormItems(formKey));
         setPerkaraLoadingState(formKey, true, 'save-json');
         setPerkaraStatus(formKey, 'Sedang menyimpan JSON...');
 
@@ -10459,13 +10783,14 @@
           'apiPanitiaSavePerkaraJson',
           [
             JSON.stringify({
-              subject: selectedSubject,
+              subject: targetSubject,
               formKey,
               bundle: draft,
-              sourceInfo: perkaraSourceMetaByForm[formKey] || null,
+              sourceInfo: targetSourceInfo,
             }),
           ],
           (res) => {
+            if (!isMountedRef.current || selectedSubjectRef.current !== targetSubject) return;
             setPerkaraLoadingState(formKey, false);
             const domainRes = unwrapPanitiaRelayResult(res);
             if (!domainRes || !domainRes.success) {
@@ -10475,29 +10800,40 @@
             const payload = domainRes.data || {};
             const savedFileMeta = payload.file || {};
             savedFileMeta.exists = true;
-            savedFileMeta.subject = selectedSubject;
+            savedFileMeta.subject = targetSubject;
             savedFileMeta.formKey = formKey;
             dispatch({ type: 'SET_PERKARA_JSON_META', formKey, payload: savedFileMeta });
             if (payload.bundle) {
               setPerkaraDraftForForm(formKey, payload.bundle);
-              const sourceMeta = parsePerkaraSourceMeta(payload.bundle);
-              if (sourceMeta) {
-                sourceMeta.subject = selectedSubject;
-                sourceMeta.formKey = formKey;
+              const parsedSourceMeta = parsePerkaraSourceMeta(payload.bundle);
+              if (parsedSourceMeta) {
+                parsedSourceMeta.subject = targetSubject;
+                parsedSourceMeta.formKey = formKey;
               }
-              dispatch({ type: 'SET_PERKARA_SOURCE_META', formKey, payload: sourceMeta || perkaraSourceMetaByForm[formKey] || null });
+              dispatch({ type: 'SET_PERKARA_SOURCE_META', formKey, payload: parsedSourceMeta || targetSourceInfo || null });
             }
-            const cleanSubj = String(selectedSubject || '').trim().toLowerCase().replace(/\s+/g, '_');
+            const cleanSubj = String(targetSubject || '').trim().toLowerCase().replace(/\s+/g, '_');
             const cleanForm = String(formKey || '').trim().toLowerCase().replace(/\s+/g, '_');
             try {
               localStorage.removeItem(`nRPH_perkara_json_${cleanSubj}_${cleanForm}`);
               localStorage.removeItem(`nRPH_perkara_json_v2_${cleanSubj}_${cleanForm}`);
               localStorage.removeItem(`nRPH_perkara_json_v3_${cleanSubj}_${cleanForm}`);
-            } catch (cacheErr) {}
+            } catch (cacheErr) {
+              console.warn('Gagal mengosongkan cache JSON Perkara:', cacheErr);
+            }
+            setPerkaraCacheEvent({
+              seq: Date.now(),
+              subject: targetSubject,
+              formKey,
+              bundle: payload.bundle || draft,
+              file: savedFileMeta,
+              deleted: false,
+            });
             setPerkaraStatus(formKey, 'JSON berjaya disimpan.');
             fireToast('success', 'JSON berjaya disimpan');
           },
           (err) => {
+            if (!isMountedRef.current || selectedSubjectRef.current !== targetSubject) return;
             setPerkaraLoadingState(formKey, false);
             setPerkaraStatus(formKey, err && err.message ? err.message : String(err));
           },
@@ -10505,6 +10841,7 @@
       };
 
       const handleDeletePerkaraJson = async (formKey) => {
+        const targetSubject = selectedSubject;
         const confirmDelete = await Swal.fire({
           title: 'Padam JSON Butiran Perkara RPH?',
           text: `Tindakan ini akan memadam fail JSON Butiran Perkara RPH untuk subjek dan ${ARAS_KELAS.toLowerCase()} ini.`,
@@ -10521,8 +10858,9 @@
         setPerkaraStatus(formKey, 'Sedang memadam fail JSON...');
         runGAS(
           'apiPanitiaDeletePerkaraJson',
-          [JSON.stringify({ subject: selectedSubject, formKey })],
+          [JSON.stringify({ subject: targetSubject, formKey })],
           (res) => {
+            if (!isMountedRef.current || selectedSubjectRef.current !== targetSubject) return;
             setPerkaraLoadingState(formKey, false);
             const domainRes = unwrapPanitiaRelayResult(res);
             if (!domainRes || !domainRes.success) {
@@ -10530,30 +10868,40 @@
               return;
             }
             const preservedSourceMeta = perkaraSourceMetaByForm[formKey] || null;
-            const cleanSubj = String(selectedSubject || '').trim().toLowerCase().replace(/\s+/g, '_');
+            const cleanSubj = String(targetSubject || '').trim().toLowerCase().replace(/\s+/g, '_');
             const cleanForm = String(formKey || '').trim().toLowerCase().replace(/\s+/g, '_');
             try {
               localStorage.removeItem(`nRPH_perkara_json_${cleanSubj}_${cleanForm}`);
               localStorage.removeItem(`nRPH_perkara_json_v2_${cleanSubj}_${cleanForm}`);
               localStorage.removeItem(`nRPH_perkara_json_v3_${cleanSubj}_${cleanForm}`);
-            } catch (cacheErr) {}
+            } catch (cacheErr) {
+              console.warn('Gagal mengosongkan cache JSON Perkara:', cacheErr);
+            }
+            setPerkaraCacheEvent({
+              seq: Date.now(),
+              subject: targetSubject,
+              formKey,
+              bundle: null,
+              deleted: true,
+            });
             dispatch({
               type: 'SET_PERKARA_JSON_META',
               formKey,
               payload: {
                 exists: false,
-                fileName: buildPerkaraJsonFileName(selectedSubject, formKey),
-                subject: selectedSubject,
+                fileName: buildPerkaraJsonFileName(targetSubject, formKey),
+                subject: targetSubject,
                 formKey: formKey,
                 fileId: null,
                 updatedAt: '',
               },
             });
-            setPerkaraDraftForForm(formKey, buildDefaultPerkaraBundle(selectedSubject, formKey, getCurrentFormItems(formKey), preservedSourceMeta));
+            setPerkaraDraftForForm(formKey, buildDefaultPerkaraBundle(targetSubject, formKey, getCurrentFormItems(formKey), preservedSourceMeta));
             setPerkaraStatus(formKey, 'JSON berjaya dipadam. Fail sumber dikekalkan.');
             fireToast('success', 'JSON berjaya dipadam');
           },
           (err) => {
+            if (!isMountedRef.current || selectedSubjectRef.current !== targetSubject) return;
             setPerkaraLoadingState(formKey, false);
             setPerkaraStatus(formKey, err && err.message ? err.message : String(err));
           },
@@ -10596,11 +10944,13 @@
           ],
           (res) => {
             dispatch({ type: 'SET_SAVING_FORM', formKey: form.formKey, payload: false });
-            if (!res || !res.success) {
-              Swal.fire('Ralat', (res && res.error) || 'Gagal simpan ruangan.', 'error');
+            const domainRes = unwrapPanitiaRelayResult(res);
+            if (!domainRes || !domainRes.success) {
+              Swal.fire('Ralat', (domainRes && domainRes.error) || 'Gagal simpan ruangan.', 'error');
               return;
             }
-            if (res.data && res.data.deleted) {
+            const payload = domainRes.data || domainRes || {};
+            if (payload.deleted) {
               const nextForms = forms.filter((f) => f.formKey !== form.formKey);
               dispatch({ type: 'REMOVE_FORM', formKey: form.formKey });
               writeSavedFormOrder(selectedSubject, nextForms);
@@ -10608,10 +10958,10 @@
               dispatch({
                 type: 'MARK_FORM_SAVED',
                 formKey: form.formKey,
-                id: (res.data && res.data.id) || form.id || '',
+                id: payload.id || form.id || '',
               });
             }
-            fireToast('success', res.data && res.data.deleted ? `Rekod ${ARAS_KELAS.toLowerCase()} dipadam (kosong)` : 'Simpanan berjaya');
+            fireToast('success', payload.deleted ? `Rekod ${ARAS_KELAS.toLowerCase()} dipadam (kosong)` : 'Simpanan berjaya');
           },
           (err) => {
             dispatch({ type: 'SET_SAVING_FORM', formKey: form.formKey, payload: false });
@@ -10689,7 +11039,7 @@
       const handleConfirmRemoveItem = (formKey, index, itemText) => {
         Swal.fire({
           title: 'Hapus Item Perkara?',
-          html: `Adakah anda pasti mahu memadam perkara RPH:<br/><strong class="text-teal-700 font-semibold block mt-2 p-2 bg-slate-100 rounded-lg text-xs">"${itemText}"</strong>?`,
+          html: `Adakah anda pasti mahu memadam perkara RPH:<br/><strong class="text-teal-700 font-semibold block mt-2 p-2 bg-slate-100 rounded-lg text-xs">"${escapeHtml(itemText)}"</strong>?`,
           icon: 'warning',
           showCancelButton: true,
           confirmButtonColor: '#ef4444',
@@ -10812,11 +11162,17 @@
         const sourceForm = forms.find((f) => f.formKey === fromFormKey);
         if (!sourceForm) return;
 
+        const targetExisting = targetForm.items || [];
+        if (targetExisting.some((it) => String(it).toLowerCase() === itemValue.toLowerCase())) {
+          fireToast('info', `Perkara ini sudah wujud dalam senarai ${ARAS_KELAS.toLowerCase()}.`);
+          return;
+        }
+
         const sourceItems = (sourceForm.items || []).slice();
         if (fromIndex < 0 || fromIndex >= sourceItems.length) return;
         sourceItems.splice(fromIndex, 1);
 
-        const targetItems = insertUnique(targetForm.items || [], itemValue, index);
+        const targetItems = insertUnique(targetExisting, itemValue, index);
 
         dispatch({ type: 'SET_FORM_ITEMS', formKey: fromFormKey, items: sourceItems });
         dispatch({ type: 'SET_FORM_ITEMS', formKey, items: targetItems });
@@ -10829,12 +11185,13 @@
         setDraggingItemKey(null);
 
         const data = parseDragData(event);
-        if (!data || data.source !== 'form') return;
+        const removeIdx = Number(data && data.index);
+        if (!data || data.source !== 'form' || !data.formKey || !Number.isInteger(removeIdx) || removeIdx < 0) return;
 
         dispatch({
           type: 'REMOVE_FORM_ITEM',
           formKey: data.formKey,
-          index: Number(data.index),
+          index: removeIdx,
         });
         fireToast('info', `Item dipadam dari ruangan ${ARAS_KELAS}`);
       };
@@ -10843,6 +11200,24 @@
         return html`
           <div className="min-h-screen flex items-center justify-center">
             <div className="w-12 h-12 border-4 border-teal-100 border-t-teal-600 rounded-full animate-spin"></div>
+          </div>
+        `;
+      }
+
+      if (!userData && error) {
+        return html`
+          <div className="min-h-screen flex items-center justify-center p-6">
+            <div className="max-w-md w-full bg-white border border-red-200 rounded-2xl p-6 text-center space-y-3 shadow-sm">
+              <div className="text-red-600 font-black text-lg">Ralat Memuatkan Sistem</div>
+              <div className="text-sm text-slate-600 break-words">${error}</div>
+              <button
+                type="button"
+                onClick=${() => window.location.reload()}
+                className="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold cursor-pointer"
+              >
+                Muat Semula
+              </button>
+            </div>
           </div>
         `;
       }
@@ -10857,7 +11232,7 @@
         <div className=${isRptTabActive ? 'h-screen overflow-hidden flex flex-col' : 'min-h-screen flex flex-col'}>
           <header className="bg-white border-b border-gray-200 sticky top-0 z-50 shrink-0">
             <div className=${`${isRptTabActive ? 'max-w-none' : 'max-w-7xl'} mx-auto px-4 h-16 flex items-center justify-between gap-3`}>
-              ${window.nRphModuleMenu.renderBrandMenu({
+              ${window.nRphModuleMenu && typeof window.nRphModuleMenu.renderBrandMenu === 'function' ? window.nRphModuleMenu.renderBrandMenu({
         html,
         APP_URL,
         schoolName: NAMA_SEKOLAH,
@@ -10870,7 +11245,7 @@
         wrapperClassName: 'flex items-center gap-3 font-inter-header',
         titleClassName: 'text-lg font-black tracking-tight text-gray-800 leading-none',
         subtitleClassName: 'text-[10px] text-gray-500 font-medium'
-      })}
+      }) : null}
 
               ${activeTab !== 'pilih_mp' ? html`
                 <${PanitiaNavigationSegment}
@@ -11414,6 +11789,8 @@
                     isArchived=${isArchived}
                     initialFormKey=${rptInitialFormKey}
                     isActiveTab=${activeTab === 'rpt'}
+                    isLoadingSubject=${isLoadingSubject}
+                    perkaraCacheEvent=${perkaraCacheEvent}
                     onDirtyChange=${setRptDirtyCount}
                   />
                 </div>

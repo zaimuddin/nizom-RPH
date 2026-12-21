@@ -15,13 +15,14 @@
  * Dipanggil dari RPH_Urusnizom.html ketika admin klik tombol "Sync Jadual"
  *
  * @param {string} teacherEmail - Email guru untuk di-sync
+ * @param {string} [sesi] - Kod sesi persekolahan
  * @returns {object} Result object
  */
 function apiManualSyncJadualForTeacher(teacherEmail, sesi) {
   try {
     // Verify admin access
-    var userInfo = getUserInfoLightweight();
-    if (!userInfo.ia_pengurus_nizom) {
+    const userInfo = getUserInfoLightweight();
+    if (!userInfo?.ia_pengurus_nizom) {
       return {
         success: false,
         error: 'Akses Ditolak. Hanya Pengurus nizom dibenarkan.',
@@ -35,19 +36,17 @@ function apiManualSyncJadualForTeacher(teacherEmail, sesi) {
       };
     }
 
-    var targetSesi = getActiveSesiForUser_(sesi);
+    const targetSesi = getActiveSesiForUser_(sesi);
     // Call owner relay to perform sync
-    var relayResult = callOwnerRelayDispatcher('syncTeacherJadualAsOwner_', {
-      teacherEmail: teacherEmail,
+    return callOwnerRelayDispatcher('syncTeacherJadualAsOwner_', {
+      teacherEmail,
       sesi: targetSesi,
     });
-
-    return relayResult;
   } catch (e) {
-    Logger.log('Error in apiManualSyncJadualForTeacher: ' + e.message);
+    Logger.log(`Error in apiManualSyncJadualForTeacher: ${e.message}`);
     return {
       success: false,
-      error: 'Ralat melaksanakan sync: ' + e.message,
+      error: `Ralat melaksanakan sync: ${e.message}`,
     };
   }
 }
@@ -63,8 +62,8 @@ function apiManualSyncJadualForTeacher(teacherEmail, sesi) {
 function apiManualSyncRphForTeacher(teacherEmail, sesi) {
   try {
     // Verify admin access
-    var userInfo = getUserInfoLightweight();
-    if (!userInfo.ia_pengurus_nizom) {
+    const userInfo = getUserInfoLightweight();
+    if (!userInfo?.ia_pengurus_nizom) {
       return {
         success: false,
         error: 'Akses Ditolak. Hanya Pengurus nizom dibenarkan.',
@@ -78,19 +77,17 @@ function apiManualSyncRphForTeacher(teacherEmail, sesi) {
       };
     }
 
-    var targetSesi = getActiveSesiForUser_(sesi);
+    const targetSesi = getActiveSesiForUser_(sesi);
     // Call owner relay to perform sync
-    var relayResult = callOwnerRelayDispatcher('syncTeacherRphAsOwner_', {
-      teacherEmail: teacherEmail,
+    return callOwnerRelayDispatcher('syncTeacherRphAsOwner_', {
+      teacherEmail,
       sesi: targetSesi,
     });
-
-    return relayResult;
   } catch (e) {
-    Logger.log('Error in apiManualSyncRphForTeacher: ' + e.message);
+    Logger.log(`Error in apiManualSyncRphForTeacher: ${e.message}`);
     return {
       success: false,
-      error: 'Ralat melaksanakan sync: ' + e.message,
+      error: `Ralat melaksanakan sync: ${e.message}`,
     };
   }
 }
@@ -109,17 +106,17 @@ function apiManualSyncRphForTeacher(teacherEmail, sesi) {
  */
 function callOwnerRelayDispatcher(functionName, params) {
   try {
-    var operation = mapManualSyncOperation_(functionName);
+    const operation = mapManualSyncOperation_(functionName);
     if (!operation) {
       return {
         success: false,
-        error: 'Operasi manual segerak tidak dikenali: ' + functionName,
+        error: `Operasi manual segerak tidak dikenali: ${functionName}`,
       };
     }
 
     if (typeof apiRelayOwnerOperation === 'function') {
-      var relayResponse = apiRelayOwnerOperation(
-        JSON.stringify({ operation: operation, payload: params || {} }),
+      const relayResponse = apiRelayOwnerOperation(
+        JSON.stringify({ operation, payload: params || {} }),
       );
       return normalizeOwnerRelayResult_(relayResponse);
     }
@@ -129,10 +126,10 @@ function callOwnerRelayDispatcher(functionName, params) {
       error: 'Fungsi apiRelayOwnerOperation tidak dijumpai.',
     };
   } catch (e) {
-    Logger.log('Error calling owner relay dispatcher: ' + e.message);
+    Logger.log(`Error calling owner relay dispatcher: ${e.message}`);
     return {
       success: false,
-      error: 'Ralat berkomunikasi dengan owner relay: ' + e.message,
+      error: `Ralat berkomunikasi dengan owner relay: ${e.message}`,
     };
   }
 }
@@ -152,19 +149,19 @@ function normalizeOwnerRelayResult_(relayResponse) {
   if (!relayResponse || relayResponse.success !== true) {
     return {
       success: false,
-      error: (relayResponse && relayResponse.error) || 'Owner relay gagal memproses operasi.',
+      error: relayResponse?.error || 'Owner relay gagal memproses operasi.',
       details: relayResponse || null,
     };
   }
 
-  var data = relayResponse.data;
+  const data = relayResponse.data;
   if (data && typeof data.success === 'boolean') {
     return data;
   }
 
   return {
     success: true,
-    message: (data && data.message) || 'Operasi owner relay berjaya.',
+    message: data?.message || 'Operasi owner relay berjaya.',
     data: data || null,
   };
 }
@@ -173,13 +170,34 @@ function normalizeOwnerRelayResult_(relayResponse) {
 // 3. OWNER RELAY IMPLEMENTATION FUNCTIONS
 // ==========================================
 
+function ensureSheetMinColumns_(sheet, minCols) {
+  if (!sheet || !(minCols > 0)) return;
+  const maxCols = sheet.getMaxColumns();
+  if (maxCols < minCols) {
+    sheet.insertColumnsAfter(maxCols, minCols - maxCols);
+  }
+}
+
+function trimExtraRowsSafe_(sheet, targetLastRow, colCount) {
+  if (!sheet) return;
+  const currentLastRow = sheet.getLastRow();
+  if (currentLastRow <= targetLastRow) return;
+  const frozenRows = sheet.getFrozenRows();
+  const deleteCount = currentLastRow - targetLastRow;
+  if (targetLastRow <= frozenRows) {
+    sheet.getRange(targetLastRow + 1, 1, deleteCount, Math.max(1, colCount || sheet.getLastColumn())).clearContent();
+  } else {
+    sheet.deleteRows(targetLastRow + 1, deleteCount);
+  }
+}
+
 /**
  * Owner relay function: Sync all jadual for specific teacher (single-pass diff-aware)
  */
 function syncTeacherJadualAsOwner_(params) {
   try {
-    var teacherEmail = String((params && params.teacherEmail) || '').trim();
-    var targetSesi = resolveValidSesi_((params && params.sesi) || getDefaultSesi_());
+    const teacherEmail = String(params?.teacherEmail || '').trim();
+    const targetSesi = resolveValidSesi_(params?.sesi || getDefaultSesi_());
 
     if (!teacherEmail) {
       return {
@@ -188,71 +206,70 @@ function syncTeacherJadualAsOwner_(params) {
       };
     }
 
-    var teacherEmailLower = teacherEmail.toLowerCase();
-    var teacherSheet = getTeacherSheetJadual(teacherEmail, targetSesi);
+    const teacherEmailLower = teacherEmail.toLowerCase();
+    const teacherSheet = getTeacherSheetJadual(teacherEmail, targetSesi);
     if (!teacherSheet) {
       return {
         success: false,
-        error: 'Sheet Jadual guru tidak dijumpai bagi sesi ' + targetSesi + ': ' + teacherEmail,
+        error: `Sheet Jadual guru tidak dijumpai bagi sesi ${targetSesi}: ${teacherEmail}`,
       };
     }
 
-    var sheetData = teacherSheet.getDataRange().getValues().slice(1); // Skip header
-    var teacherEntries = [];
-    var scheduleNameMap = {};
-    var newJadualIds = {};
-    var colCount = JADUAL_SHEET_HEADERS.length;
+    const sheetData = teacherSheet.getDataRange().getValues().slice(1); // Skip header
+    const teacherEntries = [];
+    const scheduleNameMap = {};
+    const newJadualIds = {};
+    const colCount = JADUAL_SHEET_HEADERS.length;
 
-    for (var i = 0; i < sheetData.length; i++) {
-      var row = sheetData[i];
-      var rowEmail = String(row[1] || '').trim().toLowerCase();
-      var jadualName = String(row[2] || '').trim();
+    for (let i = 0; i < sheetData.length; i++) {
+      const row = sheetData[i];
+      const rowEmail = String(row[1] || '').trim().toLowerCase();
+      const jadualName = String(row[2] || '').trim();
 
       if ((!rowEmail || rowEmail === teacherEmailLower) && jadualName) {
-        var normalizedRow = normalizeJadualRowLength_(row);
+        const normalizedRow = normalizeJadualRowLength_(row);
         normalizedRow[1] = teacherEmailLower;
         teacherEntries.push(normalizedRow);
         scheduleNameMap[jadualName] = true;
-        if (normalizedRow[0] !== '') {
-          newJadualIds[normalizedRow[0]] = true;
+        const normId = String(normalizedRow[0] ?? '').trim();
+        if (normId) {
+          newJadualIds[normId] = true;
         }
       }
     }
 
-    var syncedCount = Object.keys(scheduleNameMap).length;
+    const syncedCount = Object.keys(scheduleNameMap).length;
     if (teacherEntries.length === 0) {
       return {
         success: true,
         sesi: targetSesi,
-        message: 'Tiada jadual untuk disinkronisasi bagi ' + teacherEmail + ' (' + targetSesi + ')',
+        message: `Tiada jadual untuk disinkronisasi bagi ${teacherEmail} (${targetSesi})`,
         syncedCount: 0,
       };
     }
 
-    var containerSheet = getContainerSheetJadual(targetSesi);
+    const containerSheet = getContainerSheetJadual(targetSesi);
     ensureJadualSheetHeaders_(containerSheet);
-    var containerValues = containerSheet.getDataRange().getValues();
-    var header = JADUAL_SHEET_HEADERS.slice();
-    var existingContainerData = containerValues.slice(1).map(normalizeJadualRowLength_);
+    ensureSheetMinColumns_(containerSheet, colCount);
 
-    var filteredContainer = existingContainerData.filter(function (row) {
-      var rowEmail = String(row[1] || '').trim().toLowerCase();
-      var rowId = row[0];
-      if (rowEmail === teacherEmailLower) {
-        return false;
-      }
-      if (rowId !== '' && newJadualIds[rowId]) {
-        return false;
-      }
+    const containerValues = containerSheet.getDataRange().getValues();
+    const header = JADUAL_SHEET_HEADERS.slice();
+    const existingContainerData = containerValues.slice(1).map(normalizeJadualRowLength_);
+
+    const filteredContainer = existingContainerData.filter((row) => {
+      const rowEmail = String(row[1] || '').trim().toLowerCase();
+      const rowId = String(row[0] ?? '').trim();
+      if (rowEmail === teacherEmailLower) return false;
+      if (rowId && newJadualIds[rowId]) return false;
       return true;
     });
 
-    var allContainerData = filteredContainer.concat(teacherEntries);
+    const allContainerData = filteredContainer.concat(teacherEntries);
 
-    var isChanged = (containerValues.length - 1) !== allContainerData.length ||
+    let isChanged = (containerValues.length - 1) !== allContainerData.length ||
       !containerValues[0] || containerValues[0].length < colCount;
     if (!isChanged) {
-      for (var rIdx = 0; rIdx < allContainerData.length; rIdx++) {
+      for (let rIdx = 0; rIdx < allContainerData.length; rIdx++) {
         if (!areSyncRowsEqual_(containerValues[rIdx + 1], allContainerData[rIdx], colCount)) {
           isChanged = true;
           break;
@@ -261,8 +278,13 @@ function syncTeacherJadualAsOwner_(params) {
     }
 
     if (isChanged) {
-      var targetTotalRows = 1 + allContainerData.length;
-      var maxRows = containerSheet.getMaxRows();
+      try {
+        const activeFilter = containerSheet.getFilter();
+        if (activeFilter) activeFilter.remove();
+      } catch (filterErr) { /* noop */ }
+
+      const targetTotalRows = 1 + allContainerData.length;
+      const maxRows = containerSheet.getMaxRows();
       if (targetTotalRows > maxRows) {
         containerSheet.insertRowsAfter(maxRows, targetTotalRows - maxRows);
       }
@@ -270,10 +292,7 @@ function syncTeacherJadualAsOwner_(params) {
       if (allContainerData.length > 0) {
         containerSheet.getRange(2, 1, allContainerData.length, colCount).setValues(allContainerData);
       }
-      var currentLastRow = containerSheet.getLastRow();
-      if (currentLastRow > targetTotalRows) {
-        containerSheet.deleteRows(targetTotalRows + 1, currentLastRow - targetTotalRows);
-      }
+      trimExtraRowsSafe_(containerSheet, targetTotalRows, colCount);
       SpreadsheetApp.flush();
       if (typeof invalidatePantauSessionCaches_ === 'function') {
         invalidatePantauSessionCaches_(targetSesi);
@@ -283,70 +302,70 @@ function syncTeacherJadualAsOwner_(params) {
     return {
       success: true,
       sesi: targetSesi,
-      message: 'Berjaya segerak ' + syncedCount + ' jadual untuk ' + teacherEmail + ' (' + targetSesi + ')',
-      syncedCount: syncedCount,
+      message: `Berjaya segerak ${syncedCount} jadual untuk ${teacherEmail} (${targetSesi})`,
+      syncedCount,
     };
   } catch (e) {
-    Logger.log('Error in syncTeacherJadualAsOwner_: ' + e.message);
+    Logger.log(`Error in syncTeacherJadualAsOwner_: ${e.message}`);
     return {
       success: false,
-      error: 'Ralat segerak jadual: ' + e.message,
+      error: `Ralat segerak jadual: ${e.message}`,
     };
   }
 }
 
 function createSharedRphSyncContext_(sesi) {
-  var targetSesi = resolveValidSesi_(sesi || getDefaultSesi_());
-  var sheetContainer = getContainerSheetRPH(targetSesi);
-  var dataContainer = sheetContainer.getDataRange().getValues();
-  var containerIdMap = {};
-  for (var j = 1; j < dataContainer.length; j++) {
-    var cId = String(dataContainer[j][0] || '').trim();
+  const targetSesi = resolveValidSesi_(sesi || getDefaultSesi_());
+  const sheetContainer = getContainerSheetRPH(targetSesi);
+  const dataContainer = sheetContainer.getDataRange().getValues();
+  const containerIdMap = {};
+  for (let j = 1; j < dataContainer.length; j++) {
+    const cId = String(dataContainer[j][0] || '').trim();
     if (cId) containerIdMap[cId] = j + 1;
   }
-  var numCols = Math.max((dataContainer[0] && dataContainer[0].length) || 16, 16);
+  const numCols = Math.max(dataContainer[0]?.length || 16, 16);
   return {
     sesi: targetSesi,
-    sheetContainer: sheetContainer,
-    dataContainer: dataContainer,
-    containerIdMap: containerIdMap,
-    numCols: numCols,
+    sheetContainer,
+    dataContainer,
+    containerIdMap,
+    numCols,
     deferFlush: true,
   };
 }
 
 function createSharedPbdSyncContext_(sesi) {
-  var targetSesi = resolveValidSesi_(sesi || getDefaultSesi_());
-  var sheetContainer = getContainerSheetPBD(targetSesi);
-  var dataContainer = sheetContainer.getDataRange().getValues();
-  var containerIdRowMap = {};
-  for (var j = 1; j < dataContainer.length; j++) {
-    var cId = String(dataContainer[j][0] || '').trim();
+  const targetSesi = resolveValidSesi_(sesi || getDefaultSesi_());
+  const sheetContainer = getContainerSheetPBD(targetSesi);
+  const dataContainer = sheetContainer.getDataRange().getValues();
+  const containerIdRowMap = {};
+  for (let j = 1; j < dataContainer.length; j++) {
+    const cId = String(dataContainer[j][0] || '').trim();
     if (cId) containerIdRowMap[cId] = j + 1;
   }
   return {
     sesi: targetSesi,
-    sheetContainer: sheetContainer,
-    dataContainer: dataContainer,
-    containerIdRowMap: containerIdRowMap,
+    sheetContainer,
+    dataContainer,
+    containerIdRowMap,
     deferFlush: true,
   };
 }
 
 function createSharedKehadiranSyncContext_(sesi) {
-  var targetSesi = resolveValidSesi_(sesi || getDefaultSesi_());
-  var sheetContainer = getContainerSheetKehadiran(targetSesi);
-  var dataContainer = sheetContainer.getDataRange().getValues();
-  var containerIdRowMap = {};
-  for (var j = 1; j < dataContainer.length; j++) {
-    var cId = String(dataContainer[j][0] || '').trim();
+  const targetSesi = resolveValidSesi_(sesi || getDefaultSesi_());
+  const sheetContainer = getContainerSheetKehadiran(targetSesi);
+  const dataContainer = sheetContainer.getDataRange().getValues();
+  const containerIdRowMap = {};
+  for (let j = 1; j < dataContainer.length; j++) {
+    const cId = String(dataContainer[j][0] || '').trim();
     if (cId) containerIdRowMap[cId] = j + 1;
   }
   return {
     sesi: targetSesi,
-    sheetContainer: sheetContainer,
-    dataContainer: dataContainer,
-    containerIdRowMap: containerIdRowMap,
+    sheetContainer,
+    dataContainer,
+    containerIdRowMap,
     deferFlush: true,
   };
 }
@@ -356,9 +375,9 @@ function createSharedKehadiranSyncContext_(sesi) {
  */
 function syncTeacherRphAsOwner_(params) {
   try {
-    var teacherEmail = String((params && params.teacherEmail) || '').trim();
-    var targetSesi = resolveValidSesi_((params && params.sesi) || getDefaultSesi_());
-    var sharedCtx = params && params.sharedCtx;
+    const teacherEmail = String(params?.teacherEmail || '').trim();
+    const targetSesi = resolveValidSesi_(params?.sesi || getDefaultSesi_());
+    const sharedCtx = params?.sharedCtx;
 
     if (!teacherEmail) {
       return {
@@ -367,21 +386,21 @@ function syncTeacherRphAsOwner_(params) {
       };
     }
 
-    var teacherEmailLower = teacherEmail.toLowerCase();
-    var sheetPrivate = getTeacherSheetRPH(teacherEmail, targetSesi);
+    const teacherEmailLower = teacherEmail.toLowerCase();
+    const sheetPrivate = getTeacherSheetRPH(teacherEmail, targetSesi);
     if (!sheetPrivate) {
       return {
         success: false,
-        error: 'Sheet RPH guru tidak dijumpai bagi sesi ' + targetSesi + ': ' + teacherEmail,
+        error: `Sheet RPH guru tidak dijumpai bagi sesi ${targetSesi}: ${teacherEmail}`,
       };
     }
 
-    var dataPrivate = sheetPrivate.getDataRange().getValues();
+    const dataPrivate = sheetPrivate.getDataRange().getValues();
     if (dataPrivate.length <= 1) {
       return {
         success: true,
         sesi: targetSesi,
-        message: 'Tiada RPH untuk disinkronisasi bagi ' + teacherEmail + ' (' + targetSesi + ')',
+        message: `Tiada RPH untuk disinkronisasi bagi ${teacherEmail} (${targetSesi})`,
         syncedWeeks: 0,
         syncedRows: 0,
         updatedCount: 0,
@@ -389,62 +408,62 @@ function syncTeacherRphAsOwner_(params) {
       };
     }
 
-    var useShared = !!(sharedCtx && sharedCtx.sheetContainer && sharedCtx.dataContainer && sharedCtx.containerIdMap);
-    var sheetContainer = useShared ? sharedCtx.sheetContainer : getContainerSheetRPH(targetSesi);
-    var dataContainer = useShared ? sharedCtx.dataContainer : sheetContainer.getDataRange().getValues();
-    var containerIdMap;
+    const useShared = Boolean(sharedCtx?.sheetContainer && sharedCtx.dataContainer && sharedCtx.containerIdMap);
+    const sheetContainer = useShared ? sharedCtx.sheetContainer : getContainerSheetRPH(targetSesi);
+    const dataContainer = useShared ? sharedCtx.dataContainer : sheetContainer.getDataRange().getValues();
+    let containerIdMap;
     if (useShared) {
       containerIdMap = sharedCtx.containerIdMap;
     } else {
       containerIdMap = {};
-      for (var j = 1; j < dataContainer.length; j++) {
-        var cId = String(dataContainer[j][0] || '').trim();
+      for (let j = 1; j < dataContainer.length; j++) {
+        const cId = String(dataContainer[j][0] || '').trim();
         if (cId) containerIdMap[cId] = j + 1;
       }
     }
 
-    var numCols = useShared && sharedCtx.numCols
+    const numCols = useShared && sharedCtx.numCols
       ? sharedCtx.numCols
-      : Math.max((dataContainer[0] && dataContainer[0].length) || 16, 16);
-    var now = new Date();
+      : Math.max(dataContainer[0]?.length || 16, 16);
+    const now = new Date();
 
-    var containerUpdates = [];
-    var containerAppends = [];
-    var privateUpdates = [];
-    var dateBuckets = {};
-    var totalRows = 0;
+    const containerUpdates = [];
+    const containerAppends = [];
+    const privateUpdates = [];
+    const dateBuckets = {};
+    let totalRows = 0;
 
     // Lajur RPH: [id (0), id_jadual (1), emel_guru (2), tarikh (3), ..., tarikh_hantar (11), tarikh_pengesahan (12), emel_pengesah (13), pbd (14), kehadiran (15)]
-    for (var i = 1; i < dataPrivate.length; i++) {
-      var row = dataPrivate[i];
-      var pId = String(row[0] || '').trim();
-      var rowEmail = String(row[2] || '').trim().toLowerCase();
-      var rphDate = row[3];
+    for (let i = 1; i < dataPrivate.length; i++) {
+      const row = dataPrivate[i];
+      const pId = String(row[0] || '').trim();
+      const rowEmail = String(row[2] || '').trim().toLowerCase();
+      const rphDate = row[3];
 
       if (!pId || (rowEmail && rowEmail !== teacherEmailLower) || !rphDate) {
         continue;
       }
 
       totalRows++;
-      var dateBucket = rphDate instanceof Date ? formatDateYMD(rphDate) : String(rphDate).trim();
+      const dateBucket = rphDate instanceof Date ? formatDateYMD(rphDate) : String(rphDate).trim();
       if (dateBucket) dateBuckets[dateBucket] = true;
 
-      var newContainerRow = [];
-      for (var col = 0; col < numCols; col++) {
+      const newContainerRow = [];
+      for (let col = 0; col < numCols; col++) {
         newContainerRow.push(row[col] !== undefined && row[col] !== null ? row[col] : '');
       }
       if (!rowEmail) {
         newContainerRow[2] = teacherEmailLower;
       }
 
-      var sentDateToUse = row[11] ? row[11] : now;
+      const sentDateToUse = row[11] ? row[11] : now;
       newContainerRow[11] = sentDateToUse;
 
-      var cRowIndex = containerIdMap[pId];
+      const cRowIndex = containerIdMap[pId];
       if (cRowIndex) {
-        var cRowOriginal = dataContainer[cRowIndex - 1] || [];
-        var verifiedDate = cRowOriginal[12] !== undefined && cRowOriginal[12] !== null ? cRowOriginal[12] : '';
-        var verifiedBy = cRowOriginal[13] !== undefined && cRowOriginal[13] !== null ? cRowOriginal[13] : '';
+        const cRowOriginal = dataContainer[cRowIndex - 1] || [];
+        const verifiedDate = cRowOriginal[12] !== undefined && cRowOriginal[12] !== null ? cRowOriginal[12] : '';
+        const verifiedBy = cRowOriginal[13] !== undefined && cRowOriginal[13] !== null ? cRowOriginal[13] : '';
 
         newContainerRow[12] = verifiedDate;
         newContainerRow[13] = verifiedBy;
@@ -457,8 +476,8 @@ function syncTeacherRphAsOwner_(params) {
           dataContainer[cRowIndex - 1] = newContainerRow;
         }
 
-        var privMetaTarget = [sentDateToUse, verifiedDate, verifiedBy];
-        var privMetaCurrent = [row[11], row[12], row[13]];
+        const privMetaTarget = [sentDateToUse, verifiedDate, verifiedBy];
+        const privMetaCurrent = [row[11], row[12], row[13]];
         if (!areSyncRowsEqual_(privMetaCurrent, privMetaTarget, 3)) {
           privateUpdates.push({
             rowIndex: i + 1,
@@ -483,7 +502,7 @@ function syncTeacherRphAsOwner_(params) {
       return {
         success: true,
         sesi: targetSesi,
-        message: 'Tiada RPH untuk disinkronisasi bagi ' + teacherEmail + ' (' + targetSesi + ')',
+        message: `Tiada RPH untuk disinkronisasi bagi ${teacherEmail} (${targetSesi})`,
         syncedWeeks: 0,
         syncedRows: 0,
         updatedCount: 0,
@@ -491,14 +510,18 @@ function syncTeacherRphAsOwner_(params) {
       };
     }
 
+    if (containerUpdates.length > 0 || containerAppends.length > 0) {
+      ensureSheetMinColumns_(sheetContainer, numCols);
+    }
+
     if (containerUpdates.length > 0) {
       writeContiguousSheetRows_(sheetContainer, containerUpdates, numCols, 1);
     }
 
     if (containerAppends.length > 0) {
-      var startRow = Math.max(sheetContainer.getLastRow() + 1, dataContainer.length + 1, 2);
-      var neededLastRow = startRow + containerAppends.length - 1;
-      var maxRows = sheetContainer.getMaxRows();
+      const startRow = Math.max(sheetContainer.getLastRow() + 1, dataContainer.length + 1, 2);
+      const neededLastRow = startRow + containerAppends.length - 1;
+      const maxRows = sheetContainer.getMaxRows();
       if (neededLastRow > maxRows) {
         sheetContainer.insertRowsAfter(maxRows, neededLastRow - maxRows);
       }
@@ -507,10 +530,10 @@ function syncTeacherRphAsOwner_(params) {
       while (dataContainer.length < startRow - 1) {
         dataContainer.push([]);
       }
-      for (var appIdx = 0; appIdx < containerAppends.length; appIdx++) {
-        var appRow = containerAppends[appIdx];
-        var appId = String(appRow[0] || '').trim();
-        var assignedRow = startRow + appIdx;
+      for (let appIdx = 0; appIdx < containerAppends.length; appIdx++) {
+        const appRow = containerAppends[appIdx];
+        const appId = String(appRow[0] || '').trim();
+        const assignedRow = startRow + appIdx;
         dataContainer[assignedRow - 1] = appRow;
         if (appId) {
           containerIdMap[appId] = assignedRow;
@@ -519,27 +542,28 @@ function syncTeacherRphAsOwner_(params) {
     }
 
     if (privateUpdates.length > 0) {
+      ensureSheetMinColumns_(sheetPrivate, 14);
       writeContiguousSheetRows_(sheetPrivate, privateUpdates, 3, 12);
     }
 
-    if (!(sharedCtx && sharedCtx.deferFlush) && (containerUpdates.length > 0 || containerAppends.length > 0 || privateUpdates.length > 0)) {
+    if (!sharedCtx?.deferFlush && (containerUpdates.length > 0 || containerAppends.length > 0 || privateUpdates.length > 0)) {
       SpreadsheetApp.flush();
     }
 
     return {
       success: true,
       sesi: targetSesi,
-      message: 'Berjaya segerak ' + totalRows + ' rekod RPH untuk ' + teacherEmail + ' (' + targetSesi + ')',
+      message: `Berjaya segerak ${totalRows} rekod RPH untuk ${teacherEmail} (${targetSesi})`,
       syncedWeeks: Object.keys(dateBuckets).length,
       syncedRows: totalRows,
       updatedCount: containerUpdates.length,
       appendedCount: containerAppends.length,
     };
   } catch (e) {
-    Logger.log('Error in syncTeacherRphAsOwner_: ' + e.message);
+    Logger.log(`Error in syncTeacherRphAsOwner_: ${e.message}`);
     return {
       success: false,
-      error: 'Ralat segerak RPH: ' + e.message,
+      error: `Ralat segerak RPH: ${e.message}`,
     };
   }
 }
@@ -549,9 +573,9 @@ function syncTeacherRphAsOwner_(params) {
  */
 function syncTeacherPbdAsOwner_(params) {
   try {
-    var teacherEmail = String((params && params.teacherEmail) || '').trim();
-    var targetSesi = resolveValidSesi_((params && params.sesi) || getDefaultSesi_());
-    var sharedCtx = params && params.sharedCtx;
+    const teacherEmail = String(params?.teacherEmail || '').trim();
+    const targetSesi = resolveValidSesi_(params?.sesi || getDefaultSesi_());
+    const sharedCtx = params?.sharedCtx;
 
     if (!teacherEmail) {
       return {
@@ -560,13 +584,13 @@ function syncTeacherPbdAsOwner_(params) {
       };
     }
 
-    var teacherSheet = typeof getTeacherSheetPBD === 'function' ? getTeacherSheetPBD(teacherEmail, targetSesi) : null;
+    const teacherSheet = typeof getTeacherSheetPBD === 'function' ? getTeacherSheetPBD(teacherEmail, targetSesi) : null;
     if (!teacherSheet) {
       return {
         success: true,
         sesi: targetSesi,
         syncedCount: 0,
-        message: 'Tiada tab PBD atau Sheet peribadi bagi ' + teacherEmail + ' (' + targetSesi + ').',
+        message: `Tiada tab PBD atau Sheet peribadi bagi ${teacherEmail} (${targetSesi}).`,
       };
     }
 
@@ -575,7 +599,7 @@ function syncTeacherPbdAsOwner_(params) {
         success: true,
         sesi: targetSesi,
         syncedCount: 0,
-        message: 'Tiada rekod PBD untuk disinkronisasi bagi ' + teacherEmail + ' (' + targetSesi + ').',
+        message: `Tiada rekod PBD untuk disinkronisasi bagi ${teacherEmail} (${targetSesi}).`,
       };
     }
 
@@ -586,18 +610,18 @@ function syncTeacherPbdAsOwner_(params) {
       };
     }
 
-    var syncedCount = syncPbdToContainerAsOwner_(teacherEmail, null, targetSesi, sharedCtx, teacherSheet);
+    const syncedCount = syncPbdToContainerAsOwner_(teacherEmail, null, targetSesi, sharedCtx, teacherSheet);
     return {
       success: true,
       sesi: targetSesi,
-      syncedCount: syncedCount,
-      message: 'Berjaya segerak ' + syncedCount + ' rekod PBD untuk ' + teacherEmail + ' (' + targetSesi + ').',
+      syncedCount,
+      message: `Berjaya segerak ${syncedCount} rekod PBD untuk ${teacherEmail} (${targetSesi}).`,
     };
   } catch (e) {
-    Logger.log('Error in syncTeacherPbdAsOwner_: ' + e.message);
+    Logger.log(`Error in syncTeacherPbdAsOwner_: ${e.message}`);
     return {
       success: false,
-      error: 'Ralat segerak PBD: ' + e.message,
+      error: `Ralat segerak PBD: ${e.message}`,
     };
   }
 }
@@ -607,9 +631,9 @@ function syncTeacherPbdAsOwner_(params) {
  */
 function syncTeacherKehadiranAsOwner_(params) {
   try {
-    var teacherEmail = String((params && params.teacherEmail) || '').trim();
-    var targetSesi = resolveValidSesi_((params && params.sesi) || getDefaultSesi_());
-    var sharedCtx = params && params.sharedCtx;
+    const teacherEmail = String(params?.teacherEmail || '').trim();
+    const targetSesi = resolveValidSesi_(params?.sesi || getDefaultSesi_());
+    const sharedCtx = params?.sharedCtx;
 
     if (!teacherEmail) {
       return {
@@ -618,13 +642,13 @@ function syncTeacherKehadiranAsOwner_(params) {
       };
     }
 
-    var teacherSheet = typeof getTeacherSheetKehadiran === 'function' ? getTeacherSheetKehadiran(teacherEmail, targetSesi) : null;
+    const teacherSheet = typeof getTeacherSheetKehadiran === 'function' ? getTeacherSheetKehadiran(teacherEmail, targetSesi) : null;
     if (!teacherSheet) {
       return {
         success: true,
         sesi: targetSesi,
         syncedCount: 0,
-        message: 'Tiada tab KehadiranMurid atau Sheet peribadi bagi ' + teacherEmail + ' (' + targetSesi + ').',
+        message: `Tiada tab KehadiranMurid atau Sheet peribadi bagi ${teacherEmail} (${targetSesi}).`,
       };
     }
 
@@ -633,7 +657,7 @@ function syncTeacherKehadiranAsOwner_(params) {
         success: true,
         sesi: targetSesi,
         syncedCount: 0,
-        message: 'Tiada rekod kehadiran untuk disinkronisasi bagi ' + teacherEmail + ' (' + targetSesi + ').',
+        message: `Tiada rekod kehadiran untuk disinkronisasi bagi ${teacherEmail} (${targetSesi}).`,
       };
     }
 
@@ -644,18 +668,18 @@ function syncTeacherKehadiranAsOwner_(params) {
       };
     }
 
-    var syncedCount = syncKehadiranToContainerAsOwner_(teacherEmail, null, targetSesi, sharedCtx, teacherSheet);
+    const syncedCount = syncKehadiranToContainerAsOwner_(teacherEmail, null, targetSesi, sharedCtx, teacherSheet);
     return {
       success: true,
       sesi: targetSesi,
-      syncedCount: syncedCount,
-      message: 'Berjaya segerak ' + syncedCount + ' rekod kehadiran untuk ' + teacherEmail + ' (' + targetSesi + ').',
+      syncedCount,
+      message: `Berjaya segerak ${syncedCount} rekod kehadiran untuk ${teacherEmail} (${targetSesi}).`,
     };
   } catch (e) {
-    Logger.log('Error in syncTeacherKehadiranAsOwner_: ' + e.message);
+    Logger.log(`Error in syncTeacherKehadiranAsOwner_: ${e.message}`);
     return {
       success: false,
-      error: 'Ralat segerak KehadiranMurid: ' + e.message,
+      error: `Ralat segerak KehadiranMurid: ${e.message}`,
     };
   }
 }
@@ -665,16 +689,14 @@ function syncTeacherKehadiranAsOwner_(params) {
 // ==========================================
 
 function resolveBatchSyncTeacherEmails_(targetSesi) {
-  var gsMap = typeof getSessionGsGuruMap_ === 'function' ? (getSessionGsGuruMap_(targetSesi) || {}) : {};
-  var emails = Object.keys(gsMap).filter(function (em) {
-    return !!(gsMap[em] && (gsMap[em].s || gsMap[em].id_gsheet_rph));
-  });
+  const gsMap = typeof getSessionGsGuruMap_ === 'function' ? (getSessionGsGuruMap_(targetSesi) || {}) : {};
+  const emails = Object.keys(gsMap).filter((em) => Boolean(gsMap[em] && (gsMap[em].s || gsMap[em].id_gsheet_rph)));
 
   if (emails.length === 0) {
-    var senaraiGuruSheet = getSystemSpreadsheet_().getSheetByName('SenaraiGuru');
+    const senaraiGuruSheet = getSystemSpreadsheet_().getSheetByName('SenaraiGuru');
     if (senaraiGuruSheet) {
-      senaraiGuruSheet.getDataRange().getValues().slice(1).forEach(function (row) {
-        var em = String(row[0] || '').trim().toLowerCase();
+      senaraiGuruSheet.getDataRange().getValues().slice(1).forEach((row) => {
+        const em = String(row[0] || '').trim().toLowerCase();
         if (em && String(row[11] || '').trim().toLowerCase() === 'ya') emails.push(em);
       });
     }
@@ -689,74 +711,68 @@ function resolveBatchSyncTeacherEmails_(targetSesi) {
  */
 function adminManualSyncAllTeachersJadual(sesi, options) {
   try {
-    var targetSesi = resolveValidSesi_(sesi || getDefaultSesi_());
-    var opts = options && typeof options === 'object' ? options : {};
-    var emails = resolveBatchSyncTeacherEmails_(targetSesi);
+    const targetSesi = resolveValidSesi_(sesi || getDefaultSesi_());
+    const opts = options && typeof options === 'object' ? options : {};
+    const emails = resolveBatchSyncTeacherEmails_(targetSesi);
 
-    var startIndex = Math.max(0, Math.min(Number(opts.startIndex) || 0, emails.length));
-    var maxDurationMs = Math.min(Math.max(Number(opts.maxDurationMs) || 25000, 10000), 40000);
+    const startIndex = Math.max(0, Math.min(Number(opts.startIndex) || 0, emails.length));
+    const maxDurationMs = Math.min(Math.max(Number(opts.maxDurationMs) || 25000, 10000), 40000);
 
-    var successCount = 0;
-    var errorCount = 0;
-    var errors = [];
-    var partial = false;
-    var nextIndex = emails.length;
-    var remainingCount = 0;
-    var startMs = Date.now();
+    let successCount = 0;
+    let errorCount = 0;
+    const errors = [];
+    let partial = false;
+    let nextIndex = emails.length;
+    let remainingCount = 0;
+    const startMs = Date.now();
 
-    for (var i = startIndex; i < emails.length; i++) {
+    for (let i = startIndex; i < emails.length; i++) {
       if (i > startIndex && Date.now() - startMs >= maxDurationMs) {
         partial = true;
         nextIndex = i;
         remainingCount = emails.length - i;
         break;
       }
-      var email = emails[i];
+      const email = emails[i];
       try {
-        var r = syncTeacherJadualAsOwner_({ teacherEmail: email, sesi: targetSesi });
-        if (r && r.success) {
+        const r = syncTeacherJadualAsOwner_({ teacherEmail: email, sesi: targetSesi });
+        if (r?.success) {
           successCount++;
         } else {
           errorCount++;
-          errors.push({ email: email, type: 'Jadual', error: (r && (r.error || r.message)) || 'Gagal' });
+          errors.push({ email, type: 'Jadual', error: r?.error || r?.message || 'Gagal' });
         }
       } catch (e) {
         errorCount++;
-        errors.push({ email: email, type: 'Jadual', error: e.message });
+        errors.push({ email, type: 'Jadual', error: e.message });
       }
     }
 
-    var processedCount = nextIndex - startIndex;
+    const processedCount = nextIndex - startIndex;
     if (!partial && typeof invalidatePantauSessionCaches_ === 'function') {
       try {
         invalidatePantauSessionCaches_(targetSesi);
-      } catch (invErr) { }
+      } catch (invErr) { /* noop */ }
     }
 
     return {
       success: true,
       sesi: targetSesi,
       totalTeachers: emails.length,
-      startIndex: startIndex,
-      nextIndex: nextIndex,
-      processedCount: processedCount,
-      partial: partial,
-      remainingCount: remainingCount,
-      message:
-        'Manual segerak Jadual (' +
-        targetSesi +
-        ') ' +
-        (partial ? 'berhenti mengikut had masa chunk (' + remainingCount + ' guru berbaki). ' : 'selesai. ') +
-        'Berjaya: ' +
-        successCount +
-        ', Gagal: ' +
-        errorCount,
-      successCount: successCount,
-      errorCount: errorCount,
-      errors: errors,
+      startIndex,
+      nextIndex,
+      processedCount,
+      partial,
+      remainingCount,
+      message: `Manual segerak Jadual (${targetSesi}) ${
+        partial ? `berhenti mengikut had masa chunk (${remainingCount} guru berbaki). ` : 'selesai. '
+      }Berjaya: ${successCount}, Gagal: ${errorCount}`,
+      successCount,
+      errorCount,
+      errors,
     };
   } catch (e) {
-    Logger.log('Error in adminManualSyncAllTeachersJadual: ' + e.message);
+    Logger.log(`Error in adminManualSyncAllTeachersJadual: ${e.message}`);
     return {
       success: false,
       error: e.message,
@@ -769,37 +785,37 @@ function adminManualSyncAllTeachersJadual(sesi, options) {
  */
 function adminManualSyncAllTeachersRph(sesi, options) {
   try {
-    var targetSesi = resolveValidSesi_(sesi || getDefaultSesi_());
-    var opts = options && typeof options === 'object' ? options : {};
-    var includePbd = opts.includePbd !== false;
-    var includeKehadiran = opts.includeKehadiran !== false;
-    var emails = resolveBatchSyncTeacherEmails_(targetSesi);
+    const targetSesi = resolveValidSesi_(sesi || getDefaultSesi_());
+    const opts = options && typeof options === 'object' ? options : {};
+    const includePbd = opts.includePbd !== false;
+    const includeKehadiran = opts.includeKehadiran !== false;
+    const emails = resolveBatchSyncTeacherEmails_(targetSesi);
 
-    var startIndex = Math.max(0, Math.min(Number(opts.startIndex) || 0, emails.length));
-    var maxDurationMs = Math.min(Math.max(Number(opts.maxDurationMs) || 25000, 10000), 40000);
+    const startIndex = Math.max(0, Math.min(Number(opts.startIndex) || 0, emails.length));
+    const maxDurationMs = Math.min(Math.max(Number(opts.maxDurationMs) || 25000, 10000), 40000);
 
-    var sharedRphCtx = createSharedRphSyncContext_(targetSesi);
-    var sharedPbdCtx = includePbd ? createSharedPbdSyncContext_(targetSesi) : null;
-    var sharedKehadiranCtx = includeKehadiran ? createSharedKehadiranSyncContext_(targetSesi) : null;
+    const sharedRphCtx = createSharedRphSyncContext_(targetSesi);
+    const sharedPbdCtx = includePbd ? createSharedPbdSyncContext_(targetSesi) : null;
+    const sharedKehadiranCtx = includeKehadiran ? createSharedKehadiranSyncContext_(targetSesi) : null;
 
-    var successCount = 0;
-    var errorCount = 0;
-    var rphSuccessCount = 0;
-    var rphErrorCount = 0;
-    var totalRphSyncedRows = 0;
-    var pbdSuccessCount = 0;
-    var pbdErrorCount = 0;
-    var totalPbdSyncedRows = 0;
-    var kehadiranSuccessCount = 0;
-    var kehadiranErrorCount = 0;
-    var totalKehadiranSyncedRows = 0;
-    var errors = [];
-    var partial = false;
-    var nextIndex = emails.length;
-    var remainingCount = 0;
-    var startMs = Date.now();
+    let successCount = 0;
+    let errorCount = 0;
+    let rphSuccessCount = 0;
+    let rphErrorCount = 0;
+    let totalRphSyncedRows = 0;
+    let pbdSuccessCount = 0;
+    let pbdErrorCount = 0;
+    let totalPbdSyncedRows = 0;
+    let kehadiranSuccessCount = 0;
+    let kehadiranErrorCount = 0;
+    let totalKehadiranSyncedRows = 0;
+    const errors = [];
+    let partial = false;
+    let nextIndex = emails.length;
+    let remainingCount = 0;
+    const startMs = Date.now();
 
-    for (var i = startIndex; i < emails.length; i++) {
+    for (let i = startIndex; i < emails.length; i++) {
       if (i > startIndex && Date.now() - startMs >= maxDurationMs) {
         partial = true;
         nextIndex = i;
@@ -807,57 +823,57 @@ function adminManualSyncAllTeachersRph(sesi, options) {
         break;
       }
 
-      var email = emails[i];
-      var rphOk = false;
-      var pbdOk = !includePbd;
-      var kehadiranOk = !includeKehadiran;
+      const email = emails[i];
+      let rphOk = false;
+      let pbdOk = !includePbd;
+      let kehadiranOk = !includeKehadiran;
 
       try {
-        var r = syncTeacherRphAsOwner_({ teacherEmail: email, sesi: targetSesi, sharedCtx: sharedRphCtx });
-        if (r && r.success) {
+        const r = syncTeacherRphAsOwner_({ teacherEmail: email, sesi: targetSesi, sharedCtx: sharedRphCtx });
+        if (r?.success) {
           rphOk = true;
           rphSuccessCount++;
           totalRphSyncedRows += Number(r.syncedRows || 0);
         } else {
           rphErrorCount++;
-          errors.push({ email: email, type: 'RPH', error: (r && (r.error || r.message)) || 'Gagal' });
+          errors.push({ email, type: 'RPH', error: r?.error || r?.message || 'Gagal' });
         }
       } catch (eRph) {
         rphErrorCount++;
-        errors.push({ email: email, type: 'RPH', error: eRph.message });
+        errors.push({ email, type: 'RPH', error: eRph.message });
       }
 
       if (includePbd) {
         try {
-          var p = syncTeacherPbdAsOwner_({ teacherEmail: email, sesi: targetSesi, sharedCtx: sharedPbdCtx });
-          if (p && p.success) {
+          const p = syncTeacherPbdAsOwner_({ teacherEmail: email, sesi: targetSesi, sharedCtx: sharedPbdCtx });
+          if (p?.success) {
             pbdOk = true;
             pbdSuccessCount++;
             totalPbdSyncedRows += Number(p.syncedCount || 0);
           } else {
             pbdErrorCount++;
-            errors.push({ email: email, type: 'PBD', error: (p && (p.error || p.message)) || 'Gagal' });
+            errors.push({ email, type: 'PBD', error: p?.error || p?.message || 'Gagal' });
           }
         } catch (ePbd) {
           pbdErrorCount++;
-          errors.push({ email: email, type: 'PBD', error: ePbd.message });
+          errors.push({ email, type: 'PBD', error: ePbd.message });
         }
       }
 
       if (includeKehadiran) {
         try {
-          var k = syncTeacherKehadiranAsOwner_({ teacherEmail: email, sesi: targetSesi, sharedCtx: sharedKehadiranCtx });
-          if (k && k.success) {
+          const k = syncTeacherKehadiranAsOwner_({ teacherEmail: email, sesi: targetSesi, sharedCtx: sharedKehadiranCtx });
+          if (k?.success) {
             kehadiranOk = true;
             kehadiranSuccessCount++;
             totalKehadiranSyncedRows += Number(k.syncedCount || 0);
           } else {
             kehadiranErrorCount++;
-            errors.push({ email: email, type: 'KEHADIRAN', error: (k && (k.error || k.message)) || 'Gagal' });
+            errors.push({ email, type: 'KEHADIRAN', error: k?.error || k?.message || 'Gagal' });
           }
-        } catch (eKeh) {
+        } catch (eKehad) {
           kehadiranErrorCount++;
-          errors.push({ email: email, type: 'KEHADIRAN', error: eKeh.message });
+          errors.push({ email, type: 'KEHADIRAN', error: eKehad.message });
         }
       }
 
@@ -868,7 +884,7 @@ function adminManualSyncAllTeachersRph(sesi, options) {
       }
     }
 
-    var processedCount = nextIndex - startIndex;
+    const processedCount = nextIndex - startIndex;
     if (processedCount > 0) {
       SpreadsheetApp.flush();
     }
@@ -876,50 +892,44 @@ function adminManualSyncAllTeachersRph(sesi, options) {
     if (!partial && typeof invalidatePantauSessionCaches_ === 'function') {
       try {
         invalidatePantauSessionCaches_(targetSesi);
-      } catch (invErr) { }
+      } catch (invErr) { /* noop */ }
     }
 
     return {
       success: true,
       sesi: targetSesi,
-      includePbd: includePbd,
-      includeKehadiran: includeKehadiran,
+      includePbd,
+      includeKehadiran,
       totalTeachers: emails.length,
-      startIndex: startIndex,
-      nextIndex: nextIndex,
-      processedCount: processedCount,
-      partial: partial,
-      remainingCount: remainingCount,
-      message:
-        'Manual segerak ' +
-        (includePbd || includeKehadiran ? 'RPH, PBD & Kehadiran' : 'RPH') +
-        ' (' +
-        targetSesi +
-        ') ' +
-        (partial ? 'berhenti mengikut had masa chunk (' + remainingCount + ' guru berbaki). ' : 'selesai. ') +
-        'RPH: ' +
-        rphSuccessCount +
-        '/' +
-        processedCount +
-        (includePbd ? ', PBD: ' + pbdSuccessCount + '/' + processedCount : '') +
-        (includeKehadiran ? ', Kehadiran: ' + kehadiranSuccessCount + '/' + processedCount : '') +
-        ', Ralat: ' +
-        errorCount,
-      successCount: successCount,
-      errorCount: errorCount,
-      rphSuccessCount: rphSuccessCount,
-      rphErrorCount: rphErrorCount,
-      totalRphSyncedRows: totalRphSyncedRows,
-      pbdSuccessCount: pbdSuccessCount,
-      pbdErrorCount: pbdErrorCount,
-      totalPbdSyncedRows: totalPbdSyncedRows,
-      kehadiranSuccessCount: kehadiranSuccessCount,
-      kehadiranErrorCount: kehadiranErrorCount,
-      totalKehadiranSyncedRows: totalKehadiranSyncedRows,
-      errors: errors,
+      startIndex,
+      nextIndex,
+      processedCount,
+      partial,
+      remainingCount,
+      message: `Manual segerak ${
+        includePbd || includeKehadiran ? 'RPH, PBD & Kehadiran' : 'RPH'
+      } (${targetSesi}) ${
+        partial ? `berhenti mengikut had masa chunk (${remainingCount} guru berbaki). ` : 'selesai. '
+      }RPH: ${rphSuccessCount}/${processedCount}${
+        includePbd ? `, PBD: ${pbdSuccessCount}/${processedCount}` : ''
+      }${
+        includeKehadiran ? `, Kehadiran: ${kehadiranSuccessCount}/${processedCount}` : ''
+      }, Ralat: ${errorCount}`,
+      successCount,
+      errorCount,
+      rphSuccessCount,
+      rphErrorCount,
+      totalRphSyncedRows,
+      pbdSuccessCount,
+      pbdErrorCount,
+      totalPbdSyncedRows,
+      kehadiranSuccessCount,
+      kehadiranErrorCount,
+      totalKehadiranSyncedRows,
+      errors,
     };
   } catch (e) {
-    Logger.log('Error in adminManualSyncAllTeachersRph: ' + e.message);
+    Logger.log(`Error in adminManualSyncAllTeachersRph: ${e.message}`);
     return {
       success: false,
       error: e.message,

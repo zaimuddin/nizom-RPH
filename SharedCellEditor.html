@@ -8,12 +8,12 @@
      - Helper Multilingual Perkara Dropdown (BM, BI, BA, Jawi)
      ============================================================ -->
 <script>
-  (function (global) {
+  ((global) => {
     'use strict';
 
     // 1. Injeksi CSS secara programatik (seragam dengan SharedModuleMenu & SharedSwal)
     if (typeof document !== 'undefined' && !document.getElementById('shared-cell-editor-style')) {
-      var styleEl = document.createElement('style');
+      const styleEl = document.createElement('style');
       styleEl.id = 'shared-cell-editor-style';
       styleEl.textContent = `
 /* ── Cropper JS Crop Stage & Dialog ── */
@@ -746,35 +746,35 @@
       return global.htm || (typeof window !== 'undefined' ? window.htm : null);
     }
     function getHtml() {
-      var R = getReact();
-      var H = getHtm();
+      const R = getReact();
+      const H = getHtm();
       return (R && H && typeof H.bind === 'function') ? H.bind(R.createElement) : null;
     }
 
     function html(...args) {
-      var fn = getHtml();
+      const fn = getHtml();
       if (!fn) {
         throw new Error('[SharedCellEditor] React atau HTM belum tersedia semasa merender.');
       }
       return fn(...args);
     }
 
-    var useState = function (...args) { return getReact().useState(...args); };
-    var useEffect = function (...args) { return getReact().useEffect(...args); };
-    var useRef = function (...args) { return getReact().useRef(...args); };
-    var useMemo = function (...args) { return getReact().useMemo(...args); };
-    var useCallback = function (...args) { return getReact().useCallback(...args); };
-    var useLayoutEffect = function (...args) {
-      var R = getReact();
+    const useState = (...args) => getReact().useState(...args);
+    const useEffect = (...args) => getReact().useEffect(...args);
+    const useRef = (...args) => getReact().useRef(...args);
+    const useMemo = (...args) => getReact().useMemo(...args);
+    const useCallback = (...args) => getReact().useCallback(...args);
+    const useLayoutEffect = (...args) => {
+      const R = getReact();
       return (R.useLayoutEffect || R.useEffect)(...args);
     };
 
-    var createPortal = function (...args) {
-      var ReactDOM = global.ReactDOM || (typeof window !== 'undefined' ? window.ReactDOM : null);
+    const createPortal = (...args) => {
+      const ReactDOM = global.ReactDOM || (typeof window !== 'undefined' ? window.ReactDOM : null);
       if (ReactDOM && typeof ReactDOM.createPortal === 'function') {
         return ReactDOM.createPortal(...args);
       }
-      var R = getReact();
+      const R = getReact();
       if (R && typeof R.createPortal === 'function') {
         return R.createPortal(...args);
       }
@@ -1135,7 +1135,7 @@
       const isMenuRTL = menuDir === 'rtl';
       const menuTextAlignClass = isMenuRTL ? 'text-right' : 'text-left';
       const menuFontStyle = isMenuRTL ? { fontFamily: 'Calibri, "Noto Naskh Arabic", sans-serif' } : undefined;
-      const uniqueId = useRef(Math.random().toString(36).substr(2, 9));
+      const uniqueId = useRef(Math.random().toString(36).slice(2, 11));
 
       const handleOpenPanitia = (e) => {
         if (e) {
@@ -1153,7 +1153,12 @@
               icon: 'info',
               confirmButtonColor: '#0d9488',
               confirmButtonText: 'Faham',
-              zIndex: 110000,
+              didOpen: () => {
+                const popup = window.Swal.getPopup?.();
+                if (popup?.parentElement) {
+                  popup.parentElement.style.zIndex = '110000';
+                }
+              },
             });
           }
           return;
@@ -1383,7 +1388,7 @@
         if (!isOpen) return undefined;
         const handleClick = (e) => {
           if (containerRef.current && !containerRef.current.contains(e.target)) {
-            const portal = document.getElementById('multiselect-portal-' + uniqueId.current);
+            const portal = document.getElementById(`multiselect-portal-${uniqueId.current}`);
             if (!portal || !portal.contains(e.target)) {
               handleDismiss();
             }
@@ -1391,7 +1396,7 @@
         };
         document.addEventListener('mousedown', handleClick);
         return () => document.removeEventListener('mousedown', handleClick);
-      }, [isOpen, selectedTemp]);
+      }, [isOpen]);
 
       // Mengembalikan semua kumpulan ke keadaan terbuka apabila pilihan berubah (sama seperti RPH_Entri)
       useEffect(() => {
@@ -1898,12 +1903,13 @@
 
       // Auto-resize lancar mengikut scrollHeight tanpa scrollbar
       useLayoutEffect(() => {
-        requestAnimationFrame(() => {
+        const rafId = requestAnimationFrame(() => {
           if (textareaRef.current) {
             textareaRef.current.style.height = 'auto';
-            textareaRef.current.style.height = Math.max(38, textareaRef.current.scrollHeight) + 'px';
+            textareaRef.current.style.height = `${Math.max(38, textareaRef.current.scrollHeight)}px`;
           }
         });
+        return () => cancelAnimationFrame(rafId);
       }, [item.value, fontClass, fontSize]);
 
       const handleDragStart = (e) => {
@@ -2378,7 +2384,7 @@
             }`}
           >
             ${imageDataUrl
-              ? React.createElement('img', {
+              ? getReact().createElement('img', {
                   src: imageDataUrl,
                   alt: 'Imej RPH',
                   onClick: handleOpenEditor,
@@ -2508,6 +2514,7 @@
         }
       }, [isOpen, initialImageSource]);
 
+      // 1. Muatkan pustaka Cropper.js hanya sekali apabila modal dibuka (elak unmount <img>)
       useEffect(() => {
         if (!isOpen) {
           setImageSource(null);
@@ -2520,103 +2527,19 @@
             window.__nRphActiveCropper.destroy();
             window.__nRphActiveCropper = null;
           }
-          return;
+          return undefined;
+        }
+
+        if (window.Cropper) {
+          setIsLoadingLibrary(false);
+          return undefined;
         }
 
         let cancelled = false;
         setIsLoadingLibrary(true);
         loadCropperAssets()
-          .then((CropperLib) => {
-            if (cancelled) return;
-            setIsLoadingLibrary(false);
-            if (isLoadingSource || !imageSource || !imageCropRef.current) return;
-
-            const CropperCtor = (CropperLib && CropperLib.default) || CropperLib || window.Cropper;
-            if (typeof CropperCtor !== 'function') return;
-
-            if (window.__nRphActiveCropper && typeof window.__nRphActiveCropper.destroy === 'function') {
-              window.__nRphActiveCropper.destroy();
-              window.__nRphActiveCropper = null;
-            }
-
-            try {
-              window.__nRphActiveCropper = new CropperCtor(imageCropRef.current, {
-                viewMode: 1,
-                dragMode: 'move',
-                autoCropArea: 1,
-                responsive: true,
-                background: true,
-                zoomable: true,
-                zoomOnTouch: true,
-                zoomOnWheel: true,
-                template:
-                  '<cropper-canvas background scale-step="0.1"><cropper-image initial-center-size="contain" rotatable scalable translatable></cropper-image><cropper-shade hidden></cropper-shade><cropper-handle action="select" plain></cropper-handle><cropper-selection initial-coverage="0.85" movable resizable><cropper-grid role="grid" bordered covered></cropper-grid><cropper-crosshair centered></cropper-crosshair><cropper-handle action="move" theme-color="rgba(255, 255, 255, 0.35)"></cropper-handle><cropper-handle action="n-resize"></cropper-handle><cropper-handle action="e-resize"></cropper-handle><cropper-handle action="s-resize"></cropper-handle><cropper-handle action="w-resize"></cropper-handle><cropper-handle action="ne-resize"></cropper-handle><cropper-handle action="nw-resize"></cropper-handle><cropper-handle action="se-resize"></cropper-handle><cropper-handle action="sw-resize"></cropper-handle></cropper-selection></cropper-canvas>',
-                ready: () => {
-                  try {
-                    const stage = imageCropRef.current && imageCropRef.current.parentElement;
-                    if (!stage) return;
-
-                    const cropperCanvas = stage.querySelector('cropper-canvas');
-                    if (cropperCanvas) {
-                      cropperCanvas.style.width = '100%';
-                      cropperCanvas.style.height = '100%';
-                      cropperCanvas.style.maxWidth = 'none';
-                      cropperCanvas.style.maxHeight = 'none';
-                      cropperCanvas.style.display = 'block';
-                      cropperCanvas.scaleStep = 0.1;
-
-                      const cropperRoot = cropperCanvas.parentElement;
-                      if (cropperRoot) {
-                        cropperRoot.style.width = '100%';
-                        cropperRoot.style.height = '100%';
-                        cropperRoot.style.maxWidth = 'none';
-                        cropperRoot.style.maxHeight = 'none';
-                      }
-                    }
-
-                    const cropperImage = stage.querySelector('cropper-image');
-                    if (cropperImage) {
-                      cropperImage.style.maxWidth = 'none';
-                      cropperImage.style.maxHeight = 'none';
-                    }
-                    if (cropperImage && typeof cropperImage.$ready === 'function') {
-                      cropperImage.$ready((nativeImg) => {
-                        try {
-                          const stageRect = stage.getBoundingClientRect();
-                          const stageW = stageRect.width;
-                          const stageH = stageRect.height;
-                          const naturalW = nativeImg && nativeImg.naturalWidth ? nativeImg.naturalWidth : 0;
-                          const naturalH = nativeImg && nativeImg.naturalHeight ? nativeImg.naturalHeight : 0;
-
-                          if (stageW <= 0 || stageH <= 0 || naturalW <= 0 || naturalH <= 0) {
-                            if (typeof cropperImage.$center === 'function') {
-                              cropperImage.$center('contain');
-                            }
-                            return;
-                          }
-
-                          const fitScale = Math.min(stageW / naturalW, stageH / naturalH);
-                          const translateX = (stageW - naturalW * fitScale) / 2;
-                          const translateY = (stageH - naturalH * fitScale) / 2;
-
-                          if (typeof cropperImage.$setTransform === 'function') {
-                            cropperImage.$setTransform(fitScale, 0, 0, fitScale, translateX, translateY);
-                          } else if (typeof cropperImage.$center === 'function') {
-                            cropperImage.$center('contain');
-                          }
-                        } catch (fitErr) {
-                          console.warn('Cropper fit warning:', fitErr);
-                        }
-                      });
-                    }
-                  } catch (readyError) {
-                    console.warn('Cropper ready warning:', readyError);
-                  }
-                },
-              });
-            } catch (err) {
-              console.warn('Ralat inisialisasi Cropper.js:', err);
-            }
+          .then(() => {
+            if (!cancelled) setIsLoadingLibrary(false);
           })
           .catch((err) => {
             if (cancelled) return;
@@ -2626,12 +2549,110 @@
 
         return () => {
           cancelled = true;
+        };
+      }, [isOpen]);
+
+      // 2. Inisialisasi instance Cropper.js selepas <img> benar-benar terpasang dalam DOM
+      useEffect(() => {
+        if (!isOpen || isLoadingLibrary || isLoadingSource || !imageSource || !imageCropRef.current) {
+          return undefined;
+        }
+
+        const CropperLib = window.Cropper;
+        const CropperCtor = (CropperLib && CropperLib.default) || CropperLib;
+        if (typeof CropperCtor !== 'function') return undefined;
+
+        if (window.__nRphActiveCropper && typeof window.__nRphActiveCropper.destroy === 'function') {
+          window.__nRphActiveCropper.destroy();
+          window.__nRphActiveCropper = null;
+        }
+
+        try {
+          window.__nRphActiveCropper = new CropperCtor(imageCropRef.current, {
+            viewMode: 1,
+            dragMode: 'move',
+            autoCropArea: 1,
+            responsive: true,
+            background: true,
+            zoomable: true,
+            zoomOnTouch: true,
+            zoomOnWheel: true,
+            template:
+              '<cropper-canvas background scale-step="0.1"><cropper-image initial-center-size="contain" rotatable scalable translatable></cropper-image><cropper-shade hidden></cropper-shade><cropper-handle action="select" plain></cropper-handle><cropper-selection initial-coverage="0.85" movable resizable><cropper-grid role="grid" bordered covered></cropper-grid><cropper-crosshair centered></cropper-crosshair><cropper-handle action="move" theme-color="rgba(255, 255, 255, 0.35)"></cropper-handle><cropper-handle action="n-resize"></cropper-handle><cropper-handle action="e-resize"></cropper-handle><cropper-handle action="s-resize"></cropper-handle><cropper-handle action="w-resize"></cropper-handle><cropper-handle action="ne-resize"></cropper-handle><cropper-handle action="nw-resize"></cropper-handle><cropper-handle action="se-resize"></cropper-handle><cropper-handle action="sw-resize"></cropper-handle></cropper-selection></cropper-canvas>',
+            ready: () => {
+              try {
+                const stage = imageCropRef.current && imageCropRef.current.parentElement;
+                if (!stage) return;
+
+                const cropperCanvas = stage.querySelector('cropper-canvas');
+                if (cropperCanvas) {
+                  cropperCanvas.style.width = '100%';
+                  cropperCanvas.style.height = '100%';
+                  cropperCanvas.style.maxWidth = 'none';
+                  cropperCanvas.style.maxHeight = 'none';
+                  cropperCanvas.style.display = 'block';
+                  cropperCanvas.scaleStep = 0.1;
+
+                  const cropperRoot = cropperCanvas.parentElement;
+                  if (cropperRoot) {
+                    cropperRoot.style.width = '100%';
+                    cropperRoot.style.height = '100%';
+                    cropperRoot.style.maxWidth = 'none';
+                    cropperRoot.style.maxHeight = 'none';
+                  }
+                }
+
+                const cropperImage = stage.querySelector('cropper-image');
+                if (cropperImage) {
+                  cropperImage.style.maxWidth = 'none';
+                  cropperImage.style.maxHeight = 'none';
+                }
+                if (cropperImage && typeof cropperImage.$ready === 'function') {
+                  cropperImage.$ready((nativeImg) => {
+                    try {
+                      const stageRect = stage.getBoundingClientRect();
+                      const stageW = stageRect.width;
+                      const stageH = stageRect.height;
+                      const naturalW = nativeImg?.naturalWidth || 0;
+                      const naturalH = nativeImg?.naturalHeight || 0;
+
+                      if (stageW <= 0 || stageH <= 0 || naturalW <= 0 || naturalH <= 0) {
+                        if (typeof cropperImage.$center === 'function') {
+                          cropperImage.$center('contain');
+                        }
+                        return;
+                      }
+
+                      const fitScale = Math.min(stageW / naturalW, stageH / naturalH);
+                      const translateX = (stageW - naturalW * fitScale) / 2;
+                      const translateY = (stageH - naturalH * fitScale) / 2;
+
+                      if (typeof cropperImage.$setTransform === 'function') {
+                        cropperImage.$setTransform(fitScale, 0, 0, fitScale, translateX, translateY);
+                      } else if (typeof cropperImage.$center === 'function') {
+                        cropperImage.$center('contain');
+                      }
+                    } catch (fitErr) {
+                      console.warn('Cropper fit warning:', fitErr);
+                    }
+                  });
+                }
+              } catch (readyError) {
+                console.warn('Cropper ready warning:', readyError);
+              }
+            },
+          });
+        } catch (err) {
+          console.warn('Ralat inisialisasi Cropper.js:', err);
+        }
+
+        return () => {
           if (window.__nRphActiveCropper && typeof window.__nRphActiveCropper.destroy === 'function') {
             window.__nRphActiveCropper.destroy();
             window.__nRphActiveCropper = null;
           }
         };
-      }, [isOpen, imageSource, isLoadingSource]);
+      }, [isOpen, isLoadingLibrary, imageSource, isLoadingSource]);
 
       const handleChooseFile = () => {
         if (!isLoadingLibrary && !isLoadingSource && !isUploading && fileInputRef.current) {
@@ -2753,6 +2774,11 @@
         };
 
         // Muat naik melalui Google Apps Script google.script.run
+        if (!window.google?.script?.run) {
+          setIsUploading(false);
+          showModalAlert('error', 'Ralat Pelayan', 'Persekitaran Google Apps Script tidak tersedia untuk memuat naik imej.');
+          return;
+        }
         window.google.script.run
           .withSuccessHandler((res) => {
             setIsUploading(false);
@@ -2843,7 +2869,7 @@
                 ${isLoadingLibrary || isLoadingSource
                   ? html`<div className="text-xs text-slate-500 font-bold animate-pulse">Memuatkan editor Cropper.js...</div>`
                   : imageSource
-                    ? React.createElement('img', {
+                    ? getReact().createElement('img', {
                         ref: imageCropRef,
                         src: imageSource,
                         alt: 'Crop Source',
@@ -2906,7 +2932,7 @@
 
         if (fileId) {
           items.push({
-            id: `img-${Date.now()}-${Math.random().toString(36).substr(2, 7)}`,
+            id: `img-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
             type: 'image',
             image_file_id: fileId,
             value: `[image:${fileId}]`,
@@ -2915,7 +2941,7 @@
           // Bersihkan awalan titik bulet jika ada untuk kotak input
           const cleanVal = trimmed.replace(/^[-•*]\s*/, '').trim();
           items.push({
-            id: `item-${Date.now()}-${Math.random().toString(36).substr(2, 7)}`,
+            id: `item-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
             type: 'text',
             value: cleanVal || trimmed,
           });
@@ -2975,9 +3001,7 @@
     };
 
     // Fungsi penginisialisasi untuk keserasian panggilan sedia ada
-    global.initSharedCellEditor = function (reactInst, htmInst, portalInst) {
-      return global.nRphCellEditor;
-    };
+    global.initSharedCellEditor = () => global.nRphCellEditor;
 
   })(typeof window !== 'undefined' ? window : this);
 </script>

@@ -15,7 +15,7 @@
     // 1. INJEKSI GAYA CSS SKOP (.panitia-rph-*)
     // ==========================================
     if (typeof document !== 'undefined' && !document.getElementById('shared-panitia-rph-analisis-style')) {
-      var styleEl = document.createElement('style');
+      const styleEl = document.createElement('style');
       styleEl.id = 'shared-panitia-rph-analisis-style';
       styleEl.textContent = `
         /* Kad & Permukaan Asas (Tema Cerah — Identiti Ungu/Violet) */
@@ -385,6 +385,20 @@
         :root[data-nizom-theme='gelap'] .panitia-rph-hm-2 { background-color: rgba(124, 58, 237, 0.48) !important; color: #f5f3ff !important; }
         body.theme-gelap .panitia-rph-hm-3,
         :root[data-nizom-theme='gelap'] .panitia-rph-hm-3 { background-color: #7c3aed !important; color: #ffffff !important; }
+        .panitia-rph-filter-title {
+          color: #6d28d9;
+        }
+        .panitia-rph-progress-track {
+          background-color: #e2e8f0;
+        }
+        body.theme-gelap .panitia-rph-filter-title,
+        :root[data-nizom-theme='gelap'] .panitia-rph-filter-title {
+          color: #c4b5fd !important;
+        }
+        body.theme-gelap .panitia-rph-progress-track,
+        :root[data-nizom-theme='gelap'] .panitia-rph-progress-track {
+          background-color: #334155 !important;
+        }
         body.theme-gelap .panitia-rph-hm-4,
         :root[data-nizom-theme='gelap'] .panitia-rph-hm-4 { background-color: #6d28d9 !important; color: #ffffff !important; }
       `;
@@ -394,11 +408,11 @@
     // ==========================================
     // 2. PEMALAR & UTILITI ASAS
     // ==========================================
-    var ARABIC_JAWI_RE = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/;
-    var CHART_JS_CDN = 'https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js';
-    var chartJsLoadPromise = null;
+    const ARABIC_JAWI_RE = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/;
+    const CHART_JS_CDN = 'https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js';
+    let chartJsLoadPromise = null;
 
-    var PEDAGOGY_DIMS = [
+    const PEDAGOGY_DIMS = [
       { key: 'pak21', label: 'PAK-21', fullLabel: 'Pembelajaran Abad Ke-21 (PAK-21)' },
       { key: 'kbat', label: 'KBAT', fullLabel: 'Kemahiran Berfikir Aras Tinggi (KBAT)' },
       { key: 'strategi', label: 'Strategi PdP', fullLabel: 'Strategi Pengajaran & Pembelajaran' },
@@ -406,14 +420,14 @@
       { key: 'bbm', label: 'BBM', fullLabel: 'Bahan Bantu Mengajar (BBM)' },
     ];
 
-    var CURRICULUM_DIMS = [
+    const CURRICULUM_DIMS = [
       { key: 'sk', label: 'Standard Kandungan (SK)', shortLabel: 'SK' },
       { key: 'sp', label: 'Standard Pembelajaran (SP)', shortLabel: 'SP' },
       { key: 'spr', label: 'Standard Prestasi (SPr)', shortLabel: 'SPr' },
       { key: 'tajuk', label: 'Tajuk / Topik', shortLabel: 'Tajuk' },
     ];
 
-    var ENGINE_CATEGORY_GROUPS = [
+    const ENGINE_CATEGORY_GROUPS = [
       {
         groupKey: 'kurikulum',
         title: '1. Kurikulum DSKP & Kandungan',
@@ -452,8 +466,8 @@
       },
     ];
 
-    var ENGINE_CATEGORY_LABEL_MAP = (function () {
-      var m = {};
+    const ENGINE_CATEGORY_LABEL_MAP = (function () {
+      const m = {};
       ENGINE_CATEGORY_GROUPS.forEach(function (g) {
         g.categories.forEach(function (c) {
           m[c.key] = c.label;
@@ -462,9 +476,9 @@
       return m;
     })();
 
-    var MEANINGFUL_COLOR_PALETTE = ['#7c3aed', '#c026d3', '#0ea5e9', '#f59e0b', '#10b981', '#e11d48', '#6366f1', '#14b8a6'];
+    const MEANINGFUL_COLOR_PALETTE = ['#7c3aed', '#c026d3', '#0ea5e9', '#f59e0b', '#10b981', '#e11d48', '#6366f1', '#14b8a6'];
 
-    var DEFAULT_MEANINGFUL_CONFIG = {
+    const DEFAULT_MEANINGFUL_CONFIG = {
       minScore: 3,
       dimensions: [
         { id: 'kbat', label: 'KBAT', enabled: true, color: '#7c3aed', sources: { categories: ['kbat'], rawHeadings: [], systemFlags: [] } },
@@ -480,7 +494,7 @@
     }
 
     function classifyDefaultPerkaraKey(heading) {
-      var norm = normalizeMatchText(heading);
+      const norm = normalizeMatchText(heading);
       if (!norm) return null;
 
       if (
@@ -698,15 +712,15 @@
     }
 
     function normalizeFormConfigObj(rawCfg) {
-      var src = rawCfg && typeof rawCfg === 'object' ? rawCfg : {};
-      var buildNormMap = function (inputMap) {
-        var out = {};
+      const src = rawCfg && typeof rawCfg === 'object' ? rawCfg : {};
+      const buildNormMap = function (inputMap) {
+        const out = {};
         if (!inputMap || typeof inputMap !== 'object') return out;
         Object.keys(inputMap).forEach(function (cat) {
-          var arr = Array.isArray(inputMap[cat]) ? inputMap[cat] : [];
-          var normSet = {};
+          const arr = Array.isArray(inputMap[cat]) ? inputMap[cat] : [];
+          const normSet = {};
           arr.forEach(function (v) {
-            var n = normalizeMatchText(v);
+            const n = normalizeMatchText(v);
             if (n) normSet[n] = String(v).trim();
           });
           if (Object.keys(normSet).length > 0) out[cat] = normSet;
@@ -722,17 +736,17 @@
     }
 
     function resolveEffectiveFormConfig(arasKey, analysisConfigByForm, formsMeta) {
-      var resolvedKey = resolveCatalogFormKey(arasKey, analysisConfigByForm, formsMeta);
-      var rawCfg = resolvedKey ? analysisConfigByForm[resolvedKey] : null;
+      const resolvedKey = resolveCatalogFormKey(arasKey, analysisConfigByForm, formsMeta);
+      const rawCfg = resolvedKey ? analysisConfigByForm[resolvedKey] : null;
       return normalizeFormConfigObj(rawCfg);
     }
 
     function mapHeadingToCategories(rawHeading, formCfg) {
-      var norm = normalizeMatchText(rawHeading);
+      const norm = normalizeMatchText(rawHeading);
       if (!norm) return [];
-      var cfg = formCfg || { perkaraMapNorm: {}, excludedNorm: {} };
-      var matched = [];
-      var seen = {};
+      const cfg = formCfg || { perkaraMapNorm: {}, excludedNorm: {} };
+      const matched = [];
+      const seen = {};
 
       Object.keys(cfg.perkaraMapNorm || {}).forEach(function (cat) {
         if (cfg.perkaraMapNorm[cat][norm] && !seen[cat]) {
@@ -741,9 +755,9 @@
         }
       });
 
-      var defCat = classifyDefaultPerkaraKey(rawHeading);
+      const defCat = classifyDefaultPerkaraKey(rawHeading);
       if (defCat && !seen[defCat]) {
-        var isExcluded = Boolean(cfg.excludedNorm && cfg.excludedNorm[defCat] && cfg.excludedNorm[defCat][norm]);
+        const isExcluded = Boolean(cfg.excludedNorm && cfg.excludedNorm[defCat] && cfg.excludedNorm[defCat][norm]);
         if (!isExcluded) {
           seen[defCat] = true;
           matched.push(defCat);
@@ -758,15 +772,15 @@
       if (!rec.sections || typeof rec.sections !== 'object') {
         return rec.parsed && typeof rec.parsed === 'object' ? rec.parsed : {};
       }
-      var out = {};
-      var lainMap = {};
-      var addUnique = function (key, items) {
+      const out = {};
+      const lainMap = {};
+      const addUnique = function (key, items) {
         if (!Array.isArray(items) || items.length === 0) return;
         if (!out[key]) out[key] = [];
-        var seen = {};
+        const seen = {};
         out[key].forEach(function (x) { seen[normalizeMatchText(x)] = true; });
         items.forEach(function (it) {
-          var n = normalizeMatchText(it);
+          const n = normalizeMatchText(it);
           if (n && !seen[n]) {
             seen[n] = true;
             out[key].push(it);
@@ -775,11 +789,11 @@
       };
 
       Object.keys(rec.sections).forEach(function (heading) {
-        var items = Array.isArray(rec.sections[heading]) ? rec.sections[heading] : [];
+        const items = Array.isArray(rec.sections[heading]) ? rec.sections[heading] : [];
         if (items.length === 0) return;
-        var cats = mapHeadingToCategories(heading, formCfg);
+        const cats = mapHeadingToCategories(heading, formCfg);
         if (cats.length === 0) {
-          if (heading.toLowerCase() !== 'catatan') {
+          if (heading.trim().toLowerCase() !== 'catatan') {
             lainMap[heading] = items;
           }
           return;
@@ -802,17 +816,18 @@
         });
       });
 
-      if (rec.imgCount > 0) out.imgCount = rec.imgCount;
+      const parsedImgCount = Number(rec.imgCount) || 0;
+      if (parsedImgCount > 0) out.imgCount = parsedImgCount;
       if (Object.keys(lainMap).length > 0) out.lain = lainMap;
       return out;
     }
 
     function resolveActiveMeaningfulConfig(targetAras, analysisConfigByForm, formsMeta) {
-      var pickFrom = function (cfg) {
+      const pickFrom = function (cfg) {
         if (cfg && cfg.meaningful && Array.isArray(cfg.meaningful.dimensions) && cfg.meaningful.dimensions.length > 0) {
-          var enabledDims = cfg.meaningful.dimensions.filter(function (d) { return d && d.enabled !== false; });
+          const enabledDims = cfg.meaningful.dimensions.filter(function (d) { return d && d.enabled !== false; });
           if (enabledDims.length >= 3) {
-            var minSc = parseInt(cfg.meaningful.minScore, 10);
+            let minSc = parseInt(cfg.meaningful.minScore, 10);
             if (isNaN(minSc)) minSc = Math.min(3, enabledDims.length);
             minSc = Math.max(1, Math.min(enabledDims.length, minSc));
             return {
@@ -838,46 +853,48 @@
       };
 
       if (targetAras && targetAras !== 'ALL') {
-        var rKey = resolveCatalogFormKey(targetAras, analysisConfigByForm, formsMeta);
-        var found = rKey ? pickFrom(analysisConfigByForm[rKey]) : null;
+        const rKey = resolveCatalogFormKey(targetAras, analysisConfigByForm, formsMeta);
+        const found = rKey ? pickFrom(analysisConfigByForm[rKey]) : null;
         if (found) return found;
       } else if (analysisConfigByForm && typeof analysisConfigByForm === 'object') {
         if (Array.isArray(formsMeta)) {
-          for (var i = 0; i < formsMeta.length; i++) {
-            var fk = formsMeta[i].formKey;
-            var matched = pickFrom(analysisConfigByForm[fk]);
+          for (let i = 0; i < formsMeta.length; i++) {
+            const fm = formsMeta[i];
+            if (!fm || !fm.formKey) continue;
+            const fk = fm.formKey;
+            const matched = pickFrom(analysisConfigByForm[fk]);
             if (matched) return matched;
           }
         }
-        var keys = Object.keys(analysisConfigByForm);
-        for (var k = 0; k < keys.length; k++) {
-          var m = pickFrom(analysisConfigByForm[keys[k]]);
+        const keys = Object.keys(analysisConfigByForm);
+        for (let k = 0; k < keys.length; k++) {
+          const m = pickFrom(analysisConfigByForm[keys[k]]);
           if (m) return m;
         }
       }
 
-      var def = cloneDefaultMeaningfulConfig();
+      const def = cloneDefaultMeaningfulConfig();
       def.isCustom = false;
       return def;
     }
 
     function evaluateMeaningfulDimensions(rec, parsedRec, meaningfulCfg) {
-      var dims = (meaningfulCfg && meaningfulCfg.dimensions) || DEFAULT_MEANINGFUL_CONFIG.dimensions;
-      var minScore = (meaningfulCfg && meaningfulCfg.minScore) || 3;
-      var p = parsedRec || {};
+      const dims = (meaningfulCfg && meaningfulCfg.dimensions) || DEFAULT_MEANINGFUL_CONFIG.dimensions;
+      const minScore = (meaningfulCfg && meaningfulCfg.minScore) || 3;
+      const p = parsedRec || {};
 
       // Bina lookup ternormalisasi bagi tajuk mentah dalam rec.sections
-      var rawSectionNormMap = {};
+      const rawSectionNormMap = {};
       if (rec && rec.sections && typeof rec.sections === 'object') {
         Object.keys(rec.sections).forEach(function (h) {
-          var arr = rec.sections[h];
+          const arr = rec.sections[h];
           if (Array.isArray(arr) && arr.length > 0) {
             rawSectionNormMap[normalizeMatchText(h)] = true;
           }
         });
       }
 
-      var hasCategoryData = function (catKey) {
+      const hasCategoryData = function (catKey) {
         if (catKey === 'aktiviti') return Boolean((p.aktivitiCount || 0) > 0 || p.aktivitiPreview);
         if (catKey === 'refleksi') return Boolean(p.refleksiHas || p.refleksiPreview);
         if (catKey === 'intervensi') return Boolean(p.intervensiHas || p.intervensiPreview);
@@ -885,13 +902,13 @@
         return Array.isArray(p[catKey]) && p[catKey].length > 0;
       };
 
-      var dimHits = {};
-      var score = 0;
+      const dimHits = {};
+      let score = 0;
       dims.forEach(function (dim) {
-        var hit = false;
-        var src = dim.sources || {};
+        let hit = false;
+        const src = dim.sources || {};
         if (!hit && Array.isArray(src.categories)) {
-          for (var i = 0; i < src.categories.length; i++) {
+          for (let i = 0; i < src.categories.length; i++) {
             if (hasCategoryData(src.categories[i])) {
               hit = true;
               break;
@@ -899,8 +916,8 @@
           }
         }
         if (!hit && Array.isArray(src.rawHeadings)) {
-          for (var j = 0; j < src.rawHeadings.length; j++) {
-            var rhNorm = normalizeMatchText(src.rawHeadings[j]);
+          for (let j = 0; j < src.rawHeadings.length; j++) {
+            const rhNorm = normalizeMatchText(src.rawHeadings[j]);
             if (rhNorm && rawSectionNormMap[rhNorm]) {
               hit = true;
               break;
@@ -908,8 +925,8 @@
           }
         }
         if (!hit && Array.isArray(src.systemFlags)) {
-          for (var s = 0; s < src.systemFlags.length; s++) {
-            var flg = src.systemFlags[s];
+          for (let s = 0; s < src.systemFlags.length; s++) {
+            const flg = src.systemFlags[s];
             if (flg === 'hasPbdCol' && rec && rec.hasPbdCol) {
               hit = true;
               break;
@@ -938,14 +955,18 @@
       }
       if (chartJsLoadPromise) return chartJsLoadPromise;
       chartJsLoadPromise = new Promise(function (resolve, reject) {
-        var existing = document.querySelector('script[src*="chart.umd"]');
+        const existing = document.querySelector('script[src*="chart.umd"]:not([data-chartjs-failed="1"])');
         if (existing) {
-          var tries = 0;
-          var timer = setInterval(function () {
+          let tries = 0;
+          const timer = setInterval(function () {
             tries += 1;
             if (global.Chart) {
               clearInterval(timer);
               resolve(global.Chart);
+            } else if (existing.getAttribute('data-chartjs-failed') === '1') {
+              clearInterval(timer);
+              chartJsLoadPromise = null;
+              reject(new Error('Gagal memuatkan Chart.js dari CDN.'));
             } else if (tries > 60) {
               clearInterval(timer);
               chartJsLoadPromise = null;
@@ -954,14 +975,19 @@
           }, 80);
           return;
         }
-        var script = document.createElement('script');
+        const script = document.createElement('script');
         script.src = CHART_JS_CDN;
         script.async = true;
         script.onload = function () {
           if (global.Chart) resolve(global.Chart);
-          else reject(new Error('Pustaka Chart.js gagal dimulakan.'));
+          else {
+            script.setAttribute('data-chartjs-failed', '1');
+            chartJsLoadPromise = null;
+            reject(new Error('Pustaka Chart.js gagal dimulakan.'));
+          }
         };
         script.onerror = function () {
+          script.setAttribute('data-chartjs-failed', '1');
           chartJsLoadPromise = null;
           reject(new Error('Gagal memuatkan Chart.js dari CDN.'));
         };
@@ -972,8 +998,8 @@
 
     function detectIsDarkTheme() {
       if (typeof document === 'undefined') return false;
-      var bodyHasDark = document.body && document.body.classList.contains('theme-gelap');
-      var rootTheme = document.documentElement && document.documentElement.getAttribute('data-nizom-theme') === 'gelap';
+      const bodyHasDark = document.body && document.body.classList.contains('theme-gelap');
+      const rootTheme = document.documentElement && document.documentElement.getAttribute('data-nizom-theme') === 'gelap';
       return Boolean(bodyHasDark || rootTheme);
     }
 
@@ -982,23 +1008,43 @@
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
     }
 
     function getTodayYmd() {
-      var d = new Date();
+      const now = new Date();
+      try {
+        if (typeof Intl !== 'undefined' && typeof Intl.DateTimeFormat === 'function') {
+          const parts = new Intl.DateTimeFormat('en-CA', {
+            timeZone: 'Asia/Kuching',
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit',
+          }).formatToParts(now);
+          let y = '';
+          let m = '';
+          let d = '';
+          parts.forEach(function (part) {
+            if (part.type === 'year') y = part.value;
+            else if (part.type === 'month') m = part.value;
+            else if (part.type === 'day') d = part.value;
+          });
+          if (y && m && d) return y + '-' + m + '-' + d;
+        }
+      } catch (_e) {}
       return (
-        d.getFullYear() +
+        now.getFullYear() +
         '-' +
-        String(d.getMonth() + 1).padStart(2, '0') +
+        String(now.getMonth() + 1).padStart(2, '0') +
         '-' +
-        String(d.getDate()).padStart(2, '0')
+        String(now.getDate()).padStart(2, '0')
       );
     }
 
     function formatDisplayDate(ymd) {
-      var s = String(ymd || '').trim();
-      var m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+      const s = String(ymd || '').trim();
+      const m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
       if (m) return m[3] + '/' + m[2] + '/' + m[1];
       return s || '-';
     }
@@ -1025,31 +1071,31 @@
     }
 
     function extractDskpCode(text, dim) {
-      var raw = normalizeMatchText(text);
+      const raw = normalizeMatchText(text);
       if (!raw) return '';
       if (dim === 'sp') {
-        var spM = raw.match(/(?:^|\b)(?:sp\s*)?(\d+\.\d+\.\d+(?:\.\d+)?)\b/);
+        const spM = raw.match(/(?:^|[^\d.])(?:sp\s*)?(\d+\.\d+\.\d+(?:\.\d+)?)(?!\.\d)(?!\d)/);
         return spM ? 'sp:' + spM[1] : '';
       }
       if (dim === 'sk') {
-        var skM = raw.match(/(?:^|\b)(?:sk\s*)?(\d+\.\d+)(?!\.\d)\b/);
+        const skM = raw.match(/(?:^|[^\d.])(?:sk\s*)?(\d+\.\d+)(?!\.\d)(?!\d)/);
         return skM ? 'sk:' + skM[1] : '';
       }
       if (dim === 'spr') {
-        var sprSk = raw.match(/\(\s*(?:sk\s*)?(\d+\.\d+)\s*\).*?\btp\s*([1-6])\b/);
+        const sprSk = raw.match(/\(\s*(?:sk\s*)?(\d+\.\d+)\s*\).*?\btp\s*([1-6])\b/);
         if (sprSk) return 'spr:' + sprSk[1] + ':tp' + sprSk[2];
-        var tpOnly = raw.match(/\btp\s*([1-6])\b/);
+        const tpOnly = raw.match(/\btp\s*([1-6])\b/);
         return tpOnly ? 'spr_tp:' + tpOnly[1] : '';
       }
       return '';
     }
 
     function extractArasFromKelas(kelasName, arasLabel) {
-      var cleanKelas = String(kelasName || '').replace(/\s+/g, ' ').trim();
-      var labelPrefix = String(arasLabel || 'Tingkatan').trim() || 'Tingkatan';
-      var m = cleanKelas.match(/^(?:(?:tingkatan|tahun|form|t|darjah)\s*)?([1-9]\d*)(?:\b|\s|[a-zA-Z])/i);
+      const cleanKelas = String(kelasName || '').replace(/\s+/g, ' ').trim();
+      const labelPrefix = String(arasLabel || 'Tingkatan').trim() || 'Tingkatan';
+      const m = cleanKelas.match(/^(?:(?:tingkatan|tahun|form|t|darjah)\s*)?([1-9]\d*)(?:\b|\s|[a-zA-Z])/i);
       if (m) {
-        var num = parseInt(m[1], 10);
+        const num = parseInt(m[1], 10);
         return {
           key: String(num),
           label: labelPrefix + ' ' + num,
@@ -1065,27 +1111,28 @@
 
     function resolveCatalogFormKey(arasKey, mapObj, formsMeta) {
       if (!mapObj || typeof mapObj !== 'object') return '';
-      var cleanAras = String(arasKey || '').trim();
+      const cleanAras = String(arasKey || '').trim();
       if (!cleanAras) return '';
       if (mapObj[cleanAras]) return cleanAras;
 
-      var lowerAras = cleanAras.toLowerCase();
-      var digits = (cleanAras.match(/\d+/) || [''])[0];
-      var keys = Object.keys(mapObj);
-      for (var i = 0; i < keys.length; i++) {
-        var k = keys[i];
-        var kLower = k.toLowerCase();
+      const lowerAras = cleanAras.toLowerCase();
+      const digits = (cleanAras.match(/\d+/) || [''])[0];
+      const keys = Object.keys(mapObj);
+      for (let i = 0; i < keys.length; i++) {
+        const k = keys[i];
+        const kLower = k.toLowerCase();
         if (kLower === lowerAras) return k;
         if (digits) {
-          var kDigits = (k.match(/\d+/) || [''])[0];
+          const kDigits = (k.match(/\d+/) || [''])[0];
           if (kDigits && kDigits === digits) return k;
         }
       }
       if (Array.isArray(formsMeta)) {
-        for (var f = 0; f < formsMeta.length; f++) {
-          var fm = formsMeta[f];
-          var fk = String(fm.formKey || '');
-          var fDigits = (fk.match(/\d+/) || [''])[0];
+        for (let f = 0; f < formsMeta.length; f++) {
+          const fm = formsMeta[f];
+          if (!fm || !fm.formKey) continue;
+          const fk = String(fm.formKey || '');
+          const fDigits = (fk.match(/\d+/) || [''])[0];
           if ((fk.toLowerCase() === lowerAras || (digits && fDigits === digits)) && mapObj[fk]) {
             return fk;
           }
@@ -1095,7 +1142,7 @@
     }
 
     function unwrapPanitiaResultLocal(res) {
-      var current = res && typeof res === 'object' ? res : {};
+      let current = res && typeof res === 'object' ? res : {};
       while (
         current &&
         typeof current === 'object' &&
@@ -1111,8 +1158,8 @@
 
     function readSessionPref(keyBase, sesi, fallbackVal) {
       try {
-        var k = keyBase + '_' + String(sesi || 'default');
-        var v = localStorage.getItem(k);
+        const k = keyBase + '_' + String(sesi || 'default');
+        const v = localStorage.getItem(k);
         if (v === null) return fallbackVal;
         return JSON.parse(v);
       } catch (e) {
@@ -1122,7 +1169,7 @@
 
     function saveSessionPref(keyBase, sesi, val) {
       try {
-        var k = keyBase + '_' + String(sesi || 'default');
+        const k = keyBase + '_' + String(sesi || 'default');
         localStorage.setItem(k, JSON.stringify(val));
       } catch (e) {}
     }
@@ -1131,28 +1178,28 @@
     // 3. ENJIN PENGIRAAN ANALISIS RPH PANITIA
     // ==========================================
     function computePanitiaRphAnalytics(payload, filters) {
-      var safePayload = payload || {};
-      var rawRecords = Array.isArray(safePayload.records) ? safePayload.records : [];
-      var rawWeeks = Array.isArray(safePayload.weeks) ? safePayload.weeks : [];
-      var formsMeta = Array.isArray(safePayload.formsMeta) ? safePayload.formsMeta : [];
-      var dskpCatalogByForm = safePayload.dskpCatalogByForm || {};
-      var rptByFormWeek = safePayload.rptByFormWeek || {};
-      var analysisConfigByForm = safePayload.analysisConfigByForm || {};
-      var arasLabel = String(safePayload.arasKelas || 'Tingkatan').trim() || 'Tingkatan';
-      var f = filters || {};
-      var targetAras = f.aras && f.aras !== 'ALL' ? String(f.aras) : 'ALL';
-      var activeMeaningfulCfg = resolveActiveMeaningfulConfig(targetAras, analysisConfigByForm, formsMeta);
+      const safePayload = payload || {};
+      const rawRecords = Array.isArray(safePayload.records) ? safePayload.records : [];
+      const rawWeeks = Array.isArray(safePayload.weeks) ? safePayload.weeks : [];
+      const formsMeta = Array.isArray(safePayload.formsMeta) ? safePayload.formsMeta : [];
+      const dskpCatalogByForm = safePayload.dskpCatalogByForm || {};
+      const rptByFormWeek = safePayload.rptByFormWeek || {};
+      const analysisConfigByForm = safePayload.analysisConfigByForm || {};
+      const arasLabel = String(safePayload.arasKelas || 'Tingkatan').trim() || 'Tingkatan';
+      const f = filters || {};
+      const targetAras = f.aras && f.aras !== 'ALL' ? String(f.aras) : 'ALL';
+      const activeMeaningfulCfg = resolveActiveMeaningfulConfig(targetAras, analysisConfigByForm, formsMeta);
 
       // 3.1 Susun Minggu Persekolahan
-      var weekList = rawWeeks
+      let weekList = rawWeeks
         .map(function (w, idx) {
-          var wNum = parseInt(w.weekNumber, 10);
+          let wNum = parseInt(w.weekNumber, 10);
           if (isNaN(wNum)) {
-            var lblMatch = String(w.label || w.value || '').match(/(\d+)/);
+            const lblMatch = String(w.label || w.value || '').match(/(\d+)/);
             wNum = lblMatch ? parseInt(lblMatch[1], 10) : idx + 1;
           }
-          var sDate = String(w.startDate || w.weekStart || '').slice(0, 10);
-          var eDate = String(w.endDate || w.weekEnd || '').slice(0, 10);
+          const sDate = String(w.startDate || w.weekStart || '').slice(0, 10);
+          const eDate = String(w.endDate || w.weekEnd || '').slice(0, 10);
           return {
             weekNumber: wNum,
             value: String(w.value || 'week-' + wNum),
@@ -1166,15 +1213,25 @@
           return a.weekNumber - b.weekNumber;
         });
 
-      var weekByNum = {};
+      const weekByNum = {};
+      const dedupedWeekList = [];
       weekList.forEach(function (w) {
-        weekByNum[w.weekNumber] = w;
+        if (!weekByNum[w.weekNumber]) {
+          weekByNum[w.weekNumber] = w;
+          dedupedWeekList.push(w);
+        } else if (!weekByNum[w.weekNumber].startDate && w.startDate) {
+          weekByNum[w.weekNumber] = w;
+          const repIdx = dedupedWeekList.findIndex(function (dw) { return dw.weekNumber === w.weekNumber; });
+          if (repIdx !== -1) dedupedWeekList[repIdx] = w;
+        }
       });
+      weekList = dedupedWeekList;
 
-      var findWeekForDate = function (ymd) {
+      const findWeekForDate = function (rawYmd) {
+        const ymd = String(rawYmd || '').trim().slice(0, 10);
         if (!ymd) return null;
-        for (var i = 0; i < weekList.length; i++) {
-          var w = weekList[i];
+        for (let i = 0; i < weekList.length; i++) {
+          const w = weekList[i];
           if (w.startDate && w.endDate && ymd >= w.startDate && ymd <= w.endDate) {
             return w;
           }
@@ -1183,54 +1240,81 @@
       };
 
       // 3.2 Perkaya Rekod Mentah & Kumpul Pilihan Penapis
-      var arasMap = {};
-      var classSet = {};
-      var teacherMap = {};
-      var maxWeekWithData = 0;
+      const arasMap = {};
+      const classSet = {};
+      const teacherMap = {};
+      const nonNumericForms = [];
+      let maxWeekWithData = 0;
 
       formsMeta.forEach(function (fm) {
-        var ai = extractArasFromKelas(fm.formKey, arasLabel);
+        if (!fm) return;
+        const ai = extractArasFromKelas(fm.formKey, arasLabel);
         if (ai.key !== 'LAIN') {
           arasMap[ai.key] = ai;
         } else if (fm.formKey) {
-          arasMap[fm.formKey] = { key: fm.formKey, label: fm.formLabel || fm.formKey, order: 900 };
+          const formKeyClean = String(fm.formKey).trim();
+          arasMap[formKeyClean] = { key: formKeyClean, label: fm.formLabel || formKeyClean, order: 900 };
+          nonNumericForms.push({ key: formKeyClean, norm: normalizeMatchText(formKeyClean), label: fm.formLabel || formKeyClean });
         }
       });
 
-      var formCfgCache = {};
-      var getFormCfg = function (arasKey) {
+      const formCfgCache = {};
+      const getFormCfg = function (arasKey) {
         if (!formCfgCache[arasKey]) {
           formCfgCache[arasKey] = resolveEffectiveFormConfig(arasKey, analysisConfigByForm, formsMeta);
         }
         return formCfgCache[arasKey];
       };
 
-      var enrichedRecords = rawRecords.map(function (rec) {
-        var wkObj = findWeekForDate(rec.tarikh);
-        var wNum = wkObj ? wkObj.weekNumber : 0;
+      const enrichedRecords = rawRecords.map(function (rec) {
+        const wkObj = findWeekForDate(rec.tarikh);
+        const wNum = wkObj ? wkObj.weekNumber : 0;
         if (wNum > maxWeekWithData) maxWeekWithData = wNum;
 
-        var ai = extractArasFromKelas(rec.kelas, arasLabel);
+        const cleanKelas = String(rec.kelas || '').trim();
+        const cleanKelasKey = cleanKelas.toUpperCase();
+        const cleanEmail = String(rec.emel_guru || '').trim().toLowerCase();
+        const cleanTarikh = String(rec.tarikh || '').trim().slice(0, 10);
+
+        let ai = extractArasFromKelas(cleanKelas, arasLabel);
+        if (ai.key === 'LAIN' && cleanKelas && nonNumericForms.length > 0) {
+          const normKelas = normalizeMatchText(cleanKelas);
+          const matchedForm = nonNumericForms.find(function (nf) {
+            return nf.norm && (normKelas === nf.norm || normKelas.indexOf(nf.norm + ' ') === 0);
+          });
+          if (matchedForm) {
+            ai = { key: matchedForm.key, label: matchedForm.label, order: 900 };
+          }
+        }
         if (!arasMap[ai.key]) arasMap[ai.key] = ai;
-        if (rec.kelas) classSet[rec.kelas] = { kelas: rec.kelas, arasKey: ai.key, arasLabel: ai.label };
-        if (rec.emel_guru) {
-          teacherMap[rec.emel_guru] = rec.nama_guru || rec.emel_guru;
+        if (cleanKelasKey && !classSet[cleanKelasKey]) {
+          classSet[cleanKelasKey] = { kelas: cleanKelas, arasKey: ai.key, arasLabel: ai.label };
+        }
+        if (cleanEmail) {
+          const displayGuru = String(rec.nama_guru || '').trim() || String(rec.emel_guru || '').trim();
+          if (!teacherMap[cleanEmail] || teacherMap[cleanEmail].toLowerCase() === cleanEmail) {
+            teacherMap[cleanEmail] = displayGuru;
+          }
         }
 
-        var isPostponed = Boolean(rec.penangguhan && String(rec.penangguhan).trim());
-        var isVerified = Boolean(rec.tarikh_pengesahan);
-        var isSubmitted = Boolean(rec.tarikh_hantar);
-        var verStatus = isVerified ? 'verified' : isSubmitted ? 'submitted_unverified' : 'draft';
+        const isPostponed = Boolean(rec.penangguhan && String(rec.penangguhan).trim());
+        const isVerified = Boolean(rec.tarikh_pengesahan);
+        const isSubmitted = Boolean(rec.tarikh_hantar);
+        const verStatus = isVerified ? 'verified' : isSubmitted ? 'submitted_unverified' : 'draft';
 
-        var formCfg = getFormCfg(ai.key);
-        var p = buildDynamicParsedFromSections(rec, formCfg);
-        var mEval = evaluateMeaningfulDimensions(rec, p, activeMeaningfulCfg);
-        var hasPbdAny = Boolean(rec.hasPbdCol) || (Array.isArray(p.pbd) && p.pbd.length > 0);
+        const formCfg = getFormCfg(ai.key);
+        const p = buildDynamicParsedFromSections(rec, formCfg);
+        const mEval = evaluateMeaningfulDimensions(rec, p, activeMeaningfulCfg);
+        const hasPbdAny = Boolean(rec.hasPbdCol) || (Array.isArray(p.pbd) && p.pbd.length > 0);
 
         return Object.assign({}, rec, {
+          kelas: cleanKelas || rec.kelas,
+          tarikh: cleanTarikh || rec.tarikh,
           parsed: p,
+          _emailNorm: cleanEmail,
+          _kelasNorm: cleanKelasKey,
           _weekNumber: wNum,
-          _weekLabel: wkObj ? wkObj.label : rec.tarikh ? formatDisplayDate(rec.tarikh) : '-',
+          _weekLabel: wkObj ? wkObj.label : cleanTarikh ? formatDisplayDate(cleanTarikh) : '-',
           _arasKey: ai.key,
           _arasLabel: ai.label,
           _isPostponed: isPostponed,
@@ -1245,7 +1329,7 @@
         });
       });
 
-      var arasOptions = Object.keys(arasMap)
+      const arasOptions = Object.keys(arasMap)
         .map(function (k) {
           return arasMap[k];
         })
@@ -1254,16 +1338,19 @@
           return String(a.label).localeCompare(String(b.label), undefined, { numeric: true });
         });
 
-      var kelasOptions = Object.keys(classSet)
-        .filter(function (cls) {
-          if (f.aras && f.aras !== 'ALL' && classSet[cls].arasKey !== f.aras) return false;
+      const kelasOptions = Object.keys(classSet)
+        .filter(function (clsKey) {
+          if (f.aras && f.aras !== 'ALL' && classSet[clsKey].arasKey !== f.aras) return false;
           return true;
+        })
+        .map(function (clsKey) {
+          return classSet[clsKey].kelas;
         })
         .sort(function (a, b) {
           return a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
         });
 
-      var teacherOptions = Object.keys(teacherMap)
+      const teacherOptions = Object.keys(teacherMap)
         .map(function (em) {
           return { email: em, name: teacherMap[em] };
         })
@@ -1272,11 +1359,11 @@
         });
 
       // Julat Minggu Efektif
-      var weekPreset = f.weekPreset || 'ALL';
-      var activeEndWeek = maxWeekWithData || (weekList.length > 0 ? weekList[weekList.length - 1].weekNumber : 1);
-      var rangeStartW = 1;
-      var rangeEndW = weekList.length > 0 ? weekList[weekList.length - 1].weekNumber : activeEndWeek;
-      var currentYm = getTodayYmd().slice(0, 7);
+      const weekPreset = f.weekPreset || 'ALL';
+      const activeEndWeek = maxWeekWithData || (weekList.length > 0 ? weekList[weekList.length - 1].weekNumber : 1);
+      let rangeStartW = 1;
+      let rangeEndW = weekList.length > 0 ? weekList[weekList.length - 1].weekNumber : activeEndWeek;
+      const currentYm = getTodayYmd().slice(0, 7);
 
       if (weekPreset === 'LAST_4') {
         rangeStartW = Math.max(1, activeEndWeek - 3);
@@ -1285,28 +1372,31 @@
         rangeStartW = Math.max(1, activeEndWeek - 7);
         rangeEndW = activeEndWeek;
       } else if (weekPreset === 'CUSTOM') {
-        var cFrom = parseInt(f.weekFrom, 10);
-        var cTo = parseInt(f.weekTo, 10);
+        const cFrom = parseInt(f.weekFrom, 10);
+        const cTo = parseInt(f.weekTo, 10);
         rangeStartW = !isNaN(cFrom) ? cFrom : 1;
         rangeEndW = !isNaN(cTo) ? cTo : rangeEndW;
         if (rangeStartW > rangeEndW) {
-          var tmp = rangeStartW;
+          const tmp = rangeStartW;
           rangeStartW = rangeEndW;
           rangeEndW = tmp;
         }
       }
 
       // 3.3 Penapisan Rekod Mengikut Penapis Global
-      var targetKelasUpper = f.kelas && f.kelas !== 'ALL' ? String(f.kelas).trim().toUpperCase() : 'ALL';
-      var targetGuruLower = f.guru && f.guru !== 'ALL' ? String(f.guru).trim().toLowerCase() : 'ALL';
-      var targetVer = f.verStatus && f.verStatus !== 'ALL' ? String(f.verStatus) : 'ALL';
+      const targetKelasUpper = f.kelas && f.kelas !== 'ALL' ? String(f.kelas).trim().toUpperCase() : 'ALL';
+      const targetGuruLower = f.guru && f.guru !== 'ALL' ? String(f.guru).trim().toLowerCase() : 'ALL';
+      const targetVer = f.verStatus && f.verStatus !== 'ALL' ? String(f.verStatus) : 'ALL';
 
-      var filteredRecords = enrichedRecords.filter(function (r) {
+      const nonDateFilteredRecords = enrichedRecords.filter(function (r) {
         if (targetAras !== 'ALL' && r._arasKey !== targetAras) return false;
-        if (targetKelasUpper !== 'ALL' && String(r.kelas || '').trim().toUpperCase() !== targetKelasUpper) return false;
-        if (targetGuruLower !== 'ALL' && r.emel_guru !== targetGuruLower) return false;
+        if (targetKelasUpper !== 'ALL' && (r._kelasNorm || String(r.kelas || '').trim().toUpperCase()) !== targetKelasUpper) return false;
+        if (targetGuruLower !== 'ALL' && (r._emailNorm || String(r.emel_guru || '').trim().toLowerCase()) !== targetGuruLower) return false;
         if (targetVer !== 'ALL' && r._verStatus !== targetVer) return false;
+        return true;
+      });
 
+      const filteredRecords = nonDateFilteredRecords.filter(function (r) {
         if (weekPreset === 'THIS_MONTH') {
           if (!r.tarikh || r.tarikh.slice(0, 7) !== currentYm) return false;
         } else if (weekPreset !== 'ALL') {
@@ -1316,33 +1406,33 @@
       });
 
       // Asingkan Rekod Penangguhan vs PdP Terlaksana (Polisi Dipersetujui)
-      var activePdPRows = [];
-      var postponedRows = [];
+      const activePdPRows = [];
+      const postponedRows = [];
       filteredRecords.forEach(function (r) {
         if (r._isPostponed) postponedRows.push(r);
         else activePdPRows.push(r);
       });
 
-      var totalAll = filteredRecords.length;
-      var totalPdP = activePdPRows.length;
-      var totalPostponed = postponedRows.length;
-      var postponeRatePct = totalAll > 0 ? Math.round((totalPostponed / totalAll) * 100) : 0;
+      const totalAll = filteredRecords.length;
+      const totalPdP = activePdPRows.length;
+      const totalPostponed = postponedRows.length;
+      const postponeRatePct = totalAll > 0 ? Math.round((totalPostponed / totalAll) * 100) : 0;
 
-      var submittedCount = activePdPRows.filter(function (r) {
+      const submittedCount = activePdPRows.filter(function (r) {
         return r._isSubmitted;
       }).length;
-      var verifiedCount = activePdPRows.filter(function (r) {
+      const verifiedCount = activePdPRows.filter(function (r) {
         return r._isVerified;
       }).length;
-      var submittedPct = totalPdP > 0 ? Math.round((submittedCount / totalPdP) * 100) : 0;
-      var verifiedPct = totalPdP > 0 ? Math.round((verifiedCount / totalPdP) * 100) : 0;
+      const submittedPct = totalPdP > 0 ? Math.round((submittedCount / totalPdP) * 100) : 0;
+      const verifiedPct = totalPdP > 0 ? Math.round((verifiedCount / totalPdP) * 100) : 0;
 
-      var activeDimsMeta = activeMeaningfulCfg.dimensions;
-      var dimTotalCounts = {};
+      const activeDimsMeta = activeMeaningfulCfg.dimensions;
+      const dimTotalCounts = {};
       activeDimsMeta.forEach(function (d) { dimTotalCounts[d.id] = 0; });
-      var meaningfulCount = 0;
-      var totalImgEvidence = 0;
-      var totalIntervensiCount = 0;
+      let meaningfulCount = 0;
+      let totalImgEvidence = 0;
+      let totalIntervensiCount = 0;
 
       activePdPRows.forEach(function (r) {
         activeDimsMeta.forEach(function (d) {
@@ -1350,10 +1440,10 @@
         });
         if (r._isMeaningful) meaningfulCount++;
         if (r.parsed && r.parsed.intervensiHas) totalIntervensiCount++;
-        totalImgEvidence += (r.imgCount || (r.parsed && r.parsed.imgCount) || 0);
+        totalImgEvidence += Number(r.imgCount || (r.parsed && r.parsed.imgCount) || 0) || 0;
       });
 
-      var meaningfulDimensions = {
+      const meaningfulDimensions = {
         labels: activeDimsMeta.map(function (d) { return d.label; }),
         pcts: activeDimsMeta.map(function (d) {
           return totalPdP > 0 ? Math.round((dimTotalCounts[d.id] / totalPdP) * 100) : 0;
@@ -1363,12 +1453,12 @@
         minScore: activeMeaningfulCfg.minScore,
         isCustom: Boolean(activeMeaningfulCfg.isCustom),
       };
-      var meaningfulIndexPct = totalPdP > 0 ? Math.round((meaningfulCount / totalPdP) * 100) : 0;
+      const meaningfulIndexPct = totalPdP > 0 ? Math.round((meaningfulCount / totalPdP) * 100) : 0;
 
       // 3.4 Garis Masa Mingguan
-      var weekBuckets = {};
-      var minTimelineW = Infinity;
-      var maxTimelineW = 0;
+      const weekBuckets = {};
+      let minTimelineW = Infinity;
+      let maxTimelineW = 0;
 
       filteredRecords.forEach(function (r) {
         if (!r._weekNumber) return;
@@ -1386,7 +1476,7 @@
 
       weekList.forEach(function (w) {
         if (w.weekNumber >= minTimelineW && w.weekNumber <= maxTimelineW) {
-          var initDimCounts = {};
+          const initDimCounts = {};
           activeDimsMeta.forEach(function (d) { initDimCounts[d.id] = 0; });
           weekBuckets[w.weekNumber] = {
             weekNumber: w.weekNumber,
@@ -1411,14 +1501,14 @@
       });
 
       filteredRecords.forEach(function (r) {
-        var b = weekBuckets[r._weekNumber];
+        const b = weekBuckets[r._weekNumber];
         if (!b) return;
         b.records.push(r);
         if (r.kelas) b.classesSet[r.kelas] = true;
         if (r.nama_guru) b.teachersSet[r.nama_guru] = true;
         if (r._isPostponed) {
           b.postponed++;
-          var reason = String(r.penangguhan || '').trim();
+          const reason = String(r.penangguhan || '').trim();
           if (reason) b.postponeReasons[reason] = (b.postponeReasons[reason] || 0) + 1;
         } else {
           b.pdpTotal++;
@@ -1428,7 +1518,7 @@
             if (r._dimHits && r._dimHits[d.id]) b.dimCounts[d.id] += 1;
           });
           if (r._isMeaningful) b.meaningful++;
-          var p = r.parsed || {};
+          const p = r.parsed || {};
           (p.sk || []).forEach(function (x) {
             b.skSet[normalizeMatchText(x)] = x;
           });
@@ -1438,7 +1528,7 @@
         }
       });
 
-      var weeklyTimeline = Object.keys(weekBuckets)
+      const weeklyTimeline = Object.keys(weekBuckets)
         .map(function (k) {
           return weekBuckets[k];
         })
@@ -1446,22 +1536,23 @@
           return a.weekNumber - b.weekNumber;
         })
         .map(function (b) {
-          var pdp = b.pdpTotal;
-          var rptStatuses = {};
-          var rptCat = [];
+          const pdp = b.pdpTotal;
+          const rptStatuses = {};
+          const rptCat = [];
           formsMeta.forEach(function (fm) {
+            if (!fm || !fm.formKey) return;
             if (targetAras !== 'ALL') {
-              var fAi = extractArasFromKelas(fm.formKey, arasLabel);
+              const fAi = extractArasFromKelas(fm.formKey, arasLabel);
               if (fAi.key !== targetAras && fm.formKey !== targetAras) return;
             }
-            var rptW = rptByFormWeek[fm.formKey] && rptByFormWeek[fm.formKey][b.weekNumber];
+            const rptW = rptByFormWeek[fm.formKey] && rptByFormWeek[fm.formKey][b.weekNumber];
             if (rptW) {
               if (rptW.status_minggu) rptStatuses[rptW.status_minggu] = true;
               if (rptW.catatan_panitia) rptCat.push(fm.formLabel + ': ' + rptW.catatan_panitia);
             }
           });
 
-          var topReasons = Object.keys(b.postponeReasons)
+          const topReasons = Object.keys(b.postponeReasons)
             .map(function (rk) {
               return { reason: rk, count: b.postponeReasons[rk] };
             })
@@ -1469,7 +1560,7 @@
               return c.count - a.count;
             });
 
-          var dimPcts = {};
+          const dimPcts = {};
           activeDimsMeta.forEach(function (d) {
             dimPcts[d.id] = pdp > 0 ? Math.round(((b.dimCounts[d.id] || 0) / pdp) * 100) : 0;
           });
@@ -1498,7 +1589,7 @@
         });
 
       // 3.5 Liputan Kurikulum DSKP Mengikut Aras (SK, SP, SPr, Tajuk)
-      var formScopeMap = {};
+      const formScopeMap = {};
       arasOptions.forEach(function (a) {
         if (targetAras !== 'ALL' && a.key !== targetAras) return;
         formScopeMap[a.key] = {
@@ -1513,7 +1604,7 @@
       });
 
       activePdPRows.forEach(function (r) {
-        var ak = r._arasKey;
+        const ak = r._arasKey;
         if (!formScopeMap[ak]) {
           formScopeMap[ak] = {
             arasKey: ak,
@@ -1529,21 +1620,21 @@
         if (r.kelas) formScopeMap[ak].allClassesSet[r.kelas] = true;
       });
 
-      var matchDskpItem = function (text, dim, seededList, byNorm, byCode, byCore) {
-        var norm = normalizeMatchText(text);
+      const matchDskpItem = function (text, dim, seededList, byNorm, byCode, byCore) {
+        const norm = normalizeMatchText(text);
         if (!norm) return null;
         if (byNorm[norm]) return byNorm[norm];
 
-        var code = extractDskpCode(text, dim);
+        const code = extractDskpCode(text, dim);
         if (code && byCode[code]) return byCode[code];
 
-        var core = stripDskpPrefix(text);
+        const core = stripDskpPrefix(text);
         if (core && core.length >= 12 && byCore[core]) return byCore[core];
 
         // Padanan separa bagi SK/SP pendek/panjang yang konsisten
         if (core && core.length >= 18) {
-          for (var i = 0; i < seededList.length; i++) {
-            var itemCore = seededList[i]._core;
+          for (let i = 0; i < seededList.length; i++) {
+            const itemCore = seededList[i]._core;
             if (itemCore && itemCore.length >= 18) {
               if (itemCore.indexOf(core) !== -1 || core.indexOf(itemCore) !== -1) {
                 return seededList[i];
@@ -1554,17 +1645,17 @@
         return null;
       };
 
-      var curriculumByAras = {};
-      var curriculumSummaries = [];
-      var globalSkTaught = 0;
-      var globalSkTotal = 0;
-      var globalSpTaught = 0;
-      var globalSpTotal = 0;
-      var globalSprTaught = 0;
-      var globalSprTotal = 0;
-      var globalHasCatalog = false;
+      const curriculumByAras = {};
+      const curriculumSummaries = [];
+      let globalSkTaught = 0;
+      let globalSkTotal = 0;
+      let globalSpTaught = 0;
+      let globalSpTotal = 0;
+      let globalSprTaught = 0;
+      let globalSprTotal = 0;
+      let globalHasCatalog = false;
 
-      var activeArasList = Object.keys(formScopeMap)
+      const activeArasList = Object.keys(formScopeMap)
         .map(function (k) {
           return formScopeMap[k];
         })
@@ -1573,22 +1664,22 @@
           return String(a.arasLabel).localeCompare(String(b.arasLabel), undefined, { numeric: true });
         });
 
-      var resolveCatalogForForm = function (rawCatEntry, formCfg) {
+      const resolveCatalogForForm = function (rawCatEntry, formCfg) {
         if (!rawCatEntry) return {};
         if (rawCatEntry.rawOptionsByHeading && typeof rawCatEntry.rawOptionsByHeading === 'object') {
-          var mappedCat = { hasJsonFile: Boolean(rawCatEntry.hasJsonFile) };
-          var seenCatMap = {};
+          const mappedCat = { hasJsonFile: Boolean(rawCatEntry.hasJsonFile) };
+          const seenCatMap = {};
           Object.keys(rawCatEntry.rawOptionsByHeading).forEach(function (optLabel) {
-            var optItems = Array.isArray(rawCatEntry.rawOptionsByHeading[optLabel]) ? rawCatEntry.rawOptionsByHeading[optLabel] : [];
+            const optItems = Array.isArray(rawCatEntry.rawOptionsByHeading[optLabel]) ? rawCatEntry.rawOptionsByHeading[optLabel] : [];
             if (optItems.length === 0) return;
-            var cats = mapHeadingToCategories(optLabel, formCfg);
+            const cats = mapHeadingToCategories(optLabel, formCfg);
             cats.forEach(function (cKey) {
               if (!mappedCat[cKey]) {
                 mappedCat[cKey] = [];
                 seenCatMap[cKey] = {};
               }
               optItems.forEach(function (val) {
-                var vn = normalizeMatchText(val);
+                const vn = normalizeMatchText(val);
                 if (vn && !seenCatMap[cKey][vn]) {
                   seenCatMap[cKey][vn] = true;
                   mappedCat[cKey].push(val);
@@ -1602,28 +1693,28 @@
       };
 
       activeArasList.forEach(function (scope) {
-        var scopeCfg = getFormCfg(scope.arasKey);
-        var rawCatEntry = (scope.catalogFormKey && dskpCatalogByForm[scope.catalogFormKey]) || {};
-        var catEntry = resolveCatalogForForm(rawCatEntry, scopeCfg);
-        var classesInAras = Object.keys(scope.allClassesSet).sort(function (a, b) {
+        const scopeCfg = getFormCfg(scope.arasKey);
+        const rawCatEntry = (scope.catalogFormKey && dskpCatalogByForm[scope.catalogFormKey]) || {};
+        const catEntry = resolveCatalogForForm(rawCatEntry, scopeCfg);
+        const classesInAras = Object.keys(scope.allClassesSet).sort(function (a, b) {
           return a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
         });
 
-        var dimsResult = {};
-        var dimSummary = {};
+        const dimsResult = {};
+        const dimSummary = {};
 
         ['sk', 'sp', 'spr', 'tajuk'].forEach(function (dimKey) {
-          var catItems = Array.isArray(catEntry[dimKey]) ? catEntry[dimKey] : [];
-          var hasJsonForDim = Boolean(catEntry.hasJsonFile && catItems.length > 0);
-          var items = [];
-          var byNorm = {};
-          var byCode = {};
-          var byCore = {};
+          const catItems = Array.isArray(catEntry[dimKey]) ? catEntry[dimKey] : [];
+          const hasJsonForDim = Boolean(catEntry.hasJsonFile && catItems.length > 0);
+          const items = [];
+          const byNorm = {};
+          const byCode = {};
+          const byCore = {};
 
-          var createItemObj = function (labelText, fromCatalog, idxOrder) {
-            var norm = normalizeMatchText(labelText);
-            var code = extractDskpCode(labelText, dimKey);
-            var core = stripDskpPrefix(labelText);
+          const createItemObj = function (labelText, fromCatalog, idxOrder) {
+            const norm = normalizeMatchText(labelText);
+            const code = extractDskpCode(labelText, dimKey);
+            const core = stripDskpPrefix(labelText);
             return {
               id: scope.arasKey + '::' + dimKey + '::' + idxOrder,
               text: String(labelText || '').trim(),
@@ -1640,12 +1731,11 @@
               byClassCount: {},
               byClassDates: {},
               byWeekCount: {},
-              byWeekClasses: {},
             };
           };
 
           catItems.forEach(function (cText, cIdx) {
-            var obj = createItemObj(cText, true, cIdx + 1);
+            const obj = createItemObj(cText, true, cIdx + 1);
             items.push(obj);
             if (obj.norm && !byNorm[obj.norm]) byNorm[obj.norm] = obj;
             if (obj.code && !byCode[obj.code]) byCode[obj.code] = obj;
@@ -1653,8 +1743,8 @@
           });
 
           scope.records.forEach(function (rec) {
-            var p = rec.parsed || {};
-            var list = Array.isArray(p[dimKey]) ? p[dimKey] : [];
+            const p = rec.parsed || {};
+            let list = Array.isArray(p[dimKey]) ? p[dimKey] : [];
             // Untuk dimensi tajuk, sertakan juga topik/tema/bidang jika tajuk kosong supaya tidak terlepas
             if (dimKey === 'tajuk' && list.length === 0) {
               if (Array.isArray(p.bidang) && p.bidang.length > 0) list = p.bidang;
@@ -1662,9 +1752,9 @@
             }
             if (!list || list.length === 0) return;
 
-            var seenInSameRecord = {};
+            const seenInSameRecord = {};
             list.forEach(function (rawVal) {
-              var matched = matchDskpItem(rawVal, dimKey, items, byNorm, byCode, byCore);
+              let matched = matchDskpItem(rawVal, dimKey, items, byNorm, byCode, byCore);
               if (!matched) {
                 matched = createItemObj(rawVal, false, items.length + 1);
                 items.push(matched);
@@ -1680,8 +1770,6 @@
                 if (!matched.firstWeek || rec._weekNumber < matched.firstWeek) matched.firstWeek = rec._weekNumber;
                 if (!matched.lastWeek || rec._weekNumber > matched.lastWeek) matched.lastWeek = rec._weekNumber;
                 matched.byWeekCount[rec._weekNumber] = (matched.byWeekCount[rec._weekNumber] || 0) + 1;
-                if (!matched.byWeekClasses[rec._weekNumber]) matched.byWeekClasses[rec._weekNumber] = {};
-                if (rec.kelas) matched.byWeekClasses[rec._weekNumber][rec.kelas] = true;
               }
               if (rec.kelas) {
                 matched.classesSet[rec.kelas] = true;
@@ -1693,23 +1781,23 @@
             });
           });
 
-          var taughtCount = 0;
-          var gapCount = 0;
-          var repeatedCount = 0;
-          var disparityCount = 0;
+          let taughtCount = 0;
+          let gapCount = 0;
+          let repeatedCount = 0;
+          let disparityCount = 0;
 
-          var finalizedItems = items.map(function (it) {
-            var classesTaught = Object.keys(it.classesSet).sort(function (a, b) {
+          const finalizedItems = items.map(function (it) {
+            const classesTaught = Object.keys(it.classesSet).sort(function (a, b) {
               return a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
             });
-            var missingClasses = classesInAras.filter(function (c) {
+            const missingClasses = classesInAras.filter(function (c) {
               return !it.classesSet[c];
             });
-            var status = it.teachCount === 0 ? 'gap' : it.teachCount >= 3 ? 'repeated' : 'taught';
+            const status = it.teachCount === 0 ? 'gap' : it.teachCount >= 3 ? 'repeated' : 'taught';
             if (it.teachCount > 0) taughtCount++;
             else gapCount++;
             if (it.teachCount >= 3) repeatedCount++;
-            var disparityFlag = (dimKey === 'sk' || dimKey === 'sp') && classesInAras.length >= 2 && it.teachCount > 0 && missingClasses.length > 0;
+            const disparityFlag = (dimKey === 'sk' || dimKey === 'sp') && classesInAras.length >= 2 && it.teachCount > 0 && missingClasses.length > 0;
             if (disparityFlag) disparityCount++;
 
             return {
@@ -1727,15 +1815,14 @@
               byClassCount: it.byClassCount,
               byClassDates: it.byClassDates,
               byWeekCount: it.byWeekCount,
-              byWeekClasses: it.byWeekClasses,
               status: status,
               disparityFlag: disparityFlag,
               isRtl: hasArabicOrJawiText(it.text),
             };
           });
 
-          var totalDim = finalizedItems.length;
-          var pctDim = totalDim > 0 ? Math.round((taughtCount / totalDim) * 100) : 0;
+          const totalDim = finalizedItems.length;
+          const pctDim = totalDim > 0 ? Math.round((taughtCount / totalDim) * 100) : 0;
 
           dimsResult[dimKey] = finalizedItems;
           dimSummary[dimKey] = {
@@ -1750,17 +1837,17 @@
         });
 
         // Pacing Timeline RPT vs RPH bagi Aras ini
-        var rptMap = (scope.rptFormKey && rptByFormWeek[scope.rptFormKey]) || {};
-        var rphByWeekForAras = {};
+        const rptMap = (scope.rptFormKey && rptByFormWeek[scope.rptFormKey]) || {};
+        const rphByWeekForAras = {};
         scope.records.forEach(function (rec) {
           if (!rec._weekNumber) return;
           if (!rphByWeekForAras[rec._weekNumber]) {
             rphByWeekForAras[rec._weekNumber] = { pdpCount: 0, sk: [], sp: [], tajuk: [], classes: {} };
           }
-          var bw = rphByWeekForAras[rec._weekNumber];
+          const bw = rphByWeekForAras[rec._weekNumber];
           bw.pdpCount++;
           if (rec.kelas) bw.classes[rec.kelas] = true;
-          var p = rec.parsed || {};
+          const p = rec.parsed || {};
           (p.sk || []).forEach(function (x) {
             bw.sk.push(x);
           });
@@ -1772,135 +1859,145 @@
           });
         });
 
-        var postponedByWeekForAras = {};
+        const postponedByWeekForAras = {};
         postponedRows.forEach(function (rec) {
           if (rec._arasKey !== scope.arasKey || !rec._weekNumber) return;
           postponedByWeekForAras[rec._weekNumber] = (postponedByWeekForAras[rec._weekNumber] || 0) + 1;
         });
 
-        // Bina set kumulatif SK & SP yang telah diajar sehingga minggu W
-        var cumulativeSkNorm = {};
-        var cumulativeSkCode = {};
-        var cumulativeSpNorm = {};
-        var cumulativeSpCode = {};
+        // Bina set kumulatif SK & SP yang telah diajar sehingga minggu W (merentas minggu awal walaupun ditapis LAST_4/LAST_8/CUSTOM)
+        const cumulativeSkNorm = {};
+        const cumulativeSkCode = {};
+        const cumulativeSpNorm = {};
+        const cumulativeSpCode = {};
+        const allPdPByWeekForAras = {};
+        nonDateFilteredRecords.forEach(function (rec) {
+          if (rec._isPostponed || rec._arasKey !== scope.arasKey || !rec._weekNumber) return;
+          if (!allPdPByWeekForAras[rec._weekNumber]) allPdPByWeekForAras[rec._weekNumber] = { sk: [], sp: [] };
+          const pRec = rec.parsed || {};
+          (pRec.sk || []).forEach(function (x) { allPdPByWeekForAras[rec._weekNumber].sk.push(x); });
+          (pRec.sp || []).forEach(function (x) { allPdPByWeekForAras[rec._weekNumber].sp.push(x); });
+        });
 
-        var pacingWeeks = weekList
-          .filter(function (w) {
-            if (weekPreset === 'LAST_4' || weekPreset === 'LAST_8' || weekPreset === 'CUSTOM') {
-              return w.weekNumber >= rangeStartW && w.weekNumber <= rangeEndW;
-            }
-            return Boolean(rptMap[w.weekNumber] || rphByWeekForAras[w.weekNumber] || postponedByWeekForAras[w.weekNumber]);
-          })
-          .map(function (w) {
-            var rawRptW = rptMap[w.weekNumber] || null;
-            var rptW = null;
-            if (rawRptW) {
-              if (rawRptW.sections && typeof rawRptW.sections === 'object') {
-                var parsedRptDyn = buildDynamicParsedFromSections({ sections: rawRptW.sections }, scopeCfg);
-                rptW = Object.assign({}, rawRptW, {
-                  sk: Array.isArray(parsedRptDyn.sk) ? parsedRptDyn.sk : [],
-                  sp: Array.isArray(parsedRptDyn.sp) ? parsedRptDyn.sp : [],
-                  spr: Array.isArray(parsedRptDyn.spr) ? parsedRptDyn.spr : [],
-                  tajuk: Array.isArray(parsedRptDyn.tajuk) ? parsedRptDyn.tajuk : [],
-                });
-              } else {
-                rptW = rawRptW;
-              }
-            }
-            var rphW = rphByWeekForAras[w.weekNumber] || { pdpCount: 0, sk: [], sp: [], tajuk: [], classes: {} };
-            var postCount = postponedByWeekForAras[w.weekNumber] || 0;
+        const pacingWeeks = [];
+        weekList.forEach(function (w) {
+          const rphW = rphByWeekForAras[w.weekNumber] || { pdpCount: 0, sk: [], sp: [], tajuk: [], classes: {} };
+          const histW = allPdPByWeekForAras[w.weekNumber] || rphW;
+          const postCount = postponedByWeekForAras[w.weekNumber] || 0;
 
-            var weekSkNorm = {};
-            var weekSkCode = {};
-            var weekSpNorm = {};
-            var weekSpCode = {};
+          const weekSkNorm = {};
+          const weekSkCode = {};
+          const weekSpNorm = {};
+          const weekSpCode = {};
 
-            rphW.sk.forEach(function (x) {
-              var n = normalizeMatchText(x);
-              var c = extractDskpCode(x, 'sk');
-              if (n) {
-                weekSkNorm[n] = true;
-                cumulativeSkNorm[n] = true;
-              }
-              if (c) {
-                weekSkCode[c] = true;
-                cumulativeSkCode[c] = true;
-              }
-            });
-            rphW.sp.forEach(function (x) {
-              var n = normalizeMatchText(x);
-              var c = extractDskpCode(x, 'sp');
-              if (n) {
-                weekSpNorm[n] = true;
-                cumulativeSpNorm[n] = true;
-              }
-              if (c) {
-                weekSpCode[c] = true;
-                cumulativeSpCode[c] = true;
-              }
-            });
-
-            var rptTargets = rptW ? (rptW.sp && rptW.sp.length > 0 ? { dim: 'sp', items: rptW.sp } : { dim: 'sk', items: rptW.sk || [] }) : { dim: 'sp', items: [] };
-            var matchedWeekCount = 0;
-            var matchedCumCount = 0;
-            rptTargets.items.forEach(function (tItem) {
-              var tn = normalizeMatchText(tItem);
-              var tc = extractDskpCode(tItem, rptTargets.dim);
-              var wNMap = rptTargets.dim === 'sp' ? weekSpNorm : weekSkNorm;
-              var wCMap = rptTargets.dim === 'sp' ? weekSpCode : weekSkCode;
-              var cNMap = rptTargets.dim === 'sp' ? cumulativeSpNorm : cumulativeSkNorm;
-              var cCMap = rptTargets.dim === 'sp' ? cumulativeSpCode : cumulativeSkCode;
-              if ((tn && wNMap[tn]) || (tc && wCMap[tc])) matchedWeekCount++;
-              if ((tn && cNMap[tn]) || (tc && cCMap[tc])) matchedCumCount++;
-            });
-
-            var pacingStatus = 'tiada_rpt';
-            var pacingLabel = 'Tiada Rancangan RPT';
-            if (rptW && rptW.status_minggu && rptW.status_minggu !== 'PdP' && rptTargets.items.length === 0) {
-              pacingStatus = 'bukan_pdp';
-              pacingLabel = rptW.status_minggu;
-            } else if (postCount > 0 && rphW.pdpCount === 0) {
-              pacingStatus = 'tertangguh';
-              pacingLabel = 'Tertangguh (' + postCount + ')';
-            } else if (rptW && rptTargets.items.length > 0) {
-              if (matchedWeekCount >= rptTargets.items.length) {
-                pacingStatus = 'selari';
-                pacingLabel = 'Selari Minggu Ini';
-              } else if (matchedCumCount >= rptTargets.items.length) {
-                pacingStatus = 'selari_awal';
-                pacingLabel = 'Telah Diliputi';
-              } else if (matchedCumCount > 0 || matchedWeekCount > 0 || rphW.pdpCount > 0) {
-                pacingStatus = 'sebahagian';
-                pacingLabel = 'Sebahagian (' + matchedCumCount + '/' + rptTargets.items.length + ')';
-              } else {
-                pacingStatus = 'jurang';
-                pacingLabel = 'Belum Diliputi';
-              }
-            } else if (rphW.pdpCount > 0) {
-              pacingStatus = 'tiada_rpt_ada_rph';
-              pacingLabel = 'PdP Terlaksana (Tanpa RPT)';
-            }
-
-            return {
-              weekNumber: w.weekNumber,
-              label: w.label,
-              shortLabel: w.shortLabel,
-              startDate: w.startDate,
-              endDate: w.endDate,
-              rptStatus: rptW ? rptW.status_minggu : '',
-              rptCatatan: rptW ? rptW.catatan_panitia : '',
-              rptSk: rptW ? rptW.sk : [],
-              rptSp: rptW ? rptW.sp : [],
-              rptTajuk: rptW ? rptW.tajuk : [],
-              rphPdpCount: rphW.pdpCount,
-              rphPostponedCount: postCount,
-              rphClassesCount: Object.keys(rphW.classes).length,
-              rphSkCount: Object.keys(weekSkNorm).length,
-              rphSpCount: Object.keys(weekSpNorm).length,
-              pacingStatus: pacingStatus,
-              pacingLabel: pacingLabel,
-            };
+          histW.sk.forEach(function (x) {
+            const n = normalizeMatchText(x);
+            const c = extractDskpCode(x, 'sk');
+            if (n) cumulativeSkNorm[n] = true;
+            if (c) cumulativeSkCode[c] = true;
           });
+          histW.sp.forEach(function (x) {
+            const n = normalizeMatchText(x);
+            const c = extractDskpCode(x, 'sp');
+            if (n) cumulativeSpNorm[n] = true;
+            if (c) cumulativeSpCode[c] = true;
+          });
+
+          rphW.sk.forEach(function (x) {
+            const n = normalizeMatchText(x);
+            const c = extractDskpCode(x, 'sk');
+            if (n) weekSkNorm[n] = true;
+            if (c) weekSkCode[c] = true;
+          });
+          rphW.sp.forEach(function (x) {
+            const n = normalizeMatchText(x);
+            const c = extractDskpCode(x, 'sp');
+            if (n) weekSpNorm[n] = true;
+            if (c) weekSpCode[c] = true;
+          });
+
+          const inPacingRange = (weekPreset === 'LAST_4' || weekPreset === 'LAST_8' || weekPreset === 'CUSTOM')
+            ? (w.weekNumber >= rangeStartW && w.weekNumber <= rangeEndW)
+            : Boolean(rptMap[w.weekNumber] || rphByWeekForAras[w.weekNumber] || postponedByWeekForAras[w.weekNumber]);
+          if (!inPacingRange) return;
+
+          const rawRptW = rptMap[w.weekNumber] || null;
+          let rptW = null;
+          if (rawRptW) {
+            if (rawRptW.sections && typeof rawRptW.sections === 'object') {
+              const parsedRptDyn = buildDynamicParsedFromSections({ sections: rawRptW.sections }, scopeCfg);
+              rptW = Object.assign({}, rawRptW, {
+                sk: Array.isArray(parsedRptDyn.sk) ? parsedRptDyn.sk : [],
+                sp: Array.isArray(parsedRptDyn.sp) ? parsedRptDyn.sp : [],
+                spr: Array.isArray(parsedRptDyn.spr) ? parsedRptDyn.spr : [],
+                tajuk: Array.isArray(parsedRptDyn.tajuk) ? parsedRptDyn.tajuk : [],
+              });
+            } else {
+              rptW = rawRptW;
+            }
+          }
+
+          const rptTargets = rptW ? (rptW.sp && rptW.sp.length > 0 ? { dim: 'sp', items: rptW.sp } : { dim: 'sk', items: rptW.sk || [] }) : { dim: 'sp', items: [] };
+          let matchedWeekCount = 0;
+          let matchedCumCount = 0;
+          rptTargets.items.forEach(function (tItem) {
+            const tn = normalizeMatchText(tItem);
+            const tc = extractDskpCode(tItem, rptTargets.dim);
+            const wNMap = rptTargets.dim === 'sp' ? weekSpNorm : weekSkNorm;
+            const wCMap = rptTargets.dim === 'sp' ? weekSpCode : weekSkCode;
+            const cNMap = rptTargets.dim === 'sp' ? cumulativeSpNorm : cumulativeSkNorm;
+            const cCMap = rptTargets.dim === 'sp' ? cumulativeSpCode : cumulativeSkCode;
+            if ((tn && wNMap[tn]) || (tc && wCMap[tc])) matchedWeekCount++;
+            if ((tn && cNMap[tn]) || (tc && cCMap[tc])) matchedCumCount++;
+          });
+
+          let pacingStatus = 'tiada_rpt';
+          let pacingLabel = 'Tiada Rancangan RPT';
+          if (rptW && rptW.status_minggu && rptW.status_minggu !== 'PdP' && rptTargets.items.length === 0) {
+            pacingStatus = 'bukan_pdp';
+            pacingLabel = rptW.status_minggu;
+          } else if (postCount > 0 && rphW.pdpCount === 0) {
+            pacingStatus = 'tertangguh';
+            pacingLabel = 'Tertangguh (' + postCount + ')';
+          } else if (rptW && rptTargets.items.length > 0) {
+            if (matchedWeekCount >= rptTargets.items.length) {
+              pacingStatus = 'selari';
+              pacingLabel = 'Selari Minggu Ini';
+            } else if (matchedCumCount >= rptTargets.items.length) {
+              pacingStatus = 'selari_awal';
+              pacingLabel = 'Telah Diliputi';
+            } else if (matchedCumCount > 0 || matchedWeekCount > 0) {
+              pacingStatus = 'sebahagian';
+              pacingLabel = 'Sebahagian (' + matchedCumCount + '/' + rptTargets.items.length + ')';
+            } else {
+              pacingStatus = 'jurang';
+              pacingLabel = rphW.pdpCount > 0 ? 'Belum Diliputi (' + rphW.pdpCount + ' PdP)' : 'Belum Diliputi';
+            }
+          } else if (rphW.pdpCount > 0) {
+            pacingStatus = 'tiada_rpt_ada_rph';
+            pacingLabel = 'PdP Terlaksana (Tanpa RPT)';
+          }
+
+          pacingWeeks.push({
+            weekNumber: w.weekNumber,
+            label: w.label,
+            shortLabel: w.shortLabel,
+            startDate: w.startDate,
+            endDate: w.endDate,
+            rptStatus: rptW ? rptW.status_minggu : '',
+            rptCatatan: rptW ? rptW.catatan_panitia : '',
+            rptSk: rptW ? rptW.sk : [],
+            rptSp: rptW ? rptW.sp : [],
+            rptTajuk: rptW ? rptW.tajuk : [],
+            rphPdpCount: rphW.pdpCount,
+            rphPostponedCount: postCount,
+            rphClassesCount: Object.keys(rphW.classes).length,
+            rphSkCount: Object.keys(weekSkNorm).length,
+            rphSpCount: Object.keys(weekSpNorm).length,
+            pacingStatus: pacingStatus,
+            pacingLabel: pacingLabel,
+          });
+        });
 
         if (catEntry.hasJsonFile) globalHasCatalog = true;
         if (scope.records.length > 0 || catEntry.hasJsonFile) {
@@ -1912,7 +2009,7 @@
           globalSprTotal += dimSummary.spr.total;
         }
 
-        var summaryObj = {
+        const summaryObj = {
           arasKey: scope.arasKey,
           arasLabel: scope.arasLabel,
           order: scope.order,
@@ -1938,23 +2035,23 @@
         };
       });
 
-      var globalSkPct = globalSkTotal > 0 ? Math.round((globalSkTaught / globalSkTotal) * 100) : 0;
-      var globalSpPct = globalSpTotal > 0 ? Math.round((globalSpTaught / globalSpTotal) * 100) : 0;
-      var globalSprPct = globalSprTotal > 0 ? Math.round((globalSprTaught / globalSprTotal) * 100) : 0;
+      const globalSkPct = globalSkTotal > 0 ? Math.round((globalSkTaught / globalSkTotal) * 100) : 0;
+      const globalSpPct = globalSpTotal > 0 ? Math.round((globalSpTaught / globalSpTotal) * 100) : 0;
+      const globalSprPct = globalSprTotal > 0 ? Math.round((globalSprTaught / globalSprTotal) * 100) : 0;
 
       // 3.6 Kepelbagaian Pedagogi & Pivot Dinamik Perkara Lain
-      var pedagogyStats = {};
-      var totalUniquePedagogyStrategies = 0;
+      const pedagogyStats = {};
+      let totalUniquePedagogyStrategies = 0;
 
       PEDAGOGY_DIMS.forEach(function (dim) {
-        var countsMap = {};
+        const countsMap = {};
         activePdPRows.forEach(function (rec) {
-          var arr = (rec.parsed && Array.isArray(rec.parsed[dim.key]) ? rec.parsed[dim.key] : []);
-          var seenInRec = {};
+          const arr = (rec.parsed && Array.isArray(rec.parsed[dim.key]) ? rec.parsed[dim.key] : []);
+          const seenInRec = {};
           arr.forEach(function (itemText) {
-            var clean = String(itemText || '').trim();
+            const clean = String(itemText || '').trim();
             if (!clean) return;
-            var norm = normalizeMatchText(clean);
+            const norm = normalizeMatchText(clean);
             if (!norm || seenInRec[norm]) return;
             seenInRec[norm] = true;
             if (!countsMap[norm]) {
@@ -1973,10 +2070,10 @@
           });
         });
 
-        var items = Object.keys(countsMap)
+        const items = Object.keys(countsMap)
           .map(function (k) {
-            var it = countsMap[k];
-            var pct = totalPdP > 0 ? Math.round((it.count / totalPdP) * 100) : 0;
+            const it = countsMap[k];
+            const pct = totalPdP > 0 ? Math.round((it.count / totalPdP) * 100) : 0;
             return {
               text: it.text,
               norm: it.norm,
@@ -1994,14 +2091,14 @@
           });
 
         // Cari item katalog JSON yang belum diteroka langsung
-        var catalogSet = {};
+        const catalogSet = {};
         Object.keys(formScopeMap).forEach(function (ak) {
-          var cKey = formScopeMap[ak].catalogFormKey;
-          var rawCat = cKey && dskpCatalogByForm[cKey];
-          var cat = resolveCatalogForForm(rawCat, getFormCfg(ak));
+          const cKey = formScopeMap[ak].catalogFormKey;
+          const rawCat = cKey && dskpCatalogByForm[cKey];
+          const cat = resolveCatalogForForm(rawCat, getFormCfg(ak));
           if (cat && Array.isArray(cat[dim.key])) {
             cat[dim.key].forEach(function (cVal) {
-              var n = normalizeMatchText(cVal);
+              const n = normalizeMatchText(cVal);
               if (n && !countsMap[n] && !catalogSet[n]) {
                 catalogSet[n] = cVal;
               }
@@ -2009,7 +2106,7 @@
           }
         });
 
-        var unexplored = Object.keys(catalogSet).map(function (k) {
+        const unexplored = Object.keys(catalogSet).map(function (k) {
           return catalogSet[k];
         });
 
@@ -2031,17 +2128,17 @@
       });
 
       // Pivot Dinamik bagi Perkara RPH Lain (khusus subjek)
-      var dynamicLainMap = {};
+      const dynamicLainMap = {};
       activePdPRows.forEach(function (rec) {
-        var lain = rec.parsed && rec.parsed.lain;
+        const lain = rec.parsed && rec.parsed.lain;
         if (!lain || typeof lain !== 'object') return;
         Object.keys(lain).forEach(function (heading) {
-          var arr = Array.isArray(lain[heading]) ? lain[heading] : [];
+          const arr = Array.isArray(lain[heading]) ? lain[heading] : [];
           if (arr.length === 0) return;
           if (!dynamicLainMap[heading]) dynamicLainMap[heading] = {};
           arr.forEach(function (val) {
-            var clean = String(val || '').trim();
-            var norm = normalizeMatchText(clean);
+            const clean = String(val || '').trim();
+            const norm = normalizeMatchText(clean);
             if (!norm) return;
             if (!dynamicLainMap[heading][norm]) {
               dynamicLainMap[heading][norm] = {
@@ -2060,12 +2157,12 @@
         });
       });
 
-      var dynamicLainHeadings = Object.keys(dynamicLainMap)
+      const dynamicLainHeadings = Object.keys(dynamicLainMap)
         .map(function (heading) {
-          var map = dynamicLainMap[heading];
-          var items = Object.keys(map)
+          const map = dynamicLainMap[heading];
+          const items = Object.keys(map)
             .map(function (k) {
-              var it = map[k];
+              const it = map[k];
               return {
                 text: it.text,
                 count: it.count,
@@ -2089,10 +2186,10 @@
         });
 
       // 3.7 Analisis Penangguhan & Cabaran PdP
-      var postponeByReasonMap = {};
+      const postponeByReasonMap = {};
       postponedRows.forEach(function (r) {
-        var reason = String(r.penangguhan || '').trim() || 'Tidak Dinyatakan';
-        var norm = normalizeMatchText(reason);
+        const reason = String(r.penangguhan || '').trim() || 'Tidak Dinyatakan';
+        const norm = normalizeMatchText(reason);
         if (!postponeByReasonMap[norm]) {
           postponeByReasonMap[norm] = {
             reason: reason,
@@ -2106,9 +2203,9 @@
         if (r.kelas) postponeByReasonMap[norm].classesSet[r.kelas] = true;
       });
 
-      var postponeReasons = Object.keys(postponeByReasonMap)
+      const postponeReasons = Object.keys(postponeByReasonMap)
         .map(function (k) {
-          var it = postponeByReasonMap[k];
+          const it = postponeByReasonMap[k];
           return {
             reason: it.reason,
             count: it.count,
@@ -2121,14 +2218,14 @@
           return b.count - a.count;
         });
 
-      var postponedList = postponedRows.slice().sort(function (a, b) {
+      const postponedList = postponedRows.slice().sort(function (a, b) {
         return String(b.tarikh || '').localeCompare(String(a.tarikh || ''));
       });
 
       // 3.8 Penjelajah Aktiviti Bermakna, Refleksi & Intervensi
-      var reflectionRecords = activePdPRows
+      const reflectionRecords = activePdPRows
         .filter(function (r) {
-          var p = r.parsed || {};
+          const p = r.parsed || {};
           return Boolean(p.refleksiHas || p.intervensiHas || p.aktivitiPreview || p.imgCount);
         })
         .slice()
@@ -2137,12 +2234,13 @@
         });
 
       // 3.9 Ringkasan Kelas & Ringkasan Kolaboratif Guru Panitia
-      var classStatMap = {};
+      const classStatMap = {};
       filteredRecords.forEach(function (r) {
-        var cls = r.kelas || '-';
-        if (!classStatMap[cls]) {
-          classStatMap[cls] = {
-            kelas: cls,
+        const clsDisplay = String(r.kelas || '').trim() || '-';
+        const clsKey = r._kelasNorm || clsDisplay.toUpperCase();
+        if (!classStatMap[clsKey]) {
+          classStatMap[clsKey] = {
+            kelas: clsDisplay,
             arasKey: r._arasKey,
             arasLabel: r._arasLabel,
             pdpCount: 0,
@@ -2155,7 +2253,7 @@
             teachersSet: {},
           };
         }
-        var cs = classStatMap[cls];
+        const cs = classStatMap[clsKey];
         if (r.nama_guru) cs.teachersSet[r.nama_guru] = true;
         if (r._isPostponed) {
           cs.postponedCount++;
@@ -2164,7 +2262,7 @@
           if (r._isVerified) cs.verifiedCount++;
           if (r._isMeaningful) cs.meaningfulCount++;
           if (r._hasPbd) cs.pbdCount++;
-          var p = r.parsed || {};
+          const p = r.parsed || {};
           (p.sk || []).forEach(function (x) {
             cs.skSet[normalizeMatchText(x)] = true;
           });
@@ -2174,14 +2272,14 @@
         }
       });
 
-      var classSummaryRows = Object.keys(classStatMap)
+      const classSummaryRows = Object.keys(classStatMap)
         .map(function (cls) {
-          var cs = classStatMap[cls];
-          var arasCur = curriculumByAras[cs.arasKey];
-          var arasSkTotal = arasCur && arasCur.summary.sk ? arasCur.summary.sk.total : 0;
-          var arasSpTotal = arasCur && arasCur.summary.sp ? arasCur.summary.sp.total : 0;
-          var skUnique = Object.keys(cs.skSet).length;
-          var spUnique = Object.keys(cs.spSet).length;
+          const cs = classStatMap[cls];
+          const arasCur = curriculumByAras[cs.arasKey];
+          const arasSkTotal = arasCur && arasCur.summary.sk ? arasCur.summary.sk.total : 0;
+          const arasSpTotal = arasCur && arasCur.summary.sp ? arasCur.summary.sp.total : 0;
+          const skUnique = Object.keys(cs.skSet).length;
+          const spUnique = Object.keys(cs.spSet).length;
           return {
             kelas: cs.kelas,
             arasKey: cs.arasKey,
@@ -2202,13 +2300,13 @@
           return a.kelas.localeCompare(b.kelas, undefined, { numeric: true, sensitivity: 'base' });
         });
 
-      var teacherStatMap = {};
+      const teacherStatMap = {};
       filteredRecords.forEach(function (r) {
-        var em = r.emel_guru || '-';
+        const em = r._emailNorm || String(r.emel_guru || '').trim().toLowerCase() || '-';
         if (!teacherStatMap[em]) {
           teacherStatMap[em] = {
             email: em,
-            name: r.nama_guru || em,
+            name: String(r.nama_guru || '').trim() || String(r.emel_guru || '').trim() || em,
             classesSet: {},
             pdpCount: 0,
             postponedCount: 0,
@@ -2220,7 +2318,7 @@
             kbatSet: {},
           };
         }
-        var ts = teacherStatMap[em];
+        const ts = teacherStatMap[em];
         if (r.kelas) ts.classesSet[r.kelas] = true;
         if (r._isPostponed) {
           ts.postponedCount++;
@@ -2229,23 +2327,23 @@
           if (r._isVerified) ts.verifiedCount++;
           if (r._isMeaningful) ts.meaningfulCount++;
           if (r._hasPbd) ts.pbdCount++;
-          var p = r.parsed || {};
+          const p = r.parsed || {};
           if (p.refleksiHas) ts.refleksiCount++;
           (p.pak21 || []).forEach(function (x) {
-            var clean = String(x || '').trim();
+            const clean = String(x || '').trim();
             if (clean) ts.pak21Map[clean] = (ts.pak21Map[clean] || 0) + 1;
           });
           (p.kbat || []).forEach(function (x) {
-            var n = normalizeMatchText(x);
+            const n = normalizeMatchText(x);
             if (n) ts.kbatSet[n] = true;
           });
         }
       });
 
-      var teacherSummaryRows = Object.keys(teacherStatMap)
+      const teacherSummaryRows = Object.keys(teacherStatMap)
         .map(function (em) {
-          var ts = teacherStatMap[em];
-          var topPak21 = Object.keys(ts.pak21Map)
+          const ts = teacherStatMap[em];
+          const topPak21 = Object.keys(ts.pak21Map)
             .sort(function (a, b) {
               return ts.pak21Map[b] - ts.pak21Map[a];
             })[0] || '-';
@@ -2271,10 +2369,10 @@
         });
 
       // 3.10 Kad Pencetus Agenda PLC Automatik (4 Dimensi Deterministik)
-      var plcInsights = [];
+      const plcInsights = [];
 
       // Kad 1: Jurang Liputan Kurikulum
-      var arasWithLowestSp = curriculumSummaries
+      const arasWithLowestSp = curriculumSummaries
         .filter(function (s) {
           return s.sp.total > 0;
         })
@@ -2305,16 +2403,16 @@
       }
 
       // Kad 2: Keseragaman Kelas Setara
-      var disparityBestCount = function (d) {
+      const disparityBestCount = function (d) {
         return d ? d.disparityCount : -1;
       };
-      var disparityBest = null;
+      let disparityBest = null;
       curriculumSummaries.forEach(function (s) {
         if (s.classesCount >= 2 && s.sp.disparity > disparityBestCount(disparityBest)) {
-          var clsInAras = classSummaryRows.filter(function (c) {
+          const clsInAras = classSummaryRows.filter(function (c) {
             return c.arasKey === s.arasKey;
           });
-          var sortedSp = clsInAras.slice().sort(function (a, b) {
+          const sortedSp = clsInAras.slice().sort(function (a, b) {
             return b.spCount - a.spCount;
           });
           if (sortedSp.length >= 2) {
@@ -2356,7 +2454,7 @@
       }
 
       // Kad 3: Cabaran Penangguhan PdP
-      var peakPostponeWeek = weeklyTimeline
+      const peakPostponeWeek = weeklyTimeline
         .filter(function (w) {
           return w.postponed > 0;
         })
@@ -2383,9 +2481,9 @@
       });
 
       // Kad 4: Kepelbagaian Pedagogi & Topik Berulang
-      var mostRepeatedSp = null;
+      let mostRepeatedSp = null;
       activeArasList.forEach(function (sc) {
-        var cur = curriculumByAras[sc.arasKey];
+        const cur = curriculumByAras[sc.arasKey];
         if (!cur || !cur.dims || !cur.dims.sp) return;
         cur.dims.sp.forEach(function (spItem) {
           if (spItem.teachCount >= 3 && (!mostRepeatedSp || spItem.teachCount > mostRepeatedSp.teachCount)) {
@@ -2393,7 +2491,7 @@
           }
         });
       });
-      var topPak21Item = pedagogyStats.pak21 && pedagogyStats.pak21.items[0];
+      const topPak21Item = pedagogyStats.pak21 && pedagogyStats.pak21.items[0];
       plcInsights.push({
         id: 'plc_pedagogy',
         tone: topPak21Item && topPak21Item.isDominant ? 'violet' : 'emerald',
@@ -2479,8 +2577,8 @@
     }
 
     function buildWeeklyTimelineChartConfig(weeklyTimeline, isDark, isPrint, onWeekClick) {
-      var pal = getRphChartPalette(isDark);
-      var labels = weeklyTimeline.map(function (w) {
+      const pal = getRphChartPalette(isDark);
+      const labels = weeklyTimeline.map(function (w) {
         return w.shortLabel;
       });
       return {
@@ -2551,7 +2649,7 @@
           interaction: { mode: 'index', intersect: false },
           onClick: function (_evt, elements) {
             if (typeof onWeekClick === 'function' && elements && elements.length > 0) {
-              var idx = elements[0].index;
+              const idx = elements[0].index;
               if (weeklyTimeline[idx]) onWeekClick(weeklyTimeline[idx]);
             }
           },
@@ -2565,17 +2663,17 @@
               titleFont: { weight: 'bold' },
               callbacks: {
                 title: function (items) {
-                  var idx = items[0] ? items[0].dataIndex : 0;
-                  var w = weeklyTimeline[idx];
+                  const idx = items[0] ? items[0].dataIndex : 0;
+                  const w = weeklyTimeline[idx];
                   if (!w) return '';
-                  var lbl = String(w.label || '');
+                  const lbl = String(w.label || '');
                   return (w.startDate && lbl.indexOf(':') === -1 && lbl.indexOf('>') === -1)
                     ? lbl + ' (' + formatDisplayDate(w.startDate) + ')'
                     : lbl;
                 },
                 afterBody: function (items) {
-                  var idx = items[0] ? items[0].dataIndex : 0;
-                  var w = weeklyTimeline[idx];
+                  const idx = items[0] ? items[0].dataIndex : 0;
+                  const w = weeklyTimeline[idx];
                   if (!w) return '';
                   return 'Liputan Minggu Ini: ' + w.uniqueSkCount + ' SK • ' + w.uniqueSpCount + ' SP';
                 },
@@ -2609,7 +2707,7 @@
     }
 
     function buildMeaningfulRadarChartConfig(meaningfulDimensions, isDark, isPrint) {
-      var pal = getRphChartPalette(isDark);
+      const pal = getRphChartPalette(isDark);
       return {
         type: 'radar',
         data: {
@@ -2637,8 +2735,8 @@
               backgroundColor: pal.tooltipBg,
               callbacks: {
                 label: function (ctx) {
-                  var idx = ctx.dataIndex;
-                  var cnt = meaningfulDimensions.counts[idx] || 0;
+                  const idx = ctx.dataIndex;
+                  const cnt = meaningfulDimensions.counts[idx] || 0;
                   return ctx.raw + '% PdP (' + cnt + ' RPH)';
                 },
               },
@@ -2667,15 +2765,15 @@
     }
 
     function buildMeaningfulTrendChartConfig(weeklyTimeline, meaningfulDimensions, isDark, isPrint) {
-      var pal = getRphChartPalette(isDark);
-      var labels = weeklyTimeline.map(function (w) {
+      const pal = getRphChartPalette(isDark);
+      const labels = weeklyTimeline.map(function (w) {
         return w.shortLabel;
       });
-      var dims = (meaningfulDimensions && Array.isArray(meaningfulDimensions.dims) && meaningfulDimensions.dims.length > 0)
+      const dims = (meaningfulDimensions && Array.isArray(meaningfulDimensions.dims) && meaningfulDimensions.dims.length > 0)
         ? meaningfulDimensions.dims
         : DEFAULT_MEANINGFUL_CONFIG.dimensions;
-      var datasets = dims.map(function (dim, idx) {
-        var clr = dim.color || MEANINGFUL_COLOR_PALETTE[idx % MEANINGFUL_COLOR_PALETTE.length];
+      const datasets = dims.map(function (dim, idx) {
+        const clr = dim.color || MEANINGFUL_COLOR_PALETTE[idx % MEANINGFUL_COLOR_PALETTE.length];
         return {
           label: dim.label,
           data: weeklyTimeline.map(function (w) {
@@ -2723,9 +2821,9 @@
     }
 
     function buildPedagogyBarChartConfig(items, isDark, isPrint) {
-      var pal = getRphChartPalette(isDark);
-      var topItems = (items || []).slice(0, 10);
-      var labels = topItems.map(function (it) {
+      const pal = getRphChartPalette(isDark);
+      const topItems = (items || []).slice(0, 10);
+      const labels = topItems.map(function (it) {
         return it.text.length > 36 ? it.text.slice(0, 34) + '…' : it.text;
       });
       return {
@@ -2756,11 +2854,11 @@
               backgroundColor: pal.tooltipBg,
               callbacks: {
                 title: function (ctxs) {
-                  var idx = ctxs[0] ? ctxs[0].dataIndex : 0;
+                  const idx = ctxs[0] ? ctxs[0].dataIndex : 0;
                   return topItems[idx] ? topItems[idx].text : '';
                 },
                 label: function (ctx) {
-                  var it = topItems[ctx.dataIndex];
+                  const it = topItems[ctx.dataIndex];
                   return it ? it.count + ' PdP (' + it.pct + '% • ' + it.classesCount + ' kelas)' : '';
                 },
               },
@@ -2782,9 +2880,9 @@
     }
 
     function buildPostponeReasonsChartConfig(postponeReasons, isDark, isPrint) {
-      var pal = getRphChartPalette(isDark);
-      var top = (postponeReasons || []).slice(0, 8);
-      var colors = ['#e11d48', '#f97316', '#f59e0b', '#8b5cf6', '#0ea5e9', '#64748b', '#ec4899', '#14b8a6'];
+      const pal = getRphChartPalette(isDark);
+      const top = (postponeReasons || []).slice(0, 8);
+      const colors = ['#e11d48', '#f97316', '#f59e0b', '#8b5cf6', '#0ea5e9', '#64748b', '#ec4899', '#14b8a6'];
       return {
         type: 'doughnut',
         data: {
@@ -2818,28 +2916,41 @@
 
     function renderChartToLightPng(configBuilder, width, height) {
       return ensureChartJsLoaded().then(function (ChartLib) {
-        var scale = 2;
-        var canvas = document.createElement('canvas');
+        const scale = 2;
+        const canvas = document.createElement('canvas');
         canvas.width = width * scale;
         canvas.height = height * scale;
         canvas.style.width = width + 'px';
         canvas.style.height = height + 'px';
-        var ctx = canvas.getContext('2d');
-        ctx.scale(scale, scale);
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, width, height);
+        const ctx = canvas.getContext('2d');
+        if (!ctx) throw new Error('Konteks kanvas 2D tidak tersedia untuk cetakan carta.');
 
-        var config = configBuilder(false, true);
+        const config = configBuilder(false, true);
         if (!config.options) config.options = {};
         config.options.responsive = false;
         config.options.animation = false;
         config.options.devicePixelRatio = scale;
+        const whiteBgPlugin = {
+          id: 'nizomPrintWhiteBg',
+          beforeDraw: function (chartInst) {
+            const c = chartInst.ctx;
+            c.save();
+            c.globalCompositeOperation = 'destination-over';
+            c.fillStyle = '#ffffff';
+            c.fillRect(0, 0, chartInst.width, chartInst.height);
+            c.restore();
+          },
+        };
+        config.plugins = Array.isArray(config.plugins) ? config.plugins.concat([whiteBgPlugin]) : [whiteBgPlugin];
 
-        var chart = new ChartLib(canvas, config);
-        chart.update('none');
-        var dataUrl = canvas.toDataURL('image/png', 1.0);
-        chart.destroy();
-        return dataUrl;
+        let chart = null;
+        try {
+          chart = new ChartLib(canvas, config);
+          chart.update('none');
+          return canvas.toDataURL('image/png', 1.0);
+        } finally {
+          if (chart) chart.destroy();
+        }
       });
     }
 
@@ -2847,7 +2958,7 @@
     // 5. PEMBANTU CETAKAN RASMI A4 (4 TEMPLAT)
     // ==========================================
     function openPrintDocumentWindow(htmlDoc) {
-      var printWin = global.open('', '_blank', 'width=1020,height=1050');
+      const printWin = global.open('', '_blank', 'width=1020,height=1050');
       if (!printWin) {
         if (global.Swal) {
           global.Swal.fire({
@@ -2861,12 +2972,15 @@
       printWin.document.open();
       printWin.document.write(htmlDoc);
       printWin.document.close();
+      try {
+        printWin.opener = null;
+      } catch (_e) {}
     }
 
     function buildPrintLetterheadHtml(schoolName, idLogoSekolah, docTitle, subTitle) {
-      var cleanSchool = String(schoolName || 'NIZOM RPH').toUpperCase();
-      var logoId = String(idLogoSekolah || '').trim();
-      var logoUrl = logoId ? 'https://lh3.googleusercontent.com/d/' + encodeURIComponent(logoId) + '=w300' : '';
+      const cleanSchool = String(schoolName || 'NIZOM RPH').toUpperCase();
+      const logoId = String(idLogoSekolah || '').trim();
+      const logoUrl = logoId ? 'https://lh3.googleusercontent.com/d/' + encodeURIComponent(logoId) + '=w300' : '';
       return `
         <div class="doc-header">
           ${logoUrl ? `<img src="${escapePrintHtml(logoUrl)}" alt="Logo Sekolah" class="school-logo" />` : ''}
@@ -3060,9 +3174,14 @@
     }
 
     function buildPrintAutoScript(docTitle) {
+      const safeTitleJson = JSON.stringify(String(docTitle || ''))
+        .replace(/</g, '\\u003c')
+        .replace(/>/g, '\\u003e')
+        .replace(/\u2028/g, '\\u2028')
+        .replace(/\u2029/g, '\\u2029');
       return `
         <script>
-          document.title = ${JSON.stringify(docTitle)};
+          document.title = ${safeTitleJson};
           window.onafterprint = function () { window.close(); };
           window.onload = function () {
             setTimeout(function () {
@@ -3080,23 +3199,23 @@
     function initSharedPanitiaRphAnalisis(ReactObj, htmLib) {
       if (!ReactObj || !htmLib) return null;
 
-      var useReducer = ReactObj.useReducer;
-      var useEffect = ReactObj.useEffect;
-      var useMemo = ReactObj.useMemo;
-      var useRef = ReactObj.useRef;
-      var useState = ReactObj.useState;
-      var useCallback = ReactObj.useCallback;
-      var html = htmLib.bind(ReactObj.createElement);
+      const useReducer = ReactObj.useReducer;
+      const useEffect = ReactObj.useEffect;
+      const useMemo = ReactObj.useMemo;
+      const useRef = ReactObj.useRef;
+      const useState = ReactObj.useState;
+      const useCallback = ReactObj.useCallback;
+      const html = htmLib.bind(ReactObj.createElement);
 
       function useIsDarkTheme() {
-        var _useState = useState(detectIsDarkTheme);
-        var isDark = _useState[0];
-        var setIsDark = _useState[1];
+        const _useState = useState(detectIsDarkTheme);
+        const isDark = _useState[0];
+        const setIsDark = _useState[1];
 
         useEffect(function () {
           if (typeof MutationObserver === 'undefined') return undefined;
-          var sync = function () { setIsDark(detectIsDarkTheme()); };
-          var obs = new MutationObserver(sync);
+          const sync = function () { setIsDark(detectIsDarkTheme()); };
+          const obs = new MutationObserver(sync);
           if (document.body) obs.observe(document.body, { attributes: true, attributeFilter: ['class'] });
           if (document.documentElement) obs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-nizom-theme'] });
           return function () { obs.disconnect(); };
@@ -3106,12 +3225,12 @@
       }
 
       function ChartCanvas({ buildConfig, deps, heightClass, emptyLabel, isVisible = true }) {
-        var canvasRef = useRef(null);
-        var chartInstanceRef = useRef(null);
-        var isDark = useIsDarkTheme();
-        var _useState = useState(null);
-        var loadError = _useState[0];
-        var setLoadError = _useState[1];
+        const canvasRef = useRef(null);
+        const chartInstanceRef = useRef(null);
+        const isDark = useIsDarkTheme();
+        const _useState = useState(null);
+        const loadError = _useState[0];
+        const setLoadError = _useState[1];
 
         useEffect(function () {
           if (!isVisible || emptyLabel) {
@@ -3119,9 +3238,10 @@
               chartInstanceRef.current.destroy();
               chartInstanceRef.current = null;
             }
+            setLoadError(null);
             return undefined;
           }
-          var cancelled = false;
+          let cancelled = false;
           ensureChartJsLoaded()
             .then(function (ChartLib) {
               if (cancelled || !canvasRef.current) return;
@@ -3129,7 +3249,7 @@
                 chartInstanceRef.current.destroy();
                 chartInstanceRef.current = null;
               }
-              var config = buildConfig(isDark, false);
+              const config = buildConfig(isDark, false);
               if (!config) return;
               chartInstanceRef.current = new ChartLib(canvasRef.current, config);
               setLoadError(null);
@@ -3173,10 +3293,11 @@
       // ------------------------------------------
       // REDUCER STATE MODUL ANALISIS RPH
       // ------------------------------------------
-      function createInitialState(activeSesi) {
-        var savedSubTab = readSessionPref('nRPH_panitia_rph_subtab', activeSesi, 'dashboard');
+      function createInitialState(activeSesi, contextKey = '') {
+        let savedSubTab = readSessionPref('nRPH_panitia_rph_subtab', activeSesi, 'dashboard');
         if (['dashboard', 'kurikulum', 'pedagogi'].indexOf(savedSubTab) === -1) savedSubTab = 'dashboard';
         return {
+          contextKey: contextKey,
           activeSubTab: savedSubTab,
           loading: false,
           error: null,
@@ -3208,13 +3329,16 @@
           case 'FETCH_START':
             return Object.assign({}, state, { loading: true, error: null });
           case 'FETCH_SUCCESS': {
-            var payload = action.payload || {};
-            var nextCurAras = state.curArasKey;
-            if (!nextCurAras && Array.isArray(payload.formsMeta) && payload.formsMeta.length > 0) {
-              var firstAi = extractArasFromKelas(payload.formsMeta[0].formKey, payload.arasKelas);
-              nextCurAras = firstAi.key;
+            if (action.contextKey && state.contextKey && action.contextKey !== state.contextKey) return state;
+            const payload = action.payload || {};
+            let nextCurAras = state.curArasKey;
+            if (!nextCurAras && Array.isArray(payload.formsMeta) && payload.formsMeta.length > 0 && payload.formsMeta[0]) {
+              const firstFormKey = payload.formsMeta[0].formKey;
+              const firstAi = extractArasFromKelas(firstFormKey, payload.arasKelas);
+              nextCurAras = firstAi.key !== 'LAIN' ? firstAi.key : (String(firstFormKey || '').trim() || firstAi.key);
             }
             return Object.assign({}, state, {
+              contextKey: action.contextKey || state.contextKey,
               loading: false,
               error: null,
               payload: payload,
@@ -3222,16 +3346,17 @@
             });
           }
           case 'FETCH_ERROR':
+            if (action.contextKey && state.contextKey && action.contextKey !== state.contextKey) return state;
             return Object.assign({}, state, { loading: false, error: action.error || 'Gagal memuatkan data Analisis RPH.' });
           case 'SET_SUB_TAB':
             return Object.assign({}, state, { activeSubTab: action.payload });
           case 'SET_FILTER': {
-            var nextFilters = Object.assign({}, state.filters);
+            const nextFilters = Object.assign({}, state.filters);
             nextFilters[action.key] = action.value;
             if (action.key === 'aras') {
               nextFilters.kelas = 'ALL';
             }
-            var nextCur = state.curArasKey;
+            let nextCur = state.curArasKey;
             if (action.key === 'aras' && action.value !== 'ALL') {
               nextCur = action.value;
             }
@@ -3257,7 +3382,7 @@
           case 'SET_WEEK_DETAIL':
             return Object.assign({}, state, { selectedWeekDetail: action.payload });
           case 'DRILL_TO_CURRICULUM': {
-            var df = Object.assign({}, state.filters);
+            const df = Object.assign({}, state.filters);
             if (action.arasKey) df.aras = action.arasKey;
             if (action.kelas) df.kelas = action.kelas;
             return Object.assign({}, state, {
@@ -3267,13 +3392,14 @@
             });
           }
           case 'SET_FIELD': {
-            var upd = Object.assign({}, state);
+            const upd = Object.assign({}, state);
             upd[action.key] = action.value;
             return upd;
           }
           case 'UPDATE_ANALYSIS_CONFIG': {
+            if (action.contextKey && state.contextKey && action.contextKey !== state.contextKey) return state;
             if (!state.payload) return state;
-            var nextPayload = Object.assign({}, state.payload, {
+            const nextPayload = Object.assign({}, state.payload, {
               analysisConfigByForm: action.payload || {},
             });
             return Object.assign({}, state, {
@@ -3282,7 +3408,7 @@
             });
           }
           case 'RESET_FOR_CONTEXT':
-            return createInitialState(action.sesi);
+            return createInitialState(action.sesi, action.contextKey || '');
           default:
             return state;
         }
@@ -3303,8 +3429,8 @@
         isPrinting,
         isVisible,
       }) {
-        var kpi = analytics.kpi;
-        var selectedWeek = state.selectedWeekDetail;
+        const kpi = analytics.kpi;
+        const selectedWeek = state.selectedWeekDetail;
 
         return html`
           <div className="space-y-5">
@@ -3445,7 +3571,7 @@
             <!-- Sorotan Pantas PLC (4 Kad) -->
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
               ${analytics.plcInsights.map((ins) => {
-                var badgeClass =
+                const badgeClass =
                   ins.tone === 'rose'
                     ? 'panitia-rph-badge-gap'
                     : ins.tone === 'amber'
@@ -3595,17 +3721,17 @@
         onPrintTemplate,
         isPrinting,
       }) {
-        var summaries = analytics.curriculumSummaries || [];
-        var activeArasKey = state.curArasKey;
+        const summaries = analytics.curriculumSummaries || [];
+        let activeArasKey = state.curArasKey;
         if (!analytics.curriculumByAras[activeArasKey] && summaries.length > 0) {
           activeArasKey = summaries[0].arasKey;
         }
-        var activeArasData = analytics.curriculumByAras[activeArasKey] || null;
-        var curDim = state.curDim || 'sk';
-        var rawDimItems = activeArasData && activeArasData.dims ? (activeArasData.dims[curDim] || []) : [];
+        const activeArasData = analytics.curriculumByAras[activeArasKey] || null;
+        const curDim = state.curDim || 'sk';
+        const rawDimItems = activeArasData && activeArasData.dims ? (activeArasData.dims[curDim] || []) : [];
 
-        var filteredItems = useMemo(function () {
-          var q = normalizeMatchText(state.curSearch);
+        const filteredItems = useMemo(function () {
+          const q = normalizeMatchText(state.curSearch);
           return rawDimItems.filter(function (it) {
             if (state.curStatusFilter === 'taught' && it.teachCount === 0) return false;
             if (state.curStatusFilter === 'gap' && it.teachCount > 0) return false;
@@ -3617,10 +3743,10 @@
         }, [rawDimItems, state.curStatusFilter, state.curSearch]);
 
         // Kolum untuk Matriks Pivot Heatmap
-        var pivotCols = useMemo(function () {
+        const pivotCols = useMemo(function () {
           if (!activeArasData) return [];
           if (state.pivotMode === 'minggu') {
-            var weekNums = {};
+            const weekNums = {};
             rawDimItems.forEach(function (it) {
               Object.keys(it.byWeekCount || {}).forEach(function (wn) {
                 weekNums[parseInt(wn, 10)] = true;
@@ -3636,7 +3762,7 @@
           });
         }, [activeArasData, state.pivotMode, rawDimItems]);
 
-        var hmCellClass = function (cnt) {
+        const hmCellClass = function (cnt) {
           if (!cnt || cnt <= 0) return 'panitia-rph-hm-0';
           if (cnt === 1) return 'panitia-rph-hm-1';
           if (cnt === 2) return 'panitia-rph-hm-2';
@@ -3649,7 +3775,7 @@
             <!-- Kad Ringkasan Liputan DSKP Per Aras -->
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
               ${summaries.map((s) => {
-                var isSelected = s.arasKey === activeArasKey;
+                const isSelected = s.arasKey === activeArasKey;
                 return html`
                   <button
                     key=${s.arasKey}
@@ -3673,7 +3799,7 @@
                           <span>Standard Kandungan (SK)</span>
                           <span>${s.sk.taught}/${s.sk.total} (${s.sk.pct}%)</span>
                         </div>
-                        <div className="h-2 rounded-full bg-slate-200 overflow-hidden">
+                        <div className="h-2 rounded-full panitia-rph-progress-track overflow-hidden">
                           <div className="h-full bg-violet-600 rounded-full" style=${{ width: s.sk.pct + '%' }}></div>
                         </div>
                       </div>
@@ -3682,7 +3808,7 @@
                           <span>Standard Pembelajaran (SP)</span>
                           <span>${s.sp.taught}/${s.sp.total} (${s.sp.pct}%)</span>
                         </div>
-                        <div className="h-2 rounded-full bg-slate-200 overflow-hidden">
+                        <div className="h-2 rounded-full panitia-rph-progress-track overflow-hidden">
                           <div className="h-full bg-emerald-500 rounded-full" style=${{ width: s.sp.pct + '%' }}></div>
                         </div>
                       </div>
@@ -3708,7 +3834,7 @@
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="panitia-rph-pill-group inline-flex p-1 rounded-xl gap-1 flex-wrap">
                     ${CURRICULUM_DIMS.map((d) => {
-                      var sum = activeArasData.summary[d.key] || { taught: 0, total: 0 };
+                      const sum = activeArasData.summary[d.key] || { taught: 0, total: 0 };
                       return html`
                         <button
                           key=${d.key}
@@ -3815,10 +3941,10 @@
                               <div className="line-clamp-2 leading-snug">${it.text}</div>
                             </td>
                             ${pivotCols.map((col) => {
-                              var val = state.pivotMode === 'minggu'
+                              const val = state.pivotMode === 'minggu'
                                 ? (it.byWeekCount[parseInt(col.key, 10)] || 0)
                                 : (it.byClassCount[col.key] || 0);
-                              var titleTxt = state.pivotMode === 'minggu'
+                              const titleTxt = state.pivotMode === 'minggu'
                                 ? col.label + ': ' + val + ' kali'
                                 : ((it.byClassDates && it.byClassDates[col.key] && it.byClassDates[col.key].join(', ')) || col.label + ': 0 kali');
                               return html`
@@ -3867,7 +3993,7 @@
                       </thead>
                       <tbody className="divide-y divide-slate-200/50">
                         ${activeArasData.pacingWeeks.map((pw) => {
-                          var pBadge =
+                          const pBadge =
                             pw.pacingStatus === 'selari' || pw.pacingStatus === 'selari_awal'
                               ? 'panitia-rph-badge-taught'
                               : pw.pacingStatus === 'jurang' || pw.pacingStatus === 'tertangguh'
@@ -3875,7 +4001,7 @@
                                 : pw.pacingStatus === 'sebahagian'
                                   ? 'panitia-rph-badge-repeat'
                                   : 'panitia-rph-badge-violet';
-                          var rptFocus =
+                          const rptFocus =
                             (pw.rptSp && pw.rptSp.length > 0 ? pw.rptSp.slice(0, 2).join(' | ') : '') ||
                             (pw.rptSk && pw.rptSk.length > 0 ? pw.rptSk.slice(0, 2).join(' | ') : '') ||
                             (pw.rptTajuk && pw.rptTajuk.length > 0 ? pw.rptTajuk.join(' | ') : '') ||
@@ -3932,7 +4058,7 @@
                         <tr><td colSpan="6" className="py-8 text-center panitia-rph-muted text-slate-400 font-semibold">Tiada item sepadan dengan penapis.</td></tr>
                       `}
                       ${filteredItems.map((it, idx) => {
-                        var statusBadge =
+                        const statusBadge =
                           it.status === 'gap'
                             ? html`<span className="panitia-rph-badge-gap px-2 py-0.5 rounded-full text-[10px] font-black">Belum Diajar</span>`
                             : it.status === 'repeated'
@@ -3985,24 +4111,24 @@
         isPrinting,
         isVisible,
       }) {
-        var pedDim = state.pedDim || 'pak21';
-        var pedData = analytics.pedagogyStats[pedDim] || { items: [], unexplored: [], label: '' };
-        var isLainMode = pedDim === 'lain';
-        var dynamicHeadings = analytics.dynamicLainHeadings || [];
-        var activeLainHeading = state.pedDynamicHeading || (dynamicHeadings[0] ? dynamicHeadings[0].heading : '');
-        var activeLainData = dynamicHeadings.find((h) => h.heading === activeLainHeading) || { items: [], heading: '' };
+        const pedDim = state.pedDim || 'pak21';
+        const pedData = analytics.pedagogyStats[pedDim] || { items: [], unexplored: [], label: '' };
+        const isLainMode = pedDim === 'lain';
+        const dynamicHeadings = analytics.dynamicLainHeadings || [];
+        const activeLainHeading = state.pedDynamicHeading || (dynamicHeadings[0] ? dynamicHeadings[0].heading : '');
+        const activeLainData = dynamicHeadings.find((h) => h.heading === activeLainHeading) || { items: [], heading: '' };
 
-        var pedItemsForView = isLainMode ? activeLainData.items : pedData.items;
+        const pedItemsForView = isLainMode ? activeLainData.items : pedData.items;
 
-        var filteredReflections = useMemo(function () {
-          var q = normalizeMatchText(state.reflSearch);
+        const filteredReflections = useMemo(function () {
+          const q = normalizeMatchText(state.reflSearch);
           return (analytics.reflectionRecords || []).filter(function (r) {
-            var p = r.parsed || {};
+            const p = r.parsed || {};
             if (state.reflFilter === 'INTERVENSI' && !p.intervensiHas) return false;
             if (state.reflFilter === 'IMG' && !(p.imgCount > 0)) return false;
             if (state.reflFilter === 'MEANINGFUL' && !r._isMeaningful) return false;
             if (q) {
-              var hay = normalizeMatchText(
+              const hay = normalizeMatchText(
                 (r.kelas || '') + ' ' + (r.nama_guru || '') + ' ' + (p.aktivitiPreview || '') + ' ' + (p.refleksiPreview || '') + ' ' + (p.intervensiPreview || '')
               );
               if (hay.indexOf(q) === -1) return false;
@@ -4033,7 +4159,7 @@
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
                 ${analytics.plcInsights.map((ins) => {
-                  var badgeClass =
+                  const badgeClass =
                     ins.tone === 'rose'
                       ? 'panitia-rph-badge-gap'
                       : ins.tone === 'amber'
@@ -4231,8 +4357,8 @@
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-200/50">
-                        ${analytics.postponedList.slice(0, 30).map((pr) => html`
-                          <tr key=${pr.id} className="panitia-rph-table-row">
+                        ${analytics.postponedList.slice(0, 30).map((pr, prIdx) => html`
+                          <tr key=${pr.id || `${pr.tarikh || ''}_${pr.kelas || ''}_${prIdx}`} className="panitia-rph-table-row">
                             <td className="py-1.5 px-2 whitespace-nowrap">
                               <div className="font-bold">${formatDisplayDate(pr.tarikh)} • ${pr.kelas}</div>
                               <div className="text-[10px] panitia-rph-muted text-slate-500">${pr.nama_guru}</div>
@@ -4281,10 +4407,10 @@
                       Tiada catatan refleksi atau aktiviti sepadan.
                     </div>
                   `}
-                  ${filteredReflections.slice(0, 40).map((r) => {
-                    var p = r.parsed || {};
+                  ${filteredReflections.slice(0, 40).map((r, rIdx) => {
+                    const p = r.parsed || {};
                     return html`
-                      <div key=${r.id} className="panitia-rph-card-soft rounded-xl p-3 space-y-1.5">
+                      <div key=${r.id || `${r.tarikh || ''}_${r.kelas || ''}_${rIdx}`} className="panitia-rph-card-soft rounded-xl p-3 space-y-1.5">
                         <div className="flex items-center justify-between gap-2 flex-wrap">
                           <div className="flex items-center gap-1.5 flex-wrap text-xs">
                             <span className="font-black">${r.kelas}</span>
@@ -4336,78 +4462,93 @@
         userData,
         runGAS,
         onConfigSaved,
+        onRequestRefresh,
       }) {
-        var formsMeta = useMemo(function () {
-          return Array.isArray(payload && payload.formsMeta) ? payload.formsMeta : [];
+        const formsMeta = useMemo(function () {
+          return Array.isArray(payload && payload.formsMeta) ? payload.formsMeta.filter(Boolean) : [];
         }, [payload]);
-        var analysisConfigByForm = (payload && payload.analysisConfigByForm) || {};
-        var discoveredHeadings = useMemo(function () {
+        const analysisConfigByForm = (payload && payload.analysisConfigByForm) || {};
+        const discoveredHeadings = useMemo(function () {
           return Array.isArray(payload && payload.discoveredHeadings) ? payload.discoveredHeadings : [];
         }, [payload]);
 
-        var isVisitorOnly = Boolean(
-          userData &&
-          userData.ia_pelawat &&
-          !(userData.ia_pentadbir_sekolah || userData.ia_pengurus_nizom)
+        const isVisitorOnly = Boolean(
+          !userData ||
+          (userData.ia_pelawat &&
+            !(userData.ia_pentadbir_sekolah || userData.ia_pengurus_nizom))
         );
+        const modalContextKey = String(activeSesi || '') + ':::' + String(selectedSubject || '');
+        const mountedRef = useRef(true);
+        const saveReqSeqRef = useRef(0);
+        const activeModalContextRef = useRef(modalContextKey);
+        activeModalContextRef.current = modalContextKey;
+        const wasOpenRef = useRef(false);
+        const lastInitContextRef = useRef('');
 
-        var _tabState = useState('perkara');
-        var modalTab = _tabState[0];
-        var setModalTab = _tabState[1];
+        useEffect(function () {
+          mountedRef.current = true;
+          return function () {
+            mountedRef.current = false;
+          };
+        }, []);
 
-        var _formState = useState('');
-        var selectedFormKey = _formState[0];
-        var setSelectedFormKey = _formState[1];
+        const _tabState = useState('perkara');
+        const modalTab = _tabState[0];
+        const setModalTab = _tabState[1];
 
-        var _applyAllState = useState(false);
-        var applyToAllForms = _applyAllState[0];
-        var setApplyToAllForms = _applyAllState[1];
+        const _formState = useState('');
+        const selectedFormKey = _formState[0];
+        const setSelectedFormKey = _formState[1];
 
-        var _draftState = useState(function () {
+        const _applyAllState = useState(false);
+        const applyToAllForms = _applyAllState[0];
+        const setApplyToAllForms = _applyAllState[1];
+
+        const _draftState = useState(function () {
           return {
             perkaraMap: {},
             excludedFromDefault: {},
             meaningful: cloneDefaultMeaningfulConfig(),
           };
         });
-        var draft = _draftState[0];
-        var setDraft = _draftState[1];
+        const draft = _draftState[0];
+        const setDraft = _draftState[1];
 
-        var _openPickerState = useState('');
-        var openPickerCat = _openPickerState[0];
-        var setOpenPickerCat = _openPickerState[1];
+        const _openPickerState = useState('');
+        const openPickerCat = _openPickerState[0];
+        const setOpenPickerCat = _openPickerState[1];
 
-        var _pickerSearchState = useState('');
-        var pickerSearch = _pickerSearchState[0];
-        var setPickerSearch = _pickerSearchState[1];
+        const _pickerSearchState = useState('');
+        const pickerSearch = _pickerSearchState[0];
+        const setPickerSearch = _pickerSearchState[1];
 
-        var _manualTermState = useState('');
-        var manualTerm = _manualTermState[0];
-        var setManualTerm = _manualTermState[1];
+        const _manualTermState = useState('');
+        const manualTerm = _manualTermState[0];
+        const setManualTerm = _manualTermState[1];
 
-        var _manualRawByDimState = useState({});
-        var manualRawByDim = _manualRawByDimState[0];
-        var setManualRawByDim = _manualRawByDimState[1];
+        const _manualRawByDimState = useState({});
+        const manualRawByDim = _manualRawByDimState[0];
+        const setManualRawByDim = _manualRawByDimState[1];
 
-        var _savingState = useState(false);
-        var isSaving = _savingState[0];
-        var setIsSaving = _savingState[1];
+        const _savingState = useState(false);
+        const isSaving = _savingState[0];
+        const setIsSaving = _savingState[1];
 
-        var _errState = useState('');
-        var formError = _errState[0];
-        var setFormError = _errState[1];
+        const _errState = useState('');
+        const formError = _errState[0];
+        const setFormError = _errState[1];
 
-        var loadDraftFromFormKey = useCallback(function (fKey) {
-          var cfg = (fKey && analysisConfigByForm[fKey]) || null;
-          var cloneMap = function (m) {
-            var out = {};
+        const loadDraftFromFormKey = useCallback(function (fKey) {
+          const cfg = (fKey && analysisConfigByForm[fKey]) || null;
+          const cloneMap = function (m) {
+            const out = {};
             if (!m || typeof m !== 'object') return out;
             Object.keys(m).forEach(function (k) {
               if (Array.isArray(m[k]) && m[k].length > 0) out[k] = m[k].slice();
             });
             return out;
           };
-          var meaningfulDraft =
+          const meaningfulDraft =
             cfg && cfg.meaningful && Array.isArray(cfg.meaningful.dimensions) && cfg.meaningful.dimensions.length > 0
               ? JSON.parse(JSON.stringify(cfg.meaningful))
               : cloneDefaultMeaningfulConfig();
@@ -4423,63 +4564,87 @@
         }, [analysisConfigByForm]);
 
         useEffect(function () {
-          if (!isOpen) return;
-          var initialKey = selectedFormKey;
-          if (!initialKey || !formsMeta.some(function (f) { return f.formKey === initialKey; })) {
+          if (!isOpen) {
+            wasOpenRef.current = false;
+            return;
+          }
+          const justOpened = !wasOpenRef.current;
+          const contextChanged = lastInitContextRef.current !== modalContextKey;
+          if (!justOpened && !contextChanged) return;
+          wasOpenRef.current = true;
+          lastInitContextRef.current = modalContextKey;
+          let initialKey = contextChanged ? '' : selectedFormKey;
+          if (!initialKey || !formsMeta.some(function (f) { return f && f.formKey === initialKey; })) {
             initialKey = formsMeta[0] ? formsMeta[0].formKey : '';
           }
           setSelectedFormKey(initialKey);
           setApplyToAllForms(formsMeta.length <= 1);
           loadDraftFromFormKey(initialKey);
-        }, [isOpen, formsMeta]);
+        }, [isOpen, modalContextKey, formsMeta, selectedFormKey, loadDraftFromFormKey]);
 
-        var handleChangeFormScope = function (newFormKey) {
+        useEffect(function () {
+          if (!isOpen) return undefined;
+          const handleKeyDown = function (e) {
+            if (e.key === 'Escape' && !isSaving && typeof onClose === 'function') {
+              onClose();
+            }
+          };
+          document.addEventListener('keydown', handleKeyDown);
+          return function () {
+            document.removeEventListener('keydown', handleKeyDown);
+          };
+        }, [isOpen, isSaving, onClose]);
+
+        const handleChangeFormScope = function (newFormKey) {
           setSelectedFormKey(newFormKey);
           loadDraftFromFormKey(newFormKey);
         };
 
         // Kira senarai perkara aktif & belum dipetakan berdasarkan draf semasa
-        var effectiveFormCfgForPreview = useMemo(function () {
+        const effectiveFormCfgForPreview = useMemo(function () {
           return normalizeFormConfigObj(draft);
         }, [draft]);
 
-        var scopedDiscovered = useMemo(function () {
-          var digits = (String(selectedFormKey || '').match(/\d+/) || [''])[0];
+        const scopedDiscovered = useMemo(function () {
+          const digits = (String(selectedFormKey || '').match(/\d+/) || [''])[0];
           return discoveredHeadings.map(function (dh) {
-            var byFc = dh.byFormCount || {};
-            var formCount =
+            const byFc = dh.byFormCount || {};
+            const formCount =
               (selectedFormKey && byFc[selectedFormKey]) ||
               (digits && byFc[digits]) ||
               0;
-            var mappedCats = mapHeadingToCategories(dh.heading, effectiveFormCfgForPreview);
+            const mappedCats = mapHeadingToCategories(dh.heading, effectiveFormCfgForPreview);
+            const fallbackDefaultCat = dh.defaultCategory || classifyDefaultPerkaraKey(dh.heading);
             return Object.assign({}, dh, {
+              defaultCategory: fallbackDefaultCat,
               formCount: formCount,
               mappedCats: mappedCats,
             });
           });
         }, [discoveredHeadings, selectedFormKey, effectiveFormCfgForPreview]);
 
-        var unmappedDiscovered = useMemo(function () {
+        const unmappedDiscovered = useMemo(function () {
           return scopedDiscovered.filter(function (dh) {
             return dh.mappedCats.length === 0;
           });
         }, [scopedDiscovered]);
 
         // Helper manipulasi Pemetaan Perkara RPH
-        var addHeadingToCat = function (catKey, headingText) {
-          var clean = String(headingText || '').replace(/\s+/g, ' ').trim();
-          var norm = normalizeMatchText(clean);
+        const addHeadingToCat = function (catKey, headingText) {
+          if (isVisitorOnly || isSaving) return;
+          const clean = String(headingText || '').replace(/\s+/g, ' ').trim();
+          const norm = normalizeMatchText(clean);
           if (!norm) return;
           setDraft(function (prev) {
-            var nextEx = Object.assign({}, prev.excludedFromDefault);
+            const nextEx = Object.assign({}, prev.excludedFromDefault);
             if (Array.isArray(nextEx[catKey])) {
               nextEx[catKey] = nextEx[catKey].filter(function (x) { return normalizeMatchText(x) !== norm; });
               if (nextEx[catKey].length === 0) delete nextEx[catKey];
             }
-            var defCat = classifyDefaultPerkaraKey(clean);
-            var nextMap = Object.assign({}, prev.perkaraMap);
+            const defCat = classifyDefaultPerkaraKey(clean);
+            const nextMap = Object.assign({}, prev.perkaraMap);
             if (defCat !== catKey) {
-              var curArr = Array.isArray(nextMap[catKey]) ? nextMap[catKey].slice() : [];
+              const curArr = Array.isArray(nextMap[catKey]) ? nextMap[catKey].slice() : [];
               if (!curArr.some(function (x) { return normalizeMatchText(x) === norm; })) {
                 curArr.push(clean);
                 nextMap[catKey] = curArr;
@@ -4489,19 +4654,20 @@
           });
         };
 
-        var removeHeadingFromCat = function (catKey, headingText, isDefaultChip) {
-          var clean = String(headingText || '').replace(/\s+/g, ' ').trim();
-          var norm = normalizeMatchText(clean);
+        const removeHeadingFromCat = function (catKey, headingText, isDefaultChip) {
+          if (isVisitorOnly || isSaving) return;
+          const clean = String(headingText || '').replace(/\s+/g, ' ').trim();
+          const norm = normalizeMatchText(clean);
           if (!norm) return;
           setDraft(function (prev) {
-            var nextMap = Object.assign({}, prev.perkaraMap);
+            const nextMap = Object.assign({}, prev.perkaraMap);
             if (Array.isArray(nextMap[catKey])) {
               nextMap[catKey] = nextMap[catKey].filter(function (x) { return normalizeMatchText(x) !== norm; });
               if (nextMap[catKey].length === 0) delete nextMap[catKey];
             }
-            var nextEx = Object.assign({}, prev.excludedFromDefault);
+            const nextEx = Object.assign({}, prev.excludedFromDefault);
             if (isDefaultChip || classifyDefaultPerkaraKey(clean) === catKey) {
-              var exArr = Array.isArray(nextEx[catKey]) ? nextEx[catKey].slice() : [];
+              const exArr = Array.isArray(nextEx[catKey]) ? nextEx[catKey].slice() : [];
               if (!exArr.some(function (x) { return normalizeMatchText(x) === norm; })) {
                 exArr.push(clean);
                 nextEx[catKey] = exArr;
@@ -4511,10 +4677,11 @@
           });
         };
 
-        var resetCategoryToDefault = function (catKey) {
+        const resetCategoryToDefault = function (catKey) {
+          if (isVisitorOnly || isSaving) return;
           setDraft(function (prev) {
-            var nextMap = Object.assign({}, prev.perkaraMap);
-            var nextEx = Object.assign({}, prev.excludedFromDefault);
+            const nextMap = Object.assign({}, prev.perkaraMap);
+            const nextEx = Object.assign({}, prev.excludedFromDefault);
             delete nextMap[catKey];
             delete nextEx[catKey];
             return Object.assign({}, prev, { perkaraMap: nextMap, excludedFromDefault: nextEx });
@@ -4522,27 +4689,29 @@
         };
 
         // Helper manipulasi Dimensi Pembelajaran Bermakna
-        var enabledDimsCount = useMemo(function () {
+        const enabledDimsCount = useMemo(function () {
           return (draft.meaningful.dimensions || []).filter(function (d) { return d && d.enabled !== false; }).length;
         }, [draft.meaningful]);
 
-        var updateDimension = function (idx, updater) {
+        const updateDimension = function (idx, updater) {
+          if (isVisitorOnly || isSaving) return;
           setFormError('');
           setDraft(function (prev) {
-            var dims = (prev.meaningful.dimensions || []).slice();
+            const dims = (prev.meaningful.dimensions || []).slice();
             dims[idx] = updater(dims[idx]);
-            var enCnt = dims.filter(function (d) { return d && d.enabled !== false; }).length;
-            var minSc = Math.max(1, Math.min(enCnt || 1, parseInt(prev.meaningful.minScore, 10) || 1));
+            const enCnt = dims.filter(function (d) { return d && d.enabled !== false; }).length;
+            const minSc = Math.max(1, Math.min(enCnt || 1, parseInt(prev.meaningful.minScore, 10) || 1));
             return Object.assign({}, prev, {
               meaningful: Object.assign({}, prev.meaningful, { dimensions: dims, minScore: minSc }),
             });
           });
         };
 
-        var handleToggleDimEnabled = function (idx) {
-          var target = draft.meaningful.dimensions[idx];
+        const handleToggleDimEnabled = function (idx) {
+          if (isVisitorOnly || isSaving) return;
+          const target = draft.meaningful.dimensions[idx];
           if (!target) return;
-          var willEnable = target.enabled === false;
+          const willEnable = target.enabled === false;
           if (!willEnable && enabledDimsCount <= 3) {
             setFormError('Minimum 3 dimensi Pembelajaran Bermakna mesti aktif untuk mengekalkan Carta Radar.');
             return;
@@ -4556,15 +4725,16 @@
           });
         };
 
-        var handleAddDimension = function () {
+        const handleAddDimension = function () {
+          if (isVisitorOnly || isSaving) return;
           setFormError('');
-          var curDims = draft.meaningful.dimensions || [];
+          const curDims = draft.meaningful.dimensions || [];
           if (curDims.length >= 12 || enabledDimsCount >= 8) {
             setFormError('Had maksimum 8 dimensi aktif telah dicapai.');
             return;
           }
-          var nextIdx = curDims.length + 1;
-          var newDim = {
+          const nextIdx = curDims.length + 1;
+          const newDim = {
             id: 'custom_' + Date.now() + '_' + nextIdx,
             label: 'Dimensi Tersuai ' + nextIdx,
             enabled: true,
@@ -4580,29 +4750,31 @@
           });
         };
 
-        var handleDeleteDimension = function (idx) {
-          var curDims = draft.meaningful.dimensions || [];
-          var target = curDims[idx];
+        const handleDeleteDimension = function (idx) {
+          if (isVisitorOnly || isSaving) return;
+          const curDims = draft.meaningful.dimensions || [];
+          const target = curDims[idx];
           if (target && target.enabled !== false && enabledDimsCount <= 3) {
             setFormError('Tidak boleh memadam dimensi ini kerana minimum 3 dimensi aktif diperlukan.');
             return;
           }
           setDraft(function (prev) {
-            var nextDims = (prev.meaningful.dimensions || []).filter(function (_d, i) { return i !== idx; });
-            var enCnt = nextDims.filter(function (d) { return d && d.enabled !== false; }).length;
-            var minSc = Math.max(1, Math.min(enCnt || 1, parseInt(prev.meaningful.minScore, 10) || 1));
+            const nextDims = (prev.meaningful.dimensions || []).filter(function (_d, i) { return i !== idx; });
+            const enCnt = nextDims.filter(function (d) { return d && d.enabled !== false; }).length;
+            const minSc = Math.max(1, Math.min(enCnt || 1, parseInt(prev.meaningful.minScore, 10) || 1));
             return Object.assign({}, prev, {
               meaningful: Object.assign({}, prev.meaningful, { dimensions: nextDims, minScore: minSc }),
             });
           });
         };
 
-        var toggleDimSourceList = function (idx, listKey, value) {
+        const toggleDimSourceList = function (idx, listKey, value) {
+          if (isVisitorOnly || isSaving) return;
           updateDimension(idx, function (d) {
-            var src = Object.assign({ categories: [], rawHeadings: [], systemFlags: [] }, d.sources || {});
-            var arr = Array.isArray(src[listKey]) ? src[listKey].slice() : [];
-            var normVal = listKey === 'rawHeadings' ? normalizeMatchText(value) : value;
-            var existingIdx = arr.findIndex(function (x) {
+            const src = Object.assign({ categories: [], rawHeadings: [], systemFlags: [] }, d.sources || {});
+            const arr = Array.isArray(src[listKey]) ? src[listKey].slice() : [];
+            const normVal = listKey === 'rawHeadings' ? normalizeMatchText(value) : value;
+            const existingIdx = arr.findIndex(function (x) {
               return (listKey === 'rawHeadings' ? normalizeMatchText(x) : x) === normVal;
             });
             if (existingIdx !== -1) arr.splice(existingIdx, 1);
@@ -4612,19 +4784,19 @@
           });
         };
 
-        var buildPayloadForSave = function () {
-          var dims = (draft.meaningful && draft.meaningful.dimensions) || [];
-          var enabledDims = dims.filter(function (d) { return d && d.enabled !== false; });
+        const buildPayloadForSave = function () {
+          const dims = (draft.meaningful && draft.meaningful.dimensions) || [];
+          const enabledDims = dims.filter(function (d) { return d && d.enabled !== false; });
           if (enabledDims.length < 3 || enabledDims.length > 8) {
             return { error: 'Bilangan dimensi aktif mestilah antara 3 hingga 8 dimensi.' };
           }
-          for (var i = 0; i < enabledDims.length; i++) {
-            var ed = enabledDims[i];
+          for (let i = 0; i < enabledDims.length; i++) {
+            const ed = enabledDims[i];
             if (!String(ed.label || '').trim()) {
               return { error: 'Sila isi nama/label bagi setiap dimensi yang aktif.' };
             }
-            var s = ed.sources || {};
-            var totalSrc =
+            const s = ed.sources || {};
+            const totalSrc =
               (Array.isArray(s.categories) ? s.categories.length : 0) +
               (Array.isArray(s.rawHeadings) ? s.rawHeadings.length : 0) +
               (Array.isArray(s.systemFlags) ? s.systemFlags.length : 0);
@@ -4633,17 +4805,35 @@
             }
           }
 
-          var hasPerkaraOverrides =
+          const canonicalizeMeaningful = function (cfg) {
+            const safeCfg = cfg && typeof cfg === 'object' ? cfg : {};
+            const normList = function (arr) {
+              return (Array.isArray(arr) ? arr : []).map(function (x) { return String(x || ''); }).sort();
+            };
+            const dimsNorm = (Array.isArray(safeCfg.dimensions) ? safeCfg.dimensions : []).map(function (d) {
+              const s = (d && d.sources) || {};
+              return {
+                id: String((d && d.id) || ''),
+                label: String((d && d.label) || ''),
+                enabled: Boolean(!d || d.enabled !== false),
+                color: String((d && d.color) || '').toLowerCase(),
+                sources: {
+                  categories: normList(s.categories),
+                  rawHeadings: normList(s.rawHeadings),
+                  systemFlags: normList(s.systemFlags),
+                },
+              };
+            });
+            return JSON.stringify({
+              minScore: parseInt(safeCfg.minScore, 10) || 3,
+              dimensions: dimsNorm,
+            });
+          };
+          const hasPerkaraOverrides =
             Object.keys(draft.perkaraMap || {}).length > 0 ||
             Object.keys(draft.excludedFromDefault || {}).length > 0;
-          var isMeaningfulSameAsDefault =
-            JSON.stringify({
-              minScore: draft.meaningful.minScore,
-              dimensions: draft.meaningful.dimensions,
-            }) === JSON.stringify({
-              minScore: DEFAULT_MEANINGFUL_CONFIG.minScore,
-              dimensions: DEFAULT_MEANINGFUL_CONFIG.dimensions,
-            });
+          const isMeaningfulSameAsDefault =
+            canonicalizeMeaningful(draft.meaningful) === canonicalizeMeaningful(DEFAULT_MEANINGFUL_CONFIG);
 
           if (!hasPerkaraOverrides && isMeaningfulSameAsDefault) {
             return { resetToDefault: true, config: null };
@@ -4659,16 +4849,18 @@
           };
         };
 
-        var handleSave = function () {
+        const handleSave = function () {
           if (isVisitorOnly || isSaving || typeof runGAS !== 'function') return;
-          var built = buildPayloadForSave();
+          const built = buildPayloadForSave();
           if (built.error) {
             setFormError(built.error);
             return;
           }
           setFormError('');
           setIsSaving(true);
-          var scope = applyToAllForms ? 'all' : 'form';
+          const reqKey = modalContextKey;
+          const reqSeq = ++saveReqSeqRef.current;
+          const scope = applyToAllForms ? 'all' : 'form';
           runGAS(
             'apiPanitiaSaveRphAnalysisConfig',
             [
@@ -4683,17 +4875,20 @@
               activeSesi,
             ],
             function (res) {
+              if (!mountedRef.current || reqSeq !== saveReqSeqRef.current || activeModalContextRef.current !== reqKey) return;
               setIsSaving(false);
-              var domainRes = unwrapPanitiaResultLocal(res);
+              const domainRes = unwrapPanitiaResultLocal(res);
               if (domainRes && domainRes.success) {
-                var updatedConfigByForm =
+                const updatedConfigByForm =
                   domainRes.analysisConfigByForm && typeof domainRes.analysisConfigByForm === 'object'
                     ? domainRes.analysisConfigByForm
                     : domainRes.data && domainRes.data.analysisConfigByForm && typeof domainRes.data.analysisConfigByForm === 'object'
                       ? domainRes.data.analysisConfigByForm
                       : null;
-                if (typeof onConfigSaved === 'function' && updatedConfigByForm) {
-                  onConfigSaved(updatedConfigByForm);
+                if (updatedConfigByForm) {
+                  if (typeof onConfigSaved === 'function') onConfigSaved(updatedConfigByForm, reqKey);
+                } else if (typeof onRequestRefresh === 'function') {
+                  onRequestRefresh();
                 }
                 if (global.Swal) {
                   global.Swal.fire({
@@ -4710,14 +4905,17 @@
               }
             },
             function (err) {
+              if (!mountedRef.current || reqSeq !== saveReqSeqRef.current || activeModalContextRef.current !== reqKey) return;
               setIsSaving(false);
               setFormError((err && err.message) || 'Ralat komunikasi pelayan semasa menyimpan tetapan.');
             }
           );
         };
 
-        var executeResetAllSaved = function () {
-          var scope = applyToAllForms ? 'all' : 'form';
+        const executeResetAllSaved = function () {
+          const reqKey = modalContextKey;
+          const reqSeq = ++saveReqSeqRef.current;
+          const scope = applyToAllForms ? 'all' : 'form';
           setIsSaving(true);
           setFormError('');
           runGAS(
@@ -4734,17 +4932,20 @@
               activeSesi,
             ],
             function (res) {
+              if (!mountedRef.current || reqSeq !== saveReqSeqRef.current || activeModalContextRef.current !== reqKey) return;
               setIsSaving(false);
-              var domainRes = unwrapPanitiaResultLocal(res);
+              const domainRes = unwrapPanitiaResultLocal(res);
               if (domainRes && domainRes.success) {
-                var updatedConfigByForm =
+                const updatedConfigByForm =
                   domainRes.analysisConfigByForm && typeof domainRes.analysisConfigByForm === 'object'
                     ? domainRes.analysisConfigByForm
                     : domainRes.data && domainRes.data.analysisConfigByForm && typeof domainRes.data.analysisConfigByForm === 'object'
                       ? domainRes.data.analysisConfigByForm
                       : null;
-                if (typeof onConfigSaved === 'function' && updatedConfigByForm) {
-                  onConfigSaved(updatedConfigByForm);
+                if (updatedConfigByForm) {
+                  if (typeof onConfigSaved === 'function') onConfigSaved(updatedConfigByForm, reqKey);
+                } else if (typeof onRequestRefresh === 'function') {
+                  onRequestRefresh();
                 }
                 setDraft({
                   perkaraMap: {},
@@ -4766,36 +4967,42 @@
               }
             },
             function (err) {
+              if (!mountedRef.current || reqSeq !== saveReqSeqRef.current || activeModalContextRef.current !== reqKey) return;
               setIsSaving(false);
               setFormError((err && err.message) || 'Ralat pelayan semasa memulihkan tetapan.');
             }
           );
         };
 
-        var handleResetAllSaved = function () {
+        const handleResetAllSaved = function () {
           if (isVisitorOnly || isSaving || typeof runGAS !== 'function') return;
-          var scopeLabel = applyToAllForms ? 'semua aras' : (arasKelas + ' ' + selectedFormKey);
+          const scopeLabel = applyToAllForms ? 'semua aras' : (arasKelas + ' ' + selectedFormKey);
+          const confirmText = 'Semua pemetaan Perkara RPH dan dimensi Pembelajaran Bermakna tersuai bagi ' + scopeLabel + ' akan dipadamkan.';
           if (global.Swal && typeof global.Swal.fire === 'function') {
             global.Swal.fire({
               icon: 'warning',
               title: 'Pulihkan ke Tetapan Lalai?',
-              text: 'Semua pemetaan Perkara RPH dan dimensi Pembelajaran Bermakna tersuai bagi ' + scopeLabel + ' akan dipadamkan.',
+              text: confirmText,
               showCancelButton: true,
               confirmButtonText: 'Ya, Pulihkan Lalai',
               cancelButtonText: 'Batal',
               confirmButtonColor: '#e11d48',
             }).then(function (r) {
-              if (r && r.isConfirmed) executeResetAllSaved();
+              if (r && r.isConfirmed && mountedRef.current && activeModalContextRef.current === modalContextKey) {
+                executeResetAllSaved();
+              }
             });
             return;
           }
-          executeResetAllSaved();
+          if (typeof global.confirm === 'function' && global.confirm('Pulihkan ke Tetapan Lalai?\n\n' + confirmText)) {
+            executeResetAllSaved();
+          }
         };
 
         if (!isOpen) return null;
 
         return html`
-          <div className="fixed inset-0 z-[9500] flex items-center justify-center p-3 sm:p-5 bg-slate-950/65 backdrop-blur-xs">
+          <div className="fixed inset-0 z-[9500] flex items-center justify-center p-3 sm:p-5 bg-slate-950/65 backdrop-blur-xs" role="dialog" aria-modal="true" aria-label=${'Tetapan Analisis RPH — ' + (selectedSubject || '')}>
             <div className="panitia-rph-card w-full max-w-5xl max-h-[92vh] rounded-3xl shadow-2xl border flex flex-col overflow-hidden">
               <!-- Kepala Modal -->
               <div className="bg-gradient-to-r from-purple-800 via-violet-700 to-fuchsia-800 text-white px-5 py-4 flex items-start justify-between gap-3 shrink-0">
@@ -4830,7 +5037,7 @@
                       className="panitia-rph-input px-3 py-1.5 text-xs font-bold rounded-xl"
                     >
                       ${formsMeta.map((fm) => {
-                        var hasCust = Boolean(analysisConfigByForm[fm.formKey]);
+                        const hasCust = Boolean(analysisConfigByForm[fm.formKey]);
                         return html`
                           <option key=${fm.formKey} value=${fm.formKey}>
                             ${fm.formLabel} [${hasCust ? 'Tersuai' : 'Lalai'}]
@@ -4842,10 +5049,11 @@
                       <input
                         type="checkbox"
                         checked=${applyToAllForms}
+                        disabled=${isVisitorOnly || isSaving}
                         onChange=${(e) => setApplyToAllForms(e.target.checked)}
-                        className="w-4 h-4 accent-violet-600 rounded"
+                        className="w-4 h-4 accent-violet-600 rounded disabled:opacity-45"
                       />
-                      <span>Guna pakai ke semua ${formsMeta.length} ${arasKelas.toLowerCase()} subjek ini semasa simpan</span>
+                      <span>Guna pakai ke semua ${formsMeta.length} ${String(arasKelas || 'Tingkatan').toLowerCase()} subjek ini semasa simpan</span>
                     </label>
                   </div>
 
@@ -4869,7 +5077,9 @@
 
                 ${isVisitorOnly && html`
                   <div className="panitia-rph-badge-repeat px-3 py-1.5 rounded-xl text-[11px] font-bold">
-                    Akaun Pelawat berada dalam mod baca-sahaja. Anda boleh meninjau tetapan tetapi simpanan dilumpuhkan.
+                    ${!userData
+                      ? 'Profil pengguna belum tersedia — mod baca-sahaja. Anda boleh meninjau tetapan tetapi suntingan dan simpanan dilumpuhkan.'
+                      : 'Akaun Pelawat berada dalam mod baca-sahaja. Anda boleh meninjau tetapan tetapi suntingan dan simpanan dilumpuhkan.'}
                   </div>
                 `}
                 ${formError && html`
@@ -4881,6 +5091,7 @@
 
               <!-- Kandungan Modal Boleh Skrol -->
               <div className="flex-1 overflow-y-auto custom-scrollbar p-5 space-y-4">
+                <fieldset disabled=${isVisitorOnly || isSaving} className="space-y-4 border-0 p-0 m-0 min-w-0">
                 ${modalTab === 'perkara' && html`
                   <div className="space-y-4">
                     <!-- Panel Atas: Perkara RPH Ditemui & Belum Dipetakan -->
@@ -4905,7 +5116,7 @@
                           <span className="text-[11px] panitia-rph-muted text-slate-400">Belum ada tajuk Perkara RPH ditemui dalam data. Anda boleh menambah istilah tersuai secara manual di bawah.</span>
                         `}
                         ${scopedDiscovered.map((dh) => {
-                          var isUnmapped = dh.mappedCats.length === 0;
+                          const isUnmapped = dh.mappedCats.length === 0;
                           return html`
                             <span
                               key=${dh.norm}
@@ -4928,21 +5139,21 @@
                         <h3 className="text-xs font-black uppercase tracking-wider text-violet-600">${grp.title}</h3>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                           ${grp.categories.map((cat) => {
-                            var customList = Array.isArray(draft.perkaraMap[cat.key]) ? draft.perkaraMap[cat.key] : [];
-                            var excludedList = Array.isArray(draft.excludedFromDefault[cat.key]) ? draft.excludedFromDefault[cat.key] : [];
-                            var excludedNormSet = {};
+                            const customList = Array.isArray(draft.perkaraMap[cat.key]) ? draft.perkaraMap[cat.key] : [];
+                            const excludedList = Array.isArray(draft.excludedFromDefault[cat.key]) ? draft.excludedFromDefault[cat.key] : [];
+                            const excludedNormSet = {};
                             excludedList.forEach(function (x) { excludedNormSet[normalizeMatchText(x)] = true; });
-                            var customNormSet = {};
+                            const customNormSet = {};
                             customList.forEach(function (x) { customNormSet[normalizeMatchText(x)] = true; });
 
-                            var defaultChips = scopedDiscovered.filter(function (dh) {
+                            const defaultChips = scopedDiscovered.filter(function (dh) {
                               return dh.defaultCategory === cat.key && !excludedNormSet[dh.norm] && !customNormSet[dh.norm];
                             });
 
-                            var isPickerOpen = openPickerCat === cat.key;
-                            var hasOverrides = customList.length > 0 || excludedList.length > 0;
-                            var pickerSearchNorm = normalizeMatchText(pickerSearch);
-                            var pickerCandidates = scopedDiscovered.filter(function (dh) {
+                            const isPickerOpen = openPickerCat === cat.key;
+                            const hasOverrides = customList.length > 0 || excludedList.length > 0;
+                            const pickerSearchNorm = normalizeMatchText(pickerSearch);
+                            const pickerCandidates = scopedDiscovered.filter(function (dh) {
                               if (pickerSearchNorm && dh.norm.indexOf(pickerSearchNorm) === -1) return false;
                               return true;
                             });
@@ -5022,7 +5233,7 @@
                                     />
                                     <div className="max-h-32 overflow-y-auto custom-scrollbar flex flex-wrap gap-1.5">
                                       ${pickerCandidates.map((dh) => {
-                                        var isActiveInCat =
+                                        const isActiveInCat =
                                           customNormSet[dh.norm] ||
                                           (dh.defaultCategory === cat.key && !excludedNormSet[dh.norm]);
                                         return html`
@@ -5086,7 +5297,7 @@
                         <select
                           value=${String(draft.meaningful.minScore || 3)}
                           onChange=${(e) => {
-                            var val = parseInt(e.target.value, 10) || 1;
+                            const val = parseInt(e.target.value, 10) || 1;
                             setDraft(function (prev) {
                               return Object.assign({}, prev, {
                                 meaningful: Object.assign({}, prev.meaningful, { minScore: val }),
@@ -5129,9 +5340,9 @@
                     <!-- Kad Setiap Dimensi -->
                     <div className="space-y-3">
                       ${(draft.meaningful.dimensions || []).map((dim, idx) => {
-                        var src = dim.sources || { categories: [], rawHeadings: [], systemFlags: [] };
-                        var isEnabled = dim.enabled !== false;
-                        var manualRawVal = manualRawByDim[dim.id] || '';
+                        const src = dim.sources || { categories: [], rawHeadings: [], systemFlags: [] };
+                        const isEnabled = dim.enabled !== false;
+                        const manualRawVal = manualRawByDim[dim.id] || '';
                         return html`
                           <div key=${dim.id} className=${`panitia-rph-card rounded-2xl p-4 space-y-3 shadow-xs ${!isEnabled ? 'opacity-65' : ''}`}>
                             <div className="flex flex-wrap items-center justify-between gap-2.5">
@@ -5175,7 +5386,7 @@
                               </div>
                               <div className="flex flex-wrap gap-1.5">
                                 ${Object.keys(ENGINE_CATEGORY_LABEL_MAP).map((catKey) => {
-                                  var activeCat = (src.categories || []).indexOf(catKey) !== -1;
+                                  const activeCat = (src.categories || []).indexOf(catKey) !== -1;
                                   return html`
                                     <button
                                       key=${catKey}
@@ -5228,9 +5439,9 @@
                                   type="text"
                                   value=${manualRawVal}
                                   onInput=${(e) => {
-                                    var val = e.target.value;
+                                    const val = e.target.value;
                                     setManualRawByDim(function (prev) {
-                                      var next = Object.assign({}, prev);
+                                      const next = Object.assign({}, prev);
                                       next[dim.id] = val;
                                       return next;
                                     });
@@ -5241,13 +5452,13 @@
                                 <button
                                   type="button"
                                   onClick=${() => {
-                                    var clean = String(manualRawVal || '').trim();
+                                    const clean = String(manualRawVal || '').trim();
                                     if (!clean) return;
                                     if (!(src.rawHeadings || []).some(function (x) { return normalizeMatchText(x) === normalizeMatchText(clean); })) {
                                       toggleDimSourceList(idx, 'rawHeadings', clean);
                                     }
                                     setManualRawByDim(function (prev) {
-                                      var next = Object.assign({}, prev);
+                                      const next = Object.assign({}, prev);
                                       next[dim.id] = '';
                                       return next;
                                     });
@@ -5269,7 +5480,7 @@
                                   { flag: 'hasPbdCol', label: "Rekod PBD Sebenar (Lajur O 'pbd')" },
                                   { flag: 'hasImg', label: 'Lampiran Bukti Imej ([[IMG]])' },
                                 ].map((sf) => {
-                                  var activeSf = (src.systemFlags || []).indexOf(sf.flag) !== -1;
+                                  const activeSf = (src.systemFlags || []).indexOf(sf.flag) !== -1;
                                   return html`
                                     <button
                                       key=${sf.flag}
@@ -5291,6 +5502,7 @@
                     </div>
                   </div>
                 `}
+                </fieldset>
               </div>
 
               <!-- Footer Modal -->
@@ -5341,41 +5553,66 @@
         runGAS,
         isActiveTab = false,
       }) {
-        var _useReducer = useReducer(rphPanitiaReducer, activeSesi, createInitialState);
-        var state = _useReducer[0];
-        var dispatch = _useReducer[1];
+        const contextKey = String(activeSesi || '') + ':::' + String(selectedSubject || '');
+        const _useReducer = useReducer(
+          rphPanitiaReducer,
+          { sesi: activeSesi, contextKey: contextKey },
+          function (initArg) {
+            return createInitialState(initArg.sesi, initArg.contextKey);
+          }
+        );
+        const state = _useReducer[0];
+        const dispatch = _useReducer[1];
 
-        var _printState = useState(false);
-        var isPrinting = _printState[0];
-        var setIsPrinting = _printState[1];
+        const _printState = useState(false);
+        const isPrinting = _printState[0];
+        const setIsPrinting = _printState[1];
 
-        var _printMenuOpen = useState(false);
-        var printMenuOpen = _printMenuOpen[0];
-        var setPrintMenuOpen = _printMenuOpen[1];
+        const _printMenuOpen = useState(false);
+        const printMenuOpen = _printMenuOpen[0];
+        const setPrintMenuOpen = _printMenuOpen[1];
 
-        var _settingsModalOpen = useState(false);
-        var showSettingsModal = _settingsModalOpen[0];
-        var setShowSettingsModal = _settingsModalOpen[1];
+        const _settingsModalOpen = useState(false);
+        const showSettingsModal = _settingsModalOpen[0];
+        const setShowSettingsModal = _settingsModalOpen[1];
 
-        var memoryCacheRef = useRef({});
-        var lastContextKeyRef = useRef('');
-        var printMenuRef = useRef(null);
-
-        var contextKey = String(activeSesi || '') + ':::' + String(selectedSubject || '');
+        const memoryCacheRef = useRef({});
+        const lastContextKeyRef = useRef(contextKey);
+        const printMenuRef = useRef(null);
+        const mountedRef = useRef(true);
+        const fetchReqSeqRef = useRef(0);
+        const activeContextKeyRef = useRef(contextKey);
+        activeContextKeyRef.current = contextKey;
 
         useEffect(function () {
-          if (lastContextKeyRef.current && lastContextKeyRef.current !== contextKey) {
-            dispatch({ type: 'RESET_FOR_CONTEXT', sesi: activeSesi });
+          mountedRef.current = true;
+          return function () {
+            mountedRef.current = false;
+            fetchReqSeqRef.current += 1;
+          };
+        }, []);
+
+        const isContextSynced = state.contextKey === contextKey;
+        const activePayload = isContextSynced ? state.payload : null;
+
+        useEffect(function () {
+          if (lastContextKeyRef.current !== contextKey) {
+            fetchReqSeqRef.current += 1;
+            setShowSettingsModal(false);
+            setPrintMenuOpen(false);
+            setIsPrinting(false);
+            dispatch({ type: 'RESET_FOR_CONTEXT', sesi: activeSesi, contextKey: contextKey });
           }
           lastContextKeyRef.current = contextKey;
         }, [contextKey, activeSesi]);
 
         useEffect(function () {
+          if (!isContextSynced) return;
           saveSessionPref('nRPH_panitia_rph_subtab', activeSesi, state.activeSubTab);
-        }, [state.activeSubTab, activeSesi]);
+        }, [isContextSynced, state.activeSubTab, activeSesi]);
 
         useEffect(function () {
-          var handleOutsideClick = function (e) {
+          const handleOutsideClick = function (e) {
             if (printMenuRef.current && !printMenuRef.current.contains(e.target)) {
               setPrintMenuOpen(false);
             }
@@ -5384,10 +5621,14 @@
           return function () { document.removeEventListener('mousedown', handleOutsideClick); };
         }, []);
 
-        var fetchAnalysisData = useCallback(function (forceRefresh) {
+        const fetchAnalysisData = useCallback(function (forceRefresh) {
           if (!selectedSubject || !activeSesi || typeof runGAS !== 'function') return;
-          if (!forceRefresh && memoryCacheRef.current[contextKey]) {
-            dispatch({ type: 'FETCH_SUCCESS', payload: memoryCacheRef.current[contextKey] });
+          const reqKey = contextKey;
+          const reqSeq = ++fetchReqSeqRef.current;
+          if (!forceRefresh && memoryCacheRef.current[reqKey]) {
+            if (mountedRef.current && activeContextKeyRef.current === reqKey) {
+              dispatch({ type: 'FETCH_SUCCESS', contextKey: reqKey, payload: memoryCacheRef.current[reqKey] });
+            }
             return;
           }
           dispatch({ type: 'FETCH_START' });
@@ -5402,50 +5643,56 @@
               activeSesi,
             ],
             function (res) {
-              var domainRes = unwrapPanitiaResultLocal(res);
+              const domainRes = unwrapPanitiaResultLocal(res);
               if (domainRes && domainRes.success && domainRes.data) {
-                memoryCacheRef.current[contextKey] = domainRes.data;
-                dispatch({ type: 'FETCH_SUCCESS', payload: domainRes.data });
-              } else {
+                memoryCacheRef.current[reqKey] = domainRes.data;
+                if (mountedRef.current && reqSeq === fetchReqSeqRef.current && activeContextKeyRef.current === reqKey) {
+                  dispatch({ type: 'FETCH_SUCCESS', contextKey: reqKey, payload: domainRes.data });
+                }
+              } else if (mountedRef.current && reqSeq === fetchReqSeqRef.current && activeContextKeyRef.current === reqKey) {
                 dispatch({
                   type: 'FETCH_ERROR',
+                  contextKey: reqKey,
                   error: (domainRes && (domainRes.error || domainRes.message)) || 'Gagal memuatkan data RPH daripada Sheet Sesi.',
                 });
               }
             },
             function (err) {
-              dispatch({
-                type: 'FETCH_ERROR',
-                error: (err && err.message) || 'Ralat pelayan semasa memuatkan Analisis RPH.',
-              });
+              if (mountedRef.current && reqSeq === fetchReqSeqRef.current && activeContextKeyRef.current === reqKey) {
+                dispatch({
+                  type: 'FETCH_ERROR',
+                  contextKey: reqKey,
+                  error: (err && err.message) || 'Ralat pelayan semasa memuatkan Analisis RPH.',
+                });
+              }
             },
           );
         }, [selectedSubject, activeSesi, contextKey, runGAS]);
 
-        // Muat data secara malas hanya apabila Tab Analisis RPH aktif
+        // Muat data secara malas hanya apabila Tab Analisis RPH aktif (sekat gelung cuba semula apabila state.error aktif)
         useEffect(function () {
-          if (!isActiveTab || !selectedSubject || !activeSesi) return;
-          if (!state.payload && !state.loading) {
+          if (!isActiveTab || !selectedSubject || !activeSesi || !isContextSynced) return;
+          if (!state.payload && !state.loading && !state.error) {
             fetchAnalysisData(false);
           }
-        }, [isActiveTab, selectedSubject, activeSesi, state.payload, state.loading, fetchAnalysisData]);
+        }, [isActiveTab, selectedSubject, activeSesi, isContextSynced, state.payload, state.loading, state.error, fetchAnalysisData]);
 
-        var effectiveAras = (state.payload && state.payload.arasKelas) || arasKelas || 'Tingkatan';
-        var effectiveSchoolName = (state.payload && state.payload.schoolName) || schoolName || '';
-        var effectiveLogoId = (state.payload && state.payload.idLogoSekolah) || idLogoSekolah || '';
+        const effectiveAras = (activePayload && activePayload.arasKelas) || arasKelas || 'Tingkatan';
+        const effectiveSchoolName = (activePayload && activePayload.schoolName) || schoolName || '';
+        const effectiveLogoId = (activePayload && activePayload.idLogoSekolah) || idLogoSekolah || '';
 
-        var analytics = useMemo(function () {
-          return computePanitiaRphAnalytics(state.payload, state.filters);
-        }, [state.payload, state.filters]);
+        const analytics = useMemo(function () {
+          return computePanitiaRphAnalytics(activePayload, state.filters);
+        }, [activePayload, state.filters]);
 
-        var filterSummaryText = useMemo(function () {
-          var f = state.filters;
-          var parts = [];
+        const filterSummaryText = useMemo(function () {
+          const f = state.filters;
+          const parts = [];
           if (f.aras && f.aras !== 'ALL') parts.push(effectiveAras + ' ' + f.aras);
           else parts.push('Semua ' + effectiveAras);
           if (f.kelas && f.kelas !== 'ALL') parts.push('Kelas: ' + f.kelas);
           if (f.guru && f.guru !== 'ALL') {
-            var foundG = (analytics.teacherOptions || []).find((t) => t.email === f.guru);
+            const foundG = (analytics.teacherOptions || []).find((t) => t.email === f.guru);
             parts.push('Guru: ' + (foundG ? foundG.name : f.guru));
           } else parts.push('Semua Guru');
           if (f.weekPreset === 'LAST_4') parts.push('Tempoh: 4 Minggu Terkini');
@@ -5462,25 +5709,26 @@
         // ------------------------------------------
         // PENGENDALI 4 TEMPLAT CETAKAN RASMI A4
         // ------------------------------------------
-        var handlePrintTemplate = useCallback(function (templateKey, opts) {
+        const handlePrintTemplate = useCallback(function (templateKey, opts) {
           setPrintMenuOpen(false);
           if (!analytics || analytics.kpi.totalAll === 0) return;
 
-          var safeMp = String(selectedSubject || 'Subjek').replace(/[^A-Za-z0-9]+/g, '_');
-          var safeSesi = String(activeSesi || '').replace(/[^A-Za-z0-9]+/g, '_');
-          var todayStr = formatDisplayDate(getTodayYmd());
-          var kpName = (userData && userData.nama_guru) ? String(userData.nama_guru) : '..........................................';
-          var kpi = analytics.kpi;
+          const printContextKey = contextKey;
+          const safeMp = String(selectedSubject || 'Subjek').replace(/[^A-Za-z0-9]+/g, '_');
+          const safeSesi = String(activeSesi || '').replace(/[^A-Za-z0-9]+/g, '_');
+          const todayStr = formatDisplayDate(getTodayYmd());
+          const kpName = (userData && userData.nama_guru) ? String(userData.nama_guru) : '..........................................';
+          const kpi = analytics.kpi;
 
           // Templat 1: Laporan Eksekutif Papan Pemuka (Portrait + 2 PNG Carta)
           if (templateKey === 'executive') {
             setIsPrinting(true);
-            var pTimeline = analytics.weeklyTimeline.length > 0
+            const pTimeline = analytics.weeklyTimeline.length > 0
               ? renderChartToLightPng(function (d, p) {
                   return buildWeeklyTimelineChartConfig(analytics.weeklyTimeline, d, p, null);
                 }, 560, 260)
               : Promise.resolve('');
-            var pRadar = kpi.totalPdP > 0
+            const pRadar = kpi.totalPdP > 0
               ? renderChartToLightPng(function (d, p) {
                   return buildMeaningfulRadarChartConfig(analytics.meaningfulDimensions, d, p);
                 }, 360, 260)
@@ -5488,9 +5736,10 @@
 
             Promise.all([pTimeline, pRadar])
               .then(function (imgs) {
+                if (!mountedRef.current || activeContextKeyRef.current !== printContextKey) return;
                 setIsPrinting(false);
-                var docTitle = 'Laporan_Eksekutif_Analisis_RPH_' + safeMp + '_' + safeSesi;
-                var arasRowsHtml = analytics.curriculumSummaries.map(function (s) {
+                const docTitle = 'Laporan_Eksekutif_Analisis_RPH_' + safeMp + '_' + safeSesi;
+                const arasRowsHtml = analytics.curriculumSummaries.map(function (s) {
                   return `
                     <tr>
                       <td class="col-left">${escapePrintHtml(s.arasLabel)}</td>
@@ -5503,7 +5752,7 @@
                   `;
                 }).join('');
 
-                var plcCardsHtml = analytics.plcInsights.map(function (ins) {
+                const plcCardsHtml = analytics.plcInsights.map(function (ins) {
                   return `
                     <div class="plc-card">
                       <div class="plc-tag">${escapePrintHtml(ins.tag)}</div>
@@ -5513,7 +5762,7 @@
                   `;
                 }).join('');
 
-                var htmlDoc = `<!DOCTYPE html><html lang="ms"><head><meta charset="UTF-8" /><title>${escapePrintHtml(docTitle)}</title><style>${buildBasePrintCss('portrait')}</style></head><body>
+                const htmlDoc = `<!DOCTYPE html><html lang="ms"><head><meta charset="UTF-8" /><title>${escapePrintHtml(docTitle)}</title><style>${buildBasePrintCss('portrait')}</style></head><body>
                   ${buildPrintLetterheadHtml(effectiveSchoolName, effectiveLogoId, 'Laporan Eksekutif Analisis RPH Panitia — ' + selectedSubject, 'Sesi Persekolahan ' + activeSesi + (isArchived ? ' (Arkib)' : ''))}
                   <div class="meta-grid">
                     <div class="meta-item"><strong>Mata Pelajaran:</strong> ${escapePrintHtml(selectedSubject)}</div>
@@ -5541,35 +5790,40 @@
                 openPrintDocumentWindow(htmlDoc);
               })
               .catch(function (err) {
+                if (!mountedRef.current) return;
                 setIsPrinting(false);
-                if (global.Swal) global.Swal.fire({ icon: 'error', title: 'Gagal Menjana Cetakan', text: (err && err.message) || 'Ralat carta.' });
+                if (activeContextKeyRef.current === printContextKey && global.Swal) global.Swal.fire({ icon: 'error', title: 'Gagal Menjana Cetakan', text: (err && err.message) || 'Ralat carta.' });
               });
             return;
           }
 
           // Templat 2: Laporan Liputan Kurikulum DSKP & Pivot Kelas (Landscape)
           if (templateKey === 'curriculum') {
-            var targetKey = (opts && opts.arasKey) || state.curArasKey || (analytics.curriculumSummaries[0] && analytics.curriculumSummaries[0].arasKey);
-            var arasData = analytics.curriculumByAras[targetKey];
+            let targetKey = (opts && opts.arasKey) || state.curArasKey;
+            if ((!targetKey || !analytics.curriculumByAras[targetKey]) && analytics.curriculumSummaries[0]) {
+              targetKey = analytics.curriculumSummaries[0].arasKey;
+            }
+            const arasData = analytics.curriculumByAras[targetKey];
             if (!arasData) return;
-            var targetDim = (opts && opts.dim) || state.curDim || 'sp';
-            var dimItems = (arasData.dims && arasData.dims[targetDim]) || [];
-            var clsList = arasData.classesList || [];
-            var docTitle2 = 'Laporan_DSKP_Pivot_' + safeMp + '_' + String(arasData.arasKey) + '_' + safeSesi;
+            const targetDim = (opts && opts.dim) || state.curDim || 'sp';
+            const dimItems = (arasData.dims && arasData.dims[targetDim]) || [];
+            const clsList = arasData.classesList || [];
+            const safeArasKey = String(arasData.arasKey || '').replace(/[^A-Za-z0-9]+/g, '_');
+            const docTitle2 = 'Laporan_DSKP_Pivot_' + safeMp + '_' + safeArasKey + '_' + safeSesi;
 
-            var pivotHeaders = clsList.map(function (c) { return `<th>${escapePrintHtml(c)}</th>`; }).join('');
-            var pivotRows = dimItems.slice(0, 250).map(function (it, idx) {
-              var cells = clsList.map(function (c) {
-                var cnt = (it.byClassCount && it.byClassCount[c]) || 0;
-                var hCls = cnt === 0 ? 'hm-0' : cnt === 1 ? 'hm-1' : cnt === 2 ? 'hm-2' : 'hm-3';
+            const pivotHeaders = clsList.map(function (c) { return `<th>${escapePrintHtml(c)}</th>`; }).join('');
+            const pivotRows = dimItems.slice(0, 250).map(function (it, idx) {
+              const cells = clsList.map(function (c) {
+                const cnt = (it.byClassCount && it.byClassCount[c]) || 0;
+                const hCls = cnt === 0 ? 'hm-0' : cnt === 1 ? 'hm-1' : cnt === 2 ? 'hm-2' : 'hm-3';
                 return `<td class="${hCls}">${cnt > 0 ? cnt : '-'}</td>`;
               }).join('');
-              var stHtml = it.teachCount === 0
+              const stHtml = it.teachCount === 0
                 ? '<span class="pill pill-gap">Belum Diajar</span>'
                 : it.teachCount >= 3
                   ? '<span class="pill pill-warn">Diulang (' + it.teachCount + '×)</span>'
                   : '<span class="pill pill-ok">Diajar</span>';
-              var rtlCls = it.isRtl ? 'rtl-cell' : '';
+              const rtlCls = it.isRtl ? 'rtl-cell' : '';
               return `
                 <tr>
                   <td class="col-num">${idx + 1}</td>
@@ -5581,8 +5835,8 @@
               `;
             }).join('');
 
-            var pacingPrintRows = (arasData.pacingWeeks || []).slice(0, 45).map(function (pw) {
-              var focusTxt = (pw.rptSp && pw.rptSp.length ? pw.rptSp[0] : (pw.rptSk && pw.rptSk.length ? pw.rptSk[0] : pw.rptCatatan || '-'));
+            const pacingPrintRows = (arasData.pacingWeeks || []).slice(0, 45).map(function (pw) {
+              const focusTxt = (pw.rptSp && pw.rptSp.length ? pw.rptSp[0] : (pw.rptSk && pw.rptSk.length ? pw.rptSk[0] : pw.rptCatatan || '-'));
               return `
                 <tr>
                   <td class="col-left">${escapePrintHtml(pw.label)}</td>
@@ -5593,8 +5847,8 @@
               `;
             }).join('');
 
-            var sumInfo = arasData.summary[targetDim] || { taught: 0, total: 0, pct: 0, gap: 0 };
-            var htmlDoc2 = `<!DOCTYPE html><html lang="ms"><head><meta charset="UTF-8" /><title>${escapePrintHtml(docTitle2)}</title><style>${buildBasePrintCss('landscape')}</style></head><body>
+            const sumInfo = arasData.summary[targetDim] || { taught: 0, total: 0, pct: 0, gap: 0 };
+            const htmlDoc2 = `<!DOCTYPE html><html lang="ms"><head><meta charset="UTF-8" /><title>${escapePrintHtml(docTitle2)}</title><style>${buildBasePrintCss('landscape')}</style></head><body>
               ${buildPrintLetterheadHtml(effectiveSchoolName, effectiveLogoId, 'Laporan Liputan Kurikulum DSKP & Matriks Pivot — ' + selectedSubject, arasData.arasLabel + ' • Sesi ' + activeSesi + (isArchived ? ' (Arkib)' : ''))}
               <div class="meta-grid">
                 <div class="meta-item"><strong>Dimensi Kurikulum:</strong> ${escapePrintHtml(targetDim.toUpperCase())} (${sumInfo.taught}/${sumInfo.total} diliputi — ${sumInfo.pct}%, Jurang: ${sumInfo.gap})</div>
@@ -5606,10 +5860,12 @@
                 <thead><tr><th class="col-num">Bil</th><th class="col-left">Huraian ${escapePrintHtml(targetDim.toUpperCase())}</th><th>Status</th>${pivotHeaders}<th>Jum.</th></tr></thead>
                 <tbody>${pivotRows}</tbody>
               </table>
+              ${dimItems.length > 250 ? `<div style="font-size:8px;color:#64748b;margin-top:-6px;margin-bottom:8px;">* Memaparkan 250 daripada ${dimItems.length} item pertama.</div>` : ''}
               ${pacingPrintRows ? `
                 <div class="page-break"></div>
                 <div class="section-heading">Ringkasan Keselarasan RPT vs RPH (${escapePrintHtml(arasData.arasLabel)})</div>
                 <table><thead><tr><th class="col-left">Minggu</th><th class="col-left">Fokus RPT</th><th>PdP RPH</th><th>Status Keselarasan</th></tr></thead><tbody>${pacingPrintRows}</tbody></table>
+                ${(arasData.pacingWeeks || []).length > 45 ? `<div style="font-size:8px;color:#64748b;margin-top:-6px;margin-bottom:8px;">* Memaparkan 45 daripada ${arasData.pacingWeeks.length} minggu pertama.</div>` : ''}
               ` : ''}
               ${buildPrintSignaturesHtml(kpName, selectedSubject)}
               ${buildPrintAutoScript(docTitle2)}
@@ -5621,14 +5877,14 @@
           // Templat 3: Laporan Pedagogi, Aktiviti Bermakna & Fokus PLC (Portrait)
           if (templateKey === 'pedagogy_plc') {
             setIsPrinting(true);
-            var targetPedDim = (opts && opts.pedDim && opts.pedDim !== 'lain') ? opts.pedDim : 'pak21';
-            var pedObj = analytics.pedagogyStats[targetPedDim] || analytics.pedagogyStats.pak21;
-            var pRadar2 = kpi.totalPdP > 0
+            const targetPedDim = (opts && opts.pedDim && opts.pedDim !== 'lain') ? opts.pedDim : 'pak21';
+            const pedObj = analytics.pedagogyStats[targetPedDim] || analytics.pedagogyStats.pak21;
+            const pRadar2 = kpi.totalPdP > 0
               ? renderChartToLightPng(function (d, p) {
                   return buildMeaningfulRadarChartConfig(analytics.meaningfulDimensions, d, p);
                 }, 360, 250)
               : Promise.resolve('');
-            var pBarPed = pedObj && pedObj.items.length > 0
+            const pBarPed = pedObj && pedObj.items.length > 0
               ? renderChartToLightPng(function (d, p) {
                   return buildPedagogyBarChartConfig(pedObj.items, d, p);
                 }, 520, 250)
@@ -5636,9 +5892,11 @@
 
             Promise.all([pRadar2, pBarPed])
               .then(function (imgs) {
+                if (!mountedRef.current || activeContextKeyRef.current !== printContextKey) return;
                 setIsPrinting(false);
-                var docTitle3 = 'Laporan_Pedagogi_PLC_' + safeMp + '_' + safeSesi;
-                var pedRowsHtml = (pedObj ? pedObj.items : []).slice(0, 20).map(function (it, idx) {
+                const docTitle3 = 'Laporan_Pedagogi_PLC_' + safeMp + '_' + safeSesi;
+                const pedAllItems = pedObj ? pedObj.items : [];
+                const pedRowsHtml = pedAllItems.slice(0, 20).map(function (it, idx) {
                   return `
                     <tr>
                       <td class="col-num">${idx + 1}</td>
@@ -5650,7 +5908,7 @@
                   `;
                 }).join('');
 
-                var postRowsHtml = (analytics.postponeReasons || []).slice(0, 10).map(function (pr, idx) {
+                const postRowsHtml = (analytics.postponeReasons || []).slice(0, 10).map(function (pr, idx) {
                   return `
                     <tr>
                       <td class="col-num">${idx + 1}</td>
@@ -5662,10 +5920,11 @@
                   `;
                 }).join('');
 
-                var reflRowsHtml = (analytics.reflectionRecords || []).filter(function (r) {
+                const reflAllRows = (analytics.reflectionRecords || []).filter(function (r) {
                   return r.parsed && (r.parsed.intervensiHas || r.parsed.refleksiHas);
-                }).slice(0, 15).map(function (r) {
-                  var p = r.parsed || {};
+                });
+                const reflRowsHtml = reflAllRows.slice(0, 15).map(function (r) {
+                  const p = r.parsed || {};
                   return `
                     <tr>
                       <td class="col-left">${escapePrintHtml(r.kelas)}<br/><span style="font-size:8px;color:#64748b;">${escapePrintHtml(formatDisplayDate(r.tarikh))} • ${escapePrintHtml(r.nama_guru)}</span></td>
@@ -5675,7 +5934,7 @@
                   `;
                 }).join('');
 
-                var plcCardsHtml3 = analytics.plcInsights.map(function (ins) {
+                const plcCardsHtml3 = analytics.plcInsights.map(function (ins) {
                   return `
                     <div class="plc-card">
                       <div class="plc-tag">${escapePrintHtml(ins.tag)}</div>
@@ -5685,7 +5944,7 @@
                   `;
                 }).join('');
 
-                var htmlDoc3 = `<!DOCTYPE html><html lang="ms"><head><meta charset="UTF-8" /><title>${escapePrintHtml(docTitle3)}</title><style>${buildBasePrintCss('portrait')}</style></head><body>
+                const htmlDoc3 = `<!DOCTYPE html><html lang="ms"><head><meta charset="UTF-8" /><title>${escapePrintHtml(docTitle3)}</title><style>${buildBasePrintCss('portrait')}</style></head><body>
                   ${buildPrintLetterheadHtml(effectiveSchoolName, effectiveLogoId, 'Laporan Pedagogi, Pembelajaran Bermakna & Fokus PLC — ' + selectedSubject, 'Sesi ' + activeSesi + (isArchived ? ' (Arkib)' : ''))}
                   <div class="meta-grid">
                     <div class="meta-item"><strong>Dimensi Pedagogi Dipaparkan:</strong> ${escapePrintHtml(pedObj ? pedObj.fullLabel : 'PAK-21')}</div>
@@ -5696,27 +5955,28 @@
                     <div class="chart-box"><div class="chart-caption">${analytics.meaningfulDimensions.labels.length} Dimensi Pembelajaran Bermakna</div>${imgs[0] ? `<img src="${imgs[0]}" alt="Radar" />` : 'Tiada data'}</div>
                     <div class="chart-box"><div class="chart-caption">Top Strategi ${escapePrintHtml(pedObj ? pedObj.label : '')}</div>${imgs[1] ? `<img src="${imgs[1]}" alt="Pedagogi" />` : 'Tiada data'}</div>
                   </div>
-                  ${pedRowsHtml ? `<div class="section-heading">Pecahan Strategi ${escapePrintHtml(pedObj.label)}</div><table><thead><tr><th class="col-num">Bil</th><th class="col-left">Strategi / Elemen</th><th>Kekerapan</th><th>% PdP</th><th>Kelas</th></tr></thead><tbody>${pedRowsHtml}</tbody></table>` : ''}
-                  ${postRowsHtml ? `<div class="section-heading">Ringkasan Punca Penangguhan PdP (${kpi.totalPostponed} Slot)</div><table><thead><tr><th class="col-num">Bil</th><th class="col-left">Sebab Penangguhan</th><th>Slot</th><th>%</th><th>Kelas</th></tr></thead><tbody>${postRowsHtml}</tbody></table>` : ''}
+                  ${pedRowsHtml ? `<div class="section-heading">Pecahan Strategi ${escapePrintHtml(pedObj.label)}</div><table><thead><tr><th class="col-num">Bil</th><th class="col-left">Strategi / Elemen</th><th>Kekerapan</th><th>% PdP</th><th>Kelas</th></tr></thead><tbody>${pedRowsHtml}</tbody></table>${pedAllItems.length > 20 ? `<div style="font-size:8px;color:#64748b;margin-top:-6px;margin-bottom:8px;">* Memaparkan 20 daripada ${pedAllItems.length} item teratas.</div>` : ''}` : ''}
+                  ${postRowsHtml ? `<div class="section-heading">Ringkasan Punca Penangguhan PdP (${kpi.totalPostponed} Slot)</div><table><thead><tr><th class="col-num">Bil</th><th class="col-left">Sebab Penangguhan</th><th>Slot</th><th>%</th><th>Kelas</th></tr></thead><tbody>${postRowsHtml}</tbody></table>${(analytics.postponeReasons || []).length > 10 ? `<div style="font-size:8px;color:#64748b;margin-top:-6px;margin-bottom:8px;">* Memaparkan 10 daripada ${analytics.postponeReasons.length} punca teratas.</div>` : ''}` : ''}
                   <div class="section-heading">Agenda & Cadangan Perbincangan PLC</div>
                   <div class="plc-grid">${plcCardsHtml3}</div>
-                  ${reflRowsHtml ? `<div class="page-break"></div><div class="section-heading">Sorotan Refleksi & Intervensi Guru Panitia</div><table><thead><tr><th class="col-left" style="width:120px;">Kelas & Guru</th><th class="col-left">Refleksi PdP</th><th class="col-left">Intervensi</th></tr></thead><tbody>${reflRowsHtml}</tbody></table>` : ''}
+                  ${reflRowsHtml ? `<div class="page-break"></div><div class="section-heading">Sorotan Refleksi & Intervensi Guru Panitia</div><table><thead><tr><th class="col-left" style="width:120px;">Kelas & Guru</th><th class="col-left">Refleksi PdP</th><th class="col-left">Intervensi</th></tr></thead><tbody>${reflRowsHtml}</tbody></table>${reflAllRows.length > 15 ? `<div style="font-size:8px;color:#64748b;margin-top:-6px;margin-bottom:8px;">* Memaparkan 15 daripada ${reflAllRows.length} rekod terkini.</div>` : ''}` : ''}
                   ${buildPrintSignaturesHtml(kpName, selectedSubject)}
                   ${buildPrintAutoScript(docTitle3)}
                 </body></html>`;
                 openPrintDocumentWindow(htmlDoc3);
               })
               .catch(function (err) {
+                if (!mountedRef.current) return;
                 setIsPrinting(false);
-                if (global.Swal) global.Swal.fire({ icon: 'error', title: 'Gagal Menjana Cetakan', text: (err && err.message) || 'Ralat carta.' });
+                if (activeContextKeyRef.current === printContextKey && global.Swal) global.Swal.fire({ icon: 'error', title: 'Gagal Menjana Cetakan', text: (err && err.message) || 'Ralat carta.' });
               });
             return;
           }
 
           // Templat 4: Senarai Ringkasan Kelas & Guru Panitia (Portrait)
           if (templateKey === 'class_teacher') {
-            var docTitle4 = 'Senarai_Kelas_Guru_Analisis_RPH_' + safeMp + '_' + safeSesi;
-            var clsRows4 = analytics.classSummaryRows.map(function (c, idx) {
+            const docTitle4 = 'Senarai_Kelas_Guru_Analisis_RPH_' + safeMp + '_' + safeSesi;
+            const clsRows4 = analytics.classSummaryRows.map(function (c, idx) {
               return `
                 <tr>
                   <td class="col-num">${idx + 1}</td>
@@ -5732,7 +5992,7 @@
               `;
             }).join('');
 
-            var tRows4 = analytics.teacherSummaryRows.map(function (t, idx) {
+            const tRows4 = analytics.teacherSummaryRows.map(function (t, idx) {
               return `
                 <tr>
                   <td class="col-num">${idx + 1}</td>
@@ -5748,7 +6008,7 @@
               `;
             }).join('');
 
-            var htmlDoc4 = `<!DOCTYPE html><html lang="ms"><head><meta charset="UTF-8" /><title>${escapePrintHtml(docTitle4)}</title><style>${buildBasePrintCss('portrait')}</style></head><body>
+            const htmlDoc4 = `<!DOCTYPE html><html lang="ms"><head><meta charset="UTF-8" /><title>${escapePrintHtml(docTitle4)}</title><style>${buildBasePrintCss('portrait')}</style></head><body>
               ${buildPrintLetterheadHtml(effectiveSchoolName, effectiveLogoId, 'Senarai Ringkasan Kelas & Guru Panitia — ' + selectedSubject, 'Analisis RPH • Sesi ' + activeSesi + (isArchived ? ' (Arkib)' : ''))}
               <div class="meta-grid">
                 <div class="meta-item"><strong>Mata Pelajaran:</strong> ${escapePrintHtml(selectedSubject)}</div>
@@ -5764,7 +6024,7 @@
             </body></html>`;
             openPrintDocumentWindow(htmlDoc4);
           }
-        }, [analytics, state.curArasKey, state.curDim, selectedSubject, activeSesi, isArchived, effectiveSchoolName, effectiveLogoId, effectiveAras, filterSummaryText, userData]);
+        }, [analytics, contextKey, state.curArasKey, state.curDim, selectedSubject, activeSesi, isArchived, effectiveSchoolName, effectiveLogoId, effectiveAras, filterSummaryText, userData]);
 
         return html`
           <section className="space-y-5 animate-fade-in font-inter-header">
@@ -5788,9 +6048,9 @@
                     Sesi ${activeSesi}${isArchived ? ' (Arkib)' : ''}
                   </div>
                 ` : null}
-                ${state.payload && state.payload.fetchedAt ? html`
+                ${activePayload && activePayload.fetchedAt ? html`
                   <div className="panitia-rph-header-subbadge backdrop-blur-md px-3 py-1.5 rounded-xl text-[11px] font-bold">
-                    Dimuat: ${state.payload.fetchedAt}
+                    Dimuat: ${activePayload.fetchedAt}
                   </div>
                 ` : null}
               </div>
@@ -5829,16 +6089,16 @@
               </div>
 
               <div className="flex items-center gap-2 flex-wrap">
-                ${state.payload && html`
+                ${activePayload && html`
                   <div className="text-xs font-bold panitia-rph-muted text-slate-500">
-                    Jumlah Rekod: <span className="font-black text-violet-600">${(state.payload.records || []).length}</span> entri RPH
+                    Jumlah Rekod: <span className="font-black text-violet-600">${(activePayload.records || []).length}</span> entri RPH
                   </div>
                 `}
 
                 <button
                   type="button"
                   onClick=${() => setShowSettingsModal(true)}
-                  disabled=${!state.payload}
+                  disabled=${!activePayload}
                   title="Tetapkan pemetaan Perkara RPH dan Dimensi Pembelajaran Bermakna tersuai"
                   className="panitia-rph-btn-secondary px-3 py-2 rounded-xl text-xs font-black inline-flex items-center gap-1.5 shadow-xs disabled:opacity-45 cursor-pointer"
                 >
@@ -5900,7 +6160,7 @@
             </div>
 
             <!-- Keadaan Memuatkan / Ralat / Kosong -->
-            ${state.loading && !state.payload && html`
+            ${(state.loading || !isContextSynced) && !activePayload && html`
               <div className="panitia-rph-card rounded-2xl p-12 text-center space-y-3 shadow-xs">
                 <div className="w-10 h-10 border-4 border-violet-600 border-t-transparent rounded-full animate-spin mx-auto"></div>
                 <div className="text-sm font-black">Memuatkan Data Analisis RPH Panitia...</div>
@@ -5910,7 +6170,7 @@
               </div>
             `}
 
-            ${state.error && html`
+            ${isContextSynced && state.error && html`
               <div className="panitia-rph-card rounded-2xl p-6 border-rose-300 text-center space-y-3">
                 <div className="text-sm font-black text-rose-600">Gagal Memuatkan Analisis RPH</div>
                 <p className="text-xs panitia-rph-muted text-slate-600 max-w-lg mx-auto">${state.error}</p>
@@ -5924,7 +6184,7 @@
               </div>
             `}
 
-            ${state.payload && !state.error && (state.payload.records || []).length === 0 && !state.loading && html`
+            ${activePayload && !state.error && (activePayload.records || []).length === 0 && !state.loading && html`
               <div className="panitia-rph-card rounded-2xl p-10 text-center space-y-2 shadow-xs">
                 <div className="text-sm font-black">Tiada Rekod RPH Ditemui</div>
                 <p className="text-xs panitia-rph-muted text-slate-500 max-w-md mx-auto">
@@ -5942,13 +6202,13 @@
               </div>
             `}
 
-            ${state.payload && !state.error && (state.payload.records || []).length > 0 && html`
+            ${activePayload && !state.error && (activePayload.records || []).length > 0 && html`
               <div className="space-y-5">
                 <!-- Bar Penapis Global Melekat (Disegerakkan Merentas 3 Sub-Tab) -->
                 <div className="panitia-rph-sticky-filters rounded-2xl p-3.5 sm:p-4 space-y-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200/60">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-[11px] font-black uppercase tracking-wider text-violet-700">Penapis Global Seragam</span>
+                      <span className="text-[11px] font-black uppercase tracking-wider panitia-rph-filter-title">Penapis Global Seragam</span>
                       <span className="panitia-rph-badge-violet px-2 py-0.5 rounded-full text-[10px] font-bold">
                         Rekod Penangguhan diasingkan daripada Liputan DSKP & Pedagogi
                       </span>
@@ -6107,23 +6367,29 @@
                 `}
               </div>
             `}
-            ${state.payload && html`
+            ${activePayload && html`
               <${PanitiaRphSettingsModal}
                 isOpen=${showSettingsModal}
                 onClose=${() => setShowSettingsModal(false)}
                 selectedSubject=${selectedSubject}
                 activeSesi=${activeSesi}
                 arasKelas=${effectiveAras}
-                payload=${state.payload}
+                payload=${activePayload}
                 userData=${userData}
                 runGAS=${runGAS}
-                onConfigSaved=${function (updatedConfigByForm) {
-                  if (memoryCacheRef.current[contextKey]) {
-                    memoryCacheRef.current[contextKey] = Object.assign({}, memoryCacheRef.current[contextKey], {
+                onConfigSaved=${function (updatedConfigByForm, savedContextKey) {
+                  const targetKey = savedContextKey || contextKey;
+                  if (memoryCacheRef.current[targetKey]) {
+                    memoryCacheRef.current[targetKey] = Object.assign({}, memoryCacheRef.current[targetKey], {
                       analysisConfigByForm: updatedConfigByForm || {},
                     });
                   }
-                  dispatch({ type: 'UPDATE_ANALYSIS_CONFIG', payload: updatedConfigByForm || {} });
+                  if (mountedRef.current && activeContextKeyRef.current === targetKey) {
+                    dispatch({ type: 'UPDATE_ANALYSIS_CONFIG', contextKey: targetKey, payload: updatedConfigByForm || {} });
+                  }
+                }}
+                onRequestRefresh=${function () {
+                  if (mountedRef.current) fetchAnalysisData(true);
                 }}
               />
             `}

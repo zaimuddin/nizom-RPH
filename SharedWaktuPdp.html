@@ -1,116 +1,115 @@
 <script>
-  (function (global) {
+  ((global) => {
     'use strict';
 
-    var WAKTU_PDP_DURATIONS = [20, 25, 30, 35, 40, 45];
-    var WAKTU_PDP_MIN_START = 300;  // 5:00 AM (5 * 60)
-    var WAKTU_PDP_MAX_START = 1140; // 7:00 PM (19 * 60)
-    var WAKTU_PDP_MAX_SLOTS = 20;
+    const WAKTU_PDP_DURATIONS = [20, 25, 30, 35, 40, 45];
+    const WAKTU_PDP_MIN_START = 300;  // 5:00 AM (5 * 60)
+    const WAKTU_PDP_MAX_START = 1140; // 7:00 PM (19 * 60)
+    const WAKTU_PDP_MAX_SLOTS = 20;
 
-    function normalizeIdSetWaktu(val) {
+    const normalizeIdSetWaktu = (val) => {
       if (val === null || val === undefined || val === 0) return '';
-      var s = String(val).trim();
+      const s = String(val).trim();
       if (!s || s === '0' || s.toLowerCase() === 'null' || s.toLowerCase() === 'undefined') return '';
       return s;
-    }
+    };
 
-    function parseTimeToMinutes(str) {
+    const parseTimeToMinutes = (str) => {
       if (str === null || str === undefined) return null;
-      var s = String(str).trim().toUpperCase();
+      const s = String(str).trim().toUpperCase();
       if (!s) return null;
 
       // Format 12 jam: cth. "7:45 AM", "12:00 PM"
-      var m12 = s.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/);
+      const m12 = s.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/);
       if (m12) {
-        var h12 = parseInt(m12[1], 10);
-        var min12 = parseInt(m12[2], 10);
-        var period = m12[3];
-        if (isNaN(h12) || isNaN(min12) || h12 < 1 || h12 > 12 || min12 < 0 || min12 > 59) return null;
-        var h24 = h12 % 12;
+        const h12 = parseInt(m12[1], 10);
+        const min12 = parseInt(m12[2], 10);
+        const period = m12[3];
+        if (Number.isNaN(h12) || Number.isNaN(min12) || h12 < 1 || h12 > 12 || min12 < 0 || min12 > 59) return null;
+        let h24 = h12 % 12;
         if (period === 'PM') h24 += 12;
         return h24 * 60 + min12;
       }
 
       // Format 24 jam: cth. "07:45", "19:00"
-      var m24 = s.match(/^(\d{1,2}):(\d{2})$/);
+      const m24 = s.match(/^(\d{1,2}):(\d{2})$/);
       if (m24) {
-        var h = parseInt(m24[1], 10);
-        var min = parseInt(m24[2], 10);
-        if (isNaN(h) || isNaN(min) || h < 0 || h > 23 || min < 0 || min > 59) return null;
+        const h = parseInt(m24[1], 10);
+        const min = parseInt(m24[2], 10);
+        if (Number.isNaN(h) || Number.isNaN(min) || h < 0 || h > 23 || min < 0 || min > 59) return null;
         return h * 60 + min;
       }
 
       return null;
-    }
+    };
 
-    function minutesToHHMM(totalMin) {
-      if (typeof totalMin !== 'number' || isNaN(totalMin) || totalMin < 0 || totalMin >= 1440) return '';
-      var m = Math.round(totalMin);
-      var h = Math.floor(m / 60);
-      var min = m % 60;
-      return (h < 10 ? '0' : '') + h + ':' + (min < 10 ? '0' : '') + min;
-    }
+    const minutesToHHMM = (totalMin) => {
+      if (typeof totalMin !== 'number' || Number.isNaN(totalMin) || totalMin < 0 || totalMin >= 1440) return '';
+      const m = Math.round(totalMin);
+      const h = Math.floor(m / 60);
+      const min = m % 60;
+      return `${String(h).padStart(2, '0')}:${String(min).padStart(2, '0')}`;
+    };
 
-    function formatMinutes12h(totalMin) {
-      if (typeof totalMin !== 'number' || isNaN(totalMin) || totalMin < 0) return null;
-      var mNorm = ((Math.round(totalMin) % 1440) + 1440) % 1440;
-      var h24 = Math.floor(mNorm / 60);
-      var min = mNorm % 60;
-      var period = h24 >= 12 ? 'PM' : 'AM';
-      var h12 = h24 % 12;
-      if (h12 === 0) h12 = 12;
-      var minStr = (min < 10 ? '0' : '') + min;
-      var timePart = h12 + ':' + minStr;
+    const formatMinutes12h = (totalMin) => {
+      if (typeof totalMin !== 'number' || Number.isNaN(totalMin) || totalMin < 0) return null;
+      const mNorm = ((Math.round(totalMin) % 1440) + 1440) % 1440;
+      const h24 = Math.floor(mNorm / 60);
+      const min = mNorm % 60;
+      const period = h24 >= 12 ? 'PM' : 'AM';
+      const h12 = (h24 % 12) || 12;
+      const minStr = String(min).padStart(2, '0');
+      const timePart = `${h12}:${minStr}`;
       return {
         hour24: h24,
         hour12: h12,
         minute: min,
-        period: period,
-        timePart: timePart,
-        full: timePart + ' ' + period,
+        period,
+        timePart,
+        full: `${timePart} ${period}`,
       };
-    }
+    };
 
-    function formatRange12h(startMin, endMin) {
-      var s = formatMinutes12h(startMin);
-      var e = formatMinutes12h(endMin);
+    const formatRange12h = (startMin, endMin) => {
+      const s = formatMinutes12h(startMin);
+      const e = formatMinutes12h(endMin);
       if (!s || !e) return '';
       if (s.period === e.period) {
-        return s.timePart + ' - ' + e.timePart + ' ' + e.period;
+        return `${s.timePart} - ${e.timePart} ${e.period}`;
       }
-      return s.timePart + ' ' + s.period + ' - ' + e.timePart + ' ' + e.period;
-    }
+      return `${s.timePart} ${s.period} - ${e.timePart} ${e.period}`;
+    };
 
-    function parseMasaSlotNumbers(masaInput) {
-      var rawList = [];
+    const parseMasaSlotNumbers = (masaInput) => {
+      let rawList = [];
       if (Array.isArray(masaInput)) {
         rawList = masaInput;
       } else if (masaInput !== null && masaInput !== undefined) {
-        var str = String(masaInput)
+        const str = String(masaInput)
           .replace(/^Masa\s*:\s*/i, '')
           .replace(/\([^)]*\)/g, ' ')
           .replace(/\b\d{1,2}:\d{2}\s*(?:AM|PM)?/gi, ' ');
-        var matches = str.match(/\d{1,2}/g);
+        const matches = str.match(/\d{1,2}/g);
         if (matches) rawList = matches;
       }
 
-      var seen = {};
-      var nums = [];
-      for (var i = 0; i < rawList.length; i++) {
-        var n = parseInt(String(rawList[i]).trim(), 10);
-        if (!isNaN(n) && n >= 1 && n <= WAKTU_PDP_MAX_SLOTS && !seen[n]) {
-          seen[n] = true;
+      const seen = new Set();
+      const nums = [];
+      for (let i = 0; i < rawList.length; i++) {
+        const n = parseInt(String(rawList[i]).trim(), 10);
+        if (!Number.isNaN(n) && n >= 1 && n <= WAKTU_PDP_MAX_SLOTS && !seen.has(n)) {
+          seen.add(n);
           nums.push(n);
         }
       }
-      nums.sort(function (a, b) { return a - b; });
+      nums.sort((a, b) => a - b);
       return nums;
-    }
+    };
 
-    function getWaktuPdpSetsFromTetapan(tetapanSesi) {
+    const getWaktuPdpSetsFromTetapan = (tetapanSesi) => {
       if (!tetapanSesi || typeof tetapanSesi !== 'object') return [];
-      var extra = tetapanSesi.tetapan_tambahan;
-      if (typeof extra === 'string' && extra.trim().charAt(0) === '{') {
+      let extra = tetapanSesi.tetapan_tambahan;
+      if (typeof extra === 'string' && extra.trim().startsWith('{')) {
         try {
           extra = JSON.parse(extra);
         } catch (e) {
@@ -118,95 +117,88 @@
         }
       }
       if (!extra || typeof extra !== 'object') return [];
-      var list = extra.waktu_pdp;
-      return Array.isArray(list) ? list : [];
-    }
+      return Array.isArray(extra.waktu_pdp) ? extra.waktu_pdp : [];
+    };
 
-    function getSetById(sets, idSetWaktu) {
-      var targetId = normalizeIdSetWaktu(idSetWaktu);
+    const getSetById = (sets, idSetWaktu) => {
+      const targetId = normalizeIdSetWaktu(idSetWaktu);
       if (!targetId || !Array.isArray(sets)) return null;
-      for (var i = 0; i < sets.length; i++) {
-        var item = sets[i];
-        if (item && normalizeIdSetWaktu(item.id) === targetId) {
-          return item;
-        }
-      }
-      return null;
-    }
+      return sets.find((item) => item && normalizeIdSetWaktu(item.id) === targetId) || null;
+    };
 
-    function validateSetSlots(slotMap) {
-      var map = slotMap && typeof slotMap === 'object' ? slotMap : {};
-      var validEntries = [];
-      var invalidSlots = [];
-      var invalidSet = {};
-      var overlaps = [];
-      var overlapSet = {};
-      var gaps = [];
+    const validateSetSlots = (slotMap) => {
+      const map = slotMap && typeof slotMap === 'object' ? slotMap : {};
+      const validEntries = [];
+      const invalidSlots = [];
+      const invalidSet = new Set();
+      const overlaps = [];
+      const overlapSet = new Set();
+      const gaps = [];
 
-      for (var num = 1; num <= WAKTU_PDP_MAX_SLOTS; num++) {
-        var key = String(num);
-        var entry = map[key];
+      for (let num = 1; num <= WAKTU_PDP_MAX_SLOTS; num++) {
+        const entry = map[String(num)];
         if (!entry || typeof entry !== 'object') continue;
-        var rawMula = entry.mula !== undefined && entry.mula !== null ? String(entry.mula).trim() : '';
-        var rawTempoh = entry.tempoh !== undefined && entry.tempoh !== null && entry.tempoh !== '' ? Number(entry.tempoh) : NaN;
-        if (!rawMula && isNaN(rawTempoh)) continue;
+        const rawMula = entry.mula !== undefined && entry.mula !== null ? String(entry.mula).trim() : '';
+        const rawTempoh = entry.tempoh !== undefined && entry.tempoh !== null && entry.tempoh !== '' ? Number(entry.tempoh) : NaN;
+        if (!rawMula && Number.isNaN(rawTempoh)) continue;
 
-        var startMin = parseTimeToMinutes(rawMula);
-        var validTempoh = !isNaN(rawTempoh) && WAKTU_PDP_DURATIONS.indexOf(rawTempoh) !== -1;
+        const startMin = parseTimeToMinutes(rawMula);
+        const validTempoh = !Number.isNaN(rawTempoh) && WAKTU_PDP_DURATIONS.includes(rawTempoh);
 
         if (startMin === null) {
-          invalidSet[num] = true;
+          invalidSet.add(num);
           invalidSlots.push({
             slot: num,
-            message: 'Masa ' + num + ': Sila tetapkan waktu bermula yang sah.',
+            message: `Masa ${num}: Sila tetapkan waktu bermula yang sah.`,
           });
           continue;
         }
         if (startMin < WAKTU_PDP_MIN_START || startMin > WAKTU_PDP_MAX_START) {
-          invalidSet[num] = true;
+          invalidSet.add(num);
           invalidSlots.push({
             slot: num,
-            message: 'Masa ' + num + ': Waktu bermula mestilah antara 5:00 AM hingga 7:00 PM.',
+            message: `Masa ${num}: Waktu bermula mestilah antara 5:00 AM hingga 7:00 PM.`,
           });
           continue;
         }
         if (!validTempoh) {
-          invalidSet[num] = true;
+          invalidSet.add(num);
           invalidSlots.push({
             slot: num,
-            message: 'Masa ' + num + ': Sila pilih tempoh (20–45 minit).',
+            message: `Masa ${num}: Sila pilih tempoh (20–45 minit).`,
           });
           continue;
         }
 
         validEntries.push({
-          num: num,
-          startMin: startMin,
+          num,
+          startMin,
           tempoh: rawTempoh,
           endMin: startMin + rawTempoh,
         });
       }
 
-      for (var i = 0; i < validEntries.length - 1; i++) {
-        var a = validEntries[i];
-        var b = validEntries[i + 1];
+      for (let i = 0; i < validEntries.length - 1; i++) {
+        const a = validEntries[i];
+        const b = validEntries[i + 1];
+        const aEndFmt = formatMinutes12h(a.endMin)?.full || '';
+        const bStartFmt = formatMinutes12h(b.startMin)?.full || '';
         if (b.startMin < a.startMin) {
-          overlapSet[a.num] = true;
-          overlapSet[b.num] = true;
+          overlapSet.add(a.num);
+          overlapSet.add(b.num);
+          const aStartFmt = formatMinutes12h(a.startMin)?.full || '';
           overlaps.push({
             slotA: a.num,
             slotB: b.num,
-            message:
-              'Masa ' + b.num + ' (' + formatMinutes12h(b.startMin).full + ') bermula lebih awal daripada Masa ' + a.num + ' (' + formatMinutes12h(a.startMin).full + ').',
+            message: `Masa ${b.num} (${bStartFmt}) bermula lebih awal daripada Masa ${a.num} (${aStartFmt}).`,
           });
         } else if (a.endMin > b.startMin) {
-          overlapSet[a.num] = true;
-          overlapSet[b.num] = true;
+          overlapSet.add(a.num);
+          overlapSet.add(b.num);
           overlaps.push({
             slotA: a.num,
             slotB: b.num,
-            message:
-              'Masa ' + a.num + ' tamat ' + formatMinutes12h(a.endMin).full + ', bertindih dengan Masa ' + b.num + ' (' + formatMinutes12h(b.startMin).full + ').',
+            message: `Masa ${a.num} tamat ${aEndFmt}, bertindih dengan Masa ${b.num} (${bStartFmt}).`,
           });
         } else if (b.startMin > a.endMin) {
           gaps.push({
@@ -215,18 +207,18 @@
             gapMinutes: b.startMin - a.endMin,
             startMin: a.endMin,
             endMin: b.startMin,
-            fromText: formatMinutes12h(a.endMin).full,
-            toText: formatMinutes12h(b.startMin).full,
+            fromText: aEndFmt,
+            toText: bStartFmt,
             rangeText: formatRange12h(a.endMin, b.startMin),
           });
         }
       }
 
-      var spanText = '';
+      let spanText = '';
       if (validEntries.length > 0) {
-        var minStart = validEntries[0].startMin;
-        var maxEnd = validEntries[0].endMin;
-        for (var k = 1; k < validEntries.length; k++) {
+        let minStart = validEntries[0].startMin;
+        let maxEnd = validEntries[0].endMin;
+        for (let k = 1; k < validEntries.length; k++) {
           if (validEntries[k].startMin < minStart) minStart = validEntries[k].startMin;
           if (validEntries[k].endMin > maxEnd) maxEnd = validEntries[k].endMin;
         }
@@ -235,54 +227,51 @@
 
       return {
         valid: overlaps.length === 0 && invalidSlots.length === 0,
-        overlaps: overlaps,
-        overlappingSlotNums: Object.keys(overlapSet).map(Number),
-        gaps: gaps,
-        invalidSlots: invalidSlots,
-        invalidSlotNums: Object.keys(invalidSet).map(Number),
+        overlaps,
+        overlappingSlotNums: [...overlapSet],
+        gaps,
+        invalidSlots,
+        invalidSlotNums: [...invalidSet],
         filledCount: validEntries.length,
-        validEntries: validEntries,
-        spanText: spanText,
+        validEntries,
+        spanText,
       };
-    }
+    };
 
-    function computeWaktuPdpSummary(masaInput, idSetWaktu, sets) {
-      var setObj = getSetById(sets, idSetWaktu);
-      if (!setObj || !setObj.slot || typeof setObj.slot !== 'object') return '';
+    const computeWaktuPdpSummary = (masaInput, idSetWaktu, sets) => {
+      const setObj = getSetById(sets, idSetWaktu);
+      if (!setObj?.slot || typeof setObj.slot !== 'object') return '';
 
-      var slotNums = parseMasaSlotNumbers(masaInput);
+      const slotNums = parseMasaSlotNumbers(masaInput);
       if (!slotNums.length) return '';
 
-      var intervals = [];
-      for (var i = 0; i < slotNums.length; i++) {
-        var num = slotNums[i];
-        var cfg = setObj.slot[String(num)];
+      const intervals = [];
+      for (let i = 0; i < slotNums.length; i++) {
+        const num = slotNums[i];
+        const cfg = setObj.slot[String(num)];
         if (!cfg || typeof cfg !== 'object') continue;
-        var startMin = parseTimeToMinutes(cfg.mula);
-        var tempoh = Number(cfg.tempoh);
-        if (startMin === null || isNaN(tempoh) || tempoh <= 0) continue;
+        const startMin = parseTimeToMinutes(cfg.mula);
+        const tempoh = Number(cfg.tempoh);
+        if (startMin === null || Number.isNaN(tempoh) || tempoh <= 0) continue;
         intervals.push({
-          num: num,
-          startMin: startMin,
+          num,
+          startMin,
           endMin: startMin + tempoh,
         });
       }
 
       if (!intervals.length) return '';
 
-      intervals.sort(function (a, b) {
-        if (a.startMin !== b.startMin) return a.startMin - b.startMin;
-        return a.num - b.num;
-      });
+      intervals.sort((a, b) => (a.startMin !== b.startMin ? a.startMin - b.startMin : a.num - b.num));
 
-      var segments = [];
-      var current = {
+      const segments = [];
+      let current = {
         startMin: intervals[0].startMin,
         endMin: intervals[0].endMin,
       };
 
-      for (var j = 1; j < intervals.length; j++) {
-        var next = intervals[j];
+      for (let j = 1; j < intervals.length; j++) {
+        const next = intervals[j];
         if (next.startMin === current.endMin) {
           current.endMin = next.endMin;
         } else if (next.startMin < current.endMin) {
@@ -297,26 +286,24 @@
       }
       segments.push(current);
 
-      var formatted = [];
-      for (var s = 0; s < segments.length; s++) {
-        var segText = formatRange12h(segments[s].startMin, segments[s].endMin);
-        if (segText) formatted.push(segText);
-      }
-      return formatted.join(', ');
-    }
+      return segments
+        .map((seg) => formatRange12h(seg.startMin, seg.endMin))
+        .filter(Boolean)
+        .join(', ');
+    };
 
-    function formatSlotPreviewItems(setObj) {
-      if (!setObj || !setObj.slot || typeof setObj.slot !== 'object') {
+    const formatSlotPreviewItems = (setObj) => {
+      if (!setObj?.slot || typeof setObj.slot !== 'object') {
         return { items: [], gapsByAfterSlot: {}, spanText: '', filledCount: 0 };
       }
-      var check = validateSetSlots(setObj.slot);
-      var gapsByAfter = {};
-      check.gaps.forEach(function (g) {
+      const check = validateSetSlots(setObj.slot);
+      const gapsByAfter = {};
+      check.gaps.forEach((g) => {
         gapsByAfter[String(g.afterSlot)] = g;
       });
-      var items = check.validEntries.map(function (entry) {
-        var sFmt = formatMinutes12h(entry.startMin);
-        var eFmt = formatMinutes12h(entry.endMin);
+      const items = check.validEntries.map((entry) => {
+        const sFmt = formatMinutes12h(entry.startMin);
+        const eFmt = formatMinutes12h(entry.endMin);
         return {
           num: entry.num,
           startMin: entry.startMin,
@@ -324,65 +311,61 @@
           tempoh: entry.tempoh,
           startText: sFmt ? sFmt.full : '',
           endText: eFmt ? eFmt.full : '',
-          label: '[ ' + entry.num + ' ] ' + (sFmt ? sFmt.full : '') + ' (' + entry.tempoh + ')',
+          label: `[ ${entry.num} ] ${sFmt ? sFmt.full : ''} (${entry.tempoh})`,
           gapAfter: gapsByAfter[String(entry.num)] || null,
         };
       });
       return {
-        items: items,
+        items,
         gapsByAfterSlot: gapsByAfter,
         spanText: check.spanText,
         filledCount: check.filledCount,
       };
-    }
+    };
 
-    function buildSlotTimeHintsMap(setObj) {
-      var hints = {};
-      if (!setObj || !setObj.slot || typeof setObj.slot !== 'object') return hints;
-      for (var num = 1; num <= WAKTU_PDP_MAX_SLOTS; num++) {
-        var cfg = setObj.slot[String(num)];
+    const buildSlotTimeHintsMap = (setObj) => {
+      const hints = {};
+      if (!setObj?.slot || typeof setObj.slot !== 'object') return hints;
+      for (let num = 1; num <= WAKTU_PDP_MAX_SLOTS; num++) {
+        const cfg = setObj.slot[String(num)];
         if (!cfg || typeof cfg !== 'object') continue;
-        var startMin = parseTimeToMinutes(cfg.mula);
+        const startMin = parseTimeToMinutes(cfg.mula);
         if (startMin === null) continue;
-        var fmt = formatMinutes12h(startMin);
+        const fmt = formatMinutes12h(startMin);
         if (fmt) hints[String(num)] = fmt.full;
       }
       return hints;
-    }
+    };
 
-    function buildJadualWaktuMap(schedules, scheduleLookupData) {
-      var map = {};
+    const buildJadualWaktuMap = (schedules, scheduleLookupData) => {
+      const map = {};
 
       if (Array.isArray(schedules)) {
-        for (var i = 0; i < schedules.length; i++) {
-          var row = schedules[i];
-          if (!row) continue;
+        schedules.forEach((row) => {
+          if (!row) return;
           if (Array.isArray(row)) {
-            var arrId = String(row[0] || '').trim();
-            var arrSet = normalizeIdSetWaktu(row[10]);
+            const arrId = String(row[0] || '').trim();
+            const arrSet = normalizeIdSetWaktu(row[10]);
             if (arrId && arrSet) map[arrId] = arrSet;
           } else if (typeof row === 'object') {
-            var objId = String(row.id || row.jadualId || '').trim();
-            var objSet = normalizeIdSetWaktu(row.id_set_waktu !== undefined ? row.id_set_waktu : row.idSetWaktu);
+            const objId = String(row.id || row.jadualId || '').trim();
+            const objSet = normalizeIdSetWaktu(row.id_set_waktu !== undefined ? row.id_set_waktu : row.idSetWaktu);
             if (objId && objSet) map[objId] = objSet;
           }
-        }
+        });
       }
 
-      if (scheduleLookupData && scheduleLookupData.byTeacher && typeof scheduleLookupData.byTeacher === 'object') {
-        var byTeacher = scheduleLookupData.byTeacher;
-        Object.keys(byTeacher).forEach(function (tKey) {
-          var schedArr = byTeacher[tKey];
+      if (scheduleLookupData?.byTeacher && typeof scheduleLookupData.byTeacher === 'object') {
+        Object.values(scheduleLookupData.byTeacher).forEach((schedArr) => {
           if (!Array.isArray(schedArr)) return;
-          schedArr.forEach(function (sched) {
-            if (!sched || !sched.effectiveSlots) return;
-            Object.keys(sched.effectiveSlots).forEach(function (dIdx) {
-              var daySlots = sched.effectiveSlots[dIdx];
+          schedArr.forEach((sched) => {
+            if (!sched?.effectiveSlots) return;
+            Object.values(sched.effectiveSlots).forEach((daySlots) => {
               if (!Array.isArray(daySlots)) return;
-              daySlots.forEach(function (sl) {
+              daySlots.forEach((sl) => {
                 if (!sl) return;
-                var slId = String(sl.id || '').trim();
-                var slSet = normalizeIdSetWaktu(sl.id_set_waktu !== undefined ? sl.id_set_waktu : sl.idSetWaktu);
+                const slId = String(sl.id || '').trim();
+                const slSet = normalizeIdSetWaktu(sl.id_set_waktu !== undefined ? sl.id_set_waktu : sl.idSetWaktu);
                 if (slId && slSet && !map[slId]) {
                   map[slId] = slSet;
                 }
@@ -393,43 +376,41 @@
       }
 
       return map;
-    }
+    };
 
-    function resolveRphIdSetWaktu(rph, jadualWaktuMap, scheduleLookupData) {
+    const resolveRphIdSetWaktu = (rph, jadualWaktuMap, scheduleLookupData) => {
       if (!rph || typeof rph !== 'object') return '';
-      var direct = normalizeIdSetWaktu(rph.id_set_waktu !== undefined ? rph.id_set_waktu : rph.idSetWaktu);
+      const direct = normalizeIdSetWaktu(rph.id_set_waktu !== undefined ? rph.id_set_waktu : rph.idSetWaktu);
       if (direct) return direct;
 
-      var idJadual = String(rph.id_jadual || '').trim();
-      if (idJadual && jadualWaktuMap && jadualWaktuMap[idJadual]) {
+      const idJadual = String(rph.id_jadual || '').trim();
+      if (idJadual && jadualWaktuMap?.[idJadual]) {
         return normalizeIdSetWaktu(jadualWaktuMap[idJadual]);
       }
 
       // Sandaran khas untuk kad cache lama yang belum menyimpan id_jadual
-      if (scheduleLookupData && scheduleLookupData.byTeacher && rph.teacherEmail && rph.date) {
-        var tEmail = String(rph.teacherEmail).trim().toLowerCase();
-        var teacherScheds = scheduleLookupData.byTeacher[tEmail];
+      if (scheduleLookupData?.byTeacher && rph.teacherEmail && rph.date) {
+        const tEmail = String(rph.teacherEmail).trim().toLowerCase();
+        const teacherScheds = scheduleLookupData.byTeacher[tEmail];
         if (Array.isArray(teacherScheds)) {
-          var dParts = String(rph.date).slice(0, 10).split('-').map(Number);
-          if (dParts.length === 3 && !isNaN(dParts[0])) {
-            var dt = new Date(dParts[0], dParts[1] - 1, dParts[2], 12, 0, 0);
-            var dayIdx = dt.getDay();
-            var dateYmd = String(rph.date).slice(0, 10);
-            var subjNorm = String(rph.subject || '').trim().toLowerCase();
-            var clsNorm = String(rph.className || '').trim().toLowerCase();
-            for (var sIdx = 0; sIdx < teacherScheds.length; sIdx++) {
-              var sch = teacherScheds[sIdx];
+          const dateYmd = String(rph.date).slice(0, 10);
+          const dParts = dateYmd.split('-').map(Number);
+          if (dParts.length === 3 && dParts.every((p) => Number.isFinite(p))) {
+            const dt = new Date(dParts[0], dParts[1] - 1, dParts[2], 12, 0, 0);
+            const dayIdx = dt.getDay();
+            const subjNorm = String(rph.subject || '').trim().toLowerCase();
+            const clsNorm = String(rph.className || '').trim().toLowerCase();
+            for (const sch of teacherScheds) {
               if (sch.startDate && dateYmd < sch.startDate) continue;
               if (sch.endDate && dateYmd > sch.endDate) continue;
-              var daySlots = (sch.effectiveSlots && sch.effectiveSlots[dayIdx]) || [];
-              for (var k = 0; k < daySlots.length; k++) {
-                var sl = daySlots[k];
+              const daySlots = sch.effectiveSlots?.[dayIdx] || [];
+              for (const sl of daySlots) {
                 if (
                   sl &&
                   String(sl.subject || '').trim().toLowerCase() === subjNorm &&
                   String(sl.className || '').trim().toLowerCase() === clsNorm
                 ) {
-                  var matchedSet = normalizeIdSetWaktu(sl.id_set_waktu);
+                  const matchedSet = normalizeIdSetWaktu(sl.id_set_waktu);
                   if (matchedSet) return matchedSet;
                 }
               }
@@ -439,27 +420,27 @@
       }
 
       return '';
-    }
+    };
 
     global.nRphWaktuPdp = {
-      WAKTU_PDP_DURATIONS: WAKTU_PDP_DURATIONS,
-      WAKTU_PDP_MIN_START: WAKTU_PDP_MIN_START,
-      WAKTU_PDP_MAX_START: WAKTU_PDP_MAX_START,
-      WAKTU_PDP_MAX_SLOTS: WAKTU_PDP_MAX_SLOTS,
-      normalizeIdSetWaktu: normalizeIdSetWaktu,
-      parseTimeToMinutes: parseTimeToMinutes,
-      minutesToHHMM: minutesToHHMM,
-      formatMinutes12h: formatMinutes12h,
-      formatRange12h: formatRange12h,
-      parseMasaSlotNumbers: parseMasaSlotNumbers,
-      getWaktuPdpSetsFromTetapan: getWaktuPdpSetsFromTetapan,
-      getSetById: getSetById,
-      validateSetSlots: validateSetSlots,
-      computeWaktuPdpSummary: computeWaktuPdpSummary,
-      formatSlotPreviewItems: formatSlotPreviewItems,
-      buildSlotTimeHintsMap: buildSlotTimeHintsMap,
-      buildJadualWaktuMap: buildJadualWaktuMap,
-      resolveRphIdSetWaktu: resolveRphIdSetWaktu,
+      WAKTU_PDP_DURATIONS,
+      WAKTU_PDP_MIN_START,
+      WAKTU_PDP_MAX_START,
+      WAKTU_PDP_MAX_SLOTS,
+      normalizeIdSetWaktu,
+      parseTimeToMinutes,
+      minutesToHHMM,
+      formatMinutes12h,
+      formatRange12h,
+      parseMasaSlotNumbers,
+      getWaktuPdpSetsFromTetapan,
+      getSetById,
+      validateSetSlots,
+      computeWaktuPdpSummary,
+      formatSlotPreviewItems,
+      buildSlotTimeHintsMap,
+      buildJadualWaktuMap,
+      resolveRphIdSetWaktu,
     };
   })(window);
 </script>

@@ -6,28 +6,25 @@
 </script>
 
 <script>
-  (function (global) {
-    var STORAGE_KEY = 'nRPH-tema-ui';
-    var STYLE_ID = 'nizom-theme-style';
-    var ALLOWED_THEMES = ['cerah', 'gelap'];
-    var serverPersistTimer = null;
+  ((global) => {
+    const STORAGE_KEY = 'nRPH-tema-ui';
+    const STYLE_ID = 'nizom-theme-style';
+    const ALLOWED_THEMES = ['cerah', 'gelap'];
+    let serverPersistTimer = null;
 
-    function normalizeThemeName(themeName) {
-      var raw = String(themeName || '').trim().toLowerCase();
+    const normalizeThemeName = (themeName) => {
+      const raw = String(themeName ?? '').trim().toLowerCase();
       return raw === 'gelap' ? 'gelap' : 'cerah';
-    }
+    };
 
-    function getThemeCss(themeName) {
-      var normalized = normalizeThemeName(themeName);
-      var node = document.getElementById('nizom-theme-css-' + normalized);
-      if (!node || !node.textContent) {
-        return '';
-      }
-      return node.textContent;
-    }
+    const getThemeCss = (themeName) => {
+      const normalized = normalizeThemeName(themeName);
+      const node = document.getElementById(`nizom-theme-css-${normalized}`);
+      return node?.textContent || '';
+    };
 
-    function ensureThemeStyleElement() {
-      var styleNode = document.getElementById(STYLE_ID);
+    const ensureThemeStyleElement = () => {
+      let styleNode = document.getElementById(STYLE_ID);
       if (styleNode) {
         if (styleNode.parentNode !== document.head) {
           document.head.appendChild(styleNode);
@@ -39,48 +36,52 @@
       styleNode.id = STYLE_ID;
       document.head.appendChild(styleNode);
       return styleNode;
-    }
+    };
 
-    function markThemeOnDocument(themeName) {
-      var normalized = normalizeThemeName(themeName);
-      var root = document.documentElement;
-      var body = document.body;
+    const markThemeOnDocument = (themeName) => {
+      const normalized = normalizeThemeName(themeName);
+      const root = document.documentElement;
+      const body = document.body;
 
       root.setAttribute('data-nizom-theme', normalized);
       if (body) {
         body.classList.remove('theme-cerah', 'theme-gelap');
-        body.classList.add('theme-' + normalized);
+        body.classList.add(`theme-${normalized}`);
       }
       return normalized;
-    }
+    };
 
-    function applyTheme(themeName, options) {
-      var normalized = normalizeThemeName(themeName);
-      var opts = options || {};
-      var cssText = getThemeCss(normalized) || getThemeCss('cerah');
-      var styleNode = ensureThemeStyleElement();
+    const applyTheme = (themeName, options = {}) => {
+      const normalized = normalizeThemeName(themeName);
+      const cssText = getThemeCss(normalized) || getThemeCss('cerah');
+      const styleNode = ensureThemeStyleElement();
 
       if (!cssText) {
         return 'cerah';
       }
 
-      var hoverOverrides = '\n/* Hover Overrides — Pastikan kelas hover/group-hover bertukar warna putih tanpa disekat oleh utility !important tema */\n' +
-        'body.nizom-theme-scope [class*="hover:text-white"]:hover, ' +
-        'body.nizom-theme-scope [class*="hover:text-white"]:hover *, ' +
-        'body.nizom-theme-scope [class*="group-hover:text-white"]:hover, ' +
-        'body.nizom-theme-scope .group:hover [class*="group-hover:text-white"], ' +
-        'body.nizom-theme-scope .group:hover [class*="group-hover:text-white"] *, ' +
-        'body.nizom-theme-scope .btn-panitia-update:hover, ' +
-        'body.nizom-theme-scope button.btn-panitia-update:hover { color: #ffffff !important; }\n';
+      const hoverOverrides = [
+        '',
+        '/* Hover Overrides — Pastikan kelas hover/group-hover bertukar warna putih tanpa disekat oleh utility !important tema */',
+        'body.nizom-theme-scope [class*="hover:text-white"]:hover,',
+        'body.nizom-theme-scope [class*="hover:text-white"]:hover *,',
+        'body.nizom-theme-scope [class*="group-hover:text-white"]:hover,',
+        'body.nizom-theme-scope .group:hover [class*="group-hover:text-white"],',
+        'body.nizom-theme-scope .group:hover [class*="group-hover:text-white"] *,',
+        'body.nizom-theme-scope .btn-panitia-update:hover,',
+        'body.nizom-theme-scope button.btn-panitia-update:hover { color: #ffffff !important; }',
+        '',
+      ].join('\n');
 
-      styleNode.textContent = cssText + hoverOverrides;
+      styleNode.textContent = `${cssText}\n${hoverOverrides}`;
+      styleNode.setAttribute('data-theme', normalized);
       // Keep theme style at the end of <head> so overrides win against deferred style injections.
       if (styleNode.parentNode === document.head) {
         document.head.appendChild(styleNode);
       }
       markThemeOnDocument(normalized);
 
-      if (opts.persistLocal !== false) {
+      if (options.persistLocal !== false) {
         try {
           localStorage.setItem(STORAGE_KEY, normalized);
         } catch (storageError) {
@@ -97,29 +98,18 @@
         );
       }
       return normalized;
-    }
+    };
 
-    function getStoredTheme() {
+    const getStoredTheme = () => {
       try {
         return normalizeThemeName(localStorage.getItem(STORAGE_KEY));
       } catch (storageError) {
         return 'cerah';
       }
-    }
+    };
 
-    /** Toggle pantas antara cerah ↔ gelap */
-    function toggleTheme(userData) {
-      var current = normalizeThemeName(global.__nizomActiveTheme || getStoredTheme());
-      var next = current === 'cerah' ? 'gelap' : 'cerah';
-      applyTheme(next, { persistLocal: true });
-      if (userData) {
-        persistThemeToServer(next, userData);
-      }
-      return next;
-    }
-
-    function persistThemeToServer(themeName, userData) {
-      if (!userData || !window.google || !window.google.script || !window.google.script.run) {
+    const persistThemeToServer = (themeName, userData) => {
+      if (!userData || !window.google?.script?.run) {
         return;
       }
 
@@ -127,51 +117,73 @@
         clearTimeout(serverPersistTimer);
       }
 
-      serverPersistTimer = setTimeout(function () {
-        var payload = {
-          panggilan: userData.panggilan || '',
-          jawatan: userData.jawatan || '',
-          sapaan: userData.sapaan || '',
-          id_foto: userData.id_foto || '',
-          tema_ui: normalizeThemeName(themeName),
-        };
+      const nextTheme = normalizeThemeName(themeName);
+      serverPersistTimer = setTimeout(() => {
+        // Hantar hanya tema_ui supaya tidak menimpa medan profil lain yang mungkin lapuk di klien
+        const payload = { tema_ui: nextTheme };
 
         try {
           window.google.script.run
-            .withFailureHandler(function () { })
+            .withSuccessHandler((res) => {
+              if (res?.success === false) {
+                console.warn('Gagal menyimpan tema ke pelayan:', res.message || res);
+              }
+            })
+            .withFailureHandler((err) => {
+              console.warn('Ralat menyimpan tema ke pelayan:', err?.message || err);
+            })
             .apiSimpanProfil(JSON.stringify(payload));
-        } catch (e) {
-          // No-op on persistence failure; local state remains applied.
+        } catch (err) {
+          console.warn('Ralat panggilan apiSimpanProfil untuk tema:', err?.message || err);
         }
       }, 250);
-    }
+    };
 
-    function initTheme(preferredTheme) {
-      var normalized = normalizeThemeName(preferredTheme || getStoredTheme());
+    /** Toggle pantas antara cerah ↔ gelap */
+    const toggleTheme = (userData) => {
+      const current = normalizeThemeName(global.__nizomActiveTheme || getStoredTheme());
+      const next = current === 'cerah' ? 'gelap' : 'cerah';
+      applyTheme(next, { persistLocal: true });
+      if (userData) {
+        persistThemeToServer(next, userData);
+      }
+      return next;
+    };
+
+    const initTheme = (preferredTheme) => {
+      const normalized = normalizeThemeName(preferredTheme || getStoredTheme());
       return applyTheme(normalized, { persistLocal: true });
-    }
+    };
+
+    const settleThemeAfterLoad = () => {
+      const activeTheme = normalizeThemeName(global.__nizomActiveTheme || getStoredTheme());
+      const styleNode = document.getElementById(STYLE_ID);
+      if (styleNode && styleNode.getAttribute('data-theme') === activeTheme && styleNode.textContent) {
+        // Pastikan style tema kekal di hujung <head> tanpa mengulang parse CSS atau acara duplikat
+        document.head.appendChild(styleNode);
+        markThemeOnDocument(activeTheme);
+        return activeTheme;
+      }
+      return applyTheme(activeTheme, { persistLocal: false });
+    };
 
     initTheme();
 
-    // Re-apply once deferred scripts/styles settle (Tailwind CDN injects styles after initial parse).
+    // Re-apply cascade position once deferred scripts/styles settle (Tailwind CDN injects styles after initial parse).
     if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', function () {
-        initTheme(getStoredTheme());
-      });
+      document.addEventListener('DOMContentLoaded', settleThemeAfterLoad);
     } else {
-      setTimeout(function () {
-        initTheme(getStoredTheme());
-      }, 0);
+      setTimeout(settleThemeAfterLoad, 0);
     }
 
     global.nRphTheme = {
-      ALLOWED_THEMES: ALLOWED_THEMES.slice(),
-      normalizeThemeName: normalizeThemeName,
-      getStoredTheme: getStoredTheme,
-      applyTheme: applyTheme,
-      initTheme: initTheme,
-      toggleTheme: toggleTheme,
-      persistThemeToServer: persistThemeToServer,
+      ALLOWED_THEMES: [...ALLOWED_THEMES],
+      normalizeThemeName,
+      getStoredTheme,
+      applyTheme,
+      initTheme,
+      toggleTheme,
+      persistThemeToServer,
     };
   })(window);
 </script>

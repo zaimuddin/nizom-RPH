@@ -357,6 +357,40 @@
         }
       };
 
+      const escapeHtmlSafe = (val) => String(val ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+
+      const copyTextSafe = async (rawVal) => {
+        const textToCopy = String(rawVal ?? '').trim();
+        if (!textToCopy || textToCopy === '-') return false;
+        try {
+          if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+            await navigator.clipboard.writeText(textToCopy);
+            return true;
+          }
+          throw new Error('Clipboard API unavailable');
+        } catch (clipErr) {
+          try {
+            const ta = document.createElement('textarea');
+            ta.value = textToCopy;
+            ta.setAttribute('readonly', '');
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            const ok = document.execCommand('copy');
+            document.body.removeChild(ta);
+            return ok;
+          } catch (fbErr) {
+            return false;
+          }
+        }
+      };
+
       const showErrorAlert = (title, errorMsg, guidanceHtml = '') => {
         if (!SWAL_READY) {
           alert(`${title}: ${errorMsg}`);
@@ -379,7 +413,7 @@
           title: title || 'Ralat Operasi',
           html: `
             <div style="text-align: left; font-size: 13px; line-height: 1.6;">
-              <p style="color: #991b1b; font-weight: 600; margin-bottom: 8px;">${errorMsg || 'Ralat tidak diketahui.'}</p>
+              <p style="color: #991b1b; font-weight: 600; margin-bottom: 8px;">${escapeHtmlSafe(errorMsg || 'Ralat tidak diketahui.')}</p>
               ${guidance ? `
                 <div style="margin-top: 10px; padding: 10px 12px; background: #fef2f2; border-left: 3px solid #ef4444; border-radius: 4px; color: #7f1d1d;">
                   <strong>Cadangan Tindakan:</strong><br />${guidance}
@@ -932,7 +966,7 @@
                 icon: 'info',
                 title: `${d.droppedHolidays.length} Rekod Cuti Terkeluar Julat`,
                 html: `<div style="text-align:left;font-size:13px;line-height:1.5;">
-                  <p>Rekod cuti/hari ganti berikut berada di luar julat tarikh sesi baharu (<code>${editForm.tarikh_mula_persekolahan}</code> → <code>${editForm.tarikh_akhir_persekolahan}</code>) dan telah dikeluarkan daripada <code>KalendarCuti</code>:</p>
+                  <p>Rekod cuti/hari ganti berikut berada di luar julat tarikh sesi baharu (<code>${escapeHtmlSafe(editForm.tarikh_mula_persekolahan)}</code> → <code>${escapeHtmlSafe(editForm.tarikh_akhir_persekolahan)}</code>) dan telah dikeluarkan daripada <code>KalendarCuti</code>:</p>
                   <ul style="margin-top:8px;padding-left:18px;list-style:disc;max-height:180px;overflow-y:auto;">${itemsHtml}${extraTxt}</ul>
                 </div>`,
                 confirmButtonText: 'Faham',
@@ -1293,7 +1327,7 @@
                         type="text"
                         required
                         value=${createForm.tahun_persekolahan}
-                        onInput=${e => setCreateForm(prev => ({ ...prev, tahun_persekolahan: e.target.value }))}
+                        onChange=${e => setCreateForm(prev => ({ ...prev, tahun_persekolahan: e.target.value }))}
                         className="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 font-bold"
                         placeholder="2027"
                       />
@@ -1502,7 +1536,7 @@
                           <div className="urusnizom-session-modal-section rounded-2xl p-3.5 flex flex-col justify-center">
                             <label className="block">
                               <span className="text-xs font-bold text-slate-700">ID Google Calendar Sesi (Pilihan)</span>
-                              <input type="text" value=${editForm.id_gcalendar_rph} onInput=${e => setEditForm(prev => ({ ...prev, id_gcalendar_rph: e.target.value }))} placeholder="cth. c_xxxx@group.calendar.google.com" className="mt-1.5 block w-full rounded-xl border border-slate-300 px-3 py-2 font-mono text-xs" />
+                              <input type="text" value=${editForm.id_gcalendar_rph} onChange=${e => setEditForm(prev => ({ ...prev, id_gcalendar_rph: e.target.value }))} placeholder="cth. c_xxxx@group.calendar.google.com" className="mt-1.5 block w-full rounded-xl border border-slate-300 px-3 py-2 font-mono text-xs" />
                             </label>
                           </div>
                         </div>
@@ -1546,8 +1580,17 @@
             .filter(idx => idx !== undefined);
         }, [sessionWeekendsRaw]);
 
+        const loadReqIdRef = useRef(0);
+        const isMountedRef = useRef(true);
+
+        useEffect(() => {
+          isMountedRef.current = true;
+          return () => { isMountedRef.current = false; };
+        }, []);
+
         const loadHolidays = useCallback((isRefresh = false, targetSesi = selectedAdminSesi) => {
           const cleanSesi = String(targetSesi || '').trim();
+          const reqId = ++loadReqIdRef.current;
           setLoading(true);
           if (isRefresh) {
             showBusyLoading('Menyegar Takwim Cuti', `Mengambil senarai cuti sesi ${cleanSesi || '-'} daripada pelayan...`);
@@ -1555,13 +1598,14 @@
 
           google.script.run
             .withSuccessHandler(response => {
+              if (!isMountedRef.current || reqId !== loadReqIdRef.current) return;
               closeLoadingDialog();
               if (response && response.success === false) {
                 showErrorAlert('Gagal Memuatkan Takwim Cuti', response.error || 'Ralat memuatkan cuti persekolahan.');
                 setLoading(false);
                 return;
               }
-              const holidayData = (response && response.data) || [];
+              const holidayData = response?.data || [];
               const mapped = holidayData.map((d, i) => ({ ...d, id: i + 1 }));
               if (mapped.length === 0) {
                 mapped.push({ id: 1, startDate: '', endDate: '', desc: '', repDate: '' });
@@ -1573,8 +1617,9 @@
               }
             })
             .withFailureHandler(err => {
+              if (!isMountedRef.current || reqId !== loadReqIdRef.current) return;
               closeLoadingDialog();
-              showErrorAlert('Ralat Rangkaian', err.message || 'Gagal memuatkan takwim cuti dari pelayan.');
+              showErrorAlert('Ralat Rangkaian', err?.message || 'Gagal memuatkan takwim cuti dari pelayan.');
               setLoading(false);
             })
             .apiGetCutiList(JSON.stringify(USER_DATA || {}), cleanSesi);
@@ -2013,7 +2058,7 @@
                       type="text"
                       required
                       value=${form.name}
-                      onInput=${e => setForm(p => ({ ...p, name: e.target.value }))}
+                      onChange=${e => setForm(p => ({ ...p, name: e.target.value }))}
                       className="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold"
                     />
                   </label>
@@ -2022,7 +2067,7 @@
                     <input
                       type="text"
                       value=${form.panggilan}
-                      onInput=${e => setForm(p => ({ ...p, panggilan: e.target.value }))}
+                      onChange=${e => setForm(p => ({ ...p, panggilan: e.target.value }))}
                       placeholder="cth. Cikgu / Ustaz"
                       className="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
                     />
@@ -2032,7 +2077,7 @@
                     <input
                       type="text"
                       value=${form.sapaan}
-                      onInput=${e => setForm(p => ({ ...p, sapaan: e.target.value }))}
+                      onChange=${e => setForm(p => ({ ...p, sapaan: e.target.value }))}
                       placeholder="cth. Hai / Assalamualaikum"
                       className="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
                     />
@@ -2042,7 +2087,7 @@
                     <input
                       type="text"
                       value=${form.jawatan}
-                      onInput=${e => setForm(p => ({ ...p, jawatan: e.target.value }))}
+                      onChange=${e => setForm(p => ({ ...p, jawatan: e.target.value }))}
                       placeholder="cth. Guru Akademik / Ketua Panitia"
                       className="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
                     />
@@ -2254,12 +2299,12 @@
             if (SWAL_READY) {
               const rowsHtml = reports.map(r => `
                 <div style="padding:8px 10px;border:1px solid #e2e8f0;border-radius:8px;background:#f8fafc;margin-top:6px;">
-                  <div><strong>Sesi ${r.sesi}:</strong> Jadual dipendekkan: ${r.jadualTruncated || 0}, Jadual hadapan dibuang: ${r.jadualFutureRemoved || 0}</div>
+                  <div><strong>Sesi ${escapeHtmlSafe(r.sesi)}:</strong> Jadual dipendekkan: ${r.jadualTruncated || 0}, Jadual hadapan dibuang: ${r.jadualFutureRemoved || 0}</div>
                   <div style="font-size:11px;color:#475569;margin-top:2px;">
-                    Sync: Jadual ${r.jadualSyncOk ? '✓' : '—'} | RPH ${r.rphSyncOk ? '✓' : '—'} | PBD ${r.pbdSyncOk ? '✓' : '—'}
-                    ${(r.driveActions && r.driveActions.length) ? ` | Drive: ${r.driveActions.join(', ')}` : ''}
+                    Sync: Jadual ${r.jadualSyncOk ? '✓' : '—'} | RPH ${r.rphSyncOk ? '✓' : '—'} | PBD ${r.pbdSyncOk ? '✓' : '—'}${r.kehadiranSyncOk !== undefined ? ` | Kehadiran ${r.kehadiranSyncOk ? '✓' : '—'}` : ''}
+                    ${(r.driveActions && r.driveActions.length) ? ` | Drive: ${escapeHtmlSafe(r.driveActions.join(', '))}` : ''}
                   </div>
-                  ${(r.warnings && r.warnings.length) ? `<div style="font-size:11px;color:#b45309;margin-top:2px;">Amaran: ${r.warnings.join('; ')}</div>` : ''}
+                  ${(r.warnings && r.warnings.length) ? `<div style="font-size:11px;color:#b45309;margin-top:2px;">Amaran: ${escapeHtmlSafe(r.warnings.join('; '))}</div>` : ''}
                 </div>
               `).join('');
               const fireFn = window.fireOverlaySafeSwal || Swal.fire.bind(Swal);
@@ -2267,7 +2312,7 @@
                 icon: 'success',
                 title: 'Guru Berjaya Dinyahaktifkan',
                 html: `<div style="text-align:left;font-size:13px;">
-                  <p>${d.message || 'Penyahaktifan selesai.'}</p>
+                  <p>${escapeHtmlSafe(d.message || 'Penyahaktifan selesai.')}</p>
                   ${rowsHtml}
                   ${durationBadge}
                 </div>`,
@@ -2306,7 +2351,7 @@
                   icon: 'warning',
                   title: 'Sambungan Tamat Tempoh',
                   html: `<div style="text-align:left;font-size:13px;line-height:1.5;">
-                    <p>${errMsg}</p>
+                    <p>${escapeHtmlSafe(errMsg)}</p>
                     <p style="margin-top:8px;color:#475569;">Senarai guru telah dimuat semula secara automatik. Sila semak status guru tersebut dalam jadual sebelum mencuba semula.</p>
                   </div>`,
                   confirmButtonText: 'Faham',
@@ -2484,6 +2529,12 @@
         });
         const [processing, setProcessing] = useState(false);
         const [progress, setProgress] = useState({ done: 0, total: 0, currentEmail: '', errors: [] });
+        const isMountedRef = useRef(true);
+
+        useEffect(() => {
+          isMountedRef.current = true;
+          return () => { isMountedRef.current = false; };
+        }, []);
 
         const candidates = useMemo(() => {
           return (teachers || [])
@@ -2536,31 +2587,35 @@
           const errors = [];
           setProgress({ done: 0, total, currentEmail: selectedEmails[0], errors: [] });
 
+          const targetSesi = selectedAdminSesi;
           for (let i = 0; i < total; i++) {
             const em = selectedEmails[i];
-            setProgress({ done: i, total, currentEmail: em, errors: [...errors] });
+            if (isMountedRef.current) {
+              setProgress({ done: i, total, currentEmail: em, errors: [...errors] });
+            }
             try {
               await callOwnerRelay('GENERATE_INFRASTRUCTURE_BATCH', {
                 emails: [em],
-                sesi: selectedAdminSesi,
+                sesi: targetSesi,
               });
             } catch (err) {
-              errors.push({ email: em, error: err.message || 'Gagal menjana fail' });
+              errors.push({ email: em, error: err?.message || 'Gagal menjana fail' });
             }
           }
 
+          if (!isMountedRef.current) return;
           setProgress({ done: total, total, currentEmail: '', errors });
           setProcessing(false);
           if (onCompleted) await onCompleted();
 
           if (errors.length === 0) {
-            Toast.fire({ icon: 'success', title: `${total} guru berjaya dibawa masuk ke sesi ${selectedAdminSesi}.` });
+            Toast.fire({ icon: 'success', title: `${total} guru berjaya dibawa masuk ke sesi ${targetSesi}.` });
             onClose();
           } else {
             showErrorAlert(
               `Selesai Dengan ${errors.length} Ralat`,
               `${total - errors.length} daripada ${total} guru berjaya dijana.`,
-              errors.map(e => `${e.email}: ${e.error}`).join('<br/>')
+              errors.map(e => `${escapeHtmlSafe(e.email)}: ${escapeHtmlSafe(e.error)}`).join('<br/>')
             );
           }
         };
@@ -2586,7 +2641,7 @@
                       type="search"
                       disabled=${processing}
                       value=${searchQuery}
-                      onInput=${e => setSearchQuery(e.target.value)}
+                      onChange=${e => setSearchQuery(e.target.value)}
                       placeholder="Cari nama, emel atau jawatan guru..."
                       className="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-300 bg-white focus:ring-2 focus:ring-emerald-500"
                     />
@@ -2733,6 +2788,12 @@
         const [isSyncProcessing, setIsSyncProcessing] = useState(false);
         const [syncProgressMap, setSyncProgressMap] = useState({});
         const [syncRunStats, setSyncRunStats] = useState({ queued: 0, success: 0, error: 0, active: false });
+        const isMountedRef = useRef(true);
+
+        useEffect(() => {
+          isMountedRef.current = true;
+          return () => { isMountedRef.current = false; };
+        }, []);
 
         useEffect(() => {
           if (infraQueue.length === 0 && !isProcessingInfra && Object.keys(infraLoadingMap).length > 0) {
@@ -2742,13 +2803,16 @@
             return;
           }
           if (infraQueue.length > 0 && !isProcessingInfra) {
-            const email = infraQueue[0];
+            const item = infraQueue[0];
+            const email = typeof item === 'string' ? item : item.email;
+            const targetSesi = (typeof item === 'object' && item.sesi) ? item.sesi : selectedAdminSesi;
             setIsProcessingInfra(true);
-            callOwnerRelay('GENERATE_INFRASTRUCTURE_BATCH', { emails: [email], sesi: selectedAdminSesi })
+            callOwnerRelay('GENERATE_INFRASTRUCTURE_BATCH', { emails: [email], sesi: targetSesi })
               .then(res => {
+                if (!isMountedRef.current) return;
                 if (res && res.success) {
                   const resRow = (res.data && Array.isArray(res.data.results) && res.data.results[0]) || {};
-                  if (onOptimisticUpdateTeacher) {
+                  if (onOptimisticUpdateTeacher && targetSesi === selectedAdminSesi) {
                     onOptimisticUpdateTeacher(email, {
                       gsheet_id: resRow.sheetId || 'generated',
                       folder_id: resRow.folderId || 'generated',
@@ -2758,9 +2822,11 @@
                 }
               })
               .catch(err => {
-                Toast.fire({ icon: 'error', title: `Gagal jana fail untuk ${email}: ${err.message}` });
+                if (!isMountedRef.current) return;
+                Toast.fire({ icon: 'error', title: `Gagal jana fail untuk ${email}: ${err?.message || 'Ralat'}` });
               })
               .finally(() => {
+                if (!isMountedRef.current) return;
                 setInfraLoadingMap(prev => ({ ...prev, [email]: false }));
                 setInfraQueue(prev => prev.slice(1));
                 setIsProcessingInfra(false);
@@ -2792,6 +2858,7 @@
 
           if (syncQueue.length > 0 && !isSyncProcessing) {
             const operation = syncQueue[0];
+            const targetSesi = operation.sesi || selectedAdminSesi;
             const progressKey = `${operation.type}_${operation.email}`;
             const typeLabel = operation.type === 'jadual' ? 'Jadual' : 'RPH';
             setIsSyncProcessing(true);
@@ -2799,24 +2866,26 @@
             const apiMethod = operation.type === 'jadual' ? 'apiManualSyncJadualForTeacher' : 'apiManualSyncRphForTeacher';
             google.script.run
               .withSuccessHandler(response => {
+                if (!isMountedRef.current) return;
                 if (response && !response.success) {
                   setSyncRunStats(prev => ({ ...prev, error: prev.error + 1 }));
                   showErrorAlert(`Sinkronisasi ${typeLabel} Gagal (${operation.email})`, response.error || 'Ralat sinkronisasi.');
                 } else {
                   setSyncRunStats(prev => ({ ...prev, success: prev.success + 1 }));
-                  Toast.fire({ icon: 'success', title: (response && response.message) || `${typeLabel} berjaya diselaraskan.` });
+                  Toast.fire({ icon: 'success', title: response?.message || `${typeLabel} berjaya diselaraskan.` });
                 }
                 setSyncProgressMap(prev => ({ ...prev, [progressKey]: false }));
                 setSyncQueue(prev => prev.slice(1));
                 setIsSyncProcessing(false);
               })
               .withFailureHandler(err => {
+                if (!isMountedRef.current) return;
                 setSyncRunStats(prev => ({ ...prev, error: prev.error + 1 }));
-                showErrorAlert(`Ralat Komunikasi (${operation.email})`, (err && err.message) || 'Gagal berhubung dengan pelayan.');
+                showErrorAlert(`Ralat Komunikasi (${operation.email})`, err?.message || 'Gagal berhubung dengan pelayan.');
                 setSyncProgressMap(prev => ({ ...prev, [progressKey]: false }));
                 setSyncQueue(prev => prev.slice(1));
                 setIsSyncProcessing(false);
-              })[apiMethod](operation.email, selectedAdminSesi);
+              })[apiMethod](operation.email, targetSesi);
           }
         }, [syncQueue, isSyncProcessing, syncProgressMap, syncRunStats, selectedAdminSesi]);
 
@@ -2828,11 +2897,6 @@
 
         const isIncomplete = (t) => !t.gsheet_id || !t.folder_id;
         const isEnded = (t) => !t.aktif || Boolean(t.tarikh_tamat_sesi);
-
-        const pengurusCount = useMemo(
-          () => teachers.filter(t => Boolean(t.ia_pengurus_nizom)).length,
-          [teachers]
-        );
 
         const stats = useMemo(() => {
           const total = sessionTeachers.length;
@@ -2861,7 +2925,8 @@
           const newMap = { ...infraLoadingMap };
           emails.forEach(em => { newMap[em] = true; });
           setInfraLoadingMap(newMap);
-          setInfraQueue(prev => [...prev, ...emails]);
+          const capturedSesi = selectedAdminSesi;
+          setInfraQueue(prev => [...prev, ...emails.map(email => ({ email, sesi: capturedSesi }))]);
         };
 
         const handleBatchFixIncomplete = () => {
@@ -2878,6 +2943,7 @@
 
         const enqueueSync = (type, email) => {
           const key = `${type}_${email}`;
+          const capturedSesi = selectedAdminSesi;
           setSyncRunStats(prev => ({
             queued: prev.queued + 1,
             success: prev.active ? prev.success : 0,
@@ -2885,7 +2951,7 @@
             active: true,
           }));
           setSyncProgressMap(prev => ({ ...prev, [key]: true }));
-          setSyncQueue(prev => [...prev, { type, email }]);
+          setSyncQueue(prev => [...prev, { type, email, sesi: capturedSesi }]);
           Toast.fire({ icon: 'info', title: `${type === 'jadual' ? 'Jadual' : 'RPH'} untuk ${email} ditambah ke giliran...` });
         };
 
@@ -2894,7 +2960,7 @@
           confirmAndExecute({
             title: `Keluarkan ${t.name} daripada Sesi ${selectedAdminSesi}?`,
             html: `<div style="text-align:left;font-size:13px;line-height:1.5;">
-              <p>Tindakan ini hanya dibenarkan jika guru <strong>belum mempunyai sebarang rekod</strong> Jadual, RPH atau PBD dalam sesi <strong>${selectedAdminSesi}</strong>.</p>
+              <p>Tindakan ini hanya dibenarkan jika guru <strong>belum mempunyai sebarang rekod</strong> Jadual, RPH atau PBD dalam sesi <strong>${escapeHtmlSafe(selectedAdminSesi)}</strong>.</p>
               <p style="margin-top:6px;color:#475569;">Fail Sheet & Folder Peribadi sesi ini akan dipindahkan ke Trash, manakala profil utama guru kekal dalam Direktori Induk.</p>
             </div>`,
             icon: 'warning',
@@ -2947,7 +3013,7 @@
                   <input
                     type="search"
                     value=${searchQuery}
-                    onInput=${e => setSearchQuery(e.target.value)}
+                    onChange=${e => setSearchQuery(e.target.value)}
                     placeholder="Cari nama, emel atau jawatan guru sesi..."
                     className="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-300 bg-white focus:ring-2 focus:ring-emerald-500"
                   />
@@ -3237,6 +3303,10 @@
 
         const handleRoleChange = (email, field, newVal) => {
           const teacherObj = teachers.find(t => t.email === email);
+          if (field === 'ia_pengurus_nizom' && !newVal && teacherObj?.ia_pengurus_nizom && pengurusCount <= 1) {
+            Toast.fire({ icon: 'warning', title: 'Sekurang-kurangnya seorang Pengurus Aplikasi mesti kekal aktif.' });
+            return;
+          }
           if (teacherObj && !originalRolesRef.current[email]) {
             originalRolesRef.current[email] = {
               ia_pengesah_rph: Boolean(teacherObj.ia_pengesah_rph),
@@ -3402,7 +3472,7 @@
               const forcePrompt = await Swal.fire({
                 icon: 'warning',
                 title: 'Guru Mempunyai Rekod Sesi',
-                html: `<div class="text-left text-sm space-y-2"><p class="text-amber-800 bg-amber-50 p-3 rounded border border-amber-200">${errMsg}</p><p class="text-slate-600">Anda masih boleh memilih <strong>Padam Paksa</strong> daripada Direktori Induk (fail Drive/Sheet sesi kekal tidak terpadam).</p></div>`,
+                html: `<div class="text-left text-sm space-y-2"><p class="text-amber-800 bg-amber-50 p-3 rounded border border-amber-200">${escapeHtmlSafe(errMsg)}</p><p class="text-slate-600">Anda masih boleh memilih <strong>Padam Paksa</strong> daripada Direktori Induk (fail Drive/Sheet sesi kekal tidak terpadam).</p></div>`,
                 showCancelButton: true,
                 confirmButtonColor: '#dc2626',
                 confirmButtonText: 'Padam Paksa',
@@ -3465,7 +3535,7 @@
                   <input
                     type="search"
                     value=${searchQuery}
-                    onInput=${e => setSearchQuery(e.target.value)}
+                    onChange=${e => setSearchQuery(e.target.value)}
                     placeholder="Cari nama, emel atau jawatan dalam Direktori Induk..."
                     className="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-300 bg-white focus:ring-2 focus:ring-teal-500"
                   />
@@ -3593,10 +3663,12 @@
                           ${roleColumns.map(col => {
             const origObj = originalRolesRef.current[t.email];
             const isDirtyCell = Boolean(changes[t.email] && origObj && Boolean(t[col.key]) !== Boolean(origObj[col.key]));
+            const isLockedLastPengurus = col.key === 'ia_pengurus_nizom' && Boolean(t.ia_pengurus_nizom) && pengurusCount <= 1;
             return html`
                               <td key=${col.key} className="p-3.5 text-center">
                                 <${StatusCheckbox}
                                   checked=${t[col.key]}
+                                  disabled=${isLockedLastPengurus}
                                   isDirty=${isDirtyCell}
                                   onChange=${e => handleRoleChange(t.email, col.key, e.target.checked)}
                                   colorInfo=${col.color}
@@ -3656,7 +3728,7 @@
                         type="text"
                         required
                         value=${registerForm.name}
-                        onInput=${e => setRegisterForm(p => ({ ...p, name: e.target.value }))}
+                        onChange=${e => setRegisterForm(p => ({ ...p, name: e.target.value }))}
                         className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-teal-500 outline-none"
                         placeholder="cth. ZAIMUDDIN BIN HASSAN"
                       />
@@ -3667,7 +3739,7 @@
                         type="email"
                         required
                         value=${registerForm.email}
-                        onInput=${e => setRegisterForm(p => ({ ...p, email: e.target.value }))}
+                        onChange=${e => setRegisterForm(p => ({ ...p, email: e.target.value }))}
                         className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-teal-500 outline-none"
                         placeholder="g-xxxxxxxx@moe-dl.edu.my"
                       />
@@ -3793,8 +3865,17 @@
         } = state;
         const isArchived = statusSesi === 'arkib';
 
+        const loadReqIdRef = useRef(0);
+        const isMountedRef = useRef(true);
+
+        useEffect(() => {
+          isMountedRef.current = true;
+          return () => { isMountedRef.current = false; };
+        }, []);
+
         const loadKelasData = useCallback(async (targetSesi, showToast = false) => {
           const cleanSesi = String(targetSesi || '').trim();
+          const reqId = ++loadReqIdRef.current;
           if (!cleanSesi) {
             dispatch({ type: 'SET_LOADING', payload: false });
             return;
@@ -3802,11 +3883,13 @@
           dispatch({ type: 'SET_LOADING', payload: true });
           try {
             const res = await callOwnerRelay('GET_KELAS_MURID_DATA', { sesi: cleanSesi, syncKelasMurid: false });
-            dispatch({ type: 'SET_DATA', payload: (res && res.data) || {} });
+            if (!isMountedRef.current || reqId !== loadReqIdRef.current) return;
+            dispatch({ type: 'SET_DATA', payload: res?.data || {} });
             if (showToast) Toast.fire({ icon: 'success', title: 'Senarai kelas disegarkan.' });
           } catch (err) {
+            if (!isMountedRef.current || reqId !== loadReqIdRef.current) return;
             dispatch({ type: 'SET_LOADING', payload: false });
-            showErrorAlert('Gagal Memuatkan Senarai Kelas', err.message || 'Ralat tidak diketahui.');
+            showErrorAlert('Gagal Memuatkan Senarai Kelas', err?.message || 'Ralat tidak diketahui.');
           }
         }, []);
 
@@ -3903,7 +3986,7 @@
             Swal.fire({
               icon: 'warning',
               title: 'Kelas Masih Mempunyai Murid',
-              html: `<p class="text-sm">Kelas <strong>${row.nama_kelas}</strong> masih mempunyai <strong>${sCount} orang murid aktif</strong>.</p><p class="text-xs text-slate-500 mt-2">Sila pindahkan atau nyahaktifkan semua murid kelas ini melalui modul <strong>nizom Pentaksiran → Pengurusan Murid & Kelas</strong> terlebih dahulu.</p>`,
+              html: `<p class="text-sm">Kelas <strong>${escapeHtmlSafe(row.nama_kelas)}</strong> masih mempunyai <strong>${sCount} orang murid aktif</strong>.</p><p class="text-xs text-slate-500 mt-2">Sila pindahkan atau nyahaktifkan semua murid kelas ini melalui modul <strong>nizom Pentaksiran → Pengurusan Murid & Kelas</strong> terlebih dahulu.</p>`,
               confirmButtonText: 'Faham',
               confirmButtonColor: '#d97706',
             });
@@ -3974,7 +4057,7 @@
                     type="text"
                     disabled=${isArchived || saving}
                     value=${newNamaKelas}
-                    onInput=${e => dispatch({ type: 'SET_FIELD', field: 'newNamaKelas', value: e.target.value })}
+                    onChange=${e => dispatch({ type: 'SET_FIELD', field: 'newNamaKelas', value: e.target.value })}
                     placeholder="cth. 1 EFEKTIF atau 3 ASPIRASI"
                     className="w-full px-3 py-2 text-xs font-semibold uppercase rounded-xl border border-slate-300 bg-white text-slate-800 focus:ring-2 focus:ring-sky-400 disabled:opacity-50"
                   />
@@ -3986,7 +4069,7 @@
                     list="urusnizom-guru-kelas-datalist"
                     disabled=${isArchived || saving}
                     value=${newGuruKelas}
-                    onInput=${e => dispatch({ type: 'SET_FIELD', field: 'newGuruKelas', value: e.target.value })}
+                    onChange=${e => dispatch({ type: 'SET_FIELD', field: 'newGuruKelas', value: e.target.value })}
                     onKeyDown=${e => { if (e.key === 'Delete') { e.preventDefault(); dispatch({ type: 'SET_FIELD', field: 'newGuruKelas', value: '' }); } }}
                     placeholder="Taip atau pilih nama guru kelas..."
                     className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 bg-white text-slate-800 focus:ring-2 focus:ring-sky-400 disabled:opacity-50"
@@ -4016,7 +4099,7 @@
                 <input
                   type="search"
                   value=${searchQuery}
-                  onInput=${e => dispatch({ type: 'SET_FIELD', field: 'searchQuery', value: e.target.value })}
+                  onChange=${e => dispatch({ type: 'SET_FIELD', field: 'searchQuery', value: e.target.value })}
                   placeholder="Cari nama kelas atau guru kelas..."
                   className="w-full sm:w-64 px-3 py-1.5 text-xs rounded-xl border border-slate-300 bg-white text-slate-800 focus:ring-2 focus:ring-sky-400"
                 />
@@ -4048,12 +4131,12 @@
                                 <td className="px-4 py-2.5 text-slate-500 font-semibold">${idx + 1}</td>
                                 <td className="px-4 py-2.5 font-extrabold text-slate-800">
                                   ${isEditing
-                    ? html`<input type="text" disabled=${saving} value=${editNamaKelas} onInput=${e => dispatch({ type: 'SET_FIELD', field: 'editNamaKelas', value: e.target.value })} className="w-full max-w-[200px] px-2.5 py-1.5 text-xs font-bold uppercase rounded-lg border border-sky-400 bg-white text-slate-900" />`
+                    ? html`<input type="text" disabled=${saving} value=${editNamaKelas} onChange=${e => dispatch({ type: 'SET_FIELD', field: 'editNamaKelas', value: e.target.value })} className="w-full max-w-[200px] px-2.5 py-1.5 text-xs font-bold uppercase rounded-lg border border-sky-400 bg-white text-slate-900" />`
                     : row.nama_kelas}
                                 </td>
                                 <td className="px-4 py-2.5 text-slate-700">
                                   ${isEditing
-                    ? html`<input type="text" list="urusnizom-guru-kelas-datalist" disabled=${saving} value=${editGuruKelas} onInput=${e => dispatch({ type: 'SET_FIELD', field: 'editGuruKelas', value: e.target.value })} onKeyDown=${e => { if (e.key === 'Delete') { e.preventDefault(); dispatch({ type: 'SET_FIELD', field: 'editGuruKelas', value: '' }); } }} placeholder="Pilih atau taip nama guru kelas..." className="w-full max-w-[300px] px-2.5 py-1.5 text-xs rounded-lg border border-sky-400 bg-white text-slate-900" />`
+                    ? html`<input type="text" list="urusnizom-guru-kelas-datalist" disabled=${saving} value=${editGuruKelas} onChange=${e => dispatch({ type: 'SET_FIELD', field: 'editGuruKelas', value: e.target.value })} onKeyDown=${e => { if (e.key === 'Delete') { e.preventDefault(); dispatch({ type: 'SET_FIELD', field: 'editGuruKelas', value: '' }); } }} placeholder="Pilih atau taip nama guru kelas..." className="w-full max-w-[300px] px-2.5 py-1.5 text-xs rounded-lg border border-sky-400 bg-white text-slate-900" />`
                     : (row.nama_guru_kelas || html`<span className="text-slate-400 italic">Belum ditetapkan</span>`)}
                                 </td>
                                 <td className="px-4 py-2.5 text-center">
@@ -4406,6 +4489,7 @@
 
       const waktuPdpInitialState = {
         loading: true,
+        loadError: '',
         saving: false,
         loadedSesi: '',
         sets: [],
@@ -4417,13 +4501,14 @@
       function waktuPdpPanelReducer(state, action) {
         switch (action.type) {
           case 'LOAD_START':
-            return { ...state, loading: true };
+            return { ...state, loading: true, loadError: '' };
           case 'LOAD_SUCCESS': {
             const d = action.payload || {};
             const normSets = normalizeWaktuSetsForState(d.waktu_pdp);
             return {
               ...state,
               loading: false,
+              loadError: '',
               saving: false,
               loadedSesi: d.sesi || '',
               sets: normSets,
@@ -4433,7 +4518,12 @@
             };
           }
           case 'LOAD_ERROR':
-            return { ...state, loading: false };
+            return {
+              ...state,
+              loading: false,
+              loadedSesi: (action.payload && action.payload.sesi) || state.loadedSesi,
+              loadError: (action.payload && action.payload.error) || 'Ralat memuatkan tetapan Waktu PdP.',
+            };
           case 'SELECT_SET':
             return { ...state, activeIdx: Math.max(0, Math.min(action.payload, Math.max(0, state.sets.length - 1))) };
           case 'ADD_SET': {
@@ -4536,12 +4626,22 @@
         const importMenuRef = useRef(null);
         const wp = window.nRphWaktuPdp;
 
+        const loadReqIdRef = useRef(0);
+        const isMountedRef = useRef(true);
+
+        useEffect(() => {
+          isMountedRef.current = true;
+          return () => { isMountedRef.current = false; };
+        }, []);
+
         const loadWaktuPdp = useCallback(async (targetSesi) => {
           if (!targetSesi) return;
+          const reqId = ++loadReqIdRef.current;
           dispatch({ type: 'LOAD_START' });
           try {
             const res = await callOwnerRelay('GET_WAKTU_PDP_SESI', { sesi: targetSesi });
-            const d = (res && res.data) || {};
+            if (!isMountedRef.current || reqId !== loadReqIdRef.current) return;
+            const d = res?.data || {};
             dispatch({
               type: 'LOAD_SUCCESS',
               payload: {
@@ -4551,8 +4651,10 @@
               },
             });
           } catch (err) {
-            dispatch({ type: 'LOAD_ERROR' });
-            showErrorAlert('Gagal Memuatkan Waktu PdP', (err && err.message) || 'Ralat memuatkan tetapan Waktu PdP.');
+            if (!isMountedRef.current || reqId !== loadReqIdRef.current) return;
+            const msg = err?.message || 'Ralat memuatkan tetapan Waktu PdP.';
+            dispatch({ type: 'LOAD_ERROR', payload: { sesi: targetSesi, error: msg } });
+            showErrorAlert('Gagal Memuatkan Waktu PdP', msg);
           }
         }, []);
 
@@ -4573,7 +4675,7 @@
           return () => document.removeEventListener('mousedown', handleOutside);
         }, [showImportMenu]);
 
-        const { loading, saving, sets, savedSignature, activeIdx, importableSessions } = state;
+        const { loading, loadError, saving, sets, savedSignature, activeIdx, importableSessions } = state;
         const activeSet = sets[activeIdx] || null;
         const isDirty = serializeWaktuPdpSets(sets) !== savedSignature;
 
@@ -4651,11 +4753,11 @@
               ? `<div style="text-align:left;font-size:13px;line-height:1.6;">
                   <div style="padding:10px 12px;border-radius:10px;background:#fef3c7;border:1px solid #fcd34d;color:#92400e;margin-bottom:10px;">
                     <strong>Amaran Penggunaan Aktif:</strong><br/>
-                    Set ini sedang digunakan oleh <strong>${usage.teacherCount} guru</strong> dalam <strong>${usage.scheduleCount} jadual</strong> (${usage.totalSlots} rekod slot) bagi sesi ${selectedAdminSesi}.
+                    Set ini sedang digunakan oleh <strong>${usage.teacherCount} guru</strong> dalam <strong>${usage.scheduleCount} jadual</strong> (${usage.totalSlots} rekod slot) bagi sesi ${escapeHtmlSafe(selectedAdminSesi)}.
                   </div>
                   <p style="color:#475569;">Jika dipadam, jadual dan RPH berkenaan tidak lagi memaparkan julat jam bagi set ini selepas anda menekan butang <strong>Simpan Tetapan</strong>.</p>
                 </div>`
-              : `<div style="text-align:center;font-size:13px;color:#475569;">Set Waktu PdP ini belum digunakan dalam mana-mana jadual sesi ${selectedAdminSesi}. Teruskan pemadaman daripada senarai?</div>`,
+              : `<div style="text-align:center;font-size:13px;color:#475569;">Set Waktu PdP ini belum digunakan dalam mana-mana jadual sesi ${escapeHtmlSafe(selectedAdminSesi)}. Teruskan pemadaman daripada senarai?</div>`,
             showCancelButton: true,
             confirmButtonText: 'Ya, Padam Set',
             cancelButtonText: 'Batal',
@@ -4736,6 +4838,15 @@
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
+                  disabled=${loading || saving}
+                  onClick=${() => loadWaktuPdp(selectedAdminSesi)}
+                  className="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs font-bold flex items-center gap-1.5 transition-colors disabled:opacity-45"
+                >
+                  <${Icons.Refresh} />
+                  <span>Segar Semula</span>
+                </button>
+                <button
+                  type="button"
                   disabled=${isArchived || loading || saving}
                   onClick=${() => dispatch({ type: 'ADD_SET' })}
                   className="waktu-pdp-add-btn px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-extrabold flex items-center gap-1.5 transition-colors disabled:opacity-45"
@@ -4797,6 +4908,19 @@
             ${loading ? html`
               <div className="py-14 text-center text-sm font-semibold text-slate-500">
                 Memuatkan konfigurasi Waktu PdP sesi ${selectedAdminSesi}...
+              </div>
+            ` : loadError ? html`
+              <div className="py-10 px-6 rounded-2xl border border-rose-200 bg-rose-50 text-center max-w-xl mx-auto space-y-3">
+                <div className="text-sm font-extrabold text-rose-800">Gagal Memuatkan Waktu PdP</div>
+                <p className="text-xs text-rose-700">${loadError}</p>
+                <button
+                  type="button"
+                  onClick=${() => loadWaktuPdp(selectedAdminSesi)}
+                  className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold inline-flex items-center gap-1.5"
+                >
+                  <${Icons.Refresh} />
+                  <span>Cuba Semula</span>
+                </button>
               </div>
             ` : sets.length === 0 ? html`
               <div className="waktu-pdp-empty-state py-12 px-6 rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50/70 text-center max-w-2xl mx-auto">
@@ -4862,7 +4986,7 @@
                         disabled=${isArchived}
                         maxLength="80"
                         value=${activeSet.nama}
-                        onInput=${e => dispatch({ type: 'UPDATE_SET_NAME', payload: { index: activeIdx, nama: e.target.value } })}
+                        onChange=${e => dispatch({ type: 'UPDATE_SET_NAME', payload: { index: activeIdx, nama: e.target.value } })}
                         placeholder="Contoh: Waktu Biasa (Ahad – Rabu)"
                         className=${`waktu-pdp-name-input mt-1 block w-full rounded-xl border px-3.5 py-2 text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 ${!String(activeSet.nama || '').trim() ? 'is-error border-rose-400 bg-rose-50/50' : 'border-slate-300 bg-white'
               }`}
@@ -5069,18 +5193,30 @@
         const [calStatus, setCalStatus] = useState(null);
         const [calLoading, setCalLoading] = useState(false);
         const [calBusyAction, setCalBusyAction] = useState('');
+        const calReqIdRef = useRef(0);
+        const isMountedRef = useRef(true);
+
+        useEffect(() => {
+          isMountedRef.current = true;
+          return () => { isMountedRef.current = false; };
+        }, []);
 
         const loadCalendarAdminStatus = useCallback(async (targetSesi = selectedAdminSesi) => {
           const cleanSesi = String(targetSesi || '').trim();
           if (!cleanSesi) return;
+          const reqId = ++calReqIdRef.current;
           setCalLoading(true);
           try {
             const res = await callOwnerRelay('CALENDAR_GET_ADMIN_STATUS', { sesi: cleanSesi });
-            if (res && res.data) setCalStatus(res.data);
+            if (!isMountedRef.current || reqId !== calReqIdRef.current) return;
+            if (res?.data) setCalStatus(res.data);
           } catch (err) {
-            setCalStatus({ error: err.message || 'Gagal membaca status trigger Google Calendar.' });
+            if (!isMountedRef.current || reqId !== calReqIdRef.current) return;
+            setCalStatus({ error: err?.message || 'Gagal membaca status trigger Google Calendar.' });
           } finally {
-            setCalLoading(false);
+            if (isMountedRef.current && reqId === calReqIdRef.current) {
+              setCalLoading(false);
+            }
           }
         }, [selectedAdminSesi]);
 
@@ -5142,11 +5278,11 @@
                     : (hasErr ? 'Penyegerakan Selesai Dengan Catatan' : 'Penyegerakan Kalendar Selesai'),
                   html: `
                     <div style="text-align: left; font-size: 13px; line-height: 1.6;">
-                      <p style="margin-bottom: 8px; font-weight: 600;">${d.message || 'Operasi selesai.'}</p>
+                      <p style="margin-bottom: 8px; font-weight: 600;">${escapeHtmlSafe(d.message || 'Operasi selesai.')}</p>
                       ${hasErr && Array.isArray(d.errors) ? `
                         <div style="padding: 8px 10px; border-radius: 8px; background: #fffbeb; border: 1px solid #fde68a; color: #92400e; font-size: 12px; max-height: 140px; overflow: auto;">
                           <strong>Ralat (${d.errors.length}):</strong><br/>
-                          ${d.errors.slice(0, 5).map(e => `• ${String(e).replace(/</g, '&lt;')}`).join('<br/>')}
+                          ${d.errors.slice(0, 5).map(e => `• ${escapeHtmlSafe(e)}`).join('<br/>')}
                         </div>
                       ` : ''}
                     </div>
@@ -5396,6 +5532,12 @@
         const logoInputRef = useRef(null);
         const onNameChangeRef = useRef(onNameChange);
         onNameChangeRef.current = onNameChange;
+        const isMountedRef = useRef(true);
+
+        useEffect(() => {
+          isMountedRef.current = true;
+          return () => { isMountedRef.current = false; };
+        }, []);
 
         const cleanupOldLogoStorage = (currentLogoId) => {
           try {
@@ -5416,13 +5558,14 @@
 
           google.script.run
             .withSuccessHandler(response => {
+              if (!isMountedRef.current) return;
               closeLoadingDialog();
               if (response && response.success === false) {
                 showErrorAlert('Gagal Memuatkan Tetapan Sistem', response.error || 'Ralat memuatkan maklumat sekolah.');
                 setLoading(false);
                 return;
               }
-              const schoolData = (response && response.data) || {};
+              const schoolData = response?.data || {};
               setSettings(schoolData);
               setUrlPerakamSuara(
                 String(schoolData.url_perakam_suara || '').trim() || 'https://zaimuddin.github.io/perakam-nizomRPH/'
@@ -5432,21 +5575,22 @@
                 setLogoPreviewUrl(schoolData.logo_data_url);
                 if (schoolData.id_logo_sekolah) {
                   cleanupOldLogoStorage(schoolData.id_logo_sekolah);
-                  try { localStorage.setItem('nRPH_logo_sekolah_' + schoolData.id_logo_sekolah, schoolData.logo_data_url); } catch (e) { }
+                  try { localStorage.setItem(`nRPH_logo_sekolah_${schoolData.id_logo_sekolah}`, schoolData.logo_data_url); } catch (e) { }
                 }
               } else if (schoolData.id_logo_sekolah) {
                 cleanupOldLogoStorage(schoolData.id_logo_sekolah);
-                const cached = localStorage.getItem('nRPH_logo_sekolah_' + schoolData.id_logo_sekolah);
+                const cached = localStorage.getItem(`nRPH_logo_sekolah_${schoolData.id_logo_sekolah}`);
                 if (cached) {
                   setLogoPreviewUrl(cached);
                 } else {
                   callOwnerRelay('GET_SCHOOL_LOGO_DATA_URL', { fileId: schoolData.id_logo_sekolah })
                     .then(logoRes => {
-                      if (logoRes && logoRes.success && logoRes.data && logoRes.data.dataUrl) {
+                      if (!isMountedRef.current) return;
+                      if (logoRes?.success && logoRes.data?.dataUrl) {
                         setLogoPreviewUrl(logoRes.data.dataUrl);
                         try {
                           cleanupOldLogoStorage(schoolData.id_logo_sekolah);
-                          localStorage.setItem('nRPH_logo_sekolah_' + schoolData.id_logo_sekolah, logoRes.data.dataUrl);
+                          localStorage.setItem(`nRPH_logo_sekolah_${schoolData.id_logo_sekolah}`, logoRes.data.dataUrl);
                         } catch (e) { }
                       }
                     })
@@ -5457,8 +5601,9 @@
               if (isRefresh) Toast.fire({ icon: 'success', title: 'Tetapan asas sistem dikemaskini.' });
             })
             .withFailureHandler(err => {
+              if (!isMountedRef.current) return;
               closeLoadingDialog();
-              showErrorAlert('Ralat Rangkaian', err.message || 'Gagal memuatkan tetapan sistem dari pelayan.');
+              showErrorAlert('Ralat Rangkaian', err?.message || 'Gagal memuatkan tetapan sistem dari pelayan.');
               setLoading(false);
             })
             .apiGetSchoolSettings(JSON.stringify(USER_DATA || {}));
@@ -5615,10 +5760,10 @@
             successTitle: 'Tetapan Sistem Disimpan',
             successText: 'Maklumat asas sekolah dan konfigurasi sumber bersama berjaya dikemaskini.',
             onSuccess: (res) => {
-              const updatedSettings = Object.assign({}, settings || {}, payload);
-              if (res.data && res.data.id_gdoc_templat_rph) updatedSettings.id_gdoc_templat_rph = res.data.id_gdoc_templat_rph;
-              if (res.data && res.data.id_folder_perkara_rph) updatedSettings.id_folder_perkara_rph = res.data.id_folder_perkara_rph;
-              if (res.data && res.data.id_folder_foto_guru) updatedSettings.id_folder_foto_guru = res.data.id_folder_foto_guru;
+              const updatedSettings = { ...(settings || {}), ...payload };
+              if (res?.data?.id_gdoc_templat_rph) updatedSettings.id_gdoc_templat_rph = res.data.id_gdoc_templat_rph;
+              if (res?.data?.id_folder_perkara_rph) updatedSettings.id_folder_perkara_rph = res.data.id_folder_perkara_rph;
+              if (res?.data?.id_folder_foto_guru) updatedSettings.id_folder_foto_guru = res.data.id_folder_foto_guru;
               setSettings(updatedSettings);
               if (payload.nama_sekolah && onNameChange) onNameChange(payload.nama_sekolah);
             }
@@ -5642,22 +5787,10 @@
             Toast.fire({ icon: 'warning', title: `${label} tiada nilai untuk disalin.` });
             return;
           }
-          try {
-            if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-              await navigator.clipboard.writeText(textToCopy);
-            } else {
-              throw new Error('Clipboard API unavailable');
-            }
-          } catch (clipErr) {
-            const ta = document.createElement('textarea');
-            ta.value = textToCopy;
-            ta.setAttribute('readonly', '');
-            ta.style.position = 'fixed';
-            ta.style.opacity = '0';
-            document.body.appendChild(ta);
-            ta.select();
-            document.execCommand('copy');
-            document.body.removeChild(ta);
+          const ok = await copyTextSafe(textToCopy);
+          if (!ok) {
+            Toast.fire({ icon: 'error', title: `Gagal menyalin ${label}.` });
+            return;
           }
           setCopiedLinkKey(key);
           setTimeout(() => setCopiedLinkKey(prev => (prev === key ? '' : prev)), 1500);
@@ -5768,7 +5901,7 @@
                         name="url_perakam_suara"
                         type="url"
                         value=${urlPerakamSuara}
-                        onInput=${e => setUrlPerakamSuara(e.target.value)}
+                        onChange=${e => setUrlPerakamSuara(e.target.value)}
                         placeholder="https://zaimuddin.github.io/perakam-nizomRPH/"
                         required
                         className="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-xs text-slate-800 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
@@ -5830,7 +5963,7 @@
                 }, 0);
               }}
                             onBlur=${() => setUnlockedSourceInputs(prev => ({ ...prev, [field.name]: false }))}
-                            onInput=${e => {
+                            onChange=${e => {
                 if (!isUnlocked) return;
                 const val = e.target.value;
                 setSettings(prev => ({ ...prev, [field.name]: val }));
@@ -5933,26 +6066,33 @@
         const [showMethodsBreakdown, setShowMethodsBreakdown] = useState(false);
         const [copiedPlaceholderKey, setCopiedPlaceholderKey] = useState('');
 
+        const isMountedRef = useRef(true);
+        useEffect(() => {
+          isMountedRef.current = true;
+          return () => { isMountedRef.current = false; };
+        }, []);
+
         const loadAISettings = useCallback((isRefresh = false) => {
           setLoading(true);
           if (isRefresh) showBusyLoading('Menyegar Tetapan AI', 'Mengambil konfigurasi Gemini API, senarai model & Gesaan AI terkini...');
           google.script.run
             .withSuccessHandler(response => {
+              if (!isMountedRef.current) return;
               closeLoadingDialog();
               if (response && response.success === false) {
                 showErrorAlert('Gagal Memuatkan Tetapan AI', response.error || 'Ralat memuatkan tetapan AI.');
                 setLoading(false);
                 return;
               }
-              const aiData = (response && response.data) || {};
+              const aiData = response?.data || {};
               const keys = aiData.apiKeys || [];
               setApiKeys(keys.join('\n'));
               setKeyCount(keys.length);
               setModelsConfig({
-                modelRphTeks: (aiData.modelsConfig && aiData.modelsConfig.modelRphTeks) || DEFAULT_MODELS.modelRphTeks,
-                modelPanitiaDskp: (aiData.modelsConfig && aiData.modelsConfig.modelPanitiaDskp) || DEFAULT_MODELS.modelPanitiaDskp,
-                modelTranskripsi: (aiData.modelsConfig && aiData.modelsConfig.modelTranskripsi) || DEFAULT_MODELS.modelTranskripsi,
-                modelGeminiLive: (aiData.modelsConfig && aiData.modelsConfig.modelGeminiLive) || DEFAULT_MODELS.modelGeminiLive,
+                modelRphTeks: aiData.modelsConfig?.modelRphTeks || DEFAULT_MODELS.modelRphTeks,
+                modelPanitiaDskp: aiData.modelsConfig?.modelPanitiaDskp || DEFAULT_MODELS.modelPanitiaDskp,
+                modelTranskripsi: aiData.modelsConfig?.modelTranskripsi || DEFAULT_MODELS.modelTranskripsi,
+                modelGeminiLive: aiData.modelsConfig?.modelGeminiLive || DEFAULT_MODELS.modelGeminiLive,
               });
               setModelsCatalog(aiData.modelsCatalog || null);
               setGesaanItems(Array.isArray(aiData.gesaanList) ? aiData.gesaanList : []);
@@ -5961,8 +6101,9 @@
               if (isRefresh) Toast.fire({ icon: 'success', title: 'Tetapan kecerdasan buatan dikemaskini.' });
             })
             .withFailureHandler(err => {
+              if (!isMountedRef.current) return;
               closeLoadingDialog();
-              showErrorAlert('Ralat Rangkaian', err.message || 'Gagal berhubung dengan pelayan.');
+              showErrorAlert('Ralat Rangkaian', err?.message || 'Gagal berhubung dengan pelayan.');
               setLoading(false);
             })
             .apiGetAISettings(JSON.stringify(USER_DATA || {}));
@@ -6053,11 +6194,11 @@
 
         const handleCopyPlaceholder = async (tokenStr) => {
           const textToCopy = `{{${tokenStr}}}`;
-          try {
-            if (navigator.clipboard && navigator.clipboard.writeText) {
-              await navigator.clipboard.writeText(textToCopy);
-            }
-          } catch (e) { }
+          const ok = await copyTextSafe(textToCopy);
+          if (!ok) {
+            Toast.fire({ icon: 'error', title: `Gagal menyalin ${textToCopy}.` });
+            return;
+          }
           setCopiedPlaceholderKey(tokenStr);
           setTimeout(() => setCopiedPlaceholderKey(prev => (prev === tokenStr ? '' : prev)), 1400);
           Toast.fire({ icon: 'success', title: `Pemboleh ubah ${textToCopy} disalin.` });
@@ -6373,7 +6514,7 @@
                           <textarea
                             value=${item.gesaanUtama || ''}
                             readOnly=${!isUnlocked}
-                            onInput=${e => {
+                            onChange=${e => {
                   if (!isUnlocked) return;
                   updateGesaanField(item.kod, 'gesaanUtama', e.target.value);
                 }}
@@ -6414,7 +6555,16 @@
         const [errMsg, setErrMsg] = useState('');
         const [guideTab, setGuideTab] = useState('cli');
 
+        const reqIdRef = useRef(0);
+        const isMountedRef = useRef(true);
+
+        useEffect(() => {
+          isMountedRef.current = true;
+          return () => { isMountedRef.current = false; };
+        }, []);
+
         const fetchUpdateStatus = useCallback(async (forceRefresh = false) => {
+          const reqId = ++reqIdRef.current;
           if (forceRefresh) {
             setChecking(true);
           } else {
@@ -6422,8 +6572,9 @@
           }
           setErrMsg('');
           try {
-            const res = await callOwnerRelay('CHECK_GITHUB_UPDATE', { forceRefresh: !!forceRefresh });
-            const payload = (res && res.data) || null;
+            const res = await callOwnerRelay('CHECK_GITHUB_UPDATE', { forceRefresh: Boolean(forceRefresh) });
+            if (!isMountedRef.current || reqId !== reqIdRef.current) return;
+            const payload = res?.data || null;
             setUpdateData(payload);
             if (forceRefresh && payload) {
               Toast.fire({
@@ -6434,10 +6585,13 @@
               });
             }
           } catch (err) {
-            setErrMsg(err.message || 'Gagal menyemak status kemas kini GitHub.');
+            if (!isMountedRef.current || reqId !== reqIdRef.current) return;
+            setErrMsg(err?.message || 'Gagal menyemak status kemas kini GitHub.');
           } finally {
-            setLoading(false);
-            setChecking(false);
+            if (isMountedRef.current && reqId === reqIdRef.current) {
+              setLoading(false);
+              setChecking(false);
+            }
           }
         }, []);
 
@@ -6445,11 +6599,13 @@
           fetchUpdateStatus(false);
         }, [fetchUpdateStatus]);
 
-        const copyValue = (textVal, labelText) => {
+        const copyValue = async (textVal, labelText) => {
           const clean = String(textVal || '').trim();
           if (!clean) return;
-          navigator.clipboard.writeText(clean).then(() => {
-            Toast.fire({ icon: 'success', title: `${labelText} disalin ke papan keratan.` });
+          const ok = await copyTextSafe(clean);
+          Toast.fire({
+            icon: ok ? 'success' : 'error',
+            title: ok ? `${labelText} disalin ke papan keratan.` : `Gagal menyalin ${labelText}.`,
           });
         };
 
@@ -6758,11 +6914,18 @@
           });
         }, [allLangCodes]);
 
+        const isMountedRef = useRef(true);
+        useEffect(() => {
+          isMountedRef.current = true;
+          return () => { isMountedRef.current = false; };
+        }, []);
+
         const loadAdminConfig = useCallback(async (showToast = false) => {
           try {
             setLoading(true);
             const res = await callOwnerRelay('GET_LANGUAGE_PERKARA_ADMIN_CONFIG', {});
-            const d = (res && res.data) || {};
+            if (!isMountedRef.current) return;
+            const d = res?.data || {};
             const nextLangs = Array.isArray(d.activeLanguages) && d.activeLanguages.length > 0
               ? d.activeLanguages
               : allLangCodes.slice();
@@ -6780,9 +6943,10 @@
               Toast.fire({ icon: 'success', title: 'Konfigurasi Bahasa & Perkara RPH dimuat semula.' });
             }
           } catch (err) {
-            showErrorAlert('Gagal Memuat Bahasa & Perkara', err.message || 'Ralat memuatkan konfigurasi BahasaPerkara.');
+            if (!isMountedRef.current) return;
+            showErrorAlert('Gagal Memuat Bahasa & Perkara', err?.message || 'Ralat memuatkan konfigurasi BahasaPerkara.');
           } finally {
-            setLoading(false);
+            if (isMountedRef.current) setLoading(false);
           }
         }, [allLangCodes, buildSignature, normalizeLocalConceptList]);
 
@@ -6902,7 +7066,7 @@
               icon: isProtectedCore ? 'warning' : 'question',
               title: isProtectedCore ? 'Padam Konsep Teras?' : 'Padam Konsep Perkara RPH?',
               html: `<div style="text-align:left;font-size:13px;line-height:1.55;">
-                <p>Anda akan memadam konsep <strong>${target.kod_konsep}</strong> (${(target.labels && target.labels.BM) || '-'}).</p>
+                <p>Anda akan memadam konsep <strong>${escapeHtmlSafe(target.kod_konsep)}</strong> (${escapeHtmlSafe(target.labels?.BM || '-')}).</p>
                 ${isProtectedCore ? `<p style="margin-top:8px;color:#b45309;font-weight:600;">Perhatian: Ini ialah konsep teras (0–19). Untuk mengekalkan keserasian penukaran bahasa bagi RPH terdahulu, disyorkan hanya <u>nyahaktifkan</u> baris ini daripada memadamnya.</p>` : ''}
               </div>`,
               showCancelButton: true,
@@ -7319,7 +7483,7 @@
                     <input
                       type="text"
                       value=${searchQuery}
-                      onInput=${e => setSearchQuery(e.target.value)}
+                      onChange=${e => setSearchQuery(e.target.value)}
                       placeholder="Cari kod konsep, istilah BM, Jawi, Arab, Iban, Jepun, Korea..."
                       className="w-full pl-9 pr-8 py-2 rounded-xl border border-slate-300 bg-white text-xs font-medium text-slate-800 focus:ring-2 focus:ring-cyan-500 focus:outline-none"
                     />
@@ -7515,7 +7679,7 @@
                         <input
                           type="text"
                           value=${editingModal.draft.kod_konsep}
-                          onInput=${e => setEditingModal(prev => ({
+                          onChange=${e => setEditingModal(prev => ({
             ...prev,
             draft: { ...prev.draft, kod_konsep: e.target.value.toUpperCase() },
           }))}
@@ -7543,7 +7707,7 @@
                         <input
                           type="text"
                           value=${editingModal.draft.aiNotes || ''}
-                          onInput=${e => setEditingModal(prev => ({
+                          onChange=${e => setEditingModal(prev => ({
             ...prev,
             draft: { ...prev.draft, aiNotes: e.target.value },
           }))}
@@ -7581,7 +7745,7 @@
                               type="text"
                               dir=${lang.dir}
                               value=${(editingModal.draft.labels && editingModal.draft.labels[lang.value]) || ''}
-                              onInput=${e => updateModalLabel(lang.value, e.target.value)}
+                              onChange=${e => updateModalLabel(lang.value, e.target.value)}
                               placeholder=${`Istilah dalam ${lang.name}...`}
                               className=${`urusnizom-lang-modal-input w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-800 focus:ring-2 focus:ring-cyan-500 focus:outline-none ${lang.fontClass || ''}`}
                             />
@@ -7595,7 +7759,7 @@
                       <textarea
                         rows="2"
                         value=${editingModal.draft.aliasText || ''}
-                        onInput=${e => setEditingModal(prev => ({
+                        onChange=${e => setEditingModal(prev => ({
             ...prev,
             draft: { ...prev.draft, aliasText: e.target.value },
           }))}
@@ -7771,6 +7935,14 @@
         const [deactivatingTeacher, setDeactivatingTeacher] = useState(null);
         const [showImportTeachersModal, setShowImportTeachersModal] = useState(false);
         const [calendarRefreshKey, setCalendarRefreshKey] = useState(0);
+        const sessionsReqIdRef = useRef(0);
+        const teachersReqIdRef = useRef(0);
+        const isMountedRef = useRef(true);
+
+        useEffect(() => {
+          isMountedRef.current = true;
+          return () => { isMountedRef.current = false; };
+        }, []);
 
         const currentSessionObj = useMemo(
           () => (sessions || []).find(s => s.sesi === selectedAdminSesi) || null,
@@ -7784,24 +7956,28 @@
         );
 
         const refreshSessions = useCallback(async (preferSesi = '', showToast = false) => {
+          const reqId = ++sessionsReqIdRef.current;
           dispatch({ type: 'SET_SESSIONS_LOADING', payload: true });
 
           try {
             const res = await callOwnerRelay('GET_SESI_LIST', {});
-            const d = (res && res.data) || {};
+            if (!isMountedRef.current || reqId !== sessionsReqIdRef.current) return;
+            const d = res?.data || {};
             dispatch({
               type: 'SET_SESSIONS_DATA',
               payload: { preferSesi, sesiSemasa: d.sesiSemasa, senaraiSesi: d.senaraiSesi, sessions: d.sessions || [] },
             });
             if (showToast) Toast.fire({ icon: 'success', title: 'Senarai sesi dikemaskini.' });
           } catch (err) {
+            if (!isMountedRef.current || reqId !== sessionsReqIdRef.current) return;
             dispatch({ type: 'SET_SESSIONS_LOADING', payload: false });
-            showErrorAlert('Gagal Memuatkan Senarai Sesi', err.message || 'Ralat memuatkan senarai sesi.');
+            showErrorAlert('Gagal Memuatkan Senarai Sesi', err?.message || 'Ralat memuatkan senarai sesi.');
           }
         }, []);
 
         const loadTeachersData = useCallback((isRefresh = false, targetSesi = selectedAdminSesi) => {
           const cleanSesi = String(targetSesi || '').trim();
+          const reqId = ++teachersReqIdRef.current;
           dispatch({ type: 'SET_TEACHERS_LOADING', payload: true });
           if (isRefresh) {
             showBusyLoading('Menyegar Senarai Guru', `Mengambil Direktori Induk Guru dan rekod sesi ${cleanSesi || '-'}...`);
@@ -7809,19 +7985,21 @@
 
           google.script.run
             .withSuccessHandler(response => {
+              if (!isMountedRef.current || reqId !== teachersReqIdRef.current) return;
               closeLoadingDialog();
               if (response && response.success === false) {
                 showErrorAlert('Gagal Memuatkan Senarai Guru', response.error || 'Ralat memuatkan senarai guru.');
                 dispatch({ type: 'SET_TEACHERS_LOADING', payload: false });
                 return;
               }
-              const list = Array.isArray(response) ? response : ((response && response.data && Array.isArray(response.data)) ? response.data : []);
+              const list = Array.isArray(response) ? response : (Array.isArray(response?.data) ? response.data : []);
               dispatch({ type: 'SET_TEACHERS_DATA', payload: { sesi: cleanSesi, teachers: list } });
               if (isRefresh) Toast.fire({ icon: 'success', title: `Senarai ${list.length} guru (${cleanSesi || '-'}) dikemaskini.` });
             })
             .withFailureHandler(err => {
+              if (!isMountedRef.current || reqId !== teachersReqIdRef.current) return;
               closeLoadingDialog();
-              showErrorAlert('Ralat Rangkaian', (err && err.message) || 'Gagal memuatkan senarai guru.');
+              showErrorAlert('Ralat Rangkaian', err?.message || 'Gagal memuatkan senarai guru.');
               dispatch({ type: 'SET_TEACHERS_LOADING', payload: false });
             })
             .apiGetTeacherList(JSON.stringify(USER_DATA || {}), cleanSesi);
@@ -7862,7 +8040,7 @@
           confirmAndExecute({
             title: `Aktifkan Semula ${teacher.name}?`,
             html: `<div style="text-align:left;font-size:13px;line-height:1.5;">
-              <p>Tindakan ini akan mengaktifkan semula akaun <strong>${teacher.email}</strong> dalam Direktori Induk Guru dan <strong>memadamkan tarikh akhir aktif</strong> (${teacher.tarikh_akhir_aktif || '-'}).</p>
+              <p>Tindakan ini akan mengaktifkan semula akaun <strong>${escapeHtmlSafe(teacher.email)}</strong> dalam Direktori Induk Guru dan <strong>memadamkan tarikh akhir aktif</strong> (${escapeHtmlSafe(teacher.tarikh_akhir_aktif || '-')}).</p>
               <p style="margin-top:6px;color:#475569;">Akses Editor bagi fail peribadi dalam mana-mana sesi berstatus aktif akan dipulihkan, manakala rekod sejarah sesi arkib kekal terpelihara.</p>
             </div>`,
             icon: 'question',
@@ -7871,11 +8049,11 @@
             actionFn: async () => callOwnerRelay('REACTIVATE_TEACHER', { email: teacher.email }),
             successTitle: 'Guru Diaktifkan Semula',
             successHtml: (res) => {
-              const d = (res && res.data) || {};
+              const d = res?.data || {};
               return `<div style="text-align:left;font-size:13px;line-height:1.5;">
-                <p>${d.message || 'Guru berjaya diaktifkan semula.'}</p>
+                <p>${escapeHtmlSafe(d.message || 'Guru berjaya diaktifkan semula.')}</p>
                 ${(!d.inCurrentSession && d.currentSesi)
-                  ? `<p style="margin-top:8px;padding:8px 10px;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:8px;color:#065f46;"><strong>Nota:</strong> Guru ini belum mempunyai fail dalam Sesi Semasa (<strong>${d.currentSesi}</strong>). Sila ke tab <em>Guru Sesi → Bawa Masuk Guru ke Sesi</em> jika guru akan mengajar pada sesi ini.</p>`
+                  ? `<p style="margin-top:8px;padding:8px 10px;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:8px;color:#065f46;"><strong>Nota:</strong> Guru ini belum mempunyai fail dalam Sesi Semasa (<strong>${escapeHtmlSafe(d.currentSesi)}</strong>). Sila ke tab <em>Guru Sesi → Bawa Masuk Guru ke Sesi</em> jika guru akan mengajar pada sesi ini.</p>`
                   : ''}
               </div>`;
             },
@@ -7900,16 +8078,17 @@
                 icon: warns.length > 0 ? 'warning' : 'success',
                 title: `Imbasan Fail Guru Sesi (${cleanSesi}) Selesai`,
                 html: `<div class="text-left text-sm space-y-1.5">
-                  <p>${d.message || 'Imbasan selesai.'}</p>
+                  <p>${escapeHtmlSafe(d.message || 'Imbasan selesai.')}</p>
                   <div class="bg-slate-50 p-3 rounded border border-slate-200 text-xs space-y-1 mt-2">
                     <p>• Folder diimbas: <strong>${d.totalFoldersScanned ?? 0}</strong></p>
                     <p>• Guru direkodkan: <strong>${d.totalTeachersRecorded ?? 0}</strong></p>
                     <p>• Mempunyai Sheet Peribadi: <strong class="text-emerald-700">${d.matchedWithSheet ?? 0}</strong></p>
                     <p>• Tiada Sheet Peribadi: <strong class="text-amber-700">${d.missingSheetCount ?? 0}</strong></p>
                   </div>
-                  ${warns.length > 0 ? `<div class="mt-2 max-h-32 overflow-y-auto text-xs text-amber-800 bg-amber-50 p-2 rounded">${warns.map(w => `• ${w}`).join('<br/>')}</div>` : ''}
+                  ${warns.length > 0 ? `<div class="mt-2 max-h-32 overflow-y-auto text-xs text-amber-800 bg-amber-50 p-2 rounded">${warns.map(w => `• ${escapeHtmlSafe(w)}`).join('<br/>')}</div>` : ''}
                 </div>`,
                 confirmButtonText: 'OK',
+                didOpen: (modal) => { if (modal) modal.style.zIndex = '10001'; },
               });
             }
             await refreshSessions(cleanSesi);
@@ -7943,14 +8122,15 @@
               Swal.fire({
                 title: 'Audit Selesai',
                 html: `<div class="text-left text-sm">
-                  <p class="mb-2">${auditData.message || 'Audit selesai.'}</p>
+                  <p class="mb-2">${escapeHtmlSafe(auditData.message || 'Audit selesai.')}</p>
                   <div class="bg-slate-50 p-3 rounded text-xs space-y-1">
-                    <p>• Sesi: <strong>${rpt.sesi || cleanSesi}</strong></p>
+                    <p>• Sesi: <strong>${escapeHtmlSafe(rpt.sesi || cleanSesi)}</strong></p>
                     <p>• Jumlah guru disemak: <strong>${rpt.totalTeachers ?? 0}</strong></p>
                     <p>• Editor dinyahakses/disahkan: <strong>${rpt.removedCount ?? 0}</strong></p>
                   </div>
                 </div>`,
                 icon: 'success',
+                didOpen: (modal) => { if (modal) modal.style.zIndex = '10001'; },
               });
             }
           } catch (error) {
@@ -7982,7 +8162,7 @@
               Swal.fire({
                 title: `Audit Perkongsian (${cleanSesi}) Selesai`,
                 html: `<div class="text-left text-sm">
-                  <p class="mb-2">${auditData.message || 'Audit selesai.'}</p>
+                  <p class="mb-2">${escapeHtmlSafe(auditData.message || 'Audit selesai.')}</p>
                   <div class="bg-slate-50 p-3 rounded text-xs space-y-1">
                     <p>• Jumlah guru sesi: <strong>${rpt.totalTeachers ?? 0}</strong></p>
                     <p>• Sheet diproses: <strong>${rpt.processedSheets ?? 0}</strong></p>
@@ -7992,6 +8172,7 @@
                   </div>
                 </div>`,
                 icon: (rpt.errors && rpt.errors.length > 0) ? 'warning' : 'success',
+                didOpen: (modal) => { if (modal) modal.style.zIndex = '10001'; },
               });
             }
           } catch (error) {
@@ -8016,7 +8197,9 @@
             }
             const status = response.data || {};
             dispatch({ type: 'SET_OWNER_RELAY_DEBUG', payload: !!status.debugEnabled });
-            const warningText = (status.warnings || []).length > 0 ? (status.warnings || []).join('<br/>• ') : 'Tiada amaran.';
+            const warningText = (status.warnings || []).length > 0
+              ? (status.warnings || []).map(w => escapeHtmlSafe(w)).join('<br/>• ')
+              : 'Tiada amaran.';
             if (SWAL_READY) {
               Swal.fire({
                 icon: 'info',
@@ -8025,14 +8208,15 @@
                   <p><strong>Terkonfigurasi:</strong> ${status.configured ? 'Ya' : 'Tidak'}</p>
                   <p><strong>Pautan Sah:</strong> ${status.urlValid ? 'Ya' : 'Tidak'}</p>
                   <p><strong>Mod Debug:</strong> ${status.debugEnabled ? 'AKTIF' : 'MATI'}</p>
-                  <p><strong>ID Deployment Pemilik:</strong> ${status.deploymentId || '-'}</p>
-                  <p><strong>Pautan Pemilik:</strong> ${status.url || '-'}</p>
-                  <p><strong>ID Deployment UI:</strong> ${(status.uiDeployment && status.uiDeployment.deploymentId) || '-'}</p>
-                  <p><strong>Pautan UI:</strong> ${(status.uiDeployment && status.uiDeployment.url) || '-'}</p>
+                  <p><strong>ID Deployment Pemilik:</strong> ${escapeHtmlSafe(status.deploymentId || '-')}</p>
+                  <p><strong>Pautan Pemilik:</strong> ${escapeHtmlSafe(status.url || '-')}</p>
+                  <p><strong>ID Deployment UI:</strong> ${escapeHtmlSafe(status.uiDeployment?.deploymentId || '-')}</p>
+                  <p><strong>Pautan UI:</strong> ${escapeHtmlSafe(status.uiDeployment?.url || '-')}</p>
                   <p><strong>Amaran:</strong><br/>• ${warningText}</p>
                 </div>`,
                 confirmButtonText: 'Tutup',
                 width: 720,
+                didOpen: (modal) => { if (modal) modal.style.zIndex = '10001'; },
               });
             }
           } catch (err) {
@@ -8065,11 +8249,11 @@
         const handleBatchSyncAllTeachers = (syncType, targetSesi = selectedAdminSesi) => {
           const cleanSesi = String(targetSesi || '').trim();
           const isJadual = syncType === 'jadual';
-          const syncTypeLabel = isJadual ? 'Jadual' : 'RPH & PBD';
+          const syncTypeLabel = isJadual ? 'Jadual' : 'RPH, PBD & Kehadiran';
           const relayOp = isJadual ? 'MANUAL_SYNC_ALL_JADUAL' : 'MANUAL_SYNC_ALL_RPH';
           const confirmText = isJadual
             ? `Adakah anda pasti untuk menyegerakkan semua data Jadual bagi setiap guru daripada Sheet Peribadi ke Sheet Induk Sesi ${cleanSesi || '-'}?`
-            : `Adakah anda pasti untuk menyegerakkan semua data RPH dan PBD bagi setiap guru daripada Sheet Peribadi ke Sheet Induk Sesi ${cleanSesi || '-'}?`;
+            : `Adakah anda pasti untuk menyegerakkan semua data RPH, PBD dan Kehadiran bagi setiap guru daripada Sheet Peribadi ke Sheet Induk Sesi ${cleanSesi || '-'}?`;
 
           confirmAndExecute({
             title: `Segerakkan ${syncTypeLabel} Semua Guru (Sesi ${cleanSesi || '-'})?`,
@@ -8092,7 +8276,11 @@
                   pbdSuccessCount: 0,
                   pbdErrorCount: 0,
                   totalPbdSyncedRows: 0,
+                  kehadiranSuccessCount: 0,
+                  kehadiranErrorCount: 0,
+                  totalKehadiranSyncedRows: 0,
                   hasBreakdown: false,
+                  hasKehadiranBreakdown: false,
                   stillPartial: false,
                   remainingCount: 0,
                   errors: [],
@@ -8107,7 +8295,7 @@
                       const progressHint = agg.totalTeachers > 0
                         ? ` (${agg.processedCount}/${agg.totalTeachers} guru)`
                         : '';
-                      htmlContainer.innerHTML = `<div style="font-size:13px;color:#475569;">Menyelaraskan ${syncTypeLabel} Sesi ${cleanSesi || '-'}${progressHint}... Pusingan ${iter + 1}</div>`;
+                      htmlContainer.innerHTML = `<div style="font-size:13px;color:#475569;">Menyelaraskan ${escapeHtmlSafe(syncTypeLabel)} Sesi ${escapeHtmlSafe(cleanSesi || '-')}${progressHint}... Pusingan ${iter + 1}</div>`;
                     }
                   }
 
@@ -8115,8 +8303,9 @@
                     sesi: cleanSesi,
                     startIndex,
                     includePbd: !isJadual,
+                    includeKehadiran: !isJadual,
                   });
-                  const chunk = (relayRes && relayRes.data) || relayRes || {};
+                  const chunk = relayRes?.data || relayRes || {};
                   if (chunk.success === false) {
                     throw new Error(chunk.error || `Ralat penyelarasan ${syncTypeLabel} semua guru.`);
                   }
@@ -8135,6 +8324,12 @@
                     agg.pbdErrorCount += Number(chunk.pbdErrorCount || 0);
                     agg.totalPbdSyncedRows += Number(chunk.totalPbdSyncedRows || 0);
                   }
+                  if (typeof chunk.kehadiranSuccessCount === 'number') {
+                    agg.hasKehadiranBreakdown = true;
+                    agg.kehadiranSuccessCount += Number(chunk.kehadiranSuccessCount || 0);
+                    agg.kehadiranErrorCount += Number(chunk.kehadiranErrorCount || 0);
+                    agg.totalKehadiranSyncedRows += Number(chunk.totalKehadiranSyncedRows || 0);
+                  }
 
                   if (Array.isArray(chunk.errors) && chunk.errors.length > 0) {
                     agg.errors = agg.errors.concat(chunk.errors);
@@ -8142,7 +8337,7 @@
 
                   const prevStartIndex = startIndex;
                   const nextIdx = Number(chunk.nextIndex || 0);
-                  agg.stillPartial = !!chunk.partial;
+                  agg.stillPartial = Boolean(chunk.partial);
                   agg.remainingCount = Number(chunk.remainingCount || 0);
 
                   if (!chunk.partial || !(nextIdx > prevStartIndex) || (agg.totalTeachers > 0 && nextIdx >= agg.totalTeachers)) {
@@ -8161,7 +8356,7 @@
             onSuccess: (result) => {
               if (!result) return;
               const hasErrors = (result.errors && result.errors.length > 0) || result.errorCount > 0;
-              const isPartial = !!result.stillPartial;
+              const isPartial = Boolean(result.stillPartial);
               if (!SWAL_READY) {
                 Toast.fire({
                   icon: hasErrors || isPartial ? 'warning' : 'success',
@@ -8174,6 +8369,7 @@
                 ? `<div style="padding:8px 10px;border:1px solid #e2e8f0;border-radius:8px;background:#f8fafc;margin-bottom:8px;">
                     <div><strong>RPH:</strong> ${result.rphSuccessCount} guru berjaya (${result.totalRphSyncedRows} rekod)${result.rphErrorCount > 0 ? ` | <span style="color:#b91c1c;">Gagal: ${result.rphErrorCount}</span>` : ''}</div>
                     <div style="margin-top:4px;"><strong>PBD:</strong> ${result.pbdSuccessCount} guru berjaya (${result.totalPbdSyncedRows} rekod)${result.pbdErrorCount > 0 ? ` | <span style="color:#b91c1c;">Gagal: ${result.pbdErrorCount}</span>` : ''}</div>
+                    ${result.hasKehadiranBreakdown ? `<div style="margin-top:4px;"><strong>Kehadiran:</strong> ${result.kehadiranSuccessCount} guru berjaya (${result.totalKehadiranSyncedRows} rekod)${result.kehadiranErrorCount > 0 ? ` | <span style="color:#b91c1c;">Gagal: ${result.kehadiranErrorCount}</span>` : ''}</div>` : ''}
                   </div>`
                 : `<p><strong>Berjaya:</strong> ${result.successCount} guru${result.errorCount > 0 ? ` | <strong style="color:#b91c1c;">Gagal:</strong> ${result.errorCount} guru` : ''}</p>`;
 
@@ -8182,7 +8378,7 @@
                 : '';
 
               const errorListHtml = (result.errors && result.errors.length > 0)
-                ? `<ul style="margin-top:8px;max-height:180px;overflow-y:auto;padding-left:18px;color:#b91c1c;font-size:12px;">${result.errors.map(e => `<li>[${e.type || syncTypeLabel}] ${e.email || e.name}: ${e.error}</li>`).join('')}</ul>`
+                ? `<ul style="margin-top:8px;max-height:180px;overflow-y:auto;padding-left:18px;color:#b91c1c;font-size:12px;">${result.errors.map(e => `<li>[${escapeHtmlSafe(e.type || syncTypeLabel)}] ${escapeHtmlSafe(e.email || e.name)}: ${escapeHtmlSafe(e.error)}</li>`).join('')}</ul>`
                 : '';
 
               const fireFn = window.fireOverlaySafeSwal || Swal.fire.bind(Swal);
@@ -8249,21 +8445,22 @@
                 }
                 const steps = (response.data && Array.isArray(response.data.steps)) ? response.data.steps : [];
                 const stepItemsHtml = steps.map(s => {
-                  const isOk = s.result && s.result.success;
+                  const isOk = Boolean(s.result?.success);
                   const icon = isOk ? '✅' : '⚠️';
-                  const note = (!isOk && s.result && s.result.error) ? `<span style="display:block;color:#dc2626;font-size:11px;">${s.result.error}</span>` : '';
-                  return `<li style="margin-bottom:6px;"><strong>${icon} ${s.step || 'Langkah'}:</strong> ${isOk ? 'Berjaya' : 'Gagal'}${note}</li>`;
+                  const note = (!isOk && s.result?.error) ? `<span style="display:block;color:#dc2626;font-size:11px;">${escapeHtmlSafe(s.result.error)}</span>` : '';
+                  return `<li style="margin-bottom:6px;"><strong>${icon} ${escapeHtmlSafe(s.step || 'Langkah')}:</strong> ${isOk ? 'Berjaya' : 'Gagal'}${note}</li>`;
                 }).join('');
                 if (SWAL_READY) {
                   Swal.fire({
                     icon: 'success',
                     title: 'Penyenggaraan Selesai',
                     html: `<div style="text-align:left;font-size:13px;line-height:1.5;">
-                      <p style="margin-bottom:10px;color:#15803d;font-weight:600;">${(response.data && response.data.message) || 'Penyenggaraan sistem selesai.'}</p>
+                      <p style="margin-bottom:10px;color:#15803d;font-weight:600;">${escapeHtmlSafe(response.data?.message || 'Penyenggaraan sistem selesai.')}</p>
                       ${steps.length > 0 ? `<ul style="list-style:none;padding-left:0;">${stepItemsHtml}</ul>` : ''}
                     </div>`,
                     confirmButtonText: 'Tutup',
                     width: 560,
+                    didOpen: (modal) => { if (modal) modal.style.zIndex = '10001'; },
                   });
                 }
                 try {

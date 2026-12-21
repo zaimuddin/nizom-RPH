@@ -289,15 +289,107 @@
    * Menyediakan fungsi pembantu seragam untuk semua modul RPH_*.html
    * =========================================================================
    */
-  (function(window) {
+  ((window) => {
     'use strict';
 
     // 1. Pemalar Z-Index Penindihan (Overlay)
     const SWAL_OVERLAY_Z_INDEX = 110000;
+    const SWAL_BACKDROP_HIDE_FALLBACK_MS = 350;
+    const SWAL_BACKDROP_FORCE_REMOVE_MS = 50;
     let activeSwalLoadingTimeout = null;
+    let activeLoadingPopup = null;
+    let backdropHideCleanupTimer = null;
+    let backdropForceRemoveTimer = null;
+
+    const clearBackdropCleanupTimers = () => {
+      if (backdropHideCleanupTimer) {
+        clearTimeout(backdropHideCleanupTimer);
+        backdropHideCleanupTimer = null;
+      }
+      if (backdropForceRemoveTimer) {
+        clearTimeout(backdropForceRemoveTimer);
+        backdropForceRemoveTimer = null;
+      }
+    };
+
+    const hasActiveNonHidingSwal = () => {
+      const containers = document.body?.querySelectorAll?.('.swal2-container');
+      if (!containers || containers.length === 0) return false;
+      return Array.from(containers).some((el) => !el.classList?.contains('swal2-backdrop-hide'));
+    };
+
+    const isStuckHidingContainer = (container) => {
+      if (!container || !document.body) return false;
+      const stillInBody = typeof document.body.contains === 'function'
+        ? document.body.contains(container)
+        : Boolean(container.isConnected);
+      return stillInBody && Boolean(container.classList?.contains('swal2-backdrop-hide'));
+    };
+
+    const dispatchHideAnimationEnd = (popup) => {
+      if (!popup || typeof popup.dispatchEvent !== 'function') return;
+      try {
+        popup.dispatchEvent(new AnimationEvent('animationend', {
+          bubbles: true,
+          animationName: 'swal2-hide'
+        }));
+      } catch (e) {
+        try {
+          const fallbackEvent = new Event('animationend', { bubbles: true });
+          Object.defineProperty(fallbackEvent, 'animationName', { value: 'swal2-hide' });
+          popup.dispatchEvent(fallbackEvent);
+        } catch (_) {
+          // Abaikan; pembuangan paksa selepas 50ms akan membersihkan kontainer tersekat.
+        }
+      }
+    };
+
+    const scheduleBackdropHideCleanup = (candidateContainers) => {
+      if (!candidateContainers || candidateContainers.length === 0) return;
+      clearBackdropCleanupTimers();
+
+      const cleanupTimerId = setTimeout(() => {
+        if (backdropHideCleanupTimer !== cleanupTimerId) return;
+        backdropHideCleanupTimer = null;
+
+        if (hasActiveNonHidingSwal()) return;
+        const stuckList = candidateContainers.filter(isStuckHidingContainer);
+        if (stuckList.length === 0) return;
+
+        stuckList.forEach((container) => {
+          const hidingPopups = container.querySelectorAll?.('.swal2-popup.swal2-hide');
+          if (hidingPopups && hidingPopups.length > 0) {
+            Array.from(hidingPopups).forEach(dispatchHideAnimationEnd);
+          }
+        });
+
+        const forceTimerId = setTimeout(() => {
+          if (backdropForceRemoveTimer !== forceTimerId) return;
+          backdropForceRemoveTimer = null;
+
+          if (hasActiveNonHidingSwal()) return;
+          stuckList.forEach((container) => {
+            if (!isStuckHidingContainer(container)) return;
+            if (typeof container.remove === 'function') {
+              container.remove();
+            } else {
+              container.parentNode?.removeChild?.(container);
+            }
+          });
+
+          const remainingContainers = document.body?.querySelectorAll?.('.swal2-container');
+          if (!remainingContainers || remainingContainers.length === 0) {
+            document.body?.classList?.remove('swal2-shown', 'swal2-height-auto');
+            document.documentElement?.classList?.remove('swal2-shown', 'swal2-height-auto');
+          }
+        }, SWAL_BACKDROP_FORCE_REMOVE_MS);
+        backdropForceRemoveTimer = forceTimerId;
+      }, SWAL_BACKDROP_HIDE_FALLBACK_MS);
+      backdropHideCleanupTimer = cleanupTimerId;
+    };
 
     // 2. Pemformat Tajuk HTML untuk Keserasian SweetAlert2
-    const formatSwalTitle = function(rawTitle) {
+    const formatSwalTitle = (rawTitle) => {
       if (rawTitle === undefined || rawTitle === null) return '';
       const str = String(rawTitle);
       if (/<[a-z][\s\S]*>/i.test(str)) {
@@ -307,10 +399,10 @@
     };
 
     // 3. Menjamin Sokongan Kemas Kini Tajuk HTML pada Swal
-    const ensureSwalTitleSupport = function() {
-      if (typeof window.Swal !== 'undefined' && window.Swal && !window.Swal._titleHtmlPatched) {
+    const ensureSwalTitleSupport = () => {
+      if (window.Swal && !window.Swal._titleHtmlPatched) {
         const originalUpdate = window.Swal.update.bind(window.Swal);
-        window.Swal.update = function(params) {
+        window.Swal.update = (params) => {
           if (params && typeof params === 'object') {
             const opts = { ...params };
             const rawTitle = opts.titleHtml !== undefined ? opts.titleHtml : opts.title;
@@ -326,12 +418,14 @@
     };
 
     // 4. Pembantu Panggilan Swal Selamat-Overlay
-    const fireOverlaySafeSwal = function(options = {}) {
+    const fireOverlaySafeSwal = (options = {}) => {
       ensureSwalTitleSupport();
-      if (typeof window.Swal === 'undefined' || !window.Swal) {
+      if (!window.Swal) {
         console.warn('[SharedSwal] SweetAlert2 belum dimuatkan.');
         return Promise.resolve({ isDismissed: true });
       }
+
+      clearBackdropCleanupTimers();
 
       const { didOpen: userDidOpen, didClose: userDidClose, titleHtml, ...restOptions } = options;
       const rawTitle = titleHtml !== undefined ? titleHtml : restOptions.title;
@@ -341,7 +435,7 @@
         target: document.body,
         ...restOptions,
         title: finalTitle,
-        didOpen: function(popup) {
+        didOpen: (popup) => {
           try {
             const container = window.Swal.getContainer();
             if (container) {
@@ -357,10 +451,11 @@
             userDidOpen(popup);
           }
         },
-        didClose: function(popup) {
-          if (activeSwalLoadingTimeout) {
+        didClose: (popup) => {
+          if (activeSwalLoadingTimeout && (!activeLoadingPopup || activeLoadingPopup === popup)) {
             clearTimeout(activeSwalLoadingTimeout);
             activeSwalLoadingTimeout = null;
+            activeLoadingPopup = null;
           }
           if (typeof userDidClose === 'function') {
             userDidClose(popup);
@@ -370,17 +465,18 @@
     };
 
     // 5. Pemuat Segera / Dialog Loading Tanpa Butang (showImmediateLoading)
-    const showImmediateLoading = function({
+    const showImmediateLoading = ({
       title = 'Memproses...',
       titleHtml,
       html = 'Sila tunggu sebentar...',
       timeoutMs = 35000,
       onTimeout = null
-    } = {}) {
+    } = {}) => {
       if (activeSwalLoadingTimeout) {
         clearTimeout(activeSwalLoadingTimeout);
         activeSwalLoadingTimeout = null;
       }
+      activeLoadingPopup = null;
 
       const chosenTitle = titleHtml !== undefined ? titleHtml : title;
       fireOverlaySafeSwal({
@@ -391,17 +487,25 @@
         showConfirmButton: false,
         showDenyButton: false,
         showCancelButton: false,
-        didOpen: function(popup) {
-          if (window.Swal && typeof window.Swal.showLoading === 'function') {
+        hideClass: { popup: '', backdrop: '' },
+        didOpen: (popup) => {
+          activeLoadingPopup = popup;
+          if (typeof window.Swal?.showLoading === 'function') {
             window.Swal.showLoading();
           }
           if (timeoutMs && timeoutMs > 0) {
-            activeSwalLoadingTimeout = setTimeout(function() {
+            const timerId = setTimeout(() => {
+              if (activeSwalLoadingTimeout !== timerId) return;
               activeSwalLoadingTimeout = null;
-              if (window.Swal && window.Swal.isVisible()) {
+              activeLoadingPopup = null;
+              if (window.Swal?.isVisible?.()) {
                 window.Swal.close();
                 if (typeof onTimeout === 'function') {
-                  try { onTimeout(); } catch (err) { console.error('[SharedSwal] onTimeout error:', err); }
+                  try {
+                    onTimeout();
+                  } catch (err) {
+                    console.error('[SharedSwal] onTimeout error:', err);
+                  }
                 } else {
                   fireOverlaySafeSwal({
                     icon: 'warning',
@@ -412,38 +516,57 @@
                 }
               }
             }, timeoutMs);
+            activeSwalLoadingTimeout = timerId;
           }
         }
       });
     };
 
     // 6. Kemas Kini Peringkat Loading Secara Dinamik (updateLoadingStage)
-    const updateLoadingStage = function(title, html) {
+    const updateLoadingStage = (title, html) => {
       ensureSwalTitleSupport();
-      if (typeof window.Swal !== 'undefined' && window.Swal && window.Swal.isVisible()) {
+      if (window.Swal?.isVisible?.()) {
         const titleVal = typeof title === 'object' && title !== null ? (title.titleHtml || title.title) : title;
         window.Swal.update({
           title: formatSwalTitle(titleVal),
           html: html ? `<div class="text-sm mt-2 leading-relaxed">${html}</div>` : undefined
         });
-        if (!window.Swal.isLoading() && typeof window.Swal.showLoading === 'function') {
+        const isLoading = typeof window.Swal.isLoading === 'function' ? window.Swal.isLoading() : false;
+        if (!isLoading && typeof window.Swal.showLoading === 'function') {
           window.Swal.showLoading();
         }
       }
     };
 
     // 7. Tutup Dialog Loading dengan Selamat (closeLoadingDialog)
-    const closeLoadingDialog = function() {
+    const closeLoadingDialog = () => {
       if (activeSwalLoadingTimeout) {
         clearTimeout(activeSwalLoadingTimeout);
         activeSwalLoadingTimeout = null;
       }
-      if (typeof window.Swal !== 'undefined' && window.Swal && window.Swal.isVisible()) {
+      activeLoadingPopup = null;
+
+      const candidates = new Set();
+      const wasVisible = Boolean(window.Swal?.isVisible?.());
+      if (wasVisible) {
+        const currentContainer = window.Swal?.getContainer?.();
+        if (currentContainer) {
+          candidates.add(currentContainer);
+        }
         window.Swal.close();
+      }
+
+      const hidingContainers = document.body?.querySelectorAll?.('.swal2-container.swal2-backdrop-hide');
+      if (hidingContainers && hidingContainers.length > 0) {
+        Array.from(hidingContainers).forEach((el) => candidates.add(el));
+      }
+
+      if (candidates.size > 0) {
+        scheduleBackdropHideCleanup(Array.from(candidates));
       }
     };
 
-    const showConfirmationLoader = function({
+    const showConfirmationLoader = ({
       title = 'Pengesahan',
       titleHtml,
       text = '',
@@ -460,34 +583,30 @@
       preConfirmAsync = null,
       preConfirm = null,
       width = null
-    } = {}) {
+    } = {}) => {
       const activePreConfirm = preConfirmAsync || preConfirm;
       const config = {
-        title: title,
-        titleHtml: titleHtml,
-        text: text,
-        html: html,
-        icon: icon,
-        showCancelButton: showCancelButton,
-        cancelButtonText: cancelButtonText,
-        cancelButtonColor: cancelButtonColor,
-        showDenyButton: showDenyButton,
-        denyButtonText: denyButtonText,
-        denyButtonColor: denyButtonColor,
-        confirmButtonText: confirmButtonText,
-        confirmButtonColor: confirmButtonColor,
+        title,
+        titleHtml,
+        text,
+        html,
+        icon,
+        showCancelButton,
+        cancelButtonText,
+        cancelButtonColor,
+        showDenyButton,
+        denyButtonText,
+        denyButtonColor,
+        confirmButtonText,
+        confirmButtonColor,
         showLoaderOnConfirm: true,
-        allowOutsideClick: function() {
-          return window.Swal && !window.Swal.isLoading();
-        },
-        allowEscapeKey: function() {
-          return window.Swal && !window.Swal.isLoading();
-        },
-        preConfirm: activePreConfirm ? async function(arg) {
+        allowOutsideClick: () => Boolean(window.Swal && !(typeof window.Swal.isLoading === 'function' && window.Swal.isLoading())),
+        allowEscapeKey: () => Boolean(window.Swal && !(typeof window.Swal.isLoading === 'function' && window.Swal.isLoading())),
+        preConfirm: activePreConfirm ? async (arg) => {
           try {
             return await activePreConfirm(arg);
           } catch (err) {
-            if (window.Swal && typeof window.Swal.showValidationMessage === 'function') {
+            if (typeof window.Swal?.showValidationMessage === 'function') {
               window.Swal.showValidationMessage(err?.message || 'Ralat memproses operasi.');
             }
             return false;

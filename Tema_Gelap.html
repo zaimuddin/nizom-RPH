@@ -317,14 +317,22 @@ body {
 color: var(--color-text-body);
 }
 
-input, textarea, select {
-background-color: var(--color-surface) !important;
-color: var(--color-text-body) !important;
-border-color: var(--color-border) !important;
+:where(
+  body.nizom-theme-scope input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([class~="bg-transparent"]),
+  body.nizom-theme-scope textarea:not([class~="bg-transparent"]),
+  body.nizom-theme-scope select:not([class~="bg-transparent"])
+) {
+  background-color: var(--color-surface);
+  color: var(--color-text-body);
+  border-color: var(--color-border);
 }
 
-input:focus, textarea:focus, select:focus {
-border-color: var(--color-accent-blue) !important;
+:where(
+  body.nizom-theme-scope input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):focus,
+  body.nizom-theme-scope textarea:focus,
+  body.nizom-theme-scope select:focus
+) {
+  border-color: var(--color-accent-blue);
 }
 
 input::placeholder, textarea::placeholder {
@@ -334,9 +342,19 @@ color: var(--color-text-placeholder) !important;
 h1, h2, h3, h4, h5, h6 { color: var(--color-text-heading); }
 p { color: var(--color-text-body); }
 
-table { border-color: var(--color-border); }
-th { background-color: var(--color-surface-alt); color: var(--color-text-body); border-color: var(--color-border); }
-td { background-color: var(--color-surface); color: var(--color-text-body); border-color: var(--color-border); }
+:where(body.nizom-theme-scope table:not(.print-table)) {
+  background-color: var(--color-surface);
+  border-color: var(--color-border);
+}
+:where(body.nizom-theme-scope th) {
+  background-color: var(--color-surface-alt);
+  color: var(--color-text-body);
+  border-color: var(--color-border);
+}
+:where(body.nizom-theme-scope td) {
+  color: var(--color-text-body);
+  border-color: var(--color-border);
+}
 
 .swal2-popup { background: var(--color-surface) !important; color: var(--color-text-body) !important; }
 .swal2-title { color: var(--color-text-heading) !important; }
@@ -740,6 +758,8 @@ body.nizom-theme-scope .cls-badge-fuchsia { background-color: rgba(217,70,239,0.
 body.nizom-theme-scope .cls-badge-pink { background-color: rgba(236,72,153,0.20) !important; color: #f9a8d4 !important;
 }
 body.nizom-theme-scope .cls-badge-rose { background-color: rgba(244,63,94,0.20) !important; color: #fda4af !important; }
+/* ════════════════════════════════════════════════════════════
+§7 DARK THEME POLISH
 Covers: pastel badge text on dark bg, all portal hover states,
 native & custom checkbox, input/select/textarea states
 (hover, focus, disabled, active), day-color toggle grid,
@@ -848,10 +868,9 @@ border-color: var(--color-border) !important;
 }
 
 /* 7.4 Native form elements — input, select, textarea: hover, focus, disabled */
-body.nizom-theme-scope input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):
-hover:not(:disabled),
+body.nizom-theme-scope input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([readonly]):not([class~="bg-transparent"]):hover:not(:disabled),
 body.nizom-theme-scope select:hover:not(:disabled),
-body.nizom-theme-scope textarea:hover:not(:disabled) {
+body.nizom-theme-scope textarea:not([readonly]):not([class~="bg-transparent"]):hover:not(:disabled) {
 border-color: var(--color-border-strong) !important;
 background-color: var(--color-surface-elevated) !important;
 }
@@ -871,6 +890,24 @@ color: var(--color-text-muted) !important;
 border-color: var(--color-border-light) !important;
 opacity: 0.6;
 cursor: not-allowed;
+}
+:where(
+  body.nizom-theme-scope input[readonly]:not(.nizom-date-native):not([type="checkbox"]):not([type="radio"]),
+  body.nizom-theme-scope textarea[readonly]
+) {
+  background-color: var(--color-disabled-surface);
+  color: var(--color-disabled-text);
+  border-color: var(--color-border-alt);
+  cursor: default;
+}
+:where(body.nizom-theme-scope button[class~="bg-white"]) {
+  background-color: var(--color-surface);
+  color: var(--color-text-body);
+  border-color: var(--color-border-strong);
+}
+:where(body.nizom-theme-scope button[class~="bg-white"]):hover:not(:disabled) {
+  background-color: var(--color-surface-hover);
+  color: var(--color-text-heading);
 }
 /* focus:bg-white override */
 body.nizom-theme-scope [class~="focus:bg-white"]:focus { background-color: var(--color-surface-elevated) !important; }
@@ -2278,6 +2315,7 @@ body.theme-gelap.page-panitia input:disabled,
 body.theme-gelap.page-panitia select:disabled,
 body.theme-gelap.page-panitia textarea:disabled,
 body.theme-gelap.page-profil input:disabled,
+body.theme-gelap.page-profil input[readonly],
 body.theme-gelap.page-profil select:disabled {
   background-color: var(--color-disabled-surface) !important;
   color: var(--color-disabled-text) !important;
@@ -6549,7 +6587,7 @@ body.page-pentaksiran.nizom-theme-scope .pbd-inline-loader p {
 }
 body.page-pentaksiran #static-shell,
 body.page-kehadiran #static-shell {
-  background-color: var(--color-bg, #0f172a) !important;
+  background-color: var(--color-page-bg, #0f172a) !important;
 }
 body.page-pentaksiran #static-shell .header,
 body.page-kehadiran #static-shell .header {

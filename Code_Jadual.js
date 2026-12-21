@@ -7,121 +7,179 @@
 // LOGIK PENGURUSAN JADUAL WAKTU (JadualGuru)
 // ==========================================
 
+const JADUAL_CACHE_MAX_BYTES = 95000;
+let __JADUAL_USER_LOCK_DEPTH__ = 0;
+
+function acquireJadualUserLock_(timeoutMs = 15000) {
+  if (__JADUAL_USER_LOCK_DEPTH__ > 0) {
+    return null;
+  }
+  const lock = LockService.getUserLock();
+  if (!lock.tryLock(timeoutMs)) {
+    return false;
+  }
+  __JADUAL_USER_LOCK_DEPTH__++;
+  return lock;
+}
+
+function releaseJadualUserLock_(ownLock) {
+  if (!ownLock) return;
+  __JADUAL_USER_LOCK_DEPTH__ = Math.max(0, __JADUAL_USER_LOCK_DEPTH__ - 1);
+  ownLock.releaseLock();
+}
+
+function readJadualPendingQueueSafe_(cache, queueKey) {
+  try {
+    const queueJson = cache.get(queueKey);
+    if (!queueJson) return [];
+    const parsed = JSON.parse(queueJson);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (e) {
+    Logger.log(`WARNING: readJadualPendingQueueSafe_ error (${queueKey}): ${e}`);
+    return [];
+  }
+}
+
+function serializeJadualQueueSafe_(queue) {
+  let json = JSON.stringify(queue);
+  if (json.length < JADUAL_CACHE_MAX_BYTES) {
+    return json;
+  }
+  // Buang salinan flatSlots berlebihan kerana simpanJadual hanya membaca dayGroups
+  const compactQueue = queue.map((item) => {
+    if (!item || item.action !== 'save' || !('flatSlots' in item)) return item;
+    const { flatSlots, ...rest } = item;
+    return rest;
+  });
+  json = JSON.stringify(compactQueue);
+  return json.length < JADUAL_CACHE_MAX_BYTES ? json : null;
+}
+
+function formatJadualRowDate_(val) {
+  return val instanceof Date ? formatDateYMD(val) : String(val ?? '');
+}
+
 // --- PENGURUSAN USERCACHE JADUAL GURU ---
 function getJadualManifestKey_(sesi) {
-  return 'JADUAL_MANIFEST_' + getActiveSesiForUser_(sesi);
+  return `JADUAL_MANIFEST_${getActiveSesiForUser_(sesi)}`;
 }
 
 function getJadualPendingQueueKey_(sesi) {
-  return 'JADUAL_PENDING_QUEUE_' + getActiveSesiForUser_(sesi);
+  return `JADUAL_PENDING_QUEUE_${getActiveSesiForUser_(sesi)}`;
 }
 
 function getJadualCacheKey_(scheduleName, sesi) {
-  var targetSesi = getActiveSesiForUser_(sesi);
-  var s = String(scheduleName || '').trim();
+  const targetSesi = getActiveSesiForUser_(sesi);
+  const s = String(scheduleName || '').trim();
   try {
-    return 'JAD_N_' + targetSesi + '_' + Utilities.base64EncodeWebSafe(Utilities.newBlob(s).getBytes()).replace(/=+$/, '');
+    const encoded = Utilities.base64EncodeWebSafe(Utilities.newBlob(s).getBytes()).replace(/=+$/, '');
+    return `JAD_N_${targetSesi}_${encoded}`;
   } catch (e) {
-    return 'JAD_N_' + targetSesi + '_' + encodeURIComponent(s).replace(/[^a-zA-Z0-9_-]/g, '_');
+    return `JAD_N_${targetSesi}_${encodeURIComponent(s).replace(/[^a-zA-Z0-9_-]/g, '_')}`;
   }
 }
 
 function userJadualCacheGetManifest_(email, sesi) {
   try {
-    var cache = CacheService.getUserCache();
-    var json = cache.get(getJadualManifestKey_(sesi));
+    const cache = CacheService.getUserCache();
+    const json = cache.get(getJadualManifestKey_(sesi));
     if (json) {
       return JSON.parse(json);
     }
   } catch (e) {
-    Logger.log('WARNING: userJadualCacheGetManifest_ error: ' + e.toString());
+    Logger.log(`WARNING: userJadualCacheGetManifest_ error: ${e}`);
   }
   return null;
 }
 
 function userJadualCacheSetManifest_(email, manifest, sesi) {
   try {
-    var cache = CacheService.getUserCache();
-    var json = JSON.stringify(manifest || {});
+    const cache = CacheService.getUserCache();
+    const json = JSON.stringify(manifest || {});
+    if (json.length >= JADUAL_CACHE_MAX_BYTES) {
+      Logger.log(`WARNING: Jadual manifest exceeds ${JADUAL_CACHE_MAX_BYTES} bytes. Skipping cache.`);
+      return;
+    }
     cache.put(getJadualManifestKey_(sesi), json, 21600); // 6 jam
   } catch (e) {
-    Logger.log('WARNING: userJadualCacheSetManifest_ error: ' + e.toString());
+    Logger.log(`WARNING: userJadualCacheSetManifest_ error: ${e}`);
   }
 }
 
 function userJadualCacheGetSchedule_(email, scheduleName, sesi) {
   try {
-    var cache = CacheService.getUserCache();
-    var key = getJadualCacheKey_(scheduleName, sesi);
-    var json = cache.get(key);
+    const cache = CacheService.getUserCache();
+    const key = getJadualCacheKey_(scheduleName, sesi);
+    const json = cache.get(key);
     if (json) {
       return JSON.parse(json);
     }
   } catch (e) {
-    Logger.log('WARNING: userJadualCacheGetSchedule_ error: ' + e.toString());
+    Logger.log(`WARNING: userJadualCacheGetSchedule_ error: ${e}`);
   }
   return null;
 }
 
 function userJadualCacheSetSchedule_(email, scheduleName, scheduleData, sesi) {
   try {
-    var cache = CacheService.getUserCache();
-    var key = getJadualCacheKey_(scheduleName, sesi);
-    var json = JSON.stringify(scheduleData || {});
-    if (json.length >= 95000) {
-      Logger.log('WARNING: Jadual data exceeds 95KB for ' + scheduleName + '. Skipping cache.');
+    const cache = CacheService.getUserCache();
+    const key = getJadualCacheKey_(scheduleName, sesi);
+    const json = JSON.stringify(scheduleData || {});
+    if (json.length >= JADUAL_CACHE_MAX_BYTES) {
+      Logger.log(`WARNING: Jadual data exceeds 95KB for ${scheduleName}. Skipping cache.`);
       return;
     }
     cache.put(key, json, 21600); // 6 jam
   } catch (e) {
-    Logger.log('WARNING: userJadualCacheSetSchedule_ error: ' + e.toString());
+    Logger.log(`WARNING: userJadualCacheSetSchedule_ error: ${e}`);
   }
 }
 
 function userJadualCacheRemoveSchedule_(email, scheduleName, sesi) {
   try {
-    var cache = CacheService.getUserCache();
-    var key = getJadualCacheKey_(scheduleName, sesi);
+    const cache = CacheService.getUserCache();
+    const key = getJadualCacheKey_(scheduleName, sesi);
     cache.remove(key);
   } catch (e) {
-    Logger.log('WARNING: userJadualCacheRemoveSchedule_ error: ' + e.toString());
+    Logger.log(`WARNING: userJadualCacheRemoveSchedule_ error: ${e}`);
   }
 }
 
 function userJadualCacheWarmFromSheet_(email, sesi) {
   try {
-    var targetSesi = getActiveSesiForUser_(sesi);
-    var sheet = getTeacherSheetJadual(email, targetSesi);
+    const targetSesi = getActiveSesiForUser_(sesi);
+    const sheet = getTeacherSheetJadual(email, targetSesi);
     if (!sheet) return { schedules: {}, manifest: null, rawRows: [], sesi: targetSesi };
 
-    var data = sheet.getDataRange().getValues().slice(1);
-    var userEmail = String(email || Session.getActiveUser().getEmail()).trim().toLowerCase();
-    var teacherRows = data.filter(function (r) {
-      return String(r[1] || '').trim().toLowerCase() === userEmail;
-    });
+    const data = sheet.getDataRange().getValues().slice(1);
+    const userEmail = String(email || Session.getActiveUser().getEmail()).trim().toLowerCase();
+    const teacherRows = data.filter(
+      (r) => String(r[1] ?? '').trim().toLowerCase() === userEmail
+    );
 
-    var schedulesMap = {};
-    var scheduleNames = [];
+    const schedulesMap = {};
+    const scheduleNames = [];
+    const now = Date.now();
 
-    teacherRows.forEach(function (r) {
-      var sName = String(r[2] || '').trim();
+    teacherRows.forEach((r) => {
+      const sName = String(r[2] ?? '').trim();
       if (!sName) return;
 
-      var sDate = r[3] instanceof Date ? formatDateYMD(r[3]) : String(r[3] || '');
-      var eDate = r[4] instanceof Date ? formatDateYMD(r[4]) : String(r[4] || '');
+      const sDate = formatJadualRowDate_(r[3]);
+      const eDate = formatJadualRowDate_(r[4]);
 
       if (!schedulesMap[sName]) {
         schedulesMap[sName] = {
           scheduleName: sName,
           startDate: sDate,
           endDate: eDate,
-          updatedAt: Date.now(),
+          updatedAt: now,
           slots: [],
         };
         scheduleNames.push(sName);
       }
 
-      var sch = schedulesMap[sName];
+      const sch = schedulesMap[sName];
       if (sDate && (!sch.startDate || compareDates(sDate, sch.startDate) < 0)) {
         sch.startDate = sDate;
       }
@@ -130,24 +188,23 @@ function userJadualCacheWarmFromSheet_(email, sesi) {
       }
 
       sch.slots.push({
-        id: String(r[0] || ''),
+        id: String(r[0] ?? ''),
         scheduleName: sName,
         startDate: sDate,
         endDate: eDate,
-        day: String(r[5] || '').trim(),
-        subject: String(r[6] || '').trim(),
-        class: String(r[7] || '').trim(),
-        time: String(r[8] || '').trim(),
-        perkara_rph: String(r[9] || ''),
+        day: String(r[5] ?? '').trim(),
+        subject: String(r[6] ?? '').trim(),
+        class: String(r[7] ?? '').trim(),
+        time: String(r[8] ?? '').trim(),
+        perkara_rph: String(r[9] ?? ''),
         id_set_waktu: normalizeIdSetWaktu_(r[10]),
       });
     });
 
-    var now = Date.now();
-    var manifestSchedules = {};
+    const manifestSchedules = {};
 
-    scheduleNames.forEach(function (sName) {
-      var schObj = schedulesMap[sName];
+    scheduleNames.forEach((sName) => {
+      const schObj = schedulesMap[sName];
       userJadualCacheSetSchedule_(email, sName, schObj, targetSesi);
       manifestSchedules[sName] = {
         startDate: schObj.startDate,
@@ -157,11 +214,11 @@ function userJadualCacheWarmFromSheet_(email, sesi) {
       };
     });
 
-    var manifest = {
+    const manifest = {
       sesi: targetSesi,
       lastSyncTimestamp: now,
       sheetLastModified: now,
-      scheduleNames: scheduleNames,
+      scheduleNames,
       schedules: manifestSchedules,
     };
     userJadualCacheSetManifest_(email, manifest, targetSesi);
@@ -169,33 +226,31 @@ function userJadualCacheWarmFromSheet_(email, sesi) {
     return {
       sesi: targetSesi,
       schedules: schedulesMap,
-      manifest: manifest,
+      manifest,
       rawRows: teacherRows,
     };
   } catch (e) {
-    Logger.log('WARNING: userJadualCacheWarmFromSheet_ error: ' + e.toString());
+    Logger.log(`WARNING: userJadualCacheWarmFromSheet_ error: ${e}`);
     return { schedules: {}, manifest: null, rawRows: [] };
   }
 }
 
 function userJadualCacheGetAllSchedules_(email, forceReload, sesi) {
   try {
-    var emailClean = email || Session.getActiveUser().getEmail();
-    var targetSesi = getActiveSesiForUser_(sesi);
+    const emailClean = email || Session.getActiveUser().getEmail();
+    const targetSesi = getActiveSesiForUser_(sesi);
     if (!forceReload) {
-      var manifest = userJadualCacheGetManifest_(emailClean, targetSesi);
+      const manifest = userJadualCacheGetManifest_(emailClean, targetSesi);
       if (manifest && Array.isArray(manifest.scheduleNames) && manifest.scheduleNames.length > 0) {
-        var keys = manifest.scheduleNames.map(function (sName) {
-          return getJadualCacheKey_(sName, targetSesi);
-        });
-        var cachedMap = CacheService.getUserCache().getAll(keys);
-        var allFound = true;
-        var resultSchedules = {};
+        const keys = manifest.scheduleNames.map((sName) => getJadualCacheKey_(sName, targetSesi));
+        const cachedMap = CacheService.getUserCache().getAll(keys);
+        let allFound = true;
+        const resultSchedules = {};
 
-        for (var i = 0; i < manifest.scheduleNames.length; i++) {
-          var sName = manifest.scheduleNames[i];
-          var k = keys[i];
-          if (cachedMap && cachedMap[k]) {
+        for (let i = 0; i < manifest.scheduleNames.length; i++) {
+          const sName = manifest.scheduleNames[i];
+          const k = keys[i];
+          if (cachedMap?.[k]) {
             try {
               resultSchedules[sName] = JSON.parse(cachedMap[k]);
             } catch (pErr) {
@@ -209,13 +264,13 @@ function userJadualCacheGetAllSchedules_(email, forceReload, sesi) {
         }
 
         if (allFound) {
-          return { found: true, sesi: targetSesi, schedules: resultSchedules, manifest: manifest };
+          return { found: true, sesi: targetSesi, schedules: resultSchedules, manifest };
         }
       }
     }
 
     // Fallback jika belum dicache
-    var warmed = userJadualCacheWarmFromSheet_(emailClean, targetSesi);
+    const warmed = userJadualCacheWarmFromSheet_(emailClean, targetSesi);
     return {
       found: Object.keys(warmed.schedules).length > 0,
       sesi: targetSesi,
@@ -223,7 +278,7 @@ function userJadualCacheGetAllSchedules_(email, forceReload, sesi) {
       manifest: warmed.manifest,
     };
   } catch (e) {
-    Logger.log('WARNING: userJadualCacheGetAllSchedules_ error: ' + e.toString());
+    Logger.log(`WARNING: userJadualCacheGetAllSchedules_ error: ${e}`);
     return { found: false, schedules: {}, manifest: null };
   }
 }
@@ -233,67 +288,80 @@ function userJadualCacheGetAllSchedules_(email, forceReload, sesi) {
  * Menyimpan jadual terus ke UserCache dan menjadualkan flush ke Sheet di latar belakang.
  */
 function apiSimpanJadualFast(payloadJson, sesi) {
+  let ownLock = null;
   try {
-    var payload = typeof payloadJson === 'string' ? JSON.parse(payloadJson) : payloadJson;
-    var targetSesi = getActiveSesiForUser_(sesi || (payload && payload.sesi));
+    const payload = typeof payloadJson === 'string' ? JSON.parse(payloadJson) : (payloadJson || {});
+    const targetSesi = getActiveSesiForUser_(sesi || payload.sesi);
     assertSessionWritable_(targetSesi);
 
-    var email = Session.getActiveUser().getEmail();
-    var scheduleName = String(payload.scheduleName || '').trim();
+    const email = Session.getActiveUser().getEmail();
+    const scheduleName = String(payload.scheduleName || '').trim();
     if (!scheduleName) throw new Error('Nama Jadual diperlukan.');
 
-    var startDate = payload.startDate || '';
+    const startDate = String(payload.startDate || '').trim();
     if (!startDate) throw new Error('Tarikh Bermula wajib ditetapkan.');
 
-    var endDate = payload.endDate || '';
+    let endDate = String(payload.endDate || '').trim();
     if (!endDate && typeof getSessionInfo === 'function') {
       endDate = (getSessionInfo(targetSesi, false) || {}).tarikh_akhir_persekolahan || '';
     }
     if (!endDate && typeof getSchoolInfo === 'function') {
       endDate = getSchoolInfo(true, targetSesi).last_day || '';
     }
+    if (endDate && compareDates(endDate, startDate) < 0) {
+      throw new Error('Tarikh Berakhir mestilah lebih ke hadapan daripada Tarikh Bermula.');
+    }
 
-    var dayGroups = payload.dayGroups || [];
-    var now = Date.now();
+    const dayGroups = Array.isArray(payload.dayGroups) ? payload.dayGroups : [];
+    const now = Date.now();
+
+    ownLock = acquireJadualUserLock_(5000);
+    if (ownLock === false) {
+      return { success: false, message: 'Sistem sedang memproses perubahan jadual lain. Sila cuba sebentar lagi.' };
+    }
 
     // Kekalkan perkara_rph sedia ada jika slot daripada cache sudah mempunyainya
-    var existingPerkaraBySlotId = {};
+    const existingPerkaraBySlotId = {};
     try {
-      var prevSch = userJadualCacheGetSchedule_(email, scheduleName, targetSesi);
-      if (prevSch && Array.isArray(prevSch.slots)) {
-        prevSch.slots.forEach(function (sl) {
-          if (sl && sl.id && sl.perkara_rph !== undefined) {
+      const prevSch = userJadualCacheGetSchedule_(email, scheduleName, targetSesi);
+      if (Array.isArray(prevSch?.slots)) {
+        prevSch.slots.forEach((sl) => {
+          if (sl?.id && sl.perkara_rph !== undefined) {
             existingPerkaraBySlotId[String(sl.id)] = sl.perkara_rph;
           }
         });
       }
-    } catch (prevErr) { }
+    } catch (prevErr) {
+      Logger.log(`WARNING: apiSimpanJadualFast prev cache read: ${prevErr?.message ?? prevErr}`);
+    }
 
     // 1. Bina flat slots dan pastikan ID slot wujud
-    var flatSlots = [];
-    dayGroups.forEach(function (group) {
-      var dayName = group.dayName;
-      if (!dayName) return;
-      var hasGroupSet = group.idSetWaktu !== undefined || group.id_set_waktu !== undefined;
-      var groupSetId = normalizeIdSetWaktu_(group.idSetWaktu !== undefined ? group.idSetWaktu : group.id_set_waktu);
-      group.entries.forEach(function (entry) {
-        if (!entry.subject || !entry.class || !entry.timeSlot || entry.timeSlot.length === 0) return;
-        var kelasStr = Array.isArray(entry.class) ? entry.class.join(',') : entry.class;
-        var masaStr = Array.isArray(entry.timeSlot) ? entry.timeSlot.join(',') : entry.timeSlot;
-        var sId = entry.jadualId || Utilities.getUuid();
+    const flatSlots = [];
+    dayGroups.forEach((group) => {
+      const dayName = group?.dayName;
+      if (!dayName || !Array.isArray(group.entries)) return;
+      const hasGroupSet = group.idSetWaktu !== undefined || group.id_set_waktu !== undefined;
+      const groupSetId = normalizeIdSetWaktu_(
+        group.idSetWaktu !== undefined ? group.idSetWaktu : group.id_set_waktu
+      );
+      group.entries.forEach((entry) => {
+        if (!entry?.subject || !entry.class || !entry.timeSlot || entry.timeSlot.length === 0) return;
+        const kelasStr = Array.isArray(entry.class) ? entry.class.join(',') : entry.class;
+        const masaStr = Array.isArray(entry.timeSlot) ? entry.timeSlot.join(',') : entry.timeSlot;
+        const sId = entry.jadualId || Utilities.getUuid();
         entry.jadualId = sId;
-        var resolvedPerkara = entry.perkara_rph !== undefined
+        const resolvedPerkara = entry.perkara_rph !== undefined
           ? entry.perkara_rph
           : (existingPerkaraBySlotId[String(sId)] || '');
-        var resolvedSetId = hasGroupSet
+        const resolvedSetId = hasGroupSet
           ? groupSetId
           : normalizeIdSetWaktu_(entry.id_set_waktu !== undefined ? entry.id_set_waktu : entry.idSetWaktu);
         entry.id_set_waktu = resolvedSetId;
         flatSlots.push({
           id: sId,
-          scheduleName: scheduleName,
-          startDate: startDate,
-          endDate: endDate,
+          scheduleName,
+          startDate,
+          endDate,
           day: dayName,
           subject: entry.subject,
           class: kelasStr,
@@ -304,20 +372,78 @@ function apiSimpanJadualFast(payloadJson, sesi) {
       });
     });
 
-    var scheduleData = {
-      scheduleName: scheduleName,
-      startDate: startDate,
-      endDate: endDate,
+    // 2. Sediakan giliran simpanan latar belakang (JADUAL_PENDING_QUEUE_<sesi>) sebelum ubah cache
+    const cache = CacheService.getUserCache();
+    const queueKey = getJadualPendingQueueKey_(targetSesi);
+    let queue = readJadualPendingQueueSafe_(cache, queueKey).filter(
+      (q) => !(q?.scheduleName === scheduleName && q?.action === 'save')
+    );
+    queue.push({
+      action: 'save',
+      sesi: targetSesi,
+      scheduleName,
+      startDate,
+      endDate,
+      dayGroups,
+      timestamp: now,
+    });
+
+    const serializedQueue = serializeJadualQueueSafe_(queue);
+    if (!serializedQueue) {
+      // Payload melebihi had 95KB CacheService — simpan terus secara segerak agar tiada kehilangan data
+      const syncRes = simpanJadual(
+        JSON.stringify({ scheduleName, startDate, endDate, dayGroups }),
+        targetSesi
+      );
+      if (syncRes?.success) {
+        userJadualCacheWarmFromSheet_(email, targetSesi);
+        return {
+          success: true,
+          cached: false,
+          sesi: targetSesi,
+          message: syncRes.message || 'Jadual berjaya disimpan terus ke Google Sheet.',
+          scheduleName,
+          slotsCount: flatSlots.length,
+        };
+      }
+      return syncRes || { success: false, message: 'Gagal menyimpan jadual ke Google Sheet.' };
+    }
+
+    try {
+      cache.put(queueKey, serializedQueue, 21600);
+    } catch (queuePutErr) {
+      Logger.log(`WARNING: queue put failed, fallback to sync simpanJadual: ${queuePutErr}`);
+      const syncRes = simpanJadual(
+        JSON.stringify({ scheduleName, startDate, endDate, dayGroups }),
+        targetSesi
+      );
+      if (syncRes?.success) {
+        userJadualCacheWarmFromSheet_(email, targetSesi);
+        return {
+          success: true,
+          cached: false,
+          sesi: targetSesi,
+          message: syncRes.message || 'Jadual berjaya disimpan terus ke Google Sheet.',
+          scheduleName,
+          slotsCount: flatSlots.length,
+        };
+      }
+      return syncRes || { success: false, message: 'Gagal menyimpan jadual ke Google Sheet.' };
+    }
+
+    // 3. Simpan ke UserCache serta-merta selepas giliran berjaya direkod
+    const scheduleData = {
+      scheduleName,
+      startDate,
+      endDate,
       updatedAt: now,
-      dayGroups: dayGroups,
+      dayGroups,
       slots: flatSlots,
     };
-
-    // 2. Simpan ke UserCache serta-merta
     userJadualCacheSetSchedule_(email, scheduleName, scheduleData, targetSesi);
 
-    // 3. Kemaskini Manifest Jadual
-    var manifest = userJadualCacheGetManifest_(email, targetSesi) || {
+    // 4. Kemaskini Manifest Jadual
+    const manifest = userJadualCacheGetManifest_(email, targetSesi) || {
       sesi: targetSesi,
       lastSyncTimestamp: now,
       sheetLastModified: 0,
@@ -326,25 +452,28 @@ function apiSimpanJadualFast(payloadJson, sesi) {
     };
     manifest.sesi = targetSesi;
 
-    if (manifest.scheduleNames.indexOf(scheduleName) === -1) {
+    if (!Array.isArray(manifest.scheduleNames)) manifest.scheduleNames = [];
+    if (!manifest.schedules || typeof manifest.schedules !== 'object') manifest.schedules = {};
+
+    if (!manifest.scheduleNames.includes(scheduleName)) {
       manifest.scheduleNames.push(scheduleName);
     }
     manifest.schedules[scheduleName] = {
-      startDate: startDate,
-      endDate: endDate,
+      startDate,
+      endDate,
       slotCount: flatSlots.length,
       updatedAt: now,
     };
 
     // Auto-adjust end date bagi jadual terdahulu dalam cache jika perlu
-    manifest.scheduleNames.forEach(function (otherName) {
+    manifest.scheduleNames.forEach((otherName) => {
       if (otherName === scheduleName) return;
-      var otherSch = manifest.schedules[otherName];
-      if (otherSch && otherSch.startDate && compareDates(otherSch.startDate, startDate) < 0) {
+      const otherSch = manifest.schedules[otherName];
+      if (otherSch?.startDate && compareDates(otherSch.startDate, startDate) < 0) {
         if (!otherSch.endDate || compareDates(otherSch.endDate, startDate) >= 0) {
           otherSch.endDate = addDaysToDate(startDate, -1);
           otherSch.updatedAt = now;
-          var otherData = userJadualCacheGetSchedule_(email, otherName, targetSesi);
+          const otherData = userJadualCacheGetSchedule_(email, otherName, targetSesi);
           if (otherData) {
             otherData.endDate = otherSch.endDate;
             otherData.updatedAt = now;
@@ -357,37 +486,19 @@ function apiSimpanJadualFast(payloadJson, sesi) {
     manifest.lastSyncTimestamp = now;
     userJadualCacheSetManifest_(email, manifest, targetSesi);
 
-    // 4. Masukkan ke dalam giliran simpanan latar belakang (JADUAL_PENDING_QUEUE_<sesi>)
-    var cache = CacheService.getUserCache();
-    var queueKey = getJadualPendingQueueKey_(targetSesi);
-    var queueJson = cache.get(queueKey);
-    var queue = queueJson ? JSON.parse(queueJson) : [];
-    queue = queue.filter(function (q) {
-      return !(q.scheduleName === scheduleName && q.action === 'save');
-    });
-    queue.push({
-      action: 'save',
-      sesi: targetSesi,
-      scheduleName: scheduleName,
-      startDate: startDate,
-      endDate: endDate,
-      dayGroups: dayGroups,
-      flatSlots: flatSlots,
-      timestamp: now,
-    });
-    cache.put(queueKey, JSON.stringify(queue), 21600);
-
     return {
       success: true,
       cached: true,
       sesi: targetSesi,
       message: 'Jadual berjaya disimpan (Cache)',
-      scheduleName: scheduleName,
+      scheduleName,
       slotsCount: flatSlots.length,
     };
   } catch (e) {
-    Logger.log('ERROR: apiSimpanJadualFast: ' + e.toString());
-    return { success: false, message: 'Ralat Simpan Jadual (Cache): ' + e.message };
+    Logger.log(`ERROR: apiSimpanJadualFast: ${e}`);
+    return { success: false, message: `Ralat Simpan Jadual (Cache): ${e.message}` };
+  } finally {
+    releaseJadualUserLock_(ownLock);
   }
 }
 
@@ -395,57 +506,88 @@ function apiSimpanJadualFast(payloadJson, sesi) {
  * API FLUSH LATAR BELAKANG: Jadual ke Google Sheet Peribadi Guru
  */
 function apiFlushPendingJadualToSheet(sesi) {
-  var lock = LockService.getUserLock();
-  var locked = false;
+  let ownLock = null;
   try {
-    var targetSesi = getActiveSesiForUser_(sesi);
+    const targetSesi = getActiveSesiForUser_(sesi);
     assertSessionWritable_(targetSesi);
 
-    if (!lock.tryLock(20000)) {
+    ownLock = acquireJadualUserLock_(20000);
+    if (ownLock === false) {
       return { success: false, message: 'Sistem sedang sibuk menyegerakkan jadual. Akan cuba lagi sebentar lagi.' };
     }
-    locked = true;
 
-    var cache = CacheService.getUserCache();
-    var queueKey = getJadualPendingQueueKey_(targetSesi);
-    var queueJson = cache.get(queueKey);
-    if (!queueJson) return { success: true, flushed: 0, sesi: targetSesi, message: 'Tiada jadual tertunggak.' };
-
-    var queue = JSON.parse(queueJson);
-    if (!Array.isArray(queue) || queue.length === 0) {
+    const cache = CacheService.getUserCache();
+    const queueKey = getJadualPendingQueueKey_(targetSesi);
+    const queue = readJadualPendingQueueSafe_(cache, queueKey);
+    if (queue.length === 0) {
       return { success: true, flushed: 0, sesi: targetSesi, message: 'Tiada jadual tertunggak.' };
     }
 
-    var email = Session.getActiveUser().getEmail();
-    var sheet = getTeacherSheetJadual(email, targetSesi);
+    const email = Session.getActiveUser().getEmail();
+    const sheet = getTeacherSheetJadual(email, targetSesi);
     if (!sheet) {
-      return { success: false, message: 'Gagal mengakses sheet JadualGuru peribadi bagi sesi ' + targetSesi + '.' };
+      return { success: false, message: `Gagal mengakses sheet JadualGuru peribadi bagi sesi ${targetSesi}.` };
     }
 
-    var flushedCount = 0;
-    while (queue.length > 0) {
-      var item = queue.shift();
-      if (item.action === 'save') {
-        var savePayloadStr = JSON.stringify({
-          scheduleName: item.scheduleName,
-          startDate: item.startDate,
-          endDate: item.endDate,
-          dayGroups: item.dayGroups,
-        });
-        simpanJadual(savePayloadStr, targetSesi);
+    let flushedCount = 0;
+    const remainingQueue = [];
+    let firstErrorMsg = '';
+
+    for (let i = 0; i < queue.length; i++) {
+      const item = queue[i];
+      if (!item || typeof item !== 'object') continue;
+      let opRes = null;
+      try {
+        if (item.action === 'save') {
+          const savePayloadStr = JSON.stringify({
+            scheduleName: item.scheduleName,
+            startDate: item.startDate,
+            endDate: item.endDate,
+            dayGroups: item.dayGroups,
+          });
+          opRes = simpanJadual(savePayloadStr, targetSesi);
+        } else if (item.action === 'delete') {
+          opRes = apiDeleteSchedule(
+            {
+              scheduleName: item.scheduleName,
+              deleteAssociatedRph: item.deleteAssociatedRph,
+            },
+            targetSesi
+          );
+        } else {
+          continue;
+        }
+      } catch (itemErr) {
+        opRes = { success: false, message: itemErr?.message || String(itemErr) };
+      }
+
+      if (opRes?.success) {
         flushedCount++;
-      } else if (item.action === 'delete') {
-        var delPayload = {
-          scheduleName: item.scheduleName,
-          deleteAssociatedRph: item.deleteAssociatedRph,
-        };
-        apiDeleteSchedule(delPayload, targetSesi);
-        flushedCount++;
+      } else {
+        firstErrorMsg = opRes?.message || 'Operasi penyegerakan jadual gagal.';
+        remainingQueue.push(item, ...queue.slice(i + 1));
+        break;
       }
     }
 
-    cache.remove(queueKey);
     SpreadsheetApp.flush();
+
+    if (remainingQueue.length > 0) {
+      const serializedRemaining = serializeJadualQueueSafe_(remainingQueue);
+      if (serializedRemaining) {
+        cache.put(queueKey, serializedRemaining, 21600);
+      }
+      Logger.log(`WARNING: apiFlushPendingJadualToSheet partial flush (${flushedCount} selesai, ${remainingQueue.length} tertunggak): ${firstErrorMsg}`);
+      return {
+        success: false,
+        flushed: flushedCount,
+        remaining: remainingQueue.length,
+        sesi: targetSesi,
+        message: `Sebahagian jadual gagal disegerakkan ke Google Sheet: ${firstErrorMsg}`,
+      };
+    }
+
+    cache.remove(queueKey);
 
     // Pastikan cache segar
     userJadualCacheWarmFromSheet_(email, targetSesi);
@@ -457,10 +599,10 @@ function apiFlushPendingJadualToSheet(sesi) {
       message: 'Semua perubahan jadual berjaya disegerakkan ke Google Sheet.',
     };
   } catch (e) {
-    Logger.log('ERROR in apiFlushPendingJadualToSheet: ' + e.toString());
-    return { success: false, message: 'Ralat semasa menyegerakkan jadual ke Sheet: ' + e.message };
+    Logger.log(`ERROR in apiFlushPendingJadualToSheet: ${e}`);
+    return { success: false, message: `Ralat semasa menyegerakkan jadual ke Sheet: ${e.message}` };
   } finally {
-    if (locked) lock.releaseLock();
+    releaseJadualUserLock_(ownLock);
   }
 }
 
@@ -468,98 +610,121 @@ function apiFlushPendingJadualToSheet(sesi) {
  * API PADAM PANTAS JADUAL (UserCache First ~150ms)
  */
 function apiDeleteScheduleFast(payloadJson, sesi) {
+  let ownLock = null;
   try {
-    var payload = typeof payloadJson === 'string' ? JSON.parse(payloadJson) : payloadJson;
-    var targetSesi = getActiveSesiForUser_(sesi || (payload && payload.sesi));
+    const payload = typeof payloadJson === 'string' ? JSON.parse(payloadJson) : (payloadJson || {});
+    const targetSesi = getActiveSesiForUser_(sesi || payload.sesi);
     assertSessionWritable_(targetSesi);
 
-    var scheduleName = String((payload && payload.scheduleName) || '').trim();
-    var deleteAssociatedRph = Boolean(payload && payload.deleteAssociatedRph);
+    const scheduleName = String(payload.scheduleName || '').trim();
+    const deleteAssociatedRph = Boolean(payload.deleteAssociatedRph);
     if (!scheduleName) return { success: false, message: 'Nama jadual diperlukan.' };
 
-    var email = Session.getActiveUser().getEmail();
+    const email = Session.getActiveUser().getEmail();
 
-    // 1. Buang dari UserCache
+    ownLock = acquireJadualUserLock_(5000);
+    if (ownLock === false) {
+      return { success: false, message: 'Sistem sedang memproses perubahan jadual lain. Sila cuba sebentar lagi.' };
+    }
+
+    // 1. Masukkan ke giliran pending delete dahulu
+    const cache = CacheService.getUserCache();
+    const queueKey = getJadualPendingQueueKey_(targetSesi);
+    const queue = readJadualPendingQueueSafe_(cache, queueKey).filter(
+      (q) => q?.scheduleName !== scheduleName
+    );
+    queue.push({
+      action: 'delete',
+      sesi: targetSesi,
+      scheduleName,
+      deleteAssociatedRph,
+      timestamp: Date.now(),
+    });
+
+    const serializedQueue = serializeJadualQueueSafe_(queue);
+    if (!serializedQueue) {
+      return apiDeleteSchedule({ scheduleName, deleteAssociatedRph }, targetSesi);
+    }
+
+    try {
+      cache.put(queueKey, serializedQueue, 21600);
+    } catch (queuePutErr) {
+      Logger.log(`WARNING: delete queue put failed, fallback to sync apiDeleteSchedule: ${queuePutErr}`);
+      return apiDeleteSchedule({ scheduleName, deleteAssociatedRph }, targetSesi);
+    }
+
+    // 2. Buang dari UserCache
     userJadualCacheRemoveSchedule_(email, scheduleName, targetSesi);
 
-    // 2. Kemaskini Manifest
-    var manifest = userJadualCacheGetManifest_(email, targetSesi);
+    // 3. Kemaskini Manifest
+    const manifest = userJadualCacheGetManifest_(email, targetSesi);
     if (manifest) {
-      manifest.scheduleNames = (manifest.scheduleNames || []).filter(function (n) { return n !== scheduleName; });
-      if (manifest.schedules && manifest.schedules[scheduleName]) {
+      manifest.scheduleNames = (manifest.scheduleNames || []).filter((n) => n !== scheduleName);
+      if (manifest.schedules?.[scheduleName]) {
         delete manifest.schedules[scheduleName];
       }
       manifest.lastSyncTimestamp = Date.now();
       userJadualCacheSetManifest_(email, manifest, targetSesi);
     }
 
-    // 3. Masukkan ke giliran pending delete
-    var cache = CacheService.getUserCache();
-    var queueKey = getJadualPendingQueueKey_(targetSesi);
-    var queueJson = cache.get(queueKey);
-    var queue = queueJson ? JSON.parse(queueJson) : [];
-    queue = queue.filter(function (q) {
-      return !(q.scheduleName === scheduleName);
-    });
-    queue.push({
-      action: 'delete',
-      sesi: targetSesi,
-      scheduleName: scheduleName,
-      deleteAssociatedRph: deleteAssociatedRph,
-      timestamp: Date.now(),
-    });
-    cache.put(queueKey, JSON.stringify(queue), 21600);
-
     return {
       success: true,
       cached: true,
       sesi: targetSesi,
-      message: 'Jadual "' + scheduleName + '" berjaya dipadam dari cache.',
+      message: `Jadual "${scheduleName}" berjaya dipadam dari cache.`,
     };
   } catch (e) {
-    Logger.log('ERROR: apiDeleteScheduleFast: ' + e.toString());
-    return { success: false, message: 'Ralat: ' + e.message };
+    Logger.log(`ERROR: apiDeleteScheduleFast: ${e}`);
+    return { success: false, message: `Ralat: ${e.message}` };
+  } finally {
+    releaseJadualUserLock_(ownLock);
   }
 }
 
 // Digunakan oleh RPH_Jadual.html (DIKEMASKINI: Ke Private Sheet sesi)
 function simpanJadual(jsonString, sesi) {
+  let ownLock = null;
   try {
-    var payload = JSON.parse(jsonString);
-    var targetSesi = getActiveSesiForUser_(sesi || payload.sesi);
+    const payload = typeof jsonString === 'string' ? JSON.parse(jsonString) : (jsonString || {});
+    const targetSesi = getActiveSesiForUser_(sesi || payload.sesi);
     assertSessionWritable_(targetSesi);
 
-    var email = Session.getActiveUser().getEmail();
-    var emailLower = String(email || '').trim().toLowerCase();
+    ownLock = acquireJadualUserLock_(15000);
+    if (ownLock === false) {
+      return { success: false, message: 'Sistem sedang sibuk menyimpan jadual. Sila cuba sebentar lagi.' };
+    }
+
+    const email = Session.getActiveUser().getEmail();
+    const emailLower = String(email || '').trim().toLowerCase();
 
     // Safe wrapper for private sheet access
-    var sheet;
+    let sheet;
     try {
       sheet = getTeacherSheetJadual(email, targetSesi);
     } catch (sheetError) {
-      Logger.log('Failed to access teacher schedule sheet for ' + email + ' (' + targetSesi + '): ' + sheetError.toString());
+      Logger.log(`Failed to access teacher schedule sheet for ${email} (${targetSesi}): ${sheetError}`);
       return {
         success: false,
-        message: 'Gagal mengakses sheet jadual peribadi bagi sesi ' + targetSesi + '. Sila hubungi pentadbir untuk setup sheet.',
+        message: `Gagal mengakses sheet jadual peribadi bagi sesi ${targetSesi}. Sila hubungi pentadbir untuk setup sheet.`,
       };
     }
 
     if (!sheet) {
       return {
         success: false,
-        message: 'Sheet jadual peribadi tidak dijumpai bagi sesi ' + targetSesi + '. Sila hubungi pentadbir.',
+        message: `Sheet jadual peribadi tidak dijumpai bagi sesi ${targetSesi}. Sila hubungi pentadbir.`,
       };
     }
 
-    var scheduleName = payload.scheduleName;
+    const scheduleName = String(payload.scheduleName || '').trim();
     if (!scheduleName) throw new Error('Nama Jadual diperlukan.');
 
-    var startDate = payload.startDate || '';
+    const startDate = String(payload.startDate || '').trim();
     if (!startDate) {
       throw new Error('Tarikh Bermula wajib ditetapkan.');
     }
 
-    var endDate = payload.endDate || '';
+    let endDate = String(payload.endDate || '').trim();
     if (!endDate) {
       endDate = (getSessionInfo(targetSesi, false) || {}).tarikh_akhir_persekolahan || getSchoolInfo(true, targetSesi).last_day || '';
     }
@@ -569,78 +734,83 @@ function simpanJadual(jsonString, sesi) {
     }
 
     ensureJadualSheetHeaders_(sheet);
-    var range = sheet.getDataRange();
-    var values = range.getValues();
-    var header = JADUAL_SHEET_HEADERS.slice();
-    var existingData = values.slice(1);
+    const values = sheet.getDataRange().getValues();
+    const header = JADUAL_SHEET_HEADERS.slice();
+    const existingData = values.slice(1);
 
     // Build map of existing IDs to row data for this teacher
-    var existingIdMap = {}; // { id: { rowNum: n, data: [...] } }
-    var existingScheduleNames = {}; // { scheduleName: [ids...] }
+    const existingIdMap = {}; // { id: { rowNum: n, data: [...] } }
+    const existingScheduleNames = {}; // { scheduleName: [ids...] }
 
-    for (var i = 0; i < existingData.length; i++) {
-      var row = existingData[i];
-      if (String(row[1] || '').trim().toLowerCase() === emailLower) {
-        var rowId = row[0];
-        var rowScheduleName = row[2];
+    for (let i = 0; i < existingData.length; i++) {
+      const row = existingData[i];
+      if (String(row[1] ?? '').trim().toLowerCase() === emailLower) {
+        const rowId = String(row[0] ?? '').trim();
+        const rowScheduleName = String(row[2] ?? '').trim();
 
-        existingIdMap[rowId] = {
-          rowNum: i + 2, // +2 because: +1 for header, +1 for 0-based to 1-based
-          data: row,
-        };
-
-        if (!existingScheduleNames[rowScheduleName]) {
-          existingScheduleNames[rowScheduleName] = [];
+        if (rowId) {
+          existingIdMap[rowId] = {
+            rowNum: i + 2, // +2 because: +1 for header, +1 for 0-based to 1-based
+            data: row,
+          };
+          if (!existingScheduleNames[rowScheduleName]) {
+            existingScheduleNames[rowScheduleName] = [];
+          }
+          existingScheduleNames[rowScheduleName].push(rowId);
         }
-        existingScheduleNames[rowScheduleName].push(rowId);
       }
     }
 
     // Collect IDs from payload
-    var payloadIds = [];
-    var dayGroups = payload.dayGroups || [];
+    const payloadIds = new Set();
+    const dayGroups = Array.isArray(payload.dayGroups) ? payload.dayGroups : [];
 
-    dayGroups.forEach(function (group) {
-      group.entries.forEach(function (entry) {
-        if (entry.jadualId) {
-          payloadIds.push(entry.jadualId);
-        }
+    dayGroups.forEach((group) => {
+      if (!Array.isArray(group?.entries)) return;
+      group.entries.forEach((entry) => {
+        const eId = String(entry?.jadualId || '').trim();
+        if (eId) payloadIds.add(eId);
       });
     });
 
     // Determine IDs to delete (existing IDs for this schedule that are NOT in payload)
-    var currentScheduleIds = existingScheduleNames[scheduleName] || [];
-    var idsToDelete = currentScheduleIds.filter(function (id) {
-      return payloadIds.indexOf(id) === -1;
-    });
+    const currentScheduleIds = existingScheduleNames[scheduleName] || [];
+    const idsToDelete = currentScheduleIds.filter((id) => !payloadIds.has(id));
 
     // Prepare updates and inserts
-    var rowsToUpdate = []; // { rowNum: n, data: [...] }
-    var rowsToInsert = []; // [...]
+    const rowsToUpdate = []; // { rowNum: n, data: [...] }
+    const rowsToInsert = []; // [...]
 
-    dayGroups.forEach(function (group) {
-      var dayName = group.dayName;
-      if (!dayName) return;
-      var hasGroupSet = group.idSetWaktu !== undefined || group.id_set_waktu !== undefined;
-      var groupSetId = normalizeIdSetWaktu_(group.idSetWaktu !== undefined ? group.idSetWaktu : group.id_set_waktu);
+    dayGroups.forEach((group) => {
+      const dayName = group?.dayName;
+      if (!dayName || !Array.isArray(group.entries)) return;
+      const hasGroupSet = group.idSetWaktu !== undefined || group.id_set_waktu !== undefined;
+      const groupSetId = normalizeIdSetWaktu_(
+        group.idSetWaktu !== undefined ? group.idSetWaktu : group.id_set_waktu
+      );
 
-      group.entries.forEach(function (entry) {
-        if (!entry.subject || !entry.class || !entry.timeSlot || entry.timeSlot.length === 0) {
+      group.entries.forEach((entry) => {
+        if (!entry?.subject || !entry.class || !entry.timeSlot || entry.timeSlot.length === 0) {
           return;
         }
 
-        var kelasStr = Array.isArray(entry.class) ? entry.class.join(',') : entry.class;
-        var masaStr = Array.isArray(entry.timeSlot) ? entry.timeSlot.join(',') : entry.timeSlot;
+        const kelasStr = Array.isArray(entry.class) ? entry.class.join(',') : entry.class;
+        const masaStr = Array.isArray(entry.timeSlot) ? entry.timeSlot.join(',') : entry.timeSlot;
+        const entryId = String(entry.jadualId || '').trim();
 
-        if (entry.jadualId && existingIdMap[entry.jadualId]) {
+        if (entryId && existingIdMap[entryId]) {
           // UPDATE existing row (kekalkan perkara_rph Lajur J sedia ada!)
-          var existingRowData = existingIdMap[entry.jadualId].data;
-          var preservedPerkara = entry.perkara_rph !== undefined ? entry.perkara_rph : (existingRowData[9] || '');
-          var updatedSetId = hasGroupSet
+          const existingRowData = existingIdMap[entryId].data;
+          const preservedPerkara = entry.perkara_rph !== undefined ? entry.perkara_rph : (existingRowData[9] || '');
+          const updatedSetId = hasGroupSet
             ? groupSetId
-            : normalizeIdSetWaktu_(entry.id_set_waktu !== undefined ? entry.id_set_waktu : (entry.idSetWaktu !== undefined ? entry.idSetWaktu : existingRowData[10]));
-          var rowData = [
-            entry.jadualId, // Keep same ID
+            : normalizeIdSetWaktu_(
+                entry.id_set_waktu !== undefined
+                  ? entry.id_set_waktu
+                  : (entry.idSetWaktu !== undefined ? entry.idSetWaktu : existingRowData[10])
+              );
+          const rowData = [
+            entryId, // Keep same ID
             email,
             scheduleName,
             startDate,
@@ -654,16 +824,28 @@ function simpanJadual(jsonString, sesi) {
           ];
 
           rowsToUpdate.push({
-            rowNum: existingIdMap[entry.jadualId].rowNum,
+            rowNum: existingIdMap[entryId].rowNum,
             data: rowData,
           });
         } else {
           // INSERT new row
-          var newId = entry.jadualId || Utilities.getUuid();
-          var insertedSetId = hasGroupSet
+          const newId = entryId || Utilities.getUuid();
+          const insertedSetId = hasGroupSet
             ? groupSetId
             : normalizeIdSetWaktu_(entry.id_set_waktu !== undefined ? entry.id_set_waktu : entry.idSetWaktu);
-          var rowData = [newId, email, scheduleName, startDate, endDate, dayName, entry.subject, kelasStr, masaStr, entry.perkara_rph || '', insertedSetId];
+          const rowData = [
+            newId,
+            email,
+            scheduleName,
+            startDate,
+            endDate,
+            dayName,
+            entry.subject,
+            kelasStr,
+            masaStr,
+            entry.perkara_rph || '',
+            insertedSetId,
+          ];
 
           rowsToInsert.push(rowData);
         }
@@ -671,44 +853,47 @@ function simpanJadual(jsonString, sesi) {
     });
 
     // Execute updates
-    rowsToUpdate.forEach(function (update) {
+    rowsToUpdate.forEach((update) => {
       sheet.getRange(update.rowNum, 1, 1, update.data.length).setValues([update.data]);
     });
 
     // Execute deletes (from bottom to top to avoid index shifting)
-    var rowNumsToDelete = idsToDelete
-      .map(function (id) {
-        return existingIdMap[id] ? existingIdMap[id].rowNum : null;
-      })
-      .filter(function (n) {
-        return n !== null;
-      })
-      .sort(function (a, b) {
-        return b - a;
-      });
+    const rowNumsToDelete = idsToDelete
+      .map((id) => (existingIdMap[id] ? existingIdMap[id].rowNum : null))
+      .filter((n) => n !== null)
+      .sort((a, b) => b - a);
 
-    rowNumsToDelete.forEach(function (rowNum) {
+    rowNumsToDelete.forEach((rowNum) => {
       sheet.deleteRow(rowNum);
     });
 
     // Execute inserts
     if (rowsToInsert.length > 0) {
-      var lastRow = sheet.getLastRow();
-      sheet.getRange(lastRow + 1, 1, rowsToInsert.length, header.length).setValues(rowsToInsert);
+      const startInsertRow = sheet.getLastRow() + 1;
+      const neededRows = startInsertRow + rowsToInsert.length - 1;
+      if (sheet.getMaxRows() < neededRows) {
+        sheet.insertRowsAfter(sheet.getMaxRows(), neededRows - sheet.getMaxRows());
+      }
+      sheet.getRange(startInsertRow, 1, rowsToInsert.length, header.length).setValues(rowsToInsert);
     }
 
-    // Auto-adjust end dates of previous schedules
-    var allCurrentData = sheet.getDataRange().getValues().slice(1);
-    var schedulesToUpdate = {};
+    // Auto-adjust end dates of previous schedules (baca sekali sahaja)
+    const allCurrentData = sheet.getDataRange().getValues().slice(1);
+    const schedulesToUpdate = {};
+    const oldStartDateBySchedule = {};
 
-    allCurrentData.forEach(function (row) {
-      if (String(row[1] || '').trim().toLowerCase() !== emailLower) return;
+    allCurrentData.forEach((row) => {
+      if (String(row[1] ?? '').trim().toLowerCase() !== emailLower) return;
 
-      var rowScheduleName = row[2];
-      var rowStartDate = row[3] instanceof Date ? formatDateYMD(row[3]) : row[3];
-      var rowEndDate = row[4] instanceof Date ? formatDateYMD(row[4]) : row[4];
+      const rowScheduleName = String(row[2] ?? '').trim();
+      const rowStartDate = formatJadualRowDate_(row[3]);
+      const rowEndDate = formatJadualRowDate_(row[4]);
 
-      if (rowScheduleName === scheduleName) return;
+      if (!rowScheduleName || rowScheduleName === scheduleName) return;
+
+      if (rowStartDate && (!oldStartDateBySchedule[rowScheduleName] || compareDates(rowStartDate, oldStartDateBySchedule[rowScheduleName]) < 0)) {
+        oldStartDateBySchedule[rowScheduleName] = rowStartDate;
+      }
 
       if (rowStartDate && compareDates(rowStartDate, startDate) < 0) {
         if (!rowEndDate || compareDates(rowEndDate, startDate) >= 0) {
@@ -718,48 +903,40 @@ function simpanJadual(jsonString, sesi) {
     });
 
     // Apply end date adjustments
-    if (Object.keys(schedulesToUpdate).length > 0) {
-      var finalData = sheet.getDataRange().getValues();
-      for (var j = 1; j < finalData.length; j++) {
-        var row = finalData[j];
-        if (String(row[1] || '').trim().toLowerCase() === emailLower && schedulesToUpdate[row[2]]) {
-          sheet.getRange(j + 1, 5).setValue(schedulesToUpdate[row[2]]);
+    const updatedOldNames = Object.keys(schedulesToUpdate);
+    if (updatedOldNames.length > 0) {
+      for (let j = 0; j < allCurrentData.length; j++) {
+        const row = allCurrentData[j];
+        const rowSchName = String(row[2] ?? '').trim();
+        if (String(row[1] ?? '').trim().toLowerCase() === emailLower && schedulesToUpdate[rowSchName]) {
+          sheet.getRange(j + 2, 5).setValue(schedulesToUpdate[rowSchName]);
         }
       }
     }
 
     // QUEUE current schedule untuk segerak ke Sheet Sesi (via Time Trigger)
-    queueJadualSync(email, scheduleName, startDate, endDate, dayGroups, targetSesi);
+    const mainQueueRes = queueJadualSync(email, scheduleName, startDate, endDate, dayGroups, targetSesi);
+    if (!mainQueueRes?.success) {
+      Logger.log(`WARNING: queueJadualSync failed for ${scheduleName}: ${mainQueueRes?.message || 'Unknown'}`);
+    }
 
     // QUEUE jadual-jadual lama yang telah di-adjust end date-nya ke Sheet Sesi juga
-    if (Object.keys(schedulesToUpdate).length > 0) {
-      for (var oldScheduleName in schedulesToUpdate) {
-        var newEndDate = schedulesToUpdate[oldScheduleName];
-        // Baca entries untuk jadual lama dari private sheet
-        var oldScheduleEntries = sheet
-          .getDataRange()
-          .getValues()
-          .slice(1)
-          .filter(function (row) {
-            return String(row[1] || '').trim().toLowerCase() === emailLower && row[2] === oldScheduleName;
-          });
-
-        if (oldScheduleEntries.length > 0) {
-          // Dapatkan jadual mula dan tamat untuk sync
-          var oldStartDate =
-            oldScheduleEntries[0][3] instanceof Date ?
-              formatDateYMD(oldScheduleEntries[0][3])
-              : oldScheduleEntries[0][3];
-
-          // Queue jadual lama dengan end date yang telah di-adjust
-          queueJadualSync(email, oldScheduleName, oldStartDate, newEndDate, [], targetSesi);
+    updatedOldNames.forEach((oldScheduleName) => {
+      const newEndDate = schedulesToUpdate[oldScheduleName];
+      const oldStartDate = oldStartDateBySchedule[oldScheduleName] || '';
+      if (oldStartDate) {
+        const oldQueueRes = queueJadualSync(email, oldScheduleName, oldStartDate, newEndDate, [], targetSesi);
+        if (!oldQueueRes?.success) {
+          Logger.log(`WARNING: queueJadualSync failed for adjusted ${oldScheduleName}: ${oldQueueRes?.message || 'Unknown'}`);
         }
       }
-    }
+    });
 
     return { success: true, sesi: targetSesi, message: 'Jadual berjaya disimpan dan akan disegerakkan ke sistem dalam beberapa minit.' };
   } catch (e) {
-    return { success: false, message: 'Ralat: ' + e.message };
+    return { success: false, message: `Ralat: ${e.message}` };
+  } finally {
+    releaseJadualUserLock_(ownLock);
   }
 }
 
@@ -770,25 +947,29 @@ function simpanJadual(jsonString, sesi) {
 
 // Digunakan oleh RPH_Jadual.html (DIKEMASKINI: UserCache First)
 function apiGetLatestJadual(sesi) {
-  var email = Session.getActiveUser().getEmail();
-  var emailLower = String(email || '').trim().toLowerCase();
-  var targetSesi = getActiveSesiForUser_(sesi);
+  const email = Session.getActiveUser().getEmail();
+  const emailLower = String(email || '').trim().toLowerCase();
+  const targetSesi = getActiveSesiForUser_(sesi);
 
   // 1. Semak UserCache dahulu (0ms Sheet I/O)
   try {
-    var cacheResult = userJadualCacheGetAllSchedules_(email, false, targetSesi);
-    if (cacheResult && cacheResult.found && cacheResult.manifest && Array.isArray(cacheResult.manifest.scheduleNames) && cacheResult.manifest.scheduleNames.length > 0) {
-      var manifest = cacheResult.manifest;
-      var today = new Date();
-      var selectedScheduleName = null;
-      var minDiff = Infinity;
+    const cacheResult = userJadualCacheGetAllSchedules_(email, false, targetSesi);
+    if (
+      cacheResult?.found &&
+      Array.isArray(cacheResult.manifest?.scheduleNames) &&
+      cacheResult.manifest.scheduleNames.length > 0
+    ) {
+      const { manifest } = cacheResult;
+      const today = new Date();
+      let selectedScheduleName = null;
+      let minDiff = Infinity;
 
-      manifest.scheduleNames.forEach(function (name) {
-        var schInfo = manifest.schedules[name];
-        if (schInfo && schInfo.startDate) {
-          var sDate = new Date(schInfo.startDate);
+      manifest.scheduleNames.forEach((name) => {
+        const schInfo = manifest.schedules?.[name];
+        if (schInfo?.startDate) {
+          const sDate = new Date(schInfo.startDate);
           if (!isNaN(sDate.getTime())) {
-            var diff = Math.abs(today - sDate);
+            const diff = Math.abs(today - sDate);
             if (diff < minDiff) {
               minDiff = diff;
               selectedScheduleName = name;
@@ -806,11 +987,11 @@ function apiGetLatestJadual(sesi) {
       }
     }
   } catch (cErr) {
-    if (DEBUG_LOGS_ENABLED) { Logger.log('apiGetLatestJadual cache error: ' + cErr.toString()); }
+    if (DEBUG_LOGS_ENABLED) { Logger.log(`apiGetLatestJadual cache error: ${cErr}`); }
   }
 
   // 2. Fallback jika cache belum tersedia
-  var sheet;
+  let sheet;
   try {
     sheet = getTeacherSheetJadual(email, targetSesi);
   } catch (e) {
@@ -819,92 +1000,90 @@ function apiGetLatestJadual(sesi) {
 
   if (!sheet) return { found: false, sesi: targetSesi };
 
-  var data = sheet.getDataRange().getValues().slice(1);
-  var teacherData = data.filter(function (row) {
-    return String(row[1] || '').trim().toLowerCase() === emailLower;
-  });
+  const data = sheet.getDataRange().getValues().slice(1);
+  const teacherData = data.filter(
+    (row) => String(row[1] ?? '').trim().toLowerCase() === emailLower
+  );
 
   if (teacherData.length === 0) return { found: false, sesi: targetSesi };
 
-  var schedules = {};
-  teacherData.forEach(function (row) {
-    var name = row[2];
-    var start = row[3];
+  const schedules = {};
+  teacherData.forEach((row) => {
+    const name = String(row[2] ?? '').trim();
+    if (!name) return;
+    const start = row[3];
     if (!schedules[name]) {
-      schedules[name] = { name: name, start: new Date(start) };
+      schedules[name] = { name, start: new Date(start) };
     }
   });
 
-  var today = new Date();
-  var selectedScheduleName = null;
-  var minDiff = Infinity;
-  var scheduleNames = Object.keys(schedules);
-  if (scheduleNames.length > 0) selectedScheduleName = scheduleNames[0];
+  const today = new Date();
+  const scheduleNames = Object.keys(schedules);
+  let selectedScheduleName = scheduleNames.length > 0 ? scheduleNames[0] : null;
+  let minDiff = Infinity;
 
-  for (var name in schedules) {
-    var sDate = schedules[name].start;
-    if (sDate instanceof Date && !isNaN(sDate)) {
-      var diff = Math.abs(today - sDate);
+  scheduleNames.forEach((name) => {
+    const sDate = schedules[name].start;
+    if (sDate instanceof Date && !isNaN(sDate.getTime())) {
+      const diff = Math.abs(today - sDate);
       if (diff < minDiff) {
         minDiff = diff;
         selectedScheduleName = name;
       }
     }
-  }
+  });
 
-  if (selectedScheduleName) {
-    return apiGetJadualByName(selectedScheduleName, targetSesi);
-  } else {
-    return { found: false, sesi: targetSesi };
-  }
+  return selectedScheduleName
+    ? apiGetJadualByName(selectedScheduleName, targetSesi)
+    : { found: false, sesi: targetSesi };
 }
 
 // API: Dapatkan senarai semua jadual guru dengan ringkasan lengkap
 // (Nama jadual, tarikh mula, tarikh tamat, ringkasan subjek & kelas, bilangan waktu, senarai hari, statistik RPH wujud/siap)
 function apiGetSenaraiJadualSummary(sesi) {
   try {
-    var email = Session.getActiveUser().getEmail();
-    var emailLower = String(email || '').trim().toLowerCase();
-    var targetSesi = getActiveSesiForUser_(sesi);
-    var ss = null;
+    const email = Session.getActiveUser().getEmail();
+    const emailLower = String(email || '').trim().toLowerCase();
+    const targetSesi = getActiveSesiForUser_(sesi);
+    let ss = null;
     try {
       ss = getTeacherSpreadsheet(email, targetSesi);
     } catch (ssErr) {
-      if (DEBUG_LOGS_ENABLED) { Logger.log('Teacher spreadsheet not found for ' + email + ' (' + targetSesi + '): ' + ssErr.toString()); }
+      if (DEBUG_LOGS_ENABLED) { Logger.log(`Teacher spreadsheet not found for ${email} (${targetSesi}): ${ssErr}`); }
       return { success: true, sesi: targetSesi, schedules: [], allRphDates: [] };
     }
 
     if (!ss) {
-      if (DEBUG_LOGS_ENABLED) { Logger.log('Teacher spreadsheet is null for ' + email); }
+      if (DEBUG_LOGS_ENABLED) { Logger.log(`Teacher spreadsheet is null for ${email}`); }
       return { success: true, sesi: targetSesi, schedules: [], allRphDates: [] };
     }
 
-    var sheet = ss.getSheetByName('JadualGuru') || ss.getSheetByName('Jadual');
+    const sheet = ss.getSheetByName('JadualGuru') || ss.getSheetByName('Jadual');
     if (!sheet) {
-      if (DEBUG_LOGS_ENABLED) { Logger.log('Teacher JadualGuru sheet not found for ' + email); }
+      if (DEBUG_LOGS_ENABLED) { Logger.log(`Teacher JadualGuru sheet not found for ${email}`); }
       return { success: true, sesi: targetSesi, schedules: [], allRphDates: [] };
     }
 
-    var data = sheet.getDataRange().getValues().slice(1);
-    var schedulesMap = {};
-    var schedulesOrder = [];
+    const data = sheet.getDataRange().getValues().slice(1);
+    const schedulesMap = {};
+    const schedulesOrder = [];
 
-    data.forEach(function (row) {
-      if (String(row[1] || '').trim().toLowerCase() === emailLower) {
-        var scheduleName = String(row[2] || '').trim();
+    data.forEach((row) => {
+      if (String(row[1] ?? '').trim().toLowerCase() === emailLower) {
+        const scheduleName = String(row[2] ?? '').trim();
         if (!scheduleName) return;
 
-        var startDate = row[3] instanceof Date ? formatDateYMD(row[3]) : String(row[3] || '');
-        var endDate = row[4] instanceof Date ? formatDateYMD(row[4]) : String(row[4] || '');
-        var day = String(row[5] || '').trim();
-        var subject = String(row[6] || '').trim();
-        var kelas = String(row[7] || '').trim();
+        const startDate = formatJadualRowDate_(row[3]);
+        const endDate = formatJadualRowDate_(row[4]);
+        const day = String(row[5] ?? '').trim();
+        const subject = String(row[6] ?? '').trim();
+        const kelas = String(row[7] ?? '').trim();
 
         if (!schedulesMap[scheduleName]) {
           schedulesMap[scheduleName] = {
-            scheduleName: scheduleName,
-            startDate: startDate,
-            endDate: endDate,
+            scheduleName,
+            startDate,
+            endDate,
             subjectsMap: {},
             daysMap: {},
             totalEntries: 0,
@@ -912,7 +1091,7 @@ function apiGetSenaraiJadualSummary(sesi) {
           schedulesOrder.push(scheduleName);
         }
 
-        var sch = schedulesMap[scheduleName];
+        const sch = schedulesMap[scheduleName];
         if (startDate && (!sch.startDate || compareDates(startDate, sch.startDate) < 0)) {
           sch.startDate = startDate;
         }
@@ -926,15 +1105,15 @@ function apiGetSenaraiJadualSummary(sesi) {
             sch.subjectsMap[subject] = {};
           }
           if (kelas) {
-            var kList = kelas.split(',').map(function (k) { return k.trim(); }).filter(Boolean);
-            kList.forEach(function (k) { sch.subjectsMap[subject][k] = true; });
+            kelas.split(',').map((k) => k.trim()).filter(Boolean).forEach((k) => {
+              sch.subjectsMap[subject][k] = true;
+            });
           }
         }
-        var masa = String(row[8] || '').trim();
-        var slotCount = 0;
+        const masa = String(row[8] ?? '').trim();
+        let slotCount = 0;
         if (masa) {
-          var masaList = masa.split(',').map(function (m) { return m.trim(); }).filter(Boolean);
-          slotCount = masaList.length;
+          slotCount = masa.split(',').map((m) => m.trim()).filter(Boolean).length;
         } else if (subject) {
           slotCount = 1;
         }
@@ -942,26 +1121,16 @@ function apiGetSenaraiJadualSummary(sesi) {
       }
     });
 
-    var resultList = [];
-    for (var i = 0; i < schedulesOrder.length; i++) {
-      var sName = schedulesOrder[i];
-      var sObj = schedulesMap[sName];
+    const resultList = schedulesOrder.map((sName) => {
+      const sObj = schedulesMap[sName];
+      const subjectParts = Object.keys(sObj.subjectsMap).map((sub) => {
+        const classArr = Object.keys(sObj.subjectsMap[sub]);
+        return classArr.length > 0 ? `${sub} (${classArr.join(', ')})` : sub;
+      });
+      const formattedSubjects = subjectParts.length > 0 ? subjectParts.join(', ') : 'Tiada mata pelajaran';
+      const daysList = Object.keys(sObj.daysMap);
 
-      // Format subject and classes: "Matematik (2 Setia), Matematik Tambahan (5 Amanah)"
-      var subjectParts = [];
-      for (var sub in sObj.subjectsMap) {
-        var classArr = Object.keys(sObj.subjectsMap[sub]);
-        if (classArr.length > 0) {
-          subjectParts.push(sub + ' (' + classArr.join(', ') + ')');
-        } else {
-          subjectParts.push(sub);
-        }
-      }
-
-      var formattedSubjects = subjectParts.length > 0 ? subjectParts.join(', ') : 'Tiada mata pelajaran';
-      var daysList = Object.keys(sObj.daysMap);
-
-      resultList.push({
+      return {
         scheduleName: sObj.scheduleName,
         startDate: sObj.startDate,
         endDate: sObj.endDate,
@@ -969,43 +1138,39 @@ function apiGetSenaraiJadualSummary(sesi) {
         totalEntries: sObj.totalEntries,
         dayCount: daysList.length,
         days: daysList,
-      });
-    }
-
-    // Sort chronologically by startDate
-    resultList.sort(function (a, b) {
-      return compareDates(a.startDate, b.startDate);
+      };
     });
 
+    // Sort chronologically by startDate
+    resultList.sort((a, b) => compareDates(a.startDate, b.startDate));
+
     // Ambil data RPH peribadi guru (Sheet 'RPH') untuk mengira jumlah RPH dan hari persekolahan unik
-    var rphEntries = [];
-    var allRphDates = [];
+    const rphEntries = [];
+    const allRphDates = [];
     try {
-      var sheetRPH = ss.getSheetByName('RPH');
+      const sheetRPH = ss.getSheetByName('RPH');
       if (sheetRPH) {
-        var rphData = sheetRPH.getDataRange().getValues().slice(1);
-        var userEmailLower = email.toLowerCase();
-        for (var r = 0; r < rphData.length; r++) {
-          var rphRow = rphData[r];
+        const rphData = sheetRPH.getDataRange().getValues().slice(1);
+        for (const rphRow of rphData) {
           if (!rphRow || rphRow.length < 4) continue;
-          var rEmail = String(rphRow[2] || '').trim().toLowerCase();
-          if (rEmail && rEmail !== userEmailLower) continue;
+          const rEmail = String(rphRow[2] ?? '').trim().toLowerCase();
+          if (rEmail && rEmail !== emailLower) continue;
 
           // Semak jika entri RPH wujud/siap: ada id (col 0) atau ada isi kandungan RPH (col 8)
-          var rId = String(rphRow[0] || '').trim();
-          var rContent = String(rphRow[8] || '').trim();
+          const rId = String(rphRow[0] ?? '').trim();
+          const rContent = String(rphRow[8] ?? '').trim();
           if (!rId && !rContent) continue;
 
-          var rawDate = rphRow[3];
-          var dStr = '';
+          const rawDate = rphRow[3];
+          let dStr = '';
           if (rawDate instanceof Date) {
             dStr = formatDateYMD(rawDate);
           } else if (rawDate) {
-            var sVal = String(rawDate).trim();
+            const sVal = String(rawDate).trim();
             if (/^\d{4}-\d{2}-\d{2}/.test(sVal)) {
               dStr = sVal.substring(0, 10);
             } else {
-              var parsedDate = new Date(rawDate);
+              const parsedDate = new Date(rawDate);
               if (!isNaN(parsedDate.getTime())) {
                 dStr = formatDateYMD(parsedDate);
               }
@@ -1019,45 +1184,44 @@ function apiGetSenaraiJadualSummary(sesi) {
         }
       }
     } catch (rphErr) {
-      Logger.log('Gagal memproses statistik RPH dalam apiGetSenaraiJadualSummary: ' + rphErr.toString());
+      Logger.log(`Gagal memproses statistik RPH dalam apiGetSenaraiJadualSummary: ${rphErr}`);
     }
 
     // Kira statistik RPH bagi setiap jadual mengikut julat tarikh
-    for (var sIdx = 0; sIdx < resultList.length; sIdx++) {
-      var cur = resultList[sIdx];
-      var next = (sIdx + 1 < resultList.length) ? resultList[sIdx + 1] : null;
-
-      var matchCount = 0;
-      var uniqueDays = {};
+    for (let sIdx = 0; sIdx < resultList.length; sIdx++) {
+      const cur = resultList[sIdx];
+      const next = sIdx + 1 < resultList.length ? resultList[sIdx + 1] : null;
+      let matchCount = 0;
+      const uniqueDays = new Set();
 
       if (cur.startDate) {
-        for (var rIdx = 0; rIdx < rphEntries.length; rIdx++) {
-          var rDate = rphEntries[rIdx].date;
+        for (const rEntry of rphEntries) {
+          const rDate = rEntry.date;
           if (rDate < cur.startDate) continue;
 
           if (cur.endDate) {
             if (rDate > cur.endDate) continue;
-          } else if (next && next.startDate) {
+          } else if (next?.startDate) {
             if (rDate >= next.startDate) continue;
           }
 
           matchCount++;
-          uniqueDays[rDate] = true;
+          uniqueDays.add(rDate);
         }
       }
 
       cur.totalRph = matchCount;
-      cur.totalRphDays = Object.keys(uniqueDays).length;
+      cur.totalRphDays = uniqueDays.size;
     }
 
     return {
       success: true,
       sesi: targetSesi,
       schedules: resultList,
-      allRphDates: allRphDates,
+      allRphDates,
     };
   } catch (e) {
-    Logger.log('apiGetSenaraiJadualSummary failed for ' + Session.getActiveUser().getEmail() + ': ' + e.toString());
+    Logger.log(`apiGetSenaraiJadualSummary failed for ${Session.getActiveUser().getEmail()}: ${e}`);
     return {
       success: false,
       schedules: [],
@@ -1072,113 +1236,158 @@ function apiGetSenaraiJadualSummary(sesi) {
  * @param {string} payloadJson - JSON string mengandungi array updates
  */
 function apiBatchUpdateJadualMetadata(payloadJson, sesi) {
+  let ownLock = null;
   try {
-    var updates = typeof payloadJson === 'string' ? JSON.parse(payloadJson) : payloadJson;
+    const updates = typeof payloadJson === 'string' ? JSON.parse(payloadJson) : payloadJson;
     if (!Array.isArray(updates) || updates.length === 0) {
       return { success: false, message: 'Tiada jadual untuk dikemaskini.' };
     }
 
-    var targetSesi = getActiveSesiForUser_(sesi);
+    const targetSesi = getActiveSesiForUser_(sesi);
     assertSessionWritable_(targetSesi);
 
-    var email = Session.getActiveUser().getEmail();
-    var emailLower = String(email || '').trim().toLowerCase();
-    var sheet = getTeacherSheetJadual(email, targetSesi);
+    // Pastikan tiada perubahan pending queue yang tertangguh sebelum mengemas kini metadata
+    try {
+      const pendingKey = getJadualPendingQueueKey_(targetSesi);
+      if (CacheService.getUserCache().get(pendingKey)) {
+        const flushRes = apiFlushPendingJadualToSheet(targetSesi);
+        if (!flushRes?.success) {
+          return {
+            success: false,
+            message: flushRes?.message || 'Gagal menyegerakkan perubahan tertangguh sebelum mengemaskini metadata jadual.',
+          };
+        }
+      }
+    } catch (preFlushErr) {
+      Logger.log(`WARNING apiBatchUpdateJadualMetadata pre-flush: ${preFlushErr}`);
+    }
+
+    ownLock = acquireJadualUserLock_(15000);
+    if (ownLock === false) {
+      return { success: false, message: 'Sistem sedang sibuk mengemaskini jadual. Sila cuba sebentar lagi.' };
+    }
+
+    const email = Session.getActiveUser().getEmail();
+    const emailLower = String(email || '').trim().toLowerCase();
+    const sheet = getTeacherSheetJadual(email, targetSesi);
     if (!sheet) {
-      return { success: false, message: 'Sheet jadual peribadi tidak dijumpai bagi sesi ' + targetSesi + '.' };
+      return { success: false, message: `Sheet jadual peribadi tidak dijumpai bagi sesi ${targetSesi}.` };
     }
 
     // Validasi setiap update
-    for (var u = 0; u < updates.length; u++) {
-      var item = updates[u];
-      if (!item.originalScheduleName) {
+    for (const item of updates) {
+      if (!item?.originalScheduleName) {
         return { success: false, message: 'Nama asal jadual diperlukan.' };
       }
-      if (!item.scheduleName || !String(item.scheduleName).trim()) {
+      const newName = String(item.scheduleName || '').trim();
+      if (!newName) {
         return { success: false, message: 'Nama jadual tidak boleh dibiarkan kosong.' };
       }
       if (!item.startDate) {
-        return { success: false, message: 'Tarikh Bermula wajib diisi bagi jadual "' + item.scheduleName + '".' };
+        return { success: false, message: `Tarikh Bermula wajib diisi bagi jadual "${newName}".` };
       }
       if (item.endDate && compareDates(item.endDate, item.startDate) < 0) {
-        return { success: false, message: 'Tarikh Berakhir mestilah selepas Tarikh Bermula bagi jadual "' + item.scheduleName + '".' };
+        return { success: false, message: `Tarikh Berakhir mestilah selepas Tarikh Bermula bagi jadual "${newName}".` };
       }
     }
 
-    // Semak duplikasi nama jadual baru
-    var targetNames = {};
-    for (var n = 0; n < updates.length; n++) {
-      var tName = updates[n].scheduleName.trim();
-      if (targetNames[tName]) {
-        return { success: false, message: 'Terdapat duplikasi nama jadual: "' + tName + '".' };
+    // Semak duplikasi nama jadual baru sesama updates
+    const targetNames = new Set();
+    for (const up of updates) {
+      const tName = String(up.scheduleName || '').trim();
+      if (targetNames.has(tName)) {
+        return { success: false, message: `Terdapat duplikasi nama jadual: "${tName}".` };
       }
-      targetNames[tName] = true;
+      targetNames.add(tName);
     }
 
-    var range = sheet.getDataRange();
-    var values = range.getValues();
-    var updatedCount = 0;
+    const range = sheet.getDataRange();
+    const values = range.getValues();
+    if (values.length <= 1) {
+      return { success: false, message: 'Tiada rekod jadual dijumpai untuk dikemaskini.' };
+    }
 
-    // Map of updates by originalScheduleName
-    var updateMap = {};
-    updates.forEach(function (up) {
-      updateMap[up.originalScheduleName] = {
-        scheduleName: up.scheduleName.trim(),
+    // Map of updates by trimmed originalScheduleName
+    const updateMap = {};
+    const renamedOriginalNames = new Set();
+    updates.forEach((up) => {
+      const origKey = String(up.originalScheduleName || '').trim();
+      renamedOriginalNames.add(origKey);
+      updateMap[origKey] = {
+        scheduleName: String(up.scheduleName || '').trim(),
         startDate: up.startDate,
         endDate: up.endDate || '',
       };
     });
 
-    for (var r = 1; r < values.length; r++) {
-      var row = values[r];
-      if (String(row[1] || '').trim().toLowerCase() === emailLower) {
-        var rowScheduleName = row[2];
-        if (updateMap[rowScheduleName]) {
-          var target = updateMap[rowScheduleName];
-          row[2] = target.scheduleName;
-          row[3] = target.startDate;
-          row[4] = target.endDate;
-          updatedCount++;
-        }
+    // Semak pertembungan nama baharu dengan jadual sedia ada yang tidak turut disunting
+    for (let r = 1; r < values.length; r++) {
+      const row = values[r];
+      if (String(row[1] ?? '').trim().toLowerCase() !== emailLower) continue;
+      const existingName = String(row[2] ?? '').trim();
+      if (existingName && !renamedOriginalNames.has(existingName) && targetNames.has(existingName)) {
+        return {
+          success: false,
+          message: `Nama jadual "${existingName}" telah pun wujud. Sila gunakan nama unik.`,
+        };
       }
     }
 
+    // Kemas kini hanya lajur C:E supaya lajur lain kekal utuh
+    const metaCols = [];
+    let updatedCount = 0;
+
+    for (let r = 1; r < values.length; r++) {
+      const row = values[r];
+      if (String(row[1] ?? '').trim().toLowerCase() === emailLower) {
+        const rowScheduleName = String(row[2] ?? '').trim();
+        if (updateMap[rowScheduleName]) {
+          const target = updateMap[rowScheduleName];
+          metaCols.push([target.scheduleName, target.startDate, target.endDate]);
+          updatedCount++;
+          continue;
+        }
+      }
+      metaCols.push([row[2], row[3], row[4]]);
+    }
+
     if (updatedCount > 0) {
-      range.setValues(values);
+      sheet.getRange(2, 3, metaCols.length, 3).setValues(metaCols);
       SpreadsheetApp.flush();
     }
 
     // Segarkan UserCache & buang kunci cache lama jika nama ditukar
-    var warmed = null;
+    let warmed = null;
     try {
-      updates.forEach(function (up) {
-        var target = updateMap[up.originalScheduleName];
-        if (up.originalScheduleName !== target.scheduleName) {
-          userJadualCacheRemoveSchedule_(email, up.originalScheduleName, targetSesi);
+      updates.forEach((up) => {
+        const origKey = String(up.originalScheduleName || '').trim();
+        const target = updateMap[origKey];
+        if (origKey !== target.scheduleName) {
+          userJadualCacheRemoveSchedule_(email, origKey, targetSesi);
         }
       });
       warmed = userJadualCacheWarmFromSheet_(email, targetSesi);
     } catch (cacheErr) {
-      Logger.log('WARNING apiBatchUpdateJadualMetadata cache refresh: ' + cacheErr.toString());
+      Logger.log(`WARNING apiBatchUpdateJadualMetadata cache refresh: ${cacheErr}`);
     }
 
     // Queue sync ke Sheet Sesi untuk setiap jadual yang dikemaskini
-    updates.forEach(function (up) {
-      var target = updateMap[up.originalScheduleName];
-      if (up.originalScheduleName !== target.scheduleName) {
-        queueJadualSync(email, up.originalScheduleName, '', '', [], targetSesi);
+    updates.forEach((up) => {
+      const origKey = String(up.originalScheduleName || '').trim();
+      const target = updateMap[origKey];
+      if (origKey !== target.scheduleName) {
+        queueJadualSync(email, origKey, '', '', [], targetSesi);
       }
-      var syncDayGroups = [];
-      if (warmed && warmed.schedules && warmed.schedules[target.scheduleName] && Array.isArray(warmed.schedules[target.scheduleName].slots)) {
-        var byDay = {};
-        warmed.schedules[target.scheduleName].slots.forEach(function (sl) {
-          var dKey = sl.day || '';
+      let syncDayGroups = [];
+      const warmedSlots = warmed?.schedules?.[target.scheduleName]?.slots;
+      if (Array.isArray(warmedSlots)) {
+        const byDay = {};
+        warmedSlots.forEach((sl) => {
+          const dKey = sl.day || '';
           if (!byDay[dKey]) byDay[dKey] = [];
           byDay[dKey].push(sl);
         });
-        syncDayGroups = Object.keys(byDay).map(function (dKey) {
-          return { day: dKey, slots: byDay[dKey] };
-        });
+        syncDayGroups = Object.keys(byDay).map((dKey) => ({ day: dKey, slots: byDay[dKey] }));
       }
       queueJadualSync(email, target.scheduleName, target.startDate, target.endDate, syncDayGroups, targetSesi);
     });
@@ -1186,40 +1395,42 @@ function apiBatchUpdateJadualMetadata(payloadJson, sesi) {
     return {
       success: true,
       sesi: targetSesi,
-      message: 'Berjaya mengemaskini ' + updates.length + ' jadual (' + updatedCount + ' rekod waktu).',
-      updatedCount: updatedCount,
+      message: `Berjaya mengemaskini ${updates.length} jadual (${updatedCount} rekod waktu).`,
+      updatedCount,
     };
   } catch (e) {
-    Logger.log('apiBatchUpdateJadualMetadata failed: ' + e.toString());
+    Logger.log(`apiBatchUpdateJadualMetadata failed: ${e}`);
     return {
       success: false,
-      message: 'Ralat mengemaskini jadual: ' + e.message,
+      message: `Ralat mengemaskini jadual: ${e.message}`,
     };
+  } finally {
+    releaseJadualUserLock_(ownLock);
   }
 }
 
 // Digunakan oleh RPH_Jadual.html (DIKEMASKINI: Ke Private Sheet sesi)
 function apiGetSenaraiJadual(sesi) {
   try {
-    var email = Session.getActiveUser().getEmail();
-    var emailLower = String(email || '').trim().toLowerCase();
-    var targetSesi = getActiveSesiForUser_(sesi);
-    var sheet = getTeacherSheetJadual(email, targetSesi);
+    const email = Session.getActiveUser().getEmail();
+    const emailLower = String(email || '').trim().toLowerCase();
+    const targetSesi = getActiveSesiForUser_(sesi);
+    const sheet = getTeacherSheetJadual(email, targetSesi);
 
     if (!sheet) {
-      if (DEBUG_LOGS_ENABLED) { Logger.log('Teacher sheet not found for ' + email); }
+      if (DEBUG_LOGS_ENABLED) { Logger.log(`Teacher sheet not found for ${email}`); }
       return [];
     }
 
-    var data = sheet.getDataRange().getValues().slice(1);
-    var uniqueNames = [];
-    var seen = {};
+    const data = sheet.getDataRange().getValues().slice(1);
+    const uniqueNames = [];
+    const seen = new Set();
 
-    data.forEach(function (row) {
-      if (String(row[1] || '').trim().toLowerCase() === emailLower) {
-        var name = row[2];
-        if (!seen[name]) {
-          seen[name] = true;
+    data.forEach((row) => {
+      if (String(row[1] ?? '').trim().toLowerCase() === emailLower) {
+        const name = String(row[2] ?? '').trim();
+        if (name && !seen.has(name)) {
+          seen.add(name);
           uniqueNames.push(name);
         }
       }
@@ -1227,7 +1438,7 @@ function apiGetSenaraiJadual(sesi) {
 
     return uniqueNames;
   } catch (e) {
-    Logger.log('apiGetSenaraiJadual failed for ' + Session.getActiveUser().getEmail() + ': ' + e.toString());
+    Logger.log(`apiGetSenaraiJadual failed for ${Session.getActiveUser().getEmail()}: ${e}`);
     return [];
   }
 }
@@ -1235,15 +1446,15 @@ function apiGetSenaraiJadual(sesi) {
 // Digunakan oleh RPH_Jadual.html (DIKEMASKINI: UserCache First)
 function apiGetJadualByName(scheduleName, sesi) {
   try {
-    var email = Session.getActiveUser().getEmail();
-    var emailLower = String(email || '').trim().toLowerCase();
-    var targetSesi = getActiveSesiForUser_(sesi);
-    var sName = String(scheduleName || '').trim();
+    const email = Session.getActiveUser().getEmail();
+    const emailLower = String(email || '').trim().toLowerCase();
+    const targetSesi = getActiveSesiForUser_(sesi);
+    const sName = String(scheduleName || '').trim();
     if (!sName) return { found: false, sesi: targetSesi };
 
     // 1. Cuba dapatkan daripada UserCache (0ms Sheet I/O)
-    var cachedSch = userJadualCacheGetSchedule_(email, sName, targetSesi);
-    if (cachedSch && Array.isArray(cachedSch.slots) && cachedSch.slots.length > 0) {
+    const cachedSch = userJadualCacheGetSchedule_(email, sName, targetSesi);
+    if (Array.isArray(cachedSch?.slots) && cachedSch.slots.length > 0) {
       return {
         found: true,
         sesi: targetSesi,
@@ -1255,25 +1466,25 @@ function apiGetJadualByName(scheduleName, sesi) {
     }
 
     // 2. Fallback: Baca daripada private sheet dan panaskan cache
-    var sheet = getTeacherSheetJadual(email, targetSesi);
+    const sheet = getTeacherSheetJadual(email, targetSesi);
     if (!sheet) {
-      if (DEBUG_LOGS_ENABLED) { Logger.log('Teacher sheet not found for ' + email); }
+      if (DEBUG_LOGS_ENABLED) { Logger.log(`Teacher sheet not found for ${email}`); }
       return { found: false, sesi: targetSesi };
     }
 
-    var data = sheet.getDataRange().getValues().slice(1);
-    var rows = data.filter(function (row) {
-      return String(row[1] || '').trim().toLowerCase() === emailLower && row[2] === sName;
-    });
+    const data = sheet.getDataRange().getValues().slice(1);
+    const rows = data.filter(
+      (row) => String(row[1] ?? '').trim().toLowerCase() === emailLower && String(row[2] ?? '').trim() === sName
+    );
 
     if (rows.length === 0) return { found: false, sesi: targetSesi };
 
-    var cleanRows = rows.map(function (r) {
-      var sDate = r[3] instanceof Date ? formatDateYMD(r[3]) : r[3];
-      var eDate = r[4] instanceof Date ? formatDateYMD(r[4]) : r[4];
+    const cleanRows = rows.map((r) => {
+      const sDate = formatJadualRowDate_(r[3]);
+      const eDate = formatJadualRowDate_(r[4]);
       return {
         id: r[0],
-        scheduleName: r[2],
+        scheduleName: String(r[2] ?? '').trim(),
         startDate: sDate,
         endDate: eDate,
         day: r[5],
@@ -1285,26 +1496,31 @@ function apiGetJadualByName(scheduleName, sesi) {
       };
     });
 
-    var result = {
+    const result = {
       found: true,
       sesi: targetSesi,
-      scheduleName: rows[0][2],
-      startDate: rows[0][3] instanceof Date ? formatDateYMD(rows[0][3]) : rows[0][3],
-      endDate: rows[0][4] instanceof Date ? formatDateYMD(rows[0][4]) : rows[0][4],
+      scheduleName: String(rows[0][2] ?? '').trim(),
+      startDate: formatJadualRowDate_(rows[0][3]),
+      endDate: formatJadualRowDate_(rows[0][4]),
       data: cleanRows,
     };
 
-    userJadualCacheSetSchedule_(email, sName, {
-      scheduleName: result.scheduleName,
-      startDate: result.startDate,
-      endDate: result.endDate,
-      updatedAt: Date.now(),
-      slots: cleanRows,
-    }, targetSesi);
+    userJadualCacheSetSchedule_(
+      email,
+      sName,
+      {
+        scheduleName: result.scheduleName,
+        startDate: result.startDate,
+        endDate: result.endDate,
+        updatedAt: Date.now(),
+        slots: cleanRows,
+      },
+      targetSesi
+    );
 
     return result;
   } catch (e) {
-    Logger.log('apiGetJadualByName failed for scheduleName=' + scheduleName + ': ' + e.toString());
+    Logger.log(`apiGetJadualByName failed for scheduleName=${scheduleName}: ${e}`);
     return { found: false };
   }
 }
@@ -1313,45 +1529,32 @@ function apiGetJadualByName(scheduleName, sesi) {
 // SAFE VERSION: Returns empty array if sheet access fails
 function getTeacherSchedulesChronological(email, sesi) {
   try {
-    var targetSesi = getActiveSesiForUser_(sesi);
-    var emailLower = String(email || '').trim().toLowerCase();
-    var sheet = getTeacherSheetJadual(email, targetSesi);
+    const targetSesi = getActiveSesiForUser_(sesi);
+    const emailLower = String(email || '').trim().toLowerCase();
+    const sheet = getTeacherSheetJadual(email, targetSesi);
     if (!sheet) return [];
-    var data = sheet.getDataRange().getValues().slice(1);
+    const data = sheet.getDataRange().getValues().slice(1);
 
     // Group by schedule name to get unique schedules
-    var schedulesMap = {};
-    data.forEach(function (row) {
-      if (String(row[1] || '').trim().toLowerCase() === emailLower) {
-        var scheduleName = row[2];
-        var startDate = row[3] instanceof Date ? formatDateYMD(row[3]) : row[3];
-        var endDate = row[4] instanceof Date ? formatDateYMD(row[4]) : row[4];
+    const schedulesMap = {};
+    data.forEach((row) => {
+      if (String(row[1] ?? '').trim().toLowerCase() === emailLower) {
+        const scheduleName = String(row[2] ?? '').trim();
+        if (!scheduleName) return;
+        const startDate = formatJadualRowDate_(row[3]);
+        const endDate = formatJadualRowDate_(row[4]);
 
         if (!schedulesMap[scheduleName]) {
-          schedulesMap[scheduleName] = {
-            scheduleName: scheduleName,
-            startDate: startDate,
-            endDate: endDate,
-          };
+          schedulesMap[scheduleName] = { scheduleName, startDate, endDate };
         }
       }
     });
 
-    // Convert to array and sort by start date
-    var schedules = [];
-    for (var name in schedulesMap) {
-      schedules.push(schedulesMap[name]);
-    }
-
-    schedules.sort(function (a, b) {
-      return compareDates(a.startDate, b.startDate);
-    });
-
-    return schedules;
+    return Object.values(schedulesMap).sort((a, b) => compareDates(a.startDate, b.startDate));
   } catch (e) {
     // Return empty array if sheet access fails
     // This prevents blocking the entire getUserInfo() call
-    Logger.log('getTeacherSchedulesChronological failed for ' + email + ': ' + e.toString());
+    Logger.log(`getTeacherSchedulesChronological failed for ${email}: ${e}`);
     return [];
   }
 }
@@ -1362,8 +1565,8 @@ function getTeacherSchedulesChronological(email, sesi) {
  */
 function apiGetTeacherSchedules(sesi) {
   try {
-    var email = Session.getActiveUser().getEmail();
-    var targetSesi = getActiveSesiForUser_(sesi);
+    const email = Session.getActiveUser().getEmail();
+    const targetSesi = getActiveSesiForUser_(sesi);
     return {
       success: true,
       sesi: targetSesi,
@@ -1380,29 +1583,24 @@ function apiGetTeacherSchedules(sesi) {
 
 // Helper: Get minimum start date for new schedule (most recent schedule start + 1 day)
 function getMinimumStartDateForTeacher(email, sesi) {
-  var schedules = getTeacherSchedulesChronological(email, sesi);
-
+  const schedules = getTeacherSchedulesChronological(email, sesi);
   if (schedules.length === 0) {
     return null; // No previous schedules, no minimum
   }
-
-  // Find the most recent start date
-  var mostRecentStart = schedules[schedules.length - 1].startDate;
-
-  // Add one day to it
+  const mostRecentStart = schedules[schedules.length - 1].startDate;
   return addDaysToDate(mostRecentStart, 1);
 }
 
 // API: Get minimum start date for new schedule
 function apiGetMinStartDate(sesi) {
   try {
-    var email = Session.getActiveUser().getEmail();
-    var targetSesi = getActiveSesiForUser_(sesi);
-    var minStart = getMinimumStartDateForTeacher(email, targetSesi);
+    const email = Session.getActiveUser().getEmail();
+    const targetSesi = getActiveSesiForUser_(sesi);
+    const minStart = getMinimumStartDateForTeacher(email, targetSesi);
     if (minStart) return minStart;
     return (getSessionInfo(targetSesi, false) || {}).tarikh_mula_persekolahan || null;
   } catch (e) {
-    Logger.log('apiGetMinStartDate failed: ' + e.toString());
+    Logger.log(`apiGetMinStartDate failed: ${e}`);
     return (getSessionInfo(getActiveSesiForUser_(sesi), false) || {}).tarikh_mula_persekolahan || '';
   }
 }
@@ -1410,50 +1608,37 @@ function apiGetMinStartDate(sesi) {
 // API: Check if end date can be edited for a given schedule
 function apiCanEditEndDate(scheduleName, sesi) {
   try {
-    var email = Session.getActiveUser().getEmail();
-    var targetSesi = getActiveSesiForUser_(sesi);
-    var schedules = getTeacherSchedulesChronological(email, targetSesi);
+    const email = Session.getActiveUser().getEmail();
+    const targetSesi = getActiveSesiForUser_(sesi);
+    const schedules = getTeacherSchedulesChronological(email, targetSesi);
+    const cleanTarget = String(scheduleName || '').trim();
 
-    // Find the current schedule
-    var currentSchedule = null;
-    for (var i = 0; i < schedules.length; i++) {
-      if (schedules[i].scheduleName === scheduleName) {
-        currentSchedule = schedules[i];
-        break;
-      }
-    }
-
+    const currentSchedule = schedules.find((s) => s.scheduleName === cleanTarget);
     if (!currentSchedule) return true; // Schedule not found, allow edit
 
     // Check if there are any schedules with start dates after this schedule's start date
-    for (var j = 0; j < schedules.length; j++) {
-      if (schedules[j].scheduleName !== scheduleName) {
-        if (compareDates(schedules[j].startDate, currentSchedule.startDate) > 0) {
-          return false; // There's a future schedule
-        }
-      }
-    }
-
-    return true; // No future schedules, can edit
+    return !schedules.some(
+      (s) => s.scheduleName !== cleanTarget && compareDates(s.startDate, currentSchedule.startDate) > 0
+    );
   } catch (e) {
-    Logger.log('apiCanEditEndDate failed: ' + e.toString());
+    Logger.log(`apiCanEditEndDate failed: ${e}`);
     return true; // On error, allow edit as safe default
   }
 }
 
 function apiGetJadualDropdownOptions(sesi) {
   try {
-    var cache = CacheService.getScriptCache();
-    var targetSesi = getActiveSesiForUser_(sesi);
-    var cacheKey = 'jadual_dropdown_options_' + targetSesi;
+    const cache = CacheService.getScriptCache();
+    const targetSesi = getActiveSesiForUser_(sesi);
+    const cacheKey = `jadual_dropdown_options_${targetSesi}`;
 
     // Helper tempatan untuk pengesahan nama kelas sah
-    var checkValidClass = function (val) {
+    const checkValidClass = (val) => {
       if (typeof isValidClassName_ === 'function') {
         return isValidClassName_(val);
       }
       if (!val) return false;
-      var s = String(val).trim();
+      const s = String(val).trim();
       if (s.length === 0 || s.length > 60) return false;
       if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s)) return false;
       if (/GMT[+-]\d{4}/i.test(s) || /\b(Malaysia Time|Western Indonesia Time|UTC)\b/i.test(s) || /^(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)\b/i.test(s)) return false;
@@ -1463,24 +1648,20 @@ function apiGetJadualDropdownOptions(sesi) {
     };
 
     // Untuk data yang jarang berubah seperti senarai kelas/subjek, cache 1 jam (3600 saat) memadai
-    var cached = cache.get(cacheKey);
+    const cached = cache.get(cacheKey);
     if (cached) {
       try {
-        var parsedCached = JSON.parse(cached);
+        const parsedCached = JSON.parse(cached);
         // Semak 1: Jika cache lama mengandungi label subjek tercemar (cth: "Matematik_1")
-        var hasStaleSubjects = parsedCached &&
-          Array.isArray(parsedCached.subjects) &&
-          parsedCached.subjects.some(function (s) {
-            return String(s || '').indexOf('_') !== -1 || String(s || '').indexOf('|') !== -1;
-          });
+        const hasStaleSubjects =
+          Array.isArray(parsedCached?.subjects) &&
+          parsedCached.subjects.some((s) => String(s || '').includes('_') || String(s || '').includes('|'));
 
         // Semak 2: Jika cache kelas kosong atau mengandungi data tidak sah (UUID atau Tarikh)
-        var hasInvalidClasses = !parsedCached ||
-          !Array.isArray(parsedCached.classes) ||
+        const hasInvalidClasses =
+          !Array.isArray(parsedCached?.classes) ||
           parsedCached.classes.length === 0 ||
-          parsedCached.classes.some(function (c) {
-            return !checkValidClass(c);
-          });
+          parsedCached.classes.some((c) => !checkValidClass(c));
 
         if (hasStaleSubjects || hasInvalidClasses) {
           if (DEBUG_LOGS_ENABLED) {
@@ -1496,25 +1677,25 @@ function apiGetJadualDropdownOptions(sesi) {
 
     // Use ROBUST CACHE instead of direct sheet access
     // 1. Dapatkan Senarai Mata Pelajaran (Unik) - FROM CACHE
-    var subjects = [];
-    var mataPelajaranMap = robustCacheGet(CACHE_KEY_SUBJECT_CONFIG);
+    const subjects = [];
+    const mataPelajaranMap = robustCacheGet(CACHE_KEY_SUBJECT_CONFIG);
     if (mataPelajaranMap) {
-      var seenS = {};
-      Object.keys(mataPelajaranMap).forEach(function (key) {
+      const seenS = new Set();
+      Object.keys(mataPelajaranMap).forEach((key) => {
         // Key format in system: "Subject_Form" (e.g., "Matematik_1")
         // Older variants may have used "Subject|Form". Support both.
-        var subjectName = '';
-        if (key && key.indexOf('|') !== -1) {
+        let subjectName = '';
+        if (key?.includes('|')) {
           subjectName = String(key).split('|')[0];
-        } else if (key && key.indexOf('_') !== -1) {
+        } else if (key?.includes('_')) {
           subjectName = String(key).split('_')[0];
         } else {
           subjectName = String(key);
         }
 
-        var s = String(subjectName || '').trim();
-        if (s && !seenS[s]) {
-          seenS[s] = true;
+        const s = String(subjectName || '').trim();
+        if (s && !seenS.has(s)) {
+          seenS.add(s);
           subjects.push(s);
         }
       });
@@ -1522,62 +1703,56 @@ function apiGetJadualDropdownOptions(sesi) {
     }
 
     // 2. Dapatkan Senarai Kelas (Unik) - FROM ROBUST CACHE mengikut sesi
-    var classes = [];
+    let classes = [];
     try {
-      var rawClasses = getCachedClassList(false, targetSesi) || [];
-      classes = rawClasses.filter(function (c) {
-        return checkValidClass(c);
-      });
+      const rawClasses = getCachedClassList(false, targetSesi) || [];
+      classes = rawClasses.filter((c) => checkValidClass(c));
     } catch (e) {
-      Logger.log('Failed to get class list from robust cache: ' + e.toString());
+      Logger.log(`Failed to get class list from robust cache: ${e}`);
       classes = [];
     }
 
     // 3. Fallback: Sekiranya senarai kelas masih kosong (cth: pengguna bukan admin semasa cache miss),
     // ekstrak kelas sedia ada daripada sheet JadualGuru guru sendiri
-    // Rujuk StrukturGoogleSheetMultiSesi.md:
-    // Lajur D (3): jadual_bermula, Lajur E (4): jadual_berakhir (Tarikh!), Lajur F (5): hari, Lajur G (6): mata_pelajaran, Lajur H (7): kelas
+    // Lajur D (3): jadual_bermula, Lajur E (4): jadual_berakhir, Lajur F (5): hari, Lajur G (6): mata_pelajaran, Lajur H (7): kelas
     if (classes.length === 0) {
       try {
-        var email = Session.getActiveUser().getEmail();
-        var teacherSheet = getTeacherSheetJadual(email, targetSesi);
+        const email = Session.getActiveUser().getEmail();
+        const teacherSheet = getTeacherSheetJadual(email, targetSesi);
         if (teacherSheet) {
-          var tData = teacherSheet.getDataRange().getValues();
+          const tData = teacherSheet.getDataRange().getValues();
           if (tData.length > 1) {
-            var headerRow = tData[0].map(function (h) { return String(h || '').trim().toLowerCase(); });
-            var kColIdx = headerRow.indexOf('kelas');
+            const headerRow = tData[0].map((h) => String(h ?? '').trim().toLowerCase());
+            let kColIdx = headerRow.indexOf('kelas');
             if (kColIdx === -1) {
               kColIdx = 7; // Lajur H (Indeks 7) mengikut StrukturGoogleSheetMultiSesi.md
             }
 
-            var seenClasses = {};
-            for (var rIdx = 1; rIdx < tData.length; rIdx++) {
-              var r = tData[rIdx];
-              var clsStr = String(r[kColIdx] || '').trim();
+            const seenClasses = new Set();
+            for (let rIdx = 1; rIdx < tData.length; rIdx++) {
+              const clsStr = String(tData[rIdx][kColIdx] ?? '').trim();
               if (clsStr) {
-                clsStr.split(',').forEach(function (part) {
-                  var cleaned = part.trim();
-                  if (checkValidClass(cleaned) && !seenClasses[cleaned]) {
-                    seenClasses[cleaned] = true;
+                clsStr.split(',').forEach((part) => {
+                  const cleaned = part.trim();
+                  if (checkValidClass(cleaned) && !seenClasses.has(cleaned)) {
+                    seenClasses.add(cleaned);
                     classes.push(cleaned);
                   }
                 });
               }
             }
-            classes.sort(function (a, b) {
-              return a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
-            });
+            classes.sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }));
           }
         }
       } catch (fbErr) {
-        Logger.log('apiGetJadualDropdownOptions fallback kelas error: ' + fbErr.toString());
+        Logger.log(`apiGetJadualDropdownOptions fallback kelas error: ${fbErr}`);
       }
     }
 
-    var result = {
+    const result = {
       sesi: targetSesi,
-      subjects: subjects,
-      classes: classes,
+      subjects,
+      classes,
     };
 
     // Hanya cache jika data sah dan senarai kelas tidak kosong untuk elakkan cache kosong berpanjangan
@@ -1587,8 +1762,7 @@ function apiGetJadualDropdownOptions(sesi) {
 
     return result;
   } catch (e) {
-    Logger.log('apiGetJadualDropdownOptions failed: ' + e.toString());
-    // Return empty arrays as safe fallback
+    Logger.log(`apiGetJadualDropdownOptions failed: ${e}`);
     return {
       subjects: [],
       classes: [],
@@ -1603,41 +1777,47 @@ function apiGetJadualDropdownOptions(sesi) {
  * @returns {object} { success: boolean, message: string, deletedSlotsCount: number, deletedRphCount: number }
  */
 function apiDeleteSchedule(payloadJson, sesi) {
+  let ownLock = null;
   try {
-    var payload = typeof payloadJson === 'string' ? JSON.parse(payloadJson) : payloadJson;
-    var targetSesi = getActiveSesiForUser_(sesi || (payload && payload.sesi));
+    const payload = typeof payloadJson === 'string' ? JSON.parse(payloadJson) : (payloadJson || {});
+    const targetSesi = getActiveSesiForUser_(sesi || payload.sesi);
     assertSessionWritable_(targetSesi);
 
-    var scheduleName = String((payload && payload.scheduleName) || '').trim();
-    var deleteAssociatedRph = Boolean(payload && payload.deleteAssociatedRph);
+    const scheduleName = String(payload.scheduleName || '').trim();
+    const deleteAssociatedRph = Boolean(payload.deleteAssociatedRph);
 
     if (!scheduleName) {
       return { success: false, message: 'Nama jadual diperlukan untuk dipadam.' };
     }
 
-    var email = Session.getActiveUser().getEmail();
-    var userEmailLower = String(email || '').trim().toLowerCase();
-    var sheetJadual = null;
+    ownLock = acquireJadualUserLock_(15000);
+    if (ownLock === false) {
+      return { success: false, message: 'Sistem sedang sibuk memproses jadual. Sila cuba sebentar lagi.' };
+    }
+
+    const email = Session.getActiveUser().getEmail();
+    const userEmailLower = String(email || '').trim().toLowerCase();
+    let sheetJadual = null;
     try {
       sheetJadual = getTeacherSheetJadual(email, targetSesi);
     } catch (sheetError) {
-      Logger.log('Gagal mengakses sheet jadual peribadi untuk ' + email + ' (' + targetSesi + '): ' + sheetError.toString());
-      return { success: false, message: 'Gagal mengakses sheet jadual peribadi guru bagi sesi ' + targetSesi + '.' };
+      Logger.log(`Gagal mengakses sheet jadual peribadi untuk ${email} (${targetSesi}): ${sheetError}`);
+      return { success: false, message: `Gagal mengakses sheet jadual peribadi guru bagi sesi ${targetSesi}.` };
     }
 
     if (!sheetJadual) {
-      return { success: false, message: 'Sheet jadual peribadi tidak dijumpai bagi sesi ' + targetSesi + '.' };
+      return { success: false, message: `Sheet jadual peribadi tidak dijumpai bagi sesi ${targetSesi}.` };
     }
 
-    var values = sheetJadual.getDataRange().getValues();
-    var rowsToDelete = [];
-    var slotIdsToDelete = [];
+    const values = sheetJadual.getDataRange().getValues();
+    const rowsToDelete = [];
+    const slotIdsToDelete = [];
 
-    for (var i = 1; i < values.length; i++) {
-      var row = values[i];
-      if (String(row[1] || '').trim().toLowerCase() === userEmailLower && String(row[2] || '').trim() === scheduleName) {
+    for (let i = 1; i < values.length; i++) {
+      const row = values[i];
+      if (String(row[1] ?? '').trim().toLowerCase() === userEmailLower && String(row[2] ?? '').trim() === scheduleName) {
         rowsToDelete.push(i + 1); // 1-indexed for sheet row
-        var slotId = String(row[0] || '').trim();
+        const slotId = String(row[0] ?? '').trim();
         if (slotId) {
           slotIdsToDelete.push(slotId);
         }
@@ -1647,18 +1827,14 @@ function apiDeleteSchedule(payloadJson, sesi) {
     if (rowsToDelete.length === 0) {
       return {
         success: false,
-        message: 'Jadual "' + scheduleName + '" tidak dijumpai dalam rekod guru atau telah pun dipadam.',
+        message: `Jadual "${scheduleName}" tidak dijumpai dalam rekod guru atau telah pun dipadam.`,
       };
     }
 
     // Padam baris-baris jadual dari bawah ke atas
-    rowsToDelete
-      .sort(function (a, b) {
-        return b - a;
-      })
-      .forEach(function (rNum) {
-        sheetJadual.deleteRow(rNum);
-      });
+    rowsToDelete.sort((a, b) => b - a).forEach((rNum) => {
+      sheetJadual.deleteRow(rNum);
+    });
 
     // Queue jadual ke Sheet Sesi untuk disegerakkan (akan memadamkan semua slot jadual tersebut dari Sheet Sesi)
     queueJadualSync(email, scheduleName, '', '', [], targetSesi);
@@ -1666,61 +1842,66 @@ function apiDeleteSchedule(payloadJson, sesi) {
     // Bersihkan daripada UserCache
     try {
       userJadualCacheRemoveSchedule_(email, scheduleName, targetSesi);
-      var manifest = userJadualCacheGetManifest_(email, targetSesi);
+      const manifest = userJadualCacheGetManifest_(email, targetSesi);
       if (manifest) {
-        manifest.scheduleNames = (manifest.scheduleNames || []).filter(function (n) { return n !== scheduleName; });
-        if (manifest.schedules && manifest.schedules[scheduleName]) {
+        manifest.scheduleNames = (manifest.scheduleNames || []).filter((n) => n !== scheduleName);
+        if (manifest.schedules?.[scheduleName]) {
           delete manifest.schedules[scheduleName];
         }
         manifest.lastSyncTimestamp = Date.now();
         userJadualCacheSetManifest_(email, manifest, targetSesi);
       }
     } catch (cacheCleanErr) {
-      Logger.log('WARNING: Gagal membersihkan UserCache dalam apiDeleteSchedule: ' + cacheCleanErr.toString());
+      Logger.log(`WARNING: Gagal membersihkan UserCache dalam apiDeleteSchedule: ${cacheCleanErr}`);
     }
 
-    var deletedRphCount = 0;
+    let deletedRphCount = 0;
 
     // Jika pengguna memilih untuk memadamkan RPH berkaitan
     if (deleteAssociatedRph && slotIdsToDelete.length > 0) {
       try {
-        var sheetRPH = getTeacherSheetRPH(email, targetSesi);
+        const sheetRPH = getTeacherSheetRPH(email, targetSesi);
         if (sheetRPH) {
-          var rphValues = sheetRPH.getDataRange().getValues();
-          var rphRowsToDelete = [];
-          var slotIdsMap = {};
-          slotIdsToDelete.forEach(function (sid) {
-            slotIdsMap[sid] = true;
-          });
+          const rphValues = sheetRPH.getDataRange().getValues();
+          const rphRowsToDelete = [];
+          const slotIdsSet = new Set(slotIdsToDelete);
 
-          var allWeeks = typeof processCalendarWeeks === 'function' ? (processCalendarWeeks(false, true, targetSesi) || []) : [];
-          var affectedWeeksToInvalidate = {};
-          var findWeekValueByDate = function (rawDateVal) {
-            if (!rawDateVal || allWeeks.length === 0) return '';
-            var d = rawDateVal instanceof Date ? new Date(rawDateVal.getTime()) : new Date(rawDateVal);
-            if (isNaN(d.getTime())) return '';
-            d.setHours(12, 0, 0, 0);
-            for (var wi = 0; wi < allWeeks.length; wi++) {
-              var ws = new Date(allWeeks[wi].startDate);
-              ws.setHours(0, 0, 0, 0);
-              var we = new Date(allWeeks[wi].endDate);
-              we.setHours(23, 59, 59, 999);
-              if (d >= ws && d <= we) return String(allWeeks[wi].value || '');
-            }
-            return '';
+          const allWeeks = typeof processCalendarWeeks === 'function' ? (processCalendarWeeks(false, true, targetSesi) || []) : [];
+          const normalizedWeeks = allWeeks
+            .map((wk) => ({
+              value: String(wk?.value || ''),
+              startYmd: wk?.startDate instanceof Date ? formatDateYMD(wk.startDate) : String(wk?.startDate || '').slice(0, 10),
+              endYmd: wk?.endDate instanceof Date ? formatDateYMD(wk.endDate) : String(wk?.endDate || '').slice(0, 10),
+            }))
+            .filter((wk) => wk.startYmd && wk.endYmd);
+
+          const affectedWeeksToInvalidate = new Set();
+          const findWeekValueByDate = (rawDateVal) => {
+            if (!rawDateVal || normalizedWeeks.length === 0) return '';
+            const ymd = rawDateVal instanceof Date
+              ? formatDateYMD(rawDateVal)
+              : (/^\d{4}-\d{2}-\d{2}/.test(String(rawDateVal).trim())
+                ? String(rawDateVal).trim().slice(0, 10)
+                : (() => {
+                    const parsed = new Date(rawDateVal);
+                    return isNaN(parsed.getTime()) ? '' : formatDateYMD(parsed);
+                  })());
+            if (!ymd) return '';
+            const found = normalizedWeeks.find((wk) => ymd >= wk.startYmd && ymd <= wk.endYmd);
+            return found ? found.value : '';
           };
 
-          for (var j = 1; j < rphValues.length; j++) {
-            var rphRow = rphValues[j];
-            var rEmail = String(rphRow[2] || '').trim().toLowerCase();
+          for (let j = 1; j < rphValues.length; j++) {
+            const rphRow = rphValues[j];
+            const rEmail = String(rphRow[2] ?? '').trim().toLowerCase();
             if (rEmail && rEmail !== userEmailLower) continue;
 
-            var rphJadualId = String(rphRow[1] || '').trim();
-            if (rphJadualId && slotIdsMap[rphJadualId]) {
-              var rphId = String(rphRow[0] || '').trim();
-              var weekValue = findWeekValueByDate(rphRow[3]);
+            const rphJadualId = String(rphRow[1] ?? '').trim();
+            if (rphJadualId && slotIdsSet.has(rphJadualId)) {
+              const rphId = String(rphRow[0] ?? '').trim();
+              const weekValue = findWeekValueByDate(rphRow[3]);
               rphRowsToDelete.push(j + 1);
-              if (weekValue) affectedWeeksToInvalidate[weekValue] = true;
+              if (weekValue) affectedWeeksToInvalidate.add(weekValue);
 
               if (rphId) {
                 // Queue pemadaman RPH ke Sheet Sesi
@@ -1731,31 +1912,26 @@ function apiDeleteSchedule(payloadJson, sesi) {
 
           if (rphRowsToDelete.length > 0) {
             deletedRphCount = rphRowsToDelete.length;
-            rphRowsToDelete
-              .sort(function (a, b) {
-                return b - a;
-              })
-              .forEach(function (rNum) {
-                sheetRPH.deleteRow(rNum);
-              });
+            rphRowsToDelete.sort((a, b) => b - a).forEach((rNum) => {
+              sheetRPH.deleteRow(rNum);
+            });
             if (typeof invalidateCachedWeeklyRPH === 'function') {
-              Object.keys(affectedWeeksToInvalidate).forEach(function (wVal) {
+              affectedWeeksToInvalidate.forEach((wVal) => {
                 invalidateCachedWeeklyRPH(email, wVal, targetSesi);
               });
             }
           }
         }
       } catch (rphErr) {
-        Logger.log('Ralat semasa memadamkan entri RPH berkaitan untuk ' + scheduleName + ': ' + rphErr.toString());
+        Logger.log(`Ralat semasa memadamkan entri RPH berkaitan untuk ${scheduleName}: ${rphErr}`);
       }
     }
 
-    var msg = 'Jadual "' + scheduleName + '" berjaya dipadam (' + rowsToDelete.length + ' slot waktu)';
+    let msg = `Jadual "${scheduleName}" berjaya dipadam (${rowsToDelete.length} slot waktu)`;
     if (deleteAssociatedRph) {
-      msg +=
-        deletedRphCount > 0 ?
-          ' bersama ' + deletedRphCount + ' entri RPH berkaitan.'
-          : ' (tiada entri RPH berkaitan dijumpai).';
+      msg += deletedRphCount > 0
+        ? ` bersama ${deletedRphCount} entri RPH berkaitan.`
+        : ' (tiada entri RPH berkaitan dijumpai).';
     } else {
       msg += '.';
     }
@@ -1765,14 +1941,15 @@ function apiDeleteSchedule(payloadJson, sesi) {
       sesi: targetSesi,
       message: msg,
       deletedSlotsCount: rowsToDelete.length,
-      deletedRphCount: deletedRphCount,
+      deletedRphCount,
     };
   } catch (e) {
-    Logger.log('apiDeleteSchedule failed: ' + e.toString());
+    Logger.log(`apiDeleteSchedule failed: ${e}`);
     return {
       success: false,
-      message: 'Ralat semasa memadamkan jadual: ' + e.message,
+      message: `Ralat semasa memadamkan jadual: ${e.message}`,
     };
+  } finally {
+    releaseJadualUserLock_(ownLock);
   }
 }
-
