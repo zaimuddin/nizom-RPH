@@ -650,14 +650,28 @@ function apiSimpanRPHFast(payloadJson, sesi) {
 
     userCache.put(pendingQueueKey, nextQueueJson, 21600);
 
+    const durableResult = apiSimpanRPH(nextQueueJson, targetSesi);
+    if (!durableResult || !durableResult.success) {
+      return {
+        success: false,
+        sesi: targetSesi,
+        pending: true,
+        message: durableResult && durableResult.message
+          ? durableResult.message
+          : 'RPH belum berjaya disimpan ke Google Sheet.',
+      };
+    }
+    userCache.remove(pendingQueueKey);
+
     return {
       success: true,
-      cached: true,
+      cached: false,
+      durable: true,
       sesi: targetSesi,
-      message: 'Entri RPH berjaya disimpan ke cache.',
-      savedEntries: savedResults,
-      weekVersion: updatedVersion,
-      affectedWeeks,
+      message: durableResult.message || 'Entri RPH berjaya disimpan ke Google Sheet.',
+      savedEntries: durableResult.savedEntries || savedResults,
+      weekVersion: durableResult.weekVersion || updatedVersion,
+      affectedWeeks: durableResult.affectedWeeks || affectedWeeks,
     };
   } catch (e) {
     Logger.log(`ERROR in apiSimpanRPHFast: ${e.toString()}`);
@@ -1593,6 +1607,31 @@ function apiSimpanRPH(payloadJson, sesi) {
       Logger.log(`WARNING: Failed to update UserCache in apiSimpanRPH: ${cacheErr.toString()}`);
     }
 
+    if (typeof queueRphSync === 'function') {
+      const queueWeeks = processCalendarWeeks(false, true, targetSesi) || [];
+      for (let wIdx = 0; wIdx < affectedWeeks.length; wIdx++) {
+        const wVal = affectedWeeks[wIdx];
+        const weekObj = queueWeeks.find((w) => w.value === wVal);
+        if (!weekObj) continue;
+        const queueResult = queueRphSync(
+          email,
+          wVal,
+          String(weekObj.weekStart || weekObj.startDate || ''),
+          String(weekObj.weekEnd || weekObj.endDate || ''),
+          targetSesi
+        );
+        if (!queueResult || queueResult.success === false) {
+          return {
+            success: false,
+            sesi: targetSesi,
+            message: queueResult && queueResult.message
+              ? queueResult.message
+              : 'RPH disimpan pada Sheet peribadi tetapi belum berjaya dimasukkan ke giliran Sheet Sesi.',
+          };
+        }
+      }
+    }
+
     return {
       success: true,
       sesi: targetSesi,
@@ -1694,6 +1733,8 @@ function getRphSelfServiceActorContext_(actorUserInfo, sesi) {
     email,
     sesi: targetSesi,
     folderId,
+    canViewAllSessionImages:
+      !!actor.ia_pengesah_rph || !!actor.ia_pentadbir_sekolah || !!actor.ia_pengurus_nizom,
   };
 }
 
@@ -1924,6 +1965,49 @@ function deleteRphDocFileAsOwner_(fileId, actorUserInfo, sesi) {
     if (!isFileInTeacherFolder_(file, actorCtx.folderId)) {
       return { success: false, message: 'Akses padam fail tidak dibenarkan untuk pengguna ini.' };
     }
+    const marker = String(id);
+    const privateRphSheet = getTeacherSheetRPH(actorCtx.email, targetSesi);
+    if (privateRphSheet && privateRphSheet.getLastRow() > 1) {
+      const privateValues = privateRphSheet.getRange(2, 1, privateRphSheet.getLastRow() - 1, 16).getValues();
+      const privateReference = privateValues.some((row) =>
+        row.some((cell) => String(cell || '').indexOf(marker) !== -1)
+      );
+      if (privateReference) {
+        return {
+          success: true,
+          skipped: true,
+          sesi: targetSesi,
+          fileId: id,
+          message: 'Fail masih dirujuk dalam rekod RPH peribadi dan tidak dipadamkan.',
+        };
+      }
+    }
+    const systemInfo = getSystemInfo(false);
+    const sessionList = Array.isArray(systemInfo.senarai_sesi)
+      ? systemInfo.senarai_sesi.slice()
+      : [];
+    if (sessionList.length === 0 || !sessionList.includes(targetSesi)) {
+      sessionList.push(targetSesi);
+    }
+    for (let s = 0; s < sessionList.length; s++) {
+      const sheetRph = getContainerSheetRPH(sessionList[s]);
+      if (sheetRph && sheetRph.getLastRow() > 1) {
+        const values = sheetRph.getRange(2, 1, sheetRph.getLastRow() - 1, 16).getValues();
+        const stillReferenced = values.some((row) =>
+          String(row[2] || '').trim().toLowerCase() !== actorCtx.email &&
+          row.some((cell) => String(cell || '').indexOf(marker) !== -1)
+        );
+        if (stillReferenced) {
+          return {
+            success: true,
+            skipped: true,
+            sesi: targetSesi,
+            fileId: id,
+            message: 'Fail masih dirujuk oleh rekod RPH dan tidak dipadamkan.',
+          };
+        }
+      }
+    }
     file.setTrashed(true);
     return {
       success: true,
@@ -1959,6 +2043,19 @@ function getRphImageDataUrlAsOwner_(fileId, actorUserInfo, sesi) {
         if (otherFolderId && isFileInTeacherFolder_(file, otherFolderId)) {
           authorized = true;
           break;
+        }
+      }
+      if (!authorized && actorCtx.canViewAllSessionImages) {
+        const sesiSheet = getSessionSpreadsheet_(actorCtx.sesi);
+        const teacherMapSheet = sesiSheet && sesiSheet.getSheetByName('SenaraiGSGuru');
+        if (teacherMapSheet && teacherMapSheet.getLastRow() > 1) {
+          const folderRows = teacherMapSheet.getRange(2, 3, teacherMapSheet.getLastRow() - 1, 1).getValues();
+          for (let i = 0; i < folderRows.length && !authorized; i++) {
+            const folderId = String(folderRows[i][0] || '').trim();
+            if (folderId && isFileInTeacherFolder_(file, folderId)) {
+              authorized = true;
+            }
+          }
         }
       }
     }

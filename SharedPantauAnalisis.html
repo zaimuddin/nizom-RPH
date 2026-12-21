@@ -2431,6 +2431,7 @@
         const [printMenuOpen, setPrintMenuOpen] = useState(false);
         const [isPrinting, setIsPrinting] = useState(false);
         const [filtersOpen, setFiltersOpen] = useState(true);
+        const previousActiveSesiRef = useRef(activeSesi);
 
         const printDropdownRef = useRef(null);
         const teacherTableWrapRef = useRef(null);
@@ -2439,6 +2440,14 @@
         const curriculumTableWrapRef = useRef(null);
         const curriculumTableRef = useRef(null);
         const curriculumTheadRef = useRef(null);
+
+        useEffect(() => {
+          if (previousActiveSesiRef.current !== activeSesi) {
+            previousActiveSesiRef.current = activeSesi;
+            dispatch({ type: 'RESET_FILTERS' });
+            setExpandedTeacherId(null);
+          }
+        }, [activeSesi]);
 
         useEffect(() => {
           const handleDoc = (e) => {
@@ -2760,7 +2769,7 @@
               });
 
               // Agregat Pengesah & Punca Penangguhan peringkat minggu
-              (wAnl.verifiers || []).forEach((vf) => {
+              (hasAnyGlobalFilter ? [] : (wAnl.verifiers || [])).forEach((vf) => {
                 const vKey = String(vf.email || vf.name || '').toLowerCase();
                 if (!vKey) return;
                 if (!verifierBucket[vKey]) {
@@ -2777,7 +2786,7 @@
                 verifierBucket[vKey].reviewedWithDate += Number(vf.reviewedWithDate || 0);
               });
 
-              (wAnl.postponeReasons || []).forEach((pr) => {
+              (hasAnyGlobalFilter ? [] : (wAnl.postponeReasons || [])).forEach((pr) => {
                 const rKey = String(pr.reason ?? '').toLowerCase();
                 if (!rKey) return;
                 if (!postponeBucket[rKey]) {

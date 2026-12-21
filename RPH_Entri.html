@@ -5749,6 +5749,7 @@
         const dialogRef = useRef(null);
         const docInputRef = useRef(null);
         const imgInputRef = useRef(null);
+        const removedFileIdsRef = useRef(new Set());
         const prevOpenSignalRef = useRef(openSignal);
         const titleId = useRef(`norph-modal-title-${Math.random().toString(36).slice(2, 8)}`).current;
 
@@ -5768,6 +5769,7 @@
 
         const openModal = () => {
           if (disabled) return;
+          removedFileIdsRef.current = new Set();
           setValidationError('');
           const rawPenangguhan = String(currentPenangguhan || '').trim();
           const rawCatatan = String(currentCatatan || '').trim();
@@ -5883,6 +5885,10 @@
               .withSuccessHandler(res => {
                 setUploadingKind('');
                 if (res && res.success && res.data && res.data.fileId) {
+                  const previousFile = kind === 'doc' ? docFile : imgFile;
+                  if (previousFile && previousFile.id && previousFile.id !== res.data.fileId) {
+                    removedFileIdsRef.current.add(previousFile.id);
+                  }
                   const uploadedObj = {
                     id: res.data.fileId,
                     name: res.data.fileName || file.name,
@@ -5910,23 +5916,9 @@
           if (!target || !target.id) return;
 
           setValidationError('');
-          setDeletingKind(kind);
-
-          google.script.run
-            .withSuccessHandler(res => {
-              setDeletingKind('');
-              if (res && res.success) {
-                if (kind === 'doc') setDocFile(null);
-                else setImgFile(null);
-              } else {
-                setValidationError((res && res.message) || 'Gagal memadam fail dokumentasi.');
-              }
-            })
-            .withFailureHandler(err => {
-              setDeletingKind('');
-              setValidationError((err && err.message) || 'Ralat pelayan semasa memadam fail.');
-            })
-            .apiDeleteRphDocFile(target.id, activeSesi || '');
+          removedFileIdsRef.current.add(target.id);
+          if (kind === 'doc') setDocFile(null);
+          else setImgFile(null);
         };
 
         const handleConfirmOk = () => {
@@ -5946,6 +5938,7 @@
               mode: 'catatan',
               catatan: formatted,
               penangguhan: '',
+              trashFileIds: Array.from(removedFileIdsRef.current),
             });
           } else {
             const rawVal = peristiwaText.trim();
@@ -5960,6 +5953,7 @@
               mode: 'penangguhan',
               catatan: '',
               penangguhan: formatted,
+              trashFileIds: Array.from(removedFileIdsRef.current),
             });
           }
         };
@@ -5972,6 +5966,8 @@
             mode: 'clear',
             catatan: '',
             penangguhan: '',
+            trashFileIds: Array.from(removedFileIdsRef.current)
+              .concat([docFile && docFile.id, imgFile && imgFile.id].filter(Boolean)),
           });
         };
 
@@ -7742,6 +7738,7 @@
           y: 92,
         }));
         const dragStateRef = useRef(null);
+        const requestSeqRef = useRef(0);
 
         useEffect(() => {
           if (weekNumber && weekNumber > 0) {
@@ -7751,6 +7748,7 @@
 
         const fetchRptGuide = useCallback(
           (forceRefresh = false) => {
+            const requestSeq = ++requestSeqRef.current;
             const cleanSub = String(subject || '').trim();
             const cleanForm = String(formKey || '').trim();
             const cleanSesi = String(activeSesi || '').trim();
@@ -7775,6 +7773,7 @@
             setErrorMsg('');
             google.script.run
               .withSuccessHandler(res => {
+                if (requestSeq !== requestSeqRef.current) return;
                 setIsLoading(false);
                 let domainRes = res;
                 if (typeof res === 'string') {
@@ -7792,6 +7791,7 @@
                 }
               })
               .withFailureHandler(err => {
+                if (requestSeq !== requestSeqRef.current) return;
                 setIsLoading(false);
                 setErrorMsg((err && err.message) || 'Gagal memuatkan data RPT.');
               })
@@ -7811,6 +7811,8 @@
         useEffect(() => {
           if (isOpen) {
             fetchRptGuide(false);
+          } else {
+            requestSeqRef.current += 1;
           }
         }, [isOpen, fetchRptGuide]);
 
@@ -8230,6 +8232,8 @@
         const deletedEntryIdsRef = useRef(new Set());
         const deletedSlotKeysRef = useRef(new Set());
         const inFlightImageIdsRef = useRef(new Set());
+        const pendingTrashFileIdsRef = useRef(new Set());
+        const contextSwitchSeqRef = useRef(0);
 
         // State UI Mobile Accordion (Disclosure) — hanya aktif pada viewport < 768px
         const isMobileLayout = useIsMobileViewport();
@@ -9612,8 +9616,9 @@
 
           lines.forEach(line => {
             const trimmedLine = line.trim();
-            if (trimmedLine.startsWith('## ')) {
-              const rawHeaderText = trimmedLine.substring(3).trim();
+            const isIndented = /^\s/.test(line);
+            if (!isIndented && line.startsWith('## ')) {
+              const rawHeaderText = line.substring(3).trim();
               const roleInfo = window.nRphPbdUtils
                 ? window.nRphPbdUtils.detectPbdRoleFromHeader(rawHeaderText)
                 : { cleanLabel: rawHeaderText.replace(/\s*\[(SPr|SP|PBD)\]\s*$/i, '').trim(), pbdRole: '' };
@@ -9630,8 +9635,8 @@
                 currentHeader = null;
                 lastItem = null;
               }
-            } else if (trimmedLine.startsWith('- ') && currentHeader) {
-              const itemValue = trimmedLine.substring(2).trim();
+            } else if (!isIndented && line.startsWith('- ') && currentHeader) {
+              const itemValue = line.substring(2).trim();
               const imageFileId = extractImageFileIdFromToken(itemValue);
               const newItem = {
                 id: `item-${Date.now()}-${Math.random()}`,
@@ -9645,7 +9650,7 @@
             } else if (currentHeader && lastItem) {
               // Sambungan baris untuk item senarai (bullet point)
               if (trimmedLine !== '' || lastItem.value !== '') {
-                lastItem.value += '\n' + trimmedLine;
+                lastItem.value += '\n' + line.replace(/^(?: {2}|\t)/, '').trimEnd();
               }
             }
           });
@@ -9879,7 +9884,7 @@
             }
 
             const dTime = d.dateObj.getTime();
-            const sched = schedules.find(s => {
+            const matchedSchedules = schedules.filter(s => {
               if (
                 s.name !== currentClassOpt.edition ||
                 s.subject !== currentClassOpt.subject ||
@@ -9896,7 +9901,7 @@
               return dTime >= sStart && dTime <= sEnd;
             });
 
-            if (sched) {
+            matchedSchedules.forEach((sched) => {
               const exactEntry = rphEntries.find(r => {
                 if (r.tarikh !== d.dateStr) return false;
                 if (r.id_jadual && sched.id && r.id_jadual === sched.id) return true;
@@ -9930,7 +9935,7 @@
                 replacementOriginalDate: replacementOriginalDate,
                 scheduleDayName: scheduleDayName,
               });
-            }
+            });
           });
 
           // 2. Tentukan Config Mata Pelajaran (utk Bahasa & Sidebar)
@@ -10132,6 +10137,11 @@
           let skipConfirmation = false;
 
           if (selection && typeof selection === 'object') {
+            if (Array.isArray(selection.trashFileIds)) {
+              selection.trashFileIds.forEach((fileId) => {
+                if (fileId) pendingTrashFileIdsRef.current.add(String(fileId).trim());
+              });
+            }
             if (selection.action === 'clear') {
               baseCols[colIndex] = { ...prevCol, catatan: '', penangguhan: '' };
               skipConfirmation = true;
@@ -10473,6 +10483,7 @@
         // BARU: Handle Generate AI Content untuk hari tertentu
         const handleGenerateAI = async colIndex => {
           if (isArchived) return;
+          const requestContextSeq = contextSwitchSeqRef.current;
           const col = dayColumns[colIndex];
           dispatch({ type: 'SET_GENERATING_INDEX', payload: colIndex });
           if (hasNoRphNote(col)) {
@@ -10544,6 +10555,7 @@
           // 5. Panggil AI
           try {
             const result = await callGeminiAPI(prompt, 'handleGenerateAI');
+            if (requestContextSeq !== contextSwitchSeqRef.current) return;
             if (!result || typeof result !== 'object' || Array.isArray(result)) {
               throw new Error('Invalid JSON from AI');
             }
@@ -10595,6 +10607,7 @@
               timer: 3000,
             });
           } catch (error) {
+            if (requestContextSeq !== contextSwitchSeqRef.current) return;
             console.error('Generate AI Error:', error);
             showTechnicalAiError(
               'Ralat Jana AI',
@@ -10604,22 +10617,22 @@
               { onRetry: () => handleGenerateAI(colIndex) },
             );
           } finally {
-            dispatch({ type: 'SET_GENERATING_INDEX', payload: null });
+            if (requestContextSeq === contextSwitchSeqRef.current) {
+              dispatch({ type: 'SET_GENERATING_INDEX', payload: null });
+            }
           }
         };
 
         // BARU: Handle Generate AI untuk SEMUA kolum
         const handleGenerateAIAll = async () => {
           if (isArchived) return;
+          const requestContextSeq = contextSwitchSeqRef.current;
           dispatch({ type: 'SET_IS_GENERATING_ALL', payload: true });
           showImmediateLoading({
             title: 'Menjana RPH AI (Semua Hari)...',
             html: 'Menganalisis jadual dan menyediakan konteks pengajaran...',
             timeoutMs: 120000,
-            onTimeout: () => {
-              dispatch({ type: 'SET_IS_GENERATING_ALL', payload: false });
-              dispatch({ type: 'SET_GENERATING_INDEX', payload: null });
-            },
+            onTimeout: () => {},
           });
 
           let loadingClosed = false;
@@ -10705,6 +10718,7 @@
               dispatch({ type: 'SET_GENERATING_INDEX', payload: colIndex });
               try {
                 const result = await callGeminiAPI(prompt, 'handleGenerateAIAll');
+                if (requestContextSeq !== contextSwitchSeqRef.current) return;
                 if (!result || typeof result !== 'object' || Array.isArray(result)) {
                   throw new Error('Invalid JSON from AI');
                 }
@@ -10804,6 +10818,7 @@
               });
             }
           } catch (error) {
+            if (requestContextSeq !== contextSwitchSeqRef.current) return;
             ensureLoadingClosed();
             console.error('Generate AI All Error:', error);
             showTechnicalAiError(
@@ -10815,7 +10830,9 @@
             );
           } finally {
             ensureLoadingClosed();
-            dispatch({ type: 'SET_IS_GENERATING_ALL', payload: false });
+            if (requestContextSeq === contextSwitchSeqRef.current) {
+              dispatch({ type: 'SET_IS_GENERATING_ALL', payload: false });
+            }
           }
         };
 
@@ -10888,6 +10905,8 @@
             if (col.rphId) {
               const confirmDelete = () => {
                 dispatch({ type: 'SET_IS_SAVING', payload: true });
+                const saveContextSeq = contextSwitchSeqRef.current;
+                const saveSesi = activeSesiRef.current || activeSesi;
                 const payloadEntry = {
                   id: col.rphId,
                   tarikh: col.fullDate || '',
@@ -10896,6 +10915,10 @@
                 };
                 google.script.run
                   .withSuccessHandler(res => {
+                    if (
+                      saveContextSeq !== contextSwitchSeqRef.current ||
+                      saveSesi !== (activeSesiRef.current || activeSesi)
+                    ) return;
                     // Clear loading first
                     dispatch({ type: 'SET_IS_SAVING', payload: false });
 
@@ -10926,6 +10949,7 @@
                         );
                       }
                       dispatch({ type: 'CLEAR_UNSAVED_CHANGE', payload: colIndex });
+                      flushPendingTrashFiles();
                       broadcastSlotUpdate({
                         type: 'RPH_SLOT_DELETED',
                         entryId: deletedId,
@@ -10954,6 +10978,10 @@
                     }
                   })
                   .withFailureHandler(error => {
+                    if (
+                      saveContextSeq !== contextSwitchSeqRef.current ||
+                      saveSesi !== (activeSesiRef.current || activeSesi)
+                    ) return;
                     dispatch({ type: 'SET_IS_SAVING', payload: false });
                     const errMsg = error && error.message ? String(error.message) : String(error) || 'Ralat rangkaian';
                     console.error('apiSimpanRPHFast (delete) failed:', errMsg, error);
@@ -10973,6 +11001,8 @@
                   confirmButtonColor: '#dc2626',
                   cancelButtonText: 'Batal',
                   preConfirmAsync: async () => {
+                    const deleteContextSeq = contextSwitchSeqRef.current;
+                    const deleteSesi = activeSesiRef.current || activeSesi;
                     return new Promise((resolve, reject) => {
                       const payloadEntry = {
                         id: col.rphId,
@@ -10982,6 +11012,13 @@
                       };
                       google.script.run
                         .withSuccessHandler(res => {
+                          if (
+                            deleteContextSeq !== contextSwitchSeqRef.current ||
+                            deleteSesi !== (activeSesiRef.current || activeSesi)
+                          ) {
+                            reject(new Error('Konteks bertukar semasa pemadaman RPH.'));
+                            return;
+                          }
                           if (res && res.success === false) {
                             reject(new Error(res.message || res.error || 'Gagal memadam data.'));
                             return;
@@ -11016,6 +11053,13 @@
                                 }
                               })
                               .withFailureHandler(err => {
+                                if (
+                                  deleteContextSeq !== contextSwitchSeqRef.current ||
+                                  deleteSesi !== (activeSesiRef.current || activeSesi)
+                                ) {
+                                  reject(new Error('Konteks bertukar semasa pemadaman RPH.'));
+                                  return;
+                                }
                                 console.warn('Background RPH flush pending retry:', err);
                               })
                               .apiFlushPendingRphToSheet(activeSesiRef.current || activeSesi);
@@ -11054,6 +11098,8 @@
           }
 
           dispatch({ type: 'SET_IS_SAVING', payload: true });
+          const saveContextSeq = contextSwitchSeqRef.current;
+          const saveSesi = activeSesiRef.current || activeSesi;
           const rphContent = constructMarkdown(colIndex, col);
           const currentClass = classOptions.find(c => c.id === selectedClassId) || currentClassOption || {};
 
@@ -11086,6 +11132,10 @@
 
           google.script.run
             .withSuccessHandler(res => {
+              if (
+                saveContextSeq !== contextSwitchSeqRef.current ||
+                saveSesi !== (activeSesiRef.current || activeSesi)
+              ) return;
               dispatch({ type: 'SET_IS_SAVING', payload: false }); // Enable UI back
               if (res.success) {
                 Swal.fire({
@@ -11185,6 +11235,10 @@
               }
             })
             .withFailureHandler(error => {
+              if (
+                saveContextSeq !== contextSwitchSeqRef.current ||
+                saveSesi !== (activeSesiRef.current || activeSesi)
+              ) return;
               dispatch({ type: 'SET_IS_SAVING', payload: false });
               const errMsg = error?.message ? String(error.message) : String(error || 'Ralat rangkaian.');
               console.error('apiSimpanRPHFast failed:', errMsg, error);
@@ -11277,15 +11331,22 @@
                 title: 'Menyimpan RPH...',
                 html: 'Menghantar dan mengemas kini entri RPH ke pangkalan data...',
                 timeoutMs: 35000,
-                onTimeout: () => {
-                  dispatch({ type: 'SET_IS_SAVING', payload: false });
-                },
+                onTimeout: () => {},
               });
             }
 
             return new Promise(resolve => {
+              const saveContextSeq = contextSwitchSeqRef.current;
+              const saveSesi = activeSesiRef.current || activeSesi;
               google.script.run
                 .withSuccessHandler(res => {
+                  if (
+                    saveContextSeq !== contextSwitchSeqRef.current ||
+                    saveSesi !== (activeSesiRef.current || activeSesi)
+                  ) {
+                    resolve({ success: false, message: 'Konteks bertukar semasa simpanan.' });
+                    return;
+                  }
                   dispatch({ type: 'SET_IS_SAVING', payload: false }); // Enable UI back
                   if (!options.suppressToast) {
                     closeLoadingDialog();
@@ -11398,6 +11459,7 @@
                       delete remainingUnsaved[idx];
                     });
                     dispatch({ type: 'SET_UNSAVED_CHANGES', payload: remainingUnsaved });
+                    flushPendingTrashFiles();
 
                     // Siarkan kemas kini setiap entri ke tetingkap/tab lain (cth: RPH_Rekod.html)
                     const currentClass = classOptions.find(c => c.id === selectedClassId) || currentClassOption || {};
@@ -11466,6 +11528,13 @@
                   }
                 })
                 .withFailureHandler(error => {
+                  if (
+                    saveContextSeq !== contextSwitchSeqRef.current ||
+                    saveSesi !== (activeSesiRef.current || activeSesi)
+                  ) {
+                    resolve({ success: false, message: 'Konteks bertukar semasa simpanan.' });
+                    return;
+                  }
                   dispatch({ type: 'SET_IS_SAVING', payload: false });
                   if (!options.suppressToast) {
                     closeLoadingDialog();
@@ -12004,6 +12073,7 @@
 
         const handleWeekChange = newVal => {
           const executeWeekSwitch = targetWeek => {
+            const requestSeq = ++contextSwitchSeqRef.current;
             dispatch({ type: 'SET_IS_SWITCHING_CONTEXT', payload: true });
             dispatch({ type: 'SET_ORIGINAL_CONTENT_MAP', payload: {} });
             dispatch({ type: 'SET_IS_TRANSLATED_MAP', payload: [false, false, false, false, false] });
@@ -12012,12 +12082,8 @@
               title: 'Menukar Minggu...',
               html: 'Mengambil jadual waktu dan rekod RPH bagi minggu baharu...',
               timeoutMs: 30000,
-              onTimeout: () => {
-                dispatch({ type: 'SET_IS_SWITCHING_CONTEXT', payload: false });
-              },
+              onTimeout: () => {},
             });
-
-            dispatch({ type: 'SET_SELECTED_WEEK', payload: targetWeek });
 
             // SEGERA KIRA & PRE-FETCH SEMUA PERKARA JSON BAGI MINGGU BAHARU (0ms)
             try {
@@ -12032,6 +12098,7 @@
             if (window.google?.script?.run) {
               google.script.run
                 .withSuccessHandler(ctx => {
+                  if (requestSeq !== contextSwitchSeqRef.current) return;
                   if (!ctx || ctx.success === false) {
                     closeLoadingDialog();
                     dispatch({ type: 'SET_IS_SWITCHING_CONTEXT', payload: false });
@@ -12143,8 +12210,14 @@
                       effectiveReplacementDays,
                       effectiveSubjectConfig,
                     );
+                    dispatch({ type: 'SET_SELECTED_WEEK', payload: targetWeek });
                   } catch (procErr) {
                     console.error('Error processing week switch data:', procErr);
+                    fireOverlaySafeSwal({
+                      icon: 'error',
+                      title: 'Ralat Menukar Minggu',
+                      text: 'Gagal menyusun data minggu baharu. Pilihan minggu kekal seperti sebelumnya.',
+                    });
                   } finally {
                     setTimeout(() => {
                       closeLoadingDialog();
@@ -12163,6 +12236,7 @@
                   }
                 })
                 .withFailureHandler(err => {
+                  if (requestSeq !== contextSwitchSeqRef.current) return;
                   closeLoadingDialog();
                   dispatch({ type: 'SET_IS_SWITCHING_CONTEXT', payload: false });
                   const errMsg =
@@ -12261,13 +12335,12 @@
           }
 
           dispatch({ type: 'SET_IS_SESI_SWITCHING', payload: true });
+          const requestSeq = ++contextSwitchSeqRef.current;
           showImmediateLoading({
             title: `Menukar Sesi ke ${nextSesi}...`,
             html: 'Memuatkan jadual waktu dan rekod RPH sesi pilihan ke cache pantas...',
             timeoutMs: 45000,
-            onTimeout: () => {
-              dispatch({ type: 'SET_IS_SESI_SWITCHING', payload: false });
-            },
+            onTimeout: () => {},
           });
 
           try {
@@ -12290,11 +12363,46 @@
             }
 
             const resolvedSesi = String(switchRes.sesi || nextSesi).trim();
+            const switchWeeks = Array.isArray(switchRes.weeks) ? switchRes.weeks : [];
+            if (switchWeeks.length > 0 && window.nRphWeeksCacheUtils) {
+              window.nRphWeeksCacheUtils.setWeeksCache(switchWeeks, {
+                setWithExpiry,
+                sesi: resolvedSesi,
+                timingMeta: switchRes.timingMeta || null,
+              });
+            }
+
+            const needWeeksForSwitch = switchWeeks.length === 0;
+            const ctx = await runGASPromise('apiGetRPHContext', [
+              false,
+              needWeeksForSwitch,
+              switchRes.defaultWeek || null,
+              switchWeeks.length,
+              resolvedSesi,
+            ]);
+
+            if (ctx && ctx.success === false) {
+              if (requestSeq === contextSwitchSeqRef.current) {
+                try {
+                  await runGASPromise('apiSwitchSession', [currentSesi, 'entri']);
+                } catch (_) {}
+              }
+              closeLoadingDialog();
+              fireOverlaySafeSwal({
+                icon: 'error',
+                title: 'Ralat Sesi Baharu',
+                text: ctx.error || ctx.message || 'Gagal memuatkan konteks RPH sesi baharu.',
+              });
+              return;
+            }
+            if (requestSeq !== contextSwitchSeqRef.current) return;
+
             activeSesiRef.current = resolvedSesi;
             currentWeekVersionRef.current = '0';
             deletedEntryIdsRef.current.clear();
             deletedSlotKeysRef.current.clear();
             inFlightImageIdsRef.current.clear();
+            pendingTrashFileIdsRef.current.clear();
 
             dispatch({
               type: 'SET_SESSION_META',
@@ -12320,34 +12428,6 @@
               SESSION_UTILS.replaceBrowserSesiParam(resolvedSesi, 'entri');
             }
 
-            const switchWeeks = Array.isArray(switchRes.weeks) ? switchRes.weeks : [];
-            if (switchWeeks.length > 0 && window.nRphWeeksCacheUtils) {
-              window.nRphWeeksCacheUtils.setWeeksCache(switchWeeks, {
-                setWithExpiry,
-                sesi: resolvedSesi,
-                timingMeta: switchRes.timingMeta || null,
-              });
-            }
-
-            const needWeeksForSwitch = switchWeeks.length === 0;
-            const ctx = await runGASPromise('apiGetRPHContext', [
-              false,
-              needWeeksForSwitch,
-              switchRes.defaultWeek || null,
-              switchWeeks.length,
-              resolvedSesi,
-            ]);
-
-            if (ctx && ctx.success === false) {
-              closeLoadingDialog();
-              fireOverlaySafeSwal({
-                icon: 'error',
-                title: 'Ralat Sesi Baharu',
-                text: ctx.error || ctx.message || 'Gagal memuatkan konteks RPH sesi baharu.',
-              });
-              return;
-            }
-
             initData(
               ctx,
               switchWeeks,
@@ -12368,6 +12448,11 @@
               showConfirmButton: false,
             });
           } catch (err) {
+            if (requestSeq === contextSwitchSeqRef.current && currentSesi) {
+              try {
+                await runGASPromise('apiSwitchSession', [currentSesi, 'entri']);
+              } catch (_) {}
+            }
             closeLoadingDialog();
             fireOverlaySafeSwal({
               icon: 'error',
@@ -12375,7 +12460,9 @@
               text: (err && err.message) || String(err) || 'Gagal menukar sesi persekolahan.',
             });
           } finally {
-            dispatch({ type: 'SET_IS_SESI_SWITCHING', payload: false });
+            if (requestSeq === contextSwitchSeqRef.current) {
+              dispatch({ type: 'SET_IS_SESI_SWITCHING', payload: false });
+            }
           }
         };
 
@@ -12517,6 +12604,13 @@
         };
         const savePerkaraRphForCurrentClass = rowsSource => {
           if (isArchived) return;
+          const structuralChanges = {};
+          (dayColumnsRef.current || dayColumns || []).forEach((col, index) => {
+            if (col && col.rphId) structuralChanges[index] = true;
+          });
+          if (Object.keys(structuralChanges).length > 0) {
+            dispatch({ type: 'UPDATE_UNSAVED_CHANGES', payload: structuralChanges });
+          }
           const currentClass = classOptions.find(c => c.id === selectedClassId);
           const perkaraList = (rowsSource || [])
             .map(row => {
@@ -12993,13 +13087,24 @@
         const trashRphImageSilently = fileId => {
           const cleanId = String(fileId || '').trim();
           if (!cleanId || !/^[a-zA-Z0-9_-]{15,}$/.test(cleanId)) return;
+          pendingTrashFileIdsRef.current.add(cleanId);
+        };
+        const flushPendingTrashFiles = () => {
           if (typeof google === 'undefined' || !google.script || !google.script.run) return;
-          try {
-            google.script.run
-              .withSuccessHandler(() => {})
-              .withFailureHandler(() => {})
-              .apiDeleteRphDocFile(cleanId, activeSesiRef.current || activeSesi || '');
-          } catch (_) {}
+          const pendingIds = Array.from(pendingTrashFileIdsRef.current);
+          pendingTrashFileIdsRef.current.clear();
+          pendingIds.forEach((cleanId) => {
+            try {
+              google.script.run
+                .withSuccessHandler(() => {})
+                .withFailureHandler(() => {
+                  pendingTrashFileIdsRef.current.add(cleanId);
+                })
+                .apiDeleteRphDocFile(cleanId, activeSesiRef.current || activeSesi || '');
+            } catch (_) {
+              pendingTrashFileIdsRef.current.add(cleanId);
+            }
+          });
         };
 
         const handleApplySubjectPerkaraRph = () => {
@@ -13820,6 +13925,10 @@
         const handleOpenPbdModalForCell = (colIndex, rowId) => {
           const col = (dayColumnsRef.current || dayColumns)[colIndex];
           if (!col) return;
+          if (!col.rphId) {
+            Swal.fire('Simpan RPH Dahulu', 'Simpan hari RPH ini sekali sebelum membuka PBD supaya rekod pentaksiran dapat dipautkan.', 'info');
+            return;
+          }
           const spRow = (sidebarRows || []).find(r => r && r.pbdRole === 'SPr');
           if (!spRow) {
             Swal.fire({
@@ -13863,6 +13972,10 @@
             isOpen: true,
             colIndex,
             rowId,
+            sesi: activeSesiRef.current || activeSesi || '',
+            schedId: col.schedId || '',
+            fullDate: col.fullDate || '',
+            times: col.times || '',
             spRawText: spText,
             initialRecord: {
               id: existingPbdId,
@@ -13878,11 +13991,15 @@
 
         const handlePbdModalSaved = res => {
           if (!res || !res.summaryToken) return;
-          const { colIndex, rowId } = pbdModalState;
-          if (colIndex < 0 || !rowId) return;
+          const { colIndex, rowId, sesi, schedId, fullDate, times } = pbdModalState;
+          if (colIndex < 0 || !rowId || !sesi || sesi !== (activeSesiRef.current || activeSesi)) return;
 
           const baseCols = [...(dayColumnsRef.current || dayColumns)];
-          const targetCol = baseCols[colIndex];
+          const currentIndex = baseCols.findIndex((col) =>
+            col && col.schedId === schedId && col.fullDate === fullDate && String(col.times || '') === String(times || '')
+          );
+          if (currentIndex < 0) return;
+          const targetCol = baseCols[currentIndex];
           if (!targetCol) return;
 
           const updatedCol = {
@@ -13901,13 +14018,13 @@
               ],
             },
           };
-          baseCols[colIndex] = updatedCol;
+          baseCols[currentIndex] = updatedCol;
           dayColumnsRef.current = baseCols;
           dispatch({ type: 'SET_DAY_COLUMNS', payload: baseCols });
-          dispatch({ type: 'UPDATE_UNSAVED_CHANGES', payload: { [colIndex]: true } });
+          dispatch({ type: 'UPDATE_UNSAVED_CHANGES', payload: { [currentIndex]: true } });
 
           // Simpan hari ini supaya lajur rph [PBD] dan lajur pbd (O) kekal segerak
-          handleSaveDay(colIndex, { skipConfirmation: true, overrideCol: updatedCol });
+          handleSaveDay(currentIndex, { skipConfirmation: true, overrideCol: updatedCol });
         };
 
         const buildKehadiranSlotKey = (tarikhPdp, mp, cls, masaStr) =>
@@ -13917,6 +14034,10 @@
           const baseCols = dayColumnsRef.current || dayColumns || [];
           const col = baseCols[colIndex];
           if (!col || hasNoRphNote(col) || isProcessingAny) return;
+          if (!col.rphId) {
+            Swal.fire('Simpan RPH Dahulu', 'Simpan hari RPH ini sekali sebelum membuka kehadiran supaya rekod murid dapat dipautkan.', 'info');
+            return;
+          }
           const currentClass = classOptions.find(c => c.id === selectedClassId) || currentClassOption || {};
           const kelasName = String(currentClass.class || '').trim();
           const mpName = String(currentClass.subject || '').trim();
@@ -13947,8 +14068,8 @@
 
         const handleKehadiranModalSaved = payload => {
           if (!payload) return;
-          const colIndex = kehadiranModalState.colIndex;
           const sesiVal = payload.sesi || activeSesiRef.current || activeSesi || '';
+          const modalContext = kehadiranModalState.context || {};
           const slotKey = buildKehadiranSlotKey(payload.tarikh_pdp, payload.mata_pelajaran, payload.kelas, payload.masa);
 
           setSavingKehadiranSlotKey(slotKey);
@@ -13973,14 +14094,24 @@
 
               const savedId = String(saveRes.kehadiranId || '').trim();
               const linkedRphId = String(saveRes.linkedRphId || payload.id_rph || '').trim();
+              if (sesiVal !== (activeSesiRef.current || activeSesi || '')) {
+                setSavingKehadiranSlotKey('');
+                return;
+              }
 
               if (saveRes.record) {
                 setKehadiranSlotStatusMap(prev => ({ ...prev, [slotKey]: saveRes.record }));
               }
 
-              if (colIndex >= 0) {
+              {
                 const baseCols = [...(dayColumnsRef.current || dayColumns || [])];
-                const targetCol = baseCols[colIndex];
+                const colIndex = baseCols.findIndex((col) =>
+                  col &&
+                  col.fullDate === modalContext.tarikh_pdp &&
+                  String(col.times || '') === String(modalContext.masa || '') &&
+                  (linkedRphId ? col.rphId === linkedRphId || !col.rphId : true)
+                );
+                const targetCol = colIndex >= 0 ? baseCols[colIndex] : null;
                 if (targetCol) {
                   const colPatch = {
                     kehadiran: savedId,

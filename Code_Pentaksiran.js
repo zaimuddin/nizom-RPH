@@ -1190,9 +1190,6 @@ function apiSyncPbdBulk(payloadJson, sesi) {
       };
     }
 
-    matchedIds.forEach((id) => {
-      delete pendingMap[id];
-    });
     const remainingPending = savePbdPendingSyncSet_(targetSesi, pendingMap);
 
     return {

@@ -1183,7 +1183,7 @@
                     <span>Tetapan Sesi</span>
                   </button>
 
-                  ${currentSess && !currentSess.isDefault && html`
+                  ${currentSess && !currentSess.isDefault && !isArkib && html`
                     <button
                       type="button"
                       onClick=${() => handleSetDefaultSession(currentSess.sesi)}

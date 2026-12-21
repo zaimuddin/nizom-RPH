@@ -6739,9 +6739,6 @@
           const dayItems = Array.isArray(teacherRPH[dayIndex]) ? teacherRPH[dayIndex] : [];
           dayItems.forEach((rph) => {
             if (!rph || rph.status !== 'SELESAI') return;
-            if (filterSubject.length > 0 && !filterSubject.includes(rph.subject)) return;
-            if (filterForm.length > 0 && !classNameMatchesFormFilter(rph.className, filterForm)) return;
-
             items.push({
               id: rph.id,
               dayIndex,

@@ -313,7 +313,6 @@ function apiSimpanJadualFast(payloadJson, sesi) {
     }
 
     const dayGroups = Array.isArray(payload.dayGroups) ? payload.dayGroups : [];
-    const now = Date.now();
 
     ownLock = acquireJadualUserLock_(5000);
     if (ownLock === false) {
@@ -372,125 +371,29 @@ function apiSimpanJadualFast(payloadJson, sesi) {
       });
     });
 
-    // 2. Sediakan giliran simpanan latar belakang (JADUAL_PENDING_QUEUE_<sesi>) sebelum ubah cache
-    const cache = CacheService.getUserCache();
-    const queueKey = getJadualPendingQueueKey_(targetSesi);
-    let queue = readJadualPendingQueueSafe_(cache, queueKey).filter(
-      (q) => !(q?.scheduleName === scheduleName && q?.action === 'save')
+    releaseJadualUserLock_(ownLock);
+    ownLock = null;
+    const durableResult = simpanJadual(
+      JSON.stringify({
+        scheduleName,
+        startDate,
+        endDate,
+        dayGroups,
+        saveMode: payload.saveMode || '',
+        originalScheduleName: payload.originalScheduleName || '',
+      }),
+      targetSesi
     );
-    queue.push({
-      action: 'save',
-      sesi: targetSesi,
-      scheduleName,
-      startDate,
-      endDate,
-      dayGroups,
-      timestamp: now,
-    });
-
-    const serializedQueue = serializeJadualQueueSafe_(queue);
-    if (!serializedQueue) {
-      // Payload melebihi had 95KB CacheService — simpan terus secara segerak agar tiada kehilangan data
-      const syncRes = simpanJadual(
-        JSON.stringify({ scheduleName, startDate, endDate, dayGroups }),
-        targetSesi
-      );
-      if (syncRes?.success) {
-        userJadualCacheWarmFromSheet_(email, targetSesi);
-        return {
-          success: true,
-          cached: false,
-          sesi: targetSesi,
-          message: syncRes.message || 'Jadual berjaya disimpan terus ke Google Sheet.',
-          scheduleName,
-          slotsCount: flatSlots.length,
-        };
-      }
-      return syncRes || { success: false, message: 'Gagal menyimpan jadual ke Google Sheet.' };
+    if (!durableResult || !durableResult.success) {
+      return durableResult || { success: false, message: 'Gagal menyimpan jadual ke Google Sheet.' };
     }
-
-    try {
-      cache.put(queueKey, serializedQueue, 21600);
-    } catch (queuePutErr) {
-      Logger.log(`WARNING: queue put failed, fallback to sync simpanJadual: ${queuePutErr}`);
-      const syncRes = simpanJadual(
-        JSON.stringify({ scheduleName, startDate, endDate, dayGroups }),
-        targetSesi
-      );
-      if (syncRes?.success) {
-        userJadualCacheWarmFromSheet_(email, targetSesi);
-        return {
-          success: true,
-          cached: false,
-          sesi: targetSesi,
-          message: syncRes.message || 'Jadual berjaya disimpan terus ke Google Sheet.',
-          scheduleName,
-          slotsCount: flatSlots.length,
-        };
-      }
-      return syncRes || { success: false, message: 'Gagal menyimpan jadual ke Google Sheet.' };
-    }
-
-    // 3. Simpan ke UserCache serta-merta selepas giliran berjaya direkod
-    const scheduleData = {
-      scheduleName,
-      startDate,
-      endDate,
-      updatedAt: now,
-      dayGroups,
-      slots: flatSlots,
-    };
-    userJadualCacheSetSchedule_(email, scheduleName, scheduleData, targetSesi);
-
-    // 4. Kemaskini Manifest Jadual
-    const manifest = userJadualCacheGetManifest_(email, targetSesi) || {
-      sesi: targetSesi,
-      lastSyncTimestamp: now,
-      sheetLastModified: 0,
-      scheduleNames: [],
-      schedules: {},
-    };
-    manifest.sesi = targetSesi;
-
-    if (!Array.isArray(manifest.scheduleNames)) manifest.scheduleNames = [];
-    if (!manifest.schedules || typeof manifest.schedules !== 'object') manifest.schedules = {};
-
-    if (!manifest.scheduleNames.includes(scheduleName)) {
-      manifest.scheduleNames.push(scheduleName);
-    }
-    manifest.schedules[scheduleName] = {
-      startDate,
-      endDate,
-      slotCount: flatSlots.length,
-      updatedAt: now,
-    };
-
-    // Auto-adjust end date bagi jadual terdahulu dalam cache jika perlu
-    manifest.scheduleNames.forEach((otherName) => {
-      if (otherName === scheduleName) return;
-      const otherSch = manifest.schedules[otherName];
-      if (otherSch?.startDate && compareDates(otherSch.startDate, startDate) < 0) {
-        if (!otherSch.endDate || compareDates(otherSch.endDate, startDate) >= 0) {
-          otherSch.endDate = addDaysToDate(startDate, -1);
-          otherSch.updatedAt = now;
-          const otherData = userJadualCacheGetSchedule_(email, otherName, targetSesi);
-          if (otherData) {
-            otherData.endDate = otherSch.endDate;
-            otherData.updatedAt = now;
-            userJadualCacheSetSchedule_(email, otherName, otherData, targetSesi);
-          }
-        }
-      }
-    });
-
-    manifest.lastSyncTimestamp = now;
-    userJadualCacheSetManifest_(email, manifest, targetSesi);
-
+    userJadualCacheWarmFromSheet_(email, targetSesi);
     return {
       success: true,
-      cached: true,
+      cached: false,
+      durable: true,
       sesi: targetSesi,
-      message: 'Jadual berjaya disimpan (Cache)',
+      message: durableResult.message || 'Jadual berjaya disimpan ke Google Sheet.',
       scheduleName,
       slotsCount: flatSlots.length,
     };
@@ -761,6 +664,21 @@ function simpanJadual(jsonString, sesi) {
       }
     }
 
+    const requestedSaveMode = String(payload.saveMode || '').trim().toLowerCase();
+    const originalScheduleName = String(payload.originalScheduleName || scheduleName).trim();
+    if (requestedSaveMode === 'create' && existingScheduleNames[scheduleName]) {
+      return {
+        success: false,
+        message: `Jadual "${scheduleName}" sudah wujud. Muat semula jadual untuk menyuntingnya atau pilih nama baharu.`,
+      };
+    }
+    if (requestedSaveMode === 'update' && !existingScheduleNames[originalScheduleName]) {
+      return {
+        success: false,
+        message: `Jadual "${originalScheduleName}" tidak lagi wujud. Muat semula halaman sebelum mengemaskini.`,
+      };
+    }
+
     // Collect IDs from payload
     const payloadIds = new Set();
     const dayGroups = Array.isArray(payload.dayGroups) ? payload.dayGroups : [];
@@ -774,7 +692,10 @@ function simpanJadual(jsonString, sesi) {
     });
 
     // Determine IDs to delete (existing IDs for this schedule that are NOT in payload)
-    const currentScheduleIds = existingScheduleNames[scheduleName] || [];
+    const currentScheduleIds =
+      requestedSaveMode === 'update' && existingScheduleNames[originalScheduleName]
+        ? existingScheduleNames[originalScheduleName]
+        : existingScheduleNames[scheduleName] || [];
     const idsToDelete = currentScheduleIds.filter((id) => !payloadIds.has(id));
 
     // Prepare updates and inserts

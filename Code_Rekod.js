@@ -1136,6 +1136,7 @@ function apiAssignOrphanedEntry(payloadJson, sesi) {
 
     // Update column B (id_jadual) in the sheet
     sheetRPH.getRange(foundRow, 2).setValue(newIdJadual);
+    sheetRPH.getRange(foundRow, 13, 1, 2).clearContent();
     if (newTarikh) {
       sheetRPH.getRange(foundRow, 4).setValue(newTarikh);
       appendRphAuditLog_(
@@ -1160,6 +1161,16 @@ function apiAssignOrphanedEntry(payloadJson, sesi) {
 
     // Kemaskini UserCache dengan serta-merta
     try {
+      const repairedDateInfo = getRekodWeekForDate_(newTarikh || existingRow[3], targetSesi);
+      if (repairedDateInfo && typeof queueRphSync === 'function') {
+        queueRphSync(
+          email,
+          repairedDateInfo.value,
+          repairedDateInfo.startDate,
+          repairedDateInfo.endDate,
+          targetSesi
+        );
+      }
       if (typeof userRphCacheWarmAllWeeksFromSheet_ === 'function') {
         userRphCacheWarmAllWeeksFromSheet_(email, targetSesi);
       }
@@ -1513,6 +1524,23 @@ function getSafeDateValue_(value) {
   return parseLocalDateRekod_(value);
 }
 
+function getRekodWeekForDate_(value, sesi) {
+  const targetDate = parseLocalDateRekod_(value);
+  if (!targetDate || typeof processCalendarWeeks !== 'function') return null;
+  const weeks = processCalendarWeeks(false, true, sesi) || [];
+  const match = weeks.find((week) => {
+    const startDate = parseLocalDateRekod_(week && (week.weekStart || week.startDate));
+    const endDate = parseLocalDateRekod_(week && (week.weekEnd || week.endDate));
+    return Boolean(startDate && endDate && targetDate >= startDate && targetDate <= endDate);
+  });
+  if (!match) return null;
+  return {
+    value: String(match.value || '').trim(),
+    startDate: formatDateYMD(parseLocalDateRekod_(match.weekStart || match.startDate)),
+    endDate: formatDateYMD(parseLocalDateRekod_(match.weekEnd || match.endDate)),
+  };
+}
+
 function getRphEntryById_(sheetRPH, entryId) {
   if (!sheetRPH || !entryId) {
     return null;
@@ -1810,6 +1838,7 @@ function apiResolveDuplicateEntry(payloadJson, sesi) {
       }
 
       sheetRPH.getRange(sourceEntry.rowNumber, 2).setValue(newIdJadual);
+      sheetRPH.getRange(sourceEntry.rowNumber, 13, 1, 2).clearContent();
       if (newTarikh) {
         sheetRPH.getRange(sourceEntry.rowNumber, 4).setValue(newTarikh);
       }
@@ -1827,6 +1856,16 @@ function apiResolveDuplicateEntry(payloadJson, sesi) {
 
       try {
         queueRphDelete(email, targetEntryId, '', targetSesi);
+        const syncDateInfo = getRekodWeekForDate_(newTarikh || sourceEntry.rowData[3], targetSesi);
+        if (syncDateInfo && typeof queueRphSync === 'function') {
+          queueRphSync(
+            email,
+            syncDateInfo.value,
+            syncDateInfo.startDate,
+            syncDateInfo.endDate,
+            targetSesi
+          );
+        }
         if (typeof userRphCacheWarmAllWeeksFromSheet_ === 'function') {
           userRphCacheWarmAllWeeksFromSheet_(email, targetSesi);
         }

@@ -456,12 +456,14 @@ function syncTeacherRphAsOwner_(params) {
         newContainerRow[2] = teacherEmailLower;
       }
 
-      const sentDateToUse = row[11] ? row[11] : now;
-      newContainerRow[11] = sentDateToUse;
-
       const cRowIndex = containerIdMap[pId];
       if (cRowIndex) {
         const cRowOriginal = dataContainer[cRowIndex - 1] || [];
+        const privateSentDate = row[11] ? row[11] : '';
+        const containerSentDate = cRowOriginal[11] ? cRowOriginal[11] : '';
+        const sentDateToUse = containerSentDate || privateSentDate || now;
+
+        newContainerRow[11] = sentDateToUse;
         const verifiedDate = cRowOriginal[12] !== undefined && cRowOriginal[12] !== null ? cRowOriginal[12] : '';
         const verifiedBy = cRowOriginal[13] !== undefined && cRowOriginal[13] !== null ? cRowOriginal[13] : '';
 
@@ -485,6 +487,8 @@ function syncTeacherRphAsOwner_(params) {
           });
         }
       } else {
+        const sentDateToUse = row[11] ? row[11] : now;
+        newContainerRow[11] = sentDateToUse;
         newContainerRow[12] = '';
         newContainerRow[13] = '';
         containerAppends.push(newContainerRow);

@@ -6285,18 +6285,16 @@
         // 1. perkara_rpt dalam MataPelajaran (jika telah ditetapkan)
         // 2. Lajur sedia ada hasil parsing rpt (BATALKAN lajur lalai jika sudah wujud lajur dalam rpt!)
         // 3. Lajur lalai mengikut bahasa subjek hanya jika kedua-duanya masih kosong
-        const savedPerkaraRpt = Array.isArray(data.perkara_rpt) && data.perkara_rpt.length > 0
+        const hasAuthoritativePerkaraRpt = Array.isArray(data.perkara_rpt);
+        const savedPerkaraRpt = hasAuthoritativePerkaraRpt
           ? data.perkara_rpt.map((c) => String(c || '').trim()).filter(Boolean)
           : (fallbackForm && Array.isArray(fallbackForm.perkaraRptItems) && fallbackForm.perkaraRptItems.length > 0
               ? fallbackForm.perkaraRptItems.map((c) => String(c || '').trim()).filter(Boolean)
               : []);
 
         let resolvedCols = [];
-        if (savedPerkaraRpt.length > 0) {
+        if (hasAuthoritativePerkaraRpt) {
           resolvedCols = normalizeItems(savedPerkaraRpt);
-          parsedColOrder.forEach((c) => {
-            if (!resolvedCols.includes(c)) resolvedCols.push(c);
-          });
         } else if (parsedColOrder.length > 0) {
           resolvedCols = normalizeItems(parsedColOrder);
         } else {
@@ -9075,6 +9073,7 @@
         allLanguageOptions.find((opt) => opt.value === activeInputLanguageCode) || resolvePanitiaLanguageMeta(activeInputLanguageCode);
       const isActiveInputRTL = !!(activeInputLanguageMeta && activeInputLanguageMeta.dir === 'rtl');
       const perkaraStatusTimeoutRef = useRef(null);
+      const perkaraDraftSavedSignatureRef = useRef({});
       const [librarySearchQuery, setLibrarySearchQuery] = useState('');
       const [showAllLibraryLanguages, setShowAllLibraryLanguages] = useState(false);
       const lastAutoOpenedLangKeyRef = useRef('');
@@ -9218,6 +9217,7 @@
           'apiPanitiaCheckSubjectFilesStatus',
           [JSON.stringify({ subject: subjectName, forms: targetForms })],
           (res) => {
+            if (!isMountedRef.current || selectedSubjectRef.current !== subjectName) return;
             const domainRes = unwrapPanitiaRelayResult(res);
             const payload = domainRes && domainRes.data ? domainRes.data : domainRes;
             if (payload && payload.jsonMetaByFormKey) {
@@ -9466,6 +9466,24 @@
           });
           if (!confirmLeave.isConfirmed) return;
         }
+        const hasDirtyPerkara = (forms || []).some(
+          (form) => !form.id || savedFormSignatures[form.formKey] !== getFormSignature(form),
+        ) || (
+          showPerkaraModal &&
+          JSON.stringify(perkaraDraftByForm[activePerkaraFormKey] || null) !==
+            (perkaraDraftSavedSignatureRef.current[activePerkaraFormKey] || '')
+        );
+        if (hasDirtyPerkara && window.Swal) {
+          const confirmLeave = await window.Swal.fire({
+            title: 'Perubahan Perkara RPH Belum Disimpan',
+            text: `Terdapat perubahan konfigurasi atau draf JSON yang belum disimpan. Teruskan menukar sesi ke ${nextSesi}?`,
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonText: 'Abaikan & Tukar',
+            cancelButtonText: 'Batal',
+          });
+          if (!confirmLeave.isConfirmed) return;
+        }
 
         dispatch({ type: 'SET_IS_SESI_SWITCHING', payload: true });
         runGAS(
@@ -9517,7 +9535,21 @@
         );
       };
 
-      const handleSelectSubject = (subjectName) => {
+      const handleSelectSubject = async (subjectName) => {
+        const hasDirtyForms = (forms || []).some(
+          (form) => !form.id || savedFormSignatures[form.formKey] !== getFormSignature(form),
+        );
+        if (selectedSubject && subjectName !== selectedSubject && hasDirtyForms && window.Swal) {
+          const confirmLeave = await window.Swal.fire({
+            title: 'Perkara RPH Belum Disimpan',
+            text: 'Terdapat konfigurasi Perkara RPH yang belum disimpan. Teruskan tukar mata pelajaran?',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonText: 'Abaikan & Teruskan',
+            cancelButtonText: 'Kembali & Simpan',
+          });
+          if (!confirmLeave.isConfirmed) return;
+        }
         if (processTimeoutRef.current) {
           clearTimeout(processTimeoutRef.current);
           processTimeoutRef.current = null;
@@ -9543,6 +9575,20 @@
             showCancelButton: true,
             confirmButtonColor: '#d97706',
             confirmButtonText: 'Teruskan',
+            cancelButtonText: 'Kembali & Simpan',
+          });
+          if (!confirmLeave.isConfirmed) return;
+        }
+        const hasDirtyPerkara = activeTab === 'perkara_rph' && (forms || []).some(
+          (form) => !form.id || savedFormSignatures[form.formKey] !== getFormSignature(form),
+        );
+        if (hasDirtyPerkara && window.Swal) {
+          const confirmLeave = await window.Swal.fire({
+            title: 'Perkara RPH Belum Disimpan',
+            text: 'Terdapat perubahan konfigurasi Perkara RPH yang belum disimpan.',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonText: 'Abaikan & Teruskan',
             cancelButtonText: 'Kembali & Simpan',
           });
           if (!confirmLeave.isConfirmed) return;
@@ -10450,6 +10496,7 @@
 
             if (payload && payload.found && payload.bundle) {
               setPerkaraDraftForForm(formKey, payload.bundle);
+              perkaraDraftSavedSignatureRef.current[formKey] = JSON.stringify(payload.bundle);
               const fileMeta = payload.file || {};
               fileMeta.exists = true;
               fileMeta.subject = targetSubject;
@@ -10463,7 +10510,9 @@
               dispatch({ type: 'SET_PERKARA_SOURCE_META', formKey, payload: sourceMeta });
               setPerkaraStatus(formKey, 'JSON berjaya dimuatkan.');
             } else {
-              setPerkaraDraftForForm(formKey, buildDefaultPerkaraBundle(targetSubject, formKey, getCurrentFormItems(formKey), null));
+              const defaultBundle = buildDefaultPerkaraBundle(targetSubject, formKey, getCurrentFormItems(formKey), null);
+              setPerkaraDraftForForm(formKey, defaultBundle);
+              perkaraDraftSavedSignatureRef.current[formKey] = JSON.stringify(defaultBundle);
               dispatch({
                 type: 'SET_PERKARA_JSON_META',
                 formKey,
@@ -10506,7 +10555,20 @@
         loadPerkaraJsonForForm(formKey, targetSubject);
       };
 
-      const handleClosePerkaraModal = () => {
+      const handleClosePerkaraModal = async () => {
+        const currentSignature = JSON.stringify(perkaraDraftByForm[activePerkaraFormKey] || null);
+        const savedSignature = perkaraDraftSavedSignatureRef.current[activePerkaraFormKey] || '';
+        if (currentSignature !== savedSignature && window.Swal) {
+          const confirmClose = await window.Swal.fire({
+            title: 'Draf JSON Belum Disimpan',
+            text: 'Perubahan draf Perkara RPH akan hilang jika modal ditutup.',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonText: 'Tutup Tanpa Simpan',
+            cancelButtonText: 'Kembali',
+          });
+          if (!confirmClose.isConfirmed) return;
+        }
         perkaraLoadSeqRef.current += 1;
         activeModalSubjectRef.current = '';
         dispatch({ type: 'CLOSE_PERKARA_MODAL' });
@@ -10621,12 +10683,18 @@
             'apiPanitiaUploadPerkaraSourceFile',
             [
               JSON.stringify({
+                subject: selectedSubject,
+                formKey,
                 fileName: fileToUpload.name,
                 mimeType: fileToUpload.type || 'application/octet-stream',
                 base64Data,
               }),
             ],
             (res) => {
+              if (selectedSubjectRef.current !== selectedSubject) {
+                setPerkaraLoadingState(formKey, false);
+                return;
+              }
               setPerkaraLoadingState(formKey, false);
               const domainRes = unwrapPanitiaRelayResult(res);
               if (!domainRes || !domainRes.success) {
@@ -10642,6 +10710,7 @@
               }
             },
             (err) => {
+              if (selectedSubjectRef.current !== selectedSubject) return;
               setPerkaraLoadingState(formKey, false);
               setPerkaraStatus(formKey, err && err.message ? err.message : String(err));
             },
@@ -10812,6 +10881,7 @@
               }
               dispatch({ type: 'SET_PERKARA_SOURCE_META', formKey, payload: parsedSourceMeta || targetSourceInfo || null });
             }
+            perkaraDraftSavedSignatureRef.current[formKey] = JSON.stringify(payload.bundle || draft);
             const cleanSubj = String(targetSubject || '').trim().toLowerCase().replace(/\s+/g, '_');
             const cleanForm = String(formKey || '').trim().toLowerCase().replace(/\s+/g, '_');
             try {
@@ -10915,10 +10985,10 @@
         if (itemCount === 0) {
           const confirmDelete = await Swal.fire({
             title: `Ruangan ${ARAS_KELAS} Kosong`,
-            text: `Simpanan ruangan kosong akan memadam rekod sedia ada bagi subjek + ${ARAS_KELAS.toLowerCase()} ini. Teruskan?`,
+            text: `Simpanan ruangan kosong akan menyahaktifkan konfigurasi ini tetapi mengekalkan sejarah RPT. Teruskan?`,
             icon: 'warning',
             showCancelButton: true,
-            confirmButtonText: 'Ya, padam rekod',
+            confirmButtonText: 'Ya, nyahaktifkan',
             cancelButtonText: 'Batal',
             confirmButtonColor: '#dc2626',
             zIndex: 110000,

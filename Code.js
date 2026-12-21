@@ -5927,14 +5927,16 @@ function syncRphToContainerAsOwner(email, weekValue, startDate, endDate, skipLoc
       const pRow = item.data;
       const pId = String(pRow[0] || '').trim();
       const newContainerRow = [...pRow];
-      const sentDateToUse = pRow[11] ? pRow[11] : now;
-      newContainerRow[11] = sentDateToUse;
-
       const privateRowUpdates = {};
 
       if (containerIdMap.has(pId)) {
         const cRowIndex = containerIdMap.get(pId);
         const cRowOriginal = dataContainer[cRowIndex - 1] || [];
+        const privateSentDate = pRow[11] ? pRow[11] : '';
+        const containerSentDate = cRowOriginal[11] ? cRowOriginal[11] : '';
+        const sentDateToUse = containerSentDate || privateSentDate || now;
+
+        newContainerRow[11] = sentDateToUse;
         const verifiedDate = cRowOriginal[12] ?? '';
         const verifiedBy = cRowOriginal[13] ?? '';
 
@@ -5950,6 +5952,8 @@ function syncRphToContainerAsOwner(email, weekValue, startDate, endDate, skipLoc
         privateRowUpdates[13] = verifiedDate;
         privateRowUpdates[14] = verifiedBy;
       } else {
+        const sentDateToUse = pRow[11] ? pRow[11] : now;
+        newContainerRow[11] = sentDateToUse;
         newContainerRow[12] = '';
         newContainerRow[13] = '';
         containerAppends.push(newContainerRow);

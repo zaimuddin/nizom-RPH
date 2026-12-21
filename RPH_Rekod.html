@@ -5456,7 +5456,14 @@
           // Process slots into missing cards
           effectiveSlots.forEach(slot => {
             // Check coverage
-            const covered = rphListRaw.some(r => r.subject === slot.subject && r.className === slot.className);
+            const slotId = String(slot.id || '').trim();
+            const slotTime = String(slot.time || '').trim().toLowerCase().replace(/\s+/g, '');
+            const covered = rphListRaw.some((r) => {
+              if (slotId && String(r.id_jadual || '').trim() === slotId) return true;
+              return r.subject === slot.subject &&
+                r.className === slot.className &&
+                (!slotTime || String(r.masa || r.time || '').trim().toLowerCase().replace(/\s+/g, '') === slotTime);
+            });
             if (!covered) {
               const passSub = filterSubject.length === 0 || filterSubject.includes(slot.subject);
               const passForm = filterForm.length === 0 || filterForm.some((f) => slot.className && (slot.className === f || slot.className.startsWith(`${f} `)));
@@ -5614,8 +5621,23 @@
         const expectedDocName = `${targetSesi ? targetSesi + '_' : ''}RPH ${weekNum} - ${teacher.nama_guru || teacher.name || 'Guru'}`;
         const cacheKey = `nRPH_GDocs_${targetSesi || 'default'}_${teacher.id || 'me'}_${currentWeekObj.value}`;
         const cached = getWithExpiry(cacheKey);
+        const contentHashSource = JSON.stringify(flatRPH.map((item) => ({
+          id: item.id || '',
+          id_jadual: item.id_jadual || '',
+          date: item.date || '',
+          masa: item.masa || item.time || '',
+          content: item.content || '',
+          penangguhan: item.penangguhan || '',
+          catatan: item.catatan || '',
+        })));
+        let contentHash = 2166136261;
+        for (let hashIndex = 0; hashIndex < contentHashSource.length; hashIndex++) {
+          contentHash ^= contentHashSource.charCodeAt(hashIndex);
+          contentHash = (contentHash * 16777619) >>> 0;
+        }
+        const contentFingerprint = String(contentHash);
 
-        if (!forceRetry && cached && cached.url) {
+        if (!forceRetry && cached && cached.url && cached.contentFingerprint === contentFingerprint) {
           setProcessingModalData({
             status: 'loading',
             teacher: teacher,
@@ -5676,7 +5698,12 @@
             }
 
             if (res?.success) {
-              const finalDoc = { url: res.url, id: res.id, name: res.name || expectedDocName };
+              const finalDoc = {
+                url: res.url,
+                id: res.id,
+                name: res.name || expectedDocName,
+                contentFingerprint,
+              };
               setWithExpiry(cacheKey, finalDoc, 3600 * 1000);
               setProcessingModalData((prev) => {
                 if (!prev) {
@@ -5761,7 +5788,14 @@
 
               effectiveSlots.forEach((slot) => {
                 const rr = weekRPH[dy] || [];
-                const covered = rr.some((r) => r.subject === slot.subject && r.className === slot.className);
+                const slotId = String(slot.id || '').trim();
+                const slotTime = String(slot.time || '').trim().toLowerCase().replace(/\s+/g, '');
+                const covered = rr.some((r) => {
+                  if (slotId && String(r.id_jadual || '').trim() === slotId) return true;
+                  return r.subject === slot.subject &&
+                    r.className === slot.className &&
+                    (!slotTime || String(r.masa || r.time || '').trim().toLowerCase().replace(/\s+/g, '') === slotTime);
+                });
                 if (!covered) {
                   const passSub = filterSubject.length === 0 || filterSubject.includes(slot.subject);
                   const passForm = filterForm.length === 0 || filterForm.some((f) => slot.className && (slot.className === f || slot.className.startsWith(`${f} `)));

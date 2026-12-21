@@ -6107,6 +6107,7 @@
             sesiMetaMap: nextMetaMap,
             isArchived: archived,
             dashboardData: null,
+            syncing: false,
           };
         }
         case 'UPDATE_CLASS_STUDENTS_GENDER_MAP':
@@ -6476,8 +6477,8 @@
         dispatch({ type: 'SET_SYNCING', payload: true });
         callGasKehadiran('apiSyncKehadiranBulk', JSON.stringify({ scope, ids }), submittedSesi)
           .then((res) => {
-            if (activeSesiRef.current !== submittedSesi) return;
             dispatch({ type: 'SET_SYNCING', payload: false });
+            if (activeSesiRef.current !== submittedSesi) return;
             if (!res || !res.success) {
               Swal.fire('Gagal Segerak', res?.message || 'Tidak dapat menghantar rekod ke Sheet Sesi.', 'error');
               return;

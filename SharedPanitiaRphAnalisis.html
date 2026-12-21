@@ -1304,7 +1304,10 @@
 
         const formCfg = getFormCfg(ai.key);
         const p = buildDynamicParsedFromSections(rec, formCfg);
-        const mEval = evaluateMeaningfulDimensions(rec, p, activeMeaningfulCfg);
+        const recordMeaningfulCfg = targetAras === 'ALL'
+          ? resolveActiveMeaningfulConfig(ai.key, analysisConfigByForm, formsMeta)
+          : activeMeaningfulCfg;
+        const mEval = evaluateMeaningfulDimensions(rec, p, recordMeaningfulCfg);
         const hasPbdAny = Boolean(rec.hasPbdCol) || (Array.isArray(p.pbd) && p.pbd.length > 0);
 
         return Object.assign({}, rec, {

@@ -1448,7 +1448,13 @@ function panitiaUploadSourceFileAsOwner_(payload, actorUser) {
   panitiaEnsureNotPelawatAsOwner_(actorInfo);
 
   const folder = panitiaGetPerkaraJsonFolderAsOwner_();
-  const fileName = panitiaBuildSourceFileName_(payload?.fileName);
+  const originalFileName = panitiaBuildSourceFileName_(payload?.fileName);
+  const subjectPart = panitiaSanitizeFileNamePart_(panitiaNormalizeText_(payload?.subject)) || 'Sumber';
+  const formPart = panitiaSanitizeFileNamePart_(panitiaNormalizeText_(payload?.formKey)) || 'Am';
+  const extensionMatch = String(originalFileName || '').match(/(\.[a-z0-9]{1,10})$/i);
+  const extension = extensionMatch ? extensionMatch[1] : '';
+  const baseName = String(originalFileName || '').replace(/(\.[a-z0-9]{1,10})$/i, '') || 'fail';
+  const fileName = `${subjectPart}-${formPart}-${baseName}-${Utilities.getUuid().slice(0, 8)}${extension}`;
   const base64Data = panitiaNormalizeText_(payload?.base64Data || payload?.fileBase64 || payload?.fileData);
   const mimeType = panitiaNormalizeText_(payload?.mimeType) || 'application/octet-stream';
 
@@ -1493,9 +1499,7 @@ function panitiaUploadSourceFileAsOwner_(payload, actorUser) {
   }
 
   const blob = Utilities.newBlob(bytes, mimeType, fileName);
-  // Cipta fail baharu dahulu sebelum membuang fail lama dengan nama sama.
   const file = folder.createFile(blob);
-  panitiaDeleteFilesByNameInFolder_(folder, fileName, file.getId());
 
   return {
     success: true,
@@ -2573,6 +2577,55 @@ function panitiaRenameSubjectAsOwner_(payload, actorUser) {
     sourceRows.forEach((rowIndex) => {
       sheet.getRange(rowIndex, 2).setValue(newSubject);
     });
+    const sysInfo = loadSystemInfoFromSheet_();
+    const affectedSessions = Array.isArray(sysInfo.senarai_sesi) ? sysInfo.senarai_sesi : [];
+    affectedSessions.forEach((sesiKey) => {
+      const affectedTeacherEmails = new Set();
+      const rphSheet = getContainerSheetRPH(sesiKey);
+      if (rphSheet && rphSheet.getLastRow() > 1) {
+        const rphValues = rphSheet.getRange(2, 3, rphSheet.getLastRow() - 1, 3).getValues();
+        const rphUpdates = rphValues.map((row) => {
+          const matches = panitiaNormalizeText_(row[2]).toLowerCase() === oldSubject.toLowerCase();
+          if (matches) {
+            const teacherEmail = panitiaNormalizeText_(row[0]).toLowerCase();
+            if (teacherEmail) affectedTeacherEmails.add(teacherEmail);
+          }
+          return [matches ? newSubject : row[2]];
+        });
+        rphSheet.getRange(2, 5, rphUpdates.length, 1).setValues(rphUpdates);
+      }
+      const pbdSheet = getContainerSheetPBD(sesiKey);
+      if (pbdSheet && pbdSheet.getLastRow() > 1) {
+        const pbdValues = pbdSheet.getRange(2, 2, pbdSheet.getLastRow() - 1, 3).getValues();
+        const pbdUpdates = pbdValues.map((row) => {
+          const matches = panitiaNormalizeText_(row[2]).toLowerCase() === oldSubject.toLowerCase();
+          if (matches) {
+            const teacherEmail = panitiaNormalizeText_(row[0]).toLowerCase();
+            if (teacherEmail) affectedTeacherEmails.add(teacherEmail);
+          }
+          return [matches ? newSubject : row[2]];
+        });
+        pbdSheet.getRange(2, 4, pbdUpdates.length, 1).setValues(pbdUpdates);
+      }
+      Array.from(affectedTeacherEmails).forEach((teacherEmail) => {
+        const privateRph = getTeacherSheetRPH(teacherEmail, sesiKey);
+        if (privateRph && privateRph.getLastRow() > 1) {
+          const privateRphValues = privateRph.getRange(2, 5, privateRph.getLastRow() - 1, 1).getValues();
+          const changed = privateRphValues.map((row) => [
+            panitiaNormalizeText_(row[0]).toLowerCase() === oldSubject.toLowerCase() ? newSubject : row[0],
+          ]);
+          privateRph.getRange(2, 5, changed.length, 1).setValues(changed);
+        }
+        const privatePbd = getTeacherSheetPBD(teacherEmail, sesiKey);
+        if (privatePbd && privatePbd.getLastRow() > 1) {
+          const privatePbdValues = privatePbd.getRange(2, 4, privatePbd.getLastRow() - 1, 1).getValues();
+          const changed = privatePbdValues.map((row) => [
+            panitiaNormalizeText_(row[0]).toLowerCase() === oldSubject.toLowerCase() ? newSubject : row[0],
+          ]);
+          privatePbd.getRange(2, 4, changed.length, 1).setValues(changed);
+        }
+      });
+    });
     SpreadsheetApp.flush();
 
     let renamedFilesCount = 0;
@@ -2736,8 +2789,24 @@ function panitiaSaveFormConfigAsOwner_(payload, actorUser) {
     }
 
     if (items.length === 0) {
-      for (let d = targetRows.length - 1; d >= 0; d--) {
-        sheet.deleteRow(targetRows[d]);
+      let finalId = recordId || '';
+      if (targetRows.length > 0) {
+        const targetRowIndex = targetRows[0];
+        finalId = panitiaNormalizeText_(values[targetRowIndex - 1][0]) || finalId || Utilities.getUuid();
+        sheet.getRange(targetRowIndex, 5).setValue('');
+        sheet.getRange(targetRowIndex, 7).setValue(0);
+        for (let d = targetRows.length - 1; d >= 1; d--) {
+          sheet.deleteRow(targetRows[d]);
+        }
+      } else {
+        finalId = Utilities.getUuid();
+        const nextRow = sheet.getLastRow() + 1;
+        if (nextRow > sheet.getMaxRows()) {
+          sheet.insertRowsAfter(sheet.getMaxRows(), 1);
+        }
+        sheet.getRange(nextRow, 1, 1, 8).setValues([
+          [finalId, subject, formKey, languageName, '', '', 0, ''],
+        ]);
       }
       SpreadsheetApp.flush();
 
@@ -2746,11 +2815,13 @@ function panitiaSaveFormConfigAsOwner_(payload, actorUser) {
       panitiaInvalidateRphAnalysisCaches_(subject);
 
       return {
+        id: finalId,
         subject,
         formKey,
-        deleted: true,
-        saved: false,
-        message: 'Rekod dipadam kerana tiada perkara RPH.',
+        deleted: false,
+        inactive: true,
+        saved: true,
+        message: 'Konfigurasi kosong disimpan sebagai tidak aktif; sejarah RPT dikekalkan.',
       };
     }
 
@@ -2762,7 +2833,9 @@ function panitiaSaveFormConfigAsOwner_(payload, actorUser) {
       const existingRowId = panitiaNormalizeText_(values[targetRowIndex - 1][0]);
       finalId = existingRowId || recordId || Utilities.getUuid();
 
-      sheet.getRange(targetRowIndex, 1, 1, 5).setValues([[finalId, subject, formKey, languageName, perkaraValue]]);
+      sheet.getRange(targetRowIndex, 1, 1, 7).setValues([
+        [finalId, subject, formKey, languageName, perkaraValue, values[targetRowIndex - 1][5] || '', 1],
+      ]);
 
       for (let x = targetRows.length - 1; x >= 1; x--) {
         sheet.deleteRow(targetRows[x]);

@@ -1348,7 +1348,7 @@ function validateOwnerRelayAccess_(userInfo, operation) {
       }
       break;
     case 'KEHADIRAN_SET_MUKTAMAD':
-      if (userInfo.ia_pelawat && !(userInfo.ia_pentadbir_sekolah || userInfo.ia_pengurus_nizom)) {
+      if (userInfo.ia_pelawat) {
         throw new Error('Akses Ditolak. Akaun pelawat tidak dibenarkan menetapkan rekod muktamad kehadiran.');
       }
       break;
@@ -1569,17 +1569,17 @@ function consumeOwnerRelayToken_(token, operation) {
     throw new Error('Token owner relay tidak sepadan dengan operasi.');
   }
 
-  // Check if token was already consumed within grace window (same operation retry from callOwnerRelayWebApp_)
+  // Replays return only the previously persisted response; never redispatch a mutation.
   if (tokenPayload.consumed) {
     const elapsedSinceConsume = new Date().getTime() - (tokenPayload.consumedAt || 0);
-    if (elapsedSinceConsume < 30000) {
+    if (elapsedSinceConsume < 30000 && tokenPayload.cachedResultJson) {
       logOwnerRelayEvent_('WARN', 'Owner relay token retry detected within grace window', {
         tokenId: cleanToken.substring(0, 8),
         operation: operation,
         elapsedMs: elapsedSinceConsume,
       });
       validateOwnerRelayAccess_(tokenPayload.user, operation);
-      return tokenPayload;
+      return { ...tokenPayload, replayed: true };
     } else {
       throw new Error('Token owner relay telah digunakan dan telah luput.');
     }
@@ -3035,26 +3035,32 @@ function getSchoolSettingsAsOwner_() {
 }
 
 function getSchoolLogoDataUrlAsOwner_(fileId) {
-  let id = String(fileId || '').trim();
-  if (!id) {
-    const props = PropertiesService.getScriptProperties();
-    id = props.getProperty('ID_LOGO_SEKOLAH') || '';
-    if (!id) {
-      try {
-        const sysInfo = loadSystemInfoFromSheet_();
-        id = String(sysInfo.id_logo_sekolah || '').trim();
-      } catch (e) { }
-    }
+  let configuredId = String(PropertiesService.getScriptProperties().getProperty('ID_LOGO_SEKOLAH') || '').trim();
+  if (!configuredId) {
+    const sysInfo = loadSystemInfoFromSheet_();
+    configuredId = String(sysInfo.id_logo_sekolah || '').trim();
   }
+
+  const requestedId = String(fileId || '').trim();
+  const id = requestedId || configuredId;
 
   if (!id || !/^[a-zA-Z0-9_-]{20,}$/.test(id)) {
     return { success: false, message: 'ID logo sekolah tidak ditemui atau tidak sah.' };
+  }
+  if (!configuredId || id !== configuredId) {
+    return { success: false, message: 'ID fail bukan logo sekolah yang dikonfigurasi.' };
   }
 
   try {
     const file = DriveApp.getFileById(id);
     const blob = file.getBlob();
-    const mime = blob.getContentType() || 'image/png';
+    const mime = String(blob.getContentType() || '').toLowerCase();
+    if (!/^image\/(png|jpe?g|gif|webp|bmp)$/i.test(mime)) {
+      return { success: false, message: 'Fail logo sekolah mestilah imej raster yang disokong.' };
+    }
+    if (blob.getBytes().length > 2 * 1024 * 1024) {
+      return { success: false, message: 'Saiz logo sekolah melebihi had 2 MB.' };
+    }
     const b64 = Utilities.base64Encode(blob.getBytes());
     return {
       success: true,
@@ -4200,12 +4206,34 @@ function doPost(e) {
     // 2. Jika bukan webhook perakam, proses sebagai operasi owner relay standard
     const operation = String(body.operation || '').trim();
     const tokenPayload = consumeOwnerRelayToken_(body.token, operation);
+    if (tokenPayload && tokenPayload.replayed) {
+      return ContentService.createTextOutput(String(tokenPayload.cachedResultJson))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
     __IN_OWNER_RELAY_EXEC__ = true;
     let result;
     try {
       result = dispatchOwnerRelayOperation_(operation, body.payload || {}, tokenPayload);
     } finally {
       __IN_OWNER_RELAY_EXEC__ = false;
+    }
+    try {
+      const resultJson = JSON.stringify(result);
+      if (getUtf8BytesLength_(resultJson) < 8000) {
+        const tokenKey = OWNER_RELAY_TOKEN_PREFIX + String(body.token || '').trim();
+        const persisted = {
+          ...tokenPayload,
+          consumed: true,
+          consumedAt: Date.now(),
+          cachedResultJson: resultJson,
+        };
+        CacheService.getScriptCache().put(tokenKey, JSON.stringify(persisted), 30);
+      }
+    } catch (cacheResultErr) {
+      logOwnerRelayEvent_('WARN', 'Failed to persist owner relay replay result', {
+        operation: operation,
+        error: cacheResultErr.toString(),
+      });
     }
     return ContentService.createTextOutput(JSON.stringify(result)).setMimeType(ContentService.MimeType.JSON);
   } catch (error) {

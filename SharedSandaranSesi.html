@@ -1487,6 +1487,8 @@
       const [copiedOwnerEmail, setCopiedOwnerEmail] = useState(false);
       const [showRestoreModal, setShowRestoreModal] = useState(false);
       const configReqSeqRef = useRef(0);
+      const persistReqSeqRef = useRef(0);
+      const activeAdminSesiRef = useRef(selectedAdminSesi);
       const mountedRef = useRef(true);
       const copyTimerRef = useRef(null);
 
@@ -1497,6 +1499,12 @@
           if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
         };
       }, []);
+
+      useEffect(() => {
+        activeAdminSesiRef.current = String(selectedAdminSesi || '').trim();
+        persistReqSeqRef.current += 1;
+        dispatch({ type: 'SET_SAVING', payload: false });
+      }, [selectedAdminSesi]);
 
       const loadBackupConfig = useCallback(async (isRefresh = false, targetSesi = selectedAdminSesi) => {
         const cleanSesi = String(targetSesi || '').trim();
@@ -1534,25 +1542,29 @@
       }, [selectedAdminSesi, loadBackupConfig]);
 
       const persistConfigToServer = async (nextFolderIds, nextConfig, successToastMsg, opts = {}) => {
+        const submittedSesi = String(selectedAdminSesi || '').trim();
+        const persistSeq = ++persistReqSeqRef.current;
         dispatch({ type: 'SET_SAVING', payload: true });
         try {
           const res = await callOwnerRelay('BACKUP_SAVE_CONFIG', {
-            sesi: selectedAdminSesi,
+            sesi: submittedSesi,
             folderIds: nextFolderIds,
             config: nextConfig,
           });
-          if (!mountedRef.current) return;
+          if (!mountedRef.current || persistSeq !== persistReqSeqRef.current || activeAdminSesiRef.current !== submittedSesi) return;
           const d = res?.data || {};
           dispatch({ type: 'SET_SERVER_DATA', payload: d });
           Toast.fire({ icon: 'success', title: successToastMsg || d.message || 'Tetapan sandaran disimpan.' });
           if (onSessionsChanged) onSessionsChanged();
         } catch (err) {
-          if (mountedRef.current && !opts.suppressErrorAlert) {
+          if (mountedRef.current && persistSeq === persistReqSeqRef.current && activeAdminSesiRef.current === submittedSesi && !opts.suppressErrorAlert) {
             showErrorAlert('Gagal Menyimpan Tetapan Sandaran', err.message || 'Ralat menyimpan tetapan sandaran.');
           }
           throw err;
         } finally {
-          if (mountedRef.current) dispatch({ type: 'SET_SAVING', payload: false });
+          if (mountedRef.current && persistSeq === persistReqSeqRef.current && activeAdminSesiRef.current === submittedSesi) {
+            dispatch({ type: 'SET_SAVING', payload: false });
+          }
         }
       };
 
@@ -1603,10 +1615,12 @@
           return;
         }
 
+        const submittedSesi = String(selectedAdminSesi || '').trim();
         setValidatingFolder(true);
         setFolderValidationMsg(null);
         try {
-          const relayRes = await callOwnerRelay('BACKUP_VALIDATE_FOLDER', { sesi: selectedAdminSesi, folderInput: raw });
+          const relayRes = await callOwnerRelay('BACKUP_VALIDATE_FOLDER', { sesi: submittedSesi, folderInput: raw });
+          if (!mountedRef.current || activeAdminSesiRef.current !== submittedSesi) return;
           const checkRes = (relayRes && relayRes.data) || {};
 
           if (!checkRes.valid || !checkRes.canWrite) {
@@ -1634,8 +1648,10 @@
 
       const handleRevalidateFolder = async (folderId) => {
         if (!folderId) return;
+        const submittedSesi = String(selectedAdminSesi || '').trim();
         try {
-          const relayRes = await callOwnerRelay('BACKUP_VALIDATE_FOLDER', { sesi: selectedAdminSesi, folderId });
+          const relayRes = await callOwnerRelay('BACKUP_VALIDATE_FOLDER', { sesi: submittedSesi, folderId });
+          if (!mountedRef.current || activeAdminSesiRef.current !== submittedSesi) return;
           const checkRes = (relayRes && relayRes.data) || {};
           if (checkRes.id) {
             dispatch({ type: 'UPDATE_FOLDER_ITEM', payload: checkRes });

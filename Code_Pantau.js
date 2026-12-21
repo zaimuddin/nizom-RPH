@@ -474,6 +474,9 @@ function invalidatePantauSessionCaches_(sesi) {
       keysToRemove.push(`${schedPrefix}${wVal}`);
       keysToRemove.push(`${schedPrefix}${wVal}_META`);
       keysToRemove.push(`${fullPrefix}${wVal}_META`);
+      for (let chunkIndex = 0; chunkIndex < 100; chunkIndex++) {
+        keysToRemove.push(`${fullPrefix}${wVal}_${chunkIndex}`);
+      }
       pantauCacheRemoveStats_(wVal, targetSesi);
     });
 

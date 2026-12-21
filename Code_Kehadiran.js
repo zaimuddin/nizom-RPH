@@ -1007,7 +1007,7 @@ function apiSyncKehadiranImmediate(payloadJson, sesi) {
     const syncOutcome = executeImmediateKehadiranSync_(auth.email, targetSesi, targetRecords);
     const pendingMap = getKehadiranPendingSyncSet_(targetSesi);
     const ok = Boolean(syncOutcome.synced || syncOutcome.queued);
-    if (ok) {
+    if (syncOutcome.synced) {
       targetRecords.forEach((rec) => {
         delete pendingMap[rec.id];
       });
@@ -1091,7 +1091,7 @@ function apiSyncKehadiranBulk(payloadJson, sesi) {
 
     const syncOutcome = executeImmediateKehadiranSync_(auth.email, targetSesi, matchedRecords);
     const ok = Boolean(syncOutcome.synced || syncOutcome.queued);
-    if (ok) {
+    if (syncOutcome.synced) {
       matchedRecords.forEach((rec) => {
         delete pendingMap[rec.id];
       });
@@ -1561,7 +1561,7 @@ function extractArasLabelFromClass_(className, arasKelas) {
 
 function canUserEditKehadiranMuktamad_(userInfo, targetSesi) {
   if (!userInfo || !userInfo.authorized || !userInfo.aktif) return false;
-  if (userInfo.ia_pelawat && !(userInfo.ia_pentadbir_sekolah || userInfo.ia_pengurus_nizom)) return false;
+  if (userInfo.ia_pelawat) return false;
   if (typeof isSessionArchived_ === 'function' && isSessionArchived_(targetSesi)) return false;
   return true;
 }

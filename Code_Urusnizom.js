@@ -1131,6 +1131,9 @@ function setSesiSemasaAsOwner_(payload) {
     if (!targetSesi || !(sysInfo.senarai_sesi || []).includes(targetSesi)) {
       throw new Error(`Sesi "${targetSesi}" tiada dalam senarai_sesi.`);
     }
+    if (isSessionArchived_(targetSesi)) {
+      throw new Error(`Sesi "${targetSesi}" berstatus arkib dan tidak boleh dijadikan sesi semasa.`);
+    }
     const oldDefault = sysInfo.sesi_semasa;
 
     const sheetAsas = getTetapanAsasSheet_();

@@ -5436,6 +5436,8 @@
 
           const payload = {
             scheduleName: cleanScheduleName,
+            saveMode: isExistingSchedule ? 'update' : 'create',
+            originalScheduleName: isExistingSchedule ? initialDataRef.current.scheduleName : '',
             startDate,
             endDate,
             dayGroups: dayGroups.map(group => ({
@@ -5627,6 +5629,8 @@
           setIsSaving(true);
           const payload = {
             scheduleName: cleanScheduleName,
+            saveMode: isExistingSchedule ? 'update' : 'create',
+            originalScheduleName: isExistingSchedule ? initialDataRef.current.scheduleName : '',
             startDate,
             endDate,
             dayGroups: dayGroups.map(group => ({
