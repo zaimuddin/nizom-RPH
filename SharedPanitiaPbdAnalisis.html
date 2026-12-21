@@ -15,7 +15,7 @@
     // 1. INJEKSI GAYA CSS SKOP (.panitia-pbd-*)
     // ==========================================
     if (typeof document !== 'undefined' && !document.getElementById('shared-panitia-pbd-analisis-style')) {
-      var styleEl = document.createElement('style');
+      const styleEl = document.createElement('style');
       styleEl.id = 'shared-panitia-pbd-analisis-style';
       styleEl.textContent = `
         /* Kad & Permukaan Asas (Tema Cerah) */
@@ -282,7 +282,6 @@
           color: #fde68a !important;
           border: 1px solid rgba(245, 158, 11, 0.36) !important;
         }
-        }
         body.theme-gelap .panitia-pbd-btn-secondary,
         :root[data-nizom-theme='gelap'] .panitia-pbd-btn-secondary {
           background-color: #0f172a !important;
@@ -306,7 +305,7 @@
     // ==========================================
     // 2. PEMALAR & UTILITI ASAS
     // ==========================================
-    var TP_META = {
+    const TP_META = {
       1: { label: 'TP1', title: 'Tahu', color: '#e11d48', bg: 'rgba(225, 29, 72, 0.88)', soft: 'rgba(225, 29, 72, 0.16)' },
       2: { label: 'TP2', title: 'Tahu & Faham', color: '#ea580c', bg: 'rgba(234, 88, 12, 0.88)', soft: 'rgba(234, 88, 12, 0.16)' },
       3: { label: 'TP3', title: 'Tahu, Faham & Boleh Buat', color: '#d97706', bg: 'rgba(217, 119, 6, 0.88)', soft: 'rgba(217, 119, 6, 0.16)' },
@@ -315,10 +314,10 @@
       6: { label: 'TP6', title: 'Beradab Mithali', color: '#4f46e5', bg: 'rgba(79, 70, 229, 0.88)', soft: 'rgba(79, 70, 229, 0.16)' },
     };
 
-    var BULAN_MELAYU_PENDEK = ['Jan', 'Feb', 'Mac', 'Apr', 'Mei', 'Jun', 'Jul', 'Ogs', 'Sep', 'Okt', 'Nov', 'Dis'];
-    var ARABIC_JAWI_RE = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/;
-    var CHART_JS_CDN = 'https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js';
-    var chartJsLoadPromise = null;
+    const BULAN_MELAYU_PENDEK = ['Jan', 'Feb', 'Mac', 'Apr', 'Mei', 'Jun', 'Jul', 'Ogs', 'Sep', 'Okt', 'Nov', 'Dis'];
+    const ARABIC_JAWI_RE = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/;
+    const CHART_JS_CDN = 'https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js';
+    let chartJsLoadPromise = null;
 
     function ensureChartJsLoaded() {
       if (typeof global !== 'undefined' && global.Chart) {
@@ -326,10 +325,10 @@
       }
       if (chartJsLoadPromise) return chartJsLoadPromise;
       chartJsLoadPromise = new Promise(function (resolve, reject) {
-        var existing = document.querySelector('script[src*="chart.umd"]');
+        const existing = document.querySelector('script[src*="chart.umd"]');
         if (existing) {
-          var tries = 0;
-          var timer = setInterval(function () {
+          let tries = 0;
+          const timer = setInterval(function () {
             tries += 1;
             if (global.Chart) {
               clearInterval(timer);
@@ -342,12 +341,16 @@
           }, 80);
           return;
         }
-        var script = document.createElement('script');
+        const script = document.createElement('script');
         script.src = CHART_JS_CDN;
         script.async = true;
-        script.onload = function () {
-          if (global.Chart) resolve(global.Chart);
-          else reject(new Error('Pustaka Chart.js gagal dimulakan.'));
+        script.onload = () => {
+          if (global.Chart) {
+            resolve(global.Chart);
+          } else {
+            chartJsLoadPromise = null;
+            reject(new Error('Pustaka Chart.js gagal dimulakan.'));
+          }
         };
         script.onerror = function () {
           chartJsLoadPromise = null;
@@ -360,8 +363,8 @@
 
     function detectIsDarkTheme() {
       if (typeof document === 'undefined') return false;
-      var bodyHasDark = document.body && document.body.classList.contains('theme-gelap');
-      var rootTheme = document.documentElement && document.documentElement.getAttribute('data-nizom-theme') === 'gelap';
+      const bodyHasDark = document.body && document.body.classList.contains('theme-gelap');
+      const rootTheme = document.documentElement && document.documentElement.getAttribute('data-nizom-theme') === 'gelap';
       return Boolean(bodyHasDark || rootTheme);
     }
 
@@ -370,54 +373,81 @@
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    const KUCHING_TIMEZONE = 'Asia/Kuching';
+    const KUCHING_YMD_FORMATTER =
+      typeof Intl !== 'undefined' && typeof Intl.DateTimeFormat === 'function'
+        ? new Intl.DateTimeFormat('en-CA', {
+            timeZone: KUCHING_TIMEZONE,
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit',
+          })
+        : null;
+
+    function formatYmdInKuching(dateObj) {
+      if (KUCHING_YMD_FORMATTER && typeof KUCHING_YMD_FORMATTER.formatToParts === 'function') {
+        const parts = KUCHING_YMD_FORMATTER.formatToParts(dateObj);
+        const partMap = {};
+        parts.forEach((p) => { partMap[p.type] = p.value; });
+        if (partMap.year && partMap.month && partMap.day) {
+          return `${partMap.year}-${partMap.month}-${partMap.day}`;
+        }
+      }
+      // Fallback manual UTC+8 (Asia/Kuching tiada DST)
+      const utcMs = dateObj.getTime() + dateObj.getTimezoneOffset() * 60000;
+      const myt = new Date(utcMs + 8 * 3600000);
+      const y = myt.getUTCFullYear();
+      const m = String(myt.getUTCMonth() + 1).padStart(2, '0');
+      const day = String(myt.getUTCDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
     }
 
     function getTodayYmd() {
-      var d = new Date();
-      var y = d.getFullYear();
-      var m = String(d.getMonth() + 1).padStart(2, '0');
-      var day = String(d.getDate()).padStart(2, '0');
-      return y + '-' + m + '-' + day;
+      return formatYmdInKuching(new Date());
     }
 
     function shiftDaysYmd(daysDelta) {
-      var d = new Date();
-      d.setDate(d.getDate() + daysDelta);
-      var y = d.getFullYear();
-      var m = String(d.getMonth() + 1).padStart(2, '0');
-      var day = String(d.getDate()).padStart(2, '0');
-      return y + '-' + m + '-' + day;
+      const today = getTodayYmd();
+      const segs = today.split('-');
+      const y = parseInt(segs[0], 10);
+      const m = parseInt(segs[1], 10);
+      const day = parseInt(segs[2], 10);
+      const shifted = new Date(Date.UTC(y, m - 1, day + (Number(daysDelta) || 0)));
+      const sy = shifted.getUTCFullYear();
+      const sm = String(shifted.getUTCMonth() + 1).padStart(2, '0');
+      const sd = String(shifted.getUTCDate()).padStart(2, '0');
+      return `${sy}-${sm}-${sd}`;
     }
 
     function getCurrentMonthStartYmd() {
-      var d = new Date();
-      var y = d.getFullYear();
-      var m = String(d.getMonth() + 1).padStart(2, '0');
-      return y + '-' + m + '-01';
+      return `${getTodayYmd().slice(0, 7)}-01`;
     }
 
     function formatDisplayDate(ymd) {
-      var s = String(ymd || '').trim();
-      var m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      const s = String(ymd || '').trim();
+      const m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
       if (m) return m[3] + '/' + m[2] + '/' + m[1];
       return s || '-';
     }
 
     function formatMonthLabel(ym) {
-      var m = String(ym || '').match(/^(\d{4})-(\d{2})$/);
+      const m = String(ym || '').match(/^(\d{4})-(\d{2})$/);
       if (!m) return ym || '-';
-      var idx = parseInt(m[2], 10) - 1;
-      var monthName = BULAN_MELAYU_PENDEK[idx] || m[2];
+      const idx = parseInt(m[2], 10) - 1;
+      const monthName = BULAN_MELAYU_PENDEK[idx] || m[2];
       return monthName + ' ' + m[1];
     }
 
     function splitStudentIdentity(raw) {
-      var clean = String(raw || '').replace(/\s+/g, ' ').trim();
+      const clean = String(raw || '').replace(/\s+/g, ' ').trim();
       if (!clean) return { full: '', name: '', id: '' };
 
       // 1. Kesan format MyKad rasmi Malaysia (YYMMDD-PB-####) di hujung
-      var mykadMatch = clean.match(/^(.*?)\s+(\d{6}-\d{2}-\d{4})$/);
+      const mykadMatch = clean.match(/^(.*?)\s+(\d{6}-\d{2}-\d{4})$/);
       if (mykadMatch && mykadMatch[1].trim()) {
         return {
           full: clean,
@@ -427,10 +457,10 @@
       }
 
       // 2. Kesan ID alternatif bukan-MyKad di hujung (4-30 aksara alfanumerik yang mengandungi sekurang-kurangnya 1 digit)
-      var lastSpace = clean.lastIndexOf(' ');
+      const lastSpace = clean.lastIndexOf(' ');
       if (lastSpace > 0) {
-        var head = clean.slice(0, lastSpace).trim();
-        var tail = clean.slice(lastSpace + 1).trim();
+        const head = clean.slice(0, lastSpace).trim();
+        const tail = clean.slice(lastSpace + 1).trim();
         if (head && tail.length >= 4 && tail.length <= 30 && /\d/.test(tail) && /^[A-Z0-9\/\-._]+$/i.test(tail)) {
           return {
             full: clean,
@@ -444,11 +474,11 @@
     }
 
     function extractArasFromKelas(kelasName, arasLabel) {
-      var cleanKelas = String(kelasName || '').replace(/\s+/g, ' ').trim();
-      var labelPrefix = String(arasLabel || 'Tingkatan').trim() || 'Tingkatan';
-      var m = cleanKelas.match(/^([1-9]\d*)(?:\b|\s+)/);
+      const cleanKelas = String(kelasName || '').replace(/\s+/g, ' ').trim();
+      const labelPrefix = String(arasLabel || 'Tingkatan').trim() || 'Tingkatan';
+      const m = cleanKelas.match(/^([1-9]\d*)(?:\b|\s+)/);
       if (m) {
-        var num = parseInt(m[1], 10);
+        const num = parseInt(m[1], 10);
         return {
           key: String(num),
           label: labelPrefix + ' ' + num,
@@ -463,31 +493,31 @@
     }
 
     function parseStandardPrestasiItems(rawInput) {
-      var items = [];
+      const items = [];
       if (Array.isArray(rawInput)) {
         rawInput.forEach(function (item) {
           if (!item || typeof item !== 'object') return;
-          var tpNum = parseInt(item.tp, 10);
-          var txt = String(item.text || '').trim();
+          const tpNum = parseInt(item.tp, 10);
+          const txt = String(item.text || '').trim();
           if (!isNaN(tpNum) && tpNum >= 1 && tpNum <= 6 && txt) {
             items.push({ tp: tpNum, text: txt });
           }
         });
       } else {
-        var str = String(rawInput || '').trim();
+        const str = String(rawInput || '').trim();
         if (str.charAt(0) === '[') {
           try {
-            var parsed = JSON.parse(str);
+            const parsed = JSON.parse(str);
             if (Array.isArray(parsed)) {
               return parseStandardPrestasiItems(parsed);
             }
           } catch (e) {}
         }
-        var lines = str.split(/\r?\n/);
+        const lines = str.split(/\r?\n/);
         lines.forEach(function (rawLine) {
-          var cleanLine = String(rawLine || '').replace(/^[-*•]\s*/, '').trim();
+          const cleanLine = String(rawLine || '').replace(/^[-*•]\s*/, '').trim();
           if (!cleanLine) return;
-          var m = cleanLine.match(/\bTP\s*([1-6])\b/i);
+          const m = cleanLine.match(/\bTP\s*([1-6])\b/i);
           if (m) {
             items.push({ tp: parseInt(m[1], 10), text: cleanLine });
           }
@@ -501,7 +531,7 @@
     }
 
     function unwrapPanitiaResultLocal(res) {
-      var current = res && typeof res === 'object' ? res : {};
+      let current = res && typeof res === 'object' ? res : {};
       while (
         current &&
         typeof current === 'object' &&
@@ -517,8 +547,8 @@
 
     function readSessionPref(keyBase, sesi, fallbackVal) {
       try {
-        var k = keyBase + '_' + String(sesi || 'default');
-        var v = localStorage.getItem(k);
+        const k = keyBase + '_' + String(sesi || 'default');
+        const v = localStorage.getItem(k);
         if (v === null) return fallbackVal;
         return JSON.parse(v);
       } catch (e) {
@@ -528,7 +558,7 @@
 
     function saveSessionPref(keyBase, sesi, val) {
       try {
-        var k = keyBase + '_' + String(sesi || 'default');
+        const k = keyBase + '_' + String(sesi || 'default');
         localStorage.setItem(k, JSON.stringify(val));
       } catch (e) {}
     }
@@ -537,19 +567,19 @@
     // 3. ENJIN PENGIRAAN ANALISIS PBD PANITIA
     // ==========================================
     function computePanitiaPbdAnalytics(records, classStudentsMap, filters, weeks, arasLabel) {
-      var safeRecords = Array.isArray(records) ? records : [];
-      var safeClassMap = classStudentsMap && typeof classStudentsMap === 'object' ? classStudentsMap : {};
-      var safeWeeks = Array.isArray(weeks) ? weeks : [];
-      var f = filters || {};
+      const safeRecords = Array.isArray(records) ? records : [];
+      const safeClassMap = classStudentsMap && typeof classStudentsMap === 'object' ? classStudentsMap : {};
+      const safeWeeks = Array.isArray(weeks) ? weeks : [];
+      const f = filters || {};
 
-      var targetAras = f.aras || 'ALL';
-      var targetKelasUpper = f.kelas && f.kelas !== 'ALL' ? String(f.kelas).trim().toUpperCase() : 'ALL';
-      var targetGuruLower = f.guru && f.guru !== 'ALL' ? String(f.guru).trim().toLowerCase() : 'ALL';
-      var datePreset = f.datePreset || 'ALL';
-      var calcMode = f.calcMode || 'dominant';
+      const targetAras = f.aras || 'ALL';
+      const targetKelasUpper = f.kelas && f.kelas !== 'ALL' ? String(f.kelas).trim().toUpperCase() : 'ALL';
+      const targetGuruLower = f.guru && f.guru !== 'ALL' ? String(f.guru).trim().toLowerCase() : 'ALL';
+      const datePreset = f.datePreset || 'ALL';
+      const calcMode = f.calcMode || 'dominant';
 
-      var minDate = '';
-      var maxDate = '';
+      let minDate = '';
+      let maxDate = '';
       if (datePreset === 'THIS_MONTH') {
         minDate = getCurrentMonthStartYmd();
         maxDate = getTodayYmd();
@@ -562,17 +592,18 @@
       }
 
       // Kumpul metadata penapis daripada semua rekod subjek semasa
-      var arasMetaMap = {};
-      var allClassMetaMap = {};
-      var teacherMetaMap = {};
-      var subjectClassSet = {};
+      const arasMetaMap = {};
+      const allClassMetaMap = {};
+      const teacherMetaMap = {};
+      const subjectClassSet = {};
 
       safeRecords.forEach(function (rec) {
-        var kls = String(rec.kelas || '').replace(/\s+/g, ' ').trim();
+        if (!rec || typeof rec !== 'object') return;
+        const kls = String(rec.kelas || '').replace(/\s+/g, ' ').trim();
         if (kls) {
-          var klsUpper = kls.toUpperCase();
+          const klsUpper = kls.toUpperCase();
           subjectClassSet[klsUpper] = true;
-          var arasInfo = extractArasFromKelas(kls, arasLabel);
+          const arasInfo = extractArasFromKelas(kls, arasLabel);
           arasMetaMap[arasInfo.key] = arasInfo;
           if (!allClassMetaMap[klsUpper]) {
             allClassMetaMap[klsUpper] = {
@@ -586,19 +617,19 @@
           }
           allClassMetaMap[klsUpper].count += 1;
         }
-        var em = String(rec.emel_guru || '').trim().toLowerCase();
-        var nm = String(rec.nama_guru || em || '').trim();
+        const em = String(rec.emel_guru || '').trim().toLowerCase();
+        const nm = String(rec.nama_guru || em || '').trim();
         if (em) {
           teacherMetaMap[em] = nm || em;
         }
       });
 
-      var arasOptions = Object.values(arasMetaMap).sort(function (a, b) {
+      const arasOptions = Object.values(arasMetaMap).sort(function (a, b) {
         if (a.order !== b.order) return a.order - b.order;
         return a.label.localeCompare(b.label, 'ms');
       });
 
-      var classOptions = Object.values(allClassMetaMap)
+      const classOptions = Object.values(allClassMetaMap)
         .filter(function (c) {
           return targetAras === 'ALL' || c.arasKey === targetAras;
         })
@@ -607,7 +638,7 @@
           return a.label.localeCompare(b.label, undefined, { numeric: true, sensitivity: 'base' });
         });
 
-      var teacherOptions = Object.keys(teacherMetaMap)
+      const teacherOptions = Object.keys(teacherMetaMap)
         .map(function (em) {
           return { email: em, name: teacherMetaMap[em] };
         })
@@ -616,17 +647,18 @@
         });
 
       // Tapis rekod mengikut penapis global aktif
-      var filteredRecords = safeRecords.filter(function (rec) {
-        var kls = String(rec.kelas || '').replace(/\s+/g, ' ').trim();
-        var klsUpper = kls.toUpperCase();
-        var arasInfo = extractArasFromKelas(kls, arasLabel);
+      const filteredRecords = safeRecords.filter(function (rec) {
+        if (!rec || typeof rec !== 'object') return false;
+        const kls = String(rec.kelas || '').replace(/\s+/g, ' ').trim();
+        const klsUpper = kls.toUpperCase();
+        const arasInfo = extractArasFromKelas(kls, arasLabel);
         if (targetAras !== 'ALL' && arasInfo.key !== targetAras) return false;
         if (targetKelasUpper !== 'ALL' && klsUpper !== targetKelasUpper) return false;
 
-        var em = String(rec.emel_guru || '').trim().toLowerCase();
+        const em = String(rec.emel_guru || '').trim().toLowerCase();
         if (targetGuruLower !== 'ALL' && em !== targetGuruLower) return false;
 
-        var d = String(rec.tarikh || '').trim();
+        const d = String(rec.tarikh || '').trim();
         if (minDate && (!d || d < minDate)) return false;
         if (maxDate && (!d || d > maxDate)) return false;
 
@@ -634,14 +666,14 @@
       });
 
       // Semaikan murid aktif bagi kelas berkaitan (kelas yg ada dalam filteredRecords, atau jika penapis tiada guru/tarikh, kelas subjek dalam aras/kelas pilihan)
-      var activeClassesForSeed = {};
+      const activeClassesForSeed = {};
       filteredRecords.forEach(function (rec) {
-        var kls = String(rec.kelas || '').replace(/\s+/g, ' ').trim();
+        const kls = String(rec.kelas || '').replace(/\s+/g, ' ').trim();
         if (kls) activeClassesForSeed[kls.toUpperCase()] = kls;
       });
       if (targetGuruLower === 'ALL' && datePreset === 'ALL') {
         Object.keys(subjectClassSet).forEach(function (klsUpper) {
-          var entry = allClassMetaMap[klsUpper];
+          const entry = allClassMetaMap[klsUpper];
           if (!entry) return;
           if (targetAras !== 'ALL' && entry.arasKey !== targetAras) return;
           if (targetKelasUpper !== 'ALL' && klsUpper !== targetKelasUpper) return;
@@ -649,15 +681,15 @@
         });
       }
 
-      var studentMap = {};
-      var classStatsMap = {};
-      var activeTeacherSet = {};
+      const studentMap = {};
+      const classStatsMap = {};
+      const activeTeacherSet = {};
 
       function ensureClassStat(kelasRaw) {
-        var cleanKelas = String(kelasRaw || '').replace(/\s+/g, ' ').trim() || 'TIADA KELAS';
-        var klsUpper = cleanKelas.toUpperCase();
+        const cleanKelas = String(kelasRaw || '').replace(/\s+/g, ' ').trim() || 'TIADA KELAS';
+        const klsUpper = cleanKelas.toUpperCase();
         if (!classStatsMap[klsUpper]) {
-          var arasInfo = extractArasFromKelas(cleanKelas, arasLabel);
+          const arasInfo = extractArasFromKelas(cleanKelas, arasLabel);
           classStatsMap[klsUpper] = {
             key: klsUpper,
             label: cleanKelas,
@@ -685,13 +717,13 @@
       }
 
       function ensureStudent(rawName, kelasRaw, isHistorical) {
-        var identity = splitStudentIdentity(rawName);
+        const identity = splitStudentIdentity(rawName);
         if (!identity.full) return null;
-        var cleanKelas = String(kelasRaw || '').replace(/\s+/g, ' ').trim() || 'TIADA KELAS';
-        var klsUpper = cleanKelas.toUpperCase();
-        var stuKey = klsUpper + '|||' + identity.full.toUpperCase();
+        const cleanKelas = String(kelasRaw || '').replace(/\s+/g, ' ').trim() || 'TIADA KELAS';
+        const klsUpper = cleanKelas.toUpperCase();
+        const stuKey = klsUpper + '|||' + identity.full.toUpperCase();
         if (!studentMap[stuKey]) {
-          var arasInfo = extractArasFromKelas(cleanKelas, arasLabel);
+          const arasInfo = extractArasFromKelas(cleanKelas, arasLabel);
           studentMap[stuKey] = {
             key: stuKey,
             studentNormKey: identity.full.toUpperCase(),
@@ -724,10 +756,10 @@
 
       // 1. Semaikan murid aktif daripada KelasMurid bagi kelas relevan
       Object.keys(activeClassesForSeed).forEach(function (klsUpper) {
-        var displayKelas = activeClassesForSeed[klsUpper];
+        const displayKelas = activeClassesForSeed[klsUpper];
         ensureClassStat(displayKelas);
-        var kmEntry = safeClassMap[klsUpper] || safeClassMap[displayKelas];
-        var stuList = Array.isArray(kmEntry)
+        const kmEntry = safeClassMap[klsUpper] || safeClassMap[displayKelas];
+        const stuList = Array.isArray(kmEntry)
           ? kmEntry
           : kmEntry && Array.isArray(kmEntry.students)
             ? kmEntry.students
@@ -738,13 +770,13 @@
       });
 
       // 2. Agregat rekod PBD ditapis ke atas murid & trend berkala
-      var monthBucketMap = {};
-      var weekBucketMap = {};
+      const monthBucketMap = {};
+      const weekBucketMap = {};
 
       function getWeekForDate(dateYmd) {
         if (!dateYmd || safeWeeks.length === 0) return null;
-        for (var w = 0; w < safeWeeks.length; w++) {
-          var wk = safeWeeks[w];
+        for (let w = 0; w < safeWeeks.length; w++) {
+          const wk = safeWeeks[w];
           if (wk.startDate && wk.endDate && dateYmd >= wk.startDate && dateYmd <= wk.endDate) {
             return wk;
           }
@@ -753,25 +785,25 @@
       }
 
       filteredRecords.forEach(function (rec) {
-        var kls = String(rec.kelas || '').replace(/\s+/g, ' ').trim() || 'TIADA KELAS';
-        var clsStat = ensureClassStat(kls);
+        const kls = String(rec.kelas || '').replace(/\s+/g, ' ').trim() || 'TIADA KELAS';
+        const clsStat = ensureClassStat(kls);
         clsStat.recordCount += 1;
 
-        var recDate = String(rec.tarikh || '').trim();
-        var recDisplayDate = formatDisplayDate(recDate);
-        var teacherEmail = String(rec.emel_guru || '').trim().toLowerCase();
-        var teacherName = String(rec.nama_guru || teacherEmail || '-').trim();
+        const recDate = String(rec.tarikh || '').trim();
+        const recDisplayDate = formatDisplayDate(recDate);
+        const teacherEmail = String(rec.emel_guru || '').trim().toLowerCase();
+        const teacherName = String(rec.nama_guru || teacherEmail || '-').trim();
         if (teacherEmail) activeTeacherSet[teacherEmail] = teacherName;
 
-        var spItems = parseStandardPrestasiItems(rec.standard_prestasi);
-        var fallbackSpText = typeof rec.standard_prestasi === 'string' ? rec.standard_prestasi.trim() : '';
-        var spSummaryText =
+        const spItems = parseStandardPrestasiItems(rec.standard_prestasi);
+        const fallbackSpText = typeof rec.standard_prestasi === 'string' ? rec.standard_prestasi.trim() : '';
+        const spSummaryText =
           spItems.length > 0
             ? spItems.map(function (it) { return String(it.text || '').trim(); }).filter(Boolean).join(' • ')
             : fallbackSpText || 'Tidak Ditaksir (Tercicir daripada penetapan TP)';
 
         // Penyedia baldi trend bulanan & mingguan
-        var monthKey = /^\d{4}-\d{2}/.test(recDate) ? recDate.slice(0, 7) : '';
+        const monthKey = /^\d{4}-\d{2}/.test(recDate) ? recDate.slice(0, 7) : '';
         if (monthKey && !monthBucketMap[monthKey]) {
           monthBucketMap[monthKey] = {
             key: monthKey,
@@ -784,11 +816,11 @@
         }
         if (monthKey) monthBucketMap[monthKey].recordCount += 1;
 
-        var matchedWeek = getWeekForDate(recDate);
-        var wkKey = matchedWeek ? String(matchedWeek.weekNumber || matchedWeek.value || '') : '';
+        const matchedWeek = getWeekForDate(recDate);
+        const wkKey = matchedWeek ? String(matchedWeek.weekNumber || matchedWeek.value || '') : '';
         if (matchedWeek && wkKey) {
           if (!weekBucketMap[wkKey]) {
-            var wkNum = parseInt(matchedWeek.weekNumber, 10) || 0;
+            const wkNum = parseInt(matchedWeek.weekNumber, 10) || 0;
             weekBucketMap[wkKey] = {
               key: wkKey,
               order: wkNum || 999,
@@ -806,15 +838,15 @@
           weekBucketMap[wkKey].recordCount += 1;
         }
 
-        for (var tp = 1; tp <= 6; tp++) {
-          var stuList = Array.isArray(rec['TP' + tp]) ? rec['TP' + tp] : [];
+        for (let tp = 1; tp <= 6; tp++) {
+          const stuList = Array.isArray(rec['TP' + tp]) ? rec['TP' + tp] : [];
           if (stuList.length === 0) continue;
 
-          var matchingSpTexts = spItems
+          const matchingSpTexts = spItems
             .filter(function (it) { return Number(it.tp) === tp; })
             .map(function (it) { return String(it.text || '').trim(); })
             .filter(Boolean);
-          var spLinesForTp =
+          const spLinesForTp =
             matchingSpTexts.length > 0
               ? matchingSpTexts
               : spItems.length > 0
@@ -824,7 +856,7 @@
                   : ['Standard Prestasi TP' + tp];
 
           stuList.forEach(function (stuRaw) {
-            var entry = ensureStudent(stuRaw, kls, true);
+            const entry = ensureStudent(stuRaw, kls, true);
             if (!entry) return;
             entry.counts[tp] += 1;
             entry.total += 1;
@@ -871,9 +903,9 @@
         }
 
         // Rekod eksplisit murid Tidak Ditaksir (Lajur M: TD)
-        var tdList = Array.isArray(rec.TD) ? rec.TD : [];
+        const tdList = Array.isArray(rec.TD) ? rec.TD : [];
         tdList.forEach(function (stuRaw) {
-          var tdEntry = ensureStudent(stuRaw, kls, true);
+          const tdEntry = ensureStudent(stuRaw, kls, true);
           if (!tdEntry) return;
           tdEntry.tdCount += 1;
           clsStat.tdEntries += 1;
@@ -906,30 +938,30 @@
       });
 
       // 3. Finalisasikan TP Dominan, metrik murid, & agregat Kelas/Aras
-      var allStudents = Object.values(studentMap);
-      var globalTotals = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, total: 0 };
-      var rawEntryTotals = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, total: 0 };
-      var assessedStudentsCount = 0;
-      var totalActiveStudents = allStudents.length;
-      var totalTdEntries = 0;
-      var studentsWithTd = 0;
-      var unassessedTdOnlyCount = 0;
-      var mtmCount = 0;
-      var excellentCount = 0;
-      var interventionStudents = [];
-      var arasAggMap = {};
+      const allStudents = Object.values(studentMap);
+      const globalTotals = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, total: 0 };
+      const rawEntryTotals = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, total: 0 };
+      let assessedStudentsCount = 0;
+      const totalActiveStudents = allStudents.length;
+      let totalTdEntries = 0;
+      let studentsWithTd = 0;
+      let unassessedTdOnlyCount = 0;
+      let mtmCount = 0;
+      let excellentCount = 0;
+      const interventionStudents = [];
+      const arasAggMap = {};
 
       allStudents.forEach(function (st) {
-        var clsStat = ensureClassStat(st.kelas);
+        const clsStat = ensureClassStat(st.kelas);
         clsStat.totalActiveStudents += 1;
-        var stTd = st.tdCount || 0;
+        const stTd = st.tdCount || 0;
         totalTdEntries += stTd;
         if (stTd > 0) studentsWithTd += 1;
 
-        var maxCount = 0;
-        var dominantTp = 0;
-        for (var tp = 1; tp <= 6; tp++) {
-          var c = st.counts[tp] || 0;
+        let maxCount = 0;
+        let dominantTp = 0;
+        for (let tp = 1; tp <= 6; tp++) {
+          const c = st.counts[tp] || 0;
           rawEntryTotals[tp] += c;
           rawEntryTotals.total += c;
           if (c > 0 && c >= maxCount) {
@@ -940,20 +972,20 @@
         st.dominantTp = dominantTp;
 
         st.details.sort(function (a, b) {
-          var dCmp = String(b.tarikh || '').localeCompare(String(a.tarikh || ''));
+          const dCmp = String(b.tarikh || '').localeCompare(String(a.tarikh || ''));
           if (dCmp !== 0) return dCmp;
           return b.tp - a.tp;
         });
 
-        var hasTpRisk = false;
+        let hasTpRisk = false;
         if (st.total > 0) {
           assessedStudentsCount += 1;
           clsStat.assessedStudents += 1;
 
-          var refTp = calcMode === 'latest' ? st.latestTp : st.dominantTp;
+          const refTp = calcMode === 'latest' ? st.latestTp : st.dominantTp;
           if (calcMode === 'entries') {
-            for (var t = 1; t <= 6; t++) {
-              var ec = st.counts[t] || 0;
+            for (let t = 1; t <= 6; t++) {
+              const ec = st.counts[t] || 0;
               globalTotals[t] += ec;
               globalTotals.total += ec;
               clsStat.counts[t] += ec;
@@ -966,7 +998,7 @@
             clsStat.total += 1;
           }
 
-          var evalTpForMtm = calcMode === 'latest' ? st.latestTp : st.dominantTp;
+          const evalTpForMtm = calcMode === 'latest' ? st.latestTp : st.dominantTp;
           if (evalTpForMtm >= 3) {
             mtmCount += 1;
             clsStat.mtmCount += 1;
@@ -977,14 +1009,14 @@
           }
 
           // Pengesanan awal kelompok TP1–TP2 (Dominan <= 2 ATAU Terkini <= 2)
-          var isCritTp1 = st.dominantTp === 1 || st.latestTp === 1;
-          var isDomTp2 = st.dominantTp === 2 && !isCritTp1;
-          var isDeclined = st.dominantTp >= 3 && st.latestTp > 0 && st.latestTp <= 2 && !isCritTp1;
+          const isCritTp1 = st.dominantTp === 1 || st.latestTp === 1;
+          const isDomTp2 = st.dominantTp === 2 && !isCritTp1;
+          const isDeclined = st.dominantTp >= 3 && st.latestTp > 0 && st.latestTp <= 2 && !isCritTp1;
 
           if (isCritTp1 || isDomTp2 || isDeclined) {
             hasTpRisk = true;
-            var riskType = isCritTp1 ? 'tp1_critical' : isDomTp2 ? 'tp2_dominant' : 'declined_recent';
-            var riskPriority = isCritTp1 ? 1 : isDomTp2 ? 2 : 3;
+            const riskType = isCritTp1 ? 'tp1_critical' : isDomTp2 ? 'tp2_dominant' : 'declined_recent';
+            const riskPriority = isCritTp1 ? 1 : isDomTp2 ? 2 : 3;
             clsStat.interventionCount += 1;
             if (isCritTp1) clsStat.tp1RiskCount += 1;
             else if (isDomTp2) clsStat.tp2RiskCount += 1;
@@ -1054,18 +1086,18 @@
         if (a.riskPriority !== b.riskPriority) return a.riskPriority - b.riskPriority;
         if (b.lowCount !== a.lowCount) return b.lowCount - a.lowCount;
         if ((b.tdCount || 0) !== (a.tdCount || 0)) return (b.tdCount || 0) - (a.tdCount || 0);
-        var kCmp = a.kelas.localeCompare(b.kelas, undefined, { numeric: true, sensitivity: 'base' });
+        const kCmp = a.kelas.localeCompare(b.kelas, undefined, { numeric: true, sensitivity: 'base' });
         if (kCmp !== 0) return kCmp;
         return a.name.localeCompare(b.name, 'ms', { sensitivity: 'base' });
       });
 
       function finalizeGroupRow(row) {
-        var denom = row.total || 0;
-        var weightedSum = 0;
-        var mtmItems = 0;
-        var excItems = 0;
-        for (var tp = 1; tp <= 6; tp++) {
-          var c = row.counts[tp] || 0;
+        const denom = row.total || 0;
+        let weightedSum = 0;
+        let mtmItems = 0;
+        let excItems = 0;
+        for (let tp = 1; tp <= 6; tp++) {
+          const c = row.counts[tp] || 0;
           weightedSum += tp * c;
           if (tp >= 3) mtmItems += c;
           if (tp >= 5) excItems += c;
@@ -1094,7 +1126,7 @@
         };
       }
 
-      var distributionByClass = Object.values(classStatsMap)
+      const distributionByClass = Object.values(classStatsMap)
         .filter(function (c) { return c.recordCount > 0 || c.totalActiveStudents > 0; })
         .map(finalizeGroupRow)
         .sort(function (a, b) {
@@ -1124,7 +1156,7 @@
             tdRiskCount: 0,
           };
         }
-        var ag = arasAggMap[clsRow.arasKey];
+        const ag = arasAggMap[clsRow.arasKey];
         ag.recordCount += clsRow.recordCount;
         ag.totalActiveStudents += clsRow.totalActiveStudents;
         ag.assessedStudents += clsRow.assessedStudents;
@@ -1136,12 +1168,12 @@
         ag.tp2RiskCount += clsRow.tp2RiskCount;
         ag.declinedRiskCount += clsRow.declinedRiskCount;
         ag.tdRiskCount += clsRow.tdRiskCount || 0;
-        for (var tp = 1; tp <= 6; tp++) {
+        for (let tp = 1; tp <= 6; tp++) {
           ag.counts[tp] += clsRow.counts[tp] || 0;
         }
       });
 
-      var distributionByAras = Object.values(arasAggMap)
+      const distributionByAras = Object.values(arasAggMap)
         .map(finalizeGroupRow)
         .sort(function (a, b) {
           if (a.arasOrder !== b.arasOrder) return a.arasOrder - b.arasOrder;
@@ -1149,19 +1181,19 @@
         });
 
       // Hotspot Intervensi mengikut Kelas
-      var interventionByGroup = distributionByClass
+      const interventionByGroup = distributionByClass
         .filter(function (c) { return c.interventionCount > 0; })
         .sort(function (a, b) { return b.interventionCount - a.interventionCount; });
 
       // Trend Kemajuan Berkala (Bulanan & Mingguan)
       function finalizeTrendList(rawBuckets) {
         return rawBuckets.map(function (b) {
-          var tot = b.totalEntries || 0;
-          var sumW = 0;
-          var low = (b.counts[1] || 0) + (b.counts[2] || 0);
-          var mid = (b.counts[3] || 0) + (b.counts[4] || 0);
-          var high = (b.counts[5] || 0) + (b.counts[6] || 0);
-          for (var tp = 1; tp <= 6; tp++) {
+          const tot = b.totalEntries || 0;
+          let sumW = 0;
+          const low = (b.counts[1] || 0) + (b.counts[2] || 0);
+          const mid = (b.counts[3] || 0) + (b.counts[4] || 0);
+          const high = (b.counts[5] || 0) + (b.counts[6] || 0);
+          for (let tp = 1; tp <= 6; tp++) {
             sumW += tp * (b.counts[tp] || 0);
           }
           return {
@@ -1181,36 +1213,36 @@
         });
       }
 
-      var trendMonthly = finalizeTrendList(
+      const trendMonthly = finalizeTrendList(
         Object.values(monthBucketMap).sort(function (a, b) {
           return a.key.localeCompare(b.key);
         }),
       );
-      var trendWeekly = finalizeTrendList(
+      const trendWeekly = finalizeTrendList(
         Object.values(weekBucketMap).sort(function (a, b) {
           return a.order - b.order;
         }),
       );
 
       // Kiraan KPI global (MTM & Cemerlang bergantung kepada mod jika 'entries', atau murid unik)
-      var globalDenom = globalTotals.total || 0;
-      var globalWeightedSum = 0;
-      var modeMtm = 0;
-      var modeExc = 0;
-      for (var gt = 1; gt <= 6; gt++) {
-        var gc = globalTotals[gt] || 0;
+      const globalDenom = globalTotals.total || 0;
+      let globalWeightedSum = 0;
+      let modeMtm = 0;
+      let modeExc = 0;
+      for (let gt = 1; gt <= 6; gt++) {
+        const gc = globalTotals[gt] || 0;
         globalWeightedSum += gt * gc;
         if (gt >= 3) modeMtm += gc;
         if (gt >= 5) modeExc += gc;
       }
 
-      var tp1RiskCount = interventionStudents.filter(function (s) { return s.riskType === 'tp1_critical'; }).length;
-      var tp2RiskCount = interventionStudents.filter(function (s) { return s.riskType === 'tp2_dominant'; }).length;
-      var declinedRiskCount = interventionStudents.filter(function (s) { return s.riskType === 'declined_recent'; }).length;
-      var tdRiskCount = interventionStudents.filter(function (s) { return s.riskType === 'td_missed'; }).length;
-      var tpRiskTotal = tp1RiskCount + tp2RiskCount + declinedRiskCount;
+      const tp1RiskCount = interventionStudents.filter(function (s) { return s.riskType === 'tp1_critical'; }).length;
+      const tp2RiskCount = interventionStudents.filter(function (s) { return s.riskType === 'tp2_dominant'; }).length;
+      const declinedRiskCount = interventionStudents.filter(function (s) { return s.riskType === 'declined_recent'; }).length;
+      const tdRiskCount = interventionStudents.filter(function (s) { return s.riskType === 'td_missed'; }).length;
+      const tpRiskTotal = tp1RiskCount + tp2RiskCount + declinedRiskCount;
 
-      var kpi = {
+      const kpi = {
         assessedStudents: assessedStudentsCount,
         totalActiveStudents: totalActiveStudents,
         coveragePct: totalActiveStudents > 0 ? Math.round((assessedStudentsCount / totalActiveStudents) * 1000) / 10 : 0,
@@ -1260,16 +1292,16 @@
     // ==========================================
     // 4. PLUGIN & PEMBINA KONFIGURASI CHART.JS
     // ==========================================
-    var panitiaCenterTextPlugin = {
+    const panitiaCenterTextPlugin = {
       id: 'panitiaCenterText',
       beforeDraw: function (chart) {
-        var opts = chart.config.options && chart.config.options.plugins && chart.config.options.plugins.panitiaCenterText;
+        const opts = chart.config.options && chart.config.options.plugins && chart.config.options.plugins.panitiaCenterText;
         if (!opts || !opts.text) return;
-        var ctx = chart.ctx;
-        var chartArea = chart.chartArea;
+        const ctx = chart.ctx;
+        const chartArea = chart.chartArea;
         if (!chartArea) return;
-        var centerX = (chartArea.left + chartArea.right) / 2;
-        var centerY = (chartArea.top + chartArea.bottom) / 2;
+        const centerX = (chartArea.left + chartArea.right) / 2;
+        const centerY = (chartArea.top + chartArea.bottom) / 2;
 
         ctx.save();
         ctx.textAlign = 'center';
@@ -1297,8 +1329,8 @@
     }
 
     function buildDoughnutChartConfig(globalTotals, mtmPct, isDark, isPrint) {
-      var pal = getChartPalette(isDark);
-      var dataVals = [1, 2, 3, 4, 5, 6].map(function (tp) { return globalTotals[tp] || 0; });
+      const pal = getChartPalette(isDark);
+      const dataVals = [1, 2, 3, 4, 5, 6].map(function (tp) { return globalTotals[tp] || 0; });
       return {
         type: 'doughnut',
         data: {
@@ -1333,9 +1365,9 @@
               padding: 10,
               callbacks: {
                 label: function (ctx) {
-                  var total = dataVals.reduce(function (a, b) { return a + b; }, 0);
-                  var val = ctx.parsed || 0;
-                  var pct = total > 0 ? Math.round((val / total) * 1000) / 10 : 0;
+                  let total = dataVals.reduce(function (a, b) { return a + b; }, 0);
+                  const val = ctx.parsed || 0;
+                  const pct = total > 0 ? Math.round((val / total) * 1000) / 10 : 0;
                   return ' ' + ctx.label + ': ' + val + ' (' + pct + '%)';
                 },
               },
@@ -1352,35 +1384,36 @@
       };
     }
 
-    function buildDistributionBarChartConfig(rows, unitMode, isDark, isPrint, onBarSelect, includeTd) {
-      var pal = getChartPalette(isDark);
-      var safeRows = Array.isArray(rows) ? rows : [];
-      var labels = safeRows.map(function (r) { return r.label; });
-      var isPct = unitMode === 'pct';
+    function buildDistributionBarChartConfig(rows, unitMode, isDark, isPrint, onBarSelect, includeTd, calcMode) {
+      const pal = getChartPalette(isDark);
+      const safeRows = Array.isArray(rows) ? rows : [];
+      const labels = safeRows.map((r) => r.label);
+      const isPct = unitMode === 'pct';
+      const isEntriesMode = calcMode === 'entries';
+      const getTdBarValue = (r) => (isEntriesMode ? (r.tdEntries || 0) : (r.unassessedTdOnlyCount || 0));
+      const tdBarLabel = isEntriesMode ? 'TD' : 'TD (Belum Ditaksir)';
 
-      var datasets = [1, 2, 3, 4, 5, 6].map(function (tp) {
-        return {
-          label: 'TP' + tp,
-          data: safeRows.map(function (r) {
-            var count = r.counts[tp] || 0;
-            if (!isPct) return count;
-            var denom = includeTd ? (r.total + (r.tdEntries || 0)) : r.total;
-            return denom > 0 ? Math.round((count / denom) * 1000) / 10 : 0;
-          }),
-          backgroundColor: TP_META[tp].bg,
-          borderRadius: 3,
-          borderSkipped: false,
-          maxBarThickness: 42,
-        };
-      });
+      const datasets = [1, 2, 3, 4, 5, 6].map((tp) => ({
+        label: 'TP' + tp,
+        data: safeRows.map((r) => {
+          const count = r.counts[tp] || 0;
+          if (!isPct) return count;
+          const denom = includeTd ? (r.total + getTdBarValue(r)) : r.total;
+          return denom > 0 ? Math.round((count / denom) * 1000) / 10 : 0;
+        }),
+        backgroundColor: TP_META[tp].bg,
+        borderRadius: 3,
+        borderSkipped: false,
+        maxBarThickness: 42,
+      }));
 
       if (includeTd) {
         datasets.push({
-          label: 'TD',
-          data: safeRows.map(function (r) {
-            var tdCount = r.tdEntries || 0;
+          label: tdBarLabel,
+          data: safeRows.map((r) => {
+            const tdCount = getTdBarValue(r);
             if (!isPct) return tdCount;
-            var denom = r.total + tdCount;
+            const denom = r.total + tdCount;
             return denom > 0 ? Math.round((tdCount / denom) * 1000) / 10 : 0;
           }),
           backgroundColor: 'rgba(100, 116, 139, 0.78)',
@@ -1399,7 +1432,7 @@
           animation: isPrint ? false : { duration: 420 },
           onClick: function (evt, elements) {
             if (!onBarSelect || !elements || elements.length === 0) return;
-            var idx = elements[0].index;
+            const idx = elements[0].index;
             if (safeRows[idx]) onBarSelect(safeRows[idx]);
           },
           onHover: function (evt, elements) {
@@ -1441,16 +1474,16 @@
               intersect: false,
               padding: 10,
               callbacks: {
-                afterBody: function (items) {
+                afterBody: (items) => {
                   if (!items || !items.length) return '';
-                  var row = safeRows[items[0].dataIndex];
+                  const row = safeRows[items[0].dataIndex];
                   if (!row) return '';
-                  return 'MTM: ' + row.mtmPct + '% | Purata TP: ' + row.averageTp + ' | Ditaksir: ' + row.assessedStudents + ' | Entri TD: ' + (row.tdEntries || 0);
+                  return 'MTM: ' + row.mtmPct + '% | Purata TP: ' + row.averageTp + ' | Ditaksir: ' + row.assessedStudents + ' | Entri TD: ' + (row.tdEntries || 0) + (!isEntriesMode ? ' | Belum Ditaksir (TD): ' + (row.unassessedTdOnlyCount || 0) : '');
                 },
-                label: function (ctx) {
-                  var row = safeRows[ctx.dataIndex];
-                  var isTdBar = ctx.dataset && ctx.dataset.label === 'TD';
-                  var rawCount = row ? (isTdBar ? (row.tdEntries || 0) : (row.counts[ctx.datasetIndex + 1] || 0)) : 0;
+                label: (ctx) => {
+                  const row = safeRows[ctx.dataIndex];
+                  const isTdBar = ctx.dataset && ctx.dataset.label === tdBarLabel;
+                  const rawCount = row ? (isTdBar ? getTdBarValue(row) : (row.counts[ctx.datasetIndex + 1] || 0)) : 0;
                   return isPct
                     ? ' ' + ctx.dataset.label + ': ' + ctx.parsed.y + '% (' + rawCount + ')'
                     : ' ' + ctx.dataset.label + ': ' + rawCount;
@@ -1463,8 +1496,8 @@
     }
 
     function buildInterventionBarChartConfig(groups, isDark, isPrint, onBarSelect) {
-      var pal = getChartPalette(isDark);
-      var topGroups = (Array.isArray(groups) ? groups : []).slice(0, 10);
+      const pal = getChartPalette(isDark);
+      const topGroups = (Array.isArray(groups) ? groups : []).slice(0, 10);
       return {
         type: 'bar',
         data: {
@@ -1503,7 +1536,7 @@
           animation: isPrint ? false : { duration: 420 },
           onClick: function (evt, elements) {
             if (!onBarSelect || !elements || elements.length === 0) return;
-            var idx = elements[0].index;
+            const idx = elements[0].index;
             if (topGroups[idx]) onBarSelect(topGroups[idx]);
           },
           onHover: function (evt, elements) {
@@ -1540,9 +1573,9 @@
     }
 
     function buildTrendLineChartConfig(trendRows, metricMode, isDark, isPrint) {
-      var pal = getChartPalette(isDark);
-      var rows = Array.isArray(trendRows) ? trendRows : [];
-      var labels = rows.map(function (r) { return r.label; });
+      const pal = getChartPalette(isDark);
+      const rows = Array.isArray(trendRows) ? trendRows : [];
+      const labels = rows.map(function (r) { return r.label; });
 
       if (metricMode === 'bands') {
         return {
@@ -1552,32 +1585,35 @@
             datasets: [
               {
                 label: 'Cemerlang (TP5–TP6)',
-                data: rows.map(function (r) { return r.highPct; }),
+                data: rows.map((r) => (r.totalEntries > 0 ? r.highPct : null)),
                 borderColor: '#0284c7',
                 backgroundColor: 'rgba(2, 132, 199, 0.14)',
                 borderWidth: 2.5,
                 fill: true,
                 tension: 0.34,
+                spanGaps: true,
                 pointRadius: 4,
               },
               {
                 label: 'Sederhana (TP3–TP4)',
-                data: rows.map(function (r) { return r.midPct; }),
+                data: rows.map((r) => (r.totalEntries > 0 ? r.midPct : null)),
                 borderColor: '#059669',
                 backgroundColor: 'rgba(5, 150, 105, 0.12)',
                 borderWidth: 2.5,
                 fill: true,
                 tension: 0.34,
+                spanGaps: true,
                 pointRadius: 4,
               },
               {
                 label: 'Pemulihan / Intervensi (TP1–TP2)',
-                data: rows.map(function (r) { return r.lowPct; }),
+                data: rows.map((r) => (r.totalEntries > 0 ? r.lowPct : null)),
                 borderColor: '#e11d48',
                 backgroundColor: 'rgba(225, 29, 72, 0.14)',
                 borderWidth: 2.5,
                 fill: true,
                 tension: 0.34,
+                spanGaps: true,
                 pointRadius: 4,
               },
             ],
@@ -1614,7 +1650,7 @@
                 callbacks: {
                   afterBody: function (items) {
                     if (!items || !items.length) return '';
-                    var row = rows[items[0].dataIndex];
+                    const row = rows[items[0].dataIndex];
                     if (!row) return '';
                     return (
                       (row.dateRange ? 'Tempoh: ' + row.dateRange + '\n' : '') +
@@ -1636,19 +1672,20 @@
           datasets: [
             {
               label: 'Kadar MTM (TP3–TP6) %',
-              data: rows.map(function (r) { return r.mtmPct; }),
+              data: rows.map((r) => (r.totalEntries > 0 ? r.mtmPct : null)),
               yAxisID: 'yPct',
               borderColor: '#059669',
               backgroundColor: 'rgba(5, 150, 105, 0.16)',
               borderWidth: 2.8,
               fill: true,
               tension: 0.34,
+              spanGaps: true,
               pointRadius: 4.5,
               pointHoverRadius: 6,
             },
             {
               label: 'Purata TP (Skala 1–6)',
-              data: rows.map(function (r) { return r.avgTp; }),
+              data: rows.map((r) => (r.totalEntries > 0 ? r.avgTp : null)),
               yAxisID: 'yTp',
               borderColor: '#d97706',
               backgroundColor: 'rgba(217, 119, 6, 0.14)',
@@ -1656,6 +1693,7 @@
               borderDash: [5, 4],
               fill: false,
               tension: 0.34,
+              spanGaps: true,
               pointRadius: 4.5,
               pointHoverRadius: 6,
             },
@@ -1720,7 +1758,7 @@
               callbacks: {
                 afterBody: function (items) {
                   if (!items || !items.length) return '';
-                  var row = rows[items[0].dataIndex];
+                  const row = rows[items[0].dataIndex];
                   if (!row) return '';
                   return (
                     (row.dateRange ? 'Tempoh: ' + row.dateRange + '\n' : '') +
@@ -1735,29 +1773,45 @@
     }
 
     function renderChartToLightPng(configBuilder, width, height) {
-      return ensureChartJsLoaded().then(function (ChartLib) {
-        var scale = 2;
-        var canvas = document.createElement('canvas');
+      return ensureChartJsLoaded().then((ChartLib) => {
+        const scale = 2;
+        const canvas = document.createElement('canvas');
         canvas.width = width * scale;
         canvas.height = height * scale;
-        canvas.style.width = width + 'px';
-        canvas.style.height = height + 'px';
-        var ctx = canvas.getContext('2d');
-        ctx.scale(scale, scale);
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, width, height);
+        canvas.style.width = `${width}px`;
+        canvas.style.height = `${height}px`;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          throw new Error('Konteks kanvas 2D tidak tersedia untuk cetakan graf.');
+        }
 
-        var config = configBuilder(false, true);
+        const config = configBuilder(false, true);
         if (!config.options) config.options = {};
         config.options.responsive = false;
         config.options.animation = false;
         config.options.devicePixelRatio = scale;
+        const whiteBgPlugin = {
+          id: 'panitiaWhiteBg',
+          beforeDraw: (chartInstance) => {
+            const cctx = chartInstance.ctx;
+            if (!cctx || !chartInstance.canvas) return;
+            cctx.save();
+            cctx.setTransform(1, 0, 0, 1, 0, 0);
+            cctx.fillStyle = '#ffffff';
+            cctx.fillRect(0, 0, chartInstance.canvas.width, chartInstance.canvas.height);
+            cctx.restore();
+          },
+        };
+        config.plugins = Array.isArray(config.plugins) ? [whiteBgPlugin, ...config.plugins] : [whiteBgPlugin];
 
-        var chart = new ChartLib(canvas, config);
-        chart.update('none');
-        var dataUrl = canvas.toDataURL('image/png', 1.0);
-        chart.destroy();
-        return dataUrl;
+        let chart = null;
+        try {
+          chart = new ChartLib(canvas, config);
+          chart.update('none');
+          return canvas.toDataURL('image/png', 1.0);
+        } finally {
+          if (chart) chart.destroy();
+        }
       });
     }
 
@@ -1765,7 +1819,7 @@
     // 5. PEMBANTU CETAKAN RASMI A4
     // ==========================================
     function openPrintDocumentWindow(htmlDoc, blockedCallback) {
-      var printWin = global.open('', '_blank', 'width=960,height=1050');
+      const printWin = global.open('', '_blank', 'width=960,height=1050');
       if (!printWin) {
         if (typeof blockedCallback === 'function') {
           blockedCallback();
@@ -1781,12 +1835,17 @@
       printWin.document.open();
       printWin.document.write(htmlDoc);
       printWin.document.close();
+      try {
+        printWin.opener = null;
+      } catch (e) {
+        // Pelayar tertentu mengunci sifat opener pada tetingkap about:blank
+      }
     }
 
     function buildPrintLetterheadHtml(schoolName, idLogoSekolah, docTitle, subTitle) {
-      var cleanSchool = String(schoolName || 'NIZOM RPH').toUpperCase();
-      var logoId = String(idLogoSekolah || '').trim();
-      var logoUrl = logoId ? 'https://lh3.googleusercontent.com/d/' + encodeURIComponent(logoId) + '=w220' : '';
+      const cleanSchool = String(schoolName || 'NIZOM RPH').toUpperCase();
+      const logoId = String(idLogoSekolah || '').trim();
+      const logoUrl = logoId ? 'https://lh3.googleusercontent.com/d/' + encodeURIComponent(logoId) + '=w220' : '';
       return `
         <div class="doc-header">
           ${logoUrl ? `<img src="${escapePrintHtml(logoUrl)}" alt="Logo Sekolah" class="school-logo" />` : ''}
@@ -1940,9 +1999,14 @@
     }
 
     function buildPrintAutoScript(docTitle) {
+      const safeTitleJson = JSON.stringify(String(docTitle === undefined || docTitle === null ? '' : docTitle))
+        .replace(/</g, '\\u003c')
+        .replace(/>/g, '\\u003e')
+        .replace(/\u2028/g, '\\u2028')
+        .replace(/\u2029/g, '\\u2029');
       return `
         <script>
-          document.title = ${JSON.stringify(docTitle)};
+          document.title = ${safeTitleJson};
           window.onafterprint = function () { window.close(); };
           window.onload = function () {
             setTimeout(function () {
@@ -1960,23 +2024,21 @@
     function initSharedPanitiaPbdAnalisis(ReactObj, htmLib) {
       if (!ReactObj || !htmLib) return null;
 
-      var useReducer = ReactObj.useReducer;
-      var useEffect = ReactObj.useEffect;
-      var useMemo = ReactObj.useMemo;
-      var useRef = ReactObj.useRef;
-      var useState = ReactObj.useState;
-      var useCallback = ReactObj.useCallback;
-      var html = htmLib.bind(ReactObj.createElement);
+      const useReducer = ReactObj.useReducer;
+      const useEffect = ReactObj.useEffect;
+      const useMemo = ReactObj.useMemo;
+      const useRef = ReactObj.useRef;
+      const useState = ReactObj.useState;
+      const useCallback = ReactObj.useCallback;
+      const html = htmLib.bind(ReactObj.createElement);
 
       function useIsDarkTheme() {
-        var _useState = useState(detectIsDarkTheme);
-        var isDark = _useState[0];
-        var setIsDark = _useState[1];
+        const [isDark, setIsDark] = useState(detectIsDarkTheme);
 
         useEffect(function () {
           if (typeof MutationObserver === 'undefined') return undefined;
-          var sync = function () { setIsDark(detectIsDarkTheme()); };
-          var obs = new MutationObserver(sync);
+          const sync = function () { setIsDark(detectIsDarkTheme()); };
+          const obs = new MutationObserver(sync);
           if (document.body) obs.observe(document.body, { attributes: true, attributeFilter: ['class'] });
           if (document.documentElement) obs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-nizom-theme'] });
           return function () { obs.disconnect(); };
@@ -1986,32 +2048,34 @@
       }
 
       function ChartCanvas({ buildConfig, deps, heightClass, emptyLabel }) {
-        var canvasRef = useRef(null);
-        var chartInstanceRef = useRef(null);
-        var isDark = useIsDarkTheme();
-        var _useState = useState(null);
-        var loadError = _useState[0];
-        var setLoadError = _useState[1];
+        const canvasRef = useRef(null);
+        const chartInstanceRef = useRef(null);
+        const isDark = useIsDarkTheme();
+        const [loadError, setLoadError] = useState(null);
 
-        useEffect(function () {
-          var cancelled = false;
+        useEffect(() => {
+          if (emptyLabel) {
+            setLoadError(null);
+            return undefined;
+          }
+          let cancelled = false;
           ensureChartJsLoaded()
-            .then(function (ChartLib) {
+            .then((ChartLib) => {
               if (cancelled || !canvasRef.current) return;
               if (chartInstanceRef.current) {
                 chartInstanceRef.current.destroy();
                 chartInstanceRef.current = null;
               }
-              var config = buildConfig(isDark, false);
+              const config = buildConfig(isDark, false);
               if (!config) return;
               chartInstanceRef.current = new ChartLib(canvasRef.current, config);
               setLoadError(null);
             })
-            .catch(function (err) {
+            .catch((err) => {
               if (!cancelled) setLoadError(err && err.message ? err.message : 'Carta gagal dimuatkan.');
             });
 
-          return function () {
+          return () => {
             cancelled = true;
             if (chartInstanceRef.current) {
               chartInstanceRef.current.destroy();
@@ -2020,18 +2084,18 @@
           };
         }, [isDark, Boolean(emptyLabel)].concat(deps || []));
 
-        if (loadError) {
-          return html`
-            <div className="flex items-center justify-center h-48 text-xs font-semibold text-rose-600 p-4 text-center">
-              ${loadError}
-            </div>
-          `;
-        }
-
         if (emptyLabel) {
           return html`
             <div className="flex items-center justify-center h-48 text-xs font-semibold panitia-pbd-muted text-slate-400 p-4 text-center">
               ${emptyLabel}
+            </div>
+          `;
+        }
+
+        if (loadError) {
+          return html`
+            <div className="flex items-center justify-center h-48 text-xs font-semibold text-rose-600 p-4 text-center">
+              ${loadError}
             </div>
           `;
         }
@@ -2084,71 +2148,63 @@
         onRefresh,
         loading,
       }) {
-        var isDark = useIsDarkTheme();
-        var _useState1 = useState('kelas');
-        var distScope = _useState1[0];
-        var setDistScope = _useState1[1];
+        const isDark = useIsDarkTheme();
+        const [distScope, setDistScope] = useState('kelas');
 
-        var _useState2 = useState('pct');
-        var distUnit = _useState2[0];
-        var setDistUnit = _useState2[1];
+        const [distUnit, setDistUnit] = useState('pct');
 
-        var _useState2b = useState(false);
-        var includeTdInBar = _useState2b[0];
-        var setIncludeTdInBar = _useState2b[1];
+        const [includeTdInBar, setIncludeTdInBar] = useState(false);
 
-        var _useState3 = useState('monthly');
-        var trendPeriod = _useState3[0];
-        var setTrendPeriod = _useState3[1];
+        const [trendPeriod, setTrendPeriod] = useState('monthly');
 
-        var _useState4 = useState('avg_mtm');
-        var trendMetric = _useState4[0];
-        var setTrendMetric = _useState4[1];
+        const [trendMetric, setTrendMetric] = useState('avg_mtm');
 
-        var _useState5 = useState('');
-        var intSearch = _useState5[0];
-        var setIntSearch = _useState5[1];
+        const [intSearch, setIntSearch] = useState('');
 
-        var _useState6 = useState('ALL');
-        var intRiskFilter = _useState6[0];
-        var setIntRiskFilter = _useState6[1];
+        const [intRiskFilter, setIntRiskFilter] = useState('ALL');
 
-        var _useState7 = useState(false);
-        var isPrinting = _useState7[0];
-        var setIsPrinting = _useState7[1];
+        const [isPrinting, setIsPrinting] = useState(false);
 
-        var metrik1Ref = useRef(null);
-        var metrik2Ref = useRef(null);
-        var metrik3Ref = useRef(null);
+        const isMountedRef = useRef(true);
+        useEffect(() => {
+          isMountedRef.current = true;
+          return () => {
+            isMountedRef.current = false;
+          };
+        }, []);
 
-        var scrollToSection = function (refObj) {
+        const metrik1Ref = useRef(null);
+        const metrik2Ref = useRef(null);
+        const metrik3Ref = useRef(null);
+
+        const scrollToSection = function (refObj) {
           if (refObj && refObj.current && typeof refObj.current.scrollIntoView === 'function') {
             refObj.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
           }
         };
 
-        var activeDistRows = distScope === 'aras' ? analytics.distributionByAras : analytics.distributionByClass;
-        var activeTrendRows = trendPeriod === 'weekly' ? analytics.trendWeekly : analytics.trendMonthly;
+        const activeDistRows = distScope === 'aras' ? analytics.distributionByAras : analytics.distributionByClass;
+        const activeTrendRows = trendPeriod === 'weekly' ? analytics.trendWeekly : analytics.trendMonthly;
 
-        var filteredInterventions = useMemo(function () {
-          var q = String(intSearch || '').trim().toLowerCase();
+        const filteredInterventions = useMemo(function () {
+          const q = String(intSearch || '').trim().toLowerCase();
           return (analytics.interventionStudents || []).filter(function (st) {
             if (intRiskFilter !== 'ALL' && st.riskType !== intRiskFilter) return false;
             if (q) {
-              var hay = (st.fullName + ' ' + st.kelas + ' ' + st.latestTeacher).toLowerCase();
+              const hay = (st.fullName + ' ' + st.kelas + ' ' + st.latestTeacher).toLowerCase();
               if (hay.indexOf(q) === -1) return false;
             }
             return true;
           });
         }, [analytics.interventionStudents, intSearch, intRiskFilter]);
 
-        var filterSummaryText = useMemo(function () {
-          var parts = [];
+        const filterSummaryText = useMemo(function () {
+          const parts = [];
           if (filters.aras && filters.aras !== 'ALL') parts.push(arasKelas + ' ' + filters.aras);
           else parts.push('Semua ' + arasKelas);
           if (filters.kelas && filters.kelas !== 'ALL') parts.push('Kelas: ' + filters.kelas);
           if (filters.guru && filters.guru !== 'ALL') {
-            var foundG = (analytics.teacherOptions || []).find(function (t) { return t.email === filters.guru; });
+            const foundG = (analytics.teacherOptions || []).find(function (t) { return t.email === filters.guru; });
             parts.push('Guru: ' + (foundG ? foundG.name : filters.guru));
           } else {
             parts.push('Semua Guru');
@@ -2160,27 +2216,27 @@
           } else {
             parts.push('Tempoh: Sepanjang Sesi');
           }
-          var modLabel = filters.calcMode === 'latest' ? 'TP Terkini' : filters.calcMode === 'entries' ? 'Entri SPr' : 'TP Dominan';
+          const modLabel = filters.calcMode === 'latest' ? 'TP Terkini' : filters.calcMode === 'entries' ? 'Entri SPr' : 'TP Dominan';
           parts.push('Mod Kiraan: ' + modLabel);
           return parts.join(' • ');
         }, [filters, analytics.teacherOptions, arasKelas]);
 
-        var handlePrintDashboard = function () {
+        const handlePrintDashboard = function () {
           if (analytics.kpi.totalRecords === 0) return;
           setIsPrinting(true);
-          var doughnutPromise = renderChartToLightPng(function (d, p) {
+          const doughnutPromise = renderChartToLightPng(function (d, p) {
             return buildDoughnutChartConfig(analytics.globalTotals, analytics.kpi.mtmPct, d, p);
           }, 340, 260);
-          var barPromise = renderChartToLightPng(function (d, p) {
-            return buildDistributionBarChartConfig(activeDistRows, distUnit, d, p, null, includeTdInBar);
+          const barPromise = renderChartToLightPng(function (d, p) {
+            return buildDistributionBarChartConfig(activeDistRows, distUnit, d, p, null, includeTdInBar, filters.calcMode);
           }, 560, 260);
-          var intPromise =
+          const intPromise =
             analytics.interventionByGroup.length > 0
               ? renderChartToLightPng(function (d, p) {
                   return buildInterventionBarChartConfig(analytics.interventionByGroup, d, p, null);
                 }, 760, Math.min(280, Math.max(150, analytics.interventionByGroup.length * 28 + 60)))
               : Promise.resolve('');
-          var trendPromise =
+          const trendPromise =
             activeTrendRows.length > 0
               ? renderChartToLightPng(function (d, p) {
                   return buildTrendLineChartConfig(activeTrendRows, trendMetric, d, p);
@@ -2189,14 +2245,15 @@
 
           Promise.all([doughnutPromise, barPromise, intPromise, trendPromise])
             .then(function (imgs) {
+              if (!isMountedRef.current) return;
               setIsPrinting(false);
-              var safeMp = String(selectedSubject || 'Subjek').replace(/[^A-Za-z0-9]+/g, '_');
-              var safeSesi = String(activeSesi || '').replace(/[^A-Za-z0-9]+/g, '_');
-              var docTitle = 'Laporan_Analisis_PBD_Panitia_' + safeMp + '_' + safeSesi;
-              var todayFormatted = formatDisplayDate(getTodayYmd());
-              var kpName = (userData && userData.nama_guru) ? String(userData.nama_guru) : '..........................................';
+              const safeMp = String(selectedSubject || 'Subjek').replace(/[^A-Za-z0-9]+/g, '_');
+              const safeSesi = String(activeSesi || '').replace(/[^A-Za-z0-9]+/g, '_');
+              const docTitle = 'Laporan_Analisis_PBD_Panitia_' + safeMp + '_' + safeSesi;
+              const todayFormatted = formatDisplayDate(getTodayYmd());
+              const kpName = (userData && userData.nama_guru) ? String(userData.nama_guru) : '..........................................';
 
-              var distTableRows = activeDistRows
+              const distTableRows = activeDistRows
                 .map(function (r) {
                   return `
                     <tr>
@@ -2216,9 +2273,9 @@
                 })
                 .join('');
 
-              var intTopRows = (analytics.interventionStudents || []).slice(0, 35)
+              const intTopRows = (analytics.interventionStudents || []).slice(0, 35)
                 .map(function (st, idx) {
-                  var riskBadge =
+                  const riskBadge =
                     st.riskType === 'tp1_critical'
                       ? '<span class="risk-pill risk-tp1">Kritikal TP1</span>'
                       : st.riskType === 'tp2_dominant'
@@ -2244,7 +2301,7 @@
                 })
                 .join('');
 
-              var htmlDoc = `<!DOCTYPE html>
+              const htmlDoc = `<!DOCTYPE html>
 <html lang="ms">
 <head>
   <meta charset="UTF-8" />
@@ -2277,9 +2334,9 @@
       <div class="kpi-sub">${analytics.kpi.mtmCount} melepasi tahap minimum</div>
     </div>
     <div class="kpi-box">
-      <div class="kpi-lbl">Perlu Intervensi (TP1–TP2)</div>
+      <div class="kpi-lbl">Intervensi (TP1–TP2) &amp; Tercicir TD</div>
       <div class="kpi-val" style="color:#e11d48;">${analytics.kpi.interventionCount}</div>
-      <div class="kpi-sub">${analytics.kpi.interventionPct}% daripada ditaksir</div>
+      <div class="kpi-sub">${analytics.kpi.interventionPct}% TP1–TP2 daripada ditaksir • TD: ${analytics.kpi.tdRiskCount}</div>
     </div>
     <div class="kpi-box">
       <div class="kpi-lbl">Cemerlang (TP5–TP6) & Purata</div>
@@ -2328,7 +2385,7 @@
 
   ${(analytics.interventionStudents || []).length > 0 ? `
     <div class="page-break"></div>
-    <div class="section-heading">Metrik 2: Ringkasan Murid Perlu Intervensi (TP1–TP2) (${analytics.interventionStudents.length} Murid)</div>
+    <div class="section-heading">Metrik 2: Ringkasan Murid Perlu Intervensi (TP1–TP2) &amp; Tercicir TD (${analytics.interventionStudents.length} Murid)</div>
     ${imgs[2] ? `<div class="chart-box" style="margin-bottom:10px;"><div class="chart-caption">Hotspot Intervensi Mengikut Kelas</div><img src="${imgs[2]}" alt="Hotspot Intervensi" /></div>` : ''}
     <table>
       <thead>
@@ -2337,7 +2394,7 @@
           <th class="col-left">Nama Murid</th>
           <th class="col-left">Kelas</th>
           <th>Status Risiko</th>
-          <th className="col-tp">Dom.</th>
+          <th class="col-tp">Dom.</th>
           <th class="col-tp">Terkini</th>
           <th class="col-tp">TD</th>
           <th class="col-left">Guru Pentaksir</th>
@@ -2366,6 +2423,7 @@
               openPrintDocumentWindow(htmlDoc);
             })
             .catch(function (err) {
+              if (!isMountedRef.current) return;
               setIsPrinting(false);
               if (global.Swal) {
                 global.Swal.fire({
@@ -2377,18 +2435,18 @@
             });
         };
 
-        var handlePrintInterventionForm = function () {
-          var list = filteredInterventions;
+        const handlePrintInterventionForm = function () {
+          const list = filteredInterventions;
           if (!list || list.length === 0) return;
-          var safeMp = String(selectedSubject || 'Subjek').replace(/[^A-Za-z0-9]+/g, '_');
-          var safeSesi = String(activeSesi || '').replace(/[^A-Za-z0-9]+/g, '_');
-          var docTitle = 'Borang_Intervensi_PBD_' + safeMp + '_' + safeSesi;
-          var todayFormatted = formatDisplayDate(getTodayYmd());
-          var kpName = (userData && userData.nama_guru) ? String(userData.nama_guru) : '..........................................';
+          const safeMp = String(selectedSubject || 'Subjek').replace(/[^A-Za-z0-9]+/g, '_');
+          const safeSesi = String(activeSesi || '').replace(/[^A-Za-z0-9]+/g, '_');
+          const docTitle = 'Borang_Intervensi_PBD_' + safeMp + '_' + safeSesi;
+          const todayFormatted = formatDisplayDate(getTodayYmd());
+          const kpName = (userData && userData.nama_guru) ? String(userData.nama_guru) : '..........................................';
 
-          var rowsHtml = list
+          const rowsHtml = list
             .map(function (st, idx) {
-              var riskText =
+              const riskText =
                 st.riskType === 'tp1_critical'
                   ? '<span class="risk-pill risk-tp1">Kritikal TP1</span>'
                   : st.riskType === 'tp2_dominant'
@@ -2415,7 +2473,7 @@
             })
             .join('');
 
-          var htmlDoc = `<!DOCTYPE html>
+          const htmlDoc = `<!DOCTYPE html>
 <html lang="ms">
 <head>
   <meta charset="UTF-8" />
@@ -2434,7 +2492,7 @@
     <div class="meta-item"><strong>Mata Pelajaran:</strong> ${escapePrintHtml(selectedSubject)}</div>
     <div class="meta-item"><strong>Bilangan Murid Intervensi:</strong> ${list.length} murid</div>
     <div class="meta-item"><strong>Tarikh Cetakan:</strong> ${escapePrintHtml(todayFormatted)}</div>
-    <div class="meta-item"><strong>Pecahan Risiko:</strong> Kritikal TP1 (${analytics.kpi.tp1RiskCount}), Dominan TP2 (${analytics.kpi.tp2RiskCount}), Merosot (${analytics.kpi.declinedRiskCount}), Tercicir TD (${analytics.kpi.tdRiskCount})</div>
+    <div class="meta-item"><strong>Pecahan Risiko:</strong> Kritikal TP1 (${list.filter((s) => s.riskType === 'tp1_critical').length}), Dominan TP2 (${list.filter((s) => s.riskType === 'tp2_dominant').length}), Merosot (${list.filter((s) => s.riskType === 'declined_recent').length}), Tercicir TD (${list.filter((s) => s.riskType === 'td_missed').length})</div>
     <div class="meta-item" style="grid-column: 1 / -1;"><strong>Penapis Aktif:</strong> ${escapePrintHtml(filterSummaryText)}</div>
   </div>
 
@@ -2822,9 +2880,10 @@
                         p,
                         distScope === 'kelas' ? (row) => onDrillToClass(row.label) : null,
                         includeTdInBar,
+                        filters.calcMode,
                       )
                     }
-                    deps=${[activeDistRows, distUnit, distScope, includeTdInBar]}
+                    deps=${[activeDistRows, distUnit, distScope, includeTdInBar, filters.calcMode]}
                   />
                 </div>
               </div>
@@ -2897,7 +2956,7 @@
               <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 pb-3 border-b border-slate-200/70">
                 <div>
                   <div className="text-[10px] font-black uppercase tracking-widest text-rose-600">Metrik 2</div>
-                  <h3 className="text-lg font-black tracking-tight">Murid Perlu Intervensi (TP1–TP2)</h3>
+                  <h3 className="text-lg font-black tracking-tight">Murid Perlu Intervensi (TP1–TP2) & Tercicir TD</h3>
                   <p className="text-xs panitia-pbd-muted text-slate-500">
                     Pengesanan awal murid yang mempunyai TP Dominan atau TP Terkini pada tahap TP1–TP2 bagi tindakan pemulihan panitia.
                   </p>
@@ -2993,7 +3052,7 @@
                       </thead>
                       <tbody className="divide-y divide-slate-200/60">
                         ${filteredInterventions.map((st, idx) => {
-                          var riskCls =
+                          const riskCls =
                             st.riskType === 'tp1_critical'
                               ? 'panitia-pbd-risk-critical'
                               : st.riskType === 'tp2_dominant'
@@ -3001,7 +3060,7 @@
                                 : st.riskType === 'declined_recent'
                                   ? 'panitia-pbd-risk-declined'
                                   : 'panitia-pbd-risk-td';
-                          var riskTxt =
+                          const riskTxt =
                             st.riskType === 'tp1_critical'
                               ? 'Kritikal TP1'
                               : st.riskType === 'tp2_dominant'
@@ -3145,46 +3204,46 @@
         onToggleHideMyKad,
         drillTarget,
       }) {
-        var _useStateA = useState('');
-        var selectedKelasUpper = _useStateA[0];
-        var setSelectedKelasUpper = _useStateA[1];
+        const [selectedKelasUpper, setSelectedKelasUpper] = useState('');
 
-        var _useStateB = useState('ALL');
-        var selectedTeacher = _useStateB[0];
-        var setSelectedTeacher = _useStateB[1];
+        const [selectedTeacher, setSelectedTeacher] = useState('ALL');
 
-        var _useStateC = useState('');
-        var searchQuery = _useStateC[0];
-        var setSearchQuery = _useStateC[1];
+        const [searchQuery, setSearchQuery] = useState('');
 
-        var _useStateD = useState({});
-        var expandedMap = _useStateD[0];
-        var setExpandedMap = _useStateD[1];
+        const [expandedMap, setExpandedMap] = useState({});
 
-        var _useStateD2 = useState('all');
-        var detailFilter = _useStateD2[0];
-        var setDetailFilter = _useStateD2[1];
+        const [detailFilter, setDetailFilter] = useState('all');
 
-        var _useStateE = useState({ key: 'name', dir: 'asc' });
-        var sortConfig = _useStateE[0];
-        var setSortConfig = _useStateE[1];
+        const [sortConfig, setSortConfig] = useState({ key: 'name', dir: 'asc' });
 
-        var _useStateF = useState('');
-        var highlightedStudentKey = _useStateF[0];
-        var setHighlightedStudentKey = _useStateF[1];
+        const [highlightedStudentKey, setHighlightedStudentKey] = useState('');
 
-        var rowRefs = useRef({});
-        var lastHandledNonceRef = useRef(0);
+        const rowRefs = useRef({});
+        const lastHandledNonceRef = useRef(0);
+        const scrollTimerRef = useRef(null);
+        const highlightTimerRef = useRef(null);
+
+        useEffect(() => () => {
+          if (scrollTimerRef.current) {
+            clearTimeout(scrollTimerRef.current);
+            scrollTimerRef.current = null;
+          }
+          if (highlightTimerRef.current) {
+            clearTimeout(highlightTimerRef.current);
+            highlightTimerRef.current = null;
+          }
+        }, []);
 
         // Kelompokkan senarai kelas mengikut Aras (Tiada pemilihan mata pelajaran kerana terkunci pada selectedSubject)
-        var groupedClassOptions = useMemo(function () {
-          var map = {};
-          (records || []).forEach(function (rec) {
-            var kls = String(rec.kelas || '').replace(/\s+/g, ' ').trim();
+        const groupedClassOptions = useMemo(() => {
+          const map = {};
+          (records || []).forEach((rec) => {
+            if (!rec || typeof rec !== 'object') return;
+            const kls = String(rec.kelas || '').replace(/\s+/g, ' ').trim();
             if (!kls) return;
-            var key = kls.toUpperCase();
+            const key = kls.toUpperCase();
             if (!map[key]) {
-              var arasInfo = extractArasFromKelas(kls, arasKelas);
+              const arasInfo = extractArasFromKelas(kls, arasKelas);
               map[key] = {
                 key: key,
                 kelas: kls,
@@ -3197,12 +3256,12 @@
             map[key].count += 1;
           });
 
-          var list = Object.values(map).sort(function (a, b) {
+          const list = Object.values(map).sort(function (a, b) {
             if (a.arasOrder !== b.arasOrder) return a.arasOrder - b.arasOrder;
             return a.kelas.localeCompare(b.kelas, undefined, { numeric: true, sensitivity: 'base' });
           });
 
-          var groupsMap = {};
+          const groupsMap = {};
           list.forEach(function (item) {
             if (!groupsMap[item.arasKey]) {
               groupsMap[item.arasKey] = {
@@ -3215,7 +3274,7 @@
             groupsMap[item.arasKey].items.push(item);
           });
 
-          var groups = Object.values(groupsMap).sort(function (a, b) {
+          const groups = Object.values(groupsMap).sort(function (a, b) {
             return a.arasOrder - b.arasOrder;
           });
 
@@ -3228,7 +3287,7 @@
             setSelectedKelasUpper('');
             return;
           }
-          var exists = groupedClassOptions.flat.some(function (o) { return o.key === selectedKelasUpper; });
+          const exists = groupedClassOptions.flat.some(function (o) { return o.key === selectedKelasUpper; });
           if (!exists) {
             setSelectedKelasUpper(groupedClassOptions.flat[0].key);
             setSelectedTeacher('ALL');
@@ -3237,49 +3296,61 @@
         }, [groupedClassOptions, selectedKelasUpper]);
 
         // Kendali drill-down terus dari Tab 1 (klik bar kelas atau 'Lihat SPr ->')
-        useEffect(function () {
+        useEffect(() => {
           if (!drillTarget || !drillTarget.nonce || drillTarget.nonce === lastHandledNonceRef.current) return;
           lastHandledNonceRef.current = drillTarget.nonce;
 
-          var targetUpper = String(drillTarget.kelas || '').replace(/\s+/g, ' ').trim().toUpperCase();
+          if (scrollTimerRef.current) {
+            clearTimeout(scrollTimerRef.current);
+            scrollTimerRef.current = null;
+          }
+          if (highlightTimerRef.current) {
+            clearTimeout(highlightTimerRef.current);
+            highlightTimerRef.current = null;
+          }
+
+          const targetUpper = String(drillTarget.kelas || '').replace(/\s+/g, ' ').trim().toUpperCase();
           if (targetUpper) {
             setSelectedKelasUpper(targetUpper);
           }
           setSelectedTeacher('ALL');
           setSearchQuery('');
+          setDetailFilter('all');
 
           if (drillTarget.studentKey) {
-            var stuKey = String(drillTarget.studentKey).toUpperCase();
-            var nextExp = {};
-            nextExp[stuKey] = true;
-            setExpandedMap(nextExp);
+            const stuKey = String(drillTarget.studentKey).toUpperCase();
+            setExpandedMap({ [stuKey]: true });
             setHighlightedStudentKey(stuKey);
-            setTimeout(function () {
-              var trEl = rowRefs.current[stuKey];
+            scrollTimerRef.current = setTimeout(() => {
+              scrollTimerRef.current = null;
+              const trEl = rowRefs.current[stuKey];
               if (trEl && typeof trEl.scrollIntoView === 'function') {
                 trEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
               }
             }, 140);
-            setTimeout(function () {
+            highlightTimerRef.current = setTimeout(() => {
+              highlightTimerRef.current = null;
               setHighlightedStudentKey('');
             }, 4000);
           } else {
             setExpandedMap({});
+            setHighlightedStudentKey('');
           }
         }, [drillTarget]);
 
-        var activeClassObj = useMemo(function () {
+        const activeClassObj = useMemo(function () {
           return groupedClassOptions.flat.find(function (o) { return o.key === selectedKelasUpper; }) || null;
         }, [groupedClassOptions, selectedKelasUpper]);
 
         // Guru-guru yang mempunyai rekod bagi kelas yang dipilih
-        var classTeacherOptions = useMemo(function () {
+        const classTeacherOptions = useMemo(function () {
           if (!activeClassObj) return [];
-          var tMap = {};
-          (records || []).forEach(function (rec) {
+          const tMap = {};
+          (records || []).forEach((rec) => {
+            if (!rec || typeof rec !== 'object') return;
             if (String(rec.kelas || '').replace(/\s+/g, ' ').trim().toUpperCase() !== activeClassObj.key) return;
-            var em = String(rec.emel_guru || '').trim().toLowerCase();
-            var nm = String(rec.nama_guru || em || '').trim();
+            const em = String(rec.emel_guru || '').trim().toLowerCase();
+            const nm = String(rec.nama_guru || em || '').trim();
             if (em) tMap[em] = nm || em;
           });
           return Object.keys(tMap)
@@ -3289,12 +3360,12 @@
 
         useEffect(function () {
           if (selectedTeacher !== 'ALL') {
-            var ok = classTeacherOptions.some(function (t) { return t.email === selectedTeacher; });
+            const ok = classTeacherOptions.some(function (t) { return t.email === selectedTeacher; });
             if (!ok) setSelectedTeacher('ALL');
           }
         }, [classTeacherOptions, selectedTeacher]);
 
-        var analysisData = useMemo(function () {
+        const analysisData = useMemo(function () {
           if (!activeClassObj) {
             return {
               rows: [],
@@ -3305,9 +3376,10 @@
             };
           }
 
-          var targetKelasUpper = activeClassObj.key;
-          var matchedRecords = (records || []).filter(function (r) {
-            var rKls = String(r.kelas || '').replace(/\s+/g, ' ').trim().toUpperCase();
+          const targetKelasUpper = activeClassObj.key;
+          const matchedRecords = (records || []).filter((r) => {
+            if (!r || typeof r !== 'object') return false;
+            const rKls = String(r.kelas || '').replace(/\s+/g, ' ').trim().toUpperCase();
             if (rKls !== targetKelasUpper) return false;
             if (selectedTeacher !== 'ALL') {
               return String(r.emel_guru || '').trim().toLowerCase() === selectedTeacher;
@@ -3315,13 +3387,13 @@
             return true;
           });
 
-          var studentMap = {};
-          var usedTeachersMap = {};
+          const studentMap = {};
+          const usedTeachersMap = {};
 
           function ensureStudent(rawName, isHistorical) {
-            var idObj = splitStudentIdentity(rawName);
+            const idObj = splitStudentIdentity(rawName);
             if (!idObj.full) return null;
-            var normKey = idObj.full.toUpperCase();
+            const normKey = idObj.full.toUpperCase();
             if (!studentMap[normKey]) {
               studentMap[normKey] = {
                 key: normKey,
@@ -3340,8 +3412,8 @@
           }
 
           // 1. Semaikan murid aktif daripada KelasMurid
-          var rawClassEntry = classStudentsMap[targetKelasUpper] || classStudentsMap[activeClassObj.kelas];
-          var activeStudents = Array.isArray(rawClassEntry)
+          const rawClassEntry = classStudentsMap[targetKelasUpper] || classStudentsMap[activeClassObj.kelas];
+          const activeStudents = Array.isArray(rawClassEntry)
             ? rawClassEntry
             : rawClassEntry && Array.isArray(rawClassEntry.students)
               ? rawClassEntry.students
@@ -3350,29 +3422,29 @@
 
           // 2. Agregat TP1–TP6 dan Perincian SPr berserta Nama Guru Pentaksir
           matchedRecords.forEach(function (rec) {
-            var spItems = parseStandardPrestasiItems(rec.standard_prestasi);
-            var fallbackSpText = typeof rec.standard_prestasi === 'string' ? rec.standard_prestasi.trim() : '';
-            var recDate = String(rec.tarikh || '').trim();
-            var recDisplayDate = formatDisplayDate(recDate);
-            var recTeacherEmail = String(rec.emel_guru || '').trim().toLowerCase();
-            var recTeacherName = String(rec.nama_guru || recTeacherEmail || '-').trim();
+            const spItems = parseStandardPrestasiItems(rec.standard_prestasi);
+            const fallbackSpText = typeof rec.standard_prestasi === 'string' ? rec.standard_prestasi.trim() : '';
+            const recDate = String(rec.tarikh || '').trim();
+            const recDisplayDate = formatDisplayDate(recDate);
+            const recTeacherEmail = String(rec.emel_guru || '').trim().toLowerCase();
+            const recTeacherName = String(rec.nama_guru || recTeacherEmail || '-').trim();
             if (recTeacherName && recTeacherName !== '-') {
               usedTeachersMap[recTeacherName] = true;
             }
-            var spSummaryText =
+            const spSummaryText =
               spItems.length > 0
                 ? spItems.map(function (it) { return String(it.text || '').trim(); }).filter(Boolean).join(' • ')
                 : fallbackSpText || 'Tidak Ditaksir (Tercicir daripada penetapan TP)';
 
-            for (var tp = 1; tp <= 6; tp++) {
-              var list = Array.isArray(rec['TP' + tp]) ? rec['TP' + tp] : [];
+            for (let tp = 1; tp <= 6; tp++) {
+              const list = Array.isArray(rec['TP' + tp]) ? rec['TP' + tp] : [];
               if (list.length === 0) continue;
 
-              var matchingSpTexts = spItems
+              const matchingSpTexts = spItems
                 .filter(function (it) { return Number(it.tp) === tp; })
                 .map(function (it) { return String(it.text || '').trim(); })
                 .filter(Boolean);
-              var spLinesForTp =
+              const spLinesForTp =
                 matchingSpTexts.length > 0
                   ? matchingSpTexts
                   : spItems.length > 0
@@ -3382,7 +3454,7 @@
                       : ['Standard Prestasi TP' + tp];
 
               list.forEach(function (stuRaw) {
-                var entry = ensureStudent(stuRaw, true);
+                const entry = ensureStudent(stuRaw, true);
                 if (!entry) return;
                 entry.counts[tp] += 1;
                 spLinesForTp.forEach(function (spText) {
@@ -3398,9 +3470,9 @@
               });
             }
 
-            var tdList = Array.isArray(rec.TD) ? rec.TD : [];
+            const tdList = Array.isArray(rec.TD) ? rec.TD : [];
             tdList.forEach(function (stuRaw) {
-              var entry = ensureStudent(stuRaw, true);
+              const entry = ensureStudent(stuRaw, true);
               if (!entry) return;
               entry.tdCount += 1;
               entry.details.push({
@@ -3414,16 +3486,16 @@
             });
           });
 
-          var classTotals = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, td: 0, total: 0 };
-          var assessedStudents = 0;
+          const classTotals = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, td: 0, total: 0 };
+          let assessedStudents = 0;
 
-          var rows = Object.values(studentMap)
+          const rows = Object.values(studentMap)
             .map(function (st) {
-              var total = 0;
-              var maxCount = 0;
-              var dominantTp = 0;
-              for (var tp = 1; tp <= 6; tp++) {
-                var c = st.counts[tp] || 0;
+              let total = 0;
+              let maxCount = 0;
+              let dominantTp = 0;
+              for (let tp = 1; tp <= 6; tp++) {
+                const c = st.counts[tp] || 0;
                 total += c;
                 classTotals[tp] += c;
                 if (c > 0 && c >= maxCount) {
@@ -3436,7 +3508,7 @@
               if (total > 0) assessedStudents += 1;
 
               st.details.sort(function (a, b) {
-                var dCmp = String(b.tarikh || '').localeCompare(String(a.tarikh || ''));
+                const dCmp = String(b.tarikh || '').localeCompare(String(a.tarikh || ''));
                 if (dCmp !== 0) return dCmp;
                 return b.tp - a.tp;
               });
@@ -3447,7 +3519,7 @@
               return a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
             });
 
-          var teacherList = Object.keys(usedTeachersMap);
+          const teacherList = Object.keys(usedTeachersMap);
           return {
             rows: rows,
             recordCount: matchedRecords.length,
@@ -3457,7 +3529,7 @@
           };
         }, [activeClassObj, records, classStudentsMap, selectedTeacher]);
 
-        var handleSort = function (colKey) {
+        const handleSort = function (colKey) {
           setSortConfig(function (prev) {
             if (prev.key === colKey) {
               return { key: colKey, dir: prev.dir === 'asc' ? 'desc' : 'asc' };
@@ -3466,9 +3538,9 @@
           });
         };
 
-        var compareAnalysisRows = useCallback(function (a, b) {
-          var dirMul = sortConfig.dir === 'asc' ? 1 : -1;
-          var diff = 0;
+        const compareAnalysisRows = useCallback(function (a, b) {
+          const dirMul = sortConfig.dir === 'asc' ? 1 : -1;
+          let diff = 0;
           if (sortConfig.key === 'name') {
             diff = a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
           } else if (sortConfig.key === 'total') {
@@ -3478,58 +3550,58 @@
           } else if (sortConfig.key === 'td') {
             diff = (a.tdCount || 0) - (b.tdCount || 0);
           } else if (sortConfig.key && sortConfig.key.indexOf('tp') === 0) {
-            var tpNum = parseInt(sortConfig.key.slice(2), 10);
+            const tpNum = parseInt(sortConfig.key.slice(2), 10);
             diff = (a.counts[tpNum] || 0) - (b.counts[tpNum] || 0);
           }
           if (diff !== 0) return diff * dirMul;
           return a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
         }, [sortConfig]);
 
-        var sortedAllRows = useMemo(function () {
+        const sortedAllRows = useMemo(function () {
           return [].concat(analysisData.rows).sort(compareAnalysisRows);
         }, [analysisData.rows, compareAnalysisRows]);
 
-        var filteredRows = useMemo(function () {
-          var q = String(searchQuery || '').trim().toLowerCase();
+        const filteredRows = useMemo(function () {
+          const q = String(searchQuery || '').trim().toLowerCase();
           if (!q) return sortedAllRows;
           return sortedAllRows.filter(function (r) {
             return r.fullName.toLowerCase().indexOf(q) !== -1;
           });
         }, [sortedAllRows, searchQuery]);
 
-        var allExpanded = useMemo(function () {
+        const allExpanded = useMemo(function () {
           if (filteredRows.length === 0) return false;
           return filteredRows.every(function (r) { return Boolean(expandedMap[r.key]); });
         }, [filteredRows, expandedMap]);
 
-        var handleToggleExpandAll = function () {
+        const handleToggleExpandAll = function () {
           if (allExpanded) {
             setExpandedMap({});
           } else {
-            var next = {};
+            const next = {};
             filteredRows.forEach(function (r) { next[r.key] = true; });
             setExpandedMap(next);
           }
         };
 
-        var handleToggleRow = function (key) {
+        const handleToggleRow = function (key) {
           setExpandedMap(function (prev) {
-            var copy = Object.assign({}, prev);
+            const copy = Object.assign({}, prev);
             copy[key] = !copy[key];
             return copy;
           });
         };
 
-        var handlePrintStudentAnalysis = function () {
+        const handlePrintStudentAnalysis = function () {
           if (!activeClassObj || analysisData.rows.length === 0) return;
-          var safeMp = String(selectedSubject || 'Subjek').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '');
-          var safeKelas = activeClassObj.kelas.replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '');
-          var safeSesi = String(activeSesi || '').replace(/[^A-Za-z0-9]+/g, '_');
-          var docTitle = 'Analisis_PBD_Panitia_' + safeMp + '_' + safeKelas + '_' + safeSesi;
-          var todayFormatted = formatDisplayDate(getTodayYmd());
-          var kpName = (userData && userData.nama_guru) ? String(userData.nama_guru) : '..........................................';
+          const safeMp = String(selectedSubject || 'Subjek').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '');
+          const safeKelas = activeClassObj.kelas.replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '');
+          const safeSesi = String(activeSesi || '').replace(/[^A-Za-z0-9]+/g, '_');
+          const docTitle = 'Analisis_PBD_Panitia_' + safeMp + '_' + safeKelas + '_' + safeSesi;
+          const todayFormatted = formatDisplayDate(getTodayYmd());
+          const kpName = (userData && userData.nama_guru) ? String(userData.nama_guru) : '..........................................';
 
-          var rowsHtml = sortedAllRows
+          const rowsHtml = sortedAllRows
             .map(function (st, idx) {
               return `
                 <tr>
@@ -3552,7 +3624,7 @@
             })
             .join('');
 
-          var htmlDoc = `<!DOCTYPE html>
+          const htmlDoc = `<!DOCTYPE html>
 <html lang="ms">
 <head>
   <meta charset="UTF-8" />
@@ -3787,8 +3859,8 @@
                         </span>
                       </th>
                       ${[1, 2, 3, 4, 5, 6].map((tp) => {
-                        var tpKey = 'tp' + tp;
-                        var isActiveSort = sortConfig.key === tpKey;
+                        const tpKey = 'tp' + tp;
+                        const isActiveSort = sortConfig.key === tpKey;
                         return html`
                           <th
                             key=${tp}
@@ -3850,12 +3922,15 @@
                   </thead>
                   <tbody className="divide-y divide-slate-200/60">
                     ${filteredRows.map((st, idx) => {
-                      var isOpen = Boolean(expandedMap[st.key]);
-                      var isHighlighted = highlightedStudentKey === st.key;
+                      const isOpen = Boolean(expandedMap[st.key]);
+                      const isHighlighted = highlightedStudentKey === st.key;
                       return html`
+                        <${ReactObj.Fragment} key=${st.key}>
                         <tr
-                          key=${st.key}
-                          ref=${(el) => { rowRefs.current[st.key] = el; }}
+                          ref=${(el) => {
+                            if (el) rowRefs.current[st.key] = el;
+                            else delete rowRefs.current[st.key];
+                          }}
                           className=${`panitia-pbd-table-row transition-colors ${isHighlighted ? 'is-highlighted' : ''}`}
                         >
                           <td className="px-3 py-2.5 text-center font-bold panitia-pbd-muted text-slate-500">${idx + 1}</td>
@@ -3868,7 +3943,7 @@
                             />
                           </td>
                           ${[1, 2, 3, 4, 5, 6].map((tp) => {
-                            var c = st.counts[tp] || 0;
+                            const c = st.counts[tp] || 0;
                             return html`
                               <td key=${tp} className="px-2 py-2.5 text-center">
                                 ${c > 0
@@ -3911,7 +3986,7 @@
                           </td>
                         </tr>
                         ${isOpen && (() => {
-                          var visibleDetails = st.details.filter(function (it) {
+                          const visibleDetails = st.details.filter(function (it) {
                             return detailFilter === 'all' ? true : detailFilter === 'td' ? Boolean(it.isTd) : !it.isTd;
                           });
                           return html`
@@ -3949,7 +4024,7 @@
                                   : html`
                                     <div className="pbd-perincian-scroll space-y-1.5 pr-1">
                                       ${visibleDetails.map((item, dIdx) => {
-                                        var isRtl = hasArabicOrJawiText(item.text);
+                                        const isRtl = hasArabicOrJawiText(item.text);
                                         return html`
                                           <div key=${dIdx} className="pbd-perincian-item flex items-start gap-2 text-[11px] leading-snug py-1.5 px-2.5 rounded-lg border">
                                             <span className=${`shrink-0 px-1.5 py-0.5 rounded border text-[10px] font-black ${item.isTd ? 'pbd-td-badge' : `pbd-tp-badge-${item.tp}`}`}>
@@ -3979,6 +4054,7 @@
                           </tr>
                         `;
                         })()}
+                        <//>
                       `;
                     })}
                   </tbody>
@@ -4007,8 +4083,13 @@
       // ==========================================
       // 9. PENGURUS STATE UTAMA & KOMPONEN INDUK
       // ==========================================
+      const VALID_CALC_MODES = ['dominant', 'latest', 'entries'];
+
       function createInitialState(activeSesi) {
+        const savedCalcMode = readSessionPref('nRPH_panitia_pbd_calc_mode', activeSesi, 'dominant');
+        const safeCalcMode = VALID_CALC_MODES.indexOf(savedCalcMode) !== -1 ? savedCalcMode : 'dominant';
         return {
+          prefSesi: activeSesi,
           loading: false,
           error: null,
           payload: null,
@@ -4021,7 +4102,7 @@
             datePreset: 'ALL',
             dateFrom: '',
             dateTo: '',
-            calcMode: readSessionPref('nRPH_panitia_pbd_calc_mode', activeSesi, 'dominant') || 'dominant',
+            calcMode: safeCalcMode,
           },
           drillTarget: null,
         };
@@ -4038,7 +4119,7 @@
           case 'SET_SUB_TAB':
             return Object.assign({}, state, { activeSubTab: action.payload });
           case 'SET_FILTER': {
-            var nextFilters = Object.assign({}, state.filters);
+            const nextFilters = Object.assign({}, state.filters);
             nextFilters[action.key] = action.value;
             if (action.key === 'aras') {
               nextFilters.kelas = 'ALL';
@@ -4085,31 +4166,45 @@
         runGAS,
         isActiveTab = false,
       }) {
-        var _useReducer = useReducer(pbdPanitiaReducer, activeSesi, createInitialState);
-        var state = _useReducer[0];
-        var dispatch = _useReducer[1];
+        const [state, dispatch] = useReducer(pbdPanitiaReducer, activeSesi, createInitialState);
 
-        var memoryCacheRef = useRef({});
-        var lastContextKeyRef = useRef('');
+        const memoryCacheRef = useRef({});
+        const lastContextKeyRef = useRef('');
+        const isMountedRef = useRef(true);
+        const fetchSeqRef = useRef(0);
 
-        var contextKey = String(activeSesi || '') + ':::' + String(selectedSubject || '');
+        const contextKey = `${String(activeSesi || '')}:::${String(selectedSubject || '')}`;
+        const currentContextKeyRef = useRef(contextKey);
+        currentContextKeyRef.current = contextKey;
+
+        useEffect(() => {
+          isMountedRef.current = true;
+          return () => {
+            isMountedRef.current = false;
+            fetchSeqRef.current += 1;
+          };
+        }, []);
 
         // Reset penapis & semak cache memori apabila subjek atau sesi bertukar
-        useEffect(function () {
+        useEffect(() => {
           if (lastContextKeyRef.current && lastContextKeyRef.current !== contextKey) {
+            fetchSeqRef.current += 1;
             dispatch({ type: 'RESET_FOR_CONTEXT', sesi: activeSesi });
           }
           lastContextKeyRef.current = contextKey;
         }, [contextKey, activeSesi]);
 
-        var fetchAnalysisData = useCallback(function (forceRefresh) {
+        const fetchAnalysisData = useCallback((forceRefresh) => {
           if (!selectedSubject || !activeSesi || typeof runGAS !== 'function') return;
 
           if (!forceRefresh && memoryCacheRef.current[contextKey]) {
+            fetchSeqRef.current += 1;
             dispatch({ type: 'FETCH_SUCCESS', payload: memoryCacheRef.current[contextKey] });
             return;
           }
 
+          const reqSeq = ++fetchSeqRef.current;
+          const reqContextKey = contextKey;
           dispatch({ type: 'FETCH_START' });
           runGAS(
             'apiPanitiaGetPbdAnalysis',
@@ -4121,19 +4216,22 @@
               }),
               activeSesi,
             ],
-            function (res) {
-              var domainRes = unwrapPanitiaResultLocal(res);
+            (res) => {
+              const domainRes = unwrapPanitiaResultLocal(res);
               if (domainRes && domainRes.success && domainRes.data) {
-                memoryCacheRef.current[contextKey] = domainRes.data;
+                memoryCacheRef.current[reqContextKey] = domainRes.data;
+                if (!isMountedRef.current || reqSeq !== fetchSeqRef.current || currentContextKeyRef.current !== reqContextKey) return;
                 dispatch({ type: 'FETCH_SUCCESS', payload: domainRes.data });
               } else {
+                if (!isMountedRef.current || reqSeq !== fetchSeqRef.current || currentContextKeyRef.current !== reqContextKey) return;
                 dispatch({
                   type: 'FETCH_ERROR',
                   error: (domainRes && (domainRes.error || domainRes.message)) || 'Gagal memuatkan data PBD daripada Sheet Sesi.',
                 });
               }
             },
-            function (err) {
+            (err) => {
+              if (!isMountedRef.current || reqSeq !== fetchSeqRef.current || currentContextKeyRef.current !== reqContextKey) return;
               dispatch({
                 type: 'FETCH_ERROR',
                 error: (err && err.message) || 'Ralat pelayan semasa memuatkan Analisis PBD.',
@@ -4143,27 +4241,30 @@
         }, [selectedSubject, activeSesi, contextKey, runGAS]);
 
         // Muat data secara malas (lazy) hanya apabila Tab Analisis PBD aktif
-        useEffect(function () {
+        useEffect(() => {
           if (!isActiveTab || !selectedSubject || !activeSesi) return;
-          if (!state.payload && !state.loading) {
+          if (state.prefSesi !== activeSesi) return;
+          if (!state.payload && !state.loading && !state.error) {
             fetchAnalysisData(false);
           }
-        }, [isActiveTab, selectedSubject, activeSesi, state.payload, state.loading, fetchAnalysisData]);
+        }, [isActiveTab, selectedSubject, activeSesi, state.prefSesi, state.payload, state.loading, state.error, fetchAnalysisData]);
 
-        // Simpan keutamaan per sesi ke localStorage
-        useEffect(function () {
+        // Simpan keutamaan per sesi ke localStorage (hanya selepas state segerak dengan activeSesi)
+        useEffect(() => {
+          if (state.prefSesi !== activeSesi) return;
           saveSessionPref('nRPH_panitia_pbd_hide_mykad', activeSesi, state.hideMyKad);
-        }, [state.hideMyKad, activeSesi]);
+        }, [state.hideMyKad, state.prefSesi, activeSesi]);
 
-        useEffect(function () {
+        useEffect(() => {
+          if (state.prefSesi !== activeSesi) return;
           saveSessionPref('nRPH_panitia_pbd_calc_mode', activeSesi, state.filters.calcMode);
-        }, [state.filters.calcMode, activeSesi]);
+        }, [state.filters.calcMode, state.prefSesi, activeSesi]);
 
-        var effectiveAras = (state.payload && state.payload.arasKelas) || arasKelas || 'Tingkatan';
-        var effectiveSchoolName = (state.payload && state.payload.schoolName) || schoolName || '';
-        var effectiveLogoId = (state.payload && state.payload.idLogoSekolah) || idLogoSekolah || '';
+        const effectiveAras = (state.payload && state.payload.arasKelas) || arasKelas || 'Tingkatan';
+        const effectiveSchoolName = (state.payload && state.payload.schoolName) || schoolName || '';
+        const effectiveLogoId = (state.payload && state.payload.idLogoSekolah) || idLogoSekolah || '';
 
-        var analytics = useMemo(function () {
+        const analytics = useMemo(function () {
           return computePanitiaPbdAnalytics(
             state.payload ? state.payload.records : [],
             state.payload ? state.payload.classStudentsMap : {},
@@ -4173,15 +4274,15 @@
           );
         }, [state.payload, state.filters, effectiveAras]);
 
-        var handleToggleHideMyKad = useCallback(function () {
+        const handleToggleHideMyKad = useCallback(function () {
           dispatch({ type: 'SET_HIDE_MYKAD', payload: !state.hideMyKad });
         }, [state.hideMyKad]);
 
-        var handleDrillToClass = useCallback(function (kelasName) {
+        const handleDrillToClass = useCallback(function (kelasName) {
           dispatch({ type: 'DRILL_TO_STUDENT', kelas: kelasName, studentKey: '' });
         }, []);
 
-        var handleDrillToStudent = useCallback(function (kelasName, studentNormKey) {
+        const handleDrillToStudent = useCallback(function (kelasName, studentNormKey) {
           dispatch({ type: 'DRILL_TO_STUDENT', kelas: kelasName, studentKey: studentNormKey });
         }, []);
 

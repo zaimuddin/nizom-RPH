@@ -1,27 +1,27 @@
 <script>
-  (function (global) {
+  ((global) => {
     if (!document.getElementById('nizom-theme-switcher-style')) {
-      var themeSwitcherStyle = document.createElement('style');
+      const themeSwitcherStyle = document.createElement('style');
       themeSwitcherStyle.id = 'nizom-theme-switcher-style';
-      themeSwitcherStyle.textContent =
+      themeSwitcherStyle.textContent = `
         /* Toggle container */
-        '.nizom-theme-toggle { display:inline-flex; align-items:center; gap:.25rem; padding:3px; border-radius:9999px; background:var(--color-surface-alt,#f3f4f6); border:1px solid var(--color-border,#e5e7eb); position:relative; cursor:pointer; transition:background .22s ease,border-color .22s ease; }' +
-        '.nizom-theme-toggle:hover { border-color:var(--color-border-strong,#cbd5e1); }' +
+        .nizom-theme-toggle { display:inline-flex; align-items:center; gap:.25rem; padding:3px; border-radius:9999px; background:var(--color-surface-alt,#f3f4f6); border:1px solid var(--color-border,#e5e7eb); position:relative; cursor:pointer; transition:background .22s ease,border-color .22s ease; }
+        .nizom-theme-toggle:hover { border-color:var(--color-border-strong,#cbd5e1); }
         /* Toggle buttons */
-        '.nizom-theme-toggle button { position:relative; z-index:1; display:flex; align-items:center; justify-content:center; width:28px; height:28px; border-radius:9999px; border:none; background:transparent; color:var(--color-text-muted,#6b7280); cursor:pointer; transition:color .22s ease,transform .18s ease; padding:0; }' +
-        '.nizom-theme-toggle button:hover { color:var(--color-text-heading,#1f2937); transform:scale(1.08); }' +
-        '.nizom-theme-toggle button.active { color:#ffffff; }' +
+        .nizom-theme-toggle button { position:relative; z-index:1; display:flex; align-items:center; justify-content:center; width:28px; height:28px; border-radius:9999px; border:none; background:transparent; color:var(--color-text-muted,#6b7280); cursor:pointer; transition:color .22s ease,transform .18s ease; padding:0; }
+        .nizom-theme-toggle button:hover { color:var(--color-text-heading,#1f2937); transform:scale(1.08); }
+        .nizom-theme-toggle button.active { color:#ffffff; }
         /* Sliding indicator */
-        '.nizom-theme-toggle .toggle-indicator { position:absolute; top:3px; left:3px; width:28px; height:28px; border-radius:9999px; background:linear-gradient(135deg,#f97316,#fb923c); box-shadow:0 2px 8px rgba(249,115,22,.45); transition:transform .28s cubic-bezier(.34,1.56,.64,1),background .28s ease; pointer-events:none; }' +
-        'html[data-nizom-theme="gelap"] .nizom-theme-toggle .toggle-indicator { transform:translateX(calc(28px + .25rem)); background:linear-gradient(135deg,#334155,#475569); box-shadow:0 2px 8px rgba(51,65,85,.55); }' +
+        .nizom-theme-toggle .toggle-indicator { position:absolute; top:3px; left:3px; width:28px; height:28px; border-radius:9999px; background:linear-gradient(135deg,#f97316,#fb923c); box-shadow:0 2px 8px rgba(249,115,22,.45); transition:transform .28s cubic-bezier(.34,1.56,.64,1),background .28s ease; pointer-events:none; }
+        html[data-nizom-theme="gelap"] .nizom-theme-toggle .toggle-indicator { transform:translateX(calc(28px + .25rem)); background:linear-gradient(135deg,#334155,#475569); box-shadow:0 2px 8px rgba(51,65,85,.55); }
         /* Dark theme school name */
-        'html[data-nizom-theme="gelap"] .module-menu-school-name, ' +
-        'body.theme-gelap .module-menu-school-name { color: #94a3b8 !important; }';
+        html[data-nizom-theme="gelap"] .module-menu-school-name,
+        body.theme-gelap .module-menu-school-name { color: #94a3b8 !important; }`;
       document.head.appendChild(themeSwitcherStyle);
     }
 
     if (!document.getElementById('nizom-module-badge-style')) {
-      var badgeStyle = document.createElement('style');
+      const badgeStyle = document.createElement('style');
       badgeStyle.id = 'nizom-module-badge-style';
       badgeStyle.textContent =
         /* Module menu item accent borders */
@@ -153,12 +153,20 @@
       document.head.appendChild(badgeStyle);
     }
 
-    function withSesiParam(url, activeSesi) {
+    const withSesiParam = (url, activeSesi) => {
       const cleanSesi = String(activeSesi || '').trim();
-      if (!cleanSesi) return url;
-      const sep = String(url || '').indexOf('?') !== -1 ? '&' : '?';
-      return `${url}${sep}sesi=${encodeURIComponent(cleanSesi)}`;
-    }
+      const rawUrl = String(url || '');
+      if (!cleanSesi) return rawUrl;
+      const hashIdx = rawUrl.indexOf('#');
+      const base = hashIdx !== -1 ? rawUrl.slice(0, hashIdx) : rawUrl;
+      const hash = hashIdx !== -1 ? rawUrl.slice(hashIdx) : '';
+      const encoded = encodeURIComponent(cleanSesi);
+      if (/([?&])sesi=[^&]*/.test(base)) {
+        return `${base.replace(/([?&])sesi=[^&]*/, `$1sesi=${encoded}`)}${hash}`;
+      }
+      const sep = base.includes('?') ? '&' : '?';
+      return `${base}${sep}sesi=${encoded}${hash}`;
+    };
 
     const MODULES = {
       jadual: {
@@ -348,16 +356,21 @@
 
         // Update label immediately in DOM
         setTimeout(() => {
-          const themeLabel = document.querySelector('[data-theme-label]');
-          if (themeLabel) {
+          document.querySelectorAll('[data-theme-label]').forEach((themeLabel) => {
             themeLabel.textContent = appliedTheme === 'cerah' ? 'Cerah' : 'Gelap';
-          }
+          });
         }, 0);
 
         // Emit custom event for theme update listeners
         window.dispatchEvent(new CustomEvent('nizom-theme-changed', {
           detail: { theme: appliedTheme }
         }));
+      };
+
+      const onThemeKeyDown = (event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          onThemeToggle(event);
+        }
       };
 
       return html`
@@ -413,7 +426,15 @@
 
                 <div className="mt-2 px-2 py-2 rounded-lg bg-white border border-gray-200 flex items-center gap-2.5">
                   <span className="text-[10px] font-black uppercase tracking-wide text-gray-500 whitespace-nowrap">Tema</span>
-                  <div className="nizom-theme-toggle" onClick=${onThemeToggle} role="switch" aria-checked=${activeTheme === 'gelap'} aria-label="Tukar tema cerah/gelap">
+                  <div
+                    className="nizom-theme-toggle"
+                    onClick=${onThemeToggle}
+                    onKeyDown=${onThemeKeyDown}
+                    tabIndex="0"
+                    role="switch"
+                    aria-checked=${activeTheme === 'gelap'}
+                    aria-label="Tukar tema cerah/gelap"
+                  >
                     <span className="toggle-indicator"></span>
                     <button type="button" data-theme-key="cerah" className=${activeTheme === 'cerah' ? 'active' : ''} aria-label="Tema Cerah" tabIndex="-1">
                       ${renderThemeIcon(html, 'cerah')}

@@ -108,7 +108,7 @@
 </style>
 
 <script>
-  (function (global) {
+  ((global) => {
     const CACHE_PREFIX = 'nRPH_kehadiran_students_v1_';
     const CACHE_TTL_MS = 30 * 60 * 1000;
     const pendingStudentFetches = {};
@@ -116,7 +116,7 @@
     const normalizeSpaceUpper = (val) => String(val || '').replace(/\s+/g, ' ').trim().toUpperCase();
     const normalizeSpaceTrim = (val) => String(val || '').replace(/\s+/g, ' ').trim();
 
-    function parseNameAndMykadClient(rawEntry) {
+    const parseNameAndMykadClient = (rawEntry) => {
       const s = normalizeSpaceTrim(rawEntry);
       if (!s) return { value: '', nama: '', mykad: '' };
       const match = s.match(/^(.+?)\s+([0-9A-Za-z-]{6,20})$/);
@@ -128,20 +128,20 @@
         };
       }
       return { value: s, nama: s, mykad: '' };
-    }
+    };
 
-    function inferJantinaSmart(studentInput) {
+    const inferJantinaSmart = (studentInput) => {
       if (!studentInput) return '';
       if (typeof studentInput === 'object') {
         const rawG = String(studentInput.jantina || '').trim().toLowerCase();
-        if (rawG === 'lelaki' || rawG === 'l' || rawG === 'm' || rawG === 'male') return 'Lelaki';
-        if (rawG === 'perempuan' || rawG === 'p' || rawG === 'f' || rawG === 'female') return 'Perempuan';
+        if (['lelaki', 'l', 'm', 'male'].includes(rawG)) return 'Lelaki';
+        if (['perempuan', 'p', 'f', 'female'].includes(rawG)) return 'Perempuan';
       }
       const mk = typeof studentInput === 'object' ? String(studentInput.mykad || '') : '';
       const cleanMk = mk.replace(/\s+/g, '').trim();
       if (/^\d{6}-\d{2}-\d{4}$/.test(cleanMk)) {
         const lastDigit = parseInt(cleanMk.charAt(cleanMk.length - 1), 10);
-        if (!isNaN(lastDigit)) {
+        if (!Number.isNaN(lastDigit)) {
           return lastDigit % 2 === 1 ? 'Lelaki' : 'Perempuan';
         }
       }
@@ -150,9 +150,9 @@
       if (/\b(BINTI|BT\.|BT|BTE\.|BTE|A\/P|ANAK PEREMPUAN)\b/.test(upper)) return 'Perempuan';
       if (/\b(BIN|B\.|A\/L|ANAK LELAKI)\b/.test(upper)) return 'Lelaki';
       return '';
-    }
+    };
 
-    function buildStudentRecord(item) {
+    const buildStudentRecord = (item) => {
       if (!item) return null;
       if (typeof item === 'string') {
         const parsed = parseNameAndMykadClient(item);
@@ -171,15 +171,15 @@
       const mykad = String(item.mykad || parsedFallback.mykad || '').trim().toUpperCase();
       const jantina = inferJantinaSmart({ nama, mykad, jantina: item.jantina });
       return { value, nama, mykad, jantina };
-    }
+    };
 
-    function getStudentCacheKey(sesi, className) {
+    const getStudentCacheKey = (sesi, className) => {
       const s = String(sesi || 'default').trim();
       const c = normalizeSpaceUpper(className);
       return `${CACHE_PREFIX}${s}_${c}`;
-    }
+    };
 
-    function getCachedClassStudents(sesi, className) {
+    const getCachedClassStudents = (sesi, className) => {
       try {
         const key = getStudentCacheKey(sesi, className);
         const raw = localStorage.getItem(key);
@@ -194,18 +194,18 @@
       } catch (e) {
         return null;
       }
-    }
+    };
 
-    function setCachedClassStudents(sesi, className, students) {
+    const setCachedClassStudents = (sesi, className, students) => {
       try {
         if (!sesi || !className || !Array.isArray(students)) return;
         const key = getStudentCacheKey(sesi, className);
         const normalized = students.map(buildStudentRecord).filter(Boolean);
         localStorage.setItem(key, JSON.stringify({ savedAt: Date.now(), students: normalized }));
-      } catch (e) {}
-    }
+      } catch (e) { }
+    };
 
-    function invalidateClassStudentsCache(sesi) {
+    const invalidateClassStudentsCache = (sesi) => {
       try {
         const targetPrefix = sesi ? `${CACHE_PREFIX}${String(sesi).trim()}_` : CACHE_PREFIX;
         const keys = [];
@@ -214,23 +214,22 @@
           if (k && k.startsWith(targetPrefix)) keys.push(k);
         }
         keys.forEach((k) => localStorage.removeItem(k));
-      } catch (e) {}
-    }
+      } catch (e) { }
+    };
 
-    function callGasKehadiranModal(funcName, ...args) {
-      return new Promise((resolve, reject) => {
+    const callGasKehadiranModal = (funcName, ...args) =>
+      new Promise((resolve, reject) => {
         if (typeof google === 'undefined' || !google.script || !google.script.run) {
           reject(new Error('Persekitaran Google Apps Script tidak tersedia.'));
           return;
         }
         google.script.run
           .withSuccessHandler(resolve)
-          .withFailureHandler((err) => reject(new Error((err && err.message) || String(err || 'Ralat pelayan.'))))
+          .withFailureHandler((err) => reject(new Error(err?.message || String(err || 'Ralat pelayan.'))))
           [funcName](...args);
       });
-    }
 
-    function prefetchClassStudents(sesi, className, forceRefresh = false) {
+    const prefetchClassStudents = (sesi, className, forceRefresh = false) => {
       const cleanSesi = String(sesi || '').trim();
       const cleanClass = normalizeSpaceTrim(className);
       if (!cleanClass) return Promise.resolve([]);
@@ -250,7 +249,7 @@
       const promise = callGasKehadiranModal('apiGetClassStudentsForKehadiran', cleanClass, cleanSesi)
         .then((res) => {
           delete pendingStudentFetches[fetchKey];
-          if (res && res.success && Array.isArray(res.students)) {
+          if (res?.success && Array.isArray(res.students)) {
             const normalized = res.students.map(buildStudentRecord).filter(Boolean);
             setCachedClassStudents(cleanSesi, cleanClass, normalized);
             return normalized;
@@ -264,9 +263,9 @@
 
       pendingStudentFetches[fetchKey] = promise;
       return promise;
-    }
+    };
 
-    function mergeRosterWithSavedRecord(rosterList, existingRecord) {
+    const mergeRosterWithSavedRecord = (rosterList, existingRecord) => {
       const mapByValueUpper = {};
       const ordered = [];
 
@@ -292,21 +291,19 @@
       }
 
       return ordered.map((item) => mapByValueUpper[item.value.toUpperCase()] || item);
-    }
+    };
 
-    function getInitialModalState() {
-      return {
-        loading: false,
-        error: '',
-        activeTab: 'tidak_hadir', // Lalai kiri: 'Tanda Tidak Hadir ( <count> )'
-        students: [],
-        absentMap: {}, // key: value.toUpperCase() => true jika Tidak Hadir
-        recordId: '',
-        idRph: '',
-      };
-    }
+    const getInitialModalState = () => ({
+      loading: false,
+      error: '',
+      activeTab: 'tidak_hadir', // Lalai kiri: 'Tanda Tidak Hadir ( <count> )'
+      students: [],
+      absentMap: {}, // key: value.toUpperCase() => true jika Tidak Hadir
+      recordId: '',
+      idRph: '',
+    });
 
-    function kehadiranModalReducer(state, action) {
+    const kehadiranModalReducer = (state, action) => {
       switch (action.type) {
         case 'RESET_OPEN':
           return {
@@ -357,7 +354,7 @@
             state.activeTab === 'tidak_hadir' ? markChecked : !markChecked;
           if (shouldMarkAbsent) {
             (state.students || []).forEach((stu) => {
-              const k = normalizeSpaceUpper(stu && stu.value);
+              const k = normalizeSpaceUpper(stu?.value);
               if (k) nextMap[k] = true;
             });
           }
@@ -366,9 +363,9 @@
         default:
           return state;
       }
-    }
+    };
 
-    function SharedKehadiranModal({
+    const SharedKehadiranModal = ({
       isOpen,
       onClose,
       onSaved,
@@ -378,7 +375,7 @@
       initialRecord = null,
       initialStudents = null,
       managementUrl = '',
-    }) {
+    }) => {
       const { useReducer, useEffect, useMemo, useCallback } = global.React;
       const html = global.html || global.htm.bind(global.React.createElement);
       const [state, dispatch] = useReducer(kehadiranModalReducer, undefined, getInitialModalState);
@@ -446,11 +443,20 @@
 
             if (targetKehadiranId && !initialRecord) {
               const recRes = await callGasKehadiranModal('apiGetKehadiranById', targetKehadiranId, targetSesi);
-              if (!cancelled && recRes && recRes.success && recRes.record) {
-                fetchedRecord = recRes.record;
-                if (Array.isArray(recRes.students) && recRes.students.length > 0) {
-                  fetchedStudents = recRes.students;
-                  setCachedClassStudents(targetSesi, fetchedRecord.kelas || className, fetchedStudents);
+              if (!cancelled) {
+                if (recRes && recRes.success === false) {
+                  dispatch({
+                    type: 'SET_ERROR',
+                    error: recRes.message || 'Gagal memuatkan rekod kehadiran.',
+                  });
+                  return;
+                }
+                if (recRes?.success && recRes.record) {
+                  fetchedRecord = recRes.record;
+                  if (Array.isArray(recRes.students) && recRes.students.length > 0) {
+                    fetchedStudents = recRes.students;
+                    setCachedClassStudents(targetSesi, fetchedRecord.kelas || className, fetchedStudents);
+                  }
                 }
               }
             }
@@ -513,14 +519,14 @@
         const columns = [];
         if (hasBoth) {
           // Pastikan murid yang jantinanya gagal dikesan tetap dipaparkan dalam panel kiri bersama kumpulan utama
-          const leftList = lain.length > 0 ? lelaki.concat(lain).sort(sortByNama) : lelaki;
+          const leftList = lain.length > 0 ? [...lelaki, ...lain].sort(sortByNama) : lelaki;
           columns.push({ key: 'Lelaki', label: 'Lelaki', students: leftList });
           columns.push({ key: 'Perempuan', label: 'Perempuan', students: perempuan });
         } else if (lelaki.length > 0) {
-          const singleList = lain.length > 0 ? lelaki.concat(lain).sort(sortByNama) : lelaki;
+          const singleList = lain.length > 0 ? [...lelaki, ...lain].sort(sortByNama) : lelaki;
           columns.push({ key: 'Lelaki', label: 'Lelaki', students: singleList });
         } else if (perempuan.length > 0) {
-          const singleList = lain.length > 0 ? perempuan.concat(lain).sort(sortByNama) : perempuan;
+          const singleList = lain.length > 0 ? [...perempuan, ...lain].sort(sortByNama) : perempuan;
           columns.push({ key: 'Perempuan', label: 'Perempuan', students: singleList });
         } else if (lain.length > 0) {
           columns.push({ key: 'Semua', label: 'Senarai Murid', students: lain });
@@ -696,7 +702,7 @@
               ${state.loading
                 ? html`
                     <div className="h-full min-h-[220px] flex flex-col items-center justify-center gap-2.5 text-slate-500">
-                      <div className="w-8 h-8 rounded-full border-3 border-rose-200 border-t-rose-600 animate-spin"></div>
+                      <div className="w-8 h-8 rounded-full border-[3px] border-rose-200 border-t-rose-600 animate-spin"></div>
                       <span className="text-xs font-semibold">Memuatkan senarai murid kelas...</span>
                     </div>
                   `

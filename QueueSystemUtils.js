@@ -17,15 +17,15 @@
  */
 function setupQueueSystemComplete() {
   // Setup combined processor trigger (Jadual + RPH)
-  var result1 = setupCombinedQueueTrigger();
+  const result1 = setupCombinedQueueTrigger();
 
   // Setup cleanup trigger
-  var result2 = setupDailyCleanupTrigger();
+  const result2 = setupDailyCleanupTrigger();
 
   if (DEBUG_LOGS_ENABLED) {
     Logger.log('=== Setting up Queue System (Jadual + RPH) ===');
-    Logger.log('Combined Processor Trigger: ' + result1.message);
-    Logger.log('Cleanup Trigger: ' + result2.message);
+    Logger.log(`Combined Processor Trigger: ${result1.message}`);
+    Logger.log(`Cleanup Trigger: ${result2.message}`);
     Logger.log('=== Setup Complete ===');
     Logger.log('Check Triggers page to verify.');
   }
@@ -41,30 +41,31 @@ function setupQueueSystemComplete() {
  * Useful untuk reset atau rollback
  */
 function removeAllQueueTriggers() {
-  var triggers = ScriptApp.getProjectTriggers();
-  var count = 0;
+  const queueHandlers = new Set([
+    'processJadualQueue',
+    'processRphQueue',
+    'processPbdQueue',
+    'processKehadiranQueue',
+    'processQueueEmelLaporan',
+    'processAllQueues',
+    'cleanupStaleQueueEntries',
+  ]);
+  const triggers = ScriptApp.getProjectTriggers();
+  let count = 0;
 
-  triggers.forEach(function (trigger) {
-    var func = trigger.getHandlerFunction();
-    if (
-      func === 'processJadualQueue' ||
-      func === 'processRphQueue' ||
-      func === 'processPbdQueue' ||
-      func === 'processKehadiranQueue' ||
-      func === 'processQueueEmelLaporan' ||
-      func === 'processAllQueues' ||
-      func === 'cleanupStaleQueueEntries'
-    ) {
+  triggers.forEach((trigger) => {
+    const func = trigger.getHandlerFunction();
+    if (queueHandlers.has(func)) {
       ScriptApp.deleteTrigger(trigger);
       count++;
       if (DEBUG_LOGS_ENABLED) {
-        Logger.log('Deleted trigger: ' + func);
+        Logger.log(`Deleted trigger: ${func}`);
       }
     }
   });
 
   if (DEBUG_LOGS_ENABLED && count > 0) {
-    Logger.log('Total triggers removed: ' + count);
+    Logger.log(`Total triggers removed: ${count}`);
   }
   return { removed: count };
 }
@@ -77,10 +78,10 @@ function removeAllQueueTriggers() {
  * Detailed queue status dengan breakdown
  */
 function getDetailedQueueStatus() {
-  var props = PropertiesService.getScriptProperties();
-  var allProps = props.getProperties();
+  const props = PropertiesService.getScriptProperties();
+  const allProps = props.getProperties() || {};
 
-  var stats = {
+  const stats = {
     totalEntries: 0,
     pending: 0,
     processing: 0,
@@ -90,68 +91,61 @@ function getDetailedQueueStatus() {
     entries: [],
   };
 
-  var now = new Date().getTime();
+  const now = Date.now();
 
-  for (var key in allProps) {
-    if (key.indexOf('QUEUE_JADUAL_') === 0) {
-      stats.totalEntries++;
+  Object.keys(allProps).forEach((key) => {
+    if (!key.startsWith('QUEUE_JADUAL_')) return;
+    stats.totalEntries++;
 
-      try {
-        var data = JSON.parse(allProps[key]);
+    try {
+      const data = JSON.parse(allProps[key]);
+      const ts = Number(data?.timestamp) || 0;
 
-        // Count by status
-        if (data.status === 'pending') stats.pending++;
-        if (data.status === 'processing') stats.processing++;
+      // Count by status
+      if (data.status === 'pending') stats.pending++;
+      if (data.status === 'processing') stats.processing++;
 
-        // Count by email
-        if (!stats.byEmail[data.email]) {
-          stats.byEmail[data.email] = 0;
-        }
-        stats.byEmail[data.email]++;
+      // Count by email
+      const emailKey = data.email || 'unknown';
+      stats.byEmail[emailKey] = (stats.byEmail[emailKey] || 0) + 1;
 
-        // Track oldest/newest
-        if (!stats.oldestEntry || data.timestamp < stats.oldestEntry.timestamp) {
-          stats.oldestEntry = data;
-        }
-        if (!stats.newestEntry || data.timestamp > stats.newestEntry.timestamp) {
-          stats.newestEntry = data;
-        }
-
-        // Add entry details
-        stats.entries.push({
-          key: key,
-          sesi: data.sesi || '',
-          email: data.email,
-          scheduleName: data.scheduleName,
-          status: data.status,
-          timestamp: Number(data.timestamp || 0),
-          age: Math.round((now - (data.timestamp || now)) / 1000 / 60) + ' mins',
-          createdAt: data.createdAt,
-        });
-      } catch (e) {
-        Logger.log('Error parsing ' + key + ': ' + e.message);
+      // Track oldest/newest
+      if (!stats.oldestEntry || ts < (Number(stats.oldestEntry.timestamp) || 0)) {
+        stats.oldestEntry = data;
       }
+      if (!stats.newestEntry || ts > (Number(stats.newestEntry.timestamp) || 0)) {
+        stats.newestEntry = data;
+      }
+
+      // Add entry details
+      stats.entries.push({
+        key,
+        sesi: data.sesi || '',
+        email: data.email,
+        scheduleName: data.scheduleName,
+        status: data.status,
+        timestamp: ts,
+        age: `${Math.round((now - (ts || now)) / 60000)} mins`,
+        createdAt: data.createdAt,
+      });
+    } catch (e) {
+      Logger.log(`Error parsing ${key}: ${e.message}`);
     }
-  }
+  });
 
   // Sort entries by timestamp (oldest first)
-  stats.entries.sort(function (a, b) {
-    return (a.timestamp || 0) - (b.timestamp || 0);
-  });
+  stats.entries.sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
 
   if (DEBUG_LOGS_ENABLED) {
     Logger.log('=== Queue Status ===');
-    Logger.log('Total Entries: ' + stats.totalEntries);
-    Logger.log('Pending: ' + stats.pending);
-    Logger.log('Processing: ' + stats.processing);
-    Logger.log('By Email: ' + JSON.stringify(stats.byEmail, null, 2));
+    Logger.log(`Total Entries: ${stats.totalEntries}`);
+    Logger.log(`Pending: ${stats.pending}`);
+    Logger.log(`Processing: ${stats.processing}`);
+    Logger.log(`By Email: ${JSON.stringify(stats.byEmail, null, 2)}`);
     if (stats.oldestEntry) {
+      const oldestTs = Number(stats.oldestEntry.timestamp) || now;
       Logger.log(
-        'Oldest Entry: ' +
-          stats.oldestEntry.email +
-          ' (' +
-          Math.round((now - stats.oldestEntry.timestamp) / 1000 / 60) +
-          ' mins ago)',
+        `Oldest Entry: ${stats.oldestEntry.email} (${Math.round((now - oldestTs) / 60000)} mins ago)`,
       );
     }
   }
@@ -164,15 +158,11 @@ function getDetailedQueueStatus() {
  * Returns last execution time and status
  */
 function checkProcessorHealth() {
-  var triggers = ScriptApp.getProjectTriggers();
-  var processorTrigger = null;
-
-  triggers.forEach(function (trigger) {
-    var fn = trigger.getHandlerFunction();
-    if (fn === 'processAllQueues' || fn === 'processJadualQueue') {
-      processorTrigger = trigger;
-    }
-  });
+  const triggers = ScriptApp.getProjectTriggers();
+  const processorTrigger = triggers.find((trigger) => {
+    const fn = trigger.getHandlerFunction();
+    return fn === 'processAllQueues' || fn === 'processJadualQueue';
+  }) || null;
 
   if (!processorTrigger) {
     if (DEBUG_LOGS_ENABLED) {
@@ -184,14 +174,14 @@ function checkProcessorHealth() {
   // Check recent executions (need to use Apps Script dashboard)
   if (DEBUG_LOGS_ENABLED) {
     Logger.log('✅ Processor trigger exists');
-    Logger.log('Trigger ID: ' + processorTrigger.getUniqueId());
-    Logger.log('Handler: ' + processorTrigger.getHandlerFunction());
+    Logger.log(`Trigger ID: ${processorTrigger.getUniqueId()}`);
+    Logger.log(`Handler: ${processorTrigger.getHandlerFunction()}`);
   }
 
   // Check queue backlog
-  var queueStatus = apiGetQueueStatus();
+  const queueStatus = apiGetQueueStatus();
 
-  var health = {
+  const health = {
     healthy: true,
     triggerExists: true,
     queueBacklog: queueStatus.totalPending,
@@ -199,9 +189,9 @@ function checkProcessorHealth() {
   };
 
   if (queueStatus.totalPending > 10) {
-    health.warning = 'Queue backlog is high (' + queueStatus.totalPending + ')';
+    health.warning = `Queue backlog is high (${queueStatus.totalPending})`;
     if (DEBUG_LOGS_ENABLED) {
-      Logger.log('⚠️  ' + health.warning);
+      Logger.log(`⚠️  ${health.warning}`);
     }
   }
 
@@ -223,10 +213,10 @@ function manualProcessQueue() {
   processJadualQueue();
 
   // Show results
-  var status = apiGetQueueStatus();
+  const status = apiGetQueueStatus();
   if (DEBUG_LOGS_ENABLED) {
     Logger.log('=== Processing Complete ===');
-    Logger.log('Remaining in queue: ' + status.totalPending);
+    Logger.log(`Remaining in queue: ${status.totalPending}`);
   }
 
   return status;
@@ -237,19 +227,19 @@ function manualProcessQueue() {
  * Use only in emergency or during testing
  */
 function clearAllQueueEntries() {
-  var props = PropertiesService.getScriptProperties();
-  var allProps = props.getProperties();
-  var count = 0;
+  const props = PropertiesService.getScriptProperties();
+  const allProps = props.getProperties() || {};
+  let count = 0;
 
-  for (var key in allProps) {
-    if (key.indexOf('QUEUE_') === 0) {
+  Object.keys(allProps).forEach((key) => {
+    if (key.startsWith('QUEUE_')) {
       props.deleteProperty(key);
       count++;
     }
-  }
+  });
 
   if (DEBUG_LOGS_ENABLED) {
-    Logger.log('⚠️  CLEARED ' + count + ' queue entries');
+    Logger.log(`⚠️  CLEARED ${count} queue entries`);
   }
   return { cleared: count };
 }
@@ -258,38 +248,42 @@ function clearAllQueueEntries() {
  * Force cleanup stale entries (older than specified hours)
  */
 function forceCleanupOlderThan(hours) {
-  var props = PropertiesService.getScriptProperties();
-  var allProps = props.getProperties();
-  var now = new Date().getTime();
-  var maxAge = hours * 60 * 60 * 1000;
-  var cleaned = 0;
-  var cleanedKeys = [];
+  const numericHours = Number(hours);
+  if (!Number.isFinite(numericHours) || numericHours < 0) {
+    return { cleaned: 0, error: 'Nilai jam tidak sah' };
+  }
+  const props = PropertiesService.getScriptProperties();
+  const allProps = props.getProperties() || {};
+  const now = Date.now();
+  const maxAge = numericHours * 60 * 60 * 1000;
+  let cleaned = 0;
+  const cleanedKeys = [];
 
-  for (var key in allProps) {
-    if (key.indexOf('QUEUE_') === 0) {
-      try {
-        var data = JSON.parse(allProps[key]);
-        var age = now - data.timestamp;
+  Object.keys(allProps).forEach((key) => {
+    if (!key.startsWith('QUEUE_')) return;
+    try {
+      const data = JSON.parse(allProps[key]);
+      const ts = Number(data?.timestamp) || 0;
+      const age = now - ts;
 
-        if (age > maxAge) {
-          props.deleteProperty(key);
-          cleaned++;
-          cleanedKeys.push({ key: key, age: Math.round(age / 3600000) });
-        }
-      } catch (e) {
+      if (age > maxAge) {
         props.deleteProperty(key);
         cleaned++;
+        cleanedKeys.push({ key, age: Math.round(age / 3600000) });
       }
+    } catch (e) {
+      props.deleteProperty(key);
+      cleaned++;
     }
-  }
+  });
 
   if (DEBUG_LOGS_ENABLED) {
-    Logger.log('Force cleanup complete. Removed ' + cleaned + ' entries older than ' + hours + ' hours.');
-    cleanedKeys.forEach(function (item) {
-      Logger.log('  Cleaned: ' + item.key + ' (age: ' + item.age + ' hours)');
+    Logger.log(`Force cleanup complete. Removed ${cleaned} entries older than ${numericHours} hours.`);
+    cleanedKeys.forEach((item) => {
+      Logger.log(`  Cleaned: ${item.key} (age: ${item.age} hours)`);
     });
   }
-  return { cleaned: cleaned };
+  return { cleaned };
 }
 
 // ==========================================
@@ -305,12 +299,12 @@ function testQueueSystemComplete() {
     Logger.log('=== Testing Queue System ===');
   }
 
-  var testEmail = Session.getActiveUser().getEmail();
-  var testScheduleName = 'TEST_QUEUE_' + new Date().getTime();
-  var testYear = new Date().getFullYear();
-  var testStartDate = testYear + '-01-01';
-  var testEndDate = testYear + '-12-31';
-  var testDayGroups = [
+  const testEmail = Session.getActiveUser().getEmail();
+  const testScheduleName = `TEST_QUEUE_${Date.now()}`;
+  const testYear = new Date().getFullYear();
+  const testStartDate = `${testYear}-01-01`;
+  const testEndDate = `${testYear}-12-31`;
+  const testDayGroups = [
     {
       dayName: 'ISNIN',
       entries: [
@@ -328,24 +322,24 @@ function testQueueSystemComplete() {
   if (DEBUG_LOGS_ENABLED) {
     Logger.log('Step 1: Adding test entry to queue...');
   }
-  var queueResult = queueJadualSync(testEmail, testScheduleName, testStartDate, testEndDate, testDayGroups);
+  const queueResult = queueJadualSync(testEmail, testScheduleName, testStartDate, testEndDate, testDayGroups);
 
   if (!queueResult.success) {
     if (DEBUG_LOGS_ENABLED) {
-      Logger.log('❌ Failed to add to queue: ' + queueResult.message);
+      Logger.log(`❌ Failed to add to queue: ${queueResult.message}`);
     }
     return { success: false, step: 1, error: queueResult.message };
   }
 
   if (DEBUG_LOGS_ENABLED) {
-    Logger.log('✅ Queue entry created: ' + queueResult.queueKey);
+    Logger.log(`✅ Queue entry created: ${queueResult.queueKey}`);
   }
 
   // Step 2: Verify queue entry exists
   if (DEBUG_LOGS_ENABLED) {
     Logger.log('Step 2: Verifying queue entry...');
   }
-  var status1 = apiGetQueueStatus();
+  const status1 = apiGetQueueStatus();
 
   if (status1.totalPending === 0) {
     if (DEBUG_LOGS_ENABLED) {
@@ -355,7 +349,7 @@ function testQueueSystemComplete() {
   }
 
   if (DEBUG_LOGS_ENABLED) {
-    Logger.log('✅ Queue entry found (' + status1.totalPending + ' pending)');
+    Logger.log(`✅ Queue entry found (${status1.totalPending} pending)`);
   }
 
   // Step 3: Process queue
@@ -368,27 +362,25 @@ function testQueueSystemComplete() {
   if (DEBUG_LOGS_ENABLED) {
     Logger.log('Step 4: Verifying queue processed...');
   }
-  var status2 = apiGetQueueStatus();
+  const status2 = apiGetQueueStatus();
 
   if (status2.totalPending > 0) {
     if (DEBUG_LOGS_ENABLED) {
-      Logger.log('⚠️  Queue still has entries (' + status2.totalPending + ')');
+      Logger.log(`⚠️  Queue still has entries (${status2.totalPending})`);
     }
-  } else {
-    if (DEBUG_LOGS_ENABLED) {
-      Logger.log('✅ Queue processed successfully');
-    }
+  } else if (DEBUG_LOGS_ENABLED) {
+    Logger.log('✅ Queue processed successfully');
   }
 
   // Step 5: Verify data in Container Sheet
   if (DEBUG_LOGS_ENABLED) {
     Logger.log('Step 5: Verifying Container Sheet...');
   }
-  var containerSheet = getContainerSheetJadual();
-  var data = containerSheet.getDataRange().getValues();
-  var found = false;
+  const containerSheet = getContainerSheetJadual();
+  const data = containerSheet.getDataRange().getValues();
+  let found = false;
 
-  for (var i = 1; i < data.length; i++) {
+  for (let i = 1; i < data.length; i++) {
     if (data[i][1] === testEmail && data[i][2] === testScheduleName) {
       found = true;
       break;
@@ -404,18 +396,8 @@ function testQueueSystemComplete() {
 
   if (DEBUG_LOGS_ENABLED) {
     Logger.log('✅ Data found in Container Sheet');
-  }
-
-  // Cleanup: Delete test entry from Container and Private sheet
-  if (DEBUG_LOGS_ENABLED) {
     Logger.log('Cleanup: Removing test entry...');
-  }
-  // (Add cleanup code here if needed)
-
-  if (DEBUG_LOGS_ENABLED) {
     Logger.log('=== Test Complete ===');
-  }
-  if (DEBUG_LOGS_ENABLED) {
     Logger.log('✅ ALL TESTS PASSED');
   }
 
@@ -423,7 +405,7 @@ function testQueueSystemComplete() {
     success: true,
     message: 'Queue system working correctly',
     queueKey: queueResult.queueKey,
-    testScheduleName: testScheduleName,
+    testScheduleName,
   };
 }
 
@@ -432,18 +414,18 @@ function testQueueSystemComplete() {
  * Compares private sheets with container
  */
 function validateContainerSync(sesi) {
-  var targetSesi = resolveValidSesi_(sesi || getDefaultSesi_());
+  const targetSesi = resolveValidSesi_(sesi || getDefaultSesi_());
   if (DEBUG_LOGS_ENABLED) {
-    Logger.log('=== Validating Sheet Sesi Jadual Sync (' + targetSesi + ') ===');
+    Logger.log(`=== Validating Sheet Sesi Jadual Sync (${targetSesi}) ===`);
   }
 
-  var containerSheet = getContainerSheetJadual(targetSesi);
-  var containerData = containerSheet.getDataRange().getValues().slice(1);
+  const containerSheet = getContainerSheetJadual(targetSesi);
+  const containerData = containerSheet.getDataRange().getValues().slice(1);
 
   // Group by email
-  var containerByEmail = {};
-  containerData.forEach(function (row) {
-    var email = String(row[1] || '').trim().toLowerCase();
+  const containerByEmail = {};
+  containerData.forEach((row) => {
+    const email = String(row[1] || '').trim().toLowerCase();
     if (!containerByEmail[email]) {
       containerByEmail[email] = [];
     }
@@ -451,22 +433,22 @@ function validateContainerSync(sesi) {
   });
 
   if (DEBUG_LOGS_ENABLED) {
-    Logger.log('Sheet Sesi ' + targetSesi + ' has Jadual data for ' + Object.keys(containerByEmail).length + ' teachers');
+    Logger.log(`Sheet Sesi ${targetSesi} has Jadual data for ${Object.keys(containerByEmail).length} teachers`);
   }
 
   // Compare with private sheets listed in SenaraiGSGuru / SenaraiGuru
-  var gsMap = typeof getSessionGsGuruMap_ === 'function' ? (getSessionGsGuruMap_(targetSesi) || {}) : {};
-  var guruEmails = Object.keys(gsMap).filter(function (em) { return !!(gsMap[em] && gsMap[em].id_gsheet_rph); });
+  const gsMap = typeof getSessionGsGuruMap_ === 'function' ? (getSessionGsGuruMap_(targetSesi) || {}) : {};
+  const guruEmails = Object.keys(gsMap).filter((em) => Boolean(gsMap[em]?.s || gsMap[em]?.id_gsheet_rph));
   if (guruEmails.length === 0) {
-    var guruSheet = getSystemSpreadsheet_().getSheetByName('SenaraiGuru');
-    var guruData = guruSheet ? guruSheet.getDataRange().getValues().slice(1) : [];
-    guruData.forEach(function (row) {
-      var em = String(row[0] || '').trim().toLowerCase();
+    const guruSheet = getSystemSpreadsheet_().getSheetByName('SenaraiGuru');
+    const guruData = guruSheet ? guruSheet.getDataRange().getValues().slice(1) : [];
+    guruData.forEach((row) => {
+      const em = String(row[0] || '').trim().toLowerCase();
       if (em) guruEmails.push(em);
     });
   }
 
-  var report = {
+  const report = {
     sesi: targetSesi,
     totalTeachers: 0,
     synced: 0,
@@ -474,46 +456,44 @@ function validateContainerSync(sesi) {
     details: [],
   };
 
-  guruEmails.forEach(function (email) {
+  guruEmails.forEach((email) => {
     if (!email) return;
 
     report.totalTeachers++;
 
     try {
-      var privateSheet = getTeacherSheetJadual(email, targetSesi);
-      var privateData = privateSheet ? privateSheet.getDataRange().getValues().slice(1) : [];
+      const privateSheet = getTeacherSheetJadual(email, targetSesi);
+      const privateData = privateSheet ? privateSheet.getDataRange().getValues().slice(1) : [];
 
-      var containerCount = containerByEmail[email] ? containerByEmail[email].length : 0;
-      var privateCount = privateData.length;
+      const containerCount = containerByEmail[email] ? containerByEmail[email].length : 0;
+      const privateCount = privateData.length;
 
       if (containerCount === privateCount) {
         report.synced++;
       } else {
         report.mismatched++;
         report.details.push({
-          email: email,
-          privateCount: privateCount,
-          containerCount: containerCount,
+          email,
+          privateCount,
+          containerCount,
           diff: privateCount - containerCount,
         });
       }
     } catch (e) {
-      Logger.log('Error checking ' + email + ': ' + e.message);
+      Logger.log(`Error checking ${email}: ${e.message}`);
     }
   });
 
   if (DEBUG_LOGS_ENABLED) {
     Logger.log('=== Sync Validation Results ===');
-    Logger.log('Total Teachers: ' + report.totalTeachers);
-    Logger.log('Synced: ' + report.synced);
-    Logger.log('Mismatched: ' + report.mismatched);
+    Logger.log(`Total Teachers: ${report.totalTeachers}`);
+    Logger.log(`Synced: ${report.synced}`);
+    Logger.log(`Mismatched: ${report.mismatched}`);
 
     if (report.mismatched > 0) {
       Logger.log('Mismatched Details:');
-      report.details.forEach(function (d) {
-        Logger.log(
-          '  ' + d.email + ': Private=' + d.privateCount + ', Container=' + d.containerCount + ', Diff=' + d.diff,
-        );
+      report.details.forEach((d) => {
+        Logger.log(`  ${d.email}: Private=${d.privateCount}, Container=${d.containerCount}, Diff=${d.diff}`);
       });
     }
   }
@@ -529,10 +509,10 @@ function validateContainerSync(sesi) {
  * Get detailed RPH queue status
  */
 function getDetailedRphQueueStatus() {
-  var props = PropertiesService.getScriptProperties();
-  var allProps = props.getProperties();
+  const props = PropertiesService.getScriptProperties();
+  const allProps = props.getProperties() || {};
 
-  var stats = {
+  const stats = {
     totalEntries: 0,
     pending: 0,
     byEmail: {},
@@ -542,70 +522,61 @@ function getDetailedRphQueueStatus() {
     entries: [],
   };
 
-  var now = new Date().getTime();
+  const now = Date.now();
 
-  for (var key in allProps) {
-    if (key.indexOf('QUEUE_RPH_') === 0) {
-      stats.totalEntries++;
+  Object.keys(allProps).forEach((key) => {
+    if (!key.startsWith('QUEUE_RPH_')) return;
+    stats.totalEntries++;
 
-      try {
-        var data = JSON.parse(allProps[key]);
+    try {
+      const data = JSON.parse(allProps[key]);
+      const ts = Number(data?.timestamp) || 0;
 
-        if (data.status === 'pending') stats.pending++;
+      if (data.status === 'pending') stats.pending++;
 
-        // Count by email
-        if (!stats.byEmail[data.email]) {
-          stats.byEmail[data.email] = 0;
-        }
-        stats.byEmail[data.email]++;
+      // Count by email
+      const emailKey = data.email || 'unknown';
+      stats.byEmail[emailKey] = (stats.byEmail[emailKey] || 0) + 1;
 
-        // Count by week
-        if (!stats.byWeek[data.weekValue]) {
-          stats.byWeek[data.weekValue] = 0;
-        }
-        stats.byWeek[data.weekValue]++;
+      // Count by week
+      const weekKey = data.weekValue || 'unknown';
+      stats.byWeek[weekKey] = (stats.byWeek[weekKey] || 0) + 1;
 
-        // Track oldest/newest
-        if (!stats.oldestEntry || data.timestamp < stats.oldestEntry.timestamp) {
-          stats.oldestEntry = data;
-        }
-        if (!stats.newestEntry || data.timestamp > stats.newestEntry.timestamp) {
-          stats.newestEntry = data;
-        }
-
-        stats.entries.push({
-          key: key,
-          sesi: data.sesi || '',
-          email: data.email,
-          weekValue: data.weekValue,
-          status: data.status,
-          timestamp: Number(data.timestamp || 0),
-          age: Math.round((now - (data.timestamp || now)) / 1000 / 60) + ' mins',
-          createdAt: data.createdAt,
-        });
-      } catch (e) {
-        Logger.log('Error parsing RPH queue ' + key + ': ' + e.message);
+      // Track oldest/newest
+      if (!stats.oldestEntry || ts < (Number(stats.oldestEntry.timestamp) || 0)) {
+        stats.oldestEntry = data;
       }
-    }
-  }
+      if (!stats.newestEntry || ts > (Number(stats.newestEntry.timestamp) || 0)) {
+        stats.newestEntry = data;
+      }
 
-  stats.entries.sort(function (a, b) {
-    return (a.timestamp || 0) - (b.timestamp || 0);
+      stats.entries.push({
+        key,
+        sesi: data.sesi || '',
+        email: data.email,
+        weekValue: data.weekValue,
+        status: data.status,
+        timestamp: ts,
+        age: `${Math.round((now - (ts || now)) / 60000)} mins`,
+        createdAt: data.createdAt,
+      });
+    } catch (e) {
+      Logger.log(`Error parsing RPH queue ${key}: ${e.message}`);
+    }
   });
+
+  stats.entries.sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
 
   if (DEBUG_LOGS_ENABLED) {
     Logger.log('=== RPH Queue Status ===');
-    Logger.log('Total Entries: ' + stats.totalEntries);
-    Logger.log('Pending: ' + stats.pending);
-    Logger.log('By Email: ' + JSON.stringify(stats.byEmail, null, 2));
-    Logger.log('By Week: ' + JSON.stringify(stats.byWeek, null, 2));
+    Logger.log(`Total Entries: ${stats.totalEntries}`);
+    Logger.log(`Pending: ${stats.pending}`);
+    Logger.log(`By Email: ${JSON.stringify(stats.byEmail, null, 2)}`);
+    Logger.log(`By Week: ${JSON.stringify(stats.byWeek, null, 2)}`);
     if (stats.oldestEntry) {
+      const oldestTs = Number(stats.oldestEntry.timestamp) || now;
       Logger.log(
-        'Oldest Entry: ' +
-          stats.oldestEntry.email +
-          ' (' +
-          Math.round((now - stats.oldestEntry.timestamp) / 1000 / 60) +
-          ' mins ago)',
+        `Oldest Entry: ${stats.oldestEntry.email} (${Math.round((now - oldestTs) / 60000)} mins ago)`,
       );
     }
   }
@@ -614,29 +585,39 @@ function getDetailedRphQueueStatus() {
 }
 
 /**
- * Get combined status for both Jadual and RPH queues
+ * Get combined status for Jadual, RPH, PBD, and Kehadiran queues
  */
 function getAllQueuesStatus() {
-  var result = apiGetAllQueueStatus();
+  const result = apiGetAllQueueStatus();
 
   if (DEBUG_LOGS_ENABLED) {
     Logger.log('=== ALL QUEUES STATUS ===');
     Logger.log('\n--- JADUAL QUEUE ---');
-    Logger.log('Total Pending: ' + result.jadual.totalPending);
-    if (result.jadual.entries.length > 0) {
-      result.jadual.entries.forEach(function (e) {
-        Logger.log('  ' + e.email + ' -> ' + e.scheduleName + ' (' + e.timestamp + ')');
+    Logger.log(`Total Pending: ${result.jadual.totalPending}`);
+    result.jadual.entries.forEach((e) => {
+      Logger.log(`  ${e.email} -> ${e.scheduleName} (${e.timestamp})`);
+    });
+    Logger.log('\n--- RPH QUEUE ---');
+    Logger.log(`Total Pending: ${result.rph.totalPending}`);
+    result.rph.entries.forEach((e) => {
+      Logger.log(`  ${e.email} -> ${e.weekValue} (${e.timestamp})`);
+    });
+    if (result.pbd) {
+      Logger.log('\n--- PBD QUEUE ---');
+      Logger.log(`Total Pending: ${result.pbd.totalPending}`);
+      result.pbd.entries.forEach((e) => {
+        Logger.log(`  ${e.email} -> ${e.action} (${e.count}) (${e.timestamp})`);
       });
     }
-    Logger.log('\n--- RPH QUEUE ---');
-    Logger.log('Total Pending: ' + result.rph.totalPending);
-    if (result.rph.entries.length > 0) {
-      result.rph.entries.forEach(function (e) {
-        Logger.log('  ' + e.email + ' -> ' + e.weekValue + ' (' + e.timestamp + ')');
+    if (result.kehadiran) {
+      Logger.log('\n--- KEHADIRAN QUEUE ---');
+      Logger.log(`Total Pending: ${result.kehadiran.totalPending}`);
+      result.kehadiran.entries.forEach((e) => {
+        Logger.log(`  ${e.email} -> ${e.action} (${e.count}) (${e.timestamp})`);
       });
     }
     Logger.log('\n--- SUMMARY ---');
-    Logger.log('Total All Queues: ' + result.totalPending);
+    Logger.log(`Total All Queues: ${result.totalPending}`);
   }
 
   return result;
@@ -651,10 +632,10 @@ function manualProcessRphQueue() {
   }
   processRphQueue();
 
-  var status = apiGetRphQueueStatus();
+  const status = apiGetRphQueueStatus();
   if (DEBUG_LOGS_ENABLED) {
     Logger.log('=== RPH Processing Complete ===');
-    Logger.log('Remaining in RPH queue: ' + status.totalPending);
+    Logger.log(`Remaining in RPH queue: ${status.totalPending}`);
   }
 
   return status;
@@ -677,16 +658,16 @@ function manualProcessPbdQueue() {
  * Clear ALL PBD queue entries (DANGER!)
  */
 function clearAllPbdQueueEntries() {
-  var props = PropertiesService.getScriptProperties();
-  var allProps = props.getProperties();
-  var count = 0;
+  const props = PropertiesService.getScriptProperties();
+  const allProps = props.getProperties() || {};
+  let count = 0;
 
-  for (var key in allProps) {
-    if (key.indexOf('QUEUE_PBD_') === 0) {
+  Object.keys(allProps).forEach((key) => {
+    if (key.startsWith('QUEUE_PBD_')) {
       props.deleteProperty(key);
       count++;
     }
-  }
+  });
 
   return { cleared: count };
 }
@@ -708,22 +689,22 @@ function manualProcessKehadiranQueue() {
  * Clear ALL Kehadiran queue entries (DANGER!)
  */
 function clearAllKehadiranQueueEntries() {
-  var props = PropertiesService.getScriptProperties();
-  var allProps = props.getProperties();
-  var count = 0;
+  const props = PropertiesService.getScriptProperties();
+  const allProps = props.getProperties() || {};
+  let count = 0;
 
-  for (var key in allProps) {
-    if (key.indexOf('QUEUE_KEHADIRAN_') === 0) {
+  Object.keys(allProps).forEach((key) => {
+    if (key.startsWith('QUEUE_KEHADIRAN_')) {
       props.deleteProperty(key);
       count++;
     }
-  }
+  });
 
   return { cleared: count };
 }
 
 /**
- * Manual process ALL queues (Jadual + RPH + PBD)
+ * Manual process ALL queues (Jadual + RPH + PBD + Kehadiran)
  */
 function manualProcessAllQueues() {
   if (DEBUG_LOGS_ENABLED) {
@@ -734,9 +715,9 @@ function manualProcessAllQueues() {
     Logger.log('=== All Processing Complete ===');
   }
 
-  var status = apiGetAllQueueStatus();
+  const status = apiGetAllQueueStatus();
   if (DEBUG_LOGS_ENABLED) {
-    Logger.log('Total remaining: ' + status.totalPending);
+    Logger.log(`Total remaining: ${status.totalPending}`);
   }
 
   return status;
@@ -746,19 +727,19 @@ function manualProcessAllQueues() {
  * Clear ALL RPH queue entries (DANGER!)
  */
 function clearAllRphQueueEntries() {
-  var props = PropertiesService.getScriptProperties();
-  var allProps = props.getProperties();
-  var count = 0;
+  const props = PropertiesService.getScriptProperties();
+  const allProps = props.getProperties() || {};
+  let count = 0;
 
-  for (var key in allProps) {
-    if (key.indexOf('QUEUE_RPH_') === 0) {
+  Object.keys(allProps).forEach((key) => {
+    if (key.startsWith('QUEUE_RPH_')) {
       props.deleteProperty(key);
       count++;
     }
-  }
+  });
 
   if (DEBUG_LOGS_ENABLED) {
-    Logger.log('⚠️  CLEARED ' + count + ' RPH queue entries');
+    Logger.log(`⚠️  CLEARED ${count} RPH queue entries`);
   }
   return { cleared: count };
 }
@@ -772,34 +753,30 @@ function testRphQueueSystemComplete() {
     Logger.log('=== Testing RPH Queue System ===');
   }
 
-  var testEmail = Session.getActiveUser().getEmail();
-  var testWeekValue = 'week-test-' + new Date().getTime();
-  var testYear = new Date().getFullYear();
-  var testStartDate = testYear + '-02-10';
-  var testEndDate = testYear + '-02-14';
+  const testEmail = Session.getActiveUser().getEmail();
+  const testWeekValue = `week-test-${Date.now()}`;
+  const testYear = new Date().getFullYear();
+  const testStartDate = `${testYear}-02-10`;
+  const testEndDate = `${testYear}-02-14`;
 
   // Step 1: Queue RPH sync
   if (DEBUG_LOGS_ENABLED) {
     Logger.log('Step 1: Adding RPH test entry to queue...');
   }
-  var queueResult = queueRphSync(testEmail, testWeekValue, testStartDate, testEndDate);
+  const queueResult = queueRphSync(testEmail, testWeekValue, testStartDate, testEndDate);
 
   if (!queueResult.success) {
     if (DEBUG_LOGS_ENABLED) {
-      Logger.log('❌ Failed to add RPH to queue: ' + queueResult.message);
+      Logger.log(`❌ Failed to add RPH to queue: ${queueResult.message}`);
     }
     return { success: false, step: 1, error: queueResult.message };
   }
 
   if (DEBUG_LOGS_ENABLED) {
-    Logger.log('✅ RPH Queue entry created: ' + queueResult.queueKey);
-  }
-
-  // Step 2: Verify queue entry exists
-  if (DEBUG_LOGS_ENABLED) {
+    Logger.log(`✅ RPH Queue entry created: ${queueResult.queueKey}`);
     Logger.log('Step 2: Verifying RPH queue entry...');
   }
-  var status1 = apiGetRphQueueStatus();
+  const status1 = apiGetRphQueueStatus();
 
   if (status1.totalPending === 0) {
     if (DEBUG_LOGS_ENABLED) {
@@ -809,35 +786,23 @@ function testRphQueueSystemComplete() {
   }
 
   if (DEBUG_LOGS_ENABLED) {
-    Logger.log('✅ RPH Queue entry found (' + status1.totalPending + ' pending)');
-  }
-
-  // Step 3: Process queue
-  if (DEBUG_LOGS_ENABLED) {
+    Logger.log(`✅ RPH Queue entry found (${status1.totalPending} pending)`);
     Logger.log('Step 3: Processing RPH queue...');
   }
   processRphQueue();
 
-  // Step 4: Verify queue empty
   if (DEBUG_LOGS_ENABLED) {
     Logger.log('Step 4: Verifying RPH queue processed...');
   }
-  var status2 = apiGetRphQueueStatus();
+  const status2 = apiGetRphQueueStatus();
 
-  if (status2.totalPending > 0) {
-    if (DEBUG_LOGS_ENABLED) {
-      Logger.log('⚠️  RPH Queue still has entries (' + status2.totalPending + ')');
-    }
-  } else {
-    if (DEBUG_LOGS_ENABLED) {
+  if (DEBUG_LOGS_ENABLED) {
+    if (status2.totalPending > 0) {
+      Logger.log(`⚠️  RPH Queue still has entries (${status2.totalPending})`);
+    } else {
       Logger.log('✅ RPH Queue processed successfully');
     }
-  }
-
-  if (DEBUG_LOGS_ENABLED) {
     Logger.log('=== RPH Test Complete ===');
-  }
-  if (DEBUG_LOGS_ENABLED) {
     Logger.log('✅ RPH QUEUE SYSTEM WORKING');
   }
 
@@ -845,7 +810,7 @@ function testRphQueueSystemComplete() {
     success: true,
     message: 'RPH queue system working correctly',
     queueKey: queueResult.queueKey,
-    testWeekValue: testWeekValue,
+    testWeekValue,
   };
 }
 
@@ -853,18 +818,18 @@ function testRphQueueSystemComplete() {
  * Validate RPH Container sync status
  */
 function validateRphContainerSync(sesi) {
-  var targetSesi = resolveValidSesi_(sesi || getDefaultSesi_());
+  const targetSesi = resolveValidSesi_(sesi || getDefaultSesi_());
   if (DEBUG_LOGS_ENABLED) {
-    Logger.log('=== Validating RPH Sheet Sesi Sync (' + targetSesi + ') ===');
+    Logger.log(`=== Validating RPH Sheet Sesi Sync (${targetSesi}) ===`);
   }
 
-  var containerSheet = getContainerSheetRPH(targetSesi);
-  var containerData = containerSheet.getDataRange().getValues().slice(1);
+  const containerSheet = getContainerSheetRPH(targetSesi);
+  const containerData = containerSheet.getDataRange().getValues().slice(1);
 
   // Group by email
-  var containerByEmail = {};
-  containerData.forEach(function (row) {
-    var email = String(row[2] || '').trim().toLowerCase(); // Col C: emel_guru
+  const containerByEmail = {};
+  containerData.forEach((row) => {
+    const email = String(row[2] || '').trim().toLowerCase(); // Col C: emel_guru
     if (!containerByEmail[email]) {
       containerByEmail[email] = [];
     }
@@ -872,21 +837,21 @@ function validateRphContainerSync(sesi) {
   });
 
   if (DEBUG_LOGS_ENABLED) {
-    Logger.log('Sheet Sesi ' + targetSesi + ' has RPH data for ' + Object.keys(containerByEmail).length + ' teachers');
+    Logger.log(`Sheet Sesi ${targetSesi} has RPH data for ${Object.keys(containerByEmail).length} teachers`);
   }
 
-  var gsMap = typeof getSessionGsGuruMap_ === 'function' ? (getSessionGsGuruMap_(targetSesi) || {}) : {};
-  var guruEmails = Object.keys(gsMap).filter(function (em) { return !!(gsMap[em] && gsMap[em].id_gsheet_rph); });
+  const gsMap = typeof getSessionGsGuruMap_ === 'function' ? (getSessionGsGuruMap_(targetSesi) || {}) : {};
+  const guruEmails = Object.keys(gsMap).filter((em) => Boolean(gsMap[em]?.s || gsMap[em]?.id_gsheet_rph));
   if (guruEmails.length === 0) {
-    var guruSheet = getSystemSpreadsheet_().getSheetByName('SenaraiGuru');
-    var guruData = guruSheet ? guruSheet.getDataRange().getValues().slice(1) : [];
-    guruData.forEach(function (row) {
-      var em = String(row[0] || '').trim().toLowerCase();
+    const guruSheet = getSystemSpreadsheet_().getSheetByName('SenaraiGuru');
+    const guruData = guruSheet ? guruSheet.getDataRange().getValues().slice(1) : [];
+    guruData.forEach((row) => {
+      const em = String(row[0] || '').trim().toLowerCase();
       if (em) guruEmails.push(em);
     });
   }
 
-  var report = {
+  const report = {
     sesi: targetSesi,
     totalTeachers: 0,
     synced: 0,
@@ -894,58 +859,46 @@ function validateRphContainerSync(sesi) {
     details: [],
   };
 
-  guruEmails.forEach(function (email) {
+  guruEmails.forEach((email) => {
     if (!email) return;
 
     report.totalTeachers++;
 
     try {
-      var privateSheet = getTeacherSheetRPH(email, targetSesi);
-      var privateData = privateSheet ? privateSheet.getDataRange().getValues().slice(1) : [];
+      const privateSheet = getTeacherSheetRPH(email, targetSesi);
+      const privateData = privateSheet ? privateSheet.getDataRange().getValues().slice(1) : [];
 
-      var containerCount = containerByEmail[email] ? containerByEmail[email].length : 0;
-      var privateCount = privateData.length;
+      const containerCount = containerByEmail[email] ? containerByEmail[email].length : 0;
+      const privateCount = privateData.length;
 
       if (containerCount === privateCount) {
         report.synced++;
       } else {
         report.mismatched++;
         report.details.push({
-          email: email,
-          privateCount: privateCount,
-          containerCount: containerCount,
+          email,
+          privateCount,
+          containerCount,
           diff: privateCount - containerCount,
         });
       }
     } catch (e) {
-      Logger.log('Error checking RPH for ' + email + ': ' + e.message);
+      Logger.log(`Error checking RPH for ${email}: ${e.message}`);
     }
   });
 
   if (DEBUG_LOGS_ENABLED) {
     Logger.log('=== RPH Sync Validation Results ===');
-  }
-  if (DEBUG_LOGS_ENABLED) {
-    Logger.log('Total Teachers: ' + report.totalTeachers);
-  }
-  if (DEBUG_LOGS_ENABLED) {
-    Logger.log('Synced: ' + report.synced);
-  }
-  if (DEBUG_LOGS_ENABLED) {
-    Logger.log('Mismatched: ' + report.mismatched);
-  }
+    Logger.log(`Total Teachers: ${report.totalTeachers}`);
+    Logger.log(`Synced: ${report.synced}`);
+    Logger.log(`Mismatched: ${report.mismatched}`);
 
-  if (report.mismatched > 0) {
-    if (DEBUG_LOGS_ENABLED) {
+    if (report.mismatched > 0) {
       Logger.log('Mismatched Details:');
+      report.details.forEach((d) => {
+        Logger.log(`  ${d.email}: Private=${d.privateCount}, Container=${d.containerCount}, Diff=${d.diff}`);
+      });
     }
-    report.details.forEach(function (d) {
-      if (DEBUG_LOGS_ENABLED) {
-        Logger.log(
-          '  ' + d.email + ': Private=' + d.privateCount + ', Container=' + d.containerCount + ', Diff=' + d.diff,
-        );
-      }
-    });
   }
 
   return report;

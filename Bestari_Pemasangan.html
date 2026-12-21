@@ -354,7 +354,7 @@
             <div id="borangSesiPertama" class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
               <div>
                 <label class="block text-[11px] font-bold text-slate-700 mb-1">Tahun / Nama Sesi</label>
-                <input id="inpSesiTahun" type="text" value="2026" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs" />
+                <input id="inpSesiTahun" type="text" value="" placeholder="cth. 2027" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs" />
               </div>
               <div>
                 <label class="block text-[11px] font-bold text-slate-700 mb-1">Hari Cuti Hujung Minggu</label>
@@ -365,11 +365,11 @@
               </div>
               <div>
                 <label class="block text-[11px] font-bold text-slate-700 mb-1">Tarikh Mula Persekolahan</label>
-                <input id="inpSesiMula" type="date" value="2026-01-11" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs" />
+                <input id="inpSesiMula" type="date" value="" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs" />
               </div>
               <div>
                 <label class="block text-[11px] font-bold text-slate-700 mb-1">Tarikh Akhir Persekolahan</label>
-                <input id="inpSesiAkhir" type="date" value="2026-12-31" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs" />
+                <input id="inpSesiAkhir" type="date" value="" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs" />
               </div>
             </div>
           </div>
@@ -425,14 +425,14 @@
   </div>
 
   <script>
-    var currentStep = 0;
-    var systemStatus = null;
+    let currentStep = 0;
+    let systemStatus = null;
 
     function runGasApi(fnName, arg) {
-      return new Promise(function (resolve, reject) {
-        var runner = google.script.run
-          .withSuccessHandler(function (res) { resolve(res); })
-          .withFailureHandler(function (err) { reject(new Error((err && err.message) || String(err))); });
+      return new Promise((resolve, reject) => {
+        const runner = google.script.run
+          .withSuccessHandler((res) => resolve(res))
+          .withFailureHandler((err) => reject(new Error(err?.message || String(err))));
         if (arg !== undefined) {
           runner[fnName](arg);
         } else {
@@ -442,7 +442,7 @@
     }
 
     function setBusy(isBusy, msg) {
-      var el = document.getElementById('busyOverlay');
+      const el = document.getElementById('busyOverlay');
       if (isBusy) {
         document.getElementById('busyMsg').textContent = msg || 'Memproses...';
         el.classList.remove('hidden');
@@ -452,7 +452,7 @@
     }
 
     function showAlert(kind, htmlMsg) {
-      var box = document.getElementById('globalAlert');
+      const box = document.getElementById('globalAlert');
       box.className = 'rounded-xl border p-3 text-xs font-medium';
       if (kind === 'error') {
         box.classList.add('bg-rose-50', 'border-rose-200', 'text-rose-800');
@@ -470,8 +470,8 @@
     }
 
     function handleGasError(err) {
-      var msg = String((err && err.message) || err || 'Ralat tidak diketahui.');
-      if (msg.indexOf('OAUTH_TIDAK_LENGKAP') !== -1) {
+      const msg = String(err?.message || err || 'Ralat tidak diketahui.');
+      if (msg.includes('OAUTH_TIDAK_LENGKAP')) {
         showAlert(
           'error',
           '<strong>Kebenaran Penuh OAuth DELIMa Diperlukan:</strong> Sila buka ' +
@@ -484,23 +484,32 @@
     }
 
     function escapeText(str) {
-      return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function isSafeHttpUrl(url) {
+      return /^https?:\/\//i.test(String(url || '').trim());
     }
 
     function pilihLangkah(stepIdx) {
       currentStep = stepIdx;
-      var panels = document.querySelectorAll('.step-panel');
-      for (var i = 0; i < panels.length; i++) {
+      const panels = document.querySelectorAll('.step-panel');
+      for (let i = 0; i < panels.length; i++) {
         panels[i].classList.toggle('hidden', i !== stepIdx);
       }
-      var btns = document.querySelectorAll('.step-nav-btn');
-      for (var j = 0; j < btns.length; j++) {
+      const btns = document.querySelectorAll('.step-nav-btn');
+      for (let j = 0; j < btns.length; j++) {
         btns[j].classList.toggle('active', Number(btns[j].getAttribute('data-step')) === stepIdx);
       }
     }
 
     function tukarPanduanDeploy(mode) {
-      var isCli = mode === 'cli';
+      const isCli = mode === 'cli';
       document.getElementById('boxDeployCli').classList.toggle('hidden', !isCli);
       document.getElementById('boxDeployManual').classList.toggle('hidden', isCli);
       document.getElementById('tabDeployCli').className = isCli
@@ -512,26 +521,54 @@
     }
 
     function togolBorangSesi() {
-      var checked = document.getElementById('chkCiptaSesi').checked;
+      const checked = document.getElementById('chkCiptaSesi').checked;
       document.getElementById('borangSesiPertama').classList.toggle('hidden', !checked);
     }
 
+    function fallbackCopyText(txt) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = txt;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        return ok;
+      } catch (e) {
+        return false;
+      }
+    }
+
     function salinTeks(elId, btnEl) {
-      var txt = document.getElementById(elId).textContent || '';
+      const txt = document.getElementById(elId)?.textContent || '';
       if (!txt || txt === '-') return;
-      navigator.clipboard.writeText(txt).then(function () {
-        if (btnEl) {
-          var asal = btnEl.textContent;
-          btnEl.textContent = 'Disalin!';
-          setTimeout(function () { btnEl.textContent = asal; }, 1200);
-        }
-      });
+      const markCopied = () => {
+        if (!btnEl) return;
+        const asal = btnEl.textContent;
+        btnEl.textContent = 'Disalin!';
+        setTimeout(() => { btnEl.textContent = asal; }, 1200);
+      };
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        navigator.clipboard.writeText(txt)
+          .then(markCopied)
+          .catch(() => {
+            if (fallbackCopyText(txt)) markCopied();
+            else showAlert('warn', 'Gagal menyalin secara automatik. Sila salin teks secara manual.');
+          });
+      } else if (fallbackCopyText(txt)) {
+        markCopied();
+      } else {
+        showAlert('warn', 'Gagal menyalin secara automatik. Sila salin teks secara manual.');
+      }
     }
 
     function setStepDot(idx, isOk) {
-      var dot = document.getElementById('dotStep' + idx);
+      const dot = document.getElementById(`dotStep${idx}`);
       if (!dot) return;
-      dot.className = 'w-2.5 h-2.5 rounded-full shrink-0 ' + (isOk ? 'bg-emerald-500' : 'bg-amber-400');
+      dot.className = `w-2.5 h-2.5 rounded-full shrink-0 ${isOk ? 'bg-emerald-500' : 'bg-amber-400'}`;
     }
 
     function renderStatusKeUI(st) {
@@ -539,20 +576,20 @@
       systemStatus = st;
 
       document.getElementById('hdrMeta').textContent =
-        (st.tetapanAsas.nama_sekolah || st.masterSheetName || 'Sheet Sistem') + ' · Versi ' + (st.tetapanAsas.versi_sistem || '2.0.0');
+        `${st.tetapanAsas.nama_sekolah || st.masterSheetName || 'Sheet Sistem'} · Versi ${st.tetapanAsas.versi_sistem || '2.0.0'}`;
       document.getElementById('sidebarScriptId').textContent = st.scriptId || '-';
-      document.getElementById('cmdInstallCli').textContent = '.\\scripts\\nizom-deploy.ps1 -Mode Install -ScriptId "' + (st.scriptId || '') + '"';
+      document.getElementById('cmdInstallCli').textContent = `.\\scripts\\nizom-deploy.ps1 -Mode Install -ScriptId "${st.scriptId || ''}"`;
 
-      var badge = document.getElementById('healthBadge');
-      badge.textContent = 'Semakan: ' + st.bilLulus + '/' + st.jumlahSemakan;
+      const badge = document.getElementById('healthBadge');
+      badge.textContent = `Semakan: ${st.bilLulus}/${st.jumlahSemakan}`;
       badge.className = st.semuaSiap
         ? 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200'
         : 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200';
 
       // Step 0
-      document.getElementById('infoSheetName').textContent = st.masterSheetName + ' (' + st.masterSheetId + ')';
-      document.getElementById('infoParentFolder').textContent = st.parentFolderName + (st.diRootMyDrive ? ' (Root My Drive — disyorkan pindah)' : ' (Folder Induk Khusus)');
-      var badgeLokasi = document.getElementById('badgeLokasiDrive');
+      document.getElementById('infoSheetName').textContent = `${st.masterSheetName} (${st.masterSheetId})`;
+      document.getElementById('infoParentFolder').textContent = `${st.parentFolderName}${st.diRootMyDrive ? ' (Root My Drive — disyorkan pindah)' : ' (Folder Induk Khusus)'}`;
+      const badgeLokasi = document.getElementById('badgeLokasiDrive');
       badgeLokasi.textContent = st.diRootMyDrive ? 'Di Root My Drive' : 'Teratur Dalam Folder';
       badgeLokasi.className = st.diRootMyDrive
         ? 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 shrink-0'
@@ -584,15 +621,15 @@
       document.getElementById('valPerkaraId').textContent = st.asetDrive.id_folder_perkara_rph || 'Belum dijana';
       document.getElementById('valFotoId').textContent = st.asetDrive.id_folder_foto_guru || 'Belum dijana';
       document.getElementById('valTemplatId').textContent = st.asetDrive.id_gdoc_templat_rph || 'Belum dijana';
-      var setAsetPill = function (elId, ok) {
-        var el = document.getElementById(elId);
+      const setAsetPill = (elId, ok) => {
+        const el = document.getElementById(elId);
         el.textContent = ok ? 'Siap' : 'Belum';
         el.className = ok ? 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800' : 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800';
       };
       setAsetPill('stPerkara', st.asetDrive.perkaraOk);
       setAsetPill('stFoto', st.asetDrive.fotoOk);
       setAsetPill('stTemplat', st.asetDrive.templatOk);
-      var asetSemua = st.asetDrive.perkaraOk && st.asetDrive.fotoOk && st.asetDrive.templatOk;
+      const asetSemua = st.asetDrive.perkaraOk && st.asetDrive.fotoOk && st.asetDrive.templatOk;
       setStepDot(2, asetSemua);
       document.getElementById('subStep2').textContent = asetSemua ? '3/3 aset Drive siap' : 'Perlu jana aset';
 
@@ -609,50 +646,53 @@
       if (!document.getElementById('inpUiDepId').value && st.tetapanAsas.deployment_id) {
         document.getElementById('inpUiDepId').value = st.tetapanAsas.deployment_id;
       }
-      var depOk = !!(st.tetapanAsas.owner_relay_url && st.tetapanAsas.webapp_url);
+      const depOk = Boolean(st.tetapanAsas.owner_relay_url && st.tetapanAsas.webapp_url);
       setStepDot(3, depOk);
       document.getElementById('subStep3').textContent = depOk ? 'URL didaftar' : 'Menunggu URL /exec';
 
       // Step 4
-      var hasSesi = (st.tetapanAsas.senarai_sesi || []).length > 0 && !!st.tetapanAsas.sesi_semasa;
+      const hasSesi = (st.tetapanAsas.senarai_sesi || []).length > 0 && Boolean(st.tetapanAsas.sesi_semasa);
       if (hasSesi) {
         document.getElementById('chkCiptaSesi').checked = false;
         togolBorangSesi();
       }
-      var trigOk = (st.triggersAktif || []).indexOf('processAllQueues') !== -1 && (st.triggersAktif || []).indexOf('dailyCacheRefresh') !== -1;
+      const trigList = st.triggersAktif || [];
+      const trigOk = trigList.includes('processAllQueues') && trigList.includes('dailyCacheRefresh');
       setStepDot(4, trigOk && hasSesi);
-      document.getElementById('subStep4').textContent = trigOk && hasSesi ? 'Sesi ' + st.tetapanAsas.sesi_semasa + ' aktif' : 'Perlu pengaktifan';
+      document.getElementById('subStep4').textContent = trigOk && hasSesi ? `Sesi ${st.tetapanAsas.sesi_semasa} aktif` : 'Perlu pengaktifan';
 
       // Step 5
       setStepDot(5, st.semuaSiap);
-      document.getElementById('subStep5').textContent = st.semuaSiap ? 'Sedia dilancarkan!' : st.bilLulus + '/' + st.jumlahSemakan + ' lulus';
-      document.getElementById('finalScorePill').textContent = st.bilLulus + '/' + st.jumlahSemakan + ' Lulus';
+      document.getElementById('subStep5').textContent = st.semuaSiap ? 'Sedia dilancarkan!' : `${st.bilLulus}/${st.jumlahSemakan} lulus`;
+      document.getElementById('finalScorePill').textContent = `${st.bilLulus}/${st.jumlahSemakan} Lulus`;
       document.getElementById('finalScorePill').className = st.semuaSiap
         ? 'px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-800'
         : 'px-3 py-1 rounded-full text-xs font-extrabold bg-amber-100 text-amber-800';
 
-      var clHtml = (st.senaraiSemak || []).map(function (item) {
-        return '<div class="p-2.5 rounded-xl border ' + (item.lulus ? 'bg-emerald-50/70 border-emerald-200' : 'bg-amber-50/70 border-amber-200') + ' flex items-center justify-between gap-2">' +
-          '<div class="flex items-center gap-2">' +
-          '<span class="font-extrabold ' + (item.lulus ? 'text-emerald-700' : 'text-amber-700') + '">' + (item.lulus ? '&#10003;' : '&#9679;') + '</span>' +
-          '<span class="font-bold text-slate-800">' + escapeText(item.label) + '</span>' +
-          '</div>' +
-          '<span class="text-[11px] font-semibold ' + (item.lulus ? 'text-emerald-700' : 'text-amber-700') + '">' + escapeText(item.butiran) + '</span>' +
-          '</div>';
-      }).join('');
+      const clHtml = (st.senaraiSemak || []).map((item) => `
+        <div class="p-2.5 rounded-xl border ${item.lulus ? 'bg-emerald-50/70 border-emerald-200' : 'bg-amber-50/70 border-amber-200'} flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="font-extrabold ${item.lulus ? 'text-emerald-700' : 'text-amber-700'}">${item.lulus ? '&#10003;' : '&#9679;'}</span>
+            <span class="font-bold text-slate-800">${escapeText(item.label)}</span>
+          </div>
+          <span class="text-[11px] font-semibold ${item.lulus ? 'text-emerald-700' : 'text-amber-700'}">${escapeText(item.butiran)}</span>
+        </div>
+      `).join('');
       document.getElementById('checklistContainer').innerHTML = clHtml;
 
-      var webUrl = st.tetapanAsas.webapp_url || '';
-      var btnApp = document.getElementById('btnOpenWebApp');
-      var btnUrus = document.getElementById('btnOpenUrusnizom');
-      if (webUrl) {
+      const webUrl = String(st.tetapanAsas.webapp_url || '').trim();
+      const btnApp = document.getElementById('btnOpenWebApp');
+      const btnUrus = document.getElementById('btnOpenUrusnizom');
+      if (webUrl && isSafeHttpUrl(webUrl)) {
         document.getElementById('launchUrlDisplay').textContent = webUrl;
         btnApp.href = webUrl;
-        btnUrus.href = webUrl + (webUrl.indexOf('?') !== -1 ? '&' : '?') + 'page=urusnizom';
+        btnUrus.href = `${webUrl}${webUrl.includes('?') ? '&' : '?'}page=urusnizom`;
         btnApp.classList.remove('hidden');
         btnUrus.classList.remove('hidden');
       } else {
-        document.getElementById('launchUrlDisplay').textContent = 'URL Web App belum didaftar pada Langkah 3.';
+        document.getElementById('launchUrlDisplay').textContent = webUrl
+          ? 'URL Web App tidak sah (mestilah bermula dengan https://).'
+          : 'URL Web App belum didaftar pada Langkah 3.';
         btnApp.classList.add('hidden');
         btnUrus.classList.add('hidden');
       }
@@ -662,13 +702,13 @@
       hideAlert();
       setBusy(true, 'Menyemak struktur & status sistem...');
       runGasApi('apiBestariDapatkanStatus')
-        .then(function (res) {
+        .then((res) => {
           if (!res || !res.success) {
-            throw new Error((res && res.error) || 'Gagal mendapatkan status sistem.');
+            throw new Error(res?.error || 'Gagal mendapatkan status sistem.');
           }
           renderStatusKeUI(res.data);
           if (autoPilihLangkah) {
-            var st = res.data;
+            const st = res.data;
             if (st.diRootMyDrive) pilihLangkah(0);
             else if (!st.semuaTabWujud || !st.adaPengurus) pilihLangkah(1);
             else if (!st.asetDrive.perkaraOk || !st.asetDrive.fotoOk || !st.asetDrive.templatOk) pilihLangkah(2);
@@ -678,27 +718,27 @@
           }
         })
         .catch(handleGasError)
-        .finally(function () { setBusy(false); });
+        .finally(() => setBusy(false));
     }
 
     function tindakanPindahFolder() {
       hideAlert();
-      var nama = document.getElementById('inpNamaFolder').value.trim() || 'nizom RPH';
-      setBusy(true, 'Memindahkan Sheet Sistem ke folder "' + nama + '"...');
+      const nama = document.getElementById('inpNamaFolder').value.trim() || 'nizom RPH';
+      setBusy(true, `Memindahkan Sheet Sistem ke folder "${nama}"...`);
       runGasApi('apiBestariPindahFolderInduk', nama)
-        .then(function (res) {
-          if (!res || !res.success) throw new Error((res && res.error) || 'Gagal memindahkan folder.');
+        .then((res) => {
+          if (!res || !res.success) throw new Error(res?.error || 'Gagal memindahkan folder.');
           renderStatusKeUI(res.data.status);
           showAlert('success', escapeText(res.data.pindah.mesej));
           pilihLangkah(1);
         })
         .catch(handleGasError)
-        .finally(function () { setBusy(false); });
+        .finally(() => setBusy(false));
     }
 
     function tindakanInisialisasiSheet() {
       hideAlert();
-      var payload = {
+      const payload = {
         nama_sekolah: document.getElementById('inpNamaSekolah').value.trim(),
         emel_sekolah: document.getElementById('inpEmelSekolah').value.trim(),
         aras_kelas: document.getElementById('inpArasKelas').value,
@@ -708,95 +748,95 @@
         pemilik_panggilan: document.getElementById('inpPemilikPanggilan').value.trim() || 'Cikgu',
         pemilik_jawatan: document.getElementById('inpPemilikJawatan').value.trim() || 'Penyelaras / Pengurus nizom RPH',
         pemilik_pentadbir: document.getElementById('chkPemilikPentadbir').checked,
-        pemilik_pengesah: document.getElementById('chkPemilikPengesah').checked
+        pemilik_pengesah: document.getElementById('chkPemilikPengesah').checked,
       };
       setBusy(true, 'Menjana & memformat 5 tabsheet Sheet Sistem...');
       runGasApi('apiBestariInisialisasiSheet', JSON.stringify(payload))
-        .then(function (res) {
-          if (!res || !res.success) throw new Error((res && res.error) || 'Gagal menjana tabsheet sistem.');
+        .then((res) => {
+          if (!res || !res.success) throw new Error(res?.error || 'Gagal menjana tabsheet sistem.');
           renderStatusKeUI(res.data.status);
           showAlert(
             'success',
-            '5 Tabsheet Sistem selesai disediakan dalam ' + res.data.init.masaMs + ' ms. Pengurus pertama (' + escapeText(res.data.init.pemilikDidaftar) + ') disahkan aktif.'
+            `5 Tabsheet Sistem selesai disediakan dalam ${res.data.init.masaMs} ms. Pengurus pertama (${escapeText(res.data.init.pemilikDidaftar)}) disahkan aktif.`
           );
           pilihLangkah(2);
         })
         .catch(handleGasError)
-        .finally(function () { setBusy(false); });
+        .finally(() => setBusy(false));
     }
 
     function tindakanSediaAsetDrive() {
       hideAlert();
       setBusy(true, 'Menyediakan folder PerkaraRPH, FotoGuru & Templat Gabungan RPH...');
       runGasApi('apiBestariSediaAsetDrive')
-        .then(function (res) {
-          if (!res || !res.success) throw new Error((res && res.error) || 'Gagal menyediakan aset Drive.');
+        .then((res) => {
+          if (!res || !res.success) throw new Error(res?.error || 'Gagal menyediakan aset Drive.');
           renderStatusKeUI(res.data.status);
           showAlert('success', escapeText(res.data.aset.mesej));
           pilihLangkah(3);
         })
         .catch(handleGasError)
-        .finally(function () { setBusy(false); });
+        .finally(() => setBusy(false));
     }
 
     function tindakanSimpanUjiDeployment() {
       hideAlert();
-      var payload = {
+      const payload = {
         owner_relay_url: document.getElementById('inpRelayUrl').value.trim(),
         owner_relay_deployment_id: document.getElementById('inpRelayDepId').value.trim(),
         webapp_url: document.getElementById('inpUiUrl').value.trim(),
-        deployment_id: document.getElementById('inpUiDepId').value.trim()
+        deployment_id: document.getElementById('inpUiDepId').value.trim(),
       };
       setBusy(true, 'Mendaftar URL deployment & menjalankan ujian ping Owner Relay...');
       runGasApi('apiBestariDaftarDanUjiDeployment', JSON.stringify(payload))
-        .then(function (res) {
-          if (!res || !res.success) throw new Error((res && res.error) || 'Gagal mengesahkan deployment.');
+        .then((res) => {
+          if (!res || !res.success) throw new Error(res?.error || 'Gagal mengesahkan deployment.');
           renderStatusKeUI(res.data.status);
-          var ping = res.data.deployment && res.data.deployment.pingResult;
-          var pBox = document.getElementById('pingResultBox');
-          pBox.className = 'rounded-xl border p-3 text-xs ' + (ping && ping.lulus ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-rose-50 border-rose-200 text-rose-800');
-          pBox.textContent = (ping && ping.mesej) || 'Semakan selesai.';
+          const ping = res.data.deployment?.pingResult;
+          const pBox = document.getElementById('pingResultBox');
+          pBox.className = `rounded-xl border p-3 text-xs ${ping?.lulus ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-rose-50 border-rose-200 text-rose-800'}`;
+          pBox.textContent = ping?.mesej || 'Semakan selesai.';
           pBox.classList.remove('hidden');
-          if (ping && ping.lulus) {
+          if (ping?.lulus) {
             showAlert('success', 'Owner Relay & UI Web App berjaya didaftar serta lulus ujian ping.');
           } else {
             showAlert('warn', 'URL disimpan, namun ujian ping Owner Relay melaporkan amaran. Sila semak mesej ujian ping di bawah.');
           }
         })
         .catch(handleGasError)
-        .finally(function () { setBusy(false); });
+        .finally(() => setBusy(false));
     }
 
     function tindakanAktifkanRuntime() {
       hideAlert();
-      var ciptaSesi = document.getElementById('chkCiptaSesi').checked;
-      var payload = {
+      const ciptaSesi = document.getElementById('chkCiptaSesi').checked;
+      const payload = {
         pasangTrigger: document.getElementById('chkPasangTrigger').checked,
-        ciptaSesi: ciptaSesi,
+        ciptaSesi,
         sesiBaharu: ciptaSesi ? {
           tahun_persekolahan: document.getElementById('inpSesiTahun').value.trim(),
           hari_cuti_minggu: document.getElementById('inpSesiCuti').value,
           tarikh_mula_persekolahan: document.getElementById('inpSesiMula').value,
-          tarikh_akhir_persekolahan: document.getElementById('inpSesiAkhir').value
-        } : null
+          tarikh_akhir_persekolahan: document.getElementById('inpSesiAkhir').value,
+        } : null,
       };
       setBusy(true, 'Memasang trigger, mencipta sesi (jika dipilih) & menyegarkan semua cache...');
       runGasApi('apiBestariAktifkanRuntime', JSON.stringify(payload))
-        .then(function (res) {
-          if (!res || !res.success) throw new Error((res && res.error) || 'Gagal mengaktifkan runtime.');
+        .then((res) => {
+          if (!res || !res.success) throw new Error(res?.error || 'Gagal mengaktifkan runtime.');
           renderStatusKeUI(res.data.statusKesihatan);
           showAlert('success', 'Runtime sistem, trigger berjadual dan semua cache berjaya diaktifkan!');
           pilihLangkah(5);
         })
         .catch(handleGasError)
-        .finally(function () { setBusy(false); });
+        .finally(() => setBusy(false));
     }
 
-    window.addEventListener('DOMContentLoaded', function () {
-      var yearNow = String(new Date().getFullYear());
+    window.addEventListener('DOMContentLoaded', () => {
+      const yearNow = String(new Date().getFullYear());
       document.getElementById('inpSesiTahun').value = yearNow;
-      document.getElementById('inpSesiMula').value = yearNow + '-01-11';
-      document.getElementById('inpSesiAkhir').value = yearNow + '-12-31';
+      document.getElementById('inpSesiMula').value = `${yearNow}-01-11`;
+      document.getElementById('inpSesiAkhir').value = `${yearNow}-12-31`;
       pilihLangkah(0);
       muatStatusSistem(true);
     });

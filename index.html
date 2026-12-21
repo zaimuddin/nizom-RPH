@@ -595,7 +595,7 @@
 
 <body class="page-index nizom-theme-scope">
   <!-- Safe data injection via data attributes -->
-  <div id="app-config" data-app-url="<?= appUrl ?>" data-nama-sekolah="<?!= namaSekolah ?>" data-aras-kelas="<?= typeof arasKelas !== 'undefined' ? arasKelas : 'Tingkatan' ?>" data-active-sesi="<?= activeSesi ?>" data-sesi-semasa="<?= sesiSemasa ?>" style="display:none;">
+  <div id="app-config" data-app-url="<?= appUrl ?>" data-nama-sekolah="<?= namaSekolah ?>" data-aras-kelas="<?= typeof arasKelas !== 'undefined' ? arasKelas : 'Tingkatan' ?>" data-active-sesi="<?= activeSesi ?>" data-sesi-semasa="<?= sesiSemasa ?>" style="display:none;">
   </div>
 
   <?!= include('SharedThemeRuntime'); ?>
@@ -613,7 +613,7 @@
           <div class="brand">
             <h1>nizom <span class="highlight">RPH</span></h1>
             <p>
-              <?!= namaSekolah ?>
+              <?= namaSekolah ?>
             </p>
           </div>
         </div>
@@ -627,7 +627,7 @@
             </p>
           </div>
           <div class="user-avatar">
-            <? if (idFoto && (idFoto.indexOf('https://') === 0 || idFoto.indexOf('data:image/') === 0)) { ?>
+            <? if (typeof idFoto === 'string' && (idFoto.indexOf('https://') === 0 || idFoto.indexOf('data:image/') === 0)) { ?>
             <img src="<?= idFoto ?>" alt="User">
             <? } else { ?>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -648,24 +648,22 @@
 
   <script>
     // Swap static shell to React root when ready
-    (function () {
-      function showReactApp() {
+    (() => {
+      const showReactApp = () => {
         const staticShell = document.getElementById('static-shell');
         const reactRoot = document.getElementById('root');
-        if (reactRoot && reactRoot.children.length > 0) {
+        if (staticShell && reactRoot && reactRoot.children.length > 0) {
           staticShell.classList.add('hidden');
           reactRoot.style.display = 'block';
         }
-      }
+      };
 
       // Check if React has rendered
-      const observer = new MutationObserver(function (mutations) {
-        mutations.forEach(function (mutation) {
-          if (mutation.addedNodes.length > 0) {
-            showReactApp();
-            observer.disconnect();
-          }
-        });
+      const observer = new MutationObserver((mutations) => {
+        if (mutations.some((mutation) => mutation.addedNodes.length > 0)) {
+          showReactApp();
+          observer.disconnect();
+        }
       });
 
       const rootElement = document.getElementById('root');
@@ -674,7 +672,7 @@
       }
 
       // Fallback: swap after 5 seconds if React hasn't loaded
-      setTimeout(function () {
+      setTimeout(() => {
         if (rootElement && rootElement.children.length > 0) {
           showReactApp();
         }
@@ -688,9 +686,9 @@
 
     // Get safe config data from data attributes
     const appConfig = document.getElementById('app-config');
-    let APP_URL_FROM_SERVER = appConfig ? appConfig.getAttribute('data-app-url') : '#';
-    const NAMA_SEKOLAH = appConfig ? appConfig.getAttribute('data-nama-sekolah') : '';
-    const ARAS_KELAS = (appConfig && appConfig.getAttribute('data-aras-kelas')) ? String(appConfig.getAttribute('data-aras-kelas')).trim() || 'Tingkatan' : 'Tingkatan';
+    const APP_URL_FROM_SERVER = appConfig?.getAttribute('data-app-url') || '#';
+    const NAMA_SEKOLAH = appConfig?.getAttribute('data-nama-sekolah') || '';
+    const ARAS_KELAS = String(appConfig?.getAttribute('data-aras-kelas') || '').trim() || 'Tingkatan';
 
     // --- SWEETALERT2 LOADING & OVERLAY UTILITIES (Delegated to SharedSwal) ---
     const SWAL_OVERLAY_Z_INDEX = window.SWAL_OVERLAY_Z_INDEX || 110000;
@@ -719,7 +717,7 @@
       }
       const cleanSesi = String(sesiVal || '').trim();
       if (!cleanSesi) return baseUrl;
-      return `${baseUrl}${baseUrl.indexOf('?') !== -1 ? '&' : '?'}sesi=${encodeURIComponent(cleanSesi)}`;
+      return `${baseUrl}${baseUrl.includes('?') ? '&' : '?'}sesi=${encodeURIComponent(cleanSesi)}`;
     }
 
     // IKON SVG
@@ -777,13 +775,13 @@
       error,
       activeSesi,
     }) {
-      const isToday = summary && summary.mode === 'TODAY';
-      const rows = (summary && Array.isArray(summary.rows)) ? summary.rows : [];
-      const totalClasses = (summary && typeof summary.totalClasses === 'number') ? summary.totalClasses : 0;
-      const recordedClasses = (summary && typeof summary.recordedClasses === 'number') ? summary.recordedClasses : 0;
-      const totH = (summary && typeof summary.totH === 'number') ? summary.totH : 0;
-      const totTH = (summary && typeof summary.totTH === 'number') ? summary.totTH : 0;
-      const avgPct = (summary && typeof summary.avgPct === 'number') ? summary.avgPct : null;
+      const isToday = summary?.mode === 'TODAY';
+      const rows = Array.isArray(summary?.rows) ? summary.rows : [];
+      const totalClasses = typeof summary?.totalClasses === 'number' && Number.isFinite(summary.totalClasses) ? summary.totalClasses : 0;
+      const recordedClasses = typeof summary?.recordedClasses === 'number' && Number.isFinite(summary.recordedClasses) ? summary.recordedClasses : 0;
+      const totH = typeof summary?.totH === 'number' && Number.isFinite(summary.totH) ? summary.totH : 0;
+      const totTH = typeof summary?.totTH === 'number' && Number.isFinite(summary.totTH) ? summary.totTH : 0;
+      const avgPct = typeof summary?.avgPct === 'number' && Number.isFinite(summary.avgPct) ? summary.avgPct : null;
 
       const [sortConfig, setSortConfig] = React.useState({ key: 'kelas', dir: 'asc' });
 
@@ -988,9 +986,9 @@
                                         ${r.hasData ? `${r.hadir} / ${r.th}` : '—'}
                                       </td>
                                       <td className="py-1.5 px-3 text-right tabular-nums whitespace-nowrap">
-                                        ${r.hasData && r.pct !== null
+                                        ${r.hasData && r.pct !== null && r.pct !== undefined && Number.isFinite(Number(r.pct))
                                           ? html`
-                                              <span className=${`inline-block px-1.5 py-0.5 rounded-md border text-[10.5px] font-extrabold leading-none ${getPctToneClass(r.pct)}`}>
+                                              <span className=${`inline-block px-1.5 py-0.5 rounded-md border text-[10.5px] font-extrabold leading-none ${getPctToneClass(Number(r.pct))}`}>
                                                 ${Number(r.pct).toFixed(1)}%
                                               </span>
                                             `
@@ -1056,10 +1054,11 @@
     }
 
     function TrendWidget({ trend, delay, loading }) {
-      const isUp = trend && trend.direction === 'up';
-      const isDown = trend && trend.direction === 'down';
+      const isUp = trend?.direction === 'up';
+      const isDown = trend?.direction === 'down';
       const toneClass = isUp ? 'text-green-600' : (isDown ? 'text-red-600' : 'text-gray-600');
-      const deltaText = !trend ? '—' : (trend.deltaPct > 0 ? '+' + trend.deltaPct : String(trend.deltaPct)) + '%';
+      const deltaNum = Number(trend?.deltaPct ?? 0);
+      const deltaText = !trend ? '—' : `${deltaNum > 0 ? `+${deltaNum}` : String(deltaNum)}%`;
       return html`
         <div className="bg-white p-4 rounded-xl border border-gray-100 shadow-sm animate-slideUp" style=${{ animationDelay: delay }}>
           <p className="text-xs font-bold text-gray-400 uppercase tracking-wider">Momentum Mingguan</p>
@@ -1071,15 +1070,15 @@
               `
             : html`
                 <h4 className=${`text-xl font-black font-calibri mt-1 ${toneClass}`}>${deltaText}</h4>
-                <p className="text-xs text-gray-700 font-semibold mt-1">${(trend && trend.title) || 'Data belum cukup'}</p>
-                <p className="text-[10px] text-gray-500 mt-1">${(trend && trend.subtext) || 'Trend akan dipaparkan selepas data terkumpul.'}</p>
+                <p className="text-xs text-gray-700 font-semibold mt-1">${trend?.title || 'Data belum cukup'}</p>
+                <p className="text-[10px] text-gray-500 mt-1">${trend?.subtext || 'Trend akan dipaparkan selepas data terkumpul.'}</p>
               `}
         </div>
       `;
     }
 
     function ActionHintWidget({ actionHint, delay, loading }) {
-      const sev = actionHint && actionHint.severity ? actionHint.severity : 'low';
+      const sev = actionHint?.severity || 'low';
       const chipClass = sev === 'high' ? 'bg-red-50 text-red-700 border-red-200' : (sev === 'medium' ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-green-50 text-green-700 border-green-200');
       return html`
         <div className="bg-white p-4 rounded-xl border border-gray-100 shadow-sm animate-slideUp" style=${{ animationDelay: delay }}>
@@ -1093,15 +1092,15 @@
                 <div className="idx-skeleton h-3 w-52 mt-2"></div>
               `
             : html`
-                <h4 className="text-sm font-black text-gray-800 mt-2">${(actionHint && actionHint.primaryAction) || 'Tiada tindakan segera.'}</h4>
-                <p className="text-[10px] text-gray-500 mt-1">${(actionHint && actionHint.secondaryAction) || 'Sistem akan kemas kini cadangan secara automatik.'}</p>
+                <h4 className="text-sm font-black text-gray-800 mt-2">${actionHint?.primaryAction || 'Tiada tindakan segera.'}</h4>
+                <p className="text-[10px] text-gray-500 mt-1">${actionHint?.secondaryAction || 'Sistem akan kemas kini cadangan secara automatik.'}</p>
               `}
         </div>
       `;
     }
 
     function AchievementWidget({ achievement, delay, loading }) {
-      const progress = achievement && typeof achievement.progressPct === 'number' ? achievement.progressPct : 0;
+      const progress = typeof achievement?.progressPct === 'number' && Number.isFinite(achievement.progressPct) ? achievement.progressPct : 0;
       return html`
         <div className="bg-white p-4 rounded-xl border border-gray-100 shadow-sm animate-slideUp" style=${{ animationDelay: delay }}>
           <p className="text-xs font-bold text-gray-400 uppercase tracking-wider">Pencapaian Semasa</p>
@@ -1113,12 +1112,12 @@
                 <div className="idx-skeleton h-3 w-28 mt-2"></div>
               `
             : html`
-                <h4 className="text-xl font-black text-gray-800 font-calibri mt-1">${(achievement && achievement.badge) || 'Pemula'}</h4>
-                <p className="text-[10px] text-gray-600 mt-1">Skor ${(achievement && achievement.total) || 0}/100 · Streak ${(achievement && achievement.streak) || 0} minggu</p>
+                <h4 className="text-xl font-black text-gray-800 font-calibri mt-1">${achievement?.badge || 'Pemula'}</h4>
+                <p className="text-[10px] text-gray-600 mt-1">Skor ${achievement?.total || 0}/100 · Streak ${achievement?.streak || 0} minggu</p>
                 <div className="mt-2 h-2 w-full bg-gray-100 rounded-full overflow-hidden">
-                  <div className="h-2 bg-blue-600" style=${{ width: progress + '%' }}></div>
+                  <div className="h-2 bg-blue-600" style=${{ width: `${progress}%` }}></div>
                 </div>
-                <p className="text-[10px] text-gray-500 mt-1">Menuju ${(achievement && achievement.nextBadge) || 'lencana seterusnya'} (${progress}%)</p>
+                <p className="text-[10px] text-gray-500 mt-1">Menuju ${achievement?.nextBadge || 'lencana seterusnya'} (${progress}%)</p>
               `}
         </div>
       `;
@@ -1150,7 +1149,6 @@
           case 'SET_USER_DATA': {
             const u = action.payload || {};
             const nextSesi = state.activeSesi || u.active_sesi || u.sesi_semasa || '';
-            if (nextSesi) window.__nRphActiveSesi = nextSesi;
             return {
               ...state,
               userData: u,
@@ -1167,7 +1165,6 @@
           case 'SET_SESSION_SWITCHED': {
             const d = action.payload || {};
             const nextSesi = d.sesi || state.activeSesi;
-            if (nextSesi) window.__nRphActiveSesi = nextSesi;
             return {
               ...state,
               activeSesi: nextSesi,
@@ -1176,6 +1173,10 @@
               sesiMetaMap: d.sesiMetaMap || state.sesiMetaMap,
               tetapanSesi: d.tetapanSesi || state.tetapanSesi,
               mingguTerkini: d.mingguTerkini || '',
+              dashboardStats: null,
+              statsLoading: true,
+              kehadiranCardSummary: null,
+              kehadiranCardError: '',
               userData: state.userData ? {
                 ...state.userData,
                 active_sesi: nextSesi,
@@ -1194,17 +1195,32 @@
           case 'SET_KEHADIRAN_CARD_LOADING': return { ...state, kehadiranCardLoading: !!action.payload, kehadiranCardError: action.payload ? '' : state.kehadiranCardError };
           case 'SET_KEHADIRAN_CARD_SUCCESS': return { ...state, kehadiranCardSummary: action.payload, kehadiranCardLoading: false, kehadiranCardError: '' };
           case 'SET_KEHADIRAN_CARD_ERROR': return { ...state, kehadiranCardSummary: null, kehadiranCardLoading: false, kehadiranCardError: action.payload || 'Ralat memuatkan ringkasan kehadiran.' };
-          case 'SET_UPDATE_DISMISSED': return { ...state, updateDismissed: true };
+          case 'SET_UPDATE_DISMISSED': return { ...state, updateDismissed: Boolean(action.payload) };
           default: return state;
         }
       }
 
       const [state, dispatch] = useReducer(reducer, initialState);
       const bgReqSeqRef = React.useRef(0);
+      const isMountedRef = React.useRef(true);
       const { userData, isLoading, sesiSwitching, displayPhotoUrl, dashboardStats, statsLoading, kehadiranCardSummary, kehadiranCardLoading, kehadiranCardError, activeSesi, sesiSemasa, senaraiSesi, sesiMetaMap, tetapanSesi, mingguTerkini, updateDismissed } = state;
       const isArchived = SESSION_UTILS.isSessionArchived
         ? SESSION_UTILS.isSessionArchived(userData, activeSesi, tetapanSesi)
-        : String((sesiMetaMap[activeSesi] && sesiMetaMap[activeSesi].status_sesi) || (tetapanSesi && tetapanSesi.status_sesi) || 'aktif').toLowerCase() === 'arkib';
+        : String(sesiMetaMap?.[activeSesi]?.status_sesi || tetapanSesi?.status_sesi || 'aktif').toLowerCase() === 'arkib';
+
+      useEffect(() => {
+        isMountedRef.current = true;
+        return () => {
+          isMountedRef.current = false;
+          bgReqSeqRef.current += 1;
+        };
+      }, []);
+
+      useEffect(() => {
+        if (activeSesi) {
+          window.__nRphActiveSesi = activeSesi;
+        }
+      }, [activeSesi]);
 
       useEffect(() => {
         if (!window.nRphTheme) {
@@ -1214,11 +1230,11 @@
         const runtimeTheme = String(document.documentElement.getAttribute('data-nizom-theme') || '').trim();
         const hasRuntimeTheme = runtimeTheme.length > 0;
         const storedTheme = window.nRphTheme.getStoredTheme ? window.nRphTheme.getStoredTheme() : 'cerah';
-        const serverTheme = userData && userData.tema_ui ? userData.tema_ui : '';
+        const serverTheme = userData?.tema_ui || '';
         const targetTheme = hasRuntimeTheme ? runtimeTheme : (storedTheme || serverTheme || 'cerah');
 
         window.nRphTheme.initTheme(targetTheme);
-      }, [userData && userData.tema_ui]);
+      }, [userData?.tema_ui]);
 
       const canDisplayPhoto = (url) => {
         if (!url || typeof url !== 'string') {
@@ -1234,11 +1250,11 @@
         dispatch({ type: 'SET_STATS_LOADING', payload: true });
         google.script.run
           .withSuccessHandler((stats) => {
-            if (seq !== bgReqSeqRef.current) return;
-            dispatch({ type: 'SET_DASHBOARD_STATS', payload: (stats && stats.success) ? stats : null });
+            if (!isMountedRef.current || seq !== bgReqSeqRef.current) return;
+            dispatch({ type: 'SET_DASHBOARD_STATS', payload: stats?.success ? stats : null });
           })
           .withFailureHandler(() => {
-            if (seq !== bgReqSeqRef.current) return;
+            if (!isMountedRef.current || seq !== bgReqSeqRef.current) return;
             dispatch({ type: 'SET_STATS_LOADING', payload: false });
           })
           .apiGetDashboardStats(targetSesi);
@@ -1248,16 +1264,16 @@
           dispatch({ type: 'SET_KEHADIRAN_CARD_LOADING', payload: true });
           google.script.run
             .withSuccessHandler((res) => {
-              if (seq !== bgReqSeqRef.current) return;
-              if (res && res.success && res.data) {
+              if (!isMountedRef.current || seq !== bgReqSeqRef.current) return;
+              if (res?.success && res.data) {
                 dispatch({ type: 'SET_KEHADIRAN_CARD_SUCCESS', payload: res.data });
               } else {
-                dispatch({ type: 'SET_KEHADIRAN_CARD_ERROR', payload: (res && res.message) || 'Tiada data.' });
+                dispatch({ type: 'SET_KEHADIRAN_CARD_ERROR', payload: res?.message || 'Tiada data.' });
               }
             })
             .withFailureHandler((err) => {
-              if (seq !== bgReqSeqRef.current) return;
-              dispatch({ type: 'SET_KEHADIRAN_CARD_ERROR', payload: (err && err.message) || 'Gagal menghubungi pelayan.' });
+              if (!isMountedRef.current || seq !== bgReqSeqRef.current) return;
+              dispatch({ type: 'SET_KEHADIRAN_CARD_ERROR', payload: err?.message || 'Gagal menghubungi pelayan.' });
             })
             .apiGetKehadiranCardSummary(targetSesi);
         } else {
@@ -1272,6 +1288,7 @@
           html: 'Mengesahkan akaun dan sesi pengguna...',
           timeoutMs: 35000,
           onTimeout: () => {
+            if (!isMountedRef.current) return;
             dispatch({ type: 'SET_LOADING', payload: false });
           }
         });
@@ -1280,7 +1297,8 @@
         const initialReqSesi = SERVER_ROUTE_SESI || INITIAL_ACTIVE_SESI || '';
         google.script.run
           .withSuccessHandler((user) => {
-            if (user && user.authorized) {
+            if (!isMountedRef.current) return;
+            if (user?.authorized) {
               dispatch({ type: 'SET_USER_DATA', payload: user });
               const resolvedSesi = initialReqSesi || user.active_sesi || user.sesi_semasa || '';
 
@@ -1302,6 +1320,7 @@
           })
           .withFailureHandler((err) => {
             console.error(err);
+            if (!isMountedRef.current) return;
             closeLoadingDialog();
             fireOverlaySafeSwal({
               title: 'Ralat',
@@ -1319,33 +1338,29 @@
 
         google.script.run
           .withSuccessHandler((res) => {
-            if (!res || !res.success) {
+            if (!isMountedRef.current) return;
+            if (!res?.success) {
               dispatch({ type: 'SET_SESI_SWITCHING', payload: false });
               fireOverlaySafeSwal({
                 title: 'Pertukaran Sesi Gagal',
-                text: (res && res.message) || 'Tidak dapat menukar sesi.',
+                text: res?.message || 'Tidak dapat menukar sesi.',
                 icon: 'warning',
               });
               return;
             }
             dispatch({ type: 'SET_SESSION_SWITCHED', payload: res });
-            dispatch({ type: 'SET_DASHBOARD_STATS', payload: null });
-            dispatch({ type: 'SET_KEHADIRAN_CARD_SUCCESS', payload: null });
-            if (SESSION_UTILS.syncSessionTimingGlobals) {
-              SESSION_UTILS.syncSessionTimingGlobals(res.sesi, res.timingMeta);
-            }
-            if (SESSION_UTILS.updateUrlSesi) {
-              SESSION_UTILS.updateUrlSesi('index', res.sesi);
-            }
+            SESSION_UTILS.syncSessionTimingGlobals?.(res.sesi, res.timingMeta);
+            SESSION_UTILS.updateUrlSesi?.('index', res.sesi);
             // Lepaskan sekatan sesi serta-merta; muat semula statistik & kehadiran di latar belakang
             dispatch({ type: 'SET_SESI_SWITCHING', payload: false });
-            loadBackgroundPanels(res.sesi, !!(userData && userData.aktif));
+            loadBackgroundPanels(res.sesi, Boolean(userData?.aktif));
           })
           .withFailureHandler((err) => {
+            if (!isMountedRef.current) return;
             dispatch({ type: 'SET_SESI_SWITCHING', payload: false });
             fireOverlaySafeSwal({
               title: 'Ralat Sesi',
-              text: (err && err.message) || 'Gagal menukar sesi.',
+              text: err?.message || 'Gagal menukar sesi.',
               icon: 'error',
             });
           })
@@ -1353,7 +1368,7 @@
       };
 
       useEffect(() => {
-        const photoRef = userData && userData.id_foto ? String(userData.id_foto) : '';
+        const photoRef = userData?.id_foto ? String(userData.id_foto) : '';
 
         if (!photoRef) {
           dispatch({ type: 'SET_DISPLAY_PHOTO', payload: '' });
@@ -1365,24 +1380,27 @@
           return;
         }
 
-        if (!window.google || !window.google.script) {
+        if (!window.google?.script) {
           dispatch({ type: 'SET_DISPLAY_PHOTO', payload: '' });
           return;
         }
 
+        let cancelled = false;
         google.script.run
           .withSuccessHandler((res) => {
-            if (res && res.success && res.dataUrl) {
-              dispatch({ type: 'SET_DISPLAY_PHOTO', payload: res.dataUrl });
-            } else {
-              dispatch({ type: 'SET_DISPLAY_PHOTO', payload: '' });
-            }
+            if (cancelled || !isMountedRef.current) return;
+            dispatch({ type: 'SET_DISPLAY_PHOTO', payload: res?.success && res.dataUrl ? res.dataUrl : '' });
           })
           .withFailureHandler(() => {
+            if (cancelled || !isMountedRef.current) return;
             dispatch({ type: 'SET_DISPLAY_PHOTO', payload: '' });
           })
           .apiGetProfilePhotoDataUrl(photoRef);
-      }, [userData && userData.id_foto]);
+
+        return () => {
+          cancelled = true;
+        };
+      }, [userData?.id_foto]);
 
       const currentWeekNumber = React.useMemo(() => {
         if (mingguTerkini) return mingguTerkini;
@@ -1487,10 +1505,30 @@
                   <button
                     type="button"
                     onClick=${() => {
-                      dispatch({ type: 'SET_UPDATE_DISMISSED' });
-                      try {
-                        google.script.run.apiAbaikanVersiKemasKini(userData.update_info.latestVersion);
-                      } catch (err) {}
+                      const targetVer = userData?.update_info?.latestVersion;
+                      dispatch({ type: 'SET_UPDATE_DISMISSED', payload: true });
+                      google.script.run
+                        .withSuccessHandler((res) => {
+                          if (!isMountedRef.current) return;
+                          if (!res?.success) {
+                            dispatch({ type: 'SET_UPDATE_DISMISSED', payload: false });
+                            fireOverlaySafeSwal({
+                              title: 'Gagal Mengabaikan Versi',
+                              text: res?.error || 'Tidak dapat menyimpan tetapan buat masa ini.',
+                              icon: 'warning',
+                            });
+                          }
+                        })
+                        .withFailureHandler((err) => {
+                          if (!isMountedRef.current) return;
+                          dispatch({ type: 'SET_UPDATE_DISMISSED', payload: false });
+                          fireOverlaySafeSwal({
+                            title: 'Ralat',
+                            text: err?.message || 'Gagal menghubungi pelayan.',
+                            icon: 'error',
+                          });
+                        })
+                        .apiAbaikanVersiKemasKini(targetVer);
                     }}
                     className="px-3 py-1.5 rounded-xl text-xs font-bold border border-slate-300 bg-white hover:bg-slate-100 text-slate-700"
                   >
@@ -1557,25 +1595,28 @@
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
 ${(() => {
           // Stat 1: RPH Selesai (personal)
-          const p = dashboardStats && dashboardStats.personal;
-          const stat1Val = p ? String(p.rphCompleted) + (p.rphExpected > 0 ? '/' + p.rphExpected : '') : '—';
-          const stat1Sub = p ? 'Pematuhan: ' + p.completionRate + '%' : 'Sedang memuatkan...';
+          const p = dashboardStats?.personal;
+          const stat1Val = p ? `${p.rphCompleted}${p.rphExpected > 0 ? `/${p.rphExpected}` : ''}` : '—';
+          const stat1Sub = p ? `Pematuhan: ${p.completionRate}%` : (statsLoading ? 'Sedang memuatkan...' : 'Tiada data');
 
           // Stat 2: Skor & Lencana (personal)
-          const score = p && p.score ? p.score : null;
-          const stat2Val = score ? String(score.total) + '/100' : '—';
-          const stat2Sub = score ? '🏅 ' + score.badge + ' · Streak ' + (p.streak || 0) + ' minggu' : 'Sedang memuatkan...';
+          const score = p?.score ?? null;
+          const stat2Val = score ? `${score.total}/100` : '—';
+          const stat2Sub = score ? `🏅 ${score.badge} · Streak ${p.streak || 0} minggu` : (statsLoading ? 'Sedang memuatkan...' : 'Tiada data');
 
           // Stat 3: Sekolah (peranan istimewa/pelawat) atau Pengesahan (guru biasa)
-          const canSeeSchool = userData && (userData.canViewPantau || userData.ia_pengesah_rph || userData.ia_pentadbir_sekolah || userData.ia_pengurus_nizom || userData.ia_pelawat);
-          const sch = dashboardStats && dashboardStats.school;
-          const stat3Val = canSeeSchool ? (sch ? String(sch.submittedCount) + '/' + sch.totalTeachers : '—') : (p ? String(p.verified) : '—');
-          const stat3Sub = canSeeSchool ? (sch ? Math.round(sch.submissionRate * 100) + '% Kadar Pematuhan Sekolah' : 'Sedang memuatkan...') : (p ? 'Disahkan minggu ini' : 'Sedang memuatkan...');
+          const canSeeSchool = Boolean(userData && (userData.canViewPantau || userData.ia_pengesah_rph || userData.ia_pentadbir_sekolah || userData.ia_pengurus_nizom || userData.ia_pelawat));
+          const sch = dashboardStats?.school;
+          const schRate = Number.isFinite(Number(sch?.submissionRate)) ? Math.round(Number(sch.submissionRate) * 100) : 0;
+          const stat3Val = canSeeSchool ? (sch ? `${sch.submittedCount}/${sch.totalTeachers}` : '—') : (p ? String(p.verified) : '—');
+          const stat3Sub = canSeeSchool
+            ? (sch ? `${schRate}% Kadar Pematuhan Sekolah` : (statsLoading ? 'Sedang memuatkan...' : 'Data sekolah belum tersedia'))
+            : (p ? 'Disahkan minggu ini' : (statsLoading ? 'Sedang memuatkan...' : 'Tiada data'));
           const stat3Label = canSeeSchool ? 'Guru Menghantar' : 'RPH Disahkan';
 
-          const trend = dashboardStats && dashboardStats.trendSummary;
-          const actionHint = dashboardStats && dashboardStats.actionHint;
-          const achievement = dashboardStats && dashboardStats.achievementCard;
+          const trend = dashboardStats?.trendSummary;
+          const actionHint = dashboardStats?.actionHint;
+          const achievement = dashboardStats?.achievementCard;
 
           return html`
                   <${StatWidget} label="RPH Selesai" value=${stat1Val} subtext=${stat1Sub} delay="0.5s" loading=${statsLoading && !dashboardStats} />
@@ -1593,7 +1634,7 @@ ${(() => {
           <footer className="bg-white border-t border-gray-200 py-2 mt-auto">
             <div className="max-w-5xl mx-auto px-4 flex flex-col sm:flex-row items-center gap-2 text-center sm:text-left leading-snug">
               <p className="m-0">
-                <span className="block text-xs text-gray-600 font-medium">© 2025-2026 SolusiBestariGuru (<a href="https://t.me/solusibestariguru" target="_blank" className="footer-telegram-link">t.me/solusibestariguru</a>)</span>
+                <span className="block text-xs text-gray-600 font-medium">© 2025-2026 SolusiBestariGuru (<a href="https://t.me/solusibestariguru" target="_blank" rel="noopener noreferrer" className="footer-telegram-link">t.me/solusibestariguru</a>)</span>
                 <span className="block text-xs text-gray-500 font-semibold mt-1">Aplikasi nizom RPH ini percuma untuk semua sekolah di Malaysia.</span>
                 <span className="block text-[10px] text-gray-400 mt-1">Dibangunkan oleh Ustaz Zaimuddin Hassan (Guru Bahasa Arab, SMK Padang Pak Amat, Pasir Puteh, Kelantan)</span>
               </p>

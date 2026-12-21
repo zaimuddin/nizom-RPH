@@ -23,23 +23,60 @@
 // 1. CONSTANTS
 // ==========================================
 
-var ANALYTICS_RETENTION_DAYS = 90;
-var ANALYTICS_KEY_PREFIX = 'ANLY_D_'; // UserProperties: ANLY_D_YYYYMMDD
-var ANALYTICS_SCHOOL_PREFIX = 'ANLY_SCH_'; // ScriptProperties: ANLY_SCH_YYYY-WW
-var GAMIFICATION_VERSION = 'v1';
+const ANALYTICS_RETENTION_DAYS = 90;
+const ANALYTICS_KEY_PREFIX = 'ANLY_D_'; // UserProperties: ANLY_D_YYYYMMDD
+const ANALYTICS_SCHOOL_PREFIX = 'ANLY_SCH_'; // ScriptProperties: ANLY_SCH_<sesi>_YYYY-WW
+const GAMIFICATION_VERSION = 'v1';
 
 // Threshold tuning (mudah laras untuk fasa calibration)
-var TREND_DELTA_UP_PCT = 5;
-var TREND_DELTA_DOWN_PCT = -5;
-var ACTION_HIGH_REMAINING = 3;
-var ACTION_MEDIUM_REMAINING = 1;
-var ACTION_HIGH_COMPLETION_PCT = 50;
-var ACTION_MEDIUM_COMPLETION_PCT = 80;
-var ACTION_LOW_VERIFICATION_RATIO = 0.6;
+const TREND_DELTA_UP_PCT = 5;
+const TREND_DELTA_DOWN_PCT = -5;
+const ACTION_HIGH_REMAINING = 3;
+const ACTION_MEDIUM_REMAINING = 1;
+const ACTION_HIGH_COMPLETION_PCT = 50;
+const ACTION_MEDIUM_COMPLETION_PCT = 80;
+const ACTION_LOW_VERIFICATION_RATIO = 0.6;
 
 // ==========================================
 // 2. CORE TRACKING (DIPANGGIL DARI FUNGSI LAIN)
 // ==========================================
+
+/**
+ * Menghuraikan nilai tarikh daripada Sheet / string kepada Date tempatan (Asia/Kuching) yang sah.
+ * Menolak null, undefined, '', 0, false supaya tidak bertukar kepada 1970-01-01.
+ *
+ * @param {*} raw
+ * @returns {Date|null}
+ */
+function parseAnalyticsDate_(raw) {
+  if (raw === null || raw === undefined || raw === '' || raw === false || raw === 0) {
+    return null;
+  }
+  if (raw instanceof Date) {
+    return Number.isNaN(raw.getTime()) ? null : new Date(raw.getTime());
+  }
+  const str = String(raw).trim();
+  if (!str) return null;
+
+  // Format ISO tanpa zon masa (YYYY-MM-DD atau YYYY-MM-DD HH:mm[:ss]) — anggap zon masa tempatan skrip
+  const isoMatch = str.match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2})(?::(\d{2}))?)?$/);
+  if (isoMatch) {
+    const [, y, m, d, hh = '0', mm = '0', ss = '0'] = isoMatch;
+    const dt = new Date(Number(y), Number(m) - 1, Number(d), Number(hh), Number(mm), Number(ss));
+    return Number.isNaN(dt.getTime()) ? null : dt;
+  }
+
+  // Format Malaysia DD/MM/YYYY [HH:mm[:ss]]
+  const myMatch = str.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?$/);
+  if (myMatch) {
+    const [, d, m, y, hh = '0', mm = '0', ss = '0'] = myMatch;
+    const dt = new Date(Number(y), Number(m) - 1, Number(d), Number(hh), Number(mm), Number(ss));
+    return Number.isNaN(dt.getTime()) ? null : dt;
+  }
+
+  const fallback = new Date(str);
+  return Number.isNaN(fallback.getTime()) ? null : fallback;
+}
 
 /**
  * Catat satu event analitik untuk pengguna semasa.
@@ -48,27 +85,34 @@ var ACTION_LOW_VERIFICATION_RATIO = 0.6;
  * @param {string} eventType - Jenis event (contoh: 'rph_sv', 'ai_call')
  * @param {number} [count=1] - Bilangan untuk ditambah
  */
-function trackAnalyticsEvent(eventType, count) {
+function trackAnalyticsEvent(eventType, count = 1) {
   try {
-    count = typeof count === 'number' && count > 0 ? Math.min(count, 1000) : 1;
-    var today = formatDateYMD(new Date()).replace(/-/g, ''); // YYYYMMDD
-    var key = ANALYTICS_KEY_PREFIX + today;
+    if (!eventType || typeof eventType !== 'string') return;
+    const validCount = typeof count === 'number' && Number.isFinite(count) && count > 0
+      ? Math.min(count, 1000)
+      : 1;
+    const today = formatDateYMD(new Date()).replace(/-/g, ''); // YYYYMMDD
+    if (!today) return;
+    const key = `${ANALYTICS_KEY_PREFIX}${today}`;
 
-    var props = PropertiesService.getUserProperties();
-    var raw = props.getProperty(key);
-    var data = {};
+    const props = PropertiesService.getUserProperties();
+    const raw = props.getProperty(key);
+    let data = {};
     if (raw) {
       try {
-        data = JSON.parse(raw);
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+          data = parsed;
+        }
       } catch (e) {
         data = {};
       }
     }
-    data[eventType] = (data[eventType] || 0) + count;
+    data[eventType] = (Number(data[eventType]) || 0) + validCount;
     props.setProperty(key, JSON.stringify(data));
   } catch (e) {
     // Silent — telemetry MESTI tidak mengganggu aliran utama
-    Logger.log('Analytics track (silent): ' + e.message);
+    Logger.log(`Analytics track (silent): ${e.message}`);
   }
 }
 
@@ -82,26 +126,26 @@ function trackAnalyticsEvent(eventType, count) {
  */
 function apiGetPersonalAnalytics(sesi) {
   try {
-    var email = Session.getActiveUser().getEmail();
-    var targetSesi = getActiveSesiForUser_(sesi);
-    var userInfo = getUserInfoLightweight();
-    if (!userInfo || !userInfo.authorized) {
+    const email = Session.getActiveUser().getEmail();
+    const targetSesi = getActiveSesiForUser_(sesi);
+    const userInfo = getUserInfoLightweight();
+    if (!userInfo?.authorized) {
       return { success: false, error: 'Akses ditolak.' };
     }
 
-    var weeklyStats = computeWeeklyRPHStats_(email, targetSesi);
-    var usageStats = getUserUsageStats_(7);
-    var gameScore = computeGamificationScore_(weeklyStats, usageStats);
+    const weeklyStats = computeWeeklyRPHStats_(email, targetSesi);
+    const usageStats = getUserUsageStats_(7);
+    const score = computeGamificationScore_(weeklyStats, usageStats);
 
     return {
       success: true,
       sesi: targetSesi,
-      weeklyStats: weeklyStats,
-      usageStats: usageStats,
-      score: gameScore,
+      weeklyStats,
+      usageStats,
+      score,
     };
   } catch (e) {
-    Logger.log('apiGetPersonalAnalytics error: ' + e.message);
+    Logger.log(`apiGetPersonalAnalytics error: ${e.message}`);
     return { success: false, error: e.message };
   }
 }
@@ -112,19 +156,19 @@ function apiGetPersonalAnalytics(sesi) {
  */
 function apiGetDashboardStats(sesi) {
   try {
-    var email = Session.getActiveUser().getEmail();
-    var targetSesi = getActiveSesiForUser_(sesi);
-    var userInfo = getUserInfoLightweight();
-    if (!userInfo || !userInfo.authorized) {
+    const email = Session.getActiveUser().getEmail();
+    const targetSesi = getActiveSesiForUser_(sesi);
+    const userInfo = getUserInfoLightweight();
+    if (!userInfo?.authorized) {
       return { success: false, error: 'Akses ditolak.' };
     }
 
-    var weeklyStats = computeWeeklyRPHStats_(email, targetSesi);
-    var usageStats = getUserUsageStats_(7);
-    var gameScore = computeGamificationScore_(weeklyStats, usageStats);
-    var current = weeklyStats.currentWeek || {};
+    const weeklyStats = computeWeeklyRPHStats_(email, targetSesi);
+    const usageStats = getUserUsageStats_(7);
+    const gameScore = computeGamificationScore_(weeklyStats, usageStats);
+    const current = weeklyStats.currentWeek || {};
 
-    var result = {
+    const result = {
       success: true,
       sesi: targetSesi,
       personal: {
@@ -143,22 +187,28 @@ function apiGetDashboardStats(sesi) {
     result.achievementCard = buildAchievementCard_(gameScore, result.personal);
 
     // Data sekolah untuk pengesah/pentadbir/pengurus/pelawat
-    var canSeeSchool = !!(userInfo.ia_pengesah_rph || userInfo.ia_pentadbir_sekolah || userInfo.ia_pengurus_nizom || userInfo.ia_pelawat);
+    const canSeeSchool = !!(
+      userInfo.ia_pengesah_rph ||
+      userInfo.ia_pentadbir_sekolah ||
+      userInfo.ia_pengurus_nizom ||
+      userInfo.ia_pelawat
+    );
 
     if (canSeeSchool) {
-      var cacheKey = ANALYTICS_SCHOOL_PREFIX + targetSesi + '_' + getCurrentWeekKey_();
-      var cached = PropertiesService.getScriptProperties().getProperty(cacheKey);
+      const weekKey = getCurrentWeekKey_();
+      const cacheKey = `${ANALYTICS_SCHOOL_PREFIX}${targetSesi}_${weekKey}`;
+      const cached = PropertiesService.getScriptProperties().getProperty(cacheKey);
       if (cached) {
         try {
-          var schoolData = JSON.parse(cached);
-          result.school = schoolData.currentWeekStats || null;
-        } catch (e) { }
+          const schoolData = JSON.parse(cached);
+          result.school = schoolData?.currentWeekStats || null;
+        } catch (e) {}
       }
     }
 
     return result;
   } catch (e) {
-    Logger.log('apiGetDashboardStats error: ' + e.message);
+    Logger.log(`apiGetDashboardStats error: ${e.message}`);
     return { success: false, error: e.message };
   }
 }
@@ -173,12 +223,17 @@ function apiGetDashboardStats(sesi) {
  */
 function apiGetSchoolAnalytics(sesi) {
   try {
-    var userInfo = getUserInfoLightweight();
-    if (!userInfo || !userInfo.authorized) {
+    const userInfo = getUserInfoLightweight();
+    if (!userInfo?.authorized) {
       return { success: false, error: 'Akses ditolak.' };
     }
 
-    var canSeeSchool = !!(userInfo.ia_pengesah_rph || userInfo.ia_pentadbir_sekolah || userInfo.ia_pengurus_nizom || userInfo.ia_pelawat);
+    const canSeeSchool = !!(
+      userInfo.ia_pengesah_rph ||
+      userInfo.ia_pentadbir_sekolah ||
+      userInfo.ia_pengurus_nizom ||
+      userInfo.ia_pelawat
+    );
 
     if (!canSeeSchool) {
       return {
@@ -187,37 +242,32 @@ function apiGetSchoolAnalytics(sesi) {
       };
     }
 
-    var targetSesi = getActiveSesiForUser_(sesi);
-    var cacheKey = ANALYTICS_SCHOOL_PREFIX + targetSesi + '_' + getCurrentWeekKey_();
-    var cached = PropertiesService.getScriptProperties().getProperty(cacheKey);
+    const targetSesi = getActiveSesiForUser_(sesi);
+    const cacheKey = `${ANALYTICS_SCHOOL_PREFIX}${targetSesi}_${getCurrentWeekKey_()}`;
+    const cached = PropertiesService.getScriptProperties().getProperty(cacheKey);
     if (cached) {
       try {
         return { success: true, sesi: targetSesi, data: JSON.parse(cached), source: 'cache' };
-      } catch (e) { }
+      } catch (e) {}
     }
 
     if (typeof apiRelayOwnerOperation === 'function') {
-      var relayResponse = apiRelayOwnerOperation(
+      const relayResponse = apiRelayOwnerOperation(
         JSON.stringify({
           operation: 'GET_SCHOOL_ANALYTICS',
           payload: { sesi: targetSesi },
         }),
       );
-      if (relayResponse && relayResponse.success && relayResponse.data) {
+      if (relayResponse?.success && relayResponse.data) {
         return { success: true, sesi: targetSesi, data: relayResponse.data, source: 'relay' };
       }
     }
 
-    var summary = computeSchoolSummary_(targetSesi);
-    try {
-      PropertiesService.getScriptProperties().setProperty(cacheKey, JSON.stringify(summary));
-    } catch (e) {
-      Logger.log('apiGetSchoolAnalytics: gagal cache — ' + e.message);
-    }
-
+    // computeSchoolSummary_ hanya menulis cache jika data guru aktif berjaya dibaca
+    const summary = computeSchoolSummary_(targetSesi);
     return { success: true, sesi: targetSesi, data: summary, source: 'fresh' };
   } catch (e) {
-    Logger.log('apiGetSchoolAnalytics error: ' + e.message);
+    Logger.log(`apiGetSchoolAnalytics error: ${e.message}`);
     return { success: false, error: e.message };
   }
 }
@@ -230,8 +280,8 @@ function apiGetSchoolAnalytics(sesi) {
  * Kira statistik mingguan RPH guru dari sheet peribadi mengikut sesi.
  */
 function computeWeeklyRPHStats_(email, sesi) {
-  var targetSesi = getActiveSesiForUser_(sesi);
-  var stats = {
+  const targetSesi = getActiveSesiForUser_(sesi);
+  const stats = {
     sesi: targetSesi,
     currentWeek: {
       weekValue: '',
@@ -248,23 +298,32 @@ function computeWeeklyRPHStats_(email, sesi) {
     streak: 0,
   };
 
+  const emailLower = String(email || '').trim().toLowerCase();
+  if (!emailLower) return stats;
+
   try {
-    var weeks = processCalendarWeeks(false, true, targetSesi);
+    const weeks = processCalendarWeeks(false, true, targetSesi);
     if (!weeks || weeks.length === 0) return stats;
 
-    var sessionMeta = typeof getSessionWeekTimingMeta_ === 'function' ? getSessionWeekTimingMeta_(targetSesi, weeks) : { isCurrent: true };
-    var defaultWeekObj = typeof resolveDefaultWeekForSession_ === 'function' ? resolveDefaultWeekForSession_(weeks, sessionMeta) : null;
-    var currentIdx = -1;
+    const sessionMeta = typeof getSessionWeekTimingMeta_ === 'function'
+      ? getSessionWeekTimingMeta_(targetSesi, weeks)
+      : { isCurrent: true };
+    const defaultWeekObj = typeof resolveDefaultWeekForSession_ === 'function'
+      ? resolveDefaultWeekForSession_(weeks, sessionMeta)
+      : null;
+
+    let currentIdx = -1;
     if (defaultWeekObj) {
-      currentIdx = weeks.findIndex(function (w) { return w.value === defaultWeekObj.value; });
+      currentIdx = weeks.findIndex((w) => w.value === defaultWeekObj.value);
     }
     if (currentIdx === -1) {
-      var today = new Date();
+      const today = new Date();
       today.setHours(12, 0, 0, 0);
-      for (var i = 0; i < weeks.length; i++) {
-        var ws = new Date(weeks[i].startDate || weeks[i].weekStart);
+      for (let i = 0; i < weeks.length; i++) {
+        const ws = parseAnalyticsDate_(weeks[i].startDate || weeks[i].weekStart);
+        const we = parseAnalyticsDate_(weeks[i].endDate || weeks[i].weekEnd);
+        if (!ws || !we) continue;
         ws.setHours(0, 0, 0, 0);
-        var we = new Date(weeks[i].endDate || weeks[i].weekEnd);
         we.setHours(23, 59, 59, 999);
         if (today >= ws && today <= we) {
           currentIdx = i;
@@ -276,77 +335,65 @@ function computeWeeklyRPHStats_(email, sesi) {
     if (currentIdx === -1) return stats;
 
     // Load private sheets bagi sesi
-    var sheetRPH;
+    let sheetRPH = null;
     try {
       sheetRPH = getTeacherSheetRPH(email, targetSesi);
     } catch (e) {
       sheetRPH = null;
     }
     if (!sheetRPH) return stats;
-    var rawRPH = sheetRPH.getDataRange().getValues().slice(1);
+    const rawRPH = sheetRPH.getDataRange().getValues().slice(1);
 
-    var sheetJadual;
+    let sheetJadual = null;
     try {
       sheetJadual = getTeacherSheetJadual(email, targetSesi);
     } catch (e) {
       sheetJadual = null;
     }
-    var rawJadual = sheetJadual ? sheetJadual.getDataRange().getValues().slice(1) : [];
+    const rawJadual = sheetJadual ? sheetJadual.getDataRange().getValues().slice(1) : [];
+
+    // Definisi siap: ada kandungan (r[8]) ATAU penangguhan (r[9]) ATAU catatan (r[10]) + tarikh_hantar (r[11])
+    const hasRphOrNote = (r) => !!(
+      (r[8] && String(r[8]).trim()) ||
+      (r[9] && String(r[9]).trim()) ||
+      (r[10] && String(r[10]).trim())
+    );
 
     // Process 4 minggu (current + 3 sebelumnya)
-    var startWeek = Math.max(0, currentIdx - 3);
-    for (var w = startWeek; w <= currentIdx; w++) {
-      var week = weeks[w];
-      var wStart = new Date(week.startDate || week.weekStart);
+    const startWeek = Math.max(0, currentIdx - 3);
+    for (let w = startWeek; w <= currentIdx; w++) {
+      const week = weeks[w];
+      const wStart = parseAnalyticsDate_(week.startDate || week.weekStart);
+      const wEnd = parseAnalyticsDate_(week.endDate || week.weekEnd);
+      if (!wStart || !wEnd) continue;
       wStart.setHours(0, 0, 0, 0);
-      var wEnd = new Date(week.endDate || week.weekEnd);
       wEnd.setHours(23, 59, 59, 999);
 
-      var expectedSlots = countExpectedSlotsForWeek_(rawJadual, wStart, wEnd, email);
+      const expectedSlots = countExpectedSlotsForWeek_(rawJadual, wStart, wEnd, emailLower);
 
-      var weekRPH = rawRPH.filter(function (r) {
-        if (
-          String(r[2] || '')
-            .trim()
-            .toLowerCase() !== email.toLowerCase()
-        )
-          return false;
-        var d = r[3] instanceof Date ? r[3] : new Date(r[3]);
-        return !isNaN(d.getTime()) && d >= wStart && d <= wEnd && !!r[0];
+      const weekRPH = rawRPH.filter((r) => {
+        if (String(r[2] || '').trim().toLowerCase() !== emailLower) return false;
+        const d = parseAnalyticsDate_(r[3]);
+        return !!(d && d >= wStart && d <= wEnd && r[0]);
       });
 
-      // Definisi siap: ada kandungan (r[8]) ATAU penangguhan (r[9]) ATAU catatan (r[10]) + tarikh_hantar (r[11])
-      var hasRphOrNote = function (r) {
-        return !!(
-          (r[8] && String(r[8]).trim()) ||
-          (r[9] && String(r[9]).trim()) ||
-          (r[10] && String(r[10]).trim())
-        );
-      };
-      var completed = weekRPH.filter(function (r) {
-        return hasRphOrNote(r);
-      }).length;
-      var submitted = weekRPH.filter(function (r) {
-        return hasRphOrNote(r) && r[11] && String(r[11]).trim();
-      }).length;
-      var verified = weekRPH.filter(function (r) {
-        return r[12] && String(r[12]).trim();
-      }).length;
+      const completed = weekRPH.filter(hasRphOrNote).length;
+      const submitted = weekRPH.filter((r) => hasRphOrNote(r) && r[11] && String(r[11]).trim()).length;
+      const verified = weekRPH.filter((r) => !!(r[12] && String(r[12]).trim())).length;
 
       // On-time: tarikh_hantar dalam lingkungan minggu yang sama
-      var onTime = weekRPH.filter(function (r) {
-        if (!r[11]) return false;
-        var sentDate = r[11] instanceof Date ? r[11] : new Date(r[11]);
-        return !isNaN(sentDate.getTime()) && sentDate >= wStart && sentDate <= wEnd;
+      const onTime = weekRPH.filter((r) => {
+        const sentDate = parseAnalyticsDate_(r[11]);
+        return !!(sentDate && sentDate >= wStart && sentDate <= wEnd);
       }).length;
 
-      var weekStats = {
+      const weekStats = {
         weekValue: week.value,
         weekLabel: week.label || week.value,
         expected: expectedSlots,
-        completed: completed,
-        submitted: submitted,
-        verified: verified,
+        completed,
+        submitted,
+        verified,
         completionRate: expectedSlots > 0 ? Math.round((submitted / expectedSlots) * 100) / 100 : 0,
         onTimeRate: submitted > 0 ? Math.round((onTime / submitted) * 100) / 100 : 0,
         isCurrentWeek: w === currentIdx,
@@ -360,7 +407,7 @@ function computeWeeklyRPHStats_(email, sesi) {
 
     stats.streak = computeStreak_(stats.last4Weeks);
   } catch (e) {
-    Logger.log('computeWeeklyRPHStats_ error: ' + e.message);
+    Logger.log(`computeWeeklyRPHStats_ error: ${e.message}`);
   }
 
   return stats;
@@ -371,31 +418,31 @@ function computeWeeklyRPHStats_(email, sesi) {
  * berdasarkan jadual guru (satu slot = satu hari pengajaran bagi satu jadual row).
  */
 function countExpectedSlotsForWeek_(rawJadual, wStart, wEnd, email) {
-  var count = 0;
-  var dayNames = ['AHAD', 'ISNIN', 'SELASA', 'RABU', 'KHAMIS', 'JUMAAT', 'SABTU'];
+  const emailLower = String(email || '').trim().toLowerCase();
+  if (!emailLower || !Array.isArray(rawJadual) || !(wStart instanceof Date) || !(wEnd instanceof Date)) {
+    return 0;
+  }
 
-  rawJadual.forEach(function (r) {
-    if (
-      String(r[1] || '')
-        .trim()
-        .toLowerCase() !== email.toLowerCase()
-    )
-      return;
+  let count = 0;
+  const dayNames = ['AHAD', 'ISNIN', 'SELASA', 'RABU', 'KHAMIS', 'JUMAAT', 'SABTU'];
 
-    var schedStart = r[3] instanceof Date ? new Date(r[3]) : new Date(r[3]);
-    var schedEnd = r[4] instanceof Date ? new Date(r[4]) : new Date(r[4]);
+  rawJadual.forEach((r) => {
+    if (String(r[1] || '').trim().toLowerCase() !== emailLower) return;
+
+    const schedStart = parseAnalyticsDate_(r[3]);
+    const schedEnd = parseAnalyticsDate_(r[4]);
+    if (!schedStart || !schedEnd) return;
     schedStart.setHours(0, 0, 0, 0);
     schedEnd.setHours(23, 59, 59, 999);
 
     // Jadual perlu bertindih dengan minggu ini
     if (schedStart > wEnd || schedEnd < wStart) return;
 
-    var schedDay = String(r[5] || '')
-      .trim()
-      .toUpperCase();
+    const schedDay = String(r[5] || '').trim().toUpperCase();
+    if (!schedDay) return;
 
     // Semak hari dalam minggu yang sepadan
-    for (var d = new Date(wStart); d <= wEnd; d.setDate(d.getDate() + 1)) {
+    for (let d = new Date(wStart); d <= wEnd; d.setDate(d.getDate() + 1)) {
       if (dayNames[d.getDay()] === schedDay) {
         count++;
         break; // satu jadual row = satu slot per minggu
@@ -410,12 +457,10 @@ function countExpectedSlotsForWeek_(rawJadual, wStart, wEnd, email) {
  * Kira streak minggu berturut-turut dengan kadar pematuhan >= 80%
  */
 function computeStreak_(weeklyData) {
-  var streak = 0;
-  var sorted = weeklyData.slice().sort(function (a, b) {
-    return b.weekValue.localeCompare(a.weekValue);
-  });
-  for (var i = 0; i < sorted.length; i++) {
-    if (sorted[i].completionRate >= 0.8) {
+  let streak = 0;
+  const sorted = [...weeklyData].sort((a, b) => String(b.weekValue || '').localeCompare(String(a.weekValue || '')));
+  for (const item of sorted) {
+    if (item.completionRate >= 0.8) {
       streak++;
     } else {
       break;
@@ -434,7 +479,7 @@ function computeStreak_(weeklyData) {
  * @returns {object}
  */
 function getUserUsageStats_(days) {
-  var stats = {
+  const stats = {
     entri_s: 0,
     rph_sv: 0,
     ai_call: 0,
@@ -445,25 +490,27 @@ function getUserUsageStats_(days) {
   };
 
   try {
-    var props = PropertiesService.getUserProperties();
-    var allProps = props.getProperties();
-    var today = new Date();
+    const props = PropertiesService.getUserProperties();
+    const allProps = props.getProperties();
+    const today = new Date();
+    const statKeys = Object.keys(stats);
 
-    for (var i = 0; i < days; i++) {
-      var d = new Date(today);
+    for (let i = 0; i < days; i++) {
+      const d = new Date(today);
       d.setDate(d.getDate() - i);
-      var key = ANALYTICS_KEY_PREFIX + formatDateYMD(d).replace(/-/g, '');
-      var raw = allProps[key];
+      const key = `${ANALYTICS_KEY_PREFIX}${formatDateYMD(d).replace(/-/g, '')}`;
+      const raw = allProps[key];
       if (!raw) continue;
       try {
-        var dayData = JSON.parse(raw);
-        Object.keys(stats).forEach(function (k) {
-          if (dayData[k]) stats[k] += parseInt(dayData[k]) || 0;
+        const dayData = JSON.parse(raw);
+        if (!dayData || typeof dayData !== 'object') continue;
+        statKeys.forEach((k) => {
+          if (dayData[k]) stats[k] += parseInt(dayData[k], 10) || 0;
         });
-      } catch (e) { }
+      } catch (e) {}
     }
   } catch (e) {
-    Logger.log('getUserUsageStats_ warning: ' + e.message);
+    Logger.log(`getUserUsageStats_ warning: ${e.message}`);
   }
 
   return stats;
@@ -488,33 +535,31 @@ function getUserUsageStats_(days) {
  */
 function computeGamificationScore_(weeklyStats, usageStats) {
   try {
-    var current = weeklyStats.currentWeek || {};
-    var streak = weeklyStats.streak || 0;
+    const current = weeklyStats?.currentWeek || {};
+    const streak = weeklyStats?.streak || 0;
 
     // 1. Komponen pematuhan (40 mata)
-    var completionScore = Math.round((current.completionRate || 0) * 40);
+    const completionScore = Math.round((current.completionRate || 0) * 40);
 
     // 2. Komponen ketepatan masa (25 mata)
-    var onTimeScore = Math.round((current.onTimeRate || 0) * 25);
+    const onTimeScore = Math.round((current.onTimeRate || 0) * 25);
 
     // 3. Komponen konsistensi/streak (20 mata, max 4 minggu berturut)
-    var streakScore = Math.min(streak * 5, 20);
+    const streakScore = Math.min(streak * 5, 20);
 
     // 4. Komponen kualiti (15 mata)
     //    Anti-gaming: cap 5 mata sahaja per elemen (bukan unlimited)
-    var aiBonus = Math.min(usageStats.ai_call || 0, 5); // max 5 mata
-    var syncBonus = Math.min(usageStats.sync || 0, 5); // max 5 mata
-    var deliveryBonus = Math.min(
-      (usageStats.doc || 0) + (usageStats.email || 0),
-      5, // max 5 mata
-    );
-    var qualityScore = aiBonus + syncBonus + deliveryBonus;
+    const aiBonus = Math.min(usageStats?.ai_call || 0, 5); // max 5 mata
+    const syncBonus = Math.min(usageStats?.sync || 0, 5); // max 5 mata
+    const deliveryBonus = Math.min((usageStats?.doc || 0) + (usageStats?.email || 0), 5); // max 5 mata
+    const qualityScore = aiBonus + syncBonus + deliveryBonus;
 
-    var totalScore = completionScore + onTimeScore + streakScore + qualityScore;
-    var nextBadgeTarget = getNextBadgeTarget_(totalScore);
+    const totalScore = completionScore + onTimeScore + streakScore + qualityScore;
+    const nextBadgeTarget = getNextBadgeTarget_(totalScore);
 
     // Lencana berdasarkan skor
-    var badge, badgeColor;
+    let badge = 'Pemula';
+    let badgeColor = 'gray';
     if (totalScore >= 90) {
       badge = 'Cemerlang';
       badgeColor = 'yellow';
@@ -527,9 +572,6 @@ function computeGamificationScore_(weeklyStats, usageStats) {
     } else if (totalScore >= 25) {
       badge = 'Pembangun';
       badgeColor = 'purple';
-    } else {
-      badge = 'Pemula';
-      badgeColor = 'gray';
     }
 
     return {
@@ -541,14 +583,14 @@ function computeGamificationScore_(weeklyStats, usageStats) {
         streak: streakScore,
         quality: qualityScore,
       },
-      badge: badge,
-      badgeColor: badgeColor,
-      nextBadgeTarget: nextBadgeTarget,
-      streak: streak,
+      badge,
+      badgeColor,
+      nextBadgeTarget,
+      streak,
       version: GAMIFICATION_VERSION,
     };
   } catch (e) {
-    Logger.log('computeGamificationScore_ error: ' + e.message);
+    Logger.log(`computeGamificationScore_ error: ${e.message}`);
     return {
       total: 0,
       maxPossible: 100,
@@ -567,8 +609,8 @@ function computeGamificationScore_(weeklyStats, usageStats) {
  */
 function buildTrendSummary_(weeklyStats) {
   try {
-    var rows = (weeklyStats && weeklyStats.last4Weeks) || [];
-    var current = weeklyStats && weeklyStats.currentWeek ? weeklyStats.currentWeek : null;
+    const rows = weeklyStats?.last4Weeks || [];
+    const current = weeklyStats?.currentWeek ?? null;
     if (!current) {
       return {
         direction: 'stable',
@@ -580,9 +622,7 @@ function buildTrendSummary_(weeklyStats) {
       };
     }
 
-    var previousRows = rows.filter(function (w) {
-      return !w.isCurrentWeek && (w.expected || 0) > 0;
-    });
+    const previousRows = rows.filter((w) => !w.isCurrentWeek && (w.expected || 0) > 0);
 
     if (previousRows.length < 2) {
       return {
@@ -595,31 +635,30 @@ function buildTrendSummary_(weeklyStats) {
       };
     }
 
-    var previousRate = 0;
-    var sumPrev = previousRows.reduce(function (acc, w) {
-      return acc + (w.completionRate || 0);
-    }, 0);
-    previousRate = (sumPrev / previousRows.length) * 100;
+    const sumPrev = previousRows.reduce((acc, w) => acc + (w.completionRate || 0), 0);
+    const previousRate = (sumPrev / previousRows.length) * 100;
 
-    var currentRate = (current.completionRate || 0) * 100;
-    var delta = Math.round(currentRate - previousRate);
-    var direction = 'stable';
+    const currentRate = (current.completionRate || 0) * 100;
+    const delta = Math.round(currentRate - previousRate);
+    let direction = 'stable';
     if (delta >= TREND_DELTA_UP_PCT) direction = 'up';
     if (delta <= TREND_DELTA_DOWN_PCT) direction = 'down';
 
     return {
-      direction: direction,
+      direction,
       deltaPct: delta,
       currentRate: Math.round(currentRate),
       previousRate: Math.round(previousRate),
       title:
-        direction === 'up' ? 'Momentum meningkat'
-          : direction === 'down' ? 'Momentum menurun'
+        direction === 'up'
+          ? 'Momentum meningkat'
+          : direction === 'down'
+            ? 'Momentum menurun'
             : 'Momentum stabil',
-      subtext: 'Semasa ' + Math.round(currentRate) + '% vs purata lalu ' + Math.round(previousRate) + '%.',
+      subtext: `Semasa ${Math.round(currentRate)}% vs purata lalu ${Math.round(previousRate)}%.`,
     };
   } catch (e) {
-    Logger.log('buildTrendSummary_ warning: ' + e.message);
+    Logger.log(`buildTrendSummary_ warning: ${e.message}`);
     return {
       direction: 'stable',
       deltaPct: 0,
@@ -635,14 +674,14 @@ function buildTrendSummary_(weeklyStats) {
  * Bina cadangan tindakan mingguan berdasarkan jurang prestasi semasa.
  */
 function buildWeeklyActionHint_(personal, usageStats) {
-  var expected = (personal && personal.rphExpected) || 0;
-  var completed = (personal && personal.rphCompleted) || 0;
-  var verified = (personal && personal.verified) || 0;
-  var completionRate = (personal && personal.completionRate) || 0;
-  var onTimeRate = (personal && personal.onTimeRate) || 0;
-  var remaining = Math.max(expected - completed, 0);
-  var syncCount = (usageStats && usageStats.sync) || 0;
-  var aiCalls = (usageStats && usageStats.ai_call) || 0;
+  const expected = personal?.rphExpected || 0;
+  const completed = personal?.rphCompleted || 0;
+  const verified = personal?.verified || 0;
+  const completionRate = personal?.completionRate || 0;
+  const onTimeRate = personal?.onTimeRate || 0;
+  const remaining = Math.max(expected - completed, 0);
+  const syncCount = usageStats?.sync || 0;
+  const aiCalls = usageStats?.ai_call || 0;
 
   if (expected === 0) {
     return {
@@ -657,10 +696,10 @@ function buildWeeklyActionHint_(personal, usageStats) {
     return {
       severity: 'high',
       title: 'Fokus utama minggu ini',
-      primaryAction: 'Lengkapkan ' + remaining + ' RPH lagi',
+      primaryAction: `Lengkapkan ${remaining} RPH lagi`,
       secondaryAction:
-        aiCalls === 0 ?
-          'Guna bantuan AI untuk percepatkan draf kandungan.'
+        aiCalls === 0
+          ? 'Guna bantuan AI untuk percepatkan draf kandungan.'
           : 'Keutamaan: capai sekurang-kurangnya 80% pematuhan.',
     };
   }
@@ -669,7 +708,7 @@ function buildWeeklyActionHint_(personal, usageStats) {
     return {
       severity: 'medium',
       title: 'Lengkapkan baki mingguan',
-      primaryAction: 'Lengkapkan ' + remaining + ' RPH lagi',
+      primaryAction: `Lengkapkan ${remaining} RPH lagi`,
       secondaryAction: 'Sasaran semasa: capai minimum 80% pematuhan.',
     };
   }
@@ -683,15 +722,15 @@ function buildWeeklyActionHint_(personal, usageStats) {
     };
   }
 
-  var verificationRatio = completed > 0 ? verified / completed : 1;
+  const verificationRatio = completed > 0 ? verified / completed : 1;
   if (completed > 0 && verificationRatio < ACTION_LOW_VERIFICATION_RATIO) {
     return {
       severity: 'medium',
       title: 'Status pengesahan',
       primaryAction: 'Semak kemaskini pengesahan RPH',
       secondaryAction:
-        onTimeRate < 80 ?
-          'Tingkatkan penghantaran dalam minggu semasa untuk mudahkan semakan.'
+        onTimeRate < 80
+          ? 'Tingkatkan penghantaran dalam minggu semasa untuk mudahkan semakan.'
           : 'Pantau rekod dan pastikan penghantaran lengkap.',
     };
   }
@@ -708,19 +747,19 @@ function buildWeeklyActionHint_(personal, usageStats) {
  * Bina kad pencapaian untuk widget lencana.
  */
 function buildAchievementCard_(score, personal) {
-  var total = (score && score.total) || 0;
-  var nextTarget = (score && score.nextBadgeTarget) || getNextBadgeTarget_(total);
-  var floorTarget = getCurrentBadgeFloor_(total);
-  var progress = 100;
+  const total = score?.total || 0;
+  const nextTarget = score?.nextBadgeTarget || getNextBadgeTarget_(total);
+  const floorTarget = getCurrentBadgeFloor_(total);
+  let progress = 100;
   if (nextTarget) {
-    var denominator = Math.max(nextTarget.targetScore - floorTarget, 1);
+    const denominator = Math.max(nextTarget.targetScore - floorTarget, 1);
     progress = Math.min(Math.round(((total - floorTarget) / denominator) * 100), 100);
     progress = Math.max(progress, 0);
   }
   return {
-    badge: (score && score.badge) || 'Pemula',
-    total: total,
-    streak: (personal && personal.streak) || 0,
+    badge: score?.badge || 'Pemula',
+    total,
+    streak: personal?.streak || 0,
     nextBadge: nextTarget ? nextTarget.label : 'Maksimum dicapai',
     nextTargetScore: nextTarget ? nextTarget.targetScore : 100,
     progressPct: progress,
@@ -731,17 +770,14 @@ function buildAchievementCard_(score, personal) {
  * Tentukan target lencana seterusnya berdasarkan skor semasa.
  */
 function getNextBadgeTarget_(score) {
-  var levels = [
+  const levels = [
     { label: 'Pembangun', targetScore: 25 },
     { label: 'Sederhana', targetScore: 50 },
     { label: 'Baik', targetScore: 75 },
     { label: 'Cemerlang', targetScore: 90 },
   ];
 
-  for (var i = 0; i < levels.length; i++) {
-    if (score < levels[i].targetScore) return levels[i];
-  }
-  return null;
+  return levels.find((lvl) => score < lvl.targetScore) ?? null;
 }
 
 /**
@@ -765,8 +801,8 @@ function getCurrentBadgeFloor_(score) {
  * @returns {object}
  */
 function computeSchoolSummary_(sesi) {
-  var targetSesi = resolveValidSesi_(sesi || getDefaultSesi_());
-  var summary = {
+  const targetSesi = resolveValidSesi_(sesi || getDefaultSesi_());
+  const summary = {
     sesi: targetSesi,
     computedAt: new Date().toISOString(),
     weekKey: getCurrentWeekKey_(),
@@ -781,46 +817,51 @@ function computeSchoolSummary_(sesi) {
   };
 
   try {
-    var ssSystem = getSystemSpreadsheet_();
-    var sheetGuru = ssSystem ? ssSystem.getSheetByName('SenaraiGuru') : null;
-    var ssSession = getSessionSpreadsheet_(targetSesi);
-    var sheetRPH = ssSession ? ssSession.getSheetByName('RPH') : null;
+    const ssSystem = getSystemSpreadsheet_();
+    const sheetGuru = ssSystem?.getSheetByName('SenaraiGuru') ?? null;
+    const ssSession = getSessionSpreadsheet_(targetSesi);
+    const sheetRPH = ssSession?.getSheetByName('RPH') ?? null;
 
     if (!sheetRPH || !sheetGuru) {
       if (DEBUG_LOGS_ENABLED) {
-        Logger.log('computeSchoolSummary_: Sheet RPH (' + targetSesi + ') atau SenaraiGuru tidak dijumpai');
+        Logger.log(`computeSchoolSummary_: Sheet RPH (${targetSesi}) atau SenaraiGuru tidak dijumpai`);
       }
       return summary;
     }
 
-    var guruData = sheetGuru.getDataRange().getValues().slice(1);
-    var rphData = sheetRPH.getDataRange().getValues().slice(1);
+    const guruData = sheetGuru.getDataRange().getValues().slice(1);
+    const rphData = sheetRPH.getDataRange().getValues().slice(1);
 
     // Sempadan minggu lalai sesi
-    var weeks = processCalendarWeeks(false, true, targetSesi);
+    const weeks = processCalendarWeeks(false, true, targetSesi);
     if (!weeks || weeks.length === 0) return summary;
-    var sessionMeta = typeof getSessionWeekTimingMeta_ === 'function' ? getSessionWeekTimingMeta_(targetSesi, weeks) : null;
-    var currentWeek = typeof resolveDefaultWeekForSession_ === 'function' ? resolveDefaultWeekForSession_(weeks, sessionMeta) : null;
+    const sessionMeta = typeof getSessionWeekTimingMeta_ === 'function'
+      ? getSessionWeekTimingMeta_(targetSesi, weeks)
+      : null;
+    const currentWeek = typeof resolveDefaultWeekForSession_ === 'function'
+      ? resolveDefaultWeekForSession_(weeks, sessionMeta)
+      : null;
     if (!currentWeek) return summary;
 
-    var wStart = new Date(currentWeek.startDate || currentWeek.weekStart);
+    const wStart = parseAnalyticsDate_(currentWeek.startDate || currentWeek.weekStart);
+    const wEnd = parseAnalyticsDate_(currentWeek.endDate || currentWeek.weekEnd);
+    if (!wStart || !wEnd) return summary;
     wStart.setHours(0, 0, 0, 0);
-    var wEnd = new Date(currentWeek.endDate || currentWeek.weekEnd);
     wEnd.setHours(23, 59, 59, 999);
 
     // Guru aktif sesi pada minggu sasaran (berasaskan SenaraiGSGuru jika tersedia + tarikh tamat)
-    var weekStartYmd = formatDateYMD(wStart);
-    var gsMap = typeof getSessionGsGuruMap_ === 'function' ? (getSessionGsGuruMap_(targetSesi, false) || {}) : {};
-    var hasGsMap = Object.keys(gsMap).length > 0;
-    var activeTeachers = guruData.filter(function (r) {
-      var emailLower = String(r[0] || '').trim().toLowerCase();
+    const weekStartYmd = formatDateYMD(wStart);
+    const gsMap = typeof getSessionGsGuruMap_ === 'function' ? (getSessionGsGuruMap_(targetSesi, false) || {}) : {};
+    const hasGsMap = Object.keys(gsMap).length > 0;
+    const activeTeachers = guruData.filter((r) => {
+      const emailLower = String(r[0] || '').trim().toLowerCase();
       if (!emailLower) return false;
-      var isAktifGlobal = String(r[11] || '').trim().toLowerCase() === 'ya';
-      var tarikhAkhirGlobal = typeof normalizeYmdValue_ === 'function' ? normalizeYmdValue_(r[12]) : '';
+      const isAktifGlobal = String(r[11] || '').trim().toLowerCase() === 'ya';
+      const tarikhAkhirGlobal = typeof normalizeYmdValue_ === 'function' ? normalizeYmdValue_(r[12]) : '';
       if (hasGsMap) {
-        var gsEntry = gsMap[emailLower];
+        const gsEntry = gsMap[emailLower];
         if (!gsEntry || (!gsEntry.s && !gsEntry.f)) return false;
-        var tTamat = String(gsEntry.t || (!isAktifGlobal ? tarikhAkhirGlobal : '')).trim();
+        const tTamat = String(gsEntry.t || (!isAktifGlobal ? tarikhAkhirGlobal : '')).trim();
         return !tTamat || tTamat >= weekStartYmd;
       }
       return isAktifGlobal && (!tarikhAkhirGlobal || tarikhAkhirGlobal >= weekStartYmd);
@@ -828,71 +869,72 @@ function computeSchoolSummary_(sesi) {
     summary.currentWeekStats.totalTeachers = activeTeachers.length;
 
     // RPH yang dikira: ada kandungan / penangguhan / catatan + ada tarikh_hantar
-    var weekRPH = rphData.filter(function (r) {
-      var d = r[3] instanceof Date ? r[3] : new Date(r[3]);
-      var hasContentOrNote = !!(
+    const weekRPH = rphData.filter((r) => {
+      const d = parseAnalyticsDate_(r[3]);
+      const hasContentOrNote = !!(
         (r[8] && String(r[8]).trim()) ||
         (r[9] && String(r[9]).trim()) ||
         (r[10] && String(r[10]).trim())
       );
-      return (
-        !isNaN(d.getTime()) && d >= wStart && d <= wEnd && hasContentOrNote && r[11] && String(r[11]).trim()
-      );
+      return !!(d && d >= wStart && d <= wEnd && hasContentOrNote && r[11] && String(r[11]).trim());
     });
 
     // Guru unik yang menghantar
-    var submittedEmails = {};
-    var verifiedEmails = {};
-    var teacherRPHCount = {};
+    const submittedEmails = new Set();
+    const verifiedEmails = new Set();
+    const teacherRPHCount = {};
 
-    weekRPH.forEach(function (r) {
-      var emailLower = String(r[2] || '')
-        .trim()
-        .toLowerCase();
+    weekRPH.forEach((r) => {
+      const emailLower = String(r[2] || '').trim().toLowerCase();
       if (!emailLower) return;
-      submittedEmails[emailLower] = true;
-      if (r[12] && String(r[12]).trim()) verifiedEmails[emailLower] = true;
+      submittedEmails.add(emailLower);
+      if (r[12] && String(r[12]).trim()) verifiedEmails.add(emailLower);
       teacherRPHCount[emailLower] = (teacherRPHCount[emailLower] || 0) + 1;
     });
 
-    summary.currentWeekStats.submittedCount = Object.keys(submittedEmails).length;
-    summary.currentWeekStats.verifiedCount = Object.keys(verifiedEmails).length;
+    summary.currentWeekStats.submittedCount = submittedEmails.size;
+    summary.currentWeekStats.verifiedCount = verifiedEmails.size;
     summary.currentWeekStats.submissionRate =
-      activeTeachers.length > 0 ?
-        Math.round((summary.currentWeekStats.submittedCount / activeTeachers.length) * 100) / 100
+      activeTeachers.length > 0
+        ? Math.round((summary.currentWeekStats.submittedCount / activeTeachers.length) * 100) / 100
         : 0;
     summary.currentWeekStats.verificationRate =
-      summary.currentWeekStats.submittedCount > 0 ?
-        Math.round((summary.currentWeekStats.verifiedCount / summary.currentWeekStats.submittedCount) * 100) / 100
+      summary.currentWeekStats.submittedCount > 0
+        ? Math.round((summary.currentWeekStats.verifiedCount / summary.currentWeekStats.submittedCount) * 100) / 100
         : 0;
 
     // Leaderboard: nama panggilan sahaja, tanpa emel penuh
-    var topList = [];
-    activeTeachers.forEach(function (g) {
-      var emailLower = String(g[0] || '')
-        .trim()
-        .toLowerCase();
-      var count = teacherRPHCount[emailLower] || 0;
+    const topList = [];
+    activeTeachers.forEach((g) => {
+      const emailLower = String(g[0] || '').trim().toLowerCase();
+      const count = teacherRPHCount[emailLower] || 0;
       if (count > 0) {
         topList.push({
           panggilan: String(g[2] || g[1] || 'Guru').trim(),
           rphCount: count,
-          isVerified: !!verifiedEmails[emailLower],
+          isVerified: verifiedEmails.has(emailLower),
         });
       }
     });
 
-    topList.sort(function (a, b) {
-      return b.rphCount - a.rphCount;
-    });
+    topList.sort((a, b) => b.rphCount - a.rphCount);
     summary.topTeachers = topList.slice(0, 10); // cap 10 untuk paparan
 
-    try {
-      var cacheKey = ANALYTICS_SCHOOL_PREFIX + targetSesi + '_' + getCurrentWeekKey_();
-      PropertiesService.getScriptProperties().setProperty(cacheKey, JSON.stringify(summary));
-    } catch (cacheErr) { }
+    if (summary.currentWeekStats.totalTeachers > 0) {
+      try {
+        const serialized = JSON.stringify(summary);
+        if (serialized.length <= 8500) {
+          const cacheKey = `${ANALYTICS_SCHOOL_PREFIX}${targetSesi}_${getCurrentWeekKey_()}`;
+          PropertiesService.getScriptProperties().setProperty(cacheKey, serialized);
+        }
+      } catch (cacheErr) {
+        if (DEBUG_LOGS_ENABLED) {
+          Logger.log(`computeSchoolSummary_ cache warning: ${cacheErr.message}`);
+        }
+      }
+    }
   } catch (e) {
-    Logger.log('computeSchoolSummary_ error: ' + e.message);
+    Logger.log(`computeSchoolSummary_ error: ${e.message}`);
   }
 
   return summary;
@@ -908,13 +950,13 @@ function computeSchoolSummary_(sesi) {
  */
 function processAnalyticsRollup() {
   try {
-    var targetSesi = getDefaultSesi_();
-    var summary = computeSchoolSummary_(targetSesi);
+    const targetSesi = getDefaultSesi_();
+    const summary = computeSchoolSummary_(targetSesi);
     if (DEBUG_LOGS_ENABLED) {
-      Logger.log('Analytics rollup (' + targetSesi + '): ' + JSON.stringify(summary.currentWeekStats));
+      Logger.log(`Analytics rollup (${targetSesi}): ${JSON.stringify(summary.currentWeekStats)}`);
     }
   } catch (e) {
-    Logger.log('processAnalyticsRollup error: ' + e.message);
+    Logger.log(`processAnalyticsRollup error: ${e.message}`);
   }
 }
 
@@ -928,54 +970,55 @@ function processAnalyticsRollup() {
  */
 function purgeOldAnalytics() {
   try {
-    var cutoff = new Date();
+    const cutoff = new Date();
     cutoff.setDate(cutoff.getDate() - ANALYTICS_RETENTION_DAYS);
-    var cutoffStr = formatDateYMD(cutoff).replace(/-/g, ''); // YYYYMMDD
+    const cutoffStr = formatDateYMD(cutoff).replace(/-/g, ''); // YYYYMMDD
 
     // Purge UserProperties (agregat per-hari)
-    var userProps = PropertiesService.getUserProperties();
-    var allUserProps = userProps.getProperties();
-    var toDelete = [];
+    const userProps = PropertiesService.getUserProperties();
+    const allUserProps = userProps.getProperties();
+    const toDelete = [];
 
-    Object.keys(allUserProps).forEach(function (key) {
-      if (key.indexOf(ANALYTICS_KEY_PREFIX) === 0) {
-        var datePart = key.slice(ANALYTICS_KEY_PREFIX.length); // YYYYMMDD
-        if (datePart < cutoffStr) toDelete.push(key);
+    Object.keys(allUserProps).forEach((key) => {
+      if (key.startsWith(ANALYTICS_KEY_PREFIX)) {
+        const datePart = key.slice(ANALYTICS_KEY_PREFIX.length); // YYYYMMDD
+        if (/^\d{8}$/.test(datePart) && datePart < cutoffStr) toDelete.push(key);
       }
     });
 
     if (toDelete.length > 0) {
-      toDelete.forEach(function (k) {
-        userProps.deleteProperty(k);
-      });
+      toDelete.forEach((k) => userProps.deleteProperty(k));
       if (DEBUG_LOGS_ENABLED) {
-        Logger.log('purgeOldAnalytics: Padam ' + toDelete.length + ' kunci UserProperties lama');
+        Logger.log(`purgeOldAnalytics: Padam ${toDelete.length} kunci UserProperties lama`);
       }
     }
 
-    // Purge ScriptProperties (ringkasan sekolah: simpan max ~14 minggu = 98 hari)
-    var scriptProps = PropertiesService.getScriptProperties();
-    var allScriptProps = scriptProps.getProperties();
-    var cutoffWeek = getWeekKeyForDate_(cutoff);
-    var scriptToDelete = [];
+    // Purge ScriptProperties (ringkasan sekolah: format ANLY_SCH_<sesi>_YYYY-WW atau legasi ANLY_SCH_YYYY-WW)
+    const scriptProps = PropertiesService.getScriptProperties();
+    const allScriptProps = scriptProps.getProperties();
+    const cutoffWeek = getWeekKeyForDate_(cutoff);
+    const scriptToDelete = [];
 
-    Object.keys(allScriptProps).forEach(function (key) {
-      if (key.indexOf(ANALYTICS_SCHOOL_PREFIX) === 0) {
-        var weekKey = key.slice(ANALYTICS_SCHOOL_PREFIX.length); // YYYY-WW
-        if (weekKey < cutoffWeek) scriptToDelete.push(key);
-      }
-    });
+    if (cutoffWeek) {
+      Object.keys(allScriptProps).forEach((key) => {
+        if (key.startsWith(ANALYTICS_SCHOOL_PREFIX)) {
+          const suffix = key.slice(ANALYTICS_SCHOOL_PREFIX.length);
+          const weekMatch = suffix.match(/(\d{4}-\d{2})$/);
+          if (weekMatch && weekMatch[1] < cutoffWeek) {
+            scriptToDelete.push(key);
+          }
+        }
+      });
+    }
 
     if (scriptToDelete.length > 0) {
-      scriptToDelete.forEach(function (k) {
-        scriptProps.deleteProperty(k);
-      });
+      scriptToDelete.forEach((k) => scriptProps.deleteProperty(k));
       if (DEBUG_LOGS_ENABLED) {
-        Logger.log('purgeOldAnalytics: Padam ' + scriptToDelete.length + ' kunci ScriptProperties lama');
+        Logger.log(`purgeOldAnalytics: Padam ${scriptToDelete.length} kunci ScriptProperties lama`);
       }
     }
   } catch (e) {
-    Logger.log('purgeOldAnalytics error: ' + e.message);
+    Logger.log(`purgeOldAnalytics error: ${e.message}`);
   }
 }
 
@@ -994,12 +1037,13 @@ function getCurrentWeekKey_() {
  * Pulangkan kunci minggu untuk tarikh tertentu dalam format "YYYY-WW" (ISO week).
  */
 function getWeekKeyForDate_(date) {
-  var d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
-  var dayNum = d.getUTCDay() || 7;
+  if (!(date instanceof Date) || Number.isNaN(date.getTime())) return '';
+  const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+  const dayNum = d.getUTCDay() || 7;
   d.setUTCDate(d.getUTCDate() + 4 - dayNum);
-  var yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
-  var weekNum = Math.ceil(((d - yearStart) / 86400000 + 1) / 7);
-  return d.getUTCFullYear() + '-' + String(weekNum).padStart(2, '0');
+  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+  const weekNum = Math.ceil(((d - yearStart) / 86400000 + 1) / 7);
+  return `${d.getUTCFullYear()}-${String(weekNum).padStart(2, '0')}`;
 }
 
 // ==========================================
@@ -1013,29 +1057,24 @@ function getWeekKeyForDate_(date) {
  * Panggil sekali dari Admin console Apps Script.
  */
 function setupAnalyticsTriggers() {
-  var triggers = ScriptApp.getProjectTriggers();
-  var hasPurge = false;
-
-  triggers.forEach(function (t) {
-    if (t.getHandlerFunction() === 'purgeOldAnalytics') hasPurge = true;
-  });
+  const triggers = ScriptApp.getProjectTriggers();
+  const hasPurge = triggers.some((t) => t.getHandlerFunction() === 'purgeOldAnalytics');
 
   if (!hasPurge) {
     ScriptApp.newTrigger('purgeOldAnalytics').timeBased().everyDays(1).atHour(2).nearMinute(30).create();
   }
   if (DEBUG_LOGS_ENABLED) {
-    if (!hasPurge) {
-      Logger.log('Analytics purge trigger dicipta (harian pukul 2:30 pagi)');
-    } else {
-      Logger.log('Analytics purge trigger sudah wujud.');
-    }
+    Logger.log(
+      hasPurge
+        ? 'Analytics purge trigger sudah wujud.'
+        : 'Analytics purge trigger dicipta (harian pukul 2:30 pagi)',
+    );
   }
 
   return {
     success: true,
-    message:
-      hasPurge ?
-        'Trigger purge sudah wujud. Tiada perubahan.'
-        : 'Trigger purge berjaya dicipta. Jalankan setupQueueSystemComplete() untuk trigger rollup 5 minit.',
+    message: hasPurge
+      ? 'Trigger purge sudah wujud. Tiada perubahan.'
+      : 'Trigger purge berjaya dicipta. Jalankan setupQueueSystemComplete() untuk trigger rollup 5 minit.',
   };
 }

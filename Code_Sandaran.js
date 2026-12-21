@@ -6,14 +6,14 @@
  * dan GAS Time Trigger bagi setiap sesi persekolahan.
  */
 
-var BACKUP_TRIGGER_MAP_PROP = 'BACKUP_TRIGGER_MAP';
-var BACKUP_MIRROR_MAP_PROP = 'BACKUP_MIRROR_MAP';
-var BACKUP_TRIGGER_HANDLER = 'handleScheduledSessionBackupTrigger';
-var BACKUP_MAX_FOLDERS = 5;
-var BACKUP_MAX_COPIES_LIMIT = 60;
-var BACKUP_MAX_LOGS = 25;
+const BACKUP_TRIGGER_MAP_PROP = 'BACKUP_TRIGGER_MAP';
+const BACKUP_MIRROR_MAP_PROP = 'BACKUP_MIRROR_MAP';
+const BACKUP_TRIGGER_HANDLER = 'handleScheduledSessionBackupTrigger';
+const BACKUP_MAX_FOLDERS = 5;
+const BACKUP_MAX_COPIES_LIMIT = 60;
+const BACKUP_MAX_LOGS = 25;
 
-var BACKUP_SESSION_DATA_TABS = [
+const BACKUP_SESSION_DATA_TABS = [
   'SenaraiGSGuru',
   'KalendarCuti',
   'JadualGuru',
@@ -26,9 +26,9 @@ var BACKUP_SESSION_DATA_TABS = [
   'GoogleClassroom',
 ];
 
-var BACKUP_ALL_SESSION_TABS = ['TetapanSesi'].concat(BACKUP_SESSION_DATA_TABS);
+const BACKUP_ALL_SESSION_TABS = ['TetapanSesi'].concat(BACKUP_SESSION_DATA_TABS);
 
-var BACKUP_PERSONAL_HEADERS = {
+const BACKUP_PERSONAL_HEADERS = {
   JadualGuru: [
     'id',
     'emel_guru',
@@ -108,7 +108,7 @@ var BACKUP_PERSONAL_HEADERS = {
   ],
 };
 
-var BACKUP_WEEKDAY_LABELS = {
+const BACKUP_WEEKDAY_LABELS = {
   MONDAY: 'Isnin',
   TUESDAY: 'Selasa',
   WEDNESDAY: 'Rabu',
@@ -123,19 +123,19 @@ var BACKUP_WEEKDAY_LABELS = {
 // ==========================================
 
 function extractDriveFolderId_(input) {
-  var raw = String(input || '').trim();
+  const raw = String(input || '').trim();
   if (!raw) return '';
 
   // Format URL: https://drive.google.com/drive/folders/<ID>?... atau /u/0/folders/<ID>
-  var mFolder = raw.match(/\/folders\/([a-zA-Z0-9_-]{10,})/);
+  const mFolder = raw.match(/\/folders\/([a-zA-Z0-9_-]{10,})/);
   if (mFolder && mFolder[1]) return mFolder[1];
 
   // Format query param: ?id=<ID> atau &id=<ID>
-  var mQuery = raw.match(/[?&]id=([a-zA-Z0-9_-]{10,})/);
+  const mQuery = raw.match(/[?&]id=([a-zA-Z0-9_-]{10,})/);
   if (mQuery && mQuery[1]) return mQuery[1];
 
   // Format /d/<ID>
-  var mDoc = raw.match(/\/d\/([a-zA-Z0-9_-]{10,})/);
+  const mDoc = raw.match(/\/d\/([a-zA-Z0-9_-]{10,})/);
   if (mDoc && mDoc[1]) return mDoc[1];
 
   // ID mentah (tanpa ruang atau simbol URL)
@@ -145,13 +145,13 @@ function extractDriveFolderId_(input) {
 }
 
 function parseBackupFolderIds_(rawValue) {
-  var items = Array.isArray(rawValue)
+  const items = Array.isArray(rawValue)
     ? rawValue
     : String(rawValue || '').split(/[|,\r\n]+/);
-  var seen = {};
-  var result = [];
-  for (var i = 0; i < items.length; i++) {
-    var extracted = extractDriveFolderId_(items[i]);
+  const seen = {};
+  const result = [];
+  for (let i = 0; i < items.length; i++) {
+    const extracted = extractDriveFolderId_(items[i]);
     if (extracted && !seen[extracted]) {
       seen[extracted] = true;
       result.push(extracted);
@@ -163,9 +163,9 @@ function parseBackupFolderIds_(rawValue) {
 
 function sanitizeBackupLogEntry_(entry) {
   if (!entry || typeof entry !== 'object') return null;
-  var t = String(entry.t || '').trim();
+  const t = String(entry.t || '').trim();
   if (!t) return null;
-  var status = String(entry.s || 'ok').trim().toLowerCase();
+  let status = String(entry.s || 'ok').trim().toLowerCase();
   if (status !== 'ok' && status !== 'separa' && status !== 'gagal') status = 'ok';
   return {
     t: t.substring(0, 24),
@@ -180,32 +180,32 @@ function sanitizeBackupLogEntry_(entry) {
 }
 
 function sanitizeBackupConfig_(rawCfg) {
-  var obj = rawCfg && typeof rawCfg === 'object' && !Array.isArray(rawCfg) ? rawCfg : {};
-  var mod = String(obj.mod || 'harian').trim().toLowerCase();
+  const obj = rawCfg && typeof rawCfg === 'object' && !Array.isArray(rawCfg) ? rawCfg : {};
+  let mod = String(obj.mod || 'harian').trim().toLowerCase();
   if (mod !== 'mingguan') mod = 'harian';
 
-  var selangHari = parseInt(obj.selang_hari, 10);
+  let selangHari = parseInt(obj.selang_hari, 10);
   if (isNaN(selangHari) || selangHari < 1) selangHari = 1;
   if (selangHari > 30) selangHari = 30;
 
-  var hariMinggu = String(obj.hari_minggu || 'FRIDAY').trim().toUpperCase();
+  let hariMinggu = String(obj.hari_minggu || 'FRIDAY').trim().toUpperCase();
   if (!BACKUP_WEEKDAY_LABELS[hariMinggu]) hariMinggu = 'FRIDAY';
 
-  var jam = parseInt(obj.jam, 10);
+  let jam = parseInt(obj.jam, 10);
   if (isNaN(jam) || jam < 0 || jam > 23) jam = 2;
 
-  var maksSalinan = parseInt(obj.maks_salinan, 10);
+  let maksSalinan = parseInt(obj.maks_salinan, 10);
   if (isNaN(maksSalinan) || maksSalinan < 1) maksSalinan = 14;
   if (maksSalinan > BACKUP_MAX_COPIES_LIMIT) maksSalinan = BACKUP_MAX_COPIES_LIMIT;
 
-  var rawLogs = Array.isArray(obj.log) ? obj.log : [];
-  var cleanLogs = [];
-  for (var i = 0; i < rawLogs.length && cleanLogs.length < BACKUP_MAX_LOGS; i++) {
-    var cleanItem = sanitizeBackupLogEntry_(rawLogs[i]);
+  const rawLogs = Array.isArray(obj.log) ? obj.log : [];
+  const cleanLogs = [];
+  for (let i = 0; i < rawLogs.length && cleanLogs.length < BACKUP_MAX_LOGS; i++) {
+    const cleanItem = sanitizeBackupLogEntry_(rawLogs[i]);
     if (cleanItem) cleanLogs.push(cleanItem);
   }
 
-  var terakhir = null;
+  let terakhir = null;
   if (obj.terakhir && typeof obj.terakhir === 'object') {
     terakhir = {
       masa: String(obj.terakhir.masa || '').trim(),
@@ -231,14 +231,14 @@ function sanitizeBackupConfig_(rawCfg) {
 
 function getBackupTimeZone_() {
   try {
-    var tz = Session.getScriptTimeZone();
+    const tz = Session.getScriptTimeZone();
     if (tz) return tz;
   } catch (e) {}
   return 'Asia/Kuching';
 }
 
 function formatBackupTimestamp_(dateObj, pattern) {
-  var d = dateObj instanceof Date ? dateObj : new Date();
+  const d = dateObj instanceof Date ? dateObj : new Date();
   return Utilities.formatDate(d, getBackupTimeZone_(), pattern || 'yyyy-MM-dd HH:mm');
 }
 
@@ -247,20 +247,20 @@ function escapeBackupRegex_(text) {
 }
 
 function buildBackupFileNameRegex_(sesi) {
-  var escaped = escapeBackupRegex_(String(sesi || '').trim());
+  const escaped = escapeBackupRegex_(String(sesi || '').trim());
   return new RegExp('^\\d{4}-\\d{2}-\\d{2}(?:_\\d{4})?(?:-PRA-PULIH)?-RPH-' + escaped + '$', 'i');
 }
 
 function getOwnerEmailSafe_() {
-  var email = '';
+  let email = '';
   try {
     email = String(Session.getEffectiveUser().getEmail() || '').trim().toLowerCase();
   } catch (e) {}
   if (email) return email;
 
   try {
-    var sysSs = getSystemSpreadsheet_();
-    var owner = DriveApp.getFileById(sysSs.getId()).getOwner();
+    const sysSs = getSystemSpreadsheet_();
+    const owner = DriveApp.getFileById(sysSs.getId()).getOwner();
     if (owner && owner.getEmail) {
       email = String(owner.getEmail() || '').trim().toLowerCase();
     }
@@ -269,11 +269,11 @@ function getOwnerEmailSafe_() {
 }
 
 function readTetapanTambahanObj_(rawValue) {
-  var extraObj = {};
-  var rawStr = String(rawValue || '').trim();
+  let extraObj = {};
+  const rawStr = String(rawValue || '').trim();
   if (rawStr && rawStr.charAt(0) === '{') {
     try {
-      var parsed = JSON.parse(rawStr);
+      const parsed = JSON.parse(rawStr);
       if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
         extraObj = parsed;
       }
@@ -288,11 +288,11 @@ function readTetapanTambahanObj_(rawValue) {
 
 function readBackupJsonProperty_(propKey) {
   try {
-    var raw = typeof safeGetScriptProperty_ === 'function'
+    const raw = typeof safeGetScriptProperty_ === 'function'
       ? safeGetScriptProperty_(propKey)
       : PropertiesService.getScriptProperties().getProperty(propKey);
     if (raw) {
-      var parsed = JSON.parse(raw);
+      const parsed = JSON.parse(raw);
       if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
         return parsed;
       }
@@ -303,7 +303,7 @@ function readBackupJsonProperty_(propKey) {
 
 function writeBackupJsonProperty_(propKey, obj) {
   try {
-    var clean = obj && typeof obj === 'object' && !Array.isArray(obj) ? obj : {};
+    const clean = obj && typeof obj === 'object' && !Array.isArray(obj) ? obj : {};
     PropertiesService.getScriptProperties().setProperty(propKey, JSON.stringify(clean));
     return clean;
   } catch (e) {
@@ -316,38 +316,91 @@ function readBackupMirrorMap_() {
   return readBackupJsonProperty_(BACKUP_MIRROR_MAP_PROP);
 }
 
+function escapeBackupHtml_(str) {
+  return String(str === null || str === undefined ? '' : str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function safeBackupRowDelete_(sheet, keepRows) {
+  if (!sheet) return;
+  const currentLast = sheet.getLastRow();
+  if (currentLast <= keepRows) return;
+  const numCols = Math.max(sheet.getLastColumn(), 1);
+  const frozenRows = sheet.getFrozenRows ? sheet.getFrozenRows() : 0;
+  const hasFilter = sheet.getFilter ? Boolean(sheet.getFilter()) : false;
+  const rowsToRemove = currentLast - keepRows;
+  // Elak deleteRows() gagal apabila filter aktif atau apabila membuang semua baris bukan-beku (frozenRows).
+  if (hasFilter || sheet.getMaxRows() - rowsToRemove <= frozenRows) {
+    sheet.getRange(keepRows + 1, 1, rowsToRemove, numCols).clearContent();
+    return;
+  }
+  try {
+    sheet.deleteRows(keepRows + 1, rowsToRemove);
+  } catch (delErr) {
+    sheet.getRange(keepRows + 1, 1, rowsToRemove, numCols).clearContent();
+  }
+}
+
 function saveBackupMirrorForSession_(sesi, folderIds, sandaranCfg) {
-  var cleanSesi = String(sesi || '').trim();
+  const cleanSesi = String(sesi || '').trim();
   if (!cleanSesi) return;
-  var map = readBackupMirrorMap_();
-  var existing = map[cleanSesi] || {};
-  var cleanIds = parseBackupFolderIds_(folderIds);
-  var cfg = sandaranCfg ? sanitizeBackupConfig_(sandaranCfg) : null;
+  const map = readBackupMirrorMap_();
+  const existing = map[cleanSesi] || {};
+  const cleanIds = parseBackupFolderIds_(folderIds);
+  const cfg = sandaranCfg ? sanitizeBackupConfig_(sandaranCfg) : null;
+  const baseLogs = cfg && Array.isArray(cfg.log) ? cfg.log.slice(0, 5) : (Array.isArray(existing.log) ? existing.log.slice(0, 5) : []);
   map[cleanSesi] = {
     folderIds: cleanIds,
     updatedAt: new Date().toISOString(),
     lastBackup: cfg && cfg.terakhir ? cfg.terakhir : (existing.lastBackup || null),
     maks_salinan: cfg ? cfg.maks_salinan : (existing.maks_salinan || 14),
-    log: cfg && Array.isArray(cfg.log) ? cfg.log.slice(0, 10) : (existing.log || []),
+    log: baseLogs,
   };
+  // Pastikan satu kunci ScriptProperties kekal di bawah had 9KB supaya folderIds tidak hilang.
+  const MAX_MIRROR_BYTES = 7500;
+  const trimLogsToFit = () => {
+    while (JSON.stringify(map).length > MAX_MIRROR_BYTES) {
+      let trimmed = false;
+      Object.keys(map).forEach((sKey) => {
+        const entry = map[sKey];
+        if (entry && Array.isArray(entry.log) && entry.log.length > 0) {
+          entry.log.pop();
+          trimmed = true;
+        }
+      });
+      if (!trimmed) break;
+    }
+  };
+  trimLogsToFit();
+  if (JSON.stringify(map).length > MAX_MIRROR_BYTES) {
+    Object.keys(map).forEach((sKey) => {
+      if (map[sKey]) {
+        map[sKey].log = [];
+      }
+    });
+  }
   writeBackupJsonProperty_(BACKUP_MIRROR_MAP_PROP, map);
 }
 
 function renameBackupMirrorSession_(oldSesi, newSesi) {
-  var oldKey = String(oldSesi || '').trim();
-  var newKey = String(newSesi || '').trim();
+  const oldKey = String(oldSesi || '').trim();
+  const newKey = String(newSesi || '').trim();
   if (!oldKey || !newKey || oldKey === newKey) return;
 
-  var mirrorMap = readBackupMirrorMap_();
+  const mirrorMap = readBackupMirrorMap_();
   if (mirrorMap[oldKey]) {
     mirrorMap[newKey] = mirrorMap[oldKey];
     delete mirrorMap[oldKey];
     writeBackupJsonProperty_(BACKUP_MIRROR_MAP_PROP, mirrorMap);
   }
 
-  var trigMap = readBackupTriggerMap_();
-  var trigChanged = false;
-  Object.keys(trigMap).forEach(function (uid) {
+  const trigMap = readBackupTriggerMap_();
+  let trigChanged = false;
+  Object.keys(trigMap).forEach((uid) => {
     if (trigMap[uid] === oldKey) {
       trigMap[uid] = newKey;
       trigChanged = true;
@@ -357,10 +410,10 @@ function renameBackupMirrorSession_(oldSesi, newSesi) {
 }
 
 function removeBackupMirrorForSession_(sesi) {
-  var cleanSesi = String(sesi || '').trim();
+  const cleanSesi = String(sesi || '').trim();
   if (!cleanSesi) return;
 
-  var mirrorMap = readBackupMirrorMap_();
+  const mirrorMap = readBackupMirrorMap_();
   if (mirrorMap[cleanSesi]) {
     delete mirrorMap[cleanSesi];
     writeBackupJsonProperty_(BACKUP_MIRROR_MAP_PROP, mirrorMap);
@@ -387,20 +440,20 @@ function saveBackupTriggerMap_(mapObj) {
 }
 
 function getBackupTriggerMetadataForSession_(sesi) {
-  var cleanSesi = String(sesi || '').trim();
-  var trigMap = readBackupTriggerMap_();
-  var allTriggers = [];
+  const cleanSesi = String(sesi || '').trim();
+  const trigMap = readBackupTriggerMap_();
+  let allTriggers = [];
   try {
     allTriggers = ScriptApp.getProjectTriggers();
   } catch (e) {
     return { active: false, triggerIds: [], count: 0, error: e.message };
   }
 
-  var matchedIds = [];
-  for (var i = 0; i < allTriggers.length; i++) {
-    var tr = allTriggers[i];
+  const matchedIds = [];
+  for (let i = 0; i < allTriggers.length; i++) {
+    const tr = allTriggers[i];
     if (tr.getHandlerFunction() !== BACKUP_TRIGGER_HANDLER) continue;
-    var uid = String(tr.getUniqueId() || '');
+    const uid = String(tr.getUniqueId() || '');
     if (trigMap[uid] === cleanSesi) {
       matchedIds.push(uid);
     }
@@ -413,25 +466,25 @@ function getBackupTriggerMetadataForSession_(sesi) {
 }
 
 function syncSessionBackupTriggerAsOwner_(sesi, cfg, options) {
-  var cleanSesi = String(sesi || '').trim();
-  var opts = options && typeof options === 'object' ? options : {};
-  var cleanCfg = sanitizeBackupConfig_(cfg);
-  var trigMap = readBackupTriggerMap_();
-  var sysInfo = typeof getSystemInfo === 'function' ? getSystemInfo(false) : {};
-  var validSesiList = Array.isArray(sysInfo.senarai_sesi) ? sysInfo.senarai_sesi : [];
+  const cleanSesi = String(sesi || '').trim();
+  const opts = options && typeof options === 'object' ? options : {};
+  const cleanCfg = sanitizeBackupConfig_(cfg);
+  const trigMap = readBackupTriggerMap_();
+  const sysInfo = typeof getSystemInfo === 'function' ? getSystemInfo(false) : {};
+  const validSesiList = Array.isArray(sysInfo.senarai_sesi) ? sysInfo.senarai_sesi : [];
 
-  var triggers = ScriptApp.getProjectTriggers();
-  var liveBackupUids = {};
+  const triggers = ScriptApp.getProjectTriggers();
+  const liveBackupUids = {};
 
-  for (var i = 0; i < triggers.length; i++) {
-    var tr = triggers[i];
+  for (let i = 0; i < triggers.length; i++) {
+    const tr = triggers[i];
     if (tr.getHandlerFunction() !== BACKUP_TRIGGER_HANDLER) continue;
-    var uid = String(tr.getUniqueId() || '');
-    var mappedSesi = String(trigMap[uid] || '').trim();
+    const uid = String(tr.getUniqueId() || '');
+    const mappedSesi = String(trigMap[uid] || '').trim();
 
-    var isForThisSession = mappedSesi === cleanSesi;
-    var isLegacyUnmappedMatch = !mappedSesi && cleanCfg.id_trigger && uid === cleanCfg.id_trigger;
-    var isOrphanedSession = mappedSesi && validSesiList.length > 0 && validSesiList.indexOf(mappedSesi) === -1;
+    const isForThisSession = mappedSesi === cleanSesi;
+    const isLegacyUnmappedMatch = !mappedSesi && cleanCfg.id_trigger && uid === cleanCfg.id_trigger;
+    const isOrphanedSession = mappedSesi && validSesiList.length > 0 && validSesiList.indexOf(mappedSesi) === -1;
 
     if (isForThisSession || isLegacyUnmappedMatch || isOrphanedSession) {
       try {
@@ -446,7 +499,7 @@ function syncSessionBackupTriggerAsOwner_(sesi, cfg, options) {
   }
 
   // Buang entri peta trigger yang sudah tiada dalam projek
-  Object.keys(trigMap).forEach(function (k) {
+  Object.keys(trigMap).forEach((k) => {
     if (!liveBackupUids[k]) {
       delete trigMap[k];
     }
@@ -457,9 +510,9 @@ function syncSessionBackupTriggerAsOwner_(sesi, cfg, options) {
     return '';
   }
 
-  var isArchived = false;
+  let isArchived = false;
   try {
-    var sInfo = getSessionInfo(cleanSesi, false);
+    const sInfo = getSessionInfo(cleanSesi, false);
     isArchived = !!(sInfo && sInfo.status_sesi === 'arkib');
   } catch (e) {}
   if (isArchived) {
@@ -467,16 +520,16 @@ function syncSessionBackupTriggerAsOwner_(sesi, cfg, options) {
     return '';
   }
 
-  var builder = ScriptApp.newTrigger(BACKUP_TRIGGER_HANDLER).timeBased();
+  let builder = ScriptApp.newTrigger(BACKUP_TRIGGER_HANDLER).timeBased();
   if (cleanCfg.mod === 'mingguan') {
-    var weekDayEnum = ScriptApp.WeekDay[cleanCfg.hari_minggu] || ScriptApp.WeekDay.FRIDAY;
+    const weekDayEnum = ScriptApp.WeekDay[cleanCfg.hari_minggu] || ScriptApp.WeekDay.FRIDAY;
     builder = builder.onWeekDay(weekDayEnum).atHour(cleanCfg.jam);
   } else {
     builder = builder.everyDays(cleanCfg.selang_hari).atHour(cleanCfg.jam);
   }
 
-  var createdTrigger = builder.create();
-  var newUid = String(createdTrigger.getUniqueId() || '');
+  const createdTrigger = builder.create();
+  const newUid = String(createdTrigger.getUniqueId() || '');
   if (newUid) {
     trigMap[newUid] = cleanSesi;
   }
@@ -489,18 +542,18 @@ function syncSessionBackupTriggerAsOwner_(sesi, cfg, options) {
 // ==========================================
 
 function checkSessionSheetHealth_(sesi) {
-  var targetSesi = resolveValidSesi_(sesi || getDefaultSesi_());
-  var reg = getSesiRegistryMap_(false) || {};
+  const targetSesi = resolveValidSesi_(sesi || getDefaultSesi_());
+  let reg = getSesiRegistryMap_(false) || {};
   if ((!reg[targetSesi] || !reg[targetSesi].s) && typeof loadSystemInfoFromSheet_ === 'function') {
     try {
-      var freshSys = loadSystemInfoFromSheet_();
+      const freshSys = loadSystemInfoFromSheet_();
       if (freshSys && freshSys.peta_sesi) reg = freshSys.peta_sesi;
     } catch (e) {}
   }
 
-  var entry = reg[targetSesi] || {};
-  var sheetId = String(entry.s || '').trim();
-  var folderId = String(entry.f || '').trim();
+  const entry = reg[targetSesi] || {};
+  const sheetId = String(entry.s || '').trim();
+  let folderId = String(entry.f || '').trim();
 
   if (!sheetId) {
     return {
@@ -517,8 +570,8 @@ function checkSessionSheetHealth_(sesi) {
   }
 
   try {
-    var file = DriveApp.getFileById(sheetId);
-    var isTrashed = !!(file.isTrashed && file.isTrashed());
+    const file = DriveApp.getFileById(sheetId);
+    const isTrashed = !!(file.isTrashed && file.isTrashed());
     if (isTrashed) {
       return {
         sesi: targetSesi,
@@ -533,7 +586,7 @@ function checkSessionSheetHealth_(sesi) {
       };
     }
 
-    var mime = '';
+    let mime = '';
     try {
       mime = file.getMimeType();
     } catch (mErr) {}
@@ -551,11 +604,11 @@ function checkSessionSheetHealth_(sesi) {
       };
     }
 
-    var ss = SpreadsheetApp.openById(sheetId);
-    var shTetapan = ss.getSheetByName('TetapanSesi');
-    var statusSesi = 'aktif';
+    const ss = SpreadsheetApp.openById(sheetId);
+    const shTetapan = ss.getSheetByName('TetapanSesi');
+    let statusSesi = 'aktif';
     if (shTetapan) {
-      var kv = readKeyValueSheet_(shTetapan).map;
+      const kv = readKeyValueSheet_(shTetapan).map;
       if (String(kv.status_sesi || '').trim().toLowerCase() === 'arkib') {
         statusSesi = 'arkib';
       }
@@ -591,8 +644,8 @@ function checkSessionSheetHealth_(sesi) {
 }
 
 function inspectBackupFolderAccessAsOwner_(folderIdOrUrl) {
-  var ownerEmail = getOwnerEmailSafe_();
-  var folderId = extractDriveFolderId_(folderIdOrUrl);
+  const ownerEmail = getOwnerEmailSafe_();
+  const folderId = extractDriveFolderId_(folderIdOrUrl);
   if (!folderId) {
     return {
       id: '',
@@ -606,8 +659,8 @@ function inspectBackupFolderAccessAsOwner_(folderIdOrUrl) {
     };
   }
 
-  var folderUrl = 'https://drive.google.com/drive/folders/' + encodeURIComponent(folderId);
-  var folder = null;
+  const folderUrl = 'https://drive.google.com/drive/folders/' + encodeURIComponent(folderId);
+  let folder = null;
   try {
     folder = DriveApp.getFolderById(folderId);
   } catch (e) {
@@ -626,7 +679,7 @@ function inspectBackupFolderAccessAsOwner_(folderIdOrUrl) {
     };
   }
 
-  var folderName = '';
+  let folderName = '';
   try {
     folderName = String(folder.getName() || '').trim();
   } catch (nErr) {}
@@ -647,9 +700,9 @@ function inspectBackupFolderAccessAsOwner_(folderIdOrUrl) {
   } catch (tErr) {}
 
   // 1. Semak pemilik folder
-  var folderOwnerEmail = '';
+  let folderOwnerEmail = '';
   try {
-    var ownerObj = folder.getOwner();
+    const ownerObj = folder.getOwner();
     if (ownerObj && ownerObj.getEmail) {
       folderOwnerEmail = String(ownerObj.getEmail() || '').trim().toLowerCase();
     }
@@ -671,10 +724,10 @@ function inspectBackupFolderAccessAsOwner_(folderIdOrUrl) {
   // 2. Semak folder.getAccess(ownerEmail)
   if (ownerEmail) {
     try {
-      var perm = folder.getAccess(ownerEmail);
-      var permStr = String(perm || '').toUpperCase();
-      var isOwnerPerm = perm === DriveApp.Permission.OWNER || permStr === 'OWNER';
-      var isEditPerm =
+      const perm = folder.getAccess(ownerEmail);
+      const permStr = String(perm || '').toUpperCase();
+      const isOwnerPerm = perm === DriveApp.Permission.OWNER || permStr === 'OWNER';
+      const isEditPerm =
         perm === DriveApp.Permission.EDIT ||
         (DriveApp.Permission.ORGANIZER && perm === DriveApp.Permission.ORGANIZER) ||
         (DriveApp.Permission.FILE_ORGANIZER && perm === DriveApp.Permission.FILE_ORGANIZER) ||
@@ -716,9 +769,9 @@ function inspectBackupFolderAccessAsOwner_(folderIdOrUrl) {
   // 3. Semak folder.getEditors()
   if (ownerEmail) {
     try {
-      var editors = folder.getEditors();
-      for (var i = 0; i < editors.length; i++) {
-        var edEmail = String((editors[i] && editors[i].getEmail && editors[i].getEmail()) || '').trim().toLowerCase();
+      const editors = folder.getEditors();
+      for (let i = 0; i < editors.length; i++) {
+        const edEmail = String((editors[i] && editors[i].getEmail && editors[i].getEmail()) || '').trim().toLowerCase();
         if (edEmail === ownerEmail) {
           return {
             id: folderId,
@@ -737,8 +790,8 @@ function inspectBackupFolderAccessAsOwner_(folderIdOrUrl) {
 
   // 4. Semak perkongsian pautan Editor jika diset di tahap folder
   try {
-    var sharingPerm = folder.getSharingPermission();
-    var sharingAccess = folder.getSharingAccess();
+    const sharingPerm = folder.getSharingPermission();
+    const sharingAccess = folder.getSharingAccess();
     if (sharingPerm === DriveApp.Permission.EDIT && sharingAccess !== DriveApp.Access.PRIVATE) {
       return {
         id: folderId,
@@ -776,27 +829,27 @@ function inspectBackupFolderAccessAsOwner_(folderIdOrUrl) {
 // ==========================================
 
 function backupGetConfigAsOwner_(payload) {
-  var p = payload && typeof payload === 'object' ? payload : {};
-  var targetSesi = resolveValidSesi_(p.sesi || getDefaultSesi_());
-  var ownerEmail = getOwnerEmailSafe_();
-  var health = checkSessionSheetHealth_(targetSesi);
-  var mirrorMap = readBackupMirrorMap_();
-  var mirrorEntry = mirrorMap[targetSesi] || null;
+  const p = payload && typeof payload === 'object' ? payload : {};
+  const targetSesi = resolveValidSesi_(p.sesi || getDefaultSesi_());
+  const ownerEmail = getOwnerEmailSafe_();
+  const health = checkSessionSheetHealth_(targetSesi);
+  const mirrorMap = readBackupMirrorMap_();
+  const mirrorEntry = mirrorMap[targetSesi] || null;
 
-  var folderIds = [];
-  var rawSandaranCfg = {};
-  var statusSesi = health.status_sesi || 'aktif';
-  var fromMirror = false;
+  let folderIds = [];
+  let rawSandaranCfg = {};
+  let statusSesi = health.status_sesi || 'aktif';
+  let fromMirror = false;
 
   if (health.exists) {
     try {
-      var ss = SpreadsheetApp.openById(health.sheetId);
-      var shTetapan = ss.getSheetByName('TetapanSesi');
+      const ss = SpreadsheetApp.openById(health.sheetId);
+      const shTetapan = ss.getSheetByName('TetapanSesi');
       if (shTetapan) {
-        var kv = readKeyValueSheet_(shTetapan).map;
+        const kv = readKeyValueSheet_(shTetapan).map;
         statusSesi = String(kv.status_sesi || 'aktif').trim().toLowerCase() === 'arkib' ? 'arkib' : 'aktif';
         folderIds = parseBackupFolderIds_(kv.id_gdrive_folder_sesi_salinan);
-        var extraObj = readTetapanTambahanObj_(kv.tetapan_tambahan);
+        const extraObj = readTetapanTambahanObj_(kv.tetapan_tambahan);
         rawSandaranCfg = extraObj.sandaran || {};
       }
     } catch (readErr) {
@@ -812,16 +865,16 @@ function backupGetConfigAsOwner_(payload) {
     };
   }
 
-  var cleanCfg = sanitizeBackupConfig_(rawCfgOrObj_(rawSandaranCfg));
+  const cleanCfg = sanitizeBackupConfig_(rawCfgOrObj_(rawSandaranCfg));
   if (health.exists && (folderIds.length > 0 || cleanCfg.terakhir)) {
     saveBackupMirrorForSession_(targetSesi, folderIds, cleanCfg);
   }
 
-  var folders = folderIds.map(function (fId) {
+  const folders = folderIds.map((fId) => {
     return inspectBackupFolderAccessAsOwner_(fId);
   });
 
-  var activeTriggerInfo = getBackupTriggerMetadataForSession_(targetSesi);
+  let activeTriggerInfo = getBackupTriggerMetadataForSession_(targetSesi);
   if (statusSesi === 'arkib' && activeTriggerInfo.active) {
     try {
       syncSessionBackupTriggerAsOwner_(targetSesi, cleanCfg, { disableOnly: true });
@@ -848,35 +901,35 @@ function rawCfgOrObj_(val) {
 }
 
 function backupValidateFolderAsOwner_(payload) {
-  var p = payload && typeof payload === 'object' ? payload : {};
-  var input = p.folderInput !== undefined ? p.folderInput : p.folderId;
+  const p = payload && typeof payload === 'object' ? payload : {};
+  const input = p.folderInput !== undefined ? p.folderInput : p.folderId;
   return inspectBackupFolderAccessAsOwner_(input);
 }
 
 function backupSaveConfigAsOwner_(payload) {
-  var lock = LockService.getScriptLock();
+  const lock = LockService.getScriptLock();
   if (!lock.tryLock(25000)) {
     throw new Error('Sistem sedang sibuk memproses operasi lain. Sila cuba sebentar lagi.');
   }
 
   try {
-    var p = payload && typeof payload === 'object' ? payload : {};
-    var targetSesi = resolveValidSesi_(p.sesi || getDefaultSesi_());
-    var health = checkSessionSheetHealth_(targetSesi);
+    const p = payload && typeof payload === 'object' ? payload : {};
+    const targetSesi = resolveValidSesi_(p.sesi || getDefaultSesi_());
+    const health = checkSessionSheetHealth_(targetSesi);
     if (!health.exists) {
       throw new Error('Fail Sheet Sesi RPH-' + targetSesi + ' tidak ditemui. Sila pulihkan fail Sheet Sesi terlebih dahulu.');
     }
 
-    var folderIds = parseBackupFolderIds_(p.folderIds !== undefined ? p.folderIds : p.id_gdrive_folder_sesi_salinan);
-    var folderChecks = folderIds.map(function (id) {
+    const folderIds = parseBackupFolderIds_(p.folderIds !== undefined ? p.folderIds : p.id_gdrive_folder_sesi_salinan);
+    const folderChecks = folderIds.map((id) => {
       return inspectBackupFolderAccessAsOwner_(id);
     });
-    var writableCount = folderChecks.filter(function (f) {
+    const writableCount = folderChecks.filter((f) => {
       return f && f.canWrite;
     }).length;
 
-    var rawConfigInput = p.config && typeof p.config === 'object' ? p.config : p;
-    var incomingCfg = sanitizeBackupConfig_(rawConfigInput);
+    const rawConfigInput = p.config && typeof p.config === 'object' ? p.config : p;
+    const incomingCfg = sanitizeBackupConfig_(rawConfigInput);
 
     if (health.status_sesi === 'arkib') {
       incomingCfg.aktif = false;
@@ -886,21 +939,21 @@ function backupSaveConfigAsOwner_(payload) {
       throw new Error('Sekurang-kurangnya satu folder sandaran dengan akses Editor yang sah diperlukan untuk mengaktifkan sandaran automatik.');
     }
 
-    var ss = SpreadsheetApp.openById(health.sheetId);
-    var shTetapan = ss.getSheetByName('TetapanSesi');
+    const ss = SpreadsheetApp.openById(health.sheetId);
+    const shTetapan = ss.getSheetByName('TetapanSesi');
     if (!shTetapan) {
       throw new Error('Tabsheet TetapanSesi tidak ditemui dalam RPH-' + targetSesi + '.');
     }
 
-    var currentKv = readKeyValueSheet_(shTetapan).map;
-    var extraObj = readTetapanTambahanObj_(currentKv.tetapan_tambahan);
-    var prevSandaran = sanitizeBackupConfig_(extraObj.sandaran || {});
+    const currentKv = readKeyValueSheet_(shTetapan).map;
+    const extraObj = readTetapanTambahanObj_(currentKv.tetapan_tambahan);
+    const prevSandaran = sanitizeBackupConfig_(extraObj.sandaran || {});
 
     // Kekalkan sejarah log dan rekod terakhir sedia ada apabila menyimpan tetapan
     incomingCfg.terakhir = prevSandaran.terakhir;
     incomingCfg.log = prevSandaran.log;
 
-    var triggerId = syncSessionBackupTriggerAsOwner_(targetSesi, incomingCfg, {
+    const triggerId = syncSessionBackupTriggerAsOwner_(targetSesi, incomingCfg, {
       disableOnly: !incomingCfg.aktif || health.status_sesi === 'arkib',
     });
     incomingCfg.id_trigger = triggerId;
@@ -915,11 +968,11 @@ function backupSaveConfigAsOwner_(payload) {
     if (typeof invalidateSesiMetaMapClientCache_ === 'function') invalidateSesiMetaMapClientCache_();
     robustCacheInvalidate(CACHE_KEY_SESI_INFO_PREFIX + targetSesi);
     try {
-      var freshSesiInfo = loadSessionInfoFromSheet_(targetSesi);
+      const freshSesiInfo = loadSessionInfoFromSheet_(targetSesi);
       robustCacheSet(CACHE_KEY_SESI_INFO_PREFIX + targetSesi, freshSesiInfo, CACHE_TTL_SECONDS);
     } catch (cErr) {}
 
-    var latestState = backupGetConfigAsOwner_({ sesi: targetSesi });
+    const latestState = backupGetConfigAsOwner_({ sesi: targetSesi });
     latestState.message =
       'Tetapan sandaran sesi ' +
       targetSesi +
@@ -935,10 +988,10 @@ function backupSaveConfigAsOwner_(payload) {
 }
 
 function backupToggleTriggerAsOwner_(payload) {
-  var p = payload && typeof payload === 'object' ? payload : {};
-  var targetSesi = resolveValidSesi_(p.sesi || getDefaultSesi_());
-  var current = backupGetConfigAsOwner_({ sesi: targetSesi });
-  var nextCfg = sanitizeBackupConfig_(current.config || {});
+  const p = payload && typeof payload === 'object' ? payload : {};
+  const targetSesi = resolveValidSesi_(p.sesi || getDefaultSesi_());
+  const current = backupGetConfigAsOwner_({ sesi: targetSesi });
+  const nextCfg = sanitizeBackupConfig_(current.config || {});
   nextCfg.aktif = Boolean(p.aktif);
   return backupSaveConfigAsOwner_({
     sesi: targetSesi,
@@ -948,28 +1001,28 @@ function backupToggleTriggerAsOwner_(payload) {
 }
 
 function backupClearLogsAsOwner_(payload) {
-  var lock = LockService.getScriptLock();
+  const lock = LockService.getScriptLock();
   if (!lock.tryLock(15000)) throw new Error('Sistem sibuk.');
   try {
-    var p = payload && typeof payload === 'object' ? payload : {};
-    var targetSesi = resolveValidSesi_(p.sesi || getDefaultSesi_());
-    var health = checkSessionSheetHealth_(targetSesi);
+    const p = payload && typeof payload === 'object' ? payload : {};
+    const targetSesi = resolveValidSesi_(p.sesi || getDefaultSesi_());
+    const health = checkSessionSheetHealth_(targetSesi);
     if (!health.exists) throw new Error('Fail Sheet Sesi tidak ditemui.');
 
-    var ss = SpreadsheetApp.openById(health.sheetId);
-    var shTetapan = ss.getSheetByName('TetapanSesi');
-    var currentKv = readKeyValueSheet_(shTetapan).map;
-    var extraObj = readTetapanTambahanObj_(currentKv.tetapan_tambahan);
-    var cfg = sanitizeBackupConfig_(extraObj.sandaran || {});
+    const ss = SpreadsheetApp.openById(health.sheetId);
+    const shTetapan = ss.getSheetByName('TetapanSesi');
+    const currentKv = readKeyValueSheet_(shTetapan).map;
+    const extraObj = readTetapanTambahanObj_(currentKv.tetapan_tambahan);
+    const cfg = sanitizeBackupConfig_(extraObj.sandaran || {});
     cfg.log = [];
     extraObj.sandaran = cfg;
     writeKeyValueSheet_(shTetapan, { tetapan_tambahan: JSON.stringify(extraObj) });
 
-    var folderIds = parseBackupFolderIds_(currentKv.id_gdrive_folder_sesi_salinan);
+    const folderIds = parseBackupFolderIds_(currentKv.id_gdrive_folder_sesi_salinan);
     saveBackupMirrorForSession_(targetSesi, folderIds, cfg);
     robustCacheInvalidate(CACHE_KEY_SESI_INFO_PREFIX + targetSesi);
 
-    var latestState = backupGetConfigAsOwner_({ sesi: targetSesi });
+    const latestState = backupGetConfigAsOwner_({ sesi: targetSesi });
     latestState.message = 'Log sejarah sandaran berjaya dikosongkan.';
     return latestState;
   } finally {
@@ -982,9 +1035,9 @@ function backupClearLogsAsOwner_(payload) {
 // ==========================================
 
 function findNonTrashedSheetByExactName_(folder, exactName) {
-  var iter = folder.getFilesByName(exactName);
+  const iter = folder.getFilesByName(exactName);
   while (iter.hasNext()) {
-    var f = iter.next();
+    const f = iter.next();
     try {
       if (f.isTrashed && f.isTrashed()) continue;
       if (f.getMimeType && f.getMimeType() !== MimeType.GOOGLE_SHEETS) continue;
@@ -995,18 +1048,18 @@ function findNonTrashedSheetByExactName_(folder, exactName) {
 }
 
 function enforceBackupFolderRetention_(targetFolder, sesi, maksSalinan, protectedFileId) {
-  var maxKeep = Math.max(1, parseInt(maksSalinan, 10) || 14);
-  var regex = buildBackupFileNameRegex_(sesi);
-  var matchingFiles = [];
+  const maxKeep = Math.max(1, parseInt(maksSalinan, 10) || 14);
+  const regex = buildBackupFileNameRegex_(sesi);
+  const matchingFiles = [];
 
-  var iter = targetFolder.getFilesByType(MimeType.GOOGLE_SHEETS);
+  const iter = targetFolder.getFilesByType(MimeType.GOOGLE_SHEETS);
   while (iter.hasNext()) {
-    var file = iter.next();
+    const file = iter.next();
     try {
       if (file.isTrashed && file.isTrashed()) continue;
-      var name = String(file.getName() || '').trim();
+      const name = String(file.getName() || '').trim();
       if (!regex.test(name)) continue;
-      var createdMs = 0;
+      let createdMs = 0;
       try {
         createdMs = file.getDateCreated ? file.getDateCreated().getTime() : 0;
       } catch (dErr) {
@@ -1022,15 +1075,15 @@ function enforceBackupFolderRetention_(targetFolder, sesi, maksSalinan, protecte
     } catch (fErr) {}
   }
 
-  matchingFiles.sort(function (a, b) {
+  matchingFiles.sort((a, b) => {
     if (a.isProtected !== b.isProtected) return a.isProtected ? -1 : 1;
     if (b.createdMs !== a.createdMs) return b.createdMs - a.createdMs;
     return b.name.localeCompare(a.name);
   });
 
-  var trashedFiles = [];
-  for (var i = maxKeep; i < matchingFiles.length; i++) {
-    var candidate = matchingFiles[i];
+  const trashedFiles = [];
+  for (let i = maxKeep; i < matchingFiles.length; i++) {
+    const candidate = matchingFiles[i];
     if (candidate.isProtected) continue;
     try {
       candidate.file.setTrashed(true);
@@ -1049,18 +1102,18 @@ function enforceBackupFolderRetention_(targetFolder, sesi, maksSalinan, protecte
 
 function sendBackupFailureEmailAsOwner_(sesi, summary) {
   try {
-    var recipientsMap = {};
-    var ownerEmail = getOwnerEmailSafe_();
+    const recipientsMap = {};
+    const ownerEmail = getOwnerEmailSafe_();
     if (ownerEmail) recipientsMap[ownerEmail] = true;
 
     try {
-      var shGuru = getSystemSpreadsheet_().getSheetByName('SenaraiGuru');
+      const shGuru = getSystemSpreadsheet_().getSheetByName('SenaraiGuru');
       if (shGuru && shGuru.getLastRow() > 1) {
-        var rows = shGuru.getRange(2, 1, shGuru.getLastRow() - 1, 12).getValues();
-        for (var i = 0; i < rows.length; i++) {
-          var em = String(rows[i][0] || '').trim().toLowerCase();
-          var isPengurus = String(rows[i][8] || '').trim().toLowerCase() === 'ya';
-          var isAktif = String(rows[i][11] || '').trim().toLowerCase() === 'ya';
+        const rows = shGuru.getRange(2, 1, shGuru.getLastRow() - 1, 12).getValues();
+        for (let i = 0; i < rows.length; i++) {
+          const em = String(rows[i][0] || '').trim().toLowerCase();
+          const isPengurus = String(rows[i][8] || '').trim().toLowerCase() === 'ya';
+          const isAktif = String(rows[i][11] || '').trim().toLowerCase() === 'ya';
           if (em && isPengurus && isAktif) {
             recipientsMap[em] = true;
           }
@@ -1068,24 +1121,24 @@ function sendBackupFailureEmailAsOwner_(sesi, summary) {
       }
     } catch (gErr) {}
 
-    var recipients = Object.keys(recipientsMap);
+    const recipients = Object.keys(recipientsMap);
     if (recipients.length === 0) return;
 
-    var sysInfo = typeof getSystemInfo === 'function' ? getSystemInfo(false) : {};
-    var schoolName = String(sysInfo.nama_sekolah || 'Sekolah').trim();
-    var appUrl = String(sysInfo.webapp_url || '').trim();
-    var urusUrl = appUrl ? (appUrl + '?page=urusnizom&sesi=' + encodeURIComponent(sesi)) : '';
+    const sysInfo = typeof getSystemInfo === 'function' ? getSystemInfo(false) : {};
+    const schoolName = String(sysInfo.nama_sekolah || 'Sekolah').trim();
+    const appUrl = String(sysInfo.webapp_url || '').trim();
+    const urusUrl = appUrl ? (appUrl + '?page=urusnizom&sesi=' + encodeURIComponent(sesi)) : '';
 
-    var failedLines = (summary.folderResults || [])
-      .filter(function (fr) {
+    const failedLines = (summary.folderResults || [])
+      .filter((fr) => {
         return !fr.success;
       })
-      .map(function (fr) {
+      .map((fr) => {
         return '• Folder ' + (fr.folderName || fr.folderId || '-') + ': ' + (fr.error || 'Ralat tidak diketahui');
       });
 
-    var subject = '[AMARAN SANDARAN] Gagal Sandaran Automatik RPH-' + sesi + ' (' + schoolName + ')';
-    var plainLines = [
+    const subject = '[AMARAN SANDARAN] Gagal Sandaran Automatik RPH-' + sesi + ' (' + schoolName + ')';
+    const plainLines = [
       'Assalamualaikum / Salam Sejahtera,',
       '',
       'Sandaran automatik berkala bagi Sheet Sesi RPH-' + sesi + ' (' + schoolName + ') telah mengalami kegagalan:',
@@ -1098,20 +1151,30 @@ function sendBackupFailureEmailAsOwner_(sesi, summary) {
       '',
       urusUrl ? ('Sila semak tetapan folder di: ' + urusUrl) : 'Sila semak tab Sandaran & Pemulihan dalam modul Pengurusan Aplikasi.',
     ];
-    var plainBody = plainLines.join('\n');
-    var htmlBody =
+    const safeSchoolName = escapeBackupHtml_(schoolName);
+    const safeSesi = escapeBackupHtml_(sesi);
+    const safeTimestamp = escapeBackupHtml_(summary.timestampLabel || '-');
+    const safeStatus = escapeBackupHtml_(summary.statusLabel || 'gagal');
+    const safeRingkasan = escapeBackupHtml_(summary.ringkasan || '-');
+    const failedHtmlLines = (summary.folderResults || [])
+      .filter((fr) => !fr.success)
+      .map((fr) => `• Folder ${escapeBackupHtml_(fr.folderName || fr.folderId || '-')}: ${escapeBackupHtml_(fr.error || 'Ralat tidak diketahui')}`);
+    const safeUrusUrl = /^https?:\/\//i.test(urusUrl) ? escapeBackupHtml_(urusUrl) : '';
+
+    const plainBody = plainLines.join('\n');
+    const htmlBody =
       '<div style="font-family:Arial,sans-serif;font-size:13px;line-height:1.6;color:#1e293b;">' +
-      '<h3 style="color:#be123c;margin:0 0 8px;">Amaran Kegagalan Sandaran Automatik — Sesi ' + sesi + '</h3>' +
-      '<p><strong>Sekolah:</strong> ' + schoolName + '<br>' +
-      '<strong>Masa:</strong> ' + (summary.timestampLabel || '-') + '<br>' +
-      '<strong>Status:</strong> ' + (summary.statusLabel || 'gagal') + '<br>' +
-      '<strong>Ringkasan:</strong> ' + (summary.ringkasan || '-') + '</p>' +
+      `<h3 style="color:#be123c;margin:0 0 8px;">Amaran Kegagalan Sandaran Automatik — Sesi ${safeSesi}</h3>` +
+      `<p><strong>Sekolah:</strong> ${safeSchoolName}<br>` +
+      `<strong>Masa:</strong> ${safeTimestamp}<br>` +
+      `<strong>Status:</strong> ${safeStatus}<br>` +
+      `<strong>Ringkasan:</strong> ${safeRingkasan}</p>` +
       '<div style="background:#fff1f2;border:1px solid #fecdd3;border-radius:8px;padding:10px 12px;margin:10px 0;color:#881337;">' +
       '<strong>Perincian Ralat:</strong><br>' +
-      (failedLines.length > 0 ? failedLines.join('<br>') : '• Ralat am semasa melaksanakan sandaran.') +
+      (failedHtmlLines.length > 0 ? failedHtmlLines.join('<br>') : '• Ralat am semasa melaksanakan sandaran.') +
       '</div>' +
-      (urusUrl
-        ? '<p><a href="' + urusUrl + '" style="display:inline-block;padding:8px 14px;background:#0891b2;color:#ffffff;text-decoration:none;border-radius:6px;font-weight:bold;">Buka Pengurusan Sandaran</a></p>'
+      (safeUrusUrl
+        ? `<p><a href="${safeUrusUrl}" style="display:inline-block;padding:8px 14px;background:#0891b2;color:#ffffff;text-decoration:none;border-radius:6px;font-weight:bold;">Buka Pengurusan Sandaran</a></p>`
         : '') +
       '</div>';
 
@@ -1135,10 +1198,10 @@ function sendBackupFailureEmailAsOwner_(sesi, summary) {
 }
 
 function executeSessionBackupAsOwner_(sesi, pencetus, options) {
-  var opts = options && typeof options === 'object' ? options : {};
-  var targetSesi = resolveValidSesi_(sesi || getDefaultSesi_());
-  var triggerSource = String(pencetus || 'manual').trim().toLowerCase();
-  var lock = LockService.getScriptLock();
+  const opts = options && typeof options === 'object' ? options : {};
+  const targetSesi = resolveValidSesi_(sesi || getDefaultSesi_());
+  const triggerSource = String(pencetus || 'manual').trim().toLowerCase();
+  const lock = LockService.getScriptLock();
 
   if (!opts.skipLock) {
     if (!lock.tryLock(25000)) {
@@ -1147,21 +1210,21 @@ function executeSessionBackupAsOwner_(sesi, pencetus, options) {
   }
 
   try {
-    var health = checkSessionSheetHealth_(targetSesi);
+    const health = checkSessionSheetHealth_(targetSesi);
     if (!health.exists) {
       throw new Error(health.missingReason || ('Fail Sheet Sesi RPH-' + targetSesi + ' tidak dijumpai.'));
     }
 
-    var ss = SpreadsheetApp.openById(health.sheetId);
-    var shTetapan = ss.getSheetByName('TetapanSesi');
+    const ss = SpreadsheetApp.openById(health.sheetId);
+    const shTetapan = ss.getSheetByName('TetapanSesi');
     if (!shTetapan) {
       throw new Error('Tabsheet TetapanSesi tidak ditemui dalam RPH-' + targetSesi + '.');
     }
 
-    var currentKv = readKeyValueSheet_(shTetapan).map;
-    var statusSesi = String(currentKv.status_sesi || 'aktif').trim().toLowerCase() === 'arkib' ? 'arkib' : 'aktif';
-    var extraObj = readTetapanTambahanObj_(currentKv.tetapan_tambahan);
-    var cfg = sanitizeBackupConfig_(extraObj.sandaran || {});
+    const currentKv = readKeyValueSheet_(shTetapan).map;
+    const statusSesi = String(currentKv.status_sesi || 'aktif').trim().toLowerCase() === 'arkib' ? 'arkib' : 'aktif';
+    const extraObj = readTetapanTambahanObj_(currentKv.tetapan_tambahan);
+    const cfg = sanitizeBackupConfig_(extraObj.sandaran || {});
 
     if (triggerSource === 'trigger' && statusSesi === 'arkib') {
       try {
@@ -1171,6 +1234,8 @@ function executeSessionBackupAsOwner_(sesi, pencetus, options) {
       cfg.id_trigger = '';
       extraObj.sandaran = cfg;
       writeKeyValueSheet_(shTetapan, { tetapan_tambahan: JSON.stringify(extraObj) });
+      saveBackupMirrorForSession_(targetSesi, parseBackupFolderIds_(currentKv.id_gdrive_folder_sesi_salinan), cfg);
+      robustCacheInvalidate(CACHE_KEY_SESI_INFO_PREFIX + targetSesi);
       return {
         success: true,
         skippedArchived: true,
@@ -1179,7 +1244,7 @@ function executeSessionBackupAsOwner_(sesi, pencetus, options) {
       };
     }
 
-    var folderIds = opts.overrideFolderIds
+    let folderIds = opts.overrideFolderIds
       ? parseBackupFolderIds_(opts.overrideFolderIds)
       : parseBackupFolderIds_(currentKv.id_gdrive_folder_sesi_salinan);
 
@@ -1191,26 +1256,26 @@ function executeSessionBackupAsOwner_(sesi, pencetus, options) {
       folderIds = [folderIds[0]];
     }
 
-    var srcFile = DriveApp.getFileById(health.sheetId);
-    var now = new Date();
-    var dateStr = formatBackupTimestamp_(now, 'yyyy-MM-dd');
-    var timeStr = formatBackupTimestamp_(now, 'HHmm');
-    var timestampLabel = formatBackupTimestamp_(now, 'yyyy-MM-dd HH:mm');
-    var baseDailyName = dateStr + '-RPH-' + targetSesi;
-    var datedWithTimeName = dateStr + '_' + timeStr + '-RPH-' + targetSesi;
-    var preRestoreName = dateStr + '_' + timeStr + '-PRA-PULIH-RPH-' + targetSesi;
+    const srcFile = DriveApp.getFileById(health.sheetId);
+    const now = new Date();
+    const dateStr = formatBackupTimestamp_(now, 'yyyy-MM-dd');
+    const timeStr = formatBackupTimestamp_(now, 'HHmm');
+    const timestampLabel = formatBackupTimestamp_(now, 'yyyy-MM-dd HH:mm');
+    const baseDailyName = dateStr + '-RPH-' + targetSesi;
+    const datedWithTimeName = dateStr + '_' + timeStr + '-RPH-' + targetSesi;
+    const preRestoreName = dateStr + '_' + timeStr + '-PRA-PULIH-RPH-' + targetSesi;
 
-    var folderResults = [];
-    var successCount = 0;
-    var failedCount = 0;
-    var totalTrashed = 0;
-    var primaryFileName = '';
-    var primaryFileId = '';
-    var primaryFileUrl = '';
+    const folderResults = [];
+    let successCount = 0;
+    let failedCount = 0;
+    let totalTrashed = 0;
+    let primaryFileName = '';
+    let primaryFileId = '';
+    let primaryFileUrl = '';
 
-    for (var i = 0; i < folderIds.length; i++) {
-      var fId = folderIds[i];
-      var accessCheck = inspectBackupFolderAccessAsOwner_(fId);
+    for (let i = 0; i < folderIds.length; i++) {
+      const fId = folderIds[i];
+      const accessCheck = inspectBackupFolderAccessAsOwner_(fId);
       if (!accessCheck.canWrite) {
         failedCount++;
         folderResults.push({
@@ -1223,29 +1288,29 @@ function executeSessionBackupAsOwner_(sesi, pencetus, options) {
       }
 
       try {
-        var targetFolder = DriveApp.getFolderById(fId);
-        var targetFileName = '';
+        const targetFolder = DriveApp.getFolderById(fId);
+        let targetFileName = '';
         if (triggerSource === 'pra_pulih') {
           targetFileName = preRestoreName;
         } else {
-          var existingSameDay = findNonTrashedSheetByExactName_(targetFolder, baseDailyName);
+          const existingSameDay = findNonTrashedSheetByExactName_(targetFolder, baseDailyName);
           targetFileName = existingSameDay ? datedWithTimeName : baseDailyName;
         }
 
-        var copyFile = srcFile.makeCopy(targetFileName, targetFolder);
-        var copyId = copyFile ? copyFile.getId() : '';
+        const copyFile = srcFile.makeCopy(targetFileName, targetFolder);
+        const copyId = copyFile ? copyFile.getId() : '';
         if (!copyId) {
           throw new Error('makeCopy() tidak memulangkan ID fail baharu.');
         }
 
-        var copyUrl = 'https://docs.google.com/spreadsheets/d/' + encodeURIComponent(copyId) + '/edit';
+        const copyUrl = 'https://docs.google.com/spreadsheets/d/' + encodeURIComponent(copyId) + '/edit';
         if (!primaryFileName) {
           primaryFileName = targetFileName;
           primaryFileId = copyId;
           primaryFileUrl = copyUrl;
         }
 
-        var retention = enforceBackupFolderRetention_(targetFolder, targetSesi, cfg.maks_salinan, copyId);
+        const retention = enforceBackupFolderRetention_(targetFolder, targetSesi, cfg.maks_salinan, copyId);
         totalTrashed += retention.trashedCount;
         successCount++;
 
@@ -1269,22 +1334,22 @@ function executeSessionBackupAsOwner_(sesi, pencetus, options) {
       }
     }
 
-    var statusCode = failedCount === 0 ? 'ok' : (successCount > 0 ? 'separa' : 'gagal');
-    var statusLabel = statusCode === 'ok' ? 'berjaya' : (statusCode === 'separa' ? 'separa' : 'gagal');
-    var ringkasan =
+    const statusCode = failedCount === 0 ? 'ok' : (successCount > 0 ? 'separa' : 'gagal');
+    const statusLabel = statusCode === 'ok' ? 'berjaya' : (statusCode === 'separa' ? 'separa' : 'gagal');
+    let ringkasan =
       successCount +
       '/' +
       folderIds.length +
       ' folder berjaya' +
       (totalTrashed > 0 ? ' (' + totalTrashed + ' salinan lama dipindah ke Trash)' : '');
     if (failedCount > 0) {
-      var firstErr = folderResults.filter(function (r) { return !r.success; })[0];
+      const firstErr = folderResults.filter((r) => { return !r.success; })[0];
       if (firstErr && firstErr.error) {
         ringkasan += ' — ' + firstErr.error;
       }
     }
 
-    var newLogEntry = sanitizeBackupLogEntry_({
+    const newLogEntry = sanitizeBackupLogEntry_({
       t: timestampLabel,
       p: triggerSource,
       s: statusCode,
@@ -1310,7 +1375,7 @@ function executeSessionBackupAsOwner_(sesi, pencetus, options) {
     saveBackupMirrorForSession_(targetSesi, parseBackupFolderIds_(currentKv.id_gdrive_folder_sesi_salinan), cfg);
     robustCacheInvalidate(CACHE_KEY_SESI_INFO_PREFIX + targetSesi);
 
-    var summaryResult = {
+    const summaryResult = {
       success: successCount > 0,
       sesi: targetSesi,
       pencetus: triggerSource,
@@ -1346,9 +1411,9 @@ function executeSessionBackupAsOwner_(sesi, pencetus, options) {
 }
 
 function backupRunNowAsOwner_(payload) {
-  var p = payload && typeof payload === 'object' ? payload : {};
-  var targetSesi = resolveValidSesi_(p.sesi || getDefaultSesi_());
-  var result = executeSessionBackupAsOwner_(targetSesi, 'manual', {
+  const p = payload && typeof payload === 'object' ? payload : {};
+  const targetSesi = resolveValidSesi_(p.sesi || getDefaultSesi_());
+  const result = executeSessionBackupAsOwner_(targetSesi, 'manual', {
     overrideFolderIds: p.folderIds,
   });
   result.state = backupGetConfigAsOwner_({ sesi: targetSesi });
@@ -1359,14 +1424,14 @@ function backupRunNowAsOwner_(payload) {
  * Handler GAS Time-based Trigger untuk sandaran berkala mengikut sesi.
  */
 function handleScheduledSessionBackupTrigger(e) {
-  var triggerUid = e && e.triggerUid ? String(e.triggerUid).trim() : '';
-  var trigMap = readBackupTriggerMap_();
-  var targetSesi = triggerUid && trigMap[triggerUid] ? String(trigMap[triggerUid]).trim() : '';
+  const triggerUid = e && e.triggerUid ? String(e.triggerUid).trim() : '';
+  const trigMap = readBackupTriggerMap_();
+  let targetSesi = triggerUid && trigMap[triggerUid] ? String(trigMap[triggerUid]).trim() : '';
 
   if (!targetSesi) {
     // Fallback jika dipanggil manual daripada Apps Script Editor tanpa event triggerUid
-    var mappedSessions = [];
-    Object.keys(trigMap).forEach(function (uid) {
+    const mappedSessions = [];
+    Object.keys(trigMap).forEach((uid) => {
       if (trigMap[uid] && mappedSessions.indexOf(trigMap[uid]) === -1) {
         mappedSessions.push(trigMap[uid]);
       }
@@ -1398,17 +1463,17 @@ function handleScheduledSessionBackupTrigger(e) {
 // ==========================================
 
 function backupListFilesAsOwner_(payload) {
-  var p = payload && typeof payload === 'object' ? payload : {};
-  var targetSesi = resolveValidSesi_(p.sesi || getDefaultSesi_());
-  var folderInput = String(p.folderInput || p.folderId || '').trim();
-  var folderId = extractDriveFolderId_(folderInput);
+  const p = payload && typeof payload === 'object' ? payload : {};
+  const targetSesi = resolveValidSesi_(p.sesi || getDefaultSesi_());
+  const folderInput = String(p.folderInput || p.folderId || '').trim();
+  const folderId = extractDriveFolderId_(folderInput);
 
   if (!folderId) {
     throw new Error('ID atau URL folder sandaran tidak sah.');
   }
 
-  var folderUrl = 'https://drive.google.com/drive/folders/' + encodeURIComponent(folderId);
-  var folder;
+  const folderUrl = 'https://drive.google.com/drive/folders/' + encodeURIComponent(folderId);
+  let folder;
   try {
     folder = DriveApp.getFolderById(folderId);
     if (folder.isTrashed && folder.isTrashed()) {
@@ -1418,23 +1483,23 @@ function backupListFilesAsOwner_(payload) {
     throw new Error('Tidak dapat membuka folder sandaran (' + folderId + '): ' + err.message);
   }
 
-  var folderName = String(folder.getName() || folderId).trim();
-  var sesiSuffixLower = ('-rph-' + targetSesi).toLowerCase();
-  var exactSesiNameLower = ('rph-' + targetSesi).toLowerCase();
-  var files = [];
+  const folderName = String(folder.getName() || folderId).trim();
+  const sesiSuffixLower = ('-rph-' + targetSesi).toLowerCase();
+  const exactSesiNameLower = ('rph-' + targetSesi).toLowerCase();
+  const files = [];
 
-  var iter = folder.getFilesByType(MimeType.GOOGLE_SHEETS);
+  const iter = folder.getFilesByType(MimeType.GOOGLE_SHEETS);
   while (iter.hasNext()) {
-    var f = iter.next();
+    const f = iter.next();
     try {
       if (f.isTrashed && f.isTrashed()) continue;
-      var name = String(f.getName() || '').trim();
-      var nameLower = name.toLowerCase();
-      var isSessionMatch =
+      const name = String(f.getName() || '').trim();
+      const nameLower = name.toLowerCase();
+      const isSessionMatch =
         nameLower.indexOf(sesiSuffixLower) !== -1 || nameLower === exactSesiNameLower;
-      var isPreRestore = nameLower.indexOf('-pra-pulih-') !== -1;
-      var createdDate = f.getDateCreated ? f.getDateCreated() : null;
-      var updatedDate = f.getLastUpdated ? f.getLastUpdated() : null;
+      const isPreRestore = nameLower.indexOf('-pra-pulih-') !== -1;
+      const createdDate = f.getDateCreated ? f.getDateCreated() : null;
+      const updatedDate = f.getLastUpdated ? f.getLastUpdated() : null;
 
       files.push({
         id: f.getId(),
@@ -1449,7 +1514,7 @@ function backupListFilesAsOwner_(payload) {
     } catch (fErr) {}
   }
 
-  files.sort(function (a, b) {
+  files.sort((a, b) => {
     if (a.isSessionMatch !== b.isSessionMatch) return a.isSessionMatch ? -1 : 1;
     return b.createdMs - a.createdMs;
   });
@@ -1466,12 +1531,12 @@ function backupListFilesAsOwner_(payload) {
 }
 
 function backupInspectFileAsOwner_(payload) {
-  var p = payload && typeof payload === 'object' ? payload : {};
-  var targetSesi = resolveValidSesi_(p.sesi || getDefaultSesi_());
-  var fileId = String(p.fileId || '').trim();
+  const p = payload && typeof payload === 'object' ? payload : {};
+  const targetSesi = resolveValidSesi_(p.sesi || getDefaultSesi_());
+  const fileId = String(p.fileId || '').trim();
   if (!fileId) throw new Error('ID fail sandaran diperlukan.');
 
-  var file;
+  let file;
   try {
     file = DriveApp.getFileById(fileId);
     if (file.isTrashed && file.isTrashed()) {
@@ -1484,22 +1549,22 @@ function backupInspectFileAsOwner_(payload) {
     throw new Error('Gagal mengakses fail sandaran: ' + err.message);
   }
 
-  var backupSs = SpreadsheetApp.openById(fileId);
-  var health = checkSessionSheetHealth_(targetSesi);
-  var liveSs = health.exists ? SpreadsheetApp.openById(health.sheetId) : null;
+  const backupSs = SpreadsheetApp.openById(fileId);
+  const health = checkSessionSheetHealth_(targetSesi);
+  const liveSs = health.exists ? SpreadsheetApp.openById(health.sheetId) : null;
 
-  var backupYear = '';
-  var shBackupTetapan = backupSs.getSheetByName('TetapanSesi');
+  let backupYear = '';
+  const shBackupTetapan = backupSs.getSheetByName('TetapanSesi');
   if (shBackupTetapan) {
-    var bKv = readKeyValueSheet_(shBackupTetapan).map;
+    const bKv = readKeyValueSheet_(shBackupTetapan).map;
     backupYear = String(bKv.tahun_persekolahan || '').trim();
   }
 
-  var tabs = BACKUP_ALL_SESSION_TABS.map(function (tabName) {
-    var bSh = backupSs.getSheetByName(tabName);
-    var lSh = liveSs ? liveSs.getSheetByName(tabName) : null;
-    var bRows = bSh ? (tabName === 'TetapanSesi' ? bSh.getLastRow() : Math.max(0, bSh.getLastRow() - 1)) : 0;
-    var lRows = lSh ? (tabName === 'TetapanSesi' ? lSh.getLastRow() : Math.max(0, lSh.getLastRow() - 1)) : 0;
+  const tabs = BACKUP_ALL_SESSION_TABS.map((tabName) => {
+    const bSh = backupSs.getSheetByName(tabName);
+    const lSh = liveSs ? liveSs.getSheetByName(tabName) : null;
+    const bRows = bSh ? (tabName === 'TetapanSesi' ? bSh.getLastRow() : Math.max(0, bSh.getLastRow() - 1)) : 0;
+    const lRows = lSh ? (tabName === 'TetapanSesi' ? lSh.getLastRow() : Math.max(0, lSh.getLastRow() - 1)) : 0;
     return {
       tabName: tabName,
       isDataTab: BACKUP_SESSION_DATA_TABS.indexOf(tabName) !== -1,
@@ -1510,7 +1575,7 @@ function backupInspectFileAsOwner_(payload) {
     };
   });
 
-  var isValidSessionBackup = Boolean(
+  const isValidSessionBackup = Boolean(
     backupSs.getSheetByName('TetapanSesi') &&
       backupSs.getSheetByName('RPH') &&
       backupSs.getSheetByName('JadualGuru'),
@@ -1535,21 +1600,21 @@ function backupInspectFileAsOwner_(payload) {
 // ==========================================
 
 function backupRestoreFullFileAsOwner_(payload) {
-  var lock = LockService.getScriptLock();
+  const lock = LockService.getScriptLock();
   if (!lock.tryLock(30000)) throw new Error('Sistem sibuk menjalankan operasi lain.');
 
   try {
-    var p = payload && typeof payload === 'object' ? payload : {};
-    var targetSesi = resolveValidSesi_(p.sesi || getDefaultSesi_());
-    var fileId = String(p.fileId || '').trim();
-    var confirmSesi = String(p.confirmSesi || '').trim();
+    const p = payload && typeof payload === 'object' ? payload : {};
+    const targetSesi = resolveValidSesi_(p.sesi || getDefaultSesi_());
+    const fileId = String(p.fileId || '').trim();
+    const confirmSesi = String(p.confirmSesi || '').trim();
 
     if (confirmSesi !== targetSesi) {
       throw new Error('Pengesahan nama sesi tidak sepadan. Sila taip "' + targetSesi + '" dengan tepat.');
     }
     if (!fileId) throw new Error('Sila pilih fail sandaran terlebih dahulu.');
 
-    var backupFile = DriveApp.getFileById(fileId);
+    const backupFile = DriveApp.getFileById(fileId);
     if (backupFile.isTrashed && backupFile.isTrashed()) {
       throw new Error('Fail sandaran yang dipilih berada dalam Trash.');
     }
@@ -1557,48 +1622,48 @@ function backupRestoreFullFileAsOwner_(payload) {
       throw new Error('Fail yang dipilih bukan Google Sheets yang sah.');
     }
 
-    var testSs = SpreadsheetApp.openById(fileId);
+    const testSs = SpreadsheetApp.openById(fileId);
     if (!testSs.getSheetByName('TetapanSesi') || !testSs.getSheetByName('RPH') || !testSs.getSheetByName('JadualGuru')) {
       throw new Error('Struktur fail sandaran tidak lengkap (mesti mengandungi TetapanSesi, JadualGuru dan RPH).');
     }
 
-    var sysSs = getSystemSpreadsheet_();
-    var parentFolder = getSystemParentFolder_();
-    var reg = getSesiRegistryMap_(false) || {};
-    var prevEntry = reg[targetSesi] || {};
-    var mirrorEntry = (readBackupMirrorMap_()[targetSesi]) || {};
-    var stamp = formatBackupTimestamp_(new Date(), 'yyyy-MM-dd_HHmm');
+    const sysSs = getSystemSpreadsheet_();
+    const parentFolder = getSystemParentFolder_();
+    const reg = getSesiRegistryMap_(false) || {};
+    const prevEntry = reg[targetSesi] || {};
+    const mirrorEntry = (readBackupMirrorMap_()[targetSesi]) || {};
+    const stamp = formatBackupTimestamp_(new Date(), 'yyyy-MM-dd_HHmm');
+
+    // Laksana makeCopy() & sahkan fail baharu SEBELUM menamakan semula fail asal (elak kehilangan nama jika makeCopy/openById gagal)
+    const newTitle = 'RPH-' + targetSesi;
+    const restoredFile = backupFile.makeCopy(newTitle, parentFolder);
+    const newSheetId = restoredFile.getId();
+    const newSs = SpreadsheetApp.openById(newSheetId);
 
     // Namakan semula fail asal jika masih wujud & tidak di Trash (simpan selamat, bukan padam)
-    var renamedOldFile = null;
-    if (prevEntry.s) {
+    let renamedOldFile = null;
+    if (prevEntry.s && prevEntry.s !== newSheetId) {
       try {
-        var oldFile = DriveApp.getFileById(prevEntry.s);
+        const oldFile = DriveApp.getFileById(prevEntry.s);
         if (oldFile && (!oldFile.isTrashed || !oldFile.isTrashed())) {
-          var renamedTitle = 'RPH-' + targetSesi + '_PRA-PULIH_' + stamp;
+          const renamedTitle = 'RPH-' + targetSesi + '_PRA-PULIH_' + stamp;
           oldFile.setName(renamedTitle);
           renamedOldFile = { id: oldFile.getId(), name: renamedTitle };
         }
       } catch (oldErr) {}
     }
 
-    // Laksana makeCopy() ke folder induk sistem
-    var newTitle = 'RPH-' + targetSesi;
-    var restoredFile = backupFile.makeCopy(newTitle, parentFolder);
-    var newSheetId = restoredFile.getId();
-    var newSs = SpreadsheetApp.openById(newSheetId);
-
     // Selaraskan TetapanSesi dalam fail baharu
-    var shTetapan = newSs.getSheetByName('TetapanSesi');
-    var restoredKv = shTetapan ? readKeyValueSheet_(shTetapan).map : {};
-    var folderSesiId = String(prevEntry.f || restoredKv.id_gdrive_folder_sesi_rph || '').trim();
-    var currentSalinanIds = parseBackupFolderIds_(restoredKv.id_gdrive_folder_sesi_salinan);
-    var mirrorSalinanIds = parseBackupFolderIds_(mirrorEntry.folderIds || []);
-    var finalSalinanIds = mirrorSalinanIds.length > 0 ? mirrorSalinanIds : currentSalinanIds;
+    const shTetapan = newSs.getSheetByName('TetapanSesi');
+    const restoredKv = shTetapan ? readKeyValueSheet_(shTetapan).map : {};
+    const folderSesiId = String(prevEntry.f || restoredKv.id_gdrive_folder_sesi_rph || '').trim();
+    const currentSalinanIds = parseBackupFolderIds_(restoredKv.id_gdrive_folder_sesi_salinan);
+    const mirrorSalinanIds = parseBackupFolderIds_(mirrorEntry.folderIds || []);
+    const finalSalinanIds = mirrorSalinanIds.length > 0 ? mirrorSalinanIds : currentSalinanIds;
 
-    var extraObj = readTetapanTambahanObj_(restoredKv.tetapan_tambahan);
-    var cfg = sanitizeBackupConfig_(extraObj.sandaran || {});
-    var logItem = sanitizeBackupLogEntry_({
+    const extraObj = readTetapanTambahanObj_(restoredKv.tetapan_tambahan);
+    const cfg = sanitizeBackupConfig_(extraObj.sandaran || {});
+    const logItem = sanitizeBackupLogEntry_({
       t: formatBackupTimestamp_(new Date(), 'yyyy-MM-dd HH:mm'),
       p: 'pulih_penuh',
       s: 'ok',
@@ -1624,14 +1689,14 @@ function backupRestoreFullFileAsOwner_(payload) {
     }
 
     // Kemas kini peta_sesi dalam TetapanAsas Sheet Sistem
-    var sheetAsas = getTetapanAsasSheet_();
-    var sysInfo = loadSystemInfoFromSheet_();
-    var nextReg = sysInfo.peta_sesi || {};
+    const sheetAsas = getTetapanAsasSheet_();
+    const sysInfo = loadSystemInfoFromSheet_();
+    const nextReg = sysInfo.peta_sesi || {};
     nextReg[targetSesi] = {
       s: newSheetId,
       f: folderSesiId,
     };
-    var nextSesiList = (sysInfo.senarai_sesi || []).slice();
+    const nextSesiList = (sysInfo.senarai_sesi || []).slice();
     if (nextSesiList.indexOf(targetSesi) === -1) {
       nextSesiList.push(targetSesi);
     }
@@ -1657,7 +1722,7 @@ function backupRestoreFullFileAsOwner_(payload) {
     if (typeof syncKalendarCutiWeekCodes_ === 'function') {
       try {
         if (typeof ensureKalendarDates === 'function') ensureKalendarDates(targetSesi);
-        var restoredWeeks = generateCalendarWeeks(true, targetSesi);
+        const restoredWeeks = generateCalendarWeeks(true, targetSesi);
         syncKalendarCutiWeekCodes_(targetSesi, restoredWeeks);
         sessionCacheSet_(CACHE_KEY_CALENDAR_WEEKS, targetSesi, restoredWeeks, CACHE_TTL_SECONDS);
       } catch (kalErr) {}
@@ -1693,23 +1758,23 @@ function getBackupTabRowKey_(tabName, row) {
     return String(row[0] || '').trim().toLowerCase();
   }
   if (tabName === 'KalendarCuti') {
-    var d = row[2];
+    const d = row[2];
     if (typeof kalendarDateCellToYmd_ === 'function') {
-      var ky = kalendarDateCellToYmd_(d);
+      const ky = kalendarDateCellToYmd_(d);
       if (ky) return ky;
     }
     if (d instanceof Date && !isNaN(d.getTime())) return formatDateYMD(d);
     if (typeof normalizeYmdValue_ === 'function') {
-      var n = normalizeYmdValue_(d);
+      const n = normalizeYmdValue_(d);
       if (n) return n;
     }
     return String(d || '').trim();
   }
   if (tabName === 'Murid') {
-    var mykad = String(row[4] || '').trim().toLowerCase();
-    var kelas = String(row[3] || '').trim().toLowerCase();
-    var aktif = String(row[1] || '').trim();
-    var nama = String(row[2] || '').trim().toLowerCase();
+    const mykad = String(row[4] || '').trim().toLowerCase();
+    const kelas = String(row[3] || '').trim().toLowerCase();
+    const aktif = String(row[1] || '').trim();
+    const nama = String(row[2] || '').trim().toLowerCase();
     if (!mykad && !nama) return '';
     return [mykad, kelas, aktif, nama].join('|');
   }
@@ -1718,8 +1783,8 @@ function getBackupTabRowKey_(tabName, row) {
 }
 
 function padRowToCols_(row, numCols) {
-  var out = [];
-  for (var c = 0; c < numCols; c++) {
+  const out = [];
+  for (let c = 0; c < numCols; c++) {
     out.push(row && row[c] !== undefined && row[c] !== null ? row[c] : '');
   }
   return out;
@@ -1727,15 +1792,15 @@ function padRowToCols_(row, numCols) {
 
 function writeSheetRowsSafe_(sheet, startRow, rows, numCols) {
   if (!sheet || !rows || rows.length === 0) return;
-  var neededLastRow = startRow + rows.length - 1;
-  var maxRows = sheet.getMaxRows();
+  const neededLastRow = startRow + rows.length - 1;
+  const maxRows = sheet.getMaxRows();
   if (neededLastRow > maxRows) {
     sheet.insertRowsAfter(maxRows, neededLastRow - maxRows);
   }
   if (sheet.getMaxColumns() < numCols) {
     sheet.insertColumnsAfter(sheet.getMaxColumns(), numCols - sheet.getMaxColumns());
   }
-  var normalized = rows.map(function (r) {
+  const normalized = rows.map((r) => {
     return padRowToCols_(r, numCols);
   });
   sheet.getRange(startRow, 1, normalized.length, numCols).setValues(normalized);
@@ -1743,7 +1808,7 @@ function writeSheetRowsSafe_(sheet, startRow, rows, numCols) {
 
 function createPreRestoreSafetyCopy_(sesi, liveSheetId) {
   try {
-    var safetyBackup = executeSessionBackupAsOwner_(sesi, 'pra_pulih', {
+    const safetyBackup = executeSessionBackupAsOwner_(sesi, 'pra_pulih', {
       firstFolderOnly: true,
       skipLock: true,
     });
@@ -1758,10 +1823,10 @@ function createPreRestoreSafetyCopy_(sesi, liveSheetId) {
   } catch (e) {}
 
   // Fallback jika tiada folder sandaran: cipta salinan keselamatan di folder induk sistem
-  var parentFolder = getSystemParentFolder_();
-  var stamp = formatBackupTimestamp_(new Date(), 'yyyy-MM-dd_HHmm');
-  var fallbackName = stamp + '-PRA-PULIH-RPH-' + sesi;
-  var copyFile = DriveApp.getFileById(liveSheetId).makeCopy(fallbackName, parentFolder);
+  const parentFolder = getSystemParentFolder_();
+  const stamp = formatBackupTimestamp_(new Date(), 'yyyy-MM-dd_HHmm');
+  const fallbackName = stamp + '-PRA-PULIH-RPH-' + sesi;
+  const copyFile = DriveApp.getFileById(liveSheetId).makeCopy(fallbackName, parentFolder);
   return {
     fileId: copyFile.getId(),
     fileName: fallbackName,
@@ -1771,79 +1836,76 @@ function createPreRestoreSafetyCopy_(sesi, liveSheetId) {
 }
 
 function backupRestoreTabsAsOwner_(payload) {
-  var lock = LockService.getScriptLock();
+  const lock = LockService.getScriptLock();
   if (!lock.tryLock(30000)) throw new Error('Sistem sibuk menjalankan operasi lain.');
 
   try {
-    var p = payload && typeof payload === 'object' ? payload : {};
-    var targetSesi = resolveValidSesi_(p.sesi || getDefaultSesi_());
-    var fileId = String(p.fileId || '').trim();
-    var tabPlans = Array.isArray(p.tabPlans) ? p.tabPlans : [];
+    const p = payload && typeof payload === 'object' ? payload : {};
+    const targetSesi = resolveValidSesi_(p.sesi || getDefaultSesi_());
+    const fileId = String(p.fileId || '').trim();
+    const tabPlans = Array.isArray(p.tabPlans) ? p.tabPlans : [];
 
     if (!fileId) throw new Error('Fail sandaran diperlukan.');
     if (tabPlans.length === 0) throw new Error('Sila pilih sekurang-kurangnya satu tabsheet untuk dipulihkan.');
 
-    var health = checkSessionSheetHealth_(targetSesi);
+    const health = checkSessionSheetHealth_(targetSesi);
     if (!health.exists) {
       throw new Error('Fail Sheet Sesi RPH-' + targetSesi + ' tidak ditemui. Gunakan Mod 1 (Pulih Penuh makeCopy) terlebih dahulu.');
     }
 
-    var backupFile = DriveApp.getFileById(fileId);
+    const backupFile = DriveApp.getFileById(fileId);
     if (backupFile.isTrashed && backupFile.isTrashed()) {
       throw new Error('Fail sandaran berada dalam Trash.');
     }
-    var backupSs = SpreadsheetApp.openById(fileId);
-    var liveSs = SpreadsheetApp.openById(health.sheetId);
+    const backupSs = SpreadsheetApp.openById(fileId);
+    const liveSs = SpreadsheetApp.openById(health.sheetId);
 
     // Langkah Wajib: Pra-Sandaran Keselamatan Automatik sebelum meminda data hidup
-    var preRestoreCopy = createPreRestoreSafetyCopy_(targetSesi, health.sheetId);
+    const preRestoreCopy = createPreRestoreSafetyCopy_(targetSesi, health.sheetId);
 
-    var results = [];
-    var restoredTabNames = [];
+    const results = [];
+    const restoredTabNames = [];
 
-    for (var i = 0; i < tabPlans.length; i++) {
-      var plan = tabPlans[i] || {};
-      var tabName = String(plan.tabName || '').trim();
-      var mode = String(plan.mode || 'merge_missing').trim();
+    for (let i = 0; i < tabPlans.length; i++) {
+      const plan = tabPlans[i] || {};
+      const tabName = String(plan.tabName || '').trim();
+      const mode = String(plan.mode || 'merge_missing').trim();
       if (BACKUP_SESSION_DATA_TABS.indexOf(tabName) === -1) {
         results.push({ tabName: tabName, success: false, error: 'Tabsheet tidak dibenarkan dipulih melalui mod ini.' });
         continue;
       }
 
-      var srcSh = backupSs.getSheetByName(tabName);
+      const srcSh = backupSs.getSheetByName(tabName);
       if (!srcSh) {
         results.push({ tabName: tabName, success: false, error: 'Tabsheet "' + tabName + '" tiada dalam fail sandaran.' });
         continue;
       }
 
-      var srcValues = srcSh.getDataRange().getValues();
+      const srcValues = srcSh.getDataRange().getValues();
       if (srcValues.length === 0) {
         results.push({ tabName: tabName, success: true, mode: mode, addedRows: 0, totalRows: 0, note: 'Tab sandaran kosong.' });
         continue;
       }
 
-      var dstSh = liveSs.getSheetByName(tabName);
+      let dstSh = liveSs.getSheetByName(tabName);
       if (!dstSh) {
         dstSh = liveSs.insertSheet(tabName);
       }
 
-      var dstValues = dstSh.getLastRow() > 0 ? dstSh.getDataRange().getValues() : [];
-      var srcHeader = srcValues[0] || [];
-      var dstHeader = dstValues[0] || [];
-      var numCols = Math.max(srcHeader.length, dstHeader.length, 1);
+      const dstValues = dstSh.getLastRow() > 0 ? dstSh.getDataRange().getValues() : [];
+      const srcHeader = srcValues[0] || [];
+      const dstHeader = dstValues[0] || [];
+      const numCols = Math.max(srcHeader.length, dstHeader.length, 1);
 
       if (mode === 'replace_all') {
-        var headerRow = srcHeader.length > 0 ? srcHeader : dstHeader;
-        var srcDataRows = srcValues.slice(1);
+        const headerRow = srcHeader.length > 0 ? srcHeader : dstHeader;
+        const srcDataRows = srcValues.slice(1);
         writeSheetRowsSafe_(dstSh, 1, [headerRow], numCols);
         if (srcDataRows.length > 0) {
           writeSheetRowsSafe_(dstSh, 2, srcDataRows, numCols);
         }
-        var targetTotalRows = 1 + srcDataRows.length;
-        var currentLast = dstSh.getLastRow();
-        if (currentLast > targetTotalRows) {
-          dstSh.deleteRows(targetTotalRows + 1, currentLast - targetTotalRows);
-        }
+        const targetTotalRows = 1 + srcDataRows.length;
+        safeBackupRowDelete_(dstSh, targetTotalRows);
         restoredTabNames.push(tabName);
         results.push({
           tabName: tabName,
@@ -1857,16 +1919,16 @@ function backupRestoreTabsAsOwner_(payload) {
         if (dstValues.length === 0) {
           writeSheetRowsSafe_(dstSh, 1, [srcHeader], numCols);
         }
-        var existingKeys = {};
-        for (var d = 1; d < dstValues.length; d++) {
-          var dk = getBackupTabRowKey_(tabName, dstValues[d]);
+        const existingKeys = {};
+        for (let d = 1; d < dstValues.length; d++) {
+          const dk = getBackupTabRowKey_(tabName, dstValues[d]);
           if (dk) existingKeys[dk] = true;
         }
 
-        var rowsToAppend = [];
-        for (var s = 1; s < srcValues.length; s++) {
-          var sRow = srcValues[s];
-          var sk = getBackupTabRowKey_(tabName, sRow);
+        const rowsToAppend = [];
+        for (let s = 1; s < srcValues.length; s++) {
+          const sRow = srcValues[s];
+          const sk = getBackupTabRowKey_(tabName, sRow);
           if (sk && !existingKeys[sk]) {
             existingKeys[sk] = true;
             rowsToAppend.push(sRow);
@@ -1877,7 +1939,7 @@ function backupRestoreTabsAsOwner_(payload) {
         }
 
         if (rowsToAppend.length > 0) {
-          var startWriteRow = Math.max(dstSh.getLastRow(), 1) + 1;
+          const startWriteRow = Math.max(dstSh.getLastRow(), 1) + 1;
           writeSheetRowsSafe_(dstSh, startWriteRow, rowsToAppend, numCols);
         }
 
@@ -1905,7 +1967,7 @@ function backupRestoreTabsAsOwner_(payload) {
         if (typeof ensureKalendarDates === 'function') {
           ensureKalendarDates(targetSesi);
         }
-        var weeks = generateCalendarWeeks(true, targetSesi);
+        const weeks = generateCalendarWeeks(true, targetSesi);
         if (typeof syncKalendarCutiWeekCodes_ === 'function') {
           syncKalendarCutiWeekCodes_(targetSesi, weeks);
         }
@@ -1944,14 +2006,14 @@ function backupRestoreTabsAsOwner_(payload) {
 // ==========================================
 
 function readTeacherDirectoryMaps_() {
-  var nameMap = {};
-  var activeMap = {};
+  const nameMap = {};
+  const activeMap = {};
   try {
-    var shGuru = getSystemSpreadsheet_().getSheetByName('SenaraiGuru');
+    const shGuru = getSystemSpreadsheet_().getSheetByName('SenaraiGuru');
     if (shGuru && shGuru.getLastRow() > 1) {
-      var rows = shGuru.getRange(2, 1, shGuru.getLastRow() - 1, 12).getValues();
-      for (var i = 0; i < rows.length; i++) {
-        var em = String(rows[i][0] || '').trim().toLowerCase();
+      const rows = shGuru.getRange(2, 1, shGuru.getLastRow() - 1, 12).getValues();
+      for (let i = 0; i < rows.length; i++) {
+        const em = String(rows[i][0] || '').trim().toLowerCase();
         if (!em) continue;
         nameMap[em] = String(rows[i][1] || '').trim() || em;
         activeMap[em] = String(rows[i][11] || '').trim().toLowerCase() === 'ya';
@@ -1962,14 +2024,14 @@ function readTeacherDirectoryMaps_() {
 }
 
 function readGsGuruMapFromSpreadsheet_(ss) {
-  var map = {};
+  const map = {};
   if (!ss) return map;
-  var sh = ss.getSheetByName('SenaraiGSGuru');
+  const sh = ss.getSheetByName('SenaraiGSGuru');
   if (!sh || sh.getLastRow() <= 1) return map;
-  var numCols = Math.min(Math.max(sh.getLastColumn(), 4), 5);
-  var rows = sh.getRange(2, 1, sh.getLastRow() - 1, numCols).getValues();
-  for (var i = 0; i < rows.length; i++) {
-    var em = String(rows[i][0] || '').trim().toLowerCase();
+  const numCols = Math.min(Math.max(sh.getLastColumn(), 4), 5);
+  const rows = sh.getRange(2, 1, sh.getLastRow() - 1, numCols).getValues();
+  for (let i = 0; i < rows.length; i++) {
+    const em = String(rows[i][0] || '').trim().toLowerCase();
     if (!em) continue;
     map[em] = {
       s: String(rows[i][1] || '').trim(),
@@ -1982,14 +2044,14 @@ function readGsGuruMapFromSpreadsheet_(ss) {
 }
 
 function backupAuditPersonalSheetsAsOwner_(payload) {
-  var p = payload && typeof payload === 'object' ? payload : {};
-  var targetSesi = resolveValidSesi_(p.sesi || getDefaultSesi_());
-  var backupFileId = String(p.backupFileId || '').trim();
-  var startIndex = Math.max(0, parseInt(p.startIndex, 10) || 0);
-  var maxDurationMs = Math.min(Math.max(Number(p.maxDurationMs) || 22000, 8000), 38000);
+  const p = payload && typeof payload === 'object' ? payload : {};
+  const targetSesi = resolveValidSesi_(p.sesi || getDefaultSesi_());
+  const backupFileId = String(p.backupFileId || '').trim();
+  const startIndex = Math.max(0, parseInt(p.startIndex, 10) || 0);
+  const maxDurationMs = Math.min(Math.max(Number(p.maxDurationMs) || 22000, 8000), 38000);
 
-  var health = checkSessionSheetHealth_(targetSesi);
-  var liveMap = {};
+  const health = checkSessionSheetHealth_(targetSesi);
+  let liveMap = {};
   if (health.exists) {
     try {
       liveMap = readGsGuruMapFromSpreadsheet_(SpreadsheetApp.openById(health.sheetId));
@@ -1999,36 +2061,36 @@ function backupAuditPersonalSheetsAsOwner_(payload) {
     liveMap = getSessionGsGuruMap_(targetSesi, false) || {};
   }
 
-  var backupMap = {};
+  let backupMap = {};
   if (backupFileId) {
     try {
       backupMap = readGsGuruMapFromSpreadsheet_(SpreadsheetApp.openById(backupFileId));
     } catch (bErr) {}
   }
 
-  var mergedEmailSet = {};
-  Object.keys(liveMap).forEach(function (em) { mergedEmailSet[em] = true; });
-  Object.keys(backupMap).forEach(function (em) { mergedEmailSet[em] = true; });
-  var emails = Object.keys(mergedEmailSet).sort();
+  const mergedEmailSet = {};
+  Object.keys(liveMap).forEach((em) => { mergedEmailSet[em] = true; });
+  Object.keys(backupMap).forEach((em) => { mergedEmailSet[em] = true; });
+  let emails = Object.keys(mergedEmailSet).sort();
 
   // Tapisan pilihan: audit semula guru tertentu sahaja (cth. selepas proses Pulih)
   if (Array.isArray(p.emails) && p.emails.length > 0) {
-    var onlyEmailSet = {};
-    p.emails.forEach(function (rawEm) {
-      var cEm = String(rawEm || '').trim().toLowerCase();
+    const onlyEmailSet = {};
+    p.emails.forEach((rawEm) => {
+      const cEm = String(rawEm || '').trim().toLowerCase();
       if (cEm) onlyEmailSet[cEm] = true;
     });
-    emails = emails.filter(function (em) { return !!onlyEmailSet[em]; });
+    emails = emails.filter((em) => { return !!onlyEmailSet[em]; });
   }
 
-  var dirMaps = readTeacherDirectoryMaps_();
-  var startMs = Date.now();
-  var items = [];
-  var partial = false;
-  var nextIndex = emails.length;
-  var remainingCount = 0;
+  const dirMaps = readTeacherDirectoryMaps_();
+  const startMs = Date.now();
+  const items = [];
+  let partial = false;
+  let nextIndex = emails.length;
+  let remainingCount = 0;
 
-  for (var i = startIndex; i < emails.length; i++) {
+  for (let i = startIndex; i < emails.length; i++) {
     if (i > startIndex && Date.now() - startMs >= maxDurationMs) {
       partial = true;
       nextIndex = i;
@@ -2036,47 +2098,47 @@ function backupAuditPersonalSheetsAsOwner_(payload) {
       break;
     }
 
-    var email = emails[i];
-    var liveEntry = liveMap[email] || null;
-    var backupEntry = backupMap[email] || null;
-    var entry = liveEntry || backupEntry || {};
-    var folderId = String(entry.f || '').trim();
-    var sheetId = String(entry.s || '').trim();
-    var isActiveInSession = dirMaps.activeMap[email] !== false && !String(entry.t || '').trim();
+    const email = emails[i];
+    const liveEntry = liveMap[email] || null;
+    const backupEntry = backupMap[email] || null;
+    const entry = liveEntry || backupEntry || {};
+    const folderId = String(entry.f || '').trim();
+    const sheetId = String(entry.s || '').trim();
+    const isActiveInSession = dirMaps.activeMap[email] !== false && !String(entry.t || '').trim();
 
-    var folderExists = false;
+    let folderExists = false;
     if (folderId) {
       try {
-        var fld = DriveApp.getFolderById(folderId);
+        const fld = DriveApp.getFolderById(folderId);
         if (fld && (!fld.isTrashed || !fld.isTrashed())) {
           folderExists = true;
         }
       } catch (fErr) {}
     }
 
-    var sheetExists = false;
-    var sheetTrashed = false;
-    var hasJadualTab = false;
-    var hasRphTab = false;
-    var hasPbdTab = false;
-    var hasKehadiranTab = false;
-    var hasEditorAccess = false;
-    var isSheetOwner = false;
-    var tabCounts = { JadualGuru: 0, RPH: 0, PBD: 0, KehadiranMurid: 0 };
+    let sheetExists = false;
+    let sheetTrashed = false;
+    let hasJadualTab = false;
+    let hasRphTab = false;
+    let hasPbdTab = false;
+    let hasKehadiranTab = false;
+    let hasEditorAccess = false;
+    let isSheetOwner = false;
+    const tabCounts = { JadualGuru: 0, RPH: 0, PBD: 0, KehadiranMurid: 0 };
 
     if (sheetId) {
       try {
-        var sFile = DriveApp.getFileById(sheetId);
+        const sFile = DriveApp.getFileById(sheetId);
         if (sFile.isTrashed && sFile.isTrashed()) {
           sheetTrashed = true;
         } else if (sFile.getMimeType() === MimeType.GOOGLE_SHEETS) {
-          var pSs = SpreadsheetApp.openById(sheetId);
+          const pSs = SpreadsheetApp.openById(sheetId);
           sheetExists = true;
 
-          var shJ = pSs.getSheetByName('JadualGuru');
-          var shR = pSs.getSheetByName('RPH');
-          var shP = pSs.getSheetByName('PBD');
-          var shK = pSs.getSheetByName('KehadiranMurid');
+          const shJ = pSs.getSheetByName('JadualGuru');
+          const shR = pSs.getSheetByName('RPH');
+          const shP = pSs.getSheetByName('PBD');
+          const shK = pSs.getSheetByName('KehadiranMurid');
           hasJadualTab = !!shJ;
           hasRphTab = !!shR;
           hasPbdTab = !!shP;
@@ -2093,7 +2155,7 @@ function backupAuditPersonalSheetsAsOwner_(payload) {
             hasEditorAccess = true;
           } else {
             try {
-              var perm = sFile.getAccess(email);
+              const perm = sFile.getAccess(email);
               if (perm === DriveApp.Permission.OWNER) {
                 isSheetOwner = true;
                 hasEditorAccess = true;
@@ -2104,9 +2166,9 @@ function backupAuditPersonalSheetsAsOwner_(payload) {
 
             if (!hasEditorAccess) {
               try {
-                var edList = sFile.getEditors();
-                for (var eIdx = 0; eIdx < edList.length; eIdx++) {
-                  var edEm = String((edList[eIdx] && edList[eIdx].getEmail && edList[eIdx].getEmail()) || '').trim().toLowerCase();
+                const edList = sFile.getEditors();
+                for (let eIdx = 0; eIdx < edList.length; eIdx++) {
+                  const edEm = String((edList[eIdx] && edList[eIdx].getEmail && edList[eIdx].getEmail()) || '').trim().toLowerCase();
                   if (edEm === email) {
                     hasEditorAccess = true;
                     break;
@@ -2121,8 +2183,8 @@ function backupAuditPersonalSheetsAsOwner_(payload) {
       } catch (sErr) {}
     }
 
-    var status = 'SIHAT';
-    var issueSummary = isSheetOwner
+    let status = 'SIHAT';
+    let issueSummary = isSheetOwner
       ? 'Pemilik fail Sheet Peribadi — akses penuh sedia ada.'
       : 'Semua struktur dan akses lengkap.';
     if (!sheetExists) {
@@ -2135,7 +2197,7 @@ function backupAuditPersonalSheetsAsOwner_(payload) {
       issueSummary = 'Fail Sheet wujud tetapi folder peribadi guru tiada.';
     } else if (!hasJadualTab || !hasRphTab || !hasPbdTab || !hasKehadiranTab) {
       status = 'TAB_TIDAK_LENGKAP';
-      var missingTabs = [];
+      const missingTabs = [];
       if (!hasJadualTab) missingTabs.push('JadualGuru');
       if (!hasRphTab) missingTabs.push('RPH');
       if (!hasPbdTab) missingTabs.push('PBD');
@@ -2186,19 +2248,19 @@ function backupAuditPersonalSheetsAsOwner_(payload) {
 }
 
 function indexSourceTabByTeacherEmail_(ss, tabName, emailColIdx) {
-  var map = {};
-  var header = BACKUP_PERSONAL_HEADERS[tabName].slice();
+  const map = {};
+  let header = BACKUP_PERSONAL_HEADERS[tabName].slice();
   if (!ss) return { header: header, byEmail: map };
-  var sh = ss.getSheetByName(tabName);
+  const sh = ss.getSheetByName(tabName);
   if (!sh || sh.getLastRow() <= 1) return { header: header, byEmail: map };
 
-  var values = sh.getDataRange().getValues();
+  const values = sh.getDataRange().getValues();
   if (values[0] && values[0].length >= header.length) {
     header = values[0].slice(0, header.length);
   }
-  for (var i = 1; i < values.length; i++) {
-    var row = values[i];
-    var em = String(row[emailColIdx] || '').trim().toLowerCase();
+  for (let i = 1; i < values.length; i++) {
+    const row = values[i];
+    const em = String(row[emailColIdx] || '').trim().toLowerCase();
     if (!em) continue;
     if (!map[em]) map[em] = [];
     map[em].push(padRowToCols_(row, header.length));
@@ -2207,9 +2269,9 @@ function indexSourceTabByTeacherEmail_(ss, tabName, emailColIdx) {
 }
 
 function writePersonalTabDataSafe_(personalSs, tabName, sourceRows, restoreMode) {
-  var expectedHeaders = BACKUP_PERSONAL_HEADERS[tabName];
-  var numCols = expectedHeaders.length;
-  var sh = personalSs.getSheetByName(tabName);
+  const expectedHeaders = BACKUP_PERSONAL_HEADERS[tabName];
+  const numCols = expectedHeaders.length;
+  let sh = personalSs.getSheetByName(tabName);
   if (!sh && tabName === 'JadualGuru') {
     sh = personalSs.getSheetByName('Jadual');
   }
@@ -2221,35 +2283,32 @@ function writePersonalTabDataSafe_(personalSs, tabName, sourceRows, restoreMode)
     writeSheetRowsSafe_(sh, 1, [expectedHeaders], numCols);
   }
 
-  var srcList = Array.isArray(sourceRows) ? sourceRows : [];
+  const srcList = Array.isArray(sourceRows) ? sourceRows : [];
 
   if (restoreMode === 'recreate_or_replace') {
     writeSheetRowsSafe_(sh, 1, [expectedHeaders], numCols);
     if (srcList.length > 0) {
       writeSheetRowsSafe_(sh, 2, srcList, numCols);
     }
-    var targetTotal = 1 + srcList.length;
-    var curLast = sh.getLastRow();
-    if (curLast > targetTotal) {
-      sh.deleteRows(targetTotal + 1, curLast - targetTotal);
-    }
+    const targetTotal = 1 + srcList.length;
+    safeBackupRowDelete_(sh, targetTotal);
     return srcList.length;
   }
 
   // recreate_or_merge: hanya tambah baris yang tiada (berdasarkan Lajur A id)
   if (srcList.length === 0) return 0;
 
-  var existingValues = sh.getLastRow() > 0 ? sh.getDataRange().getValues() : [];
-  var existingIds = {};
-  for (var r = 1; r < existingValues.length; r++) {
-    var rowId = String(existingValues[r][0] || '').trim();
+  const existingValues = sh.getLastRow() > 0 ? sh.getDataRange().getValues() : [];
+  const existingIds = {};
+  for (let r = 1; r < existingValues.length; r++) {
+    const rowId = String(existingValues[r][0] || '').trim();
     if (rowId) existingIds[rowId] = true;
   }
 
-  var toAppend = [];
-  for (var s = 0; s < srcList.length; s++) {
-    var sRow = srcList[s];
-    var sId = String(sRow[0] || '').trim();
+  const toAppend = [];
+  for (let s = 0; s < srcList.length; s++) {
+    const sRow = srcList[s];
+    const sId = String(sRow[0] || '').trim();
     if (sId && !existingIds[sId]) {
       existingIds[sId] = true;
       toAppend.push(sRow);
@@ -2259,7 +2318,7 @@ function writePersonalTabDataSafe_(personalSs, tabName, sourceRows, restoreMode)
   }
 
   if (toAppend.length > 0) {
-    var startWrite = Math.max(sh.getLastRow(), 1) + 1;
+    const startWrite = Math.max(sh.getLastRow(), 1) + 1;
     writeSheetRowsSafe_(sh, startWrite, toAppend, numCols);
   }
   return toAppend.length;
@@ -2267,8 +2326,8 @@ function writePersonalTabDataSafe_(personalSs, tabName, sourceRows, restoreMode)
 
 function isDriveItemOwnedBy_(driveItem, email) {
   try {
-    var ownerObj = driveItem && driveItem.getOwner ? driveItem.getOwner() : null;
-    var ownerEm = String((ownerObj && ownerObj.getEmail && ownerObj.getEmail()) || '').trim().toLowerCase();
+    const ownerObj = driveItem && driveItem.getOwner ? driveItem.getOwner() : null;
+    const ownerEm = String((ownerObj && ownerObj.getEmail && ownerObj.getEmail()) || '').trim().toLowerCase();
     return !!ownerEm && ownerEm === String(email || '').trim().toLowerCase();
   } catch (e) {
     return false;
@@ -2276,20 +2335,20 @@ function isDriveItemOwnedBy_(driveItem, email) {
 }
 
 function backupRestorePersonalSheetsAsOwner_(payload) {
-  var lock = LockService.getScriptLock();
+  const lock = LockService.getScriptLock();
   if (!lock.tryLock(30000)) throw new Error('Sistem sibuk menjalankan operasi lain.');
 
   try {
-    var p = payload && typeof payload === 'object' ? payload : {};
-    var targetSesi = resolveValidSesi_(p.sesi || getDefaultSesi_());
-    var sourceType = String(p.sourceType || 'backup_file').trim();
-    var backupFileId = String(p.backupFileId || '').trim();
-    var restoreMode = String(p.restoreMode || 'recreate_or_merge').trim();
-    var rawEmails = Array.isArray(p.emails) ? p.emails : [];
-    var emails = [];
-    var seenEmails = {};
-    for (var ei = 0; ei < rawEmails.length; ei++) {
-      var cleanEm = String(rawEmails[ei] || '').trim().toLowerCase();
+    const p = payload && typeof payload === 'object' ? payload : {};
+    const targetSesi = resolveValidSesi_(p.sesi || getDefaultSesi_());
+    const sourceType = String(p.sourceType || 'backup_file').trim();
+    const backupFileId = String(p.backupFileId || '').trim();
+    const restoreMode = String(p.restoreMode || 'recreate_or_merge').trim();
+    const rawEmails = Array.isArray(p.emails) ? p.emails : [];
+    const emails = [];
+    const seenEmails = {};
+    for (let ei = 0; ei < rawEmails.length; ei++) {
+      const cleanEm = String(rawEmails[ei] || '').trim().toLowerCase();
       if (cleanEm && !seenEmails[cleanEm]) {
         seenEmails[cleanEm] = true;
         emails.push(cleanEm);
@@ -2300,41 +2359,41 @@ function backupRestorePersonalSheetsAsOwner_(payload) {
       throw new Error('Sila pilih sekurang-kurangnya seorang guru untuk dipulihkan.');
     }
 
-    var startIndex = Math.max(0, parseInt(p.startIndex, 10) || 0);
-    var maxDurationMs = Math.min(Math.max(Number(p.maxDurationMs) || 22000, 8000), 38000);
+    const startIndex = Math.max(0, parseInt(p.startIndex, 10) || 0);
+    const maxDurationMs = Math.min(Math.max(Number(p.maxDurationMs) || 22000, 8000), 38000);
 
-    var health = checkSessionSheetHealth_(targetSesi);
+    const health = checkSessionSheetHealth_(targetSesi);
     if (!health.exists) {
       throw new Error('Fail Sheet Sesi RPH-' + targetSesi + ' tidak ditemui.');
     }
-    var liveSs = SpreadsheetApp.openById(health.sheetId);
+    const liveSs = SpreadsheetApp.openById(health.sheetId);
 
-    var sourceSs = liveSs;
+    let sourceSs = liveSs;
     if (sourceType === 'backup_file') {
       if (!backupFileId) throw new Error('Fail sandaran sumber diperlukan apabila memilih sumber Fail Sandaran.');
       sourceSs = SpreadsheetApp.openById(backupFileId);
     }
 
-    var idxJadual = indexSourceTabByTeacherEmail_(sourceSs, 'JadualGuru', 1);
-    var idxRph = indexSourceTabByTeacherEmail_(sourceSs, 'RPH', 2);
-    var idxPbd = indexSourceTabByTeacherEmail_(sourceSs, 'PBD', 1);
-    var idxKehadiran = indexSourceTabByTeacherEmail_(sourceSs, 'KehadiranMurid', 2);
-    var idxGc = indexSourceTabByTeacherEmail_(sourceSs, 'GoogleClassroom', 3);
+    const idxJadual = indexSourceTabByTeacherEmail_(sourceSs, 'JadualGuru', 1);
+    const idxRph = indexSourceTabByTeacherEmail_(sourceSs, 'RPH', 2);
+    const idxPbd = indexSourceTabByTeacherEmail_(sourceSs, 'PBD', 1);
+    const idxKehadiran = indexSourceTabByTeacherEmail_(sourceSs, 'KehadiranMurid', 2);
+    const idxGc = indexSourceTabByTeacherEmail_(sourceSs, 'GoogleClassroom', 3);
 
-    var mainFolder = ensureMainRphFolder(targetSesi);
-    var shGsGuru = liveSs.getSheetByName('SenaraiGSGuru');
+    const mainFolder = ensureMainRphFolder(targetSesi);
+    let shGsGuru = liveSs.getSheetByName('SenaraiGSGuru');
     if (!shGsGuru) {
       shGsGuru = liveSs.insertSheet('SenaraiGSGuru');
     }
     ensureSenaraiGsGuruHeader_(shGsGuru);
 
-    var gsRows = shGsGuru.getLastRow() > 1
+    const gsRows = shGsGuru.getLastRow() > 1
       ? shGsGuru.getRange(2, 1, shGsGuru.getLastRow() - 1, 5).getValues()
       : [];
-    var gsRowIdxByEmail = {};
-    var gsMap = {};
-    for (var gi = 0; gi < gsRows.length; gi++) {
-      var gEm = String(gsRows[gi][0] || '').trim().toLowerCase();
+    const gsRowIdxByEmail = {};
+    const gsMap = {};
+    for (let gi = 0; gi < gsRows.length; gi++) {
+      const gEm = String(gsRows[gi][0] || '').trim().toLowerCase();
       if (!gEm) continue;
       gsRowIdxByEmail[gEm] = gi + 2;
       gsMap[gEm] = {
@@ -2345,21 +2404,21 @@ function backupRestorePersonalSheetsAsOwner_(payload) {
       };
     }
 
-    var backupGsMap = sourceSs !== liveSs ? readGsGuruMapFromSpreadsheet_(sourceSs) : {};
-    var dirMaps = readTeacherDirectoryMaps_();
+    const backupGsMap = sourceSs !== liveSs ? readGsGuruMapFromSpreadsheet_(sourceSs) : {};
+    const dirMaps = readTeacherDirectoryMaps_();
 
-    var startMs = Date.now();
-    var partial = false;
-    var nextIndex = emails.length;
-    var remainingCount = 0;
+    const startMs = Date.now();
+    let partial = false;
+    let nextIndex = emails.length;
+    let remainingCount = 0;
 
-    var recreatedCount = 0;
-    var restoredRows = { jadual: 0, rph: 0, pbd: 0, kehadiran: 0, classroom: 0 };
-    var results = [];
-    var errors = [];
-    var touchedEmails = [];
+    let recreatedCount = 0;
+    const restoredRows = { jadual: 0, rph: 0, pbd: 0, kehadiran: 0, classroom: 0 };
+    const results = [];
+    const errors = [];
+    const touchedEmails = [];
 
-    for (var i = startIndex; i < emails.length; i++) {
+    for (let i = startIndex; i < emails.length; i++) {
       if (i > startIndex && Date.now() - startMs >= maxDurationMs) {
         partial = true;
         nextIndex = i;
@@ -2367,25 +2426,25 @@ function backupRestorePersonalSheetsAsOwner_(payload) {
         break;
       }
 
-      var email = emails[i];
-      var teacherName = dirMaps.nameMap[email] || email;
-      var curGs = gsMap[email] || backupGsMap[email] || {};
-      var tarikhTamat = curGs.t || '';
-      var isTeacherActiveInSession = dirMaps.activeMap[email] !== false && !tarikhTamat;
+      const email = emails[i];
+      const teacherName = dirMaps.nameMap[email] || email;
+      const curGs = gsMap[email] || backupGsMap[email] || {};
+      const tarikhTamat = curGs.t || '';
+      const isTeacherActiveInSession = dirMaps.activeMap[email] !== false && !tarikhTamat;
 
       try {
         // 1. Pastikan folder guru wujud
-        var teacherFolder = null;
+        let teacherFolder = null;
         if (curGs.f) {
           try {
-            var candF = DriveApp.getFolderById(curGs.f);
+            const candF = DriveApp.getFolderById(curGs.f);
             if (candF && (!candF.isTrashed || !candF.isTrashed())) teacherFolder = candF;
           } catch (fErr) {}
         }
         if (!teacherFolder) {
-          var subIter = mainFolder.getFoldersByName(email);
+          const subIter = mainFolder.getFoldersByName(email);
           while (subIter.hasNext()) {
-            var sub = subIter.next();
+            const sub = subIter.next();
             if (!sub.isTrashed || !sub.isTrashed()) {
               teacherFolder = sub;
               break;
@@ -2401,16 +2460,16 @@ function backupRestorePersonalSheetsAsOwner_(payload) {
             teacherFolder.addEditor(email);
           } catch (edErr1) {}
         }
-        var teacherFolderId = teacherFolder.getId();
+        const teacherFolderId = teacherFolder.getId();
 
         // 2. Semak / bina semula fail Sheet Peribadi
-        var personalFile = null;
-        var personalSs = null;
-        var wasRecreated = false;
+        let personalFile = null;
+        let personalSs = null;
+        let wasRecreated = false;
 
         if (curGs.s) {
           try {
-            var candFile = DriveApp.getFileById(curGs.s);
+            const candFile = DriveApp.getFileById(curGs.s);
             if (candFile && (!candFile.isTrashed || !candFile.isTrashed()) && candFile.getMimeType() === MimeType.GOOGLE_SHEETS) {
               personalSs = SpreadsheetApp.openById(curGs.s);
               personalFile = candFile;
@@ -2423,9 +2482,9 @@ function backupRestorePersonalSheetsAsOwner_(payload) {
 
         if (!personalSs) {
           // Semak jika wujud fail Sheet peribadi yang tidak dipetakan di dalam folder guru
-          var filesInTeacherFolder = teacherFolder.getFilesByType(MimeType.GOOGLE_SHEETS);
+          const filesInTeacherFolder = teacherFolder.getFilesByType(MimeType.GOOGLE_SHEETS);
           while (filesInTeacherFolder.hasNext()) {
-            var candF2 = filesInTeacherFolder.next();
+            const candF2 = filesInTeacherFolder.next();
             if ((!candF2.isTrashed || !candF2.isTrashed()) && candF2.getName().toLowerCase().indexOf(email) === 0) {
               try {
                 personalSs = SpreadsheetApp.openById(candF2.getId());
@@ -2437,7 +2496,7 @@ function backupRestorePersonalSheetsAsOwner_(payload) {
         }
 
         if (!personalSs) {
-          var newSheetName = email + ',' + teacherName;
+          const newSheetName = email + ',' + teacherName;
           personalSs = SpreadsheetApp.create(newSheetName);
           personalFile = DriveApp.getFileById(personalSs.getId());
           personalFile.moveTo(teacherFolder);
@@ -2449,7 +2508,7 @@ function backupRestorePersonalSheetsAsOwner_(payload) {
           writePersonalTabDataSafe_(personalSs, 'PBD', [], 'recreate_or_replace');
           writePersonalTabDataSafe_(personalSs, 'KehadiranMurid', [], 'recreate_or_replace');
           writePersonalTabDataSafe_(personalSs, 'GoogleClassroom', [], 'recreate_or_replace');
-          var defSheet = personalSs.getSheetByName('Sheet1');
+          const defSheet = personalSs.getSheetByName('Sheet1');
           if (defSheet) {
             try {
               personalSs.deleteSheet(defSheet);
@@ -2463,28 +2522,28 @@ function backupRestorePersonalSheetsAsOwner_(payload) {
           } catch (edErr2) {}
         }
 
-        var personalSheetId = personalSs.getId();
+        const personalSheetId = personalSs.getId();
 
         // 3. Salin data JadualGuru, RPH & PBD milik guru berkenaan
-        var addedJ = writePersonalTabDataSafe_(
+        const addedJ = writePersonalTabDataSafe_(
           personalSs,
           'JadualGuru',
           idxJadual.byEmail[email] || [],
           wasRecreated ? 'recreate_or_replace' : restoreMode,
         );
-        var addedR = writePersonalTabDataSafe_(
+        const addedR = writePersonalTabDataSafe_(
           personalSs,
           'RPH',
           idxRph.byEmail[email] || [],
           wasRecreated ? 'recreate_or_replace' : restoreMode,
         );
-        var addedP = writePersonalTabDataSafe_(
+        const addedP = writePersonalTabDataSafe_(
           personalSs,
           'PBD',
           idxPbd.byEmail[email] || [],
           wasRecreated ? 'recreate_or_replace' : restoreMode,
         );
-        var addedK = 0;
+        let addedK = 0;
         if ((idxKehadiran.byEmail[email] && idxKehadiran.byEmail[email].length > 0) || personalSs.getSheetByName('KehadiranMurid')) {
           addedK = writePersonalTabDataSafe_(
             personalSs,
@@ -2493,7 +2552,7 @@ function backupRestorePersonalSheetsAsOwner_(payload) {
             wasRecreated ? 'recreate_or_replace' : restoreMode,
           );
         }
-        var addedGc = 0;
+        let addedGc = 0;
         if ((idxGc.byEmail[email] && idxGc.byEmail[email].length > 0) || personalSs.getSheetByName('GoogleClassroom')) {
           addedGc = writePersonalTabDataSafe_(
             personalSs,
@@ -2510,7 +2569,7 @@ function backupRestorePersonalSheetsAsOwner_(payload) {
         restoredRows.classroom += addedGc;
 
         // 4. Kemas kini SenaraiGSGuru (5 lajur A-E)
-        var rowPayload = [email, personalSheetId, teacherFolderId, curGs.c || '', tarikhTamat];
+        const rowPayload = [email, personalSheetId, teacherFolderId, curGs.c || '', tarikhTamat];
         if (gsRowIdxByEmail[email]) {
           shGsGuru.getRange(gsRowIdxByEmail[email], 1, 1, 5).setValues([rowPayload]);
         } else {
@@ -2530,7 +2589,7 @@ function backupRestorePersonalSheetsAsOwner_(payload) {
           name: teacherName,
           recreated: wasRecreated,
           sheetId: personalSheetId,
-          addedRows: { jadual: addedJ, rph: addedR, pbd: addedP, kehadiran: addedK },
+          addedRows: { jadual: addedJ, rph: addedR, pbd: addedP, kehadiran: addedK, classroom: addedGc },
         });
       } catch (teacherErr) {
         errors.push({ email: email, error: teacherErr.message || String(teacherErr) });
@@ -2539,7 +2598,7 @@ function backupRestorePersonalSheetsAsOwner_(payload) {
 
     SpreadsheetApp.flush();
     saveSessionGsGuruMap_(targetSesi, gsMap);
-    for (var te = 0; te < touchedEmails.length; te++) {
+    for (let te = 0; te < touchedEmails.length; te++) {
       try {
         refreshUserInfoCache(touchedEmails[te]);
       } catch (rcErr) {}

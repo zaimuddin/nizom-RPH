@@ -7,47 +7,72 @@
  * Sanitize sheet-bound text fields to prevent formula injection
  */
 function escapeSheetValue(value) {
-  if (typeof value !== 'string') {
-    value = String(value || '');
-  }
+  const strVal = typeof value === 'string' ? value : String(value ?? '');
   // Escape leading characters that trigger formula evaluation
-  if (/^[=+\-@]/.test(value)) {
-    return "'" + value;
+  if (/^[=+\-@]/.test(strVal)) {
+    return `'${strVal}`;
   }
-  return value;
+  return strVal;
 }
 
 /**
  * Validate tema_ui against allowlist
  */
 function validateTemaUI(temaUi) {
-  var normalized = String(temaUi || '').toLowerCase().trim();
+  const normalized = String(temaUi ?? '').toLowerCase().trim();
   return normalized === 'gelap' ? 'gelap' : 'cerah';
 }
 
+/**
+ * Bina objek userInfo lengkap daripada baris SenaraiGuru supaya cache kekal selaras dengan Code.js
+ */
+function buildProfilUserInfoFromRow_(row, fallbackEmail = '') {
+  const r = Array.isArray(row) ? row : [];
+  const rowEmail = String(r[0] ?? fallbackEmail ?? '').trim().toLowerCase();
+  const tarikhAkhir =
+    typeof normalizeYmdValue_ === 'function' ? normalizeYmdValue_(r[12]) : String(r[12] ?? '').trim();
+
+  return {
+    authorized: true,
+    emel_guru: rowEmail,
+    nama_guru: r[1] ?? '',
+    panggilan: r[2] ?? '',
+    jawatan: r[3] ?? '',
+    sapaan: r[4] ?? '',
+    id_foto: sanitizePhotoRef(r[5]),
+    ia_pengesah_rph: String(r[6] ?? '').trim().toLowerCase() === 'ya',
+    ia_pentadbir_sekolah: String(r[7] ?? '').trim().toLowerCase() === 'ya',
+    ia_pengurus_nizom: String(r[8] ?? '').trim().toLowerCase() === 'ya',
+    ia_pelawat: String(r[9] ?? '').trim().toLowerCase() === 'ya',
+    tema_ui: normalizeTemaUIKey(r[10]),
+    aktif: String(r[11] ?? '').trim().toLowerCase() === 'ya',
+    tarikh_akhir_aktif: tarikhAkhir,
+  };
+}
 
 function getFotoGuruFolderAsOwner_() {
-  var props = PropertiesService.getScriptProperties();
-  var sysInfo = typeof getSystemInfo === 'function' ? getSystemInfo(false) : {};
-  var folderId = String((sysInfo && sysInfo.id_folder_foto_guru) || props.getProperty('ID_FOLDER_FOTO_GURU') || '').trim();
+  const props = PropertiesService.getScriptProperties();
+  const sysInfo = typeof getSystemInfo === 'function' ? getSystemInfo(false) : {};
+  let folderId = String(sysInfo?.id_folder_foto_guru || props.getProperty('ID_FOLDER_FOTO_GURU') || '').trim();
 
   if (folderId) {
     try {
-      var existing = DriveApp.getFolderById(folderId);
-      if (existing && (!existing.isTrashed || !existing.isTrashed())) {
+      const existing = DriveApp.getFolderById(folderId);
+      if (existing && (typeof existing.isTrashed !== 'function' || !existing.isTrashed())) {
         return existing;
       }
-    } catch (e) {
+    } catch (err) {
+      Logger.log(`getFotoGuruFolderAsOwner_: Folder sedia ada (${folderId}) tidak boleh diakses: ${err}`);
       folderId = '';
     }
   }
 
-  var parent = typeof getSystemParentFolder_ === 'function' ? getSystemParentFolder_() : DriveApp.getRootFolder();
-  var iter = parent.getFoldersByName('FotoGuru');
-  var folder = null;
+  const parent = typeof getSystemParentFolder_ === 'function' ? getSystemParentFolder_() : DriveApp.getRootFolder();
+  const iter = parent.getFoldersByName('FotoGuru');
+  let folder = null;
   while (iter.hasNext()) {
-    var cand = iter.next();
-    if (!cand.isTrashed || !cand.isTrashed()) {
+    const cand = iter.next();
+    if (typeof cand.isTrashed !== 'function' || !cand.isTrashed()) {
       folder = cand;
       break;
     }
@@ -59,21 +84,23 @@ function getFotoGuruFolderAsOwner_() {
 
   try {
     props.setProperty('ID_FOLDER_FOTO_GURU', folderId);
-    var sheet = typeof getTetapanAsasSheet_ === 'function' ? getTetapanAsasSheet_() : null;
+    const sheet = typeof getTetapanAsasSheet_ === 'function' ? getTetapanAsasSheet_() : null;
     if (sheet && typeof writeKeyValueSheet_ === 'function') {
       writeKeyValueSheet_(sheet, { id_folder_foto_guru: folderId });
     }
     if (typeof loadSystemInfoFromSheet_ === 'function') {
       robustCacheSet(CACHE_KEY_SYSTEM_INFO, loadSystemInfoFromSheet_(), CACHE_TTL_SECONDS);
     }
-  } catch (persistErr) {}
+  } catch (persistErr) {
+    Logger.log(`getFotoGuruFolderAsOwner_: Gagal menyimpan ID folder FotoGuru: ${persistErr}`);
+  }
 
   return folder;
 }
 
 function getSelfServiceActorContext_(actorUserInfo) {
-  var actor = actorUserInfo || {};
-  var email = String(actor.emel_guru || actor.email || '')
+  const actor = actorUserInfo || {};
+  const email = String(actor.emel_guru || actor.email || '')
     .trim()
     .toLowerCase();
 
@@ -81,49 +108,43 @@ function getSelfServiceActorContext_(actorUserInfo) {
     throw new Error('Identiti pengguna tidak sah. Sila log masuk semula.');
   }
 
-  var cacheKey = getUserInfoCacheKey(email);
-  var userInfo = robustCacheGetCacheOnly(cacheKey) || robustCacheGet(cacheKey, null) || null;
+  const cacheKey = getUserInfoCacheKey(email);
+  let userInfo = robustCacheGetCacheOnly(cacheKey) || robustCacheGet(cacheKey, null) || null;
 
   if (!userInfo) {
     try {
-      var ss = getSystemSpreadsheet_();
-      var sheet = ss && ss.getSheetByName('SenaraiGuru');
-      var data = sheet ? sheet.getDataRange().getValues() : [];
-      for (var i = 1; i < data.length; i++) {
-        var rowEmail = String(data[i][0] || '')
+      const ss = getSystemSpreadsheet_();
+      const sheet = ss?.getSheetByName('SenaraiGuru');
+      const data = sheet ? sheet.getDataRange().getValues() : [];
+      for (let i = 1; i < data.length; i++) {
+        const rowEmail = String(data[i][0] ?? '')
           .trim()
           .toLowerCase();
         if (rowEmail === email) {
-          userInfo = {
-            emel_guru: rowEmail,
-            panggilan: String(data[i][2] || ''),
-            jawatan: String(data[i][3] || ''),
-            sapaan: String(data[i][4] || ''),
-            id_foto: sanitizePhotoRef(data[i][5]),
-            tema_ui: normalizeTemaUIKey(data[i][10]),
-            authorized: true,
-          };
+          userInfo = buildProfilUserInfoFromRow_(data[i], email);
           break;
         }
       }
-    } catch (lookupErr) {}
+    } catch (lookupErr) {
+      Logger.log(`getSelfServiceActorContext_: Gagal membaca SenaraiGuru untuk ${email}: ${lookupErr}`);
+    }
   }
 
   return {
-    email: email,
+    email,
     userInfo: userInfo || {},
   };
 }
 
 function isFileInFolderById_(fileObj, folderId) {
-  var targetFolderId = String(folderId || '').trim();
+  const targetFolderId = String(folderId ?? '').trim();
   if (!fileObj || !targetFolderId) {
     return false;
   }
 
-  var parents = fileObj.getParents();
+  const parents = fileObj.getParents();
   while (parents.hasNext()) {
-    var parent = parents.next();
+    const parent = parents.next();
     if (String(parent.getId()) === targetFolderId) {
       return true;
     }
@@ -132,101 +153,145 @@ function isFileInFolderById_(fileObj, folderId) {
 }
 
 function saveProfilAsOwner_(payloadInput, actorUserInfo) {
-  var payload = payloadInput;
+  let payload = payloadInput;
   if (typeof payloadInput === 'string') {
-    payload = JSON.parse(payloadInput || '{}');
-  }
-  payload = payload || {};
-
-  var actorCtx = getSelfServiceActorContext_(actorUserInfo);
-  var email = actorCtx.email;
-
-  var cacheKey = getUserInfoCacheKey(email);
-  var cachedUser = robustCacheGetCacheOnly(cacheKey) || robustCacheGet(cacheKey, null) || {};
-
-  var ss = getSystemSpreadsheet_();
-  var sheet = ss.getSheetByName('SenaraiGuru');
-  if (!sheet) {
-    return { success: false, message: 'Sheet SenaraiGuru tidak ditemui.' };
-  }
-
-  var data = sheet.getDataRange().getValues();
-  var rowIndex = -1;
-  for (var i = 1; i < data.length; i++) {
-    var rowEmail = String(data[i][0] || '')
-      .trim()
-      .toLowerCase();
-    if (rowEmail === email) {
-      rowIndex = i + 1;
-      break;
+    try {
+      payload = JSON.parse(payloadInput || '{}');
+    } catch (parseErr) {
+      return { success: false, message: 'Format data profil tidak sah.' };
     }
   }
+  payload = payload && typeof payload === 'object' ? payload : {};
 
-  if (rowIndex === -1) {
-    return { success: false, message: 'Profil pengguna tidak dijumpai dalam SenaraiGuru.' };
-  }
+  const { email } = getSelfServiceActorContext_(actorUserInfo);
+  const cacheKey = getUserInfoCacheKey(email);
 
-  if (payload.panggilan !== undefined) {
-    var sanitizedPanggilan = escapeSheetValue(payload.panggilan || '');
-    sheet.getRange(rowIndex, 3).setValue(sanitizedPanggilan);
-    cachedUser.panggilan = sanitizedPanggilan;
-  }
-  if (payload.jawatan !== undefined) {
-    var sanitizedJawatan = escapeSheetValue(payload.jawatan || '');
-    sheet.getRange(rowIndex, 4).setValue(sanitizedJawatan);
-    cachedUser.jawatan = sanitizedJawatan;
-  }
-  if (payload.sapaan !== undefined) {
-    var sanitizedSapaan = escapeSheetValue(payload.sapaan || '');
-    sheet.getRange(rowIndex, 5).setValue(sanitizedSapaan);
-    cachedUser.sapaan = sanitizedSapaan;
-  }
-  if (payload.id_foto !== undefined) {
-    var sanitizedIdFoto = sanitizePhotoRef(payload.id_foto || '');
-    sheet.getRange(rowIndex, 6).setValue(sanitizedIdFoto);
-    cachedUser.id_foto = sanitizedIdFoto;
-  }
-  if (payload.tema_ui !== undefined) {
-    var validatedTemaUI = validateTemaUI(payload.tema_ui);
-    sheet.getRange(rowIndex, 11).setValue(validatedTemaUI);
-    cachedUser.tema_ui = validatedTemaUI;
+  const lock = LockService.getScriptLock();
+  const locked = lock.tryLock(15000);
+  if (!locked) {
+    return { success: false, message: 'Sistem sibuk memproses profil. Sila cuba sebentar lagi.' };
   }
 
-  cachedUser.emel_guru = cachedUser.emel_guru || email;
-  cachedUser.authorized = true;
-  robustCacheSet(cacheKey, cachedUser, CACHE_TTL_SECONDS);
+  try {
+    const ss = getSystemSpreadsheet_();
+    const sheet = ss?.getSheetByName('SenaraiGuru');
+    if (!sheet) {
+      return { success: false, message: 'Sheet SenaraiGuru tidak ditemui.' };
+    }
 
-  return { success: true, message: 'Profil berjaya dikemaskini.' };
+    const data = sheet.getDataRange().getValues();
+    let rowIdx = -1;
+    for (let i = 1; i < data.length; i++) {
+      const rowEmail = String(data[i][0] ?? '')
+        .trim()
+        .toLowerCase();
+      if (rowEmail === email) {
+        rowIdx = i;
+        break;
+      }
+    }
+
+    if (rowIdx === -1) {
+      return { success: false, message: 'Profil pengguna tidak dijumpai dalam SenaraiGuru.' };
+    }
+
+    const rowIndex = rowIdx + 1;
+    const row = data[rowIdx];
+    const previousIdFoto = sanitizePhotoRef(row[5]);
+
+    // Bina objek cache lengkap daripada baris sebenar SenaraiGuru supaya medan RBAC/aktif tidak terpadam
+    const updatedUser = buildProfilUserInfoFromRow_(row, email);
+
+    let nextPanggilan = String(row[2] ?? '');
+    let nextJawatan = String(row[3] ?? '');
+    let nextSapaan = String(row[4] ?? '');
+    let nextIdFoto = previousIdFoto;
+    let shouldWriteProfileCols = false;
+
+    if (payload.panggilan !== undefined) {
+      nextPanggilan = String(payload.panggilan ?? '');
+      updatedUser.panggilan = nextPanggilan;
+      shouldWriteProfileCols = true;
+    }
+    if (payload.jawatan !== undefined) {
+      nextJawatan = String(payload.jawatan ?? '');
+      updatedUser.jawatan = nextJawatan;
+      shouldWriteProfileCols = true;
+    }
+    if (payload.sapaan !== undefined) {
+      nextSapaan = String(payload.sapaan ?? '');
+      updatedUser.sapaan = nextSapaan;
+      shouldWriteProfileCols = true;
+    }
+    if (payload.id_foto !== undefined) {
+      nextIdFoto = sanitizePhotoRef(payload.id_foto ?? '');
+      updatedUser.id_foto = nextIdFoto;
+      shouldWriteProfileCols = true;
+    }
+
+    if (shouldWriteProfileCols) {
+      sheet
+        .getRange(rowIndex, 3, 1, 4)
+        .setValues([[
+          escapeSheetValue(nextPanggilan),
+          escapeSheetValue(nextJawatan),
+          escapeSheetValue(nextSapaan),
+          nextIdFoto,
+        ]]);
+    }
+
+    if (payload.tema_ui !== undefined) {
+      const validatedTemaUI = validateTemaUI(payload.tema_ui);
+      sheet.getRange(rowIndex, 11).setValue(validatedTemaUI);
+      updatedUser.tema_ui = validatedTemaUI;
+    }
+
+    robustCacheSet(cacheKey, updatedUser, CACHE_TTL_SECONDS);
+
+    return {
+      success: true,
+      message: 'Profil berjaya dikemaskini.',
+      previousIdFoto,
+    };
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 function uploadProfilePhotoAsOwner_(payloadInput, actorUserInfo) {
-  var payload = payloadInput;
+  let payload = payloadInput;
   if (typeof payloadInput === 'string') {
-    payload = JSON.parse(payloadInput || '{}');
+    try {
+      payload = JSON.parse(payloadInput || '{}');
+    } catch (parseErr) {
+      return { success: false, message: 'Format data imej tidak sah.' };
+    }
   }
-  payload = payload || {};
+  payload = payload && typeof payload === 'object' ? payload : {};
 
-  var imageBase64 = payload.imageBase64 || '';
-  var mimeType = String(payload.mimeType || 'image/webp').toLowerCase();
-  var inputFileName = String(payload.fileName || '').trim();
+  const imageBase64 = payload.imageBase64 || '';
+  const rawMimeType = String(payload.mimeType || 'image/webp').toLowerCase().trim();
+  const inputFileName = String(payload.fileName || '').trim();
 
   if (!imageBase64) {
     return { success: false, message: 'Data imej tidak ditemui.' };
   }
 
-  var allowedMime = {
-    'image/png': true,
-    'image/jpeg': true,
-    'image/jpg': true,
-    'image/webp': true,
+  const mimeNormalizeMap = {
+    'image/png': { mime: 'image/png', ext: 'png' },
+    'image/jpeg': { mime: 'image/jpeg', ext: 'jpg' },
+    'image/jpg': { mime: 'image/jpeg', ext: 'jpg' },
+    'image/webp': { mime: 'image/webp', ext: 'webp' },
   };
-  if (!allowedMime[mimeType]) {
+  const mimeInfo = mimeNormalizeMap[rawMimeType];
+  if (!mimeInfo) {
     return { success: false, message: 'Format imej tidak disokong.' };
   }
+  const { mime: mimeType, ext: extension } = mimeInfo;
 
-  var actorCtx = getSelfServiceActorContext_(actorUserInfo);
+  const actorCtx = getSelfServiceActorContext_(actorUserInfo);
 
-  var imageBytes;
+  let imageBytes;
   try {
     imageBytes = Utilities.base64Decode(imageBase64);
   } catch (decodeError) {
@@ -237,68 +302,87 @@ function uploadProfilePhotoAsOwner_(payloadInput, actorUserInfo) {
     return { success: false, message: 'Data imej kosong.' };
   }
 
-  var maxBytes = 8 * 1024 * 1024;
+  const maxBytes = 8 * 1024 * 1024;
   if (imageBytes.length > maxBytes) {
     return { success: false, message: 'Saiz imej terlalu besar. Maksimum 8MB.' };
   }
 
-  var extensionMap = {
-    'image/png': 'png',
-    'image/jpeg': 'jpg',
-    'image/jpg': 'jpg',
-    'image/webp': 'webp',
-  };
-  var extension = extensionMap[mimeType] || 'webp';
-  var safeEmail = String(actorCtx.email || 'guru').replace(/[^a-zA-Z0-9._-]/g, '_');
-  var timestamp = Utilities.formatDate(
+  const safeEmail = String(actorCtx.email || 'guru').replace(/[^a-zA-Z0-9._-]/g, '_');
+  const timestamp = Utilities.formatDate(
     new Date(),
-    Session.getScriptTimeZone() || 'Asia/Kuala_Lumpur',
+    Session.getScriptTimeZone() || 'Asia/Kuching',
     'yyyyMMdd_HHmmss',
   );
-  var finalFileName = inputFileName || 'foto_profil_' + safeEmail + '_' + timestamp + '.' + extension;
+  const sanitizedInputName = inputFileName
+    .replace(/[^a-zA-Z0-9._-]/g, '_')
+    .replace(/^\.+/, '')
+    .slice(0, 100);
+  const finalFileName =
+    sanitizedInputName && /\.(png|jpe?g|webp)$/i.test(sanitizedInputName)
+      ? sanitizedInputName
+      : `foto_profil_${safeEmail}_${timestamp}.${extension}`;
 
-  var blob = Utilities.newBlob(imageBytes, mimeType, finalFileName);
+  let blob = Utilities.newBlob(imageBytes, mimeType, finalFileName);
 
   try {
     if (typeof ImagesService !== 'undefined' && ImagesService.newImage) {
-      var resized = ImagesService.newImage(blob).resize(100, 100).getBlob();
+      const resized = ImagesService.newImage(blob).resize(100, 100).getBlob();
       blob = resized.setName(finalFileName);
     }
   } catch (resizeError) {
-    Logger.log('uploadProfilePhotoAsOwner_: Image resize skipped: ' + resizeError.toString());
+    Logger.log(`uploadProfilePhotoAsOwner_: Image resize skipped: ${resizeError}`);
   }
 
-  var folder;
+  let folder;
   try {
     folder = getFotoGuruFolderAsOwner_();
   } catch (folderErr) {
-    Logger.log('uploadProfilePhotoAsOwner_: Failed get FotoGuru folder: ' + folderErr.toString());
+    Logger.log(`uploadProfilePhotoAsOwner_: Failed get FotoGuru folder: ${folderErr}`);
     return { success: false, message: 'Folder FotoGuru tidak boleh diakses.' };
   }
 
-  var oldFotoId = String((actorCtx.userInfo && actorCtx.userInfo.id_foto) || '').trim();
-  var file = folder.createFile(blob);
-  file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
-  var fileIdOnly = file.getId();
+  const file = folder.createFile(blob);
+  const fileIdOnly = file.getId();
+
+  try {
+    file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  } catch (shareErr) {
+    // Polisi domain Workspace mungkin menyekat perkongsian pautan luar; paparan masih berfungsi melalui base64 Owner Relay
+    Logger.log(`uploadProfilePhotoAsOwner_: setSharing skipped for ${fileIdOnly}: ${shareErr}`);
+  }
 
   // Kemas kini HANYA id_foto tanpa menimpa medan profil lain
-  var saveRes = saveProfilAsOwner_({ id_foto: fileIdOnly }, actorUserInfo);
+  let saveRes;
+  try {
+    saveRes = saveProfilAsOwner_({ id_foto: fileIdOnly }, actorUserInfo);
+  } catch (saveErr) {
+    saveRes = { success: false, message: saveErr?.message || 'Profil gagal dikemaskini.' };
+  }
 
-  if (!saveRes || !saveRes.success) {
+  if (!saveRes?.success) {
+    try {
+      file.setTrashed(true);
+    } catch (cleanupErr) {
+      Logger.log(`uploadProfilePhotoAsOwner_: Gagal membuang fail yatim ${fileIdOnly}: ${cleanupErr}`);
+    }
     return {
       success: false,
-      message: (saveRes && saveRes.message) || 'Imej dimuat naik tetapi profil gagal dikemaskini.',
+      message: saveRes?.message || 'Imej dimuat naik tetapi profil gagal dikemaskini.',
     };
   }
+
+  const oldFotoId = String(saveRes.previousIdFoto || actorCtx.userInfo?.id_foto || '').trim();
 
   // Buang foto lama dalam folder FotoGuru ke Trash untuk jimat storan
   if (oldFotoId && oldFotoId !== fileIdOnly && /^[a-zA-Z0-9_-]{20,}$/.test(oldFotoId)) {
     try {
-      var oldFile = DriveApp.getFileById(oldFotoId);
+      const oldFile = DriveApp.getFileById(oldFotoId);
       if (isFileInFolderById_(oldFile, folder.getId())) {
         oldFile.setTrashed(true);
       }
-    } catch (trashErr) {}
+    } catch (trashErr) {
+      Logger.log(`uploadProfilePhotoAsOwner_: Gagal membuang foto lama ${oldFotoId}: ${trashErr}`);
+    }
   }
 
   return {
@@ -312,108 +396,112 @@ function uploadProfilePhotoAsOwner_(payloadInput, actorUserInfo) {
 }
 
 function getProfilePhotoDataUrlAsOwner_(fileId, actorUserInfo) {
-  var id = String(fileId || '').trim();
+  const id = String(fileId ?? '').trim();
   if (!id || !/^[a-zA-Z0-9_-]{20,}$/.test(id)) {
     return { success: false, message: 'ID imej tidak sah.' };
   }
 
-  var actorCtx = getSelfServiceActorContext_(actorUserInfo);
+  // Sahkan identiti pengguna sebelum mengakses fail/cache
+  getSelfServiceActorContext_(actorUserInfo);
 
   try {
-    var file = DriveApp.getFileById(id);
-    var fotoFolder = getFotoGuruFolderAsOwner_();
-    var inFotoFolder = fotoFolder ? isFileInFolderById_(file, fotoFolder.getId()) : false;
+    const file = DriveApp.getFileById(id);
+    if (!file || (typeof file.isTrashed === 'function' && file.isTrashed())) {
+      return { success: false, message: 'Imej profil tidak ditemui.' };
+    }
+
+    const fotoFolder = getFotoGuruFolderAsOwner_();
+    const inFotoFolder = fotoFolder ? isFileInFolderById_(file, fotoFolder.getId()) : false;
     if (!inFotoFolder) {
       return { success: false, message: 'Akses imej tidak dibenarkan untuk pengguna ini.' };
     }
 
-    var cacheKey = 'PHOTO_B64_' + id;
+    const cacheKey = `PHOTO_B64_${id}`;
     try {
-      var cachedUrl = CacheService.getScriptCache().get(cacheKey);
+      const cachedUrl = CacheService.getScriptCache().get(cacheKey);
       if (cachedUrl) {
         return { success: true, dataUrl: cachedUrl };
       }
-    } catch (cacheReadErr) {}
-
-    if (!file) {
-      file = DriveApp.getFileById(id);
+    } catch (cacheReadErr) {
+      Logger.log(`getProfilePhotoDataUrlAsOwner_: Gagal membaca cache foto ${id}: ${cacheReadErr}`);
     }
-    var blob = file.getBlob();
-    var mimeType = blob.getContentType() || 'image/webp';
-    var b64 = Utilities.base64Encode(blob.getBytes());
-    var dataUrl = 'data:' + mimeType + ';base64,' + b64;
+
+    const blob = file.getBlob();
+    const rawMime = String(blob.getContentType() || '').toLowerCase().trim();
+    const mimeType = /^image\/(png|jpeg|webp|gif)$/.test(rawMime) ? rawMime : 'image/webp';
+    const b64 = Utilities.base64Encode(blob.getBytes());
+    const dataUrl = `data:${mimeType};base64,${b64}`;
     if (dataUrl.length < 90000) {
       try {
         CacheService.getScriptCache().put(cacheKey, dataUrl, 21600);
-      } catch (cacheWriteErr) {}
+      } catch (cacheWriteErr) {
+        Logger.log(`getProfilePhotoDataUrlAsOwner_: Gagal menulis cache foto ${id}: ${cacheWriteErr}`);
+      }
     }
     return {
       success: true,
-      dataUrl: dataUrl,
+      dataUrl,
     };
   } catch (error) {
-    Logger.log('getProfilePhotoDataUrlAsOwner_ error: ' + error.toString());
+    Logger.log(`getProfilePhotoDataUrlAsOwner_ error: ${error}`);
     return { success: false, message: 'Gagal memproses imej profil.' };
   }
 }
 
 /**
- * 4. Simpan Profil Guru
- * Uses queue-based approach: updates cache immediately for instant UI feedback,
- * then queues the container sheet write for owner trigger processing.
- * This avoids container sheet permission issues for regular users.
+ * 4. Simpan Profil Guru melalui Owner Relay
  */
 function apiSimpanProfil(payloadJson) {
   try {
-    var payload = JSON.parse(payloadJson || '{}');
-    var relayResponse = apiRelayOwnerOperation(
+    const payload = JSON.parse(payloadJson || '{}');
+    const relayResponse = apiRelayOwnerOperation(
       JSON.stringify({
         operation: 'SAVE_PROFILE_SELF_SERVICE',
-        payload: payload,
+        payload,
       }),
     );
 
-    if (!relayResponse || relayResponse.success !== true) {
+    if (relayResponse?.success !== true) {
       return {
         success: false,
-        message: (relayResponse && relayResponse.error) || 'Owner relay gagal mengemaskini profil.',
+        message: relayResponse?.error || 'Owner relay gagal mengemaskini profil.',
       };
     }
 
     return relayResponse.data || { success: false, message: 'Respons owner relay tidak sah.' };
   } catch (e) {
-    Logger.log('apiSimpanProfil error: ' + e.toString());
-    return { success: false, message: 'Ralat: ' + e.message };
+    Logger.log(`apiSimpanProfil error: ${e}`);
+    return { success: false, message: `Ralat: ${e.message}` };
   }
 }
 
 /**
- * Upload cropped profile photo to teacher private folder and save URL to profile.
+ * Upload cropped profile photo to FotoGuru folder and save file ID to profile.
  *
  * @param {string} payloadJson JSON string: { imageBase64, mimeType, fileName }
- * @returns {object} Result with saved URL
+ * @returns {object} Result with saved file ID
  */
 function apiUploadProfilePhoto(payloadJson) {
   try {
-    var payload = JSON.parse(payloadJson || '{}');
-    var relayResponse = apiRelayOwnerOperation(
+    const payload = JSON.parse(payloadJson || '{}');
+    const relayResponse = apiRelayOwnerOperation(
       JSON.stringify({
         operation: 'UPLOAD_PROFILE_PHOTO_SELF_SERVICE',
-        payload: payload,
+        payload,
       }),
     );
 
-    if (!relayResponse || relayResponse.success !== true) {
+    if (relayResponse?.success !== true) {
       return {
         success: false,
-        message: (relayResponse && relayResponse.error) || 'Owner relay gagal memuat naik foto profil.',
+        message: relayResponse?.error || 'Owner relay gagal memuat naik foto profil.',
       };
     }
 
     return relayResponse.data || { success: false, message: 'Respons owner relay tidak sah.' };
   } catch (error) {
-    Logger.log('apiUploadProfilePhoto error: ' + error.toString());
-    return { success: false, message: 'Ralat: ' + error.message };
+    Logger.log(`apiUploadProfilePhoto error: ${error}`);
+    return { success: false, message: `Ralat: ${error.message}` };
   }
 }
 
@@ -424,25 +512,23 @@ function apiUploadProfilePhoto(payloadJson) {
  */
 function apiGetProfilePhotoDataUrl(fileId) {
   try {
-    var relayResponse = apiRelayOwnerOperation(
+    const relayResponse = apiRelayOwnerOperation(
       JSON.stringify({
         operation: 'GET_PROFILE_PHOTO_DATA_URL_SELF_SERVICE',
-        payload: {
-          fileId: fileId,
-        },
+        payload: { fileId },
       }),
     );
 
-    if (!relayResponse || relayResponse.success !== true) {
+    if (relayResponse?.success !== true) {
       return {
         success: false,
-        message: (relayResponse && relayResponse.error) || 'Owner relay gagal mendapatkan imej profil.',
+        message: relayResponse?.error || 'Owner relay gagal mendapatkan imej profil.',
       };
     }
 
     return relayResponse.data || { success: false, message: 'Respons owner relay tidak sah.' };
   } catch (error) {
-    Logger.log('apiGetProfilePhotoDataUrl error: ' + error.toString());
+    Logger.log(`apiGetProfilePhotoDataUrl error: ${error}`);
     return { success: false, message: 'Gagal memproses imej profil.' };
   }
 }
@@ -454,10 +540,10 @@ function apiGetProfilePhotoDataUrl(fileId) {
  * @returns {{success:boolean, message:string, data?:object}}
  */
 function apiSegarkanCachePeribadi(sesi) {
-  var lock = LockService.getUserLock();
-  var locked = false;
+  const lock = LockService.getUserLock();
+  let locked = false;
   try {
-    var email = String(Session.getActiveUser().getEmail() || '').trim().toLowerCase();
+    const email = String(Session.getActiveUser().getEmail() || '').trim().toLowerCase();
     if (!email) {
       return {
         success: false,
@@ -465,14 +551,16 @@ function apiSegarkanCachePeribadi(sesi) {
       };
     }
 
-    var targetSesi = typeof getActiveSesiForUser_ === 'function' ? getActiveSesiForUser_(sesi) : String(sesi || '').trim();
+    const targetSesi =
+      typeof getActiveSesiForUser_ === 'function' ? getActiveSesiForUser_(sesi) : String(sesi ?? '').trim();
 
-    var teacherSheetId = null;
+    let teacherSheetId = null;
     try {
       if (typeof getTeacherSheetId === 'function') {
         teacherSheetId = getTeacherSheetId(email, targetSesi);
       }
     } catch (sheetIdErr) {
+      Logger.log(`apiSegarkanCachePeribadi: Gagal mendapatkan ID sheet guru (${targetSesi}): ${sheetIdErr}`);
       teacherSheetId = null;
     }
 
@@ -480,7 +568,7 @@ function apiSegarkanCachePeribadi(sesi) {
       return {
         success: false,
         sesi: targetSesi,
-        message: 'Google Sheet RPH peribadi belum diwujudkan untuk akaun anda bagi sesi ' + targetSesi + '.',
+        message: `Google Sheet RPH peribadi belum diwujudkan untuk akaun anda bagi sesi ${targetSesi}.`,
       };
     }
 
@@ -492,118 +580,119 @@ function apiSegarkanCachePeribadi(sesi) {
       };
     }
 
-    var userCache = CacheService.getUserCache();
-    var keysToRemoveMap = {};
+    const userCache = CacheService.getUserCache();
+    const keysToRemoveMap = new Set();
 
     // 1. Kumpul dan padam kunci lama Jadual dalam UserCache bagi sesi ini
-    var jadualManifestKey = typeof getJadualManifestKey_ === 'function' ? getJadualManifestKey_(targetSesi) : ('JADUAL_MANIFEST_' + targetSesi);
-    keysToRemoveMap[jadualManifestKey] = true;
+    const jadualManifestKey =
+      typeof getJadualManifestKey_ === 'function' ? getJadualManifestKey_(targetSesi) : `JADUAL_MANIFEST_${targetSesi}`;
+    keysToRemoveMap.add(jadualManifestKey);
     try {
       if (typeof userJadualCacheGetManifest_ === 'function' && typeof getJadualCacheKey_ === 'function') {
-        var oldJadualManifest = userJadualCacheGetManifest_(email, targetSesi);
-        if (oldJadualManifest && Array.isArray(oldJadualManifest.scheduleNames)) {
-          oldJadualManifest.scheduleNames.forEach(function (sName) {
+        const oldJadualManifest = userJadualCacheGetManifest_(email, targetSesi);
+        if (Array.isArray(oldJadualManifest?.scheduleNames)) {
+          oldJadualManifest.scheduleNames.forEach((sName) => {
             if (sName) {
-              keysToRemoveMap[getJadualCacheKey_(sName, targetSesi)] = true;
+              keysToRemoveMap.add(getJadualCacheKey_(sName, targetSesi));
             }
           });
         }
       }
-    } catch (jManifestErr) {}
+    } catch (jManifestErr) {
+      Logger.log(`apiSegarkanCachePeribadi: Gagal membaca manifest Jadual (${targetSesi}): ${jManifestErr}`);
+    }
 
     // 2. Kumpul dan padam kunci lama RPH dalam UserCache bagi sesi ini
-    var rphManifestKey = typeof getRphManifestKey_ === 'function' ? getRphManifestKey_(targetSesi) : ('RPH_MANIFEST_' + targetSesi);
-    keysToRemoveMap[rphManifestKey] = true;
+    const rphManifestKey =
+      typeof getRphManifestCacheKey_ === 'function' ? getRphManifestCacheKey_(targetSesi) : `RPH_MANIFEST_${targetSesi}`;
+    keysToRemoveMap.add(rphManifestKey);
     try {
       if (typeof getUserRphWeekCacheKey_ === 'function' && typeof getUserRphWeekVerKey_ === 'function') {
         if (typeof userRphCacheGetManifest_ === 'function') {
-          var oldRphManifest = userRphCacheGetManifest_(email, targetSesi);
-          if (oldRphManifest && oldRphManifest.weeks) {
-            Object.keys(oldRphManifest.weeks).forEach(function (wVal) {
-              keysToRemoveMap[getUserRphWeekCacheKey_(wVal, targetSesi)] = true;
-              keysToRemoveMap[getUserRphWeekVerKey_(wVal, targetSesi)] = true;
+          const oldRphManifest = userRphCacheGetManifest_(email, targetSesi);
+          if (oldRphManifest?.weeks) {
+            Object.keys(oldRphManifest.weeks).forEach((wVal) => {
+              keysToRemoveMap.add(getUserRphWeekCacheKey_(wVal, targetSesi));
+              keysToRemoveMap.add(getUserRphWeekVerKey_(wVal, targetSesi));
             });
           }
         }
         if (typeof processCalendarWeeks === 'function') {
-          var allWeeks = processCalendarWeeks(false, true, targetSesi) || [];
-          allWeeks.forEach(function (w) {
-            if (w && w.value) {
-              keysToRemoveMap[getUserRphWeekCacheKey_(w.value, targetSesi)] = true;
-              keysToRemoveMap[getUserRphWeekVerKey_(w.value, targetSesi)] = true;
+          const allWeeks = processCalendarWeeks(false, true, targetSesi) || [];
+          allWeeks.forEach((w) => {
+            if (w?.value) {
+              keysToRemoveMap.add(getUserRphWeekCacheKey_(w.value, targetSesi));
+              keysToRemoveMap.add(getUserRphWeekVerKey_(w.value, targetSesi));
             }
           });
         }
       }
-    } catch (rManifestErr) {}
+    } catch (rManifestErr) {
+      Logger.log(`apiSegarkanCachePeribadi: Gagal membaca manifest RPH (${targetSesi}): ${rManifestErr}`);
+    }
 
-    var keysToRemove = Object.keys(keysToRemoveMap);
-    for (var idx = 0; idx < keysToRemove.length; idx += 100) {
+    const keysToRemove = [...keysToRemoveMap];
+    for (let idx = 0; idx < keysToRemove.length; idx += 100) {
       userCache.removeAll(keysToRemove.slice(idx, idx + 100));
     }
 
     // 3. Hangatkan semula UserCache Jadual daripada tab JadualGuru sesi ini
-    var jadualRes = null;
-    if (typeof userJadualCacheWarmFromSheet_ === 'function') {
-      jadualRes = userJadualCacheWarmFromSheet_(email, targetSesi);
-    }
+    const jadualRes =
+      typeof userJadualCacheWarmFromSheet_ === 'function' ? userJadualCacheWarmFromSheet_(email, targetSesi) : null;
 
     // 4. Hangatkan semula UserCache RPH daripada tab RPH sesi ini
-    var rphRes = null;
-    if (typeof userRphCacheWarmAllWeeksFromSheet_ === 'function') {
-      rphRes = userRphCacheWarmAllWeeksFromSheet_(email, targetSesi);
-    }
+    const rphRes =
+      typeof userRphCacheWarmAllWeeksFromSheet_ === 'function'
+        ? userRphCacheWarmAllWeeksFromSheet_(email, targetSesi)
+        : null;
 
-    var jadualOk = !!(jadualRes && jadualRes.manifest);
-    var rphOk = !!(rphRes && rphRes.manifest);
+    const jadualOk = Boolean(jadualRes?.manifest);
+    const rphOk = Boolean(rphRes?.manifest);
 
     if (!jadualOk && !rphOk) {
       return {
         success: false,
         sesi: targetSesi,
-        message: 'Gagal membaca data Jadual dan RPH daripada Google Sheet peribadi bagi sesi ' + targetSesi + '.',
+        message: `Gagal membaca data Jadual dan RPH daripada Google Sheet peribadi bagi sesi ${targetSesi}.`,
       };
     }
 
-    var jadualCount = jadualRes && jadualRes.schedules ? Object.keys(jadualRes.schedules).length : 0;
-    var slotCount = jadualRes && Array.isArray(jadualRes.rawRows) ? jadualRes.rawRows.length : 0;
-    var rphCount = 0;
-    if (rphRes && rphRes.weeksData) {
-      Object.keys(rphRes.weeksData).forEach(function (wVal) {
-        var entries = rphRes.weeksData[wVal];
-        if (Array.isArray(entries)) {
-          rphCount += entries.length;
-        }
-      });
-    }
+    const jadualCount = jadualRes?.schedules ? Object.keys(jadualRes.schedules).length : 0;
+    const slotCount = Array.isArray(jadualRes?.rawRows) ? jadualRes.rawRows.length : 0;
+    const rphCount = rphRes?.weeksData
+      ? Object.values(rphRes.weeksData).reduce(
+          (sum, entries) => sum + (Array.isArray(entries) ? entries.length : 0),
+          0,
+        )
+      : 0;
 
-    var statusParts = [];
+    const statusParts = [];
     if (jadualOk) {
-      statusParts.push('Jadual (' + jadualCount + ' jadual, ' + slotCount + ' slot)');
+      statusParts.push(`Jadual (${jadualCount} jadual, ${slotCount} slot)`);
     }
     if (rphOk) {
-      statusParts.push('RPH (' + rphCount + ' entri)');
+      statusParts.push(`RPH (${rphCount} entri)`);
     }
 
     return {
       success: true,
       sesi: targetSesi,
-      message: 'Cache sesi ' + targetSesi + ' (' + statusParts.join(' dan ') + ') berjaya disegarkan daripada Google Sheet peribadi.',
+      message: `Cache sesi ${targetSesi} (${statusParts.join(' dan ')}) berjaya disegarkan daripada Google Sheet peribadi.`,
       data: {
         sesi: targetSesi,
-        jadualOk: jadualOk,
-        rphOk: rphOk,
-        jadualCount: jadualCount,
-        slotCount: slotCount,
-        rphCount: rphCount,
+        jadualOk,
+        rphOk,
+        jadualCount,
+        slotCount,
+        rphCount,
         refreshedAt: new Date().toISOString(),
       },
     };
   } catch (error) {
-    Logger.log('apiSegarkanCachePeribadi error: ' + error.toString());
+    Logger.log(`apiSegarkanCachePeribadi error: ${error}`);
     return {
       success: false,
-      message: 'Gagal menyegarkan cache: ' + (error.message || error.toString()),
+      message: `Gagal menyegarkan cache: ${error?.message || error}`,
     };
   } finally {
     if (locked) {
@@ -621,11 +710,11 @@ function apiSegarkanCachePeribadi(sesi) {
  * then moved to dead-letter queue for admin review instead of being deleted.
  */
 function processProfilQueue() {
-  var MAX_RETRIES = 3;
-  var lock = LockService.getScriptLock();
+  const MAX_RETRIES = 3;
+  const lock = LockService.getScriptLock();
 
   // Try to acquire lock with 30 second timeout
-  var lockAcquired = lock.tryLock(30000);
+  const lockAcquired = lock.tryLock(30000);
   if (!lockAcquired) {
     if (DEBUG_LOGS_ENABLED) {
       Logger.log('processProfilQueue: Could not acquire lock - another process may be running');
@@ -634,71 +723,88 @@ function processProfilQueue() {
   }
 
   try {
-    var props = PropertiesService.getScriptProperties();
-    var indexProp = props.getProperty('QUEUE_PROFIL_INDEX');
-    var queueIndex = [];
+    const props = PropertiesService.getScriptProperties();
+    const indexProp = props.getProperty('QUEUE_PROFIL_INDEX');
+    let queueIndex = [];
 
     if (indexProp) {
       try {
-        queueIndex = JSON.parse(indexProp);
+        const parsedIndex = JSON.parse(indexProp);
+        queueIndex = Array.isArray(parsedIndex) ? parsedIndex : [];
       } catch (e) {
-        Logger.log('processProfilQueue: Could not parse queue index: ' + e.toString());
+        Logger.log(`processProfilQueue: Could not parse queue index: ${e}`);
         queueIndex = [];
       }
     }
 
-    var processedCount = 0;
-    var failedCount = 0;
-    var updatedIndex = [];
+    let processedCount = 0;
+    let failedCount = 0;
+    const updatedIndex = [];
 
     if (queueIndex.length === 0) {
       return 0;
     }
 
-    var ss = getSystemSpreadsheet_();
-    var sheet = ss.getSheetByName('SenaraiGuru');
+    const ss = getSystemSpreadsheet_();
+    const sheet = ss?.getSheetByName('SenaraiGuru');
     if (!sheet) {
       return 0;
     }
 
-    var sheetData = sheet.getDataRange().getValues();
-    var rowMap = {};
-    for (var rIdx = 1; rIdx < sheetData.length; rIdx++) {
-      var rowEmail = String(sheetData[rIdx][0] || '').trim().toLowerCase();
-      if (rowEmail) rowMap[rowEmail] = rIdx + 1;
+    const sheetData = sheet.getDataRange().getValues();
+    const rowMap = {};
+    for (let rIdx = 1; rIdx < sheetData.length; rIdx++) {
+      const rowEmail = String(sheetData[rIdx][0] ?? '').trim().toLowerCase();
+      if (rowEmail && rowMap[rowEmail] === undefined) {
+        rowMap[rowEmail] = rIdx + 1;
+      }
     }
 
-    var startMs = Date.now();
-    var maxDurationMs = 240000;
+    const startMs = Date.now();
+    const maxDurationMs = 240000;
 
-    for (var i = 0; i < queueIndex.length; i++) {
-      var key = queueIndex[i];
+    for (let i = 0; i < queueIndex.length; i++) {
+      const key = queueIndex[i];
       if (Date.now() - startMs >= maxDurationMs) {
-        for (var rem = i; rem < queueIndex.length; rem++) {
-          updatedIndex.push(queueIndex[rem]);
-        }
-        Logger.log('processProfilQueue berhenti awal mengikut bajet masa (' + (queueIndex.length - i) + ' berbaki).');
+        updatedIndex.push(...queueIndex.slice(i));
+        Logger.log(`processProfilQueue berhenti awal mengikut bajet masa (${queueIndex.length - i} berbaki).`);
         break;
       }
 
+      let queueEntryStr = null;
+      let entryData = null;
+
       try {
-        var queueEntryStr = typeof safeGetScriptProperty_ === 'function' ? safeGetScriptProperty_(key) : props.getProperty(key);
+        queueEntryStr =
+          typeof safeGetScriptProperty_ === 'function' ? safeGetScriptProperty_(key) : props.getProperty(key);
         if (!queueEntryStr) {
           // Key already deleted, skip
           continue;
         }
 
-        var data = JSON.parse(queueEntryStr);
-        if (data.status !== 'pending' && data.status !== 'failed') continue;
+        const parsedEntry = JSON.parse(queueEntryStr);
+        if (!parsedEntry || typeof parsedEntry !== 'object') {
+          throw new Error('Entri queue profil bukan objek JSON yang sah');
+        }
+        entryData = parsedEntry;
 
-        var emailLower = String(data.email || '').trim().toLowerCase();
-        var rowIndex = rowMap[emailLower] || -1;
+        if (entryData.status !== 'pending' && entryData.status !== 'failed') continue;
+
+        const emailLower = String(entryData.email ?? '').trim().toLowerCase();
+        const rowIndex = rowMap[emailLower] || -1;
 
         if (rowIndex !== -1) {
-          sheet.getRange(rowIndex, 3, 1, 4).setValues([[data.panggilan, data.jawatan, data.sapaan, data.id_foto || '']]);
-          sheet.getRange(rowIndex, 11).setValue(data.tema_ui);
+          sheet
+            .getRange(rowIndex, 3, 1, 4)
+            .setValues([[
+              escapeSheetValue(entryData.panggilan ?? ''),
+              escapeSheetValue(entryData.jawatan ?? ''),
+              escapeSheetValue(entryData.sapaan ?? ''),
+              sanitizePhotoRef(entryData.id_foto ?? ''),
+            ]]);
+          sheet.getRange(rowIndex, 11).setValue(validateTemaUI(entryData.tema_ui));
           if (DEBUG_LOGS_ENABLED) {
-            Logger.log('Processed profile queue for ' + data.email);
+            Logger.log(`Processed profile queue for ${entryData.email}`);
           }
 
           // Mark as completed and remove
@@ -708,46 +814,47 @@ function processProfilQueue() {
           throw new Error('User row not found in SenaraiGuru sheet');
         }
       } catch (e) {
-        Logger.log('Error processing profile queue ' + key + ': ' + e.toString());
+        Logger.log(`Error processing profile queue ${key}: ${e}`);
 
-        // Increment retry count
-        var data = {};
-        try {
-          var queueEntryStr = props.getProperty(key);
-          if (queueEntryStr) {
-            data = JSON.parse(queueEntryStr);
+        let retryData = entryData && typeof entryData === 'object' ? entryData : {};
+        if (!entryData) {
+          try {
+            const rawStr = queueEntryStr ?? props.getProperty(key);
+            if (rawStr) {
+              const reparsed = JSON.parse(rawStr);
+              retryData = reparsed && typeof reparsed === 'object' ? reparsed : {};
+            }
+          } catch (parseErr) {
+            Logger.log(`Could not parse queue entry for retry count: ${parseErr}`);
+            retryData = {};
           }
-        } catch (parseErr) {
-          Logger.log('Could not parse queue entry for retry count: ' + parseErr.toString());
         }
 
-        var retryCount = (data.retryCount || 0) + 1;
+        const retryCount = (Number(retryData.retryCount) || 0) + 1;
 
         if (retryCount >= MAX_RETRIES) {
           // Move to dead-letter queue instead of deleting
-          var deadLetterKey = key.replace('QUEUE_PROFIL_', 'DEADLETTER_PROFIL_');
-          data.status = 'failed';
-          data.retryCount = retryCount;
-          data.failureReason = e.toString();
-          data.failedAt = new Date().toISOString();
-          props.setProperty(deadLetterKey, JSON.stringify(data));
+          const deadLetterKey = String(key).replace('QUEUE_PROFIL_', 'DEADLETTER_PROFIL_');
+          retryData.status = 'failed';
+          retryData.retryCount = retryCount;
+          retryData.failureReason = String(e);
+          retryData.failedAt = new Date().toISOString();
+          props.setProperty(deadLetterKey, JSON.stringify(retryData));
           props.deleteProperty(key);
           failedCount++;
           if (DEBUG_LOGS_ENABLED) {
-            Logger.log('Profile queue entry moved to dead-letter after ' + retryCount + ' retries: ' + deadLetterKey);
+            Logger.log(`Profile queue entry moved to dead-letter after ${retryCount} retries: ${deadLetterKey}`);
           }
         } else {
           // Retry: update retry count and keep in queue
-          data.status = 'failed';
-          data.retryCount = retryCount;
-          data.lastError = e.toString();
-          data.lastErrorAt = new Date().toISOString();
-          props.setProperty(key, JSON.stringify(data));
+          retryData.status = 'failed';
+          retryData.retryCount = retryCount;
+          retryData.lastError = String(e);
+          retryData.lastErrorAt = new Date().toISOString();
+          props.setProperty(key, JSON.stringify(retryData));
           updatedIndex.push(key);
           if (DEBUG_LOGS_ENABLED) {
-            Logger.log(
-              'Profile queue entry will be retried (attempt ' + retryCount + ' of ' + MAX_RETRIES + '): ' + key,
-            );
+            Logger.log(`Profile queue entry will be retried (attempt ${retryCount} of ${MAX_RETRIES}): ${key}`);
           }
         }
       }
@@ -758,10 +865,10 @@ function processProfilQueue() {
 
     if (DEBUG_LOGS_ENABLED) {
       if (processedCount > 0) {
-        Logger.log('Processed ' + processedCount + ' profile queue entries');
+        Logger.log(`Processed ${processedCount} profile queue entries`);
       }
       if (failedCount > 0) {
-        Logger.log('Moved ' + failedCount + ' profile queue entries to dead-letter queue after max retries');
+        Logger.log(`Moved ${failedCount} profile queue entries to dead-letter queue after max retries`);
       }
     }
     return processedCount;

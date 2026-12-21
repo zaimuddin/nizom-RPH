@@ -4,8 +4,8 @@
  * melalui Trigger Owner Relay dengan had kuota harian automatik.
  */
 
-var EMEL_LAPORAN_SHEET_NAME = 'QueueEmelLaporan';
-var EMEL_LAPORAN_HEADERS = [
+const EMEL_LAPORAN_SHEET_NAME = 'QueueEmelLaporan';
+const EMEL_LAPORAN_HEADERS = [
   'id_queue',
   'jenis_laporan',
   'emel_pengirim_guru',
@@ -22,62 +22,99 @@ var EMEL_LAPORAN_HEADERS = [
   'nota_ralat',
   'html_body',
 ];
-var EMEL_LAPORAN_TRIGGER_HANDLER = 'processQueueEmelLaporan';
-var EMEL_LAPORAN_DAILY_LIMIT_DEFAULT = 200;
-var EMEL_LAPORAN_QUOTA_RESERVE_DEFAULT = 100;
-var EMEL_LAPORAN_BATCH_SIZE_DEFAULT = 25;
-var EMEL_LAPORAN_MAX_ATTEMPTS = 3;
-var EMEL_LAPORAN_PENDING_FLAG_KEY = 'EMEL_LAPORAN_HAS_PENDING';
-var EMEL_LAPORAN_EMAIL_MAP_PREFIX = 'STUDENT_EMAIL_MAP_V1_';
+const EMEL_LAPORAN_TRIGGER_HANDLER = 'processQueueEmelLaporan';
+const EMEL_LAPORAN_DAILY_LIMIT_DEFAULT = 200;
+const EMEL_LAPORAN_QUOTA_RESERVE_DEFAULT = 100;
+const EMEL_LAPORAN_BATCH_SIZE_DEFAULT = 25;
+const EMEL_LAPORAN_MAX_ATTEMPTS = 3;
+const EMEL_LAPORAN_PENDING_FLAG_KEY = 'EMEL_LAPORAN_HAS_PENDING';
+const EMEL_LAPORAN_EMAIL_MAP_PREFIX = 'STUDENT_EMAIL_MAP_V1_';
+const EMEL_LAPORAN_TZ = 'Asia/Kuching';
+const EMEL_LAPORAN_SENT_KEY_PREFIX = 'EMEL_LAPORAN_SENT_TODAY_';
+
+function isEmelCacheSizeSafe_(json) {
+  if (!json) return false;
+  if (json.length < 45000) return true;
+  return Utilities.newBlob(json).getBytes().length < 95000;
+}
 
 function isValidReportEmailFormat_(raw) {
-  var s = String(raw || '').trim().toLowerCase();
+  const s = String(raw ?? '').trim().toLowerCase();
   return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s);
 }
 
+function requireActiveEmelLaporanUser_() {
+  const userInfo = getUserInfoLightweight();
+  if (!userInfo?.authorized || !userInfo?.aktif) {
+    throw new Error('Akses ditolak. Hanya pengguna aktif dibenarkan mengakses penghantaran laporan emel.');
+  }
+  const email = String(userInfo.emel_guru || Session.getActiveUser().getEmail() || '')
+    .trim()
+    .toLowerCase();
+  if (!email) {
+    throw new Error('Emel pengguna tidak dapat dikenal pasti.');
+  }
+  return { userInfo, email };
+}
+
 function getEmelLaporanTodayYmdMY_() {
-  return Utilities.formatDate(new Date(), 'Asia/Kuala_Lumpur', 'yyyy-MM-dd');
+  return Utilities.formatDate(new Date(), EMEL_LAPORAN_TZ, 'yyyy-MM-dd');
 }
 
 function getEmelLaporanNowStampMY_() {
-  return Utilities.formatDate(new Date(), 'Asia/Kuala_Lumpur', 'yyyy-MM-dd HH:mm:ss');
+  return Utilities.formatDate(new Date(), EMEL_LAPORAN_TZ, 'yyyy-MM-dd HH:mm:ss');
 }
 
 function getEmelLaporanConfig_() {
-  var props = PropertiesService.getScriptProperties();
-  var dailyLimit = parseInt(props.getProperty('EMEL_LAPORAN_DAILY_LIMIT') || '', 10);
-  var quotaReserve = parseInt(props.getProperty('EMEL_LAPORAN_QUOTA_RESERVE') || '', 10);
-  var batchSize = parseInt(props.getProperty('EMEL_LAPORAN_BATCH_SIZE') || '', 10);
+  const props = PropertiesService.getScriptProperties();
+  const dailyLimit = parseInt(props.getProperty('EMEL_LAPORAN_DAILY_LIMIT') || '', 10);
+  const quotaReserve = parseInt(props.getProperty('EMEL_LAPORAN_QUOTA_RESERVE') || '', 10);
+  const batchSize = parseInt(props.getProperty('EMEL_LAPORAN_BATCH_SIZE') || '', 10);
   return {
-    dailyLimit: !isNaN(dailyLimit) && dailyLimit > 0 ? dailyLimit : EMEL_LAPORAN_DAILY_LIMIT_DEFAULT,
-    quotaReserve: !isNaN(quotaReserve) && quotaReserve >= 0 ? quotaReserve : EMEL_LAPORAN_QUOTA_RESERVE_DEFAULT,
-    batchSize: !isNaN(batchSize) && batchSize > 0 ? Math.min(batchSize, 50) : EMEL_LAPORAN_BATCH_SIZE_DEFAULT,
+    dailyLimit: !Number.isNaN(dailyLimit) && dailyLimit > 0 ? dailyLimit : EMEL_LAPORAN_DAILY_LIMIT_DEFAULT,
+    quotaReserve: !Number.isNaN(quotaReserve) && quotaReserve >= 0 ? quotaReserve : EMEL_LAPORAN_QUOTA_RESERVE_DEFAULT,
+    batchSize: !Number.isNaN(batchSize) && batchSize > 0 ? Math.min(batchSize, 50) : EMEL_LAPORAN_BATCH_SIZE_DEFAULT,
   };
 }
 
 function getEmelLaporanSentCounterKey_(ymd) {
-  return 'EMEL_LAPORAN_SENT_TODAY_' + String(ymd || getEmelLaporanTodayYmdMY_());
+  return `${EMEL_LAPORAN_SENT_KEY_PREFIX}${String(ymd || getEmelLaporanTodayYmdMY_())}`;
 }
 
 function getEmelLaporanSentToday_(ymd) {
-  var props = PropertiesService.getScriptProperties();
-  var n = parseInt(props.getProperty(getEmelLaporanSentCounterKey_(ymd)) || '0', 10);
-  return isNaN(n) || n < 0 ? 0 : n;
+  const props = PropertiesService.getScriptProperties();
+  const n = parseInt(props.getProperty(getEmelLaporanSentCounterKey_(ymd)) || '0', 10);
+  return Number.isNaN(n) || n < 0 ? 0 : n;
 }
 
-function incrementEmelLaporanSentToday_(ymd, delta) {
-  var props = PropertiesService.getScriptProperties();
-  var key = getEmelLaporanSentCounterKey_(ymd);
-  var cur = getEmelLaporanSentToday_(ymd);
-  var next = cur + (delta || 1);
+function incrementEmelLaporanSentToday_(ymd, delta = 1) {
+  const props = PropertiesService.getScriptProperties();
+  const key = getEmelLaporanSentCounterKey_(ymd);
+  const cur = getEmelLaporanSentToday_(ymd);
+  const next = cur + delta;
   props.setProperty(key, String(next));
   return next;
 }
 
+function pruneOldEmelLaporanSentKeys_(props, todayYmd) {
+  try {
+    const keepKey = getEmelLaporanSentCounterKey_(todayYmd);
+    const allKeys = props.getKeys();
+    const stalePattern = /^EMEL_LAPORAN_SENT_TODAY_\d{4}-\d{2}-\d{2}$/;
+    allKeys.forEach((k) => {
+      if (stalePattern.test(k) && k !== keepKey) {
+        props.deleteProperty(k);
+      }
+    });
+  } catch (e) {
+    Logger.log(`pruneOldEmelLaporanSentKeys_ warning: ${e}`);
+  }
+}
+
 function ensureQueueEmelLaporanSheet_(sesi) {
-  var targetSesi = resolveValidSesi_(sesi || getDefaultSesi_());
-  var ss = getSessionSpreadsheet_(targetSesi);
-  var sheet = ss.getSheetByName(EMEL_LAPORAN_SHEET_NAME);
+  const targetSesi = resolveValidSesi_(sesi || getDefaultSesi_());
+  const ss = getSessionSpreadsheet_(targetSesi);
+  let sheet = ss.getSheetByName(EMEL_LAPORAN_SHEET_NAME);
   if (!sheet) {
     sheet = ss.insertSheet(EMEL_LAPORAN_SHEET_NAME);
     sheet.getRange(1, 1, 1, EMEL_LAPORAN_HEADERS.length).setValues([EMEL_LAPORAN_HEADERS]);
@@ -94,14 +131,12 @@ function ensureQueueEmelLaporanSheet_(sesi) {
 
 function hasEmelLaporanTriggerAsOwner_() {
   try {
-    var triggers = ScriptApp.getProjectTriggers();
-    for (var i = 0; i < triggers.length; i++) {
-      if (triggers[i].getHandlerFunction() === EMEL_LAPORAN_TRIGGER_HANDLER) {
-        return true;
-      }
-    }
-  } catch (e) {}
-  return false;
+    const triggers = ScriptApp.getProjectTriggers();
+    return triggers.some((t) => t.getHandlerFunction() === EMEL_LAPORAN_TRIGGER_HANDLER);
+  } catch (e) {
+    Logger.log(`hasEmelLaporanTriggerAsOwner_ warning: ${e}`);
+    return false;
+  }
 }
 
 function ensureEmelLaporanTriggerAsOwner_() {
@@ -113,133 +148,166 @@ function ensureEmelLaporanTriggerAsOwner_() {
 }
 
 function buildStudentEmailMapFromSheet_(sesi) {
-  var targetSesi = resolveValidSesi_(sesi || getDefaultSesi_());
-  var ss = getSessionSpreadsheet_(targetSesi);
-  var byMykad = {};
-  var byComposite = {};
+  const targetSesi = resolveValidSesi_(sesi || getDefaultSesi_());
+  const ss = getSessionSpreadsheet_(targetSesi);
+  const byMykad = {};
+  const byComposite = {};
 
   try {
-    var shMurid = ss.getSheetByName('Murid');
+    const shMurid = ss.getSheetByName('Murid');
     if (shMurid && shMurid.getLastRow() > 1) {
-      var rows = typeof readAllMuridRows_ === 'function' ? readAllMuridRows_(shMurid).rows : [];
-      for (var i = 0; i < rows.length; i++) {
-        var st = rows[i];
-        if (!st || Number(st.aktif) !== 1) continue;
-        var em = String(st.emel_murid || '').trim().toLowerCase();
-        if (!isValidReportEmailFormat_(em)) continue;
-        var mk = String(st.mykad || '').replace(/\s+/g, '').trim().toUpperCase();
-        var nm = String(st.nama_murid || '').replace(/\s+/g, ' ').trim().toUpperCase();
+      const rows = typeof readAllMuridRows_ === 'function' ? readAllMuridRows_(shMurid).rows : [];
+      rows.forEach((st) => {
+        if (!st || Number(st.aktif) !== 1) return;
+        const em = String(st.emel_murid ?? '').trim().toLowerCase();
+        if (!isValidReportEmailFormat_(em)) return;
+        const mk = String(st.mykad ?? '').replace(/\s+/g, '').trim().toUpperCase();
+        const nm = String(st.nama_murid ?? '').replace(/\s+/g, ' ').trim().toUpperCase();
         if (mk) byMykad[mk] = em;
-        if (nm && mk) byComposite[nm + ' ' + mk] = em;
-      }
+        if (nm && mk) byComposite[`${nm} ${mk}`] = em;
+      });
     }
   } catch (e) {
-    Logger.log('buildStudentEmailMapFromSheet_ warning: ' + e.toString());
+    Logger.log(`buildStudentEmailMapFromSheet_ warning: ${e}`);
   }
 
-  return { byMykad: byMykad, byComposite: byComposite };
+  return { byMykad, byComposite };
+}
+
+function buildAllowedStudentEmailsSet_(sesi) {
+  const targetSesi = resolveValidSesi_(sesi || getDefaultSesi_());
+  const ss = getSessionSpreadsheet_(targetSesi);
+  const allowed = new Set();
+
+  try {
+    const shMurid = ss.getSheetByName('Murid');
+    if (shMurid && shMurid.getLastRow() > 1) {
+      const rows = typeof readAllMuridRows_ === 'function' ? readAllMuridRows_(shMurid).rows : [];
+      rows.forEach((st) => {
+        if (!st || Number(st.aktif) !== 1) return;
+        const em = String(st.emel_murid ?? '').trim().toLowerCase();
+        if (isValidReportEmailFormat_(em)) {
+          allowed.add(em);
+        }
+      });
+    }
+  } catch (e) {
+    Logger.log(`buildAllowedStudentEmailsSet_ warning: ${e}`);
+  }
+
+  return allowed;
 }
 
 function getStudentEmailMapAsOwner_(payload) {
-  var p = payload && typeof payload === 'object' ? payload : {};
-  var targetSesi = resolveValidSesi_(p.sesi || getDefaultSesi_());
-  var map = buildStudentEmailMapFromSheet_(targetSesi);
+  const p = payload && typeof payload === 'object' ? payload : {};
+  const targetSesi = resolveValidSesi_(p.sesi || getDefaultSesi_());
+  const map = buildStudentEmailMapFromSheet_(targetSesi);
   try {
-    var json = JSON.stringify(map);
-    if (json.length < 95000) {
-      CacheService.getScriptCache().put(EMEL_LAPORAN_EMAIL_MAP_PREFIX + targetSesi, json, 900);
+    const json = JSON.stringify(map);
+    if (isEmelCacheSizeSafe_(json)) {
+      CacheService.getScriptCache().put(`${EMEL_LAPORAN_EMAIL_MAP_PREFIX}${targetSesi}`, json, 900);
     }
-  } catch (e) {}
+  } catch (e) {
+    Logger.log(`getStudentEmailMapAsOwner_ cache warning: ${e}`);
+  }
   return map;
 }
 
-function getStudentEmailMapForSession_(sesi, forceRefresh) {
-  var targetSesi = resolveValidSesi_(sesi || getActiveSesiForUser_());
-  var cacheKey = EMEL_LAPORAN_EMAIL_MAP_PREFIX + targetSesi;
+function getStudentEmailMapForSession_(sesi, forceRefresh = false) {
+  const targetSesi = resolveValidSesi_(sesi || getActiveSesiForUser_());
+  const cacheKey = `${EMEL_LAPORAN_EMAIL_MAP_PREFIX}${targetSesi}`;
   if (!forceRefresh) {
     try {
-      var cached = CacheService.getScriptCache().get(cacheKey);
+      const cached = CacheService.getScriptCache().get(cacheKey);
       if (cached) {
-        var parsed = JSON.parse(cached);
+        const parsed = JSON.parse(cached);
         if (parsed && typeof parsed === 'object') return parsed;
       }
-    } catch (e) {}
+    } catch (e) {
+      Logger.log(`getStudentEmailMapForSession_ cache read warning: ${e}`);
+    }
   }
 
   if (typeof apiRelayOwnerOperation === 'function') {
     try {
-      var relayRes = apiRelayOwnerOperation(
+      const relayRes = apiRelayOwnerOperation(
         JSON.stringify({
           operation: 'GET_STUDENT_EMAIL_MAP',
           payload: { sesi: targetSesi },
         }),
       );
-      if (relayRes && relayRes.success && relayRes.data) {
+      if (relayRes?.success && relayRes.data) {
         return relayRes.data;
       }
-    } catch (rErr) {}
+    } catch (rErr) {
+      Logger.log(`getStudentEmailMapForSession_ relay warning: ${rErr}`);
+    }
   }
 
   try {
     return buildStudentEmailMapFromSheet_(targetSesi);
   } catch (dErr) {
+    Logger.log(`getStudentEmailMapForSession_ direct read warning: ${dErr}`);
     return { byMykad: {}, byComposite: {} };
   }
 }
 
 function getEmelLaporanQuotaInfoAsOwner_(payload) {
-  var p = payload && typeof payload === 'object' ? payload : {};
-  var targetSesi = resolveValidSesi_(p.sesi || getDefaultSesi_());
-  var cfg = getEmelLaporanConfig_();
-  var todayYmd = getEmelLaporanTodayYmdMY_();
-  var sentToday = getEmelLaporanSentToday_(todayYmd);
-  var mailAppQuota = 0;
+  const p = payload && typeof payload === 'object' ? payload : {};
+  const targetSesi = resolveValidSesi_(p.sesi || getDefaultSesi_());
+  const cfg = getEmelLaporanConfig_();
+  const todayYmd = getEmelLaporanTodayYmdMY_();
+  const sentToday = getEmelLaporanSentToday_(todayYmd);
+  let mailAppQuota = 0;
   try {
     mailAppQuota = MailApp.getRemainingDailyQuota();
   } catch (e) {
+    Logger.log(`getEmelLaporanQuotaInfoAsOwner_ quota warning: ${e}`);
     mailAppQuota = 0;
   }
 
-  var remainingByLimit = Math.max(0, cfg.dailyLimit - sentToday);
-  var remainingByMailApp = Math.max(0, mailAppQuota - cfg.quotaReserve);
-  var allowedNow = Math.min(remainingByLimit, remainingByMailApp);
+  const remainingByLimit = Math.max(0, cfg.dailyLimit - sentToday);
+  const remainingByMailApp = Math.max(0, mailAppQuota - cfg.quotaReserve);
+  const allowedNow = Math.min(remainingByLimit, remainingByMailApp);
 
-  var pendingCount = 0;
+  let pendingCount = 0;
   try {
-    var ss = getSessionSpreadsheet_(targetSesi);
-    var sh = ss.getSheetByName(EMEL_LAPORAN_SHEET_NAME);
+    const ss = getSessionSpreadsheet_(targetSesi);
+    const sh = ss.getSheetByName(EMEL_LAPORAN_SHEET_NAME);
     if (sh && sh.getLastRow() > 1) {
-      var statuses = sh.getRange(2, 10, sh.getLastRow() - 1, 1).getValues();
-      for (var i = 0; i < statuses.length; i++) {
-        if (String(statuses[i][0] || '').trim().toUpperCase() === 'MENUNGGU') {
+      const statuses = sh.getRange(2, 10, sh.getLastRow() - 1, 1).getValues();
+      statuses.forEach((row) => {
+        if (String(row[0] ?? '').trim().toUpperCase() === 'MENUNGGU') {
           pendingCount++;
         }
-      }
+      });
     }
-  } catch (pErr) {}
+  } catch (pErr) {
+    Logger.log(`getEmelLaporanQuotaInfoAsOwner_ pendingCount warning: ${pErr}`);
+  }
 
   return {
     sesi: targetSesi,
-    todayYmd: todayYmd,
+    todayYmd,
     dailyLimit: cfg.dailyLimit,
     quotaReserve: cfg.quotaReserve,
     batchSize: cfg.batchSize,
-    sentToday: sentToday,
-    remainingByLimit: remainingByLimit,
-    mailAppQuota: mailAppQuota,
-    allowedNow: allowedNow,
-    pendingCount: pendingCount,
+    sentToday,
+    remainingByLimit,
+    mailAppQuota,
+    allowedNow,
+    pendingCount,
     triggerActive: hasEmelLaporanTriggerAsOwner_(),
   };
 }
 
 function enqueueEmelLaporanAsOwner_(payload, actorUser) {
-  if (!actorUser || !actorUser.authorized || !actorUser.aktif) {
+  if (!actorUser?.authorized || !actorUser?.aktif) {
     throw new Error('Akses ditolak.');
   }
-  var p = payload && typeof payload === 'object' ? payload : {};
-  var targetSesi = resolveValidSesi_(p.sesi || getDefaultSesi_());
-  var items = Array.isArray(p.items) ? p.items : [];
+  const p = payload && typeof payload === 'object' ? payload : {};
+  const targetSesi = resolveValidSesi_(p.sesi || getDefaultSesi_());
+  const items = Array.isArray(p.items) ? p.items : [];
   if (items.length === 0) {
     throw new Error('Tiada item laporan emel untuk dimasukkan ke dalam giliran penghantaran.');
   }
@@ -247,62 +315,64 @@ function enqueueEmelLaporanAsOwner_(payload, actorUser) {
     throw new Error('Maksimum 500 emel laporan dibenarkan bagi setiap penghantaran.');
   }
 
-  var senderEmail = String(actorUser.emel_guru || actorUser.email || '').trim().toLowerCase();
+  const senderEmail = String(actorUser.emel_guru || actorUser.email || '').trim().toLowerCase();
   if (!isValidReportEmailFormat_(senderEmail)) {
     throw new Error('Emel guru pengirim tidak sah.');
   }
 
   // Ambil nama penuh guru dari SenaraiGuru jika tiada dalam tokenPayload
-  var senderName = String(p.nama_guru || actorUser.nama_guru || '').trim();
+  let senderName = String(p.nama_guru || actorUser.nama_guru || '').trim();
   if (!senderName) {
     try {
-      var shGuru = getSystemSpreadsheet_().getSheetByName('SenaraiGuru');
+      const shGuru = getSystemSpreadsheet_().getSheetByName('SenaraiGuru');
       if (shGuru && shGuru.getLastRow() > 1) {
-        var gRows = shGuru.getRange(2, 1, shGuru.getLastRow() - 1, 2).getValues();
-        for (var g = 0; g < gRows.length; g++) {
-          if (String(gRows[g][0] || '').trim().toLowerCase() === senderEmail) {
-            senderName = String(gRows[g][1] || '').trim();
-            break;
-          }
+        const gRows = shGuru.getRange(2, 1, shGuru.getLastRow() - 1, 2).getValues();
+        const found = gRows.find((r) => String(r[0] ?? '').trim().toLowerCase() === senderEmail);
+        if (found) {
+          senderName = String(found[1] ?? '').trim();
         }
       }
-    } catch (gErr) {}
+    } catch (gErr) {
+      Logger.log(`enqueueEmelLaporanAsOwner_ senderName warning: ${gErr}`);
+    }
   }
   if (!senderName) senderName = senderEmail;
 
-  var nowStamp = getEmelLaporanNowStampMY_();
-  var newRows = [];
-  var skippedInvalid = 0;
+  const nowStamp = getEmelLaporanNowStampMY_();
+  const newRows = [];
+  let skippedInvalid = 0;
 
-  var registeredStudents = buildStudentEmailMapFromSheet_(targetSesi);
-  var allowedRecipients = {};
-  Object.keys(registeredStudents.byMykad || {}).forEach(function (mkKey) {
-    var registeredEmail = String(registeredStudents.byMykad[mkKey] || '').trim().toLowerCase();
-    if (registeredEmail) allowedRecipients[registeredEmail] = true;
-  });
+  // Sahkan terhadap SEMUA emel murid aktif (termasuk murid tanpa MyKad)
+  const allowedRecipients = buildAllowedStudentEmailsSet_(targetSesi);
 
-  for (var i = 0; i < items.length; i++) {
-    var it = items[i] || {};
-    var recipient = String(it.emel_penerima || '').trim().toLowerCase();
-    var jenis = String(it.jenis_laporan || '').trim().toUpperCase() === 'PBD' ? 'PBD' : 'KEHADIRAN';
-    var subjek = String(it.subjek_emel || '').replace(/[\r\n]+/g, ' ').trim();
-    var htmlBody = String(it.html_body || '').trim();
+  items.forEach((rawIt, i) => {
+    const it = rawIt || {};
+    const recipient = String(it.emel_penerima ?? '').trim().toLowerCase();
+    const jenis = String(it.jenis_laporan ?? '').trim().toUpperCase() === 'PBD' ? 'PBD' : 'KEHADIRAN';
+    const subjek = String(it.subjek_emel ?? '').replace(/[\r\n]+/g, ' ').trim();
+    const htmlBody = String(it.html_body ?? '').trim();
 
-    if (!allowedRecipients[recipient] || !subjek || !htmlBody || htmlBody.length > 45000) {
+    if (
+      !isValidReportEmailFormat_(recipient) ||
+      !allowedRecipients.has(recipient) ||
+      !subjek ||
+      !htmlBody ||
+      htmlBody.length > 45000
+    ) {
       skippedInvalid++;
-      continue;
+      return;
     }
 
-    var idQueue = 'QEM-' + Utilities.getUuid().slice(0, 8).toUpperCase() + '-' + i;
+    const idQueue = `QEM-${Utilities.getUuid().slice(0, 8).toUpperCase()}-${i}`;
     newRows.push([
       idQueue,
       jenis,
       senderEmail,
       escapeSheetValue(senderName),
       recipient,
-      escapeSheetValue(String(it.nama_murid || '').trim()),
-      escapeSheetValue(String(it.kelas || '').trim()),
-      escapeSheetValue(String(it.mata_pelajaran || '').trim()),
+      escapeSheetValue(String(it.nama_murid ?? '').trim()),
+      escapeSheetValue(String(it.kelas ?? '').trim()),
+      escapeSheetValue(String(it.mata_pelajaran ?? '').trim()),
       escapeSheetValue(subjek.slice(0, 200)),
       'MENUNGGU',
       nowStamp,
@@ -311,18 +381,18 @@ function enqueueEmelLaporanAsOwner_(payload, actorUser) {
       '',
       htmlBody,
     ]);
-  }
+  });
 
   if (newRows.length === 0) {
     throw new Error('Tiada emel laporan sah untuk dimasukkan ke giliran penghantaran (semak format emel penerima).');
   }
 
-  var lock = LockService.getScriptLock();
+  const lock = LockService.getScriptLock();
   lock.waitLock(25000);
   try {
-    var sheet = ensureQueueEmelLaporanSheet_(targetSesi);
-    var startRow = Math.max(sheet.getLastRow(), 1) + 1;
-    var endRow = startRow + newRows.length - 1;
+    const sheet = ensureQueueEmelLaporanSheet_(targetSesi);
+    const startRow = Math.max(sheet.getLastRow(), 1) + 1;
+    const endRow = startRow + newRows.length - 1;
     if (endRow > sheet.getMaxRows()) {
       sheet.insertRowsAfter(sheet.getMaxRows(), endRow - sheet.getMaxRows());
     }
@@ -333,109 +403,93 @@ function enqueueEmelLaporanAsOwner_(payload, actorUser) {
     lock.releaseLock();
   }
 
-  var triggerState = { active: false, created: false };
+  let triggerState = { active: false, created: false };
+  let triggerError = '';
   try {
     triggerState = ensureEmelLaporanTriggerAsOwner_();
   } catch (tErr) {
-    Logger.log('ensureEmelLaporanTriggerAsOwner_ warning: ' + tErr.toString());
+    triggerError = String(tErr?.message || tErr || 'Gagal mendaftar trigger penghantaran emel.');
+    Logger.log(`ensureEmelLaporanTriggerAsOwner_ warning: ${tErr}`);
   }
 
-  var quotaInfo = getEmelLaporanQuotaInfoAsOwner_({ sesi: targetSesi });
+  const quotaInfo = getEmelLaporanQuotaInfoAsOwner_({ sesi: targetSesi });
   return {
     sesi: targetSesi,
     queuedCount: newRows.length,
-    skippedInvalid: skippedInvalid,
+    skippedInvalid,
     triggerEnsured: triggerState.active,
     triggerCreated: triggerState.created,
-    quotaInfo: quotaInfo,
+    triggerError,
+    quotaInfo,
   };
 }
 
 function getEmelLaporanHistoryAsOwner_(payload, actorUser) {
-  if (!actorUser || !actorUser.authorized || !actorUser.aktif) {
+  if (!actorUser?.authorized || !actorUser?.aktif) {
     throw new Error('Akses ditolak.');
   }
-  var p = payload && typeof payload === 'object' ? payload : {};
-  var targetSesi = resolveValidSesi_(p.sesi || getDefaultSesi_());
-  var jenisReq = String(p.jenis_laporan || '').trim().toUpperCase();
+  const p = payload && typeof payload === 'object' ? payload : {};
+  const targetSesi = resolveValidSesi_(p.sesi || getDefaultSesi_());
+  const jenisReq = String(p.jenis_laporan ?? '').trim().toUpperCase();
   if (jenisReq !== 'PBD' && jenisReq !== 'KEHADIRAN') {
     throw new Error('Jenis laporan tidak sah.');
   }
-  var normStudent = function (raw) {
-    return String(raw || '').replace(/\s+/g, ' ').trim().toUpperCase();
-  };
-  var targetNama = normStudent(p.nama_murid);
+  const normStudent = (raw) => String(raw ?? '').replace(/\s+/g, ' ').trim().toUpperCase();
+  const targetNama = normStudent(p.nama_murid);
   if (!targetNama) {
     return { sesi: targetSesi, totalMatched: 0, items: [] };
   }
 
-  var ss = getSessionSpreadsheet_(targetSesi);
-  var sheet = ss.getSheetByName(EMEL_LAPORAN_SHEET_NAME);
+  const ss = getSessionSpreadsheet_(targetSesi);
+  const sheet = ss.getSheetByName(EMEL_LAPORAN_SHEET_NAME);
   if (!sheet || sheet.getLastRow() <= 1) {
     return { sesi: targetSesi, totalMatched: 0, items: [] };
   }
 
-  var lastRow = sheet.getLastRow();
+  const lastRow = sheet.getLastRow();
   // Baca lajur A-N sahaja (skip lajur O html_body untuk muatan ringan & pantas)
-  var values = sheet.getRange(2, 1, lastRow - 1, 14).getValues();
-  var fmtTs = function (v) {
+  const values = sheet.getRange(2, 1, lastRow - 1, 14).getValues();
+  const fmtTs = (v) => {
     if (!v) return '';
     if (v instanceof Date) {
-      if (isNaN(v.getTime())) return '';
-      return Utilities.formatDate(v, 'Asia/Kuala_Lumpur', 'yyyy-MM-dd HH:mm:ss');
+      if (Number.isNaN(v.getTime())) return '';
+      return Utilities.formatDate(v, EMEL_LAPORAN_TZ, 'yyyy-MM-dd HH:mm:ss');
     }
     return String(v).trim();
   };
 
-  var matched = [];
-  for (var i = 0; i < values.length; i++) {
-    var row = values[i];
-    var jenis = String(row[1] || '').trim().toUpperCase();
-    if (jenis !== jenisReq) continue;
-    var rowNama = normStudent(row[5]);
-    if (rowNama !== targetNama) continue;
+  const matched = [];
+  values.forEach((row, i) => {
+    const jenis = String(row[1] ?? '').trim().toUpperCase();
+    if (jenis !== jenisReq) return;
+    const rowNama = normStudent(row[5]);
+    if (rowNama !== targetNama) return;
 
     matched.push({
       rowIdx: i,
-      id_queue: String(row[0] || '').trim(),
+      id_queue: String(row[0] ?? '').trim(),
       jenis_laporan: jenis,
-      nama_guru: String(row[3] || '').trim(),
-      emel_penerima: String(row[4] || '').trim().toLowerCase(),
-      nama_murid: String(row[5] || '').trim(),
-      kelas: String(row[6] || '').trim(),
-      mata_pelajaran: String(row[7] || '').trim(),
-      subjek_emel: String(row[8] || '').trim(),
-      status: String(row[9] || '').trim().toUpperCase(),
+      nama_guru: String(row[3] ?? '').trim(),
+      emel_penerima: String(row[4] ?? '').trim().toLowerCase(),
+      nama_murid: String(row[5] ?? '').trim(),
+      kelas: String(row[6] ?? '').trim(),
+      mata_pelajaran: String(row[7] ?? '').trim(),
+      subjek_emel: String(row[8] ?? '').trim(),
+      status: String(row[9] ?? '').trim().toUpperCase(),
       tarikh_cipta: fmtTs(row[10]),
       tarikh_hantar: fmtTs(row[11]),
       bil_cuba: parseInt(row[12], 10) || 0,
-      nota_ralat: String(row[13] || '').trim(),
+      nota_ralat: String(row[13] ?? '').trim(),
     });
-  }
+  });
 
-  matched.sort(function (a, b) {
-    var cmp = String(b.tarikh_cipta || '').localeCompare(String(a.tarikh_cipta || ''));
+  matched.sort((a, b) => {
+    const cmp = String(b.tarikh_cipta || '').localeCompare(String(a.tarikh_cipta || ''));
     if (cmp !== 0) return cmp;
     return b.rowIdx - a.rowIdx;
   });
 
-  var trimmed = matched.slice(0, 20).map(function (it) {
-    return {
-      id_queue: it.id_queue,
-      jenis_laporan: it.jenis_laporan,
-      nama_guru: it.nama_guru,
-      emel_penerima: it.emel_penerima,
-      nama_murid: it.nama_murid,
-      kelas: it.kelas,
-      mata_pelajaran: it.mata_pelajaran,
-      subjek_emel: it.subjek_emel,
-      status: it.status,
-      tarikh_cipta: it.tarikh_cipta,
-      tarikh_hantar: it.tarikh_hantar,
-      bil_cuba: it.bil_cuba,
-      nota_ralat: it.nota_ralat,
-    };
-  });
+  const trimmed = matched.slice(0, 20).map(({ rowIdx, ...rest }) => rest);
 
   return {
     sesi: targetSesi,
@@ -446,146 +500,146 @@ function getEmelLaporanHistoryAsOwner_(payload, actorUser) {
 
 function apiGetEmelLaporanHistory(payloadJson, sesi) {
   try {
-    requireActiveKehadiranUser_();
-    var p = typeof payloadJson === 'string' ? JSON.parse(payloadJson || '{}') : (payloadJson || {});
-    var targetSesi = getActiveSesiForUser_(sesi || p.sesi);
-    var relayRes = apiRelayOwnerOperation(
+    requireActiveEmelLaporanUser_();
+    const p = typeof payloadJson === 'string' ? JSON.parse(payloadJson || '{}') : (payloadJson || {});
+    const targetSesi = getActiveSesiForUser_(sesi || p.sesi);
+    const relayRes = apiRelayOwnerOperation(
       JSON.stringify({
         operation: 'EMEL_LAPORAN_GET_HISTORY',
         payload: {
           sesi: targetSesi,
-          jenis_laporan: String(p.jenis_laporan || '').trim().toUpperCase(),
-          nama_murid: String(p.nama_murid || '').replace(/\s+/g, ' ').trim(),
+          jenis_laporan: String(p.jenis_laporan ?? '').trim().toUpperCase(),
+          nama_murid: String(p.nama_murid ?? '').replace(/\s+/g, ' ').trim(),
         },
       }),
     );
-    if (relayRes && relayRes.success && relayRes.data) {
+    if (relayRes?.success && relayRes.data) {
       return { success: true, data: relayRes.data };
     }
     return {
       success: false,
-      message: (relayRes && relayRes.error) || 'Gagal memuatkan sejarah penghantaran emel.',
+      message: relayRes?.error || 'Gagal memuatkan sejarah penghantaran emel.',
     };
   } catch (e) {
-    return { success: false, message: e.message || e.toString() };
+    return { success: false, message: e?.message || String(e) };
   }
 }
 
 function apiGetEmelLaporanQuotaInfo(sesi) {
   try {
-    requireActiveKehadiranUser_();
-    var targetSesi = getActiveSesiForUser_(sesi);
-    var relayRes = apiRelayOwnerOperation(
+    requireActiveEmelLaporanUser_();
+    const targetSesi = getActiveSesiForUser_(sesi);
+    const relayRes = apiRelayOwnerOperation(
       JSON.stringify({
         operation: 'EMEL_LAPORAN_GET_QUOTA_INFO',
         payload: { sesi: targetSesi },
       }),
     );
-    if (relayRes && relayRes.success && relayRes.data) {
+    if (relayRes?.success && relayRes.data) {
       return { success: true, data: relayRes.data };
     }
     return {
       success: false,
-      message: (relayRes && relayRes.error) || 'Gagal menyemak kuota emel laporan.',
+      message: relayRes?.error || 'Gagal menyemak kuota emel laporan.',
     };
   } catch (e) {
-    return { success: false, message: e.message || e.toString() };
+    return { success: false, message: e?.message || String(e) };
   }
 }
 
 function apiEnqueueEmelLaporan(payloadJson, sesi) {
   try {
-    var auth = requireActiveKehadiranUser_();
-    var targetSesi = getActiveSesiForUser_(sesi);
-    var payload = typeof payloadJson === 'string' ? JSON.parse(payloadJson || '{}') : (payloadJson || {});
+    const auth = requireActiveEmelLaporanUser_();
+    const targetSesi = getActiveSesiForUser_(sesi);
+    const payload = typeof payloadJson === 'string' ? JSON.parse(payloadJson || '{}') : (payloadJson || {});
     payload.sesi = targetSesi;
-    if (!payload.nama_guru && auth.userInfo && auth.userInfo.nama_guru) {
+    if (!payload.nama_guru && auth.userInfo?.nama_guru) {
       payload.nama_guru = auth.userInfo.nama_guru;
     }
-    var relayRes = apiRelayOwnerOperation(
+    const relayRes = apiRelayOwnerOperation(
       JSON.stringify({
         operation: 'EMEL_LAPORAN_ENQUEUE',
-        payload: payload,
+        payload,
       }),
     );
-    if (relayRes && relayRes.success && relayRes.data) {
+    if (relayRes?.success && relayRes.data) {
       return { success: true, data: relayRes.data };
     }
     return {
       success: false,
-      message: (relayRes && relayRes.error) || 'Gagal memasukkan laporan emel ke dalam giliran penghantaran.',
+      message: relayRes?.error || 'Gagal memasukkan laporan emel ke dalam giliran penghantaran.',
     };
   } catch (e) {
-    return { success: false, message: e.message || e.toString() };
+    return { success: false, message: e?.message || String(e) };
   }
 }
 
 function processQueueEmelLaporan() {
-  var props = PropertiesService.getScriptProperties();
+  const props = PropertiesService.getScriptProperties();
   if (props.getProperty(EMEL_LAPORAN_PENDING_FLAG_KEY) !== '1') {
     return { skipped: true, reason: 'no_pending_flag' };
   }
 
-  var lock = LockService.getScriptLock();
+  const lock = LockService.getScriptLock();
   if (!lock.tryLock(10000)) {
     return { skipped: true, reason: 'locked' };
   }
 
   try {
-    var cfg = getEmelLaporanConfig_();
-    var todayYmd = getEmelLaporanTodayYmdMY_();
-    var sentToday = getEmelLaporanSentToday_(todayYmd);
-    var remainingByLimit = Math.max(0, cfg.dailyLimit - sentToday);
-    var mailAppQuota = 0;
+    const cfg = getEmelLaporanConfig_();
+    const todayYmd = getEmelLaporanTodayYmdMY_();
+    const sentToday = getEmelLaporanSentToday_(todayYmd);
+    const remainingByLimit = Math.max(0, cfg.dailyLimit - sentToday);
+    let mailAppQuota = 0;
     try {
       mailAppQuota = MailApp.getRemainingDailyQuota();
     } catch (qErr) {
+      Logger.log(`processQueueEmelLaporan quota warning: ${qErr}`);
       mailAppQuota = 0;
     }
-    var remainingByMailApp = Math.max(0, mailAppQuota - cfg.quotaReserve);
-    var maxToSendThisRun = Math.min(cfg.batchSize, remainingByLimit, remainingByMailApp);
+    const remainingByMailApp = Math.max(0, mailAppQuota - cfg.quotaReserve);
+    const maxToSendThisRun = Math.min(cfg.batchSize, remainingByLimit, remainingByMailApp);
 
     if (maxToSendThisRun <= 0) {
       Logger.log(
-        'processQueueEmelLaporan: Had harian dicapai (sentToday=' +
-          sentToday +
-          ', limit=' +
-          cfg.dailyLimit +
-          ', mailAppQuota=' +
-          mailAppQuota +
-          ', reserve=' +
-          cfg.quotaReserve +
-          '). Sambung esok.',
+        `processQueueEmelLaporan: Had harian dicapai (sentToday=${sentToday}, limit=${cfg.dailyLimit}, mailAppQuota=${mailAppQuota}, reserve=${cfg.quotaReserve}). Sambung esok.`,
       );
-      return { sent: 0, deferred: true, sentToday: sentToday, mailAppQuota: mailAppQuota };
+      return { sent: 0, deferred: true, sentToday, mailAppQuota };
     }
 
-    var sysInfo = typeof loadSystemInfoFromSheet_ === 'function' ? loadSystemInfoFromSheet_() : {};
-    var schoolName = String((sysInfo && sysInfo.nama_sekolah) || 'nizom RPH').trim();
-    var sesiList = typeof getAvailableSesiList_ === 'function' ? getAvailableSesiList_() : [];
-    var sentCount = 0;
-    var failedCount = 0;
-    var stillHasPending = false;
+    const sysInfo = typeof loadSystemInfoFromSheet_ === 'function' ? loadSystemInfoFromSheet_() : {};
+    const schoolName = String(sysInfo?.nama_sekolah || 'nizom RPH').trim();
+    const sesiList = typeof getAvailableSesiList_ === 'function' ? getAvailableSesiList_() : [];
+    let sentCount = 0;
+    let failedCount = 0;
+    let stillHasPending = false;
 
-    for (var s = 0; s < sesiList.length; s++) {
-      var sesiKey = String(sesiList[s] || '').trim();
+    for (let s = 0; s < sesiList.length; s++) {
+      const sesiKey = String(sesiList[s] ?? '').trim();
       if (!sesiKey) continue;
-      var sheet = null;
+      let sheet = null;
       try {
-        var ss = getSessionSpreadsheet_(sesiKey);
+        const ss = getSessionSpreadsheet_(sesiKey);
         sheet = ss.getSheetByName(EMEL_LAPORAN_SHEET_NAME);
       } catch (openErr) {
+        Logger.log(`processQueueEmelLaporan open ${sesiKey} warning: ${openErr}`);
         continue;
       }
       if (!sheet || sheet.getLastRow() <= 1) continue;
 
-      var lastRow = sheet.getLastRow();
-      var values = sheet.getRange(2, 1, lastRow - 1, EMEL_LAPORAN_HEADERS.length).getValues();
-      var dirty = false;
+      const lastRow = sheet.getLastRow();
+      const values = sheet.getRange(2, 1, lastRow - 1, EMEL_LAPORAN_HEADERS.length).getValues();
+      let minDirtyIdx = -1;
+      let maxDirtyIdx = -1;
 
-      for (var r = 0; r < values.length; r++) {
-        var row = values[r];
-        var status = String(row[9] || '').trim().toUpperCase();
+      const markDirty = (idx) => {
+        if (minDirtyIdx === -1 || idx < minDirtyIdx) minDirtyIdx = idx;
+        if (idx > maxDirtyIdx) maxDirtyIdx = idx;
+      };
+
+      for (let r = 0; r < values.length; r++) {
+        const row = values[r];
+        const status = String(row[9] ?? '').trim().toUpperCase();
         if (status !== 'MENUNGGU') continue;
 
         if (sentCount >= maxToSendThisRun) {
@@ -594,10 +648,11 @@ function processQueueEmelLaporan() {
         }
 
         // Semak baki kuota MailApp secara langsung sebelum setiap hantaran
-        var liveQuota = 0;
+        let liveQuota = 0;
         try {
           liveQuota = MailApp.getRemainingDailyQuota();
         } catch (lqErr) {
+          Logger.log(`processQueueEmelLaporan liveQuota warning: ${lqErr}`);
           liveQuota = 0;
         }
         if (liveQuota <= cfg.quotaReserve) {
@@ -605,29 +660,29 @@ function processQueueEmelLaporan() {
           continue;
         }
 
-        var senderEmail = String(row[2] || '').trim().toLowerCase();
-        var senderName = String(row[3] || '').trim() || senderEmail;
-        var recipientEmail = String(row[4] || '').trim().toLowerCase();
-        var subject = String(row[8] || '').trim();
-        var attempts = parseInt(row[12], 10);
-        if (isNaN(attempts) || attempts < 0) attempts = 0;
-        var htmlBody = String(row[14] || '').trim();
+        const senderEmail = String(row[2] ?? '').trim().toLowerCase();
+        const senderName = String(row[3] ?? '').trim() || senderEmail;
+        const recipientEmail = String(row[4] ?? '').trim().toLowerCase();
+        const subject = String(row[8] ?? '').trim();
+        let attempts = parseInt(row[12], 10);
+        if (Number.isNaN(attempts) || attempts < 0) attempts = 0;
+        const htmlBody = String(row[14] ?? '').trim();
 
         if (!isValidReportEmailFormat_(recipientEmail) || !subject || !htmlBody) {
           row[9] = 'GAGAL';
           row[12] = attempts + 1;
           row[13] = 'Data emel penerima, subjek atau kandungan HTML tidak lengkap.';
-          dirty = true;
+          markDirty(r);
           failedCount++;
           continue;
         }
 
         try {
-          var mailOpts = {
+          const mailOpts = {
             to: recipientEmail,
-            subject: subject,
-            htmlBody: htmlBody,
-            name: schoolName + (senderName ? ' — ' + senderName : ''),
+            subject,
+            htmlBody,
+            name: senderName ? `${schoolName} — ${senderName}` : schoolName,
           };
           if (isValidReportEmailFormat_(senderEmail)) {
             mailOpts.replyTo = senderEmail;
@@ -637,39 +692,50 @@ function processQueueEmelLaporan() {
           row[11] = getEmelLaporanNowStampMY_();
           row[12] = attempts + 1;
           row[13] = '';
-          dirty = true;
+          markDirty(r);
           sentCount++;
           incrementEmelLaporanSentToday_(todayYmd, 1);
         } catch (sendErr) {
-          var nextAttempts = attempts + 1;
+          const nextAttempts = attempts + 1;
           row[12] = nextAttempts;
-          row[13] = String((sendErr && sendErr.message) || sendErr || 'Ralat menghantar emel').slice(0, 300);
+          row[13] = String(sendErr?.message || sendErr || 'Ralat menghantar emel').slice(0, 300);
           if (nextAttempts >= EMEL_LAPORAN_MAX_ATTEMPTS) {
             row[9] = 'GAGAL';
             failedCount++;
           } else {
             stillHasPending = true;
           }
-          dirty = true;
+          markDirty(r);
         }
       }
 
-      if (dirty) {
-        sheet.getRange(2, 1, values.length, EMEL_LAPORAN_HEADERS.length).setValues(values);
+      // Tulis semula lajur status (J) dan metadata hantaran (L:N) sahaja; elak tulis semula lajur K atau html_body (O)
+      if (minDirtyIdx !== -1) {
+        const span = maxDirtyIdx - minDirtyIdx + 1;
+        const startRowNum = minDirtyIdx + 2;
+        const statusSlice = [];
+        const metaSlice = [];
+        for (let idx = minDirtyIdx; idx <= maxDirtyIdx; idx++) {
+          const row = values[idx];
+          statusSlice.push([row[9]]);
+          metaSlice.push([row[11], row[12], row[13]]);
+        }
+        sheet.getRange(startRowNum, 10, span, 1).setValues(statusSlice);
+        sheet.getRange(startRowNum, 12, span, 3).setValues(metaSlice);
       }
     }
 
-    if (!stillHasPending) {
-      props.setProperty(EMEL_LAPORAN_PENDING_FLAG_KEY, '0');
-    } else {
-      props.setProperty(EMEL_LAPORAN_PENDING_FLAG_KEY, '1');
+    if (sentCount > 0) {
+      pruneOldEmelLaporanSentKeys_(props, todayYmd);
     }
+
+    props.setProperty(EMEL_LAPORAN_PENDING_FLAG_KEY, stillHasPending ? '1' : '0');
 
     SpreadsheetApp.flush();
     return {
       sent: sentCount,
       failed: failedCount,
-      stillHasPending: stillHasPending,
+      stillHasPending,
       sentToday: getEmelLaporanSentToday_(todayYmd),
     };
   } finally {

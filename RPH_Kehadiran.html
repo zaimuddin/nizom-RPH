@@ -387,17 +387,17 @@
 
   <script>
     // Tukar static shell kepada aplikasi React sebaik sahaja dimuatkan (selaras index.html)
-    (function () {
-      function showReactApp() {
+    (() => {
+      const showReactApp = () => {
         const staticShell = document.getElementById('static-shell');
         const reactRoot = document.getElementById('root');
         if (staticShell && reactRoot && reactRoot.children.length > 0) {
           staticShell.classList.add('hidden');
           reactRoot.style.display = 'flex';
         }
-      }
+      };
 
-      const observer = new MutationObserver(function (mutations) {
+      const observer = new MutationObserver((mutations) => {
         for (let i = 0; i < mutations.length; i++) {
           if (mutations[i].addedNodes.length > 0) {
             showReactApp();
@@ -412,7 +412,7 @@
         observer.observe(rootElement, { childList: true });
       }
 
-      setTimeout(function () {
+      setTimeout(() => {
         if (rootElement && rootElement.children.length > 0) {
           showReactApp();
         }
@@ -483,7 +483,7 @@
     const getTodayYmdMY = () => {
       try {
         const parts = new Intl.DateTimeFormat('en-CA', {
-          timeZone: 'Asia/Kuala_Lumpur',
+          timeZone: 'Asia/Kuching',
           year: 'numeric',
           month: '2-digit',
           day: '2-digit',
@@ -846,9 +846,12 @@
       const lap = String(tarikhLaporan || '').trim();
       if (!pdpYmd || !lap) return { status: 'tiada_data', label: 'Tiada Data', dayDiff: 0 };
       const lapYmd = lap.slice(0, 10);
-      const pdpD = new Date(`${pdpYmd}T12:00:00`);
-      const lapD = new Date(`${lapYmd}T12:00:00`);
-      const dayDiff = Math.round((lapD.getTime() - pdpD.getTime()) / 86400000);
+      const pdpMatch = pdpYmd.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      const lapMatch = lapYmd.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (!pdpMatch || !lapMatch) return { status: 'tiada_data', label: 'Tiada Data', dayDiff: 0 };
+      const pdpMs = Date.UTC(parseInt(pdpMatch[1], 10), parseInt(pdpMatch[2], 10) - 1, parseInt(pdpMatch[3], 10));
+      const lapMs = Date.UTC(parseInt(lapMatch[1], 10), parseInt(lapMatch[2], 10) - 1, parseInt(lapMatch[3], 10));
+      const dayDiff = Math.round((lapMs - pdpMs) / 86400000);
       if (lapYmd === pdpYmd) {
         const slotMatch = String(masaStr || '').match(/(\d{1,2})[:.](\d{2})\s*[-–]\s*(\d{1,2})[:.](\d{2})/);
         const timeMatch = lap.match(/\b(\d{2}):(\d{2})/);
@@ -1336,7 +1339,7 @@
       useEffect(() => {
         if (!Array.isArray(weeks) || weeks.length === 0) return;
         const initKey = `${activeSesi}::${(records || []).length}`;
-        if (didInitWeekRef.current === `${activeSesi}::DONE` && didInitWeekRef.current.startsWith(`${activeSesi}::`)) {
+        if (didInitWeekRef.current === `${activeSesi}::DONE`) {
           return;
         }
         if (didInitWeekRef.current === initKey) return;
@@ -1455,10 +1458,10 @@
 
       const selectedDateDayTarget = useMemo(() => {
         if (!createForm.tarikh_pdp) return '';
-        const d = new Date(`${createForm.tarikh_pdp}T12:00:00`);
-        if (isNaN(d.getTime())) return '';
+        const wd = getIsoWeekdayIndex(createForm.tarikh_pdp);
+        if (wd < 0) return '';
         const dayNames = ['AHAD', 'ISNIN', 'SELASA', 'RABU', 'KHAMIS', 'JUMAAT', 'SABTU'];
-        return dayNames[d.getDay()];
+        return dayNames[wd];
       }, [createForm.tarikh_pdp]);
 
       // Cadangan masa jadual automatik jika tarikh, MP & kelas dipilih dalam borang Tambah (bukan Jadual Ganti)
@@ -1637,7 +1640,7 @@
           Swal.fire({
             title: 'Hantar Rekod Kehadiran ke Sheet Sesi',
             html: `<div class="text-left text-xs space-y-2">
-              <p>Terdapat <strong>${pendingIds.length}</strong> rekod belum disegerakkan daripada jumlah keseluruhan <strong>${records.length}</strong> rekod dalam Sheet Peribadi sesi <strong>${activeSesi}</strong>.</p>
+              <p>Terdapat <strong>${pendingIds.length}</strong> rekod belum disegerakkan daripada jumlah keseluruhan <strong>${records.length}</strong> rekod dalam Sheet Peribadi sesi <strong>${escapePrintHtml(activeSesi)}</strong>.</p>
               <p class="text-slate-500">Pilih skop penghantaran ke tabsheet <code>KehadiranMurid</code> Sheet Sesi:</p>
             </div>`,
             icon: 'question',
@@ -1725,7 +1728,7 @@
               <input
                 type="text"
                 value=${search}
-                onInput=${(e) => setSearch(e.target.value)}
+                onChange=${(e) => setSearch(e.target.value)}
                 placeholder="Cari kelas, subjek, tarikh atau murid TH..."
                 className="kehadiran-input px-3 py-2 rounded-xl text-xs border border-slate-300 bg-white outline-none"
               />
@@ -2216,6 +2219,21 @@
         sending: false,
         error: '',
       });
+      const emailQuotaSeqRef = useRef(0);
+      const emailHistorySeqRef = useRef(0);
+      const emailModalOpenRef = useRef(false);
+      const copiedTimerRef = useRef(null);
+
+      useEffect(() => {
+        emailModalOpenRef.current = emailModalState.open;
+      }, [emailModalState.open]);
+
+      useEffect(() => {
+        return () => {
+          emailModalOpenRef.current = false;
+          if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current);
+        };
+      }, []);
 
       const buildAbsentMarkdownForClipboard = (stu) => {
         const subjectLabel = selectedSubject === 'ALL' ? 'Semua Mata Pelajaran (PdP)' : selectedSubject;
@@ -2274,7 +2292,11 @@
         }
         if (copied) {
           setCopiedStudentKey(stu.key);
-          setTimeout(() => setCopiedStudentKey((prev) => (prev === stu.key ? '' : prev)), 1800);
+          if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current);
+          copiedTimerRef.current = setTimeout(() => {
+            setCopiedStudentKey((prev) => (prev === stu.key ? '' : prev));
+            copiedTimerRef.current = null;
+          }, 1800);
           Swal.mixin({ toast: true, position: 'top-end', showConfirmButton: false, timer: 2000 }).fire({
             icon: 'success',
             title: 'Disalin ke papan keratan (format WhatsApp/Telegram).',
@@ -2427,6 +2449,9 @@
           Swal.fire('Tiada Emel Murid', 'Tiada murid terpilih yang mempunyai alamat emel berdaftar dalam tab Pengurusan Murid & Kelas.', 'info');
           return;
         }
+        const quotaSeq = ++emailQuotaSeqRef.current;
+        emailHistorySeqRef.current += 1;
+        emailModalOpenRef.current = true;
         setEmailModalState({
           open: true,
           mode,
@@ -2447,13 +2472,17 @@
         });
         callGasKehadiran('apiGetEmelLaporanQuotaInfo', activeSesi)
           .then((res) => {
-            if (res && res.success && res.data) {
+            if (!emailModalOpenRef.current || emailQuotaSeqRef.current !== quotaSeq) return;
+            if (res?.success && res.data) {
               setEmailModalState((prev) => ({ ...prev, quotaLoading: false, quotaInfo: res.data }));
             } else {
               setEmailModalState((prev) => ({ ...prev, quotaLoading: false }));
             }
           })
-          .catch(() => setEmailModalState((prev) => ({ ...prev, quotaLoading: false })));
+          .catch(() => {
+            if (!emailModalOpenRef.current || emailQuotaSeqRef.current !== quotaSeq) return;
+            setEmailModalState((prev) => ({ ...prev, quotaLoading: false }));
+          });
       };
 
       const handleToggleKehadiranHistory = () => {
@@ -2463,6 +2492,7 @@
         setEmailModalState((prev) => ({ ...prev, historyOpen: willOpen }));
         if (!willOpen || emailModalState.historyLoaded || emailModalState.historyLoading) return;
 
+        const histSeq = ++emailHistorySeqRef.current;
         setEmailModalState((prev) => ({ ...prev, historyLoading: true, historyError: '' }));
         callGasKehadiran(
           'apiGetEmelLaporanHistory',
@@ -2474,7 +2504,8 @@
           activeSesi,
         )
           .then((res) => {
-            if (res && res.success && res.data) {
+            if (!emailModalOpenRef.current || emailHistorySeqRef.current !== histSeq) return;
+            if (res?.success && res.data) {
               setEmailModalState((prev) => ({
                 ...prev,
                 historyLoading: false,
@@ -2487,15 +2518,16 @@
               setEmailModalState((prev) => ({
                 ...prev,
                 historyLoading: false,
-                historyError: (res && res.message) || 'Gagal memuatkan sejarah penghantaran.',
+                historyError: res?.message || 'Gagal memuatkan sejarah penghantaran.',
               }));
             }
           })
           .catch((err) => {
+            if (!emailModalOpenRef.current || emailHistorySeqRef.current !== histSeq) return;
             setEmailModalState((prev) => ({
               ...prev,
               historyLoading: false,
-              historyError: (err && err.message) || 'Ralat rangkaian semasa membaca sejarah penghantaran.',
+              historyError: err?.message || 'Ralat rangkaian semasa membaca sejarah penghantaran.',
             }));
           });
       };
@@ -2923,7 +2955,7 @@
               <input
                 type="text"
                 value=${searchStudent}
-                onInput=${(e) => setSearchStudent(e.target.value)}
+                onChange=${(e) => setSearchStudent(e.target.value)}
                 placeholder="Cari nama atau MyKad murid..."
                 className="kehadiran-input px-3 py-2 rounded-xl text-xs border border-slate-300 bg-white outline-none"
               />
@@ -2967,7 +2999,7 @@
               { key: 'thCount', label: 'Tidak Hadir', align: 'center' },
               { key: 'pct', label: '% Kehadiran', align: 'center' },
             ].map((colDef) => {
-              const isCur = sortConfig.key === colDef.align ? false : sortConfig.key === colDef.key;
+              const isCur = sortConfig.key === colDef.key;
               const arrow = isCur ? (sortConfig.dir === 'asc' ? '▲' : '▼') : '⇅';
               return html`
                               <th key=${colDef.key} className=${`py-2 px-3 ${colDef.align === 'center' ? 'text-center' : 'text-left'}`}>
@@ -3178,7 +3210,7 @@
                                 onChange=${(e) => setEmailModalState((prev) => ({ ...prev, previewSampleIdx: parseInt(e.target.value, 10) || 0 }))}
                                 className="kehadiran-select flex-1 min-w-[180px] px-2.5 py-1.5 text-[11px] font-semibold rounded-lg border border-slate-300 bg-white cursor-pointer"
                               >
-                                ${sampleStudents.map((s, i) => html`<option key=${s.key + '_' + i} value=${i}>${formatStudentFullNameMykad(s)} (${s.emel_murid})</option>`)}
+                                ${sampleStudents.map((s, i) => html`<option key=${`${s.key}_${i}`} value=${i}>${formatStudentFullNameMykad(s)} (${s.emel_murid})</option>`)}
                               </select>
                             </div>
                           `}
@@ -3417,6 +3449,7 @@
       const [muktamadBusyKey, setMuktamadBusyKey] = useState('');
       const [muktamadNotice, setMuktamadNotice] = useState(null);
       const noticeTimerRef = useRef(null);
+      const copiedTimerRef = useRef(null);
       const reqSeqRef = useRef(0);
       const tableWrapperRef = useRef(null);
       const tableElRef = useRef(null);
@@ -3426,6 +3459,7 @@
       useEffect(() => {
         return () => {
           if (noticeTimerRef.current) clearTimeout(noticeTimerRef.current);
+          if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current);
         };
       }, []);
 
@@ -3468,6 +3502,7 @@
         if (!targetRecId) return;
         const clearMode = Boolean(col.isMuktamadCustom);
         const prevSnapshot = tableData;
+        const reqSeq = reqSeqRef.current;
 
         // Kemas kini optimistik serta-merta supaya maklum balas UI pantas
         const optimisticCols = (tableData.columns || []).map((c) => {
@@ -3517,7 +3552,8 @@
           activeSesi,
         )
           .then((res) => {
-            if (res && res.success && res.data) {
+            if (reqSeq !== reqSeqRef.current) return;
+            if (res?.success && res.data) {
               const srv = res.data;
               const finalCols = (prevSnapshot.columns || []).map((c) => {
                 const cRecId = String(c.recordId || c.key || '').trim();
@@ -3560,11 +3596,14 @@
             }
           })
           .catch((err) => {
+            if (reqSeq !== reqSeqRef.current) return;
             dispatchFetch({ type: 'SUCCESS', payload: prevSnapshot });
-            showMuktamadNotice('error', (err && err.message) || 'Ralat rangkaian semasa menetapkan muktamad.');
+            showMuktamadNotice('error', err?.message || 'Ralat rangkaian semasa menetapkan muktamad.');
           })
           .finally(() => {
-            setMuktamadBusyKey('');
+            if (reqSeq === reqSeqRef.current) {
+              setMuktamadBusyKey('');
+            }
           });
       };
 
@@ -3970,7 +4009,11 @@
         }
         if (ok) {
           setCopied(true);
-          setTimeout(() => setCopied(false), 1800);
+          if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current);
+          copiedTimerRef.current = setTimeout(() => {
+            setCopied(false);
+            copiedTimerRef.current = null;
+          }, 1800);
           Swal.mixin({ toast: true, position: 'top-end', showConfirmButton: false, timer: 2000 }).fire({
             icon: 'success',
             title: 'Ringkasan jadual kehadiran disalin (WhatsApp/Telegram).',
@@ -4210,7 +4253,7 @@
                 <input
                   type="text"
                   value=${searchStudent}
-                  onInput=${(e) => setSearchStudent(e.target.value)}
+                  onChange=${(e) => setSearchStudent(e.target.value)}
                   placeholder="Cari nama atau MyKad..."
                   className="kehadiran-input w-full px-3 py-2 rounded-xl text-xs border border-slate-300 bg-white outline-none"
                 />
@@ -4272,7 +4315,7 @@
             ${fetchState.loading
           ? html`
                   <div className="p-10 text-center space-y-2.5">
-                    <div className="w-8 h-8 mx-auto rounded-full border-3 border-rose-200 border-t-rose-600 animate-spin"></div>
+                    <div className="w-8 h-8 mx-auto rounded-full border-[3px] border-rose-200 border-t-rose-600 animate-spin"></div>
                     <p className="text-xs font-bold text-slate-500">Memuatkan Jadual Kehadiran Kelas ${selectedKelas}...</p>
                   </div>
                 `
@@ -5410,7 +5453,7 @@
                   <input
                     type="text"
                     value=${searchQuery}
-                    onInput=${(e) => setSearchQuery(e.target.value)}
+                    onChange=${(e) => setSearchQuery(e.target.value)}
                     placeholder=${isSchoolMode ? 'Cari murid, kelas atau guru...' : 'Cari murid, kelas atau subjek...'}
                     className="kehadiran-input px-3 py-2 rounded-xl text-xs border border-slate-300 bg-white outline-none"
                   />
@@ -5424,7 +5467,7 @@
         (loading && (safeData.records || []).length === 0
           ? html`
                 <div className="kehadiran-surface-card rounded-2xl border border-slate-200 bg-white p-12 text-center space-y-2">
-                  <div className="w-8 h-8 mx-auto rounded-full border-3 border-rose-200 border-t-rose-600 animate-spin"></div>
+                  <div className="w-8 h-8 mx-auto rounded-full border-[3px] border-rose-200 border-t-rose-600 animate-spin"></div>
                   <p className="text-xs font-semibold text-slate-500">Memuatkan statistik papan pemuka dari Sheet Sesi...</p>
                 </div>
               `
@@ -5483,13 +5526,13 @@
                           max="365"
                           value=${absentThreshold}
                           aria-label="Jumlah minimum hari tidak hadir"
-                          onInput=${(e) => {
+                          onChange=${(e) => {
               const v = parseInt(e.target.value, 10);
-              if (!isNaN(v) && v >= 1) setAbsentThreshold(Math.min(365, v));
+              if (!Number.isNaN(v) && v >= 1) setAbsentThreshold(Math.min(365, v));
             }}
                           onBlur=${(e) => {
               const v = parseInt(e.target.value, 10);
-              setAbsentThreshold(!isNaN(v) && v >= 1 ? Math.min(365, v) : 1);
+              setAbsentThreshold(!Number.isNaN(v) && v >= 1 ? Math.min(365, v) : 1);
             }}
                           className="kehadiran-threshold-input w-10 text-center font-extrabold text-slate-800 bg-white border border-slate-200 rounded py-0.5 text-[11px] outline-none focus:border-rose-400"
                         />
@@ -6079,6 +6122,19 @@
       const menuRef = useRef(null);
       const headerRef = useRef(null);
       const rootWrapRef = useRef(null);
+      const activeSesiRef = useRef(state.activeSesi);
+      const bootstrapSeqRef = useRef(0);
+      const dashboardSeqRef = useRef(0);
+      const switchSeqRef = useRef(0);
+      const hasDashboardDataRef = useRef(Boolean(state.dashboardData));
+
+      useEffect(() => {
+        activeSesiRef.current = state.activeSesi;
+      }, [state.activeSesi]);
+
+      useEffect(() => {
+        hasDashboardDataRef.current = Boolean(state.dashboardData);
+      }, [state.dashboardData]);
       const [themeKey, setThemeKey] = useState(() =>
         document.documentElement.getAttribute('data-nizom-theme') === 'gelap' ? 'gelap' : 'cerah',
       );
@@ -6154,49 +6210,69 @@
       }, []);
 
       const loadBootstrap = useCallback(async (targetSesi) => {
+        const reqSesi = String(targetSesi || activeSesiRef.current || '').trim();
+        const reqSeq = ++bootstrapSeqRef.current;
         dispatch({ type: 'SET_LOADING', payload: true });
         try {
-          const res = await callGasKehadiran('apiGetKehadiranBootstrap', targetSesi || state.activeSesi);
+          const res = await callGasKehadiran('apiGetKehadiranBootstrap', reqSesi);
+          if (reqSeq !== bootstrapSeqRef.current || (reqSesi && activeSesiRef.current && reqSesi !== activeSesiRef.current)) {
+            return;
+          }
           if (!res || !res.success) {
-            dispatch({ type: 'SET_ERROR', payload: (res && res.message) || 'Gagal memuatkan data kehadiran.' });
+            dispatch({ type: 'SET_ERROR', payload: res?.message || 'Gagal memuatkan data kehadiran.' });
           } else {
             dispatch({ type: 'SET_BOOTSTRAP_SUCCESS', payload: res });
           }
         } catch (err) {
-          dispatch({ type: 'SET_ERROR', payload: (err && err.message) || 'Ralat menghubungi pelayan.' });
+          if (reqSeq !== bootstrapSeqRef.current || (reqSesi && activeSesiRef.current && reqSesi !== activeSesiRef.current)) {
+            return;
+          }
+          dispatch({ type: 'SET_ERROR', payload: err?.message || 'Ralat menghubungi pelayan.' });
         } finally {
           hideSplash();
         }
-      }, [state.activeSesi]);
+      }, []);
 
       const loadDashboard = useCallback(async (targetSesi) => {
+        const reqSesi = String(targetSesi || activeSesiRef.current || '').trim();
+        const reqSeq = ++dashboardSeqRef.current;
         dispatch({ type: 'SET_DASHBOARD_LOADING', payload: true });
         try {
           const res = await callGasKehadiran(
             'apiGetKehadiranDashboardData',
             JSON.stringify({}),
-            targetSesi || state.activeSesi,
+            reqSesi,
           );
+          if (reqSeq !== dashboardSeqRef.current || (reqSesi && activeSesiRef.current && reqSesi !== activeSesiRef.current)) {
+            return;
+          }
           if (!res || !res.success) {
-            dispatch({ type: 'SET_DASHBOARD_ERROR', payload: (res && res.message) || 'Gagal memuatkan papan pemuka.' });
+            dispatch({ type: 'SET_DASHBOARD_ERROR', payload: res?.message || 'Gagal memuatkan papan pemuka.' });
           } else {
             dispatch({ type: 'SET_DASHBOARD_DATA', payload: res.data });
           }
         } catch (err) {
-          dispatch({ type: 'SET_DASHBOARD_ERROR', payload: (err && err.message) || 'Ralat menghubungi pelayan.' });
+          if (reqSeq !== dashboardSeqRef.current || (reqSesi && activeSesiRef.current && reqSesi !== activeSesiRef.current)) {
+            return;
+          }
+          dispatch({ type: 'SET_DASHBOARD_ERROR', payload: err?.message || 'Ralat menghubungi pelayan.' });
         }
-      }, [state.activeSesi]);
+      }, []);
 
       useEffect(() => {
+        let cancelled = false;
         hideSplash();
         if (!state.userData || !state.userData.authorized || !state.userData.aktif) {
           callGasKehadiran('apiGetUserInfo', state.activeSesi)
             .then((u) => {
-              if (u && u.authorized) dispatch({ type: 'SET_USER_DATA', payload: u });
+              if (!cancelled && u?.authorized) dispatch({ type: 'SET_USER_DATA', payload: u });
             })
             .catch(() => { });
         }
         loadBootstrap(state.activeSesi);
+        return () => {
+          cancelled = true;
+        };
       }, []);
 
       useEffect(() => {
@@ -6206,34 +6282,40 @@
       }, [state.activeTab, state.activeSesi]);
 
       useEffect(() => {
-        const photoRef = state.userData && state.userData.id_foto ? String(state.userData.id_foto).trim() : '';
+        const photoRef = state.userData?.id_foto ? String(state.userData.id_foto).trim() : '';
         if (!photoRef) {
           dispatch({ type: 'SET_DISPLAY_PHOTO', payload: '' });
-          return;
+          return undefined;
         }
         if (/^https?:\/\/|^data:image\//i.test(photoRef)) {
           dispatch({ type: 'SET_DISPLAY_PHOTO', payload: photoRef });
-          return;
+          return undefined;
         }
-        callGasKehadiran('apiGetPhotoBase64', photoRef)
-          .then((b64) => {
-            if (b64) dispatch({ type: 'SET_DISPLAY_PHOTO', payload: b64 });
+        let cancelled = false;
+        callGasKehadiran('apiGetProfilePhotoDataUrl', photoRef)
+          .then((res) => {
+            if (cancelled) return;
+            const dataUrl = res?.success ? res.dataUrl : '';
+            if (dataUrl) dispatch({ type: 'SET_DISPLAY_PHOTO', payload: dataUrl });
           })
           .catch(() => { });
-      }, [state.userData && state.userData.id_foto]);
+        return () => {
+          cancelled = true;
+        };
+      }, [state.userData?.id_foto]);
 
       // Muatkan logo sekolah (cache localStorage seragam dengan RPH_Rekod) untuk cetakan
       useEffect(() => {
         const logoId = String(
-          (state.userData && state.userData.id_logo_sekolah) ||
-          (state.dashboardData && state.dashboardData.idLogoSekolah) ||
+          state.userData?.id_logo_sekolah ||
+          state.dashboardData?.idLogoSekolah ||
           ID_LOGO_INIT ||
           '',
         ).trim();
         let cachedLogo = '';
         if (logoId) {
           try {
-            const direct = localStorage.getItem('nRPH_logo_sekolah_' + logoId) || '';
+            const direct = localStorage.getItem(`nRPH_logo_sekolah_${logoId}`) || '';
             if (sanitizePrintLogoUrl(direct)) cachedLogo = direct;
           } catch (_) { }
         }
@@ -6249,13 +6331,13 @@
         callGasKehadiran('apiGetSchoolLogoDataUrl', logoId)
           .then((res) => {
             if (cancelled) return;
-            const payload = res && res.data ? res.data : res;
-            const dataUrl = (payload && payload.dataUrl) || (res && res.dataUrl) || '';
+            const payload = res?.data ? res.data : res;
+            const dataUrl = payload?.dataUrl || res?.dataUrl || '';
             const safe = sanitizePrintLogoUrl(dataUrl);
             if (safe) {
               setSchoolLogoUrl(safe);
               try {
-                localStorage.setItem('nRPH_logo_sekolah_' + logoId, safe);
+                localStorage.setItem(`nRPH_logo_sekolah_${logoId}`, safe);
               } catch (_) { }
             }
           })
@@ -6263,18 +6345,21 @@
         return () => {
           cancelled = true;
         };
-      }, [state.userData && state.userData.id_logo_sekolah, state.dashboardData && state.dashboardData.idLogoSekolah]);
+      }, [state.userData?.id_logo_sekolah, state.dashboardData?.idLogoSekolah]);
 
       const handleSwitchSession = (targetSesi) => {
         if (!targetSesi || targetSesi === state.activeSesi || state.sesiSwitching) return;
+        const switchSeq = ++switchSeqRef.current;
         dispatch({ type: 'SET_SESI_SWITCHING', payload: true });
         callGasKehadiran('apiSwitchSession', targetSesi, 'kehadiran')
           .then((res) => {
+            if (switchSeq !== switchSeqRef.current) return;
             if (!res || !res.success) {
               dispatch({ type: 'SET_SESI_SWITCHING', payload: false });
-              Swal.fire('Pertukaran Sesi Gagal', (res && res.message) || 'Tidak dapat menukar sesi.', 'warning');
+              Swal.fire('Pertukaran Sesi Gagal', res?.message || 'Tidak dapat menukar sesi.', 'warning');
               return;
             }
+            activeSesiRef.current = res.sesi;
             dispatch({ type: 'SET_SESSION_SWITCHED', payload: res });
             if (SESSION_UTILS.syncSessionTimingGlobals) {
               SESSION_UTILS.syncSessionTimingGlobals(res.sesi, res.timingMeta);
@@ -6283,12 +6368,15 @@
               SESSION_UTILS.updateUrlSesi('kehadiran', res.sesi);
             }
             loadBootstrap(res.sesi).finally(() => {
-              dispatch({ type: 'SET_SESI_SWITCHING', payload: false });
+              if (switchSeq === switchSeqRef.current) {
+                dispatch({ type: 'SET_SESI_SWITCHING', payload: false });
+              }
             });
           })
           .catch((err) => {
+            if (switchSeq !== switchSeqRef.current) return;
             dispatch({ type: 'SET_SESI_SWITCHING', payload: false });
-            Swal.fire('Ralat Sesi', (err && err.message) || 'Gagal menukar sesi.', 'error');
+            Swal.fire('Ralat Sesi', err?.message || 'Gagal menukar sesi.', 'error');
           });
       };
 
@@ -6331,13 +6419,14 @@
       };
 
       const handleModalSavedBackground = (payload) => {
-        callGasKehadiran('apiSaveKehadiranRecord', JSON.stringify(payload), state.activeSesi)
+        const submittedSesi = String(payload?.sesi || state.activeSesi || '').trim();
+        callGasKehadiran('apiSaveKehadiranRecord', JSON.stringify(payload), submittedSesi)
           .then((saveRes) => {
             if (!saveRes || !saveRes.success) {
-              Swal.fire('Gagal Simpan', (saveRes && saveRes.message) || 'Rekod kehadiran gagal disimpan.', 'error');
+              Swal.fire('Gagal Simpan', saveRes?.message || 'Rekod kehadiran gagal disimpan.', 'error');
               return;
             }
-            if (saveRes.record) {
+            if (activeSesiRef.current === submittedSesi && saveRes.record) {
               dispatch({
                 type: 'UPSERT_RECORD',
                 payload: saveRes.record,
@@ -6345,18 +6434,20 @@
               });
             }
             // Segerak automatik ke Sheet Sesi (menggunakan tarikh_laporan semasa daripada saveRes.record)
-            callGasKehadiran('apiSyncKehadiranImmediate', JSON.stringify({ id: saveRes.kehadiranId }), state.activeSesi)
+            callGasKehadiran('apiSyncKehadiranImmediate', JSON.stringify({ id: saveRes.kehadiranId }), submittedSesi)
               .then((syncRes) => {
-                if (syncRes && syncRes.pendingSyncIds) {
-                  dispatch({ type: 'SET_PENDING_IDS', payload: syncRes.pendingSyncIds });
-                }
-                if (state.dashboardData) {
-                  loadDashboard(state.activeSesi);
+                if (activeSesiRef.current === submittedSesi) {
+                  if (syncRes?.pendingSyncIds) {
+                    dispatch({ type: 'SET_PENDING_IDS', payload: syncRes.pendingSyncIds });
+                  }
+                  if (hasDashboardDataRef.current) {
+                    loadDashboard(submittedSesi);
+                  }
                 }
                 Swal.fire({
                   icon: 'success',
-                  title: syncRes && syncRes.mode === 'immediate' ? 'Disimpan & Disegerakkan' : 'Disimpan',
-                  text: (syncRes && syncRes.message) || 'Rekod kehadiran telah dikemaskini.',
+                  title: syncRes?.mode === 'immediate' ? 'Disimpan & Disegerakkan' : 'Disimpan',
+                  text: syncRes?.message || 'Rekod kehadiran telah dikemaskini.',
                   toast: true,
                   position: 'top-end',
                   showConfirmButton: false,
@@ -6376,24 +6467,26 @@
               });
           })
           .catch((err) => {
-            Swal.fire('Ralat Pelayan', (err && err.message) || 'Gagal menyimpan rekod kehadiran.', 'error');
+            Swal.fire('Ralat Pelayan', err?.message || 'Gagal menyimpan rekod kehadiran.', 'error');
           });
       };
 
       const handleSyncSelected = (scope, ids) => {
+        const submittedSesi = String(state.activeSesi || '').trim();
         dispatch({ type: 'SET_SYNCING', payload: true });
-        callGasKehadiran('apiSyncKehadiranBulk', JSON.stringify({ scope, ids }), state.activeSesi)
+        callGasKehadiran('apiSyncKehadiranBulk', JSON.stringify({ scope, ids }), submittedSesi)
           .then((res) => {
+            if (activeSesiRef.current !== submittedSesi) return;
             dispatch({ type: 'SET_SYNCING', payload: false });
             if (!res || !res.success) {
-              Swal.fire('Gagal Segerak', (res && res.message) || 'Tidak dapat menghantar rekod ke Sheet Sesi.', 'error');
+              Swal.fire('Gagal Segerak', res?.message || 'Tidak dapat menghantar rekod ke Sheet Sesi.', 'error');
               return;
             }
             if (Array.isArray(res.pendingSyncIds)) {
               dispatch({ type: 'SET_PENDING_IDS', payload: res.pendingSyncIds });
             }
-            if (state.dashboardData) {
-              loadDashboard(state.activeSesi);
+            if (hasDashboardDataRef.current) {
+              loadDashboard(submittedSesi);
             }
             Swal.fire({
               icon: 'success',
@@ -6403,16 +6496,19 @@
             });
           })
           .catch((err) => {
-            dispatch({ type: 'SET_SYNCING', payload: false });
-            Swal.fire('Ralat Segerak', (err && err.message) || 'Gagal menyegerakkan rekod.', 'error');
+            if (activeSesiRef.current === submittedSesi) {
+              dispatch({ type: 'SET_SYNCING', payload: false });
+            }
+            Swal.fire('Ralat Segerak', err?.message || 'Gagal menyegerakkan rekod.', 'error');
           });
       };
 
       const handleDeleteRecord = (rec) => {
         if (!rec || !rec.id || state.isArchived) return;
+        const submittedSesi = String(state.activeSesi || '').trim();
         Swal.fire({
           title: 'Padam Rekod Kehadiran?',
-          html: `<div class="text-xs text-slate-600">Rekod <strong>${rec.kelas}</strong> (${formatDisplayDate(rec.tarikh_pdp)} — ${rec.mata_pelajaran}) akan dipadam daripada Sheet Peribadi dan Sheet Sesi.</div>`,
+          html: `<div class="text-xs text-slate-600">Rekod <strong>${escapePrintHtml(rec.kelas)}</strong> (${escapePrintHtml(formatDisplayDate(rec.tarikh_pdp))} — ${escapePrintHtml(rec.mata_pelajaran)}) akan dipadam daripada Sheet Peribadi dan Sheet Sesi.</div>`,
           icon: 'warning',
           showCancelButton: true,
           confirmButtonText: 'Ya, Padam',
@@ -6421,14 +6517,16 @@
           reverseButtons: true,
         }).then((r) => {
           if (!r.isConfirmed) return;
-          callGasKehadiran('apiDeleteKehadiranRecord', rec.id, state.activeSesi)
+          callGasKehadiran('apiDeleteKehadiranRecord', rec.id, submittedSesi)
             .then((res) => {
               if (!res || !res.success) {
-                Swal.fire('Gagal Padam', (res && res.message) || 'Rekod gagal dipadam.', 'error');
+                Swal.fire('Gagal Padam', res?.message || 'Rekod gagal dipadam.', 'error');
                 return;
               }
-              dispatch({ type: 'REMOVE_RECORD', id: rec.id, pendingSyncIds: res.pendingSyncIds });
-              if (state.dashboardData) loadDashboard(state.activeSesi);
+              if (activeSesiRef.current === submittedSesi) {
+                dispatch({ type: 'REMOVE_RECORD', id: rec.id, pendingSyncIds: res.pendingSyncIds });
+                if (hasDashboardDataRef.current) loadDashboard(submittedSesi);
+              }
               Swal.fire({
                 icon: 'success',
                 title: 'Rekod Dipadam',
@@ -6440,34 +6538,35 @@
               });
             })
             .catch((err) => {
-              Swal.fire('Ralat Padam', (err && err.message) || 'Ralat pelayan semasa memadam rekod.', 'error');
+              Swal.fire('Ralat Padam', err?.message || 'Ralat pelayan semasa memadam rekod.', 'error');
             });
         });
       };
 
       const handleKelasMuridMutated = useCallback(
         (kelasMuridRows) => {
+          const submittedSesi = String(state.activeSesi || '').trim();
           if (KEHADIRAN_UTILS.invalidateClassStudentsCache) {
-            KEHADIRAN_UTILS.invalidateClassStudentsCache(state.activeSesi);
+            KEHADIRAN_UTILS.invalidateClassStudentsCache(submittedSesi);
           }
           if (Array.isArray(kelasMuridRows)) {
             const nextMap = { ...(state.classStudentsGenderMap || {}) };
             kelasMuridRows.forEach((row) => {
-              const clsName = String((row && row.nama_kelas) || '').replace(/\s+/g, ' ').trim();
+              const clsName = String(row?.nama_kelas || '').replace(/\s+/g, ' ').trim();
               if (!clsName) return;
               const k = clsName.toUpperCase();
-              const existingStudents = (nextMap[k] && nextMap[k].students) || [];
+              const existingStudents = nextMap[k]?.students || [];
               const genderLookup = {};
               const emailLookup = {};
               existingStudents.forEach((st) => {
-                if (st && st.value && st.jantina) genderLookup[st.value.toUpperCase()] = st.jantina;
-                if (st && st.value && st.emel_murid) emailLookup[st.value.toUpperCase()] = st.emel_murid;
+                if (st?.value && st.jantina) genderLookup[st.value.toUpperCase()] = st.jantina;
+                if (st?.value && st.emel_murid) emailLookup[st.value.toUpperCase()] = st.emel_murid;
               });
-              const rawStr = String((row && row.murid_murid) || '').trim();
+              const rawStr = String(row?.murid_murid || '').trim();
               const entries = rawStr ? rawStr.split('|').map((x) => x.trim()).filter(Boolean) : [];
               nextMap[k] = {
                 nama_kelas: clsName,
-                nama_guru_kelas: String((row && row.nama_guru_kelas) || '').trim(),
+                nama_guru_kelas: String(row?.nama_guru_kelas || '').trim(),
                 students: entries.map((val) => {
                   const parsed = KEHADIRAN_UTILS.parseNameAndMykadClient
                     ? KEHADIRAN_UTILS.parseNameAndMykadClient(val)
@@ -6486,9 +6585,9 @@
             dispatch({ type: 'UPDATE_CLASS_STUDENTS_GENDER_MAP', payload: nextMap });
           }
           // Segarkan penuh peta jantina daripada Sheet Sesi di latar belakang
-          callGasKehadiran('apiGetKehadiranBootstrap', state.activeSesi)
+          callGasKehadiran('apiGetKehadiranBootstrap', submittedSesi)
             .then((res) => {
-              if (res && res.success && res.classStudentsGenderMap) {
+              if (activeSesiRef.current === submittedSesi && res?.success && res.classStudentsGenderMap) {
                 dispatch({ type: 'UPDATE_CLASS_STUDENTS_GENDER_MAP', payload: res.classStudentsGenderMap });
               }
             })
@@ -6563,7 +6662,7 @@
                     onClick=${() => {
           const profilUrl = SESSION_UTILS.buildSesiUrl
             ? SESSION_UTILS.buildSesiUrl(URL_PROFIL, {}, state.activeSesi)
-            : `${URL_PROFIL}${state.activeSesi ? '&sesi=' + encodeURIComponent(state.activeSesi) : ''}`;
+            : `${URL_PROFIL}${state.activeSesi ? `&sesi=${encodeURIComponent(state.activeSesi)}` : ''}`;
           window.top.location.href = profilUrl;
         }}
                     className="profile-avatar-box h-9 w-9 rounded-full flex items-center justify-center overflow-hidden flex-shrink-0 cursor-pointer"
@@ -6627,7 +6726,7 @@
             ${state.loading && state.activeTab !== 'kelas_murid'
           ? html`
                   <div className="kehadiran-surface-card rounded-2xl border border-slate-200 bg-white p-14 text-center space-y-3">
-                    <div className="w-9 h-9 mx-auto rounded-full border-3 border-rose-200 border-t-rose-600 animate-spin"></div>
+                    <div className="w-9 h-9 mx-auto rounded-full border-[3px] border-rose-200 border-t-rose-600 animate-spin"></div>
                     <p className="text-xs font-bold text-slate-500">Memuatkan rekod & jadual kehadiran sesi ${state.activeSesi}...</p>
                   </div>
                 `

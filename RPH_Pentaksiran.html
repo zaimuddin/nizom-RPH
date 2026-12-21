@@ -283,17 +283,17 @@
 
   <script>
     // Tukar static shell kepada aplikasi React sebaik sahaja dimuatkan (selaras index.html)
-    (function () {
-      function showReactApp() {
+    (() => {
+      const showReactApp = () => {
         const staticShell = document.getElementById('static-shell');
         const reactRoot = document.getElementById('root');
         if (staticShell && reactRoot && reactRoot.children.length > 0) {
           staticShell.classList.add('hidden');
           reactRoot.style.display = 'flex';
         }
-      }
+      };
 
-      const observer = new MutationObserver(function (mutations) {
+      const observer = new MutationObserver((mutations) => {
         for (let i = 0; i < mutations.length; i++) {
           if (mutations[i].addedNodes.length > 0) {
             showReactApp();
@@ -308,7 +308,7 @@
         observer.observe(rootElement, { childList: true });
       }
 
-      setTimeout(function () {
+      setTimeout(() => {
         if (rootElement && rootElement.children.length > 0) {
           showReactApp();
         }
@@ -317,11 +317,11 @@
   </script>
 
   <script>
-    (function () {
+    (() => {
       let attempts = 0;
       const maxAttempts = 60;
 
-      function bootWhenReady() {
+      const bootWhenReady = () => {
         attempts++;
         if (
           typeof React !== 'undefined' &&
@@ -335,7 +335,7 @@
         if (attempts < maxAttempts) {
           setTimeout(bootWhenReady, 100);
         }
-      }
+      };
 
       if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', bootWhenReady);
@@ -398,6 +398,15 @@
       }
 
       function getTodayYmd() {
+        try {
+          const ymd = new Intl.DateTimeFormat('en-CA', {
+            timeZone: 'Asia/Kuching',
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit',
+          }).format(new Date());
+          if (/^\d{4}-\d{2}-\d{2}$/.test(ymd)) return ymd;
+        } catch (e) { }
         const d = new Date();
         const y = d.getFullYear();
         const m = String(d.getMonth() + 1).padStart(2, '0');
@@ -477,6 +486,8 @@
           }
           case 'UPDATE_CLASS_STUDENTS_MAP':
             return { ...state, classStudentsMap: action.payload || state.classStudentsMap };
+          case 'UPDATE_STUDENT_EMAIL_MAP':
+            return { ...state, studentEmailMap: action.payload || state.studentEmailMap };
           case 'SET_BOOTSTRAP_DATA': {
             const p = action.payload || {};
             const nextSesi = p.sesi || state.activeSesi;
@@ -578,7 +589,7 @@
             confirmButtonColor: '#d97706',
           });
         } else {
-          alert((title || 'Ralat') + ': ' + (text || ''));
+          alert(`${title || 'Ralat'}: ${text || ''}`);
         }
       };
 
@@ -586,12 +597,47 @@
       // KOMPONEN TAB 2: ANALISIS PBD & CETAKAN A4 POTRET
       // ==========================================
       function escapePrintHtml(str) {
-        return String(str === undefined || str === null ? '' : str)
+        return String(str ?? '')
           .replace(/&/g, '&amp;')
           .replace(/</g, '&lt;')
           .replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;');
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
       }
+
+      const createInitialPbdEmailModalState = () => ({
+        open: false,
+        mode: 'BULK',
+        targetStudents: [],
+        missingCount: 0,
+        quotaLoading: false,
+        quotaInfo: null,
+        previewOpen: false,
+        previewSampleIdx: 0,
+        historyOpen: false,
+        historyLoaded: false,
+        historyLoading: false,
+        historyItems: [],
+        historyTotal: 0,
+        historyError: '',
+        sending: false,
+        error: '',
+      });
+
+      const buildStudentEmailMapFromList = (students = []) => {
+        const byMykad = {};
+        const byComposite = {};
+        students.forEach((st) => {
+          if (!st || Number(st.aktif) !== 1) return;
+          const em = String(st.emel_murid ?? '').trim().toLowerCase();
+          if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)) return;
+          const mk = String(st.mykad ?? '').replace(/\s+/g, '').trim().toUpperCase();
+          const nm = String(st.nama_murid ?? '').replace(/\s+/g, ' ').trim().toUpperCase();
+          if (mk) byMykad[mk] = em;
+          if (nm && mk) byComposite[`${nm} ${mk}`] = em;
+        });
+        return { byMykad, byComposite };
+      };
 
       function AnalisisPbdTab({ records = [], classStudentsMap = {}, studentEmailMap = { byMykad: {}, byComposite: {} }, activeSesi = '', schoolName = '', teacherName = '', teacherEmail = '' }) {
         const [selectedPairKey, setSelectedPairKey] = useState('');
@@ -599,24 +645,8 @@
         const [expandedMap, setExpandedMap] = useState({});
         const [detailFilter, setDetailFilter] = useState('all');
         const [sortConfig, setSortConfig] = useState({ key: 'name', dir: 'asc' });
-        const [pbdEmailModal, setPbdEmailModal] = useState({
-          open: false,
-          mode: 'BULK',
-          targetStudents: [],
-          missingCount: 0,
-          quotaLoading: false,
-          quotaInfo: null,
-          previewOpen: false,
-          previewSampleIdx: 0,
-          historyOpen: false,
-          historyLoaded: false,
-          historyLoading: false,
-          historyItems: [],
-          historyTotal: 0,
-          historyError: '',
-          sending: false,
-          error: '',
-        });
+        const [pbdEmailModal, setPbdEmailModal] = useState(createInitialPbdEmailModalState);
+        const pbdHistoryReqSeqRef = useRef(0);
 
         const pairOptions = useMemo(() => {
           const map = {};
@@ -624,7 +654,7 @@
             const mp = String(rec.mata_pelajaran || '').trim();
             const kls = String(rec.kelas || '').trim();
             if (!mp || !kls) return;
-            const key = mp + '|||' + kls.toUpperCase();
+            const key = `${mp}|||${kls.toUpperCase()}`;
             if (!map[key]) {
               map[key] = { key, subject: mp, kelas: kls, count: 0 };
             }
@@ -678,10 +708,10 @@
             if (!clean) return null;
             const normKey = clean.toUpperCase();
             if (!studentMap[normKey]) {
-              const emByComp = studentEmailMap && studentEmailMap.byComposite ? studentEmailMap.byComposite[normKey] || '' : '';
+              const emByComp = studentEmailMap?.byComposite?.[normKey] || '';
               let emByMk = '';
-              if (!emByComp && studentEmailMap && studentEmailMap.byMykad) {
-                const mkMatch = clean.match(/(\d{6}-\d{2}-\d{4}|[A-Z0-9\/\-._]{4,30})$/i);
+              if (!emByComp && studentEmailMap?.byMykad) {
+                const mkMatch = clean.match(/(\d{6}-\d{2}-\d{4}|(?=[A-Z0-9\/\-._]*\d)[A-Z0-9\/\-._]{4,30})$/i);
                 if (mkMatch) {
                   emByMk = studentEmailMap.byMykad[mkMatch[1].replace(/\s+/g, '').toUpperCase()] || '';
                 }
@@ -723,7 +753,7 @@
                 : fallbackSpText || 'Tidak Ditaksir (Tercicir daripada penetapan TP)';
 
             for (let tp = 1; tp <= 6; tp++) {
-              const list = Array.isArray(rec['TP' + tp]) ? rec['TP' + tp] : [];
+              const list = Array.isArray(rec[`TP${tp}`]) ? rec[`TP${tp}`] : [];
               if (list.length === 0) continue;
 
               const matchingSpTexts = spItems
@@ -737,7 +767,7 @@
                     ? spItems.map((it) => String(it.text || '').trim()).filter(Boolean)
                     : fallbackSpText
                       ? [fallbackSpText]
-                      : ['Standard Prestasi TP' + tp];
+                      : [`Standard Prestasi TP${tp}`];
 
               list.forEach((stuRaw) => {
                 const entry = ensureStudent(stuRaw, true);
@@ -894,7 +924,7 @@
                   <td class="col-tp">${st.counts[6] || 0}</td>
                   <td class="col-tp">${st.tdCount || 0}</td>
                   <td class="col-tot">${st.total}</td>
-                  <td class="col-dom">${st.dominantTp > 0 ? 'TP' + st.dominantTp : (st.tdCount > 0 ? 'TD' : '-')}</td>
+                  <td class="col-dom">${st.dominantTp > 0 ? `TP${st.dominantTp}` : (st.tdCount > 0 ? 'TD' : '-')}</td>
                 </tr>`,
             )
             .join('');
@@ -1047,10 +1077,10 @@
   </div>
 
   <script>
-    document.title = ${JSON.stringify(docTitle)};
-    window.onafterprint = function () { window.close(); };
-    window.onload = function () {
-      setTimeout(function () {
+    document.title = ${JSON.stringify(docTitle).replace(/</g, '\\u003c')};
+    window.onafterprint = () => { window.close(); };
+    window.onload = () => {
+      setTimeout(() => {
         window.focus();
         window.print();
       }, 220);
@@ -1091,18 +1121,23 @@
                 </td>`,
             )
             .join('');
-          const detailRows = (st.details || []).length > 0
-            ? st.details
+          const allDetails = Array.isArray(st.details) ? st.details : [];
+          const hasTruncatedDetails = allDetails.length > 40;
+          const detailRows = allDetails.length > 0
+            ? allDetails
               .slice(0, 40)
               .map(
                 (it, idx) => `<tr>
                       <td style="padding:6px 8px;border:1px solid #e2e8f0;text-align:center;color:#64748b;">${idx + 1}</td>
                       <td style="padding:6px 8px;border:1px solid #e2e8f0;white-space:nowrap;">${escapePrintHtml(it.displayDate || it.tarikh || '-')}</td>
-                      <td style="padding:6px 8px;border:1px solid #e2e8f0;text-align:center;font-weight:800;color:${it.isTd ? '#64748b' : '#b45309'};">${it.isTd ? 'TD' : 'TP' + it.tp}</td>
+                      <td style="padding:6px 8px;border:1px solid #e2e8f0;text-align:center;font-weight:800;color:${it.isTd ? '#64748b' : '#b45309'};">${it.isTd ? 'TD' : `TP${it.tp}`}</td>
                       <td style="padding:6px 8px;border:1px solid #e2e8f0;color:#334155;">${escapePrintHtml(it.text || '-')}</td>
                     </tr>`,
               )
-              .join('')
+              .join('') +
+              (hasTruncatedDetails
+                ? `<tr><td colspan="4" style="padding:6px 8px;border:1px solid #e2e8f0;text-align:center;font-style:italic;color:#64748b;">Memaparkan 40 entri Standard Prestasi terkini daripada ${allDetails.length} entri keseluruhan.</td></tr>`
+                : '')
             : `<tr><td colspan="4" style="padding:10px;border:1px solid #e2e8f0;text-align:center;color:#64748b;">Belum ada perincian Standard Prestasi direkodkan.</td></tr>`;
 
           return `<div style="font-family:'Segoe UI',Arial,sans-serif;max-width:640px;margin:0 auto;background:#ffffff;border:1px solid #fde68a;border-radius:14px;overflow:hidden;color:#0f172a;">
@@ -1116,7 +1151,7 @@
                   <tr><td style="padding:6px 10px;background:#f8fafc;border:1px solid #e2e8f0;width:36%;font-weight:700;color:#475569;">Nama Murid</td><td style="padding:6px 10px;border:1px solid #e2e8f0;font-weight:800;">${escapePrintHtml(st.name)}</td></tr>
                   <tr><td style="padding:6px 10px;background:#f8fafc;border:1px solid #e2e8f0;font-weight:700;color:#475569;">Kelas</td><td style="padding:6px 10px;border:1px solid #e2e8f0;font-weight:700;">${escapePrintHtml(kls)}</td></tr>
                   <tr><td style="padding:6px 10px;background:#f8fafc;border:1px solid #e2e8f0;font-weight:700;color:#475569;">Mata Pelajaran</td><td style="padding:6px 10px;border:1px solid #e2e8f0;font-weight:700;">${escapePrintHtml(mp)}</td></tr>
-                  <tr><td style="padding:6px 10px;background:#f8fafc;border:1px solid #e2e8f0;font-weight:700;color:#475569;">TP Dominan / Jumlah SPr</td><td style="padding:6px 10px;border:1px solid #e2e8f0;"><strong>${st.dominantTp > 0 ? 'TP' + st.dominantTp : (st.tdCount > 0 ? 'TD' : '-')}</strong> (${st.total} entri TP${st.tdCount > 0 ? `, ${st.tdCount} TD` : ''})</td></tr>
+                  <tr><td style="padding:6px 10px;background:#f8fafc;border:1px solid #e2e8f0;font-weight:700;color:#475569;">TP Dominan / Jumlah SPr</td><td style="padding:6px 10px;border:1px solid #e2e8f0;"><strong>${st.dominantTp > 0 ? `TP${st.dominantTp}` : (st.tdCount > 0 ? 'TD' : '-')}</strong> (${st.total} entri TP${st.tdCount > 0 ? `, ${st.tdCount} TD` : ''})</td></tr>
                 </table>
                 <div style="font-size:11.5px;font-weight:800;color:#92400e;margin-bottom:6px;text-transform:uppercase;">Ringkasan Bilangan TP1 – TP6</div>
                 <table style="width:100%;border-collapse:collapse;margin-bottom:18px;">
@@ -1166,27 +1201,18 @@
             Swal.fire('Tiada Emel Murid', 'Tiada murid terpilih yang mempunyai alamat emel berdaftar dalam tab Pengurusan Murid & Kelas.', 'info');
             return;
           }
+          pbdHistoryReqSeqRef.current += 1;
           setPbdEmailModal({
+            ...createInitialPbdEmailModalState(),
             open: true,
             mode,
             targetStudents: withEmail,
             missingCount,
             quotaLoading: true,
-            quotaInfo: null,
-            previewOpen: false,
-            previewSampleIdx: 0,
-            historyOpen: false,
-            historyLoaded: false,
-            historyLoading: false,
-            historyItems: [],
-            historyTotal: 0,
-            historyError: '',
-            sending: false,
-            error: '',
           });
           google.script.run
             .withSuccessHandler((res) => {
-              if (res && res.success && res.data) {
+              if (res?.success && res.data) {
                 setPbdEmailModal((prev) => ({ ...prev, quotaLoading: false, quotaInfo: res.data }));
               } else {
                 setPbdEmailModal((prev) => ({ ...prev, quotaLoading: false }));
@@ -1203,10 +1229,12 @@
           setPbdEmailModal((prev) => ({ ...prev, historyOpen: willOpen }));
           if (!willOpen || pbdEmailModal.historyLoaded || pbdEmailModal.historyLoading) return;
 
+          const reqSeq = ++pbdHistoryReqSeqRef.current;
           setPbdEmailModal((prev) => ({ ...prev, historyLoading: true, historyError: '' }));
           google.script.run
             .withSuccessHandler((res) => {
-              if (res && res.success && res.data) {
+              if (reqSeq !== pbdHistoryReqSeqRef.current) return;
+              if (res?.success && res.data) {
                 setPbdEmailModal((prev) => ({
                   ...prev,
                   historyLoading: false,
@@ -1219,15 +1247,16 @@
                 setPbdEmailModal((prev) => ({
                   ...prev,
                   historyLoading: false,
-                  historyError: (res && res.message) || 'Gagal memuatkan sejarah penghantaran.',
+                  historyError: res?.message || 'Gagal memuatkan sejarah penghantaran.',
                 }));
               }
             })
             .withFailureHandler((err) => {
+              if (reqSeq !== pbdHistoryReqSeqRef.current) return;
               setPbdEmailModal((prev) => ({
                 ...prev,
                 historyLoading: false,
-                historyError: (err && err.message) || 'Ralat rangkaian semasa membaca sejarah penghantaran.',
+                historyError: err?.message || 'Ralat rangkaian semasa membaca sejarah penghantaran.',
               }));
             })
             .apiGetEmelLaporanHistory(
@@ -1255,24 +1284,8 @@
           }));
 
           // Tutup modal serta-merta & jalankan kemasukan ke giliran di latar belakang
-          setPbdEmailModal({
-            open: false,
-            mode: 'BULK',
-            targetStudents: [],
-            missingCount: 0,
-            quotaLoading: false,
-            quotaInfo: null,
-            previewOpen: false,
-            previewSampleIdx: 0,
-            historyOpen: false,
-            historyLoaded: false,
-            historyLoading: false,
-            historyItems: [],
-            historyTotal: 0,
-            historyError: '',
-            sending: false,
-            error: '',
-          });
+          pbdHistoryReqSeqRef.current += 1;
+          setPbdEmailModal(createInitialPbdEmailModalState());
 
           const toast = Swal.mixin({
             toast: true,
@@ -1287,23 +1300,36 @@
 
           google.script.run
             .withSuccessHandler((res) => {
-              if (!res || !res.success) {
-                Swal.fire('Gagal Memasukkan Emel PBD', (res && res.message) || 'Gagal memasukkan laporan emel ke dalam giliran.', 'error');
+              if (!res?.success) {
+                Swal.fire('Gagal Memasukkan Emel PBD', res?.message || 'Gagal memasukkan laporan emel ke dalam giliran.', 'error');
                 return;
               }
               const d = res.data || {};
-              const overflowNote =
-                d.quotaInfo && d.quotaInfo.allowedNow < (d.queuedCount || 0)
-                  ? ' (lebih kuota hari ini akan disambung automatik keesokan hari)'
-                  : '';
+              const queuedCount = Number(d.queuedCount) || 0;
+              const skippedInvalid = Number(d.skippedInvalid) || 0;
+              const notes = [];
+              if (d.quotaInfo && d.quotaInfo.allowedNow < queuedCount) {
+                notes.push('lebih kuota hari ini akan disambung automatik keesokan hari');
+              }
+              if (skippedInvalid > 0) {
+                notes.push(`${skippedInvalid} dilangkau kerana tidak sah/melebihi saiz`);
+              }
+              if (d.triggerError) {
+                Swal.fire(
+                  'Perhatian Trigger Emel',
+                  `${queuedCount} laporan emel PBD dimasukkan ke giliran${notes.length ? ` (${notes.join('; ')})` : ''}, tetapi pendaftaran trigger penghantaran menghadapi ralat: ${d.triggerError}`,
+                  'warning',
+                );
+                return;
+              }
               toast.fire({
-                icon: 'success',
-                title: `${d.queuedCount || 0} laporan emel PBD dimasukkan ke giliran${overflowNote}.`,
-                timer: 4500,
+                icon: skippedInvalid > 0 || queuedCount === 0 ? 'warning' : 'success',
+                title: `${queuedCount} laporan emel PBD dimasukkan ke giliran${notes.length ? ` (${notes.join('; ')})` : ''}.`,
+                timer: 5000,
               });
             })
             .withFailureHandler((err) => {
-              Swal.fire('Gagal Memasukkan Emel PBD', (err && err.message) || 'Ralat menghantar permintaan ke pelayan.', 'error');
+              Swal.fire('Gagal Memasukkan Emel PBD', err?.message || 'Ralat menghantar permintaan ke pelayan.', 'error');
             })
             .apiEnqueueEmelLaporan(JSON.stringify({ nama_guru: teacherName || '', items }), activeSesi);
         };
@@ -1441,7 +1467,7 @@
                           </span>
                         </th>
                         ${[1, 2, 3, 4, 5, 6].map((tp) => {
-            const tpKey = 'tp' + tp;
+            const tpKey = `tp${tp}`;
             const isActiveSort = sortConfig.key === tpKey;
             return html`
                             <th
@@ -1581,7 +1607,7 @@
                   detailFilter === 'all' ? true : detailFilter === 'td' ? Boolean(it.isTd) : !it.isTd,
                 );
                 return html`
-                            <tr key=${st.key + '__detail'} className="pbd-perincian-row">
+                            <tr key=${`${st.key}__detail`} className="pbd-perincian-row">
                               <td colSpan="12" className="px-4 py-2.5">
                                 <div className="pbd-perincian-panel rounded-xl border p-2.5">
                                   <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5 pb-1.5 border-b border-gray-200/70">
@@ -1760,7 +1786,7 @@
                                     onChange=${(e) => setPbdEmailModal((prev) => ({ ...prev, previewSampleIdx: parseInt(e.target.value, 10) || 0 }))}
                                     className="pbd-filter-input flex-1 min-w-[180px] px-2.5 py-1.5 text-[11px] font-semibold rounded-lg border border-slate-300 bg-white cursor-pointer"
                                   >
-                                    ${sampleStudents.map((s, i) => html`<option key=${s.name + '_' + i} value=${i}>${s.name} (${s.emel_murid})</option>`)}
+                                    ${sampleStudents.map((s, i) => html`<option key=${`${s.name}_${i}`} value=${i}>${s.name} (${s.emel_murid})</option>`)}
                                   </select>
                                 </div>
                               `}
@@ -1896,8 +1922,9 @@
           data: null,
           error: '',
         });
-        const rphCheckCacheRef = React.useRef({});
-        const rphCheckSeqRef = React.useRef(0);
+        const rphCheckCacheRef = useRef({});
+        const rphCheckSeqRef = useRef(0);
+        const bootstrapReqSeqRef = useRef(0);
 
         const [pbdModalState, setPbdModalState] = useState({
           isOpen: false,
@@ -1941,10 +1968,12 @@
           String(activeMeta.status_sesi || 'aktif').trim().toLowerCase() === 'arkib';
 
         const loadBootstrap = (targetSesi) => {
+          const reqSeq = ++bootstrapReqSeqRef.current;
           dispatch({ type: 'SET_LOADING', payload: true });
           google.script.run
             .withSuccessHandler((res) => {
-              if (res && res.success) {
+              if (reqSeq !== bootstrapReqSeqRef.current) return;
+              if (res?.success) {
                 if (PBD_UTILS.setCachedClassStudents && res.classStudentsMap) {
                   const targetCacheSesi = res.sesi || targetSesi || activeSesi;
                   Object.keys(res.classStudentsMap).forEach((k) => {
@@ -1957,14 +1986,15 @@
                 dispatch({ type: 'SET_BOOTSTRAP_DATA', payload: res });
               } else {
                 dispatch({ type: 'SET_LOADING', payload: false });
-                if (res && res.message) {
+                if (res?.message) {
                   Swal.fire('Perhatian', res.message, 'warning');
                 }
               }
             })
             .withFailureHandler((err) => {
+              if (reqSeq !== bootstrapReqSeqRef.current) return;
               dispatch({ type: 'SET_LOADING', payload: false });
-              Swal.fire('Ralat Pelayan', (err && err.message) || 'Gagal memuatkan data Pentaksiran.', 'error');
+              Swal.fire('Ralat Pelayan', err?.message || 'Gagal memuatkan data Pentaksiran.', 'error');
             })
             .apiGetPbdBootstrap(targetSesi || activeSesi);
         };
@@ -2007,9 +2037,12 @@
           if (typeof google === 'undefined' || !google.script || !google.script.run) return;
           google.script.run
             .withSuccessHandler((res) => {
-              if (res && res.success && res.dataUrl) {
+              if (res?.success && res.dataUrl) {
                 dispatch({ type: 'SET_DISPLAY_PHOTO', payload: res.dataUrl });
               }
+            })
+            .withFailureHandler((err) => {
+              console.warn('Gagal memuatkan foto profil:', err?.message || err);
             })
             .apiGetProfilePhotoDataUrl(photoRef);
         }, [userData && userData.id_foto]);
@@ -2157,7 +2190,7 @@
             if (q) {
               const spStr = (rec.standard_prestasi || []).map((it) => it.text).join(' ').toLowerCase();
               const studentsStr = [1, 2, 3, 4, 5, 6]
-                .map((tp) => (rec['TP' + tp] || []).join(' '))
+                .map((tp) => (rec[`TP${tp}`] || []).join(' '))
                 .concat([(rec.TD || []).join(' ')])
                 .join(' ')
                 .toLowerCase();
@@ -2177,7 +2210,7 @@
           records.forEach((rec) => {
             if (rec.kelas) classSet.add(rec.kelas);
             for (let tp = 1; tp <= 6; tp++) {
-              const c = Array.isArray(rec['TP' + tp]) ? rec['TP' + tp].length : 0;
+              const c = Array.isArray(rec[`TP${tp}`]) ? rec[`TP${tp}`].length : 0;
               tpTotals[tp] += c;
               totalAssessed += c;
             }
@@ -2376,6 +2409,10 @@
         };
 
         const handleProceedCreateToTpModal = () => {
+          if (rphCheck.loading) {
+            Swal.fire('Menyemak Entri RPH', 'Sila tunggu sebentar sementara sistem menyemak pautan entri RPH bagi tarikh dan kelas ini.', 'info');
+            return;
+          }
           const tarikh = String(createForm.tarikh || '').trim();
           const mp = String(createForm.mata_pelajaran || '').trim();
           const kelas = String(createForm.kelas || '').trim();
@@ -2543,9 +2580,13 @@
             payload.ids = filteredRecords.map((r) => r.id);
           } else if (syncScope === 'week') {
             const wk = weeks.find((w) => w.value === syncWeekVal);
+            if (!wk || (!wk.startDate && !wk.endDate)) {
+              Swal.fire('Minggu Tidak Sah', 'Sila pilih minggu persekolahan yang sah sebelum menyegerakkan.', 'warning');
+              return;
+            }
             payload.weekValue = syncWeekVal;
-            payload.startDate = wk ? wk.startDate : '';
-            payload.endDate = wk ? wk.endDate : '';
+            payload.startDate = wk.startDate || '';
+            payload.endDate = wk.endDate || '';
           } else if (syncScope === 'subject') {
             payload.mata_pelajaran = syncSubject;
           } else if (syncScope === 'class') {
@@ -2577,20 +2618,27 @@
             .apiSyncPbdBulk(JSON.stringify(payload), activeSesi);
         };
 
-        const handleKelasMuridMutated = useCallback((kelasMuridRows) => {
-          if (!Array.isArray(kelasMuridRows)) return;
-          const nextMap = {};
-          kelasMuridRows.forEach((row) => {
-            const k = String((row && row.nama_kelas) || '').trim().toUpperCase();
-            if (!k) return;
-            const raw = String((row && row.murid_murid) || '').trim();
-            const list = raw ? raw.split('|').map((s) => s.trim()).filter(Boolean) : [];
-            nextMap[k] = { nama_kelas: (row && row.nama_kelas) || k, students: list };
-            if (PBD_UTILS.setCachedClassStudents && activeSesi) {
-              PBD_UTILS.setCachedClassStudents(activeSesi, k, list);
-            }
-          });
-          dispatch({ type: 'UPDATE_CLASS_STUDENTS_MAP', payload: nextMap });
+        const handleKelasMuridMutated = useCallback((kelasMuridRows, fullPayload) => {
+          if (Array.isArray(kelasMuridRows)) {
+            const nextMap = {};
+            kelasMuridRows.forEach((row) => {
+              const k = String(row?.nama_kelas ?? '').trim().toUpperCase();
+              if (!k) return;
+              const raw = String(row?.murid_murid ?? '').trim();
+              const list = raw ? raw.split('|').map((s) => s.trim()).filter(Boolean) : [];
+              nextMap[k] = { nama_kelas: row?.nama_kelas || k, students: list };
+              if (PBD_UTILS.setCachedClassStudents && activeSesi) {
+                PBD_UTILS.setCachedClassStudents(activeSesi, k, list);
+              }
+            });
+            dispatch({ type: 'UPDATE_CLASS_STUDENTS_MAP', payload: nextMap });
+          }
+          if (Array.isArray(fullPayload?.students)) {
+            dispatch({
+              type: 'UPDATE_STUDENT_EMAIL_MAP',
+              payload: buildStudentEmailMapFromList(fullPayload.students),
+            });
+          }
         }, [activeSesi]);
 
         if (userData && (!userData.authorized || !userData.aktif)) {
@@ -2650,7 +2698,7 @@
                         </p>
                       </div>
                       <a
-                        href=${`${APP_URL}?page=profil${activeSesi ? '&sesi=' + encodeURIComponent(activeSesi) : ''}`}
+                        href=${`${APP_URL}?page=profil${activeSesi ? `&sesi=${encodeURIComponent(activeSesi)}` : ''}`}
                         title="Buka Profil Guru"
                         className="profile-avatar-box h-9 w-9 rounded-full flex items-center justify-center overflow-hidden shrink-0"
                       >
@@ -2905,7 +2953,7 @@
                 const wk = findWeekForDate(rec.tarikh);
                 const isPending = pendingSet.has(rec.id);
                 const spList = Array.isArray(rec.standard_prestasi) ? rec.standard_prestasi : [];
-                const assessedCount = [1, 2, 3, 4, 5, 6].reduce((sum, tp) => sum + ((rec['TP' + tp] || []).length), 0);
+                const assessedCount = [1, 2, 3, 4, 5, 6].reduce((sum, tp) => sum + ((rec[`TP${tp}`] || []).length), 0);
                 const classRoster = getStudentsForClass(rec.kelas);
                 const classTotal = Array.isArray(classRoster) ? classRoster.length : 0;
                 const isComplete = classTotal > 0 && assessedCount >= classTotal;
@@ -2955,7 +3003,7 @@
                                             </div>
                                             <div className="flex flex-wrap items-center gap-1 max-w-[260px]">
                                               ${[1, 2, 3, 4, 5, 6].map((tp) => {
-                  const cnt = (rec['TP' + tp] || []).length;
+                  const cnt = (rec[`TP${tp}`] || []).length;
                   return html`
                                                   <span
                                                     key=${tp}
@@ -3022,7 +3070,7 @@
                 const wk = findWeekForDate(rec.tarikh);
                 const isPending = pendingSet.has(rec.id);
                 const spList = Array.isArray(rec.standard_prestasi) ? rec.standard_prestasi : [];
-                const assessedCount = [1, 2, 3, 4, 5, 6].reduce((sum, tp) => sum + ((rec['TP' + tp] || []).length), 0);
+                const assessedCount = [1, 2, 3, 4, 5, 6].reduce((sum, tp) => sum + ((rec[`TP${tp}`] || []).length), 0);
                 const classRoster = getStudentsForClass(rec.kelas);
                 const classTotal = Array.isArray(classRoster) ? classRoster.length : 0;
                 const isComplete = classTotal > 0 && assessedCount >= classTotal;
@@ -3062,7 +3110,7 @@
                                     <div className="flex flex-wrap items-center gap-1">
                                       ${[1, 2, 3, 4, 5, 6].map((tp) => html`
                                         <span key=${tp} className=${`px-1.5 py-0.5 rounded text-[10px] font-black border pbd-tp-badge-${tp}`}>
-                                          TP${tp}: ${(rec['TP' + tp] || []).length}
+                                          TP${tp}: ${(rec[`TP${tp}`] || []).length}
                                         </span>
                                       `)}
                                       ${(() => {
@@ -3169,7 +3217,7 @@
                             className="pbd-filter-input w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white outline-none focus:ring-2 focus:ring-amber-400 cursor-pointer disabled:opacity-60 transition-all"
                           >
                             <option value="">-- Pilih MP --</option>
-                            ${teacherSubjects.map((s) => html`<option key=${'t-' + s} value=${s}>${s}</option>`)}
+                            ${teacherSubjects.map((s) => html`<option key=${`t-${s}`} value=${s}>${s}</option>`)}
                           </select>
                         </div>
                         <div>
@@ -3181,7 +3229,7 @@
                             className="pbd-filter-input w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white outline-none focus:ring-2 focus:ring-amber-400 cursor-pointer disabled:opacity-60 transition-all"
                           >
                             <option value="">-- Pilih Kelas --</option>
-                            ${createClassOptions.map((c) => html`<option key=${'tc-' + c} value=${c}>${c}</option>`)}
+                            ${createClassOptions.map((c) => html`<option key=${`tc-${c}`} value=${c}>${c}</option>`)}
                           </select>
                         </div>
                       </div>
@@ -3381,10 +3429,10 @@
                         <button
                           type="button"
                           onClick=${handleProceedCreateToTpModal}
-                          disabled=${teacherSubjects.length === 0}
+                          disabled=${teacherSubjects.length === 0 || rphCheck.loading}
                           className="pbd-btn-primary px-4 py-2 rounded-xl text-xs font-black disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                         >
-                          Teruskan ke Penetapan TP →
+                          ${rphCheck.loading ? 'Menyemak RPH...' : 'Teruskan ke Penetapan TP →'}
                         </button>
                       </div>
                     </div>

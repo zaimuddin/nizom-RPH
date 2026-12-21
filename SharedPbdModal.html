@@ -1,5 +1,5 @@
 <script>
-  (function (global) {
+  ((global) => {
     const PBD_TOKEN_REGEX = /^[0-9a-f-]{8,}\|\d+\|\d+\|\d+\|\d+\|\d+\|\d+$/i;
 
     const TP_COLOR_META = {
@@ -34,7 +34,7 @@
     }
 
     function parseStandardPrestasiToItems(rawInput) {
-      let items = [];
+      const items = [];
 
       if (Array.isArray(rawInput)) {
         rawInput.forEach((item) => {
@@ -84,8 +84,8 @@
       if (!cleanId) return '';
       const counts = [];
       for (let tp = 1; tp <= 6; tp++) {
-        const key = 'TP' + tp;
-        const list = tpMap && Array.isArray(tpMap[key]) ? tpMap[key] : [];
+        const key = `TP${tp}`;
+        const list = Array.isArray(tpMap?.[key]) ? tpMap[key] : [];
         counts.push(list.length);
       }
       return `${cleanId}|${counts.join('|')}`;
@@ -235,8 +235,8 @@
     function serializeTpMap(tpMap) {
       const norm = {};
       for (let tp = 1; tp <= 6; tp++) {
-        const k = 'TP' + tp;
-        norm[k] = (tpMap && Array.isArray(tpMap[k]) ? tpMap[k] : []).slice();
+        const k = `TP${tp}`;
+        norm[k] = Array.isArray(tpMap?.[k]) ? [...tpMap[k]] : [];
       }
       return JSON.stringify(norm);
     }
@@ -281,7 +281,7 @@
             detectedTps: spInfo.detectedTps,
             hasValidTp: spInfo.hasValidTp,
             savedTd,
-            allStudents: parsePipeStudents([].concat(p.allStudents || [], savedTd)),
+            allStudents: parsePipeStudents([...(p.allStudents || []), ...savedTd]),
             tpMap,
             initialSnapshot: serializeTpMap(tpMap),
             selectedMap: {},
@@ -295,7 +295,7 @@
             ...state,
             loading: false,
             loadingPhase: state.loadingPhase === 'students' ? '' : state.loadingPhase,
-            allStudents: parsePipeStudents([].concat(action.payload || [], state.savedTd || [])),
+            allStudents: parsePipeStudents([...(action.payload || []), ...(state.savedTd || [])]),
           };
         case 'SET_SEARCH':
           return { ...state, searchQuery: action.payload || '' };
@@ -327,7 +327,7 @@
           const selectedLower = new Set(selectedNames.map((n) => n.toLowerCase()));
           const nextTpMap = {};
           for (let tp = 1; tp <= 6; tp++) {
-            const key = 'TP' + tp;
+            const key = `TP${tp}`;
             const filtered = (state.tpMap[key] || []).filter((n) => !selectedLower.has(n.toLowerCase()));
             if (tp === targetTp) {
               const existingSet = new Set(filtered.map((n) => n.toLowerCase()));
@@ -350,7 +350,7 @@
         }
         case 'REMOVE_FROM_TP': {
           const { tp, student } = action.payload || {};
-          const key = 'TP' + tp;
+          const key = `TP${tp}`;
           if (!state.tpMap[key]) return state;
           const targetLower = String(student || '').toLowerCase();
           const nextTpMap = {
@@ -376,7 +376,7 @@
             TP5: parsePipeStudents(savedRec.TP5 !== undefined ? savedRec.TP5 : state.tpMap.TP5),
             TP6: parsePipeStudents(savedRec.TP6 !== undefined ? savedRec.TP6 : state.tpMap.TP6),
           };
-          const nextSavedTd = parsePipeStudents(savedRec.TD !== undefined ? savedRec.TD : []);
+          const nextSavedTd = parsePipeStudents(savedRec.TD !== undefined ? savedRec.TD : state.savedTd);
           return {
             ...state,
             saving: false,
@@ -403,8 +403,13 @@
       prefetchedStudents,
     }) {
       const html = global.html || global.htm.bind(global.React.createElement);
-      const { useReducer, useEffect, useMemo } = global.React;
+      const { useReducer, useEffect, useMemo, useRef } = global.React;
       const [state, dispatch] = useReducer(pbdModalReducer, PBD_MODAL_INITIAL_STATE);
+      const refreshSeqRef = useRef(0);
+      const onCloseRef = useRef(onClose);
+      useEffect(() => {
+        onCloseRef.current = onClose;
+      }, [onClose]);
 
       const isDirty = useMemo(() => {
         if (!isOpen) return false;
@@ -412,8 +417,9 @@
       }, [isOpen, state.tpMap, state.initialSnapshot]);
 
       useEffect(() => {
-        if (!isOpen || !initialRecord) return;
+        if (!isOpen || !initialRecord) return undefined;
 
+        let cancelled = false;
         const baseSp = spRawText !== undefined && spRawText !== null && String(spRawText).trim() !== ''
           ? spRawText
           : initialRecord.standard_prestasi || [];
@@ -450,23 +456,31 @@
         const needStudentsFetch =
           !Array.isArray(prefetchedStudents) &&
           (!cachedStudentsObj || cachedStudentsObj.isStale || cachedStudentsObj.students.length === 0);
+        const hasGas = typeof google !== 'undefined' && Boolean(google.script?.run);
 
         dispatch({
           type: 'INIT_DATA',
           payload: {
             ...basePayload,
-            keepLoadingPhase: needRecordFetch || (needStudentsFetch && !!initialRecord.kelas),
+            keepLoadingPhase: hasGas && (needRecordFetch || (needStudentsFetch && Boolean(initialRecord.kelas))),
           },
         });
 
         if (needRecordFetch) {
+          if (!hasGas) {
+            dispatch({ type: 'SET_ERROR', payload: 'Persekitaran pelayan Google Apps Script tidak tersedia.' });
+            return () => {
+              cancelled = true;
+            };
+          }
           dispatch({ type: 'SET_LOADING_PHASE', payload: 'record' });
           if (initialStudentsList.length === 0) {
             dispatch({ type: 'SET_LOADING', payload: true });
           }
           google.script.run
             .withSuccessHandler((res) => {
-              if (res && res.success && res.record) {
+              if (cancelled) return;
+              if (res?.success && res.record) {
                 const freshStudents = Array.isArray(res.students) ? res.students : basePayload.allStudents;
                 if (Array.isArray(res.students) && res.students.length > 0 && (res.record.kelas || initialRecord.kelas)) {
                   setCachedClassStudents(activeSesi, res.record.kelas || initialRecord.kelas, res.students);
@@ -486,61 +500,88 @@
               } else {
                 dispatch({ type: 'SET_LOADING', payload: false });
                 dispatch({ type: 'SET_LOADING_PHASE', payload: '' });
-                dispatch({ type: 'SET_ERROR', payload: (res && res.message) || 'Gagal memuatkan rekod PBD.' });
+                dispatch({ type: 'SET_ERROR', payload: res?.message || 'Gagal memuatkan rekod PBD.' });
               }
             })
             .withFailureHandler((err) => {
+              if (cancelled) return;
               dispatch({ type: 'SET_LOADING', payload: false });
               dispatch({ type: 'SET_LOADING_PHASE', payload: '' });
-              dispatch({ type: 'SET_ERROR', payload: (err && err.message) || 'Ralat sambungan pelayan.' });
+              dispatch({ type: 'SET_ERROR', payload: err?.message || 'Ralat sambungan pelayan.' });
             })
             .apiGetPbdById(initialRecord.id, activeSesi);
         } else if (needStudentsFetch && initialRecord.kelas) {
+          if (!hasGas) {
+            dispatch({ type: 'SET_ERROR', payload: 'Persekitaran pelayan Google Apps Script tidak tersedia.' });
+            return () => {
+              cancelled = true;
+            };
+          }
           dispatch({ type: 'SET_LOADING_PHASE', payload: 'students' });
           if (initialStudentsList.length === 0) {
             dispatch({ type: 'SET_LOADING', payload: true });
           }
           google.script.run
             .withSuccessHandler((res) => {
+              if (cancelled) return;
               dispatch({ type: 'SET_LOADING', payload: false });
               dispatch({ type: 'SET_LOADING_PHASE', payload: '' });
-              if (res && res.success) {
+              if (res?.success) {
                 const fetched = res.students || [];
                 setCachedClassStudents(activeSesi, initialRecord.kelas, fetched);
                 dispatch({ type: 'SET_STUDENTS', payload: fetched });
+              } else if (res?.message) {
+                dispatch({ type: 'SET_ERROR', payload: res.message });
               }
             })
-            .withFailureHandler(() => {
+            .withFailureHandler((err) => {
+              if (cancelled) return;
               dispatch({ type: 'SET_LOADING', payload: false });
               dispatch({ type: 'SET_LOADING_PHASE', payload: '' });
+              dispatch({ type: 'SET_ERROR', payload: err?.message || 'Gagal memuatkan senarai murid kelas.' });
             })
             .apiGetClassStudentsForPbd(initialRecord.kelas, activeSesi);
         } else {
           dispatch({ type: 'SET_LOADING_PHASE', payload: '' });
         }
+
+        return () => {
+          cancelled = true;
+        };
       }, [isOpen, initialRecord, spRawText, prefetchedStudents, activeSesi]);
 
       const handleRefreshStudents = () => {
         if (!state.kelas || state.loading || state.saving) return;
-        const hasGoogle = typeof google !== 'undefined' && google.script && google.script.run;
-        if (!hasGoogle) return;
+        const hasGoogle = typeof google !== 'undefined' && Boolean(google.script?.run);
+        if (!hasGoogle) {
+          dispatch({ type: 'SET_ERROR', payload: 'Persekitaran pelayan Google Apps Script tidak tersedia.' });
+          return;
+        }
+        const seq = ++refreshSeqRef.current;
+        const targetKelas = state.kelas;
+        const targetSesi = activeSesi;
         dispatch({ type: 'SET_LOADING_PHASE', payload: 'students' });
         dispatch({ type: 'SET_LOADING', payload: true });
         google.script.run
           .withSuccessHandler((res) => {
+            if (seq !== refreshSeqRef.current) return;
             dispatch({ type: 'SET_LOADING', payload: false });
             dispatch({ type: 'SET_LOADING_PHASE', payload: '' });
-            if (res && res.success) {
+            if (res?.success) {
               const fetched = res.students || [];
-              setCachedClassStudents(activeSesi, state.kelas, fetched);
+              setCachedClassStudents(targetSesi, targetKelas, fetched);
               dispatch({ type: 'SET_STUDENTS', payload: fetched });
+            } else {
+              dispatch({ type: 'SET_ERROR', payload: res?.message || 'Gagal menyegarkan senarai murid kelas.' });
             }
           })
-          .withFailureHandler(() => {
+          .withFailureHandler((err) => {
+            if (seq !== refreshSeqRef.current) return;
             dispatch({ type: 'SET_LOADING', payload: false });
             dispatch({ type: 'SET_LOADING_PHASE', payload: '' });
+            dispatch({ type: 'SET_ERROR', payload: err?.message || 'Ralat sambungan semasa menyegarkan senarai murid.' });
           })
-          .apiGetClassStudentsForPbd(state.kelas, activeSesi);
+          .apiGetClassStudentsForPbd(targetKelas, targetSesi);
       };
 
       const formatPbdDisplayDate = (dateInput) => {
@@ -557,6 +598,7 @@
 
       const attemptClose = () => {
         if (state.saving) return;
+        const closeFn = onCloseRef.current;
         if (isDirty) {
           if (global.Swal) {
             global.Swal.fire({
@@ -570,18 +612,18 @@
               cancelButtonColor: '#64748b',
               reverseButtons: true,
             }).then((result) => {
-              if (result && result.isConfirmed && typeof onClose === 'function') {
-                onClose();
+              if (result?.isConfirmed && typeof closeFn === 'function') {
+                closeFn();
               }
             });
           } else if (
             global.confirm('Anda mempunyai perubahan yang belum disimpan. Tutup dialog ini tanpa menyimpan?')
           ) {
-            if (typeof onClose === 'function') onClose();
+            if (typeof closeFn === 'function') closeFn();
           }
           return;
         }
-        if (typeof onClose === 'function') onClose();
+        if (typeof closeFn === 'function') closeFn();
       };
 
       useEffect(() => {
@@ -599,7 +641,7 @@
       const assignedSet = useMemo(() => {
         const set = new Set();
         for (let tp = 1; tp <= 6; tp++) {
-          const list = state.tpMap['TP' + tp] || [];
+          const list = state.tpMap[`TP${tp}`] || [];
           list.forEach((s) => set.add(s.toLowerCase()));
         }
         return set;
@@ -652,10 +694,21 @@
           TD: allUnassignedStudents,
         };
 
+        if (typeof google === 'undefined' || !google.script?.run) {
+          if (global.Swal) {
+            global.Swal.fire({
+              icon: 'error',
+              title: 'Pelayan Tidak Tersedia',
+              text: 'Persekitaran pelayan Google Apps Script tidak tersedia untuk menyimpan rekod PBD.',
+            });
+          }
+          return;
+        }
+
         dispatch({ type: 'SET_SAVING', payload: true });
         google.script.run
           .withSuccessHandler((res) => {
-            if (res && res.success) {
+            if (res?.success) {
               dispatch({ type: 'MARK_SAVED', payload: res.record });
               if (global.Swal) {
                 global.Swal.fire({
@@ -669,14 +722,14 @@
                 });
               }
               if (typeof onSaved === 'function') onSaved(res);
-              if (typeof onClose === 'function') onClose();
+              if (typeof onCloseRef.current === 'function') onCloseRef.current();
             } else {
               dispatch({ type: 'SET_SAVING', payload: false });
               if (global.Swal) {
                 global.Swal.fire({
                   icon: 'error',
                   title: 'Gagal Menyimpan',
-                  text: (res && res.message) || 'Tidak dapat menyimpan rekod PBD.',
+                  text: res?.message || 'Tidak dapat menyimpan rekod PBD.',
                 });
               }
             }
@@ -687,7 +740,7 @@
               global.Swal.fire({
                 icon: 'error',
                 title: 'Ralat Pelayan',
-                text: (err && err.message) || 'Ralat semasa menyimpan rekod PBD.',
+                text: err?.message || 'Ralat semasa menyimpan rekod PBD.',
               });
             }
           })
@@ -705,7 +758,7 @@
       const accordionsToRender = [];
       for (let tp = 1; tp <= 6; tp++) {
         const hasTpInSp = state.detectedTps.indexOf(tp) !== -1;
-        const hasStudents = (state.tpMap['TP' + tp] || []).length > 0;
+        const hasStudents = (state.tpMap[`TP${tp}`] || []).length > 0;
         if (hasTpInSp || hasStudents) {
           accordionsToRender.push(tp);
         }
@@ -844,7 +897,7 @@
               <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
                 ${[1, 2, 3, 4, 5, 6].map((tp) => {
                   const meta = TP_COLOR_META[tp];
-                  const count = (state.tpMap['TP' + tp] || []).length;
+                  const count = (state.tpMap[`TP${tp}`] || []).length;
                   const activeInSp = state.detectedTps.indexOf(tp) !== -1;
                   return html`
                     <div
@@ -1008,7 +1061,7 @@
                   html`<div className="p-4 rounded-xl border border-dashed text-center text-xs text-gray-400 italic">Tiada tahap penguasaan tersedia untuk dipaparkan.</div>`
                 : accordionsToRender.map((tp) => {
                     const meta = TP_COLOR_META[tp];
-                    const studentsInTp = state.tpMap['TP' + tp] || [];
+                    const studentsInTp = state.tpMap[`TP${tp}`] || [];
                     const isExpanded = !!state.openAccordions[tp];
                     const spDescList = spByTp[tp] || [];
                     const triggerText = spDescList.length > 0 ? spDescList.join(' | ') : `${meta.label}: Tahap Penguasaan ${tp}`;

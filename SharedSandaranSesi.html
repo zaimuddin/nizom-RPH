@@ -1,5 +1,5 @@
 <script data-module="shared-sandaran-sesi">
-  (function (global) {
+  ((global) => {
     'use strict';
 
     global.__nRphSandaranScriptEntered = true;
@@ -148,8 +148,8 @@
     ];
 
     const HOUR_OPTIONS = Array.from({ length: 24 }, (_, h) => {
-      const start = String(h).padStart(2, '0') + ':00';
-      const end = String((h + 1) % 24).padStart(2, '0') + ':00';
+      const start = `${String(h).padStart(2, '0')}:00`;
+      const end = `${String((h + 1) % 24).padStart(2, '0')}:00`;
       return { value: h, label: `${start} – ${end}` };
     });
 
@@ -164,6 +164,37 @@
       KelasMurid: { label: 'KelasMurid (Senarai Kelas)', defaultMode: 'merge_missing' },
       Murid: { label: 'Murid (Data Murid)', defaultMode: 'replace_all' },
       PBD: { label: 'PBD (Pentaksiran Bilik Darjah)', defaultMode: 'merge_missing' },
+      KehadiranMurid: { label: 'KehadiranMurid (Kehadiran)', defaultMode: 'merge_missing' },
+      GoogleClassroom: { label: 'GoogleClassroom (Kelas Digital)', defaultMode: 'merge_missing' },
+    };
+
+    const escapeHtml = (val) =>
+      String(val ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+
+    const safeHrefUrl = (url) => {
+      const raw = String(url ?? '').trim();
+      return /^https?:\/\//i.test(raw) ? raw : '#';
+    };
+
+    const BACKUP_TIME_ZONE = 'Asia/Kuching';
+
+    const getTodayKuchingYmd = () => {
+      try {
+        return new Intl.DateTimeFormat('en-CA', {
+          timeZone: BACKUP_TIME_ZONE,
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit',
+        }).format(new Date());
+      } catch (e) {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      }
     };
 
     const PENCETUS_LABELS = {
@@ -186,29 +217,30 @@
       log: [],
     };
 
-    function formatHourLabel(hourVal) {
+    const formatHourLabel = (hourVal) => {
       const h = Math.max(0, Math.min(23, parseInt(hourVal, 10) || 0));
       return `${String(h).padStart(2, '0')}:00 – ${String((h + 1) % 24).padStart(2, '0')}:00`;
-    }
+    };
 
-    function formatScheduleSummary(cfg) {
+    const formatScheduleSummary = (cfg) => {
       const c = cfg || DEFAULT_CONFIG;
       if (!c.aktif) return 'Penjadualan automatik dimatikan';
       const jamText = formatHourLabel(c.jam);
       if (c.mod === 'mingguan') {
-        const dayObj = WEEKDAY_OPTIONS.find(d => d.value === c.hari_minggu) || WEEKDAY_OPTIONS[4];
+        const dayObj = WEEKDAY_OPTIONS.find((d) => d.value === c.hari_minggu) || WEEKDAY_OPTIONS[4];
         return `Setiap ${dayObj.label} (${jamText})`;
       }
       const dCount = Number(c.selang_hari || 1);
       return dCount <= 1 ? `Setiap hari (${jamText})` : `Setiap ${dCount} hari (${jamText})`;
-    }
+    };
 
-    function formatIsoToLocal(isoStr) {
+    const formatIsoToLocal = (isoStr) => {
       if (!isoStr) return '-';
       try {
         const d = new Date(isoStr);
-        if (isNaN(d.getTime())) return String(isoStr);
+        if (Number.isNaN(d.getTime())) return String(isoStr);
         return d.toLocaleString('ms-MY', {
+          timeZone: BACKUP_TIME_ZONE,
           year: 'numeric',
           month: '2-digit',
           day: '2-digit',
@@ -218,9 +250,9 @@
       } catch (e) {
         return String(isoStr);
       }
-    }
+    };
 
-    function getFolderBadgeMeta(status) {
+    const getFolderBadgeMeta = (status) => {
       switch (status) {
         case 'OWNER':
           return { label: 'Pemilik', cls: 'urusnizom-sandaran-badge-ok' };
@@ -236,9 +268,9 @@
         default:
           return { label: status || 'Tidak Diketahui', cls: 'urusnizom-sandaran-badge-warn' };
       }
-    }
+    };
 
-    function getPersonalStatusMeta(status) {
+    const getPersonalStatusMeta = (status) => {
       switch (status) {
         case 'SIHAT':
           return { label: 'Sihat', cls: 'urusnizom-sandaran-badge-ok' };
@@ -253,7 +285,7 @@
         default:
           return { label: status || '-', cls: 'urusnizom-sandaran-badge-neutral' };
       }
-    }
+    };
 
     // Ikon SVG ringkas untuk komponen berdikari
     const SandaranIcons = {
@@ -292,7 +324,7 @@
       dirtySchedule: false,
     };
 
-    function backupReducer(state, action) {
+    const backupReducer = (state, action) => {
       switch (action.type) {
         case 'SET_LOADING':
           return { ...state, loading: Boolean(action.payload) };
@@ -335,7 +367,7 @@
         default:
           return state;
       }
-    }
+    };
 
     // ==========================================
     // REDUCER MODAL PEMULIHAN (3 MOD)
@@ -375,17 +407,17 @@
       refreshingEmails: {},
     };
 
-    function restoreReducer(state, action) {
+    const restoreReducer = (state, action) => {
       switch (action.type) {
         case 'RESET_FOR_OPEN': {
           const folders = Array.isArray(action.folders) ? action.folders : [];
-          const firstFolder = folders[0] ? folders[0].id : '__emergency__';
+          const firstFolder = folders[0]?.id || '__emergency__';
           const healthExists = action.sessionExists !== false;
           return {
             ...initialRestoreState,
             activeMode: healthExists ? 'tabs' : 'full',
             selectedFolderKey: firstFolder,
-            personalSourceType: healthExists ? 'backup_file' : 'backup_file',
+            personalSourceType: 'backup_file',
           };
         }
         case 'SET_FIELD':
@@ -453,22 +485,22 @@
         default:
           return state;
       }
-    }
+    };
 
     // ==========================================
     // INISIALISASI MODUL (DISUNTIK OLEH HALAMAN)
     // ==========================================
 
-    function initSharedSandaranSesi(ReactObj, htmLib) {
+    const initSharedSandaranSesi = (ReactObj, htmLib) => {
       if (!ReactObj || !htmLib) return null;
-      const { useReducer, useState, useEffect, useCallback, useMemo } = ReactObj;
+      const { useReducer, useState, useEffect, useCallback, useMemo, useRef } = ReactObj;
       const html = htmLib.bind(ReactObj.createElement);
 
     // ==========================================
     // MODAL PEMULIHAN DATA SHEET SESI
     // ==========================================
 
-    function SessionRestoreModal({
+    const SessionRestoreModal = ({
       open,
       onClose,
       sesi,
@@ -482,7 +514,7 @@
       confirmAndExecute,
       Toast,
       SWAL_READY,
-    }) {
+    }) => {
 
       const [rState, rDispatch] = useReducer(restoreReducer, initialRestoreState);
       const {
@@ -495,39 +527,65 @@
 
       const isEmergencyFolder = selectedFolderKey === '__emergency__';
       const activeFolderInput = isEmergencyFolder ? emergencyFolderInput : selectedFolderKey;
+      const filesReqSeqRef = useRef(0);
+      const inspectReqSeqRef = useRef(0);
+      const mountedRef = useRef(true);
+      const modalBusy = restoring || restoringPersonal || auditingPersonal;
+
+      useEffect(() => {
+        mountedRef.current = true;
+        return () => {
+          mountedRef.current = false;
+        };
+      }, []);
+
+      const handleSafeClose = useCallback(() => {
+        if (modalBusy) return;
+        onClose();
+      }, [modalBusy, onClose]);
 
       const loadFilesFromFolder = useCallback(async (folderInputVal) => {
         const clean = String(folderInputVal || '').trim();
         if (!clean) return;
+        const reqId = ++filesReqSeqRef.current;
         rDispatch({ type: 'SET_FILES_LOADING' });
 
         try {
           const res = await callOwnerRelay('BACKUP_LIST_FILES', { sesi, folderInput: clean });
-          const d = (res && res.data) || {};
+          if (!mountedRef.current || reqId !== filesReqSeqRef.current) return;
+          const d = res?.data || {};
           rDispatch({ type: 'SET_FILES_RESULT', files: d.files || [] });
         } catch (err) {
+          if (!mountedRef.current || reqId !== filesReqSeqRef.current) return;
           rDispatch({ type: 'SET_FILES_ERROR', error: err.message || 'Gagal menyenaraikan fail sandaran.' });
         }
       }, [sesi, callOwnerRelay]);
 
       useEffect(() => {
         if (!open) return;
-        rDispatch({ type: 'RESET_FOR_OPEN', folders, sessionExists: sessionHealth && sessionHealth.exists });
-        if (folders && folders[0] && folders[0].id) {
+        filesReqSeqRef.current += 1;
+        inspectReqSeqRef.current += 1;
+        rDispatch({ type: 'RESET_FOR_OPEN', folders, sessionExists: sessionHealth?.exists });
+        if (folders?.[0]?.id) {
           loadFilesFromFolder(folders[0].id);
         }
       }, [open, sesi]);
 
       const handleInspectFile = async () => {
         if (!selectedFileId) return;
+        const reqId = ++inspectReqSeqRef.current;
         rDispatch({ type: 'SET_FIELD', field: 'inspecting', value: true });
         try {
           const res = await callOwnerRelay('BACKUP_INSPECT_FILE', { sesi, fileId: selectedFileId });
-          rDispatch({ type: 'SET_FIELD', field: 'inspectData', value: (res && res.data) || null });
+          if (!mountedRef.current || reqId !== inspectReqSeqRef.current) return;
+          rDispatch({ type: 'SET_FIELD', field: 'inspectData', value: res?.data || null });
         } catch (err) {
+          if (!mountedRef.current || reqId !== inspectReqSeqRef.current) return;
           showErrorAlert('Gagal Memeriksa Fail Sandaran', err.message || 'Tidak dapat membaca struktur fail sandaran.');
         } finally {
-          rDispatch({ type: 'SET_FIELD', field: 'inspecting', value: false });
+          if (mountedRef.current && reqId === inspectReqSeqRef.current) {
+            rDispatch({ type: 'SET_FIELD', field: 'inspecting', value: false });
+          }
         }
       };
 
@@ -547,12 +605,14 @@
           return;
         }
 
+        const safeSesi = escapeHtml(sesi);
+        const safeBackupName = escapeHtml(selectedFileObj?.name || selectedFileId);
         confirmAndExecute({
           title: `Pulih Penuh Sheet Sesi RPH-${sesi}?`,
           html: `<div style="text-align:left;font-size:13px;line-height:1.55;">
-            <p>Sistem akan melaksanakan <strong>makeCopy()</strong> daripada fail sandaran <strong>${(selectedFileObj && selectedFileObj.name) || selectedFileId}</strong> untuk menjadi fail rasmi baharu <strong>RPH-${sesi}</strong>.</p>
-            ${sessionHealth && sessionHealth.exists
-              ? `<p style="margin-top:8px;color:#b45309;">Fail <strong>RPH-${sesi}</strong> sedia ada akan dinamakan semula sebagai <em>_PRA-PULIH_</em> di folder induk sebagai sandaran keselamatan (tidak dipadam).</p>`
+            <p>Sistem akan melaksanakan <strong>makeCopy()</strong> daripada fail sandaran <strong>${safeBackupName}</strong> untuk menjadi fail rasmi baharu <strong>RPH-${safeSesi}</strong>.</p>
+            ${sessionHealth?.exists
+              ? `<p style="margin-top:8px;color:#b45309;">Fail <strong>RPH-${safeSesi}</strong> sedia ada akan dinamakan semula sebagai <em>_PRA-PULIH_</em> di folder induk sebagai sandaran keselamatan (tidak dipadam).</p>`
               : ''}
             <p style="margin-top:8px;color:#475569;">Peta sesi (<code>peta_sesi</code>), cache sistem, dan kebenaran capaian akan diselaraskan secara automatik.</p>
           </div>`,
@@ -569,16 +629,18 @@
               });
               return res;
             } finally {
-              rDispatch({ type: 'SET_FIELD', field: 'restoring', value: false });
+              if (mountedRef.current) rDispatch({ type: 'SET_FIELD', field: 'restoring', value: false });
             }
           },
           successTitle: `RPH-${sesi} Berjaya Dipulihkan`,
           successHtml: (res) => {
-            const d = (res && res.data) || {};
+            const d = res?.data || {};
+            const oldFileName = d.renamedOldFile?.name ? escapeHtml(d.renamedOldFile.name) : '';
+            const safeNewUrl = escapeHtml(safeHrefUrl(d.newSheetUrl));
             return `<div style="text-align:left;font-size:13px;line-height:1.5;">
-              <p>${d.message || 'Pulih penuh berjaya.'}</p>
-              ${d.renamedOldFile ? `<p style="margin-top:6px;font-size:12px;">Fail lama disimpan sebagai: <strong>${d.renamedOldFile.name}</strong></p>` : ''}
-              ${d.newSheetUrl ? `<p style="margin-top:8px;"><a href="${d.newSheetUrl}" target="_blank" rel="noopener noreferrer" style="color:#0891b2;font-weight:bold;text-decoration:underline;">Buka Fail Baharu RPH-${sesi}</a></p>` : ''}
+              <p>${escapeHtml(d.message || 'Pulih penuh berjaya.')}</p>
+              ${oldFileName ? `<p style="margin-top:6px;font-size:12px;">Fail lama disimpan sebagai: <strong>${oldFileName}</strong></p>` : ''}
+              ${d.newSheetUrl && safeNewUrl !== '#' ? `<p style="margin-top:8px;"><a href="${safeNewUrl}" target="_blank" rel="noopener noreferrer" style="color:#0891b2;font-weight:bold;text-decoration:underline;">Buka Fail Baharu RPH-${safeSesi}</a></p>` : ''}
             </div>`;
           },
           onSuccess: () => {
@@ -608,20 +670,22 @@
           return;
         }
 
-        const listHtml = selectedTabPlans.map(tp => {
+        const listHtml = selectedTabPlans.map((tp) => {
           const modeTxt = tp.mode === 'replace_all'
             ? '<span style="color:#be123c;font-weight:bold;">Ganti Penuh Tab</span>'
             : '<span style="color:#047857;font-weight:bold;">Gabung Rekod Hilang Sahaja</span>';
-          return `<li><strong>${tp.tabName}</strong> → ${modeTxt}</li>`;
+          return `<li><strong>${escapeHtml(tp.tabName)}</strong> → ${modeTxt}</li>`;
         }).join('');
+        const safeSesi = escapeHtml(sesi);
+        const safeSrcName = escapeHtml(selectedFileObj?.name || selectedFileId);
 
         confirmAndExecute({
           title: `Pulih ${selectedTabPlans.length} Tabsheet Terpilih (${sesi})?`,
           html: `<div style="text-align:left;font-size:13px;line-height:1.55;">
-            <p>Sumber: <strong>${(selectedFileObj && selectedFileObj.name) || selectedFileId}</strong></p>
+            <p>Sumber: <strong>${safeSrcName}</strong></p>
             <ul style="margin:8px 0;padding-left:18px;">${listHtml}</ul>
             <div style="margin-top:8px;padding:8px 10px;background:#ecfeff;border:1px solid #a5f3fc;border-radius:8px;color:#155e75;font-size:12px;">
-              <strong>Jaminan Keselamatan:</strong> Sistem akan mencipta fail <em>Pra-Sandaran Keselamatan</em> secara automatik terlebih dahulu sebelum menulis sebarang perubahan pada <code>RPH-${sesi}</code>.
+              <strong>Jaminan Keselamatan:</strong> Sistem akan mencipta fail <em>Pra-Sandaran Keselamatan</em> secara automatik terlebih dahulu sebelum menulis sebarang perubahan pada <code>RPH-${safeSesi}</code>.
             </div>
           </div>`,
           icon: 'question',
@@ -636,19 +700,21 @@
                 tabPlans: selectedTabPlans,
               });
             } finally {
-              rDispatch({ type: 'SET_FIELD', field: 'restoring', value: false });
+              if (mountedRef.current) rDispatch({ type: 'SET_FIELD', field: 'restoring', value: false });
             }
           },
           successTitle: 'Pemulihan Tabsheet Selesai',
           successHtml: (res) => {
-            const d = (res && res.data) || {};
-            const rowsHtml = (d.results || []).map(r => {
-              if (!r.success) return `<li style="color:#be123c;"><strong>${r.tabName}:</strong> ${r.error}</li>`;
+            const d = res?.data || {};
+            const rowsHtml = (d.results || []).map((r) => {
+              if (!r.success) return `<li style="color:#be123c;"><strong>${escapeHtml(r.tabName)}:</strong> ${escapeHtml(r.error)}</li>`;
               const modeLbl = r.mode === 'replace_all' ? 'Ganti Penuh' : 'Gabung Hilang';
-              return `<li><strong>${r.tabName}</strong> (${modeLbl}): <strong>${r.addedRows != null ? r.addedRows : 0}</strong> rekod diproses (Jumlah terkini: ${r.totalRows != null ? r.totalRows : 0})</li>`;
+              return `<li><strong>${escapeHtml(r.tabName)}</strong> (${modeLbl}): <strong>${r.addedRows ?? 0}</strong> rekod diproses (Jumlah terkini: ${r.totalRows ?? 0})</li>`;
             }).join('');
+            const preUrl = d.preRestoreCopy?.fileUrl ? escapeHtml(safeHrefUrl(d.preRestoreCopy.fileUrl)) : '';
+            const preName = d.preRestoreCopy?.fileName ? escapeHtml(d.preRestoreCopy.fileName) : '';
             return `<div style="text-align:left;font-size:13px;line-height:1.55;">
-              ${d.preRestoreCopy ? `<p style="margin-bottom:8px;font-size:12px;">Pra-sandaran keselamatan disimpan: <a href="${d.preRestoreCopy.fileUrl}" target="_blank" rel="noopener noreferrer" style="color:#0891b2;font-weight:bold;text-decoration:underline;">${d.preRestoreCopy.fileName}</a></p>` : ''}
+              ${preName && preUrl !== '#' ? `<p style="margin-bottom:8px;font-size:12px;">Pra-sandaran keselamatan disimpan: <a href="${preUrl}" target="_blank" rel="noopener noreferrer" style="color:#0891b2;font-weight:bold;text-decoration:underline;">${preName}</a></p>` : ''}
               <ul style="padding-left:18px;">${rowsHtml}</ul>
             </div>`;
           },
@@ -695,21 +761,26 @@
             startIndex = nextIdx;
           }
 
+          if (!mountedRef.current) return;
           rDispatch({ type: 'SET_FIELD', field: 'auditItems', value: collected });
           rDispatch({ type: 'SET_FIELD', field: 'auditDone', value: true });
 
           // Auto-pilih guru yang bermasalah
           const problemMap = {};
-          collected.forEach(item => {
+          collected.forEach((item) => {
             if (item.status !== 'SIHAT') problemMap[item.email] = true;
           });
           rDispatch({ type: 'SET_SELECTED_TEACHER_EMAILS', map: problemMap });
           Toast.fire({ icon: 'success', title: `Audit selesai: ${collected.length} guru disemak.` });
         } catch (err) {
-          showErrorAlert('Gagal Mengaudit Sheet Peribadi', err.message || 'Ralat semasa menyemak fail Sheet Peribadi guru.');
+          if (mountedRef.current) {
+            showErrorAlert('Gagal Mengaudit Sheet Peribadi', err.message || 'Ralat semasa menyemak fail Sheet Peribadi guru.');
+          }
         } finally {
-          rDispatch({ type: 'SET_FIELD', field: 'auditingPersonal', value: false });
-          rDispatch({ type: 'SET_FIELD', field: 'auditProgressText', value: '' });
+          if (mountedRef.current) {
+            rDispatch({ type: 'SET_FIELD', field: 'auditingPersonal', value: false });
+            rDispatch({ type: 'SET_FIELD', field: 'auditProgressText', value: '' });
+          }
         }
       };
 
@@ -728,15 +799,16 @@
               startIndex,
               emails: list,
             });
-            const chunk = (res && res.data) || {};
+            const chunk = res?.data || {};
             if (Array.isArray(chunk.items)) collected = collected.concat(chunk.items);
             const nextIdx = Number(chunk.nextIndex || 0);
             const total = Number(chunk.totalTeachers || 0);
             if (!chunk.partial || !(nextIdx > startIndex) || (total > 0 && nextIdx >= total)) break;
             startIndex = nextIdx;
           }
+          if (!mountedRef.current) return;
           rDispatch({ type: 'MERGE_AUDIT_ITEMS', items: collected });
-          const stillIssue = collected.filter(it => it.status !== 'SIHAT').length;
+          const stillIssue = collected.filter((it) => it.status !== 'SIHAT').length;
           Toast.fire({
             icon: stillIssue > 0 ? 'warning' : 'success',
             title: stillIssue > 0
@@ -744,9 +816,13 @@
               : `Status ${collected.length} guru dikemaskini: Sihat.`,
           });
         } catch (err) {
-          Toast.fire({ icon: 'error', title: err.message || 'Gagal menyegar status guru.' });
+          if (mountedRef.current) {
+            Toast.fire({ icon: 'error', title: err.message || 'Gagal menyegar status guru.' });
+          }
         } finally {
-          rDispatch({ type: 'SET_REFRESHING_EMAILS', emails: list, value: false });
+          if (mountedRef.current) {
+            rDispatch({ type: 'SET_REFRESHING_EMAILS', emails: list, value: false });
+          }
         }
       };
 
@@ -789,9 +865,13 @@
           Toast.fire({ icon: 'warning', title: 'Sila pilih Fail Sandaran di bahagian atas modal atau tukar sumber kepada Sheet Sesi Semasa.' });
           return;
         }
+        if (personalSourceType === 'live_session' && !sessionHealth?.exists) {
+          Toast.fire({ icon: 'warning', title: `Fail Sheet Sesi RPH-${sesi} tidak ditemui. Sila pilih sumber Fail Sandaran.` });
+          return;
+        }
 
         const sourceLabel = personalSourceType === 'backup_file'
-          ? `Fail Sandaran (${(selectedFileObj && selectedFileObj.name) || selectedFileId})`
+          ? `Fail Sandaran (${selectedFileObj?.name || selectedFileId})`
           : `Sheet Sesi Semasa (RPH-${sesi})`;
         const modeLabel = personalRestoreMode === 'recreate_or_replace'
           ? 'Wujudkan Semula jika Hilang / Ganti Penuh Data Guru'
@@ -800,9 +880,9 @@
         confirmAndExecute({
           title: `Pulih Sheet Peribadi (${list.length} Guru)?`,
           html: `<div style="text-align:left;font-size:13px;line-height:1.55;">
-            <p><strong>Sumber Data:</strong> ${sourceLabel}</p>
-            <p><strong>Kaedah:</strong> ${modeLabel}</p>
-            <p style="margin-top:6px;color:#475569;">Jika fail Sheet Peribadi guru hilang atau di Trash, sistem akan membina fail baharu dalam folder guru, menyalin data <strong>JadualGuru</strong>, <strong>RPH</strong>, dan <strong>PBD</strong>, memberi akses Editor (jika aktif), serta mengemaskini <code>SenaraiGSGuru</code>.</p>
+            <p><strong>Sumber Data:</strong> ${escapeHtml(sourceLabel)}</p>
+            <p><strong>Kaedah:</strong> ${escapeHtml(modeLabel)}</p>
+            <p style="margin-top:6px;color:#475569;">Jika fail Sheet Peribadi guru hilang atau di Trash, sistem akan membina fail baharu dalam folder guru, menyalin data <strong>JadualGuru</strong>, <strong>RPH</strong>, <strong>PBD</strong>, serta <strong>KehadiranMurid</strong> / <strong>GoogleClassroom</strong> jika berkaitan, memberi akses Editor (jika aktif), dan mengemaskini <code>SenaraiGSGuru</code>.</p>
           </div>`,
           icon: 'question',
           confirmButtonText: `Ya, Pulihkan (${list.length} Guru)`,
@@ -817,15 +897,17 @@
                 jadual: 0,
                 rph: 0,
                 pbd: 0,
+                kehadiran: 0,
+                classroom: 0,
                 errors: [],
               };
               let startIndex = 0;
 
               for (let iter = 0; iter < 60; iter++) {
-                if (SWAL_READY && Swal.isVisible()) {
+                if (SWAL_READY && typeof Swal !== 'undefined' && Swal.isVisible()) {
                   const hc = Swal.getHtmlContainer();
                   if (hc) {
-                    hc.innerHTML = `<div style="font-size:13px;color:#475569;">Memulihkan Sheet Peribadi (${agg.processed}/${list.length} guru)... Pusingan ${iter + 1}</div>`;
+                    hc.textContent = `Memulihkan Sheet Peribadi (${agg.processed}/${list.length} guru)... Pusingan ${iter + 1}`;
                   }
                 }
                 const res = await callOwnerRelay('BACKUP_RESTORE_PERSONAL_SHEETS', {
@@ -836,13 +918,15 @@
                   restoreMode: personalRestoreMode,
                   startIndex,
                 });
-                const chunk = (res && res.data) || {};
+                const chunk = res?.data || {};
                 agg.processed += Number(chunk.processedCount || 0);
                 agg.recreatedCount += Number(chunk.recreatedCount || 0);
                 if (chunk.restoredRows) {
                   agg.jadual += Number(chunk.restoredRows.jadual || 0);
                   agg.rph += Number(chunk.restoredRows.rph || 0);
                   agg.pbd += Number(chunk.restoredRows.pbd || 0);
+                  agg.kehadiran += Number(chunk.restoredRows.kehadiran || 0);
+                  agg.classroom += Number(chunk.restoredRows.classroom || 0);
                 }
                 if (Array.isArray(chunk.errors) && chunk.errors.length > 0) {
                   agg.errors = agg.errors.concat(chunk.errors);
@@ -856,18 +940,18 @@
 
               return { data: agg };
             } finally {
-              rDispatch({ type: 'SET_FIELD', field: 'restoringPersonal', value: false });
+              if (mountedRef.current) rDispatch({ type: 'SET_FIELD', field: 'restoringPersonal', value: false });
             }
           },
           successTitle: 'Pemulihan Sheet Peribadi Selesai',
           successHtml: (res) => {
-            const a = (res && res.data) || {};
-            const errHtml = a.errors && a.errors.length > 0
-              ? `<ul style="margin-top:8px;color:#be123c;font-size:12px;padding-left:18px;">${a.errors.map(e => `<li>${e.email}: ${e.error}</li>`).join('')}</ul>`
+            const a = res?.data || {};
+            const errHtml = a.errors?.length > 0
+              ? `<ul style="margin-top:8px;color:#be123c;font-size:12px;padding-left:18px;">${a.errors.map((e) => `<li>${escapeHtml(e.email)}: ${escapeHtml(e.error)}</li>`).join('')}</ul>`
               : '';
             return `<div style="text-align:left;font-size:13px;line-height:1.55;">
               <p><strong>Guru Diproses:</strong> ${a.processed || 0} orang (<strong>${a.recreatedCount || 0}</strong> fail baharu diwujudkan semula)</p>
-              <p style="margin-top:4px;"><strong>Rekod Dipulihkan:</strong> JadualGuru (${a.jadual || 0}), RPH (${a.rph || 0}), PBD (${a.pbd || 0})</p>
+              <p style="margin-top:4px;"><strong>Rekod Dipulihkan:</strong> JadualGuru (${a.jadual || 0}), RPH (${a.rph || 0}), PBD (${a.pbd || 0}), KehadiranMurid (${a.kehadiran || 0}), GoogleClassroom (${a.classroom || 0})</p>
               ${errHtml}
             </div>`;
           },
@@ -881,8 +965,8 @@
       if (!open) return null;
 
       const modalTree = html`
-        <div className="urusnizom-sandaran-overlay fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-3 sm:p-4" style=${{ position: 'fixed', inset: 0 }} onClick=${onClose}>
-          <div className="urusnizom-sandaran-modal animate-fade-in rounded-2xl shadow-2xl w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden" onClick=${e => e.stopPropagation()}>
+        <div className="urusnizom-sandaran-overlay fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-3 sm:p-4" style=${{ position: 'fixed', inset: 0 }} onClick=${handleSafeClose}>
+          <div className="urusnizom-sandaran-modal animate-fade-in rounded-2xl shadow-2xl w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden" onClick=${(e) => e.stopPropagation()}>
             <div className="urusnizom-sandaran-modal-header px-5 py-4 flex items-center justify-between gap-3 shrink-0">
               <div className="min-w-0">
                 <h3 className="text-base sm:text-lg font-extrabold flex items-center gap-2">
@@ -891,7 +975,7 @@
                 </h3>
                 <p className="text-xs text-slate-500 mt-0.5">Pilih fail sandaran dan kaedah pemulihan yang bersesuaian mengikut tahap kerosakan atau kehilangan data.</p>
               </div>
-              <button type="button" onClick=${onClose} className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700">${SandaranIcons.X(html)}</button>
+              <button type="button" disabled=${modalBusy} onClick=${handleSafeClose} className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 disabled:opacity-40">${SandaranIcons.X(html)}</button>
             </div>
 
             <div className="p-5 overflow-y-auto space-y-5 flex-1 text-sm">
@@ -965,7 +1049,7 @@
                     <input
                       type="text"
                       value=${emergencyFolderInput}
-                      onInput=${e => rDispatch({ type: 'SET_FIELD', field: 'emergencyFolderInput', value: e.target.value })}
+                      onChange=${(e) => rDispatch({ type: 'SET_FIELD', field: 'emergencyFolderInput', value: e.target.value })}
                       placeholder="Tampal URL atau ID Folder Google Drive sandaran..."
                       className="urusnizom-sandaran-input flex-1 rounded-xl px-3 py-2 text-xs font-mono"
                     />
@@ -993,7 +1077,7 @@
                         ${inspectData.isValidSessionBackup ? 'Struktur Sheet Sesi Sah' : 'Struktur Tidak Lengkap'}
                       </span>
                     </div>
-                    <div className="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-9 gap-1.5 text-[11px]">
+                    <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-1.5 text-[11px]">
                       ${(inspectData.tabs || []).map(t => html`
                         <div key=${t.tabName} className="urusnizom-sandaran-card rounded-lg p-2 text-center">
                           <div className="font-bold truncate" title=${t.tabName}>${t.tabName}</div>
@@ -1056,7 +1140,7 @@
                     <input
                       type="text"
                       value=${confirmFullSesiText}
-                      onInput=${e => rDispatch({ type: 'SET_FIELD', field: 'confirmFullSesiText', value: e.target.value })}
+                      onChange=${(e) => rDispatch({ type: 'SET_FIELD', field: 'confirmFullSesiText', value: e.target.value })}
                       placeholder=${`Taip ${sesi}`}
                       className="urusnizom-sandaran-input w-full rounded-xl px-3 py-2 text-sm font-bold"
                     />
@@ -1155,7 +1239,7 @@
                   <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                     <div>
                       <h4 className="text-sm font-extrabold">Semakan Kewujudan & Pemulihan Sheet Peribadi Guru</h4>
-                      <p className="text-xs text-slate-500 mt-0.5">Mengesan folder guru, fail Sheet Peribadi, kelengkapan tab (JadualGuru, RPH, PBD) dan status akses Editor guru.</p>
+                      <p className="text-xs text-slate-500 mt-0.5">Mengesan folder guru, fail Sheet Peribadi, kelengkapan tab (JadualGuru, RPH, PBD, KehadiranMurid) dan status akses Editor guru.</p>
                     </div>
                     <button
                       type="button"
@@ -1218,7 +1302,7 @@
                         <input
                           type="text"
                           value=${personalSearch}
-                          onInput=${e => rDispatch({ type: 'SET_FIELD', field: 'personalSearch', value: e.target.value })}
+                          onChange=${(e) => rDispatch({ type: 'SET_FIELD', field: 'personalSearch', value: e.target.value })}
                           placeholder="Nama atau emel..."
                           className="urusnizom-sandaran-input w-full rounded-lg px-2.5 py-1.5"
                         />
@@ -1227,11 +1311,11 @@
                         <label className="block font-bold text-slate-600 mb-1">Sumber Data Pemulihan</label>
                         <select
                           value=${personalSourceType}
-                          onChange=${e => rDispatch({ type: 'SET_FIELD', field: 'personalSourceType', value: e.target.value })}
+                          onChange=${(e) => rDispatch({ type: 'SET_FIELD', field: 'personalSourceType', value: e.target.value })}
                           className="urusnizom-sandaran-input w-full rounded-lg px-2.5 py-1.5 font-semibold"
                         >
                           <option value="backup_file">Fail Sandaran Terpilih</option>
-                          <option value="live_session">Sheet Sesi Semasa (Data Terkini)</option>
+                          <option value="live_session" disabled=${sessionHealth && !sessionHealth.exists}>Sheet Sesi Semasa (Data Terkini)${sessionHealth && !sessionHealth.exists ? ' — Tiada' : ''}</option>
                         </select>
                       </div>
                       <div className="md:col-span-3">
@@ -1269,7 +1353,7 @@
                             <th className="p-2.5">Guru</th>
                             <th className="p-2.5">Status</th>
                             <th className="p-2.5 text-center">Folder / Fail</th>
-                            <th className="p-2.5 text-center">Tab (J / R / P)</th>
+                            <th className="p-2.5 text-center">Tab (J / R / P / K)</th>
                             <th className="p-2.5 text-center">Editor</th>
                             <th className="p-2.5 text-right">Tindakan</th>
                           </tr>
@@ -1310,11 +1394,13 @@
                                         : html`<span className="text-rose-600 font-bold">S✗</span>`}
                                     </td>
                                     <td className="p-2.5 text-center font-mono whitespace-nowrap">
-                                      <span className=${it.hasJadualTab ? '' : 'text-rose-600 font-bold'}>${it.tabCounts ? it.tabCounts.JadualGuru : 0}</span>
+                                      <span className=${it.hasJadualTab ? '' : 'text-rose-600 font-bold'}>${it.tabCounts?.JadualGuru ?? 0}</span>
                                       ${' / '}
-                                      <span className=${it.hasRphTab ? '' : 'text-rose-600 font-bold'}>${it.tabCounts ? it.tabCounts.RPH : 0}</span>
+                                      <span className=${it.hasRphTab ? '' : 'text-rose-600 font-bold'}>${it.tabCounts?.RPH ?? 0}</span>
                                       ${' / '}
-                                      <span className=${it.hasPbdTab ? '' : 'text-rose-600 font-bold'}>${it.tabCounts ? it.tabCounts.PBD : 0}</span>
+                                      <span className=${it.hasPbdTab ? '' : 'text-rose-600 font-bold'}>${it.tabCounts?.PBD ?? 0}</span>
+                                      ${' / '}
+                                      <span className=${it.hasKehadiranTab ? '' : 'text-rose-600 font-bold'}>${it.tabCounts?.KehadiranMurid ?? 0}</span>
                                     </td>
                                     <td className="p-2.5 text-center font-bold">
                                       ${it.isSheetOwner
@@ -1373,7 +1459,7 @@
     // PANEL UTAMA: SANDARAN & PEMULIHAN SESI
     // ==========================================
 
-    function SessionBackupPanel({
+    const SessionBackupPanel = ({
       selectedAdminSesi,
       isArchived,
       currentSessionObj,
@@ -1385,7 +1471,7 @@
       confirmAndExecute,
       Toast,
       SWAL_READY,
-    }) {
+    }) => {
 
       const [state, dispatch] = useReducer(backupReducer, initialBackupState);
       const {
@@ -1400,10 +1486,22 @@
       const [showGuide, setShowGuide] = useState(false);
       const [copiedOwnerEmail, setCopiedOwnerEmail] = useState(false);
       const [showRestoreModal, setShowRestoreModal] = useState(false);
+      const configReqSeqRef = useRef(0);
+      const mountedRef = useRef(true);
+      const copyTimerRef = useRef(null);
+
+      useEffect(() => {
+        mountedRef.current = true;
+        return () => {
+          mountedRef.current = false;
+          if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+        };
+      }, []);
 
       const loadBackupConfig = useCallback(async (isRefresh = false, targetSesi = selectedAdminSesi) => {
         const cleanSesi = String(targetSesi || '').trim();
         if (!cleanSesi) return;
+        const reqId = ++configReqSeqRef.current;
         dispatch({ type: 'SET_LOADING', payload: true });
         if (isRefresh) {
           showBusyLoading('Menyegar Tetapan Sandaran', `Membaca konfigurasi sandaran sesi ${cleanSesi}...`);
@@ -1411,8 +1509,9 @@
 
         try {
           const res = await callOwnerRelay('BACKUP_GET_CONFIG', { sesi: cleanSesi });
+          if (!mountedRef.current || reqId !== configReqSeqRef.current) return;
           closeLoadingDialog();
-          const d = (res && res.data) || {};
+          const d = res?.data || {};
           dispatch({ type: 'SET_SERVER_DATA', payload: d });
           if (!Array.isArray(d.folders) || d.folders.length === 0) {
             setShowGuide(true);
@@ -1421,11 +1520,12 @@
             Toast.fire({ icon: 'success', title: `Tetapan sandaran sesi ${cleanSesi} dikemaskini.` });
           }
         } catch (err) {
+          if (!mountedRef.current || reqId !== configReqSeqRef.current) return;
           closeLoadingDialog();
           dispatch({ type: 'SET_LOADING', payload: false });
           showErrorAlert('Gagal Memuatkan Tetapan Sandaran', err.message || 'Ralat memuatkan konfigurasi sandaran.');
         }
-      }, [selectedAdminSesi, isArchived, callOwnerRelay, showBusyLoading, closeLoadingDialog, showErrorAlert, Toast]);
+      }, [selectedAdminSesi, callOwnerRelay, showBusyLoading, closeLoadingDialog, showErrorAlert, Toast]);
 
       useEffect(() => {
         setFolderValidationMsg(null);
@@ -1433,7 +1533,7 @@
         loadBackupConfig(false, selectedAdminSesi);
       }, [selectedAdminSesi, loadBackupConfig]);
 
-      const persistConfigToServer = async (nextFolderIds, nextConfig, successToastMsg) => {
+      const persistConfigToServer = async (nextFolderIds, nextConfig, successToastMsg, opts = {}) => {
         dispatch({ type: 'SET_SAVING', payload: true });
         try {
           const res = await callOwnerRelay('BACKUP_SAVE_CONFIG', {
@@ -1441,15 +1541,18 @@
             folderIds: nextFolderIds,
             config: nextConfig,
           });
-          const d = (res && res.data) || {};
+          if (!mountedRef.current) return;
+          const d = res?.data || {};
           dispatch({ type: 'SET_SERVER_DATA', payload: d });
           Toast.fire({ icon: 'success', title: successToastMsg || d.message || 'Tetapan sandaran disimpan.' });
           if (onSessionsChanged) onSessionsChanged();
         } catch (err) {
-          showErrorAlert('Gagal Menyimpan Tetapan Sandaran', err.message || 'Ralat menyimpan tetapan sandaran.');
+          if (mountedRef.current && !opts.suppressErrorAlert) {
+            showErrorAlert('Gagal Menyimpan Tetapan Sandaran', err.message || 'Ralat menyimpan tetapan sandaran.');
+          }
           throw err;
         } finally {
-          dispatch({ type: 'SET_SAVING', payload: false });
+          if (mountedRef.current) dispatch({ type: 'SET_SAVING', payload: false });
         }
       };
 
@@ -1462,11 +1565,12 @@
           ta.style.opacity = '0';
           document.body.appendChild(ta);
           ta.select();
-          document.execCommand('copy');
+          const ok = document.execCommand('copy');
           document.body.removeChild(ta);
+          if (!ok) throw new Error('execCommand copy gagal');
         };
         try {
-          if (navigator.clipboard && navigator.clipboard.writeText) {
+          if (navigator.clipboard?.writeText) {
             try {
               await navigator.clipboard.writeText(ownerEmail);
             } catch (clipErr) {
@@ -1475,10 +1579,16 @@
           } else {
             fallbackCopy();
           }
+          if (!mountedRef.current) return;
           setCopiedOwnerEmail(true);
           Toast.fire({ icon: 'success', title: `Emel Pemilik (${ownerEmail}) disalin.` });
-          setTimeout(() => setCopiedOwnerEmail(false), 2200);
-        } catch (e) {}
+          if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+          copyTimerRef.current = setTimeout(() => {
+            if (mountedRef.current) setCopiedOwnerEmail(false);
+          }, 2200);
+        } catch (e) {
+          Toast.fire({ icon: 'warning', title: 'Gagal menyalin automatik. Sila salin emel secara manual.' });
+        }
       };
 
       const handleValidateAndAddFolder = async (e) => {
@@ -1556,7 +1666,12 @@
           confirmButtonColor: '#e11d48',
           confirmButtonText: 'Ya, Buang Folder',
           actionFn: async () => {
-            await persistConfigToServer(remainingIds, nextCfg, `Folder "${folderObj.name || folderObj.id}" dibuang daripada senarai.`);
+            await persistConfigToServer(
+              remainingIds,
+              nextCfg,
+              `Folder "${folderObj.name || folderObj.id}" dibuang daripada senarai.`,
+              { suppressErrorAlert: true },
+            );
             return { success: true };
           },
           successTitle: '',
@@ -1584,8 +1699,8 @@
         confirmAndExecute({
           title: `Laksanakan Sandaran Sekarang (RPH-${selectedAdminSesi})?`,
           html: `<div style="text-align:left;font-size:13px;line-height:1.5;">
-            <p>Sistem akan menyalin fail <strong>RPH-${selectedAdminSesi}</strong> ke <strong>${writableFolders.length}</strong> folder sasaran yang sah menggunakan <code>makeCopy()</code>.</p>
-            <p style="margin-top:6px;color:#475569;">Sebarang lebihan melebihi <strong>${draftConfig.maks_salinan}</strong> salinan lama di setiap folder akan dipindahkan ke Trash selepas salinan baharu berjaya.</p>
+            <p>Sistem akan menyalin fail <strong>RPH-${escapeHtml(selectedAdminSesi)}</strong> ke <strong>${writableFolders.length}</strong> folder sasaran yang sah menggunakan <code>makeCopy()</code>.</p>
+            <p style="margin-top:6px;color:#475569;">Sebarang lebihan melebihi <strong>${Number(draftConfig.maks_salinan) || 14}</strong> salinan lama di setiap folder akan dipindahkan ke Trash selepas salinan baharu berjaya.</p>
           </div>`,
           icon: 'question',
           confirmButtonText: 'Ya, Sandar Sekarang',
@@ -1595,20 +1710,24 @@
             try {
               return await callOwnerRelay('BACKUP_RUN_NOW', { sesi: selectedAdminSesi });
             } finally {
-              dispatch({ type: 'SET_RUNNING_BACKUP', payload: false });
+              if (mountedRef.current) dispatch({ type: 'SET_RUNNING_BACKUP', payload: false });
             }
           },
           successTitle: 'Sandaran Selesai',
           successHtml: (res) => {
-            const d = (res && res.data) || {};
-            const listHtml = (d.folderResults || []).map(fr => {
+            const d = res?.data || {};
+            const listHtml = (d.folderResults || []).map((fr) => {
+              const safeFolder = escapeHtml(fr.folderName || fr.folderId || '-');
               if (fr.success) {
-                return `<li><strong style="color:#047857;">✓ ${fr.folderName}:</strong> <a href="${fr.fileUrl}" target="_blank" rel="noopener noreferrer" style="color:#0891b2;text-decoration:underline;">${fr.fileName}</a>${fr.trashedCount > 0 ? ` (${fr.trashedCount} lama → Trash)` : ''}</li>`;
+                const safeFileUrl = escapeHtml(safeHrefUrl(fr.fileUrl));
+                const safeFileName = escapeHtml(fr.fileName || '-');
+                const trashedTxt = fr.trashedCount > 0 ? ` (${Number(fr.trashedCount) || 0} lama → Trash)` : '';
+                return `<li><strong style="color:#047857;">✓ ${safeFolder}:</strong> ${safeFileUrl !== '#' ? `<a href="${safeFileUrl}" target="_blank" rel="noopener noreferrer" style="color:#0891b2;text-decoration:underline;">${safeFileName}</a>` : safeFileName}${trashedTxt}</li>`;
               }
-              return `<li><strong style="color:#be123c;">✗ ${fr.folderName}:</strong> ${fr.error}</li>`;
+              return `<li><strong style="color:#be123c;">✗ ${safeFolder}:</strong> ${escapeHtml(fr.error || 'Ralat tidak diketahui')}</li>`;
             }).join('');
             return `<div style="text-align:left;font-size:13px;line-height:1.55;">
-              <p>${d.message || 'Sandaran berjaya.'}</p>
+              <p>${escapeHtml(d.message || 'Sandaran berjaya.')}</p>
               <ul style="margin-top:8px;padding-left:18px;">${listHtml}</ul>
             </div>`;
           },
@@ -1638,10 +1757,7 @@
         });
       };
 
-      const previewDateStr = useMemo(() => {
-        const d = new Date();
-        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-      }, []);
+      const previewDateStr = useMemo(() => getTodayKuchingYmd(), []);
 
       const writableFoldersCount = folders.filter(f => f.canWrite).length;
       const logs = Array.isArray(savedConfig.log) ? savedConfig.log : [];
@@ -1796,8 +1912,8 @@
               <input
                 type="text"
                 value=${folderInput}
-                onInput=${e => setFolderInput(e.target.value)}
-                placeholder=${'Tampal URL folder Google Drive (cth: ' + DRIVE_FOLDER_URL_PREFIX + '...) atau ID folder'}
+                onChange=${(e) => setFolderInput(e.target.value)}
+                placeholder=${`Tampal URL folder Google Drive (cth: ${DRIVE_FOLDER_URL_PREFIX}...) atau ID folder`}
                 disabled=${validatingFolder || saving || folders.length >= 5}
                 className="urusnizom-sandaran-input flex-1 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-mono disabled:opacity-50"
               />
@@ -2142,5 +2258,5 @@
     } catch (bootErr) {
       global.__nRphSandaranBootError = String(bootErr && bootErr.stack ? bootErr.stack : bootErr);
     }
-  })(typeof window !== 'undefined' ? window : this);
+  })(typeof window !== 'undefined' ? window : globalThis);
 </script>

@@ -3320,6 +3320,42 @@
     include('SharedWaktuPdp'); ?> <?!= include('SharedVoiceLiveModal'); ?>
 
     <script type="module">
+      const renderEntriFatalError = err => {
+        console.error('Fatal error initializing RPH_Entri:', err);
+        const rootEl = document.getElementById('root');
+        if (!rootEl) return;
+        const msg = err && err.message ? String(err.message) : String(err || 'Ralat tidak diketahui');
+        const stack = err && err.stack ? String(err.stack) : '';
+        const esc = v =>
+          String(v || '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+        rootEl.innerHTML = `
+          <div style="min-height: 100vh; background: #f8fafc; display: flex; align-items: center; justify-content: center; padding: 20px; font-family: system-ui, -apple-system, sans-serif;">
+            <div style="width: 100%; max-width: 720px; background: #ffffff; border: 1px solid #fecaca; border-radius: 14px; padding: 24px; box-shadow: 0 12px 32px rgba(15, 23, 42, 0.12); color: #1e293b;">
+              <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 10px;">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#dc2626" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0;">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <line x1="12" y1="8" x2="12" y2="12"></line>
+                  <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                </svg>
+                <h2 style="margin: 0; font-size: 18px; font-weight: 800; color: #991b1b;">Ralat Memulakan Penulisan RPH</h2>
+              </div>
+              <p style="margin: 0 0 12px; font-size: 13px; color: #475569;">Aplikasi gagal dimulakan. Sila muat semula halaman atau rujuk maklumat teknikal berikut.</p>
+              <div style="padding: 10px 12px; background: #fef2f2; border: 1px solid #fecaca; border-radius: 8px; font-size: 13px; font-weight: 600; color: #b91c1c; word-break: break-word;">${esc(msg)}</div>
+              ${stack ? `<details open style="margin-top: 12px;"><summary style="cursor: pointer; font-size: 12px; font-weight: 600; color: #475569;">Maklumat Teknikal</summary><pre style="margin: 8px 0 0; padding: 12px; background: #0f172a; color: #e2e8f0; border-radius: 8px; font-size: 11px; line-height: 1.5; overflow: auto; max-height: 280px; white-space: pre-wrap; word-break: break-word;">${esc(stack)}</pre></details>` : ''}
+              <div style="margin-top: 16px;">
+                <button type="button" onclick="location.reload()" style="background: #0d9488; color: #ffffff; padding: 9px 18px; border: none; border-radius: 8px; font-size: 13px; font-weight: 700; cursor: pointer;">Muat Semula</button>
+              </div>
+            </div>
+          </div>
+        `;
+      };
+
+      try {
       const {
         useState,
         useEffect,
@@ -4762,7 +4798,7 @@
         document.body.appendChild(temp);
         temp.focus();
         temp.select();
-        var ok = false;
+        let ok = false;
         try {
           ok = document.execCommand('copy');
         } finally {
@@ -8170,7 +8206,7 @@
             return todayLocal >= s && todayLocal <= eVal;
           });
           return found ? found.value : '';
-        }, [weeks]);
+        }, [weeks, timingMeta]);
 
         const activeSesiRef = useRef(activeSesi);
         useEffect(() => {
@@ -8193,6 +8229,7 @@
         const sidebarRowsRef = useRef(sidebarRows);
         const deletedEntryIdsRef = useRef(new Set());
         const deletedSlotKeysRef = useRef(new Set());
+        const inFlightImageIdsRef = useRef(new Set());
 
         // State UI Mobile Accordion (Disclosure) — hanya aktif pada viewport < 768px
         const isMobileLayout = useIsMobileViewport();
@@ -8754,7 +8791,7 @@
                     if (window.google && window.google.script && window.google.script.run) {
                       google.script.run
                         .withSuccessHandler(flushRes => {
-                          if (flushRes && flushRes.flushedCount > 0) {
+                          if (flushRes && (flushRes.flushed ?? flushRes.flushedCount) > 0) {
                             console.log('Background startup RPH queue flush complete:', flushRes);
                           }
                         })
@@ -8919,7 +8956,7 @@
               (itemList || []).forEach(item => {
                 if (isImageItem(item)) {
                   const fileId = item.image_file_id || extractImageFileIdFromToken(item.value);
-                  if (fileId && !imageDataUrlMap[fileId]) {
+                  if (fileId && !imageDataUrlMap[fileId] && !inFlightImageIdsRef.current.has(fileId)) {
                     pendingFileIds.add(fileId);
                   }
                 }
@@ -8930,13 +8967,16 @@
           if (pendingFileIds.size === 0) return;
 
           pendingFileIds.forEach(fileId => {
+            inFlightImageIdsRef.current.add(fileId);
             google.script.run
               .withSuccessHandler(res => {
+                inFlightImageIdsRef.current.delete(fileId);
                 if (res && res.success && canDisplayPhoto(res.dataUrl)) {
                   dispatch({ type: 'MERGE_IMAGE_DATA_URL_MAP', payload: { [fileId]: res.dataUrl } });
                 }
               })
               .withFailureHandler(error => {
+                inFlightImageIdsRef.current.delete(fileId);
                 const errMsg = error && error.message ? String(error.message) : String(error);
                 console.warn(`Gagal mendapatkan imej (${fileId}):`, errMsg, error);
                 // Silent fail - don't show alert for background image load failures
@@ -8947,20 +8987,24 @@
 
         const addImageItem = (colIndex, rowId) => {
           if (isArchived) return;
-          const newColumns = [...dayColumns];
-          if (!newColumns[colIndex].items[rowId]) {
-            newColumns[colIndex].items[rowId] = [];
-          }
-
-          const newItem = {
-            id: `img-item-${Date.now()}-${Math.random()}`,
-            type: 'image',
-            value: '',
-            image_file_id: '',
-            checked: false,
-          };
-
-          newColumns[colIndex].items[rowId].push(newItem);
+          const newColumns = dayColumns.map((col, idx) => {
+            if (idx !== colIndex) return col;
+            const prevList = (col.items && col.items[rowId]) || [];
+            const newItem = {
+              id: `img-item-${Date.now()}-${Math.random()}`,
+              type: 'image',
+              value: '',
+              image_file_id: '',
+              checked: false,
+            };
+            return {
+              ...col,
+              items: {
+                ...col.items,
+                [rowId]: [...prevList, newItem],
+              },
+            };
+          });
           dispatch({ type: 'SET_DAY_COLUMNS', payload: newColumns });
           dispatch({ type: 'UPDATE_UNSAVED_CHANGES', payload: { [colIndex]: true } });
         };
@@ -9824,9 +9868,9 @@
             let isReplacementDay = false;
             let replacementOriginalDate = '';
             if (replacementInfo) {
-              const origDateObj = new Date(replacementInfo.originalDate);
-              const origDayIndex = origDateObj.getDay();
-              const mappedDayName = daysDictionary['BM'][origDayIndex];
+              const origDateObj = parseDateLocalNoon(replacementInfo.originalDate);
+              const origDayIndex = origDateObj ? origDateObj.getDay() : -1;
+              const mappedDayName = origDayIndex >= 0 ? daysDictionary['BM'][origDayIndex] : '';
               if (mappedDayName) {
                 scheduleDayName = mappedDayName;
                 isReplacementDay = true;
@@ -9844,9 +9888,11 @@
                 return false;
               if (s.day.toUpperCase() !== scheduleDayName) return false;
 
-              // Range check
-              const sStart = s.startDate ? new Date(s.startDate).getTime() : 0;
-              const sEnd = s.endDate ? new Date(s.endDate + 'T23:59:59').getTime() : Infinity;
+              // Range check (timezone-safe local noon)
+              const sStartParsed = parseDateLocalNoon(s.startDate);
+              const sStart = sStartParsed ? sStartParsed.getTime() : 0;
+              const sEndParsed = parseDateLocalNoon(s.endDate);
+              const sEnd = sEndParsed ? sEndParsed.getTime() + 86399999 : Infinity;
               return dTime >= sStart && dTime <= sEnd;
             });
 
@@ -10145,13 +10191,19 @@
               },
             };
             const result = await callGeminiAPI(promptPayload, 'handleMergeProcess');
-            if (typeof result !== 'object') throw new Error('Invalid JSON from AI');
-            const newColumns = [...dayColumns];
-            const targetCol = { ...newColumns[mergeTargetIndex], items: { ...newColumns[mergeTargetIndex].items } };
+            if (!result || typeof result !== 'object' || Array.isArray(result)) {
+              throw new Error('Invalid JSON from AI');
+            }
+            const baseCols = [...(dayColumnsRef.current || dayColumns)];
+            if (!baseCols[mergeTargetIndex]) return;
+            const targetCol = {
+              ...baseCols[mergeTargetIndex],
+              items: { ...baseCols[mergeTargetIndex].items },
+            };
             sidebarRows.forEach(row => {
               const aiKey = Object.keys(result).find(k => k.trim().toLowerCase() === row.label.trim().toLowerCase());
               if (aiKey && Array.isArray(result[aiKey])) {
-                if (!targetCol.items[row.id]) targetCol.items[row.id] = [];
+                const existingList = targetCol.items[row.id] || [];
                 const newItems = result[aiKey]
                   .map(val =>
                     String(val || '')
@@ -10160,17 +10212,18 @@
                   )
                   .filter(cleanVal => cleanVal.length > 0)
                   .map(cleanVal => ({
-                    id: `item-merged-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+                    id: `item-merged-${Date.now()}-${Math.random().toString(36).slice(2, 11)}`,
                     type: 'text',
                     image_file_id: '',
                     value: cleanVal,
                     checked: false,
                   }));
-                targetCol.items[row.id] = [...targetCol.items[row.id], ...newItems];
+                targetCol.items[row.id] = [...existingList, ...newItems];
               }
             });
-            newColumns[mergeTargetIndex] = targetCol;
-            dispatch({ type: 'SET_DAY_COLUMNS', payload: newColumns });
+            baseCols[mergeTargetIndex] = targetCol;
+            dayColumnsRef.current = baseCols;
+            dispatch({ type: 'SET_DAY_COLUMNS', payload: baseCols });
             dispatch({ type: 'UPDATE_UNSAVED_CHANGES', payload: { [mergeTargetIndex]: true } });
             dispatch({ type: 'SET_SHOW_MERGE_MODAL', payload: false });
             fireOverlaySafeSwal({
@@ -10248,17 +10301,21 @@
           };
 
           const result = await callGeminiAPI(promptPayload, 'handleVoiceGenerateRPH');
-          if (typeof result !== 'object' || !result) {
+          if (!result || typeof result !== 'object' || Array.isArray(result)) {
             throw new Error('Format JSON dari AI tidak sah.');
           }
 
-          const newColumns = [...dayColumns];
-          const targetCol = { ...newColumns[voiceTargetIndex], items: { ...newColumns[voiceTargetIndex].items } };
+          const baseCols = [...(dayColumnsRef.current || dayColumns)];
+          if (!baseCols[voiceTargetIndex]) return;
+          const targetCol = {
+            ...baseCols[voiceTargetIndex],
+            items: { ...baseCols[voiceTargetIndex].items },
+          };
 
           sidebarRows.forEach(row => {
             const aiKey = Object.keys(result).find(k => k.trim().toLowerCase() === row.label.trim().toLowerCase());
             if (aiKey && Array.isArray(result[aiKey])) {
-              if (!targetCol.items[row.id]) targetCol.items[row.id] = [];
+              const existingList = targetCol.items[row.id] || [];
               const newItems = result[aiKey]
                 .map(val =>
                   String(val || '')
@@ -10267,18 +10324,19 @@
                 )
                 .filter(cleanVal => cleanVal.length > 0)
                 .map(cleanVal => ({
-                  id: `item-voice-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+                  id: `item-voice-${Date.now()}-${Math.random().toString(36).slice(2, 11)}`,
                   type: 'text',
                   image_file_id: '',
                   value: cleanVal,
                   checked: false,
                 }));
-              targetCol.items[row.id] = [...targetCol.items[row.id], ...newItems];
+              targetCol.items[row.id] = [...existingList, ...newItems];
             }
           });
 
-          newColumns[voiceTargetIndex] = targetCol;
-          dispatch({ type: 'SET_DAY_COLUMNS', payload: newColumns });
+          baseCols[voiceTargetIndex] = targetCol;
+          dayColumnsRef.current = baseCols;
+          dispatch({ type: 'SET_DAY_COLUMNS', payload: baseCols });
           dispatch({ type: 'UPDATE_UNSAVED_CHANGES', payload: { [voiceTargetIndex]: true } });
           dispatch({ type: 'SET_SHOW_VOICE_MODAL', payload: false });
 
@@ -10486,11 +10544,14 @@
           // 5. Panggil AI
           try {
             const result = await callGeminiAPI(prompt, 'handleGenerateAI');
-            if (typeof result !== 'object') throw new Error('Invalid JSON from AI');
+            if (!result || typeof result !== 'object' || Array.isArray(result)) {
+              throw new Error('Invalid JSON from AI');
+            }
 
             // 6. Update hanya kategori kosong dengan hasil AI
-            const newColumns = [...dayColumns];
-            const targetCol = { ...newColumns[colIndex], items: { ...newColumns[colIndex].items } };
+            const baseCols = [...(dayColumnsRef.current || dayColumns)];
+            if (!baseCols[colIndex]) return;
+            const targetCol = { ...baseCols[colIndex], items: { ...baseCols[colIndex].items } };
             let itemsAdded = 0;
 
             categoriesEmpty.forEach(emptyRow => {
@@ -10498,9 +10559,7 @@
                 k => k.trim().toLowerCase() === emptyRow.label.trim().toLowerCase(),
               );
               if (aiKey && Array.isArray(result[aiKey])) {
-                if (!targetCol.items[emptyRow.id]) {
-                  targetCol.items[emptyRow.id] = [];
-                }
+                const existingList = targetCol.items[emptyRow.id] || [];
                 const newItems = result[aiKey]
                   .map(val =>
                     String(val || '')
@@ -10509,19 +10568,20 @@
                   )
                   .filter(cleanVal => cleanVal.length > 0)
                   .map(cleanVal => ({
-                    id: `item-ai-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+                    id: `item-ai-${Date.now()}-${Math.random().toString(36).slice(2, 11)}`,
                     type: 'text',
                     image_file_id: '',
                     value: cleanVal,
                     checked: false,
                   }));
-                targetCol.items[emptyRow.id] = [...targetCol.items[emptyRow.id], ...newItems];
+                targetCol.items[emptyRow.id] = [...existingList, ...newItems];
                 itemsAdded += newItems.length;
               }
             });
 
-            newColumns[colIndex] = targetCol;
-            dispatch({ type: 'SET_DAY_COLUMNS', payload: newColumns });
+            baseCols[colIndex] = targetCol;
+            dayColumnsRef.current = baseCols;
+            dispatch({ type: 'SET_DAY_COLUMNS', payload: baseCols });
             dispatch({ type: 'UPDATE_UNSAVED_CHANGES', payload: { [colIndex]: true } });
 
             // 7. Toast notification menggunakan SweetAlert
@@ -10645,7 +10705,9 @@
               dispatch({ type: 'SET_GENERATING_INDEX', payload: colIndex });
               try {
                 const result = await callGeminiAPI(prompt, 'handleGenerateAIAll');
-                if (typeof result !== 'object') throw new Error('Invalid JSON from AI');
+                if (!result || typeof result !== 'object' || Array.isArray(result)) {
+                  throw new Error('Invalid JSON from AI');
+                }
 
                 // Update workingColumns secara terkumpul
                 const targetCol = workingColumns[colIndex];
@@ -10667,7 +10729,7 @@
                       )
                       .filter(cleanVal => cleanVal.length > 0)
                       .map(cleanVal => ({
-                        id: `item-ai-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+                        id: `item-ai-${Date.now()}-${Math.random().toString(36).slice(2, 11)}`,
                         type: 'text',
                         image_file_id: '',
                         value: cleanVal,
@@ -10682,7 +10744,9 @@
                   totalItemsAdded += itemsAddedForCol;
                   successCount++;
                   // Dispatch state terkini yang telah mengumpul semua perubahan hari sebelumnya dan hari ini
-                  dispatch({ type: 'SET_DAY_COLUMNS', payload: [...workingColumns] });
+                  const snapshotCols = [...workingColumns];
+                  dayColumnsRef.current = snapshotCols;
+                  dispatch({ type: 'SET_DAY_COLUMNS', payload: snapshotCols });
                   dispatch({ type: 'UPDATE_UNSAVED_CHANGES', payload: { [colIndex]: true } });
                 } else {
                   skipCount++;
@@ -10824,7 +10888,12 @@
             if (col.rphId) {
               const confirmDelete = () => {
                 dispatch({ type: 'SET_IS_SAVING', payload: true });
-                const payloadEntry = { id: col.rphId, isDelete: true };
+                const payloadEntry = {
+                  id: col.rphId,
+                  tarikh: col.fullDate || '',
+                  weekValue: selectedWeek || '',
+                  isDelete: true,
+                };
                 google.script.run
                   .withSuccessHandler(res => {
                     // Clear loading first
@@ -10905,7 +10974,12 @@
                   cancelButtonText: 'Batal',
                   preConfirmAsync: async () => {
                     return new Promise((resolve, reject) => {
-                      const payloadEntry = { id: col.rphId, isDelete: true };
+                      const payloadEntry = {
+                        id: col.rphId,
+                        tarikh: col.fullDate || '',
+                        weekValue: selectedWeek || '',
+                        isDelete: true,
+                      };
                       google.script.run
                         .withSuccessHandler(res => {
                           if (res && res.success === false) {
@@ -11110,7 +11184,12 @@
                 Swal.fire('Ralat', res.message, 'error');
               }
             })
-            .withFailureHandler(() => dispatch({ type: 'SET_IS_SAVING', payload: false }))
+            .withFailureHandler(error => {
+              dispatch({ type: 'SET_IS_SAVING', payload: false });
+              const errMsg = error?.message ? String(error.message) : String(error || 'Ralat rangkaian.');
+              console.error('apiSimpanRPHFast failed:', errMsg, error);
+              fireOverlaySafeSwal({ icon: 'error', title: 'Ralat Simpan RPH', text: errMsg });
+            })
             .apiSimpanRPHFast(JSON.stringify([payloadEntry]), activeSesiRef.current || activeSesi);
         };
 
@@ -11139,7 +11218,12 @@
               if (!hasContent) {
                 // DELETE CASE: Data exist in DB but cleared by user
                 if (col.rphId) {
-                  entriesToSave.push({ id: col.rphId, isDelete: true });
+                  entriesToSave.push({
+                    id: col.rphId,
+                    tarikh: col.fullDate || '',
+                    weekValue: selectedWeek || '',
+                    isDelete: true,
+                  });
                 }
                 // SKIP CASE: New empty data -> Do nothing
               } else {
@@ -11219,12 +11303,14 @@
                       });
                     }
 
-                    // Update RPH IDs (Handle inserts and deletes)
-                    const newCols = [...dayColumns];
+                    // Update RPH IDs secara tidak bermutasi (Handle inserts and deletes)
+                    const baseColsSnapshot = Array.isArray(dayColumnsRef.current) ? dayColumnsRef.current : dayColumns;
+                    const newCols = baseColsSnapshot.map(col => ({ ...col }));
 
                     // 1. Handle Saved Entries (Updates/Inserts)
                     if (res.savedEntries && Array.isArray(res.savedEntries)) {
                       res.savedEntries.forEach(saved => {
+                        if (saved.isDelete) return;
                         const colIdx = newCols.findIndex(
                           c =>
                             (saved.id_jadual && c.schedId === saved.id_jadual && c.fullDate === saved.tarikh) ||
@@ -11233,8 +11319,11 @@
                               (!c.rphId || c.rphId === saved.rphId || c.rphId === saved.tempId)),
                         );
                         if (colIdx !== -1) {
-                          newCols[colIdx].rphId = saved.rphId;
-                          if (saved.kehadiran) newCols[colIdx].kehadiran = String(saved.kehadiran).trim();
+                          newCols[colIdx] = {
+                            ...newCols[colIdx],
+                            rphId: saved.rphId,
+                            kehadiran: saved.kehadiran ? String(saved.kehadiran).trim() : newCols[colIdx].kehadiran,
+                          };
                         }
                       });
                     }
@@ -11242,9 +11331,10 @@
                     // 2. Handle Deleted Entries (Locally clear RPH ID)
                     entriesToSave.forEach(req => {
                       if (req.isDelete) {
-                        // Find col with this rphId
                         const delIdx = newCols.findIndex(c => c.rphId === req.id);
-                        if (delIdx !== -1) newCols[delIdx].rphId = null;
+                        if (delIdx !== -1) {
+                          newCols[delIdx] = { ...newCols[delIdx], rphId: null };
+                        }
                       }
                     });
 
@@ -11301,8 +11391,13 @@
                       } catch (e) {}
                     }
 
+                    dayColumnsRef.current = newCols;
                     dispatch({ type: 'SET_DAY_COLUMNS', payload: newCols });
-                    dispatch({ type: 'SET_UNSAVED_CHANGES', payload: {} });
+                    const remainingUnsaved = { ...(unsavedChangesRef.current || {}) };
+                    targetIndices.forEach(idx => {
+                      delete remainingUnsaved[idx];
+                    });
+                    dispatch({ type: 'SET_UNSAVED_CHANGES', payload: remainingUnsaved });
 
                     // Siarkan kemas kini setiap entri ke tetingkap/tab lain (cth: RPH_Rekod.html)
                     const currentClass = classOptions.find(c => c.id === selectedClassId) || currentClassOption || {};
@@ -11388,6 +11483,7 @@
             classOptions,
             currentClassOption,
             selectedClassId,
+            sidebarRows,
             language,
             checkHasContent,
             constructMarkdown,
@@ -11816,6 +11912,9 @@
                           }
                         }
                       })
+                      .withFailureHandler(syncErr => {
+                        console.warn('Multi-tab apiGetWeeklyRPH sync warning:', syncErr);
+                      })
                       .apiGetWeeklyRPH(selectedWeek, '0', curSesi);
                   }
                 }
@@ -11891,6 +11990,9 @@
                       }
                     }
                   })
+                  .withFailureHandler(visErr => {
+                    console.warn('Visibility apiGetWeeklyRPH sync warning:', visErr);
+                  })
                   .apiGetWeeklyRPH(selectedWeek, currentWeekVersionRef.current || '0', activeSesiRef.current || activeSesi);
               }
             }
@@ -11927,9 +12029,19 @@
               console.warn('[Perkara Prefetch] Ralat prefetch awal minggu baharu:', eEarlyPrefetch);
             }
 
-            if (window.google) {
+            if (window.google?.script?.run) {
               google.script.run
                 .withSuccessHandler(ctx => {
+                  if (!ctx || ctx.success === false) {
+                    closeLoadingDialog();
+                    dispatch({ type: 'SET_IS_SWITCHING_CONTEXT', payload: false });
+                    fireOverlaySafeSwal({
+                      icon: 'error',
+                      title: 'Ralat Menukar Minggu',
+                      text: ctx?.error || ctx?.message || 'Gagal memuatkan data minggu baharu.',
+                    });
+                    return;
+                  }
                   let filteredOpts = null;
                   let nextClassId = selectedClassId;
                   try {
@@ -12059,60 +12171,13 @@
                 })
                 .apiGetRPHContext(false, false, targetWeek, Array.isArray(weeks) ? weeks.length : 0, activeSesiRef.current || activeSesi);
             } else {
-              setTimeout(() => {
-                try {
-                  const effectiveWeeks =
-                    Array.isArray(weeks) && weeks.length > 0 ? weeks
-                    : window.nRphWeeksCacheUtils ?
-                      window.nRphWeeksCacheUtils.getWeeksCache({ getWithExpiry, setWithExpiry, sesi: activeSesiRef.current || activeSesi }) || []
-                    : [];
-                  const effectiveSchedules = allSchedules && allSchedules.length > 0 ? allSchedules : [];
-                  const filteredOpts = filterClassOptions(
-                    targetWeek,
-                    effectiveSchedules,
-                    effectiveWeeks,
-                    replacementDays,
-                  );
-
-                  let nextClassId = selectedClassId;
-                  if (filteredOpts.length === 0) {
-                    const emptyPlaceholder = [
-                      {
-                        id: 'none',
-                        subject: 'Tiada',
-                        class: 'Jadual',
-                        edition: '',
-                        colorSub: 'gray',
-                        colorCls: 'gray',
-                      },
-                    ];
-                    dispatch({ type: 'SET_CLASS_OPTIONS', payload: emptyPlaceholder });
-                    dispatch({ type: 'SET_SELECTED_CLASS_ID', payload: 'none' });
-                    nextClassId = 'none';
-                  } else {
-                    dispatch({ type: 'SET_CLASS_OPTIONS', payload: filteredOpts });
-                    if (!filteredOpts.some(o => o.id === selectedClassId)) {
-                      nextClassId = filteredOpts[0].id;
-                      dispatch({ type: 'SET_SELECTED_CLASS_ID', payload: nextClassId });
-                    }
-                  }
-                  loadRPHForView(
-                    targetWeek,
-                    nextClassId,
-                    effectiveSchedules,
-                    rphData,
-                    effectiveWeeks,
-                    filteredOpts.length > 0 ? filteredOpts : null,
-                    replacementDays,
-                    mataPelajaranData,
-                  );
-                } catch (devErr) {
-                  console.error('loadRPHForView error:', devErr);
-                } finally {
-                  closeLoadingDialog();
-                  dispatch({ type: 'SET_IS_SWITCHING_CONTEXT', payload: false });
-                }
-              }, 300);
+              closeLoadingDialog();
+              dispatch({ type: 'SET_IS_SWITCHING_CONTEXT', payload: false });
+              fireOverlaySafeSwal({
+                icon: 'error',
+                title: 'Ralat Pelayan',
+                text: 'Persekitaran Google Apps Script tidak tersedia untuk menukar minggu.',
+              });
             }
           };
 
@@ -12229,6 +12294,7 @@
             currentWeekVersionRef.current = '0';
             deletedEntryIdsRef.current.clear();
             deletedSlotKeysRef.current.clear();
+            inFlightImageIdsRef.current.clear();
 
             dispatch({
               type: 'SET_SESSION_META',
@@ -12580,12 +12646,16 @@
           dispatch({ type: 'SET_TRANSLATING_INDEX', payload: colIndex });
           try {
             const result = await callGeminiAPI(promptPayload, 'handleTranslateDay');
-            if (typeof result !== 'object') throw new Error('Invalid JSON');
-            const newColumns = [...dayColumns];
+            if (!result || typeof result !== 'object' || Array.isArray(result)) {
+              throw new Error('Invalid JSON');
+            }
+            const baseCols = [...(dayColumnsRef.current || dayColumns)];
+            if (!baseCols[colIndex]) return;
+            const targetColItems = { ...baseCols[colIndex].items };
             Object.keys(result).forEach(rowId => {
-              if (newColumns[colIndex].items[rowId]) {
+              if (targetColItems[rowId]) {
                 let textIdx = 0;
-                newColumns[colIndex].items[rowId] = newColumns[colIndex].items[rowId].map(item => {
+                targetColItems[rowId] = targetColItems[rowId].map(item => {
                   if (item.type === 'image' && item.image_file_id) {
                     return item;
                   }
@@ -12595,7 +12665,9 @@
                 });
               }
             });
-            dispatch({ type: 'SET_DAY_COLUMNS', payload: newColumns });
+            baseCols[colIndex] = { ...baseCols[colIndex], items: targetColItems };
+            dayColumnsRef.current = baseCols;
+            dispatch({ type: 'SET_DAY_COLUMNS', payload: baseCols });
             const newTranslatedMap = [...isTranslatedMap];
             newTranslatedMap[colIndex] = true;
             dispatch({ type: 'SET_IS_TRANSLATED_MAP', payload: newTranslatedMap });
@@ -12618,7 +12690,11 @@
           try {
             if (originalContentMap[colIndex]) {
               const newColumns = [...dayColumns];
-              newColumns[colIndex].items = JSON.parse(JSON.stringify(originalContentMap[colIndex]));
+              newColumns[colIndex] = {
+                ...newColumns[colIndex],
+                items: JSON.parse(JSON.stringify(originalContentMap[colIndex])),
+              };
+              dayColumnsRef.current = newColumns;
               dispatch({ type: 'SET_DAY_COLUMNS', payload: newColumns });
               const newTranslatedMap = [...isTranslatedMap];
               newTranslatedMap[colIndex] = false;
@@ -12733,21 +12809,30 @@
 
           if (srcCol === targetColIndex && srcRow === targetRowId) {
             if (srcIndex === targetItemIndex) return;
-            const newColumns = [...dayColumns];
+            const newColumns = [...(dayColumnsRef.current || dayColumns)];
+            if (!newColumns[srcCol]?.items?.[srcRow]) return;
             const list = [...newColumns[srcCol].items[srcRow]];
             const [movedItem] = list.splice(srcIndex, 1);
             const adjustedTarget = srcIndex < targetItemIndex ? targetItemIndex - 1 : targetItemIndex;
             list.splice(adjustedTarget, 0, movedItem);
-            newColumns[srcCol].items[srcRow] = list;
+            newColumns[srcCol] = {
+              ...newColumns[srcCol],
+              items: { ...newColumns[srcCol].items, [srcRow]: list },
+            };
+            dayColumnsRef.current = newColumns;
             dispatch({ type: 'SET_DAY_COLUMNS', payload: newColumns });
             dispatch({ type: 'UPDATE_UNSAVED_CHANGES', payload: { [srcCol]: true } });
           } else {
-            const newColumns = [...dayColumns];
-            if (!newColumns[targetColIndex].items[targetRowId]) newColumns[targetColIndex].items[targetRowId] = [];
-            const list = [...newColumns[targetColIndex].items[targetRowId]];
+            const newColumns = [...(dayColumnsRef.current || dayColumns)];
+            if (!newColumns[targetColIndex]) return;
+            const list = [...((newColumns[targetColIndex].items && newColumns[targetColIndex].items[targetRowId]) || [])];
             const newItem = { ...itemData, id: `item-copy-${Date.now()}-${Math.random()}`, checked: false };
             list.splice(targetItemIndex, 0, newItem);
-            newColumns[targetColIndex].items[targetRowId] = list;
+            newColumns[targetColIndex] = {
+              ...newColumns[targetColIndex],
+              items: { ...newColumns[targetColIndex].items, [targetRowId]: list },
+            };
+            dayColumnsRef.current = newColumns;
             dispatch({ type: 'SET_DAY_COLUMNS', payload: newColumns });
             dispatch({ type: 'UPDATE_UNSAVED_CHANGES', payload: { [targetColIndex]: true } });
           }
@@ -12879,11 +12964,13 @@
             }
           }
 
-          const newColumns = [...dayColumns];
+          const newColumns = [...(dayColumnsRef.current || dayColumns)];
+          if (!newColumns[targetColIndex]) return;
+          const nextItems = { ...(newColumns[targetColIndex].items || {}) };
           sidebarRows.forEach(row => {
             const textsToPaste = activeClipboard.items_by_label && activeClipboard.items_by_label[row.label];
             if (textsToPaste && textsToPaste.length > 0) {
-              if (!newColumns[targetColIndex].items[row.id]) newColumns[targetColIndex].items[row.id] = [];
+              const prevList = nextItems[row.id] || [];
               const newItems = textsToPaste.map(text => {
                 const origFileId = extractImageFileIdFromToken(text);
                 const mappedFileId = origFileId ? (fileIdMap[origFileId] || origFileId) : '';
@@ -12895,9 +12982,11 @@
                   checked: false,
                 };
               });
-              newColumns[targetColIndex].items[row.id] = [...newColumns[targetColIndex].items[row.id], ...newItems];
+              nextItems[row.id] = [...prevList, ...newItems];
             }
           });
+          newColumns[targetColIndex] = { ...newColumns[targetColIndex], items: nextItems };
+          dayColumnsRef.current = newColumns;
           dispatch({ type: 'SET_DAY_COLUMNS', payload: newColumns });
           dispatch({ type: 'UPDATE_UNSAVED_CHANGES', payload: { [targetColIndex]: true } });
         };
@@ -12974,36 +13063,29 @@
 
         const handleAddSidebarRows = newLabels => {
           if (isArchived) return;
-          const labels = (newLabels || []).map(label => String(label || '').trim()).filter(label => !!label);
-          if (labels.length === 0) {
-            const newRows = [...sidebarRows];
-            const newCols = [...dayColumns];
-            (newLabels || []).forEach(label => {
-              const newId = `row-${Date.now()}-${Math.random()}`;
-              newRows.push({ id: newId, label: label, checked: false });
-              newCols.forEach(col => {
-                col.items[newId] = [];
-              });
+          const labels = (newLabels || []).map(label => String(label || '').trim()).filter(label => Boolean(label));
+          const listToAdd = labels.length === 0 ? newLabels || [] : labels;
+          const addedRows = listToAdd.map(label => ({
+            id: `row-${Date.now()}-${Math.random()}`,
+            label,
+            checked: false,
+          }));
+          const newRows = [...sidebarRows, ...addedRows];
+          const newCols = dayColumns.map(col => {
+            const nextItems = { ...(col.items || {}) };
+            addedRows.forEach(r => {
+              nextItems[r.id] = [];
             });
-            dispatch({ type: 'SET_SIDEBAR_ROWS', payload: newRows });
-            dispatch({ type: 'SET_DAY_COLUMNS', payload: newCols });
-            return;
-          }
-
-          const newRows = [...sidebarRows];
-          const newCols = [...dayColumns];
-          labels.forEach(label => {
-            const newId = `row-${Date.now()}-${Math.random()}`;
-            newRows.push({ id: newId, label: label, checked: false });
-            newCols.forEach(col => {
-              col.items[newId] = [];
-            });
+            return { ...col, items: nextItems };
           });
+          dayColumnsRef.current = newCols;
           dispatch({ type: 'SET_SIDEBAR_ROWS', payload: newRows });
           dispatch({ type: 'SET_DAY_COLUMNS', payload: newCols });
 
           // Trigger simpan apabila dropdown sidebar ditutup selepas pilihan ditambah.
-          savePerkaraRphForCurrentClass(newRows);
+          if (labels.length > 0) {
+            savePerkaraRphForCurrentClass(newRows);
+          }
         };
         const confirmDeleteRows = () => {
           if (sidebarRows.some(r => r.checked)) dispatch({ type: 'SET_SHOW_DELETE_MODAL', payload: true });
@@ -13071,59 +13153,75 @@
             payload: sidebarRows.map(r => (r.id === id ? { ...r, label: value } : r)),
           });
         const addItemsFromDropdown = (colIndex, rowId, newTexts) => {
-          const newColumns = [...dayColumns];
-          if (!newColumns[colIndex].items[rowId]) newColumns[colIndex].items[rowId] = [];
+          const baseCols = dayColumnsRef.current || dayColumns;
+          const targetCol = baseCols[colIndex];
+          if (!targetCol) return;
+          const prevList = (targetCol.items && targetCol.items[rowId]) || [];
 
           // Build set of existing text values (trimmed) for this row to avoid duplicates
-          const existingValues = newColumns[colIndex].items[rowId].map(i => String(i.value || '').trim());
-
+          const existingValues = prevList.map(i => String(i.value || '').trim());
           const textsToInsert = (newTexts || []).map(t => String(t || ''));
-          const filtered = textsToInsert.filter(t => {
-            // Always allow empty string (represents an empty textarea)
-            if (t === '') return true;
-            // Allow insert if not already present
-            return !existingValues.includes(t.trim());
-          });
+          const filtered = textsToInsert.filter(t => t === '' || !existingValues.includes(t.trim()));
 
-          filtered.forEach(text => {
-            newColumns[colIndex].items[rowId].push({
+          if (filtered.length > 0) {
+            const addedItems = filtered.map(text => ({
               id: `item-${Date.now()}-${Math.random()}`,
               type: 'text',
               image_file_id: '',
               value: text,
               checked: false,
-            });
-          });
-
-          if (filtered.length > 0) {
+            }));
+            const newColumns = baseCols.map((col, idx) =>
+              idx === colIndex
+                ? { ...col, items: { ...col.items, [rowId]: [...prevList, ...addedItems] } }
+                : col,
+            );
+            dayColumnsRef.current = newColumns;
             dispatch({ type: 'SET_DAY_COLUMNS', payload: newColumns });
             dispatch({ type: 'UPDATE_UNSAVED_CHANGES', payload: { [colIndex]: true } });
           }
         };
         const toggleItemCheck = (colIndex, rowId, itemId) => {
-          const newColumns = [...dayColumns];
-          newColumns[colIndex].items[rowId] = newColumns[colIndex].items[rowId].map(item =>
-            item.id === itemId ? { ...item, checked: !item.checked } : item,
-          );
+          const newColumns = (dayColumnsRef.current || dayColumns).map((col, idx) => {
+            if (idx !== colIndex) return col;
+            const prevList = (col.items && col.items[rowId]) || [];
+            return {
+              ...col,
+              items: {
+                ...col.items,
+                [rowId]: prevList.map(item => (item.id === itemId ? { ...item, checked: !item.checked } : item)),
+              },
+            };
+          });
+          dayColumnsRef.current = newColumns;
           dispatch({ type: 'SET_DAY_COLUMNS', payload: newColumns });
         };
         const updateItemValue = (colIndex, rowId, itemId, value) => {
-          const newColumns = [...dayColumns];
-          newColumns[colIndex].items[rowId] = newColumns[colIndex].items[rowId].map(item =>
-            item.id === itemId ? { ...item, value } : item,
-          );
+          const newColumns = (dayColumnsRef.current || dayColumns).map((col, idx) => {
+            if (idx !== colIndex) return col;
+            const prevList = (col.items && col.items[rowId]) || [];
+            return {
+              ...col,
+              items: {
+                ...col.items,
+                [rowId]: prevList.map(item => (item.id === itemId ? { ...item, value } : item)),
+              },
+            };
+          });
+          dayColumnsRef.current = newColumns;
           dispatch({ type: 'SET_DAY_COLUMNS', payload: newColumns });
           dispatch({ type: 'UPDATE_UNSAVED_CHANGES', payload: { [colIndex]: true } });
         };
         const toggleDeleteMode = colIndex => {
           const currentMode = deleteModes[colIndex];
-          const newColumns = [...dayColumns];
+          const baseCols = dayColumnsRef.current || dayColumns;
           let hasChanges = false;
 
-          if (currentMode) {
+          if (currentMode && baseCols[colIndex]) {
+            const nextItems = { ...(baseCols[colIndex].items || {}) };
             sidebarRows.forEach(row => {
-              if (newColumns[colIndex].items[row.id]) {
-                const originalItems = newColumns[colIndex].items[row.id];
+              if (nextItems[row.id]) {
+                const originalItems = nextItems[row.id];
                 const originalCount = originalItems.length;
                 // Housekeeping senyap: pindahkan fail imej yang dipadam ke Google Drive Trash
                 originalItems.forEach(item => {
@@ -13132,14 +13230,19 @@
                     if (fid) trashRphImageSilently(fid);
                   }
                 });
-                newColumns[colIndex].items[row.id] = originalItems.filter(item => !item.checked);
-                if (newColumns[colIndex].items[row.id].length !== originalCount) {
+                const filteredItems = originalItems.filter(item => !item.checked);
+                if (filteredItems.length !== originalCount) {
                   hasChanges = true;
+                  nextItems[row.id] = filteredItems;
                 }
               }
             });
 
             if (hasChanges) {
+              const newColumns = baseCols.map((col, idx) =>
+                idx === colIndex ? { ...col, items: nextItems } : col,
+              );
+              dayColumnsRef.current = newColumns;
               dispatch({ type: 'SET_DAY_COLUMNS', payload: newColumns });
               dispatch({ type: 'UPDATE_UNSAVED_CHANGES', payload: { [colIndex]: true } });
             }
@@ -13194,7 +13297,7 @@
               });
 
               results.push({
-                teacherName: userData.nama_guru,
+                teacherName: userData?.nama_guru || '',
                 fullDate: col.fullDate,
                 day: col.dbDay, // Permanently use Malay day name from dbDay
                 date: col.date,
@@ -13352,48 +13455,6 @@
         });
         const [pbdClassStudentCount, setPbdClassStudentCount] = useState(0);
 
-        useEffect(() => {
-          const clsName = String((currentClassOption && currentClassOption.class) || '').trim();
-          const sesiVal = activeSesiRef.current || activeSesi || '';
-          if (!clsName || !window.nRphPbdUtils) {
-            setPbdClassStudentCount(0);
-            return;
-          }
-          const cached = window.nRphPbdUtils.getCachedClassStudents(sesiVal, clsName);
-          if (cached && Array.isArray(cached.students)) {
-            setPbdClassStudentCount(cached.students.length);
-          } else {
-            setPbdClassStudentCount(0);
-          }
-
-          if (!cached || cached.isStale || cached.students.length === 0) {
-            if (window.google && window.google.script && window.google.script.run) {
-              window.google.script.run
-                .withSuccessHandler(res => {
-                  if (res && res.success && Array.isArray(res.students)) {
-                    window.nRphPbdUtils.setCachedClassStudents(sesiVal, clsName, res.students);
-                    setPbdClassStudentCount(res.students.length);
-                  }
-                })
-                .apiGetClassStudentsForPbd(clsName, sesiVal);
-            }
-          }
-
-          if (window.nRphKehadiranUtils && clsName) {
-            const cachedKehadStudents = window.nRphKehadiranUtils.getCachedClassStudents(sesiVal, clsName);
-            if (cachedKehadStudents && cachedKehadStudents.length > 0) {
-              setKehadiranClassStudents(cachedKehadStudents);
-            }
-            window.nRphKehadiranUtils.prefetchClassStudents(sesiVal, clsName).then(list => {
-              if (Array.isArray(list) && list.length > 0) {
-                setKehadiranClassStudents(list);
-              }
-            });
-          } else {
-            setKehadiranClassStudents([]);
-          }
-        }, [currentClassOption && currentClassOption.class, activeSesi]);
-
         // State UI untuk modal Catatan Kehadiran Murid & pra-muat murid dengan jantina
         const [kehadiranModalState, setKehadiranModalState] = useState({
           isOpen: false,
@@ -13405,6 +13466,63 @@
         const [kehadiranClassStudents, setKehadiranClassStudents] = useState([]);
         const [kehadiranSlotStatusMap, setKehadiranSlotStatusMap] = useState({});
         const [savingKehadiranSlotKey, setSavingKehadiranSlotKey] = useState('');
+
+        useEffect(() => {
+          let cancelled = false;
+          const clsName = String(currentClassOption?.class || '').trim();
+          const sesiVal = activeSesiRef.current || activeSesi || '';
+          if (!clsName || !window.nRphPbdUtils) {
+            setPbdClassStudentCount(0);
+            setKehadiranClassStudents([]);
+            return undefined;
+          }
+          const cached = window.nRphPbdUtils.getCachedClassStudents(sesiVal, clsName);
+          if (cached && Array.isArray(cached.students)) {
+            setPbdClassStudentCount(cached.students.length);
+          } else {
+            setPbdClassStudentCount(0);
+          }
+
+          if (!cached || cached.isStale || cached.students.length === 0) {
+            if (window.google?.script?.run) {
+              window.google.script.run
+                .withSuccessHandler(res => {
+                  if (cancelled) return;
+                  if (res?.success && Array.isArray(res.students)) {
+                    window.nRphPbdUtils.setCachedClassStudents(sesiVal, clsName, res.students);
+                    setPbdClassStudentCount(res.students.length);
+                  }
+                })
+                .withFailureHandler(err => {
+                  if (!cancelled) console.warn('apiGetClassStudentsForPbd warning:', err);
+                })
+                .apiGetClassStudentsForPbd(clsName, sesiVal);
+            }
+          }
+
+          if (window.nRphKehadiranUtils && clsName) {
+            const cachedKehadStudents = window.nRphKehadiranUtils.getCachedClassStudents(sesiVal, clsName);
+            if (cachedKehadStudents && cachedKehadStudents.length > 0) {
+              setKehadiranClassStudents(cachedKehadStudents);
+            }
+            window.nRphKehadiranUtils
+              .prefetchClassStudents(sesiVal, clsName)
+              .then(list => {
+                if (!cancelled && Array.isArray(list) && list.length > 0) {
+                  setKehadiranClassStudents(list);
+                }
+              })
+              .catch(err => {
+                if (!cancelled) console.warn('prefetchClassStudents warning:', err);
+              });
+          } else {
+            setKehadiranClassStudents([]);
+          }
+
+          return () => {
+            cancelled = true;
+          };
+        }, [currentClassOption?.class, activeSesi]);
 
         const weekHasExistingPbdRecord = useMemo(() => {
           const pbdRows = (sidebarRows || []).filter(r => r && r.pbdRole === 'PBD');
@@ -13561,23 +13679,55 @@
                 savePerkaraRphForCurrentClass(nextRows);
               } else if (result.isDenied) {
                 const activeSesiVal = activeSesiRef.current || activeSesi;
-                if (window.google && window.google.script && window.google.script.run) {
-                  linkedPbdIds.forEach(pid => {
-                    google.script.run.apiDeletePbdRecord(pid, '{}', activeSesiVal);
+                const clearPbdLocally = () => {
+                  const nextCols = (dayColumnsRef.current || dayColumns || []).map(col => ({
+                    ...col,
+                    pbd: '',
+                    items: {
+                      ...col.items,
+                      [rowId]: [],
+                    },
+                  }));
+                  const nextRows = sidebarRows.map(r => (r.id === rowId ? { ...r, pbdRole: '' } : r));
+                  dayColumnsRef.current = nextCols;
+                  dispatch({ type: 'SET_DAY_COLUMNS', payload: nextCols });
+                  dispatch({ type: 'SET_SIDEBAR_ROWS', payload: nextRows });
+                  savePerkaraRphForCurrentClass(nextRows);
+                };
+
+                if (window.google?.script?.run) {
+                  Promise.all(
+                    linkedPbdIds.map(
+                      pid =>
+                        new Promise((resolve, reject) => {
+                          google.script.run
+                            .withSuccessHandler(res => {
+                              if (res && res.success === false) {
+                                reject(new Error(res.message || res.error || 'Gagal memadam rekod PBD.'));
+                              } else {
+                                resolve(res);
+                              }
+                            })
+                            .withFailureHandler(reject)
+                            .apiDeletePbdRecord(pid, '{}', activeSesiVal);
+                        }),
+                    ),
+                  )
+                    .then(() => clearPbdLocally())
+                    .catch(delErr => {
+                      fireOverlaySafeSwal({
+                        icon: 'error',
+                        title: 'Gagal Memadam Rekod PBD',
+                        text: delErr?.message || String(delErr || 'Ralat pelayan semasa memadam rekod PBD.'),
+                      });
+                    });
+                } else {
+                  fireOverlaySafeSwal({
+                    icon: 'error',
+                    title: 'Ralat Pelayan',
+                    text: 'Persekitaran Google Apps Script tidak tersedia untuk memadam rekod PBD.',
                   });
                 }
-                const nextCols = (dayColumns || []).map(col => ({
-                  ...col,
-                  pbd: '',
-                  items: {
-                    ...col.items,
-                    [rowId]: [],
-                  },
-                }));
-                const nextRows = sidebarRows.map(r => (r.id === rowId ? { ...r, pbdRole: '' } : r));
-                dispatch({ type: 'SET_DAY_COLUMNS', payload: nextCols });
-                dispatch({ type: 'SET_SIDEBAR_ROWS', payload: nextRows });
-                savePerkaraRphForCurrentClass(nextRows);
               }
             });
           }
@@ -13993,9 +14143,17 @@
               onDrop=${e => {
                 if (isArchived || hasNoRphNote(col)) return;
                 e.preventDefault();
-                const data = e.dataTransfer.getData('application/json');
-                if (data)
-                  handleDrop(JSON.parse(data), colIndex, row.id, (col.items[row.id] || []).length);
+                const data = e.dataTransfer?.getData('application/json');
+                if (!data) return;
+                let parsed = null;
+                try {
+                  parsed = JSON.parse(data);
+                } catch (_) {
+                  return;
+                }
+                if (parsed && typeof parsed === 'object') {
+                  handleDrop(parsed, colIndex, row.id, (col.items[row.id] || []).length);
+                }
               }}
             >
               ${(col.items[row.id] || []).map((item, index) => {
@@ -15415,8 +15573,80 @@
         `;
       }
 
-      const root = ReactDOM.createRoot(document.getElementById('root'));
-      root.render(html`<${RPH_Entri} />`);
+      class EntriErrorBoundary extends React.Component {
+        constructor(props) {
+          super(props);
+          this.state = { hasError: false, error: null, errorInfo: null };
+        }
+
+        static getDerivedStateFromError(error) {
+          return { hasError: true, error };
+        }
+
+        componentDidCatch(error, errorInfo) {
+          this.setState({ error, errorInfo });
+          console.error('React Error (RPH_Entri):', error, errorInfo);
+        }
+
+        render() {
+          if (this.state.hasError) {
+            const err = this.state.error;
+            const errMsg = err && err.message ? String(err.message) : String(err || 'Ralat tidak diketahui');
+            const errStack = err && err.stack ? String(err.stack) : '';
+            const compStack =
+              this.state.errorInfo && this.state.errorInfo.componentStack
+                ? String(this.state.errorInfo.componentStack)
+                : '';
+            return html`
+              <div
+                className="min-h-screen flex items-center justify-center p-5 bg-slate-50 text-slate-800"
+                style=${{ fontFamily: 'system-ui, -apple-system, sans-serif' }}
+              >
+                <div
+                  className="w-full max-w-2xl p-6 bg-white border border-red-200 rounded-2xl shadow-xl"
+                  style=${{ borderColor: '#fecaca' }}
+                >
+                  <h2 className="text-lg font-extrabold text-red-700 mb-2">Terjadi Ralat Sistem (Penulisan RPH)</h2>
+                  <p className="mb-3 text-sm text-slate-600">
+                    Sila muat semula halaman. Jika masalah berlarutan, hubungi pentadbir bersama maklumat teknikal di bawah.
+                  </p>
+                  <div className="p-3 mb-3 bg-red-50 border border-red-200 rounded-lg text-sm font-semibold text-red-700 break-words">
+                    ${errMsg}
+                  </div>
+                  <details open className="text-xs font-mono bg-slate-900 text-slate-100 p-3 rounded-lg overflow-auto max-h-72">
+                    <summary className="cursor-pointer font-semibold mb-2 text-slate-200">Maklumat Teknikal</summary>
+                    <pre className="whitespace-pre-wrap break-words m-0">${errStack || errMsg}${compStack ? `\n${compStack}` : ''}</pre>
+                  </details>
+                  <div className="mt-4">
+                    <button
+                      type="button"
+                      onClick=${() => window.location.reload()}
+                      className="px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white text-sm font-bold rounded-lg cursor-pointer"
+                    >
+                      Muat Semula
+                    </button>
+                  </div>
+                </div>
+              </div>
+            `;
+          }
+          return this.props.children;
+        }
+      }
+
+      const rootEl = document.getElementById('root');
+      if (!rootEl) {
+        throw new Error('Elemen #root tidak ditemui dalam DOM.');
+      }
+      const root = ReactDOM.createRoot(rootEl);
+      root.render(
+        html`<${EntriErrorBoundary}>
+          <${RPH_Entri} />
+        </${EntriErrorBoundary}>`,
+      );
+      } catch (initErr) {
+        renderEntriFatalError(initErr);
+      }
     </script>
   </body>
 </html>

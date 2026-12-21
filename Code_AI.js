@@ -3,25 +3,25 @@
  * Enjin Cuba Semula (Retry), Ephemeral Token & Sesi Gemini 4 Live.
  */
 
-var GEMINI_KEY_INDEX_CACHE_KEY = 'GEMINI_CURRENT_KEY_INDEX';
-var GEMINI_KEY_INDEX_CACHE_TTL_SECONDS = 21600; // 6 jam
+const GEMINI_KEY_INDEX_CACHE_KEY = 'GEMINI_CURRENT_KEY_INDEX';
+const GEMINI_KEY_INDEX_CACHE_TTL_SECONDS = 21600; // 6 jam
 
-var AI_PROMPT_PROP_GENERATE = 'AI_PROMPT_GENERATE';
-var AI_PROMPT_PROP_TRANSLATE = 'AI_PROMPT_TRANSLATE';
-var AI_PROMPT_PROP_MERGE = 'AI_PROMPT_MERGE';
-var AI_PROMPT_PROP_PANITIA_PERKARA = 'AI_PROMPT_PANITIA_PERKARA';
+const AI_PROMPT_PROP_GENERATE = 'AI_PROMPT_GENERATE';
+const AI_PROMPT_PROP_TRANSLATE = 'AI_PROMPT_TRANSLATE';
+const AI_PROMPT_PROP_MERGE = 'AI_PROMPT_MERGE';
+const AI_PROMPT_PROP_PANITIA_PERKARA = 'AI_PROMPT_PANITIA_PERKARA';
 
-var AI_MODELS_CONFIG_PROP = 'GEMINI_MODELS_CONFIG';
-var AI_MODELS_CATALOG_PROP = 'GEMINI_MODELS_CATALOG';
-var AI_GESAAN_MAP_PROP = 'AI_GESAAN_MAP_JSON';
-var AI_MODELS_CFG_CACHE_KEY = 'AI_MODELS_CFG_V1';
-var AI_MODELS_CATALOG_CACHE_KEY = 'AI_MODELS_CATALOG_V1';
-var AI_GESAAN_CFG_CACHE_KEY = 'AI_GESAAN_CFG_V1';
-var AI_CONFIG_CACHE_TTL_SECONDS = 21600;
+const AI_MODELS_CONFIG_PROP = 'GEMINI_MODELS_CONFIG';
+const AI_MODELS_CATALOG_PROP = 'GEMINI_MODELS_CATALOG';
+const AI_GESAAN_MAP_PROP = 'AI_GESAAN_MAP_JSON';
+const AI_MODELS_CFG_CACHE_KEY = 'AI_MODELS_CFG_V1';
+const AI_MODELS_CATALOG_CACHE_KEY = 'AI_MODELS_CATALOG_V1';
+const AI_GESAAN_CFG_CACHE_KEY = 'AI_GESAAN_CFG_V1';
+const AI_CONFIG_CACHE_TTL_SECONDS = 21600;
 
-var DEFAULT_URL_PERAKAM_SUARA = 'https://zaimuddin.github.io/perakam-nizomRPH/';
+const DEFAULT_URL_PERAKAM_SUARA = 'https://zaimuddin.github.io/perakam-nizomRPH/';
 
-var AI_DEFAULT_MODELS_CONFIG = {
+const AI_DEFAULT_MODELS_CONFIG = {
   modelRphTeks: 'gemini-flash-lite-latest',
   modelPanitiaDskp: 'gemini-flash-latest',
   modelTranskripsi: 'gemini-3.5-transcribe',
@@ -32,7 +32,7 @@ var AI_DEFAULT_MODELS_CONFIG = {
  * Definisi 8 Gesaan AI Utama berpusat dalam sistem nizom RPH.
  * Urutan array menentukan susunan baris tabsheet AIPrompt dan paparan UI Urusnizom.
  */
-var AI_DEFAULT_GESAAN_DEFINITIONS_ = [
+const AI_DEFAULT_GESAAN_DEFINITIONS_ = [
   {
     kod: 'handleGenerateAI',
     tajuk: 'Penjanaan Cadangan Butiran Perkara RPH',
@@ -318,16 +318,15 @@ var AI_DEFAULT_GESAAN_DEFINITIONS_ = [
 ];
 
 function getDefaultGesaanDefMap_() {
-  var map = {};
-  for (var i = 0; i < AI_DEFAULT_GESAAN_DEFINITIONS_.length; i++) {
-    var d = AI_DEFAULT_GESAAN_DEFINITIONS_[i];
+  const map = {};
+  for (const d of AI_DEFAULT_GESAAN_DEFINITIONS_) {
     map[d.kod] = d;
   }
   return map;
 }
 
 function normalizeGeminiModelId_(modelName) {
-  var raw = String(modelName || '').trim();
+  const raw = String(modelName || '').trim();
   if (!raw) return '';
   return raw.replace(/^models\//i, '').trim();
 }
@@ -339,15 +338,15 @@ function getDefaultUrlPerakamSuara_() {
 function getUrlPerakamSuara_() {
   try {
     if (typeof getSystemInfo === 'function') {
-      var sysInfo = getSystemInfo(false);
-      if (sysInfo && sysInfo.url_perakam_suara) {
+      const sysInfo = getSystemInfo(false);
+      if (sysInfo?.url_perakam_suara) {
         return String(sysInfo.url_perakam_suara).trim();
       }
     }
   } catch (e) {}
 
   try {
-    var propUrl = String(PropertiesService.getScriptProperties().getProperty('UrlPerakamSuara') || '').trim();
+    const propUrl = String(PropertiesService.getScriptProperties().getProperty('UrlPerakamSuara') || '').trim();
     if (propUrl) return propUrl;
   } catch (pErr) {}
 
@@ -359,31 +358,25 @@ function getUrlPerakamSuara_() {
 // ==========================================
 
 function getAllGeminiApiKeys_() {
-  var props = PropertiesService.getScriptProperties();
-  var keysJson = props.getProperty('GEMINI_API_KEYS');
+  const props = PropertiesService.getScriptProperties();
+  const keysJson = props.getProperty('GEMINI_API_KEYS');
 
   if (!keysJson) {
     throw new Error('API Key Gemini belum dikonfigurasi dalam Script Properties (GEMINI_API_KEYS).');
   }
 
-  var keys;
+  let keys;
   try {
     keys = JSON.parse(keysJson);
   } catch (e) {
-    throw new Error('Ralat parse GEMINI_API_KEYS: ' + e.message);
+    throw new Error(`Ralat parse GEMINI_API_KEYS: ${e.message}`);
   }
 
   if (!Array.isArray(keys) || keys.length === 0) {
     throw new Error('GEMINI_API_KEYS bukan array yang sah atau kosong.');
   }
 
-  var cleanKeys = keys
-    .map(function (key) {
-      return String(key || '').trim();
-    })
-    .filter(function (key) {
-      return key.length > 0;
-    });
+  const cleanKeys = keys.map((key) => String(key || '').trim()).filter((key) => key.length > 0);
 
   if (cleanKeys.length === 0) {
     throw new Error('GEMINI_API_KEYS tidak mempunyai API key yang sah.');
@@ -393,31 +386,31 @@ function getAllGeminiApiKeys_() {
 }
 
 function getApiKey(keyIndexOffset) {
-  var keys = getAllGeminiApiKeys_();
-  var props = PropertiesService.getScriptProperties();
-  var selectedIndex = getRoundRobinApiKeyIndex(keys.length, props, keyIndexOffset);
+  const keys = getAllGeminiApiKeys_();
+  const props = PropertiesService.getScriptProperties();
+  const selectedIndex = getRoundRobinApiKeyIndex(keys.length, props, keyIndexOffset);
   return keys[selectedIndex];
 }
 
 function parseApiKeyIndex(value, keyCount) {
-  var idx = parseInt(String(value || ''), 10);
-  if (isNaN(idx) || idx < 0 || idx >= keyCount) return -1;
+  const idx = parseInt(String(value || ''), 10);
+  if (Number.isNaN(idx) || idx < 0 || idx >= keyCount) return -1;
   return idx;
 }
 
 function getRoundRobinApiKeyIndex(keyCount, props, keyIndexOffset) {
   if (!keyCount || keyCount <= 1) return 0;
-  var offset = typeof keyIndexOffset === 'number' && !isNaN(keyIndexOffset) ? Math.floor(keyIndexOffset) : 0;
+  const offset = typeof keyIndexOffset === 'number' && !Number.isNaN(keyIndexOffset) ? Math.floor(keyIndexOffset) : 0;
 
-  var scriptCache = CacheService.getScriptCache();
-  var lock = LockService.getScriptLock();
-  var lockAcquired = false;
+  const scriptCache = CacheService.getScriptCache();
+  const lock = LockService.getScriptLock();
+  let lockAcquired = false;
 
   try {
     lockAcquired = lock.tryLock(1500);
 
-    var cachedIndex = parseApiKeyIndex(scriptCache.get(GEMINI_KEY_INDEX_CACHE_KEY), keyCount);
-    var currentIndex = cachedIndex;
+    const cachedIndex = parseApiKeyIndex(scriptCache.get(GEMINI_KEY_INDEX_CACHE_KEY), keyCount);
+    let currentIndex = cachedIndex;
 
     if (currentIndex === -1) {
       currentIndex = parseApiKeyIndex(props.getProperty('CURRENT_KEY_INDEX'), keyCount);
@@ -427,9 +420,9 @@ function getRoundRobinApiKeyIndex(keyCount, props, keyIndexOffset) {
       currentIndex = getDeterministicApiKeyIndex(keyCount);
     }
 
-    var baseIndex = (currentIndex + offset) % keyCount;
-    var selectedIndex = baseIndex < 0 ? baseIndex + keyCount : baseIndex;
-    var nextIndex = (selectedIndex + 1) % keyCount;
+    const baseIndex = (currentIndex + offset) % keyCount;
+    const selectedIndex = baseIndex < 0 ? baseIndex + keyCount : baseIndex;
+    const nextIndex = (selectedIndex + 1) % keyCount;
 
     try {
       scriptCache.put(GEMINI_KEY_INDEX_CACHE_KEY, String(nextIndex), GEMINI_KEY_INDEX_CACHE_TTL_SECONDS);
@@ -441,8 +434,8 @@ function getRoundRobinApiKeyIndex(keyCount, props, keyIndexOffset) {
 
     return selectedIndex;
   } catch (err) {
-    var det = getDeterministicApiKeyIndex(keyCount);
-    var fallbackIdx = (det + offset) % keyCount;
+    const det = getDeterministicApiKeyIndex(keyCount);
+    const fallbackIdx = (det + offset) % keyCount;
     return fallbackIdx < 0 ? fallbackIdx + keyCount : fallbackIdx;
   } finally {
     if (lockAcquired) {
@@ -454,7 +447,7 @@ function getRoundRobinApiKeyIndex(keyCount, props, keyIndexOffset) {
 function getDeterministicApiKeyIndex(keyCount) {
   if (!keyCount || keyCount <= 1) return 0;
 
-  var email = '';
+  let email = '';
   try {
     email = String(Session.getActiveUser().getEmail() || '')
       .toLowerCase()
@@ -463,10 +456,10 @@ function getDeterministicApiKeyIndex(keyCount) {
     email = '';
   }
 
-  var seed =
-    email || Utilities.formatDate(new Date(), Session.getScriptTimeZone() || 'Asia/Kuala_Lumpur', 'yyyy-MM-dd');
-  var hash = 0;
-  for (var i = 0; i < seed.length; i++) {
+  const seed =
+    email || Utilities.formatDate(new Date(), Session.getScriptTimeZone() || 'Asia/Kuching', 'yyyy-MM-dd');
+  let hash = 0;
+  for (let i = 0; i < seed.length; i++) {
     hash = (hash * 31 + seed.charCodeAt(i)) % 2147483647;
   }
 
@@ -478,7 +471,7 @@ function getDeterministicApiKeyIndex(keyCount) {
 // ==========================================
 
 function parseGeminiJsonText(rawText) {
-  var text = String(rawText || '').trim();
+  let text = String(rawText || '').trim();
   if (!text) {
     throw new Error('Respons AI kosong.');
   }
@@ -488,20 +481,20 @@ function parseGeminiJsonText(rawText) {
   try {
     return JSON.parse(text);
   } catch (directParseError) {
-    var firstBrace = text.indexOf('{');
-    var lastBrace = text.lastIndexOf('}');
+    const firstBrace = text.indexOf('{');
+    const lastBrace = text.lastIndexOf('}');
 
     if (firstBrace !== -1 && lastBrace > firstBrace) {
-      var objectCandidate = text.substring(firstBrace, lastBrace + 1);
+      const objectCandidate = text.substring(firstBrace, lastBrace + 1);
       try {
         return JSON.parse(objectCandidate);
       } catch (objectParseError) {}
     }
 
-    var firstBracket = text.indexOf('[');
-    var lastBracket = text.lastIndexOf(']');
+    const firstBracket = text.indexOf('[');
+    const lastBracket = text.lastIndexOf(']');
     if (firstBracket !== -1 && lastBracket > firstBracket) {
-      var arrayCandidate = text.substring(firstBracket, lastBracket + 1);
+      const arrayCandidate = text.substring(firstBracket, lastBracket + 1);
       return JSON.parse(arrayCandidate);
     }
 
@@ -512,15 +505,13 @@ function parseGeminiJsonText(rawText) {
 function getGeminiCandidateText(chunk) {
   if (!chunk) return '';
 
-  if (chunk.candidates && chunk.candidates.length) {
-    var texts = [];
-    for (var c = 0; c < chunk.candidates.length; c++) {
-      var cand = chunk.candidates[c];
-      if (cand && cand.content && cand.content.parts) {
-        var parts = cand.content.parts;
-        for (var i = 0; i < parts.length; i++) {
-          if (parts[i] && typeof parts[i].text === 'string') {
-            texts.push(parts[i].text);
+  if (chunk.candidates?.length) {
+    const texts = [];
+    for (const cand of chunk.candidates) {
+      if (cand?.content?.parts) {
+        for (const part of cand.content.parts) {
+          if (part && typeof part.text === 'string') {
+            texts.push(part.text);
           }
         }
       } else if (cand && typeof cand.text === 'string') {
@@ -533,11 +524,11 @@ function getGeminiCandidateText(chunk) {
   if (typeof chunk.text === 'string') {
     return chunk.text;
   }
-  if (chunk.content && chunk.content.parts) {
-    var pTexts = [];
-    for (var p = 0; p < chunk.content.parts.length; p++) {
-      if (chunk.content.parts[p] && typeof chunk.content.parts[p].text === 'string') {
-        pTexts.push(chunk.content.parts[p].text);
+  if (chunk.content?.parts) {
+    const pTexts = [];
+    for (const part of chunk.content.parts) {
+      if (part && typeof part.text === 'string') {
+        pTexts.push(part.text);
       }
     }
     if (pTexts.length) return pTexts.join('');
@@ -550,11 +541,7 @@ function extractGeminiTextFromResponseData(data) {
   if (!data) return '';
 
   if (Array.isArray(data)) {
-    var combined = '';
-    for (var i = 0; i < data.length; i++) {
-      combined += getGeminiCandidateText(data[i]);
-    }
-    return combined;
+    return data.map((chunk) => getGeminiCandidateText(chunk)).join('');
   }
 
   return getGeminiCandidateText(data);
@@ -565,7 +552,7 @@ function extractGeminiTextFromResponseData(data) {
 // ==========================================
 
 function sanitizeGeminiModelsConfig_(rawCfg) {
-  var src = rawCfg && typeof rawCfg === 'object' ? rawCfg : {};
+  const src = rawCfg && typeof rawCfg === 'object' ? rawCfg : {};
   return {
     modelRphTeks: normalizeGeminiModelId_(src.modelRphTeks) || AI_DEFAULT_MODELS_CONFIG.modelRphTeks,
     modelPanitiaDskp: normalizeGeminiModelId_(src.modelPanitiaDskp) || AI_DEFAULT_MODELS_CONFIG.modelPanitiaDskp,
@@ -576,16 +563,16 @@ function sanitizeGeminiModelsConfig_(rawCfg) {
 
 function getConfiguredGeminiModels_() {
   try {
-    var cached = CacheService.getScriptCache().get(AI_MODELS_CFG_CACHE_KEY);
+    const cached = CacheService.getScriptCache().get(AI_MODELS_CFG_CACHE_KEY);
     if (cached) {
       return sanitizeGeminiModelsConfig_(JSON.parse(cached));
     }
   } catch (cErr) {}
 
   try {
-    var rawProp = PropertiesService.getScriptProperties().getProperty(AI_MODELS_CONFIG_PROP);
+    const rawProp = PropertiesService.getScriptProperties().getProperty(AI_MODELS_CONFIG_PROP);
     if (rawProp) {
-      var parsed = sanitizeGeminiModelsConfig_(JSON.parse(rawProp));
+      const parsed = sanitizeGeminiModelsConfig_(JSON.parse(rawProp));
       try {
         CacheService.getScriptCache().put(AI_MODELS_CFG_CACHE_KEY, JSON.stringify(parsed), AI_CONFIG_CACHE_TTL_SECONDS);
       } catch (pErr) {}
@@ -595,13 +582,13 @@ function getConfiguredGeminiModels_() {
 
   try {
     if (typeof getSystemInfo === 'function') {
-      var sysInfo = getSystemInfo(false);
-      if (sysInfo && sysInfo.tetapan_model_ai) {
-        var fromSys =
+      const sysInfo = getSystemInfo(false);
+      if (sysInfo?.tetapan_model_ai) {
+        const fromSys =
           typeof sysInfo.tetapan_model_ai === 'string'
             ? JSON.parse(sysInfo.tetapan_model_ai)
             : sysInfo.tetapan_model_ai;
-        var sanitized = sanitizeGeminiModelsConfig_(fromSys);
+        const sanitized = sanitizeGeminiModelsConfig_(fromSys);
         try {
           PropertiesService.getScriptProperties().setProperty(AI_MODELS_CONFIG_PROP, JSON.stringify(sanitized));
           CacheService.getScriptCache().put(
@@ -619,23 +606,23 @@ function getConfiguredGeminiModels_() {
 }
 
 function getConfiguredGeminiModelByRole_(roleKey) {
-  var cfg = getConfiguredGeminiModels_();
-  var selected = cfg && cfg[roleKey] ? cfg[roleKey] : AI_DEFAULT_MODELS_CONFIG[roleKey];
+  const cfg = getConfiguredGeminiModels_();
+  const selected = cfg?.[roleKey] ? cfg[roleKey] : AI_DEFAULT_MODELS_CONFIG[roleKey];
   return normalizeGeminiModelId_(selected) || AI_DEFAULT_MODELS_CONFIG.modelRphTeks;
 }
 
 function getGeminiModelsCatalog_() {
   try {
-    var cached = CacheService.getScriptCache().get(AI_MODELS_CATALOG_CACHE_KEY);
+    const cached = CacheService.getScriptCache().get(AI_MODELS_CATALOG_CACHE_KEY);
     if (cached) {
       return JSON.parse(cached);
     }
   } catch (cErr) {}
 
   try {
-    var rawProp = PropertiesService.getScriptProperties().getProperty(AI_MODELS_CATALOG_PROP);
+    const rawProp = PropertiesService.getScriptProperties().getProperty(AI_MODELS_CATALOG_PROP);
     if (rawProp) {
-      var parsed = JSON.parse(rawProp);
+      const parsed = JSON.parse(rawProp);
       try {
         CacheService.getScriptCache().put(AI_MODELS_CATALOG_CACHE_KEY, rawProp, AI_CONFIG_CACHE_TTL_SECONDS);
       } catch (pErr) {}
@@ -648,7 +635,7 @@ function getGeminiModelsCatalog_() {
 
 function saveGeminiModelsCatalog_(catalogObj) {
   if (!catalogObj || typeof catalogObj !== 'object') return;
-  var jsonStr = JSON.stringify(catalogObj);
+  const jsonStr = JSON.stringify(catalogObj);
   try {
     PropertiesService.getScriptProperties().setProperty(AI_MODELS_CATALOG_PROP, jsonStr);
   } catch (pErr) {}
@@ -658,23 +645,21 @@ function saveGeminiModelsCatalog_(catalogObj) {
 }
 
 function buildGroupedModelsCatalogFromList_(rawModels) {
-  var seen = {};
-  var cleanModels = [];
+  const seen = {};
+  const cleanModels = [];
 
-  (rawModels || []).forEach(function (m) {
-    if (!m || !m.name) return;
-    var id = normalizeGeminiModelId_(m.name);
+  (rawModels || []).forEach((m) => {
+    if (!m?.name) return;
+    const id = normalizeGeminiModelId_(m.name);
     if (!id || seen[id]) return;
     seen[id] = true;
 
-    var methods = Array.isArray(m.supportedGenerationMethods)
-      ? m.supportedGenerationMethods.map(function (x) {
-          return String(x || '').trim();
-        }).filter(Boolean)
+    const methods = Array.isArray(m.supportedGenerationMethods)
+      ? m.supportedGenerationMethods.map((x) => String(x || '').trim()).filter(Boolean)
       : [];
 
     cleanModels.push({
-      id: id,
+      id,
       name: String(m.name || ''),
       displayName: String(m.displayName || id),
       description: String(m.description || '').slice(0, 180),
@@ -684,63 +669,63 @@ function buildGroupedModelsCatalogFromList_(rawModels) {
     });
   });
 
-  cleanModels.sort(function (a, b) {
-    return a.id.localeCompare(b.id);
-  });
+  cleanModels.sort((a, b) => a.id.localeCompare(b.id));
 
-  var groupsByMethod = {};
-  cleanModels.forEach(function (m) {
-    var methods = m.supportedGenerationMethods;
+  const groupsByMethod = {};
+  cleanModels.forEach((m) => {
+    const methods = m.supportedGenerationMethods;
     if (!methods || methods.length === 0) {
       if (!groupsByMethod.lain_lain) groupsByMethod.lain_lain = [];
       groupsByMethod.lain_lain.push(m);
       return;
     }
-    methods.forEach(function (methodName) {
+    methods.forEach((methodName) => {
       if (!groupsByMethod[methodName]) groupsByMethod[methodName] = [];
       groupsByMethod[methodName].push(m);
     });
   });
 
-  var genList = (groupsByMethod.generateContent || []).slice().sort(function (a, b) {
-    var score = function (id) {
-      var l = id.toLowerCase();
-      if (l.indexOf('lite') !== -1) return 1;
-      if (l.indexOf('flash') !== -1) return 2;
-      if (l.indexOf('pro') !== -1) return 3;
+  const genList = (groupsByMethod.generateContent || []).slice().sort((a, b) => {
+    const score = (id) => {
+      const l = id.toLowerCase();
+      if (l.includes('lite')) return 1;
+      if (l.includes('flash')) return 2;
+      if (l.includes('pro')) return 3;
       return 4;
     };
-    var diff = score(a.id) - score(b.id);
+    const diff = score(a.id) - score(b.id);
     return diff !== 0 ? diff : a.id.localeCompare(b.id);
   });
 
-  var transcribeList = genList.slice().sort(function (a, b) {
-    var aTrans = a.id.toLowerCase().indexOf('transcribe') !== -1 ? 0 : 1;
-    var bTrans = b.id.toLowerCase().indexOf('transcribe') !== -1 ? 0 : 1;
-    if (aTrans !== bTrans) return aTrans - bTrans;
-    return a.id.localeCompare(b.id);
-  }).map(function (m) {
-    return Object.assign({}, m, {
-      isTranscribeSpecialist: m.id.toLowerCase().indexOf('transcribe') !== -1,
-    });
-  });
+  const transcribeList = genList
+    .slice()
+    .sort((a, b) => {
+      const aTrans = a.id.toLowerCase().includes('transcribe') ? 0 : 1;
+      const bTrans = b.id.toLowerCase().includes('transcribe') ? 0 : 1;
+      if (aTrans !== bTrans) return aTrans - bTrans;
+      return a.id.localeCompare(b.id);
+    })
+    .map((m) => ({
+      ...m,
+      isTranscribeSpecialist: m.id.toLowerCase().includes('transcribe'),
+    }));
 
-  var liveList = (groupsByMethod.bidiGenerateContent || []).slice().sort(function (a, b) {
-    var score = function (id) {
-      var l = id.toLowerCase();
+  const liveList = (groupsByMethod.bidiGenerateContent || []).slice().sort((a, b) => {
+    const score = (id) => {
+      const l = id.toLowerCase();
       if (l === 'gemini-4-live') return 0;
-      if (l.indexOf('gemini-4') !== -1 && l.indexOf('live') !== -1) return 1;
-      if (l.indexOf('live') !== -1) return 2;
+      if (l.includes('gemini-4') && l.includes('live')) return 1;
+      if (l.includes('live')) return 2;
       return 3;
     };
-    var diff = score(a.id) - score(b.id);
+    const diff = score(a.id) - score(b.id);
     return diff !== 0 ? diff : a.id.localeCompare(b.id);
   });
 
   return {
     fetchedAt: new Date().toISOString(),
     totalModels: cleanModels.length,
-    groupsByMethod: groupsByMethod,
+    groupsByMethod,
     roleCandidates: {
       generateContent: genList,
       transcribeCandidates: transcribeList,
@@ -750,21 +735,15 @@ function buildGroupedModelsCatalogFromList_(rawModels) {
 }
 
 function fetchGeminiModelsCatalogAsOwner_(payload) {
-  var p = payload && typeof payload === 'object' ? payload : {};
-  var apiKeys = [];
+  const p = payload && typeof payload === 'object' ? payload : {};
+  let apiKeys = [];
 
   if (Array.isArray(p.apiKeys)) {
-    apiKeys = p.apiKeys
-      .map(function (k) {
-        return String(k || '').trim();
-      })
-      .filter(Boolean);
+    apiKeys = p.apiKeys.map((k) => String(k || '').trim()).filter(Boolean);
   } else if (typeof p.apiKeys === 'string') {
     apiKeys = p.apiKeys
       .split('\n')
-      .map(function (k) {
-        return k.trim();
-      })
+      .map((k) => k.trim())
       .filter(Boolean);
   }
 
@@ -772,48 +751,44 @@ function fetchGeminiModelsCatalogAsOwner_(payload) {
     apiKeys = getAllGeminiApiKeys_();
   }
 
-  var lastError = '';
-  for (var kIdx = 0; kIdx < apiKeys.length; kIdx++) {
-    var key = apiKeys[kIdx];
+  let lastError = '';
+  for (const key of apiKeys) {
     try {
-      var allModels = [];
-      var nextPageToken = '';
-      var pageCount = 0;
+      let allModels = [];
+      let nextPageToken = '';
+      let pageCount = 0;
 
       do {
         pageCount += 1;
-        var url =
-          'https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000&key=' +
-          encodeURIComponent(key) +
-          (nextPageToken ? '&pageToken=' + encodeURIComponent(nextPageToken) : '');
+        const url = `https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000&key=${encodeURIComponent(key)}${nextPageToken ? `&pageToken=${encodeURIComponent(nextPageToken)}` : ''}`;
 
-        var resp = UrlFetchApp.fetch(url, {
+        const resp = UrlFetchApp.fetch(url, {
           method: 'get',
           muteHttpExceptions: true,
         });
-        var code = Number(resp.getResponseCode());
-        var body = resp.getContentText() || '';
+        const code = Number(resp.getResponseCode());
+        const body = resp.getContentText() || '';
 
         if (code !== 200) {
-          throw new Error('HTTP ' + code + ': ' + body);
+          throw new Error(`HTTP ${code}: ${body}`);
         }
 
-        var parsed = JSON.parse(body);
+        const parsed = JSON.parse(body);
         if (parsed && Array.isArray(parsed.models)) {
           allModels = allModels.concat(parsed.models);
         }
-        nextPageToken = parsed && parsed.nextPageToken ? String(parsed.nextPageToken) : '';
+        nextPageToken = parsed?.nextPageToken ? String(parsed.nextPageToken) : '';
       } while (nextPageToken && pageCount < 5);
 
-      var catalog = buildGroupedModelsCatalogFromList_(allModels);
+      const catalog = buildGroupedModelsCatalogFromList_(allModels);
       saveGeminiModelsCatalog_(catalog);
       return catalog;
     } catch (err) {
-      lastError = err && err.message ? err.message : String(err);
+      lastError = err?.message ? err.message : String(err);
     }
   }
 
-  throw new Error('Gagal mendapatkan senarai model Gemini: ' + (lastError || 'Tiada kunci API sah.'));
+  throw new Error(`Gagal mendapatkan senarai model Gemini: ${lastError || 'Tiada kunci API sah.'}`);
 }
 
 // ==========================================
@@ -822,16 +797,16 @@ function fetchGeminiModelsCatalogAsOwner_(payload) {
 
 function ensureAIPromptSheetSchema_(sheet) {
   if (!sheet) return null;
-  var defs = AI_DEFAULT_GESAAN_DEFINITIONS_;
-  var defMap = getDefaultGesaanDefMap_();
+  const defs = AI_DEFAULT_GESAAN_DEFINITIONS_;
+  const defMap = getDefaultGesaanDefMap_();
 
-  var lastRow = sheet.getLastRow();
-  var lastCol = sheet.getLastColumn();
+  const lastRow = sheet.getLastRow();
+  const lastCol = sheet.getLastColumn();
 
   if (lastRow === 0) {
-    var initRows = [['kod_fungsi', 'tajuk_gesaan', 'gesaan_utama', 'arahan_tambahan']];
-    for (var i = 0; i < defs.length; i++) {
-      initRows.push([defs[i].kod, defs[i].tajuk, defs[i].gesaanUtamaLalai, '']);
+    const initRows = [['kod_fungsi', 'tajuk_gesaan', 'gesaan_utama', 'arahan_tambahan']];
+    for (const d of defs) {
+      initRows.push([d.kod, d.tajuk, d.gesaanUtamaLalai, '']);
     }
     if (sheet.getMaxRows() < initRows.length) {
       sheet.insertRowsAfter(sheet.getMaxRows(), initRows.length - sheet.getMaxRows());
@@ -844,21 +819,22 @@ function ensureAIPromptSheetSchema_(sheet) {
     return sheet;
   }
 
-  var existingValues = sheet.getRange(1, 1, lastRow, Math.max(lastCol, 2)).getValues();
-  var headerA = String(existingValues[0][0] || '').trim().toLowerCase();
-  var headerB = String(existingValues[0][1] || '').trim().toLowerCase();
-  var headerC = existingValues[0].length > 2 ? String(existingValues[0][2] || '').trim().toLowerCase() : '';
+  const existingValues = sheet.getRange(1, 1, lastRow, Math.max(lastCol, 2)).getValues();
+  const headerA = String(existingValues[0][0] || '').trim().toLowerCase();
+  const headerB = String(existingValues[0][1] || '').trim().toLowerCase();
+  const headerC = existingValues[0].length > 2 ? String(existingValues[0][2] || '').trim().toLowerCase() : '';
 
-  var isLegacyTwoCol = lastCol < 4 || headerA === 'fungsi' || headerB === 'maklumat tambahan untuk ai' || headerC !== 'gesaan_utama';
+  const isLegacyTwoCol =
+    lastCol < 4 || headerA === 'fungsi' || headerB === 'maklumat tambahan untuk ai' || headerC !== 'gesaan_utama';
 
   if (isLegacyTwoCol) {
     // Migrasi selamat daripada struktur 2 lajur lama: kekalkan nilai Lajur B ke Lajur D (arahan_tambahan)
-    var legacyAdditionalMap = {};
-    var extraCustomRows = [];
+    const legacyAdditionalMap = {};
+    const extraCustomRows = [];
 
-    for (var r = 1; r < existingValues.length; r++) {
-      var legacyCode = String(existingValues[r][0] || '').trim();
-      var legacyVal = String(existingValues[r][1] || '');
+    for (let r = 1; r < existingValues.length; r++) {
+      const legacyCode = String(existingValues[r][0] || '').trim();
+      const legacyVal = String(existingValues[r][1] || '');
       if (!legacyCode) continue;
       if (defMap[legacyCode]) {
         legacyAdditionalMap[legacyCode] = legacyVal;
@@ -869,7 +845,7 @@ function ensureAIPromptSheetSchema_(sheet) {
 
     // Ambil juga sandaran dari ScriptProperties jika sheet masih kosong
     try {
-      var props = PropertiesService.getScriptProperties();
+      const props = PropertiesService.getScriptProperties();
       if (!legacyAdditionalMap.handleGenerateAI) {
         legacyAdditionalMap.handleGenerateAI = String(props.getProperty(AI_PROMPT_PROP_GENERATE) || '');
       }
@@ -886,13 +862,12 @@ function ensureAIPromptSheetSchema_(sheet) {
       }
     } catch (pErr) {}
 
-    var migratedRows = [['kod_fungsi', 'tajuk_gesaan', 'gesaan_utama', 'arahan_tambahan']];
-    for (var dIdx = 0; dIdx < defs.length; dIdx++) {
-      var d = defs[dIdx];
+    const migratedRows = [['kod_fungsi', 'tajuk_gesaan', 'gesaan_utama', 'arahan_tambahan']];
+    for (const d of defs) {
       migratedRows.push([d.kod, d.tajuk, d.gesaanUtamaLalai, legacyAdditionalMap[d.kod] || '']);
     }
-    for (var eIdx = 0; eIdx < extraCustomRows.length; eIdx++) {
-      migratedRows.push(extraCustomRows[eIdx]);
+    for (const customRow of extraCustomRows) {
+      migratedRows.push(customRow);
     }
 
     if (sheet.getMaxColumns() < 4) {
@@ -908,10 +883,10 @@ function ensureAIPromptSheetSchema_(sheet) {
   }
 
   // Format 4 lajur sudah wujud: pastikan mana-mana kod_fungsi baharu dimasukkan jika tercicir
-  var fourColValues = sheet.getRange(1, 1, lastRow, 4).getValues();
-  var existingCodes = {};
-  for (var r2 = 1; r2 < fourColValues.length; r2++) {
-    var codeVal = String(fourColValues[r2][0] || '').trim();
+  const fourColValues = sheet.getRange(1, 1, lastRow, 4).getValues();
+  const existingCodes = {};
+  for (let r2 = 1; r2 < fourColValues.length; r2++) {
+    const codeVal = String(fourColValues[r2][0] || '').trim();
     if (codeVal) {
       existingCodes[codeVal] = r2 + 1;
       // Jika gesaan_utama kosong bagi kod lalai, isikan nilai lalai supaya tidak kosong
@@ -921,16 +896,16 @@ function ensureAIPromptSheetSchema_(sheet) {
     }
   }
 
-  var missingRows = [];
-  for (var d2 = 0; d2 < defs.length; d2++) {
-    if (!existingCodes[defs[d2].kod]) {
-      missingRows.push([defs[d2].kod, defs[d2].tajuk, defs[d2].gesaanUtamaLalai, '']);
+  const missingRows = [];
+  for (const d2 of defs) {
+    if (!existingCodes[d2.kod]) {
+      missingRows.push([d2.kod, d2.tajuk, d2.gesaanUtamaLalai, '']);
     }
   }
 
   if (missingRows.length > 0) {
-    var startRow = Math.max(lastRow, 1) + 1;
-    var neededRows = startRow + missingRows.length - 1;
+    const startRow = Math.max(lastRow, 1) + 1;
+    const neededRows = startRow + missingRows.length - 1;
     if (sheet.getMaxRows() < neededRows) {
       sheet.insertRowsAfter(sheet.getMaxRows(), neededRows - sheet.getMaxRows());
     }
@@ -957,8 +932,8 @@ function styleAIPromptSheet_(sheet, totalRows) {
 }
 
 function getSheetAIPrompt() {
-  var ss = getSystemSpreadsheet_();
-  var sheet = ss.getSheetByName('AIPrompt');
+  const ss = getSystemSpreadsheet_();
+  let sheet = ss.getSheetByName('AIPrompt');
   if (!sheet) {
     sheet = ss.insertSheet('AIPrompt');
   }
@@ -966,9 +941,8 @@ function getSheetAIPrompt() {
 }
 
 function buildDefaultGesaanMap_() {
-  var map = {};
-  for (var i = 0; i < AI_DEFAULT_GESAAN_DEFINITIONS_.length; i++) {
-    var d = AI_DEFAULT_GESAAN_DEFINITIONS_[i];
+  const map = {};
+  for (const d of AI_DEFAULT_GESAAN_DEFINITIONS_) {
     map[d.kod] = {
       kod: d.kod,
       tajuk: d.tajuk,
@@ -981,23 +955,27 @@ function buildDefaultGesaanMap_() {
 
 function syncGesaanMapToRuntimeStores_(gesaanMap) {
   if (!gesaanMap || typeof gesaanMap !== 'object') return;
-  var compactMap = {};
-  var keys = Object.keys(gesaanMap);
-  for (var i = 0; i < keys.length; i++) {
-    var k = keys[i];
-    var item = gesaanMap[k] || {};
+  const compactMap = {};
+  for (const k of Object.keys(gesaanMap)) {
+    const item = gesaanMap[k] || {};
     compactMap[k] = {
       gesaanUtama: String(item.gesaanUtama || ''),
       arahanTambahan: String(item.arahanTambahan || ''),
     };
   }
-  var jsonStr = JSON.stringify(compactMap);
+  const jsonStr = JSON.stringify(compactMap);
   try {
-    var props = PropertiesService.getScriptProperties();
+    const props = PropertiesService.getScriptProperties();
     props.setProperty(AI_GESAAN_MAP_PROP, jsonStr);
-    if (compactMap.handleGenerateAI) props.setProperty(AI_PROMPT_PROP_GENERATE, compactMap.handleGenerateAI.arahanTambahan || '');
-    if (compactMap.handleTranslateDay) props.setProperty(AI_PROMPT_PROP_TRANSLATE, compactMap.handleTranslateDay.arahanTambahan || '');
-    if (compactMap.handleMergeProcess) props.setProperty(AI_PROMPT_PROP_MERGE, compactMap.handleMergeProcess.arahanTambahan || '');
+    if (compactMap.handleGenerateAI) {
+      props.setProperty(AI_PROMPT_PROP_GENERATE, compactMap.handleGenerateAI.arahanTambahan || '');
+    }
+    if (compactMap.handleTranslateDay) {
+      props.setProperty(AI_PROMPT_PROP_TRANSLATE, compactMap.handleTranslateDay.arahanTambahan || '');
+    }
+    if (compactMap.handleMergeProcess) {
+      props.setProperty(AI_PROMPT_PROP_MERGE, compactMap.handleMergeProcess.arahanTambahan || '');
+    }
     if (compactMap.PANITIA_PROCESS_PERKARA_JSON) {
       props.setProperty(AI_PROMPT_PROP_PANITIA_PERKARA, compactMap.PANITIA_PROCESS_PERKARA_JSON.arahanTambahan || '');
     }
@@ -1008,15 +986,14 @@ function syncGesaanMapToRuntimeStores_(gesaanMap) {
 }
 
 function mergeGesaanMapWithDefaults_(storedMap) {
-  var result = buildDefaultGesaanMap_();
-  var src = storedMap && typeof storedMap === 'object' ? storedMap : {};
-  var defs = AI_DEFAULT_GESAAN_DEFINITIONS_;
-  for (var i = 0; i < defs.length; i++) {
-    var kod = defs[i].kod;
+  const result = buildDefaultGesaanMap_();
+  const src = storedMap && typeof storedMap === 'object' ? storedMap : {};
+  for (const def of AI_DEFAULT_GESAAN_DEFINITIONS_) {
+    const { kod } = def;
     if (src[kod] && typeof src[kod] === 'object') {
-      var uVal = String(src[kod].gesaanUtama || '');
-      var aVal = String(src[kod].arahanTambahan || '');
-      result[kod].gesaanUtama = uVal.trim() ? uVal : defs[i].gesaanUtamaLalai;
+      const uVal = String(src[kod].gesaanUtama || '');
+      const aVal = String(src[kod].arahanTambahan || '');
+      result[kod].gesaanUtama = uVal.trim() ? uVal : def.gesaanUtamaLalai;
       result[kod].arahanTambahan = aVal;
     }
   }
@@ -1025,16 +1002,16 @@ function mergeGesaanMapWithDefaults_(storedMap) {
 
 function loadAllAiGesaanConfig_(allowSheetFallback) {
   try {
-    var cached = CacheService.getScriptCache().get(AI_GESAAN_CFG_CACHE_KEY);
+    const cached = CacheService.getScriptCache().get(AI_GESAAN_CFG_CACHE_KEY);
     if (cached) {
       return mergeGesaanMapWithDefaults_(JSON.parse(cached));
     }
   } catch (cErr) {}
 
   try {
-    var rawProp = PropertiesService.getScriptProperties().getProperty(AI_GESAAN_MAP_PROP);
+    const rawProp = PropertiesService.getScriptProperties().getProperty(AI_GESAAN_MAP_PROP);
     if (rawProp) {
-      var merged = mergeGesaanMapWithDefaults_(JSON.parse(rawProp));
+      const merged = mergeGesaanMapWithDefaults_(JSON.parse(rawProp));
       try {
         CacheService.getScriptCache().put(AI_GESAAN_CFG_CACHE_KEY, rawProp, AI_CONFIG_CACHE_TTL_SECONDS);
       } catch (cachePutErr) {}
@@ -1044,27 +1021,27 @@ function loadAllAiGesaanConfig_(allowSheetFallback) {
 
   if (allowSheetFallback) {
     try {
-      var sheet = getSheetAIPrompt();
-      var rows = sheet.getDataRange().getValues();
-      var fromSheet = {};
-      for (var r = 1; r < rows.length; r++) {
-        var kod = String(rows[r][0] || '').trim();
+      const sheet = getSheetAIPrompt();
+      const rows = sheet.getDataRange().getValues();
+      const fromSheet = {};
+      for (let r = 1; r < rows.length; r++) {
+        const kod = String(rows[r][0] || '').trim();
         if (!kod) continue;
         fromSheet[kod] = {
           gesaanUtama: String(rows[r][2] || ''),
           arahanTambahan: String(rows[r][3] || ''),
         };
       }
-      var mergedSheet = mergeGesaanMapWithDefaults_(fromSheet);
+      const mergedSheet = mergeGesaanMapWithDefaults_(fromSheet);
       syncGesaanMapToRuntimeStores_(mergedSheet);
       return mergedSheet;
     } catch (sheetErr) {}
   }
 
   // Fallback terakhir: lalai + ScriptProperties arahan tambahan lama
-  var fallback = buildDefaultGesaanMap_();
+  const fallback = buildDefaultGesaanMap_();
   try {
-    var props = PropertiesService.getScriptProperties();
+    const props = PropertiesService.getScriptProperties();
     fallback.handleGenerateAI.arahanTambahan = String(props.getProperty(AI_PROMPT_PROP_GENERATE) || '');
     fallback.handleTranslateDay.arahanTambahan = String(props.getProperty(AI_PROMPT_PROP_TRANSLATE) || '');
     fallback.handleMergeProcess.arahanTambahan = String(props.getProperty(AI_PROMPT_PROP_MERGE) || '');
@@ -1077,41 +1054,40 @@ function loadAllAiGesaanConfig_(allowSheetFallback) {
 
 function getAdditionalAiPromptByFunction(functionType) {
   if (!functionType) return '';
-  var mapKey = functionType === 'handleGenerateAIAll' ? 'handleGenerateAI' : functionType;
+  const mapKey = functionType === 'handleGenerateAIAll' ? 'handleGenerateAI' : functionType;
   if (functionType === 'handleVoiceGenerateRPH') {
-    var cfgVoice = loadAllAiGesaanConfig_(false);
-    var vEntry = cfgVoice.handleVoiceGenerateRPH || {};
-    if (vEntry.arahanTambahan && vEntry.arahanTambahan.trim()) return vEntry.arahanTambahan;
-    return String((cfgVoice.handleMergeProcess && cfgVoice.handleMergeProcess.arahanTambahan) || '');
+    const cfgVoice = loadAllAiGesaanConfig_(false);
+    const vEntry = cfgVoice.handleVoiceGenerateRPH || {};
+    if (vEntry.arahanTambahan?.trim()) return vEntry.arahanTambahan;
+    return String(cfgVoice.handleMergeProcess?.arahanTambahan || '');
   }
-  var cfg = loadAllAiGesaanConfig_(false);
-  return String((cfg[mapKey] && cfg[mapKey].arahanTambahan) || '');
+  const cfg = loadAllAiGesaanConfig_(false);
+  return String(cfg[mapKey]?.arahanTambahan || '');
 }
 
 function applyGesaanPlaceholders_(templateText, varsMap) {
-  var text = String(templateText || '');
-  var vars = varsMap && typeof varsMap === 'object' ? varsMap : {};
-  return text.replace(/\{\{([a-zA-Z0-9_]+)\}\}/g, function (match, key) {
+  const text = String(templateText || '');
+  const vars = varsMap && typeof varsMap === 'object' ? varsMap : {};
+  return text.replace(/\{\{([a-zA-Z0-9_]+)\}\}/g, (match, key) => {
     if (Object.prototype.hasOwnProperty.call(vars, key) && vars[key] !== undefined && vars[key] !== null) {
-      var valStr = String(vars[key]);
-      return valStr;
+      return String(vars[key]);
     }
     return match;
   });
 }
 
 function renderAiGesaan_(kodFungsi, varsMap) {
-  var resolvedKod = kodFungsi === 'handleGenerateAIAll' ? 'handleGenerateAI' : String(kodFungsi || '').trim();
-  var cfg = loadAllAiGesaanConfig_(false);
-  var entry = cfg[resolvedKod];
+  const resolvedKod = kodFungsi === 'handleGenerateAIAll' ? 'handleGenerateAI' : String(kodFungsi || '').trim();
+  const cfg = loadAllAiGesaanConfig_(false);
+  const entry = cfg[resolvedKod];
   if (!entry) {
-    throw new Error('Kod Gesaan AI tidak ditemui: ' + resolvedKod);
+    throw new Error(`Kod Gesaan AI tidak ditemui: ${resolvedKod}`);
   }
 
-  var mainText = applyGesaanPlaceholders_(entry.gesaanUtama, varsMap);
-  var extra = String(entry.arahanTambahan || '').trim();
+  let mainText = applyGesaanPlaceholders_(entry.gesaanUtama, varsMap);
+  const extra = String(entry.arahanTambahan || '').trim();
   if (extra && resolvedKod !== 'handleGeminiLiveGreeting') {
-    mainText = mainText + '\n\nIni maklumat tambahan untuk tugasan anda:\n' + extra;
+    mainText = `${mainText}\n\nIni maklumat tambahan untuk tugasan anda:\n${extra}`;
   }
   return mainText;
 }
@@ -1121,17 +1097,17 @@ function renderAiGesaan_(kodFungsi, varsMap) {
 // ==========================================
 
 function isGeminiRetryableStatus_(code, bodyText) {
-  var c = Number(code || 0);
+  const c = Number(code || 0);
   if (c === 429 || c === 500 || c === 502 || c === 503 || c === 504) {
     return true;
   }
-  var body = String(bodyText || '');
+  const body = String(bodyText || '');
   return /UNAVAILABLE|OVERLOADED|RESOURCE_EXHAUSTED|high demand|try again|temporarily unavailable/i.test(body);
 }
 
 function isThinkingConfigError_(code, bodyText) {
   if (Number(code || 0) !== 400) return false;
-  var body = String(bodyText || '');
+  const body = String(bodyText || '');
   return /thinkingConfig|thinking_config|thinkingLevel|thinking_level|thinking is not supported|unknown name "thinking/i.test(
     body,
   );
@@ -1139,8 +1115,8 @@ function isThinkingConfigError_(code, bodyText) {
 
 function clonePayloadWithoutThinking_(payloadObj) {
   if (!payloadObj || typeof payloadObj !== 'object') return payloadObj;
-  var copy = JSON.parse(JSON.stringify(payloadObj));
-  if (copy.generationConfig && copy.generationConfig.thinkingConfig) {
+  const copy = JSON.parse(JSON.stringify(payloadObj));
+  if (copy.generationConfig?.thinkingConfig) {
     delete copy.generationConfig.thinkingConfig;
   }
   return copy;
@@ -1151,51 +1127,46 @@ function clonePayloadWithoutThinking_(payloadObj) {
  * jeda meningkat, giliran API key, dan auto-buang thinkingConfig jika model pilihan tidak menyokongnya.
  */
 function callGeminiHttpWithRetry_(opts) {
-  var o = opts || {};
-  var cleanModel = normalizeGeminiModelId_(o.modelName);
+  const o = opts || {};
+  const cleanModel = normalizeGeminiModelId_(o.modelName);
   if (!cleanModel) {
     throw new Error('Nama model Gemini tidak ditetapkan.');
   }
 
-  var endpointSuffix = String(o.endpointSuffix || ':streamGenerateContent');
-  var maxAttempts = Number(o.maxAttempts || 4);
+  const endpointSuffix = String(o.endpointSuffix || ':streamGenerateContent');
+  let maxAttempts = Number(o.maxAttempts || 4);
   if (maxAttempts < 1) maxAttempts = 1;
-  var backoffSchedule = [1500, 3000, 5000];
+  const backoffSchedule = [1500, 3000, 5000];
 
-  var keys = getAllGeminiApiKeys_();
-  var props = PropertiesService.getScriptProperties();
-  var startIdx = getRoundRobinApiKeyIndex(keys.length, props, Number(o.initialKeyOffset || 0));
+  const keys = getAllGeminiApiKeys_();
+  const props = PropertiesService.getScriptProperties();
+  const startIdx = getRoundRobinApiKeyIndex(keys.length, props, Number(o.initialKeyOffset || 0));
 
-  var includeThinking = o.disableThinking !== true;
-  var lastCode = 0;
-  var lastBody = '';
-  var lastErrorMsg = '';
+  let includeThinking = o.disableThinking !== true;
+  let lastCode = 0;
+  let lastBody = '';
+  let lastErrorMsg = '';
 
-  for (var attempt = 0; attempt < maxAttempts; attempt++) {
-    var keyIdx = (startIdx + attempt) % keys.length;
-    var apiKey = keys[keyIdx];
-    var url =
-      'https://generativelanguage.googleapis.com/v1beta/models/' +
-      encodeURIComponent(cleanModel) +
-      endpointSuffix +
-      '?key=' +
-      encodeURIComponent(apiKey);
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    const keyIdx = (startIdx + attempt) % keys.length;
+    const apiKey = keys[keyIdx];
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cleanModel)}${endpointSuffix}?key=${encodeURIComponent(apiKey)}`;
 
-    var payloadObj = typeof o.payloadBuilder === 'function' ? o.payloadBuilder(includeThinking) : o.payload;
+    let payloadObj = typeof o.payloadBuilder === 'function' ? o.payloadBuilder(includeThinking) : o.payload;
     if (!includeThinking) {
       payloadObj = clonePayloadWithoutThinking_(payloadObj);
     }
 
     try {
-      var resp = UrlFetchApp.fetch(url, {
+      const resp = UrlFetchApp.fetch(url, {
         method: 'post',
         contentType: 'application/json',
         payload: JSON.stringify(payloadObj),
         muteHttpExceptions: true,
       });
 
-      var code = Number(resp.getResponseCode());
-      var body = resp.getContentText() || '';
+      let code = Number(resp.getResponseCode());
+      let body = resp.getContentText() || '';
       lastCode = code;
       lastBody = body;
 
@@ -1203,7 +1174,7 @@ function callGeminiHttpWithRetry_(opts) {
         return {
           ok: true,
           code: 200,
-          body: body,
+          body,
           modelName: cleanModel,
           attemptsUsed: attempt + 1,
         };
@@ -1212,15 +1183,15 @@ function callGeminiHttpWithRetry_(opts) {
       // Jika model pilihan tidak menyokong thinkingConfig, buang serta-merta dan cuba semula pada model & kunci sama
       if (includeThinking && isThinkingConfigError_(code, body)) {
         includeThinking = false;
-        var noThinkPayload = clonePayloadWithoutThinking_(payloadObj);
-        var retryResp = UrlFetchApp.fetch(url, {
+        const noThinkPayload = clonePayloadWithoutThinking_(payloadObj);
+        const retryResp = UrlFetchApp.fetch(url, {
           method: 'post',
           contentType: 'application/json',
           payload: JSON.stringify(noThinkPayload),
           muteHttpExceptions: true,
         });
-        var retryCode = Number(retryResp.getResponseCode());
-        var retryBody = retryResp.getContentText() || '';
+        const retryCode = Number(retryResp.getResponseCode());
+        const retryBody = retryResp.getContentText() || '';
         lastCode = retryCode;
         lastBody = retryBody;
 
@@ -1237,28 +1208,28 @@ function callGeminiHttpWithRetry_(opts) {
         body = retryBody;
       }
 
-      lastErrorMsg = 'Gemini Error (' + code + ') model ' + cleanModel + ': ' + body;
-      Logger.log('callGeminiHttpWithRetry_ [cubaan ' + (attempt + 1) + '/' + maxAttempts + '] ' + lastErrorMsg);
+      lastErrorMsg = `Gemini Error (${code}) model ${cleanModel}: ${body}`;
+      Logger.log(`callGeminiHttpWithRetry_ [cubaan ${attempt + 1}/${maxAttempts}] ${lastErrorMsg}`);
 
       if (isGeminiRetryableStatus_(code, body) && attempt < maxAttempts - 1) {
-        var waitMs = backoffSchedule[Math.min(attempt, backoffSchedule.length - 1)];
+        const waitMs = backoffSchedule[Math.min(attempt, backoffSchedule.length - 1)];
         Utilities.sleep(waitMs);
         continue;
       }
 
       return {
         ok: false,
-        code: code,
-        body: body,
+        code,
+        body,
         modelName: cleanModel,
         attemptsUsed: attempt + 1,
         message: lastErrorMsg,
       };
     } catch (fetchErr) {
-      lastErrorMsg = 'Ralat sambungan model ' + cleanModel + ': ' + (fetchErr && fetchErr.message ? fetchErr.message : fetchErr);
-      Logger.log('callGeminiHttpWithRetry_ exception [cubaan ' + (attempt + 1) + ']: ' + lastErrorMsg);
+      lastErrorMsg = `Ralat sambungan model ${cleanModel}: ${fetchErr?.message ? fetchErr.message : fetchErr}`;
+      Logger.log(`callGeminiHttpWithRetry_ exception [cubaan ${attempt + 1}]: ${lastErrorMsg}`);
       if (attempt < maxAttempts - 1) {
-        var waitErrMs = backoffSchedule[Math.min(attempt, backoffSchedule.length - 1)];
+        const waitErrMs = backoffSchedule[Math.min(attempt, backoffSchedule.length - 1)];
         Utilities.sleep(waitErrMs);
         continue;
       }
@@ -1279,18 +1250,14 @@ function callGeminiHttpWithRetry_(opts) {
     body: lastBody,
     modelName: cleanModel,
     attemptsUsed: maxAttempts,
-    message: lastErrorMsg || 'Gemini Error (' + lastCode + ') model ' + cleanModel,
+    message: lastErrorMsg || `Gemini Error (${lastCode}) model ${cleanModel}`,
   };
 }
 
 function callGeminiStreamGenerateContent(apiKey, modelName, promptText) {
-  var url =
-    'https://generativelanguage.googleapis.com/v1beta/models/' +
-    encodeURIComponent(normalizeGeminiModelId_(modelName)) +
-    ':streamGenerateContent?key=' +
-    encodeURIComponent(apiKey);
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(normalizeGeminiModelId_(modelName))}:streamGenerateContent?key=${encodeURIComponent(apiKey)}`;
 
-  var options = {
+  const options = {
     method: 'post',
     contentType: 'application/json',
     payload: JSON.stringify({
@@ -1310,7 +1277,7 @@ function callGeminiStreamGenerateContent(apiKey, modelName, promptText) {
     muteHttpExceptions: true,
   };
 
-  var response = UrlFetchApp.fetch(url, options);
+  const response = UrlFetchApp.fetch(url, options);
   return {
     code: response.getResponseCode(),
     body: response.getContentText(),
@@ -1322,22 +1289,23 @@ function callGeminiStreamGenerateContent(apiKey, modelName, promptText) {
 // ==========================================
 
 function createGeminiLiveEphemeralToken_(modelName) {
-  var cleanModel = normalizeGeminiModelId_(modelName) || getConfiguredGeminiModelByRole_('modelGeminiLive');
-  var keys = getAllGeminiApiKeys_();
-  var props = PropertiesService.getScriptProperties();
-  var startIdx = getRoundRobinApiKeyIndex(keys.length, props, 0);
-  var maxAttempts = 4;
-  var backoffSchedule = [1200, 2500, 4000];
-  var lastErr = '';
+  const cleanModel = normalizeGeminiModelId_(modelName) || getConfiguredGeminiModelByRole_('modelGeminiLive');
+  const keys = getAllGeminiApiKeys_();
+  const props = PropertiesService.getScriptProperties();
+  const startIdx = getRoundRobinApiKeyIndex(keys.length, props, 0);
+  const maxAttempts = 4;
+  const backoffSchedule = [1200, 2500, 4000];
+  let lastErr = '';
 
-  for (var attempt = 0; attempt < maxAttempts; attempt++) {
-    var apiKey = keys[(startIdx + attempt) % keys.length];
-    var nowMs = Date.now();
-    var expireTime = new Date(nowMs + 30 * 60 * 1000).toISOString();
-    var newSessionExpireTime = new Date(nowMs + 2 * 60 * 1000).toISOString();
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    const apiKey = keys[(startIdx + attempt) % keys.length];
+    const nowMs = Date.now();
+    const expireTime = new Date(nowMs + 30 * 60 * 1000).toISOString();
+    const newSessionExpireTime = new Date(nowMs + 2 * 60 * 1000).toISOString();
 
+    let resp;
     try {
-      var resp = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/auth_tokens', {
+      resp = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/auth_tokens', {
         method: 'post',
         contentType: 'application/json',
         headers: {
@@ -1345,63 +1313,70 @@ function createGeminiLiveEphemeralToken_(modelName) {
         },
         payload: JSON.stringify({
           uses: 1,
-          expireTime: expireTime,
-          newSessionExpireTime: newSessionExpireTime,
+          expireTime,
+          newSessionExpireTime,
         }),
         muteHttpExceptions: true,
       });
-
-      var code = Number(resp.getResponseCode());
-      var body = resp.getContentText() || '';
-      if (code === 200) {
-        var parsed = JSON.parse(body);
-        if (parsed && parsed.name) {
-          return {
-            token: String(parsed.name),
-            expireTime: parsed.expireTime || expireTime,
-            newSessionExpireTime: newSessionExpireTime,
-            modelName: cleanModel,
-            wsEndpoint:
-              'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained',
-          };
-        }
-        throw new Error('Respons auth_tokens tidak mengandungi token.name.');
-      }
-
-      lastErr = 'HTTP ' + code + ': ' + body;
-      if (isGeminiRetryableStatus_(code, body) && attempt < maxAttempts - 1) {
+    } catch (netErr) {
+      lastErr = netErr?.message ? netErr.message : String(netErr);
+      Logger.log(`createGeminiLiveEphemeralToken_ network error [cubaan ${attempt + 1}/${maxAttempts}]: ${lastErr}`);
+      if (attempt < maxAttempts - 1) {
         Utilities.sleep(backoffSchedule[Math.min(attempt, backoffSchedule.length - 1)]);
         continue;
       }
-      throw new Error(lastErr);
-    } catch (err) {
-      lastErr = err && err.message ? err.message : String(err);
-      if (attempt < maxAttempts - 1 && isGeminiRetryableStatus_(0, lastErr)) {
-        Utilities.sleep(backoffSchedule[Math.min(attempt, backoffSchedule.length - 1)]);
-        continue;
-      }
-      if (attempt >= maxAttempts - 1) {
-        throw new Error('Gagal menjana Ephemeral Token Gemini Live: ' + lastErr);
-      }
+      throw new Error(`Gagal menjana Ephemeral Token Gemini Live: ${lastErr}`);
     }
+
+    const code = Number(resp.getResponseCode());
+    const body = resp.getContentText() || '';
+    if (code === 200) {
+      const parsed = JSON.parse(body);
+      if (parsed?.name) {
+        return {
+          token: String(parsed.name),
+          expireTime: parsed.expireTime || expireTime,
+          newSessionExpireTime,
+          modelName: cleanModel,
+          wsEndpoint:
+            'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained',
+        };
+      }
+      throw new Error('Respons auth_tokens tidak mengandungi token.name.');
+    }
+
+    lastErr = `HTTP ${code}: ${body}`;
+    Logger.log(`createGeminiLiveEphemeralToken_ [cubaan ${attempt + 1}/${maxAttempts}] ${lastErr}`);
+
+    const canRotateKey = code === 401 || code === 403;
+    const isRetryable = isGeminiRetryableStatus_(code, body);
+    if ((isRetryable || canRotateKey) && attempt < maxAttempts - 1) {
+      if (isRetryable) {
+        Utilities.sleep(backoffSchedule[Math.min(attempt, backoffSchedule.length - 1)]);
+      }
+      continue;
+    }
+
+    // Ralat HTTP tidak boleh dicuba semula (cth: HTTP 400 payload tidak sah) -> gagal serta-merta
+    throw new Error(`Gagal menjana Ephemeral Token Gemini Live: ${lastErr}`);
   }
 
-  throw new Error('Gagal menjana Ephemeral Token Gemini Live: ' + lastErr);
+  throw new Error(`Gagal menjana Ephemeral Token Gemini Live: ${lastErr}`);
 }
 
 function buildGeminiLivePromptsFromVars_(varsInput) {
-  var v = varsInput && typeof varsInput === 'object' ? varsInput : {};
-  var senaraiTajuk = String(v.senaraiTajuk || '(Tiada senarai tajuk dibekalkan)').trim();
-  var senaraiSk = String(v.senaraiStandardKandungan || '(Tiada senarai Standard Kandungan dibekalkan)').trim();
+  const v = varsInput && typeof varsInput === 'object' ? varsInput : {};
+  let senaraiTajuk = String(v.senaraiTajuk || '(Tiada senarai tajuk dibekalkan)').trim();
+  let senaraiSk = String(v.senaraiStandardKandungan || '(Tiada senarai Standard Kandungan dibekalkan)').trim();
 
   if (senaraiTajuk.length > 6000) {
-    senaraiTajuk = senaraiTajuk.slice(0, 6000) + '\n... [Dipendekkan]';
+    senaraiTajuk = `${senaraiTajuk.slice(0, 6000)}\n... [Dipendekkan]`;
   }
   if (senaraiSk.length > 12000) {
-    senaraiSk = senaraiSk.slice(0, 12000) + '\n... [Dipendekkan]';
+    senaraiSk = `${senaraiSk.slice(0, 12000)}\n... [Dipendekkan]`;
   }
 
-  var mergedVars = {
+  const mergedVars = {
     sapaan: String(v.sapaan || 'Salam').trim() || 'Salam',
     panggilan: String(v.panggilan || 'Cikgu').trim() || 'Cikgu',
     namaGuru: String(v.namaGuru || '').trim() || 'Guru',
@@ -1409,49 +1384,87 @@ function buildGeminiLivePromptsFromVars_(varsInput) {
     arasKelas: String(v.arasKelas || 'Tingkatan').trim() || 'Tingkatan',
     classNameVal: String(v.kelas || v.classNameVal || '').trim() || '-',
     targetLanguage: String(v.targetLanguage || v.language || 'Bahasa Melayu').trim(),
-    senaraiTajuk: senaraiTajuk,
+    senaraiTajuk,
     senaraiStandardKandungan: senaraiSk,
   };
 
-  var arahanSistem = renderAiGesaan_('handleGeminiLiveSystem', mergedVars);
-  var sapaanAwal = renderAiGesaan_('handleGeminiLiveGreeting', mergedVars);
+  const arahanSistem = renderAiGesaan_('handleGeminiLiveSystem', mergedVars);
+  const sapaanAwal = renderAiGesaan_('handleGeminiLiveGreeting', mergedVars);
 
   return {
-    arahanSistem: arahanSistem,
-    sapaanAwal: sapaanAwal,
+    arahanSistem,
+    sapaanAwal,
   };
 }
 
-function writeChunkedScriptCache_(prefix, id, payloadObj, ttlSeconds) {
-  var jsonStr = JSON.stringify(payloadObj);
-  var chunkSize = 80000;
-  var totalChunks = Math.max(1, Math.ceil(jsonStr.length / chunkSize));
-  var entries = {};
-  for (var i = 0; i < totalChunks; i++) {
-    entries[prefix + '_chunk_' + id + '_' + i] = jsonStr.substr(i * chunkSize, chunkSize);
+/**
+ * Kira saiz rentetan dalam bait UTF-8 supaya mematuhi had 100KB CacheService bagi teks Arab/Jawi/Cina/Tamil.
+ */
+function utf8ByteLength_(str) {
+  return Utilities.newBlob(String(str || ''), 'text/plain; charset=utf-8').getBytes().length;
+}
+
+function splitStringByUtf8Bytes_(str, maxBytesPerChunk) {
+  const input = String(str || '');
+  const safeMax = Math.max(4000, Number(maxBytesPerChunk) || 85000);
+  if (!input) return [''];
+  if (utf8ByteLength_(input) <= safeMax) return [input];
+
+  const chunks = [];
+  let cursor = 0;
+  // Anggaran selamat awal (aksara multi-bait sehingga 4 bait/aksara UTF-8)
+  const safeCharStep = Math.floor(safeMax / 4);
+  while (cursor < input.length) {
+    let step = Math.min(input.length - cursor, Math.max(safeCharStep, Math.floor(safeMax / 2)));
+    let candidate = input.slice(cursor, cursor + step);
+    while (step > safeCharStep && utf8ByteLength_(candidate) > safeMax) {
+      step = Math.max(safeCharStep, Math.floor(step * 0.7));
+      candidate = input.slice(cursor, cursor + step);
+    }
+    // Elak membelah pasangan surrogate UTF-16
+    if (cursor + step < input.length) {
+      const lastCode = candidate.charCodeAt(candidate.length - 1);
+      if (lastCode >= 0xd800 && lastCode <= 0xdbff) {
+        step -= 1;
+        candidate = input.slice(cursor, cursor + step);
+      }
+    }
+    chunks.push(candidate);
+    cursor += step;
   }
-  entries[prefix + '_meta_' + id] = JSON.stringify({
-    totalChunks: totalChunks,
+  return chunks.length > 0 ? chunks : [''];
+}
+
+function writeChunkedScriptCache_(prefix, id, payloadObj, ttlSeconds) {
+  const jsonStr = JSON.stringify(payloadObj);
+  const chunks = splitStringByUtf8Bytes_(jsonStr, 85000);
+  const totalChunks = chunks.length;
+  const entries = {};
+  chunks.forEach((part, i) => {
+    entries[`${prefix}_chunk_${id}_${i}`] = part;
+  });
+  entries[`${prefix}_meta_${id}`] = JSON.stringify({
+    totalChunks,
     timestamp: Date.now(),
   });
   CacheService.getScriptCache().putAll(entries, ttlSeconds || 900);
 }
 
 function readChunkedScriptCache_(prefix, id, removeAfterRead) {
-  var cache = CacheService.getScriptCache();
-  var metaRaw = cache.get(prefix + '_meta_' + id);
+  const cache = CacheService.getScriptCache();
+  const metaRaw = cache.get(`${prefix}_meta_${id}`);
   if (!metaRaw) return null;
 
-  var meta = JSON.parse(metaRaw);
-  var totalChunks = Number(meta.totalChunks || 1);
-  var keys = [];
-  for (var i = 0; i < totalChunks; i++) {
-    keys.push(prefix + '_chunk_' + id + '_' + i);
+  const meta = JSON.parse(metaRaw);
+  const totalChunks = Number(meta.totalChunks || 1);
+  const keys = [];
+  for (let i = 0; i < totalChunks; i++) {
+    keys.push(`${prefix}_chunk_${id}_${i}`);
   }
-  var map = cache.getAll(keys);
-  var combined = '';
-  for (var j = 0; j < totalChunks; j++) {
-    var part = map[prefix + '_chunk_' + id + '_' + j];
+  const map = cache.getAll(keys);
+  let combined = '';
+  for (let j = 0; j < totalChunks; j++) {
+    const part = map[`${prefix}_chunk_${id}_${j}`];
     if (part === undefined || part === null) {
       return null;
     }
@@ -1459,7 +1472,7 @@ function readChunkedScriptCache_(prefix, id, removeAfterRead) {
   }
 
   if (removeAfterRead) {
-    keys.push(prefix + '_meta_' + id);
+    keys.push(`${prefix}_meta_${id}`);
     try {
       cache.removeAll(keys);
     } catch (rmErr) {}
@@ -1473,15 +1486,15 @@ function readChunkedScriptCache_(prefix, id, removeAfterRead) {
  */
 function apiPrepareGeminiLiveSession(payloadJson) {
   try {
-    var userInfo = getUserInfoLightweight();
-    if (!userInfo || !userInfo.authorized) {
+    const userInfo = getUserInfoLightweight();
+    if (!userInfo?.authorized) {
       return { success: false, error: 'Akses ditolak. Pengguna tidak sah.' };
     }
 
-    var p = typeof payloadJson === 'string' ? JSON.parse(payloadJson || '{}') : (payloadJson || {});
-    var modelLive = getConfiguredGeminiModelByRole_('modelGeminiLive');
-    var prompts = buildGeminiLivePromptsFromVars_(p);
-    var tokenRes = createGeminiLiveEphemeralToken_(modelLive);
+    const p = typeof payloadJson === 'string' ? JSON.parse(payloadJson || '{}') : payloadJson || {};
+    const modelLive = getConfiguredGeminiModelByRole_('modelGeminiLive');
+    const prompts = buildGeminiLivePromptsFromVars_(p);
+    const tokenRes = createGeminiLiveEphemeralToken_(modelLive);
 
     return {
       success: true,
@@ -1493,10 +1506,10 @@ function apiPrepareGeminiLiveSession(payloadJson) {
       sapaanAwal: prompts.sapaanAwal,
     };
   } catch (err) {
-    Logger.log('apiPrepareGeminiLiveSession error: ' + err.toString());
+    Logger.log(`apiPrepareGeminiLiveSession error: ${err.toString()}`);
     return {
       success: false,
-      error: err && err.message ? err.message : 'Gagal menyediakan sesi Gemini 4 Live.',
+      error: err?.message ? err.message : 'Gagal menyediakan sesi Gemini 4 Live.',
     };
   }
 }
@@ -1506,18 +1519,18 @@ function apiPrepareGeminiLiveSession(payloadJson) {
  */
 function apiPrepareExternalVoiceSession(payloadJson) {
   try {
-    var userInfo = getUserInfoLightweight();
-    if (!userInfo || !userInfo.authorized) {
+    const userInfo = getUserInfoLightweight();
+    if (!userInfo?.authorized) {
       return { success: false, error: 'Akses ditolak. Pengguna tidak sah.' };
     }
 
-    var p = typeof payloadJson === 'string' ? JSON.parse(payloadJson || '{}') : (payloadJson || {});
-    var sessionId =
+    const p = typeof payloadJson === 'string' ? JSON.parse(payloadJson || '{}') : payloadJson || {};
+    const sessionId =
       String(p.sessionId || '').trim() ||
-      ('rec_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9));
+      `rec_${Date.now()}_${Math.random().toString(36).slice(2, 11)}`;
 
-    var recorderUrl = getUrlPerakamSuara_();
-    var callbackUrl = '';
+    const recorderUrl = getUrlPerakamSuara_();
+    let callbackUrl = '';
     try {
       if (typeof getOwnerRelayUrl === 'function') {
         callbackUrl = String(getOwnerRelayUrl() || '').trim();
@@ -1525,8 +1538,8 @@ function apiPrepareExternalVoiceSession(payloadJson) {
     } catch (cbErr) {}
     if (!callbackUrl) {
       try {
-        var sysInfo = typeof getSystemInfo === 'function' ? getSystemInfo(false) : null;
-        callbackUrl = String((sysInfo && (sysInfo.owner_relay_url || sysInfo.webapp_url)) || '').trim();
+        const sysInfo = typeof getSystemInfo === 'function' ? getSystemInfo(false) : null;
+        callbackUrl = String(sysInfo?.owner_relay_url || sysInfo?.webapp_url || '').trim();
       } catch (sysErr) {}
     }
     if (!callbackUrl) {
@@ -1535,11 +1548,11 @@ function apiPrepareExternalVoiceSession(payloadJson) {
       } catch (svcErr) {}
     }
 
-    var modelLive = getConfiguredGeminiModelByRole_('modelGeminiLive');
-    var prompts = buildGeminiLivePromptsFromVars_(p);
+    const modelLive = getConfiguredGeminiModelByRole_('modelGeminiLive');
+    const prompts = buildGeminiLivePromptsFromVars_(p);
 
-    var contextBundle = {
-      sessionId: sessionId,
+    const contextBundle = {
+      sessionId,
       namaGuru: String(p.namaGuru || userInfo.nama_guru || '').trim(),
       panggilan: String(p.panggilan || userInfo.panggilan || 'Cikgu').trim(),
       sapaan: String(p.sapaan || userInfo.sapaan || 'Salam').trim(),
@@ -1563,15 +1576,15 @@ function apiPrepareExternalVoiceSession(payloadJson) {
 
     return {
       success: true,
-      sessionId: sessionId,
-      recorderUrl: recorderUrl,
-      callbackUrl: callbackUrl,
+      sessionId,
+      recorderUrl,
+      callbackUrl,
     };
   } catch (err) {
-    Logger.log('apiPrepareExternalVoiceSession error: ' + err.toString());
+    Logger.log(`apiPrepareExternalVoiceSession error: ${err.toString()}`);
     return {
       success: false,
-      error: err && err.message ? err.message : 'Gagal menyediakan sesi perakam suara luaran.',
+      error: err?.message ? err.message : 'Gagal menyediakan sesi perakam suara luaran.',
     };
   }
 }
@@ -1582,11 +1595,11 @@ function apiPrepareExternalVoiceSession(payloadJson) {
 
 function handleGetVoiceSessionContextWebhook_(body) {
   try {
-    var sessionId = String((body && body.sessionId) || '').trim();
+    const sessionId = String(body?.sessionId || '').trim();
     if (!sessionId) {
       return { success: false, error: 'Session ID tidak sah atau kosong.' };
     }
-    var context = readChunkedScriptCache_('vctx', sessionId, false);
+    const context = readChunkedScriptCache_('vctx', sessionId, false);
     if (!context) {
       return {
         success: false,
@@ -1595,32 +1608,31 @@ function handleGetVoiceSessionContextWebhook_(body) {
     }
     return {
       success: true,
-      context: context,
+      context,
     };
   } catch (err) {
     return {
       success: false,
-      error: 'Gagal membaca konteks sesi: ' + err.message,
+      error: `Gagal membaca konteks sesi: ${err.message}`,
     };
   }
 }
 
 function handleCreateLiveTokenWebhook_(body) {
   try {
-    var sessionId = String((body && body.sessionId) || '').trim();
+    const sessionId = String(body?.sessionId || '').trim();
     if (!sessionId) {
       return { success: false, error: 'Session ID diperlukan untuk menjana token Gemini Live.' };
     }
-    var context = readChunkedScriptCache_('vctx', sessionId, false);
+    const context = readChunkedScriptCache_('vctx', sessionId, false);
     if (!context) {
       return {
         success: false,
         error: 'Sesi konteks tidak sah atau tamat tempoh. Sila lancarkan semula dari nizom RPH.',
       };
     }
-    var modelLive =
-      (context.geminiLive && context.geminiLive.modelName) || getConfiguredGeminiModelByRole_('modelGeminiLive');
-    var tokenRes = createGeminiLiveEphemeralToken_(modelLive);
+    const modelLive = context.geminiLive?.modelName || getConfiguredGeminiModelByRole_('modelGeminiLive');
+    const tokenRes = createGeminiLiveEphemeralToken_(modelLive);
     return {
       success: true,
       token: tokenRes.token,
@@ -1631,16 +1643,16 @@ function handleCreateLiveTokenWebhook_(body) {
   } catch (err) {
     return {
       success: false,
-      error: err && err.message ? err.message : 'Gagal menjana Ephemeral Token Gemini Live.',
+      error: err?.message ? err.message : 'Gagal menjana Ephemeral Token Gemini Live.',
     };
   }
 }
 
 function handleSaveLiveTranscriptWebhook_(body) {
   try {
-    var sessionId = String((body && body.sessionId) || '').trim();
-    var transcript = String((body && body.transcript) || '').trim();
-    var turns = body && Array.isArray(body.turns) ? body.turns : [];
+    const sessionId = String(body?.sessionId || '').trim();
+    const transcript = String(body?.transcript || '').trim();
+    const turns = body && Array.isArray(body.turns) ? body.turns : [];
 
     if (!sessionId) {
       return { success: false, error: 'Session ID tidak sah atau kosong.' };
@@ -1653,15 +1665,15 @@ function handleSaveLiveTranscriptWebhook_(body) {
       'rec_live',
       sessionId,
       {
-        transcript: transcript,
-        turns: turns,
+        transcript,
+        turns,
         timestamp: Date.now(),
       },
       600,
     );
 
     CacheService.getScriptCache().put(
-      'rec_meta_' + sessionId,
+      `rec_meta_${sessionId}`,
       JSON.stringify({
         resultType: 'live_transcript',
         totalChunks: 0,
@@ -1677,7 +1689,7 @@ function handleSaveLiveTranscriptWebhook_(body) {
   } catch (err) {
     return {
       success: false,
-      error: 'Gagal menyimpan transkripsi Gemini Live: ' + err.message,
+      error: `Gagal menyimpan transkripsi Gemini Live: ${err.message}`,
     };
   }
 }
@@ -1688,14 +1700,14 @@ function handleSaveLiveTranscriptWebhook_(body) {
  * @returns {object} { modelName, translations }
  */
 function translatePerkaraConceptAsOwner_(payload) {
-  var p = typeof payload === 'string' ? JSON.parse(payload || '{}') : (payload || {});
-  var sourceLang = String(p.sourceLang || 'BM').trim() || 'BM';
-  var sourceLabel = String(p.sourceLabel || '').trim();
-  var kodKonsep = String(p.kodKonsep || '').trim().toUpperCase();
-  var existingLabels = p.existingLabels && typeof p.existingLabels === 'object' ? p.existingLabels : {};
-  var notes = String(p.notes || '').trim();
+  const p = typeof payload === 'string' ? JSON.parse(payload || '{}') : payload || {};
+  let sourceLang = String(p.sourceLang || 'BM').trim() || 'BM';
+  let sourceLabel = String(p.sourceLabel || '').trim();
+  const kodKonsep = String(p.kodKonsep || '').trim().toUpperCase();
+  const existingLabels = p.existingLabels && typeof p.existingLabels === 'object' ? p.existingLabels : {};
+  const notes = String(p.notes || '').trim();
 
-  var langDescriptions = {
+  const langDescriptions = {
     BM: 'Bahasa Melayu (Malaysia, istilah rasmi DSKP KPM)',
     Jawi: 'Bahasa Melayu dalam Tulisan Jawi (ejaan Jawi DBP yang betul, cth: ستندرد کاندوڠن, اونيت)',
     BA: 'Bahasa Arab Fusha/Standard Moden dengan baris/harakat sesuai mengikut istilah RPH KPM (cth: مِعيار المُحتَوى, مِعيار الانجازات)',
@@ -1711,19 +1723,21 @@ function translatePerkaraConceptAsOwner_(payload) {
     KR: 'Bahasa Korea (한국어, istilah pedagogi KSSM)',
   };
 
-  var allCodes = typeof ALL_SUPPORTED_LANGUAGE_CODES_ !== 'undefined'
-    ? ALL_SUPPORTED_LANGUAGE_CODES_
-    : ['BM', 'Jawi', 'BA', 'BI', 'BC', 'BT', 'IBN', 'KDZ', 'SEM', 'FR', 'JP', 'DE', 'KR'];
+  const allCodes =
+    typeof ALL_SUPPORTED_LANGUAGE_CODES_ !== 'undefined'
+      ? ALL_SUPPORTED_LANGUAGE_CODES_
+      : ['BM', 'Jawi', 'BA', 'BI', 'BC', 'BT', 'IBN', 'KDZ', 'SEM', 'FR', 'JP', 'DE', 'KR'];
 
-  var requestedTargets = Array.isArray(p.targetLangs) && p.targetLangs.length > 0
-    ? p.targetLangs.filter(function (c) { return allCodes.indexOf(c) !== -1; })
-    : allCodes.slice();
+  const requestedTargets =
+    Array.isArray(p.targetLangs) && p.targetLangs.length > 0
+      ? p.targetLangs.filter((c) => allCodes.includes(c))
+      : allCodes.slice();
 
   if (!sourceLabel) {
-    for (var i = 0; i < allCodes.length; i++) {
-      var candidate = String(existingLabels[allCodes[i]] || '').trim();
+    for (const code of allCodes) {
+      const candidate = String(existingLabels[code] || '').trim();
       if (candidate) {
-        sourceLang = allCodes[i];
+        sourceLang = code;
         sourceLabel = candidate;
         break;
       }
@@ -1734,20 +1748,20 @@ function translatePerkaraConceptAsOwner_(payload) {
     throw new Error('Sila isi sekurang-kurangnya satu istilah sumber sebelum menggunakan Auto-Terjemah AI.');
   }
 
-  var targetGuideLines = requestedTargets.map(function (code) {
-    return '- "' + code + '": ' + (langDescriptions[code] || code);
-  }).join('\n');
+  const targetGuideLines = requestedTargets
+    .map((code) => `- "${code}": ${langDescriptions[code] || code}`)
+    .join('\n');
 
-  var promptLines = [
+  const promptLines = [
     'Anda ialah pakar kurikulum Kementerian Pendidikan Malaysia (KPM) dan penterjemah terminologi Rancangan Pengajaran Harian (RPH) berbilang bahasa.',
     'Tugasan anda ialah menterjemah dan memadankan SATU istilah kepala ruangan/perkara RPH (tajuk medan jadual RPH, BUKAN huraian panjang) ke dalam bahasa sasaran berikut mengikut konteks DSKP/KSSR/KSSM.',
     '',
     'Maklumat Konsep:',
-    '- Kod Konsep: ' + (kodKonsep || '(baharu)'),
-    '- Bahasa Sumber (' + sourceLang + '): "' + sourceLabel + '"',
-    notes ? '- Catatan konteks tambahan: ' + notes : '',
+    `- Kod Konsep: ${kodKonsep || '(baharu)'}`,
+    `- Bahasa Sumber (${sourceLang}): "${sourceLabel}"`,
+    notes ? `- Catatan konteks tambahan: ${notes}` : '',
     Object.keys(existingLabels).length > 0
-      ? '- Rujukan istilah sedia ada yang telah diisi: ' + JSON.stringify(existingLabels)
+      ? `- Rujukan istilah sedia ada yang telah diisi: ${JSON.stringify(existingLabels)}`
       : '',
     '',
     'Bahasa sasaran yang diperlukan:',
@@ -1758,15 +1772,17 @@ function translatePerkaraConceptAsOwner_(payload) {
     '2. Untuk "Jawi", wajib guna skrip Arab/Jawi penuh dengan ejaan DBP Malaysia yang tepat (cth: ڤ, ݢ, ڠ, چ, ڽ).',
     '3. Untuk "BA", wajib guna Bahasa Arab Fusha yang lazim dalam RPH Bahasa Arab KPM.',
     '4. Pulangkan HANYA JSON sah dengan struktur tepat: {"translations": {"KOD": "istilah", ...}}.',
-  ].filter(Boolean).join('\n');
+  ]
+    .filter(Boolean)
+    .join('\n');
 
-  var modelName = getConfiguredGeminiModelByRole_('modelRphTeks');
-  var httpResult = callGeminiHttpWithRetry_({
-    modelName: modelName,
+  const modelName = getConfiguredGeminiModelByRole_('modelRphTeks');
+  const httpResult = callGeminiHttpWithRetry_({
+    modelName,
     endpointSuffix: ':streamGenerateContent',
     maxAttempts: 4,
-    payloadBuilder: function (includeThinking) {
-      var genCfg = {
+    payloadBuilder: (includeThinking) => {
+      const genCfg = {
         responseMimeType: 'application/json',
         temperature: 0.2,
       };
@@ -1788,26 +1804,26 @@ function translatePerkaraConceptAsOwner_(payload) {
   });
 
   if (!httpResult.ok) {
-    throw new Error(httpResult.message || ('Gemini Error (' + httpResult.code + ') model ' + modelName));
+    throw new Error(httpResult.message || `Gemini Error (${httpResult.code}) model ${modelName}`);
   }
 
-  var parsedResponse;
+  let parsedResponse;
   try {
     parsedResponse = JSON.parse(httpResult.body);
   } catch (e) {
-    throw new Error('Gagal membaca respons JSON Gemini: ' + e.message);
+    throw new Error(`Gagal membaca respons JSON Gemini: ${e.message}`);
   }
 
-  var aiText = extractGeminiTextFromResponseData(parsedResponse);
-  var aiJson = parseGeminiJsonText(aiText);
+  const aiText = extractGeminiTextFromResponseData(parsedResponse);
+  const aiJson = parseGeminiJsonText(aiText);
   if (!aiJson || typeof aiJson !== 'object') {
     throw new Error('Respons AI tidak mengandungi JSON terjemahan yang sah.');
   }
 
-  var rawTranslations = aiJson.translations && typeof aiJson.translations === 'object' ? aiJson.translations : aiJson;
-  var cleanTranslations = {};
-  requestedTargets.forEach(function (code) {
-    var val = rawTranslations[code] !== undefined && rawTranslations[code] !== null
+  const rawTranslations = aiJson.translations && typeof aiJson.translations === 'object' ? aiJson.translations : aiJson;
+  const cleanTranslations = {};
+  requestedTargets.forEach((code) => {
+    const val = rawTranslations[code] !== undefined && rawTranslations[code] !== null
       ? String(rawTranslations[code]).trim()
       : '';
     if (val) {
@@ -1816,9 +1832,9 @@ function translatePerkaraConceptAsOwner_(payload) {
   });
 
   return {
-    modelName: modelName,
-    sourceLang: sourceLang,
-    sourceLabel: sourceLabel,
+    modelName,
+    sourceLang,
+    sourceLabel,
     translations: cleanTranslations,
   };
 }

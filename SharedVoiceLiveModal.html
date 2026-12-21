@@ -6,12 +6,12 @@
      - Auto-fallback ke Perakam Suara / Gemini Live Luaran apabila mikrofon disekat iframe
      ========================================================================= -->
 <script>
-  (function (global) {
+  ((global) => {
     'use strict';
 
     // 1. Suntikan gaya CSS modal (Cerah & Gelap)
     if (typeof document !== 'undefined' && !document.getElementById('shared-voice-live-modal-style')) {
-      var styleEl = document.createElement('style');
+      const styleEl = document.createElement('style');
       styleEl.id = 'shared-voice-live-modal-style';
       styleEl.textContent = `
         .voice-record-modal {
@@ -223,7 +223,7 @@
     }
 
     // 2. Peta Soalan Panduan Konteks 6 Bahasa (Sumber berpusat untuk modal & perakam luaran)
-    var VOICE_GUIDE_QUESTIONS = {
+    const VOICE_GUIDE_QUESTIONS = {
       BM: {
         labels: {
           guru: 'Guru',
@@ -335,30 +335,29 @@
     };
     global.NIZOM_VOICE_GUIDE_QUESTIONS = VOICE_GUIDE_QUESTIONS;
 
-    function resolveGuideLangKey(lang) {
-      var raw = String(lang || 'BM').trim();
+    const resolveGuideLangKey = (lang) => {
+      const raw = String(lang || 'BM').trim();
       if (VOICE_GUIDE_QUESTIONS[raw]) return raw;
-      var upper = raw.toUpperCase();
+      const upper = raw.toUpperCase();
       if (VOICE_GUIDE_QUESTIONS[upper]) return upper;
-      var lower = raw.toLowerCase();
-      if (lower.indexOf('arab') !== -1) return 'BA';
-      if (lower.indexOf('jawi') !== -1) return 'Jawi';
-      if (lower.indexOf('cina') !== -1 || lower.indexOf('mandarin') !== -1) return 'BC';
-      if (lower.indexOf('tamil') !== -1) return 'BT';
-      if (lower.indexOf('inggeris') !== -1 || lower.indexOf('english') !== -1) return 'BI';
+      const lower = raw.toLowerCase();
+      if (lower.includes('arab')) return 'BA';
+      if (lower.includes('jawi')) return 'Jawi';
+      if (lower.includes('cina') || lower.includes('mandarin')) return 'BC';
+      if (lower.includes('tamil')) return 'BT';
+      if (lower.includes('inggeris') || lower.includes('english')) return 'BI';
       return 'BM';
-    }
+    };
 
-    function escapeHtmlSafe(v) {
-      return String(v || '')
+    const escapeHtmlSafe = (v) =>
+      String(v || '')
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#39;');
-    }
 
-    function extractBundleOptionsMap(bundle) {
+    const extractBundleOptionsMap = (bundle) => {
       if (!bundle || typeof bundle !== 'object') return {};
       if (bundle['Butiran Perkara RPH'] && typeof bundle['Butiran Perkara RPH'] === 'object') {
         return bundle['Butiran Perkara RPH'];
@@ -367,26 +366,26 @@
         return bundle.options;
       }
       return {};
-    }
+    };
 
-    function flattenValuesFromCategoryNode(node) {
-      var out = [];
+    const flattenValuesFromCategoryNode = (node) => {
+      let out = [];
       if (Array.isArray(node)) {
-        node.forEach(function (x) {
-          var s = String(x || '').trim();
+        node.forEach((x) => {
+          const s = String(x || '').trim();
           if (s) out.push(s);
         });
       } else if (node && typeof node === 'object') {
-        Object.keys(node).forEach(function (k) {
+        Object.keys(node).forEach((k) => {
           out = out.concat(flattenValuesFromCategoryNode(node[k]));
         });
       }
       return out;
-    }
+    };
 
-    function extractTajukAndSkFromBundle(bundle) {
-      var optionsMap = extractBundleOptionsMap(bundle);
-      var keys = Object.keys(optionsMap || {});
+    const extractTajukAndSkFromBundle = (bundle) => {
+      const optionsMap = extractBundleOptionsMap(bundle);
+      const keys = Object.keys(optionsMap || {});
       if (!keys.length) {
         return {
           senaraiTajuk: '',
@@ -394,33 +393,33 @@
         };
       }
 
-      var tajukKeywords = [
+      const tajukKeywords = [
         'tajuk', 'bidang', 'topik', 'tema', 'title', 'topic', 'domain', 'theme',
         'الموضوع', 'العنوان', 'الوحدة', 'تاجوق', 'بيدڠ', 'توڤيک', 'تيما', '课题', '题目', 'தலைப்பு',
       ];
-      var skKeywords = [
+      const skKeywords = [
         'standard kandungan', 'content standard', 'معيار المحتوى', 'ستندرد کاندوڠن', '内容标准', 'உள்ளடக்க',
       ];
 
-      var tajukItems = [];
-      var skItems = [];
-      var seenTajuk = new Set();
-      var seenSk = new Set();
+      const tajukItems = [];
+      const skItems = [];
+      const seenTajuk = new Set();
+      const seenSk = new Set();
 
-      keys.forEach(function (k) {
-        var kl = k.toLowerCase();
-        var isSk = skKeywords.some(function (kw) { return kl.indexOf(kw.toLowerCase()) !== -1; });
-        var isTajuk = !isSk && tajukKeywords.some(function (kw) { return kl.indexOf(kw.toLowerCase()) !== -1; });
+      keys.forEach((k) => {
+        const kl = k.toLowerCase();
+        const isSk = skKeywords.some((kw) => kl.includes(kw.toLowerCase()));
+        const isTajuk = !isSk && tajukKeywords.some((kw) => kl.includes(kw.toLowerCase()));
 
         if (isSk) {
-          flattenValuesFromCategoryNode(optionsMap[k]).forEach(function (val) {
+          flattenValuesFromCategoryNode(optionsMap[k]).forEach((val) => {
             if (!seenSk.has(val) && skItems.length < 80) {
               seenSk.add(val);
               skItems.push(val);
             }
           });
         } else if (isTajuk) {
-          flattenValuesFromCategoryNode(optionsMap[k]).forEach(function (val) {
+          flattenValuesFromCategoryNode(optionsMap[k]).forEach((val) => {
             if (!seenTajuk.has(val) && tajukItems.length < 80) {
               seenTajuk.add(val);
               tajukItems.push(val);
@@ -430,7 +429,7 @@
       });
 
       if (!tajukItems.length && keys[0]) {
-        flattenValuesFromCategoryNode(optionsMap[keys[0]]).slice(0, 60).forEach(function (val) {
+        flattenValuesFromCategoryNode(optionsMap[keys[0]]).slice(0, 60).forEach((val) => {
           if (!seenTajuk.has(val)) {
             seenTajuk.add(val);
             tajukItems.push(val);
@@ -438,7 +437,7 @@
         });
       }
       if (!skItems.length && keys[1]) {
-        flattenValuesFromCategoryNode(optionsMap[keys[1]]).slice(0, 60).forEach(function (val) {
+        flattenValuesFromCategoryNode(optionsMap[keys[1]]).slice(0, 60).forEach((val) => {
           if (!seenSk.has(val)) {
             seenSk.add(val);
             skItems.push(val);
@@ -447,124 +446,118 @@
       }
 
       return {
-        senaraiTajuk: tajukItems.map(function (t, i) { return (i + 1) + '. ' + t; }).join('\n'),
-        senaraiStandardKandungan: skItems.map(function (s, i) { return (i + 1) + '. ' + s; }).join('\n'),
+        senaraiTajuk: tajukItems.map((t, i) => `${i + 1}. ${t}`).join('\n'),
+        senaraiStandardKandungan: skItems.map((s, i) => `${i + 1}. ${s}`).join('\n'),
       };
-    }
+    };
 
     // 3. Penolong PCM Audio & Enjin WebSocket Gemini 4 Live
-    function downsampleFloat32ToInt16Base64(float32Buffer, inputRate, targetRate) {
-      var outRate = targetRate || 16000;
-      var ratio = inputRate / outRate;
-      var newLen = ratio > 1 ? Math.round(float32Buffer.length / ratio) : float32Buffer.length;
-      var int16 = new Int16Array(newLen);
+    const downsampleFloat32ToInt16Base64 = (float32Buffer, inputRate, targetRate) => {
+      const outRate = targetRate || 16000;
+      const ratio = inputRate / outRate;
+      const newLen = ratio > 1 ? Math.round(float32Buffer.length / ratio) : float32Buffer.length;
+      const int16 = new Int16Array(newLen);
       if (ratio > 1) {
-        var offsetBuffer = 0;
-        for (var i = 0; i < newLen; i++) {
-          var nextOffset = Math.round((i + 1) * ratio);
-          var accum = 0;
-          var count = 0;
-          for (var j = offsetBuffer; j < nextOffset && j < float32Buffer.length; j++) {
+        let offsetBuffer = 0;
+        for (let i = 0; i < newLen; i++) {
+          const nextOffset = Math.round((i + 1) * ratio);
+          let accum = 0;
+          let count = 0;
+          for (let j = offsetBuffer; j < nextOffset && j < float32Buffer.length; j++) {
             accum += float32Buffer[j];
             count++;
           }
-          var sample = count > 0 ? accum / count : 0;
-          var clamped = Math.max(-1, Math.min(1, sample));
+          const sample = count > 0 ? accum / count : 0;
+          const clamped = Math.max(-1, Math.min(1, sample));
           int16[i] = clamped < 0 ? clamped * 0x8000 : clamped * 0x7fff;
           offsetBuffer = nextOffset;
         }
       } else {
-        for (var k = 0; k < float32Buffer.length; k++) {
-          var cl = Math.max(-1, Math.min(1, float32Buffer[k]));
+        for (let k = 0; k < float32Buffer.length; k++) {
+          const cl = Math.max(-1, Math.min(1, float32Buffer[k]));
           int16[k] = cl < 0 ? cl * 0x8000 : cl * 0x7fff;
         }
       }
 
-      var bytes = new Uint8Array(int16.buffer);
-      var binary = '';
-      var chunk = 0x8000;
-      for (var b = 0; b < bytes.length; b += chunk) {
+      const bytes = new Uint8Array(int16.buffer);
+      let binary = '';
+      const chunk = 0x8000;
+      for (let b = 0; b < bytes.length; b += chunk) {
         binary += String.fromCharCode.apply(null, bytes.subarray(b, b + chunk));
       }
       return btoa(binary);
-    }
+    };
 
-    function decodeBase64Pcm24kToFloat32(base64Str) {
-      var binary = atob(base64Str);
-      var len = binary.length;
-      var bytes = new Uint8Array(len);
-      for (var i = 0; i < len; i++) {
+    const decodeBase64Pcm24kToFloat32 = (base64Str) => {
+      const binary = atob(base64Str);
+      const len = binary.length;
+      const bytes = new Uint8Array(len);
+      for (let i = 0; i < len; i++) {
         bytes[i] = binary.charCodeAt(i);
       }
-      var int16 = new Int16Array(bytes.buffer, 0, Math.floor(bytes.byteLength / 2));
-      var float32 = new Float32Array(int16.length);
-      for (var j = 0; j < int16.length; j++) {
+      const int16 = new Int16Array(bytes.buffer, 0, Math.floor(bytes.byteLength / 2));
+      const float32 = new Float32Array(int16.length);
+      for (let j = 0; j < int16.length; j++) {
         float32[j] = int16[j] / 32768;
       }
       return float32;
-    }
+    };
 
-    function createGeminiLiveClient(callbacks) {
-      var ws = null;
-      var micStream = null;
-      var inputCtx = null;
-      var outputCtx = null;
-      var processorNode = null;
-      var sourceNode = null;
-      var silenceGain = null;
-      var nextPlayTime = 0;
-      var activeOutputSources = [];
-      var muted = false;
-      var stopped = false;
+    const createGeminiLiveClient = (callbacks) => {
+      let ws = null;
+      let micStream = null;
+      let inputCtx = null;
+      let outputCtx = null;
+      let processorNode = null;
+      let sourceNode = null;
+      let silenceGain = null;
+      let nextPlayTime = 0;
+      let activeOutputSources = [];
+      let muted = false;
+      let stopped = false;
 
-      function stopPlaybackQueue() {
-        activeOutputSources.forEach(function (src) {
+      const stopPlaybackQueue = () => {
+        activeOutputSources.forEach((src) => {
           try { src.stop(); } catch (e) {}
         });
         activeOutputSources = [];
-        if (outputCtx) {
-          nextPlayTime = outputCtx.currentTime;
-        } else {
-          nextPlayTime = 0;
-        }
-      }
+        nextPlayTime = outputCtx ? outputCtx.currentTime : 0;
+      };
 
-      function enqueueOutputAudio(base64Pcm) {
+      const enqueueOutputAudio = (base64Pcm) => {
         if (!outputCtx || stopped || !base64Pcm) return;
         try {
           if (outputCtx.state === 'suspended') {
-            outputCtx.resume().catch(function () {});
+            outputCtx.resume().catch(() => {});
           }
-          var samples = decodeBase64Pcm24kToFloat32(base64Pcm);
-          if (!samples || !samples.length) return;
-          var audioBuf = outputCtx.createBuffer(1, samples.length, 24000);
+          const samples = decodeBase64Pcm24kToFloat32(base64Pcm);
+          if (!samples?.length) return;
+          const audioBuf = outputCtx.createBuffer(1, samples.length, 24000);
           audioBuf.getChannelData(0).set(samples);
 
-          var src = outputCtx.createBufferSource();
+          const src = outputCtx.createBufferSource();
           src.buffer = audioBuf;
           src.connect(outputCtx.destination);
 
-          var startAt = Math.max(outputCtx.currentTime + 0.02, nextPlayTime);
+          const startAt = Math.max(outputCtx.currentTime + 0.02, nextPlayTime);
           src.start(startAt);
           nextPlayTime = startAt + audioBuf.duration;
 
           activeOutputSources.push(src);
-          src.onended = function () {
-            var idx = activeOutputSources.indexOf(src);
+          src.onended = () => {
+            const idx = activeOutputSources.indexOf(src);
             if (idx !== -1) activeOutputSources.splice(idx, 1);
-            if (activeOutputSources.length === 0 && callbacks && callbacks.onAiSpeakingChange) {
+            if (activeOutputSources.length === 0 && callbacks?.onAiSpeakingChange) {
               callbacks.onAiSpeakingChange(false);
             }
           };
-          if (callbacks && callbacks.onAiSpeakingChange) {
-            callbacks.onAiSpeakingChange(true);
-          }
+          callbacks?.onAiSpeakingChange?.(true);
         } catch (playErr) {
           console.warn('Gemini Live audio playback warning:', playErr);
         }
-      }
+      };
 
-      function cleanup() {
+      const cleanup = () => {
         stopped = true;
         stopPlaybackQueue();
         if (processorNode) {
@@ -581,7 +574,7 @@
           silenceGain = null;
         }
         if (micStream) {
-          try { micStream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
+          try { micStream.getTracks().forEach((t) => t.stop()); } catch (e) {}
           micStream = null;
         }
         if (inputCtx) {
@@ -594,18 +587,22 @@
         }
         if (ws) {
           try {
+            ws.onopen = null;
+            ws.onmessage = null;
+            ws.onerror = null;
+            ws.onclose = null;
             if (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING) {
               ws.close(1000, 'Tamat sesi oleh pengguna');
             }
           } catch (e) {}
           ws = null;
         }
-      }
+      };
 
-      async function start(sessionCfg) {
+      const start = async (sessionCfg) => {
         stopped = false;
-        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-          var noMediaErr = new Error('Pelayar atau persekitaran iframe tidak menyokong akses mikrofon.');
+        if (!navigator.mediaDevices?.getUserMedia) {
+          const noMediaErr = new Error('Pelayar atau persekitaran iframe tidak menyokong akses mikrofon.');
           noMediaErr.name = 'NotAllowedError';
           throw noMediaErr;
         }
@@ -620,271 +617,304 @@
           },
         });
 
-        var AudioCtx = global.AudioContext || global.webkitAudioContext;
-        inputCtx = new AudioCtx();
-        outputCtx = new AudioCtx({ sampleRate: 24000 });
-        if (inputCtx.state === 'suspended') await inputCtx.resume();
-        if (outputCtx.state === 'suspended') await outputCtx.resume();
+        try {
+          const AudioCtx = global.AudioContext || global.webkitAudioContext;
+          inputCtx = new AudioCtx();
+          outputCtx = new AudioCtx({ sampleRate: 24000 });
+          if (inputCtx.state === 'suspended') await inputCtx.resume();
+          if (outputCtx.state === 'suspended') await outputCtx.resume();
 
-        var token = String(sessionCfg.token || '').trim();
-        var wsBase = String(
-          sessionCfg.wsEndpoint ||
-            'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained',
-        ).trim();
-        var modelId = String(sessionCfg.modelName || 'gemini-4-live').replace(/^models\//i, '').trim();
-        var wsUrl = wsBase + '?access_token=' + encodeURIComponent(token);
+          const token = String(sessionCfg.token || '').trim();
+          const wsBase = String(
+            sessionCfg.wsEndpoint ||
+              'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained',
+          ).trim();
+          const modelId = String(sessionCfg.modelName || 'gemini-4-live').replace(/^models\//i, '').trim();
+          const wsUrl = `${wsBase}?access_token=${encodeURIComponent(token)}`;
 
-        return new Promise(function (resolve, reject) {
-          var isSettled = false;
-          ws = new WebSocket(wsUrl);
+          return await new Promise((resolve, reject) => {
+            let isSettled = false;
+            ws = new WebSocket(wsUrl);
 
-          ws.onopen = function () {
-            if (stopped) return;
-            var setupPayload = {
-              setup: {
-                model: 'models/' + modelId,
-                generationConfig: {
-                  responseModalities: ['AUDIO'],
+            ws.onopen = () => {
+              if (stopped) return;
+              const setupPayload = {
+                setup: {
+                  model: `models/${modelId}`,
+                  generationConfig: {
+                    responseModalities: ['AUDIO'],
+                  },
+                  systemInstruction: {
+                    parts: [{ text: String(sessionCfg.arahanSistem || '') }],
+                  },
+                  inputAudioTranscription: {},
+                  outputAudioTranscription: {},
                 },
-                systemInstruction: {
-                  parts: [{ text: String(sessionCfg.arahanSistem || '') }],
-                },
-                inputAudioTranscription: {},
-                outputAudioTranscription: {},
-              },
-            };
-            ws.send(JSON.stringify(setupPayload));
-          };
-
-          ws.onmessage = async function (event) {
-            if (stopped) return;
-            try {
-              var rawText = event.data instanceof Blob ? await event.data.text() : String(event.data || '');
-              if (!rawText) return;
-              var msg = JSON.parse(rawText);
-
-              if (msg.setupComplete) {
-                // Mulakan penstriman mikrofon PCM 16kHz mono
-                sourceNode = inputCtx.createMediaStreamSource(micStream);
-                processorNode = inputCtx.createScriptProcessor(4096, 1, 1);
-                silenceGain = inputCtx.createGain();
-                silenceGain.gain.value = 0;
-
-                processorNode.onaudioprocess = function (audioEvt) {
-                  if (stopped || muted || !ws || ws.readyState !== WebSocket.OPEN) return;
-                  var inputBuf = audioEvt.inputBuffer.getChannelData(0);
-                  var b64 = downsampleFloat32ToInt16Base64(inputBuf, inputCtx.sampleRate, 16000);
-                  ws.send(
-                    JSON.stringify({
-                      realtimeInput: {
-                        audio: {
-                          data: b64,
-                          mimeType: 'audio/pcm;rate=16000',
-                        },
-                      },
-                    }),
-                  );
-                };
-
-                sourceNode.connect(processorNode);
-                processorNode.connect(silenceGain);
-                silenceGain.connect(inputCtx.destination);
-
-                // Hantar sapaan awal dengan turnComplete: true supaya AI terus menyapa guru
-                if (sessionCfg.sapaanAwal && ws && ws.readyState === WebSocket.OPEN) {
-                  ws.send(
-                    JSON.stringify({
-                      clientContent: {
-                        turns: [
-                          {
-                            role: 'user',
-                            parts: [{ text: String(sessionCfg.sapaanAwal) }],
-                          },
-                        ],
-                        turnComplete: true,
-                      },
-                    }),
-                  );
-                }
-
+              };
+              try {
+                ws.send(JSON.stringify(setupPayload));
+              } catch (sendErr) {
                 if (!isSettled) {
                   isSettled = true;
-                  resolve();
-                }
-                if (callbacks && callbacks.onReady) callbacks.onReady();
-                return;
-              }
-
-              if (msg.goAway && callbacks && callbacks.onNotice) {
-                callbacks.onNotice('Sesi akan disegarkan tidak lama lagi (' + (msg.goAway.timeLeft || '') + ').');
-              }
-
-              var sc = msg.serverContent;
-              if (!sc) return;
-
-              if (sc.interrupted) {
-                stopPlaybackQueue();
-                if (callbacks && callbacks.onAiSpeakingChange) callbacks.onAiSpeakingChange(false);
-              }
-
-              if (sc.inputTranscription && sc.inputTranscription.text) {
-                if (callbacks && callbacks.onInputTranscript) {
-                  callbacks.onInputTranscript(String(sc.inputTranscription.text));
+                  cleanup();
+                  reject(sendErr);
                 }
               }
+            };
 
-              if (sc.outputTranscription && sc.outputTranscription.text) {
-                if (callbacks && callbacks.onOutputTranscript) {
-                  callbacks.onOutputTranscript(String(sc.outputTranscription.text));
-                }
-              }
+            ws.onmessage = async (event) => {
+              if (stopped) return;
+              try {
+                const rawText = event.data instanceof Blob ? await event.data.text() : String(event.data || '');
+                if (!rawText) return;
+                const msg = JSON.parse(rawText);
 
-              if (sc.modelTurn && Array.isArray(sc.modelTurn.parts)) {
-                sc.modelTurn.parts.forEach(function (part) {
-                  if (part && part.inlineData && part.inlineData.data) {
-                    enqueueOutputAudio(part.inlineData.data);
+                if (msg.setupComplete) {
+                  // Mulakan penstriman mikrofon PCM 16kHz mono
+                  sourceNode = inputCtx.createMediaStreamSource(micStream);
+                  processorNode = inputCtx.createScriptProcessor(4096, 1, 1);
+                  silenceGain = inputCtx.createGain();
+                  silenceGain.gain.value = 0;
+
+                  processorNode.onaudioprocess = (audioEvt) => {
+                    if (stopped || muted || !ws || ws.readyState !== WebSocket.OPEN) return;
+                    try {
+                      const inputBuf = audioEvt.inputBuffer.getChannelData(0);
+                      const b64 = downsampleFloat32ToInt16Base64(inputBuf, inputCtx.sampleRate, 16000);
+                      ws.send(
+                        JSON.stringify({
+                          realtimeInput: {
+                            audio: {
+                              data: b64,
+                              mimeType: 'audio/pcm;rate=16000',
+                            },
+                          },
+                        }),
+                      );
+                    } catch (chunkErr) {
+                      console.warn('Gemini Live audio send warning:', chunkErr);
+                    }
+                  };
+
+                  sourceNode.connect(processorNode);
+                  processorNode.connect(silenceGain);
+                  silenceGain.connect(inputCtx.destination);
+
+                  // Hantar sapaan awal dengan turnComplete: true supaya AI terus menyapa guru
+                  if (sessionCfg.sapaanAwal && ws && ws.readyState === WebSocket.OPEN) {
+                    ws.send(
+                      JSON.stringify({
+                        clientContent: {
+                          turns: [
+                            {
+                              role: 'user',
+                              parts: [{ text: String(sessionCfg.sapaanAwal) }],
+                            },
+                          ],
+                          turnComplete: true,
+                        },
+                      }),
+                    );
                   }
-                });
+
+                  if (!isSettled) {
+                    isSettled = true;
+                    resolve();
+                  }
+                  callbacks?.onReady?.();
+                  return;
+                }
+
+                if (msg.goAway) {
+                  callbacks?.onNotice?.(`Sesi akan disegarkan tidak lama lagi (${msg.goAway.timeLeft || ''}).`);
+                }
+
+                const sc = msg.serverContent;
+                if (!sc) return;
+
+                if (sc.interrupted) {
+                  stopPlaybackQueue();
+                  callbacks?.onAiSpeakingChange?.(false);
+                }
+
+                if (sc.inputTranscription?.text) {
+                  callbacks?.onInputTranscript?.(String(sc.inputTranscription.text));
+                }
+
+                if (sc.outputTranscription?.text) {
+                  callbacks?.onOutputTranscript?.(String(sc.outputTranscription.text));
+                }
+
+                if (sc.modelTurn && Array.isArray(sc.modelTurn.parts)) {
+                  sc.modelTurn.parts.forEach((part) => {
+                    if (part?.inlineData?.data) {
+                      enqueueOutputAudio(part.inlineData.data);
+                    }
+                  });
+                }
+
+                if (sc.turnComplete) {
+                  callbacks?.onTurnComplete?.();
+                }
+              } catch (msgErr) {
+                console.warn('Gemini Live message parse error:', msgErr);
               }
+            };
 
-              if (sc.turnComplete && callbacks && callbacks.onTurnComplete) {
-                callbacks.onTurnComplete();
+            ws.onerror = () => {
+              const wsErr = new Error('Sambungan WebSocket Gemini 4 Live terputus atau gagal.');
+              if (!isSettled) {
+                isSettled = true;
+                cleanup();
+                reject(wsErr);
+              } else {
+                callbacks?.onError?.(wsErr);
               }
-            } catch (msgErr) {
-              console.warn('Gemini Live message parse error:', msgErr);
-            }
-          };
+            };
 
-          ws.onerror = function () {
-            var wsErr = new Error('Sambungan WebSocket Gemini 4 Live terputus atau gagal.');
-            if (!isSettled) {
-              isSettled = true;
-              cleanup();
-              reject(wsErr);
-            } else if (callbacks && callbacks.onError) {
-              callbacks.onError(wsErr);
-            }
-          };
-
-          ws.onclose = function (closeEvt) {
-            var code = closeEvt && closeEvt.code ? closeEvt.code : 0;
-            var reason = (closeEvt && closeEvt.reason) || '';
-            if (!isSettled) {
-              isSettled = true;
-              cleanup();
-              reject(new Error('Sambungan Gemini 4 Live ditutup (kod ' + code + (reason ? ': ' + reason : '') + ').'));
-            } else if (!stopped && callbacks && callbacks.onClosedUnexpectedly) {
-              cleanup();
-              callbacks.onClosedUnexpectedly(code, reason);
-            }
-          };
-        });
-      }
+            ws.onclose = (closeEvt) => {
+              const code = closeEvt?.code || 0;
+              const reason = closeEvt?.reason || '';
+              if (!isSettled) {
+                isSettled = true;
+                cleanup();
+                reject(new Error(`Sambungan Gemini 4 Live ditutup (kod ${code}${reason ? `: ${reason}` : ''}).`));
+              } else if (!stopped && callbacks?.onClosedUnexpectedly) {
+                cleanup();
+                callbacks.onClosedUnexpectedly(code, reason);
+              }
+            };
+          });
+        } catch (initErr) {
+          cleanup();
+          throw initErr;
+        }
+      };
 
       return {
-        start: start,
+        start,
         stop: cleanup,
-        setMuted: function (isMuted) { muted = !!isMuted; },
+        setMuted: (isMuted) => { muted = Boolean(isMuted); },
       };
-    }
+    };
     global.NizomGeminiLiveClientFactory = createGeminiLiveClient;
 
     // 4. Komponen Ikon SVG Ringan untuk Modal
-    var cachedHtmlBinder = null;
-    function getHtmlBinder() {
+    let cachedHtmlBinder = null;
+    const getHtmlBinder = () => {
       if (cachedHtmlBinder) return cachedHtmlBinder;
-      var R = global.React;
-      var h = global.htm;
+      const R = global.React;
+      const h = global.htm;
       if (!R || !h) return null;
       cachedHtmlBinder = h.bind(R.createElement);
       return cachedHtmlBinder;
-    }
+    };
 
     // 5. Komponen Utama SharedVoiceLiveModal
     function SharedVoiceLiveModal(props) {
-      var React = global.React;
-      var ReactDOM = global.ReactDOM;
-      var html = getHtmlBinder();
+      const { React, ReactDOM } = global;
+      const html = getHtmlBinder();
       if (!React || !ReactDOM || !html) return null;
 
-      var useState = React.useState;
-      var useEffect = React.useEffect;
-      var useRef = React.useRef;
+      const { useState, useEffect, useRef } = React;
 
-      var isOpen = !!props.isOpen;
-      var onClose = props.onClose;
-      var onProcessAudio = props.onProcessAudio || props.onProcess;
-      var onProcessTranscript = props.onProcessTranscript;
-      var isProcessing = !!props.isProcessing;
-      var language = props.language || 'BM';
-      var userData = props.userData || {};
-      var currentClass = props.currentClass || {};
-      var activePerkaraBundle = props.activePerkaraBundle || null;
-      var arasKelas = props.arasKelas || 'Tingkatan';
-      var languageOptions = props.languageOptions || [];
+      const safeProps = props && typeof props === 'object' ? props : {};
+      const isOpen = Boolean(safeProps.isOpen);
+      const {
+        onClose,
+        onProcessTranscript,
+        activePerkaraBundle = null,
+      } = safeProps;
+      const language = safeProps.language || 'BM';
+      const userData = safeProps.userData && typeof safeProps.userData === 'object' ? safeProps.userData : {};
+      const currentClass =
+        safeProps.currentClass && typeof safeProps.currentClass === 'object' ? safeProps.currentClass : {};
+      const arasKelas = safeProps.arasKelas || 'Tingkatan';
+      const languageOptions = Array.isArray(safeProps.languageOptions) ? safeProps.languageOptions : [];
+      const onProcessAudio = safeProps.onProcessAudio || safeProps.onProcess;
+      const isProcessing = Boolean(safeProps.isProcessing);
 
-      var [isLeftCollapsed, setIsLeftCollapsed] = useState(false);
+      const [isLeftCollapsed, setIsLeftCollapsed] = useState(false);
 
       // State Rakaman Suara Biasa (Panel Bawah)
-      var [recordState, setRecordState] = useState('idle'); // 'idle' | 'recording' | 'paused' | 'stopped'
-      var [timeLeft, setTimeLeft] = useState(180);
-      var [audioBlob, setAudioBlob] = useState(null);
-      var [audioUrl, setAudioUrl] = useState(null);
-      var [isPlayingPreview, setIsPlayingPreview] = useState(false);
+      const [recordState, setRecordState] = useState('idle'); // 'idle' | 'recording' | 'paused' | 'stopped'
+      const [timeLeft, setTimeLeft] = useState(180);
+      const [audioBlob, setAudioBlob] = useState(null);
+      const [audioUrl, setAudioUrl] = useState(null);
+      const [isPlayingPreview, setIsPlayingPreview] = useState(false);
 
       // State Gemini 4 Live (Panel Atas)
-      var [livePhase, setLivePhase] = useState('idle'); // 'idle' | 'connecting' | 'active' | 'review'
-      var [liveMuted, setLiveMuted] = useState(false);
-      var [liveAiSpeaking, setLiveAiSpeaking] = useState(false);
-      var [liveSeconds, setLiveSeconds] = useState(0);
-      var [liveTurns, setLiveTurns] = useState([]); // [{ id, role: 'user'|'model', text }]
-      var [liveNotice, setLiveNotice] = useState('');
-      var [reviewTranscript, setReviewTranscript] = useState('');
+      const [livePhase, setLivePhase] = useState('idle'); // 'idle' | 'connecting' | 'active' | 'review'
+      const [liveMuted, setLiveMuted] = useState(false);
+      const [liveAiSpeaking, setLiveAiSpeaking] = useState(false);
+      const [liveSeconds, setLiveSeconds] = useState(0);
+      const [liveTurns, setLiveTurns] = useState([]); // [{ id, role: 'user'|'model', text }]
+      const [liveNotice, setLiveNotice] = useState('');
+      const [reviewTranscript, setReviewTranscript] = useState('');
 
-      var mediaRecorderRef = useRef(null);
-      var streamRef = useRef(null);
-      var chunksRef = useRef([]);
-      var timerRef = useRef(null);
-      var audioPlayerRef = useRef(null);
-      var supportedMimeTypeRef = useRef('audio/webm');
-      var pollIntervalRef = useRef(null);
-      var liveClientRef = useRef(null);
-      var liveTimerRef = useRef(null);
-      var liveTurnsRef = useRef([]);
-      var transcriptEndRef = useRef(null);
+      const mediaRecorderRef = useRef(null);
+      const streamRef = useRef(null);
+      const chunksRef = useRef([]);
+      const timerRef = useRef(null);
+      const audioPlayerRef = useRef(null);
+      const audioUrlRef = useRef(null);
+      const cancelOnStopRef = useRef(false);
+      const isOpenRef = useRef(isOpen);
+      const liveSessionSeqRef = useRef(0);
+      const extSessionSeqRef = useRef(0);
+      const supportedMimeTypeRef = useRef('audio/webm');
+      const pollIntervalRef = useRef(null);
+      const liveClientRef = useRef(null);
+      const liveTimerRef = useRef(null);
+      const liveTurnsRef = useRef([]);
+      const transcriptEndRef = useRef(null);
 
-      var langUtils = global.nRphLanguageUtils || {};
-      var fontClass = langUtils.getGlobalFontClass ? langUtils.getGlobalFontClass(language) : 'font-noto-sans';
-      var textDir = langUtils.getGlobalTextDir ? langUtils.getGlobalTextDir(language) : (language === 'BA' || language === 'Jawi' ? 'rtl' : 'ltr');
+      useEffect(() => {
+        isOpenRef.current = isOpen;
+      }, [isOpen]);
 
-      var guideLangKey = resolveGuideLangKey(language);
-      var guideData = VOICE_GUIDE_QUESTIONS[guideLangKey] || VOICE_GUIDE_QUESTIONS.BM;
-      var labels = guideData.labels || VOICE_GUIDE_QUESTIONS.BM.labels;
-
-      var sapaan = String(userData.sapaan || 'Salam').trim();
-      var panggilan = String(userData.panggilan || 'Cikgu').trim();
-      var namaGuru = String(userData.nama_guru || '').trim();
-      var mataPelajaran = String(currentClass.subject || '').trim();
-      var kelas = String(currentClass.class || '').trim();
-      var guruDisplay = [panggilan, namaGuru].filter(Boolean).join(' ').trim() || 'Guru';
-
-      var selectedLangObj = (languageOptions || []).find(function (l) { return l && l.value === language; });
-      var targetLanguageLabel = (selectedLangObj && selectedLangObj.prompt) || language;
-
-      var formatTime = function (seconds) {
-        var m = Math.floor(seconds / 60);
-        var s = seconds % 60;
-        return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+      const replaceAudioUrl = (nextUrl) => {
+        if (audioUrlRef.current && audioUrlRef.current.startsWith('blob:') && audioUrlRef.current !== nextUrl) {
+          try { URL.revokeObjectURL(audioUrlRef.current); } catch (e) {}
+        }
+        audioUrlRef.current = nextUrl || null;
+        setAudioUrl(nextUrl || null);
       };
 
-      var cleanupExternalPolling = function () {
+      const langUtils = global.nRphLanguageUtils || {};
+      const fontClass = langUtils.getGlobalFontClass ? langUtils.getGlobalFontClass(language) : 'font-noto-sans';
+      const textDir = langUtils.getGlobalTextDir
+        ? langUtils.getGlobalTextDir(language)
+        : language === 'BA' || language === 'Jawi' ? 'rtl' : 'ltr';
+
+      const guideLangKey = resolveGuideLangKey(language);
+      const guideData = VOICE_GUIDE_QUESTIONS[guideLangKey] || VOICE_GUIDE_QUESTIONS.BM;
+      const labels = guideData.labels || VOICE_GUIDE_QUESTIONS.BM.labels;
+
+      const sapaan = String(userData?.sapaan || 'Salam').trim();
+      const panggilan = String(userData?.panggilan || 'Cikgu').trim();
+      const namaGuru = String(userData?.nama_guru || '').trim();
+      const mataPelajaran = String(currentClass?.subject || '').trim();
+      const kelas = String(currentClass?.class || '').trim();
+      const guruDisplay = [panggilan, namaGuru].filter(Boolean).join(' ').trim() || 'Guru';
+
+      const selectedLangObj = languageOptions.find((l) => l?.value === language);
+      const targetLanguageLabel = selectedLangObj?.prompt || language;
+
+      const formatTime = (seconds) => {
+        const m = Math.floor(seconds / 60);
+        const s = seconds % 60;
+        return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      };
+
+      const cleanupExternalPolling = () => {
         if (pollIntervalRef.current) {
           clearInterval(pollIntervalRef.current);
           pollIntervalRef.current = null;
         }
       };
 
-      var stopLiveEngineOnly = function () {
+      const stopLiveEngineOnly = () => {
         if (liveTimerRef.current) {
           clearInterval(liveTimerRef.current);
           liveTimerRef.current = null;
@@ -897,18 +927,23 @@
         setLiveMuted(false);
       };
 
-      var cleanupMedia = function () {
+      const cleanupMedia = ({ discardPendingBlob = true } = {}) => {
+        liveSessionSeqRef.current += 1;
+        extSessionSeqRef.current += 1;
         cleanupExternalPolling();
         stopLiveEngineOnly();
         if (timerRef.current) {
           clearInterval(timerRef.current);
           timerRef.current = null;
         }
+        if (discardPendingBlob) {
+          cancelOnStopRef.current = true;
+        }
         if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
           try { mediaRecorderRef.current.stop(); } catch (e) {}
         }
         if (streamRef.current) {
-          try { streamRef.current.getTracks().forEach(function (track) { track.stop(); }); } catch (e) {}
+          try { streamRef.current.getTracks().forEach((track) => track.stop()); } catch (e) {}
           streamRef.current = null;
         }
         if (audioPlayerRef.current) {
@@ -917,13 +952,13 @@
         setIsPlayingPreview(false);
       };
 
-      useEffect(function () {
+      useEffect(() => {
         if (!isOpen) {
-          cleanupMedia();
+          cleanupMedia({ discardPendingBlob: true });
           setRecordState('idle');
           setTimeLeft(180);
           setAudioBlob(null);
-          setAudioUrl(null);
+          replaceAudioUrl(null);
           setLivePhase('idle');
           setLiveSeconds(0);
           setLiveTurns([]);
@@ -932,12 +967,13 @@
           setReviewTranscript('');
           setIsLeftCollapsed(false);
         }
-        return function () {
-          cleanupMedia();
+        return () => {
+          cleanupMedia({ discardPendingBlob: true });
+          replaceAudioUrl(null);
         };
       }, [isOpen]);
 
-      useEffect(function () {
+      useEffect(() => {
         if (transcriptEndRef.current) {
           try {
             transcriptEndRef.current.scrollIntoView({ behavior: 'smooth', block: 'end' });
@@ -945,36 +981,34 @@
         }
       }, [liveTurns, livePhase]);
 
-      var fireSafeSwal = function (opts) {
+      const fireSafeSwal = (opts) => {
         if (typeof global.fireOverlaySafeSwal === 'function') {
           return global.fireOverlaySafeSwal(opts);
         }
         return global.Swal.fire(opts);
       };
 
-      var buildCompiledTranscript = function (turnsArr) {
-        return (turnsArr || [])
-          .filter(function (t) { return t && String(t.text || '').trim(); })
-          .map(function (t) {
-            return (t.role === 'user' ? 'Guru' : 'Pembantu AI') + ': ' + String(t.text || '').trim();
-          })
+      const buildCompiledTranscript = (turnsArr) =>
+        (turnsArr || [])
+          .filter((t) => t && String(t.text || '').trim())
+          .map((t) => `${t.role === 'user' ? 'Guru' : 'Pembantu AI'}: ${String(t.text || '').trim()}`)
           .join('\n');
-      };
 
-      var appendTranscriptDelta = function (role, deltaText) {
-        var clean = String(deltaText || '');
+      const appendTranscriptDelta = (role, deltaText) => {
+        const clean = String(deltaText || '');
         if (!clean) return;
-        setLiveTurns(function (prev) {
-          var next = prev.slice();
-          var last = next[next.length - 1];
+        setLiveTurns((prev) => {
+          const next = prev.slice();
+          const last = next[next.length - 1];
           if (last && last.role === role) {
-            next[next.length - 1] = Object.assign({}, last, {
+            next[next.length - 1] = {
+              ...last,
               text: last.text + clean,
-            });
+            };
           } else {
             next.push({
-              id: 'turn_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
-              role: role,
+              id: `turn_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+              role,
               text: clean.replace(/^\s+/, ''),
             });
           }
@@ -984,29 +1018,34 @@
       };
 
       // --- PELANCARAN PERAKAM LUARAN (AUTO-FALLBACK / IKON HEADER) ---
-      var launchExternalRecorder = function (initialMode) {
+      const launchExternalRecorder = (initialMode) => {
         if (isProcessing) return;
-        cleanupMedia();
+        cleanupMedia({ discardPendingBlob: true });
+        const mySeq = extSessionSeqRef.current;
         setLivePhase('idle');
 
         fireSafeSwal({
           title: 'Menyediakan Perakam Luaran...',
           html: '<div class="text-xs text-slate-600 mt-1">Memindahkan konteks guru, mata pelajaran, soalan panduan & Gemini Live...</div>',
           allowOutsideClick: false,
-          didOpen: function () { global.Swal.showLoading(); },
+          didOpen: () => { global.Swal.showLoading(); },
         });
 
-        var extracted = extractTajukAndSkFromBundle(activePerkaraBundle);
-        var activeTheme = (global.__nizomActiveTheme || (document.documentElement.getAttribute('data-nizom-theme')) || 'cerah').toLowerCase();
+        const extracted = extractTajukAndSkFromBundle(activePerkaraBundle);
+        const activeTheme = (
+          global.__nizomActiveTheme ||
+          document.documentElement.getAttribute('data-nizom-theme') ||
+          'cerah'
+        ).toLowerCase();
 
-        var sessionPayload = {
-          namaGuru: namaGuru,
-          panggilan: panggilan,
-          sapaan: sapaan,
-          mataPelajaran: mataPelajaran,
-          kelas: kelas,
-          arasKelas: arasKelas,
-          language: language,
+        const sessionPayload = {
+          namaGuru,
+          panggilan,
+          sapaan,
+          mataPelajaran,
+          kelas,
+          arasKelas,
+          language,
           targetLanguage: targetLanguageLabel,
           temaWarna: activeTheme === 'gelap' ? 'gelap' : 'cerah',
           initialMode: initialMode === 'live' ? 'live' : 'voice',
@@ -1015,31 +1054,42 @@
           soalanPanduanKonteks: VOICE_GUIDE_QUESTIONS,
         };
 
+        if (!global.google?.script?.run) {
+          global.Swal.close();
+          fireSafeSwal({
+            icon: 'error',
+            title: 'Ralat Pelayan',
+            text: 'Persekitaran Google Apps Script tidak tersedia.',
+          });
+          return;
+        }
+
         global.google.script.run
-          .withSuccessHandler(function (prepRes) {
+          .withSuccessHandler((prepRes) => {
+            if (!isOpenRef.current || extSessionSeqRef.current !== mySeq) return;
             global.Swal.close();
-            if (!prepRes || !prepRes.success || !prepRes.recorderUrl || !prepRes.sessionId) {
+            if (!prepRes?.success || !prepRes.recorderUrl || !prepRes.sessionId) {
               fireSafeSwal({
                 icon: 'error',
                 title: 'Gagal Membuka Perakam Luaran',
-                text: (prepRes && prepRes.error) || 'URL Perakam Suara belum dikonfigurasi.',
+                text: prepRes?.error || 'URL Perakam Suara belum dikonfigurasi.',
               });
               return;
             }
 
-            var base = String(prepRes.recorderUrl).split('?')[0];
-            var params = new URLSearchParams({
+            const base = String(prepRes.recorderUrl).split('?')[0];
+            const params = new URLSearchParams({
               sessionId: prepRes.sessionId,
               callbackUrl: prepRes.callbackUrl || '',
               mode: initialMode === 'live' ? 'live' : 'voice',
               theme: activeTheme === 'gelap' ? 'gelap' : 'cerah',
               lang: guideLangKey,
             });
-            var sep = base.indexOf('?') !== -1 ? '&' : '?';
-            var targetUrl = base + sep + params.toString();
+            const sep = base.includes('?') ? '&' : '?';
+            const targetUrl = `${base}${sep}${params.toString()}`;
 
-            var openWindow = function () {
-              var popup = global.open(
+            const openWindow = () => {
+              const popup = global.open(
                 targetUrl,
                 'NizomVoiceRecorder',
                 'width=980,height=840,menubar=no,toolbar=no,location=no,status=no',
@@ -1048,7 +1098,7 @@
                 fireSafeSwal({
                   icon: 'warning',
                   title: 'Popup Dihalang',
-                  html: 'Pelayar menghalang tetingkap popup.<br><br><a href="' + escapeHtmlSafe(targetUrl) + '" target="_blank" class="px-4 py-2 bg-teal-600 text-white rounded font-bold text-xs inline-block">Klik Untuk Buka Perakam Luaran</a>',
+                  html: `Pelayar menghalang tetingkap popup.<br><br><a href="${escapeHtmlSafe(targetUrl)}" target="_blank" rel="noopener noreferrer" class="px-4 py-2 bg-teal-600 text-white rounded font-bold text-xs inline-block">Klik Untuk Buka Perakam Luaran</a>`,
                   confirmButtonColor: '#0f766e',
                 });
               }
@@ -1056,7 +1106,8 @@
 
             openWindow();
             cleanupExternalPolling();
-            var isStopped = false;
+            let isStopped = false;
+            let pollFailCount = 0;
 
             fireSafeSwal({
               title: initialMode === 'live' ? 'Perbualan Gemini Live Luaran Aktif' : 'Perakam Suara Luaran Aktif',
@@ -1065,7 +1116,7 @@
                   '<p class="leading-relaxed">Tetingkap perakam luaran telah dibuka. Lengkapkan rakaman suara atau perbualan Gemini 4 Live pada tetingkap tersebut.</p>' +
                   '<div class="p-3 bg-teal-500/15 border border-teal-500/40 rounded-xl flex items-center gap-3">' +
                     '<span class="w-3.5 h-3.5 rounded-full bg-teal-500 animate-ping flex-shrink-0"></span>' +
-                    '<span class="font-semibold text-[11px]">Menunggu penghantaran audio atau transkripsi daripada tetingkap luaran...</span>' +
+                    '<span id="nizom-ext-poll-status" class="font-semibold text-[11px]">Menunggu penghantaran audio atau transkripsi daripada tetingkap luaran...</span>' +
                   '</div>' +
                 '</div>',
               showCancelButton: true,
@@ -1075,20 +1126,26 @@
               confirmButtonColor: '#0f766e',
               cancelButtonColor: '#334155',
               allowOutsideClick: false,
-              didOpen: function () {
-                pollIntervalRef.current = setInterval(function () {
-                  if (isStopped || !global.google || !global.google.script) return;
+              // Kekalkan dialog & polling aktif apabila pengguna menekan "Buka Semula Tetingkap"
+              preConfirm: () => {
+                openWindow();
+                return false;
+              },
+              didOpen: () => {
+                pollIntervalRef.current = setInterval(() => {
+                  if (isStopped || !isOpenRef.current || extSessionSeqRef.current !== mySeq || !global.google?.script?.run) return;
 
                   global.google.script.run
-                    .withSuccessHandler(function (res) {
-                      if (!res || !res.success || !res.ready) return;
+                    .withSuccessHandler((res) => {
+                      pollFailCount = 0;
+                      if (!res?.success || !res.ready) return;
 
                       isStopped = true;
                       cleanupExternalPolling();
                       global.Swal.close();
 
                       if (res.resultType === 'live_transcript' && res.transcript) {
-                        cleanupMedia();
+                        cleanupMedia({ discardPendingBlob: true });
                         onClose();
                         if (typeof onProcessTranscript === 'function') {
                           onProcessTranscript(res.transcript);
@@ -1098,18 +1155,18 @@
 
                       if (res.audioBase64) {
                         try {
-                          var byteChars = atob(res.audioBase64);
-                          var byteNumbers = new Array(byteChars.length);
-                          for (var i = 0; i < byteChars.length; i++) {
+                          const byteChars = atob(res.audioBase64);
+                          const byteNumbers = new Array(byteChars.length);
+                          for (let i = 0; i < byteChars.length; i++) {
                             byteNumbers[i] = byteChars.charCodeAt(i);
                           }
-                          var byteArray = new Uint8Array(byteNumbers);
-                          var mimeType = res.mimeType || 'audio/webm';
-                          var receivedBlob = new Blob([byteArray], { type: mimeType });
+                          const byteArray = new Uint8Array(byteNumbers);
+                          const mimeType = res.mimeType || 'audio/webm';
+                          const receivedBlob = new Blob([byteArray], { type: mimeType });
 
                           setAudioBlob(receivedBlob);
-                          setAudioUrl(URL.createObjectURL(receivedBlob));
-                          cleanupMedia();
+                          replaceAudioUrl(URL.createObjectURL(receivedBlob));
+                          cleanupMedia({ discardPendingBlob: false });
                           onClose();
                           if (typeof onProcessAudio === 'function') {
                             onProcessAudio(receivedBlob);
@@ -1118,38 +1175,46 @@
                           fireSafeSwal({
                             icon: 'error',
                             title: 'Ralat Pemprosesan Audio',
-                            text: 'Gagal memproses data audio: ' + blobErr.message,
+                            text: `Gagal memproses data audio: ${blobErr.message}`,
                           });
                         }
                       }
                     })
-                    .withFailureHandler(function () {})
+                    .withFailureHandler((pollErr) => {
+                      pollFailCount += 1;
+                      if (pollFailCount === 5) {
+                        console.warn('apiCheckRecordedAudio polling warning (5x):', pollErr);
+                        const statusEl = document.getElementById('nizom-ext-poll-status');
+                        if (statusEl) {
+                          statusEl.textContent = 'Sambungan semakan sedikit perlahan; sistem sedang mencuba semula secara automatik...';
+                        }
+                      }
+                    })
                     .apiCheckRecordedAudio(prepRes.sessionId);
                 }, 2800);
               },
-            }).then(function (swalResult) {
+            }).then(() => {
               isStopped = true;
               cleanupExternalPolling();
-              if (swalResult && swalResult.isConfirmed) {
-                openWindow();
-              }
             });
           })
-          .withFailureHandler(function (err) {
+          .withFailureHandler((err) => {
+            if (!isOpenRef.current || extSessionSeqRef.current !== mySeq) return;
             global.Swal.close();
             fireSafeSwal({
               icon: 'error',
               title: 'Ralat Perakam Luaran',
-              text: (err && err.message) || 'Gagal berhubung dengan pelayan.',
+              text: err?.message || 'Gagal berhubung dengan pelayan.',
             });
           })
           .apiPrepareExternalVoiceSession(JSON.stringify(sessionPayload));
       };
 
       // --- KAWALAN GEMINI 4 LIVE (PANEL ATAS) ---
-      var handleStartGeminiLive = function () {
+      const handleStartGeminiLive = () => {
         if (isProcessing || livePhase === 'connecting' || livePhase === 'active') return;
-        cleanupMedia();
+        cleanupMedia({ discardPendingBlob: true });
+        const mySeq = liveSessionSeqRef.current;
         setLiveTurns([]);
         liveTurnsRef.current = [];
         setLiveSeconds(0);
@@ -1157,66 +1222,81 @@
         setReviewTranscript('');
         setLivePhase('connecting');
 
-        var extracted = extractTajukAndSkFromBundle(activePerkaraBundle);
-        var reqPayload = {
-          sapaan: sapaan,
-          panggilan: panggilan,
-          namaGuru: namaGuru,
-          mataPelajaran: mataPelajaran,
-          kelas: kelas,
-          arasKelas: arasKelas,
+        const extracted = extractTajukAndSkFromBundle(activePerkaraBundle);
+        const reqPayload = {
+          sapaan,
+          panggilan,
+          namaGuru,
+          mataPelajaran,
+          kelas,
+          arasKelas,
           targetLanguage: targetLanguageLabel,
           senaraiTajuk: extracted.senaraiTajuk,
           senaraiStandardKandungan: extracted.senaraiStandardKandungan,
         };
 
+        if (!global.google?.script?.run) {
+          setLivePhase('idle');
+          fireSafeSwal({
+            icon: 'error',
+            title: 'Ralat Pelayan',
+            text: 'Persekitaran Google Apps Script tidak tersedia.',
+          });
+          return;
+        }
+
         global.google.script.run
-          .withSuccessHandler(async function (sessionRes) {
-            if (!sessionRes || !sessionRes.success || !sessionRes.token) {
+          .withSuccessHandler(async (sessionRes) => {
+            if (!isOpenRef.current || liveSessionSeqRef.current !== mySeq) return;
+            if (!sessionRes?.success || !sessionRes.token) {
               setLivePhase('idle');
               fireSafeSwal({
                 icon: 'error',
                 title: 'Gagal Memulakan Gemini 4 Live',
-                text: (sessionRes && sessionRes.error) || 'Token sesi tidak dapat dijana.',
+                text: sessionRes?.error || 'Token sesi tidak dapat dijana.',
               });
               return;
             }
 
-            var client = createGeminiLiveClient({
-              onReady: function () {
+            const client = createGeminiLiveClient({
+              onReady: () => {
+                if (!isOpenRef.current || liveSessionSeqRef.current !== mySeq) {
+                  client.stop();
+                  return;
+                }
                 setLivePhase('active');
-                liveTimerRef.current = setInterval(function () {
-                  setLiveSeconds(function (prev) { return prev + 1; });
+                liveTimerRef.current = setInterval(() => {
+                  setLiveSeconds((prev) => prev + 1);
                 }, 1000);
               },
-              onInputTranscript: function (txt) {
+              onInputTranscript: (txt) => {
                 appendTranscriptDelta('user', txt);
               },
-              onOutputTranscript: function (txt) {
+              onOutputTranscript: (txt) => {
                 appendTranscriptDelta('model', txt);
               },
-              onAiSpeakingChange: function (speaking) {
-                setLiveAiSpeaking(!!speaking);
+              onAiSpeakingChange: (speaking) => {
+                setLiveAiSpeaking(Boolean(speaking));
               },
-              onNotice: function (msg) {
+              onNotice: (msg) => {
                 setLiveNotice(msg);
               },
-              onError: function (err) {
-                setLiveNotice((err && err.message) || 'Sambungan tergendala.');
+              onError: (err) => {
+                setLiveNotice(err?.message || 'Sambungan tergendala.');
               },
-              onClosedUnexpectedly: function (code, reason) {
+              onClosedUnexpectedly: (code, reason) => {
                 stopLiveEngineOnly();
-                var compiled = buildCompiledTranscript(liveTurnsRef.current);
+                const compiled = buildCompiledTranscript(liveTurnsRef.current);
                 if (compiled) {
                   setReviewTranscript(compiled);
                   setLivePhase('review');
-                  setLiveNotice('Sambungan tamat (' + code + (reason ? ': ' + reason : '') + '). Anda masih boleh menjana RPH daripada transkripsi yang terkumpul.');
+                  setLiveNotice(`Sambungan tamat (${code}${reason ? `: ${reason}` : ''}). Anda masih boleh menjana RPH daripada transkripsi yang terkumpul.`);
                 } else {
                   setLivePhase('idle');
                   fireSafeSwal({
                     icon: 'warning',
                     title: 'Sambungan Terputus',
-                    text: 'Sambungan Gemini 4 Live ditutup (' + code + (reason ? ': ' + reason : '') + ').',
+                    text: `Sambungan Gemini 4 Live ditutup (${code}${reason ? `: ${reason}` : ''}).`,
                   });
                 }
               },
@@ -1227,17 +1307,18 @@
               await client.start(sessionRes);
             } catch (micOrWsErr) {
               stopLiveEngineOnly();
-              var errStr = String(
+              if (!isOpenRef.current || liveSessionSeqRef.current !== mySeq) return;
+              const errStr = String(
                 micOrWsErr && (micOrWsErr.name || micOrWsErr.message)
-                  ? micOrWsErr.name + ' ' + micOrWsErr.message
+                  ? `${micOrWsErr.name} ${micOrWsErr.message}`
                   : micOrWsErr,
               ).toLowerCase();
-              var isMicBlocked =
-                (micOrWsErr && micOrWsErr.name === 'NotAllowedError') ||
-                errStr.indexOf('permissions policy') !== -1 ||
-                errStr.indexOf('permission denied') !== -1 ||
-                errStr.indexOf('not allowed') !== -1 ||
-                errStr.indexOf('tidak menyokong akses mikrofon') !== -1;
+              const isMicBlocked =
+                micOrWsErr?.name === 'NotAllowedError' ||
+                errStr.includes('permissions policy') ||
+                errStr.includes('permission denied') ||
+                errStr.includes('not allowed') ||
+                errStr.includes('tidak menyokong akses mikrofon');
 
               if (isMicBlocked) {
                 setLivePhase('idle');
@@ -1249,36 +1330,37 @@
               fireSafeSwal({
                 icon: 'error',
                 title: 'Gagal Menyambung Gemini 4 Live',
-                text: (micOrWsErr && micOrWsErr.message) || 'Tidak dapat memulakan sesi WebSocket.',
+                text: micOrWsErr?.message || 'Tidak dapat memulakan sesi WebSocket.',
               });
             }
           })
-          .withFailureHandler(function (err) {
+          .withFailureHandler((err) => {
+            if (!isOpenRef.current || liveSessionSeqRef.current !== mySeq) return;
             setLivePhase('idle');
             fireSafeSwal({
               icon: 'error',
               title: 'Ralat Pelayan',
-              text: (err && err.message) || 'Gagal menghubungi pelayan nizom RPH.',
+              text: err?.message || 'Gagal menghubungi pelayan nizom RPH.',
             });
           })
           .apiPrepareGeminiLiveSession(JSON.stringify(reqPayload));
       };
 
-      var handleToggleLiveMute = function () {
+      const handleToggleLiveMute = () => {
         if (!liveClientRef.current || livePhase !== 'active') return;
-        var nextMute = !liveMuted;
+        const nextMute = !liveMuted;
         liveClientRef.current.setMuted(nextMute);
         setLiveMuted(nextMute);
       };
 
-      var handleEndGeminiLive = function () {
+      const handleEndGeminiLive = () => {
         stopLiveEngineOnly();
-        var compiled = buildCompiledTranscript(liveTurnsRef.current);
+        const compiled = buildCompiledTranscript(liveTurnsRef.current);
         setReviewTranscript(compiled);
         setLivePhase('review');
       };
 
-      var handleCancelLiveReview = function () {
+      const handleCancelLiveReview = () => {
         stopLiveEngineOnly();
         setLiveTurns([]);
         liveTurnsRef.current = [];
@@ -1288,8 +1370,8 @@
         setLivePhase('idle');
       };
 
-      var handleGenerateFromLiveTranscript = function () {
-        var finalTxt = String(reviewTranscript || '').trim();
+      const handleGenerateFromLiveTranscript = () => {
+        const finalTxt = String(reviewTranscript || '').trim();
         if (!finalTxt) {
           fireSafeSwal({
             icon: 'warning',
@@ -1298,7 +1380,7 @@
           });
           return;
         }
-        cleanupMedia();
+        cleanupMedia({ discardPendingBlob: true });
         onClose();
         if (typeof onProcessTranscript === 'function') {
           onProcessTranscript(finalTxt);
@@ -1306,20 +1388,25 @@
       };
 
       // --- KAWALAN RAKAMAN SUARA BIASA (PANEL BAWAH) ---
-      var handleStartOrResume = async function () {
+      const handleStartOrResume = async () => {
         if (isProcessing || livePhase !== 'idle') return;
 
         if (recordState === 'idle') {
           try {
-            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            if (!navigator.mediaDevices?.getUserMedia) {
               launchExternalRecorder('voice');
               return;
             }
 
-            var stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            cancelOnStopRef.current = false;
+            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            if (!isOpenRef.current) {
+              stream.getTracks().forEach((t) => t.stop());
+              return;
+            }
             streamRef.current = stream;
 
-            var selectedMime = 'audio/webm';
+            let selectedMime = 'audio/webm';
             if (global.MediaRecorder) {
               if (MediaRecorder.isTypeSupported('audio/webm;codecs=opus')) {
                 selectedMime = 'audio/webm;codecs=opus';
@@ -1331,25 +1418,29 @@
             }
             supportedMimeTypeRef.current = selectedMime;
 
-            var mr = new MediaRecorder(stream, { mimeType: selectedMime });
+            const mr = new MediaRecorder(stream, { mimeType: selectedMime });
             mediaRecorderRef.current = mr;
             chunksRef.current = [];
 
-            mr.ondataavailable = function (e) {
+            mr.ondataavailable = (e) => {
               if (e.data && e.data.size > 0) chunksRef.current.push(e.data);
             };
 
-            mr.onstop = function () {
-              var combined = new Blob(chunksRef.current, { type: supportedMimeTypeRef.current });
+            mr.onstop = () => {
+              if (cancelOnStopRef.current || !isOpenRef.current) {
+                chunksRef.current = [];
+                return;
+              }
+              const combined = new Blob(chunksRef.current, { type: supportedMimeTypeRef.current });
               setAudioBlob(combined);
-              setAudioUrl(URL.createObjectURL(combined));
+              replaceAudioUrl(URL.createObjectURL(combined));
             };
 
             mr.start(200);
             setRecordState('recording');
 
-            timerRef.current = setInterval(function () {
-              setTimeLeft(function (prev) {
+            timerRef.current = setInterval(() => {
+              setTimeLeft((prev) => {
                 if (prev <= 1) {
                   clearInterval(timerRef.current);
                   timerRef.current = null;
@@ -1357,7 +1448,7 @@
                     try { mr.stop(); } catch (e) {}
                   }
                   if (streamRef.current) {
-                    try { streamRef.current.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
+                    try { streamRef.current.getTracks().forEach((t) => t.stop()); } catch (e) {}
                   }
                   setRecordState('stopped');
                   return 0;
@@ -1366,12 +1457,12 @@
               });
             }, 1000);
           } catch (err) {
-            var errStr = String(err && (err.message || err.name) ? err.name + ' ' + err.message : err).toLowerCase();
-            var isPermissionsPolicyError =
-              (err && err.name === 'NotAllowedError') ||
-              errStr.indexOf('permissions policy') !== -1 ||
-              errStr.indexOf('permission denied') !== -1 ||
-              errStr.indexOf('not allowed') !== -1;
+            const errStr = String(err && (err.message || err.name) ? `${err.name} ${err.message}` : err).toLowerCase();
+            const isPermissionsPolicyError =
+              err?.name === 'NotAllowedError' ||
+              errStr.includes('permissions policy') ||
+              errStr.includes('permission denied') ||
+              errStr.includes('not allowed');
 
             if (isPermissionsPolicyError) {
               launchExternalRecorder('voice');
@@ -1391,8 +1482,8 @@
           setRecordState('recording');
 
           if (timerRef.current) clearInterval(timerRef.current);
-          timerRef.current = setInterval(function () {
-            setTimeLeft(function (prev) {
+          timerRef.current = setInterval(() => {
+            setTimeLeft((prev) => {
               if (prev <= 1) {
                 clearInterval(timerRef.current);
                 timerRef.current = null;
@@ -1400,7 +1491,7 @@
                   try { mediaRecorderRef.current.stop(); } catch (e) {}
                 }
                 if (streamRef.current) {
-                  try { streamRef.current.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
+                  try { streamRef.current.getTracks().forEach((t) => t.stop()); } catch (e) {}
                 }
                 setRecordState('stopped');
                 return 0;
@@ -1411,7 +1502,7 @@
         }
       };
 
-      var handlePause = function () {
+      const handlePause = () => {
         if (recordState !== 'recording' || isProcessing) return;
         if (mediaRecorderRef.current && mediaRecorderRef.current.state === 'recording') {
           try { mediaRecorderRef.current.pause(); } catch (e) {}
@@ -1423,8 +1514,9 @@
         setRecordState('paused');
       };
 
-      var handleStop = function () {
+      const handleStop = () => {
         if ((recordState !== 'recording' && recordState !== 'paused') || isProcessing) return;
+        cancelOnStopRef.current = false;
         if (timerRef.current) {
           clearInterval(timerRef.current);
           timerRef.current = null;
@@ -1433,18 +1525,18 @@
           try { mediaRecorderRef.current.stop(); } catch (e) {}
         }
         if (streamRef.current) {
-          try { streamRef.current.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
+          try { streamRef.current.getTracks().forEach((t) => t.stop()); } catch (e) {}
         }
         setRecordState('stopped');
       };
 
-      var handleReset = function () {
+      const handleReset = () => {
         if (isProcessing) return;
-        var doReset = function () {
-          cleanupMedia();
+        const doReset = () => {
+          cleanupMedia({ discardPendingBlob: true });
           chunksRef.current = [];
           setAudioBlob(null);
-          setAudioUrl(null);
+          replaceAudioUrl(null);
           setTimeLeft(180);
           setRecordState('idle');
         };
@@ -1459,15 +1551,15 @@
             cancelButtonText: 'Kembali',
             confirmButtonColor: '#e11d48',
             cancelButtonColor: '#64748b',
-          }).then(function (result) {
-            if (result && result.isConfirmed) doReset();
+          }).then((result) => {
+            if (result?.isConfirmed) doReset();
           });
         } else {
           doReset();
         }
       };
 
-      var handlePlayPreview = function () {
+      const handlePlayPreview = () => {
         if (!audioUrl || isProcessing || !audioPlayerRef.current) return;
         if (isPlayingPreview) {
           audioPlayerRef.current.pause();
@@ -1476,20 +1568,20 @@
           audioPlayerRef.current.currentTime = 0;
           audioPlayerRef.current
             .play()
-            .then(function () { setIsPlayingPreview(true); })
-            .catch(function () { setIsPlayingPreview(false); });
+            .then(() => setIsPlayingPreview(true))
+            .catch(() => setIsPlayingPreview(false));
         }
       };
 
-      var handleSafeClose = function () {
+      const handleSafeClose = () => {
         if (isProcessing) return;
-        cleanupMedia();
+        cleanupMedia({ discardPendingBlob: true });
         onClose();
       };
 
       if (!isOpen) return null;
 
-      var isLiveExpanded = livePhase !== 'idle';
+      const isLiveExpanded = livePhase !== 'idle';
 
       return ReactDOM.createPortal(
         html`<div className="fixed inset-0 z-[99999] flex items-center justify-center p-2 sm:p-4">
@@ -1514,7 +1606,7 @@
               <div className="flex items-center gap-1 sm:gap-1.5 flex-shrink-0">
                 <button
                   type="button"
-                  onClick=${function () { launchExternalRecorder(isLiveExpanded ? 'live' : 'voice'); }}
+                  onClick=${() => launchExternalRecorder(isLiveExpanded ? 'live' : 'voice')}
                   disabled=${isProcessing}
                   className="text-white/85 hover:text-white hover:bg-white/20 p-1.5 sm:p-2 rounded-full transition-colors disabled:opacity-30"
                   title="Buka di Tetingkap Luaran"
@@ -1541,7 +1633,7 @@
                     <div className="voice-left-collapsed-strip w-9 sm:w-11 h-full border-r border-gray-200 bg-white flex flex-col items-center py-3 gap-3 flex-shrink-0">
                       <button
                         type="button"
-                        onClick=${function () { setIsLeftCollapsed(false); }}
+                        onClick=${() => setIsLeftCollapsed(false)}
                         className="w-7 h-7 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-700 border border-teal-200 flex items-center justify-center transition-colors"
                         title="Buka Panel Soalan Panduan"
                       >
@@ -1550,7 +1642,7 @@
                       <div
                         className="text-[10px] font-bold uppercase tracking-widest text-slate-500 select-none cursor-pointer"
                         style=${{ writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}
-                        onClick=${function () { setIsLeftCollapsed(false); }}
+                        onClick=${() => setIsLeftCollapsed(false)}
                       >
                         ${labels.panelTitle}
                       </div>
@@ -1580,7 +1672,7 @@
                         </div>
                         <button
                           type="button"
-                          onClick=${function () { setIsLeftCollapsed(true); }}
+                          onClick=${() => setIsLeftCollapsed(true)}
                           className="w-7 h-7 rounded-lg bg-white hover:bg-teal-100 text-teal-700 border border-teal-200 flex items-center justify-center flex-shrink-0 shadow-xs transition-colors"
                           title="Lipat Panel ke Kiri"
                         >
@@ -1599,16 +1691,14 @@
                           </span>
                         </div>
                         <ul className=${`space-y-1.5 sm:space-y-2 text-[10px] sm:text-xs text-slate-700 leading-snug sm:leading-relaxed ${fontClass}`} dir=${textDir}>
-                          ${guideData.questions.map(function (q, qIdx) {
-                            return html`
+                          ${guideData.questions.map((q, qIdx) => html`
                               <li key=${qIdx} className="voice-question-item flex items-start gap-1.5 sm:gap-2.5 p-1.5 sm:p-2 bg-white rounded-lg border border-slate-200/60 shadow-xs hover:border-teal-300 transition-colors">
                                 <span className="voice-question-number flex-shrink-0 w-4 h-4 sm:w-5 sm:h-5 rounded-full bg-teal-600 text-white flex items-center justify-center text-[9px] sm:text-[10px] font-bold mt-0.5 shadow-xs">
                                   ${qIdx + 1}
                                 </span>
                                 <span className="voice-question-text flex-1 font-medium">${q}</span>
                               </li>
-                            `;
-                          })}
+                            `)}
                         </ul>
                       </div>
 
@@ -1688,8 +1778,8 @@
                           ? html`<div className="h-full flex items-center justify-center text-center text-[11px] text-slate-400 italic px-2">
                               ${livePhase === 'connecting' ? 'Menyediakan sesi Gemini 4 Live...' : 'Menunggu sapaan Gemini 4 Live...'}
                             </div>`
-                          : liveTurns.map(function (t) {
-                              var isUser = t.role === 'user';
+                          : liveTurns.map((t) => {
+                              const isUser = t.role === 'user';
                               return html`
                                 <div key=${t.id} className=${`flex flex-col ${isUser ? 'items-end' : 'items-start'}`}>
                                   <span className="text-[9px] font-bold text-slate-400 mb-0.5 px-1">
@@ -1743,7 +1833,7 @@
 
                       <textarea
                         value=${reviewTranscript}
-                        onInput=${function (e) { setReviewTranscript(e.target.value); }}
+                        onChange=${(e) => setReviewTranscript(e.target.value)}
                         placeholder="Tiada teks transkripsi ditemui..."
                         className=${`voice-live-transcript-box flex-1 min-h-0 w-full rounded-xl border border-slate-300 bg-slate-50 p-2.5 text-[11px] sm:text-xs text-slate-800 resize-none focus:ring-2 focus:ring-teal-500 ${fontClass}`}
                         dir=${textDir}
@@ -1865,7 +1955,7 @@
 
                       <button
                         type="button"
-                        onClick=${function () { if (onProcessAudio) onProcessAudio(audioBlob); }}
+                        onClick=${() => onProcessAudio?.(audioBlob)}
                         disabled=${!audioBlob || isProcessing}
                         className="voice-btn-send w-10 h-10 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center bg-gradient-to-tr from-teal-600 to-emerald-600 hover:from-teal-700 hover:to-emerald-700 text-white shadow-lg active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed transition-all"
                         title="Hantar Audio & Jana RPH Lengkap"
@@ -1887,7 +1977,7 @@
                     <audio
                       ref=${audioPlayerRef}
                       src=${audioUrl || ''}
-                      onEnded=${function () { setIsPlayingPreview(false); }}
+                      onEnded=${() => setIsPlayingPreview(false)}
                       className="hidden"
                     />
                   </div>

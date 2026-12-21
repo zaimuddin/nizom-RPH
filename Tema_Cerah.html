@@ -19,7 +19,7 @@ CUSTOM PROPERTIES (PEMBOLEH UBAH WARNA)
 ============================================================ Semua warna
 ditakrifkan di sini sebagai CSS variables. Fail tema gelap hanya perlu override
 bahagian :root ini. ============================================================
-*/ :root { /* ---------------------------------------------------------- 1.1
+*/ :root { color-scheme: light; /* ---------------------------------------------------------- 1.1
 LATAR BELAKANG HALAMAN (Page Backgrounds)
 ---------------------------------------------------------- */ /** Latar belakang
 utama — RPH_Entri, Pantau, Profil, Rekod, Urusnizom */ --color-page-bg: #f8fafc;
@@ -184,7 +184,51 @@ MULTI-SESI, MOD ARKIB & MOD PELAWAT
 --color-archive-btn-bg: #d97706; --color-archive-btn-hover: #b45309;
 --color-pelawat-bg: #f0f9ff; --color-pelawat-border: #bae6fd;
 --color-pelawat-text: #0369a1;
---color-disabled-surface: #f1f5f9; --color-disabled-text: #64748b; } /* ============================================================
+--color-disabled-surface: #f1f5f9; --color-disabled-text: #64748b;
+--color-link-hover: #1d4ed8;
+/* --- Warna kad subjek RPH (tema cerah — setara dengan Tema_Gelap) --- */
+--color-card-amber-bg: #fffbeb;
+--color-card-amber-border: #fde68a;
+--color-card-amber-accent: #f59e0b;
+--color-card-amber-text: #92400e;
+--color-card-amber-hover-bg: #fef3c7;
+--color-card-amber-hover-border: #fcd34d;
+--color-card-amber-glow: rgba(245, 158, 11, 0.14);
+--color-card-emerald-bg: #ecfdf5;
+--color-card-emerald-border: #a7f3d0;
+--color-card-emerald-accent: #10b981;
+--color-card-emerald-text: #065f46;
+--color-card-emerald-hover-bg: #d1fae5;
+--color-card-emerald-hover-border: #6ee7b7;
+--color-card-emerald-glow: rgba(16, 185, 129, 0.14);
+--color-card-lime-bg: #f7fee7;
+--color-card-lime-border: #d9f99d;
+--color-card-lime-accent: #84cc16;
+--color-card-lime-text: #3f6212;
+--color-card-lime-hover-bg: #ecfccb;
+--color-card-lime-hover-border: #bef264;
+--color-card-lime-glow: rgba(132, 204, 22, 0.14);
+--color-card-sky-bg: #f0f9ff;
+--color-card-sky-border: #bae6fd;
+--color-card-sky-accent: #0ea5e9;
+--color-card-sky-text: #075985;
+--color-card-sky-hover-bg: #e0f2fe;
+--color-card-sky-hover-border: #7dd3fc;
+--color-card-sky-glow: rgba(14, 165, 233, 0.14);
+--color-card-rose-bg: #fff1f2;
+--color-card-rose-border: #fecdd3;
+--color-card-rose-accent: #f43f5e;
+--color-card-rose-text: #9f1239;
+--color-card-rose-hover-bg: #ffe4e6;
+--color-card-rose-hover-border: #fda4af;
+--color-card-rose-glow: rgba(244, 63, 94, 0.14);
+--color-card-violet-bg: #f5f3ff;
+--color-card-violet-border: #ddd6fe;
+--color-card-violet-accent: #8b5cf6;
+--color-card-violet-text: #5b21b6;
+--color-card-violet-hover-bg: #ede9fe;
+--color-card-violet-hover-border: #c4b5fd;
+--color-card-violet-glow: rgba(139, 92, 246, 0.14); } /* ============================================================
 SEKSYEN 2: GAYA ASAS (Base Styles)
 ============================================================ */ body {
 background-color: var(--color-page-bg); -webkit-tap-highlight-color:
@@ -426,10 +470,7 @@ UTILITI TAILWIND YANG DITAKRIFKAN SEMULA
 ============================================================ Override ke atas
 kelas Tailwind yang digunakan merentas halaman supaya tema berfungsi.
 ============================================================ */ /* ── 6.1 Latar
-Belakang Permukaan ── */ .bg-white { background-color: var(--color-surface)
-!important; } .bg-gray-50 { background-color: var(--color-page-bg-alt)
-!important; } .bg-gray-100 { background-color: var(--color-page-bg-2)
-!important; } .bg-slate-50 { background-color: var(--color-page-bg) !important;
+Belakang Permukaan ── */ .bg-white { background-color: var(--color-surface); } .bg-gray-50 { background-color: var(--color-page-bg-alt); } .bg-gray-100 { background-color: var(--color-page-bg-2); } .bg-slate-50 { background-color: var(--color-page-bg);
 } /* ── 6.2 Teks ── */ .text-gray-900 { color: var(--color-text-primary)
 !important; } .text-gray-800 { color: var(--color-text-heading) !important; }
 .text-slate-800 { color: var(--color-text-heading-dark) !important; }
@@ -926,6 +967,16 @@ body.page-panitia textarea:disabled {
   color: var(--color-disabled-text) !important;
   border-color: var(--color-border-alt) !important;
   cursor: not-allowed;
+}
+
+:where(
+  body.nizom-theme-scope input[readonly]:not(.nizom-date-native):not([type="checkbox"]):not([type="radio"]),
+  body.nizom-theme-scope textarea[readonly]
+) {
+  background-color: var(--color-disabled-surface);
+  color: var(--color-disabled-text);
+  border-color: var(--color-border-alt);
+  cursor: default;
 }
 
 /* ── 6.9.3 Mod Pelawat (RPH_Pantau) ── */

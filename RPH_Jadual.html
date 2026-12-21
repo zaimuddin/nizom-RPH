@@ -1535,7 +1535,7 @@
         if (typeof htm === 'undefined') missing.push('HTM');
         if (typeof Swal === 'undefined') missing.push('SweetAlert');
 
-        updateStatus('Memuatkan: ' + missing.join(', ') + '...');
+        updateStatus(`Memuatkan: ${missing.join(', ')}...`);
 
         // Retry or show error
         if (loadAttempts < maxAttempts) {
@@ -1583,6 +1583,16 @@
       function jadualStorageKey(baseKey, sesiVal) {
         const cleanSesi = String(sesiVal || window.__nRphActiveSesi || '').trim();
         return cleanSesi ? `${baseKey}_${cleanSesi}` : baseKey;
+      }
+
+      function safeReadJadualSummary(sesiVal) {
+        try {
+          const parsed = JSON.parse(localStorage.getItem(jadualStorageKey('nRPH_jadualGuru_ringkasan', sesiVal)) || '[]');
+          return Array.isArray(parsed) ? parsed : [];
+        } catch (e) {
+          console.warn('Error reading jadual summary cache:', e);
+          return [];
+        }
       }
 
       let INITIAL_ROUTE_SESI = '';
@@ -1794,8 +1804,6 @@
         activeSesi = '',
         isArchived = false,
       }) {
-        if (!isOpen) return null;
-
         const [schedules, setSchedules] = useState([]);
         const [allRphDates, setAllRphDates] = useState([]);
         const [selectedName, setSelectedName] = useState("");
@@ -2228,6 +2236,9 @@
                     }
                   }
                 })
+                .withFailureHandler((err) => {
+                  console.warn('apiGetSenaraiJadualSummary refresh error:', err);
+                })
                 .apiGetSenaraiJadualSummary(activeSesi);
             }
 
@@ -2279,6 +2290,8 @@
           const finalName = (edit && edit.scheduleName) ? edit.scheduleName.trim() : selectedName;
           onSelectAndOpen(finalName);
         };
+
+        if (!isOpen) return null;
 
         return createPortal(
           html`
@@ -3270,7 +3283,7 @@
                   value=${query}
                   disabled=${disabled}
                   onFocus=${() => !disabled && setOpen(true)}
-                  onInput=${(e) => {
+                  onChange=${(e) => {
                     setQuery(e.target.value);
                     if (!open) setOpen(true);
                   }}
@@ -4841,7 +4854,7 @@
           <${React.Fragment}>
             <${ConfirmModal}
               isOpen=${showDeleteConfirm}
-              title=${`Hapus Hari${' ' + dayName || ''}?`}
+              title=${dayName ? `Hapus Hari ${dayName}?` : 'Hapus Hari Ini?'}
               message=${`Adakah anda pasti ingin menghapuskan keseluruhan jadual hari ${dayName || 'ini'}? Tindakan ini tidak boleh dikembalikan.`}
               onConfirm=${handleConfirmDelete}
               onCancel=${() => setShowDeleteConfirm(false)}
@@ -5189,16 +5202,19 @@
           return url.startsWith('https://') || url.startsWith('data:image/') || url.startsWith('blob:');
         };
 
-        // Helper untuk mengira tarikh minimum bagi jadual baharu
+        // Helper untuk mengira tarikh minimum bagi jadual baharu (selamat merentas zon masa)
         const calculateMinStartDateForNew = (summary, schoolStart) => {
-          if (!summary || summary.length === 0) return schoolStart;
+          const safeSchoolStart = schoolStart || '';
+          if (!Array.isArray(summary) || summary.length === 0) return safeSchoolStart;
           const latestStart = summary.reduce((latest, curr) =>
-            (!latest || curr.startDate > latest) ? curr.startDate : latest, "");
-          if (!latestStart) return schoolStart;
-          const d = new Date(latestStart);
-          d.setDate(d.getDate() + 1);
-          const nextDay = d.toISOString().split('T')[0];
-          return (nextDay > schoolStart) ? nextDay : schoolStart;
+            (!latest || (curr?.startDate && curr.startDate > latest)) ? (curr?.startDate || latest) : latest, '');
+          if (!latestStart) return safeSchoolStart;
+          const m = String(latestStart).trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+          if (!m) return safeSchoolStart;
+          const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]) + 1));
+          if (isNaN(d.getTime())) return safeSchoolStart;
+          const nextDay = d.toISOString().slice(0, 10);
+          return (!safeSchoolStart || nextDay > safeSchoolStart) ? nextDay : safeSchoolStart;
         };
 
         // Effect untuk track perubahan (Dirty Check)
@@ -5272,7 +5288,7 @@
           }));
 
           const originalName = (scheduleName || '').trim();
-          const newScheduleName = 'Duplikasi ' + originalName;
+          const newScheduleName = `Duplikasi ${originalName}`;
 
           setDayGroups(duplicatedGroups);
           setScheduleName(newScheduleName);
@@ -5282,8 +5298,8 @@
           setCanEditEndDate(true);
 
           // Kira tarikh minimum bagi jadual baharu
-          const summary = JSON.parse(localStorage.getItem(jadualStorageKey('nRPH_jadualGuru_ringkasan', activeSesi)) || '[]');
-          const minDate = calculateMinStartDateForNew(summary, (tetapanSesi && tetapanSesi.tarikh_mula_persekolahan) || userData?.tarikh_mula_persekolahan || '');
+          const summary = safeReadJadualSummary(activeSesi);
+          const minDate = calculateMinStartDateForNew(summary, tetapanSesi?.tarikh_mula_persekolahan || userData?.tarikh_mula_persekolahan || '');
           setMinStartDate(minDate);
 
           Swal.fire({
@@ -5307,7 +5323,8 @@
             });
             return;
           }
-          if (!scheduleName) {
+          const cleanScheduleName = String(scheduleName || '').trim();
+          if (!cleanScheduleName) {
             Swal.fire({
               icon: 'warning',
               title: 'Perhatian',
@@ -5318,17 +5335,18 @@
           }
 
           // Check for duplicate schedule name (only if creating new or changing name)
-          const summary = JSON.parse(localStorage.getItem(jadualStorageKey('nRPH_jadualGuru_ringkasan', activeSesi)) || '[]');
-          const scheduleExists = summary.some(s => s.scheduleName === scheduleName);
+          const summary = safeReadJadualSummary(activeSesi);
+          const scheduleExists = summary.some((s) => String(s?.scheduleName || '').trim() === cleanScheduleName);
 
-          // Allow save if it's the same schedule being edited
-          const isEditingSame = isExistingSchedule && summary.some(s => s.scheduleName === scheduleName);
+          // Allow save only if editing the exact same schedule (prevent silent overwrite when renaming)
+          const originalActiveName = String(initialDataRef.current.scheduleName || '').trim();
+          const isEditingSame = isExistingSchedule && cleanScheduleName === originalActiveName;
 
           if (scheduleExists && !isEditingSame) {
             Swal.fire({
               icon: 'question',
               title: 'Jadual Sudah Wujud',
-              html: `Jadual dengan nama <strong>"${scheduleName}"</strong> sudah wujud.<br><br>Adakah anda ingin membuka jadual tersebut?`,
+              html: `Jadual dengan nama <strong>"${escapeHtml(cleanScheduleName)}"</strong> sudah wujud.<br><br>Adakah anda ingin membuka jadual tersebut?`,
               showCancelButton: true,
               confirmButtonText: 'Ya, Buka Jadual',
               cancelButtonText: 'Batal',
@@ -5336,7 +5354,7 @@
               cancelButtonColor: '#6b7280'
             }).then((result) => {
               if (result.isConfirmed) {
-                handleSelectSchedule(scheduleName);
+                handleSelectSchedule(cleanScheduleName);
               }
             });
             return;
@@ -5417,7 +5435,7 @@
           setIsSaving(true);
 
           const payload = {
-            scheduleName,
+            scheduleName: cleanScheduleName,
             startDate,
             endDate,
             dayGroups: dayGroups.map(group => ({
@@ -5434,7 +5452,7 @@
 
           showImmediateLoading({
             title: 'Menyimpan Jadual Waktu...',
-            html: `Menyimpan perubahan bagi jadual <br/> "<strong>${scheduleName}</strong>"...`,
+            html: `Menyimpan perubahan bagi jadual <br/> "<strong>${escapeHtml(cleanScheduleName)}</strong>"...`,
             timeoutMs: 15000,
             onTimeout: () => {
               setIsSaving(false);
@@ -5455,15 +5473,16 @@
               });
 
               // Update states after successful save
+              if (cleanScheduleName !== scheduleName) setScheduleName(cleanScheduleName);
               setIsExistingSchedule(true);
-              updateInitialSnapshot(dayGroups, scheduleName, startDate, endDate);
+              updateInitialSnapshot(dayGroups, cleanScheduleName, startDate, endDate);
 
               // BACKGROUND FLUSH KE GOOGLE SHEET (Non-blocking)
               const curSesi = activeSesiRef.current || activeSesi;
               try {
                 google.script.run
                   .withSuccessHandler((flushRes) => {
-                    if (DEBUG_MODE) console.log('Jadual background flush success:', flushRes);
+                    if (window.DEBUG_MODE) console.log('Jadual background flush success:', flushRes);
                   })
                   .withFailureHandler((flushErr) => {
                     console.warn('Jadual background flush retry pending:', flushErr);
@@ -5476,19 +5495,26 @@
               // Batch API to update user info & editability
               const batchOps = [
                 { fn: 'apiGetUserInfo', args: [curSesi] },
-                { fn: 'apiCanEditEndDate', args: [scheduleName, curSesi] }
+                { fn: 'apiCanEditEndDate', args: [cleanScheduleName, curSesi] }
               ];
 
               google.script.run.withSuccessHandler((batchRes) => {
-                if (batchRes.success && batchRes.results) {
+                if (batchRes?.success && batchRes.results) {
                   const userInfo = batchRes.results.apiGetUserInfo;
-                  if (userInfo && userInfo.schedulesSummary) {
-                    localStorage.setItem(jadualStorageKey('nRPH_jadualGuru_ringkasan', curSesi), JSON.stringify(userInfo.schedulesSummary));
+                  if (userInfo?.schedulesSummary) {
+                    try {
+                      localStorage.setItem(jadualStorageKey('nRPH_jadualGuru_ringkasan', curSesi), JSON.stringify(userInfo.schedulesSummary));
+                    } catch (lsErr) {
+                      console.warn('Failed updating jadual summary cache:', lsErr);
+                    }
                   }
                   const canEdit = batchRes.results.apiCanEditEndDate;
                   setCanEditEndDate(canEdit);
                 }
-                refreshIntegrationCards(curSesi, scheduleName);
+                refreshIntegrationCards(curSesi, cleanScheduleName);
+              }).withFailureHandler((batchErr) => {
+                console.warn('Post-save batch refresh failed:', batchErr);
+                refreshIntegrationCards(curSesi, cleanScheduleName);
               }).apiBatchRequest(JSON.stringify(batchOps));
             } else {
               fireOverlaySafeSwal({
@@ -5529,8 +5555,8 @@
 
           // Calculate minimum start date for new schedule from LocalStorage
           const curSesi = activeSesiRef.current || activeSesi;
-          const summary = JSON.parse(localStorage.getItem(jadualStorageKey('nRPH_jadualGuru_ringkasan', curSesi)) || '[]');
-          const minDate = calculateMinStartDateForNew(summary, (tetapanSesi && tetapanSesi.tarikh_mula_persekolahan) || userData?.tarikh_mula_persekolahan || '');
+          const summary = safeReadJadualSummary(curSesi);
+          const minDate = calculateMinStartDateForNew(summary, tetapanSesi?.tarikh_mula_persekolahan || userData?.tarikh_mula_persekolahan || '');
           setMinStartDate(minDate);
 
           setShowNewConfirm(false);
@@ -5553,9 +5579,14 @@
         const handleNewConfirmed = () => {
           // Close ConfirmModal first to avoid overlap with any Swal modal
           setShowNewConfirm(false);
+          if (isArchived) {
+            fireOverlaySafeSwal({ icon: 'info', title: 'Sesi Arkib', text: `Sesi ${activeSesi} berstatus Arkib (Baca Sahaja).` });
+            return;
+          }
 
           // User pilih "Simpan" - simpan dulu baru reset
-          if (!scheduleName) {
+          const cleanScheduleName = String(scheduleName || '').trim();
+          if (!cleanScheduleName) {
             Swal.fire({
               icon: 'warning',
               title: 'Perhatian',
@@ -5595,7 +5626,7 @@
 
           setIsSaving(true);
           const payload = {
-            scheduleName,
+            scheduleName: cleanScheduleName,
             startDate,
             endDate,
             dayGroups: dayGroups.map(group => ({
@@ -5649,7 +5680,7 @@
             Swal.fire({
               icon: 'error',
               title: 'Ralat Pelayan',
-              text: err.message,
+              text: err?.message || String(err || 'Ralat rangkaian'),
               confirmButtonColor: '#ef4444'
             });
           }).apiSimpanJadualFast(JSON.stringify(payload), activeSesiRef.current || activeSesi);
@@ -5725,7 +5756,7 @@
                     setIsExistingSchedule(true);
 
                     // Dynamic date editability based on schedule count
-                    const summary = JSON.parse(localStorage.getItem(jadualStorageKey('nRPH_jadualGuru_ringkasan', curSesi)) || '[]');
+                    const summary = safeReadJadualSummary(curSesi);
                     if (summary.length === 1) {
                       // Only one schedule - both dates always editable
                       setCanEditEndDate(true);
@@ -5767,7 +5798,7 @@
               Swal.fire({
                 icon: 'error',
                 title: 'Ralat Muatkan Jadual',
-                html: `Gagal memuatkan jadual.<br><br><small>${errMsg}</small>`,
+                html: `Gagal memuatkan jadual.<br><br><small>${escapeHtml(errMsg)}</small>`,
                 confirmButtonColor: '#ef4444'
               });
             }).apiBatchRequest(JSON.stringify(batchOps));
@@ -5952,8 +5983,8 @@
                 setIsExistingSchedule(false);
                 setCanEditEndDate(true);
                 updateInitialSnapshot(emptyGroups, '', '', '');
-                const summary = JSON.parse(localStorage.getItem(jadualStorageKey('nRPH_jadualGuru_ringkasan', cleanSesi)) || '[]');
-                const minDate = calculateMinStartDateForNew(summary, schoolStartOverride || (tetapanSesi && tetapanSesi.tarikh_mula_persekolahan) || '');
+                const summary = safeReadJadualSummary(cleanSesi);
+                const minDate = calculateMinStartDateForNew(summary, schoolStartOverride || tetapanSesi?.tarikh_mula_persekolahan || '');
                 setMinStartDate(minDate);
                 setIsLoadingContent(false);
                 refreshIntegrationCards(cleanSesi, '');
@@ -6147,8 +6178,8 @@
                           }).apiCanEditEndDate(result.scheduleName, resolvedSesi);
                         } else {
                           // No existing schedule, calculate min start date
-                          const summary = JSON.parse(localStorage.getItem(jadualStorageKey('nRPH_jadualGuru_ringkasan', resolvedSesi)) || '[]');
-                          const minDate = calculateMinStartDateForNew(summary, (user.tetapan_sesi && user.tetapan_sesi.tarikh_mula_persekolahan) || user.tarikh_mula_persekolahan);
+                          const summary = safeReadJadualSummary(resolvedSesi);
+                          const minDate = calculateMinStartDateForNew(summary, user.tetapan_sesi?.tarikh_mula_persekolahan || user.tarikh_mula_persekolahan);
                           setMinStartDate(minDate);
                           clearTimeout(loadingTimeout);
                           closeLoadingDialog();
@@ -6245,7 +6276,7 @@
               setDisplayPhotoUrl('');
             })
             .apiGetProfilePhotoDataUrl(photoRef);
-        }, [userData && userData.id_foto]);
+        }, [userData?.id_foto]);
 
         // Get safe config data from data attributes
         const appConfig = document.getElementById('app-config');
@@ -6255,7 +6286,7 @@
         const navigateToProfil = () => {
           const targetUrl = SESSION_UTILS.buildSesiUrl
             ? SESSION_UTILS.buildSesiUrl(`${APP_URL}?page=profil`, {}, activeSesi)
-            : `${APP_URL}?page=profil${activeSesi ? '&sesi=' + encodeURIComponent(activeSesi) : ''}`;
+            : `${APP_URL}?page=profil${activeSesi ? `&sesi=${encodeURIComponent(activeSesi)}` : ''}`;
           window.top.location.href = targetUrl;
         };
 
@@ -6465,7 +6496,7 @@
                           Bermula <span className="text-red-600">*</span>
                         </label>
                         ${(() => {
-              const summary = JSON.parse(localStorage.getItem(jadualStorageKey('nRPH_jadualGuru_ringkasan', activeSesi)) || '[]');
+              const summary = safeReadJadualSummary(activeSesi);
               const canEditStart = !isArchived && (summary.length <= 1 || !isExistingSchedule);
               return !canEditStart && html`<${IconLock} size=${12} />`;
             })()}
@@ -6474,12 +6505,12 @@
                         value=${startDate}
                         onChange=${(e) => setStartDate(e.target.value)}
                         min=${(() => {
-              const summary = JSON.parse(localStorage.getItem(jadualStorageKey('nRPH_jadualGuru_ringkasan', activeSesi)) || '[]');
-              return (summary.length <= 1 || !isExistingSchedule) ? ((tetapanSesi && tetapanSesi.tarikh_mula_persekolahan) || userData?.tarikh_mula_persekolahan || '') : minStartDate;
+              const summary = safeReadJadualSummary(activeSesi);
+              return (summary.length <= 1 || !isExistingSchedule) ? (tetapanSesi?.tarikh_mula_persekolahan || userData?.tarikh_mula_persekolahan || '') : minStartDate;
             })()}
-                        max=${(tetapanSesi && tetapanSesi.tarikh_akhir_persekolahan) || userData?.tarikh_akhir_persekolahan || ''}
+                        max=${tetapanSesi?.tarikh_akhir_persekolahan || userData?.tarikh_akhir_persekolahan || ''}
                         readOnly=${(() => {
-              const summary = JSON.parse(localStorage.getItem(jadualStorageKey('nRPH_jadualGuru_ringkasan', activeSesi)) || '[]');
+              const summary = safeReadJadualSummary(activeSesi);
               return isArchived || !(summary.length <= 1 || !isExistingSchedule);
             })()}
                         required=${true}
@@ -6492,7 +6523,7 @@
                           Berakhir
                         </label>
                         ${(() => {
-              const summary = JSON.parse(localStorage.getItem(jadualStorageKey('nRPH_jadualGuru_ringkasan', activeSesi)) || '[]');
+              const summary = safeReadJadualSummary(activeSesi);
               const canEditEnd = !isArchived && (summary.length <= 1 || canEditEndDate);
               return !canEditEnd && html`<${IconLock} size=${12} />`;
             })()}
@@ -6500,10 +6531,10 @@
                       <${DatePickerField}
                         value=${endDate}
                         onChange=${(e) => setEndDate(e.target.value)}
-                        min=${startDate || (tetapanSesi && tetapanSesi.tarikh_mula_persekolahan) || userData?.tarikh_mula_persekolahan || ''}
-                        max=${(tetapanSesi && tetapanSesi.tarikh_akhir_persekolahan) || userData?.tarikh_akhir_persekolahan || ''}
+                        min=${startDate || tetapanSesi?.tarikh_mula_persekolahan || userData?.tarikh_mula_persekolahan || ''}
+                        max=${tetapanSesi?.tarikh_akhir_persekolahan || userData?.tarikh_akhir_persekolahan || ''}
                         readOnly=${(() => {
-              const summary = JSON.parse(localStorage.getItem(jadualStorageKey('nRPH_jadualGuru_ringkasan', activeSesi)) || '[]');
+              const summary = safeReadJadualSummary(activeSesi);
               return isArchived || !(summary.length <= 1 || canEditEndDate);
             })()}
                         size="sm"
