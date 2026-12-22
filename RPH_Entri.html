@@ -12931,12 +12931,23 @@
             dispatch({ type: 'UPDATE_UNSAVED_CHANGES', payload: { [targetColIndex]: true } });
           }
         };
+        const isExcludedFromClipboard = row => {
+          if (!row) return true;
+          if (String(row.pbdRole || '').trim().toUpperCase() === 'PBD') return true;
+          const lbl = String(row.label || '')
+            .replace(/\s*\[(SPr|SP|PBD)\]\s*$/i, '')
+            .trim()
+            .toLowerCase();
+          if (!lbl) return false;
+          return lbl === 'pbd' || lbl.includes('pentaksiran bilik darjah') || /\bkehadiran\b/.test(lbl);
+        };
         const handleCopyDay = colIndex => {
           const sourceCol = dayColumns[colIndex];
+          const copyableRows = sidebarRows.filter(row => !isExcludedFromClipboard(row));
 
-          // CHECKPOINT: Pastikan ada kandungan sebelum salin
+          // CHECKPOINT: Pastikan ada kandungan RPH sebenar (tanpa PBD & Kehadiran) sebelum salin
           let hasRealContent = false;
-          sidebarRows.forEach(row => {
+          copyableRows.forEach(row => {
             const items = sourceCol.items[row.id];
             if (
               items &&
@@ -12950,7 +12961,7 @@
             Swal.fire({
               icon: 'warning',
               title: 'Tiada Kandungan',
-              text: 'Tiada data untuk disalin.',
+              text: 'Tiada kandungan RPH (tidak termasuk rekod PBD dan Kehadiran) untuk disalin.',
               toast: true,
               position: 'top-end',
               timer: 3000,
@@ -12967,7 +12978,7 @@
             sourceSesi: currentSesi,
             items_by_label: {},
           };
-          sidebarRows.forEach(row => {
+          copyableRows.forEach(row => {
             const items = sourceCol.items[row.id] || [];
             dataToCopy.items_by_label[row.label] = items.map(i => {
               if (i.type === 'image' && i.image_file_id) {
@@ -12982,9 +12993,9 @@
           } catch (e) {}
           Swal.fire({
             title: 'Disalin!',
-            text: `Data disalin.`,
+            text: 'Kandungan RPH disalin (tidak termasuk rekod PBD dan Kehadiran).',
             icon: 'success',
-            timer: 1500,
+            timer: 1800,
             showConfirmButton: false,
             toast: true,
             position: 'top-end',
@@ -13012,8 +13023,9 @@
             return;
           }
 
+          const pasteableRows = sidebarRows.filter(row => !isExcludedFromClipboard(row));
           const imageFileIdsSet = new Set();
-          sidebarRows.forEach(row => {
+          pasteableRows.forEach(row => {
             const textsToPaste = activeClipboard.items_by_label && activeClipboard.items_by_label[row.label];
             if (Array.isArray(textsToPaste)) {
               textsToPaste.forEach(text => {
@@ -13061,7 +13073,7 @@
           const newColumns = [...(dayColumnsRef.current || dayColumns)];
           if (!newColumns[targetColIndex]) return;
           const nextItems = { ...(newColumns[targetColIndex].items || {}) };
-          sidebarRows.forEach(row => {
+          pasteableRows.forEach(row => {
             const textsToPaste = activeClipboard.items_by_label && activeClipboard.items_by_label[row.label];
             if (textsToPaste && textsToPaste.length > 0) {
               const prevList = nextItems[row.id] || [];

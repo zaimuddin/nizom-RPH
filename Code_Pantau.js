@@ -470,12 +470,52 @@ function invalidatePantauSessionCaches_(sesi) {
     const fullPrefix = getPantauFullPrefix_(targetSesi);
 
     weekKeys.forEach((wVal) => {
+      keysToRemove.push(`${cardsPrefix}${wVal}`);
       keysToRemove.push(`${cardsPrefix}${wVal}_META`);
+      try {
+        const cardsMeta = JSON.parse(cache.get(`${cardsPrefix}${wVal}_META`) || '{}');
+        const cardChunkCount = Number(cardsMeta?.chunkCount || 0);
+        for (let chunkIndex = 0; chunkIndex < cardChunkCount; chunkIndex++) {
+          keysToRemove.push(`${cardsPrefix}${wVal}_C${chunkIndex}`);
+        }
+      } catch (cardsMetaErr) {
+        logPantauDebug_(`invalidatePantauSessionCaches_ cards meta warning: ${cardsMetaErr.message}`);
+      }
       keysToRemove.push(`${schedPrefix}${wVal}`);
       keysToRemove.push(`${schedPrefix}${wVal}_META`);
+      try {
+        const schedMeta = JSON.parse(cache.get(`${schedPrefix}${wVal}_META`) || '{}');
+        const schedChunkCount = Number(schedMeta?.count || 0);
+        for (let chunkIndex = 0; chunkIndex < schedChunkCount; chunkIndex++) {
+          keysToRemove.push(`${schedPrefix}${wVal}_C${chunkIndex}`);
+        }
+      } catch (schedMetaErr) {
+        logPantauDebug_(`invalidatePantauSessionCaches_ schedule meta warning: ${schedMetaErr.message}`);
+      }
+      keysToRemove.push(`${fullPrefix}${wVal}`);
       keysToRemove.push(`${fullPrefix}${wVal}_META`);
-      for (let chunkIndex = 0; chunkIndex < 100; chunkIndex++) {
-        keysToRemove.push(`${fullPrefix}${wVal}_${chunkIndex}`);
+      let totalBatches = 100;
+      try {
+        const fullMeta = JSON.parse(cache.get(`${fullPrefix}${wVal}_META`) || '{}');
+        if (Number(fullMeta?.totalBatches || 0) > 0) {
+          totalBatches = Number(fullMeta.totalBatches);
+        }
+      } catch (fullMetaErr) {
+        logPantauDebug_(`invalidatePantauSessionCaches_ full meta warning: ${fullMetaErr.message}`);
+      }
+      for (let batchIndex = 0; batchIndex < totalBatches; batchIndex++) {
+        const batchBaseKey = `${fullPrefix}${wVal}_B${batchIndex}`;
+        keysToRemove.push(batchBaseKey);
+        keysToRemove.push(`${batchBaseKey}_META`);
+        try {
+          const batchMeta = JSON.parse(cache.get(`${batchBaseKey}_META`) || '{}');
+          const batchChunkCount = Number(batchMeta?.count || 0);
+          for (let chunkIndex = 0; chunkIndex < batchChunkCount; chunkIndex++) {
+            keysToRemove.push(`${batchBaseKey}_C${chunkIndex}`);
+          }
+        } catch (batchMetaErr) {
+          logPantauDebug_(`invalidatePantauSessionCaches_ full batch meta warning: ${batchMetaErr.message}`);
+        }
       }
       pantauCacheRemoveStats_(wVal, targetSesi);
     });

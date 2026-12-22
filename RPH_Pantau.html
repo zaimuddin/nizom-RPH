@@ -222,11 +222,13 @@
 
     .pantau-teacher-progress {
       position: relative;
-      width: 100%;
-      height: 5px;
+      width: 88%;
+      height: 8px;
       border-radius: 9999px;
       background-color: #e2e8f0;
+      border: 1px solid #cbd5e1;
       overflow: hidden;
+      box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.08);
     }
 
     .pantau-teacher-progress-done {
@@ -245,6 +247,40 @@
       border-radius: 9999px;
       background: linear-gradient(90deg, #10b981 0%, #059669 100%);
       transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .pantau-teacher-progress-label {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.15rem 0.5rem;
+      font-size: 10px;
+      font-weight: 700;
+      line-height: 1.3;
+      color: #475569;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .pantau-teacher-progress-metric {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      white-space: nowrap;
+    }
+
+    .pantau-teacher-progress-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 9999px;
+      flex-shrink: 0;
+    }
+
+    .pantau-teacher-progress-dot.is-done {
+      background-color: #d97706;
+    }
+
+    .pantau-teacher-progress-dot.is-verified {
+      background-color: #059669;
     }
 
     /* Suis 3-Keadaan Pengesahan Berkelompok */
@@ -419,6 +455,20 @@
 
     body.page-pantau.nizom-theme-scope.theme-gelap .pantau-teacher-progress {
       background-color: #0f172a !important;
+      border-color: #475569 !important;
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.4) !important;
+    }
+
+    body.page-pantau.nizom-theme-scope.theme-gelap .pantau-teacher-progress-label {
+      color: #cbd5e1 !important;
+    }
+
+    body.page-pantau.nizom-theme-scope.theme-gelap .pantau-teacher-progress-dot.is-done {
+      background-color: #fbbf24 !important;
+    }
+
+    body.page-pantau.nizom-theme-scope.theme-gelap .pantau-teacher-progress-dot.is-verified {
+      background-color: #34d399 !important;
     }
 
     body.page-pantau.nizom-theme-scope.theme-gelap .pantau-verify-switch-row {
@@ -1143,10 +1193,58 @@
     }
 
     .stats-week-pill {
-      background: var(--color-stats-pill-bg);
-      color: var(--color-stats-pill-text);
-      border: 1px solid var(--color-stats-pill-border);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0.18rem 0.65rem;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 800;
+      line-height: 1.25;
+      letter-spacing: 0.01em;
+      font-variant-numeric: tabular-nums;
+      background: linear-gradient(180deg, #eef2ff 0%, #e0e7ff 100%);
+      color: #1e1b4b;
+      border: 1.5px solid #818cf8;
+      box-shadow: 0 1px 2px rgba(79, 70, 229, 0.14);
     }
+
+    body.page-pantau.nizom-theme-scope.theme-gelap .stats-week-pill {
+      background: linear-gradient(180deg, rgba(99, 102, 241, 0.3) 0%, rgba(79, 70, 229, 0.22) 100%) !important;
+      color: #e0e7ff !important;
+      border: 1.5px solid rgba(165, 180, 252, 0.72) !important;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.38) !important;
+    }
+
+    /* Lencana kiraan selesai dalam dropdown penapis Mata Pelajaran & Tingkatan */
+    .pantau-count-pill {
+      margin-left: auto;
+      padding: 0.12rem 0.44rem;
+      border-radius: 9999px;
+      font-size: 10px;
+      font-weight: 800;
+      line-height: 1.2;
+      flex-shrink: 0;
+      border: 1px solid transparent;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .pantau-count-pill.tone-amber { background-color: #fef3c7; border-color: #f59e0b; color: #78350f; }
+    .pantau-count-pill.tone-emerald { background-color: #d1fae5; border-color: #10b981; color: #064e3b; }
+    .pantau-count-pill.tone-lime { background-color: #ecfccb; border-color: #84cc16; color: #365314; }
+    .pantau-count-pill.tone-sky { background-color: #e0f2fe; border-color: #0ea5e9; color: #0c4a6e; }
+    .pantau-count-pill.tone-rose { background-color: #ffe4e6; border-color: #f43f5e; color: #881337; }
+    .pantau-count-pill.tone-violet { background-color: #ede9fe; border-color: #8b5cf6; color: #4c1d95; }
+    .pantau-count-pill.tone-form { background-color: #eef2ff; border-color: #a5b4fc; color: #312e81; }
+
+    body.page-pantau.nizom-theme-scope.theme-gelap .pantau-count-pill.tone-amber { background-color: rgba(245, 158, 11, 0.22) !important; border-color: rgba(251, 191, 36, 0.62) !important; color: #fde68a !important; }
+    body.page-pantau.nizom-theme-scope.theme-gelap .pantau-count-pill.tone-emerald { background-color: rgba(16, 185, 129, 0.22) !important; border-color: rgba(52, 211, 153, 0.62) !important; color: #a7f3d0 !important; }
+    body.page-pantau.nizom-theme-scope.theme-gelap .pantau-count-pill.tone-lime { background-color: rgba(132, 204, 22, 0.2) !important; border-color: rgba(163, 230, 53, 0.6) !important; color: #d9f99d !important; }
+    body.page-pantau.nizom-theme-scope.theme-gelap .pantau-count-pill.tone-sky { background-color: rgba(14, 165, 233, 0.22) !important; border-color: rgba(56, 189, 248, 0.62) !important; color: #bae6fd !important; }
+    body.page-pantau.nizom-theme-scope.theme-gelap .pantau-count-pill.tone-rose { background-color: rgba(244, 63, 94, 0.22) !important; border-color: rgba(251, 113, 133, 0.62) !important; color: #fecdd3 !important; }
+    body.page-pantau.nizom-theme-scope.theme-gelap .pantau-count-pill.tone-violet { background-color: rgba(139, 92, 246, 0.22) !important; border-color: rgba(167, 139, 250, 0.62) !important; color: #ddd6fe !important; }
+    body.page-pantau.nizom-theme-scope.theme-gelap .pantau-count-pill.tone-form { background-color: rgba(99, 102, 241, 0.24) !important; border-color: rgba(165, 180, 252, 0.62) !important; color: #e0e7ff !important; }
 
     .stats-week-chip {
       background: var(--color-surface);
@@ -1624,13 +1722,158 @@
     }
 
     body.page-pantau.nizom-theme-scope.theme-gelap .pantau-updating-pill {
-      background-color: rgba(99, 102, 241, 0.22) !important;
-      border-color: rgba(129, 140, 248, 0.45) !important;
-      color: #c7d2fe !important;
+      background-color: rgba(79, 70, 229, 0.34) !important;
+      border-color: rgba(165, 180, 252, 0.68) !important;
+      color: #eef2ff !important;
+      box-shadow: 0 2px 10px rgba(79, 70, 229, 0.32) !important;
     }
 
     body.page-pantau.nizom-theme-scope.theme-gelap .pantau-updating-pill span.bg-indigo-600 {
-      background-color: #818cf8 !important;
+      background-color: #a5b4fc !important;
+    }
+
+    /* Banner kemajuan muat turun berkelompok bagi mod Statistik & Analisis */
+    .pantau-stats-progress-banner {
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+      padding: 0.65rem 0.9rem;
+      border-radius: 0.75rem;
+      background: linear-gradient(135deg, #eef2ff 0%, #e0e7ff 100%);
+      border: 1.5px solid #818cf8;
+      color: #1e1b4b;
+      box-shadow: 0 4px 12px -4px rgba(79, 70, 229, 0.24);
+    }
+
+    .pantau-stats-progress-track {
+      width: 100%;
+      height: 8px;
+      border-radius: 9999px;
+      background-color: rgba(255, 255, 255, 0.85);
+      border: 1px solid #a5b4fc;
+      overflow: hidden;
+    }
+
+    .pantau-stats-progress-fill {
+      height: 100%;
+      border-radius: 9999px;
+      background: linear-gradient(90deg, #4f46e5 0%, #10b981 100%);
+      transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    body.page-pantau.nizom-theme-scope.theme-gelap .pantau-stats-progress-banner {
+      background: linear-gradient(135deg, rgba(49, 46, 129, 0.72) 0%, rgba(30, 41, 59, 0.95) 100%) !important;
+      border-color: rgba(165, 180, 252, 0.65) !important;
+      color: #eef2ff !important;
+      box-shadow: 0 6px 18px -4px rgba(0, 0, 0, 0.5) !important;
+    }
+
+    body.page-pantau.nizom-theme-scope.theme-gelap .pantau-stats-progress-track {
+      background-color: #0f172a !important;
+      border-color: #475569 !important;
+    }
+
+    body.page-pantau.nizom-theme-scope.theme-gelap .pantau-stats-progress-fill {
+      background: linear-gradient(90deg, #818cf8 0%, #34d399 100%) !important;
+    }
+
+    /* Checkbox Pengesahan Kad RPH — kebal override Tema_Gelap.html */
+    .pantau-verify-checkbox {
+      width: 1.05rem;
+      height: 1.05rem;
+      border-radius: 0.3rem;
+      border: 1.5px solid #475569;
+      background-color: #ffffff;
+      color: #ffffff;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.14s ease, background-color 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12);
+    }
+
+    .pantau-verify-checkbox:hover {
+      border-color: #059669;
+      box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.22);
+    }
+
+    .pantau-verify-checkbox.is-checked {
+      background-color: #059669;
+      border-color: #047857;
+      color: #ffffff;
+    }
+
+    .pantau-verify-checkbox.is-checked:hover {
+      background-color: #047857;
+      border-color: #065f46;
+    }
+
+    body.page-pantau.nizom-theme-scope.theme-gelap .pantau-verify-checkbox {
+      background-color: #0f172a !important;
+      border-color: #94a3b8 !important;
+      color: #ecfdf5 !important;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45) !important;
+    }
+
+    body.page-pantau.nizom-theme-scope.theme-gelap .pantau-verify-checkbox:hover {
+      border-color: #34d399 !important;
+      box-shadow: 0 0 0 2px rgba(52, 211, 153, 0.28) !important;
+    }
+
+    body.page-pantau.nizom-theme-scope.theme-gelap .pantau-verify-checkbox.is-checked {
+      background-color: #059669 !important;
+      border-color: #6ee7b7 !important;
+      color: #ecfdf5 !important;
+    }
+
+    body.page-pantau.nizom-theme-scope.theme-gelap .pantau-verify-checkbox.is-checked:hover {
+      background-color: #047857 !important;
+      border-color: #a7f3d0 !important;
+    }
+
+    body.page-pantau.nizom-theme-scope.theme-gelap .pantau-verify-checkbox svg {
+      color: inherit !important;
+      stroke: currentColor !important;
+    }
+
+    /* Chip peratus kompak lajur Guru mod Statistik (mudah alih) */
+    .pantau-stat-pct-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.2rem;
+      padding: 0.14rem 0.36rem;
+      border-radius: 0.4rem;
+      font-size: 9.5px;
+      font-weight: 800;
+      line-height: 1.2;
+      font-variant-numeric: tabular-nums;
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+
+    .pantau-stat-pct-chip.is-done {
+      background-color: #fef3c7;
+      border-color: #f59e0b;
+      color: #78350f;
+    }
+
+    .pantau-stat-pct-chip.is-verified {
+      background-color: #d1fae5;
+      border-color: #10b981;
+      color: #064e3b;
+    }
+
+    body.page-pantau.nizom-theme-scope.theme-gelap .pantau-stat-pct-chip.is-done {
+      background-color: rgba(245, 158, 11, 0.2) !important;
+      border-color: rgba(251, 191, 36, 0.58) !important;
+      color: #fde68a !important;
+    }
+
+    body.page-pantau.nizom-theme-scope.theme-gelap .pantau-stat-pct-chip.is-verified {
+      background-color: rgba(16, 185, 129, 0.2) !important;
+      border-color: rgba(52, 211, 153, 0.58) !important;
+      color: #a7f3d0 !important;
     }
 
     body.page-pantau.nizom-theme-scope.theme-gelap th .bg-amber-100 {
@@ -1963,6 +2206,7 @@
   <?!= include('SharedWeeksCacheHelper'); ?>
   <?!= include('SharedPantauAnalisis'); ?>
   <?!= include('SharedWaktuPdp'); ?>
+  <?!= include('SharedRphDocModal'); ?>
 
   <script type="module">
     const { useState, useReducer, useEffect, useMemo, useRef, useCallback } = React;
@@ -2318,6 +2562,14 @@
       return tones[Math.abs(hash) % tones.length];
     };
 
+    const getSubjectToneBadgeClass = (subject) => {
+      const tones = ['tone-amber', 'tone-emerald', 'tone-lime', 'tone-sky', 'tone-rose', 'tone-violet'];
+      let hash = 0;
+      const safeSubj = String(subject || '');
+      for (let i = 0; i < safeSubj.length; i++) hash = safeSubj.charCodeAt(i) + ((hash << 5) - hash);
+      return tones[Math.abs(hash) % tones.length];
+    };
+
     // --- 3. KOMPONEN KECIL ---
 
     function HeaderDropdown({ value, options, onChange, alignRight = false }) {
@@ -2409,7 +2661,7 @@
       `;
     }
 
-    function MultiSelect({ label, options, selected, onChange, filterType, rememberChecked, onRememberChange, onMenuClose, disabled = false }) {
+    function MultiSelect({ label, options, selected, onChange, filterType, rememberChecked, onRememberChange, onMenuClose, renderOptionSuffix, disabled = false }) {
       const [isOpen, setIsOpen] = useState(false);
       const containerRef = useRef(null);
 
@@ -2470,6 +2722,7 @@
                 </div>
                 <label
                   onClick=${(e) => e.stopPropagation()}
+                  title="Simpan pilihan penapis ini secara automatik supaya kekal diingati apabila halaman dibuka semula"
                   className="inline-flex items-center gap-1.5 px-2 py-1 rounded-md text-[11px] font-bold text-blue-700 bg-blue-50 border border-blue-200 select-none cursor-pointer"
                 >
                   <input
@@ -2493,7 +2746,8 @@
                   <span className=${`pantau-dd-checkbox ${isChecked ? 'is-checked' : ''}`}>
                     ${isChecked && html`<${IconCheck} size=${11} className="text-white" />`}
                   </span>
-                  <span className=${`${isChecked ? 'font-bold text-indigo-700' : 'text-gray-700'}` }>${opt}</span>
+                  <span className=${`truncate ${isChecked ? 'font-bold text-indigo-700' : 'text-gray-700'}` }>${opt}</span>
+                  ${typeof renderOptionSuffix === 'function' && renderOptionSuffix(opt)}
                 </div>
               `;
         })}
@@ -2623,7 +2877,7 @@
             <div className="flex items-center gap-2 overflow-hidden">
               <${IconUser} size=${16} className="text-gray-500 flex-shrink-0" />
               <span className="text-xs font-black text-gray-700 uppercase tracking-widest truncate">
-                ${isFiltered ? `GURU (${selectedIds.length})` : 'GURU'}
+                ${isFiltered ? `SENARAI GURU (${selectedIds.length})` : 'SENARAI GURU'}
               </span>
             </div>
             <${IconFilter} size=${12} className=${`flex-shrink-0 transition-colors ${isFiltered ? 'text-indigo-600' : 'text-gray-400 group-hover:text-gray-600'}`} />
@@ -2631,10 +2885,10 @@
 
           ${isOpen && html`
             <div
-              className="pantau-multiselect-dropdown absolute top-full left-0 mt-1 w-64 bg-white border border-gray-200 rounded-xl shadow-xl z-50 overflow-y-auto p-1.5 custom-scrollbar font-normal text-left"
+              className="pantau-multiselect-dropdown absolute top-full left-[-0.5rem] w-[calc(100%+1rem)] mt-1 bg-white border border-gray-200 rounded-xl shadow-xl z-50 overflow-y-auto p-1.5 custom-scrollbar font-normal text-left"
               style=${{ maxHeight: 'min(58vh, 22rem)' }}
             >
-              <div className="flex items-center justify-between gap-3 px-1 pb-1.5 border-b border-gray-100 mb-1">
+              <div className="flex items-center justify-between gap-2 px-1 pb-1.5 border-b border-gray-100 mb-1">
                 <div
                   onClick=${() => { onChange([]); closeMenu(); }}
                   className="px-2 py-1 hover:bg-red-50 text-red-600 cursor-pointer rounded-md text-xs font-bold"
@@ -2643,6 +2897,7 @@
                 </div>
                 <label
                   onClick=${(e) => e.stopPropagation()}
+                  title="Simpan pilihan penapis guru ini secara automatik supaya kekal diingati apabila halaman dibuka semula"
                   className="inline-flex items-center gap-1.5 px-2 py-1 rounded-md text-[11px] font-bold text-blue-700 bg-blue-50 border border-blue-200 select-none cursor-pointer"
                 >
                   <input
@@ -3723,9 +3978,9 @@
                       disabled=${detailLoading}
                       title=${detailLoading ? 'Memuatkan perincian RPH...' : 'Cetak / Simpan PDF RPH ini'}
                       aria-label="Cetak atau Simpan PDF RPH ini"
-                      className=${`h-5 w-6 rounded bg-emerald-500 hover:bg-emerald-400 text-white shadow-sm hover:shadow transition-all active:scale-95 flex items-center justify-center border border-emerald-300/50 flex-shrink-0 ${detailLoading ? 'opacity-50 cursor-wait' : 'cursor-pointer'}`}
+                      className="rph-modal-action-btn is-print"
                     >
-                      <${IconPrinter} size=${11} className="text-white" />
+                      <${IconPrinter} size=${12} />
                     </button>
                   </div>
                 </div>
@@ -3881,485 +4136,22 @@
     }
 
     function ProcessingModal({ data, onClose, onRetry, canSendEmail = false }) {
-      const { status, url, name, message, mode, teacher, weekObj, verificationSummary } = data;
-      const isLoading = status === 'loading';
-      const isSuccess = status === 'success';
-      const isError = status === 'error';
-
-      const [activeTab, setActiveTab] = useState(() => (mode === 'send' && canSendEmail ? 'emel' : 'dokumen'));
-      const [emailSettings, setEmailSettings] = useState({ emel_sekolah: '' });
-      const [useSchoolEmail, setUseSchoolEmail] = useState(true);
-      const [useOwnerEmail, setUseOwnerEmail] = useState(true);
-      const [useCustomEmail, setUseCustomEmail] = useState(false);
-      const [customEmail, setCustomEmail] = useState('');
-      const [includeVerificationNotice, setIncludeVerificationNotice] = useState(true);
-      const [emailBody, setEmailBody] = useState('');
-      const [sendingEmail, setSendingEmail] = useState(false);
-      const [emailResult, setEmailResult] = useState(null); // { success, message }
-      const tabDokumenRef = useRef(null);
-      const tabEmelRef = useRef(null);
-
-      const ownerEmail = String((teacher && (teacher.email || teacher.emel_guru)) || '').trim();
-      const ownerTeacherName = String((teacher && (teacher.name || teacher.nama_guru)) || '').trim();
-      const weekNumLabel = extractWeekNumber(weekObj && weekObj.value) || '?';
-      const weekDateRange = (weekObj && weekObj.label && String(weekObj.label).includes(':'))
-        ? String(weekObj.label).split(':').slice(1).join(':').trim()
-        : '';
-
-      useEffect(() => {
-        setActiveTab(mode === 'send' && canSendEmail ? 'emel' : 'dokumen');
-        setEmailResult(null);
-      }, [teacher && teacher.id, weekObj && weekObj.value, mode, canSendEmail]);
-
-      const composeEmailBody = (includeNotice) => {
-        const weekNum = weekObj?.value?.replace('week-', '') || '?';
-        const dateRange = weekObj?.label?.split(':')?.[1]?.trim() || '';
-        const teacherName = teacher?.name || teacher?.nama_guru || '...';
-        const baseBody = `Rancangan Pengajaran Harian\nMinggu ke-${weekNum}\nTempoh: ${dateRange}\nGuru: ${teacherName}`;
-
-        if (!includeNotice) return baseBody;
-
-        const verifiedCount = Number(verificationSummary?.verifiedCount || 0);
-        const unverifiedCount = Number(verificationSummary?.unverifiedCount || 0);
-        const verifierName = String(verificationSummary?.verifierName || '-').trim() || '-';
-
-        return `${baseBody}\n\n- Jumlah RPH yang telah disahkan: ${verifiedCount}\n- Jumlah RPH yang belum disahkan: ${unverifiedCount}\n- Nama pengesah RPH: ${verifierName}`;
-      };
-
-      useEffect(() => {
-        if (isSuccess && canSendEmail) {
-          // Pramuat tetapan emel di latar belakang supaya tab Hantar Emel responsif serta-merta
-          if (window.google?.script) {
-            google.script.run
-              .withSuccessHandler((res) => {
-                if (res) setEmailSettings(res);
-              })
-              .withFailureHandler((err) => {
-                console.warn('Gagal memuatkan tetapan emel sekolah:', err);
-              })
-              .apiGetEmailSettings();
-          }
-
-          setEmailBody(composeEmailBody(includeVerificationNotice));
-        }
-      }, [isSuccess, canSendEmail, includeVerificationNotice, weekObj, teacher, verificationSummary]);
-
-      const validateEmail = (email) => {
-        return String(email)
-          .toLowerCase()
-          .match(/^(([^<>()[\]\\.,;:\s@"]+(\.[^<>()[\]\\.,;:\s@"]+)*)|(".+"))@((\[[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\])|(([a-zA-Z\-0-9]+\.)+[a-zA-Z]{2,}))$/);
-      };
-
-      const handleTabKeyDown = (e) => {
-        if (!canSendEmail) return;
-        const tabs = ['dokumen', 'emel'];
-        const curIdx = tabs.indexOf(activeTab);
-        let nextTab = null;
-        if (e.key === 'ArrowRight') nextTab = tabs[(curIdx + 1) % tabs.length];
-        else if (e.key === 'ArrowLeft') nextTab = tabs[(curIdx - 1 + tabs.length) % tabs.length];
-        else if (e.key === 'Home') nextTab = 'dokumen';
-        else if (e.key === 'End') nextTab = 'emel';
-        if (nextTab) {
-          e.preventDefault();
-          setActiveTab(nextTab);
-          requestAnimationFrame(() => {
-            if (nextTab === 'dokumen' && tabDokumenRef.current) tabDokumenRef.current.focus();
-            if (nextTab === 'emel' && tabEmelRef.current) tabEmelRef.current.focus();
-          });
-        }
-      };
-
-      const handleSendEmail = () => {
-        const targets = [];
-        if (useSchoolEmail && emailSettings.emel_sekolah) targets.push(String(emailSettings.emel_sekolah).trim());
-        if (useOwnerEmail && ownerEmail) targets.push(ownerEmail);
-
-        // Abaikan emel custom jika kosong, hanya validate jika ada
-        if (useCustomEmail && customEmail.trim()) {
-          if (!validateEmail(customEmail)) {
-            fireOverlaySafeSwal({
-              title: 'Ralat',
-              text: 'Sila masukkan alamat emel yang sah.',
-              icon: 'warning'
-            });
-            return;
-          }
-          targets.push(String(customEmail).trim());
-        }
-
-        const uniqueTargets = Array.from(new Set(targets.filter(Boolean)));
-
-        if (uniqueTargets.length === 0) {
-          fireOverlaySafeSwal({
-            title: 'Ralat',
-            text: 'Sila pilih sekurang-kurangnya satu alamat emel.',
-            icon: 'warning'
-          });
-          return;
-        }
-
-        showImmediateLoading({
-          title: 'Menghantar Emel RPH...',
-          html: 'Menghubungi pelayan emel dan menghantar dokumen pemantauan...',
-          timeoutMs: 45000,
-          onTimeout: () => {
-            setSendingEmail(false);
-          }
-        });
-
-        setSendingEmail(true);
-        setEmailResult(null);
-
-        google.script.run
-          .withSuccessHandler(res => {
-            closeLoadingDialog();
-            setSendingEmail(false);
-            const result = res || { success: false, message: 'Respons penghantaran emel tidak sah.' };
-            setEmailResult(result);
-
-            if (!result.success) {
-              fireOverlaySafeSwal({
-                title: 'Ralat',
-                text: result.message || 'Penghantaran emel gagal.',
-                icon: 'error'
-              });
-            } else {
-              fireOverlaySafeSwal({
-                title: 'Berjaya',
-                text: 'Emel RPH berjaya dihantar.',
-                icon: 'success',
-                toast: true,
-                position: 'top-end',
-                timer: 3000,
-                showConfirmButton: false
-              });
-            }
-          })
-          .withFailureHandler(err => {
-            closeLoadingDialog();
-            setSendingEmail(false);
-            const errMsg = (err && err.message) || 'Ralat rangkaian semasa menghantar emel.';
-            setEmailResult({ success: false, message: errMsg });
-            fireOverlaySafeSwal({
-              title: 'Ralat',
-              text: errMsg,
-              icon: 'error'
-            });
-          })
-          .apiSendRphEmail({
-            docId: data.id,
-            emails: uniqueTargets,
-            body: emailBody,
-            fileName: name,
-            teacherEmail: teacher?.email || teacher?.emel_guru,
-            sesi: data.sesi || window.__nRphActiveSesi || ''
-          }, data.sesi || window.__nRphActiveSesi || '');
-      };
-
-      const docIdForExport = data.id || (typeof url === 'string' ? (url.match(/[-\w]{25,}/)?.[0] || '') : '');
-
-      const openDocExport = (format) => {
-        if (!docIdForExport) {
-          fireOverlaySafeSwal({
-            icon: 'warning',
-            title: 'ID Dokumen Tidak Dijumpai',
-            text: 'Sila klik "Jana Semula Dokumen" untuk mendapatkan pautan muat turun terkini.',
-          });
-          return;
-        }
-        const exportUrl = `https://docs.google.com/document/d/${docIdForExport}/export?format=${format}`;
-        window.open(exportUrl, '_blank', 'noopener,noreferrer');
-      };
-
-      return html`
-        <div className="fixed inset-0 z-[10000] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fadeIn">
-          <div className="bg-white rounded-xl shadow-2xl w-full max-w-lg overflow-hidden flex flex-col max-h-[92vh] transition-all">
-
-            ${isLoading && html`
-              <div className="p-8 flex flex-col items-center text-center">
-                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600 mb-4"></div>
-                <h3 className="text-lg font-bold text-gray-800">Sedang Menjana Dokumen...</h3>
-                <p className="text-xs font-semibold text-indigo-600 mt-1">${ownerTeacherName} · Minggu ${weekNumLabel}</p>
-                <p className="text-sm text-gray-500 mt-2">${message || 'Sila tunggu sebentar, proses ini mungkin memakan masa.'}</p>
-              </div>
-            `}
-
-            ${isSuccess && html`
-              <${React.Fragment}>
-                <!-- Kepala Modal Ringkas & Elegan -->
-                <div className="px-5 pt-5 pb-3 border-b border-gray-100 flex items-start justify-between gap-3">
-                  <div className="flex items-start gap-3 min-w-0">
-                    <div className="w-10 h-10 bg-emerald-100 rounded-xl flex items-center justify-center flex-shrink-0 border border-emerald-200">
-                      <${IconFileText} size=${20} className="text-emerald-700" />
-                    </div>
-                    <div className="min-w-0 text-left">
-                      <h3 className="text-base font-extrabold text-gray-800 leading-tight">Dokumen RPH Minggu Ini</h3>
-                      <p className="text-xs font-semibold text-gray-500 mt-0.5 truncate">
-                        ${ownerTeacherName || 'Guru'} · Minggu ${weekNumLabel}${weekDateRange ? ` (${weekDateRange})` : ''}
-                      </p>
-                      <span className="inline-block mt-1.5 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-gray-100 text-gray-600 border border-gray-200 max-w-full truncate" title=${name}>
-                        ${name}
-                      </span>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick=${onClose}
-                    title="Tutup"
-                    className="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors flex-shrink-0"
-                  >
-                    <${IconX} size=${18} />
-                  </button>
-                </div>
-
-                <!-- Tab Bar Segmen (2 Panel: Dokumen & Muat Turun | Hantar Emel) -->
-                ${canSendEmail && html`
-                  <div className="px-5 pt-3">
-                    <div
-                      role="tablist"
-                      aria-label="Pilihan Dokumen RPH"
-                      onKeyDown=${handleTabKeyDown}
-                      className="pantau-modal-tabbar"
-                    >
-                      <button
-                        ref=${tabDokumenRef}
-                        type="button"
-                        role="tab"
-                        id="pantau-pm-tab-dokumen"
-                        aria-selected=${activeTab === 'dokumen' ? 'true' : 'false'}
-                        tabIndex=${activeTab === 'dokumen' ? 0 : -1}
-                        onClick=${() => setActiveTab('dokumen')}
-                        className="pantau-modal-tab"
-                      >
-                        <${IconFileText} size=${14} />
-                        <span>Dokumen & Muat Turun</span>
-                      </button>
-                      <button
-                        ref=${tabEmelRef}
-                        type="button"
-                        role="tab"
-                        id="pantau-pm-tab-emel"
-                        aria-selected=${activeTab === 'emel' ? 'true' : 'false'}
-                        tabIndex=${activeTab === 'emel' ? 0 : -1}
-                        onClick=${() => setActiveTab('emel')}
-                        className="pantau-modal-tab"
-                      >
-                        <${IconMail} size=${14} />
-                        <span>Hantar Emel</span>
-                      </button>
-                    </div>
-                  </div>
-                `}
-
-                <!-- Kandungan Panel -->
-                <div className="px-5 pb-5 overflow-y-auto custom-scrollbar flex-1">
-                  <!-- Panel 1: Dokumen & Muat Turun -->
-                  <div
-                    role="tabpanel"
-                    aria-labelledby="pantau-pm-tab-dokumen"
-                    hidden=${activeTab !== 'dokumen'}
-                  >
-                    <div className="pt-4 space-y-3 text-left">
-                      <button
-                        type="button"
-                        onClick=${() => { if (url) window.open(url, '_blank', 'noopener,noreferrer'); }}
-                        disabled=${!url}
-                        className="w-full flex items-center justify-between gap-3 px-4 py-3 bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 text-white rounded-xl font-bold shadow-md transition-all active:scale-[0.99] cursor-pointer disabled:opacity-50"
-                      >
-                        <div className="flex items-center gap-3">
-                          <span className="w-9 h-9 rounded-lg bg-white/15 flex items-center justify-center flex-shrink-0">
-                            <${IconFileText} size=${18} className="text-white" />
-                          </span>
-                          <div className="text-left">
-                            <div className="text-sm font-extrabold leading-tight">Buka Google Doc</div>
-                            <div className="text-[11px] font-medium text-indigo-100">Semak atau sunting dokumen dalam tab baharu</div>
-                          </div>
-                        </div>
-                        <span className="text-xs font-bold px-2.5 py-1 rounded-lg bg-white/15">Buka ↗</span>
-                      </button>
-
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                        <button
-                          type="button"
-                          onClick=${() => openDocExport('pdf')}
-                          className="pantau-modal-doc-card"
-                        >
-                          <span className="w-9 h-9 rounded-lg bg-rose-50 text-rose-600 border border-rose-200 flex items-center justify-center flex-shrink-0">
-                            <${IconDownload} size=${16} />
-                          </span>
-                          <div className="min-w-0">
-                            <div className="text-xs font-extrabold text-gray-800">Dokumen PDF</div>
-                            <div className="text-[10px] font-semibold text-gray-500">Muat turun format .pdf</div>
-                          </div>
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick=${() => openDocExport('docx')}
-                          className="pantau-modal-doc-card"
-                        >
-                          <span className="w-9 h-9 rounded-lg bg-sky-50 text-sky-600 border border-sky-200 flex items-center justify-center flex-shrink-0">
-                            <${IconDownload} size=${16} />
-                          </span>
-                          <div className="min-w-0">
-                            <div className="text-xs font-extrabold text-gray-800">Microsoft Word</div>
-                            <div className="text-[10px] font-semibold text-gray-500">Muat turun format .docx</div>
-                          </div>
-                        </button>
-                      </div>
-
-                      <div className="pt-2 border-t border-gray-100 flex items-center justify-between gap-2">
-                        <span className="text-[11px] text-gray-500">Ada suntingan RPH terkini?</span>
-                        <button
-                          type="button"
-                          onClick=${onRetry}
-                          title="Jana semula dokumen untuk mengambil kemaskini terkini"
-                          className="inline-flex items-center gap-1.5 text-xs text-indigo-600 hover:text-indigo-800 hover:bg-indigo-50 font-bold py-1.5 px-2.5 rounded-lg transition-colors cursor-pointer"
-                        >
-                          <${IconRefresh} size=${13} /> Jana Semula Dokumen
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-
-                  <!-- Panel 2: Hantar Emel -->
-                  ${canSendEmail && html`
-                    <div
-                      role="tabpanel"
-                      aria-labelledby="pantau-pm-tab-emel"
-                      hidden=${activeTab !== 'emel'}
-                    >
-                      <div className="pt-4 space-y-3.5 text-left">
-                        <div>
-                          <div className="text-[11px] font-bold text-gray-500 uppercase tracking-wider mb-1.5">Penerima Emel</div>
-                          <div className="p-2.5 bg-gray-50 rounded-xl border border-gray-200 space-y-2">
-                            <label className="pantau-modal-recipient">
-                              <input
-                                type="checkbox"
-                                className="w-4 h-4 rounded border-[1.5px] border-indigo-400 accent-indigo-600 cursor-pointer flex-shrink-0"
-                                checked=${useSchoolEmail}
-                                onChange=${(e) => setUseSchoolEmail(e.target.checked)}
-                              />
-                              <div className="min-w-0 flex-1">
-                                <div className="text-[10px] font-bold uppercase tracking-wider text-gray-400">Emel Sekolah</div>
-                                <div className="text-xs font-semibold text-gray-700 truncate">${emailSettings.emel_sekolah || 'Memuatkan emel sekolah...'}</div>
-                              </div>
-                            </label>
-
-                            <label className="pantau-modal-recipient">
-                              <input
-                                type="checkbox"
-                                className="w-4 h-4 rounded border-[1.5px] border-indigo-400 accent-indigo-600 cursor-pointer flex-shrink-0"
-                                checked=${useOwnerEmail}
-                                onChange=${(e) => setUseOwnerEmail(e.target.checked)}
-                              />
-                              <div className="min-w-0 flex-1" title=${ownerTeacherName || 'Nama guru tidak tersedia'}>
-                                <div className="text-[10px] font-bold uppercase tracking-wider text-gray-400">Emel Guru Pemilik</div>
-                                <div className="text-xs font-semibold text-gray-700 truncate">${ownerEmail || 'Emel guru pemilik RPH tiada'}</div>
-                              </div>
-                            </label>
-
-                            <div className="space-y-1.5">
-                              <label className="pantau-modal-recipient">
-                                <input
-                                  type="checkbox"
-                                  className="w-4 h-4 rounded border-[1.5px] border-indigo-400 accent-indigo-600 cursor-pointer flex-shrink-0"
-                                  checked=${useCustomEmail}
-                                  onChange=${(e) => setUseCustomEmail(e.target.checked)}
-                                />
-                                <span className="text-xs font-semibold text-gray-700">Emel Lain</span>
-                              </label>
-                              ${useCustomEmail && html`
-                                <input
-                                  type="email"
-                                  placeholder="nama@contoh.com"
-                                  className="pantau-modal-field text-xs p-2.5 bg-white border border-gray-300 rounded-lg w-full focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all"
-                                  value=${customEmail}
-                                  onChange=${(e) => setCustomEmail(e.target.value)}
-                                />
-                              `}
-                            </div>
-                          </div>
-                        </div>
-
-                        <div className="space-y-1">
-                          <span className="text-[11px] font-bold text-gray-500 uppercase tracking-wider">Mesej Emel</span>
-                          <textarea
-                            className="pantau-modal-field w-full text-xs p-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none bg-gray-50 min-h-[105px] resize-none"
-                            value=${emailBody}
-                            onChange=${(e) => setEmailBody(e.target.value)}
-                            rows=${5}
-                          />
-                        </div>
-
-                        <label className="flex items-center gap-2 cursor-pointer select-none px-1">
-                          <input
-                            type="checkbox"
-                            className="w-4 h-4 rounded border-[1.5px] border-indigo-400 accent-indigo-600 cursor-pointer"
-                            checked=${includeVerificationNotice}
-                            onChange=${(e) => setIncludeVerificationNotice(e.target.checked)}
-                          />
-                          <span className="text-xs font-semibold text-gray-700">Sertakan makluman status pengesahan RPH</span>
-                        </label>
-
-                        <button
-                          type="button"
-                          disabled=${sendingEmail || (emailResult && emailResult.success)}
-                          onClick=${handleSendEmail}
-                          className=${`w-full py-2.5 rounded-xl font-bold text-white shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer
-                            ${sendingEmail ? 'bg-indigo-400 cursor-not-allowed' : (emailResult && emailResult.success) ? 'bg-emerald-600 cursor-default' : 'bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98]'}`}
-                        >
-                          ${sendingEmail ? html`
-                            <${React.Fragment}><div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div> Menghantar...</${React.Fragment}>
-                          ` : (emailResult && emailResult.success) ? html`
-                            <${React.Fragment}><${IconCheck} size=${18} /> Berjaya Dihantar</${React.Fragment}>
-                          ` : html`
-                            <${React.Fragment}><${IconMail} size=${18} /> Hantar Emel (PDF)</${React.Fragment}>
-                          `}
-                        </button>
-
-                        ${emailResult && html`
-                          <p className=${`text-[11px] font-bold text-center ${emailResult.success ? 'text-emerald-600' : 'text-red-500'}`}>
-                            ${emailResult.message}
-                          </p>
-                        `}
-                      </div>
-                    </div>
-                  `}
-                </div>
-
-                <div className="px-5 py-3 bg-white border-t border-gray-200 flex justify-end">
-                  <button
-                    type="button"
-                    onClick=${onClose}
-                    className="px-5 py-2 bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 rounded-lg text-xs font-bold transition-all cursor-pointer"
-                  >
-                    Tutup
-                  </button>
-                </div>
-              </${React.Fragment}>
-            `}
-
-            ${isError && html`
-              <div className="p-6 flex flex-col items-center text-center">
-                <div className="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center mb-4">
-                  <${IconX} size=${24} className="text-red-600" />
-                </div>
-                <h3 className="text-lg font-bold text-gray-800">Ralat</h3>
-                <p className="text-sm text-red-500 mt-2 mb-6">${message}</p>
-                <div className="flex gap-2 w-full">
-                  <button type="button" onClick=${onClose} className="flex-1 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg font-bold text-sm transition-all active:scale-95">
-                    Tutup
-                  </button>
-                  <button type="button" onClick=${onRetry} className="flex-1 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-bold text-sm transition-all active:scale-95">
-                    Cuba Lagi
-                  </button>
-                </div>
-              </div>
-            `}
-          </div>
-        </div>
-      `;
+      const SharedModal = window.nRphDocModal && window.nRphDocModal.RphDocModal;
+      if (!SharedModal) return null;
+      return html`<${SharedModal}
+        React=${React}
+        html=${html}
+        data=${data}
+        onClose=${onClose}
+        onRetry=${onRetry}
+        canSendEmail=${canSendEmail}
+        showOwnerEmailOption=${true}
+        showVerificationNotice=${true}
+        icons=${{ IconFileText, IconMail, IconDownload, IconCheck, IconX, IconRefresh }}
+        fireAlert=${fireOverlaySafeSwal}
+        showLoading=${showImmediateLoading}
+        closeLoading=${closeLoadingDialog}
+      />`;
     }
 
     // --- 3.5 KOMPONEN PAPAN PEMUKA ANALISIS (Dimodularisasi ke SharedPantauAnalisis.html) ---
@@ -4438,6 +4230,7 @@
       const [statisticsData, setStatisticsData] = useState({ selectedWeeks: [], teachers: [], statsByTeacher: {}, weeklyAnalytics: {} });
       const [statisticsLoading, setStatisticsLoading] = useState(false);
       const [statisticsUpdating, setStatisticsUpdating] = useState(false);
+      const [statsLoadProgress, setStatsLoadProgress] = useState({ completed: 0, total: 0, active: false });
       const [statisticsError, setStatisticsError] = useState('');
       const [statsRefreshTick, setStatsRefreshTick] = useState(0);
       const [onTimeConfig, setOnTimeConfig] = useState(() => {
@@ -5393,6 +5186,7 @@
           setStatisticsData({ selectedWeeks: [], teachers: teachers || [], statsByTeacher: {}, weeklyAnalytics: {} });
           setStatisticsLoading(false);
           setStatisticsUpdating(false);
+          setStatsLoadProgress({ completed: 0, total: 0, active: false });
           return;
         }
 
@@ -5414,87 +5208,99 @@
           setStatisticsData(combined);
           setStatisticsLoading(false);
           setStatisticsUpdating(false);
+          setStatsLoadProgress({ completed: 0, total: 0, active: false });
           return;
         }
 
         // JIKA ADA MINGGU YANG HILANG DARI CACHE:
-        // Kekalkan statistik sedia ada sementara menunggu minggu baharu agar UI tidak berkelip
+        // Pecah kepada kelompok kecil (chunk 3 minggu) jika > 4 minggu supaya kemajuan nyata dapat dipaparkan secara progresif
         const hasExistingData = Object.keys(statisticsData.statsByTeacher || {}).length > 0;
+        const CHUNK_SIZE = missingWeeks.length > 4 ? 3 : missingWeeks.length;
+        const chunks = [];
+        for (let i = 0; i < missingWeeks.length; i += CHUNK_SIZE) {
+          chunks.push(missingWeeks.slice(i, i + CHUNK_SIZE));
+        }
+
         if (hasExistingData) {
           setStatisticsUpdating(true);
         } else {
           setStatisticsLoading(true);
         }
+        setStatsLoadProgress({ completed: 0, total: missingWeeks.length, active: true });
         setStatisticsError('');
 
-        callGasFunction(
-          'apiGetPemantauanStatistics',
-          JSON.stringify({ selectedWeeks: missingWeeks, sesi: activeSesiRef.current || activeSesi }),
-          userData ? JSON.stringify(userData) : undefined,
-          activeSesiRef.current || activeSesi
-        )
-          .then((res) => {
-            if (!res || res.success !== true || !res.data) {
-              throw new Error((res && res.error) || 'Gagal memuat statistik.');
-            }
-            if (res.data.onTimeConfig && res.data.onTimeConfig.kaedah) {
-              setOnTimeConfig(res.data.onTimeConfig);
-            }
+        (async () => {
+          let loadedCount = 0;
+          let latestTeachers = statisticsData.teachers.length > 0 ? statisticsData.teachers : teachers;
+          try {
+            for (let cIdx = 0; cIdx < chunks.length; cIdx++) {
+              if (fetchSeq !== statsFetchSeqRef.current) return;
+              const chunk = chunks[cIdx];
+              const res = await callGasFunction(
+                'apiGetPemantauanStatistics',
+                JSON.stringify({ selectedWeeks: chunk, sesi: activeSesiRef.current || activeSesi }),
+                userData ? JSON.stringify(userData) : undefined,
+                activeSesiRef.current || activeSesi
+              );
+              if (!res || res.success !== true || !res.data) {
+                throw new Error((res && res.error) || 'Gagal memuat statistik.');
+              }
+              if (res.data.onTimeConfig && res.data.onTimeConfig.kaedah) {
+                setOnTimeConfig(res.data.onTimeConfig);
+              }
+              if (Array.isArray(res.data.teachers) && res.data.teachers.length > 0) {
+                latestTeachers = res.data.teachers;
+              }
+              const cacheVer = res.data.cacheVersion || 6;
 
-            const incomingTeachers = Array.isArray(res.data.teachers) && res.data.teachers.length > 0
-              ? res.data.teachers
-              : (statisticsData.teachers.length > 0 ? statisticsData.teachers : teachers);
-            const cacheVer = res.data.cacheVersion || 6;
-
-            // Simpan setiap minggu yang baru dimuatkan ke dalam statsWeekCacheRef (termasuk jika pengguna sudah menukar pilihan)
-            if (res.data.weeklyStats) {
-              Object.keys(res.data.weeklyStats).forEach(wVal => {
-                const wEntry = { ...res.data.weeklyStats[wVal], _v: cacheVer };
-                const wMeta = (res.data.selectedWeeks || []).find(w => w.value === wVal);
-                if (wMeta) {
-                  wEntry._meta = wMeta;
-                }
-                if (res.data.weeklyAnalytics && res.data.weeklyAnalytics[wVal]) {
-                  wEntry._analytics = res.data.weeklyAnalytics[wVal];
-                }
-                statsWeekCacheRef.current[wVal] = wEntry;
-              });
-            } else if (res.data.selectedWeeks && res.data.statsByTeacher) {
-              res.data.selectedWeeks.forEach(wMeta => {
-                const wVal = wMeta.value;
-                const prevEntry = statsWeekCacheRef.current[wVal] || {};
-                const wEntry = { ...prevEntry, _meta: wMeta, _v: cacheVer };
-                incomingTeachers.forEach(t => {
-                  const tStats = res.data.statsByTeacher[t.id];
-                  const perW = (tStats && tStats.perWeek && tStats.perWeek[wVal]) || { completed: 0, pending: 0, verified: 0 };
-                  wEntry[t.id] = perW;
+              if (res.data.weeklyStats) {
+                Object.keys(res.data.weeklyStats).forEach(wVal => {
+                  const wEntry = { ...res.data.weeklyStats[wVal], _v: cacheVer };
+                  const wMeta = (res.data.selectedWeeks || []).find(w => w.value === wVal);
+                  if (wMeta) wEntry._meta = wMeta;
+                  if (res.data.weeklyAnalytics && res.data.weeklyAnalytics[wVal]) {
+                    wEntry._analytics = res.data.weeklyAnalytics[wVal];
+                  }
+                  statsWeekCacheRef.current[wVal] = wEntry;
                 });
-                if (res.data.weeklyAnalytics && res.data.weeklyAnalytics[wVal]) {
-                  wEntry._analytics = res.data.weeklyAnalytics[wVal];
-                }
-                statsWeekCacheRef.current[wVal] = wEntry;
-              });
-            }
+              } else if (res.data.selectedWeeks && res.data.statsByTeacher) {
+                res.data.selectedWeeks.forEach(wMeta => {
+                  const wVal = wMeta.value;
+                  const prevEntry = statsWeekCacheRef.current[wVal] || {};
+                  const wEntry = { ...prevEntry, _meta: wMeta, _v: cacheVer };
+                  latestTeachers.forEach(t => {
+                    const tStats = res.data.statsByTeacher[t.id];
+                    const perW = (tStats && tStats.perWeek && tStats.perWeek[wVal]) || { completed: 0, pending: 0, verified: 0 };
+                    wEntry[t.id] = perW;
+                  });
+                  if (res.data.weeklyAnalytics && res.data.weeklyAnalytics[wVal]) {
+                    wEntry._analytics = res.data.weeklyAnalytics[wVal];
+                  }
+                  statsWeekCacheRef.current[wVal] = wEntry;
+                });
+              }
 
-            // Abaikan kemas kini paparan jika pilihan minggu terkini sudah berubah sementara menunggu respons
-            if (fetchSeq !== statsFetchSeqRef.current) {
-              return;
-            }
+              loadedCount = Math.min(missingWeeks.length, loadedCount + chunk.length);
+              if (fetchSeq !== statsFetchSeqRef.current) return;
 
-            // Agregat secara in-memory merangkumi semua minggu pilihan terkini pengguna
-            const activeSelection = selectedStatisticWeeksRef.current || selectedStatisticWeeks;
-            const finalData = aggregateStatisticsFromCache(activeSelection, incomingTeachers);
-            setStatisticsData(finalData);
-          })
-          .catch((error) => {
+              const activeSelection = selectedStatisticWeeksRef.current || selectedStatisticWeeks;
+              setStatisticsData(aggregateStatisticsFromCache(activeSelection, latestTeachers));
+              setStatsLoadProgress({ completed: loadedCount, total: missingWeeks.length, active: loadedCount < missingWeeks.length });
+              if (cIdx === 0 && !hasExistingData) {
+                setStatisticsLoading(false);
+                if (chunks.length > 1) setStatisticsUpdating(true);
+              }
+            }
+          } catch (error) {
             if (fetchSeq !== statsFetchSeqRef.current) return;
             setStatisticsError(String((error && error.message) || 'Ralat statistik tidak diketahui.'));
-          })
-          .finally(() => {
+          } finally {
             if (fetchSeq !== statsFetchSeqRef.current) return;
             setStatisticsLoading(false);
             setStatisticsUpdating(false);
-          });
+            setStatsLoadProgress({ completed: 0, total: 0, active: false });
+          }
+        })();
       }, [isStatisticsMode, isAnalysisMode, userData, selectedStatisticWeeks, activeSesi, statsRefreshTick]);
 
       // Inisialize window.currentUserName untuk fallback verifierName
@@ -6401,7 +6207,9 @@
         });
       }, [sortedTeachers, scheduleLookupData, scheduleLookup, rphData, selectedWeek, weeks, isArchived, activeSesi, sesiSemasa]);
 
-      const totalCompleted = useMemo(() => {
+      const { totalCompleted, subjectCompletedCounts, formCompletedCounts } = useMemo(() => {
+        const subjMap = {};
+        const formMap = {};
         if ((isStatisticsMode || isAnalysisMode) && statisticsData && statisticsData.statsByTeacher) {
           let totalCount = 0;
           Object.values(statisticsData.statsByTeacher).forEach((teacherStat) => {
@@ -6409,17 +6217,49 @@
               totalCount += Number(teacherStat.totals.completed || 0);
             }
           });
-          return totalCount;
-        } else {
-          let count = 0;
-          Object.values(rphData).forEach(dayArr => {
-            dayArr.forEach(rphList => {
-              count += rphList.filter(r => r.status === "SELESAI").length;
+          return { totalCompleted: totalCount, subjectCompletedCounts: subjMap, formCompletedCounts: formMap };
+        }
+
+        let count = 0;
+        Object.values(rphData).forEach((dayArr) => {
+          (dayArr || []).forEach((rphList) => {
+            count += (rphList || []).filter((r) => r && r.status === 'SELESAI').length;
+          });
+        });
+
+        const scopeTeachers = filterTeacherIds.length > 0
+          ? activeWeekTeachers.filter((t) => filterTeacherIds.includes(t.id))
+          : activeWeekTeachers;
+        const scopeTeacherSet = new Set(scopeTeachers.map((t) => t.id));
+        const activeFormOptions = (Array.isArray(forms) && forms.length > 0) ? forms : FORMS;
+
+        Object.entries(rphData || {}).forEach(([tId, dayArr]) => {
+          if (scopeTeacherSet.size > 0 && !scopeTeacherSet.has(tId)) return;
+          if (!Array.isArray(dayArr)) return;
+          dayArr.forEach((rphList) => {
+            if (!Array.isArray(rphList)) return;
+            rphList.forEach((r) => {
+              if (!r || r.status !== 'SELESAI') return;
+              if (r.subject) {
+                subjMap[r.subject] = (subjMap[r.subject] || 0) + 1;
+              }
+              if (r.className && Array.isArray(activeFormOptions)) {
+                activeFormOptions.forEach((f) => {
+                  const cf = String(f || '').trim();
+                  if (!cf) return;
+                  const parts = String(r.className).split(',').map((p) => p.trim()).filter(Boolean);
+                  const matched = /^\d+$/.test(cf)
+                    ? parts.some((part) => { const m = part.match(/^(\d+)/); return m ? m[1] === cf : false; })
+                    : parts.some((part) => { const lp = part.toLowerCase(); const lf = cf.toLowerCase(); return lp === lf || lp.startsWith(lf + ' ') || lp.startsWith(lf + '-'); });
+                  if (matched) formMap[f] = (formMap[f] || 0) + 1;
+                });
+              }
             });
           });
-          return count;
-        }
-      }, [rphData, isStatisticsMode, isAnalysisMode, statisticsData]);
+        });
+
+        return { totalCompleted: count, subjectCompletedCounts: subjMap, formCompletedCounts: formMap };
+      }, [rphData, isStatisticsMode, isAnalysisMode, statisticsData, activeWeekTeachers, filterTeacherIds, forms]);
 
       // Helper immutabel untuk kemaskini satu entri pengesahan dalam grid rphData
       const patchSingleRphVerification = (prevData, teacherId, dayIndex, rphId, patchFields) => {
@@ -6739,6 +6579,8 @@
           const dayItems = Array.isArray(teacherRPH[dayIndex]) ? teacherRPH[dayIndex] : [];
           dayItems.forEach((rph) => {
             if (!rph || rph.status !== 'SELESAI') return;
+            if (filterSubject.length > 0 && !filterSubject.includes(rph.subject)) return;
+            if (filterForm.length > 0 && !classNameMatchesFormFilter(rph.className, filterForm)) return;
             items.push({
               id: rph.id,
               dayIndex,
@@ -7358,13 +7200,17 @@
 
                     <div className="flex-shrink-0 self-start pt-0.5">
                       ${isDone && IS_ADMIN ? html`
-                        <div
+                        <button
+                          type="button"
+                          role="checkbox"
+                          aria-checked=${rph.verified ? 'true' : 'false'}
+                          aria-label=${rph.verified ? 'Buang Pengesahan RPH' : 'Sahkan RPH'}
                           onClick=${(e) => { e.stopPropagation(); toggleVerify(teacher.id, dayIndex, rph.id); }}
                           title=${rph.verified ? "Buang Pengesahan" : "Sahkan RPH"}
-                          className=${`w-4 h-4 rounded border-[1.5px] cursor-pointer flex items-center justify-center transition-all ${rph.verified ? 'bg-emerald-600 border-emerald-700 shadow-sm' : 'bg-white border-slate-500 hover:border-emerald-600 shadow-xs'}`}
+                          className=${`pantau-verify-checkbox ${rph.verified ? 'is-checked' : ''}`}
                         >
-                          ${rph.verified && html`<${IconCheck} size=${10} className="text-white font-black stroke-[3]" />`}
-                        </div>
+                          ${rph.verified && html`<${IconCheck} size=${11} className="stroke-[3]" />`}
+                        </button>
                       ` : (
               rph.verified && html`<${IconCheck} size=${14} className="text-emerald-600 font-bold" />`
             )}
@@ -7484,7 +7330,7 @@
           }
 
           const teacherRPH = getTeacherWeekGrid(teacher.id);
-          const flatRPH = [];
+          const flatRPHRaw = [];
           const dayOrder = [0, 1, 2, 3, 4, 5, 6];
           dayOrder.forEach(dIdx => {
             if (teacherRPH[dIdx]) {
@@ -7492,20 +7338,29 @@
                 if (!item) return;
                 const cachedFull = rphFullContentRef.current && rphFullContentRef.current[item.id];
                 if (cachedFull && cachedFull.content && cachedFull.content.length > 0) {
-                  flatRPH.push({
+                  flatRPHRaw.push({
                     ...item,
                     content: cachedFull.content,
                     penangguhan: cachedFull.penangguhan || item.penangguhan || '',
                     catatan: cachedFull.catatan || item.catatan || '',
                   });
                 } else {
-                  flatRPH.push(item);
+                  flatRPHRaw.push(item);
                 }
               });
             }
           });
 
-          console.log('[BG_DOC_GEN] Generating document for ' + teacher.name + ' with ' + flatRPH.length + ' RPH items');
+          const docModBg = window.nRphDocModal;
+          const flatRPH = docModBg ? docModBg.filterEligibleRph(flatRPHRaw) : flatRPHRaw.filter((it) => it && it.status === 'SELESAI' && !String(it.penangguhan || '').trim() && !String(it.catatan || '').trim());
+          if (flatRPH.length === 0) {
+            console.log('[BG_DOC_GEN] Tiada RPH layak untuk Google Doc bagi ' + teacher.name + ', melangkau pra-janaan.');
+            localStorage.removeItem(pendingKey);
+            return;
+          }
+          const contentFingerprint = docModBg ? docModBg.computeDocFingerprint(flatRPH) : '';
+
+          console.log('[BG_DOC_GEN] Generating document for ' + teacher.name + ' with ' + flatRPH.length + ' eligible RPH items');
 
           if (!window.google || !window.google.script) {
             console.warn('[BG_DOC_GEN] google.script.run not available, skipping');
@@ -7516,13 +7371,13 @@
             .withSuccessHandler((res) => {
               if (res && res.success) {
                 console.log('[BG_DOC_GEN] Document generated successfully, caching for ' + teacher.name);
-                setWithExpiry(cacheKey, { url: res.url, id: res.id, name: res.name });
+                const docPayload = { url: res.url, id: res.id, name: res.name, contentFingerprint };
+                if (docModBg && docModBg.setCachedDoc) docModBg.setCachedDoc(cacheKey, docPayload, 3600 * 1000);
+                else setWithExpiry(cacheKey, docPayload, 3600 * 1000);
                 console.log('[BG_DOC_GEN] Saved doc ID: ' + res.id + ' to cache');
-                // Clear pending marker
                 localStorage.removeItem(pendingKey);
               } else {
-                console.warn('[BG_DOC_GEN] Generation failed: ' + (res?.error || 'Unknown error'));
-                // Clear pending marker on failure
+                console.warn('[BG_DOC_GEN] Generation failed: ' + (res?.error || res?.message || 'Unknown error'));
                 localStorage.removeItem(pendingKey);
               }
             })
@@ -7620,7 +7475,7 @@
         }
 
         const teacherRPH = getTeacherWeekGrid(teacher.id);
-        const flatRPH = [];
+        const flatRPHRaw = [];
         const dayOrder = [0, 1, 2, 3, 4, 5, 6];
         dayOrder.forEach(dIdx => {
           if (teacherRPH[dIdx]) {
@@ -7628,20 +7483,35 @@
               if (!item) return;
               const cachedFull = rphFullContentRef.current && rphFullContentRef.current[item.id];
               if (cachedFull && cachedFull.content && cachedFull.content.length > 0) {
-                flatRPH.push({
+                flatRPHRaw.push({
                   ...item,
                   content: cachedFull.content,
                   penangguhan: cachedFull.penangguhan || item.penangguhan || '',
                   catatan: cachedFull.catatan || item.catatan || '',
                 });
               } else {
-                flatRPH.push(item);
+                flatRPHRaw.push(item);
               }
             });
           }
         });
 
-        const completedItems = flatRPH.filter((item) => item && item.status === 'SELESAI');
+        const docMod = window.nRphDocModal;
+        const flatRPH = docMod
+          ? docMod.filterEligibleRph(flatRPHRaw)
+          : flatRPHRaw.filter((it) => it && it.status === 'SELESAI' && !String(it.penangguhan || '').trim() && !String(it.catatan || '').trim());
+
+        if (flatRPH.length === 0) {
+          fireOverlaySafeSwal({
+            icon: 'info',
+            title: 'Tiada RPH Layak Dokumen',
+            text: 'Tiada rekod RPH berstatus SELESAI tanpa penangguhan atau catatan pengecualian untuk dijana ke dalam Google Doc minggu ini.',
+          });
+          return;
+        }
+
+        const contentFingerprint = docMod ? docMod.computeDocFingerprint(flatRPH) : '';
+        const completedItems = flatRPHRaw.filter((item) => item && item.status === 'SELESAI');
         const verifiedCount = completedItems.filter((item) => !!item.verified).length;
         const unverifiedCount = Math.max(completedItems.length - verifiedCount, 0);
         const verifierNameCounter = {};
@@ -7706,11 +7576,11 @@
           return;
         }
 
-        // UNIFIED CACHE: Shared between Document & Email panels
+        // UNIFIED CACHE: Shared between Document & Email panels (with eligibility fingerprint)
         const cacheKey = `nRPH_GDocs_${targetSesi || 'default'}_${teacher.id}_${currentWeekObj.value}`;
-        const cached = getWithExpiry(cacheKey);
+        const cached = (docMod && docMod.getCachedDoc) ? docMod.getCachedDoc(cacheKey) : getWithExpiry(cacheKey);
 
-        if (!forceRetry && cached && cached.url) {
+        if (!forceRetry && cached && cached.url && (!contentFingerprint || cached.contentFingerprint === contentFingerprint)) {
           setProcessingModalData({
             status: 'loading',
             teacher: teacher,
@@ -7758,7 +7628,9 @@
         google.script.run
           .withSuccessHandler((res) => {
             if (res && res.success) {
-              setWithExpiry(cacheKey, { url: res.url, id: res.id, name: res.name }, 3600);
+              const docPayload = { url: res.url, id: res.id, name: res.name, contentFingerprint };
+              if (docMod && docMod.setCachedDoc) docMod.setCachedDoc(cacheKey, docPayload, 3600 * 1000);
+              else setWithExpiry(cacheKey, docPayload, 3600 * 1000);
 
               setProcessingModalData({
                 status: 'success',
@@ -7773,7 +7645,7 @@
             } else {
               setProcessingModalData({
                 status: 'error',
-                message: (res && res.message) || 'Gagal menjana dokumen RPH.',
+                message: (res && (res.message || res.error)) || 'Gagal menjana dokumen RPH.',
                 teacher: teacher,
                 weekObj: currentWeekObj,
                 verificationSummary: verificationSummary,
@@ -7840,11 +7712,19 @@
           const someVerifiedForTeacher = verifiedVisibleCount > 0;
           const isIndeterminate = someVerifiedForTeacher && !allVerifiedForTeacher;
 
-          // Count completed RPH
+          // Count completed & eligible-for-Google-Doc RPH
+          const docModRow = window.nRphDocModal;
+          let eligibleDocCount = 0;
           teacherRPH.forEach(list => {
             (list || []).forEach(r => {
-              if (r.status === "SELESAI") done++;
-              if (r.verified) verified++;
+              if (r && r.status === "SELESAI") {
+                done++;
+                const isEligible = docModRow
+                  ? docModRow.isRphEligibleForDoc(r)
+                  : (!String(r.penangguhan || '').trim() && !String(r.catatan || '').trim());
+                if (isEligible) eligibleDocCount++;
+              }
+              if (r && r.verified) verified++;
             });
           });
 
@@ -7886,51 +7766,70 @@
                     </div>
 
                     ${totalExpectedWeek > 0 && html`
-                      <div className="space-y-1">
+                      <div className="space-y-1.5">
                         <div
                           className="pantau-teacher-progress"
+                          role="progressbar"
+                          aria-valuenow=${donePct}
+                          aria-valuemin="0"
+                          aria-valuemax="100"
                           title=${`Selesai: ${done}/${totalExpectedWeek} (${donePct}%) · Disahkan: ${verified}/${totalExpectedWeek} (${verifiedPct}%)`}
                         >
                           <div className="pantau-teacher-progress-done" style=${{ width: `${donePct}%` }}></div>
                           <div className="pantau-teacher-progress-verified" style=${{ width: `${verifiedPct}%` }}></div>
+                        </div>
+                        <div className="pantau-teacher-progress-label">
+                          <span className="pantau-teacher-progress-metric">
+                            <span className="pantau-teacher-progress-dot is-done" aria-hidden="true"></span>
+                            <span>Selesai: ${done}/${totalExpectedWeek} (${donePct}%)</span>
+                          </span>
+                          <span className="pantau-teacher-progress-metric">
+                            <span className="pantau-teacher-progress-dot is-verified" aria-hidden="true"></span>
+                            <span>Disahkan: ${verified}/${totalExpectedWeek} (${verifiedPct}%)</span>
+                          </span>
                         </div>
                       </div>
                     `}
                   </div>
 
                   <!-- Aksi Baris Guru: Suis Pengesahan Berkelompok & Butang Dokumen RPH Minggu Ini -->
-                  <div className="pt-2 border-t border-gray-100 flex flex-col gap-1.5 mt-auto">
-                    ${IS_ADMIN && totalVerifiableCount > 0 && html`
-                      <button
-                        type="button"
-                        role="switch"
-                        aria-checked=${allVerifiedForTeacher ? 'true' : 'false'}
-                        aria-label=${isIndeterminate ? `Sebahagian RPH disahkan (${verifiedVisibleCount} daripada ${totalVerifiableCount}), klik untuk sahkan semua RPH` : switchLabel}
-                        disabled=${isArchived}
-                        onClick=${() => handleToggleVerifyAllForTeacher(teacher)}
-                        title=${switchTooltip}
-                        className=${`pantau-verify-switch-row ${allVerifiedForTeacher ? 'is-verified' : (isIndeterminate ? 'is-partial' : '')}`}
-                      >
-                        <span className="truncate text-left leading-tight">${switchLabel}</span>
-                        <span className="pantau-switch-track" aria-hidden="true">
-                          <span className="pantau-switch-thumb">
-                            ${allVerifiedForTeacher && html`<${IconCheck} size=${9} className="stroke-[3]" />`}
-                            ${isIndeterminate && html`<span className="block w-2 h-0.5 rounded-full bg-amber-600"></span>`}
+                  ${((IS_ADMIN && totalVerifiableCount > 0) || done > 0) && html`
+                    <div className="pt-2 border-t border-gray-100 flex flex-col gap-1.5 mt-auto">
+                      ${IS_ADMIN && totalVerifiableCount > 0 && html`
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked=${allVerifiedForTeacher ? 'true' : 'false'}
+                          aria-label=${isIndeterminate ? `Sebahagian RPH disahkan (${verifiedVisibleCount} daripada ${totalVerifiableCount}), klik untuk sahkan semua RPH` : switchLabel}
+                          disabled=${isArchived}
+                          onClick=${() => handleToggleVerifyAllForTeacher(teacher)}
+                          title=${switchTooltip}
+                          className=${`pantau-verify-switch-row ${allVerifiedForTeacher ? 'is-verified' : (isIndeterminate ? 'is-partial' : '')}`}
+                        >
+                          <span className="truncate text-left leading-tight">${switchLabel}</span>
+                          <span className="pantau-switch-track" aria-hidden="true">
+                            <span className="pantau-switch-thumb">
+                              ${allVerifiedForTeacher && html`<${IconCheck} size=${9} className="stroke-[3]" />`}
+                              ${isIndeterminate && html`<span className="block w-2 h-0.5 rounded-full bg-amber-600"></span>`}
+                            </span>
                           </span>
-                        </span>
-                      </button>
-                    `}
+                        </button>
+                      `}
 
-                    <button
-                      type="button"
-                      onClick=${() => handleProcessRPH(teacher, weekObj, false, 'unified')}
-                      title="Buka Dokumen Google Doc, PDF, Word atau Hantar Emel RPH Minggu Ini"
-                      className="pantau-doc-btn"
-                    >
-                      <${IconFileText} size=${13} className="flex-shrink-0" />
-                      <span>Dokumen RPH Minggu Ini</span>
-                    </button>
-                  </div>
+                      ${eligibleDocCount > 0
+                        ? (window.nRphDocModal && window.nRphDocModal.RphDocButton
+                          ? html`<${window.nRphDocModal.RphDocButton}
+                              html=${html}
+                              IconFileText=${IconFileText}
+                              onClick=${() => handleProcessRPH(teacher, weekObj, false, 'unified')}
+                              title=${IS_ADMIN ? 'Buka Dokumen Google Doc, PDF, Word atau Hantar Emel RPH Minggu Ini' : 'Buka Dokumen Google Doc, PDF atau Word RPH Minggu Ini'}
+                            />`
+                          : html`<button type="button" onClick=${() => handleProcessRPH(teacher, weekObj, false, 'unified')} className="nrph-doc-btn"><${IconFileText} size=${13} className="flex-shrink-0" /><span>Dokumen RPH Minggu Ini</span></button>`)
+                        : (done > 0 && window.nRphDocModal && window.nRphDocModal.RphDocEmptyNote
+                          ? html`<${window.nRphDocModal.RphDocEmptyNote} html=${html} />`
+                          : null)}
+                    </div>
+                  `}
                 </div>
               </td>
 
@@ -7997,44 +7896,65 @@
               <td
                 onClick=${() => handleStatTeacherClick(teacher.id)}
                 title="Klik untuk highlight baris guru ini"
-                className=${`sticky-col sticky left-0 z-20 border-r border-b border-gray-200 p-2 align-top shadow-[2px_0_5px_-2px_rgba(0,0,0,0.05)] min-w-[18rem] cursor-pointer transition-colors ${isTeacherRowActive ? 'stat-cross-teacher-active' : 'bg-white'}`}
+                className=${`pantau-teacher-cell sticky-col sticky left-0 z-20 border-r border-b border-gray-200 p-2 sm:p-2.5 align-top shadow-[2px_0_5px_-2px_rgba(0,0,0,0.05)] cursor-pointer transition-colors ${isTeacherRowActive ? 'stat-cross-teacher-active' : 'bg-white'}`}
               >
-                <div className="flex flex-col gap-2 min-h-[5.2rem] justify-between">
-                  <div className="flex items-start gap-2.5">
-                    <span className=${`text-xs font-bold min-w-[1.1rem] text-center mt-1 flex-none ${isTeacherRowActive ? 'text-indigo-600' : 'text-gray-300'}`}>${tIdx + 1}</span>
-                    <${TeacherAvatar}
-                      name=${teacher.name}
-                      teacherId=${teacher.id}
-                      photoUrl=${teacherPhotos[teacher.id] || teacherPhotos[String(teacher.id).toLowerCase()] || teacherPhotos[teacher.email] || teacherPhotos[String(teacher.email || '').toLowerCase()]}
-                      className="mt-0.5"
-                    />
-                    <div className="min-w-0">
-                      <p className=${`text-sm font-bold leading-tight line-clamp-2 ${isTeacherRowActive ? 'font-black text-indigo-700' : 'text-gray-800'}`} title=${teacher.name}>${teacher.name}</p>
-                      <p className="text-[10px] text-gray-500 font-medium truncate" title=${teacher.role}>${teacher.role}</p>
+                ${(() => {
+              const totalDoneVal = Number(totals.completed || 0);
+              const totalPendingVal = Number(totals.pending || 0);
+              const totalVerifiedVal = Number(totals.verified || 0);
+              const totalExpected = totalDoneVal + totalPendingVal;
+              const completePercent = totalExpected > 0 ? Math.min(100, Math.round((totalDoneVal / totalExpected) * 100)) : 0;
+              const verifiedPercent = totalExpected > 0 ? Math.min(100, Math.round((totalVerifiedVal / totalExpected) * 100)) : 0;
+              return html`
+                  <div className="flex flex-col justify-between h-full gap-1.5 sm:gap-2 min-h-[3.8rem] sm:min-h-[5.5rem]">
+                    <div className="flex items-start gap-2 sm:gap-2.5">
+                      <span className="pantau-teacher-index mt-0.5 flex-none hidden sm:inline-flex">${tIdx + 1}</span>
+                      <div className="pantau-teacher-avatar-wrap flex-none hidden sm:block">
+                        <${TeacherAvatar}
+                          name=${teacher.name}
+                          teacherId=${teacher.id}
+                          photoUrl=${teacherPhotos[teacher.id] || teacherPhotos[String(teacher.id).toLowerCase()] || teacherPhotos[teacher.email] || teacherPhotos[String(teacher.email || '').toLowerCase()]}
+                        />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className=${`text-[11.5px] sm:text-sm font-bold leading-tight line-clamp-2 ${isTeacherRowActive ? 'font-black text-indigo-700' : 'text-gray-800'}`} title=${teacher.name}>${teacher.name}</p>
+                        <p className="hidden sm:block text-[10px] text-gray-500 font-semibold truncate mt-0.5" title=${teacher.role}>${teacher.role}</p>
+                      </div>
+                    </div>
+
+                    <!-- Mudah alih: 2 chip peratus padat sebaris -->
+                    <div className="flex sm:hidden flex-wrap items-center gap-1 pt-0.5">
+                      <span className="pantau-stat-pct-chip is-done">Selesai ${completePercent}%</span>
+                      <span className="pantau-stat-pct-chip is-verified">Sah ${verifiedPercent}%</span>
+                    </div>
+
+                    <!-- Desktop: selaras dengan bar kemajuan 2-lapisan & legenda mod Minggu ini -->
+                    <div className="hidden sm:block space-y-1.5 pt-1">
+                      <div
+                        className="pantau-teacher-progress"
+                        role="progressbar"
+                        aria-valuenow=${completePercent}
+                        aria-valuemin="0"
+                        aria-valuemax="100"
+                        title=${`Selesai: ${totalDoneVal}/${totalExpected} (${completePercent}%) · Disahkan: ${totalVerifiedVal}/${totalExpected} (${verifiedPercent}%)`}
+                      >
+                        <div className="pantau-teacher-progress-done" style=${{ width: `${completePercent}%` }}></div>
+                        <div className="pantau-teacher-progress-verified" style=${{ width: `${verifiedPercent}%` }}></div>
+                      </div>
+                      <div className="pantau-teacher-progress-label">
+                        <span className="pantau-teacher-progress-metric">
+                          <span className="pantau-teacher-progress-dot is-done" aria-hidden="true"></span>
+                          <span>Selesai: ${totalDoneVal}/${totalExpected} (${completePercent}%)</span>
+                        </span>
+                        <span className="pantau-teacher-progress-metric">
+                          <span className="pantau-teacher-progress-dot is-verified" aria-hidden="true"></span>
+                          <span>Disahkan: ${totalVerifiedVal}/${totalExpected} (${verifiedPercent}%)</span>
+                        </span>
+                      </div>
                     </div>
                   </div>
-                  <div className="flex items-center gap-2 mt-2">
-                    ${(() => {
-              const totalTeacherRPH = (Number(totals.completed || 0) + Number(totals.pending || 0)) || 1;
-              const completePercent = Math.round((Number(totals.completed || 0) / totalTeacherRPH) * 100);
-              const verifiedPercent = Math.round((Number(totals.verified || 0) / totalTeacherRPH) * 100);
-              return html`
-                        <div className="flex-1 flex items-center justify-center">
-                          <div className="inline-block text-center rounded-lg stats-panel px-3 py-2 min-w-[80px]">
-                            <div className="text-[9px] font-bold text-gray-600 uppercase tracking-wide">RPH Selesai</div>
-                            <div className="text-lg font-black text-amber-700 font-calibri leading-none mt-0.5">${completePercent}%</div>
-                          </div>
-                        </div>
-                        <div className="flex-1 flex items-center justify-center">
-                          <div className="inline-block text-center rounded-lg stats-panel px-3 py-2 min-w-[80px]">
-                            <div className="text-[9px] font-bold text-gray-600 uppercase tracking-wide">RPH Disahkan</div>
-                            <div className="text-lg font-black text-emerald-800 font-calibri leading-none mt-0.5">${verifiedPercent}%</div>
-                          </div>
-                        </div>
-                      `;
+                `;
             })()}
-                  </div>
-                </div>
               </td>
 
               ${selectedWeekMeta.map((weekMeta) => {
@@ -8227,32 +8147,33 @@
         subtitleClassName: 'text-[10px] text-gray-500 font-medium'
       })}
 
-                <div className="flex flex-1 items-center justify-between gap-3 self-end sm:self-auto">
+                <div className="flex flex-1 flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-2 sm:gap-3 w-full sm:w-auto self-stretch sm:self-auto">
 
-                  <div className="pantau-nav-segment flex items-center gap-1.5 mx-auto bg-gray-100/90 p-1 rounded-xl border border-gray-200/80 shadow-inner self-end sm:self-auto">
+                  <div className="pantau-nav-segment grid grid-cols-3 sm:flex sm:items-center gap-1 sm:gap-1.5 w-full sm:w-auto sm:mx-auto bg-gray-100/90 p-1 rounded-xl border border-gray-200/80 shadow-inner">
                     <!-- Butang Minggu ini -->
                     <button
                       onClick=${() => handleViewMode('full')}
                       title="Paparan grid harian RPH bagi minggu semasa"
-                      className=${`pantau-nav-btn pantau-nav-btn-week group flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all ${viewMode === 'full' && isCurrentWeekSelected
+                      className=${`pantau-nav-btn pantau-nav-btn-week group flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 px-1.5 sm:px-3.5 py-1.5 rounded-lg text-[10px] sm:text-xs font-bold leading-tight transition-all ${viewMode === 'full' && isCurrentWeekSelected
           ? 'is-active bg-white text-indigo-700 shadow-sm border border-indigo-200'
           : 'text-gray-600 hover:text-indigo-700 hover:bg-white/70 border border-transparent'
         }`}
                     >
-                      <${IconCalendar} size=${15} className=${viewMode === 'full' && isCurrentWeekSelected ? 'text-indigo-600' : 'text-gray-400 group-hover:text-indigo-600'} />
-                      <span>Minggu ini</span>
+                      <${IconCalendar} size=${14} className=${viewMode === 'full' && isCurrentWeekSelected ? 'text-indigo-600' : 'text-gray-400 group-hover:text-indigo-600'} />
+                      <span className="sm:hidden">Minggu</span>
+                      <span className="hidden sm:inline">Minggu ini</span>
                     </button>
 
                     <!-- Butang Statistik -->
                     <button
                       onClick=${() => handleViewMode('statistics')}
                       title="Jadual matriks statistik RPH mingguan semua guru"
-                      className=${`pantau-nav-btn pantau-nav-btn-stat group flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all ${viewMode === 'statistics'
+                      className=${`pantau-nav-btn pantau-nav-btn-stat group flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 px-1.5 sm:px-3.5 py-1.5 rounded-lg text-[10px] sm:text-xs font-bold leading-tight transition-all ${viewMode === 'statistics'
           ? 'is-active bg-white text-emerald-700 shadow-sm border border-emerald-100'
-          : 'text-gray-600 hover:text-emerald-700 hover:bg-white/70'
+          : 'text-gray-600 hover:text-emerald-700 hover:bg-white/70 border border-transparent'
         }`}
                     >
-                      <${IconChartBar} size=${15} className=${viewMode === 'statistics' ? 'text-emerald-600' : 'text-gray-400 group-hover:text-emerald-600'} />
+                      <${IconChartBar} size=${14} className=${viewMode === 'statistics' ? 'text-emerald-600' : 'text-gray-400 group-hover:text-emerald-600'} />
                       <span>Statistik</span>
                     </button>
 
@@ -8260,17 +8181,17 @@
                     <button
                       onClick=${() => handleViewMode('analysis')}
                       title="Papan pemuka visual dan analisis pematuhan RPH"
-                      className=${`pantau-nav-btn pantau-nav-btn-analysis group flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all ${viewMode === 'analysis'
+                      className=${`pantau-nav-btn pantau-nav-btn-analysis group flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 px-1.5 sm:px-3.5 py-1.5 rounded-lg text-[10px] sm:text-xs font-bold leading-tight transition-all ${viewMode === 'analysis'
           ? 'is-active bg-white text-purple-700 shadow-sm border border-purple-100'
-          : 'text-gray-600 hover:text-purple-700 hover:bg-white/70'
+          : 'text-gray-600 hover:text-purple-700 hover:bg-white/70 border border-transparent'
         }`}
                     >
-                      <${IconAnalytics} size=${15} className=${viewMode === 'analysis' ? 'text-purple-600' : 'text-gray-400 group-hover:text-purple-600'} />
+                      <${IconAnalytics} size=${14} className=${viewMode === 'analysis' ? 'text-purple-600' : 'text-gray-400 group-hover:text-purple-600'} />
                       <span>Analisis</span>
                     </button>
                   </div>
 
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex items-center justify-end gap-2 shrink-0">
                     ${userData?.ia_pelawat && html`
                       <span className="pantau-visitor-badge hidden md:inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold bg-sky-50 text-sky-700 border border-sky-200" title="Akaun Pelawat — Paparan Baca Sahaja">
                         Mod Pelawat
@@ -8329,6 +8250,11 @@
                         onRememberChange=${handleRememberToggle}
                         onMenuClose=${handleFilterMenuClose}
                         disabled=${isStatisticsMode || isAnalysisMode}
+                        renderOptionSuffix=${(opt) => {
+                          const cnt = subjectCompletedCounts[opt] || 0;
+                          const toneCls = getSubjectToneBadgeClass(opt);
+                          return html`<span className=${`pantau-count-pill ${toneCls}`}> ${cnt} </span>`;
+                        }}
                       />
                     </div>
                     <div className="col-span-1">
@@ -8342,6 +8268,10 @@
                         onRememberChange=${handleRememberToggle}
                         onMenuClose=${handleFilterMenuClose}
                         disabled=${isStatisticsMode || isAnalysisMode}
+                        renderOptionSuffix=${(opt) => {
+                          const cnt = formCompletedCounts[opt] || 0;
+                          return html`<span className="pantau-count-pill tone-form"> ${cnt} </span>`;
+                        }}
                       />
                     </div>
                   </div>
@@ -8360,10 +8290,10 @@
 
                   <div className="flex items-center gap-2 flex-shrink-0">
                     <span className="text-[10px] font-bold text-gray-400 uppercase hidden sm:block">${isStatisticsMode ? 'MINGGU STATISTIK' : (isAnalysisMode ? 'MINGGU ANALISIS' : 'MINGGU')}</span>
-                    ${(isStatisticsMode || isAnalysisMode) && statisticsUpdating ? html`
-                      <span className="pantau-updating-pill inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 animate-pulse">
-                        <span className="w-1.5 h-1.5 rounded-full bg-indigo-600"></span>
-                        Mengemaskini...
+                    ${(isStatisticsMode || isAnalysisMode) && (statisticsUpdating || statsLoadProgress.active) ? html`
+                      <span className="pantau-updating-pill inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10.5px] font-extrabold bg-indigo-50 text-indigo-700 border border-indigo-300 shadow-xs whitespace-nowrap">
+                        <span className="w-2.5 h-2.5 rounded-full border-2 border-current/30 border-t-current animate-spin flex-shrink-0"></span>
+                        <span>${statsLoadProgress.total > 0 ? `Mengemaskini ${statsLoadProgress.completed}/${statsLoadProgress.total}...` : 'Mengemaskini...'}</span>
                       </span>
                     ` : null}
                     ${(isStatisticsMode || isAnalysisMode)
@@ -8383,6 +8313,25 @@
             }}
             className="pantau-main-scroll flex-1 overflow-auto custom-scrollbar bg-white relative"
           >
+            ${(isStatisticsMode || isAnalysisMode) && (statisticsUpdating || statisticsLoading || statsLoadProgress.active) && statsLoadProgress.total > 0 && (() => {
+              const pct = Math.min(100, Math.round((statsLoadProgress.completed / statsLoadProgress.total) * 100));
+              return html`
+                <div className="px-3 sm:px-4 pt-3 sticky left-0 z-30">
+                  <div className="pantau-stats-progress-banner" role="status" aria-live="polite">
+                    <div className="flex items-center justify-between gap-2 text-xs font-extrabold">
+                      <span className="inline-flex items-center gap-2 min-w-0">
+                        <span className="w-3.5 h-3.5 rounded-full border-2 border-current/30 border-t-current animate-spin flex-shrink-0"></span>
+                        <span className="truncate">Memuatkan data statistik minggu: ${statsLoadProgress.completed} / ${statsLoadProgress.total} minggu</span>
+                      </span>
+                      <span className="tabular-nums flex-shrink-0">${pct}%</span>
+                    </div>
+                    <div className="pantau-stats-progress-track" role="progressbar" aria-valuenow=${pct} aria-valuemin="0" aria-valuemax="100">
+                      <div className="pantau-stats-progress-fill" style=${{ width: `${Math.max(pct, 6)}%` }}></div>
+                    </div>
+                  </div>
+                </div>
+              `;
+            })()}
             ${isAnalysisMode ? html`
               <${AnalysisDashboard}
                 weeks=${weeks}
@@ -8419,7 +8368,7 @@
                 <table className=${`w-full pantau-grid-table ${isTableScrolled ? 'is-scrolled' : ''}`}>
                   <thead>
                     <tr>
-                      <th className="sticky-corner sticky top-0 left-0 z-40 bg-gray-100 border-r border-b border-gray-300 w-[40vw] sm:w-64 p-2 align-top">
+                      <th className=${`sticky-corner sticky top-0 left-0 z-40 bg-gray-100 border-r border-b border-gray-300 ${isStatisticsMode ? 'w-[clamp(8.5rem,40vw,11.5rem)] sm:w-64' : 'w-[40vw] sm:w-64'} p-2 align-top`}>
                         <${TeacherHeaderFilter}
                           options=${isStatisticsMode ? sortedTeachers : activeWeekTeachers}
                           selectedIds=${filterTeacherIds}
@@ -8459,7 +8408,7 @@
                           <th key=${idx} className="sticky-header sticky top-0 z-30 bg-gray-50 border-r border-b border-gray-300 p-2 min-w-[13.75rem] w-[13.75rem] max-w-[16rem]">
                             <div className="flex flex-col items-center justify-center">
                               <span className="text-xs font-black text-gray-800 uppercase">${day.name}</span>
-                              <span className="stats-week-pill text-[10px] font-semibold px-2 py-1 rounded-full mt-1">${day.date}</span>
+                              <span className="stats-week-pill mt-1">${day.date}</span>
                               ${day.isReplacement && html`
                                 <span className="mt-1 px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-100 text-amber-800 border border-amber-300 leading-tight">
                                   Hari Ganti (Jadual ${day.replacementDayName || 'Ganti'})

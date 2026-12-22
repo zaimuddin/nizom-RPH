@@ -248,9 +248,29 @@ function saveProfilAsOwner_(payloadInput, actorUserInfo) {
 
     robustCacheSet(cacheKey, updatedUser, CACHE_TTL_SECONDS);
 
+    // Apabila guru membuang foto secara eksplisit, alihkan fail lama dalam folder FotoGuru ke Trash
+    if (
+      payload.buang_foto === true &&
+      nextIdFoto === '' &&
+      previousIdFoto &&
+      /^[a-zA-Z0-9_-]{20,}$/.test(previousIdFoto)
+    ) {
+      try {
+        const fotoFolder = getFotoGuruFolderAsOwner_();
+        const oldFile = DriveApp.getFileById(previousIdFoto);
+        if (fotoFolder && isFileInFolderById_(oldFile, fotoFolder.getId())) {
+          oldFile.setTrashed(true);
+        }
+      } catch (trashErr) {
+        Logger.log(`saveProfilAsOwner_: Gagal membuang foto lama ${previousIdFoto}: ${trashErr}`);
+      }
+    }
+
     return {
       success: true,
-      message: 'Profil berjaya dikemaskini.',
+      message: payload.buang_foto === true && nextIdFoto === ''
+        ? 'Foto profil berjaya dibuang.'
+        : 'Profil berjaya dikemaskini.',
       previousIdFoto,
     };
   } finally {

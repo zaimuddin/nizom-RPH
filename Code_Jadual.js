@@ -678,6 +678,16 @@ function simpanJadual(jsonString, sesi) {
         message: `Jadual "${originalScheduleName}" tidak lagi wujud. Muat semula halaman sebelum mengemaskini.`,
       };
     }
+    if (
+      requestedSaveMode === 'update' &&
+      originalScheduleName !== scheduleName &&
+      existingScheduleNames[scheduleName]
+    ) {
+      return {
+        success: false,
+        message: `Nama jadual "${scheduleName}" telah pun wujud. Sila guna nama baharu yang unik.`,
+      };
+    }
 
     // Collect IDs from payload
     const payloadIds = new Set();
@@ -839,6 +849,27 @@ function simpanJadual(jsonString, sesi) {
     const mainQueueRes = queueJadualSync(email, scheduleName, startDate, endDate, dayGroups, targetSesi);
     if (!mainQueueRes?.success) {
       Logger.log(`WARNING: queueJadualSync failed for ${scheduleName}: ${mainQueueRes?.message || 'Unknown'}`);
+    }
+
+    if (requestedSaveMode === 'update' && originalScheduleName && originalScheduleName !== scheduleName) {
+      try {
+        userJadualCacheRemoveSchedule_(email, originalScheduleName, targetSesi);
+        const manifest = userJadualCacheGetManifest_(email, targetSesi);
+        if (manifest) {
+          manifest.scheduleNames = (manifest.scheduleNames || []).filter((name) => name !== originalScheduleName);
+          if (manifest.schedules?.[originalScheduleName]) {
+            delete manifest.schedules[originalScheduleName];
+          }
+          manifest.lastSyncTimestamp = Date.now();
+          userJadualCacheSetManifest_(email, manifest, targetSesi);
+        }
+      } catch (renameCacheErr) {
+        Logger.log(`WARNING: Failed to remove renamed schedule cache for ${originalScheduleName}: ${renameCacheErr}`);
+      }
+      const oldQueueRes = queueJadualSync(email, originalScheduleName, '', '', [], targetSesi);
+      if (!oldQueueRes?.success) {
+        Logger.log(`WARNING: queueJadualSync failed for old schedule ${originalScheduleName}: ${oldQueueRes?.message || 'Unknown'}`);
+      }
     }
 
     // QUEUE jadual-jadual lama yang telah di-adjust end date-nya ke Sheet Sesi juga

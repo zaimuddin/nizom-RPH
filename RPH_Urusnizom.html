@@ -174,6 +174,60 @@
       border-color: #334155 !important;
       color: #f1f5f9 !important;
     }
+
+    .footer-telegram-link {
+      display: inline-flex;
+      align-items: center;
+      font-weight: 700;
+      color: #1d4ed8;
+      text-decoration: none;
+      border-bottom: 1px dashed rgba(29, 78, 216, 0.45);
+      transition: color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .footer-telegram-link:hover {
+      color: #1e40af;
+      border-bottom-color: rgba(30, 64, 175, 0.75);
+    }
+
+    .footer-repo-link {
+      font-weight: 800;
+      color: #3730a3;
+      text-decoration: none;
+      border-bottom: none;
+      padding: 0.05rem 0.25rem;
+      margin: 0 -0.15rem;
+      border-radius: 0.35rem;
+      transition: color 0.18s ease, background-color 0.18s ease;
+    }
+
+    .footer-repo-link:hover {
+      color: #1e1b4b;
+      background-color: rgba(99, 102, 241, 0.12);
+    }
+
+    body.theme-gelap .footer-repo-link,
+    [data-nizom-theme="gelap"] .footer-repo-link {
+      color: #a5b4fc !important;
+    }
+
+    body.theme-gelap .footer-repo-link:hover,
+    [data-nizom-theme="gelap"] .footer-repo-link:hover {
+      color: #eef2ff !important;
+      background-color: rgba(129, 140, 248, 0.2) !important;
+    }
+
+    body.theme-gelap .footer-telegram-link,
+    [data-nizom-theme="gelap"] .footer-telegram-link {
+      color: #93c5fd !important;
+      border-bottom-color: rgba(147, 197, 253, 0.45) !important;
+    }
+
+    body.theme-gelap .footer-telegram-link:hover,
+    [data-nizom-theme="gelap"] .footer-telegram-link:hover {
+      color: #dbeafe !important;
+      border-bottom-color: rgba(219, 234, 254, 0.8) !important;
+    }
   </style>
 </head>
 
@@ -202,6 +256,7 @@
   <?!= include('SharedModuleMenu'); ?>
   <?!= include('SharedSandaranSesi'); ?>
   <?!= include('SharedWaktuPdp'); ?>
+  <?!= include('SharedStudentSheetSetup'); ?>
 
   <script type="module">
     if (!window.React || !window.ReactDOM || !window.htm) {
@@ -1145,6 +1200,18 @@
                         >
                           <${Icons.OpenLink} />
                           <span>Sheet Sesi</span>
+                        </a>
+                      `}
+                      ${currentSess.id_gsheet_sesi_murid && html`
+                        <a
+                          href=${`https://docs.google.com/spreadsheets/d/${encodeURIComponent(currentSess.id_gsheet_sesi_murid)}/edit`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-50 hover:bg-sky-50 border border-slate-200 text-[11px] font-semibold text-sky-700 transition-colors"
+                          title="Buka Google Sheet Murid"
+                        >
+                          <${Icons.OpenLink} />
+                          <span>Sheet Murid</span>
                         </a>
                       `}
                       ${currentSess.id_gdrive_folder_sesi_rph && html`
@@ -3805,6 +3872,10 @@
         loading: true,
         saving: false,
         statusSesi: 'aktif',
+        studentSheetConfigured: false,
+        studentSheetStatus: 'NOT_CONFIGURED',
+        studentSheetError: '',
+        studentSheetInfo: null,
         kelasList: [],
         teachers: [],
         searchQuery: '',
@@ -3832,6 +3903,10 @@
               loading: false,
               saving: false,
               statusSesi: String(rawStatus || 'aktif').trim().toLowerCase() || 'aktif',
+              studentSheetConfigured: Boolean(d.studentSheetConfigured),
+              studentSheetStatus: String(d.studentSheetStatus || (d.studentSheetConfigured ? 'OK' : 'NOT_CONFIGURED')),
+              studentSheetError: String(d.studentSheetError || ''),
+              studentSheetInfo: d.studentSheetInfo || null,
               kelasList: kelasRows,
               teachers,
             };
@@ -3857,13 +3932,15 @@
         }
       }
 
-      function ClassManager({ selectedAdminSesi }) {
+      function ClassManager({ selectedAdminSesi, onStudentSheetChanged }) {
         const [state, dispatch] = useReducer(classCrudReducer, initialClassCrudState);
         const {
-          loading, saving, statusSesi, kelasList, teachers, searchQuery,
+          loading, saving, statusSesi, studentSheetConfigured, studentSheetStatus, studentSheetError, studentSheetInfo,
+          kelasList, teachers, searchQuery,
           newNamaKelas, newGuruKelas, editingId, editOldNamaKelas, editNamaKelas, editGuruKelas,
         } = state;
         const isArchived = statusSesi === 'arkib';
+        const [isChangingStudentSheet, setIsChangingStudentSheet] = useState(false);
 
         const loadReqIdRef = useRef(0);
         const isMountedRef = useRef(true);
@@ -3895,6 +3972,7 @@
 
         useEffect(() => {
           dispatch({ type: 'CANCEL_EDIT' });
+          setIsChangingStudentSheet(false);
           loadKelasData(selectedAdminSesi, false);
         }, [selectedAdminSesi, loadKelasData]);
 
@@ -4016,11 +4094,47 @@
           }
         };
 
+        if (!loading && (!studentSheetConfigured || isChangingStudentSheet)) {
+          return html`
+            <div className="space-y-5 animate-fade-in urusnizom-classes-panel">
+              ${window.SharedStudentSheetSetup && html`
+                <${window.SharedStudentSheetSetup}
+                  sesi=${selectedAdminSesi}
+                  isArchived=${isArchived}
+                  isPengurus=${true}
+                  studentSheetStatus=${studentSheetStatus}
+                  studentSheetError=${studentSheetError}
+                  studentSheetInfo=${studentSheetInfo}
+                  isChangingMode=${isChangingStudentSheet && studentSheetConfigured}
+                  onCancelChange=${() => setIsChangingStudentSheet(false)}
+                  callOwnerRelay=${callOwnerRelay}
+                  confirmColor="#0284c7"
+                  onConfigured=${(freshData) => {
+                dispatch({ type: 'SET_DATA', payload: freshData || {} });
+                setIsChangingStudentSheet(false);
+                if (typeof onStudentSheetChanged === 'function') onStudentSheetChanged();
+              }}
+                />
+              `}
+            </div>
+          `;
+        }
+
         return html`
           <div className="space-y-5 animate-fade-in urusnizom-classes-panel">
             <datalist id="urusnizom-guru-kelas-datalist">
               ${teacherNameList.map(name => html`<option key=${name} value=${name} />`)}
             </datalist>
+
+            ${!loading && studentSheetConfigured && window.SharedStudentSheetBanner && html`
+              <${window.SharedStudentSheetBanner}
+                sesi=${selectedAdminSesi}
+                isArchived=${isArchived}
+                isPengurus=${true}
+                studentSheetInfo=${studentSheetInfo}
+                onRequestChange=${() => setIsChangingStudentSheet(true)}
+              />
+            `}
 
             <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
               <div>
@@ -6311,36 +6425,108 @@
               </div>
             </div>
 
-            <!-- Bahagian 1: Kunci API & Fetch Senarai Model -->
+            <!-- Bahagian 1: Kunci API, Fetch Senarai Model & Panduan Mendapatkan API Key -->
             <div className="space-y-3">
-              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-                <div>
-                  <label className="block text-sm font-bold text-slate-800">
-                    1. Senarai Kunci API Gemini
-                    ${keyCount > 0 && html`<span className="text-xs text-emerald-600 ml-2">(${keyCount} kunci terkonfigurasi)</span>`}
-                  </label>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    Masukkan satu Kunci API pada setiap baris. Sistem menggilir kunci secara automatik serta membuat cuba semula jika pelayan AI sibuk.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick=${handleFetchModels}
-                  disabled=${fetchingModels || saving || !apiKeys.trim()}
-                  className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm flex items-center gap-2 disabled:opacity-50 self-start sm:self-auto"
-                >
-                  ${fetchingModels
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+                <!-- Panel Kiri: Senarai Kunci API & Butang Muat Model -->
+                <div className="lg:col-span-7 min-w-0 flex flex-col gap-3">
+                  <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
+                    <div className="min-w-0">
+                      <label htmlFor="urusnizom-gemini-api-keys" className="block text-sm font-bold text-slate-800">
+                        1. Senarai Kunci API Gemini
+                        ${keyCount > 0 && html`<span className="text-xs text-emerald-600 ml-2">(${keyCount} kunci terkonfigurasi)</span>`}
+                      </label>
+                      <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">
+                        Masukkan satu Kunci API pada setiap baris. Sistem menggilir kunci secara automatik serta membuat cuba semula jika pelayan AI sibuk.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick=${handleFetchModels}
+                      disabled=${fetchingModels || saving || !apiKeys.trim()}
+                      className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm flex items-center gap-2 disabled:opacity-50 self-start flex-shrink-0"
+                    >
+                      ${fetchingModels
             ? html`<span className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></span><span>Memuat Model...</span>`
             : html`<${Icons.Refresh} /><span>Muat Senarai Model Gemini</span>`}
-                </button>
-              </div>
+                    </button>
+                  </div>
 
-              <textarea
-                value=${apiKeys}
-                onChange=${e => setApiKeys(e.target.value)}
-                placeholder="Masukkan satu Kunci API pada setiap baris..."
-                className="w-full h-32 px-4 py-3 border border-slate-300 rounded-xl font-mono text-xs focus:ring-2 focus:ring-fuchsia-500 shadow-sm resize-vertical"
-              />
+                  <textarea
+                    id="urusnizom-gemini-api-keys"
+                    value=${apiKeys}
+                    onChange=${e => setApiKeys(e.target.value)}
+                    placeholder="Masukkan satu Kunci API pada setiap baris..."
+                    className="w-full flex-1 min-h-[140px] px-4 py-3 border border-slate-300 rounded-xl font-mono text-xs focus:ring-2 focus:ring-fuchsia-500 shadow-sm resize-vertical"
+                  />
+                </div>
+
+                <!-- Panel Kanan: Panduan Mendapatkan Gemini API Key -->
+                <aside
+                  aria-label="Panduan mendapatkan Kunci API Gemini"
+                  className="lg:col-span-5 min-w-0 rounded-xl border border-indigo-200 bg-indigo-50/70 p-4 flex flex-col justify-between gap-3 shadow-sm"
+                >
+                  <div className="space-y-2.5 min-w-0">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="p-1.5 rounded-lg bg-white border border-indigo-200 text-indigo-700 flex-shrink-0">
+                          <${Icons.Globe} />
+                        </span>
+                        <div className="min-w-0">
+                          <h4 className="text-xs font-extrabold text-indigo-800 leading-tight">
+                            Panduan Dapatkan Kunci API Gemini
+                          </h4>
+                          <p className="text-[11px] text-slate-600 truncate">
+                            Google AI Studio (aistudio.google.com/api-keys)
+                          </p>
+                        </div>
+                      </div>
+                      <span className="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-bold flex-shrink-0">
+                        Rasmi
+                      </span>
+                    </div>
+
+                    <ol className="space-y-1.5 text-[11px] text-slate-700 leading-relaxed">
+                      <li className="flex items-start gap-2">
+                        <span className="w-4 h-4 rounded-full bg-indigo-600 text-white text-[10px] font-bold flex items-center justify-center flex-shrink-0 mt-0.5">1</span>
+                        <span>Buka <strong>Google AI Studio</strong> dan log masuk dengan akaun Google anda (disyorkan akaun peribadi jika akaun sekolah menyekat akses AI Studio).</span>
+                      </li>
+                      <li className="flex items-start gap-2">
+                        <span className="w-4 h-4 rounded-full bg-indigo-600 text-white text-[10px] font-bold flex items-center justify-center flex-shrink-0 mt-0.5">2</span>
+                        <span>Klik butang <strong>Create API key</strong> di penjuru atas halaman API Keys.</span>
+                      </li>
+                      <li className="flex items-start gap-2">
+                        <span className="w-4 h-4 rounded-full bg-indigo-600 text-white text-[10px] font-bold flex items-center justify-center flex-shrink-0 mt-0.5">3</span>
+                        <span>Pilih projek Google Cloud sedia ada atau cipta projek baharu, kemudian klik <strong>Create key</strong>.</span>
+                      </li>
+                      <li className="flex items-start gap-2">
+                        <span className="w-4 h-4 rounded-full bg-indigo-600 text-white text-[10px] font-bold flex items-center justify-center flex-shrink-0 mt-0.5">4</span>
+                        <span>Salin kunci API yang dijana dan tampal pada ruangan <strong>1. Senarai Kunci API Gemini</strong> (satu kunci setiap baris).</span>
+                      </li>
+                      <li className="flex items-start gap-2">
+                        <span className="w-4 h-4 rounded-full bg-indigo-600 text-white text-[10px] font-bold flex items-center justify-center flex-shrink-0 mt-0.5">5</span>
+                        <span>Klik <strong>Muat Senarai Model Gemini</strong> untuk menguji sambungan, kemudian klik <strong>Simpan Tetapan AI</strong>.</span>
+                      </li>
+                    </ol>
+                  </div>
+
+                  <div className="space-y-2 pt-2 border-t border-indigo-200/80 min-w-0">
+                    <a
+                      href="https://aistudio.google.com/api-keys"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="w-full px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm flex items-center justify-center gap-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
+                    >
+                      <span>Buka Google AI Studio API Keys</span>
+                      <${Icons.OpenLink} />
+                      <span className="sr-only"> (dibuka dalam tab baharu)</span>
+                    </a>
+                    <p className="text-[11px] font-medium text-amber-800 bg-amber-50 border border-amber-200/80 rounded-lg px-2.5 py-1.5 leading-snug">
+                      💡 Tip: Anda boleh menambah beberapa kunci daripada projek Google Cloud berbeza untuk penggiliran automatik apabila mencapai had kuota. Jangan kongsi kunci API secara terbuka.
+                    </p>
+                  </div>
+                </aside>
+              </div>
 
               ${modelsCatalog && html`
                 <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs flex flex-col gap-2">
@@ -8557,7 +8743,10 @@
 
                 <div className=${sessionSubTab === 'classes' ? 'block' : 'hidden'}>
                   ${mountedPanels.classes && html`
-                    <${ClassManager} selectedAdminSesi=${selectedAdminSesi} />
+                    <${ClassManager}
+                      selectedAdminSesi=${selectedAdminSesi}
+                      onStudentSheetChanged=${() => refreshSessions(selectedAdminSesi)}
+                    />
                   `}
                 </div>
 
@@ -8653,6 +8842,16 @@
                   `}
                 </div>
               </div>
+
+              <footer className="bg-white border-t border-gray-200 py-3 mt-6">
+                <div className="max-w-5xl mx-auto px-4 flex flex-col sm:flex-row items-center gap-2 text-center sm:text-left leading-snug">
+                  <p className="m-0">
+                    <span className="block text-xs text-gray-600 font-medium">CC BY-NC-SA 4.0 2025-2027 SolusiBestariGuru (<a href="https://t.me/solusibestariguru" target="_blank" className="footer-telegram-link">t.me/solusibestariguru</a>)</span>
+                    <span className="block text-xs text-gray-500 font-semibold mt-1">Aplikasi <a href="https://github.com/zaimuddin/nizom-RPH" target="_blank" className="footer-repo-link">nizom RPH</a> ini percuma untuk semua sekolah di Malaysia.</span>
+                    <span className="block text-[10px] text-gray-400 mt-1">Dibangunkan oleh Ustaz Zaimuddin Hassan (Guru Al-Quran & Bahasa Arab, SMK Padang Pak Amat, Pasir Puteh, Kelantan)</span>
+                  </p>
+                </div>
+              </footer>
             </div>
 
             <!-- MODAL KONGSI -->

@@ -149,12 +149,13 @@ function ensureEmelLaporanTriggerAsOwner_() {
 
 function buildStudentEmailMapFromSheet_(sesi) {
   const targetSesi = resolveValidSesi_(sesi || getDefaultSesi_());
-  const ss = getSessionSpreadsheet_(targetSesi);
+  const ssMurid = getMuridSpreadsheet_(targetSesi);
   const byMykad = {};
   const byComposite = {};
+  if (!ssMurid) return { byMykad, byComposite };
 
   try {
-    const shMurid = ss.getSheetByName('Murid');
+    const shMurid = ssMurid.getSheetByName('Murid');
     if (shMurid && shMurid.getLastRow() > 1) {
       const rows = typeof readAllMuridRows_ === 'function' ? readAllMuridRows_(shMurid).rows : [];
       rows.forEach((st) => {
@@ -176,11 +177,12 @@ function buildStudentEmailMapFromSheet_(sesi) {
 
 function buildAllowedStudentEmailsSet_(sesi) {
   const targetSesi = resolveValidSesi_(sesi || getDefaultSesi_());
-  const ss = getSessionSpreadsheet_(targetSesi);
+  const ssMurid = getMuridSpreadsheet_(targetSesi);
   const allowed = new Set();
+  if (!ssMurid) return allowed;
 
   try {
-    const shMurid = ss.getSheetByName('Murid');
+    const shMurid = ssMurid.getSheetByName('Murid');
     if (shMurid && shMurid.getLastRow() > 1) {
       const rows = typeof readAllMuridRows_ === 'function' ? readAllMuridRows_(shMurid).rows : [];
       rows.forEach((st) => {

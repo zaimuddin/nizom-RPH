@@ -1,7 +1,8 @@
 /**
- * Kod Pelayan untuk Tab Pengurusan Kelas & Murid (RPH_Urusnizom.html)
- * Menguruskan konfigurasi aras_kelas (TetapanAsas), rekod murid (Murid),
- * dan penyelarasan kelas serta guru kelas (KelasMurid) mengikut sesi.
+ * Kod Pelayan untuk Pengurusan Kelas & Murid (Sheet Murid khusus: MURID-<sesi>)
+ * Menguruskan konfigurasi aras_kelas (TetapanAsas), pautan/penciptaan Sheet Murid
+ * (id_gsheet_sesi_murid dalam TetapanSesi), rekod murid (Murid), serta penyelarasan
+ * kelas dan guru kelas (KelasMurid) mengikut sesi.
  */
 
 function getTodayIsoDateMY_() {
@@ -156,9 +157,14 @@ function normalizeEmelMuridServer_(raw) {
   return s;
 }
 
-function getSheetMurid_(sesi) {
-  const ss = getSessionSpreadsheet_(sesi);
+function getSheetMurid_(sesi, options) {
+  const readOnly = Boolean(options && options.readOnly);
+  const ss = getMuridSpreadsheet_(sesi, { throwIfMissing: !readOnly });
+  if (!ss) return null;
   let sheet = ss.getSheetByName('Murid');
+  if (readOnly) {
+    return sheet || null;
+  }
   if (!sheet) {
     sheet = ss.insertSheet('Murid');
   }
@@ -343,8 +349,30 @@ function syncKelasMuridFromActiveStudents_(sesi, muridRowsOptional) {
   const shKelas = getSheetKelasMurid(targetSesi);
   if (shKelas.getLastRow() === 0) {
     shKelas.getRange(1, 1, 1, 4).setValues([['id', 'nama_kelas', 'nama_guru_kelas', 'murid_murid']]);
+    shKelas.getRange('B:B').setNumberFormat('@');
+    shKelas.getRange('D:D').setNumberFormat('@');
   }
+  const existingLastRow = shKelas.getLastRow();
+  const existingLastCol = Math.max(shKelas.getLastColumn(), 4);
+  const extraColCount = Math.max(0, existingLastCol - 4);
   const existingKelasRows = readAllKelasMuridRows_(shKelas);
+  const extraColsByKelas = {};
+  if (extraColCount > 0 && existingLastRow > 1) {
+    const rawExtraRange = shKelas.getRange(2, 1, existingLastRow - 1, existingLastCol);
+    const rawExtraVals = rawExtraRange.getValues();
+    const rawExtraFormulas = rawExtraRange.getFormulas();
+    for (let r = 0; r < rawExtraVals.length; r++) {
+      const kName = String(rawExtraVals[r][1] || '').replace(/\s+/g, ' ').trim().toUpperCase();
+      if (!kName || extraColsByKelas[kName]) continue;
+      // Pelihara formula jika ada supaya lajur tambahan web app lain tidak bertukar menjadi nilai statik
+      const mergedExtras = [];
+      for (let c = 4; c < existingLastCol; c++) {
+        mergedExtras.push(rawExtraFormulas[r][c] || rawExtraVals[r][c]);
+      }
+      extraColsByKelas[kName] = mergedExtras;
+    }
+  }
+
   const seenKelas = {};
   const outputRows = [];
 
@@ -357,12 +385,19 @@ function syncKelasMuridFromActiveStudents_(sesi, muridRowsOptional) {
     const activeList = grouped[cleanKelas] || [];
     const muridStr = activeList.map((s) => `${s.nama_murid} ${s.mykad}`).join('|');
 
-    outputRows.push([
+    const baseRow = [
       kr.id || Utilities.getUuid(),
       escapeSheetValue(cleanKelas),
       escapeSheetValue(String(kr.nama_guru_kelas || '').trim()),
       escapeSheetValue(muridStr),
-    ]);
+    ];
+    if (extraColCount > 0) {
+      const savedExtra = extraColsByKelas[cleanKelas] || [];
+      for (let ex = 0; ex < extraColCount; ex++) {
+        baseRow.push(savedExtra[ex] !== undefined ? savedExtra[ex] : '');
+      }
+    }
+    outputRows.push(baseRow);
   }
 
   const newClasses = Object.keys(grouped)
@@ -373,15 +408,18 @@ function syncKelasMuridFromActiveStudents_(sesi, muridRowsOptional) {
     const nk = newClasses[n];
     const listForNew = grouped[nk] || [];
     const newMuridStr = listForNew.map((s) => `${s.nama_murid} ${s.mykad}`).join('|');
-    outputRows.push([
+    const newRow = [
       Utilities.getUuid(),
       escapeSheetValue(nk),
       '',
       escapeSheetValue(newMuridStr),
-    ]);
+    ];
+    if (extraColCount > 0) {
+      for (let ex = 0; ex < extraColCount; ex++) newRow.push('');
+    }
+    outputRows.push(newRow);
   }
 
-  const existingLastRow = shKelas.getLastRow();
   if (outputRows.length > 0) {
     const neededMaxRow = outputRows.length + 1;
     if (neededMaxRow > shKelas.getMaxRows()) {
@@ -389,10 +427,10 @@ function syncKelasMuridFromActiveStudents_(sesi, muridRowsOptional) {
     }
     shKelas.getRange(2, 2, outputRows.length, 1).setNumberFormat('@');
     shKelas.getRange(2, 4, outputRows.length, 1).setNumberFormat('@');
-    shKelas.getRange(2, 1, outputRows.length, 4).setValues(outputRows);
+    shKelas.getRange(2, 1, outputRows.length, existingLastCol).setValues(outputRows);
   }
   if (existingLastRow > outputRows.length + 1) {
-    shKelas.getRange(outputRows.length + 2, 1, existingLastRow - (outputRows.length + 1), 4).clearContent();
+    shKelas.getRange(outputRows.length + 2, 1, existingLastRow - (outputRows.length + 1), existingLastCol).clearContent();
   }
 
   sessionCacheInvalidate_(CACHE_KEY_CLASS_LIST, targetSesi);
@@ -427,6 +465,472 @@ function invalidatePbdKelasMuridCache_(targetSesi) {
 }
 
 // ==========================================
+// PENGURUSAN FAIL SHEET MURID (MURID-<sesi>)
+// ==========================================
+
+function extractGoogleSheetIdFromInput_(rawInput) {
+  const s = String(rawInput || '').trim();
+  if (!s) {
+    throw new Error('Sila masukkan ID atau URL Google Sheet terlebih dahulu.');
+  }
+  const urlMatch = s.match(/\/spreadsheets\/d\/([A-Za-z0-9_-]{20,100})/i);
+  if (urlMatch && urlMatch[1]) return urlMatch[1];
+  const paramMatch = s.match(/[?&]id=([A-Za-z0-9_-]{20,100})/i);
+  if (paramMatch && paramMatch[1]) return paramMatch[1];
+  if (/^[A-Za-z0-9_-]{20,100}$/.test(s)) return s;
+  throw new Error('Format ID atau URL Google Sheet tidak sah. Sila tampal URL Google Sheet lengkap atau ID fail yang sah.');
+}
+
+function inspectDriveSheetAccess_(file, effectiveEmailOptional) {
+  const effectiveEmail = String(
+    effectiveEmailOptional || (Session.getEffectiveUser && Session.getEffectiveUser().getEmail()) || '',
+  )
+    .trim()
+    .toLowerCase();
+
+  let isTrashed = false;
+  try {
+    isTrashed = Boolean(file.isTrashed && file.isTrashed());
+  } catch (tErr) { /* noop */ }
+  if (isTrashed) {
+    throw new Error('Fail Google Sheet ini berada dalam Tong Sampah (Trash). Sila pulihkan terlebih dahulu.');
+  }
+
+  let mime = '';
+  try {
+    mime = String(file.getMimeType() || '');
+  } catch (mErr) { /* noop */ }
+  if (mime !== MimeType.GOOGLE_SHEETS) {
+    throw new Error('Fail yang dimasukkan bukan Google Sheet.');
+  }
+
+  let ownerEmail = '';
+  try {
+    const owner = file.getOwner && file.getOwner();
+    ownerEmail = owner && owner.getEmail ? String(owner.getEmail() || '').trim().toLowerCase() : '';
+  } catch (oErr) { /* noop */ }
+
+  const isOwner = Boolean(ownerEmail && effectiveEmail && ownerEmail === effectiveEmail);
+  let canEdit = isOwner;
+  let accessLevel = isOwner ? 'OWNER' : 'NONE';
+
+  if (!isOwner) {
+    let permStr = '';
+    try {
+      const perm = effectiveEmail ? file.getAccess(effectiveEmail) : null;
+      permStr = perm ? String(perm) : '';
+      if (perm === DriveApp.Permission.OWNER || perm === DriveApp.Permission.EDIT) {
+        canEdit = true;
+        accessLevel = perm === DriveApp.Permission.OWNER ? 'OWNER' : 'EDITOR';
+      } else if (perm === DriveApp.Permission.COMMENT) {
+        accessLevel = 'COMMENT';
+      } else if (perm === DriveApp.Permission.VIEW) {
+        accessLevel = 'VIEW_ONLY';
+      } else if (permStr) {
+        accessLevel = permStr;
+      }
+    } catch (aErr) { /* noop */ }
+
+    if (!canEdit) {
+      try {
+        const editors = file.getEditors ? file.getEditors() : [];
+        if (editors.some((u) => String((u && u.getEmail && u.getEmail()) || '').trim().toLowerCase() === effectiveEmail)) {
+          canEdit = true;
+          accessLevel = 'EDITOR';
+        }
+      } catch (edErr) { /* noop */ }
+    }
+
+    if (!canEdit) {
+      try {
+        const sharingPerm = file.getSharingPermission && file.getSharingPermission();
+        if (sharingPerm === DriveApp.Permission.EDIT) {
+          canEdit = true;
+          accessLevel = 'EDITOR';
+        } else if (accessLevel === 'NONE' && sharingPerm === DriveApp.Permission.COMMENT) {
+          accessLevel = 'COMMENT';
+        } else if (accessLevel === 'NONE' && sharingPerm === DriveApp.Permission.VIEW) {
+          accessLevel = 'VIEW_ONLY';
+        }
+      } catch (spErr) { /* noop */ }
+    }
+  }
+
+  return {
+    canEdit,
+    isOwner,
+    isExternalOwner: !isOwner,
+    ownerEmail,
+    effectiveEmail,
+    accessLevel,
+  };
+}
+
+function ensureTabKelasMuridOnSs_(ss) {
+  let shKelas = ss.getSheetByName('KelasMurid');
+  if (!shKelas) {
+    shKelas = ss.insertSheet('KelasMurid');
+  }
+  if (shKelas.getLastRow() === 0) {
+    shKelas.getRange(1, 1, 1, 4).setValues([['id', 'nama_kelas', 'nama_guru_kelas', 'murid_murid']]);
+    shKelas.getRange('B:B').setNumberFormat('@');
+    shKelas.getRange('D:D').setNumberFormat('@');
+  }
+  return shKelas;
+}
+
+function ensureTabMuridOnSs_(ss) {
+  let shMurid = ss.getSheetByName('Murid');
+  if (!shMurid) {
+    shMurid = ss.insertSheet('Murid');
+  }
+  if (shMurid.getLastRow() === 0) {
+    shMurid.getRange(1, 1, 1, 7).setValues([['tarikh_data', 'aktif', 'nama_murid', 'kelas', 'mykad', 'jantina', 'emel_murid']]);
+    shMurid.getRange('A:A').setNumberFormat('@');
+    shMurid.getRange('D:D').setNumberFormat('@');
+    shMurid.getRange('E:E').setNumberFormat('@');
+  }
+  return shMurid;
+}
+
+function ensureMuridSpreadsheetTabs_(ss) {
+  ensureTabKelasMuridOnSs_(ss);
+  ensureTabMuridOnSs_(ss);
+
+  const defSheet = ss.getSheetByName('Sheet1');
+  if (defSheet && defSheet.getLastRow() === 0 && ss.getSheets().length > 2) {
+    try {
+      ss.deleteSheet(defSheet);
+    } catch (delErr) { /* noop */ }
+  }
+}
+
+function inspectCandidateMuridSheet_(sheetId, targetSesi, options) {
+  const opts = options && typeof options === 'object' ? options : {};
+  const lightweight = Boolean(opts.lightweight);
+  const includeHandles = Boolean(opts.includeHandles);
+  const cleanSesi = resolveValidSesi_(targetSesi);
+  const effectiveEmail = String((Session.getEffectiveUser && Session.getEffectiveUser().getEmail()) || '')
+    .trim()
+    .toLowerCase();
+
+  let masterId = '';
+  try {
+    masterId = String(getSystemSpreadsheet_().getId() || '').trim();
+  } catch (mErr) { /* noop */ }
+  if (masterId && sheetId === masterId) {
+    throw new Error('ID tersebut ialah Sheet Sistem (nizom RPH) dan tidak boleh dijadikan Sheet Murid.');
+  }
+
+  const reg = getSesiRegistryMap_(false) || {};
+  const regKeys = Object.keys(reg);
+  for (let i = 0; i < regKeys.length; i++) {
+    const sk = regKeys[i];
+    if (String(reg[sk]?.s || '').trim() === sheetId) {
+      throw new Error(`ID tersebut ialah Sheet Sesi (RPH-${sk}) dan tidak boleh dijadikan Sheet Murid.`);
+    }
+  }
+
+  let file;
+  try {
+    file = DriveApp.getFileById(sheetId);
+  } catch (openFileErr) {
+    throw new Error(
+      `Fail Google Sheet tidak ditemui atau akaun pemilik sistem (${effectiveEmail || 'pemilik'}) tidak mempunyai kebenaran capaian kepadanya.`,
+    );
+  }
+
+  const fileName = String(file.getName() || '').trim() || sheetId;
+  const access = inspectDriveSheetAccess_(file, effectiveEmail);
+  if (!access.canEdit) {
+    throw new Error(
+      `Fail ditemui ("${fileName}"), tetapi akaun pemilik sistem (${effectiveEmail || 'pemilik'}) tidak mempunyai akses Editor (status: ${access.accessLevel}). Sila kongsikan Google Sheet ini sebagai Editor kepada ${effectiveEmail || 'akaun pemilik'}.`,
+    );
+  }
+
+  let ss;
+  try {
+    ss = SpreadsheetApp.openById(sheetId);
+  } catch (ssErr) {
+    throw new Error(`Gagal membuka Google Sheet "${fileName}": ${ssErr?.message || ssErr}`);
+  }
+
+  const shKelas = ss.getSheetByName('KelasMurid');
+  const shMurid = ss.getSheetByName('Murid');
+  const willCreateTabs = [];
+  let mode = 'EXISTING_VALID';
+  let kelasCount = 0;
+  let activeStudentCount = 0;
+  let totalMuridRows = 0;
+
+  if (shKelas || shMurid) {
+    if (shKelas) {
+      if (shKelas.getLastRow() >= 1) {
+        const lastColK = Math.max(shKelas.getLastColumn(), 1);
+        const headersK = shKelas.getRange(1, 1, 1, lastColK).getValues()[0].map((h) => String(h || '').trim().toLowerCase());
+        const hasNamaKelas = headersK.includes('nama_kelas') || headersK.includes('kelas');
+        const hasMuridList = headersK.includes('murid_murid');
+        if (!hasNamaKelas || !hasMuridList) {
+          throw new Error(
+            `Struktur Google Sheet "${fileName}" tidak sepadan dengan format Sheet Murid yang diperlukan.`,
+          );
+        }
+        if (!lightweight) {
+          kelasCount = readAllKelasMuridRows_(shKelas).length;
+        }
+      }
+    } else {
+      willCreateTabs.push('KelasMurid');
+    }
+
+    if (shMurid) {
+      if (shMurid.getLastRow() >= 1) {
+        const lastColM = Math.max(shMurid.getLastColumn(), 1);
+        const headersM = shMurid.getRange(1, 1, 1, lastColM).getValues()[0].map((h) => String(h || '').trim().toLowerCase());
+        const hasNamaMurid = headersM.includes('nama_murid');
+        const hasKelas = headersM.includes('kelas');
+        const hasMykad = headersM.includes('mykad');
+        if (!hasNamaMurid || !hasKelas || !hasMykad) {
+          throw new Error(
+            `Struktur Google Sheet "${fileName}" tidak sepadan dengan format Sheet Murid yang diperlukan.`,
+          );
+        }
+        if (!lightweight) {
+          const mRows = readAllMuridRows_(shMurid, false).rows;
+          totalMuridRows = mRows.length;
+          activeStudentCount = mRows.filter((r) => parseAktifFlag_(r.aktif) === 1).length;
+        }
+      }
+    } else {
+      willCreateTabs.push('Murid');
+    }
+  } else {
+    const allSheets = ss.getSheets();
+    const isCompletelyEmpty = allSheets.every((s) => s.getLastRow() === 0);
+    if (!isCompletelyEmpty) {
+      const tabNames = allSheets
+        .slice(0, 5)
+        .map((s) => s.getName())
+        .join(', ');
+      throw new Error(
+        `Google Sheet "${fileName}" mengandungi data lain (${tabNames}) dan tidak sepadan dengan format Sheet Murid. Sila pilih Sheet Murid yang betul atau gunakan Google Sheet baharu yang kosong.`,
+      );
+    }
+    mode = 'EMPTY_WILL_INIT';
+    willCreateTabs.push('KelasMurid', 'Murid');
+  }
+
+  const sharedWithOtherSessions = [];
+  if (!lightweight) {
+    try {
+      const allSesi = getAvailableSesiList_();
+      for (let sIdx = 0; sIdx < allSesi.length; sIdx++) {
+        const otherSesi = allSesi[sIdx];
+        if (!otherSesi || otherSesi === cleanSesi) continue;
+        try {
+          const otherInfo = getSessionInfo(otherSesi, true);
+          if (String(otherInfo?.id_gsheet_sesi_murid || '').trim() === sheetId) {
+            sharedWithOtherSessions.push(otherSesi);
+          }
+        } catch (oInfoErr) { /* noop */ }
+      }
+    } catch (sListErr) { /* noop */ }
+  }
+
+  const result = {
+    sheetId,
+    fileName,
+    fileUrl: ss.getUrl(),
+    ownerEmail: access.ownerEmail,
+    effectiveEmail: access.effectiveEmail,
+    accessLevel: access.accessLevel,
+    isExternalOwner: access.isExternalOwner,
+    mode,
+    willCreateTabs,
+    kelasCount,
+    activeStudentCount,
+    totalMuridRows,
+    sharedWithOtherSessions,
+  };
+
+  if (includeHandles) {
+    result._file = file;
+    result._ss = ss;
+    result._access = access;
+  }
+
+  return result;
+}
+
+function refreshSessionMuridCaches_(targetSesi, prefetchedSesiInfo) {
+  const cleanSesi = resolveValidSesi_(targetSesi);
+  try {
+    const freshSesiInfo = prefetchedSesiInfo || loadSessionInfoFromSheet_(cleanSesi);
+    robustCacheSet(CACHE_KEY_SESI_INFO_PREFIX + cleanSesi, freshSesiInfo, CACHE_TTL_SECONDS);
+  } catch (e) {
+    Logger.log(`refreshSessionMuridCaches_ sesi info warning: ${e.message}`);
+  }
+  sessionCacheInvalidate_(CACHE_KEY_CLASS_LIST, cleanSesi);
+  invalidatePbdKelasMuridCache_(cleanSesi);
+}
+
+function validateSessionMuridSheetAsOwner_(payload) {
+  const p = payload && typeof payload === 'object' ? payload : {};
+  const targetSesi = resolveValidSesi_(p.sesi);
+  const sheetId = extractGoogleSheetIdFromInput_(p.sheetInput || p.sheetId);
+  return inspectCandidateMuridSheet_(sheetId, targetSesi);
+}
+
+function createSessionMuridSheetAsOwner_(payload) {
+  const p = payload && typeof payload === 'object' ? payload : {};
+  const targetSesi = assertSessionWritable_(p.sesi);
+  const lock = LockService.getScriptLock();
+  lock.waitLock(25000);
+
+  let createdFile = null;
+  try {
+    const ssSesi = getSessionSpreadsheet_(targetSesi);
+    const shTetapanSesi = ssSesi.getSheetByName('TetapanSesi');
+    if (!shTetapanSesi) {
+      throw new Error(`Tetapan bagi sesi ${targetSesi} tidak ditemui.`);
+    }
+    const existingKv = readKeyValueSheet_(shTetapanSesi).map;
+    const currentMuridId = String(existingKv.id_gsheet_sesi_murid || '').trim();
+    if (currentMuridId && p.allowReplace !== true) {
+      throw new Error(
+        `Sesi ${targetSesi} sudah mempunyai Sheet Murid. Gunakan pilihan "Tukar Sheet Murid" jika anda mahu menggantikannya.`,
+      );
+    }
+
+    const parentFolder = getSystemParentFolder_();
+    const targetName = `MURID-${targetSesi}`;
+    const existingFiles = parentFolder.getFilesByName(targetName);
+    while (existingFiles.hasNext()) {
+      const f = existingFiles.next();
+      if (!f.isTrashed()) {
+        throw new Error(
+          `Fail "${targetName}" sudah wujud (ID: ${f.getId()}). Sila gunakan pilihan "Pautkan Google Sheet Sedia Ada" untuk memautkannya.`,
+        );
+      }
+    }
+
+    const ssMurid = SpreadsheetApp.create(targetName);
+    const newId = ssMurid.getId();
+    createdFile = DriveApp.getFileById(newId);
+    createdFile.moveTo(parentFolder);
+    ensureMuridSpreadsheetTabs_(ssMurid);
+    SpreadsheetApp.flush();
+
+    writeKeyValueSheet_(shTetapanSesi, { id_gsheet_sesi_murid: newId });
+    SpreadsheetApp.flush();
+
+    // Bina semula sesiInfo lengkap daripada TetapanSesi (elak kehilangan medan lain jika cache kosong)
+    const freshSesiInfo = loadSessionInfoFromSheet_(targetSesi);
+    freshSesiInfo.id_gsheet_sesi_murid = newId;
+    refreshSessionMuridCaches_(targetSesi, freshSesiInfo);
+
+    const effectiveEmail = String((Session.getEffectiveUser && Session.getEffectiveUser().getEmail()) || '')
+      .trim()
+      .toLowerCase();
+    const createdAccess = {
+      canEdit: true,
+      isOwner: true,
+      isExternalOwner: false,
+      ownerEmail: effectiveEmail,
+      effectiveEmail,
+      accessLevel: 'OWNER',
+    };
+
+    return {
+      message: `Sheet Murid "${targetName}" berjaya diwujudkan dan dipautkan ke Sesi ${targetSesi}.`,
+      sesi: targetSesi,
+      id_gsheet_sesi_murid: newId,
+      data: getKelasMuridDataAsOwner_({
+        sesi: targetSesi,
+        prefetchedSesiInfo: freshSesiInfo,
+        prefetchedMuridSs: ssMurid,
+        prefetchedMuridFile: createdFile,
+        prefetchedMuridAccess: createdAccess,
+      }),
+    };
+  } catch (err) {
+    try {
+      if (createdFile) createdFile.setTrashed(true);
+    } catch (rbErr) { /* noop */ }
+    throw err;
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function linkSessionMuridSheetAsOwner_(payload) {
+  const p = payload && typeof payload === 'object' ? payload : {};
+  const targetSesi = assertSessionWritable_(p.sesi);
+  const sheetId = extractGoogleSheetIdFromInput_(p.sheetInput || p.sheetId);
+  const lock = LockService.getScriptLock();
+  lock.waitLock(25000);
+  try {
+    const ssSesi = getSessionSpreadsheet_(targetSesi);
+    const shTetapanSesi = ssSesi.getSheetByName('TetapanSesi');
+    if (!shTetapanSesi) {
+      throw new Error(`Tetapan bagi sesi ${targetSesi} tidak ditemui.`);
+    }
+
+    const infoWithHandles = inspectCandidateMuridSheet_(sheetId, targetSesi, {
+      lightweight: true,
+      includeHandles: true,
+    });
+    const ssMurid = infoWithHandles._ss;
+    const muridFile = infoWithHandles._file;
+    const muridAccess = infoWithHandles._access;
+    const publicInfo = {
+      sheetId: infoWithHandles.sheetId,
+      fileName: infoWithHandles.fileName,
+      fileUrl: infoWithHandles.fileUrl,
+      ownerEmail: infoWithHandles.ownerEmail,
+      effectiveEmail: infoWithHandles.effectiveEmail,
+      accessLevel: infoWithHandles.accessLevel,
+      isExternalOwner: infoWithHandles.isExternalOwner,
+      mode: infoWithHandles.mode,
+      willCreateTabs: infoWithHandles.willCreateTabs,
+      kelasCount: infoWithHandles.kelasCount,
+      activeStudentCount: infoWithHandles.activeStudentCount,
+      totalMuridRows: infoWithHandles.totalMuridRows,
+      sharedWithOtherSessions: infoWithHandles.sharedWithOtherSessions,
+    };
+
+    if (Array.isArray(publicInfo.willCreateTabs) && publicInfo.willCreateTabs.length > 0) {
+      ensureMuridSpreadsheetTabs_(ssMurid);
+      SpreadsheetApp.flush();
+    }
+
+    writeKeyValueSheet_(shTetapanSesi, { id_gsheet_sesi_murid: sheetId });
+    SpreadsheetApp.flush();
+
+    // Bina semula sesiInfo lengkap daripada TetapanSesi (elak kehilangan medan lain jika cache kosong)
+    const freshSesiInfo = loadSessionInfoFromSheet_(targetSesi);
+    freshSesiInfo.id_gsheet_sesi_murid = sheetId;
+    refreshSessionMuridCaches_(targetSesi, freshSesiInfo);
+
+    return {
+      message: `Sheet Murid "${publicInfo.fileName}" berjaya dipautkan ke Sesi ${targetSesi}.`,
+      sesi: targetSesi,
+      id_gsheet_sesi_murid: sheetId,
+      studentSheetInfo: publicInfo,
+      data: getKelasMuridDataAsOwner_({
+        sesi: targetSesi,
+        prefetchedSesiInfo: freshSesiInfo,
+        prefetchedMuridSs: ssMurid,
+        prefetchedMuridFile: muridFile,
+        prefetchedMuridAccess: muridAccess,
+      }),
+    };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// ==========================================
 // OPERASI OWNER RELAY — PENGURUSAN KELAS & MURID
 // ==========================================
 
@@ -434,8 +938,12 @@ function getKelasMuridDataAsOwner_(payload) {
   const p = payload && typeof payload === 'object' ? payload : {};
   const targetSesi = resolveValidSesi_(p.sesi);
   const sysInfo = loadSystemInfoFromSheet_();
-  const sesiInfo = loadSessionInfoFromSheet_(targetSesi);
+  const sesiInfo = p.prefetchedSesiInfo || loadSessionInfoFromSheet_(targetSesi);
   const statusSesi = String(sesiInfo?.status_sesi || 'aktif').trim().toLowerCase() || 'aktif';
+  const isArchived = statusSesi === 'arkib';
+  const rawAras = String(sysInfo?.aras_kelas || '').trim();
+  const arasKelas = rawAras === 'Tahun' ? 'Tahun' : 'Tingkatan';
+  const muridSheetId = String(sesiInfo?.id_gsheet_sesi_murid || '').trim();
 
   const teachers = [];
   try {
@@ -467,19 +975,78 @@ function getKelasMuridDataAsOwner_(payload) {
     Logger.log(`getKelasMuridDataAsOwner_ SenaraiGuru warning: ${e.message}`);
   }
 
-  const isArchived = statusSesi === 'arkib';
+  const baseResponse = {
+    sesi: targetSesi,
+    status_sesi: statusSesi,
+    isArchived,
+    aras_kelas: arasKelas,
+    teachers,
+    students: [],
+    kelasList: [],
+    availableDates: [],
+    availableClasses: [],
+    kelasMuridSynced: false,
+    id_gsheet_sesi_murid: muridSheetId,
+    studentSheetConfigured: false,
+    studentSheetStatus: 'NOT_CONFIGURED',
+    studentSheetError: '',
+    studentSheetInfo: null,
+  };
+
+  if (!muridSheetId) {
+    return baseResponse;
+  }
+
+  const effectiveEmail = String((Session.getEffectiveUser && Session.getEffectiveUser().getEmail()) || '')
+    .trim()
+    .toLowerCase();
+
+  let file = p.prefetchedMuridFile || null;
+  let access = p.prefetchedMuridAccess || null;
+  let ssMurid = p.prefetchedMuridSs || null;
+  try {
+    if (!file) file = DriveApp.getFileById(muridSheetId);
+    if (!access) access = inspectDriveSheetAccess_(file, effectiveEmail);
+    if (!ssMurid) ssMurid = SpreadsheetApp.openById(muridSheetId);
+  } catch (fileErr) {
+    return {
+      ...baseResponse,
+      studentSheetStatus: 'INACCESSIBLE',
+      studentSheetError: fileErr?.message || `Fail Sheet Murid tidak dapat diakses.`,
+      studentSheetInfo: { id: muridSheetId, effectiveEmail },
+    };
+  }
+
+  const sheetInfo = {
+    id: muridSheetId,
+    name: String(file.getName() || '').trim() || muridSheetId,
+    url: ssMurid.getUrl(),
+    ownerEmail: access.ownerEmail,
+    effectiveEmail: access.effectiveEmail,
+    isExternalOwner: access.isExternalOwner,
+    accessLevel: access.accessLevel,
+  };
+
+  if (!access.canEdit && !isArchived) {
+    return {
+      ...baseResponse,
+      studentSheetStatus: 'READ_ONLY_ACCESS',
+      studentSheetError: `Akaun pemilik sistem (${effectiveEmail || 'pemilik'}) tidak mempunyai akses Editor pada "${sheetInfo.name}" (status: ${access.accessLevel}). Sila kongsikan fail ini sebagai Editor.`,
+      studentSheetInfo: sheetInfo,
+    };
+  }
+
   let students = [];
-  const shMurid = isArchived ? getSessionSpreadsheet_(targetSesi).getSheetByName('Murid') : getSheetMurid_(targetSesi);
+  const shMurid = !isArchived && access.canEdit ? ensureTabMuridOnSs_(ssMurid) : ssMurid.getSheetByName('Murid');
   if (shMurid) {
-    students = readAllMuridRows_(shMurid, !isArchived).rows;
+    students = readAllMuridRows_(shMurid, !isArchived && access.canEdit).rows;
   }
   let kelasMuridSynced = false;
 
-  if (p.syncKelasMurid === true && !isArchived) {
+  if (p.syncKelasMurid === true && !isArchived && access.canEdit && shMurid) {
     const syncLock = LockService.getScriptLock();
     syncLock.waitLock(25000);
     try {
-      // Baca semula Murid di dalam kunci bagi mengelak suntingan serentak terpadam daripada KelasMurid
       students = readAllMuridRows_(shMurid).rows;
       syncKelasMuridFromActiveStudents_(targetSesi, students);
       SpreadsheetApp.flush();
@@ -489,7 +1056,7 @@ function getKelasMuridDataAsOwner_(payload) {
     }
   }
 
-  const shKelas = isArchived ? getSessionSpreadsheet_(targetSesi).getSheetByName('KelasMurid') : getSheetKelasMurid(targetSesi);
+  const shKelas = !isArchived && access.canEdit ? ensureTabKelasMuridOnSs_(ssMurid) : ssMurid.getSheetByName('KelasMurid');
   const kelasList = shKelas ? readAllKelasMuridRows_(shKelas) : [];
   kelasList.sort((a, b) => a.nama_kelas.localeCompare(b.nama_kelas, undefined, { numeric: true, sensitivity: 'base' }));
 
@@ -508,20 +1075,17 @@ function getKelasMuridDataAsOwner_(payload) {
     a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }),
   );
 
-  const rawAras = String(sysInfo?.aras_kelas || '').trim();
-  const arasKelas = rawAras === 'Tahun' ? 'Tahun' : 'Tingkatan';
-
   return {
-    sesi: targetSesi,
-    status_sesi: statusSesi,
-    isArchived: statusSesi === 'arkib',
-    aras_kelas: arasKelas,
-    teachers,
+    ...baseResponse,
     students,
     kelasList,
     availableDates,
     availableClasses,
     kelasMuridSynced,
+    studentSheetConfigured: true,
+    studentSheetStatus: 'OK',
+    studentSheetError: '',
+    studentSheetInfo: sheetInfo,
   };
 }
 

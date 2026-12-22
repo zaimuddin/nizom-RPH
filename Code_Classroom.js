@@ -828,6 +828,50 @@ function apiGetClassroomPreview(scheduleName, sesi) {
       };
     });
 
+    // Muatkan ringkasan statistik murid beremel (daripada MURID-<sesi> via Owner Relay)
+    try {
+      const allClassTokens = new Set();
+      previewItems.forEach((it) => {
+        parseClassroomClassList_(it.kelas).forEach((c) => allClassTokens.add(c));
+        if (Array.isArray(it.splitClasses)) {
+          it.splitClasses.forEach((c) => allClassTokens.add(String(c || '').trim()));
+        }
+      });
+      if (allClassTokens.size > 0) {
+        const studentMap = fetchClassStudentsViaRelay_(Array.from(allClassTokens), targetSesi);
+        previewItems.forEach((it) => {
+          const clsList = parseClassroomClassList_(it.kelas);
+          let totalActive = 0;
+          let withEmail = 0;
+          const seenKeys = new Set();
+          clsList.forEach((cName) => {
+            const info = studentMap[normalizeClassroomKelasKey_(cName)];
+            if (!info) return;
+            totalActive += Number(info.totalActive || 0);
+            (info.students || []).forEach((st) => {
+              const sk = `${st.emel_murid || ''}||${st.nama_murid || ''}`;
+              if (seenKeys.has(sk)) return;
+              seenKeys.add(sk);
+              if (st.emel_murid && isValidClassroomEmail_(st.emel_murid)) withEmail++;
+            });
+          });
+          it.studentStats = { totalActive, withEmail };
+          if (Array.isArray(it.splitClasses) && it.splitClasses.length > 0) {
+            const splitStats = {};
+            it.splitClasses.forEach((sc) => {
+              const sInfo = studentMap[normalizeClassroomKelasKey_(sc)];
+              splitStats[sc] = sInfo
+                ? { totalActive: Number(sInfo.totalActive || 0), withEmail: Number(sInfo.withEmail || 0) }
+                : { totalActive: 0, withEmail: 0 };
+            });
+            it.splitStudentStats = splitStats;
+          }
+        });
+      }
+    } catch (stErr) {
+      Logger.log(`apiGetClassroomPreview studentStats warning: ${stErr}`);
+    }
+
     if (backfilledRecords.length > 0 && ss && !isArchived) {
       try {
         const shBackfill = ensureGoogleClassroomSheet_(ss);
@@ -1081,6 +1125,39 @@ function apiGenerateGoogleClassrooms(payloadJson, sesi) {
           .filter((r) => r.status === 'invited' || r.status === 'already_exists')
           .map((r) => r.email);
 
+        // Pilihan: jemput / masukkan murid beremel bagi kelas ini terus selepas Google Classroom dicipta
+        let studentInviteReport = null;
+        if (item.inviteStudents === true) {
+          try {
+            const clsTokens = parseClassroomClassList_(kelasDisplay);
+            const stMap = fetchClassStudentsViaRelay_(clsTokens, targetSesi);
+            const stEmailSet = new Set();
+            clsTokens.forEach((cName) => {
+              const info = stMap[normalizeClassroomKelasKey_(cName)];
+              if (!info || !Array.isArray(info.students)) return;
+              info.students.forEach((st) => {
+                if (st.emel_murid && isValidClassroomEmail_(st.emel_murid)) {
+                  stEmailSet.add(st.emel_murid);
+                }
+              });
+            });
+            const stEmails = Array.from(stEmailSet);
+            if (stEmails.length > 0) {
+              studentInviteReport = inviteOrEnrollStudentsSafe_(
+                kursus.id,
+                stEmails,
+                Boolean(item.tryDirectEnrollStudents),
+                String(kursus.enrollmentCode || '')
+              );
+            } else {
+              studentInviteReport = { enrolled: 0, invited: 0, alreadyEnrolled: 0, alreadyInvited: 0, failed: 0, results: [] };
+            }
+          } catch (stInvErr) {
+            Logger.log(`apiGenerateGoogleClassrooms student invite warning (${courseName}): ${stInvErr}`);
+            studentInviteReport = { enrolled: 0, invited: 0, alreadyEnrolled: 0, alreadyInvited: 0, failed: 0, warning: String(stInvErr?.message || stInvErr) };
+          }
+        }
+
         const newRecord = {
           id_rekod: Utilities.getUuid(),
           kunci_unik: uKey,
@@ -1112,6 +1189,7 @@ function apiGenerateGoogleClassrooms(payloadJson, sesi) {
           alternateLink: newRecord.pautan_kursus,
           activateWarning,
           coTeacherResults: coResults,
+          studentInviteReport,
         });
       } catch (createErr) {
         const ce = classifyClassroomError_(createErr);
@@ -1273,6 +1351,340 @@ function apiInviteClassroomCoTeacher(payloadJson, sesi) {
         : (errInfo.scopeMissing
           ? 'Kebenaran akses Google Classroom diperlukan. Sila semak tetapan OAuth DELIMa dan pilih "Select all".'
           : `Gagal menjemput co-teacher: ${errInfo.rawError}`),
+    };
+  }
+}
+
+// ==========================================
+// 3.5 JEMPUT / MASUKKAN MURID BEREMEL KE GOOGLE CLASSROOM
+// ==========================================
+
+function normalizeClassroomKelasKey_(val) {
+  return String(val || '').replace(/\s+/g, ' ').trim().toLowerCase();
+}
+
+function parseClassroomClassList_(kelasDisplay) {
+  return Array.from(new Set(
+    String(kelasDisplay || '')
+      .split(/[,;/]+/)
+      .map((c) => c.replace(/\s+/g, ' ').trim())
+      .filter(Boolean)
+  ));
+}
+
+function isValidClassroomEmail_(email) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email || '').trim().toLowerCase());
+}
+
+/**
+ * Dijalankan oleh Owner Relay (USER_DEPLOYING) untuk membaca murid aktif & emel
+ * daripada Sheet Murid berkongsi (MURID-<sesi>) mengikut senarai kelas diminta.
+ */
+function getStudentsByClassesAsOwner_(payload, actorUser, sesi) {
+  const actorEmail = String(actorUser?.emel_guru || '').trim().toLowerCase();
+  if (!actorEmail) throw new Error('Identiti guru tidak sah.');
+  const targetSesi = resolveValidSesi_(sesi || (payload && payload.sesi) || getDefaultSesi_());
+  const requestedClasses = Array.isArray(payload?.classes) ? payload.classes : [];
+  const wantedKeys = new Set(requestedClasses.map(normalizeClassroomKelasKey_).filter(Boolean));
+  if (wantedKeys.size === 0) return {};
+
+  const shMurid = typeof getSheetMurid_ === 'function' ? getSheetMurid_(targetSesi, { allowAutoMigrate: false }) : null;
+  if (!shMurid || shMurid.getLastRow() <= 1) return {};
+  const { rows } = readAllMuridRows_(shMurid, false);
+  const byClassKey = {};
+  wantedKeys.forEach((k) => {
+    byClassKey[k] = { totalActive: 0, withEmail: 0, students: [] };
+  });
+
+  rows.forEach((st) => {
+    if (!st || st.aktif === false) return;
+    const ck = normalizeClassroomKelasKey_(st.kelas);
+    if (!wantedKeys.has(ck)) return;
+    const bucket = byClassKey[ck];
+    bucket.totalActive++;
+    const emel = String(st.emel_murid || '').trim().toLowerCase();
+    const hasValidEmail = isValidClassroomEmail_(emel);
+    if (hasValidEmail) bucket.withEmail++;
+    bucket.students.push({
+      nama_murid: String(st.nama_murid || '').trim(),
+      kelas: String(st.kelas || '').trim(),
+      emel_murid: hasValidEmail ? emel : '',
+    });
+  });
+
+  Object.keys(byClassKey).forEach((ck) => {
+    byClassKey[ck].students.sort((a, b) => a.nama_murid.localeCompare(b.nama_murid, 'ms', { sensitivity: 'base' }));
+  });
+
+  return byClassKey;
+}
+
+function fetchClassStudentsViaRelay_(classNames, sesi) {
+  const cleanClasses = Array.from(new Set((Array.isArray(classNames) ? classNames : []).map((c) => String(c || '').trim()).filter(Boolean)));
+  if (cleanClasses.length === 0) return {};
+  const targetSesi = resolveValidSesi_(sesi || getActiveSesiForUser_());
+  const relayRes = apiRelayOwnerOperation(
+    JSON.stringify({
+      operation: 'CLASSROOM_GET_STUDENTS_BY_CLASSES',
+      payload: { sesi: targetSesi, classes: cleanClasses },
+    })
+  );
+  if (relayRes?.success === true && relayRes.data && typeof relayRes.data === 'object') {
+    return relayRes.data;
+  }
+  return {};
+}
+
+function listCourseStudentsAndInvitesSafe_(courseId) {
+  const enrolledEmails = new Set();
+  const invitedEmails = new Set();
+
+  // Senarai murid yang sudah menyertai kursus
+  let pageToken = '';
+  do {
+    const opts = { pageSize: 100 };
+    if (pageToken) opts.pageToken = pageToken;
+    const res = runClassroomApiWithRetry_(() => Classroom.Courses.Students.list(courseId, opts));
+    (res?.students || []).forEach((s) => {
+      const em = String(s?.profile?.emailAddress || '').trim().toLowerCase();
+      if (em) enrolledEmails.add(em);
+    });
+    pageToken = String(res?.nextPageToken || '');
+  } while (pageToken);
+
+  // Senarai jemputan murid sedia ada
+  let invToken = '';
+  do {
+    const opts = { courseId, pageSize: 100 };
+    if (invToken) opts.pageToken = invToken;
+    const invRes = runClassroomApiWithRetry_(() => Classroom.Invitations.list(opts));
+    (invRes?.invitations || []).forEach((inv) => {
+      if (String(inv?.role || '').toUpperCase() !== 'STUDENT') return;
+      const uid = String(inv?.userId || '').trim().toLowerCase();
+      if (uid && isValidClassroomEmail_(uid)) invitedEmails.add(uid);
+    });
+    invToken = String(invRes?.nextPageToken || '');
+  } while (invToken);
+
+  return { enrolledEmails, invitedEmails };
+}
+
+function inviteOrEnrollStudentsSafe_(courseId, rawStudentEmails, tryDirectEnroll, enrollmentCode) {
+  const emails = Array.from(new Set(
+    (Array.isArray(rawStudentEmails) ? rawStudentEmails : String(rawStudentEmails || '').split(/[,;\n]+/))
+      .map((x) => String(x || '').trim().toLowerCase())
+      .filter(isValidClassroomEmail_)
+  ));
+  if (emails.length === 0) {
+    return { enrolled: 0, invited: 0, alreadyEnrolled: 0, alreadyInvited: 0, failed: 0, results: [] };
+  }
+
+  let enrolledSet = new Set();
+  let invitedSet = new Set();
+  try {
+    const statusSets = listCourseStudentsAndInvitesSafe_(courseId);
+    enrolledSet = statusSets.enrolledEmails;
+    invitedSet = statusSets.invitedEmails;
+  } catch (listErr) {
+    Logger.log(`inviteOrEnrollStudentsSafe_ list warning (${courseId}): ${listErr}`);
+  }
+
+  let enrolled = 0;
+  let invited = 0;
+  let alreadyEnrolled = 0;
+  let alreadyInvited = 0;
+  let failed = 0;
+  const results = [];
+
+  emails.forEach((targetEmail) => {
+    if (enrolledSet.has(targetEmail)) {
+      alreadyEnrolled++;
+      results.push({ email: targetEmail, status: 'already_enrolled' });
+      return;
+    }
+    if (invitedSet.has(targetEmail)) {
+      alreadyInvited++;
+      results.push({ email: targetEmail, status: 'already_invited' });
+      return;
+    }
+
+    // Jika pilihan 'Cuba masukkan terus' diaktifkan, cuba Students.create dahulu dengan fallback ke Invitations.create
+    if (tryDirectEnroll) {
+      try {
+        const params = enrollmentCode ? { enrollmentCode: String(enrollmentCode).trim() } : undefined;
+        runClassroomApiWithRetry_(() =>
+          Classroom.Courses.Students.create({ userId: targetEmail }, courseId, params)
+        );
+        enrolled++;
+        enrolledSet.add(targetEmail);
+        results.push({ email: targetEmail, status: 'enrolled' });
+        return;
+      } catch (enrollErr) {
+        const em = String(enrollErr?.message ?? enrollErr ?? '').toLowerCase();
+        if (em.includes('409') || em.includes('already')) {
+          alreadyEnrolled++;
+          results.push({ email: targetEmail, status: 'already_enrolled' });
+          return;
+        }
+        Logger.log(`Direct enroll fallback ke jemputan bagi ${targetEmail}: ${enrollErr?.message || enrollErr}`);
+      }
+    }
+
+    // Lalai selamat akaun DELIMa: hantar jemputan rasmi Google Classroom (role: 'STUDENT')
+    try {
+      runClassroomApiWithRetry_(() =>
+        Classroom.Invitations.create({
+          courseId,
+          userId: targetEmail,
+          role: 'STUDENT',
+        })
+      );
+      invited++;
+      invitedSet.add(targetEmail);
+      results.push({ email: targetEmail, status: 'invited' });
+    } catch (invErr) {
+      const msg = String(invErr?.message ?? invErr ?? '');
+      const lm = msg.toLowerCase();
+      if (msg.includes('409') || lm.includes('already') || lm.includes('exists')) {
+        alreadyInvited++;
+        results.push({ email: targetEmail, status: 'already_invited' });
+      } else {
+        failed++;
+        results.push({ email: targetEmail, status: 'failed', message: msg });
+      }
+    }
+  });
+
+  return { enrolled, invited, alreadyEnrolled, alreadyInvited, failed, results };
+}
+
+/**
+ * API: Dapatkan senarai murid beremel bagi kelas + status penyertaan sebenar di Google Classroom.
+ */
+function apiGetClassroomStudentsRoster(courseId, kelasDisplay, sesi) {
+  try {
+    const cleanCourseId = String(courseId || '').trim();
+    const targetSesi = getActiveSesiForUser_(sesi);
+    if (!cleanCourseId) throw new Error('ID kursus Google Classroom diperlukan.');
+
+    const clsList = parseClassroomClassList_(kelasDisplay);
+    const stMap = fetchClassStudentsViaRelay_(clsList, targetSesi);
+    let enrolledSet = new Set();
+    let invitedSet = new Set();
+    try {
+      const statusSets = listCourseStudentsAndInvitesSafe_(cleanCourseId);
+      enrolledSet = statusSets.enrolledEmails;
+      invitedSet = statusSets.invitedEmails;
+    } catch (gcErr) {
+      const errInfo = classifyClassroomError_(gcErr);
+      if (errInfo.apiDisabled || errInfo.scopeMissing) throw gcErr;
+      Logger.log(`apiGetClassroomStudentsRoster GC list warning: ${gcErr}`);
+    }
+
+    const students = [];
+    const seen = new Set();
+    let totalActive = 0;
+    let withEmail = 0;
+    clsList.forEach((cName) => {
+      const info = stMap[normalizeClassroomKelasKey_(cName)];
+      if (!info) return;
+      totalActive += Number(info.totalActive || 0);
+      (info.students || []).forEach((st) => {
+        const em = String(st.emel_murid || '').trim().toLowerCase();
+        const key = `${st.kelas}||${st.nama_murid}||${em}`;
+        if (seen.has(key)) return;
+        seen.add(key);
+        if (em) withEmail++;
+        let gcStatus = 'no_email';
+        if (em) {
+          if (enrolledSet.has(em)) gcStatus = 'enrolled';
+          else if (invitedSet.has(em)) gcStatus = 'invited';
+          else gcStatus = 'pending';
+        }
+        students.push({
+          nama_murid: st.nama_murid,
+          kelas: st.kelas,
+          emel_murid: em,
+          gcStatus,
+        });
+      });
+    });
+
+    return {
+      success: true,
+      courseId: cleanCourseId,
+      totalActive,
+      withEmail,
+      students,
+      enrolledEmails: Array.from(enrolledSet),
+      invitedEmails: Array.from(invitedSet),
+    };
+  } catch (e) {
+    Logger.log(`apiGetClassroomStudentsRoster error: ${e}`);
+    const errInfo = classifyClassroomError_(e);
+    return {
+      success: false,
+      apiDisabled: errInfo.apiDisabled,
+      enableApiUrl: errInfo.enableApiUrl,
+      scopeMissing: errInfo.scopeMissing,
+      rawError: errInfo.rawError,
+      message: errInfo.apiDisabled
+        ? 'Google Classroom API belum diaktifkan pada projek Google Cloud.'
+        : (errInfo.scopeMissing
+          ? 'Kebenaran akses Google Classroom diperlukan. Sila semak tetapan OAuth DELIMa dan pilih "Select all".'
+          : `Gagal memuatkan senarai murid: ${errInfo.rawError}`),
+    };
+  }
+}
+
+/**
+ * API: Jemput atau masukkan murid beremel terpilih ke Google Classroom sedia ada.
+ */
+function apiInviteClassroomStudents(payloadJson, sesi) {
+  try {
+    const payload = typeof payloadJson === 'string' ? JSON.parse(payloadJson || '{}') : (payloadJson || {});
+    const targetSesi = getActiveSesiForUser_(sesi || payload.sesi);
+    assertSessionWritable_(targetSesi);
+
+    const courseId = String(payload.courseId || payload.id_kursus_gc || '').trim();
+    const enrollmentCode = String(payload.enrollmentCode || payload.kod_kelas || '').trim();
+    const tryDirectEnroll = Boolean(payload.tryDirectEnroll);
+    const studentEmails = Array.isArray(payload.studentEmails)
+      ? payload.studentEmails
+      : String(payload.studentEmails || '').split(/[,;\n]+/);
+
+    if (!courseId) throw new Error('ID kursus Google Classroom diperlukan.');
+    const report = inviteOrEnrollStudentsSafe_(courseId, studentEmails, tryDirectEnroll, enrollmentCode);
+
+    const parts = [];
+    if (report.enrolled > 0) parts.push(`${report.enrolled} dimasukkan terus`);
+    if (report.invited > 0) parts.push(`${report.invited} dijemput`);
+    if (report.alreadyEnrolled > 0) parts.push(`${report.alreadyEnrolled} sudah menyertai`);
+    if (report.alreadyInvited > 0) parts.push(`${report.alreadyInvited} sudah dijemput`);
+    if (report.failed > 0) parts.push(`${report.failed} gagal`);
+
+    return {
+      success: true,
+      courseId,
+      ...report,
+      message: parts.length > 0
+        ? `Proses murid selesai: ${parts.join(', ')}.`
+        : 'Tiada emel murid baharu untuk diproses.',
+    };
+  } catch (e) {
+    Logger.log(`apiInviteClassroomStudents error: ${e}`);
+    const errInfo = classifyClassroomError_(e);
+    return {
+      success: false,
+      apiDisabled: errInfo.apiDisabled,
+      enableApiUrl: errInfo.enableApiUrl,
+      scopeMissing: errInfo.scopeMissing,
+      rawError: errInfo.rawError,
+      message: errInfo.apiDisabled
+        ? 'Google Classroom API belum diaktifkan pada projek Google Cloud.'
+        : (errInfo.scopeMissing
+          ? 'Kebenaran akses Google Classroom diperlukan. Sila semak tetapan OAuth DELIMa dan pilih "Select all".'
+          : `Gagal menjemput murid: ${errInfo.rawError}`),
     };
   }
 }

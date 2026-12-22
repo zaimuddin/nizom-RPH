@@ -140,6 +140,113 @@
       background-color: rgba(17, 24, 39, 0.65) !important;
     }
 
+    /* DEFAULT (Belum pilih hari) */
+    body.theme-gelap .day-card-DEFAULT {
+      background-color: rgba(30, 41, 59, 0.92) !important;
+      border-color: #475569 !important;
+    }
+
+    body.theme-gelap .day-header-DEFAULT {
+      background-color: #1e293b !important;
+      border-color: #475569 !important;
+    }
+
+    body.theme-gelap .day-dropdown-DEFAULT {
+      background-color: #0f172a !important;
+      border-color: #64748b !important;
+      color: #f8fafc !important;
+    }
+
+    body.theme-gelap .day-dropdown-DEFAULT span.text-gray-400 {
+      color: #cbd5e1 !important;
+    }
+
+    /* Latar SwipeableRow mudah alih dalam Tema Gelap (elak bg-*-50/70 cerah menimpa header!) */
+    body.theme-gelap .day-swipe-bg-AHAD { background-color: #1f1420 !important; }
+    body.theme-gelap .day-swipe-bg-ISNIN { background-color: #211b13 !important; }
+    body.theme-gelap .day-swipe-bg-SELASA { background-color: #10211d !important; }
+    body.theme-gelap .day-swipe-bg-RABU { background-color: #101e2b !important; }
+    body.theme-gelap .day-swipe-bg-KHAMIS { background-color: #1d152a !important; }
+    body.theme-gelap .day-swipe-bg-JUMAAT { background-color: #112123 !important; }
+    body.theme-gelap .day-swipe-bg-SABTU { background-color: #16182c !important; }
+    body.theme-gelap .day-swipe-bg-DEFAULT { background-color: #1e293b !important; }
+
+    /* Butang naik/turun turutan hari di header kad (Tema Cerah & Gelap) */
+    .day-header-move-btn {
+      color: #334155;
+      background-color: rgba(255, 255, 255, 0.55);
+      border: 1px solid rgba(15, 23, 42, 0.1);
+    }
+    .day-header-move-btn:hover:not(:disabled) {
+      background-color: rgba(255, 255, 255, 0.9);
+      color: #0f172a;
+    }
+    .day-header-move-btn:disabled {
+      color: rgba(51, 65, 85, 0.35);
+      background-color: transparent;
+      border-color: transparent;
+      cursor: not-allowed;
+    }
+    body.theme-gelap .day-header-move-btn {
+      color: #e2e8f0 !important;
+      background-color: rgba(15, 23, 42, 0.55) !important;
+      border-color: rgba(148, 163, 184, 0.28) !important;
+    }
+    body.theme-gelap .day-header-move-btn:hover:not(:disabled) {
+      background-color: rgba(51, 65, 85, 0.85) !important;
+      color: #ffffff !important;
+    }
+    body.theme-gelap .day-header-move-btn:disabled {
+      color: rgba(203, 213, 225, 0.32) !important;
+      background-color: transparent !important;
+      border-color: transparent !important;
+    }
+
+    /* Butang "Hari Baharu" (Kontras tinggi Tema Cerah & Tema Gelap) */
+    .btn-add-day-jadual {
+      background-color: #eef2ff;
+      border: 2px dashed #6366f1;
+      color: #312e81;
+      box-shadow: 0 1px 2px rgba(79, 70, 229, 0.08);
+    }
+    .btn-add-day-jadual:hover:not(:disabled) {
+      background-color: #e0e7ff;
+      border-color: #4338ca;
+      color: #1e1b4b;
+      box-shadow: 0 4px 12px -2px rgba(79, 70, 229, 0.2);
+    }
+    .btn-add-day-jadual .btn-add-day-icon {
+      background-color: #c7d2fe;
+      color: #312e81;
+    }
+    .btn-add-day-jadual:hover:not(:disabled) .btn-add-day-icon {
+      background-color: #4f46e5;
+      color: #ffffff;
+    }
+    body.theme-gelap .btn-add-day-jadual,
+    :root[data-nizom-theme='gelap'] body.nizom-theme-scope .btn-add-day-jadual {
+      background-color: rgba(79, 70, 229, 0.16) !important;
+      border: 2px dashed rgba(165, 180, 252, 0.62) !important;
+      color: #e0e7ff !important;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28) !important;
+    }
+    body.theme-gelap .btn-add-day-jadual:hover:not(:disabled),
+    :root[data-nizom-theme='gelap'] body.nizom-theme-scope .btn-add-day-jadual:hover:not(:disabled) {
+      background-color: rgba(99, 102, 241, 0.30) !important;
+      border-color: #a5b4fc !important;
+      color: #ffffff !important;
+    }
+    body.theme-gelap .btn-add-day-jadual .btn-add-day-icon,
+    :root[data-nizom-theme='gelap'] body.nizom-theme-scope .btn-add-day-jadual .btn-add-day-icon {
+      background-color: rgba(99, 102, 241, 0.34) !important;
+      color: #e0e7ff !important;
+    }
+    body.theme-gelap .btn-add-day-jadual:hover:not(:disabled) .btn-add-day-icon,
+    :root[data-nizom-theme='gelap'] body.nizom-theme-scope .btn-add-day-jadual:hover:not(:disabled) .btn-add-day-icon {
+      background-color: #6366f1 !important;
+      color: #ffffff !important;
+    }
+
     /* AHAD (Ruby Rose) */
     body.theme-gelap .day-card-AHAD {
       background-color: rgba(244, 63, 94, 0.08) !important;
@@ -1287,6 +1394,158 @@
       background-color: #0f172a !important;
       color: #f1f5f9 !important;
       border: 1px solid #475569 !important;
+    }
+
+    /* Pengurusan Murid Google Classroom (Tema Cerah & Tema Gelap) */
+    .jadual-btn-gc-student {
+      background-color: #ecfdf5;
+      color: #065f46;
+      border: 1px solid #6ee7b7;
+    }
+    .jadual-btn-gc-student:hover {
+      background-color: #d1fae5;
+      color: #064e3b;
+      border-color: #10b981;
+    }
+    .jadual-btn-gc-student.is-active {
+      background-color: #059669;
+      color: #ffffff;
+      border-color: #047857;
+    }
+
+    .jadual-gc-student-gen-box {
+      padding: 0.55rem 0.7rem;
+      border-radius: 0.65rem;
+      background-color: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      color: #064e3b;
+    }
+
+    .jadual-gc-student-drawer {
+      margin-top: 0.625rem;
+      padding: 0.75rem;
+      border-radius: 0.75rem;
+      border: 1px solid #6ee7b7;
+      background-color: #f0fdf4;
+      color: #0f172a;
+    }
+
+    .jadual-gc-student-search {
+      width: 100%;
+      padding: 0.42rem 0.65rem;
+      border-radius: 0.55rem;
+      border: 1px solid #cbd5e1;
+      background-color: #ffffff;
+      color: #0f172a;
+      font-size: 11.5px;
+      outline: none;
+    }
+    .jadual-gc-student-search:focus {
+      border-color: #059669;
+      box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.22);
+    }
+
+    .jadual-gc-student-list {
+      max-height: 13.5rem;
+      overflow-y: auto;
+      border-radius: 0.6rem;
+      border: 1px solid #cbd5e1;
+      background-color: #ffffff;
+    }
+
+    .jadual-gc-student-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      padding: 0.45rem 0.6rem;
+      border-bottom: 1px solid #f1f5f9;
+      font-size: 11px;
+      color: #1e293b;
+      transition: background-color 0.12s ease;
+    }
+    .jadual-gc-student-row:last-child { border-bottom: none; }
+    .jadual-gc-student-row:hover { background-color: #f8fafc; }
+
+    .jadual-gc-student-chip {
+      padding: 0.12rem 0.45rem;
+      border-radius: 9999px;
+      font-size: 9.5px;
+      font-weight: 800;
+      border: 1px solid transparent;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .jadual-gc-student-chip.is-enrolled { background-color: #d1fae5; border-color: #34d399; color: #065f46; }
+    .jadual-gc-student-chip.is-invited { background-color: #dbeafe; border-color: #60a5fa; color: #1e40af; }
+    .jadual-gc-student-chip.is-pending { background-color: #fef3c7; border-color: #fbbf24; color: #78350f; }
+    .jadual-gc-student-chip.is-none { background-color: #f1f5f9; border-color: #cbd5e1; color: #475569; }
+
+    /* Tema Gelap untuk Pengurusan Murid Google Classroom */
+    body.theme-gelap.nizom-theme-scope .jadual-btn-gc-student,
+    :root[data-nizom-theme='gelap'] body.nizom-theme-scope .jadual-btn-gc-student {
+      background-color: rgba(16, 185, 129, 0.22) !important;
+      color: #a7f3d0 !important;
+      border: 1px solid rgba(52, 211, 153, 0.52) !important;
+    }
+    body.theme-gelap.nizom-theme-scope .jadual-btn-gc-student:hover,
+    :root[data-nizom-theme='gelap'] body.nizom-theme-scope .jadual-btn-gc-student:hover {
+      background-color: rgba(16, 185, 129, 0.36) !important;
+      color: #ffffff !important;
+    }
+    body.theme-gelap.nizom-theme-scope .jadual-btn-gc-student.is-active,
+    :root[data-nizom-theme='gelap'] body.nizom-theme-scope .jadual-btn-gc-student.is-active {
+      background-color: #059669 !important;
+      color: #ffffff !important;
+      border-color: #6ee7b7 !important;
+    }
+    body.theme-gelap.nizom-theme-scope .jadual-gc-student-gen-box,
+    :root[data-nizom-theme='gelap'] body.nizom-theme-scope .jadual-gc-student-gen-box {
+      background-color: rgba(6, 78, 59, 0.32) !important;
+      border-color: rgba(52, 211, 153, 0.48) !important;
+      color: #d1fae5 !important;
+    }
+    body.theme-gelap.nizom-theme-scope .jadual-gc-student-drawer,
+    :root[data-nizom-theme='gelap'] body.nizom-theme-scope .jadual-gc-student-drawer {
+      background-color: rgba(15, 23, 42, 0.85) !important;
+      border-color: rgba(52, 211, 153, 0.5) !important;
+      color: #f1f5f9 !important;
+    }
+    body.theme-gelap.nizom-theme-scope .jadual-gc-student-search,
+    :root[data-nizom-theme='gelap'] body.nizom-theme-scope .jadual-gc-student-search {
+      background-color: #0f172a !important;
+      border-color: #475569 !important;
+      color: #f8fafc !important;
+    }
+    body.theme-gelap.nizom-theme-scope .jadual-gc-student-list,
+    :root[data-nizom-theme='gelap'] body.nizom-theme-scope .jadual-gc-student-list {
+      background-color: #0f172a !important;
+      border-color: #334155 !important;
+    }
+    body.theme-gelap.nizom-theme-scope .jadual-gc-student-row,
+    :root[data-nizom-theme='gelap'] body.nizom-theme-scope .jadual-gc-student-row {
+      border-bottom-color: #1e293b !important;
+      color: #e2e8f0 !important;
+    }
+    body.theme-gelap.nizom-theme-scope .jadual-gc-student-row:hover,
+    :root[data-nizom-theme='gelap'] body.nizom-theme-scope .jadual-gc-student-row:hover {
+      background-color: #1e293b !important;
+    }
+    body.theme-gelap.nizom-theme-scope .jadual-gc-student-chip.is-enrolled,
+    :root[data-nizom-theme='gelap'] body.nizom-theme-scope .jadual-gc-student-chip.is-enrolled {
+      background-color: rgba(16, 185, 129, 0.24) !important; border-color: rgba(52, 211, 153, 0.6) !important; color: #a7f3d0 !important;
+    }
+    body.theme-gelap.nizom-theme-scope .jadual-gc-student-chip.is-invited,
+    :root[data-nizom-theme='gelap'] body.nizom-theme-scope .jadual-gc-student-chip.is-invited {
+      background-color: rgba(59, 130, 246, 0.24) !important; border-color: rgba(96, 165, 250, 0.6) !important; color: #bfdbfe !important;
+    }
+    body.theme-gelap.nizom-theme-scope .jadual-gc-student-chip.is-pending,
+    :root[data-nizom-theme='gelap'] body.nizom-theme-scope .jadual-gc-student-chip.is-pending {
+      background-color: rgba(245, 158, 11, 0.22) !important; border-color: rgba(251, 191, 36, 0.62) !important; color: #fde68a !important;
+    }
+    body.theme-gelap.nizom-theme-scope .jadual-gc-student-chip.is-none,
+    :root[data-nizom-theme='gelap'] body.nizom-theme-scope .jadual-gc-student-chip.is-none {
+      background-color: rgba(148, 163, 184, 0.16) !important; border-color: rgba(148, 163, 184, 0.4) !important; color: #cbd5e1 !important;
     }
     body.theme-gelap.nizom-theme-scope .jadual-btn-gc-code:hover,
     :root[data-nizom-theme='gelap'] body.nizom-theme-scope .jadual-btn-gc-code:hover {
@@ -3449,10 +3708,19 @@
         const [inviteEmailsInput, setInviteEmailsInput] = useState('');
         // Jemputan co-teacher di latar belakang: { [rowKey]: [emel, ...] }
         const [pendingInvites, setPendingInvites] = useState({});
+        // Pengurusan Murid Google Classroom bagi kursus sedia ada
+        const [studentRowKey, setStudentRowKey] = useState('');
+        const [studentRoster, setStudentRoster] = useState({ loading: false, error: '', students: [], totalActive: 0, withEmail: 0 });
+        const [studentSelectedEmails, setStudentSelectedEmails] = useState([]);
+        const [studentSearch, setStudentSearch] = useState('');
+        const [studentManualInput, setStudentManualInput] = useState('');
+        const [studentTryDirectEnroll, setStudentTryDirectEnroll] = useState(false);
+        const [studentSending, setStudentSending] = useState(false);
 
         const buildInteractiveRows = (items) => {
           const out = [];
           (items || []).forEach((item) => {
+            const sStats = item.studentStats || { totalActive: 0, withEmail: 0 };
             out.push({
               rowKey: item.kunci_unik,
               parentKey: item.kunci_unik,
@@ -3468,6 +3736,10 @@
               splitExistingMap: item.splitExistingMap || {},
               selected: !item.alreadyCreated,
               coTeachersInput: '',
+              studentStats: sStats,
+              splitStudentStats: item.splitStudentStats || {},
+              inviteStudents: false,
+              tryDirectEnrollStudents: false,
             });
           });
           return out;
@@ -3578,6 +3850,147 @@
           );
         };
 
+        const handleToggleInviteStudents = (rowKey) => {
+          setRows((prev) =>
+            prev.map((r) => (r.rowKey === rowKey ? { ...r, inviteStudents: !r.inviteStudents } : r))
+          );
+        };
+
+        const handleToggleDirectEnroll = (rowKey) => {
+          setRows((prev) =>
+            prev.map((r) => (r.rowKey === rowKey ? { ...r, tryDirectEnrollStudents: !r.tryDirectEnrollStudents } : r))
+          );
+        };
+
+        const openStudentDrawer = (row) => {
+          const courseId = row && row.existingRecord && row.existingRecord.id_kursus_gc;
+          if (!row || !courseId) return;
+          if (studentRowKey === row.rowKey) {
+            setStudentRowKey('');
+            return;
+          }
+          setInviteRowKey('');
+          setStudentRowKey(row.rowKey);
+          setStudentSearch('');
+          setStudentManualInput('');
+          setStudentSelectedEmails([]);
+          setStudentRoster({ loading: true, error: '', students: [], totalActive: 0, withEmail: 0 });
+          google.script.run
+            .withSuccessHandler((res) => {
+              if (!res || !res.success) {
+                setStudentRoster({
+                  loading: false,
+                  error: (res && res.message) || 'Gagal memuatkan senarai murid.',
+                  students: [],
+                  totalActive: 0,
+                  withEmail: 0,
+                });
+                return;
+              }
+              const list = Array.isArray(res.students) ? res.students : [];
+              setStudentRoster({
+                loading: false,
+                error: '',
+                students: list,
+                totalActive: Number(res.totalActive || 0),
+                withEmail: Number(res.withEmail || 0),
+              });
+              // Pra-pilih semua murid beremel yang belum dijemput/menyertai
+              setStudentSelectedEmails(
+                list.filter((s) => s.gcStatus === 'pending' && s.emel_murid).map((s) => s.emel_murid)
+              );
+            })
+            .withFailureHandler((err) => {
+              setStudentRoster({
+                loading: false,
+                error: (err && err.message) || 'Ralat rangkaian semasa memuatkan senarai murid.',
+                students: [],
+                totalActive: 0,
+                withEmail: 0,
+              });
+            })
+            .apiGetClassroomStudentsRoster(courseId, row.kelas || '', activeSesi);
+        };
+
+        const handleSendStudentInvites = (row) => {
+          const ex = row && row.existingRecord;
+          if (!ex || !ex.id_kursus_gc || studentSending) return;
+          const manualEmails = String(studentManualInput || '')
+            .split(/[,;\n]+/)
+            .map((x) => x.trim().toLowerCase())
+            .filter((x) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x));
+          const combinedEmails = Array.from(new Set([...studentSelectedEmails, ...manualEmails]));
+          if (combinedEmails.length === 0) {
+            fireOverlaySafeSwal({
+              icon: 'info',
+              title: 'Tiada Emel Dipilih',
+              text: 'Sila pilih sekurang-kurangnya seorang murid beremel atau taip emel manual yang sah.',
+            });
+            return;
+          }
+          setStudentSending(true);
+          google.script.run
+            .withSuccessHandler((res) => {
+              setStudentSending(false);
+              if (res && res.success) {
+                Swal.fire({
+                  toast: true,
+                  position: 'top-end',
+                  icon: res.failed > 0 ? 'warning' : 'success',
+                  title: res.message || 'Jemputan murid selesai.',
+                  showConfirmButton: false,
+                  timer: res.failed > 0 ? 5500 : 3500,
+                });
+                setStudentManualInput('');
+                // Muat semula status murid kursus ini secara tepat
+                const prevKey = row.rowKey;
+                setStudentRowKey('');
+                setTimeout(() => {
+                  setStudentRowKey(prevKey);
+                  setStudentRoster((p) => ({ ...p, loading: true }));
+                  google.script.run
+                    .withSuccessHandler((r2) => {
+                      if (r2 && r2.success) {
+                        const list = Array.isArray(r2.students) ? r2.students : [];
+                        setStudentRoster({
+                          loading: false,
+                          error: '',
+                          students: list,
+                          totalActive: Number(r2.totalActive || 0),
+                          withEmail: Number(r2.withEmail || 0),
+                        });
+                        setStudentSelectedEmails(list.filter((s) => s.gcStatus === 'pending' && s.emel_murid).map((s) => s.emel_murid));
+                      } else {
+                        setStudentRoster((p) => ({ ...p, loading: false, error: (r2 && r2.message) || '' }));
+                      }
+                    })
+                    .withFailureHandler(() => setStudentRoster((p) => ({ ...p, loading: false })))
+                    .apiGetClassroomStudentsRoster(ex.id_kursus_gc, row.kelas || '', activeSesi);
+                }, 40);
+              } else {
+                fireOverlaySafeSwal({
+                  icon: 'error',
+                  title: 'Gagal Memproses Murid',
+                  text: (res && res.message) || 'Operasi jemputan murid gagal.',
+                });
+              }
+            })
+            .withFailureHandler((err) => {
+              setStudentSending(false);
+              fireOverlaySafeSwal({
+                icon: 'error',
+                title: 'Ralat Pelayan',
+                text: (err && err.message) || 'Gagal menghubungi pelayan.',
+              });
+            })
+            .apiInviteClassroomStudents(JSON.stringify({
+              courseId: ex.id_kursus_gc,
+              enrollmentCode: ex.kod_kelas || '',
+              studentEmails: combinedEmails,
+              tryDirectEnroll: !!studentTryDirectEnroll,
+            }), activeSesi);
+        };
+
         const handleSplitCombinedRow = (parentKey) => {
           setRows((prev) => {
             const next = [];
@@ -3597,6 +4010,11 @@
                     isFirstSplitChild: idx === 0,
                     originalCombinedKelas: r.kelas,
                     originalSplitExistingMap: r.splitExistingMap || {},
+                    originalStudentStats: r.studentStats || { totalActive: 0, withEmail: 0 },
+                    studentStats: (r.splitStudentStats && r.splitStudentStats[singleCls]) || { totalActive: 0, withEmail: 0 },
+                    splitStudentStats: r.splitStudentStats || {},
+                    inviteStudents: !!r.inviteStudents,
+                    tryDirectEnrollStudents: !!r.tryDirectEnrollStudents,
                     slotCount: r.slotCount,
                     alreadyCreated: splitDone,
                     existingRecord: existingSplitRec,
@@ -3633,6 +4051,10 @@
                     alreadyCreated: false,
                     existingRecord: null,
                     splitExistingMap: r.originalSplitExistingMap || {},
+                    studentStats: r.originalStudentStats || r.studentStats || { totalActive: 0, withEmail: 0 },
+                    splitStudentStats: r.splitStudentStats || {},
+                    inviteStudents: !!r.inviteStudents,
+                    tryDirectEnrollStudents: !!r.tryDirectEnrollStudents,
                     selected: true,
                     coTeachersInput: r.coTeachersInput || '',
                   });
@@ -3667,6 +4089,8 @@
               mata_pelajaran: r.mata_pelajaran,
               kelas: r.kelas,
               coTeachers: r.coTeachersInput || '',
+              inviteStudents: !!r.inviteStudents,
+              tryDirectEnrollStudents: !!r.tryDirectEnrollStudents,
             })),
           };
           google.script.run
@@ -4050,18 +4474,50 @@
                             </div>
 
                             ${!isDone && !isArchived && row.selected && html`
-                              <div className="mt-2.5 pl-6 space-y-1">
-                                <div className="jadual-gc-item-sub text-[10.5px] font-bold text-slate-500">
-                                  Pilihan Co-Teacher (Senarai Guru Sesi):
+                              <div className="mt-2.5 pl-6 space-y-2">
+                                <div className="space-y-1">
+                                  <div className="jadual-gc-item-sub text-[10.5px] font-bold text-slate-500">
+                                    Pilihan Co-Teacher (Senarai Guru Sesi):
+                                  </div>
+                                  <${CoTeacherPicker}
+                                    teachers=${sessionTeachers}
+                                    value=${row.coTeachersInput || ''}
+                                    onChange=${(val) => handleUpdateCoTeachers(row.rowKey, val)}
+                                    disabled=${generating}
+                                    compact=${true}
+                                    placeholder="Pilihan: Cari & pilih nama guru sesi (atau taip emel)..."
+                                  />
                                 </div>
-                                <${CoTeacherPicker}
-                                  teachers=${sessionTeachers}
-                                  value=${row.coTeachersInput || ''}
-                                  onChange=${(val) => handleUpdateCoTeachers(row.rowKey, val)}
-                                  disabled=${generating}
-                                  compact=${true}
-                                  placeholder="Pilihan: Cari & pilih nama guru sesi (atau taip emel)..."
-                                />
+                                <div className="jadual-gc-student-gen-box flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                                  ${(row.studentStats && row.studentStats.withEmail > 0) ? html`
+                                    <label className="inline-flex items-center gap-2 cursor-pointer font-bold select-none">
+                                      <input
+                                        type="checkbox"
+                                        checked=${!!row.inviteStudents}
+                                        onChange=${() => handleToggleInviteStudents(row.rowKey)}
+                                        disabled=${generating}
+                                        className="h-3.5 w-3.5 rounded accent-emerald-600"
+                                      />
+                                      <span>Jemput murid kelas (${row.studentStats.withEmail}/${row.studentStats.totalActive} ada emel)</span>
+                                    </label>
+                                    ${row.inviteStudents && html`
+                                      <label className="inline-flex items-center gap-1.5 cursor-pointer text-[10.5px] font-semibold select-none opacity-90" title="Cuba masukkan murid terus melalui enrollmentCode; jatuh balik ke jemputan jika DELIMa menyekat">
+                                        <input
+                                          type="checkbox"
+                                          checked=${!!row.tryDirectEnrollStudents}
+                                          onChange=${() => handleToggleDirectEnroll(row.rowKey)}
+                                          disabled=${generating}
+                                          className="h-3.5 w-3.5 rounded accent-emerald-600"
+                                        />
+                                        <span>Cuba masukkan terus</span>
+                                      </label>
+                                    `}
+                                  ` : html`
+                                    <span className="text-[10.5px] font-semibold opacity-80">
+                                      Murid beremel: ${row.studentStats ? `0/${row.studentStats.totalActive}` : '0'} (tiada emel murid direkodkan dalam MURID-${activeSesi})
+                                    </span>
+                                  `}
+                                </div>
                               </div>
                             `}
 
@@ -4108,7 +4564,19 @@
                                   ${!isArchived && html`
                                     <button
                                       type="button"
+                                      onClick=${() => openStudentDrawer(row)}
+                                      className=${`jadual-btn-gc-student px-2.5 py-1 rounded-lg font-bold inline-flex items-center gap-1 transition-colors ${
+                                        studentRowKey === row.rowKey ? 'is-active' : ''
+                                      }`}
+                                      title="Semak, pilih dan jemput / masukkan murid beremel ke dalam Google Classroom ini"
+                                    >
+                                      <${IconUserPlus} size=${13} />
+                                      <span>+ Murid${row.studentStats && row.studentStats.withEmail > 0 ? ` (${row.studentStats.withEmail})` : ''}</span>
+                                    </button>
+                                    <button
+                                      type="button"
                                       onClick=${() => {
+                                        setStudentRowKey('');
                                         setInviteRowKey(inviteRowKey === row.rowKey ? '' : row.rowKey);
                                         setInviteEmailsInput('');
                                       }}
@@ -4181,6 +4649,182 @@
                                 </div>
                               </div>
                             `}
+
+                            ${isDone && studentRowKey === row.rowKey && (() => {
+                              const allList = studentRoster.students || [];
+                              const q = studentSearch.trim().toLowerCase();
+                              const filteredList = q
+                                ? allList.filter((s) =>
+                                    String(s.nama_murid || '').toLowerCase().includes(q) ||
+                                    String(s.emel_murid || '').toLowerCase().includes(q) ||
+                                    String(s.kelas || '').toLowerCase().includes(q)
+                                  )
+                                : allList;
+                              const enrolledCnt = allList.filter((s) => s.gcStatus === 'enrolled').length;
+                              const invitedCnt = allList.filter((s) => s.gcStatus === 'invited').length;
+                              const pendingCnt = allList.filter((s) => s.gcStatus === 'pending').length;
+                              const manualCnt = String(studentManualInput || '')
+                                .split(/[,;\n]+/)
+                                .map((x) => x.trim())
+                                .filter((x) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x)).length;
+                              const totalToSend = new Set([
+                                ...studentSelectedEmails,
+                                ...String(studentManualInput || '')
+                                  .split(/[,;\n]+/)
+                                  .map((x) => x.trim().toLowerCase())
+                                  .filter((x) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x)),
+                              ]).size;
+
+                              return html`
+                                <div className="jadual-gc-student-drawer space-y-2.5 animate-fadeIn">
+                                  <div className="flex flex-wrap items-center justify-between gap-2">
+                                    <div className="flex items-center gap-1.5 text-[11px] font-extrabold">
+                                      <${IconUserPlus} size=${13} />
+                                      <span>Jemput / Masukkan Murid Beremel (${row.kelas})</span>
+                                    </div>
+                                    <div className="flex flex-wrap items-center gap-1">
+                                      <span className="jadual-gc-student-chip is-enrolled">Sertai: ${enrolledCnt}</span>
+                                      <span className="jadual-gc-student-chip is-invited">Dijemput: ${invitedCnt}</span>
+                                      <span className="jadual-gc-student-chip is-pending">Belum: ${pendingCnt}</span>
+                                    </div>
+                                  </div>
+
+                                  ${studentRoster.loading ? html`
+                                    <div className="py-5 flex items-center justify-center gap-2 text-xs font-semibold opacity-80">
+                                      <div className="w-4 h-4 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin"></div>
+                                      <span>Memuatkan senarai murid & status Google Classroom...</span>
+                                    </div>
+                                  ` : studentRoster.error ? html`
+                                    <div className="p-2.5 rounded-lg text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">
+                                      ${studentRoster.error}
+                                    </div>
+                                  ` : html`
+                                    <div className="flex flex-col sm:flex-row gap-2">
+                                      <input
+                                        type="text"
+                                        className="jadual-gc-student-search flex-1"
+                                        placeholder="Cari nama, kelas atau emel murid..."
+                                        value=${studentSearch}
+                                        onInput=${(e) => setStudentSearch(e.target.value)}
+                                      />
+                                      <div className="flex items-center gap-1.5 shrink-0">
+                                        <button
+                                          type="button"
+                                          onClick=${() => setStudentSelectedEmails(allList.filter((s) => s.gcStatus === 'pending' && s.emel_murid).map((s) => s.emel_murid))}
+                                          className="jadual-btn-gc-student px-2 py-1 rounded-md text-[10.5px] font-bold"
+                                        >
+                                          Pilih Belum (${pendingCnt})
+                                        </button>
+                                        <button
+                                          type="button"
+                                          onClick=${() => setStudentSelectedEmails([])}
+                                          className="jadual-btn-modal-close px-2 py-1 rounded-md bg-slate-200 hover:bg-slate-300 text-slate-700 text-[10.5px] font-bold"
+                                        >
+                                          Nyahpilih
+                                        </button>
+                                      </div>
+                                    </div>
+
+                                    <div className="jadual-gc-student-list custom-scrollbar">
+                                      ${filteredList.length === 0 ? html`
+                                        <div className="p-3 text-center text-[11px] opacity-75">
+                                          ${allList.length === 0
+                                            ? `Tiada murid aktif ditemui bagi kelas ${row.kelas} dalam MURID-${activeSesi}.`
+                                            : 'Tiada murid sepadan dengan carian.'}
+                                        </div>
+                                      ` : filteredList.map((st, sIdx) => {
+                                        const canPick = Boolean(st.emel_murid && st.gcStatus !== 'enrolled' && st.gcStatus !== 'invited');
+                                        const isChecked = canPick && studentSelectedEmails.includes(st.emel_murid);
+                                        const chipCls = st.gcStatus === 'enrolled'
+                                          ? 'is-enrolled'
+                                          : st.gcStatus === 'invited'
+                                            ? 'is-invited'
+                                            : st.gcStatus === 'pending'
+                                              ? 'is-pending'
+                                              : 'is-none';
+                                        const chipTxt = st.gcStatus === 'enrolled'
+                                          ? 'Sudah Sertai'
+                                          : st.gcStatus === 'invited'
+                                            ? 'Dijemput'
+                                            : st.gcStatus === 'pending'
+                                              ? 'Belum'
+                                              : 'Tiada Emel';
+                                        return html`
+                                          <label key=${`${st.emel_murid || st.nama_murid}-${sIdx}`} className=${`jadual-gc-student-row ${canPick ? 'cursor-pointer' : 'opacity-75'}`}>
+                                            <div className="flex items-center gap-2 min-w-0 flex-1">
+                                              <input
+                                                type="checkbox"
+                                                disabled=${!canPick || studentSending}
+                                                checked=${isChecked}
+                                                onChange=${() => {
+                                                  if (!canPick) return;
+                                                  setStudentSelectedEmails((prev) =>
+                                                    prev.includes(st.emel_murid)
+                                                      ? prev.filter((em) => em !== st.emel_murid)
+                                                      : [...prev, st.emel_murid]
+                                                  );
+                                                }}
+                                                className="h-3.5 w-3.5 rounded accent-emerald-600 shrink-0"
+                                              />
+                                              <div className="min-w-0 flex-1">
+                                                <div className="font-bold truncate">${st.nama_murid}</div>
+                                                <div className="text-[10px] opacity-75 truncate">${st.emel_murid || 'Emel belum didaftarkan'} · ${st.kelas}</div>
+                                              </div>
+                                            </div>
+                                            <span className=${`jadual-gc-student-chip ${chipCls}`}>${chipTxt}</span>
+                                          </label>
+                                        `;
+                                      })}
+                                    </div>
+
+                                    <div className="space-y-1.5">
+                                      <textarea
+                                        className="jadual-gc-student-search min-h-[3.2rem] resize-none"
+                                        placeholder="Pilihan: Tambah emel murid secara manual (pisahkan dengan koma atau baris baharu)..."
+                                        value=${studentManualInput}
+                                        onInput=${(e) => setStudentManualInput(e.target.value)}
+                                        disabled=${studentSending}
+                                      />
+                                      <label className="inline-flex items-center gap-1.5 text-[10.5px] font-semibold cursor-pointer select-none">
+                                        <input
+                                          type="checkbox"
+                                          checked=${!!studentTryDirectEnroll}
+                                          onChange=${() => setStudentTryDirectEnroll((p) => !p)}
+                                          disabled=${studentSending}
+                                          className="h-3.5 w-3.5 rounded accent-emerald-600"
+                                        />
+                                        <span>Cuba masukkan terus melalui kod kelas (jatuh balik automatik ke jemputan jika DELIMa menyekat)</span>
+                                      </label>
+                                    </div>
+                                  `}
+
+                                  <div className="flex items-center justify-end gap-2">
+                                    <button
+                                      type="button"
+                                      onClick=${() => setStudentRowKey('')}
+                                      disabled=${studentSending}
+                                      className="jadual-btn-modal-close px-3 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold text-[11px]"
+                                    >
+                                      Tutup
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick=${() => handleSendStudentInvites(row)}
+                                      disabled=${studentSending || totalToSend === 0}
+                                      className="jadual-btn-gc-open px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] inline-flex items-center gap-1.5 disabled:opacity-50"
+                                    >
+                                      ${studentSending ? html`
+                                        <span className="w-3 h-3 border-2 border-white/40 border-t-white rounded-full animate-spin"></span>
+                                        <span>Memproses...</span>
+                                      ` : html`
+                                        <${IconUserPlus} size=${13} />
+                                        <span>${studentTryDirectEnroll ? `Masukkan / Jemput (${totalToSend})` : `Jemput Murid (${totalToSend})`}</span>
+                                      `}
+                                    </button>
+                                  </div>
+                                </div>
+                              `;
+                            })()}
                           </div>
                         `;
                       })}
@@ -4336,7 +4980,7 @@
       }) {
         const [isOpen, setIsOpen] = useState(false);
         const containerRef = useRef(null);
-        const [coords, setCoords] = useState({ top: 0, left: 0, width: 0, maxHeight: 240 });
+        const [coords, setCoords] = useState({ top: 0, left: 0, width: 0, maxHeight: 240, isMobileCenter: false });
         const internalValue = isSingle ? (value ? [value] : []) : (Array.isArray(value) ? value : []);
         const hasTimeHints = Boolean(useToggleGrid && slotTimeHints && Object.keys(slotTimeHints).length > 0);
         const displayedOptions = React.useMemo(() => {
@@ -4348,6 +4992,19 @@
         }, [options, sortNumeric]);
 
         const updateCoords = () => {
+          const isMobile = window.innerWidth < 640;
+          if (isMobile && useToggleGrid) {
+            const modalW = Math.min(window.innerWidth - 28, 340);
+            const modalMaxH = Math.min(Math.round(window.innerHeight * 0.72), 400);
+            setCoords({
+              top: 0,
+              left: 0,
+              width: modalW,
+              maxHeight: modalMaxH,
+              isMobileCenter: true,
+            });
+            return;
+          }
           if (containerRef.current) {
             const rect = containerRef.current.getBoundingClientRect();
             const viewportPadding = 8;
@@ -4366,12 +5023,16 @@
             const top = openUpward
               ? Math.max(window.scrollY + viewportPadding, (rect.top + window.scrollY) - maxHeightFromSpace - 4)
               : rect.bottom + window.scrollY + 4;
+            const rawWidth = Math.max(rect.width, hasTimeHints ? 220 : rect.width);
+            const maxLeft = Math.max(viewportPadding, window.scrollX + window.innerWidth - rawWidth - viewportPadding);
+            const clampedLeft = Math.min(Math.max(window.scrollX + viewportPadding, rect.left + window.scrollX), maxLeft);
 
             setCoords({
               top,
-              left: rect.left + window.scrollX,
-              width: Math.max(rect.width, hasTimeHints ? 220 : rect.width),
-              maxHeight: maxHeightFromSpace
+              left: clampedLeft,
+              width: rawWidth,
+              maxHeight: maxHeightFromSpace,
+              isMobileCenter: false,
             });
           }
         };
@@ -4386,7 +5047,7 @@
           if (useTags) return html`<div className="flex flex-wrap gap-1.5">${valuesToShow.map(val => html`<span key=${val} className="inline-block bg-blue-100 text-blue-800 text-[10px] px-2 py-0.5 rounded-full border border-blue-200 font-bold shadow-sm whitespace-nowrap">${val}</span>`)}</div>`;
           return html`<span className=${textClassName || 'text-gray-900 font-medium mr-2'}>${valuesToShow.join(', ')}</span>`;
         };
-        const dropdownContent = isOpen ? createPortal(html`<div id="multiselect-dropdown-portal" className="absolute z-[9999] bg-white border border-gray-200 rounded-lg shadow-xl overflow-y-auto animate-fadeIn custom-scrollbar" style=${{ top: `${coords.top}px`, left: `${coords.left}px`, width: `${coords.width}px`, maxHeight: `${coords.maxHeight}px` }}><div className="sticky top-0 bg-gray-50 border-b border-gray-200 px-3 py-2 flex items-center justify-between z-10"><span className="text-xs font-bold text-gray-500 uppercase tracking-wider">${placeholder}</span><button title="Padam pilihan" onClick=${(e) => { e.stopPropagation(); onChange(isSingle ? '' : []); setIsOpen(false); }} className="text-gray-400 hover:text-gray-700"><${IconX} size=${16} /></button></div>${useToggleGrid ? html`<div className="p-3"><div className="grid grid-cols-4 gap-2">${displayedOptions.map((option) => { const isSelected = internalValue.includes(option); const hint = slotTimeHints && slotTimeHints[String(option)]; return html`<button key=${option} type="button" onClick=${(e) => { e.stopPropagation(); toggleOption(option); }} className=${`rounded-md py-1 px-0.5 text-sm font-bold border transition-all flex flex-col items-center justify-center ${isSelected ? 'bg-blue-600 border-blue-600 text-white' : 'bg-white border-gray-300 text-gray-700 hover:bg-blue-50 hover:border-blue-300'}`}><span>${option}</span>${hint && html`<span className=${`text-[8px] font-semibold leading-tight mt-0.5 ${isSelected ? 'text-blue-100' : 'text-gray-400'}`}>${hint.replace(/\s*(AM|PM)$/i, '')}</span>`}</button>`; })}</div></div>` : html`<div className="p-1">${displayedOptions.map((option) => { const isSelected = internalValue.includes(option); return html`<div key=${option} onClick=${() => toggleOption(option)} className=${`cursor-pointer px-3 py-2 text-sm rounded-md transition-all mb-0.5 flex items-center justify-between ${isSelected ? 'bg-blue-50 text-blue-700 font-medium' : 'text-gray-700 hover:bg-gray-100'}`}><span>${option}</span>${isSelected && html`<${IconCheck} size=${16} className="text-blue-600" />`}</div>`; })}</div>`}</div>`, document.body) : null;
+        const dropdownContent = isOpen ? createPortal(html`<${React.Fragment}>${coords.isMobileCenter && html`<div onClick=${() => setIsOpen(false)} className="fixed inset-0 z-[9998] bg-slate-900/45 backdrop-blur-[1px]"></div>`}<div id="multiselect-dropdown-portal" className=${`${coords.isMobileCenter ? 'fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 shadow-2xl' : 'absolute shadow-xl'} z-[9999] bg-white border border-gray-200 rounded-xl overflow-y-auto animate-fadeIn custom-scrollbar`} style=${coords.isMobileCenter ? { width: `${coords.width}px`, maxHeight: `${coords.maxHeight}px` } : { top: `${coords.top}px`, left: `${coords.left}px`, width: `${coords.width}px`, maxHeight: `${coords.maxHeight}px` }}><div className="sticky top-0 bg-gray-50 border-b border-gray-200 px-3 py-2 flex items-center justify-between z-10"><span className="text-xs font-bold text-gray-500 uppercase tracking-wider">${placeholder}</span><div className="flex items-center gap-2"><button type="button" title="Padam pilihan" onClick=${(e) => { e.stopPropagation(); onChange(isSingle ? '' : []); setIsOpen(false); }} className="text-gray-400 hover:text-gray-700"><${IconX} size=${16} /></button></div></div>${useToggleGrid ? html`<div className="p-3"><div className="grid grid-cols-4 gap-2">${displayedOptions.map((option) => { const isSelected = internalValue.includes(option); const hint = slotTimeHints && slotTimeHints[String(option)]; return html`<button key=${option} type="button" onClick=${(e) => { e.stopPropagation(); toggleOption(option); }} className=${`rounded-md py-1.5 px-0.5 text-sm font-bold border transition-all flex flex-col items-center justify-center ${isSelected ? 'bg-blue-600 border-blue-600 text-white' : 'bg-white border-gray-300 text-gray-700 hover:bg-blue-50 hover:border-blue-300'}`}><span>${option}</span>${hint && html`<span className=${`text-[8.5px] font-semibold leading-tight mt-0.5 ${isSelected ? 'text-blue-100' : 'text-gray-400'}`}>${hint.replace(/\s*(AM|PM)$/i, '')}</span>`}</button>`; })}</div>${coords.isMobileCenter && html`<button type="button" onClick=${() => setIsOpen(false)} className="mt-3 w-full py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs">Selesai</button>`}</div>` : html`<div className="p-1">${displayedOptions.map((option) => { const isSelected = internalValue.includes(option); return html`<div key=${option} onClick=${() => toggleOption(option)} className=${`cursor-pointer px-3 py-2 text-sm rounded-md transition-all mb-0.5 flex items-center justify-between ${isSelected ? 'bg-blue-50 text-blue-700 font-medium' : 'text-gray-700 hover:bg-gray-100'}`}><span>${option}</span>${isSelected && html`<${IconCheck} size=${16} className="text-blue-600" />`}</div>`; })}</div>`}</div></${React.Fragment}>`, document.body) : null;
 
         const defaultTriggerStyle = isOpen ? 'border-blue-500 ring-2 ring-blue-100 bg-white' : 'border-gray-300 bg-white hover:border-gray-400';
         const finalTriggerClass = triggerClassName
@@ -4662,43 +5323,43 @@
         const DAY_THEMES = {
           AHAD: {
             card: 'border-rose-300/90 bg-rose-50/70 day-card-AHAD',
-            bgOnly: 'bg-rose-50/70',
+            bgOnly: 'bg-rose-50/70 day-swipe-bg-AHAD',
             header: 'bg-rose-100/70 border-rose-200/90 day-header-AHAD',
             dropdown: 'bg-rose-100/90 text-rose-950 border-rose-300 shadow-xs font-black ring-1 ring-rose-300/50 hover:bg-rose-100 day-dropdown-AHAD',
           },
           ISNIN: {
             card: 'border-amber-300/90 bg-amber-50/70 day-card-ISNIN',
-            bgOnly: 'bg-amber-50/70',
+            bgOnly: 'bg-amber-50/70 day-swipe-bg-ISNIN',
             header: 'bg-amber-100/70 border-amber-200/90 day-header-ISNIN',
             dropdown: 'bg-amber-100/90 text-amber-950 border-amber-300 shadow-xs font-black ring-1 ring-amber-300/50 hover:bg-amber-100 day-dropdown-ISNIN',
           },
           SELASA: {
             card: 'border-emerald-300/90 bg-emerald-50/70 day-card-SELASA',
-            bgOnly: 'bg-emerald-50/70',
+            bgOnly: 'bg-emerald-50/70 day-swipe-bg-SELASA',
             header: 'bg-emerald-100/70 border-emerald-200/90 day-header-SELASA',
             dropdown: 'bg-emerald-100/90 text-emerald-950 border-emerald-300 shadow-xs font-black ring-1 ring-emerald-300/50 hover:bg-emerald-100 day-dropdown-SELASA',
           },
           RABU: {
             card: 'border-sky-300/90 bg-sky-50/70 day-card-RABU',
-            bgOnly: 'bg-sky-50/70',
+            bgOnly: 'bg-sky-50/70 day-swipe-bg-RABU',
             header: 'bg-sky-100/70 border-sky-200/90 day-header-RABU',
             dropdown: 'bg-sky-100/90 text-sky-950 border-sky-300 shadow-xs font-black ring-1 ring-sky-300/50 hover:bg-sky-100 day-dropdown-RABU',
           },
           KHAMIS: {
             card: 'border-purple-300/90 bg-purple-50/70 day-card-KHAMIS',
-            bgOnly: 'bg-purple-50/70',
+            bgOnly: 'bg-purple-50/70 day-swipe-bg-KHAMIS',
             header: 'bg-purple-100/70 border-purple-200/90 day-header-KHAMIS',
             dropdown: 'bg-purple-100/90 text-purple-950 border-purple-300 shadow-xs font-black ring-1 ring-purple-300/50 hover:bg-purple-100 day-dropdown-KHAMIS',
           },
           JUMAAT: {
             card: 'border-teal-300/90 bg-teal-50/70 day-card-JUMAAT',
-            bgOnly: 'bg-teal-50/70',
+            bgOnly: 'bg-teal-50/70 day-swipe-bg-JUMAAT',
             header: 'bg-teal-100/70 border-teal-200/90 day-header-JUMAAT',
             dropdown: 'bg-teal-100/90 text-teal-950 border-teal-300 shadow-xs font-black ring-1 ring-teal-300/50 hover:bg-teal-100 day-dropdown-JUMAAT',
           },
           SABTU: {
             card: 'border-indigo-300/90 bg-indigo-50/70 day-card-SABTU',
-            bgOnly: 'bg-indigo-50/70',
+            bgOnly: 'bg-indigo-50/70 day-swipe-bg-SABTU',
             header: 'bg-indigo-100/70 border-indigo-200/90 day-header-SABTU',
             dropdown: 'bg-indigo-100/90 text-indigo-950 border-indigo-300 shadow-xs font-black ring-1 ring-indigo-300/50 hover:bg-indigo-100 day-dropdown-SABTU',
           },
@@ -4706,9 +5367,9 @@
 
         const DEFAULT_DAY_THEME = {
           card: 'border-gray-300 bg-gray-50/70 day-card-DEFAULT',
-          bgOnly: 'bg-gray-50/70',
+          bgOnly: 'bg-gray-50/70 day-swipe-bg-DEFAULT',
           header: 'bg-gray-100/70 border-gray-200 day-header-DEFAULT',
-          dropdown: 'bg-white text-gray-800 border-gray-300 shadow-xs font-bold hover:bg-gray-50',
+          dropdown: 'bg-white text-gray-800 border-gray-300 shadow-xs font-bold hover:bg-gray-50 day-dropdown-DEFAULT',
         };
 
         const getDayTheme = (name) => DAY_THEMES[name] || DEFAULT_DAY_THEME;
@@ -4797,8 +5458,7 @@
                 type="button"
                 onClick=${() => !isFirst && onMoveGroup(index, index - 1)}
                 disabled=${isFirst}
-                className=${`p-1.5 rounded-lg transition-all ${isFirst ? 'text-black/20 cursor-not-allowed' : 'text-gray-600 hover:bg-black/10 active:scale-95'
-          }`}
+                className="day-header-move-btn p-1.5 rounded-lg transition-all active:scale-95"
                 title="Naikkan hari"
               >
                 <${IconArrowUp} size=${16} />
@@ -4807,8 +5467,7 @@
                 type="button"
                 onClick=${() => !isLast && onMoveGroup(index, index + 1)}
                 disabled=${isLast}
-                className=${`p-1.5 rounded-lg transition-all ${isLast ? 'text-black/20 cursor-not-allowed' : 'text-gray-600 hover:bg-black/10 active:scale-95'
-          }`}
+                className="day-header-move-btn p-1.5 rounded-lg transition-all active:scale-95"
                 title="Turunkan hari"
               >
                 <${IconArrowDown} size=${16} />
@@ -6612,7 +7271,7 @@
                     </div>
                   </div>
                   ${dayGroups.map((group, index) => html`<${TimetableDay} key=${group.id} id=${group.id} index=${index} dayName=${group.dayName} entries=${group.entries} canRemoveGroup=${dayGroups.length > 1} isFirst=${index === 0} isLast=${index === dayGroups.length - 1} onUpdateDayName=${(name) => updateDayName(group.id, name)} onRemoveGroup=${() => removeDayGroup(group.id)} onAddEntry=${() => addEntry(group.id)} onUpdateEntry=${(entryIndex, field, value) => updateEntry(group.id, entryIndex, field, value)} onRemoveEntry=${(entryIndex) => removeEntry(group.id, entryIndex)} onMoveGroup=${moveDayGroup} subjectOptions=${optSubjects} classOptions=${optClasses} isSaving=${isSaving || isArchived} isLoading=${false} waktuPdpSets=${waktuPdpSets} idSetWaktu=${group.idSetWaktu || ''} onUpdateSetWaktu=${(val) => updateDaySetWaktu(group.id, val)} onApplySetWaktuAll=${(val) => applySetWaktuToAllDays(val)} />`)}
-                  <button onClick=${addDayGroup} disabled=${isSaving || isArchived} className=${`w-full py-4 mt-6 border-2 border-dashed border-gray-300 rounded-xl text-gray-500 hover:border-blue-400 hover:text-blue-600 hover:bg-blue-50 transition-all flex flex-row items-center justify-center gap-2 group ${isSaving || isArchived ? 'opacity-50 cursor-not-allowed' : ''}`}><div className="bg-gray-100 group-hover:bg-blue-100 p-2 rounded-full transition-colors"><${IconPlus} size=${24} /></div><span className="font-bold text-sm">Hari Baharu</span></button>
+                  <button type="button" onClick=${addDayGroup} disabled=${isSaving || isArchived} className=${`btn-add-day-jadual w-full py-4 mt-6 rounded-xl transition-all flex flex-row items-center justify-center gap-2.5 group cursor-pointer ${isSaving || isArchived ? 'opacity-50 cursor-not-allowed' : ''}`}><div className="btn-add-day-icon p-2 rounded-full transition-colors"><${IconPlus} size=${22} /></div><span className="font-extrabold text-sm tracking-wide">Hari Baharu</span></button>
                 </div>
                 <div className="fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur border-t border-gray-200 p-2 shadow-[0_-8px_30px_rgba(0,0,0,0.12)] z-30 pb-safe bottom-floating-bar">
                   <div className="max-w-2xl mx-auto grid grid-cols-3 gap-2">

@@ -19,8 +19,6 @@ const BACKUP_SESSION_DATA_TABS = [
   'JadualGuru',
   'RPH',
   'RPT',
-  'KelasMurid',
-  'Murid',
   'PBD',
   'KehadiranMurid',
   'GoogleClassroom',
@@ -1640,6 +1638,18 @@ function backupRestoreFullFileAsOwner_(payload) {
     const newSheetId = restoredFile.getId();
     const newSs = SpreadsheetApp.openById(newSheetId);
 
+    // Simpan id_gsheet_sesi_murid aktif sebelum fail asal dinamakan semula (elak pautan Sheet Murid berkongsi hilang)
+    let prevMuridSheetId = '';
+    if (prevEntry.s) {
+      try {
+        const prevSs = SpreadsheetApp.openById(prevEntry.s);
+        const prevTetapan = prevSs.getSheetByName('TetapanSesi');
+        if (prevTetapan) {
+          prevMuridSheetId = String(readKeyValueSheet_(prevTetapan).map.id_gsheet_sesi_murid || '').trim();
+        }
+      } catch (pmErr) { /* noop */ }
+    }
+
     // Namakan semula fail asal jika masih wujud & tidak di Trash (simpan selamat, bukan padam)
     let renamedOldFile = null;
     if (prevEntry.s && prevEntry.s !== newSheetId) {
@@ -1679,13 +1689,18 @@ function backupRestoreFullFileAsOwner_(payload) {
     extraObj.sandaran = cfg;
 
     if (shTetapan) {
-      writeKeyValueSheet_(shTetapan, {
+      const tetapanRestoreUpdates = {
         tahun_persekolahan: targetSesi,
         id_gsheet_sesi_rph: newSheetId,
         id_gdrive_folder_sesi_rph: folderSesiId,
         id_gdrive_folder_sesi_salinan: finalSalinanIds.join('|'),
         tetapan_tambahan: JSON.stringify(extraObj),
-      });
+      };
+      const keptMuridId = prevMuridSheetId || String(restoredKv.id_gsheet_sesi_murid || '').trim();
+      if (keptMuridId) {
+        tetapanRestoreUpdates.id_gsheet_sesi_murid = keptMuridId;
+      }
+      writeKeyValueSheet_(shTetapan, tetapanRestoreUpdates);
     }
 
     // Kemas kini peta_sesi dalam TetapanAsas Sheet Sistem
@@ -1977,11 +1992,6 @@ function backupRestoreTabsAsOwner_(payload) {
           sessionCacheSet_(CACHE_KEY_CUTI_LIST, targetSesi, getCutiListAsOwner_(targetSesi), CACHE_TTL_SECONDS);
         }
       } catch (e2) {}
-    }
-    if (restoredTabNames.indexOf('KelasMurid') !== -1) {
-      try {
-        sessionCacheSet_(CACHE_KEY_CLASS_LIST, targetSesi, loadClassListFromSheet(targetSesi), CACHE_TTL_SECONDS);
-      } catch (e3) {}
     }
     if (typeof invalidatePantauSessionCaches_ === 'function') {
       try {

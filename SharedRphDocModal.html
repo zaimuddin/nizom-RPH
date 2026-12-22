@@ -1,0 +1,1834 @@
+<!-- Modul Kongsi: Dokumen RPH Minggu Ini (Butang, Modal 2-Tab, Penapisan & Cache)
+     Digunakan bersama oleh RPH_Pantau.html dan RPH_Rekod.html.
+     Semua gaya menyokong Tema Cerah & Tema Gelap dengan kontras tinggi (WCAG AA). -->
+<style>
+  /* ── 1. BUTANG DOKUMEN RPH MINGGU INI ── */
+  .nrph-doc-btn {
+    width: 100%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.42rem;
+    padding: 0.44rem 0.62rem;
+    border-radius: 0.6rem;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: 0.01em;
+    color: #312e81;
+    background: linear-gradient(135deg, #eef2ff 0%, #e0e7ff 100%);
+    border: 1.5px solid #a5b4fc;
+    box-shadow: 0 1px 2px rgba(79, 70, 229, 0.12);
+    cursor: pointer;
+    transition: transform 0.16s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.16s ease, background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+  }
+
+  .nrph-doc-btn:hover:not(:disabled) {
+    transform: translateY(-1px);
+    background: linear-gradient(135deg, #e0e7ff 0%, #c7d2fe 100%);
+    border-color: #6366f1;
+    color: #1e1b4b;
+    box-shadow: 0 4px 10px -2px rgba(79, 70, 229, 0.26);
+  }
+
+  .nrph-doc-btn:active:not(:disabled) {
+    transform: scale(0.98);
+  }
+
+  .nrph-doc-btn:focus-visible {
+    outline: 2.5px solid #4f46e5;
+    outline-offset: 2px;
+  }
+
+  .nrph-doc-btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  .nrph-doc-btn.is-compact-mobile {
+    font-size: 10.5px;
+    padding: 0.4rem 0.45rem;
+    gap: 0.3rem;
+  }
+
+  @media (min-width: 640px) {
+    .nrph-doc-btn.is-compact-mobile {
+      font-size: 11px;
+      padding: 0.44rem 0.62rem;
+      gap: 0.42rem;
+    }
+  }
+
+  body.theme-gelap .nrph-doc-btn,
+  [data-nizom-theme="gelap"] .nrph-doc-btn {
+    background: linear-gradient(135deg, rgba(79, 70, 229, 0.34) 0%, rgba(99, 102, 241, 0.24) 100%) !important;
+    border-color: rgba(165, 180, 252, 0.58) !important;
+    color: #f5f3ff !important;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.34) !important;
+  }
+
+  body.theme-gelap .nrph-doc-btn:hover:not(:disabled),
+  [data-nizom-theme="gelap"] .nrph-doc-btn:hover:not(:disabled) {
+    background: linear-gradient(135deg, rgba(99, 102, 241, 0.48) 0%, rgba(79, 70, 229, 0.38) 100%) !important;
+    border-color: #a5b4fc !important;
+    color: #ffffff !important;
+    box-shadow: 0 4px 14px rgba(99, 102, 241, 0.34) !important;
+  }
+
+  body.theme-gelap .nrph-doc-btn:focus-visible,
+  [data-nizom-theme="gelap"] .nrph-doc-btn:focus-visible {
+    outline-color: #a5b4fc !important;
+  }
+
+  /* Label ganti apabila semua RPH selesai ialah penangguhan/catatan pengecualian */
+  .nrph-doc-empty-note {
+    width: 100%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.3rem;
+    padding: 0.32rem 0.45rem;
+    border-radius: 0.55rem;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1.25;
+    text-align: center;
+    color: #78350f;
+    background-color: #fef3c7;
+    border: 1px dashed #d97706;
+    cursor: help;
+  }
+
+  body.theme-gelap .nrph-doc-empty-note,
+  [data-nizom-theme="gelap"] .nrph-doc-empty-note {
+    color: #fde68a !important;
+    background-color: rgba(217, 119, 6, 0.18) !important;
+    border-color: rgba(251, 191, 36, 0.58) !important;
+  }
+
+  /* ── 2. MODAL DOKUMEN RPH (2-TAB: DOKUMEN & MUAT TURUN | HANTAR EMEL) ── */
+  .nrph-doc-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 10000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+    background-color: rgba(15, 23, 42, 0.58);
+    backdrop-filter: blur(4px);
+    animation: nrphDocFadeIn 0.18s ease-out;
+  }
+
+  @keyframes nrphDocFadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  .nrph-doc-modal-dialog {
+    width: 100%;
+    max-width: 32rem;
+    max-height: 92vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    border-radius: 0.95rem;
+    background-color: #ffffff;
+    border: 1px solid #cbd5e1;
+    color: #0f172a;
+    box-shadow: 0 24px 48px -12px rgba(15, 23, 42, 0.34);
+  }
+
+  body.theme-gelap .nrph-doc-modal-dialog,
+  [data-nizom-theme="gelap"] .nrph-doc-modal-dialog {
+    background-color: #1e293b !important;
+    border-color: #475569 !important;
+    color: #f8fafc !important;
+    box-shadow: 0 24px 56px -12px rgba(0, 0, 0, 0.72) !important;
+  }
+
+  .nrph-doc-modal-header {
+    padding: 1.15rem 1.25rem 0.85rem;
+    border-bottom: 1px solid #e2e8f0;
+    background-color: #ffffff;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
+  body.theme-gelap .nrph-doc-modal-header,
+  [data-nizom-theme="gelap"] .nrph-doc-modal-header {
+    background-color: #1e293b !important;
+    border-bottom-color: #334155 !important;
+  }
+
+  .nrph-doc-modal-icon-box {
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 0.75rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    background-color: #d1fae5;
+    border: 1px solid #6ee7b7;
+    color: #065f46;
+  }
+
+  body.theme-gelap .nrph-doc-modal-icon-box,
+  [data-nizom-theme="gelap"] .nrph-doc-modal-icon-box {
+    background-color: rgba(16, 185, 129, 0.22) !important;
+    border-color: rgba(52, 211, 153, 0.55) !important;
+    color: #a7f3d0 !important;
+  }
+
+  .nrph-doc-modal-title {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 800;
+    line-height: 1.25;
+    color: #0f172a;
+  }
+
+  body.theme-gelap .nrph-doc-modal-title,
+  [data-nizom-theme="gelap"] .nrph-doc-modal-title {
+    color: #f8fafc !important;
+  }
+
+  .nrph-doc-modal-subtitle {
+    margin: 0.15rem 0 0;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #475569;
+  }
+
+  body.theme-gelap .nrph-doc-modal-subtitle,
+  [data-nizom-theme="gelap"] .nrph-doc-modal-subtitle {
+    color: #cbd5e1 !important;
+  }
+
+  .nrph-doc-modal-filename {
+    display: inline-block;
+    max-width: 100%;
+    margin-top: 0.4rem;
+    padding: 0.18rem 0.5rem;
+    border-radius: 0.4rem;
+    font-size: 10.5px;
+    font-weight: 700;
+    color: #334155;
+    background-color: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  body.theme-gelap .nrph-doc-modal-filename,
+  [data-nizom-theme="gelap"] .nrph-doc-modal-filename {
+    color: #e2e8f0 !important;
+    background-color: #0f172a !important;
+    border-color: #475569 !important;
+  }
+
+  .nrph-doc-modal-close-icon {
+    padding: 0.35rem;
+    border-radius: 0.5rem;
+    border: 1px solid transparent;
+    background: transparent;
+    color: #475569;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  }
+
+  .nrph-doc-modal-close-icon:hover {
+    background-color: #f1f5f9;
+    border-color: #cbd5e1;
+    color: #0f172a;
+  }
+
+  .nrph-doc-modal-close-icon:focus-visible {
+    outline: 2px solid #4f46e5;
+    outline-offset: 1px;
+  }
+
+  body.theme-gelap .nrph-doc-modal-close-icon,
+  [data-nizom-theme="gelap"] .nrph-doc-modal-close-icon {
+    color: #cbd5e1 !important;
+  }
+
+  body.theme-gelap .nrph-doc-modal-close-icon:hover,
+  [data-nizom-theme="gelap"] .nrph-doc-modal-close-icon:hover {
+    background-color: #334155 !important;
+    border-color: #64748b !important;
+    color: #ffffff !important;
+  }
+
+  /* Tab Bar 2-Segmen */
+  .nrph-doc-tabbar-wrap {
+    padding: 0.75rem 1.25rem 0;
+    background-color: #ffffff;
+  }
+
+  body.theme-gelap .nrph-doc-tabbar-wrap,
+  [data-nizom-theme="gelap"] .nrph-doc-tabbar-wrap {
+    background-color: #1e293b !important;
+  }
+
+  .nrph-doc-tabbar {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.25rem;
+    padding: 0.25rem;
+    border-radius: 0.75rem;
+    background-color: #f1f5f9;
+    border: 1px solid #cbd5e1;
+  }
+
+  body.theme-gelap .nrph-doc-tabbar,
+  [data-nizom-theme="gelap"] .nrph-doc-tabbar {
+    background-color: #0f172a !important;
+    border-color: #334155 !important;
+  }
+
+  .nrph-doc-tab {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    padding: 0.55rem 0.7rem;
+    border-radius: 0.55rem;
+    border: 1px solid transparent;
+    background: transparent;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: #475569;
+    cursor: pointer;
+    transition: color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+  }
+
+  .nrph-doc-tab:hover {
+    color: #0f172a;
+    background-color: rgba(255, 255, 255, 0.75);
+  }
+
+  .nrph-doc-tab[aria-selected="true"] {
+    color: #312e81;
+    background-color: #ffffff;
+    border-color: #c7d2fe;
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.1);
+  }
+
+  .nrph-doc-tab[aria-selected="true"]::after {
+    content: "";
+    position: absolute;
+    inset: auto 0.85rem 0.16rem;
+    border-block-end: 2.5px solid #4f46e5;
+    border-radius: 9999px;
+  }
+
+  .nrph-doc-tab:focus-visible {
+    outline: 2px solid #4f46e5;
+    outline-offset: 1px;
+  }
+
+  body.theme-gelap .nrph-doc-tab,
+  [data-nizom-theme="gelap"] .nrph-doc-tab {
+    color: #cbd5e1 !important;
+  }
+
+  body.theme-gelap .nrph-doc-tab:hover,
+  [data-nizom-theme="gelap"] .nrph-doc-tab:hover {
+    color: #ffffff !important;
+    background-color: rgba(148, 163, 184, 0.14) !important;
+  }
+
+  body.theme-gelap .nrph-doc-tab[aria-selected="true"],
+  [data-nizom-theme="gelap"] .nrph-doc-tab[aria-selected="true"] {
+    color: #e0e7ff !important;
+    background-color: #243246 !important;
+    border-color: rgba(129, 140, 248, 0.55) !important;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.42) !important;
+  }
+
+  body.theme-gelap .nrph-doc-tab[aria-selected="true"]::after,
+  [data-nizom-theme="gelap"] .nrph-doc-tab[aria-selected="true"]::after {
+    border-block-end-color: #a5b4fc !important;
+  }
+
+  /* Body Modal */
+  .nrph-doc-modal-body {
+    padding: 0 1.25rem 1.15rem;
+    overflow-y: auto;
+    flex: 1 1 auto;
+    background-color: #ffffff;
+  }
+
+  body.theme-gelap .nrph-doc-modal-body,
+  [data-nizom-theme="gelap"] .nrph-doc-modal-body {
+    background-color: #1e293b !important;
+  }
+
+  /* Primary Action Button: Buka Google Doc */
+  .nrph-doc-primary-btn {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.78rem 1rem;
+    border-radius: 0.78rem;
+    border: 1px solid #3730a3;
+    background: linear-gradient(135deg, #4338ca 0%, #1d4ed8 100%);
+    color: #ffffff;
+    cursor: pointer;
+    box-shadow: 0 6px 14px -4px rgba(55, 48, 163, 0.45);
+    transition: transform 0.16s ease, filter 0.16s ease, box-shadow 0.16s ease;
+  }
+
+  .nrph-doc-primary-btn:hover:not(:disabled) {
+    filter: brightness(1.08);
+    transform: translateY(-1px);
+    box-shadow: 0 8px 18px -4px rgba(55, 48, 163, 0.55);
+  }
+
+  .nrph-doc-primary-btn:active:not(:disabled) {
+    transform: scale(0.99);
+  }
+
+  .nrph-doc-primary-btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  .nrph-doc-primary-btn:focus-visible {
+    outline: 2.5px solid #818cf8;
+    outline-offset: 2px;
+  }
+
+  body.theme-gelap .nrph-doc-primary-btn,
+  [data-nizom-theme="gelap"] .nrph-doc-primary-btn {
+    background: linear-gradient(135deg, #4f46e5 0%, #2563eb 100%) !important;
+    border-color: #818cf8 !important;
+    color: #ffffff !important;
+    box-shadow: 0 6px 16px -4px rgba(0, 0, 0, 0.55) !important;
+  }
+
+  .nrph-doc-primary-sub {
+    font-size: 11px;
+    font-weight: 500;
+    color: #e0e7ff;
+  }
+
+  .nrph-doc-primary-chip {
+    font-size: 11px;
+    font-weight: 800;
+    padding: 0.25rem 0.6rem;
+    border-radius: 0.5rem;
+    background-color: rgba(255, 255, 255, 0.2);
+    color: #ffffff;
+    white-space: nowrap;
+  }
+
+  /* Kad Eksport PDF / Word */
+  .nrph-doc-export-card {
+    display: flex;
+    align-items: center;
+    gap: 0.72rem;
+    padding: 0.72rem 0.85rem;
+    border-radius: 0.75rem;
+    border: 1.5px solid #cbd5e1;
+    background-color: #f8fafc;
+    color: #0f172a;
+    text-align: left;
+    cursor: pointer;
+    transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease, background-color 0.16s ease;
+  }
+
+  .nrph-doc-export-card:hover {
+    transform: translateY(-1px);
+    border-color: #6366f1;
+    background-color: #eef2ff;
+    box-shadow: 0 6px 14px -4px rgba(79, 70, 229, 0.22);
+  }
+
+  .nrph-doc-export-card:focus-visible {
+    outline: 2px solid #4f46e5;
+    outline-offset: 2px;
+  }
+
+  .nrph-doc-export-icon-pdf {
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 0.6rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    background-color: #ffe4e6;
+    border: 1px solid #fda4af;
+    color: #be123c;
+  }
+
+  .nrph-doc-export-icon-docx {
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 0.6rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    background-color: #e0f2fe;
+    border: 1px solid #7dd3fc;
+    color: #0369a1;
+  }
+
+  .nrph-doc-export-title {
+    font-size: 0.78rem;
+    font-weight: 800;
+    color: #0f172a;
+    line-height: 1.2;
+  }
+
+  .nrph-doc-export-desc {
+    font-size: 10.5px;
+    font-weight: 600;
+    color: #475569;
+    margin-top: 0.1rem;
+  }
+
+  body.theme-gelap .nrph-doc-export-card,
+  [data-nizom-theme="gelap"] .nrph-doc-export-card {
+    background-color: #243246 !important;
+    border-color: #475569 !important;
+    color: #f8fafc !important;
+  }
+
+  body.theme-gelap .nrph-doc-export-card:hover,
+  [data-nizom-theme="gelap"] .nrph-doc-export-card:hover {
+    background-color: #334155 !important;
+    border-color: #818cf8 !important;
+    box-shadow: 0 6px 16px -4px rgba(0, 0, 0, 0.52) !important;
+  }
+
+  body.theme-gelap .nrph-doc-export-icon-pdf,
+  [data-nizom-theme="gelap"] .nrph-doc-export-icon-pdf {
+    background-color: rgba(225, 29, 72, 0.24) !important;
+    border-color: rgba(251, 113, 133, 0.55) !important;
+    color: #fecdd3 !important;
+  }
+
+  body.theme-gelap .nrph-doc-export-icon-docx,
+  [data-nizom-theme="gelap"] .nrph-doc-export-icon-docx {
+    background-color: rgba(2, 132, 199, 0.24) !important;
+    border-color: rgba(56, 189, 248, 0.55) !important;
+    color: #bae6fd !important;
+  }
+
+  body.theme-gelap .nrph-doc-export-title,
+  [data-nizom-theme="gelap"] .nrph-doc-export-title {
+    color: #f8fafc !important;
+  }
+
+  body.theme-gelap .nrph-doc-export-desc,
+  [data-nizom-theme="gelap"] .nrph-doc-export-desc {
+    color: #cbd5e1 !important;
+  }
+
+  /* Baris Jana Semula */
+  .nrph-doc-regen-row {
+    padding-top: 0.65rem;
+    border-top: 1px solid #e2e8f0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+
+  body.theme-gelap .nrph-doc-regen-row,
+  [data-nizom-theme="gelap"] .nrph-doc-regen-row {
+    border-top-color: #334155 !important;
+  }
+
+  .nrph-doc-hint-text {
+    font-size: 11px;
+    font-weight: 500;
+    color: #475569;
+  }
+
+  body.theme-gelap .nrph-doc-hint-text,
+  [data-nizom-theme="gelap"] .nrph-doc-hint-text {
+    color: #cbd5e1 !important;
+  }
+
+  .nrph-doc-regen-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.38rem 0.68rem;
+    border-radius: 0.55rem;
+    border: 1px solid #c7d2fe;
+    background-color: #eef2ff;
+    color: #312e81;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  }
+
+  .nrph-doc-regen-btn:hover {
+    background-color: #e0e7ff;
+    border-color: #818cf8;
+    color: #1e1b4b;
+  }
+
+  body.theme-gelap .nrph-doc-regen-btn,
+  [data-nizom-theme="gelap"] .nrph-doc-regen-btn {
+    background-color: rgba(99, 102, 241, 0.22) !important;
+    border-color: rgba(129, 140, 248, 0.55) !important;
+    color: #e0e7ff !important;
+  }
+
+  body.theme-gelap .nrph-doc-regen-btn:hover,
+  [data-nizom-theme="gelap"] .nrph-doc-regen-btn:hover {
+    background-color: rgba(99, 102, 241, 0.36) !important;
+    border-color: #a5b4fc !important;
+    color: #ffffff !important;
+  }
+
+  /* Seksyen Emel */
+  .nrph-doc-section-label {
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: #475569;
+    margin-bottom: 0.35rem;
+    display: block;
+  }
+
+  body.theme-gelap .nrph-doc-section-label,
+  [data-nizom-theme="gelap"] .nrph-doc-section-label {
+    color: #cbd5e1 !important;
+  }
+
+  .nrph-doc-recipient-box {
+    padding: 0.6rem;
+    border-radius: 0.75rem;
+    background-color: #f8fafc;
+    border: 1px solid #cbd5e1;
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+  }
+
+  body.theme-gelap .nrph-doc-recipient-box,
+  [data-nizom-theme="gelap"] .nrph-doc-recipient-box {
+    background-color: #0f172a !important;
+    border-color: #334155 !important;
+  }
+
+  .nrph-doc-recipient-row {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.5rem 0.65rem;
+    border-radius: 0.6rem;
+    border: 1px solid #cbd5e1;
+    background-color: #ffffff;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+  }
+
+  .nrph-doc-recipient-row:hover {
+    border-color: #6366f1;
+    background-color: #eef2ff;
+  }
+
+  body.theme-gelap .nrph-doc-recipient-row,
+  [data-nizom-theme="gelap"] .nrph-doc-recipient-row {
+    background-color: #1e293b !important;
+    border-color: #475569 !important;
+    color: #f1f5f9 !important;
+  }
+
+  body.theme-gelap .nrph-doc-recipient-row:hover,
+  [data-nizom-theme="gelap"] .nrph-doc-recipient-row:hover {
+    background-color: #243246 !important;
+    border-color: #818cf8 !important;
+  }
+
+  .nrph-doc-recipient-meta {
+    font-size: 9.5px;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: #64748b;
+  }
+
+  body.theme-gelap .nrph-doc-recipient-meta,
+  [data-nizom-theme="gelap"] .nrph-doc-recipient-meta {
+    color: #94a3b8 !important;
+  }
+
+  .nrph-doc-recipient-value {
+    font-size: 12px;
+    font-weight: 700;
+    color: #1e293b;
+  }
+
+  body.theme-gelap .nrph-doc-recipient-value,
+  [data-nizom-theme="gelap"] .nrph-doc-recipient-value {
+    color: #f8fafc !important;
+  }
+
+  .nrph-doc-field {
+    width: 100%;
+    padding: 0.65rem 0.78rem;
+    border-radius: 0.68rem;
+    border: 1.5px solid #cbd5e1;
+    background-color: #f8fafc;
+    color: #0f172a;
+    font-size: 12px;
+    font-weight: 500;
+    outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+  }
+
+  .nrph-doc-field:focus {
+    background-color: #ffffff;
+    border-color: #4f46e5;
+    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.18);
+  }
+
+  .nrph-doc-field::placeholder {
+    color: #64748b;
+  }
+
+  body.theme-gelap .nrph-doc-field,
+  [data-nizom-theme="gelap"] .nrph-doc-field {
+    background-color: #0f172a !important;
+    border-color: #475569 !important;
+    color: #f8fafc !important;
+  }
+
+  body.theme-gelap .nrph-doc-field:focus,
+  [data-nizom-theme="gelap"] .nrph-doc-field:focus {
+    background-color: #0b1120 !important;
+    border-color: #818cf8 !important;
+    box-shadow: 0 0 0 3px rgba(129, 140, 248, 0.28) !important;
+  }
+
+  body.theme-gelap .nrph-doc-field::placeholder,
+  [data-nizom-theme="gelap"] .nrph-doc-field::placeholder {
+    color: #94a3b8 !important;
+  }
+
+  .nrph-doc-check-label {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    cursor: pointer;
+    user-select: none;
+    padding: 0 0.2rem;
+    font-size: 12px;
+    font-weight: 600;
+    color: #1e293b;
+  }
+
+  body.theme-gelap .nrph-doc-check-label,
+  [data-nizom-theme="gelap"] .nrph-doc-check-label {
+    color: #e2e8f0 !important;
+  }
+
+  .nrph-doc-send-btn {
+    width: 100%;
+    padding: 0.68rem 1rem;
+    border-radius: 0.75rem;
+    border: 1px solid #3730a3;
+    background: linear-gradient(135deg, #4338ca 0%, #3730a3 100%);
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    cursor: pointer;
+    box-shadow: 0 4px 12px -2px rgba(67, 56, 202, 0.38);
+    transition: transform 0.15s ease, filter 0.15s ease, background 0.15s ease;
+  }
+
+  .nrph-doc-send-btn:hover:not(:disabled) {
+    filter: brightness(1.08);
+    transform: translateY(-1px);
+  }
+
+  .nrph-doc-send-btn:active:not(:disabled) {
+    transform: scale(0.99);
+  }
+
+  .nrph-doc-send-btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.85;
+  }
+
+  .nrph-doc-send-btn.is-sent {
+    background: linear-gradient(135deg, #047857 0%, #065f46 100%) !important;
+    border-color: #10b981 !important;
+    color: #ffffff !important;
+    opacity: 1 !important;
+    cursor: default !important;
+  }
+
+  body.theme-gelap .nrph-doc-send-btn,
+  [data-nizom-theme="gelap"] .nrph-doc-send-btn {
+    background: linear-gradient(135deg, #4f46e5 0%, #4338ca 100%) !important;
+    border-color: #818cf8 !important;
+    color: #ffffff !important;
+  }
+
+  body.theme-gelap .nrph-doc-send-btn.is-sent,
+  [data-nizom-theme="gelap"] .nrph-doc-send-btn.is-sent {
+    background: linear-gradient(135deg, #059669 0%, #047857 100%) !important;
+    border-color: #34d399 !important;
+    color: #ffffff !important;
+  }
+
+  .nrph-doc-status-banner {
+    width: 100%;
+    padding: 0.55rem 0.75rem;
+    border-radius: 0.65rem;
+    font-size: 11.5px;
+    font-weight: 700;
+    text-align: center;
+    border: 1px solid transparent;
+  }
+
+  .nrph-doc-status-banner.is-success {
+    background-color: #d1fae5;
+    border-color: #6ee7b7;
+    color: #065f46;
+  }
+
+  .nrph-doc-status-banner.is-error {
+    background-color: #ffe4e6;
+    border-color: #fda4af;
+    color: #9f1239;
+  }
+
+  .nrph-doc-status-banner.is-amber {
+    background-color: #fef3c7;
+    border-color: #fcd34d;
+    color: #78350f;
+    text-align: left;
+  }
+
+  body.theme-gelap .nrph-doc-status-banner.is-success,
+  [data-nizom-theme="gelap"] .nrph-doc-status-banner.is-success {
+    background-color: rgba(16, 185, 129, 0.2) !important;
+    border-color: rgba(52, 211, 153, 0.55) !important;
+    color: #a7f3d0 !important;
+  }
+
+  body.theme-gelap .nrph-doc-status-banner.is-error,
+  [data-nizom-theme="gelap"] .nrph-doc-status-banner.is-error {
+    background-color: rgba(244, 63, 94, 0.2) !important;
+    border-color: rgba(251, 113, 133, 0.55) !important;
+    color: #fecdd3 !important;
+  }
+
+  body.theme-gelap .nrph-doc-status-banner.is-amber,
+  [data-nizom-theme="gelap"] .nrph-doc-status-banner.is-amber {
+    background-color: rgba(245, 158, 11, 0.18) !important;
+    border-color: rgba(251, 191, 36, 0.55) !important;
+    color: #fde68a !important;
+  }
+
+  /* Footer */
+  .nrph-doc-modal-footer {
+    padding: 0.72rem 1.25rem;
+    background-color: #f8fafc;
+    border-top: 1px solid #e2e8f0;
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.5rem;
+  }
+
+  body.theme-gelap .nrph-doc-modal-footer,
+  [data-nizom-theme="gelap"] .nrph-doc-modal-footer {
+    background-color: #0f172a !important;
+    border-top-color: #334155 !important;
+  }
+
+  .nrph-doc-close-btn {
+    padding: 0.48rem 1.15rem;
+    border-radius: 0.58rem;
+    border: 1.5px solid #cbd5e1;
+    background-color: #ffffff;
+    color: #1e293b;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  }
+
+  .nrph-doc-close-btn:hover {
+    background-color: #f1f5f9;
+    border-color: #94a3b8;
+    color: #0f172a;
+  }
+
+  body.theme-gelap .nrph-doc-close-btn,
+  [data-nizom-theme="gelap"] .nrph-doc-close-btn {
+    background-color: #1e293b !important;
+    border-color: #475569 !important;
+    color: #f1f5f9 !important;
+  }
+
+  body.theme-gelap .nrph-doc-close-btn:hover,
+  [data-nizom-theme="gelap"] .nrph-doc-close-btn:hover {
+    background-color: #334155 !important;
+    border-color: #64748b !important;
+    color: #ffffff !important;
+  }
+
+  .nrph-doc-loading-wrap {
+    padding: 2.25rem 1.5rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+
+  .nrph-doc-spinner {
+    width: 3rem;
+    height: 3rem;
+    border-radius: 9999px;
+    border: 3px solid #e0e7ff;
+    border-top-color: #4f46e5;
+    animation: nrphDocSpin 0.75s linear infinite;
+    margin-bottom: 1rem;
+  }
+
+  body.theme-gelap .nrph-doc-spinner,
+  [data-nizom-theme="gelap"] .nrph-doc-spinner {
+    border-color: rgba(129, 140, 248, 0.25) !important;
+    border-top-color: #a5b4fc !important;
+  }
+
+  @keyframes nrphDocSpin {
+    to { transform: rotate(360deg); }
+  }
+
+  .nrph-doc-loading-meta {
+    font-size: 12px;
+    font-weight: 700;
+    color: #4338ca;
+    margin-top: 0.25rem;
+  }
+
+  body.theme-gelap .nrph-doc-loading-meta,
+  [data-nizom-theme="gelap"] .nrph-doc-loading-meta {
+    color: #a5b4fc !important;
+  }
+
+  .nrph-doc-error-wrap {
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+
+  .nrph-doc-error-icon {
+    width: 3rem;
+    height: 3rem;
+    border-radius: 9999px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 0.85rem;
+    background-color: #ffe4e6;
+    border: 1.5px solid #fda4af;
+    color: #be123c;
+  }
+
+  body.theme-gelap .nrph-doc-error-icon,
+  [data-nizom-theme="gelap"] .nrph-doc-error-icon {
+    background-color: rgba(244, 63, 94, 0.22) !important;
+    border-color: rgba(251, 113, 133, 0.55) !important;
+    color: #fecdd3 !important;
+  }
+
+  .nrph-doc-error-msg {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #be123c;
+    margin: 0.5rem 0 1.25rem;
+    line-height: 1.45;
+  }
+
+  body.theme-gelap .nrph-doc-error-msg,
+  [data-nizom-theme="gelap"] .nrph-doc-error-msg {
+    color: #fda4af !important;
+  }
+
+  /* ── 3. BUTANG TINDAKAN MODAL RPH (PADAM, SALIN, SUNTING, CETAK) ──
+     Kelas semantik khusus yang kebal daripada override Tailwind Tema_Gelap.html */
+  button.rph-modal-action-btn {
+    width: 1.75rem;
+    height: 1.5rem;
+    border-radius: 0.42rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    border: 1px solid transparent;
+    cursor: pointer;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.2);
+    transition: transform 0.14s ease, filter 0.14s ease, box-shadow 0.14s ease, background-color 0.14s ease, border-color 0.14s ease;
+  }
+
+  button.rph-modal-action-btn:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 10px -2px rgba(15, 23, 42, 0.34);
+  }
+
+  button.rph-modal-action-btn:active:not(:disabled) {
+    transform: scale(0.95);
+  }
+
+  button.rph-modal-action-btn:disabled {
+    opacity: 0.5;
+    cursor: wait;
+  }
+
+  button.rph-modal-action-btn:focus-visible {
+    outline: 2px solid #ffffff;
+    outline-offset: 2px;
+  }
+
+  /* Padam */
+  button.rph-modal-action-btn.is-delete {
+    background-color: #e11d48;
+    border-color: #fda4af;
+    color: #ffffff;
+  }
+  button.rph-modal-action-btn.is-delete:hover:not(:disabled) {
+    background-color: #be123c;
+  }
+
+  /* Salin */
+  button.rph-modal-action-btn.is-copy {
+    background-color: #0284c7;
+    border-color: #7dd3fc;
+    color: #ffffff;
+  }
+  button.rph-modal-action-btn.is-copy:hover:not(:disabled) {
+    background-color: #0369a1;
+  }
+
+  /* Sunting */
+  button.rph-modal-action-btn.is-edit {
+    background-color: #f59e0b;
+    border-color: #fde68a;
+    color: #1c1917;
+  }
+  button.rph-modal-action-btn.is-edit:hover:not(:disabled) {
+    background-color: #fbbf24;
+  }
+
+  /* Cetak */
+  button.rph-modal-action-btn.is-print {
+    background-color: #059669;
+    border-color: #6ee7b7;
+    color: #ffffff;
+  }
+  button.rph-modal-action-btn.is-print:hover:not(:disabled) {
+    background-color: #047857;
+  }
+
+  /* Penalaan Tema Gelap: warna tepu gelap + ikon kontras tinggi (>7:1) */
+  body.theme-gelap button.rph-modal-action-btn.is-delete,
+  [data-nizom-theme="gelap"] button.rph-modal-action-btn.is-delete {
+    background-color: #be123c !important;
+    border-color: #fb7185 !important;
+    color: #fff1f2 !important;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.42) !important;
+  }
+  body.theme-gelap button.rph-modal-action-btn.is-delete:hover:not(:disabled),
+  [data-nizom-theme="gelap"] button.rph-modal-action-btn.is-delete:hover:not(:disabled) {
+    background-color: #e11d48 !important;
+    border-color: #fda4af !important;
+    color: #ffffff !important;
+  }
+
+  body.theme-gelap button.rph-modal-action-btn.is-copy,
+  [data-nizom-theme="gelap"] button.rph-modal-action-btn.is-copy {
+    background-color: #0369a1 !important;
+    border-color: #38bdf8 !important;
+    color: #f0f9ff !important;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.42) !important;
+  }
+  body.theme-gelap button.rph-modal-action-btn.is-copy:hover:not(:disabled),
+  [data-nizom-theme="gelap"] button.rph-modal-action-btn.is-copy:hover:not(:disabled) {
+    background-color: #0284c7 !important;
+    border-color: #7dd3fc !important;
+    color: #ffffff !important;
+  }
+
+  body.theme-gelap button.rph-modal-action-btn.is-edit,
+  [data-nizom-theme="gelap"] button.rph-modal-action-btn.is-edit {
+    background-color: #b45309 !important;
+    border-color: #fbbf24 !important;
+    color: #fef3c7 !important;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.42) !important;
+  }
+  body.theme-gelap button.rph-modal-action-btn.is-edit:hover:not(:disabled),
+  [data-nizom-theme="gelap"] button.rph-modal-action-btn.is-edit:hover:not(:disabled) {
+    background-color: #d97706 !important;
+    border-color: #fde68a !important;
+    color: #ffffff !important;
+  }
+
+  body.theme-gelap button.rph-modal-action-btn.is-print,
+  [data-nizom-theme="gelap"] button.rph-modal-action-btn.is-print {
+    background-color: #047857 !important;
+    border-color: #34d399 !important;
+    color: #ecfdf5 !important;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.42) !important;
+  }
+  body.theme-gelap button.rph-modal-action-btn.is-print:hover:not(:disabled),
+  [data-nizom-theme="gelap"] button.rph-modal-action-btn.is-print:hover:not(:disabled) {
+    background-color: #059669 !important;
+    border-color: #6ee7b7 !important;
+    color: #ffffff !important;
+  }
+
+  body.theme-gelap button.rph-modal-action-btn svg,
+  [data-nizom-theme="gelap"] button.rph-modal-action-btn svg {
+    color: inherit !important;
+    stroke: currentColor !important;
+  }
+
+  /* ── 4. KAD RPH BELUM DITULIS (SELARAS RPH_PANTAU & RPH_REKOD) ── */
+  .nrph-rph-missing-card {
+    border-radius: 0.6rem;
+    padding: 0.5rem;
+    border: 1.5px dashed #94a3b8;
+    background-color: rgba(241, 245, 249, 0.78);
+    color: #475569;
+    transition: all 0.16s ease;
+  }
+
+  .nrph-rph-missing-card:hover {
+    border-color: #64748b;
+    background-color: #f1f5f9;
+  }
+
+  body.theme-gelap .nrph-rph-missing-card,
+  [data-nizom-theme="gelap"] .nrph-rph-missing-card {
+    border-color: rgba(148, 163, 184, 0.48) !important;
+    background-color: rgba(30, 41, 59, 0.74) !important;
+    color: #cbd5e1 !important;
+  }
+
+  body.theme-gelap .nrph-rph-missing-card:hover,
+  [data-nizom-theme="gelap"] .nrph-rph-missing-card:hover {
+    border-color: rgba(148, 163, 184, 0.76) !important;
+    background-color: rgba(51, 65, 85, 0.78) !important;
+  }
+</style>
+
+<script>
+  (function (global) {
+    'use strict';
+
+    const DOC_FILTER_VERSION = 'v2_eligible_no_note';
+    const DOC_CACHE_TTL_MS = 3600 * 1000;
+
+    function isRphEligibleForDoc(rph) {
+      if (!rph || typeof rph !== 'object') return false;
+      const status = String(rph.status || '').trim().toUpperCase();
+      if (status !== 'SELESAI') return false;
+      const penangguhan = String(rph.penangguhan || '').trim();
+      const catatan = String(rph.catatan || '').trim();
+      return penangguhan.length === 0 && catatan.length === 0;
+    }
+
+    function filterEligibleRph(rphList) {
+      if (!Array.isArray(rphList)) return [];
+      return rphList.filter(isRphEligibleForDoc);
+    }
+
+    function computeDocFingerprint(eligibleList) {
+      const list = Array.isArray(eligibleList) ? eligibleList : [];
+      const payload = list.map((item) => ({
+        id: item.id || '',
+        id_jadual: item.id_jadual || '',
+        date: item.date || '',
+        masa: item.masa || item.time || '',
+        subject: item.subject || '',
+        className: item.className || '',
+        status: item.status || '',
+        penangguhan: item.penangguhan || '',
+        catatan: item.catatan || '',
+        contentLen: typeof item.content === 'string'
+          ? item.content.length
+          : (Array.isArray(item.content) ? item.content.length : 0),
+        contentSample: typeof item.content === 'string'
+          ? item.content.slice(0, 120)
+          : (Array.isArray(item.content) ? JSON.stringify(item.content).slice(0, 200) : ''),
+      }));
+      const source = DOC_FILTER_VERSION + '|' + JSON.stringify(payload);
+      let hash = 2166136261;
+      for (let i = 0; i < source.length; i++) {
+        hash ^= source.charCodeAt(i);
+        hash = (hash * 16777619) >>> 0;
+      }
+      return DOC_FILTER_VERSION + '_' + String(hash);
+    }
+
+    function extractWeekNum(val) {
+      const str = String(val || '').trim();
+      if (!str) return '';
+      const m = str.match(/\d+/);
+      return m ? m[0] : str.replace(/^(week[-_]?|m)/i, '').trim();
+    }
+
+    function getWeekDateRange(weekObj) {
+      if (!weekObj || !weekObj.label) return '';
+      const label = String(weekObj.label);
+      if (!label.includes(':')) return '';
+      return label.split(':').slice(1).join(':').trim();
+    }
+
+    function getCachedDoc(key) {
+      if (!key) return null;
+      try {
+        const raw = localStorage.getItem(key);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== 'object') return null;
+        if (parsed.expiry && Date.now() > Number(parsed.expiry)) {
+          localStorage.removeItem(key);
+          return null;
+        }
+        return parsed.value !== undefined ? parsed.value : parsed;
+      } catch (_e) {
+        return null;
+      }
+    }
+
+    function setCachedDoc(key, value, ttlMs) {
+      if (!key) return;
+      try {
+        const ttl = Number(ttlMs) > 0 ? Number(ttlMs) : DOC_CACHE_TTL_MS;
+        localStorage.setItem(key, JSON.stringify({
+          value: value,
+          expiry: Date.now() + ttl,
+        }));
+      } catch (_e) { }
+    }
+
+    function validateEmailAddress(email) {
+      return /^(([^<>()[\]\\.,;:\s@"]+(\.[^<>()[\]\\.,;:\s@"]+)*)|(".+"))@((\[[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\])|(([a-zA-Z\-0-9]+\.)+[a-zA-Z]{2,}))$/.test(
+        String(email || '').trim().toLowerCase()
+      );
+    }
+
+    function RphDocButton(props) {
+      const {
+        html,
+        IconFileText,
+        onClick,
+        disabled = false,
+        compactMobile = false,
+        className = '',
+        title = 'Buka Dokumen Google Doc, PDF, Word atau Hantar Emel RPH Minggu Ini',
+      } = props;
+      if (!html) return null;
+      const cls = `nrph-doc-btn${compactMobile ? ' is-compact-mobile' : ''}${className ? ' ' + className : ''}`;
+      return html`
+        <button
+          type="button"
+          onClick=${onClick}
+          disabled=${disabled}
+          title=${title}
+          className=${cls}
+        >
+          ${IconFileText && html`<${IconFileText} size=${13} className="flex-shrink-0" />`}
+          ${compactMobile
+            ? html`<span className="sm:hidden truncate">Dokumen RPH</span><span className="hidden sm:inline truncate">Dokumen RPH Minggu Ini</span>`
+            : html`<span className="truncate">Dokumen RPH Minggu Ini</span>`}
+        </button>
+      `;
+    }
+
+    function RphDocEmptyNote(props) {
+      const {
+        html,
+        label = 'Tiada RPH layak Doc',
+        title = 'Semua RPH selesai pada minggu ini mengandungi penangguhan atau catatan pengecualian.',
+      } = props;
+      if (!html) return null;
+      return html`
+        <div className="nrph-doc-empty-note" title=${title}>
+          <span>${label}</span>
+        </div>
+      `;
+    }
+
+    function RphDocModal(props) {
+      const {
+        React,
+        html,
+        data,
+        onClose,
+        onRetry,
+        canSendEmail = false,
+        showOwnerEmailOption = true,
+        showVerificationNotice = false,
+        icons = {},
+        fireAlert,
+        showLoading,
+        closeLoading,
+      } = props;
+
+      const { useState, useEffect, useRef } = React;
+      const {
+        IconFileText,
+        IconMail,
+        IconDownload,
+        IconCheck,
+        IconX,
+        IconRefresh,
+      } = icons;
+
+      const {
+        status,
+        url,
+        name,
+        message,
+        mode,
+        teacher,
+        weekObj,
+        verificationSummary,
+      } = data || {};
+
+      const isLoading = status === 'loading';
+      const isSuccess = status === 'success';
+      const isError = status === 'error';
+      const safeMessage = String(message || 'Ralat tidak diketahui.');
+      const isTemplateSetupError =
+        safeMessage.includes('Templat Google Doc RPH') ||
+        safeMessage.includes('Urusnizom > Maklumat Sekolah');
+
+      const [activeTab, setActiveTab] = useState(() => (mode === 'send' && canSendEmail ? 'emel' : 'dokumen'));
+      const [emailSettings, setEmailSettings] = useState({ emel_sekolah: '' });
+      const [emailSettingsLoaded, setEmailSettingsLoaded] = useState(false);
+      const [useSchoolEmail, setUseSchoolEmail] = useState(true);
+      const [useOwnerEmail, setUseOwnerEmail] = useState(showOwnerEmailOption);
+      const [useCustomEmail, setUseCustomEmail] = useState(false);
+      const [customEmail, setCustomEmail] = useState('');
+      const [includeVerificationNotice, setIncludeVerificationNotice] = useState(Boolean(showVerificationNotice));
+      const [emailBody, setEmailBody] = useState('');
+      const [sendingEmail, setSendingEmail] = useState(false);
+      const [emailResult, setEmailResult] = useState(null);
+      const tabDokumenRef = useRef(null);
+      const tabEmelRef = useRef(null);
+
+      const ownerEmail = String((teacher && (teacher.email || teacher.emel_guru)) || '').trim();
+      const ownerTeacherName = String((teacher && (teacher.name || teacher.nama_guru)) || '').trim();
+      const weekNumLabel = extractWeekNum(weekObj && weekObj.value) || '?';
+      const weekDateRange = getWeekDateRange(weekObj);
+
+      const notifyAlert = (opts) => {
+        if (typeof fireAlert === 'function') {
+          fireAlert(opts);
+        } else if (global.fireOverlaySafeSwal) {
+          global.fireOverlaySafeSwal(opts);
+        } else if (global.Swal) {
+          global.Swal.fire(opts);
+        }
+      };
+
+      useEffect(() => {
+        setActiveTab(mode === 'send' && canSendEmail ? 'emel' : 'dokumen');
+        setEmailResult(null);
+        setUseOwnerEmail(Boolean(showOwnerEmailOption));
+        setIncludeVerificationNotice(Boolean(showVerificationNotice));
+      }, [teacher && teacher.id, weekObj && weekObj.value, mode, canSendEmail, showOwnerEmailOption, showVerificationNotice]);
+
+      const composeEmailBody = (includeNotice) => {
+        const baseBody = `Rancangan Pengajaran Harian\nMinggu ke-${weekNumLabel}\nTempoh: ${weekDateRange}\nGuru: ${ownerTeacherName || '...'}`;
+        if (!showVerificationNotice || !includeNotice) return baseBody;
+        const verifiedCount = Number(verificationSummary?.verifiedCount || 0);
+        const unverifiedCount = Number(verificationSummary?.unverifiedCount || 0);
+        const verifierName = String(verificationSummary?.verifierName || '-').trim() || '-';
+        return `${baseBody}\n\n- Jumlah RPH yang telah disahkan: ${verifiedCount}\n- Jumlah RPH yang belum disahkan: ${unverifiedCount}\n- Nama pengesah RPH: ${verifierName}`;
+      };
+
+      useEffect(() => {
+        let active = true;
+        if (isSuccess && canSendEmail) {
+          setEmailSettingsLoaded(false);
+          if (global.google && global.google.script && global.google.script.run) {
+            global.google.script.run
+              .withSuccessHandler((res) => {
+                if (!active) return;
+                setEmailSettings({ emel_sekolah: String((res && res.emel_sekolah) || '').trim() });
+                setEmailSettingsLoaded(true);
+              })
+              .withFailureHandler(() => {
+                if (!active) return;
+                setEmailSettings({ emel_sekolah: '' });
+                setEmailSettingsLoaded(true);
+              })
+              .apiGetEmailSettings();
+          } else {
+            setEmailSettingsLoaded(true);
+          }
+          setEmailBody(composeEmailBody(includeVerificationNotice));
+        }
+        return () => { active = false; };
+      }, [isSuccess, canSendEmail, includeVerificationNotice, weekObj && weekObj.value, ownerTeacherName, verificationSummary]);
+
+      const handleTabKeyDown = (e) => {
+        if (!canSendEmail) return;
+        const tabs = ['dokumen', 'emel'];
+        const curIdx = tabs.indexOf(activeTab);
+        let nextTab = null;
+        if (e.key === 'ArrowRight') nextTab = tabs[(curIdx + 1) % tabs.length];
+        else if (e.key === 'ArrowLeft') nextTab = tabs[(curIdx - 1 + tabs.length) % tabs.length];
+        else if (e.key === 'Home') nextTab = 'dokumen';
+        else if (e.key === 'End') nextTab = 'emel';
+        if (nextTab) {
+          e.preventDefault();
+          setActiveTab(nextTab);
+          requestAnimationFrame(() => {
+            if (nextTab === 'dokumen' && tabDokumenRef.current) tabDokumenRef.current.focus();
+            if (nextTab === 'emel' && tabEmelRef.current) tabEmelRef.current.focus();
+          });
+        }
+      };
+
+      const docIdForExport = (data && data.id) || (typeof url === 'string' ? (url.match(/[-\w]{25,}/)?.[0] || '') : '');
+
+      const openDocExport = (format) => {
+        if (!docIdForExport) {
+          notifyAlert({
+            icon: 'warning',
+            title: 'ID Dokumen Tidak Dijumpai',
+            text: 'Sila klik "Jana Semula Dokumen" untuk mendapatkan pautan muat turun terkini.',
+          });
+          return;
+        }
+        const exportUrl = `https://docs.google.com/document/d/${encodeURIComponent(docIdForExport)}/export?format=${format}`;
+        global.open(exportUrl, '_blank', 'noopener,noreferrer');
+      };
+
+      const handleSendEmail = () => {
+        const targets = [];
+        const schoolClean = String(emailSettings.emel_sekolah || '').trim();
+        if (useSchoolEmail && schoolClean) targets.push(schoolClean);
+        if (showOwnerEmailOption && useOwnerEmail && ownerEmail) targets.push(ownerEmail);
+
+        if (useCustomEmail && customEmail.trim()) {
+          if (!validateEmailAddress(customEmail)) {
+            notifyAlert({
+              title: 'Ralat',
+              text: 'Sila masukkan alamat emel yang sah.',
+              icon: 'warning',
+            });
+            return;
+          }
+          targets.push(customEmail.trim());
+        }
+
+        const uniqueTargets = Array.from(new Set(targets.filter(Boolean)));
+        if (uniqueTargets.length === 0) {
+          notifyAlert({
+            title: 'Ralat',
+            text: 'Sila pilih sekurang-kurangnya satu alamat emel.',
+            icon: 'warning',
+          });
+          return;
+        }
+
+        if (typeof showLoading === 'function') {
+          showLoading({
+            title: 'Menghantar Emel RPH...',
+            html: 'Menghubungi pelayan emel dan menghantar dokumen RPH...',
+            timeoutMs: 45000,
+            onTimeout: () => setSendingEmail(false),
+          });
+        }
+
+        setSendingEmail(true);
+        setEmailResult(null);
+
+        global.google.script.run
+          .withSuccessHandler((res) => {
+            if (typeof closeLoading === 'function') closeLoading();
+            setSendingEmail(false);
+            const result = res || { success: false, message: 'Respons penghantaran emel tidak sah.' };
+            setEmailResult(result);
+            if (!result.success) {
+              notifyAlert({
+                title: 'Ralat',
+                text: result.message || 'Penghantaran emel gagal.',
+                icon: 'error',
+              });
+            } else {
+              notifyAlert({
+                title: 'Berjaya',
+                text: 'Emel RPH berjaya dihantar.',
+                icon: 'success',
+                toast: true,
+                position: 'top-end',
+                timer: 3000,
+                showConfirmButton: false,
+              });
+            }
+          })
+          .withFailureHandler((err) => {
+            if (typeof closeLoading === 'function') closeLoading();
+            setSendingEmail(false);
+            const errMsg = (err && err.message) ? String(err.message) : 'Ralat rangkaian semasa menghantar emel.';
+            setEmailResult({ success: false, message: errMsg });
+            notifyAlert({
+              title: 'Ralat',
+              text: errMsg,
+              icon: 'error',
+            });
+          })
+          .apiSendRphEmail({
+            docId: data.id,
+            emails: uniqueTargets,
+            body: emailBody,
+            fileName: name,
+            teacherEmail: ownerEmail,
+            sesi: data.sesi || global.__nRphActiveSesi || '',
+          }, data.sesi || global.__nRphActiveSesi || '');
+      };
+
+      return html`
+        <div className="nrph-doc-modal-backdrop" role="dialog" aria-modal="true" aria-label="Dokumen RPH Minggu Ini">
+          <div className="nrph-doc-modal-dialog">
+            ${isLoading && html`
+              <div className="nrph-doc-loading-wrap">
+                <div className="nrph-doc-spinner"></div>
+                <h3 className="nrph-doc-modal-title">Sedang Menjana Dokumen...</h3>
+                <p className="nrph-doc-loading-meta">${ownerTeacherName || 'Guru'} · Minggu ${weekNumLabel}</p>
+                <p className="nrph-doc-modal-subtitle mt-2">${message || 'Sila tunggu sebentar, proses ini mungkin memakan masa.'}</p>
+              </div>
+            `}
+
+            ${isSuccess && html`
+              <${React.Fragment}>
+                <div className="nrph-doc-modal-header">
+                  <div className="flex items-start gap-3 min-w-0">
+                    <div className="nrph-doc-modal-icon-box">
+                      ${IconFileText && html`<${IconFileText} size=${20} />`}
+                    </div>
+                    <div className="min-w-0 text-left">
+                      <h3 className="nrph-doc-modal-title">Dokumen RPH Minggu Ini</h3>
+                      <p className="nrph-doc-modal-subtitle truncate">
+                        ${ownerTeacherName || 'Guru'} · Minggu ${weekNumLabel}${weekDateRange ? ` (${weekDateRange})` : ''}
+                      </p>
+                      <span className="nrph-doc-modal-filename" title=${name || 'Dokumen RPH'}>
+                        ${name || 'Dokumen RPH'}
+                      </span>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick=${onClose}
+                    title="Tutup"
+                    aria-label="Tutup modal dokumen RPH"
+                    className="nrph-doc-modal-close-icon"
+                  >
+                    ${IconX && html`<${IconX} size=${18} />`}
+                  </button>
+                </div>
+
+                ${canSendEmail && html`
+                  <div className="nrph-doc-tabbar-wrap">
+                    <div
+                      role="tablist"
+                      aria-label="Pilihan Dokumen RPH"
+                      onKeyDown=${handleTabKeyDown}
+                      className="nrph-doc-tabbar"
+                    >
+                      <button
+                        ref=${tabDokumenRef}
+                        type="button"
+                        role="tab"
+                        id="nrph-doc-tab-dokumen"
+                        aria-selected=${activeTab === 'dokumen' ? 'true' : 'false'}
+                        tabIndex=${activeTab === 'dokumen' ? 0 : -1}
+                        onClick=${() => setActiveTab('dokumen')}
+                        className="nrph-doc-tab"
+                      >
+                        ${IconFileText && html`<${IconFileText} size=${14} />`}
+                        <span>Dokumen & Muat Turun</span>
+                      </button>
+                      <button
+                        ref=${tabEmelRef}
+                        type="button"
+                        role="tab"
+                        id="nrph-doc-tab-emel"
+                        aria-selected=${activeTab === 'emel' ? 'true' : 'false'}
+                        tabIndex=${activeTab === 'emel' ? 0 : -1}
+                        onClick=${() => setActiveTab('emel')}
+                        className="nrph-doc-tab"
+                      >
+                        ${IconMail && html`<${IconMail} size=${14} />`}
+                        <span>Hantar Emel</span>
+                      </button>
+                    </div>
+                  </div>
+                `}
+
+                <div className="nrph-doc-modal-body custom-scrollbar">
+                  <div
+                    role="tabpanel"
+                    aria-labelledby="nrph-doc-tab-dokumen"
+                    hidden=${activeTab !== 'dokumen'}
+                  >
+                    <div className="pt-4 space-y-3 text-left">
+                      <button
+                        type="button"
+                        onClick=${() => { if (url) global.open(url, '_blank', 'noopener,noreferrer'); }}
+                        disabled=${!url}
+                        className="nrph-doc-primary-btn"
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <span className="w-9 h-9 rounded-lg bg-white/15 flex items-center justify-center flex-shrink-0">
+                            ${IconFileText && html`<${IconFileText} size=${18} />`}
+                          </span>
+                          <div className="text-left min-w-0">
+                            <div className="text-sm font-extrabold leading-tight">Buka Google Doc</div>
+                            <div className="nrph-doc-primary-sub">Semak atau sunting dokumen dalam tab baharu</div>
+                          </div>
+                        </div>
+                        <span className="nrph-doc-primary-chip">Buka ↗</span>
+                      </button>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <button
+                          type="button"
+                          onClick=${() => openDocExport('pdf')}
+                          className="nrph-doc-export-card"
+                        >
+                          <span className="nrph-doc-export-icon-pdf">
+                            ${IconDownload && html`<${IconDownload} size=${16} />`}
+                          </span>
+                          <div className="min-w-0">
+                            <div className="nrph-doc-export-title">Dokumen PDF</div>
+                            <div className="nrph-doc-export-desc">Muat turun format .pdf</div>
+                          </div>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick=${() => openDocExport('docx')}
+                          className="nrph-doc-export-card"
+                        >
+                          <span className="nrph-doc-export-icon-docx">
+                            ${IconDownload && html`<${IconDownload} size=${16} />`}
+                          </span>
+                          <div className="min-w-0">
+                            <div className="nrph-doc-export-title">Microsoft Word</div>
+                            <div className="nrph-doc-export-desc">Muat turun format .docx</div>
+                          </div>
+                        </button>
+                      </div>
+
+                      <div className="nrph-doc-regen-row">
+                        <span className="nrph-doc-hint-text">Ada suntingan RPH terkini?</span>
+                        <button
+                          type="button"
+                          onClick=${onRetry}
+                          title="Jana semula dokumen untuk mengambil kemaskini terkini"
+                          className="nrph-doc-regen-btn"
+                        >
+                          ${IconRefresh && html`<${IconRefresh} size=${13} />`}
+                          <span>Jana Semula Dokumen</span>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  ${canSendEmail && html`
+                    <div
+                      role="tabpanel"
+                      aria-labelledby="nrph-doc-tab-emel"
+                      hidden=${activeTab !== 'emel'}
+                    >
+                      <div className="pt-4 space-y-3.5 text-left">
+                        <div>
+                          <span className="nrph-doc-section-label">Penerima Emel</span>
+                          <div className="nrph-doc-recipient-box">
+                            <label className="nrph-doc-recipient-row">
+                              <input
+                                type="checkbox"
+                                className="w-4 h-4 rounded accent-indigo-600 cursor-pointer flex-shrink-0"
+                                checked=${useSchoolEmail}
+                                onChange=${(e) => setUseSchoolEmail(e.target.checked)}
+                              />
+                              <div className="min-w-0 flex-1">
+                                <div className="nrph-doc-recipient-meta">Emel Sekolah</div>
+                                <div className="nrph-doc-recipient-value truncate">
+                                  ${emailSettings.emel_sekolah || (emailSettingsLoaded ? 'Tiada emel sekolah dikonfigurasi' : 'Memuatkan emel sekolah...')}
+                                </div>
+                              </div>
+                            </label>
+
+                            ${showOwnerEmailOption && html`
+                              <label className="nrph-doc-recipient-row">
+                                <input
+                                  type="checkbox"
+                                  className="w-4 h-4 rounded accent-indigo-600 cursor-pointer flex-shrink-0"
+                                  checked=${useOwnerEmail}
+                                  onChange=${(e) => setUseOwnerEmail(e.target.checked)}
+                                />
+                                <div className="min-w-0 flex-1" title=${ownerTeacherName || 'Nama guru tidak tersedia'}>
+                                  <div className="nrph-doc-recipient-meta">Emel Guru Pemilik</div>
+                                  <div className="nrph-doc-recipient-value truncate">
+                                    ${ownerEmail || 'Emel guru pemilik RPH tiada'}
+                                  </div>
+                                </div>
+                              </label>
+                            `}
+
+                            <div className="space-y-1.5">
+                              <label className="nrph-doc-recipient-row">
+                                <input
+                                  type="checkbox"
+                                  className="w-4 h-4 rounded accent-indigo-600 cursor-pointer flex-shrink-0"
+                                  checked=${useCustomEmail}
+                                  onChange=${(e) => setUseCustomEmail(e.target.checked)}
+                                />
+                                <span className="nrph-doc-recipient-value">Emel Lain / Salinan</span>
+                              </label>
+                              ${useCustomEmail && html`
+                                <input
+                                  type="email"
+                                  placeholder="nama@contoh.com"
+                                  className="nrph-doc-field"
+                                  value=${customEmail}
+                                  onChange=${(e) => setCustomEmail(e.target.value)}
+                                />
+                              `}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div>
+                          <span className="nrph-doc-section-label">Mesej Emel</span>
+                          <textarea
+                            className="nrph-doc-field min-h-[6.5rem] resize-none"
+                            value=${emailBody}
+                            onChange=${(e) => setEmailBody(e.target.value)}
+                            rows=${5}
+                            placeholder="Tulis mesej emel di sini..."
+                          />
+                        </div>
+
+                        ${showVerificationNotice && html`
+                          <label className="nrph-doc-check-label">
+                            <input
+                              type="checkbox"
+                              className="w-4 h-4 rounded accent-indigo-600 cursor-pointer flex-shrink-0"
+                              checked=${includeVerificationNotice}
+                              onChange=${(e) => setIncludeVerificationNotice(e.target.checked)}
+                            />
+                            <span>Sertakan makluman status pengesahan RPH</span>
+                          </label>
+                        `}
+
+                        <button
+                          type="button"
+                          disabled=${sendingEmail || (emailResult && emailResult.success)}
+                          onClick=${handleSendEmail}
+                          className=${`nrph-doc-send-btn${emailResult && emailResult.success ? ' is-sent' : ''}`}
+                        >
+                          ${sendingEmail
+                            ? html`<${React.Fragment}><div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div><span>Menghantar...</span></${React.Fragment}>`
+                            : (emailResult && emailResult.success)
+                              ? html`<${React.Fragment}>${IconCheck && html`<${IconCheck} size=${18} />`}<span>Berjaya Dihantar</span></${React.Fragment}>`
+                              : html`<${React.Fragment}>${IconMail && html`<${IconMail} size=${18} />`}<span>Hantar Emel (PDF)</span></${React.Fragment}>`}
+                        </button>
+
+                        ${emailResult && html`
+                          <div className=${`nrph-doc-status-banner ${emailResult.success ? 'is-success' : 'is-error'}`}>
+                            ${emailResult.message}
+                          </div>
+                        `}
+                      </div>
+                    </div>
+                  `}
+                </div>
+
+                <div className="nrph-doc-modal-footer">
+                  <button type="button" onClick=${onClose} className="nrph-doc-close-btn">
+                    Tutup
+                  </button>
+                </div>
+              </${React.Fragment}>
+            `}
+
+            ${isError && html`
+              <div className="nrph-doc-error-wrap">
+                <div className="nrph-doc-error-icon">
+                  ${IconX && html`<${IconX} size=${24} />`}
+                </div>
+                <h3 className="nrph-doc-modal-title">
+                  ${isTemplateSetupError ? 'Templat RPH Belum Disediakan' : 'Ralat'}
+                </h3>
+                ${isTemplateSetupError && html`
+                  <div className="nrph-doc-status-banner is-amber mt-3">
+                    <div className="text-[11px] font-black uppercase tracking-wide">Tindakan Diperlukan</div>
+                    <p className="mt-1 font-semibold leading-relaxed">
+                      Sila hubungi Pengurus nizom untuk mewujudkan / mengemas kini Google Doc templat di menu Urusnizom → Maklumat Sekolah → Simpan Tetapan.
+                    </p>
+                  </div>
+                `}
+                <p className="nrph-doc-error-msg">${safeMessage}</p>
+                <div className="flex gap-2 w-full">
+                  <button type="button" onClick=${onClose} className="nrph-doc-close-btn flex-1">
+                    Tutup
+                  </button>
+                  <button type="button" onClick=${onRetry} className="nrph-doc-send-btn flex-1">
+                    ${isTemplateSetupError ? 'Cuba Lagi (selepas siap)' : 'Cuba Lagi'}
+                  </button>
+                </div>
+              </div>
+            `}
+          </div>
+        </div>
+      `;
+    }
+
+    global.nRphDocModal = {
+      DOC_FILTER_VERSION,
+      DOC_CACHE_TTL_MS,
+      isRphEligibleForDoc,
+      filterEligibleRph,
+      computeDocFingerprint,
+      extractWeekNum,
+      getWeekDateRange,
+      getCachedDoc,
+      setCachedDoc,
+      RphDocButton,
+      RphDocEmptyNote,
+      RphDocModal,
+    };
+  })(window);
+</script>

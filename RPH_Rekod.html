@@ -733,6 +733,238 @@
       transform: scale(0.95);
     }
 
+    /* Bar Kemajuan & Label Lajur Senarai Minggu (RPH_Rekod) */
+    .rekod-week-progress {
+      position: relative;
+      width: 90%;
+      height: 8px;
+      border-radius: 9999px;
+      background-color: #e2e8f0;
+      border: 1px solid #cbd5e1;
+      overflow: hidden;
+      box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.08);
+    }
+
+    .rekod-week-progress-fill {
+      position: absolute;
+      inset-block: 0;
+      left: 0;
+      border-radius: 9999px;
+      background: linear-gradient(90deg, #f59e0b 0%, #fbbf24 100%);
+      transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .rekod-week-progress-fill.is-complete {
+      background: linear-gradient(90deg, #10b981 0%, #059669 100%);
+    }
+
+    .rekod-week-progress-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.28rem;
+      font-size: 10px;
+      font-weight: 700;
+      line-height: 1.25;
+      color: #475569;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .rekod-week-progress-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 9999px;
+      flex-shrink: 0;
+      background-color: #d97706;
+    }
+
+    .rekod-week-progress-dot.is-complete {
+      background-color: #059669;
+    }
+
+    .rekod-sync-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      padding: 0.2rem 0.35rem;
+      border-radius: 0.45rem;
+      font-size: 9px;
+      font-weight: 700;
+      line-height: 1.2;
+      color: #475569;
+      background-color: #f1f5f9;
+      border: 1px solid #e2e8f0;
+      font-variant-numeric: tabular-nums;
+      text-align: center;
+    }
+
+    body.theme-gelap .rekod-week-progress,
+    [data-nizom-theme="gelap"] .rekod-week-progress {
+      background-color: #0f172a !important;
+      border-color: #475569 !important;
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.4) !important;
+    }
+
+    body.theme-gelap .rekod-week-progress-label,
+    [data-nizom-theme="gelap"] .rekod-week-progress-label {
+      color: #cbd5e1 !important;
+    }
+
+    body.theme-gelap .rekod-week-progress-dot,
+    [data-nizom-theme="gelap"] .rekod-week-progress-dot {
+      background-color: #fbbf24 !important;
+    }
+
+    body.theme-gelap .rekod-week-progress-dot.is-complete,
+    [data-nizom-theme="gelap"] .rekod-week-progress-dot.is-complete {
+      background-color: #34d399 !important;
+    }
+
+    body.theme-gelap .rekod-sync-pill,
+    [data-nizom-theme="gelap"] .rekod-sync-pill {
+      color: #cbd5e1 !important;
+      background-color: rgba(15, 23, 42, 0.72) !important;
+      border-color: #334155 !important;
+    }
+
+    /* Penanda Status Penyegerakan pada Kad RPH (4-keadaan, Cerah & Gelap) */
+    .rekod-sync-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.22rem;
+      padding: 0.1rem 0.34rem;
+      border-radius: 9999px;
+      font-size: 8.5px;
+      font-weight: 800;
+      line-height: 1.2;
+      letter-spacing: 0.01em;
+      border: 1px solid transparent;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .rekod-sync-badge.is-synced {
+      padding: 0.08rem 0.2rem;
+      color: #047857;
+      background-color: rgba(16, 185, 129, 0.12);
+      border-color: rgba(16, 185, 129, 0.35);
+    }
+
+    .rekod-sync-badge.is-modified {
+      color: #78350f;
+      background-color: #fef3c7;
+      border-color: #f59e0b;
+    }
+
+    .rekod-sync-badge.is-unsent {
+      color: #86198f;
+      background-color: #fdf4ff;
+      border-color: #d946ef;
+    }
+
+    .rekod-sync-badge.is-queued {
+      color: #1e40af;
+      background-color: #eff6ff;
+      border-color: #60a5fa;
+    }
+
+    .rekod-sync-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 9999px;
+      flex-shrink: 0;
+      background-color: currentColor;
+    }
+
+    body.theme-gelap .rekod-sync-badge.is-synced,
+    [data-nizom-theme="gelap"] .rekod-sync-badge.is-synced {
+      color: #6ee7b7 !important;
+      background-color: rgba(16, 185, 129, 0.18) !important;
+      border-color: rgba(52, 211, 153, 0.48) !important;
+    }
+
+    body.theme-gelap .rekod-sync-badge.is-modified,
+    [data-nizom-theme="gelap"] .rekod-sync-badge.is-modified {
+      color: #fde68a !important;
+      background-color: rgba(245, 158, 11, 0.22) !important;
+      border-color: rgba(251, 191, 36, 0.65) !important;
+    }
+
+    body.theme-gelap .rekod-sync-badge.is-unsent,
+    [data-nizom-theme="gelap"] .rekod-sync-badge.is-unsent {
+      color: #f5d0fe !important;
+      background-color: rgba(192, 38, 211, 0.24) !important;
+      border-color: rgba(232, 121, 249, 0.58) !important;
+    }
+
+    body.theme-gelap .rekod-sync-badge.is-queued,
+    [data-nizom-theme="gelap"] .rekod-sync-badge.is-queued {
+      color: #bfdbfe !important;
+      background-color: rgba(59, 130, 246, 0.24) !important;
+      border-color: rgba(96, 165, 250, 0.62) !important;
+    }
+
+    /* Butang 4-keadaan pintar Hantar / Segerak RPH (kebal override Tema_Gelap) */
+    button.week-btn-hantar.is-state-unsent {
+      background-color: #c026d3 !important;
+      border-color: #a21caf !important;
+      color: #ffffff !important;
+    }
+
+    button.week-btn-hantar.is-state-modified {
+      background-color: #d97706 !important;
+      border-color: #b45309 !important;
+      color: #ffffff !important;
+    }
+
+    button.week-btn-hantar.is-state-queued {
+      background-color: #4f46e5 !important;
+      border-color: #4338ca !important;
+      color: #ffffff !important;
+    }
+
+    button.week-btn-hantar.is-state-synced {
+      background-color: #047857 !important;
+      border-color: #065f46 !important;
+      color: #ecfdf5 !important;
+    }
+
+    button.week-btn-hantar.is-state-syncing {
+      background-color: #b45309 !important;
+      border-color: #92400e !important;
+      color: #fef3c7 !important;
+      cursor: not-allowed;
+      opacity: 0.92;
+    }
+
+    body.theme-gelap button.week-btn-hantar.is-state-unsent,
+    [data-nizom-theme="gelap"] button.week-btn-hantar.is-state-unsent {
+      background-color: #a21caf !important;
+      border-color: #e879f9 !important;
+      color: #fdf4ff !important;
+    }
+
+    body.theme-gelap button.week-btn-hantar.is-state-modified,
+    [data-nizom-theme="gelap"] button.week-btn-hantar.is-state-modified {
+      background-color: #b45309 !important;
+      border-color: #fbbf24 !important;
+      color: #fef3c7 !important;
+    }
+
+    body.theme-gelap button.week-btn-hantar.is-state-queued,
+    [data-nizom-theme="gelap"] button.week-btn-hantar.is-state-queued {
+      background-color: #4338ca !important;
+      border-color: #a5b4fc !important;
+      color: #eef2ff !important;
+    }
+
+    body.theme-gelap button.week-btn-hantar.is-state-synced,
+    [data-nizom-theme="gelap"] button.week-btn-hantar.is-state-synced {
+      background-color: #047857 !important;
+      border-color: #34d399 !important;
+      color: #ecfdf5 !important;
+    }
+
     body.theme-gelap .week-btn-mail:hover:not(:disabled),
     [data-nizom-theme="gelap"] .week-btn-mail:hover:not(:disabled) {
       background-color: rgba(59, 130, 246, 0.24) !important;
@@ -995,6 +1227,7 @@
   <?!= include('SharedModuleMenu'); ?>
   <?!= include('SharedWeeksCacheHelper'); ?>
   <?!= include('SharedWaktuPdp'); ?>
+  <?!= include('SharedRphDocModal'); ?>
 
   <script type="module">
     const { useState, useReducer, useEffect, useMemo, useRef } = React;
@@ -1082,6 +1315,8 @@
     const IconCopy = ({ size = 14, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><rect width="14" height="14" x="8" y="8" rx="2" ry="2" /><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></svg>`;
     const IconEdit = ({ size = 14, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" /><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" /></svg>`;
     const IconPrinter = ({ size = 14, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><polyline points="6 9 6 2 18 2 18 9" /><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" /><rect width="12" height="8" x="6" y="14" /></svg>`;
+    const IconRefresh = ({ size = 14, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67" /></svg>`;
+    const IconCloudCheck = ({ size = 12, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className=${className}><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z" /><path d="m9 14 2 2 4-4" /></svg>`;
 
     const EMOJI_POOL =
       '🍇🍈🍉🍊🍋🍌🍍🥭🍎🍏🍐🍑🍒🍓🫐🥝🍅🫒🥥🥑🍆🥔🥕🌽🌶️🫑🥒🥬🥦🧄🧅🥜🫘🌰🍞🥐🥖🫓🥨🥯🥞🧇🧀🪷🏵️🌹🥀🌺🌻🌼🌷🌱🪴🌲🌳🌴🌵🌾🌿☘️🍀🍁🍂🍃🪹🪺🍄';
@@ -2147,7 +2382,7 @@
 
         showConfirmationLoader({
           title: 'Padam Entri RPH?',
-          text: 'Entri RPH ini akan dipadam secara kekal daripada jadual rekod anda dan diselaraskan ke sistem induk (Master). Tindakan ini tidak boleh dibatalkan.',
+          text: 'Entri RPH ini akan dipadam secara kekal daripada jadual rekod anda dan diselaraskan ke sistem induk (Sheet Sesi). Tindakan ini tidak boleh dibatalkan.',
           icon: 'warning',
           showCancelButton: true,
           confirmButtonText: 'Ya, Padam',
@@ -2485,24 +2720,26 @@
                       ${waktuRange}
                     </span>`}
                 </div>
-                <div className="flex items-center gap-1 flex-shrink-0 ml-auto pl-2 border-l border-white/20">
+                <div className="flex items-center gap-1.5 flex-shrink-0 ml-auto pl-2 border-l border-white/25">
                   ${!isArchived && html`
                     <button
                       type="button"
                       onClick=${handleDeleteEntry}
                       title="Padam entri RPH ini"
-                      className="h-5 w-6 rounded bg-rose-500/90 hover:bg-rose-500 text-white shadow-sm hover:shadow transition-all active:scale-95 cursor-pointer flex items-center justify-center border border-rose-400/40"
+                      aria-label="Padam entri RPH ini"
+                      className="rph-modal-action-btn is-delete"
                     >
-                      <${IconTrash} size=${11} className="text-white" />
+                      <${IconTrash} size=${12} />
                     </button>
                   `}
                   <button
                     type="button"
                     onClick=${handleCopyEntry}
                     title="Salin kandungan RPH ke papan keratan (serasi tampal di nizom Penulisan)"
-                    className="h-5 w-6 rounded bg-sky-500/90 hover:bg-sky-400 text-white shadow-sm hover:shadow transition-all active:scale-95 cursor-pointer flex items-center justify-center border border-sky-400/40"
+                    aria-label="Salin kandungan RPH ke papan keratan"
+                    className="rph-modal-action-btn is-copy"
                   >
-                    <${IconCopy} size=${11} className="text-white" />
+                    <${IconCopy} size=${12} />
                   </button>
                   <button
                     type="button"
@@ -2524,18 +2761,19 @@
           }
         }}
                     title="Buka dan sunting RPH ini di halaman nizom Penulisan (Tetingkap Baharu)"
-                    className="h-5 w-6 rounded bg-amber-400 hover:bg-amber-300 text-amber-950 shadow-sm hover:shadow transition-all active:scale-95 cursor-pointer flex items-center justify-center border border-amber-500/40"
+                    aria-label="Sunting RPH di nizom Penulisan"
+                    className="rph-modal-action-btn is-edit"
                   >
-                    <${IconEdit} size=${11} className="text-amber-950" />
+                    <${IconEdit} size=${12} />
                   </button>
                   <button
                     type="button"
                     onClick=${handleBrowserPrint}
                     title="Cetak / Simpan PDF RPH ini"
                     aria-label="Cetak atau Simpan PDF RPH ini"
-                    className="h-5 w-6 rounded bg-emerald-500 hover:bg-emerald-400 text-white shadow-sm hover:shadow transition-all active:scale-95 cursor-pointer flex items-center justify-center border border-emerald-300/50"
+                    className="rph-modal-action-btn is-print"
                   >
-                    <${IconPrinter} size=${11} className="text-white" />
+                    <${IconPrinter} size=${12} />
                   </button>
                 </div>
               </div>
@@ -2642,319 +2880,23 @@
         </div>`;
     }
 
-    function ProcessingModal({ data, onClose, onRetry }) {
-      const { status, url, name, message, mode, teacher, weekObj } = data;
-      const isLoading = status === 'loading';
-      const isSuccess = status === 'success';
-      const isError = status === 'error';
-      const safeMessage = String(message || 'Ralat tidak diketahui.');
-      const isTemplateSetupError =
-        safeMessage.includes('Templat Google Doc RPH') ||
-        safeMessage.includes('Urusnizom > Maklumat Sekolah');
-
-      const [emailSettings, setEmailSettings] = useState({ emel_sekolah: '' });
-      const [emailSettingsLoaded, setEmailSettingsLoaded] = useState(false);
-      const [useSchoolEmail, setUseSchoolEmail] = useState(true);
-      const [useCustomEmail, setUseCustomEmail] = useState(false);
-      const [customEmail, setCustomEmail] = useState('');
-      const [emailBody, setEmailBody] = useState('');
-      const [sendingEmail, setSendingEmail] = useState(false);
-      const [emailResult, setEmailResult] = useState(null); // { success, message }
-
-      useEffect(() => {
-        let active = true;
-        if (mode === 'send') {
-          setEmailSettingsLoaded(false);
-          if (window.google?.script) {
-            google.script.run
-              .withSuccessHandler((res) => {
-                if (!active) return;
-                setEmailSettings({ emel_sekolah: String(res?.emel_sekolah || '').trim() });
-                setEmailSettingsLoaded(true);
-              })
-              .withFailureHandler((err) => {
-                if (!active) return;
-                console.warn('apiGetEmailSettings gagal:', err);
-                setEmailSettings({ emel_sekolah: '' });
-                setEmailSettingsLoaded(true);
-              })
-              .apiGetEmailSettings();
-          } else {
-            setEmailSettingsLoaded(true);
-          }
-
-          // Set default email body based on weekObj and teacher
-          const weekNum = weekObj?.value?.replace('week-', '') || '?';
-          const dateRange = weekObj?.label?.split(':')?.[1]?.trim() || '';
-          const teacherName = teacher?.nama_guru || teacher?.name || '...';
-          setEmailBody(`Rancangan Pengajaran Harian\nMinggu ke-${weekNum}\nTempoh: ${dateRange}\nGuru: ${teacherName}`);
-        }
-        return () => { active = false; };
-      }, [mode, weekObj?.value, teacher?.nama_guru, teacher?.name]);
-
-      const validateEmail = (email) => {
-        return String(email)
-          .trim()
-          .toLowerCase()
-          .match(/^(([^<>()[\]\\.,;:\s@"]+(\.[^<>()[\]\\.,;:\s@"]+)*)|(".+"))@((\[[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\])|(([a-zA-Z\-0-9]+\.)+[a-zA-Z]{2,}))$/);
-      };
-
-      const handleSendEmail = () => {
-        const targets = [];
-        const schoolEmailClean = String(emailSettings?.emel_sekolah || '').trim();
-        if (useSchoolEmail && schoolEmailClean) targets.push(schoolEmailClean);
-
-        const customEmailClean = customEmail.trim();
-        if (useCustomEmail && customEmailClean) {
-          if (!validateEmail(customEmailClean)) {
-            fireOverlaySafeSwal({
-              title: 'Ralat',
-              text: 'Sila masukkan alamat emel yang sah.',
-              icon: 'warning'
-            });
-            return;
-          }
-          if (!targets.some((t) => t.toLowerCase() === customEmailClean.toLowerCase())) {
-            targets.push(customEmailClean);
-          }
-        }
-
-        if (targets.length === 0) {
-          fireOverlaySafeSwal({
-            title: 'Ralat',
-            text: 'Sila pilih sekurang-kurangnya satu alamat emel.',
-            icon: 'warning'
-          });
-          return;
-        }
-
-        showImmediateLoading({
-          title: 'Menghantar Emel RPH...',
-          html: 'Menghubungi pelayan emel dan menghantar dokumen RPH...',
-          timeoutMs: 45000,
-          onTimeout: () => {
-            setSendingEmail(false);
-          }
-        });
-
-        setSendingEmail(true);
-        setEmailResult(null);
-
-        google.script.run
-          .withSuccessHandler(res => {
-            closeLoadingDialog();
-            setSendingEmail(false);
-            setEmailResult(res);
-          })
-          .withFailureHandler(err => {
-            closeLoadingDialog();
-            setSendingEmail(false);
-            const errMsg = (err && err.message) ? String(err.message) : String(err) || 'Gagal menghantar emel.';
-            setEmailResult({ success: false, message: errMsg });
-          })
-          .apiSendRphEmail({
-            docId: data.id,
-            emails: targets,
-            body: emailBody,
-            fileName: name,
-            teacherEmail: teacher?.emel_guru || teacher?.email,
-            sesi: data.sesi || window.__nRphActiveSesi || ''
-          }, data.sesi || window.__nRphActiveSesi || '');
-      };
-
-      return html`<div className="fixed inset-0 z-[10000] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fadeIn">
-          <div className="processing-modal-dialog rounded-2xl w-full max-w-md overflow-hidden flex flex-col p-5 sm:p-6 transition-all relative">
-
-            <!-- Close Button (Always accessible) -->
-            <button
-              type="button"
-              onClick=${onClose}
-              className="pm-close-btn absolute top-4 right-4 p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-all cursor-pointer"
-              title="Tutup (proses boleh diteruskan di latar belakang)"
-            >
-              <${IconX} size=${18} />
-            </button>
-
-            ${isError ? html`<${React.Fragment}>
-                <div className="flex flex-col items-center text-center">
-                  <div className="w-12 h-12 bg-rose-100 border border-rose-200 rounded-full flex items-center justify-center mb-4">
-                    <${IconX} size=${24} className="text-rose-600" />
-                  </div>
-                  <h3 className="text-lg font-bold pm-heading">${isTemplateSetupError ? 'Template RPH Belum Disediakan' : 'Ralat'}</h3>
-
-                  ${isTemplateSetupError ? html`<div className="pm-alert-amber w-full mt-3 mb-4 text-left rounded-xl border border-amber-200 bg-amber-50 p-3.5">
-                      <p className="text-xs font-black text-amber-800 uppercase tracking-wide">Tindakan Diperlukan</p>
-                      <p className="text-sm text-amber-900 mt-1 leading-relaxed">
-                        Sila hubungi <span className="font-black">Pengurus nizom</span> untuk mewujudkan / mengemaskini
-                        Google Doc template di menu <span className="font-black">Urusnizom → Maklumat Sekolah → Simpan Tetapan</span>.
-                      </p>
-                    </div>` : html`<p className="text-sm text-rose-500 mt-2 mb-6">${safeMessage}</p>`}
-
-                  ${isTemplateSetupError && html`<p className="text-xs text-rose-500 mb-6 font-semibold">${safeMessage}</p>`}
-                  <div className="flex gap-2 w-full">
-                    <button onClick=${onClose} className="flex-1 py-2.5 pm-secondary-btn rounded-xl font-bold text-sm transition-all active:scale-95">
-                      Tutup
-                    </button>
-                    <button onClick=${onRetry} className="flex-1 py-2.5 bg-gradient-to-r from-fuchsia-600 to-indigo-600 hover:brightness-110 text-white rounded-xl font-bold text-sm shadow-md transition-all active:scale-95">
-                      ${isTemplateSetupError ? 'Cuba Lagi (selepas siap)' : 'Cuba Lagi'}
-                    </button>
-                  </div>
-                </div>
-              </${React.Fragment}>` : html`<${React.Fragment}>
-
-                <!-- Header / Progress Banner -->
-                ${isLoading ? html`<div className="flex flex-col items-center text-center mb-4 pr-6">
-                    <div className="w-11 h-11 rounded-full bg-fuchsia-50 border border-fuchsia-200 flex items-center justify-center mb-2.5 shadow-xs">
-                      <div className="w-5 h-5 border-2 border-fuchsia-600/30 border-t-fuchsia-600 rounded-full animate-spin"></div>
-                    </div>
-                    <h3 className="text-base font-black pm-heading">Sedang Menjana Dokumen...</h3>
-                    <p className="text-[.6875rem] pm-subtext mt-1 max-w-xs leading-normal">Dokumen sedang disediakan di latar belakang. Anda boleh melengkapkan butiran di bawah terlebih dahulu.</p>
-                    <div className="w-full h-1.5 bg-fuchsia-100 rounded-full overflow-hidden mt-3">
-                      <div className="h-full bg-gradient-to-r from-fuchsia-500 via-indigo-500 to-fuchsia-500 w-full animate-pulse"></div>
-                    </div>
-                  </div>` : html`<div className="flex flex-col items-center text-center mb-4 pr-6">
-                    <div className="w-11 h-11 rounded-full bg-emerald-100 border border-emerald-400/80 flex items-center justify-center mb-2.5 shadow-xs">
-                      <${IconCheck} size=${22} className="text-emerald-700" />
-                    </div>
-                    <h3 className="text-base font-black pm-heading">Dokumen Siap!</h3>
-                    <div className="pm-file-pill w-full flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold truncate mt-2">
-                      <${IconFileText} size=${14} className="text-fuchsia-600 flex-shrink-0" />
-                      <span className="truncate">${name || 'Dokumen RPH'}</span>
-                    </div>
-                  </div>`}
-
-                <!-- Mode Specific Interface -->
-                ${mode === 'send' ? html`<div className="w-full text-left space-y-3.5">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[.6875rem] font-black uppercase tracking-wider text-fuchsia-600">Penghantaran Emel (PDF)</span>
-                      ${isLoading ?
-              html`<span className="pm-alert-amber text-[.5625rem] font-bold text-amber-600 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200 animate-pulse">Menunggu Dokumen...</span>` :
-              html`<span className="pm-alert-emerald text-[.5625rem] font-bold text-emerald-800 bg-emerald-100/90 px-2.5 py-0.5 rounded-full border border-emerald-300">Sedia Dihantar</span>`}
-                    </div>
-
-                    <div className="pm-card-section p-3 rounded-xl space-y-2.5">
-                      <label className="flex items-center gap-2.5 cursor-pointer select-none group">
-                        <input
-                          type="checkbox"
-                          className="w-4 h-4 rounded text-fuchsia-600 focus:ring-fuchsia-500 accent-fuchsia-600 cursor-pointer"
-                          checked=${useSchoolEmail}
-                          onChange=${(e) => setUseSchoolEmail(e.target.checked)}
-                        />
-                        <div className="flex flex-col min-w-0">
-                          <span className="text-xs font-bold pm-field-label">Emel Rasmi Sekolah</span>
-                          <span className="text-[.6875rem] pm-subtext truncate">${emailSettings.emel_sekolah || (emailSettingsLoaded ? 'Tiada emel sekolah dikonfigurasi' : 'Memuatkan emel sekolah...')}</span>
-                        </div>
-                      </label>
-
-                      <div className="flex flex-col gap-2 pt-2 border-t border-slate-200">
-                        <label className="flex items-center gap-2.5 cursor-pointer select-none group">
-                          <input
-                            type="checkbox"
-                            className="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 accent-indigo-600 cursor-pointer"
-                            checked=${useCustomEmail}
-                            onChange=${(e) => setUseCustomEmail(e.target.checked)}
-                          />
-                          <span className="text-xs font-bold pm-field-label">Emel Lain / Salinan:</span>
-                        </label>
-                        ${useCustomEmail && html`<input
-                            type="email"
-                            placeholder="nama@contoh.com"
-                            className="pm-input text-xs p-2.5 rounded-lg w-full outline-none transition-all"
-                            value=${customEmail}
-                            onChange=${(e) => setCustomEmail(e.target.value)}
-                          />`}
-                      </div>
-                    </div>
-
-                    <div className="space-y-1 text-left">
-                      <span className="text-[.625rem] font-bold pm-subtext uppercase">Mesej Emel:</span>
-                      <textarea
-                        className="pm-textarea w-full text-xs p-3 rounded-xl outline-none min-h-[5.5rem] resize-none transition-all"
-                        value=${emailBody}
-                        onChange=${(e) => setEmailBody(e.target.value)}
-                        rows=${3}
-                        placeholder="Tulis mesej emel di sini..."
-                      />
-                    </div>
-
-                    <button
-                      disabled=${isLoading || sendingEmail || (emailResult && emailResult.success)}
-                      onClick=${handleSendEmail}
-                      className=${`w-full py-2.5 rounded-xl font-bold text-white shadow-md transition-all flex items-center justify-center gap-2 text-xs
-                        ${isLoading ? 'opacity-70 cursor-not-allowed bg-slate-400' :
-              sendingEmail ? 'opacity-80 cursor-not-allowed bg-fuchsia-700' :
-                (emailResult && emailResult.success) ? 'bg-emerald-600 cursor-default' :
-                  'bg-gradient-to-r from-fuchsia-600 to-indigo-600 hover:brightness-110 active:scale-[0.98]'}`}
-                    >
-                      ${isLoading ?
-              html`<${React.Fragment}><div className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div> Menyediakan Dokumen...</${React.Fragment}>` :
-              sendingEmail ?
-                html`<${React.Fragment}><div className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div> Menghantar Emel...</${React.Fragment}>` :
-                (emailResult && emailResult.success) ?
-                  html`<${React.Fragment}><${IconCheck} size=${16} /> Berjaya Dihantar</${React.Fragment}>` :
-                  html`<${React.Fragment}><${IconMail} size=${16} /> Hantar Emel (PDF)</${React.Fragment}>`}
-                    </button>
-
-                    ${emailResult && html`<div className=${`w-full p-2.5 rounded-lg text-xs font-semibold text-center border ${emailResult.success ? 'pm-alert-emerald bg-emerald-100/90 text-emerald-900 border-emerald-300' : 'pm-alert-rose bg-rose-50 text-rose-800 border-rose-200'}`}>
-                        ${emailResult.message}
-                      </div>`}
-                  </div>` : html`<div className="flex flex-col gap-3 w-full">
-                    <button
-                      disabled=${isLoading}
-                      onClick=${() => window.open(url, '_blank')}
-                      className=${`w-full flex items-center justify-center gap-2 py-2.5 rounded-xl font-bold text-xs shadow-sm transition-all text-white
-                        ${isLoading ? 'bg-slate-400 cursor-not-allowed opacity-75' : 'bg-gradient-to-r from-fuchsia-600 to-indigo-600 hover:brightness-110 active:scale-[0.98]'}`}
-                    >
-                      ${isLoading ?
-              html`<${React.Fragment}><div className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div> Menyediakan Google Doc...</${React.Fragment}>` :
-              html`<${React.Fragment}><${IconFileText} size=${16} /> Buka Google Doc</${React.Fragment}>`}
-                    </button>
-
-                    <div className="grid grid-cols-2 gap-3">
-                      <button
-                        disabled=${isLoading}
-                        onClick=${() => {
-              const docId = data.id || String(url || '').match(/[-\w]{25,}/)?.[0];
-              if (!docId) {
-                fireOverlaySafeSwal({ icon: 'warning', title: 'Ralat Dokumen', text: 'ID dokumen tidak ditemui untuk dieksport.' });
-                return;
-              }
-              const exportUrl = `https://docs.google.com/document/d/${encodeURIComponent(docId)}/export?format=docx`;
-              window.open(exportUrl, '_blank');
-            }}
-                        className=${`pm-secondary-btn flex items-center justify-center gap-2 py-2.5 rounded-xl font-bold transition-all text-xs
-                          ${isLoading ? 'opacity-50 cursor-not-allowed' : 'active:scale-95'}`}
-                      >
-                        <${IconDownload} size=${16} className="text-blue-600" /> Microsoft Word
-                      </button>
-                      <button
-                        disabled=${isLoading}
-                        onClick=${() => {
-              const docId = data.id || String(url || '').match(/[-\w]{25,}/)?.[0];
-              if (!docId) {
-                fireOverlaySafeSwal({ icon: 'warning', title: 'Ralat Dokumen', text: 'ID dokumen tidak ditemui untuk dieksport.' });
-                return;
-              }
-              const exportUrl = `https://docs.google.com/document/d/${encodeURIComponent(docId)}/export?format=pdf`;
-              window.open(exportUrl, '_blank');
-            }}
-                        className=${`pm-secondary-btn flex items-center justify-center gap-2 py-2.5 rounded-xl font-bold transition-all text-xs
-                          ${isLoading ? 'opacity-50 cursor-not-allowed' : 'active:scale-95'}`}
-                      >
-                        <${IconDownload} size=${16} className="text-rose-600" /> Dokumen PDF
-                      </button>
-                    </div>
-                  </div>`}
-
-                <button
-                  onClick=${onClose}
-                  className="mt-5 w-full py-2.5 pm-secondary-btn rounded-xl text-xs font-bold transition-all hover:opacity-90 active:scale-98"
-                >
-                  Tutup
-                </button>
-              </${React.Fragment}>`}
-          </div>
-        </div>`;
+    function ProcessingModal({ data, onClose, onRetry, canSendEmail = false }) {
+      const SharedModal = window.nRphDocModal && window.nRphDocModal.RphDocModal;
+      if (!SharedModal) return null;
+      return html`<${SharedModal}
+        React=${React}
+        html=${html}
+        data=${data}
+        onClose=${onClose}
+        onRetry=${onRetry}
+        canSendEmail=${canSendEmail}
+        showOwnerEmailOption=${false}
+        showVerificationNotice=${false}
+        icons=${{ IconFileText, IconMail, IconDownload, IconCheck, IconX, IconRefresh }}
+        fireAlert=${fireOverlaySafeSwal}
+        showLoading=${showImmediateLoading}
+        closeLoading=${closeLoadingDialog}
+      />`;
     }
 
     // Pendekatan "overlay": native <input type="date"> telus diletakkan
@@ -3626,6 +3568,8 @@
       const [filterSchedule, setFilterSchedule] = useState([]);
 
       const [rphData, setRphData] = useState({});
+      const rphDataRef = useRef(rphData);
+      rphDataRef.current = rphData;
       const [schedules, setSchedules] = useState([]); // Raw Schedules
 
       // Modal Context
@@ -3636,6 +3580,9 @@
       const [syncingWeeks, setSyncingWeeks] = useState({});
       const [syncRequestedWeeks, setSyncRequestedWeeks] = useState({});
       const [pendingSyncWeeks, setPendingSyncWeeks] = useState({});
+      const [rphSyncStatuses, setRphSyncStatuses] = useState({}); // { [rphId]: { state: 'synced'|'modified'|'unsent', sent, verified } }
+      const [rphSyncChecking, setRphSyncChecking] = useState(false);
+      const autoSyncedModifiedIdsRef = useRef(new Set());
       const readSyncTimestampsForSesi = (targetSesi) => {
         try {
           const cleanSesi = String(targetSesi || '').trim();
@@ -3701,6 +3648,87 @@
           .apiGetMyPendingRphSyncWeeks(targetSesi);
       };
 
+      const triggerAutoSyncModifiedEntries = (statusesMap, targetSesi) => {
+        if (isArchived || !statusesMap || !window.google?.script) return;
+        const rphByWeek = rphDataRef.current || rphData || {};
+        const weekIdsToAutoSync = {};
+        Object.keys(rphByWeek).forEach((wVal) => {
+          const dayLists = rphByWeek[wVal];
+          if (!Array.isArray(dayLists)) return;
+          dayLists.forEach((list) => {
+            (list || []).forEach((item) => {
+              if (!item || !item.id || item.status !== 'SELESAI') return;
+              const info = statusesMap[item.id];
+              if (info && info.state === 'modified' && !autoSyncedModifiedIdsRef.current.has(item.id)) {
+                autoSyncedModifiedIdsRef.current.add(item.id);
+                if (!weekIdsToAutoSync[wVal]) weekIdsToAutoSync[wVal] = [];
+                weekIdsToAutoSync[wVal].push(item.id);
+              }
+            });
+          });
+        });
+
+        Object.keys(weekIdsToAutoSync).forEach((wVal) => {
+          const weekObj = (weeks || []).find((w) => w.value === wVal);
+          const onlyIds = weekIdsToAutoSync[wVal];
+          if (!weekObj || !onlyIds || onlyIds.length === 0) return;
+          google.script.run
+            .withSuccessHandler((res) => {
+              if (targetSesi && activeSesiRef.current && String(targetSesi) !== String(activeSesiRef.current)) return;
+              if (res?.success) {
+                if (res.mode === 'queued') {
+                  refreshPendingSyncWeeks(targetSesi);
+                } else {
+                  setRphSyncStatuses((prev) => {
+                    const next = { ...prev };
+                    onlyIds.forEach((id) => {
+                      next[id] = { ...(next[id] || {}), state: 'synced' };
+                    });
+                    return next;
+                  });
+                }
+              } else {
+                // Benarkan cubaan semula pada penyegaran akan datang jika gagal
+                onlyIds.forEach((id) => autoSyncedModifiedIdsRef.current.delete(id));
+              }
+            })
+            .withFailureHandler(() => {
+              onlyIds.forEach((id) => autoSyncedModifiedIdsRef.current.delete(id));
+            })
+            .apiSyncRPH(JSON.stringify({
+              minggu: wVal,
+              tarikhMula: weekObj.startDate,
+              tarikhTamat: weekObj.endDate || weekObj.weekEnd || weekObj.startDate,
+              sesi: targetSesi,
+              onlyEntryIds: onlyIds,
+            }), targetSesi);
+        });
+      };
+
+      const refreshRphSyncStatus = (sesiOverride) => {
+        const targetSesi = String(sesiOverride || activeSesiRef.current || activeSesi || '').trim();
+        if (!window.google?.script) return;
+        setRphSyncChecking(true);
+        google.script.run
+          .withSuccessHandler((res) => {
+            if (targetSesi && activeSesiRef.current && String(targetSesi) !== String(activeSesiRef.current)) return;
+            setRphSyncChecking(false);
+            if (res?.success && res.statuses && typeof res.statuses === 'object') {
+              // Papar status modified sebagai disegerakkan secara automatik sementara auto-sync latar belakang berjalan
+              const hasModified = Object.values(res.statuses).some((st) => st && st.state === 'modified');
+              setRphSyncStatuses(res.statuses);
+              if (hasModified && !isArchived) {
+                triggerAutoSyncModifiedEntries(res.statuses, targetSesi);
+              }
+            }
+          })
+          .withFailureHandler(() => {
+            if (targetSesi && activeSesiRef.current && String(targetSesi) !== String(activeSesiRef.current)) return;
+            setRphSyncChecking(false);
+          })
+          .apiGetMyRphSyncStatus(targetSesi);
+      };
+
       const handleSyncRPH = (week) => {
         if (isArchived) {
           fireOverlaySafeSwal({
@@ -3720,11 +3748,10 @@
         // Set state to syncing immediately
         setSyncingWeeks((prev) => ({ ...prev, [week.value]: true }));
 
-        // Fire informative initial toast
         fireOverlaySafeSwal({
           icon: 'info',
-          title: `Menghantar RPH ${weekNum}...`,
-          text: 'Penyelarasan RPH sedang diproses.',
+          title: `Menyegerak RPH ${weekNum}...`,
+          text: 'Membandingkan perubahan dan menyelaraskan ke Sheet Sesi.',
           toast: true,
           position: 'top-end',
           showConfirmButton: false,
@@ -3736,36 +3763,61 @@
             if (targetSesi && activeSesiRef.current && String(targetSesi) !== String(activeSesiRef.current)) return;
             setSyncingWeeks((prev) => ({ ...prev, [week.value]: false }));
             if (res?.success) {
-              if (Number(res.count ?? 0) > 0) {
+              const mode = res.mode || 'queued';
+              if (Number(res.count ?? 0) > 0 && mode !== 'noop') {
                 const nowIso = new Date().toISOString();
-                setSyncTimestamps((prev) => ({ ...prev, [week.value]: nowIso }));
-                try {
-                  const tsPrefix = targetSesi ? `nRPH_sync_ts_${targetSesi}_` : 'nRPH_sync_ts_';
-                  localStorage.setItem(tsPrefix + week.value, nowIso);
-                } catch (_e) { }
-                setSyncRequestedWeeks((prev) => ({ ...prev, [week.value]: true }));
-                refreshPendingSyncWeeks(targetSesi);
+                if (mode === 'direct' && (Number(res.inserted || 0) > 0 || Number(res.updated || 0) > 0)) {
+                  setSyncTimestamps((prev) => ({ ...prev, [week.value]: nowIso }));
+                  try {
+                    const tsPrefix = targetSesi ? `nRPH_sync_ts_${targetSesi}_` : 'nRPH_sync_ts_';
+                    localStorage.setItem(tsPrefix + week.value, nowIso);
+                  } catch (_e) { }
+                }
+                if (mode === 'direct') {
+                  const weekDays = rphData[week.value] || [];
+                  setRphSyncStatuses((prev) => {
+                    const next = { ...prev };
+                    weekDays.forEach((dayList) => {
+                      (dayList || []).forEach((item) => {
+                        if (item && item.id) {
+                          next[item.id] = { ...(next[item.id] || {}), state: 'synced', sent: (next[item.id] && next[item.id].sent) || nowIso };
+                        }
+                      });
+                    });
+                    return next;
+                  });
+                  setPendingSyncWeeks((prev) => {
+                    if (!prev[week.value]) return prev;
+                    const next = { ...prev };
+                    delete next[week.value];
+                    return next;
+                  });
+                  refreshRphSyncStatus(targetSesi);
+                } else {
+                  setSyncRequestedWeeks((prev) => ({ ...prev, [week.value]: true }));
+                  refreshPendingSyncWeeks(targetSesi);
+                }
               }
-              const successMsg = res.message || `Permintaan segerak RPH ${weekNum} berjaya dihantar ke giliran semakan.`;
+              const isNoChange = mode === 'direct' && Number(res.inserted || 0) === 0 && Number(res.updated || 0) === 0;
               fireOverlaySafeSwal({
-                icon: Number(res.count ?? 0) > 0 ? 'success' : 'info',
-                title: Number(res.count ?? 0) > 0 ? 'Berjaya Dihantar' : 'Tiada RPH',
-                text: successMsg,
+                icon: Number(res.count ?? 0) > 0 ? (isNoChange ? 'info' : 'success') : 'info',
+                title: Number(res.count ?? 0) === 0 ? 'Tiada RPH' : (isNoChange ? 'Sudah Segerak' : (mode === 'direct' ? 'Berjaya Disegerakkan' : 'Dalam Giliran')),
+                text: res.message || `Penyelarasan RPH ${weekNum} selesai.`,
                 toast: true,
                 position: 'top-end',
                 showConfirmButton: false,
-                timer: 4000
+                timer: 4200
               });
             } else {
-              const errMsg = res?.message || 'Gagal memproses permintaan segerak RPH.';
+              const errMsg = res?.message || 'Gagal memproses penyelarasan RPH.';
               fireOverlaySafeSwal({
                 icon: 'error',
-                title: 'Gagal Menghantar',
+                title: 'Gagal Menyegerak',
                 text: errMsg,
                 toast: true,
                 position: 'top-end',
                 showConfirmButton: false,
-                timer: 4000
+                timer: 4200
               });
             }
           })
@@ -3775,12 +3827,12 @@
             const errMsg = err?.message ? String(err.message) : (String(err) || 'Ralat rangkaian.');
             fireOverlaySafeSwal({
               icon: 'error',
-              title: 'Gagal Menghantar',
+              title: 'Gagal Menyegerak',
               text: errMsg,
               toast: true,
               position: 'top-end',
               showConfirmButton: false,
-              timer: 4000
+              timer: 4200
             });
           })
           .apiSyncRPH(JSON.stringify({
@@ -4838,6 +4890,8 @@
             setSyncingWeeks({});
             setSyncRequestedWeeks({});
             setPendingSyncWeeks({});
+            setRphSyncStatuses({});
+            autoSyncedModifiedIdsRef.current = new Set();
             setSyncTimestamps(readSyncTimestampsForSesi(res.sesi));
             fetchRekodRPHData(false, res.sesi, res.timingMeta || null);
             syncOrphanedBadgeFromServer(res.sesi);
@@ -5006,6 +5060,8 @@
             }
 
             refreshPendingSyncWeeks(targetSesi);
+            // Semak perbandingan hash antara Sheet Peribadi & Sheet Sesi di latar belakang tanpa menyekat paparan awal
+            setTimeout(() => refreshRphSyncStatus(targetSesi), 60);
 
             if (!silent) {
               setTimeout(() => {
@@ -5507,11 +5563,11 @@
         return html`<div className="flex flex-col gap-2">
           ${allItems.map((rph) => {
           if (rph.status === 'MISSING') {
-            return html`<div key=${rph.id} className="group rounded-lg p-2 border border-dashed border-gray-300 bg-gray-100/40 hover:bg-gray-100/60 transition-all opacity-75 hover:opacity-100 cursor-default">
+            return html`<div key=${rph.id} className="group nrph-rph-missing-card cursor-default">
                 <div className="flex items-center justify-between gap-2">
-                  <${IconConstruction} className="text-gray-400 flex-shrink-0 pt-0.5 self-start" size=${14} />
+                  <${IconConstruction} className="opacity-70 flex-shrink-0 pt-0.5 self-start" size=${14} />
                   <div className="flex-1 min-w-0">
-                    <div className="text-[.6875rem] font-bold text-gray-500 truncate">${rph.subject}</div>
+                    <div className="text-[.6875rem] font-bold opacity-95 truncate">${rph.subject}</div>
                     <div className="mt-1 flex items-center justify-between gap-1 flex-wrap">
                       <span className="rph-card-date-pill text-[.5625rem] font-bold px-1.5 py-0.5 rounded border leading-none inline-flex items-center">
                         ${rph.date ? formatDisplayDate(rph.date, false) : ''}
@@ -5521,7 +5577,7 @@
                           Hari Ganti (Jadual ${repInfo.originalDayName})
                         </span>
                       `}
-                      <div className="text-[.5625rem] font-medium truncate text-gray-400">${rph.className}</div>
+                      <div className="text-[.5625rem] font-semibold truncate opacity-80">${rph.className}</div>
                     </div>
                   </div>
                   <div className="flex-shrink-0 self-start opacity-0 group-hover:opacity-100 transition-opacity">
@@ -5573,10 +5629,24 @@
                     <div className="text-[.625rem] font-medium truncate opacity-75">${rph.className}</div>
                   </div>
                 </div>
-                <div className="flex-shrink-0 self-start">
-                  ${isDone ? (
-              rph.verified && html`<${IconCheck} size=${16} className="text-blue-600 drop-shadow-sm" />`
-            ) : html`
+                <div className="flex-shrink-0 self-start flex flex-col items-end gap-1">
+                  ${isDone ? html`<${React.Fragment}>
+                    ${(() => {
+                      const isWeekQueued = Boolean(pendingSyncWeeks[weekObj.value]);
+                      const syncInfo = rphSyncStatuses[rph.id];
+                      if (isWeekQueued) {
+                        return html`<span className="rekod-sync-badge is-queued" title="Minggu ini sedang berada dalam giliran penyegerakan ke Sheet Sesi"><span className="rekod-sync-dot"></span><span>Giliran</span></span>`;
+                      }
+                      if (syncInfo && syncInfo.state === 'unsent') {
+                        return html`<span className="rekod-sync-badge is-unsent" title="RPH ini belum dihantar ke Sheet Sesi"><span className="rekod-sync-dot"></span><span>Belum</span></span>`;
+                      }
+                      if (syncInfo && (syncInfo.state === 'synced' || syncInfo.state === 'modified')) {
+                        return html`<span className="rekod-sync-badge is-synced" title=${syncInfo.state === 'modified' ? 'Sedang menyegerakkan perubahan secara automatik ke Sheet Sesi' : 'Kandungan RPH ini segerak dengan Sheet Sesi'}><${IconCloudCheck} size=${11} /></span>`;
+                      }
+                      return null;
+                    })()}
+                    ${rph.verified && html`<${IconCheck} size=${14} className="text-emerald-600 drop-shadow-sm" title="RPH telah disahkan" />`}
+                  </${React.Fragment}>` : html`
                     <button
                       type="button"
                       onClick=${(e) => {
@@ -5598,9 +5668,9 @@
         </div>`;
       };
 
-      // Handle Process Logic (Unified for Download & Send)
-      const handleProcessRPH = (teacher, weekObj, forceRetry = false, mode = 'download') => {
-        const currentWeekObj = weekObj; // Simplified
+      // Handle Process Logic (Unified via SharedRphDocModal)
+      const handleProcessRPH = (teacher, weekObj, forceRetry = false, mode = 'unified') => {
+        const currentWeekObj = weekObj;
         if (!currentWeekObj) return;
 
         const weekLabel = currentWeekObj.value.replace('week-', 'M');
@@ -5612,32 +5682,32 @@
         }
 
         const teacherRPHData = rphData[currentWeekObj.value];
-        const flatRPH = [];
+        const flatRPHRaw = [];
         if (teacherRPHData) {
-          [0, 1, 2, 3, 4, 5, 6].forEach(dIdx => { if (teacherRPHData[dIdx]) flatRPH.push(...teacherRPHData[dIdx]); });
+          [0, 1, 2, 3, 4, 5, 6].forEach(dIdx => { if (teacherRPHData[dIdx]) flatRPHRaw.push(...teacherRPHData[dIdx]); });
+        }
+
+        const docMod = window.nRphDocModal;
+        const flatRPH = docMod
+          ? docMod.filterEligibleRph(flatRPHRaw)
+          : flatRPHRaw.filter((it) => it && it.status === 'SELESAI' && !String(it.penangguhan || '').trim() && !String(it.catatan || '').trim());
+
+        if (flatRPH.length === 0) {
+          fireOverlaySafeSwal({
+            icon: 'info',
+            title: 'Tiada RPH Layak Dokumen',
+            text: 'Tiada rekod RPH berstatus SELESAI tanpa penangguhan atau catatan pengecualian untuk dijana ke dalam Google Doc minggu ini.',
+          });
+          return;
         }
 
         const targetSesi = activeSesiRef.current || activeSesi || '';
         const expectedDocName = `${targetSesi ? targetSesi + '_' : ''}RPH ${weekNum} - ${teacher.nama_guru || teacher.name || 'Guru'}`;
         const cacheKey = `nRPH_GDocs_${targetSesi || 'default'}_${teacher.id || 'me'}_${currentWeekObj.value}`;
-        const cached = getWithExpiry(cacheKey);
-        const contentHashSource = JSON.stringify(flatRPH.map((item) => ({
-          id: item.id || '',
-          id_jadual: item.id_jadual || '',
-          date: item.date || '',
-          masa: item.masa || item.time || '',
-          content: item.content || '',
-          penangguhan: item.penangguhan || '',
-          catatan: item.catatan || '',
-        })));
-        let contentHash = 2166136261;
-        for (let hashIndex = 0; hashIndex < contentHashSource.length; hashIndex++) {
-          contentHash ^= contentHashSource.charCodeAt(hashIndex);
-          contentHash = (contentHash * 16777619) >>> 0;
-        }
-        const contentFingerprint = String(contentHash);
+        const cached = (docMod && docMod.getCachedDoc) ? docMod.getCachedDoc(cacheKey) : getWithExpiry(cacheKey);
+        const contentFingerprint = docMod ? docMod.computeDocFingerprint(flatRPH) : '';
 
-        if (!forceRetry && cached && cached.url && cached.contentFingerprint === contentFingerprint) {
+        if (!forceRetry && cached && cached.url && (!contentFingerprint || cached.contentFingerprint === contentFingerprint)) {
           setProcessingModalData({
             status: 'loading',
             teacher: teacher,
@@ -5689,7 +5759,6 @@
 
         google.script.run
           .withSuccessHandler((res) => {
-            // Validate response
             if (!res || (res.success === false)) {
               const errMsg = res?.message || res?.error || 'Gagal menjana dokumen.';
               console.warn('apiGenerateRphDoc: Backend error:', errMsg);
@@ -5704,7 +5773,8 @@
                 name: res.name || expectedDocName,
                 contentFingerprint,
               };
-              setWithExpiry(cacheKey, finalDoc, 3600 * 1000);
+              if (docMod && docMod.setCachedDoc) docMod.setCachedDoc(cacheKey, finalDoc, 3600 * 1000);
+              else setWithExpiry(cacheKey, finalDoc, 3600 * 1000);
               setProcessingModalData((prev) => {
                 if (!prev) {
                   fireOverlaySafeSwal({
@@ -5818,72 +5888,162 @@
             });
           });
 
+          // Kira bilangan RPH layak Google Doc serta status penyegerakan minggu ini
+          const docModRow = window.nRphDocModal;
+          let totalDoneUnfiltered = 0;
+          let eligibleDocCount = 0;
+          let unsentCount = 0;
+          let modifiedCount = 0;
+          let syncedCount = 0;
+          let hashCheckedCount = 0;
+          [0, 1, 2, 3, 4, 5, 6].forEach((dIdx) => {
+            (weekRPH[dIdx] || []).forEach((r) => {
+              if (r && r.status === 'SELESAI') {
+                totalDoneUnfiltered++;
+                const isEligible = docModRow
+                  ? docModRow.isRphEligibleForDoc(r)
+                  : (!String(r.penangguhan || '').trim() && !String(r.catatan || '').trim());
+                if (isEligible) eligibleDocCount++;
+                const si = rphSyncStatuses[r.id];
+                if (si) {
+                  hashCheckedCount++;
+                  if (si.state === 'unsent') unsentCount++;
+                  else if (si.state === 'modified') modifiedCount++;
+                  else if (si.state === 'synced') syncedCount++;
+                }
+              }
+            });
+          });
+
+          const totalExpectedWeek = done + missing;
+          const donePct = totalExpectedWeek > 0 ? Math.min(100, Math.round((done / totalExpectedWeek) * 100)) : 0;
+          const isWeekFullyDone = totalExpectedWeek > 0 && done >= totalExpectedWeek;
+
           const isCurrent = week.value === realCurrentWeek;
           const rawSyncDate = latestTarikhHantarByWeek[week.value] || (syncTimestamps[week.value] ? (new Date(syncTimestamps[week.value])) : null) || null;
           const latestSyncDate = (rawSyncDate && !isNaN(rawSyncDate.getTime())) ? rawSyncDate : null;
-          const hasSyncIndicator = !!latestSyncDate || !!syncRequestedWeeks[week.value] || !!pendingSyncWeeks[week.value];
+          const isWeekQueued = Boolean(pendingSyncWeeks[week.value]);
+          const isWeekSyncing = Boolean(syncingWeeks[week.value]);
+          const hasHashComparison = hashCheckedCount > 0;
+          let syncBtnState = 'unsent';
+          let syncBtnDesktop = 'Hantar RPH Minggu Ini';
+          let syncBtnMobile = 'Hantar RPH';
+          let syncBtnTitle = 'Hantar & segerak RPH minggu ini ke Sheet Sesi';
+          if (isWeekSyncing) {
+            syncBtnState = 'syncing';
+            syncBtnDesktop = 'Menghantar RPH...';
+            syncBtnMobile = 'Menghantar...';
+            syncBtnTitle = 'Proses penghantaran / penyegerakan sedang berjalan...';
+          } else if (isWeekQueued) {
+            syncBtnState = 'queued';
+            syncBtnDesktop = 'Dalam Giliran...';
+            syncBtnMobile = 'Giliran...';
+            syncBtnTitle = 'Permintaan penyelarasan minggu ini sedang menunggu giliran pemprosesan pelayan';
+          } else if (hasHashComparison) {
+            if (unsentCount > 0) {
+              syncBtnState = 'unsent';
+              syncBtnDesktop = 'Hantar RPH Minggu Ini';
+              syncBtnMobile = 'Hantar RPH';
+              syncBtnTitle = `${unsentCount} RPH baharu belum dihantar ke Sheet Sesi — klik untuk hantar sekarang`;
+            } else {
+              syncBtnState = 'synced';
+              syncBtnDesktop = 'Semua Telah Segerak';
+              syncBtnMobile = 'Semua Segerak';
+              syncBtnTitle = `Semua ${syncedCount + modifiedCount} RPH selesai minggu ini telah disegerakkan ke Sheet Sesi (klik untuk semakan penyegerakan semula di latar belakang)`;
+            }
+          } else if (latestSyncDate || syncRequestedWeeks[week.value]) {
+            syncBtnState = 'synced';
+            syncBtnDesktop = rphSyncChecking ? 'Menyemak...' : 'Semua Telah Segerak';
+            syncBtnMobile = rphSyncChecking ? 'Semak...' : 'Semua Segerak';
+            syncBtnTitle = 'Klik untuk semakan penyegerakan semula dengan Sheet Sesi di latar belakang';
+          }
 
           return html`<tr key=${week.value} className=${`transition-colors ${isCurrent ? 'bg-pink-50/30' : 'hover:bg-gray-50/50'}`}>
         <td className="sticky-col sticky left-0 z-20 bg-white border-r border-b border-gray-200 p-0 align-top shadow-[.125rem_0_.3125rem_-0.125rem_rgba(0,0,0,0.05)]">
-          <div className="flex flex-col justify-between h-full p-3 relative min-h-[80px]">
-            <div className="flex items-start gap-1">
-              <span className="min-w-[17.6px] mt-0.5">${getStableWeekEmoji(`${activeSesi || ''}|${week.value}`)}</span>
-              <div className="pr-2">
-                <div className="flex justify-items-center gap-4 mb-1">
-                  <p className="text-sm font-black text-gray-800 leading-tight">${week.value.replace('week-', 'Minggu ')}</p>
-                  ${isCurrent && html`<span className="px-1.5 py-0.5 bg-fuchsia-700 text-[.5rem] text-white font-black rounded tracking-tighter">Minggu Terkini</span>`}
+          <div className="flex flex-col justify-between h-full p-2 sm:p-3 gap-2 relative min-h-[5.5rem]">
+            <div className="space-y-1.5">
+              <div className="flex items-start gap-1.5 min-w-0">
+                <span className="min-w-[1.05rem] text-sm leading-none mt-0.5 flex-none">${getStableWeekEmoji(`${activeSesi || ''}|${week.value}`)}</span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-1 mb-0.5">
+                    <p className="text-xs sm:text-sm font-black text-gray-800 leading-tight whitespace-nowrap">${week.value.replace('week-', 'Minggu ')}</p>
+                    ${isCurrent && html`<span className="px-1.5 py-0.5 bg-fuchsia-700 text-[.5rem] text-white font-black rounded tracking-tight leading-none whitespace-nowrap">Terkini</span>`}
+                  </div>
+                  <p className="text-[.58rem] sm:text-[.625rem] text-gray-500 font-bold leading-snug uppercase">${week.label.split(':')[1]?.trim() || week.label}</p>
                 </div>
-                <p className="text-[.625rem] text-gray-400 font-bold leading-none uppercase">${week.label.split(':')[1]?.trim() || week.label}</p>
               </div>
+
+              ${totalExpectedWeek > 0 && html`
+                <div className="space-y-1 pt-0.5">
+                  <div
+                    className="rekod-week-progress"
+                    role="progressbar"
+                    aria-valuenow=${donePct}
+                    aria-valuemin="0"
+                    aria-valuemax="100"
+                    title=${`Selesai: ${done}/${totalExpectedWeek} (${donePct}%)`}
+                  >
+                    <div
+                      className=${`rekod-week-progress-fill ${isWeekFullyDone ? 'is-complete' : ''}`}
+                      style=${{ width: `${donePct}%` }}
+                    ></div>
+                  </div>
+                  <div className="rekod-week-progress-label">
+                    <span className=${`rekod-week-progress-dot ${isWeekFullyDone ? 'is-complete' : ''}`} aria-hidden="true"></span>
+                    <span>Selesai: ${done}/${totalExpectedWeek} (${donePct}%)</span>
+                  </div>
+                </div>
+              `}
             </div>
-            ${done > 0 && html`<div className="flex flex-col gap-1 mt-3">
-                      ${!isArchived && html`<button
-                        title=${syncingWeeks[week.value] ? 'Proses penghantaran sedang berjalan...' : 'Hantar RPH Minggu Ini'}
-                        onClick=${(e) => { e.stopPropagation(); handleSyncRPH(week); }}
-                        disabled=${syncingWeeks[week.value]}
-                        className=${`week-btn-hantar w-full py-1.5 border rounded text-[.5625rem] font-black text-white transition-all flex items-center justify-center gap-1 shadow-sm ${syncingWeeks[week.value] ? 'bg-amber-600 border-amber-600 cursor-not-allowed opacity-90' : hasSyncIndicator ? 'is-synced bg-green-600 border-green-600' : 'bg-fuchsia-600 border-fuchsia-600'}`}
-                      >
-                        ${syncingWeeks[week.value] ?
-                  html`<${React.Fragment}><div className="w-3 h-3 border-2 border-white/30 border-t-white rounded-full animate-spin"></div> <span className="sm:hidden">Menghantar...</span><span className="hidden sm:inline">Menghantar RPH...</span></${React.Fragment}>`
-                  :
-                  html`<${React.Fragment}><${IconPaperJet} size=${11} className="text-white drop-shadow-sm" /><span className="sm:hidden"> Hantar</span><span className="hidden sm:inline"> Hantar RPH Minggu Ini</span></${React.Fragment}>`}
-                      </button>`}
-                      ${latestSyncDate && html`<div className="text-[.5rem] text-gray-500 text-center mt-1 font-bold animate-fadeIn">
-                          Penyelarasan: ${(() => {
-                  const d = latestSyncDate;
-                  const hours = d.getHours();
-                  const minutes = String(d.getMinutes()).padStart(2, '0');
-                  const ampm = hours >= 12 ? 'PM' : 'AM';
-                  const hours12 = String(hours % 12 || 12).padStart(2, '0');
-                  const time = hours12 + ':' + minutes + ' ' + ampm;
-                  return formatDisplayDate(d, false) + ', ' + time;
-                })()}
-                        </div>`}
-                      <div className="grid grid-cols-4 gap-1 mt-1 items-stretch">
-                        <div className="col-span-3 flex items-center justify-center px-2 py-1 bg-amber-50 border border-amber-200 rounded shadow-xs h-full">
-                          <div className="flex flex-col items-center justify-center gap-0.5">
-                            <span className="text-[.5rem] font-bold text-amber-600 uppercase tracking-tight leading-none">RPH Selesai</span>
-                            <span className="text-sm font-black text-amber-700 leading-none">${done > 0 || missing > 0 ? Math.round((done / (done + missing)) * 100) : 0}%</span>
-                          </div>
-                        </div>
-                        <div className="col-span-1 flex flex-col gap-1 h-full">
-                          ${!isArchived && html`<button
-                            title="Hantar RPH Minggu Ini melalui emel"
-                            onClick=${(e) => { e.stopPropagation(); handleProcessRPH({ id: 'me', emel_guru: userData?.emel_guru, nama_guru: userData?.nama_guru }, week, false, 'send'); }}
-                            className="week-btn-mail flex-1 bg-white border border-gray-200 rounded text-gray-600 transition-all flex items-center justify-center shadow-xs cursor-pointer py-1"
-                          >
-                            <${IconMail} size=${13} />
-                          </button>`}
-                          <button
-                            title="Muat Turun RPH Minggu Ini"
-                            onClick=${(e) => { e.stopPropagation(); handleProcessRPH({ id: 'me', emel_guru: userData?.emel_guru, nama_guru: userData?.nama_guru }, week); }}
-                            className="week-btn-download flex-1 bg-white border border-gray-200 rounded text-gray-500 transition-all flex items-center justify-center shadow-xs cursor-pointer py-1"
-                          >
-                            <${IconDownload} size=${13} />
-                          </button>
-                        </div>
-                      </div>
-                    </div>`}
+
+            ${((!isArchived && done > 0) || totalDoneUnfiltered > 0) && html`
+              <div className="pt-2 border-t border-gray-100 flex flex-col gap-1.5 mt-auto">
+                ${!isArchived && totalDoneUnfiltered > 0 && html`
+                  <button
+                    type="button"
+                    title=${syncBtnTitle}
+                    onClick=${(e) => { e.stopPropagation(); handleSyncRPH(week); }}
+                    disabled=${isWeekSyncing}
+                    className=${`week-btn-hantar is-state-${syncBtnState} w-full py-1.5 px-2 border rounded-lg text-[10.5px] sm:text-[11px] font-extrabold transition-all flex items-center justify-center gap-1.5 shadow-sm`}
+                  >
+                    ${isWeekSyncing || isWeekQueued
+                      ? html`<${React.Fragment}><div className="w-3 h-3 border-2 border-white/30 border-t-white rounded-full animate-spin flex-shrink-0"></div><span className="sm:hidden truncate">${syncBtnMobile}</span><span className="hidden sm:inline truncate">${syncBtnDesktop}</span></${React.Fragment}>`
+                      : syncBtnState === 'synced' && hasHashComparison
+                        ? html`<${React.Fragment}><${IconCloudCheck} size=${13} className="flex-shrink-0" /><span className="sm:hidden truncate">${syncBtnMobile}</span><span className="hidden sm:inline truncate">${syncBtnDesktop}</span></${React.Fragment}>`
+                        : html`<${React.Fragment}><${IconPaperJet} size=${12} className="drop-shadow-sm flex-shrink-0" /><span className="sm:hidden truncate">${syncBtnMobile}</span><span className="hidden sm:inline truncate">${syncBtnDesktop}</span></${React.Fragment}>`}
+                  </button>
+                `}
+
+                ${latestSyncDate && html`
+                  <div className="rekod-sync-pill animate-fadeIn">
+                    <span className="truncate">
+                      <span className="hidden sm:inline">Penyelarasan: </span>${(() => {
+                        const d = latestSyncDate;
+                        const hours = d.getHours();
+                        const minutes = String(d.getMinutes()).padStart(2, '0');
+                        const ampm = hours >= 12 ? 'PM' : 'AM';
+                        const hours12 = String(hours % 12 || 12).padStart(2, '0');
+                        return `${formatDisplayDate(d, false)}, ${hours12}:${minutes} ${ampm}`;
+                      })()}
+                    </span>
+                  </div>
+                `}
+
+                ${eligibleDocCount > 0
+                  ? (docModRow && docModRow.RphDocButton
+                    ? html`<${docModRow.RphDocButton}
+                        html=${html}
+                        IconFileText=${IconFileText}
+                        compactMobile=${true}
+                        onClick=${(e) => { e.stopPropagation(); handleProcessRPH({ id: 'me', emel_guru: userData?.emel_guru, nama_guru: userData?.nama_guru }, week, false, 'unified'); }}
+                        title=${!isArchived ? 'Buka Dokumen Google Doc, PDF, Word atau Hantar Emel RPH Minggu Ini' : 'Buka Dokumen Google Doc, PDF atau Word RPH Minggu Ini'}
+                      />`
+                    : html`<button type="button" onClick=${(e) => { e.stopPropagation(); handleProcessRPH({ id: 'me', emel_guru: userData?.emel_guru, nama_guru: userData?.nama_guru }, week, false, 'unified'); }} className="nrph-doc-btn is-compact-mobile"><${IconFileText} size=${13} className="flex-shrink-0" /><span className="sm:hidden truncate">Dokumen RPH</span><span className="hidden sm:inline truncate">Dokumen RPH Minggu Ini</span></button>`)
+                  : (totalDoneUnfiltered > 0 && docModRow && docModRow.RphDocEmptyNote
+                    ? html`<${docModRow.RphDocEmptyNote} html=${html} />`
+                    : null)}
+              </div>
+            `}
 
           </div>
         </td>
@@ -5923,7 +6083,7 @@
       </td>
             </tr>`;
         });
-      }, [isLoading, isArchived, activeSesi, userData, rphData, weeks, realCurrentWeek, filterSubject, filterForm, filterSchedule, syncingWeeks, syncRequestedWeeks, pendingSyncWeeks, syncTimestamps, latestTarikhHantarByWeek, scheduleLookup, scheduleLookupData, holidayDescriptions, jadualSlotMap, scheduleStarColorMap, DAYS, replacementDays]);
+      }, [isLoading, isArchived, activeSesi, userData, rphData, weeks, realCurrentWeek, filterSubject, filterForm, filterSchedule, syncingWeeks, syncRequestedWeeks, pendingSyncWeeks, rphSyncStatuses, rphSyncChecking, syncTimestamps, latestTarikhHantarByWeek, scheduleLookup, scheduleLookupData, holidayDescriptions, jadualSlotMap, scheduleStarColorMap, DAYS, replacementDays]);
 
 
       const [showModuleMenu, setShowModuleMenu] = useState(false);
@@ -5978,6 +6138,7 @@
 
           ${processingModalData && html`<${ProcessingModal}
               data=${processingModalData}
+              canSendEmail=${!isArchived}
               onClose=${() => setProcessingModalData(null)}
               onRetry=${() => handleProcessRPH(processingModalData.teacher, processingModalData.weekObj, true, processingModalData.mode)}
             />`}
@@ -6047,7 +6208,7 @@
                   renderOptionSuffix=${(opt) => {
           const cnt = subjectCompletedCounts[opt] || 0;
           const subjColor = getSubjectColor(opt);
-          return html`<span className=${`ml-auto px-1.5 py-0.5 rounded-full text-[10px] font-bold border leading-none flex-shrink-0 ${subjColor}`}>( ${cnt} )</span>`;
+          return html`<span className=${`ml-auto px-1.5 py-0.5 rounded-full text-[10px] font-bold border leading-none flex-shrink-0 ${subjColor}`}> ${cnt} </span>`;
         }}
                 />
               </div>
@@ -6059,7 +6220,7 @@
                   onChange=${setFilterForm}
                   renderOptionSuffix=${(opt) => {
           const cnt = formCompletedCounts[opt] || 0;
-          return html`<span className="ml-auto px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 leading-none flex-shrink-0">( ${cnt} )</span>`;
+          return html`<span className="ml-auto px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 leading-none flex-shrink-0"> ${cnt} </span>`;
         }}
                 />
               </div>
@@ -6156,10 +6317,10 @@
           <table className="w-full border-collapse">
             <thead>
               <tr>
-                <th className="sticky-corner sticky top-0 left-0 z-40 bg-gray-100 border-r border-b border-gray-300 w-[30vw] sm:w-56 p-2 align-middle">
-                  <div className="flex items-center justify-center gap-1.5 px-2 py-1">
-                    <${IconCalendar} size=${15} className="text-fuchsia-700 flex-shrink-0" />
-                    <span className="text-xs font-black text-gray-600 uppercase tracking-widest">SENARAI MINGGU</span>
+                <th className="sticky-corner sticky top-0 left-0 z-40 bg-gray-100 border-r border-b border-gray-300 w-[clamp(8.5rem,36vw,14rem)] sm:w-56 p-2 align-middle">
+                  <div className="flex items-center justify-center gap-1.5 px-1 sm:px-2 py-1">
+                    <${IconCalendar} size=${14} className="text-fuchsia-700 flex-shrink-0" />
+                    <span className="text-[11px] sm:text-xs font-black text-gray-600 uppercase tracking-wider sm:tracking-widest truncate">SENARAI MINGGU</span>
                   </div>
                 </th>
 

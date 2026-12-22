@@ -3458,14 +3458,14 @@
 
               <div className="panitia-rph-card panitia-rph-kpi-emerald rounded-2xl p-4 shadow-xs">
                 <div className="text-[11px] font-extrabold uppercase tracking-wider panitia-rph-muted text-slate-500">
-                  Liputan Kurikulum DSKP
+                  Liputan Kurikulum
                 </div>
                 <div className="mt-1.5 flex items-baseline gap-2">
                   <span className="text-2xl sm:text-3xl font-black text-emerald-600">
                     ${kpi.globalHasCatalog ? kpi.globalSpPct + '%' : kpi.globalSpTaught}
                   </span>
                   <span className="text-xs font-bold panitia-rph-muted text-slate-500">
-                    ${kpi.globalHasCatalog ? 'SP DSKP diliputi' : 'SP unik diajar'}
+                    ${kpi.globalHasCatalog ? 'SP Kurikulum diliputi' : 'SP unik diajar'}
                   </span>
                 </div>
                 <div className="mt-2 text-[11px] font-semibold panitia-rph-muted text-slate-600">
@@ -3793,7 +3793,7 @@
                       <span className=${`px-2 py-0.5 rounded-full text-[10px] font-black ${
                         s.hasJsonCatalog ? 'panitia-rph-badge-taught' : 'panitia-rph-badge-repeat'
                       }`}>
-                        ${s.hasJsonCatalog ? 'Katalog DSKP Rasmi' : 'Data RPH Sahaja'}
+                        ${s.hasJsonCatalog ? 'Katalog Dokumen Kurikulum Rasmi' : 'Data RPH Sahaja'}
                       </span>
                     </div>
                     <div className="mt-2.5 space-y-2 text-[11px]">
@@ -3878,7 +3878,7 @@
                       disabled=${isPrinting}
                       className="panitia-rph-btn-primary px-3 py-1.5 rounded-xl text-[11px] font-black cursor-pointer disabled:opacity-45"
                     >
-                      Cetak DSKP & Pivot (Landscape)
+                      Cetak Kurikulum & Pivot (Landscape)
                     </button>
                   </div>
                 </div>
@@ -4229,7 +4229,7 @@
                 <div>
                   <h3 className="text-sm sm:text-base font-black">Kepelbagaian Pedagogi & Strategi Pengajaran</h3>
                   <p className="text-[11px] panitia-rph-muted text-slate-500">
-                    Kenal pasti strategi paling kerap, item dominan (≥45%), serta pilihan katalog DSKP yang belum diteroka.
+                    Kenal pasti strategi paling kerap, item dominan (≥45%), serta pilihan katalog dokumen kurikulum yang belum diteroka.
                   </p>
                 </div>
 
@@ -5112,7 +5112,7 @@
                         </span>
                       </div>
                       <p className="text-[11px] panitia-rph-muted text-slate-500">
-                        Senarai ini menghimpunkan semua tajuk RPH tulisan guru, konfigurasi MataPelajaran, dan fail JSON DSKP. Perkara bertanda kuning belum termasuk dalam mana-mana kategori teras.
+                        Senarai ini menghimpunkan semua tajuk RPH tulisan guru, konfigurasi MataPelajaran, dan fail JSON Dokumen Kurikulum. Perkara bertanda kuning belum termasuk dalam mana-mana kategori teras.
                       </p>
                       <div className="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto custom-scrollbar pt-1">
                         ${scopedDiscovered.length === 0 && html`
@@ -5770,7 +5770,7 @@
                   <div class="meta-grid">
                     <div class="meta-item"><strong>Mata Pelajaran:</strong> ${escapePrintHtml(selectedSubject)}</div>
                     <div class="meta-item"><strong>Tarikh Cetakan:</strong> ${escapePrintHtml(todayStr)} (${kpi.totalAll} rekod RPH)</div>
-                    <div class="meta-item" style="grid-column: 1 / -1;"><strong>Penapis Aktif:</strong> ${escapePrintHtml(filterSummaryText)} (Rekod penangguhan diasingkan daripada liputan DSKP)</div>
+                    <div class="meta-item" style="grid-column: 1 / -1;"><strong>Penapis Aktif:</strong> ${escapePrintHtml(filterSummaryText)} (Rekod penangguhan diasingkan daripada liputan Kurikulum)</div>
                   </div>
                   <div class="kpi-grid">
                     <div class="kpi-box"><div class="kpi-lbl">PdP Terlaksana</div><div class="kpi-val">${kpi.totalPdP}</div><div class="kpi-sub">Sah ${kpi.verifiedPct}% • Tangguh ${kpi.totalPostponed} (${kpi.postponeRatePct}%)</div></div>
@@ -5783,7 +5783,7 @@
                     <div class="chart-box"><div class="chart-caption">Pelaksanaan Mingguan & % Bermakna</div>${imgs[0] ? `<img src="${imgs[0]}" alt="Garis Masa" />` : 'Tiada data'}</div>
                     <div class="chart-box"><div class="chart-caption">${analytics.meaningfulDimensions.labels.length} Dimensi Pembelajaran Bermakna</div>${imgs[1] ? `<img src="${imgs[1]}" alt="Radar" />` : 'Tiada data'}</div>
                   </div>
-                  <div class="section-heading">Ringkasan Liputan DSKP Mengikut ${escapePrintHtml(effectiveAras)}</div>
+                  <div class="section-heading">Ringkasan Liputan Kurikulum Mengikut ${escapePrintHtml(effectiveAras)}</div>
                   <table><thead><tr><th class="col-left">${escapePrintHtml(effectiveAras)}</th><th>Kelas</th><th>PdP</th><th>SK Diliputi</th><th>SP Diliputi</th><th>SPr</th></tr></thead><tbody>${arasRowsHtml}</tbody></table>
                   <div class="section-heading">Sorotan & Fokus Mesyuarat PLC</div>
                   <div class="plc-grid">${plcCardsHtml}</div>
@@ -5800,7 +5800,7 @@
             return;
           }
 
-          // Templat 2: Laporan Liputan Kurikulum DSKP & Pivot Kelas (Landscape)
+          // Templat 2: Laporan Liputan Kurikulum & Pivot Kelas (Landscape)
           if (templateKey === 'curriculum') {
             let targetKey = (opts && opts.arasKey) || state.curArasKey;
             if ((!targetKey || !analytics.curriculumByAras[targetKey]) && analytics.curriculumSummaries[0]) {
@@ -5852,7 +5852,7 @@
 
             const sumInfo = arasData.summary[targetDim] || { taught: 0, total: 0, pct: 0, gap: 0 };
             const htmlDoc2 = `<!DOCTYPE html><html lang="ms"><head><meta charset="UTF-8" /><title>${escapePrintHtml(docTitle2)}</title><style>${buildBasePrintCss('landscape')}</style></head><body>
-              ${buildPrintLetterheadHtml(effectiveSchoolName, effectiveLogoId, 'Laporan Liputan Kurikulum DSKP & Matriks Pivot — ' + selectedSubject, arasData.arasLabel + ' • Sesi ' + activeSesi + (isArchived ? ' (Arkib)' : ''))}
+              ${buildPrintLetterheadHtml(effectiveSchoolName, effectiveLogoId, 'Laporan Liputan Kurikulum & Matriks Pivot — ' + selectedSubject, arasData.arasLabel + ' • Sesi ' + activeSesi + (isArchived ? ' (Arkib)' : ''))}
               <div class="meta-grid">
                 <div class="meta-item"><strong>Dimensi Kurikulum:</strong> ${escapePrintHtml(targetDim.toUpperCase())} (${sumInfo.taught}/${sumInfo.total} diliputi — ${sumInfo.pct}%, Jurang: ${sumInfo.gap})</div>
                 <div class="meta-item"><strong>Tarikh Cetakan:</strong> ${escapePrintHtml(todayStr)} • Sumber: ${arasData.hasJsonCatalog ? 'Katalog JSON DSKP + Tabsheet RPH' : 'Tabsheet RPH'}</div>
@@ -6041,7 +6041,7 @@
                   ${selectedSubject || 'Mata Pelajaran'}
                 </h1>
                 <p className="text-xs sm:text-sm mt-1 font-medium text-purple-100/90">
-                  Sumber: Tabsheet RPH, Katalog DSKP & RPT (Sheet Sesi ${activeSesi}) • Ditapis khusus bagi ${selectedSubject || 'mata pelajaran ini'}.
+                  Sumber: Tabsheet RPH, Katalog Dokumen Kurikulum & RPT (Sheet Sesi ${activeSesi}) • Ditapis khusus bagi ${selectedSubject || 'mata pelajaran ini'}.
                 </p>
               </div>
 
@@ -6078,7 +6078,7 @@
                     state.activeSubTab === 'kurikulum' ? 'is-active' : ''
                   }`}
                 >
-                  <span>2. Liputan Kurikulum DSKP</span>
+                  <span>2. Liputan Kurikulum</span>
                 </button>
                 <button
                   type="button"
@@ -6137,7 +6137,7 @@
                         onClick=${() => handlePrintTemplate('curriculum')}
                         className="panitia-rph-dropdown-item w-full text-left px-3 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer"
                       >
-                        <div className="panitia-rph-dropdown-title font-black">2. Liputan Kurikulum DSKP & Pivot</div>
+                        <div className="panitia-rph-dropdown-title font-black">2. Liputan Kurikulum & Pivot</div>
                         <div className="text-[10px] panitia-rph-muted text-slate-500">A4 Landscape • Matriks Kelas & Pacing RPT</div>
                       </button>
                       <button
@@ -6168,7 +6168,7 @@
                 <div className="w-10 h-10 border-4 border-violet-600 border-t-transparent rounded-full animate-spin mx-auto"></div>
                 <div className="text-sm font-black">Memuatkan Data Analisis RPH Panitia...</div>
                 <p className="text-xs panitia-rph-muted text-slate-500">
-                  Sedang membaca rekod RPH, katalog DSKP dan RPT bagi <strong>${selectedSubject}</strong> dalam Sesi ${activeSesi}.
+                  Sedang membaca rekod RPH, katalog Kurikulum dan RPT bagi <strong>${selectedSubject}</strong> dalam Sesi ${activeSesi}.
                 </p>
               </div>
             `}
@@ -6213,7 +6213,7 @@
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="text-[11px] font-black uppercase tracking-wider panitia-rph-filter-title">Penapis Global Seragam</span>
                       <span className="panitia-rph-badge-violet px-2 py-0.5 rounded-full text-[10px] font-bold">
-                        Rekod Penangguhan diasingkan daripada Liputan DSKP & Pedagogi
+                        Rekod Penangguhan diasingkan daripada Liputan Kurikulum & Pedagogi
                       </span>
                     </div>
                     <div className="flex items-center gap-2">

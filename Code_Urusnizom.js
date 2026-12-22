@@ -535,8 +535,6 @@ function checkSessionEmptyForModify_(sesi, folderId, knownTeacherCount) {
       'RPH',
       'JadualGuru',
       'RPT',
-      'KelasMurid',
-      'Murid',
       'PBD',
       'KehadiranMurid',
       'GoogleClassroom',
@@ -707,6 +705,7 @@ function getSesiListAsOwner_() {
         tarikh_mula_persekolahan: '',
         tarikh_akhir_persekolahan: '',
         id_gsheet_sesi_rph: entry.s || '',
+        id_gsheet_sesi_murid: '',
         id_gdrive_folder_sesi_rph: entry.f || '',
         id_gdrive_folder_sesi_salinan: '',
         id_gcalendar_rph: '',
@@ -728,6 +727,7 @@ function getSesiListAsOwner_() {
       tarikh_mula_persekolahan: sInfo.tarikh_mula_persekolahan || '',
       tarikh_akhir_persekolahan: sInfo.tarikh_akhir_persekolahan || '',
       id_gsheet_sesi_rph: sInfo.id_gsheet_sesi_rph || entry.s || '',
+      id_gsheet_sesi_murid: sInfo.id_gsheet_sesi_murid || '',
       id_gdrive_folder_sesi_rph: folderId,
       id_gdrive_folder_sesi_salinan: sInfo.id_gdrive_folder_sesi_salinan || '',
       id_gcalendar_rph: sInfo.id_gcalendar_rph || '',
@@ -827,7 +827,7 @@ function createSessionAsOwner_(payload) {
 
     // 3. Cipta tab struktur rasmi sesi
     const shTetapan = ss.insertSheet('TetapanSesi');
-    shTetapan.getRange(1, 1, 10, 2).setValues([
+    shTetapan.getRange(1, 1, 11, 2).setValues([
       ['tahun_persekolahan', sesi],
       ['status_sesi', 'aktif'],
       ['hari_cuti_minggu', hariCuti],
@@ -838,6 +838,7 @@ function createSessionAsOwner_(payload) {
       ['id_gdrive_folder_sesi_salinan', String(p.id_gdrive_folder_sesi_salinan || '').trim()],
       ['id_gcalendar_rph', String(p.id_gcalendar_rph || '').trim()],
       ['tetapan_tambahan', '{}'],
+      ['id_gsheet_sesi_murid', ''],
     ]);
 
     const shGsGuru = ss.insertSheet('SenaraiGSGuru');
@@ -891,12 +892,6 @@ function createSessionAsOwner_(payload) {
     shRpt.getRange(1, 1, 1, 8).setValues([
       ['id', 'id_mata_pelajaran', 'minggu', 'rpt', 'tarikh_suntingan', 'emel_penyunting', 'status_minggu', 'catatan_panitia'],
     ]);
-
-    const shKelas = ss.insertSheet('KelasMurid');
-    shKelas.getRange(1, 1, 1, 4).setValues([['id', 'nama_kelas', 'nama_guru_kelas', 'murid_murid']]);
-
-    const shMurid = ss.insertSheet('Murid');
-    shMurid.getRange(1, 1, 1, 7).setValues([['tarikh_data', 'aktif', 'nama_murid', 'kelas', 'mykad', 'jantina', 'emel_murid']]);
 
     const shPbd = ss.insertSheet('PBD');
     shPbd.getRange(1, 1, 1, 13).setValues([
@@ -1540,6 +1535,9 @@ function scanAndRepairPetaSesiAsOwner_(options) {
     let scannedLogoId = '';
     let scannedLogoExact = false;
 
+    const scannedMuridSheets = {};
+    const scannedMuridSheetsLower = {};
+
     const filesIter = parentFolder.getFiles();
     while (filesIter.hasNext()) {
       const file = filesIter.next();
@@ -1559,6 +1557,16 @@ function scanAndRepairPetaSesiAsOwner_(options) {
             if (!scannedSheets[sKey]) scannedSheets[sKey] = file.getId();
             if (!scannedSheetsLower[sKey.toLowerCase()]) {
               scannedSheetsLower[sKey.toLowerCase()] = { key: sKey, id: file.getId() };
+            }
+          }
+        }
+        const mMuridSheet = fName.match(/^MURID-(.+)$/i);
+        if (mMuridSheet) {
+          const mKey = String(mMuridSheet[1] || '').trim();
+          if (mKey) {
+            if (!scannedMuridSheets[mKey]) scannedMuridSheets[mKey] = file.getId();
+            if (!scannedMuridSheetsLower[mKey.toLowerCase()]) {
+              scannedMuridSheetsLower[mKey.toLowerCase()] = { key: mKey, id: file.getId() };
             }
           }
         }
@@ -1739,6 +1747,13 @@ function scanAndRepairPetaSesiAsOwner_(options) {
           }
           if (!String(sKv.tetapan_tambahan || '').trim()) {
             sUpdates.tetapan_tambahan = '{}';
+          }
+          const curMuridId = String(sKv.id_gsheet_sesi_murid || '').trim();
+          if (!curMuridId || !isValidFile(curMuridId, MimeType.GOOGLE_SHEETS)) {
+            const autoMuridId = scannedMuridSheets[sKey] || scannedMuridSheetsLower[sKey.toLowerCase()]?.id || '';
+            if (autoMuridId) {
+              sUpdates.id_gsheet_sesi_murid = autoMuridId;
+            }
           }
           if (Object.keys(sUpdates).length > 0) {
             writeKeyValueSheet_(shTetapanSesi, sUpdates);
@@ -2795,12 +2810,59 @@ function auditAndSyncPermissionsAsOwner_(sesi) {
     }
   }
 
+  // Semakan kesihatan baca-sahaja ke atas Sheet Murid berkongsi (TIDAK membuang mana-mana editor!)
+  let muridSheetAudit = {
+    configured: false,
+    id: '',
+    name: '',
+    status: 'NOT_CONFIGURED',
+    accessLevel: '',
+    isExternalOwner: false,
+    error: '',
+  };
+  try {
+    const sInfoAudit = loadSessionInfoFromSheet_(targetSesi);
+    const auditMuridId = String(sInfoAudit?.id_gsheet_sesi_murid || '').trim();
+    if (auditMuridId) {
+      muridSheetAudit.configured = true;
+      muridSheetAudit.id = auditMuridId;
+      try {
+        const mFile = DriveApp.getFileById(auditMuridId);
+        muridSheetAudit.name = String(mFile.getName() || '').trim();
+        if (typeof inspectDriveSheetAccess_ === 'function') {
+          const mAccess = inspectDriveSheetAccess_(mFile, ownerEmail);
+          muridSheetAudit.accessLevel = mAccess.accessLevel;
+          muridSheetAudit.isExternalOwner = mAccess.isExternalOwner;
+          muridSheetAudit.status = mAccess.canEdit ? 'OK' : 'READ_ONLY_ACCESS';
+          if (!mAccess.canEdit) {
+            muridSheetAudit.error = `Akaun pemilik sistem (${ownerEmail}) tidak mempunyai akses Editor (status: ${mAccess.accessLevel}).`;
+          }
+        } else {
+          muridSheetAudit.status = 'OK';
+        }
+      } catch (mErr) {
+        muridSheetAudit.status = 'INACCESSIBLE';
+        muridSheetAudit.error = mErr?.message || String(mErr);
+      }
+    }
+  } catch (sAuditErr) {
+    muridSheetAudit.status = 'ERROR';
+    muridSheetAudit.error = sAuditErr?.message || String(sAuditErr);
+  }
+
+  const muridAuditNote = !muridSheetAudit.configured
+    ? ' Sheet Murid belum ditetapkan.'
+    : muridSheetAudit.status === 'OK'
+      ? ` Sheet Murid "${muridSheetAudit.name}" sihat (${muridSheetAudit.isExternalOwner ? 'Dikongsi Luaran' : 'Milik Pemilik'} • ${muridSheetAudit.accessLevel}; tiada editor diubah).`
+      : ` Amaran Sheet Murid: ${muridSheetAudit.error || muridSheetAudit.status}.`;
+
   return {
-    message: `Audit selesai (${targetSesi}). Tiada guru diberi editor pada Sheet Sistem/Sesi; ${removedCount} editor telah dinyahakses atau disahkan.`,
+    message: `Audit selesai (${targetSesi}). Tiada guru diberi editor pada Sheet Sistem/Sesi; ${removedCount} editor telah dinyahakses atau disahkan.${muridAuditNote}`,
     report: {
       sesi: targetSesi,
       totalTeachers: allEmails.length,
       removedCount,
+      muridSheetAudit,
       errors: [],
     },
   };

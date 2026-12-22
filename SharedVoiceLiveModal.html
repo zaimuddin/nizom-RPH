@@ -898,8 +898,18 @@
       const kelas = String(currentClass?.class || '').trim();
       const guruDisplay = [panggilan, namaGuru].filter(Boolean).join(' ').trim() || 'Guru';
 
-      const selectedLangObj = languageOptions.find((l) => l?.value === language);
+      const allLangOptions =
+        typeof langUtils.getLanguageOptions === 'function'
+          ? langUtils.getLanguageOptions({ includeInactive: true })
+          : [];
+      const selectedLangObj =
+        languageOptions.find((l) => l?.value === language) ||
+        allLangOptions.find((l) => l?.value === language);
       const targetLanguageLabel = selectedLangObj?.prompt || language;
+      const targetLanguageDisplayName =
+        language === 'BM' || language === 'Jawi'
+          ? 'Bahasa Melayu Malaysia'
+          : selectedLangObj?.name || targetLanguageLabel;
 
       const formatTime = (seconds) => {
         const m = Math.floor(seconds / 60);
@@ -1230,6 +1240,7 @@
           mataPelajaran,
           kelas,
           arasKelas,
+          language,
           targetLanguage: targetLanguageLabel,
           senaraiTajuk: extracted.senaraiTajuk,
           senaraiStandardKandungan: extracted.senaraiStandardKandungan,
@@ -1729,7 +1740,9 @@
                         <span>Mula Perbualan Gemini Live</span>
                       </button>
                       <p className="text-[9px] sm:text-[10px] text-slate-500 leading-tight">
-                        Perbualan suara dua hala masa nyata dengan transkripsi automatik.
+                        ${language === 'BM' || language === 'Jawi'
+                          ? 'Perbualan suara dua hala dalam Bahasa Melayu Malaysia dengan transkripsi automatik.'
+                          : `Bermula dalam ${targetLanguageDisplayName}; boleh bertukar ke Bahasa Melayu Malaysia semasa berbual.`}
                       </p>
                     </div>
                   `}

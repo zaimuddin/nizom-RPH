@@ -74,6 +74,12 @@ const PANITIA_LANGUAGE_NAME_TO_CODE = {
 const PANITIA_PERKARA_FOLDER_NAME = 'PerkaraRPH';
 const PANITIA_PERKARA_FILE_EXT = '.json';
 const PANITIA_PERKARA_SOURCE_PREFIX = 'source_';
+const PANITIA_GITHUB_PERKARA_REPO = 'zaimuddin/PerkaraRPH';
+const PANITIA_GITHUB_RELEASE_API_URL = 'https://api.github.com/repos/zaimuddin/PerkaraRPH/releases/latest';
+const PANITIA_GITHUB_RELEASE_DOWNLOAD_BASE = 'https://github.com/zaimuddin/PerkaraRPH/releases/latest/download/';
+const PANITIA_GITHUB_RAW_MAIN_BASE = 'https://raw.githubusercontent.com/zaimuddin/PerkaraRPH/main/';
+const PANITIA_GITHUB_CATALOG_CACHE_KEY = 'PANITIA_GH_PERKARA_CATALOG_V2';
+const PANITIA_GITHUB_CATALOG_CACHE_TTL_SEC = 3600;
 const PANITIA_EXTRACT_TEXT_MAX_CHARS = 180000;
 const PANITIA_MAX_INLINE_FILE_BYTES = 18 * 1024 * 1024;
 const PANITIA_GEMINI_MAX_OUTPUT_TOKENS = 65536;
@@ -1277,26 +1283,24 @@ function panitiaLoadPerkaraBundleAsOwner_(payload, actorUser) {
       const f = panitiaNormalizeText_(tgt?.formKey);
       const k = String(tgt?.key || `${s}|${f}`).trim();
       const fName = panitiaNormalizeText_(tgt?.fileName);
+      const knownUpdatedAt = panitiaNormalizeText_(tgt?.knownUpdatedAt);
 
       if (!s || !f) {
-        resultMap[k] = { found: false, subject: s, formKey: f, bundle: null };
+        resultMap[k] = { found: false, exists: false, subject: s, formKey: f, bundle: null };
         return;
       }
 
       const file = panitiaFindSubjectFormFile_(folder, s, f, fName);
       if (!file) {
-        resultMap[k] = { found: false, subject: s, formKey: f, bundle: null };
+        resultMap[k] = { found: false, exists: false, subject: s, formKey: f, bundle: null };
         return;
       }
 
       try {
-        const bundle = panitiaReadPerkaraBundleFromFile_(file);
         const fileInfo = panitiaCollectPerkaraFileInfo_(file);
-        resultMap[k] = {
-          found: true,
-          file: fileInfo,
-          bundle,
-        };
+        fileInfo.exists = true;
+        fileInfo.subject = s;
+        fileInfo.formKey = f;
 
         // Selaraskan ke manifest
         if (fileInfo?.updatedAt) {
@@ -1306,9 +1310,30 @@ function panitiaLoadPerkaraBundleAsOwner_(payload, actorUser) {
           if (digits) manifest[panitiaNormalizeManifestKey_(s, digits)] = fileInfo.updatedAt;
           manifestUpdated = true;
         }
+
+        // Jimat bacaan & payload: jika klien sudah memiliki versi updatedAt yang sama
+        if (knownUpdatedAt && fileInfo.updatedAt && knownUpdatedAt === fileInfo.updatedAt) {
+          resultMap[k] = {
+            found: true,
+            exists: true,
+            unchanged: true,
+            file: fileInfo,
+            bundle: null,
+          };
+          return;
+        }
+
+        const bundle = panitiaReadPerkaraBundleFromFile_(file);
+        resultMap[k] = {
+          found: true,
+          exists: true,
+          unchanged: false,
+          file: fileInfo,
+          bundle,
+        };
       } catch (readErr) {
         Logger.log(`panitiaLoadPerkaraBundleAsOwner_ batch read error for ${k}: ${readErr}`);
-        resultMap[k] = { found: false, error: String(readErr), bundle: null };
+        resultMap[k] = { found: false, exists: false, error: String(readErr), bundle: null };
       }
     });
 
@@ -1326,12 +1351,14 @@ function panitiaLoadPerkaraBundleAsOwner_(payload, actorUser) {
   const subject = panitiaNormalizeText_(payload?.subject);
   const formKey = panitiaNormalizeText_(payload?.formKey);
   const fileName = panitiaNormalizeText_(payload?.fileName);
+  const knownUpdatedAt = panitiaNormalizeText_(payload?.knownUpdatedAt);
   const file = panitiaFindSubjectFormFile_(folder, subject, formKey, fileName);
   const targetName = file ? file.getName() : (fileName || panitiaBuildPerkaraFileName_(subject, formKey));
 
   if (!file) {
     return {
       found: false,
+      exists: false,
       fileName: targetName,
       subject,
       formKey,
@@ -1339,8 +1366,10 @@ function panitiaLoadPerkaraBundleAsOwner_(payload, actorUser) {
     };
   }
 
-  const bundle = panitiaReadPerkaraBundleFromFile_(file);
   const fileInfo = panitiaCollectPerkaraFileInfo_(file);
+  fileInfo.exists = true;
+  fileInfo.subject = subject;
+  fileInfo.formKey = formKey;
 
   // Selaraskan ke manifest secara automatik
   if (fileInfo?.updatedAt) {
@@ -1356,8 +1385,22 @@ function panitiaLoadPerkaraBundleAsOwner_(payload, actorUser) {
     }
   }
 
+  if (knownUpdatedAt && fileInfo.updatedAt && knownUpdatedAt === fileInfo.updatedAt) {
+    return {
+      found: true,
+      exists: true,
+      unchanged: true,
+      file: fileInfo,
+      bundle: null,
+    };
+  }
+
+  const bundle = panitiaReadPerkaraBundleFromFile_(file);
+
   return {
     found: true,
+    exists: true,
+    unchanged: false,
     file: fileInfo,
     bundle,
   };
@@ -1774,6 +1817,32 @@ function panitiaExtractAiJsonResult_(result) {
   return candidate;
 }
 
+function panitiaHasPerkaraOptionsContent_(bundle) {
+  const options = bundle?.[PANITIA_JSON_KEYS.OPTIONS];
+  if (!options || typeof options !== 'object' || Array.isArray(options)) return false;
+  const keys = Object.keys(options).filter((k) => k !== '_order');
+  for (let i = 0; i < keys.length; i++) {
+    const val = options[keys[i]];
+    if (Array.isArray(val)) {
+      if (val.some((item) => {
+        if (typeof item === 'string') return item.trim() !== '';
+        if (item && typeof item === 'object') return Object.keys(item).length > 0;
+        return item !== null && item !== undefined && String(item).trim() !== '';
+      })) return true;
+    } else if (val && typeof val === 'object') {
+      const subKeys = Object.keys(val).filter((sk) => sk !== '_order');
+      for (let j = 0; j < subKeys.length; j++) {
+        const subVal = val[subKeys[j]];
+        if (Array.isArray(subVal) && subVal.some((x) => String(x ?? '').trim() !== '')) return true;
+        if (!Array.isArray(subVal) && subVal !== null && subVal !== undefined && String(subVal).trim() !== '') return true;
+      }
+    } else if (val !== null && val !== undefined && String(val).trim() !== '') {
+      return true;
+    }
+  }
+  return false;
+}
+
 function panitiaProcessPerkaraSourceFileAsOwner_(payload, actorUser) {
   const actorInfo = panitiaValidateActiveActorAsOwner_(actorUser);
   panitiaEnsureNotPelawatAsOwner_(actorInfo);
@@ -1821,15 +1890,22 @@ function panitiaProcessPerkaraSourceFileAsOwner_(payload, actorUser) {
     fileName: file.getName(),
     mimeType: file.getMimeType(),
   };
-  let normalizedBundle = panitiaNormalizePerkaraBundle_(extractedJson, subject, formKey, sourceMeta);
+  const normalizedBundle = panitiaNormalizePerkaraBundle_(extractedJson, subject, formKey, sourceMeta);
 
+  // Jangan auto-gabung di pelayan — pulangkan hasil AI mentah bersama JSON sedia ada
+  // supaya guru dapat membanding dan memilih kunci/butiran secara manual di UI.
+  let existingBundle = null;
+  let hasExistingContent = false;
   const existingFile = panitiaFindSubjectFormFile_(folder, subject, formKey);
   if (existingFile) {
     try {
-      const existingBundle = panitiaReadPerkaraBundleFromFile_(existingFile);
-      normalizedBundle = panitiaMergePerkaraBundles_(existingBundle, normalizedBundle, subject, formKey, sourceMeta);
-    } catch (mergeError) {
-      Logger.log(`panitiaProcessPerkaraSourceFileAsOwner_ merge warning: ${mergeError}`);
+      const loadedExisting = panitiaReadPerkaraBundleFromFile_(existingFile);
+      if (panitiaHasPerkaraOptionsContent_(loadedExisting)) {
+        existingBundle = loadedExisting;
+        hasExistingContent = true;
+      }
+    } catch (readExistingErr) {
+      Logger.log(`panitiaProcessPerkaraSourceFileAsOwner_ read existing warning: ${readExistingErr}`);
     }
   }
 
@@ -1843,6 +1919,8 @@ function panitiaProcessPerkaraSourceFileAsOwner_(payload, actorUser) {
     success: true,
     data: {
       bundle: normalizedBundle,
+      existingBundle,
+      hasExistingContent,
       processing: {
         mode: useTextExtraction ? 'text_extraction' : 'native_document',
         modelName,
@@ -1994,6 +2072,236 @@ function apiPanitiaGetPerkaraManifest() {
     return {
       success: true,
       data: panitiaGetPerkaraManifest_(false),
+      error: null,
+    };
+  } catch (error) {
+    return panitiaFail_(error.toString());
+  }
+}
+
+function panitiaValidateGithubJsonFileName_(fileName) {
+  const clean = panitiaNormalizeText_(fileName);
+  if (!clean) return '';
+  if (clean.indexOf('..') !== -1 || clean.indexOf('/') !== -1 || clean.indexOf('\\') !== -1) {
+    return '';
+  }
+  if (!/\.json$/i.test(clean)) return '';
+  return clean;
+}
+
+function panitiaValidateGithubDownloadUrl_(url) {
+  const clean = panitiaNormalizeText_(url);
+  if (!clean) return '';
+  const allowedPrefixes = [
+    `https://github.com/${PANITIA_GITHUB_PERKARA_REPO}/`,
+    `https://raw.githubusercontent.com/${PANITIA_GITHUB_PERKARA_REPO}/`,
+    'https://objects.githubusercontent.com/',
+  ];
+  const isAllowed = allowedPrefixes.some((prefix) => clean.indexOf(prefix) === 0);
+  return isAllowed ? clean : '';
+}
+
+function panitiaParseGithubAssetMeta_(asset) {
+  const fileName = panitiaValidateGithubJsonFileName_(asset && asset.name);
+  if (!fileName) return null;
+  const baseName = fileName.replace(/\.json$/i, '');
+  const parts = baseName.split('@');
+  const rawSubject = parts[0] || baseName;
+  const rawForm = parts.slice(1).join('@') || '';
+  return {
+    fileName,
+    subjectLabel: rawSubject.replace(/_/g, ' ').trim(),
+    formLabel: rawForm.replace(/_/g, ' ').trim(),
+    size: Number(asset && asset.size) || 0,
+    updatedAt: panitiaNormalizeText_(asset && asset.updated_at) || '',
+    downloadUrl: panitiaValidateGithubDownloadUrl_(asset && asset.browser_download_url) ||
+      `${PANITIA_GITHUB_RELEASE_DOWNLOAD_BASE}${encodeURIComponent(fileName)}`,
+  };
+}
+
+function panitiaApplyExtractedOrderToBundle_(bundle, rawJsonText) {
+  if (!bundle || typeof bundle !== 'object' || Array.isArray(bundle)) return bundle;
+  const optionsNode = bundle[PANITIA_JSON_KEYS.OPTIONS];
+  if (!optionsNode || typeof optionsNode !== 'object' || Array.isArray(optionsNode)) return bundle;
+
+  const extractedOrder = panitiaExtractOptionsKeyOrder_(rawJsonText);
+  if (!Array.isArray(optionsNode._order) || optionsNode._order.length === 0) {
+    const topKeys = Object.keys(optionsNode).filter((k) => k !== '_order');
+    if (topKeys.length > 0) {
+      optionsNode._order = topKeys;
+    }
+  }
+  Object.keys(optionsNode).forEach((k) => {
+    if (k === '_order') return;
+    const child = optionsNode[k];
+    if (child && typeof child === 'object' && !Array.isArray(child)) {
+      if (!Array.isArray(child._order) || child._order.length === 0) {
+        const orderedSubKeys = Array.isArray(extractedOrder[k]) && extractedOrder[k].length > 0
+          ? extractedOrder[k].filter((sk) => sk !== '_order' && Object.prototype.hasOwnProperty.call(child, sk))
+          : Object.keys(child).filter((sk) => sk !== '_order');
+        if (orderedSubKeys.length > 0) {
+          child._order = orderedSubKeys;
+        }
+      }
+    }
+  });
+  return bundle;
+}
+
+function apiPanitiaListGithubPerkaraCatalog(forceRefresh) {
+  try {
+    panitiaGetAuthorizedUserInfo_();
+    const shouldRefresh = forceRefresh === true || String(forceRefresh).toLowerCase() === 'true';
+    const cache = CacheService.getScriptCache();
+
+    if (!shouldRefresh) {
+      try {
+        const cachedRaw = cache.get(PANITIA_GITHUB_CATALOG_CACHE_KEY);
+        if (cachedRaw) {
+          const parsedCache = JSON.parse(cachedRaw);
+          if (parsedCache && Array.isArray(parsedCache.items)) {
+            return {
+              success: true,
+              data: { ...parsedCache, cached: true },
+              error: null,
+            };
+          }
+        }
+      } catch (cacheReadErr) {
+        Logger.log(`apiPanitiaListGithubPerkaraCatalog cache read warning: ${cacheReadErr}`);
+      }
+    }
+
+    const response = UrlFetchApp.fetch(PANITIA_GITHUB_RELEASE_API_URL, {
+      method: 'get',
+      muteHttpExceptions: true,
+      followRedirects: true,
+      headers: {
+        'User-Agent': 'nizom-rph-gas',
+        Accept: 'application/vnd.github+json',
+      },
+    });
+
+    const status = Number(response.getResponseCode());
+    const bodyText = response.getContentText() || '';
+
+    if (status === 403 || status === 429) {
+      return {
+        success: true,
+        data: {
+          repo: PANITIA_GITHUB_PERKARA_REPO,
+          releaseTag: 'latest',
+          releaseName: 'PerkaraRPH (Latest)',
+          publishedAt: '',
+          items: [],
+          cached: false,
+          rateLimited: true,
+          message: 'Had kadar GitHub API dicapai buat sementara waktu. Anda masih boleh mencuba muat turun terus mengikut nama fail.',
+        },
+        error: null,
+      };
+    }
+
+    if (status < 200 || status >= 300) {
+      return panitiaFail_(`Gagal mendapatkan katalog GitHub PerkaraRPH (HTTP ${status}).`);
+    }
+
+    const release = JSON.parse(bodyText || '{}');
+    const rawAssets = Array.isArray(release.assets) ? release.assets : [];
+    const items = rawAssets
+      .map((asset) => panitiaParseGithubAssetMeta_(asset))
+      .filter(Boolean)
+      .sort((a, b) => a.fileName.localeCompare(b.fileName, 'ms'));
+
+    const payload = {
+      repo: PANITIA_GITHUB_PERKARA_REPO,
+      releaseTag: panitiaNormalizeText_(release.tag_name) || 'latest',
+      releaseName: panitiaNormalizeText_(release.name) || 'PerkaraRPH',
+      publishedAt: panitiaNormalizeText_(release.published_at) || '',
+      items,
+      cached: false,
+      rateLimited: false,
+    };
+
+    try {
+      const serialized = JSON.stringify(payload);
+      if (panitiaUtf8ByteLength_(serialized) < PANITIA_SCRIPT_CACHE_MAX_BYTES) {
+        cache.put(PANITIA_GITHUB_CATALOG_CACHE_KEY, serialized, PANITIA_GITHUB_CATALOG_CACHE_TTL_SEC);
+      }
+    } catch (cacheWriteErr) {
+      Logger.log(`apiPanitiaListGithubPerkaraCatalog cache write warning: ${cacheWriteErr}`);
+    }
+
+    return {
+      success: true,
+      data: payload,
+      error: null,
+    };
+  } catch (error) {
+    return panitiaFail_(error.toString());
+  }
+}
+
+function apiPanitiaFetchGithubPerkaraJson(payloadJson) {
+  try {
+    panitiaGetAuthorizedUserInfo_();
+    const payload = panitiaParsePayloadJson_(payloadJson);
+    const fileName = panitiaValidateGithubJsonFileName_(payload.fileName);
+    const explicitUrl = panitiaValidateGithubDownloadUrl_(payload.downloadUrl);
+
+    if (!fileName && !explicitUrl) {
+      return panitiaFail_('Nama fail JSON GitHub tidak sah.');
+    }
+
+    const candidateUrls = [];
+    if (explicitUrl) candidateUrls.push(explicitUrl);
+    if (fileName) {
+      const releaseUrl = `${PANITIA_GITHUB_RELEASE_DOWNLOAD_BASE}${encodeURIComponent(fileName)}`;
+      if (candidateUrls.indexOf(releaseUrl) === -1) candidateUrls.push(releaseUrl);
+      const rawMainUrl = `${PANITIA_GITHUB_RAW_MAIN_BASE}${encodeURIComponent(fileName)}`;
+      if (candidateUrls.indexOf(rawMainUrl) === -1) candidateUrls.push(rawMainUrl);
+    }
+
+    let lastStatus = 0;
+    let bodyText = '';
+    let matchedUrl = '';
+
+    for (let i = 0; i < candidateUrls.length; i++) {
+      const targetUrl = candidateUrls[i];
+      const res = UrlFetchApp.fetch(targetUrl, {
+        method: 'get',
+        muteHttpExceptions: true,
+        followRedirects: true,
+        headers: {
+          'User-Agent': 'nizom-rph-gas',
+          Accept: 'application/json, text/plain, */*',
+        },
+      });
+      lastStatus = Number(res.getResponseCode());
+      if (lastStatus >= 200 && lastStatus < 300) {
+        bodyText = res.getContentText('UTF-8') || '';
+        matchedUrl = targetUrl;
+        break;
+      }
+    }
+
+    if (!matchedUrl || !bodyText) {
+      if (lastStatus === 404) {
+        return panitiaFail_(`Fail "${fileName || 'JSON'}" tidak ditemui dalam repositori GitHub PerkaraRPH.`);
+      }
+      return panitiaFail_(`Gagal memuat turun fail JSON dari GitHub (HTTP ${lastStatus || 'Ralat Rangkaian'}).`);
+    }
+
+    const parsed = panitiaParsePerkaraJsonText_(bodyText);
+    const orderedBundle = panitiaApplyExtractedOrderToBundle_(parsed, bodyText);
+
+    return {
+      success: true,
+      data: {
+        fileName: fileName || decodeURIComponent(matchedUrl.split('/').pop() || 'PerkaraRPH.json'),
+        sourceUrl: matchedUrl,
+        bundle: orderedBundle,
+      },
       error: null,
     };
   } catch (error) {
@@ -2633,15 +2941,23 @@ function panitiaRenameSubjectAsOwner_(payload, actorUser) {
     try {
       folder = panitiaGetPerkaraJsonFolderAsOwner_();
       const files = folder.getFiles();
-      const oldPrefix = `${panitiaSanitizeFileNamePart_(oldSubject)}@`;
-      const oldPrefixLower = oldPrefix.toLowerCase();
-      const newPrefix = `${panitiaSanitizeFileNamePart_(newSubject)}@`;
+      const oldSubjectClean = panitiaSanitizeFileNamePart_(oldSubject);
+      const newSubjectClean = panitiaSanitizeFileNamePart_(newSubject);
+      const oldJsonPrefix = `${oldSubjectClean}@`;
+      const oldJsonPrefixLower = oldJsonPrefix.toLowerCase();
+      const newJsonPrefix = `${newSubjectClean}@`;
+      const oldSourcePrefix = `${oldSubjectClean}-`;
+      const oldSourcePrefixLower = oldSourcePrefix.toLowerCase();
+      const newSourcePrefix = `${newSubjectClean}-`;
 
       while (files.hasNext()) {
         const file = files.next();
         const fileName = String(file.getName() || '').trim();
-        if (!file.isTrashed() && fileName.toLowerCase().startsWith(oldPrefixLower) && /\.json$/i.test(fileName)) {
-          const newFileName = `${newPrefix}${fileName.slice(oldPrefix.length)}`;
+        if (file.isTrashed()) continue;
+
+        const lowerFileName = fileName.toLowerCase();
+        if (lowerFileName.startsWith(oldJsonPrefixLower) && /\.json$/i.test(fileName)) {
+          const newFileName = `${newJsonPrefix}${fileName.slice(oldJsonPrefix.length)}`;
           try {
             const bundle = panitiaReadPerkaraBundleFromFile_(file);
             if (bundle?.[PANITIA_JSON_KEYS.DOC]) {
@@ -2652,6 +2968,10 @@ function panitiaRenameSubjectAsOwner_(payload, actorUser) {
             Logger.log(`panitiaRenameSubjectAsOwner_ content update warning: ${updateContentErr}`);
           }
 
+          file.setName(newFileName);
+          renamedFilesCount++;
+        } else if (lowerFileName.startsWith(oldSourcePrefixLower)) {
+          const newFileName = `${newSourcePrefix}${fileName.slice(oldSourcePrefix.length)}`;
           file.setName(newFileName);
           renamedFilesCount++;
         }

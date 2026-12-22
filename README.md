@@ -44,7 +44,7 @@ Tulis RPH mengikut hari, minggu, kelas dan mata pelajaran dengan susunan **Perka
 
 ### Jadual waktu, Google Calendar & Classroom
 
-Atur jadual waktu, set **Waktu PdP** harian, tempoh kuat kuasa dan berbilang versi jadual. Guru boleh melanggan **Google Calendar PdP** secara 1-klik (tetingkap 2 minggu automatik dengan peringatan 10 minit sebelum kelas) serta menjana kelas **Google Classroom** secara kendiri dengan anti-pendua dan jemputan *co-teacher*.
+Atur jadual waktu, set **Waktu PdP** harian, tempoh kuat kuasa dan berbilang versi jadual. Guru boleh melanggan **Google Calendar PdP** secara 1-klik (tetingkap 2 minggu automatik dengan peringatan 10 minit sebelum kelas), menjana kelas **Google Classroom** secara kendiri dengan anti-pendua dan jemputan *co-teacher*, serta menyemak senarai dan **menjemput murid kelas** terus daripada pangkalan data `MURID-<sesi>`.
 
 </td>
 </tr>
@@ -53,7 +53,7 @@ Atur jadual waktu, set **Waktu PdP** harian, tempoh kuat kuasa dan berbilang ver
 
 ### Bantuan Gemini AI & Rakaman Suara Live
 
-Jana draf awal RPH, susun dan gabungkan teks mentah, terjemah & semak bahasa, ekstrak butiran DSKP (Panitia), atau bina RPH terus daripada **Rakaman Suara & perbualan langsung Gemini 4 Live** (lengkap dengan soalan panduan konteks berbilang bahasa dan sandaran perakam luaran).
+Jana draf awal RPH, susun dan gabungkan teks mentah, terjemah & semak bahasa, ekstrak butiran DSKP (Panitia), atau bina RPH terus daripada **Rakaman Suara & perbualan langsung Gemini 4 Live** (bermula dalam bahasa sasaran mata pelajaran dan bersedia bertukar ke **Bahasa Melayu Malaysia** apabila guru membalas dalam BM, lengkap dengan soalan panduan konteks dan sandaran perakam luaran). Tetapan AI turut dilengkapi **panel panduan mendapatkan Kunci API Gemini** daripada Google AI Studio.
 
 </td>
 <td width="50%" valign="top">
@@ -69,14 +69,14 @@ Urus Tahap Penguasaan **TP1–TP6** serta penanda **TD (Tidak Ditaksir)** yang t
 
 ### Kehadiran murid & pengurusan kelas
 
-Rekod kehadiran murid bagi setiap slot PdP dengan mod suntingan pantas, status **Muktamad** bagi semakan harian kelas, papan pemuka kehadiran sekolah (dipaparkan juga di laman utama), analisis ketidakhadiran kelas/murid, serta **Pengurusan Murid & Kelas** (tambah, pindah kelas, import pukal Excel/CSV/TSV dan sejarah `aktif`).
+Rekod kehadiran murid bagi setiap slot PdP dengan mod suntingan pantas, status **Muktamad** bagi semakan harian kelas, papan pemuka kehadiran sekolah (dipaparkan juga di laman utama), analisis ketidakhadiran kelas/murid, serta **Pengurusan Murid & Kelas** (tambah, pindah kelas, import pukal Excel/CSV/TSV dan sejarah `aktif`) yang disimpan dalam **Sheet Murid khusus (`MURID-<sesi>`)** untuk dikongsi guna merentas Web App GAS.
 
 </td>
 <td width="50%" valign="top">
 
 ### Pengurusan panitia & analisis RPH/PBD
 
-Urus katalog mata pelajaran, **Perkara RPH/RPT**, fail sumber DSKP dan **RPT** mengikut minggu (termasuk status minggu & catatan panitia). Sediakan papan pemuka **Analisis RPH** (liputan SK/SP, Pembelajaran Bermakna tersuai, ketepatan masa) dan **Analisis PBD** merentas kelas serta guru dengan eksport PDF/cetakan.
+Urus katalog mata pelajaran, **Perkara RPH/RPT**, fail sumber DSKP dan **RPT** mengikut minggu (termasuk status minggu & catatan panitia). Dilengkapi **Editor Butiran Perkara RPH mod dalaman** (`editor`, `github`, `merge`, `kelompok`) dengan integrasi **Katalog GitHub `zaimuddin/PerkaraRPH`** (cache tempatan & penggabungan pintar). Sediakan papan pemuka **Analisis RPH** (liputan SK/SP, Pembelajaran Bermakna tersuai, ketepatan masa) dan **Analisis PBD** merentas kelas serta guru dengan eksport PDF/cetakan.
 
 </td>
 </tr>
@@ -85,7 +85,7 @@ Urus katalog mata pelajaran, **Perkara RPH/RPT**, fail sumber DSKP dan **RPT** m
 
 ### Rekod, cetakan & penghantaran RPH
 
-Semak sejarah RPH mengikut minggu, tapis mengikut subjek/kelas/jadual, selesaikan **RPH Yatim** atau duplikasi dengan selamat, jana **Google Doc** & **PDF** menggunakan templat rasmi sekolah, serta hantar PDF terus melalui emel ke emel sekolah atau salinan tambahan.
+Semak sejarah RPH mengikut minggu, tapis mengikut subjek/kelas/jadual, selesaikan **RPH Yatim** atau duplikasi dengan selamat, dan pantau status segerak melalui **Segerak Pintar (Delta Sync)** berasaskan hash kandungan 16 lajur (terus via Owner Relay dengan sandaran *queue*). Jana **Google Doc** & **PDF** menggunakan **Modal Dokumen RPH 2-Tab (`SharedRphDocModal.html`)** yang disatukan dengan Pemantauan (penapisan ketat hanya RPH selesai tanpa penangguhan/catatan pengecualian serta cache cap jari) dan hantar PDF melalui emel.
 
 </td>
 <td width="50%" valign="top">
@@ -100,6 +100,7 @@ Pengesah dan pentadbir boleh memantau penghantaran mingguan guru, menyemak dan m
 
 ### Kemudahan & infrastruktur tambahan
 
+- **Sheet Murid Berkongsi (`MURID-<sesi>`)**: Tabsheet `KelasMurid` dan `Murid` diasingkan daripada Sheet Sesi (`RPH-<sesi>`) ke dalam Google Sheet khusus yang dipautkan melalui `id_gsheet_sesi_murid` dalam `TetapanSesi`. Pengurus boleh mewujudkan `MURID-<sesi>` baharu atau memautkan Google Sheet sedia ada (milik Pemilik atau dikongsi sebagai Editor) terus dari `RPH_Urusnizom`, `RPH_Pentaksiran`, atau `RPH_Kehadiran` supaya pangkalan data murid boleh dikongsi guna merentas berbilang Web App GAS.
 - **Sandaran & Pemulihan Bencana automatik**: Penjadualan GAS Time Trigger ke sehingga **5 folder Google Drive**, cermin pemulihan bencana (`BACKUP_MIRROR_MAP`), log 25 larian terkini, serta 3 mod pemulihan (pemulihan penuh fail sesi, pemulihan tab terpilih, dan pemulihan helaian peribadi guru).
 - **Bestari Pemasangan (`Bestari_Pemasangan.html`) & Kemas Kini Kod Berpusat**: Semakan automatik **GitHub Release**, notifikasi emel pentadbir, serta skrip **PowerShell + Bun + CLASP** dan **Tampermonkey** untuk kemas kini dwi-Web App.
 - **Seni bina keselamatan Dwi-Web App (Owner Relay)**: Antaramuka dijalankan sebagai `USER_ACCESSING` manakala mutasi berisiko dan pengurusan folder/helaian dikawal oleh `Owner Relay` (`USER_DEPLOYING`) menggunakan token sekali guna, RBAC ketat (termasuk pengecualian baca-sahaja `ia_pelawat`), dan kunci konkurensi `LockService`.
@@ -113,15 +114,15 @@ Pengesah dan pentadbir boleh memantau penghantaran mingguan guru, menyemak dan m
 | Modul | Fail Utama | Kegunaan utama |
 | :--- | :--- | :--- |
 | **Papan Pemuka Utama** | `index.html` | Pusat akses semua modul, ringkasan statistik mingguan, kad kehadiran sekolah, penukar sesi dan notifikasi kemas kini. |
-| **Jadual** | `RPH_Jadual.html` | Menyusun jadual waktu, waktu PdP, kelas, mata pelajaran, **Google Calendar PdP** dan janaan kendiri **Google Classroom**. |
-| **Penulisan RPH** | `RPH_Entri.html` | Menulis dan menyunting RPH harian/mingguan 13 bahasa dengan bantuan Gemini AI, Rakaman Suara Live, terjemahan, gabung, salin, imej WebP, rujukan RPT serta pautan PBD & Kehadiran. |
-| **Pentaksiran (PBD)** | `RPH_Pentaksiran.html` | Merekod TP1–TP6 & TD, pengurusan murid/kelas, analisis PBD dan penghantaran emel laporan HTML beratur kepada murid. |
-| **Kehadiran** | `RPH_Kehadiran.html` | Merekod kehadiran murid setiap slot PdP, semakan muktamad harian, papan pemuka kehadiran, analisis trend dan pengurusan murid/kelas. |
-| **Panitia** | `RPH_Panitia.html` | Mengurus mata pelajaran, Perkara RPH/RPT, DSKP, salinan RPT silang sesi, serta **Analisis RPH** & **Analisis PBD** panitia. |
-| **Rekod** | `RPH_Rekod.html` | Menyemak sejarah RPH, status penghantaran, **RPH Yatim**, janaan Google Doc/PDF mingguan dan penghantaran emel. |
-| **Pemantauan** | `RPH_Pantau.html` | Memantau penghantaran guru, mengesahkan RPH secara tunggal/pukal, meneliti statistik dan **Analisis Pemantauan**. |
-| **Profil Guru** | `RPH_Profil.html` | Mengemas kini panggilan, jawatan, sapaan, foto profil (Cropper.js ke Drive), pilihan tema dan penyegaran cache peribadi. |
-| **Pengurusan Aplikasi** | `RPH_Urusnizom.html` | Mengurus sesi & arkib, takwim cuti, direktori guru & peranan, kelas, waktu PdP, **Bahasa & Perkara**, tetapan AI, diagnostik sistem/relay, kemas kini serta **Sandaran & Pemulihan**. |
+| **Jadual** | `RPH_Jadual.html` | Menyusun jadual waktu, waktu PdP, kelas, mata pelajaran, **Google Calendar PdP**, janaan kendiri **Google Classroom** serta semakan & jemputan murid kelas (`MURID-<sesi>`). |
+| **Penulisan RPH** | `RPH_Entri.html` | Menulis dan menyunting RPH harian/mingguan 13 bahasa dengan bantuan Gemini AI, Rakaman Suara Live dwibahasa, terjemahan, gabung, salin, imej WebP, rujukan RPT serta pautan PBD & Kehadiran. |
+| **Pentaksiran (PBD)** | `RPH_Pentaksiran.html` | Merekod TP1–TP6 & TD, pengurusan murid/kelas (`SharedStudentSheetSetup`), analisis PBD dan penghantaran emel laporan HTML beratur kepada murid. |
+| **Kehadiran** | `RPH_Kehadiran.html` | Merekod kehadiran murid setiap slot PdP, semakan muktamad harian, papan pemuka kehadiran, analisis trend dan pengurusan murid/kelas (`SharedStudentSheetSetup`). |
+| **Panitia** | `RPH_Panitia.html` | Mengurus mata pelajaran, Perkara RPH/RPT, DSKP, **Katalog GitHub `PerkaraRPH`** & editor penggabungan (*merge*) mod dalaman, salinan RPT silang sesi, serta **Analisis RPH** & **Analisis PBD** panitia. |
+| **Rekod** | `RPH_Rekod.html` | Menyemak sejarah RPH, status segerak **Delta Sync** berasaskan hash kandungan, **RPH Yatim**/duplikasi, **Modal Dokumen RPH 2-Tab (`SharedRphDocModal`)**, janaan Google Doc/PDF dan penghantaran emel. |
+| **Pemantauan** | `RPH_Pantau.html` | Memantau penghantaran guru, mengesahkan RPH secara tunggal/pukal, pratonton/janaan **Dokumen RPH 2-Tab** yang disatukan, statistik dan **Analisis Pemantauan**. |
+| **Profil Guru** | `RPH_Profil.html` | Antaramuka kad identiti baharu (Tema Cerah & Gelap) untuk mengemas kini panggilan, jawatan, sapaan, foto profil (Cropper.js ke Drive), pilihan tema dan penyegaran cache peribadi. |
+| **Pengurusan Aplikasi** | `RPH_Urusnizom.html` | 2 kumpulan pengurusan (5 sub-tab Sistem & 6 sub-tab Sesi): guru & RBAC, tetapan sistem, **Bahasa & Perkara**, tetapan AI (beserta panduan Kunci API Google AI Studio), diagnostik & kemas kini GitHub Release, kalendar cuti, kelas (`MURID-<sesi>`), waktu PdP, serta **Sandaran & Pemulihan**. |
 | **Bestari Pemasangan** | `Bestari_Pemasangan.html` | Persediaan awal automatik dan diagnostik pemasangan bagi deployment baharu sekolah. |
 
 ---
@@ -169,8 +170,9 @@ Pengesah dan pentadbir boleh memantau penghantaran mingguan guru, menyemak dan m
 
 ## Rujukan teknikal
 
-- [StrukturGoogleSheetMultiSesi.md](StrukturGoogleSheetMultiSesi.md) — Skema penuh Google Drive, Sheet Sistem (5 tabsheet), Sheet Sesi (12 tabsheet), dan Sheet Persendirian Guru (5 tabsheet).
-- [AGENTS.md](AGENTS.md) — Panduan teknikal, peta fail repositori (24 `.js` + 30 `.html`), konvensyen ES6+ GAS V8, dan pengajaran kejuruteraan utama.
+- **Versi semasa (`Code_Version.js`)**: `v2.1.0` (Tarikh bina: `2026-12-18`, Skema data: `v3`).
+- [StrukturGoogleSheetMultiSesi.md](StrukturGoogleSheetMultiSesi.md) — Skema penuh Google Drive, Sheet Sistem (5 tabsheet), Sheet Sesi (10 tabsheet), Sheet Murid Berkongsi `MURID-<sesi>` (2 tabsheet), dan Sheet Persendirian Guru (5 tabsheet).
+- [AGENTS.md](AGENTS.md) — Panduan teknikal, peta fail repositori lengkap (24 `.js` + 32 `.html`), aliran Owner Relay, konvensyen ES6+ GAS V8, dan pengesahan statik/deployment.
 
 ---
 

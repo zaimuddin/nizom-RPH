@@ -1,0 +1,470 @@
+<script>
+  /**
+   * SharedStudentSheetSetup.html
+   * Komponen kongsi untuk persediaan, pengesahan, pemautan dan paparan status
+   * Sheet Murid bagi sesuatu sesi persekolahan.
+   *
+   * Digunakan oleh:
+   * - RPH_Urusnizom.html (tab Pengurusan Sesi Persekolahan > Kelas)
+   * - SharedClassStudentManager.html (RPH_Pentaksiran.html & RPH_Kehadiran.html)
+   */
+  ((global) => {
+    const escapeHtmlSS = (val) =>
+      String(val === undefined || val === null ? '' : val)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+
+    const getSwalToastSS = () =>
+      typeof Swal !== 'undefined'
+        ? Swal.mixin({
+            toast: true,
+            position: 'top-end',
+            showConfirmButton: false,
+            timer: 3000,
+            timerProgressBar: true,
+          })
+        : { fire: () => {} };
+
+    const showErrSS = (title, message, confirmColor = '#0284c7') => {
+      if (typeof Swal !== 'undefined') {
+        Swal.fire({
+          icon: 'error',
+          title: title || 'Ralat',
+          text: message || 'Ralat tidak diketahui.',
+          confirmButtonColor: confirmColor,
+          didOpen: (modal) => {
+            if (modal) modal.style.zIndex = '10002';
+          },
+        });
+      } else {
+        alert(`${title || 'Ralat'}: ${message || ''}`);
+      }
+    };
+
+    const SharedStudentSheetBanner = ({
+      sesi,
+      isArchived = false,
+      isPengurus = false,
+      studentSheetInfo = null,
+      onRequestChange,
+    }) => {
+      const html = global.html || global.htm.bind(global.React.createElement);
+      if (!studentSheetInfo || !studentSheetInfo.id) return null;
+
+      const sheetName = studentSheetInfo.name || `MURID-${sesi || ''}`;
+      const sheetUrl =
+        studentSheetInfo.url ||
+        `https://docs.google.com/spreadsheets/d/${encodeURIComponent(studentSheetInfo.id)}/edit`;
+      const isExternal = Boolean(studentSheetInfo.isExternalOwner);
+      const accessLabel = studentSheetInfo.accessLevel === 'OWNER'
+        ? 'Pemilik'
+        : studentSheetInfo.accessLevel === 'EDITOR'
+          ? 'Editor'
+          : studentSheetInfo.accessLevel || 'Baca';
+
+      return html`
+        <div className="student-sheet-banner bg-sky-50/80 border border-sky-200 rounded-2xl px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shadow-sm">
+          <div className="flex items-start sm:items-center gap-3 min-w-0">
+            <div className="w-9 h-9 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center shrink-0">
+              <svg aria-hidden="true" className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+              </svg>
+            </div>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-extrabold uppercase tracking-wider text-sky-700">Sheet Murid</span>
+                <span className="text-sm font-black text-slate-800 truncate">${sheetName}</span>
+                <span className=${`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+                  isExternal
+                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                    : 'bg-white text-slate-700 border-slate-200'
+                }`}>
+                  ${isExternal ? `Dikongsi (${accessLabel})` : 'Milik Pemilik'}
+                </span>
+              </div>
+              ${studentSheetInfo.ownerEmail && html`
+                <p className="text-[11px] text-slate-600 mt-0.5 truncate">
+                  Pemilik: ${studentSheetInfo.ownerEmail}
+                </p>
+              `}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <a
+              href=${sheetUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="student-sheet-secondary-btn px-3 py-1.5 rounded-xl bg-white hover:bg-sky-100/70 border border-sky-200 text-sky-700 text-xs font-bold inline-flex items-center gap-1.5 transition-colors"
+              title="Buka Google Sheet Murid dalam tab baharu"
+            >
+              <svg aria-hidden="true" className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+              </svg>
+              <span>Buka Sheet Murid</span>
+            </a>
+
+            ${isPengurus && !isArchived && typeof onRequestChange === 'function' && html`
+              <button
+                type="button"
+                onClick=${onRequestChange}
+                className="student-sheet-secondary-btn px-3 py-1.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                title="Tukar Google Sheet Murid bagi sesi ini"
+              >
+                <svg aria-hidden="true" className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
+                </svg>
+                <span>Tukar Sheet Murid</span>
+              </button>
+            `}
+          </div>
+        </div>
+      `;
+    };
+
+    const SharedStudentSheetSetup = ({
+      sesi,
+      isArchived = false,
+      isPengurus = false,
+      studentSheetStatus = 'NOT_CONFIGURED',
+      studentSheetError = '',
+      studentSheetInfo = null,
+      isChangingMode = false,
+      onCancelChange,
+      callOwnerRelay,
+      onConfigured,
+      confirmColor = '#0284c7',
+    }) => {
+      const html = global.html || global.htm.bind(global.React.createElement);
+      const { useState, useEffect } = global.React;
+
+      const [sheetInput, setSheetInput] = useState('');
+      const [busyAction, setBusyAction] = useState('');
+      const [inlineError, setInlineError] = useState('');
+
+      useEffect(() => {
+        setSheetInput('');
+        setInlineError('');
+        setBusyAction('');
+      }, [sesi, isChangingMode]);
+
+      const Toast = getSwalToastSS();
+
+      const handleCreateNew = async () => {
+        if (isArchived || busyAction || !isPengurus) return;
+        setInlineError('');
+        const targetName = `MURID-${sesi}`;
+
+        if (typeof Swal !== 'undefined') {
+          const confirmRes = await Swal.fire({
+            icon: 'question',
+            title: `Wujudkan ${targetName}?`,
+            html: `<div class="text-left text-sm space-y-2">
+              <p>Fail Google Sheet baharu bernama <strong>${escapeHtmlSS(targetName)}</strong> akan diwujudkan dan digunakan sebagai Sheet Murid bagi Sesi <strong>${escapeHtmlSS(sesi)}</strong>.</p>
+              ${isChangingMode ? '<p class="text-xs text-amber-700">Sheet Murid terdahulu tidak akan dipadam.</p>' : ''}
+            </div>`,
+            showCancelButton: true,
+            confirmButtonText: `Ya, Wujudkan ${targetName}`,
+            cancelButtonText: 'Batal',
+            confirmButtonColor: confirmColor,
+            reverseButtons: true,
+            didOpen: (modal) => {
+              if (modal) modal.style.zIndex = '10002';
+            },
+          });
+          if (!confirmRes.isConfirmed) return;
+        }
+
+        setBusyAction('create');
+        try {
+          const res = await callOwnerRelay('CREATE_SESSION_MURID_SHEET', {
+            sesi,
+            allowReplace: Boolean(isChangingMode),
+          });
+          const resp = (res && res.data) || {};
+          Toast.fire({ icon: 'success', title: resp.message || `Sheet ${targetName} berjaya diwujudkan.` });
+          if (typeof onConfigured === 'function') {
+            onConfigured(resp.data || resp);
+          }
+        } catch (err) {
+          const msg = err?.message || 'Gagal mewujudkan Sheet Murid baharu.';
+          setInlineError(msg);
+          showErrSS('Gagal Mewujudkan Sheet Murid', msg, confirmColor);
+        } finally {
+          setBusyAction('');
+        }
+      };
+
+      const handleValidateAndLink = async (e) => {
+        if (e && e.preventDefault) e.preventDefault();
+        if (isArchived || busyAction || !isPengurus) return;
+        const cleanInput = String(sheetInput || '').trim();
+        if (!cleanInput) {
+          setInlineError('Sila masukkan pautan (URL) atau ID Google Sheet terlebih dahulu.');
+          return;
+        }
+
+        setInlineError('');
+        setBusyAction('validate');
+        let info;
+        try {
+          const valRes = await callOwnerRelay('VALIDATE_SESSION_MURID_SHEET', {
+            sesi,
+            sheetInput: cleanInput,
+          });
+          info = (valRes && valRes.data) || null;
+          if (!info || !info.sheetId) {
+            throw new Error('Maklumat semakan Google Sheet tidak lengkap.');
+          }
+        } catch (err) {
+          const msg = err?.message || 'Gagal menyemak Google Sheet tersebut.';
+          setInlineError(msg);
+          setBusyAction('');
+          showErrSS('Semakan Gagal', msg, confirmColor);
+          return;
+        }
+
+        setBusyAction('');
+
+        const modeHtml =
+          info.mode === 'EMPTY_WILL_INIT'
+            ? `<div class="rounded-lg bg-amber-50 border border-amber-200 px-3 py-2 text-xs text-amber-900">
+                 Fail kosong — sedia disediakan secara automatik.
+               </div>`
+            : `<div class="rounded-lg bg-emerald-50 border border-emerald-200 px-3 py-2 text-xs text-emerald-900">
+                 <strong>${Number(info.kelasCount || 0)}</strong> kelas dan <strong>${Number(info.activeStudentCount || 0)}</strong> murid aktif ditemui.
+               </div>`;
+
+        const sharedNoticeHtml =
+          Array.isArray(info.sharedWithOtherSessions) && info.sharedWithOtherSessions.length > 0
+            ? `<div class="rounded-lg bg-sky-50 border border-sky-200 px-3 py-2 text-xs text-sky-900">
+                 Fail ini juga digunakan oleh sesi: <strong>${info.sharedWithOtherSessions.map(escapeHtmlSS).join(', ')}</strong>.
+               </div>`
+            : '';
+
+        const accessBadge = info.isExternalOwner
+          ? `<span class="inline-block px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold">Dikongsi • ${escapeHtmlSS(info.accessLevel === 'EDITOR' ? 'Editor' : info.accessLevel)}</span>`
+          : `<span class="inline-block px-2 py-0.5 rounded-full bg-slate-100 text-slate-800 text-[11px] font-bold">Milik Pemilik</span>`;
+
+        let confirmed = true;
+        if (typeof Swal !== 'undefined') {
+          const cf = await Swal.fire({
+            icon: 'success',
+            title: 'Tetapkan Sheet Murid?',
+            html: `<div class="text-left text-sm space-y-2.5">
+              <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-1 text-xs">
+                <div><span class="text-slate-500 font-semibold">Nama Fail:</span> <strong class="text-slate-800">${escapeHtmlSS(info.fileName)}</strong></div>
+                <div><span class="text-slate-500 font-semibold">Pemilik:</span> ${escapeHtmlSS(info.ownerEmail || '-')}</div>
+                <div class="pt-1">${accessBadge}</div>
+              </div>
+              ${modeHtml}
+              ${sharedNoticeHtml}
+            </div>`,
+            showCancelButton: true,
+            confirmButtonText: 'Ya, Tetapkan Sheet Murid',
+            cancelButtonText: 'Batal',
+            confirmButtonColor: confirmColor,
+            reverseButtons: true,
+            didOpen: (modal) => {
+              if (modal) modal.style.zIndex = '10002';
+            },
+          });
+          confirmed = cf.isConfirmed;
+        }
+        if (!confirmed) return;
+
+        setBusyAction('link');
+        try {
+          const linkRes = await callOwnerRelay('LINK_SESSION_MURID_SHEET', {
+            sesi,
+            sheetInput: info.sheetId,
+          });
+          const resp = (linkRes && linkRes.data) || {};
+          Toast.fire({ icon: 'success', title: resp.message || `Sheet Murid "${info.fileName}" berjaya dipautkan.` });
+          setSheetInput('');
+          if (typeof onConfigured === 'function') {
+            onConfigured(resp.data || resp);
+          }
+        } catch (err) {
+          const msg = err?.message || 'Gagal memautkan Sheet Murid.';
+          setInlineError(msg);
+          showErrSS('Gagal Memautkan Sheet Murid', msg, confirmColor);
+        } finally {
+          setBusyAction('');
+        }
+      };
+
+      // Paparan bukan Pengurus nizom
+      if (!isPengurus) {
+        const isAccessIssue = studentSheetStatus === 'INACCESSIBLE' || studentSheetStatus === 'READ_ONLY_ACCESS';
+        return html`
+          <div className="student-sheet-setup-card bg-white rounded-2xl border border-amber-200 shadow-sm p-8 text-center space-y-3">
+            <div className="w-14 h-14 mx-auto rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center">
+              <svg aria-hidden="true" className="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01M10.29 3.86l-7.5 13A2 2 0 004.53 20h14.94a2 2 0 001.74-3l-7.5-13a2 2 0 00-3.42 0z" />
+              </svg>
+            </div>
+            <h3 className="text-lg font-extrabold text-slate-800">
+              ${isAccessIssue
+                ? `Sheet Murid Sesi ${sesi || '-'} Tidak Dapat Diakses`
+                : `Sheet Murid Sesi ${sesi || '-'} Belum Ditetapkan`}
+            </h3>
+            <p className="text-sm text-slate-600 max-w-xl mx-auto leading-relaxed">
+              ${isAccessIssue
+                ? `Sheet Murid bagi sesi ${sesi || '-'} tidak dapat diakses buat masa ini.`
+                : `Senarai kelas dan murid bagi sesi ${sesi || '-'} belum disediakan.`}
+            </p>
+            <p className="text-xs font-semibold text-amber-700 bg-amber-50 border border-amber-200 inline-block px-4 py-2 rounded-xl">
+              Sila hubungi <strong>Pengurus nizom</strong> untuk menetapkan Sheet Murid bagi sesi ini.
+            </p>
+          </div>
+        `;
+      }
+
+      const isProblem = studentSheetStatus === 'INACCESSIBLE' || studentSheetStatus === 'READ_ONLY_ACCESS';
+
+      return html`
+        <div className="student-sheet-setup-card bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div className="px-6 py-5 border-b border-slate-200 bg-gradient-to-r from-sky-50 to-indigo-50/60 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="p-2 rounded-xl bg-sky-100 text-sky-700">
+                  <svg aria-hidden="true" className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                  </svg>
+                </span>
+                <h3 className="text-lg font-extrabold text-slate-800">
+                  ${isChangingMode
+                    ? `Tukar Sheet Murid — Sesi ${sesi || '-'}`
+                    : `Persediaan Sheet Murid — Sesi ${sesi || '-'}`}
+                </h3>
+              </div>
+              <p className="text-xs text-slate-600 max-w-2xl leading-relaxed">
+                Sila wujudkan Sheet Murid baharu atau pautkan Google Sheet sedia ada bagi sesi ini untuk mula menguruskan senarai kelas dan murid.
+              </p>
+            </div>
+            ${isChangingMode && typeof onCancelChange === 'function' && html`
+              <button
+                type="button"
+                disabled=${Boolean(busyAction)}
+                onClick=${onCancelChange}
+                className="student-sheet-secondary-btn px-3.5 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 shrink-0 self-start cursor-pointer"
+              >
+                Batal & Kembali
+              </button>
+            `}
+          </div>
+
+          <div className="p-6 space-y-5">
+            ${isProblem && !isChangingMode && html`
+              <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-900 space-y-1">
+                <p className="font-extrabold">
+                  ${studentSheetStatus === 'READ_ONLY_ACCESS'
+                    ? 'Akses Editor Diperlukan'
+                    : 'Sheet Murid Tidak Dapat Diakses'}
+                </p>
+                <p>${studentSheetError || 'Fail Sheet Murid yang ditetapkan gagal dibuka.'}</p>
+              </div>
+            `}
+
+            ${isArchived && html`
+              <div className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-900">
+                <strong>Mod Arkib:</strong> Sesi <strong>${sesi}</strong> berstatus baca sahaja. Sheet Murid tidak boleh diwujudkan atau ditukar.
+              </div>
+            `}
+
+            ${inlineError && html`
+              <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-semibold text-rose-800">
+                ${inlineError}
+              </div>
+            `}
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+              <!-- PILIHAN 1: WUJUDKAN SHEET MURID BAHARU -->
+              <div className="student-sheet-option-card student-sheet-option-sky rounded-2xl border border-sky-200 bg-sky-50/40 p-5 flex flex-col justify-between gap-4">
+                <div className="space-y-2.5">
+                  <div className="flex items-center gap-2">
+                    <span className="student-sheet-accent-sky px-2.5 py-0.5 rounded-full bg-sky-600 text-white text-[10px] font-extrabold uppercase tracking-wider">Pilihan 1</span>
+                    <h4 className="text-sm font-extrabold text-slate-800">Wujudkan Sheet Murid Baharu</h4>
+                  </div>
+                  <p className="text-xs text-slate-600 leading-relaxed">
+                    Wujudkan satu fail Google Sheet baharu bernama <strong>MURID-${sesi || '2026'}</strong> secara automatik untuk menyimpan senarai kelas dan murid bagi sesi ini.
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  disabled=${isArchived || Boolean(busyAction)}
+                  onClick=${handleCreateNew}
+                  className="student-sheet-accent-sky w-full px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-extrabold flex items-center justify-center gap-2 shadow-sm transition-colors disabled:opacity-50 cursor-pointer"
+                >
+                  ${busyAction === 'create'
+                    ? html`<span className="inline-block w-3.5 h-3.5 rounded-full border-2 border-white border-t-transparent animate-spin"></span><span>Mewujudkan MURID-${sesi}...</span>`
+                    : html`
+                        <svg aria-hidden="true" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.2">
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
+                        </svg>
+                        <span>Wujudkan MURID-${sesi || ''}</span>
+                      `}
+                </button>
+              </div>
+
+              <!-- PILIHAN 2: PAUTKAN SHEET MURID SEDIA ADA -->
+              <form onSubmit=${handleValidateAndLink} className="student-sheet-option-card student-sheet-option-indigo rounded-2xl border border-indigo-200 bg-indigo-50/40 p-5 flex flex-col justify-between gap-4">
+                <div className="space-y-2.5">
+                  <div className="flex items-center gap-2">
+                    <span className="student-sheet-accent-indigo px-2.5 py-0.5 rounded-full bg-indigo-600 text-white text-[10px] font-extrabold uppercase tracking-wider">Pilihan 2</span>
+                    <h4 className="text-sm font-extrabold text-slate-800">Pautkan Google Sheet Sedia Ada</h4>
+                  </div>
+                  <p className="text-xs text-slate-600 leading-relaxed">
+                    Gunakan fail Google Sheet sedia ada daripada Google Drive pemilik atau yang telah dikongsi dengan kebenaran <strong>Editor</strong>.
+                  </p>
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                      Pautan (URL) atau ID Google Sheet
+                    </label>
+                    <input
+                      type="text"
+                      value=${sheetInput}
+                      disabled=${isArchived || Boolean(busyAction)}
+                      onChange=${(e) => {
+                        setSheetInput(e.target.value);
+                        if (inlineError) setInlineError('');
+                      }}
+                      placeholder="https://docs.google.com/spreadsheets/d/1ABC.../edit atau 1ABC..."
+                      className="student-sheet-input w-full px-3 py-2 text-xs font-mono rounded-xl border border-slate-300 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:opacity-50"
+                    />
+                  </div>
+                  <p className="text-[11px] text-slate-500">
+                    Sistem akan menyemak fail dan kebenaran akses sebelum pautan disimpan.
+                  </p>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled=${isArchived || Boolean(busyAction) || !String(sheetInput || '').trim()}
+                  className="student-sheet-accent-indigo w-full px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold flex items-center justify-center gap-2 shadow-sm transition-colors disabled:opacity-50 cursor-pointer"
+                >
+                  ${busyAction === 'validate' || busyAction === 'link'
+                    ? html`<span className="inline-block w-3.5 h-3.5 rounded-full border-2 border-white border-t-transparent animate-spin"></span><span>${busyAction === 'validate' ? 'Menyemak Fail...' : 'Memautkan Sheet Murid...'}</span>`
+                    : html`
+                        <svg aria-hidden="true" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+                        </svg>
+                        <span>Semak & Pautkan</span>
+                      `}
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+      `;
+    };
+
+    global.SharedStudentSheetBanner = SharedStudentSheetBanner;
+    global.SharedStudentSheetSetup = SharedStudentSheetSetup;
+  })(window);
+</script>

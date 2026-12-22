@@ -197,7 +197,7 @@ const AI_DEFAULT_GESAAN_DEFINITIONS_ = [
       '{{senaraiStandardKandungan}}',
       '',
       'PANDUAN PERBUALAN:',
-      '1. Gunakan bahasa pertuturan yang sopan, mesra, dan selari dengan bahasa guru serta konteks {{targetLanguage}}.',
+      '1. Bahasa Perbualan: Anda boleh berbual sama ada dalam Bahasa Melayu Malaysia atau bahasa sasaran mata pelajaran ({{targetLanguage}}). MULAKAN perbualan dalam {{targetLanguage}} dengan sopan dan mesra (jika {{targetLanguage}} ialah Bahasa Melayu dalam Tulisan Jawi, bertuturlah dalam Bahasa Melayu Malaysia lisan yang semula jadi). Sekiranya guru membalas atau bertutur dalam Bahasa Melayu Malaysia, bersedia dan tukar bahasa perbualan kepada Bahasa Melayu Malaysia dengan lancar; jika guru bertutur semula dalam {{targetLanguage}}, sesuaikan semula bahasa perbualan mengikut pilihan guru.',
       '2. Jawapan suara anda hendaklah padat, jelas, dan mudah didengar (elakkan membacakan senarai panjang sekaligus).',
       '3. Bimbing guru secara berperingkat (1 hingga 2 soalan setiap giliran) untuk memastikan maklumat berikut terkumpul dengan jelas:',
       '   - Tajuk / bidang / topik pengajaran (boleh cadangkan daripada senarai di atas jika guru belum pasti)',
@@ -213,7 +213,7 @@ const AI_DEFAULT_GESAAN_DEFINITIONS_ = [
     tajuk: 'Sapaan Awal Perbualan Langsung Gemini 4 Live',
     placeholders: ['sapaan', 'panggilan', 'namaGuru', 'subjectName', 'classNameVal', 'targetLanguage'],
     gesaanUtamaLalai:
-      '{{sapaan}}, saya {{panggilan}} {{namaGuru}}. Saya ingin menyediakan RPH bagi mata pelajaran {{subjectName}} untuk kelas {{classNameVal}} dalam {{targetLanguage}}. Sapa saya dengan mesra dan tanyakan tajuk atau topik yang ingin saya ajar hari ini untuk memulakan perancangan.',
+      '{{sapaan}}, saya {{panggilan}} {{namaGuru}}. Saya ingin menyediakan RPH bagi mata pelajaran {{subjectName}} untuk kelas {{classNameVal}} dengan bahasa sasaran {{targetLanguage}}. Sila mulakan perbualan dan sapa saya dengan mesra dalam {{targetLanguage}}, kemudian tanyakan tajuk atau topik yang ingin saya ajar hari ini untuk memulakan perancangan. Jika saya membalas dalam Bahasa Melayu Malaysia nanti, anda bersedia menukar bahasa perbualan ke Bahasa Melayu Malaysia.',
   },
   {
     kod: 'PANITIA_PROCESS_PERKARA_JSON',
@@ -1383,7 +1383,7 @@ function buildGeminiLivePromptsFromVars_(varsInput) {
     subjectName: String(v.mataPelajaran || v.subjectName || '').trim() || '-',
     arasKelas: String(v.arasKelas || 'Tingkatan').trim() || 'Tingkatan',
     classNameVal: String(v.kelas || v.classNameVal || '').trim() || '-',
-    targetLanguage: String(v.targetLanguage || v.language || 'Bahasa Melayu').trim(),
+    targetLanguage: String(v.targetLanguage || v.language || 'Bahasa Melayu (Malaysia)').trim(),
     senaraiTajuk,
     senaraiStandardKandungan: senaraiSk,
   };

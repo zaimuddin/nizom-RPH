@@ -677,7 +677,108 @@ function apiGetRekodRPHData(sesi) {
 }
 
 /**
- * API: segerak RPH Mingguan ke Sheet Sesi (Queue-based)
+ * Owner Relay helper: pulangkan peta checksum kandungan RPH milik pengguna sahaja
+ * daripada Sheet Sesi (RPH-<sesi>) untuk perbandingan latar belakang di RPH_Rekod.
+ */
+function getMyRphSyncHashesAsOwner_(actorUserInfo, sesi) {
+  const cleanEmail = String(actorUserInfo?.emel_guru || '').trim().toLowerCase();
+  if (!cleanEmail) return {};
+  const targetSesi = resolveValidSesi_(sesi || getDefaultSesi_());
+  const sheetContainer = getContainerSheetRPH(targetSesi);
+  if (!sheetContainer || sheetContainer.getLastRow() <= 1) return {};
+  const values = sheetContainer.getDataRange().getValues();
+  const map = {};
+  for (let i = 1; i < values.length; i++) {
+    const row = normalizeRphRowLength_(values[i]);
+    const rowEmail = String(row[2] || '').trim().toLowerCase();
+    if (rowEmail !== cleanEmail) continue;
+    const id = String(row[0] || '').trim();
+    if (!id) continue;
+    map[id] = {
+      h: computeRphContentHash_(row),
+      sent: row[11] instanceof Date ? row[11].toISOString() : (row[11] ? String(row[11]) : ''),
+      verified: Boolean(row[12]),
+      verifier: String(row[13] || '').trim(),
+    };
+  }
+  return map;
+}
+
+/**
+ * API: Bandingkan hash kandungan antara Sheet Peribadi Guru dan Sheet Sesi secara
+ * latar belakang (tanpa menyekat paparan awal kad RPH).
+ */
+function apiGetMyRphSyncStatus(sesi) {
+  try {
+    const email = String(Session.getActiveUser().getEmail() || '').trim().toLowerCase();
+    if (!email) {
+      return { success: false, error: 'Sesi pengguna tidak sah.' };
+    }
+    const targetSesi = getActiveSesiForUser_(sesi);
+    const sheetPrivate = getTeacherSheetRPH(email, targetSesi);
+    if (!sheetPrivate || sheetPrivate.getLastRow() <= 1) {
+      return {
+        success: true,
+        sesi: targetSesi,
+        statuses: {},
+        summary: { synced: 0, modified: 0, unsent: 0 },
+      };
+    }
+
+    const relayRes = apiRelayOwnerOperation(
+      JSON.stringify({
+        operation: 'GET_MY_RPH_SYNC_HASHES',
+        payload: { sesi: targetSesi },
+      }),
+    );
+
+    if (relayRes?.success !== true || !relayRes.data || typeof relayRes.data !== 'object') {
+      return {
+        success: false,
+        error: relayRes?.error || 'Gagal mendapatkan status perbandingan daripada Sheet Sesi.',
+      };
+    }
+
+    const containerMap = relayRes.data;
+    const privateValues = sheetPrivate.getDataRange().getValues();
+    const statuses = {};
+    let synced = 0;
+    let modified = 0;
+    let unsent = 0;
+
+    for (let i = 1; i < privateValues.length; i++) {
+      const row = normalizeRphRowLength_(privateValues[i]);
+      const id = String(row[0] || '').trim();
+      if (!id) continue;
+      const pHash = computeRphContentHash_(row);
+      const cInfo = containerMap[id];
+      if (!cInfo) {
+        statuses[id] = { state: 'unsent', sent: '', verified: false };
+        unsent++;
+      } else if (cInfo.h === pHash) {
+        statuses[id] = { state: 'synced', sent: cInfo.sent || '', verified: Boolean(cInfo.verified) };
+        synced++;
+      } else {
+        statuses[id] = { state: 'modified', sent: cInfo.sent || '', verified: Boolean(cInfo.verified) };
+        modified++;
+      }
+    }
+
+    return {
+      success: true,
+      sesi: targetSesi,
+      statuses,
+      summary: { synced, modified, unsent },
+    };
+  } catch (e) {
+    return { success: false, error: e.message || String(e) };
+  }
+}
+
+/**
+ * API: Segerak Pintar (Delta Sync) RPH Mingguan ke Sheet Sesi.
+ * Melaksanakan perbandingan hash & penulisan terus melalui Owner Relay untuk pengesahan segera,
+ * dengan fallback automatik kepada Queue Time Trigger jika relay sibuk atau gagal.
  */
 function apiSyncRPH(payloadJson, sesi) {
   try {
@@ -690,9 +791,9 @@ function apiSyncRPH(payloadJson, sesi) {
     const targetSesi = getActiveSesiForUser_(sesi || payload.sesi);
     assertSessionWritable_(targetSesi);
 
-    const weekValue = payload.minggu; // e.g., "week-1"
-    const sDateStr = String(payload.tarikhMula || '').trim(); // "YYYY-MM-DD"
-    const eDateStr = String(payload.tarikhTamat || '').trim(); // "YYYY-MM-DD"
+    const weekValue = String(payload.minggu || '').trim();
+    const sDateStr = String(payload.tarikhMula || '').trim();
+    const eDateStr = String(payload.tarikhTamat || '').trim();
     const startDate = parseLocalDateRekod_(sDateStr);
     const endDate = parseLocalDateRekod_(eDateStr);
 
@@ -731,25 +832,83 @@ function apiSyncRPH(payloadJson, sesi) {
     }
 
     if (count === 0) {
-      return { success: true, sesi: targetSesi, count: 0, message: 'Tiada RPH untuk disync pada minggu ini.' };
+      return { success: true, mode: 'noop', sesi: targetSesi, count: 0, message: 'Tiada RPH untuk disync pada minggu ini.' };
     }
 
-    // Queue RPH segerak untuk diproses oleh Time Trigger
-    const queueResult = queueRphSync(email, weekValue, formatDateYMD(startDate), formatDateYMD(endDate), targetSesi);
+    const normStart = formatDateYMD(startDate);
+    const normEnd = formatDateYMD(endDate);
+    const cleanOnlyEntryIds = Array.isArray(payload.onlyEntryIds)
+      ? Array.from(new Set(payload.onlyEntryIds.map((id) => String(id || '').trim()).filter(Boolean)))
+      : null;
+
+    // 1. Laluan Pantas: Delta Sync terus melalui Owner Relay untuk pengesahan segera
+    try {
+      const relayRes = apiRelayOwnerOperation(
+        JSON.stringify({
+          operation: 'SYNC_MY_RPH_WEEK_NOW',
+          payload: {
+            sesi: targetSesi,
+            weekValue,
+            startDate: normStart,
+            endDate: normEnd,
+            onlyEntryIds: cleanOnlyEntryIds && cleanOnlyEntryIds.length > 0 ? cleanOnlyEntryIds : null,
+          },
+        }),
+      );
+
+      if (relayRes?.success === true && relayRes.data) {
+        const stats = relayRes.data;
+        const inserted = Number(stats.inserted || 0);
+        const updated = Number(stats.updated || 0);
+        const unchanged = Number(stats.unchanged || 0);
+        const totalRows = Number(stats.totalRows || count);
+        if (inserted > 0 || updated > 0) {
+          try {
+            trackAnalyticsEvent('sync');
+          } catch (_e) { }
+        }
+        const message = (inserted === 0 && updated === 0)
+          ? `Semua ${totalRows} RPH minggu ini sudah segerak dengan Sheet Sesi.`
+          : `Berjaya disegerakkan segera: ${inserted} baharu, ${updated} dikemas kini${unchanged > 0 ? `, ${unchanged} kekal segerak` : ''}.`;
+        return {
+          success: true,
+          mode: 'direct',
+          sesi: targetSesi,
+          count: totalRows,
+          inserted,
+          updated,
+          unchanged,
+          message,
+        };
+      }
+      Logger.log(`apiSyncRPH direct relay fallback ke queue: ${relayRes?.error || 'Respons tidak lengkap'}`);
+    } catch (directErr) {
+      Logger.log(`apiSyncRPH direct relay error, fallback ke queue: ${directErr.toString()}`);
+    }
+
+    // 2. Fallback Automatik: Queue Time Trigger (jika Owner Relay sibuk/timeout)
+    const queueResult = queueRphSync(
+      email,
+      weekValue,
+      normStart,
+      normEnd,
+      targetSesi,
+      cleanOnlyEntryIds && cleanOnlyEntryIds.length > 0 ? cleanOnlyEntryIds : null,
+    );
 
     if (!queueResult?.success) {
       return queueResult || { success: false, message: 'Gagal menjadualkan penyelarasan RPH.' };
     }
 
-    // Catat segerak berjaya (senyap)
     try {
       trackAnalyticsEvent('sync');
     } catch (_e) { }
 
     return {
       success: true,
+      mode: 'queued',
       sesi: targetSesi,
-      message: `RPH minggu ini berjaya dijadualkan untuk segerak (${count} entri). Data akan disegerakkan ke sistem dalam beberapa minit.`,
+      message: `Pelayan sedang sibuk — ${count} RPH minggu ini dimasukkan ke giliran segerak dan akan diproses dalam beberapa minit.`,
       count,
       queueKey: queueResult.queueKey,
     };
@@ -1159,17 +1318,40 @@ function apiAssignOrphanedEntry(payloadJson, sesi) {
       scheduleInfo: newScheduleInfo,
     };
 
-    // Kemaskini UserCache dengan serta-merta
+    // Kemaskini UserCache & selarikan polisi RPH Yatim:
+    // Hanya auto-sync bersasar (onlyEntryIds) jika entri yatim ini SUDAH mempunyai tarikh_hantar.
     try {
+      const alreadySent = Boolean(existingRow[11] && String(existingRow[11]).trim() !== '');
       const repairedDateInfo = getRekodWeekForDate_(newTarikh || existingRow[3], targetSesi);
-      if (repairedDateInfo && typeof queueRphSync === 'function') {
-        queueRphSync(
-          email,
-          repairedDateInfo.value,
-          repairedDateInfo.startDate,
-          repairedDateInfo.endDate,
-          targetSesi
-        );
+      if (alreadySent && repairedDateInfo) {
+        let syncedDirect = false;
+        try {
+          const rRes = apiRelayOwnerOperation(
+            JSON.stringify({
+              operation: 'SYNC_MY_RPH_WEEK_NOW',
+              payload: {
+                sesi: targetSesi,
+                weekValue: repairedDateInfo.value,
+                startDate: repairedDateInfo.startDate,
+                endDate: repairedDateInfo.endDate,
+                onlyEntryIds: [entryId],
+              },
+            }),
+          );
+          syncedDirect = rRes?.success === true;
+        } catch (_dirErr) {
+          syncedDirect = false;
+        }
+        if (!syncedDirect && typeof queueRphSync === 'function') {
+          queueRphSync(
+            email,
+            repairedDateInfo.value,
+            repairedDateInfo.startDate,
+            repairedDateInfo.endDate,
+            targetSesi,
+            [entryId],
+          );
+        }
       }
       if (typeof userRphCacheWarmAllWeeksFromSheet_ === 'function') {
         userRphCacheWarmAllWeeksFromSheet_(email, targetSesi);
@@ -1856,15 +2038,37 @@ function apiResolveDuplicateEntry(payloadJson, sesi) {
 
       try {
         queueRphDelete(email, targetEntryId, '', targetSesi);
+        const alreadySent = Boolean(sourceEntry.rowData[11] && String(sourceEntry.rowData[11]).trim() !== '');
         const syncDateInfo = getRekodWeekForDate_(newTarikh || sourceEntry.rowData[3], targetSesi);
-        if (syncDateInfo && typeof queueRphSync === 'function') {
-          queueRphSync(
-            email,
-            syncDateInfo.value,
-            syncDateInfo.startDate,
-            syncDateInfo.endDate,
-            targetSesi
-          );
+        if (alreadySent && syncDateInfo) {
+          let syncedDirect = false;
+          try {
+            const rRes = apiRelayOwnerOperation(
+              JSON.stringify({
+                operation: 'SYNC_MY_RPH_WEEK_NOW',
+                payload: {
+                  sesi: targetSesi,
+                  weekValue: syncDateInfo.value,
+                  startDate: syncDateInfo.startDate,
+                  endDate: syncDateInfo.endDate,
+                  onlyEntryIds: [entryId],
+                },
+              }),
+            );
+            syncedDirect = rRes?.success === true;
+          } catch (_dirErr) {
+            syncedDirect = false;
+          }
+          if (!syncedDirect && typeof queueRphSync === 'function') {
+            queueRphSync(
+              email,
+              syncDateInfo.value,
+              syncDateInfo.startDate,
+              syncDateInfo.endDate,
+              targetSesi,
+              [entryId],
+            );
+          }
         }
         if (typeof userRphCacheWarmAllWeeksFromSheet_ === 'function') {
           userRphCacheWarmAllWeeksFromSheet_(email, targetSesi);
@@ -2186,6 +2390,21 @@ function enrichRphListWithContent_(rphList, teacherEmail, sesi) {
 }
 
 /**
+ * Menyemak sama ada sesuatu entri RPH layak dimasukkan ke dalam Google Doc mingguan.
+ * Hanya RPH berstatus SELESAI tanpa nilai `penangguhan` dan tanpa nilai `catatan` dibenarkan.
+ * @param {object} rph - Objek entri RPH
+ * @return {boolean}
+ */
+function isRphEligibleForDoc_(rph) {
+  if (!rph || typeof rph !== 'object') return false;
+  const rawStatus = rph.status !== undefined && rph.status !== null ? String(rph.status).trim().toUpperCase() : '';
+  if (rawStatus && rawStatus !== 'SELESAI') return false;
+  const penangguhan = String(rph.penangguhan || '').trim();
+  const catatan = String(rph.catatan || '').trim();
+  return penangguhan.length === 0 && catatan.length === 0;
+}
+
+/**
  * Menjana Google Doc untuk RPH mingguan guru mengikut templat
  */
 function createRphDoc(teacherEmail, weekLabel, weekDateRange, teacherName, rphList, actorUserInfo, sesi) {
@@ -2198,6 +2417,22 @@ function createRphDoc(teacherEmail, weekLabel, weekDateRange, teacherName, rphLi
         'Anda tidak mempunyai kebenaran untuk mengakses folder guru ini. ' +
         'Hanya Pengesah RPH, Pentadbir Sekolah, atau Pengurus nizom yang boleh menghasilkan dokumen untuk guru lain.',
       );
+    }
+
+    // 0. Lengkapkan data RPH daripada Sheet terlebih dahulu supaya penangguhan/catatan
+    //    sentiasa dikesan sebelum penapisan ketat dilaksanakan.
+    const rawRphList = Array.isArray(rphList) ? rphList.filter(Boolean) : [];
+    const preEnrichedList = rawRphList.length > 0
+      ? enrichRphListWithContent_(rawRphList, teacherEmail, targetSesi)
+      : [];
+    const eligibleList = preEnrichedList.filter(isRphEligibleForDoc_);
+
+    if (eligibleList.length === 0) {
+      return {
+        success: false,
+        code: 'NO_ELIGIBLE_RPH',
+        message: 'Tiada rekod RPH selesai tanpa penangguhan atau catatan pengecualian untuk dimasukkan dalam dokumen minggu ini.',
+      };
     }
 
     // 1. Dapatkan Folder RPH Guru mengikut sesi
@@ -2306,12 +2541,11 @@ function createRphDoc(teacherEmail, weekLabel, weekDateRange, teacherName, rphLi
     // Padamkan semua jadual sedia ada & perenggan janaan terdahulu dalam dokumen
     removeTablesAndEmptyParagraphs(body);
 
-    // Loop RPH Data
-    if (!Array.isArray(rphList) || rphList.length === 0) {
-      body.appendParagraph('Tiada rekod RPH untuk minggu ini.');
+    // Loop RPH Data (telah diperkaya dan ditapis: hanya SELESAI tanpa penangguhan & tanpa catatan)
+    if (eligibleList.length === 0) {
+      body.appendParagraph('Tiada rekod RPH selesai tanpa penangguhan atau catatan pengecualian untuk minggu ini.');
     } else {
-      // Pastikan data RPH lengkap dengan kandungan teks PdPc
-      const enrichedList = enrichRphListWithContent_(rphList, teacherEmail, targetSesi);
+      const enrichedList = eligibleList;
 
       // Muatkan konfigurasi Waktu PdP sesi serta peta id_jadual -> id_set_waktu sekali sahaja
       let waktuPdpSets = [];
@@ -2734,6 +2968,10 @@ function preGenerateRphDocsForWeekAsOwner_(payload, actorUserInfo, sesi) {
 
       if (result?.success) {
         successCount++;
+      } else if (result?.code === 'NO_ELIGIBLE_RPH') {
+        if (DEBUG_LOGS_ENABLED) {
+          Logger.log(`PREGEN SKIP: ${teacherEmail} - Tiada RPH layak untuk Google Doc.`);
+        }
       } else {
         failureCount++;
         if (DEBUG_LOGS_ENABLED) {

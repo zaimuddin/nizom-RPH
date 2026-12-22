@@ -282,7 +282,7 @@ function getTeacherPbdRecordsCached_(email, sesi) {
 
 function buildKelasMuridMapFromSheet_(sesi) {
   const targetSesi = resolveValidSesi_(sesi || getActiveSesiForUser_());
-  const sheetKM = getSheetKelasMurid(targetSesi);
+  const sheetKM = getSheetKelasMurid(targetSesi, { readOnly: true });
   const map = {};
   if (!sheetKM || sheetKM.getLastRow() <= 1) return map;
 
@@ -1190,6 +1190,9 @@ function apiSyncPbdBulk(payloadJson, sesi) {
       };
     }
 
+    matchedIds.forEach((id) => {
+      delete pendingMap[id];
+    });
     const remainingPending = savePbdPendingSyncSet_(targetSesi, pendingMap);
 
     return {

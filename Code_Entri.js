@@ -1373,6 +1373,7 @@ function apiSimpanRPH(payloadJson, sesi) {
     // 1. Simpan/Update Entri Aktif
     let nextAppendRow = Math.max(sheet.getLastRow() + 1, data.length + 1, 2);
     const writtenActiveIds = [];
+    const modifiedAlreadySentEntries = [];
     activeEntries.forEach((entry) => {
       let rphId = entry.id ? String(entry.id).trim() : '';
       let isNew = false;
@@ -1476,6 +1477,13 @@ function apiSimpanRPH(payloadJson, sesi) {
 
       if (rphId) {
         writtenActiveIds.push(rphId);
+        // Jejak hanya RPH yang SUDAH pernah dihantar (tarikh_hantar wujud) untuk auto-sync bersasar
+        if (!isNew && originalRow && originalRow[11] && String(originalRow[11]).trim() !== '') {
+          modifiedAlreadySentEntries.push({
+            id: rphId,
+            tarikh: entry.tarikh || originalRow[3],
+          });
+        }
       }
 
       savedResults.push({
@@ -1607,38 +1615,78 @@ function apiSimpanRPH(payloadJson, sesi) {
       Logger.log(`WARNING: Failed to update UserCache in apiSimpanRPH: ${cacheErr.toString()}`);
     }
 
-    if (typeof queueRphSync === 'function') {
-      const queueWeeks = processCalendarWeeks(false, true, targetSesi) || [];
-      for (let wIdx = 0; wIdx < affectedWeeks.length; wIdx++) {
-        const wVal = affectedWeeks[wIdx];
-        const weekObj = queueWeeks.find((w) => w.value === wVal);
-        if (!weekObj) continue;
-        const queueResult = queueRphSync(
-          email,
-          wVal,
-          String(weekObj.weekStart || weekObj.startDate || ''),
-          String(weekObj.weekEnd || weekObj.endDate || ''),
-          targetSesi
-        );
-        if (!queueResult || queueResult.success === false) {
-          return {
-            success: false,
-            sesi: targetSesi,
-            message: queueResult && queueResult.message
-              ? queueResult.message
-              : 'RPH disimpan pada Sheet peribadi tetapi belum berjaya dimasukkan ke giliran Sheet Sesi.',
+    // Aliran Penyegerakan Baharu:
+    // - RPH baharu (belum ada tarikh_hantar) TIDAK disegerakkan secara automatik ke Sheet Sesi.
+    // - RPH yang SUDAH dihantar (tarikh_hantar wujud) dan diubah suai disegerakkan SERTA-MERTA
+    //   menggunakan Delta Sync bersasar (onlyEntryIds) dengan fallback automatik ke Queue Trigger.
+    let autoSyncedModifiedCount = 0;
+    if (modifiedAlreadySentEntries.length > 0) {
+      const syncWeeks = processCalendarWeeks(false, true, targetSesi) || [];
+      const idsByWeek = {};
+      modifiedAlreadySentEntries.forEach((mod) => {
+        const entryDate = parseDateSafe_(mod.tarikh);
+        if (!entryDate || !mod.id) return;
+        entryDate.setHours(12, 0, 0, 0);
+        const wObj = syncWeeks.find((w) => {
+          const wStart = parseDateSafe_(w.weekStart || w.startDate);
+          const wEnd = parseDateSafe_(w.weekEnd || w.endDate);
+          if (!wStart || !wEnd) return false;
+          wStart.setHours(0, 0, 0, 0);
+          wEnd.setHours(23, 59, 59, 999);
+          return entryDate >= wStart && entryDate <= wEnd;
+        });
+        if (!wObj) return;
+        if (!idsByWeek[wObj.value]) {
+          idsByWeek[wObj.value] = {
+            weekObj: wObj,
+            ids: new Set(),
           };
         }
-      }
+        idsByWeek[wObj.value].ids.add(String(mod.id));
+      });
+
+      Object.keys(idsByWeek).forEach((wVal) => {
+        const info = idsByWeek[wVal];
+        const onlyIds = Array.from(info.ids);
+        const wStartStr = String(info.weekObj.weekStart || info.weekObj.startDate || '');
+        const wEndStr = String(info.weekObj.weekEnd || info.weekObj.endDate || '');
+        let syncedDirect = false;
+        try {
+          const relayRes = apiRelayOwnerOperation(
+            JSON.stringify({
+              operation: 'SYNC_MY_RPH_WEEK_NOW',
+              payload: {
+                sesi: targetSesi,
+                weekValue: wVal,
+                startDate: wStartStr,
+                endDate: wEndStr,
+                onlyEntryIds: onlyIds,
+              },
+            }),
+          );
+          if (relayRes && relayRes.success === true) {
+            syncedDirect = true;
+            autoSyncedModifiedCount += onlyIds.length;
+          }
+        } catch (directSyncErr) {
+          Logger.log(`WARNING apiSimpanRPH direct delta sync fallback ke queue (${wVal}): ${directSyncErr.toString()}`);
+        }
+        if (!syncedDirect && typeof queueRphSync === 'function') {
+          queueRphSync(email, wVal, wStartStr, wEndStr, targetSesi, onlyIds);
+        }
+      });
     }
 
     return {
       success: true,
       sesi: targetSesi,
-      message: 'Entri RPH berjaya disimpan/dikemaskini.',
+      message: autoSyncedModifiedCount > 0
+        ? `Entri RPH disimpan dan ${autoSyncedModifiedCount} RPH sedia ada disegerakkan ke Sheet Sesi.`
+        : 'Entri RPH berjaya disimpan/dikemaskini.',
       savedEntries: savedResults,
       weekVersion: updatedWeekVersion,
       affectedWeeks,
+      autoSyncedModifiedCount,
     };
   } catch (e) {
     Logger.log(`ERROR in apiSimpanRPH (sesi=${sesi}): ${e.toString()}`);
@@ -1733,8 +1781,10 @@ function getRphSelfServiceActorContext_(actorUserInfo, sesi) {
     email,
     sesi: targetSesi,
     folderId,
+    isPelawat: !!actor.ia_pelawat,
     canViewAllSessionImages:
-      !!actor.ia_pengesah_rph || !!actor.ia_pentadbir_sekolah || !!actor.ia_pengurus_nizom,
+      !actor.ia_pelawat &&
+      (!!actor.ia_pengesah_rph || !!actor.ia_pentadbir_sekolah || !!actor.ia_pengurus_nizom),
   };
 }
 
@@ -1772,6 +1822,9 @@ function uploadRphImageAsOwner_(payloadInput, actorUserInfo, sesi) {
   }
 
   const actorCtx = getRphSelfServiceActorContext_(actorUserInfo, targetSesi);
+  if (actorCtx.isPelawat) {
+    return { success: false, message: 'Akaun pelawat tidak dibenarkan memuat naik atau mengubah fail RPH.' };
+  }
   if (!actorCtx.folderId) {
     return {
       success: false,
@@ -1892,6 +1945,9 @@ function uploadRphDocFileAsOwner_(payloadInput, actorUserInfo, sesi) {
   }
 
   const actorCtx = getRphSelfServiceActorContext_(actorUserInfo, targetSesi);
+  if (actorCtx.isPelawat) {
+    return { success: false, message: 'Akaun pelawat tidak dibenarkan memuat naik atau mengubah fail RPH.' };
+  }
   if (!actorCtx.folderId) {
     return {
       success: false,
@@ -1956,6 +2012,9 @@ function deleteRphDocFileAsOwner_(fileId, actorUserInfo, sesi) {
   assertSessionWritable_(targetSesi);
 
   const actorCtx = getRphSelfServiceActorContext_(actorUserInfo, targetSesi);
+  if (actorCtx.isPelawat) {
+    return { success: false, message: 'Akaun pelawat tidak dibenarkan memadam fail RPH.' };
+  }
   if (!actorCtx.folderId) {
     return { success: false, message: 'Folder persendirian guru tidak dijumpai.' };
   }
@@ -1994,7 +2053,6 @@ function deleteRphDocFileAsOwner_(fileId, actorUserInfo, sesi) {
       if (sheetRph && sheetRph.getLastRow() > 1) {
         const values = sheetRph.getRange(2, 1, sheetRph.getLastRow() - 1, 16).getValues();
         const stillReferenced = values.some((row) =>
-          String(row[2] || '').trim().toLowerCase() !== actorCtx.email &&
           row.some((cell) => String(cell || '').indexOf(marker) !== -1)
         );
         if (stillReferenced) {

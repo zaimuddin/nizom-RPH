@@ -585,6 +585,10 @@
       arasKelas: 'Tingkatan',
       arasSaving: false,
       isArchived: false,
+      studentSheetConfigured: false,
+      studentSheetStatus: 'NOT_CONFIGURED',
+      studentSheetError: '',
+      studentSheetInfo: null,
       teachers: [],
       students: [],
       kelasList: [],
@@ -597,6 +601,94 @@
       selectedMykads: [],
       guruDrafts: {},
       bulkPreview: null,
+    };
+
+    const getTodayIsoDateMYClient_ = () => {
+      try {
+        return new Intl.DateTimeFormat('en-CA', {
+          timeZone: 'Asia/Kuching',
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit',
+        }).format(new Date());
+      } catch (e) {
+        return new Date().toISOString().slice(0, 10);
+      }
+    };
+
+    const rebuildDerivedStudentCollections_ = (students, kelasList) => {
+      const latestActiveByMyKad = {};
+      const allStudents = Array.isArray(students) ? students : [];
+      for (let i = 0; i < allStudents.length; i++) {
+        const m = allStudents[i];
+        if (!m || Number(m.aktif) !== 1) continue;
+        const kelasUpper = String(m.kelas || '').replace(/\s+/g, ' ').trim().toUpperCase();
+        const namaUpper = String(m.nama_murid || '').replace(/\s+/g, ' ').trim().toUpperCase();
+        const mykadUpper = String(m.mykad || '').replace(/\s+/g, '').trim().toUpperCase();
+        if (!kelasUpper || !namaUpper || !mykadUpper) continue;
+        latestActiveByMyKad[normalizeMyKadKeyClient_(mykadUpper)] = {
+          kelas: kelasUpper,
+          nama_murid: namaUpper,
+          mykad: mykadUpper,
+        };
+      }
+
+      const grouped = {};
+      Object.keys(latestActiveByMyKad).forEach((mkKey) => {
+        const st = latestActiveByMyKad[mkKey];
+        if (!grouped[st.kelas]) grouped[st.kelas] = [];
+        grouped[st.kelas].push({ nama_murid: st.nama_murid, mykad: st.mykad });
+      });
+      Object.keys(grouped).forEach((k) => {
+        grouped[k].sort((a, b) => a.nama_murid.localeCompare(b.nama_murid, 'ms', { sensitivity: 'base' }));
+      });
+
+      const seenKelas = {};
+      const nextKelasList = [];
+      const curKelasList = Array.isArray(kelasList) ? kelasList : [];
+      for (let j = 0; j < curKelasList.length; j++) {
+        const kr = curKelasList[j];
+        const cleanKelas = String(kr?.nama_kelas || '').replace(/\s+/g, ' ').trim().toUpperCase();
+        if (!cleanKelas || seenKelas[cleanKelas]) continue;
+        seenKelas[cleanKelas] = true;
+        const activeList = grouped[cleanKelas] || [];
+        nextKelasList.push({
+          ...kr,
+          nama_kelas: cleanKelas,
+          nama_guru_kelas: String(kr?.nama_guru_kelas || '').trim(),
+          murid_murid: activeList.map((s) => `${s.nama_murid} ${s.mykad}`).join('|'),
+        });
+      }
+
+      Object.keys(grouped)
+        .filter((k) => !seenKelas[k])
+        .forEach((nk) => {
+          const listForNew = grouped[nk] || [];
+          nextKelasList.push({
+            id: `opt-${nk}`,
+            nama_kelas: nk,
+            nama_guru_kelas: '',
+            murid_murid: listForNew.map((s) => `${s.nama_murid} ${s.mykad}`).join('|'),
+          });
+        });
+
+      nextKelasList.sort((a, b) => a.nama_kelas.localeCompare(b.nama_kelas, undefined, { numeric: true, sensitivity: 'base' }));
+
+      const dateSet = {};
+      const classSet = {};
+      for (let i = 0; i < allStudents.length; i++) {
+        if (allStudents[i]?.tarikh_data) dateSet[allStudents[i].tarikh_data] = true;
+        if (allStudents[i]?.kelas) classSet[String(allStudents[i].kelas).toUpperCase()] = true;
+      }
+      for (let k = 0; k < nextKelasList.length; k++) {
+        if (nextKelasList[k]?.nama_kelas) classSet[nextKelasList[k].nama_kelas.toUpperCase()] = true;
+      }
+
+      return {
+        kelasList: nextKelasList,
+        availableDates: Object.keys(dateSet).sort((a, b) => b.localeCompare(a)),
+        availableClasses: Object.keys(classSet).sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' })),
+      };
     };
 
     const classStudentReducer = (state, action) => {
@@ -646,6 +738,10 @@
             saving: false,
             arasKelas: d.aras_kelas === 'Tahun' ? 'Tahun' : 'Tingkatan',
             isArchived: Boolean(d.isArchived),
+            studentSheetConfigured: Boolean(d.studentSheetConfigured),
+            studentSheetStatus: String(d.studentSheetStatus || (d.studentSheetConfigured ? 'OK' : 'NOT_CONFIGURED')),
+            studentSheetError: String(d.studentSheetError || ''),
+            studentSheetInfo: d.studentSheetInfo || null,
             teachers: Array.isArray(d.teachers) ? d.teachers : [],
             students: Array.isArray(d.students) ? d.students : [],
             kelasList,
@@ -656,6 +752,306 @@
             selectedKelasName: nextSelectedKelas,
             selectedMykads: resetSelection || nextSelectedKelas !== state.selectedKelasName ? [] : state.selectedMykads,
             guruDrafts: drafts,
+          };
+        }
+        case 'RECONCILE_SERVER_DATA': {
+          const d = action.payload?.data || {};
+          const dates = Array.isArray(d.availableDates) ? d.availableDates : [];
+          const classes = Array.isArray(d.availableClasses) ? d.availableClasses : [];
+          const kelasList = Array.isArray(d.kelasList) ? d.kelasList : [];
+          const kelasNames = kelasList.map((k) => k.nama_kelas);
+
+          const nextFilterDate = state.filterDate === 'ALL' || dates.includes(state.filterDate)
+            ? state.filterDate
+            : (dates[0] || 'ALL');
+          const nextFilterKelas = state.filterKelas === 'ALL' || classes.includes(state.filterKelas)
+            ? state.filterKelas
+            : 'ALL';
+          const nextSelectedKelas = kelasNames.includes(state.selectedKelasName)
+            ? state.selectedKelasName
+            : (kelasNames[0] || '');
+
+          const nextKelasObj = kelasList.find((k) => k.nama_kelas === nextSelectedKelas);
+          const validMkKeys = new Set(
+            parseMuridMuridEntries(nextKelasObj?.murid_murid || '').map((item) => normalizeMyKadKeyClient_(item.mykad)),
+          );
+          const nextSelectedMykads = nextSelectedKelas === state.selectedKelasName
+            ? (state.selectedMykads || []).filter((mk) => validMkKeys.has(normalizeMyKadKeyClient_(mk)))
+            : [];
+
+          const drafts = {};
+          kelasList.forEach((k) => {
+            const prevDraft = state.guruDrafts[k.nama_kelas];
+            const prevServer = state.kelasList.find((pk) => pk.nama_kelas === k.nama_kelas)?.nama_guru_kelas || '';
+            drafts[k.nama_kelas] = prevDraft !== undefined && prevDraft !== prevServer ? prevDraft : (k.nama_guru_kelas || '');
+          });
+
+          return {
+            ...state,
+            loading: false,
+            saving: false,
+            arasKelas: d.aras_kelas === 'Tahun' ? 'Tahun' : 'Tingkatan',
+            isArchived: Boolean(d.isArchived),
+            studentSheetConfigured: d.studentSheetConfigured !== undefined ? Boolean(d.studentSheetConfigured) : state.studentSheetConfigured,
+            studentSheetStatus: d.studentSheetStatus ? String(d.studentSheetStatus) : state.studentSheetStatus,
+            studentSheetError: d.studentSheetError !== undefined ? String(d.studentSheetError || '') : state.studentSheetError,
+            studentSheetInfo: d.studentSheetInfo || state.studentSheetInfo,
+            teachers: Array.isArray(d.teachers) ? d.teachers : state.teachers,
+            students: Array.isArray(d.students) ? d.students : [],
+            kelasList,
+            availableDates: dates,
+            availableClasses: classes,
+            filterDate: nextFilterDate,
+            filterKelas: nextFilterKelas,
+            selectedKelasName: nextSelectedKelas,
+            selectedMykads: nextSelectedMykads,
+            guruDrafts: drafts,
+          };
+        }
+        case 'APPLY_OPTIMISTIC_ADD': {
+          const st = action.payload?.student || {};
+          const mkKey = normalizeMyKadKeyClient_(st.mykad);
+          if (!mkKey) return state;
+          const todayIso = getTodayIsoDateMYClient_();
+
+          let prevActiveEmail = '';
+          let prevHistEmail = '';
+          const nextStudents = state.students.map((ex) => {
+            if (normalizeMyKadKeyClient_(ex.mykad) === mkKey) {
+              if (ex.emel_murid) {
+                if (Number(ex.aktif) === 1) prevActiveEmail = ex.emel_murid;
+                else prevHistEmail = ex.emel_murid;
+              }
+              if (Number(ex.aktif) === 1) {
+                return { ...ex, aktif: 0 };
+              }
+            }
+            return ex;
+          });
+
+          const resolvedEmail = st.emel_murid || prevActiveEmail || prevHistEmail || '';
+          nextStudents.push({
+            rowNumber: -Date.now(),
+            tarikh_data: todayIso,
+            aktif: 1,
+            nama_murid: st.nama_murid,
+            kelas: st.kelas,
+            mykad: st.mykad,
+            jantina: st.jantina,
+            emel_murid: resolvedEmail,
+            _optimistic: true,
+          });
+
+          const derived = rebuildDerivedStudentCollections_(nextStudents, state.kelasList);
+          const nextDrafts = { ...state.guruDrafts };
+          derived.kelasList.forEach((k) => {
+            if (nextDrafts[k.nama_kelas] === undefined) nextDrafts[k.nama_kelas] = k.nama_guru_kelas || '';
+          });
+
+          return {
+            ...state,
+            students: nextStudents,
+            kelasList: derived.kelasList,
+            availableDates: derived.availableDates,
+            availableClasses: derived.availableClasses,
+            filterDate: state.filterDate !== 'ALL' && state.filterDate !== todayIso ? todayIso : state.filterDate,
+            selectedKelasName: state.selectedKelasName || (derived.kelasList[0]?.nama_kelas || ''),
+            guruDrafts: nextDrafts,
+          };
+        }
+        case 'APPLY_OPTIMISTIC_UPDATE': {
+          const origMkKey = normalizeMyKadKeyClient_(action.payload?.originalMykad);
+          const st = action.payload?.student || {};
+          if (!origMkKey || !st.mykad) return state;
+          const todayIso = getTodayIsoDateMYClient_();
+
+          let targetIdx = -1;
+          for (let i = state.students.length - 1; i >= 0; i--) {
+            if (Number(state.students[i].aktif) === 1 && normalizeMyKadKeyClient_(state.students[i].mykad) === origMkKey) {
+              targetIdx = i;
+              break;
+            }
+          }
+          if (targetIdx === -1) return state;
+
+          const targetRec = state.students[targetIdx];
+          const prevKelas = String(targetRec.kelas || '').replace(/\s+/g, ' ').trim().toUpperCase();
+          const newKelas = String(st.kelas || '').replace(/\s+/g, ' ').trim().toUpperCase();
+          const resolvedEmail = st.emel_murid !== undefined ? st.emel_murid : String(targetRec.emel_murid || '').trim().toLowerCase();
+          const isClassChanged = prevKelas !== newKelas;
+
+          let nextStudents;
+          if (isClassChanged) {
+            nextStudents = state.students.map((ex) => {
+              if (Number(ex.aktif) === 1 && normalizeMyKadKeyClient_(ex.mykad) === origMkKey) {
+                return { ...ex, aktif: 0 };
+              }
+              return ex;
+            });
+            nextStudents.push({
+              rowNumber: -Date.now(),
+              tarikh_data: todayIso,
+              aktif: 1,
+              nama_murid: st.nama_murid,
+              kelas: newKelas,
+              mykad: st.mykad,
+              jantina: st.jantina,
+              emel_murid: resolvedEmail,
+              _optimistic: true,
+            });
+          } else {
+            nextStudents = state.students.map((ex, idx) => {
+              if (idx === targetIdx) {
+                return {
+                  ...ex,
+                  nama_murid: st.nama_murid,
+                  kelas: newKelas,
+                  mykad: st.mykad,
+                  jantina: st.jantina,
+                  emel_murid: resolvedEmail,
+                  _optimistic: true,
+                };
+              }
+              if (Number(ex.aktif) === 1 && normalizeMyKadKeyClient_(ex.mykad) === origMkKey) {
+                return { ...ex, aktif: 0 };
+              }
+              return ex;
+            });
+          }
+
+          const derived = rebuildDerivedStudentCollections_(nextStudents, state.kelasList);
+          const nextDrafts = { ...state.guruDrafts };
+          derived.kelasList.forEach((k) => {
+            if (nextDrafts[k.nama_kelas] === undefined) nextDrafts[k.nama_kelas] = k.nama_guru_kelas || '';
+          });
+
+          return {
+            ...state,
+            students: nextStudents,
+            kelasList: derived.kelasList,
+            availableDates: derived.availableDates,
+            availableClasses: derived.availableClasses,
+            filterDate: isClassChanged && state.filterDate !== 'ALL' ? todayIso : state.filterDate,
+            selectedMykads: (state.selectedMykads || []).filter((mk) => normalizeMyKadKeyClient_(mk) !== origMkKey),
+            guruDrafts: nextDrafts,
+          };
+        }
+        case 'APPLY_OPTIMISTIC_MOVE': {
+          const targetKelas = String(action.payload?.targetKelas || '').replace(/\s+/g, ' ').trim().toUpperCase();
+          const rawMykads = Array.isArray(action.payload?.mykads) ? action.payload.mykads : [];
+          if (!targetKelas || rawMykads.length === 0) return state;
+
+          const mkSet = {};
+          rawMykads.forEach((mk) => {
+            const key = normalizeMyKadKeyClient_(mk);
+            if (key) mkSet[key] = true;
+          });
+
+          const latestActiveByMk = {};
+          for (let i = 0; i < state.students.length; i++) {
+            const ex = state.students[i];
+            const k = normalizeMyKadKeyClient_(ex.mykad);
+            if (Number(ex.aktif) === 1 && mkSet[k]) {
+              latestActiveByMk[k] = ex;
+            }
+          }
+
+          const movedKeys = {};
+          const toAdd = [];
+          const todayIso = getTodayIsoDateMYClient_();
+          Object.keys(latestActiveByMk).forEach((k, idx) => {
+            const latest = latestActiveByMk[k];
+            if (String(latest.kelas || '').replace(/\s+/g, ' ').trim().toUpperCase() === targetKelas) return;
+            movedKeys[k] = true;
+            toAdd.push({
+              rowNumber: -(Date.now() + idx),
+              tarikh_data: todayIso,
+              aktif: 1,
+              nama_murid: latest.nama_murid,
+              kelas: targetKelas,
+              mykad: latest.mykad,
+              jantina: latest.jantina,
+              emel_murid: latest.emel_murid || '',
+              _optimistic: true,
+            });
+          });
+          if (toAdd.length === 0) return state;
+
+          const nextStudents = state.students.map((ex) => {
+            const k = normalizeMyKadKeyClient_(ex.mykad);
+            if (Number(ex.aktif) === 1 && movedKeys[k]) {
+              return { ...ex, aktif: 0 };
+            }
+            return ex;
+          }).concat(toAdd);
+
+          const derived = rebuildDerivedStudentCollections_(nextStudents, state.kelasList);
+          const nextDrafts = { ...state.guruDrafts };
+          derived.kelasList.forEach((k) => {
+            if (nextDrafts[k.nama_kelas] === undefined) nextDrafts[k.nama_kelas] = k.nama_guru_kelas || '';
+          });
+
+          return {
+            ...state,
+            students: nextStudents,
+            kelasList: derived.kelasList,
+            availableDates: derived.availableDates,
+            availableClasses: derived.availableClasses,
+            filterDate: state.filterDate !== 'ALL' ? todayIso : state.filterDate,
+            selectedMykads: (state.selectedMykads || []).filter((mk) => !movedKeys[normalizeMyKadKeyClient_(mk)]),
+            guruDrafts: nextDrafts,
+          };
+        }
+        case 'APPLY_OPTIMISTIC_DELETE': {
+          const mkKey = normalizeMyKadKeyClient_(action.payload?.mykad);
+          if (!mkKey) return state;
+          const todayIso = getTodayIsoDateMYClient_();
+
+          let targetStudent = null;
+          const nextStudents = state.students.map((ex) => {
+            if (Number(ex.aktif) === 1 && normalizeMyKadKeyClient_(ex.mykad) === mkKey) {
+              targetStudent = ex;
+              return { ...ex, aktif: 0 };
+            }
+            return ex;
+          });
+          if (!targetStudent) return state;
+
+          nextStudents.push({
+            rowNumber: -Date.now(),
+            tarikh_data: todayIso,
+            aktif: 0,
+            nama_murid: targetStudent.nama_murid,
+            kelas: targetStudent.kelas,
+            mykad: targetStudent.mykad,
+            jantina: targetStudent.jantina,
+            emel_murid: targetStudent.emel_murid || '',
+            _optimistic: true,
+          });
+
+          const derived = rebuildDerivedStudentCollections_(nextStudents, state.kelasList);
+          return {
+            ...state,
+            students: nextStudents,
+            kelasList: derived.kelasList,
+            availableDates: derived.availableDates,
+            availableClasses: derived.availableClasses,
+            selectedMykads: (state.selectedMykads || []).filter((mk) => normalizeMyKadKeyClient_(mk) !== mkKey),
+          };
+        }
+        case 'APPLY_OPTIMISTIC_GURU_KELAS': {
+          const targetKelas = String(action.payload?.nama_kelas || '').replace(/\s+/g, ' ').trim().toUpperCase();
+          const guruKelas = String(action.payload?.nama_guru_kelas || '').replace(/\s+/g, ' ').trim();
+          const nextKelasList = state.kelasList.map((k) => (
+            k.nama_kelas === targetKelas ? { ...k, nama_guru_kelas: guruKelas } : k
+          ));
+          return {
+            ...state,
+            kelasList: nextKelasList,
+            guruDrafts: {
+              ...state.guruDrafts,
+              [targetKelas]: guruKelas,
+            },
           };
         }
         case 'SET_FILTER_DATE':
@@ -761,6 +1157,10 @@
         saving,
         arasKelas,
         isArchived,
+        studentSheetConfigured,
+        studentSheetStatus,
+        studentSheetError,
+        studentSheetInfo,
         teachers,
         students,
         kelasList,
@@ -775,6 +1175,9 @@
         bulkPreview,
       } = state;
 
+      const isPengurus = Boolean(userData && userData.ia_pengurus_nizom);
+      const [isChangingStudentSheet, setIsChangingStudentSheet] = useState(false);
+
       const [entryMode, setEntryMode] = useState('individual');
       const [indForm, setIndForm] = useState({ nama_murid: '', kelas: '', mykad: '', jantina: '', emel_murid: '' });
       const [jantinaManualSet, setJantinaManualSet] = useState(false);
@@ -785,7 +1188,13 @@
       const [pindahMenuOpen, setPindahMenuOpen] = useState(false);
       const [editModal, setEditModal] = useState(null);
       const [editJantinaManual, setEditJantinaManual] = useState(false);
-      const [bgSavingCount, setBgSavingCount] = useState(0);
+      const [bgQueueState, setBgQueueState] = useState({ pending: 0, activeLabel: '' });
+      const mutationQueueRef = useRef({
+        items: [],
+        running: false,
+        activeJobSesi: '',
+        hadErrorBySesi: {},
+      });
       const [kelasSearchQuery, setKelasSearchQuery] = useState('');
       const [rightSearchQuery, setRightSearchQuery] = useState('');
 
@@ -804,12 +1213,147 @@
         activeSesiRef.current = selectedAdminSesi;
       }, [selectedAdminSesi]);
 
+      const syncBgQueueIndicator = useCallback((activeLabel = '') => {
+        if (!isMountedRef.current) return;
+        const q = mutationQueueRef.current;
+        const pending = q.items.length + (q.running ? 1 : 0);
+        setBgQueueState({
+          pending,
+          activeLabel: pending > 0 ? (activeLabel || '') : '',
+        });
+      }, []);
+
+      const hasPendingQueueForSesi = useCallback((targetSesi) => {
+        const clean = String(targetSesi || '').trim();
+        const q = mutationQueueRef.current;
+        if (q.running && String(q.activeJobSesi || '').trim() === clean) return true;
+        return q.items.some((it) => String(it.sesi || '').trim() === clean);
+      }, []);
+
+      useEffect(() => {
+        const handleBeforeUnload = (e) => {
+          const q = mutationQueueRef.current;
+          if (q.running || q.items.length > 0) {
+            e.preventDefault();
+            e.returnValue = '';
+          }
+        };
+        window.addEventListener('beforeunload', handleBeforeUnload);
+        return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+      }, []);
+
+      const reconcileLatestFromServer = useCallback(async (targetSesi, showErrorToast = false) => {
+        const cleanSesi = String(targetSesi || '').trim();
+        if (!cleanSesi) return;
+        try {
+          const syncRes = await callOwnerRelay('GET_KELAS_MURID_DATA', { sesi: cleanSesi, syncKelasMurid: false }, true);
+          if (!isMountedRef.current || String(activeSesiRef.current || '').trim() !== cleanSesi) return;
+          if (hasPendingQueueForSesi(cleanSesi)) return;
+          const serverData = syncRes?.data || {};
+          dispatch({ type: 'RECONCILE_SERVER_DATA', payload: { data: serverData } });
+          if (typeof onDataMutated === 'function' && Array.isArray(serverData.kelasList)) {
+            onDataMutated(serverData.kelasList, serverData);
+          }
+        } catch (reconcileErr) {
+          if (showErrorToast && isMountedRef.current && String(activeSesiRef.current || '').trim() === cleanSesi) {
+            Toast.fire({ icon: 'warning', title: 'Gagal menyelaraskan semula senarai murid. Sila tekan Segar Semula.' });
+          }
+        }
+      }, [callOwnerRelay, hasPendingQueueForSesi, onDataMutated, Toast]);
+
+      const drainMutationQueue = useCallback(async () => {
+        const q = mutationQueueRef.current;
+        if (q.running) return;
+        q.running = true;
+
+        while (q.items.length > 0) {
+          const job = q.items.shift();
+          q.activeJobSesi = job.sesi;
+          syncBgQueueIndicator(job.label || 'Menyimpan perubahan...');
+
+          let jobRes = null;
+          let jobErr = null;
+          try {
+            jobRes = await callOwnerRelay(job.operation, job.payload, true);
+          } catch (err) {
+            jobErr = err;
+          }
+
+          const hasMoreForSameSesi = q.items.some((it) => it.sesi === job.sesi);
+
+          if (jobErr) {
+            q.hadErrorBySesi[job.sesi] = true;
+            if (typeof job.onError === 'function') {
+              job.onError(jobErr);
+            } else if (isMountedRef.current && String(activeSesiRef.current || '').trim() === job.sesi) {
+              showErrorAlertLocal('Gagal Menyimpan Perubahan', jobErr?.message || 'Ralat pelayan.', confirmColor);
+            }
+            if (!hasMoreForSameSesi) {
+              delete q.hadErrorBySesi[job.sesi];
+              q.activeJobSesi = '';
+              await reconcileLatestFromServer(job.sesi, true);
+            }
+          } else {
+            if (typeof job.onSuccess === 'function') {
+              job.onSuccess(jobRes);
+            }
+            if (!hasMoreForSameSesi) {
+              const hadErr = Boolean(q.hadErrorBySesi[job.sesi]);
+              delete q.hadErrorBySesi[job.sesi];
+              if (hadErr) {
+                q.activeJobSesi = '';
+                await reconcileLatestFromServer(job.sesi, true);
+              } else {
+                const serverData = jobRes?.data?.data || {};
+                if (isMountedRef.current && String(activeSesiRef.current || '').trim() === job.sesi && serverData && Array.isArray(serverData.kelasList)) {
+                  dispatch({ type: 'RECONCILE_SERVER_DATA', payload: { data: serverData } });
+                  if (typeof onDataMutated === 'function') {
+                    onDataMutated(serverData.kelasList, serverData);
+                  }
+                }
+                if (job.successToast && isMountedRef.current && String(activeSesiRef.current || '').trim() === job.sesi) {
+                  Toast.fire({
+                    icon: 'success',
+                    title: typeof job.successToast === 'function' ? job.successToast(jobRes) : job.successToast,
+                  });
+                }
+              }
+            } else if (job.intermediateToast && isMountedRef.current && String(activeSesiRef.current || '').trim() === job.sesi) {
+              Toast.fire({
+                icon: 'success',
+                title: typeof job.intermediateToast === 'function' ? job.intermediateToast(jobRes) : job.intermediateToast,
+              });
+            }
+          }
+        }
+
+        q.running = false;
+        q.activeJobSesi = '';
+        syncBgQueueIndicator('');
+      }, [callOwnerRelay, confirmColor, onDataMutated, reconcileLatestFromServer, syncBgQueueIndicator, Toast]);
+
+      const enqueueMutation = useCallback((jobSpec) => {
+        const q = mutationQueueRef.current;
+        q.items.push(jobSpec);
+        syncBgQueueIndicator(jobSpec.label || 'Menyimpan perubahan...');
+        drainMutationQueue();
+      }, [drainMutationQueue, syncBgQueueIndicator]);
+
       const loadKelasMuridData = useCallback(
         async (targetSesi, opts = {}) => {
           const cleanSesi = String(targetSesi || '').trim();
           const reqSeq = ++loadSeqRef.current;
           if (!cleanSesi) {
             dispatch({ type: 'SET_LOADING', payload: false });
+            return;
+          }
+          if (hasPendingQueueForSesi(cleanSesi) && !opts.allowDuringQueue) {
+            if (opts.showSyncToast) {
+              Toast.fire({
+                icon: 'info',
+                title: 'Perubahan sedang disimpan di latar belakang. Senarai akan diselaraskan secara automatik selepas selesai.',
+              });
+            }
             return;
           }
           dispatch({ type: 'SET_LOADING', payload: true });
@@ -824,6 +1368,10 @@
               doSync,
             );
             if (!isMountedRef.current || loadSeqRef.current !== reqSeq || String(activeSesiRef.current || '').trim() !== cleanSesi) {
+              return;
+            }
+            if (hasPendingQueueForSesi(cleanSesi)) {
+              dispatch({ type: 'SET_LOADING', payload: false });
               return;
             }
             const respData = res?.data || {};
@@ -858,6 +1406,7 @@
       );
 
       useEffect(() => {
+        setIsChangingStudentSheet(false);
         loadKelasMuridData(selectedAdminSesi, { preferLatestDate: true, resetSelection: true });
       }, [selectedAdminSesi, loadKelasMuridData]);
 
@@ -917,9 +1466,9 @@
         if (indError) setIndError('');
       };
 
-      const handleIndividualSubmit = async (e) => {
+      const handleIndividualSubmit = (e) => {
         if (e) e.preventDefault();
-        if (isArchived || saving) return;
+        if (isArchived) return;
 
         const check = validateStudentRowClient(indForm);
         if (!check.valid) {
@@ -929,30 +1478,34 @@
 
         setIndError('');
         const submittedSesi = String(selectedAdminSesi || '').trim();
-        dispatch({ type: 'SET_SAVING', payload: true });
-        try {
-          const res = await callOwnerRelay('ADD_STUDENTS_BATCH', {
+        const studentCopy = { ...check.normalized };
+
+        // Kemas kini UI serta-merta tanpa menyekat borang kemasukan seterusnya
+        dispatch({ type: 'APPLY_OPTIMISTIC_ADD', payload: { student: studentCopy } });
+        setIndForm((prev) => ({ nama_murid: '', kelas: prev.kelas, mykad: '', jantina: '', emel_murid: '' }));
+        setJantinaManualSet(false);
+        if (namaInputRef.current) namaInputRef.current.focus();
+
+        Toast.fire({
+          icon: 'info',
+          title: `Menambah "${studentCopy.nama_murid}" ke ${studentCopy.kelas} di latar belakang...`,
+        });
+
+        enqueueMutation({
+          sesi: submittedSesi,
+          operation: 'ADD_STUDENTS_BATCH',
+          payload: {
             sesi: submittedSesi,
-            students: [check.normalized],
-          });
-          if (!isMountedRef.current || String(activeSesiRef.current || '').trim() !== submittedSesi) return;
-          dispatch({
-            type: 'SET_DATA',
-            payload: {
-              data: res?.data?.data || {},
-              preferLatestDate: true,
-              resetSelection: false,
-            },
-          });
-          setIndForm((prev) => ({ nama_murid: '', kelas: prev.kelas, mykad: '', jantina: '', emel_murid: '' }));
-          setJantinaManualSet(false);
-          Toast.fire({ icon: 'success', title: res?.data?.message || 'Murid berjaya ditambah.' });
-          if (namaInputRef.current) namaInputRef.current.focus();
-        } catch (err) {
-          if (!isMountedRef.current || String(activeSesiRef.current || '').trim() !== submittedSesi) return;
-          dispatch({ type: 'SET_SAVING', payload: false });
-          showErrorAlertLocal('Gagal Menambah Murid', err.message || 'Ralat menambah rekod murid.', confirmColor);
-        }
+            students: [studentCopy],
+          },
+          label: `Menambah ${studentCopy.nama_murid}...`,
+          intermediateToast: `Disimpan: ${studentCopy.nama_murid}`,
+          successToast: (res) => res?.data?.message || `Murid "${studentCopy.nama_murid}" berjaya disimpan.`,
+          onError: (err) => {
+            if (!isMountedRef.current || String(activeSesiRef.current || '').trim() !== submittedSesi) return;
+            showErrorAlertLocal('Gagal Menambah Murid', `${studentCopy.nama_murid}: ${err.message || 'Ralat menambah rekod murid.'}`, confirmColor);
+          },
+        });
       };
 
       const handlePreviewBulkText = (textOverride) => {
@@ -1005,11 +1558,19 @@
       const handleConfirmBulkImport = async () => {
         if (isArchived || !bulkPreview || !Array.isArray(bulkPreview.validRows) || bulkPreview.validRows.length === 0) return;
 
+        const submittedSesi = String(selectedAdminSesi || '').trim();
+        if (hasPendingQueueForSesi(submittedSesi)) {
+          Toast.fire({
+            icon: 'info',
+            title: 'Sila tunggu seketika sehingga perubahan latar belakang selesai sebelum import pukal.',
+          });
+          return;
+        }
+
         const validCount = bulkPreview.validRows.length;
         const invalidCount = bulkPreview.invalidCount || 0;
         const recoveredCount = bulkPreview.recoveredCount || 0;
         const duplicateCount = bulkPreview.duplicateCount || 0;
-        const submittedSesi = String(selectedAdminSesi || '').trim();
 
         await confirmAndExecuteLocal({
           title: `Import ${validCount} Rekod Murid?`,
@@ -1024,6 +1585,9 @@
           confirmButtonText: `Ya, Import (${validCount})`,
           successConfirmColor: confirmColor,
           actionFn: async () => {
+            if (hasPendingQueueForSesi(submittedSesi)) {
+              throw new Error('Masih terdapat perubahan murid yang sedang disimpan di latar belakang. Sila cuba sebentar lagi.');
+            }
             const res = await callOwnerRelay('ADD_STUDENTS_BATCH', {
               sesi: submittedSesi,
               students: bulkPreview.validRows,
@@ -1225,7 +1789,7 @@
         }
       };
 
-      const handleSaveGuruKelas = async (kelasObj, forceAllowEmpty = false) => {
+      const handleSaveGuruKelas = (kelasObj, forceAllowEmpty = false) => {
         if (isArchived || !kelasObj) return;
         const draft = String(guruDrafts[kelasObj.nama_kelas] ?? '').trim();
         const savedVal = String(kelasObj.nama_guru_kelas || '').trim();
@@ -1234,34 +1798,43 @@
         if (!forceAllowEmpty && draft === '' && savedVal !== '') return;
 
         const submittedSesi = String(selectedAdminSesi || '').trim();
-        dispatch({ type: 'SET_SAVING', payload: true });
-        try {
-          const res = await callOwnerRelay('SAVE_CLASS_TEACHER', {
+        dispatch({
+          type: 'APPLY_OPTIMISTIC_GURU_KELAS',
+          payload: { nama_kelas: kelasObj.nama_kelas, nama_guru_kelas: draft },
+        });
+        Toast.fire({
+          icon: 'info',
+          title: `Menyimpan guru kelas ${kelasObj.nama_kelas} di latar belakang...`,
+        });
+
+        enqueueMutation({
+          sesi: submittedSesi,
+          operation: 'SAVE_CLASS_TEACHER',
+          payload: {
             sesi: submittedSesi,
             id: kelasObj.id,
             nama_kelas: kelasObj.nama_kelas,
             nama_guru_kelas: draft,
-          });
-          if (!isMountedRef.current || String(activeSesiRef.current || '').trim() !== submittedSesi) return;
-          dispatch({
-            type: 'SET_DATA',
-            payload: {
-              data: res?.data?.data || {},
-              preferLatestDate: false,
-              resetSelection: false,
-            },
-          });
-          Toast.fire({ icon: 'success', title: draft ? `Guru kelas ${kelasObj.nama_kelas} disimpan.` : `Guru kelas ${kelasObj.nama_kelas} dikosongkan.` });
-        } catch (err) {
-          if (!isMountedRef.current || String(activeSesiRef.current || '').trim() !== submittedSesi) return;
-          dispatch({ type: 'SET_SAVING', payload: false });
-          showErrorAlertLocal('Gagal Menyimpan Guru Kelas', err.message || 'Ralat menyimpan nama guru kelas.', confirmColor);
-        }
+          },
+          label: `Menyimpan guru kelas ${kelasObj.nama_kelas}...`,
+          successToast: draft ? `Guru kelas ${kelasObj.nama_kelas} disimpan.` : `Guru kelas ${kelasObj.nama_kelas} dikosongkan.`,
+          onError: (err) => {
+            if (!isMountedRef.current || String(activeSesiRef.current || '').trim() !== submittedSesi) return;
+            showErrorAlertLocal('Gagal Menyimpan Guru Kelas', err.message || 'Ralat menyimpan nama guru kelas.', confirmColor);
+          },
+        });
       };
 
       const handleDeleteEmptyClass = async (kelasObj) => {
         if (isArchived || !kelasObj) return;
         const submittedSesi = String(selectedAdminSesi || '').trim();
+        if (hasPendingQueueForSesi(submittedSesi)) {
+          Toast.fire({
+            icon: 'info',
+            title: 'Sila tunggu seketika sehingga perubahan latar belakang selesai sebelum memadam kelas.',
+          });
+          return;
+        }
         await confirmAndExecuteLocal({
           title: `Padam Kelas Kosong "${kelasObj.nama_kelas}"?`,
           text: `Kelas ini tidak mempunyai murid aktif. Adakah anda pasti untuk memadamkannya daripada senarai kelas sesi ini?`,
@@ -1269,12 +1842,16 @@
           confirmButtonText: 'Ya, Padam Kelas',
           confirmButtonColor: '#dc2626',
           successConfirmColor: confirmColor,
-          actionFn: () =>
-            callOwnerRelay('DELETE_EMPTY_CLASS', {
+          actionFn: async () => {
+            if (hasPendingQueueForSesi(submittedSesi)) {
+              throw new Error('Masih terdapat perubahan murid yang sedang disimpan di latar belakang. Sila cuba sebentar lagi.');
+            }
+            return callOwnerRelay('DELETE_EMPTY_CLASS', {
               sesi: submittedSesi,
               id: kelasObj.id,
               nama_kelas: kelasObj.nama_kelas,
-            }),
+            });
+          },
           successTitle: 'Kelas Dipadam',
           successText: `Kelas "${kelasObj.nama_kelas}" berjaya dipadam.`,
           onSuccess: (res) => {
@@ -1325,6 +1902,22 @@
           return;
         }
 
+        const origKey = normalizeMyKadKeyClient_(editModal.originalMykad);
+        const newKey = normalizeMyKadKeyClient_(check.normalized.mykad);
+        if (newKey !== origKey) {
+          const conflictStudent = students.find(
+            (ex) => Number(ex.aktif) === 1 && normalizeMyKadKeyClient_(ex.mykad) === newKey,
+          );
+          if (conflictStudent) {
+            showErrorAlertLocal(
+              'No. Pengenalan Telah Digunakan',
+              `No. Pengenalan "${check.normalized.mykad}" telah digunakan oleh murid aktif lain (${conflictStudent.nama_murid}).`,
+              confirmColor,
+            );
+            return;
+          }
+        }
+
         // Tangkap salinan payload & draf sebelum modal ditutup serta-merta
         editSubmittingRef.current = true;
         const submittedSesi = String(selectedAdminSesi || '').trim();
@@ -1338,44 +1931,30 @@
         const prevKelasUpper = String(editModal.originalKelas || '').replace(/\s+/g, ' ').trim().toUpperCase();
         const wasClassChanged = prevKelasUpper !== check.normalized.kelas;
 
-        // Tutup modal serta-merta dan jalankan kemaskini di latar belakang tanpa menyekat UI
+        // Kemas kini UI serta-merta, tutup modal, dan giliran ke latar belakang tanpa menyekat UI
+        dispatch({
+          type: 'APPLY_OPTIMISTIC_UPDATE',
+          payload: {
+            originalMykad: editModal.originalMykad,
+            student: check.normalized,
+          },
+        });
         setEditModal(null);
-        setBgSavingCount((c) => c + 1);
         Toast.fire({
           icon: 'info',
           title: wasClassChanged
-            ? `Menyimpan & memindahkan "${check.normalized.nama_murid}" ke ${check.normalized.kelas} di latar belakang...`
+            ? `Memindahkan "${check.normalized.nama_murid}" ke ${check.normalized.kelas} di latar belakang...`
             : `Menyimpan perubahan "${check.normalized.nama_murid}" di latar belakang...`,
         });
 
-        callOwnerRelay('UPDATE_STUDENT_INFO', submittedPayload)
-          .then((res) => {
-            // Jangan timpa paparan jika pengguna sudah bertukar ke sesi persekolahan lain atau komponen ditutup
-            if (!isMountedRef.current || String(activeSesiRef.current || '').trim() !== submittedSesi) return;
-            const serverData = res?.data?.data || {};
-            const serverClassChanged = Boolean(res?.data?.classChanged || wasClassChanged);
-            dispatch({
-              type: 'SET_DATA',
-              payload: {
-                data: serverData,
-                preferLatestDate: serverClassChanged,
-                resetSelection: false,
-              },
-            });
-            const origKey = normalizeMyKadKeyClient_(submittedPayload.originalMykad);
-            const currentSelected = selectedMykadsRef.current || [];
-            if (currentSelected.some((mk) => normalizeMyKadKeyClient_(mk) === origKey)) {
-              dispatch({
-                type: 'SET_SELECTED_MYKADS',
-                payload: currentSelected.filter((mk) => normalizeMyKadKeyClient_(mk) !== origKey),
-              });
-            }
-            Toast.fire({
-              icon: 'success',
-              title: res?.data?.message || 'Maklumat murid dikemaskini.',
-            });
-          })
-          .catch((err) => {
+        enqueueMutation({
+          sesi: submittedSesi,
+          operation: 'UPDATE_STUDENT_INFO',
+          payload: submittedPayload,
+          label: `Mengemaskini ${check.normalized.nama_murid}...`,
+          intermediateToast: `Dikemaskini: ${check.normalized.nama_murid}`,
+          successToast: (res) => res?.data?.message || 'Maklumat murid dikemaskini.',
+          onError: (err) => {
             if (!isMountedRef.current || String(activeSesiRef.current || '').trim() !== submittedSesi) return;
             const errMsg = err?.message || 'Ralat mengemaskini maklumat murid.';
             if (typeof Swal !== 'undefined') {
@@ -1398,12 +1977,8 @@
             } else {
               showErrorAlertLocal('Gagal Mengemaskini Murid', errMsg, confirmColor);
             }
-          })
-          .finally(() => {
-            if (isMountedRef.current) {
-              setBgSavingCount((c) => Math.max(0, c - 1));
-            }
-          });
+          },
+        });
       };
 
       const handleDeleteSelectedStudent = async () => {
@@ -1416,34 +1991,45 @@
         const studentLabel = rightRec ? `${rightRec.nama_murid} (${rightRec.mykad})` : targetMk;
         const submittedSesi = String(selectedAdminSesi || '').trim();
 
-        await confirmAndExecuteLocal({
-          title: 'Padam Nama Murid?',
-          html: `<div class="text-left text-sm space-y-1.5">
-            <p>Adakah anda pasti mahu mengeluarkan <strong>${escapeHtml(studentLabel)}</strong> daripada senarai aktif kelas <strong>${escapeHtml(selectedKelasName)}</strong>?</p>
-            <p class="text-xs text-slate-500">Murid ini akan ditandakan tidak aktif mulai hari ini dan dikeluarkan daripada senarai kelas, manakala sejarah rekod terdahulu tetap disimpan untuk rujukan.</p>
-          </div>`,
-          icon: 'warning',
-          confirmButtonText: 'Ya, Padam Nama',
-          confirmButtonColor: '#dc2626',
-          successConfirmColor: confirmColor,
-          actionFn: () =>
-            callOwnerRelay('DELETE_STUDENT_RECORD', {
-              sesi: submittedSesi,
-              mykad: targetMk,
-            }),
-          successTitle: 'Nama Murid Dipadam',
-          successText: `Murid telah ditandakan tidak aktif dan dikeluarkan daripada senarai kelas.`,
-          onSuccess: (res) => {
-            if (String(activeSesiRef.current || '').trim() !== submittedSesi) return;
-            dispatch({
-              type: 'SET_DATA',
-              payload: {
-                data: res?.data?.data || {},
-                preferLatestDate: true,
-                resetSelection: false,
-              },
-            });
-            dispatch({ type: 'SET_SELECTED_MYKADS', payload: [] });
+        let confirmed = true;
+        if (typeof Swal !== 'undefined') {
+          const cf = await Swal.fire({
+            title: 'Padam Nama Murid?',
+            html: `<div class="text-left text-sm space-y-1.5">
+              <p>Adakah anda pasti mahu mengeluarkan <strong>${escapeHtml(studentLabel)}</strong> daripada senarai aktif kelas <strong>${escapeHtml(selectedKelasName)}</strong>?</p>
+              <p class="text-xs text-slate-500">Murid ini akan ditandakan tidak aktif mulai hari ini dan dikeluarkan daripada senarai kelas, manakala sejarah rekod terdahulu tetap disimpan untuk rujukan.</p>
+            </div>`,
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonText: 'Ya, Padam Nama',
+            cancelButtonText: 'Batal',
+            confirmButtonColor: '#dc2626',
+            cancelButtonColor: '#94a3b8',
+            reverseButtons: true,
+          });
+          confirmed = cf.isConfirmed;
+        }
+        if (!confirmed) return;
+
+        dispatch({ type: 'APPLY_OPTIMISTIC_DELETE', payload: { mykad: targetMk } });
+        Toast.fire({
+          icon: 'info',
+          title: `Memadam "${rightRec ? rightRec.nama_murid : targetMk}" di latar belakang...`,
+        });
+
+        enqueueMutation({
+          sesi: submittedSesi,
+          operation: 'DELETE_STUDENT_RECORD',
+          payload: {
+            sesi: submittedSesi,
+            mykad: targetMk,
+          },
+          label: `Memadam ${rightRec ? rightRec.nama_murid : targetMk}...`,
+          intermediateToast: `Dipadam: ${rightRec ? rightRec.nama_murid : targetMk}`,
+          successToast: 'Murid telah ditandakan tidak aktif dan dikeluarkan daripada senarai kelas.',
+          onError: (err) => {
+            if (!isMountedRef.current || String(activeSesiRef.current || '').trim() !== submittedSesi) return;
+            showErrorAlertLocal('Gagal Memadam Murid', err.message || 'Ralat memadam rekod murid.', confirmColor);
           },
         });
       };
@@ -1452,45 +2038,109 @@
         if (!canPindah || !targetKelas) return;
         setPindahMenuOpen(false);
         setKemaskiniMenuOpen(false);
-        const count = selectedMykads.length;
+        const mykadsCopy = [...selectedMykads];
+        const count = mykadsCopy.length;
+        const fromKelas = selectedKelasName;
         const submittedSesi = String(selectedAdminSesi || '').trim();
 
-        await confirmAndExecuteLocal({
-          title: `Pindah ${count} Murid ke "${targetKelas}"?`,
-          html: `<div class="text-left text-sm space-y-1.5">
-            <p>Memindahkan <strong>${count}</strong> murid terpilih daripada <strong>${escapeHtml(selectedKelasName)}</strong> ke kelas <strong>${escapeHtml(targetKelas)}</strong>.</p>
-            <p class="text-xs text-slate-500">Senarai murid di kedua-dua kelas akan dikemaskini serta-merta mulai hari ini, manakala rekod kelas terdahulu tetap disimpan sebagai sejarah.</p>
-          </div>`,
-          icon: 'question',
-          confirmButtonText: `Ya, Pindah ke ${escapeHtml(targetKelas)}`,
-          successConfirmColor: confirmColor,
-          actionFn: () =>
-            callOwnerRelay('MOVE_STUDENTS_CLASS', {
-              sesi: submittedSesi,
-              mykads: selectedMykads,
-              targetKelas,
-            }),
-          successTitle: 'Pemindahan Kelas Berjaya',
-          successText: `${count} murid telah dipindahkan ke kelas "${targetKelas}".`,
-          onSuccess: (res) => {
-            if (String(activeSesiRef.current || '').trim() !== submittedSesi) return;
-            dispatch({
-              type: 'SET_DATA',
-              payload: {
-                data: res?.data?.data || {},
-                preferLatestDate: true,
-                resetSelection: false,
-              },
-            });
-            dispatch({ type: 'SET_SELECTED_MYKADS', payload: [] });
+        let confirmed = true;
+        if (typeof Swal !== 'undefined') {
+          const cf = await Swal.fire({
+            title: `Pindah ${count} Murid ke "${targetKelas}"?`,
+            html: `<div class="text-left text-sm space-y-1.5">
+              <p>Memindahkan <strong>${count}</strong> murid terpilih daripada <strong>${escapeHtml(fromKelas)}</strong> ke kelas <strong>${escapeHtml(targetKelas)}</strong>.</p>
+              <p class="text-xs text-slate-500">Senarai murid di kedua-dua kelas akan dikemaskini serta-merta mulai hari ini, manakala rekod kelas terdahulu tetap disimpan sebagai sejarah.</p>
+            </div>`,
+            icon: 'question',
+            showCancelButton: true,
+            confirmButtonText: `Ya, Pindah ke ${escapeHtml(targetKelas)}`,
+            cancelButtonText: 'Batal',
+            confirmButtonColor: confirmColor,
+            cancelButtonColor: '#94a3b8',
+            reverseButtons: true,
+          });
+          confirmed = cf.isConfirmed;
+        }
+        if (!confirmed) return;
+
+        dispatch({
+          type: 'APPLY_OPTIMISTIC_MOVE',
+          payload: {
+            mykads: mykadsCopy,
+            targetKelas,
+          },
+        });
+        Toast.fire({
+          icon: 'info',
+          title: `Memindahkan ${count} murid ke ${targetKelas} di latar belakang...`,
+        });
+
+        enqueueMutation({
+          sesi: submittedSesi,
+          operation: 'MOVE_STUDENTS_CLASS',
+          payload: {
+            sesi: submittedSesi,
+            mykads: mykadsCopy,
+            targetKelas,
+          },
+          label: `Memindahkan ${count} murid ke ${targetKelas}...`,
+          intermediateToast: `Dipindahkan: ${count} murid ke ${targetKelas}`,
+          successToast: `${count} murid berjaya dipindahkan ke kelas "${targetKelas}".`,
+          onError: (err) => {
+            if (!isMountedRef.current || String(activeSesiRef.current || '').trim() !== submittedSesi) return;
+            showErrorAlertLocal('Gagal Memindahkan Murid', err.message || 'Ralat memindahkan kelas murid.', confirmColor);
           },
         });
       };
 
       const indKelasValidation = indForm.kelas ? validateKelasClient(indForm.kelas) : { valid: true, error: '' };
 
+      if (!loading && (!studentSheetConfigured || (isPengurus && isChangingStudentSheet))) {
+        return html`
+          <div className="space-y-6 animate-fade-in urusnizom-classes-panel">
+            ${window.SharedStudentSheetSetup && html`
+              <${window.SharedStudentSheetSetup}
+                sesi=${selectedAdminSesi}
+                isArchived=${isArchived}
+                isPengurus=${isPengurus}
+                studentSheetStatus=${studentSheetStatus}
+                studentSheetError=${studentSheetError}
+                studentSheetInfo=${studentSheetInfo}
+                isChangingMode=${isChangingStudentSheet && studentSheetConfigured}
+                onCancelChange=${() => setIsChangingStudentSheet(false)}
+                callOwnerRelay=${callOwnerRelay}
+                confirmColor=${confirmColor}
+                onConfigured=${(freshData) => {
+                  dispatch({
+                    type: 'SET_DATA',
+                    payload: {
+                      data: freshData || {},
+                      preferLatestDate: true,
+                      resetSelection: true,
+                    },
+                  });
+                  setIsChangingStudentSheet(false);
+                  if (typeof onDataMutated === 'function' && freshData && Array.isArray(freshData.kelasList)) {
+                    onDataMutated(freshData.kelasList, freshData);
+                  }
+                }}
+              />
+            `}
+          </div>
+        `;
+      }
+
       return html`
         <div className="space-y-6 animate-fade-in urusnizom-classes-panel">
+          ${!loading && studentSheetConfigured && window.SharedStudentSheetBanner && html`
+            <${window.SharedStudentSheetBanner}
+              sesi=${selectedAdminSesi}
+              isArchived=${isArchived}
+              isPengurus=${isPengurus}
+              studentSheetInfo=${studentSheetInfo}
+              onRequestChange=${() => setIsChangingStudentSheet(true)}
+            />
+          `}
           <!-- Bar Atas: Tajuk & Segar Semula -->
           <div className="pbd-surface-card bg-white rounded-2xl shadow-sm border border-slate-200 p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
             <div>
@@ -1504,11 +2154,14 @@
             </div>
 
             <div className="flex flex-wrap items-center gap-3">
-              ${bgSavingCount > 0 &&
+              ${bgQueueState.pending > 0 &&
               html`
-                <span className="pbd-badge-warn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border border-amber-300 bg-amber-50 text-amber-800">
+                <span
+                  title=${bgQueueState.activeLabel || 'Menyimpan perubahan di latar belakang'}
+                  className="pbd-badge-warn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border border-amber-300 bg-amber-50 text-amber-800"
+                >
                   <span className="inline-block w-3 h-3 rounded-full border-2 border-amber-500 border-t-transparent animate-spin"></span>
-                  <span>Menyimpan (${bgSavingCount})...</span>
+                  <span>Menyimpan (${bgQueueState.pending})...</span>
                 </span>
               `}
               <span className="px-3 py-1.5 rounded-xl text-xs font-extrabold border pbd-class-badge">Sesi Aktif: ${selectedAdminSesi || '-'}</span>
@@ -1579,7 +2232,7 @@
                             ref=${namaInputRef}
                             type="text"
                             value=${indForm.nama_murid}
-                            disabled=${isArchived || saving}
+                            disabled=${isArchived}
                             onChange=${(e) => {
                               setIndForm((prev) => ({ ...prev, nama_murid: e.target.value }));
                               if (indError) setIndError('');
@@ -1598,7 +2251,7 @@
                             type="text"
                             list="kelas-murid-datalist"
                             value=${indForm.kelas}
-                            disabled=${isArchived || saving}
+                            disabled=${isArchived}
                             onChange=${(e) => {
                               setIndForm((prev) => ({ ...prev, kelas: e.target.value }));
                               if (indError) setIndError('');
@@ -1616,7 +2269,7 @@
                             id="ind-mykad-murid"
                             type="text"
                             value=${indForm.mykad}
-                            disabled=${isArchived || saving}
+                            disabled=${isArchived}
                             onChange=${(e) => handleIndMyKadChange(e.target.value)}
                             placeholder="YYMMDD-PB-#### atau ID"
                             className="pbd-filter-input w-full px-3 py-2 text-sm font-mono rounded-lg border border-slate-300 bg-white uppercase focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:bg-slate-100"
@@ -1628,7 +2281,7 @@
                           <select
                             id="ind-jantina-murid"
                             value=${indForm.jantina}
-                            disabled=${isArchived || saving}
+                            disabled=${isArchived}
                             onChange=${(e) => handleIndJantinaChange(e.target.value)}
                             className="pbd-filter-input w-full px-3 py-2 text-sm rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:bg-slate-100"
                           >
@@ -1646,7 +2299,7 @@
                             id="ind-emel-murid"
                             type="email"
                             value=${indForm.emel_murid}
-                            disabled=${isArchived || saving}
+                            disabled=${isArchived}
                             onChange=${(e) => {
                               setIndForm((prev) => ({ ...prev, emel_murid: e.target.value }));
                               if (indError) setIndError('');
@@ -1676,7 +2329,7 @@
                         </p>
                         <button
                           type="submit"
-                          disabled=${isArchived || saving}
+                          disabled=${isArchived}
                           className="pbd-btn-indigo px-4 py-2 rounded-lg text-sm font-bold bg-indigo-600 hover:bg-indigo-700 text-white border border-indigo-600 hover:border-indigo-800 shadow-sm flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap cursor-pointer"
                         >
                           <${Icons.Plus} />

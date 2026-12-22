@@ -160,14 +160,15 @@ function mapKehadiranRowToObject_(row, rowNumber) {
 
 function buildKelasMuridWithGenderMapFromSheet_(sesi) {
   const targetSesi = resolveValidSesi_(sesi || getActiveSesiForUser_());
-  const ss = getSessionSpreadsheet_(targetSesi);
+  const ssMurid = getMuridSpreadsheet_(targetSesi);
+  if (!ssMurid) return {};
   const genderByMykad = {};
   const genderByComposite = {};
   const emailByMykad = {};
   const emailByComposite = {};
 
   try {
-    const shMurid = ss.getSheetByName('Murid');
+    const shMurid = ssMurid.getSheetByName('Murid');
     if (shMurid && shMurid.getLastRow() > 1) {
       const muridData = typeof readAllMuridRows_ === 'function' ? readAllMuridRows_(shMurid, false).rows : [];
       for (let m = 0; m < muridData.length; m++) {
@@ -196,7 +197,7 @@ function buildKelasMuridWithGenderMapFromSheet_(sesi) {
   }
 
   const map = {};
-  const shKM = getSheetKelasMurid(targetSesi);
+  const shKM = ssMurid.getSheetByName('KelasMurid');
   if (!shKM || shKM.getLastRow() <= 1) return map;
 
   const values = shKM.getDataRange().getValues();
@@ -1804,7 +1805,7 @@ function getKehadiranCardSummaryAsOwner_(payload, actorUser) {
   // 1. Ambil semua kelas rasmi daripada KelasMurid sesi berkenaan
   let classSet = {};
   try {
-    const shKM = getSheetKelasMurid(targetSesi);
+    const shKM = getSheetKelasMurid(targetSesi, { readOnly: true });
     if (shKM && shKM.getLastRow() > 1) {
       const kmRows = shKM.getRange(2, 2, shKM.getLastRow() - 1, 1).getValues();
       for (let k = 0; k < kmRows.length; k++) {
@@ -2246,7 +2247,7 @@ function getJadualKehadiranKelasAsOwner_(payload, actorUser) {
   const activeMykadSet = {};
   let guruKelas = '';
   try {
-    const shKM = getSheetKelasMurid(targetSesi);
+    const shKM = getSheetKelasMurid(targetSesi, { readOnly: true });
     if (shKM && shKM.getLastRow() > 1) {
       const kmRows = shKM.getDataRange().getValues();
       for (let k = 1; k < kmRows.length; k++) {

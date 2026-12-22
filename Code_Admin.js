@@ -1279,6 +1279,9 @@ function validateOwnerRelayAccess_(userInfo, operation) {
     case 'CHECK_FILE_EXISTS':
     case 'GENERATE_RPH_DOC':
     case 'SEND_RPH_EMAIL':
+    case 'GET_MY_RPH_SYNC_HASHES':
+    case 'SYNC_MY_RPH_WEEK_NOW':
+    case 'CLASSROOM_GET_STUDENTS_BY_CLASSES':
     case 'SAVE_PROFILE_SELF_SERVICE':
     case 'UPLOAD_PROFILE_PHOTO_SELF_SERVICE':
     case 'GET_PROFILE_PHOTO_DATA_URL_SELF_SERVICE':
@@ -1363,6 +1366,9 @@ function validateOwnerRelayAccess_(userInfo, operation) {
     case 'GET_SYSTEM_SETTINGS':
     case 'GET_SESI_LIST':
     case 'CREATE_SESI':
+    case 'VALIDATE_SESSION_MURID_SHEET':
+    case 'CREATE_SESSION_MURID_SHEET':
+    case 'LINK_SESSION_MURID_SHEET':
     case 'UPDATE_SESI':
     case 'RENAME_SESI':
     case 'DELETE_SESI':
@@ -3654,6 +3660,33 @@ function dispatchOwnerRelayOperation_(operation, payload, tokenPayload) {
         data: getTeachersProfilePhotosAsOwner_(sesi),
         error: null,
       };
+    case 'GET_MY_RPH_SYNC_HASHES':
+      return {
+        success: true,
+        data: getMyRphSyncHashesAsOwner_(tokenPayload.user, sesi),
+        error: null,
+      };
+    case 'SYNC_MY_RPH_WEEK_NOW':
+      assertSessionWritable_(sesi);
+      return {
+        success: true,
+        data: syncRphToContainerAsOwner(
+          tokenPayload.user.emel_guru,
+          p.weekValue,
+          p.startDate,
+          p.endDate,
+          false,
+          sesi,
+          p.onlyEntryIds || null,
+        ),
+        error: null,
+      };
+    case 'CLASSROOM_GET_STUDENTS_BY_CLASSES':
+      return {
+        success: true,
+        data: getStudentsByClassesAsOwner_(p, tokenPayload.user, sesi),
+        error: null,
+      };
     case 'GET_PEMANTAUAN_DATA':
       return {
         success: true,
@@ -3880,6 +3913,12 @@ function dispatchOwnerRelayOperation_(operation, payload, tokenPayload) {
       return { success: true, data: enqueueEmelLaporanAsOwner_(p, tokenPayload.user), error: null };
     case 'SAVE_ARAS_KELAS':
       return { success: true, data: saveArasKelasAsOwner_(p), error: null };
+    case 'VALIDATE_SESSION_MURID_SHEET':
+      return { success: true, data: validateSessionMuridSheetAsOwner_(p), error: null };
+    case 'CREATE_SESSION_MURID_SHEET':
+      return { success: true, data: createSessionMuridSheetAsOwner_(p), error: null };
+    case 'LINK_SESSION_MURID_SHEET':
+      return { success: true, data: linkSessionMuridSheetAsOwner_(p), error: null };
     case 'ADD_STUDENTS_BATCH':
       return { success: true, data: addStudentsBatchAsOwner_(p), error: null };
     case 'UPDATE_STUDENT_INFO':
