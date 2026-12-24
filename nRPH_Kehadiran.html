@@ -635,9 +635,14 @@
     };
 
     // Bagi Mod Kehadiran Sekolah: setiap pasangan (tarikh_pdp, kelas) memilih satu laporan terkini sahaja mengikut tarikh_laporan (merangkumi semua subjek termasuk Jadual Ganti)
+    // HANYA rekod tanpa murid tidak_terlibat layak menjadi rekod Kehadiran Sekolah.
+    const recordHasTidakTerlibat = (r) =>
+      Boolean(r && (r.has_tidak_terlibat === true || r.hasTidakTerlibat === true || (Array.isArray(r.tidak_terlibat) && r.tidak_terlibat.length > 0)));
+
     const buildSchoolAttendanceRecords = (allRecords) => {
       const groups = {};
       (allRecords || []).forEach((r, idx) => {
+        if (recordHasTidakTerlibat(r)) return;
         const ymd = String((r && r.tarikh_pdp) || '').trim().slice(0, 10);
         const cls = String((r && r.kelas) || '').replace(/\s+/g, ' ').trim();
         if (!ymd || !cls) return;
@@ -710,8 +715,20 @@
       const absentStudentMap = {};
 
       (recordsList || []).forEach((r) => {
-        const h = Number(r.jumlah_hadir) || 0;
-        const th = Number(r.jumlah_tidak_hadir) || 0;
+        const ttLowerSet = new Set(
+          (Array.isArray(r.tidak_terlibat) ? r.tidak_terlibat : [])
+            .map((s) => String(s || '').replace(/\s+/g, ' ').trim().toLowerCase())
+            .filter(Boolean),
+        );
+        const filteredAbsentList = (Array.isArray(r.tidak_hadir) ? r.tidak_hadir : []).filter(
+          (stu) => !ttLowerSet.has(String(stu || '').replace(/\s+/g, ' ').trim().toLowerCase()),
+        );
+        const h = Array.isArray(r.hadir)
+          ? r.hadir.filter((stu) => !ttLowerSet.has(String(stu || '').replace(/\s+/g, ' ').trim().toLowerCase())).length
+          : (Number(r.jumlah_hadir) || 0);
+        const th = ttLowerSet.size > 0 && Array.isArray(r.tidak_hadir)
+          ? filteredAbsentList.length
+          : (Number(r.jumlah_tidak_hadir) || 0);
         totH += h;
         totTH += th;
 
@@ -781,7 +798,7 @@
           byWeek[wkLbl].th += th;
         }
 
-        (r.tidak_hadir || []).forEach((stu) => {
+        filteredAbsentList.forEach((stu) => {
           const key = `${r.kelas}::${stu.toUpperCase()}`;
           if (!absentStudentMap[key]) {
             absentStudentMap[key] = { key, kelas: r.kelas, student: stu, count: 0, slots: [] };
@@ -1615,10 +1632,38 @@
         }));
       };
 
+      const sessionDateRange = useMemo(() => {
+        const list = Array.isArray(weeks) ? weeks : [];
+        let minDate = '';
+        let maxDate = '';
+        list.forEach((w) => {
+          if (!w) return;
+          const sd = String(w.startDate || '').trim().slice(0, 10);
+          const ed = String(w.endDate || '').trim().slice(0, 10);
+          if (/^\d{4}-\d{2}-\d{2}$/.test(sd) && (!minDate || sd < minDate)) minDate = sd;
+          if (/^\d{4}-\d{2}-\d{2}$/.test(ed) && (!maxDate || ed > maxDate)) maxDate = ed;
+          if (Array.isArray(w.dates)) {
+            w.dates.forEach((dt) => {
+              const s = String(dt || '').trim().slice(0, 10);
+              if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return;
+              if (!minDate || s < minDate) minDate = s;
+              if (!maxDate || s > maxDate) maxDate = s;
+            });
+          }
+        });
+        return { min: minDate, max: maxDate };
+      }, [weeks]);
+
       const handleProceedCreate = (e) => {
         e.preventDefault();
         if (!createForm.tarikh_pdp || !createForm.mata_pelajaran || !createForm.kelas) {
           Swal.fire('Maklumat Tidak Lengkap', 'Sila pilih Tarikh, Mata Pelajaran, dan Kelas.', 'warning');
+          return;
+        }
+        const ymdCheck = String(createForm.tarikh_pdp).trim().slice(0, 10);
+        if ((sessionDateRange.min && ymdCheck < sessionDateRange.min) || (sessionDateRange.max && ymdCheck > sessionDateRange.max)) {
+          const rangeText = `${formatDisplayDate(sessionDateRange.min)} hingga ${formatDisplayDate(sessionDateRange.max)}`;
+          Swal.fire('Tarikh Di Luar Sesi', `Sila pilih tarikh dalam julat sesi persekolahan ${activeSesi} (${rangeText}).`, 'warning');
           return;
         }
         const sortedSlots = parseSlotNumbersLocal(createForm.masaSlots);
@@ -1820,7 +1865,7 @@
                     <p className="text-xs text-slate-500 max-w-md mx-auto">
                       ${filterWeek !== 'ALL' && (records || []).length > 0
               ? `Tiada rekod kehadiran dalam minggu yang dipilih. Pilih 'Semua Minggu' atau tukar penapis untuk melihat rekod lain.`
-              : html`Catat kehadiran terus dari jadual di halaman <strong>Entri RPH</strong> atau klik butang <strong>Tambah Rekod Kehadiran</strong> di atas.`}
+              : html`Rekod kehadiran terus dari jadual di halaman <strong>Entri RPH</strong> atau klik butang <strong>Tambah Rekod Kehadiran</strong> di atas.`}
                     </p>
                     ${filterWeek !== 'ALL' &&
             (records || []).length > 0 &&
@@ -1883,13 +1928,22 @@
                                   <div className="font-semibold text-slate-700 mt-1">${rec.mata_pelajaran}</div>
                                 </td>
                                 <td className="py-3 px-4 align-top text-center whitespace-nowrap">
-                                  <div className="inline-flex items-center gap-1.5">
+                                  <div className="inline-flex items-center gap-1.5 flex-wrap justify-center">
                                     <span className="kehadiran-badge-wrap px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200">
                                       H: ${rec.jumlah_hadir}
                                     </span>
                                     <span className="kehadiran-badge-wrap px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-rose-50 text-rose-700 border border-rose-200">
                                       TH: ${rec.jumlah_tidak_hadir}
                                     </span>
+                                    ${Array.isArray(rec.tidak_terlibat) && rec.tidak_terlibat.length > 0 &&
+              html`
+                                      <span
+                                        className="kehadiran-badge-wrap kehadiran-tt-badge px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-blue-50 text-blue-700 border border-blue-300"
+                                        title="Bilangan murid Tidak Terlibat (rekod separa — tidak dijadikan Kehadiran Sekolah automatik)"
+                                      >
+                                        TT: ${rec.tidak_terlibat.length}
+                                      </span>
+                                    `}
                                   </div>
                                   <div className="text-[11px] font-extrabold text-slate-600 mt-1 tabular-nums">${pct}% Hadir</div>
                                 </td>
@@ -2058,6 +2112,9 @@
                         <input
                           type="date"
                           required
+                          min=${sessionDateRange.min || undefined}
+                          max=${sessionDateRange.max || undefined}
+                          title=${sessionDateRange.min && sessionDateRange.max ? `Julat tarikh sesi ${activeSesi}: ${formatDisplayDate(sessionDateRange.min)} hingga ${formatDisplayDate(sessionDateRange.max)}` : undefined}
                           value=${createForm.tarikh_pdp}
                           onChange=${(e) => {
                 autoFilledSlotKeyRef.current = '';
@@ -2630,23 +2687,74 @@
           return map[key];
         };
 
-        // Masukkan murid berdaftar kelas supaya murid hadir 100% turut tersenarai apabila kelas dipilih
+        // Kumpulkan murid yang aktif dalam sekurang-kurangnya satu rekod ditapis (bukan TT pada rekod tersebut)
+        // serta set murid TT supaya murid yang TT bagi subjek ditapis tidak disenaraikan dengan 0/0 sesi.
+        const ttKeySet = new Set();
+        const nonTtKeySet = new Set();
+        filteredRecords.forEach((rec) => {
+          const klsUp = String(rec.kelas || '').toUpperCase();
+          const recTtLower = new Set(
+            (Array.isArray(rec.tidak_terlibat) ? rec.tidak_terlibat : [])
+              .map((s) => String(s || '').replace(/\s+/g, ' ').trim().toLowerCase())
+              .filter(Boolean),
+          );
+          recTtLower.forEach((lowerVal) => {
+            const parsed = KEHADIRAN_UTILS.parseNameAndMykadClient
+              ? KEHADIRAN_UTILS.parseNameAndMykadClient(lowerVal)
+              : { value: lowerVal };
+            const cleanVal = String(parsed.value || lowerVal || '').replace(/\s+/g, ' ').trim().toUpperCase();
+            if (cleanVal) ttKeySet.add(`${klsUp}::${cleanVal}`);
+          });
+          (rec.hadir || []).forEach((stu) => {
+            if (recTtLower.has(String(stu || '').replace(/\s+/g, ' ').trim().toLowerCase())) return;
+            const parsed = KEHADIRAN_UTILS.parseNameAndMykadClient
+              ? KEHADIRAN_UTILS.parseNameAndMykadClient(stu)
+              : { value: stu };
+            const cleanVal = String(parsed.value || stu || '').replace(/\s+/g, ' ').trim().toUpperCase();
+            if (cleanVal) nonTtKeySet.add(`${klsUp}::${cleanVal}`);
+          });
+          (rec.tidak_hadir || []).forEach((stu) => {
+            if (recTtLower.has(String(stu || '').replace(/\s+/g, ' ').trim().toLowerCase())) return;
+            const parsed = KEHADIRAN_UTILS.parseNameAndMykadClient
+              ? KEHADIRAN_UTILS.parseNameAndMykadClient(stu)
+              : { value: stu };
+            const cleanVal = String(parsed.value || stu || '').replace(/\s+/g, ' ').trim().toUpperCase();
+            if (cleanVal) nonTtKeySet.add(`${klsUp}::${cleanVal}`);
+          });
+        });
+
+        // Masukkan murid berdaftar kelas supaya murid hadir 100% turut tersenarai apabila kelas dipilih (tanpa murid TT)
         if (selectedClass !== 'ALL') {
           const clsMeta = classStudentsGenderMap && classStudentsGenderMap[selectedClass.toUpperCase()];
           if (clsMeta && Array.isArray(clsMeta.students)) {
+            const klsName = clsMeta.nama_kelas || selectedClass;
+            const klsUp = String(klsName).toUpperCase();
             clsMeta.students.forEach((stu) => {
-              const row = ensureStudent(stu.value, clsMeta.nama_kelas || selectedClass);
+              const parsed = KEHADIRAN_UTILS.parseNameAndMykadClient
+                ? KEHADIRAN_UTILS.parseNameAndMykadClient(stu.value)
+                : { value: stu.value };
+              const cleanVal = String(parsed.value || stu.value || '').replace(/\s+/g, ' ').trim().toUpperCase();
+              const stuKey = `${klsUp}::${cleanVal}`;
+              if (ttKeySet.has(stuKey) && (selectedSubject !== 'ALL' || !nonTtKeySet.has(stuKey))) return;
+              const row = ensureStudent(stu.value, klsName);
               if (stu.jantina) row.jantina = stu.jantina;
             });
           }
         }
 
         filteredRecords.forEach((rec) => {
+          const recTtLower = new Set(
+            (Array.isArray(rec.tidak_terlibat) ? rec.tidak_terlibat : [])
+              .map((s) => String(s || '').replace(/\s+/g, ' ').trim().toLowerCase())
+              .filter(Boolean),
+          );
           (rec.hadir || []).forEach((stu) => {
+            if (recTtLower.has(String(stu || '').replace(/\s+/g, ' ').trim().toLowerCase())) return;
             const row = ensureStudent(stu, rec.kelas);
             row.hadirCount += 1;
           });
           (rec.tidak_hadir || []).forEach((stu) => {
+            if (recTtLower.has(String(stu || '').replace(/\s+/g, ' ').trim().toLowerCase())) return;
             const row = ensureStudent(stu, rec.kelas);
             row.thCount += 1;
             row.absentDates.push({
@@ -3418,6 +3526,7 @@
       schoolLogoDataUrl,
       refreshTick,
       onMuktamadChanged,
+      seedRequest,
     }) {
       const safeData = dashboardData || { classes: [], weeks: [], records: [], schoolName: '' };
       const allRecords = Array.isArray(safeData.records) ? safeData.records : [];
@@ -3476,7 +3585,7 @@
       const computeOptimisticWinnerId = (cols) => {
         let best = null;
         (cols || []).forEach((c) => {
-          if (!c || !c.hasRecord) return;
+          if (!c || !c.hasRecord || c.hasTidakTerlibat) return;
           if (!best) {
             best = c;
             return;
@@ -3495,7 +3604,7 @@
       };
 
       const handleToggleMuktamad = (col) => {
-        if (!tableData || viewMode !== 'HARIAN' || !col || !col.hasRecord || muktamadBusyKey) return;
+        if (!tableData || viewMode !== 'HARIAN' || !col || !col.hasRecord || col.hasTidakTerlibat || muktamadBusyKey) return;
         const canEdit = tableData.canEditMuktamad !== false && !safeData.isArchived;
         if (!canEdit) return;
 
@@ -3632,12 +3741,26 @@
         return Object.keys(counts)
           .sort()
           .reverse()
-          .map((ymd) => ({
-            date: ymd,
-            count: counts[ymd],
-            display: formatDisplayDate(ymd),
-          }));
+          .map((ymd) => {
+            const wd = getIsoWeekdayIndex(ymd);
+            const dayName = wd >= 0 ? WEEKDAY_NAMES_MS[wd] : '';
+            return {
+              date: ymd,
+              count: counts[ymd],
+              dayName,
+              display: formatDisplayDate(ymd),
+            };
+          });
       }, [allRecords, selectedKelas]);
+
+      // Terima navigasi pantas daripada klik petak lengkap di Matriks Kehadiran Sekolah
+      useEffect(() => {
+        if (!seedRequest || !seedRequest.nonce) return;
+        if (seedRequest.kelas) setSelectedKelas(seedRequest.kelas);
+        if (seedRequest.viewMode) setViewMode(seedRequest.viewMode);
+        if (seedRequest.dateYmd) setSelectedDate(seedRequest.dateYmd);
+        if (seedRequest.weekValue) setSelectedWeek(seedRequest.weekValue);
+      }, [seedRequest]);
 
       // Tetapkan minggu lalai ke minggu terkini yang mempunyai rekod bagi kelas dipilih
       useEffect(() => {
@@ -3901,7 +4024,7 @@
               : '';
             const tip = col.hasRecord
               ? `${col.label} (${formatDisplayDate(col.dateYmd)})\nRekod dipilih: ${col.mataPelajaran || '-'}${col.isGanti ? ' [Ganti]' : ''}\nGuru: ${col.namaGuru || '-'}\nMasa laporan: ${formatDisplayDateTime12h(col.tarikhLaporan)}${muktamadTip}`
-              : `${col.label} (${formatDisplayDate(col.dateYmd)}) — Tiada catatan kehadiran`;
+              : `${col.label} (${formatDisplayDate(col.dateYmd)}) — Tiada rekod kehadiran`;
             return html`
               <th key=${col.key} title=${tip} className="jadual-kehad-col-th py-2 px-2 min-w-[82px] text-center align-middle">
                 <div className="text-[11px] font-extrabold uppercase leading-tight">${col.label}</div>
@@ -4053,6 +4176,7 @@
                 const st = r.statuses ? r.statuses[c.key] : '';
                 if (st === 'H') return `<td style="text-align:center;background:#ecfdf5;color:#047857;font-weight:800;">H</td>`;
                 if (st === 'TH') return `<td style="text-align:center;background:#fff1f2;color:#be123c;font-weight:800;">TH</td>`;
+                if (st === 'TT') return `<td style="text-align:center;background:#eff6ff;color:#1d4ed8;font-weight:800;">TT</td>`;
                 return `<td style="text-align:center;color:#94a3b8;">—</td>`;
               })
               .join('');
@@ -4073,6 +4197,7 @@
             return `<td style="text-align:center;font-size:9.5px;line-height:1.3;">
               <span style="color:#047857;font-weight:800;">H:${c.totH}</span> | <span style="color:#be123c;font-weight:800;">TH:${c.totTH}</span><br/>
               <span style="color:#334155;font-weight:700;">${formatPctOrDash(c.pct)}</span>
+              ${c.hasTidakTerlibat ? `<br/><span style="color:#1d4ed8;font-size:8px;font-weight:700;">Separa (Ada TT)</span>` : ''}
             </td>`;
           })
           .join('');
@@ -4145,7 +4270,7 @@
 
       const subtitleNote =
         viewMode === 'MINGGU'
-          ? 'Setiap lajur hari memaparkan catatan kehadiran terakhir bagi hari persekolahan berkenaan.'
+          ? 'Setiap lajur hari memaparkan rekod kehadiran terakhir bagi hari persekolahan berkenaan.'
           : 'Setiap lajur mata pelajaran disusun mengikut urutan tarikh laporan (terawal di kiri hingga terkini di kanan).';
 
       return html`
@@ -4244,7 +4369,7 @@
                         ${classDatesOptions.length === 0
               ? html`<option value="">Tiada catatan bagi kelas ini</option>`
               : classDatesOptions.map(
-                (d) => html`<option key=${d.date} value=${d.date}>${d.display} (${d.count} laporan)</option>`,
+                (d) => html`<option key=${d.date} value=${d.date}>${d.dayName ? `${d.dayName}, ` : ''}${d.display} (${d.count} laporan)</option>`,
               )}
                       </select>
                     `}
@@ -4326,7 +4451,7 @@
               ? html`
                   <div className="p-10 text-center space-y-1">
                     <p className="text-sm font-extrabold text-slate-700">
-                      ${viewMode === 'HARIAN' ? 'Tiada catatan kehadiran pada tarikh ini' : 'Tiada hari persekolahan ditemui bagi minggu ini'}
+                      ${viewMode === 'HARIAN' ? 'Tiada rekod kehadiran pada tarikh ini' : 'Tiada hari persekolahan ditemui bagi minggu ini'}
                     </p>
                     <p className="text-xs text-slate-500">Pilih kelas atau ${viewMode === 'HARIAN' ? 'tarikh' : 'minggu'} lain pada penapis di atas.</p>
                   </div>
@@ -4398,6 +4523,13 @@
                                     </td>
                                   `;
                   }
+                  if (st === 'TT') {
+                    return html`
+                                    <td key=${col.key} className="py-1.5 px-2 text-center">
+                                      <span title="Murid Tidak Terlibat" className="jadual-kehad-badge-tt inline-flex items-center justify-center min-w-[32px] px-2 py-0.5 rounded-md text-[11px] font-extrabold border">TT</span>
+                                    </td>
+                                  `;
+                  }
                   return html`
                                   <td key=${col.key} className="py-1.5 px-2 text-center">
                                     <span className="jadual-kehad-badge-empty text-[11px] font-semibold">—</span>
@@ -4438,7 +4570,16 @@
                                   ${viewMode === 'HARIAN' &&
                       html`
                                     <div className="mt-1 flex items-center justify-center min-h-[22px]">
-                                      ${isCustom
+                                      ${col.hasTidakTerlibat
+                          ? html`
+                                            <span
+                                              title=${`Rekod separa (${col.ttCount || ''} murid Tidak Terlibat) — tidak boleh dijadikan rekod Kehadiran Sekolah / Muktamad`}
+                                              className="jadual-kehad-separa-badge inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-extrabold border whitespace-nowrap"
+                                            >
+                                              Separa (Ada TT)
+                                            </span>
+                                          `
+                          : isCustom
                           ? (canEditMuktamad
                             ? html`
                                               <button
@@ -4554,6 +4695,1078 @@
     }
 
     // ==========================================
+    // KOMPONEN SUB-TAB 4: KECICIRAN REKOD KEHADIRAN SEKOLAH
+    // ==========================================
+    const buildOfficialClassList = (safeData, classStudentsGenderMap, arasKelas) => {
+      const map = {};
+      const fromServer = Array.isArray(safeData && safeData.officialClasses) ? safeData.officialClasses : [];
+      fromServer.forEach((entry) => {
+        const nama = String((entry && entry.nama_kelas) || '').replace(/\s+/g, ' ').trim();
+        if (!nama) return;
+        const k = nama.toUpperCase();
+        if (!map[k]) {
+          map[k] = {
+            nama_kelas: nama,
+            nama_guru_kelas: String((entry && entry.nama_guru_kelas) || '').trim(),
+            aras: String((entry && entry.aras) || extractArasClient(nama, arasKelas) || 'Lain-lain'),
+          };
+        }
+      });
+      if (Object.keys(map).length === 0 && classStudentsGenderMap && typeof classStudentsGenderMap === 'object') {
+        Object.values(classStudentsGenderMap).forEach((entry) => {
+          const nama = String((entry && entry.nama_kelas) || '').replace(/\s+/g, ' ').trim();
+          if (!nama) return;
+          const k = nama.toUpperCase();
+          if (!map[k]) {
+            map[k] = {
+              nama_kelas: nama,
+              nama_guru_kelas: String((entry && entry.nama_guru_kelas) || '').trim(),
+              aras: extractArasClient(nama, arasKelas) || 'Lain-lain',
+            };
+          }
+        });
+      }
+      return Object.values(map).sort((a, b) =>
+        a.nama_kelas.localeCompare(b.nama_kelas, undefined, { numeric: true, sensitivity: 'base' }),
+      );
+    };
+
+    const getSchoolDaysFromWeeks = (weeks, maxYmd) => {
+      const seen = {};
+      const out = [];
+      (weeks || []).forEach((w) => {
+        const days = w.days || w.daysInWeek || [];
+        days.forEach((d) => {
+          const ymd = String((d && d.date) || '').trim().slice(0, 10);
+          if (!ymd || seen[ymd]) return;
+          if (maxYmd && ymd > maxYmd) return;
+          seen[ymd] = true;
+          const wd = getIsoWeekdayIndex(ymd);
+          out.push({
+            date: ymd,
+            dayName: String((d && d.name) || (wd >= 0 ? WEEKDAY_NAMES_MS[wd] : '') || ymd).trim(),
+            weekValue: String(w.value || ''),
+            weekLabel: String(w.label || w.value || ''),
+          });
+        });
+      });
+      out.sort((a, b) => b.date.localeCompare(a.date));
+      return out;
+    };
+
+    const isBetterSchoolWinnerClient = (cand, prev) => {
+      if (!prev) return true;
+      const candCustom = Boolean(String(cand.muktamad || '').trim());
+      const prevCustom = Boolean(String(prev.muktamad || '').trim());
+      if (candCustom !== prevCustom) return candCustom;
+      if (candCustom && prevCustom) {
+        const cTm = String(cand.tarikh_muktamad || '');
+        const pTm = String(prev.tarikh_muktamad || '');
+        if (cTm !== pTm) return cTm > pTm;
+      }
+      const cMs = parseLaporanSortMs(cand.tarikh_laporan);
+      const pMs = parseLaporanSortMs(prev.tarikh_laporan);
+      if (cMs !== pMs) return cMs > pMs;
+      return String(cand.tarikh_laporan || '') > String(prev.tarikh_laporan || '');
+    };
+
+    const getMatriksPctClass = (pct) => {
+      if (pct === null || pct === undefined || Number.isNaN(pct)) return 'keciciran-cell-ok';
+      if (pct >= 90) return 'matriks-cell-high';
+      if (pct >= 75) return 'matriks-cell-mid';
+      return 'matriks-cell-low';
+    };
+
+    const buildRecordIndexByDateClass = (records) => {
+      const idx = {};
+      (records || []).forEach((r) => {
+        const ymd = String((r && r.tarikh_pdp) || '').trim().slice(0, 10);
+        const cls = String((r && r.kelas) || '').replace(/\s+/g, ' ').trim().toUpperCase();
+        if (!ymd || !cls) return;
+        const key = `${ymd}||${cls}`;
+        if (!idx[key]) idx[key] = { hasEligible: false, winner: null, partialRecords: [] };
+        if (recordHasTidakTerlibat(r)) {
+          idx[key].partialRecords.push({
+            mata_pelajaran: String(r.mata_pelajaran || '-').trim(),
+            nama_guru: String(r.nama_guru_laporan || r.nama_guru || r.emel_guru || '-').trim(),
+            ttCount: Array.isArray(r.tidak_terlibat) ? r.tidak_terlibat.length : 0,
+            tarikh_laporan: String(r.tarikh_laporan || ''),
+          });
+        } else {
+          idx[key].hasEligible = true;
+          if (isBetterSchoolWinnerClient(r, idx[key].winner)) {
+            const h = Number(r.jumlah_hadir) || 0;
+            const th = Number(r.jumlah_tidak_hadir) || 0;
+            const tot = h + th;
+            idx[key].winner = {
+              id: String(r.id || ''),
+              mata_pelajaran: String(r.mata_pelajaran || '-').trim(),
+              nama_guru: String(r.nama_guru_laporan || r.nama_guru || r.emel_guru || '-').trim(),
+              tarikh_laporan: String(r.tarikh_laporan || ''),
+              jumlah_hadir: h,
+              jumlah_tidak_hadir: th,
+              jumlah_murid: tot,
+              pct: tot > 0 ? (h / tot) * 100 : null,
+              isMuktamadCustom: Boolean(String(r.muktamad || '').trim()),
+              muktamadNama: String(r.muktamad_nama || r.muktamad || '').trim(),
+              muktamad: String(r.muktamad || '').trim(),
+              tarikh_muktamad: String(r.tarikh_muktamad || '').trim(),
+            };
+          }
+        }
+      });
+      return idx;
+    };
+
+    const classifyClassDayStatus = (recIdx, dateYmd, kelasName, todayYmd) => {
+      if (dateYmd > todayYmd) {
+        return { status: 'BELUM_TIBA', winner: null, partialRecords: [] };
+      }
+      const key = `${dateYmd}||${String(kelasName || '').replace(/\s+/g, ' ').trim().toUpperCase()}`;
+      const bucket = recIdx[key];
+      if (!bucket) return { status: 'TIADA_REKOD', winner: null, partialRecords: [] };
+      if (bucket.hasEligible) return { status: 'LENGKAP', winner: bucket.winner, partialRecords: [] };
+      if (bucket.partialRecords.length > 0) {
+        return { status: 'HANYA_TT', winner: null, partialRecords: bucket.partialRecords };
+      }
+      return { status: 'TIADA_REKOD', winner: null, partialRecords: [] };
+    };
+
+    function KeciciranKehadiranPanel({
+      safeData,
+      officialClasses,
+      validSchoolDays,
+      recordIndex,
+      activeSesi,
+      arasKelas,
+      schoolLogoDataUrl,
+      canQuickRecord,
+      onQuickRecordMissing,
+      onOpenJadualForCell,
+      savingCellsMap,
+      seedRequest,
+    }) {
+      const todayYmd = getTodayYmdMY();
+      const weeksList = Array.isArray(safeData.weeks) ? safeData.weeks : [];
+      const safeSavingMap = savingCellsMap || {};
+      const [mode, setMode] = useState('MINGGU'); // 'MINGGU' | 'HARIAN'
+      const [selectedWeek, setSelectedWeek] = useState('');
+      const [selectedDate, setSelectedDate] = useState('');
+      const [selectedAras, setSelectedAras] = useState('ALL');
+      const [reasonFilter, setReasonFilter] = useState('ALL_STATUS'); // 'ALL_STATUS' | 'LENGKAP' | 'ALL_MISSING' | 'TIADA_REKOD' | 'HANYA_TT'
+      const [searchQ, setSearchQ] = useState('');
+      const [onlyMissing, setOnlyMissing] = useState(false); // Lalai: papar semua kelas untuk matriks lengkap
+      const [copied, setCopied] = useState(false);
+      const copiedTimerRef = useRef(null);
+
+      useEffect(() => {
+        return () => {
+          if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current);
+        };
+      }, []);
+
+      // Tetapkan nilai lalai minggu & tarikh apabila sesi atau data berubah
+      useEffect(() => {
+        const defaultDate = validSchoolDays.length > 0 ? validSchoolDays[0].date : '';
+        setSelectedDate((prev) =>
+          prev && validSchoolDays.some((d) => d.date === prev) ? prev : defaultDate,
+        );
+        const startedWeeks = weeksList.filter((w) => {
+          const sd = String(w.startDate || '').slice(0, 10);
+          return !sd || sd <= todayYmd;
+        });
+        const defaultWeekObj = startedWeeks.length > 0 ? startedWeeks[startedWeeks.length - 1] : weeksList[0];
+        const defaultWeekVal = defaultWeekObj ? String(defaultWeekObj.value || '') : '';
+        setSelectedWeek((prev) =>
+          prev && weeksList.some((w) => String(w.value) === prev) ? prev : defaultWeekVal,
+        );
+      }, [activeSesi, weeksList, validSchoolDays, todayYmd]);
+
+      // Terima penyelarasan pantas dari banner amaran sub-tab Statistik
+      useEffect(() => {
+        if (!seedRequest || !seedRequest.nonce) return;
+        if (seedRequest.mode) setMode(seedRequest.mode);
+        if (seedRequest.weekValue) setSelectedWeek(seedRequest.weekValue);
+        if (seedRequest.dateYmd) setSelectedDate(seedRequest.dateYmd);
+        if (seedRequest.aras) setSelectedAras(seedRequest.aras);
+        if (seedRequest.onlyMissing !== undefined) setOnlyMissing(Boolean(seedRequest.onlyMissing));
+        if (seedRequest.reasonFilter) setReasonFilter(seedRequest.reasonFilter);
+      }, [seedRequest]);
+
+      const arasOptions = useMemo(() => {
+        const set = {};
+        officialClasses.forEach((c) => {
+          if (c.aras) set[c.aras] = true;
+        });
+        return Object.keys(set).sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }));
+      }, [officialClasses]);
+
+      const filteredOfficialClasses = useMemo(() => {
+        const q = searchQ.trim().toLowerCase();
+        return officialClasses.filter((c) => {
+          if (selectedAras !== 'ALL' && c.aras !== selectedAras) return false;
+          if (q) {
+            const hay = `${c.nama_kelas} ${c.nama_guru_kelas || ''}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+      }, [officialClasses, selectedAras, searchQ]);
+
+      const activeWeekObj = useMemo(
+        () => weeksList.find((w) => String(w.value) === String(selectedWeek)) || null,
+        [weeksList, selectedWeek],
+      );
+
+      const weekColumns = useMemo(() => {
+        if (!activeWeekObj) return [];
+        const days = activeWeekObj.days || activeWeekObj.daysInWeek || [];
+        return days
+          .map((d) => {
+            const ymd = String((d && d.date) || '').trim().slice(0, 10);
+            if (!ymd) return null;
+            const wd = getIsoWeekdayIndex(ymd);
+            const parts = ymd.split('-');
+            return {
+              date: ymd,
+              dayName: String((d && d.name) || (wd >= 0 ? WEEKDAY_NAMES_MS[wd] : '') || ymd).trim(),
+              shortDate: parts.length === 3 ? `${parts[2]}/${parts[1]}` : ymd,
+              isFuture: ymd > todayYmd,
+            };
+          })
+          .filter(Boolean);
+      }, [activeWeekObj, todayYmd]);
+
+      // Data, KPI, kiraan penapis hidup & jumlah footer bagi Mod Mingguan
+      const weeklyAnalysis = useMemo(() => {
+        let lengkapSlots = 0;
+        let tiadaRekodSlots = 0;
+        let hanyaTtSlots = 0;
+        let grandH = 0;
+        let grandTH = 0;
+        const filterCounts = { all: 0, lengkap: 0, missing: 0, tiada: 0, hanyaTt: 0 };
+        const dayTotals = {};
+        weekColumns.forEach((col) => {
+          dayTotals[col.date] = { h: 0, th: 0, lengkapClasses: 0, totalEligibleDays: 0 };
+        });
+        const rows = [];
+        filteredOfficialClasses.forEach((cls) => {
+          const cells = {};
+          let rowMissingCount = 0;
+          let rowTiadaCount = 0;
+          let rowTtCount = 0;
+          let rowLengkapCount = 0;
+          let rowH = 0;
+          let rowTH = 0;
+          weekColumns.forEach((col) => {
+            const info = classifyClassDayStatus(recordIndex, col.date, cls.nama_kelas, todayYmd);
+            cells[col.date] = info;
+            if (info.status !== 'BELUM_TIBA') {
+              dayTotals[col.date].totalEligibleDays += 1;
+            }
+            if (info.status === 'LENGKAP') {
+              lengkapSlots += 1;
+              rowLengkapCount += 1;
+              const wh = (info.winner && Number(info.winner.jumlah_hadir)) || 0;
+              const wth = (info.winner && Number(info.winner.jumlah_tidak_hadir)) || 0;
+              rowH += wh;
+              rowTH += wth;
+              grandH += wh;
+              grandTH += wth;
+              dayTotals[col.date].h += wh;
+              dayTotals[col.date].th += wth;
+              dayTotals[col.date].lengkapClasses += 1;
+            } else if (info.status === 'TIADA_REKOD') {
+              tiadaRekodSlots += 1;
+              rowMissingCount += 1;
+              rowTiadaCount += 1;
+            } else if (info.status === 'HANYA_TT') {
+              hanyaTtSlots += 1;
+              rowMissingCount += 1;
+              rowTtCount += 1;
+            }
+          });
+          filterCounts.all += 1;
+          if (rowLengkapCount > 0 && rowMissingCount === 0) filterCounts.lengkap += 1;
+          if (rowMissingCount > 0) filterCounts.missing += 1;
+          if (rowTiadaCount > 0) filterCounts.tiada += 1;
+          if (rowTtCount > 0) filterCounts.hanyaTt += 1;
+
+          if (onlyMissing && rowMissingCount === 0) return;
+          if (reasonFilter === 'LENGKAP' && !(rowLengkapCount > 0 && rowMissingCount === 0)) return;
+          if (reasonFilter === 'ALL_MISSING' && rowMissingCount === 0) return;
+          if (reasonFilter === 'TIADA_REKOD' && rowTiadaCount === 0) return;
+          if (reasonFilter === 'HANYA_TT' && rowTtCount === 0) return;
+          const rowTot = rowH + rowTH;
+          rows.push({
+            ...cls,
+            cells,
+            rowMissingCount,
+            rowTiadaCount,
+            rowTtCount,
+            rowLengkapCount,
+            rowH,
+            rowTH,
+            rowPct: rowTot > 0 ? (rowH / rowTot) * 100 : null,
+          });
+        });
+        const grandTot = grandH + grandTH;
+        return {
+          rows,
+          lengkapSlots,
+          tiadaRekodSlots,
+          hanyaTtSlots,
+          filterCounts,
+          dayTotals,
+          grandH,
+          grandTH,
+          grandPct: grandTot > 0 ? (grandH / grandTot) * 100 : null,
+        };
+      }, [filteredOfficialClasses, weekColumns, recordIndex, todayYmd, onlyMissing, reasonFilter]);
+
+      // Data & KPI bagi Mod Harian
+      const dailyAnalysis = useMemo(() => {
+        let lengkapCount = 0;
+        let tiadaRekodCount = 0;
+        let hanyaTtCount = 0;
+        const missingRows = [];
+        const visibleRows = [];
+        const allRows = [];
+        if (selectedDate) {
+          filteredOfficialClasses.forEach((cls) => {
+            const info = classifyClassDayStatus(recordIndex, selectedDate, cls.nama_kelas, todayYmd);
+            const rowObj = {
+              ...cls,
+              ...info,
+            };
+            allRows.push(rowObj);
+            if (info.status === 'LENGKAP') {
+              lengkapCount += 1;
+              if (reasonFilter === 'ALL_STATUS' || reasonFilter === 'LENGKAP') visibleRows.push(rowObj);
+            } else if (info.status === 'TIADA_REKOD') {
+              tiadaRekodCount += 1;
+              missingRows.push(rowObj);
+              if (reasonFilter === 'ALL_STATUS' || reasonFilter === 'ALL_MISSING' || reasonFilter === 'TIADA_REKOD') {
+                visibleRows.push(rowObj);
+              }
+            } else if (info.status === 'HANYA_TT') {
+              hanyaTtCount += 1;
+              missingRows.push(rowObj);
+              if (reasonFilter === 'ALL_STATUS' || reasonFilter === 'ALL_MISSING' || reasonFilter === 'HANYA_TT') {
+                visibleRows.push(rowObj);
+              }
+            }
+          });
+        }
+        return {
+          missingRows,
+          visibleRows,
+          allRows,
+          lengkapCount,
+          tiadaRekodCount,
+          hanyaTtCount,
+          filterCounts: {
+            all: allRows.length,
+            lengkap: lengkapCount,
+            missing: tiadaRekodCount + hanyaTtCount,
+            tiada: tiadaRekodCount,
+            hanyaTt: hanyaTtCount,
+          },
+        };
+      }, [filteredOfficialClasses, selectedDate, recordIndex, todayYmd, reasonFilter]);
+
+      const activeFilterCounts = mode === 'MINGGU' ? weeklyAnalysis.filterCounts : dailyAnalysis.filterCounts;
+
+      const handleOpenCompletedCellInfo = (clsObj, colDate, winner) => {
+        if (!winner) return;
+        const pctTxt = winner.pct !== null && winner.pct !== undefined ? `${winner.pct.toFixed(1)}%` : '—';
+        const kaedahTxt = winner.isMuktamadCustom
+          ? `Muktamad Tersuai (${escapePrintHtml(winner.muktamadNama || winner.muktamad || 'guru')})`
+          : 'Lalai (Laporan Terkini Tanpa TT)';
+        const swalFn = typeof window.fireOverlaySafeSwal === 'function' ? window.fireOverlaySafeSwal : (opts) => Swal.fire(opts);
+        swalFn({
+          title: `${clsObj.nama_kelas} — ${formatDisplayDate(colDate)}`,
+          html: `
+            <div class="text-left text-xs space-y-2 leading-relaxed">
+              <div class="grid grid-cols-3 gap-2 text-center">
+                <div class="p-2 rounded-lg bg-emerald-50 border border-emerald-200"><div class="text-[10px] font-bold text-emerald-700">HADIR</div><div class="text-lg font-black text-emerald-700">${winner.jumlah_hadir}</div></div>
+                <div class="p-2 rounded-lg bg-rose-50 border border-rose-200"><div class="text-[10px] font-bold text-rose-700">TIDAK HADIR</div><div class="text-lg font-black text-rose-700">${winner.jumlah_tidak_hadir}</div></div>
+                <div class="p-2 rounded-lg bg-slate-50 border border-slate-200"><div class="text-[10px] font-bold text-slate-600">PERATUS</div><div class="text-lg font-black text-slate-800">${pctTxt}</div></div>
+              </div>
+              <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
+                <div><strong>Mata Pelajaran Sumber:</strong> ${escapePrintHtml(winner.mata_pelajaran || '-')}</div>
+                <div><strong>Guru Pelapor:</strong> ${escapePrintHtml(winner.nama_guru || '-')}</div>
+                <div><strong>Masa Laporan:</strong> ${escapePrintHtml(formatDisplayDateTime12h(winner.tarikh_laporan))}</div>
+                <div><strong>Status Muktamad:</strong> ${kaedahTxt}</div>
+              </div>
+            </div>
+          `,
+          icon: 'info',
+          hideClass: { popup: '', backdrop: '' },
+          showCancelButton: true,
+          confirmButtonText: 'Buka Jadual Kehadiran Kelas',
+          cancelButtonText: 'Tutup',
+          confirmButtonColor: '#e11d48',
+          reverseButtons: true,
+        }).then((r) => {
+          if (typeof window.closeLoadingDialog === 'function') {
+            window.closeLoadingDialog();
+          }
+          if (r.isConfirmed && typeof onOpenJadualForCell === 'function') {
+            onOpenJadualForCell({
+              kelas: clsObj.nama_kelas,
+              dateYmd: colDate,
+              weekValue: selectedWeek,
+            });
+          }
+        });
+      };
+
+      const formatPartialListText = (partials) =>
+        (partials || [])
+          .map((p) => `${p.mata_pelajaran} (${p.nama_guru}${p.ttCount ? `, TT:${p.ttCount}` : ''})`)
+          .join('; ');
+
+      const handleCopyReport = async () => {
+        const lines = [
+          `*LAPORAN KECICIRAN REKOD KEHADIRAN SEKOLAH*`,
+          `${safeData.schoolName || 'Sekolah'} • Sesi ${activeSesi}`,
+        ];
+        if (mode === 'MINGGU') {
+          const wkLbl = activeWeekObj ? (activeWeekObj.label || activeWeekObj.value) : '-';
+          lines.push(`*Tempoh:* Mingguan — ${wkLbl}`);
+          lines.push(`*Kelas Rasmi (Tapisan):* ${filteredOfficialClasses.length}`);
+          lines.push(`*Ringkasan Slot:* Lengkap: ${weeklyAnalysis.lengkapSlots} | Tiada Rekod: ${weeklyAnalysis.tiadaRekodSlots} | Hanya Rekod Separa (Ada TT): ${weeklyAnalysis.hanyaTtSlots}`);
+          lines.push('');
+          if (weeklyAnalysis.rows.length === 0) {
+            lines.push('_Tiada keciciran rekod kehadiran sekolah dalam tapisan ini._');
+          } else {
+            weeklyAnalysis.rows.forEach((r, idx) => {
+              const cicirDays = weekColumns
+                .filter((col) => {
+                  const st = r.cells[col.date]?.status;
+                  return st === 'TIADA_REKOD' || st === 'HANYA_TT';
+                })
+                .map((col) => {
+                  const st = r.cells[col.date]?.status;
+                  return `${col.dayName} ${col.shortDate} [${st === 'HANYA_TT' ? 'Ada TT' : 'Tiada'}]`;
+                })
+                .join(', ');
+              lines.push(`${idx + 1}. *${r.nama_kelas}*${r.nama_guru_kelas ? ` (${r.nama_guru_kelas})` : ''} — ${r.rowMissingCount} hari cicir: ${cicirDays}`);
+            });
+          }
+        } else {
+          lines.push(`*Tarikh:* ${selectedDate ? formatDisplayDate(selectedDate) : '-'}`);
+          lines.push(`*Kelas Rasmi (Tapisan):* ${filteredOfficialClasses.length}`);
+          lines.push(`*Ringkasan:* Lengkap: ${dailyAnalysis.lengkapCount} | Tiada Rekod: ${dailyAnalysis.tiadaRekodCount} | Hanya Rekod Separa (Ada TT): ${dailyAnalysis.hanyaTtCount}`);
+          lines.push('');
+          if (dailyAnalysis.missingRows.length === 0) {
+            lines.push('_Tiada kelas keciciran rekod kehadiran sekolah pada tarikh ini._');
+          } else {
+            dailyAnalysis.missingRows.forEach((r, idx) => {
+              const punca = r.status === 'HANYA_TT' ? 'Hanya Rekod Separa (Ada TT)' : 'Tiada Rekod Langsung';
+              const extra = r.status === 'HANYA_TT' && r.partialRecords.length > 0 ? ` — ${formatPartialListText(r.partialRecords)}` : '';
+              lines.push(`${idx + 1}. *${r.nama_kelas}*${r.nama_guru_kelas ? ` (${r.nama_guru_kelas})` : ''} — ${punca}${extra}`);
+            });
+          }
+        }
+        const text = lines.join('\n');
+        let ok = false;
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(text);
+            ok = true;
+          }
+        } catch (_) { }
+        if (!ok) {
+          try {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            ta.style.left = '-9999px';
+            document.body.appendChild(ta);
+            ta.focus();
+            ta.select();
+            ok = document.execCommand('copy');
+            document.body.removeChild(ta);
+          } catch (_) { }
+        }
+        if (ok) {
+          setCopied(true);
+          if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current);
+          copiedTimerRef.current = setTimeout(() => {
+            setCopied(false);
+            copiedTimerRef.current = null;
+          }, 1800);
+          Swal.mixin({ toast: true, position: 'top-end', showConfirmButton: false, timer: 2000 }).fire({
+            icon: 'success',
+            title: 'Laporan keciciran disalin (WhatsApp/Telegram).',
+          });
+        } else {
+          Swal.fire('Gagal Menyalin', 'Pelayar menyekat akses papan keratan.', 'warning');
+        }
+      };
+
+      const handlePrintReport = () => {
+        const win = window.open('', '_blank', 'width=1080,height=760');
+        if (!win) {
+          Swal.fire('Pop-up Disekat', 'Sila benarkan pop-up pelayar untuk mencetak laporan keciciran.', 'warning');
+          return;
+        }
+        const safeLogoUrl = sanitizePrintLogoUrl(schoolLogoDataUrl);
+        const periodTxt =
+          mode === 'MINGGU'
+            ? (activeWeekObj ? (activeWeekObj.label || activeWeekObj.value) : '-')
+            : (selectedDate ? formatDisplayDate(selectedDate) : '-');
+        let tableHtml = '';
+        if (mode === 'MINGGU') {
+          const headCols = weekColumns
+            .map((c) => `<th>${escapePrintHtml(c.dayName)}<br/><span style="font-weight:500;font-size:8.5px;">${escapePrintHtml(c.shortDate)}</span></th>`)
+            .join('');
+          const bodyRows = weeklyAnalysis.rows
+            .map((r, i) => {
+              const cells = weekColumns
+                .map((c) => {
+                  const info = r.cells[c.date] || {};
+                  const st = info.status;
+                  if (st === 'LENGKAP' && info.winner) {
+                    const pTxt = info.winner.pct !== null ? `${info.winner.pct.toFixed(1)}%` : '-';
+                    const bg = info.winner.pct >= 90 ? '#ecfdf5' : info.winner.pct >= 75 ? '#fffbeb' : '#fff1f2';
+                    const fg = info.winner.pct >= 90 ? '#065f46' : info.winner.pct >= 75 ? '#92400e' : '#9f1239';
+                    return `<td style="text-align:center;background:${bg};color:${fg};font-size:9px;line-height:1.25;"><strong>H:${info.winner.jumlah_hadir}|TH:${info.winner.jumlah_tidak_hadir}</strong><br/>${pTxt}</td>`;
+                  }
+                  if (st === 'HANYA_TT') return `<td style="text-align:center;background:#eff6ff;color:#1d4ed8;font-weight:800;">TT</td>`;
+                  if (st === 'TIADA_REKOD') return `<td style="text-align:center;background:#fff1f2;color:#be123c;font-weight:800;">✕</td>`;
+                  return `<td style="text-align:center;color:#94a3b8;">—</td>`;
+                })
+                .join('');
+              const rowPctTxt = r.rowPct !== null ? `${r.rowPct.toFixed(1)}%` : '—';
+              return `<tr>
+                <td style="text-align:center;">${i + 1}</td>
+                <td><strong>${escapePrintHtml(r.nama_kelas)}</strong>${r.nama_guru_kelas ? `<br/><span style="font-size:9px;color:#475569;">${escapePrintHtml(r.nama_guru_kelas)}</span>` : ''}</td>
+                ${cells}
+                <td style="text-align:center;font-size:9px;line-height:1.3;">${r.rowLengkapCount > 0 ? `<strong>H:${r.rowH}|TH:${r.rowTH}</strong><br/>${rowPctTxt}` : '—'}${r.rowMissingCount > 0 ? `<br/><span style="color:#be123c;font-weight:700;">Cicir: ${r.rowMissingCount}</span>` : ''}</td>
+              </tr>`;
+            })
+            .join('');
+          const footCells = weekColumns
+            .map((c) => {
+              const dt = weeklyAnalysis.dayTotals[c.date] || { h: 0, th: 0, lengkapClasses: 0, totalEligibleDays: 0 };
+              if (dt.totalEligibleDays === 0) return `<td style="text-align:center;color:#94a3b8;">—</td>`;
+              const dTot = dt.h + dt.th;
+              const dPct = dTot > 0 ? `${((dt.h / dTot) * 100).toFixed(1)}%` : '—';
+              return `<td style="text-align:center;font-size:9px;line-height:1.25;"><strong>H:${dt.h}|TH:${dt.th}</strong><br/>${dPct}<br/><span style="color:#475569;font-size:8px;">${dt.lengkapClasses}/${dt.totalEligibleDays} kelas</span></td>`;
+            })
+            .join('');
+          const gPctTxt = weeklyAnalysis.grandPct !== null ? `${weeklyAnalysis.grandPct.toFixed(1)}%` : '—';
+          tableHtml = `<table><thead><tr><th style="width:32px;">Bil</th><th style="text-align:left;min-width:190px;">Kelas & Guru Kelas</th>${headCols}<th style="min-width:105px;">Statistik Mingguan</th></tr></thead><tbody>${bodyRows || `<tr><td colspan="${weekColumns.length + 3}" style="text-align:center;">Tiada rekod dalam tapisan.</td></tr>`}</tbody><tfoot><tr style="background:#f1f5f9;font-weight:800;"><td colspan="2" style="text-align:right;">JUMLAH SEKOLAH</td>${footCells}<td style="text-align:center;font-size:9px;">H:${weeklyAnalysis.grandH}|TH:${weeklyAnalysis.grandTH}<br/>${gPctTxt}</td></tr></tfoot></table>`;
+        } else {
+          const bodyRows = dailyAnalysis.visibleRows
+            .map((r, i) => {
+              const punca =
+                r.status === 'LENGKAP'
+                  ? 'Lengkap'
+                  : r.status === 'HANYA_TT'
+                    ? 'Hanya Rekod Separa (Ada TT)'
+                    : 'Tiada Rekod Langsung';
+              const detail =
+                r.status === 'LENGKAP' && r.winner
+                  ? `H:${r.winner.jumlah_hadir} | TH:${r.winner.jumlah_tidak_hadir} (${r.winner.pct !== null ? `${r.winner.pct.toFixed(1)}%` : '—'}) — ${escapePrintHtml(r.winner.mata_pelajaran)} (${escapePrintHtml(r.winner.nama_guru)})`
+                  : r.status === 'HANYA_TT'
+                    ? escapePrintHtml(formatPartialListText(r.partialRecords))
+                    : '-';
+              const puncaColor = r.status === 'LENGKAP' ? '#047857' : r.status === 'HANYA_TT' ? '#1d4ed8' : '#be123c';
+              return `<tr>
+                <td style="text-align:center;">${i + 1}</td>
+                <td><strong>${escapePrintHtml(r.nama_kelas)}</strong></td>
+                <td>${escapePrintHtml(r.nama_guru_kelas || '-')}</td>
+                <td style="font-weight:700;color:${puncaColor};">${escapePrintHtml(punca)}</td>
+                <td style="font-size:9.5px;">${detail}</td>
+              </tr>`;
+            })
+            .join('');
+          tableHtml = `<table><thead><tr><th style="width:32px;">Bil</th><th>Kelas</th><th>Guru Kelas</th><th>Status</th><th>Butiran / Rekod Separa</th></tr></thead><tbody>${bodyRows || `<tr><td colspan="5" style="text-align:center;">Tiada rekod pada tarikh ini.</td></tr>`}</tbody></table>`;
+        }
+        const docHtml = `<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8" />
+  <title>Laporan Keciciran Kehadiran Sekolah (${escapePrintHtml(activeSesi)})</title>
+  <style>
+    @page { size: A4 ${mode === 'MINGGU' ? 'landscape' : 'portrait'}; margin: 11mm; }
+    body { font-family: 'Segoe UI', Arial, sans-serif; color: #0f172a; font-size: 10.5px; margin: 0; }
+    .hdr { border-bottom: 2px solid #e11d48; padding-bottom: 8px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .hdr-left { display: flex; align-items: center; gap: 10px; }
+    .hdr-logo { height: 42px; width: auto; max-width: 60px; object-fit: contain; }
+    .hdr h1 { margin: 0 0 2px; font-size: 14px; color: #9f1239; }
+    table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 10px; }
+    th, td { border: 1px solid #cbd5e1; padding: 5px 6px; }
+    thead th { background: #fff1f2; color: #881337; font-size: 9.5px; text-transform: uppercase; }
+    .noprint { margin-bottom: 8px; text-align: right; }
+    @media print { .noprint { display: none; } }
+  </style>
+</head>
+<body>
+  <div class="noprint"><button onclick="window.print()" style="padding:7px 14px;background:#e11d48;color:#fff;border:none;border-radius:6px;font-weight:700;cursor:pointer;">Cetak / Simpan PDF</button></div>
+  <div class="hdr">
+    <div class="hdr-left">
+      ${safeLogoUrl ? `<img class="hdr-logo" src="${safeLogoUrl}" alt="Logo Sekolah" />` : ''}
+      <div>
+        <h1>LAPORAN KECICIRAN REKOD KEHADIRAN SEKOLAH</h1>
+        <div>${escapePrintHtml(safeData.schoolName || 'Sekolah')} &bull; Sesi ${escapePrintHtml(activeSesi)}</div>
+      </div>
+    </div>
+    <div style="text-align:right;font-size:10px;">
+      <div><strong>Mod:</strong> ${mode === 'MINGGU' ? 'Mingguan' : 'Harian'}</div>
+      <div><strong>Tempoh:</strong> ${escapePrintHtml(periodTxt)}</div>
+    </div>
+  </div>
+  ${tableHtml}
+  <script>setTimeout(function () { window.print(); }, 350);<\/script>
+</body>
+</html>`;
+        win.document.open();
+        win.document.write(docHtml);
+        win.document.close();
+      };
+
+      const kpiTotal = filteredOfficialClasses.length;
+      const kpiLengkap = mode === 'MINGGU' ? weeklyAnalysis.lengkapSlots : dailyAnalysis.lengkapCount;
+      const kpiTiada = mode === 'MINGGU' ? weeklyAnalysis.tiadaRekodSlots : dailyAnalysis.tiadaRekodCount;
+      const kpiHanyaTt = mode === 'MINGGU' ? weeklyAnalysis.hanyaTtSlots : dailyAnalysis.hanyaTtCount;
+
+      return html`
+        <div className="space-y-4">
+          <div className="kehadiran-surface-card rounded-2xl border border-slate-200 bg-white p-4 shadow-xs space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
+              <div>
+                <h3 className="text-sm font-extrabold text-slate-900">Matriks & Keciciran Kehadiran Sekolah</h3>
+                <p className="text-[11px] text-slate-500">
+                  Paparan sehenti statistik kehadiran harian & mingguan setiap kelas serta pengesanan keciciran (tiada rekod atau hanya rekod separa Ada TT).
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="jadual-kehad-mode-switch inline-flex items-center gap-1 p-1 rounded-xl border border-slate-200 bg-slate-100">
+                  <button
+                    type="button"
+                    onClick=${() => setMode('MINGGU')}
+                    className=${`jadual-kehad-mode-btn kehadiran-btn-hover px-3 py-1.5 rounded-lg text-xs font-extrabold border transition-all cursor-pointer ${mode === 'MINGGU' ? 'is-active-minggu' : 'is-inactive'}`}
+                  >
+                    Mingguan
+                  </button>
+                  <button
+                    type="button"
+                    onClick=${() => setMode('HARIAN')}
+                    className=${`jadual-kehad-mode-btn kehadiran-btn-hover px-3 py-1.5 rounded-lg text-xs font-extrabold border transition-all cursor-pointer ${mode === 'HARIAN' ? 'is-active-harian' : 'is-inactive'}`}
+                  >
+                    Harian (Tarikh)
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  onClick=${handleCopyReport}
+                  title="Salin laporan keciciran (format WhatsApp / Telegram)"
+                  aria-label="Salin laporan keciciran"
+                  className=${`kehadiran-copy-btn kehadiran-btn-hover w-9 h-9 rounded-xl inline-flex items-center justify-center border transition-all cursor-pointer ${copied
+                    ? 'bg-emerald-50 border-emerald-300 text-emerald-700'
+                    : 'bg-white border-rose-200 hover:bg-rose-50 hover:border-rose-400 text-rose-700'}`}
+                >
+                  ${copied ? html`<${IconCheck} size=${16} />` : html`<${IconCopy} size=${16} />`}
+                </button>
+                <button
+                  type="button"
+                  onClick=${handlePrintReport}
+                  className="kehadiran-btn-print kehadiran-btn-hover inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-extrabold border border-slate-900 bg-slate-900 hover:bg-rose-700 hover:border-rose-700 text-white cursor-pointer"
+                >
+                  <${IconPrint} size=${15} />
+                  <span>Cetak (A4)</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2 pt-2 border-t border-slate-100 items-center">
+              <div className="lg:col-span-3">
+                ${mode === 'MINGGU'
+                  ? html`
+                      <select
+                        aria-label="Pilih Minggu Keciciran"
+                        value=${selectedWeek}
+                        onChange=${(e) => setSelectedWeek(e.target.value)}
+                        className="kehadiran-select w-full px-3 py-2 rounded-xl text-xs font-semibold border border-slate-300 bg-white outline-none cursor-pointer"
+                      >
+                        ${weeksList.map((w) => html`<option key=${w.value} value=${w.value}>${w.label}</option>`)}
+                      </select>
+                    `
+                  : html`
+                      <select
+                        aria-label="Pilih Tarikh Keciciran"
+                        value=${selectedDate}
+                        onChange=${(e) => setSelectedDate(e.target.value)}
+                        className="kehadiran-select w-full px-3 py-2 rounded-xl text-xs font-semibold border border-slate-300 bg-white outline-none cursor-pointer"
+                      >
+                        ${validSchoolDays.length === 0
+                          ? html`<option value="">Tiada hari persekolahan</option>`
+                          : validSchoolDays.map((d) => html`<option key=${d.date} value=${d.date}>${formatDisplayDate(d.date)} (${d.dayName})</option>`)}
+                      </select>
+                    `}
+              </div>
+              <div className="lg:col-span-2">
+                <select
+                  aria-label="Tapis Aras"
+                  value=${selectedAras}
+                  onChange=${(e) => setSelectedAras(e.target.value)}
+                  className="kehadiran-select w-full px-3 py-2 rounded-xl text-xs border border-slate-300 bg-white outline-none cursor-pointer"
+                >
+                  <option value="ALL">Semua ${arasKelas}</option>
+                  ${arasOptions.map((a) => html`<option key=${a} value=${a}>${a}</option>`)}
+                </select>
+              </div>
+              <div className="lg:col-span-3">
+                <select
+                  aria-label="Tapis Punca Keciciran"
+                  value=${reasonFilter}
+                  onChange=${(e) => setReasonFilter(e.target.value)}
+                  className="kehadiran-select w-full px-3 py-2 rounded-xl text-xs border border-slate-300 bg-white outline-none cursor-pointer"
+                >
+                  <option value="ALL_STATUS">Semua Status (${activeFilterCounts.all})</option>
+                  <option value="LENGKAP">Lengkap Sahaja (${activeFilterCounts.lengkap})</option>
+                  <option value="ALL_MISSING">Semua Keciciran (${activeFilterCounts.missing})</option>
+                  <option value="TIADA_REKOD">Tiada Rekod Langsung (${activeFilterCounts.tiada})</option>
+                  <option value="HANYA_TT">Hanya Rekod Separa / Ada TT (${activeFilterCounts.hanyaTt})</option>
+                </select>
+              </div>
+              <div className="lg:col-span-2">
+                <input
+                  type="text"
+                  value=${searchQ}
+                  onChange=${(e) => setSearchQ(e.target.value)}
+                  placeholder="Cari kelas / guru..."
+                  className="kehadiran-input w-full px-3 py-2 rounded-xl text-xs border border-slate-300 bg-white outline-none"
+                />
+              </div>
+              <div className="lg:col-span-2 flex justify-end">
+                ${mode === 'MINGGU'
+                  ? html`
+                      <button
+                        type="button"
+                        onClick=${() => setOnlyMissing((v) => !v)}
+                        className=${`jadual-kehad-filter-pill w-full px-2.5 py-2 rounded-xl text-[11px] font-bold border transition-all cursor-pointer whitespace-nowrap ${onlyMissing ? 'is-active-th' : 'is-inactive'}`}
+                      >
+                        ${onlyMissing ? `Hanya Cicir (${activeFilterCounts.missing})` : `Semua Kelas (${activeFilterCounts.all})`}
+                      </button>
+                    `
+                  : html`
+                      <span className="text-[11px] font-bold text-slate-500 px-2 whitespace-nowrap">
+                        ${dailyAnalysis.missingRows.length} kelas cicir
+                      </span>
+                    `}
+              </div>
+            </div>
+          </div>
+
+          <!-- 4 Kad KPI Keciciran -->
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div className="kehadiran-kpi-card rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xs">
+              <p className="text-[11px] font-bold uppercase text-slate-500">Jumlah Kelas Rasmi</p>
+              <p className="text-2xl font-black text-slate-900 mt-0.5 tabular-nums">${kpiTotal}</p>
+              <p className="text-[11px] text-slate-400 mt-0.5">Sumber: KelasMurid (${activeSesi})</p>
+            </div>
+            <div className="kehadiran-kpi-card rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xs">
+              <p className="text-[11px] font-bold uppercase text-slate-500">
+                ${mode === 'MINGGU' ? 'Slot Lengkap' : 'Kelas Lengkap'}
+              </p>
+              <p className="text-2xl font-black text-emerald-600 mt-0.5 tabular-nums">${kpiLengkap}</p>
+              <p className="text-[11px] text-slate-400 mt-0.5">Ada rekod tanpa TT</p>
+            </div>
+            <div className="kehadiran-kpi-card rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xs">
+              <p className="text-[11px] font-bold uppercase text-slate-500">
+                ${mode === 'MINGGU' ? 'Cicir: Tiada Rekod' : 'Tiada Rekod Langsung'}
+              </p>
+              <p className="text-2xl font-black text-rose-600 mt-0.5 tabular-nums">${kpiTiada}</p>
+              <p className="text-[11px] text-slate-400 mt-0.5">Tiada sebarang laporan</p>
+            </div>
+            <div className="kehadiran-kpi-card rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xs">
+              <p className="text-[11px] font-bold uppercase text-slate-500">
+                ${mode === 'MINGGU' ? 'Cicir: Hanya Ada TT' : 'Hanya Rekod Separa'}
+              </p>
+              <p className="text-2xl font-black text-blue-600 mt-0.5 tabular-nums">${kpiHanyaTt}</p>
+              <p className="text-[11px] text-slate-400 mt-0.5">Ada murid Tidak Terlibat</p>
+            </div>
+          </div>
+
+          <!-- Jadual Matriks / Perincian -->
+          <div className="kehadiran-surface-card rounded-2xl border border-slate-200 bg-white shadow-xs">
+            ${officialClasses.length === 0
+              ? html`<div className="p-8 text-center text-xs font-semibold text-slate-500">Tiada senarai kelas rasmi dijumpai dalam KelasMurid bagi sesi ${activeSesi}.</div>`
+              : mode === 'MINGGU'
+                ? html`
+                    <div className="kehadiran-sticky-scroll custom-scrollbar">
+                      <table className="w-full text-left border-collapse text-xs">
+                        <thead className="kehadiran-sticky-thead">
+                          <tr className="kehadiran-table-head border-b border-slate-200 bg-slate-50 text-[11px] font-extrabold uppercase text-slate-600">
+                            <th className="py-2.5 px-3 w-10 text-center rounded-tl-2xl">Bil</th>
+                            <th className="py-2.5 px-3 min-w-[220px]">Kelas & Guru Kelas</th>
+                            ${weekColumns.map((col) => html`
+                              <th key=${col.date} className="py-2.5 px-2 text-center min-w-[98px]">
+                                <div>${col.dayName}</div>
+                                <div className="text-[10px] font-semibold opacity-75 tabular-nums">${col.shortDate}</div>
+                              </th>
+                            `)}
+                            <th className="py-2.5 px-3 text-center min-w-[126px] rounded-tr-2xl">Statistik Mingguan</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100">
+                          ${weeklyAnalysis.rows.length === 0
+                            ? html`
+                                <tr>
+                                  <td colSpan=${weekColumns.length + 3} className="py-8 text-center text-xs font-semibold text-emerald-700">
+                                    Tiada kelas sepadan dengan tapisan semasa bagi minggu ini.
+                                  </td>
+                                </tr>
+                              `
+                            : weeklyAnalysis.rows.map((r, idx) => html`
+                                <tr key=${r.nama_kelas} className="kehadiran-table-row transition-colors">
+                                  <td className="py-2 px-3 text-center font-bold text-slate-500">${idx + 1}</td>
+                                  <td className="py-2 px-3 min-w-[220px]">
+                                    <div className="font-extrabold text-slate-900">${r.nama_kelas}</div>
+                                    ${r.nama_guru_kelas && html`<div className="text-[10.5px] text-slate-500">${r.nama_guru_kelas}</div>`}
+                                  </td>
+                                  ${weekColumns.map((col) => {
+                                    const info = r.cells[col.date] || { status: 'BELUM_TIBA', winner: null, partialRecords: [] };
+                                    const cellKey = `${col.date}||${String(r.nama_kelas || '').replace(/\s+/g, ' ').trim().toUpperCase()}`;
+                                    const isSaving = Boolean(safeSavingMap[cellKey]);
+                                    if (isSaving) {
+                                      return html`
+                                        <td key=${col.date} className="py-2 px-1.5 text-center">
+                                          <span
+                                            title="Sedang menyimpan dan menyegerakkan rekod kehadiran di latar belakang..."
+                                            className="matriks-cell-saving inline-flex items-center justify-center gap-1 min-w-[82px] px-2 py-1.5 rounded-lg text-[10px] font-bold border"
+                                          >
+                                            <span className="w-3 h-3 rounded-full border-2 border-current border-t-transparent animate-spin shrink-0"></span>
+                                            <span>Simpan...</span>
+                                          </span>
+                                        </td>
+                                      `;
+                                    }
+                                    if (info.status === 'BELUM_TIBA') {
+                                      return html`<td key=${col.date} className="py-2 px-2 text-center keciciran-cell-future">—</td>`;
+                                    }
+                                    if (info.status === 'LENGKAP') {
+                                      const w = info.winner;
+                                      const pctCls = getMatriksPctClass(w ? w.pct : null);
+                                      const pctTxt = w && w.pct !== null && w.pct !== undefined ? `${w.pct.toFixed(1)}%` : '—';
+                                      const tip = w
+                                        ? `${r.nama_kelas} (${formatDisplayDate(col.date)}) — H:${w.jumlah_hadir} | TH:${w.jumlah_tidak_hadir} (${pctTxt}) • ${w.mata_pelajaran} (${w.nama_guru}) — Klik untuk butiran`
+                                        : 'Lengkap (ada rekod Kehadiran Sekolah sah)';
+                                      return html`
+                                        <td key=${col.date} className="py-1.5 px-1.5 text-center">
+                                          <button
+                                            type="button"
+                                            title=${tip}
+                                            onClick=${() => handleOpenCompletedCellInfo(r, col.date, w)}
+                                            className=${`${pctCls} inline-flex flex-col items-center justify-center min-w-[82px] px-1.5 py-1 rounded-lg border cursor-pointer hover:opacity-85 transition-opacity tabular-nums leading-tight`}
+                                          >
+                                            <span className="text-[10px] font-extrabold whitespace-nowrap">
+                                              ${w ? `H:${w.jumlah_hadir}|TH:${w.jumlah_tidak_hadir}` : '✓'}
+                                            </span>
+                                            <span className="text-[10px] font-bold mt-0.5">${pctTxt}</span>
+                                          </button>
+                                        </td>
+                                      `;
+                                    }
+                                    const isTt = info.status === 'HANYA_TT';
+                                    const tip = isTt
+                                      ? `Hanya rekod separa (Ada TT): ${formatPartialListText(info.partialRecords)}${canQuickRecord ? ' — Klik untuk rekod kehadiran penuh' : ''}`
+                                      : `Tiada rekod kehadiran${canQuickRecord ? ' — Klik untuk rekod sekarang' : ''}`;
+                                    return html`
+                                      <td key=${col.date} className="py-2 px-1.5 text-center">
+                                        ${canQuickRecord
+                                          ? html`
+                                              <button
+                                                type="button"
+                                                title=${tip}
+                                                onClick=${() => onQuickRecordMissing && onQuickRecordMissing({ tarikh_pdp: col.date, kelas: r.nama_kelas })}
+                                                className=${`${isTt ? 'keciciran-cell-tt' : 'keciciran-cell-missing'} inline-flex items-center justify-center min-w-[44px] px-2.5 py-1 rounded-lg text-[11px] font-extrabold border cursor-pointer hover:opacity-85 transition-opacity`}
+                                              >
+                                                ${isTt ? 'TT' : '✕'}
+                                              </button>
+                                            `
+                                          : html`
+                                              <span
+                                                title=${tip}
+                                                className=${`${isTt ? 'keciciran-cell-tt' : 'keciciran-cell-missing'} inline-flex items-center justify-center min-w-[44px] px-2.5 py-1 rounded-lg text-[11px] font-extrabold border`}
+                                              >
+                                                ${isTt ? 'TT' : '✕'}
+                                              </span>
+                                            `}
+                                      </td>
+                                    `;
+                                  })}
+                                  <td className="py-1.5 px-3 text-center tabular-nums">
+                                    ${r.rowLengkapCount > 0
+                                      ? html`
+                                          <div className="text-[10.5px] font-extrabold whitespace-nowrap leading-tight">
+                                            <span className="text-emerald-600">H:${r.rowH}</span>
+                                            <span className="opacity-45 mx-0.5">|</span>
+                                            <span className="text-rose-600">TH:${r.rowTH}</span>
+                                          </div>
+                                          <div className="text-[10.5px] font-bold text-slate-700 mt-0.5">
+                                            ${r.rowPct !== null ? `${r.rowPct.toFixed(1)}%` : '—'}
+                                          </div>
+                                        `
+                                      : html`<div className="text-[10.5px] text-slate-400 font-semibold">—</div>`}
+                                    ${r.rowMissingCount > 0
+                                      ? html`<div className="mt-0.5"><span className="keciciran-cell-missing inline-flex px-1.5 py-0.5 rounded-full text-[9.5px] font-extrabold border">Cicir: ${r.rowMissingCount}</span></div>`
+                                      : r.rowLengkapCount > 0
+                                        ? html`<div className="mt-0.5"><span className="keciciran-cell-ok inline-flex px-1.5 py-0.5 rounded-full text-[9.5px] font-extrabold border">Lengkap</span></div>`
+                                        : null}
+                                  </td>
+                                </tr>
+                              `)}
+                        </tbody>
+                        <tfoot>
+                          <tr className="matriks-tfoot-row text-[10.5px] font-extrabold">
+                            <td colSpan="2" className="py-2.5 px-3 text-right uppercase tracking-wide">
+                              Jumlah Sekolah (${filteredOfficialClasses.length} kelas)
+                            </td>
+                            ${weekColumns.map((col) => {
+                              const dt = weeklyAnalysis.dayTotals[col.date] || { h: 0, th: 0, lengkapClasses: 0, totalEligibleDays: 0 };
+                              if (dt.totalEligibleDays === 0) {
+                                return html`<td key=${col.date} className="py-2 px-2 text-center keciciran-cell-future">—</td>`;
+                              }
+                              const dTot = dt.h + dt.th;
+                              const dPct = dTot > 0 ? `${((dt.h / dTot) * 100).toFixed(1)}%` : '—';
+                              return html`
+                                <td key=${col.date} className="py-2 px-1.5 text-center tabular-nums leading-tight">
+                                  <div className="whitespace-nowrap">
+                                    <span className="text-emerald-600">H:${dt.h}</span>
+                                    <span className="opacity-45 mx-0.5">|</span>
+                                    <span className="text-rose-600">TH:${dt.th}</span>
+                                  </div>
+                                  <div className="mt-0.5">${dPct}</div>
+                                  <div className="text-[9.5px] font-semibold opacity-70 mt-0.5">${dt.lengkapClasses}/${dt.totalEligibleDays} kelas</div>
+                                </td>
+                              `;
+                            })}
+                            <td className="py-2 px-3 text-center tabular-nums leading-tight">
+                              <div className="whitespace-nowrap">
+                                <span className="text-emerald-600">H:${weeklyAnalysis.grandH}</span>
+                                <span className="opacity-45 mx-0.5">|</span>
+                                <span className="text-rose-600">TH:${weeklyAnalysis.grandTH}</span>
+                              </div>
+                              <div className="mt-0.5">${weeklyAnalysis.grandPct !== null ? `${weeklyAnalysis.grandPct.toFixed(1)}%` : '—'}</div>
+                              <div className="text-[9.5px] font-semibold text-rose-600 mt-0.5">Cicir: ${weeklyAnalysis.tiadaRekodSlots + weeklyAnalysis.hanyaTtSlots}</div>
+                            </td>
+                          </tr>
+                        </tfoot>
+                      </table>
+                      <div className="px-4 py-2.5 border-t border-slate-200 flex flex-wrap items-center gap-3 text-[11px] text-slate-500">
+                        <span className="inline-flex items-center gap-1"><span className="matriks-cell-high px-1.5 py-0.5 rounded text-[10px] font-extrabold border">≥90%</span> Cemerlang</span>
+                        <span className="inline-flex items-center gap-1"><span className="matriks-cell-mid px-1.5 py-0.5 rounded text-[10px] font-extrabold border">75–89.9%</span> Sederhana</span>
+                        <span className="inline-flex items-center gap-1"><span className="matriks-cell-low px-1.5 py-0.5 rounded text-[10px] font-extrabold border">${'<75%'}</span> Rendah</span>
+                        <span className="inline-flex items-center gap-1"><span className="keciciran-cell-tt px-1.5 py-0.5 rounded text-[10px] font-extrabold border">TT</span> Hanya Ada TT</span>
+                        <span className="inline-flex items-center gap-1"><span className="keciciran-cell-missing px-1.5 py-0.5 rounded text-[10px] font-extrabold border">✕</span> Tiada Rekod</span>
+                        <span className="inline-flex items-center gap-1"><span className="keciciran-cell-future font-bold">—</span> Belum Tiba</span>
+                        ${canQuickRecord && html`<span className="ml-auto font-semibold">Tip: Klik petak lengkap untuk butiran, atau <strong>✕</strong>/<strong>TT</strong> untuk merekod.</span>`}
+                      </div>
+                    </div>
+                  `
+                : html`
+                    <div className="kehadiran-sticky-scroll custom-scrollbar">
+                      <table className="w-full text-left border-collapse text-xs">
+                        <thead className="kehadiran-sticky-thead">
+                          <tr className="kehadiran-table-head border-b border-slate-200 bg-slate-50 text-[11px] font-extrabold uppercase text-slate-600">
+                            <th className="py-2.5 px-3 w-10 text-center rounded-tl-2xl">Bil</th>
+                            <th className="py-2.5 px-3 min-w-[140px]">Kelas</th>
+                            <th className="py-2.5 px-3 min-w-[190px]">Guru Kelas</th>
+                            <th className="py-2.5 px-3 min-w-[160px]">Status / Punca</th>
+                            <th className="py-2.5 px-3 min-w-[210px]">Butiran Kehadiran / Rekod Separa</th>
+                            ${canQuickRecord && html`<th className="py-2.5 px-3 text-right min-w-[100px] rounded-tr-2xl">Tindakan</th>`}
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100">
+                          ${dailyAnalysis.visibleRows.length === 0
+                            ? html`
+                                <tr>
+                                  <td colSpan=${canQuickRecord ? 6 : 5} className="py-8 text-center text-xs font-semibold text-emerald-700">
+                                    Tiada kelas sepadan dengan tapisan pada tarikh ${selectedDate ? formatDisplayDate(selectedDate) : '-'}.
+                                  </td>
+                                </tr>
+                              `
+                            : dailyAnalysis.visibleRows.map((r, idx) => {
+                                const cellKey = `${selectedDate}||${String(r.nama_kelas || '').replace(/\s+/g, ' ').trim().toUpperCase()}`;
+                                const isSaving = Boolean(safeSavingMap[cellKey]);
+                                const w = r.winner;
+                                return html`
+                                <tr key=${r.nama_kelas} className="kehadiran-table-row transition-colors">
+                                  <td className="py-2.5 px-3 text-center font-bold text-slate-500">${idx + 1}</td>
+                                  <td className="py-2.5 px-3 min-w-[140px]">
+                                    <span className="kehadiran-class-badge kehadiran-badge-wrap px-2 py-0.5 rounded-lg bg-slate-100 border border-slate-200 font-bold text-[11px] whitespace-nowrap">
+                                      ${r.nama_kelas}
+                                    </span>
+                                  </td>
+                                  <td className="py-2.5 px-3 min-w-[190px] font-semibold text-slate-700">${r.nama_guru_kelas || '-'}</td>
+                                  <td className="py-2.5 px-3 whitespace-nowrap">
+                                    ${isSaving
+                                      ? html`
+                                          <span className="matriks-cell-saving inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10.5px] font-extrabold border">
+                                            <span className="w-3 h-3 rounded-full border-2 border-current border-t-transparent animate-spin shrink-0"></span>
+                                            <span>Menyimpan...</span>
+                                          </span>
+                                        `
+                                      : r.status === 'LENGKAP'
+                                        ? html`<span className=${`${getMatriksPctClass(w ? w.pct : null)} px-2 py-0.5 rounded-full text-[10.5px] font-extrabold border`}>Lengkap (${w && w.pct !== null ? `${w.pct.toFixed(1)}%` : '—'})</span>`
+                                        : r.status === 'HANYA_TT'
+                                          ? html`<span className="keciciran-cell-tt px-2 py-0.5 rounded-full text-[10.5px] font-extrabold border">Hanya Rekod Separa (Ada TT)</span>`
+                                          : html`<span className="keciciran-cell-missing px-2 py-0.5 rounded-full text-[10.5px] font-extrabold border">Tiada Rekod Langsung</span>`}
+                                  </td>
+                                  <td className="py-2.5 px-3 text-[11px] text-slate-600">
+                                    ${r.status === 'LENGKAP' && w
+                                      ? html`<span className="font-bold text-slate-800">H:${w.jumlah_hadir} | TH:${w.jumlah_tidak_hadir}</span> <span className="text-slate-500">• ${w.mata_pelajaran} (${w.nama_guru})</span>`
+                                      : r.status === 'HANYA_TT' && r.partialRecords.length > 0
+                                        ? formatPartialListText(r.partialRecords)
+                                        : html`<span className="opacity-50">—</span>`}
+                                  </td>
+                                  ${canQuickRecord &&
+                                  html`
+                                    <td className="py-2.5 px-3 text-right whitespace-nowrap">
+                                      ${r.status === 'LENGKAP'
+                                        ? html`
+                                            <button
+                                              type="button"
+                                              onClick=${() => handleOpenCompletedCellInfo(r, selectedDate, w)}
+                                              className="kehadiran-btn-secondary kehadiran-btn-hover inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-bold border border-slate-300 bg-white text-slate-700 cursor-pointer"
+                                            >
+                                              <span>Butiran</span>
+                                            </button>
+                                          `
+                                        : html`
+                                            <button
+                                              type="button"
+                                              disabled=${isSaving}
+                                              onClick=${() => onQuickRecordMissing && onQuickRecordMissing({ tarikh_pdp: selectedDate, kelas: r.nama_kelas })}
+                                              className="kehadiran-btn-primary kehadiran-btn-hover inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-gradient-to-r from-rose-600 to-pink-600 text-white border border-rose-600 disabled:opacity-60 cursor-pointer"
+                                            >
+                                              ${isSaving && html`<span className="w-3 h-3 rounded-full border-2 border-white border-t-transparent animate-spin shrink-0"></span>`}
+                                              <span>${isSaving ? 'Simpan...' : 'Rekod'}</span>
+                                            </button>
+                                          `}
+                                    </td>
+                                  `}
+                                </tr>
+                              `;
+                              })}
+                        </tbody>
+                      </table>
+                    </div>
+                  `}
+          </div>
+        </div>
+      `;
+    }
+
+    // ==========================================
     // TAB 3: PAPAN PEMUKA KEHADIRAN (SHEET SESI)
     // ==========================================
     function PapanPemukaKehadiranTab({
@@ -4566,9 +5779,14 @@
       arasKelas,
       schoolLogoDataUrl,
       themeKey,
+      userData,
+      onQuickRecordMissing,
+      savingCellsMap,
     }) {
-      // Sub-tab utama dalam Papan Pemuka: 'statistik' | 'jadual' | 'keberadaan'
+      // Sub-tab utama dalam Papan Pemuka: 'statistik' | 'jadual' | 'keciciran' | 'keberadaan'
       const [subTab, setSubTab] = useState('statistik');
+      const [keciciranSeed, setKeciciranSeed] = useState(null);
+      const [jadualSeed, setJadualSeed] = useState(null);
       const [jadualRefreshTick, setJadualRefreshTick] = useState(0);
       const [analysisMode, setAnalysisMode] = useState('SEKOLAH'); // 'SEKOLAH' (lalai) | 'PDP'
 
@@ -4746,6 +5964,90 @@
       );
 
       const stats = isSchoolMode ? schoolStats : pdpStats;
+
+      // Pengiraan ringkasan Keciciran Rekod Kehadiran Sekolah (dikongsi antara lencana tab, banner Statistik & sub-tab Keciciran)
+      const todayYmdDash = getTodayYmdMY();
+      const officialClassesList = useMemo(
+        () => buildOfficialClassList(safeData, classStudentsGenderMap, arasKelas),
+        [safeData, classStudentsGenderMap, arasKelas],
+      );
+      const validSchoolDaysDash = useMemo(
+        () => getSchoolDaysFromWeeks(safeData.weeks || [], todayYmdDash),
+        [safeData.weeks, todayYmdDash],
+      );
+      const recordIndexDash = useMemo(
+        () => buildRecordIndexByDateClass(safeData.records || []),
+        [safeData.records],
+      );
+      const latestDayMissingBadgeCount = useMemo(() => {
+        if (officialClassesList.length === 0 || validSchoolDaysDash.length === 0) return 0;
+        const latestDate = validSchoolDaysDash[0].date;
+        let count = 0;
+        officialClassesList.forEach((c) => {
+          const st = classifyClassDayStatus(recordIndexDash, latestDate, c.nama_kelas, todayYmdDash).status;
+          if (st === 'TIADA_REKOD' || st === 'HANYA_TT') count += 1;
+        });
+        return count;
+      }, [officialClassesList, validSchoolDaysDash, recordIndexDash, todayYmdDash]);
+
+      const statScopeMissingSummary = useMemo(() => {
+        if (officialClassesList.length === 0 || validSchoolDaysDash.length === 0) {
+          return { tiada: 0, hanyaTt: 0, total: 0, seedMode: 'HARIAN', seedWeek: '', seedDate: '' };
+        }
+        const scopedClasses = officialClassesList.filter(
+          (c) =>
+            (selectedAras === 'ALL' || c.aras === selectedAras) &&
+            (selectedClass === 'ALL' || c.nama_kelas === selectedClass),
+        );
+        let targetDays = [];
+        let seedMode = 'HARIAN';
+        let seedWeek = '';
+        let seedDate = validSchoolDaysDash[0].date;
+        if (periodMode === 'harian' && selectedDate) {
+          targetDays = [{ date: selectedDate }];
+          seedDate = selectedDate;
+        } else if (periodMode === 'mingguan' && wkObjStat) {
+          targetDays = (wkObjStat.days || wkObjStat.daysInWeek || []).filter(
+            (d) => d && d.date && String(d.date).slice(0, 10) <= todayYmdDash,
+          );
+          seedMode = 'MINGGU';
+          seedWeek = String(wkObjStat.value || '');
+        } else if (periodMode === 'bulanan' && selectedMonth !== 'ALL') {
+          targetDays = validSchoolDaysDash.filter((d) => String(d.date || '').startsWith(selectedMonth));
+          seedMode = 'HARIAN';
+          seedDate = targetDays[0]?.date || seedDate;
+        } else {
+          // Keseluruhan / Semua Minggu: rujuk hari persekolahan terkini sahaja supaya ringkasan padat & tepat
+          targetDays = [validSchoolDaysDash[0]];
+          seedMode = 'HARIAN';
+          seedDate = validSchoolDaysDash[0].date;
+        }
+        let tiada = 0;
+        let hanyaTt = 0;
+        scopedClasses.forEach((cls) => {
+          targetDays.forEach((dObj) => {
+            const dy = String(dObj.date || '').slice(0, 10);
+            if (!dy || dy > todayYmdDash) return;
+            const st = classifyClassDayStatus(recordIndexDash, dy, cls.nama_kelas, todayYmdDash).status;
+            if (st === 'TIADA_REKOD') tiada += 1;
+            else if (st === 'HANYA_TT') hanyaTt += 1;
+          });
+        });
+        return { tiada, hanyaTt, total: tiada + hanyaTt, seedMode, seedWeek, seedDate };
+      }, [
+        officialClassesList,
+        validSchoolDaysDash,
+        recordIndexDash,
+        selectedAras,
+        selectedClass,
+        periodMode,
+        selectedDate,
+        selectedMonth,
+        wkObjStat,
+        todayYmdDash,
+      ]);
+
+      const canQuickRecordMissing = Boolean(!safeData.isArchived && userData && !userData.ia_pelawat && onQuickRecordMissing);
 
       // Penapisan & Pengiraan Sub-Tab 2: Keberadaan Guru Semasa PdP
       const presenceTeacherOptions = useMemo(() => {
@@ -5232,11 +6534,13 @@
                 <p className="text-xs text-slate-500">
                   ${subTab === 'jadual'
           ? 'Matriks kehadiran mengikut kelas: paparan mingguan (laporan terakhir sehari) atau harian (mengikut mata pelajaran & urutan tarikh laporan).'
-          : subTab === 'keberadaan'
-            ? 'Pemantauan masa penghantaran laporan kehadiran berbanding tarikh dan waktu PdP.'
-            : isSchoolMode
-              ? 'Analisis Kehadiran Sekolah: 1 kiraan kehadiran per murid sehari berdasarkan tarikh laporan terkini setiap kelas.'
-              : `Analisis Kehadiran PdP: merentas kelas, ${arasKelas.toLowerCase()}, mata pelajaran serta Jadual Ganti.`}
+          : subTab === 'keciciran'
+            ? 'Matriks kehadiran harian & mingguan semua kelas rasmi berserta pengesanan keciciran rekod (tanpa rekod Tidak Terlibat).'
+            : subTab === 'keberadaan'
+              ? 'Pemantauan masa penghantaran laporan kehadiran berbanding tarikh dan waktu PdP.'
+              : isSchoolMode
+                ? 'Analisis Kehadiran Sekolah: 1 kiraan kehadiran per murid sehari berdasarkan tarikh laporan terkini setiap kelas (tanpa rekod Tidak Terlibat).'
+                : `Analisis Kehadiran PdP: merentas kelas, ${arasKelas.toLowerCase()}, mata pelajaran serta Jadual Ganti.`}
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
@@ -5349,6 +6653,28 @@
         }`}
                 >
                   Jadual Kehadiran Kelas
+                </button>
+                <button
+                  type="button"
+                  onClick=${() => setSubTab('keciciran')}
+                  className=${`kehadiran-subtab-btn kehadiran-btn-hover shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer ${subTab === 'keciciran'
+          ? 'kehadiran-tab-active bg-gradient-to-r from-rose-600 to-pink-600 text-white border-rose-600 shadow-xs'
+          : 'kehadiran-tab-inactive bg-transparent hover:bg-rose-50 text-slate-600 hover:text-rose-700 border-transparent hover:border-rose-200'
+        }`}
+                >
+                  <span>Matriks Kehadiran Sekolah</span>
+                  ${latestDayMissingBadgeCount > 0 &&
+          html`
+                    <span
+                      title="Bilangan kelas keciciran rekod Kehadiran Sekolah pada hari persekolahan terkini"
+                      className=${`px-1.5 py-0.5 rounded-full text-[10px] font-extrabold tabular-nums ${subTab === 'keciciran'
+              ? 'bg-white/25 text-white'
+              : 'bg-rose-100 text-rose-800 border border-rose-300'
+            }`}
+                    >
+                      ${latestDayMissingBadgeCount}
+                    </span>
+                  `}
                 </button>
                 ${safeData.canViewPresence &&
         html`
@@ -5479,6 +6805,37 @@
                 </div>
               `
           : html`
+                ${isSchoolMode && statScopeMissingSummary.total > 0 &&
+                html`
+                  <div className="keciciran-alert-banner rounded-2xl border px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold shadow-xs">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-amber-500/20 text-amber-700 shrink-0 font-black">!</span>
+                      <span>
+                        Perhatian: <strong>${statScopeMissingSummary.total}</strong> kelas-hari keciciran rekod Kehadiran Sekolah
+                        (${statScopeMissingSummary.tiada} tiada rekod${statScopeMissingSummary.hanyaTt > 0 ? `, ${statScopeMissingSummary.hanyaTt} hanya rekod separa Ada TT` : ''}).
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick=${() => {
+                        setKeciciranSeed({
+                          nonce: Date.now(),
+                          mode: statScopeMissingSummary.seedMode,
+                          weekValue: statScopeMissingSummary.seedWeek,
+                          dateYmd: statScopeMissingSummary.seedDate,
+                          aras: selectedAras,
+                          onlyMissing: true,
+                          reasonFilter: 'ALL_MISSING',
+                        });
+                        setSubTab('keciciran');
+                      }}
+                      className="px-3 py-1.5 rounded-xl text-[11px] font-extrabold bg-rose-600 hover:bg-rose-700 text-white border border-rose-700 cursor-pointer shrink-0 transition-colors"
+                    >
+                      Lihat Matriks Keciciran →
+                    </button>
+                  </div>
+                `}
+
                 <!-- KPI Dual-Mod -->
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
                   <div className="kehadiran-kpi-card rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xs">
@@ -5649,7 +7006,7 @@
                             <thead className="kehadiran-sticky-thead">
                               <tr className="kehadiran-table-head border-b border-slate-200 bg-slate-50 text-[11px] font-extrabold uppercase text-slate-600">
                                 <th className="py-2.5 px-4 w-10 text-center">Bil</th>
-                                <th className="py-2.5 px-4">Kelas</th>
+                                <th className="py-2.5 px-4 min-w-[130px]">Kelas</th>
                                 <th className="py-2.5 px-4 text-center">${isSchoolMode ? 'Bil. Hari' : 'Bil. Rekod'}</th>
                                 <th className="py-2.5 px-4 text-center">Hadir / TH</th>
                                 <th className="py-2.5 px-4 text-center">% Kehadiran</th>
@@ -5735,8 +7092,8 @@
                             <thead className="kehadiran-sticky-thead">
                               <tr className="kehadiran-table-head border-b border-slate-200 bg-slate-50 text-[11px] font-extrabold uppercase text-slate-600">
                                 <th className="py-2.5 px-4 w-10 text-center">Bil</th>
-                                <th className="py-2.5 px-4">Nama Murid (MyKad)</th>
-                                <th className="py-2.5 px-4">Kelas</th>
+                                <th className="py-2.5 px-4 min-w-[240px]">Nama Murid (MyKad)</th>
+                                <th className="py-2.5 px-4 min-w-[130px]">Kelas</th>
                                 <th className="py-2.5 px-4 text-center">${isSchoolMode ? 'Bil. Hari TH' : 'Kekerapan TH'}</th>
                                 <th className="py-2.5 px-4">${isSchoolMode ? 'Tarikh & Laporan Muktamad' : 'Tarikh & Mata Pelajaran Terlibat'}</th>
                               </tr>
@@ -5777,11 +7134,41 @@
                 activeSesi=${activeSesi}
                 schoolLogoDataUrl=${schoolLogoDataUrl}
                 refreshTick=${jadualRefreshTick}
+                seedRequest=${jadualSeed}
                 onMuktamadChanged=${() => {
             if (typeof onRefresh === 'function') onRefresh();
           }}
               />
             <//>
+          `}
+
+          <!-- KANDUNGAN SUB-TAB 4: MATRIKS KEHADIRAN SEKOLAH -->
+          ${subTab === 'keciciran' &&
+        html`
+            <${KeciciranKehadiranPanel}
+              safeData=${safeData}
+              officialClasses=${officialClassesList}
+              validSchoolDays=${validSchoolDaysDash}
+              recordIndex=${recordIndexDash}
+              activeSesi=${activeSesi}
+              arasKelas=${arasKelas}
+              schoolLogoDataUrl=${schoolLogoDataUrl}
+              canQuickRecord=${canQuickRecordMissing}
+              onQuickRecordMissing=${onQuickRecordMissing}
+              onOpenJadualForCell=${(info) => {
+                if (!info || !info.kelas) return;
+                setJadualSeed({
+                  nonce: Date.now(),
+                  kelas: info.kelas,
+                  viewMode: 'HARIAN',
+                  dateYmd: info.dateYmd || '',
+                  weekValue: info.weekValue || '',
+                });
+                setSubTab('jadual');
+              }}
+              savingCellsMap=${savingCellsMap}
+              seedRequest=${keciciranSeed}
+            />
           `}
 
           <!-- KANDUNGAN SUB-TAB 3: KEBERADAAN GURU SEMASA PDP (KHUSUS PENTADBIR / PENGESAH / PENGURUS / PELAWAT) -->
@@ -5795,7 +7182,7 @@
                   <div>
                     <h3 className="text-sm font-extrabold text-slate-800">Rujukan Keberadaan Guru Semasa PdP (Tarikh Laporan vs Tarikh PdP)</h3>
                     <p className="text-[11px] text-slate-500">
-                      Catatan kehadiran dalam RPH tidak diwajibkan; maklumat ini sebagai rujukan perbandingan masa laporan disimpan terhadap tarikh & waktu PdP.
+                      Rekod kehadiran dalam RPH tidak diwajibkan; maklumat ini sebagai rujukan perbandingan masa laporan disimpan terhadap tarikh & waktu PdP.
                     </p>
                   </div>
                   <div className="flex flex-wrap gap-1.5 text-[11px] font-bold">
@@ -6003,6 +7390,7 @@
       records: [],
       pendingSyncIds: [],
       classStudentsGenderMap: {},
+      tidakTerlibatPrefsMap: {},
       teacherSubjects: [],
       teacherClasses: [],
       teacherScheduleSlots: [],
@@ -6070,6 +7458,8 @@
             records: Array.isArray(b.records) ? b.records : [],
             pendingSyncIds: Array.isArray(b.pendingSyncIds) ? b.pendingSyncIds : [],
             classStudentsGenderMap: b.classStudentsGenderMap || {},
+            tidakTerlibatPrefsMap:
+              b.tidakTerlibatPrefsMap && typeof b.tidakTerlibatPrefsMap === 'object' ? b.tidakTerlibatPrefsMap : {},
             teacherSubjects: Array.isArray(b.teacherSubjects) ? b.teacherSubjects : [],
             teacherClasses: Array.isArray(b.teacherClasses) ? b.teacherClasses : [],
             teacherScheduleSlots: Array.isArray(b.teacherScheduleSlots) ? b.teacherScheduleSlots : [],
@@ -6084,10 +7474,23 @@
           const nextRecords = [...state.records];
           if (idx !== -1) nextRecords[idx] = rec;
           else nextRecords.unshift(rec);
+          let nextTtPrefs = state.tidakTerlibatPrefsMap || {};
+          const mpClean = String(rec.mata_pelajaran || '').replace(/\s+/g, ' ').trim();
+          const klsClean = String(rec.kelas || '').replace(/\s+/g, ' ').trim();
+          if (mpClean && klsClean && mpClean.toLowerCase() !== 'jadual ganti') {
+            const ttKey = `${mpClean.toUpperCase()}||${klsClean.toUpperCase()}`;
+            nextTtPrefs = { ...nextTtPrefs };
+            if (Array.isArray(rec.tidak_terlibat) && rec.tidak_terlibat.length > 0) {
+              nextTtPrefs[ttKey] = rec.tidak_terlibat;
+            } else {
+              delete nextTtPrefs[ttKey];
+            }
+          }
           return {
             ...state,
             records: nextRecords,
             pendingSyncIds: Array.isArray(action.pendingSyncIds) ? action.pendingSyncIds : state.pendingSyncIds,
+            tidakTerlibatPrefsMap: nextTtPrefs,
           };
         }
         case 'REMOVE_RECORD': {
@@ -6127,6 +7530,7 @@
             sesiMetaMap: nextMetaMap,
             isArchived: archived,
             dashboardData: null,
+            tidakTerlibatPrefsMap: {},
             syncing: false,
           };
         }
@@ -6160,6 +7564,7 @@
         document.documentElement.getAttribute('data-nizom-theme') === 'gelap' ? 'gelap' : 'cerah',
       );
       const [schoolLogoUrl, setSchoolLogoUrl] = useState('');
+      const [savingCellsMap, setSavingCellsMap] = useState({});
       const [modalState, setModalState] = useState({
         isOpen: false,
         context: null,
@@ -6254,10 +7659,13 @@
         }
       }, []);
 
-      const loadDashboard = useCallback(async (targetSesi) => {
+      const loadDashboard = useCallback(async (targetSesi, opts = {}) => {
         const reqSesi = String(targetSesi || activeSesiRef.current || '').trim();
+        const isSilent = Boolean(opts && opts.silent);
         const reqSeq = ++dashboardSeqRef.current;
-        dispatch({ type: 'SET_DASHBOARD_LOADING', payload: true });
+        if (!isSilent) {
+          dispatch({ type: 'SET_DASHBOARD_LOADING', payload: true });
+        }
         try {
           const res = await callGasKehadiran(
             'apiGetKehadiranDashboardData',
@@ -6265,18 +7673,24 @@
             reqSesi,
           );
           if (reqSeq !== dashboardSeqRef.current || (reqSesi && activeSesiRef.current && reqSesi !== activeSesiRef.current)) {
-            return;
+            return null;
           }
           if (!res || !res.success) {
-            dispatch({ type: 'SET_DASHBOARD_ERROR', payload: res?.message || 'Gagal memuatkan papan pemuka.' });
-          } else {
-            dispatch({ type: 'SET_DASHBOARD_DATA', payload: res.data });
+            if (!isSilent) {
+              dispatch({ type: 'SET_DASHBOARD_ERROR', payload: res?.message || 'Gagal memuatkan papan pemuka.' });
+            }
+            return null;
           }
+          dispatch({ type: 'SET_DASHBOARD_DATA', payload: res.data });
+          return res.data;
         } catch (err) {
           if (reqSeq !== dashboardSeqRef.current || (reqSesi && activeSesiRef.current && reqSesi !== activeSesiRef.current)) {
-            return;
+            return null;
           }
-          dispatch({ type: 'SET_DASHBOARD_ERROR', payload: err?.message || 'Ralat menghubungi pelayan.' });
+          if (!isSilent) {
+            dispatch({ type: 'SET_DASHBOARD_ERROR', payload: err?.message || 'Ralat menghubungi pelayan.' });
+          }
+          return null;
         }
       }, []);
 
@@ -6439,11 +7853,50 @@
         });
       };
 
+      const handleQuickRecordMissing = (slotCtx) => {
+        if (state.isArchived || !state.userData || state.userData.ia_pelawat) return;
+        const targetDate = String((slotCtx && slotCtx.tarikh_pdp) || '').trim();
+        const targetKelas = String((slotCtx && slotCtx.kelas) || '').replace(/\s+/g, ' ').trim();
+        if (!targetDate || !targetKelas) return;
+        const wd = getIsoWeekdayIndex(targetDate);
+        const targetDayName = wd >= 0 ? WEEKDAY_NAMES_MS[wd] : '';
+        const matchedSlot = (state.teacherScheduleSlots || []).find((slot) => {
+          if (String(slot.kelas || '').replace(/\s+/g, ' ').trim().toUpperCase() !== targetKelas.toUpperCase()) return false;
+          if (targetDayName && String(slot.hari || '').trim().toLowerCase() !== targetDayName.toLowerCase()) return false;
+          if (slot.tarikh_mula && targetDate < String(slot.tarikh_mula).slice(0, 10)) return false;
+          if (slot.tarikh_akhir && targetDate > String(slot.tarikh_akhir).slice(0, 10)) return false;
+          return true;
+        });
+        handleOpenNewRecordModal({
+          tarikh_pdp: targetDate,
+          kelas: targetKelas,
+          mata_pelajaran: (matchedSlot && matchedSlot.mata_pelajaran) || JADUAL_GANTI_SUBJECT,
+          masa: (matchedSlot && matchedSlot.masa) || '',
+        });
+      };
+
       const handleModalSavedBackground = (payload) => {
         const submittedSesi = String(payload?.sesi || state.activeSesi || '').trim();
+        const cellDate = String(payload?.tarikh_pdp || '').trim().slice(0, 10);
+        const cellKelas = String(payload?.kelas || '').replace(/\s+/g, ' ').trim().toUpperCase();
+        const cellKey = cellDate && cellKelas ? `${cellDate}||${cellKelas}` : '';
+        const clearCellSpinner = () => {
+          if (!cellKey) return;
+          setSavingCellsMap((prev) => {
+            if (!prev[cellKey]) return prev;
+            const next = { ...prev };
+            delete next[cellKey];
+            return next;
+          });
+        };
+        if (cellKey) {
+          setSavingCellsMap((prev) => ({ ...prev, [cellKey]: true }));
+        }
+
         callGasKehadiran('apiSaveKehadiranRecord', JSON.stringify(payload), submittedSesi)
           .then((saveRes) => {
             if (!saveRes || !saveRes.success) {
+              clearCellSpinner();
               Swal.fire('Gagal Simpan', saveRes?.message || 'Rekod kehadiran gagal disimpan.', 'error');
               return;
             }
@@ -6455,16 +7908,17 @@
               });
             }
             // Segerak automatik ke Sheet Sesi (menggunakan tarikh_laporan semasa daripada saveRes.record)
-            callGasKehadiran('apiSyncKehadiranImmediate', JSON.stringify({ id: saveRes.kehadiranId }), submittedSesi)
-              .then((syncRes) => {
+            return callGasKehadiran('apiSyncKehadiranImmediate', JSON.stringify({ id: saveRes.kehadiranId }), submittedSesi)
+              .then(async (syncRes) => {
                 if (activeSesiRef.current === submittedSesi) {
                   if (syncRes?.pendingSyncIds) {
                     dispatch({ type: 'SET_PENDING_IDS', payload: syncRes.pendingSyncIds });
                   }
                   if (hasDashboardDataRef.current) {
-                    loadDashboard(submittedSesi);
+                    await loadDashboard(submittedSesi, { silent: true });
                   }
                 }
+                clearCellSpinner();
                 Swal.fire({
                   icon: 'success',
                   title: syncRes?.mode === 'immediate' ? 'Disimpan & Disegerakkan' : 'Disimpan',
@@ -6476,6 +7930,7 @@
                 });
               })
               .catch(() => {
+                clearCellSpinner();
                 Swal.fire({
                   icon: 'success',
                   title: 'Disimpan ke Sheet Peribadi',
@@ -6488,6 +7943,7 @@
               });
           })
           .catch((err) => {
+            clearCellSpinner();
             Swal.fire('Ralat Pelayan', err?.message || 'Gagal menyimpan rekod kehadiran.', 'error');
           });
       };
@@ -6831,6 +8287,9 @@
                       arasKelas=${state.arasKelas}
                       schoolLogoDataUrl=${schoolLogoUrl}
                       themeKey=${themeKey}
+                      userData=${state.userData}
+                      onQuickRecordMissing=${handleQuickRecordMissing}
+                      savingCellsMap=${savingCellsMap}
                     />
                   `}
 
@@ -6862,6 +8321,7 @@
               context=${modalState.context}
               initialRecord=${modalState.initialRecord}
               initialStudents=${modalState.initialStudents}
+              tidakTerlibatPrefsMap=${state.tidakTerlibatPrefsMap}
               managementUrl=${`${APP_URL}?page=kehadiran&tab=kelas_murid&sesi=${encodeURIComponent(state.activeSesi)}`}
             />
           `}

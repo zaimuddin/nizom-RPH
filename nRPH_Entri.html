@@ -14816,8 +14816,10 @@
           spRawText: '',
         });
         const [pbdClassStudentCount, setPbdClassStudentCount] = useState(0);
+        const [pbdTtCountMap, setPbdTtCountMap] = useState({});
+        const [pbdTtPrefList, setPbdTtPrefList] = useState([]);
 
-        // State UI untuk modal Catatan Kehadiran Murid & pra-muat murid dengan jantina
+        // State UI untuk modal Rekod Kehadiran Murid & pra-muat murid dengan jantina
         const [kehadiranModalState, setKehadiranModalState] = useState({
           isOpen: false,
           colIndex: -1,
@@ -14832,11 +14834,34 @@
         useEffect(() => {
           let cancelled = false;
           const clsName = String(currentClassOption?.class || '').trim();
+          const subjName = String(currentClassOption?.subject || '').trim();
           const sesiVal = activeSesiRef.current || activeSesi || '';
           if (!clsName || !window.nRphPbdUtils) {
             setPbdClassStudentCount(0);
+            setPbdTtPrefList([]);
             setKehadiranClassStudents([]);
             return undefined;
+          }
+          const isGantiSubj = subjName.replace(/\s+/g, ' ').trim().toLowerCase() === 'jadual ganti';
+          if (subjName && !isGantiSubj && typeof window.nRphPbdUtils.getCachedPbdTtPref === 'function') {
+            const cachedTt = window.nRphPbdUtils.getCachedPbdTtPref(sesiVal, subjName, clsName);
+            setPbdTtPrefList(Array.isArray(cachedTt) ? cachedTt : []);
+            if (window.google?.script?.run) {
+              window.google.script.run
+                .withSuccessHandler(prefRes => {
+                  if (cancelled) return;
+                  if (prefRes && prefRes.success && Array.isArray(prefRes.students)) {
+                    setPbdTtPrefList(prefRes.students);
+                    if (typeof window.nRphPbdUtils.setCachedPbdTtPref === 'function') {
+                      window.nRphPbdUtils.setCachedPbdTtPref(sesiVal, subjName, clsName, prefRes.students);
+                    }
+                  }
+                })
+                .withFailureHandler(() => {})
+                .apiGetTeacherTidakTerlibatPref(subjName, clsName, sesiVal);
+            }
+          } else {
+            setPbdTtPrefList([]);
           }
           const cached = window.nRphPbdUtils.getCachedClassStudents(sesiVal, clsName);
           if (cached && Array.isArray(cached.students)) {
@@ -14884,7 +14909,7 @@
           return () => {
             cancelled = true;
           };
-        }, [currentClassOption?.class, activeSesi]);
+        }, [currentClassOption?.class, currentClassOption?.subject, activeSesi]);
 
         const weekHasExistingPbdRecord = useMemo(() => {
           const pbdRows = (sidebarRows || []).filter(r => r && r.pbdRole === 'PBD');
@@ -15248,6 +15273,14 @@
 
         const handlePbdModalSaved = res => {
           if (!res || !res.summaryToken) return;
+          const savedRec = res.record || null;
+          const savedId = String((savedRec && savedRec.id) || res.id || '').trim();
+          if (savedRec && Array.isArray(savedRec.tidak_terlibat)) {
+            if (savedId) {
+              setPbdTtCountMap(prev => ({ ...prev, [savedId]: savedRec.tidak_terlibat.length }));
+            }
+            setPbdTtPrefList(savedRec.tidak_terlibat);
+          }
           const { colIndex, rowId, sesi, schedId, fullDate, times } = pbdModalState;
           if (colIndex < 0 || !rowId || !sesi || sesi !== (activeSesiRef.current || activeSesi)) return;
 
@@ -15343,7 +15376,7 @@
                 setSavingKehadiranSlotKey('');
                 Swal.fire(
                   'Gagal Simpan Kehadiran',
-                  (saveRes && saveRes.message) || 'Tidak dapat menyimpan catatan kehadiran.',
+                  (saveRes && saveRes.message) || 'Tidak dapat menyimpan rekod kehadiran.',
                   'error',
                 );
                 return;
@@ -15453,7 +15486,14 @@
             const parsedToken = window.nRphPbdUtils ? window.nRphPbdUtils.parsePbdSummaryToken(rawToken) : null;
             const counts = parsedToken ? parsedToken.counts : { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0 };
             const totalAssessed = parsedToken ? parsedToken.total : 0;
-            const isComplete = pbdClassStudentCount > 0 && totalAssessed >= pbdClassStudentCount;
+            const pbdIdFromToken = (parsedToken && parsedToken.id) || '';
+            const ttCountForCard = pbdIdFromToken && Object.prototype.hasOwnProperty.call(pbdTtCountMap, pbdIdFromToken)
+              ? pbdTtCountMap[pbdIdFromToken]
+              : (Array.isArray(pbdTtPrefList) ? pbdTtPrefList.length : 0);
+            const effectiveClassStudentCount = pbdClassStudentCount > 0
+              ? Math.max(0, pbdClassStudentCount - ttCountForCard)
+              : 0;
+            const isComplete = effectiveClassStudentCount > 0 && totalAssessed >= effectiveClassStudentCount;
 
             return html`
               <div
@@ -15473,9 +15513,10 @@
                 <div className="flex items-center justify-center gap-1.5 px-0.5">
                   <span
                     className=${`pbd-progress-badge ${isComplete ? '' : 'is-incomplete'} px-2 py-0.5 rounded-full text-[10px] font-extrabold border`}
+                    title=${ttCountForCard > 0 ? `${effectiveClassStudentCount} murid terlibat (${ttCountForCard} tidak terlibat dikecualikan)` : undefined}
                   >
-                    ${pbdClassStudentCount > 0
-                      ? `${totalAssessed}/${pbdClassStudentCount} murid ditaksir`
+                    ${effectiveClassStudentCount > 0
+                      ? `${totalAssessed}/${effectiveClassStudentCount} murid ditaksir`
                       : `${totalAssessed} murid ditaksir`}
                   </span>
                 </div>
@@ -16959,7 +17000,7 @@
                           </button>
                         </div>
 
-                        <!-- Lajur Kanan: Catatan Tiada RPH & Catatan Kehadiran Murid -->
+                        <!-- Lajur Kanan: Catatan Tiada RPH & Rekod Kehadiran Murid -->
                         <div className="flex flex-col items-center justify-between gap-2 shrink-0">
                           <div className="w-8 h-8 flex items-center justify-center">
                             <${CatatanPenangguhanModal}
@@ -16991,8 +17032,8 @@
                                 : mobileKehadRec
                                 ? `Kehadiran Murid (Hadir: ${mobileKehadRec.jumlah_hadir}, TH: ${mobileKehadRec.jumlah_tidak_hadir})`
                                 : mobileHasKehadiran
-                                ? 'Kemaskini Catatan Kehadiran Murid'
-                                : 'Catat Kehadiran Murid';
+                                ? 'Kemaskini Rekod Kehadiran Murid'
+                                : 'Rekod Kehadiran Murid';
                               return html`
                                 <button
                                   type="button"
@@ -17646,8 +17687,8 @@
                                         : desktopKehadRec
                                         ? `Kehadiran Murid (Hadir: ${desktopKehadRec.jumlah_hadir}, TH: ${desktopKehadRec.jumlah_tidak_hadir})`
                                         : desktopHasKehadiran
-                                        ? 'Kemaskini Catatan Kehadiran Murid'
-                                        : 'Catat Kehadiran Murid';
+                                        ? 'Kemaskini Rekod Kehadiran Murid'
+                                        : 'Rekod Kehadiran Murid';
                                       return html`
                                         <button
                                           type="button"

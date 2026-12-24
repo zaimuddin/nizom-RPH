@@ -174,14 +174,15 @@ Setiap sesi persekolahan mempunyai satu fail Google Sheet (`RPH-<sesi>`) dan sat
 - **`status_minggu`** (Lajur G): `PdP` | `Ulangkaji` | `Peperiksaan` | `Program Sekolah`.
 - **`catatan_panitia`** (Lajur H): Nota panduan ringkas daripada panitia bagi minggu berkenaan.
 
-### 3.7 `PBD` (Baris 1 Pengepala, Lajur A–N)
+### 3.7 `PBD` (Baris 1 Pengepala, Lajur A–O)
 
-`id` | `emel_guru` | `tarikh` | `mata_pelajaran` | `kelas` | `standard_prestasi` | `TP1` | `TP2` | `TP3` | `TP4` | `TP5` | `TP6` | `TD` | `id_rph`
+`id` | `emel_guru` | `tarikh` | `mata_pelajaran` | `kelas` | `standard_prestasi` | `TP1` | `TP2` | `TP3` | `TP4` | `TP5` | `TP6` | `TD` | `id_rph` | `tidak_terlibat`
 
 - **`standard_prestasi`** (Lajur F): Array JSON berstruktur `[{"tp":1,"text":"TP 1: ..."}]`.
 - **`TP1`–`TP6`** (Lajur G–L): Senarai murid format `NAMA MURID MYKAD` dipisahkan paip `|`.
 - **`TD`** (Lajur M): Senarai murid **Tidak Ditaksir** (belum ditetapkan TP1–TP6) dipisahkan paip `|`.
 - **`id_rph`** (Lajur N): UUID baris `RPH` yang dipautkan (kosong jika rekod PBD dibuat secara `TAMBAHAN` atau sebelum RPH ditulis).
+- **`tidak_terlibat`** (Lajur O): Senarai murid **Tidak Terlibat** (dikecualikan bagi mata pelajaran pilihan/elektif, tidak dimasukkan ke `TD` dan tidak dibuat statistik/analisis) format `NAMA MURID MYKAD|NAMA MURID MYKAD`.
 
 ### 3.8 `GoogleClassroom` (Baris 1 Pengepala, Lajur A–M)
 
@@ -191,12 +192,13 @@ Setiap sesi persekolahan mempunyai satu fail Google Sheet (`RPH-<sesi>`) dan sat
 - **`kunci_unik`** (Lajur B): Format `emel_guru|mata_pelajaran|normalized_kelas` untuk pengesanan anti-pendua.
 - **Semakan & Jemputan Murid Kelas**: Guru boleh menyemak roster/status emel murid aktif dan menghantar jemputan kelas secara pukal (`apiGetClassroomStudentsRoster`, `apiInviteClassroomStudents`). Senarai emel murid dibaca daripada Sheet Murid berkongsi (`MURID-<sesi>`) melalui operasi Owner Relay `CLASSROOM_GET_STUDENTS_BY_CLASSES`.
 
-### 3.9 `KehadiranMurid` (Baris 1 Pengepala, Lajur A–N)
+### 3.9 `KehadiranMurid` (Baris 1 Pengepala, Lajur A–O)
 
-`id` | `id_rph` | `emel_guru` | `tarikh_pdp` | `masa` | `tarikh_laporan` | `mata_pelajaran` | `kelas` | `hadir` | `tidak_hadir` | `jumlah_hadir` | `jumlah_tidak_hadir` | `muktamad` | `tarikh_muktamad`
+`id` | `id_rph` | `emel_guru` | `tarikh_pdp` | `masa` | `tarikh_laporan` | `mata_pelajaran` | `kelas` | `hadir` | `tidak_hadir` | `jumlah_hadir` | `jumlah_tidak_hadir` | `tidak_terlibat` | `muktamad` | `tarikh_muktamad`
 
 - **`tarikh_pdp` & `masa`** (Lajur D–E): Disimpan dalam format teks (`@`) bagi mengelakkan penukaran automatik tarikh/nombor oleh Google Sheets.
-- **`muktamad` & `tarikh_muktamad`** (Lajur M–N): Emel pengguna yang memuktamadkan rekod rasmi hari/kelas dan cop masanya.
+- **`tidak_terlibat`** (Lajur M): Senarai murid **Tidak Terlibat** (mata pelajaran pilihan/elektif) format `NAMA MURID MYKAD|NAMA MURID MYKAD`. Rekod yang mempunyai nilai dalam lajur ini dikecualikan daripada pemilihan automatik atau manual sebagai rekod Kehadiran Sekolah / Muktamad.
+- **`muktamad` & `tarikh_muktamad`** (Lajur N–O): Emel pengguna yang memuktamadkan rekod rasmi hari/kelas dan cop masanya (hanya untuk rekod tanpa `tidak_terlibat`; dikosongkan secara automatik jika rekod disunting menambah `tidak_terlibat`).
 
 ### 3.10 `QueueEmelLaporan` (Baris 1 Pengepala, Lajur A–O)
 
@@ -244,8 +246,8 @@ Fail Sheet Murid mengandungi **tepat 2 tabsheet**:
 Setiap guru mempunyai satu fail Google Sheet persendirian bagi setiap sesi yang disertainya dengan **5 tabsheet**:
 - **`JadualGuru`** (Lajur A–K): Rekod jadual waktu persendirian guru bagi sesi berkenaan.
 - **`RPH`** (Lajur A–P): Rekod RPH persendirian guru (termasuk `pbd` dan `kehadiran`).
-- **`PBD`** (Lajur A–N): Rekod PBD persendirian guru (selaras dengan `PBD_SHEET_HEADERS`).
-- **`KehadiranMurid`** (Lajur A–L): Rekod kehadiran murid persendirian guru (tanpa lajur pentadbiran `muktamad`/`tarikh_muktamad`).
+- **`PBD`** (Lajur A–O): Rekod PBD persendirian guru (selaras dengan `PBD_SHEET_HEADERS`, termasuk `tidak_terlibat` di Lajur O).
+- **`KehadiranMurid`** (Lajur A–M): Rekod kehadiran murid persendirian guru (seragam dengan lajur A–M Sheet Sesi termasuk `tidak_terlibat` di Lajur M, tanpa lajur pentadbiran `muktamad`/`tarikh_muktamad` di Lajur N–O).
 - **`GoogleClassroom`** (Lajur A–M): Rekod Google Classroom yang dijana oleh guru bagi sesi berkenaan.
 
 ---

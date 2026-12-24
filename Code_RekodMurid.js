@@ -510,7 +510,7 @@ function getRekodMuridKehadiranAsOwner_(payload, actorUser) {
 
   const teacherNameMap = rmBuildTeacherNameMap_();
   const lastRow = shKehad.getLastRow();
-  const numCols = Math.min(Math.max(shKehad.getLastColumn(), 12), 14);
+  const numCols = Math.min(Math.max(shKehad.getLastColumn(), 13), 15);
   const values = shKehad.getRange(2, 1, lastRow - 1, numCols).getValues();
 
   // Langkah 1: Imbas semua baris untuk dapatkan slot PdP murid + kumpul calon muktamad bagi tarikh-kelas terlibat
@@ -548,11 +548,14 @@ function getRekodMuridKehadiranAsOwner_(payload, actorUser) {
     const masa = rmNormalizeSpaces_(row[4]);
     const tarikhLaporan = rmFormatTimestampMY_(row[5]);
     const mp = rmNormalizeSpaces_(row[6]);
-    const muktamadEmail = numCols >= 13 ? String(row[12] || '').trim().toLowerCase() : '';
-    const tarikhMuktamad = numCols >= 14 ? rmFormatTimestampMY_(row[13]) : '';
+    const hasTidakTerlibat = numCols >= 13 && String(row[12] || '').trim() !== '';
+    const muktamadEmail = numCols >= 14 ? String(row[13] || '').trim().toLowerCase() : '';
+    const tarikhMuktamad = numCols >= 15 ? rmFormatTimestampMY_(row[14]) : '';
 
     const dcKey = `${tarikhPdp}|${kelas.toUpperCase()}`;
-    relevantDateClassKeys.add(dcKey);
+    if (!hasTidakTerlibat) {
+      relevantDateClassKeys.add(dcKey);
+    }
 
     studentMatchedRows.push({
       rowIdx: i + 2,
@@ -566,6 +569,7 @@ function getRekodMuridKehadiranAsOwner_(payload, actorUser) {
       guru_nama: teacherNameMap[emelGuru] || emelGuru || '-',
       kelas,
       status,
+      has_tidak_terlibat: hasTidakTerlibat,
       muktamad: muktamadEmail,
       muktamad_nama: muktamadEmail ? teacherNameMap[muktamadEmail] || muktamadEmail : '',
       tarikh_muktamad: tarikhMuktamad,
@@ -573,8 +577,8 @@ function getRekodMuridKehadiranAsOwner_(payload, actorUser) {
     });
   }
 
-  // Langkah 2: Kumpul SEMUA rekod kelas bagi setiap (tarikh_pdp, kelas) terlibat supaya penentuan muktamad
-  // 100% selaras dengan pickSchoolDayWinnerFromList_ (Code_Kehadiran.js)
+  // Langkah 2: Kumpul SEMUA rekod kelas yang LAYAK (tiada tidak_terlibat) bagi setiap (tarikh_pdp, kelas) terlibat
+  // supaya penentuan muktamad 100% selaras dengan pickSchoolDayWinnerFromList_ (Code_Kehadiran.js)
   const candidatesByDateClass = {};
   for (let i = 0; i < values.length; i++) {
     const row = values[i];
@@ -582,6 +586,8 @@ function getRekodMuridKehadiranAsOwner_(payload, actorUser) {
     if (!id) continue;
     const tarikhPdp = normalizeRphDateToYMD_(row[3]);
     if (!tarikhPdp) continue;
+    const hasTidakTerlibat = numCols >= 13 && String(row[12] || '').trim() !== '';
+    if (hasTidakTerlibat) continue;
     const kelas = rmNormalizeSpaces_(row[7]);
     const dcKey = `${tarikhPdp}|${kelas.toUpperCase()}`;
     if (!relevantDateClassKeys.has(dcKey)) continue;
@@ -594,8 +600,9 @@ function getRekodMuridKehadiranAsOwner_(payload, actorUser) {
       kelas,
       mata_pelajaran: rmNormalizeSpaces_(row[6]),
       tarikh_laporan: rmFormatTimestampMY_(row[5]),
-      muktamad: numCols >= 13 ? String(row[12] || '').trim().toLowerCase() : '',
-      tarikh_muktamad: numCols >= 14 ? rmFormatTimestampMY_(row[13]) : '',
+      hasTidakTerlibat: false,
+      muktamad: numCols >= 14 ? String(row[13] || '').trim().toLowerCase() : '',
+      tarikh_muktamad: numCols >= 15 ? rmFormatTimestampMY_(row[14]) : '',
     });
   }
 
@@ -621,7 +628,7 @@ function getRekodMuridKehadiranAsOwner_(payload, actorUser) {
     let matchedRec = studentRowById[winner.id] || null;
     let isWinnerRecord = Boolean(matchedRec);
     if (!matchedRec) {
-      const studentCands = studentMatchedRows.filter((r) => r.dcKey === dcKey);
+      const studentCands = studentMatchedRows.filter((r) => r.dcKey === dcKey && !r.has_tidak_terlibat);
       if (studentCands.length > 0) {
         matchedRec = pickWinner(studentCands);
       }

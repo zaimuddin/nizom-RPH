@@ -471,6 +471,7 @@
         pendingSyncIds: [],
         classStudentsMap: {},
         studentEmailMap: { byMykad: {}, byComposite: {} },
+        tidakTerlibatPrefsMap: {},
         teacherSubjects: [],
         teacherClasses: [],
         teacherSchedulePairs: [],
@@ -542,6 +543,7 @@
               pendingSyncIds: Array.isArray(p.pendingSyncIds) ? p.pendingSyncIds : [],
               classStudentsMap: p.classStudentsMap || {},
               studentEmailMap: p.studentEmailMap || { byMykad: {}, byComposite: {} },
+              tidakTerlibatPrefsMap: p.tidakTerlibatPrefsMap && typeof p.tidakTerlibatPrefsMap === 'object' ? p.tidakTerlibatPrefsMap : {},
               teacherSubjects: Array.isArray(p.teacherSubjects) ? p.teacherSubjects : [],
               teacherClasses: Array.isArray(p.teacherClasses) ? p.teacherClasses : [],
               teacherSchedulePairs: Array.isArray(p.teacherSchedulePairs) ? p.teacherSchedulePairs : [],
@@ -581,7 +583,19 @@
             const nextPending = Array.isArray(action.payload.pendingSyncIds)
               ? action.payload.pendingSyncIds
               : Array.from(new Set([...state.pendingSyncIds, saved.id]));
-            return { ...state, records: nextRecords, pendingSyncIds: nextPending };
+            let nextTtPrefs = state.tidakTerlibatPrefsMap || {};
+            const mpClean = String(saved.mata_pelajaran || '').replace(/\s+/g, ' ').trim();
+            const klsClean = String(saved.kelas || '').replace(/\s+/g, ' ').trim();
+            if (mpClean && klsClean && mpClean.toLowerCase() !== 'jadual ganti') {
+              const ttKey = `${mpClean.toUpperCase()}||${klsClean.toUpperCase()}`;
+              nextTtPrefs = { ...nextTtPrefs };
+              if (Array.isArray(saved.tidak_terlibat) && saved.tidak_terlibat.length > 0) {
+                nextTtPrefs[ttKey] = saved.tidak_terlibat;
+              } else {
+                delete nextTtPrefs[ttKey];
+              }
+            }
+            return { ...state, records: nextRecords, pendingSyncIds: nextPending, tidakTerlibatPrefsMap: nextTtPrefs };
           }
           case 'DELETE_RECORD': {
             const delId = action.payload && action.payload.id;
@@ -680,7 +694,7 @@
         return { byMykad, byComposite };
       };
 
-      function AnalisisPbdTab({ records = [], classStudentsMap = {}, studentEmailMap = { byMykad: {}, byComposite: {} }, activeSesi = '', schoolName = '', teacherName = '', teacherEmail = '', weeks = [] }) {
+      function AnalisisPbdTab({ records = [], classStudentsMap = {}, studentEmailMap = { byMykad: {}, byComposite: {} }, tidakTerlibatPrefsMap = {}, activeSesi = '', schoolName = '', teacherName = '', teacherEmail = '', weeks = [], onRefresh = null, loading = false }) {
         const [selectedPairKey, setSelectedPairKey] = useState('');
         const [selectedWeeks, setSelectedWeeks] = useState([]);
         const [weekMenuOpen, setWeekMenuOpen] = useState(false);
@@ -773,6 +787,7 @@
               rows: [],
               recordCount: 0,
               assessedStudents: 0,
+              excludedTtCount: 0,
               classTotals: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, td: 0, total: 0 },
             };
           }
@@ -785,10 +800,30 @@
               String(r.kelas || '').trim().toUpperCase() === targetKelasUpper,
           );
 
+          // Kumpulkan set murid Tidak Terlibat (TT) daripada rekod PBD (atau keutamaan TT guru jika tiada rekod)
+          const excludedTtLowerSet = new Set();
+          matchedRecords.forEach((rec) => {
+            (Array.isArray(rec.tidak_terlibat) ? rec.tidak_terlibat : []).forEach((stuRaw) => {
+              const clean = String(stuRaw || '').replace(/\s+/g, ' ').trim();
+              if (clean) excludedTtLowerSet.add(clean.toLowerCase());
+            });
+          });
+          if (matchedRecords.length === 0 && tidakTerlibatPrefsMap && typeof tidakTerlibatPrefsMap === 'object') {
+            const prefKey = `${String(targetMp || '').replace(/\s+/g, ' ').trim().toUpperCase()}||${targetKelasUpper}`;
+            const prefList = tidakTerlibatPrefsMap[prefKey];
+            if (Array.isArray(prefList)) {
+              prefList.forEach((stuRaw) => {
+                const clean = String(stuRaw || '').replace(/\s+/g, ' ').trim();
+                if (clean) excludedTtLowerSet.add(clean.toLowerCase());
+              });
+            }
+          }
+
           const studentMap = {};
           const ensureStudent = (rawName, isHistorical) => {
             const clean = String(rawName || '').replace(/\s+/g, ' ').trim();
             if (!clean) return null;
+            if (excludedTtLowerSet.has(clean.toLowerCase())) return null;
             const normKey = clean.toUpperCase();
             if (!studentMap[normKey]) {
               const emByComp = studentEmailMap?.byComposite?.[normKey] || '';
@@ -814,15 +849,20 @@
             return studentMap[normKey];
           };
 
-          // 1. Seed all active students from KelasMurid
+          // 1. Seed all active students from KelasMurid (tanpa murid TT)
           const rawClassEntry = classStudentsMap[targetKelasUpper] || classStudentsMap[activePair.kelas];
           const activeStudents = Array.isArray(rawClassEntry)
             ? rawClassEntry
             : (rawClassEntry && Array.isArray(rawClassEntry.students) ? rawClassEntry.students : []);
           activeStudents.forEach((s) => ensureStudent(s, false));
 
-          // 2. Aggregate TP1-TP6 and SPr details from matched PBD records
+          // 2. Aggregate TP1-TP6 and SPr details from matched PBD records (tanpa murid TT)
           matchedRecords.forEach((rec) => {
+            const recTtLower = new Set(
+              (Array.isArray(rec.tidak_terlibat) ? rec.tidak_terlibat : [])
+                .map((s) => String(s || '').replace(/\s+/g, ' ').trim().toLowerCase())
+                .filter(Boolean),
+            );
             const parsedSp = PBD_UTILS.parseStandardPrestasiToItems
               ? PBD_UTILS.parseStandardPrestasiToItems(rec.standard_prestasi || '')
               : { items: [] };
@@ -830,10 +870,6 @@
             const fallbackSpText = typeof rec.standard_prestasi === 'string' ? rec.standard_prestasi.trim() : '';
             const recDate = String(rec.tarikh || '').trim();
             const recDisplayDate = formatDisplayDate(recDate);
-            const spSummaryText =
-              spItems.length > 0
-                ? spItems.map((it) => String(it.text || '').trim()).filter(Boolean).join(' • ')
-                : fallbackSpText || 'Tidak Ditaksir (Tercicir daripada penetapan TP)';
 
             for (let tp = 1; tp <= 6; tp++) {
               const list = Array.isArray(rec[`TP${tp}`]) ? rec[`TP${tp}`] : [];
@@ -853,6 +889,8 @@
                       : [`Standard Prestasi TP${tp}`];
 
               list.forEach((stuRaw) => {
+                const stuCleanLower = String(stuRaw || '').replace(/\s+/g, ' ').trim().toLowerCase();
+                if (recTtLower.has(stuCleanLower)) return;
                 const entry = ensureStudent(stuRaw, true);
                 if (!entry) return;
                 entry.counts[tp] += 1;
@@ -870,6 +908,8 @@
 
             const tdList = Array.isArray(rec.TD) ? rec.TD : [];
             tdList.forEach((stuRaw) => {
+              const stuCleanLower = String(stuRaw || '').replace(/\s+/g, ' ').trim().toLowerCase();
+              if (recTtLower.has(stuCleanLower)) return;
               const entry = ensureStudent(stuRaw, true);
               if (!entry) return;
               entry.tdCount += 1;
@@ -918,9 +958,10 @@
             rows,
             recordCount: matchedRecords.length,
             assessedStudents,
+            excludedTtCount: excludedTtLowerSet.size,
             classTotals,
           };
-        }, [activePair, records, classStudentsMap, studentEmailMap]);
+        }, [activePair, recordsByWeek, classStudentsMap, studentEmailMap, tidakTerlibatPrefsMap]);
 
         const handleSort = (colKey) => {
           setSortConfig((prev) => {
@@ -1565,8 +1606,23 @@
                   </div>
                 </div>
 
-                <!-- Baris 2: 3 Butang Tindakan -->
+                <!-- Baris 2: Butang Tindakan -->
                 <div className="pt-2.5 border-t border-gray-100 flex items-center gap-2.5 flex-wrap">
+                  ${typeof onRefresh === 'function' && html`
+                    <button
+                      type="button"
+                      onClick=${onRefresh}
+                      disabled=${loading}
+                      title="Segar semula data rekod PBD terkini daripada pelayan"
+                      className="px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 hover:border-slate-300 hover:shadow-sm transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                    >
+                      <svg className=${`w-4 h-4 ${loading ? 'animate-spin' : ''}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+                        <polyline points="21 3 21 9 15 9" />
+                      </svg>
+                      <span>${loading ? 'Menyegarkan...' : 'Segar Semula'}</span>
+                    </button>
+                  `}
                   <button
                     type="button"
                     onClick=${handleToggleExpandAll}
@@ -2161,6 +2217,7 @@
           pendingSyncIds,
           classStudentsMap,
           studentEmailMap,
+          tidakTerlibatPrefsMap,
           teacherSubjects,
           teacherClasses,
           teacherSchedulePairs,
@@ -2638,6 +2695,28 @@
             .apiGetPbdById(d.linkedPbdId, activeSesi);
         };
 
+        const sessionDateRange = useMemo(() => {
+          const list = Array.isArray(weeks) ? weeks : [];
+          let minDate = '';
+          let maxDate = '';
+          list.forEach((w) => {
+            if (!w) return;
+            const sd = String(w.startDate || '').trim().slice(0, 10);
+            const ed = String(w.endDate || '').trim().slice(0, 10);
+            if (/^\d{4}-\d{2}-\d{2}$/.test(sd) && (!minDate || sd < minDate)) minDate = sd;
+            if (/^\d{4}-\d{2}-\d{2}$/.test(ed) && (!maxDate || ed > maxDate)) maxDate = ed;
+            if (Array.isArray(w.dates)) {
+              w.dates.forEach((dt) => {
+                const s = String(dt || '').trim().slice(0, 10);
+                if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return;
+                if (!minDate || s < minDate) minDate = s;
+                if (!maxDate || s > maxDate) maxDate = s;
+              });
+            }
+          });
+          return { min: minDate, max: maxDate };
+        }, [weeks]);
+
         const handleProceedCreateToTpModal = () => {
           if (rphCheck.loading) {
             Swal.fire('Menyemak Entri RPH', 'Sila tunggu sebentar sementara sistem menyemak pautan entri RPH bagi tarikh dan kelas ini.', 'info');
@@ -2649,6 +2728,11 @@
 
           if (!tarikh || !mp || !kelas) {
             Swal.fire('Medan Tidak Lengkap', 'Sila pilih Tarikh, Mata Pelajaran dan Kelas daripada jadual mengajar anda.', 'warning');
+            return;
+          }
+          if ((sessionDateRange.min && tarikh < sessionDateRange.min) || (sessionDateRange.max && tarikh > sessionDateRange.max)) {
+            const rangeText = `${formatDisplayDate(sessionDateRange.min)} hingga ${formatDisplayDate(sessionDateRange.max)}`;
+            Swal.fire('Tarikh Di Luar Sesi', `Sila pilih tarikh dalam julat sesi persekolahan ${activeSesi} (${rangeText}).`, 'warning');
             return;
           }
 
@@ -3070,10 +3154,13 @@
                     weeks=${weeks}
                     classStudentsMap=${classStudentsMap}
                     studentEmailMap=${studentEmailMap}
+                    tidakTerlibatPrefsMap=${tidakTerlibatPrefsMap}
                     activeSesi=${activeSesi}
                     schoolName=${(userData && userData.nama_sekolah) || NAMA_SEKOLAH_INIT || ''}
                     teacherName=${(userData && userData.nama_guru) || ''}
                     teacherEmail=${(userData && (userData.email || userData.emel_guru)) || ''}
+                    onRefresh=${() => loadBootstrap(activeSesi)}
+                    loading=${loading}
                   />
                 `}
 
@@ -3222,7 +3309,12 @@
                 const assessedCount = [1, 2, 3, 4, 5, 6].reduce((sum, tp) => sum + ((rec[`TP${tp}`] || []).length), 0);
                 const classRoster = getStudentsForClass(rec.kelas);
                 const classTotal = Array.isArray(classRoster) ? classRoster.length : 0;
-                const isComplete = classTotal > 0 && assessedCount >= classTotal;
+                const ttList = Array.isArray(rec.tidak_terlibat) ? rec.tidak_terlibat : [];
+                const ttLowerSet = new Set(ttList.map((n) => String(n || '').trim().toLowerCase()).filter(Boolean));
+                const eligibleTotal = classTotal > 0
+                  ? classRoster.filter((s) => !ttLowerSet.has(String(s || '').trim().toLowerCase())).length
+                  : 0;
+                const isComplete = eligibleTotal > 0 && assessedCount >= eligibleTotal;
                 return html`
                                         <tr key=${rec.id} className="pbd-table-row transition-colors">
                                           <td className="px-4 py-3 whitespace-nowrap align-top">
@@ -3263,8 +3355,8 @@
                                           </td>
                                           <td className="px-4 py-3 align-top">
                                             <div className="mb-1.5">
-                                              <span className=${`pbd-progress-badge ${isComplete ? '' : 'is-incomplete'} inline-block px-2 py-0.5 rounded-full text-[10px] font-extrabold border`}>
-                                                ${classTotal > 0 ? `${assessedCount}/${classTotal} murid` : `${assessedCount} murid`}
+                                              <span className=${`pbd-progress-badge ${isComplete ? '' : 'is-incomplete'} inline-block px-2 py-0.5 rounded-full text-[10px] font-extrabold border`} title=${ttLowerSet.size > 0 ? `${eligibleTotal} murid terlibat (${ttLowerSet.size} tidak terlibat dikecualikan)` : undefined}>
+                                                ${eligibleTotal > 0 ? `${assessedCount}/${eligibleTotal} murid` : `${assessedCount} murid`}
                                               </span>
                                             </div>
                                             <div className="flex flex-wrap items-center gap-1 max-w-[260px]">
@@ -3339,7 +3431,12 @@
                 const assessedCount = [1, 2, 3, 4, 5, 6].reduce((sum, tp) => sum + ((rec[`TP${tp}`] || []).length), 0);
                 const classRoster = getStudentsForClass(rec.kelas);
                 const classTotal = Array.isArray(classRoster) ? classRoster.length : 0;
-                const isComplete = classTotal > 0 && assessedCount >= classTotal;
+                const ttList = Array.isArray(rec.tidak_terlibat) ? rec.tidak_terlibat : [];
+                const ttLowerSet = new Set(ttList.map((n) => String(n || '').trim().toLowerCase()).filter(Boolean));
+                const eligibleTotal = classTotal > 0
+                  ? classRoster.filter((s) => !ttLowerSet.has(String(s || '').trim().toLowerCase())).length
+                  : 0;
+                const isComplete = eligibleTotal > 0 && assessedCount >= eligibleTotal;
                 return html`
                                   <div key=${rec.id} className="pbd-surface-card bg-white rounded-2xl border border-gray-200 p-3.5 space-y-2.5 shadow-xs">
                                     <div className="flex items-start justify-between gap-2">
@@ -3356,8 +3453,8 @@
                     : rec.id_rph
                       ? html`<span className="pbd-link-badge-linked px-1.5 py-0.5 rounded-md text-[9.5px] font-bold border">Pautan RPH</span>`
                       : null}
-                                        <span className=${`pbd-progress-badge ${isComplete ? '' : 'is-incomplete'} px-2 py-0.5 rounded-full text-[10px] font-extrabold border`}>
-                                          ${classTotal > 0 ? `${assessedCount}/${classTotal} murid` : `${assessedCount} murid`}
+                                        <span className=${`pbd-progress-badge ${isComplete ? '' : 'is-incomplete'} px-2 py-0.5 rounded-full text-[10px] font-extrabold border`} title=${ttLowerSet.size > 0 ? `${eligibleTotal} murid terlibat (${ttLowerSet.size} tidak terlibat dikecualikan)` : undefined}>
+                                          ${eligibleTotal > 0 ? `${assessedCount}/${eligibleTotal} murid` : `${assessedCount} murid`}
                                         </span>
                                       </div>
                                     </div>
@@ -3469,6 +3566,9 @@
                           <label className="block font-bold text-slate-700 mb-1.5">Tarikh <span className="text-rose-500">*</span></label>
                           <input
                             type="date"
+                            min=${sessionDateRange.min || undefined}
+                            max=${sessionDateRange.max || undefined}
+                            title=${sessionDateRange.min && sessionDateRange.max ? `Julat tarikh sesi ${activeSesi}: ${formatDisplayDate(sessionDateRange.min)} hingga ${formatDisplayDate(sessionDateRange.max)}` : undefined}
                             value=${createForm.tarikh}
                             onChange=${(e) => handleCreateDateChange(e.target.value)}
                             className="pbd-filter-input w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white outline-none focus:ring-2 focus:ring-amber-400 transition-all"
@@ -3906,6 +4006,7 @@
                   initialRecord=${pbdModalState.initialRecord}
                   spRawText=${pbdModalState.spRawText}
                   prefetchedStudents=${pbdModalState.students}
+                  tidakTerlibatPrefsMap=${tidakTerlibatPrefsMap}
                 />
               `}
             </div>

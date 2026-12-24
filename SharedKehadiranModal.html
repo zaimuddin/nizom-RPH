@@ -83,6 +83,19 @@
     box-shadow: 0 3px 10px -2px rgba(5, 150, 105, 0.22), inset 0 0 0 1px rgba(5, 150, 105, 0.12);
   }
 
+  /* Tab Paling Kanan: Tidak Terlibat (Unselected = Neutral, Selected = Kebiruan / Blue-Sky) */
+  .kehad-pill-tt-unselected {
+    background-color: #ffffff;
+    border-color: #e2e8f0;
+    color: #334155;
+  }
+  .kehad-pill-tt-selected {
+    background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+    border-color: #2563eb;
+    color: #1e3a8a;
+    box-shadow: 0 3px 10px -2px rgba(37, 99, 235, 0.24), inset 0 0 0 1px rgba(37, 99, 235, 0.12);
+  }
+
   @media (hover: hover) and (pointer: fine) {
     .kehad-pill-absent-unselected:hover:not(:disabled) {
       background-color: #fff1f2;
@@ -104,17 +117,71 @@
       background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%);
       border-color: #047857;
     }
+    .kehad-pill-tt-unselected:hover:not(:disabled) {
+      background-color: #eff6ff;
+      border-color: #93c5fd;
+      color: #1d4ed8;
+      box-shadow: 0 2px 6px -1px rgba(37, 99, 235, 0.12);
+    }
+    .kehad-pill-tt-selected:hover:not(:disabled) {
+      background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%);
+      border-color: #1d4ed8;
+    }
   }
 </style>
 
 <script>
   ((global) => {
     const CACHE_PREFIX = 'nRPH_kehadiran_students_v1_';
+    const TT_PREF_CACHE_PREFIX = 'nRPH_tt_pref_v1_';
     const CACHE_TTL_MS = 30 * 60 * 1000;
     const pendingStudentFetches = {};
 
     const normalizeSpaceUpper = (val) => String(val || '').replace(/\s+/g, ' ').trim().toUpperCase();
     const normalizeSpaceTrim = (val) => String(val || '').replace(/\s+/g, ' ').trim();
+    const isJadualGantiSubjectClient = (mp) =>
+      normalizeSpaceTrim(mp).toLowerCase() === 'jadual ganti';
+
+    const getTtPrefMapKey = (mp, kelas) => {
+      const m = normalizeSpaceUpper(mp);
+      const c = normalizeSpaceUpper(kelas);
+      if (!m || !c || isJadualGantiSubjectClient(mp)) return '';
+      return `${m}||${c}`;
+    };
+
+    const getTtPrefCacheKey = (sesi, mp, kelas) => {
+      const mapKey = getTtPrefMapKey(mp, kelas);
+      if (!mapKey) return '';
+      const s = String(sesi || 'default').trim();
+      return `${TT_PREF_CACHE_PREFIX}${s}_${mapKey}`;
+    };
+
+    const getCachedTtPref = (sesi, mp, kelas) => {
+      try {
+        const key = getTtPrefCacheKey(sesi, mp, kelas);
+        if (!key) return null;
+        const raw = localStorage.getItem(key);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed)) return null;
+        return parsed.map(normalizeSpaceTrim).filter(Boolean);
+      } catch (e) {
+        return null;
+      }
+    };
+
+    const setCachedTtPref = (sesi, mp, kelas, list) => {
+      try {
+        const key = getTtPrefCacheKey(sesi, mp, kelas);
+        if (!key) return;
+        const clean = Array.isArray(list) ? list.map(normalizeSpaceTrim).filter(Boolean) : [];
+        if (clean.length === 0) {
+          localStorage.removeItem(key);
+        } else {
+          localStorage.setItem(key, JSON.stringify(clean));
+        }
+      } catch (e) { }
+    };
 
     const parseNameAndMykadClient = (rawEntry) => {
       const s = normalizeSpaceTrim(rawEntry);
@@ -286,11 +353,29 @@
       if (existingRecord) {
         const hadirArr = Array.isArray(existingRecord.hadir) ? existingRecord.hadir : [];
         const thArr = Array.isArray(existingRecord.tidak_hadir) ? existingRecord.tidak_hadir : [];
+        const ttArr = Array.isArray(existingRecord.tidak_terlibat) ? existingRecord.tidak_terlibat : [];
         hadirArr.forEach(pushStudent);
         thArr.forEach(pushStudent);
+        ttArr.forEach(pushStudent);
       }
 
       return ordered.map((item) => mapByValueUpper[item.value.toUpperCase()] || item);
+    };
+
+    const buildTtMapFromListForStudents = (prefList, students) => {
+      const validSet = new Set(
+        (Array.isArray(students) ? students : [])
+          .map((stu) => normalizeSpaceUpper(stu?.value))
+          .filter(Boolean),
+      );
+      const nextMap = {};
+      (Array.isArray(prefList) ? prefList : []).forEach((entry) => {
+        const k = normalizeSpaceUpper(entry);
+        if (k && validSet.has(k)) {
+          nextMap[k] = true;
+        }
+      });
+      return nextMap;
     };
 
     const getInitialModalState = () => ({
@@ -299,6 +384,8 @@
       activeTab: 'tidak_hadir', // Lalai kiri: 'Tanda Tidak Hadir ( <count> )'
       students: [],
       absentMap: {}, // key: value.toUpperCase() => true jika Tidak Hadir
+      ttMap: {}, // key: value.toUpperCase() => true jika Tidak Terlibat
+      autoPrefilledTtCount: 0,
       recordId: '',
       idRph: '',
     });
@@ -318,11 +405,17 @@
           return { ...state, loading: false, error: action.error || 'Ralat memuatkan murid.' };
         case 'HYDRATE_DATA': {
           const students = Array.isArray(action.students) ? action.students : [];
+          const ttMap = {};
+          const ttList = Array.isArray(action.tidakTerlibatList) ? action.tidakTerlibatList : [];
+          ttList.forEach((entry) => {
+            const k = normalizeSpaceUpper(entry);
+            if (k) ttMap[k] = true;
+          });
           const absentMap = {};
           const thList = Array.isArray(action.tidakHadirList) ? action.tidakHadirList : [];
           thList.forEach((entry) => {
             const k = normalizeSpaceUpper(entry);
-            if (k) absentMap[k] = true;
+            if (k && !ttMap[k]) absentMap[k] = true;
           });
           return {
             ...state,
@@ -330,15 +423,32 @@
             error: '',
             students,
             absentMap,
+            ttMap,
+            autoPrefilledTtCount: Number(action.autoPrefilledTtCount) || 0,
             recordId: action.recordId !== undefined ? action.recordId : state.recordId,
             idRph: action.idRph !== undefined ? action.idRph : state.idRph,
           };
         }
-        case 'SET_TAB':
-          return { ...state, activeTab: action.tab === 'hadir' ? 'hadir' : 'tidak_hadir' };
+        case 'APPLY_AUTO_TT': {
+          const nextTtMap = buildTtMapFromListForStudents(action.list, state.students);
+          const nextAbsentMap = { ...state.absentMap };
+          Object.keys(nextTtMap).forEach((k) => {
+            delete nextAbsentMap[k];
+          });
+          return {
+            ...state,
+            ttMap: nextTtMap,
+            absentMap: nextAbsentMap,
+            autoPrefilledTtCount: Object.keys(nextTtMap).length,
+          };
+        }
+        case 'SET_TAB': {
+          const valid = ['tidak_hadir', 'hadir', 'tidak_terlibat'];
+          return { ...state, activeTab: valid.includes(action.tab) ? action.tab : 'tidak_hadir' };
+        }
         case 'TOGGLE_ABSENT': {
           const key = normalizeSpaceUpper(action.key);
-          if (!key) return state;
+          if (!key || state.ttMap[key]) return state;
           const nextMap = { ...state.absentMap };
           if (nextMap[key]) {
             delete nextMap[key];
@@ -347,15 +457,35 @@
           }
           return { ...state, absentMap: nextMap };
         }
+        case 'TOGGLE_TT': {
+          const key = normalizeSpaceUpper(action.key);
+          if (!key) return state;
+          const nextTtMap = { ...state.ttMap };
+          const nextAbsentMap = { ...state.absentMap };
+          if (nextTtMap[key]) {
+            delete nextTtMap[key];
+          } else {
+            nextTtMap[key] = true;
+            // Apabila dipindahkan ke Tidak Terlibat, kosongkan tanda TH supaya jika dinyahpilih nanti kembali Hadir
+            delete nextAbsentMap[key];
+          }
+          return { ...state, ttMap: nextTtMap, absentMap: nextAbsentMap };
+        }
         case 'SET_ALL_IN_ACTIVE_TAB': {
           const markChecked = Boolean(action.checked);
+          if (state.activeTab === 'tidak_terlibat') {
+            if (!markChecked) {
+              return { ...state, ttMap: {}, autoPrefilledTtCount: 0 };
+            }
+            return state;
+          }
           const nextMap = {};
           const shouldMarkAbsent =
             state.activeTab === 'tidak_hadir' ? markChecked : !markChecked;
           if (shouldMarkAbsent) {
             (state.students || []).forEach((stu) => {
               const k = normalizeSpaceUpper(stu?.value);
-              if (k) nextMap[k] = true;
+              if (k && !state.ttMap[k]) nextMap[k] = true;
             });
           }
           return { ...state, absentMap: nextMap };
@@ -374,15 +504,18 @@
       context = null,
       initialRecord = null,
       initialStudents = null,
+      tidakTerlibatPrefsMap = null,
       managementUrl = '',
     }) => {
-      const { useReducer, useEffect, useMemo, useCallback } = global.React;
+      const { useReducer, useEffect, useMemo, useCallback, useRef } = global.React;
       const html = global.html || global.htm.bind(global.React.createElement);
       const [state, dispatch] = useReducer(kehadiranModalReducer, undefined, getInitialModalState);
+      const userTouchedTtRef = useRef(false);
 
       const safeContext = context || {};
       const className = normalizeSpaceTrim(safeContext.kelas || (initialRecord && initialRecord.kelas) || '');
       const subjectName = normalizeSpaceTrim(safeContext.mata_pelajaran || (initialRecord && initialRecord.mata_pelajaran) || '');
+      const isJadualGanti = isJadualGantiSubjectClient(subjectName);
       const tarikhPdp = String(safeContext.tarikh_pdp || safeContext.tarikh || (initialRecord && initialRecord.tarikh_pdp) || '').trim();
       const masaSlot = String(safeContext.masa || (initialRecord && initialRecord.masa) || '').trim();
       const targetKehadiranId = String(safeContext.kehadiranId || (initialRecord && initialRecord.id) || '').trim();
@@ -392,6 +525,17 @@
       useEffect(() => {
         if (!isOpen) return undefined;
         let cancelled = false;
+        userTouchedTtRef.current = false;
+
+        const isNewEntry = !targetKehadiranId && !initialRecord;
+        const ttMapKey = getTtPrefMapKey(subjectName, className);
+        const canAutoPrefillTt = isNewEntry && Boolean(ttMapKey);
+        const prefFromProp =
+          canAutoPrefillTt && tidakTerlibatPrefsMap && Array.isArray(tidakTerlibatPrefsMap[ttMapKey])
+            ? tidakTerlibatPrefsMap[ttMapKey]
+            : null;
+        const prefFromCache = canAutoPrefillTt && !prefFromProp ? getCachedTtPref(targetSesi, subjectName, className) : null;
+        const immediatePrefList = prefFromProp || prefFromCache || [];
 
         const cachedList =
           Array.isArray(initialStudents) && initialStudents.length > 0
@@ -410,10 +554,14 @@
             type: 'HYDRATE_DATA',
             students: mergedImmediate,
             tidakHadirList: initialRecord.tidak_hadir || [],
+            tidakTerlibatList: isJadualGanti ? [] : (initialRecord.tidak_terlibat || []),
+            autoPrefilledTtCount: 0,
             recordId: initialRecord.id || targetKehadiranId,
             idRph: initialRecord.id_rph || targetRphId,
           });
         } else if (cachedList && !targetKehadiranId) {
+          const mergedImmediate = mergeRosterWithSavedRecord(cachedList, null);
+          const autoMatched = canAutoPrefillTt ? Object.keys(buildTtMapFromListForStudents(immediatePrefList, mergedImmediate)) : [];
           dispatch({
             type: 'RESET_OPEN',
             loading: false,
@@ -422,8 +570,10 @@
           });
           dispatch({
             type: 'HYDRATE_DATA',
-            students: mergeRosterWithSavedRecord(cachedList, null),
+            students: mergedImmediate,
             tidakHadirList: [],
+            tidakTerlibatList: canAutoPrefillTt ? immediatePrefList.filter((e) => autoMatched.includes(normalizeSpaceUpper(e))) : [],
+            autoPrefilledTtCount: autoMatched.length,
             recordId: '',
             idRph: targetRphId,
           });
@@ -470,13 +620,49 @@
 
             if (!cancelled) {
               const finalStudents = mergeRosterWithSavedRecord(fetchedStudents, fetchedRecord);
-              dispatch({
-                type: 'HYDRATE_DATA',
-                students: finalStudents,
-                tidakHadirList: fetchedRecord ? fetchedRecord.tidak_hadir || [] : [],
-                recordId: (fetchedRecord && fetchedRecord.id) || targetKehadiranId,
-                idRph: (fetchedRecord && fetchedRecord.id_rph) || targetRphId,
-              });
+              if (fetchedRecord) {
+                dispatch({
+                  type: 'HYDRATE_DATA',
+                  students: finalStudents,
+                  tidakHadirList: fetchedRecord.tidak_hadir || [],
+                  tidakTerlibatList: isJadualGanti ? [] : (fetchedRecord.tidak_terlibat || []),
+                  autoPrefilledTtCount: 0,
+                  recordId: fetchedRecord.id || targetKehadiranId,
+                  idRph: fetchedRecord.id_rph || targetRphId,
+                });
+              } else {
+                const autoList = canAutoPrefillTt ? immediatePrefList : [];
+                const autoMatched = canAutoPrefillTt ? Object.keys(buildTtMapFromListForStudents(autoList, finalStudents)) : [];
+                if (!userTouchedTtRef.current) {
+                  dispatch({
+                    type: 'HYDRATE_DATA',
+                    students: finalStudents,
+                    tidakHadirList: [],
+                    tidakTerlibatList: canAutoPrefillTt ? autoList.filter((e) => autoMatched.includes(normalizeSpaceUpper(e))) : [],
+                    autoPrefilledTtCount: autoMatched.length,
+                    recordId: '',
+                    idRph: targetRphId,
+                  });
+                }
+
+                // Segerak memori rasmi daripada UserProperties pelayan (untuk merentas peranti)
+                if (canAutoPrefillTt) {
+                  try {
+                    const prefRes = await callGasKehadiranModal(
+                      'apiGetTeacherTidakTerlibatPref',
+                      subjectName,
+                      className,
+                      targetSesi,
+                    );
+                    if (!cancelled && prefRes?.success && Array.isArray(prefRes.students)) {
+                      setCachedTtPref(targetSesi, subjectName, className, prefRes.students);
+                      if (!userTouchedTtRef.current) {
+                        dispatch({ type: 'APPLY_AUTO_TT', list: prefRes.students });
+                      }
+                    }
+                  } catch (prefErr) { }
+                }
+              }
             }
           } catch (err) {
             if (!cancelled) {
@@ -497,13 +683,17 @@
         return () => {
           cancelled = true;
         };
-      }, [isOpen, className, targetKehadiranId, targetRphId, targetSesi]);
+      }, [isOpen, className, subjectName, targetKehadiranId, targetRphId, targetSesi]);
 
       const genderGroups = useMemo(() => {
+        const isTtTab = state.activeTab === 'tidak_terlibat';
+        const visibleList = isTtTab
+          ? state.students
+          : state.students.filter((stu) => !state.ttMap[stu.value.toUpperCase()]);
         const lelaki = [];
         const perempuan = [];
         const lain = [];
-        state.students.forEach((stu) => {
+        visibleList.forEach((stu) => {
           const g = inferJantinaSmart(stu);
           if (g === 'Lelaki') lelaki.push(stu);
           else if (g === 'Perempuan') perempuan.push(stu);
@@ -532,37 +722,63 @@
           columns.push({ key: 'Semua', label: 'Senarai Murid', students: lain });
         }
         return columns;
-      }, [state.students]);
+      }, [state.students, state.ttMap, state.activeTab]);
 
       const counts = useMemo(() => {
-        const total = state.students.length;
+        let tidakTerlibat = 0;
         let tidakHadir = 0;
+        let hadir = 0;
         state.students.forEach((stu) => {
-          if (state.absentMap[stu.value.toUpperCase()]) tidakHadir += 1;
+          const k = stu.value.toUpperCase();
+          if (state.ttMap[k]) {
+            tidakTerlibat += 1;
+          } else if (state.absentMap[k]) {
+            tidakHadir += 1;
+          } else {
+            hadir += 1;
+          }
         });
-        const hadir = Math.max(0, total - tidakHadir);
-        return { hadir, tidakHadir, jumlah: total };
-      }, [state.students, state.absentMap]);
+        const terlibat = hadir + tidakHadir;
+        return { hadir, tidakHadir, tidakTerlibat, terlibat, jumlah: terlibat };
+      }, [state.students, state.absentMap, state.ttMap]);
 
       const handleToggleStudent = useCallback(
         (stuValue) => {
           if (isArchived) return;
-          dispatch({ type: 'TOGGLE_ABSENT', key: stuValue });
+          if (state.activeTab === 'tidak_terlibat') {
+            userTouchedTtRef.current = true;
+            dispatch({ type: 'TOGGLE_TT', key: stuValue });
+          } else {
+            dispatch({ type: 'TOGGLE_ABSENT', key: stuValue });
+          }
         },
-        [isArchived],
+        [isArchived, state.activeTab],
       );
 
       const handleSaveClick = useCallback(() => {
         if (isArchived || state.loading) return;
         const hadirArr = [];
         const tidakHadirArr = [];
+        const tidakTerlibatArr = [];
         state.students.forEach((stu) => {
-          if (state.absentMap[stu.value.toUpperCase()]) {
+          const k = stu.value.toUpperCase();
+          if (!isJadualGanti && state.ttMap[k]) {
+            tidakTerlibatArr.push(stu.value);
+          } else if (state.absentMap[k]) {
             tidakHadirArr.push(stu.value);
           } else {
             hadirArr.push(stu.value);
           }
         });
+
+        if (hadirArr.length + tidakHadirArr.length === 0) {
+          return;
+        }
+
+        // Kemas kini cache tempatan kongsi (kecuali Jadual Ganti) supaya pembukaan modal seterusnya pantas
+        if (!isJadualGanti) {
+          setCachedTtPref(targetSesi, subjectName, className, tidakTerlibatArr);
+        }
 
         const payload = {
           id: state.recordId || targetKehadiranId || '',
@@ -573,6 +789,7 @@
           kelas: className,
           hadir: hadirArr,
           tidak_hadir: tidakHadirArr,
+          tidak_terlibat: tidakTerlibatArr,
           jumlah_hadir: hadirArr.length,
           jumlah_tidak_hadir: tidakHadirArr.length,
           sesi: targetSesi,
@@ -589,6 +806,7 @@
         state.loading,
         state.students,
         state.absentMap,
+        state.ttMap,
         state.recordId,
         state.idRph,
         targetKehadiranId,
@@ -596,6 +814,7 @@
         tarikhPdp,
         masaSlot,
         subjectName,
+        isJadualGanti,
         className,
         targetSesi,
         onSaved,
@@ -636,7 +855,7 @@
                   </svg>
                 </span>
                 <h2 id="kehad-modal-title" className="text-sm sm:text-base font-extrabold text-slate-800 truncate tracking-tight">
-                  ${`Catatan Kehadiran ${className || 'Kelas'}`}
+                  ${`Rekod Kehadiran ${className || 'Kelas'}`}
                 </h2>
                 ${isArchived &&
                 html`<span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border-2 border-amber-400 shrink-0">Arkib</span>`}
@@ -664,38 +883,80 @@
                 <span className="kehad-stat-pill kehad-stat-th inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-rose-50 text-rose-700 border-2 border-rose-400 shadow-xs">
                   TH: <span className="tabular-nums">${counts.tidakHadir}</span>
                 </span>
-                <span className="kehad-stat-pill kehad-stat-j inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-slate-100 text-slate-700 border-2 border-slate-400 shadow-xs">
+                <span className="kehad-stat-pill kehad-stat-j inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-slate-100 text-slate-700 border-2 border-slate-400 shadow-xs" title="Jumlah murid terlibat (H + TH)">
                   J: <span className="tabular-nums">${counts.jumlah}</span>
                 </span>
+                ${!isJadualGanti && counts.tidakTerlibat > 0 &&
+                html`
+                  <span
+                    className="kehad-stat-pill kehad-stat-tt inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-blue-50 text-blue-700 border-2 border-blue-400 shadow-xs"
+                    title="Bilangan murid Tidak Terlibat (dikecualikan daripada mata pelajaran ini)"
+                  >
+                    TT: <span className="tabular-nums">${counts.tidakTerlibat}</span>
+                  </span>
+                `}
               </div>
             </div>
 
-            <!-- 2. Dua Tab Kiri (Lalai: Tanda Tidak Hadir) & Kanan (Tanda Hadir) -->
-            <div className="kehad-tabs-bar px-3 sm:px-5 pt-2.5 pb-2 border-b border-slate-200 bg-slate-50/80 grid grid-cols-2 gap-2 shrink-0">
+            <!-- 2. Tab Modal (2 Tab untuk Jadual Ganti, 3 Tab termasuk Tidak Terlibat untuk subjek biasa) -->
+            <div className=${`kehad-tabs-bar px-3 sm:px-5 pt-2.5 pb-2 border-b border-slate-200 bg-slate-50/80 grid gap-1.5 sm:gap-2 shrink-0 ${isJadualGanti ? 'grid-cols-2' : 'grid-cols-3'}`}>
               <button
                 type="button"
                 onClick=${() => dispatch({ type: 'SET_TAB', tab: 'tidak_hadir' })}
-                className=${`kehad-tab-btn px-2.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-bold border transition-all duration-150 cursor-pointer flex items-center justify-center gap-1.5 ${
+                className=${`kehad-tab-btn px-1.5 sm:px-3 py-2 rounded-xl text-[11px] sm:text-sm font-bold border transition-all duration-150 cursor-pointer flex items-center justify-center gap-1 ${
                   state.activeTab === 'tidak_hadir'
                     ? 'kehad-tab-absent-active bg-gradient-to-r from-rose-600 to-pink-600 hover:from-rose-700 hover:to-pink-700 text-white border-rose-600 hover:border-rose-700 shadow-sm'
                     : 'kehad-tab-inactive kehad-tab-absent-inactive bg-white hover:bg-rose-50 text-slate-600 hover:text-rose-700 border-slate-200 hover:border-rose-300'
                 }`}
               >
-                <span className="truncate">${`Tanda Tidak Hadir ( ${counts.tidakHadir} )`}</span>
+                <span className="truncate">${`Tanda Tidak Hadir (${counts.tidakHadir})`}</span>
               </button>
 
               <button
                 type="button"
                 onClick=${() => dispatch({ type: 'SET_TAB', tab: 'hadir' })}
-                className=${`kehad-tab-btn px-2.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-bold border transition-all duration-150 cursor-pointer flex items-center justify-center gap-1.5 ${
+                className=${`kehad-tab-btn px-1.5 sm:px-3 py-2 rounded-xl text-[11px] sm:text-sm font-bold border transition-all duration-150 cursor-pointer flex items-center justify-center gap-1 ${
                   state.activeTab === 'hadir'
                     ? 'kehad-tab-present-active bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white border-emerald-600 hover:border-emerald-700 shadow-sm'
                     : 'kehad-tab-inactive kehad-tab-present-inactive bg-white hover:bg-emerald-50 text-slate-600 hover:text-emerald-700 border-slate-200 hover:border-emerald-300'
                 }`}
               >
-                <span className="truncate">${`Tanda Hadir ( ${counts.hadir} )`}</span>
+                <span className="truncate">${`Tanda Hadir (${counts.hadir})`}</span>
               </button>
+
+              ${!isJadualGanti &&
+              html`
+                <button
+                  type="button"
+                  onClick=${() => dispatch({ type: 'SET_TAB', tab: 'tidak_terlibat' })}
+                  title="Murid yang tidak mengambil mata pelajaran ini (elektif / pilihan)"
+                  className=${`kehad-tab-btn px-1.5 sm:px-3 py-2 rounded-xl text-[11px] sm:text-sm font-bold border transition-all duration-150 cursor-pointer flex items-center justify-center gap-1 ${
+                    state.activeTab === 'tidak_terlibat'
+                      ? 'kehad-tab-tt-active bg-gradient-to-r from-blue-600 to-sky-600 hover:from-blue-700 hover:to-sky-700 text-white border-blue-600 hover:border-blue-700 shadow-sm'
+                      : 'kehad-tab-inactive kehad-tab-tt-inactive bg-white hover:bg-blue-50 text-slate-600 hover:text-blue-700 border-slate-200 hover:border-blue-300'
+                  }`}
+                >
+                  <span className="truncate">${`Tidak Terlibat (${counts.tidakTerlibat})`}</span>
+                </button>
+              `}
             </div>
+
+            ${!isJadualGanti && counts.tidakTerlibat > 0 &&
+            html`
+              <div className="kehad-tt-notice px-3 sm:px-5 py-1.5 border-b border-blue-200 bg-blue-50/90 text-blue-800 text-[11px] font-semibold flex flex-wrap items-center gap-1.5 shrink-0">
+                <svg className="w-3.5 h-3.5 shrink-0 text-blue-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <line x1="12" y1="16" x2="12" y2="12"></line>
+                  <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                </svg>
+                <span>
+                  Rekod separa (${counts.tidakTerlibat} murid Tidak Terlibat) tidak dijadikan rekod Kehadiran Sekolah automatik.
+                  ${state.autoPrefilledTtCount > 0 && !state.recordId
+                    ? ` (${state.autoPrefilledTtCount} murid dipra-tandakan daripada rekod terdahulu).`
+                    : ''}
+                </span>
+              </div>
+            `}
 
             <!-- 3. Satu Panel Utama dengan Satu Scrollbar Menegak Bersaiz Standard Sahaja -->
             <div className="kehad-main-scroll kehad-main-panel custom-scrollbar flex-1 min-h-0 overflow-y-auto p-2.5 sm:p-4 bg-slate-50/40">
@@ -743,6 +1004,21 @@
                       `}
                     </div>
                   `
+                : genderGroups.length === 0
+                ? html`
+                    <div className="h-full min-h-[200px] flex flex-col items-center justify-center p-6 text-center gap-2.5">
+                      <div className="w-11 h-11 rounded-2xl bg-blue-50 border border-blue-200 text-blue-600 flex items-center justify-center">
+                        <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                          <circle cx="12" cy="12" r="10"></circle>
+                          <line x1="4.93" y1="4.93" x2="19.07" y2="19.07"></line>
+                        </svg>
+                      </div>
+                      <p className="text-sm font-bold text-slate-800">Semua Murid Ditandakan Tidak Terlibat</p>
+                      <p className="text-xs text-slate-500 max-w-md">
+                        Sekurang-kurangnya seorang murid mesti terlibat untuk merekod kehadiran. Sila buka tab <strong>Tidak Terlibat</strong> untuk menyahpilih murid.
+                      </p>
+                    </div>
+                  `
                 : html`
                     <div className=${`grid gap-2.5 sm:gap-4 items-stretch min-h-full ${isDualGender ? 'grid-cols-2' : 'grid-cols-1'}`}>
                       ${genderGroups.map((group) => {
@@ -779,16 +1055,26 @@
 
                             <div className="flex flex-col gap-1.5 flex-1">
                               ${group.students.map((stu) => {
-                                const isAbsent = !!state.absentMap[stu.value.toUpperCase()];
-                                const isSelectedInTab = state.activeTab === 'tidak_hadir' ? isAbsent : !isAbsent;
-                                const pillThemeClass =
-                                  state.activeTab === 'tidak_hadir'
+                                const stuKey = stu.value.toUpperCase();
+                                const isTt = !!state.ttMap[stuKey];
+                                const isAbsent = !!state.absentMap[stuKey];
+                                const isTtTab = state.activeTab === 'tidak_terlibat';
+                                const isSelectedInTab = isTtTab
+                                  ? isTt
+                                  : state.activeTab === 'tidak_hadir'
+                                    ? isAbsent
+                                    : !isAbsent;
+                                const pillThemeClass = isTtTab
+                                  ? isSelectedInTab
+                                    ? 'kehad-pill-tt-selected'
+                                    : 'kehad-pill-tt-unselected'
+                                  : state.activeTab === 'tidak_hadir'
                                     ? isSelectedInTab
                                       ? 'kehad-pill-absent-selected'
                                       : 'kehad-pill-absent-unselected'
                                     : isSelectedInTab
-                                    ? 'kehad-pill-present-selected'
-                                    : 'kehad-pill-present-unselected';
+                                      ? 'kehad-pill-present-selected'
+                                      : 'kehad-pill-present-unselected';
 
                                 return html`
                                   <button
@@ -802,18 +1088,24 @@
                                   >
                                     <span
                                       className=${`w-5 h-5 rounded-md flex items-center justify-center shrink-0 border transition-colors ${
-                                        state.activeTab === 'tidak_hadir'
+                                        isTtTab
                                           ? isSelectedInTab
-                                            ? 'bg-rose-600 border-rose-600 text-white'
+                                            ? 'bg-blue-600 border-blue-600 text-white'
                                             : 'bg-slate-100 border-slate-300 text-transparent'
-                                          : isSelectedInTab
-                                          ? 'bg-emerald-600 border-emerald-600 text-white'
-                                          : 'bg-white border-slate-300 text-transparent'
+                                          : state.activeTab === 'tidak_hadir'
+                                            ? isSelectedInTab
+                                              ? 'bg-rose-600 border-rose-600 text-white'
+                                              : 'bg-slate-100 border-slate-300 text-transparent'
+                                            : isSelectedInTab
+                                              ? 'bg-emerald-600 border-emerald-600 text-white'
+                                              : 'bg-white border-slate-300 text-transparent'
                                       }`}
                                     >
-                                      ${state.activeTab === 'tidak_hadir'
-                                        ? html`<svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.8"><path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>`
-                                        : html`<svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.8"><path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" /></svg>`}
+                                      ${isTtTab
+                                        ? html`<svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5"><circle cx="12" cy="12" r="9" /><path strokeLinecap="round" strokeLinejoin="round" d="M5.6 5.6l12.8 12.8" /></svg>`
+                                        : state.activeTab === 'tidak_hadir'
+                                          ? html`<svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.8"><path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>`
+                                          : html`<svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.8"><path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" /></svg>`}
                                     </span>
                                     <span className="kehad-name-clamp-3 flex-1 text-[11px] sm:text-xs font-bold">
                                       ${stu.nama}
@@ -831,37 +1123,48 @@
 
             <!-- 4. Tindakan Pukal Panel (Kiri) + Butang Batal & Simpan (Kanan) -->
             <div className="kehad-modal-footer px-3 sm:px-5 py-2.5 sm:py-3 border-t border-slate-200 bg-white flex items-center justify-between gap-2 shrink-0">
-              <div className="flex items-center gap-1.5 min-w-0">
+              <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
                 ${!isArchived && !state.loading && state.students.length > 0 && (() => {
+                  const isTtTab = state.activeTab === 'tidak_terlibat';
                   const isAbsentTab = state.activeTab === 'tidak_hadir';
-                  const activeCount = isAbsentTab ? counts.tidakHadir : counts.hadir;
-                  const allSelected = counts.jumlah > 0 && activeCount === counts.jumlah;
+                  const activeCount = isTtTab ? counts.tidakTerlibat : isAbsentTab ? counts.tidakHadir : counts.hadir;
+                  const allSelected = !isTtTab && counts.terlibat > 0 && activeCount === counts.terlibat;
                   const noneSelected = activeCount === 0;
                   return html`
                     <div
                       className="kehad-bulk-check-group inline-flex items-center gap-1 p-0.5 rounded-xl border border-slate-200 bg-slate-100"
                       role="group"
-                      aria-label=${isAbsentTab ? 'Tindakan pukal Tanda Tidak Hadir' : 'Tindakan pukal Tanda Hadir'}
+                      aria-label=${isTtTab ? 'Tindakan pukal Tidak Terlibat' : isAbsentTab ? 'Tindakan pukal Tanda Tidak Hadir' : 'Tindakan pukal Tanda Hadir'}
                     >
-                      <button
-                        type="button"
-                        disabled=${allSelected}
-                        onClick=${() => dispatch({ type: 'SET_ALL_IN_ACTIVE_TAB', checked: true })}
-                        title=${isAbsentTab ? 'Tanda semua murid sebagai Tidak Hadir' : 'Tanda semua murid sebagai Hadir'}
-                        className=${`kehad-bulk-btn inline-flex items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-lg text-[11px] font-bold border transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
-                          isAbsentTab ? 'is-absent-all' : 'is-present-all'
-                        }`}
-                      >
-                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                          <path d="M5 13l4 4L19 7" />
-                        </svg>
-                        <span className="whitespace-nowrap">Semua</span>
-                      </button>
+                      ${!isTtTab &&
+                      html`
+                        <button
+                          type="button"
+                          disabled=${allSelected || counts.terlibat === 0}
+                          onClick=${() => dispatch({ type: 'SET_ALL_IN_ACTIVE_TAB', checked: true })}
+                          title=${isAbsentTab ? 'Tanda semua murid terlibat sebagai Tidak Hadir' : 'Tanda semua murid terlibat sebagai Hadir'}
+                          className=${`kehad-bulk-btn inline-flex items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-lg text-[11px] font-bold border transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                            isAbsentTab ? 'is-absent-all' : 'is-present-all'
+                          }`}
+                        >
+                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                            <path d="M5 13l4 4L19 7" />
+                          </svg>
+                          <span className="whitespace-nowrap">Semua</span>
+                        </button>
+                      `}
                       <button
                         type="button"
                         disabled=${noneSelected}
-                        onClick=${() => dispatch({ type: 'SET_ALL_IN_ACTIVE_TAB', checked: false })}
-                        title=${isAbsentTab ? 'Buang semua tanda Tidak Hadir (semua dianggap Hadir)' : 'Buang semua tanda Hadir (semua dianggap Tidak Hadir)'}
+                        onClick=${() => {
+                          if (isTtTab) userTouchedTtRef.current = true;
+                          dispatch({ type: 'SET_ALL_IN_ACTIVE_TAB', checked: false });
+                        }}
+                        title=${isTtTab
+                          ? 'Kosongkan semua tanda Tidak Terlibat (murid kembali sebagai Hadir)'
+                          : isAbsentTab
+                            ? 'Buang semua tanda Tidak Hadir (semua murid terlibat dianggap Hadir)'
+                            : 'Buang semua tanda Hadir (semua murid terlibat dianggap Tidak Hadir)'}
                         className="kehad-bulk-btn is-clear-all inline-flex items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-lg text-[11px] font-bold border transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                       >
                         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -872,6 +1175,12 @@
                     </div>
                   `;
                 })()}
+                ${!isArchived && !state.loading && state.students.length > 0 && counts.terlibat === 0 &&
+                html`
+                  <span className="text-[11px] font-bold text-rose-600">
+                    Sekurang-kurangnya 1 murid mesti terlibat.
+                  </span>
+                `}
               </div>
 
               <div className="flex items-center gap-2 shrink-0">
@@ -886,7 +1195,7 @@
                 html`
                   <button
                     type="button"
-                    disabled=${state.loading || state.students.length === 0}
+                    disabled=${state.loading || state.students.length === 0 || counts.terlibat === 0}
                     onClick=${handleSaveClick}
                     className="kehad-btn-save px-4 sm:px-5 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-gradient-to-r from-rose-600 to-pink-600 hover:from-rose-700 hover:to-pink-700 border border-rose-600 hover:border-rose-800 text-white shadow-sm hover:shadow-md disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-150 cursor-pointer"
                   >
@@ -903,6 +1212,10 @@
     global.nRphKehadiranUtils = {
       normalizeSpaceUpper,
       normalizeSpaceTrim,
+      isJadualGantiSubjectClient,
+      getTtPrefMapKey,
+      getCachedTtPref,
+      setCachedTtPref,
       parseNameAndMykadClient,
       inferJantinaSmart,
       getCachedClassStudents,

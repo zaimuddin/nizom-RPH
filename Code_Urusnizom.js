@@ -949,14 +949,10 @@ function createSessionAsOwner_(payload) {
     ]);
 
     const shPbd = ss.insertSheet('PBD');
-    shPbd.getRange(1, 1, 1, 13).setValues([
-      ['id', 'emel_guru', 'tarikh', 'mata_pelajaran', 'kelas', 'standard_prestasi', 'TP1', 'TP2', 'TP3', 'TP4', 'TP5', 'TP6', 'TD'],
-    ]);
+    shPbd.getRange(1, 1, 1, PBD_SHEET_HEADERS.length).setValues([PBD_SHEET_HEADERS]);
 
     const shKehadiran = ss.insertSheet('KehadiranMurid');
-    shKehadiran.getRange(1, 1, 1, 14).setValues([
-      ['id', 'id_rph', 'emel_guru', 'tarikh_pdp', 'masa', 'tarikh_laporan', 'mata_pelajaran', 'kelas', 'hadir', 'tidak_hadir', 'jumlah_hadir', 'jumlah_tidak_hadir', 'muktamad', 'tarikh_muktamad'],
-    ]);
+    shKehadiran.getRange(1, 1, 1, KEHADIRAN_SESSION_SHEET_HEADERS.length).setValues([KEHADIRAN_SESSION_SHEET_HEADERS]);
 
     if (typeof ensureGoogleClassroomSheet_ === 'function') {
       ensureGoogleClassroomSheet_(ss);
@@ -2232,14 +2228,10 @@ function ensureTeacherInfrastructure(email, name, sesi) {
       rSheet.getRange(1, 1, 1, rphHeaders.length).setValues([rphHeaders]);
 
       const pbdSheet = newSs.insertSheet('PBD');
-      pbdSheet.getRange(1, 1, 1, 13).setValues([
-        ['id', 'emel_guru', 'tarikh', 'mata_pelajaran', 'kelas', 'standard_prestasi', 'TP1', 'TP2', 'TP3', 'TP4', 'TP5', 'TP6', 'TD'],
-      ]);
+      pbdSheet.getRange(1, 1, 1, PBD_SHEET_HEADERS.length).setValues([PBD_SHEET_HEADERS]);
 
       const kehadSheet = newSs.insertSheet('KehadiranMurid');
-      kehadSheet.getRange(1, 1, 1, 12).setValues([
-        ['id', 'id_rph', 'emel_guru', 'tarikh_pdp', 'masa', 'tarikh_laporan', 'mata_pelajaran', 'kelas', 'hadir', 'tidak_hadir', 'jumlah_hadir', 'jumlah_tidak_hadir'],
-      ]);
+      kehadSheet.getRange(1, 1, 1, KEHADIRAN_SHEET_HEADERS.length).setValues([KEHADIRAN_SHEET_HEADERS]);
 
       if (typeof ensureGoogleClassroomSheet_ === 'function') {
         ensureGoogleClassroomSheet_(newSs);

@@ -3545,6 +3545,7 @@ const KEHADIRAN_SHEET_HEADERS = [
   'tidak_hadir',
   'jumlah_hadir',
   'jumlah_tidak_hadir',
+  'tidak_terlibat',
 ];
 
 const KEHADIRAN_SESSION_SHEET_HEADERS = [
@@ -3578,6 +3579,154 @@ function ensureKehadiranSheetHeaders_(sheet, expectedHeadersOpt) {
   return sheet;
 }
 
+function isJadualGantiSubjectServer_(mataPelajaran) {
+  return String(mataPelajaran || '').replace(/\s+/g, ' ').trim().toLowerCase() === 'jadual ganti';
+}
+
+function normalizeTtStudentListServer_(val) {
+  const arr = Array.isArray(val)
+    ? val
+    : String(val || '').trim()
+      ? String(val).trim().split('|')
+      : [];
+  const seen = {};
+  const out = [];
+  for (let i = 0; i < arr.length; i++) {
+    const clean = String(arr[i] || '').replace(/\|/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!clean) continue;
+    const k = clean.toLowerCase();
+    if (!seen[k]) {
+      seen[k] = true;
+      out.push(clean);
+    }
+  }
+  return out;
+}
+
+function buildTeacherTidakTerlibatPropKey_(sesi, mataPelajaran, kelas) {
+  const cleanSesi = String(sesi || '').trim();
+  if (!cleanSesi || isJadualGantiSubjectServer_(mataPelajaran)) return '';
+  const mpNorm = typeof normalizeRphString_ === 'function'
+    ? normalizeRphString_(mataPelajaran)
+    : String(mataPelajaran || '').replace(/\s+/g, ' ').trim().toUpperCase();
+  const kelasNorm = typeof normalizeRphString_ === 'function'
+    ? normalizeRphString_(kelas)
+    : String(kelas || '').replace(/\s+/g, ' ').trim().toUpperCase();
+  if (!mpNorm || !kelasNorm) return '';
+  const digestBytes = Utilities.computeDigest(
+    Utilities.DigestAlgorithm.MD5,
+    `${mpNorm}||${kelasNorm}`,
+    Utilities.Charset.UTF_8,
+  );
+  const hex = digestBytes
+    .map((b) => (b < 0 ? b + 256 : b).toString(16).padStart(2, '0'))
+    .join('')
+    .slice(0, 16);
+  return `TT_PREF_${cleanSesi}_${hex}`;
+}
+
+function getTeacherTidakTerlibatPref_(sesi, mataPelajaran, kelas) {
+  try {
+    const key = buildTeacherTidakTerlibatPropKey_(sesi, mataPelajaran, kelas);
+    if (!key) return [];
+    const raw = PropertiesService.getUserProperties().getProperty(key);
+    if (!raw) return [];
+    if (String(raw).trim().startsWith('{')) {
+      const parsed = JSON.parse(raw);
+      return normalizeTtStudentListServer_(parsed && parsed.list);
+    }
+    return normalizeTtStudentListServer_(raw);
+  } catch (e) {
+    Logger.log(`getTeacherTidakTerlibatPref_ warning: ${e.toString()}`);
+    return [];
+  }
+}
+
+function saveTeacherTidakTerlibatPref_(sesi, mataPelajaran, kelas, studentList) {
+  try {
+    const key = buildTeacherTidakTerlibatPropKey_(sesi, mataPelajaran, kelas);
+    if (!key) return false;
+    const props = PropertiesService.getUserProperties();
+    const list = normalizeTtStudentListServer_(studentList);
+    if (list.length === 0) {
+      props.deleteProperty(key);
+      return true;
+    }
+    const mpClean = String(mataPelajaran || '').replace(/\s+/g, ' ').trim();
+    const kelasClean = String(kelas || '').replace(/\s+/g, ' ').trim();
+    props.setProperty(
+      key,
+      JSON.stringify({
+        mp: mpClean,
+        kelas: kelasClean,
+        list,
+        updatedAt: Date.now(),
+      }),
+    );
+    return true;
+  } catch (e) {
+    Logger.log(`saveTeacherTidakTerlibatPref_ warning: ${e.toString()}`);
+    return false;
+  }
+}
+
+function getAllTeacherTidakTerlibatPrefsForSesi_(sesi) {
+  const result = {};
+  try {
+    const cleanSesi = String(sesi || '').trim();
+    if (!cleanSesi) return result;
+    const prefix = `TT_PREF_${cleanSesi}_`;
+    const allProps = PropertiesService.getUserProperties().getProperties() || {};
+    const keys = Object.keys(allProps);
+    for (let i = 0; i < keys.length; i++) {
+      const k = keys[i];
+      if (!k.startsWith(prefix)) continue;
+      const raw = allProps[k];
+      if (!raw) continue;
+      try {
+        const parsed = JSON.parse(raw);
+        if (!parsed || !parsed.mp || !parsed.kelas) continue;
+        if (isJadualGantiSubjectServer_(parsed.mp)) continue;
+        const mpNorm = typeof normalizeRphString_ === 'function'
+          ? normalizeRphString_(parsed.mp)
+          : String(parsed.mp).replace(/\s+/g, ' ').trim().toUpperCase();
+        const kelasNorm = typeof normalizeRphString_ === 'function'
+          ? normalizeRphString_(parsed.kelas)
+          : String(parsed.kelas).replace(/\s+/g, ' ').trim().toUpperCase();
+        const list = normalizeTtStudentListServer_(parsed.list);
+        if (mpNorm && kelasNorm && list.length > 0) {
+          result[`${mpNorm}||${kelasNorm}`] = list;
+        }
+      } catch (parseErr) { }
+    }
+  } catch (e) {
+    Logger.log(`getAllTeacherTidakTerlibatPrefsForSesi_ warning: ${e.toString()}`);
+  }
+  return result;
+}
+
+function apiGetTeacherTidakTerlibatPref(mataPelajaran, kelas, sesi) {
+  try {
+    const userInfo = getUserInfoLightweight();
+    if (!userInfo || !userInfo.authorized || !userInfo.aktif) {
+      throw new Error('Akses ditolak.');
+    }
+    const targetSesi = getActiveSesiForUser_(sesi);
+    const students = getTeacherTidakTerlibatPref_(targetSesi, mataPelajaran, kelas);
+    return {
+      success: true,
+      sesi: targetSesi,
+      students,
+    };
+  } catch (e) {
+    return {
+      success: false,
+      message: e.message || e.toString(),
+      students: [],
+    };
+  }
+}
+
 function getContainerSheetKehadiran(sesi) {
   const ss = getSessionSpreadsheet_(sesi);
   let sheet = ss.getSheetByName('KehadiranMurid');
@@ -3605,6 +3754,7 @@ const PBD_SHEET_HEADERS = [
   'TP6',
   'TD',
   'id_rph',
+  'tidak_terlibat',
 ];
 
 function ensurePbdSheetHeaders_(sheet) {
@@ -3614,8 +3764,9 @@ function ensurePbdSheetHeaders_(sheet) {
     if (sheet.getMaxColumns() < colCount) {
       sheet.insertColumnsAfter(sheet.getMaxColumns(), colCount - sheet.getMaxColumns());
     }
+    const lastHeaderName = PBD_SHEET_HEADERS[colCount - 1];
     const lastHeader = String(sheet.getRange(1, colCount).getValue() || '').trim();
-    if (lastHeader !== 'id_rph') {
+    if (lastHeader !== lastHeaderName) {
       const headerRow = sheet.getRange(1, 1, 1, colCount).getValues()[0];
       const needsUpdate = PBD_SHEET_HEADERS.some((h, i) => String(headerRow[i] || '').trim() !== h);
       if (needsUpdate) {
@@ -6956,6 +7107,13 @@ function syncKehadiranToContainerAsOwner_(email, idsFilter, sesi, sharedCtx, she
 
   const useShared = Boolean(sharedCtx?.sheetContainer && sharedCtx?.dataContainer && sharedCtx?.containerIdRowMap);
   const sheetContainer = useShared ? sharedCtx.sheetContainer : getContainerSheetKehadiran(targetSesi);
+  if (!useShared && typeof ensureKehadiranSheetHeaders_ === 'function') {
+    ensureKehadiranSheetHeaders_(sheetContainer, KEHADIRAN_SESSION_SHEET_HEADERS);
+  }
+  const sessionColCount = KEHADIRAN_SESSION_SHEET_HEADERS.length;
+  if (sheetContainer.getMaxColumns() < sessionColCount) {
+    sheetContainer.insertColumnsAfter(sheetContainer.getMaxColumns(), sessionColCount - sheetContainer.getMaxColumns());
+  }
   const dataContainer = useShared ? sharedCtx.dataContainer : sheetContainer.getDataRange().getValues();
   let containerIdRowMap;
 
@@ -6970,18 +7128,31 @@ function syncKehadiranToContainerAsOwner_(email, idsFilter, sesi, sharedCtx, she
   }
 
   const toUpdate = [];
+  const toClearMuktamad = [];
   const toInsert = [];
   targetRows.forEach((r) => {
     const rId = String(r[0] || '').trim();
+    const hasTidakTerlibat = String(r[12] || '').trim() !== '';
     const existingRowIdx = containerIdRowMap[rId];
     if (existingRowIdx) {
       const existingRow = dataContainer[existingRowIdx - 1] || [];
-      if (!areSyncRowsEqual_(r, existingRow, colCount)) {
+      const rowChanged = !areSyncRowsEqual_(r, existingRow, colCount);
+      const hasExistingMuktamad =
+        String(existingRow[13] || '').trim() !== '' || String(existingRow[14] || '').trim() !== '';
+      const mustClearMuktamad = hasTidakTerlibat && hasExistingMuktamad;
+      if (rowChanged) {
         toUpdate.push({ rowIndex: existingRowIdx, data: r });
-        // Preserve session-only columns (e.g. muktamad, tarikh_muktamad) in shared memory cache
-        dataContainer[existingRowIdx - 1] = existingRow.length > colCount
-          ? [...r, ...existingRow.slice(colCount)]
-          : r;
+      }
+      if (mustClearMuktamad) {
+        toClearMuktamad.push({ rowIndex: existingRowIdx, data: ['', ''] });
+      }
+      if (rowChanged || mustClearMuktamad) {
+        // Jika ada tidak_terlibat, kosongkan muktamad (kolum N-O); jika tiada, pelihara nilai sedia ada
+        dataContainer[existingRowIdx - 1] = hasTidakTerlibat
+          ? [...r, '', '']
+          : existingRow.length > colCount
+            ? [...r, ...existingRow.slice(colCount)]
+            : r;
       }
     } else {
       toInsert.push(r);
@@ -6990,6 +7161,10 @@ function syncKehadiranToContainerAsOwner_(email, idsFilter, sesi, sharedCtx, she
 
   if (toUpdate.length > 0) {
     writeContiguousSheetRows_(sheetContainer, toUpdate, colCount, 1);
+  }
+
+  if (toClearMuktamad.length > 0) {
+    writeContiguousSheetRows_(sheetContainer, toClearMuktamad, 2, 14);
   }
 
   if (toInsert.length > 0) {
@@ -7014,7 +7189,7 @@ function syncKehadiranToContainerAsOwner_(email, idsFilter, sesi, sharedCtx, she
     });
   }
 
-  if (!sharedCtx?.deferFlush && (toUpdate.length > 0 || toInsert.length > 0)) {
+  if (!sharedCtx?.deferFlush && (toUpdate.length > 0 || toClearMuktamad.length > 0 || toInsert.length > 0)) {
     SpreadsheetApp.flush();
   }
   return targetRows.length;

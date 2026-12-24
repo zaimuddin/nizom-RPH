@@ -72,6 +72,8 @@ const BACKUP_PERSONAL_HEADERS = {
     'TP5',
     'TP6',
     'TD',
+    'id_rph',
+    'tidak_terlibat',
   ],
   KehadiranMurid: [
     'id',
@@ -86,8 +88,7 @@ const BACKUP_PERSONAL_HEADERS = {
     'tidak_hadir',
     'jumlah_hadir',
     'jumlah_tidak_hadir',
-    'muktamad',
-    'tarikh_muktamad',
+    'tidak_terlibat',
   ],
   GoogleClassroom: [
     'id_rekod',

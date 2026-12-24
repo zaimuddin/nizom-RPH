@@ -152,6 +152,7 @@ function mapPbdRowToObject_(row, rowNumber = 0) {
   const TP6 = parsePbdPipeList_(row[11]);
   const TD = parsePbdPipeList_(row[12]);
   const id_rph = String(row[13] ?? '').trim();
+  const tidak_terlibat = parsePbdPipeList_(row[14]);
 
   const obj = {
     id,
@@ -170,6 +171,7 @@ function mapPbdRowToObject_(row, rowNumber = 0) {
     TD,
     id_rph,
     rphId: id_rph,
+    tidak_terlibat,
   };
   obj.summaryToken = buildPbdSummaryToken_(id, obj);
   return obj;
@@ -753,6 +755,10 @@ function apiGetPbdBootstrap(sesi) {
     const jadualMeta = getTeacherJadualSubjectsAndClasses_(auth.email, targetSesi);
     const weeks = processCalendarWeeks(false, true, targetSesi) || [];
     const subjectConfig = typeof getCachedMataPelajaranMap === 'function' ? getCachedMataPelajaranMap(true) : {};
+    const tidakTerlibatPrefsMap =
+      typeof getAllTeacherTidakTerlibatPrefsForSesi_ === 'function'
+        ? getAllTeacherTidakTerlibatPrefsForSesi_(targetSesi)
+        : {};
 
     return {
       success: true,
@@ -767,6 +773,7 @@ function apiGetPbdBootstrap(sesi) {
       teacherSchedulePairs: jadualMeta.schedulePairs || [],
       weeks,
       subjectConfig: subjectConfig || {},
+      tidakTerlibatPrefsMap,
     };
   } catch (e) {
     return {
@@ -912,8 +919,12 @@ function apiSavePbdRecord(payloadJson, sesi) {
       });
       tpArrays[k] = list;
     }
+    const rawTtArr = parsePbdPipeList_(payload.tidak_terlibat);
+    const tidakTerlibatArray = rawTtArr.filter((stu) => !assignedLower.has(stu.toLowerCase()));
+    const assignedOrTtLower = new Set(assignedLower);
+    tidakTerlibatArray.forEach((stu) => assignedOrTtLower.add(stu.toLowerCase()));
     const rawTdArr = parsePbdPipeList_(payload.TD);
-    const tdArray = rawTdArr.filter((stu) => !assignedLower.has(stu.toLowerCase()));
+    const tdArray = rawTdArr.filter((stu) => !assignedOrTtLower.has(stu.toLowerCase()));
 
     if (typeof ensurePbdSheetHeaders_ === 'function') {
       ensurePbdSheetHeaders_(sheet);
@@ -934,6 +945,7 @@ function apiSavePbdRecord(payloadJson, sesi) {
       escapeSheetValue(joinPbdPipeList_(tpArrays.TP6)),
       escapeSheetValue(joinPbdPipeList_(tdArray)),
       escapeSheetValue(initialIdRph),
+      escapeSheetValue(joinPbdPipeList_(tidakTerlibatArray)),
     ];
 
     if (matchedRowNum > 0) {
@@ -984,6 +996,11 @@ function apiSavePbdRecord(payloadJson, sesi) {
       savedRecord.id_rph = finalIdRph;
       savedRecord.rphId = finalIdRph;
       SpreadsheetApp.flush();
+    }
+
+    // Simpan memori kongsi tidak_terlibat mengikut (sesi + mata_pelajaran + kelas); abaikan Jadual Ganti
+    if (typeof saveTeacherTidakTerlibatPref_ === 'function') {
+      saveTeacherTidakTerlibatPref_(targetSesi, mp, kelas, tidakTerlibatArray);
     }
 
     // Tandakan sebagai belum segerak & segarkan UserCache PBD
